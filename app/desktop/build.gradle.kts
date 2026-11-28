@@ -32,7 +32,7 @@ val umaDescription = "Umamo Document"
 // Who made the app and under what terms, stamped into every installer: the plugin's (the Windows exe version resource, the
 // macOS Info.plist, the DMG) and packageWindowsMsi, packageLinuxDeb, and packageLinuxRpm below.
 val appVendor = "Umamo Project"
-val appDescription = "Cross-platform 2D puppet modelling editor with Live2D Cubism .cmo3 interop."
+val appDescription = "Umamo"
 val appCopyright = "Copyright (C) Umamo Project contributors.  Licensed under the GPL-3.0-only."
 val appLicenseIdentifier = "GPL-3.0-only"
 val appAboutUrl = "https://umamo.org"
