@@ -166,7 +166,7 @@ class Moc3ExportIdFitTest {
 
 		assertEquals(
 			writtenIds,
-			displayInfo.drawables.orEmpty().map { drawable -> drawable.id },
+			displayInfo.artMeshes.orEmpty().map { artMesh -> artMesh.id },
 			"the cdi3 names drawables the moc does not contain",
 		)
 		// And the pairing survives a round trip: each mesh gets its own name back rather than falling
@@ -217,10 +217,10 @@ class Moc3ExportIdFitTest {
 
 		assertEquals(
 			listOf(truncated),
-			displayInfo.drawables.orEmpty().map { drawable -> drawable.id },
+			displayInfo.artMeshes.orEmpty().map { artMesh -> artMesh.id },
 			"the cdi3 names a drawable the moc does not contain",
 		)
-		assertEquals(overlong, displayInfo.drawables.orEmpty().single().name, "the entry is the kept mesh's, not the dropped one's")
+		assertEquals(overlong, displayInfo.artMeshes.orEmpty().single().name, "the entry is the kept mesh's, not the dropped one's")
 		assertEquals(
 			listOf("Part1"),
 			displayInfo.parts.map { part -> part.id },
