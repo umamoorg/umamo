@@ -13,8 +13,8 @@ import org.umamo.editor.desktop.PACKAGED_VERSION_PROPERTY
  */
 internal interface OffscreenGlContext {
 	/**
-	 * A short backend label for the startup log line (for example "GLFW"), so the log
-	 * records which path the running OS actually took.
+	 * A short backend label for the startup log line (for example "GLFW on X11"), so the log records which path
+	 * the running OS actually took.  Read after [createAndMakeCurrent], which is when the backend knows it.
 	 */
 	val backendName: String
 

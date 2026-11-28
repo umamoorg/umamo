@@ -469,8 +469,9 @@ jobs:
               exit 1
             fi
           done
-          # The developer overrides: the corpus preview, and the update check pointed at a test server.
-          for override in umamo.testCmo3 umamo.updateCheckUrl; do
+          # The developer overrides: the corpus preview, the update check pointed at a test server, and the
+          # viewport's GLFW platform.
+          for override in umamo.testCmo3 umamo.updateCheckUrl umamo.glfwPlatform; do
             if grep -q "${override}" "${cfg}"; then
               echo "::error file=app/desktop/build.gradle.kts::umamo.cfg carries the -D${override} developer override, which belongs on a developer's command line alone"
               exit 1
