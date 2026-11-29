@@ -217,14 +217,14 @@
 	<string name="export_reason_hidden_part_omitted_by_option">La partie est cachée et les options d'export omettent les parties cachées, donc son contenu a été omis.</string>
 	<string name="export_reason_hidden_drawable_omitted_by_option">Le drawable est caché et les options d'export omettent les drawables cachés, donc il a été omis.</string>
 	<string name="export_reason_vertex_count_exceeds_index_width">Le mesh compte %1$d vertices, soit plus que les %2$d autorisés par ce format, donc il a été omis.</string>
-	<string name="export_reason_no_atlas_page_bound">Aucune page d'atlas n'est liée à ce drawable, donc il a été écrit pour pointer vers la page 0.</string>
+	<string name="export_reason_no_atlas_page_bound">Aucune page d'atlas n'est assignée à ce drawable, donc il a été écrit pour pointer vers la page 0.</string>
 	<string name="export_reason_clipping_mask_not_in_export">Le masque d'écrêtage %1$s ne fait pas partie de cet export, donc le drawable a été écrit sans être écrêté par ce masque.</string>
 	<string name="export_reason_offscreen_mask_not_in_export">Un masque d'écrètage nomme un drawable qui n'a pas pu être écrit, donc il a été enlevé du dehors de l'écran.</string>
 	<string name="export_reason_warp_has_no_lattice">Un déformeur de warp sans grille de points de contrôle n'a pas de treillis à écrire. Un treillis vide a été écrit à sa place pour que le fichier reste lisible, et tout ce qui est rattaché à ce déformeur se réduit à l'origine.</string>
 	<string name="export_reason_rotation_has_no_pivot">Un déformeur de rotation sans grille de pivot n'a pas de transformation à écrire, donc l'identité de la transformation a été écrite à sa place.</string>
 	<string name="export_reason_glue_names_unknown_drawable">Une colle nommant un Drawable qui n'est pas dans cet export a été enlevée.</string>
-	<string name="export_reason_id_truncated">L'id ne rentre pas dans un enregistrement id moc %1$d-byte, donc il a été écrit tronqué à “%2$s”.</string>
-	<string name="export_reason_id_truncated_disambiguated">L'id ne rentre pas dans un enregistrement id moc %1$d-byte, et le tronquer collisionnait avec l'id d'un autre objet, donc il a été écrit en tant que “%2$s”.</string>
+	<string name="export_reason_id_truncated">L'id ne corresponds pas à un enregistrement id de %1$d-octet d'un moc, donc il a été écrit tronqué à « %2$s ».</string>
+	<string name="export_reason_id_truncated_disambiguated">L'id ne correspond pas à l'enregistrement id de %1$d octets d'un moc, et le tronquer collisionnait avec l'id d'un autre objet, donc il a été écrit en tant que « %2$s ».</string>
 	<string name="export_reason_no_matching_source">Le CMO3 ne contient aucun objet correspondant sur lequel réconcilier, donc la modification n'a pas été écrite.</string>
 	<string name="export_reason_parameter_kind_change">La modification du type d'un paramètre (normal / blendshape) n'est pas prise en compte.</string>
 	<string name="export_reason_deformer_kind_change">La modification du type d'un déformeur n'est pas prise en compte.</string>
@@ -660,7 +660,7 @@
 	<string name="cmd_uv_snap_cursor_selected">Curseur à la Sélection</string>
 	<string name="cmd_uv_snap_cursor_grid">Curseur à la Grille</string>
 
-	<string name="cmd_mesh_select_linked_cursor">Sélectionner les éléments liés sous le curseur</string>
+	<string name="cmd_mesh_select_linked_cursor">Sélectionner les éléments liés sous votre curseur</string>
 	<string name="cmd_mesh_select_linked">Sélectionner les éléments liés</string>
 	<string name="cmd_view_frame_selected">Encadrer la Sélection</string>
 	<string name="cmd_switch_object_under_cursor">Changer l'objet édité</string>
@@ -752,13 +752,13 @@
 	<string name="notice_watch_stale_at_open">%1$d fichier(s) d'artwork changés depuis la dernière fois qu'ils ont été lus. Appuyez sur Reload pour appliquer les changements.</string>
 	<string name="notice_watch_missing">%1$s ne se trouve plus à l'endroit où la marionnette l'a lu.</string>
 	<string name="notice_reload_no_changes">Les fichier(s) d'artwork n'ont pas changé.</string>
-	<string name="notice_reload_no_files">Aucun fichier d'artwork n'a pas pu être lu ; rien n'a été rechargé.</string>
+	<string name="notice_reload_no_files">Aucun fichier d'artwork n'a pu être lu ; rien n'a été rechargé.</string>
 	<string name="notice_relink_pulled">Art réassigné et rechargé.</string>
 	<string name="notice_relink_binding_only">Art réassigné ; son artwork n'a pas pu être lu, donc l'art n'a pas changé.</string>
 	<string name="notice_relink_pulled_from_document">Art réassigné ; son artwork n'a pas pu être lu, donc la copie du calque conservée dans la marionnette a été utilisée.</string>
 	<string name="notice_match_done">%1$d calque(s) correspondants, %2$d encore à vérifier.</string>
 	<string name="notice_match_no_files">Aucun artwork n'a pu être lu, ni depuis son fichier ni depuis cette marionnette ; rien n'a été apparié.</string>
-	<string name="notice_match_nothing">Aucun binding ne correspond assez ; les suggestions sont dans la liste qui nécessite une vérification.</string>
+	<string name="notice_match_nothing">Aucun assignement ne correspond assez ; les suggestions sont dans la liste qui nécessite une vérification.</string>
 	<string name="notice_match_no_candidates">Plus rien à apparier : chaque calque candidat est déjà assigné. Ajustez la limite de correspondance dans la barre du rechargement, ou réassignez manuellement.</string>
 	<string name="notice_replace_done">Artwork remplacé : %1$d calque(s) rechargés par identifiant, %2$d correspondants, %3$d encore à vérifier.</string>
 	<string name="notice_atlas_repack_superseded">Repackage annulé : l'atlas a changé pendant le package.</string>
