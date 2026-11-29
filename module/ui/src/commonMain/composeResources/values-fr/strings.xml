@@ -5,16 +5,14 @@
 	Synced with the English catalog at 0b7261e6.
 
 	Terminology.  The same terms as the English catalog, in these French renderings.  The user manual
-	uses them too, so a string that disagrees with them is a bug.  A term marked (proposal) is new and
-	waits for the proofreader; every unmarked term is the translator's existing choice.
+	uses them too, so a string that disagrees with them is a bug.
 
 	File: Fichier.  Any file, or a file whose kind does not matter.
 
-	Artwork, or Layered Artwork: Artwork, or Artwork à calques where the layers are the point
-	(proposal).  This covers a PSD, CLIP, or KRA.  Never fichier source or fichier d'art for one of
-	these.
+	Artwork, or Layered Artwork: Artwork, or Artwork à calques where the layers are the point.
+	This covers a PSD, CLIP, or KRA.  Never fichier source or fichier d'art for one of these.
 
-	Puppet: Marionnette (proposal).  The thing being edited and saved, whether it is a UMA, a CMO3, or
+	Puppet: Marionnette.  The thing being edited and saved, whether it is a UMA, a CMO3, or
 	a MOC3.  It replaces both Document and a bare modèle.  Say modèle de marionnette or fichier de
 	marionnette only where marionnette alone would be vague, such as the in-memory data against the
 	file on disk.
@@ -23,14 +21,13 @@
 	saying fichier.
 
 	Area: zone, after the space's title as its header shows it: la zone Sources, la zone Paramètres,
-	la zone Vue 2D (proposal).  Never panneau or espace for one of these; espace belongs to espace de
+	la zone Vue 2D.  Never panneau or espace for one of these; espace belongs to espace de
 	travail (Workspace).  A bare viewport stays the generic word.
 
-	Common translations (the translator's existing choices):
+	Common translations:
 		- Art -> Art
 		- Artwork -> Artwork
-		- Bind/Unbind -> Assigner/Désassigner.  Bound is Assigné, Unbound is Non assigné, and Rebind is
-		  Réassigner
+		- Bind/Unbind -> Assigner/Désassigner.  Bound is Assigné, Unbound is Non assigné, and Rebind is Réassigner
 		- Blend Shape -> Blendshape
 		- Canvas -> Toile
 		- Deformer -> Déformeur
@@ -45,34 +42,39 @@
 		- Scale -> Changer de taille
 		- Vertex -> Vertice
 		- Vertices/Verts -> Vertices
-
-	New terms (all proposals):
-		- Key -> Clé.  Keyform -> Keyform.  Keyframe -> Keyframe, reserved for a future dopesheet and
-		  never used for a keyform parameter.  A keyboard key is touche.  Retired for Key: keyframe
+		- Key -> Clé.
+		- Keyform -> Keyform
+		- Keyframe -> Keyframe, reserved for a future dopesheet and never used for a keyform parameter.  A keyboard key is touche.
 		- Mesh is only the geometry of a drawable.  Say Drawable for the object, never Mesh
-		- Lattice -> Treillis, whose points are points and never vertices.  Retired: grille for a
-		  lattice, since Grille is Grid
-		- Part -> Partie.  Guide Part -> Partie guide.  Retired: image guide, partie brouillon
-		- Atlas -> Atlas, each one a Page.  Texture -> Texture.  Tile -> Tuile
-		- Gutter -> Espacement.  Extrude -> Extruder.  Margin -> Marge.  Retired: espacer for Gutter
-		- Object -> Objet.  Element (one vertex, edge, or face) -> Élément
-		- Pose -> Pose, and Pose Mode -> Mode Pose.  2D Cursor -> Curseur 2D,
-		  - Mouse pointer -> Curseur de souris/Curseur, called "votre curseur" instead of "le curseur" to avoid confusion
+		- Lattice -> Treillis, whose points are points and never vertices.
+		- Part -> Partie
+		- Guide Part -> Partie guide
+		- Atlas -> Atlas, each one a Page.
+		- Texture -> Texture
+		- Tile -> Tuile
+		- Gutter -> Espacement
+		- Extrude -> Extruder
+		- Margin -> Marge
+		- Object -> Objet
+		- Element (one vertex, edge, or face) -> Élément
+		- Pose -> Pose
+		- Pose Mode -> Mode Pose.
+		- 2D Cursor -> Curseur 2D
+		- Mouse pointer -> Curseur de souris/Curseur, called "votre curseur" instead of "le curseur" to avoid confusion
 		- Group Mode -> Mode de groupement, with Passer à travers, Groupé, and Isolé
 		- Settings -> Réglages.  Parameters stays Paramètres, so the two never share a word
 		- Save -> Sauvegarder, never Enregistrer
 		- Snap -> Aimanter
-		- A term English takes from Blender (see the English Terminology block) uses Blender's own
-		  French term where one exists
+		- A term English takes from Blender (see the English Terminology block) uses Blender's own French term where one exists
 
 	Style guidelines:
+		- Follow the French Rectifications of 1990 and later.
 		- When asking to do an action, please use the polite form, "vous".  Ex : "select a property"
 		  becomes "sélectionnez une propriété" instead of "sélectionne une propriété".
 		- A command or menu label is an infinitive ("Ajouter un masque…"), and a sentence ends in a period.
 		- The two-space sentence gap is English only; French uses one space.
-		- Put a no-break space before : ; ! ? and inside « » quotation marks (proposal).
-		- New strings use sentence case, as French does ("Ajouter un masque", not "Ajouter un Masque")
-		  (proposal).
+		- Put a no-break space before : ; ! ? and inside « » quotation marks.
+		- New strings use sentence case, as French does ("Ajouter un masque", not "Ajouter un Masque").
 		- An ellipsis is …, never ...
 -->
 <resources>
