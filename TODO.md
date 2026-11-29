@@ -7,21 +7,14 @@
 * GPU glue: multi-pair seam vertices (deferred 2026-06-21)
 * Android GLES renderer backend (deferred 2026-06-21)
 
-## WORK STEPS - 2026-11-07
+## WORK STEPS - 2026-11-30
 1.) (Everything required for glue, deformers, and so on.)
 2.) UMA Format - Mostly done, a few final pieces to go through.  I'm leaving it "unfinished" as pre-v1.0 for the format until Umamo 1.0 is ready to release.
-
-## 0.6.0 Goals - Late December, Early January
-0.) Merge in the existing language translations.(Some were merged.)
-~~1.) Finish 3D Depth Rotation and Merge~~
-2.) Fix Platform Bugs - Linux and MacOS (Partially done.)
-~~5.) Github Issues and Pull Requests~~
-~~6.) Lint - Prefer multiline argument rule.~~
 
 ## 0.7.0 Goals - January
 1.) Rotation Deformer Gizmos and Editing
 2.) Proper Bone and Skeleton System
-3.) Glue Gizmos and Editing - Part of all of this may end up happening with "Proper Bone and Skeleton System" in 0.6.0.
+3.) Glue Gizmos and Editing (If needed at all.  Bone weighting may not require this.)
 4.) Modifiers - Generate -> Mirror - This will also seed being able to mirror things along with other potential modifiers.
 5.) Copy Paste System
 
