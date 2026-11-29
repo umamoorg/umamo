@@ -4,7 +4,7 @@ import kotlinx.serialization.SerializationException
 import org.umamo.format.FileKind
 import org.umamo.format.moc3.Moc3
 import org.umamo.format.moc3.json.Cdi3Json
-import org.umamo.format.moc3.json.DisplayDrawable
+import org.umamo.format.moc3.json.DisplayArtMesh
 import org.umamo.format.moc3.json.DisplayParameter
 import org.umamo.format.moc3.json.DisplayParameterGroup
 import org.umamo.format.moc3.json.DisplayPart
@@ -366,6 +366,14 @@ object Moc3Sidecars {
 				puppet.parts
 					.filter { part -> writtenIds.wrotePart(part.id) }
 					.map { part -> DisplayPart(id = writtenIds.partId(part.id), name = part.name) },
+			// cdi3: ArtMeshes (MOC3.md § 6.3), the art-mesh display names a moc has no field for.
+			artMeshes =
+				puppet.drawables
+					.filter { drawable -> writtenIds.wroteDrawable(drawable.id) }
+					.map { drawable ->
+						DisplayArtMesh(id = writtenIds.drawableId(drawable.id), name = drawable.name)
+					}
+					.takeIf { meshes -> meshes.isNotEmpty() },
 			// The pair order is the same one the import reads back: horizontal first, then vertical.
 			combinedParameters =
 				puppet.parameterLinks
@@ -373,13 +381,6 @@ object Moc3Sidecars {
 						listOf(writtenIds.parameterId(link.horizontal), writtenIds.parameterId(link.vertical))
 					}
 					.takeIf { links -> links.isNotEmpty() },
-			drawables =
-				puppet.drawables
-					.filter { drawable -> writtenIds.wroteDrawable(drawable.id) }
-					.map { drawable ->
-						DisplayDrawable(id = writtenIds.drawableId(drawable.id), name = drawable.name)
-					}
-					.takeIf { meshes -> meshes.isNotEmpty() },
 		)
 	}
 }

@@ -28,6 +28,7 @@ class ParameterCommandsTest {
 	private val angle = ParameterId("ParamAngleX")
 	private val eyeX = ParameterId("ParamEyeBallX")
 	private val eyeY = ParameterId("ParamEyeBallY")
+	private val fixed = ParameterId("ParamFixed")
 
 	/**
 	 * A rig with a repeating drip and a normal angle, under [target].
@@ -138,37 +139,37 @@ class ParameterCommandsTest {
 	}
 
 	/**
-	 * A rig whose link has a flat lower member: the panel folds no pad over it, so its upper member keeps a row of
-	 * its own.
+	 * A rig whose link has a flat lower member and that holds a flat parameter in no link.
 	 *
 	 * @return PuppetModel The rig.
 	 */
-	private fun flatLinkRig(): PuppetModel =
+	private fun flatRig(): PuppetModel =
 		rig(RuntimeTarget.NoTarget).let { model ->
 			model.copy(
-				parameters = model.parameters + listOf(Parameter(eyeX, "Eye X", -1f, 1f, 0f), Parameter(eyeY, "Eye Y", 0f, 0f, 0f)),
+				parameters = model.parameters + listOf(Parameter(eyeX, "Eye X", -1f, 1f, 0f), Parameter(eyeY, "Eye Y", 0f, 0f, 0f), Parameter(fixed, "Fixed", 0f, 0f, 0f)),
 				parameterLinks = listOf(ParameterLink(eyeX, eyeY)),
 			)
 		}
 
-	/** A member of a link the panel shows no pad for is on a row of its own, so the single row's control is its, and the pair's is nobody's. */
+	/** A flat parameter has a row like any other: one in no link takes the single row's control, and a link with a flat member is a pad. */
 	@Test
-	fun aMemberOfALinkThatShowsNoPadTakesTheSingleRowsControl() {
-		val session = EditorSession(flatLinkRig())
+	fun aFlatParameterRunsTheControlOfTheRowItHas() {
+		val session = EditorSession(flatRig())
 		val registry = CommandRegistry().also { registry -> registry.registerAll(parameterCommands(session, SessionAvailability(session))) }
 
 		for (id in listOf("parameter.control.follow", "parameter.control.slider", "parameter.control.dial")) {
-			assertTrue(commandOver(session, id).isAvailable(eyeX), "$id on the member whose row is its own")
-			assertFalse(commandOver(session, id).isAvailable(eyeY), "$id on the flat member, which has no row at all")
+			assertTrue(commandOver(session, id).isAvailable(fixed), "$id on the flat parameter's own row")
+			assertFalse(commandOver(session, id).isAvailable(eyeX), "$id never on a pad's member")
+			assertFalse(commandOver(session, id).isAvailable(eyeY), "$id never on its flat lower member")
 		}
 
 		for (id in listOf("parameter.pairControl.follow", "parameter.pairControl.pad", "parameter.pairControl.dials")) {
-			assertFalse(commandOver(session, id).isAvailable(eyeX), "$id where no pad shows")
+			assertTrue(commandOver(session, id).isAvailable(eyeX), "$id on the pad's horizontal member")
 		}
 
-		assertTrue(registry.invoke("parameter.control.dial", eyeX))
+		assertTrue(registry.invoke("parameter.pairControl.dials", eyeX))
 		assertEquals(ParameterControl.Dial, session.parameterControls.value[eyeX])
-		assertTrue(commandOver(session, "parameter.control.dial").isOn(eyeX), "the pick is the one in effect")
+		assertTrue(commandOver(session, "parameter.pairControl.dials").isOn(eyeX), "the pick is the one in effect")
 	}
 
 	/**

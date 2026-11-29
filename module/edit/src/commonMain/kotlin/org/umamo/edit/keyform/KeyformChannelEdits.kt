@@ -28,6 +28,7 @@ import org.umamo.runtime.model.Parameter
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.channelGridsOf
+import org.umamo.runtime.model.channelTrackOf
 import org.umamo.runtime.model.withDerivedRenderRoot
 
 /*
@@ -226,7 +227,7 @@ fun PuppetModel.withChannelKeyCaptured(
  * @return PuppetModel The model with the key removed, or this on a refusal.
  */
 fun PuppetModel.withChannelKeyRemoved(target: KeyableTarget, parameter: Parameter, pose: Pose): PuppetModel {
-	val track = channelGridsOf(target.owner)?.get(target.channel) ?: return this
+	val track = channelTrackOf(target) ?: return this
 	val scrubValue = pose[parameter.id] ?: parameters.firstOrNull { it.id == parameter.id }?.default ?: 0f
 	val keyIndex = track.keyIndexAt(parameter.id, scrubValue)
 
@@ -333,7 +334,7 @@ fun PuppetModel.withChannelKeyRemovedAt(target: KeyableTarget, parameter: Parame
  * @return Boolean True when a track exists and keys on that parameter.
  */
 fun PuppetModel.isChannelKeyedOn(target: KeyableTarget, parameterId: ParameterId): Boolean {
-	val track = channelGridsOf(target.owner)?.get(target.channel) ?: return false
+	val track = channelTrackOf(target) ?: return false
 
 	return track.axisIndexOf(parameterId) >= 0
 }

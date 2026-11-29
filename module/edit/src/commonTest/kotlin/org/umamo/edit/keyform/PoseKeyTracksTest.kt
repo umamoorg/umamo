@@ -24,7 +24,7 @@ import org.umamo.runtime.model.KeyformOwner
 import org.umamo.runtime.model.KeyformTrackRef
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.RuntimeTarget
-import org.umamo.runtime.model.channelGridsOf
+import org.umamo.runtime.model.channelTrackOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -93,7 +93,7 @@ class PoseKeyTracksTest {
 		channel: FormChannel,
 		parameterId: ParameterId = parameterP,
 	): List<Float>? {
-		val grid = session.model.value.channelGridsOf(KeyformOwner.Deformer(warpId))?.get(channel) ?: return null
+		val grid = session.model.value.channelTrackOf(KeyableTarget(KeyformOwner.Deformer(warpId), channel)) ?: return null
 
 		return grid.axes.firstOrNull { axis -> axis.parameterId == parameterId }?.keys?.toList()
 	}

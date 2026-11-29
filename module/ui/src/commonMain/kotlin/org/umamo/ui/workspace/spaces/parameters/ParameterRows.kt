@@ -2,8 +2,7 @@ package org.umamo.ui.workspace.spaces.parameters
 
 import org.umamo.edit.ParameterSelection
 import org.umamo.edit.Selection
-import org.umamo.edit.parameter.animatableLinks
-import org.umamo.edit.parameter.animatableParameterIds
+import org.umamo.edit.parameter.resolvedLinks
 import org.umamo.runtime.model.Parameter
 import org.umamo.runtime.model.ParameterGroupId
 import org.umamo.runtime.model.ParameterId
@@ -30,8 +29,7 @@ internal sealed interface ParameterRow {
 	 * A standalone parameter rendered as a horizontal slider.  [linkCandidateId] is the parameter this
 	 * one may be linked with (the immediately-next parameter in the same run - CMO3's "next parameter
 	 * in document order", never across a group boundary), or null when no valid partner exists: the
-	 * next parameter is absent (last in its run), not animatable, or either side already belongs to a
-	 * link.
+	 * next parameter is absent (last in its run), or either side already belongs to a link.
 	 */
 	data class Single(val parameter: Parameter, override val depth: Int, val linkCandidateId: ParameterId? = null) : ParameterRow
 
@@ -55,28 +53,24 @@ internal fun rowKey(row: ParameterRow): String =
 	}
 
 /**
- * The animatable-parameter set plus the resolved LINKED-pair lookups, computed once per puppet.
- * [linkMemberIds] holds every member of every raw link, including pairs whose partner is not
- * animatable: a degenerate link still occupies its members, and offering a second link over one
- * would corrupt the model.
+ * The link lookups the row builder reads, computed once per puppet.  Every link whose two parameters exist becomes a
+ * pad, including one with a flat member.  [linkMemberIds] holds the members of every link, including one that names
+ * a missing parameter, so no second link is offered on a parameter that already has one: that would corrupt the
+ * model.
  */
 internal data class LinkInfo(
-	val animatableIds: Set<ParameterId>,
 	val verticalByHorizontal: Map<ParameterId, ParameterId>,
 	val verticalMembers: Set<ParameterId>,
 	val linkMemberIds: Set<ParameterId>,
 )
 
 /**
- * Indexes the puppet's animatable parameters and its LINKED pairs (keeping only pairs whose both members
- * are animatable for the pad folding, but ALL link members for the occupied set) for the row builder to
- * consult.
+ * Indexes the puppet's LINKED pairs for the row builder to consult.
  *
  * @param PuppetModel puppet The loaded rig.
- * @return LinkInfo The animatable id set and the link lookups.
+ * @return LinkInfo The link lookups.
  */
 internal fun buildLinkInfo(puppet: PuppetModel): LinkInfo {
-	val animatableIds = puppet.animatableParameterIds()
 	val verticalByHorizontal = HashMap<ParameterId, ParameterId>()
 	val verticalMembers = HashSet<ParameterId>()
 	val linkMemberIds = HashSet<ParameterId>()
@@ -86,14 +80,13 @@ internal fun buildLinkInfo(puppet: PuppetModel): LinkInfo {
 		linkMemberIds.add(link.vertical)
 	}
 
-	// Which parameters and links are animatable is the model's to say, so the commands a row's menu runs ask the
-	// same question.  A pad is what the panel shows an animatable link as.
-	for ((horizontal, vertical) in puppet.animatableLinks(animatableIds)) {
+	// ParameterCommands reads the same resolvedLinks, so the row menus agree with the rows.
+	for ((horizontal, vertical) in puppet.resolvedLinks()) {
 		verticalByHorizontal[horizontal] = vertical
 		verticalMembers.add(vertical)
 	}
 
-	return LinkInfo(animatableIds, verticalByHorizontal, verticalMembers, linkMemberIds)
+	return LinkInfo(verticalByHorizontal, verticalMembers, linkMemberIds)
 }
 
 /**
@@ -198,7 +191,7 @@ internal fun isBeingNamed(row: ParameterRow, renamingGroupId: ParameterGroupId?,
  * back to a single flat run when the model carries no groups.
  *
  * @param PuppetModel puppet        The loaded rig.
- * @param LinkInfo    linkInfo      Animatable + link lookups from [buildLinkInfo].
+ * @param LinkInfo    linkInfo      The link lookups from [buildLinkInfo].
  * @param Map         parameterById id -> Parameter, for resolving tree leaves and link partners.
  * @param Map         expanded      Live group expand state (group id -> open); absent => initiallyOpen.
  * @param Set?        visibleParamIds When non-null, only parameters in this set are emitted (the "affects
@@ -252,7 +245,7 @@ internal fun buildParameterRows(
  *
  * @param List         nodes         The sibling nodes to walk.
  * @param Int          depth         The current group nesting level.
- * @param LinkInfo     linkInfo      Animatable + link lookups.
+ * @param LinkInfo     linkInfo      The link lookups.
  * @param Map          parameterById id -> Parameter.
  * @param Map          expanded      Live group expand state.
  * @param Set?         visibleParamIds The filter set, or null for no filter (see [buildParameterRows]).
@@ -290,7 +283,7 @@ private fun walkParameterNodes(
 				// The group being named stays, and so does every group on the way down to it.
 				if (
 					visibleParamIds != null &&
-					!groupHasVisibleParam(node, linkInfo, visibleParamIds) &&
+					!groupHasVisibleParam(node, visibleParamIds) &&
 					!groupHoldsGroup(node, namingGroupId)
 				) {
 					continue
@@ -322,26 +315,24 @@ private fun walkParameterNodes(
 }
 
 /**
- * Whether [group]'s subtree holds at least one animatable parameter in [visible] - the test that keeps a
- * group header (and lets it survive the filter) only when it has something to show, recursing into nested
- * groups.
+ * Whether [group]'s subtree holds at least one parameter in [visible] - the test that keeps a group header
+ * (and lets it survive the filter) only when it has something to show, recursing into nested groups.
  *
  * @param ParameterNode.Group group   The group to test.
- * @param LinkInfo            linkInfo Animatable lookups.
- * @param Set                 visible  The filter set (parameter ids to keep).
- * @return Boolean True when any animatable leaf under the group is in [visible].
+ * @param Set                 visible The filter set (parameter ids to keep).
+ * @return Boolean True when any leaf under the group is in [visible].
  */
-private fun groupHasVisibleParam(group: ParameterNode.Group, linkInfo: LinkInfo, visible: Set<ParameterId>): Boolean {
+private fun groupHasVisibleParam(group: ParameterNode.Group, visible: Set<ParameterId>): Boolean {
 	for (child in group.children) {
 		when (child) {
 			is ParameterNode.Param -> {
-				if (child.id in visible && child.id in linkInfo.animatableIds) {
+				if (child.id in visible) {
 					return true
 				}
 			}
 
 			is ParameterNode.Group -> {
-				if (groupHasVisibleParam(child, linkInfo, visible)) {
+				if (groupHasVisibleParam(child, visible)) {
 					return true
 				}
 			}
@@ -371,18 +362,16 @@ private fun groupHoldsGroup(group: ParameterNode.Group, groupId: ParameterGroupI
 }
 
 /**
- * Converts a run of sibling parameters into slider / pad rows: a non-animatable parameter is skipped, a
- * LINKED pair's vertical member is folded into its horizontal's pad, and every other animatable parameter
- * becomes a slider.
+ * Converts a run of sibling parameters into slider / pad rows: a LINKED pair's vertical member is folded into its
+ * horizontal's pad, and every other parameter becomes a slider, including a flat one, so its range can still be
+ * edited.
  *
  * Each slider row also carries its link candidate ([ParameterRow.Single.linkCandidateId]), scoped to the run
  * so a link never crosses a group boundary - [walkParameterNodes] flushes runs at every group.
- * // CMO3: CParameterSource.combined - first member flags the pair, partner is the next parameter in
- * // document order (see Cmo3Import's link derivation).
  *
  * @param List     params        The parameter run, in panel order.
  * @param Int      depth         The group nesting level for the emitted rows.
- * @param LinkInfo linkInfo      Animatable + link lookups.
+ * @param LinkInfo linkInfo      The link lookups.
  * @param Map      parameterById id -> Parameter, for resolving a link's vertical partner.
  * @param Set?     visibleParamIds The filter set, or null for no filter.  A slider survives when its id is
  *                               in the set; a pad survives when EITHER member is (it is one control).
@@ -397,10 +386,6 @@ private fun pairRun(
 ): List<ParameterRow> =
 	buildList {
 		for ((runIndex, parameter) in params.withIndex()) {
-			if (parameter.id !in linkInfo.animatableIds) {
-				continue
-			}
-
 			if (parameter.id in linkInfo.verticalMembers) {
 				continue
 			}
@@ -419,7 +404,6 @@ private fun pairRun(
 					val linkCandidateId =
 						if (
 							nextParameter != null &&
-							nextParameter.id in linkInfo.animatableIds &&
 							parameter.id !in linkInfo.linkMemberIds &&
 							nextParameter.id !in linkInfo.linkMemberIds
 						) {

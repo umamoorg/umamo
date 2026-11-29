@@ -13,17 +13,17 @@
 
 ## 0.6.0 Goals - Late December, Early January
 0.) Merge in the existing language translations.(Some were merged.)
-1.) Finish 3D Depth Rotation and Merge (Almost done, needs review.)
+~~1.) Finish 3D Depth Rotation and Merge~~
 2.) Fix Platform Bugs - Linux and MacOS (Partially done.)
-3.) Proper Bone and Skeleton System
-4.) Rotation Deformer Gizmos and Editing
-5.) Github Issues and Pull Requests
+~~5.) Github Issues and Pull Requests~~
 ~~6.) Lint - Prefer multiline argument rule.~~
 
 ## 0.7.0 Goals - January
-1.) Glue Gizmos and Editing - Part of all of this may end up happening with "Proper Bone and Skeleton System" in 0.6.0.
-2.) Modifiers - Generate -> Mirror - This will also seed being able to mirror things along with other potential modifiers.
-3.) Copy Paste System
+1.) Rotation Deformer Gizmos and Editing
+2.) Proper Bone and Skeleton System
+3.) Glue Gizmos and Editing - Part of all of this may end up happening with "Proper Bone and Skeleton System" in 0.6.0.
+4.) Modifiers - Generate -> Mirror - This will also seed being able to mirror things along with other potential modifiers.
+5.) Copy Paste System
 
 ### 0.8.0 Goals - February
 1.) (Tentative) Brush/Tool Backend Machinery.  See: https://github.com/umamoorg/umamo/pull/376
@@ -67,9 +67,7 @@
 	* Create a standardize skeleton naming system like Blender uses for L/R flipping and detection.  This could eventually be used to import artwork layers in grouped layers and automatically apply bones.
 
 ## Bugs
-* Geometry rotation +/-180 degrees results in a weird zoom instead of rotating after key framing.
-* Keyframe Insert after selecting parameter axis still inserts on both with only the second actually receiving the key frame.
-	* Angle X/Y on Erica
+* Geometry rotation +/-180 degrees results in a weird zoom instead of rotating after key framing.(My past self should have explained the reproduction steps for this.)
 
 ## Artwork Import
 * Automatic visual matching of imported artwork layers to layers cut from a texture atlas after a MOC3 to CMO3 conversion.
@@ -84,6 +82,7 @@
 * When there is no drawable selected, a default is found to select.  However, this does not update the selection and leaves the Properties and Outliner panels in a bad state.  The Properties shows nothing and Outliner has nothing selected.
 
 ## Keyform Sheet
+* Search in header.
 * Option to isolate a single track of the keyform sheet to allow scrubbing only that track.  This would allow debugging an individual keyform to determine if the problem is coming from the entire parameter or just that keyform.
 
 ## Depth Inspector
@@ -143,7 +142,7 @@
 	* Rip and Vertex Slide could be implemented for UV.
 		* Do a study to determine if rip functionality is really needed.  It is definitely needed for 3D work, but for 2D work I think it is less useful.  Though I'm curious what people would create with the functionality being available.
 	* Pixels outside of the canvas still need to render.
-	* B(Armed box select) is not working in object mode.
+	* B(Armed box select) and C(Circle select) need to be enabled in object mode.  This will come after the toolbar pass and introduce the toolbar to the UV Editor.
 * UV Snap Pie
 	* (Deferred) Selected to Adjacent Unselected - Moves selection to adjacent unselected element.
 		* Implementation difficulty: This moves the UV vertex that has been disconnected from its sibling, which is one vertex in the mesh, on top of each other.  We will have to either walk the UV/mesh to find the sibling or store it.  Selected to Adjacent Unselected is only needed if rip is supported in UVs.
@@ -259,10 +258,6 @@ See format planning document: docs/plan/uma-format.md
 
 ## MacOS
 * Zoom with the touchpad on my 2014 Macbook Pro is glitchy.  It will jump around and even go the wrong direction.
-
-## CDI3.json
-* Change Drawables to ArtMesh.
-	* https://github.com/Live2D/CubismSpecs/pull/9/changes
 
 ## Input
 

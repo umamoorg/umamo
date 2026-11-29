@@ -22,6 +22,7 @@ import kotlin.test.assertTrue
 class ParameterSelectionTest {
 	private val angleX = ParameterId("ParamAngleX")
 	private val angleY = ParameterId("ParamAngleY")
+	private val angleZ = ParameterId("ParamAngleZ")
 
 	private fun parameter(id: ParameterId): Parameter = Parameter(id, id.raw, min = -1f, max = 1f, default = 0f)
 
@@ -117,6 +118,69 @@ class ParameterSelectionTest {
 		val target = editorSession.parameterSelection.value
 		assertFalse(angleY in target, "redo restores the pruned target, not the dangling id")
 		assertEquals(angleX, target.active)
+	}
+
+	/**
+	 * Linking a targeted parameter targets the pad it joins, as a click on the pad would, so an insert asks
+	 * which axis to key.  The selected member stays active, and the widening rides the link's history entry.
+	 */
+	@Test
+	fun linkingASelectedMemberTargetsThePad() {
+		val editorSession = session(listOf(angleX, angleY))
+		editorSession.setParameterSelection(ParameterSelection.of(angleY))
+
+		editorSession.setParameterLink(angleX, angleY, true)
+		assertEquals(ParameterSelection(setOf(angleX, angleY), angleY), editorSession.parameterSelection.value)
+
+		editorSession.undo()
+		assertEquals(ParameterSelection.of(angleY), editorSession.parameterSelection.value, "undo restores the slider's target")
+
+		editorSession.redo()
+		assertEquals(ParameterSelection(setOf(angleX, angleY), angleY), editorSession.parameterSelection.value, "redo restores the pad's target")
+	}
+
+	/** A link between two parameters the user is not targeting leaves the target where it was. */
+	@Test
+	fun linkingLeavesAnUnrelatedTargetAlone() {
+		val editorSession = session(listOf(angleX, angleY, angleZ))
+		editorSession.setParameterSelection(ParameterSelection.of(angleZ))
+
+		editorSession.setParameterLink(angleX, angleY, true)
+
+		assertEquals(ParameterSelection.of(angleZ), editorSession.parameterSelection.value)
+	}
+
+	/** A link with a flat member is a pad like any other, so the target widens to it as well. */
+	@Test
+	fun linkingAFlatMemberTargetsThePad() {
+		val editorSession =
+			EditorSession(
+				PuppetModel(
+					parameters = listOf(parameter(angleX), Parameter(angleY, angleY.raw, min = 0f, max = 0f, default = 0f)),
+					parts = emptyList(),
+					deformers = emptyList(),
+					drawables = emptyList(),
+					rootChildren = emptyList(),
+					rootPartId = null,
+				),
+			)
+		editorSession.setParameterSelection(ParameterSelection.of(angleX))
+
+		editorSession.setParameterLink(angleX, angleY, true)
+
+		assertEquals(ParameterSelection(setOf(angleX, angleY), angleX), editorSession.parameterSelection.value)
+	}
+
+	/** A link and its unlink give back the slider the user had targeted, the lower one included. */
+	@Test
+	fun linkThenUnlinkGivesBackTheSelectedSlider() {
+		val editorSession = session(listOf(angleX, angleY))
+		editorSession.setParameterSelection(ParameterSelection.of(angleY))
+
+		editorSession.setParameterLink(angleX, angleY, true)
+		editorSession.setParameterLink(angleX, angleY, false)
+
+		assertEquals(ParameterSelection.of(angleY), editorSession.parameterSelection.value)
 	}
 
 	/** The unlink's narrowing rides its history entry the same way, so redo cannot restore the pad target. */

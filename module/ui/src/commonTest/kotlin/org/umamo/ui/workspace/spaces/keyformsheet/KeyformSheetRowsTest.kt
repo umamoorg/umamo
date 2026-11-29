@@ -353,8 +353,9 @@ class KeyformSheetRowsTest {
 	}
 
 	/**
-	 * A held value lists its channel row with the ring when its owner keys that channel only on another parameter, and
-	 * when it keys the channel nowhere at all (a value being scrubbed in); the owner's other channels stay unlisted.
+	 * A held value lists its channel row with the ring when its owner keys that channel only on another parameter;
+	 * the owner's other channels stay unlisted, and so does a channel keyed nowhere at all, whose pending value is only
+	 * a scrub preview.
 	 */
 	@Test
 	fun aHeldValueListsBeforeItKeysOnTheParameter() {
@@ -367,12 +368,11 @@ class KeyformSheetRowsTest {
 		val projection = keyformSheetRows(model(drawables = drawables), ParameterId("ParamOther"), labels(), heldTracks = held, poseValue = 0.25f)
 		val rows = allRows(projection.rows)
 
-		assertEquals(
-			listOf("drawable:keyedElsewhere", "drawable:keyedElsewhere/OPACITY", "drawable:unkeyed", "drawable:unkeyed/OPACITY"),
-			rows.map { row -> row.key },
-		)
-		assertTrue(rows.filter { row -> row.key.endsWith("/OPACITY") }.all { row -> row.marks.isEmpty() && row.pendingAt == 0.25f })
-		assertEquals(setOf("drawable:keyedElsewhere", "drawable:unkeyed"), projection.heldGroupRowKeys)
+		assertEquals(listOf("drawable:keyedElsewhere", "drawable:keyedElsewhere/OPACITY"), rows.map { row -> row.key })
+		val opacityRow = rows.single { row -> row.key == "drawable:keyedElsewhere/OPACITY" }
+		assertTrue(opacityRow.marks.isEmpty(), "no keys on this parameter yet")
+		assertEquals(0.25f, opacityRow.pendingAt)
+		assertEquals(setOf("drawable:keyedElsewhere"), projection.heldGroupRowKeys)
 	}
 
 	/** The kind filter hides a held row as it hides any other, and says it did. */

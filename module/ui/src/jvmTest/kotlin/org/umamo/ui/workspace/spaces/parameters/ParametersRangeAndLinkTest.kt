@@ -1,9 +1,12 @@
 package org.umamo.ui.workspace.spaces.parameters
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.DpSize
+import org.umamo.edit.ParameterSelection
 import org.umamo.runtime.model.ParameterLink
 import org.umamo.runtime.model.RuntimeTarget
 import kotlin.test.Test
@@ -50,6 +53,38 @@ class ParametersRangeAndLinkTest {
 			typeIntoNumberField("10.00", "500")
 
 			assertEquals(500f, parameterOf(harness, PanelIds.bodyX).max)
+		}
+
+	/** A max typed onto the min keeps what was typed, and the min steps one below it rather than the range going flat. */
+	@Test
+	fun aRangeEditNeverHidesTheParameter() =
+		runComposeUiTest {
+			val harness = ParametersPanelHarness()
+			mountParametersPanel(harness)
+			clickAt(panelBoundsOfText(PanelNames.BODY_X).center)
+			val cursorBefore = harness.historyCursor
+
+			typeIntoNumberField("10.00", "-10")
+
+			assertEquals(-11f, parameterOf(harness, PanelIds.bodyX).min)
+			assertEquals(-10f, parameterOf(harness, PanelIds.bodyX).max)
+			assertEquals(cursorBefore + 1, harness.historyCursor, "one step")
+			assertTrue(showsText(PanelNames.BODY_X), "the row is still there")
+		}
+
+	/** A parameter with no range has a row of its own, so its range can be widened. */
+	@Test
+	fun aFlatParameterHasARow() =
+		runComposeUiTest {
+			val harness = ParametersPanelHarness()
+			mountParametersPanel(harness)
+			assertFalse(showsText(PanelNames.FIXED), "the fixture keeps it in the closed Body group")
+
+			clickAt(panelBoundsOfText(PanelNames.BODY).center)
+			// Body's last child, below Arm: past the rows the fixture opens on.
+			onNode(hasScrollToIndexAction()).performScrollToIndex(PanelRows.BODY + 2)
+
+			assertTrue(showsText(PanelNames.FIXED))
 		}
 
 	/** A range that shrinks under the pose pulls the pose in with it, in the same step. */
@@ -149,6 +184,21 @@ class ParametersRangeAndLinkTest {
 			assertEquals(3, countOfDescription(harness.text.link))
 		}
 
+	/** Linking a targeted slider targets the whole pad it joins, so the sheet and an insert see both axes. */
+	@Test
+	fun aLinkTargetsBothAxesOfThePad() =
+		runComposeUiTest {
+			val harness = ParametersPanelHarness()
+			harness.panelSize = DpSize(PANEL_WIDTH, PANEL_HEIGHT_WITH_SPACE)
+			mountParametersPanel(harness)
+			harness.session.setParameterSelection(ParameterSelection.of(PanelIds.breath))
+			waitForIdle()
+
+			clickDescribed(harness.text.link, index = 2)
+
+			assertEquals(ParameterSelection(setOf(PanelIds.bodyX, PanelIds.breath), PanelIds.breath), harness.session.parameterSelection.value)
+		}
+
 	/** A link keeps both values: the pad opens on the pose the two sliders were showing. */
 	@Test
 	fun aLinkKeepsThePose() =
@@ -195,8 +245,8 @@ class ParametersRangeAndLinkTest {
 			mountParametersPanel(harness)
 
 			// Eye Open and Smile Shape each have a slider below them in their group, and Body X has Breath.
-			// Smile is the last of its group, Breath is followed by a parameter with no range, and the pad's
-			// axes are linked already.
+			// Smile is the last of its group, Breath the last before the Body group, and the pad's axes are
+			// linked already.
 			assertEquals(3, countOfDescription(harness.text.link))
 			assertEquals(1, countOfDescription(harness.text.unlink))
 		}

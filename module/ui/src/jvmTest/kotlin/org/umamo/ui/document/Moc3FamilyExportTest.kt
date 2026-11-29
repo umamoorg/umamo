@@ -75,7 +75,7 @@ class Moc3FamilyExportTest {
 		assertEquals(
 			source.puppet.drawables.associate { it.id to it.name },
 			reimported.puppet.drawables.associate { it.id to it.name },
-			"art-mesh display names - the Umamo cdi3 extension is the only thing carrying these",
+			"art-mesh display names - the cdi3's ArtMeshes array is the only thing carrying these",
 		)
 		assertEquals(
 			source.puppet.parts.associate { it.id to it.name },

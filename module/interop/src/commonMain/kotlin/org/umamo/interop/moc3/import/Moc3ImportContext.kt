@@ -65,8 +65,8 @@ internal class Moc3ImportContext(
 	/** cdi3 part id → display label, for the parts that have one. */
 	val partNameById: Map<String, String> = displayLabelsOf(displayInfo?.parts?.map { entry -> entry.id to entry.name })
 
-	/** cdi3 drawable id → display label, for the drawables that have one; the Umamo extension, since a moc alone cannot carry these. */
-	val drawableNameById: Map<String, String> = displayLabelsOf(displayInfo?.drawables?.map { entry -> entry.id to entry.name })
+	/** cdi3 art-mesh id → display label, from the cdi3's ArtMeshes, since a moc alone cannot carry these. */
+	val drawableNameById: Map<String, String> = displayLabelsOf(displayInfo?.artMeshes?.map { entry -> entry.id to entry.name })
 
 	/**
 	 * Parameter file index → runtime id, with blank and duplicate slots synthesized.

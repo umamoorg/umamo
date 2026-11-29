@@ -65,7 +65,7 @@ import org.umamo.ui.workspace.rowdrag.parkCancelOnSeam
  */
 
 /**
- * The parameter cockpit: one control per animatable parameter, organized into the model's collapsible
+ * The parameter cockpit: one control per parameter, organized into the model's collapsible
  * groups, a linked pair rendering as one 2D pad and every other parameter as a slider.
  *
  * Scrubbing is undoable: a drag streams preview frames to the renderer through [LocalLiveParams] and commits
@@ -95,7 +95,7 @@ fun ParametersSpace(scope: AreaScope, modifier: Modifier = Modifier) {
 	// including a link write inside the group itself.
 	val expandedGroups = viewState.expandedGroups
 
-	// Puppet-derived facts reused every rebuild: which parameters are animatable, and the link pairing.
+	// Puppet-derived facts reused every rebuild: the link pairing.
 	val linkInfo = remember(puppet) { buildLinkInfo(puppet) }
 	val parameterById = remember(puppet) { puppet.parameters.associateBy { it.id } }
 	// Per-parameter key marks (circle grid keys / square blend keys) for the sliders; one graph pass,

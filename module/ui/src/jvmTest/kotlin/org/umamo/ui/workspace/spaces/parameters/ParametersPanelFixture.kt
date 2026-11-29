@@ -169,8 +169,7 @@ import kotlin.test.assertTrue
  *   Pad                      Angle X over Angle Y, linked
  *   Slider                   Body X, whose link candidate is Breath
  *   Slider                   Breath, the last row of its run, so it has no candidate
- *   (no row)                 Fixed, whose range is empty
- *   Group "Body" (closed)    Arm
+ *   Group "Body" (closed)    Arm, then Fixed, whose range is empty
  *
  * Every row starts on a value no other row shows, so a row's number field is found by its text.
  */
@@ -203,6 +202,7 @@ internal object PanelNames {
 	const val ANGLE_Y = "Angle Y"
 	const val BODY_X = "Body X"
 	const val BREATH = "Breath"
+	const val FIXED = "Fixed"
 	const val ARM = "Arm"
 	const val FACE = "Face"
 	const val BODY = "Body"
@@ -276,7 +276,7 @@ internal fun panelFixtureModel(
 			Parameter(PanelIds.angleY, PanelNames.ANGLE_Y, min = -30f, max = 30f, default = 0f),
 			Parameter(PanelIds.bodyX, PanelNames.BODY_X, min = -10f, max = 10f, default = 0f),
 			Parameter(PanelIds.breath, PanelNames.BREATH, min = 0f, max = 1f, default = 0f),
-			Parameter(PanelIds.fixed, "Fixed", min = 0f, max = 0f, default = 0f),
+			Parameter(PanelIds.fixed, PanelNames.FIXED, min = 0f, max = 0f, default = 0f),
 			Parameter(PanelIds.arm, PanelNames.ARM, min = -1f, max = 1f, default = 0f),
 		).map { parameter -> if (parameter.id in repeating) parameter.copy(repeat = true) else parameter }
 	// Keyed on Body X, so the selected-object filter has exactly one parameter to keep.
@@ -313,12 +313,13 @@ internal fun panelFixtureModel(
 				ParameterNode.Param(PanelIds.angleY),
 				ParameterNode.Param(PanelIds.bodyX),
 				ParameterNode.Param(PanelIds.breath),
-				ParameterNode.Param(PanelIds.fixed),
+				// The parameter with no range sits in the closed group, so the rows the fixture opens on are the ones
+				// every test counts, and opening Body shows it.
 				ParameterNode.Group(
 					PanelIds.body,
 					PanelNames.BODY,
 					initiallyOpen = false,
-					children = listOf(ParameterNode.Param(PanelIds.arm)),
+					children = listOf(ParameterNode.Param(PanelIds.arm), ParameterNode.Param(PanelIds.fixed)),
 				),
 			),
 		runtimeTarget = runtimeTarget,

@@ -374,6 +374,21 @@ class KeyformSheetGestureTest {
 			assertTrue(SheetRows.DRAWABLE !in harness.sheetViewState.expandedKeys, "folding it again holds")
 		}
 
+	/** A scrub of a channel keyed nowhere previews in the viewport but lists nothing, since its release writes the static. */
+	@Test
+	fun aScrubOfAChannelKeyedNowhereListsNothing() =
+		runComposeUiTest {
+			val harness = mountSheet(listOf(PanelIds.angleX))
+			assertNull(harness.sheetViewState.laneBounds[SheetRows.PART], "the part keys nothing on Angle X")
+
+			runOnIdle { harness.session.previewChannelEdit(KeyableTarget(KeyformOwner.Part(SheetIds.part), FormChannel.DRAW_ORDER), ChannelValue.Scalar(600f)) }
+			waitForIdle()
+
+			assertNull(harness.sheetViewState.laneBounds[SheetRows.PART], "the part still lists nothing")
+			assertNull(harness.sheetViewState.laneBounds["${SheetRows.PART}/DRAW_ORDER"], "no draw order row appears")
+			assertTrue(SheetRows.PART !in harness.sheetViewState.expandedKeys, "no group opens for it")
+		}
+
 	/** The sheet lists one section per targeted parameter, in the model's order, and follows the target. */
 	@Test
 	fun theSheetShowsASectionPerTargetedParameter() =

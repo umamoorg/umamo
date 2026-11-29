@@ -3,8 +3,7 @@ package org.umamo.ui.workspace.commands
 import org.jetbrains.compose.resources.StringResource
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ParameterControl
-import org.umamo.edit.parameter.animatableLinks
-import org.umamo.edit.parameter.animatableParameterIds
+import org.umamo.edit.parameter.resolvedLinks
 import org.umamo.edit.parameter.setParameterRepeat
 import org.umamo.runtime.model.Parameter
 import org.umamo.runtime.model.ParameterId
@@ -39,9 +38,8 @@ internal fun parameterCommands(editorSession: EditorSession?, availability: Sess
 	}
 
 	/**
-	 * The parameter a single row's control runs with: an animatable one that no animatable link has as a member, which
-	 * is a parameter the panel gives a row of its own.  A member of a link with a flat partner is one of these, and a
-	 * flat parameter, which has no row, is not.
+	 * The parameter a single row's control runs with: a parameter in the document that is not a member of a resolved
+	 * link, which the panel shows as a slider row.  A flat parameter counts.
 	 *
 	 * @param Any? argument The row's argument.
 	 * @return ParameterId? The parameter, or null.
@@ -49,18 +47,17 @@ internal fun parameterCommands(editorSession: EditorSession?, availability: Sess
 	fun ownRowOf(argument: Any?): ParameterId? {
 		val parameterId = argument as? ParameterId ?: return null
 		val model = editorSession?.model?.value ?: return null
-		val animatable = model.animatableParameterIds()
 
-		if (parameterId !in animatable) {
+		if (model.parameters.none { parameter -> parameter.id == parameterId }) {
 			return null
 		}
 
-		return parameterId.takeIf { model.animatableLinks(animatable).none { link -> link.horizontal == parameterId || link.vertical == parameterId } }
+		return parameterId.takeIf { model.resolvedLinks().none { link -> link.horizontal == parameterId || link.vertical == parameterId } }
 	}
 
 	/**
-	 * The member a pair's control runs with: the horizontal of an animatable link, which the panel shows as a pad
-	 * keyed on that member.
+	 * The member a pair's control runs with: the horizontal of a resolved link, which the panel shows as a pad keyed
+	 * on that member.
 	 *
 	 * @param Any? argument The row's argument.
 	 * @return ParameterId? The pair's horizontal member, or null.
@@ -68,7 +65,7 @@ internal fun parameterCommands(editorSession: EditorSession?, availability: Sess
 	fun pairOf(argument: Any?): ParameterId? {
 		val parameterId = argument as? ParameterId ?: return null
 
-		return parameterId.takeIf { editorSession?.model?.value?.animatableLinks().orEmpty().any { link -> link.horizontal == parameterId } }
+		return parameterId.takeIf { editorSession?.model?.value?.resolvedLinks().orEmpty().any { link -> link.horizontal == parameterId } }
 	}
 
 	/**
