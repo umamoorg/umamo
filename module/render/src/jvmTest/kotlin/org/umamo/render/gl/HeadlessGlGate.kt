@@ -104,6 +104,12 @@ private fun acquireSharedGlWindow(): Long {
  * @return Long The GLFW window handle, or MemoryUtil.NULL on failure.
  */
 private fun createHeadlessGlWindow(): Long {
+	// The editor's viewport context takes X11 whenever this GLFW has it and DISPLAY is set (preferredGlfwPlatform in
+	// :desktop), so on a Wayland desktop the GL suite runs on the same platform and GL API as the app.
+	if (GLFW.glfwPlatformSupported(GLFW.GLFW_PLATFORM_X11) && !System.getenv("DISPLAY").isNullOrBlank()) {
+		GLFW.glfwInitHint(GLFW.GLFW_PLATFORM, GLFW.GLFW_PLATFORM_X11)
+	}
+
 	if (!GLFW.glfwInit()) {
 		acquireFailureReason = describeAcquireFailure("glfwInit() returned false")
 
