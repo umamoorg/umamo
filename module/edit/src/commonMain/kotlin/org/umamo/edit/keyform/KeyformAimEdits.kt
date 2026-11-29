@@ -11,6 +11,7 @@ import org.umamo.edit.ParameterChoiceRequest
 import org.umamo.edit.Pose
 import org.umamo.edit.TrackKeyRef
 import org.umamo.edit.heldTracks
+import org.umamo.edit.parameter.isAnimatable
 import org.umamo.edit.shownPending
 import org.umamo.runtime.model.ChannelValue
 import org.umamo.runtime.model.Deformer
@@ -40,10 +41,24 @@ import org.umamo.runtime.model.channelTrackOf
  */
 
 /**
+ * The selected parameters a key can be written on.  A parameter with no range is left out, because a keyform axis
+ * needs two distinct keys.
+ *
+ * @return List<Parameter> The parameters, in model order.
+ */
+private fun EditorSession.keyableSelection(): List<Parameter> {
+	val selected = parameterSelection.value.ids
+
+	// Model order, not set order: the prompt has to list the axes the way the panel does, and a Set's
+	// iteration order is an implementation detail the user would experience as the menu reshuffling.
+	return model.value.parameters.filter { parameter -> parameter.id in selected && parameter.isAnimatable }
+}
+
+/**
  * The targeted parameters an unaimed edit would have to choose between, or null when there is no choice.
  *
  * Null - meaning "just proceed" - whenever the caller named a parameter (a sheet lane always does, and its
- * lane is the answer), or fewer than two of the targeted ids still resolve in the model.
+ * lane is the answer), or fewer than two selected parameters can take a key.
  *
  * @param ParameterId? parameterId The axis the caller named, or null.
  * @return List? The candidates to ask about, or null to proceed without asking.
@@ -53,15 +68,7 @@ private fun EditorSession.parameterChoiceFor(parameterId: ParameterId?): List<Pa
 		return null
 	}
 
-	val targeted = parameterSelection.value.ids
-
-	if (targeted.size < 2) {
-		return null
-	}
-
-	// Model order, not set order: the prompt has to list the axes the way the panel does, and a Set's
-	// iteration order is an implementation detail the user would experience as the menu reshuffling.
-	val candidates = model.value.parameters.map { parameter -> parameter.id }.filter { id -> id in targeted }
+	val candidates = keyableSelection().map { parameter -> parameter.id }
 
 	return if (candidates.size < 2) null else candidates
 }
@@ -400,7 +407,8 @@ private fun EditorSession.keyformParameterFor(parameterId: ParameterId?): Parame
 }
 
 /**
- * The parameter a keyform edit falls back to - the active member of the session's parameter selection.
+ * The parameter a keyform edit falls back to: the one selected parameter that can take a key, else the active
+ * member of the session's parameter selection.  A pad with one flat axis is keyed on its other axis.
  *
  * Emits a notice and returns null when nothing is targeted, since an edit with no axis to write on has no
  * sensible default: guessing a parameter would key the rig somewhere the user never looked.
@@ -408,6 +416,8 @@ private fun EditorSession.keyformParameterFor(parameterId: ParameterId?): Parame
  * @return Parameter? The targeted parameter, or null.
  */
 private fun EditorSession.targetedParameter(): Parameter? {
+	keyableSelection().singleOrNull()?.let { parameter -> return parameter }
+
 	val activeId = parameterSelection.value.active
 
 	if (activeId == null) {

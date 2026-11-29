@@ -1,7 +1,9 @@
 package org.umamo.ui.workspace.spaces.parameters
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.DpSize
 import org.umamo.edit.ParameterSelection
@@ -51,6 +53,38 @@ class ParametersRangeAndLinkTest {
 			typeIntoNumberField("10.00", "500")
 
 			assertEquals(500f, parameterOf(harness, PanelIds.bodyX).max)
+		}
+
+	/** A max typed onto the min keeps what was typed, and the min steps one below it rather than the range going flat. */
+	@Test
+	fun aRangeEditNeverHidesTheParameter() =
+		runComposeUiTest {
+			val harness = ParametersPanelHarness()
+			mountParametersPanel(harness)
+			clickAt(panelBoundsOfText(PanelNames.BODY_X).center)
+			val cursorBefore = harness.historyCursor
+
+			typeIntoNumberField("10.00", "-10")
+
+			assertEquals(-11f, parameterOf(harness, PanelIds.bodyX).min)
+			assertEquals(-10f, parameterOf(harness, PanelIds.bodyX).max)
+			assertEquals(cursorBefore + 1, harness.historyCursor, "one step")
+			assertTrue(showsText(PanelNames.BODY_X), "the row is still there")
+		}
+
+	/** A parameter with no range has a row of its own, so its range can be widened. */
+	@Test
+	fun aFlatParameterHasARow() =
+		runComposeUiTest {
+			val harness = ParametersPanelHarness()
+			mountParametersPanel(harness)
+			assertFalse(showsText(PanelNames.FIXED), "the fixture keeps it in the closed Body group")
+
+			clickAt(panelBoundsOfText(PanelNames.BODY).center)
+			// Body's last child, below Arm: past the rows the fixture opens on.
+			onNode(hasScrollToIndexAction()).performScrollToIndex(PanelRows.BODY + 2)
+
+			assertTrue(showsText(PanelNames.FIXED))
 		}
 
 	/** A range that shrinks under the pose pulls the pose in with it, in the same step. */
@@ -211,8 +245,8 @@ class ParametersRangeAndLinkTest {
 			mountParametersPanel(harness)
 
 			// Eye Open and Smile Shape each have a slider below them in their group, and Body X has Breath.
-			// Smile is the last of its group, Breath is followed by a parameter with no range, and the pad's
-			// axes are linked already.
+			// Smile is the last of its group, Breath the last before the Body group, and the pad's axes are
+			// linked already.
 			assertEquals(3, countOfDescription(harness.text.link))
 			assertEquals(1, countOfDescription(harness.text.unlink))
 		}

@@ -150,9 +150,9 @@ class ParameterSelectionTest {
 		assertEquals(ParameterSelection.of(angleZ), editorSession.parameterSelection.value)
 	}
 
-	/** A link with a flat member shows no pad, so it widens nothing onto a parameter that has no row. */
+	/** A link with a flat member is a pad like any other, so the target widens to it as well. */
 	@Test
-	fun linkingAFlatMemberLeavesTheTargetAlone() {
+	fun linkingAFlatMemberTargetsThePad() {
 		val editorSession =
 			EditorSession(
 				PuppetModel(
@@ -168,7 +168,7 @@ class ParameterSelectionTest {
 
 		editorSession.setParameterLink(angleX, angleY, true)
 
-		assertEquals(ParameterSelection.of(angleX), editorSession.parameterSelection.value)
+		assertEquals(ParameterSelection(setOf(angleX, angleY), angleX), editorSession.parameterSelection.value)
 	}
 
 	/** A link and its unlink give back the slider the user had targeted, the lower one included. */

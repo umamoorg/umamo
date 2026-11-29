@@ -11,8 +11,10 @@ import org.umamo.runtime.model.PuppetModel
 
 /**
  * A copy of this model with parameter [id]'s range set to [min]..[max], normalized so the minimum never
- * exceeds the maximum whatever the entry order, and its default clamped into it.  The live pose is editor
- * state outside the model, so bringing it back into range is the session's concern.
+ * exceeds the maximum whatever the entry order, and its default clamped into it.  When an edit makes the
+ * minimum equal the maximum, the edited value stays and the other end moves one step away, so an edit never
+ * leaves a parameter flat.  The live pose is editor state outside the model, so bringing it back into range
+ * is the session's concern.
  *
  * @param ParameterId id The parameter to retarget.
  * @param Float min The requested minimum.
@@ -21,8 +23,20 @@ import org.umamo.runtime.model.PuppetModel
  * @return PuppetModel This model with the parameter's range and default updated, or this if unchanged.
  */
 fun PuppetModel.withParameterRange(id: ParameterId, min: Float, default: Float, max: Float): PuppetModel {
-	val low = minOf(min, max)
-	val high = maxOf(min, max)
+	val current = parameters.firstOrNull { parameter -> parameter.id == id } ?: return this
+	val maxEdited = max != current.max
+	var low = minOf(min, max)
+	var high = maxOf(min, max)
+
+	// A default edit on a parameter that was already flat leaves its range alone.
+	if (low == high && (maxEdited || min != current.min)) {
+		if (maxEdited) {
+			low = high - RANGE_SEPARATION_STEP
+		} else {
+			high = low + RANGE_SEPARATION_STEP
+		}
+	}
+
 	val clampedDefault = default.coerceIn(low, high)
 	val updated =
 		parameters.map { parameter ->
@@ -39,6 +53,9 @@ fun PuppetModel.withParameterRange(id: ParameterId, min: Float, default: Float, 
 
 	return copy(parameters = updated)
 }
+
+/** How far [withParameterRange] moves the other end when an edit makes min equal max: one step of the range field. */
+private const val RANGE_SEPARATION_STEP = 1f
 
 /**
  * A copy of this model with parameter [id]'s repeat set to [repeat].
@@ -114,25 +131,23 @@ fun PuppetModel.withParameterLink(horizontal: ParameterId, vertical: ParameterId
 	return copy(parameterLinks = remaining)
 }
 
-/** Whether the parameter has a range to move through.  A flat one drives nothing, so an editor gives it no control. */
+/**
+ * Whether the parameter's maximum is above its minimum.  A flat parameter can only come from a file; it still gets a
+ * row, but cannot be keyed, because a keyform axis needs two distinct keys.
+ */
 val Parameter.isAnimatable: Boolean get() = max > min
 
 /**
- * The ids of this model's animatable parameters.
+ * The links whose two parameters both exist in this model, which the Parameters panel shows as pads.  A link naming a
+ * missing parameter can only come from a file, and its other member keeps a row of its own.
  *
- * @return Set<ParameterId> The ids.
- */
-fun PuppetModel.animatableParameterIds(): Set<ParameterId> = parameters.filter { parameter -> parameter.isAnimatable }.mapTo(HashSet()) { parameter -> parameter.id }
-
-/**
- * The links whose two members are both animatable: the ones that can be driven as one two-axis control.  A link
- * with a flat member stays in the model, and still occupies both its members, but is not one of these.
- *
- * @param Set<ParameterId> animatable The model's animatable ids, for a caller that already holds them.
  * @return List<ParameterLink> The links, in the model's order.
  */
-fun PuppetModel.animatableLinks(animatable: Set<ParameterId> = animatableParameterIds()): List<ParameterLink> =
-	parameterLinks.filter { link -> link.horizontal in animatable && link.vertical in animatable }
+fun PuppetModel.resolvedLinks(): List<ParameterLink> {
+	val knownIds = parameters.mapTo(HashSet()) { parameter -> parameter.id }
+
+	return parameterLinks.filter { link -> link.horizontal in knownIds && link.vertical in knownIds }
+}
 
 /**
  * Sets parameter [id]'s range and default, and brings its live pose value back into the new range, as one
@@ -207,8 +222,8 @@ private fun typedNote(text: String): String = text.replace(NOTE_LINE_BREAK, " ")
 
 /**
  * Links parameter [horizontal] with [vertical] (the next parameter below it in panel order) into
- * one 2D pad, or removes that link, as one undo step.  The pose is untouched, and the keyform-authoring
- * target follows the rows the panel shows: a pad targets both its axes, a slider one.
+ * one 2D pad, or removes that link, as one undo step.  The pose is untouched, and the parameter selection
+ * follows the rows the panel shows: a selected pad has both its axes selected, a slider only itself.
  *
  * @param ParameterId horizontal The X-axis (upper) parameter.
  * @param ParameterId vertical The Y-axis parameter.
@@ -225,15 +240,14 @@ fun EditorSession.setParameterLink(horizontal: ParameterId, vertical: ParameterI
 	val target = parameterSelection.value
 	val pairTarget =
 		when {
-			// A targeted member widens to the pad it joins, as a click on the pad would select it, so an insert
-			// asks which axis to key.  The active member stays, so an unlink gives back the slider the user had.
-			// A link with a flat member shows no pad, and a widening would target a parameter with no row.
-			linked && (horizontal in target || vertical in target) && ParameterLink(horizontal, vertical) in newModel.animatableLinks() -> {
+			// Selecting one member of a new pad selects both, as clicking the pad does, so Insert Key offers both
+			// axes.  The active member is kept, so unlinking returns to the slider that was selected.
+			linked && (horizontal in target || vertical in target) -> {
 				ParameterSelection(target.ids + horizontal + vertical, target.active)
 			}
 
-			// Two separate sliders both targeted is a multi-selection the panel cannot otherwise produce, so an
-			// unlinked pad's target narrows to the one that was active.
+			// The panel cannot otherwise select two sliders at once, so unlinking narrows the selection to the
+			// active member.
 			!linked && target.ids.size > 1 -> {
 				target.active?.let { ParameterSelection.of(it) } ?: ParameterSelection()
 			}

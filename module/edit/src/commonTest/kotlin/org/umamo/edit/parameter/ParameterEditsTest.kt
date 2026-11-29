@@ -57,6 +57,52 @@ class ParameterEditsTest {
 		assertSame(base, base.withParameterRange(angleX, min = -1f, default = 0f, max = 1f), "a no-op range is the same instance")
 	}
 
+	/** A max typed onto the min keeps what was typed and pushes the min one step below, so the range never goes flat. */
+	@Test
+	fun aMaxEqualToTheMinPushesTheMinDown() {
+		val edited = paramModel(min = -30f, max = 30f, default = 0f).withParameterRange(angleX, min = -30f, default = 0f, max = -30f)
+
+		val parameter = edited.parameters.first()
+		assertEquals(-31f, parameter.min)
+		assertEquals(-30f, parameter.max)
+		assertEquals(-30f, parameter.default, "the default clamps into the adjusted range")
+	}
+
+	/** A min typed onto the max keeps what was typed and pushes the max one step above. */
+	@Test
+	fun aMinEqualToTheMaxPushesTheMaxUp() {
+		val edited = paramModel(min = -30f, max = 30f, default = 0f).withParameterRange(angleX, min = 30f, default = 0f, max = 30f)
+
+		val parameter = edited.parameters.first()
+		assertEquals(30f, parameter.min)
+		assertEquals(31f, parameter.max)
+		assertEquals(30f, parameter.default, "the default clamps into the adjusted range")
+	}
+
+	/** An edit that moves neither end leaves an imported flat range as it is: only a typed end is adjusted. */
+	@Test
+	fun aDefaultEditOnAFlatRangeChangesNothing() {
+		val flat = paramModel(min = 5f, max = 5f, default = 5f)
+
+		assertSame(flat, flat.withParameterRange(angleX, min = 5f, default = 8f, max = 5f))
+	}
+
+	/** The adjusted range is what the step records, so undo and redo move between whole valid ranges. */
+	@Test
+	fun setRangeRecordsTheAdjustedRange() {
+		val session = EditorSession(paramModel(min = -30f, max = 30f, default = 0f))
+		val stepCountBefore = session.historyView.value.steps.size
+
+		session.setParameterRange(angleX, min = -30f, default = 0f, max = -30f)
+
+		assertEquals(stepCountBefore + 1, session.historyView.value.steps.size)
+		assertEquals(-31f, session.model.value.parameters.first().min)
+		session.undo()
+		session.redo()
+		assertEquals(-31f, session.model.value.parameters.first().min, "redo restores the adjusted range")
+		assertEquals(-30f, session.model.value.parameters.first().max)
+	}
+
 	/** A range narrowed under the pose of a repeating axis wraps the pose back in, where a normal axis clamps it. */
 	@Test
 	fun setRangeWrapsThePoseOnARepeatingAxis() {
@@ -220,22 +266,6 @@ class ParameterEditsTest {
 		val linked = base.withParameterLink(angleX, angleY, linked = true)
 		assertSame(linked, linked.withParameterLink(angleY, angleZ, linked = true), "a vertical member cannot join a second link")
 		assertSame(linked, linked.withParameterLink(angleZ, angleX, linked = true), "a horizontal member cannot join a second link")
-	}
-
-	/** A link is animatable only while both its members have a range to move through; a flat member's link stays in the model. */
-	@Test
-	fun animatableLinksAreTheLinksWhoseMembersBothMove() {
-		val linked = linkModel().withParameterLink(angleX, angleY, linked = true)
-		assertEquals(listOf(ParameterLink(angleX, angleY)), linked.animatableLinks())
-
-		val flatLower = linked.withParameterRange(angleY, min = 0f, default = 0f, max = 0f)
-		assertEquals(listOf(ParameterLink(angleX, angleY)), flatLower.parameterLinks, "the link itself stays")
-		assertTrue(flatLower.animatableLinks().isEmpty(), "a flat lower member leaves the link out")
-		assertFalse(angleY in flatLower.animatableParameterIds(), "and is itself not animatable")
-		assertTrue(angleX in flatLower.animatableParameterIds(), "while its partner still is")
-
-		val flatUpper = linked.withParameterRange(angleX, min = 1f, default = 1f, max = 1f)
-		assertTrue(flatUpper.animatableLinks().isEmpty(), "and so does a flat upper member")
 	}
 
 	/**

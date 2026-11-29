@@ -12,10 +12,10 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins the pure Parameters-panel row model: link pairs fold into 2D pads (the vertical member is
- * never emitted on its own), group boundaries flush runs, and the link-candidate rules - the
- * candidate is the run's immediately-next parameter, refused when it is absent, not animatable, or
- * when either side already belongs to any link (including a degenerate one).
+ * Pins the pure Parameters-panel row model: every parameter has a row, flat ones included; link pairs fold
+ * into 2D pads (the vertical member is never emitted on its own); group boundaries flush runs; and the
+ * link-candidate rules - the candidate is the run's immediately-next parameter, refused when it is absent or
+ * when either side already belongs to a link.
  */
 class ParameterRowsTest {
 	private val angleX = ParameterId("ParamAngleX")
@@ -24,14 +24,14 @@ class ParameterRowsTest {
 	private val breath = ParameterId("ParamBreath")
 
 	/**
-	 * An animatable parameter over -1..1 (or a fixed one when [animatable] is false).
+	 * A parameter over -1..1, or a flat one at 0 when [flat] is set.
 	 *
-	 * @param ParameterId id         The parameter id.
-	 * @param Boolean     animatable Whether the range is non-degenerate.
+	 * @param ParameterId id   The parameter id.
+	 * @param Boolean     flat Whether the range has zero width.
 	 * @return Parameter The fixture parameter.
 	 */
-	private fun parameter(id: ParameterId, animatable: Boolean = true): Parameter =
-		Parameter(id, id.raw, min = if (animatable) -1f else 0f, max = if (animatable) 1f else 0f, default = 0f)
+	private fun parameter(id: ParameterId, flat: Boolean = false): Parameter =
+		Parameter(id, id.raw, min = if (flat) 0f else -1f, max = if (flat) 0f else 1f, default = 0f)
 
 	/**
 	 * An animatable parameter whose display name differs from its id - what the search tests need to tell
@@ -102,7 +102,7 @@ class ParameterRowsTest {
 		assertTrue(rows.none { row -> row is ParameterRow.Single && row.parameter.id == angleY })
 	}
 
-	/** In the flat fallback, adjacent unlinked animatable parameters are link candidates of each other. */
+	/** In the flat fallback, adjacent unlinked parameters are link candidates of each other. */
 	@Test
 	fun adjacentUnlinkedParametersAreCandidates() {
 		val puppet = model(parameters = listOf(parameter(angleX), parameter(angleY)))
@@ -111,13 +111,13 @@ class ParameterRowsTest {
 		assertNull((rows[1] as ParameterRow.Single).linkCandidateId, "the last parameter has nothing below to link")
 	}
 
-	/** A non-animatable next parameter is not a candidate (it is not even rendered). */
+	/** A flat parameter has a row like any other, and links like any other, so its range can be widened again. */
 	@Test
-	fun nonAnimatableNextIsNoCandidate() {
-		val puppet = model(parameters = listOf(parameter(angleX), parameter(angleY, animatable = false)))
+	fun aFlatParameterHasARowAndIsACandidate() {
+		val puppet = model(parameters = listOf(parameter(angleX), parameter(angleY, flat = true)))
 		val rows = rowsOf(puppet)
-		assertEquals(1, rows.size, "the fixed parameter renders no row")
-		assertNull((rows[0] as ParameterRow.Single).linkCandidateId)
+		assertEquals(listOf(angleX, angleY), rows.map { row -> (row as ParameterRow.Single).parameter.id })
+		assertEquals(angleY, (rows[0] as ParameterRow.Single).linkCandidateId)
 	}
 
 	/** A parameter whose next neighbour already belongs to a link gets no candidate. */
@@ -132,22 +132,48 @@ class ParameterRowsTest {
 		assertNull((rows[0] as ParameterRow.Single).linkCandidateId, "the neighbour is a link's horizontal member")
 	}
 
-	/**
-	 * A degenerate link (its partner not animatable) still renders its animatable member as a Single,
-	 * but that member is occupied - it must offer no second link, and its neighbour must not offer to
-	 * link with it.
-	 */
+	/** A link with a flat member folds into a pad like any other, so it can still be unlinked, and its neighbour offers no link onto it. */
 	@Test
-	fun degenerateLinkMemberIsOccupied() {
+	fun aLinkWithAFlatMemberFoldsIntoAPad() {
 		val puppet =
 			model(
-				parameters = listOf(parameter(breath), parameter(angleX), parameter(angleY, animatable = false)),
+				parameters = listOf(parameter(breath), parameter(angleX), parameter(angleY, flat = true)),
 				links = listOf(ParameterLink(angleX, angleY)),
 			)
 		val rows = rowsOf(puppet)
 		assertEquals(2, rows.size)
-		assertNull((rows[0] as ParameterRow.Single).linkCandidateId, "the neighbour is occupied by the degenerate link")
-		assertNull((rows[1] as ParameterRow.Single).linkCandidateId, "the occupied member offers no second link")
+		assertNull((rows[0] as ParameterRow.Single).linkCandidateId, "the neighbour is a link's horizontal member")
+		val pad = rows[1] as ParameterRow.Pair2D
+		assertEquals(angleX, pad.horizontal.id)
+		assertEquals(angleY, pad.vertical.id)
+	}
+
+	/** A link naming a missing parameter makes no pad: the member that exists keeps its slider row, and offers no second link. */
+	@Test
+	fun aLinkToAMissingParameterHidesNoRow() {
+		val puppet = model(parameters = listOf(parameter(angleY), parameter(breath)), links = listOf(ParameterLink(angleX, angleY)))
+		val rows = rowsOf(puppet)
+		assertEquals(listOf(angleY, breath), rows.map { row -> (row as ParameterRow.Single).parameter.id })
+		assertNull((rows[0] as ParameterRow.Single).linkCandidateId, "the member is still occupied by its link")
+	}
+
+	/** A group whose only parameter is flat still shows under a filter that keeps that parameter. */
+	@Test
+	fun filterKeepsAGroupHoldingOnlyAFlatParameter() {
+		val groupId = ParameterGroupId("group1")
+		val puppet =
+			model(
+				parameters = listOf(parameter(angleX), parameter(angleY, flat = true)),
+				tree =
+					listOf(
+						ParameterNode.Param(angleX),
+						ParameterNode.Group(groupId, "Group", initiallyOpen = true, children = listOf(ParameterNode.Param(angleY))),
+					),
+			)
+		val rows = filteredRowsOf(puppet, setOf(angleY))
+		assertEquals(2, rows.size)
+		assertEquals("group:group1", rowKey(rows[0]))
+		assertEquals(angleY, (rows[1] as ParameterRow.Single).parameter.id)
 	}
 
 	/** A group boundary flushes the run: candidacy never crosses groups, and the header row lands between. */

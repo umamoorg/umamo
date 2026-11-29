@@ -47,9 +47,9 @@ class KeyformAimEditsTest {
 
 	/**
 	 * A session whose drawable has an opacity track keyed at the ends of [keyedOn]'s range, with both
-	 * parameters present and [ParameterId] angleX targeted.
+	 * parameters present and [ParameterId] angleX targeted.  [angleYFlat] gives angleY a range of zero width.
 	 */
-	private fun session(keyedOn: ParameterId = angleX): EditorSession {
+	private fun session(keyedOn: ParameterId = angleX, angleYFlat: Boolean = false): EditorSession {
 		val opacityTrack =
 			KeyformGrid(
 				listOf(KeyformAxis(keyedOn, floatArrayOf(-1f, 1f))),
@@ -75,7 +75,7 @@ class KeyformAimEditsTest {
 					parameters =
 						listOf(
 							Parameter(angleX, angleX.raw, min = -1f, max = 1f, default = 0f),
-							Parameter(angleY, angleY.raw, min = -1f, max = 1f, default = 0f),
+							Parameter(angleY, angleY.raw, min = if (angleYFlat) 0f else -1f, max = if (angleYFlat) 0f else 1f, default = 0f),
 						),
 					parts = emptyList(),
 					deformers = emptyList(),
@@ -278,6 +278,18 @@ class KeyformAimEditsTest {
 
 		assertSame(modelBefore, editorSession.model.value)
 		assertEquals(listOf(angleX, angleY), assertNotNull(editorSession.pendingParameterChoice.value).candidates)
+	}
+
+	/** A flat axis cannot be keyed, so a pad with one keys its other axis, with no prompt, whichever member is active. */
+	@Test
+	fun aFlatAxisIsNeverOfferedSoTheOtherOneIsKeyed() {
+		val editorSession = session(angleYFlat = true)
+		editorSession.setParameterSelection(ParameterSelection(setOf(angleX, angleY), angleY))
+
+		editorSession.captureKeyOnTrack(track, parameterId = null, aim = KeyformAim.Position(0.5f, keyIndex = null))
+
+		assertEquals(null, editorSession.pendingParameterChoice.value, "nothing to ask about")
+		assertEquals(listOf(-1f, 0.5f, 1f), editorSession.keysOn(angleX), "the key landed on the axis that has a range")
 	}
 
 	/** With nothing named and nothing targeted there is no axis to write on, so the model is untouched. */

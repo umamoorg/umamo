@@ -83,7 +83,7 @@ class ParametersRowDragTest {
 			drag(grip, pathTo(grip, overSliderRow(this, harness, PanelRows.BODY_X, PanelValues.BODY_X, down = 0.25f)))
 
 			assertEquals(
-				listOf(PanelIds.face.raw, PanelIds.angleX.raw, PanelIds.angleY.raw, PanelIds.breath.raw, PanelIds.bodyX.raw, PanelIds.fixed.raw, PanelIds.body.raw),
+				listOf(PanelIds.face.raw, PanelIds.angleX.raw, PanelIds.angleY.raw, PanelIds.breath.raw, PanelIds.bodyX.raw, PanelIds.body.raw),
 				rootOrderOf(harness.session.model.value),
 			)
 			assertEquals(cursorBefore + 1, harness.historyCursor, "a move is one undo step")
@@ -100,7 +100,7 @@ class ParametersRowDragTest {
 			drag(grip, pathTo(grip, overSliderRow(this, harness, PanelRows.BREATH, PanelValues.BREATH, down = 0.75f)))
 
 			assertEquals(
-				listOf(PanelIds.face.raw, PanelIds.angleX.raw, PanelIds.angleY.raw, PanelIds.breath.raw, PanelIds.bodyX.raw, PanelIds.fixed.raw, PanelIds.body.raw),
+				listOf(PanelIds.face.raw, PanelIds.angleX.raw, PanelIds.angleY.raw, PanelIds.breath.raw, PanelIds.bodyX.raw, PanelIds.body.raw),
 				rootOrderOf(harness.session.model.value),
 			)
 		}
@@ -258,7 +258,7 @@ class ParametersRowDragTest {
 			releasePress()
 
 			assertEquals(
-				listOf(PanelIds.face.raw, PanelIds.angleX.raw, PanelIds.angleY.raw, PanelIds.breath.raw, PanelIds.bodyX.raw, PanelIds.fixed.raw, PanelIds.body.raw),
+				listOf(PanelIds.face.raw, PanelIds.angleX.raw, PanelIds.angleY.raw, PanelIds.breath.raw, PanelIds.bodyX.raw, PanelIds.body.raw),
 				rootOrderOf(harness.session.model.value),
 				"the drop has to land although the callbacks were rebuilt mid-drag",
 			)
@@ -281,7 +281,7 @@ class ParametersRowDragTest {
 			assertFalse(popupShows(PanelNames.BREATH), "the label must not outlive the row it named")
 			assertEquals(cursorBefore, harness.historyCursor, "and the release must not record a move")
 			assertEquals(
-				listOf(PanelIds.face.raw, PanelIds.angleX.raw, PanelIds.angleY.raw, PanelIds.bodyX.raw, PanelIds.fixed.raw, PanelIds.body.raw),
+				listOf(PanelIds.face.raw, PanelIds.angleX.raw, PanelIds.angleY.raw, PanelIds.bodyX.raw, PanelIds.body.raw),
 				rootOrderOf(harness.session.model.value),
 			)
 		}
