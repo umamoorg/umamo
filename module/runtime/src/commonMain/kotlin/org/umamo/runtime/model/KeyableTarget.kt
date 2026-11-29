@@ -65,6 +65,15 @@ sealed interface KeyformTrackRef {
 }
 
 /**
+ * This model's track for [target]'s channel, or null when the entity is absent or the channel has no track, in
+ * which case every parameter reads the owner's static value.
+ *
+ * @param KeyableTarget target The entity and channel to look up.
+ * @return KeyformGrid<ChannelValue>? The channel's track, or null.
+ */
+fun PuppetModel.channelTrackOf(target: KeyableTarget): KeyformGrid<ChannelValue>? = channelGridsOf(target.owner)?.get(target.channel)
+
+/**
  * This model's channel tracks for [owner], or null when it has no such entity.
  *
  * Public and here rather than private in an editing file because both the edit ops and the UI's keyed-field

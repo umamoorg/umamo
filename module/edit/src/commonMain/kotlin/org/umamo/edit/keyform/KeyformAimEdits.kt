@@ -23,7 +23,7 @@ import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RuntimeFeature
 import org.umamo.runtime.model.RuntimeTarget
-import org.umamo.runtime.model.channelGridsOf
+import org.umamo.runtime.model.channelTrackOf
 
 /*
  * What "key this" and "unkey this" MEAN when the user asks for them - the intent layer over the concrete
@@ -225,7 +225,7 @@ private fun EditorSession.captureAtPose(
  * @return Boolean True when it holds one.
  */
 private fun EditorSession.holdsShownEdit(track: KeyformTrackRef): Boolean =
-	track in heldTracks(mode.value.shownPending(pendingChannelEdits.value), mode.value.shownPending(pendingLatticeEdits.value))
+	track in heldTracks(model.value, mode.value.shownPending(pendingChannelEdits.value), mode.value.shownPending(pendingLatticeEdits.value))
 
 /**
  * The [TrackKeyRef] a key inserted at [position] would take, or null when nothing new is added.
@@ -343,9 +343,7 @@ fun EditorSession.editKeyedChannel(
 	change: Change,
 	writeStatic: () -> Unit,
 ) {
-	val keyed = model.value.channelGridsOf(target.owner)?.get(target.channel) != null
-
-	if (keyed) {
+	if (model.value.channelTrackOf(target) != null) {
 		commitPendingChannelEdit(target, value, change)
 	} else {
 		// A scrub previews through the pending buffer even on an unkeyed channel (see previewChannelEdit),

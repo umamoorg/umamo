@@ -67,9 +67,7 @@
 	* Create a standardize skeleton naming system like Blender uses for L/R flipping and detection.  This could eventually be used to import artwork layers in grouped layers and automatically apply bones.
 
 ## Bugs
-* Geometry rotation +/-180 degrees results in a weird zoom instead of rotating after key framing.
-* Keyframe Insert after selecting parameter axis still inserts on both with only the second actually receiving the key frame.
-	* Angle X/Y on Erica
+* Geometry rotation +/-180 degrees results in a weird zoom instead of rotating after key framing.(My past self should have explained the reproduction steps for this.)
 
 ## Artwork Import
 * Automatic visual matching of imported artwork layers to layers cut from a texture atlas after a MOC3 to CMO3 conversion.

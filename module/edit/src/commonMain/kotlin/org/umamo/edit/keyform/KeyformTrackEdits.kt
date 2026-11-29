@@ -12,7 +12,7 @@ import org.umamo.runtime.model.KeyformTrackRef
 import org.umamo.runtime.model.Parameter
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
-import org.umamo.runtime.model.channelGridsOf
+import org.umamo.runtime.model.channelTrackOf
 
 /*
  * The one dispatch from "a track the sheet is pointing at" to the channel or geometry implementation.
@@ -531,7 +531,7 @@ fun PuppetModel.trackKeyIndexAt(track: KeyformTrackRef, parameter: Parameter, va
  */
 private fun trackGridOf(puppet: PuppetModel, track: KeyformTrackRef): KeyformGrid<*>? =
 	when (track) {
-		is KeyformTrackRef.Channel -> puppet.channelGridsOf(track.owner)?.get(track.target.channel)
+		is KeyformTrackRef.Channel -> puppet.channelTrackOf(track.target)
 		is KeyformTrackRef.Geometry -> puppet.geometryGridOf(track.owner)
 	}
 

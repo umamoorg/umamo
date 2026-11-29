@@ -150,7 +150,7 @@ data class KeyformSheetProjection(
  * @param KeyformTrackFilter filter Which kinds of track to list.
  * @param Set<KeyformTrackRef> heldTracks The tracks holding an edit not yet keyed, as the viewport shows them
  *   (org.umamo.edit.heldTracks); each one's row marks it at [poseValue], where a key on that row would store it,
- *   and is listed even before its owner keys on [parameterId].
+ *   and is listed even when its track keys only other parameters.
  * @param Float? poseValue The pose's value on [parameterId].
  * @return KeyformSheetProjection The rows and their model bindings; empty when nothing keys on it or holds an edit.
  */
@@ -315,14 +315,9 @@ private class ProjectionBuilder(
 			tracks[rowKey] = track
 		}
 
-		// A held channel this owner keys nowhere yet (a value being scrubbed in) follows the keyed ones.
-		val heldOnlyChannels =
-			heldTracks
-				.mapNotNull { held -> (held as? KeyformTrackRef.Channel)?.target?.takeIf { target -> target.owner == owner }?.channel }
-				.filter { channel -> channelGrids[channel] == null }
-				.sortedBy { channel -> channel.ordinal }
-
-		for (channel in channelGrids.gridsByChannel.keys + heldOnlyChannels) {
+		// Only a channel with a track can hold an edit (org.umamo.edit.heldTracks), so one held here but keyed on
+		// another parameter lists with its ring, and a channel keyed nowhere never lists.
+		for (channel in channelGrids.gridsByChannel.keys) {
 			val channelTrack = KeyformTrackRef.Channel(KeyableTarget(owner, channel))
 			val marks = marksOf(channelGrids[channel], parameterId, TrackKeyShape.Circle) ?: emptyList<TrackKeyMark>().takeIf { channelTrack in heldTracks } ?: continue
 

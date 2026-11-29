@@ -18,7 +18,7 @@ import org.umamo.runtime.model.KeyableTarget
 import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.KeyformOwner
 import org.umamo.runtime.model.PuppetModel
-import org.umamo.runtime.model.channelGridsOf
+import org.umamo.runtime.model.channelTrackOf
 import org.umamo.ui.kit.field.KeyedFieldState
 import org.umamo.ui.model.LocalEditorSession
 import org.umamo.ui.model.LocalLiveParams
@@ -171,7 +171,7 @@ fun keyedFieldStateOf(
 	target: KeyableTarget,
 	pose: Pose,
 	pendingEdits: Map<KeyableTarget, ChannelValue>,
-): KeyedFieldState = keyedGridStateOf(puppet, puppet.channelGridsOf(target.owner)?.get(target.channel), pose, target in pendingEdits)
+): KeyedFieldState = keyedGridStateOf(puppet, puppet.channelTrackOf(target), pose, target in pendingEdits)
 
 /**
  * The keyed state of a track [grid] at [pose].  Shared by a channel's field and a warp lattice's row, so the two
