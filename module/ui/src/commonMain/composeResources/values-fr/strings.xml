@@ -40,7 +40,7 @@
 		- Keys -> Clés
 		- Layer -> Calque
 		- Mesh -> Mesh
-		- Mirror -> Refléter
+		- Mirror -> Miroir, mettre en miroir
 		- Rotate -> Tourner
 		- Scale -> Changer de taille
 		- Vertex -> Vertice
@@ -56,8 +56,8 @@
 		- Atlas -> Atlas, each one a Page.  Texture -> Texture.  Tile -> Tuile
 		- Gutter -> Espacement.  Extrude -> Extruder.  Margin -> Marge.  Retired: espacer for Gutter
 		- Object -> Objet.  Element (one vertex, edge, or face) -> Élément
-		- Pose -> Pose, and Pose Mode -> Mode Pose.  2D Cursor -> Curseur 2D, and the mouse pointer is
-		  pointeur
+		- Pose -> Pose, and Pose Mode -> Mode Pose.  2D Cursor -> Curseur 2D,
+		  - Mouse pointer -> Curseur de souris/Curseur, called "votre curseur" instead of "le curseur" to avoid confusion
 		- Group Mode -> Mode de groupement, with Passer à travers, Groupé, and Isolé
 		- Settings -> Réglages.  Parameters stays Paramètres, so the two never share a word
 		- Save -> Sauvegarder, never Enregistrer
@@ -194,7 +194,7 @@
 	<string name="repack_report_undecodable">Le calque de l'Artwork source ne peut pas être décodé.</string>
 	<string name="repack_report_degenerate_placement">L'emplacement actuel du Drawable n'a pas pu être inversé.</string>
 	<string name="repack_report_pinned_off_page">L'emplacement épinglé ne rentre pas dans la taille maximale de la page.</string>
-	<string name="export_weld_divergence">La géométrie de base ou les UVs ont été édités sur: %1$s. Cet export les garde en tant que tel, mais éditer ces meshs ou leurs atlas dans le Cubism Editor pourrait re-dériver et corrompre le mappage UV.</string>
+	<string name="export_weld_divergence">La géométrie de base ou les UVs ont été édités sur : %1$s. Cet export les garde en tant que tel, mais éditer ces meshs ou leurs atlas dans le Cubism Editor pourrait re-dériver et corrompre le mappage UV.</string>
 	<string name="export_missing_source_art">Cette marionnette n'a pas d'artwork source (elle provient d'un MOC3, qui ne stocke que des atlas de textures assemblés). Un artwork source de remplacement a été reconstruit à partir de %1$d page(s) d'atlas, de sorte que le CMO3 contienne le rig complet et s'ouvre aussi bien dans Umamo que dans le Cubism Editor, mais chaque calque y est une tranche d'une page d'atlas figée, et non l'artwork à partir duquel ce rig a été dessiné. Réconciliez l'artwork à calques d'origine (PSD/CLIP/KRA) dans cette marionnette pour exporter de vrais calques modifiables.</string>
 	<string name="export_feature_stripped">%1$s n'est pas disponible pour la version de la runtime visée, donc il a été retiré de %2$s.</string>
 	<string name="export_more_subjects">(+%1$d en plus)</string>
@@ -255,7 +255,7 @@
 	<string name="export_bundle_keys_outside_geometry_span">Les clés situées en dehors de la plage de clés de la géométrie ne peuvent pas être regroupées en une seule grille.</string>
 	<string name="export_bundle_channel_keys_without_geometry">Les pistes de clés sans géométries ne peuvent pas être mises dans une grille.</string>
 	<string name="export_bundle_keys_outside_channel_span">Les clés en dehors de la taille %1$s de la piste ne peuvent pas être mises dans une grille.</string>
-	<string name="export_reason_no_authored_world_origin">Le CMO3 ne stocke pas d'origine du monde définie par l'auteur, donc la réouverture du CMO3 la déduit du centre de la toile.</string>
+	<string name="export_reason_no_authored_world_origin">Le CMO3 ne stocke pas l'origine du monde définie par l'auteur, donc la réouverture du CMO3 la déduit du centre de la toile.</string>
 	<string name="export_reason_no_root_parameter_group">La marionnette n'a pas de groupe de paramètres racine, donc l'arborescence des paramètres n'a pas été reconstruite.</string>
 	<string name="export_reason_no_root_part">La marionnette n'a pas de partie racine, donc l'ordre du panneau des parties n'a pas été reconstruit.</string>
 	<string name="export_reason_no_parameter_source_set">La marionnette n'a pas d'ensemble de paramètres, donc l'ordre des paramètres n'a pas été écrit.</string>
@@ -264,12 +264,12 @@
 	<string name="export_reason_no_texture_manager">Cette marionnette n'a pas de gestionnaire de textures, donc le mode d'affichage de l'artwork source n'a pas pu être écrit.</string>
 	<string name="export_reason_no_texture_input_for_display">Ce drawable n'a pas d'entrée de texture pour le mode d'affichage choisi, donc il garde celui qu'il avait.</string>
 	<string name="export_reason_no_atlas_entry">Cet artwork n'est packé dans aucune page d'atlas, donc il n'y a pas de placement à mettre à jour.</string>
-	<string name="export_reason_atlas_page_not_recomposed">Cet artwork a été bougé sur sa page d'atlas, mais la page l'affiche toujours à un ancien placement; repackez pour le redessiner.</string>
+	<string name="export_reason_atlas_page_not_recomposed">Cet artwork a été bougé sur sa page d'atlas, mais la page l'affiche toujours à un ancien placement ; repackez pour le redessiner.</string>
 	<string name="export_reason_atlas_tile_metadata">Les pixels, le nom ou la taille de cet artwork ont changé, ce qu'un placement d'atlas ne peut pas conserver ; réimportez plutôt l'artwork.</string>
 	<string name="export_reason_atlas_tile_rebinding">Ce drawable était assigné à un autre artwork, qui a besoin que l'artwork soit ré-importé au lieu de repacké.</string>
 	<string name="export_reason_source_layer_binding_not_in_export">Cet art est assigné au calque %2$s de %1$s, mais la marionnette ne liste pas cet artwork, donc l'assignation n'a pas pu être exportée. Réassignez-le dans la zone Sources pour exporter l'assignation.</string>
 	<string name="export_reason_fractional_canvas_size">CMO3 enregistre des pixels entiers sur la toile, donc la taille fractionnelle de la toile n'a pas été écrite.</string>
-	<string name="confirm_export_overwrite">Exporter va écrire sur %1$d fichier(s) existant(s): %2$s</string>
+	<string name="confirm_export_overwrite">Exporter va écrire sur %1$d fichier(s) existant(s) : %2$s</string>
 	<string name="export_options_title_moc3">Options d'Export MOC3</string>
 	<string name="export_options_export">Export</string>
 	<string name="export_options_section_content">Contenu</string>
@@ -282,7 +282,7 @@
 	<string name="export_options_include_userdata">Données utilisateur (userdata3.json)</string>
 	<string name="export_options_include_displayinfo">Infos d'affichage (cdi3.json)</string>
 	<string name="export_options_pixels_per_unit">Pixels par unité</string>
-	<string name="export_options_canvas_in_units">Toile: %1$s × %2$s unités</string>
+	<string name="export_options_canvas_in_units">Toile : %1$s × %2$s unités</string>
 	<string name="export_options_title_image">Exporter l'image</string>
 	<string name="export_options_section_region">Région</string>
 	<string name="export_options_region_view">Viewport</string>
@@ -296,19 +296,19 @@
 	<string name="export_options_background_color">Couleur</string>
 	<string name="export_options_image_size">%1$d × %2$d px</string>
 	<string name="export_options_image_nothing_visible">Rien n'est visible à capturer.</string>
-	<string name="export_options_image_no_viewport">Aucun viewport à capturer. Placez le pointeur sur une zone Vue 2D avant d'exporter.</string>
+	<string name="export_options_image_no_viewport">Aucun viewport à capturer. Pointez vers une zone Vue 2D avant d'exporter.</string>
 	<string name="export_options_image_no_canvas">La marionnette n'a pas de toile.</string>
 	<string name="export_options_image_too_large">%1$d × %2$d px dépasse la limite de %3$d px.</string>
 	<string name="dialog_okay">Okay</string>
 	<string name="open_failed_read">Impossible de lire %1$s.</string>
-	<string name="open_failed_unrecognized">%1$s n'est pas dans un format de fichier qu'Umamo peut reconnaître.</string>
+	<string name="open_failed_unrecognized">%1$s n'est pas dans un format de fichier qu'Umamo peut reconnaitre.</string>
 	<string name="open_failed_not_openable">%1$s ne peut pas encore être ouvert dans l'éditeur.</string>
 	<string name="open_failed_parse">Impossible d'ouvrir %1$s. Le fichier pourrait être endommagé.</string>
 	<string name="open_failed_missing_manifest">Impossible d'importer %1$s. Son manifeste model3.json n'a pas été trouvé à côté du fichier.</string>
 	<string name="open_failed_missing_texture">Impossible d'importer %1$s. Une des textures référencées par son model3.json est manquante ou illisible.</string>
 	<string name="open_failed_no_art_layers">%1$s n'a aucun calque avec des pixels à importer.</string>
 	<string name="open_failed_newer_format">%1$s a été créé par une version plus récente d'Umamo et ne peut pas être ouvert par celle-ci.</string>
-	<string name="alert_document_read_only">%1$s a été ouvert en lecture seule. Il contient des entrées que cette version d'Umamo ne peut interpréter, donc la Sauvegarde est indisponible: %2$s</string>
+	<string name="alert_document_read_only">%1$s a été ouvert en lecture seule. Il contient des entrées que cette version d'Umamo ne peut interpréter, donc la Sauvegarde est indisponible : %2$s</string>
 	<string name="alert_save_failed">Impossible de sauvegarder %1$s. %2$s</string>
 	<string name="alert_export_failed">Impossible d'exporter %1$s. %2$s</string>
 	<string name="export_image_failed_renderer">Le moteur de rendu du viewport n'a pas pu dessiner l'image.</string>
@@ -367,7 +367,7 @@
 	<string name="cmd_mode_toggle_pose">Basculer le mode Pose</string>
 	<string name="cmd_mode_pose">Mode Pose</string>
 	<string name="group_editor_mode">Mode</string>
-	<string name="group_uv_mirror">Refléter</string>
+	<string name="group_uv_mirror">Mettre en miroir</string>
 	<string name="group_keyform_key">Clé</string>
 	<string name="group_relation">Relation</string>
 	<string name="group_parameter_control">Contrôle</string>
@@ -380,15 +380,15 @@
 	<string name="cmd_mesh_select_mode_vertex">Mode de sélection des vertices</string>
 	<string name="cmd_mesh_select_mode_edge">Sélection des bords</string>
 	<string name="cmd_mesh_select_mode_face">Sélection des faces</string>
-	<string name="cmd_mesh_box_select">Sélection en boîte</string>
+	<string name="cmd_mesh_box_select">Sélection en boite</string>
 	<string name="cmd_mesh_circle_select">Sélection en cercle</string>
 	<string name="cmd_mesh_circle_grow">Augmenter le rayon du cercle</string>
 	<string name="cmd_mesh_circle_shrink">Diminuer le rayon du cercle</string>
-	<string name="cmd_uv_mirror_u">Refléter les UVs Horizontalement</string>
-	<string name="cmd_uv_mirror_v">Refléter les UVs Verticalement</string>
+	<string name="cmd_uv_mirror_u">Mettre les UVs en miroir Horizontalement</string>
+	<string name="cmd_uv_mirror_v">Mettre les UVs en miroir Verticalement</string>
 
-	<string name="menu_uv_mirror_x">Refléter sur X</string>
-	<string name="menu_uv_mirror_y">Refléter sur Y</string>
+	<string name="menu_uv_mirror_x">Mettre en miroir sur X</string>
+	<string name="menu_uv_mirror_y">Mettre en miroir sur Y</string>
 
 	<string name="uv_texture_selector_follow">Suivre la sélection</string>
 	<string name="uv_texture_selector_page">Page %1$d</string>
@@ -402,7 +402,7 @@
 	<string name="cmd_document_repack_atlas">Repackager l'Atlas</string>
 	<string name="cmd_uv_page_next">Page de Textures suivante</string>
 	<string name="cmd_uv_page_previous">Page de Textures précédente</string>
-	<string name="cmd_uv_page_follow">Page de Textures: Suivre la sélection</string>
+	<string name="cmd_uv_page_follow">Page de Textures : Suivre la sélection</string>
 	<string name="cmd_uv_pin_placement">Épingler l'Emplacement de l'Art</string>
 	<string name="cmd_uv_unpin_placement">Désépingler l'Emplacement de l'Art</string>
 
@@ -410,7 +410,7 @@
 	<string name="cmd_redo">Refaire</string>
 	<string name="cmd_adjust_last_operation">Ajuster la dernière opération</string>
 	<string name="cmd_toggle_visibility">Modifier la visibilité</string>
-	<string name="cmd_hide_unselected">Cacher les non-sélectionnés</string>
+	<string name="cmd_hide_unselected">Cacher ce qui n'est pas sélectionné</string>
 	<string name="cmd_unhide_all">Tout afficher</string>
 
 	<string name="cmd_command_palette">Palette de commandes</string>
@@ -435,7 +435,7 @@
 	<string name="history_drawable_rename">Renommer le drawable</string>
 	<string name="history_drawable_selectable">Basculer la sélectionnabilité du drawable</string>
 	<string name="history_drawable_move">Bouger le drawable</string>
-	<string name="history_visibility_hide_unselected">Cacher les non-sélectionnés</string>
+	<string name="history_visibility_hide_unselected">Cacher ce qui n'est pas sélectionné</string>
 	<string name="history_visibility_unhide_all">Tout afficher</string>
 	<string name="history_relation_copy_to_selected">Copier la relation vers la sélection</string>
 	<string name="history_deformer_rename">Renommer le déformeur</string>
@@ -481,11 +481,11 @@
 	<string name="history_uv_move">Bouger des UVs</string>
 	<string name="history_uv_scale">Changer la taille des UVs</string>
 	<string name="history_uv_rotate">Tourner des UVs</string>
-	<string name="history_uv_mirror">Refléter les UVs</string>
+	<string name="history_uv_mirror">Mettre en miroir les UVs</string>
 	<string name="history_object_move">Bouger des objets</string>
 	<string name="history_object_scale">Changer la taille d'objets</string>
 	<string name="history_object_rotate">Tourner des objets</string>
-	<string name="history_object_duplicate">Dupliquer les objets</string>
+	<string name="history_object_duplicate">Dupliquer des objets</string>
 	<string name="history_mesh_select">Sélectionner des éléments</string>
 	<string name="history_mesh_select_mode">Changer de mode de sélection</string>
 	<string name="history_part_delete">Supprimer une partie</string>
@@ -567,7 +567,7 @@
 	<string name="sources_status_needs_review">À vérifier : l'artwork n'a plus ce calque</string>
 	<string name="sources_status_emptied">À vérifier : le calque est vide dans l'artwork</string>
 	<string name="sources_status_replaced">À vérifier : l'artwork de remplacement n'a pas de calque sous cet identifiant</string>
-	<string name="sources_status_ignored">Ignoré: Un rechargement n'ajoute pas ce calque</string>
+	<string name="sources_status_ignored">Ignoré : Un rechargement n'ajoute pas ce calque</string>
 	<string name="sources_status_source_not_listed">À vérifier : cette marionnette ne liste pas l'artwork auquel cet art est assigné</string>
 	<string name="sources_unbound_art">Art non assigné</string>
 	<string name="sources_source_detail">%1$s · %2$d calques</string>
@@ -592,14 +592,14 @@
 	<string name="outliner_menu_delete">Supprimer</string>
 	<string name="outliner_menu_delete_hierarchy">Supprimer la Hiérarchie</string>
 
-	<string name="status_parts">Parties: %1$d</string>
-	<string name="status_drawables">Drawables: %1$d</string>
-	<string name="status_parameters">Paramètres: %1$d</string>
-	<string name="status_deformers">Déformeurs: %1$d</string>
-	<string name="status_glues">Colles: %1$d</string>
+	<string name="status_parts">Parties : %1$d</string>
+	<string name="status_drawables">Drawables : %1$d</string>
+	<string name="status_parameters">Paramètres : %1$d</string>
+	<string name="status_deformers">Déformeurs : %1$d</string>
+	<string name="status_glues">Colles : %1$d</string>
 
-	<string name="status_bind_confirm">LMB / Enter: Confirmer</string>
-	<string name="status_bind_cancel">RMB / Esc: Annuler</string>
+	<string name="status_bind_confirm">Click gauche / Enter : Confirmer</string>
+	<string name="status_bind_cancel">Click droit / Esc : Annuler</string>
 	<string name="status_bind_depth_rotation">X / Z : Tourner en profondeur</string>
 	<string name="status_bind_depth_push">%1$s+Molette : Profondeur</string>
 	<string name="status_bind_depth_surface">T : Surface</string>
@@ -618,10 +618,10 @@
 	<string name="status_lattice_points">%1$d/%2$d points</string>
 	<string name="status_lattice_lines">%1$d/%2$d lignes de grille</string>
 	<string name="status_lattice_cells">%1$d/%2$d cellules</string>
-	<string name="status_verts">Vertices: %1$d</string>
-	<string name="status_verts_selected">Vertices: %1$d/%2$d</string>
-	<string name="status_tris">Tris: %1$d</string>
-	<string name="status_tris_selected">Tris: %1$d/%2$d</string>
+	<string name="status_verts">Vertices : %1$d</string>
+	<string name="status_verts_selected">Vertices : %1$d/%2$d</string>
+	<string name="status_tris">Tris : %1$d</string>
+	<string name="status_tris_selected">Tris : %1$d/%2$d</string>
 
 	<string name="notice_transform_only_drawables">Seuls les drawables et les déformeurs Warp peuvent être transformés. Les parties et les déformeurs de rotation ne sont pas encore pris en charge.</string>
 	<string name="notice_mode_pose_needs_deformer">Le mode Pose a besoin d'un déformeur à poser.</string>
@@ -709,8 +709,8 @@
 	<string name="notice_merge_needs_vertices">Assembler a besoin de deux ou plus de deux vertices sélectionnées (mode vertice).</string>
 	<string name="notice_to_shape_nothing">Rien à mettre en forme : sélectionnez des points du treillis qui s'écartent du pivot.</string>
 	<string name="notice_connect_needs_two_vertices">Connecter a besoin d'exactement deux vertices sélectionnées (mode vertice).</string>
-	<string name="notice_connect_refused">Impossible de connecter: La déchirure ne traverse rien, ou la géométrie est dégénérée.</string>
-	<string name="notice_rip_nothing">Rien à déchirer: La sélection n'a pas de fan à séparer.</string>
+	<string name="notice_connect_refused">Impossible de connecter : La déchirure ne traverse rien, ou la géométrie est dégénérée.</string>
+	<string name="notice_rip_nothing">Rien à déchirer : La sélection n'a pas de fan à séparer.</string>
 	<string name="notice_display_partial_source_artwork">Certains drawables n'ont pas d'artwork source et affichent toujours à partir de l'atlas.</string>
 	<string name="notice_display_source_artwork_unavailable">Tous les drawables n'ont pas de calques d'artwork source et affichent toujours à partir de l'atlas.</string>
 	<string name="notice_atlas_repacked">Atlas repacké.</string>
@@ -738,9 +738,9 @@
 	<string name="notice_document_cmo3_loss">Sauvegardé en UMA. La physique, les guides, les notes de keyform, la pose aléatoire, les jeux d'états du modèle, les données utilisateur et les autres réglages de l'éditeur du CMO3 ne sont pas stockés dans cet UMA. Les exports CMO3 de cette session les conservent toujours, mais un CMO3 exporté après la réouverture de l'UMA ne les aura pas.</string>
 	<string name="notice_document_moc3_loss">Sauvegardé en UMA. La physique, les mouvements, les expressions, les données utilisateur et les fichiers de pose du MOC3 ne sont pas encore pris en charge dans cet UMA.</string>
 	<string name="notice_import_artwork_superseded">La marionnette a changé pendant l'ajout de l'artwork ; rien n'a été appliqué.</string>
-	<string name="notice_import_baked_atlas">Impossible d'ajouter de l'artwork à une marionnette créée à partir d'un MOC3. Exportez la marionnette en CMO3, importez ce CMO3, puis ajoutez l'artwork.</string>
+	<string name="notice_import_baked_atlas">Impossible d'ajouter un artwork à une marionnette créée à partir d'un MOC3. Exportez la marionnette en CMO3, importez ce CMO3, puis ajoutez l'artwork.</string>
 	<string name="notice_import_no_art_layers">L'artwork n'a aucun calque avec des pixels à ajouter.</string>
-	<string name="notice_reload_done">Artwork rechargé: %1$d mis à jour, %2$d ajouté, %3$d correspond.</string>
+	<string name="notice_reload_done">Artwork rechargé : %1$d mis à jour, %2$d ajouté, %3$d correspond.</string>
 	<string name="notice_reload_notes">Artwork rechargé : %1$d mis à jour, %2$d ajouté(s), %3$d apparié(s), %4$d à vérifier.</string>
 	<string name="notice_reload_outgrown">Artwork rechargé : %1$d mis à jour, %2$d ajouté(s), %3$d apparié(s), %4$d à vérifier ; certains calques dépassent maintenant les bords de leurs meshes.</string>
 	<string name="notice_relink_outgrown">Art réassigné ; certains calques dépassent maintenant les bords de leurs meshes.</string>
@@ -750,19 +750,19 @@
 	<string name="notice_watch_stale_at_open">%1$d fichier(s) d'artwork changés depuis la dernière fois qu'ils ont été lus. Appuyez sur Reload pour appliquer les changements.</string>
 	<string name="notice_watch_missing">%1$s ne se trouve plus à l'endroit où la marionnette l'a lu.</string>
 	<string name="notice_reload_no_changes">Les fichier(s) d'artwork n'ont pas changé.</string>
-	<string name="notice_reload_no_files">Aucun fichier d'artwork n'a pas pu être lu; rien n'a été rechargé.</string>
+	<string name="notice_reload_no_files">Aucun fichier d'artwork n'a pas pu être lu ; rien n'a été rechargé.</string>
 	<string name="notice_relink_pulled">Art réassigné et rechargé.</string>
 	<string name="notice_relink_binding_only">Art réassigné ; son artwork n'a pas pu être lu, donc l'art n'a pas changé.</string>
 	<string name="notice_relink_pulled_from_document">Art réassigné ; son artwork n'a pas pu être lu, donc la copie du calque conservée dans la marionnette a été utilisée.</string>
 	<string name="notice_match_done">%1$d calque(s) correspondants, %2$d encore à vérifier.</string>
 	<string name="notice_match_no_files">Aucun artwork n'a pu être lu, ni depuis son fichier ni depuis cette marionnette ; rien n'a été apparié.</string>
-	<string name="notice_match_nothing">Aucun binding ne correspond assez; les suggestions sont dans la liste qui nécessite une vérification.</string>
+	<string name="notice_match_nothing">Aucun binding ne correspond assez ; les suggestions sont dans la liste qui nécessite une vérification.</string>
 	<string name="notice_match_no_candidates">Plus rien à apparier : chaque calque candidat est déjà assigné. Ajustez la limite de correspondance dans la barre du rechargement, ou réassignez manuellement.</string>
-	<string name="notice_replace_done">Artwork remplacé: %1$d calque(s) rechargés par identifiant, %2$d correspondants, %3$d encore à vérifier.</string>
-	<string name="notice_atlas_repack_superseded">Repackage annulé: l'atlas a changé pendant le package.</string>
-	<string name="notice_atlas_repack_unchanged">Atlas déjà packagé; rien n'a changé.</string>
+	<string name="notice_replace_done">Artwork remplacé : %1$d calque(s) rechargés par identifiant, %2$d correspondants, %3$d encore à vérifier.</string>
+	<string name="notice_atlas_repack_superseded">Repackage annulé : l'atlas a changé pendant le package.</string>
+	<string name="notice_atlas_repack_unchanged">Atlas déjà packagé ; rien n'a changé.</string>
 	<string name="notice_uv_no_uvs">La sélection n'a pas d'UVs éditables.</string>
-	<string name="notice_uv_no_selection">Rien n'est sélectionné pour refléter.</string>
+	<string name="notice_uv_no_selection">Rien n'est sélectionné pour mettre en miroir.</string>
 	<string name="notice_uv_no_editable_geometry">Rien à éditer ici. Aucun des meshes que vous éditez ne se trouve sur la page ou le calque affiché.</string>
 	<string name="notice_uv_placement_layer_addressed">L'UV de la marionnette adresse le réseau source et non l'atlas donc il n'y a pas de place pour bouger.</string>
 	<string name="notice_uv_placement_no_placed_art">Rien de sélectionné n'est packé sur une page d'atlas ou il n'y a pas d'artwork source.</string>
@@ -864,7 +864,7 @@
 
 	<string name="pie_title_pivot">Point de Pivot</string>
 	<string name="pie_title_snap">Aimanter</string>
-	<string name="pie_title_uv_snap">Aimanter UV</string>
+	<string name="pie_title_uv_snap">Aimantage UV</string>
 	<string name="pie_title_merge">Assembler</string>
 	<string name="pie_title_insert_key">Insérer une clé</string>
 	<string name="pie_insert_key_lattice">Treillis</string>
@@ -888,7 +888,7 @@
 	<string name="sidebar_tab_tool">Outil</string>
 	<string name="sidebar_tab_view">Vue</string>
 	<string name="sidebar_panel_active_tool">Outil actif</string>
-	<string name="sidebar_tool_settings_hint">Les réglages de l'outil apparaîtront ici.</string>
+	<string name="sidebar_tool_settings_hint">Les réglages de l'outil apparaitront ici.</string>
 	<string name="sidebar_item_nothing_selected">Aucune sélection.</string>
 	<string name="sidebar_cursor_x_description">La position horizontale du curseur 2D, mesurée depuis les axes du monde.</string>
 	<string name="sidebar_cursor_z_description">La position verticale du curseur 2D, mesurée vers le haut à partir des axes du monde.</string>
@@ -904,8 +904,8 @@
 	<string name="sidebar_placement_x_description">L'emplacement de l'origine de l'art sur sa page, en pixels à partir du bord gauche de la page.</string>
 	<string name="sidebar_placement_y_description">L'emplacement de l'origine de l'art sur sa page, en pixels vers le bas à partir du bord supérieur de la page.</string>
 	<string name="sidebar_placement_angle_description">De combien l'art est tourné sur sa page autour de son origine, en degrés.</string>
-	<string name="sidebar_placement_scale_x_description">Le facteur d'échelle de l'art selon sa propre largeur. Saisissez une valeur négative pour le refléter.</string>
-	<string name="sidebar_placement_scale_y_description">Le facteur d'échelle de l'art selon sa propre hauteur. Saisissez une valeur négative pour le refléter.</string>
+	<string name="sidebar_placement_scale_x_description">Le facteur d'échelle de l'art selon sa propre largeur. Saisissez une valeur négative pour le mettre en miroir.</string>
+	<string name="sidebar_placement_scale_y_description">Le facteur d'échelle de l'art selon sa propre hauteur. Saisissez une valeur négative pour le mettre en miroir.</string>
 	<string name="sidebar_uv_unplaced">Non placé sur une page.</string>
 	<string name="properties_transform_unavailable">Cet objet n'a aucun placement à afficher.</string>
 	<string name="cmd_view_sidebar_next_tab">Onglet suivant de la sidebar</string>
@@ -913,8 +913,8 @@
 
 	<string name="properties_part_ref">Partie Parente</string>
 	<string name="properties_parent_deformer">Déformeur Parent</string>
-	<string name="properties_mask_count">Masques: %1$d</string>
-	<string name="properties_mesh">Mesh: %1$d vertices, %2$d triangles</string>
+	<string name="properties_mask_count">Masques : %1$d</string>
+	<string name="properties_mesh">Mesh : %1$d vertices, %2$d triangles</string>
 	<string name="properties_no_mesh">Pas de mesh</string>
 	<string name="properties_warp_lattice">Treillis</string>
 	<string name="properties_warp_lattice_description">Paramètres qui contrôlent la forme du treillis. La teinte indique si la pose est sur une clé, entre des clés, ou comporte une forme sans clé issue du mode Pose. Placez le pointeur ici et insérez une clé pour enregistrer la forme du treillis à cette pose.</string>
