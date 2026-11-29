@@ -965,7 +965,7 @@
 	<string name="runtime_feature_part_composite">Partie Composite (Rendu en dehors de l'écran)</string>
 	<string name="runtime_feature_art_path">Chemin de l'Art</string>
 	<string name="properties_texture_source">Source de la Texture : %1$s</string>
-	<string name="properties_texture_own">Posséder un Binding Atlas</string>
+	<string name="properties_texture_own">Posséder un assignement Atlas</string>
 	<string name="properties_field_pinned">Épinglé</string>
 
 	<string name="properties_field_canvas_width">Largeur</string>
