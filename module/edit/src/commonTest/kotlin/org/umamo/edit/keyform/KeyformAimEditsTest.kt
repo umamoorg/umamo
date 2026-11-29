@@ -5,6 +5,7 @@ import org.umamo.edit.KeyformAim
 import org.umamo.edit.ParameterChange
 import org.umamo.edit.ParameterSelection
 import org.umamo.edit.TrackKeyRef
+import org.umamo.edit.parameter.setParameterLink
 import org.umamo.runtime.keyform.axisIndexOf
 import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.ChannelGrids
@@ -264,6 +265,19 @@ class KeyformAimEditsTest {
 		editorSession.captureKeyOnTrack(track, parameterId = null, aim = KeyformAim.Position(0.5f, keyIndex = null))
 
 		assertEquals(listOf(-1f, 0.5f, 1f), editorSession.keysOn(angleX))
+	}
+
+	/** Linking the targeted slider into a pad makes an unnamed insert ask which axis to key, and write nothing yet. */
+	@Test
+	fun linkingTheTargetOffersBothAxesOnInsert() {
+		val editorSession = session()
+		editorSession.setParameterLink(angleX, angleY, linked = true)
+		val modelBefore = editorSession.model.value
+
+		editorSession.captureKeyOnTrack(track, parameterId = null, aim = KeyformAim.Pose)
+
+		assertSame(modelBefore, editorSession.model.value)
+		assertEquals(listOf(angleX, angleY), assertNotNull(editorSession.pendingParameterChoice.value).candidates)
 	}
 
 	/** With nothing named and nothing targeted there is no axis to write on, so the model is untouched. */

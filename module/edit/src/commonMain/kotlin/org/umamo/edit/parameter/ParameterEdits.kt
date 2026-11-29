@@ -207,8 +207,8 @@ private fun typedNote(text: String): String = text.replace(NOTE_LINE_BREAK, " ")
 
 /**
  * Links parameter [horizontal] with [vertical] (the next parameter below it in panel order) into
- * one 2D pad, or removes that link, as one undo step.  The pose is untouched: a link only changes how
- * the pair presents.
+ * one 2D pad, or removes that link, as one undo step.  The pose is untouched, and the keyform-authoring
+ * target follows the rows the panel shows: a pad targets both its axes, a slider one.
  *
  * @param ParameterId horizontal The X-axis (upper) parameter.
  * @param ParameterId vertical The Y-axis parameter.
@@ -221,16 +221,26 @@ fun EditorSession.setParameterLink(horizontal: ParameterId, vertical: ParameterI
 		return
 	}
 
+	// The target change is carried in the SAME step as the link, so undo and redo restore the two together.
 	val target = parameterSelection.value
-	val narrowedTarget =
-		if (!linked && target.ids.size > 1) {
-			// A pad targets BOTH its axes; once they are two separate sliders that reads as a multi-selection
-			// the panel cannot otherwise produce, so the target narrows to the one that was active.  Carried
-			// in the SAME step, so the pushed snapshot holds the narrowed target and a later redo cannot
-			// restore the multi-selection.
-			target.active?.let { ParameterSelection.of(it) } ?: ParameterSelection()
-		} else {
-			target
+	val pairTarget =
+		when {
+			// A targeted member widens to the pad it joins, as a click on the pad would select it, so an insert
+			// asks which axis to key.  The active member stays, so an unlink gives back the slider the user had.
+			// A link with a flat member shows no pad, and a widening would target a parameter with no row.
+			linked && (horizontal in target || vertical in target) && ParameterLink(horizontal, vertical) in newModel.animatableLinks() -> {
+				ParameterSelection(target.ids + horizontal + vertical, target.active)
+			}
+
+			// Two separate sliders both targeted is a multi-selection the panel cannot otherwise produce, so an
+			// unlinked pad's target narrows to the one that was active.
+			!linked && target.ids.size > 1 -> {
+				target.active?.let { ParameterSelection.of(it) } ?: ParameterSelection()
+			}
+
+			else -> {
+				target
+			}
 		}
-	commitStep(ParameterChange.SetLink(horizontal, vertical, linked), model = newModel, parameterSelection = narrowedTarget)
+	commitStep(ParameterChange.SetLink(horizontal, vertical, linked), model = newModel, parameterSelection = pairTarget)
 }

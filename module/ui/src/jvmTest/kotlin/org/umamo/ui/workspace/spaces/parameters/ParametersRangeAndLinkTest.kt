@@ -4,6 +4,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.DpSize
+import org.umamo.edit.ParameterSelection
 import org.umamo.runtime.model.ParameterLink
 import org.umamo.runtime.model.RuntimeTarget
 import kotlin.test.Test
@@ -147,6 +148,21 @@ class ParametersRangeAndLinkTest {
 			assertEquals(cursorBefore + 2, harness.historyCursor)
 			assertEquals(1, countOfDescription(harness.text.unlink))
 			assertEquals(3, countOfDescription(harness.text.link))
+		}
+
+	/** Linking a targeted slider targets the whole pad it joins, so the sheet and an insert see both axes. */
+	@Test
+	fun aLinkTargetsBothAxesOfThePad() =
+		runComposeUiTest {
+			val harness = ParametersPanelHarness()
+			harness.panelSize = DpSize(PANEL_WIDTH, PANEL_HEIGHT_WITH_SPACE)
+			mountParametersPanel(harness)
+			harness.session.setParameterSelection(ParameterSelection.of(PanelIds.breath))
+			waitForIdle()
+
+			clickDescribed(harness.text.link, index = 2)
+
+			assertEquals(ParameterSelection(setOf(PanelIds.bodyX, PanelIds.breath), PanelIds.breath), harness.session.parameterSelection.value)
 		}
 
 	/** A link keeps both values: the pad opens on the pose the two sliders were showing. */
