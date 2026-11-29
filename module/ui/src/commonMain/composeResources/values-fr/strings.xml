@@ -917,7 +917,7 @@
 	<string name="properties_mesh">Mesh : %1$d vertices, %2$d triangles</string>
 	<string name="properties_no_mesh">Pas de mesh</string>
 	<string name="properties_warp_lattice">Treillis</string>
-	<string name="properties_warp_lattice_description">Paramètres qui contrôlent la forme du treillis. La teinte indique si la pose est sur une clé, entre des clés, ou comporte une forme sans clé issue du mode Pose. Placez le pointeur ici et insérez une clé pour enregistrer la forme du treillis à cette pose.</string>
+	<string name="properties_warp_lattice_description">Paramètres qui contrôlent la forme du treillis. La teinte indique si la pose est sur une clé, entre des clés, ou comporte une forme sans clé issue du mode Pose. Placez votre curseur ici et insérez une clé pour enregistrer la forme du treillis à cette pose.</string>
 	<string name="properties_warp_lattice_keyed_on">Avec clé sur %1$s</string>
 	<string name="properties_warp_lattice_unkeyed">Sans clé</string>
 	<string name="properties_warp_lattice_separator">, </string>
@@ -962,7 +962,7 @@
 	<string name="runtime_feature_extended_blend_modes">Mode de Mélange</string>
 	<string name="runtime_feature_part_composite">Partie Composite (Rendu en dehors de l'écran)</string>
 	<string name="runtime_feature_art_path">Chemin de l'Art</string>
-	<string name="properties_texture_source">Source de la Texture: %1$s</string>
+	<string name="properties_texture_source">Source de la Texture : %1$s</string>
 	<string name="properties_texture_own">Posséder un Binding Atlas</string>
 	<string name="properties_field_pinned">Épinglé</string>
 
@@ -1101,7 +1101,7 @@
 	<string name="properties_warp_size_x_description">La largeur du treillis dans le viewport. La modifier redimensionne le déformeur et son art autour du centre du treillis. Disponible en mode Objet à la pose par défaut.</string>
 	<string name="properties_warp_size_z_description">La hauteur du treillis dans le viewport. La modifier redimensionne le déformeur et son art autour du centre du treillis. Disponible en mode Objet à la pose par défaut.</string>
 	<string name="properties_rotation_pivot_x_description">La position horizontale du pivot du déformeur telle qu'elle apparait dans le viewport, mesurée à partir des axes du monde. Lecture seule pour l'instant.</string>
-	<string name="properties_rotation_pivot_z_description">La position verticale du pivot du déformeur telle qu'elle apparaît dans le viewport, mesurée vers le haut à partir des axes du monde. Lecture seule pour l'instant.</string>
+	<string name="properties_rotation_pivot_z_description">La position verticale du pivot du déformeur telle qu'elle apparait dans le viewport, mesurée vers le haut à partir des axes du monde. Lecture seule pour l'instant.</string>
 	<string name="properties_field_angle_description">L'angle du déformeur à la pose actuelle, en degrés : son angle de base plus tout ce qu'ajoutent ses keyforms et ses blendshapes. Lecture seule pour l'instant.</string>
 	<string name="properties_field_scale_description">L'échelle du déformeur à la pose actuelle, issue de ses keyforms et de ses blendshapes. Lecture seule pour l'instant.</string>
 	<string name="properties_part_ref_description">La partie à laquelle appartient cet objet. La vider retire l'objet de toutes les parties.</string>
@@ -1130,7 +1130,7 @@
 	<string name="properties_field_alpha_mode_part_description">La manière dont la transparence du calque combiné de la partie se combine avec ce qui se trouve derrière lui. « Au dessus » empile normalement, « Recouvrir » ne dessine que sur de l'art déjà présent, et « En dehors » efface ce qui est derrière au lieu de dessiner. « Conjoint » et « Disjoint » changent la façon dont les bords doux se superposent.</string>
 	<string name="properties_field_multiply_color_part_description">Multiplie les couleurs du calque combiné de la partie par cette couleur. Le blanc le laisse inchangé.</string>
 	<string name="properties_field_screen_color_part_description">Applique cette couleur en mode Écran sur le calque combiné de la partie. Le noir n'a aucun effet.</string>
-	<string name="properties_field_masked_by_part_description">Restreint le calque combiné de la partie aux drawables et aux parties listés ici, de sorte qu'il n'apparaît que là où ils ont de l'art.</string>
+	<string name="properties_field_masked_by_part_description">Restreint le calque combiné de la partie aux drawables et aux parties listés ici, de sorte qu'il n'apparait que là où ils ont de l'art.</string>
 	<string name="properties_field_invert_mask_part_description">Affiche le calque combiné de la partie uniquement là où ses masques n'ont pas d'art, au lieu de l'afficher uniquement là où ils en ont.</string>
 	<string name="repack_options_page_size_description">La plus grande page que le repackage peut utiliser, en pixels. Avec Réduire les pages activé, une page n'atteint cette taille que si l'art a besoin de la place.</string>
 	<string name="repack_options_gutter_description">Espace vide conservé autour de chaque morceau d'art et le long du bord de la page, en pixels, afin que l'art voisin ne déborde pas lorsque la texture est échantillonnée.</string>
@@ -1205,8 +1205,8 @@
 	<string name="blend_mode_additive_glow">Additif (Briller)</string>
 	<string name="blend_mode_darken">Assombrir</string>
 	<string name="blend_mode_multiply_premultiplied">Multiplier (Ancien)</string>
-	<string name="blend_mode_color_burn">Brûlage de Couleurs</string>
-	<string name="blend_mode_linear_burn">Brûlage de Couleurs Linéaire</string>
+	<string name="blend_mode_color_burn">Brulage de Couleurs</string>
+	<string name="blend_mode_linear_burn">Brulage de Couleurs Linéaire</string>
 	<string name="blend_mode_lighten">Éclaircir</string>
 	<string name="blend_mode_screen">Écran</string>
 	<string name="blend_mode_color_dodge">Évitement de couleur</string>
@@ -1393,9 +1393,9 @@
 	<string name="settings_colors_role_unkeyed_description">Couleur affichée sur un treillis qui a été posé, mais sans clé.</string>
 	<string name="settings_colors_role_hovered">Survolé</string>
 	<string name="settings_colors_role_hovered_description">Couleur affichée sur un treillis survolé.</string>
-	<string name="pick_hover_drawable">Drawable: %1$s</string>
-	<string name="pick_hover_part">Partie: %1$s</string>
-	<string name="pick_hover_deformer">Déformeur: %1$s</string>
+	<string name="pick_hover_drawable">Drawable : %1$s</string>
+	<string name="pick_hover_part">Partie : %1$s</string>
+	<string name="pick_hover_deformer">Déformeur : %1$s</string>
 	<string name="space_keyformsheet">Table des Keyforms</string>
 	<string name="keyform_choose_parameter_insert">Insérer une clé sur quel paramètre ?</string>
 	<string name="keyform_choose_parameter_remove">Supprimer une clé sur quel paramètre ?</string>
