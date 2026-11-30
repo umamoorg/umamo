@@ -345,12 +345,12 @@ private val Deformer.selectableKind: SelectableKind
 		}
 
 /**
- * The kind [target] counts as for a by-kind selection.
+ * The kind [target] counts as, for a by-kind selection and for what a mode selects whole.
  *
  * @param SelectionTarget target The target to classify.
  * @return SelectableKind? The kind, or null for a deformer this model no longer has.
  */
-private fun PuppetModel.selectableKindOf(target: SelectionTarget): SelectableKind? =
+fun PuppetModel.selectableKindOf(target: SelectionTarget): SelectableKind? =
 	when (target) {
 		is SelectionTarget.Part -> SelectableKind.Part
 		is SelectionTarget.Drawable -> SelectableKind.Drawable

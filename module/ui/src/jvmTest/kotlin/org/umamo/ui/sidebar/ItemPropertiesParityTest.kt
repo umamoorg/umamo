@@ -21,6 +21,7 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ParameterChange
 import org.umamo.edit.Selection
@@ -329,6 +330,26 @@ class ItemPropertiesParityTest {
 			typeInto("10.0", index = 1, typed = "20")
 			runOnIdle { assertEquals(20f, (session.model.value.deformers.first { deformer -> deformer.id == ROTATION_R.id } as Deformer.Rotation).baseAngle) }
 			onAllNodesWithText("25.0").assertCountEquals(2)
+		}
+
+	/**
+	 * A bone posed whole shows in both: Pose mode on a bone holds no elements, so the sidebar shows the item as the
+	 * Properties panel does and not the element median.
+	 */
+	@OptIn(ExperimentalTestApi::class)
+	@Test
+	fun aPosedBoneShowsInBoth() =
+		runComposeUiTest {
+			val session = mountShowing(ROTATION_R)
+			runOnIdle { session.togglePoseMode() }
+			waitForIdle()
+			runOnIdle {
+				assertEquals(EditorMode.Pose, session.mode.value)
+				assertEquals(0, session.meshSelection.value.owners.size)
+			}
+			onAllNodesWithText("30.0").assertCountEquals(2)
+			onAllNodesWithText("-70.0").assertCountEquals(2)
+			onAllNodesWithText("15.0").assertCountEquals(2)
 		}
 
 	/** The read-only values are measured at the pose, so moving it moves them in both panels. */

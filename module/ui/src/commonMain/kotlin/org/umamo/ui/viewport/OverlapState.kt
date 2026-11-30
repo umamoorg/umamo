@@ -10,12 +10,12 @@ import org.umamo.ui.theme.LocalUmamoIcons
 import kotlin.math.roundToInt
 
 /**
- * One target an Alt click found under the cursor: a drawable whose art is there, or a warp whose drawn lattice
- * is.  The overlap picker lists these, and a surface's Alt stack is built from them.
+ * One target an Alt click found under the cursor: a drawable whose art is there, or a deformer whose drawn lattice
+ * or bone is.  The overlap picker lists these, and a surface's Alt stack is built from them.
  *
  * @property SelectionTarget target What a pick of this row selects.
  * @property Float centrality How unambiguously the click meant a drawable's art ([PickCandidate.centrality]);
- *   unused for a lattice, which a click takes first whenever it lands on one.
+ *   unused for a deformer, which a click takes first whenever it lands on one.
  */
 class ObjectPickCandidate(
 	val target: SelectionTarget,
@@ -32,8 +32,8 @@ internal fun List<PickCandidate>.asObjectPickCandidates(): List<ObjectPickCandid
 
 /**
  * The overlap-picker popup's state: where to anchor it, the candidate rows, the pre-highlighted row,
- * and the requesting surface's pick action (Object mode replaces the object selection; Edit mode's
- * Alt+Q switches the edited mesh) - the popup itself is mode-agnostic.  Hosted by whichever space
+ * and the requesting surface's pick action (an Alt click replaces the object selection; Alt+Q switches
+ * what is edited or posed) - the popup itself is mode-agnostic.  Hosted by whichever space
  * mounts the popup (the 2D viewport and the UV editor each own one), area-local like the anchor.
  */
 internal data class OverlapState(
@@ -45,7 +45,7 @@ internal data class OverlapState(
 
 /**
  * Builds the overlap-popup state from a hit at [position] with [candidates], in the stack's order, pre-highlighting
- * what a plain click there would take: the first lattice when the stack has one, else the highest-centrality
+ * what a plain click there would take: the first deformer when the stack has one, else the highest-centrality
  * drawable.  The name and thumbnail lookups are pure model/texture reads, so any area kind may call this - a
  * UV-editor area included.
  *
@@ -63,10 +63,10 @@ internal fun overlapStateFrom(
 	candidates: List<ObjectPickCandidate>,
 	pick: (SelectionTarget) -> Unit,
 ): OverlapState {
-	val firstLattice = candidates.indexOfFirst { candidate -> candidate.target is SelectionTarget.Deformer }
+	val firstDeformer = candidates.indexOfFirst { candidate -> candidate.target is SelectionTarget.Deformer }
 	val defaultIndex =
-		if (firstLattice >= 0) {
-			firstLattice
+		if (firstDeformer >= 0) {
+			firstDeformer
 		} else {
 			candidates.indices.maxByOrNull { index -> candidates[index].centrality } ?: 0
 		}

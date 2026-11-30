@@ -16,6 +16,7 @@ import org.umamo.edit.mesh.MeshTopologyOps
 import org.umamo.edit.mesh.commitMeshTopology
 import org.umamo.edit.structure.selectableOf
 import org.umamo.edit.switchEditOwner
+import org.umamo.edit.switchOwnerTo
 import org.umamo.edit.transform.MeshTransforms
 import org.umamo.edit.transform.beginMeshOperator
 import org.umamo.edit.transform.isPoseNeutral
@@ -63,8 +64,9 @@ import org.umamo.ui.viewport.gizmo.worldToScreen
 
 /**
  * Alt+Q: switch the session to the owner under the pointer.  In Edit mode that is the drawable whose art is there,
- * and in Pose mode the warp to pose: one candidate switches directly, and a stack opens the overlap-picker popup (the
- * same picker Object mode's Alt-click uses), so the rigger chooses by name and thumbnail instead of blind-cycling.
+ * and in Pose mode the deformer to pose, a warp's lattice or a bone: one candidate switches directly, and a stack
+ * opens the overlap-picker popup (the same picker Object mode's Alt-click uses), so the rigger chooses by name and
+ * thumbnail instead of blind-cycling.
  *
  * @param EditorSession session The session owning the mesh selection.
  * @param PuppetViewportService service The render service (the GPU pick).
@@ -82,13 +84,14 @@ internal fun handleSwitchEditOwnerRequest(
 	val model = session.model.value
 
 	if (session.mode.value == EditorMode.Pose) {
-		// Best lattice first, the one a lone Alt+Q takes, so the picker's default row is the same warp.
-		val lattices = selectableDeformerTargets(latticesUnder(service, areaId, pointer), model)
+		// Best first, the one a lone Alt+Q takes, so the picker's default row is the same deformer.  The warps being
+		// posed draw as the session's cage, so the lattices here are the others.
+		val deformers = selectableDeformerTargets(deformersUnder(service, areaId, pointer), model)
 
-		if (lattices.size >= 2) {
-			onOverlapRequest(pointer, lattices.map { target -> ObjectPickCandidate(target) })
-		} else {
-			poseWarpUnder(session, service, areaId, pointer)?.let { warpId -> session.switchEditOwner(ElementOwner.Deformer(warpId)) }
+		when {
+			deformers.size >= 2 -> onOverlapRequest(pointer, deformers.map { target -> ObjectPickCandidate(target) })
+			deformers.size == 1 -> session.switchOwnerTo(deformers.single())
+			else -> poseWarpMovingArtUnder(session, service, areaId, pointer)?.let { warpId -> session.switchEditOwner(ElementOwner.Deformer(warpId)) }
 		}
 
 		return
@@ -115,25 +118,23 @@ internal fun handleSwitchEditOwnerRequest(
 }
 
 /**
- * The warp Alt+Q poses at [pointer] in Pose mode: the first selectable warp whose drawn lattice is under it (the
- * posed warps draw as the session's cage, so these are the others), else the nearest warp up the deformer chain of
- * the front-most art there that the pose draws - so pointing at art poses the lattice that moves it.
+ * The warp Alt+Q poses at [pointer] in Pose mode when no drawn deformer is under it: the nearest warp up the
+ * deformer chain of the front-most art there that the pose draws - so pointing at art poses the lattice that moves
+ * it.
  *
  * @param EditorSession session The session.
- * @param PuppetViewportService service The render service (the lattice and art picks).
+ * @param PuppetViewportService service The render service (the art pick).
  * @param String areaId The requesting area.
  * @param Offset pointer The pointer in area-local pixels.
  * @return DeformerId? The warp, or null when there is none.
  */
-private fun poseWarpUnder(
+private fun poseWarpMovingArtUnder(
 	session: EditorSession,
 	service: PuppetViewportService,
 	areaId: String,
 	pointer: Offset,
 ): DeformerId? {
 	val model = session.model.value
-	selectableLatticeUnder(service, areaId, pointer, model)?.let { lattice -> return lattice }
-
 	val drawableId = service.pickAt(areaId, pointer.x, pointer.y) ?: return null
 	val parentId = model.drawables.firstOrNull { drawable -> drawable.id == drawableId }?.parentDeformerId ?: return null
 	// The same rule the session accepts a Pose-mode owner by, so the warp chosen here is one it opens on.

@@ -2,8 +2,8 @@ package org.umamo.render.pick
 
 /*
  * Region enclosure for object-mode box / circle select.  Object selection is whole-object, so a region
- * selects a drawable by its geometry CENTROID (the mean of its posed world vertices) and a warp by its
- * lattice's center, Blender's object-mode rule: an object is selected when its anchor falls inside the box
+ * selects a drawable by its geometry CENTROID (the mean of its posed world vertices), a warp by its
+ * lattice's center, and a bone by the middle of its length, Blender's object-mode rule: an object is selected when its anchor falls inside the box
  * or circle.  Centroid-inside is stable and predictable - a full-canvas layer whose centroid sits at the
  * canvas center is not grabbed by a region that only grazes its edge, unlike an any-vertex-touching rule.
  *
@@ -11,14 +11,13 @@ package org.umamo.render.pick
  * org.umamo.render.eval.DeformedGeometry.worldPositions, which is exactly what an overlay caches at
  * gesture start and tests against each frame - so the selection math is unit-testable with no render or
  * Compose context.  Only what the viewport draws has an anchor: a drawable through worldPositions, where hidden /
- * mesh-less drawables are already absent, and a warp through its drawn lattice ([latticeCenters]); parts have no
+ * mesh-less drawables are already absent, and a deformer through its drawn shape ([deformerCenters]); parts have no
  * viewport geometry, so the enclosure naturally covers only real objects.
  */
 
 /**
- * The world-space centroid of each object: the mean of its interleaved (x, y) world points - a drawable's posed
- * vertices, a warp's lattice points ([latticeCenters]).  An object with an empty array is skipped (it has no
- * centroid to test).
+ * The world-space centroid of each object: the mean of its interleaved (x, y) world points, as a drawable's posed
+ * vertices are.  An object with an empty array is skipped (it has no centroid to test).
  *
  * @param Map<Key, FloatArray> worldPositions Interleaved world points per object.
  * @return Map<Key, FloatArray> A two-element [x, y] centroid per object, in the same order.

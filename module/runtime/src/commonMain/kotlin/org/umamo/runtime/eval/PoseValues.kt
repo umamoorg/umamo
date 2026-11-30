@@ -75,18 +75,36 @@ fun poseValueLookup(parameters: List<Parameter>, pose: Map<ParameterId, Float>):
 fun PuppetModel.poseValueLookup(pose: Map<ParameterId, Float>): (ParameterId) -> Float = poseValueLookup(parameters, pose)
 
 /**
- * Whether [deformerId] is a warp whose lattice the pose [valueOf] reads draws: its keyform grid, and every grid up its
- * parent chain, brackets the pose, and the chain reaches the root rather than a parent cycle - exactly when the
- * evaluator builds it.
+ * Whether [deformerId] is a warp whose lattice the pose [valueOf] reads draws ([deformerDrawnAt]).
  *
  * @param DeformerId deformerId The deformer.
  * @param Function valueOf Each parameter's value at the pose.
  * @return Boolean True for a warp the pose draws.
  */
-fun PuppetModel.warpDrawnAt(deformerId: DeformerId, valueOf: (ParameterId) -> Float): Boolean {
+fun PuppetModel.warpDrawnAt(deformerId: DeformerId, valueOf: (ParameterId) -> Float): Boolean = deformerById[deformerId] is Deformer.Warp && deformerDrawnAt(deformerId, valueOf)
+
+/**
+ * Whether [deformerId] is a bone, a rotation deformer, the pose [valueOf] reads draws ([deformerDrawnAt]).
+ *
+ * @param DeformerId deformerId The deformer.
+ * @param Function valueOf Each parameter's value at the pose.
+ * @return Boolean True for a bone the pose draws.
+ */
+fun PuppetModel.boneDrawnAt(deformerId: DeformerId, valueOf: (ParameterId) -> Float): Boolean = deformerById[deformerId] is Deformer.Rotation && deformerDrawnAt(deformerId, valueOf)
+
+/**
+ * Whether the pose [valueOf] reads draws the deformer [deformerId]: its keyform grid, and every grid up its parent
+ * chain, brackets the pose, and the chain reaches the root rather than a parent cycle - exactly when the evaluator
+ * builds it.
+ *
+ * @param DeformerId deformerId The deformer.
+ * @param Function valueOf Each parameter's value at the pose.
+ * @return Boolean True for a deformer the model holds and the pose draws.
+ */
+fun PuppetModel.deformerDrawnAt(deformerId: DeformerId, valueOf: (ParameterId) -> Float): Boolean {
 	val chain = deformerChain(deformerId)
 
-	if (chain.firstOrNull() !is Deformer.Warp || endsInCycle(chain)) {
+	if (chain.isEmpty() || endsInCycle(chain)) {
 		return false
 	}
 

@@ -57,7 +57,7 @@ class PendingLatticeMarkPassTest {
 	fun aPendingLatticeInTheLayerDrawsInThePendingColorWhateverItsRole() {
 		val device = RecordingRenderDevice()
 		val renderer = renderer(device)
-		renderer.setLatticeOverlay(LatticeOverlay(mapOf(LATTICE_RIG_OUTER to LatticeRole.Active, LATTICE_RIG_INNER to LatticeRole.Idle), sizes, pendingIds = setOf(LATTICE_RIG_OUTER)))
+		renderer.setDeformerOverlay(DeformerOverlay(mapOf(LATTICE_RIG_OUTER to DeformerRole.Active, LATTICE_RIG_INNER to DeformerRole.Idle), sizes, pendingIds = setOf(LATTICE_RIG_OUTER)))
 		val target = mainTarget(device)
 		device.clearLog()
 

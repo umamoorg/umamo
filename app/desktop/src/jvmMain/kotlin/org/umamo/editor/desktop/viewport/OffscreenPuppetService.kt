@@ -14,8 +14,8 @@ import org.umamo.render.PuppetTextures
 import org.umamo.render.ViewportCamera
 import org.umamo.render.capturedOver
 import org.umamo.render.pick.PickCandidate
+import org.umamo.render.puppet.DeformerOverlay
 import org.umamo.render.puppet.DirectMeshOverlay
-import org.umamo.render.puppet.LatticeOverlay
 import org.umamo.render.puppet.MeshOverlay
 import org.umamo.render.puppet.MeshOverlayPalette
 import org.umamo.render.puppet.ModelUpdateKind
@@ -184,9 +184,9 @@ class OffscreenPuppetService(
 
 	override fun setMeshOverlayPalette(palette: MeshOverlayPalette) = inputs.setMeshOverlayPalette(palette)
 
-	override fun setLatticeOverlay(overlay: LatticeOverlay?) = inputs.setLatticeOverlay(overlay)
+	override fun setDeformerOverlay(overlay: DeformerOverlay?) = inputs.setDeformerOverlay(overlay)
 
-	override fun setLatticeHover(areaId: String, deformerId: DeformerId?) = registry.setLatticeHover(areaId, deformerId)
+	override fun setDeformerHover(areaId: String, deformerId: DeformerId?) = registry.setDeformerHover(areaId, deformerId)
 
 	override fun setLatticePreview(overrides: Map<DeformerId, WarpLatticeForm>) {
 		liveParams.latticePreview = overrides
@@ -198,20 +198,20 @@ class OffscreenPuppetService(
 
 	override fun setEditDirectOverlay(overlay: DirectMeshOverlay?) = inputs.setEditDirectOverlay(overlay)
 
-	override fun latticePicksAt(areaId: String, cursorXpx: Float, cursorYpx: Float, pointRadiusPx: Float, lineRadiusPx: Float): List<DeformerId> {
+	override fun deformerPicksAt(areaId: String, cursorXpx: Float, cursorYpx: Float, pointRadiusPx: Float, lineRadiusPx: Float): List<DeformerId> {
 		val view = registry.viewFor(areaId) ?: return emptyList()
 		val overlays = registry.areaOverlays(areaId) ?: return emptyList()
 
-		return picker.latticePicksAt(inputs.latticeOverlay, overlays.frame, view.camera, view.width, view.height, cursorXpx, cursorYpx, pointRadiusPx, lineRadiusPx)
+		return picker.deformerPicksAt(inputs.deformerOverlay, overlays.frame, view.camera, view.width, view.height, cursorXpx, cursorYpx, pointRadiusPx, lineRadiusPx)
 	}
 
-	override fun latticeWorldCenters(areaId: String): Map<DeformerId, FloatArray> {
+	override fun deformerWorldCenters(areaId: String): Map<DeformerId, FloatArray> {
 		val overlays = registry.areaOverlays(areaId) ?: return emptyMap()
 
-		return picker.latticeWorldCenters(inputs.latticeOverlay, overlays.frame)
+		return picker.deformerWorldCenters(inputs.deformerOverlay, overlays.frame)
 	}
 
-	override fun latticeWorldExtent(ids: Set<DeformerId>): ContentBounds? = picker.latticeWorldExtent(ids)
+	override fun deformerWorldExtent(ids: Set<DeformerId>): ContentBounds? = picker.deformerWorldExtent(ids)
 
 	override fun pickAt(areaId: String, cursorXpx: Float, cursorYpx: Float): DrawableId? {
 		val view = registry.viewFor(areaId) ?: return null

@@ -49,8 +49,8 @@ import org.umamo.ui.viewport.resyncAfterElementGesture
  *   - VertexSlide.kt: the slide's frozen candidates and the per-frame edge pick.
  *   - EditGizmoRequests.kt: the area-gated collectors for Select Linked, Alt+Q, Rip, and the snaps.
  *   - EditGizmoPointerInput.kt: the pointer loop (modal transform, circle brush, idle selection).
- *   - LatticeHover.kt: the idle lattice the pointer is over in Pose mode, drawn in the hover color (shared with
- *     the Object overlay).
+ *   - DeformerHover.kt: the lattice or bone the pointer is over in Pose mode, drawn in the hover color (shared
+ *     with the Object overlay).
  *   - EditGizmoSelection.kt: the marquee and the element pick over mesh elements.
  *   - EditGizmoDraw.kt: the gesture chrome, read in the draw phase.
  *   - EditMeshGeometry.kt: the session owners' live geometry at the stage, which the picks read.
@@ -81,8 +81,8 @@ import org.umamo.ui.viewport.resyncAfterElementGesture
  * @param State areaPointer Where the pointer last was in this area, tracked by the HOST so the
  *        pointer-addressed commands still resolve while this overlay is unmounted.
  * @param Function onOverlapRequest Opens the overlap-picker popup for an Alt+Q over 2+ stacked
- *        candidates: the drawables under the pointer in Edit mode, the lattices in Pose mode (the pick
- *        switches the edited or posed owner).
+ *        candidates: the drawables under the pointer in Edit mode, the lattices and bones in Pose mode (the
+ *        pick switches what is edited or posed).
  * @param Modifier modifier The layout modifier.
  */
 @Composable
@@ -162,9 +162,9 @@ fun ViewportEditGizmoOverlay(
 	val marquee = remember(areaId) { editMarquee(session, liveGeometryState) { liveOverlays.value.backFacingPick() } }
 	val meshPick = remember(areaId) { editMeshPick(session, marquee, liveGeometryState) { liveOverlays.value.backFacingPick() } }
 
-	// The idle lattice the pointer is over in Pose mode, drawn in the hover color in this area alone, one per area
-	// (see LatticeHover).
-	val latticeHover = remember(areaId) { LatticeHover(areaId, service) { session.model.value } }
+	// The lattice or bone the pointer is over in Pose mode, drawn in the hover color in this area alone, one per
+	// area (see DeformerHover): the one Alt+Q there switches to, since a click takes the posed lattice's points.
+	val deformerHover = remember(areaId) { DeformerHover(areaId, service) { position -> selectableDeformerUnder(service, areaId, position, session.model.value) } }
 
 	// The modal transform's commit side, one per area: the pointer loop and the collectors below keep the
 	// instance they started with (see EditModalTransform).  Its gesture state is what the Box, the pointer
@@ -181,7 +181,7 @@ fun ViewportEditGizmoOverlay(
 	// to project disposes this part of the overlay mid-gesture, which cancels the latch effect below WITHOUT
 	// running its teardown - the renderer would be left on the uncommitted preview, and the latch on an
 	// overlay that no longer exists.  A select gesture in flight is dropped the same way, nothing of it
-	// landing, and the gesture flag it raised comes down.  The lattice hover clears with it.
+	// landing, and the gesture flag it raised comes down.  The deformer hover clears with it.
 	DisposableEffect(modalTransform) {
 		onDispose {
 			if (modalTransform.abandon()) {
@@ -190,7 +190,7 @@ fun ViewportEditGizmoOverlay(
 
 			marquee.discard()
 			meshPick.cancel()
-			latticeHover.clear()
+			deformerHover.clear()
 		}
 	}
 
@@ -293,7 +293,7 @@ fun ViewportEditGizmoOverlay(
 					.fillMaxSize()
 					.graphicsLayer()
 					.pointerInput(areaId) {
-						editGizmoPointerLoop(areaId, session, modalTransform, marquee, meshPick, latticeHover, liveCamera, liveSize)
+						editGizmoPointerLoop(areaId, session, modalTransform, marquee, meshPick, deformerHover, liveCamera, liveSize)
 					}
 					// While THIS AREA'S modal transform runs or its select tool is armed, hide the OS cursor so
 					// only the overlay's drawn cursor (double-arrow, crosshair, or brush circle) shows; plain idle

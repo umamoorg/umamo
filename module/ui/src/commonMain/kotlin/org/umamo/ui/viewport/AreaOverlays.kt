@@ -41,25 +41,26 @@ data class AreaOverlays(
 }
 
 /**
- * These options with [deformerId] as the area's hovered lattice ([FrameOverlays.hoveredLattice]), or this value
+ * These options with [deformerId] as the area's hovered deformer ([FrameOverlays.hoveredDeformer]), or this value
  * itself when it already says so.  The render service lays an area's hover over each value the area pushes, since
  * the pointer, not the overlay state, owns it.
  *
- * @param DeformerId? deformerId The hovered warp, or null for none.
+ * @param DeformerId? deformerId The hovered deformer, or null for none.
  * @return AreaOverlays The options with that hover.
  */
-fun AreaOverlays.withHoveredLattice(deformerId: DeformerId?): AreaOverlays =
-	if (frame.hoveredLattice == deformerId) this else copy(frame = frame.copy(hoveredLattice = deformerId))
+fun AreaOverlays.withHoveredDeformer(deformerId: DeformerId?): AreaOverlays =
+	if (frame.hoveredDeformer == deformerId) this else copy(frame = frame.copy(hoveredDeformer = deformerId))
 
 /**
- * These options with every warp lattice drawn ([FrameOverlays.allLattices]), or this value itself when they already
- * draw them: what a 2D area shows while a relation pick that takes a deformer is armed, so a lattice the area's
- * Deformers overlay hides is there to click.  The lattice overlay lists only the lattices that pick would bind, so
- * those are the ones drawn.  The Show Overlays master and a lattice opacity of 0 still hide them.
+ * These options with every lattice and every bone drawn ([FrameOverlays.allLattices], [FrameOverlays.allBones]), or
+ * this value itself when they already draw them: what a 2D area shows while a relation pick that takes a deformer is
+ * armed, so a deformer the area's overlays hide is there to click.  The deformer overlay lists only the deformers
+ * that pick would bind, so those are the ones drawn.  The Show Overlays master and a deformer opacity of 0 still hide
+ * them.
  *
- * @return AreaOverlays The options with every lattice drawn.
+ * @return AreaOverlays The options with every deformer drawn.
  */
-fun AreaOverlays.withEveryLattice(): AreaOverlays = if (frame.allLattices) this else copy(frame = frame.copy(allLattices = true))
+fun AreaOverlays.withEveryDeformer(): AreaOverlays = if (frame.allLattices && frame.allBones) this else copy(frame = frame.copy(allLattices = true, allBones = true))
 
 /**
  * The render options an area's overlay state asks for over the application's grid for its surface, each overlay
@@ -83,9 +84,11 @@ fun areaOverlaysFor(state: ViewportOverlayState?, applicationGrid: GridConfig): 
 			wireframeOpacity = state?.wireframeOpacity ?: 1f,
 			wireframeCulling = state == null || state.surface == OverlaySurface.UvEditor || state.effectiveCullHiddenWireframe,
 			allLattices = state == null || (state.surface == OverlaySurface.Viewport2D && state.effectiveDeformers),
-			latticeOpacity = if (state == null || state.surface != OverlaySurface.Viewport2D) 1f else state.deformerOpacity,
+			deformerOpacity = if (state == null || state.surface != OverlaySurface.Viewport2D) 1f else state.deformerOpacity,
 			dimBackFacing = state == null || (state.surface == OverlaySurface.Viewport2D && state.effectiveDimBackFacing),
 			backFacingOpacity = if (state == null || state.surface != OverlaySurface.Viewport2D) FrameOverlays.DEFAULT_BACK_FACING_OPACITY else state.backFacingOpacity,
+			// An area's overlay state has no row for the bones, so an area shows the selected and active ones alone.
+			allBones = state == null,
 		),
 	)
 
@@ -104,10 +107,10 @@ fun AreaOverlaysPublisher(service: PuppetViewportService, areaId: String, state:
 	// composition, so reading it back here would cost a second composition and push per setting change.
 	val surface = state?.surface ?: OverlaySurface.Viewport2D
 	val applicationGrid = rememberApplicationGrid(surface)
-	// While a relation pick that takes a deformer is armed, a 2D area draws every lattice the pick would bind, so
+	// While a relation pick that takes a deformer is armed, a 2D area draws every deformer the pick would bind, so
 	// there is one to click; the area's own value returns as the pick ends.
-	val pickShowsLattices = surface == OverlaySurface.Viewport2D && LocalRelationPick.current.request?.accepts?.contains(PickKind.Deformer) == true
-	val overlays = areaOverlaysFor(state, applicationGrid).let { own -> if (pickShowsLattices) own.withEveryLattice() else own }
+	val pickShowsDeformers = surface == OverlaySurface.Viewport2D && LocalRelationPick.current.request?.accepts?.contains(PickKind.Deformer) == true
+	val overlays = areaOverlaysFor(state, applicationGrid).let { own -> if (pickShowsDeformers) own.withEveryDeformer() else own }
 	// A composition-time seed, like the registration it follows in the host, so the slot carries the area's value
 	// before the resize that triggers its first render.
 	remember(areaId, service) { service.setAreaOverlays(areaId, overlays) }

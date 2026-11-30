@@ -11,7 +11,7 @@ import org.umamo.runtime.model.PuppetModel
 /**
  * What one overlay mesh's draws need, whichever scene it is drawn in: its per-instance buffers, its first
  * vertex's index in the position store, and its active primitive resolved to local vertex indices (-1 when
- * the domain has no active primitive), and its colors when it is an island or a lattice.
+ * the domain has no active primitive), and its colors when it is an island, a lattice, or a bone.
  *
  * @property OverlayMeshBuffers buffers Its per-instance device buffers.
  * @property Int baseOffset Its first vertex's index in the position store.
