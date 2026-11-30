@@ -332,7 +332,7 @@ private fun trackRowDecorOf(ownerKind: KeyformOwnerKind?, icons: UmamoIcons, col
 		KeyformOwnerKind.Drawable -> TrackRowDecor(icons.mesh, colors.outlinerObjectTint)
 		KeyformOwnerKind.Part -> TrackRowDecor(icons.part, colors.outlinerObjectTint)
 		KeyformOwnerKind.WarpDeformer -> TrackRowDecor(icons.warpDeformer, colors.outlinerDeformTint)
-		KeyformOwnerKind.RotationDeformer -> TrackRowDecor(icons.rotationDeformer, colors.outlinerDeformTint)
+		KeyformOwnerKind.RotationDeformer -> TrackRowDecor(icons.bone, colors.outlinerDeformTint)
 		KeyformOwnerKind.Glue -> TrackRowDecor(icons.linked, colors.outlinerDeformTint)
 		null -> TrackRowDecor()
 	}

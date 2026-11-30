@@ -390,7 +390,7 @@ private fun keyedTriangle(id: DrawableId, axes: List<KeyformAxis>): Drawable {
  * @property String sheetNoTracks The keyform sheet's notice for a parameter nothing is keyed on.
  * @property String sheetAllFiltered The keyform sheet's notice for tracks the filters hide.
  * @property String outlinerRoot The outliner's puppet root row.
- * @property String outlinerArmature The outliner's deformer-hierarchy row.
+ * @property String outlinerDeformers The outliner's deformer-hierarchy row.
  * @property String expand The accessible name of a closed branch's chevron in the outliner.
  * @property String collapse The accessible name of an open branch's chevron in the outliner.
  * @property String selectHierarchy The outliner's Select Hierarchy entry.
@@ -466,7 +466,7 @@ internal class PanelText(
 	val sheetNoTracks: String,
 	val sheetAllFiltered: String,
 	val outlinerRoot: String,
-	val outlinerArmature: String,
+	val outlinerDeformers: String,
 	val expand: String,
 	val collapse: String,
 	val selectHierarchy: String,
@@ -810,7 +810,7 @@ internal fun ComposeUiTest.mountParametersPanel(harness: ParametersPanelHarness)
 				sheetNoTracks = stringResource(Res.string.keyform_sheet_no_tracks),
 				sheetAllFiltered = stringResource(Res.string.keyform_sheet_all_filtered),
 				outlinerRoot = stringResource(Res.string.outliner_root),
-				outlinerArmature = stringResource(Res.string.outliner_armature),
+				outlinerDeformers = stringResource(Res.string.outliner_deformers),
 				expand = stringResource(Res.string.common_expand),
 				collapse = stringResource(Res.string.common_collapse),
 				selectHierarchy = stringResource(Res.string.outliner_menu_select_hierarchy),

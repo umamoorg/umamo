@@ -357,7 +357,7 @@ sealed interface DeformerChange : Change {
 	 * Moves a deformer within the nesting hierarchy (reparent, which changes deformation, and / or reorder).
 	 *
 	 * @property DeformerId id The moved deformer.
-	 * @property DeformerId? toParentId The destination parent deformer, or null for an armature root.
+	 * @property DeformerId? toParentId The destination parent deformer, or null for a root deformer.
 	 * @property DeformerId? beforeId The sibling it was inserted before, or null when appended.
 	 */
 	data class Move(val id: DeformerId, val toParentId: DeformerId?, val beforeId: DeformerId?) : DeformerChange {

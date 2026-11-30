@@ -101,7 +101,7 @@ private fun overlapEntryOf(service: PuppetViewportService, model: PuppetModel, t
 			val deformer = model.deformers.firstOrNull { candidate -> candidate.id == target.id }
 			val deformerName = deformer?.name?.ifBlank { null } ?: target.id.raw
 			val partName = deformer?.partId?.let { partId -> model.parts.firstOrNull { part -> part.id == partId }?.name?.ifBlank { null } }
-			val icon = if (deformer is Deformer.Rotation) LocalUmamoIcons.rotationDeformer else LocalUmamoIcons.warpDeformer
+			val icon = if (deformer is Deformer.Rotation) LocalUmamoIcons.bone else LocalUmamoIcons.warpDeformer
 			OverlapEntry(target, labelOf(deformerName, partName), icon = icon)
 		}
 

@@ -66,7 +66,7 @@ class OutlinerMenuTest {
 	fun aDeformersMenuOffersVisibilityAndASingleDelete() =
 		runComposeUiTest {
 			val harness = mountOutliner()
-			clickAt(slotPoint(harness.text.expand, harness.text.outlinerArmature))
+			clickAt(slotPoint(harness.text.expand, harness.text.outlinerDeformers))
 
 			secondaryClickAt(rowBox(OutlinerNames.ROOT_WARP).center)
 

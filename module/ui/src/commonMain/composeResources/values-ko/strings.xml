@@ -304,7 +304,6 @@
 	<string name="history_document_atlas_repack">아틀라스 재배치</string>
 	<string name="history_document_runtime_target">런타임 타겟 설정</string>
 	<string name="outliner_root">퍼펫</string>
-	<string name="outliner_armature">아마추어</string>
 	<string name="outliner_filter_parts">파트</string>
 	<string name="outliner_filter_deformers">디포머</string>
 	<string name="outliner_filter_drawables">드로어블</string>

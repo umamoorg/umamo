@@ -83,12 +83,11 @@ fun areaOverlaysFor(state: ViewportOverlayState?, applicationGrid: GridConfig): 
 			selectionTint = state == null || state.surface == OverlaySurface.UvEditor || state.effectiveSelectionTint,
 			wireframeOpacity = state?.wireframeOpacity ?: 1f,
 			wireframeCulling = state == null || state.surface == OverlaySurface.UvEditor || state.effectiveCullHiddenWireframe,
-			allLattices = state == null || (state.surface == OverlaySurface.Viewport2D && state.effectiveDeformers),
+			allLattices = state == null || (state.surface == OverlaySurface.Viewport2D && state.effectiveWarps),
+			allBones = state == null || (state.surface == OverlaySurface.Viewport2D && state.effectiveBones),
 			deformerOpacity = if (state == null || state.surface != OverlaySurface.Viewport2D) 1f else state.deformerOpacity,
 			dimBackFacing = state == null || (state.surface == OverlaySurface.Viewport2D && state.effectiveDimBackFacing),
 			backFacingOpacity = if (state == null || state.surface != OverlaySurface.Viewport2D) FrameOverlays.DEFAULT_BACK_FACING_OPACITY else state.backFacingOpacity,
-			// An area's overlay state has no row for the bones, so an area shows the selected and active ones alone.
-			allBones = state == null,
 		),
 	)
 

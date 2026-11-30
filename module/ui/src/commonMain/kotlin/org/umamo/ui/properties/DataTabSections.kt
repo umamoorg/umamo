@@ -139,7 +139,7 @@ internal val TextureSection =
 					},
 				)
 
-				if (tile != null && tile.placement != null) {
+				if (tile?.placement != null) {
 					add(
 						PropertyRow(terms = listOf(Res.string.properties_field_pinned)) { _ ->
 							PropertyCheckboxRow(
@@ -332,7 +332,7 @@ internal val BlendShapesSection =
 
 /**
  * Data (deformer): opacity and tint colors, plus the warp's lattice key state, its Rows / Columns, and its
- * quad-transform flag, or the rotation's base angle and flip flags.
+ * quad-transform flag, or the bone's base angle and flip flags.
  */
 internal val DeformerSection =
 	PropertySection(

@@ -455,7 +455,6 @@
 	<!-- Outliner unified tree. Twin "Armature" rows mirror Blender's armature object / armature
 	data naming. -->
 	<string name="outliner_root">Marionnete</string>
-	<string name="outliner_armature">Armature</string>
 	<string name="outliner_filter_parts">Parties</string>
 	<string name="outliner_filter_deformers">Déformeurs</string>
 	<string name="sources_reload">Recharger les fichiers des Artworks</string>

@@ -30,7 +30,8 @@ class OverlayCatalogTest {
 				OverlayToggle.Cursor,
 				OverlayToggle.Info,
 				OverlayToggle.SelectionTint,
-				OverlayToggle.Deformers,
+				OverlayToggle.Warps,
+				OverlayToggle.Bones,
 				OverlayToggle.Wireframe,
 				OverlayToggle.CullHidden,
 				OverlayToggle.DimBackFacing,
@@ -43,7 +44,8 @@ class OverlayCatalogTest {
 		assertEquals(OverlaySection.Guides, OverlayToggle.Cursor.section)
 		assertEquals(OverlaySection.Text, OverlayToggle.Info.section)
 		assertEquals(OverlaySection.Objects, OverlayToggle.SelectionTint.section)
-		assertEquals(OverlaySection.Objects, OverlayToggle.Deformers.section)
+		assertEquals(OverlaySection.Objects, OverlayToggle.Warps.section)
+		assertEquals(OverlaySection.Objects, OverlayToggle.Bones.section)
 		assertEquals(OverlaySection.Geometry, OverlayToggle.Wireframe.section)
 		assertEquals(OverlaySection.Geometry, OverlayToggle.CullHidden.section)
 		assertEquals(OverlaySection.Lattice, OverlayToggle.DimBackFacing.section)
@@ -110,21 +112,39 @@ class OverlayCatalogTest {
 		assertFalse(state.showWireframe, "and flips nothing else")
 	}
 
-	/** The deformers row starts off and reads and writes its flag and no other. */
+	/** The warp deformers row starts off and reads and writes its flag and no other. */
 	@Test
-	fun theDeformersRowReadsAndWritesItsFlag() {
+	fun theWarpsRowReadsAndWritesItsFlag() {
 		val state = ViewportOverlayState(OverlaySurface.Viewport2D)
-		assertFalse(OverlayToggle.Deformers.isOn(state), "every deformer starts hidden")
+		assertFalse(OverlayToggle.Warps.isOn(state), "every warp starts hidden")
 
-		OverlayToggle.Deformers.set(state, true)
+		OverlayToggle.Warps.set(state, true)
 
-		assertTrue(state.showDeformers && OverlayToggle.Deformers.isOn(state))
-		assertTrue(state.effectiveDeformers)
-		assertFalse(state.showWireframe, "and flips nothing else")
+		assertTrue(state.showWarps && OverlayToggle.Warps.isOn(state))
+		assertTrue(state.effectiveWarps)
+		assertFalse(state.showBones, "and flips nothing else, the bones' row included")
+		assertFalse(state.showWireframe)
 		assertTrue(state.showSelectionTint)
 		state.showOverlays = false
-		assertFalse(state.effectiveDeformers, "the master hides it")
-		assertTrue(state.showDeformers, "and keeps its flag")
+		assertFalse(state.effectiveWarps, "the master hides it")
+		assertTrue(state.showWarps, "and keeps its flag")
+	}
+
+	/** The bones row starts off and reads and writes its flag and no other. */
+	@Test
+	fun theBonesRowReadsAndWritesItsFlag() {
+		val state = ViewportOverlayState(OverlaySurface.Viewport2D)
+		assertFalse(OverlayToggle.Bones.isOn(state), "every bone starts hidden")
+
+		OverlayToggle.Bones.set(state, true)
+
+		assertTrue(state.showBones && OverlayToggle.Bones.isOn(state))
+		assertTrue(state.effectiveBones)
+		assertFalse(state.showWarps, "and flips nothing else, the warps' row included")
+		assertFalse(state.showWireframe)
+		state.showOverlays = false
+		assertFalse(state.effectiveBones, "the master hides it")
+		assertTrue(state.showBones, "and keeps its flag")
 	}
 
 	/** The grid, axis, and wireframe rows read and write their own flags. */
@@ -200,11 +220,17 @@ class OverlayCatalogTest {
 		assertEquals(1f, state.wireframeOpacity)
 		assertTrue(state.showSelectionTint && state.cullHiddenWireframe)
 
-		assertFalse(state.showDeformers, "every deformer is hidden by default")
-		state.showDeformers = true
-		assertFalse(state.isAtDefaults, "showing every deformer is a deviation")
+		assertFalse(state.showWarps, "every warp is hidden by default")
+		state.showWarps = true
+		assertFalse(state.isAtDefaults, "showing every warp is a deviation")
 		state.reset()
-		assertFalse(state.showDeformers, "which a reset returns")
+		assertFalse(state.showWarps, "which a reset returns")
+
+		assertFalse(state.showBones, "every bone is hidden by default")
+		state.showBones = true
+		assertFalse(state.isAtDefaults, "showing every bone is a deviation")
+		state.reset()
+		assertFalse(state.showBones, "which a reset returns")
 
 		assertEquals(1f, state.deformerOpacity, "the lattices draw whole by default")
 		state.deformerOpacity = 0.4f

@@ -426,8 +426,8 @@ private fun KeyedSelectRow(
 }
 
 /**
- * The state a color row names, its label and tooltip.  The roles are shared by the mesh element groups and the
- * warp lattice, so each description reads true for every group the role appears in.
+ * The state a color row names, its label and tooltip.  The roles are shared by the mesh element groups, the warp
+ * lattice, and the bone, so each description reads true for every group the role appears in.
  *
  * @property StringResource label The row label.
  * @property StringResource description The row's tooltip.
@@ -442,9 +442,9 @@ private enum class ColorRole(val label: StringResource, val description: StringR
 
 /**
  * The Colors page: the viewport selection highlights and overlay colors (the collision warning, the pinned-placement
- * highlight), the Edit-mode gizmo palette (viewport.meshEdit.*) as one sub-panel per element, and the warp lattice by
- * role (viewport.deformer.*).  Every row is a [HexColorField] bound write-through to its settings key, so an edit
- * re-colors the viewport live as it is typed.
+ * highlight), the Edit-mode gizmo palette (viewport.meshEdit.*) as one sub-panel per element, and the deformers
+ * (viewport.deformer.*) as one sub-panel for the warp lattice and one for the bone, each by role.  Every row is a
+ * [HexColorField] bound write-through to its settings key, so an edit re-colors the viewport live as it is typed.
  *
  * @param PreferencesFolds folds The window's fold state.
  */
@@ -494,11 +494,19 @@ internal fun ColorsSection(folds: PreferencesFolds) {
 		}
 	}
 	SettingsCard(folds, PreferencesSection.ColorsDeformers) {
-		ColorRoleRow(ColorRole.Idle, ViewportColorSettings.LATTICE_IDLE_KEY, ViewportColorSettings.LATTICE_IDLE_DEFAULT)
-		ColorRoleRow(ColorRole.Selected, ViewportColorSettings.LATTICE_SELECTED_KEY, ViewportColorSettings.LATTICE_SELECTED_DEFAULT)
-		ColorRoleRow(ColorRole.Active, ViewportColorSettings.LATTICE_ACTIVE_KEY, ViewportColorSettings.LATTICE_ACTIVE_DEFAULT)
-		ColorRoleRow(ColorRole.Unkeyed, ViewportColorSettings.LATTICE_PENDING_KEY, ViewportColorSettings.LATTICE_PENDING_DEFAULT)
-		ColorRoleRow(ColorRole.Hovered, ViewportColorSettings.LATTICE_HOVER_KEY, ViewportColorSettings.LATTICE_HOVER_DEFAULT)
+		SettingsSubsection(folds, PreferencesSection.ColorsDeformersLattice) {
+			ColorRoleRow(ColorRole.Idle, ViewportColorSettings.LATTICE_IDLE_KEY, ViewportColorSettings.LATTICE_IDLE_DEFAULT)
+			ColorRoleRow(ColorRole.Selected, ViewportColorSettings.LATTICE_SELECTED_KEY, ViewportColorSettings.LATTICE_SELECTED_DEFAULT)
+			ColorRoleRow(ColorRole.Active, ViewportColorSettings.LATTICE_ACTIVE_KEY, ViewportColorSettings.LATTICE_ACTIVE_DEFAULT)
+			ColorRoleRow(ColorRole.Unkeyed, ViewportColorSettings.LATTICE_PENDING_KEY, ViewportColorSettings.LATTICE_PENDING_DEFAULT)
+			ColorRoleRow(ColorRole.Hovered, ViewportColorSettings.LATTICE_HOVER_KEY, ViewportColorSettings.LATTICE_HOVER_DEFAULT)
+		}
+		SettingsSubsection(folds, PreferencesSection.ColorsDeformersBone) {
+			ColorRoleRow(ColorRole.Idle, ViewportColorSettings.BONE_IDLE_KEY, ViewportColorSettings.BONE_IDLE_DEFAULT)
+			ColorRoleRow(ColorRole.Selected, ViewportColorSettings.BONE_SELECTED_KEY, ViewportColorSettings.BONE_SELECTED_DEFAULT)
+			ColorRoleRow(ColorRole.Active, ViewportColorSettings.BONE_ACTIVE_KEY, ViewportColorSettings.BONE_ACTIVE_DEFAULT)
+			ColorRoleRow(ColorRole.Hovered, ViewportColorSettings.BONE_HOVER_KEY, ViewportColorSettings.BONE_HOVER_DEFAULT)
+		}
 	}
 }
 

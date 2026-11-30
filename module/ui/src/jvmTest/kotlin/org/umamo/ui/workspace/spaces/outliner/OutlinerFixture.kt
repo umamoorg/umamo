@@ -51,7 +51,7 @@ import org.umamo.ui.workspace.spaces.parameters.panelFixtureModel
  * The rig, as the outliner lists it with only the root open:
  *
  *   Puppet
- *     Armature             Root Warp (a warp deformer) holding Neck (a rotation deformer)
+ *     Deformers            Root Warp (a warp deformer) holding Neck (a bone)
  *     Head (a part)        Eye (a drawable), then Hair (a part) holding Bang (a drawable)
  *     Loose (a drawable)   a root-level mesh sitting between two parts
  *     Limbs (a part)       Chest (a drawable, hidden) and Hand (a drawable, unselectable)
@@ -92,7 +92,7 @@ internal object OutlinerNames {
 
 /** The stable node ids of the rig's branches, which is how a test reads a fold. */
 internal object OutlinerRowKeys {
-	const val ARMATURE = "armature"
+	const val DEFORMERS = "deformers"
 	const val HEAD = "part:head"
 	const val HAIR = "part:hair"
 	const val LIMBS = "part:limbs"
