@@ -273,6 +273,9 @@ class PuppetModelDiffTest {
 				geometryGrid = null,
 			)
 		assertEquals(setOf(DeformerField.KIND), fieldsAfter(rotationUnderSameId), "a kind swap short-circuits the field walk")
+		val bone = rotationUnderSameId.copy(length = 40f)
+		val lengthened = diffPuppetModels(puppet(deformers = listOf(bone)), puppet(deformers = listOf(bone.copy(length = 60f))))
+		assertEquals(setOf(DeformerField.LENGTH), onlyChangedFields(lengthened.deformers), "a bone's length is its own field")
 	}
 
 	/** Drawable diffs: geometry grid, channel tracks, and the topology-vs-positions mesh split. */

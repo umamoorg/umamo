@@ -3,6 +3,7 @@ package org.umamo.interop.moc3.import
 import org.umamo.format.moc3.MocDocument
 import org.umamo.format.moc3.json.Cdi3Json
 import org.umamo.interop.runtimeTargetOfMocVersion
+import org.umamo.runtime.eval.withDefaultBoneLengths
 import org.umamo.runtime.keyform.withChannelsCompacted
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.deriveRenderRoot
@@ -121,7 +122,7 @@ object Moc3Import {
 				// starts at the matching Cubism target rather than NoTarget.
 				runtimeTarget = runtimeTargetOfMocVersion(mocDocument.version),
 			)
-		// Three post-passes, and their order is load-bearing in one place: compaction runs LAST, after the
+		// Four post-passes, and their order is load-bearing in one place: compaction runs LAST, after the
 		// render-root fallback, because deriveRenderRoot reads the channel tracks that compaction lifts
 		// into statics.
 		//
@@ -134,11 +135,14 @@ object Moc3Import {
 			} else {
 				model
 			}
+		// A moc stores no bone length (it is editing data, MOC3 §5.6 holds a rotation's transform alone), so each
+		// bone takes the length the model's own shape gives it.
+		val withBoneLengths = withDeformerParts.withDefaultBoneLengths()
 		val withRenderRoot =
 			if (renderRoot != null) {
-				withDeformerParts.copy(renderRoot = renderRoot)
+				withBoneLengths.copy(renderRoot = renderRoot)
 			} else {
-				withDeformerParts.copy(renderRoot = withDeformerParts.deriveRenderRoot())
+				withBoneLengths.copy(renderRoot = withBoneLengths.deriveRenderRoot())
 			}
 
 		return if (compactChannels) withRenderRoot.withChannelsCompacted() else withRenderRoot

@@ -175,7 +175,7 @@ internal object UmaPuppetShape {
 
 		when (deformer.kind) {
 			UmaDeformerKind.Warp -> {
-				if (deformer.baseAngle != null || deformer.flipX != null || deformer.flipY != null) {
+				if (deformer.baseAngle != null || deformer.length != null || deformer.flipX != null || deformer.flipY != null) {
 					problem("$path is a warp but carries rotation fields")
 				}
 
@@ -240,6 +240,12 @@ internal object UmaPuppetShape {
 
 				if (deformer.baseAngle == null) {
 					problem("$path is a rotation without baseAngle")
+				}
+
+				val length = deformer.length ?: problem("$path is a rotation without length")
+
+				if (!length.isFinite() || length < 0f) {
+					problem("$path has a length of $length, which is not a length")
 				}
 
 				deformer.geometry?.let { grid ->
