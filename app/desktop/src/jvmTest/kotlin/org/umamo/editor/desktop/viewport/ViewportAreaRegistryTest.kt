@@ -10,7 +10,7 @@ import org.umamo.ui.viewport.AreaOverlays
 import org.umamo.ui.viewport.CameraSurface
 import org.umamo.ui.viewport.GridConfig
 import org.umamo.ui.viewport.UvSceneContent
-import org.umamo.ui.viewport.withHoveredLattice
+import org.umamo.ui.viewport.withHoveredDeformer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -391,21 +391,21 @@ class ViewportAreaRegistryTest {
 		registry.register("left")
 		registry.register("right")
 
-		registry.setLatticeHover("left", warp)
+		registry.setDeformerHover("left", warp)
 		val hovered = registry.areas.getValue("left").overlays
 		assertEquals(warp, hovered.frame.hoveredDeformer, "the hover lands on the pointer's area")
 		assertNull(registry.areas.getValue("right").overlays.frame.hoveredDeformer, "and not on the other")
 
-		registry.setLatticeHover("left", warp)
+		registry.setDeformerHover("left", warp)
 		assertSame(hovered, registry.areas.getValue("left").overlays, "the same warp again stores nothing new")
 
 		val options = AreaOverlays(GridConfig(50f, 4), FrameOverlays(gridLines = false, axes = true, meshOverlay = true))
 		registry.setAreaOverlays("left", options)
-		assertEquals(options.withHoveredLattice(warp), registry.areas.getValue("left").overlays, "a push of the area's options keeps the hover")
+		assertEquals(options.withHoveredDeformer(warp), registry.areas.getValue("left").overlays, "a push of the area's options keeps the hover")
 
-		registry.setLatticeHover("left", null)
+		registry.setDeformerHover("left", null)
 		assertEquals(options, registry.areas.getValue("left").overlays, "until it clears")
-		registry.setLatticeHover("missing", warp)
+		registry.setDeformerHover("missing", warp)
 		assertNull(registry.areaOverlays("missing"), "an unregistered area takes none")
 	}
 }

@@ -16,7 +16,7 @@ class LatticeFrameSelectedTest {
 	@Test
 	fun aSelectedWarpFramesItsLattice() {
 		val service = StubPuppetViewportService()
-		service.latticeExtents[LATTICE_RIG_HEAD] = ContentBounds(10f, -30f, 20f, 20f)
+		service.deformerExtents[LATTICE_RIG_HEAD] = ContentBounds(10f, -30f, 20f, 20f)
 		val session = latticeRigSession(listOf(SelectionTarget.Deformer(LATTICE_RIG_HEAD)))
 
 		ViewportSpaceCamera(service, session, "area").frameSelected()
@@ -27,7 +27,7 @@ class LatticeFrameSelectedTest {
 	@Test
 	fun warpsAndArtFrameTogether() {
 		val service = StubPuppetViewportService()
-		service.latticeExtents[LATTICE_RIG_HEAD] = ContentBounds(-50f, -30f, 20f, 20f)
+		service.deformerExtents[LATTICE_RIG_HEAD] = ContentBounds(-50f, -30f, 20f, 20f)
 		val session = latticeRigSession()
 		session.setSelection(Selection(setOf(SelectionTarget.Deformer(LATTICE_RIG_HEAD), SelectionTarget.Drawable(LATTICE_RIG_ART)), SelectionTarget.Drawable(LATTICE_RIG_ART)))
 

@@ -131,7 +131,7 @@ internal suspend fun publishLatticeOverlay(
 		latticeOverlayOf(mode, selection, model, shownDeformers, latticeSizes, posedIds, pendingIds, pick)
 	}
 		.distinctUntilChanged { previous, next -> sameLatticeOverlay(previous, next) }
-		.collect { overlay -> service.setLatticeOverlay(overlay) }
+		.collect { overlay -> service.setDeformerOverlay(overlay) }
 }
 
 /**

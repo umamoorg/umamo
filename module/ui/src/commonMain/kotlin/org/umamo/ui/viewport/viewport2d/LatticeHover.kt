@@ -9,7 +9,7 @@ import org.umamo.ui.viewport.PuppetViewportService
 
 /**
  * One 2D viewport area's lattice hover: the warp whose drawn lattice the free pointer is over, published to the
- * render service so that area alone draws it in the hover color ([PuppetViewportService.setLatticeHover]).  It
+ * render service so that area alone draws it in the hover color ([PuppetViewportService.setDeformerHover]).  It
  * resolves by the same rule a click does ([selectableLatticeUnder]), so the lattice that lights up is the one a click
  * there takes in Object mode, and the one Alt+Q switches to in Pose mode.  Edit mode draws no lattice layer, so
  * nothing resolves there and the hover stays clear.
@@ -67,6 +67,6 @@ internal class LatticeHover(
 		}
 
 		hovered = deformerId
-		service.setLatticeHover(areaId, deformerId)
+		service.setDeformerHover(areaId, deformerId)
 	}
 }

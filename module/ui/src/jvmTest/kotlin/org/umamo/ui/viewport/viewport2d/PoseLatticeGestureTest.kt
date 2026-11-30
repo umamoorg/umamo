@@ -487,12 +487,12 @@ class PoseLatticeGestureTest {
 			val session = fixture.session
 			moveIn(LEFT_AREA, listOf(rigScreenOf(70f, -10f)))
 
-			fixture.service.latticeStackByArea[LEFT_AREA] = listOf(LATTICE_RIG_GUIDE)
+			fixture.service.deformerStackByArea[LEFT_AREA] = listOf(LATTICE_RIG_GUIDE)
 			session.requestSwitchObjectUnderCursor(LEFT_AREA)
 			waitForIdle()
 			assertEquals(listOf<ElementOwner>(ElementOwner.Deformer(LATTICE_RIG_GUIDE)), session.meshSelection.value.owners, "a drawn lattice under the pointer")
 
-			fixture.service.latticeStackByArea[LEFT_AREA] = emptyList()
+			fixture.service.deformerStackByArea[LEFT_AREA] = emptyList()
 			fixture.service.stackByArea[LEFT_AREA] = listOf(PickCandidate(LATTICE_RIG_ART, 0f, 0f))
 			session.requestSwitchObjectUnderCursor(LEFT_AREA)
 			waitForIdle()
@@ -508,7 +508,7 @@ class PoseLatticeGestureTest {
 			val ownersBefore = session.meshSelection.value.owners
 			moveIn(LEFT_AREA, listOf(rigScreenOf(70f, -10f)))
 
-			fixture.service.latticeStackByArea[LEFT_AREA] = listOf(LATTICE_RIG_GUIDE, LATTICE_RIG_HEAD)
+			fixture.service.deformerStackByArea[LEFT_AREA] = listOf(LATTICE_RIG_GUIDE, LATTICE_RIG_HEAD)
 			session.requestSwitchObjectUnderCursor(LEFT_AREA)
 			waitForIdle()
 

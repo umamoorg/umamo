@@ -64,7 +64,7 @@ internal class ObjectSelectionAnchors(
 internal fun viewportSelectionAnchors(service: PuppetViewportService, areaId: String): Map<SelectionTarget, FloatArray> {
 	val anchors = LinkedHashMap<SelectionTarget, FloatArray>()
 
-	for ((deformerId, center) in service.latticeWorldCenters(areaId)) {
+	for ((deformerId, center) in service.deformerWorldCenters(areaId)) {
 		anchors[SelectionTarget.Deformer(deformerId)] = center
 	}
 
@@ -124,7 +124,7 @@ internal fun selectableLatticeUnder(service: PuppetViewportService, areaId: Stri
  * @return List<DeformerId> The warps, best first.
  */
 internal fun latticesUnder(service: PuppetViewportService, areaId: String, position: Offset): List<DeformerId> =
-	service.latticePicksAt(areaId, position.x, position.y, HIT_RADIUS_PX, LATTICE_LINE_HIT_RADIUS_PX)
+	service.deformerPicksAt(areaId, position.x, position.y, HIT_RADIUS_PX, LATTICE_LINE_HIT_RADIUS_PX)
 
 /**
  * Everything an Alt click at [position] in [areaId] lists: the warps whose drawn lattice is under it, best first,

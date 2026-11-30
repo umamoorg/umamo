@@ -42,6 +42,28 @@ class ViewportSettingsTest {
 		assertEquals(8, settings.getInt(ViewportSettings.UV_GRID_SUBDIVISIONS_KEY))
 	}
 
+	/** Each deformer color resolves out of defaultSettings.json to the constant the code falls back on. */
+	@Test
+	fun theBundledDeformerColorsMatchTheFallbacks() {
+		val settings = bundledSettings()
+		val fallbackByKey =
+			mapOf(
+				ViewportColorSettings.LATTICE_IDLE_KEY to ViewportColorSettings.LATTICE_IDLE_DEFAULT,
+				ViewportColorSettings.LATTICE_SELECTED_KEY to ViewportColorSettings.LATTICE_SELECTED_DEFAULT,
+				ViewportColorSettings.LATTICE_ACTIVE_KEY to ViewportColorSettings.LATTICE_ACTIVE_DEFAULT,
+				ViewportColorSettings.LATTICE_PENDING_KEY to ViewportColorSettings.LATTICE_PENDING_DEFAULT,
+				ViewportColorSettings.LATTICE_HOVER_KEY to ViewportColorSettings.LATTICE_HOVER_DEFAULT,
+				ViewportColorSettings.BONE_IDLE_KEY to ViewportColorSettings.BONE_IDLE_DEFAULT,
+				ViewportColorSettings.BONE_SELECTED_KEY to ViewportColorSettings.BONE_SELECTED_DEFAULT,
+				ViewportColorSettings.BONE_ACTIVE_KEY to ViewportColorSettings.BONE_ACTIVE_DEFAULT,
+				ViewportColorSettings.BONE_HOVER_KEY to ViewportColorSettings.BONE_HOVER_DEFAULT,
+			)
+
+		for ((key, fallback) in fallbackByKey) {
+			assertEquals(fallback, settings.getString(key), key)
+		}
+	}
+
 	/**
 	 * Settings over the bundled defaults and an empty in-memory config directory - a first run's.
 	 *

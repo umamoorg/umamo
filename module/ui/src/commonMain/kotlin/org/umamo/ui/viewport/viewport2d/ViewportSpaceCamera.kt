@@ -50,7 +50,7 @@ internal class ViewportSpaceCamera(
 				val drawableExtent = eligibleTransformDrawables(selection, model)?.let { eligibleIds -> worldExtentOf(captureDrawableWorlds(model, session.pose.value, eligibleIds)) }
 				val selectedDeformers = selection.targets.mapNotNullTo(HashSet()) { target -> (target as? SelectionTarget.Deformer)?.id }
 				val latticeExtent =
-					service.latticeWorldExtent(selectedDeformers)?.let { bounds ->
+					service.deformerWorldExtent(selectedDeformers)?.let { bounds ->
 						WorldExtent(bounds.minX, bounds.minY, bounds.minX + bounds.width, bounds.minY + bounds.height)
 					}
 				unionOf(drawableExtent, latticeExtent)

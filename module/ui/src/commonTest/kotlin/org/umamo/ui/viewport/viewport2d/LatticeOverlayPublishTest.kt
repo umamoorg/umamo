@@ -89,32 +89,32 @@ class LatticeOverlayPublishTest {
 		runTest {
 			val session = latticeRigSession()
 			val service = publishing(session)
-			assertEquals(1, service.pushedLatticeOverlays.size, "the first value publishes")
-			assertEquals(setOf(DeformerRole.Idle), assertNotNull(service.pushedLatticeOverlays.last()).roles.values.toSet(), "nothing selected: every warp idle")
+			assertEquals(1, service.pushedDeformerOverlays.size, "the first value publishes")
+			assertEquals(setOf(DeformerRole.Idle), assertNotNull(service.pushedDeformerOverlays.last()).roles.values.toSet(), "nothing selected: every warp idle")
 
 			session.setSelection(Selection(setOf(SelectionTarget.Deformer(LATTICE_RIG_HEAD)), SelectionTarget.Deformer(LATTICE_RIG_HEAD)))
 			runCurrent()
-			assertEquals(2, service.pushedLatticeOverlays.size, "a selection change publishes")
-			assertEquals(DeformerRole.Active, assertNotNull(service.pushedLatticeOverlays.last()).roles[LATTICE_RIG_HEAD])
+			assertEquals(2, service.pushedDeformerOverlays.size, "a selection change publishes")
+			assertEquals(DeformerRole.Active, assertNotNull(service.pushedDeformerOverlays.last()).roles[LATTICE_RIG_HEAD])
 
 			session.rename(SelectionTarget.Drawable(LATTICE_RIG_ART), "renamed art")
 			runCurrent()
-			assertEquals(2, service.pushedLatticeOverlays.size, "an edit that leaves every role as it was publishes nothing")
+			assertEquals(2, service.pushedDeformerOverlays.size, "an edit that leaves every role as it was publishes nothing")
 
 			session.toggleVisibility(SelectionTarget.Part(LATTICE_RIG_GUIDE_PART))
 			runCurrent()
-			assertEquals(3, service.pushedLatticeOverlays.size, "hiding a warp's part publishes")
-			assertEquals(setOf(LATTICE_RIG_BODY, LATTICE_RIG_HEAD), assertNotNull(service.pushedLatticeOverlays.last()).roles.keys)
+			assertEquals(3, service.pushedDeformerOverlays.size, "hiding a warp's part publishes")
+			assertEquals(setOf(LATTICE_RIG_BODY, LATTICE_RIG_HEAD), assertNotNull(service.pushedDeformerOverlays.last()).roles.keys)
 
 			session.toggleVisibility(SelectionTarget.Deformer(LATTICE_RIG_HEAD))
 			runCurrent()
-			assertEquals(4, service.pushedLatticeOverlays.size, "hiding a warp's own eye publishes")
-			assertEquals(setOf(LATTICE_RIG_BODY), assertNotNull(service.pushedLatticeOverlays.last()).roles.keys)
+			assertEquals(4, service.pushedDeformerOverlays.size, "hiding a warp's own eye publishes")
+			assertEquals(setOf(LATTICE_RIG_BODY), assertNotNull(service.pushedDeformerOverlays.last()).roles.keys)
 
 			session.setMode(EditorMode.Edit)
 			runCurrent()
-			assertEquals(5, service.pushedLatticeOverlays.size)
-			assertNull(service.pushedLatticeOverlays.last(), "entering Edit mode takes every lattice down")
+			assertEquals(5, service.pushedDeformerOverlays.size)
+			assertNull(service.pushedDeformerOverlays.last(), "entering Edit mode takes every lattice down")
 		}
 
 	@Test
@@ -129,7 +129,7 @@ class LatticeOverlayPublishTest {
 			sizeFlow.value = sizes.copy(vertexDotRadiusPx = 5f)
 			runCurrent()
 
-			assertEquals(listOf(2.5f, 5f), service.pushedLatticeOverlays.map { overlay: DeformerOverlay? -> assertNotNull(overlay).sizes.vertexDotRadiusPx })
+			assertEquals(listOf(2.5f, 5f), service.pushedDeformerOverlays.map { overlay: DeformerOverlay? -> assertNotNull(overlay).sizes.vertexDotRadiusPx })
 		}
 
 	@Test
@@ -171,12 +171,12 @@ class LatticeOverlayPublishTest {
 			picks.value = RelationPickRequest(setOf(PickKind.Deformer), owner = null, admits = { target -> target != head }, onPicked = {})
 			runCurrent()
 
-			assertEquals(setOf(LATTICE_RIG_BODY, LATTICE_RIG_GUIDE), assertNotNull(service.pushedLatticeOverlays.last()).roles.keys, "the refused lattice goes")
+			assertEquals(setOf(LATTICE_RIG_BODY, LATTICE_RIG_GUIDE), assertNotNull(service.pushedDeformerOverlays.last()).roles.keys, "the refused lattice goes")
 
 			picks.value = null
 			runCurrent()
 
-			assertEquals(setOf(LATTICE_RIG_BODY, LATTICE_RIG_HEAD, LATTICE_RIG_GUIDE), assertNotNull(service.pushedLatticeOverlays.last()).roles.keys, "it returns as the pick ends")
+			assertEquals(setOf(LATTICE_RIG_BODY, LATTICE_RIG_HEAD, LATTICE_RIG_GUIDE), assertNotNull(service.pushedDeformerOverlays.last()).roles.keys, "it returns as the pick ends")
 		}
 
 	/**
