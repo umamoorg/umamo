@@ -55,11 +55,11 @@ internal fun OverflowRowScope.uvEditorHeaderControls(scope: AreaScope) {
 		}
 	}
 	// The UV editor is view-only in Pose mode, so its element controls show in Edit mode alone.
-	item("selectMode") { MeshSelectModeButtons(shownIn = { mode -> mode == EditorMode.Edit }) }
+	item("selectMode") { MeshSelectModeButtons(shownIn = { mode, _ -> mode == EditorMode.Edit }) }
 	flexibleSpace()
 	item("pivot") { PivotModeDropdown() }
 	item("snap") { SnapDropdown(SnapMenuKind.UvEditor) }
-	item("proportional") { ProportionalEditControls(size = uvProportionalSizeField(viewState.proportionalRadii), shownIn = { mode -> mode == EditorMode.Edit }) }
+	item("proportional") { ProportionalEditControls(size = uvProportionalSizeField(viewState.proportionalRadii), shownIn = { mode, _ -> mode == EditorMode.Edit }) }
 	flexibleSpace()
 	item("overlays") {
 		if (documentIsOpen()) {

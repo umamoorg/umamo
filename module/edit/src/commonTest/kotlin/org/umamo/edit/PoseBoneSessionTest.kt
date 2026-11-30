@@ -6,6 +6,8 @@ import org.umamo.edit.PoseLatticeTestRig.offRest
 import org.umamo.edit.PoseLatticeTestRig.parameterP
 import org.umamo.edit.PoseLatticeTestRig.posing
 import org.umamo.edit.PoseLatticeTestRig.turn
+import org.umamo.edit.transform.beginBoxSelect
+import org.umamo.edit.transform.beginCircleSelect
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.ElementOwner
@@ -246,6 +248,50 @@ class PoseBoneSessionTest {
 		assertEquals(selectionBefore, session.selection.value, "a bone the pose hides, a warp, and a deformer the rig lacks")
 		assertEquals(elementsBefore, session.meshSelection.value)
 		assertEquals(stepsBefore, session.historyView.value.steps.size, "record nothing")
+	}
+
+	@Test
+	fun aPickKeepsOnlyWhatTheSessionSelectsWhole() {
+		val inObjectMode = EditorSession(rig())
+		assertTrue(listOf(turnTarget, cageTarget, artTarget).all { target -> inObjectMode.selectsWhole(target) }, "Object mode takes every kind")
+		assertFalse(inObjectMode.selectsWhole(SelectionTarget.Deformer(DeformerId("gone"))), "but not what the rig lacks")
+
+		val posingBones = posing(listOf(turnTarget), rig = rig())
+		assertTrue(posingBones.selectsWhole(hipTarget))
+		assertFalse(posingBones.selectsWhole(cageTarget), "a warp is posed by its points, never picked whole")
+		assertFalse(posingBones.selectsWhole(artTarget))
+
+		val posingALattice = posing(listOf(cageTarget), rig = rig())
+		assertFalse(posingALattice.selectsWhole(hipTarget), "while a lattice is posed a click takes its points")
+	}
+
+	@Test
+	fun theSwitchOntoATargetGoesByItsKind() {
+		val session = posing(listOf(cageTarget), rig = rig())
+
+		session.switchOwnerTo(turnTarget)
+		assertEquals(SelectionOps.replace(turnTarget), session.selection.value, "a bone is posed whole")
+		assertTrue(session.meshSelection.value.owners.isEmpty())
+
+		session.switchOwnerTo(cageTarget)
+		assertEquals(listOf<ElementOwner>(ElementOwner.Deformer(cage)), session.meshSelection.value.owners, "a warp opens its lattice")
+		assertEquals(SelectionOps.replace(cageTarget), session.selection.value)
+
+		val before = session.meshSelection.value
+		session.switchOwnerTo(artTarget)
+		assertEquals(before, session.meshSelection.value, "art is not posed")
+	}
+
+	@Test
+	fun theSelectToolsArmWhileBonesArePosed() {
+		val session = posing(listOf(turnTarget), rig = rig())
+
+		session.beginBoxSelect("area")
+		assertTrue(session.activeSelectTool.value is ActiveSelectTool.BoxArmed, "a box takes bones whole, so it has something to select")
+
+		session.clearSelectTool()
+		session.beginCircleSelect("area")
+		assertTrue(session.activeSelectTool.value is ActiveSelectTool.Circle)
 	}
 
 	@Test

@@ -39,12 +39,11 @@ import org.umamo.edit.NoticePlacement
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionOps
 import org.umamo.edit.SelectionTarget
-import org.umamo.edit.editOwnerOf
 import org.umamo.edit.gestureOwnsAreaPointer
 import org.umamo.edit.pinsPose
 import org.umamo.edit.shownPendingChannelEdits
 import org.umamo.edit.shownPendingLatticeEdits
-import org.umamo.edit.switchEditOwner
+import org.umamo.edit.switchOwnerTo
 import org.umamo.render.DecodedImage
 import org.umamo.render.GridColors
 import org.umamo.render.LayerDrawPlan
@@ -73,6 +72,7 @@ import org.umamo.ui.viewport.LiveMeshPreview
 import org.umamo.ui.viewport.LiveParams
 import org.umamo.ui.viewport.LocalAreaOverlays
 import org.umamo.ui.viewport.LocalLiveMeshPreview
+import org.umamo.ui.viewport.ObjectPickCandidate
 import org.umamo.ui.viewport.OverlapPickerPopup
 import org.umamo.ui.viewport.OverlapState
 import org.umamo.ui.viewport.PuppetViewportService
@@ -313,13 +313,13 @@ fun rememberPuppetViewportHost(
 	LaunchedEffect(service, session) {
 		publishMeshOverlay(service, session, snapshotFlow { meshOverlaySizes.value }, wireframeDemand.wanted)
 	}
-	// The warp lattices every 2D area draws over the art in Object and Pose mode: which warps, in which role.  The
-	// renderer reads their points off the pose it draws, so only a mode, selection, model, or armed-pick change
-	// publishes.
-	val latticeSizes = rememberUpdatedState(latticeOverlaySizes(LocalDensity.current))
+	// The deformers every 2D area draws over the art in Object and Pose mode: which warps' lattices and which bones,
+	// in which role.  The renderer reads their shapes off the pose it draws, so only a mode, selection, model, or
+	// armed-pick change publishes.
+	val deformerSizes = rememberUpdatedState(deformerOverlaySizes(LocalDensity.current))
 	val relationPickLink = remember(service) { mutableStateOf<RelationPickController?>(null) }
 	LaunchedEffect(service, session) {
-		publishLatticeOverlay(service, session, snapshotFlow { latticeSizes.value }, snapshotFlow { relationPickLink.value?.request })
+		publishDeformerOverlay(service, session, snapshotFlow { deformerSizes.value }, snapshotFlow { relationPickLink.value?.request })
 	}
 	// The cage of the warps an Edit or Pose session shapes, drawn from positions of its own: the lattice as the shown
 	// pose draws it, or the points a rest drag has moved (the art stays put) or the forms a posed drag previews (the
@@ -599,6 +599,13 @@ fun rememberPuppetViewportHost(
 									onDismiss = { overlap = null },
 								)
 							}
+							// Alt+Q over a stack: picking a row switches the edited mesh, the posed lattice, or onto a
+							// bone (never the object selection alone - that follows inside the switch).  Both gizmos
+							// ask through it, the element gizmo over what it edits and the whole-object one while bones
+							// are posed.
+							val requestSwitchOverlap: (Offset, List<ObjectPickCandidate>) -> Unit = { position, candidates ->
+								overlap = overlapStateFrom(service, session.model.value, position, candidates) { target -> session.switchOwnerTo(target) }
+							}
 							// The element gizmo of Edit and Pose mode over the puppet image: the element selection, the
 							// modal transforms, and their chrome; the mesh or cage itself is in the image (the overlays
 							// published above).  It self-gates on a mode that edits elements with something in the
@@ -613,20 +620,13 @@ fun rememberPuppetViewportHost(
 								widthPx = widthPx,
 								heightPx = heightPx,
 								areaPointer = areaPointer,
-								onOverlapRequest = { position, candidates ->
-									// Alt+Q over a stack: picking a row switches the edited mesh or the posed warp
-									// (never the object selection - that follows inside switchEditOwner).
-									overlap =
-										overlapStateFrom(service, session.model.value, position, candidates) { target ->
-											editOwnerOf(target)?.let(session::switchEditOwner)
-										}
-								},
+								onOverlapRequest = requestSwitchOverlap,
 							)
-							// The Object-mode gizmo: the mode-exclusive sibling of the element gizmo (each self-gates to
-							// its modes).  It owns the whole primary-button surface in Object mode - the click pick
-							// (including the Alt overlap popup), the un-armed box drag, the armed box / circle tools,
-							// and object G / S / R. Same frame-camera projection as the Edit gizmo so the
-							// affordance stays glued to the art.
+							// The whole-object gizmo: the exclusive sibling of the element gizmo (each self-gates).  It
+							// owns the whole primary-button surface wherever whole objects are selected - Object mode,
+							// and Pose mode while bones are posed: the click pick (including the Alt overlap popup), the
+							// un-armed box drag, the armed box / circle tools, and in Object mode G / S / R.  Same
+							// frame-camera projection as the element gizmo so the affordance stays glued to the art.
 							ViewportObjectGizmoOverlay(
 								areaId = areaId,
 								service = service,
@@ -634,12 +634,14 @@ fun rememberPuppetViewportHost(
 								camera = image?.camera,
 								widthPx = widthPx,
 								heightPx = heightPx,
+								areaPointer = areaPointer,
 								onOverlapRequest = { position, candidates ->
 									overlap =
 										overlapStateFrom(service, session.model.value, position, candidates) { target ->
 											session.setSelection(SelectionOps.replace(target))
 										}
 								},
+								onSwitchOverlapRequest = requestSwitchOverlap,
 							)
 							// The Zoom Region overlay sits on top of the gizmo so it captures the drag in Edit mode
 							// too; it self-gates on the session's armed-area flag, so it is inert (and passes input

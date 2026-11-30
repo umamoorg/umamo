@@ -709,4 +709,51 @@ class CommandDispatchTest {
 		assertEquals(true, hoveredSidebar.visibility.choice, "with no hovered area nothing toggles")
 		assertNull(otherSidebar.visibility.choice)
 	}
+
+	/**
+	 * While bones are posed, A and Ctrl+I take whole bones where they took nothing: the bound pair dispatches on what
+	 * the session selects, and of the by-kind pairs only the bones' applies.  In Object mode every pair applies.
+	 */
+	@Test
+	fun selectAllAndInvertTakeBonesWhileBonesArePosed() {
+		val spine = SelectionTarget.Deformer(DeformerId("spine"))
+		val arm = SelectionTarget.Deformer(DeformerId("arm"))
+		val session =
+			EditorSession(
+				PuppetModel(
+					parameters = emptyList(),
+					parts = emptyList(),
+					deformers =
+						listOf(
+							Deformer.Warp(DeformerId("w"), "w", parent = null, partId = null, rows = 1, columns = 1, isQuadTransform = true, geometryGrid = null),
+							Deformer.Rotation(spine.id, "spine", parent = null, partId = null, baseAngle = 0f, geometryGrid = null),
+							Deformer.Rotation(arm.id, "arm", parent = spine.id, partId = null, baseAngle = 0f, geometryGrid = null),
+						),
+					drawables = listOf(meshDrawable("a")),
+					rootChildren = emptyList(),
+					rootPartId = null,
+				),
+			)
+		val commands = selectCommands(session, routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D)), KeyformSheetViews(), SessionAvailability(session))
+
+		fun applies(id: String): Boolean = commands.first { command -> command.id == id }.availability.isAvailable()
+
+		assertTrue(listOf("select.all.parts", "select.all.drawables", "select.all.warps", "select.all.rotations", "select.invert.rotations").all(::applies), "Object mode selects every kind")
+
+		session.setSelection(Selection(setOf(spine), spine))
+		session.setMode(EditorMode.Pose)
+		assertTrue(session.meshSelection.value.owners.isEmpty(), "a bone active poses bones")
+
+		commands.run("select.all")
+		assertEquals(setOf<SelectionTarget>(spine, arm), session.selection.value.targets, "every bone, and neither the warp nor the art")
+
+		commands.run("select.invert")
+		assertTrue(session.selection.value.isEmpty)
+
+		assertTrue(applies("select.all.rotations") && applies("select.invert.rotations"), "the bones' pair applies")
+		assertFalse(listOf("select.all.parts", "select.all.drawables", "select.all.warps", "select.invert.warps").any(::applies), "the kinds Pose mode does not select whole do not")
+
+		commands.run("select.all.rotations")
+		assertEquals(setOf<SelectionTarget>(spine, arm), session.selection.value.targets)
+	}
 }

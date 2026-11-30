@@ -22,7 +22,7 @@ import org.umamo.ui.viewport.gizmo.ObjectPickController
  * @param ObjectModalTransform modalTransform The area's modal transform (its gesture state and commit side).
  * @param MarqueeSelectController<Selection> marquee The area's box / circle machinery.
  * @param ObjectPickController objectPick The area's click pick and box flows.
- * @param LatticeHover latticeHover The area's lattice hover, which follows the idle pointer.
+ * @param DeformerHover deformerHover The area's deformer hover, which follows the idle pointer.
  * @param State<ViewportCamera> liveCamera The area camera.
  * @param State<IntSize> liveSize The area size in pixels.
  */
@@ -32,7 +32,7 @@ internal suspend fun PointerInputScope.objectGizmoPointerLoop(
 	modalTransform: ObjectModalTransform,
 	marquee: MarqueeSelectController<Selection>,
 	objectPick: ObjectPickController,
-	latticeHover: LatticeHover,
+	deformerHover: DeformerHover,
 	liveCamera: State<ViewportCamera>,
 	liveSize: State<IntSize>,
 ) {
@@ -54,7 +54,7 @@ internal suspend fun PointerInputScope.objectGizmoPointerLoop(
 				session.activeUvOperator.value != null
 			) {
 				objectPick.cancel()
-				latticeHover.clear()
+				deformerHover.clear()
 
 				continue
 			}
@@ -69,7 +69,7 @@ internal suspend fun PointerInputScope.objectGizmoPointerLoop(
 			// in flight is abandoned rather than landed.
 			if (session.zoomRegionArmedArea.value == areaId) {
 				objectPick.cancel()
-				latticeHover.clear()
+				deformerHover.clear()
 
 				continue
 			}
@@ -78,7 +78,7 @@ internal suspend fun PointerInputScope.objectGizmoPointerLoop(
 			// state under the drag is handled by the box flow itself).
 			if (operator != null || tool is ActiveSelectTool.Circle) {
 				objectPick.cancel()
-				latticeHover.clear()
+				deformerHover.clear()
 			}
 
 			if (operator != null) {
@@ -98,7 +98,7 @@ internal suspend fun PointerInputScope.objectGizmoPointerLoop(
 				// Shift+RightClick places the 2D cursor.  Only primary-driven events and right-clicks are
 				// consumed, so middle-drag pan and wheel zoom fall through to the navigation layer.  The lattice
 				// hover follows the same events first, so the lattice a click would take lights up before it.
-				latticeHover.track(event, change)
+				deformerHover.track(event, change)
 				objectPick.handleEvent(event, change, tool is ActiveSelectTool.BoxArmed, activeCamera, size)
 			}
 		}
