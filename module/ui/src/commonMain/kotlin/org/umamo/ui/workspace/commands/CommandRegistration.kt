@@ -3,8 +3,10 @@ package org.umamo.ui.workspace.commands
 import org.umamo.edit.ActiveSelectTool
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
+import org.umamo.edit.SelectableKind
 import org.umamo.edit.editsElements
 import org.umamo.edit.editsKeys
+import org.umamo.edit.selectsObjectsOf
 import org.umamo.ui.action.Command
 import org.umamo.ui.action.CommandAvailability
 import org.umamo.ui.action.CommandRegistry
@@ -63,9 +65,9 @@ internal fun CommandRegistry.registerAll(commands: List<Command>): () -> Unit {
  * and the keymap's dispatch guard always see the current context - the tiers are computed fresh per query,
  * never sampled at registration.
  *
- * @param EditorSession? session The open document's session, or null when none is open.
+ * @property EditorSession? session The open document's session, or null when none is open.
  */
-internal class SessionAvailability(session: EditorSession?) {
+internal class SessionAvailability(private val session: EditorSession?) {
 	/** Applies whenever a document is open - the tier most session commands sit in. */
 	val hasDocument = CommandAvailability { session != null }
 
@@ -80,6 +82,16 @@ internal class SessionAvailability(session: EditorSession?) {
 
 	/** Applies only in Object mode, where whole objects - and the art placements under drawables - are the domain. */
 	val inObjectMode = CommandAvailability { session?.mode?.value == EditorMode.Object }
+
+	/**
+	 * Applies wherever the session selects whole objects of [kind] ([EditorMode.selectsObjectsOf]): every kind in Object
+	 * mode, and bones in Pose mode while bones are posed.  The tier of the by-kind selection commands.
+	 *
+	 * @param SelectableKind kind The kind of object.
+	 * @return CommandAvailability The tier for that kind.
+	 */
+	fun selectsObjectsOf(kind: SelectableKind): CommandAvailability =
+		CommandAvailability { session != null && session.mode.value.selectsObjectsOf(kind, session.meshSelection.value) }
 
 	/** Applies outside Edit mode, which edits the rest state alone: every command that inserts, removes, or moves a key. */
 	val canEditKeys = CommandAvailability { session?.mode?.value?.editsKeys == true }

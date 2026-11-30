@@ -25,7 +25,7 @@ import org.umamo.ui.model.DrawableThumbnailProvider
 /**
  * A render service with no renderer behind it, for tests of the viewport overlays: it records every model
  * an overlay pushes through [setModel] (a gesture's previews and the resync that ends it), every mesh
- * overlay, lattice overlay, lattice preview, palette, and UV scene content published to it, and every
+ * overlay, deformer overlay, lattice preview, palette, and UV scene content published to it, and every
  * world-rectangle fit, and answers the picks and the lattice queries from tables the test fills.
  * Everything else does nothing, since no overlay under test reads it.
  */
@@ -36,11 +36,11 @@ internal class StubPuppetViewportService : PuppetViewportService {
 	/** Every mesh overlay published through [setMeshOverlay], oldest first, nulls included. */
 	val pushedOverlays = ArrayList<MeshOverlay?>()
 
-	/** Every lattice overlay published through [setLatticeOverlay], oldest first, nulls included. */
-	val pushedLatticeOverlays = ArrayList<DeformerOverlay?>()
+	/** Every deformer overlay published through [setDeformerOverlay], oldest first, nulls included. */
+	val pushedDeformerOverlays = ArrayList<DeformerOverlay?>()
 
-	/** Every hover published through [setLatticeHover], oldest first, as the area and the warp (null included). */
-	val pushedLatticeHovers = ArrayList<Pair<String, DeformerId?>>()
+	/** Every hover published through [setDeformerHover], oldest first, as the area and the deformer (null included). */
+	val pushedDeformerHovers = ArrayList<Pair<String, DeformerId?>>()
 
 	/** Every direct Edit cage published through [setEditDirectOverlay], oldest first, nulls included. */
 	val pushedEditDirectOverlays = ArrayList<DirectMeshOverlay?>()
@@ -51,17 +51,17 @@ internal class StubPuppetViewportService : PuppetViewportService {
 	/** Every pending-lattice map published through [setLatticeOverrides], oldest first, empty maps included. */
 	val pushedLatticeOverrides = ArrayList<Map<DeformerId, WarpLatticeForm>>()
 
-	/** What [latticePicksAt] answers per area, best first; an area with no entry answers nothing. */
-	val latticeStackByArea = HashMap<String, List<DeformerId>>()
+	/** What [deformerPicksAt] answers per area, best first; an area with no entry answers nothing. */
+	val deformerStackByArea = HashMap<String, List<DeformerId>>()
 
-	/** Every lattice pick request, as the area and the point and line radii it asked with. */
-	val latticePickRequests = ArrayList<Pair<String, Pair<Float, Float>>>()
+	/** Every deformer pick request, as the area and the point and line radii it asked with. */
+	val deformerPickRequests = ArrayList<Pair<String, Pair<Float, Float>>>()
 
-	/** What [latticeWorldCenters] answers per area: each drawn warp's world center, set by the case. */
-	val latticeCentersByArea = HashMap<String, Map<DeformerId, FloatArray>>()
+	/** What [deformerWorldCenters] answers per area: each drawn deformer's world center, set by the case. */
+	val deformerCentersByArea = HashMap<String, Map<DeformerId, FloatArray>>()
 
-	/** What [latticeWorldExtent] answers per warp; the answer is the union over the warps asked about. */
-	val latticeExtents = HashMap<DeformerId, ContentBounds>()
+	/** What [deformerWorldExtent] answers per deformer; the answer is the union over the ones asked about. */
+	val deformerExtents = HashMap<DeformerId, ContentBounds>()
 
 	/** Every palette published through [setMeshOverlayPalette], oldest first. */
 	val pushedPalettes = ArrayList<MeshOverlayPalette>()
@@ -347,22 +347,22 @@ internal class StubPuppetViewportService : PuppetViewportService {
 	}
 
 	/**
-	 * Records the lattice overlay.
+	 * Records the deformer overlay.
 	 *
 	 * @param DeformerOverlay? overlay The overlay published.
 	 */
-	override fun setLatticeOverlay(overlay: DeformerOverlay?) {
-		pushedLatticeOverlays.add(overlay)
+	override fun setDeformerOverlay(overlay: DeformerOverlay?) {
+		pushedDeformerOverlays.add(overlay)
 	}
 
 	/**
-	 * Records the hovered lattice.
+	 * Records the hovered deformer.
 	 *
 	 * @param String areaId The area the pointer is in.
-	 * @param DeformerId? deformerId The hovered warp, or null.
+	 * @param DeformerId? deformerId The hovered deformer, or null.
 	 */
-	override fun setLatticeHover(areaId: String, deformerId: DeformerId?) {
-		pushedLatticeHovers.add(areaId to deformerId)
+	override fun setDeformerHover(areaId: String, deformerId: DeformerId?) {
+		pushedDeformerHovers.add(areaId to deformerId)
 	}
 
 	/**
@@ -388,37 +388,37 @@ internal class StubPuppetViewportService : PuppetViewportService {
 	}
 
 	/**
-	 * Answers from [latticeStackByArea], recording the request.
+	 * Answers from [deformerStackByArea], recording the request.
 	 *
 	 * @param String areaId The clicked area.
 	 * @param Float cursorXpx Unused.
 	 * @param Float cursorYpx Unused.
-	 * @param Float pointRadiusPx The control-point radius asked with.
-	 * @param Float lineRadiusPx The grid-line radius asked with.
-	 * @return List<DeformerId> The area's hit warps, best first.
+	 * @param Float pointRadiusPx The point radius asked with.
+	 * @param Float lineRadiusPx The line radius asked with.
+	 * @return List<DeformerId> The area's hit deformers, best first.
 	 */
-	override fun latticePicksAt(areaId: String, cursorXpx: Float, cursorYpx: Float, pointRadiusPx: Float, lineRadiusPx: Float): List<DeformerId> {
-		latticePickRequests.add(areaId to (pointRadiusPx to lineRadiusPx))
+	override fun deformerPicksAt(areaId: String, cursorXpx: Float, cursorYpx: Float, pointRadiusPx: Float, lineRadiusPx: Float): List<DeformerId> {
+		deformerPickRequests.add(areaId to (pointRadiusPx to lineRadiusPx))
 
-		return latticeStackByArea[areaId].orEmpty()
+		return deformerStackByArea[areaId].orEmpty()
 	}
 
 	/**
-	 * Answers from [latticeCentersByArea].
+	 * Answers from [deformerCentersByArea].
 	 *
 	 * @param String areaId The area.
-	 * @return Map<DeformerId, FloatArray> The area's drawn warps' centers.
+	 * @return Map<DeformerId, FloatArray> The area's drawn deformers' centers.
 	 */
-	override fun latticeWorldCenters(areaId: String): Map<DeformerId, FloatArray> = latticeCentersByArea[areaId].orEmpty()
+	override fun deformerWorldCenters(areaId: String): Map<DeformerId, FloatArray> = deformerCentersByArea[areaId].orEmpty()
 
 	/**
-	 * The union of [latticeExtents] over [ids], or null when none of them has one.
+	 * The union of [deformerExtents] over [ids], or null when none of them has one.
 	 *
-	 * @param Set<DeformerId> ids The warps.
+	 * @param Set<DeformerId> ids The deformers.
 	 * @return ContentBounds? The extent.
 	 */
-	override fun latticeWorldExtent(ids: Set<DeformerId>): ContentBounds? {
-		val extents = ids.mapNotNull { deformerId -> latticeExtents[deformerId] }
+	override fun deformerWorldExtent(ids: Set<DeformerId>): ContentBounds? {
+		val extents = ids.mapNotNull { deformerId -> deformerExtents[deformerId] }
 
 		if (extents.isEmpty()) {
 			return null
