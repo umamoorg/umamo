@@ -11,8 +11,8 @@ import org.umamo.render.LayerDrawPlan
 import org.umamo.render.LayerRasterBatch
 import org.umamo.render.ViewportCamera
 import org.umamo.render.pick.PickCandidate
+import org.umamo.render.puppet.DeformerOverlay
 import org.umamo.render.puppet.DirectMeshOverlay
-import org.umamo.render.puppet.LatticeOverlay
 import org.umamo.render.puppet.MeshOverlay
 import org.umamo.render.puppet.MeshOverlayPalette
 import org.umamo.runtime.model.DeformerId
@@ -37,7 +37,7 @@ internal class StubPuppetViewportService : PuppetViewportService {
 	val pushedOverlays = ArrayList<MeshOverlay?>()
 
 	/** Every lattice overlay published through [setLatticeOverlay], oldest first, nulls included. */
-	val pushedLatticeOverlays = ArrayList<LatticeOverlay?>()
+	val pushedLatticeOverlays = ArrayList<DeformerOverlay?>()
 
 	/** Every hover published through [setLatticeHover], oldest first, as the area and the warp (null included). */
 	val pushedLatticeHovers = ArrayList<Pair<String, DeformerId?>>()
@@ -349,9 +349,9 @@ internal class StubPuppetViewportService : PuppetViewportService {
 	/**
 	 * Records the lattice overlay.
 	 *
-	 * @param LatticeOverlay? overlay The overlay published.
+	 * @param DeformerOverlay? overlay The overlay published.
 	 */
-	override fun setLatticeOverlay(overlay: LatticeOverlay?) {
+	override fun setLatticeOverlay(overlay: DeformerOverlay?) {
 		pushedLatticeOverlays.add(overlay)
 	}
 

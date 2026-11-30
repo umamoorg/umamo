@@ -4,8 +4,8 @@ import org.umamo.render.GridColors
 import org.umamo.render.LayerDrawPlan
 import org.umamo.render.LayerRasterBatch
 import org.umamo.render.PuppetTextures
+import org.umamo.render.puppet.DeformerOverlay
 import org.umamo.render.puppet.DirectMeshOverlay
-import org.umamo.render.puppet.LatticeOverlay
 import org.umamo.render.puppet.MeshOverlay
 import org.umamo.render.puppet.MeshOverlayPalette
 import org.umamo.render.puppet.ModelUpdateKind
@@ -78,7 +78,7 @@ internal class EngineRenderInputs(
 	// The warps whose lattices the puppet areas draw, and in which role, or null for none.  Published whole and
 	// compared by identity, like the mesh overlay: the publisher hands over a new value only when a role changes.
 	@Volatile
-	private var latticeOverlayBacking: LatticeOverlay? = null
+	private var latticeOverlayBacking: DeformerOverlay? = null
 
 	// The Edit-mode cage the puppet areas draw from positions of its own, or null for none.  Published whole and
 	// compared by identity; a drag publishes a new value per frame, sharing every position array it did not move.
@@ -191,7 +191,7 @@ internal class EngineRenderInputs(
 		get() = meshOverlayBacking
 
 	/** The lattice overlay as last pushed, or null when none is shown. */
-	val latticeOverlay: LatticeOverlay?
+	val latticeOverlay: DeformerOverlay?
 		get() = latticeOverlayBacking
 
 	/** The Edit-mode direct cage as last pushed, or null when none is shown. */
@@ -388,9 +388,9 @@ internal class EngineRenderInputs(
 	 * value is stored, as [setMeshOverlay] does; the same instance again is a no-op.  The value holds no
 	 * positions, so a pose change never re-publishes it: the pose re-renders the areas on its own.
 	 *
-	 * @param LatticeOverlay? overlay The lattices, or null for none.
+	 * @param DeformerOverlay? overlay The lattices, or null for none.
 	 */
-	fun setLatticeOverlay(overlay: LatticeOverlay?) {
+	fun setLatticeOverlay(overlay: DeformerOverlay?) {
 		if (overlay !== latticeOverlayBacking) {
 			latticeOverlayBacking = overlay
 			doPuppetRenderBump()

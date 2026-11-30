@@ -381,7 +381,7 @@ internal class ViewportAreaRegistry {
 	 */
 	fun setAreaOverlays(areaId: String, overlays: AreaOverlays) {
 		val slot = areas[areaId] ?: return
-		slot.overlays = overlays.withHoveredLattice(slot.overlays.frame.hoveredLattice)
+		slot.overlays = overlays.withHoveredLattice(slot.overlays.frame.hoveredDeformer)
 	}
 
 	/**

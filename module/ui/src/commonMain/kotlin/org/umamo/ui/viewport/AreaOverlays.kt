@@ -41,7 +41,7 @@ data class AreaOverlays(
 }
 
 /**
- * These options with [deformerId] as the area's hovered lattice ([FrameOverlays.hoveredLattice]), or this value
+ * These options with [deformerId] as the area's hovered lattice ([FrameOverlays.hoveredDeformer]), or this value
  * itself when it already says so.  The render service lays an area's hover over each value the area pushes, since
  * the pointer, not the overlay state, owns it.
  *
@@ -49,7 +49,7 @@ data class AreaOverlays(
  * @return AreaOverlays The options with that hover.
  */
 fun AreaOverlays.withHoveredLattice(deformerId: DeformerId?): AreaOverlays =
-	if (frame.hoveredLattice == deformerId) this else copy(frame = frame.copy(hoveredLattice = deformerId))
+	if (frame.hoveredDeformer == deformerId) this else copy(frame = frame.copy(hoveredDeformer = deformerId))
 
 /**
  * These options with every warp lattice drawn ([FrameOverlays.allLattices]), or this value itself when they already
@@ -83,7 +83,7 @@ fun areaOverlaysFor(state: ViewportOverlayState?, applicationGrid: GridConfig): 
 			wireframeOpacity = state?.wireframeOpacity ?: 1f,
 			wireframeCulling = state == null || state.surface == OverlaySurface.UvEditor || state.effectiveCullHiddenWireframe,
 			allLattices = state == null || (state.surface == OverlaySurface.Viewport2D && state.effectiveDeformers),
-			latticeOpacity = if (state == null || state.surface != OverlaySurface.Viewport2D) 1f else state.deformerOpacity,
+			deformerOpacity = if (state == null || state.surface != OverlaySurface.Viewport2D) 1f else state.deformerOpacity,
 			dimBackFacing = state == null || (state.surface == OverlaySurface.Viewport2D && state.effectiveDimBackFacing),
 			backFacingOpacity = if (state == null || state.surface != OverlaySurface.Viewport2D) FrameOverlays.DEFAULT_BACK_FACING_OPACITY else state.backFacingOpacity,
 		),

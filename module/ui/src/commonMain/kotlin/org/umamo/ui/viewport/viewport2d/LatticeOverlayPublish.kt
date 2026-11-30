@@ -10,8 +10,8 @@ import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
-import org.umamo.render.puppet.LatticeOverlay
-import org.umamo.render.puppet.LatticeRole
+import org.umamo.render.puppet.DeformerOverlay
+import org.umamo.render.puppet.DeformerRole
 import org.umamo.render.puppet.MeshOverlaySizes
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
@@ -60,7 +60,7 @@ internal fun latticeOverlaySizes(density: Density): MeshOverlaySizes =
  * @param Set<DeformerId> posedIds The warps the Pose-mode session shapes, which its cage draws.
  * @param Set<DeformerId> pendingIds The warps holding an unkeyed Pose-mode shape.
  * @param RelationPickRequest? pick The armed relation pick, or null for none.
- * @return LatticeOverlay? The lattices, or null when there is none to draw.
+ * @return DeformerOverlay? The lattices, or null when there is none to draw.
  */
 internal fun latticeOverlayOf(
 	mode: EditorMode,
@@ -71,12 +71,12 @@ internal fun latticeOverlayOf(
 	posedIds: Set<DeformerId> = emptySet(),
 	pendingIds: Set<DeformerId> = emptySet(),
 	pick: RelationPickRequest? = null,
-): LatticeOverlay? {
+): DeformerOverlay? {
 	if (mode == EditorMode.Edit) {
 		return null
 	}
 
-	val roles = LinkedHashMap<DeformerId, LatticeRole>()
+	val roles = LinkedHashMap<DeformerId, DeformerRole>()
 	val choosing = pick?.takeIf { request -> PickKind.Deformer in request.accepts }
 
 	for (deformer in model.deformers) {
@@ -87,12 +87,12 @@ internal fun latticeOverlayOf(
 		val target = SelectionTarget.Deformer(deformer.id)
 		val role =
 			when {
-				selection.active == target -> LatticeRole.Active
-				target in selection -> LatticeRole.Selected
-				else -> LatticeRole.Idle
+				selection.active == target -> DeformerRole.Active
+				target in selection -> DeformerRole.Selected
+				else -> DeformerRole.Idle
 			}
 
-		if (role == LatticeRole.Idle && choosing != null && !choosing.takes(target)) {
+		if (role == DeformerRole.Idle && choosing != null && !choosing.takes(target)) {
 			continue
 		}
 
@@ -103,7 +103,7 @@ internal fun latticeOverlayOf(
 		return null
 	}
 
-	return LatticeOverlay(roles, sizes, pendingIds.filterTo(HashSet()) { deformerId -> deformerId in roles })
+	return DeformerOverlay(roles, sizes, pendingIds.filterTo(HashSet()) { deformerId -> deformerId in roles })
 }
 
 /**
@@ -138,11 +138,11 @@ internal suspend fun publishLatticeOverlay(
  * Whether two lattice overlays draw the same: the same warps, in the same roles, with the same pending marks, at the
  * same sizes.
  *
- * @param LatticeOverlay? previous The published value.
- * @param LatticeOverlay? next The new one.
+ * @param DeformerOverlay? previous The published value.
+ * @param DeformerOverlay? next The new one.
  * @return Boolean True when publishing [next] would change nothing.
  */
-private fun sameLatticeOverlay(previous: LatticeOverlay?, next: LatticeOverlay?): Boolean {
+private fun sameLatticeOverlay(previous: DeformerOverlay?, next: DeformerOverlay?): Boolean {
 	if (previous == null || next == null) {
 		return previous == null && next == null
 	}

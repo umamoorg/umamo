@@ -48,7 +48,7 @@ class AreaOverlaysTest {
 		assertEquals(viewportDefaults.copy(wireframeCulling = false), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
 		state.cullHiddenWireframe = true
 		state.deformerOpacity = 0.4f
-		assertEquals(viewportDefaults.copy(latticeOpacity = 0.4f), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
+		assertEquals(viewportDefaults.copy(deformerOpacity = 0.4f), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
 		state.deformerOpacity = 1f
 		state.dimBackFacing = false
 		assertEquals(viewportDefaults.copy(dimBackFacing = false), areaOverlaysFor(state, GridConfig(50f, 4)).frame)

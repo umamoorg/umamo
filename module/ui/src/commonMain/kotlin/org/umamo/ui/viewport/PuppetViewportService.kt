@@ -12,8 +12,8 @@ import org.umamo.render.LayerRasterBatch
 import org.umamo.render.PuppetTextures
 import org.umamo.render.ViewportCamera
 import org.umamo.render.pick.PickCandidate
+import org.umamo.render.puppet.DeformerOverlay
 import org.umamo.render.puppet.DirectMeshOverlay
-import org.umamo.render.puppet.LatticeOverlay
 import org.umamo.render.puppet.MeshOverlay
 import org.umamo.render.puppet.MeshOverlayPalette
 import org.umamo.render.puppet.PlacementPreview
@@ -438,13 +438,13 @@ interface PuppetViewportService {
 	 * is; a new value replaces the old by identity.  An area draws the idle lattices only while it shows every
 	 * deformer, and none of them while it hides its overlays.
 	 *
-	 * @param LatticeOverlay? overlay The lattices, or null.
+	 * @param DeformerOverlay? overlay The lattices, or null.
 	 */
-	fun setLatticeOverlay(overlay: LatticeOverlay?)
+	fun setLatticeOverlay(overlay: DeformerOverlay?)
 
 	/**
 	 * Sets the warp whose lattice [areaId] draws in the hover color because the pointer is over it there, or null
-	 * for none.  The area's frames carry it ([org.umamo.render.FrameOverlays.hoveredLattice]), so only that area
+	 * for none.  The area's frames carry it ([org.umamo.render.FrameOverlays.hoveredDeformer]), so only that area
 	 * re-renders, and the other areas showing the same warp keep its role's color.  Transient view state: never
 	 * saved, and carried over every later [setAreaOverlays] of the area until it is set again.  A no-op for an
 	 * unregistered area.

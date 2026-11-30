@@ -393,8 +393,8 @@ class ViewportAreaRegistryTest {
 
 		registry.setLatticeHover("left", warp)
 		val hovered = registry.areas.getValue("left").overlays
-		assertEquals(warp, hovered.frame.hoveredLattice, "the hover lands on the pointer's area")
-		assertNull(registry.areas.getValue("right").overlays.frame.hoveredLattice, "and not on the other")
+		assertEquals(warp, hovered.frame.hoveredDeformer, "the hover lands on the pointer's area")
+		assertNull(registry.areas.getValue("right").overlays.frame.hoveredDeformer, "and not on the other")
 
 		registry.setLatticeHover("left", warp)
 		assertSame(hovered, registry.areas.getValue("left").overlays, "the same warp again stores nothing new")

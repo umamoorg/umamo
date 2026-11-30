@@ -173,7 +173,7 @@ class EditDirectCagePassTest {
 		val renderer = renderer(device)
 		val target = mainTarget(device)
 		renderer.setEditDirectOverlay(cage(MeshOverlaySelectMode.Vertex))
-		renderer.setLatticeOverlay(LatticeOverlay(mapOf(LATTICE_RIG_INNER to LatticeRole.Active), sizes))
+		renderer.setDeformerOverlay(DeformerOverlay(mapOf(LATTICE_RIG_INNER to DeformerRole.Active), sizes))
 		device.clearLog()
 
 		renderer.render(target, viewportSize, viewportSize)

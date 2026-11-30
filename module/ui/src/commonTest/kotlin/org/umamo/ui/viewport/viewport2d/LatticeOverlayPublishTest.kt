@@ -14,8 +14,8 @@ import org.umamo.edit.relation.RelationSlot
 import org.umamo.edit.structure.rename
 import org.umamo.edit.structure.toggleVisibility
 import org.umamo.edit.structure.withDeformerVisibility
-import org.umamo.render.puppet.LatticeOverlay
-import org.umamo.render.puppet.LatticeRole
+import org.umamo.render.puppet.DeformerOverlay
+import org.umamo.render.puppet.DeformerRole
 import org.umamo.render.puppet.MeshOverlaySizes
 import org.umamo.runtime.model.visibleDeformerIds
 import org.umamo.ui.viewport.StubPuppetViewportService
@@ -47,7 +47,7 @@ class LatticeOverlayPublishTest {
 			val overlay = assertNotNull(latticeOverlayOf(mode, selection, model, model.visibleDeformerIds(), sizes))
 
 			assertEquals(
-				mapOf(LATTICE_RIG_BODY to LatticeRole.Active, LATTICE_RIG_HEAD to LatticeRole.Selected, LATTICE_RIG_GUIDE to LatticeRole.Idle),
+				mapOf(LATTICE_RIG_BODY to DeformerRole.Active, LATTICE_RIG_HEAD to DeformerRole.Selected, LATTICE_RIG_GUIDE to DeformerRole.Idle),
 				overlay.roles,
 				"$mode: every warp, and no rotation",
 			)
@@ -81,7 +81,7 @@ class LatticeOverlayPublishTest {
 
 		val overlay = assertNotNull(latticeOverlayOf(EditorMode.Object, selection, model, model.visibleDeformerIds(), sizes))
 
-		assertEquals(mapOf(LATTICE_RIG_HEAD to LatticeRole.Selected, LATTICE_RIG_GUIDE to LatticeRole.Idle), overlay.roles, "body's own eye hides body alone")
+		assertEquals(mapOf(LATTICE_RIG_HEAD to DeformerRole.Selected, LATTICE_RIG_GUIDE to DeformerRole.Idle), overlay.roles, "body's own eye hides body alone")
 	}
 
 	@Test
@@ -90,12 +90,12 @@ class LatticeOverlayPublishTest {
 			val session = latticeRigSession()
 			val service = publishing(session)
 			assertEquals(1, service.pushedLatticeOverlays.size, "the first value publishes")
-			assertEquals(setOf(LatticeRole.Idle), assertNotNull(service.pushedLatticeOverlays.last()).roles.values.toSet(), "nothing selected: every warp idle")
+			assertEquals(setOf(DeformerRole.Idle), assertNotNull(service.pushedLatticeOverlays.last()).roles.values.toSet(), "nothing selected: every warp idle")
 
 			session.setSelection(Selection(setOf(SelectionTarget.Deformer(LATTICE_RIG_HEAD)), SelectionTarget.Deformer(LATTICE_RIG_HEAD)))
 			runCurrent()
 			assertEquals(2, service.pushedLatticeOverlays.size, "a selection change publishes")
-			assertEquals(LatticeRole.Active, assertNotNull(service.pushedLatticeOverlays.last()).roles[LATTICE_RIG_HEAD])
+			assertEquals(DeformerRole.Active, assertNotNull(service.pushedLatticeOverlays.last()).roles[LATTICE_RIG_HEAD])
 
 			session.rename(SelectionTarget.Drawable(LATTICE_RIG_ART), "renamed art")
 			runCurrent()
@@ -129,7 +129,7 @@ class LatticeOverlayPublishTest {
 			sizeFlow.value = sizes.copy(vertexDotRadiusPx = 5f)
 			runCurrent()
 
-			assertEquals(listOf(2.5f, 5f), service.pushedLatticeOverlays.map { overlay: LatticeOverlay? -> assertNotNull(overlay).sizes.vertexDotRadiusPx })
+			assertEquals(listOf(2.5f, 5f), service.pushedLatticeOverlays.map { overlay: DeformerOverlay? -> assertNotNull(overlay).sizes.vertexDotRadiusPx })
 		}
 
 	@Test
@@ -143,7 +143,7 @@ class LatticeOverlayPublishTest {
 		val overlay = assertNotNull(latticeOverlayOf(EditorMode.Object, selection, session.model.value, session.model.value.visibleDeformerIds(), sizes, pick = picker.request))
 
 		assertEquals(
-			mapOf(LATTICE_RIG_BODY to LatticeRole.Active, LATTICE_RIG_GUIDE to LatticeRole.Idle),
+			mapOf(LATTICE_RIG_BODY to DeformerRole.Active, LATTICE_RIG_GUIDE to DeformerRole.Idle),
 			overlay.roles,
 			"the body's own child is refused and left out; the body itself keeps its role",
 		)

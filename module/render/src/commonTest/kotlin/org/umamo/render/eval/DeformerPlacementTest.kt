@@ -10,6 +10,9 @@ import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.runtime.model.WarpLatticeForm
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -128,6 +131,31 @@ class DeformerPlacementTest {
 		assertEquals(100f, placement.worldPivotX, tolerance)
 		assertEquals(-1f, placement.worldPivotZ, tolerance)
 		assertEquals(30f, placement.angleDegrees, tolerance)
+	}
+
+	/** A bone's tail sits its length straight up from the pivot at rest, and turns and grows with the bone. */
+	@Test
+	fun aBonesTailFollowsItsLengthAngleAndScale() {
+		val model = model(rotation("R", null, baseAngle = 0f, originX = 30f, originY = 40f).copy(length = 10f))
+		val atRest = assertIs<DeformerPlacement.Rotation>(deformerPlacement(model, emptyMap(), DeformerId("R")))
+		assertEquals(30f, atRest.worldTailX, tolerance)
+		assertEquals(-30f, atRest.worldTailZ, tolerance)
+
+		// At A = 1 the bone has turned 20 degrees and tripled.
+		val posed = assertIs<DeformerPlacement.Rotation>(deformerPlacement(model, mapOf(parameterA to 1f), DeformerId("R")))
+		val reachX = posed.worldTailX - posed.worldPivotX
+		val reachZ = posed.worldTailZ - posed.worldPivotZ
+		assertEquals(30f, hypot(reachX, reachZ), tolerance)
+		assertEquals(30f * cos(20f * PI.toFloat() / 180f), reachZ, tolerance)
+	}
+
+	/** A bone with no length has its tail on its pivot. */
+	@Test
+	fun aBoneWithNoLengthHasItsTailOnItsPivot() {
+		val model = model(rotation("R", null, baseAngle = 15f, originX = 30f, originY = 40f))
+		val placement = assertIs<DeformerPlacement.Rotation>(deformerPlacement(model, emptyMap(), DeformerId("R")))
+		assertEquals(placement.worldPivotX, placement.worldTailX, tolerance)
+		assertEquals(placement.worldPivotZ, placement.worldTailZ, tolerance)
 	}
 
 	/** Nothing is placed for a deformer the model does not hold, one out of its keyed range, or one under it. */

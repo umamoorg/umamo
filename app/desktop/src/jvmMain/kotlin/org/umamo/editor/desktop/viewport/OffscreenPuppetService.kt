@@ -14,8 +14,8 @@ import org.umamo.render.PuppetTextures
 import org.umamo.render.ViewportCamera
 import org.umamo.render.capturedOver
 import org.umamo.render.pick.PickCandidate
+import org.umamo.render.puppet.DeformerOverlay
 import org.umamo.render.puppet.DirectMeshOverlay
-import org.umamo.render.puppet.LatticeOverlay
 import org.umamo.render.puppet.MeshOverlay
 import org.umamo.render.puppet.MeshOverlayPalette
 import org.umamo.render.puppet.ModelUpdateKind
@@ -184,7 +184,7 @@ class OffscreenPuppetService(
 
 	override fun setMeshOverlayPalette(palette: MeshOverlayPalette) = inputs.setMeshOverlayPalette(palette)
 
-	override fun setLatticeOverlay(overlay: LatticeOverlay?) = inputs.setLatticeOverlay(overlay)
+	override fun setLatticeOverlay(overlay: DeformerOverlay?) = inputs.setLatticeOverlay(overlay)
 
 	override fun setLatticeHover(areaId: String, deformerId: DeformerId?) = registry.setLatticeHover(areaId, deformerId)
 

@@ -8,19 +8,19 @@ import org.umamo.render.ViewportCamera
 import org.umamo.render.device.RenderTarget
 import org.umamo.render.device.RenderTargetSpec
 import org.umamo.render.device.TextureFormat
-import org.umamo.render.pick.latticeHitsAt
+import org.umamo.render.pick.deformerHitsAt
+import org.umamo.render.puppet.DeformerOverlay
+import org.umamo.render.puppet.DeformerRole
 import org.umamo.render.puppet.LATTICE_RIG_ANGLE_X
 import org.umamo.render.puppet.LATTICE_RIG_INNER
 import org.umamo.render.puppet.LATTICE_RIG_OUTER
 import org.umamo.render.puppet.LATTICE_RIG_RANGED
-import org.umamo.render.puppet.LatticeOverlay
-import org.umamo.render.puppet.LatticeRole
 import org.umamo.render.puppet.MeshOverlayPalette
 import org.umamo.render.puppet.MeshOverlaySizes
 import org.umamo.render.puppet.OverlayColor
 import org.umamo.render.puppet.PuppetRenderer
+import org.umamo.render.puppet.deformerShapesDrawnIn
 import org.umamo.render.puppet.latticeRigModel
-import org.umamo.render.puppet.latticeShapesDrawnIn
 import org.umamo.runtime.model.DeformerId
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -45,14 +45,14 @@ class LatticeLayerRenderTest {
 	private val blue = OverlayColor(0f, 0f, 1f, 1f)
 	private val white = OverlayColor(1f, 1f, 1f, 1f)
 	private val sizes = MeshOverlaySizes(vertexDotRadiusPx = 4f, edgeWidthPx = 2f, faceDotRadiusPx = 3f)
-	private val roles = mapOf(LATTICE_RIG_OUTER to LatticeRole.Active, LATTICE_RIG_INNER to LatticeRole.Idle, LATTICE_RIG_RANGED to LatticeRole.Selected)
+	private val roles = mapOf(LATTICE_RIG_OUTER to DeformerRole.Active, LATTICE_RIG_INNER to DeformerRole.Idle, LATTICE_RIG_RANGED to DeformerRole.Selected)
 
 	@Test
 	fun eachLatticeDrawsWhereItIsInItsRolesColor() {
 		requireHeadlessGl("[lattice-render]")
 		val live = LiveLatticeRenderer()
 		val bare = live.render()
-		live.renderer.setLatticeOverlay(LatticeOverlay(roles, sizes))
+		live.renderer.setDeformerOverlay(DeformerOverlay(roles, sizes))
 
 		val frame = live.render()
 
@@ -68,7 +68,7 @@ class LatticeLayerRenderTest {
 		requireHeadlessGl("[lattice-render]")
 		val live = LiveLatticeRenderer()
 		val bare = live.render()
-		live.renderer.setLatticeOverlay(LatticeOverlay(roles, sizes))
+		live.renderer.setDeformerOverlay(DeformerOverlay(roles, sizes))
 
 		val frame = live.render(FrameOverlays(allLattices = false))
 
@@ -81,7 +81,7 @@ class LatticeLayerRenderTest {
 	fun aPoseMovesTheLatticeAndThePickFollows() {
 		requireHeadlessGl("[lattice-render]")
 		val live = LiveLatticeRenderer()
-		live.renderer.setLatticeOverlay(LatticeOverlay(roles, sizes))
+		live.renderer.setDeformerOverlay(DeformerOverlay(roles, sizes))
 		live.render()
 
 		live.renderer.setPose(mapOf(LATTICE_RIG_ANGLE_X to 1f))
@@ -90,7 +90,7 @@ class LatticeLayerRenderTest {
 		assertEquals(listOf(0, 0, 255, 255), frame.at(104, 94), "the middle point slid 20 pixels right")
 		assertEquals(
 			LATTICE_RIG_OUTER,
-			pickAt(live, LatticeOverlay(roles, sizes), 104.5f, 94.5f).first(),
+			pickAt(live, DeformerOverlay(roles, sizes), 104.5f, 94.5f).first(),
 			"and the pick at that pixel finds it",
 		)
 	}
@@ -100,8 +100,8 @@ class LatticeLayerRenderTest {
 		requireHeadlessGl("[lattice-render]")
 		val live = LiveLatticeRenderer()
 		val bare = live.render()
-		val overlay = LatticeOverlay(mapOf(LATTICE_RIG_OUTER to LatticeRole.Idle), sizes)
-		live.renderer.setLatticeOverlay(overlay)
+		val overlay = DeformerOverlay(mapOf(LATTICE_RIG_OUTER to DeformerRole.Idle), sizes)
+		live.renderer.setDeformerOverlay(overlay)
 
 		val frame = live.render()
 
@@ -118,10 +118,10 @@ class LatticeLayerRenderTest {
 	fun theHoveredLatticeDrawsInTheHoverColor() {
 		requireHeadlessGl("[lattice-render]")
 		val live = LiveLatticeRenderer(idle = red.copy(alpha = 0.5f))
-		live.renderer.setLatticeOverlay(LatticeOverlay(mapOf(LATTICE_RIG_OUTER to LatticeRole.Idle, LATTICE_RIG_INNER to LatticeRole.Idle), sizes))
+		live.renderer.setDeformerOverlay(DeformerOverlay(mapOf(LATTICE_RIG_OUTER to DeformerRole.Idle, LATTICE_RIG_INNER to DeformerRole.Idle), sizes))
 
 		val plain = live.render()
-		val hovered = live.render(FrameOverlays(hoveredLattice = LATTICE_RIG_OUTER))
+		val hovered = live.render(FrameOverlays(hoveredDeformer = LATTICE_RIG_OUTER))
 
 		// Up and left of the corner, inside its dot and off both edges, so one translucent layer covers the pixel.
 		assertTrue(plain.at(52, 62)[0] in 100..160, "the idle corner dot blends at half alpha, got ${plain.at(52, 62)}")
@@ -134,27 +134,27 @@ class LatticeLayerRenderTest {
 		requireHeadlessGl("[lattice-render]")
 		val live = LiveLatticeRenderer()
 		val bare = live.render()
-		live.renderer.setLatticeOverlay(LatticeOverlay(mapOf(LATTICE_RIG_OUTER to LatticeRole.Idle), sizes))
+		live.renderer.setDeformerOverlay(DeformerOverlay(mapOf(LATTICE_RIG_OUTER to DeformerRole.Idle), sizes))
 
-		val faded = live.render(FrameOverlays(latticeOpacity = 0.5f))
-		val unseen = live.render(FrameOverlays(latticeOpacity = 0f))
+		val faded = live.render(FrameOverlays(deformerOpacity = 0.5f))
+		val unseen = live.render(FrameOverlays(deformerOpacity = 0f))
 
 		assertTrue(faded.at(52, 62)[0] in 100..160, "the opaque red corner dot blends at half opacity, got ${faded.at(52, 62)}")
 		assertEquals(bare.at(52, 62), unseen.at(52, 62), "and at none it does not draw")
 	}
 
 	/**
-	 * The warps a click at a pixel picks, over the shapes the frame draws ([latticeShapesDrawnIn]) at the test's sizes.
+	 * The warps a click at a pixel picks, over the shapes the frame draws ([deformerShapesDrawnIn]) at the test's sizes.
 	 *
 	 * @param LiveLatticeRenderer live The renderer.
-	 * @param LatticeOverlay overlay The overlay it holds.
+	 * @param DeformerOverlay overlay The overlay it holds.
 	 * @param Float pointerX The pointer x in pixels.
 	 * @param Float pointerY The pointer y in pixels.
 	 * @return List<DeformerId> The hit warps, best first.
 	 */
-	private fun pickAt(live: LiveLatticeRenderer, overlay: LatticeOverlay, pointerX: Float, pointerY: Float): List<DeformerId> =
-		latticeHitsAt(
-			latticeShapesDrawnIn(overlay, live.renderer.latticeWorldPoints(), FrameOverlays()),
+	private fun pickAt(live: LiveLatticeRenderer, overlay: DeformerOverlay, pointerX: Float, pointerY: Float): List<DeformerId> =
+		deformerHitsAt(
+			deformerShapesDrawnIn(overlay, live.renderer.deformerWorldPoints(), FrameOverlays()),
 			pointerX,
 			pointerY,
 			sizes.vertexDotRadiusPx,

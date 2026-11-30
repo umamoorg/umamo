@@ -84,8 +84,8 @@ private const val MINIMUM_DRAWN_OPACITY = 0.5f / 255f
  *  - [MeshOverlayResidency] and [MeshOverlayEncoder]: the 2D mesh overlay's store and buffers, its
  *    capture, and the overlay draws of every scene.
  *  - [UvSceneResidency]: each UV area's overlay store and buffers, and its placement crops.
- *  - The lattice layer ([LatticeOverlay], [latticeLayerOf]): the warps' lattices drawn over the 2D art, read
- *    from the pose being drawn, in a [DirectOverlayResidency] of its own.
+ *  - The deformer layer ([DeformerOverlay], [deformerLayerOf]): the warps' lattices and the bones drawn over the
+ *    2D art, read from the pose being drawn, in a [DirectOverlayResidency] of its own.
  *
  * What stays here is what ties those to one model and one pose: the current model, the pose's resolved
  * plan, the view the host set, and what is published to the UI thread for picking.
@@ -199,14 +199,14 @@ class PuppetRenderer(
 	// thread only.
 	private val uvScenes = HashMap<String, UvSceneResidency>()
 
-	// Which warps' lattices the 2D viewport draws, and in which role: swapped whole and read once per frame,
+	// Which deformers the 2D viewport draws, and in which role: swapped whole and read once per frame,
 	// like the mesh overlay.  The layer drawn from it is rebuilt from the pose being drawn only when this or the
 	// pose changes, and its device objects follow the layer between frames.  The layer and its residency are
 	// render-thread only.
 	@Volatile
-	private var latticeOverlay: LatticeOverlay? = null
-	private var latticeLayer: DirectMeshOverlay? = null
-	private val latticeResidency = DirectOverlayResidency(device)
+	private var deformerOverlay: DeformerOverlay? = null
+	private var deformerLayer: DirectMeshOverlay? = null
+	private val deformerResidency = DirectOverlayResidency(device)
 
 	// The 2D viewport's direct Edit cage: the Edit-mode cage of whatever carries its own positions - a warp's lattice,
 	// whose drag moves the cage and not the art - swapped whole by the host and read once per frame like the mesh
@@ -215,11 +215,11 @@ class PuppetRenderer(
 	private var editDirectOverlay: DirectMeshOverlay? = null
 	private val editDirectResidency = DirectOverlayResidency(device)
 
-	// The lattices of the last pose, with the pose and model they were read from: built on first request from
+	// The deformers of the last pose, with the pose and model they were read from: built on first request from
 	// either thread (the layer on the render thread, the picks on the UI thread) and swapped whole, so a racing
 	// rebuild only repeats the same pure computation.
 	@Volatile
-	private var latticePointsCache: LatticePointsCache? = null
+	private var deformerPointsCache: DeformerPointsCache? = null
 
 	// The live model used for the per-pose deform eval, the render order, and the reconcile diff.  A var so
 	// an edit can re-push it via updateModel. @Volatile because the render thread writes it while the UI
@@ -318,8 +318,8 @@ class PuppetRenderer(
 		}
 
 		uvScenes.clear()
-		latticeLayer = null
-		latticeResidency.dispose()
+		deformerLayer = null
+		deformerResidency.dispose()
 		editDirectResidency.dispose()
 		overlayResidency.dispose()
 		residency.dispose()
@@ -438,14 +438,14 @@ class PuppetRenderer(
 	}
 
 	/**
-	 * Sets which warps' lattices the 2D viewport draws over the art, and in which role, or none.  A whole-value
-	 * swap the next frame takes up; each listed warp's control points come from the pose that frame draws, so a
-	 * pose change needs no new value.  Safe from any thread; a capture never draws it.
+	 * Sets which deformers the 2D viewport draws over the art, and in which role, or none: a warp as its lattice, a
+	 * rotation as a bone.  A whole-value swap the next frame takes up; each listed deformer's shape comes from the pose
+	 * that frame draws, so a pose change needs no new value.  Safe from any thread; a capture never draws it.
 	 *
-	 * @param LatticeOverlay? overlay The lattices to draw, or null for none.
+	 * @param DeformerOverlay? overlay The deformers to draw, or null for none.
 	 */
-	fun setLatticeOverlay(overlay: LatticeOverlay?) {
-		latticeOverlay = overlay
+	fun setDeformerOverlay(overlay: DeformerOverlay?) {
+		deformerOverlay = overlay
 	}
 
 	/**
@@ -588,38 +588,38 @@ class PuppetRenderer(
 	}
 
 	/**
-	 * The world-space extent of the given warps' lattices as the current pose draws them ([latticeWorldPoints]):
-	 * what Frame Selected frames a warp by.
+	 * The world-space extent of the given deformers as the current pose draws them ([deformerWorldPoints]): what
+	 * Frame Selected frames a warp or a bone by.
 	 *
-	 * @param Set<DeformerId> ids The warps.
+	 * @param Set<DeformerId> ids The deformers.
 	 * @return ContentBounds? The extent, or null when none of them is drawn at this pose.
 	 */
-	fun latticeWorldExtent(ids: Set<DeformerId>): ContentBounds? =
-		listedPointsExtent(latticeWorldPoints().mapValues { (_, lattice) -> lattice.world }, ids)?.let { extent ->
+	fun deformerWorldExtent(ids: Set<DeformerId>): ContentBounds? =
+		listedPointsExtent(deformerWorldPoints().mapValues { (_, points) -> points.world }, ids)?.let { extent ->
 			ContentBounds(extent.minX, extent.minY, extent.maxX - extent.minX, extent.maxY - extent.minY)
 		}
 
 	/**
-	 * Every warp lattice the current pose draws, in the model's deformer order, in world space: the points the
-	 * lattice layer draws and every lattice pick reads, so a click lands on what is on screen.  A warp the pose
-	 * hides is absent.  Pure CPU with no device calls, so it is safe from the UI thread; empty before the first
-	 * pose.
+	 * Every deformer the current pose draws, in the model's deformer order, in world space: each warp's lattice and
+	 * each rotation's bone, the points the deformer layer draws and every deformer pick reads, so a click lands on
+	 * what is on screen.  A deformer the pose hides is absent.  Pure CPU with no device calls, so it is safe from the
+	 * UI thread; empty before the first pose.
 	 *
-	 * @return Map<DeformerId, LatticePoints> The lattices by warp.
+	 * @return Map<DeformerId, DeformerPoints> The deformers by id.
 	 */
-	fun latticeWorldPoints(): Map<DeformerId, LatticePoints> {
+	fun deformerWorldPoints(): Map<DeformerId, DeformerPoints> {
 		val inputs = lastPoseInputs ?: return emptyMap()
 		val model = currentModel
-		val cached = latticePointsCache
+		val cached = deformerPointsCache
 
 		if (cached != null && cached.inputs === inputs && cached.model === model) {
-			return cached.lattices
+			return cached.points
 		}
 
-		val lattices = latticePointsOf(model.deformers, inputs.deformerWorlds, cached?.lattices ?: emptyMap())
-		latticePointsCache = LatticePointsCache(inputs, model, lattices)
+		val points = deformerPointsOf(model.deformers, inputs.deformerWorlds, cached?.points ?: emptyMap())
+		deformerPointsCache = DeformerPointsCache(inputs, model, points)
 
-		return lattices
+		return points
 	}
 
 	/**
@@ -691,10 +691,10 @@ class PuppetRenderer(
 		// or draws it at an opacity of zero; an Edit overlay still draws its cage then, and the encoder leaves out
 		// its wireframe meshes.
 		overlayResidency.apply(overlay, residency.residents, currentModel)
-		// The lattice layer follows the held value the same way, whether or not this frame draws it.
-		val lattices = latticeOverlay
-		latticeLayer = lattices?.let { held -> latticeLayerOf(held, latticeWorldPoints(), latticeLayer) }
-		latticeResidency.applyOverlay(latticeLayer)
+		// The deformer layer follows the held value the same way, whether or not this frame draws it.
+		val deformers = deformerOverlay
+		deformerLayer = deformers?.let { held -> deformerLayerOf(held, deformerWorldPoints(), deformerLayer) }
+		deformerResidency.applyOverlay(deformerLayer)
 		val editDirect = editDirectOverlay
 		editDirectResidency.applyOverlay(editDirect)
 		val drawsWireframe = overlays.wireframe && overlays.wireframeOpacity > 0f
@@ -716,7 +716,7 @@ class PuppetRenderer(
 			drawn,
 			overlays,
 			cullsWireframe,
-			drawLattices = latticeLayer != null && latticeRolesDrawnIn(overlays).isNotEmpty(),
+			drawDeformers = deformerLayer != null && (latticeRolesDrawnIn(overlays).isNotEmpty() || boneRolesDrawnIn(overlays).isNotEmpty()),
 			drawEditDirect = editDirect != null && overlays.meshOverlay,
 		)
 	}
@@ -736,11 +736,11 @@ class PuppetRenderer(
 	 * @param MeshOverlay?    overlay        The mesh overlay drawn over the art, or null for none; its
 	 *   device objects must already reflect it (the viewport applies before each frame, a capture passes null).
 	 * @param FrameOverlays   overlays       What the frame draws beyond the backdrop: the grid lines and axes
-	 *   with a grid backdrop, whether and how opaque the overlay's wireframe meshes draw, and the lattice layer's
-	 *   drawn roles, hovered lattice, and opacity.
+	 *   with a grid backdrop, whether and how opaque the overlay's wireframe meshes draw, and the deformer layer's
+	 *   drawn roles, hovered deformer, and opacity.
 	 * @param Boolean         cullWireframe  Whether the frame writes the draw order first and culls the
 	 *   wireframe by it (a capture never does).
-	 * @param Boolean         drawLattices   Whether the lattice layer draws over the art and the mesh overlay; its
+	 * @param Boolean         drawDeformers  Whether the deformer layer draws over the art and the mesh overlay; its
 	 *   device objects must already reflect it (a capture never draws it).
 	 * @param Boolean         drawEditDirect Whether the direct Edit cage draws over the art and the mesh overlay; its
 	 *   device objects must already reflect it (a capture never draws it).
@@ -757,7 +757,7 @@ class PuppetRenderer(
 		overlay: MeshOverlay?,
 		overlays: FrameOverlays,
 		cullWireframe: Boolean = false,
-		drawLattices: Boolean = false,
+		drawDeformers: Boolean = false,
 		drawEditDirect: Boolean = false,
 	) {
 		sideTargets.ensure(viewportWidth, viewportHeight)
@@ -824,7 +824,7 @@ class PuppetRenderer(
 			}
 		pass = planEncoder.encodePlan(frame, inputs, currentPlan, target, pass)
 
-		if (overlay != null || drawLattices || drawEditDirect) {
+		if (overlay != null || drawDeformers || drawEditDirect) {
 			if (orderTarget != null) {
 				// The edges sample the order, so they draw in a pass that no longer has it attached.
 				pass.end()
@@ -839,9 +839,9 @@ class PuppetRenderer(
 				overlayEncoder.encodeEditDirectDraws(pass, editDirectResidency, inputs, overlays)
 			}
 
-			// Over the mesh overlay: a lattice is what a click in Object or Pose mode takes first.
-			if (drawLattices) {
-				overlayEncoder.encodeLatticeDraws(pass, latticeResidency, inputs, overlays)
+			// Over the mesh overlay: a lattice or a bone is what a click in Object or Pose mode takes first.
+			if (drawDeformers) {
+				overlayEncoder.encodeDeformerDraws(pass, deformerResidency, inputs, overlays)
 			}
 		}
 
@@ -1162,15 +1162,15 @@ class PuppetRenderer(
 }
 
 /**
- * The lattices one pose produced, with the pose inputs and model they were read from, so a request against the
+ * The deformers one pose produced, with the pose inputs and model they were read from, so a request against the
  * same pair reads them back rather than rebuilding them.
  *
  * @property PoseDeformInputs inputs The pose.
  * @property PuppetModel model The model.
- * @property Map<DeformerId, LatticePoints> lattices The lattices, in model order.
+ * @property Map<DeformerId, DeformerPoints> points The lattices and bones, in model order.
  */
-private class LatticePointsCache(
+private class DeformerPointsCache(
 	val inputs: PoseDeformInputs,
 	val model: PuppetModel,
-	val lattices: Map<DeformerId, LatticePoints>,
+	val points: Map<DeformerId, DeformerPoints>,
 )
