@@ -77,6 +77,17 @@ fun EditorSession.invertMeshSelection() {
 val EditorSession.selectsObjects: Boolean get() = mode.value.selectsObjects(meshSelection.value)
 
 /**
+ * Whether the session selects [target] whole where it stands: an object of a kind the mode selects
+ * ([EditorMode.selectsObjectsOf]).  What a viewport pick keeps of what is under the pointer, beside whether the
+ * object can be selected at all.
+ *
+ * @param SelectionTarget target The object.
+ * @return Boolean True when a click, a box, or a brush may take it whole.
+ */
+fun EditorSession.selectsWhole(target: SelectionTarget): Boolean =
+	model.value.selectableKindOf(target)?.let { kind -> mode.value.selectsObjectsOf(kind, meshSelection.value) } ?: false
+
+/**
  * Selects every selectable entity the mode selects whole (Select All over objects) as one undo step: every entity in
  * Object mode, every bone in Pose mode.  A no-op where whole objects are not what is selected ([selectsObjects]) -
  * so the bound command stays mode-agnostic (it dispatches to [selectAllMeshElements] there).  Not a document edit.
@@ -188,4 +199,21 @@ fun EditorSession.switchPoseToBone(boneId: DeformerId) {
 	elementMemory.stash(meshSelection.value)
 	elementMemory.rememberActiveOwnerOf(newObjectSelection)
 	commitStep(EditorStateChange.MeshSelectionChanged, selection = newObjectSelection, meshSelection = newMeshSelection)
+}
+
+/**
+ * Alt+Q's switch onto [target], whichever it names: a bone in Pose mode is posed whole ([switchPoseToBone]), and a
+ * mesh or a lattice becomes the session's one owner ([switchEditOwner]).  The one entry the pick under the pointer
+ * and a row of the overlap picker both take, so the two cannot switch differently.
+ *
+ * @param SelectionTarget target What to edit or pose next.
+ */
+fun EditorSession.switchOwnerTo(target: SelectionTarget) {
+	if (mode.value == EditorMode.Pose && target is SelectionTarget.Deformer && model.value.selectableKindOf(target) == SelectableKind.RotationDeformer) {
+		switchPoseToBone(target.id)
+
+		return
+	}
+
+	editOwnerOf(target)?.let { owner -> switchEditOwner(owner) }
 }

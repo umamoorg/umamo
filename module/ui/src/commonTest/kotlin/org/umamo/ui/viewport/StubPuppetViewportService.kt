@@ -25,7 +25,7 @@ import org.umamo.ui.model.DrawableThumbnailProvider
 /**
  * A render service with no renderer behind it, for tests of the viewport overlays: it records every model
  * an overlay pushes through [setModel] (a gesture's previews and the resync that ends it), every mesh
- * overlay, lattice overlay, lattice preview, palette, and UV scene content published to it, and every
+ * overlay, deformer overlay, lattice preview, palette, and UV scene content published to it, and every
  * world-rectangle fit, and answers the picks and the lattice queries from tables the test fills.
  * Everything else does nothing, since no overlay under test reads it.
  */

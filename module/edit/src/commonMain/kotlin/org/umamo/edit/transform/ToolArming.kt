@@ -8,6 +8,7 @@ import org.umamo.edit.atlas.placementDragTileIds
 import org.umamo.edit.atlas.placementSelectedTileIds
 import org.umamo.edit.editsElements
 import org.umamo.edit.eligibleTransformTargets
+import org.umamo.edit.selectsObjects
 
 /*
  * The guards between a command and a tool latch: the begin / arm entry points for the modal mesh, object,
@@ -140,12 +141,13 @@ fun EditorSession.beginUvOperator(kind: MeshOperatorKind, areaId: String) {
 
 /**
  * Arms the Box-select tool (Blender's B): the gizmo overlay shows full-viewport crosshair guides and the
- * next drag boxes the session's elements in Edit and Pose mode, or whole objects in Object mode.
+ * next drag boxes the session's elements, or whole objects where the mode selects those ([selectsObjects]).  Refused
+ * where there is neither: Edit mode with no owner in the session.
  *
  * @param String areaId The arming viewport's area id (only its overlay drives the drag).
  */
 fun EditorSession.beginBoxSelect(areaId: String) {
-	if (mode.value.editsElements && meshSelection.value.owners.isEmpty()) {
+	if (!selectsObjects && meshSelection.value.owners.isEmpty()) {
 		return
 	}
 
@@ -153,12 +155,13 @@ fun EditorSession.beginBoxSelect(areaId: String) {
 }
 
 /**
- * Arms the Circle-select tool (Blender's C) at the remembered radius, mode-agnostic like [beginBoxSelect].
+ * Arms the Circle-select tool (Blender's C) at the remembered radius, mode-agnostic like [beginBoxSelect] and
+ * refused where it is.
  *
  * @param String areaId The arming viewport's area id (only its overlay drives the brush).
  */
 fun EditorSession.beginCircleSelect(areaId: String) {
-	if (mode.value.editsElements && meshSelection.value.owners.isEmpty()) {
+	if (!selectsObjects && meshSelection.value.owners.isEmpty()) {
 		return
 	}
 

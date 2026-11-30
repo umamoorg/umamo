@@ -32,7 +32,7 @@ import org.umamo.ui.workspace.PickKind
  * change the selection before the pick ever saw the click.
  *
  * @param String areaId The viewport area this overlay covers.
- * @param PuppetViewportService service The render service (the lattice and art hit tests, and the hover).
+ * @param PuppetViewportService service The render service (the deformer and art hit tests, and the hover).
  * @param Function onOverlapRequest Opens the overlap picker over an Alt click's stack of two or more targets.
  * @param Modifier modifier The layout modifier.
  */
@@ -53,10 +53,11 @@ fun ViewportPickOverlay(
 	}
 
 	// Below the early return on purpose: the pick's end takes this effect out of the composition, and with it the
-	// lattice hover this overlay lit, so no highlight outlives the pick.  The model is only track()'s, unused here.
-	val latticeHover = remember(areaId, service) { LatticeHover(areaId, service) { puppet } }
-	DisposableEffect(latticeHover, request) {
-		onDispose { latticeHover.clear() }
+	// deformer hover this overlay lit, so no highlight outlives the pick.  It shows what this overlay resolves by
+	// the pick's own rule and tracks no pointer, so it resolves nothing by itself.
+	val deformerHover = remember(areaId, service) { DeformerHover(areaId, service) { null } }
+	DisposableEffect(deformerHover, request) {
+		onDispose { deformerHover.clear() }
 	}
 
 	val takesDeformers = PickKind.Deformer in request.accepts
@@ -71,19 +72,19 @@ fun ViewportPickOverlay(
 	fun artTarget(drawableId: DrawableId): SelectionTarget? = request.targetFor(SelectionTarget.Drawable(drawableId))
 
 	/**
-	 * The first drawn lattice under [position] the pick takes, so a refused one (the owner's own) gives way to the
-	 * one beneath it; null when the pick takes no deformer or none is there.  The selectability filter the Object
-	 * gizmo applies is deliberately skipped - an eyedropper may bind an unselectable object.
+	 * The first drawn lattice or bone under [position] the pick takes, so a refused one (the owner's own) gives way
+	 * to the one beneath it; null when the pick takes no deformer or none is there.  The selectability filter the
+	 * Object gizmo applies is deliberately skipped - an eyedropper may bind an unselectable object.
 	 *
 	 * @param Offset position The pointer in the area, in pixels.
-	 * @return SelectionTarget.Deformer? The lattice's warp, or null.
+	 * @return SelectionTarget.Deformer? The deformer, or null.
 	 */
-	fun latticeAt(position: Offset): SelectionTarget.Deformer? {
+	fun deformerAt(position: Offset): SelectionTarget.Deformer? {
 		if (!takesDeformers) {
 			return null
 		}
 
-		return latticesUnder(service, areaId, position).firstNotNullOfOrNull { deformerId ->
+		return deformersUnder(service, areaId, position).firstNotNullOfOrNull { deformerId ->
 			SelectionTarget.Deformer(deformerId).takeIf { candidate -> request.takes(candidate) }
 		}
 	}
@@ -97,8 +98,8 @@ fun ViewportPickOverlay(
 	fun artAt(position: Offset): SelectionTarget? = service.pickAt(areaId, position.x, position.y)?.let { drawableId -> artTarget(drawableId) }
 
 	/**
-	 * Everything an Alt click at [position] could bind, in the Object pick's stack order (lattices, then art front to
-	 * back), each entry as the target the pick takes for it and each target once.
+	 * Everything an Alt click at [position] could bind, in the Object pick's stack order (deformers, then art front
+	 * to back), each entry as the target the pick takes for it and each target once.
 	 *
 	 * @param Offset position The pointer in the area, in pixels.
 	 * @return List<ObjectPickCandidate> The candidates.
@@ -108,7 +109,7 @@ fun ViewportPickOverlay(
 			.mapNotNull { candidate ->
 				val target =
 					when (val hit = candidate.target) {
-						is SelectionTarget.Deformer -> hit.takeIf { lattice -> takesDeformers && request.takes(lattice) }
+						is SelectionTarget.Deformer -> hit.takeIf { deformer -> takesDeformers && request.takes(deformer) }
 						is SelectionTarget.Drawable -> artTarget(hit.id)
 						is SelectionTarget.Part -> null
 					}
@@ -116,16 +117,15 @@ fun ViewportPickOverlay(
 			}.distinctBy { candidate -> candidate.target }
 
 	/**
-	 * Publishes what the pointer at [position] is over, to the shell's badge and, for a lattice, as this area's
-	 * lattice hover.  Only a lattice the pointer is on lights up; a deformer reached through its art keeps its
-	 * lattice plain.
+	 * Publishes what the pointer at [position] is over, to the shell's badge and, for a lattice or a bone, as this
+	 * area's deformer hover.  Only a deformer the pointer is on lights up; one reached through its art stays plain.
 	 *
 	 * @param Offset? position The pointer in the area, or null once it has left.
 	 */
 	fun hoverAt(position: Offset?) {
-		val lattice = position?.let { pointer -> latticeAt(pointer) }
-		picker.hover(lattice ?: position?.let { pointer -> artAt(pointer) })
-		latticeHover.show(lattice?.id)
+		val deformer = position?.let { pointer -> deformerAt(pointer) }
+		picker.hover(deformer ?: position?.let { pointer -> artAt(pointer) })
+		deformerHover.show(deformer?.id)
 	}
 
 	Box(
@@ -189,7 +189,7 @@ fun ViewportPickOverlay(
 								continue
 							}
 
-							(latticeAt(change.position) ?: artAt(change.position))?.let { target -> picker.resolve(target) }
+							(deformerAt(change.position) ?: artAt(change.position))?.let { target -> picker.resolve(target) }
 						}
 					}
 				},
