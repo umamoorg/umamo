@@ -82,11 +82,10 @@ data class MeshOverlayPalette(
 	val latticeActive: OverlayColor,
 	val latticePending: OverlayColor,
 	val latticeHover: OverlayColor,
-	// Remove these defaults once we have the settings for them.
-	val boneIdle: OverlayColor = OverlayColor.fromArgb(0x80FFFFFFL),
-	val boneSelected: OverlayColor = OverlayColor.fromArgb(0xFF338CFFL),
-	val boneActive: OverlayColor = OverlayColor.fromArgb(0xFF7DE400L),
-	val boneHover: OverlayColor = OverlayColor.fromArgb(0xFFFF00ECL),
+	val boneIdle: OverlayColor,
+	val boneSelected: OverlayColor,
+	val boneActive: OverlayColor,
+	val boneHover: OverlayColor,
 ) {
 	companion object {
 		/** The settings defaults, so a renderer draws something sensible before the UI pushes a palette. */
@@ -108,6 +107,10 @@ data class MeshOverlayPalette(
 				latticeActive = OverlayColor.fromArgb(0xFF7DE400L),
 				latticePending = OverlayColor.fromArgb(0xFFDF8431L),
 				latticeHover = OverlayColor.fromArgb(0xFFFF00ECL),
+				boneIdle = OverlayColor.fromArgb(0x80FFFFFFL),
+				boneSelected = OverlayColor.fromArgb(0xFF338CFFL),
+				boneActive = OverlayColor.fromArgb(0xFF7DE400L),
+				boneHover = OverlayColor.fromArgb(0xFFFF00ECL),
 			)
 	}
 }

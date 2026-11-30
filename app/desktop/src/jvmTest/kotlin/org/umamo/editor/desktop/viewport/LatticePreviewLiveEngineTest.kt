@@ -111,7 +111,7 @@ class LatticePreviewLiveEngineTest {
 		val start = System.currentTimeMillis()
 
 		while (System.currentTimeMillis() - start < 5_000) {
-			val extent = service.latticeWorldExtent(setOf(warpId))
+			val extent = service.deformerWorldExtent(setOf(warpId))
 
 			if (extent != null && accept(extent)) {
 				return true

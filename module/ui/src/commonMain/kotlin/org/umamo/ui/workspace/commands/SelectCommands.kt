@@ -12,6 +12,7 @@ import org.umamo.edit.invertObjectSelectionOfKind
 import org.umamo.edit.selectAllMeshElements
 import org.umamo.edit.selectAllObjects
 import org.umamo.edit.selectAllObjectsOfKind
+import org.umamo.edit.selectsObjects
 import org.umamo.edit.setMeshSelectMode
 import org.umamo.edit.transform.beginBoxSelect
 import org.umamo.edit.transform.beginCircleSelect
@@ -105,15 +106,16 @@ internal fun selectCommands(
 	keyformSheets: KeyformSheetViews,
 	availability: SessionAvailability,
 ): List<Command> {
-	// Select All of Type and Invert Selection of Type filter the OBJECT selection, so they apply in Object mode
-	// alone.  They route to no area, so they belong everywhere, and carry no chord in any preset.  Each pair's two
-	// commands are members of the two by-kind families, under the kind alone: the family's heading says the rest.
+	// Select All of Type and Invert Selection of Type filter the OBJECT selection, so each applies where the session
+	// selects its kind whole: Object mode, and for bones Pose mode while bones are posed.  They route to no area, so
+	// they belong everywhere, and carry no chord in any preset.  Each pair's two commands are members of the two
+	// by-kind families, under the kind alone: the family's heading says the rest.
 	val selectAllOfKind =
 		selectableKindCommands.map { pair ->
 			Command(
 				pair.selectAllId,
 				title = pair.selectAllTitle,
-				availability = availability.inObjectMode,
+				availability = availability.selectsObjectsOf(pair.kind),
 				group = CommandFamily.SelectAllOfKind,
 				groupLabel = pair.kindLabel,
 			) {
@@ -125,7 +127,7 @@ internal fun selectCommands(
 			Command(
 				pair.invertId,
 				title = pair.invertTitle,
-				availability = availability.inObjectMode,
+				availability = availability.selectsObjectsOf(pair.kind),
 				group = CommandFamily.InvertSelectionOfKind,
 				groupLabel = pair.kindLabel,
 			) {
@@ -172,19 +174,20 @@ internal fun selectCommands(
 		) {
 			editorSession?.setMeshSelectMode(MeshSelectMode.Face)
 		},
-		// Select All / Invert dispatch by mode so one binding (A / Ctrl+I) serves both: elements in Edit and Pose
-		// mode, whole selectable entities in Object mode.  Each session method no-ops in the wrong mode.  The two are
-		// the Select menu's first block, ahead of the by-kind submenus.
+		// Select All / Invert dispatch by what the session selects so one binding (A / Ctrl+I) serves both: whole
+		// selectable entities in Object mode and bones in Pose mode while bones are posed, elements otherwise.  Each
+		// session method no-ops where the other applies.  The two are the Select menu's first block, ahead of the
+		// by-kind submenus.
 		Command(
 			"select.all",
 			title = Res.string.cmd_select_all,
 			availability = availability.hasDocument,
 			group = CommandSection.SelectEverything,
 		) {
-			if (editorSession?.mode?.value?.editsElements == true) {
-				editorSession.selectAllMeshElements()
+			if (editorSession?.selectsObjects == true) {
+				editorSession.selectAllObjects()
 			} else {
-				editorSession?.selectAllObjects()
+				editorSession?.selectAllMeshElements()
 			}
 		},
 		Command(
@@ -193,10 +196,10 @@ internal fun selectCommands(
 			availability = availability.hasDocument,
 			group = CommandSection.SelectEverything,
 		) {
-			if (editorSession?.mode?.value?.editsElements == true) {
-				editorSession.invertMeshSelection()
+			if (editorSession?.selectsObjects == true) {
+				editorSession.invertObjectSelection()
 			} else {
-				editorSession?.invertObjectSelection()
+				editorSession?.invertMeshSelection()
 			}
 		},
 		*selectAllOfKind.toTypedArray(),
