@@ -134,6 +134,23 @@ class ObjectTargetsTest {
 	 */
 	private fun selecting(vararg targets: SelectionTarget): Selection = Selection(targets.toSet(), targets.lastOrNull())
 
+	/**
+	 * What [kind] about [pivotMode] moves of [selection] on the rig; a Grab about the Median Point unless a case says
+	 * otherwise.
+	 *
+	 * @param Selection selection The selection.
+	 * @param PuppetModel model The rig.
+	 * @param MeshOperatorKind kind The operator.
+	 * @param TransformPivotMode pivotMode The pivot mode.
+	 * @return TransformTargets? The targets, or null when nothing is transformable.
+	 */
+	private fun targetsOf(
+		selection: Selection,
+		model: PuppetModel,
+		kind: MeshOperatorKind = MeshOperatorKind.Grab,
+		pivotMode: TransformPivotMode = TransformPivotMode.MedianPoint,
+	): TransformTargets? = eligibleTransformTargets(selection, model, kind, pivotMode)
+
 	@Test
 	fun drawablesWarpsAndBonesTransformAndTheRestIsSkipped() {
 		val everything =
@@ -145,24 +162,24 @@ class ObjectTargetsTest {
 				SelectionTarget.Deformer(hidden),
 				SelectionTarget.Part(part),
 			)
-		val targets = assertNotNull(eligibleTransformTargets(everything, model()))
+		val targets = assertNotNull(targetsOf(everything, model()))
 
 		assertEquals(listOf(art), targets.drawableIds)
 		assertEquals(listOf(cage), targets.warpIds, "a warp with no lattice is skipped")
 		assertEquals(listOf(turn), targets.boneIds, "a bone the default pose hides and a part are skipped")
 		assertNull(
-			eligibleTransformTargets(selecting(SelectionTarget.Deformer(bare), SelectionTarget.Deformer(hidden), SelectionTarget.Part(part)), model()),
+			targetsOf(selecting(SelectionTarget.Deformer(bare), SelectionTarget.Deformer(hidden), SelectionTarget.Part(part)), model()),
 			"nothing transformable blocks the gesture",
 		)
 	}
 
 	@Test
 	fun anItemInsideAMovingWarpMovesOnceWithIt() {
-		val withCage = assertNotNull(eligibleTransformTargets(selecting(SelectionTarget.Drawable(inner), SelectionTarget.Deformer(child), SelectionTarget.Deformer(cage)), model()))
+		val withCage = assertNotNull(targetsOf(selecting(SelectionTarget.Drawable(inner), SelectionTarget.Deformer(child), SelectionTarget.Deformer(cage)), model()))
 		assertTrue(withCage.drawableIds.isEmpty(), "the art inside follows the cage")
 		assertEquals(listOf(cage), withCage.warpIds, "and so does the warp inside")
 
-		val alone = assertNotNull(eligibleTransformTargets(selecting(SelectionTarget.Drawable(inner), SelectionTarget.Deformer(child)), model()))
+		val alone = assertNotNull(targetsOf(selecting(SelectionTarget.Drawable(inner), SelectionTarget.Deformer(child)), model()))
 		assertEquals(listOf(inner), alone.drawableIds, "without the cage, they move on their own")
 		assertEquals(listOf(child), alone.warpIds)
 	}
@@ -171,20 +188,35 @@ class ObjectTargetsTest {
 	fun anItemUnderAMovingBoneMovesOnceWithIt() {
 		val withBone =
 			assertNotNull(
-				eligibleTransformTargets(selecting(SelectionTarget.Drawable(held), SelectionTarget.Deformer(tip), SelectionTarget.Deformer(sleeve), SelectionTarget.Deformer(turn)), model()),
+				targetsOf(selecting(SelectionTarget.Drawable(held), SelectionTarget.Deformer(tip), SelectionTarget.Deformer(sleeve), SelectionTarget.Deformer(turn)), model()),
 			)
 		assertTrue(withBone.drawableIds.isEmpty(), "the art under the bone follows it")
 		assertTrue(withBone.warpIds.isEmpty(), "and so does the warp under it")
 		assertEquals(listOf(turn), withBone.boneIds, "and the bone on it")
 
-		val alone = assertNotNull(eligibleTransformTargets(selecting(SelectionTarget.Drawable(held), SelectionTarget.Deformer(tip), SelectionTarget.Deformer(sleeve)), model()))
+		val alone = assertNotNull(targetsOf(selecting(SelectionTarget.Drawable(held), SelectionTarget.Deformer(tip), SelectionTarget.Deformer(sleeve)), model()))
 		assertEquals(listOf(held), alone.drawableIds, "without the bone, they move on their own")
 		assertEquals(listOf(sleeve), alone.warpIds)
 		assertEquals(listOf(tip), alone.boneIds)
 
-		val insideCage = assertNotNull(eligibleTransformTargets(selecting(SelectionTarget.Deformer(caged), SelectionTarget.Deformer(cage)), model()))
+		val insideCage = assertNotNull(targetsOf(selecting(SelectionTarget.Deformer(caged), SelectionTarget.Deformer(cage)), model()))
 		assertEquals(listOf(cage), insideCage.warpIds)
 		assertTrue(insideCage.boneIds.isEmpty(), "a bone inside a moving warp follows the warp")
+	}
+
+	@Test
+	fun aRotateAboutIndividualOriginsTurnsEverySelectedBone() {
+		val chain = selecting(SelectionTarget.Drawable(held), SelectionTarget.Deformer(tip), SelectionTarget.Deformer(sleeve), SelectionTarget.Deformer(caged), SelectionTarget.Deformer(cage), SelectionTarget.Deformer(turn))
+
+		val curled = assertNotNull(targetsOf(chain, model(), MeshOperatorKind.Rotate, TransformPivotMode.IndividualOrigins))
+		assertEquals(listOf(tip, caged, turn), curled.boneIds, "each bone turns about its own head, under a moving bone or warp or not")
+		assertEquals(listOf(cage), curled.warpIds, "a warp under a moving bone still follows it")
+		assertTrue(curled.drawableIds.isEmpty(), "and so does the art")
+
+		val grabbed = assertNotNull(targetsOf(chain, model(), MeshOperatorKind.Grab, TransformPivotMode.IndividualOrigins))
+		assertEquals(listOf(turn), grabbed.boneIds, "a Grab about the same pivot moves each bone once")
+		val turned = assertNotNull(targetsOf(chain, model(), MeshOperatorKind.Rotate, TransformPivotMode.MedianPoint))
+		assertEquals(listOf(turn), turned.boneIds, "and so does a Rotate about any other")
 	}
 
 	@Test

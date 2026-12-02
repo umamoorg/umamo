@@ -74,7 +74,7 @@ fun EditorSession.beginObjectOperator(kind: MeshOperatorKind, areaId: String) {
 		return
 	}
 
-	val targets = eligibleTransformTargets(selection.value, model.value)
+	val targets = eligibleTransformTargets(selection.value, model.value, kind, pivotMode.value)
 
 	if (targets == null) {
 		// Nothing transformable at all (empty, or only parts, mesh-less drawables, and deformers the default pose

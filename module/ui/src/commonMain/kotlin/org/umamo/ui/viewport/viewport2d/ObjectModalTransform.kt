@@ -24,6 +24,7 @@ import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.runtime.model.WarpLatticeForm
 import org.umamo.ui.transform.BoneLanding
 import org.umamo.ui.transform.DrawableWorldGeometry
+import org.umamo.ui.transform.ElementEditStage
 import org.umamo.ui.transform.MeshDriveRequest
 import org.umamo.ui.transform.ObjectDriveRequest
 import org.umamo.ui.transform.ObjectDriveResult
@@ -117,8 +118,8 @@ internal class ObjectModalTransform(
 
 	/**
 	 * Starts the gesture as an operator latches in this area, freezing each moving drawable's world geometry, each
-	 * moving warp's lattice, and each moving bone at the current object-mode pose.  Only the outermost selected items
-	 * move ([eligibleTransformTargets]).
+	 * moving warp's lattice, and each moving bone at the current object-mode pose.  Only the selected items that move
+	 * on their own are captured ([eligibleTransformTargets]).
 	 *
 	 * @param MeshOperatorKind kind The latched operator.
 	 */
@@ -133,7 +134,7 @@ internal class ObjectModalTransform(
 
 		val model = session.model.value
 		val pose = session.pose.value
-		val targets = eligibleTransformTargets(session.selection.value, model)
+		val targets = eligibleTransformTargets(session.selection.value, model, kind, session.pivotMode.value)
 
 		// A drawable with a hidden ancestor has no world mapping and the batch drops it rather than abort
 		// the whole gesture (the others still transform).  One batch: the deformer chain bakes once per latch.
@@ -145,10 +146,11 @@ internal class ObjectModalTransform(
 		// Object mode moves every vertex of each drawable and every point of each lattice, and a bone by its head.
 		val sources = owners.map { geometry -> geometry.wholeObjectSource() } + boneHeadSources(bonePoses)
 		// The two per-area anchors the shared builder cannot resolve itself: the active item's own centroid, or its
-		// head for a bone, and the 2D cursor.  The builder falls back to the combined median when nothing is active;
-		// an unplaced cursor resolves to the world origin, like the snap commands.
+		// head for a bone, whether or not the active item is one of the items that move, and the 2D cursor.  The
+		// builder falls back to the combined median when nothing is active; an unplaced cursor resolves to the world
+		// origin, like the snap commands.
 		val active = session.selection.value.active
-		val activeAnchor = activeObjectCentroid(active, owners) ?: activeBoneHead(active, bonePoses)
+		val activeAnchor = activeObjectCentroid(model, pose, ElementEditStage.Rest, active, owners) ?: activeBoneHead(model, ElementEditStage.Rest, active, bonePoses)
 		val cursorAnchor = session.cursor2dOrWorldOrigin().let { cursor -> cursor.worldX to cursor.worldZ }
 		val transform =
 			buildModalTransformCapture(
@@ -188,7 +190,7 @@ internal class ObjectModalTransform(
 				pivotMode = session.pivotMode.value,
 				individualOriginScope = IndividualOriginScope.WholeMesh,
 				operatorKind = kind,
-				activeAnchor = activeBoneHead(session.selection.value.active, bonePoses),
+				activeAnchor = activeBoneHead(model, stage, session.selection.value.active, bonePoses),
 				cursorAnchor = cursorAnchor,
 			)
 

@@ -12,6 +12,7 @@ import org.umamo.edit.OperatorParameter
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.TransformAxisConstraint
+import org.umamo.edit.TransformPivotMode
 import org.umamo.edit.transform.TransformParameterKeys
 import org.umamo.edit.transform.TransformRowSpace
 import org.umamo.edit.transform.beginObjectOperator
@@ -21,6 +22,8 @@ import org.umamo.render.eval.BonePose
 import org.umamo.render.eval.bonePoseAt
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
+import org.umamo.runtime.model.KeyformCell
+import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.ui.transform.captureDrawableWorlds
 import org.umamo.ui.viewport.gizmo.LEFT_AREA
@@ -51,6 +54,8 @@ import kotlin.test.assertTrue
 class ObjectBoneGestureTest {
 	private val turn = SelectionTarget.Deformer(LATTICE_RIG_TURN)
 	private val tip = SelectionTarget.Deformer(LATTICE_RIG_TIP)
+	private val secondId = DeformerId("second")
+	private val second = SelectionTarget.Deformer(secondId)
 
 	/** Where the pointer rests before a gesture latches: the gesture measures from here. */
 	private val gestureStart = LATTICE_RIG_GESTURE_START
@@ -85,6 +90,24 @@ class ObjectBoneGestureTest {
 		session.beginObjectOperator(kind, LEFT_AREA)
 		waitForIdle()
 		moveIn(LEFT_AREA, listOf(Offset((gestureStart.x + tenUnitsRight.x) / 2f, gestureStart.y), tenUnitsRight))
+	}
+
+	/**
+	 * A session like [boneRigSession] with a second root bone, forty units right of the first and under no other: two
+	 * bones neither of which follows the other.
+	 *
+	 * @param List<SelectionTarget> selected The targets to select.
+	 * @return EditorSession The session.
+	 */
+	private fun twoRootBonesSession(selected: List<SelectionTarget>): EditorSession {
+		val rig = latticeRigModelWithBoneChain()
+		val first = rig.deformerById.getValue(LATTICE_RIG_TURN) as Deformer.Rotation
+		val firstGrid = assertNotNull(first.geometryGrid)
+		val second = first.copy(id = secondId, name = "second", geometryGrid = KeyformGrid(firstGrid.axes, firstGrid.cells.map { cell -> KeyformCell(cell.coordinate, RotationPivotForm(40f, 0f, 0f, 1f)) }))
+		val session = EditorSession(rig.copy(deformers = rig.deformers + second))
+		session.setSelection(Selection(selected.toSet(), selected.lastOrNull()))
+
+		return session
 	}
 
 	private fun bone(session: EditorSession, boneId: DeformerId): Deformer.Rotation = session.model.value.deformerById.getValue(boneId) as Deformer.Rotation
@@ -235,5 +258,78 @@ class ObjectBoneGestureTest {
 			assertSame(before, session.model.value, "nothing committed")
 			assertEquals(stepsBefore, session.historyView.value.steps.size)
 			assertTrue(fixture.service.pushedPosePreviews.last().isEmpty, "the preview is gone")
+		}
+
+	@Test
+	fun twoBonesSwingAboutTheMiddleOfTheirHeads() =
+		runComposeUiTest {
+			val fixture = mountGizmoOverlays(twoRootBonesSession(listOf(turn, second)))
+			val session = fixture.session
+
+			dragTenUnitsRight(session, MeshOperatorKind.Rotate)
+			clickIn(LEFT_AREA, tenUnitsRight)
+
+			val first = atRest(session, LATTICE_RIG_TURN)
+			val other = atRest(session, secondId)
+			assertNotEquals(0f, bone(session, LATTICE_RIG_TURN).baseAngle, "the drag turned them")
+			assertEquals(bone(session, LATTICE_RIG_TURN).baseAngle, bone(session, secondId).baseAngle, 1e-3f, "by the same angle")
+			assertEquals(20f, (first.headWorldX + other.headWorldX) / 2f, 1e-3f, "the middle of their heads stays where it was")
+			assertEquals(0f, (first.headWorldZ + other.headWorldZ) / 2f, 1e-3f)
+			assertNotEquals(0f, first.headWorldZ, "and each head swings round it")
+		}
+
+	@Test
+	fun aboutIndividualOriginsEachBoneTurnsAboutItsOwnHead() =
+		runComposeUiTest {
+			val fixture = mountGizmoOverlays(twoRootBonesSession(listOf(turn, second)))
+			val session = fixture.session
+			session.setPivotMode(TransformPivotMode.IndividualOrigins)
+
+			dragTenUnitsRight(session, MeshOperatorKind.Rotate)
+			clickIn(LEFT_AREA, tenUnitsRight)
+
+			assertNotEquals(0f, bone(session, LATTICE_RIG_TURN).baseAngle, "the drag turned them")
+			assertEquals(bone(session, LATTICE_RIG_TURN).baseAngle, bone(session, secondId).baseAngle, 1e-3f, "by the same angle")
+			assertEquals(0f, atRest(session, LATTICE_RIG_TURN).headWorldX, 1e-3f, "and neither head moved")
+			assertEquals(40f, atRest(session, secondId).headWorldX, 1e-3f)
+			assertEquals(0f, atRest(session, secondId).headWorldZ, 1e-3f)
+		}
+
+	@Test
+	fun aSelectedChainCurlsAboutIndividualOrigins() =
+		runComposeUiTest {
+			val fixture = mountGizmoOverlays(boneRigSession(listOf(tip, turn)))
+			val session = fixture.session
+			session.setPivotMode(TransformPivotMode.IndividualOrigins)
+			val stepsBefore = session.historyView.value.steps.size
+
+			dragTenUnitsRight(session, MeshOperatorKind.Rotate)
+
+			assertEquals(setOf(LATTICE_RIG_TURN, LATTICE_RIG_TIP), fixture.service.pushedPosePreviews.last().pivots.keys, "both bones preview their own turn")
+
+			clickIn(LEFT_AREA, tenUnitsRight)
+
+			assertEquals(stepsBefore + 1, session.historyView.value.steps.size, "one undo step")
+			assertNotEquals(0f, bone(session, LATTICE_RIG_TURN).baseAngle, "the outer bone turned about its head")
+			assertEquals(bone(session, LATTICE_RIG_TURN).baseAngle, bone(session, LATTICE_RIG_TIP).baseAngle, 1e-3f, "and the bone on its tail turned as far again about its own")
+			assertEquals(listOf(-20f, -20f), keyed(session, LATTICE_RIG_TIP).map { pivot -> pivot.originY }, "staying on the tail")
+			assertEquals(listOf(0f, 0f), keyed(session, LATTICE_RIG_TIP).map { pivot -> pivot.originX })
+		}
+
+	@Test
+	fun theActiveBonesHeadIsThePivotEvenWhenItFollowsASelectedBone() =
+		runComposeUiTest {
+			val fixture = mountGizmoOverlays(boneRigSession(listOf(turn, tip)))
+			val session = fixture.session
+			session.setPivotMode(TransformPivotMode.ActiveElement)
+			val tipBefore = atRest(session, LATTICE_RIG_TIP)
+
+			dragTenUnitsRight(session, MeshOperatorKind.Rotate)
+			clickIn(LEFT_AREA, tenUnitsRight)
+
+			assertNotEquals(0f, bone(session, LATTICE_RIG_TURN).baseAngle, "the outer bone turned")
+			assertEquals(tipBefore.headWorldX, atRest(session, LATTICE_RIG_TIP).headWorldX, 1e-3f, "about the active bone's head, which stays where it was")
+			assertEquals(tipBefore.headWorldZ, atRest(session, LATTICE_RIG_TIP).headWorldZ, 1e-3f)
+			assertNotEquals(0f, atRest(session, LATTICE_RIG_TURN).headWorldX, "so the outer bone's head swings round it")
 		}
 }

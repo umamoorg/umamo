@@ -1,11 +1,14 @@
 package org.umamo.ui.viewport.viewport2d
 
 import org.umamo.edit.DeformerChange
+import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshOperatorKind
+import org.umamo.edit.ParameterChange
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.SnapKind
+import org.umamo.edit.selectsObjects
 import org.umamo.render.eval.BonePose
 import org.umamo.render.eval.bonePoseAt
 import org.umamo.runtime.model.DeformerFormOverrides
@@ -14,6 +17,7 @@ import org.umamo.runtime.model.RotationPivotForm
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
@@ -26,6 +30,7 @@ import kotlin.test.assertTrue
  */
 class ObjectBoneSnapTest {
 	private val turn = SelectionTarget.Deformer(LATTICE_RIG_TURN)
+	private val tip = SelectionTarget.Deformer(LATTICE_RIG_TIP)
 
 	/**
 	 * A session over the lattice rig's bone chain in Object mode, the given targets selected, the last active.
@@ -116,5 +121,76 @@ class ObjectBoneSnapTest {
 		assertTrue(session.pendingDeformerForms.value.isEmpty, "the held pose went with the keys it stood in for")
 		assertEquals(100f, atRest(session, LATTICE_RIG_TURN).headWorldX, 1e-3f, "and the bone is on the cursor")
 		assertEquals(-100f, atRest(session, LATTICE_RIG_TURN).headWorldZ, 1e-3f)
+	}
+
+	/**
+	 * A session over the bone chain with its parameter off the default, the given bones selected, the last active, and
+	 * Pose mode entered: whole bones are posed, at a pose Object mode would refuse to move anything at.
+	 *
+	 * @param List<SelectionTarget> selected The bones to select.
+	 * @return EditorSession The session.
+	 */
+	private fun bonePosingSession(selected: List<SelectionTarget>): EditorSession {
+		val session = boneRigSession(selected)
+		session.commitPose(ParameterChange.SetValue(listOf(LATTICE_RIG_PARAMETER)), session.pose.value + mapOf(LATTICE_RIG_PARAMETER to 0.5f))
+		session.setMode(EditorMode.Pose)
+		assertTrue(session.selectsObjects, "a bone active poses bones")
+
+		return session
+	}
+
+	private fun drawn(session: EditorSession, boneId: DeformerId): BonePose = assertNotNull(bonePoseAt(session.model.value, session.pose.value, boneId, session.pendingDeformerForms.value), "$boneId is drawn")
+
+	/** While bones are posed a selection snap is a pose: the head lands on the cursor unkeyed, and no key moves. */
+	@Test
+	fun inPoseModeASelectionSnapPosesTheBone() {
+		val session = bonePosingSession(listOf(turn))
+		val modelBefore = session.model.value
+		val stepsBefore = session.historyView.value.steps.size
+		session.setCursor2d(100f, -100f)
+
+		handleObjectSnapRequest(session, SnapKind.SelectionToCursor, 1f)
+
+		assertSame(modelBefore, session.model.value, "the document is untouched")
+		assertEquals(stepsBefore + 1, session.historyView.value.steps.size, "one undo step")
+		assertEquals("change.pose.bone.move", session.historyView.value.steps.last().labelKey)
+		assertEquals(100f, drawn(session, LATTICE_RIG_TURN).headWorldX, 1e-3f, "the head is drawn on the cursor")
+		assertEquals(-100f, drawn(session, LATTICE_RIG_TURN).headWorldZ, 1e-3f)
+		assertEquals(100f, drawn(session, LATTICE_RIG_TIP).headWorldX, 1e-3f, "and the bone on its tail follows")
+
+		session.undo()
+		assertTrue(session.pendingDeformerForms.value.isEmpty, "undo takes the pose back")
+	}
+
+	/** A bone that already holds a pose keeps it unkeyed through a snap: the snap moves the pose it holds. */
+	@Test
+	fun inPoseModeASnapMovesTheHeldPoseAndKeepsItsTurn() {
+		val session = bonePosingSession(listOf(turn))
+		session.commitPendingDeformerForms(DeformerChange.PoseBone(listOf(LATTICE_RIG_TURN), MeshOperatorKind.Rotate), DeformerFormOverrides(pivots = mapOf(LATTICE_RIG_TURN to RotationPivotForm(30f, 20f, 45f, 1.5f))))
+		session.setCursor2d(-10f, 5f)
+
+		handleObjectSnapRequest(session, SnapKind.SelectionToCursor, 1f)
+
+		val held = assertNotNull(session.pendingDeformerForms.value.pivots[LATTICE_RIG_TURN], "the pose is still held, not cleared")
+		assertEquals(-10f, held.originX, 1e-3f, "with its head on the cursor")
+		assertEquals(-5f, held.originY, 1e-3f)
+		assertEquals(45f, held.angle, 1e-3f, "and the turn and the scale it had")
+		assertEquals(1.5f, held.scale, 1e-3f)
+	}
+
+	@Test
+	fun inPoseModeTheCursorSnapsReadThePosedBones() {
+		val session = bonePosingSession(listOf(turn, tip))
+		session.commitPendingDeformerForms(DeformerChange.PoseBone(listOf(LATTICE_RIG_TURN), MeshOperatorKind.Grab), DeformerFormOverrides(pivots = mapOf(LATTICE_RIG_TURN to RotationPivotForm(30f, 20f, 0f, 1f))))
+
+		handleObjectSnapRequest(session, SnapKind.CursorToSelected, 1f)
+		val selected = assertNotNull(session.cursor2d.value)
+		assertEquals(30f, selected.worldX, 1e-3f, "the bone that moves on its own, as it is drawn")
+		assertEquals(-20f, selected.worldZ, 1e-3f)
+
+		handleObjectSnapRequest(session, SnapKind.CursorToActive, 1f)
+		val active = assertNotNull(session.cursor2d.value)
+		assertEquals(30f, active.worldX, 1e-3f, "the active bone's own head, though it follows the other")
+		assertEquals(0f, active.worldZ, 1e-3f, "twenty up the bone it sits on")
 	}
 }

@@ -1,5 +1,6 @@
 package org.umamo.ui.viewport.viewport2d
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.MouseButton
@@ -7,17 +8,24 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.OperatorParameter
+import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.TransformPivotMode
 import org.umamo.edit.structure.duplicateSelectedObjects
 import org.umamo.edit.transform.TransformParameterKeys
 import org.umamo.edit.transform.beginObjectOperator
 import org.umamo.edit.withParameter
+import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
+import org.umamo.runtime.model.KeyformCell
+import org.umamo.runtime.model.KeyformGrid
+import org.umamo.runtime.model.WarpLatticeForm
 import org.umamo.ui.viewport.gizmo.LEFT_AREA
 import org.umamo.ui.viewport.gizmo.clickIn
 import org.umamo.ui.viewport.gizmo.moveIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -151,5 +159,44 @@ class ObjectWarpGestureTest {
 
 			assertEquals(10f, latticeRigRestWorld(session, DeformerId("body.001"))[0], 1e-3f, "the copy moved")
 			assertEquals(0f, latticeRigRestWorld(session, LATTICE_RIG_BODY)[0], 1e-3f, "the original stayed")
+		}
+
+	/**
+	 * The Active Element pivot is the active item's own centroid, also when that item follows a selected warp and so
+	 * is not one of the items the gesture moves.  The head warp sits in the body warp's far corner here, centered on
+	 * world (30, -30), so its centroid is not the body's.
+	 */
+	@Test
+	fun theActiveWarpsCentroidIsThePivotEvenWhenItFollowsASelectedWarp() =
+		runComposeUiTest {
+			val rig = latticeRigModel()
+			val corner = WarpLatticeForm(floatArrayOf(0.5f, 0.5f, 1f, 0.5f, 0.5f, 1f, 1f, 1f))
+			val model =
+				rig.copy(
+					deformers =
+						rig.deformers.map { deformer ->
+							val head = (deformer as? Deformer.Warp)?.takeIf { warp -> warp.id == LATTICE_RIG_HEAD } ?: return@map deformer
+							val grid = assertNotNull(head.geometryGrid)
+							head.copy(geometryGrid = KeyformGrid(grid.axes, grid.cells.map { cell -> KeyformCell(cell.coordinate, corner) }))
+						},
+				)
+			val selected = listOf(SelectionTarget.Deformer(LATTICE_RIG_BODY), SelectionTarget.Deformer(LATTICE_RIG_HEAD))
+			val session = EditorSession(model)
+			session.setSelection(Selection(selected.toSet(), selected.last()))
+			session.setPivotMode(TransformPivotMode.ActiveElement)
+			mountGizmoOverlays(session)
+
+			moveIn(LEFT_AREA, listOf(gestureStart))
+			session.beginObjectOperator(MeshOperatorKind.Rotate, LEFT_AREA)
+			waitForIdle()
+			moveIn(LEFT_AREA, listOf(Offset((gestureStart.x + tenUnitsRight.x) / 2f, gestureStart.y), tenUnitsRight))
+			clickIn(LEFT_AREA, tenUnitsRight)
+
+			val head = latticeRigRestWorld(session, LATTICE_RIG_HEAD)
+			val body = latticeRigRestWorld(session, LATTICE_RIG_BODY)
+			assertNotEquals(0f, body[0], "the body warp turned")
+			assertEquals(30f, (0 until 4).map { pointIndex -> head[pointIndex * 2] }.average().toFloat(), 1e-3f, "about the active warp's centroid, which stays where it was")
+			assertEquals(-30f, (0 until 4).map { pointIndex -> head[pointIndex * 2 + 1] }.average().toFloat(), 1e-3f)
+			assertNotEquals(20f, (0 until 4).map { pointIndex -> body[pointIndex * 2] }.average().toFloat(), "so the body warp's own centroid swings round it")
 		}
 }

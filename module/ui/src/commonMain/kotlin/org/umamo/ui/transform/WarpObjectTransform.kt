@@ -3,6 +3,7 @@ package org.umamo.ui.transform
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshChange
 import org.umamo.edit.MeshOperatorKind
+import org.umamo.edit.Pose
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.editOwnerOf
 import org.umamo.edit.mesh.MeshRestPositions
@@ -101,17 +102,37 @@ internal fun movedThroughParent(points: FloatArray, mapping: ParentSpaceMapping,
 }
 
 /**
- * The centroid of [active]'s own geometry among [geometries]: what an Object-mode transform's Active Element pivot and
- * a Snap to Active read.  Null when nothing is active or the active item is not among them.
+ * The centroid of [active]'s own geometry: what an Object-mode transform's Active Element pivot and a Snap to Active
+ * read.  It is the active item's centroid whether or not that item moves on its own: one inside a selected warp
+ * follows the warp and is still the pivot.
  *
+ * @param PuppetModel model The model.
+ * @param Pose pose The pose a drawable is captured at.
+ * @param ElementEditStage stage Where a lattice is captured.
  * @param SelectionTarget? active The object selection's active item.
- * @param List<OwnerWorldGeometry> geometries The captured drawables and lattices.
- * @return Pair<Float, Float>? The centroid, x and z, or null.
+ * @param List<OwnerWorldGeometry> captured The drawables and lattices the caller captured, which saves capturing one
+ *   again.
+ * @return Pair<Float, Float>? The centroid, x and z, or null when nothing is active or the active item has no mesh or
+ *   lattice to read: a part, a bone, or an item the pose hides.
  */
-internal fun activeObjectCentroid(active: SelectionTarget?, geometries: List<OwnerWorldGeometry>): Pair<Float, Float>? {
+internal fun activeObjectCentroid(
+	model: PuppetModel,
+	pose: Pose,
+	stage: ElementEditStage,
+	active: SelectionTarget?,
+	captured: List<OwnerWorldGeometry>,
+): Pair<Float, Float>? {
 	val activeOwner = editOwnerOf(active) ?: return null
+	val geometry =
+		captured.firstOrNull { geometry -> geometry.owner == activeOwner }
+			?: when (active) {
+				is SelectionTarget.Drawable -> captureDrawableWorlds(model, pose, listOf(active.id)).firstOrNull()
+				is SelectionTarget.Deformer -> captureLatticeWorld(model, active.id, stage)
+				is SelectionTarget.Part, null -> null
+			}
+			?: return null
 
-	return geometries.firstOrNull { geometry -> geometry.owner == activeOwner }?.let { geometry -> MeshTransforms.medianPivot(geometry.world, geometry.allIndices) }
+	return MeshTransforms.medianPivot(geometry.world, geometry.allIndices)
 }
 
 /**

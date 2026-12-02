@@ -2,6 +2,7 @@ package org.umamo.ui.viewport.viewport2d
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntSize
+import org.umamo.edit.DeformerChange
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ElementEditKind
@@ -14,6 +15,7 @@ import org.umamo.edit.eligibleTransformTargets
 import org.umamo.edit.mesh.MeshRestPositions
 import org.umamo.edit.mesh.MeshTopologyOps
 import org.umamo.edit.mesh.commitMeshTopology
+import org.umamo.edit.posedBoneTargets
 import org.umamo.edit.structure.selectableOf
 import org.umamo.edit.switchEditOwner
 import org.umamo.edit.switchOwnerTo
@@ -25,10 +27,12 @@ import org.umamo.render.ViewportCamera
 import org.umamo.runtime.eval.poseValueLookup
 import org.umamo.runtime.eval.warpDrawnAt
 import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.runtime.model.deformerChain
 import org.umamo.runtime.model.translationAffine
 import org.umamo.ui.transform.BoneMove
@@ -343,18 +347,27 @@ private fun snappedElementsWorld(
 	}
 
 /**
- * Executes the geometry-dependent Shift+S snaps for Object mode over the centroids of the items an Object-mode
- * transform moves ([eligibleTransformTargets]), a bone read and moved by its head, a selection move landing as one
- * undo step.  The grid snap rounds to the executing area's own grid, the lines that area draws.
+ * Executes the geometry-dependent Shift+S snaps over whole objects.  In Object mode they run over the centroids of the
+ * items an Object-mode transform moves ([eligibleTransformTargets]), a bone read and moved by its head, and a
+ * selection move lands in the document as one undo step.  While bones are posed they run over the posed bones
+ * instead, and a selection move is a pose ([handleBonePoseSnapRequest]).  The grid snap rounds to the executing
+ * area's own grid, the lines that area draws.
  *
  * @param EditorSession session The session owning the selection, cursor, and commits.
  * @param SnapKind kind The requested snap.
  * @param Float gridStep The executing area's grid snap increment in world units.
  */
 internal fun handleObjectSnapRequest(session: EditorSession, kind: SnapKind, gridStep: Float) {
+	if (session.mode.value == EditorMode.Pose) {
+		handleBonePoseSnapRequest(session, kind, gridStep)
+
+		return
+	}
+
 	val model = session.model.value
 	val pose = session.pose.value
-	val targets = eligibleTransformTargets(session.selection.value, model) ?: return
+	// A snap moves each item once, as a Grab does.
+	val targets = eligibleTransformTargets(session.selection.value, model, MeshOperatorKind.Grab, session.pivotMode.value) ?: return
 	// Per-drawable posed geometry, the same batched capture a transform freezes, and each warp's lattice and each
 	// bone as the viewport draws it: at the pose, with the pending forms in place.  An item with a hidden ancestor
 	// is dropped - the rest still snap.
@@ -370,7 +383,7 @@ internal fun handleObjectSnapRequest(session: EditorSession, kind: SnapKind, gri
 
 	val combined = MeshTransforms.combinedCentroid(owners.map { geometry -> geometry.world } + bones.values.map { bone -> floatArrayOf(bone.headWorldX, bone.headWorldZ) })
 	val active = session.selection.value.active
-	val activeCentroid = activeObjectCentroid(active, owners) ?: activeBoneHead(active, bones) ?: combined
+	val activeCentroid = activeObjectCentroid(model, pose, stage, active, owners) ?: activeBoneHead(model, stage, active, bones) ?: combined
 	val cursor = session.cursor2dOrWorldOrigin()
 
 	when (kind) {
@@ -407,9 +420,12 @@ internal fun handleObjectSnapRequest(session: EditorSession, kind: SnapKind, gri
 				restByDrawable[geometry.drawableId] = geometry.worldToRest(transformedWorld, allIndices)
 			}
 
+			// A warp's and a bone's keys are what an Object-mode snap moves, through the parent at rest.  So each is
+			// measured as the default pose draws it, and the keyed item lands on the target even when it holds a pose
+			// unkeyed; that pose stood in for keys that have now moved, and goes when the move lands.
 			val warpAffines = LinkedHashMap<DeformerId, FloatArray>(lattices.size)
 
-			for (lattice in lattices) {
+			for (lattice in captureLatticeWorlds(model, lattices.map { captured -> captured.deformerId })) {
 				val (deltaX, deltaY) = snap.deltaFrom(MeshTransforms.medianPivot(lattice.world, lattice.allIndices))
 
 				if (deltaX != 0f || deltaY != 0f) {
@@ -417,8 +433,6 @@ internal fun handleObjectSnapRequest(session: EditorSession, kind: SnapKind, gri
 				}
 			}
 
-			// A bone's keys are what a snap moves, through its parent at rest as a warp's are.  So it is measured as the
-			// default pose draws it, and the keyed bone lands on the target even when it holds a pose unkeyed.
 			val restBones = captureBonePoses(model, bones.keys)
 			val boneMoves = LinkedHashMap<DeformerId, BoneMove>(restBones.size)
 
@@ -436,7 +450,57 @@ internal fun handleObjectSnapRequest(session: EditorSession, kind: SnapKind, gri
 }
 
 /**
- * One Object-mode selection snap's targets, which every item's translation is measured to.
+ * Executes the Shift+S snaps while whole bones are posed, over the heads of the bones a Pose-mode Grab would move
+ * ([posedBoneTargets]), each read as the viewport draws it.  A selection snap poses each bone with its head on the
+ * target, as a Grab that ended there: one undo step, held unkeyed over whatever pose the bone already held, with the
+ * document untouched.
+ *
+ * @param EditorSession session The session, in Pose mode with whole bones selected.
+ * @param SnapKind kind The requested snap.
+ * @param Float gridStep The executing area's grid snap increment in world units.
+ */
+private fun handleBonePoseSnapRequest(session: EditorSession, kind: SnapKind, gridStep: Float) {
+	val model = session.model.value
+	val stage = session.elementEditStage()
+	val boneIds = posedBoneTargets(session.selection.value, model, model.poseValueLookup(stage.pose), MeshOperatorKind.Grab, session.pivotMode.value)
+	val bones = captureBonePoses(model, boneIds, stage)
+
+	if (bones.isEmpty()) {
+		return
+	}
+
+	val combined = MeshTransforms.combinedCentroid(bones.values.map { bone -> floatArrayOf(bone.headWorldX, bone.headWorldZ) })
+	val activeHead = activeBoneHead(model, stage, session.selection.value.active, bones) ?: combined
+	val cursor = session.cursor2dOrWorldOrigin()
+
+	when (kind) {
+		SnapKind.CursorToSelected -> {
+			session.setCursor2d(combined.first, combined.second)
+		}
+
+		SnapKind.CursorToActive -> {
+			session.setCursor2d(activeHead.first, activeHead.second)
+		}
+
+		else -> {
+			val snap = ObjectSnap(kind, model, gridStep, cursor.worldX to cursor.worldZ, activeHead, combined)
+			val pivots = LinkedHashMap<DeformerId, RotationPivotForm>(bones.size)
+
+			for ((boneId, bone) in bones) {
+				val (deltaX, deltaZ) = snap.deltaFrom(bone.headWorldX to bone.headWorldZ)
+
+				if (deltaX != 0f || deltaZ != 0f) {
+					bone.posedAt(bone.headWorldX + deltaX, bone.headWorldZ + deltaZ, turnDegrees = 0f, scaleFactor = 1f)?.let { pivot -> pivots[boneId] = pivot }
+				}
+			}
+
+			session.commitPendingDeformerForms(DeformerChange.PoseBone(pivots.keys.toList(), MeshOperatorKind.Grab), DeformerFormOverrides(pivots = pivots))
+		}
+	}
+}
+
+/**
+ * One whole-object selection snap's targets, which every item's translation is measured to.
  *
  * @property SnapKind kind The requested selection snap.
  * @property PuppetModel model The model, whose grid a grid snap rounds to.

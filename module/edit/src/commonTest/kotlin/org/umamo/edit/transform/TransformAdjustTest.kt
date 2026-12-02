@@ -152,6 +152,21 @@ class TransformAdjustTest {
 		assertEquals(0.25f, slideParameters(0.25f).float(TransformParameterKeys.SLIDE_FACTOR))
 	}
 
+	/** A Scale that moved a whole bone is one number: its pair says so, and only its pair. */
+	@Test
+	fun aUniformScaleMarksItsPairAsOneNumber() {
+		val gesture = parameters(factorX = 1.5f, factorY = 1.5f)
+
+		val uniformRows = transformParameters(MeshOperatorKind.Scale, gesture, TransformRowSpace.World, proportional = null, scalesUniformly = true)
+		assertEquals(listOf(true, false), uniformRows.map { row -> (row as OperatorParameter.FloatParameter).uniformWithPartner }, "the first row speaks for the pair")
+		assertEquals(listOf(TransformParameterKeys.SCALE_Z, null), uniformRows.map { row -> (row as OperatorParameter.FloatParameter).ratioPartnerKey })
+
+		val freeRows = transformParameters(MeshOperatorKind.Scale, gesture, TransformRowSpace.World, proportional = null)
+		assertTrue(freeRows.none { row -> (row as OperatorParameter.FloatParameter).uniformWithPartner }, "any other Scale keeps its two factors apart")
+		val grabRows = transformParameters(MeshOperatorKind.Grab, gesture, TransformRowSpace.World, proportional = null, scalesUniformly = true)
+		assertTrue(grabRows.none { row -> (row as OperatorParameter.FloatParameter).uniformWithPartner }, "and a Grab's rows are never one number")
+	}
+
 	@Test
 	fun proportionalRowsFollowTheGestureAndReadBackAsAState() {
 		val gesture = parameters(deltaX = 1f)

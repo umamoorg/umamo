@@ -69,15 +69,28 @@ internal fun boneHeadSources(poseById: Map<DeformerId, BonePose>): List<ModalCap
 	poseById.map { (boneId, bone) -> ModalCaptureSource(ElementOwner.Bone(boneId), floatArrayOf(bone.headWorldX, bone.headWorldZ), ElementTopology.unconnected(1), HEAD_ALONE) }
 
 /**
- * The head of the bone [active] names among [poseById]: what a whole-bone transform's Active Element pivot and a Snap
- * to Active read.  Null when nothing is active or the active item is not one of the captured bones.
+ * The head of the bone [active] names, as [stage] draws it: what a whole-bone transform's Active Element pivot and a
+ * Snap to Active read.  It is the active bone's head whether or not that bone moves on its own: one under a selected
+ * bone follows it and is still the pivot.
  *
+ * @param PuppetModel model The model.
+ * @param ElementEditStage stage Where the gesture captures its bones.
  * @param SelectionTarget? active The object selection's active item.
- * @param Map<DeformerId, BonePose> poseById The captured bones.
- * @return Pair<Float, Float>? The head, x and z, or null.
+ * @param Map<DeformerId, BonePose> captured The bones the gesture captured at [stage], which saves baking one again.
+ * @return Pair<Float, Float>? The head, x and z, or null when nothing is active or the active item is no bone the
+ *   stage draws.
  */
-internal fun activeBoneHead(active: SelectionTarget?, poseById: Map<DeformerId, BonePose>): Pair<Float, Float>? =
-	(active as? SelectionTarget.Deformer)?.let { target -> poseById[target.id] }?.let { bone -> bone.headWorldX to bone.headWorldZ }
+internal fun activeBoneHead(
+	model: PuppetModel,
+	stage: ElementEditStage,
+	active: SelectionTarget?,
+	captured: Map<DeformerId, BonePose>,
+): Pair<Float, Float>? {
+	val boneId = (active as? SelectionTarget.Deformer)?.id ?: return null
+	val bone = captured[boneId] ?: captureBonePoses(model, listOf(boneId), stage)[boneId] ?: return null
+
+	return bone.headWorldX to bone.headWorldZ
+}
 
 /**
  * [bone] moved as a whole by [move], which holds the bone as the default pose draws it.  The origin of every pivot it
@@ -110,9 +123,10 @@ internal fun landedBone(bone: Deformer.Rotation, move: BoneMove): Deformer.Rotat
 }
 
 /**
- * This model with every bone in [moveById] moved as a whole ([landedBone]).  The bones must not nest, and none may
- * sit under a warp that moves too - an Object-mode transform moves only the outermost selected items - so each one
- * maps through a parent that stays put.
+ * This model with every bone in [moveById] moved as a whole ([landedBone]).  Each one maps through its parent as the
+ * model has it, so a bone here must not sit under a bone or a warp that moves too: an Object-mode transform moves
+ * only the outermost selected items.  A turn of every bone about its own head is the one move that may nest, since it
+ * leaves each bone's default-pose head where its parent has it and so reads nothing its parent's own turn changes.
  *
  * @param Map<DeformerId, BoneMove> moveById Each moved bone's move, with the bone captured at the default pose.
  * @return PuppetModel The model with the bones moved; the same instance when none could be.

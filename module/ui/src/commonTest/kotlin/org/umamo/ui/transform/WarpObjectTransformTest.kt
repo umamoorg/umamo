@@ -1,5 +1,7 @@
 package org.umamo.ui.transform
 
+import org.umamo.edit.SelectionTarget
+import org.umamo.edit.transform.MeshTransforms
 import org.umamo.render.eval.warpLatticeAt
 import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.BlendShapeBinding
@@ -27,6 +29,7 @@ import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -223,5 +226,25 @@ class WarpObjectTransformTest {
 			val committed = assertNotNull(warpLatticeAt(before.withDeformersReplaced(mapOf(warpId to landed)), emptyMap(), warpId)).world
 			assertArrayNear(committed, previewed, 0f, "$warpId: the override draws the landed lattice")
 		}
+	}
+
+	/**
+	 * The Active Element pivot reads the active item itself, so an item the gesture did not capture - one that
+	 * follows a selected warp - still gives its own centroid.
+	 */
+	@Test
+	fun theActivePivotReadsAnItemTheGestureDidNotCapture() {
+		val model = model()
+		val art = captureDrawableWorlds(model, emptyMap(), listOf(inner)).single()
+		val lattice = assertNotNull(captureLatticeWorld(model, nested))
+
+		val artPivot = assertNotNull(activeObjectCentroid(model, emptyMap(), ElementEditStage.Rest, SelectionTarget.Drawable(inner), captured = emptyList()), "art inside a warp")
+		val warpPivot = assertNotNull(activeObjectCentroid(model, emptyMap(), ElementEditStage.Rest, SelectionTarget.Deformer(nested), captured = emptyList()), "a warp inside a warp")
+
+		assertEquals(MeshTransforms.medianPivot(art.world, art.allIndices), artPivot)
+		assertEquals(MeshTransforms.medianPivot(lattice.world, lattice.allIndices), warpPivot)
+		assertEquals(artPivot, activeObjectCentroid(model, emptyMap(), ElementEditStage.Rest, SelectionTarget.Drawable(inner), captured = listOf(art)), "a captured item reads the same")
+		assertNull(activeObjectCentroid(model, emptyMap(), ElementEditStage.Rest, SelectionTarget.Deformer(pivot), captured = emptyList()), "a bone has no lattice: its head is read elsewhere")
+		assertNull(activeObjectCentroid(model, emptyMap(), ElementEditStage.Rest, active = null, captured = emptyList()))
 	}
 }
