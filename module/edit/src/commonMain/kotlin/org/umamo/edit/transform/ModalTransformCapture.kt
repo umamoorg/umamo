@@ -1,5 +1,6 @@
 package org.umamo.edit.transform
 
+import org.umamo.edit.BONE_HEAD_VERTEX
 import org.umamo.edit.ElementTopology
 import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.ProportionalEditState
@@ -174,7 +175,9 @@ class PivotResolution internal constructor(
 /**
  * Resolves the anchor and each moving source's pivot groups per the active [pivotMode]: one shared group per source
  * about the anchor, or under Individual Origins one group per connectivity island (or per whole source) about its own
- * centroid.  What differs between the callers arrives pre-resolved as [activeAnchor] and [cursorAnchor].
+ * centroid.  A bone's own origin is its head, whichever of its points move: a tail turned or scaled about Individual
+ * Origins swings and stretches from the head it hangs on.  What differs between the callers arrives pre-resolved as
+ * [activeAnchor] and [cursorAnchor].
  *
  * @param List<ModalCaptureSource> sources The meshes offered, their positions in one shared space.
  * @param TransformPivotMode pivotMode The active pivot mode (which anchor, and single vs per-island groups).
@@ -225,6 +228,10 @@ fun resolvePivotGroups(
 	for (source in moving) {
 		groupsByOwner[source.owner] =
 			when {
+				pivotMode == TransformPivotMode.IndividualOrigins && source.owner is ElementOwner.Bone -> {
+					TransformPivots.sharedGroup(source.coveredIndices, source.positions[BONE_HEAD_VERTEX * 2], source.positions[BONE_HEAD_VERTEX * 2 + 1])
+				}
+
 				pivotMode == TransformPivotMode.IndividualOrigins && individualOriginScope == IndividualOriginScope.ConnectivityIsland -> {
 					TransformPivots.islandGroups(source.positions, source.coveredIndices, source.topology)
 				}

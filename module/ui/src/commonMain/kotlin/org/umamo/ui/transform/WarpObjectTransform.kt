@@ -122,7 +122,7 @@ internal fun activeObjectCentroid(
 	active: SelectionTarget?,
 	captured: List<OwnerWorldGeometry>,
 ): Pair<Float, Float>? {
-	val activeOwner = editOwnerOf(active) ?: return null
+	val activeOwner = model.editOwnerOf(active) ?: return null
 	val geometry =
 		captured.firstOrNull { geometry -> geometry.owner == activeOwner }
 			?: when (active) {

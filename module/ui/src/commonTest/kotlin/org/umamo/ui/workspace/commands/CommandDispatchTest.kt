@@ -37,6 +37,10 @@ import org.umamo.ui.viewport.CameraController
 import org.umamo.ui.viewport.GridConfig
 import org.umamo.ui.viewport.OverlaySurface
 import org.umamo.ui.viewport.ViewportOverlayState
+import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_BODY
+import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_TURN
+import org.umamo.ui.viewport.viewport2d.latticeRigModelWithBoneChain
+import org.umamo.ui.viewport.viewport2d.latticeRigSession
 import org.umamo.ui.workspace.AreaCameraHub
 import org.umamo.ui.workspace.AreaOverlayHub
 import org.umamo.ui.workspace.AreaToolbarHub
@@ -52,6 +56,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
@@ -339,6 +344,48 @@ class CommandDispatchTest {
 
 		assertEquals(MeshOperatorKind.Grab, session.activeObjectOperator.value?.kind)
 		assertEquals(viewportArea, session.activeObjectOperator.value?.areaId)
+	}
+
+	/** Shift+D in Edit mode copies the selected elements and grabs the copies, so they pull away under the pointer. */
+	@Test
+	fun editDuplicateGrabsItsCopies() {
+		val session = session(EditorMode.Edit)
+		session.selectAllMeshElements()
+		val before = session.model.value
+		val commands = topologyCommands(session, routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D)), SessionAvailability(session))
+
+		commands.run("mesh.duplicate")
+
+		assertTrue(session.model.value !== before, "the copies were made")
+		assertEquals(ActiveOperator(MeshOperatorKind.Grab, viewportArea), session.activeMeshOperator.value)
+	}
+
+	/**
+	 * Shift+D over points that cannot be copied, a bone's or a lattice's, refuses with its notice and grabs nothing:
+	 * with no copies to pull away, a Grab there would move the points themselves.
+	 */
+	@Test
+	fun aRefusedDuplicateGrabsNothing() {
+		val overViewport = routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D))
+		val turn = SelectionTarget.Deformer(LATTICE_RIG_TURN)
+		val bones = EditorSession(latticeRigModelWithBoneChain())
+		bones.setSelection(Selection(setOf(turn), turn))
+		bones.setMode(EditorMode.Edit)
+		assertTrue(bones.meshSelection.value.editsBones)
+		val lattices = latticeRigSession(listOf(SelectionTarget.Deformer(LATTICE_RIG_BODY)))
+		lattices.setMode(EditorMode.Edit)
+		assertTrue(lattices.meshSelection.value.editsLattices)
+
+		for ((session, notice) in listOf(bones to "notice.edit.boneTopologyFixed", lattices to "notice.edit.latticeTopologyFixed")) {
+			session.selectAllMeshElements()
+			val before = session.model.value
+
+			topologyCommands(session, overViewport, SessionAvailability(session)).run("mesh.duplicate")
+
+			assertEquals(notice, session.notice.value?.messageKey)
+			assertSame(before, session.model.value, "nothing was copied")
+			assertNull(session.activeMeshOperator.value, "so there is nothing to grab")
+		}
 	}
 
 	/**
@@ -800,7 +847,9 @@ class CommandDispatchTest {
 	/**
 	 * While bones are posed, G reaches the whole-object operator and latches over the selected bone, the commands
 	 * that act on elements do not apply, and of the key-type choices the bone's applies where the lattice's does not.
-	 * Switching the item being edited still applies: it is how a lattice is reached from there.
+	 * Switching the item being edited still applies: it is how a lattice is reached from there.  While a bone is
+	 * edited, G reaches the element operator over its points, and the select modes and proportional editing do not
+	 * apply.
 	 */
 	@Test
 	fun transformsAndKeyTypesFollowWhatIsPosed() {
@@ -844,5 +893,17 @@ class CommandDispatchTest {
 
 		session.setMode(EditorMode.Object)
 		assertFalse(applies("keyform.insert.bone"), "outside Pose mode no bone is posed")
+
+		session.setMode(EditorMode.Edit)
+		assertTrue(session.meshSelection.value.editsBones, "Tab on the bone edits its head and its tail")
+		assertFalse(
+			listOf("mesh.selectMode.vertex", "mesh.selectMode.edge", "mesh.selectMode.face", "mesh.proportional.toggle").any(::applies),
+			"a bone selects by its points alone and takes no halo",
+		)
+		assertTrue(applies("mesh.selectLinked"), "its two points are linked by the bone")
+		session.selectAllMeshElements()
+		commands.run("mesh.grab")
+		assertEquals(ActiveOperator(MeshOperatorKind.Grab, viewportArea), session.activeMeshOperator.value, "G moves its points")
+		assertNull(session.activeObjectOperator.value)
 	}
 }

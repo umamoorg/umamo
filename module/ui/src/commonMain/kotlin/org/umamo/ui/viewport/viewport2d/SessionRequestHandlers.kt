@@ -36,6 +36,7 @@ import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.runtime.model.deformerChain
 import org.umamo.runtime.model.translationAffine
 import org.umamo.ui.transform.BoneMove
+import org.umamo.ui.transform.BoneWorldGeometry
 import org.umamo.ui.transform.DrawableWorldGeometry
 import org.umamo.ui.transform.ElementEditStage
 import org.umamo.ui.transform.LatticeWorldGeometry
@@ -277,13 +278,21 @@ internal fun handleEditSnapRequest(
 				outcomes.add(geometry.outcomeOf(snappedElementsWorld(kind, geometry.world, covered, cursor.worldX to cursor.worldZ, medianX to medianY, activeMedian, model, gridStep), covered))
 
 				when (geometry) {
-					is DrawableWorldGeometry -> movedIndicesByDrawable[geometry.drawableId] = covered.toList()
-					is LatticeWorldGeometry -> latticeMoved[geometry.deformerId] = covered
+					is DrawableWorldGeometry -> {
+						movedIndicesByDrawable[geometry.drawableId] = covered.toList()
+					}
+
+					is LatticeWorldGeometry -> {
+						latticeMoved[geometry.deformerId] = covered
+					}
+
+					// A bone's moved points are its outcome, and its landing reads nothing else.
+					is BoneWorldGeometry -> {}
 				}
 			}
 
 			// A snap relocates geometry without scaling or turning it, so it files under the move label; its lattices
-			// land at the stage they were captured at, as a finished Grab's do.
+			// land at the stage they were captured at and its bones at rest, as a finished Grab's do.
 			session.commitDrive(foldDrive(model, outcomes, latticeMoved, stage), stage, ElementEditKind.Grab, movedIndicesByDrawable)
 		}
 	}

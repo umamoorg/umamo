@@ -260,6 +260,28 @@ class EditMedianPanelTest {
 			onNodeWithText("30.0").assertExists()
 		}
 
+	/**
+	 * A parameter scrub moves the panel's numbers with each frame, before the release commits the pose: the point's
+	 * depth runs from the rest pose's 26 to the second key's 40.
+	 */
+	@Test
+	fun theFieldsFollowAParameterScrub() =
+		runComposeUiTest {
+			val session = deepPoseSession()
+			val fixture = mountWithSidebar(session)
+			val committed = session.pose.value
+			onNodeWithText("26.0").assertExists()
+			onAllNodesWithText("40.0").assertCountEquals(1)
+
+			runOnIdle { fixture.liveParamsHandle.preview(LATTICE_RIG_PARAMETER, 1f) }
+			waitForIdle()
+
+			// The point's Position X is 40 at every pose; its depth joins it there.
+			onAllNodesWithText("40.0").assertCountEquals(2)
+			onAllNodesWithText("26.0").assertCountEquals(0)
+			assertEquals(committed, session.pose.value, "the scrub has committed nothing yet")
+		}
+
 	/** A mesh's vertices carry no depth, so their median has no Depth row. */
 	@Test
 	fun aMeshHasNoDepthRow() =

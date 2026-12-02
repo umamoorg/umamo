@@ -149,7 +149,6 @@ class LatticeEditEntryTest {
 			listOf(
 				bare to "notice.edit.warpHasNoLattice",
 				offRest to "notice.edit.warpHiddenAtRest",
-				turn to "notice.edit.rotationNotEditable",
 			)
 
 		for ((deformerId, reason) in cases) {

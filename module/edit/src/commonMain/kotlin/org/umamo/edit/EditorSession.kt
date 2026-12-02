@@ -717,7 +717,7 @@ class EditorSession private constructor(
 			return
 		}
 
-		elementMemory.rememberActiveOwnerOf(selection)
+		elementMemory.rememberActiveOwnerOf(mutableModel.value, selection)
 		commitStep(EditorStateChange.SelectionChanged, selection = selection)
 	}
 
@@ -812,7 +812,8 @@ class EditorSession private constructor(
 
 		// The select tool is shared with Object mode, so a tool armed before the switch must not drive the element overlay.
 		latches.clearTransient(clearViewportGesture = true)
-		val selectMode = mutableMeshSelection.value.selectMode
+		// The session keeps the select mode it had, except over bones, which select by their points.
+		val selectMode = seed?.session?.selectModeFor(mutableMeshSelection.value.selectMode) ?: mutableMeshSelection.value.selectMode
 		elementMemory.stash(mutableMeshSelection.value)
 		val newSelection = seed?.selectionOver(mutableSelection.value) ?: mutableSelection.value
 		val newMeshSelection = seed?.let { opened -> elementMemory.restore(opened.session.copy(selectMode = selectMode), model) } ?: MeshSelection(selectMode = selectMode)
@@ -1038,7 +1039,7 @@ class EditorSession private constructor(
 		mutableAdjustableOperation.value = null
 		lastBaseSnapshot = null
 		// The remembered owner tracks whatever was most recently shown active, undo/redo included.
-		elementMemory.rememberActiveOwnerOf(snapshot.selection)
+		elementMemory.rememberActiveOwnerOf(snapshot.model, snapshot.selection)
 		// An undo / redo ends any in-flight gesture or armed tool, regardless of the restored mode: the select
 		// tool and its overlays are shared across modes, so a tool armed in one mode must not survive a restore
 		// into a snapshot of the other and drive the wrong overlay.  Cleared BEFORE the flows publish, so the

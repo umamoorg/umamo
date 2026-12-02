@@ -4,7 +4,6 @@ import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshChange
 import org.umamo.edit.MeshOperatorKind
-import org.umamo.edit.Pose
 import org.umamo.edit.mesh.commitObjectTransform
 import org.umamo.edit.transform.MeshBounds
 import org.umamo.edit.transform.boundsScaleFactors
@@ -23,19 +22,22 @@ import org.umamo.runtime.model.translationAffine
  */
 
 /**
- * Resolves the world bounds of warp [id]'s lattice at [pose] - what the Transform rows show.
+ * Resolves the world bounds of warp [id]'s lattice where the viewport shows it - what the Transform rows show.
  *
  * @param PuppetModel model The document model.
- * @param Pose pose The shown pose (EditorMode.shownPose): the rig's pose, or the rest pose in Edit mode.
+ * @param ShownPlacement shown Where the rig is shown: its pose, or the rest pose in Edit mode, with the forms shown
+ *   in place of deformers' keys.
  * @param DeformerId id The warp to measure.
  * @param EditorMode mode The editor mode.
  * @return ItemWorldTransform? The bounds and their editability ([writesWholeObjects]), or null when the pose does not
  *   draw the warp.
  */
-internal fun warpWorldTransform(model: PuppetModel, pose: Pose, id: DeformerId, mode: EditorMode): ItemWorldTransform? {
-	val lattice = warpLatticeAt(model, pose, id) ?: return null
+internal fun warpWorldTransform(model: PuppetModel, shown: ShownPlacement, id: DeformerId, mode: EditorMode): ItemWorldTransform? {
+	val lattice = warpLatticeAt(model, shown.pose, id, shown.forms) ?: return null
 
-	return ItemWorldTransform(meshBounds(lattice.world), editable = writesWholeObjects(model, pose, mode))
+	// A lattice the warp itself holds unkeyed does not stop a write, which moves its keys and gives the pose up as an
+	// Object-mode gesture does; one held above it does.
+	return ItemWorldTransform(meshBounds(lattice.world), editable = writesWholeObjects(model, shown, mode, model.deformerById[id]?.parent))
 }
 
 /**
@@ -52,14 +54,14 @@ private class WarpTransformPlan(val lattice: LatticeWorldGeometry, val moved: Pu
  * [affineFor] has nothing to move.
  *
  * @param PuppetModel model The document model.
- * @param Pose pose The shown pose.
+ * @param ShownPlacement shown Where the rig is shown.
  * @param EditorMode mode The editor mode.
  * @param DeformerId id The warp.
  * @param Function affineFor The world affine for the lattice's bounds, or null for no move.
  * @return WarpTransformPlan? The plan, or null when the edit is refused or a no-op.
  */
-private fun planWarpTransform(model: PuppetModel, pose: Pose, mode: EditorMode, id: DeformerId, affineFor: (MeshBounds) -> FloatArray?): WarpTransformPlan? {
-	if (!writesWholeObjects(model, pose, mode)) {
+private fun planWarpTransform(model: PuppetModel, shown: ShownPlacement, mode: EditorMode, id: DeformerId, affineFor: (MeshBounds) -> FloatArray?): WarpTransformPlan? {
+	if (!writesWholeObjects(model, shown, mode, model.deformerById[id]?.parent)) {
 		return null
 	}
 
@@ -115,7 +117,7 @@ private fun resizingAffine(bounds: MeshBounds, width: Float, height: Float): Flo
  * @return LatticeWorldGeometry? The lattice the move was planned against, or null when it was refused.
  */
 internal fun EditorSession.setWarpWorldCenter(id: DeformerId, centerX: Float, centerZ: Float): LatticeWorldGeometry? {
-	val plan = planWarpTransform(model.value, shownPose, mode.value, id) { bounds -> centeringAffine(bounds, centerX, centerZ) } ?: return null
+	val plan = planWarpTransform(model.value, shownPlacement(), mode.value, id) { bounds -> centeringAffine(bounds, centerX, centerZ) } ?: return null
 	commitObjectTransform(MeshChange.TransformObjects(emptyList(), MeshOperatorKind.Grab, listOf(id)), plan.moved)
 
 	return plan.lattice
@@ -130,7 +132,7 @@ internal fun EditorSession.setWarpWorldCenter(id: DeformerId, centerX: Float, ce
  * @return PuppetModel? The previewed model, or null when the move would record nothing.
  */
 internal fun EditorSession.previewWarpWorldCenter(id: DeformerId, centerX: Float, centerZ: Float): PuppetModel? =
-	planWarpTransform(model.value, shownPose, mode.value, id) { bounds -> centeringAffine(bounds, centerX, centerZ) }?.moved
+	planWarpTransform(model.value, shownPlacement(), mode.value, id) { bounds -> centeringAffine(bounds, centerX, centerZ) }?.moved
 
 /**
  * Scales warp [id] as a whole about its lattice's world bounds center so the extents become ([width], [height]) -
@@ -143,7 +145,7 @@ internal fun EditorSession.previewWarpWorldCenter(id: DeformerId, centerX: Float
  * @return LatticeWorldGeometry? The lattice the resize was planned against, or null when it was refused.
  */
 internal fun EditorSession.setWarpWorldSize(id: DeformerId, width: Float, height: Float): LatticeWorldGeometry? {
-	val plan = planWarpTransform(model.value, shownPose, mode.value, id) { bounds -> resizingAffine(bounds, width, height) } ?: return null
+	val plan = planWarpTransform(model.value, shownPlacement(), mode.value, id) { bounds -> resizingAffine(bounds, width, height) } ?: return null
 	// Scale, though no modal operator ran: the kind names what the transform WAS, not how it was driven.
 	commitObjectTransform(MeshChange.TransformObjects(emptyList(), MeshOperatorKind.Scale, listOf(id)), plan.moved)
 
@@ -159,4 +161,4 @@ internal fun EditorSession.setWarpWorldSize(id: DeformerId, width: Float, height
  * @return PuppetModel? The previewed model, or null when the resize would record nothing.
  */
 internal fun EditorSession.previewWarpWorldSize(id: DeformerId, width: Float, height: Float): PuppetModel? =
-	planWarpTransform(model.value, shownPose, mode.value, id) { bounds -> resizingAffine(bounds, width, height) }?.moved
+	planWarpTransform(model.value, shownPlacement(), mode.value, id) { bounds -> resizingAffine(bounds, width, height) }?.moved

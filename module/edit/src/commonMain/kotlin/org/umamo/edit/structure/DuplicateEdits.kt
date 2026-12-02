@@ -205,7 +205,7 @@ fun EditorSession.duplicateSelectedObjects(): List<SelectionTarget> {
 			else -> null
 		} ?: copies.last()
 	val newSelection = Selection(copies.toSet(), activeCopy)
-	elementMemory.rememberActiveOwnerOf(newSelection)
+	elementMemory.rememberActiveOwnerOf(newModel, newSelection)
 	commitStep(DrawableChange.Duplicate(drawableCopies.values.toList(), warpCopies.values.toList()), model = newModel, selection = newSelection)
 
 	return copies
