@@ -7,7 +7,15 @@ Umamo is early alpha.
 (Unreleased changes)
 
 ### Added
-* Format: UMA now stores the depth of each warp lattice point so depth rotations and To Shape build on earlier ones.  CMO3 and MOC3 export flatten it to 2D with an export notice.
+
+### Changed
+
+### Fixed
+
+## 0.6.0 - 2026-12-03
+
+### Added
+* Format: UMA now stores the depth of each warp lattice point so that the Depth Rotation and To Shape tools can understand 3D depth.
 * Internationalization: 简体中文/Simplified Chinese and 繁體中文/Traditional Chinese are now available as partial translations.
 * Internationalization: Bahasa Indonesia/Indonesian are now available thanks to Karkovb and ARS.
 * Keyform Sheet, Parameters: Hold control while scrubbing to snap to keys.
@@ -15,11 +23,11 @@ Umamo is early alpha.
 * Keymap: A command can now be bound to more than one shortcut.
 * Operation Strip: Grabbing lattice points now has a Move Depth option.
 * Outliner: Deformers now have a visibility toggle.
-* Parameters: A parameter's context menu has a Control submenu to override the preference with a slider, dial, pad, or two dials.  The choice is saved with the puppet.
+* Parameters: A parameter's context menu has a Control submenu to override the preference with a slider, dial, pad, or two dials.
 * Parameters: Dragging a repeating parameter's slider or 2D pad past an end wraps the pointer around to the other end.
-* Parameters: Each parameter can now hold a note, written in its range editor.  Notes are kept in UMA and CMO3.
-* Parameters: Repeat - A parameter can be set to repeat so that going past one end of its range wraps around to the other.
-* Parameters: Repeating parameters show a circular dial and draw in their own accent color.  Preferences -> Interface -> Repeating Parameter Control switches them back to a slider and 2D pad.
+* Parameters: Each parameter can now hold a note and now handles the parameter description field from CMO3.
+* Parameters: Repeating parameters have been implemented.
+* Parameters: Repeating parameters show a circular dial and draw in their own accent color.
 * Parameters: The 2D pad shows its parameters' keys as lines and pips, and holding control while dragging snaps to them.
 * Pose Mode: 3D Depth Rotation - The ability to change the lattice surface shape between unchanged, flat, cylinder, or sphere.
 * Pose Mode: 3D Depth Rotation - The ability to set the Y axis depth forwards or backwards to set the Y origin of a warp lattice rotation.
@@ -35,6 +43,7 @@ Umamo is early alpha.
 * UI: When opening, saving, importing, or exporting the cursor will now show a busy hourglass.
 
 ### Changed
+* Internationalization: 한국어/Korean translation has been updated.
 * Keyform Sheet: A collapsed group's summary mark is drawn half filled when only some of the keys under it are selected.
 * Keymap: (BREAKING CHANGE) Custom keybindings are now stored per command.  Keybindings customized in 0.5.0 and earlier are reset to the preset and need to be set again.
 * Parameters: Scrubbing a parameter's number field now previews the pose live.
