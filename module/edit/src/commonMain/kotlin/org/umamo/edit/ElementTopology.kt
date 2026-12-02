@@ -8,7 +8,6 @@ import org.umamo.runtime.model.WarpLatticeLayout
 import org.umamo.runtime.model.latticeLayout
 import org.umamo.runtime.model.meshOf
 
-
 /** The vertex of a bone's topology that is its head. */
 const val BONE_HEAD_VERTEX = 0
 

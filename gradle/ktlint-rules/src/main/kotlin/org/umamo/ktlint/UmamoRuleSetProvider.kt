@@ -28,6 +28,7 @@ public class UmamoRuleSetProvider : RuleSetProviderV3(RuleSetId(UMAMO_RULE_SET_I
 			RuleProvider { NoCommandOutsideTablesRule() },
 			RuleProvider { NoCommandTableExportRule() },
 			RuleProvider { NoCommentEmphasisRule() },
+			RuleProvider { NoCommittedPoseInDisplayRule() },
 			RuleProvider { NoFullyQualifiedNameRule() },
 			RuleProvider { NoHandBuiltCommandRowRule() },
 			RuleProvider { NoMainDispatcherRule() },

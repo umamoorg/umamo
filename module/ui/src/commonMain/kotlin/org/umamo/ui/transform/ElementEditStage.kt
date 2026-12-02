@@ -73,6 +73,10 @@ internal fun EditorSession.elementEditStage(): ElementEditStage = elementEditSta
  * The stage [session] edits at ([elementEditStageOf]), collected so a change of its mode, pose, or pending forms
  * recomposes the caller, and remembered so every reader in one composition agrees on the same instance.
  *
+ * The pose is the one the session committed, which a parameter scrub leaves alone until its release: the viewport's
+ * overlays capture a gesture here, and a scrub must not recompose them with every frame.  A panel that shows
+ * numbers measures where the viewport shows the rig instead (rememberShownEditStage beside the session's locals).
+ *
  * @param EditorSession session The session.
  * @return ElementEditStage The stage.
  */

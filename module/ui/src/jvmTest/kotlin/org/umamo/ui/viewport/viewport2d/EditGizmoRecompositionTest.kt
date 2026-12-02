@@ -3,6 +3,7 @@ package org.umamo.ui.viewport.viewport2d
 import androidx.compose.runtime.InternalComposeTracingApi
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ExperimentalTestApi
+import org.umamo.edit.EditorMode
 import org.umamo.edit.MeshElement
 import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.ProportionalEditState
@@ -19,6 +20,7 @@ import org.umamo.ui.viewport.gizmo.moveIn
 import org.umamo.ui.viewport.gizmo.pressIn
 import org.umamo.ui.viewport.gizmo.releaseIn
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
@@ -48,6 +50,28 @@ class EditGizmoRecompositionTest {
 			moveIn(LEFT_AREA, listOf(Offset(200f, 150f), Offset(210f, 150f), Offset(220f, 160f)))
 
 			assertNothingRan(counter, "a hover")
+		}
+
+	/**
+	 * A parameter scrub previews a pose every frame, and the overlays over a posed lattice run nothing for it: they
+	 * capture at the pose the session committed, which a scrub leaves alone until its release.
+	 */
+	@Test
+	fun aParameterScrubRunsNothing() =
+		countingGizmoRuns { counter ->
+			val session = latticeRigSession(listOf(SelectionTarget.Deformer(LATTICE_RIG_BODY)))
+			session.togglePoseMode()
+			assertEquals(EditorMode.Pose, session.mode.value)
+			val fixture = mountGizmoOverlays(session)
+			counter.reset()
+
+			for (value in listOf(0.25f, 0.5f, 0.75f)) {
+				runOnIdle { fixture.liveParamsHandle.preview(LATTICE_RIG_PARAMETER, value) }
+				waitForIdle()
+			}
+
+			assertEquals(0.75f, fixture.liveParams.values[LATTICE_RIG_PARAMETER], "precondition: the scrub reached the hand-off")
+			assertNothingRan(counter, "a parameter scrub")
 		}
 
 	/** Driving a modal transform previews through the render service and runs no composable. */

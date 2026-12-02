@@ -21,9 +21,12 @@ import androidx.compose.ui.unit.dp
 import org.umamo.edit.EditorSession
 import org.umamo.settings.Settings
 import org.umamo.ui.LocalSettings
+import org.umamo.ui.model.LocalLiveParams
 import org.umamo.ui.model.LocalPuppet
 import org.umamo.ui.theme.UmamoTheme
 import org.umamo.ui.viewport.LiveMeshPreview
+import org.umamo.ui.viewport.LiveParams
+import org.umamo.ui.viewport.LiveParamsAdapter
 import org.umamo.ui.viewport.LocalLiveMeshPreview
 import org.umamo.ui.viewport.ObjectPickCandidate
 import org.umamo.ui.viewport.StubPuppetViewportService
@@ -67,6 +70,12 @@ internal class GizmoOverlayFixture(
 	/** The live mesh preview both areas' Edit transforms publish to, as the shell provides one per window. */
 	val livePreview = LiveMeshPreview()
 
+	/** The pose hand-off a scrub previews into, starting at the session's pose. */
+	val liveParams = LiveParams(session.pose.value)
+
+	/** The handle the panels scrub and read the pose through, as the shell provides one per document. */
+	val liveParamsHandle = LiveParamsAdapter(liveParams, session)
+
 	/** Every overlap picker an overlay asked for, as the area, the anchor, and the candidates. */
 	val overlapRequests = ArrayList<Triple<String, Offset, List<ObjectPickCandidate>>>()
 
@@ -103,6 +112,7 @@ internal fun ComposeUiTest.mountGizmoOverlays(session: EditorSession, beside: (@
 			LocalSettings provides fixture.settings,
 			LocalModalDriveDispatcher provides fixture.driveDispatcher,
 			LocalLiveMeshPreview provides fixture.livePreview,
+			LocalLiveParams provides fixture.liveParamsHandle,
 			LocalRelationPick provides fixture.relationPick,
 		) {
 			UmamoTheme {

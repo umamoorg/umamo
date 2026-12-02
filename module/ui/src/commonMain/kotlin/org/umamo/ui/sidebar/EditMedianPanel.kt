@@ -17,6 +17,7 @@ import org.umamo.ui.kit.field.NumberField
 import org.umamo.ui.kit.field.PropertyFieldRow
 import org.umamo.ui.model.LocalPuppetRenderSync
 import org.umamo.ui.model.PuppetRenderSync
+import org.umamo.ui.model.rememberShownEditStage
 import org.umamo.ui.properties.MutedNote
 import org.umamo.ui.properties.UNBOUNDED_RANGE
 import org.umamo.ui.properties.WorldPositionFields
@@ -34,7 +35,6 @@ import org.umamo.ui.transform.coveredVerticesOf
 import org.umamo.ui.transform.medianCoordinate
 import org.umamo.ui.transform.moveCoveredMedianAdjustable
 import org.umamo.ui.transform.previewCoveredMedianMove
-import org.umamo.ui.transform.rememberElementEditStage
 import org.umamo.ui.viewport.LiveMeshPreview
 import org.umamo.ui.viewport.LocalLiveMeshPreview
 import org.umamo.ui.viewport.viewport2d.EditOwnerGeometry
@@ -126,7 +126,7 @@ internal fun EditMedianPanel(context: SidebarContext) {
 	val session = context.session ?: return
 	val puppet = context.puppet
 	val selection = context.meshSelection
-	val stage = rememberElementEditStage(session)
+	val stage = rememberShownEditStage(session, puppet)
 	val capture = remember(puppet, selection.owners, stage) { editOwnerGeometries(puppet, selection.owners, stage) }
 	val covered =
 		remember(capture, selection) {
