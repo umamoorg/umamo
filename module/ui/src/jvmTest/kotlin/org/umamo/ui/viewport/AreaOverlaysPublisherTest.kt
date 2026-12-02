@@ -75,12 +75,20 @@ class AreaOverlaysPublisherTest {
 			waitForIdle()
 			assertEquals(viewportDefaults.copy(gridLines = false, wireframe = true, selectionTint = false, wireframeOpacity = 0.25f, wireframeCulling = false), service.areaOverlays("area")?.frame, "the culling row reached the service")
 
-			state.showDeformers = true
+			state.showWarps = true
 			waitForIdle()
 			assertEquals(
 				viewportDefaults.copy(gridLines = false, wireframe = true, selectionTint = false, wireframeOpacity = 0.25f, wireframeCulling = false, allLattices = true),
 				service.areaOverlays("area")?.frame,
-				"the deformers row reached the service",
+				"the warp deformers row reached the service",
+			)
+
+			state.showBones = true
+			waitForIdle()
+			assertEquals(
+				viewportDefaults.copy(gridLines = false, wireframe = true, selectionTint = false, wireframeOpacity = 0.25f, wireframeCulling = false, allLattices = true, allBones = true),
+				service.areaOverlays("area")?.frame,
+				"the bones row reached the service",
 			)
 
 			state.showOverlays = false

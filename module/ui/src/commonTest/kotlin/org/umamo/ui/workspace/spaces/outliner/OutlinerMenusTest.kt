@@ -22,7 +22,7 @@ class OutlinerMenusTest {
 	private val labels =
 		OutlinerLabels(
 			root = "Puppet",
-			armature = "Armature",
+			deformers = "Deformers",
 			expand = "Expand",
 			collapse = "Collapse",
 			selectHierarchy = "Select Hierarchy",

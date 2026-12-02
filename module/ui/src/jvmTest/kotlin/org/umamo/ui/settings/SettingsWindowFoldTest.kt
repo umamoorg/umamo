@@ -8,11 +8,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonPrimitive
 import okio.Path.Companion.toPath
 import okio.fakefilesystem.FakeFileSystem
 import org.jetbrains.compose.resources.stringResource
@@ -21,11 +24,17 @@ import org.umamo.storage.OkioAppStorage
 import org.umamo.ui.LocalSettings
 import org.umamo.ui.defaultSettingsJson
 import org.umamo.ui.resources.Res
+import org.umamo.ui.resources.settings_category_colors
 import org.umamo.ui.resources.settings_category_viewport
+import org.umamo.ui.resources.settings_colors_group_bone
+import org.umamo.ui.resources.settings_colors_group_lattice
+import org.umamo.ui.resources.settings_colors_role_hovered
+import org.umamo.ui.resources.settings_colors_role_unkeyed
 import org.umamo.ui.resources.settings_interface_theme
 import org.umamo.ui.resources.settings_section_display
 import org.umamo.ui.resources.settings_viewport_show_by_default
 import org.umamo.ui.theme.UmamoTheme
+import org.umamo.ui.viewport.ViewportColorSettings
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -110,6 +119,64 @@ class SettingsWindowFoldTest {
 			waitForIdle()
 
 			onNodeWithText(labels.getValue("showByDefault"), useUnmergedTree = true).assertExists()
+		}
+
+	/**
+	 * The Colors page's Deformers card holds one sub-panel for the warp lattice and one for the bone, each with its own
+	 * role rows: the bone's four show the bone's own settings, it has no Unkeyed row, and folding the Bone sub-panel
+	 * leaves the lattice's rows showing.
+	 */
+	@Test
+	fun theDeformersCardHoldsALatticeAndABoneSubPanel() =
+		runComposeUiTest {
+			val settings = bundledSettings()
+			// A color of its own under each bone key, which no lattice row holds.
+			val boneColors =
+				mapOf(
+					ViewportColorSettings.BONE_IDLE_KEY to "#FF010203",
+					ViewportColorSettings.BONE_SELECTED_KEY to "#FF040506",
+					ViewportColorSettings.BONE_ACTIVE_KEY to "#FF070809",
+					ViewportColorSettings.BONE_HOVER_KEY to "#FF0A0B0C",
+				)
+
+			for ((key, hex) in boneColors) {
+				settings.set(key, JsonPrimitive(hex))
+			}
+
+			val labels = mutableMapOf<String, String>()
+			setContent {
+				labels["colors"] = stringResource(Res.string.settings_category_colors)
+				labels["lattice"] = stringResource(Res.string.settings_colors_group_lattice)
+				labels["bone"] = stringResource(Res.string.settings_colors_group_bone)
+				labels["hovered"] = stringResource(Res.string.settings_colors_role_hovered)
+				labels["unkeyed"] = stringResource(Res.string.settings_colors_role_unkeyed)
+				UmamoTheme {
+					CompositionLocalProvider(LocalSettings provides settings) {
+						Box(modifier = Modifier.size(width = 1000.dp, height = 800.dp)) {
+							SettingsWindow(onDismiss = {})
+						}
+					}
+				}
+			}
+			waitForIdle()
+			onNodeWithText(labels.getValue("colors"), useUnmergedTree = true).performClick()
+			waitForIdle()
+
+			onNodeWithText(labels.getValue("lattice"), useUnmergedTree = true).assertExists()
+			onNodeWithText(labels.getValue("bone"), useUnmergedTree = true).assertExists()
+			assertEquals(2, onAllNodesWithText(labels.getValue("hovered"), useUnmergedTree = true).fetchSemanticsNodes().size, "a Hovered row for the lattice and one for the bone")
+			assertEquals(1, onAllNodesWithText(labels.getValue("unkeyed"), useUnmergedTree = true).fetchSemanticsNodes().size, "the Unkeyed row is the lattice's alone")
+
+			for (hex in boneColors.values) {
+				assertEquals(1, onAllNodesWithText(hex, useUnmergedTree = true).fetchSemanticsNodes().size, "$hex shows in one bone row")
+			}
+
+			// The Bone sub-panel is the page's last, below the fold of the window.
+			onNodeWithText(labels.getValue("bone"), useUnmergedTree = true).performScrollTo().performClick()
+			waitForIdle()
+
+			assertEquals(1, onAllNodesWithText(labels.getValue("hovered"), useUnmergedTree = true).fetchSemanticsNodes().size, "the bone's rows fold away and the lattice's stay")
+			assertEquals(setOf(PreferencesSection.ColorsDeformersBone.id), collapsedSectionIdsOf(settings))
 		}
 
 	/**

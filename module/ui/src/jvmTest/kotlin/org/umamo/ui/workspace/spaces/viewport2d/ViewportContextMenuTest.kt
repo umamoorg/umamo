@@ -233,7 +233,7 @@ class ViewportContextMenuTest {
 			for (family in listOf("Select All of Type", "Invert Selection of Type")) {
 				hoverMenuRow(family)
 
-				for (kind in listOf("Parts", "Drawables", "Warp Deformers", "Rotation Deformers")) {
+				for (kind in listOf("Parts", "Drawables", "Warp Deformers", "Bones")) {
 					assertEquals(1, rowsReading(kind, pickable = true), "$family > $kind")
 				}
 

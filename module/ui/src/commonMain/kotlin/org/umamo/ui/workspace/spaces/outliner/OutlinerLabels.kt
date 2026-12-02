@@ -14,7 +14,7 @@ import org.umamo.ui.resources.*
  * that takes it skippable.
  *
  * @param String root            The synthetic puppet root row.
- * @param String armature        The synthetic deformer-hierarchy row.
+ * @param String deformers       The synthetic deformer-hierarchy row.
  * @param String expand          The accessible name of a closed branch's chevron.
  * @param String collapse        The accessible name of an open branch's chevron.
  * @param String selectHierarchy The menu entry that selects a row's whole subtree.
@@ -27,7 +27,7 @@ import org.umamo.ui.resources.*
 @Immutable
 internal data class OutlinerLabels(
 	val root: String,
-	val armature: String,
+	val deformers: String,
 	val expand: String,
 	val collapse: String,
 	val selectHierarchy: String,
@@ -48,7 +48,7 @@ internal data class OutlinerLabels(
 internal fun outlinerLabels(): OutlinerLabels =
 	OutlinerLabels(
 		root = stringResource(Res.string.outliner_root),
-		armature = stringResource(Res.string.outliner_armature),
+		deformers = stringResource(Res.string.outliner_deformers),
 		expand = stringResource(Res.string.common_expand),
 		collapse = stringResource(Res.string.common_collapse),
 		selectHierarchy = stringResource(Res.string.outliner_menu_select_hierarchy),

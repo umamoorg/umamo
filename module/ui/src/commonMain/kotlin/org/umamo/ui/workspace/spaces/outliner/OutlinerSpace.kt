@@ -66,7 +66,7 @@ import org.umamo.ui.workspace.spaces.zebraFill
  */
 
 /**
- * The outliner space: the unified Blender-style tree of the rig, a single puppet root holding the Armature
+ * The outliner space: the unified Blender-style tree of the rig, a single puppet root holding the Deformers
  * deformer hierarchy followed by the parts, each part listing its drawables and sub-parts.
  *
  * A selection made elsewhere (a viewport pick) reveals its row - ancestors expand and the list scrolls to
@@ -110,7 +110,7 @@ fun OutlinerSpace(scope: AreaScope, modifier: Modifier = Modifier) {
 	// falling through to the shell's clear-selection branch.
 	dragController.parkCancelOnSeam()
 	val labels = outlinerLabels()
-	val tree = remember(puppet, labels.root, labels.armature) { buildOutlinerTree(puppet, labels.root, labels.armature) }
+	val tree = remember(puppet, labels.root, labels.deformers) { buildOutlinerTree(puppet, labels.root, labels.deformers) }
 	// Search / filter state shared with the area-header controls (outlinerHeaderControls) through the
 	// hosting AreaScope - the header slot is a sibling subtree, so a body-local remember cannot reach it.
 	val viewState = scope.spaceState(OUTLINER_VIEW_STATE_KEY) { OutlinerViewState() }

@@ -43,9 +43,12 @@ class AreaOverlaysTest {
 		state.showSelectionTint = false
 		assertEquals(viewportDefaults.copy(selectionTint = false), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
 		state.showSelectionTint = true
-		state.showDeformers = true
+		state.showWarps = true
 		assertEquals(viewportDefaults.copy(allLattices = true), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
-		state.showDeformers = false
+		state.showWarps = false
+		state.showBones = true
+		assertEquals(viewportDefaults.copy(allBones = true), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
+		state.showBones = false
 		state.wireframeOpacity = 0.3f
 		assertEquals(viewportDefaults.copy(wireframeOpacity = 0.3f), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
 		state.wireframeOpacity = 1f
@@ -79,7 +82,8 @@ class AreaOverlaysTest {
 	fun theMasterOffHidesEveryFrameFlag() {
 		val state = ViewportOverlayState(OverlaySurface.Viewport2D)
 		state.showWireframe = true
-		state.showDeformers = true
+		state.showWarps = true
+		state.showBones = true
 		state.wireframeOpacity = 0.5f
 		state.showOverlays = false
 		assertEquals(
@@ -111,7 +115,8 @@ class AreaOverlaysTest {
 		val state = ViewportOverlayState(OverlaySurface.UvEditor)
 		state.showWireframe = true
 		state.showSelectionTint = false
-		state.showDeformers = true
+		state.showWarps = true
+		state.showBones = true
 		state.cullHiddenWireframe = false
 		state.wireframeOpacity = 0.3f
 		state.deformerOpacity = 0.4f
@@ -142,16 +147,26 @@ class AreaOverlaysTest {
 		assertTrue(areaOverlaysFor(null, GridConfig()).frame.allBones, "the bones with the rest")
 	}
 
-	/** An area's own value shows the selected and active bones alone, whatever its warps' row says. */
+	/** The Warp Deformers and Bones rows each draw their own kind and leave the other as it is. */
 	@Test
-	fun anAreaShowsNoIdleBone() {
+	fun eachDeformerRowDrawsItsOwnKind() {
 		val state = ViewportOverlayState(OverlaySurface.Viewport2D)
+		assertFalse(areaOverlaysFor(state, applicationGrid).frame.allLattices, "both rows start off")
 		assertFalse(areaOverlaysFor(state, applicationGrid).frame.allBones)
 
-		state.showDeformers = true
-		val frame = areaOverlaysFor(state, applicationGrid).frame
-		assertTrue(frame.allLattices)
-		assertFalse(frame.allBones, "the row draws the warps' lattices, not the bones")
+		state.showWarps = true
+		val warps = areaOverlaysFor(state, applicationGrid).frame
+		assertTrue(warps.allLattices)
+		assertFalse(warps.allBones, "the warps' row draws no idle bone")
+
+		state.showWarps = false
+		state.showBones = true
+		val bones = areaOverlaysFor(state, applicationGrid).frame
+		assertFalse(bones.allLattices, "the bones' row draws no idle lattice")
+		assertTrue(bones.allBones)
+
+		state.showOverlays = false
+		assertFalse(areaOverlaysFor(state, applicationGrid).frame.allBones, "the master hides them like the rest")
 	}
 
 	/** An armed deformer pick draws every lattice and every bone, and a value already drawing them is kept. */

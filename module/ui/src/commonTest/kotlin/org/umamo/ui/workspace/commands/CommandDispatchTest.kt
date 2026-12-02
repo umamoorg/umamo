@@ -634,6 +634,35 @@ class CommandDispatchTest {
 	}
 
 	/**
+	 * The warp deformers and bones commands each flip their own flag on a hovered 2D viewport and leave the other's,
+	 * and over a UV editor, which shows no deformer, neither flips anything.
+	 */
+	@Test
+	fun theWarpsAndBonesOverlayCommandsFlipTheirOwnFlags() {
+		val hub = AreaOverlayHub()
+		val viewportOverlays = ViewportOverlayState(OverlaySurface.Viewport2D)
+		val uvOverlays = ViewportOverlayState(OverlaySurface.UvEditor)
+		hub.register(viewportArea, viewportOverlays)
+		hub.register(uvArea, uvOverlays)
+		val overUv = overlayCommands(hub, routing(HoveredSurface(uvArea, SpaceKind.UvEditor)), viewportPresent = true)
+
+		overUv.run("view.overlay.warps")
+		overUv.run("view.overlay.bones")
+		assertFalse(uvOverlays.showWarps || uvOverlays.showBones, "a UV editor shows no deformer, so nothing flips")
+		assertFalse(viewportOverlays.showWarps || viewportOverlays.showBones, "and the 2D area's rows stay off")
+
+		val overViewport = overlayCommands(hub, routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D)), viewportPresent = true)
+		overViewport.run("view.overlay.bones")
+		assertTrue(viewportOverlays.showBones, "over the 2D viewport the bones flip on")
+		assertFalse(viewportOverlays.showWarps, "and the warps stay off")
+		overViewport.run("view.overlay.warps")
+		assertTrue(viewportOverlays.showWarps && viewportOverlays.showBones, "the warps flip on beside them")
+		overViewport.run("view.overlay.bones")
+		assertFalse(viewportOverlays.showBones)
+		assertTrue(viewportOverlays.showWarps, "and each flips off alone")
+	}
+
+	/**
 	 * The sidebar tab commands step the hovered area's sidebar along its rail, wrapping past either end, and
 	 * leave every other area's sidebar alone; with no hovered area, or the hovered sidebar closed, they do
 	 * nothing.

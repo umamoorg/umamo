@@ -48,7 +48,7 @@ import org.umamo.ui.workspace.operationstrip.LocalOperationStripArea
  * Object > Transform: the shown item's placement.  A drawable has no scalar transform - its placement IS
  * its geometry - so the rows measure its WORLD bounds and write back through the deformer chain (see
  * DrawableWorldTransform.kt for why world, and not the raw base mesh array); a warp's rows do the same for its
- * lattice.  A part and a rotation show where they sit read-only (ReadOnlyTransformRows.kt).  Axes are labeled by
+ * lattice.  A part and a bone show where they sit read-only (ReadOnlyTransformRows.kt).  Axes are labeled by
  * Blender's axes (Y into the screen, Z up), the same naming the G / S / R axis lock uses.
  *
  * An item with nothing to transform, such as a mesh-less drawable, contributes no rows, so sectionVisibility
@@ -81,14 +81,22 @@ internal val TransformSection =
 			} else if (deformer is Deformer.Rotation) {
 				listOf(
 					PropertyRow(
-						terms = listOf(Res.string.properties_field_position_x, Res.string.properties_field_position_z),
+						terms = listOf(Res.string.properties_field_head_x, Res.string.properties_field_head_z),
 					) { rowContext ->
-						RotationTransformRows(rowContext, deformer.id, showPivot = true)
+						BoneTransformRows(rowContext, deformer.id, BoneTransformRow.Head)
+					},
+					PropertyRow(
+						terms = listOf(Res.string.properties_field_tail_x, Res.string.properties_field_tail_z),
+					) { rowContext ->
+						BoneTransformRows(rowContext, deformer.id, BoneTransformRow.Tail)
+					},
+					PropertyRow(terms = listOf(Res.string.properties_field_length)) { rowContext ->
+						BoneTransformRows(rowContext, deformer.id, BoneTransformRow.Length)
 					},
 					PropertyRow(
 						terms = listOf(Res.string.properties_field_angle, Res.string.properties_field_scale),
 					) { rowContext ->
-						RotationTransformRows(rowContext, deformer.id, showPivot = false)
+						BoneTransformRows(rowContext, deformer.id, BoneTransformRow.AngleAndScale)
 					},
 					PropertyRow(terms = listOf(Res.string.properties_field_base_angle)) { _ ->
 						DeformerBaseAngleField(deformer, session)
@@ -344,8 +352,8 @@ internal fun rememberShownPose(context: PropertyContext): Pose {
 }
 
 /**
- * A rotation deformer's Base Angle field, shared by Object > Transform and the Data tab's deformer
- * section so the two cannot drift apart.
+ * A bone's Base Angle field, shared by Object > Transform and the Data tab's deformer section so the two cannot
+ * drift apart.
  *
  * A scrub previews through the row's [FieldScrubPreview], so the viewport turns the deformer with the drag,
  * and the release commits once.

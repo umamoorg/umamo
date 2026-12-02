@@ -28,14 +28,14 @@ import org.umamo.ui.workspace.pickingFor
  */
 
 /**
- * The type glyph for a deformer, matching the outliner's warp-versus-rotation split.
+ * The type glyph for a deformer, matching the outliner's warp-versus-bone split.
  *
  * @param Deformer deformer The deformer to glyph.
  * @return UmamoIcon Its type icon.
  */
 internal fun deformerIcon(deformer: Deformer): UmamoIcon =
 	when (deformer) {
-		is Deformer.Rotation -> LocalUmamoIcons.rotationDeformer
+		is Deformer.Rotation -> LocalUmamoIcons.bone
 		is Deformer.Warp -> LocalUmamoIcons.warpDeformer
 	}
 

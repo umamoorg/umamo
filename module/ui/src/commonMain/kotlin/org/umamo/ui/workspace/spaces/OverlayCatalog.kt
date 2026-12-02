@@ -49,7 +49,8 @@ internal enum class OverlayToggle(
 	Cursor(OverlaySection.Guides, OverlaySurface.entries.toSet(), Res.string.overlay_row_cursor, Res.string.overlay_row_cursor_description),
 	Info(OverlaySection.Text, OverlaySurface.entries.toSet(), Res.string.overlay_row_info, Res.string.overlay_row_info_description),
 	SelectionTint(OverlaySection.Objects, setOf(OverlaySurface.Viewport2D), Res.string.overlay_row_selection_tint, Res.string.overlay_row_selection_tint_description),
-	Deformers(OverlaySection.Objects, setOf(OverlaySurface.Viewport2D), Res.string.overlay_row_deformers, Res.string.overlay_row_deformers_description),
+	Warps(OverlaySection.Objects, setOf(OverlaySurface.Viewport2D), Res.string.overlay_row_warps, Res.string.overlay_row_warps_description),
+	Bones(OverlaySection.Objects, setOf(OverlaySurface.Viewport2D), Res.string.overlay_row_bones, Res.string.overlay_row_bones_description),
 	Wireframe(OverlaySection.Geometry, setOf(OverlaySurface.Viewport2D), Res.string.overlay_row_wireframe, Res.string.overlay_row_wireframe_description),
 	CullHidden(OverlaySection.Geometry, setOf(OverlaySurface.Viewport2D), Res.string.overlay_row_cull_hidden, Res.string.overlay_row_cull_hidden_description),
 	DimBackFacing(OverlaySection.Lattice, setOf(OverlaySurface.Viewport2D), Res.string.overlay_row_dim_back_facing, Res.string.overlay_row_dim_back_facing_description),
@@ -69,7 +70,8 @@ internal enum class OverlayToggle(
 			Cursor -> state.showCursor
 			Info -> state.showInfo
 			SelectionTint -> state.showSelectionTint
-			Deformers -> state.showDeformers
+			Warps -> state.showWarps
+			Bones -> state.showBones
 			Wireframe -> state.showWireframe
 			CullHidden -> state.cullHiddenWireframe
 			DimBackFacing -> state.dimBackFacing
@@ -88,7 +90,8 @@ internal enum class OverlayToggle(
 			Cursor -> state.showCursor = on
 			Info -> state.showInfo = on
 			SelectionTint -> state.showSelectionTint = on
-			Deformers -> state.showDeformers = on
+			Warps -> state.showWarps = on
+			Bones -> state.showBones = on
 			Wireframe -> state.showWireframe = on
 			CullHidden -> state.cullHiddenWireframe = on
 			DimBackFacing -> state.dimBackFacing = on
@@ -99,9 +102,9 @@ internal enum class OverlayToggle(
 /**
  * One value field of the overlays popover: its section, the surfaces it is offered on, its label, and its
  * description.  A field follows its section's rows - the wireframe's Opacity under the Cull Hidden row on a 2D
- * viewport and alone under the Geometry heading on a UV editor, the deformers' Opacity under the Deformers row, the
- * Back-Facing Opacity under the Dim Back-Facing row - and the header control knows how each is edited.  The grid fields are not here: they are the Grid row's own, with
- * their reset.
+ * viewport and alone under the Geometry heading on a UV editor, the deformers' Opacity under the Warp Deformers and
+ * Bones rows it fades, the Back-Facing Opacity under the Dim Back-Facing row - and the header control knows how each
+ * is edited.  The grid fields are not here: they are the Grid row's own, with their reset.
  *
  * @property OverlaySection section The section the field sits under.
  * @property Set<OverlaySurface> surfaces The work surfaces that offer the field.
