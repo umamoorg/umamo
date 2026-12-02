@@ -1,8 +1,13 @@
 package org.umamo.ui.viewport
 
 import org.umamo.render.FrameOverlays
+import org.umamo.runtime.model.DeformerId
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotSame
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 /**
  * Pins what an area's overlay state asks the renderer for: every effective flag under the master, the grid
@@ -14,7 +19,7 @@ class AreaOverlaysTest {
 	private val applicationGrid = GridConfig(100f, 10)
 
 	/** What a default 2D area asks for: everything but the wireframe and every deformer, whose rows are off by default. */
-	private val viewportDefaults = FrameOverlays(gridLines = true, axes = true, meshOverlay = true, wireframe = false, allLattices = false)
+	private val viewportDefaults = FrameOverlays(gridLines = true, axes = true, meshOverlay = true, wireframe = false, allLattices = false, allBones = false)
 
 	/** A default 2D state asks for everything but the wireframe and every deformer, on the application's grid. */
 	@Test
@@ -38,9 +43,12 @@ class AreaOverlaysTest {
 		state.showSelectionTint = false
 		assertEquals(viewportDefaults.copy(selectionTint = false), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
 		state.showSelectionTint = true
-		state.showDeformers = true
+		state.showWarps = true
 		assertEquals(viewportDefaults.copy(allLattices = true), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
-		state.showDeformers = false
+		state.showWarps = false
+		state.showBones = true
+		assertEquals(viewportDefaults.copy(allBones = true), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
+		state.showBones = false
 		state.wireframeOpacity = 0.3f
 		assertEquals(viewportDefaults.copy(wireframeOpacity = 0.3f), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
 		state.wireframeOpacity = 1f
@@ -48,7 +56,7 @@ class AreaOverlaysTest {
 		assertEquals(viewportDefaults.copy(wireframeCulling = false), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
 		state.cullHiddenWireframe = true
 		state.deformerOpacity = 0.4f
-		assertEquals(viewportDefaults.copy(latticeOpacity = 0.4f), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
+		assertEquals(viewportDefaults.copy(deformerOpacity = 0.4f), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
 		state.deformerOpacity = 1f
 		state.dimBackFacing = false
 		assertEquals(viewportDefaults.copy(dimBackFacing = false), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
@@ -74,7 +82,8 @@ class AreaOverlaysTest {
 	fun theMasterOffHidesEveryFrameFlag() {
 		val state = ViewportOverlayState(OverlaySurface.Viewport2D)
 		state.showWireframe = true
-		state.showDeformers = true
+		state.showWarps = true
+		state.showBones = true
 		state.wireframeOpacity = 0.5f
 		state.showOverlays = false
 		assertEquals(
@@ -90,6 +99,7 @@ class AreaOverlaysTest {
 					wireframeCulling = false,
 					allLattices = false,
 					dimBackFacing = false,
+					allBones = false,
 				),
 			),
 			areaOverlaysFor(state, GridConfig(25f, 5)),
@@ -105,7 +115,8 @@ class AreaOverlaysTest {
 		val state = ViewportOverlayState(OverlaySurface.UvEditor)
 		state.showWireframe = true
 		state.showSelectionTint = false
-		state.showDeformers = true
+		state.showWarps = true
+		state.showBones = true
 		state.cullHiddenWireframe = false
 		state.wireframeOpacity = 0.3f
 		state.deformerOpacity = 0.4f
@@ -121,6 +132,7 @@ class AreaOverlaysTest {
 				wireframeCulling = true,
 				allLattices = false,
 				dimBackFacing = false,
+				allBones = false,
 			),
 			areaOverlaysFor(state, applicationGrid).frame,
 			"its own opacity rides along, while the lattices it never draws stay whole",
@@ -132,5 +144,52 @@ class AreaOverlaysTest {
 	fun noStateShowsEverything() {
 		assertEquals(AreaOverlays.Default, areaOverlaysFor(null, GridConfig()))
 		assertEquals(GridConfig(50f, 4), areaOverlaysFor(null, GridConfig(50f, 4)).grid)
+		assertTrue(areaOverlaysFor(null, GridConfig()).frame.allBones, "the bones with the rest")
+	}
+
+	/** The Warp Deformers and Bones rows each draw their own kind and leave the other as it is. */
+	@Test
+	fun eachDeformerRowDrawsItsOwnKind() {
+		val state = ViewportOverlayState(OverlaySurface.Viewport2D)
+		assertFalse(areaOverlaysFor(state, applicationGrid).frame.allLattices, "both rows start off")
+		assertFalse(areaOverlaysFor(state, applicationGrid).frame.allBones)
+
+		state.showWarps = true
+		val warps = areaOverlaysFor(state, applicationGrid).frame
+		assertTrue(warps.allLattices)
+		assertFalse(warps.allBones, "the warps' row draws no idle bone")
+
+		state.showWarps = false
+		state.showBones = true
+		val bones = areaOverlaysFor(state, applicationGrid).frame
+		assertFalse(bones.allLattices, "the bones' row draws no idle lattice")
+		assertTrue(bones.allBones)
+
+		state.showOverlays = false
+		assertFalse(areaOverlaysFor(state, applicationGrid).frame.allBones, "the master hides them like the rest")
+	}
+
+	/** An armed deformer pick draws every lattice and every bone, and a value already drawing them is kept. */
+	@Test
+	fun showingEveryDeformerSetsBothKinds() {
+		val own = areaOverlaysFor(ViewportOverlayState(OverlaySurface.Viewport2D), applicationGrid)
+		val every = own.withEveryDeformer()
+
+		assertTrue(every.frame.allLattices)
+		assertTrue(every.frame.allBones)
+		assertEquals(own.frame.copy(allLattices = true, allBones = true), every.frame, "and nothing else changes")
+		assertSame(every, every.withEveryDeformer())
+		assertNotSame(own, AreaOverlays(own.grid, own.frame.copy(allLattices = true)).withEveryDeformer(), "lattices alone are not every deformer")
+	}
+
+	/** The hovered deformer rides the value, and the same one again is the same value. */
+	@Test
+	fun theHoveredDeformerRidesTheValue() {
+		val own = areaOverlaysFor(ViewportOverlayState(OverlaySurface.Viewport2D), applicationGrid)
+		val hovered = own.withHoveredDeformer(DeformerId("bone"))
+
+		assertEquals(DeformerId("bone"), hovered.frame.hoveredDeformer)
+		assertSame(hovered, hovered.withHoveredDeformer(DeformerId("bone")))
+		assertSame(own, own.withHoveredDeformer(null))
 	}
 }

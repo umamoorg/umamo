@@ -37,6 +37,13 @@
 
 	Lattice: The geometry of a warp deformer.  It has points, never vertices.
 
+	Bone: A single rotation deformer.  Only use rotation deformer when referring to what will be visible
+	in exports.
+
+	Armature: A collection of bones only.
+
+	Deformers: A collection of warp deformers and bones.
+
 	Key: A single entry on a keyform parameter.  Not a keyboard key, and not the layer key a reload
 	matches by, which is a layer's identifier.
 
@@ -103,8 +110,8 @@
 	tracks.  Shadowed means hidden behind a keyform track, so it cannot be stored on its own.
 
 	Blender terms: Grab, Rip, Merge, Slide, Pivot Point, Proportional Editing, Falloff, Snap, Median,
-	Active, Armature, and the Object, Edit, and Pose modes take the target language's own Blender
-	translation where one exists.
+	Active, Armature, Bone, Head, Tail, and the Object, Edit, and Pose modes take the target
+	language's own Blender translation where one exists.
 
 	Left as they are: "source artwork" (the display mode that draws a drawable from its layer instead
 	of the atlas), "art" as shorthand for what a drawable shows, and format-level names that stay
@@ -216,7 +223,7 @@
 	<string name="menu_select_kind_parts">Parts</string>
 	<string name="menu_select_kind_drawables">Drawables</string>
 	<string name="menu_select_kind_warps">Warp Deformers</string>
-	<string name="menu_select_kind_rotations">Rotation Deformers</string>
+	<string name="menu_select_kind_rotations">Bones</string>
 
 	<!-- Workspace menu (workspace management; the tab strip covers create/duplicate/rename/reorder). -->
 	<string name="menu_workspace">Workspace</string>
@@ -290,7 +297,7 @@
 	<string name="export_reason_clipping_mask_not_in_export">The clipping mask %1$s is not in this export, so the drawable was written unclipped by it.</string>
 	<string name="export_reason_offscreen_mask_not_in_export">A clipping mask names a drawable that could not be written, so it was dropped from the offscreen.</string>
 	<string name="export_reason_warp_has_no_lattice">A warp deformer with no control-point grid has no lattice to write.  One empty lattice was written in its place so the file stays readable, and everything bound to this deformer collapses to the origin.</string>
-	<string name="export_reason_rotation_has_no_pivot">A rotation deformer with no pivot grid has no transform to write, so the identity transform was written in its place.</string>
+	<string name="export_reason_rotation_has_no_pivot">A bone with no pivot grid has no transform to write, so the identity transform was written in its place.</string>
 	<string name="export_reason_glue_names_unknown_drawable">A glue naming a drawable that is not in this export was dropped.</string>
 	<string name="export_reason_id_truncated">The id does not fit a moc's %1$d-byte id record, so it was written truncated to “%2$s”.</string>
 	<string name="export_reason_id_truncated_disambiguated">The id does not fit a moc's %1$d-byte id record, and truncating it collided with another object's id, so it was written as “%2$s”.</string>
@@ -457,11 +464,11 @@
 	<string name="cmd_select_all_parts">Select All Parts</string>
 	<string name="cmd_select_all_drawables">Select All Drawables</string>
 	<string name="cmd_select_all_warps">Select All Warp Deformers</string>
-	<string name="cmd_select_all_rotations">Select All Rotation Deformers</string>
+	<string name="cmd_select_all_rotations">Select All Bones</string>
 	<string name="cmd_select_invert_parts">Invert Part Selection</string>
 	<string name="cmd_select_invert_drawables">Invert Drawable Selection</string>
 	<string name="cmd_select_invert_warps">Invert Warp Deformer Selection</string>
-	<string name="cmd_select_invert_rotations">Invert Rotation Deformer Selection</string>
+	<string name="cmd_select_invert_rotations">Invert Bone Selection</string>
 	<string name="cmd_mode_toggle_edit">Toggle Edit Mode</string>
 	<string name="cmd_mode_object">Object Mode</string>
 	<string name="cmd_mode_edit">Edit Mode</string>
@@ -649,10 +656,9 @@
 	<string name="history_document_replace_artwork">Replace Artwork</string>
 	<string name="history_document_runtime_target">Set Runtime Target</string>
 
-	<!-- Outliner unified tree. Twin "Armature" rows mirror Blender's armature object / armature
-	data naming. -->
+	<!-- Outliner unified tree: the puppet root, then the Deformers row holding every warp and bone. -->
 	<string name="outliner_root">Puppet</string>
-	<string name="outliner_armature">Armature</string>
+	<string name="outliner_deformers">Deformers</string>
 	<string name="outliner_filter_parts">Parts</string>
 	<string name="outliner_filter_deformers">Deformers</string>
 	<string name="sources_reload">Reload Artwork Files</string>
@@ -745,7 +751,7 @@
 	<string name="status_tris_selected">Tris: %1$d/%2$d</string>
 
 	<!-- Transient notices (EditorSession.emitNotice keys): brief feedback about a blocked action. -->
-	<string name="notice_transform_only_drawables">Only drawables and warp deformers can be transformed.  Parts and rotation deformers are not yet supported.</string>
+	<string name="notice_transform_only_drawables">Only drawables and warp deformers can be transformed.  Parts and bones are not yet supported.</string>
 	<string name="notice_mode_pose_needs_deformer">Pose mode needs a deformer to pose.</string>
 	<string name="notice_transform_deformed">Can't transform while mesh is deformed.  Reset all parameters first.</string>
 	<string name="notice_unknown">Action unavailable.</string>
@@ -902,7 +908,7 @@
 	<string name="notice_uv_placement_off_page">Placement extends past the page edge.  The overhang is cropped.</string>
 	<string name="notice_uv_placement_pinned">Selected tile is pinned.  Unpin it to transform it.</string>
 	<string name="notice_edit_no_editable_geometry">Nothing to edit, every selected drawable is hidden by a parent.</string>
-	<string name="notice_edit_rotation_not_editable">Rotation deformers can't be edited yet.</string>
+	<string name="notice_edit_rotation_not_editable">Bones can't be edited yet.</string>
 	<string name="notice_edit_warp_has_no_lattice">This warp deformer has no lattice to edit.</string>
 	<string name="notice_edit_warp_hidden_at_rest">This warp deformer is not drawn at the default pose, so its lattice cannot be edited.</string>
 	<string name="notice_edit_lattice_topology_fixed">A lattice's points can be moved, but not added, merged, or connected.  Change its rows and columns instead.</string>
@@ -954,7 +960,8 @@
 	<string name="overlay_section_objects">Objects</string>
 	<string name="overlay_row_selection_tint">Selection Tint</string>
 	<string name="overlay_row_dim_back_facing">Dim Back-Facing</string>
-	<string name="overlay_row_deformers">Deformers</string>
+	<string name="overlay_row_warps">Warp Deformers</string>
+	<string name="overlay_row_bones">Bones</string>
 	<string name="overlay_row_cull_hidden">Cull Hidden</string>
 	<string name="overlay_wireframe_opacity">Opacity</string>
 	<string name="overlay_deformer_opacity">Opacity</string>
@@ -975,10 +982,11 @@
 	<string name="overlay_section_objects_description">The visual helpers for selected and active drawables.</string>
 	<string name="overlay_row_selection_tint_description">Tints selected and active drawables so they stand out.</string>
 	<string name="overlay_row_dim_back_facing_description">The back sides of a warp lattice will be dimmed making them easier to identify.</string>
-	<string name="overlay_row_deformers_description">Shows the lattice of every warp deformer, not only the selected ones, so you can select any of them in the viewport.</string>
+	<string name="overlay_row_warps_description">Shows the lattice of every warp deformer, not only the selected ones, so you can select any of them in the viewport.</string>
+	<string name="overlay_row_bones_description">Shows every bone, not only the selected ones, so you can select any of them in the viewport.</string>
 	<string name="overlay_row_cull_hidden_description">Hides parts of the wireframe that are covered by other drawables.</string>
 	<string name="overlay_wireframe_opacity_description">The opacity of the wireframe drawn in the viewport.</string>
-	<string name="overlay_deformer_opacity_description">The opacity of the warp lattices drawn in the viewport.</string>
+	<string name="overlay_deformer_opacity_description">The opacity of the warp lattices and bones drawn in the viewport.</string>
 	<string name="overlay_section_lattice_description">The visual helpers for editing a warp lattice.</string>
 	<string name="overlay_back_facing_opacity_description">The opacity of the dimmed back sides of a warp lattice.  At 0 they are hidden and cannot be selected.</string>
 	<string name="cmd_mesh_proportional_connected">Toggle Proportional Connected Only</string>
@@ -1022,7 +1030,8 @@
 	<string name="cmd_view_overlay_cursor">Toggle 2D Cursor Overlay</string>
 	<string name="cmd_view_overlay_info">Toggle General Information Overlay</string>
 	<string name="cmd_view_overlay_selection_tint">Toggle Selection Tint Overlay</string>
-	<string name="cmd_view_overlay_deformers">Toggle Deformers Overlay</string>
+	<string name="cmd_view_overlay_warps">Toggle Warp Deformers Overlay</string>
+	<string name="cmd_view_overlay_bones">Toggle Bones Overlay</string>
 	<string name="cmd_view_overlay_wireframe">Toggle Wireframe Overlay</string>
 	<string name="cmd_view_overlay_wireframe_culling">Toggle Wireframe Cull Hidden</string>
 	<string name="cmd_view_overlay_dim_back_facing">Toggle Dim Back-Facing</string>
@@ -1105,7 +1114,7 @@
 	<string name="runtime_feature_blend_shape_parameters">Blend Shape Parameters</string>
 	<string name="runtime_feature_multiply_color">Multiply Color</string>
 	<string name="runtime_feature_screen_color">Screen Color</string>
-	<string name="runtime_feature_extended_blend_shapes">Blend Shapes (Part, Rotation Deformer, Glue)</string>
+	<string name="runtime_feature_extended_blend_shapes">Blend Shapes (Part, Bone, Glue)</string>
 	<string name="runtime_feature_motion_sync">Motion-sync</string>
 	<string name="runtime_feature_extended_blend_modes">Blend Mode</string>
 	<string name="runtime_feature_part_composite">Part Composite (Offscreen Drawing)</string>
@@ -1133,6 +1142,11 @@
 	<string name="properties_field_invert_mask">Invert Mask</string>
 	<string name="properties_field_flip_x">Flip X</string>
 	<string name="properties_field_flip_y">Flip Y</string>
+	<string name="properties_field_head_x">Head X</string>
+	<string name="properties_field_head_z">Head Z</string>
+	<string name="properties_field_tail_x">Tail X</string>
+	<string name="properties_field_tail_z">Tail Z</string>
+	<string name="properties_field_length">Length</string>
 	<string name="properties_field_base_angle">Base Angle</string>
 	<string name="properties_field_angle">Angle</string>
 	<string name="properties_field_scale">Scale</string>
@@ -1253,7 +1267,7 @@
 	<string name="properties_field_position_z_description">The vertical center of the drawable as it appears in the viewport, measured up from the world axes.  Editable only while every parameter is at its default.</string>
 	<string name="properties_field_size_x_description">The width of the drawable as it appears in the viewport, scaled about its center when changed.  Editable only while every parameter is at its default.</string>
 	<string name="properties_field_size_z_description">The height of the drawable as it appears in the viewport, scaled about its center when changed.  Editable only while every parameter is at its default.</string>
-	<string name="properties_field_base_angle_description">The deformer's base rotation, in degrees.  The angle each keyform sets is added to it.</string>
+	<string name="properties_field_base_angle_description">The bone's base rotation, in degrees.  The angle each keyform sets is added to it.</string>
 	<string name="properties_part_position_x_description">The horizontal center of the part's contents as they appear in the viewport, measured from the world axes.  Read-only for now.</string>
 	<string name="properties_part_position_z_description">The vertical center of the part's contents as they appear in the viewport, measured up from the world axes.  Read-only for now.</string>
 	<string name="properties_part_size_x_description">The width of the part's contents as they appear in the viewport.  Read-only for now.</string>
@@ -1262,10 +1276,13 @@
 	<string name="properties_warp_position_z_description">The vertical center of the lattice in the viewport, measured up from the world axes.  Editing it moves the deformer and its art.  Available in Object mode at the default pose.</string>
 	<string name="properties_warp_size_x_description">The width of the lattice in the viewport.  Editing it scales the deformer and its art around the lattice's center.  Available in Object mode at the default pose.</string>
 	<string name="properties_warp_size_z_description">The height of the lattice in the viewport.  Editing it scales the deformer and its art around the lattice's center.  Available in Object mode at the default pose.</string>
-	<string name="properties_rotation_pivot_x_description">The horizontal position of the deformer's pivot as it appears in the viewport, measured from the world axes.  Read-only for now.</string>
-	<string name="properties_rotation_pivot_z_description">The vertical position of the deformer's pivot as it appears in the viewport, measured up from the world axes.  Read-only for now.</string>
-	<string name="properties_field_angle_description">The deformer's angle at the current pose, in degrees: its Base Angle plus whatever its keyforms and blend shapes add.  Read-only for now.</string>
-	<string name="properties_field_scale_description">The deformer's scale at the current pose, from its keyforms and blend shapes.  Read-only for now.</string>
+	<string name="properties_bone_head_x_description">The horizontal position of the bone's head, the point it turns about, as it appears in the viewport, measured from the world axes.  Read-only for now.</string>
+	<string name="properties_bone_head_z_description">The vertical position of the bone's head as it appears in the viewport, measured up from the world axes.  Read-only for now.</string>
+	<string name="properties_bone_tail_x_description">The horizontal position of the bone's tail, its other end, as it appears in the viewport, measured from the world axes.  Read-only for now.</string>
+	<string name="properties_bone_tail_z_description">The vertical position of the bone's tail as it appears in the viewport, measured up from the world axes.  Read-only for now.</string>
+	<string name="properties_bone_length_description">How long the bone is from head to tail, before its scale.  Read-only for now.</string>
+	<string name="properties_field_angle_description">The bone's angle at the current pose, in degrees: its Base Angle plus whatever its keyforms and blend shapes add.  Read-only for now.</string>
+	<string name="properties_field_scale_description">The bone's scale at the current pose, from its keyforms and blend shapes.  Read-only for now.</string>
 	<string name="properties_part_ref_description">The part this item belongs to.  Clearing it moves the item out of every part.</string>
 	<string name="properties_parent_deformer_description">The deformer this item is attached to.  The item follows it as it moves, bends, or turns.</string>
 	<string name="properties_field_pinned_description">Holds this art in place on its atlas page.  Moving it by hand in the UV Editor area is refused, and a repack leaves it where it is unless Keep Pinned Tiles is off.</string>
@@ -1282,8 +1299,8 @@
 	<string name="properties_field_multiply_color_deformer_description">Multiplies the colors of everything this deformer moves by this color.  White leaves them unchanged.</string>
 	<string name="properties_field_screen_color_deformer_description">Screens this color over everything this deformer moves.  Black leaves it unchanged.</string>
 	<string name="properties_field_quad_transform_description">Bends each lattice cell smoothly between its four corners instead of as a fan of two triangles.</string>
-	<string name="properties_field_flip_x_description">Mirrors everything this deformer moves left to right, about its pivot.</string>
-	<string name="properties_field_flip_y_description">Mirrors everything this deformer moves top to bottom, about its pivot.</string>
+	<string name="properties_field_flip_x_description">Mirrors everything this bone moves left to right, about its head.</string>
+	<string name="properties_field_flip_y_description">Mirrors everything this bone moves top to bottom, about its head.</string>
 	<string name="properties_field_sketch_description">Marks this part as a guide part, a reference such as a sketch.  It shows in the editor, but a MOC3 export leaves it and everything in it out unless you choose to export guide parts.</string>
 	<string name="properties_field_draw_order_part_description">Where the whole part stacks, from 0 to 1000: higher draws in front.  Used only when Group Mode is Grouped or Isolated.</string>
 	<string name="properties_field_group_mode_description">How the part's contents stack with the rest of the puppet.  Pass Through stacks each drawable by its own draw order, Grouped stacks the whole part at the part's draw order, and Isolated also draws it as one layer with its own opacity, blend, colors, and masks.</string>
@@ -1555,7 +1572,7 @@
 	<string name="settings_viewport_default_toolbar_description">Shows the Toolbar in every viewport by default until it is intentionally hidden.</string>
 	<string name="settings_viewport_default_sidebar">Sidebar</string>
 	<string name="settings_viewport_default_sidebar_description">Shows the Sidebar in every viewport by default until it is intentionally hidden.</string>
-	<!-- Colors section: the viewport selection highlight, then the Edit-mode gizmo palette (viewport.meshEdit.*), grouped element × state, then the warp lattice (viewport.deformer.*). -->
+	<!-- Colors section: the viewport selection highlight, then the Edit-mode gizmo palette (viewport.meshEdit.*), grouped element × state, then the deformers (viewport.deformer.*), the warp lattice and the bone. -->
 	<string name="settings_colors_viewport">Viewport</string>
 	<string name="settings_colors_selection_highlight">Selection Highlight</string>
 	<string name="settings_colors_selection_highlight_description">The tint mixed over selected drawables in the viewport.</string>
@@ -1570,7 +1587,9 @@
 	<string name="settings_colors_group_edge">Edge</string>
 	<string name="settings_colors_group_face">Face</string>
 	<string name="settings_colors_deformers">Deformers</string>
-	<!-- The role rows, shared by the Vertex, Edge, and Face sub-panels and the Deformers card; each description fits every group it appears in. -->
+	<string name="settings_colors_group_lattice">Lattice</string>
+	<string name="settings_colors_group_bone">Bone</string>
+	<!-- The role rows, shared by the Vertex, Edge, and Face sub-panels and the Deformers card's Lattice and Bone sub-panels; each description fits every group it appears in. -->
 	<string name="settings_colors_role_idle">Idle</string>
 	<string name="settings_colors_role_idle_description">Color shown while not selected.</string>
 	<string name="settings_colors_role_selected">Selected</string>
@@ -1580,7 +1599,7 @@
 	<string name="settings_colors_role_unkeyed">Unkeyed</string>
 	<string name="settings_colors_role_unkeyed_description">Color shown on a lattice that has been posed, but is unkeyed.</string>
 	<string name="settings_colors_role_hovered">Hovered</string>
-	<string name="settings_colors_role_hovered_description">Color shown on a lattice that is hovered over.</string>
+	<string name="settings_colors_role_hovered_description">Color shown on the lattice or bone under the pointer.</string>
 	<!-- Relation pick (a Properties eyedropper): the near-cursor badge naming what a click would bind. -->
 	<string name="pick_hover_drawable">Drawable: %1$s</string>
 	<string name="pick_hover_part">Part: %1$s</string>
@@ -1596,7 +1615,7 @@
 	<string name="keyform_sheet_no_tracks">Nothing is keyed on this parameter yet.</string>
 	<string name="owner_kind_drawable">Drawable</string>
 	<string name="owner_kind_warp_deformer">Warp Deformer</string>
-	<string name="owner_kind_rotation_deformer">Rotation Deformer</string>
+	<string name="owner_kind_rotation_deformer">Bone</string>
 	<string name="owner_kind_part">Part</string>
 	<string name="owner_kind_glue">Glue</string>
 	<string name="track_geometry">Geometry</string>

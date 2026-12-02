@@ -119,6 +119,19 @@ internal class Cmo3DeformerLowering(
 								}
 							}
 
+							DeformerField.LENGTH -> {
+								val rotationSource = source as? CRotationDeformerSource
+
+								if (rotationSource == null) {
+									notices.unsupported(ExportEntityCategory.Deformer, diff.id.raw, ExportNoticeReason.DeformerEditNeedsRotationSource)
+								} else {
+									// CMO3: CRotationDeformerSource field handleLengthOnCanvas - the handle the editor
+									// draws from the pivot along the deformer's angle, which is the bone's length.
+									rotationSource.handleLengthOnCanvas = (editedDeformer as Deformer.Rotation).length
+									editor.ensureChildSlot(rotationSource, "CRotationDeformerSource", "handleLengthOnCanvas", "circleRadiusOnCanvas")
+								}
+							}
+
 							DeformerField.LATTICE -> {
 								val warpSource = source as? CWarpDeformerSource
 

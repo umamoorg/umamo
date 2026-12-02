@@ -537,6 +537,8 @@
 	<string name="history_document_replace_artwork">Remplacer l'Artwork</string>
 	<string name="history_document_runtime_target">Changer la cible de lancement</string>
 
+	<!-- Outliner unified tree. Twin "Armature" rows mirror Blender's armature object / armature
+	data naming. -->
 	<string name="outliner_root">Marionnette</string>
 	<string name="outliner_armature">Armature</string>
 	<string name="outliner_filter_parts">Parties</string>

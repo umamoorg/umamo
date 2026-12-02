@@ -70,6 +70,12 @@ internal class GizmoOverlayFixture(
 	/** Every overlap picker an overlay asked for, as the area, the anchor, and the candidates. */
 	val overlapRequests = ArrayList<Triple<String, Offset, List<ObjectPickCandidate>>>()
 
+	/**
+	 * Every overlap picker the whole-object overlay asked for from Alt+Q while bones are posed, whose row switches
+	 * what is posed, where an Alt click's row ([overlapRequests]) selects.
+	 */
+	val switchOverlapRequests = ArrayList<Triple<String, Offset, List<ObjectPickCandidate>>>()
+
 	/** The relation-pick slot the pick overlays read, as the shell provides one per window. */
 	val relationPick = RelationPickController()
 
@@ -133,7 +139,9 @@ internal fun ComposeUiTest.mountGizmoOverlays(session: EditorSession, beside: (@
 											camera = RIG_CAMERA,
 											widthPx = RIG_AREA_WIDTH,
 											heightPx = RIG_AREA_HEIGHT,
+											areaPointer = areaPointer,
 											onOverlapRequest = { anchor, candidates -> fixture.overlapRequests.add(Triple(areaId, anchor, candidates)) },
+											onSwitchOverlapRequest = { anchor, candidates -> fixture.switchOverlapRequests.add(Triple(areaId, anchor, candidates)) },
 										)
 										// Above the gizmos, as the binding mounts it; inert unless Zoom Region is armed here.
 										ViewportRegionOverlay(

@@ -27,8 +27,9 @@ internal const val OVERLAYS_MEMBER = "overlays"
  * it deviates, a JSON null where it does not, and the area's own grid under `gridGeometry` or a null while it
  * follows.  Naming every key is what lets a flag go back to its default in the file: the entry is saved as a
  * merge patch (UMA § 7.5), which keeps a member the writer does not name.  Keys the surface has no overlay for
- * (the axes, the wireframe, its culling, the selection tint, the deformers and their opacity, and the back-facing
- * dimming and its opacity under a UV editor) are never written; the area's own grid is written whole on both surfaces, a UV editor's scale in texels.
+ * (the axes, the wireframe, its culling, the selection tint, the warps, the bones, their opacity, and the back-facing
+ * dimming and its opacity under a UV editor) are never written; the area's own grid is written whole on both
+ * surfaces, a UV editor's scale in texels.
  *
  * @return JsonElement The member value.
  */
@@ -40,7 +41,7 @@ internal fun ViewportOverlayState.overlaysJsonOrNull(): JsonElement {
 	val carriesViewportOnlyKeys = surface == OverlaySurface.Viewport2D
 
 	return buildJsonObject {
-		// UMA § 7.3 `overlays`: every key's default is true except the wireframe's and the deformers'.
+		// UMA § 7.3 `overlays`: every key's default is true except the wireframe's, the warps', and the bones'.
 		put("all", flagOrNull(showOverlays, defaultValue = true))
 		put("grid", flagOrNull(showGrid, defaultValue = true))
 
@@ -54,12 +55,13 @@ internal fun ViewportOverlayState.overlaysJsonOrNull(): JsonElement {
 		if (carriesViewportOnlyKeys) {
 			put("wireframe", flagOrNull(showWireframe, defaultValue = false))
 			put("selectionTint", flagOrNull(showSelectionTint, defaultValue = true))
-			put("deformers", flagOrNull(showDeformers, defaultValue = false))
+			put("warps", flagOrNull(showWarps, defaultValue = false))
+			put("bones", flagOrNull(showBones, defaultValue = false))
 			put("wireframeCulling", flagOrNull(cullHiddenWireframe, defaultValue = true))
 			put("dimBackFacing", flagOrNull(dimBackFacing, defaultValue = true))
 			// UMA § 7.3 `backFacingOpacity`: the dimmed back-facing parts' alpha scale, 0 to 1 (`viewport` only).
 			put("backFacingOpacity", if (backFacingOpacity == FrameOverlays.DEFAULT_BACK_FACING_OPACITY) JsonNull else JsonPrimitive(backFacingOpacity))
-			// UMA § 7.3 `deformerOpacity`: the warp lattices' alpha scale, 0 to 1 (`viewport` only).
+			// UMA § 7.3 `deformerOpacity`: the warp lattices' and the bones' alpha scale, 0 to 1 (`viewport` only).
 			put("deformerOpacity", if (deformerOpacity == 1f) JsonNull else JsonPrimitive(deformerOpacity))
 		}
 
@@ -102,7 +104,8 @@ internal fun ViewportOverlayState.restoreOverlays(tree: JsonObject?) {
 		showAxes = booleanOf(tree, "axes") ?: true
 		showWireframe = booleanOf(tree, "wireframe") ?: false
 		showSelectionTint = booleanOf(tree, "selectionTint") ?: true
-		showDeformers = booleanOf(tree, "deformers") ?: false
+		showWarps = booleanOf(tree, "warps") ?: false
+		showBones = booleanOf(tree, "bones") ?: false
 		cullHiddenWireframe = booleanOf(tree, "wireframeCulling") ?: true
 		dimBackFacing = booleanOf(tree, "dimBackFacing") ?: true
 		backFacingOpacity = finiteFloatOf(tree["backFacingOpacity"])?.takeIf { value -> value in 0f..1f } ?: FrameOverlays.DEFAULT_BACK_FACING_OPACITY

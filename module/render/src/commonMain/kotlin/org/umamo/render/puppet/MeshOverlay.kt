@@ -33,14 +33,14 @@ fun overlayFlagIsBack(flag: Byte): Boolean = flag.toInt() and OVERLAY_FLAG_BACK.
  * flags; the plain object wireframe of every listed mesh's edges in the idle color, with no fills and no
  * dots; a UV area's Object-mode islands, each mesh filled and outlined whole in the colors of its own
  * [IslandStyle], island by island in the overlay's order (back to front), with no dots; or the 2D viewport's
- * warp lattices, each lattice's grid lines and control-point dots in the color of its own [LatticeRole], with
- * no fills.
+ * deformers, each in the color of its own [DeformerRole]: a warp's lattice as grid lines and control-point dots
+ * with no fills, a bone as a filled kite with a dot on its head and its tail.
  */
 enum class MeshOverlayKind {
 	Edit,
 	ObjectWireframe,
 	Islands,
-	Lattice,
+	Deformers,
 }
 
 /**
@@ -110,13 +110,20 @@ sealed interface MeshStyle {
 	data class Island(val colors: IslandStyle) : MeshStyle
 
 	/**
-	 * A warp's lattice in a [MeshOverlayKind.Lattice] overlay: its grid lines and dots in its role's color, or in the
+	 * A warp's lattice in a [MeshOverlayKind.Deformers] overlay: its grid lines and dots in its role's color, or in the
 	 * palette's lattice pending color when it is shaped in Pose mode and not yet keyed.
 	 *
-	 * @property LatticeRole role The lattice's role.
+	 * @property DeformerRole role The lattice's role.
 	 * @property Boolean pending Whether it is an unkeyed Pose-mode lattice.
 	 */
-	data class Lattice(val role: LatticeRole, val pending: Boolean) : MeshStyle
+	data class Lattice(val role: DeformerRole, val pending: Boolean) : MeshStyle
+
+	/**
+	 * A bone in a [MeshOverlayKind.Deformers] overlay: its kite's fill, lines, and dots in its role's color.
+	 *
+	 * @property DeformerRole role The bone's role.
+	 */
+	data class Bone(val role: DeformerRole) : MeshStyle
 }
 
 /**
@@ -229,8 +236,8 @@ internal val MeshOverlayMesh.pairedDrawableId: DrawableId? get() = owner.drawabl
 /**
  * The mesh overlay the renderer draws over the art: the Edit-mode wireframe, dots, and face fills (with
  * the plain wireframe of the meshes outside the edit, when the producer lists them), the object wireframe,
- * a UV area's Object-mode islands, or the 2D viewport's warp lattices (a layer the renderer builds itself,
- * from a [LatticeOverlay]).  Immutable; the producer builds a new value when the selection, the
+ * a UV area's Object-mode islands, or the 2D viewport's deformers (a layer the renderer builds itself,
+ * from a [DeformerOverlay]).  Immutable; the producer builds a new value when the selection, the
  * mode, the shown meshes, or the session's meshes change, never when a preview push moves positions.
  *
  * The mesh ORDER defines the overlay's position-store layout, the way the glue layout's walk order does.

@@ -15,8 +15,10 @@ import org.umamo.ui.LocalSettings
 import org.umamo.ui.action.KeymapCategory
 import org.umamo.ui.resources.Res
 import org.umamo.ui.resources.settings_colors_deformers
+import org.umamo.ui.resources.settings_colors_group_bone
 import org.umamo.ui.resources.settings_colors_group_edge
 import org.umamo.ui.resources.settings_colors_group_face
+import org.umamo.ui.resources.settings_colors_group_lattice
 import org.umamo.ui.resources.settings_colors_group_vertex
 import org.umamo.ui.resources.settings_colors_mesh_edit
 import org.umamo.ui.resources.settings_colors_viewport
@@ -48,6 +50,8 @@ internal enum class PreferencesSection(val id: String, val title: StringResource
 	ColorsMeshEditingEdge("colors.meshEditing.edge", Res.string.settings_colors_group_edge),
 	ColorsMeshEditingFace("colors.meshEditing.face", Res.string.settings_colors_group_face),
 	ColorsDeformers("colors.deformers", Res.string.settings_colors_deformers),
+	ColorsDeformersLattice("colors.deformers.lattice", Res.string.settings_colors_group_lattice),
+	ColorsDeformersBone("colors.deformers.bone", Res.string.settings_colors_group_bone),
 	ViewportNavigation("viewport.navigation", Res.string.settings_section_navigation),
 	ViewportGrids("viewport.grids", Res.string.settings_section_grids),
 	ViewportQuality("viewport.quality", Res.string.settings_section_quality),

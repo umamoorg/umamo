@@ -203,9 +203,12 @@ internal fun editEntryOf(model: PuppetModel, selection: Selection, rememberedOwn
 }
 
 /**
- * What entering Pose mode opens on: Edit mode's seed narrowed to the warps the pose draws, since Pose mode shapes
- * lattices and nothing else.  Null when there are none: Pose mode still scrubs and keys, so it opens on an empty
- * session rather than refusing.
+ * What entering Pose mode opens on, by the active item's kind, as Edit mode opens: the selected warps the pose draws,
+ * whose lattices it shapes by their points, or null for an empty session over the object selection as it stands.
+ * That is what a bone gets: an active bone is posed whole, so the session holds no owner and the selection keeps
+ * its bones ([selectsObjects]), and so do selected bones with no warp the pose draws among them.  A selection with
+ * neither falls back to a warp the entry selects ([EditSeed.fallback]), and a rig with none opens empty: Pose mode
+ * still scrubs and keys, so it never refuses for want of an owner.
  *
  * @param PuppetModel model The session's model.
  * @param Selection selection The object selection.
@@ -214,6 +217,10 @@ internal fun editEntryOf(model: PuppetModel, selection: Selection, rememberedOwn
  * @return EditSeed? The warps to open on, or null for an empty session.
  */
 internal fun poseSeedOf(model: PuppetModel, selection: Selection, rememberedOwner: ElementOwner?, pose: Pose): EditSeed? {
+	if (model.isBone(selection.active)) {
+		return null
+	}
+
 	val valueOf = model.poseValueLookup(pose)
 	val warps = selectedWarpOwners(model, selection, valueOf)
 
@@ -221,6 +228,10 @@ internal fun poseSeedOf(model: PuppetModel, selection: Selection, rememberedOwne
 		val activeWarp = editOwnerOf(selection.active)?.takeIf { owner -> owner in warps }
 
 		return EditSeed(warps, activeWarp ?: warps.first(), activeSelected = activeWarp != null)
+	}
+
+	if (selection.targets.any { target -> model.isBone(target) }) {
+		return null
 	}
 
 	// A fallback the rigger did not choose never lands on a warp whose lattice the viewport hides.
@@ -262,6 +273,14 @@ private fun selectedWarpOwners(model: PuppetModel, selection: Selection, valueOf
 		.filterIsInstance<SelectionTarget.Deformer>()
 		.filter { target -> model.warpDrawnAt(target.id, valueOf) }
 		.map { target -> ElementOwner.Deformer(target.id) }
+
+/**
+ * Whether [target] names a bone, a rotation deformer the model holds.
+ *
+ * @param SelectionTarget? target The target, or null.
+ * @return Boolean True for a bone.
+ */
+private fun PuppetModel.isBone(target: SelectionTarget?): Boolean = target is SelectionTarget.Deformer && deformerById[target.id] is Deformer.Rotation
 
 /**
  * Whether Edit mode can open on [owner]: a drawable that carries a mesh, or a warp with a rest lattice.

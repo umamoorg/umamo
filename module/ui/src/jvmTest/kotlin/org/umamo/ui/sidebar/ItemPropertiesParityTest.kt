@@ -21,6 +21,8 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.getString
+import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ParameterChange
 import org.umamo.edit.Selection
@@ -48,6 +50,12 @@ import org.umamo.ui.properties.PROPERTIES_VIEW_STATE_KEY
 import org.umamo.ui.properties.PropertiesViewState
 import org.umamo.ui.properties.PropertyTabId
 import org.umamo.ui.properties.defaultPropertyTabRegistry
+import org.umamo.ui.resources.Res
+import org.umamo.ui.resources.properties_field_head_x
+import org.umamo.ui.resources.properties_field_head_z
+import org.umamo.ui.resources.properties_field_length
+import org.umamo.ui.resources.properties_field_tail_x
+import org.umamo.ui.resources.properties_field_tail_z
 import org.umamo.ui.theme.UmamoTheme
 import org.umamo.ui.workspace.AreaScope
 import org.umamo.ui.workspace.commands.inMemorySettings
@@ -68,7 +76,7 @@ private val PART_P = SelectionTarget.Part(PartId("p"))
 /** Warp w, its lattice 40 x 60 centered on world (120, -230). */
 private val WARP_W = SelectionTarget.Deformer(DeformerId("w"))
 
-/** Rotation r, its pivot at world (30, -70), base angle 10. */
+/** Bone r, its head at world (30, -70), base angle 10, 40 long. */
 private val ROTATION_R = SelectionTarget.Deformer(DeformerId("r"))
 
 /** The parameter r is keyed on: at 0 r turns 5 more at scale 1, at 1 it turns 45 more at scale 2. */
@@ -137,6 +145,7 @@ class ItemPropertiesParityTest {
 						KeyformCell(intArrayOf(1), RotationPivotForm(30f, 70f, 45f, 2f)),
 					),
 				),
+				length = 40f,
 			)
 
 		return PuppetModel(
@@ -312,26 +321,61 @@ class ItemPropertiesParityTest {
 		}
 
 	/**
-	 * A rotation shows its pivot and its own Angle and Scale read-only, above a Base Angle that still edits,
-	 * and the Angle follows the edit.
+	 * A bone shows its Head, its Tail, its Length, and its own Angle and Scale read-only, above a Base Angle that
+	 * still edits, and the Angle follows the edit.  The tail is 40 from the head along the bone, which at 15 degrees
+	 * leans to the right of straight up: 40 sin 15 across and 40 cos 15 up.
 	 */
 	@OptIn(ExperimentalTestApi::class)
 	@Test
-	fun aRotationShowsItsPivotAngleAndScaleAboveAnEditableBaseAngle() =
+	fun aBoneShowsItsHeadTailLengthAngleAndScaleAboveAnEditableBaseAngle() =
 		runComposeUiTest {
 			val session = mountShowing(ROTATION_R)
+
+			for (label in listOf(Res.string.properties_field_head_x, Res.string.properties_field_head_z, Res.string.properties_field_tail_x, Res.string.properties_field_tail_z, Res.string.properties_field_length)) {
+				onAllNodesWithText(getString(label), useUnmergedTree = true).assertCountEquals(2)
+			}
+
 			onAllNodesWithText("30.0").assertCountEquals(2)
 			onAllNodesWithText("-70.0").assertCountEquals(2)
+			onAllNodesWithText("40.4").assertCountEquals(2)
+			onAllNodesWithText("-31.4").assertCountEquals(2)
+			onAllNodesWithText("40.0").assertCountEquals(2)
 			onAllNodesWithText("15.0").assertCountEquals(2)
 			onAllNodesWithText("1.00").assertCountEquals(2)
 			assertReadOnly("15.0", index = 1)
+			assertReadOnly("40.4", index = 1)
+			assertReadOnly("40.0", index = 1)
 
 			typeInto("10.0", index = 1, typed = "20")
 			runOnIdle { assertEquals(20f, (session.model.value.deformers.first { deformer -> deformer.id == ROTATION_R.id } as Deformer.Rotation).baseAngle) }
 			onAllNodesWithText("25.0").assertCountEquals(2)
 		}
 
-	/** The read-only values are measured at the pose, so moving it moves them in both panels. */
+	/**
+	 * A bone posed whole shows in both: Pose mode on a bone holds no elements, so the sidebar shows the item as the
+	 * Properties panel does and not the element median.
+	 */
+	@OptIn(ExperimentalTestApi::class)
+	@Test
+	fun aPosedBoneShowsInBoth() =
+		runComposeUiTest {
+			val session = mountShowing(ROTATION_R)
+			runOnIdle { session.togglePoseMode() }
+			waitForIdle()
+			runOnIdle {
+				assertEquals(EditorMode.Pose, session.mode.value)
+				assertEquals(0, session.meshSelection.value.owners.size)
+			}
+			onAllNodesWithText("30.0").assertCountEquals(2)
+			onAllNodesWithText("-70.0").assertCountEquals(2)
+			onAllNodesWithText("15.0").assertCountEquals(2)
+		}
+
+	/**
+	 * The read-only values are measured at the pose, so moving it moves them in both panels: at 35 degrees and a
+	 * scale of 1.5 the tail is 60 from the head, 60 sin 35 across and 60 cos 35 up, while the Length stays the
+	 * bone's own 40.
+	 */
 	@OptIn(ExperimentalTestApi::class)
 	@Test
 	fun theReadOnlyValuesFollowThePose() =
@@ -341,5 +385,8 @@ class ItemPropertiesParityTest {
 			waitForIdle()
 			onAllNodesWithText("35.0").assertCountEquals(2)
 			onAllNodesWithText("1.50").assertCountEquals(2)
+			onAllNodesWithText("64.4").assertCountEquals(2)
+			onAllNodesWithText("-20.9").assertCountEquals(2)
+			onAllNodesWithText("40.0").assertCountEquals(2)
 		}
 }

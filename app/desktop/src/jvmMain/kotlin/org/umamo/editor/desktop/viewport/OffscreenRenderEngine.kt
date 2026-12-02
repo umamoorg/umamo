@@ -456,7 +456,7 @@ internal class OffscreenRenderEngine(
 		// outgoing overlay.  The puppet's overlay, lattices, and direct cage are renderer-wide state a UV render
 		// never reads (a UV area's overlay rides its content, below); the palette colors both.
 		renderer.setMeshOverlay(inputs.meshOverlay)
-		renderer.setLatticeOverlay(inputs.latticeOverlay)
+		renderer.setDeformerOverlay(inputs.deformerOverlay)
 		renderer.setEditDirectOverlay(inputs.editDirectOverlay)
 		renderer.setMeshOverlayPalette(inputs.meshOverlayPalette)
 

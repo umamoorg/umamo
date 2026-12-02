@@ -518,7 +518,6 @@
 	<string name="history_document_replace_artwork">아트워크 교체</string>
 	<string name="history_document_runtime_target">런타임 타겟 설정</string>
 	<string name="outliner_root">퍼펫</string>
-	<string name="outliner_armature">아마추어</string>
 	<string name="outliner_filter_parts">파트</string>
 	<string name="outliner_filter_deformers">디포머</string>
 	<string name="sources_reload">아트워크 파일 다시 불러오기</string>

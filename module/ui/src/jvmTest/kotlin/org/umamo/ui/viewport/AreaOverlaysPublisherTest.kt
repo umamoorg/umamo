@@ -22,7 +22,7 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class AreaOverlaysPublisherTest {
 	/** What a default 2D area asks for: everything but the wireframe and every deformer, whose rows are off by default. */
-	private val viewportDefaults = FrameOverlays(gridLines = true, axes = true, meshOverlay = true, wireframe = false, allLattices = false)
+	private val viewportDefaults = FrameOverlays(gridLines = true, axes = true, meshOverlay = true, wireframe = false, allLattices = false, allBones = false)
 
 	/** The first push lands as the area mounts, carrying the state's flags over the setting's geometry. */
 	@Test
@@ -75,12 +75,20 @@ class AreaOverlaysPublisherTest {
 			waitForIdle()
 			assertEquals(viewportDefaults.copy(gridLines = false, wireframe = true, selectionTint = false, wireframeOpacity = 0.25f, wireframeCulling = false), service.areaOverlays("area")?.frame, "the culling row reached the service")
 
-			state.showDeformers = true
+			state.showWarps = true
 			waitForIdle()
 			assertEquals(
 				viewportDefaults.copy(gridLines = false, wireframe = true, selectionTint = false, wireframeOpacity = 0.25f, wireframeCulling = false, allLattices = true),
 				service.areaOverlays("area")?.frame,
-				"the deformers row reached the service",
+				"the warp deformers row reached the service",
+			)
+
+			state.showBones = true
+			waitForIdle()
+			assertEquals(
+				viewportDefaults.copy(gridLines = false, wireframe = true, selectionTint = false, wireframeOpacity = 0.25f, wireframeCulling = false, allLattices = true, allBones = true),
+				service.areaOverlays("area")?.frame,
+				"the bones row reached the service",
 			)
 
 			state.showOverlays = false
@@ -96,6 +104,7 @@ class AreaOverlaysPublisherTest {
 					wireframeCulling = false,
 					allLattices = false,
 					dimBackFacing = false,
+					allBones = false,
 				),
 				service.areaOverlays("area")?.frame,
 				"the master off hides every frame flag",
@@ -188,12 +197,12 @@ class AreaOverlaysPublisherTest {
 			}
 			waitForIdle()
 
-			assertEquals(FrameOverlays(gridLines = true, axes = false, meshOverlay = true, wireframe = false, allLattices = false, dimBackFacing = false), service.areaOverlays("uv")?.frame)
+			assertEquals(FrameOverlays(gridLines = true, axes = false, meshOverlay = true, wireframe = false, allLattices = false, dimBackFacing = false, allBones = false), service.areaOverlays("uv")?.frame)
 		}
 
 	/** A pick that takes a deformer draws every lattice in a 2D area while it is armed; the area's own value returns after. */
 	@Test
-	fun anArmedDeformerPickDrawsEveryLattice() =
+	fun anArmedDeformerPickDrawsEveryLatticeAndBone() =
 		runComposeUiTest {
 			val service = StubPuppetViewportService()
 			val relationPick = RelationPickController()
@@ -211,11 +220,13 @@ class AreaOverlaysPublisherTest {
 			relationPick.arm(setOf(PickKind.Part)) {}
 			waitForIdle()
 			assertFalse(assertNotNull(service.areaOverlays("area")).frame.allLattices, "a part pick has no lattice to click")
+			assertFalse(assertNotNull(service.areaOverlays("area")).frame.allBones, "and no bone")
 
 			relationPick.arm(setOf(PickKind.Deformer)) {}
 			waitForIdle()
 			assertTrue(assertNotNull(service.areaOverlays("area")).frame.allLattices, "every lattice is there to click")
-			assertEquals(uvBefore, service.areaOverlays("uv"), "a UV area draws no lattice")
+			assertTrue(assertNotNull(service.areaOverlays("area")).frame.allBones, "and every bone")
+			assertEquals(uvBefore, service.areaOverlays("uv"), "a UV area draws no deformer")
 
 			relationPick.cancel()
 			waitForIdle()

@@ -27,7 +27,7 @@ import org.umamo.edit.MeshTopology
 import org.umamo.edit.NoticePlacement
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.editTopologyOf
-import org.umamo.edit.editsElements
+import org.umamo.edit.selectsObjects
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
 import org.umamo.ui.action.LocalCommands
@@ -220,10 +220,10 @@ private fun ContextBindsZone() {
 }
 
 /**
- * The selected-item zone: in Object mode the active target's display name (or a "%d selected" count
- * for a multi-selection); in Edit and Pose mode the selected element count over the domain total of
- * every mesh or lattice in the session ("3/120 vertices", or points, grid lines, and cells for a
- * lattice).  Renders nothing when nothing is selected or no document is open.
+ * The selected-item zone: where whole objects are selected (Object mode, and Pose mode while bones are posed) the
+ * active target's display name (or a "%d selected" count for a multi-selection); otherwise the selected element
+ * count over the domain total of every mesh or lattice in the session ("3/120 vertices", or points, grid lines,
+ * and cells for a lattice).  Renders nothing when nothing is selected or no document is open.
  */
 @Composable
 private fun SelectedItemZone() {
@@ -235,13 +235,13 @@ private fun SelectedItemZone() {
 	}
 
 	val editorMode by session.mode.collectAsState()
+	val meshSelection by session.meshSelection.collectAsState()
 	val text: String?
 
-	if (editorMode.editsElements) {
+	if (!editorMode.selectsObjects(meshSelection)) {
 		// The denominators sum over EVERY session owner (multi-mesh edit), so "3/240 vertices" reads
 		// against everything the session can select; a lattice session (Edit or Pose) counts points, grid lines,
 		// and cells.
-		val meshSelection by session.meshSelection.collectAsState()
 		val sessionTopologies =
 			remember(puppet, meshSelection.owners) {
 				meshSelection.owners.mapNotNull { owner -> puppet.editTopologyOf(owner) }
