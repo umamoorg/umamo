@@ -33,6 +33,7 @@ class BoneLayerPassTest {
 			boneIdle = OverlayColor(0.1f, 0.2f, 0.3f, 0.8f),
 			boneSelected = OverlayColor(0.4f, 0.5f, 0.6f, 1f),
 			boneActive = OverlayColor(0.7f, 0.8f, 0.9f, 1f),
+			bonePending = OverlayColor(0.9f, 0.6f, 0.1f, 1f),
 			boneHover = OverlayColor(1f, 0f, 0.5f, 0.6f),
 		)
 	private val roles = mapOf(BONE_RIG_CAGE to DeformerRole.Idle, BONE_RIG_SPINE to DeformerRole.Active, BONE_RIG_ARM to DeformerRole.Idle, BONE_RIG_HELD to DeformerRole.Selected)
@@ -94,6 +95,24 @@ class BoneLayerPassTest {
 	 * @return List<Pair<PipelinePurpose, List<Float>>> The pipeline and idle-slot color of each.
 	 */
 	private fun describe(draws: List<RecordedOverlayDraw>): List<Pair<PipelinePurpose, List<Float>>> = draws.map { draw -> draw.purpose to draw.idleColor }
+
+	@Test
+	fun aBonePosedAndNotKeyedDrawsInThePendingColorWhateverItsRoleAndTheHoverWinsOverIt() {
+		val device = RecordingRenderDevice()
+		val renderer = boneRenderer(device)
+		renderer.setDeformerOverlay(DeformerOverlay(mapOf(BONE_RIG_SPINE to DeformerRole.Active, BONE_RIG_ARM to DeformerRole.Selected), sizes, pendingIds = setOf(BONE_RIG_SPINE)))
+		val target = mainTarget(device)
+		device.clearLog()
+
+		renderer.render(target, viewportSize, viewportSize)
+
+		assertEquals(boneBatch(palette.boneSelected) + boneBatch(palette.bonePending), describe(device.overlayDraws()), "the selected bone in its role's color, the posed one in the pending color")
+
+		device.clearLog()
+		renderer.render(target, viewportSize, viewportSize, overlays = FrameOverlays(hoveredDeformer = BONE_RIG_SPINE))
+
+		assertEquals(boneBatch(palette.boneSelected) + boneBatch(palette.boneHover), describe(device.overlayDraws()), "under the pointer it takes the hover color")
+	}
 
 	@Test
 	fun eachRoleDrawsItsLatticesThenItsBonesAsFillLinesAndDots() {

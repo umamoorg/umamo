@@ -73,7 +73,7 @@ internal fun proportionalCommands(editorSession: EditorSession?, availability: S
 			Command(
 				"mesh.proportional.falloff.${falloff.choiceKey}",
 				title = FALLOFF_TITLES.getValue(falloff),
-				availability = availability.inElementMode,
+				availability = availability.editingElements,
 				group = CommandFamily.ProportionalFalloff,
 				groupLabel = falloffLabelResource(falloff),
 				icon = falloffIcon(falloff),
@@ -87,7 +87,7 @@ internal fun proportionalCommands(editorSession: EditorSession?, availability: S
 		Command(
 			"mesh.proportional.toggle",
 			title = Res.string.cmd_mesh_proportional_toggle,
-			availability = availability.inElementMode,
+			availability = availability.editingElements,
 			icon = LocalUmamoIcons.proportionalOn,
 			state = CommandState { editorSession?.proportionalEdit?.value != null },
 		) {
@@ -96,7 +96,7 @@ internal fun proportionalCommands(editorSession: EditorSession?, availability: S
 		Command(
 			"mesh.proportional.connectedToggle",
 			title = Res.string.cmd_mesh_proportional_connected,
-			availability = availability.inElementMode,
+			availability = availability.editingElements,
 		) { argument ->
 			if (argument is ProportionalConnectedRequest) {
 				editorSession?.setProportionalConnected(argument.connectedOnly)

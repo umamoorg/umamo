@@ -42,6 +42,12 @@
 * Hire artist to make the DMG background art.
 	* Chibi Tamamo carrying the icon to the application folder.
 
+## Refactoring
+* Commands
+	* *Commands.kt should inherit from the same base class and set definitions for functions.
+	* CommandAvailability calls should be in the base CommandRegistration.kt or if they are specific to that Commands.kt, add it into the global table at registration.
+		* For example, ModeCommands.kt has one that could be global.
+
 ## Colors
 * Change viewport.deformer.latticePending to not be so close to the selection orange.
 

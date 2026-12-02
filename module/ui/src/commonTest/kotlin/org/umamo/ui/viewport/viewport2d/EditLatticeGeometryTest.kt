@@ -2,6 +2,7 @@ package org.umamo.ui.viewport.viewport2d
 
 import org.umamo.edit.SelectionTarget
 import org.umamo.render.eval.warpLatticeAt
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.LatticeDepth
 import org.umamo.runtime.model.WarpLatticeForm
@@ -35,7 +36,7 @@ class EditLatticeGeometryTest {
 	private fun geometryWith(pending: WarpLatticeForm): EditLatticeGeometry {
 		val model = latticeRigSession(listOf(SelectionTarget.Deformer(LATTICE_RIG_BODY))).model.value
 
-		return assertIs<EditLatticeGeometry>(editOwnerGeometries(model, listOf(owner), ElementEditStage.Posed(pose, mapOf(LATTICE_RIG_BODY to pending))).single())
+		return assertIs<EditLatticeGeometry>(editOwnerGeometries(model, listOf(owner), ElementEditStage.Posed(pose, DeformerFormOverrides(lattices = mapOf(LATTICE_RIG_BODY to pending)))).single())
 	}
 
 	/**

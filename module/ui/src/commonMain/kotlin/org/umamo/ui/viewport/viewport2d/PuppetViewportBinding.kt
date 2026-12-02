@@ -52,6 +52,7 @@ import org.umamo.render.SourceArtRasters
 import org.umamo.render.ViewportCamera
 import org.umamo.render.buildLayerDrawPlan
 import org.umamo.runtime.model.AtlasTileId
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
@@ -439,7 +440,7 @@ fun rememberPuppetViewportHost(
 	// Pending Pose-mode lattices reach the renderer the same way and are suppressed in Edit mode for the same
 	// reason: each stands in for its warp's grid blend at the pose, so the art follows the shape a key would capture.
 	LaunchedEffect(service, session) {
-		session.shownPendingDeformerForms.collect { shown -> service.setLatticeOverrides(shown.lattices) }
+		session.shownPendingDeformerForms.collect { shown -> service.setPoseOverrides(shown) }
 	}
 	// Feed the zoom-increment settings into the service and keep them live as settings change; the keys,
 	// defaults, and highlight parser are shared with the preferences window via ViewportSettings.
@@ -711,8 +712,8 @@ fun rememberPuppetViewportHost(
 					service.setModel(model)
 				}
 
-				override fun previewLattices(forms: Map<DeformerId, WarpLatticeForm>) {
-					service.setLatticePreview(forms)
+				override fun previewPose(forms: DeformerFormOverrides) {
+					service.setPosePreview(forms)
 				}
 
 				override fun resync() {

@@ -216,8 +216,8 @@ class ElementTopology(
 
 /**
  * An Edit owner's topology: a drawable's mesh triangles, or a warp's lattice cells.  Null when the model holds no such
- * owner, a drawable carries no mesh, or a deformer is not a warp with a lattice (one keyed at all) - nothing Edit
- * mode could select on.
+ * owner, a drawable carries no mesh, a deformer is not a warp with a lattice (one keyed at all), or the owner is a
+ * bone, which has no elements yet - nothing Edit mode could select on.
  *
  * @param ElementOwner owner The drawable or warp.
  * @return ElementTopology? Its topology, or null.
@@ -231,5 +231,9 @@ fun PuppetModel.editTopologyOf(owner: ElementOwner): ElementTopology? =
 		is ElementOwner.Deformer -> {
 			val warp = deformers.firstOrNull { deformer -> deformer.id == owner.id } as? Deformer.Warp
 			warp?.takeIf { candidate -> candidate.geometryGrid != null }?.let { lattice -> ElementTopology.ofLattice(lattice.latticeLayout) }
+		}
+
+		is ElementOwner.Bone -> {
+			null
 		}
 	}

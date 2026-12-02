@@ -7,6 +7,7 @@ import org.umamo.edit.ParameterChange
 import org.umamo.edit.shownPending
 import org.umamo.runtime.eval.wrapOrClamp
 import org.umamo.runtime.model.ChannelValue
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.KeyableTarget
 import org.umamo.runtime.model.ParameterId
@@ -55,61 +56,44 @@ class LiveParams(
 	var channelOverrides: Map<KeyableTarget, ChannelValue> = initialChannelOverrides
 
 	/**
-	 * The session's pending Pose-mode lattices, each standing in for its warp's grid blend at the pose, published the
-	 * same way as [values].  Session state, so it rides beside the pose as [channelOverrides] does - and is suppressed
-	 * while the pose is pinned for the same reason; empty for none.
+	 * The session's pending Pose-mode forms, a warp's lattice or a bone's pivot, each standing in for its deformer's
+	 * grid blend at the pose, published the same way as [values].  Session state, so it rides beside the pose as
+	 * [channelOverrides] does - and is suppressed while the pose is pinned for the same reason; empty for none.
 	 */
 	@Volatile
-	var latticeOverrides: Map<DeformerId, WarpLatticeForm> = emptyMap()
+	var formOverrides: DeformerFormOverrides = DeformerFormOverrides.Empty
 
 	/**
-	 * A gesture's per-frame lattices, published the same way as [values]: what an Object-mode warp drag or a Pose-mode
-	 * lattice drag previews, moving the art under the warp without pushing a model.  Laid over [latticeOverrides]
-	 * ([posedLattices]); empty for none.
+	 * A gesture's per-frame forms, published the same way as [values]: what an Object-mode warp drag, a Pose-mode
+	 * lattice drag, or a Pose-mode move of a bone previews, moving the art under the deformer without pushing a
+	 * model.  Laid over [formOverrides]; empty for none.
 	 */
 	@Volatile
-	var latticePreview: Map<DeformerId, WarpLatticeForm> = emptyMap()
+	var formPreview: DeformerFormOverrides = DeformerFormOverrides.Empty
 }
 
 /**
- * Writes the session's pending lattices, as [mode][EditorSession.mode] shows them, to [service] now - what a lattice
+ * Writes the session's pending forms, as [mode][EditorSession.mode] shows them, to [service] now - what a pose
  * gesture's end does before it clears its preview, so the frame after already shows what the gesture committed rather
  * than waiting for the viewport binding to catch up.
  *
  * @param EditorSession session The session.
  */
-private fun PuppetViewportService.publishPendingLattices(session: EditorSession) {
-	setLatticeOverrides(session.mode.value.shownPending(session.pendingDeformerForms.value).lattices)
+private fun PuppetViewportService.publishPendingForms(session: EditorSession) {
+	setPoseOverrides(session.mode.value.shownPending(session.pendingDeformerForms.value))
 }
 
 /**
  * Puts the renderer back on what the session committed after an element gesture ends: the model, then the pending
- * lattices, then no lattice preview - in that order, so no frame shows the art back where the gesture started.
+ * forms, then no pose preview - in that order, so no frame shows the art back where the gesture started.
  *
  * @param EditorSession session The session.
  */
 fun PuppetViewportService.resyncAfterElementGesture(session: EditorSession) {
 	setModel(session.model.value)
-	publishPendingLattices(session)
-	setLatticePreview(emptyMap())
+	publishPendingForms(session)
+	setPosePreview(DeformerFormOverrides.Empty)
 }
-
-/**
- * The lattices a renderer poses with: the pending ones, each replaced where a gesture previews another.
- *
- * @param Map<DeformerId, WarpLatticeForm> pending The session's pending lattices.
- * @param Map<DeformerId, WarpLatticeForm> preview A gesture's preview.
- * @return Map<DeformerId, WarpLatticeForm> The merged lattices; one of the two maps itself when the other is empty.
- */
-fun posedLattices(
-	pending: Map<DeformerId, WarpLatticeForm>,
-	preview: Map<DeformerId, WarpLatticeForm>,
-): Map<DeformerId, WarpLatticeForm> =
-	when {
-		preview.isEmpty() -> pending
-		pending.isEmpty() -> preview
-		else -> pending + preview
-	}
 
 /**
  * Builds the initial [LiveParams] from each parameter's default, with the pose the document was saved with laid

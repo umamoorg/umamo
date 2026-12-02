@@ -101,7 +101,7 @@ internal fun captureLatticeWorlds(
 		return emptyList()
 	}
 
-	val resolver = WarpLatticeResolver(model, stage.pose, DeformerFormOverrides(lattices = stage.latticeOverrides), deformerIds)
+	val resolver = WarpLatticeResolver(model, stage.pose, stage.formOverrides, deformerIds)
 
 	return deformerIds.mapNotNull { deformerId -> resolver.lattice(deformerId)?.let { lattice -> LatticeWorldGeometry(deformerId, lattice) } }
 }

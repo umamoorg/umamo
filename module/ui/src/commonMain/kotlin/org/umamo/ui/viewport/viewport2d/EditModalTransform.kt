@@ -19,6 +19,7 @@ import org.umamo.edit.transform.ProportionalRows
 import org.umamo.edit.transform.buildModalTransformCapture
 import org.umamo.edit.transform.pivotDepthSteppedFrom
 import org.umamo.render.ViewportCamera
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.PuppetModel
@@ -81,14 +82,14 @@ internal class EditGesture(
  * @param Function pushPreview Pushes a folded preview model to the renderer.
  * @param LiveMeshPreview? livePreview The window's live mesh preview, which each published drive writes and the
  *   gesture's end clears, or null outside a shell; a transform built without one keeps a private slot nothing reads.
- * @param Function pushLatticePreview Pushes a posed drag's pending forms to the renderer, which the art follows.
+ * @param Function pushPosePreview Pushes a posed drag's pending forms to the renderer, which the art follows.
  */
 internal class EditModalTransform(
 	private val areaId: String,
 	private val session: EditorSession,
 	private val pushPreview: (PuppetModel) -> Unit,
 	livePreview: LiveMeshPreview? = null,
-	private val pushLatticePreview: (Map<DeformerId, WarpLatticeForm>) -> Unit = {},
+	private val pushPosePreview: (DeformerFormOverrides) -> Unit = {},
 ) : ModalTransformTarget {
 	/** The preview this transform writes: the window's, else a private slot nothing reads. */
 	private val livePreview: LiveMeshPreview = livePreview ?: LiveMeshPreview()
@@ -489,7 +490,7 @@ internal class EditModalTransform(
 		livePreview.showLattices(result.latticeWorld, result.latticeForms, result.latticeDepth)
 
 		if (result.latticeForms.isNotEmpty()) {
-			pushLatticePreview(result.latticeForms)
+			pushPosePreview(DeformerFormOverrides(lattices = result.latticeForms))
 		}
 
 		if (result.preview.isEmpty()) {

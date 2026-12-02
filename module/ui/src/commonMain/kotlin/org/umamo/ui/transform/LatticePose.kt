@@ -23,7 +23,7 @@ import org.umamo.runtime.model.isFinite
  * just landed standing in for theirs, so a nested warp's moved points invert through the parent as it now is.
  *
  * @param PuppetModel model The model the lattices are shaped over.
- * @param ElementEditStage stage The pose and the pending lattices in place there.
+ * @param ElementEditStage stage The pose and the pending forms in place there.
  * @param Map<DeformerId, FloatArray> targetWorldById Each shaped warp's points in world space, interleaved x, z: the
  *   moved ones at their targets, the rest where they were.
  * @param Map<DeformerId, Set<Int>> movedById Each shaped warp's moved points.
@@ -39,9 +39,9 @@ internal fun posedLatticeForms(
 	depthById: Map<DeformerId, LatticeDepth> = emptyMap(),
 ): Map<DeformerId, WarpLatticeForm> {
 	val forms = LinkedHashMap<DeformerId, WarpLatticeForm>()
-	var overrides = stage.latticeOverrides
+	var overrides = stage.formOverrides
 
-	forEachWarpParentsFirst(model, targetWorldById.keys, { level -> WarpLatticeResolver(model, stage.pose, DeformerFormOverrides(lattices = overrides), level) }) { deformerId, lattice ->
+	forEachWarpParentsFirst(model, targetWorldById.keys, { level -> WarpLatticeResolver(model, stage.pose, overrides, level) }) { deformerId, lattice ->
 		val target = targetWorldById.getValue(deformerId)
 
 		if (target.size != lattice.world.size) {
@@ -61,7 +61,7 @@ internal fun posedLatticeForms(
 		}
 
 		forms[deformerId] = form
-		overrides = overrides + (deformerId to form)
+		overrides += DeformerFormOverrides(lattices = mapOf(deformerId to form))
 	}
 
 	return forms

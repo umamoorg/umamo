@@ -81,12 +81,13 @@ internal class LatticeCageProducer {
 	 *
 	 * @property PuppetModel model The model.
 	 * @property Map<ParameterId, Float> pose The pose.
-	 * @property Map<DeformerId, WarpLatticeForm> overrides The lattices standing in for grid blends.
+	 * @property DeformerFormOverrides overrides The forms standing in for grid blends: a lattice of the session's, or a
+	 *   lattice or a pivot of a deformer above one.
 	 */
 	private class EvaluationSource(
 		val model: PuppetModel,
 		val pose: Map<ParameterId, Float>,
-		val overrides: Map<DeformerId, WarpLatticeForm>,
+		val overrides: DeformerFormOverrides,
 	) {
 		/**
 		 * Whether this is the same source as [other], by identity.
@@ -134,7 +135,7 @@ internal class LatticeCageProducer {
 	 * @param MeshOverlaySizes sizes The overlay sizes.
 	 * @param LatticeDragPreview? drag What an element drag previews on its lattices, or null for none.
 	 * @param Map<ParameterId, Float> pose The pose the viewport shows (empty at rest).
-	 * @param Map<DeformerId, WarpLatticeForm> pending The pending lattices the viewport shows.
+	 * @param DeformerFormOverrides pending The pending lattices and pivots the viewport shows.
 	 * @return DirectMeshOverlay? The cage, or null for none.
 	 */
 	fun produce(
@@ -144,7 +145,7 @@ internal class LatticeCageProducer {
 		sizes: MeshOverlaySizes,
 		drag: LatticeDragPreview?,
 		pose: Map<ParameterId, Float> = emptyMap(),
-		pending: Map<DeformerId, WarpLatticeForm> = emptyMap(),
+		pending: DeformerFormOverrides = DeformerFormOverrides.Empty,
 	): DirectMeshOverlay? {
 		val latticeIds =
 			if (mode.editsElements) {
@@ -155,7 +156,7 @@ internal class LatticeCageProducer {
 		val dragForms = drag?.forms
 		// A posed drag evaluates every lattice through its forms; a rest drag hands over its moved points as they are.
 		val liveWorldById = if (dragForms == null) drag?.world else null
-		val overrides = if (dragForms == null) pending else pending + dragForms
+		val overrides = if (dragForms == null) pending else pending + DeformerFormOverrides(lattices = dragForms)
 
 		topologyById.keys.retainAll(latticeIds)
 		cageEntries.retainOnly(latticeIds.mapTo(HashSet(latticeIds.size)) { deformerId -> ElementOwner.Deformer(deformerId) })
@@ -176,7 +177,7 @@ internal class LatticeCageProducer {
 
 		val source = EvaluationSource(model, pose, overrides)
 		// One bake of the session lattices' chains, made only when a lattice's cached positions no longer hold.
-		val resolver = lazy(LazyThreadSafetyMode.NONE) { WarpLatticeResolver(model, pose, DeformerFormOverrides(lattices = overrides), latticeIds) }
+		val resolver = lazy(LazyThreadSafetyMode.NONE) { WarpLatticeResolver(model, pose, overrides, latticeIds) }
 
 		for (deformerId in latticeIds) {
 			val warp = warpById[deformerId] ?: continue
@@ -186,7 +187,7 @@ internal class LatticeCageProducer {
 					?: evaluatedPositionsOf(deformerId, source, resolver, topology)
 					?: continue
 			val owner = ElementOwner.Deformer(deformerId)
-			val style = if (deformerId in pending) MeshStyle.PendingCage else MeshStyle.Plain
+			val style = if (deformerId in pending.lattices) MeshStyle.PendingCage else MeshStyle.Plain
 			val backFacing = positions.backFacing
 			entries.add(cageEntries.entryOf(owner, topology, selection, style, backFacing) { elements, active, selectMode -> cageEntryOf(owner, topology, elements, active, selectMode, style, backFacing) })
 			positionsById[owner] = positions.cage
@@ -354,11 +355,11 @@ internal suspend fun publishLatticeCage(
 	shownPose: Flow<Map<ParameterId, Float>>,
 ) {
 	val producer = LatticeCageProducer()
-	val shownLattices = session.shownPendingDeformerForms.map { forms -> forms.lattices }
+	val shownForms = session.shownPendingDeformerForms
 	combine(session.mode, session.meshSelection, session.meshPreviewSelection, session.model, sizes) { mode, committed, preview, model, cageSizes ->
 		LatticeCageInputs(mode, preview ?: committed, model, cageSizes)
 	}
-		.combine(combine(drag, shownPose, shownLattices) { live, pose, pending -> Triple(live, pose, pending) }) { inputs, (live, pose, pending) ->
+		.combine(combine(drag, shownPose, shownForms) { live, pose, pending -> Triple(live, pose, pending) }) { inputs, (live, pose, pending) ->
 			producer.produce(inputs.mode, inputs.selection, inputs.model, inputs.sizes, live, pose, pending)
 		}
 		.distinctUntilChanged { previous, next -> previous === next }

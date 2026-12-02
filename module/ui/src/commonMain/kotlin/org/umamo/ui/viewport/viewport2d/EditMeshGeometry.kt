@@ -179,6 +179,7 @@ internal fun editOwnerGeometries(
 		when (owner) {
 			is ElementOwner.Drawable -> meshById[owner]
 			is ElementOwner.Deformer -> latticeById[owner]?.let { capture -> EditLatticeGeometry(capture) }
+			is ElementOwner.Bone -> null
 		}
 	}
 }

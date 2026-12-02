@@ -10,6 +10,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import org.jetbrains.compose.resources.stringResource
 import org.umamo.edit.MeshSelection
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.ui.kit.StackPosition
 import org.umamo.ui.kit.Text
 import org.umamo.ui.kit.field.NumberField
@@ -92,7 +93,7 @@ private class LatticeScrubPreview(
 
 		if (result.latticeForms.isNotEmpty()) {
 			posed = true
-			renderSync()?.previewLattices(result.latticeForms)
+			renderSync()?.previewPose(DeformerFormOverrides(lattices = result.latticeForms))
 		}
 	}
 

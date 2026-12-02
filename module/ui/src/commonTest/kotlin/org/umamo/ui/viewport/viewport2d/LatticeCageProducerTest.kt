@@ -121,14 +121,14 @@ class LatticeCageProducerTest {
 		val isBack = { flag: Byte -> overlayFlagIsBack(flag) }
 
 		val facing = WarpLatticeForm(grid.copyOf(), LatticeDepth.PerPoint(FloatArray(4) { 10f }))
-		val front = assertNotNull(producer.produce(session.mode.value, session.meshSelection.value, session.model.value, sizes, null, pose, mapOf(LATTICE_RIG_BODY to facing)))
+		val front = assertNotNull(producer.produce(session.mode.value, session.meshSelection.value, session.model.value, sizes, null, pose, DeformerFormOverrides(lattices = mapOf(LATTICE_RIG_BODY to facing))))
 		assertTrue(front.overlay.meshes.single().vertexFlags.none(isBack), "a deep lattice in the grid's own order faces the viewer")
 
-		val flatMirror = assertNotNull(producer.produce(session.mode.value, session.meshSelection.value, session.model.value, sizes, null, pose, mapOf(LATTICE_RIG_BODY to WarpLatticeForm(mirroredPoints))))
+		val flatMirror = assertNotNull(producer.produce(session.mode.value, session.meshSelection.value, session.model.value, sizes, null, pose, DeformerFormOverrides(lattices = mapOf(LATTICE_RIG_BODY to WarpLatticeForm(mirroredPoints)))))
 		assertTrue(flatMirror.overlay.meshes.single().vertexFlags.none(isBack), "a flat mirror is a mirror on purpose")
 
 		val deepMirror = WarpLatticeForm(mirroredPoints, LatticeDepth.PerPoint(FloatArray(4) { 10f }))
-		val back = assertNotNull(producer.produce(session.mode.value, session.meshSelection.value, session.model.value, sizes, null, pose, mapOf(LATTICE_RIG_BODY to deepMirror)))
+		val back = assertNotNull(producer.produce(session.mode.value, session.meshSelection.value, session.model.value, sizes, null, pose, DeformerFormOverrides(lattices = mapOf(LATTICE_RIG_BODY to deepMirror))))
 		val mesh = back.overlay.meshes.single()
 		assertEquals(5, mesh.vertexFlags.size)
 		assertTrue(mesh.vertexFlags.all(isBack), "every point and the cell's center")
@@ -157,16 +157,16 @@ class LatticeCageProducerTest {
 		val pending = mapOf(LATTICE_RIG_BODY to WarpLatticeForm(FloatArray(grid.size) { componentIndex -> grid[componentIndex] + if (componentIndex % 2 == 0) 5f else 0f }))
 		val producer = LatticeCageProducer()
 
-		val held = assertNotNull(producer.produce(session.mode.value, session.meshSelection.value, session.model.value, sizes, null, pose, pending))
+		val held = assertNotNull(producer.produce(session.mode.value, session.meshSelection.value, session.model.value, sizes, null, pose, DeformerFormOverrides(lattices = pending)))
 		val heldWorld = assertNotNull(warpLatticeAt(session.model.value, pose, LATTICE_RIG_BODY, DeformerFormOverrides(lattices = pending))).world
 		assertArrayNear(heldWorld, held.positionsByOwner.getValue(owner).copyOf(heldWorld.size), 1e-4f, "the cage is the posed lattice with its pending shape")
 		assertEquals(MeshStyle.PendingCage, held.overlay.meshes.single().style, "and is marked pending")
 
 		val dragForms = mapOf(LATTICE_RIG_BODY to WarpLatticeForm(FloatArray(grid.size) { componentIndex -> grid[componentIndex] + if (componentIndex % 2 == 0) 9f else 0f }))
-		val dragged = assertNotNull(producer.produce(session.mode.value, session.meshSelection.value, session.model.value, sizes, LatticeDragPreview(null, dragForms), pose, pending))
+		val dragged = assertNotNull(producer.produce(session.mode.value, session.meshSelection.value, session.model.value, sizes, LatticeDragPreview(null, dragForms), pose, DeformerFormOverrides(lattices = pending)))
 		assertEquals(heldWorld[0] + 4f, dragged.positionsByOwner.getValue(owner)[0], 1e-3f, "a posed drag's forms win over the pending ones")
 
-		val keyed = assertNotNull(producer.produce(session.mode.value, session.meshSelection.value, session.model.value, sizes, null, pose, emptyMap()))
+		val keyed = assertNotNull(producer.produce(session.mode.value, session.meshSelection.value, session.model.value, sizes, null, pose, DeformerFormOverrides.Empty))
 		assertEquals(MeshStyle.Plain, keyed.overlay.meshes.single().style, "nothing pending, no mark")
 	}
 }

@@ -2,29 +2,43 @@ package org.umamo.ui.viewport.viewport2d
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntSize
+import org.umamo.edit.DeformerChange
+import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
+import org.umamo.edit.ElementTopology
 import org.umamo.edit.MeshOperatorKind
+import org.umamo.edit.SelectionTarget
 import org.umamo.edit.eligibleTransformTargets
 import org.umamo.edit.mesh.MeshRestPositions
 import org.umamo.edit.mesh.withMeshPositions
+import org.umamo.edit.posedBoneTargets
 import org.umamo.edit.transform.IndividualOriginScope
+import org.umamo.edit.transform.ModalCaptureSource
 import org.umamo.edit.transform.ModalTransformCapture
 import org.umamo.edit.transform.buildModalTransformCapture
 import org.umamo.render.ViewportCamera
+import org.umamo.render.eval.BonePose
+import org.umamo.render.eval.BonePoseResolver
+import org.umamo.runtime.eval.poseValueLookup
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.runtime.model.WarpLatticeForm
 import org.umamo.ui.transform.DrawableWorldGeometry
 import org.umamo.ui.transform.MeshDriveRequest
 import org.umamo.ui.transform.ObjectDriveRequest
 import org.umamo.ui.transform.ObjectDriveResult
 import org.umamo.ui.transform.activeObjectCentroid
+import org.umamo.ui.transform.boneMovesOf
 import org.umamo.ui.transform.captureDrawableWorlds
 import org.umamo.ui.transform.captureLatticeWorlds
 import org.umamo.ui.transform.commitObjectMove
 import org.umamo.ui.transform.computeObjectDrive
+import org.umamo.ui.transform.elementEditStage
 import org.umamo.ui.transform.meshDriveJobs
+import org.umamo.ui.transform.registerBonePoseAdjustment
 import org.umamo.ui.transform.registerObjectTransformAdjustment
 import org.umamo.ui.transform.warpAffinesOf
 import org.umamo.ui.viewport.gizmo.ModalDriveWorker
@@ -33,26 +47,34 @@ import org.umamo.ui.viewport.gizmo.ModalTransformTarget
 import org.umamo.ui.viewport.gizmo.TransformGestureFrame
 import org.umamo.ui.viewport.gizmo.gestureParameters
 
+/** The one point a whole bone is captured as: its head. */
+private val HEAD_ALONE = setOf(0)
+
 /**
  * The captured state of an in-flight Object-mode transform: the shared [ModalTransformCapture] plus the
  * per-drawable [DrawableWorldGeometry] the drive loop needs to invert a transformed world shape back onto the rest
  * arrays.  The geometry is held in a map keyed on the drawable's owner, looked up by
  * [org.umamo.edit.transform.ModalCaptureEntry], so nothing stays index-aligned with the capture's entry
  * list.  A moving warp is a capture entry too, with no geometry here: it moves as a whole by the gesture's
- * affine, mapped through its parent from the model as it is.
+ * affine, mapped through its parent from the model as it is.  A posed bone is an entry of one point, its head, with
+ * the bone as the pose drew it kept in [bonePoses].
  *
  * @property ModalTransformCapture transform The shared gesture capture (entries, groups, anchor, kind).
  * @property Map<ElementOwner, DrawableWorldGeometry> geometryByOwner Each captured drawable's world geometry.
+ * @property Map<DeformerId, BonePose> bonePoses Each bone a Pose-mode gesture poses, as the pose drew it when the
+ *   gesture began; empty for an Object-mode gesture.
  */
 internal class ObjectGesture(
 	val transform: ModalTransformCapture,
 	val geometryByOwner: Map<ElementOwner, DrawableWorldGeometry>,
+	val bonePoses: Map<DeformerId, BonePose> = emptyMap(),
 )
 
 /**
  * The commit side of the Object overlay's modal G / S / R over whole objects: it captures the selected drawables
- * and warps when an operator latches in its area, drives their previews through [drive], and lands or cancels the
- * step.  The pointer-side mechanics live in [org.umamo.ui.viewport.gizmo.ModalTransformController], which is
+ * and warps when an operator latches in its area, or while bones are posed the selected bones, drives their previews
+ * through [drive], and lands or cancels the step.  An Object-mode gesture lands in the model; a Pose-mode one lands
+ * as the bones' pending pivots.  The pointer-side mechanics live in [org.umamo.ui.viewport.gizmo.ModalTransformController], which is
  * handed this as its target.
  *
  * One instance per area, created with `remember(areaId)`: the pointer loop and the session collectors are
@@ -63,19 +85,22 @@ internal class ObjectGesture(
  * @param String areaId The viewport area the overlay covers; only an operator latched here drives.
  * @param EditorSession session The session owning the model, the object selection, and the operator latch.
  * @param Function pushPreview Pushes a folded preview model to the renderer.
- * @param Function pushLatticePreview Publishes the moving warps' lattices to the renderer (empty for none).
+ * @param Function pushPosePreview Publishes the moving deformers' forms to the renderer (empty for none).
  */
 internal class ObjectModalTransform(
 	private val areaId: String,
 	private val session: EditorSession,
 	private val pushPreview: (PuppetModel) -> Unit,
-	private val pushLatticePreview: (Map<DeformerId, WarpLatticeForm>) -> Unit = {},
+	private val pushPosePreview: (DeformerFormOverrides) -> Unit = {},
 ) : ModalTransformTarget {
 	/**
 	 * The per-area modal-gesture bookkeeping (last pointer, capture + preview, gesture origin, cursor wrap,
 	 * pointer controller); the capture is the Object-mode gesture.
 	 */
 	override val gesture = ModalGestureState<ObjectGesture, MeshRestPositions>()
+
+	/** The posed bones' pivots as the latest drive landed them: what a Pose-mode confirm holds pending. */
+	private var posedPivots: Map<DeformerId, RotationPivotForm> = emptyMap()
 
 	/**
 	 * The drive: requests resolved per pointer event, the drawables computed off the UI thread in parallel and
@@ -98,6 +123,14 @@ internal class ObjectModalTransform(
 	 * @param MeshOperatorKind kind The latched operator.
 	 */
 	fun begin(kind: MeshOperatorKind) {
+		posedPivots = emptyMap()
+
+		if (session.mode.value == EditorMode.Pose) {
+			beginBonePose(kind)
+
+			return
+		}
+
 		val model = session.model.value
 		val pose = session.pose.value
 		val targets = eligibleTransformTargets(session.selection.value, model)
@@ -131,6 +164,45 @@ internal class ObjectModalTransform(
 			session.clearObjectOperator()
 		} else {
 			gesture.begin(ObjectGesture(transform, geometryByOwner), gesture.lastPointer)
+		}
+	}
+
+	/**
+	 * Starts a Pose-mode gesture over the selected bones the pose draws ([posedBoneTargets]), each captured where the
+	 * pose and the pending forms put it, as one point: its head.  So the Median Point is the median of the heads, and
+	 * Individual Origins turns each bone about its own.
+	 *
+	 * @param MeshOperatorKind kind The latched operator.
+	 */
+	private fun beginBonePose(kind: MeshOperatorKind) {
+		val model = session.model.value
+		val stage = session.elementEditStage()
+		val boneIds = posedBoneTargets(session.selection.value, model, model.poseValueLookup(stage.pose), kind, session.pivotMode.value)
+		// One bake of the posed bones' chains.
+		val resolver = BonePoseResolver(model, stage.pose, stage.formOverrides, boneIds)
+		val bonePoses = LinkedHashMap<DeformerId, BonePose>(boneIds.size)
+
+		for (boneId in boneIds) {
+			resolver.bone(boneId)?.let { bone -> bonePoses[boneId] = bone }
+		}
+
+		val sources = bonePoses.map { (boneId, bone) -> ModalCaptureSource(ElementOwner.Bone(boneId), floatArrayOf(bone.headWorldX, bone.headWorldZ), ElementTopology.unconnected(1), HEAD_ALONE) }
+		val activeAnchor = (session.selection.value.active as? SelectionTarget.Deformer)?.let { active -> bonePoses[active.id] }?.let { bone -> bone.headWorldX to bone.headWorldZ }
+		val cursorAnchor = session.cursor2dOrWorldOrigin().let { cursor -> cursor.worldX to cursor.worldZ }
+		val transform =
+			buildModalTransformCapture(
+				sources = sources,
+				pivotMode = session.pivotMode.value,
+				individualOriginScope = IndividualOriginScope.WholeMesh,
+				operatorKind = kind,
+				activeAnchor = activeAnchor,
+				cursorAnchor = cursorAnchor,
+			)
+
+		if (transform == null) {
+			session.clearObjectOperator()
+		} else {
+			gesture.begin(ObjectGesture(transform, emptyMap(), bonePoses), gesture.lastPointer)
 		}
 	}
 
@@ -177,7 +249,7 @@ internal class ObjectModalTransform(
 	/**
 	 * Confirms the in-flight object transform at the latest pointer, committing every moved drawable and warp as one
 	 * undo step registered on the operation settings strip, then clears the operator (its teardown resyncs the
-	 * renderer).
+	 * renderer).  A Pose-mode gesture commits its bones' pivots as one pending step instead, registered the same way.
 	 */
 	override fun confirm() {
 		drive.settle()
@@ -185,7 +257,16 @@ internal class ObjectModalTransform(
 		val gestureData = gesture.capture
 		val parameters = gesture.lastParameters
 
-		if (committed != null && gestureData != null && parameters != null) {
+		if (gestureData != null && parameters != null && gestureData.bonePoses.isNotEmpty()) {
+			val transform = gestureData.transform
+			val pendingBefore = session.pendingDeformerForms.value
+			session.commitPendingDeformerForms(DeformerChange.PoseBone(posedPivots.keys.toList(), transform.operatorKind), DeformerFormOverrides(pivots = posedPivots))
+
+			// A commit that recorded nothing has no step of its own to amend, so it registers nothing.
+			if (session.pendingDeformerForms.value !== pendingBefore) {
+				registerBonePoseAdjustment(session, areaId, transform, gestureData.bonePoses, parameters)
+			}
+		} else if (committed != null && gestureData != null && parameters != null) {
 			val transform = gestureData.transform
 			val modelBefore = session.model.value
 			session.commitObjectMove(transform.entries.mapNotNull { entry -> entry.drawableId }, committed, warpAffinesOf(transform, transform.operatorKind, parameters), transform.operatorKind)
@@ -226,7 +307,13 @@ internal class ObjectModalTransform(
 		// unselected vertices to weight.
 		val jobs = meshDriveJobs(transform, gestureData.geometryByOwner, wholeMeshes = true)
 
-		drive.submit(ObjectDriveRequest(MeshDriveRequest(operator, parameters, jobs, null, session.model.value), warpAffinesOf(transform, operator, parameters)))
+		drive.submit(
+			ObjectDriveRequest(
+				MeshDriveRequest(operator, parameters, jobs, null, session.model.value),
+				warpAffinesOf(transform, operator, parameters),
+				boneMovesOf(transform, operator, parameters, gestureData.bonePoses),
+			),
+		)
 
 		return true
 	}
@@ -235,7 +322,8 @@ internal class ObjectModalTransform(
 	 * Lands one drive on the UI thread: the parameters the confirm hands the strip, the preview, the folded model
 	 * pushed to the renderer when a drawable moved - folded again onto the session's model when a commit replaced
 	 * the one the request folded onto, so the preview always shows the current model - and the moving warps'
-	 * lattices published as the renderer's lattice preview, which moves their art with no model push.
+	 * lattices and the posed bones' pivots published as the renderer's pose preview, which moves their art with no
+	 * model push.
 	 *
 	 * @param ObjectDriveRequest request The request.
 	 * @param ObjectDriveResult result Its result.
@@ -250,8 +338,10 @@ internal class ObjectModalTransform(
 			pushPreview(if (request.mesh.baseModel === current) mesh.folded else current.withMeshPositions(mesh.preview))
 		}
 
-		if (request.warpAffines.isNotEmpty()) {
-			pushLatticePreview(result.previews)
+		posedPivots = result.bonePivots
+
+		if (request.warpAffines.isNotEmpty() || request.boneMoves.isNotEmpty()) {
+			pushPosePreview(DeformerFormOverrides(lattices = result.previews, pivots = result.bonePivots))
 		}
 	}
 }

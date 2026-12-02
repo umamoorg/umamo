@@ -4,6 +4,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.umamo.edit.ActiveOperator
 import org.umamo.edit.ActiveSelectTool
 import org.umamo.edit.Cursor2d
 import org.umamo.edit.EditorMode
@@ -23,7 +24,13 @@ import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
+import org.umamo.runtime.model.KeyformAxis
+import org.umamo.runtime.model.KeyformCell
+import org.umamo.runtime.model.KeyformGrid
+import org.umamo.runtime.model.Parameter
+import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.ui.action.Command
 import org.umamo.ui.model.SelectionHandle
 import org.umamo.ui.viewport.CameraController
@@ -127,13 +134,15 @@ class CommandDispatchTest {
 	/**
 	 * Edit mode changes no key, so every keyform command that inserts, removes, or moves one is off there and on in
 	 * Object and Pose mode: I / Alt+I over any surface and the sheet's Delete and nudges fall through rather than
-	 * reaching a key.  The key-type pie and its choices key the posed warps, so they are on in Pose mode alone, and
-	 * Clear Pose Edits is off with nothing held.  Framing the sheet changes nothing, so it stays on in every mode.
+	 * reaching a key.  The key-type pie and its choices key the posed deformers, so they are on in Pose mode alone:
+	 * the lattice's choice while a lattice is posed, and the bone's while none is, which is this fixture's Pose mode
+	 * (its one warp has no lattice to open).  Clear Pose Edits is off with nothing held.  Framing the sheet changes
+	 * nothing, so it stays on in every mode.
 	 */
 	@Test
 	fun noKeyformCommandChangesAKeyInEditMode() {
 		val keyChanging = listOf("keyform.insert", "keyform.delete", "keyform.deleteSelectedKeys", "keyform.nudgeKeyLeft", "keyform.nudgeKeyRight")
-		val poseKeying = listOf("keyform.insertPie", "keyform.insert.lattice", "keyform.insert.opacity", "keyform.insert.colors", "keyform.insert.all")
+		val poseKeying = listOf("keyform.insertPie", "keyform.insert.bone", "keyform.insert.opacity", "keyform.insert.colors", "keyform.insert.all")
 
 		for (mode in EditorMode.entries) {
 			val session = session(mode)
@@ -148,6 +157,8 @@ class CommandDispatchTest {
 			for (id in poseKeying) {
 				assertEquals(mode == EditorMode.Pose, availableById.getValue(id), "$id in $mode mode")
 			}
+
+			assertFalse(availableById.getValue("keyform.insert.lattice"), "keyform.insert.lattice with no lattice posed in $mode mode")
 
 			assertFalse(availableById.getValue("keyform.clearPoseEdits"), "keyform.clearPoseEdits with nothing held in $mode mode")
 			assertTrue(availableById.getValue("keyform.frameAll"), "keyform.frameAll in $mode mode")
@@ -784,5 +795,54 @@ class CommandDispatchTest {
 
 		commands.run("select.all.rotations")
 		assertEquals(setOf<SelectionTarget>(spine, arm), session.selection.value.targets)
+	}
+
+	/**
+	 * While bones are posed, G reaches the whole-object operator and latches over the selected bone, the commands
+	 * that act on elements do not apply, and of the key-type choices the bone's applies where the lattice's does not.
+	 * Switching the item being edited still applies: it is how a lattice is reached from there.
+	 */
+	@Test
+	fun transformsAndKeyTypesFollowWhatIsPosed() {
+		val spine = SelectionTarget.Deformer(DeformerId("spine"))
+		val parameter = ParameterId("P")
+		val pivots = KeyformGrid(listOf(KeyformAxis(parameter, floatArrayOf(-1f, 1f))), listOf(KeyformCell(intArrayOf(0), RotationPivotForm(0f, 0f, 0f, 1f)), KeyformCell(intArrayOf(1), RotationPivotForm(0f, 0f, 0f, 1f))))
+		val session =
+			EditorSession(
+				PuppetModel(
+					parameters = listOf(Parameter(parameter, "P", -1f, 1f, 0f)),
+					parts = emptyList(),
+					deformers = listOf(Deformer.Rotation(spine.id, "spine", parent = null, partId = null, baseAngle = 0f, geometryGrid = pivots)),
+					drawables = listOf(meshDrawable("a")),
+					rootChildren = emptyList(),
+					rootPartId = null,
+				),
+			)
+		session.setSelection(Selection(setOf(spine), spine))
+		session.setMode(EditorMode.Pose)
+		assertTrue(session.meshSelection.value.owners.isEmpty(), "a bone active poses bones")
+		val overViewport = routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D))
+		val availability = SessionAvailability(session)
+		val commands =
+			transformCommands(session, overViewport, availability) +
+				selectCommands(session, overViewport, KeyformSheetViews(), availability) +
+				proportionalCommands(session, availability) +
+				keyformCommands(session, { null }, overViewport, KeyformSheetViews(), availability)
+
+		fun applies(id: String): Boolean = commands.first { command -> command.id == id }.availability.isAvailable()
+
+		commands.run("mesh.grab")
+		assertEquals(ActiveOperator(MeshOperatorKind.Grab, viewportArea), session.activeObjectOperator.value, "G poses the selected bone")
+		assertNull(session.activeMeshOperator.value)
+		session.clearObjectOperator()
+
+		assertFalse(
+			listOf("mesh.selectMode.vertex", "mesh.selectMode.edge", "mesh.selectMode.face", "mesh.selectLinked", "mesh.proportional.toggle", "mesh.toShape.cylinder", "keyform.insert.lattice").any(::applies),
+			"nothing that acts on points applies while whole bones are posed",
+		)
+		assertTrue(listOf("keyform.insert.bone", "keyform.insert.all", "keyform.insertPie", "edit.switchObjectUnderCursor").all(::applies))
+
+		session.setMode(EditorMode.Object)
+		assertFalse(applies("keyform.insert.bone"), "outside Pose mode no bone is posed")
 	}
 }

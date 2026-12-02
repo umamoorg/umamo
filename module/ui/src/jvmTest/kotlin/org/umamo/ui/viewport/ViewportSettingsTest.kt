@@ -56,6 +56,7 @@ class ViewportSettingsTest {
 				ViewportColorSettings.BONE_IDLE_KEY to ViewportColorSettings.BONE_IDLE_DEFAULT,
 				ViewportColorSettings.BONE_SELECTED_KEY to ViewportColorSettings.BONE_SELECTED_DEFAULT,
 				ViewportColorSettings.BONE_ACTIVE_KEY to ViewportColorSettings.BONE_ACTIVE_DEFAULT,
+				ViewportColorSettings.BONE_PENDING_KEY to ViewportColorSettings.BONE_PENDING_DEFAULT,
 				ViewportColorSettings.BONE_HOVER_KEY to ViewportColorSettings.BONE_HOVER_DEFAULT,
 			)
 

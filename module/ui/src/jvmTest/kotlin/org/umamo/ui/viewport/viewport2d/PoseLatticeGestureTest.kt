@@ -414,7 +414,7 @@ class PoseLatticeGestureTest {
 			val fixture = mountGizmoOverlays(poseSession(points = setOf(3), active = 3))
 			val session = fixture.session
 			val modelBefore = session.model.value
-			val stage = elementEditStageOf(session.mode.value, session.pose.value, session.pendingDeformerForms.value.lattices)
+			val stage = elementEditStageOf(session.mode.value, session.pose.value, session.pendingDeformerForms.value)
 			val owners = editOwnerGeometries(session.model.value, session.meshSelection.value.owners, stage)
 			val move =
 				assertNotNull(

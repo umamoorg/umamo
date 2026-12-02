@@ -13,6 +13,7 @@ import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.render.PuppetTextures
 import org.umamo.render.SourceArtRasters
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.ParameterId
@@ -90,16 +91,15 @@ interface PuppetRenderSync {
 	fun previewModel(model: PuppetModel)
 
 	/**
-	 * Previews warps at pending lattices at the pose (transient; no undo step), each standing in for its warp's grid
-	 * blend so the art follows - what a Pose-mode lattice edit outside the viewport shows while it is in flight.
-	 * [resync] clears it.  A surface that cannot preview lattices ignores it.
+	 * Previews deformers at pending forms at the pose (transient; no undo step), a warp's lattice or a bone's pivot,
+	 * each standing in for its deformer's grid blend so the art follows - what a Pose-mode edit outside the viewport
+	 * shows while it is in flight.  [resync] clears it.  A surface that cannot preview them ignores it.
 	 *
-	 * @param Map<DeformerId, WarpLatticeForm> forms Each previewed warp's lattice in its parent's space, before blend
-	 *   shapes.
+	 * @param DeformerFormOverrides forms Each previewed deformer's form in its parent's space, before blend shapes.
 	 */
-	fun previewLattices(forms: Map<DeformerId, WarpLatticeForm>) {}
+	fun previewPose(forms: DeformerFormOverrides) {}
 
-	/** Restores the renderer to the session's committed model and lattices (a cancelled / torn-down gesture). */
+	/** Restores the renderer to the session's committed model and pending forms (a cancelled / torn-down gesture). */
 	fun resync()
 }
 

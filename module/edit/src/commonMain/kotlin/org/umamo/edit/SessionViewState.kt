@@ -293,6 +293,7 @@ private fun isEditableOwner(model: PuppetModel, owner: ElementOwner): Boolean =
 	when (owner) {
 		is ElementOwner.Drawable -> model.meshOf(owner.id) != null
 		is ElementOwner.Deformer -> model.hasRestLattice(owner.id)
+		is ElementOwner.Bone -> false
 	}
 
 /**
@@ -327,6 +328,7 @@ fun ElementOwner.toSelectionTarget(): SelectionTarget =
 	when (this) {
 		is ElementOwner.Drawable -> SelectionTarget.Drawable(id)
 		is ElementOwner.Deformer -> SelectionTarget.Deformer(id)
+		is ElementOwner.Bone -> SelectionTarget.Deformer(id)
 	}
 
 /**

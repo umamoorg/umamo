@@ -636,6 +636,7 @@
 	<string name="notice_transform_only_drawables">変形できるのはドローアブルとワープデフォーマのみです。パーツとボーンは未対応です。</string>
 	<string name="notice_mode_pose_needs_deformer">ポーズモードにはデフォーマが必要です。</string>
 	<string name="notice_pose_no_bone">ポーズするボーンを選択してください。</string>
+	<string name="notice_transform_bone_scale_uniform">ボーンの拡縮は軸にロックできません。</string>
 	<string name="notice_transform_deformed">メッシュの変形中は変形操作できません。先にパラメータをすべてリセットしてください。</string>
 	<string name="notice_unknown">この操作は実行できません。</string>
 
@@ -1478,6 +1479,7 @@
 	<string name="cmd_keyform_insert_opacity">不透明度のキーを挿入</string>
 	<string name="cmd_keyform_insert_colors">カラーのキーを挿入</string>
 	<string name="cmd_keyform_insert_all">すべてのキーを挿入</string>
+	<string name="cmd_keyform_insert_bone">ボーンのキーを挿入</string>
 	<string name="cmd_keyform_clear_pose_edits">ポーズの編集をクリア</string>
 	<string name="notice_keyform_no_target">キーを挿入するには、キー可能なプロパティを指してください。</string>
 	<string name="notice_keyform_no_parameter">キーを打つパラメータを選択してください。</string>

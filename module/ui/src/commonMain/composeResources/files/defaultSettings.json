@@ -63,6 +63,7 @@
 			"boneIdle": "#80FFFFFF",
 			"boneSelected": "#FF338CFF",
 			"boneActive": "#FF7DE400",
+			"bonePending": "#FFDF8431",
 			"boneHover": "#FFFF00EC"
 		},
 		"showToolbar": true,

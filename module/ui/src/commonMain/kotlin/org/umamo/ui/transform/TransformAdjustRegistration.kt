@@ -18,6 +18,9 @@ import org.umamo.edit.transform.rederiveProportionalHalos
 import org.umamo.edit.transform.slideParameters
 import org.umamo.edit.transform.transformGestureParametersOf
 import org.umamo.edit.transform.transformParameters
+import org.umamo.render.eval.BonePose
+import org.umamo.runtime.model.DeformerFormOverrides
+import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.ElementOwner
 
 /*
@@ -163,6 +166,40 @@ internal fun registerObjectTransformAdjustment(
 		val jobs = meshDriveJobs(transform, geometryByOwner, wholeMeshes = true)
 		val request = ObjectDriveRequest(MeshDriveRequest(kind, adjusted, jobs, null, record.baseSnapshot.model), warpAffinesOf(transform, kind, adjusted))
 		session.amendLastCommit(record, computeObjectDrive(request).landed)
+	}
+}
+
+/**
+ * Registers the Pose-mode transform of whole bones that just committed as the session's adjustable operation: each
+ * bone posed again from where the gesture found it by the adjusted numbers (the drive's own landing), laid over the
+ * pending forms the step started from.  A bone's scale is one number, so the strip's second Scale row moves nothing.
+ *
+ * @param EditorSession              session    The session the gesture committed into.
+ * @param String?                    areaId     The viewport the gesture ran in.
+ * @param ModalTransformCapture      transform  The frozen capture.
+ * @param Map<DeformerId, BonePose>  poseById   Each posed bone as the gesture found it.
+ * @param TransformGestureParameters parameters The numbers the gesture landed with.
+ * @return AdjustableOperation? The record, or null when the session refused the registration or the
+ *   operator has no rows.
+ */
+internal fun registerBonePoseAdjustment(
+	session: EditorSession,
+	areaId: String?,
+	transform: ModalTransformCapture,
+	poseById: Map<DeformerId, BonePose>,
+	parameters: TransformGestureParameters,
+): AdjustableOperation? {
+	val kind = transform.operatorKind
+	val rows = transformParameters(kind, parameters, TransformRowSpace.World, proportional = null)
+
+	if (rows.isEmpty()) {
+		return null
+	}
+
+	return session.registerAdjustableOperation(session.model.value, areaId, rows) { record ->
+		val adjusted = transformGestureParametersOf(kind, TransformRowSpace.World, record.parameters)
+		val request = ObjectDriveRequest(MeshDriveRequest(kind, adjusted, emptyList(), null, record.baseSnapshot.model), emptyMap(), boneMovesOf(transform, kind, adjusted, poseById))
+		session.amendLastPendingDeformerForms(record, DeformerFormOverrides(pivots = computeObjectDrive(request).bonePivots))
 	}
 }
 
