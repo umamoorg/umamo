@@ -754,7 +754,7 @@
 	<string name="status_tris_selected">Tris: %1$d/%2$d</string>
 
 	<!-- Transient notices (EditorSession.emitNotice keys): brief feedback about a blocked action. -->
-	<string name="notice_transform_only_drawables">Only drawables and warp deformers can be transformed.  Parts and bones are not yet supported.</string>
+	<string name="notice_transform_only_drawables">Only drawables, warp deformers, and bones can be transformed.  Parts are not yet supported.</string>
 	<string name="notice_mode_pose_needs_deformer">Pose mode needs a deformer to pose.</string>
 	<string name="notice_pose_no_bone">Select a bone to pose.</string>
 	<string name="notice_transform_bone_scale_uniform">A bone's scale can't be locked to an axis.</string>

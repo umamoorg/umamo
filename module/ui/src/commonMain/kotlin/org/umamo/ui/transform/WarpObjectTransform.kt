@@ -56,16 +56,16 @@ internal fun landedWarp(model: PuppetModel, warpId: DeformerId, worldAffine: Flo
 internal fun PuppetModel.withWarpsTransformed(worldAffineById: Map<DeformerId, FloatArray>): PuppetModel {
 	val landedById = worldAffineById.mapNotNull { (warpId, affine) -> landedWarp(this, warpId, affine)?.let { landed -> warpId to landed } }.toMap()
 
-	return withWarpsReplaced(landedById)
+	return withDeformersReplaced(landedById)
 }
 
 /**
- * This model with each warp in [landedById] swapped for its moved form.
+ * This model with each deformer in [landedById] swapped for its moved form.
  *
- * @param Map<DeformerId, Deformer.Warp> landedById The moved warps.
+ * @param Map<DeformerId, Deformer> landedById The moved warps and bones.
  * @return PuppetModel The model; the same instance when there is nothing to swap.
  */
-internal fun PuppetModel.withWarpsReplaced(landedById: Map<DeformerId, Deformer.Warp>): PuppetModel {
+internal fun PuppetModel.withDeformersReplaced(landedById: Map<DeformerId, Deformer>): PuppetModel {
 	if (landedById.isEmpty()) {
 		return this
 	}
@@ -83,17 +83,18 @@ internal fun PuppetModel.withWarpsReplaced(landedById: Map<DeformerId, Deformer.
  * @return WarpLatticeForm? The lattice, or null when the rest pose does not draw it.
  */
 internal fun warpPreviewOf(model: PuppetModel, landed: Deformer.Warp): WarpLatticeForm? =
-	warpLatticeAt(model.withWarpsReplaced(mapOf(landed.id to landed)), emptyMap(), landed.id)?.let { lattice -> WarpLatticeForm(lattice.gridLocal, lattice.gridDepth) }
+	warpLatticeAt(model.withDeformersReplaced(mapOf(landed.id to landed)), emptyMap(), landed.id)?.let { lattice -> WarpLatticeForm(lattice.gridLocal, lattice.gridDepth) }
 
 /**
- * [points] in a parent's space, moved by [worldAffine] in world space and brought back through [mapping].
+ * [points] in a parent's space, moved by [worldAffine] in world space and brought back through [mapping]: how a
+ * whole warp's lattice points and a whole bone's pivot origins move.
  *
  * @param FloatArray points Interleaved x, y points in the parent's space.
  * @param ParentSpaceMapping mapping Between the parent's space and world space at rest.
  * @param FloatArray worldAffine The world affine.
  * @return FloatArray The moved points in the parent's space (a new array).
  */
-private fun movedThroughParent(points: FloatArray, mapping: ParentSpaceMapping, worldAffine: FloatArray): FloatArray {
+internal fun movedThroughParent(points: FloatArray, mapping: ParentSpaceMapping, worldAffine: FloatArray): FloatArray {
 	val world = mapping.localToWorld(points)
 
 	return mapping.worldToLocalLinearized(applyAffine(world, worldAffine), points, allPointIndices(points))
@@ -114,23 +115,26 @@ internal fun activeObjectCentroid(active: SelectionTarget?, geometries: List<Own
 }
 
 /**
- * Commits an Object-mode move as one undo step: each drawable's new rest shape, and each warp moved whole by its world
- * affine with its art following ([withWarpsTransformed]).  What a confirmed G / R / S and a selection snap land through.
+ * Commits an Object-mode move as one undo step: each drawable's new rest shape, each warp moved whole by its world
+ * affine ([withWarpsTransformed]), and each bone moved whole by its move ([withBonesTransformed]), their art following.
+ * What a confirmed G / R / S and a selection snap land through.
  *
  * @param List<DrawableId> drawableIds The drawables the move named.
  * @param Map<DrawableId, MeshRestPositions> restByDrawable Their new rest shapes.
  * @param Map<DeformerId, FloatArray> warpAffines Each moved warp's world affine.
+ * @param Map<DeformerId, BoneMove> boneMoves Each moved bone's move, with the bone captured at the default pose.
  * @param MeshOperatorKind kind The operator the move ran as.
  */
 internal fun EditorSession.commitObjectMove(
 	drawableIds: List<DrawableId>,
 	restByDrawable: Map<DrawableId, MeshRestPositions>,
 	warpAffines: Map<DeformerId, FloatArray>,
+	boneMoves: Map<DeformerId, BoneMove>,
 	kind: MeshOperatorKind,
 ) {
-	if (warpAffines.isNotEmpty()) {
-		val landed = model.value.withMeshPositions(restByDrawable).withWarpsTransformed(warpAffines)
-		commitObjectTransform(MeshChange.TransformObjects(drawableIds, kind, warpAffines.keys.toList()), landed)
+	if (warpAffines.isNotEmpty() || boneMoves.isNotEmpty()) {
+		val landed = model.value.withMeshPositions(restByDrawable).withWarpsTransformed(warpAffines).withBonesTransformed(boneMoves)
+		commitObjectTransform(MeshChange.TransformObjects(drawableIds, kind, (warpAffines.keys + boneMoves.keys).toList()), landed)
 	} else if (restByDrawable.isNotEmpty()) {
 		commitObjectPositions(MeshChange.TransformObjects(drawableIds, kind), restByDrawable)
 	}

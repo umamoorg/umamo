@@ -48,6 +48,9 @@
 	* CommandAvailability calls should be in the base CommandRegistration.kt or if they are specific to that Commands.kt, add it into the global table at registration.
 		* For example, ModeCommands.kt has one that could be global.
 
+## ktlint
+* New Rule: Properties should be at the top of the file.(private val, public val, etc.)
+
 ## Colors
 * Change viewport.deformer.latticePending to not be so close to the selection orange.
 

@@ -47,9 +47,9 @@ fun EditorSession.beginMeshOperator(kind: MeshOperatorKind, areaId: String, supp
 
 /**
  * Begins a modal transform (Grab / Scale / Rotate) of whole objects - the counterpart to [beginMeshOperator] wherever
- * whole objects are what is selected ([selectsObjects]).  In Object mode it moves the selected drawables and warps;
- * selected targets that cannot transform are ignored ([eligibleTransformTargets]), so a Select All that swept them in
- * never blocks the gesture.
+ * whole objects are what is selected ([selectsObjects]).  In Object mode it moves the selected drawables, warps, and
+ * bones; selected targets that cannot transform are ignored ([eligibleTransformTargets]), so a Select All that swept
+ * them in never blocks the gesture.  While bones are posed it poses the selected bones.
  *
  * @param MeshOperatorKind kind The operator to begin (Grab / Scale / Rotate).
  * @param String areaId The initiating viewport's area id (only its overlay drives the gesture).
@@ -74,9 +74,11 @@ fun EditorSession.beginObjectOperator(kind: MeshOperatorKind, areaId: String) {
 		return
 	}
 
-	if (eligibleTransformTargets(selection.value, model.value) == null) {
-		// Nothing transformable at all (empty, or only parts / rotation deformers / mesh-less drawables / warps
-		// hidden at rest).
+	val targets = eligibleTransformTargets(selection.value, model.value)
+
+	if (targets == null) {
+		// Nothing transformable at all (empty, or only parts, mesh-less drawables, and deformers the default pose
+		// hides).
 		emitNotice("notice.transform.onlyDrawables", NoticePlacement.NearCursor)
 
 		return
@@ -90,7 +92,7 @@ fun EditorSession.beginObjectOperator(kind: MeshOperatorKind, areaId: String) {
 		return
 	}
 
-	latches.latchObjectOperator(kind, areaId)
+	latches.latchObjectOperator(kind, areaId, scalesUniformly = targets.boneIds.isNotEmpty())
 }
 
 /**

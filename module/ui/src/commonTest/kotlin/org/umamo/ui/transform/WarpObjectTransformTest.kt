@@ -220,7 +220,7 @@ class WarpObjectTransformTest {
 			val landed = assertNotNull(landedWarp(before, warpId, turn))
 			val preview = assertNotNull(warpPreviewOf(before, landed))
 			val previewed = assertNotNull(warpLatticeAt(before, emptyMap(), warpId, formOverrides = DeformerFormOverrides(lattices = mapOf(warpId to preview)))).world
-			val committed = assertNotNull(warpLatticeAt(before.withWarpsReplaced(mapOf(warpId to landed)), emptyMap(), warpId)).world
+			val committed = assertNotNull(warpLatticeAt(before.withDeformersReplaced(mapOf(warpId to landed)), emptyMap(), warpId)).world
 			assertArrayNear(committed, previewed, 0f, "$warpId: the override draws the landed lattice")
 		}
 	}

@@ -31,11 +31,14 @@ import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.deformerChain
 import org.umamo.runtime.model.translationAffine
+import org.umamo.ui.transform.BoneMove
 import org.umamo.ui.transform.DrawableWorldGeometry
 import org.umamo.ui.transform.ElementEditStage
 import org.umamo.ui.transform.LatticeWorldGeometry
 import org.umamo.ui.transform.MeshJobOutcome
+import org.umamo.ui.transform.activeBoneHead
 import org.umamo.ui.transform.activeObjectCentroid
+import org.umamo.ui.transform.captureBonePoses
 import org.umamo.ui.transform.captureDrawableWorlds
 import org.umamo.ui.transform.captureLatticeWorlds
 import org.umamo.ui.transform.commitDrive
@@ -341,8 +344,8 @@ private fun snappedElementsWorld(
 
 /**
  * Executes the geometry-dependent Shift+S snaps for Object mode over the centroids of the items an Object-mode
- * transform moves ([eligibleTransformTargets]), a selection move landing as one undo step.  The grid snap rounds to
- * the executing area's own grid, the lines that area draws.
+ * transform moves ([eligibleTransformTargets]), a bone read and moved by its head, a selection move landing as one
+ * undo step.  The grid snap rounds to the executing area's own grid, the lines that area draws.
  *
  * @param EditorSession session The session owning the selection, cursor, and commits.
  * @param SnapKind kind The requested snap.
@@ -352,19 +355,22 @@ internal fun handleObjectSnapRequest(session: EditorSession, kind: SnapKind, gri
 	val model = session.model.value
 	val pose = session.pose.value
 	val targets = eligibleTransformTargets(session.selection.value, model) ?: return
-	// Per-drawable posed geometry, the same batched capture a transform freezes, and each warp's lattice as the
-	// viewport draws it: at the pose, with the pending lattices in place.  An item with a hidden ancestor is
-	// dropped - the rest still snap.
+	// Per-drawable posed geometry, the same batched capture a transform freezes, and each warp's lattice and each
+	// bone as the viewport draws it: at the pose, with the pending forms in place.  An item with a hidden ancestor
+	// is dropped - the rest still snap.
+	val stage = session.elementEditStage()
 	val geometries = captureDrawableWorlds(model, pose, targets.drawableIds)
-	val lattices = captureLatticeWorlds(model, targets.warpIds, session.elementEditStage())
+	val lattices = captureLatticeWorlds(model, targets.warpIds, stage)
+	val bones = captureBonePoses(model, targets.boneIds, stage)
 	val owners = geometries + lattices
 
-	if (owners.isEmpty()) {
+	if (owners.isEmpty() && bones.isEmpty()) {
 		return
 	}
 
-	val combined = MeshTransforms.combinedCentroid(owners.map { geometry -> geometry.world })
-	val activeCentroid = activeObjectCentroid(session.selection.value.active, owners) ?: combined
+	val combined = MeshTransforms.combinedCentroid(owners.map { geometry -> geometry.world } + bones.values.map { bone -> floatArrayOf(bone.headWorldX, bone.headWorldZ) })
+	val active = session.selection.value.active
+	val activeCentroid = activeObjectCentroid(active, owners) ?: activeBoneHead(active, bones) ?: combined
 	val cursor = session.cursor2dOrWorldOrigin()
 
 	when (kind) {
@@ -411,7 +417,20 @@ internal fun handleObjectSnapRequest(session: EditorSession, kind: SnapKind, gri
 				}
 			}
 
-			session.commitObjectMove(restByDrawable.keys.toList(), restByDrawable, warpAffines, MeshOperatorKind.Grab)
+			// A bone's keys are what a snap moves, through its parent at rest as a warp's are.  So it is measured as the
+			// default pose draws it, and the keyed bone lands on the target even when it holds a pose unkeyed.
+			val restBones = captureBonePoses(model, bones.keys)
+			val boneMoves = LinkedHashMap<DeformerId, BoneMove>(restBones.size)
+
+			for ((boneId, rest) in restBones) {
+				val (deltaX, deltaY) = snap.deltaFrom(rest.headWorldX to rest.headWorldZ)
+
+				if (deltaX != 0f || deltaY != 0f) {
+					boneMoves[boneId] = BoneMove(rest, translationAffine(deltaX, deltaY), turnDegrees = 0f, scaleFactor = 1f)
+				}
+			}
+
+			session.commitObjectMove(restByDrawable.keys.toList(), restByDrawable, warpAffines, boneMoves, MeshOperatorKind.Grab)
 		}
 	}
 }

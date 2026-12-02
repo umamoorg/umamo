@@ -5,6 +5,7 @@ import org.umamo.edit.transform.ModalTransformCapture
 import org.umamo.edit.transform.TransformGestureParameters
 import org.umamo.edit.transform.gestureAffine
 import org.umamo.render.eval.BonePose
+import org.umamo.runtime.eval.poseValueLookup
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.PuppetModel
@@ -19,16 +20,26 @@ private const val DEGREES_PER_RADIAN = 57.29578f
 
 /*
  * The drive over whole objects.  In Object mode: the drawables through the mesh drive (each one's world shape
- * inverted onto its rest arrays), and each warp moved as a whole by the gesture's affine about its pivot group -
- * every form it carries, its art following.  While bones are posed: each bone's pivot at the pose, found from where
- * the gesture's affine puts its head.  Shared by the modal transform and the operation strip's rerun, so the two land
- * the same.  Pure over its request, so the drive worker can run it off the UI thread.
+ * inverted onto its rest arrays), and each warp and each bone moved as a whole by the gesture's affine about its
+ * pivot group - every form it carries, its art following.  While bones are posed: each bone's pivot at the pose,
+ * found from where the gesture's affine puts its head.  Shared by the modal transform and the operation strip's
+ * rerun, so the two land the same.  Pure over its request, so the drive worker can run it off the UI thread.
  */
+
+/** What a drive's bone moves land as. */
+internal enum class BoneLanding {
+	/** A pivot at the pose, which a Pose-mode gesture holds unkeyed: the document is untouched. */
+	Pose,
+
+	/** The whole bone in the model, every pivot it carries, which an Object-mode gesture commits. */
+	Object,
+}
 
 /**
  * One bone's share of a drive: the bone as the gesture found it, and the frame's move of it.
  *
- * @property BonePose pose The bone at the pose the gesture captured it at.
+ * @property BonePose pose The bone at the pose the gesture captured it at: the session's pose for a posed bone, the
+ *   default pose for one moved as an object.
  * @property FloatArray affine The frame's world affine about the bone's pivot group, which places its head.
  * @property Float turnDegrees How far the frame turns the bone, counter-clockwise as the viewport shows it.
  * @property Float scaleFactor What the frame multiplies the bone's scale by.
@@ -45,12 +56,14 @@ internal class BoneMove(
  *
  * @property MeshDriveRequest mesh The drawables' share, as the mesh drive takes it.
  * @property Map<DeformerId, FloatArray> warpAffines Each moving warp's world affine for this frame.
- * @property Map<DeformerId, BoneMove> boneMoves Each posed bone's move for this frame.
+ * @property Map<DeformerId, BoneMove> boneMoves Each moving bone's move for this frame.
+ * @property BoneLanding boneLanding What the bone moves land as.
  */
 internal class ObjectDriveRequest(
 	val mesh: MeshDriveRequest,
 	val warpAffines: Map<DeformerId, FloatArray>,
-	val boneMoves: Map<DeformerId, BoneMove> = emptyMap(),
+	val boneMoves: Map<DeformerId, BoneMove>,
+	val boneLanding: BoneLanding,
 )
 
 /**
@@ -60,17 +73,20 @@ internal class ObjectDriveRequest(
  * @property Map<DeformerId, Deformer.Warp> landedWarps Each moving warp moved as a whole.
  * @property Map<DeformerId, WarpLatticeForm> previews Each moving warp's grid lattice at the defaults, what the
  *   renderer's pose preview shows of it.
- * @property Map<DeformerId, RotationPivotForm> bonePivots Each posed bone's pivot at the pose: what the renderer's
- *   pose preview shows of it, and what a confirm holds pending.
+ * @property Map<DeformerId, RotationPivotForm> bonePivots Each moving bone's pivot as this frame draws it, what the
+ *   renderer's pose preview shows of it: for a posed bone its pivot at the pose, which a confirm holds pending, and
+ *   for a bone moved as an object its pivot at the defaults.
+ * @property Map<DeformerId, Deformer.Rotation> landedBones Each bone moved as a whole; empty when the bones are posed.
  */
 internal class ObjectDriveResult(
 	val mesh: MeshDriveResult,
 	val landedWarps: Map<DeformerId, Deformer.Warp>,
 	val previews: Map<DeformerId, WarpLatticeForm>,
 	val bonePivots: Map<DeformerId, RotationPivotForm> = emptyMap(),
+	val landedBones: Map<DeformerId, Deformer.Rotation> = emptyMap(),
 ) {
-	/** The model the drive lands as: the drawables folded in and the warps swapped for their moved forms. */
-	val landed: PuppetModel get() = mesh.folded.withWarpsReplaced(landedWarps)
+	/** The model the drive lands as: the drawables folded in, and the warps and bones swapped for their moved forms. */
+	val landed: PuppetModel get() = mesh.folded.withDeformersReplaced(landedWarps + landedBones)
 }
 
 /**
@@ -97,7 +113,8 @@ internal fun warpAffinesOf(transform: ModalTransformCapture, operator: MeshOpera
 /**
  * Each bone entry's move under [parameters]: the operator about the entry's pivot group (the bone's own head for
  * Individual Origins, the shared anchor otherwise), with the turn and the scale the operator gives a bone itself.
- * A bone's scale is one number, so a Scale takes its x factor for both axes.
+ * A bone's scale is one number, so a Scale takes its x factor for both axes.  The same for a posed bone and for one
+ * moved as an object; what differs is how the move lands ([BoneLanding]).
  *
  * @param ModalTransformCapture transform The capture.
  * @param MeshOperatorKind operator The operator.
@@ -136,7 +153,8 @@ internal fun boneMovesOf(
 internal fun computeObjectDrive(request: ObjectDriveRequest): ObjectDriveResult = withDeformers(request, computeMeshDrive(request.mesh))
 
 /**
- * The warps and the bones of [request] moved, beside the drawables' result ([withWarps], then each bone's pivot).
+ * The warps and the bones of [request] moved, beside the drawables' result ([withWarps], then the bones as the
+ * request lands them).
  *
  * @param ObjectDriveRequest request The request.
  * @param MeshDriveResult mesh The drawables' result.
@@ -150,13 +168,30 @@ internal fun withDeformers(request: ObjectDriveRequest, mesh: MeshDriveResult): 
 	}
 
 	val bonePivots = LinkedHashMap<DeformerId, RotationPivotForm>(request.boneMoves.size)
+	val landedBones = LinkedHashMap<DeformerId, Deformer.Rotation>()
 
-	for ((boneId, move) in request.boneMoves) {
-		val head = applyAffine(floatArrayOf(move.pose.headWorldX, move.pose.headWorldZ), move.affine)
-		move.pose.posedAt(head[0], head[1], move.turnDegrees, move.scaleFactor)?.let { pivot -> bonePivots[boneId] = pivot }
+	when (request.boneLanding) {
+		BoneLanding.Pose -> {
+			for ((boneId, move) in request.boneMoves) {
+				val head = applyAffine(floatArrayOf(move.pose.headWorldX, move.pose.headWorldZ), move.affine)
+				move.pose.posedAt(head[0], head[1], move.turnDegrees, move.scaleFactor)?.let { pivot -> bonePivots[boneId] = pivot }
+			}
+		}
+
+		BoneLanding.Object -> {
+			val base = request.mesh.baseModel
+			val defaultValueOf = base.poseValueLookup(emptyMap())
+
+			for ((boneId, move) in request.boneMoves) {
+				val bone = base.deformerById[boneId] as? Deformer.Rotation ?: continue
+				val landed = landedBone(bone, move) ?: continue
+				landedBones[boneId] = landed
+				bonePreviewOf(defaultValueOf, bone, landed)?.let { pivot -> bonePivots[boneId] = pivot }
+			}
+		}
 	}
 
-	return ObjectDriveResult(moved.mesh, moved.landedWarps, moved.previews, bonePivots)
+	return ObjectDriveResult(moved.mesh, moved.landedWarps, moved.previews, bonePivots, landedBones)
 }
 
 /**

@@ -633,7 +633,7 @@
 	<string name="status_tris">三角形: %1$d</string>
 	<string name="status_tris_selected">三角形: %1$d/%2$d</string>
 
-	<string name="notice_transform_only_drawables">変形できるのはドローアブルとワープデフォーマのみです。パーツとボーンは未対応です。</string>
+	<string name="notice_transform_only_drawables">変形できるのはドローアブル、ワープデフォーマ、ボーンのみです。パーツは未対応です。</string>
 	<string name="notice_mode_pose_needs_deformer">ポーズモードにはデフォーマが必要です。</string>
 	<string name="notice_pose_no_bone">ポーズするボーンを選択してください。</string>
 	<string name="notice_transform_bone_scale_uniform">ボーンの拡縮は軸にロックできません。</string>

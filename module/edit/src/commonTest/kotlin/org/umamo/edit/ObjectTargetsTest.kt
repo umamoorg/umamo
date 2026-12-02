@@ -26,9 +26,10 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins what an Object-mode transform and Shift+D act on once warps are objects: a meshed drawable and a warp with a
- * rest lattice transform, everything else is skipped, an item inside a moving warp follows it rather than moving
- * twice, and a duplicate copies warps too, its copies keeping the hierarchy among themselves.
+ * Pins what an Object-mode transform and Shift+D act on once warps and bones are objects: a meshed drawable, a warp
+ * with a rest lattice, and a bone the default pose draws transform, everything else is skipped, an item inside a
+ * moving warp or under a moving bone follows it rather than moving twice, a transform that moves a bone scales by one
+ * number, and a duplicate copies warps too, its copies keeping the hierarchy among themselves.
  */
 class ObjectTargetsTest {
 	private val parameter = ParameterId("P")
@@ -39,6 +40,11 @@ class ObjectTargetsTest {
 	private val child = DeformerId("child")
 	private val bare = DeformerId("bare")
 	private val turn = DeformerId("turn")
+	private val tip = DeformerId("tip")
+	private val sleeve = DeformerId("sleeve")
+	private val caged = DeformerId("caged")
+	private val hidden = DeformerId("hidden")
+	private val held = DrawableId("held")
 
 	/**
 	 * A 1 x 1 warp keyed at -1 and 1 on one lattice, or with no grid when [keyed] is false.
@@ -73,33 +79,49 @@ class ObjectTargetsTest {
 		)
 
 	/**
-	 * The rig: art at the root, a cage with art and a child warp inside it, a warp with no lattice, and a rotation.
+	 * A bone under [parent] keyed on two keys holding one pivot.
+	 *
+	 * @param DeformerId id The bone.
+	 * @param DeformerId? parent Its parent.
+	 * @param FloatArray keys Its two keys; the parameter's default is 0, so keys that do not bracket 0 hide it at rest.
+	 * @return Deformer.Rotation The bone.
+	 */
+	private fun bone(id: DeformerId, parent: DeformerId?, keys: FloatArray = floatArrayOf(-1f, 1f)): Deformer.Rotation =
+		Deformer.Rotation(
+			id = id,
+			name = id.raw,
+			parent = parent,
+			partId = part,
+			baseAngle = 0f,
+			geometryGrid =
+				KeyformGrid(
+					listOf(KeyformAxis(parameter, keys)),
+					listOf(KeyformCell(intArrayOf(0), RotationPivotForm(0f, 0f, 0f, 1f)), KeyformCell(intArrayOf(1), RotationPivotForm(0f, 0f, 0f, 1f))),
+				),
+		)
+
+	/**
+	 * The rig: art at the root; a cage with art, a child warp, and a bone inside it; a warp with no lattice; a bone
+	 * with art, another bone, and a warp under it; and a bone the default pose hides.
 	 *
 	 * @return PuppetModel The model.
 	 */
 	private fun model(): PuppetModel =
 		PuppetModel(
 			parameters = listOf(Parameter(parameter, "P", -1f, 1f, 0f)),
-			parts = listOf(Part(part, "Part", listOf(OrgChild.Drawable(art), OrgChild.Drawable(inner)))),
+			parts = listOf(Part(part, "Part", listOf(OrgChild.Drawable(art), OrgChild.Drawable(inner), OrgChild.Drawable(held)))),
 			deformers =
 				listOf(
 					warp(cage, null),
 					warp(child, cage),
 					warp(bare, null, keyed = false),
-					Deformer.Rotation(
-						id = turn,
-						name = "turn",
-						parent = null,
-						partId = part,
-						baseAngle = 0f,
-						geometryGrid =
-							KeyformGrid(
-								listOf(KeyformAxis(parameter, floatArrayOf(-1f, 1f))),
-								listOf(KeyformCell(intArrayOf(0), RotationPivotForm(0f, 0f, 0f, 1f)), KeyformCell(intArrayOf(1), RotationPivotForm(0f, 0f, 0f, 1f))),
-							),
-					),
+					bone(turn, null),
+					bone(tip, turn),
+					warp(sleeve, turn),
+					bone(caged, cage),
+					bone(hidden, null, floatArrayOf(0.5f, 1f)),
 				),
-			drawables = listOf(quad(art, null), quad(inner, cage)),
+			drawables = listOf(quad(art, null), quad(inner, cage), quad(held, turn)),
 			rootChildren = listOf(OrgChild.Part(part)),
 			rootPartId = null,
 		)
@@ -113,12 +135,25 @@ class ObjectTargetsTest {
 	private fun selecting(vararg targets: SelectionTarget): Selection = Selection(targets.toSet(), targets.lastOrNull())
 
 	@Test
-	fun drawablesAndWarpsTransformAndTheRestIsSkipped() {
-		val targets = assertNotNull(eligibleTransformTargets(selecting(SelectionTarget.Drawable(art), SelectionTarget.Deformer(cage), SelectionTarget.Deformer(bare), SelectionTarget.Deformer(turn), SelectionTarget.Part(part)), model()))
+	fun drawablesWarpsAndBonesTransformAndTheRestIsSkipped() {
+		val everything =
+			selecting(
+				SelectionTarget.Drawable(art),
+				SelectionTarget.Deformer(cage),
+				SelectionTarget.Deformer(bare),
+				SelectionTarget.Deformer(turn),
+				SelectionTarget.Deformer(hidden),
+				SelectionTarget.Part(part),
+			)
+		val targets = assertNotNull(eligibleTransformTargets(everything, model()))
 
 		assertEquals(listOf(art), targets.drawableIds)
-		assertEquals(listOf(cage), targets.warpIds, "a warp with no lattice, a rotation, and a part are skipped")
-		assertNull(eligibleTransformTargets(selecting(SelectionTarget.Deformer(bare), SelectionTarget.Deformer(turn)), model()), "nothing transformable blocks the gesture")
+		assertEquals(listOf(cage), targets.warpIds, "a warp with no lattice is skipped")
+		assertEquals(listOf(turn), targets.boneIds, "a bone the default pose hides and a part are skipped")
+		assertNull(
+			eligibleTransformTargets(selecting(SelectionTarget.Deformer(bare), SelectionTarget.Deformer(hidden), SelectionTarget.Part(part)), model()),
+			"nothing transformable blocks the gesture",
+		)
 	}
 
 	@Test
@@ -133,7 +168,27 @@ class ObjectTargetsTest {
 	}
 
 	@Test
-	fun aWarpAloneLatchesTheObjectTransform() {
+	fun anItemUnderAMovingBoneMovesOnceWithIt() {
+		val withBone =
+			assertNotNull(
+				eligibleTransformTargets(selecting(SelectionTarget.Drawable(held), SelectionTarget.Deformer(tip), SelectionTarget.Deformer(sleeve), SelectionTarget.Deformer(turn)), model()),
+			)
+		assertTrue(withBone.drawableIds.isEmpty(), "the art under the bone follows it")
+		assertTrue(withBone.warpIds.isEmpty(), "and so does the warp under it")
+		assertEquals(listOf(turn), withBone.boneIds, "and the bone on it")
+
+		val alone = assertNotNull(eligibleTransformTargets(selecting(SelectionTarget.Drawable(held), SelectionTarget.Deformer(tip), SelectionTarget.Deformer(sleeve)), model()))
+		assertEquals(listOf(held), alone.drawableIds, "without the bone, they move on their own")
+		assertEquals(listOf(sleeve), alone.warpIds)
+		assertEquals(listOf(tip), alone.boneIds)
+
+		val insideCage = assertNotNull(eligibleTransformTargets(selecting(SelectionTarget.Deformer(caged), SelectionTarget.Deformer(cage)), model()))
+		assertEquals(listOf(cage), insideCage.warpIds)
+		assertTrue(insideCage.boneIds.isEmpty(), "a bone inside a moving warp follows the warp")
+	}
+
+	@Test
+	fun aWarpOrABoneAloneLatchesTheObjectTransform() {
 		val session = EditorSession(model())
 		session.setSelection(selecting(SelectionTarget.Deformer(cage)))
 		session.beginObjectOperator(MeshOperatorKind.Grab, "area")
@@ -142,8 +197,51 @@ class ObjectTargetsTest {
 		session.clearObjectOperator()
 		session.setSelection(selecting(SelectionTarget.Deformer(turn)))
 		session.beginObjectOperator(MeshOperatorKind.Grab, "area")
+		assertEquals(MeshOperatorKind.Grab, session.activeObjectOperator.value?.kind, "and so is a bone")
+
+		session.clearObjectOperator()
+		session.setSelection(selecting(SelectionTarget.Deformer(hidden)))
+		session.beginObjectOperator(MeshOperatorKind.Grab, "area")
 		assertNull(session.activeObjectOperator.value)
-		assertEquals("notice.transform.onlyDrawables", session.notice.value?.messageKey, "a rotation alone says what can move")
+		assertEquals("notice.transform.onlyDrawables", session.notice.value?.messageKey, "a bone the default pose hides says what can move")
+	}
+
+	@Test
+	fun aScaleThatMovesABoneTakesNoAxisLock() {
+		val session = EditorSession(model())
+
+		session.setSelection(selecting(SelectionTarget.Deformer(turn)))
+		session.beginObjectOperator(MeshOperatorKind.Scale, "area")
+		session.toggleAxisConstraint(TransformAxisConstraint.AxisX)
+		assertNull(session.axisConstraint.value, "a bone scales by one number")
+
+		session.clearObjectOperator()
+		session.setSelection(selecting(SelectionTarget.Drawable(art), SelectionTarget.Deformer(turn)))
+		session.beginObjectOperator(MeshOperatorKind.Scale, "area")
+		session.toggleAxisConstraint(TransformAxisConstraint.AxisX)
+		assertNull(session.axisConstraint.value, "also when art scales beside it")
+
+		session.clearObjectOperator()
+		session.beginObjectOperator(MeshOperatorKind.Grab, "area")
+		session.toggleAxisConstraint(TransformAxisConstraint.AxisX)
+		assertEquals(TransformAxisConstraint.AxisX, session.axisConstraint.value, "a Grab of the same bone locks as any Grab does")
+
+		session.clearObjectOperator()
+		session.setSelection(selecting(SelectionTarget.Drawable(art), SelectionTarget.Deformer(cage)))
+		session.beginObjectOperator(MeshOperatorKind.Scale, "area")
+		session.toggleAxisConstraint(TransformAxisConstraint.AxisX)
+		assertEquals(TransformAxisConstraint.AxisX, session.axisConstraint.value, "and with no bone moving, a Scale locks")
+	}
+
+	@Test
+	fun aBoneIsNotMovedWhileTheRigIsPosed() {
+		val session = EditorSession(model(), mapOf(parameter to 0.5f))
+		session.setSelection(selecting(SelectionTarget.Deformer(turn)))
+
+		session.beginObjectOperator(MeshOperatorKind.Grab, "area")
+
+		assertNull(session.activeObjectOperator.value)
+		assertEquals("notice.transform.deformed", session.notice.value?.messageKey, "the same refusal a warp gets")
 	}
 
 	@Test

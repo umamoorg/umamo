@@ -1145,15 +1145,15 @@ sealed interface MeshChange : Change {
 	}
 
 	/**
-	 * Transforms whole objects - an Object-mode Grab / Scale / Rotate of the selected drawables and warps, a
+	 * Transforms whole objects - an Object-mode Grab / Scale / Rotate of the selected drawables, warps, and bones, a
 	 * Shift+S selection snap, or the Properties panel's typed Position / Size rows.  A drawable's every vertex
-	 * moves to new rest positions; a warp's every grid cell and blend-shape form moves, its art following.
-	 * Recorded as one undo step for the whole gesture even though several objects move.  The pose is
-	 * unaffected; this edits rest geometry and lattice forms, which are document content.
+	 * moves to new rest positions; a warp's every grid cell and blend-shape form moves, and so does every pivot a
+	 * bone carries, their art following.  Recorded as one undo step for the whole gesture even though several
+	 * objects move.  The pose is unaffected; this edits rest geometry and deformer forms, which are document content.
 	 *
 	 * @property List<DrawableId> drawableIds The drawables this gesture moved (for the history-panel detail).
 	 * @property MeshOperatorKind kind The operator this gesture ran, which selects the history label.
-	 * @property List<DeformerId> deformerIds The warps this gesture moved.
+	 * @property List<DeformerId> deformerIds The warps and bones this gesture moved.
 	 */
 	data class TransformObjects(
 		val drawableIds: List<DrawableId>,
