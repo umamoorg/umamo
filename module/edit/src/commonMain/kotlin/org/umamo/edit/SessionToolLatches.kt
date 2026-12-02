@@ -165,6 +165,19 @@ interface SessionToolLatches {
 	 */
 	fun meshOperatorRotatesInDepth(kind: MeshOperatorKind): Boolean
 
+	/**
+	 * Whether the active object operator moves a whole bone, which scales by one number where a drawable or a warp
+	 * scales by two.  Set as the operator latches.
+	 */
+	val activeObjectOperatorScalesUniformly: Boolean
+
+	/**
+	 * Whether the operator in flight refuses an axis lock that its kind would otherwise take: a Scale of a whole bone,
+	 * since a bone's scale is one number ([activeObjectOperatorScalesUniformly]).  What [toggleAxisConstraint] refuses
+	 * on, and what a caller reads to say so.
+	 */
+	val axisLockRefused: Boolean
+
 	/** Clears the active modal mesh operator (the overlay calls this on confirm or cancel). */
 	fun clearMeshOperator()
 

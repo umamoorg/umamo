@@ -119,7 +119,7 @@ class PoseLatticeGestureTest {
 	private fun posedWorld(
 		session: EditorSession,
 		deformerId: DeformerId,
-	): FloatArray = assertNotNull(warpLatticeAt(session.model.value, session.pose.value, deformerId, DeformerFormOverrides(lattices = session.pendingLatticeEdits.value))).world
+	): FloatArray = assertNotNull(warpLatticeAt(session.model.value, session.pose.value, deformerId, session.pendingDeformerForms.value)).world
 
 	/** A Z-locked Pose Rotate lands in depth at the wheel-pushed pivot, and its strip rows rerun and write back. */
 	@Test
@@ -345,7 +345,7 @@ class PoseLatticeGestureTest {
 			assertEquals(50f, landed[6], 1e-3f, "the point is held where it was dragged")
 			assertEquals(-40f, landed[7], 1e-3f)
 			assertTrue(posedWorld(session, LATTICE_RIG_HEAD).contentEquals(headBefore).not(), "the warp inside follows, as the art does")
-			assertSame(session.pendingLatticeEdits.value, fixture.service.pushedLatticeOverrides.last(), "the renderer took the pending lattice")
+			assertSame(session.pendingDeformerForms.value.lattices, fixture.service.pushedLatticeOverrides.last(), "the renderer took the pending lattice")
 			assertTrue(fixture.service.pushedLatticePreviews.last().isEmpty(), "before the preview cleared")
 
 			// The strip's Move X reruns the drag from the step's base and amends the pending lattice.
@@ -356,7 +356,7 @@ class PoseLatticeGestureTest {
 			assertEquals(stepsBefore + 1, session.historyView.value.steps.size, "amending the same step")
 
 			session.undo()
-			assertTrue(session.pendingLatticeEdits.value.isEmpty(), "undo takes the shape back")
+			assertTrue(session.pendingDeformerForms.value.lattices.isEmpty(), "undo takes the shape back")
 		}
 
 	@Test
@@ -401,7 +401,7 @@ class PoseLatticeGestureTest {
 			assertEquals(0f, depthRow.value, "the drag moved nothing in depth")
 			session.adjustLastOperation(record.parameters.withParameter(TransformParameterKeys.MOVE_DEPTH, depthRow.copy(value = 12f)), adjustedKey = TransformParameterKeys.MOVE_DEPTH)
 
-			val pending = assertNotNull(session.pendingLatticeEdits.value[LATTICE_RIG_BODY])
+			val pending = assertNotNull(session.pendingDeformerForms.value.lattices[LATTICE_RIG_BODY])
 			assertContentEquals(floatArrayOf(0f, 0f, 0f, 12f), pending.depth.valuesFor(4), "the moved point sits 12 deep")
 			val landed = posedWorld(session, LATTICE_RIG_BODY)
 			assertEquals(50f, landed[6], 1e-3f, "and stays where it was dragged")
@@ -414,7 +414,7 @@ class PoseLatticeGestureTest {
 			val fixture = mountGizmoOverlays(poseSession(points = setOf(3), active = 3))
 			val session = fixture.session
 			val modelBefore = session.model.value
-			val stage = elementEditStageOf(session.mode.value, session.pose.value, session.pendingLatticeEdits.value)
+			val stage = elementEditStageOf(session.mode.value, session.pose.value, session.pendingDeformerForms.value.lattices)
 			val owners = editOwnerGeometries(session.model.value, session.meshSelection.value.owners, stage)
 			val move =
 				assertNotNull(
@@ -443,7 +443,7 @@ class PoseLatticeGestureTest {
 			clickIn(LEFT_AREA, tenUnitsRight, MouseButton.Secondary)
 
 			assertEquals(stepsBefore, session.historyView.value.steps.size)
-			assertTrue(session.pendingLatticeEdits.value.isEmpty())
+			assertTrue(session.pendingDeformerForms.value.lattices.isEmpty())
 			assertTrue(fixture.service.pushedLatticePreviews.last().isEmpty(), "the preview is gone")
 			assertNull(fixture.livePreview.latticeFormsByDeformer)
 		}
@@ -458,11 +458,11 @@ class PoseLatticeGestureTest {
 			waitForIdle()
 			moveIn(LEFT_AREA, listOf(tenUnitsRight))
 			clickIn(LEFT_AREA, tenUnitsRight)
-			val held = assertNotNull(session.pendingLatticeEdits.value[LATTICE_RIG_BODY])
+			val held = assertNotNull(session.pendingDeformerForms.value.lattices[LATTICE_RIG_BODY])
 
 			session.captureKeysOnTracks(listOf(KeyformTrackRef.Geometry(KeyformOwner.Deformer(LATTICE_RIG_BODY))), null, KeyformAim.Pose)
 
-			assertTrue(session.pendingLatticeEdits.value.isEmpty(), "the key consumed the shape")
+			assertTrue(session.pendingDeformerForms.value.lattices.isEmpty(), "the key consumed the shape")
 			val grid = assertNotNull((session.model.value.deformers.first { deformer -> deformer.id == LATTICE_RIG_BODY } as Deformer.Warp).geometryGrid)
 			assertEquals(listOf(-1f, 0.5f, 1f), grid.axes.single().keys.toList())
 			assertEquals(50f, posedWorld(session, LATTICE_RIG_BODY)[6], 1e-3f, "the keyed lattice shows the shape at the pose")
@@ -474,11 +474,11 @@ class PoseLatticeGestureTest {
 			waitForIdle()
 			moveIn(LEFT_AREA, listOf(tenUnitsRight))
 			clickIn(LEFT_AREA, tenUnitsRight)
-			assertEquals(1, session.pendingLatticeEdits.value.size)
+			assertEquals(1, session.pendingDeformerForms.value.lattices.size)
 
 			LiveParamsAdapter(LiveParams(session.pose.value), session).preview(LATTICE_RIG_PARAMETER, 0.75f)
 
-			assertTrue(session.pendingLatticeEdits.value.isEmpty(), "a scrub discards it")
+			assertTrue(session.pendingDeformerForms.value.lattices.isEmpty(), "a scrub discards it")
 		}
 
 	@Test

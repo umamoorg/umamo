@@ -3,6 +3,7 @@ package org.umamo.ui.viewport.viewport2d
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ElementTopology
@@ -10,7 +11,7 @@ import org.umamo.edit.MeshElement
 import org.umamo.edit.MeshSelectMode
 import org.umamo.edit.MeshSelection
 import org.umamo.edit.editsElements
-import org.umamo.edit.shownPendingLatticeEdits
+import org.umamo.edit.shownPendingDeformerForms
 import org.umamo.render.eval.WarpLatticeResolver
 import org.umamo.render.puppet.DirectMeshOverlay
 import org.umamo.render.puppet.MeshOverlay
@@ -353,7 +354,7 @@ internal suspend fun publishLatticeCage(
 	shownPose: Flow<Map<ParameterId, Float>>,
 ) {
 	val producer = LatticeCageProducer()
-	val shownLattices = session.shownPendingLatticeEdits
+	val shownLattices = session.shownPendingDeformerForms.map { forms -> forms.lattices }
 	combine(session.mode, session.meshSelection, session.meshPreviewSelection, session.model, sizes) { mode, committed, preview, model, cageSizes ->
 		LatticeCageInputs(mode, preview ?: committed, model, cageSizes)
 	}

@@ -598,6 +598,9 @@
 	<string name="history_pose_rotate">Pose: Rotate Lattice Points</string>
 	<string name="history_pose_slide">Pose: Slide Lattice Point</string>
 	<string name="history_pose_to_shape">Pose: Lattice Points to Shape</string>
+	<string name="history_pose_bone_move">Pose: Move Bones</string>
+	<string name="history_pose_bone_scale">Pose: Scale Bones</string>
+	<string name="history_pose_bone_rotate">Pose: Rotate Bones</string>
 	<string name="history_pose_clear_edits">Clear Pose Edits</string>
 	<string name="history_uv_move">Move UVs</string>
 	<string name="history_uv_scale">Scale UVs</string>
@@ -753,6 +756,7 @@
 	<!-- Transient notices (EditorSession.emitNotice keys): brief feedback about a blocked action. -->
 	<string name="notice_transform_only_drawables">Only drawables and warp deformers can be transformed.  Parts and bones are not yet supported.</string>
 	<string name="notice_mode_pose_needs_deformer">Pose mode needs a deformer to pose.</string>
+	<string name="notice_pose_no_bone">Select a bone to pose.</string>
 	<string name="notice_transform_deformed">Can't transform while mesh is deformed.  Reset all parameters first.</string>
 	<string name="notice_unknown">Action unavailable.</string>
 

@@ -96,7 +96,7 @@ class LatticeMedianDepthTest {
 	 * @return CoveredMedianMove The move.
 	 */
 	private fun moveOf(session: EditorSession): CoveredMedianMove {
-		val stage = elementEditStageOf(session.mode.value, session.pose.value, session.pendingLatticeEdits.value)
+		val stage = elementEditStageOf(session.mode.value, session.pose.value, session.pendingDeformerForms.value.lattices)
 		val selection = session.meshSelection.value
 		val edit = editOwnerGeometries(session.model.value, selection.owners, stage)
 
@@ -142,7 +142,7 @@ class LatticeMedianDepthTest {
 	@Test
 	fun aLiveDepthPreviewMovesTheMedianDepth() {
 		val session = editSession(setOf(0, 1))
-		val stage = elementEditStageOf(session.mode.value, session.pose.value, session.pendingLatticeEdits.value)
+		val stage = elementEditStageOf(session.mode.value, session.pose.value, session.pendingDeformerForms.value.lattices)
 		val selection = session.meshSelection.value
 		val edit = editOwnerGeometries(session.model.value, selection.owners, stage)
 		val covered = coveredVerticesOf(selection, edit.map { geometry -> geometry.worldGeometry }, edit.associate { geometry -> geometry.owner to geometry.topology })
@@ -190,7 +190,7 @@ class LatticeMedianDepthTest {
 
 		assertEquals("change.pose.move", session.historyView.value.steps.last().labelKey)
 		assertSame(modelBefore, session.model.value, "a posed depth is held pending")
-		val pending = assertNotNull(session.pendingLatticeEdits.value[LATTICE_RIG_BODY])
+		val pending = assertNotNull(session.pendingDeformerForms.value.lattices[LATTICE_RIG_BODY])
 		assertContentEquals(floatArrayOf(5f, 12f, 19f, 0f), pending.depth.valuesFor(4), "point 3 moved from 26 to 0, the rest kept the pose's depth")
 		assertContentEquals(posedPoints, pending.controlPoints, "and no point moved")
 		assertTrue(TransformParameterKeys.MOVE_DEPTH in assertNotNull(session.adjustableOperation.value).parameters.map { row -> row.key }, "a posed lattice Grab has the row too")

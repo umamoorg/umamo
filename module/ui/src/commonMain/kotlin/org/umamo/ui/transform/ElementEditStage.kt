@@ -66,7 +66,7 @@ internal fun elementEditStageOf(
  *
  * @return ElementEditStage The stage.
  */
-internal fun EditorSession.elementEditStage(): ElementEditStage = elementEditStageOf(mode.value, pose.value, pendingLatticeEdits.value)
+internal fun EditorSession.elementEditStage(): ElementEditStage = elementEditStageOf(mode.value, pose.value, pendingDeformerForms.value.lattices)
 
 /**
  * The stage [session] edits at ([elementEditStageOf]), collected so a change of its mode, pose, or pending lattices
@@ -79,7 +79,8 @@ internal fun EditorSession.elementEditStage(): ElementEditStage = elementEditSta
 internal fun rememberElementEditStage(session: EditorSession): ElementEditStage {
 	val mode by session.mode.collectAsState()
 	val pose by session.pose.collectAsState()
-	val pendingLattices by session.pendingLatticeEdits.collectAsState()
+	val pendingForms by session.pendingDeformerForms.collectAsState()
+	val pendingLattices = pendingForms.lattices
 
 	return remember(mode, pose, pendingLattices) { elementEditStageOf(mode, pose, pendingLattices) }
 }

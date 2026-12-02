@@ -2,6 +2,7 @@ package org.umamo.edit
 
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.runtime.eval.boneDrawnAt
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
@@ -521,10 +522,39 @@ fun eligibleTransformTargets(selection: Selection, model: PuppetModel): Transfor
 }
 
 /**
- * Whether the deformer chain from [parent] up ([deformerChain]) holds one of [movingWarps].
+ * The bones a Pose-mode Grab / Scale / Rotate of whole bones poses: the selected bones [valueOf]'s pose draws.  Each
+ * bone moves once: a bone under another that moves follows it, so it is left out (Blender's rule for a selected
+ * parent and child).  A Rotate about Individual Origins is the exception: there every selected bone turns about its
+ * own head, which is how a selected chain curls.
+ *
+ * @param Selection selection The selection, of which only bones are taken.
+ * @param PuppetModel model The rig the targets index into.
+ * @param Function valueOf Each parameter's value at the pose.
+ * @param MeshOperatorKind kind The operator.
+ * @param TransformPivotMode pivotMode The pivot the operator turns and scales about.
+ * @return List<DeformerId> The bones, in selection order; empty when the selection holds no bone the pose draws.
+ */
+fun posedBoneTargets(
+	selection: Selection,
+	model: PuppetModel,
+	valueOf: (ParameterId) -> Float,
+	kind: MeshOperatorKind,
+	pivotMode: TransformPivotMode,
+): List<DeformerId> {
+	val boneIds = selection.targets.mapNotNullTo(LinkedHashSet()) { target -> (target as? SelectionTarget.Deformer)?.id?.takeIf { deformerId -> model.boneDrawnAt(deformerId, valueOf) } }
+
+	if (kind == MeshOperatorKind.Rotate && pivotMode == TransformPivotMode.IndividualOrigins) {
+		return boneIds.toList()
+	}
+
+	return boneIds.filterNot { boneId -> model.movesWithAncestor(model.deformerById[boneId]?.parent, boneIds) }
+}
+
+/**
+ * Whether the deformer chain from [parent] up ([deformerChain]) holds one of [movingWarps], the deformers that move.
  *
  * @param DeformerId? parent The first deformer up the chain, or null at the root.
- * @param Set<DeformerId> movingWarps The warps that move.
+ * @param Set<DeformerId> movingWarps The deformers that move.
  * @return Boolean True when an ancestor moves.
  */
 private fun PuppetModel.movesWithAncestor(parent: DeformerId?, movingWarps: Set<DeformerId>): Boolean =

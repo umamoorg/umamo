@@ -79,7 +79,7 @@ class LiveParams(
  * @param EditorSession session The session.
  */
 private fun PuppetViewportService.publishPendingLattices(session: EditorSession) {
-	setLatticeOverrides(session.mode.value.shownPending(session.pendingLatticeEdits.value))
+	setLatticeOverrides(session.mode.value.shownPending(session.pendingDeformerForms.value).lattices)
 }
 
 /**

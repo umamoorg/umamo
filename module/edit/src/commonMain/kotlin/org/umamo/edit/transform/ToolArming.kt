@@ -8,7 +8,9 @@ import org.umamo.edit.atlas.placementDragTileIds
 import org.umamo.edit.atlas.placementSelectedTileIds
 import org.umamo.edit.editsElements
 import org.umamo.edit.eligibleTransformTargets
+import org.umamo.edit.posedBoneTargets
 import org.umamo.edit.selectsObjects
+import org.umamo.runtime.eval.poseValueLookup
 
 /*
  * The guards between a command and a tool latch: the begin / arm entry points for the modal mesh, object,
@@ -44,14 +46,30 @@ fun EditorSession.beginMeshOperator(kind: MeshOperatorKind, areaId: String, supp
 }
 
 /**
- * Begins an Object-mode modal transform (Grab / Scale / Rotate) over the selected drawables and warps as
- * whole objects - the Object-mode counterpart to [beginMeshOperator].  Selected targets that cannot transform
- * are ignored ([eligibleTransformTargets]), so a Select All that swept them in never blocks the gesture.
+ * Begins a modal transform (Grab / Scale / Rotate) of whole objects - the counterpart to [beginMeshOperator] wherever
+ * whole objects are what is selected ([selectsObjects]).  In Object mode it moves the selected drawables and warps;
+ * selected targets that cannot transform are ignored ([eligibleTransformTargets]), so a Select All that swept them in
+ * never blocks the gesture.
  *
  * @param MeshOperatorKind kind The operator to begin (Grab / Scale / Rotate).
  * @param String areaId The initiating viewport's area id (only its overlay drives the gesture).
  */
 fun EditorSession.beginObjectOperator(kind: MeshOperatorKind, areaId: String) {
+	if (mode.value == EditorMode.Pose && selectsObjects) {
+		val puppet = model.value
+
+		if (posedBoneTargets(selection.value, puppet, puppet.poseValueLookup(shownPose), kind, pivotMode.value).isEmpty()) {
+			// No selected bone the pose draws: nothing selected, only other kinds, or bones keyed off this pose.
+			emitNotice("notice.pose.noBone", NoticePlacement.NearCursor)
+
+			return
+		}
+
+		latches.latchObjectOperator(kind, areaId, scalesUniformly = true)
+
+		return
+	}
+
 	if (mode.value != EditorMode.Object) {
 		return
 	}

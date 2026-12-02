@@ -12,7 +12,7 @@ package org.umamo.runtime.model
  * @property Map<DeformerId, RotationPivotForm> pivots The pivots, by bone.  A pivot's angle is the keyed angle alone:
  *   the bone's base angle is added on top, as it is to a key's.
  */
-class DeformerFormOverrides(
+data class DeformerFormOverrides(
 	val lattices: Map<DeformerId, WarpLatticeForm> = emptyMap(),
 	val pivots: Map<DeformerId, RotationPivotForm> = emptyMap(),
 ) {

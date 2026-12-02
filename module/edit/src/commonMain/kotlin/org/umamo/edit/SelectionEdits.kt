@@ -77,6 +77,28 @@ fun EditorSession.invertMeshSelection() {
 val EditorSession.selectsObjects: Boolean get() = mode.value.selectsObjects(meshSelection.value)
 
 /**
+ * The deformers Pose mode poses now, which is what "the selected deformers" means there: the warps whose lattices the
+ * session holds, or, while whole bones are selected in their place ([selectsObjects]), the selected bones the pose
+ * draws.  None outside Pose mode.
+ *
+ * @return List<DeformerId> The posed deformers, in session or selection order.
+ */
+fun EditorSession.posedDeformerIds(): List<DeformerId> {
+	if (mode.value != EditorMode.Pose) {
+		return emptyList()
+	}
+
+	if (!selectsObjects) {
+		return meshSelection.value.deformerIds
+	}
+
+	val puppet = model.value
+	val valueOf = puppet.poseValueLookup(shownPose)
+
+	return selection.value.targets.mapNotNull { target -> (target as? SelectionTarget.Deformer)?.id?.takeIf { deformerId -> puppet.boneDrawnAt(deformerId, valueOf) } }
+}
+
+/**
  * Whether the session selects [target] whole where it stands: an object of a kind the mode selects
  * ([EditorMode.selectsObjectsOf]).  What a viewport pick keeps of what is under the pointer, beside whether the
  * object can be selected at all.

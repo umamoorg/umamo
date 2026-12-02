@@ -7,11 +7,12 @@ import androidx.compose.runtime.remember
 import org.umamo.edit.EditorSession
 import org.umamo.edit.Pose
 import org.umamo.edit.keyform.channelValueAt
-import org.umamo.edit.shownPendingLatticeEdits
+import org.umamo.edit.shownPendingDeformerForms
 import org.umamo.runtime.keyform.keyIndexAt
 import org.umamo.runtime.model.ChannelValue
 import org.umamo.runtime.model.ColorRgb
 import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.FormChannel
 import org.umamo.runtime.model.KeyableTarget
@@ -75,9 +76,9 @@ internal fun keyedFieldStateOf(owner: KeyformOwner, channel: FormChannel): Keyed
 internal fun keyedLatticeStateOf(warp: Deformer.Warp): KeyedFieldState {
 	val puppet = LocalPuppet.current ?: return KeyedFieldState.None
 	val session = LocalEditorSession.current ?: return KeyedFieldState.None
-	val shownLattices by remember(session) { session.shownPendingLatticeEdits }.collectAsState(emptyMap())
+	val shownForms by remember(session) { session.shownPendingDeformerForms }.collectAsState(DeformerFormOverrides.Empty)
 
-	return keyedGridStateOf(puppet, warp.geometryGrid, displayPose(session), warp.id in shownLattices)
+	return keyedGridStateOf(puppet, warp.geometryGrid, displayPose(session), warp.id in shownForms.lattices)
 }
 
 /**

@@ -12,6 +12,7 @@ import org.umamo.edit.Pose
 import org.umamo.edit.TrackKeyRef
 import org.umamo.edit.heldTracks
 import org.umamo.edit.parameter.isAnimatable
+import org.umamo.edit.posedDeformerIds
 import org.umamo.edit.shownPending
 import org.umamo.runtime.model.ChannelValue
 import org.umamo.runtime.model.Deformer
@@ -25,6 +26,9 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RuntimeFeature
 import org.umamo.runtime.model.RuntimeTarget
 import org.umamo.runtime.model.channelTrackOf
+
+/** A bone's two reflection flags, the channels a key of everything adds for a bone. */
+private val BONE_REFLECTION_CHANNELS = listOf(FormChannel.FLIP_X, FormChannel.FLIP_Y)
 
 /*
  * What "key this" and "unkey this" MEAN when the user asks for them - the intent layer over the concrete
@@ -172,7 +176,7 @@ fun EditorSession.captureKeysOnTracks(
 		// leaves the consumed value inside the step that consumed it - and redo then re-shows the uncommitted-edit
 		// warning over the very key that now stores the value.  Only the captured targets' pending values are
 		// consumed; the pose did not move, so any other target's typed value is still the value its user chose.
-		// A captured warp's pending lattice needs no retiring: the capture rewrites its forms, which drops it.
+		// A captured deformer's pending form needs no retiring: the capture rewrites its forms, which drops it.
 		for (track in tracks) {
 			if (track is KeyformTrackRef.Channel) {
 				clearPendingChannelEdit(track.target)
@@ -211,28 +215,38 @@ private fun EditorSession.captureAtPose(
 		}
 
 		is KeyformTrackRef.Geometry -> {
-			val warpId = (track.owner as? KeyformOwner.Deformer)?.id?.takeIf { deformerId -> model.deformers.any { deformer -> deformer.id == deformerId && deformer is Deformer.Warp } }
+			val shownForms = mode.value.shownPending(pendingDeformerForms.value)
 
-			if (warpId != null) {
-				val form = mode.value.shownPending(pendingLatticeEdits.value)[warpId] ?: model.warpGridLatticeAt(warpId, pose) ?: return null
+			when (val deformer = (track.owner as? KeyformOwner.Deformer)?.let { owner -> model.deformerById[owner.id] }) {
+				is Deformer.Warp -> {
+					val form = shownForms.lattices[deformer.id] ?: model.warpGridLatticeAt(deformer.id, pose) ?: return null
 
-				{ current -> current.withWarpLatticeCaptured(warpId, parameter, pose, form) }
-			} else {
-				{ current -> current.withTrackKeyInserted(track, parameter, keyPosition, pose) }
+					{ current -> current.withWarpLatticeCaptured(deformer.id, parameter, pose, form) }
+				}
+
+				is Deformer.Rotation -> {
+					val form = shownForms.pivots[deformer.id] ?: model.rotationGridPivotAt(deformer.id, pose) ?: return null
+
+					{ current -> current.withRotationPivotCaptured(deformer.id, parameter, pose, form) }
+				}
+
+				null -> {
+					{ current -> current.withTrackKeyInserted(track, parameter, keyPosition, pose) }
+				}
 			}
 		}
 	}
 }
 
 /**
- * Whether [track] holds an unkeyed edit the mode shows ([heldTracks]): a typed channel value, or a warp's Pose-mode
- * lattice.
+ * Whether [track] holds an unkeyed edit the mode shows ([heldTracks]): a typed channel value, or a Pose-mode lattice or
+ * pivot.
  *
  * @param KeyformTrackRef track The track.
  * @return Boolean True when it holds one.
  */
 private fun EditorSession.holdsShownEdit(track: KeyformTrackRef): Boolean =
-	track in heldTracks(model.value, mode.value.shownPending(pendingChannelEdits.value), mode.value.shownPending(pendingLatticeEdits.value))
+	track in heldTracks(model.value, mode.value.shownPending(pendingChannelEdits.value), mode.value.shownPending(pendingDeformerForms.value))
 
 /**
  * The [TrackKeyRef] a key inserted at [position] would take, or null when nothing new is added.
@@ -438,15 +452,21 @@ private fun EditorSession.targetedParameter(): Parameter? {
 }
 
 /**
- * Which of the posed warps' tracks a Pose-mode key writes on ([posedKeyTracks]): what plain `I` takes, and each
+ * Which of the posed deformers' tracks a Pose-mode key writes on ([posedKeyTracks]): what plain `I` takes, and each
  * choice the key-type pie offers.
  */
 enum class PoseKeyKind {
-	/** The lattice, plus every channel value held unkeyed on the same warp - what plain `I` keys, so nothing typed is left held. */
+	/**
+	 * The lattice or the pivot, plus every channel value held unkeyed on the same deformer - what plain `I` keys, so
+	 * nothing typed is left held.
+	 */
 	Held,
 
-	/** The lattice alone. */
+	/** A warp's lattice alone. */
 	Lattice,
+
+	/** A bone's pivot alone; nothing of a warp. */
+	Bone,
 
 	/** The opacity alone. */
 	Opacity,
@@ -454,7 +474,7 @@ enum class PoseKeyKind {
 	/** The multiply and screen colors, each one the document's runtime target supports ([keyableColorChannels]). */
 	Colors,
 
-	/** The lattice, the opacity, and the colors. */
+	/** The lattice or the pivot, the opacity, the colors, and a bone's two reflections. */
 	All,
 }
 
@@ -470,41 +490,43 @@ fun RuntimeTarget.keyableColorChannels(): List<FormChannel> =
 	)
 
 /**
- * The tracks a Pose-mode key of [kind] writes on, over every warp the session poses, which is what "the selected
- * deformers" means in Pose mode; null outside Pose mode, where keying falls to whatever the caller aims at.  An empty
- * session refuses with a notice and answers an empty list, so the caller does nothing more.
+ * The tracks a Pose-mode key of [kind] writes on, over every deformer Pose mode poses ([posedDeformerIds]); null
+ * outside Pose mode, where keying falls to whatever the caller aims at.  When nothing is posed, or [kind] names
+ * nothing of what is, this refuses with a notice and answers an empty list, so the caller does nothing more.
  *
- * @param PoseKeyKind kind Which of each warp's tracks to take.
- * @return List<KeyformTrackRef>? The tracks, warp by warp, or null outside Pose mode.
+ * @param PoseKeyKind kind Which of each deformer's tracks to take.
+ * @return List<KeyformTrackRef>? The tracks, deformer by deformer, or null outside Pose mode.
  */
 fun EditorSession.posedKeyTracks(kind: PoseKeyKind): List<KeyformTrackRef>? {
 	if (mode.value != EditorMode.Pose) {
 		return null
 	}
 
-	val warpIds = meshSelection.value.deformerIds
-
-	if (warpIds.isEmpty()) {
-		emitNotice("notice.keyform.noTarget", NoticePlacement.NearCursor)
-
-		return emptyList()
-	}
-
-	val colors = model.value.runtimeTarget.keyableColorChannels()
+	val puppet = model.value
+	val colors = puppet.runtimeTarget.keyableColorChannels()
 	val held = pendingChannelEdits.value.keys
+	val tracks =
+		posedDeformerIds().flatMap { deformerId ->
+			val owner = KeyformOwner.Deformer(deformerId)
+			val isBone = puppet.deformerById[deformerId] is Deformer.Rotation
+			val geometry = KeyformTrackRef.Geometry(owner)
+			val opacity = KeyformTrackRef.Channel(KeyableTarget(owner, FormChannel.OPACITY))
+			val colorTracks = colors.map { channel -> KeyformTrackRef.Channel(KeyableTarget(owner, channel)) }
+			val reflections = if (isBone) BONE_REFLECTION_CHANNELS.map { channel -> KeyformTrackRef.Channel(KeyableTarget(owner, channel)) } else emptyList()
 
-	return warpIds.flatMap { warpId ->
-		val owner = KeyformOwner.Deformer(warpId)
-		val lattice = KeyformTrackRef.Geometry(owner)
-		val opacity = KeyformTrackRef.Channel(KeyableTarget(owner, FormChannel.OPACITY))
-		val colorTracks = colors.map { channel -> KeyformTrackRef.Channel(KeyableTarget(owner, channel)) }
-
-		when (kind) {
-			PoseKeyKind.Held -> listOf(lattice) + held.filter { target -> target.owner == owner }.map { target -> KeyformTrackRef.Channel(target) }
-			PoseKeyKind.Lattice -> listOf(lattice)
-			PoseKeyKind.Opacity -> listOf(opacity)
-			PoseKeyKind.Colors -> colorTracks
-			PoseKeyKind.All -> listOf(lattice, opacity) + colorTracks
+			when (kind) {
+				PoseKeyKind.Held -> listOf(geometry) + held.filter { target -> target.owner == owner }.map { target -> KeyformTrackRef.Channel(target) }
+				PoseKeyKind.Lattice -> if (isBone) emptyList() else listOf(geometry)
+				PoseKeyKind.Bone -> if (isBone) listOf(geometry) else emptyList()
+				PoseKeyKind.Opacity -> listOf(opacity)
+				PoseKeyKind.Colors -> colorTracks
+				PoseKeyKind.All -> listOf(geometry, opacity) + colorTracks + reflections
+			}
 		}
+
+	if (tracks.isEmpty()) {
+		emitNotice("notice.keyform.noTarget", NoticePlacement.NearCursor)
 	}
+
+	return tracks
 }

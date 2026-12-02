@@ -180,7 +180,7 @@ internal fun keyformCommands(
 				CommandAvailability {
 					editorSession != null &&
 						!editorSession.posePinned &&
-						(editorSession.pendingChannelEdits.value.isNotEmpty() || editorSession.pendingLatticeEdits.value.isNotEmpty())
+						(editorSession.pendingChannelEdits.value.isNotEmpty() || !editorSession.pendingDeformerForms.value.isEmpty)
 				},
 		) { editorSession?.clearPoseEdits() },
 		Command(

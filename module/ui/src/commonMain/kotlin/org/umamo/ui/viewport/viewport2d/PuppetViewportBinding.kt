@@ -42,7 +42,7 @@ import org.umamo.edit.SelectionTarget
 import org.umamo.edit.gestureOwnsAreaPointer
 import org.umamo.edit.pinsPose
 import org.umamo.edit.shownPendingChannelEdits
-import org.umamo.edit.shownPendingLatticeEdits
+import org.umamo.edit.shownPendingDeformerForms
 import org.umamo.edit.switchOwnerTo
 import org.umamo.render.DecodedImage
 import org.umamo.render.GridColors
@@ -439,7 +439,7 @@ fun rememberPuppetViewportHost(
 	// Pending Pose-mode lattices reach the renderer the same way and are suppressed in Edit mode for the same
 	// reason: each stands in for its warp's grid blend at the pose, so the art follows the shape a key would capture.
 	LaunchedEffect(service, session) {
-		session.shownPendingLatticeEdits.collect { shown -> service.setLatticeOverrides(shown) }
+		session.shownPendingDeformerForms.collect { shown -> service.setLatticeOverrides(shown.lattices) }
 	}
 	// Feed the zoom-increment settings into the service and keep them live as settings change; the keys,
 	// defaults, and highlight parser are shared with the preferences window via ViewportSettings.

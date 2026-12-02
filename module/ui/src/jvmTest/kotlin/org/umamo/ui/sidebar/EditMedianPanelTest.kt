@@ -254,7 +254,7 @@ class EditMedianPanelTest {
 			onNode(hasSetTextAction() and isFocused()).performKeyInput { pressKey(Key.Enter) }
 			waitForIdle()
 
-			val pending = assertNotNull(session.pendingLatticeEdits.value[LATTICE_RIG_BODY])
+			val pending = assertNotNull(session.pendingDeformerForms.value.lattices[LATTICE_RIG_BODY])
 			assertEquals(30f, pending.depth.depthAt(3), 1e-4f, "the point is held 30 deep")
 			assertEquals("change.pose.move", session.historyView.value.steps.last().labelKey)
 			onNodeWithText("30.0").assertExists()
@@ -292,7 +292,7 @@ class EditMedianPanelTest {
 
 			onAllNodesWithText("26.0").assertCountEquals(0)
 			assertSame(modelBefore, session.model.value, "nothing is committed yet")
-			assertTrue(session.pendingLatticeEdits.value.isEmpty(), "nothing is held pending yet")
+			assertTrue(session.pendingDeformerForms.value.lattices.isEmpty(), "nothing is held pending yet")
 		}
 
 	private companion object {

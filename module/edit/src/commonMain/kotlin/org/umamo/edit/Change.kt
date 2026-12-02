@@ -442,6 +442,28 @@ sealed interface DeformerChange : Change {
 	}
 
 	/**
+	 * Poses one or more whole bones without keying them (a finished Pose-mode G / S / R over bones): each bone's pivot
+	 * is held pending until a key consumes it or the pose moves, and the model is untouched.  Labelled by the operator
+	 * that posed them, like an object transform.
+	 *
+	 * @property List<DeformerId> deformerIds The posed bones.
+	 * @property MeshOperatorKind kind The operator that posed them.
+	 */
+	data class PoseBone(val deformerIds: List<DeformerId>, val kind: MeshOperatorKind) : DeformerChange {
+		override val undoability: Undoability = Undoability.Undoable
+		override val labelKey: String =
+			when (kind) {
+				// A whole bone has no edge to slide along, so a slide can only arrive through a future caller, where
+				// reading as a plain move is the honest label.
+				MeshOperatorKind.Grab, MeshOperatorKind.VertexSlide -> "change.pose.bone.move"
+
+				MeshOperatorKind.Scale -> "change.pose.bone.scale"
+
+				MeshOperatorKind.Rotate -> "change.pose.bone.rotate"
+			}
+	}
+
+	/**
 	 * Sets a deformer's static opacity - the value its opacity channel falls back to when unkeyed.
 	 *
 	 * A deformer's render channels CASCADE: this multiplies onto every drawable beneath it, so it is not
@@ -1258,8 +1280,8 @@ sealed interface EditorStateChange : Change {
 	}
 
 	/**
-	 * Every unkeyed edit held at the pose discarded at once - the channel values and the Pose-mode lattices - with
-	 * the pose and the model untouched.  Its own undo step, so undoing it brings the edits back.
+	 * Every unkeyed edit held at the pose discarded at once - the channel values and the Pose-mode lattices and
+	 * pivots - with the pose and the model untouched.  Its own undo step, so undoing it brings the edits back.
 	 */
 	object PoseEditsCleared : EditorStateChange {
 		override val undoability: Undoability = Undoability.Undoable

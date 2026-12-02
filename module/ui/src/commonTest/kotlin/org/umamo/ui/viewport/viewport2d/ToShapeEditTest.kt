@@ -168,7 +168,7 @@ class ToShapeEditTest {
 	 * @return Pair<Float, Float> The point's canvas x and y.
 	 */
 	private fun pendingPoint(session: EditorSession, warp: DeformerId, row: Int, column: Int): Pair<Float, Float> {
-		val points = assertNotNull(session.pendingLatticeEdits.value[warp], "$warp is held pending").controlPoints
+		val points = assertNotNull(session.pendingDeformerForms.value.lattices[warp], "$warp is held pending").controlPoints
 		val pointIndex = row * (SHAPE_DIVISIONS + 1) + column
 
 		return points[pointIndex * 2] to points[pointIndex * 2 + 1]
@@ -184,7 +184,7 @@ class ToShapeEditTest {
 	 * @return Float The point's depth in world px.
 	 */
 	private fun pendingDepth(session: EditorSession, warp: DeformerId, row: Int, column: Int): Float =
-		assertNotNull(session.pendingLatticeEdits.value[warp], "$warp is held pending").depth.depthAt(row * (SHAPE_DIVISIONS + 1) + column)
+		assertNotNull(session.pendingDeformerForms.value.lattices[warp], "$warp is held pending").depth.depthAt(row * (SHAPE_DIVISIONS + 1) + column)
 
 	/**
 	 * Sets one of the live strip record's rows, as the strip does.
@@ -285,7 +285,7 @@ class ToShapeEditTest {
 		assertEquals(stepsAfterCommit, session.historyView.value.steps.size, "every adjustment amends the one step")
 
 		session.undo()
-		assertTrue(session.pendingLatticeEdits.value.isEmpty(), "undo drops the shaped lattice")
+		assertTrue(session.pendingDeformerForms.value.lattices.isEmpty(), "undo drops the shaped lattice")
 	}
 
 	/** Edit and Object mode refuse To Shape: no step, no pending lattice, the model untouched. */
@@ -300,7 +300,7 @@ class ToShapeEditTest {
 			assertNull(session.notice.value, "$mode refuses before looking at the selection")
 			assertSame(modelBefore, session.model.value)
 			assertEquals(stepsBefore, session.historyView.value.steps.size)
-			assertTrue(session.pendingLatticeEdits.value.isEmpty())
+			assertTrue(session.pendingDeformerForms.value.lattices.isEmpty())
 			assertEquals(0f, session.pivotDepth.value, "the depth rotation is left alone")
 		}
 	}
@@ -315,7 +315,7 @@ class ToShapeEditTest {
 		assertNull(toShape(session, TargetShape.Sphere))
 		assertEquals("notice.toShape.nothing", assertNotNull(session.notice.value).messageKey)
 		assertEquals(stepsBefore, session.historyView.value.steps.size)
-		assertTrue(session.pendingLatticeEdits.value.isEmpty())
+		assertTrue(session.pendingDeformerForms.value.lattices.isEmpty())
 	}
 
 	/** Under Individual Origins each selected warp bends round its own center, its own edges on its own rim. */
