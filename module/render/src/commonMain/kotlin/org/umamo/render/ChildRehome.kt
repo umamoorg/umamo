@@ -30,10 +30,10 @@ import kotlin.math.abs
  * Keeping children where they rest across a change of the space they are stored in.
  *
  * Whatever lives under a deformer is stored in that deformer's space: the canvas with no parent, a warp's normalized
- * lattice, a rotation's affine frame.  Changing that space - reshaping or resizing the warp, re-parenting the child,
- * deleting its parent so it falls to the grandparent, wrapping it in a new warp - would move it, so each child is
- * re-expressed in its new space so it rests exactly where it rested.  Grandchildren then follow at rest too, because
- * their parent's world at rest is unchanged.
+ * lattice, a rotation's affine frame.  Changing that space - reshaping or resizing the warp, editing a bone's rest,
+ * re-parenting the child, deleting its parent so it falls to the grandparent, wrapping it in a new warp - would move
+ * it, so each child is re-expressed in its new space so it rests exactly where it rested.  Grandchildren then follow
+ * at rest too, because their parent's world at rest is unchanged.
  *
  * A keyed child also stores its motion in its parent's coordinates, so re-expressing only its rest would stretch that
  * motion with the change.  Each keyed offset is re-mapped through the local stretch at its rest point instead - the

@@ -5,9 +5,13 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import org.umamo.runtime.model.DeformerFormOverrides
+import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.ui.model.LocalPuppetRenderSync
 import org.umamo.ui.model.PuppetRenderSync
+import org.umamo.ui.viewport.LiveMeshPreview
+import org.umamo.ui.viewport.LocalLiveMeshPreview
 
 /**
  * A property field's scrub, carried to the renderer while it is in flight: each drag frame's model is
@@ -20,11 +24,21 @@ import org.umamo.ui.model.PuppetRenderSync
  * Only a scrub that previewed resyncs.  A chevron step or a typed entry commits without previewing, and
  * resyncing for it would stomp whatever another surface happened to be previewing.
  *
+ * A frame is a model for most fields.  A bone's rows have two more: a pivot at the pose, which the renderer shows
+ * in place of the bone's keys, and a head and a tail at rest, which only the Edit cage shows since editing a rest
+ * moves no art.
+ *
  * @param Function renderSync The composition's current render-sync handle, read at each use (null with no
  *   renderer, which leaves the field committing on release alone).
+ * @param Function livePreview The window's live mesh preview, read at each use, which carries a bone's rest points to
+ *   the Edit cage; null outside a shell.
  */
-internal class FieldScrubPreview(private val renderSync: () -> PuppetRenderSync?) {
+internal class FieldScrubPreview(
+	private val renderSync: () -> PuppetRenderSync?,
+	private val livePreview: () -> LiveMeshPreview? = { null },
+) {
 	private var previewing = false
+	private var showingBones = false
 
 	/**
 	 * Shows [model] in the renderer as the scrub's current frame.  A null model - the value the field is on
@@ -45,6 +59,29 @@ internal class FieldScrubPreview(private val renderSync: () -> PuppetRenderSync?
 	}
 
 	/**
+	 * Shows [forms] at the pose as the scrub's current frame: a bone's pivot standing in for its keys, the art under
+	 * it following.
+	 *
+	 * @param DeformerFormOverrides forms The forms the scrub's value would hold.
+	 */
+	fun previewPose(forms: DeformerFormOverrides) {
+		val sync = renderSync() ?: return
+		previewing = true
+		sync.previewPose(forms)
+	}
+
+	/**
+	 * Shows bones' rest points on the Edit cage as the scrub's current frame.
+	 *
+	 * @param Map<DeformerId, FloatArray> world Each bone's head, then tail, in world space.
+	 */
+	fun previewBones(world: Map<DeformerId, FloatArray>) {
+		val preview = livePreview() ?: return
+		showingBones = true
+		preview.showBones(world)
+	}
+
+	/**
 	 * Commits the field's value through [write], then ends the preview.  The write goes first, so the
 	 * resync hands the renderer the NEW committed model rather than flashing back to the one the scrub
 	 * started from; a refused or no-op write leaves the committed model as it was, which the resync restores.
@@ -56,8 +93,16 @@ internal class FieldScrubPreview(private val renderSync: () -> PuppetRenderSync?
 		end()
 	}
 
-	/** Ends the preview, returning the renderer to the session's committed model if this scrub moved it. */
+	/**
+	 * Ends the preview, returning the renderer to the session's committed model and the cage to its committed
+	 * bones, each only if this scrub moved it.
+	 */
 	fun end() {
+		if (showingBones) {
+			showingBones = false
+			livePreview()?.clearBones()
+		}
+
 		if (!previewing) {
 			return
 		}
@@ -81,7 +126,8 @@ internal class FieldScrubPreview(private val renderSync: () -> PuppetRenderSync?
 @Composable
 internal fun rememberFieldScrubPreview(enabled: Boolean): FieldScrubPreview {
 	val renderSync = rememberUpdatedState(LocalPuppetRenderSync.current)
-	val scrub = remember { FieldScrubPreview { renderSync.value } }
+	val livePreview = rememberUpdatedState(LocalLiveMeshPreview.current)
+	val scrub = remember { FieldScrubPreview({ renderSync.value }, { livePreview.value }) }
 	DisposableEffect(scrub) {
 		onDispose {
 			scrub.end()

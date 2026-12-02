@@ -206,17 +206,14 @@ fun EditorSession.setDeformerBaseAngle(id: DeformerId, angle: Float) {
 }
 
 /**
- * The model [setDeformerBaseAngle] would record for the same arguments, built without recording it - the
- * Base Angle field's scrub preview, so what the viewport shows mid-drag is exactly what the release commits.
+ * Sets bone [id]'s length as one undo step.  A no-op on a warp deformer (it has no length), so the commit
+ * short-circuits.
  *
- * @param DeformerId id The deformer to retarget.
- * @param Float angle The new base angle in degrees.
- * @return PuppetModel? The previewed model, or null when the commit would record nothing.
+ * @param DeformerId id The bone to change.
+ * @param Float length The new length, in the bone's own space.
  */
-fun EditorSession.previewDeformerBaseAngle(id: DeformerId, angle: Float): PuppetModel? {
-	val currentModel = model.value
-
-	return currentModel.withDeformerBaseAngle(id, angle).takeIf { previewed -> previewed !== currentModel }
+fun EditorSession.setBoneLength(id: DeformerId, length: Float) {
+	mutate(DeformerChange.SetBoneLength(id, length)) { model -> model.withBoneLength(id, length) }
 }
 
 /**

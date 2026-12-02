@@ -30,7 +30,7 @@ import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.runtime.model.WarpLatticeForm
 
 /*
- * Editing the key POSITIONS of a geometry track, and capturing a warp's lattice.
+ * Editing the key POSITIONS of a geometry track, and capturing a warp's lattice or a bone's pivot.
  *
  * Deliberately separate from KeyformChannelEdits: a channel is addressed by (owner, channel) and its cells
  * hold a ChannelValue, while geometry is a privileged per-owner field whose cell type differs by owner
@@ -39,9 +39,10 @@ import org.umamo.runtime.model.WarpLatticeForm
  *
  * Most of these ops move, insert, and remove KEYS and never author a form - key positions are ordinary grid
  * algebra, and leaving them uneditable would make every geometry row in the keyform sheet silently swallow every
- * gesture, which on a corpus rig is nearly every row on screen.  The one form they author is a warp's lattice
- * ([withWarpLatticeCaptured]): Pose mode lowers a shaped lattice through the posed parent chain before it gets
- * here, so the capture itself is plain grid algebra too.  A drawable's mesh form is never authored here.
+ * gesture, which on a corpus rig is nearly every row on screen.  The forms they author are a warp's lattice
+ * ([withWarpLatticeCaptured]) and a bone's pivot ([withRotationPivotCaptured]): Pose mode lowers either through the
+ * posed parent chain before it gets here, so the capture itself is plain grid algebra too.  A drawable's mesh form is
+ * never authored here.
  */
 
 /**

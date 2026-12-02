@@ -241,7 +241,7 @@ class PuppetModelDiffTest {
 		)
 	}
 
-	/** Deformer diffs: warp lattice/geometry/statics fields, and a kind swap reports only KIND. */
+	/** Deformer diffs: warp lattice/geometry/statics fields, a kind swap reports only KIND, and a bone's length is its own field. */
 	@Test
 	fun deformerChangesAndKindSwap() {
 		val warp =

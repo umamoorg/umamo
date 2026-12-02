@@ -37,6 +37,10 @@ import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.runtime.model.WarpLatticeForm
+import org.umamo.ui.action.CommandRegistry
+import org.umamo.ui.action.LocalCommands
+import org.umamo.ui.action.LocalKeymap
+import org.umamo.ui.action.defaultKeymap
 import org.umamo.ui.kit.field.LocalScrubCancel
 import org.umamo.ui.kit.field.ScrubCancelController
 import org.umamo.ui.model.LocalEditorSession
@@ -144,6 +148,9 @@ class TransformRowsLiveTest {
 					LocalPuppetRenderSync provides RecordingPuppetRenderSync(),
 					LocalScrubCancel provides ScrubCancelController(),
 					LocalOperationStripArea provides { "viewport-1" },
+					// A keyable row's menu reads its commands from the registry.
+					LocalCommands provides CommandRegistry(),
+					LocalKeymap provides defaultKeymap(),
 				) {
 					Column(modifier = Modifier.size(width = 400.dp, height = 400.dp)) {
 						val context = PropertyContext(puppet, Selection(setOf(target), target), target, session)

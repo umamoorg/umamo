@@ -379,7 +379,7 @@ internal class ToolLatches : SessionToolLatches {
 	 * Toggles the modal axis constraint (pressing a lock's own key again releases it; pressing the
 	 * other axis switches).  A no-op unless a Grab or Scale operator is in flight, or a mesh Rotate latched
 	 * to rotate in depth - any other Rotate has only the view axis, and idle keys must not arm a stale
-	 * constraint.
+	 * constraint.  Also a no-op while [axisLockRefused].
 	 *
 	 * @param TransformAxisConstraint axis The axis whose lock to toggle.
 	 */

@@ -71,8 +71,8 @@ internal fun meshMarquee(
 /**
  * The mesh-element surfaces' pointer flow, shared by the 2D viewport's Edit and Pose mode and the UV editor's: the
  * box select (un-armed and armed, one flow - see BoxSelectFlow) with the element domain's press pick and
- * empty-click clear.  The surfaces differ only in the geometry and the cursor they pass; Object mode picks
- * whole drawables and warps with its own [ObjectPickController] instead.
+ * empty-click clear.  The surfaces differ only in the geometry, the cursor, and the owner bodies they pass; whole
+ * drawables, warps, and bones are picked by [ObjectPickController] instead.
  *
  * @param EditorSession session The session owning the mesh selection, the armed tool, and the gesture flag.
  * @param MarqueeSelectController<MeshSelection> marquee The box machinery the flow rubber-bands through.

@@ -633,8 +633,8 @@ class EditorSession private constructor(
 
 	/**
 	 * Discards every unkeyed edit held at the pose - the channel values and the Pose-mode lattices and pivots - as ONE
-	 * undo step, so undo brings them back.  The model and the pose are untouched, so this is not a document edit.  Nothing to
-	 * discard records nothing, and neither does a mode that pins the pose: it shows none of them.
+	 * undo step, so undo brings them back.  The model and the pose are untouched, so this is not a document edit.
+	 * Nothing to discard records nothing, and neither does a mode that pins the pose: it shows none of them.
 	 */
 	fun clearPoseEdits() {
 		val nothingHeld = mutablePendingChannelEdits.value.isEmpty() && mutablePendingDeformerForms.value.isEmpty
@@ -782,7 +782,8 @@ class EditorSession private constructor(
 				}
 
 				// Pose mode works on lattice points as Edit mode does, over the warps the pose draws (seeded like
-				// Tab), and an empty session when there are none - it still scrubs and keys.
+				// Tab), and an empty session when there are none or a bone is active, since bones are posed whole -
+				// it still scrubs and keys.
 				openSeededSession(mode, poseSeedOf(model, mutableSelection.value, elementMemory.lastActiveOwner, mutablePose.value), model)
 			}
 

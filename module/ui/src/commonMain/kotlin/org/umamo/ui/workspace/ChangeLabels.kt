@@ -119,6 +119,7 @@ internal fun changeLabel(labelKey: String?): String =
 		"change.deformer.flipY" -> stringResource(Res.string.history_deformer_flip_y)
 		"change.deformer.part" -> stringResource(Res.string.history_deformer_part)
 		"change.deformer.baseAngle" -> stringResource(Res.string.history_deformer_base_angle)
+		"change.deformer.boneLength" -> stringResource(Res.string.history_deformer_bone_length)
 		"change.deformer.quadTransform" -> stringResource(Res.string.history_deformer_quad_transform)
 		"change.document.canvasSize" -> stringResource(Res.string.history_document_canvas_size)
 		"change.document.worldOrigin" -> stringResource(Res.string.history_document_world_origin)

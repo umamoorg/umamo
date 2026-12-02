@@ -798,8 +798,9 @@ class CommandDispatchTest {
 	}
 
 	/**
-	 * While bones are posed, A and Ctrl+I take whole bones where they took nothing: the bound pair dispatches on what
-	 * the session selects, and of the by-kind pairs only the bones' applies.  In Object mode every pair applies.
+	 * While bones are posed there are no points to select, so A and Ctrl+I take whole bones: the bound pair dispatches
+	 * on what the session selects, and of the by-kind pairs only the bones' applies.  In Object mode every pair
+	 * applies.
 	 */
 	@Test
 	fun selectAllAndInvertTakeBonesWhileBonesArePosed() {

@@ -21,9 +21,9 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
- * A bone's length crosses CMO3 both ways as the rotation deformer's `handleLengthOnCanvas`: a fresh conversion
- * writes each bone's own length, an import reads it back, and a new length on a retained graph rewrites that one
- * element and nothing else.
+ * A bone's length crosses CMO3 both ways as the rotation deformer's `handleLengthOnCanvas` (docs/format/CMO3.md §3,
+ * Rotation Deformer Handle): a fresh conversion writes each bone's own length, an import reads it back, and a new
+ * length on a retained graph rewrites that one element and nothing else.
  */
 class Cmo3BoneLengthTest {
 	private val shortBoneId = DeformerId("BoneShort")

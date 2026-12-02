@@ -19,8 +19,8 @@ import org.umamo.runtime.model.PartId
 
 /**
  * The field pass for deformers: each changed deformer's name, lock, parent deformer, part, base
- * angle, and quad transform, with its geometry, channels, and blend shapes handed to the keyform
- * lowering.
+ * angle, bone length, and quad transform, with its geometry, channels, and blend shapes handed to the
+ * keyform lowering.
  */
 internal class Cmo3DeformerLowering(
 	context: Cmo3ExportContext,

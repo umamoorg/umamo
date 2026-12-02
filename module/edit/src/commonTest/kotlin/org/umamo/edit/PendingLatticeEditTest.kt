@@ -19,7 +19,7 @@ import kotlin.test.assertTrue
 
 /**
  * Pins the pending Pose-mode lattices: a shaped lattice is one undo step that leaves the document alone, the pose
- * moving discards it with a counted notice that undo answers, a mode switch keeps it, a write that rewrites the
+ * moving discards it and undo brings it back, a mode switch keeps it, a write that rewrites the
  * warp's forms drops that warp's entry alone, the strip amends the step in place, and none of it is saved.
  */
 class PendingLatticeEditTest {

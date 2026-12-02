@@ -21,12 +21,11 @@ import org.umamo.ui.rememberStringSetting
  * The settings keys and bundled defaults for the viewport overlay colors, one #AARRGGBB hex string
  * each: the Edit-mode element palette (vertex / edge / face by idle / selected / active),
  * the placement state colors, the selection highlights, the warp lattice by role, while unkeyed, and
- * under the pointer, and the bone by role and under the pointer.  A lattice's and a bone's selected and active
- * defaults are the selection highlights', so a selected deformer reads as selected art does.  The defaults here are
- * kept in lockstep with
- * defaultSettings.json (the merged-settings baseline); these constants are the Kotlin-side fallback
- * for a missing or unparseable value, shared by the overlays, the GL viewport binding, and the
- * preferences window so none of them duplicates a key literal.
+ * under the pointer, and the bone by role, while unkeyed, and under the pointer.  A lattice's and a bone's selected
+ * and active defaults are the selection highlights', so a selected deformer reads as selected art does.  The
+ * defaults here are kept in lockstep with defaultSettings.json (the merged-settings baseline); these constants are
+ * the Kotlin-side fallback for a missing or unparseable value, shared by the overlays, the GL viewport binding, and
+ * the preferences window so none of them duplicates a key literal.
  */
 internal object ViewportColorSettings {
 	const val VERTEX_IDLE_KEY = "viewport.meshEdit.vertexIdle"
@@ -170,7 +169,7 @@ internal fun rememberViewportOverlayColors(): ViewportOverlayColors =
 	)
 
 /**
- * The nine Edit-mode element colors, the two placement colors, the five lattice colors, and the four bone colors
+ * The nine Edit-mode element colors, the two placement colors, the five lattice colors, and the five bone colors
  * as the renderer's mesh overlay palette, straight alpha, each channel the color's own 0..1 component.
  *
  * @return MeshOverlayPalette The palette.

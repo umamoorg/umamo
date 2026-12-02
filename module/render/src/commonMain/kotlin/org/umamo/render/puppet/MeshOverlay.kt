@@ -170,7 +170,7 @@ data class MeshOverlaySizes(
  * weld pulls fully onto its partner.
  *
  * @property ElementOwner owner The mesh's owner: a drawable, whose resident a 2D overlay pairs with, or - in a
- *   direct overlay alone - a deformer's lattice.
+ *   direct overlay alone - a deformer: a warp's lattice or a bone.
  * @property Int vertexCount The vertex count the data was built against.
  * @property IntArray edgeEndpoints Two local vertex indices per unique edge, low index first, in the
  *   edit module's first-encounter order.
@@ -231,7 +231,7 @@ class MeshOverlayMesh(
 
 /**
  * The drawable an overlay mesh pairs with when the 2D overlay reads its positions from a resident drawable, or null
- * for a lattice, which has no resident and so only a direct overlay (its own positions) can carry.
+ * for a deformer's lattice or bone, which has no resident and so only a direct overlay (its own positions) can carry.
  */
 internal val MeshOverlayMesh.pairedDrawableId: DrawableId? get() = owner.drawableId
 

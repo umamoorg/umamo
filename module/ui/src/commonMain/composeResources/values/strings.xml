@@ -639,6 +639,7 @@
 	<string name="history_deformer_flip_y">Set Flip Y</string>
 	<string name="history_deformer_part">Set Part</string>
 	<string name="history_deformer_base_angle">Set Base Angle</string>
+	<string name="history_deformer_bone_length">Set Bone Length</string>
 	<string name="history_deformer_quad_transform">Toggle Bilinear Warp</string>
 	<string name="history_document_canvas_size">Set Canvas Size</string>
 	<string name="history_document_world_origin">Set World Origin</string>
@@ -762,7 +763,7 @@
 	<string name="notice_mode_pose_needs_deformer">Pose mode needs a deformer to pose.</string>
 	<string name="notice_pose_no_bone">Select a bone to pose.</string>
 	<string name="notice_transform_bone_scale_uniform">A bone's scale can't be locked to an axis.</string>
-	<string name="notice_transform_deformed">Can't transform while mesh is deformed.  Reset all parameters first.</string>
+	<string name="notice_transform_deformed">Can't transform while parameters are away from their defaults.  Reset all parameters first.</string>
 	<string name="notice_unknown">Action unavailable.</string>
 
 	<!-- Viewport HUD: the modal-operator status badge. -->
@@ -1288,13 +1289,13 @@
 	<string name="properties_warp_position_z_description">The vertical center of the lattice in the viewport, measured up from the world axes.  Editing it moves the deformer and its art.  Available in Object mode at the default pose.</string>
 	<string name="properties_warp_size_x_description">The width of the lattice in the viewport.  Editing it scales the deformer and its art around the lattice's center.  Available in Object mode at the default pose.</string>
 	<string name="properties_warp_size_z_description">The height of the lattice in the viewport.  Editing it scales the deformer and its art around the lattice's center.  Available in Object mode at the default pose.</string>
-	<string name="properties_bone_head_x_description">The horizontal position of the bone's head, the point it turns about, as it appears in the viewport, measured from the world axes.  Read-only for now.</string>
-	<string name="properties_bone_head_z_description">The vertical position of the bone's head as it appears in the viewport, measured up from the world axes.  Read-only for now.</string>
-	<string name="properties_bone_tail_x_description">The horizontal position of the bone's tail, its other end, as it appears in the viewport, measured from the world axes.  Read-only for now.</string>
-	<string name="properties_bone_tail_z_description">The vertical position of the bone's tail as it appears in the viewport, measured up from the world axes.  Read-only for now.</string>
-	<string name="properties_bone_length_description">How long the bone is from head to tail, before its scale.  Read-only for now.</string>
-	<string name="properties_field_angle_description">The bone's angle at the current pose, in degrees: its Base Angle plus whatever its keyforms and blend shapes add.  Read-only for now.</string>
-	<string name="properties_field_scale_description">The bone's scale at the current pose, from its keyforms and blend shapes.  Read-only for now.</string>
+	<string name="properties_bone_head_x_description">The horizontal position of the bone's head, the point it turns about, as it appears in the viewport, measured from the world axes.</string>
+	<string name="properties_bone_head_z_description">The vertical position of the bone's head as it appears in the viewport, measured up from the world axes.</string>
+	<string name="properties_bone_tail_x_description">The horizontal position of the bone's tail, its other end, as it appears in the viewport, measured from the world axes.</string>
+	<string name="properties_bone_tail_z_description">The vertical position of the bone's tail as it appears in the viewport, measured up from the world axes.</string>
+	<string name="properties_bone_length_description">How long the bone is from head to tail, before its scale.</string>
+	<string name="properties_field_angle_description">The bone's angle at the current pose, in degrees: its Base Angle plus whatever its keyforms and blend shapes add.</string>
+	<string name="properties_field_scale_description">The bone's scale at the current pose, from its keyforms and blend shapes.</string>
 	<string name="properties_part_ref_description">The part this item belongs to.  Clearing it moves the item out of every part.</string>
 	<string name="properties_parent_deformer_description">The deformer this item is attached to.  The item follows it as it moves, bends, or turns.</string>
 	<string name="properties_field_pinned_description">Holds this art in place on its atlas page.  Moving it by hand in the UV Editor area is refused, and a repack leaves it where it is unless Keep Pinned Tiles is off.</string>
@@ -1609,7 +1610,7 @@
 	<string name="settings_colors_role_active">Active</string>
 	<string name="settings_colors_role_active_description">Color shown for the active selection.  (Last Selected)</string>
 	<string name="settings_colors_role_unkeyed">Unkeyed</string>
-	<string name="settings_colors_role_unkeyed_description">Color shown on a lattice that has been posed, but is unkeyed.</string>
+	<string name="settings_colors_role_unkeyed_description">Color shown on a lattice or a bone that has been posed, but is unkeyed.</string>
 	<string name="settings_colors_role_hovered">Hovered</string>
 	<string name="settings_colors_role_hovered_description">Color shown on the lattice or bone under the pointer.</string>
 	<!-- Relation pick (a Properties eyedropper): the near-cursor badge naming what a click would bind. -->

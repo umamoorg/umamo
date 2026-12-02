@@ -23,8 +23,8 @@ class BoneLengthTest {
 	private val child = DeformerId("child")
 
 	/**
-	 * A bone whose pivot sits at ([originX], [originY]) in its parent's space at every key but the middle one, where
-	 * the default lands, so a rule reading the wrong cell is seen.
+	 * A bone whose pivot sits at ([originX], [originY]) in its parent's space only at the middle key, where the
+	 * default lands; the outer keys sit far off, so a rule reading the wrong cell is seen.
 	 */
 	private fun bone(id: DeformerId, parent: DeformerId?, originX: Float, originY: Float): Deformer.Rotation =
 		Deformer.Rotation(

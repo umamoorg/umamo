@@ -210,11 +210,9 @@ internal fun editEntryOf(model: PuppetModel, selection: Selection, rememberedOwn
 }
 
 /**
- * What entering Pose mode opens on, by the active item's kind, as Edit mode opens: the selected warps the pose draws,
- * whose lattices it shapes by their points, or null for an empty session over the object selection as it stands.
- * That is what a bone gets: an active bone is posed whole, so the session holds no owner and the selection keeps
- * its bones ([selectsObjects]), and so do selected bones with no warp the pose draws among them.  A selection with
- * neither falls back to a warp the entry selects ([EditSeed.fallback]), and a rig with none opens empty: Pose mode
+ * What entering Pose mode opens on, by the active item's kind as Edit mode does: the selected warps the pose draws,
+ * whose lattices it shapes by their points, a fallback warp the entry selects ([EditSeed.fallback]), or null for an
+ * empty session over the object selection as it stands, where bones are posed whole ([selectsObjects]).  Pose mode
  * still scrubs and keys, so it never refuses for want of an owner.
  *
  * @param PuppetModel model The session's model.
@@ -224,6 +222,7 @@ internal fun editEntryOf(model: PuppetModel, selection: Selection, rememberedOwn
  * @return EditSeed? The warps to open on, or null for an empty session.
  */
 internal fun poseSeedOf(model: PuppetModel, selection: Selection, rememberedOwner: ElementOwner?, pose: Pose): EditSeed? {
+	// An active bone is posed whole, so the session opens with no owner and the selected bones stay selected.
 	if (model.isBone(selection.active)) {
 		return null
 	}
@@ -237,6 +236,7 @@ internal fun poseSeedOf(model: PuppetModel, selection: Selection, rememberedOwne
 		return EditSeed(warps, activeWarp ?: warps.first(), activeSelected = activeWarp != null)
 	}
 
+	// Selected bones with no warp the pose draws among them are posed whole too, never replaced by a fallback warp.
 	if (selection.targets.any { target -> model.isBone(target) }) {
 		return null
 	}

@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import org.umamo.edit.EditorSession
 import org.umamo.edit.Pose
 import org.umamo.edit.keyform.channelValueAt
 import org.umamo.edit.shownPendingDeformerForms
@@ -79,6 +78,22 @@ internal fun keyedLatticeStateOf(warp: Deformer.Warp): KeyedFieldState {
 	val shownForms by remember(session) { session.shownPendingDeformerForms }.collectAsState(DeformerFormOverrides.Empty)
 
 	return keyedGridStateOf(puppet, warp.geometryGrid, rememberShownPose(session, puppet), warp.id in shownForms.lattices)
+}
+
+/**
+ * The keyed state of [bone]'s pivot at the displayed pose: pending while it holds an unkeyed pose the viewport
+ * shows, else on or between the keys of its geometry grid.  What the rows showing the pivot's own numbers wear.
+ *
+ * @param Deformer.Rotation bone The bone the rows describe.
+ * @return KeyedFieldState The state to tint the fields with.
+ */
+@Composable
+internal fun keyedPivotStateOf(bone: Deformer.Rotation): KeyedFieldState {
+	val puppet = LocalPuppet.current ?: return KeyedFieldState.None
+	val session = LocalEditorSession.current ?: return KeyedFieldState.None
+	val shownForms by remember(session) { session.shownPendingDeformerForms }.collectAsState(DeformerFormOverrides.Empty)
+
+	return keyedGridStateOf(puppet, bone.geometryGrid, rememberShownPose(session, puppet), bone.id in shownForms.pivots)
 }
 
 /**

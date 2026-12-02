@@ -15,8 +15,8 @@ import org.umamo.ui.viewport.ViewportOverlayState
 /**
  * Collects the keymap commands the whole-object overlay executes for its area: the Shift+S snaps over the selected
  * items in Object mode and over the posed bones in Pose mode, and Alt+Q while bones are posed, which switches to the
- * lattice or bone under the pointer.  Only the pointer's own area executes, since every open 2D viewport collects the same flows and an
- * ungated request would run once per viewport.
+ * lattice or bone under the pointer.  Only the pointer's own area executes, since every open 2D viewport collects
+ * the same flows and an ungated request would run once per viewport.
  *
  * Runs until its caller's effect is cancelled.
  *

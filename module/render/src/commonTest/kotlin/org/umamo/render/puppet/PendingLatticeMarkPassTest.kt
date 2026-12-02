@@ -12,9 +12,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Pins the mark of a lattice shaped in Pose mode and not yet keyed, on a [RecordingRenderDevice]: in the lattice layer
- * it draws its lines and dots in the palette's pending color whatever its role, and in the Edit cage its unselected
- * grid lines take that color while the selected ones keep theirs.
+ * Pins the mark of a lattice shaped in Pose mode and not yet keyed, on a [RecordingRenderDevice]: in the deformer
+ * layer it draws its lines and dots in the palette's pending color whatever its role, and in the Edit cage its
+ * unselected grid lines take that color while the selected ones keep theirs.
  */
 class PendingLatticeMarkPassTest {
 	private val viewportSize = 64

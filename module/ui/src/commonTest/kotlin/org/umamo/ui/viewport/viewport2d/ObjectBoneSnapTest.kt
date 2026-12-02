@@ -21,9 +21,10 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins Object-mode Shift+S over bones: a bone snaps as a whole by its head, the bone on its tail following, as one
- * "Move Objects" step; art and a bone each land on the target; and the cursor snaps read a bone's head, an unkeyed
- * pose included.
+ * Pins Shift+S over whole bones.  In Object mode a bone snaps as a whole by its head, the bone on its tail following,
+ * as one "Move Objects" step; art and a bone each land on the target; and the cursor snaps read a bone's head, an
+ * unkeyed pose included.  In Pose mode a selection snap poses the bone unkeyed, keeping the turn and the scale of a
+ * pose it already holds, and the cursor snaps read the posed bones.
  *
  * The rig's bone chain: a root bone of length 20 with its head on the world origin, and a bone of length 10 on its
  * tail.

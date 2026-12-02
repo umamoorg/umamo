@@ -1,17 +1,13 @@
 package org.umamo.ui.properties
 
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.SelectionTarget
-import org.umamo.edit.property.previewDeformerBaseAngle
-import org.umamo.edit.property.setDeformerBaseAngle
 import org.umamo.edit.relation.RelationSlot
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
@@ -20,8 +16,6 @@ import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.Part
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.ui.kit.field.AspectLockFieldPair
-import org.umamo.ui.kit.field.NumberField
-import org.umamo.ui.kit.field.PropertyFieldRow
 import org.umamo.ui.model.rememberShownPlacement
 import org.umamo.ui.resources.*
 import org.umamo.ui.transform.ItemWorldTransform
@@ -47,8 +41,9 @@ import org.umamo.ui.workspace.operationstrip.LocalOperationStripArea
  * Object > Transform: the shown item's placement.  A drawable has no scalar transform - its placement IS
  * its geometry - so the rows measure its WORLD bounds and write back through the deformer chain (see
  * DrawableWorldTransform.kt for why world, and not the raw base mesh array); a warp's rows do the same for its
- * lattice.  A part and a bone show where they sit read-only (ReadOnlyTransformRows.kt).  Axes are labeled by
- * Blender's axes (Y into the screen, Z up), the same naming the G / S / R axis lock uses.
+ * lattice.  A bone's rows write what its gesture writes in the mode (BoneTransformRows.kt), and a part shows where
+ * it sits read-only (ReadOnlyTransformRows.kt).  Axes are labeled by Blender's axes (Y into the screen, Z up), the
+ * same naming the G / S / R axis lock uses.
  *
  * An item with nothing to transform, such as a mesh-less drawable, contributes no rows, so sectionVisibility
  * hides the whole section rather than drawing an empty card.
@@ -191,7 +186,7 @@ private val WARP_ROW_DESCRIPTIONS =
  * @return EditorMode The mode.
  */
 @Composable
-private fun rememberRowMode(context: PropertyContext): EditorMode = context.session?.mode?.collectAsState()?.value ?: EditorMode.Object
+internal fun rememberRowMode(context: PropertyContext): EditorMode = context.session?.mode?.collectAsState()?.value ?: EditorMode.Object
 
 /**
  * One of a drawable's two Transform rows - Position X/Z, or Size X/Z with its aspect lock - over its art's world box
@@ -266,9 +261,8 @@ private fun WarpTransformRows(context: PropertyContext, deformerId: DeformerId, 
  *
  * The caller resolves the box in the composition where the viewport shows the item, so the fields follow a pose
  * scrub, an unkeyed pose, and a mode switch; the section's rows() lambda cannot, since it is not composable and
- * re-runs only when the model changes.  A
- * scrub previews through the row's [FieldScrubPreview], and the commit registers the operation strip the way the
- * viewport's G / S do (see TransformRowAdjust.kt).
+ * re-runs only when the model changes.  A scrub previews through the row's [FieldScrubPreview], and the commit
+ * registers the operation strip the way the viewport's G / S do (see TransformRowAdjust.kt).
  *
  * @param PropertyContext context The row's context.
  * @param ItemWorldTransform transform The item's world box and whether the rows may write it.
@@ -329,36 +323,6 @@ private fun TransformRows(
 				scrub.preview(session?.let { live -> writes.previewCenter(live, centerX, centerZ) })
 			},
 			onScrubCancel = { scrub.end() },
-		)
-	}
-}
-
-/**
- * A bone's Base Angle field, shared by Object > Transform and the Data tab's deformer section so the two cannot
- * drift apart.
- *
- * A scrub previews through the row's [FieldScrubPreview], so the viewport turns the deformer with the drag,
- * and the release commits once.
- *
- * @param Deformer.Rotation deformer The deformer the field edits.
- * @param EditorSession? session The editing session, or null with none (the field then edits nothing).
- */
-@Composable
-internal fun DeformerBaseAngleField(deformer: Deformer.Rotation, session: EditorSession?) {
-	val scrub = rememberFieldScrubPreview(enabled = true)
-	PropertyFieldRow(
-		stringResource(Res.string.properties_field_base_angle),
-		description = stringResource(Res.string.properties_field_base_angle_description),
-	) {
-		NumberField(
-			value = deformer.baseAngle,
-			onValueChange = { newAngle -> scrub.commit { session?.setDeformerBaseAngle(deformer.id, newAngle) } },
-			onPreview = { newAngle -> scrub.preview(session?.previewDeformerBaseAngle(deformer.id, newAngle)) },
-			onScrubCancel = { scrub.end() },
-			modifier = Modifier.fillMaxWidth(),
-			range = UNBOUNDED_RANGE,
-			decimals = 1,
-			unitSuffix = stringResource(Res.string.unit_degrees),
 		)
 	}
 }

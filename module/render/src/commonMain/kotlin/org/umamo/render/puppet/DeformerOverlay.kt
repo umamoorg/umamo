@@ -224,9 +224,7 @@ internal val EVERY_DEFORMER_ROLE: Set<DeformerRole> = DeformerRole.entries.toSet
 private val PICKED_DEFORMER_ROLES: Set<DeformerRole> = setOf(DeformerRole.Selected, DeformerRole.Active)
 
 /**
- * The roles a frame drawing with [overlays] draws of one kind of deformer: none when the frame hides the mesh overlay
- * or draws the deformers at no opacity, every role when it shows every deformer of the kind, and only the selected and
- * active ones otherwise.
+ * The roles a frame drawing with [overlays] draws of one kind of deformer.
  *
  * @param FrameOverlays overlays The frame's overlay options.
  * @param Boolean showsEvery Whether the frame shows every deformer of the kind.

@@ -12,6 +12,7 @@ import org.umamo.runtime.model.worldXFromOriginRelative
 import org.umamo.runtime.model.worldZFromOriginRelative
 import org.umamo.ui.kit.StackPosition
 import org.umamo.ui.kit.field.FieldStack
+import org.umamo.ui.kit.field.KeyedFieldState
 import org.umamo.ui.kit.field.NumberField
 import org.umamo.ui.kit.field.PropertyFieldRow
 import org.umamo.ui.resources.*
@@ -39,6 +40,7 @@ import org.umamo.ui.transform.WorldAxis
  *   median's Depth); none by default.
  * @param StringResource xLabel The X field's label.
  * @param StringResource zLabel The Z field's label.
+ * @param KeyedFieldState keyState The keyed state both fields wear, for a position a key stores; none by default.
  */
 @Composable
 internal fun WorldPositionFields(
@@ -54,6 +56,7 @@ internal fun WorldPositionFields(
 	extraRows: List<@Composable (StackPosition) -> Unit> = emptyList(),
 	xLabel: StringResource = Res.string.properties_field_position_x,
 	zLabel: StringResource = Res.string.properties_field_position_z,
+	keyState: KeyedFieldState = KeyedFieldState.None,
 ) {
 	FieldStack(
 		listOf<@Composable (StackPosition) -> Unit>(
@@ -69,6 +72,7 @@ internal fun WorldPositionFields(
 						decimals = 1,
 						enabled = enabled,
 						stackPosition = position,
+						keyState = keyState,
 					)
 				}
 			},
@@ -84,6 +88,7 @@ internal fun WorldPositionFields(
 						decimals = 1,
 						enabled = enabled,
 						stackPosition = position,
+						keyState = keyState,
 					)
 				}
 			},

@@ -6,6 +6,7 @@ import org.umamo.edit.EditorSession
 import org.umamo.edit.ElementEditKind
 import org.umamo.edit.mesh.commitBoneRest
 import org.umamo.edit.mesh.reportBoneChildrenMoved
+import org.umamo.render.ChildrenRehomed
 import org.umamo.render.RehomedChildren
 import org.umamo.render.childrenRehomed
 import org.umamo.runtime.keyform.withPivotsShifted
@@ -82,15 +83,7 @@ internal fun boneRestOf(model: PuppetModel, targetWorldById: Map<DeformerId, Flo
 			}
 
 			val edited = bone.withPivotsShifted(landing.originDeltaX, landing.originDeltaY).copy(baseAngle = bone.baseAngle + landing.baseAngleDelta, length = landing.length)
-			val landed = current.copy(deformers = current.deformers.map { deformer -> if (deformer.id == boneId) edited else deformer })
-
-			if (!movesSpace) {
-				current = landed
-
-				continue
-			}
-
-			val kept = childrenRehomed(current, landed, RehomedChildren.directlyUnder(landed, boneId))
+			val kept = restLanded(current, edited, movesSpace)
 			unconvertedDrawables.addAll(kept.unconvertedDrawables)
 			unconvertedDeformers.addAll(kept.unconvertedDeformers)
 			current = kept.model
@@ -98,6 +91,51 @@ internal fun boneRestOf(model: PuppetModel, targetWorldById: Map<DeformerId, Flo
 	}
 
 	return BoneRestEdit(targetWorldById.keys.toList(), current, unconvertedDrawables, unconvertedDeformers)
+}
+
+/**
+ * Lowers a rest given as the bone's own numbers onto [model]: bone [boneId] becomes what [edited] makes of it, with
+ * what is under it resting where it rested.  What a typed rest value lands as, where a drag of the head or the tail
+ * lands through [boneRestOf]: the same keep-in-place, with the number exactly as typed.
+ *
+ * @param PuppetModel model The model.
+ * @param DeformerId boneId The bone.
+ * @param Boolean movesSpace Whether the edit moves the space the bone gives what is under it: true for its base angle
+ *   or its origin, false for its length alone, which rewrites no child.
+ * @param Function edited The bone with its rest edited.
+ * @return BoneRestEdit The edited model and the children it could not keep in place; the model itself when the
+ *   model holds no such bone or the edit changes nothing.
+ */
+internal fun boneRestWith(model: PuppetModel, boneId: DeformerId, movesSpace: Boolean, edited: (Deformer.Rotation) -> Deformer.Rotation): BoneRestEdit {
+	val bone = model.deformerById[boneId] as? Deformer.Rotation ?: return BoneRestEdit(listOf(boneId), model, emptyList(), emptyList())
+	val changed = edited(bone)
+
+	if (changed == bone) {
+		return BoneRestEdit(listOf(boneId), model, emptyList(), emptyList())
+	}
+
+	val kept = restLanded(model, changed, movesSpace)
+
+	return BoneRestEdit(listOf(boneId), kept.model, kept.unconvertedDrawables, kept.unconvertedDeformers)
+}
+
+/**
+ * [model] with [edited] in place of the bone it holds by that id, and, when the edit moves the bone's space, what is
+ * directly under the bone re-expressed so it rests where it rested.
+ *
+ * @param PuppetModel model The model.
+ * @param Deformer.Rotation edited The bone with its rest edited.
+ * @param Boolean movesSpace Whether the edit moves the space the bone gives what is under it.
+ * @return ChildrenRehomed The model, and the children that could not be kept in place.
+ */
+private fun restLanded(model: PuppetModel, edited: Deformer.Rotation, movesSpace: Boolean): ChildrenRehomed {
+	val landed = model.copy(deformers = model.deformers.map { deformer -> if (deformer.id == edited.id) edited else deformer })
+
+	if (!movesSpace) {
+		return ChildrenRehomed(landed, emptyList(), emptyList())
+	}
+
+	return childrenRehomed(model, landed, RehomedChildren.directlyUnder(landed, edited.id))
 }
 
 /**

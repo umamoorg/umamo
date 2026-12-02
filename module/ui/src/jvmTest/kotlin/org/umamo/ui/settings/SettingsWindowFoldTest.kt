@@ -123,8 +123,8 @@ class SettingsWindowFoldTest {
 
 	/**
 	 * The Colors page's Deformers card holds one sub-panel for the warp lattice and one for the bone, each with its own
-	 * role rows: the bone's four show the bone's own settings, it has no Unkeyed row, and folding the Bone sub-panel
-	 * leaves the lattice's rows showing.
+	 * role rows: the bone's five show the bone's own settings, its Unkeyed row among them, and folding the Bone
+	 * sub-panel leaves the lattice's rows showing.
 	 */
 	@Test
 	fun theDeformersCardHoldsALatticeAndABoneSubPanel() =
@@ -136,6 +136,7 @@ class SettingsWindowFoldTest {
 					ViewportColorSettings.BONE_IDLE_KEY to "#FF010203",
 					ViewportColorSettings.BONE_SELECTED_KEY to "#FF040506",
 					ViewportColorSettings.BONE_ACTIVE_KEY to "#FF070809",
+					ViewportColorSettings.BONE_PENDING_KEY to "#FF0D0E0F",
 					ViewportColorSettings.BONE_HOVER_KEY to "#FF0A0B0C",
 				)
 
@@ -165,7 +166,7 @@ class SettingsWindowFoldTest {
 			onNodeWithText(labels.getValue("lattice"), useUnmergedTree = true).assertExists()
 			onNodeWithText(labels.getValue("bone"), useUnmergedTree = true).assertExists()
 			assertEquals(2, onAllNodesWithText(labels.getValue("hovered"), useUnmergedTree = true).fetchSemanticsNodes().size, "a Hovered row for the lattice and one for the bone")
-			assertEquals(1, onAllNodesWithText(labels.getValue("unkeyed"), useUnmergedTree = true).fetchSemanticsNodes().size, "the Unkeyed row is the lattice's alone")
+			assertEquals(2, onAllNodesWithText(labels.getValue("unkeyed"), useUnmergedTree = true).fetchSemanticsNodes().size, "an Unkeyed row for the lattice and one for the bone")
 
 			for (hex in boneColors.values) {
 				assertEquals(1, onAllNodesWithText(hex, useUnmergedTree = true).fetchSemanticsNodes().size, "$hex shows in one bone row")
@@ -176,6 +177,7 @@ class SettingsWindowFoldTest {
 			waitForIdle()
 
 			assertEquals(1, onAllNodesWithText(labels.getValue("hovered"), useUnmergedTree = true).fetchSemanticsNodes().size, "the bone's rows fold away and the lattice's stay")
+			assertEquals(1, onAllNodesWithText(labels.getValue("unkeyed"), useUnmergedTree = true).fetchSemanticsNodes().size)
 			assertEquals(setOf(PreferencesSection.ColorsDeformersBone.id), collapsedSectionIdsOf(settings))
 		}
 

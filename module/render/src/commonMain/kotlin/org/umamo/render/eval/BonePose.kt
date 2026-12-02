@@ -97,21 +97,21 @@ class BonePose internal constructor(
 	/**
 	 * What changes at rest so the bone runs from a head at ([headX], [headZ]) to a tail at ([tailX], [tailZ]): how far
 	 * its origin moves, how far its base angle turns, and its new length.  Its scale is never changed: a bone drawn
-	 * longer has a longer length.  A bone moved with its head-to-tail vector as it was keeps its angle and its length
-	 * exactly, a tail moved along the bone's own line keeps its angle exactly, and a head left where it is keeps its
-	 * origin exactly, so an edit writes only what it changed.
+	 * longer has a longer length.  Whatever the edit leaves as it was comes back exactly, so an edit writes only what it
+	 * changed.
 	 *
 	 * @param Float headX The head's new world x.
 	 * @param Float headZ The head's new world z.
 	 * @param Float tailX The tail's new world x.
 	 * @param Float tailZ The tail's new world z.
-	 * @param Float length The bone's length now, kept when its scale is zero and the drawn length says nothing.
+	 * @param Float length The bone's length now, kept when the head-to-tail vector is unchanged or its scale is zero.
 	 * @return BoneRestLanding? The change, or null when the parent cannot place the head there.
 	 */
 	fun restLandedAt(headX: Float, headZ: Float, tailX: Float, tailZ: Float, length: Float): BoneRestLanding? {
 		val origin = originLandedAt(headX, headZ) ?: return null
 		val drawnX = tailX - headX
 		val drawnZ = tailZ - headZ
+		// A bone moved with its head-to-tail vector as it was keeps its angle and its length exactly.
 		val keepsAxis = abs(drawnX - (tailWorldX - headWorldX)) <= KEPT_AXIS_TOLERANCE && abs(drawnZ - (tailWorldZ - headWorldZ)) <= KEPT_AXIS_TOLERANCE
 		val drawnLength = hypot(drawnX, drawnZ)
 		val axisLength = hypot(axisWorldX, axisWorldZ)

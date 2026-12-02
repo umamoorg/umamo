@@ -21,8 +21,8 @@ enum class MeshSelectMode {
 
 /**
  * One selectable mesh element: a vertex, an undirected edge, or a face.  Element identity is LOCAL to
- * its owner - a drawable's mesh or a warp's lattice (a vertex index means nothing without knowing whose), which
- * is why [MeshSelection] stores elements per owner and the active element carries its owner alongside.
+ * its owner - a drawable's mesh, a warp's lattice, or a bone (a vertex index means nothing without knowing whose),
+ * which is why [MeshSelection] stores elements per owner and the active element carries its owner alongside.
  * A gesture replaces only positions, so vertex indices, canonical (low, high) edge pairs, and face
  * ordinals are stable identities across it; a topology edit commits a selection re-derived against the
  * new mesh in the same step.
@@ -73,24 +73,24 @@ sealed interface MeshElement {
  * mesh or lattice it lives in - element indices are local to their owner, so the pair is the element's full
  * identity.
  *
- * @property ElementOwner owner The drawable or warp whose elements hold the element.
+ * @property ElementOwner owner The drawable, warp, or bone whose elements hold the element.
  * @property MeshElement element The last-touched element.
  */
 data class ActiveMeshElement(val owner: ElementOwner, val element: MeshElement) {
-	/** The drawable the element lives on, or null when it lives on a lattice. */
+	/** The drawable the element lives on, or null when it lives on a lattice or a bone. */
 	val drawableId: DrawableId? get() = owner.drawableId
 }
 
 /**
- * An immutable Edit-mode sub-object selection over one or more owners' elements - drawables' meshes, or
- * warps' lattices: the element analog of [Selection], and what lets a rigger edit several meshes at once.  A
- * session edits one kind of owner, the active item's (Blender's rule), so its owners are all drawables or all
- * warps; this type does not enforce it.
+ * An immutable Edit-mode sub-object selection over one or more owners' elements - drawables' meshes, warps'
+ * lattices, or bones: the element analog of [Selection], and what lets a rigger edit several meshes at once.  A
+ * session edits one kind of owner, the active item's (Blender's rule), so its owners are all drawables, all warps,
+ * or all bones; this type does not enforce it.
  *
  * Only the current [selectMode]'s domain is ever stored in [elementsByOwner]; cross-domain highlights are
  * derived for display via [MeshTopology], never stored.  [owners] is empty when the session is inert (a Pose
- * mode with no warp the pose draws), and [activeElement] is always a member of its owner's element set, or
- * null when nothing is selected.
+ * mode with no warp the pose draws, or one posing bones whole), and [activeElement] is always a member of its owner's
+ * element set, or null when nothing is selected.
  *
  * @property List<ElementOwner> owners The owners in the edit session, in selection order.
  * @property ElementOwner? activeOwner The session's active owner - the one a click last landed on - or null
@@ -139,7 +139,7 @@ data class MeshSelection(
 	 */
 	fun selectModeFor(current: MeshSelectMode): MeshSelectMode = if (editsBones) MeshSelectMode.Vertex else current
 
-	/** The active owner when it is a drawable, or null when the session is inert or edits lattices. */
+	/** The active owner when it is a drawable, or null when the session is inert or edits lattices or bones. */
 	val activeDrawableId: DrawableId? get() = activeOwner?.drawableId
 
 	/**

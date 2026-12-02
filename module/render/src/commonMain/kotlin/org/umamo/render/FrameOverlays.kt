@@ -4,9 +4,10 @@ import org.umamo.runtime.model.DeformerId
 
 /**
  * What one frame draws over and around the scene beyond its [FrameBackdrop]: the grid lines, the
- * world-origin axes, and the mesh overlay and the deformers - warp lattices and bones - the renderer holds.  A value per frame rather than renderer
- * state, because the editor's areas differ in what they show while sharing one renderer: two viewports
- * of one document can hide different overlays, and a frame must draw what ITS area asks for.
+ * world-origin axes, and the mesh overlay and the deformers - warp lattices and bones - the renderer holds.
+ * A value per frame rather than renderer state, because the editor's areas differ in what they show while
+ * sharing one renderer: two viewports of one document can hide different overlays, and a frame must draw
+ * what ITS area asks for.
  *
  * The data behind each stays shared and renderer-wide.  Grid lines off keeps the grid pass (the opaque
  * fill that clears the frame) and paints its lines in the background color, so a UV scene's surround and
