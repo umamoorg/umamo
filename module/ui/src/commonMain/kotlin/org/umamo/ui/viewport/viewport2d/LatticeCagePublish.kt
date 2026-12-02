@@ -20,6 +20,7 @@ import org.umamo.render.puppet.MeshOverlaySelectMode
 import org.umamo.render.puppet.MeshOverlaySizes
 import org.umamo.render.puppet.MeshStyle
 import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.LatticeBackFacing
@@ -174,7 +175,7 @@ internal class LatticeCageProducer {
 
 		val source = EvaluationSource(model, pose, overrides)
 		// One bake of the session lattices' chains, made only when a lattice's cached positions no longer hold.
-		val resolver = lazy(LazyThreadSafetyMode.NONE) { WarpLatticeResolver(model, pose, overrides, latticeIds) }
+		val resolver = lazy(LazyThreadSafetyMode.NONE) { WarpLatticeResolver(model, pose, DeformerFormOverrides(lattices = overrides), latticeIds) }
 
 		for (deformerId in latticeIds) {
 			val warp = warpById[deformerId] ?: continue

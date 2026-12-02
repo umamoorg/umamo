@@ -4,6 +4,7 @@ import org.umamo.edit.EditorMode
 import org.umamo.render.eval.warpLatticeAt
 import org.umamo.runtime.model.BlendShapeBinding
 import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.KeyformAxis
 import org.umamo.runtime.model.KeyformCell
@@ -158,7 +159,7 @@ class LatticePoseTest {
 
 			val forms = posedLatticeForms(model, stage, mapOf(outerId to target), mapOf(outerId to moved))
 			val form = assertNotNull(forms[outerId])
-			val after = assertNotNull(warpLatticeAt(model, pose, outerId, forms))
+			val after = assertNotNull(warpLatticeAt(model, pose, outerId, DeformerFormOverrides(lattices = forms)))
 
 			assertArrayNear(target, after.world, 1e-3f, "the posed lattice is where it was dragged at $pose")
 			// The pending form is the grid's own share: the blend shape adds on top of it to give what is shown.
@@ -176,11 +177,11 @@ class LatticePoseTest {
 		val everyOuterPoint = (0 until 4).toSet()
 
 		val followed = posedLatticeForms(model, stage, mapOf(outerId to shifted(outerBefore, everyOuterPoint, 6f, 3f), innerId to innerBefore), mapOf(outerId to everyOuterPoint, innerId to emptySet()))
-		assertArrayNear(shifted(innerBefore, everyOuterPoint, 6f, 3f), assertNotNull(warpLatticeAt(model, pose, innerId, followed)).world, 1e-3f, "the unmoved inner warp rides its moved parent")
+		assertArrayNear(shifted(innerBefore, everyOuterPoint, 6f, 3f), assertNotNull(warpLatticeAt(model, pose, innerId, DeformerFormOverrides(lattices = followed))).world, 1e-3f, "the unmoved inner warp rides its moved parent")
 
 		val innerTarget = shifted(shifted(innerBefore, everyOuterPoint, 6f, 3f), setOf(2), -2f, 1f)
 		val both = posedLatticeForms(model, stage, mapOf(innerId to innerTarget, outerId to shifted(outerBefore, everyOuterPoint, 6f, 3f)), mapOf(outerId to everyOuterPoint, innerId to setOf(2)))
-		assertArrayNear(innerTarget, assertNotNull(warpLatticeAt(model, pose, innerId, both)).world, 1e-3f, "parents first: the inner point lands through the moved parent")
+		assertArrayNear(innerTarget, assertNotNull(warpLatticeAt(model, pose, innerId, DeformerFormOverrides(lattices = both))).world, 1e-3f, "parents first: the inner point lands through the moved parent")
 	}
 
 	@Test
@@ -193,7 +194,7 @@ class LatticePoseTest {
 
 		val forms = posedLatticeForms(model, stage, mapOf(outerId to shifted(shown, setOf(2), 0f, -3f)), mapOf(outerId to setOf(2)))
 
-		assertArrayNear(shifted(shown, setOf(2), 0f, -3f), assertNotNull(warpLatticeAt(model, pose, outerId, forms)).world, 1e-3f, "the second shape builds on the first")
+		assertArrayNear(shifted(shown, setOf(2), 0f, -3f), assertNotNull(warpLatticeAt(model, pose, outerId, DeformerFormOverrides(lattices = forms))).world, 1e-3f, "the second shape builds on the first")
 	}
 
 	@Test

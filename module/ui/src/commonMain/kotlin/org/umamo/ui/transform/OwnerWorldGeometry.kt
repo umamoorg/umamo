@@ -5,6 +5,7 @@ import org.umamo.edit.transform.ModalCaptureSource
 import org.umamo.edit.transform.allPointIndices
 import org.umamo.render.eval.WarpLattice
 import org.umamo.render.eval.WarpLatticeResolver
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.LatticeDepth
@@ -100,7 +101,7 @@ internal fun captureLatticeWorlds(
 		return emptyList()
 	}
 
-	val resolver = WarpLatticeResolver(model, stage.pose, stage.latticeOverrides, deformerIds)
+	val resolver = WarpLatticeResolver(model, stage.pose, DeformerFormOverrides(lattices = stage.latticeOverrides), deformerIds)
 
 	return deformerIds.mapNotNull { deformerId -> resolver.lattice(deformerId)?.let { lattice -> LatticeWorldGeometry(deformerId, lattice) } }
 }

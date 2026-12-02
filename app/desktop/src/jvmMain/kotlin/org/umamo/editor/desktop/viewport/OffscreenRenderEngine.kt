@@ -13,6 +13,7 @@ import org.umamo.render.gl.GlRenderDevice
 import org.umamo.render.puppet.ModelUpdateKind
 import org.umamo.render.puppet.PuppetRenderer
 import org.umamo.runtime.model.ChannelValue
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.KeyableTarget
@@ -311,7 +312,7 @@ internal class OffscreenRenderEngine(
 			}
 
 			if (poseFollowsHandoff(poseInputsChanged, modelUpdate)) {
-				renderer.setPose(params, overrides, posedLattices(latticeOverrides, latticePreview))
+				renderer.setPose(params, overrides, DeformerFormOverrides(lattices = posedLattices(latticeOverrides, latticePreview)))
 			}
 
 			lastParams = params

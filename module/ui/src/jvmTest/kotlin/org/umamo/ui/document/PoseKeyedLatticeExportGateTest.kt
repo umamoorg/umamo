@@ -16,6 +16,7 @@ import org.umamo.format.cmo3.Cmo3
 import org.umamo.format.uma.UmaModel
 import org.umamo.render.eval.warpLatticeAt
 import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.KeyformOwner
@@ -84,7 +85,7 @@ class PoseKeyedLatticeExportGateTest {
 			val outerMoved = (0 until outerWorld.size / 2).filter { pointIndex -> pointIndex % 2 == 0 }.toSet()
 			val outerTarget = shifted(outerWorld, outerMoved, 8f, -5f)
 			shape(session, outer.id, outerTarget, outerMoved)
-			val innerWorld = assertNotNull(warpLatticeAt(session.model.value, shownPose, inner.id, session.pendingLatticeEdits.value)).world
+			val innerWorld = assertNotNull(warpLatticeAt(session.model.value, shownPose, inner.id, DeformerFormOverrides(lattices = session.pendingLatticeEdits.value))).world
 			val innerTarget = shifted(innerWorld, setOf(0), -4f, 3f)
 			shape(session, inner.id, innerTarget, setOf(0))
 			assertEquals(setOf(outer.id, inner.id), session.pendingLatticeEdits.value.keys)

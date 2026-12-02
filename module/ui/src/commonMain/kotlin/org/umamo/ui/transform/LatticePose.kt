@@ -2,6 +2,7 @@ package org.umamo.ui.transform
 
 import org.umamo.edit.transform.allPointIndices
 import org.umamo.render.eval.WarpLatticeResolver
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.LatticeDepth
 import org.umamo.runtime.model.PuppetModel
@@ -40,7 +41,7 @@ internal fun posedLatticeForms(
 	val forms = LinkedHashMap<DeformerId, WarpLatticeForm>()
 	var overrides = stage.latticeOverrides
 
-	forEachWarpParentsFirst(model, targetWorldById.keys, { level -> WarpLatticeResolver(model, stage.pose, overrides, level) }) { deformerId, lattice ->
+	forEachWarpParentsFirst(model, targetWorldById.keys, { level -> WarpLatticeResolver(model, stage.pose, DeformerFormOverrides(lattices = overrides), level) }) { deformerId, lattice ->
 		val target = targetWorldById.getValue(deformerId)
 
 		if (target.size != lattice.world.size) {

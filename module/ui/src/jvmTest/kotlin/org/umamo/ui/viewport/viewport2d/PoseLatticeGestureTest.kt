@@ -31,6 +31,7 @@ import org.umamo.edit.withParameter
 import org.umamo.render.eval.warpLatticeAt
 import org.umamo.render.pick.PickCandidate
 import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.KeyformOwner
@@ -118,7 +119,7 @@ class PoseLatticeGestureTest {
 	private fun posedWorld(
 		session: EditorSession,
 		deformerId: DeformerId,
-	): FloatArray = assertNotNull(warpLatticeAt(session.model.value, session.pose.value, deformerId, session.pendingLatticeEdits.value)).world
+	): FloatArray = assertNotNull(warpLatticeAt(session.model.value, session.pose.value, deformerId, DeformerFormOverrides(lattices = session.pendingLatticeEdits.value))).world
 
 	/** A Z-locked Pose Rotate lands in depth at the wheel-pushed pivot, and its strip rows rerun and write back. */
 	@Test

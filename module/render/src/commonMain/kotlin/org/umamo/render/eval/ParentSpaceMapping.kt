@@ -172,7 +172,7 @@ class ParentSpaceMapping internal constructor(
 
 			is WarpWorld -> {
 				// Constant per mapping, so it's computed once here rather than per vertex.
-				val toleranceSquared = warpInverseToleranceSquared(parentWorld.cp)
+				val toleranceSquared = warpInverseToleranceSquared(parentWorld.controlPoints)
 				val scratch = FloatArray(2)
 				val jacobian = FloatArray(4)
 
@@ -228,9 +228,9 @@ class ParentSpaceMapping internal constructor(
 			}
 
 			is WarpWorld -> {
-				if (!latticeJacobianAt(world.cp, world.cols, world.rows, world.bilinear, x, y, out)) {
+				if (!latticeJacobianAt(world.controlPoints, world.cols, world.rows, world.bilinear, x, y, out)) {
 					val origin = FloatArray(2)
-					warpApply(world.cp, world.cols, world.rows, world.bilinear, x, y, origin, 0)
+					warpApply(world.controlPoints, world.cols, world.rows, world.bilinear, x, y, origin, 0)
 					warpDifferenceJacobian(world, x, y, origin[0], origin[1], EXTRAPOLATION_JACOBIAN_STEP, FloatArray(2), out)
 				}
 			}
@@ -285,7 +285,7 @@ class ParentSpaceMapping internal constructor(
 		var bestErrorSquared = Float.MAX_VALUE
 
 		for (iteration in 0 until RIGID_INVERSE_MAX_ITERATIONS) {
-			warpApply(warp.cp, warp.cols, warp.rows, warp.bilinear, currentU, currentV, scratch, 0)
+			warpApply(warp.controlPoints, warp.cols, warp.rows, warp.bilinear, currentU, currentV, scratch, 0)
 			val residualX = scratch[0] - targetX
 			val residualY = scratch[1] - targetY
 			val errorSquared = residualX * residualX + residualY * residualY
@@ -459,7 +459,7 @@ private fun invertRotation(rotation: RotationWorld, targetX: Float, targetY: Flo
  * @param FloatArray jacobian A reusable 4-slot scratch for the Jacobian.
  */
 private fun invertWarp(warp: WarpWorld, targetX: Float, targetY: Float, local: FloatArray, coordIndex: Int, scratch: FloatArray, jacobian: FloatArray) {
-	val toleranceSquared = warpInverseToleranceSquared(warp.cp)
+	val toleranceSquared = warpInverseToleranceSquared(warp.controlPoints)
 	var currentU = local[coordIndex]
 	var currentV = local[coordIndex + 1]
 	var bestU = currentU
@@ -467,7 +467,7 @@ private fun invertWarp(warp: WarpWorld, targetX: Float, targetY: Float, local: F
 	var bestErrorSquared = Float.MAX_VALUE
 
 	for (iteration in 0 until WARP_INVERSE_MAX_ITERATIONS) {
-		warpApply(warp.cp, warp.cols, warp.rows, warp.bilinear, currentU, currentV, scratch, 0)
+		warpApply(warp.controlPoints, warp.cols, warp.rows, warp.bilinear, currentU, currentV, scratch, 0)
 		val residualX = scratch[0] - targetX
 		val residualY = scratch[1] - targetY
 		val errorSquared = residualX * residualX + residualY * residualY
@@ -515,11 +515,11 @@ private fun invertWarp(warp: WarpWorld, targetX: Float, targetY: Float, local: F
  * The squared convergence tolerance for the warp inverse, scaled to the lattice's control-point extent
  * (1e-5 of the larger bounding-box span, floored well above float noise).
  *
- * @param FloatArray cp The lattice's world control points, interleaved x,y.
+ * @param FloatArray controlPoints The lattice's world control points, interleaved x,y.
  * @return Float The squared world-distance tolerance.
  */
-private fun warpInverseToleranceSquared(cp: FloatArray): Float {
-	val extent = pointExtentOf(cp)
+private fun warpInverseToleranceSquared(controlPoints: FloatArray): Float {
+	val extent = pointExtentOf(controlPoints)
 	val span = if (extent == null) 0f else max(extent.maxX - extent.minX, extent.maxY - extent.minY)
 	val tolerance = max(1e-5f * span, 1e-6f)
 

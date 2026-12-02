@@ -15,6 +15,7 @@ import org.umamo.render.puppet.OVERLAY_FLAG_ACTIVE
 import org.umamo.render.puppet.OVERLAY_FLAG_BACK
 import org.umamo.render.puppet.OVERLAY_FLAG_SELECTED
 import org.umamo.render.puppet.overlayFlagIsBack
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.LatticeDepth
 import org.umamo.runtime.model.WarpLatticeForm
@@ -157,7 +158,7 @@ class LatticeCageProducerTest {
 		val producer = LatticeCageProducer()
 
 		val held = assertNotNull(producer.produce(session.mode.value, session.meshSelection.value, session.model.value, sizes, null, pose, pending))
-		val heldWorld = assertNotNull(warpLatticeAt(session.model.value, pose, LATTICE_RIG_BODY, pending)).world
+		val heldWorld = assertNotNull(warpLatticeAt(session.model.value, pose, LATTICE_RIG_BODY, DeformerFormOverrides(lattices = pending))).world
 		assertArrayNear(heldWorld, held.positionsByOwner.getValue(owner).copyOf(heldWorld.size), 1e-4f, "the cage is the posed lattice with its pending shape")
 		assertEquals(MeshStyle.PendingCage, held.overlay.meshes.single().style, "and is marked pending")
 

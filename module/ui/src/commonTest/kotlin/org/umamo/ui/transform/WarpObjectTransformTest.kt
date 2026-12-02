@@ -4,6 +4,7 @@ import org.umamo.render.eval.warpLatticeAt
 import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.BlendShapeBinding
 import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
@@ -218,7 +219,7 @@ class WarpObjectTransformTest {
 		for (warpId in listOf(root, nested, spun)) {
 			val landed = assertNotNull(landedWarp(before, warpId, turn))
 			val preview = assertNotNull(warpPreviewOf(before, landed))
-			val previewed = assertNotNull(warpLatticeAt(before, emptyMap(), warpId, latticeOverrides = mapOf(warpId to preview))).world
+			val previewed = assertNotNull(warpLatticeAt(before, emptyMap(), warpId, formOverrides = DeformerFormOverrides(lattices = mapOf(warpId to preview)))).world
 			val committed = assertNotNull(warpLatticeAt(before.withWarpsReplaced(mapOf(warpId to landed)), emptyMap(), warpId)).world
 			assertArrayNear(committed, previewed, 0f, "$warpId: the override draws the landed lattice")
 		}

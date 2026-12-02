@@ -35,13 +35,13 @@ internal fun wrapRadians(angle: Float): Float {
  * inverses and the extrapolation take where no closed form holds ([latticeJacobianAt] is the exact one inside the
  * lattice).
  *
- * @param WarpWorld warp The baked warp.
- * @param Float u The horizontal coordinate.
- * @param Float v The vertical coordinate.
- * @param Float originX The map's x at (u, v).
- * @param Float originY The map's y at (u, v).
- * @param Float step The difference step, in normalized lattice coordinates.
- * @param FloatArray stepped Two scratch slots for the stepped evaluations.
+ * @param WarpWorld  warp     The baked warp.
+ * @param Float      u        The horizontal coordinate.
+ * @param Float      v        The vertical coordinate.
+ * @param Float      originX  The map's x at (u, v).
+ * @param Float      originY  The map's y at (u, v).
+ * @param Float      step     The difference step, in normalized lattice coordinates.
+ * @param FloatArray stepped  Two scratch slots for the stepped evaluations.
  * @param FloatArray jacobian Four slots for the Jacobian.
  */
 internal fun warpDifferenceJacobian(
@@ -54,10 +54,10 @@ internal fun warpDifferenceJacobian(
 	stepped: FloatArray,
 	jacobian: FloatArray,
 ) {
-	warpApply(warp.cp, warp.cols, warp.rows, warp.bilinear, u + step, v, stepped, 0)
+	warpApply(warp.controlPoints, warp.cols, warp.rows, warp.bilinear, u + step, v, stepped, 0)
 	jacobian[0] = (stepped[0] - originX) / step
 	jacobian[2] = (stepped[1] - originY) / step
-	warpApply(warp.cp, warp.cols, warp.rows, warp.bilinear, u, v + step, stepped, 0)
+	warpApply(warp.controlPoints, warp.cols, warp.rows, warp.bilinear, u, v + step, stepped, 0)
 	jacobian[1] = (stepped[0] - originX) / step
 	jacobian[3] = (stepped[1] - originY) / step
 }
@@ -74,20 +74,20 @@ internal fun cellOrdinal(grid: Float, cellCount: Int): Int = grid.toInt().coerce
 
 /**
  * In-grid warp transform: maps a child point `(u, v)` inside the lattice `[0,1)²` to world via the
- * deformed control points [cp], writing nothing when `(u, v)` is outside the grid.
+ * deformed control points [controlPoints], writing nothing when `(u, v)` is outside the grid.
  *
- * @param FloatArray cp       Control points, `(cols+1)*(rows+1)` interleaved x,y.
- * @param Int        cols     Grid columns.
- * @param Int        rows     Grid rows.
- * @param Boolean    bilinear Quad blend (true) vs triangle split (false).
- * @param Float      u        Normalized horizontal coordinate.
- * @param Float      v        Normalized vertical coordinate.
- * @param FloatArray out      Destination for the transformed point.
+ * @param FloatArray controlPoints Control points, `(cols+1)*(rows+1)` interleaved x,y.
+ * @param Int        cols          Grid columns.
+ * @param Int        rows          Grid rows.
+ * @param Boolean    bilinear      Quad blend (true) vs triangle split (false).
+ * @param Float      u             Normalized horizontal coordinate.
+ * @param Float      v             Normalized vertical coordinate.
+ * @param FloatArray out           Destination for the transformed point.
  * @param Int        outIndex Index of the x slot in [out] (y is `outIndex+1`).
  * @return Boolean true when in grid (and written), false when outside.
  */
 internal fun warpInGrid(
-	cp: FloatArray,
+	controlPoints: FloatArray,
 	cols: Int,
 	rows: Int,
 	bilinear: Boolean,
@@ -106,7 +106,7 @@ internal fun warpInGrid(
 	val cellU = gridU - gridU.toInt()
 	val cellV = gridV - gridV.toInt()
 	val cellIndex = gridV.toInt() * pointsPerRow + gridU.toInt()
-	latticeCellPoint(cp, pointsPerRow, bilinear, cellIndex, cellU, cellV, out, outIndex)
+	latticeCellPoint(controlPoints, pointsPerRow, bilinear, cellIndex, cellU, cellV, out, outIndex)
 
 	return true
 }
@@ -116,17 +116,17 @@ internal fun warpInGrid(
  * on the last column's and row's points instead of falling to the extrapolation.  For resampling a lattice onto
  * a new grid, whose far edge sits exactly on the old one's.  [u] and [v] are clamped into [0, 1].
  *
- * @param FloatArray cp       Control points, `(cols+1)*(rows+1)` interleaved x,y.
- * @param Int        cols     Grid columns.
- * @param Int        rows     Grid rows.
- * @param Boolean    bilinear Quad blend (true) vs triangle split (false).
- * @param Float      u        Normalized horizontal coordinate.
- * @param Float      v        Normalized vertical coordinate.
- * @param FloatArray out      Destination for the point.
+ * @param FloatArray controlPoints Control points, `(cols+1)*(rows+1)` interleaved x,y.
+ * @param Int        cols          Grid columns.
+ * @param Int        rows          Grid rows.
+ * @param Boolean    bilinear      Quad blend (true) vs triangle split (false).
+ * @param Float      u             Normalized horizontal coordinate.
+ * @param Float      v             Normalized vertical coordinate.
+ * @param FloatArray out           Destination for the point.
  * @param Int        outIndex Index of the x slot in [out] (y is `outIndex+1`).
  */
 internal fun latticePointAt(
-	cp: FloatArray,
+	controlPoints: FloatArray,
 	cols: Int,
 	rows: Int,
 	bilinear: Boolean,
@@ -139,7 +139,7 @@ internal fun latticePointAt(
 	val gridV = rows * v.coerceIn(0f, 1f)
 	val cellColumn = cellOrdinal(gridU, cols)
 	val cellRow = cellOrdinal(gridV, rows)
-	latticeCellPoint(cp, cols + 1, bilinear, cellRow * (cols + 1) + cellColumn, gridU - cellColumn, gridV - cellRow, out, outIndex)
+	latticeCellPoint(controlPoints, cols + 1, bilinear, cellRow * (cols + 1) + cellColumn, gridU - cellColumn, gridV - cellRow, out, outIndex)
 }
 
 /**
@@ -148,17 +148,17 @@ internal fun latticePointAt(
  * is chosen as [latticePointAt] chooses it, so on a cell border it is the derivative of the cell the point is
  * evaluated in.  Outside the lattice (the extrapolation, which has no cell) nothing is written.
  *
- * @param FloatArray cp       Control points, `(cols+1)*(rows+1)` interleaved x,y.
- * @param Int        cols     Grid columns.
- * @param Int        rows     Grid rows.
- * @param Boolean    bilinear Quad blend (true) vs triangle split (false).
- * @param Float      u        Normalized horizontal coordinate.
- * @param Float      v        Normalized vertical coordinate.
- * @param FloatArray out      Four slots for the Jacobian.
+ * @param FloatArray controlPoints Control points, `(cols+1)*(rows+1)` interleaved x,y.
+ * @param Int        cols          Grid columns.
+ * @param Int        rows          Grid rows.
+ * @param Boolean    bilinear      Quad blend (true) vs triangle split (false).
+ * @param Float      u             Normalized horizontal coordinate.
+ * @param Float      v             Normalized vertical coordinate.
+ * @param FloatArray out           Four slots for the Jacobian.
  * @return Boolean true when (u, v) is inside the lattice, its far edges included, and the Jacobian was written.
  */
 internal fun latticeJacobianAt(
-	cp: FloatArray,
+	controlPoints: FloatArray,
 	cols: Int,
 	rows: Int,
 	bilinear: Boolean,
@@ -188,14 +188,14 @@ internal fun latticeJacobianAt(
 		val alongCellV: Float
 
 		if (bilinear) {
-			alongCellU = (cp[p10 + axis] - cp[p00 + axis]) * (1 - cellV) + (cp[p11 + axis] - cp[p01 + axis]) * cellV
-			alongCellV = (cp[p01 + axis] - cp[p00 + axis]) * (1 - cellU) + (cp[p11 + axis] - cp[p10 + axis]) * cellU
+			alongCellU = (controlPoints[p10 + axis] - controlPoints[p00 + axis]) * (1 - cellV) + (controlPoints[p11 + axis] - controlPoints[p01 + axis]) * cellV
+			alongCellV = (controlPoints[p01 + axis] - controlPoints[p00 + axis]) * (1 - cellU) + (controlPoints[p11 + axis] - controlPoints[p10 + axis]) * cellU
 		} else if (cellU + cellV <= 1f) {
-			alongCellU = cp[p10 + axis] - cp[p00 + axis]
-			alongCellV = cp[p01 + axis] - cp[p00 + axis]
+			alongCellU = controlPoints[p10 + axis] - controlPoints[p00 + axis]
+			alongCellV = controlPoints[p01 + axis] - controlPoints[p00 + axis]
 		} else {
-			alongCellU = cp[p11 + axis] - cp[p01 + axis]
-			alongCellV = cp[p11 + axis] - cp[p10 + axis]
+			alongCellU = controlPoints[p11 + axis] - controlPoints[p01 + axis]
+			alongCellV = controlPoints[p11 + axis] - controlPoints[p10 + axis]
 		}
 
 		// A cell spans 1 / cols of u and 1 / rows of v.
@@ -211,17 +211,17 @@ internal fun latticeJacobianAt(
  * or the triangle split along the cell's top-right to bottom-left diagonal.  The one formula [warpInGrid] and
  * [latticePointAt] share.
  *
- * @param FloatArray cp           Control points, interleaved x,y.
- * @param Int        pointsPerRow The lattice's columns plus one.
- * @param Boolean    bilinear     Quad blend (true) vs triangle split (false).
- * @param Int        cellIndex    The point index of the cell's top-left control point.
- * @param Float      cellU        The horizontal position inside the cell, 0 to 1.
- * @param Float      cellV        The vertical position inside the cell, 0 to 1.
- * @param FloatArray out          Destination for the point.
- * @param Int        outIndex     Index of the x slot in [out] (y is `outIndex+1`).
+ * @param FloatArray controlPoints Control points, interleaved x,y.
+ * @param Int        pointsPerRow  The lattice's columns plus one.
+ * @param Boolean    bilinear      Quad blend (true) vs triangle split (false).
+ * @param Int        cellIndex     The point index of the cell's top-left control point.
+ * @param Float      cellU         The horizontal position inside the cell, 0 to 1.
+ * @param Float      cellV         The vertical position inside the cell, 0 to 1.
+ * @param FloatArray out           Destination for the point.
+ * @param Int        outIndex      Index of the x slot in [out] (y is `outIndex+1`).
  */
 private fun latticeCellPoint(
-	cp: FloatArray,
+	controlPoints: FloatArray,
 	pointsPerRow: Int,
 	bilinear: Boolean,
 	cellIndex: Int,
@@ -237,19 +237,19 @@ private fun latticeCellPoint(
 
 	if (!bilinear) {
 		if (cellU + cellV <= 1f) {
-			out[outIndex] = cp[p10] * cellU + cp[p00] * (1 - cellU - cellV) + cp[p01] * cellV
-			out[outIndex + 1] = (1 - cellU - cellV) * cp[p00 + 1] + cp[p10 + 1] * cellU + cp[p01 + 1] * cellV
+			out[outIndex] = controlPoints[p10] * cellU + controlPoints[p00] * (1 - cellU - cellV) + controlPoints[p01] * cellV
+			out[outIndex + 1] = (1 - cellU - cellV) * controlPoints[p00 + 1] + controlPoints[p10 + 1] * cellU + controlPoints[p01 + 1] * cellV
 		} else {
 			val weight = (cellU - 1) + cellV
-			out[outIndex] = cp[p01] * (1 - cellU) + cp[p11] * weight + cp[p10] * (1 - cellV)
-			out[outIndex + 1] = weight * cp[p11 + 1] + (1 - cellU) * cp[p01 + 1] + (1 - cellV) * cp[p10 + 1]
+			out[outIndex] = controlPoints[p01] * (1 - cellU) + controlPoints[p11] * weight + controlPoints[p10] * (1 - cellV)
+			out[outIndex + 1] = weight * controlPoints[p11 + 1] + (1 - cellU) * controlPoints[p01 + 1] + (1 - cellV) * controlPoints[p10 + 1]
 		}
 	} else {
 		val invCellV = 1 - cellV
 		out[outIndex] =
-			cp[p10] * cellU * invCellV + cp[p00] * (1 - cellU) * invCellV + cp[p01] * (1 - cellU) * cellV + cp[p11] * cellU * cellV
+			controlPoints[p10] * cellU * invCellV + controlPoints[p00] * (1 - cellU) * invCellV + controlPoints[p01] * (1 - cellU) * cellV + controlPoints[p11] * cellU * cellV
 		out[outIndex + 1] =
-			invCellV * cp[p10 + 1] * cellU + cp[p00 + 1] * (1 - cellU) * invCellV + (1 - cellU) * cp[p01 + 1] * cellV + cellU * cp[p11 + 1] * cellV
+			invCellV * controlPoints[p10 + 1] * cellU + controlPoints[p00 + 1] * (1 - cellU) * invCellV + (1 - cellU) * controlPoints[p01 + 1] * cellV + cellU * controlPoints[p11 + 1] * cellV
 	}
 }
 
@@ -258,7 +258,7 @@ private fun latticeCellPoint(
  * (mode-independent).  Assumes `(u, v)` is outside `[0,1)²` (call only after [warpInGrid] returned
  * false).
  *
- * @param FloatArray cp       Control points, `(cols+1)*(rows+1)` interleaved x,y.
+ * @param FloatArray controlPoints       Control points, `(cols+1)*(rows+1)` interleaved x,y.
  * @param Int        cols     Grid columns.
  * @param Int        rows     Grid rows.
  * @param Float      u        Normalized horizontal coordinate (outside `[0,1)`).
@@ -266,17 +266,17 @@ private fun latticeCellPoint(
  * @param FloatArray out      Destination for the transformed point.
  * @param Int        outIndex Index of the x slot in [out] (y is `outIndex+1`).
  */
-internal fun warpExtrap(cp: FloatArray, cols: Int, rows: Int, u: Float, v: Float, out: FloatArray, outIndex: Int) {
+internal fun warpExtrap(controlPoints: FloatArray, cols: Int, rows: Int, u: Float, v: Float, out: FloatArray, outIndex: Int) {
 	val pointsPerRow = cols + 1
 	val lastRowBase = rows * pointsPerRow
-	val topLeftX = cp[0]
-	val topLeftY = cp[1]
-	val topRightX = cp[cols * 2]
-	val topRightY = cp[cols * 2 + 1]
-	val botLeftX = cp[lastRowBase * 2]
-	val botLeftY = cp[lastRowBase * 2 + 1]
-	val botRightX = cp[(cols + lastRowBase) * 2]
-	val botRightY = cp[(cols + lastRowBase) * 2 + 1]
+	val topLeftX = controlPoints[0]
+	val topLeftY = controlPoints[1]
+	val topRightX = controlPoints[cols * 2]
+	val topRightY = controlPoints[cols * 2 + 1]
+	val botLeftX = controlPoints[lastRowBase * 2]
+	val botLeftY = controlPoints[lastRowBase * 2 + 1]
+	val botRightX = controlPoints[(cols + lastRowBase) * 2]
+	val botRightY = controlPoints[(cols + lastRowBase) * 2 + 1]
 	val gridU = cols * u
 	val gridV = rows * v
 	val dUx = ((botRightX - topLeftX) + (topRightX - botLeftX)) * 0.5f
@@ -333,23 +333,23 @@ internal fun warpExtrap(cp: FloatArray, cols: Int, rows: Int, u: Float, v: Float
 
 			blendV = gridV - loIdx
 			val edgeLo = loIdx.toFloat() / rows
-			corner1x = cp[loIdx * pointsPerRow * 2]
-			corner1y = cp[loIdx * pointsPerRow * 2 + 1]
-			corner2x = cp[hiIdx * pointsPerRow * 2]
-			corner2y = cp[hiIdx * pointsPerRow * 2 + 1]
+			corner1x = controlPoints[loIdx * pointsPerRow * 2]
+			corner1y = controlPoints[loIdx * pointsPerRow * 2 + 1]
+			corner2x = controlPoints[hiIdx * pointsPerRow * 2]
+			corner2y = controlPoints[hiIdx * pointsPerRow * 2 + 1]
 			corner0x = edgeLo * dVx + corner3x
 			corner0y = edgeLo * dVy + corner3y
-			corner3x = (edgeHi / rows) * dVx + corner3x
-			corner3y = (edgeHi / rows) * dVy + corner3y
+			corner3x += (edgeHi / rows) * dVx
+			corner3y += (edgeHi / rows) * dVy
 		} else {
 			corner1x = botLeftX
 			corner1y = botLeftY
 			blendV = (v - 1f) * 0.5f
 			corner0x = corner3x + dVx
 			corner0y = corner3y + dVy
-			corner3x = 3f * dVx + corner3x
+			corner3x += 3f * dVx
 			corner2x = 3f * dVx + originX
-			corner3y = 3f * dVy + corner3y
+			corner3y += 3f * dVy
 			corner2y = 3f * dVy + originY
 		}
 	} else if (u < 1f) {
@@ -365,8 +365,8 @@ internal fun warpExtrap(cp: FloatArray, cols: Int, rows: Int, u: Float, v: Float
 				edgeY = topRightY
 				edgeHi = cols.toFloat()
 			} else {
-				edgeX = cp[(loIdx + 1) * 2]
-				edgeY = cp[(loIdx + 1) * 2 + 1]
+				edgeX = controlPoints[(loIdx + 1) * 2]
+				edgeY = controlPoints[(loIdx + 1) * 2 + 1]
 				edgeHi = (loIdx + 1).toFloat()
 			}
 
@@ -374,8 +374,8 @@ internal fun warpExtrap(cp: FloatArray, cols: Int, rows: Int, u: Float, v: Float
 			blendV = (v + 2f) * 0.5f
 			blendU = gridU - loIdx
 			val edgeLo = loIdx.toFloat() / cols
-			corner3x = cp[loIdx * 2]
-			corner3y = cp[loIdx * 2 + 1]
+			corner3x = controlPoints[loIdx * 2]
+			corner3y = controlPoints[loIdx * 2 + 1]
 			corner2x = edgeX
 			corner0x = (edgeLo * dUx + originX) - 2f * dVx
 			corner0y = (edgeLo * dUy + originY) - 2f * dVy
@@ -398,10 +398,10 @@ internal fun warpExtrap(cp: FloatArray, cols: Int, rows: Int, u: Float, v: Float
 			blendV = (v - 1f) * 0.5f
 			blendU = gridU - loIdx
 			val edgeLo = loIdx.toFloat() / cols
-			corner0x = cp[(loIdx + lastRowBase) * 2]
-			corner0y = cp[(loIdx + lastRowBase) * 2 + 1]
-			corner1x = cp[(lastRowBase + hiIdx) * 2]
-			corner1y = cp[(lastRowBase + hiIdx) * 2 + 1]
+			corner0x = controlPoints[(loIdx + lastRowBase) * 2]
+			corner0y = controlPoints[(loIdx + lastRowBase) * 2 + 1]
+			corner1x = controlPoints[(lastRowBase + hiIdx) * 2]
+			corner1y = controlPoints[(lastRowBase + hiIdx) * 2 + 1]
 			corner2x = (edgeHi / cols) * dUx + originX + 3f * dVx
 			corner3x = edgeLo * dUx + originX + 3f * dVx
 			corner3y = edgeLo * dUy + originY + 3f * dVy
@@ -440,15 +440,15 @@ internal fun warpExtrap(cp: FloatArray, cols: Int, rows: Int, u: Float, v: Float
 			}
 
 			blendV = gridV - loIdx
-			corner0x = cp[(loIdx * pointsPerRow + cols) * 2]
-			corner0y = cp[(loIdx * pointsPerRow + cols) * 2 + 1]
-			corner3x = cp[(hiIdx * pointsPerRow + cols) * 2]
-			corner3y = cp[(hiIdx * pointsPerRow + cols) * 2 + 1]
+			corner0x = controlPoints[(loIdx * pointsPerRow + cols) * 2]
+			corner0y = controlPoints[(loIdx * pointsPerRow + cols) * 2 + 1]
+			corner3x = controlPoints[(hiIdx * pointsPerRow + cols) * 2]
+			corner3y = controlPoints[(hiIdx * pointsPerRow + cols) * 2 + 1]
 			val edgeLo = loIdx.toFloat() / rows
 			corner1x = edgeLo * dVx + corner2x
 			corner1y = edgeLo * dVy + corner2y
-			corner2x = (edgeHi / rows) * dVx + corner2x
-			corner2y = (edgeHi / rows) * dVy + corner2y
+			corner2x += (edgeHi / rows) * dVx
+			corner2y += (edgeHi / rows) * dVy
 		} else {
 			corner0x = botRightX
 			corner0y = botRightY
@@ -456,9 +456,9 @@ internal fun warpExtrap(cp: FloatArray, cols: Int, rows: Int, u: Float, v: Float
 			corner1x = corner2x + dVx
 			corner1y = corner2y + dVy
 			corner3x = originX + dUx + 3f * dVx
-			corner2x = 3f * dVx + corner2x
+			corner2x += 3f * dVx
 			corner3y = originY + dUy + 3f * dVy
-			corner2y = 3f * dVy + corner2y
+			corner2y += 3f * dVy
 		}
 	}
 
@@ -472,19 +472,19 @@ internal fun warpExtrap(cp: FloatArray, cols: Int, rows: Int, u: Float, v: Float
 }
 
 /**
- * Warp-transforms `(u, v)` through [cp]: the in-grid fast path, falling back to extrapolation outside.
+ * Warp-transforms `(u, v)` through [controlPoints]: the in-grid fast path, falling back to extrapolation outside.
  *
- * @param FloatArray cp       Control points, `(cols+1)*(rows+1)` interleaved x,y.
- * @param Int        cols     Grid columns.
- * @param Int        rows     Grid rows.
- * @param Boolean    bilinear Quad blend (true) vs triangle split (false).
- * @param Float      u        Normalized horizontal coordinate.
- * @param Float      v        Normalized vertical coordinate.
- * @param FloatArray out      Destination for the transformed point.
+ * @param FloatArray controlPoints Control points, `(cols+1)*(rows+1)` interleaved x,y.
+ * @param Int        cols          Grid columns.
+ * @param Int        rows          Grid rows.
+ * @param Boolean    bilinear      Quad blend (true) vs triangle split (false).
+ * @param Float      u             Normalized horizontal coordinate.
+ * @param Float      v             Normalized vertical coordinate.
+ * @param FloatArray out           Destination for the transformed point.
  * @param Int        outIndex Index of the x slot in [out] (y is `outIndex+1`).
  */
 internal fun warpApply(
-	cp: FloatArray,
+	controlPoints: FloatArray,
 	cols: Int,
 	rows: Int,
 	bilinear: Boolean,
@@ -493,8 +493,8 @@ internal fun warpApply(
 	out: FloatArray,
 	outIndex: Int,
 ) {
-	if (!warpInGrid(cp, cols, rows, bilinear, u, v, out, outIndex)) {
-		warpExtrap(cp, cols, rows, u, v, out, outIndex)
+	if (!warpInGrid(controlPoints, cols, rows, bilinear, u, v, out, outIndex)) {
+		warpExtrap(controlPoints, cols, rows, u, v, out, outIndex)
 	}
 }
 

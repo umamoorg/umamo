@@ -4,6 +4,7 @@ import org.umamo.render.PuppetTextures
 import org.umamo.render.ViewportCamera
 import org.umamo.render.device.RecordingRenderDevice
 import org.umamo.render.eval.warpLatticeAt
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.WarpLatticeForm
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -26,7 +27,7 @@ class LatticeOverridePoseTest {
 		val grid = assertNotNull(warpLatticeAt(model, emptyMap(), LATTICE_RIG_OUTER)).gridLocal
 		val shifted = FloatArray(grid.size) { componentIndex -> if (componentIndex % 2 == 0) grid[componentIndex] + 7f else grid[componentIndex] }
 
-		renderer.setPose(emptyMap(), latticeOverrides = mapOf(LATTICE_RIG_OUTER to WarpLatticeForm(shifted)))
+		renderer.setPose(emptyMap(), formOverrides = DeformerFormOverrides(lattices = mapOf(LATTICE_RIG_OUTER to WarpLatticeForm(shifted))))
 
 		val outerAfter = assertNotNull(renderer.deformerWorldPoints()[LATTICE_RIG_OUTER]).world
 		val innerAfter = assertNotNull(renderer.deformerWorldPoints()[LATTICE_RIG_INNER]).world
