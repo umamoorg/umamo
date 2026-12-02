@@ -52,11 +52,14 @@ internal fun topologyCommands(
 				// worse than leaving the copies where they landed for an explicit one.  Both modes read the
 				// same rule from viewportArea(), which is null off a viewport.
 				if (live.mode.value == EditorMode.Edit) {
-					live.duplicateSelectedElements()
-					// Proportional weights would drag the ORIGINAL vertices along with the fresh copies, so
-					// the auto-grab latch opts out of them (Blender parity).
-					routing.viewportArea()?.let { areaId ->
-						live.beginMeshOperator(MeshOperatorKind.Grab, areaId, suppressProportional = true)
+					// Only copies are grabbed: a duplicate that made none (a lattice's or a bone's points, which
+					// refuse) would otherwise drag the points it was asked to copy.
+					if (live.duplicateSelectedElements()) {
+						// Proportional weights would drag the ORIGINAL vertices along with the fresh copies, so
+						// the auto-grab latch opts out of them (Blender parity).
+						routing.viewportArea()?.let { areaId ->
+							live.beginMeshOperator(MeshOperatorKind.Grab, areaId, suppressProportional = true)
+						}
 					}
 				} else if (live.duplicateSelectedObjects().isNotEmpty()) {
 					routing.viewportArea()?.let { areaId -> live.beginObjectOperator(MeshOperatorKind.Grab, areaId) }

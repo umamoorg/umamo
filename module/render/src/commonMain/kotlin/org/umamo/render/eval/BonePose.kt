@@ -8,6 +8,7 @@ import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationPivotForm
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.hypot
 
@@ -16,6 +17,15 @@ private val HEAD_ALONE = setOf(0)
 
 /** Degrees in one radian. */
 private const val DEGREES_PER_RADIAN = 180f / PI_F
+
+/**
+ * How far, in world units, a bone's drawn head-to-tail vector may differ along either axis from the one it has and
+ * still count as unchanged, and how far a new tail may sit off the bone's own line and still count as on it.  A bone
+ * moved whole has its head and its tail shifted by one distance, and the two sums round apart by a few
+ * ten-thousandths at canvas coordinates in the thousands; a turn or a stretch anyone could see moves the tail by far
+ * more.
+ */
+private const val KEPT_AXIS_TOLERANCE = 1e-3f
 
 /*
  * A bone as one pose draws it, and where an edit of it lands.
@@ -87,7 +97,9 @@ class BonePose internal constructor(
 	/**
 	 * What changes at rest so the bone runs from a head at ([headX], [headZ]) to a tail at ([tailX], [tailZ]): how far
 	 * its origin moves, how far its base angle turns, and its new length.  Its scale is never changed: a bone drawn
-	 * longer has a longer length.
+	 * longer has a longer length.  A bone moved with its head-to-tail vector as it was keeps its angle and its length
+	 * exactly, a tail moved along the bone's own line keeps its angle exactly, and a head left where it is keeps its
+	 * origin exactly, so an edit writes only what it changed.
 	 *
 	 * @param Float headX The head's new world x.
 	 * @param Float headZ The head's new world z.
@@ -100,12 +112,18 @@ class BonePose internal constructor(
 		val origin = originLandedAt(headX, headZ) ?: return null
 		val drawnX = tailX - headX
 		val drawnZ = tailZ - headZ
+		val keepsAxis = abs(drawnX - (tailWorldX - headWorldX)) <= KEPT_AXIS_TOLERANCE && abs(drawnZ - (tailWorldZ - headWorldZ)) <= KEPT_AXIS_TOLERANCE
 		val drawnLength = hypot(drawnX, drawnZ)
 		val axisLength = hypot(axisWorldX, axisWorldZ)
+		val acrossAxis = axisWorldX * drawnZ - axisWorldZ * drawnX
+		val alongAxis = axisWorldX * drawnX + axisWorldZ * drawnZ
+		// The new tail still on the line the bone runs along, on the tail's side of the head: a longer or a shorter
+		// bone, turned by nothing.
+		val staysOnAxis = keepsAxis || (axisLength > 0f && alongAxis > 0f && abs(acrossAxis) / axisLength <= KEPT_AXIS_TOLERANCE)
 		// A head and a tail on one spot name no direction, so the bone keeps the angle it has.
 		val turnDegrees =
-			if (drawnLength > 0f && axisLength > 0f) {
-				atan2(axisWorldX * drawnZ - axisWorldZ * drawnX, axisWorldX * drawnX + axisWorldZ * drawnZ) * DEGREES_PER_RADIAN
+			if (!staysOnAxis && drawnLength > 0f && axisLength > 0f) {
+				atan2(acrossAxis, alongAxis) * DEGREES_PER_RADIAN
 			} else {
 				0f
 			}
@@ -114,18 +132,23 @@ class BonePose internal constructor(
 			originDeltaX = origin[0] - renderedOriginX,
 			originDeltaY = origin[1] - renderedOriginY,
 			baseAngleDelta = storedTurnOf(turnDegrees, origin),
-			length = if (axisLength > 0f) drawnLength / axisLength else length,
+			length = if (!keepsAxis && axisLength > 0f) drawnLength / axisLength else length,
 		)
 	}
 
 	/**
-	 * The rendered origin, in the parent's space, that puts the head at world ([headX], [headZ]).
+	 * The rendered origin, in the parent's space, that puts the head at world ([headX], [headZ]): the origin it has
+	 * for a head left where it is, with no trip through the parent's inverse to round it.
 	 *
 	 * @param Float headX The head's world x.
 	 * @param Float headZ The head's world z.
 	 * @return FloatArray? The origin's x and y, or null when the parent's inverse does not reach it.
 	 */
 	private fun originLandedAt(headX: Float, headZ: Float): FloatArray? {
+		if (headX == headWorldX && headZ == headWorldZ) {
+			return floatArrayOf(renderedOriginX, renderedOriginY)
+		}
+
 		val origin = parentMapping.worldToLocalLinearized(floatArrayOf(headX, headZ), floatArrayOf(renderedOriginX, renderedOriginY), HEAD_ALONE)
 
 		return origin.takeIf { landed -> landed[0].isFinite() && landed[1].isFinite() }
@@ -161,7 +184,10 @@ class BoneRestLanding(
 	val originDeltaY: Float,
 	val baseAngleDelta: Float,
 	val length: Float,
-)
+) {
+	/** Whether every number of the change is finite: a landing that is not must not be written. */
+	val isFinite: Boolean get() = originDeltaX.isFinite() && originDeltaY.isFinite() && baseAngleDelta.isFinite() && length.isFinite()
+}
 
 /**
  * Bone [boneId] at [parameters], baking the bone and its ancestors alone ([BonePoseResolver] over that one bone).
@@ -216,10 +242,8 @@ class BonePoseResolver(
 		val world = worlds[boneId] as? RotationWorld ?: return null
 		val gridPivot = formOverrides.pivots[boneId] ?: rotationFormAt(rotation.geometryGrid, pose.paramValue) ?: return null
 		val tailLocal = boneTailLocal(rotation.length)
-		val points = FloatArray(4)
+		val points = FloatArray(2)
 		world.xform.apply(tailLocal[0], tailLocal[1], points, 0)
-		// One unit along the bone's own axis: its direction in world space, and the scale it is drawn at.
-		world.xform.apply(0f, -1f, points, 2)
 		// A parent the model does not hold is treated as the root, exactly as the bake treats it.
 		val parentWorld = rotation.parent?.let { parentId -> worlds[parentId] }
 
@@ -232,8 +256,11 @@ class BonePoseResolver(
 			tailWorldZ = -points[1],
 			parentMapping = ParentSpaceMapping(parentWorld),
 			blend = rotationBlendDeltas(rotation, pose.paramValue, pose.defaultValue),
-			axisWorldX = points[2] - world.xform.ox,
-			axisWorldZ = -(points[3] - world.xform.oy),
+			// One unit along the bone's own axis, (0, -1), through the transform's linear part alone: its direction in
+			// world space and the scale it is drawn at.  Taken without the origin, since two points a unit apart at
+			// canvas coordinates in the thousands differ by a float's last digits.
+			axisWorldX = -world.xform.c15,
+			axisWorldZ = world.xform.c13,
 		)
 	}
 }

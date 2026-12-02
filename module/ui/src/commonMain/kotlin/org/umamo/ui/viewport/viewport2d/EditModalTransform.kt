@@ -68,8 +68,9 @@ internal class EditGesture(
 
 /**
  * The commit side of the Edit overlay's modal G / S / R and Vertex Slide, in Edit and Pose mode: it captures the
- * moving meshes or lattices when an operator latches in its area, drives their previews through [drive], and lands
- * the step (a mesh by movement transfer, a lattice by its [LatticeLanding]) or cancels it.  The pointer-side mechanics live in [org.umamo.ui.viewport.gizmo.ModalTransformController],
+ * moving meshes, lattices, or bones when an operator latches in its area, drives their previews through [drive], and
+ * lands the step (a mesh by movement transfer, a lattice by its [LatticeLanding], a bone by its rest edit) or cancels
+ * it.  The pointer-side mechanics live in [org.umamo.ui.viewport.gizmo.ModalTransformController],
  * which is handed this as its target.
  *
  * One instance per area, created with `remember(areaId)`: the pointer loop and the session collectors are
@@ -250,6 +251,7 @@ internal class EditModalTransform(
 		if (owned) {
 			livePreview.restByDrawable = null
 			livePreview.clearLattices()
+			livePreview.clearBones()
 		}
 
 		return owned
@@ -488,6 +490,7 @@ internal class EditModalTransform(
 		gesture.preview = result.preview
 		livePreview.restByDrawable = result.preview
 		livePreview.showLattices(result.latticeWorld, result.latticeForms, result.latticeDepth)
+		livePreview.showBones(result.boneWorld)
 
 		if (result.latticeForms.isNotEmpty()) {
 			pushPosePreview(DeformerFormOverrides(lattices = result.latticeForms))

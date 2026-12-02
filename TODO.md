@@ -48,6 +48,9 @@
 	* CommandAvailability calls should be in the base CommandRegistration.kt or if they are specific to that Commands.kt, add it into the global table at registration.
 		* For example, ModeCommands.kt has one that could be global.
 
+## ktlint
+* New Rule: Properties should be at the top of the file.(private val, public val, etc.)
+
 ## Colors
 * Change viewport.deformer.latticePending to not be so close to the selection orange.
 
@@ -405,6 +408,8 @@ the tile.  Each is its own design question.
 **Fix options.** Carry the stroke's targets, not its drawable ids: widen the latch to the stroke's `Selection` (or its target set), keep `selectionTintOf` reading the drawables out of it, and add the latch to `publishDeformerOverlay`'s `combine` so a painted lattice or bone takes the Selected role while the stroke is live, with no Active one, as the tint does.  About five files across `:edit` and `:ui`, plus a case in `BoneSelectionGestureTest` and one in `DeformerOverlayPublishTest`.  It is the selection half of the note below.
 
 ## Display code reads the committed value where a live one exists (found 2026-12-01)
+
+**Status, 2026-12-03 (BONE-2f).** Options 1 and 4 below are done, and option 3 is not taken (skeleton-system.md, D29).  Every Transform row and the sidebar's Vertex / Median panel now measure where the viewport shows the rig: the live pose, the session's unkeyed forms, and, for the rows, a running gesture's previewed forms (`rememberShownPlacement`, `rememberShownPose`, and `rememberShownEditStage` in `org.umamo.ui.model`), and `umamo:no-committed-pose-in-display` reports a display package that reads the session's pose itself.  Still open: option 2 (the shown selection, the note above), and the two rows of the table that have no channel in the composition: an Object-mode drag of a drawable, and a preview model.  An Edit-mode drag of a bone's points or a lattice's moves the sidebar's panel and not the Properties rows, which read no element positions.  The text below is as found, for the record.
 
 **What.** Scrubbing a parameter moves the viewport every frame, but the Transform rows in Properties and in the sidebar's Item tab (a bone's Head, Tail, Angle, and Scale, and equally a drawable's, a warp's, and a part's Position and Size) hold their numbers until the release.  They resolve through `rememberShownPose` (`ObjectTabSections.kt`), which collects `session.pose`, and a scrub never touches `session.pose` until it commits: that is what keeps a drag to one undo step.  The live pose is in `LiveParams` (`viewport/LiveParams.kt`), reachable from a composition as `LocalLiveParams.current?.observedValues`.  Older than BONE-1 (the helper has read the session since at least 2026-10-27, SIDE-3); the bone rows inherited it.
 

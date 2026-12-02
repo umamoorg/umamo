@@ -8,6 +8,7 @@ import org.umamo.edit.atlas.placementDragTileIds
 import org.umamo.edit.atlas.placementSelectedTileIds
 import org.umamo.edit.editsElements
 import org.umamo.edit.eligibleTransformTargets
+import org.umamo.edit.mesh.refusesFixedTopology
 import org.umamo.edit.posedBoneTargets
 import org.umamo.edit.selectsObjects
 import org.umamo.runtime.eval.poseValueLookup
@@ -24,7 +25,9 @@ import org.umamo.runtime.eval.poseValueLookup
 /**
  * Latches a modal mesh operator so the gizmo overlay begins the gesture.  A no-op unless a mode that edits elements
  * ([editsElements]) is active with a non-empty selection, so the bound G / S / R commands need no context guard of
- * their own and the keymap stays mode-agnostic.
+ * their own and the keymap stays mode-agnostic.  Over bones a gesture moves the selected heads and tails alone, so it
+ * takes no proportional weights, and a Vertex Slide, which has nothing to slide along but the bone itself, is refused
+ * as a topology edit is ([refusesFixedTopology]).
  *
  * @param MeshOperatorKind kind The operator to begin (Grab / Scale / Rotate).
  * @param String areaId The initiating viewport's area id (only its overlay drives the gesture).
@@ -42,14 +45,20 @@ fun EditorSession.beginMeshOperator(kind: MeshOperatorKind, areaId: String, supp
 		return
 	}
 
-	latches.latchMeshOperator(kind, areaId, suppressProportional, rotatesInDepth = mode.value == EditorMode.Pose)
+	if (kind == MeshOperatorKind.VertexSlide && selection.editsBones) {
+		refusesFixedTopology(selection)
+
+		return
+	}
+
+	latches.latchMeshOperator(kind, areaId, suppressProportional || selection.editsBones, rotatesInDepth = mode.value == EditorMode.Pose)
 }
 
 /**
  * Begins a modal transform (Grab / Scale / Rotate) of whole objects - the counterpart to [beginMeshOperator] wherever
- * whole objects are what is selected ([selectsObjects]).  In Object mode it moves the selected drawables and warps;
- * selected targets that cannot transform are ignored ([eligibleTransformTargets]), so a Select All that swept them in
- * never blocks the gesture.
+ * whole objects are what is selected ([selectsObjects]).  In Object mode it moves the selected drawables, warps, and
+ * bones; selected targets that cannot transform are ignored ([eligibleTransformTargets]), so a Select All that swept
+ * them in never blocks the gesture.  While bones are posed it poses the selected bones.
  *
  * @param MeshOperatorKind kind The operator to begin (Grab / Scale / Rotate).
  * @param String areaId The initiating viewport's area id (only its overlay drives the gesture).
@@ -74,9 +83,11 @@ fun EditorSession.beginObjectOperator(kind: MeshOperatorKind, areaId: String) {
 		return
 	}
 
-	if (eligibleTransformTargets(selection.value, model.value) == null) {
-		// Nothing transformable at all (empty, or only parts / rotation deformers / mesh-less drawables / warps
-		// hidden at rest).
+	val targets = eligibleTransformTargets(selection.value, model.value, kind, pivotMode.value)
+
+	if (targets == null) {
+		// Nothing transformable at all (empty, or only parts, mesh-less drawables, and deformers the default pose
+		// hides).
 		emitNotice("notice.transform.onlyDrawables", NoticePlacement.NearCursor)
 
 		return
@@ -90,7 +101,7 @@ fun EditorSession.beginObjectOperator(kind: MeshOperatorKind, areaId: String) {
 		return
 	}
 
-	latches.latchObjectOperator(kind, areaId)
+	latches.latchObjectOperator(kind, areaId, scalesUniformly = targets.boneIds.isNotEmpty())
 }
 
 /**

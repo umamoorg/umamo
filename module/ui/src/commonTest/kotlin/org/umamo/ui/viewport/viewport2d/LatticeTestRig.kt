@@ -136,6 +136,48 @@ internal fun latticeRigModel(): PuppetModel {
 	)
 }
 
+/** The bone on the rotation's tail in [latticeRigModelWithBoneChain]. */
+internal val LATTICE_RIG_TIP = DeformerId("tip")
+
+/** The quad of art under the rotation in [latticeRigModelWithBoneChain]. */
+internal val LATTICE_RIG_HELD_ART = DrawableId("held")
+
+/**
+ * The rig's model with its rotation made a chain of two bones: the rotation given a length of 20, a second bone of
+ * length 10 on its tail, and a quad of art under the rotation, over x 0..5 beside its head.
+ *
+ * @return PuppetModel The model.
+ */
+internal fun latticeRigModelWithBoneChain(): PuppetModel {
+	val rig = latticeRigModel()
+	val root = (rig.deformers.first { deformer -> deformer.id == LATTICE_RIG_TURN } as Deformer.Rotation).copy(length = 20f)
+	val rootGrid = assertNotNull(root.geometryGrid)
+	val tip =
+		root.copy(
+			id = LATTICE_RIG_TIP,
+			name = "tip",
+			parent = LATTICE_RIG_TURN,
+			length = 10f,
+			geometryGrid = KeyformGrid(rootGrid.axes, rootGrid.cells.map { cell -> KeyformCell(cell.coordinate, RotationPivotForm(0f, -20f, 0f, 1f)) }),
+		)
+	val held =
+		Drawable(
+			id = LATTICE_RIG_HELD_ART,
+			name = "held",
+			parentDeformerId = LATTICE_RIG_TURN,
+			blendMode = BlendMode.Normal,
+			maskedBy = emptyList(),
+			mesh = DrawableMesh.withLocalEqualToCanvas(floatArrayOf(0f, -10f, 5f, -10f, 5f, -5f, 0f, -5f), FloatArray(8), intArrayOf(0, 1, 2, 0, 2, 3)),
+			geometryGrid = null,
+		)
+
+	return rig.copy(
+		deformers = rig.deformers.map { deformer -> if (deformer.id == LATTICE_RIG_TURN) root else deformer } + tip,
+		drawables = rig.drawables + held,
+		rootChildren = rig.rootChildren + OrgChild.Drawable(LATTICE_RIG_HELD_ART),
+	)
+}
+
 /** The body warp's depth at the rig parameter's first key (-1) in [latticeRigModelWithBodyDepth]. */
 internal val LATTICE_RIG_LOW_DEPTH = floatArrayOf(0f, 4f, 8f, 12f)
 

@@ -350,7 +350,8 @@ private fun OperationParameterRow(
  * A ratio-lockable pair of the strip, drawn through the kit's [AspectLockFieldPair] - the control the Properties
  * panel's Size uses - so a strip Scale and a panel Size are the same pair, lock included.  Both fields take the
  * first parameter's range, step, and unit, as a pair measures one quantity along two axes, and commit once per
- * edit as [OperationParameterRow]'s number fields do.
+ * edit as [OperationParameterRow]'s number fields do.  A pair the first parameter marks as one number is drawn with
+ * its lock held on.
  *
  * @param OperatorParameter.FloatParameter first    The first parameter, naming [second] as its ratio partner.
  * @param OperatorParameter.FloatParameter second   The parameter right after it.
@@ -373,6 +374,7 @@ private fun OperationParameterPair(
 		decimals = 2,
 		step = first.step,
 		unitSuffix = parameterUnitSuffix(first.unit),
+		uniform = first.uniformWithPartner,
 		onCommit = { firstValue, secondValue -> onChange(first.copy(value = firstValue), second.copy(value = secondValue)) },
 	)
 }

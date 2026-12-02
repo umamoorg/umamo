@@ -3,6 +3,7 @@ package org.umamo.ui.transform
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshChange
 import org.umamo.edit.MeshOperatorKind
+import org.umamo.edit.Pose
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.editOwnerOf
 import org.umamo.edit.mesh.MeshRestPositions
@@ -56,16 +57,16 @@ internal fun landedWarp(model: PuppetModel, warpId: DeformerId, worldAffine: Flo
 internal fun PuppetModel.withWarpsTransformed(worldAffineById: Map<DeformerId, FloatArray>): PuppetModel {
 	val landedById = worldAffineById.mapNotNull { (warpId, affine) -> landedWarp(this, warpId, affine)?.let { landed -> warpId to landed } }.toMap()
 
-	return withWarpsReplaced(landedById)
+	return withDeformersReplaced(landedById)
 }
 
 /**
- * This model with each warp in [landedById] swapped for its moved form.
+ * This model with each deformer in [landedById] swapped for its moved form.
  *
- * @param Map<DeformerId, Deformer.Warp> landedById The moved warps.
+ * @param Map<DeformerId, Deformer> landedById The moved warps and bones.
  * @return PuppetModel The model; the same instance when there is nothing to swap.
  */
-internal fun PuppetModel.withWarpsReplaced(landedById: Map<DeformerId, Deformer.Warp>): PuppetModel {
+internal fun PuppetModel.withDeformersReplaced(landedById: Map<DeformerId, Deformer>): PuppetModel {
 	if (landedById.isEmpty()) {
 		return this
 	}
@@ -83,54 +84,78 @@ internal fun PuppetModel.withWarpsReplaced(landedById: Map<DeformerId, Deformer.
  * @return WarpLatticeForm? The lattice, or null when the rest pose does not draw it.
  */
 internal fun warpPreviewOf(model: PuppetModel, landed: Deformer.Warp): WarpLatticeForm? =
-	warpLatticeAt(model.withWarpsReplaced(mapOf(landed.id to landed)), emptyMap(), landed.id)?.let { lattice -> WarpLatticeForm(lattice.gridLocal, lattice.gridDepth) }
+	warpLatticeAt(model.withDeformersReplaced(mapOf(landed.id to landed)), emptyMap(), landed.id)?.let { lattice -> WarpLatticeForm(lattice.gridLocal, lattice.gridDepth) }
 
 /**
- * [points] in a parent's space, moved by [worldAffine] in world space and brought back through [mapping].
+ * [points] in a parent's space, moved by [worldAffine] in world space and brought back through [mapping]: how a
+ * whole warp's lattice points and a whole bone's pivot origins move.
  *
  * @param FloatArray points Interleaved x, y points in the parent's space.
  * @param ParentSpaceMapping mapping Between the parent's space and world space at rest.
  * @param FloatArray worldAffine The world affine.
  * @return FloatArray The moved points in the parent's space (a new array).
  */
-private fun movedThroughParent(points: FloatArray, mapping: ParentSpaceMapping, worldAffine: FloatArray): FloatArray {
+internal fun movedThroughParent(points: FloatArray, mapping: ParentSpaceMapping, worldAffine: FloatArray): FloatArray {
 	val world = mapping.localToWorld(points)
 
 	return mapping.worldToLocalLinearized(applyAffine(world, worldAffine), points, allPointIndices(points))
 }
 
 /**
- * The centroid of [active]'s own geometry among [geometries]: what an Object-mode transform's Active Element pivot and
- * a Snap to Active read.  Null when nothing is active or the active item is not among them.
+ * The centroid of [active]'s own geometry: what an Object-mode transform's Active Element pivot and a Snap to Active
+ * read.  It is the active item's centroid whether or not that item moves on its own: one inside a selected warp
+ * follows the warp and is still the pivot.
  *
+ * @param PuppetModel model The model.
+ * @param Pose pose The pose a drawable is captured at.
+ * @param ElementEditStage stage Where a lattice is captured.
  * @param SelectionTarget? active The object selection's active item.
- * @param List<OwnerWorldGeometry> geometries The captured drawables and lattices.
- * @return Pair<Float, Float>? The centroid, x and z, or null.
+ * @param List<OwnerWorldGeometry> captured The drawables and lattices the caller captured, which saves capturing one
+ *   again.
+ * @return Pair<Float, Float>? The centroid, x and z, or null when nothing is active or the active item has no mesh or
+ *   lattice to read: a part, a bone, or an item the pose hides.
  */
-internal fun activeObjectCentroid(active: SelectionTarget?, geometries: List<OwnerWorldGeometry>): Pair<Float, Float>? {
-	val activeOwner = editOwnerOf(active) ?: return null
+internal fun activeObjectCentroid(
+	model: PuppetModel,
+	pose: Pose,
+	stage: ElementEditStage,
+	active: SelectionTarget?,
+	captured: List<OwnerWorldGeometry>,
+): Pair<Float, Float>? {
+	val activeOwner = model.editOwnerOf(active) ?: return null
+	val geometry =
+		captured.firstOrNull { geometry -> geometry.owner == activeOwner }
+			?: when (active) {
+				is SelectionTarget.Drawable -> captureDrawableWorlds(model, pose, listOf(active.id)).firstOrNull()
+				is SelectionTarget.Deformer -> captureLatticeWorld(model, active.id, stage)
+				is SelectionTarget.Part, null -> null
+			}
+			?: return null
 
-	return geometries.firstOrNull { geometry -> geometry.owner == activeOwner }?.let { geometry -> MeshTransforms.medianPivot(geometry.world, geometry.allIndices) }
+	return MeshTransforms.medianPivot(geometry.world, geometry.allIndices)
 }
 
 /**
- * Commits an Object-mode move as one undo step: each drawable's new rest shape, and each warp moved whole by its world
- * affine with its art following ([withWarpsTransformed]).  What a confirmed G / R / S and a selection snap land through.
+ * Commits an Object-mode move as one undo step: each drawable's new rest shape, each warp moved whole by its world
+ * affine ([withWarpsTransformed]), and each bone moved whole by its move ([withBonesTransformed]), their art following.
+ * What a confirmed G / R / S and a selection snap land through.
  *
  * @param List<DrawableId> drawableIds The drawables the move named.
  * @param Map<DrawableId, MeshRestPositions> restByDrawable Their new rest shapes.
  * @param Map<DeformerId, FloatArray> warpAffines Each moved warp's world affine.
+ * @param Map<DeformerId, BoneMove> boneMoves Each moved bone's move, with the bone captured at the default pose.
  * @param MeshOperatorKind kind The operator the move ran as.
  */
 internal fun EditorSession.commitObjectMove(
 	drawableIds: List<DrawableId>,
 	restByDrawable: Map<DrawableId, MeshRestPositions>,
 	warpAffines: Map<DeformerId, FloatArray>,
+	boneMoves: Map<DeformerId, BoneMove>,
 	kind: MeshOperatorKind,
 ) {
-	if (warpAffines.isNotEmpty()) {
-		val landed = model.value.withMeshPositions(restByDrawable).withWarpsTransformed(warpAffines)
-		commitObjectTransform(MeshChange.TransformObjects(drawableIds, kind, warpAffines.keys.toList()), landed)
+	if (warpAffines.isNotEmpty() || boneMoves.isNotEmpty()) {
+		val landed = model.value.withMeshPositions(restByDrawable).withWarpsTransformed(warpAffines).withBonesTransformed(boneMoves)
+		commitObjectTransform(MeshChange.TransformObjects(drawableIds, kind, (warpAffines.keys + boneMoves.keys).toList()), landed)
 	} else if (restByDrawable.isNotEmpty()) {
 		commitObjectPositions(MeshChange.TransformObjects(drawableIds, kind), restByDrawable)
 	}

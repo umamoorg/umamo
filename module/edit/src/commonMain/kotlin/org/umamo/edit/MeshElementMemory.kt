@@ -8,24 +8,25 @@ import org.umamo.runtime.model.PuppetModel
  * with an empty selection lands somewhere sensible - Blender's remembered selection), and each
  * owner's stashed element selection (stashed when Edit or Pose mode is left or the session switches owners,
  * restored per owner on re-entry when the elements still fit - Blender remembers the mesh
- * selection across mode switches per mesh).  An owner is a drawable's mesh or a warp's lattice.
+ * selection across mode switches per mesh).  An owner is a drawable's mesh, a warp's lattice, or a bone.
  * The select mode is not remembered here: the session carries it through every switch, and each owner's
  * elements keep the domain they were stashed in so a restore converts them into whatever mode is current.
  * Transient UI convenience, deliberately NOT part of [EditorSnapshot]: undo restores whatever the
  * snapshot holds, this only seeds fresh entries.
  */
 internal class MeshElementMemory {
-	/** The last owner that was active - a drawable or a warp - or null before any; Edit- and Pose-mode entry fall back to it. */
+	/** The last owner that was active - a drawable, a warp, or a bone - or null before any; Edit- and Pose-mode entry fall back to it. */
 	var lastActiveOwner: ElementOwner? = null
 
 	/**
-	 * Remembers [selection]'s active item as the last active owner when it is one (a drawable or a warp); a part, or
-	 * no active item, leaves the memory as it was.  The one rule every path that shows a selection keeps.
+	 * Remembers [selection]'s active item as the last active owner when it is one (a drawable, a warp, or a bone); a
+	 * part, or no active item, leaves the memory as it was.  The one rule every path that shows a selection keeps.
 	 *
+	 * @param PuppetModel model The model the selection is over, which says what kind of deformer the item is.
 	 * @param Selection selection The selection now shown.
 	 */
-	fun rememberActiveOwnerOf(selection: Selection) {
-		editOwnerOf(selection.active)?.let { owner -> lastActiveOwner = owner }
+	fun rememberActiveOwnerOf(model: PuppetModel, selection: Selection) {
+		model.editOwnerOf(selection.active)?.let { owner -> lastActiveOwner = owner }
 	}
 
 	/**

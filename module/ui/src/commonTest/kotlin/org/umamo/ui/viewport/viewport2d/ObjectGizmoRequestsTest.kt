@@ -20,12 +20,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins the whole-object overlay's request routing ([collectObjectGizmoRequests]): a snap runs in the area it names
- * and only in Object mode, and Alt+Q runs in the area it names and only in Pose mode, where it switches onto the
- * lattice or bone under the pointer or asks for the picker over a stack.
+ * Pins the whole-object overlay's request routing ([collectObjectGizmoRequests]): a snap runs in the area it names,
+ * in Object mode and while bones are posed, where it poses them; and Alt+Q runs in the area it names and only in Pose
+ * mode, where it switches onto the lattice or bone under the pointer or asks for the picker over a stack.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ObjectGizmoRequestsTest {
@@ -106,17 +107,26 @@ class ObjectGizmoRequestsTest {
 			assertNull(session.cursor2d.value)
 		}
 
-	/** A snap is Object mode's even while this overlay runs in Pose mode, where it would move rest geometry. */
+	/** While bones are posed a snap is this overlay's too, and it poses: the bone's head lands unkeyed, the model as it was. */
 	@Test
-	fun aSnapWhileBonesArePosedIsLeftAlone() =
+	fun aSnapWhileBonesArePosedPosesTheBone() =
 		runTest {
 			val session = bonePosingSession()
+			val modelBefore = session.model.value
 			collectInLeftArea(session)
+			session.setCursor2d(30f, -20f)
 
-			session.requestSnap(SnapKind.CursorToSelected, LEFT_AREA_ID)
+			session.requestSnap(SnapKind.SelectionToCursor, "right")
+			runCurrent()
+			assertTrue(session.pendingDeformerForms.value.isEmpty, "another area's request is not this one's")
+
+			session.requestSnap(SnapKind.SelectionToCursor, LEFT_AREA_ID)
 			runCurrent()
 
-			assertNull(session.cursor2d.value)
+			val posed = assertNotNull(session.pendingDeformerForms.value.pivots[LATTICE_RIG_TURN], "the bone holds a pose")
+			assertEquals(30f, posed.originX, 1e-3f)
+			assertEquals(20f, posed.originY, 1e-3f)
+			assertSame(modelBefore, session.model.value, "and no key moved")
 		}
 
 	/** Alt+Q over one lattice opens it, in the area the request names. */

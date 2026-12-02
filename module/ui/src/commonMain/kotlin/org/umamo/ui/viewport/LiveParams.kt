@@ -1,10 +1,15 @@
 package org.umamo.ui.viewport
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
+import kotlinx.coroutines.flow.combine
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ParameterChange
+import org.umamo.edit.pinsPose
 import org.umamo.edit.shownPending
+import org.umamo.edit.shownPendingChannelEdits
 import org.umamo.runtime.eval.wrapOrClamp
 import org.umamo.runtime.model.ChannelValue
 import org.umamo.runtime.model.DeformerFormOverrides
@@ -63,13 +68,55 @@ class LiveParams(
 	@Volatile
 	var formOverrides: DeformerFormOverrides = DeformerFormOverrides.Empty
 
+	@Volatile
+	private var publishedFormPreview: DeformerFormOverrides = DeformerFormOverrides.Empty
+
+	/** A Compose-snapshot mirror of [formPreview], for UI that displays where a running gesture has a deformer. */
+	private val observedFormPreviewState: MutableState<DeformerFormOverrides> = mutableStateOf(DeformerFormOverrides.Empty)
+
 	/**
 	 * A gesture's per-frame forms, published the same way as [values]: what an Object-mode warp drag, a Pose-mode
-	 * lattice drag, or a Pose-mode move of a bone previews, moving the art under the deformer without pushing a
-	 * model.  Laid over [formOverrides]; empty for none.
+	 * lattice drag, or a move of a bone previews, moving the art under the deformer without pushing a model.  Laid
+	 * over [formOverrides]; empty for none.  Every write also publishes to the snapshot mirror behind
+	 * [observedFormPreview].
 	 */
-	@Volatile
-	var formPreview: DeformerFormOverrides = DeformerFormOverrides.Empty
+	var formPreview: DeformerFormOverrides
+		get() = publishedFormPreview
+		set(value) {
+			publishedFormPreview = value
+			observedFormPreviewState.value = value
+		}
+
+	/** The same forms, read as Compose state - a read inside a composition recomposes with each frame of the gesture. */
+	val observedFormPreview: DeformerFormOverrides get() = observedFormPreviewState.value
+}
+
+/**
+ * Mirrors what the session shows into [liveParams], the hand-off the renderer and every display reader take the
+ * pose from: its pose, so an undo, a redo, or a committed scrub re-poses them, and its pending unkeyed channel
+ * edits, which are session state and so can never reach the renderer inside the model.  A scrub's own frames take
+ * the direct path (LiveParamsAdapter.preview), so this fires at gesture boundaries and on undo, not per frame, and a
+ * commit re-publishes the identical map.
+ *
+ * While Edit mode pins the pose it publishes an empty one, which every reader resolves to each parameter's default,
+ * and no channel edits: Edit mode edits the neutral state, so the whole puppet shows at rest for its duration.  The
+ * session's own pose is never touched, so leaving Edit mode restores it with no stash.
+ *
+ * Composed once per open document by the host, with or without a viewport, since the panels read the hand-off too.
+ *
+ * @param LiveParams liveParams The document's hand-off.
+ * @param EditorSession session The document's session.
+ */
+@Composable
+fun MirrorSessionIntoLiveParams(liveParams: LiveParams, session: EditorSession) {
+	LaunchedEffect(liveParams, session) {
+		combine(session.pose, session.mode) { pose, mode ->
+			if (mode.pinsPose) emptyMap() else pose
+		}.collect { effectivePose -> liveParams.values = effectivePose }
+	}
+	LaunchedEffect(liveParams, session) {
+		session.shownPendingChannelEdits.collect { effectiveOverrides -> liveParams.channelOverrides = effectiveOverrides }
+	}
 }
 
 /**
@@ -129,6 +176,8 @@ class LiveParamsAdapter(private val liveParams: LiveParams, private val session:
 	override val values: Map<ParameterId, Float> get() = liveParams.values
 
 	override val observedValues: Map<ParameterId, Float> get() = liveParams.observed
+
+	override val observedFormPreview: DeformerFormOverrides get() = liveParams.observedFormPreview
 
 	/**
 	 * Previews one parameter's value toward the render thread without recording an undo step (the fast

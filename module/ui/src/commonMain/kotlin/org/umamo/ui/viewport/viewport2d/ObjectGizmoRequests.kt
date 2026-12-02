@@ -6,6 +6,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
+import org.umamo.edit.selectsObjects
 import org.umamo.ui.viewport.GridConfig
 import org.umamo.ui.viewport.ObjectPickCandidate
 import org.umamo.ui.viewport.PuppetViewportService
@@ -13,8 +14,8 @@ import org.umamo.ui.viewport.ViewportOverlayState
 
 /**
  * Collects the keymap commands the whole-object overlay executes for its area: the Shift+S snaps over the selected
- * drawables' centroids in Object mode, and Alt+Q while bones are posed, which switches to the lattice or bone under
- * the pointer.  Only the pointer's own area executes, since every open 2D viewport collects the same flows and an
+ * items in Object mode and over the posed bones in Pose mode, and Alt+Q while bones are posed, which switches to the
+ * lattice or bone under the pointer.  Only the pointer's own area executes, since every open 2D viewport collects the same flows and an
  * ungated request would run once per viewport.
  *
  * Runs until its caller's effect is cancelled.
@@ -38,7 +39,9 @@ internal suspend fun collectObjectGizmoRequests(
 	coroutineScope {
 		launch {
 			session.snapRequests.collect { request ->
-				if (session.mode.value != EditorMode.Object || request.areaId != areaId) {
+				// Whole objects are what this overlay's modes select: Object mode's items, and the bones Pose mode
+				// poses.  A posed lattice's points are the element overlay's.
+				if (!session.selectsObjects || request.areaId != areaId) {
 					return@collect
 				}
 

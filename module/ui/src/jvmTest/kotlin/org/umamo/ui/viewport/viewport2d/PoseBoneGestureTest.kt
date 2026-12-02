@@ -26,10 +26,7 @@ import org.umamo.edit.transform.transformGestureParametersOf
 import org.umamo.edit.withParameter
 import org.umamo.render.eval.BonePose
 import org.umamo.render.eval.bonePoseAt
-import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
-import org.umamo.runtime.model.KeyformCell
-import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.ui.viewport.gizmo.LEFT_AREA
 import org.umamo.ui.viewport.gizmo.clickIn
@@ -54,7 +51,7 @@ import kotlin.test.assertTrue
  */
 @OptIn(ExperimentalTestApi::class)
 class PoseBoneGestureTest {
-	private val tipId = DeformerId("tip")
+	private val tipId = LATTICE_RIG_TIP
 	private val turn = SelectionTarget.Deformer(LATTICE_RIG_TURN)
 	private val tip = SelectionTarget.Deformer(tipId)
 
@@ -65,25 +62,14 @@ class PoseBoneGestureTest {
 	private val tenUnitsRight = LATTICE_RIG_TEN_UNITS_RIGHT
 
 	/**
-	 * A session over the lattice rig with its bone given a length of 20 and a second bone of length 10 on its tail,
-	 * the given bones selected, the last active, and Pose mode entered: whole bones are what is selected.
+	 * A session over the lattice rig's bone chain ([latticeRigModelWithBoneChain]) with the given bones selected, the
+	 * last active, and Pose mode entered: whole bones are what is selected.
 	 *
 	 * @param List<SelectionTarget> selected The bones to select.
 	 * @return EditorSession The session.
 	 */
 	private fun bonePosingSession(selected: List<SelectionTarget>): EditorSession {
-		val rig = latticeRigModel()
-		val root = (rig.deformers.first { deformer -> deformer.id == LATTICE_RIG_TURN } as Deformer.Rotation).copy(length = 20f)
-		val rootGrid = assertNotNull(root.geometryGrid)
-		val child =
-			root.copy(
-				id = tipId,
-				name = "tip",
-				parent = LATTICE_RIG_TURN,
-				length = 10f,
-				geometryGrid = KeyformGrid(rootGrid.axes, rootGrid.cells.map { cell -> KeyformCell(cell.coordinate, RotationPivotForm(0f, -20f, 0f, 1f)) }),
-			)
-		val session = EditorSession(rig.copy(deformers = rig.deformers.map { deformer -> if (deformer.id == LATTICE_RIG_TURN) root else deformer } + child))
+		val session = EditorSession(latticeRigModelWithBoneChain())
 		session.setSelection(Selection(selected.toSet(), selected.lastOrNull()))
 		session.togglePoseMode()
 		assertEquals(EditorMode.Pose, session.mode.value)
@@ -280,5 +266,23 @@ class PoseBoneGestureTest {
 
 			assertTrue(session.pendingDeformerForms.value.isEmpty, "the key consumed the pose")
 			assertEquals(10f, assertNotNull(session.model.value.rotationGridPivotAt(LATTICE_RIG_TURN, session.pose.value)).originX, 1e-3f, "and stores it at the pose")
+		}
+
+	@Test
+	fun theActiveBonesHeadIsThePivotEvenWhenItFollowsASelectedBone() =
+		runComposeUiTest {
+			val fixture = mountGizmoOverlays(bonePosingSession(listOf(turn, tip)))
+			val session = fixture.session
+			session.setPivotMode(TransformPivotMode.ActiveElement)
+			val tipBefore = drawn(session, tipId)
+
+			dragTenUnitsRight(session, MeshOperatorKind.Rotate)
+			clickIn(LEFT_AREA, tenUnitsRight)
+
+			assertEquals(setOf(LATTICE_RIG_TURN), session.pendingDeformerForms.value.pivots.keys, "the outer bone alone is posed")
+			assertNotEquals(0f, pending(session, LATTICE_RIG_TURN).angle, "and it turned")
+			assertEquals(tipBefore.headWorldX, drawn(session, tipId).headWorldX, 1e-3f, "about the active bone's head, which stays where it was")
+			assertEquals(tipBefore.headWorldZ, drawn(session, tipId).headWorldZ, 1e-3f)
+			assertNotEquals(0f, drawn(session, LATTICE_RIG_TURN).headWorldX, "so the outer bone's head swings round it")
 		}
 }

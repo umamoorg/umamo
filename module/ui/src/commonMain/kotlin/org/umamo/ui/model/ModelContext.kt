@@ -200,6 +200,12 @@ interface LiveParamsHandle {
 	val observedValues: Map<ParameterId, Float>
 
 	/**
+	 * The forms a running viewport gesture previews, read as Compose state like [observedValues]: a warp's lattice
+	 * or a bone's pivot standing in for its keys while a drag moves it.  Empty with no gesture running.
+	 */
+	val observedFormPreview: DeformerFormOverrides
+
+	/**
 	 * Previews one parameter's live value toward the renderer without recording an undo step.  Called every
 	 * frame of a scrub gesture; the matching [commit] records the single step on release.
 	 *

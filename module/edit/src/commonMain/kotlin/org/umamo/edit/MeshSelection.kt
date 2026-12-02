@@ -3,6 +3,7 @@ package org.umamo.edit
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.ElementOwner
+import org.umamo.runtime.model.boneId
 import org.umamo.runtime.model.deformerId
 import org.umamo.runtime.model.drawableId
 
@@ -120,8 +121,23 @@ data class MeshSelection(
 	/** The session's warps, in session order: its owners that are lattices. */
 	val deformerIds: List<DeformerId> get() = owners.mapNotNull { owner -> owner.deformerId }
 
+	/** The session's bones, in session order: its owners that are bones. */
+	val boneIds: List<DeformerId> get() = owners.mapNotNull { owner -> owner.boneId }
+
 	/** Whether the session edits lattices alone: it holds owners, and every one is a warp's lattice. */
 	val editsLattices: Boolean get() = owners.isNotEmpty() && owners.all { owner -> owner is ElementOwner.Deformer }
+
+	/** Whether the session edits bones alone: it holds owners, and every one is a bone, each a head and a tail. */
+	val editsBones: Boolean get() = owners.isNotEmpty() && owners.all { owner -> owner is ElementOwner.Bone }
+
+	/**
+	 * The select mode a session over these owners selects in when [current] is the mode in hand: a bone is two
+	 * points, so a session of bones selects points.
+	 *
+	 * @param MeshSelectMode current The select mode the session would otherwise keep.
+	 * @return MeshSelectMode The select mode.
+	 */
+	fun selectModeFor(current: MeshSelectMode): MeshSelectMode = if (editsBones) MeshSelectMode.Vertex else current
 
 	/** The active owner when it is a drawable, or null when the session is inert or edits lattices. */
 	val activeDrawableId: DrawableId? get() = activeOwner?.drawableId
@@ -248,6 +264,46 @@ object MeshSelectionOps {
 				activeElement = ActiveMeshElement(owner, element),
 			)
 		}
+	}
+
+	/**
+	 * Replaces the whole selection with [elements] of one owner (a plain click on the owner's body: a bone's kite
+	 * takes its head and its tail): every session owner clears and only they remain, the last of them active, with
+	 * their owner becoming the session's active owner.
+	 *
+	 * @param MeshSelection selection The selection to modify.
+	 * @param ElementOwner owner The owner the click landed on.
+	 * @param List<MeshElement> elements The elements to select, in the order that ends on the active one.
+	 * @return MeshSelection A selection holding only [elements], with the last active.
+	 */
+	fun replaceAll(selection: MeshSelection, owner: ElementOwner, elements: List<MeshElement>): MeshSelection =
+		selection.copy(
+			activeOwner = owner,
+			elementsByOwner = withElements(selection.copy(elementsByOwner = emptyMap()), owner, elements.toSet()),
+			activeElement = elements.lastOrNull()?.let { element -> ActiveMeshElement(owner, element) },
+		)
+
+	/**
+	 * Toggles [elements] of one owner as one (a Shift or Ctrl / Cmd click on the owner's body): removes them when
+	 * every one is selected, and otherwise adds the ones that are missing, the last of them active.
+	 *
+	 * @param MeshSelection selection The selection to modify.
+	 * @param ElementOwner owner The owner the click landed on.
+	 * @param List<MeshElement> elements The elements to toggle, in the order that ends on the active one.
+	 * @return MeshSelection The resulting selection.
+	 */
+	fun toggleAll(selection: MeshSelection, owner: ElementOwner, elements: List<MeshElement>): MeshSelection {
+		val current = selection.elementsOf(owner)
+
+		if (current.containsAll(elements)) {
+			return remove(selection, mapOf(owner to elements.toSet())).copy(activeOwner = owner)
+		}
+
+		return selection.copy(
+			activeOwner = owner,
+			elementsByOwner = withElements(selection, owner, current + elements),
+			activeElement = elements.lastOrNull()?.let { element -> ActiveMeshElement(owner, element) },
+		)
 	}
 
 	/**

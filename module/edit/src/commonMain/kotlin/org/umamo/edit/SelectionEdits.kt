@@ -17,12 +17,13 @@ import org.umamo.runtime.model.meshOf
  * Switches the select mode (vertex / edge / face, or a lattice's points / grid lines / cells) as its own undo step,
  * converting the stored selection into the new domain ([MeshSelectionOps.changeSelectMode]); the conversion is lossy
  * by design, so the snapshot is what makes it recoverable.  A no-op in a mode that edits no elements
- * ([editsElements]), so the bound 1 / 2 / 3 commands need no context guard of their own.
+ * ([editsElements]), so the bound 1 / 2 / 3 commands need no context guard of their own, and over bones, which
+ * select by their points alone.
  *
  * @param MeshSelectMode selectMode The new select mode.
  */
 fun EditorSession.setMeshSelectMode(selectMode: MeshSelectMode) {
-	if (!mode.value.editsElements) {
+	if (!mode.value.editsElements || meshSelection.value.editsBones) {
 		return
 	}
 
@@ -174,7 +175,7 @@ fun EditorSession.invertObjectSelectionOfKind(kind: SelectableKind) {
  * Built as one combined push, never chained setSelection + setMeshSelection: each of those snapshots the OTHER
  * selection's pre-change value, which would tear the pair across two undo steps.
  *
- * @param ElementOwner owner The mesh or lattice to edit next.
+ * @param ElementOwner owner The mesh, lattice, or bone to edit next.
  */
 fun EditorSession.switchEditOwner(owner: ElementOwner) {
 	val model = model.value
@@ -186,7 +187,8 @@ fun EditorSession.switchEditOwner(owner: ElementOwner) {
 	elementMemory.stash(meshSelection.value)
 	elementMemory.lastActiveOwner = owner
 	val newObjectSelection = SelectionOps.replace(owner.toSelectionTarget())
-	val newMeshSelection = elementMemory.restore(MeshSelection.editing(listOf(owner)).copy(selectMode = meshSelection.value.selectMode), model)
+	val switched = MeshSelection.editing(listOf(owner))
+	val newMeshSelection = elementMemory.restore(switched.copy(selectMode = switched.selectModeFor(meshSelection.value.selectMode)), model)
 
 	if (newObjectSelection == selection.value && newMeshSelection == meshSelection.value) {
 		return
@@ -219,13 +221,13 @@ fun EditorSession.switchPoseToBone(boneId: DeformerId) {
 	}
 
 	elementMemory.stash(meshSelection.value)
-	elementMemory.rememberActiveOwnerOf(newObjectSelection)
+	elementMemory.rememberActiveOwnerOf(model, newObjectSelection)
 	commitStep(EditorStateChange.MeshSelectionChanged, selection = newObjectSelection, meshSelection = newMeshSelection)
 }
 
 /**
  * Alt+Q's switch onto [target], whichever it names: a bone in Pose mode is posed whole ([switchPoseToBone]), and a
- * mesh or a lattice becomes the session's one owner ([switchEditOwner]).  The one entry the pick under the pointer
+ * mesh, a lattice, or in Edit mode a bone becomes the session's one owner ([switchEditOwner]).  The one entry the pick under the pointer
  * and a row of the overlap picker both take, so the two cannot switch differently.
  *
  * @param SelectionTarget target What to edit or pose next.
@@ -237,5 +239,5 @@ fun EditorSession.switchOwnerTo(target: SelectionTarget) {
 		return
 	}
 
-	editOwnerOf(target)?.let { owner -> switchEditOwner(owner) }
+	model.value.editOwnerOf(target)?.let { owner -> switchEditOwner(owner) }
 }

@@ -97,7 +97,7 @@ class LatticeCageProducerTest {
 		assertSame(first, producer.produce(session.mode.value, session.meshSelection.value, session.model.value, sizes, null), "nothing changed")
 
 		val dragged = floatArrayOf(10f, 0f, 40f, 0f, 0f, -40f, 40f, -40f)
-		val moving = assertNotNull(producer.produce(session.mode.value, session.meshSelection.value, session.model.value, sizes, LatticeDragPreview(mapOf(LATTICE_RIG_BODY to dragged), null)))
+		val moving = assertNotNull(producer.produce(session.mode.value, session.meshSelection.value, session.model.value, sizes, CageDragPreview(mapOf(LATTICE_RIG_BODY to dragged), null)))
 		assertSame(first.overlay, moving.overlay, "a drag keeps the overlay")
 		assertArrayNear(floatArrayOf(10f, 0f, 40f, 0f, 0f, -40f, 40f, -40f, 22.5f, -20f), moving.positionsByOwner.getValue(owner), 1e-4f, "the cage follows the drag, its center with it")
 
@@ -163,7 +163,7 @@ class LatticeCageProducerTest {
 		assertEquals(MeshStyle.PendingCage, held.overlay.meshes.single().style, "and is marked pending")
 
 		val dragForms = mapOf(LATTICE_RIG_BODY to WarpLatticeForm(FloatArray(grid.size) { componentIndex -> grid[componentIndex] + if (componentIndex % 2 == 0) 9f else 0f }))
-		val dragged = assertNotNull(producer.produce(session.mode.value, session.meshSelection.value, session.model.value, sizes, LatticeDragPreview(null, dragForms), pose, DeformerFormOverrides(lattices = pending)))
+		val dragged = assertNotNull(producer.produce(session.mode.value, session.meshSelection.value, session.model.value, sizes, CageDragPreview(null, dragForms), pose, DeformerFormOverrides(lattices = pending)))
 		assertEquals(heldWorld[0] + 4f, dragged.positionsByOwner.getValue(owner)[0], 1e-3f, "a posed drag's forms win over the pending ones")
 
 		val keyed = assertNotNull(producer.produce(session.mode.value, session.meshSelection.value, session.model.value, sizes, null, pose, DeformerFormOverrides.Empty))
