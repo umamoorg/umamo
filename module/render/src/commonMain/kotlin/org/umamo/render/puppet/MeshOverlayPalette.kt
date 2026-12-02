@@ -62,8 +62,9 @@ data class OverlayColor(
  *   and its fill at [BONE_FILL_ALPHA_SHARE] of this alpha.
  * @property OverlayColor boneSelected A selected bone.
  * @property OverlayColor boneActive The active bone.
- * @property OverlayColor boneHover The bone the pointer is over, whatever its role, drawn at this color's own alpha
- *   whatever the area's deformer opacity.
+ * @property OverlayColor bonePending A bone posed in Pose mode and not yet keyed, whatever its role.
+ * @property OverlayColor boneHover The bone the pointer is over, whatever its role or mark, drawn at this color's own
+ *   alpha whatever the area's deformer opacity.
  */
 data class MeshOverlayPalette(
 	val vertexIdle: OverlayColor,
@@ -85,6 +86,7 @@ data class MeshOverlayPalette(
 	val boneIdle: OverlayColor,
 	val boneSelected: OverlayColor,
 	val boneActive: OverlayColor,
+	val bonePending: OverlayColor,
 	val boneHover: OverlayColor,
 ) {
 	companion object {
@@ -110,6 +112,7 @@ data class MeshOverlayPalette(
 				boneIdle = OverlayColor.fromArgb(0x80FFFFFFL),
 				boneSelected = OverlayColor.fromArgb(0xFF338CFFL),
 				boneActive = OverlayColor.fromArgb(0xFF7DE400L),
+				bonePending = OverlayColor.fromArgb(0xFFDF8431L),
 				boneHover = OverlayColor.fromArgb(0xFFFF00ECL),
 			)
 	}

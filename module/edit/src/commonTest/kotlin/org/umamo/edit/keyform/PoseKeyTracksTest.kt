@@ -17,6 +17,7 @@ import org.umamo.edit.SelectionTarget
 import org.umamo.runtime.model.ChannelValue
 import org.umamo.runtime.model.ColorRgb
 import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.FormChannel
 import org.umamo.runtime.model.KeyableTarget
@@ -135,13 +136,13 @@ class PoseKeyTracksTest {
 	fun anOpacityKeyKeepsTheWarpsHeldLattice() {
 		val session = session()
 		val form = shaped(1f, 2f)
-		session.commitPendingLatticeEdits(DeformerChange.PoseLattice(listOf(cage), ElementEditKind.Grab), mapOf(cage to form))
+		session.commitPendingDeformerForms(DeformerChange.PoseLattice(listOf(cage), ElementEditKind.Grab), DeformerFormOverrides(lattices = mapOf(cage to form)))
 
 		session.captureKeysOnTracks(assertNotNull(session.posedKeyTracks(PoseKeyKind.Opacity)), null, KeyformAim.Pose)
 
 		assertEquals(listOf(-1f, 0f, 0.5f, 1f), channelKeys(session, cage, FormChannel.OPACITY))
 		assertEquals(listOf(-1f, 0f, 0.5f, 1f), channelKeys(session, second, FormChannel.OPACITY))
-		assertEquals(setOf(cage), session.pendingLatticeEdits.value.keys, "a channel key leaves the lattice held")
+		assertEquals(setOf(cage), session.pendingDeformerForms.value.lattices.keys, "a channel key leaves the lattice held")
 	}
 
 	@Test

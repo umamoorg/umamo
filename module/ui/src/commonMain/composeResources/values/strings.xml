@@ -591,6 +591,9 @@
 	<string name="history_lattice_slide">Slide Lattice Point</string>
 	<string name="history_lattice_to_shape">Lattice Points to Shape</string>
 	<string name="history_lattice_resize">Lattice Resolution</string>
+	<string name="history_bone_move">Move Bone Points</string>
+	<string name="history_bone_scale">Scale Bone Points</string>
+	<string name="history_bone_rotate">Rotate Bone Points</string>
 	<string name="history_lattice_subdivide">Subdivide Lattice</string>
 	<string name="history_deformer_create">Create Warp Deformer</string>
 	<string name="history_pose_move">Pose: Move Lattice Points</string>
@@ -598,6 +601,9 @@
 	<string name="history_pose_rotate">Pose: Rotate Lattice Points</string>
 	<string name="history_pose_slide">Pose: Slide Lattice Point</string>
 	<string name="history_pose_to_shape">Pose: Lattice Points to Shape</string>
+	<string name="history_pose_bone_move">Pose: Move Bones</string>
+	<string name="history_pose_bone_scale">Pose: Scale Bones</string>
+	<string name="history_pose_bone_rotate">Pose: Rotate Bones</string>
 	<string name="history_pose_clear_edits">Clear Pose Edits</string>
 	<string name="history_uv_move">Move UVs</string>
 	<string name="history_uv_scale">Scale UVs</string>
@@ -743,6 +749,7 @@
 	<string name="status_mesh_edges">%1$d/%2$d edges</string>
 	<string name="status_mesh_faces">%1$d/%2$d faces</string>
 	<string name="status_lattice_points">%1$d/%2$d points</string>
+	<string name="status_bone_points">%1$d/%2$d points</string>
 	<string name="status_lattice_lines">%1$d/%2$d grid lines</string>
 	<string name="status_lattice_cells">%1$d/%2$d cells</string>
 	<string name="status_verts">Verts: %1$d</string>
@@ -751,8 +758,10 @@
 	<string name="status_tris_selected">Tris: %1$d/%2$d</string>
 
 	<!-- Transient notices (EditorSession.emitNotice keys): brief feedback about a blocked action. -->
-	<string name="notice_transform_only_drawables">Only drawables and warp deformers can be transformed.  Parts and bones are not yet supported.</string>
+	<string name="notice_transform_only_drawables">Only drawables, warp deformers, and bones can be transformed.  Parts are not yet supported.</string>
 	<string name="notice_mode_pose_needs_deformer">Pose mode needs a deformer to pose.</string>
+	<string name="notice_pose_no_bone">Select a bone to pose.</string>
+	<string name="notice_transform_bone_scale_uniform">A bone's scale can't be locked to an axis.</string>
 	<string name="notice_transform_deformed">Can't transform while mesh is deformed.  Reset all parameters first.</string>
 	<string name="notice_unknown">Action unavailable.</string>
 
@@ -908,7 +917,10 @@
 	<string name="notice_uv_placement_off_page">Placement extends past the page edge.  The overhang is cropped.</string>
 	<string name="notice_uv_placement_pinned">Selected tile is pinned.  Unpin it to transform it.</string>
 	<string name="notice_edit_no_editable_geometry">Nothing to edit, every selected drawable is hidden by a parent.</string>
-	<string name="notice_edit_rotation_not_editable">Bones can't be edited yet.</string>
+	<string name="notice_edit_bone_has_no_pivot">This bone has no pivot to edit.</string>
+	<string name="notice_edit_bone_hidden_at_rest">This bone is not drawn at the default pose, so it cannot be edited.</string>
+	<string name="notice_edit_bone_topology_fixed">A bone's head and tail can be moved, but not added to, merged, connected, or slid.</string>
+	<string name="notice_edit_bone_children_moved">%1$d object(s) under the edited bone could not be kept in place, so their art has moved.</string>
 	<string name="notice_edit_warp_has_no_lattice">This warp deformer has no lattice to edit.</string>
 	<string name="notice_edit_warp_hidden_at_rest">This warp deformer is not drawn at the default pose, so its lattice cannot be edited.</string>
 	<string name="notice_edit_lattice_topology_fixed">A lattice's points can be moved, but not added, merged, or connected.  Change its rows and columns instead.</string>
@@ -1638,6 +1650,7 @@
 	<string name="cmd_keyform_insert_opacity">Insert Opacity Key</string>
 	<string name="cmd_keyform_insert_colors">Insert Color Keys</string>
 	<string name="cmd_keyform_insert_all">Insert All Keys</string>
+	<string name="cmd_keyform_insert_bone">Insert Bone Key</string>
 	<string name="cmd_keyform_clear_pose_edits">Clear Pose Edits</string>
 	<string name="notice_keyform_no_target">Point at a keyable property to insert a key.</string>
 	<string name="notice_keyform_no_parameter">Select a parameter to key on.</string>

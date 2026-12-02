@@ -32,8 +32,8 @@ enum class DeformerRole {
  * @property Map<DeformerId, DeformerRole> roles The deformers to draw, each in its role.  One the pose hides is left
  *   out.
  * @property MeshOverlaySizes sizes The dot radius and the line width, in display pixels.
- * @property Set<DeformerId> pendingIds The warps holding a Pose-mode lattice not yet keyed, drawn in the palette's
- *   pending color whatever their role.
+ * @property Set<DeformerId> pendingIds The deformers posed in Pose mode and not yet keyed, a warp's lattice or a
+ *   bone's pivot, each drawn in its kind's pending color whatever its role.
  */
 class DeformerOverlay(
 	val roles: Map<DeformerId, DeformerRole>,
@@ -150,7 +150,7 @@ internal fun deformerLayerOf(
 		val style: MeshStyle =
 			when (deformerPoints) {
 				is LatticePoints -> MeshStyle.Lattice(role, deformerId in overlay.pendingIds)
-				is BonePoints -> MeshStyle.Bone(role)
+				is BonePoints -> MeshStyle.Bone(role, deformerId in overlay.pendingIds)
 			}
 		val shape = deformerPoints.shapeFor(role)
 		val mesh =

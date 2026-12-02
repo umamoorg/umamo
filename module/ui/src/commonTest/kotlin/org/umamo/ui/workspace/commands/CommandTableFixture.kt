@@ -12,8 +12,11 @@ import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
+import org.umamo.runtime.model.KeyformCell
+import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RuntimeTarget
+import org.umamo.runtime.model.WarpLatticeForm
 import org.umamo.settings.Settings
 import org.umamo.storage.OkioAppStorage
 import org.umamo.ui.action.Command
@@ -47,7 +50,7 @@ import kotlin.test.assertEquals
 
 /**
  * A session in [mode] with one mesh drawable selected and one warp in the model - Edit mode is refused with
- * nothing to edit, and Pose mode with nothing to pose.
+ * nothing to edit, and Pose mode with nothing to pose.  In Pose mode the warp's lattice is what is posed.
  *
  * @param EditorMode mode The mode to leave the session in.
  * @param RuntimeTarget runtimeTarget The document's runtime target, unrestricted unless a case varies it.
@@ -67,7 +70,9 @@ internal fun commandFixtureSession(
 			mesh = DrawableMesh.withLocalEqualToCanvas(floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f), floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f), intArrayOf(0, 1, 2)),
 			geometryGrid = null,
 		)
-	// One deformer, because Pose mode is refused on a model with nothing to pose.
+	// One warp with a lattice, because Pose mode is refused on a model with nothing to pose, and so that Pose mode
+	// here poses that lattice: with none to open it would select whole bones, and the commands that act on a
+	// lattice's points would not apply.
 	val warp =
 		Deformer.Warp(
 			id = DeformerId("w"),
@@ -77,7 +82,7 @@ internal fun commandFixtureSession(
 			rows = 1,
 			columns = 1,
 			isQuadTransform = true,
-			geometryGrid = null,
+			geometryGrid = KeyformGrid(emptyList(), listOf(KeyformCell(intArrayOf(), WarpLatticeForm(floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f, 1f, 1f))))),
 		)
 	val session =
 		EditorSession(
@@ -97,6 +102,10 @@ internal fun commandFixtureSession(
 	// A case reading the mode through a command's availability would pass its "is hidden" half against a
 	// fixture that quietly stayed in Object mode, while testing nothing.
 	assertEquals(mode, session.mode.value, "the fixture must really be in the mode the case names")
+
+	if (mode == EditorMode.Pose) {
+		assertEquals(listOf(DeformerId("w")), session.meshSelection.value.deformerIds, "the fixture's Pose mode must pose its lattice")
+	}
 
 	return session
 }

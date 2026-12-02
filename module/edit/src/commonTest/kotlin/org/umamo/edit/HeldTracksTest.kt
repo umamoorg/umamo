@@ -11,6 +11,7 @@ import org.umamo.edit.keyform.previewChannelEdit
 import org.umamo.runtime.model.ChannelGrids
 import org.umamo.runtime.model.ChannelValue
 import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.FormChannel
 import org.umamo.runtime.model.KeyableTarget
 import org.umamo.runtime.model.KeyformAxis
@@ -62,7 +63,7 @@ class HeldTracksTest {
 	 */
 	private fun holding(): EditorSession {
 		val session = posing(listOf(SelectionTarget.Deformer(cage)), mapOf(parameterP to 0.5f), opacityKeyedRig())
-		session.commitPendingLatticeEdits(DeformerChange.PoseLattice(listOf(cage), ElementEditKind.Grab), mapOf(cage to shaped(1f, 2f)))
+		session.commitPendingDeformerForms(DeformerChange.PoseLattice(listOf(cage), ElementEditKind.Grab), DeformerFormOverrides(lattices = mapOf(cage to shaped(1f, 2f))))
 		session.commitPendingChannelEdit(opacity, ChannelValue.Scalar(0.25f), DeformerChange.SetOpacity(second, 0.25f))
 
 		return session
@@ -70,7 +71,7 @@ class HeldTracksTest {
 
 	@Test
 	fun aValueHoldsItsChannelAndALatticeItsGeometry() {
-		val held = heldTracks(opacityKeyedRig(), mapOf(opacity to ChannelValue.Scalar(0.25f)), mapOf(cage to shaped(1f, 2f)))
+		val held = heldTracks(opacityKeyedRig(), mapOf(opacity to ChannelValue.Scalar(0.25f)), DeformerFormOverrides(lattices = mapOf(cage to shaped(1f, 2f))))
 
 		assertEquals(setOf(KeyformTrackRef.Channel(opacity), KeyformTrackRef.Geometry(KeyformOwner.Deformer(cage))), held)
 	}
@@ -78,7 +79,7 @@ class HeldTracksTest {
 	/** A channel with no track has one value everywhere, so a value on it is a scrub preview and holds nothing. */
 	@Test
 	fun aValueOnAChannelWithNoTrackHoldsNothing() {
-		val held = heldTracks(opacityKeyedRig(), mapOf(cageOpacity to ChannelValue.Scalar(0.25f)), emptyMap())
+		val held = heldTracks(opacityKeyedRig(), mapOf(cageOpacity to ChannelValue.Scalar(0.25f)), DeformerFormOverrides.Empty)
 
 		assertTrue(held.isEmpty())
 	}

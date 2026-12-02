@@ -75,14 +75,15 @@ private val PROPORTIONAL_PANEL_GROUP_GAP = 6.dp
 private const val PROPORTIONAL_SIZE_DECIMALS = 2
 
 /**
- * Whether a header shows the controls that act on elements (the select-mode buttons, proportional editing): wherever
- * elements are what the session selects, so they leave the header while bones are posed whole.
+ * Whether a header shows the controls that act on a mesh's or a lattice's elements (the select-mode buttons,
+ * proportional editing): wherever those are what the session selects, so they leave the header while bones are posed
+ * whole and while bones are edited, each of which is two points no halo reaches.
  *
  * @param EditorMode mode The editor mode.
  * @param MeshSelection meshSelection The session's element selection.
- * @return Boolean True where elements are what is selected.
+ * @return Boolean True where a mesh's or a lattice's elements are what is selected.
  */
-internal fun showsElementControls(mode: EditorMode, meshSelection: MeshSelection): Boolean = !mode.selectsObjects(meshSelection)
+internal fun showsElementControls(mode: EditorMode, meshSelection: MeshSelection): Boolean = !mode.selectsObjects(meshSelection) && !meshSelection.editsBones
 
 /**
  * The vertex / edge / face select-mode buttons: the select-mode family as a radio ButtonGroup whose lit segment

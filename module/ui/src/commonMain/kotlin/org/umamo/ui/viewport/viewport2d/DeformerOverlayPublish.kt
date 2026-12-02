@@ -129,8 +129,8 @@ internal suspend fun publishDeformerOverlay(
 ) {
 	val shownModels = session.model.map { model -> model to model.visibleDeformerIds() }
 	val posedAndPending =
-		combine(session.meshSelection, session.pendingLatticeEdits) { meshSelection, pending ->
-			meshSelection.deformerIds.toHashSet() to pending.keys
+		combine(session.meshSelection, session.pendingDeformerForms) { meshSelection, pending ->
+			meshSelection.deformerIds.toHashSet() to pending.deformerIds
 		}
 	val sizesAndPick = combine(sizes, picks) { layerSizes, pick -> layerSizes to pick }
 	combine(session.mode, session.selection, shownModels, sizesAndPick, posedAndPending) { mode, selection, (model, shownDeformers), (layerSizes, pick), (posedIds, pendingIds) ->

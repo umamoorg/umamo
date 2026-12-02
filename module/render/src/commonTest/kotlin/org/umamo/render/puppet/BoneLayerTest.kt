@@ -168,7 +168,7 @@ class BoneLayerTest {
 		assertEquals(MeshOverlayKind.Deformers, layer.overlay.kind)
 		assertEquals(listOf(BONE_RIG_CAGE, BONE_RIG_SPINE, BONE_RIG_ARM, BONE_RIG_STUB).map { deformerId -> ElementOwner.Deformer(deformerId) }, layer.overlay.meshes.map { mesh -> mesh.owner })
 		assertEquals(
-			listOf(MeshStyle.Lattice(DeformerRole.Selected, pending = false), MeshStyle.Bone(DeformerRole.Active), MeshStyle.Bone(DeformerRole.Idle), MeshStyle.Bone(DeformerRole.Selected)),
+			listOf(MeshStyle.Lattice(DeformerRole.Selected, pending = false), MeshStyle.Bone(DeformerRole.Active, pending = false), MeshStyle.Bone(DeformerRole.Idle, pending = false), MeshStyle.Bone(DeformerRole.Selected, pending = false)),
 			layer.overlay.meshes.map { mesh -> mesh.style },
 		)
 

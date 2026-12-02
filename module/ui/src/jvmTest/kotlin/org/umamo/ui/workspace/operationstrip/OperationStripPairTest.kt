@@ -6,6 +6,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isFocused
@@ -17,19 +18,43 @@ import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
+import org.jetbrains.compose.resources.getString
+import org.umamo.edit.DeformerChange
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
+import org.umamo.edit.MeshOperatorKind
+import org.umamo.edit.Selection
+import org.umamo.edit.SelectionTarget
+import org.umamo.edit.TransformPivotMode
 import org.umamo.edit.floatValue
+import org.umamo.edit.transform.IndividualOriginScope
 import org.umamo.edit.transform.MeshBounds
+import org.umamo.edit.transform.TransformGestureParameters
 import org.umamo.edit.transform.TransformParameterKeys
+import org.umamo.edit.transform.buildModalTransformCapture
 import org.umamo.runtime.model.BlendMode
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.ui.resources.Res
+import org.umamo.ui.resources.common_lock_aspect_ratio
 import org.umamo.ui.theme.UmamoTheme
+import org.umamo.ui.transform.BoneLanding
+import org.umamo.ui.transform.MeshDriveRequest
+import org.umamo.ui.transform.ObjectDriveRequest
+import org.umamo.ui.transform.ShownPlacement
+import org.umamo.ui.transform.boneHeadSources
+import org.umamo.ui.transform.boneMovesOf
+import org.umamo.ui.transform.captureBonePoses
+import org.umamo.ui.transform.computeObjectDrive
 import org.umamo.ui.transform.drawableWorldTransform
+import org.umamo.ui.transform.elementEditStage
+import org.umamo.ui.transform.registerBonePoseAdjustment
 import org.umamo.ui.transform.setDrawableWorldSizeAdjustable
+import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_TURN
+import org.umamo.ui.viewport.viewport2d.latticeRigModelWithBoneChain
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -37,7 +62,8 @@ import kotlin.test.assertNotNull
 /**
  * The strip's Scale rows as one aspect-lockable pair, under real input: after a Size edit registers its Scale, a
  * typed Scale X carries Scale Z along while the lock is on and leaves it alone while it is off, and either way
- * the adjustment re-lands the drawable over the same step.
+ * the adjustment re-lands the drawable over the same step.  A Scale that moved a bone is one number: its lock is held
+ * on, and either row sets both.
  */
 @OptIn(ExperimentalTestApi::class)
 class OperationStripPairTest {
@@ -106,13 +132,39 @@ class OperationStripPairTest {
 	}
 
 	/**
-	 * Types [typed] into the field showing [shown].
+	 * A session whose last operation is a Pose-mode Scale of the lattice rig's root bone by 1.5, registered on the
+	 * strip as a finished gesture registers it.
+	 *
+	 * @return EditorSession The session, in Pose mode with the bone holding the pose.
+	 */
+	private fun sessionAfterABoneScale(): EditorSession {
+		val session = EditorSession(latticeRigModelWithBoneChain())
+		val bone = SelectionTarget.Deformer(LATTICE_RIG_TURN)
+		session.setSelection(Selection(setOf(bone), bone))
+		session.setMode(EditorMode.Pose)
+		val poses = captureBonePoses(session.model.value, listOf(LATTICE_RIG_TURN), session.elementEditStage())
+		val transform =
+			assertNotNull(
+				buildModalTransformCapture(boneHeadSources(poses), TransformPivotMode.MedianPoint, IndividualOriginScope.WholeMesh, MeshOperatorKind.Scale, activeAnchor = null, cursorAnchor = null),
+			)
+		val landed = TransformGestureParameters(0f, 0f, 1.5f, 1.5f, 0f)
+		val request = ObjectDriveRequest(MeshDriveRequest(MeshOperatorKind.Scale, landed, emptyList(), null, session.model.value), emptyMap(), boneMovesOf(transform, MeshOperatorKind.Scale, landed, poses), BoneLanding.Pose)
+		val pivots = computeObjectDrive(request).bonePivots
+		session.commitPendingDeformerForms(DeformerChange.PoseBone(pivots.keys.toList(), MeshOperatorKind.Scale), DeformerFormOverrides(pivots = pivots))
+		assertNotNull(registerBonePoseAdjustment(session, STRIP_AREA, transform, poses, landed), "precondition: the Scale registered the strip")
+
+		return session
+	}
+
+	/**
+	 * Types [typed] into one of the fields showing [shown].
 	 *
 	 * @param String shown The text the field shows.
 	 * @param String typed What to type.
+	 * @param Int fieldIndex Which of the fields showing [shown], from the top.
 	 */
-	private fun ComposeUiTest.typeInto(shown: String, typed: String) {
-		onAllNodesWithText(shown)[0].performMouseInput {
+	private fun ComposeUiTest.typeInto(shown: String, typed: String, fieldIndex: Int = 0) {
+		onAllNodesWithText(shown)[fieldIndex].performMouseInput {
 			advanceEventTime(GESTURE_GAP_MILLIS)
 			click()
 		}
@@ -128,7 +180,7 @@ class OperationStripPairTest {
 	 * @param EditorSession session The session.
 	 * @return MeshBounds The bounds.
 	 */
-	private fun boundsOf(session: EditorSession): MeshBounds = assertNotNull(drawableWorldTransform(session.model.value, emptyMap(), drawableId, EditorMode.Object)).bounds
+	private fun boundsOf(session: EditorSession): MeshBounds = assertNotNull(drawableWorldTransform(session.model.value, ShownPlacement(emptyMap()), drawableId, EditorMode.Object)).bounds
 
 	/** Locked, a typed Scale X scales Scale Z by the same factor, and the drawable re-lands at both. */
 	@Test
@@ -165,6 +217,24 @@ class OperationStripPairTest {
 			assertEquals(0.25f, record.parameters.floatValue(TransformParameterKeys.SCALE_Z, Float.NaN))
 			assertEquals(100f, boundsOf(session).width, 1e-3f)
 			assertEquals(25f, boundsOf(session).height, 1e-3f)
+		}
+
+	/** A bone's scale is one number: the lock shows on and cannot be released, and a typed Scale Z sets Scale X too. */
+	@Test
+	fun aBonesScaleIsOneNumberOnBothRows() =
+		runComposeUiTest {
+			val session = sessionAfterABoneScale()
+			val stepsBefore = session.historyView.value.steps.size
+			mountStrip(session)
+			onNodeWithContentDescription(getString(Res.string.common_lock_aspect_ratio)).assertIsNotEnabled()
+
+			typeInto("1.50", "2", fieldIndex = 1)
+
+			val record = assertNotNull(session.adjustableOperation.value)
+			assertEquals(2f, record.parameters.floatValue(TransformParameterKeys.SCALE_Z, Float.NaN))
+			assertEquals(2f, record.parameters.floatValue(TransformParameterKeys.SCALE_X, Float.NaN), "the other row takes the same number")
+			assertEquals(2f, assertNotNull(session.pendingDeformerForms.value.pivots[LATTICE_RIG_TURN]).scale, 1e-4f, "and the bone is posed at it")
+			assertEquals(stepsBefore, session.historyView.value.steps.size, "the adjustment amends the gesture's step")
 		}
 
 	private companion object {

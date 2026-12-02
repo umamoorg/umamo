@@ -18,6 +18,9 @@ import org.umamo.edit.transform.rederiveProportionalHalos
 import org.umamo.edit.transform.slideParameters
 import org.umamo.edit.transform.transformGestureParametersOf
 import org.umamo.edit.transform.transformParameters
+import org.umamo.render.eval.BonePose
+import org.umamo.runtime.model.DeformerFormOverrides
+import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.ElementOwner
 
 /*
@@ -133,7 +136,8 @@ internal fun registerSlideAdjustment(
 /**
  * Registers the Object-mode transform that just committed as the session's adjustable operation: the mesh
  * registration without proportional rows, each whole drawable inverted through its frozen geometry over every
- * vertex, and each warp in the capture moved as a whole by the adjusted affine (the Object drive's own landing).
+ * vertex, and each warp and each bone in the capture moved as a whole by the adjusted numbers (the Object drive's own
+ * landing).  A bone's scale is one number, so a Scale that moved one shows its two factors as one setting.
  *
  * @param EditorSession              session      The session the gesture committed into.
  * @param String?                    areaId       The viewport the gesture ran in, or the area a panel-driven
@@ -141,6 +145,7 @@ internal fun registerSlideAdjustment(
  * @param ModalTransformCapture      transform    The frozen capture.
  * @param Map                        geometryByOwner Each moving drawable's frozen world geometry.
  * @param TransformGestureParameters parameters   The numbers the gesture landed with.
+ * @param Map<DeformerId, BonePose>  bonePoses    Each moving bone as the default pose drew it when the gesture began.
  * @return AdjustableOperation? The record, or null when the session refused the registration or the
  *   operator has no rows.
  */
@@ -150,9 +155,11 @@ internal fun registerObjectTransformAdjustment(
 	transform: ModalTransformCapture,
 	geometryByOwner: Map<ElementOwner, DrawableWorldGeometry>,
 	parameters: TransformGestureParameters,
+	bonePoses: Map<DeformerId, BonePose> = emptyMap(),
 ): AdjustableOperation? {
 	val kind = transform.operatorKind
-	val rows = transformParameters(kind, parameters, TransformRowSpace.World, proportional = null)
+	// A gesture that moved a bone scaled by one number, whatever else moved beside it, and its rerun does too.
+	val rows = transformParameters(kind, parameters, TransformRowSpace.World, proportional = null, scalesUniformly = bonePoses.isNotEmpty())
 
 	if (rows.isEmpty()) {
 		return null
@@ -161,8 +168,48 @@ internal fun registerObjectTransformAdjustment(
 	return session.registerAdjustableOperation(session.model.value, areaId, rows) { record ->
 		val adjusted = transformGestureParametersOf(kind, TransformRowSpace.World, record.parameters)
 		val jobs = meshDriveJobs(transform, geometryByOwner, wholeMeshes = true)
-		val request = ObjectDriveRequest(MeshDriveRequest(kind, adjusted, jobs, null, record.baseSnapshot.model), warpAffinesOf(transform, kind, adjusted))
+		val request =
+			ObjectDriveRequest(
+				MeshDriveRequest(kind, adjusted, jobs, null, record.baseSnapshot.model),
+				warpAffinesOf(transform, kind, adjusted),
+				boneMovesOf(transform, kind, adjusted, bonePoses),
+				BoneLanding.Object,
+			)
 		session.amendLastCommit(record, computeObjectDrive(request).landed)
+	}
+}
+
+/**
+ * Registers the Pose-mode transform of whole bones that just committed as the session's adjustable operation: each
+ * bone posed again from where the gesture found it by the adjusted numbers (the drive's own landing), laid over the
+ * pending forms the step started from.  A bone's scale is one number, so a Scale shows its two factors as one setting.
+ *
+ * @param EditorSession              session    The session the gesture committed into.
+ * @param String?                    areaId     The viewport the gesture ran in.
+ * @param ModalTransformCapture      transform  The frozen capture.
+ * @param Map<DeformerId, BonePose>  poseById   Each posed bone as the gesture found it.
+ * @param TransformGestureParameters parameters The numbers the gesture landed with.
+ * @return AdjustableOperation? The record, or null when the session refused the registration or the
+ *   operator has no rows.
+ */
+internal fun registerBonePoseAdjustment(
+	session: EditorSession,
+	areaId: String?,
+	transform: ModalTransformCapture,
+	poseById: Map<DeformerId, BonePose>,
+	parameters: TransformGestureParameters,
+): AdjustableOperation? {
+	val kind = transform.operatorKind
+	val rows = transformParameters(kind, parameters, TransformRowSpace.World, proportional = null, scalesUniformly = true)
+
+	if (rows.isEmpty()) {
+		return null
+	}
+
+	return session.registerAdjustableOperation(session.model.value, areaId, rows) { record ->
+		val adjusted = transformGestureParametersOf(kind, TransformRowSpace.World, record.parameters)
+		val request = ObjectDriveRequest(MeshDriveRequest(kind, adjusted, emptyList(), null, record.baseSnapshot.model), emptyMap(), boneMovesOf(transform, kind, adjusted, poseById), BoneLanding.Pose)
+		session.amendLastPendingDeformerForms(record, DeformerFormOverrides(pivots = computeObjectDrive(request).bonePivots))
 	}
 }
 

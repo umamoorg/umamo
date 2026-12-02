@@ -386,6 +386,28 @@ sealed interface DeformerChange : Change {
 	}
 
 	/**
+	 * Edits one or more bones' rest (a finished Edit-mode G / S / R over their heads and tails): each bone's head,
+	 * base angle, and length change so it rests where its points were put, and what is under it is re-expressed so it
+	 * rests where it rested.  Labelled by the operator, like a lattice reshape.
+	 *
+	 * @property List<DeformerId> deformerIds The edited bones.
+	 * @property ElementEditKind kind What moved their points.
+	 */
+	data class ReshapeBone(val deformerIds: List<DeformerId>, val kind: ElementEditKind) : DeformerChange {
+		override val undoability: Undoability = Undoability.Undoable
+		override val labelKey: String =
+			when (kind) {
+				// A bone takes no Vertex Slide and no To Shape, so either could only arrive through a future caller,
+				// where reading as a plain move is the honest label.
+				ElementEditKind.Grab, ElementEditKind.VertexSlide, ElementEditKind.ToShape -> "change.bone.move"
+
+				ElementEditKind.Scale -> "change.bone.scale"
+
+				ElementEditKind.Rotate -> "change.bone.rotate"
+			}
+	}
+
+	/**
 	 * Creates a warp around the selection (Create Warp Deformer): the warp is born with one keyform holding a lattice
 	 * over the selection's bounds plus a margin, and the wrapped items are re-parented under it, kept where they rest.
 	 *
@@ -438,6 +460,28 @@ sealed interface DeformerChange : Change {
 				ElementEditKind.Rotate -> "change.pose.rotate"
 				ElementEditKind.VertexSlide -> "change.pose.slide"
 				ElementEditKind.ToShape -> "change.pose.toShape"
+			}
+	}
+
+	/**
+	 * Poses one or more whole bones without keying them (a finished Pose-mode G / S / R over bones): each bone's pivot
+	 * is held pending until a key consumes it or the pose moves, and the model is untouched.  Labelled by the operator
+	 * that posed them, like an object transform.
+	 *
+	 * @property List<DeformerId> deformerIds The posed bones.
+	 * @property MeshOperatorKind kind The operator that posed them.
+	 */
+	data class PoseBone(val deformerIds: List<DeformerId>, val kind: MeshOperatorKind) : DeformerChange {
+		override val undoability: Undoability = Undoability.Undoable
+		override val labelKey: String =
+			when (kind) {
+				// A whole bone has no edge to slide along, so a slide can only arrive through a future caller, where
+				// reading as a plain move is the honest label.
+				MeshOperatorKind.Grab, MeshOperatorKind.VertexSlide -> "change.pose.bone.move"
+
+				MeshOperatorKind.Scale -> "change.pose.bone.scale"
+
+				MeshOperatorKind.Rotate -> "change.pose.bone.rotate"
 			}
 	}
 
@@ -1123,15 +1167,15 @@ sealed interface MeshChange : Change {
 	}
 
 	/**
-	 * Transforms whole objects - an Object-mode Grab / Scale / Rotate of the selected drawables and warps, a
+	 * Transforms whole objects - an Object-mode Grab / Scale / Rotate of the selected drawables, warps, and bones, a
 	 * Shift+S selection snap, or the Properties panel's typed Position / Size rows.  A drawable's every vertex
-	 * moves to new rest positions; a warp's every grid cell and blend-shape form moves, its art following.
-	 * Recorded as one undo step for the whole gesture even though several objects move.  The pose is
-	 * unaffected; this edits rest geometry and lattice forms, which are document content.
+	 * moves to new rest positions; a warp's every grid cell and blend-shape form moves, and so does every pivot a
+	 * bone carries, their art following.  Recorded as one undo step for the whole gesture even though several
+	 * objects move.  The pose is unaffected; this edits rest geometry and deformer forms, which are document content.
 	 *
 	 * @property List<DrawableId> drawableIds The drawables this gesture moved (for the history-panel detail).
 	 * @property MeshOperatorKind kind The operator this gesture ran, which selects the history label.
-	 * @property List<DeformerId> deformerIds The warps this gesture moved.
+	 * @property List<DeformerId> deformerIds The warps and bones this gesture moved.
 	 */
 	data class TransformObjects(
 		val drawableIds: List<DrawableId>,
@@ -1258,8 +1302,8 @@ sealed interface EditorStateChange : Change {
 	}
 
 	/**
-	 * Every unkeyed edit held at the pose discarded at once - the channel values and the Pose-mode lattices - with
-	 * the pose and the model untouched.  Its own undo step, so undoing it brings the edits back.
+	 * Every unkeyed edit held at the pose discarded at once - the channel values and the Pose-mode lattices and
+	 * pivots - with the pose and the model untouched.  Its own undo step, so undoing it brings the edits back.
 	 */
 	object PoseEditsCleared : EditorStateChange {
 		override val undoability: Undoability = Undoability.Undoable
