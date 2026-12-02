@@ -44,6 +44,7 @@ import org.umamo.ui.theme.UmamoTheme
 import org.umamo.ui.transform.BoneLanding
 import org.umamo.ui.transform.MeshDriveRequest
 import org.umamo.ui.transform.ObjectDriveRequest
+import org.umamo.ui.transform.ShownPlacement
 import org.umamo.ui.transform.boneHeadSources
 import org.umamo.ui.transform.boneMovesOf
 import org.umamo.ui.transform.captureBonePoses
@@ -179,7 +180,7 @@ class OperationStripPairTest {
 	 * @param EditorSession session The session.
 	 * @return MeshBounds The bounds.
 	 */
-	private fun boundsOf(session: EditorSession): MeshBounds = assertNotNull(drawableWorldTransform(session.model.value, emptyMap(), drawableId, EditorMode.Object)).bounds
+	private fun boundsOf(session: EditorSession): MeshBounds = assertNotNull(drawableWorldTransform(session.model.value, ShownPlacement(emptyMap()), drawableId, EditorMode.Object)).bounds
 
 	/** Locked, a typed Scale X scales Scale Z by the same factor, and the drawable re-lands at both. */
 	@Test

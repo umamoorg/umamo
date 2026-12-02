@@ -11,22 +11,25 @@ import org.umamo.edit.transform.MeshBounds
 import org.umamo.render.eval.DeformerPlacement
 import org.umamo.render.eval.deformerPlacement
 import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.ui.kit.field.FieldStack
 import org.umamo.ui.kit.field.NumberField
 import org.umamo.ui.kit.field.PropertyFieldRow
+import org.umamo.ui.model.rememberShownPlacement
 import org.umamo.ui.resources.*
+import org.umamo.ui.transform.ShownPlacement
 import org.umamo.ui.transform.partWorldBounds
 
 /*
- * The Transform rows of a part and of a bone: where each sits at the shown pose, read-only until they can be moved
+ * The Transform rows of a part and of a bone: where the viewport shows each, read-only until they can be moved
  * from the panel.  A part is placed by the drawables it holds, as Position and Size like a drawable; a bone by its
  * Head and Tail, with its Length and its own Angle and Scale beside the Base Angle that stays editable
  * (DeformerBaseAngleField).  A warp's rows are editable (ObjectTabSections.kt).  Like the drawable rows, each row
- * resolves the pose in the composition, so a pose scrub or a mode switch moves the numbers without the model
- * changing.
+ * resolves what is shown in the composition (rememberShownPlacement), so a pose scrub, an unkeyed pose, a drag of a
+ * warp or a bone, or a mode switch moves the numbers without the model changing.
  */
 
 /**
@@ -73,31 +76,31 @@ private class ReadOnlyField(
 /**
  * One of a part's two Transform rows: the Position pair or the Size pair of everything it holds.
  *
- * @param PropertyContext context The row's context (its session supplies the live pose).
+ * @param PropertyContext context The row's context (its session supplies what is shown).
  * @param PartId partId The shown part.
  * @param Boolean showSize False for the Position pair, true for the Size pair.
  */
 @Composable
 internal fun PartTransformRows(context: PropertyContext, partId: PartId, showSize: Boolean) {
-	val shownPose = rememberShownPose(context)
+	val shown = rememberShownPlacement(context.session, context.puppet)
 	// Keyed, because this captures every drawable the part holds through the deformer chain; the context's memo
 	// lets the Position row and the Size row share that one capture.
-	val bounds = remember(context.puppet, shownPose, partId) { context.partBoundsMemo.boundsOf(context.puppet, shownPose, partId) }
+	val bounds = remember(context.puppet, shown, partId) { context.partBoundsMemo.boundsOf(context.puppet, shown, partId) }
 	ReadOnlyBoundsRows(context.puppet, bounds, showSize, PART_BOUNDS_TEXT)
 }
 
 /** Which of a bone's read-only Transform rows a [BoneTransformRows] call draws. */
 internal enum class BoneTransformRow {
-	/** The Head pair: where the bone's pivot sits at the shown pose. */
+	/** The Head pair: where the viewport shows the bone's pivot. */
 	Head,
 
-	/** The Tail pair: where the bone's other end sits at the shown pose. */
+	/** The Tail pair: where the viewport shows the bone's other end. */
 	Tail,
 
 	/** The bone's stored length, which no pose changes. */
 	Length,
 
-	/** The bone's own Angle and Scale at the shown pose. */
+	/** The bone's own Angle and Scale as the viewport shows it. */
 	AngleAndScale,
 }
 
@@ -106,17 +109,17 @@ internal enum class BoneTransformRow {
  * The Head and Tail are where the viewport draws them, so a keyed scale moves the Tail while the Length, the
  * model's own number, stays.
  *
- * @param PropertyContext context The row's context (its session supplies the live pose).
+ * @param PropertyContext context The row's context (its session supplies what is shown).
  * @param DeformerId deformerId The shown bone.
  * @param BoneTransformRow row Which row to draw.
  */
 @Composable
 internal fun BoneTransformRows(context: PropertyContext, deformerId: DeformerId, row: BoneTransformRow) {
-	val shownPose = rememberShownPose(context)
+	val shown = rememberShownPlacement(context.session, context.puppet)
 	val puppet = context.puppet
 	val placement =
-		remember(puppet, shownPose, deformerId) {
-			deformerPlacement(puppet, shownPose, deformerId) as? DeformerPlacement.Rotation
+		remember(puppet, shown, deformerId) {
+			deformerPlacement(puppet, shown.pose, deformerId, shown.forms) as? DeformerPlacement.Rotation
 		}
 
 	if (placement == null) {
@@ -240,32 +243,35 @@ private fun ReadOnlyFieldStack(vararg fields: ReadOnlyField) {
 /**
  * A single-slot cache of the last part bounds a Transform row measured, held on the [PropertyContext] both of a
  * part's rows are handed, so the Position row and the Size row share one capture of everything the part holds.
- * Each row recomposes on its own when the pose moves, and keeps the context it was given, so the second row to
- * ask for the same model, pose, and part gets the first one's answer.
+ * Each row recomposes on its own when what is shown moves, and keeps the context it was given, so the second row
+ * to ask for the same model, placement, and part gets the first one's answer.
  */
 internal class PartBoundsMemo {
 	private var model: PuppetModel? = null
 	private var pose: Pose? = null
+	private var forms: DeformerFormOverrides? = null
 	private var partId: PartId? = null
 	private var bounds: MeshBounds? = null
 
 	/**
-	 * The world bounds of everything [partId] holds at [pose] (see partWorldBounds), measured again only when
-	 * the model, the pose, or the part differs from the last call's.
+	 * The world bounds of everything [partId] holds where [shown] has it (see partWorldBounds), measured again only
+	 * when the model, the pose, the forms, or the part differs from the last call's.  The pose and the forms compare
+	 * by value: each row resolves a placement of its own, and the two hold the same one.
 	 *
 	 * @param PuppetModel model The document model.
-	 * @param Pose pose The shown pose.
+	 * @param ShownPlacement shown Where the rig is shown.
 	 * @param PartId partId The part to measure.
 	 * @return MeshBounds? The bounds, or null when nothing the part holds is on screen.
 	 */
-	fun boundsOf(model: PuppetModel, pose: Pose, partId: PartId): MeshBounds? {
-		if (model === this.model && partId == this.partId && pose == this.pose) {
+	fun boundsOf(model: PuppetModel, shown: ShownPlacement, partId: PartId): MeshBounds? {
+		if (model === this.model && partId == this.partId && shown.pose == pose && shown.forms == forms) {
 			return bounds
 		}
 
-		val measured = partWorldBounds(model, pose, partId)
+		val measured = partWorldBounds(model, shown, partId)
 		this.model = model
-		this.pose = pose
+		pose = shown.pose
+		forms = shown.forms
 		this.partId = partId
 		bounds = measured
 

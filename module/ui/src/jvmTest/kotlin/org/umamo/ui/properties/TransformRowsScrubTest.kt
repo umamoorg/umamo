@@ -55,6 +55,7 @@ import org.umamo.ui.model.LocalEditorSession
 import org.umamo.ui.model.LocalPuppet
 import org.umamo.ui.model.LocalPuppetRenderSync
 import org.umamo.ui.theme.UmamoTheme
+import org.umamo.ui.transform.ShownPlacement
 import org.umamo.ui.transform.drawableWorldTransform
 import org.umamo.ui.viewport.uv.RecordingPuppetRenderSync
 import org.umamo.ui.workspace.operationstrip.LocalOperationStripArea
@@ -544,7 +545,7 @@ class TransformRowsScrubTest {
 	 * @param PuppetModel model The model.
 	 * @return MeshBounds The bounds.
 	 */
-	private fun worldBoundsOf(model: PuppetModel): MeshBounds = drawableWorldTransform(model, emptyMap(), drawableId, EditorMode.Object)!!.bounds
+	private fun worldBoundsOf(model: PuppetModel): MeshBounds = drawableWorldTransform(model, ShownPlacement(emptyMap()), drawableId, EditorMode.Object)!!.bounds
 
 	/**
 	 * The rotation deformer's base angle in [model].
