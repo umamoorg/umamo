@@ -96,7 +96,7 @@ class LatticeMedianDepthTest {
 	 * @return CoveredMedianMove The move.
 	 */
 	private fun moveOf(session: EditorSession): CoveredMedianMove {
-		val stage = elementEditStageOf(session.mode.value, session.pose.value, session.pendingDeformerForms.value.lattices)
+		val stage = elementEditStageOf(session.mode.value, session.pose.value, session.pendingDeformerForms.value)
 		val selection = session.meshSelection.value
 		val edit = editOwnerGeometries(session.model.value, selection.owners, stage)
 
@@ -142,7 +142,7 @@ class LatticeMedianDepthTest {
 	@Test
 	fun aLiveDepthPreviewMovesTheMedianDepth() {
 		val session = editSession(setOf(0, 1))
-		val stage = elementEditStageOf(session.mode.value, session.pose.value, session.pendingDeformerForms.value.lattices)
+		val stage = elementEditStageOf(session.mode.value, session.pose.value, session.pendingDeformerForms.value)
 		val selection = session.meshSelection.value
 		val edit = editOwnerGeometries(session.model.value, selection.owners, stage)
 		val covered = coveredVerticesOf(selection, edit.map { geometry -> geometry.worldGeometry }, edit.associate { geometry -> geometry.owner to geometry.topology })

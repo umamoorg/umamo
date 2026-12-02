@@ -213,6 +213,8 @@ class ProportionalRows(
  *   read only for a Rotate.
  * @param Boolean                    movesInDepth True when the gesture moved points that carry depth (a lattice's);
  *   read only for a Grab.
+ * @param Boolean                    scalesUniformly True when the gesture moved a whole bone, whose scale is one
+ *   number: the two factors are then one setting shown along both axes; read only for a Scale.
  * @return List The rows, empty for an operator that has none.
  */
 fun transformParameters(
@@ -222,6 +224,7 @@ fun transformParameters(
 	proportional: ProportionalRows?,
 	rotatesInDepth: Boolean = false,
 	movesInDepth: Boolean = false,
+	scalesUniformly: Boolean = false,
 ): List<OperatorParameter> {
 	val rows = ArrayList<OperatorParameter>()
 
@@ -253,7 +256,7 @@ fun transformParameters(
 		}
 
 		MeshOperatorKind.Scale -> {
-			rows.add(scaleRow(TransformParameterKeys.SCALE_X, parameters.factorX, ratioPartnerKey = space.verticalScaleKey))
+			rows.add(scaleRow(TransformParameterKeys.SCALE_X, parameters.factorX, ratioPartnerKey = space.verticalScaleKey, uniformWithPartner = scalesUniformly))
 			rows.add(scaleRow(space.verticalScaleKey, parameters.factorY))
 		}
 
@@ -469,10 +472,20 @@ private fun moveRow(key: String, value: Float): OperatorParameter =
  * @param String key The row's parameter key.
  * @param Float value The row's scale factor.
  * @param String? ratioPartnerKey The key of the row it locks its ratio with, or null.
+ * @param Boolean uniformWithPartner True when the row and its partner are one number.
  * @return OperatorParameter The row.
  */
-private fun scaleRow(key: String, value: Float, ratioPartnerKey: String? = null): OperatorParameter =
-	OperatorParameter.FloatParameter(key, key, value, TRANSFORM_SCALE_MIN, TRANSFORM_SCALE_MAX, TRANSFORM_SCALE_STEP, ratioPartnerKey = ratioPartnerKey)
+private fun scaleRow(key: String, value: Float, ratioPartnerKey: String? = null, uniformWithPartner: Boolean = false): OperatorParameter =
+	OperatorParameter.FloatParameter(
+		key,
+		key,
+		value,
+		TRANSFORM_SCALE_MIN,
+		TRANSFORM_SCALE_MAX,
+		TRANSFORM_SCALE_STEP,
+		ratioPartnerKey = ratioPartnerKey,
+		uniformWithPartner = uniformWithPartner,
+	)
 
 /** The key of the vertical Move row: Z in world space, Y on the page. */
 private val TransformRowSpace.verticalMoveKey: String

@@ -1,9 +1,12 @@
 package org.umamo.ui.workspace.shell
 
 import androidx.compose.ui.input.key.Key
+import org.umamo.edit.EditorSession
+import org.umamo.edit.NoticePlacement
 import org.umamo.edit.SelectionOps
 import org.umamo.edit.TransformAxisConstraint
 import org.umamo.edit.editsElements
+import org.umamo.edit.selectsObjects
 import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.action.KeyChord
 import org.umamo.ui.action.Keymap
@@ -223,14 +226,14 @@ internal fun handleModalKeyLadder(stroke: ShellKeyStroke, state: ShellModalState
 			// during a Pose-mode Rotate the axis it turns about in depth.  This has to live in the
 			// ladder: the modal operator swallows pointer input in the overlay and every other key
 			// here, so the keymap never sees these presses.  The session no-ops for any other Rotate
-			// (only the view axis - nothing to lock).
+			// (only the view axis - nothing to lock), and refuses a whole bone's Scale, which is said here.
 			stroke.isDown && stroke.key == Key.X && editorSession?.activeOperator != null -> {
-				editorSession.toggleAxisConstraint(TransformAxisConstraint.AxisX)
+				toggleAxisLock(editorSession, TransformAxisConstraint.AxisX)
 				true
 			}
 
 			stroke.isDown && stroke.key == Key.Z && editorSession?.activeOperator != null -> {
-				editorSession.toggleAxisConstraint(TransformAxisConstraint.AxisZ)
+				toggleAxisLock(editorSession, TransformAxisConstraint.AxisZ)
 				true
 			}
 
@@ -312,21 +315,22 @@ internal fun handleModalKeyLadder(stroke: ShellKeyStroke, state: ShellModalState
 				true
 			}
 
-			// In Edit and Pose mode, Escape abandons an in-flight non-armed box drag (armed tools and the
-			// zoom region are handled above); the overlay clears its rubber-band on the signal.
-			// Blender-parity: with nothing in flight this is a harmless no-op that consumes Escape and
-			// never clears selection.
-			isEscapeDown && editorSession?.mode?.value?.editsElements == true -> {
+			// While elements are edited (Edit mode, and Pose mode over a lattice), Escape abandons an in-flight
+			// non-armed box drag (armed tools and the zoom region are handled above); the overlay clears its
+			// rubber-band on the signal.  Blender-parity: with nothing in flight this is a harmless no-op that
+			// consumes Escape and never clears selection.
+			isEscapeDown && editorSession != null && !editorSession.selectsObjects -> {
 				editorSession.requestMeshGestureCancel()
 				true
 			}
 
-			// With no modal open and no drag in flight, Escape clears a non-empty OBJECT selection.  Gated
-			// to Object mode (a null session counts as Object): in Edit and Pose mode the object selection
-			// holds the item being edited, so clearing it here would strand the session on an item nothing
-			// points at, and Blender's Edit mode leaves the selection untouched on Escape.
+			// With no modal open and no drag in flight, Escape clears a non-empty OBJECT selection.  Gated to
+			// where whole objects are what is selected - Object mode, and Pose mode while bones are posed (a
+			// null session counts as Object): while elements are edited the object selection holds the item
+			// being edited, so clearing it here would strand the session on an item nothing points at, and
+			// Blender's Edit mode leaves the selection untouched on Escape.
 			isEscapeDown &&
-				editorSession?.mode?.value?.editsElements != true &&
+				editorSession?.selectsObjects != false &&
 				selection?.selection?.isEmpty == false -> {
 				selection.set(SelectionOps.clear())
 				true
@@ -378,3 +382,20 @@ private fun handleShellKey(stroke: ShellKeyStroke, keymap: Keymap, registry: Com
  */
 private fun isCopyChord(stroke: ShellKeyStroke): Boolean =
 	stroke.key == Key.Copy || (stroke.key == Key.C && (stroke.primaryModifier || stroke.controlKey))
+
+/**
+ * Toggles [axis]'s lock on the operator in flight, saying so near the cursor when the operator refuses one: a Scale of
+ * a whole bone, which scales by one number.
+ *
+ * @param EditorSession session The session with an operator in flight.
+ * @param TransformAxisConstraint axis The axis whose key was pressed.
+ */
+private fun toggleAxisLock(session: EditorSession, axis: TransformAxisConstraint) {
+	if (session.axisLockRefused) {
+		session.emitNotice("notice.transform.boneScaleUniform", NoticePlacement.NearCursor)
+
+		return
+	}
+
+	session.toggleAxisConstraint(axis)
+}

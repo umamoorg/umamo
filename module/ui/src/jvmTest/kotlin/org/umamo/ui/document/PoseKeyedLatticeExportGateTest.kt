@@ -144,7 +144,7 @@ class PoseKeyedLatticeExportGateTest {
 		target: FloatArray,
 		moved: Set<Int>,
 	) {
-		val stage = ElementEditStage.Posed(session.pose.value, session.pendingDeformerForms.value.lattices)
+		val stage = ElementEditStage.Posed(session.pose.value, session.pendingDeformerForms.value)
 		val forms = posedLatticeForms(session.model.value, stage, mapOf(warpId to target), mapOf(warpId to moved))
 		assertTrue(warpId in forms, "${warpId.raw} lowered")
 		session.commitPendingDeformerForms(DeformerChange.PoseLattice(listOf(warpId), ElementEditKind.Grab), DeformerFormOverrides(lattices = forms))

@@ -19,6 +19,7 @@ import org.umamo.render.puppet.DirectMeshOverlay
 import org.umamo.render.puppet.MeshOverlay
 import org.umamo.render.puppet.MeshOverlayPalette
 import org.umamo.render.puppet.ModelUpdateKind
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
@@ -188,12 +189,12 @@ class OffscreenPuppetService(
 
 	override fun setDeformerHover(areaId: String, deformerId: DeformerId?) = registry.setDeformerHover(areaId, deformerId)
 
-	override fun setLatticePreview(overrides: Map<DeformerId, WarpLatticeForm>) {
-		liveParams.latticePreview = overrides
+	override fun setPosePreview(forms: DeformerFormOverrides) {
+		liveParams.formPreview = forms
 	}
 
-	override fun setLatticeOverrides(overrides: Map<DeformerId, WarpLatticeForm>) {
-		liveParams.latticeOverrides = overrides
+	override fun setPoseOverrides(forms: DeformerFormOverrides) {
+		liveParams.formOverrides = forms
 	}
 
 	override fun setEditDirectOverlay(overlay: DirectMeshOverlay?) = inputs.setEditDirectOverlay(overlay)

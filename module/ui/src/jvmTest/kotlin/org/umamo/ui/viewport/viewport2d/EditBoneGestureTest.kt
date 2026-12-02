@@ -1,0 +1,307 @@
+package org.umamo.ui.viewport.viewport2d
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.MouseButton
+import androidx.compose.ui.test.v2.runComposeUiTest
+import org.umamo.edit.ActiveMeshElement
+import org.umamo.edit.BONE_HEAD_VERTEX
+import org.umamo.edit.BONE_TAIL_VERTEX
+import org.umamo.edit.EditorMode
+import org.umamo.edit.EditorSession
+import org.umamo.edit.MeshElement
+import org.umamo.edit.MeshOperatorKind
+import org.umamo.edit.OperatorParameter
+import org.umamo.edit.Selection
+import org.umamo.edit.SelectionTarget
+import org.umamo.edit.SnapKind
+import org.umamo.edit.TransformPivotMode
+import org.umamo.edit.selectAllMeshElements
+import org.umamo.edit.transform.TransformParameterKeys
+import org.umamo.edit.transform.beginMeshOperator
+import org.umamo.edit.withParameter
+import org.umamo.render.eval.bonePoseAt
+import org.umamo.runtime.keyform.withPivotsShifted
+import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerId
+import org.umamo.runtime.model.ElementOwner
+import org.umamo.runtime.model.RotationPivotForm
+import org.umamo.ui.assertArrayNear
+import org.umamo.ui.transform.MedianCoordinate
+import org.umamo.ui.transform.captureDrawableWorlds
+import org.umamo.ui.transform.coveredMedianMove
+import org.umamo.ui.transform.moveCoveredMedianAdjustable
+import org.umamo.ui.viewport.gizmo.LEFT_AREA
+import org.umamo.ui.viewport.gizmo.clickIn
+import org.umamo.ui.viewport.gizmo.dragIn
+import org.umamo.ui.viewport.gizmo.moveIn
+import org.umamo.ui.viewport.gizmo.withKeyHeld
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+
+/**
+ * Pins Edit mode over a bone, driven through the real element overlay: a click takes its head or its tail and a click
+ * on its kite takes both; a drag moves the cage alone, with no model push, and lands as one "Move Bone Points" step
+ * with the art and the bone under it where they were; a tail scaled about its head is the length alone, and both
+ * points turned about it are the base angle; the box, Select All, the snaps, and a typed median reach the two points
+ * as they reach a lattice's; and a cancel or leaving the mode drops the drag.
+ *
+ * The rig's root bone rests with its head on world (10, -10) and its tail twenty above it on (10, 10); a bone of
+ * length ten sits on its tail, and a quad of art hangs under it.
+ */
+@OptIn(ExperimentalTestApi::class)
+class EditBoneGestureTest {
+	private val turn = SelectionTarget.Deformer(LATTICE_RIG_TURN)
+	private val owner: ElementOwner = ElementOwner.Bone(LATTICE_RIG_TURN)
+	private val head: MeshElement = MeshElement.Vertex(BONE_HEAD_VERTEX)
+	private val tail: MeshElement = MeshElement.Vertex(BONE_TAIL_VERTEX)
+
+	/** Where the bone's head, its tail, and the middle of its kite are on the rig's screen. */
+	private val headPoint = rigScreenOf(10f, -10f)
+	private val tailPoint = rigScreenOf(10f, 10f)
+	private val bodyPoint = rigScreenOf(10f, 0f)
+
+	/** Where the pointer rests before a gesture latches, and forty pixels right of it: ten world units. */
+	private val gestureStart = Offset(260f, 200f)
+	private val tenUnitsRight = Offset(300f, 200f)
+
+	private val tolerance = 2e-3f
+
+	/**
+	 * A session over the lattice rig's bone chain, its root bone moved to rest on world (10, -10), after Tab on that
+	 * bone, with [elements] of it selected, the last active.
+	 *
+	 * @param List<MeshElement> elements The points to select.
+	 * @return EditorSession The session, in Edit mode over the bone.
+	 */
+	private fun boneEditSession(elements: List<MeshElement> = emptyList()): EditorSession {
+		val rig = latticeRigModelWithBoneChain()
+		val session = EditorSession(rig.copy(deformers = rig.deformers.map { deformer -> if (deformer.id == LATTICE_RIG_TURN) (deformer as Deformer.Rotation).withPivotsShifted(10f, 10f) else deformer }))
+		session.setSelection(Selection(setOf(turn), turn))
+		session.setMode(EditorMode.Edit)
+		assertEquals(EditorMode.Edit, session.mode.value)
+		assertTrue(session.meshSelection.value.editsBones, "Tab on a bone edits its points")
+
+		if (elements.isNotEmpty()) {
+			session.setMeshSelection(session.meshSelection.value.copy(elementsByOwner = mapOf(owner to elements.toSet()), activeElement = ActiveMeshElement(owner, elements.last())))
+		}
+
+		return session
+	}
+
+	/**
+	 * Latches [kind] in the left area and drags it ten world units right, through a point on the way: a Rotate
+	 * measures its angle from one pointer sample to the next, so it needs two.
+	 *
+	 * @param EditorSession session The session.
+	 * @param MeshOperatorKind kind The operator.
+	 */
+	private fun ComposeUiTest.dragTenUnitsRight(session: EditorSession, kind: MeshOperatorKind) {
+		moveIn(LEFT_AREA, listOf(gestureStart))
+		session.beginMeshOperator(kind, LEFT_AREA)
+		waitForIdle()
+		moveIn(LEFT_AREA, listOf(Offset((gestureStart.x + tenUnitsRight.x) / 2f, gestureStart.y), tenUnitsRight))
+	}
+
+	private fun bone(session: EditorSession, boneId: DeformerId = LATTICE_RIG_TURN): Deformer.Rotation = session.model.value.deformerById.getValue(boneId) as Deformer.Rotation
+
+	private fun keyed(session: EditorSession): List<RotationPivotForm> = assertNotNull(bone(session).geometryGrid).cells.map { cell -> cell.form }
+
+	/**
+	 * A bone's head, then tail, in world space at rest.
+	 *
+	 * @param EditorSession session The session.
+	 * @param DeformerId boneId The bone.
+	 * @return FloatArray The head's x and z, then the tail's.
+	 */
+	private fun atRest(session: EditorSession, boneId: DeformerId = LATTICE_RIG_TURN): FloatArray {
+		val pose = assertNotNull(bonePoseAt(session.model.value, emptyMap(), boneId), "$boneId is drawn at rest")
+
+		return floatArrayOf(pose.headWorldX, pose.headWorldZ, pose.tailWorldX, pose.tailWorldZ)
+	}
+
+	private fun heldArtAtRest(session: EditorSession): FloatArray = captureDrawableWorlds(session.model.value, emptyMap(), listOf(LATTICE_RIG_HELD_ART)).single().world
+
+	private fun selected(session: EditorSession): Set<MeshElement> = session.meshSelection.value.elementsOf(owner)
+
+	@Test
+	fun aClickTakesAPointAndAClickOnTheKiteTakesBoth() =
+		runComposeUiTest {
+			val fixture = mountGizmoOverlays(boneEditSession())
+			val session = fixture.session
+
+			clickIn(LEFT_AREA, tailPoint)
+			assertEquals(setOf(tail), selected(session), "the tail")
+
+			clickIn(LEFT_AREA, headPoint)
+			assertEquals(setOf(head), selected(session), "the head")
+
+			clickIn(LEFT_AREA, bodyPoint)
+			assertEquals(setOf(head, tail), selected(session), "the kite between them takes the whole bone")
+			assertEquals(tail, session.meshSelection.value.activeElement?.element, "with its tail active")
+
+			withKeyHeld(LEFT_AREA, Key.ShiftLeft) { clickIn(LEFT_AREA, bodyPoint) }
+			assertTrue(selected(session).isEmpty(), "a Shift-click on the kite of a whole selected bone deselects it")
+
+			withKeyHeld(LEFT_AREA, Key.ShiftLeft) { clickIn(LEFT_AREA, headPoint) }
+			withKeyHeld(LEFT_AREA, Key.ShiftLeft) { clickIn(LEFT_AREA, bodyPoint) }
+			assertEquals(setOf(head, tail), selected(session), "and on a half selected one takes the rest")
+
+			clickIn(LEFT_AREA, Offset(60f, 250f))
+			assertTrue(selected(session).isEmpty(), "a click on nothing clears")
+		}
+
+	@Test
+	fun theBoxAndSelectAllReachBothPoints() =
+		runComposeUiTest {
+			val fixture = mountGizmoOverlays(boneEditSession())
+			val session = fixture.session
+
+			dragIn(LEFT_AREA, Offset(tailPoint.x - 15f, tailPoint.y - 15f), listOf(Offset(tailPoint.x + 15f, tailPoint.y + 15f)))
+			assertEquals(setOf(tail), selected(session), "a box round the tail")
+
+			session.selectAllMeshElements()
+			assertEquals(setOf(head, tail), selected(session), "Select All")
+		}
+
+	@Test
+	fun aGrabOfTheTailMovesTheCageAloneAndLandsWithTheArtInPlace() =
+		runComposeUiTest {
+			val fixture = mountGizmoOverlays(boneEditSession(listOf(tail)))
+			val session = fixture.session
+			val artBefore = heldArtAtRest(session)
+			val tipBefore = atRest(session, LATTICE_RIG_TIP)
+			val stepsBefore = session.historyView.value.steps.size
+			val pushesBefore = fixture.service.pushedModels.size
+
+			dragTenUnitsRight(session, MeshOperatorKind.Grab)
+
+			assertEquals(pushesBefore, fixture.service.pushedModels.size, "a bone drag pushes no model: the art stays put")
+			assertArrayNear(floatArrayOf(10f, -10f, 20f, 10f), assertNotNull(fixture.livePreview.boneWorldByDeformer?.get(LATTICE_RIG_TURN), "the cage follows the drag"), tolerance, "the tail ten units right")
+
+			clickIn(LEFT_AREA, tenUnitsRight)
+
+			assertNull(session.activeMeshOperator.value, "the confirm cleared the operator")
+			assertEquals(stepsBefore + 1, session.historyView.value.steps.size, "one undo step")
+			assertEquals("change.bone.move", session.historyView.value.steps.last().labelKey)
+			assertArrayNear(floatArrayOf(10f, -10f, 20f, 10f), atRest(session), tolerance, "the bone rests from its head to the dragged tail")
+			assertArrayNear(artBefore, heldArtAtRest(session), tolerance, "the art under it rests where it rested")
+			assertArrayNear(tipBefore, atRest(session, LATTICE_RIG_TIP), tolerance, "and so does the bone on it")
+			assertNull(fixture.livePreview.boneWorldByDeformer, "the drag's cage is gone")
+
+			// The strip's Move X reruns the move from the step's base and amends it.
+			val record = assertNotNull(session.adjustableOperation.value)
+			val row = record.parameters.first { parameter -> parameter.key == TransformParameterKeys.MOVE_X } as OperatorParameter.FloatParameter
+			session.adjustLastOperation(record.parameters.withParameter(TransformParameterKeys.MOVE_X, row.copy(value = 4f)), adjustedKey = TransformParameterKeys.MOVE_X)
+			assertArrayNear(floatArrayOf(10f, -10f, 14f, 10f), atRest(session), tolerance, "the rerun lands the tail four units right instead")
+			assertArrayNear(artBefore, heldArtAtRest(session), tolerance, "with the art still in place")
+			assertEquals(stepsBefore + 1, session.historyView.value.steps.size, "amending the same step")
+			assertTrue(record.parameters.none { parameter -> parameter.key == TransformParameterKeys.PROPORTIONAL }, "a bone's points take no proportional halo")
+
+			session.undo()
+			assertArrayNear(floatArrayOf(10f, -10f, 10f, 10f), atRest(session), tolerance, "undo puts the tail back")
+		}
+
+	/** Individual Origins pivots a bone's points on its head, so a Scale of the tail is the bone's length. */
+	@Test
+	fun aScaleOfTheTailAboutItsHeadIsTheLengthAlone() =
+		runComposeUiTest {
+			val fixture = mountGizmoOverlays(boneEditSession(listOf(tail)))
+			val session = fixture.session
+			session.setPivotMode(TransformPivotMode.IndividualOrigins)
+			val tipBefore = bone(session, LATTICE_RIG_TIP)
+
+			dragTenUnitsRight(session, MeshOperatorKind.Scale)
+			clickIn(LEFT_AREA, tenUnitsRight)
+
+			assertEquals("change.bone.scale", session.historyView.value.steps.last().labelKey)
+			assertNotEquals(20f, bone(session).length, "the drag changed the length")
+			assertEquals(0f, bone(session).baseAngle, "and turned nothing")
+			assertEquals(listOf(1f, 1f), keyed(session).map { pivot -> pivot.scale }, "and no key's scale")
+			assertEquals(listOf(10f, 10f), keyed(session).map { pivot -> pivot.originX }, "with the head where it was")
+			assertEquals(10f, atRest(session)[2], tolerance, "the tail still straight above the head")
+			assertSame(tipBefore, bone(session, LATTICE_RIG_TIP), "a longer bone is the same space, so the bone on it is not rewritten")
+		}
+
+	@Test
+	fun aRotateOfBothPointsAboutIndividualOriginsTurnsTheBoneAboutItsHead() =
+		runComposeUiTest {
+			val fixture = mountGizmoOverlays(boneEditSession(listOf(head, tail)))
+			val session = fixture.session
+			session.setPivotMode(TransformPivotMode.IndividualOrigins)
+			val artBefore = heldArtAtRest(session)
+
+			dragTenUnitsRight(session, MeshOperatorKind.Rotate)
+			clickIn(LEFT_AREA, tenUnitsRight)
+
+			assertEquals("change.bone.rotate", session.historyView.value.steps.last().labelKey)
+			assertNotEquals(0f, bone(session).baseAngle, "the drag turned the bone")
+			assertEquals(10f, atRest(session)[0], tolerance, "about its head, which stays")
+			assertEquals(-10f, atRest(session)[1], tolerance)
+			assertEquals(20f, bone(session).length, 1e-3f, "at the length it had")
+			assertArrayNear(artBefore, heldArtAtRest(session), tolerance, "and the art under it rests where it rested")
+		}
+
+	@Test
+	fun aSnapAndATypedMedianLandAsEditsOfTheRest() =
+		runComposeUiTest {
+			val fixture = mountGizmoOverlays(boneEditSession(listOf(tail)))
+			val session = fixture.session
+			session.setCursor2d(30f, 5f)
+
+			session.requestSnap(SnapKind.SelectionToCursor, LEFT_AREA)
+			waitForIdle()
+
+			assertArrayNear(floatArrayOf(10f, -10f, 30f, 5f), atRest(session), tolerance, "the tail is on the cursor")
+			assertEquals("change.bone.move", session.historyView.value.steps.last().labelKey)
+
+			val owners = editOwnerGeometries(session.model.value, session.meshSelection.value.owners)
+			val move =
+				assertNotNull(coveredMedianMove(session.meshSelection.value, owners.map { geometry -> geometry.worldGeometry }, owners.associate { geometry -> geometry.owner to geometry.topology }))
+			session.moveCoveredMedianAdjustable(move, MedianCoordinate.X, 18f, LEFT_AREA)
+
+			assertEquals(18f, atRest(session)[2], tolerance, "the typed median lands the tail")
+			assertEquals("change.bone.move", session.historyView.value.steps.last().labelKey)
+		}
+
+	@Test
+	fun aRightClickCancelsAndPutsTheCageBack() =
+		runComposeUiTest {
+			val fixture = mountGizmoOverlays(boneEditSession(listOf(tail)))
+			val session = fixture.session
+			val before = session.model.value
+			val stepsBefore = session.historyView.value.steps.size
+
+			dragTenUnitsRight(session, MeshOperatorKind.Grab)
+			assertNotNull(fixture.livePreview.boneWorldByDeformer)
+			clickIn(LEFT_AREA, tenUnitsRight, MouseButton.Secondary)
+
+			assertNull(session.activeMeshOperator.value)
+			assertSame(before, session.model.value, "nothing committed")
+			assertEquals(stepsBefore, session.historyView.value.steps.size)
+			assertNull(fixture.livePreview.boneWorldByDeformer, "the cage is back on the rest")
+		}
+
+	@Test
+	fun leavingEditModeMidGestureDropsIt() =
+		runComposeUiTest {
+			val fixture = mountGizmoOverlays(boneEditSession(listOf(tail)))
+			val session = fixture.session
+			val before = session.model.value
+
+			dragTenUnitsRight(session, MeshOperatorKind.Grab)
+			session.toggleEditMode()
+			waitForIdle()
+
+			assertNull(session.activeMeshOperator.value)
+			assertSame(before, session.model.value, "an abandoned drag lands nothing")
+			assertNull(fixture.livePreview.boneWorldByDeformer)
+		}
+}

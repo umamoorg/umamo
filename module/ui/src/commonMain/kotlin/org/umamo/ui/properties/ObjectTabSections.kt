@@ -9,12 +9,10 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
-import org.umamo.edit.Pose
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.property.previewDeformerBaseAngle
 import org.umamo.edit.property.setDeformerBaseAngle
 import org.umamo.edit.relation.RelationSlot
-import org.umamo.edit.shownPose
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
@@ -24,6 +22,7 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.ui.kit.field.AspectLockFieldPair
 import org.umamo.ui.kit.field.NumberField
 import org.umamo.ui.kit.field.PropertyFieldRow
+import org.umamo.ui.model.rememberShownPlacement
 import org.umamo.ui.resources.*
 import org.umamo.ui.transform.ItemWorldTransform
 import org.umamo.ui.transform.drawableWorldTransform
@@ -198,19 +197,19 @@ private fun rememberRowMode(context: PropertyContext): EditorMode = context.sess
  * One of a drawable's two Transform rows - Position X/Z, or Size X/Z with its aspect lock - over its art's world box
  * ([TransformRows]).  A drawable without a mesh has no rows.
  *
- * @param PropertyContext context The row's context (its session supplies the live pose and mode).
+ * @param PropertyContext context The row's context (its session supplies what is shown and the mode).
  * @param DrawableId drawableId The shown drawable.
  * @param Boolean showSize False for the Position pair, true for the Size pair.
  */
 @Composable
 private fun DrawableTransformRows(context: PropertyContext, drawableId: DrawableId, showSize: Boolean) {
-	val shownPose = rememberShownPose(context)
+	val shown = rememberShownPlacement(context.session, context.puppet)
 	val mode = rememberRowMode(context)
 	// Keyed, because this is a full posed evaluation of the drawable's deformer chain - not something to
 	// redo when an unrelated recomposition happens to sweep the panel.  (Both Transform rows still evaluate
-	// once each when the model or pose genuinely changes; sharing one evaluation across them would mean
+	// once each when the model or what is shown genuinely changes; sharing one evaluation across them would mean
 	// merging them into a single row and giving up per-row search.)
-	val transform = remember(context.puppet, shownPose, mode, drawableId) { drawableWorldTransform(context.puppet, shownPose, drawableId, mode) } ?: return
+	val transform = remember(context.puppet, shown, mode, drawableId) { drawableWorldTransform(context.puppet, shown, drawableId, mode) } ?: return
 	val writes =
 		remember(drawableId) {
 			TransformRowWrites(
@@ -229,15 +228,15 @@ private fun DrawableTransformRows(context: PropertyContext, drawableId: Drawable
  * whole, every form it carries, so its art follows.  When the pose does not draw the warp there is no box: the
  * Position row shows one note for the pair.
  *
- * @param PropertyContext context The row's context (its session supplies the live pose and mode).
+ * @param PropertyContext context The row's context (its session supplies what is shown and the mode).
  * @param DeformerId deformerId The shown warp.
  * @param Boolean showSize False for the Position pair, true for the Size pair.
  */
 @Composable
 private fun WarpTransformRows(context: PropertyContext, deformerId: DeformerId, showSize: Boolean) {
-	val shownPose = rememberShownPose(context)
+	val shown = rememberShownPlacement(context.session, context.puppet)
 	val mode = rememberRowMode(context)
-	val transform = remember(context.puppet, shownPose, mode, deformerId) { warpWorldTransform(context.puppet, shownPose, deformerId, mode) }
+	val transform = remember(context.puppet, shown, mode, deformerId) { warpWorldTransform(context.puppet, shown, deformerId, mode) }
 
 	if (transform == null) {
 		// One note for the pair of rows, not one each.
@@ -265,8 +264,9 @@ private fun WarpTransformRows(context: PropertyContext, deformerId: DeformerId, 
  * One of an item's two Transform rows - Position X/Z, or Size X/Z with its aspect lock - over its world box: the rows
  * a drawable and a warp share.
  *
- * The caller resolves the box in the composition at the shown pose, so the fields follow a pose scrub and a mode
- * switch; the section's rows() lambda cannot, since it is not composable and re-runs only when the model changes.  A
+ * The caller resolves the box in the composition where the viewport shows the item, so the fields follow a pose
+ * scrub, an unkeyed pose, and a mode switch; the section's rows() lambda cannot, since it is not composable and
+ * re-runs only when the model changes.  A
  * scrub previews through the row's [FieldScrubPreview], and the commit registers the operation strip the way the
  * viewport's G / S do (see TransformRowAdjust.kt).
  *
@@ -331,24 +331,6 @@ private fun TransformRows(
 			onScrubCancel = { scrub.end() },
 		)
 	}
-}
-
-/**
- * The pose the Transform rows measure at: the rig's pose, or the rest pose while Edit mode pins it
- * (EditorMode.shownPose), which is what the viewport draws.  Collected, not read: the pose and the mode change
- * without the model changing, and both move what the rows show - the pose their numbers (and a drawable's
- * disabled state), the mode whether that pose is pinned to rest.
- *
- * @param PropertyContext context The row's context (its session supplies the live pose and mode).
- * @return Pose The shown pose; the rest pose with no session.
- */
-@Composable
-internal fun rememberShownPose(context: PropertyContext): Pose {
-	val session = context.session
-	val pose: Pose = session?.pose?.collectAsState()?.value ?: emptyMap()
-	val mode: EditorMode = session?.mode?.collectAsState()?.value ?: EditorMode.Object
-
-	return remember(context.puppet, pose, mode) { mode.shownPose(context.puppet, pose) }
 }
 
 /**

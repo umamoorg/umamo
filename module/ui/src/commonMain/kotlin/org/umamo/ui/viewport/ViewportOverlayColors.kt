@@ -50,6 +50,7 @@ internal object ViewportColorSettings {
 	const val BONE_IDLE_KEY = "viewport.deformer.boneIdle"
 	const val BONE_SELECTED_KEY = "viewport.deformer.boneSelected"
 	const val BONE_ACTIVE_KEY = "viewport.deformer.boneActive"
+	const val BONE_PENDING_KEY = "viewport.deformer.bonePending"
 	const val BONE_HOVER_KEY = "viewport.deformer.boneHover"
 
 	const val VERTEX_IDLE_DEFAULT = "#FFFF00EC"
@@ -73,6 +74,7 @@ internal object ViewportColorSettings {
 	const val BONE_IDLE_DEFAULT = "#80FFFFFF"
 	const val BONE_SELECTED_DEFAULT = SELECTION_HIGHLIGHT_DEFAULT
 	const val BONE_ACTIVE_DEFAULT = ACTIVE_SELECTION_HIGHLIGHT_DEFAULT
+	const val BONE_PENDING_DEFAULT = LATTICE_PENDING_DEFAULT
 	const val BONE_HOVER_DEFAULT = "#FFFF00EC"
 }
 
@@ -103,6 +105,7 @@ internal object ViewportColorSettings {
  * @property Color boneIdle A bone shown only because its area shows every bone.
  * @property Color boneSelected A selected bone.
  * @property Color boneActive The active bone.
+ * @property Color bonePending A bone posed in Pose mode and not yet keyed, whatever its role.
  * @property Color boneHover The bone under the pointer, whatever its role: what a click there takes.
  */
 internal data class ViewportOverlayColors(
@@ -127,6 +130,7 @@ internal data class ViewportOverlayColors(
 	val boneIdle: Color,
 	val boneSelected: Color,
 	val boneActive: Color,
+	val bonePending: Color,
 	val boneHover: Color,
 )
 
@@ -161,6 +165,7 @@ internal fun rememberViewportOverlayColors(): ViewportOverlayColors =
 		boneIdle = settingColor(ViewportColorSettings.BONE_IDLE_KEY, ViewportColorSettings.BONE_IDLE_DEFAULT),
 		boneSelected = settingColor(ViewportColorSettings.BONE_SELECTED_KEY, ViewportColorSettings.BONE_SELECTED_DEFAULT),
 		boneActive = settingColor(ViewportColorSettings.BONE_ACTIVE_KEY, ViewportColorSettings.BONE_ACTIVE_DEFAULT),
+		bonePending = settingColor(ViewportColorSettings.BONE_PENDING_KEY, ViewportColorSettings.BONE_PENDING_DEFAULT),
 		boneHover = settingColor(ViewportColorSettings.BONE_HOVER_KEY, ViewportColorSettings.BONE_HOVER_DEFAULT),
 	)
 
@@ -191,6 +196,7 @@ internal fun ViewportOverlayColors.toMeshOverlayPalette(): MeshOverlayPalette =
 		boneIdle = boneIdle.toOverlayColor(),
 		boneSelected = boneSelected.toOverlayColor(),
 		boneActive = boneActive.toOverlayColor(),
+		bonePending = bonePending.toOverlayColor(),
 		boneHover = boneHover.toOverlayColor(),
 	)
 

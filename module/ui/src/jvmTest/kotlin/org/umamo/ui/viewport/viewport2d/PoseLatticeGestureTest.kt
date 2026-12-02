@@ -18,6 +18,7 @@ import org.umamo.edit.OperatorParameter
 import org.umamo.edit.ParameterChange
 import org.umamo.edit.ParameterSelection
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.SnapKind
 import org.umamo.edit.TransformAxisConstraint
 import org.umamo.edit.keyform.captureKeysOnTracks
 import org.umamo.edit.setMeshSelectMode
@@ -414,7 +415,7 @@ class PoseLatticeGestureTest {
 			val fixture = mountGizmoOverlays(poseSession(points = setOf(3), active = 3))
 			val session = fixture.session
 			val modelBefore = session.model.value
-			val stage = elementEditStageOf(session.mode.value, session.pose.value, session.pendingDeformerForms.value.lattices)
+			val stage = elementEditStageOf(session.mode.value, session.pose.value, session.pendingDeformerForms.value)
 			val owners = editOwnerGeometries(session.model.value, session.meshSelection.value.owners, stage)
 			val move =
 				assertNotNull(
@@ -530,5 +531,32 @@ class PoseLatticeGestureTest {
 
 			assertEquals(selectionBefore, session.selection.value, "an empty click clears the points, never the object selection")
 			assertEquals(listOf(body), session.meshSelection.value.owners)
+		}
+
+	/** In Pose mode a snap is a pose: the point lands on the cursor unkeyed, over what the lattice already holds. */
+	@Test
+	fun aSnapPosesThePointsAndKeepsWhatTheLatticeHolds() =
+		runComposeUiTest {
+			val fixture = mountGizmoOverlays(poseSession(points = setOf(3), active = 3))
+			val session = fixture.session
+			val modelBefore = session.model.value
+			session.setCursor2d(30f, -30f)
+
+			session.requestSnap(SnapKind.SelectionToCursor, LEFT_AREA)
+			waitForIdle()
+
+			assertSame(modelBefore, session.model.value, "a posed snap writes no key")
+			assertEquals("change.pose.move", session.historyView.value.steps.last().labelKey)
+			assertEquals(30f, posedWorld(session, LATTICE_RIG_BODY)[6], 1e-3f, "the point is held on the cursor")
+			assertEquals(-30f, posedWorld(session, LATTICE_RIG_BODY)[7], 1e-3f)
+
+			session.selectLatticePoints(body, setOf(0), 0)
+			session.setCursor2d(-5f, 5f)
+			session.requestSnap(SnapKind.SelectionToCursor, LEFT_AREA)
+			waitForIdle()
+
+			assertSame(modelBefore, session.model.value)
+			assertEquals(-5f, posedWorld(session, LATTICE_RIG_BODY)[0], 1e-3f, "a second snap poses another point")
+			assertEquals(30f, posedWorld(session, LATTICE_RIG_BODY)[6], 1e-3f, "and the first keeps the pose it was given")
 		}
 }

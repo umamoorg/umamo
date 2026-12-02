@@ -119,11 +119,13 @@ sealed interface MeshStyle {
 	data class Lattice(val role: DeformerRole, val pending: Boolean) : MeshStyle
 
 	/**
-	 * A bone in a [MeshOverlayKind.Deformers] overlay: its kite's fill, lines, and dots in its role's color.
+	 * A bone in a [MeshOverlayKind.Deformers] overlay: its kite's fill, lines, and dots in its role's color, or in the
+	 * palette's bone pending color when it is posed in Pose mode and not yet keyed.
 	 *
 	 * @property DeformerRole role The bone's role.
+	 * @property Boolean pending Whether it holds an unkeyed Pose-mode pose.
 	 */
-	data class Bone(val role: DeformerRole) : MeshStyle
+	data class Bone(val role: DeformerRole, val pending: Boolean) : MeshStyle
 }
 
 /**

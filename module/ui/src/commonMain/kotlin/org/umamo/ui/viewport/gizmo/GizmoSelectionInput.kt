@@ -9,10 +9,12 @@ import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.unit.IntSize
 import org.umamo.edit.ActiveSelectTool
 import org.umamo.edit.EditorSession
+import org.umamo.edit.MeshElement
 import org.umamo.edit.MeshSelection
 import org.umamo.edit.MeshSelectionOps
 import org.umamo.edit.MeshTopology
 import org.umamo.render.ViewportCamera
+import org.umamo.runtime.model.ElementOwner
 
 /**
  * The kind of an area-owned select tool, the key of the cancel backstop each overlay runs
@@ -76,12 +78,16 @@ internal fun meshMarquee(
  * @param MarqueeSelectController<MeshSelection> marquee The box machinery the flow rubber-bands through.
  * @param Function geometries The shown meshes' gizmo geometry (the hit-test domain), read per press.
  * @param Function placeCursor Places the space's cursor at a Shift+RightClick, given the unprojected point.
+ * @param Function bodyUnder The owner whose body a press lands on when it hits none of its elements, with the
+ *   elements that press takes, or null where no owner has a body to press: a bone's kite, which takes its head and
+ *   its tail.  A surface whose owners are picked by their elements alone passes none.
  */
 internal class MeshPickController(
 	private val session: EditorSession,
 	marquee: MarqueeSelectController<MeshSelection>,
 	private val geometries: () -> List<GizmoMeshGeometry>,
 	placeCursor: (Float, Float) -> Unit,
+	private val bodyUnder: (Offset, ViewportCamera, IntSize) -> OwnerBodyHit? = { _, _, _ -> null },
 ) {
 	// The box gesture, with the element pick on press and the clear on a sub-threshold click.
 	private val boxFlow =
@@ -116,31 +122,31 @@ internal class MeshPickController(
 	}
 
 	/**
-	 * Selects the element under an un-armed press, per the select mode.
+	 * Selects the element under an un-armed press, per the select mode, or else the owner whose body the press
+	 * lands on ([bodyUnder]), by the elements that takes.
 	 *
 	 * @param PointerEvent event The press (its modifiers pick toggle or replace).
 	 * @param PointerInputChange change The press's change (its position).
 	 * @param ViewportCamera camera The area camera.
 	 * @param IntSize size The area size in pixels.
-	 * @return Boolean True when an element was under the press (then no box starts).
+	 * @return Boolean True when an element or a body was under the press (then no box starts).
 	 */
 	private fun selectUnderPress(event: PointerEvent, change: PointerInputChange, camera: ViewportCamera, size: IntSize): Boolean {
 		val current = session.meshSelection.value
-		val hit = hitTestMeshes(current.selectMode, geometries(), change.position, camera, size) ?: return false
 		val modifiers = event.keyboardModifiers
-		val updated =
-			when {
-				// Shift and Ctrl both toggle membership (Blender-style): a second modified click on a selected
-				// element deselects it.
-				modifiers.isShiftPressed || modifiers.isCtrlPressed || modifiers.isMetaPressed -> {
-					MeshSelectionOps.toggle(current, hit.owner, hit.element)
-				}
+		// Shift and Ctrl both toggle membership (Blender-style): a second modified click on a selected element
+		// deselects it.
+		val toggles = modifiers.isShiftPressed || modifiers.isCtrlPressed || modifiers.isMetaPressed
+		val hit = hitTestMeshes(current.selectMode, geometries(), change.position, camera, size)
 
-				else -> {
-					MeshSelectionOps.replace(current, hit.owner, hit.element)
-				}
-			}
-		session.setMeshSelection(updated)
+		if (hit != null) {
+			session.setMeshSelection(if (toggles) MeshSelectionOps.toggle(current, hit.owner, hit.element) else MeshSelectionOps.replace(current, hit.owner, hit.element))
+
+			return true
+		}
+
+		val body = bodyUnder(change.position, camera, size) ?: return false
+		session.setMeshSelection(if (toggles) MeshSelectionOps.toggleAll(current, body.owner, body.elements) else MeshSelectionOps.replaceAll(current, body.owner, body.elements))
 
 		return true
 	}
@@ -154,6 +160,14 @@ internal class MeshPickController(
 		}
 	}
 }
+
+/**
+ * An owner whose body a press landed on, with the elements that press takes.
+ *
+ * @property ElementOwner owner The owner.
+ * @property List<MeshElement> elements The elements the press takes, in the order that ends on the active one.
+ */
+internal class OwnerBodyHit(val owner: ElementOwner, val elements: List<MeshElement>)
 
 /**
  * Select Linked (Blender's L / Ctrl+L): unions the mesh islands reached from the element under the

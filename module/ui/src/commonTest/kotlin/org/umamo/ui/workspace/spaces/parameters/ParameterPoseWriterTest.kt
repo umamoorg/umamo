@@ -1,5 +1,6 @@
 package org.umamo.ui.workspace.spaces.parameters
 
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.Parameter
 import org.umamo.runtime.model.ParameterId
 import org.umamo.ui.model.LiveParamsHandle
@@ -26,6 +27,7 @@ private sealed interface PoseCall {
 private class RecordingLiveParams(private val calls: MutableList<PoseCall>) : LiveParamsHandle {
 	override val values: Map<ParameterId, Float> = emptyMap()
 	override val observedValues: Map<ParameterId, Float> = emptyMap()
+	override val observedFormPreview: DeformerFormOverrides = DeformerFormOverrides.Empty
 
 	/**
 	 * Records a preview.

@@ -6,6 +6,7 @@ import org.umamo.edit.EditorSession
 import org.umamo.edit.SelectableKind
 import org.umamo.edit.editsElements
 import org.umamo.edit.editsKeys
+import org.umamo.edit.selectsObjects
 import org.umamo.edit.selectsObjectsOf
 import org.umamo.ui.action.Command
 import org.umamo.ui.action.CommandAvailability
@@ -75,10 +76,22 @@ internal class SessionAvailability(private val session: EditorSession?) {
 	val inEditMode = CommandAvailability { session?.mode?.value == EditorMode.Edit }
 
 	/**
-	 * Applies in the modes that edit elements (Edit and Pose), where the session's vertices or lattice points are the
-	 * domain.
+	 * Applies in the modes that edit elements (Edit and Pose), whatever the session holds there: what switches the
+	 * item being edited reads, since it acts while whole bones are posed too.
 	 */
 	val inElementMode = CommandAvailability { session?.mode?.value?.editsElements == true }
+
+	/**
+	 * Applies while elements are what is selected: Edit mode, and Pose mode over a lattice, where the session's
+	 * vertices or lattice points are the domain.  Not while whole bones are posed, which holds no elements.
+	 */
+	val editingElements = CommandAvailability { session?.let { live -> live.mode.value.editsElements && !live.selectsObjects } == true }
+
+	/**
+	 * Applies while the selected elements are a mesh's or a lattice's: the ones that come as points, lines, and
+	 * faces, and that a proportional halo can reach.  Not over bones, which are two points each.
+	 */
+	val editingMeshesOrLattices = CommandAvailability { session?.let { live -> live.mode.value.editsElements && !live.selectsObjects && !live.meshSelection.value.editsBones } == true }
 
 	/** Applies only in Object mode, where whole objects - and the art placements under drawables - are the domain. */
 	val inObjectMode = CommandAvailability { session?.mode?.value == EditorMode.Object }
@@ -96,8 +109,14 @@ internal class SessionAvailability(private val session: EditorSession?) {
 	/** Applies outside Edit mode, which edits the rest state alone: every command that inserts, removes, or moves a key. */
 	val canEditKeys = CommandAvailability { session?.mode?.value?.editsKeys == true }
 
-	/** Applies only in Pose mode, where the posed warps are what a key writes on. */
+	/** Applies only in Pose mode, where the posed deformers are what a key writes on. */
 	val inPoseMode = CommandAvailability { session?.mode?.value == EditorMode.Pose }
+
+	/** Applies in Pose mode while a lattice is posed: its points are the domain. */
+	val posingLattices = CommandAvailability { session?.let { live -> live.mode.value == EditorMode.Pose && !live.selectsObjects } == true }
+
+	/** Applies in Pose mode while whole bones are posed. */
+	val posingBones = CommandAvailability { session?.let { live -> live.mode.value == EditorMode.Pose && live.selectsObjects } == true }
 
 	/** Applies only while a Circle-select brush is live, since the radius steps have nothing to resize otherwise. */
 	val circleToolLive = CommandAvailability { session?.activeSelectTool?.value is ActiveSelectTool.Circle }

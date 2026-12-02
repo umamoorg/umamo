@@ -3,6 +3,7 @@ package org.umamo.render.eval
 import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.BlendShapeBinding
 import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
@@ -77,6 +78,53 @@ class DrawableSpaceResolverTest {
 				assertContentEquals(drawableLocalPosed(rig, pose, drawableId), resolver.localPosed(drawableId), "posed local shape for $drawableId at $pose")
 			}
 		}
+	}
+
+	/**
+	 * A resolver made for named drawables bakes the deformer chains over them and nothing else, and what it answers
+	 * for each is what a resolver over the whole rig answers.
+	 */
+	@Test
+	fun aResolverMadeForNamedDrawablesAgreesWithOneMadeForTheRig() {
+		val rig = model()
+		val everyDrawable = listOf(direct, warpChildA, warpChildB, rotationChild, rangeHiddenChild, orphan, keyed, gridless, unknown)
+		val local = floatArrayOf(0.25f, 0.25f, 0.75f, 0.5f, 0.5f, 0.75f)
+
+		for (pose in listOf(emptyMap(), mapOf(blendParameter to 0.5f), mapOf(toggleParameter to 0.75f))) {
+			val whole = DrawableSpaceResolver(rig, pose)
+
+			for (named in listOf(everyDrawable, listOf(rotationChild), listOf(warpChildA, direct))) {
+				val limited = DrawableSpaceResolver(rig, pose, drawableIds = named)
+
+				for (drawableId in named) {
+					assertContentEquals(whole.mapping(drawableId)?.localToWorld(local), limited.mapping(drawableId)?.localToWorld(local), "world projection for $drawableId at $pose, made for $named")
+					assertContentEquals(whole.localPosed(drawableId), limited.localPosed(drawableId), "posed local shape for $drawableId at $pose")
+				}
+			}
+		}
+
+		assertNull(DrawableSpaceResolver(rig, emptyMap(), drawableIds = listOf(direct)).mapping(rotationChild), "a drawable it was not made for, under a deformer no named one is under, has no world to map through")
+	}
+
+	/** A form standing in for a parent's keys moves what is under it, as the renderer moves it for an unkeyed pose. */
+	@Test
+	fun aFormStandingInForAParentsKeysMovesWhatIsUnderIt() {
+		val rig = model()
+		val local = floatArrayOf(0.25f, 0.25f, 0.75f, 0.5f)
+		val keyed = assertNotNull(DrawableSpaceResolver(rig, emptyMap()).mapping(rotationChild)).localToWorld(local)
+		// The rotation's default key is (5, 5) turned 90 degrees at twice the size: the same turn and size from (15, 2).
+		val forms = DeformerFormOverrides(pivots = mapOf(rotationId to RotationPivotForm(15f, 2f, 90f, 2f)))
+		val posed = assertNotNull(DrawableSpaceResolver(rig, emptyMap(), forms).mapping(rotationChild)).localToWorld(local)
+		val rendered = assertNotNull(drawableSpaceMapping(rig, emptyMap(), rotationChild))
+
+		for (pointIndex in 0 until local.size / 2) {
+			assertEquals(keyed[pointIndex * 2] + 10f, posed[pointIndex * 2], 1e-4f, "point $pointIndex moved 10 right with the pivot")
+			assertEquals(keyed[pointIndex * 2 + 1] + 3f, posed[pointIndex * 2 + 1], 1e-4f, "and 3 up")
+		}
+
+		assertContentEquals(rendered.localToWorld(local), keyed, "with no form it is the keyed place")
+		val sibling = assertNotNull(DrawableSpaceResolver(rig, emptyMap()).mapping(warpChildA)).localToWorld(local)
+		assertContentEquals(sibling, DrawableSpaceResolver(rig, emptyMap(), forms).mapping(warpChildA)?.localToWorld(local), "and what is under another deformer does not move")
 	}
 
 	@Test

@@ -82,20 +82,21 @@ internal fun keyformCommands(
 	fun hoveredSheetArea(): String? = routing.areaOf(SpaceKind.KeyformSheet)
 
 	/**
-	 * One choice of the key-type pie: keys the posed warps' tracks of [kind] at the pose, then closes the pie, so a
-	 * pick from the pie, its digit, the palette, or the viewport's context menu all key alike.
+	 * One choice of the key-type pie: keys the posed deformers' tracks of [kind] at the pose, then closes the pie, so
+	 * a pick from the pie, its digit, the palette, or the viewport's context menu all key alike.
 	 *
 	 * @param String id The command id.
 	 * @param StringResource title The palette title.
-	 * @param StringResource label The choice's label among the key types, where the heading already says Insert Key.
-	 * @param PoseKeyKind kind Which of each posed warp's tracks to key.
+	 * @param StringResource? label The choice's label among the key types, where the heading already says Insert Key;
+	 *   null for a key type the pie does not offer, which the palette and a bound chord still reach.
+	 * @param PoseKeyKind kind Which of each posed deformer's tracks to key.
 	 * @param CommandAvailability available When the choice applies.
 	 * @return Command The command.
 	 */
 	fun poseKeyCommand(
 		id: String,
 		title: StringResource,
-		label: StringResource,
+		label: StringResource?,
 		kind: PoseKeyKind,
 		available: CommandAvailability,
 	): Command =
@@ -103,7 +104,7 @@ internal fun keyformCommands(
 			id,
 			title = title,
 			availability = available,
-			group = CommandFamily.InsertKey,
+			group = CommandFamily.InsertKey.takeIf { label != null },
 			groupLabel = label,
 		) {
 			editorSession?.let { session ->
@@ -156,12 +157,12 @@ internal fun keyformCommands(
 			// Read under Insert Key beside I, so the status bar over a Pose-mode viewport suggests the two as one entry.
 			hint = CommandHint(Res.string.status_bind_insert_key),
 		) {
-			// Opened over a viewport alone: the posed warps it keys are what that viewport shows.
+			// Opened over a viewport alone: the posed deformers it keys are what that viewport shows.
 			if (routing.viewportArea() != null) {
 				editorSession?.openPieMenu(PieMenuKind.InsertKey)
 			}
 		},
-		poseKeyCommand("keyform.insert.lattice", Res.string.cmd_keyform_insert_lattice, Res.string.pie_insert_key_lattice, PoseKeyKind.Lattice, availability.inPoseMode),
+		poseKeyCommand("keyform.insert.lattice", Res.string.cmd_keyform_insert_lattice, Res.string.pie_insert_key_lattice, PoseKeyKind.Lattice, availability.posingLattices),
 		poseKeyCommand("keyform.insert.opacity", Res.string.cmd_keyform_insert_opacity, Res.string.pie_insert_key_opacity, PoseKeyKind.Opacity, availability.inPoseMode),
 		poseKeyCommand(
 			"keyform.insert.colors",
@@ -173,6 +174,9 @@ internal fun keyformCommands(
 			},
 		),
 		poseKeyCommand("keyform.insert.all", Res.string.cmd_keyform_insert_all, Res.string.pie_insert_key_all, PoseKeyKind.All, availability.inPoseMode),
+		// Outside the pie, which offers its four key types whatever is posed: a bone's pivot alone is keyed from the
+		// palette or a bound chord, and plain Insert Key stores it with whatever else the bone holds.
+		poseKeyCommand("keyform.insert.bone", Res.string.cmd_keyform_insert_bone, label = null, PoseKeyKind.Bone, availability.posingBones),
 		Command(
 			"keyform.clearPoseEdits",
 			title = Res.string.cmd_keyform_clear_pose_edits,

@@ -22,8 +22,8 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.channelTrackOf
 import org.umamo.ui.kit.field.KeyedFieldState
 import org.umamo.ui.model.LocalEditorSession
-import org.umamo.ui.model.LocalLiveParams
 import org.umamo.ui.model.LocalPuppet
+import org.umamo.ui.model.rememberShownPose
 
 /*
  * Resolving a properties-panel row's keyed state from the session.
@@ -60,7 +60,7 @@ internal fun keyedFieldStateOf(owner: KeyformOwner, channel: FormChannel): Keyed
 	return keyedFieldStateOf(
 		puppet = puppet,
 		target = KeyableTarget(owner, channel),
-		pose = displayPose(session),
+		pose = rememberShownPose(session, puppet),
 		pendingEdits = pendingEdits,
 	)
 }
@@ -78,26 +78,7 @@ internal fun keyedLatticeStateOf(warp: Deformer.Warp): KeyedFieldState {
 	val session = LocalEditorSession.current ?: return KeyedFieldState.None
 	val shownForms by remember(session) { session.shownPendingDeformerForms }.collectAsState(DeformerFormOverrides.Empty)
 
-	return keyedGridStateOf(puppet, warp.geometryGrid, displayPose(session), warp.id in shownForms.lattices)
-}
-
-/**
- * The pose the Properties panel should resolve against: the LIVE preview pose when a viewport is
- * publishing one, else the session's committed pose.
- *
- * A preview deliberately never touches session.pose (that is what keeps a whole drag to one undo step), so
- * resolving at the committed pose alone would freeze every keyable field and its OnKey/BetweenKeys tint at
- * the gesture-start value while the viewport animated - the exact field/viewport disagreement this resolver
- * exists to prevent.  The observed map is snapshot state, so the reading row recomposes as it moves.
- *
- * @param EditorSession session The open document's session.
- * @return Pose The pose to resolve displayed values at.
- */
-@Composable
-private fun displayPose(session: EditorSession): Pose {
-	val committedPose by remember(session) { session.pose }.collectAsState()
-
-	return LocalLiveParams.current?.observedValues ?: committedPose
+	return keyedGridStateOf(puppet, warp.geometryGrid, rememberShownPose(session, puppet), warp.id in shownForms.lattices)
 }
 
 /**
@@ -119,7 +100,7 @@ internal fun displayedChannelValue(owner: KeyformOwner, channel: FormChannel, st
 	val pendingEdits by remember(session) { session.pendingChannelEdits }.collectAsState()
 	val target = KeyableTarget(owner, channel)
 
-	return pendingEdits[target] ?: puppet.channelValueAt(target, displayPose(session)) ?: stored
+	return pendingEdits[target] ?: puppet.channelValueAt(target, rememberShownPose(session, puppet)) ?: stored
 }
 
 /**

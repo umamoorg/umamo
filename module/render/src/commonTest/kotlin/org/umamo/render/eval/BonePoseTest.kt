@@ -196,6 +196,55 @@ class BonePoseTest {
 		}
 	}
 
+	/**
+	 * A real rig's bones are thousands of units long and thousands from the origin, where two points a unit apart
+	 * differ by a float's last digits: a long bone far out still rests where its head and tail were put.
+	 */
+	@Test
+	fun aLongBoneFarFromTheOriginRestsWhereItWasPut() {
+		val far = boneRigModel().withBone(BONE_RIG_SPINE) { spine -> spine.withPivotsShifted(2900f, 2300f).copy(baseAngle = 187.35f, length = 2274.7f) }
+		val case = Case("a long bone far from the origin", far, emptyMap(), BONE_RIG_SPINE)
+		val bone = assertNotNull(bonePoseAt(case.model, case.pose, case.boneId), case.label)
+		val head = (bone.headWorldX + 15f) to (bone.headWorldZ - 6f)
+		val tail = (bone.tailWorldX + 40f) to (bone.tailWorldZ + 25f)
+
+		assertRestsAt(case, bone.restLandedAt(head.first, head.second, tail.first, tail.second, lengthOf(case)), head, tail, "a head and a tail moved apart")
+	}
+
+	/** An edit writes only what it changed: a tail moved alone leaves the origin's numbers exactly as they are. */
+	@Test
+	fun aHeadLeftWhereItIsKeepsItsOriginExactly() {
+		for (case in cases()) {
+			val bone = assertNotNull(bonePoseAt(case.model, case.pose, case.boneId), case.label)
+			val landing = assertNotNull(bone.restLandedAt(bone.headWorldX, bone.headWorldZ, bone.tailWorldX - 9f, bone.tailWorldZ + 4f, lengthOf(case)), case.label)
+
+			assertEquals(0f, landing.originDeltaX, "${case.label}: the origin's x")
+			assertEquals(0f, landing.originDeltaY, "${case.label}: the origin's y")
+		}
+	}
+
+	/**
+	 * A bone moved whole, its head and its tail by one distance at canvas coordinates in the thousands, keeps its
+	 * length exactly, and its angle too wherever its parent turns it alike at both places.
+	 */
+	@Test
+	fun aBoneMovedWholeKeepsItsLengthAndAngleExactly() {
+		for (case in cases()) {
+			val bone = assertNotNull(bonePoseAt(case.model, case.pose, case.boneId), case.label)
+			val landing =
+				assertNotNull(
+					bone.restLandedAt(bone.headWorldX + 2137.3f, bone.headWorldZ - 1958.7f, bone.tailWorldX + 2137.3f, bone.tailWorldZ - 1958.7f, lengthOf(case)),
+					case.label,
+				)
+
+			assertEquals(lengthOf(case), landing.length, "${case.label}: the length")
+
+			if (!case.label.contains("warp")) {
+				assertEquals(0f, landing.baseAngleDelta, "${case.label}: the base angle")
+			}
+		}
+	}
+
 	@Test
 	fun aTailPulledStraightOutChangesTheLengthAlone() {
 		for (case in cases()) {
@@ -205,9 +254,9 @@ class BonePoseTest {
 			val landing = assertNotNull(bone.restLandedAt(bone.headWorldX, bone.headWorldZ, tailX, tailZ, lengthOf(case)), case.label)
 
 			assertEquals(lengthOf(case) * 2f, landing.length, 1e-2f, "${case.label}: twice as long")
-			assertEquals(0f, landing.baseAngleDelta, 1e-2f, "${case.label}: the base angle holds")
-			assertEquals(0f, landing.originDeltaX, 1e-3f, "${case.label}: the origin holds in x")
-			assertEquals(0f, landing.originDeltaY, 1e-3f, "${case.label}: the origin holds in y")
+			assertEquals(0f, landing.baseAngleDelta, "${case.label}: the base angle holds, to the bit")
+			assertEquals(0f, landing.originDeltaX, "${case.label}: the origin holds in x")
+			assertEquals(0f, landing.originDeltaY, "${case.label}: the origin holds in y")
 		}
 	}
 

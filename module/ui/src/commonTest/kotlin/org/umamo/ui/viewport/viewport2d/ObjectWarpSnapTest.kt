@@ -12,6 +12,7 @@ import org.umamo.runtime.model.WarpLatticeForm
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 /**
  * Pins Object-mode Shift+S over warps: a warp snaps as a whole by its lattice's centroid, the warp inside it
@@ -80,5 +81,24 @@ class ObjectWarpSnapTest {
 		val cursor = assertNotNull(session.cursor2d.value)
 		assertEquals(30f, cursor.worldX, 1e-3f, "the pending lattice sits 10 to the right of the keyed one")
 		assertEquals(-20f, cursor.worldZ, 1e-3f)
+	}
+
+	/**
+	 * A selection snap moves the warp's keys, so the keyed warp is what lands on the target.  A lattice held unkeyed at
+	 * the defaults stood in for keys that have now moved, and is dropped.
+	 */
+	@Test
+	fun aWarpHoldingAnUnkeyedLatticeStillLandsOnTheCursor() {
+		val session = latticeRigSession(listOf(SelectionTarget.Deformer(LATTICE_RIG_BODY)))
+		val shifted = WarpLatticeForm(floatArrayOf(10f, 0f, 50f, 0f, 10f, 40f, 50f, 40f))
+		session.commitPendingDeformerForms(DeformerChange.PoseLattice(listOf(LATTICE_RIG_BODY), ElementEditKind.Grab), DeformerFormOverrides(lattices = mapOf(LATTICE_RIG_BODY to shifted)))
+		session.setCursor2d(100f, -100f)
+
+		handleObjectSnapRequest(session, SnapKind.SelectionToCursor, 1f)
+
+		assertTrue(session.pendingDeformerForms.value.isEmpty, "the held lattice went with the keys it stood in for")
+		val (centerX, centerZ) = centroid(restWorld(session.model.value, LATTICE_RIG_BODY))
+		assertEquals(100f, centerX, 1e-3f, "and the warp is on the cursor")
+		assertEquals(-100f, centerZ, 1e-3f)
 	}
 }

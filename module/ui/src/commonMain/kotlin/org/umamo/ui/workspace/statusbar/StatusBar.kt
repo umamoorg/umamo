@@ -253,7 +253,12 @@ private fun SelectedItemZone() {
 			} else {
 				when (meshSelection.selectMode) {
 					MeshSelectMode.Vertex -> {
-						val label = if (latticeSession) Res.string.status_lattice_points else Res.string.status_mesh_vertices
+						val label =
+							when {
+								latticeSession -> Res.string.status_lattice_points
+								meshSelection.editsBones -> Res.string.status_bone_points
+								else -> Res.string.status_mesh_vertices
+							}
 						stringResource(label, meshSelection.size, sessionTopologies.sumOf { topology -> topology.vertexCount })
 					}
 
