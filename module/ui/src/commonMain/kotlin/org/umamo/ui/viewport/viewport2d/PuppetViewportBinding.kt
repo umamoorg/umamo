@@ -333,7 +333,7 @@ fun rememberPuppetViewportHost(
 			service,
 			session,
 			snapshotFlow { meshOverlaySizes.value },
-			snapshotFlow { livePreviewLink.value?.let { preview -> LatticeDragPreview(preview.latticeWorldByDeformer, preview.latticeFormsByDeformer, preview.latticeDepthByDeformer) } },
+			snapshotFlow { livePreviewLink.value?.let { preview -> CageDragPreview(preview.latticeWorldByDeformer, preview.latticeFormsByDeformer, preview.latticeDepthByDeformer, preview.boneWorldByDeformer) } },
 			snapshotFlow { liveParams.observed },
 		)
 	}

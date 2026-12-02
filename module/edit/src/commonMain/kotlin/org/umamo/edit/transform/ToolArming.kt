@@ -8,6 +8,7 @@ import org.umamo.edit.atlas.placementDragTileIds
 import org.umamo.edit.atlas.placementSelectedTileIds
 import org.umamo.edit.editsElements
 import org.umamo.edit.eligibleTransformTargets
+import org.umamo.edit.mesh.refusesFixedTopology
 import org.umamo.edit.posedBoneTargets
 import org.umamo.edit.selectsObjects
 import org.umamo.runtime.eval.poseValueLookup
@@ -24,7 +25,9 @@ import org.umamo.runtime.eval.poseValueLookup
 /**
  * Latches a modal mesh operator so the gizmo overlay begins the gesture.  A no-op unless a mode that edits elements
  * ([editsElements]) is active with a non-empty selection, so the bound G / S / R commands need no context guard of
- * their own and the keymap stays mode-agnostic.
+ * their own and the keymap stays mode-agnostic.  Over bones a gesture moves the selected heads and tails alone, so it
+ * takes no proportional weights, and a Vertex Slide, which has nothing to slide along but the bone itself, is refused
+ * as a topology edit is ([refusesFixedTopology]).
  *
  * @param MeshOperatorKind kind The operator to begin (Grab / Scale / Rotate).
  * @param String areaId The initiating viewport's area id (only its overlay drives the gesture).
@@ -42,7 +45,13 @@ fun EditorSession.beginMeshOperator(kind: MeshOperatorKind, areaId: String, supp
 		return
 	}
 
-	latches.latchMeshOperator(kind, areaId, suppressProportional, rotatesInDepth = mode.value == EditorMode.Pose)
+	if (kind == MeshOperatorKind.VertexSlide && selection.editsBones) {
+		refusesFixedTopology(selection)
+
+		return
+	}
+
+	latches.latchMeshOperator(kind, areaId, suppressProportional || selection.editsBones, rotatesInDepth = mode.value == EditorMode.Pose)
 }
 
 /**

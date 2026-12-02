@@ -87,6 +87,12 @@ internal class SessionAvailability(private val session: EditorSession?) {
 	 */
 	val editingElements = CommandAvailability { session?.let { live -> live.mode.value.editsElements && !live.selectsObjects } == true }
 
+	/**
+	 * Applies while the selected elements are a mesh's or a lattice's: the ones that come as points, lines, and
+	 * faces, and that a proportional halo can reach.  Not over bones, which are two points each.
+	 */
+	val editingMeshesOrLattices = CommandAvailability { session?.let { live -> live.mode.value.editsElements && !live.selectsObjects && !live.meshSelection.value.editsBones } == true }
+
 	/** Applies only in Object mode, where whole objects - and the art placements under drawables - are the domain. */
 	val inObjectMode = CommandAvailability { session?.mode?.value == EditorMode.Object }
 

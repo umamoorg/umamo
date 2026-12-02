@@ -386,6 +386,28 @@ sealed interface DeformerChange : Change {
 	}
 
 	/**
+	 * Edits one or more bones' rest (a finished Edit-mode G / S / R over their heads and tails): each bone's head,
+	 * base angle, and length change so it rests where its points were put, and what is under it is re-expressed so it
+	 * rests where it rested.  Labelled by the operator, like a lattice reshape.
+	 *
+	 * @property List<DeformerId> deformerIds The edited bones.
+	 * @property ElementEditKind kind What moved their points.
+	 */
+	data class ReshapeBone(val deformerIds: List<DeformerId>, val kind: ElementEditKind) : DeformerChange {
+		override val undoability: Undoability = Undoability.Undoable
+		override val labelKey: String =
+			when (kind) {
+				// A bone takes no Vertex Slide and no To Shape, so either could only arrive through a future caller,
+				// where reading as a plain move is the honest label.
+				ElementEditKind.Grab, ElementEditKind.VertexSlide, ElementEditKind.ToShape -> "change.bone.move"
+
+				ElementEditKind.Scale -> "change.bone.scale"
+
+				ElementEditKind.Rotate -> "change.bone.rotate"
+			}
+	}
+
+	/**
 	 * Creates a warp around the selection (Create Warp Deformer): the warp is born with one keyform holding a lattice
 	 * over the selection's bounds plus a margin, and the wrapped items are re-parented under it, kept where they rest.
 	 *

@@ -1,5 +1,6 @@
 package org.umamo.edit
 
+import org.umamo.runtime.eval.boneDrawnAt
 import org.umamo.runtime.eval.defaultValueLookup
 import org.umamo.runtime.eval.poseValueLookup
 import org.umamo.runtime.eval.warpDrawnAt
@@ -88,8 +89,8 @@ internal fun SessionViewState.fittedTo(model: PuppetModel): SessionViewState {
 }
 
 /**
- * The owners an Edit- or Pose-mode session opens on, and which of them is active: drawables' meshes, or warps'
- * lattices, never both (Edit mode edits the active item's kind).
+ * The owners an Edit- or Pose-mode session opens on, and which of them is active: drawables' meshes, warps'
+ * lattices, or bones, never two kinds at once (Edit mode edits the active item's kind).
  *
  * @property List<ElementOwner> owners The session's owners.
  * @property ElementOwner activeOwner The active owner.
@@ -154,8 +155,8 @@ internal sealed interface EditEntry {
 
 /**
  * What entering Edit mode opens on, by the active item's kind (Blender's rule): the selected warps Edit mode can
- * shape ([hasRestLattice]) when a warp is active, else the selected mesh-carrying drawables, else a fallback owner
- * the entry selects ([EditSeed.fallback]), or a refusal.
+ * shape ([hasRestLattice]) when a warp is active, the selected bones the default pose draws when a bone is, else the
+ * selected mesh-carrying drawables, else a fallback owner the entry selects ([EditSeed.fallback]), or a refusal.
  *
  * @param PuppetModel model The session's model.
  * @param Selection selection The object selection.
@@ -168,7 +169,13 @@ internal fun editEntryOf(model: PuppetModel, selection: Selection, rememberedOwn
 	if (active is SelectionTarget.Deformer) {
 		when (val deformer = model.deformers.firstOrNull { candidate -> candidate.id == active.id }) {
 			is Deformer.Rotation -> {
-				return EditEntry.Refused("notice.edit.rotationNotEditable")
+				val defaultValueOf = model.defaultValueLookup()
+
+				if (!model.boneDrawnAt(deformer.id, defaultValueOf)) {
+					return EditEntry.Refused(if (deformer.geometryGrid == null) "notice.edit.boneHasNoPivot" else "notice.edit.boneHiddenAtRest")
+				}
+
+				return EditEntry.Opens(EditSeed(selectedBoneOwners(model, selection, defaultValueOf), ElementOwner.Bone(deformer.id), activeSelected = true))
 			}
 
 			is Deformer.Warp -> {
@@ -225,7 +232,7 @@ internal fun poseSeedOf(model: PuppetModel, selection: Selection, rememberedOwne
 	val warps = selectedWarpOwners(model, selection, valueOf)
 
 	if (warps.isNotEmpty()) {
-		val activeWarp = editOwnerOf(selection.active)?.takeIf { owner -> owner in warps }
+		val activeWarp = model.editOwnerOf(selection.active)?.takeIf { owner -> owner in warps }
 
 		return EditSeed(warps, activeWarp ?: warps.first(), activeSelected = activeWarp != null)
 	}
@@ -244,8 +251,9 @@ internal fun poseSeedOf(model: PuppetModel, selection: Selection, rememberedOwne
 }
 
 /**
- * Whether [owner] can join a session in [mode]: in Edit mode a drawable that carries a mesh or a warp with a rest
- * lattice, in Pose mode a warp whose lattice [pose] draws, and nothing in Object mode.
+ * Whether [owner] can join a session in [mode]: in Edit mode a drawable that carries a mesh, a warp with a rest
+ * lattice, or a bone the default pose draws; in Pose mode a warp whose lattice [pose] draws; and nothing in Object
+ * mode.
  *
  * @param PuppetModel model The model.
  * @param ElementOwner owner The owner.
@@ -275,6 +283,20 @@ private fun selectedWarpOwners(model: PuppetModel, selection: Selection, valueOf
 		.map { target -> ElementOwner.Deformer(target.id) }
 
 /**
+ * The selected bones the pose [valueOf] reads draws, as session owners in selection order.
+ *
+ * @param PuppetModel model The model.
+ * @param Selection selection The object selection.
+ * @param Function valueOf Each parameter's value at the pose.
+ * @return List<ElementOwner> The bones.
+ */
+private fun selectedBoneOwners(model: PuppetModel, selection: Selection, valueOf: (ParameterId) -> Float): List<ElementOwner> =
+	selection.targets
+		.filterIsInstance<SelectionTarget.Deformer>()
+		.filter { target -> model.boneDrawnAt(target.id, valueOf) }
+		.map { target -> ElementOwner.Bone(target.id) }
+
+/**
  * Whether [target] names a bone, a rotation deformer the model holds.
  *
  * @param SelectionTarget? target The target, or null.
@@ -283,7 +305,8 @@ private fun selectedWarpOwners(model: PuppetModel, selection: Selection, valueOf
 private fun PuppetModel.isBone(target: SelectionTarget?): Boolean = target is SelectionTarget.Deformer && deformerById[target.id] is Deformer.Rotation
 
 /**
- * Whether Edit mode can open on [owner]: a drawable that carries a mesh, or a warp with a rest lattice.
+ * Whether Edit mode can open on [owner]: a drawable that carries a mesh, a warp with a rest lattice, or a bone the
+ * default pose draws.
  *
  * @param PuppetModel model The model.
  * @param ElementOwner owner The owner.
@@ -293,7 +316,7 @@ private fun isEditableOwner(model: PuppetModel, owner: ElementOwner): Boolean =
 	when (owner) {
 		is ElementOwner.Drawable -> model.meshOf(owner.id) != null
 		is ElementOwner.Deformer -> model.hasRestLattice(owner.id)
-		is ElementOwner.Bone -> false
+		is ElementOwner.Bone -> model.boneDrawnAt(owner.id, model.defaultValueLookup())
 	}
 
 /**
@@ -307,20 +330,22 @@ private fun isEditableOwner(model: PuppetModel, owner: ElementOwner): Boolean =
 internal fun PuppetModel.hasRestLattice(deformerId: DeformerId): Boolean = warpDrawnAt(deformerId, defaultValueLookup())
 
 /**
- * The Edit owner a selection target names: a drawable's mesh or a deformer's lattice, or null for a part.
+ * The Edit owner a selection target names in this model: a drawable's mesh, a warp's lattice, or a bone; null for a
+ * part.  A deformer the model does not hold is read as a warp, which no session then takes.
  *
  * @param SelectionTarget? target The target, or null.
  * @return ElementOwner? Its owner, or null.
  */
-fun editOwnerOf(target: SelectionTarget?): ElementOwner? =
+fun PuppetModel.editOwnerOf(target: SelectionTarget?): ElementOwner? =
 	when (target) {
 		is SelectionTarget.Drawable -> ElementOwner.Drawable(target.id)
-		is SelectionTarget.Deformer -> ElementOwner.Deformer(target.id)
+		is SelectionTarget.Deformer -> if (deformerById[target.id] is Deformer.Rotation) ElementOwner.Bone(target.id) else ElementOwner.Deformer(target.id)
 		is SelectionTarget.Part, null -> null
 	}
 
 /**
- * The selection target naming this Edit owner's item: the drawable, or the warp - the inverse of [editOwnerOf].
+ * The selection target naming this Edit owner's item: the drawable, the warp, or the bone - the inverse of
+ * [editOwnerOf].
  *
  * @return SelectionTarget The target.
  */

@@ -13,7 +13,8 @@ import kotlin.test.assertTrue
 
 /**
  * Where a header shows its element controls (the select-mode buttons, proportional editing): wherever the session
- * selects elements, so not in Object mode and not while bones are posed whole.
+ * selects a mesh's or a lattice's elements, so not in Object mode, not while bones are posed whole, and not while
+ * bones are edited.
  */
 class ElementControlsRuleTest {
 	@Test
@@ -48,5 +49,15 @@ class ElementControlsRuleTest {
 
 		assertEquals(EditorMode.Pose, session.mode.value)
 		assertFalse(showsElementControls(session.mode.value, session.meshSelection.value))
+	}
+
+	@Test
+	fun bonesBeingEditedShowNone() {
+		val session = latticeRigSession(listOf(SelectionTarget.Deformer(LATTICE_RIG_TURN)))
+		session.toggleEditMode()
+
+		assertEquals(EditorMode.Edit, session.mode.value)
+		assertTrue(session.meshSelection.value.editsBones)
+		assertFalse(showsElementControls(session.mode.value, session.meshSelection.value), "a bone is two points: no select mode to choose, no halo to set")
 	}
 }

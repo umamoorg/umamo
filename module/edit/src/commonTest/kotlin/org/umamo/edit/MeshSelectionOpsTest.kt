@@ -465,4 +465,27 @@ class MeshSelectionOpsTest {
 		val absentEntry = MeshSelectionOps.remove(seeded, mapOf(drawableE to vertices(3)))
 		assertSame(keptSet, absentEntry.elementsOf(drawableE), "elements the mesh does not have leave its set as it was")
 	}
+
+	/** A click on an owner's body takes a set of its elements as one: alone when plain, toggled as a set when modified. */
+	@Test
+	fun aBodyClickTakesItsElementsAsOne() {
+		val both = listOf<MeshElement>(MeshElement.Vertex(0), MeshElement.Vertex(1))
+		val elsewhere = MeshSelectionOps.replace(dual, drawableE, MeshElement.Vertex(2))
+
+		val replaced = MeshSelectionOps.replaceAll(elsewhere, drawableD, both)
+		assertEquals(both.toSet(), replaced.elementsOf(drawableD))
+		assertTrue(replaced.elementsOf(drawableE).isEmpty(), "a plain click clears the rest")
+		assertEquals(ActiveMeshElement(drawableD, MeshElement.Vertex(1)), replaced.activeElement, "the last of them is active")
+		assertEquals(drawableD, replaced.activeOwner)
+
+		val half = MeshSelectionOps.replace(dual, drawableD, MeshElement.Vertex(0))
+		val completed = MeshSelectionOps.toggleAll(MeshSelectionOps.add(half, drawableE, MeshElement.Vertex(2)), drawableD, both)
+		assertEquals(both.toSet(), completed.elementsOf(drawableD), "a modified click on a half selected owner takes the rest")
+		assertEquals(setOf<MeshElement>(MeshElement.Vertex(2)), completed.elementsOf(drawableE), "and leaves the other owners alone")
+
+		val removed = MeshSelectionOps.toggleAll(completed, drawableD, both)
+		assertTrue(removed.elementsOf(drawableD).isEmpty(), "and on a whole selected one removes them all")
+		assertEquals(setOf<MeshElement>(MeshElement.Vertex(2)), removed.elementsOf(drawableE))
+		assertNull(removed.activeElement, "the active element went with them")
+	}
 }

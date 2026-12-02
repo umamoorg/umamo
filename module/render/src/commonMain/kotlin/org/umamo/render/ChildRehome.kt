@@ -50,7 +50,23 @@ import kotlin.math.abs
 class RehomedChildren(
 	val drawables: Collection<DrawableId> = emptyList(),
 	val deformers: Collection<DeformerId> = emptyList(),
-)
+) {
+	companion object {
+		/**
+		 * The direct children of deformer [parentId] in [model]: its meshed drawables and the deformers under it.  What
+		 * a change of that deformer's own space - a reshaped lattice, a bone's edited rest - re-expresses.
+		 *
+		 * @param PuppetModel model The model.
+		 * @param DeformerId parentId The deformer whose space changes.
+		 * @return RehomedChildren Its direct children.
+		 */
+		fun directlyUnder(model: PuppetModel, parentId: DeformerId): RehomedChildren =
+			RehomedChildren(
+				drawables = model.drawables.filter { drawable -> drawable.parentDeformerId == parentId && drawable.mesh != null }.map { drawable -> drawable.id },
+				deformers = model.deformers.filter { deformer -> deformer.parent == parentId }.map { deformer -> deformer.id },
+			)
+	}
+}
 
 /**
  * A model whose children have been re-expressed so they rest where they rested, with the children that could not be.

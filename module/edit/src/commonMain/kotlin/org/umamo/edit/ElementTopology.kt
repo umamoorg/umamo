@@ -8,37 +8,52 @@ import org.umamo.runtime.model.WarpLatticeLayout
 import org.umamo.runtime.model.latticeLayout
 import org.umamo.runtime.model.meshOf
 
+
+/** The vertex of a bone's topology that is its head. */
+const val BONE_HEAD_VERTEX = 0
+
+/** The vertex of a bone's topology that is its tail. */
+const val BONE_TAIL_VERTEX = 1
+
 /**
  * The element structure Edit mode selects and transforms over, whatever owns it: how many vertices there are,
  * the faces as rings of vertex indices, and - derived from those rings - the unique edges and each vertex's
  * neighbors.  A drawable's mesh is a triangle topology; a warp's lattice is a quad topology whose faces are its
- * cells, so its edges are the grid lines alone and no cell is ever split by a diagonal.
+ * cells, so its edges are the grid lines alone and no cell is ever split by a diagonal; a bone is its head and its
+ * tail with the one edge between them and no face.
  *
  * Every face has [cornersPerFace] corners, listed around it.  An edge joins consecutive corners of a face (the
  * last back to the first), so a triangle mesh yields exactly the edges and adjacency its triangles always did, in
- * the same order, and a cell yields its four sides.
+ * the same order, and a cell yields its four sides.  [looseEdges] are the edges no face has, listed after those.
  *
  * Immutable; the edges and the adjacency are built on first use, so a query that needs neither pays for neither.
  *
  * @property Int vertexCount How many vertices there are, isolated ones included.
  * @property IntArray faceCorners [cornersPerFace] vertex indices per face, around the face.
  * @property Int cornersPerFace How many corners every face has: 3 for a triangle mesh, 4 for a lattice.
+ * @property IntArray looseEdges Two endpoints per edge that is no face's side, low endpoint first: a bone's one edge.
+ *   Empty for a mesh and a lattice.
  */
 class ElementTopology(
 	val vertexCount: Int,
 	val faceCorners: IntArray,
 	val cornersPerFace: Int,
+	val looseEdges: IntArray = NO_EDGES,
 ) {
 	init {
 		require(cornersPerFace >= 3) { "a face needs at least three corners, got $cornersPerFace" }
 		require(faceCorners.size % cornersPerFace == 0) { "${faceCorners.size} corners do not make whole faces of $cornersPerFace" }
+		require(looseEdges.size % 2 == 0) { "${looseEdges.size} endpoints do not make whole edges" }
 	}
 
 	/** How many faces there are. */
 	val faceCount: Int get() = faceCorners.size / cornersPerFace
 
-	/** The unique edges as endpoint pairs, low endpoint first, in first-encounter order around the faces. */
-	val edgeEndpoints: IntArray by lazy(LazyThreadSafetyMode.PUBLICATION) { ringEdgeEndpoints(faceCorners, cornersPerFace) }
+	/**
+	 * The unique edges as endpoint pairs, low endpoint first: the faces' sides in first-encounter order around the
+	 * faces, then [looseEdges].
+	 */
+	val edgeEndpoints: IntArray by lazy(LazyThreadSafetyMode.PUBLICATION) { ringEdgeEndpoints(faceCorners, cornersPerFace) + looseEdges }
 
 	/** The unique edges, in the order of [edgeEndpoints], so an edge's ordinal means the same in both. */
 	val edges: List<MeshElement.Edge> by lazy(LazyThreadSafetyMode.PUBLICATION) { edgesOf(edgeEndpoints) }
@@ -74,12 +89,19 @@ class ElementTopology(
 	val adjacency: List<IntArray> by lazy(LazyThreadSafetyMode.PUBLICATION) {
 		val neighborSets = List(vertexCount) { HashSet<Int>() }
 
-		forEachRingEdge(faceCorners, cornersPerFace) { vertexA, vertexB ->
+		val join = { vertexA: Int, vertexB: Int ->
 			if (vertexA in 0 until vertexCount && vertexB in 0 until vertexCount && vertexA != vertexB) {
 				neighborSets[vertexA].add(vertexB)
 				neighborSets[vertexB].add(vertexA)
 			}
 		}
+
+		forEachRingEdge(faceCorners, cornersPerFace, join)
+
+		for (edgeIndex in 0 until looseEdges.size / 2) {
+			join(looseEdges[edgeIndex * 2], looseEdges[edgeIndex * 2 + 1])
+		}
+
 		neighborSets.map { neighbors -> neighbors.toIntArray() }
 	}
 
@@ -122,6 +144,12 @@ class ElementTopology(
 	}
 
 	companion object {
+		/** The loose edge list of a topology whose every edge is a face's side. */
+		private val NO_EDGES = IntArray(0)
+
+		/** A bone's topology, the same for every bone. */
+		private val BONE = ElementTopology(2, IntArray(0), 3, intArrayOf(BONE_HEAD_VERTEX, BONE_TAIL_VERTEX))
+
 		/**
 		 * A triangle mesh's topology: three corners per face.
 		 *
@@ -155,6 +183,14 @@ class ElementTopology(
 		 * @return ElementTopology The quad topology.
 		 */
 		fun ofLattice(layout: WarpLatticeLayout): ElementTopology = ElementTopology(layout.pointCount, layout.cellCorners, 4)
+
+		/**
+		 * A bone's topology: its head and its tail ([BONE_HEAD_VERTEX], [BONE_TAIL_VERTEX]), the one edge between them,
+		 * and no face.
+		 *
+		 * @return ElementTopology The topology, one instance for every bone.
+		 */
+		fun ofBone(): ElementTopology = BONE
 
 		/**
 		 * Flat endpoint pairs as boxed edges, in their order, so an edge's ordinal means the same in both.
@@ -215,11 +251,11 @@ class ElementTopology(
 }
 
 /**
- * An Edit owner's topology: a drawable's mesh triangles, or a warp's lattice cells.  Null when the model holds no such
- * owner, a drawable carries no mesh, a deformer is not a warp with a lattice (one keyed at all), or the owner is a
- * bone, which has no elements yet - nothing Edit mode could select on.
+ * An Edit owner's topology: a drawable's mesh triangles, a warp's lattice cells, or a bone's head and tail.  Null when
+ * the model holds no such owner, a drawable carries no mesh, or a deformer is not a warp with a lattice or a bone
+ * with a pivot (one keyed at all) - nothing Edit mode could select on.
  *
- * @param ElementOwner owner The drawable or warp.
+ * @param ElementOwner owner The drawable, warp, or bone.
  * @return ElementTopology? Its topology, or null.
  */
 fun PuppetModel.editTopologyOf(owner: ElementOwner): ElementTopology? =
@@ -234,6 +270,7 @@ fun PuppetModel.editTopologyOf(owner: ElementOwner): ElementTopology? =
 		}
 
 		is ElementOwner.Bone -> {
-			null
+			val bone = deformerById[owner.id] as? Deformer.Rotation
+			bone?.takeIf { candidate -> candidate.geometryGrid != null }?.let { ElementTopology.ofBone() }
 		}
 	}

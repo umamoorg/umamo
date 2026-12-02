@@ -781,7 +781,6 @@
 	<string name="notice_uv_placement_off_page">Penempatan melewati tepi halaman. Bagian yang menjorok keluar dipotong.</string>
 	<string name="notice_uv_placement_pinned">Tile terpilih disematkan. Lepas sematan tile untuk mentransformasinya.</string>
 	<string name="notice_edit_no_editable_geometry">Tidak ada yang dapat diedit: setiap drawable terpilih disembunyikan oleh induknya.</string>
-	<string name="notice_edit_rotation_not_editable">Deformer rotasi belum dapat diedit.</string>
 	<string name="notice_edit_warp_has_no_lattice">Deformer warp ini tidak memiliki lattice untuk diedit.</string>
 	<string name="notice_edit_warp_hidden_at_rest">Deformer warp ini tidak digambar pada pose bawaan, sehingga lattice tidak dapat diedit.</string>
 	<string name="notice_edit_lattice_topology_fixed">Titik lattice dapat dipindahkan, tetapi tidak dapat ditambah, digabungkan, atau dihubungkan. Ubah jumlah baris dan kolomnya sebagai gantinya.</string>
