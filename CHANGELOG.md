@@ -7,6 +7,14 @@ Umamo is early alpha.
 (Unreleased changes)
 
 ### Added
+
+### Changed
+
+### Fixed
+
+## 0.6.0 - 2026-12-03
+
+### Added
 * Format: UMA now stores the depth of each warp lattice point so depth rotations and To Shape build on earlier ones.  CMO3 and MOC3 export flatten it to 2D with an export notice.
 * Internationalization: 简体中文/Simplified Chinese and 繁體中文/Traditional Chinese are now available as partial translations.
 * Internationalization: Bahasa Indonesia/Indonesian are now available thanks to Karkovb and ARS.
@@ -35,6 +43,7 @@ Umamo is early alpha.
 * UI: When opening, saving, importing, or exporting the cursor will now show a busy hourglass.
 
 ### Changed
+* Internationalization: 한국어/Korean translation has been updated.
 * Keyform Sheet: A collapsed group's summary mark is drawn half filled when only some of the keys under it are selected.
 * Keymap: (BREAKING CHANGE) Custom keybindings are now stored per command.  Keybindings customized in 0.5.0 and earlier are reset to the preset and need to be set again.
 * Parameters: Scrubbing a parameter's number field now previews the pose live.
