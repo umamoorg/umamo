@@ -2,11 +2,11 @@ package org.umamo.ui.transform
 
 import org.umamo.edit.EditorSession
 import org.umamo.edit.Pose
+import org.umamo.edit.posesUnder
 import org.umamo.edit.shownPending
 import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.PuppetModel
-import org.umamo.runtime.model.deformerChain
 
 /**
  * Where the viewport shows the rig, for display code to measure an item at: the pose, and the forms that stand in for
@@ -27,23 +27,15 @@ internal class ShownPlacement(
 	val forms: DeformerFormOverrides = heldForms + previewForms
 
 	/**
-	 * Whether an unkeyed pose holds on [deformerId] or on a deformer above it.  What sits under such a deformer is
-	 * posed though every parameter is at its default: the form exists at this pose alone, so a whole-object write
-	 * through it would land somewhere no key describes.  A gesture's preview does not count, since it is the write.
+	 * Whether an unkeyed pose holds on [deformerId] or on a deformer above it, which poses what sits under it though
+	 * every parameter is at its default (the session's rule, DeformerFormOverrides.posesUnder).  A gesture's preview
+	 * does not count, since it is the write.
 	 *
 	 * @param PuppetModel model The model.
 	 * @param DeformerId? deformerId The deformer an item sits under, or null for one under none.
 	 * @return Boolean True when a held form poses what is under [deformerId].
 	 */
-	fun posesUnder(model: PuppetModel, deformerId: DeformerId?): Boolean {
-		if (deformerId == null || heldForms.isEmpty) {
-			return false
-		}
-
-		val held = heldForms.deformerIds
-
-		return model.deformerChain(deformerId).any { deformer -> deformer.id in held }
-	}
+	fun posesUnder(model: PuppetModel, deformerId: DeformerId?): Boolean = heldForms.posesUnder(model, deformerId)
 }
 
 /**

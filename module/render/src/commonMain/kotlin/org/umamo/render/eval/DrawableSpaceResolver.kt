@@ -9,10 +9,10 @@ import org.umamo.runtime.model.PuppetModel
 
 /**
  * Resolves the local<->world mappings and the posed local shapes of MANY drawables at one (model,
- * pose), sharing everything that is a property of the pair rather than of a drawable.  Per drawable the
- * answers are exactly what [drawableSpaceMapping] and [drawableLocalPosed] give: both halves run the same
- * code ([mappingOver], [localPosedOver]) over worlds from the same [buildDeformerWorlds] call, so a batch
- * cannot answer differently from a single call.
+ * pose), sharing everything that is a property of the pair rather than of a drawable.  With no pending forms,
+ * the answers per drawable are exactly what [drawableSpaceMapping] and [drawableLocalPosed] give: both halves
+ * run the same code ([mappingOver], [localPosedOver]) over worlds from the same [buildDeformerWorlds] call, so
+ * a batch cannot answer differently from a single call.
  *
  * One resolver per batch is the whole point.  A loop over the single functions rebakes every deformer
  * world per drawable - 1330 x 623 on modelF, seconds per Edit-mode commit or Object-mode latch over
@@ -57,11 +57,11 @@ class DrawableSpaceResolver(
 	fun drawable(drawableId: DrawableId): Drawable? = drawableById[drawableId]
 
 	/**
-	 * The local<->world mapping for [drawableId] at this pose: what [drawableSpaceMapping] answers.
+	 * The local<->world mapping for [drawableId] at this pose, with the pending forms in place.
 	 *
 	 * @param DrawableId drawableId The drawable to map.
 	 * @return ParentSpaceMapping? The mapping, or null when the drawable is absent or unmappable (a
-	 *   hidden ancestor, or a parent the model does not carry).
+	 *   hidden ancestor, a parent the model does not carry, or a parent outside the chains this resolver bakes).
 	 */
 	fun mapping(drawableId: DrawableId): ParentSpaceMapping? {
 		val drawable = drawableById[drawableId] ?: return null

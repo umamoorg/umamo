@@ -42,9 +42,10 @@ private val ACTIVE_MESH_INFO_MAX_WIDTH = 260.dp
 /**
  * The top-left active-object info chip shared by the 2D viewport and the UV editor: which drawable
  * element clicks and operators land on, or in the 2D viewport which deformer (a lattice being shaped or posed, or
- * the active bone), with its part and its innermost parent deformer.  With none resolved the chip renders nothing, so the hosts need no gate of their own.  Every
- * name is user data, rendered verbatim (never localized) and capped at [ACTIVE_MESH_INFO_MAX_WIDTH] with an
- * ellipsis - draw-only per the HUD contract, so no tooltip carries the full name.
+ * the active bone), with its part and its innermost parent deformer.  With none resolved the chip renders nothing,
+ * so the hosts need no gate of their own.  Every name is user data, rendered verbatim (never localized) and capped
+ * at [ACTIVE_MESH_INFO_MAX_WIDTH] with an ellipsis - draw-only per the HUD contract, so no tooltip carries the full
+ * name.
  *
  * @param EditorSession session The session whose mode, selections, and model resolve the active object.
  * @param Modifier modifier The layout modifier (the host passes a stack fill).

@@ -49,7 +49,7 @@ import org.umamo.ui.viewport.gizmo.TransformGestureFrame
 import org.umamo.ui.viewport.gizmo.gestureParameters
 
 /**
- * The captured state of an in-flight Object-mode transform: the shared [ModalTransformCapture] plus the
+ * The captured state of an in-flight whole-object transform: the shared [ModalTransformCapture] plus the
  * per-drawable [DrawableWorldGeometry] the drive loop needs to invert a transformed world shape back onto the rest
  * arrays.  The geometry is held in a map keyed on the drawable's owner, looked up by
  * [org.umamo.edit.transform.ModalCaptureEntry], so nothing stays index-aligned with the capture's entry
@@ -75,8 +75,8 @@ internal class ObjectGesture(
  * The commit side of the Object overlay's modal G / S / R over whole objects: it captures the selected drawables,
  * warps, and bones when an operator latches in its area, or while bones are posed the selected bones alone, drives
  * their previews through [drive], and lands or cancels the step.  An Object-mode gesture lands in the model; a
- * Pose-mode one lands as the bones' pending pivots.  The pointer-side mechanics live in [org.umamo.ui.viewport.gizmo.ModalTransformController], which is
- * handed this as its target.
+ * Pose-mode one lands as the bones' pending pivots.  The pointer-side mechanics live in
+ * [org.umamo.ui.viewport.gizmo.ModalTransformController], which is handed this as its target.
  *
  * One instance per area, created with `remember(areaId)`: the pointer loop and the session collectors are
  * long-running and keep the instance they started with, so it holds nothing that may change under them.
@@ -96,7 +96,7 @@ internal class ObjectModalTransform(
 ) : ModalTransformTarget {
 	/**
 	 * The per-area modal-gesture bookkeeping (last pointer, capture + preview, gesture origin, cursor wrap,
-	 * pointer controller); the capture is the Object-mode gesture.
+	 * pointer controller); the capture is the whole-object gesture.
 	 */
 	override val gesture = ModalGestureState<ObjectGesture, MeshRestPositions>()
 
@@ -105,8 +105,8 @@ internal class ObjectModalTransform(
 
 	/**
 	 * The drive: requests resolved per pointer event, the drawables computed off the UI thread in parallel and
-	 * the warps and bones moved beside them, the result published back on it.  The overlay runs it (ModalDriveEffect); with
-	 * no worker running, a request computes inline.
+	 * the warps and bones moved beside them, the result published back on it.  The overlay runs it
+	 * (ModalDriveEffect); with no worker running, a request computes inline.
 	 */
 	val drive =
 		ModalDriveWorker<ObjectDriveRequest, ObjectDriveResult>(
@@ -117,9 +117,10 @@ internal class ObjectModalTransform(
 		)
 
 	/**
-	 * Starts the gesture as an operator latches in this area, freezing each moving drawable's world geometry, each
-	 * moving warp's lattice, and each moving bone at the current object-mode pose.  Only the selected items that move
-	 * on their own are captured ([eligibleTransformTargets]).
+	 * Starts the gesture as an operator latches in this area, freezing each moving drawable's world geometry at the
+	 * current pose, and each moving warp's lattice and each moving bone at the default pose.  Only the selected items
+	 * that move on their own are captured ([eligibleTransformTargets]).  In Pose mode the gesture is over the posed
+	 * bones instead ([beginBonePose]).
 	 *
 	 * @param MeshOperatorKind kind The latched operator.
 	 */
@@ -138,6 +139,7 @@ internal class ObjectModalTransform(
 
 		// A drawable with a hidden ancestor has no world mapping and the batch drops it rather than abort
 		// the whole gesture (the others still transform).  One batch: the deformer chain bakes once per latch.
+		// The latch refuses an item under an unkeyed pose, so the keys alone are what the viewport draws of each.
 		val geometries = captureDrawableWorlds(model, pose, targets?.drawableIds.orEmpty())
 		val geometryByOwner = geometries.associateBy { geometry -> geometry.owner }
 		val lattices = captureLatticeWorlds(model, targets?.warpIds.orEmpty())

@@ -79,8 +79,8 @@ class PivotOverridePoseTest {
 
 	@Test
 	fun blendShapesStillAddOnTopOfAnOverride() {
-		// A blend shape that, at the turn parameter's maximum, moves the spine's pivot 10 to the right of where its
-		// grid rests.  The grid's own keys would turn and grow it there; the override stands in for them alone.
+		// A blend shape that, at the range parameter's maximum, moves the spine's pivot 10 to the right of where its
+		// grid rests.  The override stands in for the grid's keys alone, so the blend shape still adds on top.
 		val model =
 			boneRigModel().let { rig ->
 				rig.copy(

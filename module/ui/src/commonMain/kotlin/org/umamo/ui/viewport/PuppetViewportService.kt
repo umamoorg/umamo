@@ -456,10 +456,10 @@ interface PuppetViewportService {
 	fun setDeformerHover(areaId: String, deformerId: DeformerId?)
 
 	/**
-	 * Sets the lattice cage every 2D area draws over the art from positions of its own, or null for none: the
-	 * cage of each warp an Edit- or Pose-mode session shapes.  Drawn under the Show Overlays master like the
-	 * mesh overlay; a new value replaces the old by identity, and a drag frame re-uploads only the position
-	 * arrays it replaced.
+	 * Sets the cage every 2D area draws over the art from positions of its own, or null for none: the cage of each
+	 * warp an Edit- or Pose-mode session shapes, or of each bone an Edit-mode session edits.  Drawn under the Show
+	 * Overlays master like the mesh overlay; a new value replaces the old by identity, and a drag frame re-uploads
+	 * only the position arrays it replaced.
 	 *
 	 * @param DirectMeshOverlay? overlay The cage, or null.
 	 */
@@ -469,7 +469,7 @@ interface PuppetViewportService {
 	 * Previews deformers at new forms in every 2D area without a model push: each entry, a warp's lattice or a bone's
 	 * pivot, stands in for that deformer's grid blend at the pose (its blend shapes still add on top), so its art and
 	 * everything nested under it follow, and the deformer layer and the picks read the moved deformer.  An Object-mode
-	 * warp drag, a Pose-mode lattice drag, or a Pose-mode move of a bone publishes one per frame; a model push that
+	 * warp drag, a Pose-mode lattice drag, or a move of a bone publishes one per frame; a model push that
 	 * changes a deformer's forms re-poses the whole rig and rebuilds the picker, which a drag cannot afford.
 	 * [DeformerFormOverrides.Empty] clears the preview; the same instance again is a no-op.
 	 *

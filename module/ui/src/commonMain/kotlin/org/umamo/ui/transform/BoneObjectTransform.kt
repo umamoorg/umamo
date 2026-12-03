@@ -103,23 +103,45 @@ internal fun activeBoneHead(
  * takes off whatever the warp itself turns the bone by at its new head, so the default pose draws the bone turned by
  * the move's turn and no more.
  *
+ * A move that changes nothing hands back [bone] itself, so a gesture that ends where it began rewrites no key.  A turn
+ * or a scale about the bone's own head leaves the head where it is, and with it every origin that draws the head
+ * there: those keep their numbers, not the few float steps the affine rounds its own pivot by.
+ *
  * @param Deformer.Rotation bone The bone.
  * @param BoneMove move Its move, with the bone captured at the default pose.
  * @return Deformer.Rotation? The moved bone, or null when its parent cannot place its head where the move puts it.
  */
 internal fun landedBone(bone: Deformer.Rotation, move: BoneMove): Deformer.Rotation? {
+	if (move.changesNothing) {
+		return bone
+	}
+
 	val rest = move.pose
 	val head = applyAffine(floatArrayOf(rest.headWorldX, rest.headWorldZ), move.affine)
+	val keepsHead = rest.keepsHeadAt(head[0], head[1])
 	// What the turn adds to the stored angle at the default pose, the parent's own turn at the new head taken off.  It
 	// is one number for every key, so it goes on the base angle and the keyed angles stay as they are.
 	val turned = rest.posedAt(head[0], head[1], move.turnDegrees, 1f) ?: return null
 	val mapped =
 		bone.withEveryPivotMapped { pivot ->
-			val origin = movedThroughParent(floatArrayOf(pivot.originX, pivot.originY), rest.parentMapping, move.affine)
-			RotationPivotForm(origin[0], origin[1], pivot.angle, pivot.scale * move.scaleFactor)
+			val origin = floatArrayOf(pivot.originX, pivot.originY)
+			val landed = if (keepsHead && rest.drawsHeadFrom(origin)) origin else movedThroughParent(origin, rest.parentMapping, move.affine)
+			RotationPivotForm(landed[0], landed[1], pivot.angle, pivot.scale * move.scaleFactor)
 		}
 
 	return mapped.copy(baseAngle = bone.baseAngle + (turned.angle - rest.gridPivot.angle))
+}
+
+/**
+ * Whether a pivot at [origin], in the bone's parent's space, draws the head where this pose has it.
+ *
+ * @param FloatArray origin The origin's x and y.
+ * @return Boolean True when the parent maps the origin onto the head.
+ */
+private fun BonePose.drawsHeadFrom(origin: FloatArray): Boolean {
+	val world = parentMapping.localToWorld(origin)
+
+	return keepsHeadAt(world[0], world[1])
 }
 
 /**

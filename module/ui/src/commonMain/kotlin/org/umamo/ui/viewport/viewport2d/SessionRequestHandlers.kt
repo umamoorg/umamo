@@ -377,11 +377,11 @@ internal fun handleObjectSnapRequest(session: EditorSession, kind: SnapKind, gri
 	val pose = session.pose.value
 	// A snap moves each item once, as a Grab does.
 	val targets = eligibleTransformTargets(session.selection.value, model, MeshOperatorKind.Grab, session.pivotMode.value) ?: return
-	// Per-drawable posed geometry, the same batched capture a transform freezes, and each warp's lattice and each
-	// bone as the viewport draws it: at the pose, with the pending forms in place.  An item with a hidden ancestor
-	// is dropped - the rest still snap.
+	// Each drawable's geometry, each warp's lattice, and each bone as the viewport draws it: at the pose, with the
+	// pending forms in place, the drawables through the batched capture a transform freezes.  An item with a hidden
+	// ancestor is dropped - the rest still snap.
 	val stage = session.elementEditStage()
-	val geometries = captureDrawableWorlds(model, pose, targets.drawableIds)
+	val geometries = captureDrawableWorlds(model, pose, targets.drawableIds, stage.formOverrides)
 	val lattices = captureLatticeWorlds(model, targets.warpIds, stage)
 	val bones = captureBonePoses(model, targets.boneIds, stage)
 	val owners = geometries + lattices
@@ -409,6 +409,14 @@ internal fun handleObjectSnapRequest(session: EditorSession, kind: SnapKind, gri
 			// corrupt rest meshes.
 			if (!isPoseNeutral(model, pose)) {
 				session.emitNotice("notice.transform.deformed", NoticePlacement.NearCursor)
+
+				return
+			}
+
+			// The transform's other guard: an unkeyed pose above an item deforms it as a parameter would.  Past it no
+			// held form sits over a drawable, so each capture above reads the keys alone and inverts exactly.
+			if (targets.sitUnderHeldPose(model, stage.formOverrides)) {
+				session.emitNotice("notice.transform.underUnkeyedPose", NoticePlacement.NearCursor)
 
 				return
 			}

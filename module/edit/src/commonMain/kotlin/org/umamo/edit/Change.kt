@@ -582,6 +582,18 @@ sealed interface DeformerChange : Change {
 	}
 
 	/**
+	 * Sets a bone's length: how far its tail sits from its head, in the bone's own space.  It moves no art, since
+	 * nothing is deformed by a bone's length.  A no-op on a warp deformer, so the transform short-circuits.
+	 *
+	 * @property DeformerId id The rotation deformer whose length changed.
+	 * @property Float length The new length.
+	 */
+	data class SetBoneLength(val id: DeformerId, val length: Float) : DeformerChange {
+		override val undoability: Undoability = Undoability.Undoable
+		override val labelKey: String = "change.deformer.boneLength"
+	}
+
+	/**
 	 * Sets a warp deformer's FFD interpolation mode (true = bilinear / quad, false = triangle split), with its
 	 * children re-expressed so they rest where they rested under the new mapping.  A no-op on a rotation deformer (it
 	 * has no lattice), so the transform short-circuits.

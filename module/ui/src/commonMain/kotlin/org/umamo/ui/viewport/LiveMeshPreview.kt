@@ -70,7 +70,7 @@ internal class LiveMeshPreview {
 
 	/**
 	 * The previewed head, then tail, per moving bone in world space, interleaved x, y, or null while no Edit-mode
-	 * modal transform has published one.  A bone's rest drag moves its cage alone, so this is the only place its drag
+	 * drag or scrub has published one.  A bone's rest drag moves its cage alone, so this is the only place its drag
 	 * shows before it lands.
 	 */
 	var boneWorldByDeformer: Map<DeformerId, FloatArray>? by mutableStateOf(null)

@@ -25,7 +25,8 @@ import kotlin.test.assertTrue
 
 /**
  * Pins how Edit mode opens on bones: Tab on an active bone edits the selected bones the default pose draws, each as
- * its head and its tail, in vertex select mode whatever mode the session had; a bone with nothing to edit refuses
+ * its head and its tail, in vertex select mode whatever mode the session had, which comes back when the session
+ * leaves them; a bone with nothing to edit refuses
  * with its reason; the element kit selects its two points, and Alt+Q's switch moves between bones; the select modes,
  * proportional editing, Vertex Slide, and the topology commands are refused; a bone's own pivot is its head; and an
  * edit of its rest commits as one step that reports the children it could not keep in place.
@@ -94,6 +95,33 @@ class BoneEditEntryTest {
 
 		session.selectAllMeshElements()
 		assertEquals(setOf(head, tail), session.meshSelection.value.elementsOf(ElementOwner.Bone(spine)), "its head and its tail")
+	}
+
+	@Test
+	fun leavingBonesReturnsTheSelectModeTheSessionHad() {
+		val session = EditorSession(PoseBoneTestRig.model())
+		val warp = SelectionTarget.Deformer(PoseLatticeTestRig.cage)
+		session.setSelection(Selection(setOf(warp), warp))
+		session.setMode(EditorMode.Edit)
+		session.setMeshSelectMode(MeshSelectMode.Face)
+		session.setMode(EditorMode.Object)
+		session.setSelection(Selection(setOf(bone(spine)), bone(spine)))
+		session.setMode(EditorMode.Edit)
+		assertEquals(MeshSelectMode.Vertex, session.meshSelection.value.selectMode, "precondition: over the bone the session selects by points")
+
+		session.setMode(EditorMode.Object)
+		assertEquals(MeshSelectMode.Face, session.meshSelection.value.selectMode, "the mode chosen before the bone comes back with the empty session")
+
+		session.setSelection(Selection(setOf(warp), warp))
+		session.setMode(EditorMode.Edit)
+		assertEquals(MeshSelectMode.Face, session.meshSelection.value.selectMode, "and the next lattice is edited in it")
+
+		session.switchOwnerTo(bone(spine))
+		assertEquals(MeshSelectMode.Vertex, session.meshSelection.value.selectMode)
+		session.switchOwnerTo(bone(tip))
+		assertEquals(MeshSelectMode.Vertex, session.meshSelection.value.selectMode, "from bone to bone it stays on points")
+		session.switchOwnerTo(warp)
+		assertEquals(MeshSelectMode.Face, session.meshSelection.value.selectMode, "and Alt+Q back onto the lattice returns it too")
 	}
 
 	@Test

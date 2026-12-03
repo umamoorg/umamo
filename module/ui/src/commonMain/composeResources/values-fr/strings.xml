@@ -777,7 +777,6 @@
 	<string name="notice_uv_placement_off_page">Le placement s'étend en dehors du bord de la page. Ce qui est en trop est coupé.</string>
 	<string name="notice_uv_placement_pinned">La tuile sélectionnée est épinglée. Désépinglez-la pour la transformer.</string>
 	<string name="notice_edit_no_editable_geometry">Rien à éditer, chaque drawable sélectionné est caché par un parent.</string>
-	<string name="notice_edit_rotation_not_editable">Les déformeurs de rotation ne peuvent pas encore être édités.</string>
 	<string name="notice_edit_warp_has_no_lattice">Ce déformeur Warp n'a pas de treillis à éditer.</string>
 	<string name="notice_edit_warp_hidden_at_rest">Ce déformeur Warp n'est pas dessiné dans la pose par défaut, donc son treillis ne peut pas être édité.</string>
 	<string name="notice_edit_lattice_topology_fixed">Les points d'un treillis peuvent être déplacés, mais pas ajoutés, fusionnés ni connectés. Modifiez plutôt ses lignes et ses colonnes.</string>

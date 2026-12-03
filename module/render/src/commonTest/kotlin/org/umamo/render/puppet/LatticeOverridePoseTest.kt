@@ -12,7 +12,7 @@ import kotlin.test.assertNotNull
 
 /**
  * Pins the renderer's lattice override at the pose: a warp posed with a lattice standing in for its grid blend is
- * drawn there - the lattice layer and the picks read it - and the warp nested in it follows, with no model change.
+ * drawn there - the deformer layer and the picks read it - and the warp nested in it follows, with no model change.
  */
 class LatticeOverridePoseTest {
 	@Test

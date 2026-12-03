@@ -47,7 +47,8 @@ import kotlin.test.assertTrue
  * Pins G / R / S over whole bones in Pose mode, driven through the real Object overlay: a gesture previews the
  * bone's pivot with no model push and lands as one pending step the strip reruns, a turn and a scale land where the
  * viewport would draw them, an axis lock on a Scale is refused, a second gesture builds on the first, a selected chain
- * moves once or curls by the pivot mode, a cancel leaves nothing, and a key stores the pose.
+ * moves once or curls by the pivot mode, a cancel leaves nothing, a gesture that ends where it began records nothing,
+ * and a key stores the pose.
  */
 @OptIn(ExperimentalTestApi::class)
 class PoseBoneGestureTest {
@@ -236,6 +237,28 @@ class PoseBoneGestureTest {
 			assertEquals(stepsBefore, session.historyView.value.steps.size, "nothing is recorded")
 			assertTrue(session.pendingDeformerForms.value.isEmpty)
 			assertTrue(fixture.service.pushedPosePreviews.last().isEmpty, "the preview is cleared")
+		}
+
+	/** A Grab locked to X and dragged along Z alone goes nowhere: it records no step and leaves the bone unposed. */
+	@Test
+	fun aGestureThatEndsWhereItBeganRecordsNothing() =
+		runComposeUiTest {
+			val fixture = mountGizmoOverlays(bonePosingSession(listOf(turn)))
+			val session = fixture.session
+			val stepsBefore = session.historyView.value.steps.size
+			val straightDown = Offset(gestureStart.x, gestureStart.y + 40f)
+
+			moveIn(LEFT_AREA, listOf(gestureStart))
+			session.beginObjectOperator(MeshOperatorKind.Grab, LEFT_AREA)
+			waitForIdle()
+			session.toggleAxisConstraint(TransformAxisConstraint.AxisX)
+			moveIn(LEFT_AREA, listOf(straightDown))
+			clickIn(LEFT_AREA, straightDown)
+
+			assertNull(session.activeObjectOperator.value, "the confirm cleared the operator")
+			assertEquals(stepsBefore, session.historyView.value.steps.size, "nothing moved, so nothing is recorded")
+			assertTrue(session.pendingDeformerForms.value.isEmpty, "and the bone holds no pose")
+			assertNull(session.adjustableOperation.value, "with no step for the strip to rerun")
 		}
 
 	@Test

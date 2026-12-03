@@ -19,6 +19,7 @@ fun noticeText(messageKey: String, arguments: List<String> = emptyList()): Strin
 	when (messageKey) {
 		"notice.transform.onlyDrawables" -> stringResource(Res.string.notice_transform_only_drawables)
 		"notice.transform.deformed" -> stringResource(Res.string.notice_transform_deformed)
+		"notice.transform.underUnkeyedPose" -> stringResource(Res.string.notice_transform_under_unkeyed_pose)
 		"notice.mode.poseNeedsDeformer" -> stringResource(Res.string.notice_mode_pose_needs_deformer)
 		"notice.keyform.noTarget" -> stringResource(Res.string.notice_keyform_no_target)
 		"notice.pose.noBone" -> stringResource(Res.string.notice_pose_no_bone)

@@ -2,6 +2,7 @@ package org.umamo.ui.transform
 
 import org.umamo.render.eval.bonePoseAt
 import org.umamo.runtime.eval.poseValueLookup
+import org.umamo.runtime.keyform.withPivotsShifted
 import org.umamo.runtime.model.BlendShapeBinding
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerFormOverrides
@@ -15,6 +16,9 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationForm
 import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.runtime.model.WarpLatticeForm
+import org.umamo.runtime.model.applyAffine
+import org.umamo.runtime.model.rotationAboutAffine
+import org.umamo.runtime.model.scaleAboutAffine
 import org.umamo.runtime.model.translationAffine
 import org.umamo.ui.assertArrayNear
 import kotlin.math.PI
@@ -32,8 +36,9 @@ import kotlin.test.assertTrue
  * Pins a bone moved as a whole object: a root bone is drawn at the world affine of where it was at every pose, keyed
  * motion and blend shapes included, and the bone on it follows; a turn lands on the base angle and a scale on every
  * key; a bone on a keyed bone, a reflected one here, lands on the affine at rest and moves in its parent's frame at
- * every pose; a bone inside a warp lands where it was moved and keeps the direction it had; and the drag preview draws
- * exactly what the confirm lands.
+ * every pose; a bone inside a warp lands where it was moved and keeps the direction it had; the drag preview draws
+ * exactly what the confirm lands; a move that changes nothing rewrites nothing; and a turn about the bone's own head
+ * keeps the origins that draw the head there.
  */
 class BoneObjectTransformTest {
 	private val angle = ParameterId("ParamAngle")
@@ -301,5 +306,48 @@ class BoneObjectTransformTest {
 
 		assertSame(before, before.withBonesTransformed(emptyMap()))
 		assertSame(before, before.withBonesTransformed(mapOf(cage to moveOf(before, spine, translationAffine(1f, 1f)))), "a warp is not a bone")
+	}
+
+	/** A gesture that ends where it began is a move by no distance, a turn by no angle, or a scale by 1: it rewrites no key. */
+	@Test
+	fun aMoveThatChangesNothingLeavesTheModelAsItIs() {
+		val before = model()
+
+		assertSame(before, before.withBonesTransformed(mapOf(spine to moveOf(before, spine, translationAffine(0f, 0f)))))
+		assertSame(before, before.withBonesTransformed(mapOf(spine to moveOf(before, spine, rotationAboutAffine(30f, 10f, 0f)))))
+		assertSame(before, before.withBonesTransformed(mapOf(spine to moveOf(before, spine, scaleAboutAffine(30f, 10f, 1f, 1f)))))
+		assertSame(before, before.withWarpsTransformed(mapOf(cage to translationAffine(0f, 0f))), "nor does it rewrite a warp's forms")
+	}
+
+	/**
+	 * A turn about the bone's own head hands the head back through the affine a few float steps off at canvas
+	 * coordinates in the thousands.  The keys whose origin draws the head there keep that origin exactly; the key that
+	 * puts the origin elsewhere still swings about the head.
+	 */
+	@Test
+	fun aTurnAboutTheBonesOwnHeadKeepsTheOriginsThatDrawTheHeadThere() {
+		val rig = model()
+		val before = rig.copy(deformers = rig.deformers.map { deformer -> if (deformer.id == spine) (deformer as Deformer.Rotation).withPivotsShifted(1234.5f, 987.6f) else deformer })
+		val rest = assertNotNull(bonePoseAt(before, emptyMap(), spine))
+		val head = floatArrayOf(rest.headWorldX, rest.headWorldZ)
+		val originsBefore = keyed(before, spine).map { pivot -> pivot.originX to pivot.originY }
+		var roundedOff = false
+
+		for (degrees in listOf(10f, 40f, 77f, 123f, 201f)) {
+			val turn = rotationAboutAffine(head[0], head[1], degrees * PI.toFloat() / 180f)
+			val turnedHead = applyAffine(head, turn)
+			roundedOff = roundedOff || turnedHead[0] != head[0] || turnedHead[1] != head[1]
+
+			val after = before.withBonesTransformed(mapOf(spine to BoneMove(rest, turn, degrees, 1f)))
+
+			val origins = keyed(after, spine).map { pivot -> pivot.originX to pivot.originY }
+			assertEquals(originsBefore[0], origins[0], "a turn of $degrees: the first key's origin, to the last digit")
+			assertEquals(originsBefore[1], origins[1], "a turn of $degrees: the default pose's own")
+			assertTrue(origins[2] != originsBefore[2], "a turn of $degrees: the key that puts the origin elsewhere swings about the head")
+			assertEquals(15f - degrees, (after.deformerById.getValue(spine) as Deformer.Rotation).baseAngle, "a turn of $degrees: the base angle takes the whole turn and no more")
+			assertDrawnAtTheAffine(before, after, turn, listOf(spine, arm))
+		}
+
+		assertTrue(roundedOff, "precondition: at least one affine handed the head back off by a float step, or this pinned nothing")
 	}
 }

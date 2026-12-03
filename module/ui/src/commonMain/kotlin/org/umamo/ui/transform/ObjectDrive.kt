@@ -14,6 +14,7 @@ import org.umamo.runtime.model.WarpLatticeForm
 import org.umamo.runtime.model.applyAffine
 import org.umamo.runtime.model.boneId
 import org.umamo.runtime.model.deformerId
+import org.umamo.runtime.model.isIdentityAffine
 
 /** Degrees in one radian: 180 over pi. */
 private const val DEGREES_PER_RADIAN = 57.29578f
@@ -49,7 +50,10 @@ internal class BoneMove(
 	val affine: FloatArray,
 	val turnDegrees: Float,
 	val scaleFactor: Float,
-)
+) {
+	/** Whether the move leaves the bone as it is: no distance, no turn, and no scale. */
+	val changesNothing: Boolean get() = turnDegrees == 0f && scaleFactor == 1f && isIdentityAffine(affine)
+}
 
 /**
  * One whole-object drive's request.

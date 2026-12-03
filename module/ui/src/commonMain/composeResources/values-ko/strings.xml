@@ -745,7 +745,6 @@
 	<string name="notice_uv_placement_off_page">배치가 페이지 경계를 벗어납니다. 튀어나간 영역은 잘려 나갑니다.</string>
 	<string name="notice_uv_placement_pinned">선택한 타일이 고정되어 있습니다. 변형하려면 고정을 해제하세요.</string>
 	<string name="notice_edit_no_editable_geometry">선택한 모든 드로어블이 상위 항목에 숨겨져 있어 편집할 수 없습니다.</string>
-	<string name="notice_edit_rotation_not_editable">회전 디포머는 아직 편집할 수 없습니다.</string>
 	<string name="notice_edit_warp_has_no_lattice">이 워프 디포머에는 편집할 래티스가 없습니다.</string>
 	<string name="notice_edit_warp_hidden_at_rest">이 워프 디포머는 기본 포즈에서 그려지지 않으므로 래티스를 편집할 수 없습니다.</string>
 	<string name="notice_edit_lattice_topology_fixed">래티스의 포인트는 이동할 수 있지만 추가, 병합, 연결은 할 수 없습니다. 대신 행과 열을 변경하세요.</string>

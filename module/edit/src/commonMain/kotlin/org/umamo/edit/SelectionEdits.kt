@@ -44,7 +44,8 @@ fun EditorSession.setMeshSelectMode(selectMode: MeshSelectMode) {
 /**
  * Selects every element of every session owner in the current select mode (Blender's Select All) as
  * one undo step.  A no-op in a mode that edits no elements, or when the session holds no owners - so the bound
- * command stays mode-agnostic (it dispatches to [selectAllObjects] in Object mode).  Not a document edit.
+ * command stays mode-agnostic (it dispatches to [selectAllObjects] where whole objects are selected).  Not a document
+ * edit.
  */
 fun EditorSession.selectAllMeshElements() {
 	if (!mode.value.editsElements) {
@@ -184,11 +185,12 @@ fun EditorSession.switchEditOwner(owner: ElementOwner) {
 		return
 	}
 
+	val carriedSelectMode = elementMemory.selectModeCarriedFrom(meshSelection.value)
 	elementMemory.stash(meshSelection.value)
 	elementMemory.lastActiveOwner = owner
 	val newObjectSelection = SelectionOps.replace(owner.toSelectionTarget())
 	val switched = MeshSelection.editing(listOf(owner))
-	val newMeshSelection = elementMemory.restore(switched.copy(selectMode = switched.selectModeFor(meshSelection.value.selectMode)), model)
+	val newMeshSelection = elementMemory.restore(switched.copy(selectMode = switched.selectModeFor(carriedSelectMode)), model)
 
 	if (newObjectSelection == selection.value && newMeshSelection == meshSelection.value) {
 		return
@@ -227,8 +229,8 @@ fun EditorSession.switchPoseToBone(boneId: DeformerId) {
 
 /**
  * Alt+Q's switch onto [target], whichever it names: a bone in Pose mode is posed whole ([switchPoseToBone]), and a
- * mesh, a lattice, or in Edit mode a bone becomes the session's one owner ([switchEditOwner]).  The one entry the pick under the pointer
- * and a row of the overlap picker both take, so the two cannot switch differently.
+ * mesh, a lattice, or in Edit mode a bone becomes the session's one owner ([switchEditOwner]).  The one entry the
+ * pick under the pointer and a row of the overlap picker both take, so the two cannot switch differently.
  *
  * @param SelectionTarget target What to edit or pose next.
  */

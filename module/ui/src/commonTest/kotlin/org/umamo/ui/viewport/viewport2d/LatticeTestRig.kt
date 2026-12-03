@@ -29,7 +29,8 @@ import org.umamo.runtime.model.WarpLatticeForm
 import kotlin.test.assertNotNull
 
 /*
- * The rig the lattice tests share: two warps in a Body part, one in a Guide part, a rotation, and a quad of art.
+ * The rig the lattice and bone tests share: two warps in a Body part, one in a Guide part, a rotation, and a quad of
+ * art.
  *   - body: a root 1x1 warp over world x 0..40 and z -40..0.
  *   - head: a 1x1 warp inside body.
  *   - guide: a root 1x1 warp in the Guide part, which a test can hide.

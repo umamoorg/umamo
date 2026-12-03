@@ -6,6 +6,7 @@ import org.umamo.edit.PoseBoneTestRig.tip
 import org.umamo.edit.PoseLatticeTestRig.cage
 import org.umamo.edit.PoseLatticeTestRig.parameterP
 import org.umamo.edit.PoseLatticeTestRig.shaped
+import org.umamo.edit.keyform.rotationGridPivotAt
 import org.umamo.runtime.keyform.withPivotsShifted
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerFormOverrides
@@ -22,7 +23,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins a bone's pending Pose-mode pivot: a posed bone is one undo step that leaves the document alone, the pose
+ * Pins a bone's pending Pose-mode pivot: a posed bone is one undo step that leaves the document alone, a pivot that
+ * holds what the bone already shows records nothing, the pose
  * moving discards it and undo brings it back, a mode switch keeps it, a write that rewrites the bone's pivots or
  * re-parents it drops that bone's entry alone, the strip amends the step in place, and a lattice and a pivot are held
  * and cleared together.  The lattice's twin is [PendingLatticeEditTest].
@@ -56,6 +58,31 @@ class PendingBonePoseTest {
 
 		session.redo()
 		assertSame(form, session.pendingDeformerForms.value.pivots[spine])
+	}
+
+	@Test
+	fun aPivotThatHoldsWhatTheBoneAlreadyShowsRecordsNothing() {
+		val session = posing(listOf(spine, tip), pose)
+		val stepsBefore = session.historyView.value.steps.size
+		val keyed = assertNotNull(session.model.value.rotationGridPivotAt(spine, pose))
+
+		session.poseBone(spine, RotationPivotForm(keyed.originX, keyed.originY, keyed.angle, keyed.scale))
+
+		assertTrue(session.pendingDeformerForms.value.isEmpty, "the keys' own pivot poses nothing")
+		assertEquals(stepsBefore, session.historyView.value.steps.size)
+
+		val held = pivot(5f)
+		session.poseBone(spine, held)
+		session.poseBone(spine, pivot(5f))
+
+		assertSame(held, session.pendingDeformerForms.value.pivots[spine], "the same numbers again leave the held pivot as it is")
+		assertEquals(stepsBefore + 1, session.historyView.value.steps.size)
+
+		session.commitPendingDeformerForms(DeformerChange.PoseBone(listOf(spine, tip), MeshOperatorKind.Grab), DeformerFormOverrides(pivots = mapOf(spine to pivot(5f), tip to pivot(9f))))
+
+		assertSame(held, session.pendingDeformerForms.value.pivots[spine], "beside a bone that did move, the one that did not is left out")
+		assertNotNull(session.pendingDeformerForms.value.pivots[tip])
+		assertEquals(stepsBefore + 2, session.historyView.value.steps.size)
 	}
 
 	@Test

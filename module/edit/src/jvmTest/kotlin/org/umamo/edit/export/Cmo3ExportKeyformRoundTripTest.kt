@@ -60,7 +60,7 @@ import kotlin.test.assertTrue
 class Cmo3ExportKeyformRoundTripTest {
 	private val sample: File? = System.getProperty("cmo3.sample")?.let(::File)?.takeIf { it.isFile }
 
-	/** Where the bone cases keep what they export: each is an edit no rotation deformer had been exported with before. */
+	/** Where the bone cases keep the files they export, so the shape gate and the official editor can check each rotation-deformer edit. */
 	private val exportDirectory = File("build/bone-keyform")
 
 	/**
@@ -90,7 +90,8 @@ class Cmo3ExportKeyformRoundTripTest {
 	 * @param String? keptAs A name to keep the written file under, in [exportDirectory], for the shape gate and the
 	 *   official-editor check; null to keep nothing.
 	 * @param Function edit The edit under test.
-	 * @return RoundTrip Both models, the export's notices, and the art-mesh forms on both sides.
+	 * @return RoundTrip Both models, the export's notices, the art-mesh forms on both sides, and the main.xml lines the
+	 *   export changed.
 	 */
 	private fun roundTrip(file: File, keptAs: String? = null, edit: (PuppetModel) -> PuppetModel): RoundTrip {
 		val sourceBytes = file.readBytes()

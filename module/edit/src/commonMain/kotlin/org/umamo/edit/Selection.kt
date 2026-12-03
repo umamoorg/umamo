@@ -6,6 +6,7 @@ import org.umamo.runtime.eval.boneDrawnAt
 import org.umamo.runtime.eval.defaultValueLookup
 import org.umamo.runtime.eval.warpDrawnAt
 import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.OrgChild
@@ -474,7 +475,35 @@ class TransformTargets(
 	val drawableIds: List<DrawableId>,
 	val warpIds: List<DeformerId>,
 	val boneIds: List<DeformerId>,
-)
+) {
+	/**
+	 * Whether an unkeyed pose in [heldForms] holds above any of these items ([posesUnder]).  Such an item is drawn
+	 * where no key puts it, so moving it whole would write it through a form that exists at this pose alone.  A form
+	 * one of the moving warps or bones holds itself does not count: the move replaces its keys and gives the pose up.
+	 *
+	 * @param PuppetModel model The rig the targets index into.
+	 * @param DeformerFormOverrides heldForms The unkeyed lattices and pivots the viewport shows.
+	 * @return Boolean True when one of the items sits under a held pose.
+	 */
+	fun sitUnderHeldPose(model: PuppetModel, heldForms: DeformerFormOverrides): Boolean {
+		val moving = warpIds.toSet() + boneIds
+		val standing = DeformerFormOverrides(heldForms.lattices - moving, heldForms.pivots - moving)
+
+		if (standing.isEmpty) {
+			return false
+		}
+
+		val posedDeformer = (warpIds + boneIds).any { deformerId -> standing.posesUnder(model, model.deformerById[deformerId]?.parent) }
+
+		if (posedDeformer || drawableIds.isEmpty()) {
+			return posedDeformer
+		}
+
+		val moved = drawableIds.toSet()
+
+		return model.drawables.any { drawable -> drawable.id in moved && standing.posesUnder(model, drawable.parentDeformerId) }
+	}
+}
 
 /**
  * The items an Object-mode Grab / Scale / Rotate moves, or null when the gesture must be blocked.  A drawable

@@ -24,8 +24,8 @@ import kotlin.test.assertTrue
  * has, read back from the written file.  The MOC3 lowering rebuilds every keyform from the model, so an edited bone
  * takes the path an imported one does; this pins the values through it.
  *
- * Angles and scales pass through as stored.  An origin is converted to the MOC3's spaces and back, so it is held to
- * a tolerance, not to its bits.
+ * Angles and scales pass through as stored, so they are held to a float-noise tolerance.  An origin is converted to
+ * the MOC3's spaces and back, so it is held to a looser one.
  */
 class Moc3BoneEditRoundTripTest {
 	private val samplesDir: File? = System.getProperty("moc3.samples")?.let(::File)?.takeIf { it.isDirectory }

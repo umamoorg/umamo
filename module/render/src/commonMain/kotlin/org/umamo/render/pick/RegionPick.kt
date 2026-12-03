@@ -3,9 +3,10 @@ package org.umamo.render.pick
 /*
  * Region enclosure for object-mode box / circle select.  Object selection is whole-object, so a region
  * selects a drawable by its geometry CENTROID (the mean of its posed world vertices), a warp by its
- * lattice's center, and a bone by the middle of its length, Blender's object-mode rule: an object is selected when its anchor falls inside the box
- * or circle.  Centroid-inside is stable and predictable - a full-canvas layer whose centroid sits at the
- * canvas center is not grabbed by a region that only grazes its edge, unlike an any-vertex-touching rule.
+ * lattice's center, and a bone by the middle of its length, Blender's object-mode rule: an object is
+ * selected when its anchor falls inside the box or circle.  Centroid-inside is stable and predictable - a
+ * full-canvas layer whose centroid sits at the canvas center is not grabbed by a region that only grazes
+ * its edge, unlike an any-vertex-touching rule.
  *
  * These functions are pure and work in the same interleaved (x, y) world space as
  * org.umamo.render.eval.DeformedGeometry.worldPositions, which is exactly what an overlay caches at

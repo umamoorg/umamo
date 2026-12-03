@@ -20,6 +20,9 @@ import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.runtime.model.WarpLatticeForm
+import org.umamo.runtime.model.applyAffine
+import org.umamo.runtime.model.rotationAboutAffine
+import org.umamo.runtime.model.scaleAboutAffine
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
@@ -27,11 +30,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * Pins where an edit of a bone lands: the pivot a move, a turn, or a scale of the whole bone holds at the pose, and
  * the change of its rest a new head and tail come to, under a root, a bone, a reflected bone, and a warp.  Each
- * landing is checked by evaluating it: the bone must be drawn where the edit put it.
+ * landing is checked by evaluating it: the bone must be drawn where the edit put it.  What an edit leaves as it was
+ * keeps its numbers exactly.
  */
 class BonePoseTest {
 	/** One bone of one rig at one pose, named for the failure message. */
@@ -150,6 +155,56 @@ class BonePoseTest {
 			assertEquals(370f, abs(landed.angle - bone.gridPivot.angle), 1e-3f, "${case.label}: the keyed angle moves by the whole turn")
 			assertDrawnAt(case, landed, bone.headWorldX to bone.headWorldZ, turned(bone.tailWorldX, bone.tailWorldZ, bone.headWorldX, bone.headWorldZ, 10f), "a turn of 370 degrees")
 		}
+	}
+
+	/** A pose that moves, turns, and scales nothing hands back the numbers of the pivot it started from, to the last digit. */
+	@Test
+	fun aPoseThatChangesNothingKeepsThePivotExactly() {
+		for (case in cases()) {
+			val bone = assertNotNull(bonePoseAt(case.model, case.pose, case.boneId), case.label)
+			val landed = assertNotNull(bone.posedAt(bone.headWorldX, bone.headWorldZ, turnDegrees = 0f, scaleFactor = 1f), case.label)
+
+			assertEquals(bone.gridPivot.originX, landed.originX, "${case.label}: the origin's x")
+			assertEquals(bone.gridPivot.originY, landed.originY, "${case.label}: the origin's y")
+			assertEquals(bone.gridPivot.angle, landed.angle, "${case.label}: the angle")
+			assertEquals(bone.gridPivot.scale, landed.scale, "${case.label}: the scale")
+		}
+	}
+
+	/**
+	 * A turn or a scale about the head itself hands the head back through an affine, a few float steps off at canvas
+	 * coordinates in the thousands.  That is no move: the pivot keeps its origin's numbers exactly, so a key of the
+	 * turn holds the origin its neighbors hold.
+	 */
+	@Test
+	fun aHeadHandedBackByATurnOrAScaleAboutItKeepsItsOriginExactly() {
+		val far = boneRigModel().withBone(BONE_RIG_SPINE) { spine -> spine.withPivotsShifted(1234.5f, 987.6f) }
+		val bone = assertNotNull(bonePoseAt(far, emptyMap(), BONE_RIG_SPINE))
+		val head = floatArrayOf(bone.headWorldX, bone.headWorldZ)
+		var roundedOff = false
+
+		for (degrees in listOf(10f, 30f, 77f, 123f, 201f)) {
+			val turnedHead = applyAffine(head, rotationAboutAffine(head[0], head[1], degrees * PI_F / 180f))
+			roundedOff = roundedOff || turnedHead[0] != head[0] || turnedHead[1] != head[1]
+			val landed = assertNotNull(bone.posedAt(turnedHead[0], turnedHead[1], turnDegrees = degrees, scaleFactor = 1f), "a turn of $degrees")
+
+			assertEquals(bone.gridPivot.originX, landed.originX, "a turn of $degrees: the origin's x")
+			assertEquals(bone.gridPivot.originY, landed.originY, "a turn of $degrees: the origin's y")
+			assertEquals(bone.gridPivot.angle - degrees, landed.angle, "a turn of $degrees: the angle takes the whole turn and no more")
+			assertEquals(bone.gridPivot.scale, landed.scale, "a turn of $degrees: the scale")
+		}
+
+		for (factor in listOf(0.37f, 1.9f, 3.3f)) {
+			val scaledHead = applyAffine(head, scaleAboutAffine(head[0], head[1], factor, factor))
+			roundedOff = roundedOff || scaledHead[0] != head[0] || scaledHead[1] != head[1]
+			val landed = assertNotNull(bone.posedAt(scaledHead[0], scaledHead[1], turnDegrees = 0f, scaleFactor = factor), "a scale by $factor")
+
+			assertEquals(bone.gridPivot.originX, landed.originX, "a scale by $factor: the origin's x")
+			assertEquals(bone.gridPivot.originY, landed.originY, "a scale by $factor: the origin's y")
+			assertEquals(bone.gridPivot.angle, landed.angle, "a scale by $factor: the angle")
+		}
+
+		assertTrue(roundedOff, "precondition: at least one affine handed the head back off by a float step, or this pinned nothing")
 	}
 
 	@Test

@@ -19,13 +19,14 @@ private val HEAD_ALONE = setOf(0)
 private const val DEGREES_PER_RADIAN = 180f / PI_F
 
 /**
- * How far, in world units, a bone's drawn head-to-tail vector may differ along either axis from the one it has and
- * still count as unchanged, and how far a new tail may sit off the bone's own line and still count as on it.  A bone
- * moved whole has its head and its tail shifted by one distance, and the two sums round apart by a few
- * ten-thousandths at canvas coordinates in the thousands; a turn or a stretch anyone could see moves the tail by far
- * more.
+ * How far, in world units, a bone's head may land from where it is and still count as left there, how far its drawn
+ * head-to-tail vector may differ along either axis from the one it has and still count as unchanged, and how far a
+ * new tail may sit off the bone's own line and still count as on it.  A turn or a scale about the head hands the
+ * head back through an affine, and a bone moved whole has its head and its tail shifted by one distance: either way
+ * the sums round apart by a few ten-thousandths at canvas coordinates in the thousands, while a move, a turn, or a
+ * stretch anyone could see is far larger.
  */
-private const val KEPT_AXIS_TOLERANCE = 1e-3f
+private const val UNMOVED_TOLERANCE = 1e-3f
 
 /*
  * A bone as one pose draws it, and where an edit of it lands.
@@ -71,7 +72,9 @@ class BonePose internal constructor(
 	 *
 	 * The turn is added to the keyed angle as it is given, never wrapped, so a turn past a full circle keys the whole
 	 * of it.  A head moved under a warp takes the warp's own turn at the new spot into account, so the bone is drawn
-	 * at the angle asked for and not one the warp added.
+	 * at the angle asked for and not one the warp added.  Whatever the edit leaves as it was comes back exactly - the
+	 * origin of a head left where it is ([keepsHeadAt]), the scale under a factor of 1 - so a turn poses no move and a
+	 * gesture that ends where it began hands back the pivot it started from.
 	 *
 	 * @param Float headX The head's new world x.
 	 * @param Float headZ The head's new world z.
@@ -80,46 +83,59 @@ class BonePose internal constructor(
 	 * @return RotationPivotForm? The pivot, or null when the parent cannot place the head there.
 	 */
 	fun posedAt(headX: Float, headZ: Float, turnDegrees: Float, scaleFactor: Float): RotationPivotForm? {
+		val keepsHead = keepsHeadAt(headX, headZ)
 		val origin = originLandedAt(headX, headZ) ?: return null
 		val blendOriginX = blend?.originX ?: 0f
 		val blendOriginY = blend?.originY ?: 0f
 		val blendScale = blend?.scale ?: 0f
 
 		return RotationPivotForm(
-			originX = origin[0] - blendOriginX,
-			originY = origin[1] - blendOriginY,
+			// The blend shapes' share taken back off a sum does not always return the number that went in.
+			originX = if (keepsHead) gridPivot.originX else origin[0] - blendOriginX,
+			originY = if (keepsHead) gridPivot.originY else origin[1] - blendOriginY,
 			angle = gridPivot.angle + storedTurnOf(turnDegrees, origin),
 			// The blend shapes add to the scale, so the factor is taken on the rendered scale and they come back off.
-			scale = (gridPivot.scale + blendScale) * scaleFactor - blendScale,
+			scale = if (scaleFactor == 1f) gridPivot.scale else (gridPivot.scale + blendScale) * scaleFactor - blendScale,
 		)
 	}
 
 	/**
+	 * Whether a head landing at world ([headX], [headZ]) is the head left where it is.  A turn or a scale about the
+	 * head itself hands it back a few float steps off, the pivot's own coordinates rounding through the affine, and
+	 * that is no move: landed as one, it would write the rounding into the origin beside keys that hold the exact one.
+	 *
+	 * @param Float headX The head's world x.
+	 * @param Float headZ The head's world z.
+	 * @return Boolean True when the head has not moved.
+	 */
+	fun keepsHeadAt(headX: Float, headZ: Float): Boolean = abs(headX - headWorldX) <= UNMOVED_TOLERANCE && abs(headZ - headWorldZ) <= UNMOVED_TOLERANCE
+
+	/**
 	 * What changes at rest so the bone runs from a head at ([headX], [headZ]) to a tail at ([tailX], [tailZ]): how far
 	 * its origin moves, how far its base angle turns, and its new length.  Its scale is never changed: a bone drawn
-	 * longer has a longer length.  A bone moved with its head-to-tail vector as it was keeps its angle and its length
-	 * exactly, a tail moved along the bone's own line keeps its angle exactly, and a head left where it is keeps its
-	 * origin exactly, so an edit writes only what it changed.
+	 * longer has a longer length.  Whatever the edit leaves as it was comes back exactly, so an edit writes only what it
+	 * changed.
 	 *
 	 * @param Float headX The head's new world x.
 	 * @param Float headZ The head's new world z.
 	 * @param Float tailX The tail's new world x.
 	 * @param Float tailZ The tail's new world z.
-	 * @param Float length The bone's length now, kept when its scale is zero and the drawn length says nothing.
+	 * @param Float length The bone's length now, kept when the head-to-tail vector is unchanged or its scale is zero.
 	 * @return BoneRestLanding? The change, or null when the parent cannot place the head there.
 	 */
 	fun restLandedAt(headX: Float, headZ: Float, tailX: Float, tailZ: Float, length: Float): BoneRestLanding? {
 		val origin = originLandedAt(headX, headZ) ?: return null
 		val drawnX = tailX - headX
 		val drawnZ = tailZ - headZ
-		val keepsAxis = abs(drawnX - (tailWorldX - headWorldX)) <= KEPT_AXIS_TOLERANCE && abs(drawnZ - (tailWorldZ - headWorldZ)) <= KEPT_AXIS_TOLERANCE
+		// A bone moved with its head-to-tail vector as it was keeps its angle and its length exactly.
+		val keepsAxis = abs(drawnX - (tailWorldX - headWorldX)) <= UNMOVED_TOLERANCE && abs(drawnZ - (tailWorldZ - headWorldZ)) <= UNMOVED_TOLERANCE
 		val drawnLength = hypot(drawnX, drawnZ)
 		val axisLength = hypot(axisWorldX, axisWorldZ)
 		val acrossAxis = axisWorldX * drawnZ - axisWorldZ * drawnX
 		val alongAxis = axisWorldX * drawnX + axisWorldZ * drawnZ
 		// The new tail still on the line the bone runs along, on the tail's side of the head: a longer or a shorter
 		// bone, turned by nothing.
-		val staysOnAxis = keepsAxis || (axisLength > 0f && alongAxis > 0f && abs(acrossAxis) / axisLength <= KEPT_AXIS_TOLERANCE)
+		val staysOnAxis = keepsAxis || (axisLength > 0f && alongAxis > 0f && abs(acrossAxis) / axisLength <= UNMOVED_TOLERANCE)
 		// A head and a tail on one spot name no direction, so the bone keeps the angle it has.
 		val turnDegrees =
 			if (!staysOnAxis && drawnLength > 0f && axisLength > 0f) {
@@ -138,14 +154,14 @@ class BonePose internal constructor(
 
 	/**
 	 * The rendered origin, in the parent's space, that puts the head at world ([headX], [headZ]): the origin it has
-	 * for a head left where it is, with no trip through the parent's inverse to round it.
+	 * for a head left where it is ([keepsHeadAt]), with no trip through the parent's inverse to round it.
 	 *
 	 * @param Float headX The head's world x.
 	 * @param Float headZ The head's world z.
 	 * @return FloatArray? The origin's x and y, or null when the parent's inverse does not reach it.
 	 */
 	private fun originLandedAt(headX: Float, headZ: Float): FloatArray? {
-		if (headX == headWorldX && headZ == headWorldZ) {
+		if (keepsHeadAt(headX, headZ)) {
 			return floatArrayOf(renderedOriginX, renderedOriginY)
 		}
 

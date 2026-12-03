@@ -320,9 +320,9 @@ fun rememberPuppetViewportHost(
 	LaunchedEffect(service, session) {
 		publishDeformerOverlay(service, session, snapshotFlow { deformerSizes.value }, snapshotFlow { relationPickLink.value?.request })
 	}
-	// The cage of the warps an Edit or Pose session shapes, drawn from positions of its own: the lattice as the shown
-	// pose draws it, or the points a rest drag has moved (the art stays put) or the forms a posed drag previews (the
-	// art follows).  The window's live mesh preview carries the drag; the shell provides it to what it composes and the
+	// The cage of the warps an Edit or Pose session shapes, or of the bones an Edit session edits, drawn from
+	// positions of its own: the lattice or bone as the shown pose draws it, or the points a rest drag has moved (the
+	// art stays put) or the forms a posed drag previews (the art follows).  The window's live mesh preview carries the drag; the shell provides it to what it composes and the
 	// host is built outside the shell, so the host learns it through its areas.  The pose is the hand-off's, so a
 	// scrub carries the cage along frame by frame.
 	val livePreviewLink = remember(service) { mutableStateOf<LiveMeshPreview?>(null) }
@@ -603,7 +603,7 @@ fun rememberPuppetViewportHost(
 							// The whole-object gizmo: the exclusive sibling of the element gizmo (each self-gates).  It
 							// owns the whole primary-button surface wherever whole objects are selected - Object mode,
 							// and Pose mode while bones are posed: the click pick (including the Alt overlap popup), the
-							// un-armed box drag, the armed box / circle tools, and in Object mode G / S / R.  Same
+							// un-armed box drag, the armed box / circle tools, and G / S / R.  Same
 							// frame-camera projection as the element gizmo so the affordance stays glued to the art.
 							ViewportObjectGizmoOverlay(
 								areaId = areaId,

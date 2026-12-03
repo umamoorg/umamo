@@ -19,8 +19,8 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 /**
- * A deformer's placement as the Properties panel shows it: a warp's lattice bounds and a rotation's pivot in
- * world space (z up), a rotation's own angle and scale at a pose, and null wherever the renderer draws
+ * A deformer's placement as the Properties panel shows it: a warp's lattice bounds and a rotation's pivot and
+ * tail in world space (z up), a rotation's own angle and scale at a pose, and null wherever the renderer draws
  * nothing.
  */
 class DeformerPlacementTest {

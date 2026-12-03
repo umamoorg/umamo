@@ -34,7 +34,7 @@ enum class IndividualOriginScope {
  * elements span (every vertex, for an Object-mode whole-object transform).  A source whose covered set is
  * empty is a bystander: a mesh in the edit with nothing selected, which only a halo can move.
  *
- * @property ElementOwner owner The drawable or warp these points belong to (the capture's per-mesh key).
+ * @property ElementOwner owner The drawable, warp, or bone these points belong to (the capture's per-mesh key).
  * @property FloatArray positions The frozen interleaved positions the operator transforms and the pivots
  *   are measured in.  The builder does not copy it - the caller freezes (copies) it before handing it over, or
  *   hands over an array nothing writes into.
@@ -59,7 +59,7 @@ class ModalCaptureSource(
  * re-derives them - always from [positions], never from a live preview, so the influence ring can never
  * feed back on its own output.
  *
- * @property ElementOwner owner The drawable or warp this entry belongs to.
+ * @property ElementOwner owner The drawable, warp, or bone this entry belongs to.
  * @property FloatArray positions The frozen positions the operator transforms (shared by reference from the
  *   source - never mutated).
  * @property Set<Int> coveredIndices The vertices the selection covers on this mesh.
@@ -73,7 +73,7 @@ class ModalCaptureEntry internal constructor(
 	val topology: ElementTopology,
 	val groups: List<TransformPivotGroup>,
 ) {
-	/** The drawable these points belong to, or null for a lattice. */
+	/** The drawable these points belong to, or null for a lattice or a bone. */
 	val drawableId: DrawableId? get() = owner.drawableId
 
 	/** The proportional-editing halo: influenced unselected vertices to weight and pivot, empty when proportional is off. */

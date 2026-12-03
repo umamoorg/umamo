@@ -21,6 +21,7 @@ import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.WarpLatticeForm
 import org.umamo.runtime.model.applyAffine
+import org.umamo.runtime.model.isIdentityAffine
 
 /*
  * Whole warps moved as objects, lowered onto the model.  Object mode moves a warp the way it moves a drawable: as
@@ -33,7 +34,8 @@ import org.umamo.runtime.model.applyAffine
  * Warp [warpId] moved as a whole by [worldAffine]: every point of every form it carries is taken through its parent
  * at rest into world space, moved, and brought back.  Under a root or rotation parent that is the affine itself in
  * the parent's space, so the keyed motion goes with it at every pose; under a warp parent it is a per-point inverse
- * through the parent's rest lattice.
+ * through the parent's rest lattice.  An affine that changes nothing hands back the warp itself, so a gesture that
+ * ends where it began rewrites no form.
  *
  * @param PuppetModel model The model.
  * @param DeformerId warpId The warp.
@@ -43,6 +45,10 @@ import org.umamo.runtime.model.applyAffine
 internal fun landedWarp(model: PuppetModel, warpId: DeformerId, worldAffine: FloatArray): Deformer.Warp? {
 	val warp = model.deformers.firstOrNull { deformer -> deformer.id == warpId } as? Deformer.Warp ?: return null
 	val mapping = warpLatticeAt(model, emptyMap(), warpId)?.parentMapping ?: return null
+
+	if (isIdentityAffine(worldAffine)) {
+		return warp
+	}
 
 	return warp.withEveryLatticeMapped { points -> movedThroughParent(points, mapping, worldAffine) }
 }
@@ -64,10 +70,11 @@ internal fun PuppetModel.withWarpsTransformed(worldAffineById: Map<DeformerId, F
  * This model with each deformer in [landedById] swapped for its moved form.
  *
  * @param Map<DeformerId, Deformer> landedById The moved warps and bones.
- * @return PuppetModel The model; the same instance when there is nothing to swap.
+ * @return PuppetModel The model; the same instance when there is nothing to swap, or every form is the deformer the
+ *   model already holds.
  */
 internal fun PuppetModel.withDeformersReplaced(landedById: Map<DeformerId, Deformer>): PuppetModel {
-	if (landedById.isEmpty()) {
+	if (landedById.none { (deformerId, landed) -> landed !== deformerById[deformerId] }) {
 		return this
 	}
 
@@ -108,7 +115,7 @@ internal fun movedThroughParent(points: FloatArray, mapping: ParentSpaceMapping,
  *
  * @param PuppetModel model The model.
  * @param Pose pose The pose a drawable is captured at.
- * @param ElementEditStage stage Where a lattice is captured.
+ * @param ElementEditStage stage Where a lattice is captured, and whose forms a drawable is captured under.
  * @param SelectionTarget? active The object selection's active item.
  * @param List<OwnerWorldGeometry> captured The drawables and lattices the caller captured, which saves capturing one
  *   again.
@@ -126,7 +133,7 @@ internal fun activeObjectCentroid(
 	val geometry =
 		captured.firstOrNull { geometry -> geometry.owner == activeOwner }
 			?: when (active) {
-				is SelectionTarget.Drawable -> captureDrawableWorlds(model, pose, listOf(active.id)).firstOrNull()
+				is SelectionTarget.Drawable -> captureDrawableWorlds(model, pose, listOf(active.id), stage.formOverrides).firstOrNull()
 				is SelectionTarget.Deformer -> captureLatticeWorld(model, active.id, stage)
 				is SelectionTarget.Part, null -> null
 			}

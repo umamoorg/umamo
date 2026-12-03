@@ -2,6 +2,12 @@ package org.umamo.edit
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import org.umamo.runtime.eval.poseValueLookup
+import org.umamo.runtime.eval.rotationFormAt
+import org.umamo.runtime.eval.warpControlPointsAt
+import org.umamo.runtime.eval.warpDepthAt
+import org.umamo.runtime.keyform.RotationPivotInterpolator
+import org.umamo.runtime.keyform.WarpLatticeInterpolator
 import org.umamo.runtime.model.ChannelValue
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerFormOverrides
@@ -10,8 +16,12 @@ import org.umamo.runtime.model.KeyableTarget
 import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.KeyformOwner
 import org.umamo.runtime.model.KeyformTrackRef
+import org.umamo.runtime.model.LatticeDepth
+import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.WarpLatticeForm
 import org.umamo.runtime.model.channelTrackOf
+import org.umamo.runtime.model.deformerChain
 
 /*
  * The rules a session's pending edits follow - the unkeyed channel values and the Pose-mode lattices and pivots that
@@ -35,6 +45,70 @@ fun <Key, Value> EditorMode.shownPending(pending: Map<Key, Value>): Map<Key, Val
  * @return DeformerFormOverrides The forms shown.
  */
 fun EditorMode.shownPending(pending: DeformerFormOverrides): DeformerFormOverrides = if (pinsPose) DeformerFormOverrides.Empty else pending
+
+/**
+ * Whether one of these unkeyed forms sits on [deformerId] or on a deformer above it.  What is under such a deformer
+ * is posed though every parameter is at its default: the form exists at this pose alone, so a whole-object write
+ * through it would land somewhere no key describes.
+ *
+ * @param PuppetModel model The model.
+ * @param DeformerId? deformerId The deformer an item sits under, or null for one under none.
+ * @return Boolean True when a form poses what is under [deformerId].
+ */
+fun DeformerFormOverrides.posesUnder(model: PuppetModel, deformerId: DeformerId?): Boolean {
+	if (deformerId == null || isEmpty) {
+		return false
+	}
+
+	val held = deformerIds
+
+	return model.deformerChain(deformerId).any { deformer -> deformer.id in held }
+}
+
+/**
+ * The lattice this warp's keys blend to at the pose [valueOf] reads: its parent-space points and their depths before
+ * any blend shape adds to them, which is what a pending Pose-mode lattice stands in for.
+ *
+ * @param Function valueOf Each parameter's value at the pose.
+ * @return WarpLatticeForm? The lattice, or null when the grid does not bracket the pose.
+ */
+internal fun Deformer.Warp.gridLatticeAt(valueOf: (ParameterId) -> Float): WarpLatticeForm? {
+	val controlPoints = warpControlPointsAt(geometryGrid, valueOf) ?: return null
+
+	return WarpLatticeForm(controlPoints, warpDepthAt(geometryGrid, valueOf) ?: LatticeDepth.Flat)
+}
+
+/**
+ * The entries of [forms] that change what their deformer shows at [pose]: each that differs from the pending form
+ * [held] has for the deformer, or with none held from the blend of the deformer's own keys there.  A gesture that ends
+ * where it began hands back forms holding what was already shown, and holding one would mark a deformer posed that
+ * nothing moved.  Forms are compared number by number: two forms holding one shape are still two forms.
+ *
+ * @param DeformerFormOverrides forms The forms a finished edit hands over.
+ * @param DeformerFormOverrides held The pending forms before the edit.
+ * @param PuppetModel model The rig the forms were made on.
+ * @param Pose pose The pose they were made at.
+ * @return DeformerFormOverrides The forms that pose something; [forms] itself when every one does.
+ */
+internal fun formsThatPose(forms: DeformerFormOverrides, held: DeformerFormOverrides, model: PuppetModel, pose: Pose): DeformerFormOverrides {
+	if (forms.isEmpty) {
+		return forms
+	}
+
+	val valueOf = model.poseValueLookup(pose)
+	val lattices =
+		forms.lattices.filter { (warpId, lattice) ->
+			val shown = held.lattices[warpId] ?: (model.deformerById[warpId] as? Deformer.Warp)?.gridLatticeAt(valueOf)
+			shown == null || !WarpLatticeInterpolator.isExactlyEqual(lattice, shown)
+		}
+	val pivots =
+		forms.pivots.filter { (boneId, pivot) ->
+			val shown = held.pivots[boneId] ?: (model.deformerById[boneId] as? Deformer.Rotation)?.let { bone -> rotationFormAt(bone.geometryGrid, valueOf) }
+			shown == null || !RotationPivotInterpolator.isExactlyEqual(pivot, shown)
+		}
+
+	return if (lattices.size == forms.lattices.size && pivots.size == forms.pivots.size) forms else DeformerFormOverrides(lattices, pivots)
+}
 
 /** The session's pending Pose-mode lattices and pivots as its mode shows them ([shownPending]), live. */
 val EditorSession.shownPendingDeformerForms: Flow<DeformerFormOverrides>

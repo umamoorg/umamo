@@ -141,6 +141,30 @@ class ShownPlacementTest {
 		assertEquals(100f, assertNotNull(warpWorldTransform(session.model.value, session.shownPlacement(), LATTICE_RIG_BODY, session.mode.value)).bounds.centerX, 1e-3f, "and the row shows what was typed")
 	}
 
+	/**
+	 * A scrub of a warp's row shows the moved lattice in place of the warp's keys, so it shows over an unkeyed lattice
+	 * the warp holds itself, exactly where the commit lands once the move has given that lattice up.
+	 */
+	@Test
+	fun aWarpsRowScrubShowsOverTheLatticeItHolds() {
+		val session = EditorSession(latticeRigModel())
+		session.commitPendingDeformerForms(DeformerChange.PoseLattice(listOf(LATTICE_RIG_BODY), ElementEditKind.Grab), shifted)
+
+		val moved = assertNotNull(session.previewWarpWorldCenter(LATTICE_RIG_BODY, 100f, -20f))
+		val scrubbed = ShownPlacement(emptyMap(), heldForms = session.pendingDeformerForms.value, previewForms = moved)
+		val shownBounds = assertNotNull(warpWorldTransform(session.model.value, scrubbed, LATTICE_RIG_BODY, EditorMode.Object)).bounds
+		assertEquals(100f, shownBounds.centerX, 1e-3f, "the scrub's frame lies over the held lattice")
+		assertEquals(-20f, shownBounds.centerY, 1e-3f)
+
+		val resized = assertNotNull(session.previewWarpWorldSize(LATTICE_RIG_BODY, 80f, 20f))
+		val resizedBounds = assertNotNull(warpWorldTransform(session.model.value, ShownPlacement(emptyMap(), heldForms = session.pendingDeformerForms.value, previewForms = resized), LATTICE_RIG_BODY, EditorMode.Object)).bounds
+		assertEquals(80f, resizedBounds.width, 1e-3f)
+		assertEquals(20f, resizedBounds.height, 1e-3f)
+
+		assertNull(session.previewWarpWorldCenter(LATTICE_RIG_BODY, 20f, -20f), "where its keys already put it, there is nothing to show")
+		assertFalse(session.pendingDeformerForms.value.isEmpty, "and a preview writes nothing")
+	}
+
 	@Test
 	fun theSessionsPlacementIsRestWithNoFormsWhileEditModePinsThePose() {
 		val session = EditorSession(latticeRigModelWithBoneChain(), initialPose = mapOf(LATTICE_RIG_PARAMETER to 1f))

@@ -18,9 +18,9 @@ sealed interface ElementOwner {
 	data class Drawable(val id: DrawableId) : ElementOwner
 
 	/**
-	 * A deformer's lattice.
+	 * A warp deformer's lattice.
 	 *
-	 * @property DeformerId id The deformer.
+	 * @property DeformerId id The warp deformer.
 	 */
 	data class Deformer(val id: DeformerId) : ElementOwner
 

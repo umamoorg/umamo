@@ -21,9 +21,10 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins Object-mode Shift+S over bones: a bone snaps as a whole by its head, the bone on its tail following, as one
- * "Move Objects" step; art and a bone each land on the target; and the cursor snaps read a bone's head, an unkeyed
- * pose included.
+ * Pins Shift+S over whole bones.  In Object mode a bone snaps as a whole by its head, the bone on its tail following,
+ * as one "Move Objects" step; art and a bone each land on the target; and the cursor snaps read a bone's head, an
+ * unkeyed pose included.  In Pose mode a selection snap poses the bone unkeyed, keeping the turn and the scale of a
+ * pose it already holds, and the cursor snaps read the posed bones.
  *
  * The rig's bone chain: a root bone of length 20 with its head on the world origin, and a bone of length 10 on its
  * tail.
@@ -121,6 +122,31 @@ class ObjectBoneSnapTest {
 		assertTrue(session.pendingDeformerForms.value.isEmpty, "the held pose went with the keys it stood in for")
 		assertEquals(100f, atRest(session, LATTICE_RIG_TURN).headWorldX, 1e-3f, "and the bone is on the cursor")
 		assertEquals(-100f, atRest(session, LATTICE_RIG_TURN).headWorldZ, 1e-3f)
+	}
+
+	/**
+	 * Art under a bone that holds an unkeyed pose is drawn where the pose puts it, which the cursor snaps read; a
+	 * selection snap would write it through a form no key describes, so it moves nothing and says why.
+	 */
+	@Test
+	fun artUnderAnUnkeyedPoseIsReadAsDrawnAndNotSnapped() {
+		val session = boneRigSession(listOf(SelectionTarget.Drawable(LATTICE_RIG_HELD_ART)))
+		session.commitPendingDeformerForms(DeformerChange.PoseBone(listOf(LATTICE_RIG_TURN), MeshOperatorKind.Grab), DeformerFormOverrides(pivots = mapOf(LATTICE_RIG_TURN to RotationPivotForm(30f, 20f, 0f, 1f))))
+		val modelBefore = session.model.value
+		val stepsBefore = session.historyView.value.steps.size
+
+		handleObjectSnapRequest(session, SnapKind.CursorToSelected, 1f)
+
+		val cursor = assertNotNull(session.cursor2d.value)
+		assertEquals(32.5f, cursor.worldX, 1e-3f, "the art's center, 30 right and 20 down of where its keys put it")
+		assertEquals(-12.5f, cursor.worldZ, 1e-3f)
+
+		session.setCursor2d(100f, -100f)
+		handleObjectSnapRequest(session, SnapKind.SelectionToCursor, 1f)
+
+		assertSame(modelBefore, session.model.value, "nothing is written through the unkeyed pose")
+		assertEquals(stepsBefore, session.historyView.value.steps.size)
+		assertEquals("notice.transform.underUnkeyedPose", session.notice.value?.messageKey)
 	}
 
 	/**

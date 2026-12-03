@@ -83,7 +83,7 @@ internal fun cellOrdinal(grid: Float, cellCount: Int): Int = grid.toInt().coerce
  * @param Float      u             Normalized horizontal coordinate.
  * @param Float      v             Normalized vertical coordinate.
  * @param FloatArray out           Destination for the transformed point.
- * @param Int        outIndex Index of the x slot in [out] (y is `outIndex+1`).
+ * @param Int        outIndex      Index of the x slot in [out] (y is `outIndex+1`).
  * @return Boolean true when in grid (and written), false when outside.
  */
 internal fun warpInGrid(
@@ -123,7 +123,7 @@ internal fun warpInGrid(
  * @param Float      u             Normalized horizontal coordinate.
  * @param Float      v             Normalized vertical coordinate.
  * @param FloatArray out           Destination for the point.
- * @param Int        outIndex Index of the x slot in [out] (y is `outIndex+1`).
+ * @param Int        outIndex      Index of the x slot in [out] (y is `outIndex+1`).
  */
 internal fun latticePointAt(
 	controlPoints: FloatArray,
@@ -258,13 +258,13 @@ private fun latticeCellPoint(
  * (mode-independent).  Assumes `(u, v)` is outside `[0,1)²` (call only after [warpInGrid] returned
  * false).
  *
- * @param FloatArray controlPoints       Control points, `(cols+1)*(rows+1)` interleaved x,y.
- * @param Int        cols     Grid columns.
- * @param Int        rows     Grid rows.
- * @param Float      u        Normalized horizontal coordinate (outside `[0,1)`).
- * @param Float      v        Normalized vertical coordinate (outside `[0,1)`).
- * @param FloatArray out      Destination for the transformed point.
- * @param Int        outIndex Index of the x slot in [out] (y is `outIndex+1`).
+ * @param FloatArray controlPoints Control points, `(cols+1)*(rows+1)` interleaved x,y.
+ * @param Int        cols          Grid columns.
+ * @param Int        rows          Grid rows.
+ * @param Float      u             Normalized horizontal coordinate (outside `[0,1)`).
+ * @param Float      v             Normalized vertical coordinate (outside `[0,1)`).
+ * @param FloatArray out           Destination for the transformed point.
+ * @param Int        outIndex      Index of the x slot in [out] (y is `outIndex+1`).
  */
 internal fun warpExtrap(controlPoints: FloatArray, cols: Int, rows: Int, u: Float, v: Float, out: FloatArray, outIndex: Int) {
 	val pointsPerRow = cols + 1
@@ -481,7 +481,7 @@ internal fun warpExtrap(controlPoints: FloatArray, cols: Int, rows: Int, u: Floa
  * @param Float      u             Normalized horizontal coordinate.
  * @param Float      v             Normalized vertical coordinate.
  * @param FloatArray out           Destination for the transformed point.
- * @param Int        outIndex Index of the x slot in [out] (y is `outIndex+1`).
+ * @param Int        outIndex      Index of the x slot in [out] (y is `outIndex+1`).
  */
 internal fun warpApply(
 	controlPoints: FloatArray,

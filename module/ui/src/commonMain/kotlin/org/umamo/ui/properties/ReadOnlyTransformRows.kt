@@ -8,11 +8,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.umamo.edit.Pose
 import org.umamo.edit.transform.MeshBounds
-import org.umamo.render.eval.DeformerPlacement
-import org.umamo.render.eval.deformerPlacement
-import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerFormOverrides
-import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.ui.kit.field.FieldStack
@@ -24,12 +20,10 @@ import org.umamo.ui.transform.ShownPlacement
 import org.umamo.ui.transform.partWorldBounds
 
 /*
- * The Transform rows of a part and of a bone: where the viewport shows each, read-only until they can be moved
- * from the panel.  A part is placed by the drawables it holds, as Position and Size like a drawable; a bone by its
- * Head and Tail, with its Length and its own Angle and Scale beside the Base Angle that stays editable
- * (DeformerBaseAngleField).  A warp's rows are editable (ObjectTabSections.kt).  Like the drawable rows, each row
- * resolves what is shown in the composition (rememberShownPlacement), so a pose scrub, an unkeyed pose, a drag of a
- * warp or a bone, or a mode switch moves the numbers without the model changing.
+ * The Transform rows of a part: where the viewport shows what it holds, read-only until a part can be moved from the
+ * panel.  A part is placed by the drawables it holds, as Position and Size like a drawable.  Like the drawable rows,
+ * each row resolves what is shown in the composition (rememberShownPlacement), so a pose scrub, an unkeyed pose, a
+ * drag of a warp or a bone, or a mode switch moves the numbers without the model changing.
  */
 
 /**
@@ -87,94 +81,6 @@ internal fun PartTransformRows(context: PropertyContext, partId: PartId, showSiz
 	// lets the Position row and the Size row share that one capture.
 	val bounds = remember(context.puppet, shown, partId) { context.partBoundsMemo.boundsOf(context.puppet, shown, partId) }
 	ReadOnlyBoundsRows(context.puppet, bounds, showSize, PART_BOUNDS_TEXT)
-}
-
-/** Which of a bone's read-only Transform rows a [BoneTransformRows] call draws. */
-internal enum class BoneTransformRow {
-	/** The Head pair: where the viewport shows the bone's pivot. */
-	Head,
-
-	/** The Tail pair: where the viewport shows the bone's other end. */
-	Tail,
-
-	/** The bone's stored length, which no pose changes. */
-	Length,
-
-	/** The bone's own Angle and Scale as the viewport shows it. */
-	AngleAndScale,
-}
-
-/**
- * One of a bone's read-only Transform rows: its Head pair, its Tail pair, its Length, or its own Angle and Scale.
- * The Head and Tail are where the viewport draws them, so a keyed scale moves the Tail while the Length, the
- * model's own number, stays.
- *
- * @param PropertyContext context The row's context (its session supplies what is shown).
- * @param DeformerId deformerId The shown bone.
- * @param BoneTransformRow row Which row to draw.
- */
-@Composable
-internal fun BoneTransformRows(context: PropertyContext, deformerId: DeformerId, row: BoneTransformRow) {
-	val shown = rememberShownPlacement(context.session, context.puppet)
-	val puppet = context.puppet
-	val placement =
-		remember(puppet, shown, deformerId) {
-			deformerPlacement(puppet, shown.pose, deformerId, shown.forms) as? DeformerPlacement.Rotation
-		}
-
-	if (placement == null) {
-		// One note for the whole run of rows, not one each.
-		if (row == BoneTransformRow.Head) {
-			MutedNote(Res.string.properties_transform_unavailable)
-		}
-
-		return
-	}
-
-	when (row) {
-		BoneTransformRow.Head -> {
-			WorldPositionFields(
-				puppet = puppet,
-				worldX = placement.worldPivotX,
-				worldZ = placement.worldPivotZ,
-				xDescription = Res.string.properties_bone_head_x_description,
-				zDescription = Res.string.properties_bone_head_z_description,
-				enabled = false,
-				xLabel = Res.string.properties_field_head_x,
-				zLabel = Res.string.properties_field_head_z,
-			)
-		}
-
-		BoneTransformRow.Tail -> {
-			WorldPositionFields(
-				puppet = puppet,
-				worldX = placement.worldTailX,
-				worldZ = placement.worldTailZ,
-				xDescription = Res.string.properties_bone_tail_x_description,
-				zDescription = Res.string.properties_bone_tail_z_description,
-				enabled = false,
-				xLabel = Res.string.properties_field_tail_x,
-				zLabel = Res.string.properties_field_tail_z,
-			)
-		}
-
-		BoneTransformRow.Length -> {
-			val length = (puppet.deformerById[deformerId] as? Deformer.Rotation)?.length ?: 0f
-			ReadOnlyFieldStack(ReadOnlyField(Res.string.properties_field_length, Res.string.properties_bone_length_description, length))
-		}
-
-		BoneTransformRow.AngleAndScale -> {
-			ReadOnlyFieldStack(
-				ReadOnlyField(
-					Res.string.properties_field_angle,
-					Res.string.properties_field_angle_description,
-					placement.angleDegrees,
-					unitSuffix = Res.string.unit_degrees,
-				),
-				ReadOnlyField(Res.string.properties_field_scale, Res.string.properties_field_scale_description, placement.scale, decimals = 2),
-			)
-		}
-	}
 }
 
 /**
