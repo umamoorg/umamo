@@ -189,11 +189,11 @@ sealed interface DrawableChange : Change {
 
 	/**
 	 * Duplicates whole objects (Object-mode Shift+D): each copied drawable gets a fresh id and name, sits after
-	 * its source in the org tree, and carries no glue membership; each copied warp gets a fresh id and name and
-	 * the same forms.  A copy whose source's parent was copied too sits under that parent's copy.
+	 * its source in the org tree, and carries no glue membership; each copied warp or bone gets a fresh id and
+	 * name and the same forms.  A copy whose source's parent was copied too sits under that parent's copy.
 	 *
 	 * @property List<DrawableId> ids The created drawable copies.
-	 * @property List<DeformerId> deformerIds The created warp copies.
+	 * @property List<DeformerId> deformerIds The created warp and bone copies.
 	 */
 	data class Duplicate(val ids: List<DrawableId>, val deformerIds: List<DeformerId> = emptyList()) : DrawableChange {
 		override val undoability: Undoability = Undoability.Undoable
@@ -729,6 +729,17 @@ sealed interface ParameterChange : Change {
 	data class Create(val id: ParameterId) : ParameterChange {
 		override val undoability: Undoability = Undoability.Undoable
 		override val labelKey: String = "change.parameter.create"
+	}
+
+	/**
+	 * Gives bones an angle parameter each: a new parameter per bone, with the bone's angle keyed across its range.
+	 *
+	 * @property List<ParameterId> ids The minted ids of the new parameters, in [boneIds] order.
+	 * @property List<DeformerId> boneIds The bones keyed on them.
+	 */
+	data class CreateBoneAngles(val ids: List<ParameterId>, val boneIds: List<DeformerId>) : ParameterChange {
+		override val undoability: Undoability = Undoability.Undoable
+		override val labelKey: String = "change.parameter.createBoneAngle"
 	}
 
 	/**

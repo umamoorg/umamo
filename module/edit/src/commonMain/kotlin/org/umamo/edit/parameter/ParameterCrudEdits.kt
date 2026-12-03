@@ -36,57 +36,63 @@ import org.umamo.runtime.model.withDerivedRenderRoot
  */
 
 /**
- * A fresh CParameterSource-style idstr ("Param", then "Param2", "Param3", ...) that collides with no
- * existing parameter id and with none in [claimed].  Deterministic from the model and that set alone - no
- * clock, no random - and an undo or a redo restores the id it minted rather than minting again.
+ * A fresh CParameterSource-style idstr ([base], then [base] with 2, 3, ... appended: "Param", "Param2", "Param3")
+ * that collides with no existing parameter id and with none in [claimed].  Deterministic from the model and that set
+ * alone - no clock, no random - and an undo or a redo restores the id it minted rather than minting again.
  *
  * // CMO3: CParameterSource id idstr - editor-minted sequential parameter identifiers.
  *
  * @param Set<ParameterId> claimed Ids no parameter holds now that are still spoken for, which the mint passes over.
+ * @param String base The id the first parameter of its kind takes.
  * @return ParameterId A parameter id present neither in this model nor in [claimed].
  */
-fun PuppetModel.freshParameterId(claimed: Set<ParameterId> = emptySet()): ParameterId {
+fun PuppetModel.freshParameterId(claimed: Set<ParameterId> = emptySet(), base: String = "Param"): ParameterId {
 	val taken = parameters.mapTo(HashSet(claimed)) { parameter -> parameter.id }
 
-	if (ParameterId("Param") !in taken) {
-		return ParameterId("Param")
+	if (ParameterId(base) !in taken) {
+		return ParameterId(base)
 	}
 
 	var suffix = 2
 
-	while (ParameterId("Param$suffix") in taken) {
+	while (ParameterId("$base$suffix") in taken) {
 		suffix++
 	}
 
-	return ParameterId("Param$suffix")
+	return ParameterId("$base$suffix")
 }
 
 /**
  * A copy of this model with a new animatable parameter [newId] named [name] of [kind] appended to the axis
- * list and its leaf prepended at the root top of the panel tree, so it lands on-screen for the immediate
- * inline rename.  The -1..1 range with default 0 is a neutral starting point that renders as a slider.
- * Refuses (returns this same instance) a colliding id.
+ * list, running from -[reach] to [reach] with default 0.  Its leaf is prepended at the root top of the panel tree,
+ * so it lands on-screen for the immediate inline rename, or appended at the root's end when [atEnd], where a
+ * parameter made for something else in the model goes.  The default -1..1 range is a neutral starting point that
+ * renders as a slider.  Refuses (returns this same instance) a colliding id.
  *
  * @param ParameterId newId The minted id of the new parameter.
  * @param String name The initial display name.
  * @param ParameterKind kind The parameter kind (NORMAL key-form or BLEND_SHAPE); defaults to NORMAL.
+ * @param Float reach How far the range runs to either side of 0.
+ * @param Boolean atEnd Whether the leaf goes to the end of the root list rather than its top.
  * @return PuppetModel The model with the parameter added, or this if the id already exists.
  */
 fun PuppetModel.withParameterCreated(
 	newId: ParameterId,
 	name: String,
 	kind: ParameterKind = ParameterKind.NORMAL,
+	reach: Float = 1f,
+	atEnd: Boolean = false,
 ): PuppetModel {
 	if (parameters.any { parameter -> parameter.id == newId }) {
 		return this
 	}
 
-	val newParameter = Parameter(newId, name, min = -1f, max = 1f, default = 0f, kind = kind)
+	val newParameter = Parameter(newId, name, min = -reach, max = reach, default = 0f, kind = kind)
 	val newLeaf = ParameterNode.Param(newId)
 
 	return copy(
 		parameters = parameters + newParameter,
-		parameterTree = listOf(newLeaf) + materializedParameterTree(),
+		parameterTree = if (atEnd) materializedParameterTree() + newLeaf else listOf(newLeaf) + materializedParameterTree(),
 	)
 }
 
