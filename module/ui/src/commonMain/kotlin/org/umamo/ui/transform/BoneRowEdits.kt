@@ -18,6 +18,7 @@ import org.umamo.render.eval.BonePose
 import org.umamo.render.eval.DeformerPlacement
 import org.umamo.render.eval.bonePoseAt
 import org.umamo.render.eval.deformerPlacement
+import org.umamo.runtime.eval.defaultValueLookup
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
@@ -25,9 +26,9 @@ import org.umamo.runtime.model.PuppetModel
 
 /*
  * What a bone's Transform rows write.  The rows follow the mode, each writing what its gesture writes there: in Pose
- * mode the bone's pivot at the pose, held unkeyed until a key stores it; in Edit mode the rest, with what is under
- * the bone kept in place; in Object mode the whole bone, every key, its art following.  Each write goes through the
- * landing the viewport's own gesture uses, so a typed value and a drag cannot disagree.
+ * mode the bone's pivot at the pose, held unkeyed until a key stores it; in Edit mode the rest of a bone the session
+ * edits, with what is under the bone kept in place; in Object mode the whole bone, every key, its art following.
+ * Each write goes through the landing the viewport's own gesture uses, so a typed value and a drag cannot disagree.
  *
  * Lives in :ui for the reason the landings do: every one of them maps through the bone's parent, which needs
  * :render's evaluator.
@@ -125,18 +126,27 @@ internal sealed interface BoneRowValue {
  * @param EditorMode mode The editor mode.
  * @param Deformer.Rotation bone The bone.
  * @param BoneRowField field The number.
+ * @param Boolean inEditSession Whether the element session holds the bone, its head and tail the session's points.
  * @return Boolean True when a value typed into the field is written.
  */
-internal fun boneRowWrites(model: PuppetModel, shown: ShownPlacement, mode: EditorMode, bone: Deformer.Rotation, field: BoneRowField): Boolean =
+internal fun boneRowWrites(
+	model: PuppetModel,
+	shown: ShownPlacement,
+	mode: EditorMode,
+	bone: Deformer.Rotation,
+	field: BoneRowField,
+	inEditSession: Boolean,
+): Boolean =
 	when (mode) {
 		// The pivot a key stores.
 		EditorMode.Pose -> {
 			field == BoneRowField.Head || field == BoneRowField.Angle || field == BoneRowField.Scale
 		}
 
-		// The rest.
+		// The rest, of a bone the session edits: those are the bones Edit mode's gestures move and its cage draws, each
+		// one drawn at the default pose.  Any other bone has no rest on screen for a write to show on.
 		EditorMode.Edit -> {
-			field == BoneRowField.Head || field == BoneRowField.Tail || field == BoneRowField.Length || field == BoneRowField.BaseAngle
+			inEditSession && (field == BoneRowField.Head || field == BoneRowField.Tail || field == BoneRowField.Length || field == BoneRowField.BaseAngle)
 		}
 
 		EditorMode.Object -> {
@@ -179,14 +189,16 @@ internal sealed interface BoneRowPlan {
 	 * @property TransformGestureParameters parameters The gesture's numbers.
 	 * @property Map<DeformerId, BonePose> poses The bone as the default pose draws it.
 	 * @property Map<DeformerId, BoneMove> moves The bone's move.
-	 * @property PuppetModel landed The model with the bone moved.
+	 * @property DeformerFormOverrides preview The moved bone's pivot at the default pose, which a scrub shows in place
+	 *   of the bone's keys as the viewport's gesture does.  So it shows over an unkeyed pose the bone holds itself,
+	 *   which the move gives up when it lands.
 	 */
 	class Object(
 		val transform: ModalTransformCapture,
 		val parameters: TransformGestureParameters,
 		val poses: Map<DeformerId, BonePose>,
 		val moves: Map<DeformerId, BoneMove>,
-		val landed: PuppetModel,
+		val preview: DeformerFormOverrides,
 	) : BoneRowPlan
 
 	/**
@@ -213,7 +225,7 @@ internal fun EditorSession.planBoneRow(boneId: DeformerId, value: BoneRowValue):
 	val editorMode = mode.value
 	val bone = currentModel.deformerById[boneId] as? Deformer.Rotation ?: return null
 
-	if (!boneRowWrites(currentModel, shown, editorMode, bone, value.field)) {
+	if (!boneRowWrites(currentModel, shown, editorMode, bone, value.field, boneId in meshSelection.value.boneIds)) {
 		return null
 	}
 
@@ -381,8 +393,8 @@ private fun restRow(model: PuppetModel, bone: Deformer.Rotation, value: BoneRowV
 
 /**
  * An Object-mode write.  The Head and the Scale move the whole [bone] as the viewport's G and S do: the bone captured
- * by its head at the default pose, the gesture's numbers, and the drive's own move ([boneMovesOf],
- * [withBonesTransformed]).  The Length and the Base Angle are numbers the bone stores, set as they are.
+ * by its head at the default pose, the gesture's numbers, and the drive's own move ([boneMovesOf], [landedBone]).
+ * The Length and the Base Angle are numbers the bone stores, set as they are.
  *
  * @param PuppetModel model The document model.
  * @param Deformer.Rotation bone The bone.
@@ -437,11 +449,14 @@ private fun objectRow(model: PuppetModel, bone: Deformer.Rotation, value: BoneRo
 			cursorAnchor = rest.headWorldX to rest.headWorldZ,
 		) ?: return null
 	val moves = boneMovesOf(transform, kind, parameters, poses)
-	val landed = model.withBonesTransformed(moves)
+	val landed = moves[bone.id]?.let { move -> landedBone(bone, move) }
 
-	if (landed === model) {
+	// A move that leaves the bone as it is hands the bone back.
+	if (landed == null || landed === bone) {
 		return null
 	}
 
-	return BoneRowPlan.Object(transform, parameters, poses, moves, landed)
+	val pivot = bonePreviewOf(model.defaultValueLookup(), bone, landed) ?: return null
+
+	return BoneRowPlan.Object(transform, parameters, poses, moves, DeformerFormOverrides(pivots = mapOf(bone.id to pivot)))
 }

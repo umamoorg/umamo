@@ -9,8 +9,10 @@ import org.umamo.runtime.model.PuppetModel
  * owner's stashed element selection (stashed when Edit or Pose mode is left or the session switches owners,
  * restored per owner on re-entry when the elements still fit - Blender remembers the mesh
  * selection across mode switches per mesh).  An owner is a drawable's mesh, a warp's lattice, or a bone.
- * The select mode is not remembered here: the session carries it through every switch, and each owner's
- * elements keep the domain they were stashed in so a restore converts them into whatever mode is current.
+ * The session carries the select mode through every switch, and each owner's elements keep the domain they
+ * were stashed in so a restore converts them into whatever mode is current.  The one select mode kept here is
+ * the one a session over bones gave up: bones select by their points, so the mode chosen before them waits
+ * here until the session holds something else ([selectModeCarriedFrom]).
  * Transient UI convenience, deliberately NOT part of [EditorSnapshot]: undo restores whatever the
  * snapshot holds, this only seeds fresh entries.
  */
@@ -44,14 +46,32 @@ internal class MeshElementMemory {
 	private val rememberedElementsByOwner = HashMap<ElementOwner, RememberedElements>()
 	private val rememberedActiveElementByOwner = HashMap<ElementOwner, MeshElement>()
 
+	// The select mode of the last stashed session that held anything but bones, or null before any.
+	private var selectModeOffBones: MeshSelectMode? = null
+
+	/**
+	 * The select mode the session that follows [current] starts from: [current]'s own, or, when [current] is over
+	 * bones, the mode the session had before it took them.  Bones select by their points whatever mode was chosen
+	 * ([MeshSelection.selectModeFor]), so a visit to them must not leave Vertex behind as if it had been picked.
+	 *
+	 * @param MeshSelection current The session being left.
+	 * @return MeshSelectMode The select mode to carry on.
+	 */
+	fun selectModeCarriedFrom(current: MeshSelection): MeshSelectMode = if (current.editsBones) selectModeOffBones ?: current.selectMode else current.selectMode
+
 	/**
 	 * Stashes each session owner's element selection into the per-owner memory, so re-entering Edit
 	 * or Pose mode - or switching back to the owner with Alt+Q - restores it.  An emptied owner clears its slot;
-	 * each set keeps the select mode it was made in.
+	 * each set keeps the select mode it was made in.  A session over anything but bones also leaves its select
+	 * mode for the session that follows a visit to bones ([selectModeCarriedFrom]).
 	 *
 	 * @param MeshSelection current The element selection to stash.
 	 */
 	fun stash(current: MeshSelection) {
+		if (!current.editsBones) {
+			selectModeOffBones = current.selectMode
+		}
+
 		for (owner in current.owners) {
 			val elements = current.elementsOf(owner)
 

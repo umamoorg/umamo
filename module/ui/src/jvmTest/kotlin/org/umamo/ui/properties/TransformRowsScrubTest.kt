@@ -27,8 +27,10 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import org.umamo.edit.DeformerChange
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
+import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.Pose
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
@@ -292,7 +294,11 @@ class TransformRowsScrubTest {
 			assertEquals(posed, session.pose.value, "the pinned pose is held as it is")
 		}
 
-	/** A warp's Position scrub moves the whole warp in the render as it goes, and commits once on release. */
+	/**
+	 * A warp's Position scrub moves the whole warp in the render as it goes, and commits once on release.  Each frame
+	 * is the moved lattice shown in place of the warp's keys, never a model, so an unkeyed lattice the warp holds
+	 * cannot hide it.
+	 */
 	@Test
 	fun aWarpPositionScrubMovesTheWholeWarpAndCommitsOnce() =
 		runComposeUiTest {
@@ -303,9 +309,10 @@ class TransformRowsScrubTest {
 
 			pressAndScrub(pointOfText(WARP_POSITION_X))
 
-			assertTrue(renderSync.previewed.isNotEmpty(), "the renderer sees the scrub as it happens")
+			assertTrue(renderSync.posed.isNotEmpty(), "the renderer sees the scrub as it happens")
+			assertTrue(renderSync.previewed.isEmpty(), "as the warp's lattice, with no model pushed")
 			assertSame(before, session.model.value, "a preview never reaches the session")
-			val lastFrame = warpCenterX(renderSync.previewed.last())
+			val lastFrame = warpCenterX(before, renderSync.posed.last())
 			assertTrue(lastFrame > 150f, "a rightward scrub moves the warp right")
 
 			releaseScrub()
@@ -328,13 +335,13 @@ class TransformRowsScrubTest {
 
 			pressAndScrub(pointOfText(WARP_POSITION_X))
 			releaseScrub()
-			assertTrue(renderSync.previewed.isEmpty(), "posed, the fields are inert")
+			assertTrue(renderSync.previewed.isEmpty() && renderSync.posed.isEmpty(), "posed, the fields are inert")
 
 			runOnIdle { session.setMode(EditorMode.Edit) }
 			waitForIdle()
 			pressAndScrub(pointOfText(WARP_POSITION_X))
 			releaseScrub()
-			assertTrue(renderSync.previewed.isEmpty(), "Edit mode shapes a lattice without moving the art, so the rows do not move the warp")
+			assertTrue(renderSync.previewed.isEmpty() && renderSync.posed.isEmpty(), "Edit mode shapes a lattice without moving the art, so the rows do not move the warp")
 			assertSame(before, session.model.value)
 		}
 
@@ -363,7 +370,7 @@ class TransformRowsScrubTest {
 			pressAndScrub(pointOfText(WARP_POSITION_X))
 			releaseScrub()
 
-			assertTrue(renderSync.previewed.isEmpty(), "Pose mode poses the warp, so the rows do not move it")
+			assertTrue(renderSync.previewed.isEmpty() && renderSync.posed.isEmpty(), "Pose mode poses the warp, so the rows do not move it")
 			assertSame(before, session.model.value)
 		}
 
@@ -568,7 +575,11 @@ class TransformRowsScrubTest {
 			assertSame(before, session.model.value, "the whole drag is one undo step")
 		}
 
-	/** An Object-mode Head scrub moves the whole bone in the render as it goes, commits once, and registers the strip. */
+	/**
+	 * An Object-mode Head scrub moves the whole bone in the render as it goes, commits once, and registers the strip.
+	 * Each frame is the moved bone's pivot shown in place of its keys, never a model, so an unkeyed pose the bone holds
+	 * cannot hide it.
+	 */
 	@Test
 	fun anObjectModeHeadScrubMovesTheWholeBoneAndCommitsOnce() =
 		runComposeUiTest {
@@ -579,9 +590,10 @@ class TransformRowsScrubTest {
 
 			pressAndScrub(pointOfText(SPINE_HEAD_X))
 
-			assertTrue(renderSync.previewed.isNotEmpty(), "the renderer sees the scrub as it happens")
+			assertTrue(renderSync.posed.isNotEmpty(), "the renderer sees the scrub as it happens")
+			assertTrue(renderSync.previewed.isEmpty(), "as the bone's pivot, with no model pushed")
 			assertSame(before, session.model.value, "a preview never reaches the session")
-			val lastFrame = spinePlacement(renderSync.previewed.last()).worldPivotX
+			val lastFrame = spinePlacement(before, renderSync.posed.last()).worldPivotX
 			assertTrue(lastFrame > 300f, "a rightward scrub moves the bone right")
 
 			releaseScrub()
@@ -591,6 +603,33 @@ class TransformRowsScrubTest {
 			assertEquals("change.object.move", session.historyView.value.steps.last().labelKey)
 			runOnIdle { session.undo() }
 			assertSame(before, session.model.value, "the whole drag is one undo step")
+		}
+
+	/**
+	 * A bone that holds an unkeyed pose of its own, moved by its Head row in Object mode: the scrub's frames lie over the
+	 * held pose, and the release lands where the last one showed the bone and gives the pose up.
+	 */
+	@Test
+	fun anObjectModeHeadScrubShowsOverThePoseTheBoneHolds() =
+		runComposeUiTest {
+			val session = sessionSelecting(spineTarget)
+			session.commitPendingDeformerForms(DeformerChange.PoseBone(listOf(spineId), MeshOperatorKind.Rotate), DeformerFormOverrides(pivots = mapOf(spineId to RotationPivotForm(300f, 300f, 65f, 1f))))
+			val held = session.pendingDeformerForms.value
+			assertTrue(held.pivots.containsKey(spineId), "precondition: the bone holds an unkeyed pose")
+			val renderSync = RecordingPuppetRenderSync()
+			mountTransformRows(session, spineTarget, renderSync)
+			val before = session.model.value
+
+			pressAndScrub(pointOfText(SPINE_HEAD_X))
+
+			val lastFrame = spinePlacement(before, held + assertNotNull(renderSync.posed.lastOrNull(), "the scrub shows as a pivot"))
+			assertTrue(lastFrame.worldPivotX > 300f, "over the held pose, the bone is where the scrub has it")
+
+			releaseScrub()
+
+			assertTrue(session.pendingDeformerForms.value.isEmpty, "the move gave the held pose up")
+			assertEquals(lastFrame.worldPivotX, spinePlacement(session.model.value).worldPivotX, 1e-3f, "and landed what the last frame showed")
+			assertEquals(lastFrame.angleDegrees, spinePlacement(session.model.value).angleDegrees, 1e-3f)
 		}
 
 	/**
@@ -744,24 +783,27 @@ class TransformRowsScrubTest {
 		(model.deformers.first { deformer -> deformer.id == rotationId } as Deformer.Rotation).baseAngle
 
 	/**
-	 * The world x of the warp's lattice center at rest in [model].
+	 * The world x of the warp's lattice center at rest in [model], with [forms] shown in place of its keys.
 	 *
 	 * @param PuppetModel model The model.
+	 * @param DeformerFormOverrides forms The forms a scrub's frame shows; none for the model's own keys.
 	 * @return Float The center's world x.
 	 */
-	private fun warpCenterX(model: PuppetModel): Float {
-		val world = assertNotNull(warpLatticeAt(model, emptyMap(), warpId)).world
+	private fun warpCenterX(model: PuppetModel, forms: DeformerFormOverrides = DeformerFormOverrides.Empty): Float {
+		val world = assertNotNull(warpLatticeAt(model, emptyMap(), warpId, forms)).world
 
 		return (0 until world.size / 2).sumOf { pointIndex -> world[pointIndex * 2].toDouble() }.toFloat() / (world.size / 2)
 	}
 
 	/**
-	 * The bone as [model] draws it at the default pose.
+	 * The bone as [model] draws it at the default pose, with [forms] shown in place of its keys.
 	 *
 	 * @param PuppetModel model The model.
+	 * @param DeformerFormOverrides forms The forms a scrub's frame shows; none for the model's own keys.
 	 * @return DeformerPlacement.Rotation The bone's placement.
 	 */
-	private fun spinePlacement(model: PuppetModel): DeformerPlacement.Rotation = assertNotNull(deformerPlacement(model, emptyMap(), spineId) as? DeformerPlacement.Rotation)
+	private fun spinePlacement(model: PuppetModel, forms: DeformerFormOverrides = DeformerFormOverrides.Empty): DeformerPlacement.Rotation =
+		assertNotNull(deformerPlacement(model, emptyMap(), spineId, forms) as? DeformerPlacement.Rotation)
 
 	private companion object {
 		const val ROWS_TAG = "transformRows"

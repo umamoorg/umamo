@@ -24,9 +24,10 @@ import org.umamo.ui.viewport.LocalLiveMeshPreview
  * Only a scrub that previewed resyncs.  A chevron step or a typed entry commits without previewing, and
  * resyncing for it would stomp whatever another surface happened to be previewing.
  *
- * A frame is a model for most fields.  A bone's rows have two more: a pivot at the pose, which the renderer shows
- * in place of the bone's keys, and a head and a tail at rest, which only the Edit cage shows since editing a rest
- * moves no art.
+ * A frame is a model for most fields.  A warp or a bone moved whole or posed is a form shown in place of its keys
+ * instead, its lattice or its pivot: that shows over an unkeyed pose the deformer holds itself, where a pushed
+ * model's keys would stay hidden under it until the commit gave the pose up.  A bone's rest edit is a head and a tail
+ * on the Edit cage alone, since editing a rest moves no art.
  *
  * @param Function renderSync The composition's current render-sync handle, read at each use (null with no
  *   renderer, which leaves the field committing on release alone).
@@ -59,12 +60,19 @@ internal class FieldScrubPreview(
 	}
 
 	/**
-	 * Shows [forms] at the pose as the scrub's current frame: a bone's pivot standing in for its keys, the art under
-	 * it following.
+	 * Shows [forms] in place of their deformers' keys as the scrub's current frame: a warp's lattice or a bone's
+	 * pivot, the art under it following.  Null forms - the value the field is on would change nothing - put back
+	 * what is committed instead.
 	 *
-	 * @param DeformerFormOverrides forms The forms the scrub's value would hold.
+	 * @param DeformerFormOverrides? forms The forms the scrub's value would show, or null when it would change nothing.
 	 */
-	fun previewPose(forms: DeformerFormOverrides) {
+	fun previewPose(forms: DeformerFormOverrides?) {
+		if (forms == null) {
+			end()
+
+			return
+		}
+
 		val sync = renderSync() ?: return
 		previewing = true
 		sync.previewPose(forms)

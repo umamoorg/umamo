@@ -185,11 +185,12 @@ fun EditorSession.switchEditOwner(owner: ElementOwner) {
 		return
 	}
 
+	val carriedSelectMode = elementMemory.selectModeCarriedFrom(meshSelection.value)
 	elementMemory.stash(meshSelection.value)
 	elementMemory.lastActiveOwner = owner
 	val newObjectSelection = SelectionOps.replace(owner.toSelectionTarget())
 	val switched = MeshSelection.editing(listOf(owner))
-	val newMeshSelection = elementMemory.restore(switched.copy(selectMode = switched.selectModeFor(meshSelection.value.selectMode)), model)
+	val newMeshSelection = elementMemory.restore(switched.copy(selectMode = switched.selectModeFor(carriedSelectMode)), model)
 
 	if (newObjectSelection == selection.value && newMeshSelection == meshSelection.value) {
 		return

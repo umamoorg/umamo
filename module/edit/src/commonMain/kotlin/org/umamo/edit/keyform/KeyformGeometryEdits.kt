@@ -3,10 +3,9 @@ package org.umamo.edit.keyform
 import org.umamo.edit.EditorSession
 import org.umamo.edit.KeyformChange
 import org.umamo.edit.Pose
+import org.umamo.edit.gridLatticeAt
 import org.umamo.runtime.eval.poseValueLookup
 import org.umamo.runtime.eval.rotationFormAt
-import org.umamo.runtime.eval.warpControlPointsAt
-import org.umamo.runtime.eval.warpDepthAt
 import org.umamo.runtime.keyform.FormInterpolator
 import org.umamo.runtime.keyform.MeshDeltaInterpolator
 import org.umamo.runtime.keyform.RotationPivotInterpolator
@@ -21,7 +20,6 @@ import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.KeyformOwner
-import org.umamo.runtime.model.LatticeDepth
 import org.umamo.runtime.model.MeshDeltaForm
 import org.umamo.runtime.model.Parameter
 import org.umamo.runtime.model.ParameterId
@@ -150,10 +148,7 @@ fun PuppetModel.withGeometryKeyRemoved(owner: KeyformOwner, parameter: Parameter
 fun PuppetModel.warpGridLatticeAt(warpId: DeformerId, pose: Pose): WarpLatticeForm? {
 	val warp = deformers.firstOrNull { deformer -> deformer.id == warpId } as? Deformer.Warp ?: return null
 
-	val lookup = poseValueLookup(pose)
-	val controlPoints = warpControlPointsAt(warp.geometryGrid, lookup) ?: return null
-
-	return WarpLatticeForm(controlPoints, warpDepthAt(warp.geometryGrid, lookup) ?: LatticeDepth.Flat)
+	return warp.gridLatticeAt(poseValueLookup(pose))
 }
 
 /**

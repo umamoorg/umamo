@@ -382,13 +382,15 @@ internal fun openingSnapshotOf(model: PuppetModel, pose: Pose, viewState: Sessio
 		}
 	// A Pose session opens on the warps the saved selection poses, as entering Pose mode seeds it.
 	val sessionSeed = if (mode == EditorMode.Pose) poseSeedOf(model, viewState.selection, rememberedOwner = null, pose) else editSeed
+	val session = sessionSeed?.session ?: MeshSelection()
 
 	return EditorSnapshot(
 		model = model,
 		selection = sessionSeed?.selectionOver(viewState.selection) ?: viewState.selection,
 		pose = pose,
-		// The select mode holds in Object mode too, so the next Edit or Pose entry selects in it.
-		meshSelection = (sessionSeed?.session ?: MeshSelection()).copy(selectMode = viewState.selectMode),
+		// The select mode holds in Object mode too, so the next Edit or Pose entry selects in it.  A session seeded
+		// over bones selects by their points whatever was saved, as entering the mode on them does.
+		meshSelection = session.copy(selectMode = session.selectModeFor(viewState.selectMode)),
 		mode = mode,
 		parameterSelection = viewState.parameterSelection,
 	)

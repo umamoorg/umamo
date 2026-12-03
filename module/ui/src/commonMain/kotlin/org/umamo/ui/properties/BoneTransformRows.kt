@@ -5,6 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.umamo.edit.EditorMode
@@ -36,9 +38,9 @@ import org.umamo.ui.workspace.operationstrip.LocalOperationStripArea
  * The Transform rows of a bone: its Head and Tail where the viewport shows them, its Length, its own Angle and
  * Scale, and its Base Angle.  The rows follow the mode, each writing what its gesture writes there
  * (BoneRowEdits.kt): in Pose mode the Head, the Angle, and the Scale pose the bone unkeyed; in Edit mode the Head,
- * the Tail, the Length, and the Base Angle edit its rest with the art held in place; in Object mode the Head and the
- * Scale move the whole bone and the Length and the Base Angle are set as they are.  A row that does not write in
- * the mode shows its number dimmed.
+ * the Tail, the Length, and the Base Angle edit the rest of a bone the session edits, with the art held in place; in
+ * Object mode the Head and the Scale move the whole bone and the Length and the Base Angle are set as they are.  A
+ * row that does not write in the mode shows its number dimmed.
  *
  * The Head, the Angle, and the Scale are the pivot a key stores, so outside Edit mode those fields wear the pivot's
  * keyed tint and their rows carry the key menu and the hover a key command aims at.
@@ -66,16 +68,36 @@ internal enum class BoneTransformRow {
 }
 
 /**
- * Previews [plan] as a scrub's current frame, through whichever of the renderer's seams shows it: the moved model
- * for an Object-mode write, the pivot at the pose for a Pose-mode one, and the Edit cage's points for a rest edit,
- * which moves no art.  No plan, a value the rows would not write, puts back what is committed.
+ * Whether [session]'s element session holds bone [boneId], collected so a switch of the session's owners recomposes
+ * the caller, and only then: a change of the points selected on them does not.
+ *
+ * @param EditorSession? session The editing session, or null with none.
+ * @param DeformerId boneId The bone.
+ * @return Boolean True when the bone's head and tail are the session's points.
+ */
+@Composable
+private fun rememberInEditSession(session: EditorSession?, boneId: DeformerId): Boolean {
+	if (session == null) {
+		return false
+	}
+
+	val held = remember(session, boneId) { session.meshSelection.map { selection -> boneId in selection.boneIds }.distinctUntilChanged() }
+
+	return held.collectAsState(boneId in session.meshSelection.value.boneIds).value
+}
+
+/**
+ * Previews [plan] as a scrub's current frame, through whichever of the renderer's seams shows it: the bone's pivot
+ * in place of its keys for an Object-mode move and for a Pose-mode write, the changed model for a number the bone
+ * stores, and the Edit cage's points for a rest edit, which moves no art.  No plan, a value the rows would not
+ * write, puts back what is committed.
  *
  * @param BoneRowPlan? plan The planned write, or null for none.
  */
 private fun FieldScrubPreview.previewBoneRow(plan: BoneRowPlan?) {
 	when (plan) {
 		null -> end()
-		is BoneRowPlan.Object -> preview(plan.landed)
+		is BoneRowPlan.Object -> previewPose(plan.preview)
 		is BoneRowPlan.Stored -> preview(plan.landed)
 		is BoneRowPlan.Pose -> previewPose(plan.forms)
 		is BoneRowPlan.Rest -> previewBones(plan.cage)
@@ -113,7 +135,11 @@ internal fun BoneTransformRows(context: PropertyContext, deformerId: DeformerId,
 	}
 
 	val session = context.session
-	val writes = remember(puppet, shown, mode, bone, session) { BoneRowField.entries.filter { field -> session != null && boneRowWrites(puppet, shown, mode, bone, field) }.toSet() }
+	val inEditSession = rememberInEditSession(session, deformerId)
+	val writes =
+		remember(puppet, shown, mode, bone, session, inEditSession) {
+			BoneRowField.entries.filter { field -> session != null && boneRowWrites(puppet, shown, mode, bone, field, inEditSession) }.toSet()
+		}
 	// Edit mode shows the rest, which no key holds.
 	val keyState = if (mode == EditorMode.Edit) KeyedFieldState.None else keyedPivotStateOf(bone)
 	val track = KeyformTrackRef.Geometry(KeyformOwner.Deformer(deformerId))
@@ -212,7 +238,7 @@ internal fun BoneTransformRows(context: PropertyContext, deformerId: DeformerId,
 /**
  * A bone's Base Angle field, shared by Object > Transform and the Data tab's deformer section so the two cannot
  * drift apart.  In Object mode it sets the number, and the bone and its art turn with it; in Edit mode it turns the
- * rest and holds the art in place; in Pose mode it only shows.
+ * rest of a bone the session edits and holds the art in place; in Pose mode it only shows.
  *
  * @param Deformer.Rotation deformer The deformer the field edits.
  * @param EditorSession? session The editing session, or null with none (the field then edits nothing).
@@ -222,7 +248,11 @@ internal fun DeformerBaseAngleField(deformer: Deformer.Rotation, session: Editor
 	val puppet = LocalPuppet.current
 	val shown = puppet?.let { model -> rememberShownPlacement(session, model) }
 	val mode = session?.mode?.collectAsState()?.value ?: EditorMode.Object
-	val enabled = remember(puppet, shown, mode, deformer, session) { session != null && puppet != null && shown != null && boneRowWrites(puppet, shown, mode, deformer, BoneRowField.BaseAngle) }
+	val inEditSession = rememberInEditSession(session, deformer.id)
+	val enabled =
+		remember(puppet, shown, mode, deformer, session, inEditSession) {
+			session != null && puppet != null && shown != null && boneRowWrites(puppet, shown, mode, deformer, BoneRowField.BaseAngle, inEditSession)
+		}
 
 	BoneNumberRows(
 		session,

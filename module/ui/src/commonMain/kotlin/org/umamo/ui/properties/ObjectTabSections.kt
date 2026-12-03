@@ -14,7 +14,6 @@ import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.Part
-import org.umamo.runtime.model.PuppetModel
 import org.umamo.ui.kit.field.AspectLockFieldPair
 import org.umamo.ui.model.rememberShownPlacement
 import org.umamo.ui.resources.*
@@ -135,15 +134,16 @@ internal val TransformSection =
  * only in these and in their descriptions.
  *
  * @property Function commitCenter Moves the item's bounds center to (x, z), registering the strip in the area.
- * @property Function previewCenter The model that move would record, or null.
+ * @property Function previewCenter Shows that move as the frame of the scrub given: the model it would record for a
+ *   drawable, the moved lattice in place of its keys for a warp.
  * @property Function commitSize Resizes the item's bounds to (width, height), registering the strip in the area.
- * @property Function previewSize The model that resize would record, or null.
+ * @property Function previewSize Shows that resize as the frame of the scrub given, as [previewCenter] shows a move.
  */
 private class TransformRowWrites(
 	val commitCenter: EditorSession.(Float, Float, String?) -> Unit,
-	val previewCenter: EditorSession.(Float, Float) -> PuppetModel?,
+	val previewCenter: EditorSession.(FieldScrubPreview, Float, Float) -> Unit,
 	val commitSize: EditorSession.(Float, Float, String?) -> Unit,
-	val previewSize: EditorSession.(Float, Float) -> PuppetModel?,
+	val previewSize: EditorSession.(FieldScrubPreview, Float, Float) -> Unit,
 )
 
 /**
@@ -209,9 +209,9 @@ private fun DrawableTransformRows(context: PropertyContext, drawableId: Drawable
 		remember(drawableId) {
 			TransformRowWrites(
 				commitCenter = { centerX, centerZ, areaId -> setDrawableWorldCenterAdjustable(drawableId, centerX, centerZ, areaId) },
-				previewCenter = { centerX, centerZ -> previewDrawableWorldCenter(drawableId, centerX, centerZ) },
+				previewCenter = { scrub, centerX, centerZ -> scrub.preview(previewDrawableWorldCenter(drawableId, centerX, centerZ)) },
 				commitSize = { width, height, areaId -> setDrawableWorldSizeAdjustable(drawableId, width, height, areaId) },
-				previewSize = { width, height -> previewDrawableWorldSize(drawableId, width, height) },
+				previewSize = { scrub, width, height -> scrub.preview(previewDrawableWorldSize(drawableId, width, height)) },
 			)
 		}
 
@@ -246,9 +246,9 @@ private fun WarpTransformRows(context: PropertyContext, deformerId: DeformerId, 
 		remember(deformerId) {
 			TransformRowWrites(
 				commitCenter = { centerX, centerZ, areaId -> setWarpWorldCenterAdjustable(deformerId, centerX, centerZ, areaId) },
-				previewCenter = { centerX, centerZ -> previewWarpWorldCenter(deformerId, centerX, centerZ) },
+				previewCenter = { scrub, centerX, centerZ -> scrub.previewPose(previewWarpWorldCenter(deformerId, centerX, centerZ)) },
 				commitSize = { width, height, areaId -> setWarpWorldSizeAdjustable(deformerId, width, height, areaId) },
-				previewSize = { width, height -> previewWarpWorldSize(deformerId, width, height) },
+				previewSize = { scrub, width, height -> scrub.previewPose(previewWarpWorldSize(deformerId, width, height)) },
 			)
 		}
 
@@ -302,7 +302,7 @@ private fun TransformRows(
 				scrub.commit { session?.let { live -> writes.commitSize(live, newWidth, newHeight, stripArea()) } }
 			},
 			onPreview = { newWidth, newHeight ->
-				scrub.preview(session?.let { live -> writes.previewSize(live, newWidth, newHeight) })
+				session?.let { live -> writes.previewSize(live, scrub, newWidth, newHeight) }
 			},
 			onScrubCancel = { scrub.end() },
 		)
@@ -320,7 +320,7 @@ private fun TransformRows(
 			},
 			onPreview = { axis, worldValue ->
 				val (centerX, centerZ) = axis.moved(worldValue, bounds.centerX, bounds.centerY)
-				scrub.preview(session?.let { live -> writes.previewCenter(live, centerX, centerZ) })
+				session?.let { live -> writes.previewCenter(live, scrub, centerX, centerZ) }
 			},
 			onScrubCancel = { scrub.end() },
 		)

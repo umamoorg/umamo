@@ -5,10 +5,12 @@ import org.umamo.edit.PoseLatticeTestRig.parameterP
 import org.umamo.edit.PoseLatticeTestRig.posing
 import org.umamo.edit.PoseLatticeTestRig.second
 import org.umamo.edit.PoseLatticeTestRig.shaped
+import org.umamo.edit.keyform.warpGridLatticeAt
 import org.umamo.runtime.keyform.withLatticeShifted
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.ElementOwner
+import org.umamo.runtime.model.WarpLatticeForm
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -18,7 +20,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins the pending Pose-mode lattices: a shaped lattice is one undo step that leaves the document alone, the pose
+ * Pins the pending Pose-mode lattices: a shaped lattice is one undo step that leaves the document alone, a lattice
+ * that holds what the warp already shows records nothing, the pose
  * moving discards it and undo brings it back, a mode switch keeps it, a write that rewrites the
  * warp's forms drops that warp's entry alone, the strip amends the step in place, and none of it is saved.
  */
@@ -45,6 +48,25 @@ class PendingLatticeEditTest {
 
 		session.redo()
 		assertSame(form, session.pendingDeformerForms.value.lattices[cage])
+	}
+
+	@Test
+	fun aLatticeThatHoldsWhatTheWarpAlreadyShowsRecordsNothing() {
+		val session = posing(listOf(SelectionTarget.Deformer(cage)), pose)
+		val stepsBefore = session.historyView.value.steps.size
+		val keyed = assertNotNull(session.model.value.warpGridLatticeAt(cage, pose))
+
+		session.commitPendingDeformerForms(DeformerChange.PoseLattice(listOf(cage), ElementEditKind.Grab), DeformerFormOverrides(lattices = mapOf(cage to WarpLatticeForm(keyed.controlPoints.copyOf()))))
+
+		assertTrue(session.pendingDeformerForms.value.isEmpty, "the keys' own lattice poses nothing")
+		assertEquals(stepsBefore, session.historyView.value.steps.size)
+
+		val held = shaped(1f, 2f)
+		session.commitPendingDeformerForms(DeformerChange.PoseLattice(listOf(cage), ElementEditKind.Grab), DeformerFormOverrides(lattices = mapOf(cage to held)))
+		session.commitPendingDeformerForms(DeformerChange.PoseLattice(listOf(cage), ElementEditKind.Grab), DeformerFormOverrides(lattices = mapOf(cage to shaped(1f, 2f))))
+
+		assertSame(held, session.pendingDeformerForms.value.lattices[cage], "the same shape again leaves the held lattice as it is")
+		assertEquals(stepsBefore + 1, session.historyView.value.steps.size)
 	}
 
 	@Test

@@ -4,6 +4,7 @@ import org.umamo.edit.structure.duplicateSelectedObjects
 import org.umamo.edit.transform.beginObjectOperator
 import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
@@ -20,6 +21,7 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationPivotForm
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -29,7 +31,8 @@ import kotlin.test.assertTrue
  * Pins what an Object-mode transform and Shift+D act on once warps and bones are objects: a meshed drawable, a warp
  * with a rest lattice, and a bone the default pose draws transform, everything else is skipped, an item inside a
  * moving warp or under a moving bone follows it rather than moving twice, a transform that moves a bone scales by one
- * number, and a duplicate copies warps too, its copies keeping the hierarchy among themselves.
+ * number, nothing is moved from under an unkeyed pose, and a duplicate copies warps too, its copies keeping the
+ * hierarchy among themselves.
  */
 class ObjectTargetsTest {
 	private val parameter = ParameterId("P")
@@ -274,6 +277,66 @@ class ObjectTargetsTest {
 
 		assertNull(session.activeObjectOperator.value)
 		assertEquals("notice.transform.deformed", session.notice.value?.messageKey, "the same refusal a warp gets")
+	}
+
+	/**
+	 * Holds [pivot] on [boneId] as an unkeyed pose.
+	 *
+	 * @param EditorSession session The session.
+	 * @param DeformerId boneId The bone to pose.
+	 * @param RotationPivotForm pivot Its pivot.
+	 */
+	private fun holdPose(session: EditorSession, boneId: DeformerId, pivot: RotationPivotForm = RotationPivotForm(0f, 0f, 90f, 1f)) {
+		session.commitPendingDeformerForms(DeformerChange.PoseBone(listOf(boneId), MeshOperatorKind.Rotate), DeformerFormOverrides(pivots = mapOf(boneId to pivot)))
+	}
+
+	@Test
+	fun nothingIsMovedFromUnderAnUnkeyedPose() {
+		val session = EditorSession(model())
+		holdPose(session, turn)
+
+		for (target in listOf(SelectionTarget.Drawable(held), SelectionTarget.Deformer(tip), SelectionTarget.Deformer(sleeve))) {
+			session.setSelection(selecting(target))
+			session.beginObjectOperator(MeshOperatorKind.Grab, "area")
+
+			assertNull(session.activeObjectOperator.value, "$target sits under the posed bone, where no key puts it")
+			assertEquals("notice.transform.underUnkeyedPose", session.notice.value?.messageKey)
+		}
+
+		session.setSelection(selecting(SelectionTarget.Drawable(art), SelectionTarget.Deformer(cage)))
+		session.beginObjectOperator(MeshOperatorKind.Grab, "area")
+		assertEquals(MeshOperatorKind.Grab, session.activeObjectOperator.value?.kind, "what no posed deformer holds moves as ever")
+
+		session.clearObjectOperator()
+		session.setSelection(selecting(SelectionTarget.Drawable(held), SelectionTarget.Deformer(turn)))
+		session.beginObjectOperator(MeshOperatorKind.Grab, "area")
+		assertEquals(MeshOperatorKind.Grab, session.activeObjectOperator.value?.kind, "the bone holding the pose moves itself, its art following, and gives the pose up")
+
+		session.clearObjectOperator()
+		session.setSelection(selecting(SelectionTarget.Drawable(art), SelectionTarget.Drawable(held)))
+		session.beginObjectOperator(MeshOperatorKind.Grab, "area")
+		assertNull(session.activeObjectOperator.value, "one item under the pose refuses the whole gesture, and says why")
+	}
+
+	@Test
+	fun aHeldPoseCountsAboveAnItemAndNotOnADeformerThatMoves() {
+		val rig = model()
+		val posed = DeformerFormOverrides(pivots = mapOf(turn to RotationPivotForm(0f, 0f, 90f, 1f)))
+
+		assertTrue(posed.posesUnder(rig, turn), "the bone holding the pose poses what is under it")
+		assertTrue(posed.posesUnder(rig, tip), "and what is under a bone on it")
+		assertFalse(posed.posesUnder(rig, cage) || posed.posesUnder(rig, null), "and nothing else")
+
+		val under = assertNotNull(targetsOf(selecting(SelectionTarget.Deformer(tip)), rig))
+		assertTrue(under.sitUnderHeldPose(rig, posed))
+		assertFalse(under.sitUnderHeldPose(rig, DeformerFormOverrides.Empty), "with nothing held, nothing is posed")
+
+		val itself = assertNotNull(targetsOf(selecting(SelectionTarget.Deformer(turn)), rig))
+		assertFalse(itself.sitUnderHeldPose(rig, posed), "a pose the moving bone holds itself is the move's to give up")
+
+		val curled = assertNotNull(targetsOf(selecting(SelectionTarget.Deformer(tip), SelectionTarget.Deformer(turn)), rig, MeshOperatorKind.Rotate, TransformPivotMode.IndividualOrigins))
+		assertEquals(listOf(tip, turn), curled.boneIds, "precondition: both bones turn about their own heads")
+		assertFalse(curled.sitUnderHeldPose(rig, posed), "a bone under one that moves with it reads that bone's keys, as the move leaves them")
 	}
 
 	@Test

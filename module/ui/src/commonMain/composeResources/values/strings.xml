@@ -764,6 +764,7 @@
 	<string name="notice_pose_no_bone">Select a bone to pose.</string>
 	<string name="notice_transform_bone_scale_uniform">A bone's scale can't be locked to an axis.</string>
 	<string name="notice_transform_deformed">Can't transform while parameters are away from their defaults.  Reset all parameters first.</string>
+	<string name="notice_transform_under_unkeyed_pose">Can't transform under a deformer that holds an unkeyed pose.  Insert a key or clear the pose edits first.</string>
 	<string name="notice_unknown">Action unavailable.</string>
 
 	<!-- Viewport HUD: the modal-operator status badge. -->

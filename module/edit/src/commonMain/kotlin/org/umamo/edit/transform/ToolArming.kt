@@ -11,15 +11,16 @@ import org.umamo.edit.eligibleTransformTargets
 import org.umamo.edit.mesh.refusesFixedTopology
 import org.umamo.edit.posedBoneTargets
 import org.umamo.edit.selectsObjects
+import org.umamo.edit.shownPending
 import org.umamo.runtime.eval.poseValueLookup
 
 /*
  * The guards between a command and a tool latch: the begin / arm entry points for the modal mesh, object,
  * and UV operators and the Box / Circle select tools.  Each checks the mode, the selection, and (for an
- * Object-mode transform) the pose before it lets the session's latches take the tool, and explains a
- * refusal with a near-cursor notice where a rigger could have meant the command.  The latches themselves,
- * and the clears the overlays call on confirm or cancel, are reached on the session through
- * SessionToolLatches.
+ * Object-mode transform) the pose and the unkeyed poses held over the selection before it lets the session's
+ * latches take the tool, and explains a refusal with a near-cursor notice where a rigger could have meant the
+ * command.  The latches themselves, and the clears the overlays call on confirm or cancel, are reached on the
+ * session through SessionToolLatches.
  */
 
 /**
@@ -58,7 +59,8 @@ fun EditorSession.beginMeshOperator(kind: MeshOperatorKind, areaId: String, supp
  * Begins a modal transform (Grab / Scale / Rotate) of whole objects - the counterpart to [beginMeshOperator] wherever
  * whole objects are what is selected ([selectsObjects]).  In Object mode it moves the selected drawables, warps, and
  * bones; selected targets that cannot transform are ignored ([eligibleTransformTargets]), so a Select All that swept
- * them in never blocks the gesture.  While bones are posed it poses the selected bones.
+ * them in never blocks the gesture.  It is refused while the rig is posed, by its parameters or by an unkeyed pose held
+ * above an item that would move.  While bones are posed it poses the selected bones.
  *
  * @param MeshOperatorKind kind The operator to begin (Grab / Scale / Rotate).
  * @param String areaId The initiating viewport's area id (only its overlay drives the gesture).
@@ -97,6 +99,13 @@ fun EditorSession.beginObjectOperator(kind: MeshOperatorKind, areaId: String) {
 		// Transforming rest geometry while the displayed pose is deformed would write garbage through
 		// the deformer inverse, so refuse and tell the user to reset the parameters first.
 		emitNotice("notice.transform.deformed", NoticePlacement.NearCursor)
+
+		return
+	}
+
+	if (targets.sitUnderHeldPose(model.value, mode.value.shownPending(pendingDeformerForms.value))) {
+		// An unkeyed pose above an item deforms it as a parameter would, and the write back through the inverse is as wrong.
+		emitNotice("notice.transform.underUnkeyedPose", NoticePlacement.NearCursor)
 
 		return
 	}

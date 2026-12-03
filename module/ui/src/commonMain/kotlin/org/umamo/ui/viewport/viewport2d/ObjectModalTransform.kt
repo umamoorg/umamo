@@ -139,6 +139,7 @@ internal class ObjectModalTransform(
 
 		// A drawable with a hidden ancestor has no world mapping and the batch drops it rather than abort
 		// the whole gesture (the others still transform).  One batch: the deformer chain bakes once per latch.
+		// The latch refuses an item under an unkeyed pose, so the keys alone are what the viewport draws of each.
 		val geometries = captureDrawableWorlds(model, pose, targets?.drawableIds.orEmpty())
 		val geometryByOwner = geometries.associateBy { geometry -> geometry.owner }
 		val lattices = captureLatticeWorlds(model, targets?.warpIds.orEmpty())

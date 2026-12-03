@@ -643,6 +643,7 @@
 	<string name="notice_pose_no_bone">ポーズするボーンを選択してください。</string>
 	<string name="notice_transform_bone_scale_uniform">ボーンの拡縮は軸にロックできません。</string>
 	<string name="notice_transform_deformed">パラメータがデフォルト値から動いている間は変形操作できません。先にパラメータをすべてリセットしてください。</string>
+	<string name="notice_transform_under_unkeyed_pose">キー未設定のポーズを持つデフォーマの下では変形操作できません。先にキーを挿入するか、ポーズの編集をクリアしてください。</string>
 	<string name="notice_unknown">この操作は実行できません。</string>
 
 	<string name="hud_along_x">X方向</string>

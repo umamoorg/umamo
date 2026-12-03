@@ -650,20 +650,22 @@ class EditorSession private constructor(
 	 * Records [forms] as deformers posed in Pose mode but not keyed, laid over the pending forms already held, as ONE
 	 * undo step described by [change] - what a finished Pose-mode G / R / S, slide, or snap commits.  The model is
 	 * untouched, so this is not a document edit and leaves dirty alone; the forms are held until the pose moves or a
-	 * key consumes them.  A step that would change nothing records nothing.
+	 * key consumes them.  A form that holds what its deformer already shows at the pose is left out
+	 * ([formsThatPose]), so a gesture that ends where it began records nothing and marks no deformer posed.
 	 *
 	 * @param Change change The descriptor of this edit (a [DeformerChange.PoseLattice] or a [DeformerChange.PoseBone]).
 	 * @param DeformerFormOverrides forms Each posed deformer's form in its parent's space, standing in for its grid
 	 *   blend at the pose.
 	 */
 	fun commitPendingDeformerForms(change: Change, forms: DeformerFormOverrides) {
-		val pending = mutablePendingDeformerForms.value + forms
+		val held = mutablePendingDeformerForms.value
+		val posing = formsThatPose(forms, held, mutableModel.value, mutablePose.value)
 
-		if (forms.isEmpty || pending == mutablePendingDeformerForms.value) {
+		if (posing.isEmpty) {
 			return
 		}
 
-		commitStep(change, pendingDeformerForms = pending)
+		commitStep(change, pendingDeformerForms = held + posing)
 	}
 
 	/**
@@ -789,10 +791,12 @@ class EditorSession private constructor(
 
 			EditorMode.Object -> {
 				// Stash each owner's element selection so re-entering Edit or Pose mode restores it per owner; the
-				// empty session keeps the select mode, so the next entry selects in it.
+				// empty session keeps the select mode, the one from before bones when it leaves them, so the next
+				// entry selects in it.
+				val selectMode = elementMemory.selectModeCarriedFrom(mutableMeshSelection.value)
 				elementMemory.stash(mutableMeshSelection.value)
 				latches.clearTransient(clearViewportGesture = true)
-				commitStep(EditorStateChange.ModeChanged(mode), meshSelection = MeshSelection(selectMode = mutableMeshSelection.value.selectMode), mode = mode)
+				commitStep(EditorStateChange.ModeChanged(mode), meshSelection = MeshSelection(selectMode = selectMode), mode = mode)
 			}
 		}
 	}
@@ -813,8 +817,10 @@ class EditorSession private constructor(
 
 		// The select tool is shared with Object mode, so a tool armed before the switch must not drive the element overlay.
 		latches.clearTransient(clearViewportGesture = true)
-		// The session keeps the select mode it had, except over bones, which select by their points.
-		val selectMode = seed?.session?.selectModeFor(mutableMeshSelection.value.selectMode) ?: mutableMeshSelection.value.selectMode
+		// The session keeps the select mode it had, except over bones, which select by their points and hand the
+		// mode back when the session leaves them.
+		val carriedSelectMode = elementMemory.selectModeCarriedFrom(mutableMeshSelection.value)
+		val selectMode = seed?.session?.selectModeFor(carriedSelectMode) ?: carriedSelectMode
 		elementMemory.stash(mutableMeshSelection.value)
 		val newSelection = seed?.selectionOver(mutableSelection.value) ?: mutableSelection.value
 		val newMeshSelection = seed?.let { opened -> elementMemory.restore(opened.session.copy(selectMode = selectMode), model) } ?: MeshSelection(selectMode = selectMode)

@@ -9,6 +9,8 @@ import org.umamo.edit.transform.MeshBounds
 import org.umamo.edit.transform.boundsScaleFactors
 import org.umamo.edit.transform.meshBounds
 import org.umamo.render.eval.warpLatticeAt
+import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.scaleAboutAffine
@@ -42,12 +44,25 @@ internal fun warpWorldTransform(model: PuppetModel, shown: ShownPlacement, id: D
 }
 
 /**
- * One planned whole-warp move: the lattice it was planned against and the model it lands.
+ * One planned whole-warp move: the lattice it was planned against, the moved warp, and the model it lands.
  *
  * @property LatticeWorldGeometry lattice The warp's lattice at rest, as captured.
+ * @property Deformer.Warp landed The warp moved.
  * @property PuppetModel moved The model with the warp moved.
  */
-private class WarpTransformPlan(val lattice: LatticeWorldGeometry, val moved: PuppetModel)
+private class WarpTransformPlan(val lattice: LatticeWorldGeometry, val landed: Deformer.Warp, val moved: PuppetModel)
+
+/**
+ * What a scrub shows of [plan] before it lands: the moved warp's lattice at the default pose in place of its keys, as
+ * the viewport's own gesture shows a moving warp.  So it shows over an unkeyed lattice the warp holds itself, which
+ * the move gives up when it lands.
+ *
+ * @param PuppetModel model The model the move was planned against.
+ * @param WarpTransformPlan plan The planned move.
+ * @return DeformerFormOverrides? The lattice, for the warp alone, or null when the rest pose does not draw it.
+ */
+private fun scrubPreviewOf(model: PuppetModel, plan: WarpTransformPlan): DeformerFormOverrides? =
+	warpPreviewOf(model, plan.landed)?.let { lattice -> DeformerFormOverrides(lattices = mapOf(plan.landed.id to lattice)) }
 
 /**
  * Plans moving warp [id] by the world affine [affineFor] gives for its lattice's bounds, without writing anything.
@@ -68,9 +83,10 @@ private fun planWarpTransform(model: PuppetModel, shown: ShownPlacement, mode: E
 
 	val lattice = captureLatticeWorld(model, id) ?: return null
 	val affine = affineFor(meshBounds(lattice.world)) ?: return null
-	val moved = model.withWarpsTransformed(mapOf(id to affine))
+	val landed = landedWarp(model, id, affine) ?: return null
+	val moved = model.withDeformersReplaced(mapOf(id to landed))
 
-	return if (moved === model) null else WarpTransformPlan(lattice, moved)
+	return if (moved === model) null else WarpTransformPlan(lattice, landed, moved)
 }
 
 /**
@@ -125,15 +141,19 @@ internal fun EditorSession.setWarpWorldCenter(id: DeformerId, centerX: Float, ce
 }
 
 /**
- * The model [setWarpWorldCenter] would record for the same arguments, unrecorded - the Position row's scrub preview.
+ * What [setWarpWorldCenter] would show for the same arguments, unrecorded - the Position row's scrub preview
+ * ([scrubPreviewOf]).
  *
  * @param DeformerId id The warp to move.
  * @param Float centerX The world x its bounds center should land on.
  * @param Float centerZ The world z (up) its bounds center should land on.
- * @return PuppetModel? The previewed model, or null when the move would record nothing.
+ * @return DeformerFormOverrides? The moved warp's lattice, or null when the move would record nothing.
  */
-internal fun EditorSession.previewWarpWorldCenter(id: DeformerId, centerX: Float, centerZ: Float): PuppetModel? =
-	planWarpTransform(model.value, shownPlacement(), mode.value, id) { bounds -> centeringAffine(bounds, centerX, centerZ) }?.moved
+internal fun EditorSession.previewWarpWorldCenter(id: DeformerId, centerX: Float, centerZ: Float): DeformerFormOverrides? {
+	val current = model.value
+
+	return planWarpTransform(current, shownPlacement(), mode.value, id) { bounds -> centeringAffine(bounds, centerX, centerZ) }?.let { plan -> scrubPreviewOf(current, plan) }
+}
 
 /**
  * Scales warp [id] as a whole about its lattice's world bounds center so the extents become ([width], [height]) -
@@ -154,12 +174,16 @@ internal fun EditorSession.setWarpWorldSize(id: DeformerId, width: Float, height
 }
 
 /**
- * The model [setWarpWorldSize] would record for the same arguments, unrecorded - the Size row's scrub preview.
+ * What [setWarpWorldSize] would show for the same arguments, unrecorded - the Size row's scrub preview
+ * ([scrubPreviewOf]).
  *
  * @param DeformerId id The warp to resize.
  * @param Float width The target world x extent.
  * @param Float height The target world z extent.
- * @return PuppetModel? The previewed model, or null when the resize would record nothing.
+ * @return DeformerFormOverrides? The resized warp's lattice, or null when the resize would record nothing.
  */
-internal fun EditorSession.previewWarpWorldSize(id: DeformerId, width: Float, height: Float): PuppetModel? =
-	planWarpTransform(model.value, shownPlacement(), mode.value, id) { bounds -> resizingAffine(bounds, width, height) }?.moved
+internal fun EditorSession.previewWarpWorldSize(id: DeformerId, width: Float, height: Float): DeformerFormOverrides? {
+	val current = model.value
+
+	return planWarpTransform(current, shownPlacement(), mode.value, id) { bounds -> resizingAffine(bounds, width, height) }?.let { plan -> scrubPreviewOf(current, plan) }
+}

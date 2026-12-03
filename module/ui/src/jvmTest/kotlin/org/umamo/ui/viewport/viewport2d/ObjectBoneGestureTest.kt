@@ -44,8 +44,8 @@ import kotlin.test.assertTrue
  * Pins G / R / S over whole bones in Object mode, driven through the real Object overlay: a bone drag shows through
  * the renderer's pivot preview and pushes no model; the confirm lands one "Move Objects" step in the document, every
  * key moved, with the art and the bone on it following; a turn lands on the base angle and a scale on every key, with
- * no axis lock; a selected child moves once, with its bone; art and a bone move in one step; and the strip and a cancel
- * behave as they do for a warp.
+ * no axis lock; a selected child moves once, with its bone; art and a bone move in one step; a gesture that ends where
+ * it began records nothing; and the strip and a cancel behave as they do for a warp.
  *
  * The rig's bone chain: a root bone of length 20 with its head on the world origin, pointing up, a bone of length 10
  * on its tail, and a quad of art under the root bone.
@@ -240,6 +240,29 @@ class ObjectBoneGestureTest {
 			assertEquals(listOf(10f, 10f), keyed(session, LATTICE_RIG_TURN).map { pivot -> pivot.originX }, "and so did the outer bone")
 			assertSame(tipBefore, bone(session, LATTICE_RIG_TIP), "the bone on its tail follows it, not moved a second time")
 			assertSame(heldBefore.mesh, session.model.value.drawables.single { drawable -> drawable.id == LATTICE_RIG_HELD_ART }.mesh, "and neither is the art under it")
+		}
+
+	/** A Grab locked to X and dragged along Z alone goes nowhere: it rewrites no key and records no step. */
+	@Test
+	fun aGestureThatEndsWhereItBeganRecordsNothing() =
+		runComposeUiTest {
+			val fixture = mountGizmoOverlays(boneRigSession(listOf(turn)))
+			val session = fixture.session
+			val before = session.model.value
+			val stepsBefore = session.historyView.value.steps.size
+			val straightDown = Offset(gestureStart.x, gestureStart.y + 40f)
+
+			moveIn(LEFT_AREA, listOf(gestureStart))
+			session.beginObjectOperator(MeshOperatorKind.Grab, LEFT_AREA)
+			waitForIdle()
+			session.toggleAxisConstraint(TransformAxisConstraint.AxisX)
+			moveIn(LEFT_AREA, listOf(straightDown))
+			clickIn(LEFT_AREA, straightDown)
+
+			assertNull(session.activeObjectOperator.value, "the confirm cleared the operator")
+			assertSame(before, session.model.value, "nothing moved, so the document is as it was")
+			assertEquals(stepsBefore, session.historyView.value.steps.size)
+			assertNull(session.adjustableOperation.value, "with no step for the strip to rerun")
 		}
 
 	@Test

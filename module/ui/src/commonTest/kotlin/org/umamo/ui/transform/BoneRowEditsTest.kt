@@ -27,10 +27,11 @@ import kotlin.test.assertTrue
 /**
  * Pins what a bone's Transform rows write in each mode.  Pose mode: the Head, the Angle, and the Scale pose the bone
  * unkeyed, the row reading back what was typed, and nothing else writes.  Edit mode: the Head, the Tail, the Length,
- * and the Base Angle edit the rest with what is under the bone resting where it rested, the Length and the Base Angle
- * exactly as typed.  Object mode: the Head and the Scale move the whole bone, every key, with its art following and the
- * operation strip registered, only at the default pose and under no unkeyed pose; the Length and the Base Angle are
- * set as they are at any pose.  A plan writes nothing.
+ * and the Base Angle edit the rest of a bone the session edits, with what is under the bone resting where it rested,
+ * the Length and the Base Angle exactly as typed.  Object mode: the Head and the Scale move the whole bone, every key,
+ * with its art following and the operation strip registered, only at the default pose and under no unkeyed pose, and
+ * previewed over a pose the bone holds itself; the Length and the Base Angle are set as they are at any pose.  A plan
+ * writes nothing.
  *
  * The rig's root bone rests from the world origin to twenty above it, turned by nothing, at a scale of one.  A bone
  * of length ten sits on its tail, and a quad of art hangs under the root bone over x 0..5, centered on (2.5, 7.5).
@@ -159,6 +160,64 @@ class BoneRowEditsTest {
 		for (value in listOf(BoneRowValue.Angle(10f), BoneRowValue.Scale(2f))) {
 			assertNull(session.planBoneRow(turn, value), "${value.field} is a key's, and Edit mode edits the rest")
 		}
+	}
+
+	/**
+	 * Edit mode edits the bones its session holds, the ones its cage draws.  A bone shown in the panel beside them has
+	 * no rest on screen for a write to show on, so its rows only show.
+	 */
+	@Test
+	fun editModeWritesOnlyTheBonesItsSessionEdits() {
+		val session = sessionIn(EditorMode.Edit)
+		val model = session.model.value
+		val shown = session.shownPlacement()
+		assertEquals(listOf(turn), session.meshSelection.value.boneIds, "precondition: the session edits the root bone alone")
+
+		for (value in listOf(BoneRowValue.Head(5f, 5f), BoneRowValue.Tail(12f, 18f), BoneRowValue.Length(30f), BoneRowValue.BaseAngle(30f))) {
+			assertNotNull(session.planBoneRow(turn, value), "${value.field} writes the bone the session edits")
+			assertNull(session.planBoneRow(tip, value), "${value.field} only shows for the bone beside it")
+			assertFalse(session.commitBoneRow(tip, value, null))
+			assertFalse(boneRowWrites(model, shown, EditorMode.Edit, bone(session, tip), value.field, inEditSession = false), "so the field is dimmed, not left to drop what is typed")
+			assertTrue(boneRowWrites(model, shown, EditorMode.Edit, bone(session), value.field, inEditSession = true))
+		}
+
+		assertSame(model, session.model.value)
+	}
+
+	/**
+	 * A scrub of an Object-mode row shows the moved bone's pivot in place of its keys, so it shows over an unkeyed pose
+	 * the bone holds itself, exactly where the commit lands once the move has given that pose up.
+	 */
+	@Test
+	fun anObjectMoveIsPreviewedOverThePoseTheBoneHolds() {
+		val session = sessionIn(EditorMode.Pose)
+		assertTrue(session.commitBoneRow(turn, BoneRowValue.Head(8f, 3f), null))
+		session.setMode(EditorMode.Object)
+		val held = session.pendingDeformerForms.value
+		assertFalse(held.isEmpty, "precondition: the pose is still held")
+
+		val plan = assertNotNull(session.planBoneRow(turn, BoneRowValue.Head(1f, 1f)) as? BoneRowPlan.Object)
+		val scrubbed = assertNotNull(deformerPlacement(session.model.value, emptyMap(), turn, held + plan.preview) as? DeformerPlacement.Rotation)
+		assertEquals(1f, scrubbed.worldPivotX, 1e-3f, "the scrub's frame lies over the held pose")
+		assertEquals(1f, scrubbed.worldPivotZ, 1e-3f)
+
+		assertTrue(session.commitBoneRow(turn, BoneRowValue.Head(1f, 1f), null))
+		assertEquals(scrubbed.worldPivotX, shownBone(session).worldPivotX, 1e-4f, "and the commit lands where it showed")
+		assertEquals(scrubbed.worldPivotZ, shownBone(session).worldPivotZ, 1e-4f)
+		assertEquals(scrubbed.angleDegrees, shownBone(session).angleDegrees, 1e-4f)
+	}
+
+	@Test
+	fun anObjectValueTheBoneAlreadyHasPlansNothing() {
+		val session = sessionIn(EditorMode.Object)
+		val rest = shownBone(session)
+		val steps = session.historyView.value.steps.size
+
+		assertNull(session.planBoneRow(turn, BoneRowValue.Head(rest.worldPivotX, rest.worldPivotZ)), "the head where it is")
+		assertNull(session.planBoneRow(turn, BoneRowValue.Scale(rest.scale)), "the scale it has")
+		assertFalse(session.commitBoneRow(turn, BoneRowValue.Head(rest.worldPivotX, rest.worldPivotZ), "viewport-1"))
+		assertEquals(steps, session.historyView.value.steps.size)
+		assertNull(session.adjustableOperation.value)
 	}
 
 	@Test
