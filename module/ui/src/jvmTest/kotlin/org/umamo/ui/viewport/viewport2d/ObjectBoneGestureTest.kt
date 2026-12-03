@@ -13,9 +13,11 @@ import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.TransformAxisConstraint
 import org.umamo.edit.TransformPivotMode
+import org.umamo.edit.transform.MeshBounds
 import org.umamo.edit.transform.TransformParameterKeys
 import org.umamo.edit.transform.TransformRowSpace
 import org.umamo.edit.transform.beginObjectOperator
+import org.umamo.edit.transform.meshBounds
 import org.umamo.edit.transform.transformGestureParametersOf
 import org.umamo.edit.withParameter
 import org.umamo.render.eval.BonePose
@@ -43,9 +45,10 @@ import kotlin.test.assertTrue
 /**
  * Pins G / R / S over whole bones in Object mode, driven through the real Object overlay: a bone drag shows through
  * the renderer's pivot preview and pushes no model; the confirm lands one "Move Objects" step in the document, every
- * key moved, with the art and the bone on it following; a turn lands on the base angle and a scale on every key, with
- * no axis lock; a selected child moves once, with its bone; art and a bone move in one step; a gesture that ends where
- * it began records nothing; and the strip and a cancel behave as they do for a warp.
+ * key moved, with the art and the bone on it following; a turn lands on the base angle and a scale on every key; a
+ * Scale locked to an axis keeps the bone, and the art and the warp selected beside it, in proportion; a selected child
+ * moves once, with its bone; art and a bone move in one step; a gesture that ends where it began records nothing; and
+ * the strip and a cancel behave as they do for a warp.
  *
  * The rig's bone chain: a root bone of length 20 with its head on the world origin, pointing up, a bone of length 10
  * on its tail, and a quad of art under the root bone.
@@ -117,6 +120,8 @@ class ObjectBoneGestureTest {
 	private fun atRest(session: EditorSession, boneId: DeformerId): BonePose = assertNotNull(bonePoseAt(session.model.value, emptyMap(), boneId), "$boneId is drawn at rest")
 
 	private fun heldArtAtRest(session: EditorSession): FloatArray = captureDrawableWorlds(session.model.value, emptyMap(), listOf(LATTICE_RIG_HELD_ART)).single().world
+
+	private fun artAtRest(session: EditorSession): FloatArray = captureDrawableWorlds(session.model.value, emptyMap(), listOf(LATTICE_RIG_ART)).single().world
 
 	@Test
 	fun aBoneDragPreviewsItsPivotAndLandsInEveryKeyWithItsArt() =
@@ -196,17 +201,12 @@ class ObjectBoneGestureTest {
 		}
 
 	@Test
-	fun aScaleMultipliesEveryKeyAndTakesNoAxisLock() =
+	fun aScaleMultipliesEveryKey() =
 		runComposeUiTest {
 			val fixture = mountGizmoOverlays(boneRigSession(listOf(turn)))
 			val session = fixture.session
 
-			moveIn(LEFT_AREA, listOf(gestureStart))
-			session.beginObjectOperator(MeshOperatorKind.Scale, LEFT_AREA)
-			waitForIdle()
-			session.toggleAxisConstraint(TransformAxisConstraint.AxisX)
-			assertNull(session.axisConstraint.value, "a bone scales by one number")
-			moveIn(LEFT_AREA, listOf(tenUnitsRight))
+			dragTenUnitsRight(session, MeshOperatorKind.Scale)
 			clickIn(LEFT_AREA, tenUnitsRight)
 
 			assertEquals("change.object.scale", session.historyView.value.steps.last().labelKey)
@@ -216,6 +216,87 @@ class ObjectBoneGestureTest {
 			assertEquals(listOf(0f, 0f), keyed(session, LATTICE_RIG_TURN).map { pivot -> pivot.originX }, "about its own head")
 			assertEquals(0f, bone(session, LATTICE_RIG_TURN).baseAngle)
 		}
+
+	/**
+	 * A Scale about the 2D cursor, locked to an axis, over a bone with art and a warp selected beside it: everything
+	 * scales by the gesture's one factor and keeps its proportions, each item going out from the cursor along the locked
+	 * axis alone.  The strip shows that factor as the locked axis's row alone, and its rerun does the same.
+	 */
+	@Test
+	fun aScaleLockedToAnAxisKeepsTheBoneAndWhatIsSelectedBesideItInProportion() =
+		runComposeUiTest {
+			val art = SelectionTarget.Drawable(LATTICE_RIG_ART)
+			val guide = SelectionTarget.Deformer(LATTICE_RIG_GUIDE)
+			val fixture = mountGizmoOverlays(boneRigSession(listOf(art, guide, turn)))
+			val session = fixture.session
+			// Off both axes of every item, so an unlocked Scale would move each along both.
+			val pivot = -10f to 10f
+			session.setPivotMode(TransformPivotMode.Cursor)
+			session.setCursor2d(pivot.first, pivot.second)
+			val artBefore = meshBounds(artAtRest(session))
+			val guideBefore = meshBounds(latticeRigRestWorld(session, LATTICE_RIG_GUIDE))
+			val headBefore = atRest(session, LATTICE_RIG_TURN).let { bone -> MeshBounds(bone.headWorldX, bone.headWorldZ, 0f, 0f) }
+			assertEquals(20f, artBefore.width, 1e-3f, "precondition: the art is a square of 20")
+			assertEquals(20f, guideBefore.height, 1e-3f, "precondition: and so is the warp")
+
+			for ((axis, rowKey) in listOf(TransformAxisConstraint.AxisX to TransformParameterKeys.SCALE_X, TransformAxisConstraint.AxisZ to TransformParameterKeys.SCALE_Z)) {
+				moveIn(LEFT_AREA, listOf(gestureStart))
+				session.beginObjectOperator(MeshOperatorKind.Scale, LEFT_AREA)
+				waitForIdle()
+				session.toggleAxisConstraint(axis)
+				assertEquals(axis, session.axisConstraint.value, "a Scale that moves a bone takes the lock")
+				moveIn(LEFT_AREA, listOf(tenUnitsRight))
+				clickIn(LEFT_AREA, tenUnitsRight)
+
+				assertEquals("change.object.scale", session.historyView.value.steps.last().labelKey)
+				val record = assertNotNull(session.adjustableOperation.value)
+				val row = record.parameters.single() as OperatorParameter.FloatParameter
+				assertEquals(rowKey, row.key, "the strip shows the locked axis's factor alone")
+				assertNotEquals(1f, row.value, "the drag scaled it")
+
+				for (factor in listOf(row.value, 2f)) {
+					// The second pass is the strip's one row scaling everything again from where the gesture found it.
+					session.adjustLastOperation(record.parameters.withParameter(rowKey, row.copy(value = factor)), adjustedKey = rowKey)
+					val label = "$axis by $factor"
+
+					assertEquals(listOf(factor, factor), keyed(session, LATTICE_RIG_TURN).map { pivot -> pivot.scale }, "$label: every key of the bone")
+					assertScaledOutFrom(pivot, axis, factor, headBefore, atRest(session, LATTICE_RIG_TURN).let { bone -> MeshBounds(bone.headWorldX, bone.headWorldZ, 0f, 0f) }, "$label: the bone's head")
+					assertScaledOutFrom(pivot, axis, factor, artBefore, meshBounds(artAtRest(session)), "$label: the art")
+					assertScaledOutFrom(pivot, axis, factor, guideBefore, meshBounds(latticeRigRestWorld(session, LATTICE_RIG_GUIDE)), "$label: the warp")
+				}
+
+				session.undo()
+				assertEquals(artBefore.width, meshBounds(artAtRest(session)).width, 1e-3f, "undo puts the art back")
+			}
+		}
+
+	/**
+	 * Asserts an item went from [before] to [after] as a Scale by one number locked to [axis] takes it: [factor] times
+	 * as wide and as tall, its center out from [pivot] by that factor along the axis and where it was across it.
+	 *
+	 * @param Pair<Float, Float> pivot The pivot's world x and z.
+	 * @param TransformAxisConstraint axis The locked axis.
+	 * @param Float factor The Scale's factor.
+	 * @param MeshBounds before The item's world bounds before.
+	 * @param MeshBounds after Its world bounds after.
+	 * @param String label What is being checked.
+	 */
+	private fun assertScaledOutFrom(
+		pivot: Pair<Float, Float>,
+		axis: TransformAxisConstraint,
+		factor: Float,
+		before: MeshBounds,
+		after: MeshBounds,
+		label: String,
+	) {
+		val centerX = if (axis == TransformAxisConstraint.AxisX) pivot.first + (before.centerX - pivot.first) * factor else before.centerX
+		val centerZ = if (axis == TransformAxisConstraint.AxisZ) pivot.second + (before.centerY - pivot.second) * factor else before.centerY
+
+		assertEquals(centerX, after.centerX, 1e-2f, "$label: the center's x")
+		assertEquals(centerZ, after.centerY, 1e-2f, "$label: the center's z")
+		assertEquals(before.width * factor, after.width, 1e-2f, "$label: the width")
+		assertEquals(before.height * factor, after.height, 1e-2f, "$label: the height")
+	}
 
 	@Test
 	fun aBoneOnASelectedBoneMovesOnceAndArtMovesBesideThem() =

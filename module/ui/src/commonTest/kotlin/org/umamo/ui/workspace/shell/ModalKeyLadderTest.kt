@@ -1433,15 +1433,15 @@ class ModalKeyLadderTest {
 
 	// ---------------------------------------------------------------------------------------------
 	// Whole bones posed in Pose mode: objects are what is selected there, so Escape clears the selection as
-	// in Object mode, and an axis key on a bone's Scale says the lock is refused.
+	// in Object mode, and an axis key on a bone's Scale locks it in either mode.
 	// ---------------------------------------------------------------------------------------------
 
 	/**
-	 * A session in Pose mode over one bone, selected and active, so whole bones are posed and no lattice is.
+	 * A session in Object mode over one bone, selected and active.
 	 *
 	 * @return EditorSession The session.
 	 */
-	private fun bonePosingSession(): EditorSession {
+	private fun boneSession(): EditorSession {
 		val parameter = ParameterId("P")
 		val boneId = DeformerId("bone")
 		val bone =
@@ -1471,7 +1471,19 @@ class ModalKeyLadderTest {
 			)
 		val target = SelectionTarget.Deformer(boneId)
 		session.setSelection(Selection(setOf(target), target))
+
+		return session
+	}
+
+	/**
+	 * [boneSession] in Pose mode, so whole bones are posed and no lattice is.
+	 *
+	 * @return EditorSession The session.
+	 */
+	private fun bonePosingSession(): EditorSession {
+		val session = boneSession()
 		session.setMode(EditorMode.Pose)
+		assertEquals(EditorMode.Pose, session.mode.value)
 		assertTrue(session.selectsObjects, "the fixture must pose whole bones")
 
 		return session
@@ -1487,18 +1499,15 @@ class ModalKeyLadderTest {
 	}
 
 	@Test
-	fun anAxisKeyOnABonesScaleSaysTheLockIsRefused() {
-		val session = bonePosingSession()
-		val state = ShellModalState(editorSession = session)
-		session.beginObjectOperator(MeshOperatorKind.Scale, areaId)
-		assertNotNull(session.activeObjectOperator.value, "the fixture must actually latch")
+	fun anAxisKeyOnAWholeBonesScaleLocksIt() {
+		for (session in listOf(bonePosingSession(), boneSession())) {
+			val state = ShellModalState(editorSession = session)
+			session.beginObjectOperator(MeshOperatorKind.Scale, areaId)
+			assertNotNull(session.activeObjectOperator.value, "${session.mode.value}: the fixture must actually latch")
 
-		assertTrue(press(Key.X, state), "the key is still the ladder's")
-		assertNull(session.axisConstraint.value, "a bone scales by one number")
-		assertEquals("notice.transform.boneScaleUniform", session.notice.value?.messageKey)
-
-		session.beginObjectOperator(MeshOperatorKind.Grab, areaId)
-		assertTrue(press(Key.Z, state))
-		assertEquals(TransformAxisConstraint.AxisZ, session.axisConstraint.value, "a bone's Grab locks as any Grab does")
+			assertTrue(press(Key.X, state))
+			assertEquals(TransformAxisConstraint.AxisX, session.axisConstraint.value, "${session.mode.value}: the bone still scales by one number")
+			assertNull(session.notice.value, "and nothing is refused")
+		}
 	}
 }

@@ -137,7 +137,8 @@ internal fun registerSlideAdjustment(
  * Registers the Object-mode transform that just committed as the session's adjustable operation: the mesh
  * registration without proportional rows, each whole drawable inverted through its frozen geometry over every
  * vertex, and each warp and each bone in the capture moved as a whole by the adjusted numbers (the Object drive's own
- * landing).  A bone's scale is one number, so a Scale that moved one shows its two factors as one setting.
+ * landing).  A bone's scale is one number, and what is selected beside it scales as it does, so a Scale that moved one
+ * shows its factors as one number ([transformParameters]).
  *
  * @param EditorSession              session      The session the gesture committed into.
  * @param String?                    areaId       The viewport the gesture ran in, or the area a panel-driven
@@ -182,7 +183,8 @@ internal fun registerObjectTransformAdjustment(
 /**
  * Registers the Pose-mode transform of whole bones that just committed as the session's adjustable operation: each
  * bone posed again from where the gesture found it by the adjusted numbers (the drive's own landing), laid over the
- * pending forms the step started from.  A bone's scale is one number, so a Scale shows its two factors as one setting.
+ * pending forms the step started from.  A bone's scale is one number, so a Scale shows its factors as one number
+ * ([transformParameters]).
  *
  * @param EditorSession              session    The session the gesture committed into.
  * @param String?                    areaId     The viewport the gesture ran in.

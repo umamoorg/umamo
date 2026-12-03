@@ -1,8 +1,6 @@
 package org.umamo.ui.workspace.shell
 
 import androidx.compose.ui.input.key.Key
-import org.umamo.edit.EditorSession
-import org.umamo.edit.NoticePlacement
 import org.umamo.edit.SelectionOps
 import org.umamo.edit.TransformAxisConstraint
 import org.umamo.edit.editsElements
@@ -226,14 +224,14 @@ internal fun handleModalKeyLadder(stroke: ShellKeyStroke, state: ShellModalState
 			// during a Pose-mode Rotate the axis it turns about in depth.  This has to live in the
 			// ladder: the modal operator swallows pointer input in the overlay and every other key
 			// here, so the keymap never sees these presses.  The session no-ops for any other Rotate
-			// (only the view axis - nothing to lock), and refuses a whole bone's Scale, which is said here.
+			// (only the view axis - nothing to lock).
 			stroke.isDown && stroke.key == Key.X && editorSession?.activeOperator != null -> {
-				toggleAxisLock(editorSession, TransformAxisConstraint.AxisX)
+				editorSession.toggleAxisConstraint(TransformAxisConstraint.AxisX)
 				true
 			}
 
 			stroke.isDown && stroke.key == Key.Z && editorSession?.activeOperator != null -> {
-				toggleAxisLock(editorSession, TransformAxisConstraint.AxisZ)
+				editorSession.toggleAxisConstraint(TransformAxisConstraint.AxisZ)
 				true
 			}
 
@@ -382,20 +380,3 @@ private fun handleShellKey(stroke: ShellKeyStroke, keymap: Keymap, registry: Com
  */
 private fun isCopyChord(stroke: ShellKeyStroke): Boolean =
 	stroke.key == Key.Copy || (stroke.key == Key.C && (stroke.primaryModifier || stroke.controlKey))
-
-/**
- * Toggles [axis]'s lock on the operator in flight, saying so near the cursor when the operator refuses one: a Scale of
- * a whole bone, which scales by one number.
- *
- * @param EditorSession session The session with an operator in flight.
- * @param TransformAxisConstraint axis The axis whose key was pressed.
- */
-private fun toggleAxisLock(session: EditorSession, axis: TransformAxisConstraint) {
-	if (session.axisLockRefused) {
-		session.emitNotice("notice.transform.boneScaleUniform", NoticePlacement.NearCursor)
-
-		return
-	}
-
-	session.toggleAxisConstraint(axis)
-}

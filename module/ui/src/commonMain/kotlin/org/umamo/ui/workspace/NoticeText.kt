@@ -23,7 +23,6 @@ fun noticeText(messageKey: String, arguments: List<String> = emptyList()): Strin
 		"notice.mode.poseNeedsDeformer" -> stringResource(Res.string.notice_mode_pose_needs_deformer)
 		"notice.keyform.noTarget" -> stringResource(Res.string.notice_keyform_no_target)
 		"notice.pose.noBone" -> stringResource(Res.string.notice_pose_no_bone)
-		"notice.transform.boneScaleUniform" -> stringResource(Res.string.notice_transform_bone_scale_uniform)
 		"notice.keyform.noParameter" -> stringResource(Res.string.notice_keyform_no_parameter)
 		"notice.parameter.deleteChangedRest" -> stringResource(Res.string.notice_parameter_delete_changed_rest, *countArguments(arguments, 1))
 		"notice.merge.needsVertices" -> stringResource(Res.string.notice_merge_needs_vertices)

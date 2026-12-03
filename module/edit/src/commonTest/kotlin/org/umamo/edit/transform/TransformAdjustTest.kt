@@ -6,6 +6,7 @@ import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.OperatorParameter
 import org.umamo.edit.ProportionalEditState
 import org.umamo.edit.ProportionalFalloff
+import org.umamo.edit.TransformAxisConstraint
 import org.umamo.edit.TransformPivotMode
 import org.umamo.edit.withParameter
 import org.umamo.runtime.model.DrawableId
@@ -14,6 +15,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -165,6 +167,43 @@ class TransformAdjustTest {
 		assertTrue(freeRows.none { row -> (row as OperatorParameter.FloatParameter).uniformWithPartner }, "any other Scale keeps its two factors apart")
 		val grabRows = transformParameters(MeshOperatorKind.Grab, gesture, TransformRowSpace.World, proportional = null, scalesUniformly = true)
 		assertTrue(grabRows.none { row -> (row as OperatorParameter.FloatParameter).uniformWithPartner }, "and a Grab's rows are never one number")
+	}
+
+	/**
+	 * A Scale locked to an axis pins the other axis's factor at 1.  One number scaled that way is the locked axis's row
+	 * alone, and the rows read back as the same lock.
+	 */
+	@Test
+	fun aUniformScaleLockedToAnAxisIsThatAxissRowAlone() {
+		val lockedToX = parameters(factorX = 1.5f, factorY = 1f)
+		val lockedToZ = parameters(factorX = 1f, factorY = 1.5f)
+
+		assertEquals(TransformAxisConstraint.AxisX, lockedToX.scaleLockAxis)
+		assertEquals(TransformAxisConstraint.AxisZ, lockedToZ.scaleLockAxis)
+		assertNull(parameters(factorX = 1.5f, factorY = 1.5f).scaleLockAxis, "equal factors are no lock")
+		assertNull(parameters(factorX = 1f, factorY = 1f).scaleLockAxis, "nor is a Scale that changes nothing")
+		assertNull(parameters(factorX = 2f, factorY = 0.5f).scaleLockAxis, "nor two free factors")
+
+		assertEquals(1.5f, lockedToX.uniformFactor)
+		assertEquals(1.5f, lockedToZ.uniformFactor, "the one number is the locked axis's factor, not the pinned 1")
+		assertEquals(2f, parameters(factorX = 2f, factorY = 0.5f).uniformFactor, "unlocked, it is the x factor")
+
+		for ((locked, key) in listOf(lockedToX to TransformParameterKeys.SCALE_X, lockedToZ to TransformParameterKeys.SCALE_Z)) {
+			val rows = transformParameters(MeshOperatorKind.Scale, locked, TransformRowSpace.World, proportional = null, scalesUniformly = true)
+			val row = rows.single() as OperatorParameter.FloatParameter
+			assertEquals(key, row.key)
+			assertEquals(1.5f, row.value)
+			assertNull(row.ratioPartnerKey, "a row alone has no partner")
+			assertFalse(row.uniformWithPartner)
+
+			val back = transformGestureParametersOf(MeshOperatorKind.Scale, TransformRowSpace.World, rows)
+			assertEquals(locked.factorX, back.factorX, "$key reads back x")
+			assertEquals(locked.factorY, back.factorY, "$key reads back y")
+			assertEquals(locked.scaleLockAxis, back.scaleLockAxis, "$key keeps the lock")
+		}
+
+		val freeRows = transformParameters(MeshOperatorKind.Scale, lockedToX, TransformRowSpace.World, proportional = null)
+		assertEquals(listOf(TransformParameterKeys.SCALE_X, TransformParameterKeys.SCALE_Z), freeRows.map { row -> row.key }, "two free factors keep both rows under a lock")
 	}
 
 	@Test

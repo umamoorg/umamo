@@ -11,14 +11,13 @@ import org.umamo.runtime.eval.poseValueLookup
 import org.umamo.runtime.model.DeformerId
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
  * Pins the whole-bone transform in Pose mode as the session sees it: which selected bones a Grab, a Scale, and a
  * Rotate pose, that the object operator latches while bones are posed at any pose, that it refuses with a notice when
- * no bone is drawn, and that an axis lock is refused on a bone's Scale alone.
+ * no bone is drawn, and that a whole bone's Scale takes an axis lock, posed or moved as an object.
  */
 class PoseBoneLatchTest {
 	private fun selection(vararg targets: SelectionTarget): Selection = Selection(targets.toSet(), targets.lastOrNull())
@@ -79,21 +78,19 @@ class PoseBoneLatchTest {
 	}
 
 	@Test
-	fun anAxisLockIsRefusedOnABonesScaleAlone() {
-		val session = PoseBoneTestRig.posing(listOf(spine))
+	fun aWholeBonesScaleTakesAnAxisLockInPoseAndInObjectMode() {
+		val objects = EditorSession(PoseBoneTestRig.model())
+		objects.setSelection(selection(spineTarget))
 
-		session.beginObjectOperator(MeshOperatorKind.Scale, "area")
-		assertTrue(session.axisLockRefused)
-		session.toggleAxisConstraint(TransformAxisConstraint.AxisX)
-		assertNull(session.axisConstraint.value, "a bone scales by one number")
-
-		session.beginObjectOperator(MeshOperatorKind.Grab, "area")
-		assertFalse(session.axisLockRefused)
-		session.toggleAxisConstraint(TransformAxisConstraint.AxisX)
-		assertEquals(TransformAxisConstraint.AxisX, session.axisConstraint.value, "a bone's Grab locks as any Grab does")
-
-		session.clearObjectOperator()
-		assertFalse(session.activeObjectOperatorScalesUniformly, "the flag goes with the operator")
+		for (session in listOf(PoseBoneTestRig.posing(listOf(spine)), objects)) {
+			for (kind in listOf(MeshOperatorKind.Scale, MeshOperatorKind.Grab)) {
+				val label = "${session.mode.value} $kind"
+				session.beginObjectOperator(kind, "area")
+				assertEquals(ActiveOperator(kind, "area"), session.activeObjectOperator.value, "$label: the fixture must actually latch")
+				session.toggleAxisConstraint(TransformAxisConstraint.AxisX)
+				assertEquals(TransformAxisConstraint.AxisX, session.axisConstraint.value, "$label locks to the axis")
+			}
+		}
 	}
 
 	@Test

@@ -30,8 +30,8 @@ import kotlin.test.assertTrue
 /**
  * Pins what an Object-mode transform and Shift+D act on once warps and bones are objects: a meshed drawable, a warp
  * with a rest lattice, and a bone the default pose draws transform, everything else is skipped, an item inside a
- * moving warp or under a moving bone follows it rather than moving twice, a transform that moves a bone scales by one
- * number, nothing is moved from under an unkeyed pose, and a duplicate copies warps too, its copies keeping the
+ * moving warp or under a moving bone follows it rather than moving twice, a Scale takes an axis lock whether or not it
+ * moves a bone, nothing is moved from under an unkeyed pose, and a duplicate copies warps too, its copies keeping the
  * hierarchy among themselves.
  */
 class ObjectTargetsTest {
@@ -242,30 +242,25 @@ class ObjectTargetsTest {
 	}
 
 	@Test
-	fun aScaleThatMovesABoneTakesNoAxisLock() {
+	fun aScaleTakesAnAxisLockWhateverItMoves() {
 		val session = EditorSession(model())
+		val selections =
+			listOf(
+				"a bone" to selecting(SelectionTarget.Deformer(turn)),
+				"a bone with art beside it" to selecting(SelectionTarget.Drawable(art), SelectionTarget.Deformer(turn)),
+				"art and a warp" to selecting(SelectionTarget.Drawable(art), SelectionTarget.Deformer(cage)),
+			)
 
-		session.setSelection(selecting(SelectionTarget.Deformer(turn)))
-		session.beginObjectOperator(MeshOperatorKind.Scale, "area")
-		session.toggleAxisConstraint(TransformAxisConstraint.AxisX)
-		assertNull(session.axisConstraint.value, "a bone scales by one number")
-
-		session.clearObjectOperator()
-		session.setSelection(selecting(SelectionTarget.Drawable(art), SelectionTarget.Deformer(turn)))
-		session.beginObjectOperator(MeshOperatorKind.Scale, "area")
-		session.toggleAxisConstraint(TransformAxisConstraint.AxisX)
-		assertNull(session.axisConstraint.value, "also when art scales beside it")
-
-		session.clearObjectOperator()
-		session.beginObjectOperator(MeshOperatorKind.Grab, "area")
-		session.toggleAxisConstraint(TransformAxisConstraint.AxisX)
-		assertEquals(TransformAxisConstraint.AxisX, session.axisConstraint.value, "a Grab of the same bone locks as any Grab does")
-
-		session.clearObjectOperator()
-		session.setSelection(selecting(SelectionTarget.Drawable(art), SelectionTarget.Deformer(cage)))
-		session.beginObjectOperator(MeshOperatorKind.Scale, "area")
-		session.toggleAxisConstraint(TransformAxisConstraint.AxisX)
-		assertEquals(TransformAxisConstraint.AxisX, session.axisConstraint.value, "and with no bone moving, a Scale locks")
+		for ((label, selection) in selections) {
+			for (kind in listOf(MeshOperatorKind.Scale, MeshOperatorKind.Grab)) {
+				session.setSelection(selection)
+				session.beginObjectOperator(kind, "area")
+				assertNotNull(session.activeObjectOperator.value, "$label: the $kind must actually latch")
+				session.toggleAxisConstraint(TransformAxisConstraint.AxisX)
+				assertEquals(TransformAxisConstraint.AxisX, session.axisConstraint.value, "$label: a $kind locks to the axis")
+				session.clearObjectOperator()
+			}
+		}
 	}
 
 	@Test

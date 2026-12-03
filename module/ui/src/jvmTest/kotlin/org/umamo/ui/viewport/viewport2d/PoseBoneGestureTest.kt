@@ -46,9 +46,9 @@ import kotlin.test.assertTrue
 /**
  * Pins G / R / S over whole bones in Pose mode, driven through the real Object overlay: a gesture previews the
  * bone's pivot with no model push and lands as one pending step the strip reruns, a turn and a scale land where the
- * viewport would draw them, an axis lock on a Scale is refused, a second gesture builds on the first, a selected chain
- * moves once or curls by the pivot mode, a cancel leaves nothing, a gesture that ends where it began records nothing,
- * and a key stores the pose.
+ * viewport would draw them, a Scale locked to an axis keeps the head on it and still scales the bone by one number, a
+ * second gesture builds on the first, a selected chain moves once or curls by the pivot mode, a cancel leaves nothing,
+ * a gesture that ends where it began records nothing, and a key stores the pose.
  */
 @OptIn(ExperimentalTestApi::class)
 class PoseBoneGestureTest {
@@ -181,17 +181,12 @@ class PoseBoneGestureTest {
 		}
 
 	@Test
-	fun aScaleGrowsTheBoneAndTakesNoAxisLock() =
+	fun aScaleGrowsTheBoneAboutItsOwnHead() =
 		runComposeUiTest {
 			val fixture = mountGizmoOverlays(bonePosingSession(listOf(turn)))
 			val session = fixture.session
 
-			moveIn(LEFT_AREA, listOf(gestureStart))
-			session.beginObjectOperator(MeshOperatorKind.Scale, LEFT_AREA)
-			waitForIdle()
-			session.toggleAxisConstraint(TransformAxisConstraint.AxisX)
-			assertNull(session.axisConstraint.value, "a bone scales by one number")
-			moveIn(LEFT_AREA, listOf(tenUnitsRight))
+			dragTenUnitsRight(session, MeshOperatorKind.Scale)
 			clickIn(LEFT_AREA, tenUnitsRight)
 
 			assertEquals("change.pose.bone.scale", session.historyView.value.steps.last().labelKey)
@@ -200,6 +195,66 @@ class PoseBoneGestureTest {
 			assertEquals(0f, posed.originX, 1e-3f, "about its own head")
 			assertEquals(0f, posed.angle, 1e-3f)
 		}
+
+	/**
+	 * A Scale about the 2D cursor, locked to an axis: the head goes out from the cursor along that axis alone, the bone
+	 * scales by the gesture's one factor all the same, and the strip shows that factor as the locked axis's row alone,
+	 * so its rerun keeps the lock.
+	 */
+	@Test
+	fun aScaleLockedToAnAxisKeepsTheHeadOnItAndStillScalesTheBone() =
+		runComposeUiTest {
+			val fixture = mountGizmoOverlays(bonePosingSession(listOf(turn)))
+			val session = fixture.session
+			// Ten units left of the head and ten below it, so an unlocked Scale would move the head along both axes.
+			val cursor = -10f
+			session.setPivotMode(TransformPivotMode.Cursor)
+			session.setCursor2d(cursor, cursor)
+			assertEquals(0f, drawn(session, LATTICE_RIG_TURN).headWorldX, 1e-6f, "precondition: the head is at the origin")
+			assertEquals(0f, drawn(session, LATTICE_RIG_TURN).headWorldZ, 1e-6f)
+
+			for ((axis, rowKey) in listOf(TransformAxisConstraint.AxisX to TransformParameterKeys.SCALE_X, TransformAxisConstraint.AxisZ to TransformParameterKeys.SCALE_Z)) {
+				moveIn(LEFT_AREA, listOf(gestureStart))
+				session.beginObjectOperator(MeshOperatorKind.Scale, LEFT_AREA)
+				waitForIdle()
+				session.toggleAxisConstraint(axis)
+				assertEquals(axis, session.axisConstraint.value, "a posed bone's Scale takes the lock")
+				moveIn(LEFT_AREA, listOf(tenUnitsRight))
+				clickIn(LEFT_AREA, tenUnitsRight)
+
+				assertEquals("change.pose.bone.scale", session.historyView.value.steps.last().labelKey)
+				val record = assertNotNull(session.adjustableOperation.value)
+				val row = record.parameters.single() as OperatorParameter.FloatParameter
+				assertEquals(rowKey, row.key, "the strip shows the locked axis's factor alone")
+				assertNotEquals(1f, row.value, "the drag scaled it")
+				assertHeadOutFrom(cursor, axis, row.value, session)
+
+				// The strip's one row scales the bone again from where the gesture found it, still along the locked axis.
+				session.adjustLastOperation(record.parameters.withParameter(rowKey, row.copy(value = 2f)), adjustedKey = rowKey)
+				assertHeadOutFrom(cursor, axis, 2f, session)
+
+				session.undo()
+				assertTrue(session.pendingDeformerForms.value.isEmpty, "undo takes the pose back")
+			}
+		}
+
+	/**
+	 * Asserts the root bone, whose head started at the origin, is scaled by [factor] with its head moved out from a
+	 * pivot at ([pivot], [pivot]) by that factor along [axis] alone.
+	 *
+	 * @param Float pivot The pivot's world x and z.
+	 * @param TransformAxisConstraint axis The locked axis.
+	 * @param Float factor The Scale's factor.
+	 * @param EditorSession session The session.
+	 */
+	private fun assertHeadOutFrom(pivot: Float, axis: TransformAxisConstraint, factor: Float, session: EditorSession) {
+		val along = pivot - pivot * factor
+		val bone = drawn(session, LATTICE_RIG_TURN)
+
+		assertEquals(factor, pending(session, LATTICE_RIG_TURN).scale, 1e-4f, "$axis: the bone scales by the one factor")
+		assertEquals(if (axis == TransformAxisConstraint.AxisX) along else 0f, bone.headWorldX, 1e-3f, "$axis: the head's x")
+		assertEquals(if (axis == TransformAxisConstraint.AxisZ) along else 0f, bone.headWorldZ, 1e-3f, "$axis: the head's z")
+	}
 
 	@Test
 	fun aBoneUnderASelectedBoneMovesWithItOnceAndAChainCurlsAboutIndividualOrigins() =

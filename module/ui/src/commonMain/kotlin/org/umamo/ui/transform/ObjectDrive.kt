@@ -117,8 +117,8 @@ internal fun warpAffinesOf(transform: ModalTransformCapture, operator: MeshOpera
 /**
  * Each bone entry's move under [parameters]: the operator about the entry's pivot group (the bone's own head for
  * Individual Origins, the shared anchor otherwise), with the turn and the scale the operator gives a bone itself.
- * A bone's scale is one number, so a Scale takes its x factor for both axes.  The same for a posed bone and for one
- * moved as an object; what differs is how the move lands ([BoneLanding]).
+ * A bone's scale is one number, so a Scale multiplies it by [TransformGestureParameters.uniformFactor].  The same for
+ * a posed bone and for one moved as an object; what differs is how the move lands ([BoneLanding]).
  *
  * @param ModalTransformCapture transform The capture.
  * @param MeshOperatorKind operator The operator.
@@ -133,15 +133,14 @@ internal fun boneMovesOf(
 	poseById: Map<DeformerId, BonePose>,
 ): Map<DeformerId, BoneMove> {
 	val moves = LinkedHashMap<DeformerId, BoneMove>()
-	val uniform = TransformGestureParameters(parameters.deltaX, parameters.deltaY, parameters.factorX, parameters.factorX, parameters.rotationRadians)
+	val scaleFactor = if (operator == MeshOperatorKind.Scale) parameters.uniformFactor else 1f
 
 	for (entry in transform.entries) {
 		val boneId = entry.owner.boneId ?: continue
 		val pose = poseById[boneId] ?: continue
 		val group = entry.groups.firstOrNull() ?: continue
 		val turnDegrees = if (operator == MeshOperatorKind.Rotate) parameters.rotationRadians * DEGREES_PER_RADIAN else 0f
-		val scaleFactor = if (operator == MeshOperatorKind.Scale) parameters.factorX else 1f
-		moves[boneId] = BoneMove(pose, gestureAffine(operator, uniform, group), turnDegrees, scaleFactor)
+		moves[boneId] = BoneMove(pose, gestureAffine(operator, parameters, group), turnDegrees, scaleFactor)
 	}
 
 	return moves

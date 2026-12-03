@@ -93,13 +93,6 @@ internal class ToolLatches : SessionToolLatches {
 		private set
 
 	/**
-	 * True while the active object operator moves a whole bone, which scales by one number: an axis lock on its Scale
-	 * is refused.  Reset whenever the operator latches or clears.
-	 */
-	override var activeObjectOperatorScalesUniformly: Boolean = false
-		private set
-
-	/**
 	 * Clears the mutually-exclusive transient tool latches - the modal mesh / object / UV operators and
 	 * the armed select tool - plus the optional extras the caller names.  Every site that latches a tool,
 	 * switches mode, or restores a snapshot funnels through here so the mutual-exclusion story lives in
@@ -121,7 +114,6 @@ internal class ToolLatches : SessionToolLatches {
 		activeMeshOperatorSuppressesProportional = false
 		activeMeshOperatorRotatesInDepth = false
 		mutableActiveObjectOperator.value = null
-		activeObjectOperatorScalesUniformly = false
 		mutableActiveUvOperator.value = null
 		mutableActiveSelectTool.value = null
 
@@ -166,16 +158,13 @@ internal class ToolLatches : SessionToolLatches {
 
 	/**
 	 * Latches a modal object operator (the caller has already checked the mode's preconditions), dropping any other
-	 * latched tool first (mutual exclusion).  The flag is set BEFORE the operator itself, as the mesh latch sets its
-	 * own, so whatever keys on the operator flow reads it consistent.
+	 * latched tool first (mutual exclusion).
 	 *
 	 * @param MeshOperatorKind kind The operator to begin (Grab / Scale / Rotate).
 	 * @param String areaId The initiating viewport's area id (only its overlay drives the gesture).
-	 * @param Boolean scalesUniformly True when the operator moves a whole bone, whose Scale takes no axis lock.
 	 */
-	fun latchObjectOperator(kind: MeshOperatorKind, areaId: String, scalesUniformly: Boolean = false) {
+	fun latchObjectOperator(kind: MeshOperatorKind, areaId: String) {
 		clearTransient(clearZoomRegion = true, clearAxisConstraint = true)
-		activeObjectOperatorScalesUniformly = scalesUniformly
 		mutableActiveObjectOperator.value = ActiveOperator(kind, areaId)
 	}
 
@@ -183,12 +172,7 @@ internal class ToolLatches : SessionToolLatches {
 	override fun clearObjectOperator() {
 		mutableActiveObjectOperator.value = null
 		mutableAxisConstraint.value = null
-		activeObjectOperatorScalesUniformly = false
 	}
-
-	/** See [SessionToolLatches.axisLockRefused]: a Scale on the object latch that moves a whole bone. */
-	override val axisLockRefused: Boolean
-		get() = activeObjectOperatorScalesUniformly && mutableActiveObjectOperator.value?.kind == MeshOperatorKind.Scale
 
 	/**
 	 * Latches a modal UV operator (the caller has already checked the Edit-mode and UV-validity
@@ -379,7 +363,7 @@ internal class ToolLatches : SessionToolLatches {
 	 * Toggles the modal axis constraint (pressing a lock's own key again releases it; pressing the
 	 * other axis switches).  A no-op unless a Grab or Scale operator is in flight, or a mesh Rotate latched
 	 * to rotate in depth - any other Rotate has only the view axis, and idle keys must not arm a stale
-	 * constraint.  Also a no-op while [axisLockRefused].
+	 * constraint.
 	 *
 	 * @param TransformAxisConstraint axis The axis whose lock to toggle.
 	 */
@@ -388,10 +372,6 @@ internal class ToolLatches : SessionToolLatches {
 
 		// Only the mesh latch carries the depth flag, so an Object or UV Rotate never locks.
 		if (operator.kind == MeshOperatorKind.Rotate && !(operator === mutableActiveMeshOperator.value && activeMeshOperatorRotatesInDepth)) {
-			return
-		}
-
-		if (axisLockRefused) {
 			return
 		}
 

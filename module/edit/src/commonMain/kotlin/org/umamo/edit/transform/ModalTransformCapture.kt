@@ -224,12 +224,16 @@ fun resolvePivotGroups(
 			TransformPivotMode.Cursor -> cursorAnchor ?: median
 		}
 	val groupsByOwner = LinkedHashMap<ElementOwner, List<TransformPivotGroup>>(moving.size)
+	// A whole bone scales by one number, so whole objects moved with one all do, the art and the warps beside it
+	// included: the selection keeps its proportions as the bone must.
+	val scalesUniformly = individualOriginScope == IndividualOriginScope.WholeMesh && moving.any { source -> source.owner is ElementOwner.Bone }
 
 	for (source in moving) {
-		groupsByOwner[source.owner] =
+		val groups =
 			when {
 				pivotMode == TransformPivotMode.IndividualOrigins && source.owner is ElementOwner.Bone -> {
-					TransformPivots.sharedGroup(source.coveredIndices, source.positions[BONE_HEAD_VERTEX * 2], source.positions[BONE_HEAD_VERTEX * 2 + 1])
+					val head = ownOriginOf(source)
+					TransformPivots.sharedGroup(source.coveredIndices, head.first, head.second)
 				}
 
 				pivotMode == TransformPivotMode.IndividualOrigins && individualOriginScope == IndividualOriginScope.ConnectivityIsland -> {
@@ -238,7 +242,7 @@ fun resolvePivotGroups(
 
 				pivotMode == TransformPivotMode.IndividualOrigins -> {
 					// WholeMesh: the drawable turns about its own centroid (the object-mode island).
-					val ownCentroid = MeshTransforms.medianPivot(source.positions, source.coveredIndices)
+					val ownCentroid = ownOriginOf(source)
 					TransformPivots.sharedGroup(source.coveredIndices, ownCentroid.first, ownCentroid.second)
 				}
 
@@ -246,10 +250,31 @@ fun resolvePivotGroups(
 					TransformPivots.sharedGroup(source.coveredIndices, anchor.first, anchor.second)
 				}
 			}
+		groupsByOwner[source.owner] =
+			if (scalesUniformly) {
+				val ownOrigin = ownOriginOf(source)
+				groups.map { group -> group.copy(uniformScaleOrigin = ownOrigin) }
+			} else {
+				groups
+			}
 	}
 
 	return PivotResolution(anchor, groupsByOwner)
 }
+
+/**
+ * A moving source's own origin: a bone's head, and for anything else the mean of its covered vertices.  What
+ * Individual Origins turns a whole object about.
+ *
+ * @param ModalCaptureSource source The source.
+ * @return Pair<Float, Float> The origin, (x, y) in the source's space.
+ */
+private fun ownOriginOf(source: ModalCaptureSource): Pair<Float, Float> =
+	if (source.owner is ElementOwner.Bone) {
+		source.positions[BONE_HEAD_VERTEX * 2] to source.positions[BONE_HEAD_VERTEX * 2 + 1]
+	} else {
+		MeshTransforms.medianPivot(source.positions, source.coveredIndices)
+	}
 
 /**
  * Builds a [ModalTransformCapture] from the meshes a gesture will move, resolving the shared anchor and each

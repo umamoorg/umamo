@@ -10,6 +10,7 @@ import org.umamo.edit.ParameterChoice
 import org.umamo.edit.ParameterUnit
 import org.umamo.edit.ProportionalEditState
 import org.umamo.edit.ProportionalFalloff
+import org.umamo.edit.TransformAxisConstraint
 import org.umamo.edit.booleanValue
 import org.umamo.edit.choiceValue
 import org.umamo.edit.floatValue
@@ -66,6 +67,25 @@ class TransformGestureParameters(
 	val depthSurface: DepthSurface = DepthSurface.Unchanged,
 	val deltaDepth: Float = 0f,
 ) {
+	/**
+	 * The axis a Scale by these factors is locked to, or null for none.  An axis lock pins the other axis's factor at 1,
+	 * so two factors that differ, one of them 1, are a Scale locked to the other one's axis.
+	 */
+	val scaleLockAxis: TransformAxisConstraint?
+		get() =
+			when {
+				factorX == factorY -> null
+				factorY == 1f -> TransformAxisConstraint.AxisX
+				factorX == 1f -> TransformAxisConstraint.AxisZ
+				else -> null
+			}
+
+	/**
+	 * The one factor a Scale by these factors gives whatever scales by one number, as a whole bone does: the locked
+	 * axis's factor under an axis lock, which pins the other at 1, and the x factor otherwise.
+	 */
+	val uniformFactor: Float get() = if (scaleLockAxis == TransformAxisConstraint.AxisZ) factorY else factorX
+
 	companion object {
 		/** The parameters that move nothing. */
 		val IDENTITY = TransformGestureParameters(0f, 0f, 1f, 1f, 0f)
@@ -199,7 +219,7 @@ class ProportionalRows(
 
 /**
  * The strip's rows for a Grab / Rotate / Scale that landed with [parameters]: the move's two
- * components, the angle in degrees, or the two factors, followed by the proportional rows when the
+ * components, the angle in degrees, or the Scale's factors, followed by the proportional rows when the
  * gesture could take weights.  A Rotate that could rotate in depth adds its Axis, Depth, and Surface rows after
  * the angle, whichever axis it landed about, so a turn can be added after the fact as the halo can.  A Vertex
  * Slide has no rows here (see [slideParameters]).
@@ -214,7 +234,8 @@ class ProportionalRows(
  * @param Boolean                    movesInDepth True when the gesture moved points that carry depth (a lattice's);
  *   read only for a Grab.
  * @param Boolean                    scalesUniformly True when the gesture moved a whole bone, whose scale is one
- *   number: the two factors are then one setting shown along both axes; read only for a Scale.
+ *   number: the two factors are then one setting shown along both axes, or, when the Scale was locked to an axis, the
+ *   one row of that axis; read only for a Scale.
  * @return List The rows, empty for an operator that has none.
  */
 fun transformParameters(
@@ -256,8 +277,22 @@ fun transformParameters(
 		}
 
 		MeshOperatorKind.Scale -> {
-			rows.add(scaleRow(TransformParameterKeys.SCALE_X, parameters.factorX, ratioPartnerKey = space.verticalScaleKey, uniformWithPartner = scalesUniformly))
-			rows.add(scaleRow(space.verticalScaleKey, parameters.factorY))
+			// One number locked to an axis is that axis's row alone.  The row left out reads back as the 1 the lock
+			// pinned it at, so a rerun keeps the lock.
+			when (if (scalesUniformly) parameters.scaleLockAxis else null) {
+				null -> {
+					rows.add(scaleRow(TransformParameterKeys.SCALE_X, parameters.factorX, ratioPartnerKey = space.verticalScaleKey, uniformWithPartner = scalesUniformly))
+					rows.add(scaleRow(space.verticalScaleKey, parameters.factorY))
+				}
+
+				TransformAxisConstraint.AxisX -> {
+					rows.add(scaleRow(TransformParameterKeys.SCALE_X, parameters.factorX))
+				}
+
+				TransformAxisConstraint.AxisZ -> {
+					rows.add(scaleRow(space.verticalScaleKey, parameters.factorY))
+				}
+			}
 		}
 
 		MeshOperatorKind.VertexSlide -> {

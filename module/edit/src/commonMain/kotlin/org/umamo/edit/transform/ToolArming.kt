@@ -76,7 +76,7 @@ fun EditorSession.beginObjectOperator(kind: MeshOperatorKind, areaId: String) {
 			return
 		}
 
-		latches.latchObjectOperator(kind, areaId, scalesUniformly = true)
+		latches.latchObjectOperator(kind, areaId)
 
 		return
 	}
@@ -110,7 +110,7 @@ fun EditorSession.beginObjectOperator(kind: MeshOperatorKind, areaId: String) {
 		return
 	}
 
-	latches.latchObjectOperator(kind, areaId, scalesUniformly = targets.boneIds.isNotEmpty())
+	latches.latchObjectOperator(kind, areaId)
 }
 
 /**
