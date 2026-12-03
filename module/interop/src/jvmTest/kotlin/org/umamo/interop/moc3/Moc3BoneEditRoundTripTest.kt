@@ -2,12 +2,14 @@ package org.umamo.interop.moc3
 
 import org.umamo.format.moc3.Moc3
 import org.umamo.format.moc3.MocDocument
+import org.umamo.interop.ExportNotice
 import org.umamo.interop.moc3.export.Moc3Export
 import org.umamo.interop.moc3.import.Moc3Import
 import org.umamo.runtime.keyform.OutOfSpanKeyPolicy
 import org.umamo.runtime.keyform.RotationPivotInterpolator
 import org.umamo.runtime.keyform.withKeyInserted
 import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.PuppetModel
@@ -120,5 +122,30 @@ class Moc3BoneEditRoundTripTest {
 			)
 
 		assertPivotsMatch(turned, reimported(sample, sample.bone.copy(geometryGrid = turned)).geometryGrid, "${sample.file.name} ${sample.bone.id.raw}")
+	}
+
+	@Test
+	fun aBoneCreatedUnderABoneSurvives() {
+		val sample = keyedBoneSample()
+		// A bone as it is born: one keyform, no parameter axes.
+		val bornGrid = KeyformGrid(emptyList(), listOf(KeyformCell(IntArray(0), RotationPivotForm(5f, -40f, 20f, 1f))))
+		val created =
+			Deformer.Rotation(
+				id = DeformerId("UmamoCreatedBone"),
+				name = "UmamoCreatedBone",
+				parent = sample.bone.id,
+				partId = sample.bone.partId,
+				baseAngle = 0f,
+				geometryGrid = bornGrid,
+				length = 60f,
+			)
+		val lowered = Moc3Export.toMocDocument(sample.puppet.copy(deformers = sample.puppet.deformers + created), sample.document.version)
+		assertTrue(lowered.report.notices.none { notice -> notice is ExportNotice.UnsupportedChange && notice.subject == created.id.raw }, "nothing about the created bone is unsupported: ${lowered.report.notices}")
+		val back = Moc3Import.fromMocDocument(Moc3.read(Moc3.write(lowered.document)), displayInfo = null)
+		val reopened = back.deformers.filterIsInstance<Deformer.Rotation>().firstOrNull { rotation -> rotation.id == created.id }
+
+		assertTrue(reopened != null, "${sample.file.name}: the MOC3 carries the created bone")
+		assertEquals(sample.bone.id, reopened.parent, "under the bone it was created on")
+		assertPivotsMatch(bornGrid, reopened.geometryGrid, "${sample.file.name} ${created.id.raw}")
 	}
 }

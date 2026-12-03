@@ -50,6 +50,7 @@ internal fun changeLabel(labelKey: String?): String =
 		"change.parameter.groupDelete" -> stringResource(Res.string.history_parameter_group_delete)
 		"change.parameter.groupRename" -> stringResource(Res.string.history_parameter_group_rename)
 		"change.parameter.create" -> stringResource(Res.string.history_parameter_create)
+		"change.parameter.createBoneAngle" -> stringResource(Res.string.history_parameter_create_bone_angle)
 		"change.parameter.rename" -> stringResource(Res.string.history_parameter_rename)
 		"change.parameter.delete" -> stringResource(Res.string.history_parameter_delete)
 		"change.mesh.move" -> stringResource(Res.string.history_mesh_move)

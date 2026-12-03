@@ -578,6 +578,7 @@
 	<string name="history_parameter_group_delete">Delete Group</string>
 	<string name="history_parameter_group_rename">Rename Group</string>
 	<string name="history_parameter_create">Add Parameter</string>
+	<string name="history_parameter_create_bone_angle">Add Angle Parameter</string>
 	<string name="history_parameter_rename">Rename Parameter</string>
 	<string name="history_parameter_delete">Delete Parameter</string>
 	<string name="history_mesh_move">Move Vertices</string>

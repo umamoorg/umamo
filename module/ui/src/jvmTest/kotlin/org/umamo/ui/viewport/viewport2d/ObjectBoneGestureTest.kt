@@ -13,6 +13,7 @@ import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.TransformAxisConstraint
 import org.umamo.edit.TransformPivotMode
+import org.umamo.edit.structure.duplicateSelectedObjects
 import org.umamo.edit.transform.MeshBounds
 import org.umamo.edit.transform.TransformParameterKeys
 import org.umamo.edit.transform.TransformRowSpace
@@ -162,6 +163,31 @@ class ObjectBoneGestureTest {
 
 			session.undo()
 			assertEquals(listOf(0f, 0f), keyed(session, LATTICE_RIG_TURN).map { pivot -> pivot.originX }, "undo puts the bone back")
+		}
+
+	/**
+	 * Shift+D's duplicate, then its Grab: the copy alone is pulled away, and the original, the bone on its tail, and the
+	 * art under it stay where they rest.
+	 */
+	@Test
+	fun aDuplicatedBoneIsGrabbedAwayFromItsOriginal() =
+		runComposeUiTest {
+			val fixture = mountGizmoOverlays(boneRigSession(listOf(turn)))
+			val session = fixture.session
+			val headBefore = atRest(session, LATTICE_RIG_TURN).headWorldX
+			val tipBefore = atRest(session, LATTICE_RIG_TIP).headWorldX
+			val artBefore = heldArtAtRest(session)
+			val copyId = DeformerId("${LATTICE_RIG_TURN.raw}.001")
+
+			assertEquals(listOf<SelectionTarget>(SelectionTarget.Deformer(copyId)), session.duplicateSelectedObjects())
+			dragTenUnitsRight(session, MeshOperatorKind.Grab)
+			clickIn(LEFT_AREA, tenUnitsRight)
+
+			assertEquals(headBefore + 10f, atRest(session, copyId).headWorldX, 1e-3f, "the copy moved")
+			assertEquals(headBefore, atRest(session, LATTICE_RIG_TURN).headWorldX, 1e-3f, "the original stayed")
+			assertEquals(tipBefore, atRest(session, LATTICE_RIG_TIP).headWorldX, 1e-3f, "with the bone on its tail")
+			assertEquals(artBefore[0], heldArtAtRest(session)[0], 1e-3f, "and the art under it")
+			assertEquals(listOf("change.object.duplicate", "change.object.move"), session.historyView.value.steps.takeLast(2).map { step -> step.labelKey }, "a duplicate, then its move")
 		}
 
 	@Test
