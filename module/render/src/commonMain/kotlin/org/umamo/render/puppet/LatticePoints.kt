@@ -74,7 +74,7 @@ internal fun latticePointsOf(world: WarpWorld, earlier: LatticePoints?): Lattice
 		earlier?.layout?.takeIf { held -> held.rows == world.rows && held.columns == world.cols }
 			?: WarpLatticeLayout(world.rows, world.cols)
 
-	if (world.cp.size != layout.pointCount * 2) {
+	if (world.controlPoints.size != layout.pointCount * 2) {
 		return null
 	}
 

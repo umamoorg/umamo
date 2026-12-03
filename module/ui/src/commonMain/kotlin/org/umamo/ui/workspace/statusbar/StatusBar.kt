@@ -222,8 +222,9 @@ private fun ContextBindsZone() {
 /**
  * The selected-item zone: where whole objects are selected (Object mode, and Pose mode while bones are posed) the
  * active target's display name (or a "%d selected" count for a multi-selection); otherwise the selected element
- * count over the domain total of every mesh or lattice in the session ("3/120 vertices", or points, grid lines,
- * and cells for a lattice).  Renders nothing when nothing is selected or no document is open.
+ * count over the domain total of every mesh, lattice, or bone in the session ("3/120 vertices", or points, grid
+ * lines, and cells for a lattice, or points for a bone).  Renders nothing when nothing is selected or no document
+ * is open.
  */
 @Composable
 private fun SelectedItemZone() {
@@ -253,7 +254,12 @@ private fun SelectedItemZone() {
 			} else {
 				when (meshSelection.selectMode) {
 					MeshSelectMode.Vertex -> {
-						val label = if (latticeSession) Res.string.status_lattice_points else Res.string.status_mesh_vertices
+						val label =
+							when {
+								latticeSession -> Res.string.status_lattice_points
+								meshSelection.editsBones -> Res.string.status_bone_points
+								else -> Res.string.status_mesh_vertices
+							}
 						stringResource(label, meshSelection.size, sessionTopologies.sumOf { topology -> topology.vertexCount })
 					}
 

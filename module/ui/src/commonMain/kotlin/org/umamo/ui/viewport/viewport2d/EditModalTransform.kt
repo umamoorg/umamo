@@ -19,6 +19,7 @@ import org.umamo.edit.transform.ProportionalRows
 import org.umamo.edit.transform.buildModalTransformCapture
 import org.umamo.edit.transform.pivotDepthSteppedFrom
 import org.umamo.render.ViewportCamera
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.PuppetModel
@@ -67,9 +68,10 @@ internal class EditGesture(
 
 /**
  * The commit side of the Edit overlay's modal G / S / R and Vertex Slide, in Edit and Pose mode: it captures the
- * moving meshes or lattices when an operator latches in its area, drives their previews through [drive], and lands
- * the step (a mesh by movement transfer, a lattice by its [LatticeLanding]) or cancels it.  The pointer-side mechanics live in [org.umamo.ui.viewport.gizmo.ModalTransformController],
- * which is handed this as its target.
+ * moving meshes, lattices, or bones when an operator latches in its area, drives their previews through [drive], and
+ * lands the step (a mesh by movement transfer, a lattice by its [LatticeLanding], a bone by its rest edit) or cancels
+ * it.  The pointer-side mechanics live in [org.umamo.ui.viewport.gizmo.ModalTransformController], which is handed
+ * this as its target.
  *
  * One instance per area, created with `remember(areaId)`: the pointer loop and the session collectors are
  * long-running and keep the instance they started with, so it holds nothing that may change under them.
@@ -81,14 +83,14 @@ internal class EditGesture(
  * @param Function pushPreview Pushes a folded preview model to the renderer.
  * @param LiveMeshPreview? livePreview The window's live mesh preview, which each published drive writes and the
  *   gesture's end clears, or null outside a shell; a transform built without one keeps a private slot nothing reads.
- * @param Function pushLatticePreview Pushes a posed drag's pending forms to the renderer, which the art follows.
+ * @param Function pushPosePreview Pushes a posed drag's pending forms to the renderer, which the art follows.
  */
 internal class EditModalTransform(
 	private val areaId: String,
 	private val session: EditorSession,
 	private val pushPreview: (PuppetModel) -> Unit,
 	livePreview: LiveMeshPreview? = null,
-	private val pushLatticePreview: (Map<DeformerId, WarpLatticeForm>) -> Unit = {},
+	private val pushPosePreview: (DeformerFormOverrides) -> Unit = {},
 ) : ModalTransformTarget {
 	/** The preview this transform writes: the window's, else a private slot nothing reads. */
 	private val livePreview: LiveMeshPreview = livePreview ?: LiveMeshPreview()
@@ -249,6 +251,7 @@ internal class EditModalTransform(
 		if (owned) {
 			livePreview.restByDrawable = null
 			livePreview.clearLattices()
+			livePreview.clearBones()
 		}
 
 		return owned
@@ -487,9 +490,10 @@ internal class EditModalTransform(
 		gesture.preview = result.preview
 		livePreview.restByDrawable = result.preview
 		livePreview.showLattices(result.latticeWorld, result.latticeForms, result.latticeDepth)
+		livePreview.showBones(result.boneWorld)
 
 		if (result.latticeForms.isNotEmpty()) {
-			pushLatticePreview(result.latticeForms)
+			pushPosePreview(DeformerFormOverrides(lattices = result.latticeForms))
 		}
 
 		if (result.preview.isEmpty()) {

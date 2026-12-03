@@ -157,8 +157,8 @@ internal class ToolLatches : SessionToolLatches {
 	}
 
 	/**
-	 * Latches a modal object operator (the caller has already checked the Object-mode preconditions),
-	 * dropping any other latched tool first (mutual exclusion).
+	 * Latches a modal object operator (the caller has already checked the mode's preconditions), dropping any other
+	 * latched tool first (mutual exclusion).
 	 *
 	 * @param MeshOperatorKind kind The operator to begin (Grab / Scale / Rotate).
 	 * @param String areaId The initiating viewport's area id (only its overlay drives the gesture).

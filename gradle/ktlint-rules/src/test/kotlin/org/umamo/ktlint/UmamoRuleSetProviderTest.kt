@@ -23,6 +23,7 @@ class UmamoRuleSetProviderTest {
 				"umamo:no-command-outside-tables",
 				"umamo:no-command-table-export",
 				"umamo:no-comment-emphasis",
+				"umamo:no-committed-pose-in-display",
 				"umamo:no-fully-qualified-name",
 				"umamo:no-hand-built-command-row",
 				"umamo:no-main-dispatcher",

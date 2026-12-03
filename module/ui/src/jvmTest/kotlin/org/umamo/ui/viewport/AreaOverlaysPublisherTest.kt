@@ -200,7 +200,7 @@ class AreaOverlaysPublisherTest {
 			assertEquals(FrameOverlays(gridLines = true, axes = false, meshOverlay = true, wireframe = false, allLattices = false, dimBackFacing = false, allBones = false), service.areaOverlays("uv")?.frame)
 		}
 
-	/** A pick that takes a deformer draws every lattice in a 2D area while it is armed; the area's own value returns after. */
+	/** A pick that takes a deformer draws every lattice and bone in a 2D area while it is armed; the area's own value returns after. */
 	@Test
 	fun anArmedDeformerPickDrawsEveryLatticeAndBone() =
 		runComposeUiTest {

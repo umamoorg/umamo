@@ -96,8 +96,8 @@ internal suspend fun PointerInputScope.objectGizmoPointerLoop(
 				// overlay and the UV editor - a drag boxes (Shift adds), a sub-threshold release is the
 				// click pick (replace / toggle / Alt overlap) or, armed, just disarms, and
 				// Shift+RightClick places the 2D cursor.  Only primary-driven events and right-clicks are
-				// consumed, so middle-drag pan and wheel zoom fall through to the navigation layer.  The lattice
-				// hover follows the same events first, so the lattice a click would take lights up before it.
+				// consumed, so middle-drag pan and wheel zoom fall through to the navigation layer.  The deformer
+				// hover follows the same events first, so the lattice or bone a click would take lights up before it.
 				deformerHover.track(event, change)
 				objectPick.handleEvent(event, change, tool is ActiveSelectTool.BoxArmed, activeCamera, size)
 			}

@@ -8,21 +8,27 @@ import org.umamo.edit.atlas.placementDragTileIds
 import org.umamo.edit.atlas.placementSelectedTileIds
 import org.umamo.edit.editsElements
 import org.umamo.edit.eligibleTransformTargets
+import org.umamo.edit.mesh.refusesFixedTopology
+import org.umamo.edit.posedBoneTargets
 import org.umamo.edit.selectsObjects
+import org.umamo.edit.shownPending
+import org.umamo.runtime.eval.poseValueLookup
 
 /*
  * The guards between a command and a tool latch: the begin / arm entry points for the modal mesh, object,
  * and UV operators and the Box / Circle select tools.  Each checks the mode, the selection, and (for an
- * Object-mode transform) the pose before it lets the session's latches take the tool, and explains a
- * refusal with a near-cursor notice where a rigger could have meant the command.  The latches themselves,
- * and the clears the overlays call on confirm or cancel, are reached on the session through
- * SessionToolLatches.
+ * Object-mode transform) the pose and the unkeyed poses held over the selection before it lets the session's
+ * latches take the tool, and explains a refusal with a near-cursor notice where a rigger could have meant the
+ * command.  The latches themselves, and the clears the overlays call on confirm or cancel, are reached on the
+ * session through SessionToolLatches.
  */
 
 /**
  * Latches a modal mesh operator so the gizmo overlay begins the gesture.  A no-op unless a mode that edits elements
  * ([editsElements]) is active with a non-empty selection, so the bound G / S / R commands need no context guard of
- * their own and the keymap stays mode-agnostic.
+ * their own and the keymap stays mode-agnostic.  Over bones a gesture moves the selected heads and tails alone, so it
+ * takes no proportional weights, and a Vertex Slide, which has nothing to slide along but the bone itself, is refused
+ * as a topology edit is ([refusesFixedTopology]).
  *
  * @param MeshOperatorKind kind The operator to begin (Grab / Scale / Rotate).
  * @param String areaId The initiating viewport's area id (only its overlay drives the gesture).
@@ -40,25 +46,50 @@ fun EditorSession.beginMeshOperator(kind: MeshOperatorKind, areaId: String, supp
 		return
 	}
 
-	latches.latchMeshOperator(kind, areaId, suppressProportional, rotatesInDepth = mode.value == EditorMode.Pose)
+	if (kind == MeshOperatorKind.VertexSlide && selection.editsBones) {
+		refusesFixedTopology(selection)
+
+		return
+	}
+
+	latches.latchMeshOperator(kind, areaId, suppressProportional || selection.editsBones, rotatesInDepth = mode.value == EditorMode.Pose)
 }
 
 /**
- * Begins an Object-mode modal transform (Grab / Scale / Rotate) over the selected drawables and warps as
- * whole objects - the Object-mode counterpart to [beginMeshOperator].  Selected targets that cannot transform
- * are ignored ([eligibleTransformTargets]), so a Select All that swept them in never blocks the gesture.
+ * Begins a modal transform (Grab / Scale / Rotate) of whole objects - the counterpart to [beginMeshOperator] wherever
+ * whole objects are what is selected ([selectsObjects]).  In Object mode it moves the selected drawables, warps, and
+ * bones; selected targets that cannot transform are ignored ([eligibleTransformTargets]), so a Select All that swept
+ * them in never blocks the gesture.  It is refused while the rig is posed, by its parameters or by an unkeyed pose held
+ * above an item that would move.  While bones are posed it poses the selected bones.
  *
  * @param MeshOperatorKind kind The operator to begin (Grab / Scale / Rotate).
  * @param String areaId The initiating viewport's area id (only its overlay drives the gesture).
  */
 fun EditorSession.beginObjectOperator(kind: MeshOperatorKind, areaId: String) {
+	if (mode.value == EditorMode.Pose && selectsObjects) {
+		val puppet = model.value
+
+		if (posedBoneTargets(selection.value, puppet, puppet.poseValueLookup(shownPose), kind, pivotMode.value).isEmpty()) {
+			// No selected bone the pose draws: nothing selected, only other kinds, or bones keyed off this pose.
+			emitNotice("notice.pose.noBone", NoticePlacement.NearCursor)
+
+			return
+		}
+
+		latches.latchObjectOperator(kind, areaId)
+
+		return
+	}
+
 	if (mode.value != EditorMode.Object) {
 		return
 	}
 
-	if (eligibleTransformTargets(selection.value, model.value) == null) {
-		// Nothing transformable at all (empty, or only parts / rotation deformers / mesh-less drawables / warps
-		// hidden at rest).
+	val targets = eligibleTransformTargets(selection.value, model.value, kind, pivotMode.value)
+
+	if (targets == null) {
+		// Nothing transformable at all (empty, or only parts, mesh-less drawables, and deformers the default pose
+		// hides).
 		emitNotice("notice.transform.onlyDrawables", NoticePlacement.NearCursor)
 
 		return
@@ -68,6 +99,13 @@ fun EditorSession.beginObjectOperator(kind: MeshOperatorKind, areaId: String) {
 		// Transforming rest geometry while the displayed pose is deformed would write garbage through
 		// the deformer inverse, so refuse and tell the user to reset the parameters first.
 		emitNotice("notice.transform.deformed", NoticePlacement.NearCursor)
+
+		return
+	}
+
+	if (targets.sitUnderHeldPose(model.value, mode.value.shownPending(pendingDeformerForms.value))) {
+		// An unkeyed pose above an item deforms it as a parameter would, and the write back through the inverse is as wrong.
+		emitNotice("notice.transform.underUnkeyedPose", NoticePlacement.NearCursor)
 
 		return
 	}

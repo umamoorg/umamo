@@ -139,12 +139,13 @@ internal fun selectCommands(
 		CommandTable.Select,
 		// The element modes' select modes (Blender 1 / 2 / 3).  The session guards them to no-op in Object mode,
 		// so the keymap can bind bare digits context-free; the availability tier additionally hides them
-		// from the palette there (there is no element domain to switch).  Each is in effect while its domain is
-		// the mesh selection's, which is what the header's select-mode buttons light.
+		// from the palette there (there is no element domain to switch), and over bones, which select by their
+		// points alone.  Each is in effect while its domain is the mesh selection's, which is what the header's
+		// select-mode buttons light.
 		Command(
 			"mesh.selectMode.vertex",
 			title = Res.string.cmd_mesh_select_mode_vertex,
-			availability = availability.inElementMode,
+			availability = availability.editingMeshesOrLattices,
 			hint = CommandHint(Res.string.status_select_mode),
 			group = CommandFamily.SelectMode,
 			icon = LocalUmamoIcons.meshSelectVertex,
@@ -155,7 +156,7 @@ internal fun selectCommands(
 		Command(
 			"mesh.selectMode.edge",
 			title = Res.string.cmd_mesh_select_mode_edge,
-			availability = availability.inElementMode,
+			availability = availability.editingMeshesOrLattices,
 			hint = CommandHint(Res.string.status_select_mode),
 			group = CommandFamily.SelectMode,
 			icon = LocalUmamoIcons.meshSelectEdge,
@@ -166,7 +167,7 @@ internal fun selectCommands(
 		Command(
 			"mesh.selectMode.face",
 			title = Res.string.cmd_mesh_select_mode_face,
-			availability = availability.inElementMode,
+			availability = availability.editingMeshesOrLattices,
 			hint = CommandHint(Res.string.status_select_mode),
 			group = CommandFamily.SelectMode,
 			icon = LocalUmamoIcons.meshSelectFace,
@@ -268,7 +269,7 @@ internal fun selectCommands(
 		Command(
 			"mesh.selectLinkedAtCursor",
 			title = Res.string.cmd_mesh_select_linked_cursor,
-			availability = availability.inElementMode,
+			availability = availability.editingElements,
 			spaces = SpaceScope.WorkSurfaces,
 		) {
 			editorSession?.requestSelectLinked(fromSelection = false, areaId = routing.hoveredAreaIdAnyKind())
@@ -276,7 +277,7 @@ internal fun selectCommands(
 		Command(
 			"mesh.selectLinked",
 			title = Res.string.cmd_mesh_select_linked,
-			availability = availability.inElementMode,
+			availability = availability.editingElements,
 			spaces = SpaceScope.WorkSurfaces,
 		) {
 			editorSession?.requestSelectLinked(fromSelection = true, areaId = routing.hoveredAreaIdAnyKind())

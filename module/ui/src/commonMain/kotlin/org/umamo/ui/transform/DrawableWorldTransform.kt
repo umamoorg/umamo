@@ -4,7 +4,6 @@ import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshChange
 import org.umamo.edit.MeshOperatorKind
-import org.umamo.edit.Pose
 import org.umamo.edit.editsElements
 import org.umamo.edit.mesh.MeshRestPositions
 import org.umamo.edit.mesh.commitObjectPositions
@@ -15,9 +14,9 @@ import org.umamo.edit.transform.meshBounds
 import org.umamo.edit.transform.movedToBoundsCenter
 import org.umamo.edit.transform.resizedAboutBoundsCenter
 import org.umamo.render.eval.drawableLocalPosed
+import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
-import org.umamo.runtime.model.meshOf
 
 /*
  * The Properties Transform panel's coordinate space.
@@ -34,10 +33,10 @@ import org.umamo.runtime.model.meshOf
  * gizmo's round trip: capture world, transform world, invert to local, difference back onto the base, and
  * move the canvas mesh by the same world movement.  The inverse (worldToLocalLinearized) is exact only at
  * the neutral pose, which is why every write here is gated by writesWholeObjects - Object mode at the
- * neutral pose, exactly as EditorSession.beginObjectOperator gates - and the panel disables its fields
- * rather than writing geometry it cannot invert.  The pose is the SHOWN pose (EditorMode.shownPose), so in
- * Edit mode, which shows the rig at rest, the rows measure the rest shape the viewport draws, whatever pose
- * Object mode left; only Object mode writes.
+ * neutral pose, as EditorSession.beginObjectOperator gates, and no unkeyed pose held over the item - and the
+ * panel disables its fields rather than writing geometry it cannot invert.  The rows measure where the
+ * viewport shows the rig (ShownPlacement), so in Edit mode, which shows the rig at rest, they measure the
+ * rest shape the viewport draws, whatever pose Object mode left; only Object mode writes.
  *
  * Everything here stays in world space, whose zero is the canvas's top-left corner.  The rigger reads
  * positions from the world axes instead, so the Position rows convert at the display boundary through the
@@ -63,35 +62,42 @@ import org.umamo.runtime.model.meshOf
 internal class ItemWorldTransform(val bounds: MeshBounds, val editable: Boolean)
 
 /**
- * Whether the Transform rows may write an item at [pose] in [mode]: only in a mode that works on whole objects
- * (Object mode - Edit mode shapes an item's interior and Pose mode poses it), and only at the neutral pose, where the
- * deformer-chain inverse a write goes through is exact.  The one gate every row write and its preview read.
+ * Whether the Transform rows may write an item shown at [shown] in [mode]: only in a mode that works on whole objects
+ * (Object mode - Edit mode shapes an item's interior and Pose mode poses it), only at the neutral pose, where the
+ * deformer-chain inverse a write goes through is exact, and only while no unkeyed pose holds over the item
+ * ([ShownPlacement.posesUnder]), which poses it as a parameter would.  The one gate every row write and its preview
+ * read.
  *
  * @param PuppetModel model The document model.
- * @param Pose pose The shown pose.
+ * @param ShownPlacement shown Where the rig is shown.
  * @param EditorMode mode The editor mode.
+ * @param DeformerId? parentId The deformer the item sits under, or null for an item under none.
  * @return Boolean True when the rows may write.
  */
-internal fun writesWholeObjects(model: PuppetModel, pose: Pose, mode: EditorMode): Boolean = !mode.editsElements && isPoseNeutral(model, pose)
+internal fun writesWholeObjects(model: PuppetModel, shown: ShownPlacement, mode: EditorMode, parentId: DeformerId?): Boolean =
+	!mode.editsElements && isPoseNeutral(model, shown.pose) && !shown.posesUnder(model, parentId)
 
 /**
- * Resolves the world bounds of drawable [id] at [pose] - what the Transform rows show - and whether the rows
- * may write them.
+ * Resolves the world bounds of drawable [id] where the viewport shows it - what the Transform rows show - and
+ * whether the rows may write them.
  *
  * @param PuppetModel model The document model.
- * @param Pose pose The shown pose (EditorMode.shownPose): the rig's pose, or the rest pose in Edit mode.
+ * @param ShownPlacement shown Where the rig is shown: its pose, or the rest pose in Edit mode, with the forms shown
+ *   in place of deformers' keys.
  * @param DrawableId id The drawable to measure.
  * @param EditorMode mode The editor mode.
  * @return ItemWorldTransform? The bounds and their editability, or null when the drawable has no mesh.
  */
-internal fun drawableWorldTransform(model: PuppetModel, pose: Pose, id: DrawableId, mode: EditorMode): ItemWorldTransform? {
-	val base = model.meshOf(id)?.localPositions ?: return null
+internal fun drawableWorldTransform(model: PuppetModel, shown: ShownPlacement, id: DrawableId, mode: EditorMode): ItemWorldTransform? {
+	val drawable = model.drawables.firstOrNull { candidate -> candidate.id == id }
+	val base = drawable?.mesh?.localPositions ?: return null
+	val pose = shown.pose
 
 	if (base.size < 2) {
 		return null
 	}
 
-	val captured = captureDrawableWorld(model, pose, id)
+	val captured = captureDrawableWorld(model, pose, id, shown.forms)
 
 	if (captured == null) {
 		// No world mapping (a hidden ancestor).  The posed local shape is still worth showing, so resolve it
@@ -112,7 +118,7 @@ internal fun drawableWorldTransform(model: PuppetModel, pose: Pose, id: Drawable
 		)
 	}
 
-	return ItemWorldTransform(meshBounds(captured.world), editable = writesWholeObjects(model, pose, mode))
+	return ItemWorldTransform(meshBounds(captured.world), editable = writesWholeObjects(model, shown, mode, drawable.parentDeformerId))
 }
 
 /**
@@ -124,11 +130,11 @@ internal fun drawableWorldTransform(model: PuppetModel, pose: Pose, id: Drawable
 internal class WorldTransformPlan(val geometry: DrawableWorldGeometry, val rest: MeshRestPositions)
 
 /**
- * Plans [transformWorld] on drawable [id]'s world geometry at [pose]: the rest arrays that would put the
- * drawable where the transform says, without writing anything.
+ * Plans [transformWorld] on drawable [id]'s world geometry where [shown] has it: the rest arrays that would put
+ * the drawable where the transform says, without writing anything.
  *
  * @param PuppetModel model The document model to plan against.
- * @param Pose pose The shown pose the drawable is measured at.
+ * @param ShownPlacement shown Where the rig is shown, which the drawable is measured at.
  * @param EditorMode mode The editor mode.
  * @param DrawableId id The drawable to transform.
  * @param Function transformWorld Reshapes the world positions; returning the same instance means no-op.
@@ -136,18 +142,21 @@ internal class WorldTransformPlan(val geometry: DrawableWorldGeometry, val rest:
  */
 private fun planWorldTransform(
 	model: PuppetModel,
-	pose: Pose,
+	shown: ShownPlacement,
 	mode: EditorMode,
 	id: DrawableId,
 	transformWorld: (FloatArray) -> FloatArray,
 ): WorldTransformPlan? {
+	val parentId = model.drawables.firstOrNull { candidate -> candidate.id == id }?.parentDeformerId
+
 	// The same guard beginObjectOperator applies: writing a deformed capture back through the warp inverse
-	// corrupts the rest mesh, so the panel refuses rather than corrupting it.
-	if (!writesWholeObjects(model, pose, mode)) {
+	// corrupts the rest mesh, so the panel refuses rather than corrupting it.  Past the gate no held form sits
+	// over the drawable, so the capture reads the keys alone.
+	if (!writesWholeObjects(model, shown, mode, parentId)) {
 		return null
 	}
 
-	val captured = captureDrawableWorld(model, pose, id) ?: return null
+	val captured = captureDrawableWorld(model, shown.pose, id) ?: return null
 	val targetWorld = transformWorld(captured.world)
 
 	if (targetWorld === captured.world) {
@@ -173,7 +182,7 @@ private fun EditorSession.commitWorldTransform(
 	change: MeshChange,
 	transformWorld: (FloatArray) -> FloatArray,
 ): DrawableWorldGeometry? {
-	val plan = planWorldTransform(model.value, shownPose, mode.value, id, transformWorld) ?: return null
+	val plan = planWorldTransform(model.value, shownPlacement(), mode.value, id, transformWorld) ?: return null
 	commitObjectPositions(change, mapOf(id to plan.rest))
 
 	return plan.geometry
@@ -190,7 +199,7 @@ private fun EditorSession.commitWorldTransform(
  */
 private fun EditorSession.previewWorldTransform(id: DrawableId, transformWorld: (FloatArray) -> FloatArray): PuppetModel? {
 	val currentModel = model.value
-	val plan = planWorldTransform(currentModel, shownPose, mode.value, id, transformWorld) ?: return null
+	val plan = planWorldTransform(currentModel, shownPlacement(), mode.value, id, transformWorld) ?: return null
 
 	// The fold hands back the same instance when every array came out unchanged, which the commit records
 	// as nothing - so neither is there anything to preview.

@@ -584,6 +584,7 @@ class CommandTableOrderTest {
 				"keyform.insert.opacity",
 				"keyform.insert.colors",
 				"keyform.insert.all",
+				"keyform.insert.bone",
 				"keyform.clearPoseEdits",
 				"keyform.deleteSelectedKeys",
 				"keyform.nudgeKeyLeft",

@@ -21,12 +21,11 @@ import org.umamo.ui.rememberStringSetting
  * The settings keys and bundled defaults for the viewport overlay colors, one #AARRGGBB hex string
  * each: the Edit-mode element palette (vertex / edge / face by idle / selected / active),
  * the placement state colors, the selection highlights, the warp lattice by role, while unkeyed, and
- * under the pointer, and the bone by role and under the pointer.  A lattice's and a bone's selected and active
- * defaults are the selection highlights', so a selected deformer reads as selected art does.  The defaults here are
- * kept in lockstep with
- * defaultSettings.json (the merged-settings baseline); these constants are the Kotlin-side fallback
- * for a missing or unparseable value, shared by the overlays, the GL viewport binding, and the
- * preferences window so none of them duplicates a key literal.
+ * under the pointer, and the bone by role, while unkeyed, and under the pointer.  A lattice's and a bone's selected
+ * and active defaults are the selection highlights', so a selected deformer reads as selected art does.  The
+ * defaults here are kept in lockstep with defaultSettings.json (the merged-settings baseline); these constants are
+ * the Kotlin-side fallback for a missing or unparseable value, shared by the overlays, the GL viewport binding, and
+ * the preferences window so none of them duplicates a key literal.
  */
 internal object ViewportColorSettings {
 	const val VERTEX_IDLE_KEY = "viewport.meshEdit.vertexIdle"
@@ -50,6 +49,7 @@ internal object ViewportColorSettings {
 	const val BONE_IDLE_KEY = "viewport.deformer.boneIdle"
 	const val BONE_SELECTED_KEY = "viewport.deformer.boneSelected"
 	const val BONE_ACTIVE_KEY = "viewport.deformer.boneActive"
+	const val BONE_PENDING_KEY = "viewport.deformer.bonePending"
 	const val BONE_HOVER_KEY = "viewport.deformer.boneHover"
 
 	const val VERTEX_IDLE_DEFAULT = "#FFFF00EC"
@@ -70,9 +70,10 @@ internal object ViewportColorSettings {
 	const val LATTICE_ACTIVE_DEFAULT = ACTIVE_SELECTION_HIGHLIGHT_DEFAULT
 	const val LATTICE_PENDING_DEFAULT = "#FFDF8431"
 	const val LATTICE_HOVER_DEFAULT = "#FFFF00EC"
-	const val BONE_IDLE_DEFAULT = "#80FFFFFF"
+	const val BONE_IDLE_DEFAULT = "#99404040"
 	const val BONE_SELECTED_DEFAULT = SELECTION_HIGHLIGHT_DEFAULT
 	const val BONE_ACTIVE_DEFAULT = ACTIVE_SELECTION_HIGHLIGHT_DEFAULT
+	const val BONE_PENDING_DEFAULT = LATTICE_PENDING_DEFAULT
 	const val BONE_HOVER_DEFAULT = "#FFFF00EC"
 }
 
@@ -103,6 +104,7 @@ internal object ViewportColorSettings {
  * @property Color boneIdle A bone shown only because its area shows every bone.
  * @property Color boneSelected A selected bone.
  * @property Color boneActive The active bone.
+ * @property Color bonePending A bone posed in Pose mode and not yet keyed, whatever its role.
  * @property Color boneHover The bone under the pointer, whatever its role: what a click there takes.
  */
 internal data class ViewportOverlayColors(
@@ -127,6 +129,7 @@ internal data class ViewportOverlayColors(
 	val boneIdle: Color,
 	val boneSelected: Color,
 	val boneActive: Color,
+	val bonePending: Color,
 	val boneHover: Color,
 )
 
@@ -161,11 +164,12 @@ internal fun rememberViewportOverlayColors(): ViewportOverlayColors =
 		boneIdle = settingColor(ViewportColorSettings.BONE_IDLE_KEY, ViewportColorSettings.BONE_IDLE_DEFAULT),
 		boneSelected = settingColor(ViewportColorSettings.BONE_SELECTED_KEY, ViewportColorSettings.BONE_SELECTED_DEFAULT),
 		boneActive = settingColor(ViewportColorSettings.BONE_ACTIVE_KEY, ViewportColorSettings.BONE_ACTIVE_DEFAULT),
+		bonePending = settingColor(ViewportColorSettings.BONE_PENDING_KEY, ViewportColorSettings.BONE_PENDING_DEFAULT),
 		boneHover = settingColor(ViewportColorSettings.BONE_HOVER_KEY, ViewportColorSettings.BONE_HOVER_DEFAULT),
 	)
 
 /**
- * The nine Edit-mode element colors, the two placement colors, the five lattice colors, and the four bone colors
+ * The nine Edit-mode element colors, the two placement colors, the five lattice colors, and the five bone colors
  * as the renderer's mesh overlay palette, straight alpha, each channel the color's own 0..1 component.
  *
  * @return MeshOverlayPalette The palette.
@@ -191,6 +195,7 @@ internal fun ViewportOverlayColors.toMeshOverlayPalette(): MeshOverlayPalette =
 		boneIdle = boneIdle.toOverlayColor(),
 		boneSelected = boneSelected.toOverlayColor(),
 		boneActive = boneActive.toOverlayColor(),
+		bonePending = bonePending.toOverlayColor(),
 		boneHover = boneHover.toOverlayColor(),
 	)
 

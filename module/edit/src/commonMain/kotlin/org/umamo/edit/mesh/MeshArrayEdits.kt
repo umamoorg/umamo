@@ -153,9 +153,9 @@ fun EditorSession.commitObjectPositions(change: MeshChange, restByDrawable: Map<
 }
 
 /**
- * Commits an Object-mode transform that moves warps - with or without drawables - as ONE undo step.  A warp's new
- * forms come from the evaluator (each one mapped through its parent), which :edit cannot see, so the caller hands
- * over the whole transformed model and this records it.
+ * Commits an Object-mode transform that moves warps or bones - with or without drawables - as ONE undo step.  A
+ * deformer's new forms come from the evaluator (each one mapped through its parent), which :edit cannot see, so the
+ * caller hands over the whole transformed model and this records it.
  *
  * @param MeshChange.TransformObjects change The edit descriptor.
  * @param PuppetModel transformed The model with every moved object in place.

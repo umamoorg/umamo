@@ -92,7 +92,7 @@ class TransformRowAdjustTest {
 	 * @param EditorSession session The session.
 	 * @return MeshBounds The bounds.
 	 */
-	private fun boundsOf(session: EditorSession) = drawableWorldTransform(session.model.value, session.shownPose, drawableId, session.mode.value)!!.bounds
+	private fun boundsOf(session: EditorSession) = drawableWorldTransform(session.model.value, ShownPlacement(session.shownPose), drawableId, session.mode.value)!!.bounds
 
 	/**
 	 * [parameters] with the float row [key] set to [value].

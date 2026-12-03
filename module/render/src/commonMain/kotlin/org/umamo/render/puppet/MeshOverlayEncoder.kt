@@ -482,7 +482,7 @@ internal class MeshOverlayEncoder(
 				}
 
 				is MeshStyle.Bone -> {
-					drawBoneBatch(pass, overlay, entries, store, frame, palette.boneHover, alphaScale = 1f) { entry -> entry === hovered }
+					drawBoneBatch(pass, overlay, entries, store, frame, palette.boneHover, alphaScale = 1f, overridesMark = true) { entry -> entry === hovered }
 				}
 
 				else -> {}
@@ -562,8 +562,8 @@ internal class MeshOverlayEncoder(
 
 	/**
 	 * Records one batch of bone entries: every included entry's fill at [BONE_FILL_ALPHA_SHARE] of the color's
-	 * alpha, then every included entry's lines, then their dots, all in [color] at its alpha times [alphaScale].  A
-	 * bone with no length holds no fill and no line, so only its head's dot draws.
+	 * alpha, then every included entry's lines, then their dots, each in [color] or, for a bone holding an unkeyed
+	 * Pose-mode pose, the palette's bone pending color unless [overridesMark], at its alpha times [alphaScale].
 	 *
 	 * @param RenderPassEncoder pass The open pass.
 	 * @param MeshOverlay overlay The deformer overlay (its sizes).
@@ -572,6 +572,7 @@ internal class MeshOverlayEncoder(
 	 * @param OverlayFrame frame The pass's camera, viewport, scale, and palette.
 	 * @param OverlayColor color The batch's color: its role's, or the hover color.
 	 * @param Float alphaScale What the color's alpha is multiplied by (the frame's deformer opacity, or 1).
+	 * @param Boolean overridesMark True when [color] wins over the pending mark (the hovered bone).
 	 * @param Function includes Whether an entry belongs to the batch.
 	 */
 	private inline fun drawBoneBatch(
@@ -582,25 +583,33 @@ internal class MeshOverlayEncoder(
 		frame: OverlayFrame,
 		color: OverlayColor,
 		alphaScale: Float,
+		overridesMark: Boolean = false,
 		includes: (OverlayDrawEntry) -> Boolean,
 	) {
+		val palette = frame.palette
 		bind(pass, pipelines.overlayFaceFill, frame)
-		setColors(color, color, color, opaque = false, alphaScale = alphaScale * BONE_FILL_ALPHA_SHARE)
 		uniformsScratch.sizePx = 0f
 
 		for (entry in entries) {
-			if (entry.style is MeshStyle.Bone && includes(entry)) {
+			val bone = entry.style as? MeshStyle.Bone ?: continue
+
+			if (includes(entry)) {
+				val entryColor = if (bone.pending && !overridesMark) palette.bonePending else color
+				setColors(entryColor, entryColor, entryColor, opaque = false, alphaScale = alphaScale * BONE_FILL_ALPHA_SHARE)
 				batch(entry)
 				pass.drawOverlayFaceFill(entry.buffers, store, uniformsScratch)
 			}
 		}
 
 		bind(pass, pipelines.overlayEdge, frame)
-		setColors(color, color, color, opaque = false, alphaScale = alphaScale)
 		uniformsScratch.sizePx = overlay.sizes.edgeWidthPx * frame.pixelScale / 2f
 
 		for (entry in entries) {
-			if (entry.style is MeshStyle.Bone && includes(entry)) {
+			val bone = entry.style as? MeshStyle.Bone ?: continue
+
+			if (includes(entry)) {
+				val entryColor = if (bone.pending && !overridesMark) palette.bonePending else color
+				setColors(entryColor, entryColor, entryColor, opaque = false, alphaScale = alphaScale)
 				batch(entry)
 				pass.drawOverlayEdges(entry.buffers, store, uniformsScratch)
 			}
@@ -610,7 +619,11 @@ internal class MeshOverlayEncoder(
 		uniformsScratch.sizePx = overlay.sizes.vertexDotRadiusPx * frame.pixelScale
 
 		for (entry in entries) {
-			if (entry.style is MeshStyle.Bone && includes(entry)) {
+			val bone = entry.style as? MeshStyle.Bone ?: continue
+
+			if (includes(entry)) {
+				val entryColor = if (bone.pending && !overridesMark) palette.bonePending else color
+				setColors(entryColor, entryColor, entryColor, opaque = false, alphaScale = alphaScale)
 				batch(entry)
 				pass.drawOverlayVertexDots(entry.buffers, store, uniformsScratch)
 			}
@@ -685,7 +698,7 @@ internal class MeshOverlayEncoder(
 	 * @param OverlayColor selected The selected color.
 	 * @param OverlayColor active The active color.
 	 * @param Boolean opaque True to start every alpha from 1 instead of the color's (the face dots).
-	 * @param Float alphaScale What each color's alpha is multiplied by (the wireframe's or the lattice's opacity); 1
+	 * @param Float alphaScale What each color's alpha is multiplied by (the wireframe's or the deformers' opacity); 1
 	 *   writes it as is.
 	 */
 	private fun setColors(idle: OverlayColor, selected: OverlayColor, active: OverlayColor, opaque: Boolean, alphaScale: Float = 1f) {

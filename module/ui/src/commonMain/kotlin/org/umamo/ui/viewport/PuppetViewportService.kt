@@ -17,6 +17,7 @@ import org.umamo.render.puppet.DirectMeshOverlay
 import org.umamo.render.puppet.MeshOverlay
 import org.umamo.render.puppet.MeshOverlayPalette
 import org.umamo.render.puppet.PlacementPreview
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetAtlas
@@ -455,38 +456,37 @@ interface PuppetViewportService {
 	fun setDeformerHover(areaId: String, deformerId: DeformerId?)
 
 	/**
-	 * Sets the lattice cage every 2D area draws over the art from positions of its own, or null for none: the
-	 * cage of each warp an Edit- or Pose-mode session shapes.  Drawn under the Show Overlays master like the
-	 * mesh overlay; a new value replaces the old by identity, and a drag frame re-uploads only the position
-	 * arrays it replaced.
+	 * Sets the cage every 2D area draws over the art from positions of its own, or null for none: the cage of each
+	 * warp an Edit- or Pose-mode session shapes, or of each bone an Edit-mode session edits.  Drawn under the Show
+	 * Overlays master like the mesh overlay; a new value replaces the old by identity, and a drag frame re-uploads
+	 * only the position arrays it replaced.
 	 *
 	 * @param DirectMeshOverlay? overlay The cage, or null.
 	 */
 	fun setEditDirectOverlay(overlay: DirectMeshOverlay?)
 
 	/**
-	 * Previews warps at new lattices in every 2D area without a model push: each entry stands in for that warp's
-	 * grid blend at the pose (its blend shapes still add on top), so the warp's art and everything nested under it
-	 * follow, and the deformer layer and the picks read the moved lattice.  An Object-mode warp drag or a Pose-mode
-	 * lattice drag publishes one per frame; a model push that changes a deformer's forms re-poses the whole rig
-	 * and rebuilds the picker, which a drag cannot afford.  An empty map clears the preview; the same instance
-	 * again is a no-op.
+	 * Previews deformers at new forms in every 2D area without a model push: each entry, a warp's lattice or a bone's
+	 * pivot, stands in for that deformer's grid blend at the pose (its blend shapes still add on top), so its art and
+	 * everything nested under it follow, and the deformer layer and the picks read the moved deformer.  An Object-mode
+	 * warp drag, a Pose-mode lattice drag, or a move of a bone publishes one per frame; a model push that
+	 * changes a deformer's forms re-poses the whole rig and rebuilds the picker, which a drag cannot afford.
+	 * [DeformerFormOverrides.Empty] clears the preview; the same instance again is a no-op.
 	 *
-	 * @param Map<DeformerId, WarpLatticeForm> overrides Each previewed warp's lattice in its parent's space, before
-	 *   blend shapes.
+	 * @param DeformerFormOverrides forms Each previewed deformer's form in its parent's space, before blend shapes.
 	 */
-	fun setLatticePreview(overrides: Map<DeformerId, WarpLatticeForm>)
+	fun setPosePreview(forms: DeformerFormOverrides)
 
 	/**
-	 * Poses warps at the session's pending Pose-mode lattices in every 2D area, each standing in for that warp's grid
-	 * blend at the pose; a [setLatticePreview] entry for the same warp wins while a gesture runs.  The viewport binding
-	 * keeps it in step with the session, and a lattice gesture's end writes it first, so the frame after the preview
-	 * clears already shows what was committed.  An empty map clears it; the same instance again is a no-op.
+	 * Poses deformers at the session's pending Pose-mode forms in every 2D area, each standing in for that deformer's
+	 * grid blend at the pose; a [setPosePreview] entry for the same deformer wins while a gesture runs.  The viewport
+	 * binding keeps it in step with the session, and a pose gesture's end writes it first, so the frame after the
+	 * preview clears already shows what was committed.  [DeformerFormOverrides.Empty] clears it; the same instance
+	 * again is a no-op.
 	 *
-	 * @param Map<DeformerId, WarpLatticeForm> overrides Each pending warp's lattice in its parent's space, before
-	 *   blend shapes.
+	 * @param DeformerFormOverrides forms Each pending deformer's form in its parent's space, before blend shapes.
 	 */
-	fun setLatticeOverrides(overrides: Map<DeformerId, WarpLatticeForm>)
+	fun setPoseOverrides(forms: DeformerFormOverrides)
 
 	/**
 	 * The deformers whose drawn lattice or bone lies under the cursor in [areaId], best first: a dotted point within

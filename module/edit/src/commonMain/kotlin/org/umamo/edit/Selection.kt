@@ -2,7 +2,11 @@ package org.umamo.edit
 
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.runtime.eval.boneDrawnAt
+import org.umamo.runtime.eval.defaultValueLookup
+import org.umamo.runtime.eval.warpDrawnAt
 import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.OrgChild
@@ -431,7 +435,7 @@ fun PuppetModel.subtreeTargets(target: SelectionTarget): List<SelectionTarget> =
  * The selected drawables that carry a mesh, or null when there are none: what an Object-mode operation over
  * drawables alone works on (Generate Mesh, Frame Selected's art).  Everything else is skipped rather than blocking,
  * so the operation still reaches the meshes a Select All / Invert swept in.  An Object-mode transform moves warps
- * too, and resolves its items through [eligibleTransformTargets] instead.
+ * and bones too, and resolves its items through [eligibleTransformTargets] instead.
  *
  * @param Selection selection The object-mode selection to evaluate.
  * @param PuppetModel model The rig the targets index into.
@@ -461,36 +465,77 @@ fun eligibleTransformDrawables(selection: Selection, model: PuppetModel): List<D
 }
 
 /**
- * What an Object-mode Grab / Scale / Rotate moves: the outermost transformable items of a selection.
+ * What an Object-mode Grab / Scale / Rotate moves: the transformable items of a selection that move on their own.
  *
  * @property List<DrawableId> drawableIds The drawables, each carrying a mesh.
  * @property List<DeformerId> warpIds The warps, each with a lattice the default pose draws.
+ * @property List<DeformerId> boneIds The bones, each one the default pose draws.
  */
 class TransformTargets(
 	val drawableIds: List<DrawableId>,
 	val warpIds: List<DeformerId>,
-)
+	val boneIds: List<DeformerId>,
+) {
+	/**
+	 * Whether an unkeyed pose in [heldForms] holds above any of these items ([posesUnder]).  Such an item is drawn
+	 * where no key puts it, so moving it whole would write it through a form that exists at this pose alone.  A form
+	 * one of the moving warps or bones holds itself does not count: the move replaces its keys and gives the pose up.
+	 *
+	 * @param PuppetModel model The rig the targets index into.
+	 * @param DeformerFormOverrides heldForms The unkeyed lattices and pivots the viewport shows.
+	 * @return Boolean True when one of the items sits under a held pose.
+	 */
+	fun sitUnderHeldPose(model: PuppetModel, heldForms: DeformerFormOverrides): Boolean {
+		val moving = warpIds.toSet() + boneIds
+		val standing = DeformerFormOverrides(heldForms.lattices - moving, heldForms.pivots - moving)
+
+		if (standing.isEmpty) {
+			return false
+		}
+
+		val posedDeformer = (warpIds + boneIds).any { deformerId -> standing.posesUnder(model, model.deformerById[deformerId]?.parent) }
+
+		if (posedDeformer || drawableIds.isEmpty()) {
+			return posedDeformer
+		}
+
+		val moved = drawableIds.toSet()
+
+		return model.drawables.any { drawable -> drawable.id in moved && standing.posesUnder(model, drawable.parentDeformerId) }
+	}
+}
 
 /**
  * The items an Object-mode Grab / Scale / Rotate moves, or null when the gesture must be blocked.  A drawable
- * needs a mesh and a warp a lattice the default pose draws; everything else is skipped rather than blocking, so
- * after a Select All, G still moves what it can.
+ * needs a mesh, a warp a lattice the default pose draws, and a bone to be drawn there; everything else is skipped
+ * rather than blocking, so after a Select All, G still moves what it can.
  *
- * Each item moves once: an item under a warp that moves follows that warp, so it is left out rather than moved a
- * second time on its own (Blender's rule for a selected parent and child).
+ * Each item moves once: an item under a warp or a bone that moves follows it, so it is left out rather than moved a
+ * second time on its own (Blender's rule for a selected parent and child).  A Rotate about Individual Origins is the
+ * exception for bones, as it is while they are posed ([posedBoneTargets]): every selected bone turns about its own
+ * head, which is how a selected chain curls.
  *
  * @param Selection selection The object-mode selection to evaluate.
  * @param PuppetModel model The rig the targets index into.
- * @return TransformTargets? The outermost transformable items, or null when nothing is transformable.
+ * @param MeshOperatorKind kind The operator.
+ * @param TransformPivotMode pivotMode The pivot the operator turns and scales about.
+ * @return TransformTargets? The transformable items that move on their own, or null when nothing is transformable.
  */
-fun eligibleTransformTargets(selection: Selection, model: PuppetModel): TransformTargets? {
+fun eligibleTransformTargets(
+	selection: Selection,
+	model: PuppetModel,
+	kind: MeshOperatorKind,
+	pivotMode: TransformPivotMode,
+): TransformTargets? {
 	if (selection.isEmpty) {
 		return null
 	}
 
 	val drawableById = model.drawables.associateBy { drawable -> drawable.id }
+	val defaultValueOf = model.defaultValueLookup()
 	val drawableIds = ArrayList<DrawableId>(selection.size)
 	val warpIds = LinkedHashSet<DeformerId>()
+	val boneIds = LinkedHashSet<DeformerId>()
 
 	for (target in selection.targets) {
 		when (target) {
@@ -501,8 +546,10 @@ fun eligibleTransformTargets(selection: Selection, model: PuppetModel): Transfor
 			}
 
 			is SelectionTarget.Deformer -> {
-				if (model.hasRestLattice(target.id)) {
+				if (model.warpDrawnAt(target.id, defaultValueOf)) {
 					warpIds.add(target.id)
+				} else if (model.boneDrawnAt(target.id, defaultValueOf)) {
+					boneIds.add(target.id)
 				}
 			}
 
@@ -510,22 +557,63 @@ fun eligibleTransformTargets(selection: Selection, model: PuppetModel): Transfor
 		}
 	}
 
-	val outerDrawables = drawableIds.filterNot { drawableId -> model.movesWithAncestor(drawableById[drawableId]?.parentDeformerId, warpIds) }
-	val outerWarps = warpIds.filterNot { warpId -> model.movesWithAncestor(model.deformerById[warpId]?.parent, warpIds) }
+	val moving = warpIds + boneIds
+	val outerDrawables = drawableIds.filterNot { drawableId -> model.movesWithAncestor(drawableById[drawableId]?.parentDeformerId, moving) }
+	val outerWarps = warpIds.filterNot { warpId -> model.movesWithAncestor(model.deformerById[warpId]?.parent, moving) }
+	val outerBones = if (turnsEveryBone(kind, pivotMode)) boneIds.toList() else boneIds.filterNot { boneId -> model.movesWithAncestor(model.deformerById[boneId]?.parent, moving) }
 
-	if (outerDrawables.isEmpty() && outerWarps.isEmpty()) {
+	if (outerDrawables.isEmpty() && outerWarps.isEmpty() && outerBones.isEmpty()) {
 		return null
 	}
 
-	return TransformTargets(outerDrawables, outerWarps)
+	return TransformTargets(outerDrawables, outerWarps, outerBones)
 }
 
 /**
- * Whether the deformer chain from [parent] up ([deformerChain]) holds one of [movingWarps].
+ * The bones a Pose-mode Grab / Scale / Rotate of whole bones poses: the selected bones [valueOf]'s pose draws.  Each
+ * bone moves once: a bone under another that moves follows it, so it is left out (Blender's rule for a selected
+ * parent and child).  A Rotate about Individual Origins is the exception: there every selected bone turns about its
+ * own head, which is how a selected chain curls.
+ *
+ * @param Selection selection The selection, of which only bones are taken.
+ * @param PuppetModel model The rig the targets index into.
+ * @param Function valueOf Each parameter's value at the pose.
+ * @param MeshOperatorKind kind The operator.
+ * @param TransformPivotMode pivotMode The pivot the operator turns and scales about.
+ * @return List<DeformerId> The bones, in selection order; empty when the selection holds no bone the pose draws.
+ */
+fun posedBoneTargets(
+	selection: Selection,
+	model: PuppetModel,
+	valueOf: (ParameterId) -> Float,
+	kind: MeshOperatorKind,
+	pivotMode: TransformPivotMode,
+): List<DeformerId> {
+	val boneIds = selection.targets.mapNotNullTo(LinkedHashSet()) { target -> (target as? SelectionTarget.Deformer)?.id?.takeIf { deformerId -> model.boneDrawnAt(deformerId, valueOf) } }
+
+	if (turnsEveryBone(kind, pivotMode)) {
+		return boneIds.toList()
+	}
+
+	return boneIds.filterNot { boneId -> model.movesWithAncestor(model.deformerById[boneId]?.parent, boneIds) }
+}
+
+/**
+ * Whether the operator turns every selected bone about its own head, a bone under another that turns included: a
+ * Rotate about Individual Origins.
+ *
+ * @param MeshOperatorKind kind The operator.
+ * @param TransformPivotMode pivotMode The pivot the operator turns and scales about.
+ * @return Boolean True for a Rotate about Individual Origins.
+ */
+private fun turnsEveryBone(kind: MeshOperatorKind, pivotMode: TransformPivotMode): Boolean = kind == MeshOperatorKind.Rotate && pivotMode == TransformPivotMode.IndividualOrigins
+
+/**
+ * Whether the deformer chain from [parent] up ([deformerChain]) holds one of [moving], the deformers that move.
  *
  * @param DeformerId? parent The first deformer up the chain, or null at the root.
- * @param Set<DeformerId> movingWarps The warps that move.
+ * @param Set<DeformerId> moving The deformers that move.
  * @return Boolean True when an ancestor moves.
  */
-private fun PuppetModel.movesWithAncestor(parent: DeformerId?, movingWarps: Set<DeformerId>): Boolean =
-	parent != null && deformerChain(parent).any { deformer -> deformer.id in movingWarps }
+private fun PuppetModel.movesWithAncestor(parent: DeformerId?, moving: Set<DeformerId>): Boolean =
+	parent != null && deformerChain(parent).any { deformer -> deformer.id in moving }

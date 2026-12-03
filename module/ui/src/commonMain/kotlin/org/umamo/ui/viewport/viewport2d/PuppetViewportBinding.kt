@@ -40,9 +40,7 @@ import org.umamo.edit.Selection
 import org.umamo.edit.SelectionOps
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.gestureOwnsAreaPointer
-import org.umamo.edit.pinsPose
-import org.umamo.edit.shownPendingChannelEdits
-import org.umamo.edit.shownPendingLatticeEdits
+import org.umamo.edit.shownPendingDeformerForms
 import org.umamo.edit.switchOwnerTo
 import org.umamo.render.DecodedImage
 import org.umamo.render.GridColors
@@ -52,6 +50,7 @@ import org.umamo.render.SourceArtRasters
 import org.umamo.render.ViewportCamera
 import org.umamo.render.buildLayerDrawPlan
 import org.umamo.runtime.model.AtlasTileId
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
@@ -321,9 +320,9 @@ fun rememberPuppetViewportHost(
 	LaunchedEffect(service, session) {
 		publishDeformerOverlay(service, session, snapshotFlow { deformerSizes.value }, snapshotFlow { relationPickLink.value?.request })
 	}
-	// The cage of the warps an Edit or Pose session shapes, drawn from positions of its own: the lattice as the shown
-	// pose draws it, or the points a rest drag has moved (the art stays put) or the forms a posed drag previews (the
-	// art follows).  The window's live mesh preview carries the drag; the shell provides it to what it composes and the
+	// The cage of the warps an Edit or Pose session shapes, or of the bones an Edit session edits, drawn from
+	// positions of its own: the lattice or bone as the shown pose draws it, or the points a rest drag has moved (the
+	// art stays put) or the forms a posed drag previews (the art follows).  The window's live mesh preview carries the drag; the shell provides it to what it composes and the
 	// host is built outside the shell, so the host learns it through its areas.  The pose is the hand-off's, so a
 	// scrub carries the cage along frame by frame.
 	val livePreviewLink = remember(service) { mutableStateOf<LiveMeshPreview?>(null) }
@@ -332,7 +331,7 @@ fun rememberPuppetViewportHost(
 			service,
 			session,
 			snapshotFlow { meshOverlaySizes.value },
-			snapshotFlow { livePreviewLink.value?.let { preview -> LatticeDragPreview(preview.latticeWorldByDeformer, preview.latticeFormsByDeformer, preview.latticeDepthByDeformer) } },
+			snapshotFlow { livePreviewLink.value?.let { preview -> CageDragPreview(preview.latticeWorldByDeformer, preview.latticeFormsByDeformer, preview.latticeDepthByDeformer, preview.boneWorldByDeformer) } },
 			snapshotFlow { liveParams.observed },
 		)
 	}
@@ -414,32 +413,11 @@ fun rememberPuppetViewportHost(
 				artworkGaps.reportUnavailableIfUnengaged(session)
 			}
 	}
-	// Mirror the session's pose into the render-thread hand-off so undo / redo (and any committed scrub)
-	// re-poses the viewport.  Mid-drag previews already take the faster direct path (the Parameters panel
-	// writes this same volatile through LiveParamsAdapter.preview), so this fires only at gesture
-	// boundaries and on undo, not per frame — and a commit re-publishes the identical map, a no-op.
-	//
-	// Edit mode overrides the DISPLAYED pose to neutral (an empty map — the renderer falls back to every
-	// parameter's default): Edit mode edits the neutral state of the base mesh, so the whole puppet snaps
-	// to rest for its duration.  Display-only by construction — session.pose is never touched, so leaving
-	// Edit mode restores the Object-mode pose with no stash.  Every preview goes through LiveParamsAdapter,
-	// which refuses it while the pose is pinned, so none can bypass this override.
+	// Pending Pose-mode lattices and pivots reach the renderer as the pose does (MirrorSessionIntoLiveParams), and are
+	// suppressed in Edit mode for the same reason: each stands in for its deformer's grid blend at the pose, so the
+	// art follows the shape a key would capture.
 	LaunchedEffect(service, session) {
-		combine(session.pose, session.mode) { pose, mode ->
-			if (mode.pinsPose) emptyMap() else pose
-		}.collect { effectivePose -> liveParams.values = effectivePose }
-	}
-	// Pending unkeyed channel edits mirror the same way, and are suppressed in Edit mode for the same
-	// reason the pose is: Edit mode shows the neutral base, so an in-flight channel edit must not tint it.
-	// Publishing them into the same volatile hand-off is what makes a typed-but-unkeyed value show in the
-	// viewport at all - it is session state, so it can never reach the renderer inside the model.
-	LaunchedEffect(service, session) {
-		session.shownPendingChannelEdits.collect { effectiveOverrides -> liveParams.channelOverrides = effectiveOverrides }
-	}
-	// Pending Pose-mode lattices reach the renderer the same way and are suppressed in Edit mode for the same
-	// reason: each stands in for its warp's grid blend at the pose, so the art follows the shape a key would capture.
-	LaunchedEffect(service, session) {
-		session.shownPendingLatticeEdits.collect { shown -> service.setLatticeOverrides(shown) }
+		session.shownPendingDeformerForms.collect { shown -> service.setPoseOverrides(shown) }
 	}
 	// Feed the zoom-increment settings into the service and keep them live as settings change; the keys,
 	// defaults, and highlight parser are shared with the preferences window via ViewportSettings.
@@ -625,7 +603,7 @@ fun rememberPuppetViewportHost(
 							// The whole-object gizmo: the exclusive sibling of the element gizmo (each self-gates).  It
 							// owns the whole primary-button surface wherever whole objects are selected - Object mode,
 							// and Pose mode while bones are posed: the click pick (including the Alt overlap popup), the
-							// un-armed box drag, the armed box / circle tools, and in Object mode G / S / R.  Same
+							// un-armed box drag, the armed box / circle tools, and G / S / R.  Same
 							// frame-camera projection as the element gizmo so the affordance stays glued to the art.
 							ViewportObjectGizmoOverlay(
 								areaId = areaId,
@@ -711,8 +689,8 @@ fun rememberPuppetViewportHost(
 					service.setModel(model)
 				}
 
-				override fun previewLattices(forms: Map<DeformerId, WarpLatticeForm>) {
-					service.setLatticePreview(forms)
+				override fun previewPose(forms: DeformerFormOverrides) {
+					service.setPosePreview(forms)
 				}
 
 				override fun resync() {

@@ -2,6 +2,7 @@ package org.umamo.render.eval
 
 import org.umamo.runtime.eval.boneTailLocal
 import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
@@ -57,10 +58,17 @@ sealed interface DeformerPlacement {
  * @param PuppetModel model The rig.
  * @param Map parameters Parameter id -> value (partial; the rest default).
  * @param DeformerId deformerId The deformer to place.
+ * @param DeformerFormOverrides formOverrides Pending forms by deformer, standing in for those deformers' grid blends,
+ *   so an unkeyed pose is placed where the viewport draws it.
  * @return DeformerPlacement? The placement, or null when the model does not hold the deformer, or the
  *   renderer would not draw it: unkeyed, out of its keyed range, or under an ancestor that is.
  */
-fun deformerPlacement(model: PuppetModel, parameters: Map<ParameterId, Float>, deformerId: DeformerId): DeformerPlacement? {
+fun deformerPlacement(
+	model: PuppetModel,
+	parameters: Map<ParameterId, Float>,
+	deformerId: DeformerId,
+	formOverrides: DeformerFormOverrides = DeformerFormOverrides.Empty,
+): DeformerPlacement? {
 	val chain = ancestorChain(model, deformerId)
 
 	if (chain.isEmpty()) {
@@ -69,7 +77,7 @@ fun deformerPlacement(model: PuppetModel, parameters: Map<ParameterId, Float>, d
 
 	val pose = PoseParameters(model, parameters)
 
-	return when (val world = buildDeformerWorlds(chain, pose.paramValue, pose.defaultValue)[deformerId]) {
+	return when (val world = buildDeformerWorlds(chain, pose.paramValue, pose.defaultValue, formOverrides = formOverrides)[deformerId]) {
 		is WarpWorld -> warpPlacement(world)
 		is RotationWorld -> rotationPlacement(world, (chain.last() as? Deformer.Rotation)?.length ?: 0f)
 		null -> null
@@ -93,7 +101,7 @@ internal fun ancestorChain(model: PuppetModel, deformerId: DeformerId): List<Def
  * @return DeformerPlacement.Warp? The bounds, or null for a lattice with no points.
  */
 private fun warpPlacement(world: WarpWorld): DeformerPlacement.Warp? {
-	val extent = pointExtentOf(world.cp) ?: return null
+	val extent = pointExtentOf(world.controlPoints) ?: return null
 
 	// The cascade's y grows downward, so its largest y is the lowest world z.
 	return DeformerPlacement.Warp(worldMinX = extent.minX, worldMinZ = -extent.maxY, worldMaxX = extent.maxX, worldMaxZ = -extent.minY)

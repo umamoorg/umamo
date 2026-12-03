@@ -15,6 +15,7 @@ import org.umamo.render.puppet.DeformerOverlay
 import org.umamo.render.puppet.DirectMeshOverlay
 import org.umamo.render.puppet.MeshOverlay
 import org.umamo.render.puppet.MeshOverlayPalette
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PartId
@@ -25,8 +26,8 @@ import org.umamo.ui.model.DrawableThumbnailProvider
 /**
  * A render service with no renderer behind it, for tests of the viewport overlays: it records every model
  * an overlay pushes through [setModel] (a gesture's previews and the resync that ends it), every mesh
- * overlay, deformer overlay, lattice preview, palette, and UV scene content published to it, and every
- * world-rectangle fit, and answers the picks and the lattice queries from tables the test fills.
+ * overlay, deformer overlay, pose preview, set of pending forms, palette, and UV scene content published to it,
+ * and every world-rectangle fit, and answers the picks and the deformer queries from tables the test fills.
  * Everything else does nothing, since no overlay under test reads it.
  */
 internal class StubPuppetViewportService : PuppetViewportService {
@@ -45,11 +46,17 @@ internal class StubPuppetViewportService : PuppetViewportService {
 	/** Every direct Edit cage published through [setEditDirectOverlay], oldest first, nulls included. */
 	val pushedEditDirectOverlays = ArrayList<DirectMeshOverlay?>()
 
-	/** Every lattice preview published through [setLatticePreview], oldest first, empty maps included. */
-	val pushedLatticePreviews = ArrayList<Map<DeformerId, WarpLatticeForm>>()
+	/** Every preview published through [setPosePreview], oldest first, empty ones included. */
+	val pushedPosePreviews = ArrayList<DeformerFormOverrides>()
 
-	/** Every pending-lattice map published through [setLatticeOverrides], oldest first, empty maps included. */
-	val pushedLatticeOverrides = ArrayList<Map<DeformerId, WarpLatticeForm>>()
+	/** Every set of pending forms published through [setPoseOverrides], oldest first, empty ones included. */
+	val pushedPoseOverrides = ArrayList<DeformerFormOverrides>()
+
+	/** The lattices of every preview published ([pushedPosePreviews]), oldest first. */
+	val pushedLatticePreviews: List<Map<DeformerId, WarpLatticeForm>> get() = pushedPosePreviews.map { forms -> forms.lattices }
+
+	/** The lattices of every set of pending forms published ([pushedPoseOverrides]), oldest first. */
+	val pushedLatticeOverrides: List<Map<DeformerId, WarpLatticeForm>> get() = pushedPoseOverrides.map { forms -> forms.lattices }
 
 	/** What [deformerPicksAt] answers per area, best first; an area with no entry answers nothing. */
 	val deformerStackByArea = HashMap<String, List<DeformerId>>()
@@ -374,17 +381,12 @@ internal class StubPuppetViewportService : PuppetViewportService {
 		pushedEditDirectOverlays.add(overlay)
 	}
 
-	/**
-	 * Records the pending lattices.
-	 *
-	 * @param Map<DeformerId, WarpLatticeForm> overrides The pending lattices published.
-	 */
-	override fun setLatticeOverrides(overrides: Map<DeformerId, WarpLatticeForm>) {
-		pushedLatticeOverrides.add(overrides)
+	override fun setPoseOverrides(forms: DeformerFormOverrides) {
+		pushedPoseOverrides.add(forms)
 	}
 
-	override fun setLatticePreview(overrides: Map<DeformerId, WarpLatticeForm>) {
-		pushedLatticePreviews.add(overrides)
+	override fun setPosePreview(forms: DeformerFormOverrides) {
+		pushedPosePreviews.add(forms)
 	}
 
 	/**

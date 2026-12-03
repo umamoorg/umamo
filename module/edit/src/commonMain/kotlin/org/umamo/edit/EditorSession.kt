@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.umamo.runtime.model.ChannelValue
 import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.KeyableTarget
 import org.umamo.runtime.model.PuppetModel
@@ -157,19 +158,17 @@ class EditorSession private constructor(
 	 */
 	val pendingChannelEdits: StateFlow<Map<KeyableTarget, ChannelValue>> = mutablePendingChannelEdits.asStateFlow()
 
-	private val mutablePendingLatticeEdits = MutableStateFlow<Map<DeformerId, WarpLatticeForm>>(emptyMap())
+	private val mutablePendingDeformerForms = MutableStateFlow(DeformerFormOverrides.Empty)
 
 	/**
-	 * Warp lattices shaped in Pose mode but NOT yet keyed, each standing in for its warp's grid blend at the pose -
-	 * the lattice counterpart of [pendingChannelEdits], under the same rules: never in the document, one undo step
-	 * per finished gesture ([commitPendingLatticeEdits]), discarded whenever the pose moves, and restored with the
-	 * pose by a history jump.  A commit that rewrites a warp's lattice forms or its parent also drops that warp's
-	 * entry, since the shape was taken against the forms it replaced.
-	 *
-	 * The renderer poses with them, the lattice draws in the "modified, unkeyed" color while one is pending, and a
-	 * keyform insert on the warp consumes it.
+	 * Deformers posed in Pose mode but NOT yet keyed: a warp's lattice or a bone's pivot, each standing in for its
+	 * deformer's grid blend at the pose - the geometry counterpart of [pendingChannelEdits], under the same rules:
+	 * never in the document, one undo step per finished gesture ([commitPendingDeformerForms]), discarded whenever
+	 * the pose moves, and restored with the pose by a history jump.  A commit that rewrites a deformer's geometry
+	 * forms or its parent also drops that deformer's entry, since the form was taken against the forms it replaced,
+	 * which is how a keyform insert on the deformer consumes it.
 	 */
-	val pendingLatticeEdits: StateFlow<Map<DeformerId, WarpLatticeForm>> = mutablePendingLatticeEdits.asStateFlow()
+	val pendingDeformerForms: StateFlow<DeformerFormOverrides> = mutablePendingDeformerForms.asStateFlow()
 
 	private val mutableKeySelection = MutableStateFlow<Set<TrackKeyRef>>(emptySet())
 
@@ -284,8 +283,8 @@ class EditorSession private constructor(
 	 *
 	 * Every field defaults to the LIVE value, never to an empty one, so a field added later is carried unchanged
 	 * by every existing caller instead of silently recorded empty.  The exceptions are the pending edits: a pose
-	 * move discards them, because every pending value was chosen FOR the pose being left, and [pendingLatticeEdits]
-	 * also drops the warps whose lattice forms or parent [model] rewrites ([pendingLatticesCarried]).
+	 * move discards them, because every pending value was chosen FOR the pose being left, and [pendingDeformerForms]
+	 * also drops the deformers whose geometry forms or parent [model] rewrites ([pendingFormsCarried]).
 	 *
 	 * @param Change change The descriptor of this step (for the bus and the history-panel label).
 	 * @param PuppetModel model The document model after the step.
@@ -296,7 +295,7 @@ class EditorSession private constructor(
 	 * @param ParameterSelection parameterSelection The keyform-authoring target after the step.
 	 * @param Map<KeyableTarget, ChannelValue> pendingChannelEdits The unkeyed channel edits after the step.
 	 * @param Set<TrackKeyRef> keySelection The keyform-sheet key selection after the step.
-	 * @param Map<DeformerId, WarpLatticeForm> pendingLatticeEdits The unkeyed Pose-mode lattices after the step.
+	 * @param DeformerFormOverrides pendingDeformerForms The unkeyed Pose-mode lattices and pivots after the step.
 	 */
 	internal fun commitStep(
 		change: Change,
@@ -308,10 +307,9 @@ class EditorSession private constructor(
 		parameterSelection: ParameterSelection = mutableParameterSelection.value,
 		pendingChannelEdits: Map<KeyableTarget, ChannelValue> = if (pose == mutablePose.value) mutablePendingChannelEdits.value else emptyMap(),
 		keySelection: Set<TrackKeyRef> = mutableKeySelection.value,
-		pendingLatticeEdits: Map<DeformerId, WarpLatticeForm> = if (pose == mutablePose.value) pendingLatticesCarried(mutablePendingLatticeEdits.value, mutableModel.value, model) else emptyMap(),
+		pendingDeformerForms: DeformerFormOverrides = if (pose == mutablePose.value) pendingFormsCarried(mutablePendingDeformerForms.value, mutableModel.value, model) else DeformerFormOverrides.Empty,
 	) {
-		val discardedLattices = if (pose != mutablePose.value) mutablePendingLatticeEdits.value.size else 0
-		val snapshot = EditorSnapshot(model, selection, pose, meshSelection, mode, parameterSelection, pendingChannelEdits, keySelection, pendingLatticeEdits)
+		val snapshot = EditorSnapshot(model, selection, pose, meshSelection, mode, parameterSelection, pendingChannelEdits, keySelection, pendingDeformerForms)
 		pushStep(snapshot, change)
 		publish(snapshot)
 		refreshFlags()
@@ -332,7 +330,7 @@ class EditorSession private constructor(
 		mutableMeshSelection.value = snapshot.meshSelection
 		mutableParameterSelection.value = snapshot.parameterSelection
 		mutablePendingChannelEdits.value = snapshot.pendingChannelEdits
-		mutablePendingLatticeEdits.value = snapshot.pendingLatticeEdits
+		mutablePendingDeformerForms.value = snapshot.pendingDeformerForms
 		mutableKeySelection.value = snapshot.keySelection
 		mutableMode.value = snapshot.mode
 	}
@@ -416,19 +414,19 @@ class EditorSession private constructor(
 	fun amendLastCommit(operation: AdjustableOperation, model: PuppetModel): Boolean = amendLiveStep(operation, { snapshot(model = model) }) { mutableModel.value = model }
 
 	/**
-	 * Lands an adjustment of a pending-lattice step - [amendLastCommit]'s counterpart for an operation that changed no
-	 * model: the step is rewritten in place with [forms] laid over the pending lattices it started from, and published.
+	 * Lands an adjustment of a pending-form step - [amendLastCommit]'s counterpart for an operation that changed no
+	 * model: the step is rewritten in place with [forms] laid over the pending forms it started from, and published.
 	 *
 	 * Refuses as [amendLastCommit] does: when [operation] is not the live record, or the stack refuses the amend.
 	 *
 	 * @param AdjustableOperation operation The record the rerun was given.
-	 * @param Map<DeformerId, WarpLatticeForm> forms The recomputed lattices of the warps the operation shaped.
+	 * @param DeformerFormOverrides forms The recomputed forms of the deformers the operation posed.
 	 * @return Boolean True when the step was replaced and published.
 	 */
-	fun amendLastPendingLatticeEdits(operation: AdjustableOperation, forms: Map<DeformerId, WarpLatticeForm>): Boolean {
-		val pending = operation.baseSnapshot.pendingLatticeEdits + forms
+	fun amendLastPendingDeformerForms(operation: AdjustableOperation, forms: DeformerFormOverrides): Boolean {
+		val pending = operation.baseSnapshot.pendingDeformerForms + forms
 
-		return amendLiveStep(operation, { snapshot(pendingLatticeEdits = pending) }) { mutablePendingLatticeEdits.value = pending }
+		return amendLiveStep(operation, { snapshot(pendingDeformerForms = pending) }) { mutablePendingDeformerForms.value = pending }
 	}
 
 	/**
@@ -443,7 +441,7 @@ class EditorSession private constructor(
 	/**
 	 * Rewrites live [operation]'s own step in place with the snapshot [amended] builds ([History.amendTop]), then
 	 * applies it to the live state through [publish] and announces it, keeping the record live for the next
-	 * adjustment.  The one amend both [amendLastCommit] and [amendLastPendingLatticeEdits] land through.
+	 * adjustment.  The one amend both [amendLastCommit] and [amendLastPendingDeformerForms] land through.
 	 *
 	 * @param AdjustableOperation operation The record the rerun was given.
 	 * @param Function amended Builds the step's new snapshot.
@@ -508,7 +506,7 @@ class EditorSession private constructor(
 	 * @param ParameterSelection parameterSelection The keyform-authoring target.
 	 * @param Map<KeyableTarget, ChannelValue> pendingChannelEdits The unkeyed channel edits.
 	 * @param Set<TrackKeyRef> keySelection The keyform-sheet key selection.
-	 * @param Map<DeformerId, WarpLatticeForm> pendingLatticeEdits The unkeyed Pose-mode lattices.
+	 * @param DeformerFormOverrides pendingDeformerForms The unkeyed Pose-mode lattices and pivots.
 	 * @return EditorSnapshot The live state with the given fields replaced.
 	 */
 	private fun snapshot(
@@ -520,7 +518,7 @@ class EditorSession private constructor(
 		parameterSelection: ParameterSelection = mutableParameterSelection.value,
 		pendingChannelEdits: Map<KeyableTarget, ChannelValue> = mutablePendingChannelEdits.value,
 		keySelection: Set<TrackKeyRef> = mutableKeySelection.value,
-		pendingLatticeEdits: Map<DeformerId, WarpLatticeForm> = mutablePendingLatticeEdits.value,
+		pendingDeformerForms: DeformerFormOverrides = mutablePendingDeformerForms.value,
 	): EditorSnapshot =
 		EditorSnapshot(
 			model,
@@ -531,7 +529,7 @@ class EditorSession private constructor(
 			parameterSelection,
 			pendingChannelEdits,
 			keySelection,
-			pendingLatticeEdits,
+			pendingDeformerForms,
 		)
 
 	/** Whether the current mode pins the pose (see [pinsPose]), which refuses every pose move asked of the session. */
@@ -622,51 +620,52 @@ class EditorSession private constructor(
 
 	/**
 	 * Discards every pending edit because a pose PREVIEW moved: the unkeyed channel values ([clearPendingChannelEdits])
-	 * and the unkeyed Pose-mode lattices, saying near the cursor how many lattices went.  The preview path's form of
-	 * the rule [commitStep] applies to a recorded pose move; undo brings them back with the step they were made in.
+	 * and the unkeyed Pose-mode lattices and pivots.  The preview path's form of the rule [commitStep] applies to a
+	 * recorded pose move; undo brings them back with the step they were made in.
 	 */
 	fun discardPendingEditsForPose() {
 		clearPendingChannelEdits()
-		val discardedLattices = mutablePendingLatticeEdits.value.size
 
-		if (discardedLattices > 0) {
-			mutablePendingLatticeEdits.value = emptyMap()
+		if (!mutablePendingDeformerForms.value.isEmpty) {
+			mutablePendingDeformerForms.value = DeformerFormOverrides.Empty
 		}
 	}
 
 	/**
-	 * Discards every unkeyed edit held at the pose - the channel values and the Pose-mode lattices - as ONE undo step,
-	 * so undo brings them back.  The model and the pose are untouched, so this is not a document edit.  Nothing to
-	 * discard records nothing, and neither does a mode that pins the pose: it shows none of them.
+	 * Discards every unkeyed edit held at the pose - the channel values and the Pose-mode lattices and pivots - as ONE
+	 * undo step, so undo brings them back.  The model and the pose are untouched, so this is not a document edit.
+	 * Nothing to discard records nothing, and neither does a mode that pins the pose: it shows none of them.
 	 */
 	fun clearPoseEdits() {
-		val nothingHeld = mutablePendingChannelEdits.value.isEmpty() && mutablePendingLatticeEdits.value.isEmpty()
+		val nothingHeld = mutablePendingChannelEdits.value.isEmpty() && mutablePendingDeformerForms.value.isEmpty
 
 		if (nothingHeld || posePinned) {
 			return
 		}
 
-		commitStep(EditorStateChange.PoseEditsCleared, pendingChannelEdits = emptyMap(), pendingLatticeEdits = emptyMap())
+		commitStep(EditorStateChange.PoseEditsCleared, pendingChannelEdits = emptyMap(), pendingDeformerForms = DeformerFormOverrides.Empty)
 	}
 
 	/**
-	 * Records [forms] as Pose-mode lattices shaped but not keyed, laid over the pending lattices already held, as ONE
-	 * undo step described by [change] - what a finished Pose-mode G / R / S, slide, or snap over lattice points
-	 * commits.  The model is untouched, so this is not a document edit and leaves dirty alone; the renderer poses with
-	 * the lattices until the pose moves or a key consumes them.  A step that would change nothing records nothing.
+	 * Records [forms] as deformers posed in Pose mode but not keyed, laid over the pending forms already held, as ONE
+	 * undo step described by [change] - what a finished Pose-mode G / R / S, slide, or snap commits.  The model is
+	 * untouched, so this is not a document edit and leaves dirty alone; the forms are held until the pose moves or a
+	 * key consumes them.  A form that holds what its deformer already shows at the pose is left out
+	 * ([formsThatPose]), so a gesture that ends where it began records nothing and marks no deformer posed.
 	 *
-	 * @param Change change The descriptor of this edit (a [DeformerChange.PoseLattice]).
-	 * @param Map<DeformerId, WarpLatticeForm> forms Each shaped warp's lattice in its parent's space, standing in for
-	 *   its grid blend at the pose.
+	 * @param Change change The descriptor of this edit (a [DeformerChange.PoseLattice] or a [DeformerChange.PoseBone]).
+	 * @param DeformerFormOverrides forms Each posed deformer's form in its parent's space, standing in for its grid
+	 *   blend at the pose.
 	 */
-	fun commitPendingLatticeEdits(change: Change, forms: Map<DeformerId, WarpLatticeForm>) {
-		val pending = mutablePendingLatticeEdits.value + forms
+	fun commitPendingDeformerForms(change: Change, forms: DeformerFormOverrides) {
+		val held = mutablePendingDeformerForms.value
+		val posing = formsThatPose(forms, held, mutableModel.value, mutablePose.value)
 
-		if (forms.isEmpty() || pending == mutablePendingLatticeEdits.value) {
+		if (posing.isEmpty) {
 			return
 		}
 
-		commitStep(change, pendingLatticeEdits = pending)
+		commitStep(change, pendingDeformerForms = held + posing)
 	}
 
 	/**
@@ -679,7 +678,7 @@ class EditorSession private constructor(
 	 */
 	fun clearPendingChannelEdit(target: KeyableTarget) {
 		if (mutablePendingChannelEdits.value.containsKey(target)) {
-			mutablePendingChannelEdits.value = mutablePendingChannelEdits.value - target
+			mutablePendingChannelEdits.value -= target
 		}
 	}
 
@@ -720,7 +719,7 @@ class EditorSession private constructor(
 			return
 		}
 
-		elementMemory.rememberActiveOwnerOf(selection)
+		elementMemory.rememberActiveOwnerOf(mutableModel.value, selection)
 		commitStep(EditorStateChange.SelectionChanged, selection = selection)
 	}
 
@@ -785,16 +784,19 @@ class EditorSession private constructor(
 				}
 
 				// Pose mode works on lattice points as Edit mode does, over the warps the pose draws (seeded like
-				// Tab), and an empty session when there are none - it still scrubs and keys.
+				// Tab), and an empty session when there are none or a bone is active, since bones are posed whole -
+				// it still scrubs and keys.
 				openSeededSession(mode, poseSeedOf(model, mutableSelection.value, elementMemory.lastActiveOwner, mutablePose.value), model)
 			}
 
 			EditorMode.Object -> {
 				// Stash each owner's element selection so re-entering Edit or Pose mode restores it per owner; the
-				// empty session keeps the select mode, so the next entry selects in it.
+				// empty session keeps the select mode, the one from before bones when it leaves them, so the next
+				// entry selects in it.
+				val selectMode = elementMemory.selectModeCarriedFrom(mutableMeshSelection.value)
 				elementMemory.stash(mutableMeshSelection.value)
 				latches.clearTransient(clearViewportGesture = true)
-				commitStep(EditorStateChange.ModeChanged(mode), meshSelection = MeshSelection(selectMode = mutableMeshSelection.value.selectMode), mode = mode)
+				commitStep(EditorStateChange.ModeChanged(mode), meshSelection = MeshSelection(selectMode = selectMode), mode = mode)
 			}
 		}
 	}
@@ -815,7 +817,10 @@ class EditorSession private constructor(
 
 		// The select tool is shared with Object mode, so a tool armed before the switch must not drive the element overlay.
 		latches.clearTransient(clearViewportGesture = true)
-		val selectMode = mutableMeshSelection.value.selectMode
+		// The session keeps the select mode it had, except over bones, which select by their points and hand the
+		// mode back when the session leaves them.
+		val carriedSelectMode = elementMemory.selectModeCarriedFrom(mutableMeshSelection.value)
+		val selectMode = seed?.session?.selectModeFor(carriedSelectMode) ?: carriedSelectMode
 		elementMemory.stash(mutableMeshSelection.value)
 		val newSelection = seed?.selectionOver(mutableSelection.value) ?: mutableSelection.value
 		val newMeshSelection = seed?.let { opened -> elementMemory.restore(opened.session.copy(selectMode = selectMode), model) } ?: MeshSelection(selectMode = selectMode)
@@ -1041,7 +1046,7 @@ class EditorSession private constructor(
 		mutableAdjustableOperation.value = null
 		lastBaseSnapshot = null
 		// The remembered owner tracks whatever was most recently shown active, undo/redo included.
-		elementMemory.rememberActiveOwnerOf(snapshot.selection)
+		elementMemory.rememberActiveOwnerOf(snapshot.model, snapshot.selection)
 		// An undo / redo ends any in-flight gesture or armed tool, regardless of the restored mode: the select
 		// tool and its overlays are shared across modes, so a tool armed in one mode must not survive a restore
 		// into a snapshot of the other and drive the wrong overlay.  Cleared BEFORE the flows publish, so the

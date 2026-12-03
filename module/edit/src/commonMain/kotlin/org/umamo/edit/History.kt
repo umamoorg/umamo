@@ -1,6 +1,7 @@
 package org.umamo.edit
 
 import org.umamo.runtime.model.ChannelValue
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.KeyableTarget
 import org.umamo.runtime.model.ParameterId
@@ -59,13 +60,13 @@ data class EditorSnapshot(
 	 */
 	val keySelection: Set<TrackKeyRef> = emptySet(),
 	/**
-	 * The warp lattices shaped in Pose mode but not yet keyed at this step, each standing in for its warp's grid
-	 * blend at [pose].
+	 * The deformers posed in Pose mode but not yet keyed at this step, a warp's lattice or a bone's pivot, each
+	 * standing in for its deformer's grid blend at [pose].
 	 *
-	 * Snapshotted for the reason [pendingChannelEdits] is: a pending lattice is a deliberate edit the viewport shows,
-	 * and it was shaped FOR the pose this snapshot carries, so undo returns to the two together.
+	 * Snapshotted for the reason [pendingChannelEdits] is: a pending form is a deliberate edit the viewport shows,
+	 * and it was made FOR the pose this snapshot carries, so undo returns to the two together.
 	 */
-	val pendingLatticeEdits: Map<DeformerId, WarpLatticeForm> = emptyMap(),
+	val pendingDeformerForms: DeformerFormOverrides = DeformerFormOverrides.Empty,
 )
 
 /**

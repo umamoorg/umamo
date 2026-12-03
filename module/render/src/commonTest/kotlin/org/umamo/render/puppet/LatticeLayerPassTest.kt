@@ -21,10 +21,10 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins what the renderer records for its lattice layer, on a [RecordingRenderDevice]: each role's lines then its
- * dots in the role's color at the frame's lattice opacity, idle first and active last, the hovered lattice in the
- * hover color after the rest of its role; idle lattices only in a frame that shows every deformer; nothing under the
- * Show Overlays master or in a capture; and an upload only for a lattice the pose moved.
+ * Pins what the renderer records for the lattices of its deformer layer, on a [RecordingRenderDevice]: each role's
+ * lines then its dots in the role's color at the frame's deformer opacity, idle first and active last, the hovered
+ * lattice in the hover color after the rest of its role; idle lattices only in a frame that shows every lattice;
+ * nothing under the Show Overlays master or in a capture; and an upload only for a lattice the pose moved.
  */
 class LatticeLayerPassTest {
 	private val viewportSize = 64

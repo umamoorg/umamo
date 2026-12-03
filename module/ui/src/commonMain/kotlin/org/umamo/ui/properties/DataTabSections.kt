@@ -611,7 +611,7 @@ internal val PartSection =
 
 /**
  * The Data tab's sections for the active item's type: mesh / texture / blend for a drawable, the lattice
- * or rotation for a deformer, the part fields for a part, and none when nothing is active.
+ * or bone fields for a deformer, the part fields for a part, and none when nothing is active.
  *
  * @param PropertyContext context The current context.
  * @return List The Data tab's sections, top to bottom.
@@ -625,8 +625,8 @@ internal fun dataTabSections(context: PropertyContext): List<PropertySection> =
 	}
 
 /**
- * The Data tab's glyph for the active item's type - the mesh, warp / rotation deformer, or part icon (the
- * warp-versus-rotation split needs the model, hence the context rather than just the target).
+ * The Data tab's glyph for the active item's type - the mesh, warp deformer / bone, or part icon (the
+ * warp-versus-bone split needs the model, hence the context rather than just the target).
  *
  * @param PropertyContext context The current context.
  * @return UmamoIcon The Data tab's adaptive icon.

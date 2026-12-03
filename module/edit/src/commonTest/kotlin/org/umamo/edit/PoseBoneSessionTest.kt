@@ -25,7 +25,7 @@ import kotlin.test.assertTrue
 /**
  * Pins Pose mode following the active item's kind: a bone active, or bones selected with no warp the pose draws,
  * opens no lattice and keeps the selection, so whole bones are what Select All, Invert, and the by-kind pair take;
- * a warp active opens its lattice as before, where the object commands stay mute; and Alt+Q's switch leaves a
+ * a warp active opens its lattice, where the object commands stay mute; and Alt+Q's switch leaves a
  * lattice for a bone as one undo step that keeps the lattice's points for the way back.
  */
 class PoseBoneSessionTest {

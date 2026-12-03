@@ -43,8 +43,9 @@ import org.umamo.ui.viewport.resyncAfterElementGesture
  * The whole-object gizmo overlay, of Object mode and of Pose mode while bones are posed.  This file is the wiring:
  * what the overlay collects, its guard, what it holds per area and for how long, the effects in the order they
  * launch, and the chrome it draws.  Its parts:
- *   - ObjectModalTransform.kt: the commit side of the modal G / S / R over whole drawables and warps (capture,
- *     drive, confirm, cancel, abandon) - the ModalTransformTarget the pointer loop hands a gesture's events to.
+ *   - ObjectModalTransform.kt: the commit side of the modal G / S / R over whole drawables, warps, and bones
+ *     (capture, drive, confirm, cancel, abandon) - the ModalTransformTarget the pointer loop hands a gesture's
+ *     events to.
  *   - ObjectGizmoSelection.kt: the selection anchors box and circle read (each drawable's centroid and each
  *     drawn deformer's center), the pure circle-stamp and box functions, the deformer-aware picks, and this
  *     viewport's marquee and pick controller.
@@ -61,7 +62,7 @@ import org.umamo.ui.viewport.resyncAfterElementGesture
  * The whole-object gizmo overlay: the counterpart to [ViewportEditGizmoOverlay], driving whole-object selection
  * (click pick, box, and circle) and the modal G / S / R over the puppet image, mirroring Blender's Object mode.  It
  * composes wherever the session selects whole objects ([selectsObjects]): Object mode, and Pose mode while bones are
- * posed and no lattice is, where it selects bones alone and no transform can latch.  The element overlay composes
+ * posed and no lattice is, where it selects and transforms bones alone.  The element overlay composes
  * only with an owner in the session, so the two are mutually exclusive and never both drive the pointer.
  * Middle-drag pan and wheel zoom are never consumed here, so they fall through to the navigation layer beneath.
  *
@@ -127,7 +128,7 @@ fun ViewportObjectGizmoOverlay(
 	// The modal transform's commit side, one per area: the pointer loop and the collectors below keep the
 	// instance they started with (see ObjectModalTransform).  Its gesture state is what the Box, the pointer
 	// loop, and the HUD read.
-	val modalTransform = remember(areaId) { ObjectModalTransform(areaId, session, service::setModel, service::setLatticePreview) }
+	val modalTransform = remember(areaId) { ObjectModalTransform(areaId, session, service::setModel, service::setPosePreview) }
 	val gesture = modalTransform.gesture
 
 	// The drive's worker, alive exactly as long as the transform: each pointer event submits a drive and the
@@ -215,8 +216,8 @@ fun ViewportObjectGizmoOverlay(
 		collectAxisLockChanges(session, modalTransform, liveCamera, liveSize)
 	}
 
-	// The geometry-dependent Shift+S snaps for Object mode over the selected drawables' and warps' centroids, and
-	// Alt+Q while bones are posed.  Only the pointer's own area executes: every open 2D viewport composes this
+	// The geometry-dependent Shift+S snaps over the selected whole objects, in Object mode and while bones are posed,
+	// and Alt+Q while bones are posed.  Only the pointer's own area executes: every open 2D viewport composes this
 	// collector, and an ungated request would commit once per viewport.
 	// The snap handler ignores the area - a snap acts on the model - so the payload's id is purely the election;
 	// the grid snap reads this area's grid.

@@ -15,6 +15,7 @@ import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.TransformAxisConstraint
 import org.umamo.edit.selectAllMeshElements
+import org.umamo.edit.selectsObjects
 import org.umamo.edit.transform.beginBoxSelect
 import org.umamo.edit.transform.beginMeshOperator
 import org.umamo.edit.transform.beginObjectOperator
@@ -23,10 +24,18 @@ import org.umamo.interop.ExportFormat
 import org.umamo.interop.ExportReport
 import org.umamo.interop.moc3.Moc3ExportOptions
 import org.umamo.runtime.model.BlendMode
+import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
+import org.umamo.runtime.model.KeyformAxis
+import org.umamo.runtime.model.KeyformCell
+import org.umamo.runtime.model.KeyformGrid
+import org.umamo.runtime.model.Parameter
+import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.ui.action.Command
 import org.umamo.ui.action.CommandFamily
 import org.umamo.ui.action.CommandRegistry
@@ -1420,5 +1429,85 @@ class ModalKeyLadderTest {
 		assertTrue(escape(ShellModalState(selection = selection, keyformSheets = views)))
 
 		assertTrue(selection.selection.isEmpty, "with nothing armed the clear-selection arm runs")
+	}
+
+	// ---------------------------------------------------------------------------------------------
+	// Whole bones posed in Pose mode: objects are what is selected there, so Escape clears the selection as
+	// in Object mode, and an axis key on a bone's Scale locks it in either mode.
+	// ---------------------------------------------------------------------------------------------
+
+	/**
+	 * A session in Object mode over one bone, selected and active.
+	 *
+	 * @return EditorSession The session.
+	 */
+	private fun boneSession(): EditorSession {
+		val parameter = ParameterId("P")
+		val boneId = DeformerId("bone")
+		val bone =
+			Deformer.Rotation(
+				id = boneId,
+				name = "bone",
+				parent = null,
+				partId = null,
+				baseAngle = 0f,
+				geometryGrid =
+					KeyformGrid(
+						listOf(KeyformAxis(parameter, floatArrayOf(-1f, 1f))),
+						listOf(KeyformCell(intArrayOf(0), RotationPivotForm(0f, 0f, 0f, 1f)), KeyformCell(intArrayOf(1), RotationPivotForm(0f, 0f, 0f, 1f))),
+					),
+				length = 10f,
+			)
+		val session =
+			EditorSession(
+				PuppetModel(
+					parameters = listOf(Parameter(parameter, "P", -1f, 1f, 0f)),
+					parts = emptyList(),
+					deformers = listOf(bone),
+					drawables = listOf(meshDrawable("a")),
+					rootChildren = emptyList(),
+					rootPartId = null,
+				),
+			)
+		val target = SelectionTarget.Deformer(boneId)
+		session.setSelection(Selection(setOf(target), target))
+
+		return session
+	}
+
+	/**
+	 * [boneSession] in Pose mode, so whole bones are posed and no lattice is.
+	 *
+	 * @return EditorSession The session.
+	 */
+	private fun bonePosingSession(): EditorSession {
+		val session = boneSession()
+		session.setMode(EditorMode.Pose)
+		assertEquals(EditorMode.Pose, session.mode.value)
+		assertTrue(session.selectsObjects, "the fixture must pose whole bones")
+
+		return session
+	}
+
+	@Test
+	fun escapeClearsTheSelectionWhileBonesArePosed() {
+		val selection = nonEmptySelection()
+
+		assertTrue(escape(ShellModalState(editorSession = bonePosingSession(), selection = selection)))
+
+		assertTrue(selection.selection.isEmpty, "whole bones are selected as objects are, so Escape clears them")
+	}
+
+	@Test
+	fun anAxisKeyOnAWholeBonesScaleLocksIt() {
+		for (session in listOf(bonePosingSession(), boneSession())) {
+			val state = ShellModalState(editorSession = session)
+			session.beginObjectOperator(MeshOperatorKind.Scale, areaId)
+			assertNotNull(session.activeObjectOperator.value, "${session.mode.value}: the fixture must actually latch")
+
+			assertTrue(press(Key.X, state))
+			assertEquals(TransformAxisConstraint.AxisX, session.axisConstraint.value, "${session.mode.value}: the bone still scales by one number")
+			assertNull(session.notice.value, "and nothing is refused")
+		}
 	}
 }

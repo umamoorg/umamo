@@ -27,15 +27,20 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import org.umamo.edit.DeformerChange
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
+import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.Pose
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.transform.MeshBounds
+import org.umamo.render.eval.DeformerPlacement
+import org.umamo.render.eval.deformerPlacement
 import org.umamo.render.eval.warpLatticeAt
 import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
@@ -43,20 +48,36 @@ import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.KeyformAxis
 import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
+import org.umamo.runtime.model.KeyformOwner
+import org.umamo.runtime.model.KeyformTrackRef
 import org.umamo.runtime.model.MeshDeltaForm
 import org.umamo.runtime.model.Parameter
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.runtime.model.WarpLatticeForm
+import org.umamo.ui.action.CommandRegistry
+import org.umamo.ui.action.LocalCommands
+import org.umamo.ui.action.LocalKeymap
+import org.umamo.ui.action.defaultKeymap
 import org.umamo.ui.kit.field.LocalScrubCancel
 import org.umamo.ui.kit.field.ScrubCancelController
 import org.umamo.ui.kit.field.formatDecimals
+import org.umamo.ui.model.LiveParamsHandle
 import org.umamo.ui.model.LocalEditorSession
+import org.umamo.ui.model.LocalLiveParams
 import org.umamo.ui.model.LocalPuppet
 import org.umamo.ui.model.LocalPuppetRenderSync
 import org.umamo.ui.theme.UmamoTheme
+import org.umamo.ui.transform.ShownPlacement
 import org.umamo.ui.transform.drawableWorldTransform
+import org.umamo.ui.viewport.LiveMeshPreview
+import org.umamo.ui.viewport.LiveParams
+import org.umamo.ui.viewport.LiveParamsAdapter
+import org.umamo.ui.viewport.LocalLiveMeshPreview
 import org.umamo.ui.viewport.uv.RecordingPuppetRenderSync
+import org.umamo.ui.workspace.KeyableHover
+import org.umamo.ui.workspace.LocalKeyableHover
 import org.umamo.ui.workspace.operationstrip.LocalOperationStripArea
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -68,8 +89,9 @@ import kotlin.test.assertTrue
 /**
  * The Object tab's Transform rows under real pointer input: a scrub reaches the renderer frame by frame and
  * the session once, at release; a locked Size scrub carries its partner field along; a warp's Position scrub
- * moves the whole warp; and only Object mode at rest writes - posed, and in Edit and Pose mode, the rows are
- * inert, Edit mode showing the rig at rest.
+ * moves the whole warp; a drawable's and a warp's rows write only in Object mode at rest - posed, and in Edit and
+ * Pose mode, they are inert, Edit mode showing the rig at rest; and a bone's rows also write in Edit mode, as a
+ * rest, and in Pose mode, as a pose held unkeyed.
  *
  * Driven through a composition because each half lives somewhere different - the preview in the row's
  * scrub helper over the render-sync seam, the partner in the Size stack's own state, the pose and mode in
@@ -84,14 +106,17 @@ class TransformRowsScrubTest {
 	private val drawableTarget = SelectionTarget.Drawable(drawableId)
 	private val rotationTarget = SelectionTarget.Deformer(rotationId)
 	private val warpTarget = SelectionTarget.Deformer(warpId)
+	private val spineId = DeformerId("spine")
+	private val spineTarget = SelectionTarget.Deformer(spineId)
 
 	/** At the parameter's maximum the square sits 100 right of rest, so a posed rig shows a shape rest does not. */
 	private val posed: Pose = mapOf(parameterId to 1f)
 
 	/**
 	 * A 100 x 100 square centered on world (500, -500) at rest, keyed to move 100 right at the parameter's
-	 * maximum, beside a rotation deformer for the Base Angle row and a 1 x 1 warp over canvas 100..200 (centered
-	 * on world (150, -150)), keyed the same at every key.
+	 * maximum, beside a rotation deformer for the Base Angle row, a 1 x 1 warp over canvas 100..200 (centered
+	 * on world (150, -150)), keyed the same at every key, and a bone 50 long with its head on world (300, -300),
+	 * turned 20 degrees at every key.
 	 *
 	 * @return PuppetModel The model.
 	 */
@@ -106,6 +131,19 @@ class TransformRowsScrubTest {
 			deformers =
 				listOf(
 					Deformer.Rotation(id = rotationId, name = "rot", parent = null, partId = null, baseAngle = 15f, geometryGrid = null),
+					Deformer.Rotation(
+						id = spineId,
+						name = "spine",
+						parent = null,
+						partId = null,
+						baseAngle = 0f,
+						length = 50f,
+						geometryGrid =
+							KeyformGrid(
+								axes = listOf(KeyformAxis(parameterId, floatArrayOf(-1f, 1f))),
+								cells = listOf(0, 1).map { keyIndex -> KeyformCell(intArrayOf(keyIndex), RotationPivotForm(300f, 300f, 20f, 1f)) },
+							),
+					),
 					Deformer.Warp(
 						id = warpId,
 						name = "w",
@@ -256,7 +294,11 @@ class TransformRowsScrubTest {
 			assertEquals(posed, session.pose.value, "the pinned pose is held as it is")
 		}
 
-	/** A warp's Position scrub moves the whole warp in the render as it goes, and commits once on release. */
+	/**
+	 * A warp's Position scrub moves the whole warp in the render as it goes, and commits once on release.  Each frame
+	 * is the moved lattice shown in place of the warp's keys, never a model, so an unkeyed lattice the warp holds
+	 * cannot hide it.
+	 */
 	@Test
 	fun aWarpPositionScrubMovesTheWholeWarpAndCommitsOnce() =
 		runComposeUiTest {
@@ -267,9 +309,10 @@ class TransformRowsScrubTest {
 
 			pressAndScrub(pointOfText(WARP_POSITION_X))
 
-			assertTrue(renderSync.previewed.isNotEmpty(), "the renderer sees the scrub as it happens")
+			assertTrue(renderSync.posed.isNotEmpty(), "the renderer sees the scrub as it happens")
+			assertTrue(renderSync.previewed.isEmpty(), "as the warp's lattice, with no model pushed")
 			assertSame(before, session.model.value, "a preview never reaches the session")
-			val lastFrame = warpCenterX(renderSync.previewed.last())
+			val lastFrame = warpCenterX(before, renderSync.posed.last())
 			assertTrue(lastFrame > 150f, "a rightward scrub moves the warp right")
 
 			releaseScrub()
@@ -292,13 +335,13 @@ class TransformRowsScrubTest {
 
 			pressAndScrub(pointOfText(WARP_POSITION_X))
 			releaseScrub()
-			assertTrue(renderSync.previewed.isEmpty(), "posed, the fields are inert")
+			assertTrue(renderSync.previewed.isEmpty() && renderSync.posed.isEmpty(), "posed, the fields are inert")
 
 			runOnIdle { session.setMode(EditorMode.Edit) }
 			waitForIdle()
 			pressAndScrub(pointOfText(WARP_POSITION_X))
 			releaseScrub()
-			assertTrue(renderSync.previewed.isEmpty(), "Edit mode shapes a lattice without moving the art, so the rows do not move the warp")
+			assertTrue(renderSync.previewed.isEmpty() && renderSync.posed.isEmpty(), "Edit mode shapes a lattice without moving the art, so the rows do not move the warp")
 			assertSame(before, session.model.value)
 		}
 
@@ -327,7 +370,7 @@ class TransformRowsScrubTest {
 			pressAndScrub(pointOfText(WARP_POSITION_X))
 			releaseScrub()
 
-			assertTrue(renderSync.previewed.isEmpty(), "Pose mode poses the warp, so the rows do not move it")
+			assertTrue(renderSync.previewed.isEmpty() && renderSync.posed.isEmpty(), "Pose mode poses the warp, so the rows do not move it")
 			assertSame(before, session.model.value)
 		}
 
@@ -439,6 +482,177 @@ class TransformRowsScrubTest {
 			assertEquals(0, renderSync.resyncs)
 		}
 
+	/** A posed bone's Angle scrub shows the pivot at the pose with each frame, and holds it unkeyed once on release. */
+	@Test
+	fun aPosedBonesAngleScrubPreviewsThePivotAndHoldsItOnce() =
+		runComposeUiTest {
+			val session = sessionSelecting(spineTarget)
+			session.togglePoseMode()
+			assertEquals(EditorMode.Pose, session.mode.value)
+			val renderSync = RecordingPuppetRenderSync()
+			mountTransformRows(session, spineTarget, renderSync)
+			val before = session.model.value
+
+			pressAndScrub(pointOfText(SPINE_ANGLE))
+
+			assertTrue(renderSync.posed.isNotEmpty(), "the renderer sees the pivot as the scrub goes")
+			assertTrue(renderSync.previewed.isEmpty(), "and no model: a pose is not an edit of the document")
+			assertTrue(session.pendingDeformerForms.value.isEmpty, "a preview never reaches the session")
+			val lastFrame = assertNotNull(renderSync.posed.last().pivots[spineId])
+			assertTrue(lastFrame.angle > 20f, "a rightward scrub raises the angle")
+
+			releaseScrub()
+
+			val held = assertNotNull(session.pendingDeformerForms.value.pivots[spineId], "the bone holds the pose unkeyed")
+			assertEquals(lastFrame.angle, held.angle, 1e-3f, "the release holds what the last frame showed")
+			assertSame(before, session.model.value)
+			assertEquals("change.pose.bone.rotate", session.historyView.value.steps.last().labelKey)
+			assertEquals(1, renderSync.resyncs, "and hands the renderer back to the session")
+			runOnIdle { session.undo() }
+			assertTrue(session.pendingDeformerForms.value.isEmpty, "the whole drag is one undo step")
+		}
+
+	/**
+	 * In the app a posed bone's rows read the pivot a scrub previews, so the scrubbed field's own number moves under
+	 * it with every frame.  The scrub still measures from where it began: it holds the angle a scrub with no such
+	 * echo holds.
+	 */
+	@Test
+	fun aPosedBonesScrubIsNotMovedByItsOwnPreview() {
+		val held = ArrayList<Float>()
+
+		for (echoes in listOf(false, true)) {
+			runComposeUiTest {
+				val session = sessionSelecting(spineTarget)
+				session.togglePoseMode()
+				val liveParams = LiveParams(session.pose.value)
+				val renderSync = RecordingPuppetRenderSync(onPose = { forms -> liveParams.formPreview = forms ?: DeformerFormOverrides.Empty })
+				mountTransformRows(session, spineTarget, renderSync, liveParams = liveParams.takeIf { echoes }?.let { echoed -> LiveParamsAdapter(echoed, session) })
+
+				pressAndScrub(pointOfText(SPINE_ANGLE))
+
+				if (echoes) {
+					onAllNodesWithText(SPINE_ANGLE).assertCountEquals(0)
+				}
+
+				releaseScrub()
+				held.add(assertNotNull(session.pendingDeformerForms.value.pivots[spineId]).angle)
+			}
+		}
+
+		assertTrue(held[0] > 20f, "precondition: the scrub turned the bone")
+		assertEquals(held[0], held[1], 1e-3f, "the rows showing the preview changes nothing about where the scrub lands")
+	}
+
+	/** An Edit-mode Tail scrub moves the cage alone, and the release rests the tail there once with the head kept. */
+	@Test
+	fun anEditModeTailScrubMovesTheCageAndLandsTheRestOnce() =
+		runComposeUiTest {
+			val session = sessionSelecting(spineTarget)
+			session.setMode(EditorMode.Edit)
+			assertEquals(EditorMode.Edit, session.mode.value)
+			val renderSync = RecordingPuppetRenderSync()
+			val livePreview = LiveMeshPreview()
+			mountTransformRows(session, spineTarget, renderSync, livePreview = livePreview)
+			val before = session.model.value
+			val rest = spinePlacement(before)
+
+			pressAndScrub(pointOfText(formatDecimals(rest.worldTailX, 1)))
+
+			val cage = assertNotNull(livePreview.boneWorldByDeformer?.get(spineId), "the cage shows the tail moving")
+			assertTrue(cage[2] > rest.worldTailX, "a rightward scrub moves the tail right")
+			assertTrue(renderSync.previewed.isEmpty() && renderSync.posed.isEmpty(), "and nothing else moves: editing a rest holds the art")
+			assertSame(before, session.model.value, "a preview never reaches the session")
+
+			releaseScrub()
+
+			val landed = spinePlacement(session.model.value)
+			assertEquals(cage[2], landed.worldTailX, 1e-2f, "the release rests the tail where the last frame showed it")
+			assertEquals(rest.worldPivotX, landed.worldPivotX, 1e-3f, "with the head where it was")
+			assertNull(livePreview.boneWorldByDeformer, "and the cage is back on what is committed")
+			assertEquals("change.bone.move", session.historyView.value.steps.last().labelKey)
+			runOnIdle { session.undo() }
+			assertSame(before, session.model.value, "the whole drag is one undo step")
+		}
+
+	/**
+	 * An Object-mode Head scrub moves the whole bone in the render as it goes, commits once, and registers the strip.
+	 * Each frame is the moved bone's pivot shown in place of its keys, never a model, so an unkeyed pose the bone holds
+	 * cannot hide it.
+	 */
+	@Test
+	fun anObjectModeHeadScrubMovesTheWholeBoneAndCommitsOnce() =
+		runComposeUiTest {
+			val session = sessionSelecting(spineTarget)
+			val renderSync = RecordingPuppetRenderSync()
+			mountTransformRows(session, spineTarget, renderSync)
+			val before = session.model.value
+
+			pressAndScrub(pointOfText(SPINE_HEAD_X))
+
+			assertTrue(renderSync.posed.isNotEmpty(), "the renderer sees the scrub as it happens")
+			assertTrue(renderSync.previewed.isEmpty(), "as the bone's pivot, with no model pushed")
+			assertSame(before, session.model.value, "a preview never reaches the session")
+			val lastFrame = spinePlacement(before, renderSync.posed.last()).worldPivotX
+			assertTrue(lastFrame > 300f, "a rightward scrub moves the bone right")
+
+			releaseScrub()
+
+			assertEquals(lastFrame, spinePlacement(session.model.value).worldPivotX, 1e-3f, "the release lands what the last frame showed")
+			assertEquals(STRIP_AREA, session.adjustableOperation.value?.areaId, "and registers the strip")
+			assertEquals("change.object.move", session.historyView.value.steps.last().labelKey)
+			runOnIdle { session.undo() }
+			assertSame(before, session.model.value, "the whole drag is one undo step")
+		}
+
+	/**
+	 * A bone that holds an unkeyed pose of its own, moved by its Head row in Object mode: the scrub's frames lie over the
+	 * held pose, and the release lands where the last one showed the bone and gives the pose up.
+	 */
+	@Test
+	fun anObjectModeHeadScrubShowsOverThePoseTheBoneHolds() =
+		runComposeUiTest {
+			val session = sessionSelecting(spineTarget)
+			session.commitPendingDeformerForms(DeformerChange.PoseBone(listOf(spineId), MeshOperatorKind.Rotate), DeformerFormOverrides(pivots = mapOf(spineId to RotationPivotForm(300f, 300f, 65f, 1f))))
+			val held = session.pendingDeformerForms.value
+			assertTrue(held.pivots.containsKey(spineId), "precondition: the bone holds an unkeyed pose")
+			val renderSync = RecordingPuppetRenderSync()
+			mountTransformRows(session, spineTarget, renderSync)
+			val before = session.model.value
+
+			pressAndScrub(pointOfText(SPINE_HEAD_X))
+
+			val lastFrame = spinePlacement(before, held + assertNotNull(renderSync.posed.lastOrNull(), "the scrub shows as a pivot"))
+			assertTrue(lastFrame.worldPivotX > 300f, "over the held pose, the bone is where the scrub has it")
+
+			releaseScrub()
+
+			assertTrue(session.pendingDeformerForms.value.isEmpty, "the move gave the held pose up")
+			assertEquals(lastFrame.worldPivotX, spinePlacement(session.model.value).worldPivotX, 1e-3f, "and landed what the last frame showed")
+			assertEquals(lastFrame.angleDegrees, spinePlacement(session.model.value).angleDegrees, 1e-3f)
+		}
+
+	/**
+	 * The rows that show a bone's pivot, its Head and its Angle and Scale, hand the key commands the bone's own track
+	 * while the pointer is over them; its Length, which no key holds, does not.
+	 */
+	@Test
+	fun aBonesPivotRowsAimTheKeyCommandsAtTheBone() =
+		runComposeUiTest {
+			val session = sessionSelecting(spineTarget)
+			val hover = KeyableHover()
+			mountTransformRows(session, spineTarget, RecordingPuppetRenderSync(), keyableHover = hover)
+			val track = KeyformTrackRef.Geometry(KeyformOwner.Deformer(spineId))
+
+			for ((text, aimed) in listOf(SPINE_HEAD_X to track, SPINE_LENGTH to null, SPINE_ANGLE to track)) {
+				val point = pointOfText(text)
+				onNodeWithTag(ROWS_TAG).performMouseInput { moveTo(point) }
+				waitForIdle()
+
+				assertEquals(aimed, hover.hovered?.track, "over the field showing $text")
+			}
+		}
+
 	/**
 	 * Mounts the Transform section's rows for [target] the way the Properties panel draws them.
 	 *
@@ -447,6 +661,10 @@ class TransformRowsScrubTest {
 	 * @param RecordingPuppetRenderSync renderSync The render-sync stand-in the previews reach.
 	 * @param MutableState mounted Whether the rows are in the composition; flipping it unmounts them.
 	 * @param ScrubCancelController scrubCancel The shell's scrub seam, so a test can cancel the way Escape does.
+	 * @param LiveMeshPreview? livePreview The window's live mesh preview, which a rest edit's cage frames reach.
+	 * @param KeyableHover? keyableHover The shell's keyable hover, which a keyable row publishes to.
+	 * @param LiveParamsHandle? liveParams The live hand-off the rows read what is shown from, or null for the
+	 *   session alone.
 	 */
 	private fun ComposeUiTest.mountTransformRows(
 		session: EditorSession,
@@ -454,6 +672,9 @@ class TransformRowsScrubTest {
 		renderSync: RecordingPuppetRenderSync,
 		mounted: MutableState<Boolean> = mutableStateOf(true),
 		scrubCancel: ScrubCancelController = ScrubCancelController(),
+		livePreview: LiveMeshPreview? = null,
+		keyableHover: KeyableHover? = null,
+		liveParams: LiveParamsHandle? = null,
 	) {
 		setContent {
 			UmamoTheme {
@@ -464,8 +685,14 @@ class TransformRowsScrubTest {
 					LocalPuppetRenderSync provides renderSync,
 					LocalScrubCancel provides scrubCancel,
 					LocalOperationStripArea provides { STRIP_AREA },
+					// A keyable row's menu reads its commands from the registry.
+					LocalCommands provides CommandRegistry(),
+					LocalKeymap provides defaultKeymap(),
+					LocalLiveMeshPreview provides livePreview,
+					LocalKeyableHover provides keyableHover,
+					LocalLiveParams provides liveParams,
 				) {
-					Column(modifier = Modifier.size(width = 400.dp, height = 200.dp).testTag(ROWS_TAG)) {
+					Column(modifier = Modifier.size(width = 400.dp, height = 400.dp).testTag(ROWS_TAG)) {
 						if (mounted.value) {
 							val context = PropertyContext(puppet, Selection(setOf(target), target), target, session)
 
@@ -544,7 +771,7 @@ class TransformRowsScrubTest {
 	 * @param PuppetModel model The model.
 	 * @return MeshBounds The bounds.
 	 */
-	private fun worldBoundsOf(model: PuppetModel): MeshBounds = drawableWorldTransform(model, emptyMap(), drawableId, EditorMode.Object)!!.bounds
+	private fun worldBoundsOf(model: PuppetModel): MeshBounds = drawableWorldTransform(model, ShownPlacement(emptyMap()), drawableId, EditorMode.Object)!!.bounds
 
 	/**
 	 * The rotation deformer's base angle in [model].
@@ -556,19 +783,35 @@ class TransformRowsScrubTest {
 		(model.deformers.first { deformer -> deformer.id == rotationId } as Deformer.Rotation).baseAngle
 
 	/**
-	 * The world x of the warp's lattice center at rest in [model].
+	 * The world x of the warp's lattice center at rest in [model], with [forms] shown in place of its keys.
 	 *
 	 * @param PuppetModel model The model.
+	 * @param DeformerFormOverrides forms The forms a scrub's frame shows; none for the model's own keys.
 	 * @return Float The center's world x.
 	 */
-	private fun warpCenterX(model: PuppetModel): Float {
-		val world = assertNotNull(warpLatticeAt(model, emptyMap(), warpId)).world
+	private fun warpCenterX(model: PuppetModel, forms: DeformerFormOverrides = DeformerFormOverrides.Empty): Float {
+		val world = assertNotNull(warpLatticeAt(model, emptyMap(), warpId, forms)).world
 
 		return (0 until world.size / 2).sumOf { pointIndex -> world[pointIndex * 2].toDouble() }.toFloat() / (world.size / 2)
 	}
 
+	/**
+	 * The bone as [model] draws it at the default pose, with [forms] shown in place of its keys.
+	 *
+	 * @param PuppetModel model The model.
+	 * @param DeformerFormOverrides forms The forms a scrub's frame shows; none for the model's own keys.
+	 * @return DeformerPlacement.Rotation The bone's placement.
+	 */
+	private fun spinePlacement(model: PuppetModel, forms: DeformerFormOverrides = DeformerFormOverrides.Empty): DeformerPlacement.Rotation =
+		assertNotNull(deformerPlacement(model, emptyMap(), spineId, forms) as? DeformerPlacement.Rotation)
+
 	private companion object {
 		const val ROWS_TAG = "transformRows"
+
+		/** The bone's Head X, its Length, and its own Angle, each shown by one field. */
+		const val SPINE_HEAD_X = "300.0"
+		const val SPINE_LENGTH = "50.0"
+		const val SPINE_ANGLE = "20.0"
 		const val STRIP_AREA = "viewport-1"
 		const val LOCK_ASPECT = "Lock Aspect Ratio"
 

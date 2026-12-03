@@ -505,6 +505,7 @@ internal fun ColorsSection(folds: PreferencesFolds) {
 			ColorRoleRow(ColorRole.Idle, ViewportColorSettings.BONE_IDLE_KEY, ViewportColorSettings.BONE_IDLE_DEFAULT)
 			ColorRoleRow(ColorRole.Selected, ViewportColorSettings.BONE_SELECTED_KEY, ViewportColorSettings.BONE_SELECTED_DEFAULT)
 			ColorRoleRow(ColorRole.Active, ViewportColorSettings.BONE_ACTIVE_KEY, ViewportColorSettings.BONE_ACTIVE_DEFAULT)
+			ColorRoleRow(ColorRole.Unkeyed, ViewportColorSettings.BONE_PENDING_KEY, ViewportColorSettings.BONE_PENDING_DEFAULT)
 			ColorRoleRow(ColorRole.Hovered, ViewportColorSettings.BONE_HOVER_KEY, ViewportColorSettings.BONE_HOVER_DEFAULT)
 		}
 	}
