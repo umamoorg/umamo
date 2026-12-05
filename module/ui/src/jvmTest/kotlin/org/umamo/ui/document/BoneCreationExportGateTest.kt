@@ -3,11 +3,17 @@ package org.umamo.ui.document
 import io.github.vinceglb.filekit.PlatformFile
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
+import org.umamo.edit.ActiveMeshElement
+import org.umamo.edit.BONE_TAIL_VERTEX
 import org.umamo.edit.BoneBirth
 import org.umamo.edit.BoneHeadAt
+import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
+import org.umamo.edit.ElementEditKind
+import org.umamo.edit.MeshElement
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.mesh.extrudeBones
 import org.umamo.format.cmo3.Cmo3
 import org.umamo.format.cmo3.caff.CaffArchive
 import org.umamo.format.cmo3.caff.CaffCodec
@@ -21,11 +27,15 @@ import org.umamo.render.restMeshesToCanvasSpace
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
+import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.boneId
 import org.umamo.runtime.model.deformerChain
 import org.umamo.testkit.skipTest
+import org.umamo.ui.transform.boneRestOf
 import org.umamo.ui.transform.captureDrawableWorlds
+import org.umamo.ui.transform.commitBoneRestEdit
 import org.umamo.ui.transform.createBoneAdjustable
 import org.umamo.ui.viewport.AtlasPageBinding
 import java.io.File
@@ -42,10 +52,11 @@ import kotlin.test.assertTrue
  * Bones created over a real rig, through to the CMO3 the official editor opens, the UMA the editor saves, and the MOC3
  * a runtime loads.  One bone is created with its angle parameter over keyed drawables and a child warp inside the warp
  * they share, and stands straight up there with the art where it rested; a second is created with nothing selected,
- * on the 2D cursor at the root, with its one keyform.  The export reopens with both bones, the wrapped warp, and the
- * art where the session has them at rest and at every parameter's extremes, the new parameter's included, and writes
- * every rotation deformer with the editor's bone UI flag; the UMA round trip carries the same; and the MOC3 carries
- * both bones and rests the wrapped art where the session does.  The CMO3 is written to build/bone-create for
+ * on the 2D cursor at the root, with its one keyform; and a chain of two is extruded from that one's tail, each bone
+ * starting on the tail before it and ending where it was pulled.  The export reopens with every bone, the wrapped
+ * warp, and the art where the session has them at rest and at every parameter's extremes, the new parameter's
+ * included, and writes every rotation deformer with the editor's bone UI flag; the UMA round trip carries the same;
+ * and the MOC3 carries every bone and rests the wrapped art where the session does.  The CMO3 is written to build/bone-create for
  * Cmo3ShapeGateTest and the official editor.
  *
  * Skips without the corpus sample.
@@ -106,8 +117,32 @@ class BoneCreationExportGateTest {
 			assertTrue(assertNotNull(lone.geometryGrid).axes.isEmpty(), "born with one keyform")
 			assertStayed(beforeLone, session.model.value, wrappedArt, "create on the cursor")
 
+			// A chain extruded from that bone's tail in Edit mode, each new bone pulled out and landed as the Grab lands it.
+			session.setMode(EditorMode.Edit)
+			assertTrue(session.meshSelection.value.editsBones, "Tab on the bone edits its points")
+			val tail = MeshElement.Vertex(BONE_TAIL_VERTEX)
+			session.setMeshSelection(session.meshSelection.value.copy(elementsByOwner = mapOf(ElementOwner.Bone(loneId) to setOf<MeshElement>(tail)), activeElement = ActiveMeshElement(ElementOwner.Bone(loneId), tail)))
+			val chainIds = ArrayList<DeformerId>()
+
+			for (pull in listOf(floatArrayOf(180f, 260f), floatArrayOf(-140f, 300f))) {
+				assertTrue(session.extrudeBones("gate"), "the selected tail extrudes")
+				val bornId = assertNotNull(session.meshSelection.value.activeOwner?.boneId, "the new bone is the session's active one")
+				val born = assertNotNull(bonePoseAt(session.model.value, emptyMap(), bornId))
+				assertTrue(session.commitBoneRestEdit(boneRestOf(session.model.value, mapOf(bornId to floatArrayOf(born.headWorldX, born.headWorldZ, born.headWorldX + pull[0], born.headWorldZ + pull[1]))), ElementEditKind.Grab), "the pull lands")
+				session.clearMeshOperator()
+				val landed = assertNotNull(bonePoseAt(session.model.value, emptyMap(), bornId))
+				val parentTail = assertNotNull(bonePoseAt(session.model.value, emptyMap(), assertNotNull(session.model.value.deformerById[bornId]?.parent)))
+				assertTrue(abs(landed.headWorldX - parentTail.tailWorldX) <= 1e-2f && abs(landed.headWorldZ - parentTail.tailWorldZ) <= 1e-2f, "$bornId starts on the tail it was extruded from")
+				assertTrue(abs(landed.tailWorldX - (born.headWorldX + pull[0])) <= 1e-2f && abs(landed.tailWorldZ - (born.headWorldZ + pull[1])) <= 1e-2f, "and ends where it was pulled")
+				chainIds.add(bornId)
+			}
+
+			println("[bone-create]   extruded ${chainIds.map { boneId -> boneId.raw }} from ${lone.name}")
+			session.setMode(EditorMode.Object)
+			assertStayed(beforeLone, session.model.value, wrappedArt, "extrude a chain")
+
 			val after = session.model.value
-			val boneIds = listOf(keyedId, loneId)
+			val boneIds = listOf(keyedId, loneId) + chainIds
 
 			// The CMO3: written for the shape gate and the official editor, then reopened.
 			val prepared = prepareCmo3Export(document, exportedModelFor(document, session), document.textures, "gate", 0L, 0)
@@ -133,7 +168,7 @@ class BoneCreationExportGateTest {
 			val umaReopened = assertIs<DocumentLoad.Loaded>(loadDocument(umaFile.readBytes(), umaFile.name, umaFile.path)).document as PuppetDocument
 			assertSameRig(after, umaReopened.puppet, boneIds, wrappedWarp.id, wrappedArt, "the UMA")
 
-			// The MOC3: both bones are written, and the wrapped art rests where the session has it.
+			// The MOC3: every bone is written, and the wrapped art rests where the session has it.
 			val lowered = Moc3Export.toMocDocument(after)
 
 			for (boneId in boneIds) {

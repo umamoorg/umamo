@@ -435,6 +435,18 @@ sealed interface DeformerChange : Change {
 	}
 
 	/**
+	 * Extrudes bones from the selected points of an Edit session's bones: a child from a selected tail, a sibling from
+	 * a head selected alone.  Each is born with no length, for the move that follows to pull its tail out.
+	 *
+	 * @property List<DeformerId> ids The new bones.
+	 * @property List<DeformerId> fromIds The bone each was extruded from, in [ids] order.
+	 */
+	data class ExtrudeBone(val ids: List<DeformerId>, val fromIds: List<DeformerId>) : DeformerChange {
+		override val undoability: Undoability = Undoability.Undoable
+		override val labelKey: String = "change.bone.extrude"
+	}
+
+	/**
 	 * Gives warps a new lattice resolution typed as rows and columns: every grid cell and blend-shape form of each warp
 	 * is resampled onto the new grid, and the children are re-expressed so they rest where they rested whenever the
 	 * resample cannot keep the old map exactly.

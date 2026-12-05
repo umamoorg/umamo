@@ -4,11 +4,14 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.umamo.edit.ActiveMeshElement
 import org.umamo.edit.ActiveOperator
 import org.umamo.edit.ActiveSelectTool
+import org.umamo.edit.BONE_TAIL_VERTEX
 import org.umamo.edit.Cursor2d
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
+import org.umamo.edit.MeshElement
 import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.PieMenuKind
 import org.umamo.edit.Selection
@@ -24,6 +27,7 @@ import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
+import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.KeyformAxis
 import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
@@ -55,6 +59,7 @@ import org.umamo.ui.workspace.sidebar.SidebarState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -361,7 +366,7 @@ class CommandDispatchTest {
 	}
 
 	/**
-	 * Shift+D over points that cannot be copied, a bone's or a lattice's, refuses with its notice and grabs nothing:
+	 * Shift+D over points that cannot be copied, half a bone or a lattice's, refuses with its notice and grabs nothing:
 	 * with no copies to pull away, a Grab there would move the points themselves.
 	 */
 	@Test
@@ -372,12 +377,14 @@ class CommandDispatchTest {
 		bones.setSelection(Selection(setOf(turn), turn))
 		bones.setMode(EditorMode.Edit)
 		assertTrue(bones.meshSelection.value.editsBones)
+		val tail = MeshElement.Vertex(BONE_TAIL_VERTEX)
+		bones.setMeshSelection(bones.meshSelection.value.copy(elementsByOwner = mapOf(ElementOwner.Bone(LATTICE_RIG_TURN) to setOf<MeshElement>(tail)), activeElement = ActiveMeshElement(ElementOwner.Bone(LATTICE_RIG_TURN), tail)))
 		val lattices = latticeRigSession(listOf(SelectionTarget.Deformer(LATTICE_RIG_BODY)))
 		lattices.setMode(EditorMode.Edit)
 		assertTrue(lattices.meshSelection.value.editsLattices)
+		lattices.selectAllMeshElements()
 
-		for ((session, notice) in listOf(bones to "notice.edit.boneTopologyFixed", lattices to "notice.edit.latticeTopologyFixed")) {
-			session.selectAllMeshElements()
+		for ((session, notice) in listOf(bones to "notice.edit.boneDuplicateNeedsWhole", lattices to "notice.edit.latticeTopologyFixed")) {
 			val before = session.model.value
 
 			topologyCommands(session, overViewport, SessionAvailability(session)).run("mesh.duplicate")
@@ -386,6 +393,42 @@ class CommandDispatchTest {
 			assertSame(before, session.model.value, "nothing was copied")
 			assertNull(session.activeMeshOperator.value, "so there is nothing to grab")
 		}
+	}
+
+	/**
+	 * In a bone Edit session Shift+D copies a bone selected whole and grabs the copy, and E extrudes from the selected
+	 * points and grabs the new tail.  E needs a viewport under the pointer, since only one can drive the move that
+	 * finishes it, and it applies over bones alone.
+	 */
+	@Test
+	fun inABoneSessionDuplicateAndExtrudeGrabWhatTheyMake() {
+		val overViewport = routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D))
+		val turn = SelectionTarget.Deformer(LATTICE_RIG_TURN)
+		val session = EditorSession(latticeRigModelWithBoneChain())
+		session.setSelection(Selection(setOf(turn), turn))
+		session.setMode(EditorMode.Edit)
+		session.selectAllMeshElements()
+		val commands = topologyCommands(session, overViewport, SessionAvailability(session))
+		val copyId = DeformerId("${LATTICE_RIG_TURN.raw}.001")
+
+		commands.run("mesh.duplicate")
+
+		assertNotNull(session.model.value.deformerById[copyId], "the bone selected whole is copied")
+		assertEquals(MeshOperatorKind.Grab, session.activeMeshOperator.value?.kind, "and its copy is grabbed")
+		session.clearMeshOperator()
+
+		val extrude = commands.first { command -> command.id == "mesh.extrude" }
+		assertTrue(extrude.isAvailable(), "over bones")
+		topologyCommands(session, routing(HoveredSurface(uvArea, SpaceKind.UvEditor)), SessionAvailability(session)).run("mesh.extrude")
+		assertNull(session.activeMeshOperator.value, "with no viewport under the pointer nothing is extruded")
+		assertTrue(session.model.value.deformers.none { deformer -> deformer.id == DeformerId("${LATTICE_RIG_TURN.raw}.002") })
+
+		commands.run("mesh.extrude")
+		assertNotNull(session.model.value.deformerById[DeformerId("${LATTICE_RIG_TURN.raw}.002")], "over a viewport the copy's tail grows a bone")
+		assertEquals(viewportArea, session.activeMeshOperator.value?.areaId)
+
+		val onAMesh = session(EditorMode.Edit)
+		assertFalse(topologyCommands(onAMesh, overViewport, SessionAvailability(onAMesh)).first { command -> command.id == "mesh.extrude" }.isAvailable(), "a mesh session has no extrude")
 	}
 
 	/**
