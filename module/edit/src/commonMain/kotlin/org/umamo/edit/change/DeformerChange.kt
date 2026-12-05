@@ -1,5 +1,7 @@
-package org.umamo.edit
+package org.umamo.edit.change
 
+import org.umamo.edit.ElementEditKind
+import org.umamo.edit.MeshOperatorKind
 import org.umamo.runtime.model.ColorRgb
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId

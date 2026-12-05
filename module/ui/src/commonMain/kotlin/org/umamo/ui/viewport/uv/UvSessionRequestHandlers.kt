@@ -3,7 +3,6 @@ package org.umamo.ui.viewport.uv
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import org.umamo.edit.EditorSession
-import org.umamo.edit.MeshChange
 import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.NoticePlacement
 import org.umamo.edit.UvCursor
@@ -11,6 +10,7 @@ import org.umamo.edit.UvSnapKind
 import org.umamo.edit.atlas.placementDragTileIds
 import org.umamo.edit.atlas.placementSelectedTileIds
 import org.umamo.edit.atlas.setAtlasPlacements
+import org.umamo.edit.change.MeshChange
 import org.umamo.edit.mesh.commitMeshUvs
 import org.umamo.edit.transform.MeshTransforms
 import org.umamo.edit.transform.UvEditFrame

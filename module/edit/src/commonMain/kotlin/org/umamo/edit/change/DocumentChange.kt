@@ -1,5 +1,6 @@
-package org.umamo.edit
+package org.umamo.edit.change
 
+import org.umamo.edit.MeshOperatorKind
 import org.umamo.runtime.model.ArtSourceId
 import org.umamo.runtime.model.AtlasTileId
 import org.umamo.runtime.model.RuntimeTarget

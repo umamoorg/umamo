@@ -1,4 +1,7 @@
-package org.umamo.edit
+package org.umamo.edit.change
+
+import org.umamo.edit.EditorSession
+import org.umamo.edit.History
 
 /**
  * How a [Change] participates in undo.  Reconciles the two channels a mutation feeds: the change-event

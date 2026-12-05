@@ -1,5 +1,6 @@
-package org.umamo.edit
+package org.umamo.edit.change
 
+import org.umamo.edit.SelectionTarget
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PartId

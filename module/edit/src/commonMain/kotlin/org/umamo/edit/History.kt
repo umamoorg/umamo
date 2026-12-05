@@ -1,5 +1,6 @@
 package org.umamo.edit
 
+import org.umamo.edit.change.Change
 import org.umamo.runtime.model.ChannelValue
 import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId

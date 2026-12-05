@@ -1,10 +1,10 @@
 package org.umamo.ui.transform
 
 import org.umamo.edit.EditorSession
-import org.umamo.edit.MeshChange
 import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.Pose
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.change.MeshChange
 import org.umamo.edit.editOwnerOf
 import org.umamo.edit.mesh.MeshRestPositions
 import org.umamo.edit.mesh.commitObjectPositions

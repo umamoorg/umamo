@@ -6,7 +6,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import kotlinx.coroutines.flow.combine
 import org.umamo.edit.EditorSession
-import org.umamo.edit.ParameterChange
+import org.umamo.edit.change.ParameterChange
 import org.umamo.edit.pinsPose
 import org.umamo.edit.shownPending
 import org.umamo.edit.shownPendingChannelEdits

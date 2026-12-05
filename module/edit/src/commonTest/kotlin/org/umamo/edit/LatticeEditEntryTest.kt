@@ -1,5 +1,6 @@
 package org.umamo.edit
 
+import org.umamo.edit.change.DeformerChange
 import org.umamo.edit.mesh.MergeTarget
 import org.umamo.edit.mesh.commitLatticeReshape
 import org.umamo.edit.mesh.connectSelectedVertices

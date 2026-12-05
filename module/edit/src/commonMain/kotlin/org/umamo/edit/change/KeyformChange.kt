@@ -1,4 +1,4 @@
-package org.umamo.edit
+package org.umamo.edit.change
 
 import org.umamo.runtime.model.FormChannel
 

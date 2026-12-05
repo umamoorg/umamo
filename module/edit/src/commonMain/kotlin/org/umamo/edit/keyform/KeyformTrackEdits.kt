@@ -1,8 +1,8 @@
 package org.umamo.edit.keyform
 
 import org.umamo.edit.EditorSession
-import org.umamo.edit.KeyformChange
 import org.umamo.edit.Pose
+import org.umamo.edit.change.KeyformChange
 import org.umamo.runtime.keyform.keyDestinationFor
 import org.umamo.runtime.keyform.keyIndexAfterInsert
 import org.umamo.runtime.keyform.keyIndexAfterMove

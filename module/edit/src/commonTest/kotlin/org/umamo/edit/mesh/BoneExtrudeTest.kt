@@ -3,7 +3,6 @@ package org.umamo.edit.mesh
 import org.umamo.edit.ActiveMeshElement
 import org.umamo.edit.BONE_HEAD_VERTEX
 import org.umamo.edit.BONE_TAIL_VERTEX
-import org.umamo.edit.DeformerChange
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ElementEditKind
@@ -12,6 +11,7 @@ import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.PoseBoneTestRig
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.change.DeformerChange
 import org.umamo.edit.transform.beginBoxSelect
 import org.umamo.edit.transform.beginMeshOperator
 import org.umamo.runtime.model.Deformer

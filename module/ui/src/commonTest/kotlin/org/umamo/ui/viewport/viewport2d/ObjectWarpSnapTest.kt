@@ -1,9 +1,9 @@
 package org.umamo.ui.viewport.viewport2d
 
-import org.umamo.edit.DeformerChange
 import org.umamo.edit.ElementEditKind
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.SnapKind
+import org.umamo.edit.change.DeformerChange
 import org.umamo.render.eval.warpLatticeAt
 import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId

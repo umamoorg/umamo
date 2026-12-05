@@ -1,4 +1,6 @@
-package org.umamo.edit
+package org.umamo.edit.change
+
+import org.umamo.edit.SelectionTarget
 
 /** Changes that bind a relation of many objects at once. */
 sealed interface RelationChange : Change {

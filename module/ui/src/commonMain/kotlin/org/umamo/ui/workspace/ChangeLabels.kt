@@ -5,7 +5,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.umamo.ui.resources.*
 
 /**
- * Maps a [org.umamo.edit.Change.labelKey] (or null, the seed entry) to its localized label - the
+ * Maps a [org.umamo.edit.change.Change.labelKey] (or null, the seed entry) to its localized label - the
  * history panel's step label and the operation settings strip's title, from ONE mapping so the two
  * can never name the same change differently.  The keys mirror those declared in :edit's Change
  * taxonomy; an unmapped key falls back to a generic "Edit" so a newly added change kind never renders

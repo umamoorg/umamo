@@ -3,6 +3,7 @@ package org.umamo.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.umamo.edit.change.Change
 import org.umamo.runtime.model.PuppetModel
 
 /**

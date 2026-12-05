@@ -1,8 +1,8 @@
 package org.umamo.edit.mesh
 
-import org.umamo.edit.DeformerChange
 import org.umamo.edit.EditorSession
 import org.umamo.edit.NoticePlacement
+import org.umamo.edit.change.DeformerChange
 import org.umamo.runtime.model.PuppetModel
 
 /*

@@ -1,9 +1,9 @@
 package org.umamo.ui.transform
 
 import org.umamo.edit.AdjustableOperation
-import org.umamo.edit.DeformerChange
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ElementEditKind
+import org.umamo.edit.change.DeformerChange
 import org.umamo.edit.mesh.commitBoneRest
 import org.umamo.edit.mesh.reportBoneChildrenMoved
 import org.umamo.render.ChildrenRehomed

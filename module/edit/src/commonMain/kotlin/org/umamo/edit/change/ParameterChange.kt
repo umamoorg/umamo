@@ -1,5 +1,6 @@
-package org.umamo.edit
+package org.umamo.edit.change
 
+import org.umamo.edit.ParameterMoveSubject
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.ParameterGroupId
 import org.umamo.runtime.model.ParameterId

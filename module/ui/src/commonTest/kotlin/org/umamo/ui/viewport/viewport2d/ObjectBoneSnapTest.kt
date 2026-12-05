@@ -1,13 +1,13 @@
 package org.umamo.ui.viewport.viewport2d
 
-import org.umamo.edit.DeformerChange
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshOperatorKind
-import org.umamo.edit.ParameterChange
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.SnapKind
+import org.umamo.edit.change.DeformerChange
+import org.umamo.edit.change.ParameterChange
 import org.umamo.edit.selectsObjects
 import org.umamo.render.eval.BonePose
 import org.umamo.render.eval.bonePoseAt

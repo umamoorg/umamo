@@ -1,4 +1,7 @@
-package org.umamo.edit
+package org.umamo.edit.change
+
+import org.umamo.edit.EditorMode
+import org.umamo.edit.MeshSelectMode
 
 /**
  * Changes to ephemeral editor state — selection and mode — which ride alongside the document model in

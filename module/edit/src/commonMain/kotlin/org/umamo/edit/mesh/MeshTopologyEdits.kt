@@ -4,13 +4,13 @@ import org.umamo.edit.ActiveMeshElement
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ElementTopology
-import org.umamo.edit.MeshChange
 import org.umamo.edit.MeshElement
 import org.umamo.edit.MeshSelectMode
 import org.umamo.edit.MeshSelection
 import org.umamo.edit.MeshSelectionOps
 import org.umamo.edit.MeshTopology
 import org.umamo.edit.NoticePlacement
+import org.umamo.edit.change.MeshChange
 import org.umamo.edit.editTopologyOf
 import org.umamo.edit.structure.duplicateSelectedBones
 import org.umamo.runtime.model.DrawableId

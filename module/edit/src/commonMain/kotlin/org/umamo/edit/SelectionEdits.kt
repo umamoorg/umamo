@@ -1,5 +1,6 @@
 package org.umamo.edit
 
+import org.umamo.edit.change.EditorStateChange
 import org.umamo.runtime.eval.boneDrawnAt
 import org.umamo.runtime.eval.poseValueLookup
 import org.umamo.runtime.model.DeformerId
