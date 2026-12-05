@@ -12,11 +12,12 @@ import kotlin.test.assertEquals
 /**
  * Measures which way the editor keys the parameter it makes for a rotation deformer (docs/format/CMO3.md,
  * Parameters): for every rotation deformer keyed on one such parameter alone, whether its stored angle rises or falls
- * as the parameter rises, and how many hold exactly minus the key.  A parameter Umamo makes for a bone is keyed the
- * way the corpus is, so the direction is read off the data here.
+ * as the parameter rises, and how many hold exactly minus the key.  Umamo keys the parameter it makes for a bone the
+ * other way, a positive value raising the stored angle, so this is the difference a rigger sees between a parameter
+ * made there and one made here, read off the data.
  *
- * It asserts the direction and reports the exact count: a rigger may retune a key's angle, but turning the whole
- * parameter around would be a rig built against the editor's own.
+ * It asserts the editor's direction and reports the exact count: a rigger may retune a key's angle, but a corpus
+ * parameter that ran the other way would mean the format note is wrong.
  *
  * Corpus-gated: skips when `cmo3.probe` lists no file holding such a parameter.
  */

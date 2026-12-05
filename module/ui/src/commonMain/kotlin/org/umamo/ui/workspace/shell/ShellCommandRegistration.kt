@@ -27,7 +27,9 @@ import org.umamo.ui.workspace.LocalViewportChrome
 import org.umamo.ui.workspace.RelationPickController
 import org.umamo.ui.workspace.commands.ArtworkOperations
 import org.umamo.ui.workspace.commands.SessionAvailability
+import org.umamo.ui.workspace.commands.addCommands
 import org.umamo.ui.workspace.commands.atlasCommands
+import org.umamo.ui.workspace.commands.boneCommands
 import org.umamo.ui.workspace.commands.chromeCommands
 import org.umamo.ui.workspace.commands.displayCommands
 import org.umamo.ui.workspace.commands.documentCommands
@@ -237,6 +239,8 @@ internal fun RegisterShellCommands(
 					addAll(topologyCommands(editorSession, routing, availability))
 					addAll(meshGenerationCommands(availability, routing, generateMesh, generateQuadMesh))
 					addAll(latticeCommands(editorSession, routing, availability))
+					addAll(addCommands(editorSession, routing, availability))
+					addAll(boneCommands(editorSession))
 					addAll(proportionalCommands(editorSession, availability))
 					addAll(displayCommands(editorSession, availability))
 					addAll(atlasCommands(availability, routing, repackAtlas))

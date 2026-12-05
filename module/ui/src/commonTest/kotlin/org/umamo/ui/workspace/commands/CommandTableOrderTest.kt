@@ -177,6 +177,8 @@ class CommandTableOrderTest {
 				topologyCommands(null, routing, availability) +
 				meshGenerationCommands(availability, routing, null, null) +
 				latticeCommands(null, routing, availability) +
+				addCommands(null, routing, availability) +
+				boneCommands(null) +
 				proportionalCommands(null, availability) +
 				displayCommands(null, availability) +
 				atlasCommands(availability, routing, null)
@@ -254,7 +256,10 @@ class CommandTableOrderTest {
 				"mesh.generateFromArt",
 				"mesh.generateQuad",
 				"lattice.subdivide",
+				"object.add",
+				"deformer.createBone",
 				"deformer.createWarp",
+				"bone.addAngleParameter",
 				"mesh.proportional.toggle",
 				"mesh.proportional.connectedToggle",
 				"mesh.proportional.falloff.smooth",

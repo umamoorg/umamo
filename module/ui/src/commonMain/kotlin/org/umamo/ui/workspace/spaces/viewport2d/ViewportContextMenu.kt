@@ -39,8 +39,8 @@ private fun selectSubmenu(extraRows: List<CommandMenuRow>): CommandMenuRow =
 	)
 
 /**
- * Object mode's rows: whole-object operations, the Select menu, the snaps, the art meshes, and wrapping the selection
- * in a warp.
+ * Object mode's rows: whole-object operations, the Select menu, the snaps, the art meshes, and the deformers made over
+ * the selection.
  */
 private val OBJECT_ROWS =
 	listOf(
@@ -55,7 +55,9 @@ private val OBJECT_ROWS =
 		CommandMenuRow.Separator,
 		CommandMenuRow.Single("mesh.generateFromArt"),
 		CommandMenuRow.Single("mesh.generateQuad"),
-		CommandMenuRow.Single("deformer.createWarp"),
+		CommandMenuRow.Separator,
+		CommandMenuRow.Family(CommandFamily.Add, openerId = "object.add"),
+		CommandMenuRow.Single("bone.addAngleParameter"),
 		CommandMenuRow.Separator,
 		CommandMenuRow.Single("view.frameSelected"),
 	)

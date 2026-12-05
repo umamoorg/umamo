@@ -10,6 +10,7 @@ import org.umamo.ui.resources.pie_insert_key_all
 import org.umamo.ui.resources.pie_insert_key_colors
 import org.umamo.ui.resources.pie_insert_key_lattice
 import org.umamo.ui.resources.pie_insert_key_opacity
+import org.umamo.ui.resources.pie_title_add
 import org.umamo.ui.resources.pie_title_insert_key
 import org.umamo.ui.resources.pie_title_merge
 import org.umamo.ui.resources.pie_title_pivot
@@ -69,6 +70,7 @@ class ViewportPieMenusTest {
 					),
 				PieMenuKind.MergeTarget to listOf("mesh.merge.atCenter", "mesh.merge.atFirst", "mesh.merge.atLast"),
 				PieMenuKind.InsertKey to listOf("keyform.insert.lattice", "keyform.insert.opacity", "keyform.insert.colors", "keyform.insert.all"),
+				PieMenuKind.Add to listOf("deformer.createBone", "deformer.createWarp"),
 			)
 		assertEquals(PieMenuKind.entries.toSet(), rings.keys, "every pie's ring is pinned here")
 
@@ -102,6 +104,7 @@ class ViewportPieMenusTest {
 		assertEquals(Res.string.pie_title_uv_snap, pieMenuTitleFor(PieMenuKind.UvSnap))
 		assertEquals(Res.string.pie_title_merge, pieMenuTitleFor(PieMenuKind.MergeTarget))
 		assertEquals(Res.string.pie_title_insert_key, pieMenuTitleFor(PieMenuKind.InsertKey))
+		assertEquals(Res.string.pie_title_add, pieMenuTitleFor(PieMenuKind.Add))
 	}
 
 	@Test
@@ -123,6 +126,7 @@ class ViewportPieMenusTest {
 			"the selection's snaps, then the cursor's",
 		)
 		assertTrue(pieMenuEntriesFor(PieMenuKind.MergeTarget, registry).all { entry -> entry.icon == null }, "placeholder icons until the set is drawn")
+		assertEquals(listOf(LocalUmamoIcons.bone, LocalUmamoIcons.warpDeformer), pieMenuEntriesFor(PieMenuKind.Add, registry).map { entry -> entry.icon }, "each kind's own glyph")
 	}
 
 	@Test
