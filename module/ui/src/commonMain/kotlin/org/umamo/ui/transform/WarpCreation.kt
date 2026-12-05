@@ -12,7 +12,7 @@ import org.umamo.edit.mesh.LATTICE_DIVISION_MAX
 import org.umamo.edit.structure.WARP_BIRTH_DIVISIONS
 import org.umamo.edit.structure.WARP_BIRTH_MARGIN_PERCENT
 import org.umamo.edit.structure.WarpCreationParameterKeys
-import org.umamo.edit.structure.commitWarpCreation
+import org.umamo.edit.structure.commitDeformerCreation
 import org.umamo.edit.structure.freshDeformerId
 import org.umamo.edit.structure.freshDeformerName
 import org.umamo.edit.structure.warpCreationParameters
@@ -81,34 +81,6 @@ internal class WarpCreation(
 )
 
 /**
- * The outermost wrappable items of [targets]: drawables with a mesh and deformers, without any item that a selected
- * deformer already carries (it follows its ancestor into the new warp).  A part stands for every drawable of its
- * subtree, as Select Hierarchy expands it.
- *
- * @param PuppetModel model The model.
- * @param Collection<SelectionTarget> targets The selection.
- * @return Pair The drawables and the deformers, in model order.
- */
-internal fun wrappableTargets(model: PuppetModel, targets: Collection<SelectionTarget>): Pair<List<DrawableId>, List<DeformerId>> {
-	val selectedDeformers = targets.filterIsInstance<SelectionTarget.Deformer>().map { target -> target.id }.filter { deformerId -> model.deformerById.containsKey(deformerId) }.toSet()
-	val selectedDrawables =
-		targets
-			.flatMap { target ->
-				when (target) {
-					is SelectionTarget.Drawable -> listOf(target.id)
-					is SelectionTarget.Part -> model.subtreeTargets(target).filterIsInstance<SelectionTarget.Drawable>().map { drawable -> drawable.id }
-					is SelectionTarget.Deformer -> emptyList()
-				}
-			}.toSet()
-	// A deformer's own entry heads its chain; only its ancestors decide whether a selected one carries it.
-	val carried = { parentId: DeformerId? -> parentId != null && model.deformerChain(parentId).any { ancestor -> ancestor.id in selectedDeformers } }
-	val drawables = model.drawables.filter { drawable -> drawable.id in selectedDrawables && drawable.mesh != null && !carried(drawable.parentDeformerId) }.map { drawable -> drawable.id }
-	val deformers = model.deformers.filter { deformer -> deformer.id in selectedDeformers && !carried(deformer.parent) }.map { deformer -> deformer.id }
-
-	return drawables to deformers
-}
-
-/**
  * Lowers Create Warp Deformer onto [model]: a warp around the outermost wrappable items of [targets] ([wrappableTargets])
  * with those items re-parented under it, kept where they rest.  The warp sits under the items' common ancestor and is
  * born with one keyform holding a margin-grown box around everything they carry at rest, mapped into that parent's
@@ -137,7 +109,7 @@ internal fun warpCreationOf(model: PuppetModel, targets: Collection<SelectionTar
 	val parentSpace = parentSpaceAt(model, parentId) ?: return null
 	val provisionalRows = (birth.rows ?: WARP_BIRTH_DIVISIONS).coerceIn(1, LATTICE_DIVISION_MAX)
 	val provisionalColumns = (birth.columns ?: WARP_BIRTH_DIVISIONS).coerceIn(1, LATTICE_DIVISION_MAX)
-	val provisional = mappedIntoParent(parentSpace, boxLattice(world, provisionalRows, provisionalColumns, birth.marginPercent))
+	val provisional = worldPointsIntoParent(parentSpace, boxLattice(world, provisionalRows, provisionalColumns, birth.marginPercent))
 	// A warp's control points are where its parent's motion reaches what it carries, so under a warp the pose moves it
 	// is born as fine as that warp: fewer points would smooth the motion away.
 	val density = keyedWarpOf(model, parentId)?.let { parent -> birthDivisionsUnder(provisional, parent.rows, parent.columns) }
@@ -147,7 +119,7 @@ internal fun warpCreationOf(model: PuppetModel, targets: Collection<SelectionTar
 		if (rows == provisionalRows && columns == provisionalColumns) {
 			provisional
 		} else {
-			mappedIntoParent(parentSpace, boxLattice(world, rows, columns, birth.marginPercent))
+			worldPointsIntoParent(parentSpace, boxLattice(world, rows, columns, birth.marginPercent))
 		}
 	val warpId = model.freshDeformerId(WARP_BASE_NAME)
 	val warp =
@@ -161,22 +133,7 @@ internal fun warpCreationOf(model: PuppetModel, targets: Collection<SelectionTar
 			isQuadTransform = birth.quad,
 			geometryGrid = KeyformGrid(emptyList(), listOf(KeyformCell(IntArray(0), WarpLatticeForm(latticeLocal)))),
 		)
-	val insertAt = model.deformers.indexOfFirst { deformer -> deformer.id in deformers }.takeIf { index -> index >= 0 } ?: model.deformers.size
-	val withWarp = model.copy(deformers = model.deformers.toMutableList().apply { add(insertAt, warp) })
-	val reparented =
-		withWarp.copy(
-			drawables = withWarp.drawables.map { drawable -> if (drawable.id in drawables) drawable.copy(parentDeformerId = warpId) else drawable },
-			deformers =
-				withWarp.deformers.map { deformer ->
-					when {
-						deformer.id !in deformers -> deformer
-						deformer is Deformer.Warp -> deformer.copy(parent = warpId)
-						deformer is Deformer.Rotation -> deformer.copy(parent = warpId)
-						else -> deformer
-					}
-				},
-		)
-	val rehome = childrenRehomed(model, reparented, RehomedChildren(drawables, deformers))
+	val rehome = wrappedUnder(model.withDeformerBeforeWrapped(warp, deformers), warpId, drawables, deformers)
 
 	return WarpCreation(rehome.model, warpId, drawables, deformers, rehome, LatticeSize(rows, columns))
 }
@@ -198,7 +155,7 @@ internal fun EditorSession.createWarpAdjustable(areaId: String?) {
 	val creation = warpCreationOf(model.value, chosen.targets, chosen.active, birth) ?: return
 	val before = model.value
 
-	if (!commitWarpCreation(DeformerChange.Create(creation.warpId, creation.wrappedDrawables, creation.wrappedDeformers), creation.model, creation.warpId)) {
+	if (!commitDeformerCreation(DeformerChange.Create(creation.warpId, creation.wrappedDrawables, creation.wrappedDeformers), creation.model, creation.warpId)) {
 		return
 	}
 
@@ -237,59 +194,6 @@ internal fun EditorSession.canCreateWarp(): Boolean {
 }
 
 /**
- * The nearest deformer every one of [parents] sits under - each parent itself or one of its ancestors - or null for
- * the root.
- *
- * @param PuppetModel model The model.
- * @param List<DeformerId?> parents The wrapped items' parents.
- * @return DeformerId? The common ancestor, or null.
- */
-private fun commonAncestor(model: PuppetModel, parents: List<DeformerId?>): DeformerId? {
-	// Each chain root first, so the common ancestor is the last entry of the longest shared prefix.
-	val chains = parents.map { parentId -> parentId?.let { id -> model.deformerChain(id).map { deformer -> deformer.id }.reversed() }.orEmpty() }
-	val shortest = chains.minOfOrNull { chain -> chain.size } ?: 0
-	var shared: DeformerId? = null
-
-	for (depth in 0 until shortest) {
-		val candidate = chains.first()[depth]
-
-		if (chains.any { chain -> chain[depth] != candidate }) {
-			break
-		}
-
-		shared = candidate
-	}
-
-	return shared
-}
-
-/**
- * Every world point at rest of what [drawables] and [deformers] carry: the drawables' meshes, each warp's lattice,
- * and each rotation's art - every drawable under it - or its pivot when it carries none.
- *
- * @param PuppetModel model The model.
- * @param List<DrawableId> drawables The wrapped drawables.
- * @param List<DeformerId> deformers The wrapped deformers.
- * @return FloatArray The world points, interleaved x, z.
- */
-private fun carriedWorldPoints(model: PuppetModel, drawables: List<DrawableId>, deformers: List<DeformerId>): FloatArray {
-	val rotationArt =
-		deformers
-			.filter { deformerId -> model.deformerById[deformerId] is Deformer.Rotation }
-			.flatMap { rotationId ->
-				model.drawables.filter { drawable -> drawable.mesh != null && drawable.parentDeformerId?.let { parentId -> model.deformerChain(parentId).any { ancestor -> ancestor.id == rotationId } } == true }.map { drawable -> drawable.id }
-			}
-	val meshes = captureDrawableWorlds(model, emptyMap(), (drawables + rotationArt).distinct()).map { geometry -> geometry.world }
-	val lattices = deformers.mapNotNull { deformerId -> if (model.deformerById[deformerId] is Deformer.Warp) warpLatticeAt(model, emptyMap(), deformerId)?.world else null }
-	val bareRotations =
-		deformers
-			.filter { deformerId -> model.deformerById[deformerId] is Deformer.Rotation && rotationArt.none { drawableId -> model.drawables.first { drawable -> drawable.id == drawableId }.parentDeformerId?.let { parentId -> model.deformerChain(parentId).any { ancestor -> ancestor.id == deformerId } } == true } }
-			.mapNotNull { rotationId -> parentSpaceAt(model, rotationId)?.localToWorld(floatArrayOf(0f, 0f)) }
-
-	return (meshes + lattices + bareRotations).fold(FloatArray(0)) { all, points -> all + points }
-}
-
-/**
  * The (rows + 1) x (columns + 1) world points of the box around [world] grown by [marginPercent] of its larger side
  * on every edge, row-major with row 0 on top.
  *
@@ -320,55 +224,6 @@ private fun boxLattice(world: FloatArray, rows: Int, columns: Int, marginPercent
 
 	return lattice
 }
-
-/**
- * The world-axis bounds of a point set.
- *
- * @property Float minX The left edge.
- * @property Float maxX The right edge.
- * @property Float minZ The bottom edge.
- * @property Float maxZ The top edge.
- */
-private class WorldBox(val minX: Float, val maxX: Float, val minZ: Float, val maxZ: Float) {
-	companion object {
-		/**
-		 * The bounds of [points].
-		 *
-		 * @param FloatArray points Interleaved x, z.
-		 * @return WorldBox The bounds.
-		 */
-		fun of(points: FloatArray): WorldBox {
-			var minX = Float.POSITIVE_INFINITY
-			var maxX = Float.NEGATIVE_INFINITY
-			var minZ = Float.POSITIVE_INFINITY
-			var maxZ = Float.NEGATIVE_INFINITY
-
-			for (pointIndex in 0 until points.size / 2) {
-				minX = minOf(minX, points[pointIndex * 2])
-				maxX = maxOf(maxX, points[pointIndex * 2])
-				minZ = minOf(minZ, points[pointIndex * 2 + 1])
-				maxZ = maxOf(maxZ, points[pointIndex * 2 + 1])
-			}
-
-			return WorldBox(minX, maxX, minZ, maxZ)
-		}
-	}
-}
-
-/**
- * The part [target] belongs to: a drawable's part in the org tree, a deformer's own part, a part itself; null for none.
- *
- * @param PuppetModel model The model.
- * @param SelectionTarget? target The item.
- * @return PartId? Its part.
- */
-private fun partOf(model: PuppetModel, target: SelectionTarget?): PartId? =
-	when (target) {
-		is SelectionTarget.Drawable -> model.partByDrawable()[target.id]
-		is SelectionTarget.Deformer -> model.deformerById[target.id]?.partId
-		is SelectionTarget.Part -> target.id
-		null -> null
-	}
 
 /**
  * The cells a warp is born with under a parent warp of [parentRows] x [parentColumns] cells, so its cells are no larger
@@ -407,22 +262,5 @@ internal fun birthDivisionsUnder(latticeLocal: FloatArray, parentRows: Int, pare
 private fun keyedWarpOf(model: PuppetModel, deformerId: DeformerId?): Deformer.Warp? =
 	(deformerId?.let { id -> model.deformerById[id] } as? Deformer.Warp)?.takeIf { warp -> warp.geometryGrid?.axes?.isNotEmpty() == true || warp.blendShapes.isNotEmpty() }
 
-/**
- * [latticeWorld] mapped into [parentSpace]'s coordinates.
- *
- * @param ParentSpaceMapping parentSpace The new warp's parent space at rest.
- * @param FloatArray latticeWorld The lattice in world space, interleaved x, z.
- * @return FloatArray The lattice in the parent's coordinates.
- */
-private fun mappedIntoParent(parentSpace: ParentSpaceMapping, latticeWorld: FloatArray): FloatArray {
-	// A lattice parent's inverse starts from its middle; the root's and a rotation's are closed-form.
-	val seed = if (parentSpace.isLattice) FloatArray(latticeWorld.size) { LATTICE_MIDDLE } else latticeWorld
-
-	return parentSpace.worldToLocalLinearized(latticeWorld, seed, (0 until latticeWorld.size / 2).toSet())
-}
-
 /** How far over a whole cell count an extent may land and still round down to it, against float noise in the inverse. */
 private const val DENSITY_ROUNDING_SLACK = 1e-3f
-
-/** The normalized coordinate of a lattice's middle, the inverse's seed in a lattice parent. */
-private const val LATTICE_MIDDLE = 0.5f

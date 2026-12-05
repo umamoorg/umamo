@@ -35,6 +35,11 @@ internal class ToolSettings(private val notify: (String, NoticePlacement) -> Uni
 	/** The depth rotation's pivot depth along world Y (see [SessionToolSettings.pivotDepth]). */
 	override val pivotDepth: StateFlow<Float> = mutablePivotDepth.asStateFlow()
 
+	private val mutableBoneBirth = MutableStateFlow(BoneBirth())
+
+	/** How Create Bone bears its next bone (see [SessionToolSettings.boneBirth]). */
+	override val boneBirth: StateFlow<BoneBirth> = mutableBoneBirth.asStateFlow()
+
 	private val mutableDepthSurface = MutableStateFlow(DepthSurface.Unchanged)
 
 	/** How deep the points sit before a depth rotation (see [SessionToolSettings.depthSurface]). */
@@ -108,6 +113,15 @@ internal class ToolSettings(private val notify: (String, NoticePlacement) -> Uni
 	 */
 	override fun setPivotDepth(depthWorld: Float) {
 		mutablePivotDepth.value = clampPivotDepth(depthWorld)
+	}
+
+	/**
+	 * Sets how the next bone is born (see [SessionToolSettings.setBoneBirth]).
+	 *
+	 * @param BoneBirth birth The birth settings.
+	 */
+	override fun setBoneBirth(birth: BoneBirth) {
+		mutableBoneBirth.value = birth
 	}
 
 	/**

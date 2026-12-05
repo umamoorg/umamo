@@ -65,6 +65,7 @@ internal fun changeLabel(labelKey: String?): String =
 		"change.lattice.toShape" -> stringResource(Res.string.history_lattice_to_shape)
 		"change.lattice.resize" -> stringResource(Res.string.history_lattice_resize)
 		"change.deformer.create" -> stringResource(Res.string.history_deformer_create)
+		"change.deformer.createBone" -> stringResource(Res.string.history_deformer_create_bone)
 		"change.lattice.subdivide" -> stringResource(Res.string.history_lattice_subdivide)
 		"change.pose.move" -> stringResource(Res.string.history_pose_move)
 		"change.pose.scale" -> stringResource(Res.string.history_pose_scale)

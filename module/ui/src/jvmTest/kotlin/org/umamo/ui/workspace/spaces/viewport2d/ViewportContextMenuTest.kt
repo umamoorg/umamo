@@ -313,6 +313,34 @@ class ViewportContextMenuTest {
 			assertTrue(acrossTheRule > withinTheCursorsBlock, "no rule between the cursor's snaps and the selection's: $acrossTheRule against $withinTheCursorsBlock")
 		}
 
+	/**
+	 * Object mode's menu offers the Add family under its opener's title, a row per kind of deformer, and a pick makes
+	 * that deformer over the selection.  Add Angle Parameter is listed beside it and grayed until a bone is selected.
+	 */
+	@Test
+	fun theAddSubmenuMakesABoneOverTheSelection() =
+		runComposeUiTest {
+			val session = commandFixtureSession(EditorMode.Object)
+			mount(session)
+
+			rightClickTheSurface()
+			assertEquals(1, rowsReading("Add Angle Parameter"))
+			assertEquals(0, rowsReading("Add Angle Parameter", pickable = true), "no bone is selected")
+			hoverMenuRow("Add")
+
+			assertEquals(1, rowsReading("Bone", pickable = true))
+			assertEquals(1, rowsReading("Warp Deformer", pickable = true))
+			assertEquals(0, rowsReading("Create Bone"), "the rows show no palette title")
+			clickMenuRow("Bone")
+
+			val bone = assertNotNull(session.model.value.deformerById[DeformerId("Bone")] as? Deformer.Rotation, "the pick made a bone")
+			assertEquals(bone.id, session.model.value.drawables.single().parentDeformerId, "over the selected art")
+			assertEquals(0, popups(), "and closed the menu")
+
+			rightClickTheSurface()
+			assertEquals(1, rowsReading("Add Angle Parameter", pickable = true), "the new bone is selected, and can take one")
+		}
+
 	@Test
 	fun poseModeOffersTheKeyingRows() =
 		runComposeUiTest {

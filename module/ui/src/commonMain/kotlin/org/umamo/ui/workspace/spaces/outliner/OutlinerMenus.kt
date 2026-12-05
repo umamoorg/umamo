@@ -8,6 +8,7 @@ import org.umamo.ui.kit.menu.MenuItem
 private const val SELECT_HIERARCHY_COMMAND = "outliner.selectHierarchy"
 
 /** The command Create Warp Deformer dispatches, so the palette, the viewport's menu, and this row share the edit. */
+private const val CREATE_BONE_COMMAND = "deformer.createBone"
 private const val CREATE_WARP_COMMAND = "deformer.createWarp"
 
 /**
@@ -49,6 +50,7 @@ internal fun outlinerRowMenuItems(
 
 		if (inObjectMode) {
 			add(MenuItem.Separator)
+			add(MenuItem.Action(labels.createBone, onSelect = { commands.invoke(CREATE_BONE_COMMAND) }, enabled = commands[CREATE_BONE_COMMAND]?.isAvailable() == true))
 			add(MenuItem.Action(labels.createWarp, onSelect = { commands.invoke(CREATE_WARP_COMMAND) }, enabled = commands[CREATE_WARP_COMMAND]?.isAvailable() == true))
 		}
 

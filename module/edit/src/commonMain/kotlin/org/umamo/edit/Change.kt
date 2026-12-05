@@ -421,6 +421,20 @@ sealed interface DeformerChange : Change {
 	}
 
 	/**
+	 * Creates a bone over the selection (Create Bone): the bone is born standing straight up from its head, with one
+	 * keyform or keyed on an angle parameter made with it, and the wrapped items are re-parented under it, kept where
+	 * they rest.
+	 *
+	 * @property DeformerId id The new bone.
+	 * @property List<DrawableId> wrappedDrawables The drawables re-parented under it.
+	 * @property List<DeformerId> wrappedDeformers The deformers re-parented under it.
+	 */
+	data class CreateBone(val id: DeformerId, val wrappedDrawables: List<DrawableId>, val wrappedDeformers: List<DeformerId>) : DeformerChange {
+		override val undoability: Undoability = Undoability.Undoable
+		override val labelKey: String = "change.deformer.createBone"
+	}
+
+	/**
 	 * Gives warps a new lattice resolution typed as rows and columns: every grid cell and blend-shape form of each warp
 	 * is resampled onto the new grid, and the children are re-expressed so they rest where they rested whenever the
 	 * resample cannot keep the old map exactly.

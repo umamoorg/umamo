@@ -533,6 +533,42 @@ class CommandDispatchTest {
 	}
 
 	/**
+	 * Add opens its pie in Object mode alone.  A pick from it makes a bone over the selection, closes the pie, and puts
+	 * the operation strip in the area the pointer is over; Add Angle Parameter then applies to that bone and to no
+	 * drawable.
+	 */
+	@Test
+	fun addOpensItsPieAndCreateBoneMakesABoneOverTheSelection() {
+		val session = session(EditorMode.Object)
+		val overViewport = routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D))
+		val add = addCommands(session, overViewport, SessionAvailability(session))
+		val bones = boneCommands(session)
+		val angle = bones.first { command -> command.id == "bone.addAngleParameter" }
+
+		assertFalse(angle.isAvailable(), "a drawable takes no angle parameter")
+		add.run("object.add")
+		assertEquals(PieMenuKind.Add, session.activePieMenu.value)
+		add.run("deformer.createBone")
+
+		val boneId = DeformerId("Bone")
+		assertNull(session.activePieMenu.value, "the pick closes the pie")
+		assertEquals(boneId, session.model.value.drawables.single().parentDeformerId, "the selected art goes under the new bone")
+		assertEquals(SelectionTarget.Deformer(boneId), session.selection.value.active, "which is what is selected now")
+		assertEquals(viewportArea, session.adjustableOperation.value?.areaId, "its strip shows where the pointer is")
+
+		assertTrue(angle.isAvailable(), "the bone can take one")
+		bones.run("bone.addAngleParameter")
+		assertEquals(listOf(ParameterId("ParamAngleBone")), session.model.value.parameters.map { parameter -> parameter.id })
+
+		for (mode in listOf(EditorMode.Edit, EditorMode.Pose)) {
+			val elsewhere = session(mode)
+			assertEquals(mode, elsewhere.mode.value, "the case must really be in $mode")
+			val commands = addCommands(elsewhere, overViewport, SessionAvailability(elsewhere))
+			assertTrue(commands.none { command -> command.isAvailable() }, "nothing is added in $mode")
+		}
+	}
+
+	/**
 	 * Shift+S over a UV editor opens the UV snap pie in Object and Edit mode - its snaps move texture coordinates
 	 * in Edit mode and placed art tiles in Object mode - and no pie in Pose mode, where the UV editor is view-only.
 	 * Over a 2D viewport it opens the world snap pie in every mode.

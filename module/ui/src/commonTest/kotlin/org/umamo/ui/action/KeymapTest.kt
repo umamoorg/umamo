@@ -332,11 +332,29 @@ class KeymapTest {
 		}
 	}
 
-	/** Create Warp Deformer ships unbound in every preset; it lives on the context menus and the palette. */
+	/** Create Warp Deformer ships unbound in every preset; it lives on the Add pie, the context menus, and the palette. */
 	@Test
 	fun createWarpDeformerShipsUnbound() {
 		for (presetId in listOf("default", "blender", "cubism")) {
 			assertNull(Keymap.fromSpecs(keymapPresetSpecs(presetId)).chordFor("deformer.createWarp"), "unbound in $presetId")
+		}
+	}
+
+	/**
+	 * Add is on Shift+A in the default and blender presets and unbound in the cubism one; what it offers, Create Bone
+	 * and Add Angle Parameter included, has no chord of its own.
+	 */
+	@Test
+	fun addIsOnShiftAAndWhatItOffersShipsUnbound() {
+		for (presetId in listOf("default", "blender")) {
+			assertEquals(KeyChord(keyName = "KeyA", shift = true), Keymap.fromSpecs(keymapPresetSpecs(presetId)).chordFor("object.add"), "Shift+A in $presetId")
+		}
+
+		assertNull(Keymap.fromSpecs(keymapPresetSpecs("cubism")).chordFor("object.add"), "unbound in cubism")
+
+		for (presetId in listOf("default", "blender", "cubism")) {
+			assertNull(Keymap.fromSpecs(keymapPresetSpecs(presetId)).chordFor("deformer.createBone"), "Create Bone is unbound in $presetId")
+			assertNull(Keymap.fromSpecs(keymapPresetSpecs(presetId)).chordFor("bone.addAngleParameter"), "Add Angle Parameter is unbound in $presetId")
 		}
 	}
 }

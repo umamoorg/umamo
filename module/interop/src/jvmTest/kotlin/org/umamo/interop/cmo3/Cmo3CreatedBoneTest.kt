@@ -165,11 +165,10 @@ class Cmo3CreatedBoneTest {
 						geometryGrid =
 							KeyformGrid(
 								listOf(KeyformAxis(angleId, floatArrayOf(-45f, 0f, 45f))),
-								// The stored angle falls as the parameter rises, as the editor keys a bone's own parameter.
 								listOf(
-									KeyformCell(intArrayOf(0), RotationPivotForm(0f, -24f, 45f, 1f)),
+									KeyformCell(intArrayOf(0), RotationPivotForm(0f, -24f, -45f, 1f)),
 									KeyformCell(intArrayOf(1), RotationPivotForm(0f, -24f, 0f, 1f)),
-									KeyformCell(intArrayOf(2), RotationPivotForm(0f, -24f, -45f, 1f)),
+									KeyformCell(intArrayOf(2), RotationPivotForm(0f, -24f, 45f, 1f)),
 								),
 							),
 						length = 24f,
@@ -185,7 +184,7 @@ class Cmo3CreatedBoneTest {
 		val bone = assertIs<Deformer.Rotation>(reopened.deformers.single { deformer -> deformer.id == DeformerId("Bone") })
 
 		assertEquals(listOf(-45f, 0f, 45f), bone.geometryGrid!!.axes.single().keys.toList())
-		assertEquals(listOf(45f, 0f, -45f), bone.geometryGrid!!.cells.map { cell -> cell.form.angle })
+		assertEquals(listOf(-45f, 0f, 45f), bone.geometryGrid!!.cells.map { cell -> cell.form.angle })
 		assertEquals(Triple(-45f, 0f, 45f), reopened.parameters.single { parameter -> parameter.id == angleId }.let { parameter -> Triple(parameter.min, parameter.default, parameter.max) })
 	}
 }

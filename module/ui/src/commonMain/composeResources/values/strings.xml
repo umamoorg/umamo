@@ -597,6 +597,7 @@
 	<string name="history_bone_rotate">Rotate Bone Points</string>
 	<string name="history_lattice_subdivide">Subdivide Lattice</string>
 	<string name="history_deformer_create">Create Warp Deformer</string>
+	<string name="history_deformer_create_bone">Create Bone</string>
 	<string name="history_pose_move">Pose: Move Lattice Points</string>
 	<string name="history_pose_scale">Pose: Scale Lattice Points</string>
 	<string name="history_pose_rotate">Pose: Rotate Lattice Points</string>
@@ -763,6 +764,7 @@
 	<string name="notice_transform_only_drawables">Only drawables, warp deformers, and bones can be transformed.  Parts are not yet supported.</string>
 	<string name="notice_mode_pose_needs_deformer">Pose mode needs a deformer to pose.</string>
 	<string name="notice_pose_no_bone">Select a bone to pose.</string>
+	<string name="notice_bone_angle_parameter_skipped">Could not create an angle parameter for %1$d of the selected bones</string>
 	<string name="notice_transform_deformed">Can't transform while parameters are away from their defaults.  Reset all parameters first.</string>
 	<string name="notice_transform_under_unkeyed_pose">Can't transform under a deformer that holds an unkeyed pose.  Insert a key or clear the pose edits first.</string>
 	<string name="notice_unknown">Action unavailable.</string>
@@ -827,6 +829,9 @@
 	<string name="cmd_mesh_generate_quad">Generate Quad Mesh</string>
 	<string name="cmd_lattice_subdivide">Subdivide Lattice</string>
 	<string name="cmd_deformer_create_warp">Create Warp Deformer</string>
+	<string name="cmd_deformer_create_bone">Create Bone</string>
+	<string name="cmd_object_add">Add</string>
+	<string name="cmd_bone_add_angle_parameter">Add Angle Parameter</string>
 	<string name="cmd_mesh_merge_at_center">Merge at Center</string>
 	<string name="cmd_mesh_merge_at_first">Merge at First</string>
 	<string name="cmd_mesh_merge_at_last">Merge at Last</string>
@@ -1028,6 +1033,7 @@
 	<string name="pie_title_snap">Snap</string>
 	<string name="pie_title_uv_snap">UV Snap</string>
 	<string name="pie_title_merge">Merge</string>
+	<string name="pie_title_add">Add</string>
 	<string name="pie_title_insert_key">Insert Key</string>
 	<string name="pie_insert_key_lattice">Lattice</string>
 	<string name="pie_insert_key_opacity">Opacity</string>
@@ -1225,6 +1231,9 @@
 	<string name="lattice_options_rows">Rows</string>
 	<string name="rehome_options_keep_in_place">Keep in Place</string>
 	<string name="create_warp_options_margin">Margin</string>
+	<string name="create_bone_options_head_at">Head At</string>
+	<string name="create_bone_options_parameter">Create Parameter</string>
+	<string name="create_bone_head_at_selection_center">Selection Center</string>
 	<string name="lattice_options_columns">Columns</string>
 	<string name="lattice_options_row_splits">Row Splits</string>
 	<string name="lattice_options_column_splits">Column Splits</string>
@@ -1371,6 +1380,8 @@
 	<string name="create_warp_options_columns_description">How many cells the new warp has from left to right.</string>
 	<string name="create_warp_options_margin_description">The room between the selection and the new warp's edges, in percent of the selection's larger side.</string>
 	<string name="create_warp_options_quad_description">Whether the new warp bends each cell smoothly between its four corners rather than as two triangles.</string>
+	<string name="create_bone_options_head_at_description">Where to place the newly created bone, either centered on the drawable or at the 2D cursor.</string>
+	<string name="create_bone_options_parameter_description">Create a parameter for the bone that already has -45 to 45 keyed.</string>
 	<string name="rehome_options_keep_in_place_description">Keeps the item looking the same under its new parent, including its keyed motion.  When off, its values stay the same and it moves with the new parent.</string>
 	<string name="lattice_options_columns_description">The lattice's new cell count from left to right.</string>
 	<string name="lattice_options_row_splits_description">How many cells each row of cells is split into, top to bottom.</string>

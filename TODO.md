@@ -106,6 +106,7 @@
 	* New Icons (For myself to get/make.)
 	* Replace magnet from the cursor/selection menu.
 	* The Tabler icons on the toolbar are probably fine, but I will check what is available from the Blender icons.
+	* Add main menu to the right of Select with the existing context menu add commands.
 * Toolbar - Needs a pull tab.
 
 ## Mesh and Lattice
@@ -136,6 +137,7 @@
 	* Support renaming images.
 * Improvements
 	* Ability to have unplaced tiles.  For example, guide images don't need to be in the atlas, but any imported at the moment are forced into an atlas.
+	* Set custom texture size.  Right now it is automatic from the atlas packer, but there needs to be a way to manually set the page size.
 * Bugs
 	* When relinking EricaTamamo.psd in EricaTamamo.cmo3 it results in some layers getting fringe artifacts like what was experienced in the past.
 

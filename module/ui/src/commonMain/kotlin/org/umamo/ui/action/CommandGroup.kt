@@ -64,7 +64,9 @@ internal fun CommandListing.sectionIn(family: CommandFamily): CommandSection? {
  *   a command names its own.
  */
 enum class CommandTable(val keymapCategory: KeymapCategory) : CommandGroup {
+	Add(KeymapCategory.Deformers),
 	Atlas(KeymapCategory.Artwork),
+	Bone(KeymapCategory.Deformers),
 	Chrome(KeymapCategory.Help),
 	Display(KeymapCategory.Artwork),
 	Document(KeymapCategory.File),
@@ -162,6 +164,9 @@ enum class CommandFamily(
 
 	/** Which of the posed warps' tracks an insert keys. */
 	InsertKey(Res.string.pie_title_insert_key),
+
+	/** What Object mode adds over the selection: a bone, then a warp deformer. */
+	Add(Res.string.pie_title_add),
 
 	/** Inserting and deleting the key under the pointer: the pair every keyable row and lane offers. */
 	KeyformKey(Res.string.group_keyform_key),

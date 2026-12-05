@@ -330,6 +330,7 @@ private val DEFAULT_KEYMAP_SPECS: Map<String, String> =
 		"primary+KeyL" to "mesh.selectLinked",
 		"alt+KeyQ" to "edit.switchObjectUnderCursor",
 		"NumpadDecimal" to "view.frameSelected",
+		"shift+KeyA" to "object.add",
 		"shift+KeyD" to "mesh.duplicate",
 		"KeyM" to "mesh.merge",
 		"shift+KeyM" to "mesh.generateFromArt",
@@ -385,6 +386,7 @@ private val CUBISM_KEYMAP_SPECS: Map<String, String> =
 		"primary+Digit0" to "view.fit",
 		// Frame Selected joins the Ctrl+0 fit family (Cubism has no numpad-framing convention).
 		"primary+shift+Digit0" to "view.frameSelected",
+		"shift+KeyA" to "object.add",
 		"primary+Digit1" to "view.zoomActualSize",
 		"primary+Equals" to "view.zoomIn",
 		"primary+shift+Equals" to "view.zoomInCoarse",
@@ -446,6 +448,7 @@ private val BLENDER_KEYMAP_SPECS: Map<String, String> =
 		"primary+KeyL" to "mesh.selectLinked",
 		"alt+KeyQ" to "edit.switchObjectUnderCursor",
 		"NumpadDecimal" to "view.frameSelected",
+		"shift+KeyA" to "object.add",
 		"shift+KeyD" to "mesh.duplicate",
 		"KeyM" to "mesh.merge",
 		"shift+KeyM" to "mesh.generateFromArt",
