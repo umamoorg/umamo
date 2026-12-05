@@ -4,6 +4,7 @@ import org.umamo.edit.PoseBoneTestRig.late
 import org.umamo.edit.PoseBoneTestRig.spine
 import org.umamo.edit.PoseBoneTestRig.tip
 import org.umamo.edit.PoseLatticeTestRig.parameterP
+import org.umamo.edit.change.DeformerChange
 import org.umamo.edit.mesh.MergeTarget
 import org.umamo.edit.mesh.commitBoneRest
 import org.umamo.edit.mesh.connectSelectedVertices

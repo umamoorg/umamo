@@ -1,5 +1,8 @@
 package org.umamo.edit
 
+import org.umamo.edit.change.DeformerChange
+import org.umamo.edit.change.DrawableChange
+import org.umamo.edit.change.MeshChange
 import org.umamo.edit.structure.duplicateSelectedObjects
 import org.umamo.edit.transform.beginObjectOperator
 import org.umamo.runtime.model.BlendMode

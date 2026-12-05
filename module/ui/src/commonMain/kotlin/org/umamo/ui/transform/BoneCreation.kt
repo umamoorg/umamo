@@ -2,11 +2,11 @@ package org.umamo.ui.transform
 
 import org.umamo.edit.BoneBirth
 import org.umamo.edit.BoneHeadAt
-import org.umamo.edit.DeformerChange
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.change.DeformerChange
 import org.umamo.edit.keyform.withBoneAngleParameter
 import org.umamo.edit.structure.boneBirth
 import org.umamo.edit.structure.boneCreationParameters

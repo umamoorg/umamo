@@ -1,11 +1,11 @@
 package org.umamo.ui.transform
 
-import org.umamo.edit.Change
-import org.umamo.edit.DeformerChange
-import org.umamo.edit.DrawableChange
 import org.umamo.edit.EditorSession
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.booleanValue
+import org.umamo.edit.change.Change
+import org.umamo.edit.change.DeformerChange
+import org.umamo.edit.change.DrawableChange
 import org.umamo.edit.property.withDrawableParentDeformer
 import org.umamo.edit.structure.RehomeParameterKeys
 import org.umamo.edit.structure.deleteDeformer

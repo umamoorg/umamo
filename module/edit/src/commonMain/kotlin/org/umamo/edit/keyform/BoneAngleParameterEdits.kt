@@ -3,8 +3,8 @@ package org.umamo.edit.keyform
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.NoticePlacement
-import org.umamo.edit.ParameterChange
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.change.ParameterChange
 import org.umamo.edit.parameter.freshParameterId
 import org.umamo.edit.parameter.withParameterCreated
 import org.umamo.runtime.keyform.withAxisSeeded

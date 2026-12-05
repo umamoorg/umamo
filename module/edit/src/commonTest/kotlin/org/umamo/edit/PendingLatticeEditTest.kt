@@ -5,6 +5,8 @@ import org.umamo.edit.PoseLatticeTestRig.parameterP
 import org.umamo.edit.PoseLatticeTestRig.posing
 import org.umamo.edit.PoseLatticeTestRig.second
 import org.umamo.edit.PoseLatticeTestRig.shaped
+import org.umamo.edit.change.DeformerChange
+import org.umamo.edit.change.ParameterChange
 import org.umamo.edit.keyform.warpGridLatticeAt
 import org.umamo.runtime.keyform.withLatticeShifted
 import org.umamo.runtime.model.Deformer

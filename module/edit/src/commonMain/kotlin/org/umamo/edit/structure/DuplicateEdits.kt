@@ -3,7 +3,6 @@ package org.umamo.edit.structure
 import org.umamo.edit.ActiveMeshElement
 import org.umamo.edit.BONE_HEAD_VERTEX
 import org.umamo.edit.BONE_TAIL_VERTEX
-import org.umamo.edit.DrawableChange
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshElement
@@ -12,6 +11,7 @@ import org.umamo.edit.MeshSelection
 import org.umamo.edit.NoticePlacement
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.change.DrawableChange
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
