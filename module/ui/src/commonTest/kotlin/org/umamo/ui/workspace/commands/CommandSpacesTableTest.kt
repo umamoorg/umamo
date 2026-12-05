@@ -81,6 +81,7 @@ class CommandSpacesTableTest {
 				"uv.page.followSelection" to uvEditor,
 				"uv.pinPlacement" to uvEditor,
 				"uv.unpinPlacement" to uvEditor,
+				"mesh.extrude" to viewport,
 				"mesh.rip" to viewport,
 				"mesh.vertexSlide" to viewport,
 				"keyform.insert" to keyableSurfaces,

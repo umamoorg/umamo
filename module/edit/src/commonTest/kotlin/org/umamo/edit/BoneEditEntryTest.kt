@@ -199,6 +199,7 @@ class BoneEditEntryTest {
 		assertEquals("notice.edit.boneTopologyFixed", session.notice.value?.messageKey)
 	}
 
+	/** A bone's two points cannot be merged or connected; it is added to by an extrude or a whole-bone duplicate. */
 	@Test
 	fun topologyCommandsRefuseOnABone() {
 		val session = tabInto(listOf(bone(spine)))
@@ -206,7 +207,6 @@ class BoneEditEntryTest {
 		val before = session.model.value
 		val commands =
 			listOf<(EditorSession) -> Unit>(
-				{ edited -> edited.duplicateSelectedElements() },
 				{ edited -> edited.mergeSelectedVertices(MergeTarget.AtCenter) },
 				{ edited -> edited.connectSelectedVertices() },
 			)

@@ -7,13 +7,15 @@ import org.umamo.runtime.model.PuppetModel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
  * Pins [History.amendTop], the primitive behind adjusting the last operation: it rewrites the live
  * step in place without growing the stack or moving the cursor, refuses while a redo branch exists,
- * and works at the oldest entry under a cap of one.
+ * and works at the oldest entry under a cap of one.  And [History.dropTop], which takes the live step back with
+ * nothing kept to redo, for the step it is given and no other.
  */
 class HistoryAmendTest {
 	private val part = Part(PartId("a"), "A", children = emptyList())
@@ -79,5 +81,43 @@ class HistoryAmendTest {
 		assertEquals("first-adjusted", liveName(history))
 		assertEquals(1, history.steps.size)
 		assertFalse(history.canUndo, "no base survives in the stack - the record holds it instead")
+	}
+
+	/** Dropping the live step removes it outright: the stack is a step shorter and holds nothing to redo. */
+	@Test
+	fun droppingTheLiveStepLeavesNothingToRedo() {
+		val history = History(snapshot("seed"))
+		history.push(snapshot("first"), rename("first"))
+		val second = rename("second")
+		history.push(snapshot("second"), second)
+
+		val restored = history.dropTop(second)
+
+		assertEquals("first", restored?.model?.parts?.first()?.name, "the state before the dropped step")
+		assertEquals(2, history.steps.size, "the step is gone from the stack")
+		assertEquals(1, history.cursorIndex)
+		assertFalse(history.canRedo, "with nothing kept to redo")
+		assertEquals("first", liveName(history))
+	}
+
+	/** A drop names the step it means: another step's change, a step under a redo branch, and the only entry all refuse. */
+	@Test
+	fun aDropRefusesAnyStepButTheLiveOneItNames() {
+		val history = History(snapshot("seed"))
+		val first = rename("first")
+		history.push(snapshot("first"), first)
+		val second = rename("second")
+		history.push(snapshot("second"), second)
+
+		assertNull(history.dropTop(first), "the live step is another change's")
+		assertNull(history.dropTop(rename("second")), "an equal change is not the same step")
+		history.undo()
+		assertNull(history.dropTop(first), "a redo branch sits above it")
+		assertEquals(3, history.steps.size, "nothing was removed")
+
+		val capped = History(snapshot("seed"), initialLimit = 1)
+		val only = rename("only")
+		capped.push(snapshot("only"), only)
+		assertNull(capped.dropTop(only), "under a cap of one there is no entry to go back to")
 	}
 }

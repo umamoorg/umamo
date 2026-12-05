@@ -246,6 +246,7 @@ class CommandTableOrderTest {
 				"uv.pinPlacement",
 				"uv.unpinPlacement",
 				"mesh.duplicate",
+				"mesh.extrude",
 				"mesh.merge",
 				"mesh.merge.atCenter",
 				"mesh.merge.atFirst",

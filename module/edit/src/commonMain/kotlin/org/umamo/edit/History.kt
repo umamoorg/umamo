@@ -200,6 +200,26 @@ class History(
 	}
 
 	/**
+	 * Removes the live entry outright and moves back to the one before it, when the live entry is the step [change]
+	 * produced, nothing sits above it, and an entry sits below.  Unlike [undo] it keeps nothing to redo: the step is
+	 * taken back as though it had never been recorded, which is what a step that came to nothing is owed.
+	 *
+	 * @param Change change The change the live entry must be of, by identity.
+	 * @return EditorSnapshot? The state to restore, or null when the live entry is another step's, a redo branch
+	 *   exists, or it is the stack's only entry.
+	 */
+	fun dropTop(change: Change): EditorSnapshot? {
+		if (canRedo || cursor == 0 || entries[cursor].change !== change) {
+			return null
+		}
+
+		entries.removeAt(cursor)
+		cursor--
+
+		return current
+	}
+
+	/**
 	 * Drops the oldest entries until the stack fits [limit], stopping at the live step so the current state
 	 * and its redo branch are never discarded - which makes a lowered cap safe on a stack whose cursor sits
 	 * mid-history: it frees what it can at once and sheds the rest on later pushes.

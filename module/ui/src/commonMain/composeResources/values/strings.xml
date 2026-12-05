@@ -595,6 +595,7 @@
 	<string name="history_bone_move">Move Bone Points</string>
 	<string name="history_bone_scale">Scale Bone Points</string>
 	<string name="history_bone_rotate">Rotate Bone Points</string>
+	<string name="history_bone_extrude">Extrude Bone</string>
 	<string name="history_lattice_subdivide">Subdivide Lattice</string>
 	<string name="history_deformer_create">Create Warp Deformer</string>
 	<string name="history_deformer_create_bone">Create Bone</string>
@@ -743,6 +744,7 @@
 	<string name="status_bind_visibility">Visibility</string>
 	<string name="status_bind_grab">Grab</string>
 	<string name="status_bind_scale">Scale</string>
+	<string name="status_bind_extrude">Extrude</string>
 	<string name="status_bind_rotate">Rotate</string>
 	<string name="status_bind_insert_key">Insert Key</string>
 	<string name="status_bind_delete_key">Delete Key</string>
@@ -824,6 +826,7 @@
 
 	<!-- Topology operators (Shift+D / M / V / J), their history labels, and their refusal notices. -->
 	<string name="cmd_mesh_duplicate">Duplicate</string>
+	<string name="cmd_mesh_extrude">Extrude</string>
 	<string name="cmd_mesh_merge">Merge Vertices</string>
 	<string name="cmd_mesh_generate_from_art">Generate Mesh from Art</string>
 	<string name="cmd_mesh_generate_quad">Generate Quad Mesh</string>
@@ -926,7 +929,8 @@
 	<string name="notice_edit_no_editable_geometry">Nothing to edit, every selected drawable is hidden by a parent.</string>
 	<string name="notice_edit_bone_has_no_pivot">This bone has no pivot to edit.</string>
 	<string name="notice_edit_bone_hidden_at_rest">This bone is not drawn at the default pose, so it cannot be edited.</string>
-	<string name="notice_edit_bone_topology_fixed">A bone's head and tail can be moved, but not added to, merged, connected, or slid.</string>
+	<string name="notice_edit_bone_topology_fixed">A bone's head and tail can't be merged, connected, ripped, or slid.</string>
+	<string name="notice_edit_bone_duplicate_needs_whole">Select a bone's head and tail to duplicate it.</string>
 	<string name="notice_edit_bone_children_moved">%1$d object(s) under the edited bone could not be kept in place, so their art has moved.</string>
 	<string name="notice_edit_warp_has_no_lattice">This warp deformer has no lattice to edit.</string>
 	<string name="notice_edit_warp_hidden_at_rest">This warp deformer is not drawn at the default pose, so its lattice cannot be edited.</string>

@@ -75,6 +75,7 @@ internal fun changeLabel(labelKey: String?): String =
 		"change.bone.move" -> stringResource(Res.string.history_bone_move)
 		"change.bone.scale" -> stringResource(Res.string.history_bone_scale)
 		"change.bone.rotate" -> stringResource(Res.string.history_bone_rotate)
+		"change.bone.extrude" -> stringResource(Res.string.history_bone_extrude)
 		"change.pose.bone.move" -> stringResource(Res.string.history_pose_bone_move)
 		"change.pose.bone.scale" -> stringResource(Res.string.history_pose_bone_scale)
 		"change.pose.bone.rotate" -> stringResource(Res.string.history_pose_bone_rotate)

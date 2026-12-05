@@ -93,6 +93,21 @@ internal class ToolLatches : SessionToolLatches {
 		private set
 
 	/**
+	 * What to do if the running mesh operator ends with no step recorded since it latched, or null when nothing rides on
+	 * it.  A gesture that finishes an edit begun just before it (an extrude's move) sets this: with no move recorded
+	 * the edit came to nothing, and is taken back.  Reset whenever a step is recorded or the operator ends.
+	 */
+	private var unmovedMeshOperatorEnd: (() -> Unit)? = null
+
+	/** Whether the running mesh operator finishes an edit that is taken back if the operator records nothing. */
+	val meshOperatorAwaitsMove: Boolean get() = unmovedMeshOperatorEnd != null
+
+	/** Marks a step as recorded: whatever the running mesh operator was waiting on has landed, or is the history's now. */
+	fun stepRecorded() {
+		unmovedMeshOperatorEnd = null
+	}
+
+	/**
 	 * Clears the mutually-exclusive transient tool latches - the modal mesh / object / UV operators and
 	 * the armed select tool - plus the optional extras the caller names.  Every site that latches a tool,
 	 * switches mode, or restores a snapshot funnels through here so the mutual-exclusion story lives in
@@ -110,6 +125,9 @@ internal class ToolLatches : SessionToolLatches {
 		clearAxisConstraint: Boolean = false,
 		clearViewportGesture: Boolean = false,
 	) {
+		// Taken before anything clears, so what it runs sees the latches already down and cannot run twice.
+		val unmovedEnd = unmovedMeshOperatorEnd
+		unmovedMeshOperatorEnd = null
 		mutableActiveMeshOperator.value = null
 		activeMeshOperatorSuppressesProportional = false
 		activeMeshOperatorRotatesInDepth = false
@@ -128,6 +146,8 @@ internal class ToolLatches : SessionToolLatches {
 		if (clearViewportGesture) {
 			mutableViewportGestureActive.value = false
 		}
+
+		unmovedEnd?.invoke()
 	}
 
 	/**
@@ -140,20 +160,39 @@ internal class ToolLatches : SessionToolLatches {
 	 * @param String areaId The initiating viewport's area id (only its overlay drives the gesture).
 	 * @param Boolean suppressProportional True to ignore proportional editing for this gesture.
 	 * @param Boolean rotatesInDepth True when a Rotate may turn about X or Z (Pose mode); ignored for the others.
+	 * @param Function? onUnmoved What to do if the operator ends with no step recorded since this latch, or null when
+	 *   nothing rides on it (see [meshOperatorAwaitsMove]).
 	 */
-	fun latchMeshOperator(kind: MeshOperatorKind, areaId: String, suppressProportional: Boolean, rotatesInDepth: Boolean = false) {
+	fun latchMeshOperator(
+		kind: MeshOperatorKind,
+		areaId: String,
+		suppressProportional: Boolean,
+		rotatesInDepth: Boolean = false,
+		onUnmoved: (() -> Unit)? = null,
+	) {
+		// Another mesh operator latched while one runs (G, then R) carries the same gesture on, so what that gesture
+		// was waiting on waits on this one.
+		val carried = unmovedMeshOperatorEnd.takeIf { mutableActiveMeshOperator.value != null }
+		unmovedMeshOperatorEnd = null
 		clearTransient(clearZoomRegion = true, clearAxisConstraint = true)
 		activeMeshOperatorSuppressesProportional = suppressProportional
 		activeMeshOperatorRotatesInDepth = rotatesInDepth && kind == MeshOperatorKind.Rotate
+		unmovedMeshOperatorEnd = onUnmoved ?: carried
 		mutableActiveMeshOperator.value = ActiveOperator(kind, areaId)
 	}
 
-	/** Clears the active modal mesh operator (confirm or cancel), dropping the axis lock with it. */
+	/**
+	 * Clears the active modal mesh operator (confirm or cancel), dropping the axis lock with it.  An operator that ends
+	 * here with what it was waiting on never recorded takes that edit back ([meshOperatorAwaitsMove]).
+	 */
 	override fun clearMeshOperator() {
+		val unmovedEnd = unmovedMeshOperatorEnd
+		unmovedMeshOperatorEnd = null
 		mutableActiveMeshOperator.value = null
 		mutableAxisConstraint.value = null
 		activeMeshOperatorSuppressesProportional = false
 		activeMeshOperatorRotatesInDepth = false
+		unmovedEnd?.invoke()
 	}
 
 	/**

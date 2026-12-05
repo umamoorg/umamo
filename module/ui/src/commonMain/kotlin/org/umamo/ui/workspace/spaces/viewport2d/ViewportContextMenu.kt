@@ -68,6 +68,7 @@ private val EDIT_ROWS =
 		CommandMenuRow.Family(CommandFamily.MergeTarget, openerId = "mesh.merge"),
 		CommandMenuRow.Single("mesh.connect"),
 		CommandMenuRow.Single("mesh.duplicate"),
+		CommandMenuRow.Single("mesh.extrude"),
 		CommandMenuRow.Separator,
 		selectSubmenu(listOf(CommandMenuRow.Single("mesh.selectLinked"))),
 		CommandMenuRow.Separator,

@@ -332,6 +332,7 @@ private val DEFAULT_KEYMAP_SPECS: Map<String, String> =
 		"NumpadDecimal" to "view.frameSelected",
 		"shift+KeyA" to "object.add",
 		"shift+KeyD" to "mesh.duplicate",
+		"KeyE" to "mesh.extrude",
 		"KeyM" to "mesh.merge",
 		"shift+KeyM" to "mesh.generateFromArt",
 		"KeyV" to "mesh.rip",
@@ -382,6 +383,7 @@ private val CUBISM_KEYMAP_SPECS: Map<String, String> =
 		"KeyI" to "keyform.insert",
 		"alt+KeyI" to "keyform.delete",
 		"KeyK" to "keyform.insertPie",
+		"KeyE" to "mesh.extrude",
 		"primary+Comma" to "edit.preferences",
 		"primary+Digit0" to "view.fit",
 		// Frame Selected joins the Ctrl+0 fit family (Cubism has no numpad-framing convention).
@@ -450,6 +452,7 @@ private val BLENDER_KEYMAP_SPECS: Map<String, String> =
 		"NumpadDecimal" to "view.frameSelected",
 		"shift+KeyA" to "object.add",
 		"shift+KeyD" to "mesh.duplicate",
+		"KeyE" to "mesh.extrude",
 		"KeyM" to "mesh.merge",
 		"shift+KeyM" to "mesh.generateFromArt",
 		"KeyV" to "mesh.rip",

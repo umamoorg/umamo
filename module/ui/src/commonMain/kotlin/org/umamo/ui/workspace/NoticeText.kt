@@ -57,6 +57,7 @@ fun noticeText(messageKey: String, arguments: List<String> = emptyList()): Strin
 		"notice.edit.boneHasNoPivot" -> stringResource(Res.string.notice_edit_bone_has_no_pivot)
 		"notice.edit.boneHiddenAtRest" -> stringResource(Res.string.notice_edit_bone_hidden_at_rest)
 		"notice.edit.boneTopologyFixed" -> stringResource(Res.string.notice_edit_bone_topology_fixed)
+		"notice.edit.boneDuplicateNeedsWhole" -> stringResource(Res.string.notice_edit_bone_duplicate_needs_whole)
 		"notice.edit.boneChildrenMoved" -> stringResource(Res.string.notice_edit_bone_children_moved, *countArguments(arguments, 1))
 		"notice.edit.warpHasNoLattice" -> stringResource(Res.string.notice_edit_warp_has_no_lattice)
 		"notice.edit.warpHiddenAtRest" -> stringResource(Res.string.notice_edit_warp_hidden_at_rest)
