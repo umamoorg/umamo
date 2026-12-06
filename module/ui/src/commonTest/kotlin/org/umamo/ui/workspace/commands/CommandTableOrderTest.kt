@@ -179,6 +179,7 @@ class CommandTableOrderTest {
 				latticeCommands(null, routing, availability) +
 				addCommands(null, routing, availability) +
 				boneCommands(null) +
+				structureCommands(null, routing) +
 				proportionalCommands(null, availability) +
 				displayCommands(null, availability) +
 				atlasCommands(availability, routing, null)
@@ -261,6 +262,9 @@ class CommandTableOrderTest {
 				"deformer.createBone",
 				"deformer.createWarp",
 				"bone.addAngleParameter",
+				"object.delete",
+				"object.setParent",
+				"object.clearParent",
 				"mesh.proportional.toggle",
 				"mesh.proportional.connectedToggle",
 				"mesh.proportional.falloff.smooth",

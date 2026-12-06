@@ -612,6 +612,76 @@ class CommandDispatchTest {
 	}
 
 	/**
+	 * Set Parent needs a deformer as the active item with something else selected to go under it, Clear Parent a
+	 * selected item that has a parent, and Delete an Object-mode selection.  Each is one history step, and a re-parent
+	 * puts its strip in the area the pointer is over.
+	 */
+	@Test
+	fun theStructureCommandsFollowTheObjectSelection() {
+		val session = session(EditorMode.Object)
+		val commands = structureCommands(session, routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D)))
+		val setParent = commands.first { command -> command.id == "object.setParent" }
+		val clearParent = commands.first { command -> command.id == "object.clearParent" }
+		val delete = commands.first { command -> command.id == "object.delete" }
+		val art = SelectionTarget.Drawable(DrawableId("a"))
+		val warp = SelectionTarget.Deformer(DeformerId("w"))
+
+		assertFalse(setParent.isAvailable(), "a drawable is no parent, and nothing else is selected")
+		assertFalse(clearParent.isAvailable(), "the art has no parent to leave")
+		assertTrue(delete.isAvailable())
+
+		session.setSelection(Selection(setOf(art, warp), art))
+		assertFalse(setParent.isAvailable(), "the active item is the parent, and the active item is the art")
+
+		session.setSelection(Selection(setOf(art, warp), warp))
+		assertTrue(setParent.isAvailable())
+		val stepsBefore = session.historyView.value.steps.size
+		commands.run("object.setParent")
+
+		assertEquals(DeformerId("w"), session.model.value.drawables.single().parentDeformerId)
+		assertEquals(stepsBefore + 1, session.historyView.value.steps.size, "one step")
+		assertEquals(viewportArea, session.adjustableOperation.value?.areaId, "its strip shows where the pointer is")
+		assertFalse(setParent.isAvailable(), "the art is already there, so there is nothing left to move")
+
+		assertTrue(clearParent.isAvailable(), "the art has a parent now")
+		commands.run("object.clearParent")
+
+		assertNull(session.model.value.drawables.single().parentDeformerId)
+		assertEquals(stepsBefore + 2, session.historyView.value.steps.size, "one step")
+		assertFalse(clearParent.isAvailable(), "and nothing selected has one any more")
+
+		commands.run("object.delete")
+
+		assertTrue(session.model.value.drawables.isEmpty() && session.model.value.deformers.isEmpty(), "Delete takes the whole selection")
+		assertEquals(stepsBefore + 3, session.historyView.value.steps.size, "in one step")
+		assertTrue(session.selection.value.isEmpty, "and nothing deleted stays selected")
+		assertFalse(delete.isAvailable(), "with nothing selected there is nothing to delete")
+
+		// The other modes offer none of the three, over a selection Object mode offers each of them for: the art beside
+		// the warp, and then the art under it.
+		for (mode in listOf(EditorMode.Edit, EditorMode.Pose)) {
+			for (parented in listOf(false, true)) {
+				val elsewhere = session(EditorMode.Object)
+				val elsewhereCommands = structureCommands(elsewhere, routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D)))
+				elsewhere.setSelection(Selection(setOf(art, warp), warp))
+
+				if (parented) {
+					elsewhereCommands.run("object.setParent")
+				}
+
+				val offered = elsewhereCommands.filter { command -> command.isAvailable() }.map { command -> command.id }
+				assertEquals(listOf("object.delete", if (parented) "object.clearParent" else "object.setParent"), offered, "Object mode offers them")
+				elsewhere.setSelection(Selection(setOf(art, warp), art))
+				elsewhere.setMode(mode)
+				assertEquals(mode, elsewhere.mode.value, "the case must really be in $mode")
+				elsewhere.setSelection(Selection(setOf(art, warp), warp))
+
+				assertTrue(elsewhereCommands.none { command -> command.isAvailable() }, "the structure commands are Object mode's, not $mode's")
+			}
+		}
+	}
+
+	/**
 	 * Shift+S over a UV editor opens the UV snap pie in Object and Edit mode - its snaps move texture coordinates
 	 * in Edit mode and placed art tiles in Object mode - and no pie in Pose mode, where the UV editor is view-only.
 	 * Over a 2D viewport it opens the world snap pie in every mode.

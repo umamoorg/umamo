@@ -45,6 +45,9 @@ private fun selectSubmenu(extraRows: List<CommandMenuRow>): CommandMenuRow =
 private val OBJECT_ROWS =
 	listOf(
 		CommandMenuRow.Single("mesh.duplicate"),
+		CommandMenuRow.Single("object.delete"),
+		CommandMenuRow.Family(CommandFamily.Parent),
+		CommandMenuRow.Separator,
 		CommandMenuRow.Single("object.toggleVisibility"),
 		CommandMenuRow.Single("object.hideUnselected"),
 		CommandMenuRow.Single("object.unhideAll"),

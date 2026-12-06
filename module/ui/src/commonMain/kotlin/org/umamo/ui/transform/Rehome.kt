@@ -1,24 +1,32 @@
 package org.umamo.ui.transform
 
 import org.umamo.edit.EditorSession
+import org.umamo.edit.NoticePlacement
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.booleanValue
 import org.umamo.edit.change.Change
 import org.umamo.edit.change.DeformerChange
 import org.umamo.edit.change.DrawableChange
+import org.umamo.edit.change.RelationChange
 import org.umamo.edit.property.withDrawableParentDeformer
+import org.umamo.edit.structure.ParentingTargets
 import org.umamo.edit.structure.RehomeParameterKeys
+import org.umamo.edit.structure.commitObjectDelete
 import org.umamo.edit.structure.deleteDeformer
 import org.umamo.edit.structure.deleteTarget
+import org.umamo.edit.structure.deletionTargets
 import org.umamo.edit.structure.moveDeformer
 import org.umamo.edit.structure.rehomeParameters
+import org.umamo.edit.structure.withDeformerDeleted
 import org.umamo.edit.structure.withDeformerMoved
+import org.umamo.edit.structure.withDrawablesDeleted
 import org.umamo.render.ChildrenRehomed
 import org.umamo.render.RehomedChildren
 import org.umamo.render.childrenRehomed
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.deformerChain
 import org.umamo.storage.UmamoLog
 
 /*
@@ -143,6 +151,72 @@ internal fun EditorSession.deleteTargetKeepingRest(target: SelectionTarget, casc
 	var rehome: ChildrenRehomed? = null
 	deleteDeformer(target.id) { unwrapped -> childrenRehomed(before, unwrapped, children).also { kept -> rehome = kept }.model }
 	rehome?.let { kept -> reportRehome(before, kept, "deleted ${target.id.raw}") }
+}
+
+/**
+ * Deletes what the session's selection holds of drawables, warps, and bones as ONE undo step
+ * ([EditorSession.deletionTargets]).  A deleted deformer's direct children fall to its parent kept where they rest,
+ * keyed motion included, as when one is deleted from its Outliner row.  The deformers go one at a time, the deepest
+ * first, so everything that is re-expressed is something that stays.  A child that cannot be kept still falls, and a
+ * notice and the log say how many moved.
+ *
+ * @return Boolean True when a step was recorded.
+ */
+internal fun EditorSession.deleteSelectionKeepingRest(): Boolean {
+	val targets = deletionTargets() ?: return false
+	val before = model.value
+	val deletedDrawables = targets.drawableIds.toSet()
+	val unconvertedDrawables = LinkedHashSet<DrawableId>()
+	val unconvertedDeformers = LinkedHashSet<DeformerId>()
+	var current = before
+
+	// The deepest first, by depth and not by the list's order, which a re-parented deformer is at the end of.  Whatever
+	// a deformer still carries at its turn is then staying, so nothing that is going away is re-expressed or counted
+	// among what could not be kept, and nothing that stays is measured through a deformer that could not be.
+	for (deformerId in targets.deformerIds.sortedByDescending { deformerId -> before.deformerChain(deformerId).size }) {
+		// A drawable that is itself about to be deleted is not worth keeping in place.
+		val children =
+			RehomedChildren(
+				drawables = current.drawables.filter { drawable -> drawable.parentDeformerId == deformerId && drawable.mesh != null && drawable.id !in deletedDrawables }.map { drawable -> drawable.id },
+				deformers = current.deformers.filter { deformer -> deformer.parent == deformerId }.map { deformer -> deformer.id },
+			)
+		val kept = childrenRehomed(current, current.withDeformerDeleted(deformerId, emptyMap()), children)
+		unconvertedDrawables.addAll(kept.unconvertedDrawables)
+		unconvertedDeformers.addAll(kept.unconvertedDeformers)
+		current = kept.model
+	}
+
+	current = current.withDrawablesDeleted(deletedDrawables)
+
+	if (!commitObjectDelete(DrawableChange.DeleteObjects(targets.drawableIds, targets.deformerIds), current)) {
+		return false
+	}
+
+	reportRehome(before, ChildrenRehomed(current, unconvertedDrawables.toList(), unconvertedDeformers.toList()), "deleted ${targets.deformerIds.size} deformer(s) and ${targets.drawableIds.size} drawable(s)")
+
+	return true
+}
+
+/**
+ * Puts the objects of [targets] under the parent it names, or at the root for none, as one undo step, each kept where
+ * it rests with everything under it, and registers the step on the operation strip in [areaId] with Keep in Place.
+ * Says near the cursor how many deformers were held back because the new parent sits inside them; with nothing else
+ * to move that is all it does, and no step is recorded.
+ *
+ * @param ParentingTargets targets What moves, and where to ([EditorSession.setParentTargets],
+ *   [EditorSession.clearParentTargets]).
+ * @param String? areaId The area the strip should show in, or null for nowhere.
+ */
+internal fun EditorSession.setParentKeepingRest(targets: ParentingTargets, areaId: String?) {
+	rehomeAdjustable(RelationChange.SetParent(targets.parentId, targets.targets), RehomedChildren(targets.drawableIds, targets.deformerIds), areaId) { base ->
+		val withDrawables = targets.drawableIds.fold(base) { bound, drawableId -> bound.withDrawableParentDeformer(drawableId, targets.parentId, localPositions = null) }
+
+		targets.deformerIds.fold(withDrawables) { moved, deformerId -> moved.withDeformerMoved(deformerId, targets.parentId, null) }
+	}
+
+	if (targets.heldBack > 0) {
+		emitNotice("notice.parent.heldBack", NoticePlacement.NearCursor, listOf(targets.heldBack.toString()))
+	}
 }
 
 /**

@@ -256,6 +256,7 @@ private fun shellCommandTableFunctions(session: EditorSession? = null): List<Lis
 		latticeCommands(session, routing, availability),
 		addCommands(session, routing, availability),
 		boneCommands(session),
+		structureCommands(session, routing),
 		proportionalCommands(session, availability),
 		displayCommands(session, availability),
 		atlasCommands(availability, routing, null),

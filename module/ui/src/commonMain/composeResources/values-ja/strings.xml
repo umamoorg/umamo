@@ -132,6 +132,7 @@
 	<string name="menu_preferences">設定…</string>
 
 	<string name="menu_select">選択</string>
+	<string name="menu_parent">親</string>
 	<string name="menu_select_all_of_type">種類ですべて選択</string>
 	<string name="menu_invert_selection_of_type">種類で選択を反転</string>
 	<string name="menu_select_kind_parts">パーツ</string>
@@ -413,6 +414,9 @@
 	<string name="cmd_adjust_last_operation">直前の操作を調整</string>
 	<string name="cmd_toggle_visibility">表示の切り替え</string>
 	<string name="cmd_hide_unselected">選択以外を非表示</string>
+	<string name="cmd_object_delete">削除</string>
+	<string name="cmd_object_set_parent">親を設定</string>
+	<string name="cmd_object_clear_parent">親を解除</string>
 	<string name="cmd_unhide_all">すべて再表示</string>
 
 	<string name="cmd_command_palette">コマンドパレット</string>
@@ -442,6 +446,8 @@
 	<string name="history_visibility_hide_unselected">選択以外を非表示</string>
 	<string name="history_visibility_unhide_all">すべて再表示</string>
 	<string name="history_relation_copy_to_selected">リレーションを選択項目にコピー</string>
+	<string name="history_relation_set_parent">親を設定</string>
+	<string name="history_relation_clear_parent">親を解除</string>
 	<string name="history_deformer_rename">デフォーマ名を変更</string>
 	<string name="history_deformer_selectable">デフォーマの選択可否を切り替え</string>
 	<string name="history_deformer_move">デフォーマを移動</string>
@@ -499,6 +505,7 @@
 	<string name="history_object_scale">オブジェクトを拡縮</string>
 	<string name="history_object_rotate">オブジェクトを回転</string>
 	<string name="history_object_duplicate">オブジェクトを複製</string>
+	<string name="history_object_delete">オブジェクトを削除</string>
 	<string name="history_mesh_select">メッシュ要素を選択</string>
 	<string name="history_mesh_select_mode">選択モード変更</string>
 	<string name="history_part_delete">パーツを削除</string>
@@ -893,6 +900,7 @@
 	<string name="notice_depth_surface_sphere">面: 球面</string>
 	<string name="notice_reparent_place_not_kept">%1$s を新しい親に移動しましたが、位置を保てませんでした。新しいデフォーマでは、その位置を変換できませんでした。</string>
 	<string name="notice_reparent_places_not_kept">%1$d 個のオブジェクトを新しい親に移動しましたが、位置を保てませんでした。新しいデフォーマでは、それらの位置を変換できませんでした。</string>
+	<string name="notice_parent_held_back">選択した %1$d 個のデフォーマをスキップしました。新しい親がその内側にあるため、その下には移動できません。</string>
 	<string name="notice_relation_copy_skipped">選択した %1$d 個のオブジェクトをスキップしました。このリレーションを設定できません。</string>
 
 	<string name="pie_title_pivot">ピボットポイント</string>

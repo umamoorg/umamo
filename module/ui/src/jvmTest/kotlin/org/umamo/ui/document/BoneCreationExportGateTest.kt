@@ -14,6 +14,8 @@ import org.umamo.edit.MeshElement
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.mesh.extrudeBones
+import org.umamo.edit.structure.clearParentTargets
+import org.umamo.edit.structure.setParentTargets
 import org.umamo.format.cmo3.Cmo3
 import org.umamo.format.cmo3.caff.CaffArchive
 import org.umamo.format.cmo3.caff.CaffCodec
@@ -32,11 +34,14 @@ import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.boneId
 import org.umamo.runtime.model.deformerChain
+import org.umamo.runtime.model.deformerSelfAndDescendants
 import org.umamo.testkit.skipTest
 import org.umamo.ui.transform.boneRestOf
 import org.umamo.ui.transform.captureDrawableWorlds
 import org.umamo.ui.transform.commitBoneRestEdit
 import org.umamo.ui.transform.createBoneAdjustable
+import org.umamo.ui.transform.deleteSelectionKeepingRest
+import org.umamo.ui.transform.setParentKeepingRest
 import org.umamo.ui.viewport.AtlasPageBinding
 import java.io.File
 import java.nio.file.Files
@@ -53,10 +58,13 @@ import kotlin.test.assertTrue
  * a runtime loads.  One bone is created with its angle parameter over keyed drawables and a child warp inside the warp
  * they share, and stands straight up there with the art where it rested; a second is created with nothing selected,
  * on the 2D cursor at the root, with its one keyform; and a chain of two is extruded from that one's tail, each bone
- * starting on the tail before it and ending where it was pulled.  The export reopens with every bone, the wrapped
- * warp, and the art where the session has them at rest and at every parameter's extremes, the new parameter's
- * included, and writes every rotation deformer with the editor's bone UI flag; the UMA round trip carries the same;
- * and the MOC3 carries every bone and rests the wrapped art where the session does.  The CMO3 is written to build/bone-create for
+ * starting on the tail before it and ending where it was pulled.  The chain is then re-nested each way and thinned
+ * with the art and every bone left where it rested: a warp goes under a bone, the chain's middle bone is deleted, the
+ * chain goes into a warp, the keyed bone goes under the chain's last bone, and one drawable goes to the root.  The
+ * export reopens with every bone and warp nested as the session has them, and with the bones, the warps under them,
+ * and the art where the session has them at rest and at every parameter's extremes, the new parameter's included, and
+ * writes every rotation deformer with the editor's bone UI flag; the UMA round trip carries the same; and the MOC3
+ * carries every bone and rests the art where the session does.  The CMO3 is written to build/bone-create for
  * Cmo3ShapeGateTest and the official editor.
  *
  * Skips without the corpus sample.
@@ -141,8 +149,47 @@ class BoneCreationExportGateTest {
 			session.setMode(EditorMode.Object)
 			assertStayed(beforeLone, session.model.value, wrappedArt, "extrude a chain")
 
+			// The chain re-nested each way and thinned, as Set Parent, Clear Parent, and Delete do it.  A warp with art
+			// from outside the first bone's home goes under the chain's last bone.
+			val outsideHome = { warp: Deformer.Warp -> warp.id !in base.deformerSelfAndDescendants(home.id) && home.id !in base.deformerSelfAndDescendants(warp.id) }
+			val nestedWarp = shown.filter { warp -> outsideHome(warp) && subtreeArt(base, warp.id).isNotEmpty() }.minBy { warp -> base.deformerSelfAndDescendants(warp.id).size }
+			val nestedArt = subtreeArt(base, nestedWarp.id)
+			val (middleId, lastId) = chainIds
+			val movedArt = (wrappedArt + nestedArt).distinct()
+			val structured = { edit: String, targets: List<SelectionTarget>, active: SelectionTarget?, run: () -> Unit ->
+				val beforeEdit = session.model.value
+				session.setSelection(Selection(targets.toSet(), active))
+				run()
+				assertNull(session.notice.value, "$edit keeps everything in place: ${session.notice.value?.messageKey}")
+				assertStayed(beforeEdit, session.model.value, movedArt, edit)
+				assertBonesStayed(beforeEdit, session.model.value, edit)
+			}
+			val setParent = { session.setParentKeepingRest(assertNotNull(session.setParentTargets(), "the active deformer can take the selection"), null) }
+
+			structured("a warp into a bone", listOf(SelectionTarget.Deformer(nestedWarp.id), SelectionTarget.Deformer(lastId)), SelectionTarget.Deformer(lastId), setParent)
+			assertEquals(lastId, session.model.value.deformerById[nestedWarp.id]?.parent)
+
+			structured("delete the chain's middle bone", listOf(SelectionTarget.Deformer(middleId)), SelectionTarget.Deformer(middleId)) { assertTrue(session.deleteSelectionKeepingRest(), "the delete is recorded") }
+			assertNull(session.model.value.deformerById[middleId], "the bone is gone")
+			assertEquals(loneId, session.model.value.deformerById[lastId]?.parent, "and what it carried falls to its parent")
+			assertTrue(session.selection.value.isEmpty, "with nothing deleted left selected")
+
+			structured("a bone into a warp", listOf(SelectionTarget.Deformer(loneId), SelectionTarget.Deformer(home.id)), SelectionTarget.Deformer(home.id), setParent)
+			assertEquals(home.id, session.model.value.deformerById[loneId]?.parent)
+
+			structured("a bone into a bone", listOf(SelectionTarget.Deformer(keyedId), SelectionTarget.Deformer(lastId)), SelectionTarget.Deformer(lastId), setParent)
+			assertEquals(lastId, session.model.value.deformerById[keyedId]?.parent)
+
+			val rootedId = wrappedDrawables.first()
+			structured("art to the root", listOf(SelectionTarget.Drawable(rootedId)), SelectionTarget.Drawable(rootedId)) {
+				session.setParentKeepingRest(assertNotNull(session.clearParentTargets(), "the art has a parent to leave"), null)
+			}
+			assertNull(session.model.value.drawables.first { drawable -> drawable.id == rootedId }.parentDeformerId)
+			println("[bone-create]   re-nested: ${home.name} > ${lone.name} > ${lastId.raw} > [${nestedWarp.name}, ${keyed.name}]; deleted ${middleId.raw}; ${rootedId.raw} at the root")
+
 			val after = session.model.value
-			val boneIds = listOf(keyedId, loneId) + chainIds
+			val boneIds = listOf(keyedId, loneId, lastId)
+			val nesting = { model: PuppetModel -> (boneIds + nestedWarp.id + wrappedWarp.id).associateWith { deformerId -> model.deformerById[deformerId]?.parent } }
 
 			// The CMO3: written for the shape gate and the official editor, then reopened.
 			val prepared = prepareCmo3Export(document, exportedModelFor(document, session), document.textures, "gate", 0L, 0)
@@ -159,14 +206,17 @@ class BoneCreationExportGateTest {
 			val reopened = assertIs<Cmo3Document>(assertIs<DocumentLoad.Loaded>(loadDocument(exportedBytes, "gate.cmo3", "/art/gate.cmo3")).document).puppet
 			assertTrue(assertNotNull(assertIs<Deformer.Rotation>(reopened.deformerById[loneId]).geometryGrid).axes.isEmpty(), "the CMO3 reopens the lone bone with its one keyform")
 			assertEquals(listOf(-45f, 0f, 45f), assertNotNull(assertIs<Deformer.Rotation>(reopened.deformerById[keyedId]).geometryGrid).axes.single().keys.toList(), "and the other keyed across its parameter")
-			assertSameRig(after, reopened, boneIds, wrappedWarp.id, wrappedArt, "the CMO3")
+			assertEquals(nesting(after), nesting(reopened), "the CMO3 reopens the bones and warps nested as the session has them")
+			assertNull(reopened.deformerById[middleId], "and without the deleted bone")
+			assertSameRig(after, reopened, boneIds, listOf(wrappedWarp.id, nestedWarp.id), movedArt, "the CMO3")
 
 			// The UMA: saved and reopened.
 			val umaFile = File(Files.createTempDirectory("bone-create").toFile(), "created.uma")
 			val written = writeUmaDocument(document, UmaModel.create(umamoWriterInfo()), after, AtlasPageBinding(after.atlas, document.textures), JsonObject(emptyMap()), PlatformFile(umaFile))
 			assertIs<UmaWriteOutcome.Written>(written, "the save succeeds: ${(written as? UmaWriteOutcome.Failed)?.reason}")
 			val umaReopened = assertIs<DocumentLoad.Loaded>(loadDocument(umaFile.readBytes(), umaFile.name, umaFile.path)).document as PuppetDocument
-			assertSameRig(after, umaReopened.puppet, boneIds, wrappedWarp.id, wrappedArt, "the UMA")
+			assertEquals(nesting(after), nesting(umaReopened.puppet), "the UMA reopens the bones and warps nested as the session has them")
+			assertSameRig(after, umaReopened.puppet, boneIds, listOf(wrappedWarp.id, nestedWarp.id), movedArt, "the UMA")
 
 			// The MOC3: every bone is written, and the wrapped art rests where the session has it.
 			val lowered = Moc3Export.toMocDocument(after)
@@ -179,9 +229,9 @@ class BoneCreationExportGateTest {
 			val mocReopened = restMeshesToCanvasSpace(Moc3Import.fromMocDocument(lowered.document, displayInfo = null))
 			val sessionCanvas = restMeshesToCanvasSpace(after).drawables.associateBy { drawable -> drawable.id }
 			val mocCanvas = mocReopened.drawables.associateBy { drawable -> drawable.id }
-			val compared = wrappedArt.filter { drawableId -> mocCanvas[drawableId]?.mesh != null }
+			val compared = movedArt.filter { drawableId -> mocCanvas[drawableId]?.mesh != null }
 			val mocDrift = worstDrift(compared.map { drawableId -> sessionCanvas.getValue(drawableId).mesh!!.positions }, compared.map { drawableId -> mocCanvas.getValue(drawableId).mesh!!.positions })
-			println("[bone-create]   the MOC3 rests ${compared.size} of ${wrappedArt.size} wrapped drawable(s) within $mocDrift px")
+			println("[bone-create]   the MOC3 rests ${compared.size} of ${movedArt.size} drawable(s) under the bones within $mocDrift px")
 			assertTrue(compared.isNotEmpty(), "the MOC3 writes the wrapped art")
 			assertTrue(mocDrift <= 0.1f, "the MOC3 rests the wrapped art where the session does ($mocDrift px)")
 		}
@@ -205,17 +255,32 @@ class BoneCreationExportGateTest {
 	}
 
 	/**
-	 * Asserts [reopened] draws the bones, the wrapped warp, and the art where [after] does: at rest, and with each
+	 * Asserts every bone both models hold rests in [after] with its head and tail where [before] has them.
+	 *
+	 * @param PuppetModel before The model before the edit.
+	 * @param PuppetModel after The model after it.
+	 * @param String edit The edit, for the messages.
+	 */
+	private fun assertBonesStayed(before: PuppetModel, after: PuppetModel, edit: String) {
+		val ends = { model: PuppetModel, boneId: DeformerId -> bonePoseAt(model, emptyMap(), boneId)?.let { pose -> floatArrayOf(pose.headWorldX, pose.headWorldZ, pose.tailWorldX, pose.tailWorldZ) } }
+		val kept = after.deformers.filterIsInstance<Deformer.Rotation>().map { bone -> bone.id }.filter { boneId -> ends(before, boneId) != null }
+		val drift = worstDrift(kept.map { boneId -> ends(before, boneId)!! }, kept.map { boneId -> assertNotNull(ends(after, boneId), "$edit: $boneId is still drawn") })
+		println("[bone-create]   $edit: ${kept.size} bone(s) moved at most $drift px at rest")
+		assertTrue(drift <= 1e-2f, "$edit: every bone rests where it rested (moved $drift px)")
+	}
+
+	/**
+	 * Asserts [reopened] draws the bones, the warps under them, and the art where [after] does: at rest, and with each
 	 * parameter at its minimum and its maximum.
 	 *
 	 * @param PuppetModel after The session's model.
 	 * @param PuppetModel reopened The reopened model.
 	 * @param List<DeformerId> boneIds The created bones.
-	 * @param DeformerId warpId The warp one of them wraps.
+	 * @param List<DeformerId> warpIds The warps they carry.
 	 * @param List<DrawableId> art The art under them.
 	 * @param String format What was reopened.
 	 */
-	private fun assertSameRig(after: PuppetModel, reopened: PuppetModel, boneIds: List<DeformerId>, warpId: DeformerId, art: List<DrawableId>, format: String) {
+	private fun assertSameRig(after: PuppetModel, reopened: PuppetModel, boneIds: List<DeformerId>, warpIds: List<DeformerId>, art: List<DrawableId>, format: String) {
 		val poses = listOf(emptyMap<ParameterId, Float>()) + after.parameters.flatMap { parameter -> listOf(mapOf(parameter.id to parameter.min), mapOf(parameter.id to parameter.max)) }
 		var boneDrift = 0f
 		var latticeDrift = 0f
@@ -239,20 +304,22 @@ class BoneCreationExportGateTest {
 				}
 			}
 
-			val sessionLattice = warpLatticeAt(after, pose, warpId)?.world
-			val reopenedLattice = warpLatticeAt(reopened, pose, warpId)?.world
-			assertEquals(sessionLattice == null, reopenedLattice == null, "$format: $warpId is drawn at $pose exactly when the session draws it")
+			for (warpId in warpIds) {
+				val sessionLattice = warpLatticeAt(after, pose, warpId)?.world
+				val reopenedLattice = warpLatticeAt(reopened, pose, warpId)?.world
+				assertEquals(sessionLattice == null, reopenedLattice == null, "$format: $warpId is drawn at $pose exactly when the session draws it")
 
-			if (sessionLattice != null && reopenedLattice != null) {
-				latticeDrift = maxOf(latticeDrift, worstDrift(listOf(sessionLattice), listOf(reopenedLattice)))
+				if (sessionLattice != null && reopenedLattice != null) {
+					latticeDrift = maxOf(latticeDrift, worstDrift(listOf(sessionLattice), listOf(reopenedLattice)))
+				}
 			}
 
 			artDrift = maxOf(artDrift, worstDrift(worldsAt(after, pose, art), worldsAt(reopened, pose, art)))
 		}
 
-		println("[bone-create]   $format reopens with the bones within $boneDrift px, the wrapped warp within $latticeDrift px, and the art within $artDrift px over ${poses.size} poses")
+		println("[bone-create]   $format reopens with the bones within $boneDrift px, the warps under them within $latticeDrift px, and the art within $artDrift px over ${poses.size} poses")
 		assertTrue(boneDrift <= 1e-2f, "$format: the bones reopen where the session has them ($boneDrift px)")
-		assertTrue(latticeDrift <= 1e-2f, "$format: the wrapped warp reopens where the session has it ($latticeDrift px)")
+		assertTrue(latticeDrift <= 1e-2f, "$format: the warps under the bones reopen where the session has them ($latticeDrift px)")
 		assertTrue(artDrift <= 1e-2f, "$format: the art reopens where the session has it ($artDrift px)")
 	}
 

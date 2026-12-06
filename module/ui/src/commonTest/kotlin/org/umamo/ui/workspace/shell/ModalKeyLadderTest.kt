@@ -42,6 +42,7 @@ import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.action.KeyChord
 import org.umamo.ui.action.Keymap
 import org.umamo.ui.action.keyName
+import org.umamo.ui.action.keymapPresetSpecs
 import org.umamo.ui.document.DocumentOpenError
 import org.umamo.ui.document.DocumentOpenFailure
 import org.umamo.ui.kit.field.ScrubCancelController
@@ -1010,6 +1011,29 @@ class ModalKeyLadderTest {
 
 		assertFalse(press(Key.X, ShellModalState(editorSession = session)))
 		assertNull(session.axisConstraint.value)
+	}
+
+	/** X is Delete in every preset, so the axis arm has to take it first while an operator runs. */
+	@Test
+	fun xLocksTheAxisDuringAGrabAndDeletesOnlyWithNoneRunning() {
+		for (presetId in listOf("default", "cubism", "blender")) {
+			val registry = RecordingRegistry("object.delete")
+			val keymap = Keymap.fromSpecs(keymapPresetSpecs(presetId))
+			val session = session(EditorMode.Object)
+			val state = ShellModalState(editorSession = session, commandRegistry = registry.registry, keymap = keymap)
+			session.beginObjectOperator(MeshOperatorKind.Grab, areaId)
+			assertNotNull(session.activeObjectOperator.value, "$presetId: the fixture must actually latch")
+
+			assertTrue(press(Key.X, state), presetId)
+			assertEquals(TransformAxisConstraint.AxisX, session.axisConstraint.value, presetId)
+			assertFalse(registry.invoked, "$presetId: a Grab's X is the axis lock, never the delete under it")
+
+			session.clearObjectOperator()
+			assertNull(session.activeObjectOperator.value, "$presetId: the Grab ended")
+
+			assertTrue(press(Key.X, state), presetId)
+			assertTrue(registry.invoked, "$presetId: with nothing running the same key is the keymap's")
+		}
 	}
 
 	// ---------------------------------------------------------------------------------------------

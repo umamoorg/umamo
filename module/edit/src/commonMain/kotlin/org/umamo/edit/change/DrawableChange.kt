@@ -68,6 +68,18 @@ sealed interface DrawableChange : Change {
 	}
 
 	/**
+	 * Deletes the selected objects (Object-mode Delete): each drawable is removed with its references scrubbed, and
+	 * each warp or bone is unwrapped, what it carried going to its parent and resting where it rested.
+	 *
+	 * @property List<DrawableId> ids The deleted drawables.
+	 * @property List<DeformerId> deformerIds The deleted warps and bones.
+	 */
+	data class DeleteObjects(val ids: List<DrawableId>, val deformerIds: List<DeformerId>) : DrawableChange {
+		override val undoability: Undoability = Undoability.Undoable
+		override val labelKey: String = "change.object.delete"
+	}
+
+	/**
 	 * Sets a drawable's color blend mode.
 	 *
 	 * @property DrawableId id The drawable whose blend mode changed.
