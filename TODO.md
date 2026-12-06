@@ -100,6 +100,7 @@
 
 ## Outliner
 * Expand/Collapse Hierarchy (May apply to other list based areas as well.)
+* Delete on context menu is missing the X accelerator indicator.
 
 ## Tools, Shortcuts, and Gizmos
 * Improvements
