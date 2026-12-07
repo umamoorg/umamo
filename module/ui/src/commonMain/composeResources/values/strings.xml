@@ -868,7 +868,7 @@
 	<string name="notice_mesh_no_targets">Select a drawable with a mesh to generate one from its art.</string>
 	<string name="history_drawable_duplicate">Duplicate Drawable</string>
 	<string name="notice_merge_needs_vertices">Merge needs two or more selected vertices (vertex mode).</string>
-	<string name="notice_to_shape_nothing">Nothing to shape: select lattice points that spread out from the pivot.</string>
+	<string name="notice_to_shape_nothing">Nothing to shape: Select lattice points that spread out from the pivot.</string>
 	<string name="notice_connect_needs_two_vertices">Connect needs exactly two selected vertices (vertex mode).</string>
 	<string name="notice_connect_refused">Can't connect: The cut crosses nothing, or the geometry is degenerate.</string>
 	<string name="notice_rip_nothing">Nothing to rip here: The selection has no fan to split.</string>
