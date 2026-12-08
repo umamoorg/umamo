@@ -125,6 +125,27 @@ sealed interface DeformerChange : Change {
 	}
 
 	/**
+	 * Renames bones for the other side (Flip Names): each name's side mark is swapped, as arm.L becomes arm.R.
+	 *
+	 * @property List<DeformerId> ids The renamed bones.
+	 */
+	data class FlipBoneNames(val ids: List<DeformerId>) : DeformerChange {
+		override val undoability: Undoability = Undoability.Undoable
+		override val labelKey: String = "change.bone.flipNames"
+	}
+
+	/**
+	 * Renames bones for the side each rests on (Auto-Name Left/Right): a name that marks the other side is flipped,
+	 * and a name that marks none takes the side's letter.
+	 *
+	 * @property List<DeformerId> ids The renamed bones.
+	 */
+	data class AutoNameBoneSides(val ids: List<DeformerId>) : DeformerChange {
+		override val undoability: Undoability = Undoability.Undoable
+		override val labelKey: String = "change.bone.autoNameSides"
+	}
+
+	/**
 	 * Gives warps a new lattice resolution typed as rows and columns: every grid cell and blend-shape form of each warp
 	 * is resampled onto the new grid, and the children are re-expressed so they rest where they rested whenever the
 	 * resample cannot keep the old map exactly.

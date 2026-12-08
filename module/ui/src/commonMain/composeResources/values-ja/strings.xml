@@ -133,6 +133,7 @@
 
 	<string name="menu_select">選択</string>
 	<string name="menu_parent">親</string>
+	<string name="menu_bone_names">ボーン名</string>
 	<string name="menu_select_all_of_type">種類ですべて選択</string>
 	<string name="menu_invert_selection_of_type">種類で選択を反転</string>
 	<string name="menu_select_kind_parts">パーツ</string>
@@ -485,6 +486,8 @@
 	<string name="history_bone_scale">ボーンの点を拡縮</string>
 	<string name="history_bone_rotate">ボーンの点を回転</string>
 	<string name="history_bone_extrude">ボーンを押し出し</string>
+	<string name="history_bone_flip_names">ボーン名を左右反転</string>
+	<string name="history_bone_auto_name_sides">ボーン名に左右を自動設定</string>
 	<string name="history_lattice_subdivide">格子を細分化</string>
 	<string name="history_deformer_create">ワープデフォーマを作成</string>
 	<string name="history_deformer_create_bone">ボーンを作成</string>
@@ -653,6 +656,8 @@
 	<string name="notice_mode_pose_needs_deformer">ポーズモードにはデフォーマが必要です。</string>
 	<string name="notice_pose_no_bone">ポーズするボーンを選択してください。</string>
 	<string name="notice_bone_angle_parameter_skipped">選択したボーンのうち%1$d個には角度パラメータを追加できませんでした。</string>
+	<string name="notice_bone_no_side_to_flip">選択したボーンの名前に、反転できる左右の指定がありません。</string>
+	<string name="notice_bone_sides_already_named">名前を変更したボーンはありません：すでに左右に合った名前か、中心線上にあります。</string>
 	<string name="notice_transform_deformed">パラメータがデフォルト値から動いている間は変形操作できません。先にパラメータをすべてリセットしてください。</string>
 	<string name="notice_transform_under_unkeyed_pose">キー未設定のポーズを持つデフォーマの下では変形操作できません。先にキーを挿入するか、ポーズの編集をクリアしてください。</string>
 	<string name="notice_unknown">この操作は実行できません。</string>
@@ -715,6 +720,10 @@
 	<string name="cmd_deformer_create_bone">ボーンを作成</string>
 	<string name="cmd_object_add">追加</string>
 	<string name="cmd_bone_add_angle_parameter">角度パラメータを追加</string>
+	<string name="cmd_bone_flip_names">ボーン名を左右反転</string>
+	<string name="cmd_bone_flip_names_row">左右を反転</string>
+	<string name="cmd_bone_auto_name_sides">ボーン名に左右を自動設定</string>
+	<string name="cmd_bone_auto_name_sides_row">左右を自動設定</string>
 	<string name="cmd_mesh_merge_at_center">中心にマージ</string>
 	<string name="cmd_mesh_merge_at_first">最初の頂点にマージ</string>
 	<string name="cmd_mesh_merge_at_last">最後の頂点にマージ</string>

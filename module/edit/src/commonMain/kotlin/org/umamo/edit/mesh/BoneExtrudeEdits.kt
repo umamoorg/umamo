@@ -15,7 +15,6 @@ import org.umamo.edit.change.DeformerChange
 import org.umamo.edit.keyform.rotationGridPivotAt
 import org.umamo.edit.structure.freshDeformerId
 import org.umamo.edit.structure.freshDeformerName
-import org.umamo.edit.structure.unsuffixed
 import org.umamo.runtime.eval.boneTailLocal
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
@@ -24,6 +23,7 @@ import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationPivotForm
+import org.umamo.runtime.model.unsuffixed
 import kotlin.math.abs
 import kotlin.math.max
 

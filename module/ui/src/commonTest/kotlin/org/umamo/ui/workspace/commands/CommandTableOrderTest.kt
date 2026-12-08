@@ -262,6 +262,8 @@ class CommandTableOrderTest {
 				"deformer.createBone",
 				"deformer.createWarp",
 				"bone.addAngleParameter",
+				"bone.flipNames",
+				"bone.autoNameSides",
 				"object.delete",
 				"object.setParent",
 				"object.clearParent",
