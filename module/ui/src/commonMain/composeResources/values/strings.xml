@@ -70,6 +70,8 @@
 
 	Gutter, Extrude: The gutter is empty padding kept around each tile on a page.  Extrude copies a
 	tile's edge color outward into the gutter to hide seams, and has nothing to do with 3D extrusion.
+	The Edit mode Extrude command is a different thing: It pulls a new bone out of a bone's head or
+	tail.
 
 	Bind: Art is bound to the layer of an artwork it came from, so it is bound or unbound, and Rebind
 	points it at another layer.  Link is reserved for pairing two parameters.  A glue that an export
@@ -776,7 +778,7 @@
 	<string name="notice_transform_only_drawables">Only drawables, warp deformers, and bones can be transformed.  Parts are not yet supported.</string>
 	<string name="notice_mode_pose_needs_deformer">Pose mode needs a deformer to pose.</string>
 	<string name="notice_pose_no_bone">Select a bone to pose.</string>
-	<string name="notice_bone_angle_parameter_skipped">Could not create an angle parameter for %1$d of the selected bones</string>
+	<string name="notice_bone_angle_parameter_skipped">Could not create an angle parameter for %1$d of the selected bones.</string>
 	<string name="notice_bone_no_side_to_flip">No selected bone has a left or right in its name to flip.</string>
 	<string name="notice_bone_sides_already_named">No bone was renamed: Each is already named for its side or rests on the center line.</string>
 	<string name="notice_transform_deformed">Can't transform while parameters are away from their defaults.  Reset all parameters first.</string>

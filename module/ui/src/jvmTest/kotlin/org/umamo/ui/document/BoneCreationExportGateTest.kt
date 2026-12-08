@@ -13,8 +13,12 @@ import org.umamo.edit.ElementEditKind
 import org.umamo.edit.MeshElement
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.keyform.addBoneAngleParameters
+import org.umamo.edit.keyform.angleParameterBones
 import org.umamo.edit.mesh.extrudeBones
 import org.umamo.edit.structure.clearParentTargets
+import org.umamo.edit.structure.duplicateSelectedObjects
+import org.umamo.edit.structure.flipSelectedBoneNames
 import org.umamo.edit.structure.setParentTargets
 import org.umamo.format.cmo3.Cmo3
 import org.umamo.format.cmo3.caff.CaffArchive
@@ -32,10 +36,15 @@ import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.Side
 import org.umamo.runtime.model.boneId
 import org.umamo.runtime.model.deformerChain
 import org.umamo.runtime.model.deformerSelfAndDescendants
+import org.umamo.runtime.model.flippedSideName
+import org.umamo.runtime.model.originRelativeX
+import org.umamo.runtime.model.sideOf
 import org.umamo.testkit.skipTest
+import org.umamo.ui.transform.autoNameSelectedBoneSides
 import org.umamo.ui.transform.boneRestOf
 import org.umamo.ui.transform.captureDrawableWorlds
 import org.umamo.ui.transform.commitBoneRestEdit
@@ -58,14 +67,15 @@ import kotlin.test.assertTrue
  * a runtime loads.  One bone is created with its angle parameter over keyed drawables and a child warp inside the warp
  * they share, and stands straight up there with the art where it rested; a second is created with nothing selected,
  * on the 2D cursor at the root, with its one keyform; and a chain of two is extruded from that one's tail, each bone
- * starting on the tail before it and ending where it was pulled.  The chain is then re-nested each way and thinned
- * with the art and every bone left where it rested: a warp goes under a bone, the chain's middle bone is deleted, the
- * chain goes into a warp, the keyed bone goes under the chain's last bone, and one drawable goes to the root.  The
- * export reopens with every bone and warp nested as the session has them, and with the bones, the warps under them,
- * and the art where the session has them at rest and at every parameter's extremes, the new parameter's included, and
- * writes every rotation deformer with the editor's bone UI flag; the UMA round trip carries the same; and the MOC3
- * carries every bone and rests the art where the session does.  The CMO3 is written to build/bone-create for
- * Cmo3ShapeGateTest and the official editor.
+ * starting on the tail before it and ending where it was pulled.  The chain's last bone is copied, and the chain is
+ * then re-nested each way and thinned with the art and every bone left where it rested: a warp goes under a bone, the
+ * chain's middle bone is deleted, the chain goes into a warp, the keyed bone goes under the chain's last bone, and one
+ * drawable goes to the root.  The chain's two bones are each given an angle parameter, and the created bones are
+ * named for the side they rest on, one of them flipped.  The export reopens with every bone and warp nested and named
+ * as the session has them, and with the bones, the warps under them, and the art where the session has them at rest
+ * and at every parameter's extremes, the new parameters' included, and writes every rotation deformer with the
+ * editor's bone UI flag; the UMA round trip carries the same; and the MOC3 carries every bone and rests the art where
+ * the session does.  The CMO3 is written to build/bone-create for Cmo3ShapeGateTest and the official editor.
  *
  * Skips without the corpus sample.
  */
@@ -148,13 +158,20 @@ class BoneCreationExportGateTest {
 			println("[bone-create]   extruded ${chainIds.map { boneId -> boneId.raw }} from ${lone.name}")
 			session.setMode(EditorMode.Object)
 			assertStayed(beforeLone, session.model.value, wrappedArt, "extrude a chain")
+			val (middleId, lastId) = chainIds
+
+			// A copy of the chain's last bone, as Shift+D makes it: beside its source, under the next free number.
+			session.setSelection(Selection(setOf(SelectionTarget.Deformer(lastId)), SelectionTarget.Deformer(lastId)))
+			val copyId = assertIs<SelectionTarget.Deformer>(session.duplicateSelectedObjects().single(), "the copy is a bone").id
+			assertEquals(middleId, session.model.value.deformerById[copyId]?.parent, "the copy sits under its source's parent")
+			assertEquals(DeformerId("Bone.004"), copyId, "and counts up from the base name its source was numbered from")
+			println("[bone-create]   copied ${lastId.raw} as ${copyId.raw}")
 
 			// The chain re-nested each way and thinned, as Set Parent, Clear Parent, and Delete do it.  A warp with art
 			// from outside the first bone's home goes under the chain's last bone.
 			val outsideHome = { warp: Deformer.Warp -> warp.id !in base.deformerSelfAndDescendants(home.id) && home.id !in base.deformerSelfAndDescendants(warp.id) }
 			val nestedWarp = shown.filter { warp -> outsideHome(warp) && subtreeArt(base, warp.id).isNotEmpty() }.minBy { warp -> base.deformerSelfAndDescendants(warp.id).size }
 			val nestedArt = subtreeArt(base, nestedWarp.id)
-			val (middleId, lastId) = chainIds
 			val movedArt = (wrappedArt + nestedArt).distinct()
 			val structured = { edit: String, targets: List<SelectionTarget>, active: SelectionTarget?, run: () -> Unit ->
 				val beforeEdit = session.model.value
@@ -172,6 +189,7 @@ class BoneCreationExportGateTest {
 			structured("delete the chain's middle bone", listOf(SelectionTarget.Deformer(middleId)), SelectionTarget.Deformer(middleId)) { assertTrue(session.deleteSelectionKeepingRest(), "the delete is recorded") }
 			assertNull(session.model.value.deformerById[middleId], "the bone is gone")
 			assertEquals(loneId, session.model.value.deformerById[lastId]?.parent, "and what it carried falls to its parent")
+			assertEquals(loneId, session.model.value.deformerById[copyId]?.parent, "the copy beside it too")
 			assertTrue(session.selection.value.isEmpty, "with nothing deleted left selected")
 
 			structured("a bone into a warp", listOf(SelectionTarget.Deformer(loneId), SelectionTarget.Deformer(home.id)), SelectionTarget.Deformer(home.id), setParent)
@@ -187,8 +205,32 @@ class BoneCreationExportGateTest {
 			assertNull(session.model.value.drawables.first { drawable -> drawable.id == rootedId }.parentDeformerId)
 			println("[bone-create]   re-nested: ${home.name} > ${lone.name} > ${lastId.raw} > [${nestedWarp.name}, ${keyed.name}]; deleted ${middleId.raw}; ${rootedId.raw} at the root")
 
+			// An angle parameter for each of the chain's two bones, as Add Angle Parameter makes them.  The copy keeps
+			// its one keyform.
+			structured("add angle parameters to the chain", listOf(SelectionTarget.Deformer(loneId), SelectionTarget.Deformer(lastId)), SelectionTarget.Deformer(lastId)) {
+				assertEquals(2, session.addBoneAngleParameters(session.angleParameterBones()).size, "each chain bone takes a parameter of its own")
+			}
+
+			// The created bones named for the side each rests on, and one of them flipped.
+			val boneIds = listOf(keyedId, loneId, lastId, copyId)
+			val bonesAsSelected = boneIds.map { boneId -> SelectionTarget.Deformer(boneId) }
+			structured("name the bones by side", bonesAsSelected, bonesAsSelected.last()) { assertTrue(session.autoNameSelectedBoneSides(), "the bones off the center line take a side") }
+
+			for (boneId in boneIds) {
+				val named = session.model.value
+				val headFromOrigin = named.originRelativeX(assertNotNull(bonePoseAt(named, emptyMap(), boneId)).headWorldX)
+
+				if (abs(headFromOrigin) > 1f) {
+					assertEquals(if (headFromOrigin > 0f) Side.Left else Side.Right, sideOf(assertNotNull(named.deformerById[boneId]).name), "$boneId rests $headFromOrigin from the line and is named ${named.deformerById[boneId]?.name}")
+				}
+			}
+
+			val nameBeforeFlip = assertNotNull(session.model.value.deformerById[loneId]).name
+			structured("flip a bone's name", listOf(SelectionTarget.Deformer(loneId)), SelectionTarget.Deformer(loneId)) { assertTrue(session.flipSelectedBoneNames(), "the named bone flips") }
+			assertEquals(flippedSideName(nameBeforeFlip), session.model.value.deformerById[loneId]?.name)
+			println("[bone-create]   named: ${boneIds.map { boneId -> session.model.value.deformerById[boneId]?.name }}")
+
 			val after = session.model.value
-			val boneIds = listOf(keyedId, loneId, lastId)
 			val nesting = { model: PuppetModel -> (boneIds + nestedWarp.id + wrappedWarp.id).associateWith { deformerId -> model.deformerById[deformerId]?.parent } }
 
 			// The CMO3: written for the shape gate and the official editor, then reopened.
@@ -204,8 +246,13 @@ class BoneCreationExportGateTest {
 			// CMO3: CRotationDeformerSource field useBoneUi_testImpl - true on every rotation deformer, a created one included.
 			assertEquals(List(after.deformers.count { deformer -> deformer is Deformer.Rotation }) { """<b xs.n="useBoneUi_testImpl">true</b>""" }, flagLines)
 			val reopened = assertIs<Cmo3Document>(assertIs<DocumentLoad.Loaded>(loadDocument(exportedBytes, "gate.cmo3", "/art/gate.cmo3")).document).puppet
-			assertTrue(assertNotNull(assertIs<Deformer.Rotation>(reopened.deformerById[loneId]).geometryGrid).axes.isEmpty(), "the CMO3 reopens the lone bone with its one keyform")
-			assertEquals(listOf(-45f, 0f, 45f), assertNotNull(assertIs<Deformer.Rotation>(reopened.deformerById[keyedId]).geometryGrid).axes.single().keys.toList(), "and the other keyed across its parameter")
+			assertTrue(assertNotNull(assertIs<Deformer.Rotation>(reopened.deformerById[copyId]).geometryGrid).axes.isEmpty(), "the CMO3 reopens the copy with its one keyform")
+
+			for (boneId in listOf(keyedId, loneId, lastId)) {
+				assertEquals(listOf(-45f, 0f, 45f), assertNotNull(assertIs<Deformer.Rotation>(reopened.deformerById[boneId]).geometryGrid).axes.single().keys.toList(), "and $boneId keyed across its own parameter")
+			}
+
+			assertEquals(boneIds.map { boneId -> after.deformerById[boneId]?.name }, boneIds.map { boneId -> reopened.deformerById[boneId]?.name }, "the CMO3 reopens each bone under the name it was given, by the id it had")
 			assertEquals(nesting(after), nesting(reopened), "the CMO3 reopens the bones and warps nested as the session has them")
 			assertNull(reopened.deformerById[middleId], "and without the deleted bone")
 			assertSameRig(after, reopened, boneIds, listOf(wrappedWarp.id, nestedWarp.id), movedArt, "the CMO3")
@@ -216,6 +263,7 @@ class BoneCreationExportGateTest {
 			assertIs<UmaWriteOutcome.Written>(written, "the save succeeds: ${(written as? UmaWriteOutcome.Failed)?.reason}")
 			val umaReopened = assertIs<DocumentLoad.Loaded>(loadDocument(umaFile.readBytes(), umaFile.name, umaFile.path)).document as PuppetDocument
 			assertEquals(nesting(after), nesting(umaReopened.puppet), "the UMA reopens the bones and warps nested as the session has them")
+			assertEquals(boneIds.map { boneId -> after.deformerById[boneId]?.name }, boneIds.map { boneId -> umaReopened.puppet.deformerById[boneId]?.name }, "under the names they were given")
 			assertSameRig(after, umaReopened.puppet, boneIds, listOf(wrappedWarp.id, nestedWarp.id), movedArt, "the UMA")
 
 			// The MOC3: every bone is written, and the wrapped art rests where the session has it.

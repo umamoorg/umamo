@@ -48,10 +48,8 @@ internal class BoneExtrusion(val model: PuppetModel, val boneIds: List<DeformerI
 
 /**
  * This model with a bone extruded from each of [selection]'s bones that has a point selected, or null when none
- * has.  A bone with its tail selected, alone or with its head, grows a child whose head is that tail.  A bone with
- * its head alone selected grows a sibling under its own parent whose head is that head, unless the head shares its
- * joint with the selected tail of the bone it sits on, which grows the one bone the joint gets.  Each new bone takes
- * its source's part, is named after it, has one keyform and no length, and is listed right after its source.
+ * has.  Each new bone takes its source's part, is named after it, has one keyform and no length, and is listed right
+ * after its source.
  *
  * @param MeshSelection selection The Edit session's element selection.
  * @return BoneExtrusion? The extruded bones, or null when no session bone has a point selected.
@@ -73,7 +71,8 @@ internal fun PuppetModel.withBonesExtruded(selection: MeshSelection): BoneExtrus
 			continue
 		}
 
-		// A child starts where its parent's own space puts the tail; a sibling starts on the head, in the parent they share.
+		// A selected tail, alone or with its head, grows a child that starts where its parent's own space puts the tail.
+		// A head selected alone grows a sibling that starts on the head, in the parent they share.
 		val origin = if (fromTail) boneTailLocal(source.length) else floatArrayOf(restPivot!!.originX, restPivot.originY)
 		val newId = extruded.freshDeformerId(unsuffixed(source.id.raw))
 		val bone =

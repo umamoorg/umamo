@@ -28,7 +28,7 @@ private const val LATTICE_MIDDLE = 0.5f
 
 /**
  * The outermost wrappable items of [targets]: drawables with a mesh and deformers, without any item that a selected
- * deformer already carries (it follows its ancestor into the new warp).  A part stands for every drawable of its
+ * deformer already carries (it follows its ancestor into the new deformer).  A part stands for every drawable of its
  * subtree, as Select Hierarchy expands it.
  *
  * @param PuppetModel model The model.

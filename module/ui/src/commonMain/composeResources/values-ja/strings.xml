@@ -39,7 +39,8 @@
   Part: パーツ.  Guide Part: ガイドパーツ.  Never ガイド画像, and never 下絵 or スケッチ for the name.
 
   Atlas: アトラス, each one a ページ.  Texture: テクスチャ.  Tile: タイル.  Gutter: パディング, never
-  余白, which is Margin.  Extrude: 縁の延長.
+  余白, which is Margin.  Extrude: 縁の延長 for a tile's edge color.  The Edit mode command that pulls
+  a new bone out of a bone's ヘッド or テール is 押し出し, Blender's own rendering.
 
   Bind: 紐付け, as in 紐付け済み, 未紐付け, 再紐付け, and 紐付けを解除.  リンク is only for pairing two
   parameters.  A glue that is re-bound is 再結合, a separate sense.
