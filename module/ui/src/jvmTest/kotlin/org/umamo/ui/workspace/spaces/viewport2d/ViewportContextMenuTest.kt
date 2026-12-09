@@ -34,6 +34,7 @@ import org.umamo.edit.ParameterSelection
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.change.ParameterChange
+import org.umamo.edit.structure.rename
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.settings.Settings
@@ -44,10 +45,15 @@ import org.umamo.ui.defaultSettingsJson
 import org.umamo.ui.model.LocalEditorSession
 import org.umamo.ui.model.LocalPuppet
 import org.umamo.ui.resources.Res
+import org.umamo.ui.resources.cmd_bone_auto_name_sides_row
+import org.umamo.ui.resources.cmd_bone_flip_names_row
 import org.umamo.ui.resources.cmd_object_clear_parent
 import org.umamo.ui.resources.cmd_object_delete
 import org.umamo.ui.resources.cmd_object_set_parent
+import org.umamo.ui.resources.menu_bone_names
 import org.umamo.ui.resources.menu_parent
+import org.umamo.ui.resources.owner_kind_rotation_deformer
+import org.umamo.ui.resources.pie_title_add
 import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_BODY
 import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_PARAMETER
 import org.umamo.ui.viewport.viewport2d.latticeRigSession
@@ -417,6 +423,45 @@ class ViewportContextMenuTest {
 
 			assertTrue(session.model.value.drawables.isEmpty() && session.model.value.deformers.isEmpty(), "Delete took the whole selection")
 			assertTrue(session.selection.value.isEmpty, "and left nothing deleted selected")
+		}
+
+	/**
+	 * Object mode's menu offers the Bone Names family as a submenu, its rows under their short labels, and a pick
+	 * renames the selected bone.
+	 */
+	@Test
+	fun theBoneNamesSubmenuRenamesTheSelectedBone() =
+		runComposeUiTest {
+			val session = commandFixtureSession(EditorMode.Object)
+			var boneNames = ""
+			var autoName = ""
+			var flip = ""
+			var add = ""
+			var bone = ""
+			mount(session) {
+				boneNames = stringResource(Res.string.menu_bone_names)
+				autoName = stringResource(Res.string.cmd_bone_auto_name_sides_row)
+				flip = stringResource(Res.string.cmd_bone_flip_names_row)
+				add = stringResource(Res.string.pie_title_add)
+				bone = stringResource(Res.string.owner_kind_rotation_deformer)
+			}
+
+			rightClickTheSurface()
+			assertEquals(1, menuRowsReading(boneNames), "the family is listed")
+			assertEquals(0, menuRowsReading(boneNames, pickable = true), "and grayed with no bone selected")
+			hoverMenuRow(add)
+			clickMenuRow(bone)
+			val made = assertNotNull(session.model.value.deformers.filterIsInstance<Deformer.Rotation>().singleOrNull(), "the fixture's bone, selected")
+			session.rename(SelectionTarget.Deformer(made.id), "arm.L")
+
+			rightClickTheSurface()
+			hoverMenuRow(boneNames)
+			assertEquals(1, menuRowsReading(autoName, pickable = true))
+			assertEquals(0, menuRowsReading(session.model.value.deformerById[made.id]!!.name), "the rows show their short labels, not the bone")
+			clickMenuRow(flip)
+
+			assertEquals("arm.R", session.model.value.deformerById[made.id]?.name, "the pick flipped the bone's name")
+			assertEquals(0, popups(), "and closed the menu")
 		}
 
 	@Test

@@ -219,6 +219,7 @@
 	  says what they do, so they read as the bare kind. -->
 	<string name="menu_select">Select</string>
 	<string name="menu_parent">Parent</string>
+	<string name="menu_bone_names">Bone Names</string>
 	<string name="menu_select_all_of_type">Select All of Type</string>
 	<string name="menu_invert_selection_of_type">Invert Selection of Type</string>
 	<string name="menu_select_kind_parts">Parts</string>
@@ -602,6 +603,8 @@
 	<string name="history_bone_scale">Scale Bone Points</string>
 	<string name="history_bone_rotate">Rotate Bone Points</string>
 	<string name="history_bone_extrude">Extrude Bone</string>
+	<string name="history_bone_flip_names">Flip Bone Names</string>
+	<string name="history_bone_auto_name_sides">Auto-Name Bones Left/Right</string>
 	<string name="history_lattice_subdivide">Subdivide Lattice</string>
 	<string name="history_deformer_create">Create Warp Deformer</string>
 	<string name="history_deformer_create_bone">Create Bone</string>
@@ -774,6 +777,8 @@
 	<string name="notice_mode_pose_needs_deformer">Pose mode needs a deformer to pose.</string>
 	<string name="notice_pose_no_bone">Select a bone to pose.</string>
 	<string name="notice_bone_angle_parameter_skipped">Could not create an angle parameter for %1$d of the selected bones</string>
+	<string name="notice_bone_no_side_to_flip">No selected bone has a left or right in its name to flip.</string>
+	<string name="notice_bone_sides_already_named">No bone was renamed: Each is already named for its side or rests on the center line.</string>
 	<string name="notice_transform_deformed">Can't transform while parameters are away from their defaults.  Reset all parameters first.</string>
 	<string name="notice_transform_under_unkeyed_pose">Can't transform under a deformer that holds an unkeyed pose.  Insert a key or clear the pose edits first.</string>
 	<string name="notice_unknown">Action unavailable.</string>
@@ -842,6 +847,10 @@
 	<string name="cmd_deformer_create_bone">Create Bone</string>
 	<string name="cmd_object_add">Add</string>
 	<string name="cmd_bone_add_angle_parameter">Add Angle Parameter</string>
+	<string name="cmd_bone_flip_names">Flip Bone Names</string>
+	<string name="cmd_bone_flip_names_row">Flip Left/Right</string>
+	<string name="cmd_bone_auto_name_sides">Auto-Name Bones Left/Right</string>
+	<string name="cmd_bone_auto_name_sides_row">Auto-Name Left/Right</string>
 	<string name="cmd_mesh_merge_at_center">Merge at Center</string>
 	<string name="cmd_mesh_merge_at_first">Merge at First</string>
 	<string name="cmd_mesh_merge_at_last">Merge at Last</string>

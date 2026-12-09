@@ -8,6 +8,8 @@ import org.umamo.edit.ActiveMeshElement
 import org.umamo.edit.ActiveOperator
 import org.umamo.edit.ActiveSelectTool
 import org.umamo.edit.BONE_TAIL_VERTEX
+import org.umamo.edit.BoneBirth
+import org.umamo.edit.BoneHeadAt
 import org.umamo.edit.Cursor2d
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
@@ -609,6 +611,48 @@ class CommandDispatchTest {
 			val commands = addCommands(elsewhere, overViewport, SessionAvailability(elsewhere))
 			assertTrue(commands.none { command -> command.isAvailable() }, "nothing is added in $mode")
 		}
+	}
+
+	/**
+	 * The Bone Names commands are offered while the selection holds a bone, in any mode.  Auto-Name names the bone for
+	 * the side it rests on, Flip swaps that side, and each is one history step.
+	 */
+	@Test
+	fun theBoneNameCommandsRenameTheSelectedBones() {
+		val session = session(EditorMode.Object)
+		val bones = boneCommands(session)
+		val names = bones.filter { command -> command.id == "bone.flipNames" || command.id == "bone.autoNameSides" }
+		val nameOfBone = { session.model.value.deformers.single { deformer -> deformer is Deformer.Rotation }.name }
+
+		assertEquals(2, names.size)
+		assertTrue(names.none { command -> command.isAvailable() }, "art alone is no bone to rename")
+
+		// The bone is born on the 2D cursor, put well to +X of the origin so the bone has a side.
+		session.setCursor2d(40f, 0f)
+		session.setBoneBirth(BoneBirth(BoneHeadAt.Cursor))
+		addCommands(session, routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D)), SessionAvailability(session)).run("deformer.createBone")
+		assertEquals("Bone", nameOfBone(), "the fixture's bone, selected")
+		assertTrue(names.all { command -> command.isAvailable() })
+		val stepsBefore = session.historyView.value.steps.size
+
+		bones.run("bone.flipNames")
+		assertEquals("Bone", nameOfBone(), "a name with no side has nothing to flip")
+		assertEquals(stepsBefore, session.historyView.value.steps.size)
+		assertEquals("notice.bone.noSideToFlip", session.notice.value?.messageKey)
+
+		bones.run("bone.autoNameSides")
+		assertEquals("Bone.L", nameOfBone(), "+X is the character's left")
+		assertEquals(stepsBefore + 1, session.historyView.value.steps.size, "one step")
+
+		bones.run("bone.flipNames")
+		assertEquals("Bone.R", nameOfBone())
+		assertEquals(stepsBefore + 2, session.historyView.value.steps.size, "one step")
+
+		session.setMode(EditorMode.Pose)
+		assertEquals(EditorMode.Pose, session.mode.value)
+		assertTrue(names.all { command -> command.isAvailable() }, "the posed bone is still the selection's")
+		bones.run("bone.flipNames")
+		assertEquals("Bone.L", nameOfBone(), "a rename runs in any mode")
 	}
 
 	/**

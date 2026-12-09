@@ -61,6 +61,7 @@ private val OBJECT_ROWS =
 		CommandMenuRow.Separator,
 		CommandMenuRow.Family(CommandFamily.Add, openerId = "object.add"),
 		CommandMenuRow.Single("bone.addAngleParameter"),
+		CommandMenuRow.Family(CommandFamily.BoneNames),
 		CommandMenuRow.Separator,
 		CommandMenuRow.Single("view.frameSelected"),
 	)
@@ -84,12 +85,14 @@ private val EDIT_ROWS =
 		CommandMenuRow.Single("view.frameSelected"),
 	)
 
-/** Pose mode's rows: keying the posed warps, clearing what is held, the element selection, and the snaps. */
+/** Pose mode's rows: keying the posed warps, clearing what is held, the posed bones' names, the element selection, and the snaps. */
 private val POSE_ROWS =
 	listOf(
 		CommandMenuRow.Members(CommandFamily.KeyformKey),
 		CommandMenuRow.Family(CommandFamily.InsertKey, openerId = "keyform.insertPie"),
 		CommandMenuRow.Single("keyform.clearPoseEdits"),
+		CommandMenuRow.Separator,
+		CommandMenuRow.Family(CommandFamily.BoneNames),
 		CommandMenuRow.Separator,
 		selectSubmenu(emptyList()),
 		CommandMenuRow.Separator,
