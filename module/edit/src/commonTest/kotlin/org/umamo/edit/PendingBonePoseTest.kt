@@ -6,6 +6,8 @@ import org.umamo.edit.PoseBoneTestRig.tip
 import org.umamo.edit.PoseLatticeTestRig.cage
 import org.umamo.edit.PoseLatticeTestRig.parameterP
 import org.umamo.edit.PoseLatticeTestRig.shaped
+import org.umamo.edit.change.DeformerChange
+import org.umamo.edit.change.ParameterChange
 import org.umamo.edit.keyform.rotationGridPivotAt
 import org.umamo.runtime.keyform.withPivotsShifted
 import org.umamo.runtime.model.Deformer

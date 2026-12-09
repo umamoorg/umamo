@@ -1,5 +1,8 @@
 package org.umamo.edit
 
+import org.umamo.edit.change.DeformerChange
+import org.umamo.edit.change.DrawableChange
+import org.umamo.edit.change.MeshChange
 import org.umamo.edit.structure.duplicateSelectedObjects
 import org.umamo.edit.transform.beginObjectOperator
 import org.umamo.runtime.model.BlendMode
@@ -415,6 +418,29 @@ class ObjectTargetsTest {
 
 		session.undo()
 		assertSame(before, session.model.value, "undo removes the copy")
+	}
+
+	/**
+	 * Shift+D on the copy it just made takes the next number, for a bone and for a warp, in the id and in the name: the
+	 * copy the duplicate leaves selected is what the next Shift+D copies, so a name numbered whole would grow each time.
+	 */
+	@Test
+	fun aCopyOfACopiedDeformerCountsUp() {
+		for (sourceId in listOf(turn, cage)) {
+			val session = EditorSession(model())
+			val sourceName = session.model.value.deformers.single { deformer -> deformer.id == sourceId }.name
+			session.setSelection(selecting(SelectionTarget.Deformer(sourceId)))
+
+			val first = session.duplicateSelectedObjects()
+			val second = session.duplicateSelectedObjects()
+			val third = session.duplicateSelectedObjects()
+
+			assertEquals(listOf<SelectionTarget>(SelectionTarget.Deformer(DeformerId("${sourceId.raw}.001"))), first)
+			assertEquals(listOf<SelectionTarget>(SelectionTarget.Deformer(DeformerId("${sourceId.raw}.002"))), second, "the copy of the copy counts up")
+			assertEquals(listOf<SelectionTarget>(SelectionTarget.Deformer(DeformerId("${sourceId.raw}.003"))), third)
+			val nameOf = { id: String -> session.model.value.deformers.single { deformer -> deformer.id == DeformerId(id) }.name }
+			assertEquals(listOf("$sourceName.001", "$sourceName.002", "$sourceName.003"), listOf(1, 2, 3).map { number -> nameOf("${sourceId.raw}.00$number") }, "and so do the names")
+		}
 	}
 
 	@Test

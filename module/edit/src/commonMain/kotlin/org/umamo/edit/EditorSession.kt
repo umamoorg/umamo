@@ -6,6 +6,10 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.umamo.edit.change.Change
+import org.umamo.edit.change.DeformerChange
+import org.umamo.edit.change.EditorStateChange
+import org.umamo.edit.change.ParameterChange
 import org.umamo.runtime.model.ChannelValue
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerFormOverrides

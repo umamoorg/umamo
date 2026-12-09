@@ -1,10 +1,10 @@
 package org.umamo.edit.property
 
-import org.umamo.edit.DeformerChange
-import org.umamo.edit.DocumentChange
-import org.umamo.edit.DrawableChange
 import org.umamo.edit.EditorSession
-import org.umamo.edit.PartChange
+import org.umamo.edit.change.DeformerChange
+import org.umamo.edit.change.DocumentChange
+import org.umamo.edit.change.DrawableChange
+import org.umamo.edit.change.PartChange
 import org.umamo.runtime.model.AlphaBlendMode
 import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.ColorRgb

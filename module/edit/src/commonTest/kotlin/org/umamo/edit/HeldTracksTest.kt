@@ -7,6 +7,7 @@ import org.umamo.edit.PoseLatticeTestRig.parameterP
 import org.umamo.edit.PoseLatticeTestRig.posing
 import org.umamo.edit.PoseLatticeTestRig.second
 import org.umamo.edit.PoseLatticeTestRig.shaped
+import org.umamo.edit.change.DeformerChange
 import org.umamo.edit.keyform.previewChannelEdit
 import org.umamo.runtime.model.ChannelGrids
 import org.umamo.runtime.model.ChannelValue

@@ -3,7 +3,6 @@ package org.umamo.edit.structure
 import org.umamo.edit.ActiveMeshElement
 import org.umamo.edit.BONE_HEAD_VERTEX
 import org.umamo.edit.BONE_TAIL_VERTEX
-import org.umamo.edit.DrawableChange
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshElement
@@ -12,6 +11,7 @@ import org.umamo.edit.MeshSelection
 import org.umamo.edit.NoticePlacement
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.change.DrawableChange
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
@@ -22,13 +22,14 @@ import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.boneId
+import org.umamo.runtime.model.unsuffixed
 import org.umamo.runtime.model.withDerivedRenderRoot
 
 /**
- * Duplicates one whole drawable (Object-mode Shift+D): the copy takes a Blender-style ".001"-suffixed
- * unique id and name, its own position arrays, and its source's forms shared by reference (a later edit
- * copies on write), and sits immediately after its source in the org tree.  It joins no glue: glues
- * reference meshes by id, so a fresh id welds nothing.
+ * Duplicates one whole drawable (Object-mode Shift+D): the copy takes the next free ".NNN" number on its source's
+ * id and name, its own position arrays, and its source's forms shared by reference (a later edit copies on write),
+ * and sits immediately after its source in the org tree.  It joins no glue: glues reference meshes by id, so a
+ * fresh id welds nothing.
  *
  * @param DrawableId id The drawable to duplicate.
  * @return Pair<PuppetModel, DrawableId>? The edited model and the copy's id, or null when the source
@@ -89,43 +90,48 @@ fun PuppetModel.withDrawableDuplicated(id: DrawableId): Pair<PuppetModel, Drawab
 	return edited.withDerivedRenderRoot().let { derived -> derived to copyId }
 }
 
+/*
+ * A copy is numbered from its source's base ([unsuffixed]), so a copy of d.001 is d.002.  Numbering the whole name
+ * would make it d.001.001, and a name copied again and again would only ever grow.
+ */
+
 /**
- * The first free ".NNN"-suffixed drawable id derived from [id] ([firstFreeSuffixed]).
+ * The first free ".NNN" form of the base of drawable id [id] ([unsuffixed], [firstFreeSuffixed]).
  *
  * @param DrawableId id The source id.
  * @return DrawableId The unique copy id.
  */
 private fun PuppetModel.uniqueDuplicateId(id: DrawableId): DrawableId =
-	DrawableId(firstFreeSuffixed(id.raw) { candidate -> drawables.any { drawable -> drawable.id.raw == candidate } })
+	DrawableId(firstFreeSuffixed(unsuffixed(id.raw)) { candidate -> drawables.any { drawable -> drawable.id.raw == candidate } })
 
 /**
- * The first free ".NNN"-suffixed drawable name derived from [name] ([firstFreeSuffixed]).
+ * The first free ".NNN" form of the base of drawable name [name] ([unsuffixed], [firstFreeSuffixed]).
  *
  * @param String name The source display name.
  * @return String The unique copy name.
  */
-private fun PuppetModel.uniqueDuplicateName(name: String): String = firstFreeSuffixed(name) { candidate -> drawables.any { drawable -> drawable.name == candidate } }
+private fun PuppetModel.uniqueDuplicateName(name: String): String = firstFreeSuffixed(unsuffixed(name)) { candidate -> drawables.any { drawable -> drawable.name == candidate } }
 
 /**
- * The first free ".NNN"-suffixed deformer id derived from [id] ([firstFreeSuffixed]).
+ * The first free ".NNN" form of the base of deformer id [id] ([unsuffixed], [firstFreeSuffixed]).
  *
  * @param DeformerId id The source id.
  * @return DeformerId The unique copy id.
  */
 private fun PuppetModel.uniqueDuplicateDeformerId(id: DeformerId): DeformerId =
-	DeformerId(firstFreeSuffixed(id.raw) { candidate -> deformers.any { deformer -> deformer.id.raw == candidate } })
+	DeformerId(firstFreeSuffixed(unsuffixed(id.raw)) { candidate -> deformers.any { deformer -> deformer.id.raw == candidate } })
 
 /**
- * The first free ".NNN"-suffixed deformer name derived from [name] ([firstFreeSuffixed]).
+ * The first free ".NNN" form of the base of deformer name [name] ([unsuffixed], [firstFreeSuffixed]).
  *
  * @param String name The source display name.
  * @return String The unique copy name.
  */
-private fun PuppetModel.uniqueDuplicateDeformerName(name: String): String = firstFreeSuffixed(name) { candidate -> deformers.any { deformer -> deformer.name == candidate } }
+private fun PuppetModel.uniqueDuplicateDeformerName(name: String): String = firstFreeSuffixed(unsuffixed(name)) { candidate -> deformers.any { deformer -> deformer.name == candidate } }
 
 /**
- * Duplicates one deformer, a warp or a bone (Object-mode Shift+D): the copy takes a Blender-style ".001"-suffixed
- * unique id and name and the same forms - its keyform grid re-wrapped, the form payloads and blend shapes shared by
+ * Duplicates one deformer, a warp or a bone (Object-mode Shift+D): the copy takes the next free ".NNN" number on its
+ * source's id and name and the same forms - its keyform grid re-wrapped, the form payloads and blend shapes shared by
  * reference (immutable in practice; a later edit copy-on-writes them) - under the same parent, right after its source
  * in the deformer list.  What the source carries is not copied with it.
  *

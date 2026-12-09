@@ -8,6 +8,11 @@ import org.umamo.edit.SessionTestModels.paramModel
 import org.umamo.edit.SessionTestModels.partA
 import org.umamo.edit.SessionTestModels.partB
 import org.umamo.edit.SessionTestModels.twoMeshModel
+import org.umamo.edit.change.DrawableChange
+import org.umamo.edit.change.MeshChange
+import org.umamo.edit.change.ParameterChange
+import org.umamo.edit.change.PartChange
+import org.umamo.edit.change.VisibilityChange
 import org.umamo.edit.mesh.MeshRestPositions
 import org.umamo.edit.mesh.commitMeshPositions
 import org.umamo.edit.structure.deleteDeformer

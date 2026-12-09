@@ -15,11 +15,11 @@ import org.umamo.edit.MeshElement
 import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.MeshSelectMode
 import org.umamo.edit.OperatorParameter
-import org.umamo.edit.ParameterChange
 import org.umamo.edit.ParameterSelection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.SnapKind
 import org.umamo.edit.TransformAxisConstraint
+import org.umamo.edit.change.ParameterChange
 import org.umamo.edit.keyform.captureKeysOnTracks
 import org.umamo.edit.setMeshSelectMode
 import org.umamo.edit.transform.PIVOT_DEPTH_STEP

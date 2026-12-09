@@ -3,14 +3,14 @@ package org.umamo.ui.document
 import io.github.vinceglb.filekit.PlatformFile
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
-import org.umamo.edit.DeformerChange
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.KeyformAim
 import org.umamo.edit.MeshOperatorKind
-import org.umamo.edit.ParameterChange
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.change.DeformerChange
+import org.umamo.edit.change.ParameterChange
 import org.umamo.edit.keyform.captureKeysOnTracks
 import org.umamo.edit.selectsObjects
 import org.umamo.format.cmo3.Cmo3

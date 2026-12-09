@@ -1,11 +1,11 @@
 package org.umamo.ui.transform
 
-import org.umamo.edit.DeformerChange
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.booleanValue
+import org.umamo.edit.change.DeformerChange
 import org.umamo.edit.floatValue
 import org.umamo.edit.intValue
 import org.umamo.edit.mesh.LATTICE_DIVISION_MAX

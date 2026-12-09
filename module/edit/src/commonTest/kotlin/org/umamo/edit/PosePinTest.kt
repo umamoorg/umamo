@@ -1,5 +1,6 @@
 package org.umamo.edit
 
+import org.umamo.edit.change.ParameterChange
 import org.umamo.edit.keyform.captureKeyOnTrack
 import org.umamo.edit.keyform.channelValueAt
 import org.umamo.edit.keyform.removeKeyOnTrack

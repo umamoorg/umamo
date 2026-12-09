@@ -27,12 +27,14 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import kotlinx.coroutines.runBlocking
 import okio.Path.Companion.toPath
 import okio.fakefilesystem.FakeFileSystem
+import org.jetbrains.compose.resources.stringResource
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
-import org.umamo.edit.ParameterChange
 import org.umamo.edit.ParameterSelection
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.change.ParameterChange
+import org.umamo.edit.structure.rename
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.settings.Settings
@@ -42,6 +44,16 @@ import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.defaultSettingsJson
 import org.umamo.ui.model.LocalEditorSession
 import org.umamo.ui.model.LocalPuppet
+import org.umamo.ui.resources.Res
+import org.umamo.ui.resources.cmd_bone_auto_name_sides_row
+import org.umamo.ui.resources.cmd_bone_flip_names_row
+import org.umamo.ui.resources.cmd_object_clear_parent
+import org.umamo.ui.resources.cmd_object_delete
+import org.umamo.ui.resources.cmd_object_set_parent
+import org.umamo.ui.resources.menu_bone_names
+import org.umamo.ui.resources.menu_parent
+import org.umamo.ui.resources.owner_kind_rotation_deformer
+import org.umamo.ui.resources.pie_title_add
 import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_BODY
 import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_PARAMETER
 import org.umamo.ui.viewport.viewport2d.latticeRigSession
@@ -52,6 +64,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -99,9 +112,13 @@ class ViewportContextMenuTest {
 	 * Mounts the shell over the bundled default settings with [session] open and a tagged viewport surface.
 	 *
 	 * @param EditorSession session The open document's session.
+	 * @param Function resolveLabels Runs in the composition, for a case to read the labels it looks rows up by.
 	 * @return TaggedViewportHost The surface stand-in.
 	 */
-	private fun ComposeUiTest.mount(session: EditorSession): TaggedViewportHost {
+	private fun ComposeUiTest.mount(
+		session: EditorSession,
+		resolveLabels: @Composable () -> Unit = {},
+	): TaggedViewportHost {
 		val host = TaggedViewportHost()
 		val settings = bundledSettings()
 		setContent {
@@ -110,6 +127,7 @@ class ViewportContextMenuTest {
 				LocalEditorSession provides session,
 				LocalPuppet provides session.model.value,
 			) {
+				resolveLabels()
 				EditorShell(viewportHost = host, commandRegistry = CommandRegistry())
 			}
 		}
@@ -138,6 +156,22 @@ class ViewportContextMenuTest {
 		val matcher = if (pickable) hasText(label) and hasClickAction() else hasText(label)
 
 		return onAllNodes(matcher).fetchSemanticsNodes().size
+	}
+
+	/**
+	 * How many rows of the open menus read [label], counting only those that can be picked when [pickable].
+	 *
+	 * @param String label The row's text.
+	 * @param Boolean pickable Whether to count only enabled rows.
+	 * @return Int The count.
+	 */
+	private fun ComposeUiTest.menuRowsReading(
+		label: String,
+		pickable: Boolean = false,
+	): Int {
+		val row = hasText(label) and hasAnyAncestor(isPopup())
+
+		return onAllNodes(if (pickable) row and hasClickAction() else row).fetchSemanticsNodes().size
 	}
 
 	/** The number of open popups. */
@@ -339,6 +373,95 @@ class ViewportContextMenuTest {
 
 			rightClickTheSurface()
 			assertEquals(1, rowsReading("Add Angle Parameter", pickable = true), "the new bone is selected, and can take one")
+		}
+
+	/**
+	 * Object mode's menu offers Delete and the Parent family.  Set Parent is offered while the active deformer has
+	 * something selected to take, Clear Parent while something selected has a parent, and Delete takes the selection.
+	 */
+	@Test
+	fun theParentSubmenuAndDeleteActOnTheSelection() =
+		runComposeUiTest {
+			val session = commandFixtureSession(EditorMode.Object)
+			val art = SelectionTarget.Drawable(session.model.value.drawables.single().id)
+			val warp = SelectionTarget.Deformer(session.model.value.deformers.single().id)
+			session.setSelection(Selection(setOf(art, warp), warp))
+			var delete = ""
+			var parent = ""
+			var setParent = ""
+			var clearParent = ""
+			mount(session) {
+				delete = stringResource(Res.string.cmd_object_delete)
+				parent = stringResource(Res.string.menu_parent)
+				setParent = stringResource(Res.string.cmd_object_set_parent)
+				clearParent = stringResource(Res.string.cmd_object_clear_parent)
+			}
+
+			rightClickTheSurface()
+			assertEquals(1, menuRowsReading(delete, pickable = true))
+			hoverMenuRow(parent)
+
+			assertEquals(1, menuRowsReading(setParent, pickable = true), "the active warp can take the selected art")
+			assertEquals(1, menuRowsReading(clearParent), "Clear Parent is listed")
+			assertEquals(0, menuRowsReading(clearParent, pickable = true), "and grayed while nothing selected has a parent")
+			clickMenuRow(setParent)
+
+			assertEquals(warp.id, session.model.value.drawables.single().parentDeformerId, "the pick put the art under the warp")
+			assertEquals(0, popups(), "and closed the menu")
+
+			rightClickTheSurface()
+			hoverMenuRow(parent)
+
+			assertEquals(0, menuRowsReading(setParent, pickable = true), "the art is under the warp already")
+			assertEquals(1, menuRowsReading(clearParent, pickable = true), "and can leave it")
+			clickMenuRow(clearParent)
+
+			assertNull(session.model.value.drawables.single().parentDeformerId)
+
+			rightClickTheSurface()
+			clickMenuRow(delete)
+
+			assertTrue(session.model.value.drawables.isEmpty() && session.model.value.deformers.isEmpty(), "Delete took the whole selection")
+			assertTrue(session.selection.value.isEmpty, "and left nothing deleted selected")
+		}
+
+	/**
+	 * Object mode's menu offers the Bone Names family as a submenu, its rows under their short labels, and a pick
+	 * renames the selected bone.
+	 */
+	@Test
+	fun theBoneNamesSubmenuRenamesTheSelectedBone() =
+		runComposeUiTest {
+			val session = commandFixtureSession(EditorMode.Object)
+			var boneNames = ""
+			var autoName = ""
+			var flip = ""
+			var add = ""
+			var bone = ""
+			mount(session) {
+				boneNames = stringResource(Res.string.menu_bone_names)
+				autoName = stringResource(Res.string.cmd_bone_auto_name_sides_row)
+				flip = stringResource(Res.string.cmd_bone_flip_names_row)
+				add = stringResource(Res.string.pie_title_add)
+				bone = stringResource(Res.string.owner_kind_rotation_deformer)
+			}
+
+			rightClickTheSurface()
+			assertEquals(1, menuRowsReading(boneNames), "the family is listed")
+			assertEquals(0, menuRowsReading(boneNames, pickable = true), "and grayed with no bone selected")
+			hoverMenuRow(add)
+			clickMenuRow(bone)
+			val made = assertNotNull(session.model.value.deformers.filterIsInstance<Deformer.Rotation>().singleOrNull(), "the fixture's bone, selected")
+			session.rename(SelectionTarget.Deformer(made.id), "arm.L")
+
+			rightClickTheSurface()
+			hoverMenuRow(boneNames)
+			assertEquals(1, menuRowsReading(autoName, pickable = true))
+			assertEquals(0, menuRowsReading(session.model.value.deformerById[made.id]!!.name), "the rows show their short labels, not the bone")
+			clickMenuRow(flip)
+
+			assertEquals("arm.R", session.model.value.deformerById[made.id]?.name, "the pick flipped the bone's name")
+			assertEquals(0, popups(), "and closed the menu")
 		}
 
 	@Test
