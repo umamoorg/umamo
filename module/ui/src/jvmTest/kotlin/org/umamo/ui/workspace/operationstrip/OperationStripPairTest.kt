@@ -19,13 +19,13 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import org.jetbrains.compose.resources.getString
-import org.umamo.edit.DeformerChange
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.TransformPivotMode
+import org.umamo.edit.change.DeformerChange
 import org.umamo.edit.floatValue
 import org.umamo.edit.transform.IndividualOriginScope
 import org.umamo.edit.transform.MeshBounds

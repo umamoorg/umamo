@@ -179,6 +179,7 @@ class CommandTableOrderTest {
 				latticeCommands(null, routing, availability) +
 				addCommands(null, routing, availability) +
 				boneCommands(null) +
+				structureCommands(null, routing) +
 				proportionalCommands(null, availability) +
 				displayCommands(null, availability) +
 				atlasCommands(availability, routing, null)
@@ -246,6 +247,7 @@ class CommandTableOrderTest {
 				"uv.pinPlacement",
 				"uv.unpinPlacement",
 				"mesh.duplicate",
+				"mesh.extrude",
 				"mesh.merge",
 				"mesh.merge.atCenter",
 				"mesh.merge.atFirst",
@@ -260,6 +262,11 @@ class CommandTableOrderTest {
 				"deformer.createBone",
 				"deformer.createWarp",
 				"bone.addAngleParameter",
+				"bone.flipNames",
+				"bone.autoNameSides",
+				"object.delete",
+				"object.setParent",
+				"object.clearParent",
 				"mesh.proportional.toggle",
 				"mesh.proportional.connectedToggle",
 				"mesh.proportional.falloff.smooth",

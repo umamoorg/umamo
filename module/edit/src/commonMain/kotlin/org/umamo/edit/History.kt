@@ -1,5 +1,6 @@
 package org.umamo.edit
 
+import org.umamo.edit.change.Change
 import org.umamo.runtime.model.ChannelValue
 import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
@@ -197,6 +198,26 @@ class History(
 		entries[cursor] = HistoryEntry(snapshot, change)
 
 		return true
+	}
+
+	/**
+	 * Removes the live entry outright and moves back to the one before it, when the live entry is the step [change]
+	 * produced, nothing sits above it, and an entry sits below.  Unlike [undo] it keeps nothing to redo: the step is
+	 * taken back as though it had never been recorded, which is what a step that came to nothing is owed.
+	 *
+	 * @param Change change The change the live entry must be of, by identity.
+	 * @return EditorSnapshot? The state to restore, or null when the live entry is another step's, a redo branch
+	 *   exists, or it is the stack's only entry.
+	 */
+	fun dropTop(change: Change): EditorSnapshot? {
+		if (canRedo || cursor == 0 || entries[cursor].change !== change) {
+			return null
+		}
+
+		entries.removeAt(cursor)
+		cursor--
+
+		return current
 	}
 
 	/**

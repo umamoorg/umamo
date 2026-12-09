@@ -6,10 +6,10 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runComposeUiTest
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
-import org.umamo.edit.ParameterChange
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionOps
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.change.ParameterChange
 import org.umamo.edit.structure.toggleSelectable
 import org.umamo.edit.transform.beginBoxSelect
 import org.umamo.render.pick.PickCandidate

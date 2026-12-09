@@ -1,15 +1,15 @@
 package org.umamo.edit.keyform
 
-import org.umamo.edit.Change
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.KeyformAction
 import org.umamo.edit.KeyformAim
-import org.umamo.edit.KeyformChange
 import org.umamo.edit.NoticePlacement
 import org.umamo.edit.ParameterChoiceRequest
 import org.umamo.edit.Pose
 import org.umamo.edit.TrackKeyRef
+import org.umamo.edit.change.Change
+import org.umamo.edit.change.KeyformChange
 import org.umamo.edit.heldTracks
 import org.umamo.edit.parameter.isAnimatable
 import org.umamo.edit.posedDeformerIds

@@ -340,21 +340,42 @@ class KeymapTest {
 		}
 	}
 
-	/**
-	 * Add is on Shift+A in the default and blender presets and unbound in the cubism one; what it offers, Create Bone
-	 * and Add Angle Parameter included, has no chord of its own.
-	 */
+	/** Add is on Shift+A in every preset; what it offers, Create Bone and Add Angle Parameter included, has no chord of its own. */
 	@Test
 	fun addIsOnShiftAAndWhatItOffersShipsUnbound() {
-		for (presetId in listOf("default", "blender")) {
-			assertEquals(KeyChord(keyName = "KeyA", shift = true), Keymap.fromSpecs(keymapPresetSpecs(presetId)).chordFor("object.add"), "Shift+A in $presetId")
-		}
-
-		assertNull(Keymap.fromSpecs(keymapPresetSpecs("cubism")).chordFor("object.add"), "unbound in cubism")
-
 		for (presetId in listOf("default", "blender", "cubism")) {
+			assertEquals(KeyChord(keyName = "KeyA", shift = true), Keymap.fromSpecs(keymapPresetSpecs(presetId)).chordFor("object.add"), "Shift+A in $presetId")
 			assertNull(Keymap.fromSpecs(keymapPresetSpecs(presetId)).chordFor("deformer.createBone"), "Create Bone is unbound in $presetId")
 			assertNull(Keymap.fromSpecs(keymapPresetSpecs(presetId)).chordFor("bone.addAngleParameter"), "Add Angle Parameter is unbound in $presetId")
+		}
+	}
+
+	/** Extrude is on E and Delete on X in every preset.  Duplicate's Shift+D is in the default and blender presets alone. */
+	@Test
+	fun extrudeAndDeleteAreBoundInEveryPreset() {
+		for (presetId in listOf("default", "blender", "cubism")) {
+			assertEquals(KeyChord(keyName = "KeyE"), Keymap.fromSpecs(keymapPresetSpecs(presetId)).chordFor("mesh.extrude"), "E in $presetId")
+			assertEquals(KeyChord(keyName = "KeyX"), Keymap.fromSpecs(keymapPresetSpecs(presetId)).chordFor("object.delete"), "X in $presetId")
+		}
+
+		assertNull(Keymap.fromSpecs(keymapPresetSpecs("cubism")).chordFor("mesh.duplicate"), "Duplicate is unbound in cubism")
+	}
+
+	/**
+	 * Set Parent is on Ctrl+P in the blender preset alone, where that chord is free: the other two open the palette
+	 * with it.  Clear Parent has no chord.
+	 */
+	@Test
+	fun setParentIsOnCtrlPWhereThePaletteLeavesItFree() {
+		assertEquals(KeyChord(keyName = "KeyP", primaryModifier = true), Keymap.fromSpecs(keymapPresetSpecs("blender")).chordFor("object.setParent"))
+
+		for (presetId in listOf("default", "cubism")) {
+			assertNull(Keymap.fromSpecs(keymapPresetSpecs(presetId)).chordFor("object.setParent"), "unbound in $presetId")
+			assertEquals(KeyChord(keyName = "KeyP", primaryModifier = true), Keymap.fromSpecs(keymapPresetSpecs(presetId)).chordFor("palette.toggle"), "the palette keeps Ctrl+P in $presetId")
+		}
+
+		for (presetId in listOf("default", "blender", "cubism")) {
+			assertNull(Keymap.fromSpecs(keymapPresetSpecs(presetId)).chordFor("object.clearParent"), "Clear Parent is unbound in $presetId")
 		}
 	}
 }

@@ -4,8 +4,8 @@ import io.github.vinceglb.filekit.PlatformFile
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import org.umamo.edit.EditorSession
-import org.umamo.edit.MeshChange
 import org.umamo.edit.MeshOperatorKind
+import org.umamo.edit.change.MeshChange
 import org.umamo.edit.mesh.commitObjectTransform
 import org.umamo.format.cmo3.Cmo3
 import org.umamo.format.uma.UmaModel

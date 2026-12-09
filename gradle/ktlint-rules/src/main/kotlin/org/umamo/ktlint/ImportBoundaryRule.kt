@@ -74,7 +74,9 @@ public class ImportBoundaryRule :
 				),
 				Boundary(
 					packages = Regex("""org\.umamo\.edit"""),
-					forbiddenImports = Regex("""^org\.umamo\.edit\.[a-z][a-z0-9_]*\."""),
+					// `change` holds the Change types the session core commits and records, so it is not a
+					// domain subpackage and the root imports it.
+					forbiddenImports = Regex("""^org\.umamo\.edit\.(?!change\.)[a-z][a-z0-9_]*\."""),
 					reason = "inside :edit a domain subpackage imports the root package, never the reverse",
 				),
 				Boundary(

@@ -6,6 +6,10 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.umamo.edit.change.Change
+import org.umamo.edit.change.DeformerChange
+import org.umamo.edit.change.EditorStateChange
+import org.umamo.edit.change.ParameterChange
 import org.umamo.runtime.model.ChannelValue
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerFormOverrides
@@ -274,6 +278,38 @@ class EditorSession private constructor(
 		mutableAdjustableOperation.value = null
 		lastBaseSnapshot = history.current
 		history.push(snapshot, change)
+		latches.stepRecorded()
+	}
+
+	/**
+	 * Takes the step [change] produced back off the history with nothing kept to redo, and restores the state before
+	 * it: what an edit that came to nothing is owed, where an undo would leave it to be redone.  Does nothing unless
+	 * that step is the live one ([History.dropTop]).
+	 *
+	 * @param Change change The change whose step to take back, by identity.
+	 * @return Boolean True when the step was taken back.
+	 */
+	internal fun revokeStep(change: Change): Boolean {
+		restore(history.dropTop(change) ?: return false)
+
+		return true
+	}
+
+	/**
+	 * Ends a mesh operator that is still waiting on its move, which takes back the edit the move would have finished
+	 * ([ToolLatches.meshOperatorAwaitsMove]).  Called before anything that would bury that edit under another step or
+	 * leave it above the history's cursor, where it could no longer be taken back.
+	 *
+	 * @return Boolean True when such an operator was ended.
+	 */
+	private fun endUnmovedMeshOperator(): Boolean {
+		if (!latches.meshOperatorAwaitsMove) {
+			return false
+		}
+
+		latches.clearMeshOperator()
+
+		return true
 	}
 
 	/**
@@ -748,6 +784,9 @@ class EditorSession private constructor(
 			return
 		}
 
+		// An extrude still waiting on its move leaves no bone behind when the mode is left mid-gesture.
+		endUnmovedMeshOperator()
+
 		when (mode) {
 			EditorMode.Edit -> {
 				val model = mutableModel.value
@@ -985,6 +1024,11 @@ class EditorSession private constructor(
 			return
 		}
 
+		// An edit still waiting on its move is taken back whole: undoing it would keep a redo of an edit that made nothing.
+		if (endUnmovedMeshOperator()) {
+			return
+		}
+
 		restore(history.undo() ?: return)
 	}
 
@@ -997,6 +1041,7 @@ class EditorSession private constructor(
 			return
 		}
 
+		endUnmovedMeshOperator()
 		restore(history.redo() ?: return)
 	}
 
@@ -1012,6 +1057,7 @@ class EditorSession private constructor(
 			return
 		}
 
+		endUnmovedMeshOperator()
 		restore(history.jumpTo(index) ?: return)
 	}
 

@@ -4,10 +4,10 @@ import io.github.vinceglb.filekit.PlatformFile
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import org.umamo.edit.EditorSession
-import org.umamo.edit.MeshChange
 import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.change.MeshChange
 import org.umamo.edit.mesh.commitObjectTransform
 import org.umamo.edit.structure.duplicateSelectedObjects
 import org.umamo.format.cmo3.Cmo3

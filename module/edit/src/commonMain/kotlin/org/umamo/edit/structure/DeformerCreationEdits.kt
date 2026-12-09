@@ -1,9 +1,9 @@
 package org.umamo.edit.structure
 
-import org.umamo.edit.Change
 import org.umamo.edit.EditorSession
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.change.Change
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.PuppetModel
 

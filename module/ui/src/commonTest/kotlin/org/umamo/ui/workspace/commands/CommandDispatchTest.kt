@@ -4,11 +4,16 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.umamo.edit.ActiveMeshElement
 import org.umamo.edit.ActiveOperator
 import org.umamo.edit.ActiveSelectTool
+import org.umamo.edit.BONE_TAIL_VERTEX
+import org.umamo.edit.BoneBirth
+import org.umamo.edit.BoneHeadAt
 import org.umamo.edit.Cursor2d
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
+import org.umamo.edit.MeshElement
 import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.PieMenuKind
 import org.umamo.edit.Selection
@@ -24,6 +29,7 @@ import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
+import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.KeyformAxis
 import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
@@ -55,6 +61,7 @@ import org.umamo.ui.workspace.sidebar.SidebarState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -361,7 +368,7 @@ class CommandDispatchTest {
 	}
 
 	/**
-	 * Shift+D over points that cannot be copied, a bone's or a lattice's, refuses with its notice and grabs nothing:
+	 * Shift+D over points that cannot be copied, half a bone or a lattice's, refuses with its notice and grabs nothing:
 	 * with no copies to pull away, a Grab there would move the points themselves.
 	 */
 	@Test
@@ -372,12 +379,14 @@ class CommandDispatchTest {
 		bones.setSelection(Selection(setOf(turn), turn))
 		bones.setMode(EditorMode.Edit)
 		assertTrue(bones.meshSelection.value.editsBones)
+		val tail = MeshElement.Vertex(BONE_TAIL_VERTEX)
+		bones.setMeshSelection(bones.meshSelection.value.copy(elementsByOwner = mapOf(ElementOwner.Bone(LATTICE_RIG_TURN) to setOf<MeshElement>(tail)), activeElement = ActiveMeshElement(ElementOwner.Bone(LATTICE_RIG_TURN), tail)))
 		val lattices = latticeRigSession(listOf(SelectionTarget.Deformer(LATTICE_RIG_BODY)))
 		lattices.setMode(EditorMode.Edit)
 		assertTrue(lattices.meshSelection.value.editsLattices)
+		lattices.selectAllMeshElements()
 
-		for ((session, notice) in listOf(bones to "notice.edit.boneTopologyFixed", lattices to "notice.edit.latticeTopologyFixed")) {
-			session.selectAllMeshElements()
+		for ((session, notice) in listOf(bones to "notice.edit.boneDuplicateNeedsWhole", lattices to "notice.edit.latticeTopologyFixed")) {
 			val before = session.model.value
 
 			topologyCommands(session, overViewport, SessionAvailability(session)).run("mesh.duplicate")
@@ -386,6 +395,42 @@ class CommandDispatchTest {
 			assertSame(before, session.model.value, "nothing was copied")
 			assertNull(session.activeMeshOperator.value, "so there is nothing to grab")
 		}
+	}
+
+	/**
+	 * In a bone Edit session Shift+D copies a bone selected whole and grabs the copy, and E extrudes from the selected
+	 * points and grabs the new tail.  E needs a viewport under the pointer, since only one can drive the move that
+	 * finishes it, and it applies over bones alone.
+	 */
+	@Test
+	fun inABoneSessionDuplicateAndExtrudeGrabWhatTheyMake() {
+		val overViewport = routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D))
+		val turn = SelectionTarget.Deformer(LATTICE_RIG_TURN)
+		val session = EditorSession(latticeRigModelWithBoneChain())
+		session.setSelection(Selection(setOf(turn), turn))
+		session.setMode(EditorMode.Edit)
+		session.selectAllMeshElements()
+		val commands = topologyCommands(session, overViewport, SessionAvailability(session))
+		val copyId = DeformerId("${LATTICE_RIG_TURN.raw}.001")
+
+		commands.run("mesh.duplicate")
+
+		assertNotNull(session.model.value.deformerById[copyId], "the bone selected whole is copied")
+		assertEquals(MeshOperatorKind.Grab, session.activeMeshOperator.value?.kind, "and its copy is grabbed")
+		session.clearMeshOperator()
+
+		val extrude = commands.first { command -> command.id == "mesh.extrude" }
+		assertTrue(extrude.isAvailable(), "over bones")
+		topologyCommands(session, routing(HoveredSurface(uvArea, SpaceKind.UvEditor)), SessionAvailability(session)).run("mesh.extrude")
+		assertNull(session.activeMeshOperator.value, "with no viewport under the pointer nothing is extruded")
+		assertTrue(session.model.value.deformers.none { deformer -> deformer.id == DeformerId("${LATTICE_RIG_TURN.raw}.002") })
+
+		commands.run("mesh.extrude")
+		assertNotNull(session.model.value.deformerById[DeformerId("${LATTICE_RIG_TURN.raw}.002")], "over a viewport the copy's tail grows a bone")
+		assertEquals(viewportArea, session.activeMeshOperator.value?.areaId)
+
+		val onAMesh = session(EditorMode.Edit)
+		assertFalse(topologyCommands(onAMesh, overViewport, SessionAvailability(onAMesh)).first { command -> command.id == "mesh.extrude" }.isAvailable(), "a mesh session has no extrude")
 	}
 
 	/**
@@ -565,6 +610,118 @@ class CommandDispatchTest {
 			assertEquals(mode, elsewhere.mode.value, "the case must really be in $mode")
 			val commands = addCommands(elsewhere, overViewport, SessionAvailability(elsewhere))
 			assertTrue(commands.none { command -> command.isAvailable() }, "nothing is added in $mode")
+		}
+	}
+
+	/**
+	 * The Bone Names commands are offered while the selection holds a bone, in any mode.  Auto-Name names the bone for
+	 * the side it rests on, Flip swaps that side, and each is one history step.
+	 */
+	@Test
+	fun theBoneNameCommandsRenameTheSelectedBones() {
+		val session = session(EditorMode.Object)
+		val bones = boneCommands(session)
+		val names = bones.filter { command -> command.id == "bone.flipNames" || command.id == "bone.autoNameSides" }
+		val nameOfBone = { session.model.value.deformers.single { deformer -> deformer is Deformer.Rotation }.name }
+
+		assertEquals(2, names.size)
+		assertTrue(names.none { command -> command.isAvailable() }, "art alone is no bone to rename")
+
+		// The bone is born on the 2D cursor, put well to +X of the origin so the bone has a side.
+		session.setCursor2d(40f, 0f)
+		session.setBoneBirth(BoneBirth(BoneHeadAt.Cursor))
+		addCommands(session, routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D)), SessionAvailability(session)).run("deformer.createBone")
+		assertEquals("Bone", nameOfBone(), "the fixture's bone, selected")
+		assertTrue(names.all { command -> command.isAvailable() })
+		val stepsBefore = session.historyView.value.steps.size
+
+		bones.run("bone.flipNames")
+		assertEquals("Bone", nameOfBone(), "a name with no side has nothing to flip")
+		assertEquals(stepsBefore, session.historyView.value.steps.size)
+		assertEquals("notice.bone.noSideToFlip", session.notice.value?.messageKey)
+
+		bones.run("bone.autoNameSides")
+		assertEquals("Bone.L", nameOfBone(), "+X is the character's left")
+		assertEquals(stepsBefore + 1, session.historyView.value.steps.size, "one step")
+
+		bones.run("bone.flipNames")
+		assertEquals("Bone.R", nameOfBone())
+		assertEquals(stepsBefore + 2, session.historyView.value.steps.size, "one step")
+
+		session.setMode(EditorMode.Pose)
+		assertEquals(EditorMode.Pose, session.mode.value)
+		assertTrue(names.all { command -> command.isAvailable() }, "the posed bone is still the selection's")
+		bones.run("bone.flipNames")
+		assertEquals("Bone.L", nameOfBone(), "a rename runs in any mode")
+	}
+
+	/**
+	 * Set Parent needs a deformer as the active item with something else selected to go under it, Clear Parent a
+	 * selected item that has a parent, and Delete an Object-mode selection.  Each is one history step, and a re-parent
+	 * puts its strip in the area the pointer is over.
+	 */
+	@Test
+	fun theStructureCommandsFollowTheObjectSelection() {
+		val session = session(EditorMode.Object)
+		val commands = structureCommands(session, routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D)))
+		val setParent = commands.first { command -> command.id == "object.setParent" }
+		val clearParent = commands.first { command -> command.id == "object.clearParent" }
+		val delete = commands.first { command -> command.id == "object.delete" }
+		val art = SelectionTarget.Drawable(DrawableId("a"))
+		val warp = SelectionTarget.Deformer(DeformerId("w"))
+
+		assertFalse(setParent.isAvailable(), "a drawable is no parent, and nothing else is selected")
+		assertFalse(clearParent.isAvailable(), "the art has no parent to leave")
+		assertTrue(delete.isAvailable())
+
+		session.setSelection(Selection(setOf(art, warp), art))
+		assertFalse(setParent.isAvailable(), "the active item is the parent, and the active item is the art")
+
+		session.setSelection(Selection(setOf(art, warp), warp))
+		assertTrue(setParent.isAvailable())
+		val stepsBefore = session.historyView.value.steps.size
+		commands.run("object.setParent")
+
+		assertEquals(DeformerId("w"), session.model.value.drawables.single().parentDeformerId)
+		assertEquals(stepsBefore + 1, session.historyView.value.steps.size, "one step")
+		assertEquals(viewportArea, session.adjustableOperation.value?.areaId, "its strip shows where the pointer is")
+		assertFalse(setParent.isAvailable(), "the art is already there, so there is nothing left to move")
+
+		assertTrue(clearParent.isAvailable(), "the art has a parent now")
+		commands.run("object.clearParent")
+
+		assertNull(session.model.value.drawables.single().parentDeformerId)
+		assertEquals(stepsBefore + 2, session.historyView.value.steps.size, "one step")
+		assertFalse(clearParent.isAvailable(), "and nothing selected has one any more")
+
+		commands.run("object.delete")
+
+		assertTrue(session.model.value.drawables.isEmpty() && session.model.value.deformers.isEmpty(), "Delete takes the whole selection")
+		assertEquals(stepsBefore + 3, session.historyView.value.steps.size, "in one step")
+		assertTrue(session.selection.value.isEmpty, "and nothing deleted stays selected")
+		assertFalse(delete.isAvailable(), "with nothing selected there is nothing to delete")
+
+		// The other modes offer none of the three, over a selection Object mode offers each of them for: the art beside
+		// the warp, and then the art under it.
+		for (mode in listOf(EditorMode.Edit, EditorMode.Pose)) {
+			for (parented in listOf(false, true)) {
+				val elsewhere = session(EditorMode.Object)
+				val elsewhereCommands = structureCommands(elsewhere, routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D)))
+				elsewhere.setSelection(Selection(setOf(art, warp), warp))
+
+				if (parented) {
+					elsewhereCommands.run("object.setParent")
+				}
+
+				val offered = elsewhereCommands.filter { command -> command.isAvailable() }.map { command -> command.id }
+				assertEquals(listOf("object.delete", if (parented) "object.clearParent" else "object.setParent"), offered, "Object mode offers them")
+				elsewhere.setSelection(Selection(setOf(art, warp), art))
+				elsewhere.setMode(mode)
+				assertEquals(mode, elsewhere.mode.value, "the case must really be in $mode")
+				elsewhere.setSelection(Selection(setOf(art, warp), warp))
+
+				assertTrue(elsewhereCommands.none { command -> command.isAvailable() }, "the structure commands are Object mode's, not $mode's")
+			}
 		}
 	}
 

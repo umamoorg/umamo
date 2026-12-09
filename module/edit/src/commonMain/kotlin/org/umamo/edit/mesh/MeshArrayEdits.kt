@@ -1,7 +1,7 @@
 package org.umamo.edit.mesh
 
 import org.umamo.edit.EditorSession
-import org.umamo.edit.MeshChange
+import org.umamo.edit.change.MeshChange
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh

@@ -10,6 +10,7 @@ import org.umamo.edit.editsElements
 import org.umamo.edit.mesh.MergeTarget
 import org.umamo.edit.mesh.connectSelectedVertices
 import org.umamo.edit.mesh.duplicateSelectedElements
+import org.umamo.edit.mesh.extrudeBones
 import org.umamo.edit.mesh.mergeSelectedVertices
 import org.umamo.edit.structure.duplicateSelectedObjects
 import org.umamo.edit.transform.beginMeshOperator
@@ -17,14 +18,16 @@ import org.umamo.edit.transform.beginObjectOperator
 import org.umamo.ui.action.Command
 import org.umamo.ui.action.CommandAvailability
 import org.umamo.ui.action.CommandFamily
+import org.umamo.ui.action.CommandHint
 import org.umamo.ui.action.CommandTable
 import org.umamo.ui.resources.*
 import org.umamo.ui.workspace.SpaceScope
 
 /**
- * The topology operators (Blender's Shift+D / M / V / J).  Duplicate dispatches by mode like G / S / R
- * and auto-grabs the copies; merge opens its target pie; rip needs the pointer side, so it flows to the
- * Edit overlay; connect cuts between the two selected vertices in place.
+ * The topology operators (Blender's Shift+D / E / M / V / J).  Duplicate dispatches by mode like G / S / R
+ * and auto-grabs the copies; extrude pulls a new bone out of a selected bone point; merge opens its target pie;
+ * rip needs the pointer side, so it flows to the Edit overlay; connect cuts between the two selected vertices in
+ * place.
  *
  * @param EditorSession? editorSession The open document's session, or null (every command then no-ops).
  * @param CommandRouting routing Resolves which area the pointer means at dispatch time.
@@ -65,6 +68,17 @@ internal fun topologyCommands(
 					routing.viewportArea()?.let { areaId -> live.beginObjectOperator(MeshOperatorKind.Grab, areaId) }
 				}
 			}
+		},
+		Command(
+			"mesh.extrude",
+			title = Res.string.cmd_mesh_extrude,
+			availability = availability.editingBones,
+			spaces = SpaceScope.Viewport2D,
+			hint = CommandHint(Res.string.status_bind_extrude),
+		) {
+			// The extrude is finished by the Grab it latches, which only a viewport's overlay can drive: with none
+			// under the pointer nothing is extruded, since a bone left with no length would be a dot.
+			routing.viewportArea()?.let { areaId -> editorSession?.extrudeBones(areaId) }
 		},
 		Command(
 			"mesh.merge",
