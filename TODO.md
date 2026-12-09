@@ -68,6 +68,9 @@
 ## Operation Strip
 * Scale Objects, Move Objects, Rotate Objects - Should live update when scrubbing.  
 
+## Outliner and Other Areas
+* When right clicking on a row that will take the action, it should highlight it.  For example, if I right click on a drawable that is not the current selection, it should become temporarily highlighted so that it is obvious that I'm adding a bone to that drawable.
+
 ## ktlint
 * New Rule: Properties should be at the top of the file.(private val, public val, etc.)
 

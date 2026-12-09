@@ -87,7 +87,7 @@ interface SessionToolSettings {
 	fun setPivotDepth(depthWorld: Float)
 
 	/**
-	 * How Create Bone bears its next bone: the operation strip's rows write it back, so the next bone is born as the
+	 * How Add Bone bears its next bone: the operation strip's rows write it back, so the next bone is born as the
 	 * last one was set.  Session state, like the proportional settings; a new session starts from [BoneBirth]'s own
 	 * defaults.
 	 */

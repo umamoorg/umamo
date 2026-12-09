@@ -37,7 +37,7 @@ import org.umamo.runtime.model.partByDrawable
 import kotlin.math.ceil
 
 /*
- * Create Warp Deformer: a warp wrapped around the selection, born with one keyform, and the selection re-parented
+ * Add Warp Deformer: a warp wrapped around the selection, born with one keyform, and the selection re-parented
  * under it without moving.  The lattice is the selection's world bounds plus a margin, mapped into the new warp's
  * parent's space, and the wrapped items are kept in place by childrenRehomed - both :render's, which is why this sits
  * in :ui beside the other transform lowerings.
@@ -81,7 +81,7 @@ internal class WarpCreation(
 )
 
 /**
- * Lowers Create Warp Deformer onto [model]: a warp around the outermost wrappable items of [targets] ([wrappableTargets])
+ * Lowers Add Warp Deformer onto [model]: a warp around the outermost wrappable items of [targets] ([wrappableTargets])
  * with those items re-parented under it, kept where they rest.  The warp sits under the items' common ancestor and is
  * born with one keyform holding a margin-grown box around everything they carry at rest, mapped into that parent's
  * space.
@@ -179,7 +179,7 @@ internal fun EditorSession.createWarpAdjustable(areaId: String?) {
 }
 
 /**
- * Whether the session's selection has anything Create Warp Deformer would wrap, in Object mode.
+ * Whether the session's selection has anything Add Warp Deformer would wrap, in Object mode.
  *
  * @return Boolean True when a warp can be created.
  */

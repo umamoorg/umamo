@@ -70,7 +70,7 @@ class ViewportPieMenusTest {
 					),
 				PieMenuKind.MergeTarget to listOf("mesh.merge.atCenter", "mesh.merge.atFirst", "mesh.merge.atLast"),
 				PieMenuKind.InsertKey to listOf("keyform.insert.lattice", "keyform.insert.opacity", "keyform.insert.colors", "keyform.insert.all"),
-				PieMenuKind.Add to listOf("deformer.createBone", "deformer.createWarp"),
+				PieMenuKind.Add to listOf("deformer.addBone", "deformer.addWarp"),
 			)
 		assertEquals(PieMenuKind.entries.toSet(), rings.keys, "every pie's ring is pinned here")
 

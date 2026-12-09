@@ -17,7 +17,7 @@ import org.umamo.runtime.model.deformerChain
 import org.umamo.runtime.model.partByDrawable
 
 /*
- * What a deformer created over a selection wraps, and where it goes: the rules Create Warp Deformer and Create Bone
+ * What a deformer created over a selection wraps, and where it goes: the rules Add Warp Deformer and Add Bone
  * share.  The created deformer takes the outermost selected items, sits under their common ancestor in the active
  * item's part, and carries them from where they rest.  Reading where things rest and keeping them there are :render's,
  * which is why this sits in :ui beside the other transform lowerings.

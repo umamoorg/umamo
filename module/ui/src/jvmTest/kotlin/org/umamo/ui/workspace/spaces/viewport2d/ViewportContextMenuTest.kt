@@ -364,7 +364,7 @@ class ViewportContextMenuTest {
 
 			assertEquals(1, rowsReading("Bone", pickable = true))
 			assertEquals(1, rowsReading("Warp Deformer", pickable = true))
-			assertEquals(0, rowsReading("Create Bone"), "the rows show no palette title")
+			assertEquals(0, rowsReading("Add Bone"), "the rows show no palette title")
 			clickMenuRow("Bone")
 
 			val bone = assertNotNull(session.model.value.deformerById[DeformerId("Bone")] as? Deformer.Rotation, "the pick made a bone")

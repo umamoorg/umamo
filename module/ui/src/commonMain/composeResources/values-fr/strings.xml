@@ -473,7 +473,7 @@
 	<string name="history_lattice_to_shape">Points du treillis vers une forme</string>
 	<string name="history_lattice_resize">Résolution du treillis</string>
 	<string name="history_lattice_subdivide">Subdiviser le treillis</string>
-	<string name="history_deformer_create">Créer un déformeur de warp</string>
+	<string name="history_deformer_add_warp">Créer un déformeur de warp</string>
 	<string name="history_pose_move">Pose : bouger les points du treillis</string>
 	<string name="history_pose_scale">Pose : changer la taille des points du treillis</string>
 	<string name="history_pose_rotate">Pose : tourner les points du treillis</string>
@@ -685,7 +685,7 @@
 	<string name="cmd_mesh_generate_from_art">Générer un mesh à partir de l'art</string>
 	<string name="cmd_mesh_generate_quad">Générer un mesh en quads</string>
 	<string name="cmd_lattice_subdivide">Subdiviser le treillis</string>
-	<string name="cmd_deformer_create_warp">Créer un déformeur Warp</string>
+	<string name="cmd_deformer_add_warp">Créer un déformeur Warp</string>
 	<string name="cmd_mesh_merge_at_center">Assembler au Centre</string>
 	<string name="cmd_mesh_merge_at_first">Assembler au Premier</string>
 	<string name="cmd_mesh_merge_at_last">Assembler au Dernier</string>

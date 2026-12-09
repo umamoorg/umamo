@@ -7,9 +7,9 @@ import org.umamo.ui.kit.menu.MenuItem
 /** The command Select Hierarchy dispatches, so the palette and a future binding share the edit. */
 private const val SELECT_HIERARCHY_COMMAND = "outliner.selectHierarchy"
 
-/** The command Create Warp Deformer dispatches, so the palette, the viewport's menu, and this row share the edit. */
-private const val CREATE_BONE_COMMAND = "deformer.createBone"
-private const val CREATE_WARP_COMMAND = "deformer.createWarp"
+/** The command Add Warp Deformer dispatches, so the palette, the viewport's menu, and this row share the edit. */
+private const val ADD_BONE_COMMAND = "deformer.addBone"
+private const val ADD_WARP_COMMAND = "deformer.addWarp"
 
 /**
  * Builds the context-menu entries for a real outliner row, by entity kind.  Selectability gates only viewport
@@ -20,9 +20,9 @@ private const val CREATE_WARP_COMMAND = "deformer.createWarp"
  *
  * @param SelectionTarget target The row's entity.
  * @param OutlinerLabels labels The outliner's localized chrome.
- * @param CommandRegistry commands The registry Select Hierarchy (with the row as its argument) and Create Warp Deformer
+ * @param CommandRegistry commands The registry Select Hierarchy (with the row as its argument) and Add Warp Deformer
  *   dispatch through.
- * @param Boolean inObjectMode Whether the session is in Object mode, the only mode Create Warp Deformer is listed in.
+ * @param Boolean inObjectMode Whether the session is in Object mode, the only mode Add Warp Deformer is listed in.
  * @param Function onToggleVisibility Flips the entity's visibility.
  * @param Function onToggleSelectable Flips the entity's selectability.
  * @param Function onStartRename Opens the inline rename.
@@ -50,8 +50,8 @@ internal fun outlinerRowMenuItems(
 
 		if (inObjectMode) {
 			add(MenuItem.Separator)
-			add(MenuItem.Action(labels.createBone, onSelect = { commands.invoke(CREATE_BONE_COMMAND) }, enabled = commands[CREATE_BONE_COMMAND]?.isAvailable() == true))
-			add(MenuItem.Action(labels.createWarp, onSelect = { commands.invoke(CREATE_WARP_COMMAND) }, enabled = commands[CREATE_WARP_COMMAND]?.isAvailable() == true))
+			add(MenuItem.Action(labels.addBone, onSelect = { commands.invoke(ADD_BONE_COMMAND) }, enabled = commands[ADD_BONE_COMMAND]?.isAvailable() == true))
+			add(MenuItem.Action(labels.addWarp, onSelect = { commands.invoke(ADD_WARP_COMMAND) }, enabled = commands[ADD_WARP_COMMAND]?.isAvailable() == true))
 		}
 
 		add(MenuItem.Separator)

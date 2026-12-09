@@ -36,8 +36,8 @@ internal data class OutlinerLabels(
 	val rename: String,
 	val delete: String,
 	val deleteHierarchy: String,
-	val createBone: String,
-	val createWarp: String,
+	val addBone: String,
+	val addWarp: String,
 )
 
 /**
@@ -58,6 +58,6 @@ internal fun outlinerLabels(): OutlinerLabels =
 		rename = stringResource(Res.string.outliner_menu_rename),
 		delete = stringResource(Res.string.outliner_menu_delete),
 		deleteHierarchy = stringResource(Res.string.outliner_menu_delete_hierarchy),
-		createBone = stringResource(Res.string.cmd_deformer_create_bone),
-		createWarp = stringResource(Res.string.cmd_deformer_create_warp),
+		addBone = stringResource(Res.string.cmd_deformer_add_bone),
+		addWarp = stringResource(Res.string.cmd_deformer_add_warp),
 	)

@@ -147,7 +147,7 @@ internal fun operatorParameterLabel(labelKey: String): String =
 
 		BoneCreationParameterKeys.HEAD_AT -> stringResource(Res.string.create_bone_options_head_at)
 
-		BoneCreationParameterKeys.CREATE_PARAMETER -> stringResource(Res.string.create_bone_options_parameter)
+		BoneCreationParameterKeys.ADD_PARAMETER -> stringResource(Res.string.create_bone_options_parameter)
 
 		LatticeResizeParameterKeys.COLUMNS -> stringResource(Res.string.lattice_options_columns)
 
@@ -252,7 +252,7 @@ internal fun operatorParameterDescriptionRes(labelKey: String): StringResource? 
 		WarpCreationParameterKeys.MARGIN -> Res.string.create_warp_options_margin_description
 		WarpCreationParameterKeys.QUAD -> Res.string.create_warp_options_quad_description
 		BoneCreationParameterKeys.HEAD_AT -> Res.string.create_bone_options_head_at_description
-		BoneCreationParameterKeys.CREATE_PARAMETER -> Res.string.create_bone_options_parameter_description
+		BoneCreationParameterKeys.ADD_PARAMETER -> Res.string.create_bone_options_parameter_description
 		LatticeResizeParameterKeys.COLUMNS -> Res.string.lattice_options_columns_description
 		LatticeResizeParameterKeys.ROW_SPLITS -> Res.string.lattice_options_row_splits_description
 		LatticeResizeParameterKeys.COLUMN_SPLITS -> Res.string.lattice_options_column_splits_description

@@ -26,7 +26,7 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationPivotForm
 
 /*
- * Create Bone: a bone made over the selection, born with one keyform and standing straight up from its head, and the
+ * Add Bone: a bone made over the selection, born with one keyform and standing straight up from its head, and the
  * selection re-parented under it without moving.  The head is the middle of what the selection carries at rest or the
  * 2D cursor, mapped into the new bone's parent's space, and the bone is landed by the same rest landing an Edit-mode
  * drag of its head and tail takes, so it stands straight up on screen whatever its parent turns or scales it by.  The
@@ -59,7 +59,7 @@ internal class BoneCreation(
 )
 
 /**
- * Lowers Create Bone onto [model]: a bone over the outermost wrappable items of [targets] ([wrappableTargets]) with
+ * Lowers Add Bone onto [model]: a bone over the outermost wrappable items of [targets] ([wrappableTargets]) with
  * those items re-parented under it, kept where they rest.  The bone sits under the items' common ancestor, or at the
  * root when it wraps nothing, with its head where [birth] puts it and its tail straight above, the length a bone gets
  * when nothing gives it one.  It is born with one keyform and no parameter axes, or keyed on an angle parameter of its

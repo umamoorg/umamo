@@ -86,7 +86,7 @@ sealed interface DeformerChange : Change {
 	}
 
 	/**
-	 * Creates a warp around the selection (Create Warp Deformer): the warp is born with one keyform holding a lattice
+	 * Creates a warp around the selection (Add Warp Deformer): the warp is born with one keyform holding a lattice
 	 * over the selection's bounds plus a margin, and the wrapped items are re-parented under it, kept where they rest.
 	 *
 	 * @property DeformerId id The new warp.
@@ -95,11 +95,11 @@ sealed interface DeformerChange : Change {
 	 */
 	data class Create(val id: DeformerId, val wrappedDrawables: List<DrawableId>, val wrappedDeformers: List<DeformerId>) : DeformerChange {
 		override val undoability: Undoability = Undoability.Undoable
-		override val labelKey: String = "change.deformer.create"
+		override val labelKey: String = "change.deformer.addWarp"
 	}
 
 	/**
-	 * Creates a bone over the selection (Create Bone): the bone is born standing straight up from its head, with one
+	 * Creates a bone over the selection (Add Bone): the bone is born standing straight up from its head, with one
 	 * keyform or keyed on an angle parameter made with it, and the wrapped items are re-parented under it, kept where
 	 * they rest.
 	 *
@@ -109,7 +109,7 @@ sealed interface DeformerChange : Change {
 	 */
 	data class CreateBone(val id: DeformerId, val wrappedDrawables: List<DrawableId>, val wrappedDeformers: List<DeformerId>) : DeformerChange {
 		override val undoability: Undoability = Undoability.Undoable
-		override val labelKey: String = "change.deformer.createBone"
+		override val labelKey: String = "change.deformer.addBone"
 	}
 
 	/**

@@ -593,7 +593,7 @@ class CommandDispatchTest {
 		assertFalse(angle.isAvailable(), "a drawable takes no angle parameter")
 		add.run("object.add")
 		assertEquals(PieMenuKind.Add, session.activePieMenu.value)
-		add.run("deformer.createBone")
+		add.run("deformer.addBone")
 
 		val boneId = DeformerId("Bone")
 		assertNull(session.activePieMenu.value, "the pick closes the pie")
@@ -630,7 +630,7 @@ class CommandDispatchTest {
 		// The bone is born on the 2D cursor, put well to +X of the origin so the bone has a side.
 		session.setCursor2d(40f, 0f)
 		session.setBoneBirth(BoneBirth(BoneHeadAt.Cursor))
-		addCommands(session, routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D)), SessionAvailability(session)).run("deformer.createBone")
+		addCommands(session, routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D)), SessionAvailability(session)).run("deformer.addBone")
 		assertEquals("Bone", nameOfBone(), "the fixture's bone, selected")
 		assertTrue(names.all { command -> command.isAvailable() })
 		val stepsBefore = session.historyView.value.steps.size
