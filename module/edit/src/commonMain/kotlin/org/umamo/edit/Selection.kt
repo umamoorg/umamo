@@ -488,7 +488,8 @@ fun eligibleTransformDrawables(selection: Selection, model: PuppetModel): List<D
 }
 
 /**
- * What an Object-mode Grab / Scale / Rotate moves: the transformable items of a selection that move on their own.
+ * Transformable items of an Object-mode selection: every one of them ([transformableTargets]), or those that move on
+ * their own ([eligibleTransformTargets]).
  *
  * @property List<DrawableId> drawableIds The drawables, each carrying a mesh.
  * @property List<DeformerId> warpIds The warps, each with a lattice the default pose draws.
@@ -499,6 +500,9 @@ class TransformTargets(
 	val warpIds: List<DeformerId>,
 	val boneIds: List<DeformerId>,
 ) {
+	/** Every item, as selection targets: the drawables, then the warps, then the bones. */
+	val targets: List<SelectionTarget> get() = drawableIds.map { drawableId -> SelectionTarget.Drawable(drawableId) } + (warpIds + boneIds).map { deformerId -> SelectionTarget.Deformer(deformerId) }
+
 	/**
 	 * Whether an unkeyed pose in [heldForms] holds above any of these items ([posesUnder]).  Such an item is drawn
 	 * where no key puts it, so moving it whole would write it through a form that exists at this pose alone.  A form
@@ -550,10 +554,29 @@ fun eligibleTransformTargets(
 	kind: MeshOperatorKind,
 	pivotMode: TransformPivotMode,
 ): TransformTargets? {
-	if (selection.isEmpty) {
+	val every = transformableTargets(selection, model) ?: return null
+	val drawableById = model.drawables.associateBy { drawable -> drawable.id }
+	val moving = every.warpIds.toSet() + every.boneIds
+	val outerDrawables = every.drawableIds.filterNot { drawableId -> model.movesWithAncestor(drawableById[drawableId]?.parentDeformerId, moving) }
+	val outerWarps = every.warpIds.filterNot { warpId -> model.movesWithAncestor(model.deformerById[warpId]?.parent, moving) }
+	val outerBones = if (turnsEveryBone(kind, pivotMode)) every.boneIds else every.boneIds.filterNot { boneId -> model.movesWithAncestor(model.deformerById[boneId]?.parent, moving) }
+
+	if (outerDrawables.isEmpty() && outerWarps.isEmpty() && outerBones.isEmpty()) {
 		return null
 	}
 
+	return TransformTargets(outerDrawables, outerWarps, outerBones)
+}
+
+/**
+ * Every transformable item of an Object-mode selection, one in or on another selected item included: a drawable with
+ * a mesh, a warp with a lattice the default pose draws, and a bone drawn there.  Everything else is skipped.
+ *
+ * @param Selection selection The object-mode selection to evaluate.
+ * @param PuppetModel model The rig the targets index into.
+ * @return TransformTargets? The transformable items, in selection order, or null when nothing is transformable.
+ */
+fun transformableTargets(selection: Selection, model: PuppetModel): TransformTargets? {
 	val drawableById = model.drawables.associateBy { drawable -> drawable.id }
 	val defaultValueOf = model.defaultValueLookup()
 	val drawableIds = ArrayList<DrawableId>(selection.size)
@@ -580,16 +603,11 @@ fun eligibleTransformTargets(
 		}
 	}
 
-	val moving = warpIds + boneIds
-	val outerDrawables = drawableIds.filterNot { drawableId -> model.movesWithAncestor(drawableById[drawableId]?.parentDeformerId, moving) }
-	val outerWarps = warpIds.filterNot { warpId -> model.movesWithAncestor(model.deformerById[warpId]?.parent, moving) }
-	val outerBones = if (turnsEveryBone(kind, pivotMode)) boneIds.toList() else boneIds.filterNot { boneId -> model.movesWithAncestor(model.deformerById[boneId]?.parent, moving) }
-
-	if (outerDrawables.isEmpty() && outerWarps.isEmpty() && outerBones.isEmpty()) {
+	if (drawableIds.isEmpty() && warpIds.isEmpty() && boneIds.isEmpty()) {
 		return null
 	}
 
-	return TransformTargets(outerDrawables, outerWarps, outerBones)
+	return TransformTargets(drawableIds, warpIds.toList(), boneIds.toList())
 }
 
 /**
@@ -612,7 +630,7 @@ fun posedBoneTargets(
 	kind: MeshOperatorKind,
 	pivotMode: TransformPivotMode,
 ): List<DeformerId> {
-	val boneIds = selection.targets.mapNotNullTo(LinkedHashSet()) { target -> (target as? SelectionTarget.Deformer)?.id?.takeIf { deformerId -> model.boneDrawnAt(deformerId, valueOf) } }
+	val boneIds = selectedBonesDrawnAt(selection, model, valueOf).toSet()
 
 	if (turnsEveryBone(kind, pivotMode)) {
 		return boneIds.toList()
@@ -620,6 +638,17 @@ fun posedBoneTargets(
 
 	return boneIds.filterNot { boneId -> model.movesWithAncestor(model.deformerById[boneId]?.parent, boneIds) }
 }
+
+/**
+ * Every selected bone [valueOf]'s pose draws, a bone under another selected bone included.
+ *
+ * @param Selection selection The selection, of which only bones are taken.
+ * @param PuppetModel model The rig the targets index into.
+ * @param Function valueOf Each parameter's value at the pose.
+ * @return List<DeformerId> The bones, in selection order.
+ */
+fun selectedBonesDrawnAt(selection: Selection, model: PuppetModel, valueOf: (ParameterId) -> Float): List<DeformerId> =
+	selection.targets.mapNotNull { target -> (target as? SelectionTarget.Deformer)?.id?.takeIf { deformerId -> model.boneDrawnAt(deformerId, valueOf) } }
 
 /**
  * Whether the operator turns every selected bone about its own head, a bone under another that turns included: a

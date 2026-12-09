@@ -96,9 +96,8 @@ fun EditorSession.posedDeformerIds(): List<DeformerId> {
 	}
 
 	val puppet = model.value
-	val valueOf = puppet.poseValueLookup(shownPose)
 
-	return selection.value.targets.mapNotNull { target -> (target as? SelectionTarget.Deformer)?.id?.takeIf { deformerId -> puppet.boneDrawnAt(deformerId, valueOf) } }
+	return selectedBonesDrawnAt(selection.value, puppet, puppet.poseValueLookup(shownPose))
 }
 
 /**
