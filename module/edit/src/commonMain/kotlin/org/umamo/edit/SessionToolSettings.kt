@@ -87,6 +87,20 @@ interface SessionToolSettings {
 	fun setPivotDepth(depthWorld: Float)
 
 	/**
+	 * How Create Bone bears its next bone: the operation strip's rows write it back, so the next bone is born as the
+	 * last one was set.  Session state, like the proportional settings; a new session starts from [BoneBirth]'s own
+	 * defaults.
+	 */
+	val boneBirth: StateFlow<BoneBirth>
+
+	/**
+	 * Sets how the next bone is born, silently.
+	 *
+	 * @param BoneBirth birth The birth settings.
+	 */
+	fun setBoneBirth(birth: BoneBirth)
+
+	/**
 	 * How deep the points sit before a rotation about X or Z (see [DepthSurface]): T cycles it
 	 * during the rotation and the strip's Surface row writes it back, so the next rotation starts from it, and a To
 	 * Shape sets it to Unchanged so the next turn keeps the depths it laid down.

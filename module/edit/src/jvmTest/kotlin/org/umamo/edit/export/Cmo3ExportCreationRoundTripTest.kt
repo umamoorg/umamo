@@ -246,7 +246,7 @@ class Cmo3ExportCreationRoundTripTest {
 		assertEveryBoneHasTheBoneUiFlag(result, "a created bone keyed on a created parameter")
 		val reopened = result.reimported.deformers.single { deformer -> deformer.id == DeformerId("UmamoBone") } as Deformer.Rotation
 		assertEquals(listOf(-45f, 0f, 45f), reopened.geometryGrid!!.axes.single { axis -> axis.parameterId == parameterId }.keys.toList(), "the CMO3 reopens the bone keyed across the new parameter")
-		assertEquals(listOf(45f, 0f, -45f), reopened.geometryGrid!!.cells.map { cell -> cell.form.angle }, "turned by minus each key's value")
+		assertEquals(listOf(-45f, 0f, 45f), reopened.geometryGrid!!.cells.map { cell -> cell.form.angle }, "turned by each key's own value")
 	}
 
 	@Test

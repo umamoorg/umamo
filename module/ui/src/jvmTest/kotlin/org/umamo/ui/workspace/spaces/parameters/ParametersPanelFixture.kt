@@ -132,11 +132,11 @@ import org.umamo.ui.workspace.commands.RelinkRequest
 import org.umamo.ui.workspace.commands.ReloadScope
 import org.umamo.ui.workspace.commands.ReplaceRequest
 import org.umamo.ui.workspace.commands.SessionAvailability
+import org.umamo.ui.workspace.commands.addCommands
 import org.umamo.ui.workspace.commands.chromeCommands
 import org.umamo.ui.workspace.commands.fileArtworkCommands
 import org.umamo.ui.workspace.commands.inMemorySettings
 import org.umamo.ui.workspace.commands.keyformCommands
-import org.umamo.ui.workspace.commands.latticeCommands
 import org.umamo.ui.workspace.commands.objectCommands
 import org.umamo.ui.workspace.commands.parameterCommands
 import org.umamo.ui.workspace.commands.registerAll
@@ -755,10 +755,10 @@ internal fun ComposeUiTest.mountParametersPanel(harness: ParametersPanelHarness)
 	}
 
 	if (harness.showOutliner) {
-		// The outliner's menu dispatches Select Hierarchy and Create Warp Deformer through the registry.  No
-		// selection handle: both read the selection off the session.
+		// The outliner's menu dispatches Select Hierarchy, Create Bone, and Create Warp Deformer through the registry.
+		// No selection handle: each reads the selection off the session.
 		harness.registry.registerAll(objectCommands(harness.session, null, SessionAvailability(harness.session)))
-		harness.registry.registerAll(latticeCommands(harness.session, CommandRouting { null }, SessionAvailability(harness.session)))
+		harness.registry.registerAll(addCommands(harness.session, CommandRouting { null }, SessionAvailability(harness.session)))
 	}
 
 	if (harness.showSources) {

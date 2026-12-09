@@ -132,6 +132,8 @@
 	<string name="menu_preferences">設定…</string>
 
 	<string name="menu_select">選択</string>
+	<string name="menu_parent">親</string>
+	<string name="menu_bone_names">ボーン名</string>
 	<string name="menu_select_all_of_type">種類ですべて選択</string>
 	<string name="menu_invert_selection_of_type">種類で選択を反転</string>
 	<string name="menu_select_kind_parts">パーツ</string>
@@ -413,6 +415,9 @@
 	<string name="cmd_adjust_last_operation">直前の操作を調整</string>
 	<string name="cmd_toggle_visibility">表示の切り替え</string>
 	<string name="cmd_hide_unselected">選択以外を非表示</string>
+	<string name="cmd_object_delete">削除</string>
+	<string name="cmd_object_set_parent">親を設定</string>
+	<string name="cmd_object_clear_parent">親を解除</string>
 	<string name="cmd_unhide_all">すべて再表示</string>
 
 	<string name="cmd_command_palette">コマンドパレット</string>
@@ -442,6 +447,8 @@
 	<string name="history_visibility_hide_unselected">選択以外を非表示</string>
 	<string name="history_visibility_unhide_all">すべて再表示</string>
 	<string name="history_relation_copy_to_selected">リレーションを選択項目にコピー</string>
+	<string name="history_relation_set_parent">親を設定</string>
+	<string name="history_relation_clear_parent">親を解除</string>
 	<string name="history_deformer_rename">デフォーマ名を変更</string>
 	<string name="history_deformer_selectable">デフォーマの選択可否を切り替え</string>
 	<string name="history_deformer_move">デフォーマを移動</string>
@@ -478,8 +485,12 @@
 	<string name="history_bone_move">ボーンの点を移動</string>
 	<string name="history_bone_scale">ボーンの点を拡縮</string>
 	<string name="history_bone_rotate">ボーンの点を回転</string>
+	<string name="history_bone_extrude">ボーンを押し出し</string>
+	<string name="history_bone_flip_names">ボーン名を左右反転</string>
+	<string name="history_bone_auto_name_sides">ボーン名に左右を自動設定</string>
 	<string name="history_lattice_subdivide">格子を細分化</string>
 	<string name="history_deformer_create">ワープデフォーマを作成</string>
+	<string name="history_deformer_create_bone">ボーンを作成</string>
 	<string name="history_pose_move">ポーズ：格子の点を移動</string>
 	<string name="history_pose_scale">ポーズ：格子の点を拡縮</string>
 	<string name="history_pose_rotate">ポーズ：格子の点を回転</string>
@@ -497,6 +508,7 @@
 	<string name="history_object_scale">オブジェクトを拡縮</string>
 	<string name="history_object_rotate">オブジェクトを回転</string>
 	<string name="history_object_duplicate">オブジェクトを複製</string>
+	<string name="history_object_delete">オブジェクトを削除</string>
 	<string name="history_mesh_select">メッシュ要素を選択</string>
 	<string name="history_mesh_select_mode">選択モード変更</string>
 	<string name="history_part_delete">パーツを削除</string>
@@ -622,6 +634,7 @@
 	<string name="status_bind_visibility">表示切替</string>
 	<string name="status_bind_grab">移動</string>
 	<string name="status_bind_scale">拡大縮小</string>
+	<string name="status_bind_extrude">押し出し</string>
 	<string name="status_bind_rotate">回転</string>
 	<string name="status_bind_insert_key">キー挿入</string>
 	<string name="status_bind_delete_key">キー削除</string>
@@ -642,6 +655,9 @@
 	<string name="notice_transform_only_drawables">変形できるのはドローアブル、ワープデフォーマ、ボーンのみです。パーツは未対応です。</string>
 	<string name="notice_mode_pose_needs_deformer">ポーズモードにはデフォーマが必要です。</string>
 	<string name="notice_pose_no_bone">ポーズするボーンを選択してください。</string>
+	<string name="notice_bone_angle_parameter_skipped">選択したボーンのうち%1$d個には角度パラメータを追加できませんでした。</string>
+	<string name="notice_bone_no_side_to_flip">選択したボーンの名前に、反転できる左右の指定がありません。</string>
+	<string name="notice_bone_sides_already_named">名前を変更したボーンはありません：すでに左右に合った名前か、中心線上にあります。</string>
 	<string name="notice_transform_deformed">パラメータがデフォルト値から動いている間は変形操作できません。先にパラメータをすべてリセットしてください。</string>
 	<string name="notice_transform_under_unkeyed_pose">キー未設定のポーズを持つデフォーマの下では変形操作できません。先にキーを挿入するか、ポーズの編集をクリアしてください。</string>
 	<string name="notice_unknown">この操作は実行できません。</string>
@@ -695,11 +711,19 @@
 	<string name="outliner_menu_select_hierarchy">階層を選択</string>
 
 	<string name="cmd_mesh_duplicate">複製</string>
+	<string name="cmd_mesh_extrude">押し出し</string>
 	<string name="cmd_mesh_merge">頂点をマージ</string>
 	<string name="cmd_mesh_generate_from_art">アートからメッシュを生成</string>
 	<string name="cmd_mesh_generate_quad">四角形メッシュを生成</string>
 	<string name="cmd_lattice_subdivide">格子を細分化</string>
 	<string name="cmd_deformer_create_warp">ワープデフォーマを作成</string>
+	<string name="cmd_deformer_create_bone">ボーンを作成</string>
+	<string name="cmd_object_add">追加</string>
+	<string name="cmd_bone_add_angle_parameter">角度パラメータを追加</string>
+	<string name="cmd_bone_flip_names">ボーン名を左右反転</string>
+	<string name="cmd_bone_flip_names_row">左右を反転</string>
+	<string name="cmd_bone_auto_name_sides">ボーン名に左右を自動設定</string>
+	<string name="cmd_bone_auto_name_sides_row">左右を自動設定</string>
 	<string name="cmd_mesh_merge_at_center">中心にマージ</string>
 	<string name="cmd_mesh_merge_at_first">最初の頂点にマージ</string>
 	<string name="cmd_mesh_merge_at_last">最後の頂点にマージ</string>
@@ -793,7 +817,8 @@
 	<string name="notice_edit_no_editable_geometry">編集できるものがありません。選択中のドローアブルはすべて親によって非表示です。</string>
 	<string name="notice_edit_bone_has_no_pivot">このボーンには編集できる基準点がありません。</string>
 	<string name="notice_edit_bone_hidden_at_rest">このボーンはデフォルトのポーズで描画されないため、編集できません。</string>
-	<string name="notice_edit_bone_topology_fixed">ボーンのヘッドとテールは移動できますが、追加・マージ・連結・スライドはできません。</string>
+	<string name="notice_edit_bone_topology_fixed">ボーンのヘッドとテールは、マージ・連結・リップ・スライドできません。</string>
+	<string name="notice_edit_bone_duplicate_needs_whole">ボーンを複製するには、ヘッドとテールの両方を選択してください。</string>
 	<string name="notice_edit_bone_children_moved">編集したボーンの配下にある %1$d 個のオブジェクトをその場に保てなかったため、それらのアートが動きました。</string>
 	<string name="notice_edit_warp_has_no_lattice">このワープデフォーマには編集できる格子がありません。</string>
 	<string name="notice_edit_warp_hidden_at_rest">このワープデフォーマはデフォルトのポーズで描画されないため、格子を編集できません。</string>
@@ -884,12 +909,14 @@
 	<string name="notice_depth_surface_sphere">面: 球面</string>
 	<string name="notice_reparent_place_not_kept">%1$s を新しい親に移動しましたが、位置を保てませんでした。新しいデフォーマでは、その位置を変換できませんでした。</string>
 	<string name="notice_reparent_places_not_kept">%1$d 個のオブジェクトを新しい親に移動しましたが、位置を保てませんでした。新しいデフォーマでは、それらの位置を変換できませんでした。</string>
+	<string name="notice_parent_held_back">選択した %1$d 個のデフォーマをスキップしました。新しい親がその内側にあるため、その下には移動できません。</string>
 	<string name="notice_relation_copy_skipped">選択した %1$d 個のオブジェクトをスキップしました。このリレーションを設定できません。</string>
 
 	<string name="pie_title_pivot">ピボットポイント</string>
 	<string name="pie_title_snap">スナップ</string>
 	<string name="pie_title_uv_snap">UV スナップ</string>
 	<string name="pie_title_merge">マージ</string>
+	<string name="pie_title_add">追加</string>
 	<string name="pie_title_insert_key">キー挿入</string>
 	<string name="pie_insert_key_lattice">格子</string>
 	<string name="pie_insert_key_opacity">不透明度</string>
@@ -1077,6 +1104,9 @@
 	<string name="lattice_options_rows">行数</string>
 	<string name="rehome_options_keep_in_place">その場に保つ</string>
 	<string name="create_warp_options_margin">余白</string>
+	<string name="create_bone_options_head_at">ヘッドの位置</string>
+	<string name="create_bone_options_parameter">パラメータを作成</string>
+	<string name="create_bone_head_at_selection_center">選択の中心</string>
 	<string name="lattice_options_columns">列数</string>
 	<string name="lattice_options_row_splits">行の分割</string>
 	<string name="lattice_options_column_splits">列の分割</string>
@@ -1219,6 +1249,8 @@
 	<string name="create_warp_options_columns_description">新しいワープの横方向のセル数。</string>
 	<string name="create_warp_options_margin_description">選択範囲と新しいワープの端との間の余白。選択範囲の長い辺に対する割合です。</string>
 	<string name="create_warp_options_quad_description">新しいワープの各セルを2つの三角形としてではなく、4つの角の間でなめらかに変形するかどうか。</string>
+	<string name="create_bone_options_head_at_description">新しく作成したボーンを置く位置。ドローアブルの中心、または2Dカーソルの位置です。</string>
+	<string name="create_bone_options_parameter_description">ボーン用のパラメータを作成し、-45〜45のキーをあらかじめ設定します。</string>
 	<string name="rehome_options_keep_in_place_description">項目を、キーのある動きも含めて、新しい親の下でも同じ見た目に保ちます。オフにすると値はそのままになり、新しい親と一緒に動きます。</string>
 	<string name="lattice_options_columns_description">格子の新しい横方向のセル数。</string>
 	<string name="lattice_options_row_splits_description">各行のセルを縦方向にいくつに分割するか。</string>

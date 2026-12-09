@@ -1,7 +1,7 @@
 package org.umamo.edit.atlas
 
-import org.umamo.edit.DocumentChange
 import org.umamo.edit.EditorSession
+import org.umamo.edit.change.DocumentChange
 import org.umamo.runtime.model.AtlasTileId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.SourceLayerRef

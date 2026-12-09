@@ -93,6 +93,9 @@ internal class SessionAvailability(private val session: EditorSession?) {
 	 */
 	val editingMeshesOrLattices = CommandAvailability { session?.let { live -> live.mode.value.editsElements && !live.selectsObjects && !live.meshSelection.value.editsBones } == true }
 
+	/** Applies in an Edit session over bones, whose heads and tails are the domain: where a chain is built. */
+	val editingBones = CommandAvailability { session?.let { live -> live.mode.value == EditorMode.Edit && live.meshSelection.value.editsBones } == true }
+
 	/** Applies only in Object mode, where whole objects - and the art placements under drawables - are the domain. */
 	val inObjectMode = CommandAvailability { session?.mode?.value == EditorMode.Object }
 

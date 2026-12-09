@@ -100,20 +100,23 @@
 
 ## Outliner
 * Expand/Collapse Hierarchy (May apply to other list based areas as well.)
+* Delete on context menu is missing the X accelerator indicator.
 
 ## Tools, Shortcuts, and Gizmos
 * Improvements
 	* New Icons (For myself to get/make.)
 	* Replace magnet from the cursor/selection menu.
 	* The Tabler icons on the toolbar are probably fine, but I will check what is available from the Blender icons.
+	* Add main menu to the right of Select with the existing context menu add commands.
 * Toolbar - Needs a pull tab.
 
 ## Mesh and Lattice
 * Mint a default form on creation/generation.
-* Command to set the current form as the default.  For meshes, possibily an additional option to reset to the UV shape.
-* Command to reset to default.
-* I encountered an issue when working on the 3D barrel demonstration.  After I keyed off the default warp pose I had no way to reset it back to default and with it bent in a circle that would be a pain in the ass to fix manually.
-* CMO3/MOC3 import - Mint the default form from the default pose.  This won't be accurate since some poses will be off default, but the escape hatch is the command to set the default form.
+	* Command to set the current form as the default.  For meshes, possibily an additional option to reset to the UV shape.
+	* Command to reset to default.
+	* This can be used to improve the To Shape command.  Using a different surface after having already committed another surface usually results in a mangled lattice.  Having the default form can be used to start from a fresh state.
+	* I encountered an issue when working on the 3D barrel demonstration.  After I keyed off the default warp pose I had no way to reset it back to default and with it bent in a circle that would be a pain in the ass to fix manually.
+	* CMO3/MOC3 import - Mint the default form from the default pose.  This won't be accurate since some poses will be off default, but the escape hatch is the command to set the default form.
 
 ## Mesh Generation
 * Possibly rip out a lot of the dumb bullshit that I did or make better presets.  I want nice triangulated quads across simple surfaces.
@@ -136,6 +139,7 @@
 	* Support renaming images.
 * Improvements
 	* Ability to have unplaced tiles.  For example, guide images don't need to be in the atlas, but any imported at the moment are forced into an atlas.
+	* Set custom texture size.  Right now it is automatic from the atlas packer, but there needs to be a way to manually set the page size.
 * Bugs
 	* When relinking EricaTamamo.psd in EricaTamamo.cmo3 it results in some layers getting fringe artifacts like what was experienced in the past.
 
@@ -170,6 +174,7 @@ https://hollisbrown.github.io/blendershortcuts/ - I should make a page like this
 * Single/multiple relation pickers.
 	* Improvements
 		* Change icon on picker to an eyedropper.
+		* Remove "Select All" and other text related copy commands that are clashing with the other commands visually.(Or rename them?)  Maybe just make Select say Select Part, Select Deformer, or Select Drawable.
 
 ## Parameters
 * Parameter templates:
@@ -207,10 +212,10 @@ See format planning document: docs/plan/uma-format.md
 	* Font size and icon sizes don't line up resulting in the font being 1px offset.(Lots of manual tweaking is required.)
 * Merge pie menu icons.
 * Zoom increment needs to scale up logarithmically as the zoom increases.  We can make it a setting have it turned on by default.
-
 * Menu - New Items
 	* Edit
 		* Cut/Copy/Paste
+* Menu - Standardize short/context names for menus.  For example, Rename Workspace has the short Rename in the menu since it is contextually under the Workspace menu.
 
 ## Pie/Context Menu
 * Rework pie and context menus to inherit base sets of actions.  For example, right now using the K pie menu on a combined axis results in it going from the pie menu to a context mennu.  If both the pie and context menus use the same lists of commands they can programmatically open the correct kind of menu.  So an invoked pie menu will cascade into another pie menu.

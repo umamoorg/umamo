@@ -1,5 +1,6 @@
 package org.umamo.edit
 
+import org.umamo.edit.change.ParameterChange
 import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId

@@ -2,8 +2,8 @@ package org.umamo.ui.transform
 
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
-import org.umamo.edit.MeshChange
 import org.umamo.edit.MeshOperatorKind
+import org.umamo.edit.change.MeshChange
 import org.umamo.edit.mesh.commitObjectTransform
 import org.umamo.edit.transform.MeshBounds
 import org.umamo.edit.transform.boundsScaleFactors

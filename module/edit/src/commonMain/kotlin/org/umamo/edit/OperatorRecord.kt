@@ -1,5 +1,7 @@
 package org.umamo.edit
 
+import org.umamo.edit.change.Change
+
 /*
  * The record behind "adjust the last operation".
  *

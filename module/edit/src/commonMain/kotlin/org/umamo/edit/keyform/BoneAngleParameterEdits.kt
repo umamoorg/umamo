@@ -1,7 +1,10 @@
 package org.umamo.edit.keyform
 
+import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
-import org.umamo.edit.ParameterChange
+import org.umamo.edit.NoticePlacement
+import org.umamo.edit.SelectionTarget
+import org.umamo.edit.change.ParameterChange
 import org.umamo.edit.parameter.freshParameterId
 import org.umamo.edit.parameter.withParameterCreated
 import org.umamo.runtime.keyform.withAxisSeeded
@@ -16,9 +19,10 @@ import org.umamo.runtime.model.RotationPivotForm
 /*
  * A bone's angle parameter: a parameter made for one bone, whose slider turns it.  The parameter runs the same number
  * of degrees to either side of 0, and the bone is keyed at its two ends and its default with its stored angle offset
- * by minus the key's value, so the parameter reads in degrees, a positive value turns the bone counter-clockwise on
- * screen, and its default is the bone as it was.  The sign is the Cubism Editor's for the parameter it makes with a
- * bone (docs/format/CMO3.md, Parameters), so a parameter made here turns a bone the way one made there does.
+ * by the key's own value, so the parameter reads in degrees, a positive value raises the angle the bone's Angle row
+ * shows, and its default is the bone as it was.  The Cubism Editor keys the parameter it makes with a bone the other
+ * way, a positive value lowering the stored angle (docs/format/CMO3.md, Parameters); either direction is the same
+ * shape in the file.
  */
 
 /** How many degrees a bone's angle parameter turns the bone to either side of its default. */
@@ -31,8 +35,8 @@ private const val BONE_ANGLE_PARAMETER_ID_BASE = "ParamAngle"
  * This model with an angle parameter made for bone [boneId] and the bone keyed on it: a new parameter named after the
  * bone, running [BONE_ANGLE_PARAMETER_REACH] degrees to either side of 0 and listed last in the parameter tree, and a
  * new axis on the bone's pivot grid keyed at the parameter's minimum, default, and maximum.  Every key the bone
- * already has is kept at the default, and turned by minus the key's value at the two ends, so the stored angle falls
- * as the parameter rises and the bone rests as it did.
+ * already has is kept at the default, and turned by the key's value at the two ends, so the stored angle rises with
+ * the parameter and the bone rests as it did.
  *
  * @param DeformerId boneId The bone.
  * @param Set<ParameterId> claimed Ids no parameter holds now that are still spoken for, which the new id passes over.
@@ -58,7 +62,7 @@ fun PuppetModel.withBoneAngleParameter(boneId: DeformerId, claimed: Set<Paramete
 				if (key == parameter.default) {
 					cell
 				} else {
-					KeyformCell(cell.coordinate, RotationPivotForm(cell.form.originX, cell.form.originY, cell.form.angle - key, cell.form.scale))
+					KeyformCell(cell.coordinate, RotationPivotForm(cell.form.originX, cell.form.originY, cell.form.angle + key, cell.form.scale))
 				}
 			},
 		)
@@ -68,8 +72,8 @@ fun PuppetModel.withBoneAngleParameter(boneId: DeformerId, claimed: Set<Paramete
 
 /**
  * Gives each bone of [boneIds] an angle parameter ([withBoneAngleParameter]) as one undo step, in the order given.  A
- * bone that cannot take one - the model holds no such bone, or it has no pivot grid - is skipped, and with none that
- * can nothing is recorded.
+ * bone that cannot take one - the model holds no such bone, or it has no pivot grid - is skipped, with a notice near
+ * the cursor saying how many were, and with none that can nothing is recorded.
  *
  * @param List<DeformerId> boneIds The bones.
  * @return List<ParameterId> The new parameters' ids, in the order of the bones that took one.
@@ -88,6 +92,10 @@ fun EditorSession.addBoneAngleParameters(boneIds: List<DeformerId>): List<Parame
 		keyedBones.add(boneId)
 	}
 
+	if (created.size < boneIds.size) {
+		emitNotice("notice.bone.angleParameterSkipped", NoticePlacement.NearCursor, arguments = listOf((boneIds.size - created.size).toString()))
+	}
+
 	if (created.isEmpty()) {
 		return emptyList()
 	}
@@ -95,4 +103,20 @@ fun EditorSession.addBoneAngleParameters(boneIds: List<DeformerId>): List<Parame
 	mutate(ParameterChange.CreateBoneAngles(created, keyedBones)) { edited }
 
 	return created
+}
+
+/**
+ * The selected bones Add Angle Parameter acts on, in model order: none outside Object mode, where the new keys would
+ * replace the grid an unkeyed pose is held over.
+ *
+ * @return List<DeformerId> The bones.
+ */
+fun EditorSession.angleParameterBones(): List<DeformerId> {
+	if (mode.value != EditorMode.Object) {
+		return emptyList()
+	}
+
+	val targets = selection.value.targets
+
+	return model.value.deformers.filter { deformer -> deformer is Deformer.Rotation && SelectionTarget.Deformer(deformer.id) in targets }.map { deformer -> deformer.id }
 }

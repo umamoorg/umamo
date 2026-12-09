@@ -1,8 +1,8 @@
 package org.umamo.edit.keyform
 
 import org.umamo.edit.EditorSession
-import org.umamo.edit.KeyformChange
 import org.umamo.edit.Pose
+import org.umamo.edit.change.KeyformChange
 import org.umamo.edit.gridLatticeAt
 import org.umamo.runtime.eval.poseValueLookup
 import org.umamo.runtime.eval.rotationFormAt

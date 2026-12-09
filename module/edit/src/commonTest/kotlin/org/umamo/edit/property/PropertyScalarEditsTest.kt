@@ -1,8 +1,8 @@
 package org.umamo.edit.property
 
-import org.umamo.edit.DocumentChange
 import org.umamo.edit.EditorSession
 import org.umamo.edit.atlas.setAtlasPlacement
+import org.umamo.edit.change.DocumentChange
 import org.umamo.runtime.model.AlphaBlendMode
 import org.umamo.runtime.model.AtlasPage
 import org.umamo.runtime.model.AtlasPlacement
