@@ -596,7 +596,11 @@ private class ObjectLanding(val model: PuppetModel, val drawableIds: List<Drawab
 		return ObjectLanding(
 			model.withMeshPositions(restByDrawable).withWarpsTransformed(warpAffines).withBonesTransformed(boneMoves),
 			drawableIds + restByDrawable.keys,
-			deformerIds + warpAffines.keys + boneMoves.keys,
+			buildList {
+				addAll(this@ObjectLanding.deformerIds)
+				addAll(warpAffines.keys)
+				addAll(boneMoves.keys)
+			},
 		)
 	}
 }
