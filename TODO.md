@@ -65,6 +65,9 @@
 	* CommandAvailability calls should be in the base CommandRegistration.kt or if they are specific to that Commands.kt, add it into the global table at registration.
 		* For example, ModeCommands.kt has one that could be global.
 
+## Operation Strip
+* Scale Objects, Move Objects, Rotate Objects - Should live update when scrubbing.  
+
 ## ktlint
 * New Rule: Properties should be at the top of the file.(private val, public val, etc.)
 
