@@ -75,6 +75,29 @@ data class Selection(
 	 * @return Boolean True when [target] is selected.
 	 */
 	operator fun contains(target: SelectionTarget): Boolean = target in targets
+
+	/**
+	 * This selection without the targets [model] no longer holds: what a selection becomes when some of what it
+	 * names is deleted.  The active target stays active when it survives, and nothing takes its place when it does
+	 * not.
+	 *
+	 * @param PuppetModel model The model after the deletion.
+	 * @return Selection The surviving selection, or this one when everything survives.
+	 */
+	fun prunedTo(model: PuppetModel): Selection {
+		val drawableIds = model.drawables.mapTo(HashSet()) { drawable -> drawable.id }
+		val partIds = model.parts.mapTo(HashSet()) { part -> part.id }
+		val surviving =
+			targets.filterTo(LinkedHashSet()) { target ->
+				when (target) {
+					is SelectionTarget.Drawable -> target.id in drawableIds
+					is SelectionTarget.Deformer -> model.deformerById.containsKey(target.id)
+					is SelectionTarget.Part -> target.id in partIds
+				}
+			}
+
+		return if (surviving.size == targets.size) this else Selection(surviving, active?.takeIf { target -> target in surviving })
+	}
 }
 
 /**

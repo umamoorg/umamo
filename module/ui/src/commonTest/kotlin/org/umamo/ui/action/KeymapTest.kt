@@ -350,14 +350,32 @@ class KeymapTest {
 		}
 	}
 
-	/** Extrude is on E beside Duplicate's Shift+D, in the default and blender presets; the cubism preset binds neither. */
+	/** Extrude is on E and Delete on X in every preset.  Duplicate's Shift+D is in the default and blender presets alone. */
 	@Test
-	fun extrudeIsOnEWhereDuplicateIsBound() {
-		for (presetId in listOf("default", "blender")) {
+	fun extrudeAndDeleteAreBoundInEveryPreset() {
+		for (presetId in listOf("default", "blender", "cubism")) {
 			assertEquals(KeyChord(keyName = "KeyE"), Keymap.fromSpecs(keymapPresetSpecs(presetId)).chordFor("mesh.extrude"), "E in $presetId")
+			assertEquals(KeyChord(keyName = "KeyX"), Keymap.fromSpecs(keymapPresetSpecs(presetId)).chordFor("object.delete"), "X in $presetId")
 		}
 
-		assertNull(Keymap.fromSpecs(keymapPresetSpecs("cubism")).chordFor("mesh.extrude"), "unbound in cubism")
-		assertNull(Keymap.fromSpecs(keymapPresetSpecs("cubism")).chordFor("mesh.duplicate"), "as Duplicate is there")
+		assertNull(Keymap.fromSpecs(keymapPresetSpecs("cubism")).chordFor("mesh.duplicate"), "Duplicate is unbound in cubism")
+	}
+
+	/**
+	 * Set Parent is on Ctrl+P in the blender preset alone, where that chord is free: the other two open the palette
+	 * with it.  Clear Parent has no chord.
+	 */
+	@Test
+	fun setParentIsOnCtrlPWhereThePaletteLeavesItFree() {
+		assertEquals(KeyChord(keyName = "KeyP", primaryModifier = true), Keymap.fromSpecs(keymapPresetSpecs("blender")).chordFor("object.setParent"))
+
+		for (presetId in listOf("default", "cubism")) {
+			assertNull(Keymap.fromSpecs(keymapPresetSpecs(presetId)).chordFor("object.setParent"), "unbound in $presetId")
+			assertEquals(KeyChord(keyName = "KeyP", primaryModifier = true), Keymap.fromSpecs(keymapPresetSpecs(presetId)).chordFor("palette.toggle"), "the palette keeps Ctrl+P in $presetId")
+		}
+
+		for (presetId in listOf("default", "blender", "cubism")) {
+			assertNull(Keymap.fromSpecs(keymapPresetSpecs(presetId)).chordFor("object.clearParent"), "Clear Parent is unbound in $presetId")
+		}
 	}
 }

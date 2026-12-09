@@ -12,6 +12,7 @@ import org.umamo.render.eval.warpGridLattice
 import org.umamo.render.eval.wrapRadians
 import org.umamo.runtime.eval.rotationFormAt
 import org.umamo.runtime.keyform.withEveryLatticeMapped
+import org.umamo.runtime.keyform.withEveryPivotMapped
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
@@ -33,7 +34,9 @@ import kotlin.math.abs
  * lattice, a rotation's affine frame.  Changing that space - reshaping or resizing the warp, editing a bone's rest,
  * re-parenting the child, deleting its parent so it falls to the grandparent, wrapping it in a new warp - would move
  * it, so each child is re-expressed in its new space so it rests exactly where it rested.  Grandchildren then follow
- * at rest too, because their parent's world at rest is unchanged.
+ * at rest too, because their parent's world at rest is unchanged.  The one thing a kept child still passes on
+ * differently is scale: a warp hands the bones it carries the scale of its own parent, so those bones take a change
+ * of it up in their own scale.
  *
  * A keyed child also stores its motion in its parent's coordinates, so re-expressing only its rest would stretch that
  * motion with the change.  Each keyed offset is re-mapped through the local stretch at its rest point instead - the
@@ -145,6 +148,23 @@ fun childrenRehomed(before: PuppetModel, after: PuppetModel, children: RehomedCh
 		}
 	}
 
+	// A warp adds no scale of its own: it hands the bones it carries the scale its own parent hands it.  So a warp
+	// kept in place under another parent still resizes those bones, unless each takes the change up in its own scale.
+	for (deformerId in children.deformers) {
+		val warp = (convertedDeformers[deformerId] as? Deformer.Warp) ?: continue
+		val oldScale = oldSpaces.of(before.deformerById[deformerId]?.parent)?.inheritedScale ?: continue
+		val newScale = newSpaces.of(warp.parent)?.inheritedScale ?: continue
+
+		if (newScale == 0f || newScale == oldScale) {
+			continue
+		}
+
+		for (boneId in bonesScaledThrough(after, deformerId)) {
+			val bone = (convertedDeformers[boneId] ?: after.deformerById[boneId]) as? Deformer.Rotation ?: continue
+			convertedDeformers[boneId] = bone.withEveryPivotMapped { pivot -> RotationPivotForm(pivot.originX, pivot.originY, pivot.angle, pivot.scale * oldScale / newScale) }
+		}
+	}
+
 	return ChildrenRehomed(
 		model =
 			after.copy(
@@ -154,6 +174,36 @@ fun childrenRehomed(before: PuppetModel, after: PuppetModel, children: RehomedCh
 		unconvertedDrawables = unconvertedDrawables,
 		unconvertedDeformers = unconvertedDeformers,
 	)
+}
+
+/**
+ * The bones whose world scale warp [warpId] decides in [model]: each bone directly in it, and each in a warp it
+ * carries, down to the first bone on every branch.  A bone under one of those takes its scale from that bone.
+ *
+ * @param PuppetModel model The model.
+ * @param DeformerId warpId The warp.
+ * @return List<DeformerId> The bones.
+ */
+private fun bonesScaledThrough(model: PuppetModel, warpId: DeformerId): List<DeformerId> {
+	val bones = ArrayList<DeformerId>()
+	val warps = ArrayDeque(listOf(warpId))
+
+	while (warps.isNotEmpty()) {
+		val carrier = warps.removeFirst()
+
+		for (deformer in model.deformers) {
+			if (deformer.parent != carrier) {
+				continue
+			}
+
+			when (deformer) {
+				is Deformer.Rotation -> bones.add(deformer.id)
+				is Deformer.Warp -> warps.add(deformer.id)
+			}
+		}
+	}
+
+	return bones
 }
 
 /**

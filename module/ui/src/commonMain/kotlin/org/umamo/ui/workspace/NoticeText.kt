@@ -24,6 +24,8 @@ fun noticeText(messageKey: String, arguments: List<String> = emptyList()): Strin
 		"notice.keyform.noTarget" -> stringResource(Res.string.notice_keyform_no_target)
 		"notice.pose.noBone" -> stringResource(Res.string.notice_pose_no_bone)
 		"notice.bone.angleParameterSkipped" -> stringResource(Res.string.notice_bone_angle_parameter_skipped, *countArguments(arguments, 1))
+		"notice.bone.noSideToFlip" -> stringResource(Res.string.notice_bone_no_side_to_flip)
+		"notice.bone.sidesAlreadyNamed" -> stringResource(Res.string.notice_bone_sides_already_named)
 		"notice.keyform.noParameter" -> stringResource(Res.string.notice_keyform_no_parameter)
 		"notice.parameter.deleteChangedRest" -> stringResource(Res.string.notice_parameter_delete_changed_rest, *countArguments(arguments, 1))
 		"notice.merge.needsVertices" -> stringResource(Res.string.notice_merge_needs_vertices)
@@ -116,6 +118,7 @@ fun noticeText(messageKey: String, arguments: List<String> = emptyList()): Strin
 		"notice.depthSurface.sphere" -> stringResource(Res.string.notice_depth_surface_sphere)
 		"notice.reparent.placeNotKept" -> stringResource(Res.string.notice_reparent_place_not_kept, arguments.firstOrNull().orEmpty())
 		"notice.reparent.placesNotKept" -> stringResource(Res.string.notice_reparent_places_not_kept, *countArguments(arguments, 1))
+		"notice.parent.heldBack" -> stringResource(Res.string.notice_parent_held_back, *countArguments(arguments, 1))
 		"notice.relation.copySkipped" -> stringResource(Res.string.notice_relation_copy_skipped, *countArguments(arguments, 1))
 		else -> stringResource(Res.string.notice_unknown)
 	}
