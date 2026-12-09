@@ -69,6 +69,7 @@ Umamo is early alpha.
 * Keyform Sheet: Box selecting over a collapsed group's summary mark now selects the keys under it.
 * Keyform Sheet: Zooming or panning the sheet in the middle of a scrub or a key drag no longer drops the gesture.
 * Keymap: PrimaryModifer+Q(Ctrl+Q on Linux, Cmd+Q on MacOS) now closes the application.
+* Linux: The 2D Viewport is no longer blank on Wayland with NVIDIA graphics.  https://github.com/umamoorg/umamo/issues/357
 * MacOS: The 1x1 offscreen render context window no longer steals input focus and file operations.  This fixes files not opening when Umamo is already open and being able to quit from the MacOS Dock.
 * Runtime: 25% to 100% performance increase when inserting keys with withKeyInserted by calling isDense later on.  https://github.com/umamoorg/umamo/issues/416
 * UI: Buttons inside a text field, such as a search field's clear button, now show the arrow pointer instead of the text cursor.
