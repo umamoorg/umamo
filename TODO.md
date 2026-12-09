@@ -42,6 +42,23 @@
 * Hire artist to make the DMG background art.
 	* Chibi Tamamo carrying the icon to the application folder.
 
+## Skeleton System
+* Bones
+	* Edit Mode - Need to show the head and tail as X/Z values instead of handling them like mesh points.  Mesh points was a good interim solution, but we need them to be bones.
+	* Pose Mode should be the rotation in the Transform.  We can have the head and tail there for directly setting those positions, but it is kink of wonky right now.  Setting the head position also moves the tail which is unexpected.
+	* Enable Z/X axis lock.
+	* Need to store twist as well to rotate around Z.  This will be similar in concept to storing depth for lattices.
+		* Inferred local rotation calculations and display?
+	* Create the 3D bone look from Blender's design.  I want to change it up to have a marker to determine which is the local rotation front side.
+	* What is the point of base angle if it changes angle in synchronization with it?
+
+## Warp Deformers and Probably Drawables and Parts Too
+* Store the rotation information.  This can be used for depth features.  Also, when rotating it is changing the size since the size is based on straight up rectangle around the item.  This means that when adjusting the size of a rotated warp deformer it changes it in a dimension that is not along the original axis.
+	* Might have to introduce scale in addition to size.
+
+## Drawables
+* Transform is not live updating when transforming.  Only when selected with a warp.
+
 ## Refactoring
 * Commands
 	* *Commands.kt should inherit from the same base class and set definitions for functions.
