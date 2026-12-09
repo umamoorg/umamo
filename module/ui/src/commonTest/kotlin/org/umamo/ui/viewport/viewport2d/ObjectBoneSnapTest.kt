@@ -216,21 +216,56 @@ class ObjectBoneSnapTest {
 		assertEquals(artTarget.second, artZ, 1e-3f)
 	}
 
-	/** Keep Offset moves the selection as one piece: the upper bone is written, and what is on it is carried. */
+	/**
+	 * Keep Offset moves the selection as one piece, its center to the cursor: the upper bone is written, and what is
+	 * on it is carried.
+	 */
 	@Test
 	fun keepOffsetCarriesWhatIsOnASelectedBone() {
 		val session = boneRigSession(listOf(SelectionTarget.Drawable(LATTICE_RIG_HELD_ART), tip, turn))
 		val tipBefore = session.model.value.deformerById[LATTICE_RIG_TIP]
 		val artBefore = session.model.value.drawables.single { drawable -> drawable.id == LATTICE_RIG_HELD_ART }
 		val tipHeadBefore = atRest(session, LATTICE_RIG_TIP)
+		val turnHeadBefore = atRest(session, LATTICE_RIG_TURN)
 		session.setCursor2d(100f, -100f)
 
 		handleObjectSnapRequest(session, SnapKind.SelectionToCursorOffset, 1f)
 
-		assertRestHeadAt(100f to -100f, session, LATTICE_RIG_TURN, "the bone that moves on its own goes to the cursor")
-		assertRestHeadAt((tipHeadBefore.headWorldX + 100f) to (tipHeadBefore.headWorldZ - 100f), session, LATTICE_RIG_TIP, "the bone on it keeps its offset")
+		val turnAfter = atRest(session, LATTICE_RIG_TURN)
+		assertTrue(turnAfter.headWorldX != turnHeadBefore.headWorldX, "the upper bone moved")
+		assertRestHeadAt(
+			(turnAfter.headWorldX + tipHeadBefore.headWorldX - turnHeadBefore.headWorldX) to (turnAfter.headWorldZ + tipHeadBefore.headWorldZ - turnHeadBefore.headWorldZ),
+			session,
+			LATTICE_RIG_TIP,
+			"the bone on it keeps its offset",
+		)
 		assertSame(tipBefore, session.model.value.deformerById[LATTICE_RIG_TIP], "without being written")
 		assertSame(artBefore, session.model.value.drawables.single { drawable -> drawable.id == LATTICE_RIG_HELD_ART }, "and so does the art on it")
+		session.setCursor2d(0f, 0f)
+		handleObjectSnapRequest(session, SnapKind.CursorToSelected, 1f)
+		assertEquals(100f, assertNotNull(session.cursor2d.value).worldX, 1e-3f, "the selection's center is on the cursor, where Cursor to Selected reads it")
+		assertEquals(-100f, assertNotNull(session.cursor2d.value).worldZ, 1e-3f)
+	}
+
+	/** Cursor to Selected reads the middle of every selected item, an item on another selected one included. */
+	@Test
+	fun cursorToSelectedReadsTheMiddleOfEverySelectedItem() {
+		val session = boneRigSession(listOf(tip, turn))
+
+		handleObjectSnapRequest(session, SnapKind.CursorToSelected, 1f)
+
+		val cursor = assertNotNull(session.cursor2d.value)
+		assertEquals(0f, cursor.worldX, 1e-3f)
+		assertEquals(10f, cursor.worldZ, 1e-3f, "halfway between the upper bone's head on the origin and the head of the bone twenty up it")
+
+		// Art on a selected bone weighs by its points: the quad's four corners and the bone's head.
+		val withArt = boneRigSession(listOf(SelectionTarget.Drawable(LATTICE_RIG_HELD_ART), turn))
+
+		handleObjectSnapRequest(withArt, SnapKind.CursorToSelected, 1f)
+
+		val overArt = assertNotNull(withArt.cursor2d.value)
+		assertEquals(2f, overArt.worldX, 1e-3f, "the corners at x 0 and 5 twice over, and the head at 0")
+		assertEquals(6f, overArt.worldZ, 1e-3f, "the corners at z 5 and 10 twice over, and the head at 0")
 	}
 
 	/**
@@ -295,8 +330,8 @@ class ObjectBoneSnapTest {
 
 		handleObjectSnapRequest(session, SnapKind.CursorToSelected, 1f)
 		val selected = assertNotNull(session.cursor2d.value)
-		assertEquals(30f, selected.worldX, 1e-3f, "the bone that moves on its own, as it is drawn")
-		assertEquals(-20f, selected.worldZ, 1e-3f)
+		assertEquals(30f, selected.worldX, 1e-3f, "the middle of the selected bones' heads, each as it is drawn")
+		assertEquals(-10f, selected.worldZ, 1e-3f, "halfway between the upper bone's head and the head of the bone twenty up it")
 
 		handleObjectSnapRequest(session, SnapKind.CursorToActive, 1f)
 		val active = assertNotNull(session.cursor2d.value)
@@ -396,8 +431,9 @@ class ObjectBoneSnapTest {
 	}
 
 	/**
-	 * Keep Offset is the one selection snap that moves the selection as one piece.  The lower bone is carried there by
-	 * the upper one, so it is given no pose of its own, whatever turn and scale the upper bone's pose carries it by.
+	 * Keep Offset is the one selection snap that moves the selection as one piece: its center, the middle of every
+	 * selected bone's head, goes to the cursor.  The lower bone is carried there by the upper one, so it is given no
+	 * pose of its own, whatever turn and scale the upper bone's pose carries it by.
 	 */
 	@Test
 	fun inPoseModeKeepOffsetMovesTheSelectedBonesAsOnePiece() {
@@ -414,8 +450,14 @@ class ObjectBoneSnapTest {
 
 			handleObjectSnapRequest(session, SnapKind.SelectionToCursorOffset, 1f)
 
-			assertHeadAt(103.3f to -98.6f, session, LATTICE_RIG_TURN, "the bone that moves on its own goes to the cursor")
-			assertHeadAt((103.3f + tipBefore.first - turnBefore.first) to (-98.6f + tipBefore.second - turnBefore.second), session, LATTICE_RIG_TIP, "and the bone on it keeps its offset")
+			val turnAfter = headOf(session, LATTICE_RIG_TURN)
+			assertHeadAt((turnAfter.first + tipBefore.first - turnBefore.first) to (turnAfter.second + tipBefore.second - turnBefore.second), session, LATTICE_RIG_TIP, "the bone on the upper one keeps its offset")
+			assertEquals(103.3f, (turnAfter.first + headOf(session, LATTICE_RIG_TIP).first) / 2f, 1e-3f, "and the middle of the two heads is on the cursor")
+			assertEquals(-98.6f, (turnAfter.second + headOf(session, LATTICE_RIG_TIP).second) / 2f, 1e-3f)
+			session.setCursor2d(0f, 0f)
+			handleObjectSnapRequest(session, SnapKind.CursorToSelected, 1f)
+			assertEquals(103.3f, assertNotNull(session.cursor2d.value).worldX, 1e-3f, "which is where Cursor to Selected reads the selection")
+			assertEquals(-98.6f, assertNotNull(session.cursor2d.value).worldZ, 1e-3f)
 			val poseBone = session.historyView.value.steps.last()
 			assertEquals("change.pose.bone.move", poseBone.labelKey)
 			val posed = session.pendingDeformerForms.value.pivots

@@ -383,16 +383,15 @@ internal fun handleObjectSnapRequest(session: EditorSession, kind: SnapKind, gri
 	val model = session.model.value
 	val pose = session.pose.value
 	val every = transformableTargets(session.selection.value, model) ?: return
-	// The items a Grab would move on their own.  The selection's center is taken over them, so an item in or on
-	// another selected one does not weigh on it a second time.
+	// The items a Grab would move on their own, which are the ones Keep Offset sends.
 	val unfollowing = eligibleTransformTargets(session.selection.value, model, MeshOperatorKind.Grab, session.pivotMode.value) ?: return
 	// Each drawable's geometry, each warp's lattice, and each bone as the viewport draws it: at the pose, with the
 	// pending forms in place, the drawables through the batched capture a transform freezes.  An item with a hidden
 	// ancestor is dropped - the rest still snap.
 	val stage = session.elementEditStage()
-	val geometries = captureDrawableWorlds(model, pose, unfollowing.drawableIds, stage.formOverrides)
-	val lattices = captureLatticeWorlds(model, unfollowing.warpIds, stage)
-	val bones = captureBonePoses(model, unfollowing.boneIds, stage)
+	val geometries = captureDrawableWorlds(model, pose, every.drawableIds, stage.formOverrides)
+	val lattices = captureLatticeWorlds(model, every.warpIds, stage)
+	val bones = captureBonePoses(model, every.boneIds, stage)
 	val owners = geometries + lattices
 
 	if (owners.isEmpty() && bones.isEmpty()) {
@@ -455,10 +454,9 @@ private fun handleBonePoseSnapRequest(session: EditorSession, kind: SnapKind, gr
 		return
 	}
 
-	// The bones a Grab would move on their own.  The selection's center is taken over them, so a bone on another
-	// selected bone does not weigh on it a second time.
+	// The bones a Grab would move on their own, which are the ones Keep Offset sends.
 	val unfollowing = posedBoneTargets(session.selection.value, model, valueOf, MeshOperatorKind.Grab, session.pivotMode.value).filter { boneId -> boneId in bones }
-	val combined = MeshTransforms.combinedCentroid(unfollowing.map { boneId -> bones.getValue(boneId).let { bone -> floatArrayOf(bone.headWorldX, bone.headWorldZ) } })
+	val combined = MeshTransforms.combinedCentroid(bones.values.map { bone -> floatArrayOf(bone.headWorldX, bone.headWorldZ) })
 	val activeHead = activeBoneHead(model, stage, session.selection.value.active, bones) ?: combined
 	val cursor = session.cursor2dOrWorldOrigin()
 	val snap = WholeObjectSnap(kind, model, gridStep, cursor.worldX to cursor.worldZ, activeHead, combined)
@@ -615,7 +613,7 @@ private class ObjectLanding(val model: PuppetModel, val drawableIds: List<Drawab
  * @property Float gridStep The executing area's grid snap increment in world units.
  * @property Pair<Float, Float> cursor The 2D cursor in world space.
  * @property Pair<Float, Float> activeCenter The active item's center, or the selection's with nothing active.
- * @property Pair<Float, Float> combined The selection's center, over the items that move on their own.
+ * @property Pair<Float, Float> combined The selection's center, over every selected item.
  */
 private class WholeObjectSnap(
 	val kind: SnapKind,

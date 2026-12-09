@@ -135,6 +135,19 @@ class ObjectWarpSnapTest {
 		return session
 	}
 
+	/** Cursor to Selected reads every selected item, a warp inside a selected warp included. */
+	@Test
+	fun cursorToSelectedReadsAWarpInsideASelectedWarpToo() {
+		val session = sessionWithTheInnerWarpOffCenter()
+		session.setSelection(Selection(setOf(body, head), body))
+
+		handleObjectSnapRequest(session, SnapKind.CursorToSelected, 1f)
+
+		val cursor = assertNotNull(session.cursor2d.value)
+		assertEquals(24.5f, cursor.worldX, 1e-3f, "halfway between the outer warp's center at 20 and the inner one's at 29")
+		assertEquals(-17f, cursor.worldZ, 1e-3f, "and between -20 and -14")
+	}
+
 	/** A selected warp inside a selected warp is sent to the cursor as the outer one is: both centroids land on it. */
 	@Test
 	fun aWarpInsideASelectedWarpLandsOnTheCursorToo() {
@@ -216,7 +229,7 @@ class ObjectWarpSnapTest {
 
 		handleObjectSnapRequest(session, SnapKind.SelectionToCursorOffset, 1f)
 
-		assertCentroidAt(100f to -100f, session.model.value, LATTICE_RIG_BODY, "Keep Offset moves the outer warp")
+		assertTrue(modelBefore.deformerById[LATTICE_RIG_BODY] !== session.model.value.deformerById[LATTICE_RIG_BODY], "Keep Offset moves the outer warp")
 		assertSame(modelBefore.drawables.single { drawable -> drawable.id == inner }, session.model.value.drawables.single { drawable -> drawable.id == inner }, "and leaves the art as it was, carried")
 	}
 }
