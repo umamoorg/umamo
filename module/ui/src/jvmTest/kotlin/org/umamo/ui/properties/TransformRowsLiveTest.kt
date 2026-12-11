@@ -236,7 +236,7 @@ class TransformRowsLiveTest {
 			onAllNodesWithText("17.0").assertCountEquals(1)
 		}
 
-	/** An Object-mode drag of a drawable moves its numbers while it runs, where they held still until it landed. */
+	/** An Object-mode drag of a drawable moves its numbers while it runs, before it lands. */
 	@Test
 	fun aDrawablesNumbersFollowAnObjectModeDragOfIt() = followsADragOfTheArt(SelectionTarget.Drawable(art))
 

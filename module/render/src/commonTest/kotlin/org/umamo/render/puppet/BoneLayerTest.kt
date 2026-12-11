@@ -179,6 +179,7 @@ class BoneLayerTest {
 		assertSame(spine.world, layer.positionsByOwner[spineMesh.owner])
 		assertContentEquals(intArrayOf(0, 2, 3, 2, 1, 3), layer.triangleIndicesByOwner[spineMesh.owner], "the kite's fill rides the layer")
 		assertEquals(0, assertNotNull(layer.triangleIndicesByOwner[layer.overlay.meshes[0].owner]).size, "a lattice has none")
+		assertEquals(setOf(ElementOwner.Deformer(BONE_RIG_CAGE)), layer.dotSpacingByOwner.keys, "only the lattice's dots shrink to stay apart; a bone's keep their size")
 		assertEquals(1, layer.overlay.meshes[3].vertexCount, "a bone with no length is one point")
 	}
 

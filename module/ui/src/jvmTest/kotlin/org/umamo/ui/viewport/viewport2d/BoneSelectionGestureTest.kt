@@ -215,7 +215,7 @@ class BoneSelectionGestureTest {
 			assertNull(session.previewSelection.value)
 		}
 
-	/** While bones are posed, where the art's tint is off, the stroke's preview is all that answers the brush. */
+	/** While bones are posed, where the art's tint is off, the stroke's preview is the only thing the brush lights. */
 	@Test
 	fun whileBonesArePosedACircleStrokeShowsTheBonesItPaints() =
 		runComposeUiTest {

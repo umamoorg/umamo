@@ -43,7 +43,7 @@ class ToolArmingTest {
 		session.clearMeshOperator()
 	}
 
-	/** Undo and Redo during a running transform cancel it and walk nothing: the chord answers the hand, not the history. */
+	/** Undo and Redo during a running transform cancel it and leave the history where it was. */
 	@Test
 	fun undoAndRedoDuringATransformCancelItAndWalkNothing() {
 		val session = EditorSession(meshModel())

@@ -1050,9 +1050,9 @@ class EditorSession private constructor(
 		)
 
 	/**
-	 * Cancels the modal transform that is running, if one is: what Undo and Redo do in place of walking the history
-	 * under a hand that is mid-gesture.  An edit still waiting on that transform's move is taken back whole with it,
-	 * where an undo of it would keep a redo of an edit that made nothing.
+	 * Cancels the modal transform that is running, if one is: what Undo and Redo do during a gesture, in place of
+	 * walking the history.  An edit still waiting on that transform's move is taken back whole with it, where an undo
+	 * of it would keep a redo of an edit that made nothing.
 	 *
 	 * @return Boolean True when a transform was running.
 	 */

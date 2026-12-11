@@ -94,7 +94,7 @@ internal class ToolLatches : SessionToolLatches {
 		private set
 
 	/**
-	 * The edit the running mesh operator's move finishes, or null when nothing rides on the operator.  With no move
+	 * The edit the running mesh operator's move finishes, or null when no edit waits on that move.  With no move
 	 * recorded the edit came to nothing, and is taken back.  Reset whenever a step is recorded or the operator ends.
 	 */
 	private var awaitedMove: AwaitedMove? = null
@@ -163,7 +163,7 @@ internal class ToolLatches : SessionToolLatches {
 	 * @param String areaId The initiating viewport's area id (only its overlay drives the gesture).
 	 * @param Boolean suppressProportional True to ignore proportional editing for this gesture.
 	 * @param Boolean rotatesInDepth True when a Rotate may turn about X or Z (Pose mode); ignored for the others.
-	 * @param AwaitedMove? awaits The edit this operator's move finishes, or null when nothing rides on it (see
+	 * @param AwaitedMove? awaits The edit this operator's move finishes, or null when no edit waits on it (see
 	 *   [meshOperatorAwaitsMove]).
 	 */
 	fun latchMeshOperator(

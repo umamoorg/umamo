@@ -73,12 +73,15 @@ sealed interface DeformerPoints {
  * @property Int dotCount How many points, from the first, draw a dot and pick as a point.
  * @property IntArray fillTriangles The filled triangles as index triples into [positions]: a bone's body.  Empty
  *   for a shape that never fills, as a lattice is.
+ * @property Float? dotSpacing How far apart the dotted points sit, in world units, for a shape whose dots shrink at
+ *   low zoom to stay apart, as a lattice's do ([pointSpacing]); null for dots that keep their size, a bone's.
  */
 class DeformerShape(
 	val positions: FloatArray,
 	val edgeEndpoints: IntArray,
 	val dotCount: Int,
 	val fillTriangles: IntArray = NO_TRIANGLES,
+	val dotSpacing: Float? = null,
 )
 
 /** The triangle list of a shape that never fills. */
@@ -142,6 +145,7 @@ internal fun deformerLayerOf(
 	val meshes = ArrayList<MeshOverlayMesh>()
 	val positionsByOwner = HashMap<ElementOwner, FloatArray>()
 	val trianglesByOwner = HashMap<ElementOwner, IntArray>()
+	val dotSpacingByOwner = HashMap<ElementOwner, Float>()
 
 	for ((deformerId, deformerPoints) in points) {
 		val role = overlay.roles[deformerId] ?: continue
@@ -174,6 +178,7 @@ internal fun deformerLayerOf(
 		meshes.add(mesh)
 		positionsByOwner[owner] = shape.positions
 		trianglesByOwner[owner] = shape.fillTriangles
+		shape.dotSpacing?.let { spacing -> dotSpacingByOwner[owner] = spacing }
 	}
 
 	if (meshes.isEmpty()) {
@@ -188,6 +193,7 @@ internal fun deformerLayerOf(
 		MeshOverlay(MeshOverlayKind.Deformers, MeshOverlaySelectMode.Vertex, meshes, overlay.sizes),
 		positionsByOwner,
 		trianglesByOwner,
+		dotSpacingByOwner,
 	)
 }
 

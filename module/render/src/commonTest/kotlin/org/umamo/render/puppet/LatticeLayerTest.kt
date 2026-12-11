@@ -153,6 +153,20 @@ class LatticeLayerTest {
 	}
 
 	@Test
+	fun eachShapeCarriesTheSpacingOfThePointsItDots() {
+		val lattices = latticesAt(latticeRigModel(), emptyMap())
+		val outer = assertNotNull(lattices[LATTICE_RIG_OUTER])
+
+		assertEquals(30f, assertNotNull(outer.full.dotSpacing), 1e-4f, "the grid's points are 30 apart")
+		assertEquals(60f, assertNotNull(outer.outline.dotSpacing), 1e-4f, "the outline dots its corners alone, which are 60 apart")
+
+		val roles = mapOf(LATTICE_RIG_OUTER to DeformerRole.Idle, LATTICE_RIG_RANGED to DeformerRole.Selected)
+		val layer = assertNotNull(deformerLayerOf(DeformerOverlay(roles, sizes), lattices, null))
+		assertEquals(60f, assertNotNull(layer.dotSpacingByOwner[ElementOwner.Deformer(LATTICE_RIG_OUTER)]), 1e-4f, "the layer carries the idle lattice's corner spacing")
+		assertEquals(10f, assertNotNull(layer.dotSpacingByOwner[ElementOwner.Deformer(LATTICE_RIG_RANGED)]), 1e-4f, "and the selected one's grid spacing")
+	}
+
+	@Test
 	fun aRoleChangeSwapsTheShape() {
 		val lattices = latticesAt(latticeRigModel(), emptyMap())
 		val idle = assertNotNull(deformerLayerOf(DeformerOverlay(mapOf(LATTICE_RIG_OUTER to DeformerRole.Idle), sizes), lattices, null))
