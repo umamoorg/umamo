@@ -190,7 +190,7 @@ class Cmo3ExportCreationRoundTripTest {
 	}
 
 	/**
-	 * A bone as Create Bone bears it: one keyform and no parameter axes.
+	 * A bone as Add Bone bears it: one keyform and no parameter axes.
 	 *
 	 * @param String id The bone's id and name.
 	 * @param DeformerId? parent The deformer it is created under, or null for the root.

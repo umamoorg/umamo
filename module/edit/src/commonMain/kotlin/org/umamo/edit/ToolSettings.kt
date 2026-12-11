@@ -37,7 +37,7 @@ internal class ToolSettings(private val notify: (String, NoticePlacement) -> Uni
 
 	private val mutableBoneBirth = MutableStateFlow(BoneBirth())
 
-	/** How Create Bone bears its next bone (see [SessionToolSettings.boneBirth]). */
+	/** How Add Bone bears its next bone (see [SessionToolSettings.boneBirth]). */
 	override val boneBirth: StateFlow<BoneBirth> = mutableBoneBirth.asStateFlow()
 
 	private val mutableDepthSurface = MutableStateFlow(DepthSurface.Unchanged)

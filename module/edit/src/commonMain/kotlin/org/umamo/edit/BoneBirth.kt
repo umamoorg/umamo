@@ -1,12 +1,12 @@
 package org.umamo.edit
 
 /*
- * How Create Bone bears a bone.  The session's tool settings remember the last birth, so the types sit beside them;
+ * How Add Bone bears a bone.  The session's tool settings remember the last birth, so the types sit beside them;
  * the operation's strip rows are in structure/BoneCreationEdits.kt.
  */
 
 /**
- * Where Create Bone puts a new bone's head.
+ * Where Add Bone puts a new bone's head.
  *
  * @property String choiceKey The key the strip's Head At row stores for it.
  */

@@ -43,6 +43,27 @@ class MeshOverlayResidencyTest {
 	private val quadEdges = intArrayOf(0, 1, 1, 2, 0, 2, 1, 3, 2, 3)
 	private val sizes = MeshOverlaySizes(3.5f, 1f, 2.5f)
 
+	/**
+	 * A cage mesh's entry says how far apart its vertices sit in its rest shape, and its face dots nearer than that;
+	 * a mesh that draws no dots, in the Edit overlay's wireframe or in an object wireframe, says nothing.
+	 */
+	@Test
+	fun aCageMeshCarriesItsRestSpacingAndAWireframeMeshNone() {
+		val model = model()
+		val (device, residents) = residentsOver(model)
+		val residency = MeshOverlayResidency(device)
+		val wireframe = MeshOverlayMesh(ElementOwner.Drawable(second), 4, quadEdges, ByteArray(4), ByteArray(quadEdges.size / 2), ByteArray(2), null, null, null, style = MeshStyle.Wireframe)
+
+		residency.apply(overlay(mesh(first), wireframe), residents, model)
+
+		assertEquals(listOf(10f, null), residency.entries.map { resident -> resident.entry.dotSpacing }, "the cage mesh's quad is 10 a side")
+		assertEquals(10f * TRIANGLE_CENTROID_GAP_SHARE, residency.entries.first().entry.faceDotSpacing, "and two triangles' centroids sit nearer than two of its vertices")
+
+		residency.apply(MeshOverlay(MeshOverlayKind.ObjectWireframe, MeshOverlaySelectMode.Vertex, listOf(mesh(first)), sizes), residents, model)
+
+		assertNull(residency.entries.single().entry.dotSpacing, "an object wireframe draws no dots to size")
+	}
+
 	@Test
 	fun theFirstValueUploadsTheStoreAndOneBufferSetPerPairedMesh() {
 		val model = model()

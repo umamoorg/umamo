@@ -1,6 +1,7 @@
 package org.umamo.ui.workspace.commands
 
 import org.umamo.edit.EditorSession
+import org.umamo.edit.TopologyEdit
 import org.umamo.ui.action.Command
 import org.umamo.ui.action.CommandTable
 import org.umamo.ui.resources.*
@@ -26,7 +27,7 @@ internal fun latticeCommands(
 		Command(
 			"lattice.subdivide",
 			title = Res.string.cmd_lattice_subdivide,
-			availability = availability.inEditMode,
+			availability = availability.editAllows(TopologyEdit.SubdivideLattice),
 		) {
 			editorSession?.let { session -> session.subdivideLatticesAdjustable(session.subdivisionTargets(), routing.operationStripArea()) }
 		},

@@ -5,7 +5,7 @@ import org.umamo.edit.ParameterUnit
 import org.umamo.edit.mesh.LATTICE_DIVISION_MAX
 
 /*
- * Create Warp Deformer's face on the operation settings strip.  Building the warp - the selection's bounds mapped
+ * Add Warp Deformer's face on the operation settings strip.  Building the warp - the selection's bounds mapped
  * into its parent's space, the wrapped items kept in place under it - needs the evaluator, which :edit cannot see, so
  * the caller computes the created model and commitDeformerCreation records it.
  */
@@ -16,19 +16,19 @@ const val WARP_BIRTH_DIVISIONS = 5
 /** The margin, in percent of the selection's larger side, a warp is born with on every edge. */
 const val WARP_BIRTH_MARGIN_PERCENT = 10f
 
-/** The parameter keys Create Warp Deformer's rows carry. */
+/** The parameter keys Add Warp Deformer's rows carry. */
 object WarpCreationParameterKeys {
 	/** The Rows row: the new warp's cells along v. */
-	const val ROWS = "createWarp.rows"
+	const val ROWS = "addWarp.rows"
 
 	/** The Columns row: its cells along u. */
-	const val COLUMNS = "createWarp.columns"
+	const val COLUMNS = "addWarp.columns"
 
 	/** The Margin row: the space around the selection, in percent of its larger side. */
-	const val MARGIN = "createWarp.margin"
+	const val MARGIN = "addWarp.margin"
 
 	/** The Bilinear row: whether the new warp maps bilinearly (quad) rather than by triangle split. */
-	const val QUAD = "createWarp.quad"
+	const val QUAD = "addWarp.quad"
 }
 
 /**

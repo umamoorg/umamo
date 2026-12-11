@@ -40,7 +40,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins Create Bone: the bone is born with one keyform under the selection's nearest common ancestor, named "Bone"
+ * Pins Add Bone: the bone is born with one keyform under the selection's nearest common ancestor, named "Bone"
  * (suffixed when taken), with its head at the middle of what the selection carries or on the 2D cursor and its tail
  * straight above it at a tenth of the canvas's shorter side, whatever its parent turns or scales it by; the wrapped
  * items rest where they rested with their keyed motion; with nothing selected it is born on the cursor at the root;
@@ -321,11 +321,11 @@ class BoneCreationTest {
 		session.createBoneAdjustable("area")
 
 		assertEquals(stepsBefore + 1, session.historyView.value.steps.size)
-		assertEquals("change.deformer.createBone", session.historyView.value.steps.last().labelKey)
+		assertEquals("change.deformer.addBone", session.historyView.value.steps.last().labelKey)
 		assertEquals(Selection(setOf(SelectionTarget.Deformer(createdId)), SelectionTarget.Deformer(createdId)), session.selection.value, "the new bone alone is selected")
 		val record = assertNotNull(session.adjustableOperation.value)
 		assertEquals("area", record.areaId)
-		assertEquals(listOf(BoneCreationParameterKeys.HEAD_AT, BoneCreationParameterKeys.CREATE_PARAMETER), record.parameters.map { parameter -> parameter.key })
+		assertEquals(listOf(BoneCreationParameterKeys.HEAD_AT, BoneCreationParameterKeys.ADD_PARAMETER), record.parameters.map { parameter -> parameter.key })
 		val headAt = record.parameters.first { parameter -> parameter.key == BoneCreationParameterKeys.HEAD_AT } as OperatorParameter.ChoiceParameter
 		assertEquals(BoneHeadAt.SelectionCenter.choiceKey, headAt.value, "a session's first bone is born at the selection's center")
 		assertEquals(listOf(BoneHeadAt.SelectionCenter.choiceKey, BoneHeadAt.Cursor.choiceKey), headAt.choices.map { choice -> choice.key })
@@ -339,7 +339,7 @@ class BoneCreationTest {
 		assertEquals(SelectionTarget.Deformer(createdId), session.selection.value.active, "and the same bone stays selected")
 		assertEquals(BoneHeadAt.Cursor, session.boneBirth.value.headAt, "the row is how the next bone is born")
 		val headed = assertNotNull(session.adjustableOperation.value)
-		val withParameter = headed.parameters.first { parameter -> parameter.key == BoneCreationParameterKeys.CREATE_PARAMETER } as OperatorParameter.BooleanParameter
+		val withParameter = headed.parameters.first { parameter -> parameter.key == BoneCreationParameterKeys.ADD_PARAMETER } as OperatorParameter.BooleanParameter
 
 		session.adjustLastOperation(headed.parameters.withParameter(withParameter.key, withParameter.copy(value = true)), adjustedKey = withParameter.key)
 

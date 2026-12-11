@@ -94,7 +94,7 @@ sealed interface ParameterChange : Change {
 	 */
 	data class CreateGroup(val id: ParameterGroupId) : ParameterChange {
 		override val undoability: Undoability = Undoability.Undoable
-		override val labelKey: String = "change.parameter.groupCreate"
+		override val labelKey: String = "change.parameter.groupAdd"
 	}
 
 	/**

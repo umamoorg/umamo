@@ -211,21 +211,20 @@ class KeymapTest {
 			listOf(KeyChord(keyName = "KeyZ", primaryModifier = true, shift = true), KeyChord(keyName = "KeyY", primaryModifier = true)),
 			keymapPresetBinds("cubism")["edit.redo"],
 		)
-		assertEquals(listOf(KeyChord(keyName = "KeyP", primaryModifier = true), KeyChord(keyName = "Space")), keymapPresetBinds("default")["palette.toggle"])
+		assertEquals(listOf(KeyChord(keyName = "Space")), keymapPresetBinds("default")["palette.toggle"])
 		assertEquals(null, keymapPresetBinds("default")["mesh.generateQuad"], "an unbound command has no list")
 	}
 
 	/**
-	 * The default keymap opens the palette on both Space (the Blender-style headline default) and the
-	 * primary modifier + P (the familiar accelerator), and resolves primary+P as the canonical chord the
-	 * palette / menu shows as the hint.  Guards the Space-default requirement and the keybind-hint feature.
+	 * The default keymap opens the palette on Space alone, so Space is the chord the palette and the menus show as its
+	 * hint, and the primary modifier + P is Set Parent's.
 	 */
 	@Test
-	fun defaultKeymapBindsPaletteToggleToSpaceAndPrimaryP() {
+	fun defaultKeymapBindsPaletteToggleToSpaceAlone() {
 		val keymap = defaultKeymap()
 		assertEquals("palette.toggle", keymap.commandFor(KeyChord(keyName = "Space")))
-		assertEquals("palette.toggle", keymap.commandFor(KeyChord(keyName = "KeyP", primaryModifier = true)))
-		assertEquals(KeyChord(keyName = "KeyP", primaryModifier = true), keymap.chordFor("palette.toggle"))
+		assertEquals(listOf(KeyChord(keyName = "Space")), keymap.chordsFor("palette.toggle"))
+		assertEquals("object.setParent", keymap.commandFor(KeyChord(keyName = "KeyP", primaryModifier = true)))
 	}
 
 	/**
@@ -332,47 +331,46 @@ class KeymapTest {
 		}
 	}
 
-	/** Create Warp Deformer ships unbound in every preset; it lives on the Add pie, the context menus, and the palette. */
+	/** Add Warp Deformer ships unbound in every preset; it lives on the Add pie, the context menus, and the palette. */
 	@Test
 	fun createWarpDeformerShipsUnbound() {
 		for (presetId in listOf("default", "blender", "cubism")) {
-			assertNull(Keymap.fromSpecs(keymapPresetSpecs(presetId)).chordFor("deformer.createWarp"), "unbound in $presetId")
+			assertNull(Keymap.fromSpecs(keymapPresetSpecs(presetId)).chordFor("deformer.addWarp"), "unbound in $presetId")
 		}
 	}
 
-	/** Add is on Shift+A in every preset; what it offers, Create Bone and Add Angle Parameter included, has no chord of its own. */
+	/** Add is on Shift+A in every preset; what it offers, Add Bone and Add Angle Parameter included, has no chord of its own. */
 	@Test
 	fun addIsOnShiftAAndWhatItOffersShipsUnbound() {
 		for (presetId in listOf("default", "blender", "cubism")) {
 			assertEquals(KeyChord(keyName = "KeyA", shift = true), Keymap.fromSpecs(keymapPresetSpecs(presetId)).chordFor("object.add"), "Shift+A in $presetId")
-			assertNull(Keymap.fromSpecs(keymapPresetSpecs(presetId)).chordFor("deformer.createBone"), "Create Bone is unbound in $presetId")
+			assertNull(Keymap.fromSpecs(keymapPresetSpecs(presetId)).chordFor("deformer.addBone"), "Add Bone is unbound in $presetId")
 			assertNull(Keymap.fromSpecs(keymapPresetSpecs(presetId)).chordFor("bone.addAngleParameter"), "Add Angle Parameter is unbound in $presetId")
 		}
 	}
 
-	/** Extrude is on E and Delete on X in every preset.  Duplicate's Shift+D is in the default and blender presets alone. */
+	/** Extrude is on E, Delete on X, and Duplicate on Shift+D in every preset. */
 	@Test
-	fun extrudeAndDeleteAreBoundInEveryPreset() {
+	fun extrudeDeleteAndDuplicateAreBoundInEveryPreset() {
 		for (presetId in listOf("default", "blender", "cubism")) {
 			assertEquals(KeyChord(keyName = "KeyE"), Keymap.fromSpecs(keymapPresetSpecs(presetId)).chordFor("mesh.extrude"), "E in $presetId")
 			assertEquals(KeyChord(keyName = "KeyX"), Keymap.fromSpecs(keymapPresetSpecs(presetId)).chordFor("object.delete"), "X in $presetId")
+			assertEquals(KeyChord(keyName = "KeyD", shift = true), Keymap.fromSpecs(keymapPresetSpecs(presetId)).chordFor("mesh.duplicate"), "Shift+D in $presetId")
 		}
-
-		assertNull(Keymap.fromSpecs(keymapPresetSpecs("cubism")).chordFor("mesh.duplicate"), "Duplicate is unbound in cubism")
 	}
 
 	/**
-	 * Set Parent is on Ctrl+P in the blender preset alone, where that chord is free: the other two open the palette
-	 * with it.  Clear Parent has no chord.
+	 * Set Parent is on Ctrl+P in the default and blender presets, where that chord is free: the cubism preset opens the
+	 * palette with it.  Clear Parent has no chord.
 	 */
 	@Test
 	fun setParentIsOnCtrlPWhereThePaletteLeavesItFree() {
-		assertEquals(KeyChord(keyName = "KeyP", primaryModifier = true), Keymap.fromSpecs(keymapPresetSpecs("blender")).chordFor("object.setParent"))
-
-		for (presetId in listOf("default", "cubism")) {
-			assertNull(Keymap.fromSpecs(keymapPresetSpecs(presetId)).chordFor("object.setParent"), "unbound in $presetId")
-			assertEquals(KeyChord(keyName = "KeyP", primaryModifier = true), Keymap.fromSpecs(keymapPresetSpecs(presetId)).chordFor("palette.toggle"), "the palette keeps Ctrl+P in $presetId")
+		for (presetId in listOf("default", "blender")) {
+			assertEquals(KeyChord(keyName = "KeyP", primaryModifier = true), Keymap.fromSpecs(keymapPresetSpecs(presetId)).chordFor("object.setParent"), "Ctrl+P in $presetId")
 		}
+
+		assertNull(Keymap.fromSpecs(keymapPresetSpecs("cubism")).chordFor("object.setParent"), "unbound in cubism")
+		assertEquals(KeyChord(keyName = "KeyP", primaryModifier = true), Keymap.fromSpecs(keymapPresetSpecs("cubism")).chordFor("palette.toggle"), "the palette keeps Ctrl+P in cubism")
 
 		for (presetId in listOf("default", "blender", "cubism")) {
 			assertNull(Keymap.fromSpecs(keymapPresetSpecs(presetId)).chordFor("object.clearParent"), "Clear Parent is unbound in $presetId")

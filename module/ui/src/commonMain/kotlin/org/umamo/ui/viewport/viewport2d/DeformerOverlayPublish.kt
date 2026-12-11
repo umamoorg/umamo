@@ -10,6 +10,7 @@ import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.shownSelection
 import org.umamo.render.puppet.DeformerOverlay
 import org.umamo.render.puppet.DeformerRole
 import org.umamo.render.puppet.MeshOverlaySizes
@@ -134,7 +135,9 @@ internal suspend fun publishDeformerOverlay(
 			meshSelection.deformerIds.toHashSet() to pending.deformerIds
 		}
 	val sizesAndPick = combine(sizes, picks) { layerSizes, pick -> layerSizes to pick }
-	combine(session.mode, session.selection, shownModels, sizesAndPick, posedAndPending) { mode, selection, (model, shownDeformers), (layerSizes, pick), (posedIds, pendingIds) ->
+	// A live circle stroke stands in for the selection, so a lattice or a bone lights as the brush paints it.
+	val shownSelections = combine(session.selection, session.previewSelection, ::shownSelection)
+	combine(session.mode, shownSelections, shownModels, sizesAndPick, posedAndPending) { mode, selection, (model, shownDeformers), (layerSizes, pick), (posedIds, pendingIds) ->
 		deformerOverlayOf(mode, selection, model, shownDeformers, layerSizes, posedIds, pendingIds, pick)
 	}
 		.distinctUntilChanged { previous, next -> sameDeformerOverlay(previous, next) }

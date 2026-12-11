@@ -39,8 +39,8 @@ private fun selectSubmenu(extraRows: List<CommandMenuRow>): CommandMenuRow =
 	)
 
 /**
- * Object mode's rows: whole-object operations, the Select menu, the snaps, the art meshes, and the deformers made over
- * the selection.
+ * Object mode's rows: whole-object operations, the Select menu, the snaps, the art meshes, the deformers made over
+ * the selection, and the selected bones' angle parameters and names.
  */
 private val OBJECT_ROWS =
 	listOf(

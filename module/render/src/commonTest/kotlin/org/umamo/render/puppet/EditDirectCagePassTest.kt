@@ -35,9 +35,11 @@ class EditDirectCagePassTest {
 	 * The cage of one 1 x 1 lattice whose cell is active, in [selectMode].
 	 *
 	 * @param MeshOverlaySelectMode selectMode The select mode.
+	 * @param Int? activeVertex The active point, or null for none.
+	 * @param Float? dotSpacing How far apart the cage says its points sit, or null for a cage that says nothing.
 	 * @return DirectMeshOverlay The cage.
 	 */
-	private fun cage(selectMode: MeshOverlaySelectMode): DirectMeshOverlay {
+	private fun cage(selectMode: MeshOverlaySelectMode, activeVertex: Int? = null, dotSpacing: Float? = null): DirectMeshOverlay {
 		val mesh =
 			MeshOverlayMesh(
 				owner = owner,
@@ -46,14 +48,19 @@ class EditDirectCagePassTest {
 				vertexFlags = byteArrayOf(1, 1, 1, 1, 0),
 				edgeFlags = byteArrayOf(1, 1, 1, 1),
 				faceFlags = byteArrayOf(OVERLAY_FLAG_ACTIVE, OVERLAY_FLAG_ACTIVE),
-				activeVertex = null,
+				activeVertex = activeVertex,
 				activeEdge = null,
 				activeFace = 0,
 				faceDotCorners = dotCorners,
 				vertexDotCount = 4,
 			)
 
-		return DirectMeshOverlay(MeshOverlay(MeshOverlayKind.Edit, selectMode, listOf(mesh), sizes), mapOf(owner to positions), mapOf(owner to triangles))
+		return DirectMeshOverlay(
+			MeshOverlay(MeshOverlayKind.Edit, selectMode, listOf(mesh), sizes),
+			mapOf(owner to positions),
+			mapOf(owner to triangles),
+			if (dotSpacing != null) mapOf(owner to dotSpacing) else emptyMap(),
+		)
 	}
 
 	/**
@@ -144,6 +151,50 @@ class EditDirectCagePassTest {
 		val whole = device.overlayDraws()
 		assertTrue(whole.all { draw -> draw.backAlpha == 1f }, "a frame that does not dim draws them whole")
 		assertEquals(MeshOverlayPalette.Classic.vertexActive.alpha, whole.single { draw -> draw.purpose == PipelinePurpose.OverlayVertexDot && draw.activeDraw }.activeColor[3])
+	}
+
+	/**
+	 * A cage whose points sit 20 apart, with an active point and an active cell: close up its dots draw at the
+	 * overlay's radii; far out the point dots and the cell dots, the active ones with them, shrink to a share of the
+	 * spacing on screen; and where that would be under a pixel no dot draws, though the grid lines still do.
+	 */
+	@Test
+	fun aCagesDotsShrinkToFitItsPointSpacingOnScreen() {
+		val device = RecordingRenderDevice()
+		val renderer = renderer(device)
+		val target = mainTarget(device)
+		val dotRadiiAt = { selectMode: MeshOverlaySelectMode, purpose: PipelinePurpose, zoom: Float ->
+			renderer.setEditDirectOverlay(cage(selectMode, activeVertex = 1, dotSpacing = 20f))
+			renderer.setCamera(ViewportCamera(0f, 0f, zoom))
+			device.clearLog()
+			renderer.render(target, viewportSize, viewportSize)
+			assertTrue(device.overlayDraws().any { draw -> draw.purpose == PipelinePurpose.OverlayEdge }, "the grid lines draw at every zoom")
+			device.overlayDraws().filter { draw -> draw.purpose == purpose }.map { draw -> draw.sizePx }
+		}
+		val farZoom = 0.25f
+		val fitted = 20f * farZoom * OVERLAY_DOT_SPACING_SHARE
+		assertTrue(fitted < sizes.faceDotRadiusPx && fitted > OVERLAY_DOT_MIN_RADIUS_PX, "the case is a shrunken dot that still draws")
+
+		assertEquals(listOf(sizes.vertexDotRadiusPx, sizes.vertexDotRadiusPx), dotRadiiAt(MeshOverlaySelectMode.Vertex, PipelinePurpose.OverlayVertexDot, 1f), "close up, the points and the active point at the dot radius")
+		assertEquals(listOf(sizes.faceDotRadiusPx, sizes.faceDotRadiusPx), dotRadiiAt(MeshOverlaySelectMode.Face, PipelinePurpose.OverlayFaceDot, 1f), "and the cell dots at theirs")
+
+		val farPoints = dotRadiiAt(MeshOverlaySelectMode.Vertex, PipelinePurpose.OverlayVertexDot, farZoom)
+		val farCells = dotRadiiAt(MeshOverlaySelectMode.Face, PipelinePurpose.OverlayFaceDot, farZoom)
+		assertEquals(2, farPoints.size, "far out, the points and the active point still dot")
+		assertEquals(2, farCells.size, "and so do the cells")
+
+		for (radius in farPoints + farCells) {
+			assertEquals(fitted, radius, 1e-4f, "at a share of the spacing on screen")
+		}
+
+		assertTrue(dotRadiiAt(MeshOverlaySelectMode.Vertex, PipelinePurpose.OverlayVertexDot, 0.05f).isEmpty(), "a dot under a pixel is left out, the active point's too")
+		assertTrue(dotRadiiAt(MeshOverlaySelectMode.Face, PipelinePurpose.OverlayFaceDot, 0.05f).isEmpty(), "and the cells'")
+
+		renderer.setEditDirectOverlay(cage(MeshOverlaySelectMode.Vertex, activeVertex = 1))
+		device.clearLog()
+		renderer.render(target, viewportSize, viewportSize)
+		val unspaced = device.overlayDraws().filter { draw -> draw.purpose == PipelinePurpose.OverlayVertexDot }.map { draw -> draw.sizePx }
+		assertEquals(listOf(sizes.vertexDotRadiusPx, sizes.vertexDotRadiusPx), unspaced, "a cage that says no spacing keeps its dot radius at every zoom")
 	}
 
 	@Test

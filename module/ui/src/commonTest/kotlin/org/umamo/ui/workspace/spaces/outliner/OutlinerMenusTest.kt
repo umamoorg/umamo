@@ -31,8 +31,8 @@ class OutlinerMenusTest {
 			rename = "Rename",
 			delete = "Delete",
 			deleteHierarchy = "Delete Hierarchy",
-			createBone = "Create Bone",
-			createWarp = "Create Warp Deformer",
+			addBone = "Add Bone",
+			addWarp = "Add Warp Deformer",
 		)
 	private val part = SelectionTarget.Part(PartId("head"))
 	private val drawable = SelectionTarget.Drawable(DrawableId("eye"))
@@ -75,7 +75,7 @@ class OutlinerMenusTest {
 	@Test
 	fun aPartOffersEveryEntryInOrder() {
 		assertEquals(
-			listOf("Select Hierarchy", null, "Toggle Visibility", "Toggle Selectability", "Rename", null, "Create Bone", "Create Warp Deformer", null, "Delete", "Delete Hierarchy"),
+			listOf("Select Hierarchy", null, "Toggle Visibility", "Toggle Selectability", "Rename", null, "Add Bone", "Add Warp Deformer", null, "Delete", "Delete Hierarchy"),
 			labelsOf(itemsFor(part)),
 		)
 	}
@@ -84,7 +84,7 @@ class OutlinerMenusTest {
 	@Test
 	fun aDrawableHasASingleDelete() {
 		assertEquals(
-			listOf("Select Hierarchy", null, "Toggle Visibility", "Toggle Selectability", "Rename", null, "Create Bone", "Create Warp Deformer", null, "Delete"),
+			listOf("Select Hierarchy", null, "Toggle Visibility", "Toggle Selectability", "Rename", null, "Add Bone", "Add Warp Deformer", null, "Delete"),
 			labelsOf(itemsFor(drawable)),
 		)
 	}
@@ -93,39 +93,39 @@ class OutlinerMenusTest {
 	@Test
 	fun aDeformerHasAVisibilityEntry() {
 		assertEquals(
-			listOf("Select Hierarchy", null, "Toggle Visibility", "Toggle Selectability", "Rename", null, "Create Bone", "Create Warp Deformer", null, "Delete"),
+			listOf("Select Hierarchy", null, "Toggle Visibility", "Toggle Selectability", "Rename", null, "Add Bone", "Add Warp Deformer", null, "Delete"),
 			labelsOf(itemsFor(deformer)),
 		)
 	}
 
-	/** Create Warp Deformer dispatches its command, and is enabled exactly when the command is. */
+	/** Add Warp Deformer dispatches its command, and is enabled exactly when the command is. */
 	@Test
 	fun createWarpDispatchesItsCommandAndFollowsItsAvailability() {
 		val registry = CommandRegistry()
 		var created = 0
 		var available = false
-		registry.registerAll(listOf(Command("deformer.createWarp", title = null, availability = CommandAvailability { available }) { created++ }))
+		registry.registerAll(listOf(Command("deformer.addWarp", title = null, availability = CommandAvailability { available }) { created++ }))
 
-		assertFalse(actionOf(itemsFor(drawable, registry), "Create Warp Deformer").enabled)
+		assertFalse(actionOf(itemsFor(drawable, registry), "Add Warp Deformer").enabled)
 		available = true
-		val action = actionOf(itemsFor(drawable, registry), "Create Warp Deformer")
+		val action = actionOf(itemsFor(drawable, registry), "Add Warp Deformer")
 		assertTrue(action.enabled)
 		action.onSelect()
 
 		assertEquals(1, created)
 	}
 
-	/** Create Bone dispatches its command, and is enabled exactly when the command is. */
+	/** Add Bone dispatches its command, and is enabled exactly when the command is. */
 	@Test
 	fun createBoneDispatchesItsCommandAndFollowsItsAvailability() {
 		val registry = CommandRegistry()
 		var created = 0
 		var available = false
-		registry.registerAll(listOf(Command("deformer.createBone", title = null, availability = CommandAvailability { available }) { created++ }))
+		registry.registerAll(listOf(Command("deformer.addBone", title = null, availability = CommandAvailability { available }) { created++ }))
 
-		assertFalse(actionOf(itemsFor(drawable, registry), "Create Bone").enabled)
+		assertFalse(actionOf(itemsFor(drawable, registry), "Add Bone").enabled)
 		available = true
-		val action = actionOf(itemsFor(drawable, registry), "Create Bone")
+		val action = actionOf(itemsFor(drawable, registry), "Add Bone")
 		assertTrue(action.enabled)
 		action.onSelect()
 
@@ -136,7 +136,7 @@ class OutlinerMenusTest {
 	@Test
 	fun creatingADeformerIsListedOnlyInObjectMode() {
 		val registry = CommandRegistry()
-		registry.registerAll(listOf(Command("deformer.createBone", title = null) {}, Command("deformer.createWarp", title = null) {}))
+		registry.registerAll(listOf(Command("deformer.addBone", title = null) {}, Command("deformer.addWarp", title = null) {}))
 
 		assertEquals(
 			listOf("Select Hierarchy", null, "Toggle Visibility", "Toggle Selectability", "Rename", null, "Delete"),

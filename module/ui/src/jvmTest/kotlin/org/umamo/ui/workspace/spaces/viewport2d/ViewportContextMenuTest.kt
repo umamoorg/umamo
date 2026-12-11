@@ -288,11 +288,13 @@ class ViewportContextMenuTest {
 			assertEquals(1, rowsReading("Insert Key"), "only the key command reads this; the key-type pie's title is no row")
 			hoverMenuRow("Insert Key by Type")
 
-			for (keyType in listOf("Lattice", "Opacity", "Colors", "All")) {
-				assertEquals(1, rowsReading(keyType), keyType)
+			// Counted among the menus' rows alone: the fixture's keyform sheet labels its bone's section Bone too.
+			for (keyType in listOf("Lattice", "Bone", "Opacity", "Colors", "All")) {
+				assertEquals(1, menuRowsReading(keyType), keyType)
 			}
 
-			assertEquals(1, rowsReading("Lattice", pickable = true), "a posed warp has a lattice to key")
+			assertEquals(1, menuRowsReading("Lattice", pickable = true), "a posed warp has a lattice to key")
+			assertEquals(0, menuRowsReading("Bone", pickable = true), "and no bone")
 
 			assertEquals(0, rowsReading("Insert Lattice Key"), "the rows show no palette title")
 		}
@@ -364,7 +366,7 @@ class ViewportContextMenuTest {
 
 			assertEquals(1, rowsReading("Bone", pickable = true))
 			assertEquals(1, rowsReading("Warp Deformer", pickable = true))
-			assertEquals(0, rowsReading("Create Bone"), "the rows show no palette title")
+			assertEquals(0, rowsReading("Add Bone"), "the rows show no palette title")
 			clickMenuRow("Bone")
 
 			val bone = assertNotNull(session.model.value.deformerById[DeformerId("Bone")] as? Deformer.Rotation, "the pick made a bone")

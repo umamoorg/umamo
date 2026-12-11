@@ -1,6 +1,7 @@
 package org.umamo.edit.mesh
 
 import org.umamo.edit.ActiveMeshElement
+import org.umamo.edit.AwaitedMove
 import org.umamo.edit.BONE_HEAD_VERTEX
 import org.umamo.edit.BONE_TAIL_VERTEX
 import org.umamo.edit.EditorMode
@@ -48,10 +49,8 @@ internal class BoneExtrusion(val model: PuppetModel, val boneIds: List<DeformerI
 
 /**
  * This model with a bone extruded from each of [selection]'s bones that has a point selected, or null when none
- * has.  A bone with its tail selected, alone or with its head, grows a child whose head is that tail.  A bone with
- * its head alone selected grows a sibling under its own parent whose head is that head, unless the head shares its
- * joint with the selected tail of the bone it sits on, which grows the one bone the joint gets.  Each new bone takes
- * its source's part, is named after it, has one keyform and no length, and is listed right after its source.
+ * has.  Each new bone takes its source's part, is named after it, has one keyform and no length, and is listed right
+ * after its source.
  *
  * @param MeshSelection selection The Edit session's element selection.
  * @return BoneExtrusion? The extruded bones, or null when no session bone has a point selected.
@@ -73,7 +72,8 @@ internal fun PuppetModel.withBonesExtruded(selection: MeshSelection): BoneExtrus
 			continue
 		}
 
-		// A child starts where its parent's own space puts the tail; a sibling starts on the head, in the parent they share.
+		// A selected tail, alone or with its head, grows a child that starts where its parent's own space puts the tail.
+		// A head selected alone grows a sibling that starts on the head, in the parent they share.
 		val origin = if (fromTail) boneTailLocal(source.length) else floatArrayOf(restPivot!!.originX, restPivot.originY)
 		val newId = extruded.freshDeformerId(unsuffixed(source.id.raw))
 		val bone =
@@ -114,8 +114,9 @@ private fun PuppetModel.sharesSelectedJoint(bone: Deformer.Rotation, restPivot: 
 /**
  * Extrudes a bone from each selected point of the Edit session's bones ([withBonesExtruded]) as one undo step, and
  * latches a Grab of the new tails in [areaId] so the pointer pulls them out.  The new bones join the session and the
- * object selection, their tails alone are selected, and the last one is active.  If the Grab ends with no move
- * recorded, cancelled or confirmed where it began, the step is taken back and no bone is left.
+ * object selection, their tails alone are selected, and the last one is active.  The Grab's move lands on the same
+ * step, so an extrude is one undo.  If the Grab ends with no move recorded, cancelled or confirmed where it began, the
+ * step is taken back and no bone is left.
  *
  * @param String areaId The viewport area whose overlay drives the Grab.
  * @return Boolean True when bones were extruded.
@@ -148,7 +149,7 @@ fun EditorSession.extrudeBones(areaId: String): Boolean {
 			),
 	)
 	// Proportional weights have nothing to act on over bones; the latch says so as the duplicate's does.
-	latches.latchMeshOperator(MeshOperatorKind.Grab, areaId, suppressProportional = true, onUnmoved = { revokeStep(change) })
+	latches.latchMeshOperator(MeshOperatorKind.Grab, areaId, suppressProportional = true, awaits = AwaitedMove(change) { revokeStep(change) })
 
 	return true
 }

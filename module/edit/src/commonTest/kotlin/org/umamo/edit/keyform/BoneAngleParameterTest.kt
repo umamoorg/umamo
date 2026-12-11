@@ -32,7 +32,7 @@ class BoneAngleParameterTest {
 	private val born = DeformerId("Bone.001")
 
 	/**
-	 * The bone rig with one more bone as Create Bone bears it: one keyform, no parameter axes.
+	 * The bone rig with one more bone as Add Bone bears it: one keyform, no parameter axes.
 	 *
 	 * @return PuppetModel The model.
 	 */

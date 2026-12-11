@@ -110,7 +110,7 @@ data class MeshOverlayPalette(
 				latticeActive = OverlayColor.fromArgb(0xFF7DE400L),
 				latticePending = OverlayColor.fromArgb(0xFFDF8431L),
 				latticeHover = OverlayColor.fromArgb(0xFFFF00ECL),
-				boneIdle = OverlayColor.fromArgb(0x99404040L),
+				boneIdle = OverlayColor.fromArgb(0x99808080L),
 				boneSelected = OverlayColor.fromArgb(0xFF338CFFL),
 				boneActive = OverlayColor.fromArgb(0xFF7DE400L),
 				bonePending = OverlayColor.fromArgb(0xFFDF8431L),

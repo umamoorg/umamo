@@ -33,9 +33,10 @@ import kotlin.test.assertTrue
  * Pins Extrude over a bone Edit session: a selected tail, or a whole bone, grows a child that starts on the tail; a
  * head selected alone grows a sibling that starts on the head, unless it shares its joint with a selected tail; the
  * new bone is named after its source, has one keyform and no length, joins the session with its tail alone selected,
- * and a Grab is latched to pull that tail out.  The extrude is one step, and it is taken back whole, with nothing kept
- * to redo, when the Grab ends with no step recorded: cancelled, ended by an undo or a mode switch, or replaced by
- * another tool.  A recorded step, or another mesh operator carrying the gesture on, keeps it.
+ * and a Grab is latched to pull that tail out.  The extrude is one step, which the Grab's move lands on, and it is
+ * taken back whole, with nothing kept to redo, when the Grab ends with no step recorded: cancelled, ended by an undo
+ * or a mode switch, or replaced by another tool.  Only a Grab carries the pull on.  The strip adjusts that one step,
+ * and a cancelled extrude gives the step before it its strip back.
  */
 class BoneExtrudeTest {
 	private val spine = PoseBoneTestRig.spine
@@ -205,38 +206,79 @@ class BoneExtrudeTest {
 		assertEquals(EditorMode.Edit, session.mode.value)
 	}
 
+	/** The move that lands the new tail is the extrude's own step, so no step ever holds a bone with no length. */
 	@Test
-	fun aRecordedMoveKeepsTheBone() {
+	fun aLandedMoveIsTheExtrudesOwnStep() {
 		val session = editing(listOf(spine), mapOf(spine to listOf(tail)))
 		val stepsBefore = steps(session)
 		assertTrue(session.extrudeBones(area))
 		val newId = DeformerId("spine.001")
-		val moved = session.model.value.copy(deformers = session.model.value.deformers.map { deformer -> if (deformer is Deformer.Rotation && deformer.id == newId) deformer.copy(length = 30f) else deformer })
+		val extrudeLabel = session.historyView.value.steps.last().labelKey
 
-		session.commitBoneRest(DeformerChange.ReshapeBone(listOf(newId), ElementEditKind.Grab), moved, 0)
+		session.commitBoneRest(DeformerChange.ReshapeBone(listOf(newId), ElementEditKind.Grab), pulledTo(session.model.value, newId, 30f), 0)
 		session.clearMeshOperator()
 
 		assertEquals(30f, boneOf(session, newId).length)
-		assertEquals(stepsBefore + 2, steps(session), "the extrude, then its move")
+		assertEquals(stepsBefore + 1, steps(session), "the extrude and its move are one step")
+		assertEquals(extrudeLabel, session.historyView.value.steps.last().labelKey, "named for the extrude")
 		session.undo()
-		assertEquals(0f, boneOf(session, newId).length, "an undo of the move alone goes back to the bone as it was born")
-		session.undo()
-		assertNull(session.model.value.deformerById[newId], "and a second removes it")
+		assertNull(session.model.value.deformerById[newId], "one undo takes the bone back")
+		session.redo()
+		assertEquals(30f, boneOf(session, newId).length, "and a redo brings it back at its length")
 	}
 
-	/** G, then R: another mesh operator carries the gesture on, and the extrude is still waiting on its move. */
+	/** The strip registers on the extrude's step with the bone as it was born for its base, so a rerun pulls the tail out again. */
 	@Test
-	fun anotherMeshOperatorCarriesTheWaitOn() {
+	fun theStripAdjustsTheExtrudesOwnStepFromTheBoneAsBorn() {
+		val session = editing(listOf(spine), mapOf(spine to listOf(tail)))
+		val stepsBefore = steps(session)
+		assertTrue(session.extrudeBones(area))
+		val newId = DeformerId("spine.001")
+		session.commitBoneRest(DeformerChange.ReshapeBone(listOf(newId), ElementEditKind.Grab), pulledTo(session.model.value, newId, 30f), 0)
+
+		val record = assertNotNull(session.registerAdjustableOperation(session.model.value, area, emptyList()) { adjusted -> session.amendLastCommit(adjusted, pulledTo(adjusted.baseSnapshot.model, newId, 45f)) })
+		assertEquals(0f, (record.baseSnapshot.model.deformerById[newId] as Deformer.Rotation).length, "a rerun starts from the bone as it was born")
+		// The confirm registers the strip and then ends the gesture.
+		session.clearMeshOperator()
+
+		session.adjustLastOperation(emptyList())
+
+		assertEquals(45f, boneOf(session, newId).length)
+		assertEquals(stepsBefore + 1, steps(session), "still the one step")
+		session.undo()
+		assertNull(session.model.value.deformerById[newId], "which one undo takes back")
+	}
+
+	/** R and S are not taken during the pull: the new bone is one point, which neither would move.  A Grab pressed again carries it on. */
+	@Test
+	fun onlyAGrabCarriesThePullOn() {
 		val session = editing(listOf(spine), mapOf(spine to listOf(tail)))
 		val before = session.model.value
 		assertTrue(session.extrudeBones(area))
 
-		session.beginMeshOperator(MeshOperatorKind.Rotate, area)
+		for (kind in listOf(MeshOperatorKind.Rotate, MeshOperatorKind.Scale)) {
+			session.beginMeshOperator(kind, area)
+			assertEquals(MeshOperatorKind.Grab, session.activeMeshOperator.value?.kind, "$kind is not taken")
+		}
 
+		session.beginMeshOperator(MeshOperatorKind.Grab, area)
 		assertNotNull(session.model.value.deformerById[DeformerId("spine.001")], "the bone is still there")
-		assertEquals(MeshOperatorKind.Rotate, session.activeMeshOperator.value?.kind)
 		session.clearMeshOperator()
-		assertSame(before, session.model.value, "and is taken back when that operator ends with nothing recorded")
+		assertSame(before, session.model.value, "and is taken back when the Grab ends with nothing recorded")
+	}
+
+	/** A cancelled extrude leaves the step before it the newest again, strip and all. */
+	@Test
+	fun aCancelledExtrudeGivesTheStepBeforeItItsStripBack() {
+		val session = editing(listOf(spine), mapOf(spine to listOf(tail)))
+		session.commitBoneRest(DeformerChange.ReshapeBone(listOf(spine), ElementEditKind.Grab), pulledTo(session.model.value, spine, boneOf(session, spine).length + 5f), 0)
+		val record = assertNotNull(session.registerAdjustableOperation(session.model.value, area, emptyList()) {})
+		assertTrue(session.extrudeBones(area))
+		assertNull(session.adjustableOperation.value, "the extrude's step takes the strip")
+
+		session.clearMeshOperator()
+
+		assertSame(record, session.adjustableOperation.value, "and gives it back when it is taken back")
 	}
 
 	@Test
@@ -286,7 +328,11 @@ class BoneExtrudeTest {
 		assertSame(before, session.model.value)
 	}
 
-	/** A step some other command records mid-move makes the bone the history's: the gesture's end no longer takes it back. */
+	/**
+	 * A step recorded mid-move with no command behind it, as a press in another area records one, makes the bone the
+	 * history's: the gesture's end no longer takes it back.  A command ends the pull before it runs, which is the
+	 * shell's to see to.
+	 */
 	@Test
 	fun aStepRecordedMidMoveLeavesTheBoneToTheHistory() {
 		val session = editing(listOf(spine), mapOf(spine to listOf(tail)))
@@ -294,15 +340,25 @@ class BoneExtrudeTest {
 		val newId = DeformerId("spine.001")
 
 		session.setMeshSelection(session.meshSelection.value.copy(elementsByOwner = mapOf(ElementOwner.Bone(newId) to setOf(head, tail))))
+		session.clearMeshOperator()
+
+		assertNotNull(session.model.value.deformerById[newId], "the gesture's end takes nothing back")
 
 		// The step that was recorded is the one an undo takes back, as any other time: the extrude no longer waits.
 		session.undo()
 		assertEquals(setOf<MeshElement>(tail), session.meshSelection.value.elementsOf(ElementOwner.Bone(newId)), "the undo reaches the step recorded mid-move")
 		assertNotNull(session.model.value.deformerById[newId], "and leaves the bone, which is the history's now")
 		assertTrue(session.canRedo.value)
-
-		session.redo()
-		session.clearMeshOperator()
-		assertNotNull(session.model.value.deformerById[newId], "the gesture's end takes nothing back either")
 	}
+
+	/**
+	 * [model] with the bone [boneId] at [length], as a Grab of its tail along its own line leaves it.
+	 *
+	 * @param PuppetModel model The model.
+	 * @param DeformerId boneId The bone.
+	 * @param Float length Its new length.
+	 * @return PuppetModel The model with that bone lengthened.
+	 */
+	private fun pulledTo(model: PuppetModel, boneId: DeformerId, length: Float): PuppetModel =
+		model.copy(deformers = model.deformers.map { deformer -> if (deformer is Deformer.Rotation && deformer.id == boneId) deformer.copy(length = length) else deformer })
 }

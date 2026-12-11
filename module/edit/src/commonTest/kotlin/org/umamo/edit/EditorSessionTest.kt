@@ -622,7 +622,7 @@ class EditorSessionTest {
 		assertFalse(session.isQuiescent, "a viewport drag")
 		session.setViewportGestureActive(false)
 		assertTrue(session.isQuiescent)
-		session.setPreviewSelection(emptySet())
+		session.setPreviewSelection(Selection())
 		assertFalse(session.isQuiescent, "a circle stroke")
 		session.setPreviewSelection(null)
 		assertTrue(session.isQuiescent)
@@ -643,7 +643,7 @@ class EditorSessionTest {
 	fun anUndoTakesBothStrokePreviewsDown() {
 		val session = EditorSession(model())
 		session.mutate(VisibilityChange.Part(PartId("a"), false)) { it.withPartVisibility(PartId("a"), false) }
-		session.setPreviewSelection(setOf(DrawableId("d")))
+		session.setPreviewSelection(Selection(setOf(SelectionTarget.Drawable(DrawableId("d")))))
 		session.setMeshPreviewSelection(MeshSelection.editingDrawables(listOf(DrawableId("d"))))
 
 		session.undo()

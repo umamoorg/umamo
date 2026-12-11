@@ -17,7 +17,7 @@ import org.umamo.runtime.model.deformerChain
 import org.umamo.runtime.model.partByDrawable
 
 /*
- * What a deformer created over a selection wraps, and where it goes: the rules Create Warp Deformer and Create Bone
+ * What a deformer created over a selection wraps, and where it goes: the rules Add Warp Deformer and Add Bone
  * share.  The created deformer takes the outermost selected items, sits under their common ancestor in the active
  * item's part, and carries them from where they rest.  Reading where things rest and keeping them there are :render's,
  * which is why this sits in :ui beside the other transform lowerings.
@@ -28,7 +28,7 @@ private const val LATTICE_MIDDLE = 0.5f
 
 /**
  * The outermost wrappable items of [targets]: drawables with a mesh and deformers, without any item that a selected
- * deformer already carries (it follows its ancestor into the new warp).  A part stands for every drawable of its
+ * deformer already carries (it follows its ancestor into the new deformer).  A part stands for every drawable of its
  * subtree, as Select Hierarchy expands it.
  *
  * @param PuppetModel model The model.

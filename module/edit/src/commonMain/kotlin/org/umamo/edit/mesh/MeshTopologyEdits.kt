@@ -378,35 +378,13 @@ private fun rederiveTopologyResult(
 }
 
 /**
- * Whether a topology command refuses [selection] because what it edits has a fixed topology, saying so near the
- * cursor: a lattice's points, grid lines, and cells are fixed by its rows and columns, and a bone is always its head
- * and its tail, so nothing can be merged, ripped, connected, or slid on either, and nothing added to a lattice.  A
- * bone is added to by extruding or duplicating it whole, which do not come here.
- *
- * @param MeshSelection selection The session's element selection.
- * @return Boolean True when the command must stop here.
- */
-fun EditorSession.refusesFixedTopology(selection: MeshSelection): Boolean {
-	val noticeKey =
-		when {
-			selection.editsLattices -> "notice.edit.latticeTopologyFixed"
-			selection.editsBones -> "notice.edit.boneTopologyFixed"
-			else -> return false
-		}
-
-	emitNotice(noticeKey, NoticePlacement.NearCursor)
-
-	return true
-}
-
-/**
  * Duplicates the ACTIVE session mesh's covered elements in place (Edit-mode Shift+D) as one undo
  * step, leaving the copies selected - the caller follows with a Grab so the copies pull away under
  * the pointer, Blender-style.  Over bones it copies the ones selected whole ([duplicateSelectedBones]).  A no-op
- * outside Edit mode or with nothing covered on the active mesh.
+ * outside Edit mode, over a lattice, or with nothing covered on the active mesh.
  *
  * @return Boolean True when copies were made.  With none there is nothing for the caller's Grab to pull away: over
- *   a lattice's points, which refuse, or half a bone's, it would move the points themselves.
+ *   half a bone's points it would move the points themselves.
  */
 fun EditorSession.duplicateSelectedElements(): Boolean {
 	if (mode.value != EditorMode.Edit) {
@@ -417,10 +395,6 @@ fun EditorSession.duplicateSelectedElements(): Boolean {
 
 	if (selection.editsBones) {
 		return duplicateSelectedBones()
-	}
-
-	if (refusesFixedTopology(selection)) {
-		return false
 	}
 
 	val drawableId = selection.activeDrawableId ?: return false
@@ -446,10 +420,6 @@ fun EditorSession.mergeSelectedVertices(target: MergeTarget, areaId: String? = n
 	}
 
 	val selection = meshSelection.value
-
-	if (refusesFixedTopology(selection)) {
-		return
-	}
 
 	val drawableId = selection.activeDrawableId ?: return
 
@@ -504,10 +474,6 @@ fun EditorSession.connectSelectedVertices() {
 	}
 
 	val selection = meshSelection.value
-
-	if (refusesFixedTopology(selection)) {
-		return
-	}
 
 	val drawableId = selection.activeDrawableId ?: return
 	val vertices = selection.elementsOf(drawableId).filterIsInstance<MeshElement.Vertex>().map { vertex -> vertex.index }

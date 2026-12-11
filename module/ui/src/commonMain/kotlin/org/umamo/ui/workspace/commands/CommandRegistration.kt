@@ -3,7 +3,9 @@ package org.umamo.ui.workspace.commands
 import org.umamo.edit.ActiveSelectTool
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
+import org.umamo.edit.MeshSelection
 import org.umamo.edit.SelectableKind
+import org.umamo.edit.TopologyEdit
 import org.umamo.edit.editsElements
 import org.umamo.edit.editsKeys
 import org.umamo.edit.selectsObjects
@@ -93,8 +95,20 @@ internal class SessionAvailability(private val session: EditorSession?) {
 	 */
 	val editingMeshesOrLattices = CommandAvailability { session?.let { live -> live.mode.value.editsElements && !live.selectsObjects && !live.meshSelection.value.editsBones } == true }
 
-	/** Applies in an Edit session over bones, whose heads and tails are the domain: where a chain is built. */
-	val editingBones = CommandAvailability { session?.let { live -> live.mode.value == EditorMode.Edit && live.meshSelection.value.editsBones } == true }
+	/** One tier for each edit that only some kinds of Edit session allow, so every command of an edit shares its own. */
+	private val editTiers: Map<TopologyEdit, CommandAvailability> =
+		TopologyEdit.entries.associateWith { edit ->
+			CommandAvailability { session?.let { live -> live.mode.value == EditorMode.Edit && live.meshSelection.value.allows(edit) } == true }
+		}
+
+	/**
+	 * Applies in an Edit session whose elements allow [edit] ([MeshSelection.allows]): a mesh's, a lattice's, or a
+	 * bone's.  A command of an edit the session does not allow is grayed there, and its chord does nothing.
+	 *
+	 * @param TopologyEdit edit The edit the command makes.
+	 * @return CommandAvailability The tier for that edit.
+	 */
+	fun editAllows(edit: TopologyEdit): CommandAvailability = editTiers.getValue(edit)
 
 	/** Applies only in Object mode, where whole objects - and the art placements under drawables - are the domain. */
 	val inObjectMode = CommandAvailability { session?.mode?.value == EditorMode.Object }
@@ -150,8 +164,8 @@ internal class SessionAvailability(private val session: EditorSession?) {
 	/** Applies while an operation may still be adjusted - the strip's F9 has something to open. */
 	val hasAdjustableOperation = CommandAvailability { session?.adjustableOperation?.value != null }
 
-	/** Applies while the undo stack has a step to take back. */
-	val canUndo = CommandAvailability { session?.canUndo?.value == true }
+	/** Applies while the undo stack has a step to take back, and while a modal transform runs, which Undo cancels. */
+	val canUndo = CommandAvailability { session?.let { live -> live.canUndo.value || live.activeOperator != null } == true }
 
 	/** Applies while the undo stack has a step to take again. */
 	val canRedo = CommandAvailability { session?.canRedo?.value == true }

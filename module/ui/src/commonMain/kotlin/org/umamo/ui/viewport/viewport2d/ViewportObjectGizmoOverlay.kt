@@ -128,7 +128,7 @@ fun ViewportObjectGizmoOverlay(
 	// The modal transform's commit side, one per area: the pointer loop and the collectors below keep the
 	// instance they started with (see ObjectModalTransform).  Its gesture state is what the Box, the pointer
 	// loop, and the HUD read.
-	val modalTransform = remember(areaId) { ObjectModalTransform(areaId, session, service::setModel, service::setPosePreview) }
+	val modalTransform = remember(areaId) { ObjectModalTransform(areaId, session, service::setModel, service::setPosePreview, service::setDrawablePreview) }
 	val gesture = modalTransform.gesture
 
 	// The drive's worker, alive exactly as long as the transform: each pointer event submits a drive and the

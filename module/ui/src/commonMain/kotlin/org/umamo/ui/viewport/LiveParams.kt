@@ -14,6 +14,7 @@ import org.umamo.runtime.eval.wrapOrClamp
 import org.umamo.runtime.model.ChannelValue
 import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
+import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.KeyableTarget
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
@@ -89,6 +90,20 @@ class LiveParams(
 
 	/** The same forms, read as Compose state - a read inside a composition recomposes with each frame of the gesture. */
 	val observedFormPreview: DeformerFormOverrides get() = observedFormPreviewState.value
+
+	private val drawablePreviewState: MutableState<Map<DrawableId, FloatArray>> = mutableStateOf(emptyMap())
+
+	/**
+	 * Where a running Object-mode gesture has each drawable it moves whole: the drawable's points in world space,
+	 * interleaved x, z.  Display code alone reads it, since the renderer previews the art from a pushed model, so it is
+	 * Compose state and nothing more: a read inside a composition recomposes with each frame of the gesture.  Empty
+	 * for none.
+	 */
+	var drawablePreview: Map<DrawableId, FloatArray>
+		get() = drawablePreviewState.value
+		set(value) {
+			drawablePreviewState.value = value
+		}
 }
 
 /**
@@ -132,7 +147,8 @@ private fun PuppetViewportService.publishPendingForms(session: EditorSession) {
 
 /**
  * Puts the renderer back on what the session committed after an element gesture ends: the model, then the pending
- * forms, then no pose preview - in that order, so no frame shows the art back where the gesture started.
+ * forms, then no pose preview - in that order, so no frame shows the art back where the gesture started.  The panels'
+ * drawable preview goes with them, so the rows measure the committed model again.
  *
  * @param EditorSession session The session.
  */
@@ -140,6 +156,7 @@ fun PuppetViewportService.resyncAfterElementGesture(session: EditorSession) {
 	setModel(session.model.value)
 	publishPendingForms(session)
 	setPosePreview(DeformerFormOverrides.Empty)
+	setDrawablePreview(emptyMap())
 }
 
 /**
@@ -178,6 +195,8 @@ class LiveParamsAdapter(private val liveParams: LiveParams, private val session:
 	override val observedValues: Map<ParameterId, Float> get() = liveParams.observed
 
 	override val observedFormPreview: DeformerFormOverrides get() = liveParams.observedFormPreview
+
+	override val observedDrawablePreview: Map<DrawableId, FloatArray> get() = liveParams.drawablePreview
 
 	/**
 	 * Previews one parameter's value toward the render thread without recording an undo step (the fast

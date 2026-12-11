@@ -29,7 +29,9 @@ class LatticePoints(
 	}
 
 	/** The whole grid as drawn: every control point dotted, every grid line. */
-	val full: DeformerShape by lazy(LazyThreadSafetyMode.PUBLICATION) { DeformerShape(world, layout.edgeEndpoints, layout.pointCount) }
+	val full: DeformerShape by lazy(LazyThreadSafetyMode.PUBLICATION) {
+		DeformerShape(world, layout.edgeEndpoints, layout.pointCount, dotSpacing = pointSpacing(world, layout.edgeEndpoints, layout.pointCount))
+	}
 
 	/**
 	 * The slim outline as drawn: the border points gathered out of [world] in the layout's outline order
@@ -44,7 +46,9 @@ class LatticePoints(
 			positions[slot * 2 + 1] = world[indices[slot] * 2 + 1]
 		}
 
-		DeformerShape(positions, layout.outlineEdgeEndpoints, OUTLINE_DOT_COUNT)
+		// Only the corners are dotted, so the spacing is theirs, measured along the outline's four sides and not
+		// along the border points between them.
+		DeformerShape(positions, layout.outlineEdgeEndpoints, OUTLINE_DOT_COUNT, dotSpacing = pointSpacing(positions, OUTLINE_CORNER_SIDES, OUTLINE_DOT_COUNT))
 	}
 
 	/**
@@ -59,6 +63,9 @@ class LatticePoints(
 
 /** The dots a slim outline draws: its four corners, which the layout lists first. */
 private const val OUTLINE_DOT_COUNT = 4
+
+/** The four sides between a slim outline's dotted corners, which its points list first and around the ring. */
+private val OUTLINE_CORNER_SIDES = intArrayOf(0, 1, 1, 2, 2, 3, 3, 0)
 
 /**
  * A warp's lattice from its baked world: the world control points ([WarpWorld.worldControlPoints]) over the layout

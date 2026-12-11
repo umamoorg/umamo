@@ -322,7 +322,10 @@ class EditBoneGestureTest {
 		waitForIdle()
 	}
 
-	/** E on the tail, a move, a click: a new bone from the joint to where the tail was pulled, as two steps. */
+	/**
+	 * E on the tail, a move, a click: a new bone from the joint to where the tail was pulled, as one step, which the
+	 * strip adjusts and one undo takes back.
+	 */
 	@Test
 	fun anExtrudeGrowsABoneFromTheTailToWhereItIsPulled() =
 		runComposeUiTest {
@@ -341,7 +344,7 @@ class EditBoneGestureTest {
 			clickIn(LEFT_AREA, tenUnitsRight)
 
 			assertNull(session.activeMeshOperator.value, "the confirm cleared the operator")
-			assertEquals(listOf("change.bone.extrude", "change.bone.move"), session.historyView.value.steps.drop(stepsBefore).map { step -> step.labelKey }, "the extrude, then its move")
+			assertEquals(listOf("change.bone.extrude"), session.historyView.value.steps.drop(stepsBefore).map { step -> step.labelKey }, "the extrude and its move are one step")
 			assertEquals(LATTICE_RIG_TURN, bone(session, bornId).parent)
 			assertEquals(10f, bone(session, bornId).length, tolerance, "as long as it was pulled")
 			assertArrayNear(floatArrayOf(10f, 10f, 20f, 10f), atRest(session, bornId), tolerance, "it rests from the joint to where its tail was pulled")
@@ -350,10 +353,15 @@ class EditBoneGestureTest {
 			assertArrayNear(tipBefore, atRest(session, LATTICE_RIG_TIP), tolerance, "and the bone that was on the joint already")
 			assertEquals(setOf(tail), session.meshSelection.value.elementsOf(ElementOwner.Bone(bornId)), "the new tail stays selected, for the next extrude")
 
+			// The strip is the extrude's, and a rerun of it pulls the tail out of the bone as it was born.
+			val record = assertNotNull(session.adjustableOperation.value, "the landed move registers on the strip")
+			assertEquals(0f, (record.baseSnapshot.model.deformerById[bornId] as Deformer.Rotation).length, "from the bone as it was born")
+			session.adjustLastOperation(record.parameters)
+			assertEquals(listOf("change.bone.extrude"), session.historyView.value.steps.drop(stepsBefore).map { step -> step.labelKey }, "still the one step")
+			assertArrayNear(floatArrayOf(10f, 10f, 20f, 10f), atRest(session, bornId), tolerance, "a rerun with the same numbers lands where the gesture did")
+
 			session.undo()
-			assertEquals(0f, bone(session, bornId).length, "an undo of the move leaves the bone as it was born")
-			session.undo()
-			assertNull(session.model.value.deformerById[bornId], "and a second takes the extrude back")
+			assertNull(session.model.value.deformerById[bornId], "one undo takes the bone back")
 		}
 
 	/** The new bone rests where its tail was pulled whatever its parent turns and scales it by. */

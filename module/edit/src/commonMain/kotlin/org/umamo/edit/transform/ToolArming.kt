@@ -4,11 +4,11 @@ import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.NoticePlacement
+import org.umamo.edit.TopologyEdit
 import org.umamo.edit.atlas.placementDragTileIds
 import org.umamo.edit.atlas.placementSelectedTileIds
 import org.umamo.edit.editsElements
 import org.umamo.edit.eligibleTransformTargets
-import org.umamo.edit.mesh.refusesFixedTopology
 import org.umamo.edit.posedBoneTargets
 import org.umamo.edit.selectsObjects
 import org.umamo.edit.shownPending
@@ -27,8 +27,8 @@ import org.umamo.runtime.eval.poseValueLookup
  * Latches a modal mesh operator so the gizmo overlay begins the gesture.  A no-op unless a mode that edits elements
  * ([editsElements]) is active with a non-empty selection, so the bound G / S / R commands need no context guard of
  * their own and the keymap stays mode-agnostic.  Over bones a gesture moves the selected heads and tails alone, so it
- * takes no proportional weights, and a Vertex Slide, which has nothing to slide along but the bone itself, is refused
- * as a topology edit is ([refusesFixedTopology]).
+ * takes no proportional weights, and there is no Vertex Slide, which would have nothing to slide along but the bone
+ * itself.
  *
  * @param MeshOperatorKind kind The operator to begin (Grab / Scale / Rotate).
  * @param String areaId The initiating viewport's area id (only its overlay drives the gesture).
@@ -46,9 +46,13 @@ fun EditorSession.beginMeshOperator(kind: MeshOperatorKind, areaId: String, supp
 		return
 	}
 
-	if (kind == MeshOperatorKind.VertexSlide && selection.editsBones) {
-		refusesFixedTopology(selection)
+	if (kind == MeshOperatorKind.VertexSlide && !selection.allows(TopologyEdit.VertexSlide)) {
+		return
+	}
 
+	// A bone still waiting on the move that gives it a length is a single point: a turn or a scale about itself
+	// would move nothing, and the gesture would end as a cancel.  Only a Grab carries that move on.
+	if (latches.meshOperatorAwaitsMove && kind != MeshOperatorKind.Grab) {
 		return
 	}
 

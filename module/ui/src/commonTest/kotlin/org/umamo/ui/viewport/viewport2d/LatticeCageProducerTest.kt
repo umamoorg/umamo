@@ -72,6 +72,7 @@ class LatticeCageProducerTest {
 		// The body warp spans world x 0..40 and z -40..0, so its center is (20, -20).
 		val positions = cage.positionsByOwner.getValue(owner)
 		assertArrayNear(floatArrayOf(0f, 0f, 40f, 0f, 0f, -40f, 40f, -40f, 20f, -20f), positions, 1e-4f, "the rest lattice and its center")
+		assertEquals(40f, cage.dotSpacingByOwner.getValue(owner), 1e-4f, "and how far apart its points sit, for the dots to shrink to at low zoom")
 	}
 
 	@Test
@@ -100,9 +101,12 @@ class LatticeCageProducerTest {
 		val moving = assertNotNull(producer.produce(session.mode.value, session.meshSelection.value, session.model.value, sizes, CageDragPreview(mapOf(LATTICE_RIG_BODY to dragged), null)))
 		assertSame(first.overlay, moving.overlay, "a drag keeps the overlay")
 		assertArrayNear(floatArrayOf(10f, 0f, 40f, 0f, 0f, -40f, 40f, -40f, 22.5f, -20f), moving.positionsByOwner.getValue(owner), 1e-4f, "the cage follows the drag, its center with it")
+		// The top row is now 30 across, the nearest neighbor of both its points; the other two are 40 from theirs.
+		assertEquals(30f, moving.dotSpacingByOwner.getValue(owner), 1e-4f, "and the spacing is measured off the dragged points")
 
 		val settled = assertNotNull(producer.produce(session.mode.value, session.meshSelection.value, session.model.value, sizes, null))
 		assertSame(first.positionsByOwner.getValue(owner), settled.positionsByOwner.getValue(owner), "the rest positions come back as they were")
+		assertEquals(40f, settled.dotSpacingByOwner.getValue(owner), 1e-4f, "and the rest spacing with them")
 	}
 
 	/**
@@ -135,6 +139,8 @@ class LatticeCageProducerTest {
 		assertTrue(mesh.edgeFlags.all(isBack), "every grid line")
 		assertContentEquals(byteArrayOf(OVERLAY_FLAG_BACK, OVERLAY_FLAG_BACK), mesh.faceFlags, "both of the cell's triangles, idle beside it")
 		assertSame(flatMirror.positionsByOwner.getValue(owner), back.positionsByOwner.getValue(owner), "a depth-only change keeps the positions")
+		assertEquals(flatMirror.dotSpacingByOwner.getValue(owner), back.dotSpacingByOwner.getValue(owner), "and the spacing measured off them")
+		assertTrue(back.dotSpacingByOwner.getValue(owner) > 0f)
 	}
 
 	@Test
