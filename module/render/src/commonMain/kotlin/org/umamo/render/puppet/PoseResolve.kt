@@ -90,16 +90,16 @@ internal fun resolvePose(
 			continue // not resident: the backend has nothing to draw it with
 		}
 
-		val corners = drawableInputs.corners ?: continue // hidden at this pose
-
-		if (drawableInputs.isParented && drawableInputs.parentWorld == null) {
-			continue // a hidden ancestor deformer produced no transform, so the mesh has no geometry
+		// Hidden at this pose: a grid out of range, or a hidden deformer among those that move the mesh.
+		if (!drawableInputs.producesGeometry) {
+			continue
 		}
 
 		posed[drawableInputs.drawableId] =
 			PosedDrawable(
 				drawableInputs.drawableId,
-				corners,
+				// A skinned drawable whose influences carry every vertex poses with no corners of its own.
+				drawableInputs.corners ?: emptyList(),
 				drawableInputs.parentWorld,
 				drawableInputs.opacity,
 				drawableInputs.multiplyColor,

@@ -2,7 +2,9 @@ package org.umamo.render.puppet
 
 import org.umamo.render.eval.DeformerWorld
 import org.umamo.render.eval.MeshBlendState
+import org.umamo.render.eval.SkinDeformInputs
 import org.umamo.runtime.eval.WeightedCell
+import org.umamo.runtime.eval.cellsByLinearIndex
 import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.MeshDeltaForm
 import kotlin.math.max
@@ -125,6 +127,43 @@ internal fun deformedWorldBounds(
 	}
 
 	return PosedAabb(minX, minY, maxX, maxY)
+}
+
+/**
+ * The world bounds of a skinned drawable at the current pose, exact or larger: the union of its bounds through its
+ * parent, where the parent keeps weight, and of each influence's members through that influence's deformer.
+ *
+ * A blended vertex is a sum of its positions under the deformers that move it, weighted by numbers from 0 to 1 that
+ * sum to 1, so it lies between those positions and inside the union of their bounds.  The union can be larger than
+ * the drawn mesh, never smaller.
+ *
+ * @param SkinDeformInputs skinInputs The skin's per-pose inputs.
+ * @param PosedAabb? parentBounds The drawable's bounds through its parent ([deformedWorldBounds] over its own base),
+ *   read only where the parent keeps weight.
+ * @return PosedAabb? The world bounds, or null when a part that places vertices has none: an influence the pose
+ *   does not place, or one with a non-finite extent.
+ */
+internal fun skinnedWorldBounds(skinInputs: SkinDeformInputs, parentBounds: PosedAabb?): PosedAabb? {
+	var bounds: PosedAabb? = null
+
+	if (skinInputs.parentKeepsWeight) {
+		bounds = parentBounds ?: return null
+	}
+
+	for ((influenceIndex, influence) in skinInputs.binding.influences.withIndex()) {
+		if (influence.memberCount == 0) {
+			continue
+		}
+
+		val inputs = skinInputs.influences.getOrNull(influenceIndex)
+		val corners = inputs?.corners ?: return null
+		val world = inputs.world ?: return null
+		val cells = influence.offsetGrid?.let(::cellsByLinearIndex) ?: emptyMap()
+		val influenceBounds = deformedWorldBounds(influence.restPositions, cells, corners, world, blend = null) ?: return null
+		bounds = bounds?.let { soFar -> unionBounds(soFar, influenceBounds) } ?: influenceBounds
+	}
+
+	return bounds
 }
 
 /**
