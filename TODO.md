@@ -55,6 +55,9 @@
 ## Bugs
 * Gate generate mesh when editing deformers.
 
+## Inconsistencies
+* Lattice is in the pose key pie menu instead of warp deformer.  I need to decide how to standardize this terminology.
+
 ## Warp Deformers and Probably Drawables and Parts Too
 * Store the rotation information.  This can be used for depth features.  Also, when rotating it is changing the size since the size is based on straight up rectangle around the item.  This means that when adjusting the size of a rotated warp deformer it changes it in a dimension that is not along the original axis.
 	* Might have to introduce scale in addition to size.

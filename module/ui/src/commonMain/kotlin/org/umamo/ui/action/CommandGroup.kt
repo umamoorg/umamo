@@ -163,7 +163,7 @@ enum class CommandFamily(
 	/** Where a merge collapses the selected vertices to. */
 	MergeTarget(Res.string.pie_title_merge),
 
-	/** Which of the posed warps' tracks an insert keys. */
+	/** Which of the posed deformers' tracks an insert keys: a lattice's or a bone's own first, then what either holds. */
 	InsertKey(Res.string.pie_title_insert_key),
 
 	/** What Object mode adds over the selection: a bone, then a warp deformer. */

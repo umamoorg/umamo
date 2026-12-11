@@ -3,10 +3,14 @@ package org.umamo.ui.workspace.commands
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.PieMenuKind
+import org.umamo.edit.Selection
+import org.umamo.edit.SelectionTarget
+import org.umamo.edit.selectsObjects
 import org.umamo.runtime.model.RuntimeTarget
 import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.resources.Res
 import org.umamo.ui.resources.pie_insert_key_all
+import org.umamo.ui.resources.pie_insert_key_bone
 import org.umamo.ui.resources.pie_insert_key_colors
 import org.umamo.ui.resources.pie_insert_key_lattice
 import org.umamo.ui.resources.pie_insert_key_opacity
@@ -17,6 +21,8 @@ import org.umamo.ui.resources.pie_title_pivot
 import org.umamo.ui.resources.pie_title_snap
 import org.umamo.ui.resources.pie_title_uv_snap
 import org.umamo.ui.theme.LocalUmamoIcons
+import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_TURN
+import org.umamo.ui.viewport.viewport2d.latticeRigModelWithBoneChain
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -69,7 +75,7 @@ class ViewportPieMenusTest {
 						"uv.snap.cursorToGrid",
 					),
 				PieMenuKind.MergeTarget to listOf("mesh.merge.atCenter", "mesh.merge.atFirst", "mesh.merge.atLast"),
-				PieMenuKind.InsertKey to listOf("keyform.insert.lattice", "keyform.insert.opacity", "keyform.insert.colors", "keyform.insert.all"),
+				PieMenuKind.InsertKey to listOf("keyform.insert.lattice", "keyform.insert.bone", "keyform.insert.opacity", "keyform.insert.colors", "keyform.insert.all"),
 				PieMenuKind.Add to listOf("deformer.addBone", "deformer.addWarp"),
 			)
 		assertEquals(PieMenuKind.entries.toSet(), rings.keys, "every pie's ring is pinned here")
@@ -129,13 +135,14 @@ class ViewportPieMenusTest {
 		assertEquals(listOf(LocalUmamoIcons.bone, LocalUmamoIcons.warpDeformer), pieMenuEntriesFor(PieMenuKind.Add, registry).map { entry -> entry.icon }, "each kind's own glyph")
 	}
 
+	/** The two kinds of deformer a pose shapes come first, Lattice and then Bone, ahead of what either can key. */
 	@Test
-	fun theKeyTypePieOffersItsFourChoicesInSlotOrder() {
+	fun theKeyTypePieOffersItsFiveChoicesInSlotOrder() {
 		val entries = pieMenuEntriesFor(PieMenuKind.InsertKey, registryOver(commandFixtureSession(EditorMode.Pose)))
 
-		assertEquals(listOf("keyform.insert.lattice", "keyform.insert.opacity", "keyform.insert.colors", "keyform.insert.all"), entries.map { entry -> entry.commandId })
+		assertEquals(listOf("keyform.insert.lattice", "keyform.insert.bone", "keyform.insert.opacity", "keyform.insert.colors", "keyform.insert.all"), entries.map { entry -> entry.commandId })
 		assertEquals(
-			listOf(Res.string.pie_insert_key_lattice, Res.string.pie_insert_key_opacity, Res.string.pie_insert_key_colors, Res.string.pie_insert_key_all),
+			listOf(Res.string.pie_insert_key_lattice, Res.string.pie_insert_key_bone, Res.string.pie_insert_key_opacity, Res.string.pie_insert_key_colors, Res.string.pie_insert_key_all),
 			entries.map { entry -> entry.label },
 		)
 		assertTrue(entries.all { entry -> entry.icon == null }, "placeholder icons until the set is drawn")
@@ -144,10 +151,18 @@ class ViewportPieMenusTest {
 	@Test
 	fun eachChipIsEnabledExactlyWhenItsCommandIsAvailable() {
 		val posed = pieMenuEntriesFor(PieMenuKind.InsertKey, registryOver(commandFixtureSession(EditorMode.Pose)))
-		assertEquals(listOf(true, true, true, true), posed.map { entry -> entry.enabled })
+		assertEquals(listOf(true, false, true, true, true), posed.map { entry -> entry.enabled }, "a posed lattice grays Bone")
+
+		val turn = SelectionTarget.Deformer(LATTICE_RIG_TURN)
+		val bones = EditorSession(latticeRigModelWithBoneChain())
+		bones.setSelection(Selection(setOf(turn), turn))
+		bones.setMode(EditorMode.Pose)
+		assertTrue(bones.selectsObjects, "the fixture must really pose bones")
+		val posedBones = pieMenuEntriesFor(PieMenuKind.InsertKey, registryOver(bones))
+		assertEquals(listOf(false, true, true, true, true), posedBones.map { entry -> entry.enabled }, "posed bones gray Lattice")
 
 		val withoutColors = pieMenuEntriesFor(PieMenuKind.InsertKey, registryOver(commandFixtureSession(EditorMode.Pose, RuntimeTarget.Cubism40)))
-		assertEquals(listOf(true, true, false, true), withoutColors.map { entry -> entry.enabled }, "a 4.0 target has no colors to key")
+		assertEquals(listOf(true, false, true, false, true), withoutColors.map { entry -> entry.enabled }, "a 4.0 target has no colors to key")
 
 		val inObjectMode = pieMenuEntriesFor(PieMenuKind.InsertKey, registryOver(commandFixtureSession(EditorMode.Object)))
 		assertTrue(inObjectMode.none { entry -> entry.enabled }, "nothing is posed outside Pose mode")

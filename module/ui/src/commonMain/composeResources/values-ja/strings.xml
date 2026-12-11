@@ -918,6 +918,7 @@
 	<string name="pie_title_add">追加</string>
 	<string name="pie_title_insert_key">キー挿入</string>
 	<string name="pie_insert_key_lattice">格子</string>
+	<string name="pie_insert_key_bone">ボーン</string>
 	<string name="pie_insert_key_opacity">不透明度</string>
 	<string name="pie_insert_key_colors">カラー</string>
 	<string name="pie_insert_key_all">すべて</string>

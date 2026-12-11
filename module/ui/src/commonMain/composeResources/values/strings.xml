@@ -1057,6 +1057,7 @@
 	<string name="pie_title_add">Add</string>
 	<string name="pie_title_insert_key">Insert Key</string>
 	<string name="pie_insert_key_lattice">Lattice</string>
+	<string name="pie_insert_key_bone">Bone</string>
 	<string name="pie_insert_key_opacity">Opacity</string>
 	<string name="pie_insert_key_colors">Colors</string>
 	<string name="pie_insert_key_all">All</string>
