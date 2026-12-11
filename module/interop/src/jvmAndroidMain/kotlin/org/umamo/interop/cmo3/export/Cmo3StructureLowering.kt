@@ -548,6 +548,9 @@ internal class Cmo3StructureLowering(
 					CRotationDeformerSource().apply {
 						guid = freshGuidLike(template?.guid as? Guid, "CDeformerGuid")
 						id = freshIdLike(template?.id as? Id, "CDeformerId", editedDeformer.id.raw)
+						// CMO3: CRotationDeformerSource field useBoneUi_testImpl - true on every rotation deformer
+						// the editor writes (docs/format/CMO3.md, Created-Entity Conventions); no runtime consumes it.
+						useBoneUi_testImpl = true
 						keyforms = CArrayList<Any?>()
 						// CMO3: CRotationDeformerSource field handleLengthOnCanvas - the bone's length.
 						handleLengthOnCanvas = editedDeformer.length

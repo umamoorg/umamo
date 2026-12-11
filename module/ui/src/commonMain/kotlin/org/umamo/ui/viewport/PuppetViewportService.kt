@@ -478,6 +478,15 @@ interface PuppetViewportService {
 	fun setPosePreview(forms: DeformerFormOverrides)
 
 	/**
+	 * Tells the panels where a running Object-mode gesture has each drawable it moves whole.  The art itself is
+	 * previewed by a model push ([setModel]), which goes to the renderer alone, so without this a moved drawable's
+	 * Transform rows would hold still until the gesture landed.  An empty map clears it.
+	 *
+	 * @param Map<DrawableId, FloatArray> world Each moving drawable's points in world space, interleaved x, z.
+	 */
+	fun setDrawablePreview(world: Map<DrawableId, FloatArray>)
+
+	/**
 	 * Poses deformers at the session's pending Pose-mode forms in every 2D area, each standing in for that deformer's
 	 * grid blend at the pose; a [setPosePreview] entry for the same deformer wins while a gesture runs.  The viewport
 	 * binding keeps it in step with the session, and a pose gesture's end writes it first, so the frame after the

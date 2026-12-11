@@ -49,6 +49,9 @@ internal class StubPuppetViewportService : PuppetViewportService {
 	/** Every preview published through [setPosePreview], oldest first, empty ones included. */
 	val pushedPosePreviews = ArrayList<DeformerFormOverrides>()
 
+	/** Every set of moving drawables published through [setDrawablePreview], oldest first, empty ones included. */
+	val pushedDrawablePreviews = ArrayList<Map<DrawableId, FloatArray>>()
+
 	/** Every set of pending forms published through [setPoseOverrides], oldest first, empty ones included. */
 	val pushedPoseOverrides = ArrayList<DeformerFormOverrides>()
 
@@ -387,6 +390,10 @@ internal class StubPuppetViewportService : PuppetViewportService {
 
 	override fun setPosePreview(forms: DeformerFormOverrides) {
 		pushedPosePreviews.add(forms)
+	}
+
+	override fun setDrawablePreview(world: Map<DrawableId, FloatArray>) {
+		pushedDrawablePreviews.add(world)
 	}
 
 	/**

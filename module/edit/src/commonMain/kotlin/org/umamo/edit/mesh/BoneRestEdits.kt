@@ -1,8 +1,8 @@
 package org.umamo.edit.mesh
 
-import org.umamo.edit.DeformerChange
 import org.umamo.edit.EditorSession
 import org.umamo.edit.NoticePlacement
+import org.umamo.edit.change.DeformerChange
 import org.umamo.runtime.model.PuppetModel
 
 /*
@@ -22,7 +22,11 @@ import org.umamo.runtime.model.PuppetModel
  */
 fun EditorSession.commitBoneRest(change: DeformerChange.ReshapeBone, edited: PuppetModel, unconvertedCount: Int) {
 	val before = model.value
-	mutate(change) { edited }
+
+	// The move that pulls a just-extruded bone's tail out finishes that extrude, and lands on its step.
+	if (!landAwaitedMove(edited)) {
+		mutate(change) { edited }
+	}
 
 	if (model.value !== before) {
 		reportBoneChildrenMoved(unconvertedCount)

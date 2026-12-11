@@ -124,11 +124,35 @@ data class MeshSelection(
 	/** The session's bones, in session order: its owners that are bones. */
 	val boneIds: List<DeformerId> get() = owners.mapNotNull { owner -> owner.boneId }
 
+	/** Whether the session edits meshes alone: it holds owners, and every one is a drawable's mesh. */
+	val editsMeshes: Boolean get() = owners.isNotEmpty() && owners.all { owner -> owner is ElementOwner.Drawable }
+
 	/** Whether the session edits lattices alone: it holds owners, and every one is a warp's lattice. */
 	val editsLattices: Boolean get() = owners.isNotEmpty() && owners.all { owner -> owner is ElementOwner.Deformer }
 
 	/** Whether the session edits bones alone: it holds owners, and every one is a bone, each a head and a tail. */
 	val editsBones: Boolean get() = owners.isNotEmpty() && owners.all { owner -> owner is ElementOwner.Bone }
+
+	/**
+	 * Whether a session over these owners allows [edit], which is what makes the edit's command available.  A session
+	 * with no owner allows none.
+	 *
+	 * @param TopologyEdit edit The edit.
+	 * @return Boolean True when the session's kind of owner allows it.
+	 */
+	fun allows(edit: TopologyEdit): Boolean =
+		when (edit) {
+			TopologyEdit.Merge, TopologyEdit.Rip, TopologyEdit.Connect -> editsMeshes
+
+			TopologyEdit.VertexSlide -> editsMeshes || editsLattices
+
+			// A bone is copied whole.  Which of the session's bones are selected whole is the duplicate's own check.
+			TopologyEdit.Duplicate -> editsMeshes || editsBones
+
+			TopologyEdit.Extrude -> editsBones
+
+			TopologyEdit.SubdivideLattice -> editsLattices
+		}
 
 	/**
 	 * The select mode a session over these owners selects in when [current] is the mode in hand: a bone is two

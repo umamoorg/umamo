@@ -1,8 +1,8 @@
 package org.umamo.edit.parameter
 
 import org.umamo.edit.EditorSession
-import org.umamo.edit.ParameterChange
 import org.umamo.edit.ParameterSelection
+import org.umamo.edit.change.ParameterChange
 import org.umamo.runtime.eval.wrapOrClamp
 import org.umamo.runtime.model.Parameter
 import org.umamo.runtime.model.ParameterId

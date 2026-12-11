@@ -1,12 +1,10 @@
 package org.umamo.edit.keyform
 
-import org.umamo.edit.DeformerChange
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ElementEditKind
 import org.umamo.edit.KeyformAction
 import org.umamo.edit.KeyformAim
-import org.umamo.edit.ParameterChange
 import org.umamo.edit.ParameterSelection
 import org.umamo.edit.PoseLatticeTestRig.cage
 import org.umamo.edit.PoseLatticeTestRig.parameterP
@@ -15,6 +13,8 @@ import org.umamo.edit.PoseLatticeTestRig.posing
 import org.umamo.edit.PoseLatticeTestRig.second
 import org.umamo.edit.PoseLatticeTestRig.shaped
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.change.DeformerChange
+import org.umamo.edit.change.ParameterChange
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId

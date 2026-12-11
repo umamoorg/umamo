@@ -42,11 +42,37 @@
 * Hire artist to make the DMG background art.
 	* Chibi Tamamo carrying the icon to the application folder.
 
+## Skeleton System
+* Bones
+	* Edit Mode - Need to show the head and tail as X/Z values instead of handling them like mesh points.  Mesh points was a good interim solution, but we need them to be bones.
+	* Pose Mode should be the rotation in the Transform.  We can have the head and tail there for directly setting those positions, but it is kink of wonky right now.  Setting the head position also moves the tail which is unexpected.
+	* Enable Z/X axis lock.
+	* Need to store twist as well to rotate around Z.  This will be similar in concept to storing depth for lattices.
+		* Inferred local rotation calculations and display?
+	* Create the 3D bone look from Blender's design.  I want to change it up to have a marker to determine which is the local rotation front side.
+	* What is the point of base angle if it changes angle in synchronization with it?
+
+## Bugs
+* Gate generate mesh when editing deformers.
+
+## Inconsistencies
+* Lattice is in the pose key pie menu instead of warp deformer.  I need to decide how to standardize this terminology.
+
+## Warp Deformers and Probably Drawables and Parts Too
+* Store the rotation information.  This can be used for depth features.  Also, when rotating it is changing the size since the size is based on straight up rectangle around the item.  This means that when adjusting the size of a rotated warp deformer it changes it in a dimension that is not along the original axis.
+	* Might have to introduce scale in addition to size.
+
 ## Refactoring
 * Commands
 	* *Commands.kt should inherit from the same base class and set definitions for functions.
 	* CommandAvailability calls should be in the base CommandRegistration.kt or if they are specific to that Commands.kt, add it into the global table at registration.
 		* For example, ModeCommands.kt has one that could be global.
+
+## Operation Strip
+* Scale Objects, Move Objects, Rotate Objects - Should live update when scrubbing.
+
+## Outliner and Other Areas
+* When right clicking on a row that will take the action, it should highlight it.  For example, if I right click on a drawable that is not the current selection, it should become temporarily highlighted so that it is obvious that I'm adding a bone to that drawable.
 
 ## ktlint
 * New Rule: Properties should be at the top of the file.(private val, public val, etc.)
@@ -100,20 +126,23 @@
 
 ## Outliner
 * Expand/Collapse Hierarchy (May apply to other list based areas as well.)
+* Delete on context menu is missing the X accelerator indicator.
 
 ## Tools, Shortcuts, and Gizmos
 * Improvements
 	* New Icons (For myself to get/make.)
 	* Replace magnet from the cursor/selection menu.
 	* The Tabler icons on the toolbar are probably fine, but I will check what is available from the Blender icons.
+	* Add main menu to the right of Select with the existing context menu add commands.
 * Toolbar - Needs a pull tab.
 
 ## Mesh and Lattice
 * Mint a default form on creation/generation.
-* Command to set the current form as the default.  For meshes, possibily an additional option to reset to the UV shape.
-* Command to reset to default.
-* I encountered an issue when working on the 3D barrel demonstration.  After I keyed off the default warp pose I had no way to reset it back to default and with it bent in a circle that would be a pain in the ass to fix manually.
-* CMO3/MOC3 import - Mint the default form from the default pose.  This won't be accurate since some poses will be off default, but the escape hatch is the command to set the default form.
+	* Command to set the current form as the default.  For meshes, possibily an additional option to reset to the UV shape.
+	* Command to reset to default.
+	* This can be used to improve the To Shape command.  Using a different surface after having already committed another surface usually results in a mangled lattice.  Having the default form can be used to start from a fresh state.
+	* I encountered an issue when working on the 3D barrel demonstration.  After I keyed off the default warp pose I had no way to reset it back to default and with it bent in a circle that would be a pain in the ass to fix manually.
+	* CMO3/MOC3 import - Mint the default form from the default pose.  This won't be accurate since some poses will be off default, but the escape hatch is the command to set the default form.
 
 ## Mesh Generation
 * Possibly rip out a lot of the dumb bullshit that I did or make better presets.  I want nice triangulated quads across simple surfaces.
@@ -136,6 +165,7 @@
 	* Support renaming images.
 * Improvements
 	* Ability to have unplaced tiles.  For example, guide images don't need to be in the atlas, but any imported at the moment are forced into an atlas.
+	* Set custom texture size.  Right now it is automatic from the atlas packer, but there needs to be a way to manually set the page size.
 * Bugs
 	* When relinking EricaTamamo.psd in EricaTamamo.cmo3 it results in some layers getting fringe artifacts like what was experienced in the past.
 
@@ -170,6 +200,7 @@ https://hollisbrown.github.io/blendershortcuts/ - I should make a page like this
 * Single/multiple relation pickers.
 	* Improvements
 		* Change icon on picker to an eyedropper.
+		* Remove "Select All" and other text related copy commands that are clashing with the other commands visually.(Or rename them?)  Maybe just make Select say Select Part, Select Deformer, or Select Drawable.
 
 ## Parameters
 * Parameter templates:
@@ -207,10 +238,10 @@ See format planning document: docs/plan/uma-format.md
 	* Font size and icon sizes don't line up resulting in the font being 1px offset.(Lots of manual tweaking is required.)
 * Merge pie menu icons.
 * Zoom increment needs to scale up logarithmically as the zoom increases.  We can make it a setting have it turned on by default.
-
 * Menu - New Items
 	* Edit
 		* Cut/Copy/Paste
+* Menu - Standardize short/context names for menus.  For example, Rename Workspace has the short Rename in the menu since it is contextually under the Workspace menu.
 
 ## Pie/Context Menu
 * Rework pie and context menus to inherit base sets of actions.  For example, right now using the K pie menu on a combined axis results in it going from the pie menu to a context mennu.  If both the pie and context menus use the same lists of commands they can programmatically open the correct kind of menu.  So an invoked pie menu will cascade into another pie menu.
@@ -399,17 +430,9 @@ the tile.  Each is its own design question.
 
 **Fix options.** (1) Give `CommandMenuRow.Members` and `Family` a flag for "takes the menu's argument", drop the row-level `argument`, and move the three other surfaces to `rememberCommandMenuFor`, hoisting the workspace tabs' menu out of the per-tab loop.  (2) Leave the two forms as they are and only fold the slider's Toggle Repeat into the arrangement.
 
-## A circle stroke previews drawables alone (found 2026-12-01)
-
-**What.** In Object mode, and while bones are posed, a Circle Select stroke shows nothing on a warp's lattice or on a bone until the button is released.  The stroke's working selection is whole (it holds the lattices and bones it has painted), but the preview it publishes is narrowed to drawables: `ObjectGizmoSelection.kt` passes `previewStroke = { stroke -> session.setPreviewSelection(stroke?.selectedDrawableIds()) }`, the latch is typed `StateFlow<Set<DrawableId>?>` (`SessionToolLatches.previewSelection`), and its one reader is the drawable tint (`selectionTintOf`).  The deformer overlay's roles come from the committed `session.selection` alone (`publishDeformerOverlay`), so they change on release.
-
-**Why it showed now.** It is older than BONE-1: the narrowing has been there since at least 2026-09-30, and by the same code a warp painted in Object mode with its row on does not preview either (read from the code, not watched).  Bone posing made it plain, because there a stroke takes bones alone and the tint is off outside Object mode, so nothing on screen answers the brush.  The Edit overlay's stroke is not affected: it previews its whole `MeshSelection` (`setMeshPreviewSelection`).  A box applies on release in every mode, so it has no preview to miss.
-
-**Fix options.** Carry the stroke's targets, not its drawable ids: widen the latch to the stroke's `Selection` (or its target set), keep `selectionTintOf` reading the drawables out of it, and add the latch to `publishDeformerOverlay`'s `combine` so a painted lattice or bone takes the Selected role while the stroke is live, with no Active one, as the tint does.  About five files across `:edit` and `:ui`, plus a case in `BoneSelectionGestureTest` and one in `DeformerOverlayPublishTest`.  It is the selection half of the note below.
-
 ## Display code reads the committed value where a live one exists (found 2026-12-01)
 
-**Status, 2026-12-03 (BONE-2f).** Options 1 and 4 below are done, and option 3 is not taken (skeleton-system.md, D29).  Every Transform row and the sidebar's Vertex / Median panel now measure where the viewport shows the rig: the live pose, the session's unkeyed forms, and, for the rows, a running gesture's previewed forms (`rememberShownPlacement`, `rememberShownPose`, and `rememberShownEditStage` in `org.umamo.ui.model`), and `umamo:no-committed-pose-in-display` reports a display package that reads the session's pose itself.  Still open: option 2 (the shown selection, the note above), and the two rows of the table that have no channel in the composition: an Object-mode drag of a drawable, and a preview model.  An Edit-mode drag of a bone's points or a lattice's moves the sidebar's panel and not the Properties rows, which read no element positions.  The text below is as found, for the record.
+**Status, 2026-12-03 (BONE-2f).** Options 1 and 4 below are done, and option 3 is not taken (skeleton-system.md, D29).  Every Transform row and the sidebar's Vertex / Median panel now measure where the viewport shows the rig: the live pose, the session's unkeyed forms, and, for the rows, a running gesture's previewed forms (`rememberShownPlacement`, `rememberShownPose`, and `rememberShownEditStage` in `org.umamo.ui.model`), and `umamo:no-committed-pose-in-display` reports a display package that reads the session's pose itself.  Option 2, the shown selection, is done since (2026-12-11, the BONE-3 QA round's QA-5): `shownSelection` in `:edit` is the stroke while one is live and the committed selection otherwise, read by the tint and by the deformer overlay, so a painted lattice or bone lights under the brush.  The Outliner still follows the committed selection alone.  An Object-mode drag of a drawable has a channel since (2026-12-11, the same round's QA-6): the gesture publishes the world points of the drawables it moves beside the form preview, and `ShownPlacement` measures a moved drawable from them.  Still open: a preview model, the one row of the table left with no channel in the composition.  An Edit-mode drag of a bone's points or a lattice's moves the sidebar's panel and not the Properties rows, which read no element positions.  The text below is as found, for the record.
 
 **What.** Scrubbing a parameter moves the viewport every frame, but the Transform rows in Properties and in the sidebar's Item tab (a bone's Head, Tail, Angle, and Scale, and equally a drawable's, a warp's, and a part's Position and Size) hold their numbers until the release.  They resolve through `rememberShownPose` (`ObjectTabSections.kt`), which collects `session.pose`, and a scrub never touches `session.pose` until it commits: that is what keeps a drag to one undo step.  The live pose is in `LiveParams` (`viewport/LiveParams.kt`), reachable from a composition as `LocalLiveParams.current?.observedValues`.  Older than BONE-1 (the helper has read the session since at least 2026-10-27, SIDE-3); the bone rows inherited it.
 
@@ -423,7 +446,7 @@ the tile.  Each is its own design question.
 | A preview model, during a Properties field scrub or a UV modal gesture | `PuppetRenderSync.preview`                                               | the renderer; the UV editor (`preview ?: committedModel`, one site)                                                                                                                               | every other panel, which reads `LocalPuppet`                                                                                                                                         |
 | Element positions, during a 2D Edit or Pose modal transform            | `LiveMeshPreview` (`LocalLiveMeshPreview`)                               | the renderer; the sidebar's Vertex / Median panel; the lattice cage                                                                                                                               | everything else                                                                                                                                                                      |
 | An Object-mode modal transform                                         | nowhere in the composition: `service::setModel` straight to the renderer | the renderer                                                                                                                                                                                      | Properties' Transform rows for the moved drawable or warp (read from the code, not watched)                                                                                          |
-| A circle stroke                                                        | `previewSelection` (drawables) and `meshPreviewSelection`                | the tint; the Edit cage                                                                                                                                                                           | the deformer overlay (the note above), the Outliner                                                                                                                                  |
+| A circle stroke                                                        | `previewSelection` (drawables) and `meshPreviewSelection`                | the tint; the Edit cage                                                                                                                                                                           | the deformer overlay, the Outliner                                                                                                                                                   |
 
 So a new display reader written the natural way, against the session's flows, is silently a frame-of-commit behind, and nothing fails.  That has now happened three times: the Transform rows, the median panel's stage, and the deformer overlay.
 
@@ -431,7 +454,7 @@ So a new display reader written the natural way, against the session's flows, is
 
 **Options.**
 1. One "shown pose" for display code.  Lift `displayPose()` out of `KeyedFieldResolve.kt` as the function every display reader uses (pinned in Edit mode, else the live pose, else the committed one), and have `rememberShownPose` and `rememberElementEditStage` call it.  That one change makes every Transform row and the median panel follow a scrub.  Small.  The cost to check first: a part's row re-measures every drawable it holds for each new pose (`partWorldBounds`), which is per frame once the pose is live; a bone's and a drawable's are cheap.
-2. The same for the selection: a "shown selection" that is the stroke while one is live and the committed one otherwise, read by the tint and by the deformer overlay.  This is the fix in the note above.
+2. The same for the selection: a "shown selection" that is the stroke while one is live and the committed one otherwise, read by the tint and by the deformer overlay.  This is the fix for a circle stroke that previewed drawables alone.
 3. Read the frame instead of re-evaluating it.  The deformer layer and every deformer pick already read what the renderer evaluated for the pose it drew (`deformerWorldPoints`, `deformerWorldExtent`).  A small per-frame readout of the shown item's placement, published by the service, would follow ANY gesture (a scrub, a modal transform, a field scrub) with no reader knowing which one is running, at the price of a cross-thread publication and a frame of latency.  This is the "automatic" answer, and it is the larger piece.  BONE-2 needs something like it anyway: R on a bone should move its Head, Tail, and Angle numbers while the gesture runs.
 4. A ktlint rule beside the other `umamo:` architecture rules, reporting `session.pose` collected inside the display packages (`org.umamo.ui.properties`, `org.umamo.ui.sidebar`), so the fourth reader cannot repeat it.
 

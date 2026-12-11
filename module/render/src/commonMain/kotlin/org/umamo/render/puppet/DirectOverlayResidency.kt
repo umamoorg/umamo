@@ -90,7 +90,8 @@ internal class DirectOverlayResidency(
 			}
 
 			placedOwners.add(mesh.owner)
-			next.add(DirectOverlayResident(mesh, placement.positions, placement.triangleIndices, overlayDrawEntry(mesh, buffers, placement.baseOffset, placement.triangleIndices)))
+			val entry = overlayDrawEntry(mesh, buffers, placement.baseOffset, placement.triangleIndices, direct.dotSpacingByOwner[mesh.owner])
+			next.add(DirectOverlayResident(mesh, placement.positions, placement.triangleIndices, entry))
 		}
 
 		freeBuffers(residents.filter { resident -> resident.mesh.owner !in placedOwners })

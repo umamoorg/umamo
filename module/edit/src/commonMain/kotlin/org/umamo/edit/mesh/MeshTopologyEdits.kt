@@ -4,14 +4,15 @@ import org.umamo.edit.ActiveMeshElement
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ElementTopology
-import org.umamo.edit.MeshChange
 import org.umamo.edit.MeshElement
 import org.umamo.edit.MeshSelectMode
 import org.umamo.edit.MeshSelection
 import org.umamo.edit.MeshSelectionOps
 import org.umamo.edit.MeshTopology
 import org.umamo.edit.NoticePlacement
+import org.umamo.edit.change.MeshChange
 import org.umamo.edit.editTopologyOf
+import org.umamo.edit.structure.duplicateSelectedBones
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.ElementOwner
@@ -377,33 +378,13 @@ private fun rederiveTopologyResult(
 }
 
 /**
- * Whether a topology command refuses [selection] because what it edits has a fixed topology, saying so near the
- * cursor: a lattice's points, grid lines, and cells are fixed by its rows and columns, and a bone is always its head
- * and its tail, so nothing can be added, merged, ripped, or connected on either.
- *
- * @param MeshSelection selection The session's element selection.
- * @return Boolean True when the command must stop here.
- */
-fun EditorSession.refusesFixedTopology(selection: MeshSelection): Boolean {
-	val noticeKey =
-		when {
-			selection.editsLattices -> "notice.edit.latticeTopologyFixed"
-			selection.editsBones -> "notice.edit.boneTopologyFixed"
-			else -> return false
-		}
-
-	emitNotice(noticeKey, NoticePlacement.NearCursor)
-
-	return true
-}
-
-/**
  * Duplicates the ACTIVE session mesh's covered elements in place (Edit-mode Shift+D) as one undo
  * step, leaving the copies selected - the caller follows with a Grab so the copies pull away under
- * the pointer, Blender-style.  A no-op outside Edit mode or with nothing covered on the active mesh.
+ * the pointer, Blender-style.  Over bones it copies the ones selected whole ([duplicateSelectedBones]).  A no-op
+ * outside Edit mode, over a lattice, or with nothing covered on the active mesh.
  *
  * @return Boolean True when copies were made.  With none there is nothing for the caller's Grab to pull away: over
- *   a lattice's or a bone's points, which refuse, it would move the points themselves.
+ *   half a bone's points it would move the points themselves.
  */
 fun EditorSession.duplicateSelectedElements(): Boolean {
 	if (mode.value != EditorMode.Edit) {
@@ -412,8 +393,8 @@ fun EditorSession.duplicateSelectedElements(): Boolean {
 
 	val selection = meshSelection.value
 
-	if (refusesFixedTopology(selection)) {
-		return false
+	if (selection.editsBones) {
+		return duplicateSelectedBones()
 	}
 
 	val drawableId = selection.activeDrawableId ?: return false
@@ -439,10 +420,6 @@ fun EditorSession.mergeSelectedVertices(target: MergeTarget, areaId: String? = n
 	}
 
 	val selection = meshSelection.value
-
-	if (refusesFixedTopology(selection)) {
-		return
-	}
 
 	val drawableId = selection.activeDrawableId ?: return
 
@@ -497,10 +474,6 @@ fun EditorSession.connectSelectedVertices() {
 	}
 
 	val selection = meshSelection.value
-
-	if (refusesFixedTopology(selection)) {
-		return
-	}
 
 	val drawableId = selection.activeDrawableId ?: return
 	val vertices = selection.elementsOf(drawableId).filterIsInstance<MeshElement.Vertex>().map { vertex -> vertex.index }

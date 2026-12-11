@@ -1,5 +1,6 @@
 package org.umamo.edit
 
+import org.umamo.edit.change.EditorStateChange
 import org.umamo.runtime.eval.boneDrawnAt
 import org.umamo.runtime.eval.poseValueLookup
 import org.umamo.runtime.model.DeformerId
@@ -95,9 +96,8 @@ fun EditorSession.posedDeformerIds(): List<DeformerId> {
 	}
 
 	val puppet = model.value
-	val valueOf = puppet.poseValueLookup(shownPose)
 
-	return selection.value.targets.mapNotNull { target -> (target as? SelectionTarget.Deformer)?.id?.takeIf { deformerId -> puppet.boneDrawnAt(deformerId, valueOf) } }
+	return selectedBonesDrawnAt(selection.value, puppet, puppet.poseValueLookup(shownPose))
 }
 
 /**

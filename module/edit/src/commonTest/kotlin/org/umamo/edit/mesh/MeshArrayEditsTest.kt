@@ -3,12 +3,12 @@ package org.umamo.edit.mesh
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ElementEditKind
-import org.umamo.edit.MeshChange
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.SessionTestModels.drawable
 import org.umamo.edit.SessionTestModels.meshModel
 import org.umamo.edit.SessionTestModels.model
+import org.umamo.edit.change.MeshChange
 import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId

@@ -4,6 +4,7 @@ import org.umamo.edit.PoseBoneTestRig.late
 import org.umamo.edit.PoseBoneTestRig.spine
 import org.umamo.edit.PoseBoneTestRig.tip
 import org.umamo.edit.PoseLatticeTestRig.parameterP
+import org.umamo.edit.change.DeformerChange
 import org.umamo.edit.mesh.MergeTarget
 import org.umamo.edit.mesh.commitBoneRest
 import org.umamo.edit.mesh.connectSelectedVertices
@@ -196,9 +197,13 @@ class BoneEditEntryTest {
 		session.clearMeshOperator()
 		session.beginMeshOperator(MeshOperatorKind.VertexSlide, "area")
 		assertNull(session.activeMeshOperator.value, "a slide does not")
-		assertEquals("notice.edit.boneTopologyFixed", session.notice.value?.messageKey)
+		assertNull(session.notice.value, "and says nothing: Vertex Slide is unavailable over bones")
 	}
 
+	/**
+	 * A bone's two points cannot be merged or connected; it is added to by an extrude or a whole-bone duplicate.  The
+	 * commands are unavailable there, so an edit run all the same says nothing.
+	 */
 	@Test
 	fun topologyCommandsRefuseOnABone() {
 		val session = tabInto(listOf(bone(spine)))
@@ -206,7 +211,6 @@ class BoneEditEntryTest {
 		val before = session.model.value
 		val commands =
 			listOf<(EditorSession) -> Unit>(
-				{ edited -> edited.duplicateSelectedElements() },
 				{ edited -> edited.mergeSelectedVertices(MergeTarget.AtCenter) },
 				{ edited -> edited.connectSelectedVertices() },
 			)
@@ -216,7 +220,7 @@ class BoneEditEntryTest {
 			command(session)
 
 			assertSame(before, session.model.value, "the bone keeps its two points")
-			assertEquals("notice.edit.boneTopologyFixed", session.notice.value?.messageKey)
+			assertNull(session.notice.value, "with no notice")
 		}
 	}
 

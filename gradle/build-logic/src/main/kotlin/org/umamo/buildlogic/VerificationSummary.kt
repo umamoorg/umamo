@@ -3,7 +3,6 @@ package org.umamo.buildlogic
 import org.gradle.api.logging.Logging
 import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.MapProperty
-import org.gradle.api.provider.Property
 import org.gradle.api.services.BuildService
 import org.gradle.api.services.BuildServiceParameters
 import org.gradle.build.event.BuildEventsListenerRegistry
@@ -133,7 +132,7 @@ private fun namedUpToLimit(names: List<String>): String = names.take(MAX_NAMED_T
  *
  * The verdict is one line that opens with [VERDICT_PREFIX], so a `grep` for it keeps the whole outcome
  * of a run whose output was piped away.  Gradle prints its own closing lines after the summary, and a
- * build that never reached a task has no verdict at all.
+ * build that never reached a task has no verdict at all, a dry run among them.
  *
  * @param List<FinishedTask> finishedTasks Every task that finished, in any order.
  * @param List<String> requestedNames The task names and options given to Gradle.
@@ -230,9 +229,6 @@ abstract class VerificationSummaryService :
 
 		/** The task names and options given to Gradle. */
 		val requestedTasks: ListProperty<String>
-
-		/** Whether this is a dry run, which executes nothing and so has nothing to sum up. */
-		val dryRun: Property<Boolean>
 	}
 
 	private val finishedTasks = ConcurrentLinkedQueue<FinishedTask>()
@@ -263,22 +259,18 @@ abstract class VerificationSummaryService :
 
 	/** Prints the summary of the build that just ended. */
 	override fun close() {
-		if (parameters.dryRun.get()) {
-			return
-		}
-
 		val finished = finishedTasks.toList()
 		val projectDirectories = parameters.projectDirectories.get()
 		val testTallies = LinkedHashMap<String, TestTally>()
 
-		for (finishedTask in finished) {
-			if (finishedTask.outcome == TaskOutcome.SKIPPED || finishedTask.outcome == TaskOutcome.NO_SOURCE) {
+		for ((path, outcome) in finished) {
+			if (outcome == TaskOutcome.SKIPPED || outcome == TaskOutcome.NO_SOURCE) {
 				continue
 			}
 
-			val projectDirectory = projectDirectories[finishedTask.path.substringBeforeLast(':').ifEmpty { ":" }] ?: continue
-			val tally = readTestTally(File(projectDirectory, "build/test-results/" + finishedTask.path.substringAfterLast(':'))) ?: continue
-			testTallies[finishedTask.path] = tally
+			val projectDirectory = projectDirectories[path.substringBeforeLast(':').ifEmpty { ":" }] ?: continue
+			val tally = readTestTally(File(projectDirectory, "build/test-results/" + path.substringAfterLast(':'))) ?: continue
+			testTallies[path] = tally
 		}
 
 		val logger = Logging.getLogger(VerificationSummaryService::class.java)

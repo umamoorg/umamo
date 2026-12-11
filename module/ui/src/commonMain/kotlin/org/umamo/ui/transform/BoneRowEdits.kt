@@ -1,11 +1,11 @@
 package org.umamo.ui.transform
 
-import org.umamo.edit.DeformerChange
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ElementEditKind
 import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.TransformPivotMode
+import org.umamo.edit.change.DeformerChange
 import org.umamo.edit.property.setBoneLength
 import org.umamo.edit.property.setDeformerBaseAngle
 import org.umamo.edit.property.withBoneLength

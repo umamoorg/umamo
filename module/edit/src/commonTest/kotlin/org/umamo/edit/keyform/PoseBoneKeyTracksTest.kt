@@ -1,6 +1,5 @@
 package org.umamo.edit.keyform
 
-import org.umamo.edit.DeformerChange
 import org.umamo.edit.EditorMode
 import org.umamo.edit.KeyformAim
 import org.umamo.edit.MeshOperatorKind
@@ -13,6 +12,7 @@ import org.umamo.edit.PoseLatticeTestRig
 import org.umamo.edit.PoseLatticeTestRig.cage
 import org.umamo.edit.PoseLatticeTestRig.parameterP
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.change.DeformerChange
 import org.umamo.edit.posedDeformerIds
 import org.umamo.runtime.model.ChannelValue
 import org.umamo.runtime.model.DeformerFormOverrides

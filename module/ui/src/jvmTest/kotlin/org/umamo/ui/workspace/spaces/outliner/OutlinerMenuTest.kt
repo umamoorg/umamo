@@ -27,7 +27,7 @@ import kotlin.test.assertTrue
  */
 @OptIn(ExperimentalTestApi::class)
 class OutlinerMenuTest {
-	/** A part offers Select Hierarchy, the two toggles, Rename, Create Warp Deformer, then Delete and Delete Hierarchy, in that order. */
+	/** A part offers Select Hierarchy, the two toggles, Rename, Add Warp Deformer, then Delete and Delete Hierarchy, in that order. */
 	@Test
 	fun aPartsMenuListsEveryEntryInOrder() =
 		runComposeUiTest {
@@ -41,7 +41,7 @@ class OutlinerMenuTest {
 					harness.text.toggleVisibility,
 					harness.text.toggleSelectable,
 					harness.text.outlinerRename,
-					harness.text.outlinerCreateWarp,
+					harness.text.outlinerAddWarp,
 					harness.text.outlinerDelete,
 					harness.text.deleteHierarchy,
 				)
@@ -180,7 +180,7 @@ class OutlinerMenuTest {
 		}
 
 	/**
-	 * Create Warp Deformer reads the session as the menu opens, not as the row last composed: a row that a selection
+	 * Add Warp Deformer reads the session as the menu opens, not as the row last composed: a row that a selection
 	 * made elsewhere leaves alone still offers it enabled for that selection, and a row the mode switch leaves alone
 	 * stops listing it outside Object mode.
 	 */
@@ -193,7 +193,7 @@ class OutlinerMenuTest {
 			harness.session.setSelection(Selection(setOf(SelectionTarget.Drawable(OutlinerIds.eye)), SelectionTarget.Drawable(OutlinerIds.eye)))
 			waitForIdle()
 			secondaryClickAt(rowBox(OutlinerNames.LOOSE).center)
-			clickMenuEntry(harness.text.outlinerCreateWarp)
+			clickMenuEntry(harness.text.outlinerAddWarp)
 
 			val created = assertNotNull(harness.session.model.value.deformers.firstOrNull { deformer -> deformer.name == "Warp" }, "the entry was enabled and wrapped the eye")
 			assertEquals(created.id, drawableOf(harness, OutlinerIds.eye).parentDeformerId)
@@ -204,7 +204,7 @@ class OutlinerMenuTest {
 			secondaryClickAt(rowBox(OutlinerNames.LOOSE).center)
 
 			assertTrue(popupShows(harness.text.outlinerRename), "the menu is open")
-			assertFalse(popupShows(harness.text.outlinerCreateWarp), "Edit mode does not list it")
+			assertFalse(popupShows(harness.text.outlinerAddWarp), "Edit mode does not list it")
 		}
 
 	/**

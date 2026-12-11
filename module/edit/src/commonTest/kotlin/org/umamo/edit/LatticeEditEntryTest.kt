@@ -1,5 +1,6 @@
 package org.umamo.edit
 
+import org.umamo.edit.change.DeformerChange
 import org.umamo.edit.mesh.MergeTarget
 import org.umamo.edit.mesh.commitLatticeReshape
 import org.umamo.edit.mesh.connectSelectedVertices
@@ -205,7 +206,7 @@ class LatticeEditEntryTest {
 			command(session)
 
 			assertSame(before, session.model.value, "the lattice keeps its grid")
-			assertEquals("notice.edit.latticeTopologyFixed", session.notice.value?.messageKey)
+			assertNull(session.notice.value, "with no notice: the commands are unavailable over a lattice")
 		}
 	}
 

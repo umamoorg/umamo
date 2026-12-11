@@ -2,7 +2,6 @@ package org.umamo.ui.viewport.viewport2d
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntSize
-import org.umamo.edit.DeformerChange
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ElementEditKind
@@ -11,11 +10,16 @@ import org.umamo.edit.MeshTopology
 import org.umamo.edit.NoticePlacement
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.SnapKind
+import org.umamo.edit.change.DeformerChange
+import org.umamo.edit.change.MeshChange
 import org.umamo.edit.eligibleTransformTargets
 import org.umamo.edit.mesh.MeshRestPositions
 import org.umamo.edit.mesh.MeshTopologyOps
 import org.umamo.edit.mesh.commitMeshTopology
+import org.umamo.edit.mesh.commitObjectTransform
+import org.umamo.edit.mesh.withMeshPositions
 import org.umamo.edit.posedBoneTargets
+import org.umamo.edit.selectedBonesDrawnAt
 import org.umamo.edit.structure.selectableOf
 import org.umamo.edit.switchEditOwner
 import org.umamo.edit.switchOwnerTo
@@ -23,7 +27,9 @@ import org.umamo.edit.transform.MeshTransforms
 import org.umamo.edit.transform.beginMeshOperator
 import org.umamo.edit.transform.isPoseNeutral
 import org.umamo.edit.transform.snapToWorldGrid
+import org.umamo.edit.transformableTargets
 import org.umamo.render.ViewportCamera
+import org.umamo.render.eval.BonePose
 import org.umamo.runtime.eval.poseValueLookup
 import org.umamo.runtime.eval.warpDrawnAt
 import org.umamo.runtime.model.Deformer
@@ -47,12 +53,13 @@ import org.umamo.ui.transform.captureBonePoses
 import org.umamo.ui.transform.captureDrawableWorlds
 import org.umamo.ui.transform.captureLatticeWorlds
 import org.umamo.ui.transform.commitDrive
-import org.umamo.ui.transform.commitObjectMove
 import org.umamo.ui.transform.coveredMedian
 import org.umamo.ui.transform.coveredVerticesOf
 import org.umamo.ui.transform.elementEditStage
 import org.umamo.ui.transform.foldDrive
 import org.umamo.ui.transform.outcomeOf
+import org.umamo.ui.transform.withBonesTransformed
+import org.umamo.ui.transform.withWarpsTransformed
 import org.umamo.ui.viewport.ObjectPickCandidate
 import org.umamo.ui.viewport.PuppetViewportService
 import org.umamo.ui.viewport.asObjectPickCandidates
@@ -356,11 +363,11 @@ private fun snappedElementsWorld(
 	}
 
 /**
- * Executes the geometry-dependent Shift+S snaps over whole objects.  In Object mode they run over the centroids of the
- * items an Object-mode transform moves ([eligibleTransformTargets]), a bone read and moved by its head, and a
- * selection move lands in the document as one undo step.  While bones are posed they run over the posed bones
- * instead, and a selection move is a pose ([handleBonePoseSnapRequest]).  The grid snap rounds to the executing
- * area's own grid, the lines that area draws.
+ * Executes the geometry-dependent Shift+S snaps over whole objects.  In Object mode they run over the selected
+ * drawables, warps, and bones, each read by its centroid and a bone by its head, and a selection move lands in the
+ * document as one undo step.  While bones are posed they run over the posed bones instead, and a selection move is a
+ * pose ([handleBonePoseSnapRequest]).  Which items a snap sends where, and in what order they land, is
+ * [WholeObjectSnap]'s in both.  The grid snap rounds to the executing area's own grid, the lines that area draws.
  *
  * @param EditorSession session The session owning the selection, cursor, and commits.
  * @param SnapKind kind The requested snap.
@@ -375,15 +382,16 @@ internal fun handleObjectSnapRequest(session: EditorSession, kind: SnapKind, gri
 
 	val model = session.model.value
 	val pose = session.pose.value
-	// A snap moves each item once, as a Grab does.
-	val targets = eligibleTransformTargets(session.selection.value, model, MeshOperatorKind.Grab, session.pivotMode.value) ?: return
+	val every = transformableTargets(session.selection.value, model) ?: return
+	// The items a Grab would move on their own, which are the ones Keep Offset sends.
+	val unfollowing = eligibleTransformTargets(session.selection.value, model, MeshOperatorKind.Grab, session.pivotMode.value) ?: return
 	// Each drawable's geometry, each warp's lattice, and each bone as the viewport draws it: at the pose, with the
 	// pending forms in place, the drawables through the batched capture a transform freezes.  An item with a hidden
 	// ancestor is dropped - the rest still snap.
 	val stage = session.elementEditStage()
-	val geometries = captureDrawableWorlds(model, pose, targets.drawableIds, stage.formOverrides)
-	val lattices = captureLatticeWorlds(model, targets.warpIds, stage)
-	val bones = captureBonePoses(model, targets.boneIds, stage)
+	val geometries = captureDrawableWorlds(model, pose, every.drawableIds, stage.formOverrides)
+	val lattices = captureLatticeWorlds(model, every.warpIds, stage)
+	val bones = captureBonePoses(model, every.boneIds, stage)
 	val owners = geometries + lattices
 
 	if (owners.isEmpty() && bones.isEmpty()) {
@@ -394,83 +402,43 @@ internal fun handleObjectSnapRequest(session: EditorSession, kind: SnapKind, gri
 	val active = session.selection.value.active
 	val activeCentroid = activeObjectCentroid(model, pose, stage, active, owners) ?: activeBoneHead(model, stage, active, bones) ?: combined
 	val cursor = session.cursor2dOrWorldOrigin()
+	val snap = WholeObjectSnap(kind, model, gridStep, cursor.worldX to cursor.worldZ, activeCentroid, combined)
 
-	when (kind) {
-		SnapKind.CursorToSelected -> {
-			session.setCursor2d(combined.first, combined.second)
-		}
+	if (snap.movedCursor(session)) {
+		return
+	}
 
-		SnapKind.CursorToActive -> {
-			session.setCursor2d(activeCentroid.first, activeCentroid.second)
-		}
+	// The transform's pose-neutral guard: writing a deformed capture back through the warp inverse would
+	// corrupt rest meshes.
+	if (!isPoseNeutral(model, pose)) {
+		session.emitNotice("notice.transform.deformed", NoticePlacement.NearCursor)
 
-		else -> {
-			// The transform's pose-neutral guard: writing a deformed capture back through the warp inverse would
-			// corrupt rest meshes.
-			if (!isPoseNeutral(model, pose)) {
-				session.emitNotice("notice.transform.deformed", NoticePlacement.NearCursor)
+		return
+	}
 
-				return
-			}
+	val sent = snap.sent(every, unfollowing)
 
-			// The transform's other guard: an unkeyed pose above an item deforms it as a parameter would.  Past it no
-			// held form sits over a drawable, so each capture above reads the keys alone and inverts exactly.
-			if (targets.sitUnderHeldPose(model, stage.formOverrides)) {
-				session.emitNotice("notice.transform.underUnkeyedPose", NoticePlacement.NearCursor)
+	// The transform's other guard: an unkeyed pose above an item deforms it as a parameter would.
+	if (sent.sitUnderHeldPose(model, stage.formOverrides)) {
+		session.emitNotice("notice.transform.underUnkeyedPose", NoticePlacement.NearCursor)
 
-				return
-			}
+		return
+	}
 
-			val snap = ObjectSnap(kind, model, gridStep, cursor.worldX to cursor.worldZ, activeCentroid, combined)
-			val restByDrawable = LinkedHashMap<DrawableId, MeshRestPositions>(geometries.size)
+	// An Object-mode snap moves keys, through the parent at rest.  So each item is measured as the default pose
+	// draws it from its keys, and lands on its target even when it or the item it is in holds a pose unkeyed; that
+	// pose stood in for keys that have now moved, and goes when the move lands.
+	val landing = snap.landed(restingObjects(model, sent.targets).centers(), ObjectLanding(model)) { landed, level -> landed.withLevel(level) }
 
-			for (geometry in geometries) {
-				val world = geometry.world
-				val allIndices = geometry.allIndices
-				val (deltaX, deltaY) = snap.deltaFrom(MeshTransforms.medianPivot(world, allIndices))
-
-				if (deltaX == 0f && deltaY == 0f) {
-					continue
-				}
-
-				val transformedWorld = MeshTransforms.translateVertices(world, allIndices, deltaX, deltaY)
-				restByDrawable[geometry.drawableId] = geometry.worldToRest(transformedWorld, allIndices)
-			}
-
-			// A warp's and a bone's keys are what an Object-mode snap moves, through the parent at rest.  So each is
-			// measured as the default pose draws it, and the keyed item lands on the target even when it holds a pose
-			// unkeyed; that pose stood in for keys that have now moved, and goes when the move lands.
-			val warpAffines = LinkedHashMap<DeformerId, FloatArray>(lattices.size)
-
-			for (lattice in captureLatticeWorlds(model, lattices.map { captured -> captured.deformerId })) {
-				val (deltaX, deltaY) = snap.deltaFrom(MeshTransforms.medianPivot(lattice.world, lattice.allIndices))
-
-				if (deltaX != 0f || deltaY != 0f) {
-					warpAffines[lattice.deformerId] = translationAffine(deltaX, deltaY)
-				}
-			}
-
-			val restBones = captureBonePoses(model, bones.keys)
-			val boneMoves = LinkedHashMap<DeformerId, BoneMove>(restBones.size)
-
-			for ((boneId, rest) in restBones) {
-				val (deltaX, deltaY) = snap.deltaFrom(rest.headWorldX to rest.headWorldZ)
-
-				if (deltaX != 0f || deltaY != 0f) {
-					boneMoves[boneId] = BoneMove(rest, translationAffine(deltaX, deltaY), turnDegrees = 0f, scaleFactor = 1f)
-				}
-			}
-
-			session.commitObjectMove(restByDrawable.keys.toList(), restByDrawable, warpAffines, boneMoves, MeshOperatorKind.Grab)
-		}
+	if (landing.drawableIds.isNotEmpty() || landing.deformerIds.isNotEmpty()) {
+		session.commitObjectTransform(MeshChange.TransformObjects(landing.drawableIds, MeshOperatorKind.Grab, landing.deformerIds), landing.model)
 	}
 }
 
 /**
- * Executes the Shift+S snaps while whole bones are posed, over the heads of the bones a Pose-mode Grab would move
- * ([posedBoneTargets]), each read as the viewport draws it.  A selection snap poses each bone with its head on the
- * target, as a Grab that ended there: one undo step, held unkeyed over whatever pose the bone already held, with the
- * document untouched.
+ * Executes the Shift+S snaps while whole bones are posed, over the heads of the selected bones, each read as the
+ * viewport draws it.  A selection snap poses each bone with its head on its target, as a Grab that ended there: one
+ * undo step, held unkeyed over whatever pose the bone already held, with the document untouched.
  *
  * @param EditorSession session The session, in Pose mode with whole bones selected.
  * @param SnapKind kind The requested snap.
@@ -479,92 +447,278 @@ internal fun handleObjectSnapRequest(session: EditorSession, kind: SnapKind, gri
 private fun handleBonePoseSnapRequest(session: EditorSession, kind: SnapKind, gridStep: Float) {
 	val model = session.model.value
 	val stage = session.elementEditStage()
-	val boneIds = posedBoneTargets(session.selection.value, model, model.poseValueLookup(stage.pose), MeshOperatorKind.Grab, session.pivotMode.value)
-	val bones = captureBonePoses(model, boneIds, stage)
+	val valueOf = model.poseValueLookup(stage.pose)
+	val bones = captureBonePoses(model, selectedBonesDrawnAt(session.selection.value, model, valueOf), stage)
 
 	if (bones.isEmpty()) {
 		return
 	}
 
+	// The bones a Grab would move on their own, which are the ones Keep Offset sends.
+	val unfollowing = posedBoneTargets(session.selection.value, model, valueOf, MeshOperatorKind.Grab, session.pivotMode.value).filter { boneId -> boneId in bones }
 	val combined = MeshTransforms.combinedCentroid(bones.values.map { bone -> floatArrayOf(bone.headWorldX, bone.headWorldZ) })
 	val activeHead = activeBoneHead(model, stage, session.selection.value.active, bones) ?: combined
 	val cursor = session.cursor2dOrWorldOrigin()
+	val snap = WholeObjectSnap(kind, model, gridStep, cursor.worldX to cursor.worldZ, activeHead, combined)
 
-	when (kind) {
-		SnapKind.CursorToSelected -> {
-			session.setCursor2d(combined.first, combined.second)
+	if (snap.movedCursor(session)) {
+		return
+	}
+
+	val heads: Map<SelectionTarget, Pair<Float, Float>> =
+		snap.sent<Collection<DeformerId>>(bones.keys, unfollowing).associate { boneId -> bones.getValue(boneId).let { bone -> SelectionTarget.Deformer(boneId) to (bone.headWorldX to bone.headWorldZ) } }
+	val pivots = snap.landed<Map<DeformerId, RotationPivotForm>>(heads, emptyMap()) { held, level -> held + pivotsLandingHeads(model, stage, held, level) }
+
+	session.commitPendingDeformerForms(DeformerChange.PoseBone(pivots.keys.toList(), MeshOperatorKind.Grab), DeformerFormOverrides(pivots = pivots))
+}
+
+/**
+ * The pivots that pose one level's bones with their heads on their targets, for the bones that are not there already.
+ *
+ * @param PuppetModel model The model.
+ * @param ElementEditStage stage The pose the bones are drawn at, with the forms they already hold.
+ * @param Map<DeformerId, RotationPivotForm> held The poses the snap has given the bones above this level.
+ * @param Map<SelectionTarget, Pair<Float, Float>> level Each bone's target, x and z, in world space.
+ * @return Map<DeformerId, RotationPivotForm> The pivot to hold for each bone that moves.
+ */
+private fun pivotsLandingHeads(
+	model: PuppetModel,
+	stage: ElementEditStage,
+	held: Map<DeformerId, RotationPivotForm>,
+	level: Map<SelectionTarget, Pair<Float, Float>>,
+): Map<DeformerId, RotationPivotForm> {
+	val carried = ElementEditStage.Posed(stage.pose, stage.formOverrides + DeformerFormOverrides(pivots = held))
+	val pivots = LinkedHashMap<DeformerId, RotationPivotForm>(level.size)
+
+	for ((boneId, bone) in captureBonePoses(model, level.keys.mapNotNull { item -> (item as? SelectionTarget.Deformer)?.id }, carried)) {
+		val (targetX, targetZ) = level.getValue(SelectionTarget.Deformer(boneId))
+
+		// A bone the bone above it carried onto its target needs no pose of its own.
+		if (!bone.keepsHeadAt(targetX, targetZ)) {
+			bone.posedAt(targetX, targetZ, turnDegrees = 0f, scaleFactor = 1f)?.let { pivot -> pivots[boneId] = pivot }
 		}
+	}
 
-		SnapKind.CursorToActive -> {
-			session.setCursor2d(activeHead.first, activeHead.second)
-		}
+	return pivots
+}
 
-		else -> {
-			val snap = ObjectSnap(kind, model, gridStep, cursor.worldX to cursor.worldZ, activeHead, combined)
-			val pivots = LinkedHashMap<DeformerId, RotationPivotForm>(bones.size)
+/**
+ * Whole objects as the default pose draws them from their keys, with no unkeyed pose in place: what an Object-mode
+ * snap measures and writes.
+ *
+ * @property List<DrawableWorldGeometry> drawables The drawables.
+ * @property List<LatticeWorldGeometry> lattices The warps' lattices.
+ * @property Map<DeformerId, BonePose> bones The bones.
+ */
+private class RestingObjects(val drawables: List<DrawableWorldGeometry>, val lattices: List<LatticeWorldGeometry>, val bones: Map<DeformerId, BonePose>) {
+	/**
+	 * Each object's center: a drawable's and a lattice's median point, and a bone's head.
+	 *
+	 * @return Map<SelectionTarget, Pair<Float, Float>> The centers, x and z, in world space.
+	 */
+	fun centers(): Map<SelectionTarget, Pair<Float, Float>> =
+		drawables.associate { geometry -> SelectionTarget.Drawable(geometry.drawableId) to MeshTransforms.medianPivot(geometry.world, geometry.allIndices) } +
+			lattices.associate { lattice -> SelectionTarget.Deformer(lattice.deformerId) to MeshTransforms.medianPivot(lattice.world, lattice.allIndices) } +
+			bones.entries.associate { (boneId, bone) -> SelectionTarget.Deformer(boneId) to (bone.headWorldX to bone.headWorldZ) }
+}
 
-			for ((boneId, bone) in bones) {
-				val (deltaX, deltaZ) = snap.deltaFrom(bone.headWorldX to bone.headWorldZ)
+/**
+ * Captures [items] at rest in [model]; an item the default pose does not draw is left out.
+ *
+ * @param PuppetModel model The model.
+ * @param Collection<SelectionTarget> items The drawables, warps, and bones to capture.
+ * @return RestingObjects The captures.
+ */
+private fun restingObjects(model: PuppetModel, items: Collection<SelectionTarget>): RestingObjects {
+	val deformers = items.mapNotNull { item -> (item as? SelectionTarget.Deformer)?.let { target -> model.deformerById[target.id] } }
 
-				if (deltaX != 0f || deltaZ != 0f) {
-					bone.posedAt(bone.headWorldX + deltaX, bone.headWorldZ + deltaZ, turnDegrees = 0f, scaleFactor = 1f)?.let { pivot -> pivots[boneId] = pivot }
-				}
+	return RestingObjects(
+		captureDrawableWorlds(model, emptyMap(), items.mapNotNull { item -> (item as? SelectionTarget.Drawable)?.id }),
+		captureLatticeWorlds(model, deformers.filterIsInstance<Deformer.Warp>().map { warp -> warp.id }),
+		captureBonePoses(model, deformers.filterIsInstance<Deformer.Rotation>().map { bone -> bone.id }),
+	)
+}
+
+/**
+ * An Object-mode selection snap as it lands: the model with the levels landed so far, and what they moved.
+ *
+ * @property PuppetModel model The model so far.
+ * @property List<DrawableId> drawableIds The drawables moved so far.
+ * @property List<DeformerId> deformerIds The warps and bones moved so far.
+ */
+private class ObjectLanding(val model: PuppetModel, val drawableIds: List<DrawableId> = emptyList(), val deformerIds: List<DeformerId> = emptyList()) {
+	/**
+	 * This landing with one more level's items moved onto their targets, each measured in the model the levels above
+	 * left.  An item already on its target is not written.
+	 *
+	 * @param Map<SelectionTarget, Pair<Float, Float>> level Each item's target, x and z, in world space.
+	 * @return ObjectLanding The landing with the level in place; this one when nothing in the level moves.
+	 */
+	fun withLevel(level: Map<SelectionTarget, Pair<Float, Float>>): ObjectLanding {
+		val resting = restingObjects(model, level.keys)
+		val centers = resting.centers()
+		val moveOf = { item: SelectionTarget -> level.getValue(item).let { (targetX, targetZ) -> centers.getValue(item).let { (centerX, centerZ) -> (targetX - centerX) to (targetZ - centerZ) } } }
+		val isMove = { move: Pair<Float, Float> -> move.first != 0f || move.second != 0f }
+		val restByDrawable = LinkedHashMap<DrawableId, MeshRestPositions>(resting.drawables.size)
+		val warpAffines = LinkedHashMap<DeformerId, FloatArray>(resting.lattices.size)
+		val boneMoves = LinkedHashMap<DeformerId, BoneMove>(resting.bones.size)
+
+		for (geometry in resting.drawables) {
+			val move = moveOf(SelectionTarget.Drawable(geometry.drawableId))
+
+			if (isMove(move)) {
+				restByDrawable[geometry.drawableId] = geometry.worldToRest(MeshTransforms.translateVertices(geometry.world, geometry.allIndices, move.first, move.second), geometry.allIndices)
 			}
-
-			session.commitPendingDeformerForms(DeformerChange.PoseBone(pivots.keys.toList(), MeshOperatorKind.Grab), DeformerFormOverrides(pivots = pivots))
 		}
+
+		for (lattice in resting.lattices) {
+			val move = moveOf(SelectionTarget.Deformer(lattice.deformerId))
+
+			if (isMove(move)) {
+				warpAffines[lattice.deformerId] = translationAffine(move.first, move.second)
+			}
+		}
+
+		for ((boneId, bone) in resting.bones) {
+			val move = moveOf(SelectionTarget.Deformer(boneId))
+
+			if (isMove(move)) {
+				boneMoves[boneId] = BoneMove(bone, translationAffine(move.first, move.second), turnDegrees = 0f, scaleFactor = 1f)
+			}
+		}
+
+		if (restByDrawable.isEmpty() && warpAffines.isEmpty() && boneMoves.isEmpty()) {
+			return this
+		}
+
+		return ObjectLanding(
+			model.withMeshPositions(restByDrawable).withWarpsTransformed(warpAffines).withBonesTransformed(boneMoves),
+			drawableIds + restByDrawable.keys,
+			buildList {
+				addAll(this@ObjectLanding.deformerIds)
+				addAll(warpAffines.keys)
+				addAll(boneMoves.keys)
+			},
+		)
 	}
 }
 
 /**
- * One whole-object selection snap's targets, which every item's translation is measured to.
+ * One Shift+S snap over whole objects, in Object mode or over posed bones: where it sends the cursor or each selected
+ * item, which items it sends, and the order they land in.  Each mode measures its own items and lands them its own
+ * way; the rule is here alone, so the modes cannot differ in it.
  *
- * @property SnapKind kind The requested selection snap.
- * @property PuppetModel model The model, whose grid a grid snap rounds to.
+ * @property SnapKind kind The requested snap.
+ * @property PuppetModel model The model, whose grid a grid snap rounds to and whose deformers nest the items.
  * @property Float gridStep The executing area's grid snap increment in world units.
  * @property Pair<Float, Float> cursor The 2D cursor in world space.
- * @property Pair<Float, Float> activeCentroid The active item's centroid, or the combined one with nothing active.
- * @property Pair<Float, Float> combined The selection's combined centroid.
+ * @property Pair<Float, Float> activeCenter The active item's center, or the selection's with nothing active.
+ * @property Pair<Float, Float> combined The selection's center, over every selected item.
  */
-private class ObjectSnap(
+private class WholeObjectSnap(
 	val kind: SnapKind,
 	val model: PuppetModel,
 	val gridStep: Float,
 	val cursor: Pair<Float, Float>,
-	val activeCentroid: Pair<Float, Float>,
+	val activeCenter: Pair<Float, Float>,
 	val combined: Pair<Float, Float>,
 ) {
+	private val parentByDrawable: Map<DrawableId, DeformerId?> by lazy { model.drawables.associate { drawable -> drawable.id to drawable.parentDeformerId } }
+
 	/**
-	 * The translation the snap moves one item by, from its own centroid.
+	 * Runs the snap when it is one that moves the 2D cursor, to the selection's center or the active item's.
 	 *
-	 * @param Pair<Float, Float> ownCentroid The item's centroid.
-	 * @return Pair<Float, Float> The x and z move.
+	 * @param EditorSession session The session whose cursor moves.
+	 * @return Boolean True when the snap was a cursor snap, false when it is one that moves the selection.
 	 */
-	fun deltaFrom(ownCentroid: Pair<Float, Float>): Pair<Float, Float> =
+	fun movedCursor(session: EditorSession): Boolean =
 		when (kind) {
-			// Each item's centroid lands ON the target (Blender's pile-up semantics)...
+			SnapKind.CursorToSelected -> {
+				session.setCursor2d(combined.first, combined.second)
+
+				true
+			}
+
+			SnapKind.CursorToActive -> {
+				session.setCursor2d(activeCenter.first, activeCenter.second)
+
+				true
+			}
+
+			SnapKind.SelectionToCursor, SnapKind.SelectionToCursorOffset, SnapKind.SelectionToGrid, SnapKind.SelectionToActive -> {
+				false
+			}
+		}
+
+	/**
+	 * The items a selection snap sends to a target.  Nothing selected is tied to the item it is in or on, so each
+	 * selected item goes to a target of its own.  Keep Offset alone moves the selection as one piece: it sends the
+	 * items that move on their own, and they carry the rest.
+	 *
+	 * @param Items every Every selected item the mode can move.
+	 * @param Items unfollowing Those that move on their own, with no selected item above them.
+	 * @return Items The items the snap sends.
+	 */
+	fun <Items> sent(every: Items, unfollowing: Items): Items = if (kind == SnapKind.SelectionToCursorOffset) unfollowing else every
+
+	/**
+	 * Where a selection snap sends an item.
+	 *
+	 * @param Pair<Float, Float> center The item's center before anything moves.
+	 * @return Pair<Float, Float> Its target, x and z, in world space.
+	 */
+	fun targetOf(center: Pair<Float, Float>): Pair<Float, Float> =
+		when (kind) {
+			// Each item's center lands ON the target (Blender's pile-up semantics)...
 			SnapKind.SelectionToCursor -> {
-				(cursor.first - ownCentroid.first) to (cursor.second - ownCentroid.second)
+				cursor
 			}
 
 			SnapKind.SelectionToActive -> {
-				(activeCentroid.first - ownCentroid.first) to (activeCentroid.second - ownCentroid.second)
+				activeCenter
 			}
 
 			SnapKind.SelectionToGrid -> {
-				model.snapToWorldGrid(ownCentroid.first, ownCentroid.second, gridStep).let { (snappedX, snappedZ) ->
-					(snappedX - ownCentroid.first) to (snappedZ - ownCentroid.second)
-				}
+				model.snapToWorldGrid(center.first, center.second, gridStep)
 			}
 
 			// ...while Keep Offset translates the whole selection rigidly by one shared delta.
 			SnapKind.SelectionToCursorOffset -> {
-				(cursor.first - combined.first) to (cursor.second - combined.second)
+				(center.first + cursor.first - combined.first) to (center.second + cursor.second - combined.second)
 			}
 
-			// The cursor moves never reach a selection snap.
+			// The cursor moves send no item anywhere.
 			SnapKind.CursorToSelected, SnapKind.CursorToActive -> {
-				0f to 0f
+				center
 			}
+		}
+
+	/**
+	 * Lands the items of a selection snap.  Each item's target comes from its center before anything moves.  An item
+	 * carries what is in it or on it, so the items land from the outermost in, a level at a time, each level measured
+	 * by [landLevel] after the levels above it have landed.
+	 *
+	 * @param Map<SelectionTarget, Pair<Float, Float>> centers Each sent item's center before anything moves.
+	 * @param State initial What has landed before the first level: nothing.
+	 * @param Function landLevel Lands one level's items onto their targets over what has landed so far.
+	 * @return State Everything landed.
+	 */
+	fun <State> landed(centers: Map<SelectionTarget, Pair<Float, Float>>, initial: State, landLevel: (State, Map<SelectionTarget, Pair<Float, Float>>) -> State): State {
+		val levels = centers.entries.groupBy({ (item, _) -> depthOf(item) }, { (item, center) -> item to targetOf(center) })
+
+		return levels.entries.sortedBy { (depth, _) -> depth }.fold(initial) { state, (_, level) -> landLevel(state, level.toMap()) }
+	}
+
+	/**
+	 * How deep an item sits: how many deformers it is under, itself counted.
+	 *
+	 * @param SelectionTarget item The item.
+	 * @return Int The depth; an item under a deformer is deeper than that deformer.
+	 */
+	private fun depthOf(item: SelectionTarget): Int =
+		when (item) {
+			is SelectionTarget.Deformer -> model.deformerChain(item.id).size
+			is SelectionTarget.Drawable -> (parentByDrawable[item.id]?.let { parentId -> model.deformerChain(parentId).size } ?: 0) + 1
+			is SelectionTarget.Part -> 0
 		}
 }

@@ -4,7 +4,7 @@ import org.umamo.edit.EditorSession
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionOps
 import org.umamo.edit.SelectionTarget
-import org.umamo.edit.VisibilityChange
+import org.umamo.edit.change.VisibilityChange
 import org.umamo.edit.structure.hideUnselected
 import org.umamo.edit.structure.unhideAll
 import org.umamo.edit.structure.visibilityOf

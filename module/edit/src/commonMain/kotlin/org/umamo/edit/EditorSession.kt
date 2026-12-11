@@ -6,6 +6,10 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.umamo.edit.change.Change
+import org.umamo.edit.change.DeformerChange
+import org.umamo.edit.change.EditorStateChange
+import org.umamo.edit.change.ParameterChange
 import org.umamo.runtime.model.ChannelValue
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerFormOverrides
@@ -105,6 +109,10 @@ class EditorSession private constructor(
 	// adjustable ran from.  Consumed by the registration and voided by a restore, so a registration can
 	// never pair an operation with some other step's base.
 	private var lastBaseSnapshot: EditorSnapshot? = null
+
+	// The record the last push took off the strip.  Taking that push back leaves the step before it the newest again,
+	// so its strip comes back with it.
+	private var recordBeforeLastPush: AdjustableOperation? = null
 
 	private val mutableAdjustableOperation = MutableStateFlow<AdjustableOperation?>(null)
 
@@ -271,9 +279,72 @@ class EditorSession private constructor(
 	 * @param Change change The change that produced it.
 	 */
 	private fun pushStep(snapshot: EditorSnapshot, change: Change) {
+		recordBeforeLastPush = mutableAdjustableOperation.value
 		mutableAdjustableOperation.value = null
 		lastBaseSnapshot = history.current
 		history.push(snapshot, change)
+		latches.stepRecorded()
+	}
+
+	/**
+	 * Takes the step [change] produced back off the history with nothing kept to redo, and restores the state before
+	 * it: what an edit that came to nothing is owed, where an undo would leave it to be redone.  Does nothing unless
+	 * that step is the live one ([History.dropTop]).
+	 *
+	 * @param Change change The change whose step to take back, by identity.
+	 * @return Boolean True when the step was taken back.
+	 */
+	internal fun revokeStep(change: Change): Boolean {
+		val earlier = recordBeforeLastPush
+		restore(history.dropTop(change) ?: return false)
+		recordBeforeLastPush = null
+		// The strip of the step that is the newest again, when the revoked step was pushed straight over it.
+		mutableAdjustableOperation.value = earlier?.takeIf { record -> record.change === history.currentChange }
+
+		return true
+	}
+
+	/**
+	 * Lands [model] on the step a running mesh operator's move finishes ([ToolLatches.meshOperatorAwaitsMove]), in
+	 * place of a step of its own, so the edit and the move that completes it are one undo.  The step as it was pushed
+	 * becomes the base the operation strip registers against: a rerun moves from where the edit left things.
+	 *
+	 * @param PuppetModel model The model with the move made.
+	 * @return Boolean True when the model landed on that step.  False, with nothing changed, when no operator awaits a
+	 *   move, the move changed nothing, or that step is no longer the live one.
+	 */
+	internal fun landAwaitedMove(model: PuppetModel): Boolean {
+		val change = latches.awaitedMoveChange ?: return false
+		val pushed = history.current
+
+		if (model === mutableModel.value || history.currentChange !== change || !history.amendTop(snapshot(model = model), change)) {
+			return false
+		}
+
+		lastBaseSnapshot = pushed
+		mutableModel.value = model
+		latches.stepRecorded()
+		refreshFlags()
+		mutableChanges.tryEmit(change)
+
+		return true
+	}
+
+	/**
+	 * Ends a mesh operator that is still waiting on its move, which takes back the edit the move would have finished
+	 * ([ToolLatches.meshOperatorAwaitsMove]).  Called before anything that would bury that edit under another step or
+	 * leave it above the history's cursor, where it could no longer be taken back.
+	 *
+	 * @return Boolean True when such an operator was ended.
+	 */
+	fun endUnmovedMeshOperator(): Boolean {
+		if (!latches.meshOperatorAwaitsMove) {
+			return false
+		}
+
+		latches.clearMeshOperator()
+
+		return true
 	}
 
 	/**
@@ -575,7 +646,7 @@ class EditorSession private constructor(
 	 * @param ChannelValue value The value typed.
 	 */
 	fun setPendingChannelEdit(target: KeyableTarget, value: ChannelValue) {
-		mutablePendingChannelEdits.value = mutablePendingChannelEdits.value + (target to value)
+		mutablePendingChannelEdits.value += (target to value)
 	}
 
 	/**
@@ -747,6 +818,9 @@ class EditorSession private constructor(
 		if (mode == mutableMode.value) {
 			return
 		}
+
+		// An extrude still waiting on its move leaves no bone behind when the mode is left mid-gesture.
+		endUnmovedMeshOperator()
 
 		when (mode) {
 			EditorMode.Edit -> {
@@ -976,12 +1050,34 @@ class EditorSession private constructor(
 		)
 
 	/**
+	 * Cancels the modal transform that is running, if one is: what Undo and Redo do during a gesture, in place of
+	 * walking the history.  An edit still waiting on that transform's move is taken back whole with it, where an undo
+	 * of it would keep a redo of an edit that made nothing.
+	 *
+	 * @return Boolean True when a transform was running.
+	 */
+	private fun cancelRunningOperator(): Boolean {
+		if (latches.activeOperator == null) {
+			return false
+		}
+
+		latches.clearActiveOperator()
+
+		return true
+	}
+
+	/**
 	 * Steps back one undo level, republishing the model and selection.  No-op when nothing to undo, and while
 	 * a select drag is held ([viewportGestureActive]): the drag lands or is abandoned first (Blender parity),
-	 * rather than landing on top of the restored state and wiping redo.
+	 * rather than landing on top of the restored state and wiping redo.  While a modal transform runs it cancels
+	 * that transform and undoes nothing else.
 	 */
 	fun undo() {
 		if (latches.viewportGestureActive.value) {
+			return
+		}
+
+		if (cancelRunningOperator()) {
 			return
 		}
 
@@ -990,10 +1086,15 @@ class EditorSession private constructor(
 
 	/**
 	 * Steps forward one redo level, republishing the model and selection.  No-op when nothing to redo, and
-	 * while a select drag is held (see [undo]).
+	 * while a select drag is held (see [undo]).  While a modal transform runs it cancels that transform, as [undo]
+	 * does.
 	 */
 	fun redo() {
 		if (latches.viewportGestureActive.value) {
+			return
+		}
+
+		if (cancelRunningOperator()) {
 			return
 		}
 
@@ -1012,6 +1113,7 @@ class EditorSession private constructor(
 			return
 		}
 
+		endUnmovedMeshOperator()
 		restore(history.jumpTo(index) ?: return)
 	}
 

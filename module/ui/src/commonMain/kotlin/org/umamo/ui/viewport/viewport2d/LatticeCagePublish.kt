@@ -20,6 +20,7 @@ import org.umamo.render.puppet.MeshOverlayMesh
 import org.umamo.render.puppet.MeshOverlaySelectMode
 import org.umamo.render.puppet.MeshOverlaySizes
 import org.umamo.render.puppet.MeshStyle
+import org.umamo.render.puppet.pointSpacing
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
@@ -109,6 +110,8 @@ internal class LatticeCageProducer {
 	 * @property LatticeDepth depth How deep each point sits.
 	 * @property FloatArray cage The points with the cell centers appended.
 	 * @property LatticeBackFacing? backFacing The lattice's back-facing parts, or null for none.
+	 * @property Float dotSpacing How far apart the world points sit ([pointSpacing]), which the cage's dots
+	 *   shrink to fit at low zoom.
 	 */
 	private class CagePositions(
 		val source: EvaluationSource?,
@@ -116,6 +119,7 @@ internal class LatticeCageProducer {
 		val depth: LatticeDepth,
 		val cage: FloatArray,
 		val backFacing: LatticeBackFacing?,
+		val dotSpacing: Float,
 	)
 
 	private val topologyById = HashMap<DeformerId, CageTopology>()
@@ -176,6 +180,7 @@ internal class LatticeCageProducer {
 		val entries = ArrayList<MeshOverlayMesh>(latticeIds.size)
 		val positionsById = LinkedHashMap<ElementOwner, FloatArray>(latticeIds.size)
 		val trianglesById = LinkedHashMap<ElementOwner, IntArray>(latticeIds.size)
+		val dotSpacingById = HashMap<ElementOwner, Float>(latticeIds.size)
 
 		val source = EvaluationSource(model, pose, overrides)
 		// One bake of the session lattices' chains, made only when a lattice's cached positions no longer hold.
@@ -194,9 +199,10 @@ internal class LatticeCageProducer {
 			entries.add(cageEntries.entryOf(owner, topology, selection, style, backFacing) { elements, active, selectMode -> cageEntryOf(owner, topology, elements, active, selectMode, style, backFacing) })
 			positionsById[owner] = positions.cage
 			trianglesById[owner] = topology.triangleIndices
+			dotSpacingById[owner] = positions.dotSpacing
 		}
 
-		return cageOf(overlaySelectModeOf(selection.selectMode), entries, sizes, positionsById, trianglesById)
+		return cageOf(overlaySelectModeOf(selection.selectMode), entries, sizes, positionsById, trianglesById, dotSpacingById)
 	}
 
 	/**
@@ -208,6 +214,8 @@ internal class LatticeCageProducer {
 	 * @param MeshOverlaySizes sizes The overlay sizes.
 	 * @param Map<ElementOwner, FloatArray> positionsById Each entry's cage positions.
 	 * @param Map<ElementOwner, IntArray> trianglesById Each entry's triangles.
+	 * @param Map<ElementOwner, Float> dotSpacingById How far apart each entry's points sit, measured off the same
+	 *   world points as its positions.
 	 * @return DirectMeshOverlay? The cage, or null for none.
 	 */
 	private fun cageOf(
@@ -216,6 +224,7 @@ internal class LatticeCageProducer {
 		sizes: MeshOverlaySizes,
 		positionsById: Map<ElementOwner, FloatArray>,
 		trianglesById: Map<ElementOwner, IntArray>,
+		dotSpacingById: Map<ElementOwner, Float>,
 	): DirectMeshOverlay? {
 		if (entries.isEmpty()) {
 			lastOverlay = null
@@ -232,7 +241,7 @@ internal class LatticeCageProducer {
 			return previousCage
 		}
 
-		val cage = DirectMeshOverlay(overlay, positionsById, trianglesById)
+		val cage = DirectMeshOverlay(overlay, positionsById, trianglesById, dotSpacingById)
 		lastCage = cage
 
 		return cage
@@ -279,7 +288,7 @@ internal class LatticeCageProducer {
 			return cached
 		}
 
-		val positions = CagePositions(null, world, shownDepth, cagePositionsOf(world, topology), topology.layout.backFacingOf(world, shownDepth))
+		val positions = CagePositions(null, world, shownDepth, cagePositionsOf(world, topology), topology.layout.backFacingOf(world, shownDepth), pointSpacing(world, topology.layout.edgeEndpoints, topology.pointCount))
 		liveById[deformerId] = positions
 
 		return positions
@@ -318,9 +327,9 @@ internal class LatticeCageProducer {
 		val positions =
 			if (cached != null && fits && cached.world.contentEquals(world)) {
 				val backFacing = if (latticeDepthsEqual(cached.depth, depth, topology.pointCount)) cached.backFacing else topology.layout.backFacingOf(cached.world, depth)
-				CagePositions(source, cached.world, depth, cached.cage, backFacing)
+				CagePositions(source, cached.world, depth, cached.cage, backFacing, cached.dotSpacing)
 			} else {
-				CagePositions(source, world, depth, cagePositionsOf(world, topology), topology.layout.backFacingOf(world, depth))
+				CagePositions(source, world, depth, cagePositionsOf(world, topology), topology.layout.backFacingOf(world, depth), pointSpacing(world, topology.layout.edgeEndpoints, topology.pointCount))
 			}
 		evaluatedById[deformerId] = positions
 

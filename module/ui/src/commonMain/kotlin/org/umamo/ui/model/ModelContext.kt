@@ -206,6 +206,12 @@ interface LiveParamsHandle {
 	val observedFormPreview: DeformerFormOverrides
 
 	/**
+	 * Where a running Object-mode gesture has each drawable it moves whole, read as Compose state like
+	 * [observedValues]: the drawable's points in world space, interleaved x, z.  Empty with no gesture running.
+	 */
+	val observedDrawablePreview: Map<DrawableId, FloatArray>
+
+	/**
 	 * Previews one parameter's live value toward the renderer without recording an undo step.  Called every
 	 * frame of a scrub gesture; the matching [commit] records the single step on release.
 	 *

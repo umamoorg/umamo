@@ -19,6 +19,7 @@ fun pieFamilyOf(kind: PieMenuKind): CommandFamily =
 		PieMenuKind.UvSnap -> CommandFamily.UvSnap
 		PieMenuKind.MergeTarget -> CommandFamily.MergeTarget
 		PieMenuKind.InsertKey -> CommandFamily.InsertKey
+		PieMenuKind.Add -> CommandFamily.Add
 	}
 
 /**

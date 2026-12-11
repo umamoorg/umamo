@@ -39,12 +39,15 @@ private fun selectSubmenu(extraRows: List<CommandMenuRow>): CommandMenuRow =
 	)
 
 /**
- * Object mode's rows: whole-object operations, the Select menu, the snaps, the art meshes, and wrapping the selection
- * in a warp.
+ * Object mode's rows: whole-object operations, the Select menu, the snaps, the art meshes, the deformers made over
+ * the selection, and the selected bones' angle parameters and names.
  */
 private val OBJECT_ROWS =
 	listOf(
 		CommandMenuRow.Single("mesh.duplicate"),
+		CommandMenuRow.Single("object.delete"),
+		CommandMenuRow.Family(CommandFamily.Parent),
+		CommandMenuRow.Separator,
 		CommandMenuRow.Single("object.toggleVisibility"),
 		CommandMenuRow.Single("object.hideUnselected"),
 		CommandMenuRow.Single("object.unhideAll"),
@@ -55,7 +58,10 @@ private val OBJECT_ROWS =
 		CommandMenuRow.Separator,
 		CommandMenuRow.Single("mesh.generateFromArt"),
 		CommandMenuRow.Single("mesh.generateQuad"),
-		CommandMenuRow.Single("deformer.createWarp"),
+		CommandMenuRow.Separator,
+		CommandMenuRow.Family(CommandFamily.Add, openerId = "object.add"),
+		CommandMenuRow.Single("bone.addAngleParameter"),
+		CommandMenuRow.Family(CommandFamily.BoneNames),
 		CommandMenuRow.Separator,
 		CommandMenuRow.Single("view.frameSelected"),
 	)
@@ -66,6 +72,7 @@ private val EDIT_ROWS =
 		CommandMenuRow.Family(CommandFamily.MergeTarget, openerId = "mesh.merge"),
 		CommandMenuRow.Single("mesh.connect"),
 		CommandMenuRow.Single("mesh.duplicate"),
+		CommandMenuRow.Single("mesh.extrude"),
 		CommandMenuRow.Separator,
 		selectSubmenu(listOf(CommandMenuRow.Single("mesh.selectLinked"))),
 		CommandMenuRow.Separator,
@@ -78,12 +85,14 @@ private val EDIT_ROWS =
 		CommandMenuRow.Single("view.frameSelected"),
 	)
 
-/** Pose mode's rows: keying the posed warps, clearing what is held, the element selection, and the snaps. */
+/** Pose mode's rows: keying the posed warps, clearing what is held, the posed bones' names, the element selection, and the snaps. */
 private val POSE_ROWS =
 	listOf(
 		CommandMenuRow.Members(CommandFamily.KeyformKey),
 		CommandMenuRow.Family(CommandFamily.InsertKey, openerId = "keyform.insertPie"),
 		CommandMenuRow.Single("keyform.clearPoseEdits"),
+		CommandMenuRow.Separator,
+		CommandMenuRow.Family(CommandFamily.BoneNames),
 		CommandMenuRow.Separator,
 		selectSubmenu(emptyList()),
 		CommandMenuRow.Separator,

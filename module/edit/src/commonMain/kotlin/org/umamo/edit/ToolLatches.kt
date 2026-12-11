@@ -3,6 +3,7 @@ package org.umamo.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.umamo.edit.change.Change
 import org.umamo.runtime.model.DrawableId
 
 /**
@@ -53,10 +54,10 @@ internal class ToolLatches : SessionToolLatches {
 	/** True while a select drag is held (see [SessionToolLatches.viewportGestureActive]). */
 	override val viewportGestureActive: StateFlow<Boolean> = mutableViewportGestureActive.asStateFlow()
 
-	private val mutablePreviewSelection = MutableStateFlow<Set<DrawableId>?>(null)
+	private val mutablePreviewSelection = MutableStateFlow<Selection?>(null)
 
 	/** The transient circle-stroke preview selection, or null (see [SessionToolLatches.previewSelection]). */
-	override val previewSelection: StateFlow<Set<DrawableId>?> = mutablePreviewSelection.asStateFlow()
+	override val previewSelection: StateFlow<Selection?> = mutablePreviewSelection.asStateFlow()
 
 	private val mutableMeshPreviewSelection = MutableStateFlow<MeshSelection?>(null)
 
@@ -93,6 +94,23 @@ internal class ToolLatches : SessionToolLatches {
 		private set
 
 	/**
+	 * The edit the running mesh operator's move finishes, or null when no edit waits on that move.  With no move
+	 * recorded the edit came to nothing, and is taken back.  Reset whenever a step is recorded or the operator ends.
+	 */
+	private var awaitedMove: AwaitedMove? = null
+
+	/** Whether the running mesh operator finishes an edit that is taken back if the operator records nothing. */
+	val meshOperatorAwaitsMove: Boolean get() = awaitedMove != null
+
+	/** The change of the step the running mesh operator's move lands on, or null (see [meshOperatorAwaitsMove]). */
+	val awaitedMoveChange: Change? get() = awaitedMove?.change
+
+	/** Marks a step as recorded: whatever the running mesh operator was waiting on has landed, or is the history's now. */
+	fun stepRecorded() {
+		awaitedMove = null
+	}
+
+	/**
 	 * Clears the mutually-exclusive transient tool latches - the modal mesh / object / UV operators and
 	 * the armed select tool - plus the optional extras the caller names.  Every site that latches a tool,
 	 * switches mode, or restores a snapshot funnels through here so the mutual-exclusion story lives in
@@ -110,6 +128,9 @@ internal class ToolLatches : SessionToolLatches {
 		clearAxisConstraint: Boolean = false,
 		clearViewportGesture: Boolean = false,
 	) {
+		// Taken before anything clears, so what it runs sees the latches already down and cannot run twice.
+		val unmoved = awaitedMove
+		awaitedMove = null
 		mutableActiveMeshOperator.value = null
 		activeMeshOperatorSuppressesProportional = false
 		activeMeshOperatorRotatesInDepth = false
@@ -128,6 +149,8 @@ internal class ToolLatches : SessionToolLatches {
 		if (clearViewportGesture) {
 			mutableViewportGestureActive.value = false
 		}
+
+		unmoved?.takeBack?.invoke()
 	}
 
 	/**
@@ -140,20 +163,39 @@ internal class ToolLatches : SessionToolLatches {
 	 * @param String areaId The initiating viewport's area id (only its overlay drives the gesture).
 	 * @param Boolean suppressProportional True to ignore proportional editing for this gesture.
 	 * @param Boolean rotatesInDepth True when a Rotate may turn about X or Z (Pose mode); ignored for the others.
+	 * @param AwaitedMove? awaits The edit this operator's move finishes, or null when no edit waits on it (see
+	 *   [meshOperatorAwaitsMove]).
 	 */
-	fun latchMeshOperator(kind: MeshOperatorKind, areaId: String, suppressProportional: Boolean, rotatesInDepth: Boolean = false) {
+	fun latchMeshOperator(
+		kind: MeshOperatorKind,
+		areaId: String,
+		suppressProportional: Boolean,
+		rotatesInDepth: Boolean = false,
+		awaits: AwaitedMove? = null,
+	) {
+		// Another mesh operator latched while one runs carries the same gesture on, so what that gesture was waiting
+		// on waits on this one.
+		val carried = awaitedMove.takeIf { mutableActiveMeshOperator.value != null }
+		awaitedMove = null
 		clearTransient(clearZoomRegion = true, clearAxisConstraint = true)
 		activeMeshOperatorSuppressesProportional = suppressProportional
 		activeMeshOperatorRotatesInDepth = rotatesInDepth && kind == MeshOperatorKind.Rotate
+		awaitedMove = awaits ?: carried
 		mutableActiveMeshOperator.value = ActiveOperator(kind, areaId)
 	}
 
-	/** Clears the active modal mesh operator (confirm or cancel), dropping the axis lock with it. */
+	/**
+	 * Clears the active modal mesh operator (confirm or cancel), dropping the axis lock with it.  An operator that ends
+	 * here with what it was waiting on never recorded takes that edit back ([meshOperatorAwaitsMove]).
+	 */
 	override fun clearMeshOperator() {
+		val unmoved = awaitedMove
+		awaitedMove = null
 		mutableActiveMeshOperator.value = null
 		mutableAxisConstraint.value = null
 		activeMeshOperatorSuppressesProportional = false
 		activeMeshOperatorRotatesInDepth = false
+		unmoved?.takeBack?.invoke()
 	}
 
 	/**
@@ -390,10 +432,10 @@ internal class ToolLatches : SessionToolLatches {
 	/**
 	 * Publishes the transient circle-stroke preview selection; pass null to clear it.
 	 *
-	 * @param Set<DrawableId>? drawableIds The drawables currently painted by the stroke, or null.
+	 * @param Selection? selection What the stroke has painted so far, or null.
 	 */
-	override fun setPreviewSelection(drawableIds: Set<DrawableId>?) {
-		mutablePreviewSelection.value = drawableIds
+	override fun setPreviewSelection(selection: Selection?) {
+		mutablePreviewSelection.value = selection
 	}
 
 	/**
@@ -433,3 +475,13 @@ internal class ToolLatches : SessionToolLatches {
 		mutablePendingParameterChoice.value = null
 	}
 }
+
+/**
+ * An edit that a mesh operator's move finishes: the step that began it, which the move lands on, and the way to take
+ * that step back when the operator ends with no move.  An extrude is one: its new bone has no length until the Grab
+ * latched with it pulls the tail out.
+ *
+ * @property Change change The change of the step that began the edit.
+ * @property Function takeBack Takes that step back.
+ */
+internal class AwaitedMove(val change: Change, val takeBack: () -> Unit)

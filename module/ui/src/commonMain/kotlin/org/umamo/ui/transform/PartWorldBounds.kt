@@ -9,7 +9,8 @@ import org.umamo.runtime.model.drawablesByPartSubtree
  * The world bounds of everything [partId] holds where the viewport shows it, nested parts included: the box around
  * its drawables as the viewport draws them.  A part has no geometry of its own, so this is its placement, the way
  * a drawable's world bounds are its.  The drawables are captured through one resolver, so the deformer
- * chains over them bake once for the part rather than once per drawable.
+ * chains over them bake once for the part rather than once per drawable.  A drawable a running Object-mode gesture
+ * moves is taken where the gesture has it ([ShownPlacement.drawableWorld]).
  *
  * @param PuppetModel model The document model.
  * @param ShownPlacement shown Where the rig is shown.
@@ -24,5 +25,8 @@ internal fun partWorldBounds(model: PuppetModel, shown: ShownPlacement, partId: 
 		return null
 	}
 
-	return worldExtentOf(captureDrawableWorlds(model, shown.pose, drawableIds, shown.forms))?.toMeshBounds()
+	val measured = captureDrawableWorlds(model, shown.pose, drawableIds.filter { drawableId -> drawableId !in shown.drawableWorld }, shown.forms).map { geometry -> geometry.world }
+	val moved = drawableIds.mapNotNull { drawableId -> shown.drawableWorld[drawableId] }
+
+	return worldExtentOfPoints(measured + moved)?.toMeshBounds()
 }

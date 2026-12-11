@@ -9,6 +9,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.umamo.edit.Pose
 import org.umamo.edit.transform.MeshBounds
 import org.umamo.runtime.model.DeformerFormOverrides
+import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.ui.kit.field.FieldStack
@@ -156,13 +157,15 @@ internal class PartBoundsMemo {
 	private var model: PuppetModel? = null
 	private var pose: Pose? = null
 	private var forms: DeformerFormOverrides? = null
+	private var drawableWorld: Map<DrawableId, FloatArray>? = null
 	private var partId: PartId? = null
 	private var bounds: MeshBounds? = null
 
 	/**
 	 * The world bounds of everything [partId] holds where [shown] has it (see partWorldBounds), measured again only
-	 * when the model, the pose, the forms, or the part differs from the last call's.  The pose and the forms compare
-	 * by value: each row resolves a placement of its own, and the two hold the same one.
+	 * when the model, the pose, the forms, the moved drawables, or the part differs from the last call's.  The pose and
+	 * the forms compare by value: each row resolves a placement of its own, and the two hold the same one.  The moved
+	 * drawables compare as the one map a gesture's frame published, which both rows are handed.
 	 *
 	 * @param PuppetModel model The document model.
 	 * @param ShownPlacement shown Where the rig is shown.
@@ -170,7 +173,7 @@ internal class PartBoundsMemo {
 	 * @return MeshBounds? The bounds, or null when nothing the part holds is on screen.
 	 */
 	fun boundsOf(model: PuppetModel, shown: ShownPlacement, partId: PartId): MeshBounds? {
-		if (model === this.model && partId == this.partId && shown.pose == pose && shown.forms == forms) {
+		if (model === this.model && partId == this.partId && shown.pose == pose && shown.forms == forms && shown.drawableWorld === drawableWorld) {
 			return bounds
 		}
 
@@ -178,6 +181,7 @@ internal class PartBoundsMemo {
 		this.model = model
 		pose = shown.pose
 		forms = shown.forms
+		drawableWorld = shown.drawableWorld
 		this.partId = partId
 		bounds = measured
 

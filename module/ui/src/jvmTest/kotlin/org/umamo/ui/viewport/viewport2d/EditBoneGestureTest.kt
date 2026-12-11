@@ -18,6 +18,8 @@ import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.SnapKind
 import org.umamo.edit.TransformPivotMode
+import org.umamo.edit.mesh.duplicateSelectedElements
+import org.umamo.edit.mesh.extrudeBones
 import org.umamo.edit.selectAllMeshElements
 import org.umamo.edit.transform.TransformParameterKeys
 import org.umamo.edit.transform.beginMeshOperator
@@ -27,6 +29,8 @@ import org.umamo.runtime.keyform.withPivotsShifted
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.ElementOwner
+import org.umamo.runtime.model.KeyformCell
+import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.ui.assertArrayNear
 import org.umamo.ui.transform.MedianCoordinate
@@ -51,7 +55,8 @@ import kotlin.test.assertTrue
  * on its kite takes both; a drag moves the cage alone, with no model push, and lands as one "Move Bone Points" step
  * with the art and the bone under it where they were; a tail scaled about its head is the length alone, and both
  * points turned about it are the base angle; the box, Select All, the snaps, and a typed median reach the two points
- * as they reach a lattice's; and a cancel or leaving the mode drops the drag.
+ * as they reach a lattice's; a cancel or leaving the mode drops the drag; an extrude pulls a new bone out of the
+ * tail and leaves none when it is not pulled; and a duplicate of a whole bone is grabbed away whole.
  *
  * The rig's root bone rests with its head on world (10, -10) and its tail twenty above it on (10, 10); a bone of
  * length ten sits on its tail, and a quad of art hangs under it.
@@ -303,5 +308,159 @@ class EditBoneGestureTest {
 			assertNull(session.activeMeshOperator.value)
 			assertSame(before, session.model.value, "an abandoned drag lands nothing")
 			assertNull(fixture.livePreview.boneWorldByDeformer)
+		}
+
+	/**
+	 * Extrudes from the session's selected points with the pointer resting on [gestureStart], as E does over the
+	 * viewport: the Grab it latches measures from there.
+	 *
+	 * @param EditorSession session The session.
+	 */
+	private fun ComposeUiTest.extrudeAtRest(session: EditorSession) {
+		moveIn(LEFT_AREA, listOf(gestureStart))
+		assertTrue(session.extrudeBones(LEFT_AREA), "a selected point extrudes")
+		waitForIdle()
+	}
+
+	/**
+	 * E on the tail, a move, a click: a new bone from the joint to where the tail was pulled, as one step, which the
+	 * strip adjusts and one undo takes back.
+	 */
+	@Test
+	fun anExtrudeGrowsABoneFromTheTailToWhereItIsPulled() =
+		runComposeUiTest {
+			val fixture = mountGizmoOverlays(boneEditSession(listOf(tail)))
+			val session = fixture.session
+			val artBefore = heldArtAtRest(session)
+			val tipBefore = atRest(session, LATTICE_RIG_TIP)
+			val stepsBefore = session.historyView.value.steps.size
+			val bornId = DeformerId("${LATTICE_RIG_TURN.raw}.001")
+
+			extrudeAtRest(session)
+			moveIn(LEFT_AREA, listOf(Offset((gestureStart.x + tenUnitsRight.x) / 2f, gestureStart.y), tenUnitsRight))
+
+			assertArrayNear(floatArrayOf(10f, 10f, 20f, 10f), assertNotNull(fixture.livePreview.boneWorldByDeformer?.get(bornId), "the new bone's cage follows the drag"), tolerance, "from the joint to the pointer's travel")
+
+			clickIn(LEFT_AREA, tenUnitsRight)
+
+			assertNull(session.activeMeshOperator.value, "the confirm cleared the operator")
+			assertEquals(listOf("change.bone.extrude"), session.historyView.value.steps.drop(stepsBefore).map { step -> step.labelKey }, "the extrude and its move are one step")
+			assertEquals(LATTICE_RIG_TURN, bone(session, bornId).parent)
+			assertEquals(10f, bone(session, bornId).length, tolerance, "as long as it was pulled")
+			assertArrayNear(floatArrayOf(10f, 10f, 20f, 10f), atRest(session, bornId), tolerance, "it rests from the joint to where its tail was pulled")
+			assertArrayNear(floatArrayOf(10f, -10f, 10f, 10f), atRest(session), tolerance, "the bone it came from is as it was")
+			assertArrayNear(artBefore, heldArtAtRest(session), tolerance, "and so is the art")
+			assertArrayNear(tipBefore, atRest(session, LATTICE_RIG_TIP), tolerance, "and the bone that was on the joint already")
+			assertEquals(setOf(tail), session.meshSelection.value.elementsOf(ElementOwner.Bone(bornId)), "the new tail stays selected, for the next extrude")
+
+			// The strip is the extrude's, and a rerun of it pulls the tail out of the bone as it was born.
+			val record = assertNotNull(session.adjustableOperation.value, "the landed move registers on the strip")
+			assertEquals(0f, (record.baseSnapshot.model.deformerById[bornId] as Deformer.Rotation).length, "from the bone as it was born")
+			session.adjustLastOperation(record.parameters)
+			assertEquals(listOf("change.bone.extrude"), session.historyView.value.steps.drop(stepsBefore).map { step -> step.labelKey }, "still the one step")
+			assertArrayNear(floatArrayOf(10f, 10f, 20f, 10f), atRest(session, bornId), tolerance, "a rerun with the same numbers lands where the gesture did")
+
+			session.undo()
+			assertNull(session.model.value.deformerById[bornId], "one undo takes the bone back")
+		}
+
+	/** The new bone rests where its tail was pulled whatever its parent turns and scales it by. */
+	@Test
+	fun anExtrudeUnderATurnedAndScaledBoneRestsWhereItIsPulled() =
+		runComposeUiTest {
+			val rig = latticeRigModelWithBoneChain()
+			val turned =
+				rig.copy(
+					deformers =
+						rig.deformers.map { deformer ->
+							val root = (deformer as? Deformer.Rotation)?.takeIf { bone -> bone.id == LATTICE_RIG_TURN } ?: return@map deformer
+							val grid = assertNotNull(root.geometryGrid)
+							root.withPivotsShifted(10f, 10f).copy(baseAngle = 35f, geometryGrid = KeyformGrid(grid.axes, grid.cells.map { cell -> KeyformCell(cell.coordinate, RotationPivotForm(cell.form.originX + 10f, cell.form.originY + 10f, cell.form.angle, 1.5f)) }))
+						},
+				)
+			val session = EditorSession(turned)
+			session.setSelection(Selection(setOf(turn), turn))
+			session.setMode(EditorMode.Edit)
+			session.setMeshSelection(session.meshSelection.value.copy(elementsByOwner = mapOf(owner to setOf(tail)), activeElement = ActiveMeshElement(owner, tail)))
+			mountGizmoOverlays(session)
+			val joint = atRest(session).let { points -> floatArrayOf(points[2], points[3]) }
+			val bornId = DeformerId("${LATTICE_RIG_TURN.raw}.001")
+
+			extrudeAtRest(session)
+			moveIn(LEFT_AREA, listOf(Offset((gestureStart.x + tenUnitsRight.x) / 2f, gestureStart.y), tenUnitsRight))
+			clickIn(LEFT_AREA, tenUnitsRight)
+
+			assertArrayNear(floatArrayOf(joint[0], joint[1], joint[0] + 10f, joint[1]), atRest(session, bornId), tolerance, "from the turned bone's tail, ten units right on screen")
+			assertEquals(10f / 1.5f, bone(session, bornId).length, tolerance, "its own length is the drawn one over the scale it inherits")
+		}
+
+	/** An extrude whose move records nothing leaves no bone and no step: cancelled, or confirmed where it began. */
+	@Test
+	fun anExtrudeThatIsNotPulledLeavesNoBone() =
+		runComposeUiTest {
+			val fixture = mountGizmoOverlays(boneEditSession(listOf(tail)))
+			val session = fixture.session
+			val before = session.model.value
+			val selectionBefore = session.meshSelection.value
+			val stepsBefore = session.historyView.value.steps.size
+
+			extrudeAtRest(session)
+			moveIn(LEFT_AREA, listOf(Offset((gestureStart.x + tenUnitsRight.x) / 2f, gestureStart.y), tenUnitsRight))
+			clickIn(LEFT_AREA, tenUnitsRight, MouseButton.Secondary)
+
+			assertNull(session.activeMeshOperator.value)
+			assertSame(before, session.model.value, "a cancelled extrude leaves no bone")
+			assertEquals(selectionBefore, session.meshSelection.value, "and the tail it came from selected")
+			assertEquals(stepsBefore, session.historyView.value.steps.size, "with no step")
+			assertTrue(!session.canRedo.value, "and nothing to redo")
+			assertNull(fixture.livePreview.boneWorldByDeformer, "the drag's cage is gone")
+
+			extrudeAtRest(session)
+			clickIn(LEFT_AREA, gestureStart)
+
+			assertNull(session.activeMeshOperator.value)
+			assertSame(before, session.model.value, "an extrude confirmed where it began leaves none either")
+			assertEquals(stepsBefore, session.historyView.value.steps.size)
+			assertTrue(!session.canRedo.value)
+		}
+
+	/** A viewport that goes away mid-extrude abandons the move, which records nothing. */
+	@Test
+	fun anExtrudeWhoseViewportClosesLeavesNoBone() =
+		runComposeUiTest {
+			val fixture = mountGizmoOverlays(boneEditSession(listOf(tail)))
+			val session = fixture.session
+			val before = session.model.value
+			val stepsBefore = session.historyView.value.steps.size
+
+			extrudeAtRest(session)
+			moveIn(LEFT_AREA, listOf(tenUnitsRight))
+			fixture.mountedAreas.value = emptySet()
+			waitForIdle()
+
+			assertNull(session.activeMeshOperator.value)
+			assertSame(before, session.model.value)
+			assertEquals(stepsBefore, session.historyView.value.steps.size)
+		}
+
+	/** Shift+D's duplicate on a bone selected whole, then its Grab: the copy alone moves, both points together. */
+	@Test
+	fun aDuplicatedBoneIsGrabbedAwayWhole() =
+		runComposeUiTest {
+			val fixture = mountGizmoOverlays(boneEditSession(listOf(head, tail)))
+			val session = fixture.session
+			val artBefore = heldArtAtRest(session)
+			val stepsBefore = session.historyView.value.steps.size
+			val copyId = DeformerId("${LATTICE_RIG_TURN.raw}.001")
+
+			assertTrue(session.duplicateSelectedElements(), "a bone selected whole is copied")
+			dragTenUnitsRight(session, MeshOperatorKind.Grab)
+			clickIn(LEFT_AREA, tenUnitsRight)
+
+			assertEquals(listOf("change.object.duplicate", "change.bone.move"), session.historyView.value.steps.drop(stepsBefore).map { step -> step.labelKey })
+			assertArrayNear(floatArrayOf(20f, -10f, 20f, 10f), atRest(session, copyId), tolerance, "the copy rests ten units right, as long and as upright as its source")
+			assertArrayNear(floatArrayOf(10f, -10f, 10f, 10f), atRest(session), tolerance, "the original stays")
+			assertArrayNear(artBefore, heldArtAtRest(session), tolerance, "with the art under it")
+			assertEquals(bone(session).length, bone(session, copyId).length, tolerance)
 		}
 }

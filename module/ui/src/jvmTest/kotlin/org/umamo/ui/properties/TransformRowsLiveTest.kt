@@ -12,13 +12,13 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
-import org.umamo.edit.DeformerChange
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.Pose
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.change.DeformerChange
 import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerFormOverrides
@@ -213,6 +213,36 @@ class TransformRowsLiveTest {
 	/** A bone's Head X and Tail X both move: it points straight up, so the two share an x. */
 	@Test
 	fun aBonesNumbersFollowAScrub() = followsAScrub(SelectionTarget.Deformer(spine), "12.0", "42.0", count = 2)
+
+	/**
+	 * Publishes a drag of the art to a quad centered on world x 60 over [target]'s rows, as an Object-mode gesture's
+	 * frame does, and checks that the field reading 17 reads 60 and reads 17 again once the gesture ends.
+	 *
+	 * @param SelectionTarget target The shown item: the art, or the part holding it.
+	 */
+	private fun followsADragOfTheArt(target: SelectionTarget) =
+		runComposeUiTest {
+			val session = sessionSelecting(target)
+			val mounted = mountRows(session, target)
+			onAllNodesWithText("17.0").assertCountEquals(1)
+
+			runOnIdle { mounted.liveParams.drawablePreview = mapOf(art to floatArrayOf(55f, 0f, 65f, 0f, 65f, 10f, 55f, 10f)) }
+			waitForIdle()
+			onAllNodesWithText("60.0").assertCountEquals(1)
+			onAllNodesWithText("17.0").assertCountEquals(0)
+
+			runOnIdle { mounted.liveParams.drawablePreview = emptyMap() }
+			waitForIdle()
+			onAllNodesWithText("17.0").assertCountEquals(1)
+		}
+
+	/** An Object-mode drag of a drawable moves its numbers while it runs, before it lands. */
+	@Test
+	fun aDrawablesNumbersFollowAnObjectModeDragOfIt() = followsADragOfTheArt(SelectionTarget.Drawable(art))
+
+	/** The part holding that drawable follows the same drag. */
+	@Test
+	fun aPartsNumbersFollowAnObjectModeDragOfItsArt() = followsADragOfTheArt(SelectionTarget.Part(group))
 
 	/** An unkeyed pose moves a bone's numbers, a gesture's preview moves them over it, and its end leaves the pose. */
 	@Test

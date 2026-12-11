@@ -106,6 +106,7 @@ enum class PieMenuKind {
 	UvSnap,
 	MergeTarget,
 	InsertKey,
+	Add,
 }
 
 /**

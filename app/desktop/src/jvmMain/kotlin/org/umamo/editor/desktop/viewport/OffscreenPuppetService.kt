@@ -193,6 +193,10 @@ class OffscreenPuppetService(
 		liveParams.formPreview = forms
 	}
 
+	override fun setDrawablePreview(world: Map<DrawableId, FloatArray>) {
+		liveParams.drawablePreview = world
+	}
+
 	override fun setPoseOverrides(forms: DeformerFormOverrides) {
 		liveParams.formOverrides = forms
 	}

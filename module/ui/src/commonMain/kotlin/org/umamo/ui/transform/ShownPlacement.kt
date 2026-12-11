@@ -6,6 +6,7 @@ import org.umamo.edit.posesUnder
 import org.umamo.edit.shownPending
 import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
+import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
 
 /**
@@ -17,11 +18,15 @@ import org.umamo.runtime.model.PuppetModel
  * @property DeformerFormOverrides heldForms The session's unkeyed lattices and pivots as its mode shows them.
  * @param DeformerFormOverrides previewForms The forms a running gesture previews, laid over the held ones; empty with
  *   no gesture running.
+ * @property Map<DrawableId, FloatArray> drawableWorld Each drawable a running Object-mode gesture moves whole, at the
+ *   world points the gesture has it at (interleaved x, z); empty with none.  Such a drawable is measured from these,
+ *   since its preview is a model only the renderer is given.
  */
 internal class ShownPlacement(
 	val pose: Pose,
 	val heldForms: DeformerFormOverrides = DeformerFormOverrides.Empty,
 	previewForms: DeformerFormOverrides = DeformerFormOverrides.Empty,
+	val drawableWorld: Map<DrawableId, FloatArray> = emptyMap(),
 ) {
 	/** Every form shown in place of a deformer's keys: the held ones with the gesture's laid over them. */
 	val forms: DeformerFormOverrides = heldForms + previewForms

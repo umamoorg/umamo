@@ -2,8 +2,8 @@ package org.umamo.ui.transform
 
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
-import org.umamo.edit.MeshChange
 import org.umamo.edit.MeshOperatorKind
+import org.umamo.edit.change.MeshChange
 import org.umamo.edit.editsElements
 import org.umamo.edit.mesh.MeshRestPositions
 import org.umamo.edit.mesh.commitObjectPositions
@@ -96,6 +96,9 @@ internal fun drawableWorldTransform(model: PuppetModel, shown: ShownPlacement, i
 	if (base.size < 2) {
 		return null
 	}
+
+	// A drawable a running Object-mode gesture moves is where the gesture has it, which the model does not say yet.
+	shown.drawableWorld[id]?.let { world -> return ItemWorldTransform(meshBounds(world), editable = writesWholeObjects(model, shown, mode, drawable.parentDeformerId)) }
 
 	val captured = captureDrawableWorld(model, pose, id, shown.forms)
 
