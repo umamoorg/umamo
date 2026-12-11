@@ -51,9 +51,10 @@
 		* Inferred local rotation calculations and display?
 	* Create the 3D bone look from Blender's design.  I want to change it up to have a marker to determine which is the local rotation front side.
 	* What is the point of base angle if it changes angle in synchronization with it?
+	* Subdivide Bone
 
 ## Bugs
-* Gate generate mesh when editing deformers.
+* Gate generate mesh commands when editing deformers.
 
 ## Inconsistencies
 * Lattice is in the pose key pie menu instead of warp deformer.  I need to decide how to standardize this terminology.
@@ -73,9 +74,6 @@
 
 ## Outliner and Other Areas
 * When right clicking on a row that will take the action, it should highlight it.  For example, if I right click on a drawable that is not the current selection, it should become temporarily highlighted so that it is obvious that I'm adding a bone to that drawable.
-
-## ktlint
-* New Rule: Properties should be at the top of the file.(private val, public val, etc.)
 
 ## Colors
 * Change viewport.deformer.latticePending to not be so close to the selection orange.

@@ -31,7 +31,8 @@
   Bone: ボーン, with ヘッド for its head and テール for its tail, Blender's own renderings.  回転デフォーマ
   stays only where an export notice names the Cubism Editor's own object.  Deformers: デフォーマ, for
   warp deformers (ワープデフォーマ) and bones together.  アーマチュア is kept for a structure of bones
-  alone, which no string names yet.
+  alone, which no string names yet.  Weight: ウェイト, Blender's own rendering, and ボーンのウェイト for a
+  drawable's bone weights.
 
   Key: キー.  Keyform: キーフォーム.  Keyframe: キーフレーム, reserved for a future dopesheet and never
   used for a keyform parameter.
@@ -192,6 +193,7 @@
 	     まず両方のエクスポートで共通のもの: -->
 	<string name="export_reason_drawable_has_no_mesh">メッシュのないドローアブルは書き出せません。</string>
 	<string name="export_reason_lattice_depth_flattened">%1$s のワープ格子には Y 軸の奥行きの編集データがあります。このファイル形式は Y 軸の奥行きを扱えないため、奥行きは書き出されません。デフォーマは引き続き 2D 空間で変形します。</string>
+	<string name="export_reason_skin_not_exported">%1$s にはボーンのウェイトがあります。このファイル形式はボーンのウェイトを扱えないため、ウェイトは書き出されません。ドローアブルは親デフォーマの下の通常のメッシュとして書き出されます。</string>
 	<!-- MOC3 エクスポート。%1$s はチャンネル名（channel_*）、キーフォームの行の %1$s は export_bundle_* の文、変換の行の %1$d/%2$d は返された座標数と本来の座標数、
 	     マスクの行の %1$s はマスク元の名前、ID の行の %1$d/%2$s はレコード長（バイト）と実際に書き出した ID。 -->
 	<string name="export_reason_channel_demoted_to_static">%1$s はオブジェクトのグリッドより狭い範囲にしかキーがないため、定数として書き出しました。MOC3 はオブジェクトごとに 1 つのグリッドしか保持できません。</string>
