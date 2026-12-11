@@ -18,7 +18,7 @@ import kotlin.test.assertNull
  * Pins the retained-tree merge on the puppet entry's geometry half (docs/format/UMA.md §4.7): keys a
  * newer writer puts in a mesh, a grid axis, a cell, a channel track, a blend shape, a limit, or a glue survive
  * a rename, a mesh edit, and deletions that shift what follows; a cell keeps its keys at its key values; blend forms
- * are values and are replaced whole; channel tracks merge by channel.
+ * are values and are replaced whole; channel tracks merge by channel; a skin's influences merge by deformer.
  */
 class UmaGeometryMergeTest {
 	private val axis = UmaAxis("P0", listOf(-1f, 0f, 1f))
@@ -149,6 +149,57 @@ class UmaGeometryMergeTest {
 		val glue = (tree["glues"] as JsonArray).single() as JsonObject
 		assertEquals(JsonPrimitive("B"), glue["meshA"], "the surviving glue shifted to the front")
 		assertEquals(plantedValue("B,A"), glue["futureGlue"], "and keeps its own key")
+	}
+
+	/**
+	 * Keys a newer writer puts in a skin, an influence, and an influence's offset cell ride through an edit that
+	 * drops the first influence and reweights the second, each staying with its own object; a skin that is removed
+	 * takes its keys with it.
+	 */
+	@Test
+	fun skinKeysSurviveEditsByDeformer() {
+		val offsets = UmaMeshGrid(listOf(axis), (0 until 3).map { keyIndex -> UmaMeshCell(listOf(keyIndex), FloatArray(4) { keyIndex.toFloat() }) })
+		val skin =
+			UmaSkin(
+				listOf(
+					UmaSkinInfluence("Upper", intArrayOf(0, 1), floatArrayOf(1f, 0.5f), FloatArray(4)),
+					UmaSkinInfluence("Lower", intArrayOf(1, 2), floatArrayOf(0.5f, 1f), FloatArray(4), offsets),
+				),
+			)
+		val puppet = UmaPuppet(parameters = listOf(UmaParameter("P0", "P0", -1f, 1f, 0f)), drawables = listOf(UmaDrawable("A", "A", mesh = triangle(), skin = skin)))
+		val saved = Uma.read(Uma.write(UmaModel.create(TEST_WRITER).withPuppet(puppet)))
+		val plantedTree =
+			withArray(saved.liveContent(UmaEntryKind.Puppet)!!, "drawables") { _, drawable ->
+				val influences =
+					withArray(withKey(drawable["skin"] as JsonObject, "futureSkin", plantedValue("skin")), "influences") { _, influence ->
+						val marked = withKey(influence, "futureInfluence", plantedValue((influence["deformer"] as JsonPrimitive).content))
+						val influenceOffsets = marked["offsets"] as? JsonObject
+
+						if (influenceOffsets == null) marked else withKey(marked, "offsets", withArray(influenceOffsets, "cells") { cellIndex, cell -> if (cellIndex == 2) withKey(cell, "futureCell", plantedValue("cell 2")) else cell })
+					}
+
+				withKey(drawable, "skin", influences)
+			}
+		val document = Uma.read(Uma.write(saved.withLiveContent(UmaEntryKind.Puppet, plantedTree)))
+		val read = assertNotNull(document.puppet)
+		val drawableA = read.drawables!!.single()
+		val lower = drawableA.skin!!.influences[1]
+		val reweighted = UmaSkinInfluence(lower.deformer, lower.vertices, floatArrayOf(0.25f, 0.75f), lower.restPositions, lower.offsets!!.copy(cells = lower.offsets.cells.drop(1)))
+		val edited = Uma.read(Uma.write(document.withPuppet(read.copy(drawables = listOf(drawableA.copy(skin = UmaSkin(listOf(reweighted))))))))
+		val editedSkin = assertNotNull(elementOf(edited.liveContent(UmaEntryKind.Puppet)!!, "drawables", "id", "A"))["skin"] as JsonObject
+		val editedInfluence = (editedSkin["influences"] as JsonArray).single() as JsonObject
+		val editedCells = ((editedInfluence["offsets"] as JsonObject)["cells"] as JsonArray).map { cell -> cell as JsonObject }
+
+		assertEquals(plantedValue("skin"), editedSkin["futureSkin"], "the skin keeps its key")
+		assertEquals(JsonPrimitive("Lower"), editedInfluence["deformer"], "the surviving influence shifted to the front")
+		assertEquals(plantedValue("Lower"), editedInfluence["futureInfluence"], "and keeps its own key, not the dropped one's")
+		assertEquals(plantedValue("cell 2"), editedCells[1]["futureCell"], "an offset cell keeps its key at its key value")
+		assertNull(editedCells[0]["futureCell"])
+		assertContentEquals(floatArrayOf(0.25f, 0.75f), edited.puppet!!.drawables!!.single().skin!!.influences.single().weights, "and the edit lands")
+
+		val unskinned = Uma.read(Uma.write(document.withPuppet(read.copy(drawables = listOf(drawableA.copy(skin = null))))))
+
+		assertNull(assertNotNull(elementOf(unskinned.liveContent(UmaEntryKind.Puppet)!!, "drawables", "id", "A"))["skin"], "a removed skin leaves with its keys")
 	}
 
 	/**

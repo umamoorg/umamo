@@ -35,6 +35,8 @@ import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationForm
 import org.umamo.runtime.model.RotationPivotForm
+import org.umamo.runtime.model.SkinBinding
+import org.umamo.runtime.model.SkinInfluence
 import org.umamo.runtime.model.WarpForm
 import org.umamo.runtime.model.WarpLatticeForm
 import org.umamo.runtime.model.withDerivedRenderRoot
@@ -43,6 +45,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -161,6 +164,21 @@ class UmaPuppetGeometryBridgeTest {
 						geometryGrid = KeyformGrid(axes, denseCells),
 						channelGrids = colorTracks,
 						blendShapes = listOf(BlendShapeBinding(ParameterId("P1"), floatArrayOf(0f, 1f), 0, listOf(null, MeshForm(quadFloats(9f), 510f, 0.5f, ColorRgb(0.9f, 0.9f, 0.9f), ColorRgb(0.1f, 0f, 0f))), limits)),
+						// Three influences: keyed on a sparse grid, unkeyed with a weight of 0 and a negative zero, and empty.
+						skin =
+							SkinBinding(
+								listOf(
+									SkinInfluence(
+										deformerId = DeformerId("W1"),
+										vertices = intArrayOf(0, 2, 3),
+										weights = floatArrayOf(1f, 0.5f, 0.25f),
+										restPositions = floatArrayOf(0.25f, 0.5f, -0.0f, 0.75f, 1f, 0.125f),
+										offsetGrid = KeyformGrid(axes, denseCells.filterIndexed { cellIndex, _ -> cellIndex != 2 }.map { cell -> KeyformCell(cell.coordinate, MeshDeltaForm(cell.form.positionDeltas.copyOf(6))) }),
+									),
+									SkinInfluence(DeformerId("Bone2"), intArrayOf(1, 2), floatArrayOf(0f, -0.0f), floatArrayOf(3f, 4f, 5f, 6f)),
+									SkinInfluence(DeformerId("Bone3"), IntArray(0), FloatArray(0), FloatArray(0)),
+								),
+							),
 					),
 					Drawable(
 						id = DrawableId("D1"),
@@ -211,6 +229,51 @@ class UmaPuppetGeometryBridgeTest {
 		val changedGrid = KeyformGrid(grid.axes, listOf(KeyformCell(grid.cells.first().coordinate, MeshDeltaForm(flipped))) + grid.cells.drop(1))
 		val changed = model.copy(drawables = listOf(drawable.copy(geometryGrid = changedGrid)) + model.drawables.drop(1))
 		assertEquals(listOf("drawables[0].geometry.cells[0].positionDeltas[5]"), puppetStructureDifferences(model, changed).map { difference -> difference.substringBefore(':') })
+	}
+
+	/**
+	 * A skin survives a save bit for bit, the comparer sees a flipped bit in each of its arrays, and a drawable with no
+	 * skin writes no key while a skin with no influences reads back as one.
+	 */
+	@Test
+	fun aSkinRoundTripsAndNoSkinWritesNone() {
+		val model = geometryModel()
+		val skinned = model.drawables.first()
+		val skin = assertNotNull(skinned.skin)
+		val written = UmaPuppetExport.puppetOf(model).drawables!!
+		val reopened = roundTrip(model)
+
+		assertTrue(puppetStructureDifferences(model, reopened).isEmpty(), puppetStructureDifferences(model, reopened).take(5).toString())
+		assertEquals(3, assertNotNull(written[0].skin).influences.size)
+		assertNull(written[1].skin, "a drawable with no skin writes no key")
+		assertNull(reopened.drawables[1].skin)
+		assertNull(assertNotNull(reopened.drawables[0].skin).influences[1].offsetGrid, "an unkeyed influence reads back unkeyed")
+
+		/**
+		 * The paths the comparer reports for the model with its first drawable's skin replaced.
+		 *
+		 * @param SkinBinding? changed The replacement skin.
+		 * @return List<String> The paths that differ.
+		 */
+		fun differingPaths(changed: SkinBinding?): List<String> =
+			puppetStructureDifferences(model, model.copy(drawables = listOf(skinned.copy(skin = changed)) + model.drawables.drop(1))).map { difference -> difference.substringBefore(':') }
+
+		val first = skin.influences.first()
+		val flippedWeight = first.weights.copyOf().also { weights -> weights[1] = Float.fromBits(weights[1].toRawBits() xor 1) }
+		val flippedRest = first.restPositions.copyOf().also { rests -> rests[2] = 0f }
+		val movedMember = first.vertices.copyOf().also { vertices -> vertices[1] = 1 }
+
+		assertEquals(listOf("drawables[0].skin.influences[0].weights[1]"), differingPaths(SkinBinding(listOf(first.copy(weights = flippedWeight)) + skin.influences.drop(1))))
+		assertEquals(listOf("drawables[0].skin.influences[0].restPositions[2]"), differingPaths(SkinBinding(listOf(first.copy(restPositions = flippedRest)) + skin.influences.drop(1))), "a negative zero is not a zero")
+		assertEquals(listOf("drawables[0].skin.influences[0].vertices"), differingPaths(SkinBinding(listOf(first.copy(vertices = movedMember)) + skin.influences.drop(1))))
+		assertEquals(listOf("drawables[0].skin.influences[0].deformerId"), differingPaths(SkinBinding(listOf(first.copy(deformerId = DeformerId("R1"))) + skin.influences.drop(1))))
+		assertTrue(differingPaths(SkinBinding(listOf(first.copy(offsetGrid = null)) + skin.influences.drop(1))).single().startsWith("drawables[0].skin.influences[0].offsets"), "a dropped offset grid")
+		assertEquals(listOf("drawables[0].skin"), differingPaths(null))
+		assertTrue(differingPaths(SkinBinding(skin.influences.dropLast(1))).single().startsWith("drawables[0].skin.influences"), "a dropped influence")
+
+		val empty = model.copy(drawables = listOf(skinned.copy(skin = SkinBinding(emptyList()))) + model.drawables.drop(1))
+
+		assertEquals(emptyList(), assertNotNull(roundTrip(empty).drawables[0].skin).influences, "a skin with no influences reads back as one, not as none")
 	}
 
 	/**
