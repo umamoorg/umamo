@@ -168,7 +168,7 @@ internal fun viewportPickStack(service: PuppetViewportService, areaId: String, p
 }
 
 /**
- * The drawable ids a selection holds, for the live GPU tint preview.
+ * The drawable ids a selection holds, which are what the viewport tints.
  *
  * @return Set<DrawableId> The selected drawables.
  */
@@ -249,7 +249,7 @@ internal fun boxSelection(
 
 /**
  * This viewport's object marquee (see objectMarquee): a stamp paints objects by their anchors, a box encloses
- * them by their anchors, a stroke refreshes the anchors as it begins, and the live stroke tints on the GPU.  The
+ * them by their anchors, a stroke refreshes the anchors as it begins, and the live stroke shows in the viewport.  The
  * overlay holds one per area, so every callback reads the session and [anchors] when it runs.
  *
  * @param EditorSession session The session owning the object selection and the armed tool.
@@ -266,7 +266,7 @@ internal fun viewportObjectMarquee(session: EditorSession, anchors: ObjectSelect
 			session.setSelection(boxSelection(session.selection.value, start, end, additive, boxCamera, boxSize, anchors.anchors, session.model.value))
 		},
 		onStrokeBegin = { anchors.refresh() },
-		previewStroke = { stroke -> session.setPreviewSelection(stroke?.selectedDrawableIds()) },
+		previewStroke = session::setPreviewSelection,
 	)
 
 /**

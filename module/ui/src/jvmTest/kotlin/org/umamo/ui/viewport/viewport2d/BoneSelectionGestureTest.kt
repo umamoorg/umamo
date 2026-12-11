@@ -12,6 +12,7 @@ import org.umamo.edit.SelectionTarget
 import org.umamo.edit.change.ParameterChange
 import org.umamo.edit.structure.toggleSelectable
 import org.umamo.edit.transform.beginBoxSelect
+import org.umamo.edit.transform.beginCircleSelect
 import org.umamo.render.pick.PickCandidate
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
@@ -21,9 +22,12 @@ import org.umamo.ui.viewport.gizmo.RIGHT_AREA
 import org.umamo.ui.viewport.gizmo.clickIn
 import org.umamo.ui.viewport.gizmo.dragIn
 import org.umamo.ui.viewport.gizmo.moveIn
+import org.umamo.ui.viewport.gizmo.pressIn
+import org.umamo.ui.viewport.gizmo.releaseIn
 import org.umamo.ui.viewport.gizmo.withKeyHeld
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -188,6 +192,48 @@ class BoneSelectionGestureTest {
 			withKeyHeld(LEFT_AREA, Key.AltLeft) { clickIn(LEFT_AREA, clickPoint) }
 
 			assertEquals(listOf(turn, hip), fixture.overlapRequests.single().third.map { candidate -> candidate.target })
+		}
+
+	/** A circle stroke shows a bone as the brush paints it: the stroke's preview holds it while the selection does not yet. */
+	@Test
+	fun aCircleStrokeShowsTheBoneItPaintsBeforeItCommits() =
+		runComposeUiTest {
+			val fixture = mountGizmoOverlays(boneRigSession())
+			val session = fixture.session
+			fixture.service.deformerCentersByArea[LEFT_AREA] = mapOf(LATTICE_RIG_TURN to floatArrayOf(12f, -12f), hipId to floatArrayOf(100f, 100f))
+			session.beginCircleSelect(LEFT_AREA)
+			waitForIdle()
+
+			pressIn(LEFT_AREA, rigScreenOf(12f, -12f))
+
+			assertEquals(setOf<SelectionTarget>(turn), session.previewSelection.value?.targets, "the stroke shows the bone it painted")
+			assertTrue(session.selection.value.isEmpty, "and commits nothing yet")
+
+			releaseIn(LEFT_AREA)
+
+			assertEquals(setOf<SelectionTarget>(turn), session.selection.value.targets, "the release commits it")
+			assertNull(session.previewSelection.value)
+		}
+
+	/** While bones are posed, where the art's tint is off, the stroke's preview is all that answers the brush. */
+	@Test
+	fun whileBonesArePosedACircleStrokeShowsTheBonesItPaints() =
+		runComposeUiTest {
+			val fixture = mountGizmoOverlays(bonePosingSession())
+			val session = fixture.session
+			fixture.service.deformerCentersByArea[LEFT_AREA] = mapOf(hipId to floatArrayOf(12f, -12f), LATTICE_RIG_HEAD to floatArrayOf(11f, -11f), LATTICE_RIG_TURN to floatArrayOf(100f, 100f))
+			session.beginCircleSelect(LEFT_AREA)
+			waitForIdle()
+
+			pressIn(LEFT_AREA, rigScreenOf(12f, -12f))
+
+			assertEquals(setOf<SelectionTarget>(turn, hip), session.previewSelection.value?.targets, "the bone under the brush joins the posed one, and the lattice beside it does not")
+			assertEquals(setOf<SelectionTarget>(turn), session.selection.value.targets, "with nothing committed yet")
+
+			releaseIn(LEFT_AREA)
+
+			assertEquals(setOf<SelectionTarget>(turn, hip), session.selection.value.targets)
+			assertNull(session.previewSelection.value)
 		}
 
 	@Test

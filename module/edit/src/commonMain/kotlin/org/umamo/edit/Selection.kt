@@ -51,6 +51,18 @@ enum class SelectableKind {
 }
 
 /**
+ * The selection the viewport shows: [stroke] while a circle stroke is painting, with no active item yet, so what the
+ * brush paints lights up plain before the stroke commits, and the committed [selection] otherwise.  The one rule the
+ * art's tint and the lattices' and bones' highlights both follow.
+ *
+ * @param Selection selection The committed object selection.
+ * @param Selection? stroke What an in-flight circle stroke has painted ([SessionToolLatches.previewSelection]), or
+ *   null when no stroke is live.
+ * @return Selection The selection to show.
+ */
+fun shownSelection(selection: Selection, stroke: Selection?): Selection = stroke?.copy(active = null) ?: selection
+
+/**
  * An immutable object-mode selection: the set of selected targets plus the active (primary) one — the
  * last target the user added, which the Properties panel features when several are selected and which
  * anchors the outliner's range select.  The active target is always a member of [targets], or null when

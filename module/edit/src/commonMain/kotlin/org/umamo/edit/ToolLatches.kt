@@ -54,10 +54,10 @@ internal class ToolLatches : SessionToolLatches {
 	/** True while a select drag is held (see [SessionToolLatches.viewportGestureActive]). */
 	override val viewportGestureActive: StateFlow<Boolean> = mutableViewportGestureActive.asStateFlow()
 
-	private val mutablePreviewSelection = MutableStateFlow<Set<DrawableId>?>(null)
+	private val mutablePreviewSelection = MutableStateFlow<Selection?>(null)
 
 	/** The transient circle-stroke preview selection, or null (see [SessionToolLatches.previewSelection]). */
-	override val previewSelection: StateFlow<Set<DrawableId>?> = mutablePreviewSelection.asStateFlow()
+	override val previewSelection: StateFlow<Selection?> = mutablePreviewSelection.asStateFlow()
 
 	private val mutableMeshPreviewSelection = MutableStateFlow<MeshSelection?>(null)
 
@@ -432,10 +432,10 @@ internal class ToolLatches : SessionToolLatches {
 	/**
 	 * Publishes the transient circle-stroke preview selection; pass null to clear it.
 	 *
-	 * @param Set<DrawableId>? drawableIds The drawables currently painted by the stroke, or null.
+	 * @param Selection? selection What the stroke has painted so far, or null.
 	 */
-	override fun setPreviewSelection(drawableIds: Set<DrawableId>?) {
-		mutablePreviewSelection.value = drawableIds
+	override fun setPreviewSelection(selection: Selection?) {
+		mutablePreviewSelection.value = selection
 	}
 
 	/**

@@ -41,6 +41,7 @@ import org.umamo.edit.SelectionOps
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.gestureOwnsAreaPointer
 import org.umamo.edit.shownPendingDeformerForms
+import org.umamo.edit.shownSelection
 import org.umamo.edit.switchOwnerTo
 import org.umamo.render.DecodedImage
 import org.umamo.render.GridColors
@@ -211,28 +212,20 @@ private class SourceArtworkGaps {
  *
  * @param Selection selection The committed object selection.
  * @param EditorMode mode The editor mode.
- * @param Set<DrawableId>? previewSelection An in-flight object circle stroke's painted drawables, or null.
+ * @param Selection? previewSelection What an in-flight object circle stroke has painted, or null.
  * @return Pair<Set<DrawableId>, DrawableId?> The tinted drawables and the active one, or null for none.
  */
-internal fun selectionTintOf(selection: Selection, mode: EditorMode, previewSelection: Set<DrawableId>?): Pair<Set<DrawableId>, DrawableId?> =
-	when {
-		mode != EditorMode.Object -> {
-			emptySet<DrawableId>() to null
-		}
-
-		// An in-flight object circle stroke paints a transient preview; while it is live the tint shows exactly what
-		// the stroke has painted, with no active drawable yet, so drawables light up plain under the brush before the
-		// stroke commits.
-		previewSelection != null -> {
-			previewSelection to null
-		}
-
-		// Otherwise the committed selection's drawables tint, its active (last-selected) drawable apart.  A part or
-		// deformer active target yields no active, so every selected drawable tints plain.
-		else -> {
-			selection.selectedDrawableIds() to (selection.active as? SelectionTarget.Drawable)?.id
-		}
+internal fun selectionTintOf(selection: Selection, mode: EditorMode, previewSelection: Selection?): Pair<Set<DrawableId>, DrawableId?> {
+	if (mode != EditorMode.Object) {
+		return emptySet<DrawableId>() to null
 	}
+
+	// The shown selection's drawables tint, its active (last-selected) drawable apart.  A part or deformer active
+	// target yields no active, and a live stroke has none yet, so every drawable then tints plain.
+	val shown = shownSelection(selection, previewSelection)
+
+	return shown.selectedDrawableIds() to (shown.active as? SelectionTarget.Drawable)?.id
+}
 
 /**
  * Builds a [PuppetViewportBinding] backed by a [PuppetViewportService]: the puppet renders on the engine's own

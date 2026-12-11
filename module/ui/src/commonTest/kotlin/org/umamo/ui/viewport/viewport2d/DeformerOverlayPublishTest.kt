@@ -251,6 +251,32 @@ class DeformerOverlayPublishTest {
 		}
 
 	/**
+	 * A live circle stroke stands in for the selection: the lattices and bones it has painted light as selected, none
+	 * of them active, until the stroke ends.
+	 */
+	@Test
+	fun aLiveCircleStrokeLightsTheLatticesAndBonesItPaints() =
+		runTest {
+			val session = latticeRigSession()
+			val service = publishing(session)
+			val turn = SelectionTarget.Deformer(LATTICE_RIG_TURN)
+			val head = SelectionTarget.Deformer(LATTICE_RIG_HEAD)
+
+			session.setPreviewSelection(Selection(setOf(turn, head), head))
+			runCurrent()
+
+			val painted = assertNotNull(service.pushedDeformerOverlays.last())
+			assertEquals(DeformerRole.Selected, painted.roles[LATTICE_RIG_TURN], "a painted bone")
+			assertEquals(DeformerRole.Selected, painted.roles[LATTICE_RIG_HEAD], "a painted lattice, selected and not active though the brush touched it last")
+			assertEquals(DeformerRole.Idle, painted.roles[LATTICE_RIG_BODY], "what the brush has not reached")
+
+			session.setPreviewSelection(null)
+			runCurrent()
+
+			assertEquals(DeformerRole.Idle, assertNotNull(service.pushedDeformerOverlays.last()).roles[LATTICE_RIG_TURN], "the committed selection again once the stroke ends")
+		}
+
+	/**
 	 * A stub service with the deformer publish running over [session] at the test's sizes, with no pick armed.
 	 *
 	 * @param EditorSession session The session.
