@@ -50,6 +50,12 @@ fun EditorSession.beginMeshOperator(kind: MeshOperatorKind, areaId: String, supp
 		return
 	}
 
+	// A bone still waiting on the move that gives it a length is a single point: a turn or a scale about itself
+	// would move nothing, and the gesture would end as a cancel.  Only a Grab carries that move on.
+	if (latches.meshOperatorAwaitsMove && kind != MeshOperatorKind.Grab) {
+		return
+	}
+
 	latches.latchMeshOperator(kind, areaId, suppressProportional || selection.editsBones, rotatesInDepth = mode.value == EditorMode.Pose)
 }
 

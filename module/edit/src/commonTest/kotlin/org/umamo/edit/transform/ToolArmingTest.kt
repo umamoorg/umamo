@@ -42,4 +42,30 @@ class ToolArmingTest {
 		assertEquals(MeshOperatorKind.Grab, session.activeMeshOperator.value?.kind)
 		session.clearMeshOperator()
 	}
+
+	/** Undo and Redo during a running transform cancel it and walk nothing: the chord answers the hand, not the history. */
+	@Test
+	fun undoAndRedoDuringATransformCancelItAndWalkNothing() {
+		val session = EditorSession(meshModel())
+		session.setMode(EditorMode.Edit)
+		session.setMeshSelection(MeshSelectionOps.replace(session.meshSelection.value, DrawableId("d"), MeshElement.Vertex(0)))
+		session.setMeshSelection(MeshSelectionOps.replace(session.meshSelection.value, DrawableId("d"), MeshElement.Vertex(1)))
+		val cursorBefore = session.historyView.value.cursor
+
+		session.beginMeshOperator(MeshOperatorKind.Grab, "area-test")
+		session.undo()
+
+		assertNull(session.activeMeshOperator.value, "the Grab is cancelled")
+		assertEquals(cursorBefore, session.historyView.value.cursor, "and nothing is undone")
+
+		session.undo()
+		assertEquals(cursorBefore - 1, session.historyView.value.cursor, "with no transform running an undo is an undo")
+
+		session.beginMeshOperator(MeshOperatorKind.Grab, "area-test")
+		assertEquals(MeshOperatorKind.Grab, session.activeMeshOperator.value?.kind, "precondition: the selection the undo left takes a Grab")
+		session.redo()
+
+		assertNull(session.activeMeshOperator.value, "a redo cancels it too")
+		assertEquals(cursorBefore - 1, session.historyView.value.cursor, "and nothing is redone")
+	}
 }

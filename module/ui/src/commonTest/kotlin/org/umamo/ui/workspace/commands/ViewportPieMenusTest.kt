@@ -145,7 +145,11 @@ class ViewportPieMenusTest {
 			listOf(Res.string.pie_insert_key_lattice, Res.string.pie_insert_key_bone, Res.string.pie_insert_key_opacity, Res.string.pie_insert_key_colors, Res.string.pie_insert_key_all),
 			entries.map { entry -> entry.label },
 		)
-		assertTrue(entries.all { entry -> entry.icon == null }, "placeholder icons until the set is drawn")
+		assertEquals(
+			listOf(LocalUmamoIcons.warpDeformer, LocalUmamoIcons.bone, null, null, null),
+			entries.map { entry -> entry.icon },
+			"the two kinds of deformer wear their own glyphs; the rest keep placeholders until theirs are drawn",
+		)
 	}
 
 	@Test

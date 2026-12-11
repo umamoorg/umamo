@@ -21,8 +21,10 @@ import org.umamo.edit.SelectionTarget
 import org.umamo.edit.SnapKind
 import org.umamo.edit.SnapRequest
 import org.umamo.edit.UvMirrorRequest
+import org.umamo.edit.mesh.extrudeBones
 import org.umamo.edit.selectAllMeshElements
 import org.umamo.edit.structure.toggleVisibility
+import org.umamo.edit.transform.beginMeshOperator
 import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
@@ -38,6 +40,7 @@ import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.ui.action.Command
+import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.model.SelectionHandle
 import org.umamo.ui.viewport.CameraController
 import org.umamo.ui.viewport.GridConfig
@@ -56,6 +59,8 @@ import org.umamo.ui.workspace.KeyformSheetSurface
 import org.umamo.ui.workspace.KeyformSheetViews
 import org.umamo.ui.workspace.SpaceKind
 import org.umamo.ui.workspace.ViewportChromeState
+import org.umamo.ui.workspace.operationstrip.OperationStripState
+import org.umamo.ui.workspace.shell.endAwaitedMoveOnCommand
 import org.umamo.ui.workspace.sidebar.AreaSidebarHub
 import org.umamo.ui.workspace.sidebar.SidebarState
 import kotlin.test.Test
@@ -461,6 +466,65 @@ class CommandDispatchTest {
 		setMeshSelection(meshSelection.value.copy(elementsByOwner = mapOf(owner to setOf<MeshElement>(point)), activeElement = ActiveMeshElement(owner, point)))
 
 		return this
+	}
+
+	/**
+	 * A command run while an extruded bone still waits on its move ends the pull first, the bone taken back, so no
+	 * step is recorded over a bone with no length.  The commands a gesture lives with leave it be: its own transform,
+	 * and the window's.  Undo ends it its own way, and takes nothing else back.
+	 */
+	@Test
+	fun aCommandRunDuringAnExtrudesPullEndsThePullFirst() {
+		val turn = SelectionTarget.Deformer(LATTICE_RIG_TURN)
+		val session = EditorSession(latticeRigModelWithBoneChain())
+		session.setSelection(Selection(setOf(turn), turn))
+		session.setMode(EditorMode.Edit)
+		val tail = MeshElement.Vertex(BONE_TAIL_VERTEX)
+		session.setMeshSelection(session.meshSelection.value.copy(elementsByOwner = mapOf(ElementOwner.Bone(LATTICE_RIG_TURN) to setOf<MeshElement>(tail)), activeElement = ActiveMeshElement(ElementOwner.Bone(LATTICE_RIG_TURN), tail)))
+		val registry = CommandRegistry().apply { everyCommandTable(session).forEach { command -> register(command) } }
+		val stopObserving = endAwaitedMoveOnCommand(registry, session)
+		val before = session.model.value
+		val cursorBefore = session.historyView.value.cursor
+
+		assertTrue(session.extrudeBones(viewportArea))
+
+		for (id in listOf("palette.toggle", "mesh.grab")) {
+			assertTrue(registry.invoke(id), "$id runs")
+			assertTrue(session.model.value !== before, "$id leaves the pull as it is")
+			assertNotNull(session.activeMeshOperator.value, "$id leaves the Grab running")
+		}
+
+		assertTrue(registry.invoke("select.all"))
+		assertSame(before, session.model.value, "a selection command ends the pull first, and the bone is taken back")
+		assertNull(session.activeMeshOperator.value)
+
+		val cursorWithSelection = session.historyView.value.cursor
+		assertTrue(session.extrudeBones(viewportArea))
+		assertTrue(registry.invoke("edit.undo"))
+		assertSame(before, session.model.value, "Undo takes the bone back")
+		assertEquals(cursorWithSelection, session.historyView.value.cursor, "and nothing else")
+		assertTrue(cursorWithSelection >= cursorBefore)
+
+		stopObserving()
+		assertTrue(session.extrudeBones(viewportArea))
+		assertTrue(registry.invoke("select.all"))
+		assertTrue(session.model.value !== before, "with nothing observing, the step is recorded over the bone")
+	}
+
+	/** Undo applies while a transform runs, even with nothing behind it to undo, since there it cancels the transform. */
+	@Test
+	fun undoAppliesWhileATransformRunsAndCancelsIt() {
+		val session = session(EditorMode.Edit).withFirstPointActive()
+		session.historyLimit = 1
+		assertFalse(session.canUndo.value, "precondition: nothing to undo")
+		val undo = historyCommands(session, SessionAvailability(session), OperationStripState()).first { command -> command.id == "edit.undo" }
+		assertFalse(undo.isAvailable(), "with nothing to undo and nothing running")
+
+		session.beginMeshOperator(MeshOperatorKind.Grab, viewportArea)
+		assertTrue(undo.isAvailable(), "a running Grab is something for Undo to cancel")
+
+		undo.handler.run(null)
+		assertNull(session.activeMeshOperator.value, "and it cancels it")
 	}
 
 	/**

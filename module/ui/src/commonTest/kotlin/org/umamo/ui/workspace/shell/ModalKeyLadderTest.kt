@@ -951,6 +951,20 @@ class ModalKeyLadderTest {
 		}
 	}
 
+	/** An X or a Z with a modifier held is some other chord's, Undo's and Redo's among them: it passes on and locks nothing. */
+	@Test
+	fun xAndZWithAModifierPassOnAndLockNothing() {
+		for ((family, session) in latchedOperatorFamilies()) {
+			val state = ShellModalState(editorSession = session)
+
+			assertFalse(press(Key.Z, state, primaryModifier = true), "$family: the primary modifier's Z passes on")
+			assertFalse(press(Key.Z, state, primaryModifier = true, shift = true), "$family: so does Redo's chord")
+			assertFalse(press(Key.X, state, shift = true), "$family: and Shift+X")
+			assertFalse(press(Key.X, state, alt = true), "$family: and Alt+X")
+			assertNull(session.axisConstraint.value, "$family: none of them locks an axis")
+		}
+	}
+
 	/** A bare T cycles the depth surface during a Pose Rotate and nowhere else; everywhere else it reaches the keymap. */
 	@Test
 	fun tCyclesTheDepthSurfaceOnlyDuringAPoseRotate() {

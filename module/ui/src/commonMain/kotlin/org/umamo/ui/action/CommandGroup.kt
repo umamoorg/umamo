@@ -96,6 +96,25 @@ enum class CommandTable(val keymapCategory: KeymapCategory) : CommandGroup {
 	;
 
 	override val parent: CommandGroup? get() = null
+
+	/**
+	 * Whether the table's commands leave alone an edit that is still waiting on the move that finishes it: a bone being
+	 * extruded, which has no length until its tail is pulled out.  A command of any other table ends that edit first,
+	 * with nothing left of it, so no step is ever recorded over a bone with no length.
+	 *
+	 * Every table is placed here by name, so a new one has to be.
+	 */
+	val leavesAwaitedMove: Boolean
+		get() =
+			when (this) {
+				// The move itself, and the commands that end it their own way.
+				Transform, History -> true
+
+				// The window, the view, and what a viewport shows: nothing of the document.
+				Chrome, Log, Overlay, Sidebar, Update, View, ViewportChrome, Workspace -> true
+
+				Add, Atlas, Bone, Display, Document, File, Keyform, Lattice, MeshGeneration, Mode, Object, Parameter, Proportional, Relation, Select, Snap, Structure, Topology, Uv -> false
+			}
 }
 
 /**

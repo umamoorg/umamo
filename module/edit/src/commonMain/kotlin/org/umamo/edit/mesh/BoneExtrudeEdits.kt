@@ -1,6 +1,7 @@
 package org.umamo.edit.mesh
 
 import org.umamo.edit.ActiveMeshElement
+import org.umamo.edit.AwaitedMove
 import org.umamo.edit.BONE_HEAD_VERTEX
 import org.umamo.edit.BONE_TAIL_VERTEX
 import org.umamo.edit.EditorMode
@@ -113,8 +114,9 @@ private fun PuppetModel.sharesSelectedJoint(bone: Deformer.Rotation, restPivot: 
 /**
  * Extrudes a bone from each selected point of the Edit session's bones ([withBonesExtruded]) as one undo step, and
  * latches a Grab of the new tails in [areaId] so the pointer pulls them out.  The new bones join the session and the
- * object selection, their tails alone are selected, and the last one is active.  If the Grab ends with no move
- * recorded, cancelled or confirmed where it began, the step is taken back and no bone is left.
+ * object selection, their tails alone are selected, and the last one is active.  The Grab's move lands on the same
+ * step, so an extrude is one undo.  If the Grab ends with no move recorded, cancelled or confirmed where it began, the
+ * step is taken back and no bone is left.
  *
  * @param String areaId The viewport area whose overlay drives the Grab.
  * @return Boolean True when bones were extruded.
@@ -147,7 +149,7 @@ fun EditorSession.extrudeBones(areaId: String): Boolean {
 			),
 	)
 	// Proportional weights have nothing to act on over bones; the latch says so as the duplicate's does.
-	latches.latchMeshOperator(MeshOperatorKind.Grab, areaId, suppressProportional = true, onUnmoved = { revokeStep(change) })
+	latches.latchMeshOperator(MeshOperatorKind.Grab, areaId, suppressProportional = true, awaits = AwaitedMove(change) { revokeStep(change) })
 
 	return true
 }

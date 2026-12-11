@@ -3,6 +3,7 @@ package org.umamo.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.umamo.edit.change.Change
 import org.umamo.runtime.model.DrawableId
 
 /**
@@ -93,18 +94,20 @@ internal class ToolLatches : SessionToolLatches {
 		private set
 
 	/**
-	 * What to do if the running mesh operator ends with no step recorded since it latched, or null when nothing rides on
-	 * it.  A gesture that finishes an edit begun just before it (an extrude's move) sets this: with no move recorded
-	 * the edit came to nothing, and is taken back.  Reset whenever a step is recorded or the operator ends.
+	 * The edit the running mesh operator's move finishes, or null when nothing rides on the operator.  With no move
+	 * recorded the edit came to nothing, and is taken back.  Reset whenever a step is recorded or the operator ends.
 	 */
-	private var unmovedMeshOperatorEnd: (() -> Unit)? = null
+	private var awaitedMove: AwaitedMove? = null
 
 	/** Whether the running mesh operator finishes an edit that is taken back if the operator records nothing. */
-	val meshOperatorAwaitsMove: Boolean get() = unmovedMeshOperatorEnd != null
+	val meshOperatorAwaitsMove: Boolean get() = awaitedMove != null
+
+	/** The change of the step the running mesh operator's move lands on, or null (see [meshOperatorAwaitsMove]). */
+	val awaitedMoveChange: Change? get() = awaitedMove?.change
 
 	/** Marks a step as recorded: whatever the running mesh operator was waiting on has landed, or is the history's now. */
 	fun stepRecorded() {
-		unmovedMeshOperatorEnd = null
+		awaitedMove = null
 	}
 
 	/**
@@ -126,8 +129,8 @@ internal class ToolLatches : SessionToolLatches {
 		clearViewportGesture: Boolean = false,
 	) {
 		// Taken before anything clears, so what it runs sees the latches already down and cannot run twice.
-		val unmovedEnd = unmovedMeshOperatorEnd
-		unmovedMeshOperatorEnd = null
+		val unmoved = awaitedMove
+		awaitedMove = null
 		mutableActiveMeshOperator.value = null
 		activeMeshOperatorSuppressesProportional = false
 		activeMeshOperatorRotatesInDepth = false
@@ -147,7 +150,7 @@ internal class ToolLatches : SessionToolLatches {
 			mutableViewportGestureActive.value = false
 		}
 
-		unmovedEnd?.invoke()
+		unmoved?.takeBack?.invoke()
 	}
 
 	/**
@@ -160,24 +163,24 @@ internal class ToolLatches : SessionToolLatches {
 	 * @param String areaId The initiating viewport's area id (only its overlay drives the gesture).
 	 * @param Boolean suppressProportional True to ignore proportional editing for this gesture.
 	 * @param Boolean rotatesInDepth True when a Rotate may turn about X or Z (Pose mode); ignored for the others.
-	 * @param Function? onUnmoved What to do if the operator ends with no step recorded since this latch, or null when
-	 *   nothing rides on it (see [meshOperatorAwaitsMove]).
+	 * @param AwaitedMove? awaits The edit this operator's move finishes, or null when nothing rides on it (see
+	 *   [meshOperatorAwaitsMove]).
 	 */
 	fun latchMeshOperator(
 		kind: MeshOperatorKind,
 		areaId: String,
 		suppressProportional: Boolean,
 		rotatesInDepth: Boolean = false,
-		onUnmoved: (() -> Unit)? = null,
+		awaits: AwaitedMove? = null,
 	) {
-		// Another mesh operator latched while one runs (G, then R) carries the same gesture on, so what that gesture
-		// was waiting on waits on this one.
-		val carried = unmovedMeshOperatorEnd.takeIf { mutableActiveMeshOperator.value != null }
-		unmovedMeshOperatorEnd = null
+		// Another mesh operator latched while one runs carries the same gesture on, so what that gesture was waiting
+		// on waits on this one.
+		val carried = awaitedMove.takeIf { mutableActiveMeshOperator.value != null }
+		awaitedMove = null
 		clearTransient(clearZoomRegion = true, clearAxisConstraint = true)
 		activeMeshOperatorSuppressesProportional = suppressProportional
 		activeMeshOperatorRotatesInDepth = rotatesInDepth && kind == MeshOperatorKind.Rotate
-		unmovedMeshOperatorEnd = onUnmoved ?: carried
+		awaitedMove = awaits ?: carried
 		mutableActiveMeshOperator.value = ActiveOperator(kind, areaId)
 	}
 
@@ -186,13 +189,13 @@ internal class ToolLatches : SessionToolLatches {
 	 * here with what it was waiting on never recorded takes that edit back ([meshOperatorAwaitsMove]).
 	 */
 	override fun clearMeshOperator() {
-		val unmovedEnd = unmovedMeshOperatorEnd
-		unmovedMeshOperatorEnd = null
+		val unmoved = awaitedMove
+		awaitedMove = null
 		mutableActiveMeshOperator.value = null
 		mutableAxisConstraint.value = null
 		activeMeshOperatorSuppressesProportional = false
 		activeMeshOperatorRotatesInDepth = false
-		unmovedEnd?.invoke()
+		unmoved?.takeBack?.invoke()
 	}
 
 	/**
@@ -472,3 +475,13 @@ internal class ToolLatches : SessionToolLatches {
 		mutablePendingParameterChoice.value = null
 	}
 }
+
+/**
+ * An edit that a mesh operator's move finishes: the step that began it, which the move lands on, and the way to take
+ * that step back when the operator ends with no move.  An extrude is one: its new bone has no length until the Grab
+ * latched with it pulls the tail out.
+ *
+ * @property Change change The change of the step that began the edit.
+ * @property Function takeBack Takes that step back.
+ */
+internal class AwaitedMove(val change: Change, val takeBack: () -> Unit)

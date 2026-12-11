@@ -110,6 +110,10 @@ class EditorSession private constructor(
 	// never pair an operation with some other step's base.
 	private var lastBaseSnapshot: EditorSnapshot? = null
 
+	// The record the last push took off the strip.  Taking that push back leaves the step before it the newest again,
+	// so its strip comes back with it.
+	private var recordBeforeLastPush: AdjustableOperation? = null
+
 	private val mutableAdjustableOperation = MutableStateFlow<AdjustableOperation?>(null)
 
 	/**
@@ -275,6 +279,7 @@ class EditorSession private constructor(
 	 * @param Change change The change that produced it.
 	 */
 	private fun pushStep(snapshot: EditorSnapshot, change: Change) {
+		recordBeforeLastPush = mutableAdjustableOperation.value
 		mutableAdjustableOperation.value = null
 		lastBaseSnapshot = history.current
 		history.push(snapshot, change)
@@ -290,7 +295,37 @@ class EditorSession private constructor(
 	 * @return Boolean True when the step was taken back.
 	 */
 	internal fun revokeStep(change: Change): Boolean {
+		val earlier = recordBeforeLastPush
 		restore(history.dropTop(change) ?: return false)
+		recordBeforeLastPush = null
+		// The strip of the step that is the newest again, when the revoked step was pushed straight over it.
+		mutableAdjustableOperation.value = earlier?.takeIf { record -> record.change === history.currentChange }
+
+		return true
+	}
+
+	/**
+	 * Lands [model] on the step a running mesh operator's move finishes ([ToolLatches.meshOperatorAwaitsMove]), in
+	 * place of a step of its own, so the edit and the move that completes it are one undo.  The step as it was pushed
+	 * becomes the base the operation strip registers against: a rerun moves from where the edit left things.
+	 *
+	 * @param PuppetModel model The model with the move made.
+	 * @return Boolean True when the model landed on that step.  False, with nothing changed, when no operator awaits a
+	 *   move, the move changed nothing, or that step is no longer the live one.
+	 */
+	internal fun landAwaitedMove(model: PuppetModel): Boolean {
+		val change = latches.awaitedMoveChange ?: return false
+		val pushed = history.current
+
+		if (model === mutableModel.value || history.currentChange !== change || !history.amendTop(snapshot(model = model), change)) {
+			return false
+		}
+
+		lastBaseSnapshot = pushed
+		mutableModel.value = model
+		latches.stepRecorded()
+		refreshFlags()
+		mutableChanges.tryEmit(change)
 
 		return true
 	}
@@ -302,7 +337,7 @@ class EditorSession private constructor(
 	 *
 	 * @return Boolean True when such an operator was ended.
 	 */
-	private fun endUnmovedMeshOperator(): Boolean {
+	fun endUnmovedMeshOperator(): Boolean {
 		if (!latches.meshOperatorAwaitsMove) {
 			return false
 		}
@@ -611,7 +646,7 @@ class EditorSession private constructor(
 	 * @param ChannelValue value The value typed.
 	 */
 	fun setPendingChannelEdit(target: KeyableTarget, value: ChannelValue) {
-		mutablePendingChannelEdits.value = mutablePendingChannelEdits.value + (target to value)
+		mutablePendingChannelEdits.value += (target to value)
 	}
 
 	/**
@@ -1015,17 +1050,34 @@ class EditorSession private constructor(
 		)
 
 	/**
+	 * Cancels the modal transform that is running, if one is: what Undo and Redo do in place of walking the history
+	 * under a hand that is mid-gesture.  An edit still waiting on that transform's move is taken back whole with it,
+	 * where an undo of it would keep a redo of an edit that made nothing.
+	 *
+	 * @return Boolean True when a transform was running.
+	 */
+	private fun cancelRunningOperator(): Boolean {
+		if (latches.activeOperator == null) {
+			return false
+		}
+
+		latches.clearActiveOperator()
+
+		return true
+	}
+
+	/**
 	 * Steps back one undo level, republishing the model and selection.  No-op when nothing to undo, and while
 	 * a select drag is held ([viewportGestureActive]): the drag lands or is abandoned first (Blender parity),
-	 * rather than landing on top of the restored state and wiping redo.
+	 * rather than landing on top of the restored state and wiping redo.  While a modal transform runs it cancels
+	 * that transform and undoes nothing else.
 	 */
 	fun undo() {
 		if (latches.viewportGestureActive.value) {
 			return
 		}
 
-		// An edit still waiting on its move is taken back whole: undoing it would keep a redo of an edit that made nothing.
-		if (endUnmovedMeshOperator()) {
+		if (cancelRunningOperator()) {
 			return
 		}
 
@@ -1034,14 +1086,18 @@ class EditorSession private constructor(
 
 	/**
 	 * Steps forward one redo level, republishing the model and selection.  No-op when nothing to redo, and
-	 * while a select drag is held (see [undo]).
+	 * while a select drag is held (see [undo]).  While a modal transform runs it cancels that transform, as [undo]
+	 * does.
 	 */
 	fun redo() {
 		if (latches.viewportGestureActive.value) {
 			return
 		}
 
-		endUnmovedMeshOperator()
+		if (cancelRunningOperator()) {
+			return
+		}
+
 		restore(history.redo() ?: return)
 	}
 

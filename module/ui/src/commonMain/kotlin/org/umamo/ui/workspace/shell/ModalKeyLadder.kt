@@ -224,13 +224,14 @@ internal fun handleModalKeyLadder(stroke: ShellKeyStroke, state: ShellModalState
 			// during a Pose-mode Rotate the axis it turns about in depth.  This has to live in the
 			// ladder: the modal operator swallows pointer input in the overlay and every other key
 			// here, so the keymap never sees these presses.  The session no-ops for any other Rotate
-			// (only the view axis - nothing to lock).
-			stroke.isDown && stroke.key == Key.X && editorSession?.activeOperator != null -> {
+			// (only the view axis - nothing to lock).  The bare key alone: with a modifier held it is some
+			// other chord's, Undo's among them, and passes on to the keymap.
+			stroke.isDown && stroke.key == Key.X && !stroke.hasModifier && editorSession?.activeOperator != null -> {
 				editorSession.toggleAxisConstraint(TransformAxisConstraint.AxisX)
 				true
 			}
 
-			stroke.isDown && stroke.key == Key.Z && editorSession?.activeOperator != null -> {
+			stroke.isDown && stroke.key == Key.Z && !stroke.hasModifier && editorSession?.activeOperator != null -> {
 				editorSession.toggleAxisConstraint(TransformAxisConstraint.AxisZ)
 				true
 			}
