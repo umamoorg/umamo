@@ -234,6 +234,24 @@ class DrawableWorldTransformTest {
 		assertTrue(transform.editable, "a neutral pose is editable")
 	}
 
+	/** A drawable a running Object-mode gesture moves is measured where the gesture has it, which the model does not say yet. */
+	@Test
+	fun aDrawableAGestureIsMovingIsMeasuredWhereTheGestureHasIt() {
+		val puppet = model()
+		val neutral = puppet.parameters.associate { it.id to it.default }
+		val dragged = ShownPlacement(neutral, drawableWorld = mapOf(drawableId to floatArrayOf(300f, 0f, 320f, 0f, 320f, 40f, 300f, 40f)))
+
+		val transform = drawableWorldTransform(puppet, dragged, drawableId, EditorMode.Object)!!
+		assertEquals(310f, transform.bounds.centerX)
+		assertEquals(20f, transform.bounds.centerY)
+		assertEquals(20f, transform.bounds.width)
+		assertEquals(40f, transform.bounds.height)
+		assertTrue(transform.editable, "the gate is the same one: Object mode at a neutral pose")
+
+		val other = ShownPlacement(neutral, drawableWorld = mapOf(DrawableId("another") to floatArrayOf(300f, 0f, 320f, 40f)))
+		assertEquals(100f, drawableWorldTransform(puppet, other, drawableId, EditorMode.Object)!!.bounds.width, "a gesture moving some other drawable changes nothing here")
+	}
+
 	@Test
 	fun editingIsRefusedWhileTheRigIsPosed() {
 		val puppet = model()

@@ -64,9 +64,9 @@ private fun rememberHeldForms(session: EditorSession?): DeformerFormOverrides {
 
 /**
  * Where the viewport shows the rig ([ShownPlacement]): the shown pose ([rememberShownPose]), the session's unkeyed
- * forms, and the forms a running viewport gesture previews.  What every Transform row measures its item at, so its
- * numbers follow a scrub, an unkeyed pose, and a drag of a warp or a bone as the viewport does.  Remembered, so the
- * instance changes only when one of the three does.
+ * forms, the forms a running viewport gesture previews, and the drawables an Object-mode gesture moves whole.  What
+ * every Transform row measures its item at, so its numbers follow a scrub, an unkeyed pose, and a drag of art, a
+ * warp, or a bone as the viewport does.  Remembered, so the instance changes only when one of the four does.
  *
  * @param EditorSession? session The open document's session, or null with none.
  * @param PuppetModel puppet The model, whose parameters supply the rest pose.
@@ -77,8 +77,9 @@ internal fun rememberShownPlacement(session: EditorSession?, puppet: PuppetModel
 	val pose = rememberShownPose(session, puppet)
 	val heldForms = rememberHeldForms(session)
 	val previewForms = LocalLiveParams.current?.observedFormPreview ?: DeformerFormOverrides.Empty
+	val drawableWorld = LocalLiveParams.current?.observedDrawablePreview ?: emptyMap()
 
-	return remember(pose, heldForms, previewForms) { ShownPlacement(pose, heldForms, previewForms) }
+	return remember(pose, heldForms, previewForms, drawableWorld) { ShownPlacement(pose, heldForms, previewForms, drawableWorld) }
 }
 
 /**

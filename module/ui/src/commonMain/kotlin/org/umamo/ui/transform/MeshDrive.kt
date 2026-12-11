@@ -128,6 +128,8 @@ internal class MeshDriveRequest(
  * @property Map<DeformerId, LatticeDepth> latticeDepth Each moving lattice's new depth, beside [latticeWorld].
  * @property Map<DeformerId, FloatArray> boneWorld Each moving bone's new head, then tail, in world space, interleaved
  *   x, z, in capture order; they land through [boneRestEdit].
+ * @property Map<DrawableId, FloatArray> meshWorld Each moving mesh's points in world space as the drive has them,
+ *   interleaved x, z: the shapes [preview] holds brought back to rest, for display code that measures them.
  */
 internal class MeshDriveResult(
 	val preview: Map<DrawableId, MeshRestPositions>,
@@ -137,6 +139,7 @@ internal class MeshDriveResult(
 	val latticeForms: Map<DeformerId, WarpLatticeForm> = emptyMap(),
 	val latticeDepth: Map<DeformerId, LatticeDepth> = emptyMap(),
 	val boneWorld: Map<DeformerId, FloatArray> = emptyMap(),
+	val meshWorld: Map<DrawableId, FloatArray> = emptyMap(),
 ) {
 	/**
 	 * This result with its meshes folded onto [model] instead of the request's base: what a confirm lands over the
@@ -145,7 +148,7 @@ internal class MeshDriveResult(
 	 * @param PuppetModel model The model to fold onto.
 	 * @return MeshDriveResult The refolded result.
 	 */
-	fun foldedOnto(model: PuppetModel): MeshDriveResult = MeshDriveResult(preview, latticeWorld, model.withMeshPositions(preview), latticeMoved, latticeForms, latticeDepth, boneWorld)
+	fun foldedOnto(model: PuppetModel): MeshDriveResult = MeshDriveResult(preview, latticeWorld, model.withMeshPositions(preview), latticeMoved, latticeForms, latticeDepth, boneWorld, meshWorld)
 }
 
 /**
@@ -209,8 +212,9 @@ internal sealed interface MeshJobOutcome {
 	 *
 	 * @property DrawableId drawableId The drawable.
 	 * @property MeshRestPositions rest Its new canvas mesh and base.
+	 * @property FloatArray world Its points in world space as the drive moved them, interleaved x, z.
 	 */
-	class Rest(val drawableId: DrawableId, val rest: MeshRestPositions) : MeshJobOutcome
+	class Rest(val drawableId: DrawableId, val rest: MeshRestPositions, val world: FloatArray) : MeshJobOutcome
 
 	/**
 	 * A lattice's moved points.
@@ -297,7 +301,7 @@ internal fun OwnerWorldGeometry.outcomeOf(
 	transformedDepth: LatticeDepth? = null,
 ): MeshJobOutcome =
 	when (this) {
-		is DrawableWorldGeometry -> MeshJobOutcome.Rest(drawableId, worldToRest(transformedWorld, moved))
+		is DrawableWorldGeometry -> MeshJobOutcome.Rest(drawableId, worldToRest(transformedWorld, moved), transformedWorld)
 		is LatticeWorldGeometry -> MeshJobOutcome.Lattice(deformerId, transformedWorld, transformedDepth ?: depth)
 		is BoneWorldGeometry -> MeshJobOutcome.Bone(boneId, transformedWorld)
 	}
@@ -342,11 +346,13 @@ internal fun foldDrive(
 	val latticeWorld = LinkedHashMap<DeformerId, FloatArray>()
 	val latticeDepth = LinkedHashMap<DeformerId, LatticeDepth>()
 	val boneWorld = LinkedHashMap<DeformerId, FloatArray>()
+	val meshWorld = LinkedHashMap<DrawableId, FloatArray>(outcomes.size)
 
 	for (outcome in outcomes) {
 		when (outcome) {
 			is MeshJobOutcome.Rest -> {
 				preview[outcome.drawableId] = outcome.rest
+				meshWorld[outcome.drawableId] = outcome.world
 			}
 
 			is MeshJobOutcome.Lattice -> {
@@ -366,7 +372,7 @@ internal fun foldDrive(
 			is ElementEditStage.Posed -> posedLatticeForms(baseModel, stage, latticeWorld, latticeMoved, latticeDepth)
 		}
 
-	return MeshDriveResult(preview, latticeWorld, baseModel.withMeshPositions(preview), latticeMoved, latticeForms, latticeDepth, boneWorld)
+	return MeshDriveResult(preview, latticeWorld, baseModel.withMeshPositions(preview), latticeMoved, latticeForms, latticeDepth, boneWorld, meshWorld)
 }
 
 /**

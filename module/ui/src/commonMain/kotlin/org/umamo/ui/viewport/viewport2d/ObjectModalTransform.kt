@@ -18,6 +18,7 @@ import org.umamo.render.eval.BonePose
 import org.umamo.runtime.eval.poseValueLookup
 import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
+import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationPivotForm
@@ -87,12 +88,14 @@ internal class ObjectGesture(
  * @param EditorSession session The session owning the model, the object selection, and the operator latch.
  * @param Function pushPreview Pushes a folded preview model to the renderer.
  * @param Function pushPosePreview Publishes the moving deformers' forms to the renderer (empty for none).
+ * @param Function pushDrawablePreview Publishes the moving drawables' world points to the panels that measure them.
  */
 internal class ObjectModalTransform(
 	private val areaId: String,
 	private val session: EditorSession,
 	private val pushPreview: (PuppetModel) -> Unit,
 	private val pushPosePreview: (DeformerFormOverrides) -> Unit = {},
+	private val pushDrawablePreview: (Map<DrawableId, FloatArray>) -> Unit = {},
 ) : ModalTransformTarget {
 	/**
 	 * The per-area modal-gesture bookkeeping (last pointer, capture + preview, gesture origin, cursor wrap,
@@ -341,6 +344,8 @@ internal class ObjectModalTransform(
 		if (mesh.preview.isNotEmpty()) {
 			val current = session.model.value
 			pushPreview(if (request.mesh.baseModel === current) mesh.folded else current.withMeshPositions(mesh.preview))
+			// The pushed model reaches the renderer alone, so the panels are told where the drawables are apart.
+			pushDrawablePreview(mesh.meshWorld)
 		}
 
 		posedPivots = result.bonePivots

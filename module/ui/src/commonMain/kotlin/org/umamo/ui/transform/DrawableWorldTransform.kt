@@ -97,6 +97,9 @@ internal fun drawableWorldTransform(model: PuppetModel, shown: ShownPlacement, i
 		return null
 	}
 
+	// A drawable a running Object-mode gesture moves is where the gesture has it, which the model does not say yet.
+	shown.drawableWorld[id]?.let { world -> return ItemWorldTransform(meshBounds(world), editable = writesWholeObjects(model, shown, mode, drawable.parentDeformerId)) }
+
 	val captured = captureDrawableWorld(model, pose, id, shown.forms)
 
 	if (captured == null) {
