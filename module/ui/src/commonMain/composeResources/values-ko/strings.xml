@@ -747,7 +747,6 @@
 	<string name="notice_edit_no_editable_geometry">선택한 모든 드로어블이 상위 항목에 숨겨져 있어 편집할 수 없습니다.</string>
 	<string name="notice_edit_warp_has_no_lattice">이 워프 디포머에는 편집할 래티스가 없습니다.</string>
 	<string name="notice_edit_warp_hidden_at_rest">이 워프 디포머는 기본 포즈에서 그려지지 않으므로 래티스를 편집할 수 없습니다.</string>
-	<string name="notice_edit_lattice_topology_fixed">래티스의 포인트는 이동할 수 있지만 추가, 병합, 연결은 할 수 없습니다. 대신 행과 열을 변경하세요.</string>
 	<string name="notice_edit_lattice_children_moved">모양을 바꾼 래티스가 그 아래의 오브젝트 %1$d개에서 접히거나 무너져, 해당 아트가 이동했습니다.</string>
 	<string name="notice_lattice_resampled">래티스를 근사치로 다시 구성했으므로 움직임이 약간 다를 수 있습니다. 확인한 뒤 필요하면 조정하세요.</string>
 	<string name="notice_lattice_resampled_children_moved">래티스를 근사치로 다시 구성했으므로 움직임이 약간 다를 수 있습니다. 그 아래의 오브젝트 %1$d개는 제 위치를 유지하지 못해 해당 아트가 이동했습니다.</string>

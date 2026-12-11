@@ -197,10 +197,13 @@ class BoneEditEntryTest {
 		session.clearMeshOperator()
 		session.beginMeshOperator(MeshOperatorKind.VertexSlide, "area")
 		assertNull(session.activeMeshOperator.value, "a slide does not")
-		assertEquals("notice.edit.boneTopologyFixed", session.notice.value?.messageKey)
+		assertNull(session.notice.value, "and says nothing: Vertex Slide is unavailable over bones")
 	}
 
-	/** A bone's two points cannot be merged or connected; it is added to by an extrude or a whole-bone duplicate. */
+	/**
+	 * A bone's two points cannot be merged or connected; it is added to by an extrude or a whole-bone duplicate.  The
+	 * commands are unavailable there, so an edit run all the same says nothing.
+	 */
 	@Test
 	fun topologyCommandsRefuseOnABone() {
 		val session = tabInto(listOf(bone(spine)))
@@ -217,7 +220,7 @@ class BoneEditEntryTest {
 			command(session)
 
 			assertSame(before, session.model.value, "the bone keeps its two points")
-			assertEquals("notice.edit.boneTopologyFixed", session.notice.value?.messageKey)
+			assertNull(session.notice.value, "with no notice")
 		}
 	}
 

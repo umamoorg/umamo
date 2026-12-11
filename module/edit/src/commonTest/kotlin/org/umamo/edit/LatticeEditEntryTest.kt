@@ -206,7 +206,7 @@ class LatticeEditEntryTest {
 			command(session)
 
 			assertSame(before, session.model.value, "the lattice keeps its grid")
-			assertEquals("notice.edit.latticeTopologyFixed", session.notice.value?.messageKey)
+			assertNull(session.notice.value, "with no notice: the commands are unavailable over a lattice")
 		}
 	}
 

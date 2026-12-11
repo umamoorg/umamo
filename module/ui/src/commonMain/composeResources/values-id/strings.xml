@@ -783,7 +783,6 @@
 	<string name="notice_edit_no_editable_geometry">Tidak ada yang dapat diedit: setiap drawable terpilih disembunyikan oleh induknya.</string>
 	<string name="notice_edit_warp_has_no_lattice">Deformer warp ini tidak memiliki lattice untuk diedit.</string>
 	<string name="notice_edit_warp_hidden_at_rest">Deformer warp ini tidak digambar pada pose bawaan, sehingga lattice tidak dapat diedit.</string>
-	<string name="notice_edit_lattice_topology_fixed">Titik lattice dapat dipindahkan, tetapi tidak dapat ditambah, digabungkan, atau dihubungkan. Ubah jumlah baris dan kolomnya sebagai gantinya.</string>
 	<string name="notice_edit_lattice_children_moved">Lattice yang dibentuk ulang terlipat atau runtuh pada %1$d objek di bawahnya, sehingga art objek tersebut berpindah.</string>
 	<string name="notice_lattice_resampled">Lattice dibangun ulang dengan bentuk yang sangat mendekati aslinya, sehingga gerakannya mungkin sedikit berbeda. Periksa dan sesuaikan bila perlu.</string>
 	<string name="notice_lattice_resampled_children_moved">Lattice dibangun ulang dengan bentuk yang sangat mendekati aslinya, sehingga gerakannya mungkin sedikit berbeda. %1$d objek di bawahnya tidak dapat mempertahankan posisinya, sehingga art objek tersebut berpindah.</string>

@@ -368,11 +368,12 @@ class CommandDispatchTest {
 	}
 
 	/**
-	 * Shift+D over points that cannot be copied, half a bone or a lattice's, refuses with its notice and grabs nothing:
-	 * with no copies to pull away, a Grab there would move the points themselves.
+	 * Shift+D that copies nothing grabs nothing: with no copies to pull away, a Grab there would move the points
+	 * themselves.  Half a bone says why.  A lattice's points are never copied, so the command is unavailable there and,
+	 * run all the same, says nothing.
 	 */
 	@Test
-	fun aRefusedDuplicateGrabsNothing() {
+	fun aDuplicateThatCopiesNothingGrabsNothing() {
 		val overViewport = routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D))
 		val turn = SelectionTarget.Deformer(LATTICE_RIG_TURN)
 		val bones = EditorSession(latticeRigModelWithBoneChain())
@@ -386,7 +387,7 @@ class CommandDispatchTest {
 		assertTrue(lattices.meshSelection.value.editsLattices)
 		lattices.selectAllMeshElements()
 
-		for ((session, notice) in listOf(bones to "notice.edit.boneDuplicateNeedsWhole", lattices to "notice.edit.latticeTopologyFixed")) {
+		for ((session, notice) in listOf(bones to "notice.edit.boneDuplicateNeedsWhole", lattices to null)) {
 			val before = session.model.value
 
 			topologyCommands(session, overViewport, SessionAvailability(session)).run("mesh.duplicate")
@@ -395,6 +396,71 @@ class CommandDispatchTest {
 			assertSame(before, session.model.value, "nothing was copied")
 			assertNull(session.activeMeshOperator.value, "so there is nothing to grab")
 		}
+	}
+
+	/**
+	 * An Edit session offers the topology commands its elements allow and no other, so none has to explain a refusal:
+	 * a mesh's are all but Extrude and Subdivide Lattice, a lattice's are Vertex Slide and Subdivide Lattice, and a
+	 * bone's are Duplicate and Extrude.
+	 */
+	@Test
+	fun anEditSessionOffersOnlyTheTopologyCommandsItsElementsAllow() {
+		val mesh = session(EditorMode.Edit).withFirstPointActive()
+		val lattice = latticeRigSession(listOf(SelectionTarget.Deformer(LATTICE_RIG_BODY)))
+		lattice.setMode(EditorMode.Edit)
+		lattice.withFirstPointActive()
+		val turn = SelectionTarget.Deformer(LATTICE_RIG_TURN)
+		val bone = EditorSession(latticeRigModelWithBoneChain())
+		bone.setSelection(Selection(setOf(turn), turn))
+		bone.setMode(EditorMode.Edit)
+		bone.withFirstPointActive()
+		val merge = setOf("mesh.merge", "mesh.merge.atCenter", "mesh.merge.atFirst", "mesh.merge.atLast")
+
+		assertEquals(merge + setOf("mesh.duplicate", "mesh.rip", "mesh.connect", "mesh.vertexSlide"), availableTopologyCommands(mesh), "over a mesh")
+		assertEquals(setOf("mesh.vertexSlide", "lattice.subdivide"), availableTopologyCommands(lattice), "over a lattice")
+		assertEquals(setOf("mesh.duplicate", "mesh.extrude"), availableTopologyCommands(bone), "over bones")
+	}
+
+	/**
+	 * Outside Edit mode the session's elements decide nothing: Duplicate copies whole objects in Object mode, and Vertex
+	 * Slide still slides a posed lattice's point.
+	 */
+	@Test
+	fun outsideEditModeDuplicateAndVertexSlideKeepTheirReach() {
+		assertEquals(setOf("mesh.duplicate"), availableTopologyCommands(session(EditorMode.Object)), "in Object mode")
+
+		val posed = latticeRigSession(listOf(SelectionTarget.Deformer(LATTICE_RIG_BODY)))
+		posed.setMode(EditorMode.Pose)
+		assertEquals(EditorMode.Pose, posed.mode.value)
+		posed.withFirstPointActive()
+
+		assertEquals(setOf("mesh.duplicate", "mesh.vertexSlide"), availableTopologyCommands(posed), "over a posed lattice")
+	}
+
+	/**
+	 * The ids of the topology and lattice commands that apply to [session] now.
+	 *
+	 * @param EditorSession session The session.
+	 * @return Set<String> The available commands' ids.
+	 */
+	private fun availableTopologyCommands(session: EditorSession): Set<String> {
+		val overViewport = routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D))
+		val availability = SessionAvailability(session)
+
+		return (topologyCommands(session, overViewport, availability) + latticeCommands(session, overViewport, availability)).filter { command -> command.isAvailable() }.map { command -> command.id }.toSet()
+	}
+
+	/**
+	 * Selects the first point of the session's first owner and makes it the active element, which Vertex Slide needs.
+	 *
+	 * @return EditorSession This session.
+	 */
+	private fun EditorSession.withFirstPointActive(): EditorSession {
+		val owner = meshSelection.value.owners.first()
+		val point = MeshElement.Vertex(0)
+		setMeshSelection(meshSelection.value.copy(elementsByOwner = mapOf(owner to setOf<MeshElement>(point)), activeElement = ActiveMeshElement(owner, point)))
+
+		return this
 	}
 
 	/**
