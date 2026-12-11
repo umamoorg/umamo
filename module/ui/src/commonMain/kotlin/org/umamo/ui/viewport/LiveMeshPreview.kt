@@ -11,9 +11,10 @@ import org.umamo.runtime.model.LatticeDepth
 import org.umamo.runtime.model.WarpLatticeForm
 
 /**
- * The rest shapes and lattice points an Edit- or Pose-mode modal transform is previewing, for a read-only surface
- * outside the gesture's own area that has to follow it (the sidebar's Vertex / Median panel, and the 2D viewport's
- * lattice cage, which a rest lattice drag moves while the art stays put, and a posed one moves with the art).
+ * The rest shapes, lattice points, and bone points an Edit- or Pose-mode modal transform is previewing, for a
+ * read-only surface outside the gesture's own area that has to follow it (the sidebar's Vertex / Median panel, and
+ * the 2D viewport's cage of a lattice or a bone, which a rest drag moves while the art stays put, and a posed lattice
+ * drag moves with the art).
  *
  * The 2D modal transforms push their preview straight to the render service rather than through
  * PuppetRenderSync's preview state, which the UV areas read and which a positions-only drag must not recompose
@@ -65,6 +66,27 @@ internal class LiveMeshPreview {
 		latticeWorldByDeformer = null
 		latticeFormsByDeformer = null
 		latticeDepthByDeformer = null
+	}
+
+	/**
+	 * The previewed head, then tail, per moving bone in world space, interleaved x, y, or null while no Edit-mode
+	 * drag or scrub has published one.  A bone's rest drag moves its cage alone, so this is the only place its drag
+	 * shows before it lands.
+	 */
+	var boneWorldByDeformer: Map<DeformerId, FloatArray>? by mutableStateOf(null)
+
+	/**
+	 * Shows a drive's moved bones as their heads and tails.  An empty map shows none.
+	 *
+	 * @param Map<DeformerId, FloatArray> world Each moved bone's head, then tail.
+	 */
+	fun showBones(world: Map<DeformerId, FloatArray>) {
+		boneWorldByDeformer = world.takeIf { moved -> moved.isNotEmpty() }
+	}
+
+	/** Shows no previewed bone: the cage goes back to what is committed. */
+	fun clearBones() {
+		boneWorldByDeformer = null
 	}
 }
 

@@ -169,6 +169,19 @@ class SessionViewStateTest {
 		assertEquals(EditorMode.Edit, session.mode.value, "and undo returns to the mode the document opened in")
 	}
 
+	/** A saved Edit mode that opens over a bone selects by its points whatever select mode was saved, as Tab on it does. */
+	@Test
+	fun aSavedEditModeOverABoneSelectsByItsPoints() {
+		val bone = SelectionTarget.Deformer(PoseBoneTestRig.spine)
+		val saved = SessionViewState(selection = Selection(setOf(bone), bone), mode = EditorMode.Edit, selectMode = MeshSelectMode.Face)
+
+		val session = EditorSession(PoseBoneTestRig.model(), initialViewState = saved)
+
+		assertEquals(EditorMode.Edit, session.mode.value)
+		assertTrue(session.meshSelection.value.editsBones, "precondition: the session opened on the bone")
+		assertEquals(MeshSelectMode.Vertex, session.meshSelection.value.selectMode)
+	}
+
 	/** The select mode is saved and opened in Object mode too, so the next Edit entry selects in it. */
 	@Test
 	fun theSelectModeHoldsInObjectMode() {

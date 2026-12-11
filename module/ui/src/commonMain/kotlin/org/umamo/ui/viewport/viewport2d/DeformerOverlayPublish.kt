@@ -10,6 +10,7 @@ import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.shownSelection
 import org.umamo.render.puppet.DeformerOverlay
 import org.umamo.render.puppet.DeformerRole
 import org.umamo.render.puppet.MeshOverlaySizes
@@ -23,7 +24,7 @@ import org.umamo.ui.workspace.RelationPickRequest
 
 /*
  * The 2D viewport's deformers: which warps the renderer draws a lattice over and which rotations it draws as bones,
- * in which role, and which warps hold an unkeyed Pose-mode shape, published to the render service.  The renderer
+ * in which role, and which of them hold an unkeyed Pose-mode form, published to the render service.  The renderer
  * reads each one's shape off the pose it draws, so the value carries no positions and a pose change publishes
  * nothing.
  */
@@ -60,7 +61,8 @@ internal fun deformerOverlaySizes(density: Density): MeshOverlaySizes =
  * @param Set<DeformerId> shownDeformers The deformers shown after the visibility cascade ([visibleDeformerIds]).
  * @param MeshOverlaySizes sizes The dot and line sizes.
  * @param Set<DeformerId> posedIds The warps the Pose-mode session shapes, which its cage draws.
- * @param Set<DeformerId> pendingIds The warps holding an unkeyed Pose-mode shape.
+ * @param Set<DeformerId> pendingIds The deformers holding an unkeyed Pose-mode form, a warp's lattice or a bone's
+ *   pivot.
  * @param RelationPickRequest? pick The armed relation pick, or null for none.
  * @return DeformerOverlay? The deformers, or null when there is none to draw.
  */
@@ -129,11 +131,13 @@ internal suspend fun publishDeformerOverlay(
 ) {
 	val shownModels = session.model.map { model -> model to model.visibleDeformerIds() }
 	val posedAndPending =
-		combine(session.meshSelection, session.pendingLatticeEdits) { meshSelection, pending ->
-			meshSelection.deformerIds.toHashSet() to pending.keys
+		combine(session.meshSelection, session.pendingDeformerForms) { meshSelection, pending ->
+			meshSelection.deformerIds.toHashSet() to pending.deformerIds
 		}
 	val sizesAndPick = combine(sizes, picks) { layerSizes, pick -> layerSizes to pick }
-	combine(session.mode, session.selection, shownModels, sizesAndPick, posedAndPending) { mode, selection, (model, shownDeformers), (layerSizes, pick), (posedIds, pendingIds) ->
+	// A live circle stroke stands in for the selection, so a lattice or a bone lights as the brush paints it.
+	val shownSelections = combine(session.selection, session.previewSelection, ::shownSelection)
+	combine(session.mode, shownSelections, shownModels, sizesAndPick, posedAndPending) { mode, selection, (model, shownDeformers), (layerSizes, pick), (posedIds, pendingIds) ->
 		deformerOverlayOf(mode, selection, model, shownDeformers, layerSizes, posedIds, pendingIds, pick)
 	}
 		.distinctUntilChanged { previous, next -> sameDeformerOverlay(previous, next) }

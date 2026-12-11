@@ -88,3 +88,37 @@ internal fun bonePointsOf(world: RotationWorld, length: Float, earlier: BonePoin
 
 	return if (earlier != null && earlier.world.contentEquals(points)) earlier else BonePoints(points)
 }
+
+/**
+ * A bone drawn from a head at ([headX], [headZ]) to a tail at ([tailX], [tailZ]) in world space, x right and z up:
+ * the kite [bonePointsOf] makes for a bone whose transform puts it there.  What an edit of a bone's head and tail
+ * draws while the model still holds the bone where it was.
+ *
+ * @param Float headX The head's world x.
+ * @param Float headZ The head's world z.
+ * @param Float tailX The tail's world x.
+ * @param Float tailZ The tail's world z.
+ * @return BonePoints The bone; its head alone when the tail sits on it.
+ */
+fun bonePointsBetween(headX: Float, headZ: Float, tailX: Float, tailZ: Float): BonePoints {
+	if (headX == tailX && headZ == tailZ) {
+		return BonePoints(floatArrayOf(headX, headZ))
+	}
+
+	// A shoulder is a tenth of the way to the tail, and as far again to one side of the axis.
+	val alongX = (tailX - headX) * KITE_SHOULDER_SHARE
+	val alongZ = (tailZ - headZ) * KITE_SHOULDER_SHARE
+
+	return BonePoints(
+		floatArrayOf(
+			headX,
+			headZ,
+			tailX,
+			tailZ,
+			headX + alongX - alongZ,
+			headZ + alongZ + alongX,
+			headX + alongX + alongZ,
+			headZ + alongZ - alongX,
+		),
+	)
+}

@@ -93,6 +93,7 @@ internal object OutlinerNames {
 /** The stable node ids of the rig's branches, which is how a test reads a fold. */
 internal object OutlinerRowKeys {
 	const val DEFORMERS = "deformers"
+	const val ROOT_WARP = "deformer:root_warp"
 	const val HEAD = "part:head"
 	const val HAIR = "part:hair"
 	const val LIMBS = "part:limbs"

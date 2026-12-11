@@ -1,10 +1,12 @@
 package org.umamo.edit.structure
 
-import org.umamo.edit.DeformerChange
-import org.umamo.edit.DrawableChange
+import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
-import org.umamo.edit.PartChange
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.change.Change
+import org.umamo.edit.change.DeformerChange
+import org.umamo.edit.change.DrawableChange
+import org.umamo.edit.change.PartChange
 import org.umamo.edit.property.rebound
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
@@ -253,7 +255,7 @@ fun PuppetModel.withPartDeleted(id: PartId, cascade: Boolean): PuppetModel {
  * @param DrawableId id The drawable to delete.
  */
 fun EditorSession.deleteDrawable(id: DrawableId) {
-	mutate(DrawableChange.Delete(id)) { model -> model.withDrawableDeleted(id) }
+	commitDeletion(DrawableChange.Delete(id), model.value.withDrawableDeleted(id))
 }
 
 /**
@@ -267,15 +269,10 @@ fun EditorSession.deleteDrawable(id: DrawableId) {
  * @param Function1  rehome The unwrapped model with its re-homed children kept in place.
  */
 fun EditorSession.deleteDeformer(id: DeformerId, rehome: (unwrapped: PuppetModel) -> PuppetModel) {
-	mutate(DeformerChange.Delete(id)) { model ->
-		val unwrapped = model.withDeformerDeleted(id, emptyMap())
+	val current = model.value
+	val unwrapped = current.withDeformerDeleted(id, emptyMap())
 
-		if (unwrapped === model) {
-			return@mutate model
-		}
-
-		rehome(unwrapped)
-	}
+	commitDeletion(DeformerChange.Delete(id), if (unwrapped === current) current else rehome(unwrapped))
 }
 
 /**
@@ -285,8 +282,79 @@ fun EditorSession.deleteDeformer(id: DeformerId, rehome: (unwrapped: PuppetModel
  * @param Boolean cascade True to delete the subtree, false to ungroup.
  */
 fun EditorSession.deletePart(id: PartId, cascade: Boolean) {
-	mutate(PartChange.Delete(id, cascade)) { model -> model.withPartDeleted(id, cascade) }
+	commitDeletion(PartChange.Delete(id, cascade), model.value.withPartDeleted(id, cascade))
 }
+
+/**
+ * Records a deletion as one undo step, with the object selection kept to what the model still holds
+ * ([Selection.prunedTo]), so nothing deleted stays selected.  A model that deleted nothing records nothing.
+ *
+ * @param Change change The edit descriptor.
+ * @param PuppetModel deleted The model after the deletion.
+ * @return Boolean True when a step was recorded.
+ */
+private fun EditorSession.commitDeletion(change: Change, deleted: PuppetModel): Boolean {
+	if (deleted === model.value) {
+		return false
+	}
+
+	commitStep(change, model = deleted, selection = selection.value.prunedTo(deleted))
+
+	return true
+}
+
+/**
+ * Returns a copy of [this] with every drawable in [ids] deleted (mask / glue / tree references scrubbed, render
+ * order re-derived once).  With none of them present it returns the same instance.
+ *
+ * @param Set<DrawableId> ids The drawables to delete.
+ * @return PuppetModel The model without those drawables, or [this] if it held none of them.
+ */
+fun PuppetModel.withDrawablesDeleted(ids: Set<DrawableId>): PuppetModel {
+	if (drawables.none { drawable -> drawable.id in ids }) {
+		return this
+	}
+
+	return removingDrawables(ids).withDerivedRenderRoot()
+}
+
+/**
+ * What Object mode's Delete acts on.
+ *
+ * @property List<DrawableId> drawableIds The selected drawables, in model order.
+ * @property List<DeformerId> deformerIds The selected warps and bones, in model order.
+ */
+class DeletionTargets(val drawableIds: List<DrawableId>, val deformerIds: List<DeformerId>)
+
+/**
+ * What Delete would delete: the selected drawables, warps, and bones, in Object mode.  A selected part is left
+ * alone, as Duplicate leaves it: a part is deleted from its Outliner row, which says whether its contents go with it.
+ *
+ * @return DeletionTargets? The targets, or null outside Object mode or with nothing of those kinds selected.
+ */
+fun EditorSession.deletionTargets(): DeletionTargets? {
+	if (mode.value != EditorMode.Object) {
+		return null
+	}
+
+	val current = model.value
+	val targets = selection.value.targets
+	val drawableIds = current.drawables.filter { drawable -> SelectionTarget.Drawable(drawable.id) in targets }.map { drawable -> drawable.id }
+	val deformerIds = current.deformers.filter { deformer -> SelectionTarget.Deformer(deformer.id) in targets }.map { deformer -> deformer.id }
+
+	return if (drawableIds.isEmpty() && deformerIds.isEmpty()) null else DeletionTargets(drawableIds, deformerIds)
+}
+
+/**
+ * Commits a deletion of several objects as ONE undo step, with what was deleted gone from the selection.  Keeping
+ * what the deleted deformers carried where it rests needs the evaluator, which :edit cannot see, so the caller
+ * computes the model and this records it.
+ *
+ * @param DrawableChange.DeleteObjects change The edit descriptor.
+ * @param PuppetModel deleted The model with the objects deleted and what they carried kept in place.
+ * @return Boolean True when a step was recorded.
+ */
+fun EditorSession.commitObjectDelete(change: DrawableChange.DeleteObjects, deleted: PuppetModel): Boolean = commitDeletion(change, deleted)
 
 /**
  * Deletes the entity named by [target] as one undo step.  [cascade] applies only to a part (a drawable or a

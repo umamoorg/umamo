@@ -170,7 +170,7 @@ fun ViewportEditGizmoOverlay(
 	// instance they started with (see EditModalTransform).  Its gesture state is what the Box, the pointer
 	// loop, and the chrome read.
 	val livePreview = LocalLiveMeshPreview.current
-	val modalTransform = remember(areaId) { EditModalTransform(areaId, session, service::setModel, livePreview, service::setLatticePreview) }
+	val modalTransform = remember(areaId) { EditModalTransform(areaId, session, service::setModel, livePreview, service::setPosePreview) }
 	val gesture = modalTransform.gesture
 
 	// The drive's worker, alive exactly as long as the transform: each pointer event submits a drive and the

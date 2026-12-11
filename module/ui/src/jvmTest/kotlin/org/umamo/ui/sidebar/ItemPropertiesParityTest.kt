@@ -24,9 +24,9 @@ import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.getString
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
-import org.umamo.edit.ParameterChange
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.change.ParameterChange
 import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
@@ -63,6 +63,9 @@ import org.umamo.ui.workspace.sidebar.SidebarState
 import org.umamo.ui.workspace.spaces.properties.PropertiesSpace
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 /** Drawable a, a 100 px square centered on world (450, -350). */
 private val DRAWABLE_A = SelectionTarget.Drawable(DrawableId("a"))
@@ -85,13 +88,13 @@ private val PARAMETER = ParameterId("P")
 /**
  * The sidebar's Item tab and the Properties panel's Object tab show the same item by the same rule and edit
  * it through the same writes: a value typed in one shows in the other, both keep the item after a deselect,
- * and both show the active item among several selected.  A part's box and a rotation's own transform show
- * read-only in both and follow the pose; a warp's lattice box edits in both.
+ * and both show the active item among several selected.  A part's box shows read-only in both and follows the
+ * pose; a warp's lattice box edits in both; and a bone's rows write what the mode gives them, from either panel.
  */
 class ItemPropertiesParityTest {
 	/**
 	 * A model with drawables a and b, two 100 px squares side by side in part p, a root warp w, and a root
-	 * rotation r keyed on P.
+	 * bone r keyed on P.
 	 *
 	 * @return PuppetModel The model.
 	 */
@@ -321,13 +324,28 @@ class ItemPropertiesParityTest {
 		}
 
 	/**
-	 * A bone shows its Head, its Tail, its Length, and its own Angle and Scale read-only, above a Base Angle that
-	 * still edits, and the Angle follows the edit.  The tail is 40 from the head along the bone, which at 15 degrees
-	 * leans to the right of straight up: 40 sin 15 across and 40 cos 15 up.
+	 * The shown bone's first key: the pivot the default pose draws it at.
+	 *
+	 * @param EditorSession session The session.
+	 * @return RotationPivotForm The pivot.
+	 */
+	private fun firstKeyOf(session: EditorSession): RotationPivotForm {
+		val bone = session.model.value.deformers.first { deformer -> deformer.id == ROTATION_R.id } as Deformer.Rotation
+
+		return bone.geometryGrid!!.cells.first().form as RotationPivotForm
+	}
+
+	private fun boneOf(session: EditorSession): Deformer.Rotation = session.model.value.deformers.first { deformer -> deformer.id == ROTATION_R.id } as Deformer.Rotation
+
+	/**
+	 * In Object mode at the default pose a bone's Head, Length, Scale, and Base Angle write from either panel, each
+	 * showing in both, while its Tail and its own Angle only show.  The Head and the Scale move every key; the tail is
+	 * 40 from the head along the bone, which at 15 degrees leans to the right of straight up: 40 sin 15 across and 40
+	 * cos 15 up.
 	 */
 	@OptIn(ExperimentalTestApi::class)
 	@Test
-	fun aBoneShowsItsHeadTailLengthAngleAndScaleAboveAnEditableBaseAngle() =
+	fun inObjectModeABonesHeadLengthScaleAndBaseAngleWriteInBoth() =
 		runComposeUiTest {
 			val session = mountShowing(ROTATION_R)
 
@@ -344,11 +362,82 @@ class ItemPropertiesParityTest {
 			onAllNodesWithText("1.00").assertCountEquals(2)
 			assertReadOnly("15.0", index = 1)
 			assertReadOnly("40.4", index = 1)
-			assertReadOnly("40.0", index = 1)
+
+			typeInto("30.0", index = 1, typed = "50")
+			onAllNodesWithText("50.0").assertCountEquals(2)
+			onAllNodesWithText("60.4").assertCountEquals(2)
+			runOnIdle { assertTrue(boneOf(session).geometryGrid!!.cells.all { cell -> (cell.form as RotationPivotForm).originX == 50f }, "every key moved with the head") }
+
+			typeInto("40.0", index = 0, typed = "60")
+			onAllNodesWithText("60.0").assertCountEquals(2)
+			runOnIdle { assertEquals(60f, boneOf(session).length) }
+
+			typeInto("1.00", index = 1, typed = "2")
+			onAllNodesWithText("2.00").assertCountEquals(2)
+			runOnIdle { assertEquals(2f, firstKeyOf(session).scale, 1e-5f) }
 
 			typeInto("10.0", index = 1, typed = "20")
-			runOnIdle { assertEquals(20f, (session.model.value.deformers.first { deformer -> deformer.id == ROTATION_R.id } as Deformer.Rotation).baseAngle) }
+			runOnIdle { assertEquals(20f, boneOf(session).baseAngle) }
 			onAllNodesWithText("25.0").assertCountEquals(2)
+		}
+
+	/**
+	 * While a bone is posed its Head, Angle, and Scale pose it unkeyed from either panel, each showing in both, and
+	 * the document is left alone; its Tail, Length, and Base Angle only show.
+	 */
+	@OptIn(ExperimentalTestApi::class)
+	@Test
+	fun whileABoneIsPosedItsHeadAngleAndScalePoseItUnkeyedInBoth() =
+		runComposeUiTest {
+			val session = mountShowing(ROTATION_R)
+			runOnIdle { session.togglePoseMode() }
+			waitForIdle()
+			val model = runOnIdle { session.model.value }
+			assertReadOnly("40.0", index = 1)
+			assertReadOnly("10.0", index = 1)
+			assertReadOnly("40.4", index = 1)
+
+			typeInto("15.0", index = 1, typed = "33")
+			onAllNodesWithText("33.0").assertCountEquals(2)
+			typeInto("30.0", index = 0, typed = "45")
+			onAllNodesWithText("45.0").assertCountEquals(2)
+			typeInto("1.00", index = 0, typed = "1.5")
+			onAllNodesWithText("1.50").assertCountEquals(2)
+
+			runOnIdle {
+				val held = assertNotNull(session.pendingDeformerForms.value.pivots[ROTATION_R.id], "the bone holds the pose unkeyed")
+				assertEquals(45f, held.originX, 1e-3f)
+				assertEquals(23f, held.angle, 1e-3f, "the key's own angle, under the base angle's 10")
+				assertEquals(1.5f, held.scale, 1e-5f)
+				assertSame(model, session.model.value, "and the document is as it was")
+			}
+		}
+
+	/**
+	 * In Edit mode a bone's Tail edits its rest from the Properties panel, the head staying, while its own Angle and
+	 * Scale only show.  The sidebar shows the bone's points there, so the rows are the Properties panel's alone.
+	 */
+	@OptIn(ExperimentalTestApi::class)
+	@Test
+	fun inEditModeABonesRowsEditItsRestInTheProperties() =
+		runComposeUiTest {
+			val session = mountShowing(ROTATION_R)
+			runOnIdle { session.setMode(EditorMode.Edit) }
+			waitForIdle()
+			runOnIdle { assertTrue(session.meshSelection.value.editsBones) }
+			onAllNodesWithText("40.4").assertCountEquals(1)
+			assertReadOnly("15.0", index = 0)
+			assertReadOnly("1.00", index = 0)
+
+			typeInto("40.4", index = 0, typed = "50")
+
+			onAllNodesWithText("50.0").assertCountEquals(1)
+			onAllNodesWithText("30.0").assertCountEquals(1)
+			runOnIdle {
+				assertEquals(30f, firstKeyOf(session).originX, 1e-3f, "the head stays where it was")
+				assertTrue(boneOf(session).baseAngle > 10f, "the bone leans further to reach the tail")
+				assertEquals("change.bone.move", session.historyView.value.steps.last().labelKey)
+			}
 		}
 
 	/**

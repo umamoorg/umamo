@@ -5,6 +5,7 @@ import org.umamo.render.device.OverlayMeshBuffers
 import org.umamo.render.device.OverlayMeshSpec
 import org.umamo.render.device.RenderDevice
 import org.umamo.runtime.model.DrawableId
+import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.PuppetModel
 
@@ -27,6 +28,9 @@ import org.umamo.runtime.model.PuppetModel
  *   flag, so the encoder dims its color instead.
  * @property Boolean activeEdgeBack Whether the active edge faces away.
  * @property Boolean activeFaceBack Whether the active face faces away.
+ * @property Float? dotSpacing How far apart its dotted points sit, in world units, when its dots shrink at low zoom to
+ *   stay apart ([pointSpacing]); null draws them at the overlay's sizes at every zoom.
+ * @property Float? faceDotSpacing How far apart its face dots sit, read the same way.
  */
 internal class OverlayDrawEntry(
 	val buffers: OverlayMeshBuffers,
@@ -42,7 +46,15 @@ internal class OverlayDrawEntry(
 	val activeVertexBack: Boolean = false,
 	val activeEdgeBack: Boolean = false,
 	val activeFaceBack: Boolean = false,
+	val dotSpacing: Float? = null,
+	val faceDotSpacing: Float? = null,
 )
+
+/**
+ * How far a triangle's centroid sits from the centroid across one of its edges, as a share of that edge, for a triangle
+ * near equilateral: 1 / sqrt(3).  A mesh's face dots sit that much closer together than its vertex dots.
+ */
+internal const val TRIANGLE_CENTROID_GAP_SHARE = 0.577f
 
 /**
  * One overlay mesh as the 2D renderer holds it: its value, the resident it draws over, and its draw entry.
@@ -72,9 +84,10 @@ internal class OverlayResident(
  * @param OverlayMeshBuffers buffers Its device buffers.
  * @param Int baseOffset Its place in the position store.
  * @param IntArray faceCorners Its triangle indices.
+ * @param Float? dotSpacing How far apart its dotted points sit, for a mesh whose dots shrink to stay apart, or null.
  * @return OverlayDrawEntry The entry.
  */
-internal fun overlayDrawEntry(mesh: MeshOverlayMesh, buffers: OverlayMeshBuffers, baseOffset: Int, faceCorners: IntArray): OverlayDrawEntry {
+internal fun overlayDrawEntry(mesh: MeshOverlayMesh, buffers: OverlayMeshBuffers, baseOffset: Int, faceCorners: IntArray, dotSpacing: Float? = null): OverlayDrawEntry {
 	val activeEdge = mesh.activeEdge
 	val activeFace = mesh.activeFace
 	// The active face's dot draws where its face dot does: at its own corners, or where the mesh's face-dot
@@ -97,6 +110,10 @@ internal fun overlayDrawEntry(mesh: MeshOverlayMesh, buffers: OverlayMeshBuffers
 		activeVertexBack = flagIsBackAt(mesh.vertexFlags, mesh.activeVertex),
 		activeEdgeBack = flagIsBackAt(mesh.edgeFlags, activeEdge),
 		activeFaceBack = faceResolved && flagIsBackAt(mesh.faceFlags, activeFace),
+		dotSpacing = dotSpacing,
+		// A dot the mesh places itself, a lattice cell's, sits a whole point gap from the next; a triangle's own
+		// centroid sits nearer its neighbors'.
+		faceDotSpacing = dotSpacing?.let { spacing -> if (mesh.faceDotCorners == null) spacing * TRIANGLE_CENTROID_GAP_SHARE else spacing },
 	)
 }
 
@@ -305,7 +322,8 @@ internal class MeshOverlayResidency(
 		for (placement in layout.placed) {
 			val mesh = placement.mesh
 			val resident = residents.getValue(placement.drawableId)
-			val faceCorners = drawableById[placement.drawableId]?.mesh?.indices ?: IntArray(0)
+			val restMesh = drawableById[placement.drawableId]?.mesh
+			val faceCorners = restMesh?.indices ?: IntArray(0)
 			val previous = previousByOwner[mesh.owner]
 			val buffers = device.overlayBuffersFor(mesh, faceCorners, previous?.mesh, previous?.buffers, sameSource = previous?.gpuDrawable === resident)
 
@@ -314,7 +332,7 @@ internal class MeshOverlayResidency(
 			}
 
 			placedOwners.add(mesh.owner)
-			next.add(residentOf(mesh, resident, placement.baseOffset, buffers, faceCorners))
+			next.add(residentOf(mesh, resident, placement.baseOffset, buffers, faceCorners, cageDotSpacingOf(overlay, mesh, restMesh)))
 		}
 
 		for (entry in entries) {
@@ -351,8 +369,28 @@ internal class MeshOverlayResidency(
 	 * @param Int baseOffset Its place in the store.
 	 * @param OverlayMeshBuffers buffers Its device buffers.
 	 * @param IntArray faceCorners Its triangle indices.
+	 * @param Float? dotSpacing How far apart its vertices sit, for a mesh whose dots shrink to stay apart, or null.
 	 * @return OverlayResident The resident.
 	 */
-	private fun residentOf(mesh: MeshOverlayMesh, gpuDrawable: GpuDrawable, baseOffset: Int, buffers: OverlayMeshBuffers, faceCorners: IntArray): OverlayResident =
-		OverlayResident(mesh, gpuDrawable, overlayDrawEntry(mesh, buffers, baseOffset, faceCorners))
+	private fun residentOf(mesh: MeshOverlayMesh, gpuDrawable: GpuDrawable, baseOffset: Int, buffers: OverlayMeshBuffers, faceCorners: IntArray, dotSpacing: Float?): OverlayResident =
+		OverlayResident(mesh, gpuDrawable, overlayDrawEntry(mesh, buffers, baseOffset, faceCorners, dotSpacing))
+
+	/**
+	 * How far apart an Edit cage mesh's vertices sit ([pointSpacing]), which its dots shrink to fit at low zoom.  It is
+	 * measured on the mesh's rest shape, since the posed one exists only in the store.  A pose that scales the mesh
+	 * changes the gaps by as much, and its dots keep the size the rest shape gave them.
+	 *
+	 * @param MeshOverlay overlay The overlay the mesh is in.
+	 * @param MeshOverlayMesh mesh The mesh's overlay value.
+	 * @param DrawableMesh? restMesh The drawable's mesh as the model holds it, or null.
+	 * @return Float? The spacing; null for a mesh that draws no dots, or whose rest shape is not the one the value was
+	 *   built against.
+	 */
+	private fun cageDotSpacingOf(overlay: MeshOverlay, mesh: MeshOverlayMesh, restMesh: DrawableMesh?): Float? {
+		if (overlay.kind != MeshOverlayKind.Edit || mesh.style == MeshStyle.Wireframe || restMesh == null || restMesh.positions.size != mesh.vertexCount * 2) {
+			return null
+		}
+
+		return pointSpacing(restMesh.positions, mesh.edgeEndpoints, mesh.vertexDotCount)
+	}
 }

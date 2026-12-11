@@ -25,6 +25,7 @@ import org.umamo.render.eval.applyCpuDeform
 import org.umamo.render.eval.listedPointsExtent
 import org.umamo.render.eval.preparePose
 import org.umamo.runtime.model.ChannelValue
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.KeyableTarget
@@ -339,16 +340,16 @@ class PuppetRenderer(
 	 *   default.
 	 * @param Map<KeyableTarget, ChannelValue> channelOverrides Channel values that replace what the pose
 	 *   would sample, by target.
-	 * @param Map<DeformerId, WarpLatticeForm> latticeOverrides Lattices that replace a warp's grid blend at
-	 *   this pose, by warp (its blend shapes still add on top).
+	 * @param DeformerFormOverrides            formOverrides    Forms that replace a deformer's grid blend at
+	 *   this pose, a warp's lattice or a bone's pivot (its blend shapes still add on top).
 	 */
 	fun setPose(
 		parameters: Map<ParameterId, Float>,
 		channelOverrides: Map<KeyableTarget, ChannelValue> = emptyMap(),
-		latticeOverrides: Map<DeformerId, WarpLatticeForm> = emptyMap(),
+		formOverrides: DeformerFormOverrides = DeformerFormOverrides.Empty,
 	) {
 		// currentModel (not the construction-time model) so a deformer reparent / reorder re-evaluates here.
-		val inputs = preparePose(currentModel, parameters, channelOverrides, latticeOverrides)
+		val inputs = preparePose(currentModel, parameters, channelOverrides, formOverrides)
 		lastPoseInputs = inputs // publish for on-demand picking (CPU deform re-run at click time)
 		residency.glueStoreStale = true // the pose moved: pass 1 must re-deform the shared store next render
 		overlayResidency.storeStale = true

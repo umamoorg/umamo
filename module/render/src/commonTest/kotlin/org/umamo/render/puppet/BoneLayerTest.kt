@@ -168,7 +168,7 @@ class BoneLayerTest {
 		assertEquals(MeshOverlayKind.Deformers, layer.overlay.kind)
 		assertEquals(listOf(BONE_RIG_CAGE, BONE_RIG_SPINE, BONE_RIG_ARM, BONE_RIG_STUB).map { deformerId -> ElementOwner.Deformer(deformerId) }, layer.overlay.meshes.map { mesh -> mesh.owner })
 		assertEquals(
-			listOf(MeshStyle.Lattice(DeformerRole.Selected, pending = false), MeshStyle.Bone(DeformerRole.Active), MeshStyle.Bone(DeformerRole.Idle), MeshStyle.Bone(DeformerRole.Selected)),
+			listOf(MeshStyle.Lattice(DeformerRole.Selected, pending = false), MeshStyle.Bone(DeformerRole.Active, pending = false), MeshStyle.Bone(DeformerRole.Idle, pending = false), MeshStyle.Bone(DeformerRole.Selected, pending = false)),
 			layer.overlay.meshes.map { mesh -> mesh.style },
 		)
 
@@ -179,6 +179,7 @@ class BoneLayerTest {
 		assertSame(spine.world, layer.positionsByOwner[spineMesh.owner])
 		assertContentEquals(intArrayOf(0, 2, 3, 2, 1, 3), layer.triangleIndicesByOwner[spineMesh.owner], "the kite's fill rides the layer")
 		assertEquals(0, assertNotNull(layer.triangleIndicesByOwner[layer.overlay.meshes[0].owner]).size, "a lattice has none")
+		assertEquals(setOf(ElementOwner.Deformer(BONE_RIG_CAGE)), layer.dotSpacingByOwner.keys, "only the lattice's dots shrink to stay apart; a bone's keep their size")
 		assertEquals(1, layer.overlay.meshes[3].vertexCount, "a bone with no length is one point")
 	}
 

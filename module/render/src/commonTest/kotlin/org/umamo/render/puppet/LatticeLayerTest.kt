@@ -18,10 +18,10 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins the lattice layer's derive from a pose: its points are exactly where the bake puts each warp, in world
- * space, they follow the pose, a warp the pose hides and a deformer that is not a warp have none, an idle lattice
- * draws its outline and corners while the others draw their grid, and an unmoved lattice or an unchanged layer keeps
- * its instances, which is what spares the GPU its uploads.
+ * Pins the deformer layer's lattices as derived from a pose: their points are exactly where the bake puts each warp,
+ * in world space, they follow the pose, a warp the pose hides has none and a deformer that is not a warp has no
+ * lattice, an idle lattice draws its outline and corners while the others draw their grid, and an unmoved lattice or
+ * an unchanged layer keeps its instances, which is what spares the GPU its uploads.
  */
 class LatticeLayerTest {
 	private val sizes = MeshOverlaySizes(2.5f, 1f, 2.5f)
@@ -150,6 +150,20 @@ class LatticeLayerTest {
 		}
 
 		assertEquals(lattice.world[layout.pointIndex(2, 2) * 2], positions[4], "the third dot is the far corner")
+	}
+
+	@Test
+	fun eachShapeCarriesTheSpacingOfThePointsItDots() {
+		val lattices = latticesAt(latticeRigModel(), emptyMap())
+		val outer = assertNotNull(lattices[LATTICE_RIG_OUTER])
+
+		assertEquals(30f, assertNotNull(outer.full.dotSpacing), 1e-4f, "the grid's points are 30 apart")
+		assertEquals(60f, assertNotNull(outer.outline.dotSpacing), 1e-4f, "the outline dots its corners alone, which are 60 apart")
+
+		val roles = mapOf(LATTICE_RIG_OUTER to DeformerRole.Idle, LATTICE_RIG_RANGED to DeformerRole.Selected)
+		val layer = assertNotNull(deformerLayerOf(DeformerOverlay(roles, sizes), lattices, null))
+		assertEquals(60f, assertNotNull(layer.dotSpacingByOwner[ElementOwner.Deformer(LATTICE_RIG_OUTER)]), 1e-4f, "the layer carries the idle lattice's corner spacing")
+		assertEquals(10f, assertNotNull(layer.dotSpacingByOwner[ElementOwner.Deformer(LATTICE_RIG_RANGED)]), 1e-4f, "and the selected one's grid spacing")
 	}
 
 	@Test

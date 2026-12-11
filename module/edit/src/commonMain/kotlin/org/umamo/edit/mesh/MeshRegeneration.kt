@@ -1,8 +1,8 @@
 package org.umamo.edit.mesh
 
 import org.umamo.edit.EditorSession
-import org.umamo.edit.MeshChange
 import org.umamo.edit.MeshSelectionOps
+import org.umamo.edit.change.MeshChange
 import org.umamo.geometry.locate.TriangleLocator
 import org.umamo.geometry.mesh.PlanarTriangleMesh
 import org.umamo.geometry.predicate.orient2d

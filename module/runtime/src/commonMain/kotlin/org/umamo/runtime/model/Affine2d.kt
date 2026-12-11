@@ -18,6 +18,16 @@ import kotlin.math.sin
 fun identityAffine(): FloatArray = floatArrayOf(1f, 0f, 0f, 0f, 1f, 0f)
 
 /**
+ * Whether [affine] changes nothing: the identity to the last digit, which is what a move by no distance, a turn by no
+ * angle, and a scale by 1 each build.
+ *
+ * @param FloatArray affine The affine (m00, m01, m02, m10, m11, m12).
+ * @return Boolean True for the identity.
+ */
+fun isIdentityAffine(affine: FloatArray): Boolean =
+	affine[0] == 1f && affine[1] == 0f && affine[2] == 0f && affine[3] == 0f && affine[4] == 1f && affine[5] == 0f
+
+/**
  * The translation by ([deltaX], [deltaY]).
  *
  * @param Float deltaX The move along the space's first axis.

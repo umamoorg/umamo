@@ -199,7 +199,7 @@ private fun graphMeshOf(source: CArtMeshSource): GraphMesh? {
 	val idStr = idStrOf(source.id) ?: return null
 	val uuid = uuidOf(source.guid) ?: return null
 	// CMO3: CArtMeshSource _extensions -> CEditableMeshExtension field editableMesh -> GEditableMesh2 fields
-	// pointUid and nextPointUid (docs/format/CMO3.md, the GEditableMesh2 list).
+	// pointUid and nextPointUid (docs/format/CMO3.md §6, GEditableMesh2 Encodings).
 	val editableMesh = editableMeshOf(source) ?: return null
 	val uids = editableMesh.pointUid as? IntArray ?: return null
 	// CMO3: CArtMeshSource fields positions, uvs (float-array, interleaved) and indices (int-array).

@@ -14,6 +14,17 @@ import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.deformerId
 import org.umamo.runtime.model.drawableId
+import kotlin.math.abs
+import kotlin.math.min
+
+/**
+ * The largest share of a mesh's point spacing on screen ([OverlayDrawEntry.dotSpacing]) its dot radius draws at, so the
+ * dots of a dense mesh or lattice at low zoom shrink before they touch and its lines stay readable between them.
+ */
+internal const val OVERLAY_DOT_SPACING_SHARE = 0.3f
+
+/** The radius, in display pixels, under which a mesh's shrunken dots are left out: its lines alone read better. */
+internal const val OVERLAY_DOT_MIN_RADIUS_PX = 1f
 
 /**
  * What an overlay draw needs from the frame it lands in, whichever scene that is.
@@ -157,8 +168,8 @@ internal class MeshOverlayEncoder(
 
 	/**
 	 * Records the 2D viewport's direct Edit cage into the open pass over the finished art and the mesh overlay - the
-	 * cage of whatever carries its own positions, a lattice's - from the positions its residency uploaded; nothing
-	 * when it holds nothing.
+	 * cage of whatever carries its own positions, a lattice's or a bone's - from the positions its residency uploaded;
+	 * nothing when it holds nothing.
 	 *
 	 * @param RenderPassEncoder pass The open, unscissored pass on the frame's target.
 	 * @param DirectOverlayResidency residency The cage's residency, already brought to its value.
@@ -317,12 +328,11 @@ internal class MeshOverlayEncoder(
 		if (editing && overlay.selectMode == MeshOverlaySelectMode.Vertex) {
 			bind(pass, pipelines.overlayVertexDot, frame)
 			setColors(palette.vertexIdle, palette.vertexSelected, palette.vertexActive, opaque = false)
-			uniformsScratch.sizePx = sizes.vertexDotRadiusPx * frame.pixelScale
-			forEachCageEntry(entries) { entry ->
+			forEachDottedCageEntry(entries, sizes.vertexDotRadiusPx, frame) { entry ->
 				batch(entry)
 				pass.drawOverlayVertexDots(entry.buffers, store, uniformsScratch)
 			}
-			forEachCageEntry(entries) { entry ->
+			forEachDottedCageEntry(entries, sizes.vertexDotRadiusPx, frame) { entry ->
 				if (entry.activeVertex >= 0) {
 					active(entry, entry.activeVertex, -1, -1)
 					writeColor(uniformsScratch.activeColor, palette.vertexActive, opaque = false, alphaScale = backScaleOf(entry.activeVertexBack, frame))
@@ -335,12 +345,11 @@ internal class MeshOverlayEncoder(
 			// The face colors carry the fill alpha; the dots are the click affordance and render opaque.
 			bind(pass, pipelines.overlayFaceDot, frame)
 			setColors(palette.faceIdle, palette.faceSelected, palette.faceActive, opaque = true)
-			uniformsScratch.sizePx = sizes.faceDotRadiusPx * frame.pixelScale
-			forEachCageEntry(entries) { entry ->
+			forEachDottedCageEntry(entries, sizes.faceDotRadiusPx, frame, faceDots = true) { entry ->
 				batch(entry)
 				pass.drawOverlayFaceDots(entry.buffers, store, uniformsScratch)
 			}
-			forEachCageEntry(entries) { entry ->
+			forEachDottedCageEntry(entries, sizes.faceDotRadiusPx, frame, faceDots = true) { entry ->
 				if (entry.activeFaceA >= 0) {
 					active(entry, entry.activeFaceA, entry.activeFaceB, entry.activeFaceC)
 					writeColor(uniformsScratch.activeColor, palette.faceActive, opaque = true, alphaScale = backScaleOf(entry.activeFaceBack, frame))
@@ -363,6 +372,53 @@ internal class MeshOverlayEncoder(
 				draw(entry)
 			}
 		}
+	}
+
+	/**
+	 * Runs [draw] over an Edit overlay's cage entries whose dots draw in this frame, with the scratch uniforms sized
+	 * to each entry's dots ([dotRadiusOf]).
+	 *
+	 * @param List<OverlayDrawEntry> entries The overlay's entries, in store order.
+	 * @param Float radiusPx The overlay's dot radius for the domain, in display pixels.
+	 * @param OverlayFrame frame The pass's camera, viewport, and scale.
+	 * @param Boolean faceDots True for the face dots, which sit as far apart as [OverlayDrawEntry.faceDotSpacing]
+	 *   says; false for the vertex dots.
+	 * @param Function draw What to record for one cage entry.
+	 */
+	private inline fun forEachDottedCageEntry(entries: List<OverlayDrawEntry>, radiusPx: Float, frame: OverlayFrame, faceDots: Boolean = false, draw: (OverlayDrawEntry) -> Unit) {
+		forEachCageEntry(entries) { entry ->
+			val radius = dotRadiusOf(if (faceDots) entry.faceDotSpacing else entry.dotSpacing, radiusPx, frame)
+
+			if (radius > 0f) {
+				uniformsScratch.sizePx = radius
+				draw(entry)
+			}
+		}
+	}
+
+	/**
+	 * The radius, in framebuffer pixels, an entry's dots draw at in this frame: the overlay's at the frame's scale, and
+	 * for dots that stay apart (a mesh's or a lattice's) no more than [OVERLAY_DOT_SPACING_SHARE] of their spacing on
+	 * screen.  0 when that shrinks them under [OVERLAY_DOT_MIN_RADIUS_PX], and the entry draws none.
+	 *
+	 * @param Float? spacing How far apart the entry's dots sit, in world units, or null for dots that keep their size.
+	 * @param Float radiusPx The overlay's dot radius, in display pixels.
+	 * @param OverlayFrame frame The pass's camera, viewport, and scale.
+	 * @return Float The radius, or 0 for no dots.
+	 */
+	private fun dotRadiusOf(spacing: Float?, radiusPx: Float, frame: OverlayFrame): Float {
+		val radius = radiusPx * frame.pixelScale
+
+		if (spacing == null) {
+			return radius
+		}
+
+		// NDC spans two units across the viewport's width, so the affine's x scale times half the width is the
+		// framebuffer pixels one world unit covers.
+		val pixelsPerWorldUnit = abs(frame.affine.scaleX) * frame.viewportWidth / 2f
+		val fitted = min(radius, spacing * pixelsPerWorldUnit * OVERLAY_DOT_SPACING_SHARE)
+
+		return if (fitted < radius && fitted < OVERLAY_DOT_MIN_RADIUS_PX * frame.pixelScale) 0f else fitted
 	}
 
 	/**
@@ -482,7 +538,7 @@ internal class MeshOverlayEncoder(
 				}
 
 				is MeshStyle.Bone -> {
-					drawBoneBatch(pass, overlay, entries, store, frame, palette.boneHover, alphaScale = 1f) { entry -> entry === hovered }
+					drawBoneBatch(pass, overlay, entries, store, frame, palette.boneHover, alphaScale = 1f, overridesMark = true) { entry -> entry === hovered }
 				}
 
 				else -> {}
@@ -507,7 +563,7 @@ internal class MeshOverlayEncoder(
 	/**
 	 * Records one batch of lattice entries: every included entry's lines, then every included entry's dots, each in
 	 * [color] or, for an entry holding an unkeyed Pose-mode shape, the palette's pending color unless [overridesMark]
-	 * holds, all at their alpha times [alphaScale].
+	 * holds, all at their alpha times [alphaScale].  Each entry's dots draw at its own radius ([dotRadiusOf]).
 	 *
 	 * @param RenderPassEncoder pass The open pass.
 	 * @param MeshOverlay overlay The deformer overlay (its sizes).
@@ -546,14 +602,15 @@ internal class MeshOverlayEncoder(
 		}
 
 		bind(pass, pipelines.overlayVertexDot, frame)
-		uniformsScratch.sizePx = overlay.sizes.vertexDotRadiusPx * frame.pixelScale
 
 		for (entry in entries) {
 			val lattice = entry.style as? MeshStyle.Lattice ?: continue
+			val radius = dotRadiusOf(entry.dotSpacing, overlay.sizes.vertexDotRadiusPx, frame)
 
-			if (includes(entry)) {
+			if (includes(entry) && radius > 0f) {
 				val entryColor = if (lattice.pending && !overridesMark) palette.latticePending else color
 				setColors(entryColor, entryColor, entryColor, opaque = false, alphaScale = alphaScale)
+				uniformsScratch.sizePx = radius
 				batch(entry)
 				pass.drawOverlayVertexDots(entry.buffers, store, uniformsScratch)
 			}
@@ -562,8 +619,8 @@ internal class MeshOverlayEncoder(
 
 	/**
 	 * Records one batch of bone entries: every included entry's fill at [BONE_FILL_ALPHA_SHARE] of the color's
-	 * alpha, then every included entry's lines, then their dots, all in [color] at its alpha times [alphaScale].  A
-	 * bone with no length holds no fill and no line, so only its head's dot draws.
+	 * alpha, then every included entry's lines, then their dots, each in [color] or, for a bone holding an unkeyed
+	 * Pose-mode pose, the palette's bone pending color unless [overridesMark], at its alpha times [alphaScale].
 	 *
 	 * @param RenderPassEncoder pass The open pass.
 	 * @param MeshOverlay overlay The deformer overlay (its sizes).
@@ -572,6 +629,7 @@ internal class MeshOverlayEncoder(
 	 * @param OverlayFrame frame The pass's camera, viewport, scale, and palette.
 	 * @param OverlayColor color The batch's color: its role's, or the hover color.
 	 * @param Float alphaScale What the color's alpha is multiplied by (the frame's deformer opacity, or 1).
+	 * @param Boolean overridesMark True when [color] wins over the pending mark (the hovered bone).
 	 * @param Function includes Whether an entry belongs to the batch.
 	 */
 	private inline fun drawBoneBatch(
@@ -582,25 +640,33 @@ internal class MeshOverlayEncoder(
 		frame: OverlayFrame,
 		color: OverlayColor,
 		alphaScale: Float,
+		overridesMark: Boolean = false,
 		includes: (OverlayDrawEntry) -> Boolean,
 	) {
+		val palette = frame.palette
 		bind(pass, pipelines.overlayFaceFill, frame)
-		setColors(color, color, color, opaque = false, alphaScale = alphaScale * BONE_FILL_ALPHA_SHARE)
 		uniformsScratch.sizePx = 0f
 
 		for (entry in entries) {
-			if (entry.style is MeshStyle.Bone && includes(entry)) {
+			val bone = entry.style as? MeshStyle.Bone ?: continue
+
+			if (includes(entry)) {
+				val entryColor = if (bone.pending && !overridesMark) palette.bonePending else color
+				setColors(entryColor, entryColor, entryColor, opaque = false, alphaScale = alphaScale * BONE_FILL_ALPHA_SHARE)
 				batch(entry)
 				pass.drawOverlayFaceFill(entry.buffers, store, uniformsScratch)
 			}
 		}
 
 		bind(pass, pipelines.overlayEdge, frame)
-		setColors(color, color, color, opaque = false, alphaScale = alphaScale)
 		uniformsScratch.sizePx = overlay.sizes.edgeWidthPx * frame.pixelScale / 2f
 
 		for (entry in entries) {
-			if (entry.style is MeshStyle.Bone && includes(entry)) {
+			val bone = entry.style as? MeshStyle.Bone ?: continue
+
+			if (includes(entry)) {
+				val entryColor = if (bone.pending && !overridesMark) palette.bonePending else color
+				setColors(entryColor, entryColor, entryColor, opaque = false, alphaScale = alphaScale)
 				batch(entry)
 				pass.drawOverlayEdges(entry.buffers, store, uniformsScratch)
 			}
@@ -610,7 +676,11 @@ internal class MeshOverlayEncoder(
 		uniformsScratch.sizePx = overlay.sizes.vertexDotRadiusPx * frame.pixelScale
 
 		for (entry in entries) {
-			if (entry.style is MeshStyle.Bone && includes(entry)) {
+			val bone = entry.style as? MeshStyle.Bone ?: continue
+
+			if (includes(entry)) {
+				val entryColor = if (bone.pending && !overridesMark) palette.bonePending else color
+				setColors(entryColor, entryColor, entryColor, opaque = false, alphaScale = alphaScale)
 				batch(entry)
 				pass.drawOverlayVertexDots(entry.buffers, store, uniformsScratch)
 			}
@@ -685,7 +755,7 @@ internal class MeshOverlayEncoder(
 	 * @param OverlayColor selected The selected color.
 	 * @param OverlayColor active The active color.
 	 * @param Boolean opaque True to start every alpha from 1 instead of the color's (the face dots).
-	 * @param Float alphaScale What each color's alpha is multiplied by (the wireframe's or the lattice's opacity); 1
+	 * @param Float alphaScale What each color's alpha is multiplied by (the wireframe's or the deformers' opacity); 1
 	 *   writes it as is.
 	 */
 	private fun setColors(idle: OverlayColor, selected: OverlayColor, active: OverlayColor, opaque: Boolean, alphaScale: Float = 1f) {

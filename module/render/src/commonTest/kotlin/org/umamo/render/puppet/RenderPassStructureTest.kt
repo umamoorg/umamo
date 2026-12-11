@@ -889,6 +889,49 @@ class RenderPassStructureTest {
 		assertFalse(edgeDraws[0].fillIdle, "Edge mode draws no dots and fills only the selected faces")
 	}
 
+	/**
+	 * The band quad's vertices sit 22 apart at their nearest.  Close up its dots draw at the overlay's radii.  Far out
+	 * the vertex dots, the active one with them, shrink to a share of that on screen, and the face dots to the same
+	 * share of the nearer gap between two triangles' centroids.  Where a dot would be under a pixel none draws, though
+	 * the edges still do.
+	 */
+	@Test
+	fun aCageMeshesDotsShrinkToFitItsVertexSpacingOnScreen() {
+		val source =
+			model(
+				drawables = listOf(drawable("art", bandQuad())),
+				backToFront = listOf(OrgChild.Drawable(DrawableId("art"))),
+			)
+		val device = RecordingRenderDevice()
+		val renderer = posedRenderer(source, device)
+		val target = mainTarget(device)
+		val dotRadiiAt = { selectMode: MeshOverlaySelectMode, purpose: PipelinePurpose, zoom: Float ->
+			renderer.setCamera(ViewportCamera(0f, 0f, zoom))
+			val draws = overlayDrawsFor(renderer, device, target, overlayOver(MeshOverlayKind.Edit, selectMode, listOf("art"), activeVertex = 3))
+			assertTrue(draws.any { draw -> draw.purpose == PipelinePurpose.OverlayEdge }, "the edges draw at every zoom")
+			draws.filter { draw -> draw.purpose == purpose }.map { draw -> draw.sizePx }
+		}
+		val farZoom = 0.4f
+		val vertexFitted = 22f * farZoom * OVERLAY_DOT_SPACING_SHARE
+		val faceFitted = vertexFitted * TRIANGLE_CENTROID_GAP_SHARE
+		assertTrue(vertexFitted < 3.5f && faceFitted < 2.5f && faceFitted > OVERLAY_DOT_MIN_RADIUS_PX, "the case is shrunken dots that still draw")
+
+		assertEquals(listOf(3.5f, 3.5f), dotRadiiAt(MeshOverlaySelectMode.Vertex, PipelinePurpose.OverlayVertexDot, 1f), "close up, the vertices and the active vertex at the dot radius")
+		assertEquals(listOf(2.5f), dotRadiiAt(MeshOverlaySelectMode.Face, PipelinePurpose.OverlayFaceDot, 1f), "and the face dots at theirs")
+
+		val farVertices = dotRadiiAt(MeshOverlaySelectMode.Vertex, PipelinePurpose.OverlayVertexDot, farZoom)
+		assertEquals(2, farVertices.size, "far out, the vertices and the active vertex still dot")
+
+		for (radius in farVertices) {
+			assertEquals(vertexFitted, radius, 1e-4f, "at a share of the spacing on screen")
+		}
+
+		assertEquals(faceFitted, dotRadiiAt(MeshOverlaySelectMode.Face, PipelinePurpose.OverlayFaceDot, farZoom).single(), 1e-4f, "the face dots smaller still, as their centroids sit nearer")
+
+		assertTrue(dotRadiiAt(MeshOverlaySelectMode.Vertex, PipelinePurpose.OverlayVertexDot, 0.05f).isEmpty(), "a dot under a pixel is left out, the active vertex's too")
+		assertTrue(dotRadiiAt(MeshOverlaySelectMode.Face, PipelinePurpose.OverlayFaceDot, 0.05f).isEmpty(), "and the face dots")
+	}
+
 	/** Grid lines off is the grid pass with its lines in the background color: the same opaque fill, still what clears the frame. */
 	@Test
 	fun gridLinesOffPaintsAFlatBackdropInTheSamePass() {

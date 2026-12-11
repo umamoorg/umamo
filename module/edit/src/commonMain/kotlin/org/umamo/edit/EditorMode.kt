@@ -4,8 +4,8 @@ import org.umamo.runtime.model.PuppetModel
 
 /**
  * The editor's interaction mode, Blender-style.  Object mode selects whole entities (parts, drawables,
- * deformers) and places them at rest; Edit mode dives into the active entity's interior (mesh or warp
- * lattice) at rest; Pose mode poses deformers at the current parameter values, for keying.  The mode
+ * deformers) and places them at rest; Edit mode dives into the active entity's interior (mesh, warp
+ * lattice, or bone) at rest; Pose mode poses deformers at the current parameter values, for keying.  The mode
  * scopes hit-testing and tool behavior.
  *
  * Posing has a mode of its own rather than living in Object mode, so a drag in Object mode always means
@@ -50,10 +50,9 @@ val EditorMode.editsElements: Boolean get() = this != EditorMode.Object
 val EditorMode.onlyObjectKind: SelectableKind? get() = if (this == EditorMode.Pose) SelectableKind.RotationDeformer else null
 
 /**
- * Whether this mode selects whole objects, given the session's element selection: Object mode always does, Edit
- * mode never, and Pose mode while no lattice is being posed - the session holds no owner, so there are no points to
- * pick and the bones are what a click, a box, or a Select All takes.  Pose mode follows the active item's kind as Edit
- * mode does: a bone active poses bones whole, a warp active opens its lattice.
+ * Whether this mode selects whole objects, given the session's element selection.  In Pose mode that holds while no
+ * lattice is being posed: with no owner in the session there are no points to pick, so a click, a box, or a Select
+ * All selects bones.
  *
  * A pure rule over the two values rather than a session read, so a view that collects the mode and the element
  * selection resolves exactly what the session's own commands do.

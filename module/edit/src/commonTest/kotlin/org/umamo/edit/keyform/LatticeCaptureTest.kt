@@ -1,12 +1,10 @@
 package org.umamo.edit.keyform
 
-import org.umamo.edit.DeformerChange
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ElementEditKind
 import org.umamo.edit.KeyformAction
 import org.umamo.edit.KeyformAim
-import org.umamo.edit.ParameterChange
 import org.umamo.edit.ParameterSelection
 import org.umamo.edit.PoseLatticeTestRig.cage
 import org.umamo.edit.PoseLatticeTestRig.parameterP
@@ -15,7 +13,10 @@ import org.umamo.edit.PoseLatticeTestRig.posing
 import org.umamo.edit.PoseLatticeTestRig.second
 import org.umamo.edit.PoseLatticeTestRig.shaped
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.change.DeformerChange
+import org.umamo.edit.change.ParameterChange
 import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.KeyformOwner
 import org.umamo.runtime.model.KeyformTrackRef
@@ -65,7 +66,7 @@ class LatticeCaptureTest {
 		session.setParameterSelection(ParameterSelection(targeted, targeted.last()))
 
 		if (forms.isNotEmpty()) {
-			session.commitPendingLatticeEdits(DeformerChange.PoseLattice(forms.keys.toList(), ElementEditKind.Grab), forms)
+			session.commitPendingDeformerForms(DeformerChange.PoseLattice(forms.keys.toList(), ElementEditKind.Grab), DeformerFormOverrides(lattices = forms))
 		}
 
 		return session
@@ -99,7 +100,7 @@ class LatticeCaptureTest {
 
 		assertEquals(listOf(-1f, 0.5f, 1f), keysOf(session, cage, parameterP))
 		assertContentEquals(form.controlPoints, assertNotNull(session.model.value.warpGridLatticeAt(cage, session.pose.value)).controlPoints)
-		assertTrue(session.pendingLatticeEdits.value.isEmpty(), "the key consumed it")
+		assertTrue(session.pendingDeformerForms.value.lattices.isEmpty(), "the key consumed it")
 		assertEquals(stepsBefore + 1, session.historyView.value.steps.size)
 		assertEquals("change.keyform.insert", session.historyView.value.steps.last().labelKey)
 	}
@@ -149,7 +150,7 @@ class LatticeCaptureTest {
 
 		assertEquals(listOf(-1f, 0.5f, 1f), keysOf(session, cage, parameterP), "at the pose, not where the lane was aimed")
 		assertContentEquals(form.controlPoints, assertNotNull(session.model.value.warpGridLatticeAt(cage, session.pose.value)).controlPoints)
-		assertTrue(session.pendingLatticeEdits.value.isEmpty(), "the key consumed it")
+		assertTrue(session.pendingDeformerForms.value.lattices.isEmpty(), "the key consumed it")
 	}
 
 	/** A lane aimed at a held warp's row on a parameter it never keyed seeds that axis and keys the shape at the pose. */
@@ -162,7 +163,7 @@ class LatticeCaptureTest {
 
 		assertEquals(listOf(-1f, 0f, 0.25f, 1f), keysOf(session, cage, parameterQ), "seeded, then keyed at the pose, not where the lane was aimed")
 		assertContentEquals(form.controlPoints, assertNotNull(session.model.value.warpGridLatticeAt(cage, session.pose.value)).controlPoints)
-		assertTrue(session.pendingLatticeEdits.value.isEmpty(), "the key consumed it")
+		assertTrue(session.pendingDeformerForms.value.lattices.isEmpty(), "the key consumed it")
 	}
 
 	@Test
@@ -172,7 +173,7 @@ class LatticeCaptureTest {
 		session.captureKeyOnTrack(track(cage), parameterP, KeyformAim.Position(-0.5f, keyIndex = null))
 
 		assertEquals(listOf(-1f, -0.5f, 1f), keysOf(session, cage, parameterP))
-		assertEquals(setOf(second), session.pendingLatticeEdits.value.keys, "another warp's shape stays held")
+		assertEquals(setOf(second), session.pendingDeformerForms.value.lattices.keys, "another warp's shape stays held")
 	}
 
 	@Test
@@ -189,7 +190,7 @@ class LatticeCaptureTest {
 		assertContentEquals(secondForm.controlPoints, assertNotNull(session.model.value.warpGridLatticeAt(second, session.pose.value)).controlPoints)
 
 		session.undo()
-		assertEquals(setOf(cage, second), session.pendingLatticeEdits.value.keys, "undo returns the shapes to pending")
+		assertEquals(setOf(cage, second), session.pendingDeformerForms.value.lattices.keys, "undo returns the shapes to pending")
 	}
 
 	@Test
@@ -252,7 +253,7 @@ class LatticeCaptureTest {
 		repeat(session.historyView.value.steps.size - stepsBefore) { session.undo() }
 
 		assertTrue(assertNotNull(session.model.value.warpGridLatticeAt(cage, mapOf(parameterP to 0.5f))).depth.isFlat, "the grid is flat again")
-		assertContentEquals(depth, assertNotNull(session.pendingLatticeEdits.value[cage]).depth.valuesFor(9), "undo returns the deep shape to pending")
+		assertContentEquals(depth, assertNotNull(session.pendingDeformerForms.value.lattices[cage]).depth.valuesFor(9), "undo returns the deep shape to pending")
 	}
 
 	@Test

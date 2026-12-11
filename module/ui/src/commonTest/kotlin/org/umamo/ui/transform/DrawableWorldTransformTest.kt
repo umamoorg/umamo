@@ -194,7 +194,7 @@ class DrawableWorldTransformTest {
 		val canvas = floatArrayOf(120f, 120f, 160f, 120f, 160f, 160f, 120f, 160f)
 		val local = floatArrayOf(0.1f, 0.1f, 0.3f, 0.1f, 0.3f, 0.3f, 0.1f, 0.3f)
 		val session = EditorSession(warpChildModel(canvas, local))
-		val before = drawableWorldTransform(session.model.value, session.pose.value, drawableId, EditorMode.Object)!!.bounds
+		val before = drawableWorldTransform(session.model.value, ShownPlacement(session.pose.value), drawableId, EditorMode.Object)!!.bounds
 		assertEquals(140f, before.centerX, 1e-3f, "precondition: the lattice puts the base where the canvas mesh is")
 
 		// 20 right and 10 up in world, which is 10 DOWN the canvas's y.
@@ -228,10 +228,28 @@ class DrawableWorldTransformTest {
 		val baseBounds = meshBounds(puppet.drawables.first().mesh!!.positions)
 		assertEquals(10f, baseBounds.width, "precondition: the base array is small")
 
-		val transform = drawableWorldTransform(puppet, neutral, drawableId, EditorMode.Object)!!
+		val transform = drawableWorldTransform(puppet, ShownPlacement(neutral), drawableId, EditorMode.Object)!!
 		assertEquals(100f, transform.bounds.width, "the row shows the displayed size, not the base size")
 		assertEquals(100f, transform.bounds.height)
 		assertTrue(transform.editable, "a neutral pose is editable")
+	}
+
+	/** A drawable a running Object-mode gesture moves is measured where the gesture has it, which the model does not say yet. */
+	@Test
+	fun aDrawableAGestureIsMovingIsMeasuredWhereTheGestureHasIt() {
+		val puppet = model()
+		val neutral = puppet.parameters.associate { it.id to it.default }
+		val dragged = ShownPlacement(neutral, drawableWorld = mapOf(drawableId to floatArrayOf(300f, 0f, 320f, 0f, 320f, 40f, 300f, 40f)))
+
+		val transform = drawableWorldTransform(puppet, dragged, drawableId, EditorMode.Object)!!
+		assertEquals(310f, transform.bounds.centerX)
+		assertEquals(20f, transform.bounds.centerY)
+		assertEquals(20f, transform.bounds.width)
+		assertEquals(40f, transform.bounds.height)
+		assertTrue(transform.editable, "the gate is the same one: Object mode at a neutral pose")
+
+		val other = ShownPlacement(neutral, drawableWorld = mapOf(DrawableId("another") to floatArrayOf(300f, 0f, 320f, 40f)))
+		assertEquals(100f, drawableWorldTransform(puppet, other, drawableId, EditorMode.Object)!!.bounds.width, "a gesture moving some other drawable changes nothing here")
 	}
 
 	@Test
@@ -239,7 +257,7 @@ class DrawableWorldTransformTest {
 		val puppet = model()
 		val posed = mapOf(parameterId to 1f)
 
-		val transform = drawableWorldTransform(puppet, posed, drawableId, EditorMode.Object)!!
+		val transform = drawableWorldTransform(puppet, ShownPlacement(posed), drawableId, EditorMode.Object)!!
 		assertFalse(transform.editable, "the deformer-chain inverse is only exact at the neutral pose")
 
 		// And the write path refuses too, so a stale enabled flag still cannot corrupt the mesh.
@@ -256,14 +274,14 @@ class DrawableWorldTransformTest {
 
 		session.setDrawableWorldCenter(drawableId, 0f, 0f)
 
-		val moved = drawableWorldTransform(session.model.value, session.pose.value, drawableId, EditorMode.Object)!!
+		val moved = drawableWorldTransform(session.model.value, ShownPlacement(session.pose.value), drawableId, EditorMode.Object)!!
 		assertEquals(0f, moved.bounds.centerX, "what you type is what the readout becomes")
 		assertEquals(0f, moved.bounds.centerY)
 		assertEquals(100f, moved.bounds.width, "a move does not resize")
 		assertTrue(session.canUndo.value, "one undo step")
 
 		session.undo()
-		val restored = drawableWorldTransform(session.model.value, session.pose.value, drawableId, EditorMode.Object)!!
+		val restored = drawableWorldTransform(session.model.value, ShownPlacement(session.pose.value), drawableId, EditorMode.Object)!!
 		assertEquals(500f, restored.bounds.centerX)
 	}
 
@@ -273,7 +291,7 @@ class DrawableWorldTransformTest {
 
 		session.setDrawableWorldSize(drawableId, 50f, 25f)
 
-		val resized = drawableWorldTransform(session.model.value, session.pose.value, drawableId, EditorMode.Object)!!
+		val resized = drawableWorldTransform(session.model.value, ShownPlacement(session.pose.value), drawableId, EditorMode.Object)!!
 		assertEquals(50f, resized.bounds.width)
 		assertEquals(25f, resized.bounds.height)
 		// The bounds center is the pivot, so the Position row does not move when Size is edited.  Z is
@@ -288,14 +306,14 @@ class DrawableWorldTransformTest {
 		// A 1000 canvas puts the origin at world (500, -500) - exactly where the displayed square is centered.
 		val session = EditorSession(model(canvasSize = 1000f))
 		val puppet = session.model.value
-		val centered = drawableWorldTransform(puppet, session.pose.value, drawableId, EditorMode.Object)!!
+		val centered = drawableWorldTransform(puppet, ShownPlacement(session.pose.value), drawableId, EditorMode.Object)!!
 		assertEquals(0f, puppet.originRelativeX(centered.bounds.centerX), "a mesh centered on the axes reads X 0")
 		assertEquals(0f, puppet.originRelativeZ(centered.bounds.centerY), "and Z 0, not the -500 world Z")
 
 		// Typing (10, 20) goes through the same conversions the Position rows use, one axis at a time.
 		session.setDrawableWorldCenter(drawableId, puppet.worldXFromOriginRelative(10f), puppet.worldZFromOriginRelative(20f))
 
-		val moved = drawableWorldTransform(session.model.value, session.pose.value, drawableId, EditorMode.Object)!!
+		val moved = drawableWorldTransform(session.model.value, ShownPlacement(session.pose.value), drawableId, EditorMode.Object)!!
 		assertEquals(10f, session.model.value.originRelativeX(moved.bounds.centerX), "what you type is what the readout becomes")
 		assertEquals(20f, session.model.value.originRelativeZ(moved.bounds.centerY), "Z counts up from the red line")
 		assertEquals(510f, moved.bounds.centerX, "the world position is the typed value plus the origin")
@@ -306,7 +324,7 @@ class DrawableWorldTransformTest {
 	@Test
 	fun aNoOpEditRecordsNothing() {
 		val session = EditorSession(model())
-		val current = drawableWorldTransform(session.model.value, session.pose.value, drawableId, EditorMode.Object)!!
+		val current = drawableWorldTransform(session.model.value, ShownPlacement(session.pose.value), drawableId, EditorMode.Object)!!
 
 		session.setDrawableWorldCenter(drawableId, current.bounds.centerX, current.bounds.centerY)
 		session.setDrawableWorldSize(drawableId, current.bounds.width, current.bounds.height)
@@ -320,12 +338,12 @@ class DrawableWorldTransformTest {
 	fun inEditModeTheRowsMeasureTheRestShapeAndAreInert() {
 		val posed = mapOf(parameterId to 1f)
 		val session = EditorSession(model(posedShiftX = 100f), initialPose = posed)
-		val objectShown = drawableWorldTransform(session.model.value, session.shownPose, drawableId, session.mode.value)!!
+		val objectShown = drawableWorldTransform(session.model.value, ShownPlacement(session.shownPose), drawableId, session.mode.value)!!
 		assertEquals(600f, objectShown.bounds.centerX, "precondition: posed, the square sits 100 right of rest")
 		assertFalse(objectShown.editable, "precondition: posed, the inverse is not exact")
 
 		enterEditMode(session)
-		val editShown = drawableWorldTransform(session.model.value, session.shownPose, drawableId, session.mode.value)!!
+		val editShown = drawableWorldTransform(session.model.value, ShownPlacement(session.shownPose), drawableId, session.mode.value)!!
 		assertEquals(500f, editShown.bounds.centerX, "Edit mode shows the rest shape")
 		assertFalse(editShown.editable, "but Edit mode shapes interiors, so the rows do not write")
 
@@ -345,7 +363,7 @@ class DrawableWorldTransformTest {
 		session.setMode(EditorMode.Pose)
 		assertEquals(EditorMode.Pose, session.mode.value, "precondition: the fixture has a deformer to pose")
 
-		assertFalse(drawableWorldTransform(session.model.value, session.shownPose, drawableId, session.mode.value)!!.editable)
+		assertFalse(drawableWorldTransform(session.model.value, ShownPlacement(session.shownPose), drawableId, session.mode.value)!!.editable)
 		val modelBefore = session.model.value
 		session.setDrawableWorldCenter(drawableId, 0f, 0f)
 		assertSame(modelBefore, session.model.value)
@@ -377,7 +395,7 @@ class DrawableWorldTransformTest {
 		assertNull(posedSession.previewDrawableWorldSize(drawableId, 1f, 1f))
 
 		val session = EditorSession(model())
-		val current = drawableWorldTransform(session.model.value, session.pose.value, drawableId, EditorMode.Object)!!.bounds
+		val current = drawableWorldTransform(session.model.value, ShownPlacement(session.pose.value), drawableId, EditorMode.Object)!!.bounds
 		assertNull(session.previewDrawableWorldCenter(drawableId, current.centerX, current.centerY))
 		assertNull(session.previewDrawableWorldSize(drawableId, current.width, current.height))
 	}

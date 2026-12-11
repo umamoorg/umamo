@@ -8,8 +8,10 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
+import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.change.DeformerChange
 import org.umamo.edit.relation.RelationSlot
 import org.umamo.edit.structure.rename
 import org.umamo.edit.structure.toggleVisibility
@@ -17,6 +19,8 @@ import org.umamo.edit.structure.withDeformerVisibility
 import org.umamo.render.puppet.DeformerOverlay
 import org.umamo.render.puppet.DeformerRole
 import org.umamo.render.puppet.MeshOverlaySizes
+import org.umamo.runtime.model.DeformerFormOverrides
+import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.runtime.model.visibleDeformerIds
 import org.umamo.ui.viewport.StubPuppetViewportService
 import org.umamo.ui.workspace.PickKind
@@ -224,6 +228,52 @@ class DeformerOverlayPublishTest {
 			runCurrent()
 
 			assertEquals(setOf(LATTICE_RIG_TURN, LATTICE_RIG_BODY, LATTICE_RIG_HEAD, LATTICE_RIG_GUIDE), assertNotNull(service.pushedDeformerOverlays.last()).roles.keys, "it returns as the pick ends")
+		}
+
+	@Test
+	fun aBonePosedAndNotKeyedIsPublishedAsPending() =
+		runTest {
+			val session = latticeRigSession(listOf(SelectionTarget.Deformer(LATTICE_RIG_TURN)))
+			val service = publishing(session)
+			assertEquals(emptySet(), assertNotNull(service.pushedDeformerOverlays.last()).pendingIds, "nothing is held yet")
+
+			session.commitPendingDeformerForms(
+				DeformerChange.PoseBone(listOf(LATTICE_RIG_TURN), MeshOperatorKind.Grab),
+				DeformerFormOverrides(pivots = mapOf(LATTICE_RIG_TURN to RotationPivotForm(3f, 4f, 5f, 1f))),
+			)
+			runCurrent()
+
+			assertEquals(setOf(LATTICE_RIG_TURN), assertNotNull(service.pushedDeformerOverlays.last()).pendingIds, "the bone holding a pose is marked")
+
+			session.clearPoseEdits()
+			runCurrent()
+			assertEquals(emptySet(), assertNotNull(service.pushedDeformerOverlays.last()).pendingIds, "and unmarked when the pose is cleared")
+		}
+
+	/**
+	 * A live circle stroke stands in for the selection: the lattices and bones it has painted light as selected, none
+	 * of them active, until the stroke ends.
+	 */
+	@Test
+	fun aLiveCircleStrokeLightsTheLatticesAndBonesItPaints() =
+		runTest {
+			val session = latticeRigSession()
+			val service = publishing(session)
+			val turn = SelectionTarget.Deformer(LATTICE_RIG_TURN)
+			val head = SelectionTarget.Deformer(LATTICE_RIG_HEAD)
+
+			session.setPreviewSelection(Selection(setOf(turn, head), head))
+			runCurrent()
+
+			val painted = assertNotNull(service.pushedDeformerOverlays.last())
+			assertEquals(DeformerRole.Selected, painted.roles[LATTICE_RIG_TURN], "a painted bone")
+			assertEquals(DeformerRole.Selected, painted.roles[LATTICE_RIG_HEAD], "a painted lattice, selected and not active though the brush touched it last")
+			assertEquals(DeformerRole.Idle, painted.roles[LATTICE_RIG_BODY], "what the brush has not reached")
+
+			session.setPreviewSelection(null)
+			runCurrent()
+
+			assertEquals(DeformerRole.Idle, assertNotNull(service.pushedDeformerOverlays.last()).roles[LATTICE_RIG_TURN], "the committed selection again once the stroke ends")
 		}
 
 	/**

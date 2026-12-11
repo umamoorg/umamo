@@ -70,6 +70,8 @@
 
 	Gutter, Extrude: The gutter is empty padding kept around each tile on a page.  Extrude copies a
 	tile's edge color outward into the gutter to hide seams, and has nothing to do with 3D extrusion.
+	The Edit mode Extrude command is a different thing: It pulls a new bone out of a bone's head or
+	tail.
 
 	Bind: Art is bound to the layer of an artwork it came from, so it is bound or unbound, and Rebind
 	points it at another layer.  Link is reserved for pairing two parameters.  A glue that an export
@@ -218,6 +220,8 @@
 	<!-- Select menu, and the viewport context menu's Select submenu.  The kind rows sit under a submenu that already
 	  says what they do, so they read as the bare kind. -->
 	<string name="menu_select">Select</string>
+	<string name="menu_parent">Parent</string>
+	<string name="menu_bone_names">Bone Names</string>
 	<string name="menu_select_all_of_type">Select All of Type</string>
 	<string name="menu_invert_selection_of_type">Invert Selection of Type</string>
 	<string name="menu_select_kind_parts">Parts</string>
@@ -522,6 +526,9 @@
 	<string name="cmd_adjust_last_operation">Adjust Last Operation</string>
 	<string name="cmd_toggle_visibility">Toggle Visibility</string>
 	<string name="cmd_hide_unselected">Hide Unselected</string>
+	<string name="cmd_object_delete">Delete</string>
+	<string name="cmd_object_set_parent">Set Parent</string>
+	<string name="cmd_object_clear_parent">Clear Parent</string>
 	<string name="cmd_unhide_all">Unhide All</string>
 
 	<!-- Command palette. -->
@@ -559,6 +566,8 @@
 	<string name="history_visibility_hide_unselected">Hide Unselected</string>
 	<string name="history_visibility_unhide_all">Unhide All</string>
 	<string name="history_relation_copy_to_selected">Copy Relation to Selected</string>
+	<string name="history_relation_set_parent">Set Parent</string>
+	<string name="history_relation_clear_parent">Clear Parent</string>
 	<string name="history_deformer_rename">Rename Deformer</string>
 	<string name="history_deformer_selectable">Toggle Deformer Selectability</string>
 	<string name="history_deformer_move">Move Deformer</string>
@@ -574,10 +583,11 @@
 	<string name="history_parameter_link">Link Parameters</string>
 	<string name="history_parameter_unlink">Unlink Parameters</string>
 	<string name="history_parameter_move">Move Parameter</string>
-	<string name="history_parameter_group_create">Create Group</string>
+	<string name="history_parameter_group_create">Add Group</string>
 	<string name="history_parameter_group_delete">Delete Group</string>
 	<string name="history_parameter_group_rename">Rename Group</string>
 	<string name="history_parameter_create">Add Parameter</string>
+	<string name="history_parameter_create_bone_angle">Add Angle Parameter</string>
 	<string name="history_parameter_rename">Rename Parameter</string>
 	<string name="history_parameter_delete">Delete Parameter</string>
 	<string name="history_mesh_move">Move Vertices</string>
@@ -591,13 +601,23 @@
 	<string name="history_lattice_slide">Slide Lattice Point</string>
 	<string name="history_lattice_to_shape">Lattice Points to Shape</string>
 	<string name="history_lattice_resize">Lattice Resolution</string>
+	<string name="history_bone_move">Move Bone Points</string>
+	<string name="history_bone_scale">Scale Bone Points</string>
+	<string name="history_bone_rotate">Rotate Bone Points</string>
+	<string name="history_bone_extrude">Extrude Bone</string>
+	<string name="history_bone_flip_names">Flip Bone Names</string>
+	<string name="history_bone_auto_name_sides">Auto-Name Bones Left/Right</string>
 	<string name="history_lattice_subdivide">Subdivide Lattice</string>
-	<string name="history_deformer_create">Create Warp Deformer</string>
+	<string name="history_deformer_add_warp">Add Warp Deformer</string>
+	<string name="history_deformer_add_bone">Add Bone</string>
 	<string name="history_pose_move">Pose: Move Lattice Points</string>
 	<string name="history_pose_scale">Pose: Scale Lattice Points</string>
 	<string name="history_pose_rotate">Pose: Rotate Lattice Points</string>
 	<string name="history_pose_slide">Pose: Slide Lattice Point</string>
 	<string name="history_pose_to_shape">Pose: Lattice Points to Shape</string>
+	<string name="history_pose_bone_move">Pose: Move Bones</string>
+	<string name="history_pose_bone_scale">Pose: Scale Bones</string>
+	<string name="history_pose_bone_rotate">Pose: Rotate Bones</string>
 	<string name="history_pose_clear_edits">Clear Pose Edits</string>
 	<string name="history_uv_move">Move UVs</string>
 	<string name="history_uv_scale">Scale UVs</string>
@@ -607,6 +627,7 @@
 	<string name="history_object_scale">Scale Objects</string>
 	<string name="history_object_rotate">Rotate Objects</string>
 	<string name="history_object_duplicate">Duplicate Objects</string>
+	<string name="history_object_delete">Delete Objects</string>
 	<string name="history_mesh_select">Select Elements</string>
 	<string name="history_mesh_select_mode">Change Select Mode</string>
 	<string name="history_part_delete">Delete Part</string>
@@ -633,6 +654,7 @@
 	<string name="history_deformer_flip_y">Set Flip Y</string>
 	<string name="history_deformer_part">Set Part</string>
 	<string name="history_deformer_base_angle">Set Base Angle</string>
+	<string name="history_deformer_bone_length">Set Bone Length</string>
 	<string name="history_deformer_quad_transform">Toggle Bilinear Warp</string>
 	<string name="history_document_canvas_size">Set Canvas Size</string>
 	<string name="history_document_world_origin">Set World Origin</string>
@@ -734,6 +756,7 @@
 	<string name="status_bind_visibility">Visibility</string>
 	<string name="status_bind_grab">Grab</string>
 	<string name="status_bind_scale">Scale</string>
+	<string name="status_bind_extrude">Extrude</string>
 	<string name="status_bind_rotate">Rotate</string>
 	<string name="status_bind_insert_key">Insert Key</string>
 	<string name="status_bind_delete_key">Delete Key</string>
@@ -743,6 +766,7 @@
 	<string name="status_mesh_edges">%1$d/%2$d edges</string>
 	<string name="status_mesh_faces">%1$d/%2$d faces</string>
 	<string name="status_lattice_points">%1$d/%2$d points</string>
+	<string name="status_bone_points">%1$d/%2$d points</string>
 	<string name="status_lattice_lines">%1$d/%2$d grid lines</string>
 	<string name="status_lattice_cells">%1$d/%2$d cells</string>
 	<string name="status_verts">Verts: %1$d</string>
@@ -751,9 +775,14 @@
 	<string name="status_tris_selected">Tris: %1$d/%2$d</string>
 
 	<!-- Transient notices (EditorSession.emitNotice keys): brief feedback about a blocked action. -->
-	<string name="notice_transform_only_drawables">Only drawables and warp deformers can be transformed.  Parts and bones are not yet supported.</string>
+	<string name="notice_transform_only_drawables">Only drawables, warp deformers, and bones can be transformed.  Parts are not yet supported.</string>
 	<string name="notice_mode_pose_needs_deformer">Pose mode needs a deformer to pose.</string>
-	<string name="notice_transform_deformed">Can't transform while mesh is deformed.  Reset all parameters first.</string>
+	<string name="notice_pose_no_bone">Select a bone to pose.</string>
+	<string name="notice_bone_angle_parameter_skipped">Could not create an angle parameter for %1$d of the selected bones.</string>
+	<string name="notice_bone_no_side_to_flip">No selected bone has a left or right in its name to flip.</string>
+	<string name="notice_bone_sides_already_named">No bone was renamed: Each is already named for its side or rests on the center line.</string>
+	<string name="notice_transform_deformed">Can't transform while parameters are away from their defaults.  Reset all parameters first.</string>
+	<string name="notice_transform_under_unkeyed_pose">Can't transform under a deformer that holds an unkeyed pose.  Insert a key or clear the pose edits first.</string>
 	<string name="notice_unknown">Action unavailable.</string>
 
 	<!-- Viewport HUD: the modal-operator status badge. -->
@@ -811,11 +840,19 @@
 
 	<!-- Topology operators (Shift+D / M / V / J), their history labels, and their refusal notices. -->
 	<string name="cmd_mesh_duplicate">Duplicate</string>
+	<string name="cmd_mesh_extrude">Extrude</string>
 	<string name="cmd_mesh_merge">Merge Vertices</string>
 	<string name="cmd_mesh_generate_from_art">Generate Mesh from Art</string>
 	<string name="cmd_mesh_generate_quad">Generate Quad Mesh</string>
 	<string name="cmd_lattice_subdivide">Subdivide Lattice</string>
-	<string name="cmd_deformer_create_warp">Create Warp Deformer</string>
+	<string name="cmd_deformer_add_warp">Add Warp Deformer</string>
+	<string name="cmd_deformer_add_bone">Add Bone</string>
+	<string name="cmd_object_add">Add</string>
+	<string name="cmd_bone_add_angle_parameter">Add Angle Parameter</string>
+	<string name="cmd_bone_flip_names">Flip Bone Names</string>
+	<string name="cmd_bone_flip_names_row">Flip Left/Right</string>
+	<string name="cmd_bone_auto_name_sides">Auto-Name Bones Left/Right</string>
+	<string name="cmd_bone_auto_name_sides_row">Auto-Name Left/Right</string>
 	<string name="cmd_mesh_merge_at_center">Merge at Center</string>
 	<string name="cmd_mesh_merge_at_first">Merge at First</string>
 	<string name="cmd_mesh_merge_at_last">Merge at Last</string>
@@ -842,7 +879,7 @@
 	<string name="notice_mesh_no_targets">Select a drawable with a mesh to generate one from its art.</string>
 	<string name="history_drawable_duplicate">Duplicate Drawable</string>
 	<string name="notice_merge_needs_vertices">Merge needs two or more selected vertices (vertex mode).</string>
-	<string name="notice_to_shape_nothing">Nothing to shape: select lattice points that spread out from the pivot.</string>
+	<string name="notice_to_shape_nothing">Nothing to shape: Select lattice points that spread out from the pivot.</string>
 	<string name="notice_connect_needs_two_vertices">Connect needs exactly two selected vertices (vertex mode).</string>
 	<string name="notice_connect_refused">Can't connect: The cut crosses nothing, or the geometry is degenerate.</string>
 	<string name="notice_rip_nothing">Nothing to rip here: The selection has no fan to split.</string>
@@ -908,10 +945,12 @@
 	<string name="notice_uv_placement_off_page">Placement extends past the page edge.  The overhang is cropped.</string>
 	<string name="notice_uv_placement_pinned">Selected tile is pinned.  Unpin it to transform it.</string>
 	<string name="notice_edit_no_editable_geometry">Nothing to edit, every selected drawable is hidden by a parent.</string>
-	<string name="notice_edit_rotation_not_editable">Bones can't be edited yet.</string>
+	<string name="notice_edit_bone_has_no_pivot">This bone has no pivot to edit.</string>
+	<string name="notice_edit_bone_hidden_at_rest">This bone is not drawn at the default pose, so it cannot be edited.</string>
+	<string name="notice_edit_bone_duplicate_needs_whole">Select a bone's head and tail to duplicate it.</string>
+	<string name="notice_edit_bone_children_moved">%1$d object(s) under the edited bone could not be kept in place, so their art has moved.</string>
 	<string name="notice_edit_warp_has_no_lattice">This warp deformer has no lattice to edit.</string>
 	<string name="notice_edit_warp_hidden_at_rest">This warp deformer is not drawn at the default pose, so its lattice cannot be edited.</string>
-	<string name="notice_edit_lattice_topology_fixed">A lattice's points can be moved, but not added, merged, or connected.  Change its rows and columns instead.</string>
 	<string name="notice_edit_lattice_children_moved">The reshaped lattice folds or collapses at %1$d object(s) under it, so their art has moved.</string>
 	<string name="notice_lattice_resampled">The lattice was rebuilt as a close approximation, so its motion may differ slightly.  Check it and adjust if needed.</string>
 	<string name="notice_lattice_resampled_children_moved">The lattice was rebuilt as a close approximation, so its motion may differ slightly.  %1$d object(s) under it could not keep their place, so their art has moved.</string>
@@ -1007,6 +1046,7 @@
 	<!-- %1$s is the drawable's name. -->
 	<string name="notice_reparent_place_not_kept">%1$s was moved to its new parent but could not keep its place: The new deformers could not map its position.</string>
 	<string name="notice_reparent_places_not_kept">%1$d object(s) were moved to their new parent but could not keep their place: The new deformers could not map their positions.</string>
+	<string name="notice_parent_held_back">%1$d selected deformer(s) were skipped: The new parent is inside them, so they can not go under it.</string>
 	<string name="notice_relation_copy_skipped">%1$d selected object(s) were skipped: They can not take this relation.</string>
 
 	<!-- Pie menu center titles (the pie's name, Blender-style). -->
@@ -1014,8 +1054,10 @@
 	<string name="pie_title_snap">Snap</string>
 	<string name="pie_title_uv_snap">UV Snap</string>
 	<string name="pie_title_merge">Merge</string>
+	<string name="pie_title_add">Add</string>
 	<string name="pie_title_insert_key">Insert Key</string>
 	<string name="pie_insert_key_lattice">Lattice</string>
+	<string name="pie_insert_key_bone">Bone</string>
 	<string name="pie_insert_key_opacity">Opacity</string>
 	<string name="pie_insert_key_colors">Colors</string>
 	<string name="pie_insert_key_all">All</string>
@@ -1211,6 +1253,9 @@
 	<string name="lattice_options_rows">Rows</string>
 	<string name="rehome_options_keep_in_place">Keep in Place</string>
 	<string name="create_warp_options_margin">Margin</string>
+	<string name="create_bone_options_head_at">Head At</string>
+	<string name="create_bone_options_parameter">Add Parameter</string>
+	<string name="create_bone_head_at_selection_center">Selection Center</string>
 	<string name="lattice_options_columns">Columns</string>
 	<string name="lattice_options_row_splits">Row Splits</string>
 	<string name="lattice_options_column_splits">Column Splits</string>
@@ -1276,13 +1321,13 @@
 	<string name="properties_warp_position_z_description">The vertical center of the lattice in the viewport, measured up from the world axes.  Editing it moves the deformer and its art.  Available in Object mode at the default pose.</string>
 	<string name="properties_warp_size_x_description">The width of the lattice in the viewport.  Editing it scales the deformer and its art around the lattice's center.  Available in Object mode at the default pose.</string>
 	<string name="properties_warp_size_z_description">The height of the lattice in the viewport.  Editing it scales the deformer and its art around the lattice's center.  Available in Object mode at the default pose.</string>
-	<string name="properties_bone_head_x_description">The horizontal position of the bone's head, the point it turns about, as it appears in the viewport, measured from the world axes.  Read-only for now.</string>
-	<string name="properties_bone_head_z_description">The vertical position of the bone's head as it appears in the viewport, measured up from the world axes.  Read-only for now.</string>
-	<string name="properties_bone_tail_x_description">The horizontal position of the bone's tail, its other end, as it appears in the viewport, measured from the world axes.  Read-only for now.</string>
-	<string name="properties_bone_tail_z_description">The vertical position of the bone's tail as it appears in the viewport, measured up from the world axes.  Read-only for now.</string>
-	<string name="properties_bone_length_description">How long the bone is from head to tail, before its scale.  Read-only for now.</string>
-	<string name="properties_field_angle_description">The bone's angle at the current pose, in degrees: its Base Angle plus whatever its keyforms and blend shapes add.  Read-only for now.</string>
-	<string name="properties_field_scale_description">The bone's scale at the current pose, from its keyforms and blend shapes.  Read-only for now.</string>
+	<string name="properties_bone_head_x_description">The horizontal position of the bone's head, the point it turns about, as it appears in the viewport, measured from the world axes.</string>
+	<string name="properties_bone_head_z_description">The vertical position of the bone's head as it appears in the viewport, measured up from the world axes.</string>
+	<string name="properties_bone_tail_x_description">The horizontal position of the bone's tail, its other end, as it appears in the viewport, measured from the world axes.</string>
+	<string name="properties_bone_tail_z_description">The vertical position of the bone's tail as it appears in the viewport, measured up from the world axes.</string>
+	<string name="properties_bone_length_description">How long the bone is from head to tail, before its scale.</string>
+	<string name="properties_field_angle_description">The bone's angle at the current pose, in degrees: its Base Angle plus whatever its keyforms and blend shapes add.</string>
+	<string name="properties_field_scale_description">The bone's scale at the current pose, from its keyforms and blend shapes.</string>
 	<string name="properties_part_ref_description">The part this item belongs to.  Clearing it moves the item out of every part.</string>
 	<string name="properties_parent_deformer_description">The deformer this item is attached to.  The item follows it as it moves, bends, or turns.</string>
 	<string name="properties_field_pinned_description">Holds this art in place on its atlas page.  Moving it by hand in the UV Editor area is refused, and a repack leaves it where it is unless Keep Pinned Tiles is off.</string>
@@ -1357,6 +1402,8 @@
 	<string name="create_warp_options_columns_description">How many cells the new warp has from left to right.</string>
 	<string name="create_warp_options_margin_description">The room between the selection and the new warp's edges, in percent of the selection's larger side.</string>
 	<string name="create_warp_options_quad_description">Whether the new warp bends each cell smoothly between its four corners rather than as two triangles.</string>
+	<string name="create_bone_options_head_at_description">Where to place the new bone, either centered on the drawable or at the 2D cursor.</string>
+	<string name="create_bone_options_parameter_description">Add a parameter for the bone that already has -45 to 45 keyed.</string>
 	<string name="rehome_options_keep_in_place_description">Keeps the item looking the same under its new parent, including its keyed motion.  When off, its values stay the same and it moves with the new parent.</string>
 	<string name="lattice_options_columns_description">The lattice's new cell count from left to right.</string>
 	<string name="lattice_options_row_splits_description">How many cells each row of cells is split into, top to bottom.</string>
@@ -1597,7 +1644,7 @@
 	<string name="settings_colors_role_active">Active</string>
 	<string name="settings_colors_role_active_description">Color shown for the active selection.  (Last Selected)</string>
 	<string name="settings_colors_role_unkeyed">Unkeyed</string>
-	<string name="settings_colors_role_unkeyed_description">Color shown on a lattice that has been posed, but is unkeyed.</string>
+	<string name="settings_colors_role_unkeyed_description">Color shown on a lattice or a bone that has been posed, but is unkeyed.</string>
 	<string name="settings_colors_role_hovered">Hovered</string>
 	<string name="settings_colors_role_hovered_description">Color shown on the lattice or bone under the pointer.</string>
 	<!-- Relation pick (a Properties eyedropper): the near-cursor badge naming what a click would bind. -->
@@ -1638,6 +1685,7 @@
 	<string name="cmd_keyform_insert_opacity">Insert Opacity Key</string>
 	<string name="cmd_keyform_insert_colors">Insert Color Keys</string>
 	<string name="cmd_keyform_insert_all">Insert All Keys</string>
+	<string name="cmd_keyform_insert_bone">Insert Bone Key</string>
 	<string name="cmd_keyform_clear_pose_edits">Clear Pose Edits</string>
 	<string name="notice_keyform_no_target">Point at a keyable property to insert a key.</string>
 	<string name="notice_keyform_no_parameter">Select a parameter to key on.</string>

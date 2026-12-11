@@ -29,7 +29,8 @@ import org.umamo.runtime.model.WarpLatticeForm
 import kotlin.test.assertNotNull
 
 /*
- * The rig the lattice tests share: two warps in a Body part, one in a Guide part, a rotation, and a quad of art.
+ * The rig the lattice and bone tests share: two warps in a Body part, one in a Guide part, a rotation, and a quad of
+ * art.
  *   - body: a root 1x1 warp over world x 0..40 and z -40..0.
  *   - head: a 1x1 warp inside body.
  *   - guide: a root 1x1 warp in the Guide part, which a test can hide.
@@ -133,6 +134,48 @@ internal fun latticeRigModel(): PuppetModel {
 		drawables = listOf(art),
 		rootChildren = listOf(OrgChild.Part(LATTICE_RIG_BODY_PART), OrgChild.Part(LATTICE_RIG_GUIDE_PART), OrgChild.Drawable(LATTICE_RIG_ART)),
 		rootPartId = null,
+	)
+}
+
+/** The bone on the rotation's tail in [latticeRigModelWithBoneChain]. */
+internal val LATTICE_RIG_TIP = DeformerId("tip")
+
+/** The quad of art under the rotation in [latticeRigModelWithBoneChain]. */
+internal val LATTICE_RIG_HELD_ART = DrawableId("held")
+
+/**
+ * The rig's model with its rotation made a chain of two bones: the rotation given a length of 20, a second bone of
+ * length 10 on its tail, and a quad of art under the rotation, over x 0..5 beside its head.
+ *
+ * @return PuppetModel The model.
+ */
+internal fun latticeRigModelWithBoneChain(): PuppetModel {
+	val rig = latticeRigModel()
+	val root = (rig.deformers.first { deformer -> deformer.id == LATTICE_RIG_TURN } as Deformer.Rotation).copy(length = 20f)
+	val rootGrid = assertNotNull(root.geometryGrid)
+	val tip =
+		root.copy(
+			id = LATTICE_RIG_TIP,
+			name = "tip",
+			parent = LATTICE_RIG_TURN,
+			length = 10f,
+			geometryGrid = KeyformGrid(rootGrid.axes, rootGrid.cells.map { cell -> KeyformCell(cell.coordinate, RotationPivotForm(0f, -20f, 0f, 1f)) }),
+		)
+	val held =
+		Drawable(
+			id = LATTICE_RIG_HELD_ART,
+			name = "held",
+			parentDeformerId = LATTICE_RIG_TURN,
+			blendMode = BlendMode.Normal,
+			maskedBy = emptyList(),
+			mesh = DrawableMesh.withLocalEqualToCanvas(floatArrayOf(0f, -10f, 5f, -10f, 5f, -5f, 0f, -5f), FloatArray(8), intArrayOf(0, 1, 2, 0, 2, 3)),
+			geometryGrid = null,
+		)
+
+	return rig.copy(
+		deformers = rig.deformers.map { deformer -> if (deformer.id == LATTICE_RIG_TURN) root else deformer } + tip,
+		drawables = rig.drawables + held,
+		rootChildren = rig.rootChildren + OrgChild.Drawable(LATTICE_RIG_HELD_ART),
 	)
 }
 

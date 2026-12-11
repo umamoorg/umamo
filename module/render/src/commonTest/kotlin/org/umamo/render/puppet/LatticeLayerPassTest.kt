@@ -21,10 +21,10 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins what the renderer records for its lattice layer, on a [RecordingRenderDevice]: each role's lines then its
- * dots in the role's color at the frame's lattice opacity, idle first and active last, the hovered lattice in the
- * hover color after the rest of its role; idle lattices only in a frame that shows every deformer; nothing under the
- * Show Overlays master or in a capture; and an upload only for a lattice the pose moved.
+ * Pins what the renderer records for the lattices of its deformer layer, on a [RecordingRenderDevice]: each role's
+ * lines then its dots in the role's color at the frame's deformer opacity, idle first and active last, the hovered
+ * lattice in the hover color after the rest of its role; idle lattices only in a frame that shows every lattice;
+ * nothing under the Show Overlays master or in a capture; and an upload only for a lattice the pose moved.
  */
 class LatticeLayerPassTest {
 	private val viewportSize = 64
@@ -103,6 +103,41 @@ class LatticeLayerPassTest {
 			device.resourceEvents.filterIsInstance<OverlayBuffersCreated>().all { created -> created.buffers.spec.faceCorners.isEmpty() },
 			"and no triangles in any of them",
 		)
+	}
+
+	/**
+	 * The rig's lattices are 30 apart at their dotted points - the active outer grid, and the idle inner one's corners -
+	 * but for the selected ranged one, 10 apart.  Close up every dot draws at the overlay's radius; far out each
+	 * lattice's shrink to a share of its own spacing on screen, and the ranged one's, which would be under a pixel,
+	 * are left out while its lines still draw.
+	 */
+	@Test
+	fun aLatticesDotsShrinkToFitItsPointSpacingOnScreen() {
+		val device = RecordingRenderDevice()
+		val renderer = latticeRenderer(device)
+		val target = mainTarget(device)
+		val drawsAt = { zoom: Float ->
+			renderer.setCamera(ViewportCamera(0f, 0f, zoom))
+			device.clearLog()
+			renderer.render(target, viewportSize, viewportSize)
+			device.overlayDraws()
+		}
+		val dotRadii = { draws: List<RecordedOverlayDraw> -> draws.filter { draw -> draw.purpose == PipelinePurpose.OverlayVertexDot }.map { draw -> draw.sizePx } }
+
+		assertEquals(List(3) { sizes.vertexDotRadiusPx }, dotRadii(drawsAt(4f)), "close up, every lattice's dots at the dot radius")
+
+		val farZoom = 0.2f
+		val far = drawsAt(farZoom)
+		val fitted = 30f * farZoom * OVERLAY_DOT_SPACING_SHARE
+		assertTrue(fitted < sizes.vertexDotRadiusPx && fitted > OVERLAY_DOT_MIN_RADIUS_PX, "the case is a shrunken dot that still draws")
+		assertEquals(2, dotRadii(far).size, "the ranged lattice's dots would be under a pixel, so it draws none")
+
+		for (radius in dotRadii(far)) {
+			assertEquals(fitted, radius, 1e-4f, "the idle and the active lattice's dots at a share of their spacing on screen")
+		}
+
+		assertEquals(3, far.count { draw -> draw.purpose == PipelinePurpose.OverlayEdge }, "every lattice still draws its lines")
+		assertTrue(far.filter { draw -> draw.purpose == PipelinePurpose.OverlayEdge }.all { draw -> draw.sizePx == sizes.edgeWidthPx / 2f }, "at the line width")
 	}
 
 	@Test

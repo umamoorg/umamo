@@ -32,8 +32,8 @@ internal class ViewportSpaceCamera(
 		val model = session.model.value
 		val extent =
 			if (!session.selectsObjects) {
-				// The covered vertices or lattice points of the session selection, at the stage the session edits at:
-				// rest in Edit mode, the pose in Pose mode.
+				// The covered vertices, lattice points, or bone points of the session selection, at the stage the
+				// session edits at: rest in Edit mode, the pose in Pose mode.
 				val meshSelection = session.meshSelection.value
 				val owners = editOwnerGeometries(model, meshSelection.owners, session.elementEditStage())
 				val covered =

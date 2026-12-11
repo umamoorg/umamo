@@ -3,6 +3,7 @@ package org.umamo.ui.viewport.viewport2d
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ElementTopology
@@ -10,7 +11,7 @@ import org.umamo.edit.MeshElement
 import org.umamo.edit.MeshSelectMode
 import org.umamo.edit.MeshSelection
 import org.umamo.edit.editsElements
-import org.umamo.edit.shownPendingLatticeEdits
+import org.umamo.edit.shownPendingDeformerForms
 import org.umamo.render.eval.WarpLatticeResolver
 import org.umamo.render.puppet.DirectMeshOverlay
 import org.umamo.render.puppet.MeshOverlay
@@ -19,7 +20,9 @@ import org.umamo.render.puppet.MeshOverlayMesh
 import org.umamo.render.puppet.MeshOverlaySelectMode
 import org.umamo.render.puppet.MeshOverlaySizes
 import org.umamo.render.puppet.MeshStyle
+import org.umamo.render.puppet.pointSpacing
 import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.LatticeBackFacing
@@ -51,18 +54,20 @@ import org.umamo.ui.viewport.gizmo.reusedOverlay
  */
 
 /**
- * What an element drag is previewing on the lattices it moves: at rest their moved world points and depths, at the
- * pose their pending forms.
+ * What an element drag is previewing on the lattices or bones it moves: at rest a lattice's moved world points and
+ * depths and a bone's moved head and tail, at the pose a lattice's pending forms.
  *
  * @property Map<DeformerId, FloatArray>? world A rest drag's moved world points per lattice, or null.
  * @property Map<DeformerId, WarpLatticeForm>? forms A posed drag's pending forms per lattice, or null.
  * @property Map<DeformerId, LatticeDepth>? depth A drag's depth per moved lattice, or null; a rest drag's cage reads its
  *   back-facing parts at it.
+ * @property Map<DeformerId, FloatArray>? bones A rest drag's moved head, then tail, per bone, or null.
  */
-internal class LatticeDragPreview(
+internal class CageDragPreview(
 	val world: Map<DeformerId, FloatArray>?,
 	val forms: Map<DeformerId, WarpLatticeForm>?,
 	val depth: Map<DeformerId, LatticeDepth>? = null,
+	val bones: Map<DeformerId, FloatArray>? = null,
 )
 
 /**
@@ -79,12 +84,13 @@ internal class LatticeCageProducer {
 	 *
 	 * @property PuppetModel model The model.
 	 * @property Map<ParameterId, Float> pose The pose.
-	 * @property Map<DeformerId, WarpLatticeForm> overrides The lattices standing in for grid blends.
+	 * @property DeformerFormOverrides overrides The forms standing in for grid blends: a lattice of the session's, or a
+	 *   lattice or a pivot of a deformer above one.
 	 */
 	private class EvaluationSource(
 		val model: PuppetModel,
 		val pose: Map<ParameterId, Float>,
-		val overrides: Map<DeformerId, WarpLatticeForm>,
+		val overrides: DeformerFormOverrides,
 	) {
 		/**
 		 * Whether this is the same source as [other], by identity.
@@ -104,6 +110,8 @@ internal class LatticeCageProducer {
 	 * @property LatticeDepth depth How deep each point sits.
 	 * @property FloatArray cage The points with the cell centers appended.
 	 * @property LatticeBackFacing? backFacing The lattice's back-facing parts, or null for none.
+	 * @property Float dotSpacing How far apart the world points sit ([pointSpacing]), which the cage's dots
+	 *   shrink to fit at low zoom.
 	 */
 	private class CagePositions(
 		val source: EvaluationSource?,
@@ -111,6 +119,7 @@ internal class LatticeCageProducer {
 		val depth: LatticeDepth,
 		val cage: FloatArray,
 		val backFacing: LatticeBackFacing?,
+		val dotSpacing: Float,
 	)
 
 	private val topologyById = HashMap<DeformerId, CageTopology>()
@@ -130,9 +139,9 @@ internal class LatticeCageProducer {
 	 * @param MeshSelection selection The selection to show.
 	 * @param PuppetModel model The model the selection is over.
 	 * @param MeshOverlaySizes sizes The overlay sizes.
-	 * @param LatticeDragPreview? drag What an element drag previews on its lattices, or null for none.
+	 * @param CageDragPreview? drag What an element drag previews on its lattices, or null for none.
 	 * @param Map<ParameterId, Float> pose The pose the viewport shows (empty at rest).
-	 * @param Map<DeformerId, WarpLatticeForm> pending The pending lattices the viewport shows.
+	 * @param DeformerFormOverrides pending The pending lattices and pivots the viewport shows.
 	 * @return DirectMeshOverlay? The cage, or null for none.
 	 */
 	fun produce(
@@ -140,9 +149,9 @@ internal class LatticeCageProducer {
 		selection: MeshSelection,
 		model: PuppetModel,
 		sizes: MeshOverlaySizes,
-		drag: LatticeDragPreview?,
+		drag: CageDragPreview?,
 		pose: Map<ParameterId, Float> = emptyMap(),
-		pending: Map<DeformerId, WarpLatticeForm> = emptyMap(),
+		pending: DeformerFormOverrides = DeformerFormOverrides.Empty,
 	): DirectMeshOverlay? {
 		val latticeIds =
 			if (mode.editsElements) {
@@ -153,7 +162,7 @@ internal class LatticeCageProducer {
 		val dragForms = drag?.forms
 		// A posed drag evaluates every lattice through its forms; a rest drag hands over its moved points as they are.
 		val liveWorldById = if (dragForms == null) drag?.world else null
-		val overrides = if (dragForms == null) pending else pending + dragForms
+		val overrides = if (dragForms == null) pending else pending + DeformerFormOverrides(lattices = dragForms)
 
 		topologyById.keys.retainAll(latticeIds)
 		cageEntries.retainOnly(latticeIds.mapTo(HashSet(latticeIds.size)) { deformerId -> ElementOwner.Deformer(deformerId) })
@@ -171,6 +180,7 @@ internal class LatticeCageProducer {
 		val entries = ArrayList<MeshOverlayMesh>(latticeIds.size)
 		val positionsById = LinkedHashMap<ElementOwner, FloatArray>(latticeIds.size)
 		val trianglesById = LinkedHashMap<ElementOwner, IntArray>(latticeIds.size)
+		val dotSpacingById = HashMap<ElementOwner, Float>(latticeIds.size)
 
 		val source = EvaluationSource(model, pose, overrides)
 		// One bake of the session lattices' chains, made only when a lattice's cached positions no longer hold.
@@ -184,14 +194,15 @@ internal class LatticeCageProducer {
 					?: evaluatedPositionsOf(deformerId, source, resolver, topology)
 					?: continue
 			val owner = ElementOwner.Deformer(deformerId)
-			val style = if (deformerId in pending) MeshStyle.PendingCage else MeshStyle.Plain
+			val style = if (deformerId in pending.lattices) MeshStyle.PendingCage else MeshStyle.Plain
 			val backFacing = positions.backFacing
 			entries.add(cageEntries.entryOf(owner, topology, selection, style, backFacing) { elements, active, selectMode -> cageEntryOf(owner, topology, elements, active, selectMode, style, backFacing) })
 			positionsById[owner] = positions.cage
 			trianglesById[owner] = topology.triangleIndices
+			dotSpacingById[owner] = positions.dotSpacing
 		}
 
-		return cageOf(overlaySelectModeOf(selection.selectMode), entries, sizes, positionsById, trianglesById)
+		return cageOf(overlaySelectModeOf(selection.selectMode), entries, sizes, positionsById, trianglesById, dotSpacingById)
 	}
 
 	/**
@@ -203,6 +214,8 @@ internal class LatticeCageProducer {
 	 * @param MeshOverlaySizes sizes The overlay sizes.
 	 * @param Map<ElementOwner, FloatArray> positionsById Each entry's cage positions.
 	 * @param Map<ElementOwner, IntArray> trianglesById Each entry's triangles.
+	 * @param Map<ElementOwner, Float> dotSpacingById How far apart each entry's points sit, measured off the same
+	 *   world points as its positions.
 	 * @return DirectMeshOverlay? The cage, or null for none.
 	 */
 	private fun cageOf(
@@ -211,6 +224,7 @@ internal class LatticeCageProducer {
 		sizes: MeshOverlaySizes,
 		positionsById: Map<ElementOwner, FloatArray>,
 		trianglesById: Map<ElementOwner, IntArray>,
+		dotSpacingById: Map<ElementOwner, Float>,
 	): DirectMeshOverlay? {
 		if (entries.isEmpty()) {
 			lastOverlay = null
@@ -227,7 +241,7 @@ internal class LatticeCageProducer {
 			return previousCage
 		}
 
-		val cage = DirectMeshOverlay(overlay, positionsById, trianglesById)
+		val cage = DirectMeshOverlay(overlay, positionsById, trianglesById, dotSpacingById)
 		lastCage = cage
 
 		return cage
@@ -274,7 +288,7 @@ internal class LatticeCageProducer {
 			return cached
 		}
 
-		val positions = CagePositions(null, world, shownDepth, cagePositionsOf(world, topology), topology.layout.backFacingOf(world, shownDepth))
+		val positions = CagePositions(null, world, shownDepth, cagePositionsOf(world, topology), topology.layout.backFacingOf(world, shownDepth), pointSpacing(world, topology.layout.edgeEndpoints, topology.pointCount))
 		liveById[deformerId] = positions
 
 		return positions
@@ -313,9 +327,9 @@ internal class LatticeCageProducer {
 		val positions =
 			if (cached != null && fits && cached.world.contentEquals(world)) {
 				val backFacing = if (latticeDepthsEqual(cached.depth, depth, topology.pointCount)) cached.backFacing else topology.layout.backFacingOf(cached.world, depth)
-				CagePositions(source, cached.world, depth, cached.cage, backFacing)
+				CagePositions(source, cached.world, depth, cached.cage, backFacing, cached.dotSpacing)
 			} else {
-				CagePositions(source, world, depth, cagePositionsOf(world, topology), topology.layout.backFacingOf(world, depth))
+				CagePositions(source, world, depth, cagePositionsOf(world, topology), topology.layout.backFacingOf(world, depth), pointSpacing(world, topology.layout.edgeEndpoints, topology.pointCount))
 			}
 		evaluatedById[deformerId] = positions
 
@@ -334,13 +348,14 @@ internal class LatticeCageProducer {
 }
 
 /**
- * Publishes the lattice cage to [service] for as long as it runs, whenever the derived value changes by identity,
- * so a commit that leaves every lattice where it was publishes nothing.
+ * Publishes the cage of the session's lattices, or of its bones, to [service] for as long as it runs, whenever the
+ * derived value changes by identity, so a commit that leaves every lattice and bone where it was publishes nothing.
+ * A session edits one kind of owner, so at most one of the two cages exists at a time.
  *
  * @param PuppetViewportService service The render service to publish to.
  * @param EditorSession session The session to derive from.
  * @param Flow<MeshOverlaySizes> sizes The overlay sizes, re-emitted when the density changes.
- * @param Flow<LatticeDragPreview?> drag What an element drag previews on its lattices, or null for none.
+ * @param Flow<CageDragPreview?> drag What an element drag previews on its lattices or bones, or null for none.
  * @param Flow<Map<ParameterId, Float>> shownPose The pose the viewport shows, a scrub's frames included (empty at
  *   rest).
  */
@@ -348,16 +363,18 @@ internal suspend fun publishLatticeCage(
 	service: PuppetViewportService,
 	session: EditorSession,
 	sizes: Flow<MeshOverlaySizes>,
-	drag: Flow<LatticeDragPreview?>,
+	drag: Flow<CageDragPreview?>,
 	shownPose: Flow<Map<ParameterId, Float>>,
 ) {
 	val producer = LatticeCageProducer()
-	val shownLattices = session.shownPendingLatticeEdits
+	val boneProducer = BoneCageProducer()
+	val shownForms = session.shownPendingDeformerForms
 	combine(session.mode, session.meshSelection, session.meshPreviewSelection, session.model, sizes) { mode, committed, preview, model, cageSizes ->
 		LatticeCageInputs(mode, preview ?: committed, model, cageSizes)
 	}
-		.combine(combine(drag, shownPose, shownLattices) { live, pose, pending -> Triple(live, pose, pending) }) { inputs, (live, pose, pending) ->
+		.combine(combine(drag, shownPose, shownForms) { live, pose, pending -> Triple(live, pose, pending) }) { inputs, (live, pose, pending) ->
 			producer.produce(inputs.mode, inputs.selection, inputs.model, inputs.sizes, live, pose, pending)
+				?: boneProducer.produce(inputs.mode, inputs.selection, inputs.model, inputs.sizes, live?.bones)
 		}
 		.distinctUntilChanged { previous, next -> previous === next }
 		.collect { cage -> service.setEditDirectOverlay(cage) }

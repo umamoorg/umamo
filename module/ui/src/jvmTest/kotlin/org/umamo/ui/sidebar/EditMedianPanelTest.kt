@@ -254,10 +254,32 @@ class EditMedianPanelTest {
 			onNode(hasSetTextAction() and isFocused()).performKeyInput { pressKey(Key.Enter) }
 			waitForIdle()
 
-			val pending = assertNotNull(session.pendingLatticeEdits.value[LATTICE_RIG_BODY])
+			val pending = assertNotNull(session.pendingDeformerForms.value.lattices[LATTICE_RIG_BODY])
 			assertEquals(30f, pending.depth.depthAt(3), 1e-4f, "the point is held 30 deep")
 			assertEquals("change.pose.move", session.historyView.value.steps.last().labelKey)
 			onNodeWithText("30.0").assertExists()
+		}
+
+	/**
+	 * A parameter scrub moves the panel's numbers with each frame, before the release commits the pose: the point's
+	 * depth runs from the rest pose's 26 to the second key's 40.
+	 */
+	@Test
+	fun theFieldsFollowAParameterScrub() =
+		runComposeUiTest {
+			val session = deepPoseSession()
+			val fixture = mountWithSidebar(session)
+			val committed = session.pose.value
+			onNodeWithText("26.0").assertExists()
+			onAllNodesWithText("40.0").assertCountEquals(1)
+
+			runOnIdle { fixture.liveParamsHandle.preview(LATTICE_RIG_PARAMETER, 1f) }
+			waitForIdle()
+
+			// The point's Position X is 40 at every pose; its depth joins it there.
+			onAllNodesWithText("40.0").assertCountEquals(2)
+			onAllNodesWithText("26.0").assertCountEquals(0)
+			assertEquals(committed, session.pose.value, "the scrub has committed nothing yet")
 		}
 
 	/** A mesh's vertices carry no depth, so their median has no Depth row. */
@@ -292,7 +314,7 @@ class EditMedianPanelTest {
 
 			onAllNodesWithText("26.0").assertCountEquals(0)
 			assertSame(modelBefore, session.model.value, "nothing is committed yet")
-			assertTrue(session.pendingLatticeEdits.value.isEmpty(), "nothing is held pending yet")
+			assertTrue(session.pendingDeformerForms.value.lattices.isEmpty(), "nothing is held pending yet")
 		}
 
 	private companion object {

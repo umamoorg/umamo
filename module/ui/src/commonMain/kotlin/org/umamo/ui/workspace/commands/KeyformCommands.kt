@@ -22,6 +22,8 @@ import org.umamo.ui.action.CommandFamily
 import org.umamo.ui.action.CommandHint
 import org.umamo.ui.action.CommandTable
 import org.umamo.ui.resources.*
+import org.umamo.ui.theme.LocalUmamoIcons
+import org.umamo.ui.theme.UmamoIcon
 import org.umamo.ui.workspace.KeyformHover
 import org.umamo.ui.workspace.KeyformSheetViews
 import org.umamo.ui.workspace.SpaceKind
@@ -82,14 +84,15 @@ internal fun keyformCommands(
 	fun hoveredSheetArea(): String? = routing.areaOf(SpaceKind.KeyformSheet)
 
 	/**
-	 * One choice of the key-type pie: keys the posed warps' tracks of [kind] at the pose, then closes the pie, so a
-	 * pick from the pie, its digit, the palette, or the viewport's context menu all key alike.
+	 * One choice of the key-type pie: keys the posed deformers' tracks of [kind] at the pose, then closes the pie, so
+	 * a pick from the pie, its digit, the palette, or the viewport's context menu all key alike.
 	 *
 	 * @param String id The command id.
 	 * @param StringResource title The palette title.
 	 * @param StringResource label The choice's label among the key types, where the heading already says Insert Key.
-	 * @param PoseKeyKind kind Which of each posed warp's tracks to key.
+	 * @param PoseKeyKind kind Which of each posed deformer's tracks to key.
 	 * @param CommandAvailability available When the choice applies.
+	 * @param UmamoIcon? icon The command's glyph.
 	 * @return Command The command.
 	 */
 	fun poseKeyCommand(
@@ -98,6 +101,7 @@ internal fun keyformCommands(
 		label: StringResource,
 		kind: PoseKeyKind,
 		available: CommandAvailability,
+		icon: UmamoIcon? = null,
 	): Command =
 		Command(
 			id,
@@ -105,6 +109,7 @@ internal fun keyformCommands(
 			availability = available,
 			group = CommandFamily.InsertKey,
 			groupLabel = label,
+			icon = icon,
 		) {
 			editorSession?.let { session ->
 				session.posedKeyTracks(kind)?.let { tracks -> session.captureKeysOnTracks(tracks, null, KeyformAim.Pose) }
@@ -156,21 +161,45 @@ internal fun keyformCommands(
 			// Read under Insert Key beside I, so the status bar over a Pose-mode viewport suggests the two as one entry.
 			hint = CommandHint(Res.string.status_bind_insert_key),
 		) {
-			// Opened over a viewport alone: the posed warps it keys are what that viewport shows.
+			// Opened over a viewport alone: the posed deformers it keys are what that viewport shows.
 			if (routing.viewportArea() != null) {
 				editorSession?.openPieMenu(PieMenuKind.InsertKey)
 			}
 		},
-		poseKeyCommand("keyform.insert.lattice", Res.string.cmd_keyform_insert_lattice, Res.string.pie_insert_key_lattice, PoseKeyKind.Lattice, availability.inPoseMode),
-		poseKeyCommand("keyform.insert.opacity", Res.string.cmd_keyform_insert_opacity, Res.string.pie_insert_key_opacity, PoseKeyKind.Opacity, availability.inPoseMode),
+		// The two kinds of deformer a pose shapes come first.  A pose shapes one kind at a time, so one of the two is
+		// always grayed.
 		poseKeyCommand(
-			"keyform.insert.colors",
-			Res.string.cmd_keyform_insert_colors,
-			Res.string.pie_insert_key_colors,
-			PoseKeyKind.Colors,
-			CommandAvailability {
-				editorSession?.mode?.value == EditorMode.Pose && editorSession.model.value.runtimeTarget.keyableColorChannels().isNotEmpty()
-			},
+			id = "keyform.insert.lattice",
+			title = Res.string.cmd_keyform_insert_lattice,
+			label = Res.string.pie_insert_key_lattice,
+			kind = PoseKeyKind.Lattice,
+			available = availability.posingLattices,
+			icon = LocalUmamoIcons.warpDeformer,
+		),
+		poseKeyCommand(
+			id = "keyform.insert.bone",
+			title = Res.string.cmd_keyform_insert_bone,
+			label = Res.string.pie_insert_key_bone,
+			kind = PoseKeyKind.Bone,
+			available = availability.posingBones,
+			icon = LocalUmamoIcons.bone,
+		),
+		poseKeyCommand(
+			id = "keyform.insert.opacity",
+			title = Res.string.cmd_keyform_insert_opacity,
+			label = Res.string.pie_insert_key_opacity,
+			kind = PoseKeyKind.Opacity,
+			available = availability.inPoseMode,
+		),
+		poseKeyCommand(
+			id = "keyform.insert.colors",
+			title = Res.string.cmd_keyform_insert_colors,
+			label = Res.string.pie_insert_key_colors,
+			kind = PoseKeyKind.Colors,
+			available =
+				CommandAvailability {
+					editorSession?.mode?.value == EditorMode.Pose && editorSession.model.value.runtimeTarget.keyableColorChannels().isNotEmpty()
+				},
 		),
 		poseKeyCommand("keyform.insert.all", Res.string.cmd_keyform_insert_all, Res.string.pie_insert_key_all, PoseKeyKind.All, availability.inPoseMode),
 		Command(
@@ -180,7 +209,7 @@ internal fun keyformCommands(
 				CommandAvailability {
 					editorSession != null &&
 						!editorSession.posePinned &&
-						(editorSession.pendingChannelEdits.value.isNotEmpty() || editorSession.pendingLatticeEdits.value.isNotEmpty())
+						(editorSession.pendingChannelEdits.value.isNotEmpty() || !editorSession.pendingDeformerForms.value.isEmpty)
 				},
 		) { editorSession?.clearPoseEdits() },
 		Command(
