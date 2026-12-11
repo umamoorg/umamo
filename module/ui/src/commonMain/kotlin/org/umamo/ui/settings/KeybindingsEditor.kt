@@ -98,6 +98,15 @@ import org.umamo.ui.theme.LocalUmamoTypography
 import org.umamo.ui.theme.UmamoIcon
 import org.umamo.ui.workspace.ConfirmRequest
 
+/** The box of each button beside a chord chip, and of the empty slot that keeps the chips one width without one. */
+private val BIND_BUTTON_SIZE = 20.dp
+
+/** The key of a command's armed add row, which no chord spec can equal: a spec always names a key. */
+private const val PENDING_BIND_KEY = ""
+
+/** The drawn size of the glyphs on a chord row's buttons, a step under the chip's text height. */
+private val BIND_GLYPH_SIZE = 14.dp
+
 /**
  * A captured chord that collides with another command, held until its reassign prompt is raised in the shell.
  *
@@ -416,9 +425,6 @@ private fun NoMatchesLine(chordSearch: KeybindingSearch.Chord?, firingCommandId:
 	Text(text = message, style = LocalUmamoTypography.current.bodyMedium, color = LocalUmamoColors.current.textMuted)
 }
 
-/** The box of each button beside a chord chip, and of the empty slot that keeps the chips one width without one. */
-private val BIND_BUTTON_SIZE = 20.dp
-
 /**
  * A command's rows on the keybindings page: one per chord, under the command's name, with the buttons that remove,
  * add, and reorder its chords, so the rigger also chooses which comes first, the one menus show.
@@ -496,9 +502,6 @@ private fun KeybindingBindRows(
 	}
 }
 
-/** The key of a command's armed add row, which no chord spec can equal: a spec always names a key. */
-private const val PENDING_BIND_KEY = ""
-
 /**
  * One chord's row in a command's list: the label column, the chord chip, its remove button, and a trailing slot of
  * the same width that the caller fills.
@@ -530,9 +533,6 @@ private fun KeybindingBindRow(
 		}
 	}
 }
-
-/** The drawn size of the glyphs on a chord row's buttons, a step under the chip's text height. */
-private val BIND_GLYPH_SIZE = 14.dp
 
 /**
  * One of the buttons beside a chord chip (remove, add, Move Up), all one size so every chip in a card ends on the

@@ -36,6 +36,15 @@ import kotlin.math.round
  */
 
 /**
+ * The skips a row of the operation strip can undo: the Alpha Threshold for art too faint, Minimum
+ * Outline Points or the threshold for art that fits no budget, the Outer Margin (a quad's Margin) for
+ * pinned art with no room, the spacings for a mesh the mesher withheld.  A run that generates nothing but
+ * one of these still opens the strip.
+ */
+private val ROW_ADJUSTABLE_SKIPS: Set<GenerateMeshSkipReason> =
+	setOf(GenerateMeshSkipReason.NothingOpaque, GenerateMeshSkipReason.OverBudget, GenerateMeshSkipReason.PinnedWithoutRoom, GenerateMeshSkipReason.Withheld)
+
+/**
  * What a mesh generation run needs from the shell.
  *
  * @property EditorSession      session            The document's session.
@@ -63,15 +72,6 @@ internal class GenerateMeshHost(
  * @property List<String> arguments  Its counts.
  */
 internal data class GenerateMeshNotice(val messageKey: String, val arguments: List<String> = emptyList())
-
-/**
- * The skips a row of the operation strip can undo: the Alpha Threshold for art too faint, Minimum
- * Outline Points or the threshold for art that fits no budget, the Outer Margin (a quad's Margin) for
- * pinned art with no room, the spacings for a mesh the mesher withheld.  A run that generates nothing but
- * one of these still opens the strip.
- */
-private val ROW_ADJUSTABLE_SKIPS: Set<GenerateMeshSkipReason> =
-	setOf(GenerateMeshSkipReason.NothingOpaque, GenerateMeshSkipReason.OverBudget, GenerateMeshSkipReason.PinnedWithoutRoom, GenerateMeshSkipReason.Withheld)
 
 /**
  * The notice an outcome reports, the condition a rigger can most readily act on winning over the plain

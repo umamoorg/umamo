@@ -15,6 +15,9 @@ import kotlin.math.sqrt
  * Every position, pivot, distance, and radius here is in the caller's space, as in MeshTransforms: world space in the
  * 2D viewport (x right, y world Z, up), display texels in the UV editor (x right, y up). */
 
+/** The span the Random falloff's 24 hash bits divide by: 2^24, so the value stays below 1. */
+private const val RANDOM_FALLOFF_SAMPLE_SPAN = 16_777_216f
+
 /**
  * The falloff weight at a normalized distance: 1 at the selection, 0 at and beyond the radius edge, shaped
  * in between by the curve, whose formulas match Blender's proportional falloffs over fade = 1 - distance.
@@ -69,9 +72,6 @@ internal fun randomFalloffSample(vertexIndex: Int): Float {
 
 	return (hash ushr 8) / RANDOM_FALLOFF_SAMPLE_SPAN
 }
-
-/** The span the Random falloff's 24 hash bits divide by: 2^24, so the value stays below 1. */
-private const val RANDOM_FALLOFF_SAMPLE_SPAN = 16_777_216f
 
 /**
  * One influenced vertex's proportional-editing sample: its falloff weight and the pivot it scales and turns

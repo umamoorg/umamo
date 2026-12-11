@@ -15,6 +15,7 @@ import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.TransformAxisConstraint
 import org.umamo.edit.selectAllMeshElements
+import org.umamo.edit.selectsObjects
 import org.umamo.edit.transform.beginBoxSelect
 import org.umamo.edit.transform.beginMeshOperator
 import org.umamo.edit.transform.beginObjectOperator
@@ -23,16 +24,25 @@ import org.umamo.interop.ExportFormat
 import org.umamo.interop.ExportReport
 import org.umamo.interop.moc3.Moc3ExportOptions
 import org.umamo.runtime.model.BlendMode
+import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
+import org.umamo.runtime.model.KeyformAxis
+import org.umamo.runtime.model.KeyformCell
+import org.umamo.runtime.model.KeyformGrid
+import org.umamo.runtime.model.Parameter
+import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.ui.action.Command
 import org.umamo.ui.action.CommandFamily
 import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.action.KeyChord
 import org.umamo.ui.action.Keymap
 import org.umamo.ui.action.keyName
+import org.umamo.ui.action.keymapPresetSpecs
 import org.umamo.ui.document.DocumentOpenError
 import org.umamo.ui.document.DocumentOpenFailure
 import org.umamo.ui.kit.field.ScrubCancelController
@@ -941,6 +951,20 @@ class ModalKeyLadderTest {
 		}
 	}
 
+	/** An X or a Z with a modifier held is some other chord's, Undo's and Redo's among them: it passes on and locks nothing. */
+	@Test
+	fun xAndZWithAModifierPassOnAndLockNothing() {
+		for ((family, session) in latchedOperatorFamilies()) {
+			val state = ShellModalState(editorSession = session)
+
+			assertFalse(press(Key.Z, state, primaryModifier = true), "$family: the primary modifier's Z passes on")
+			assertFalse(press(Key.Z, state, primaryModifier = true, shift = true), "$family: so does Redo's chord")
+			assertFalse(press(Key.X, state, shift = true), "$family: and Shift+X")
+			assertFalse(press(Key.X, state, alt = true), "$family: and Alt+X")
+			assertNull(session.axisConstraint.value, "$family: none of them locks an axis")
+		}
+	}
+
 	/** A bare T cycles the depth surface during a Pose Rotate and nowhere else; everywhere else it reaches the keymap. */
 	@Test
 	fun tCyclesTheDepthSurfaceOnlyDuringAPoseRotate() {
@@ -1001,6 +1025,29 @@ class ModalKeyLadderTest {
 
 		assertFalse(press(Key.X, ShellModalState(editorSession = session)))
 		assertNull(session.axisConstraint.value)
+	}
+
+	/** X is Delete in every preset, so the axis arm has to take it first while an operator runs. */
+	@Test
+	fun xLocksTheAxisDuringAGrabAndDeletesOnlyWithNoneRunning() {
+		for (presetId in listOf("default", "cubism", "blender")) {
+			val registry = RecordingRegistry("object.delete")
+			val keymap = Keymap.fromSpecs(keymapPresetSpecs(presetId))
+			val session = session(EditorMode.Object)
+			val state = ShellModalState(editorSession = session, commandRegistry = registry.registry, keymap = keymap)
+			session.beginObjectOperator(MeshOperatorKind.Grab, areaId)
+			assertNotNull(session.activeObjectOperator.value, "$presetId: the fixture must actually latch")
+
+			assertTrue(press(Key.X, state), presetId)
+			assertEquals(TransformAxisConstraint.AxisX, session.axisConstraint.value, presetId)
+			assertFalse(registry.invoked, "$presetId: a Grab's X is the axis lock, never the delete under it")
+
+			session.clearObjectOperator()
+			assertNull(session.activeObjectOperator.value, "$presetId: the Grab ended")
+
+			assertTrue(press(Key.X, state), presetId)
+			assertTrue(registry.invoked, "$presetId: with nothing running the same key is the keymap's")
+		}
 	}
 
 	// ---------------------------------------------------------------------------------------------
@@ -1420,5 +1467,85 @@ class ModalKeyLadderTest {
 		assertTrue(escape(ShellModalState(selection = selection, keyformSheets = views)))
 
 		assertTrue(selection.selection.isEmpty, "with nothing armed the clear-selection arm runs")
+	}
+
+	// ---------------------------------------------------------------------------------------------
+	// Whole bones posed in Pose mode: objects are what is selected there, so Escape clears the selection as
+	// in Object mode, and an axis key on a bone's Scale locks it in either mode.
+	// ---------------------------------------------------------------------------------------------
+
+	/**
+	 * A session in Object mode over one bone, selected and active.
+	 *
+	 * @return EditorSession The session.
+	 */
+	private fun boneSession(): EditorSession {
+		val parameter = ParameterId("P")
+		val boneId = DeformerId("bone")
+		val bone =
+			Deformer.Rotation(
+				id = boneId,
+				name = "bone",
+				parent = null,
+				partId = null,
+				baseAngle = 0f,
+				geometryGrid =
+					KeyformGrid(
+						listOf(KeyformAxis(parameter, floatArrayOf(-1f, 1f))),
+						listOf(KeyformCell(intArrayOf(0), RotationPivotForm(0f, 0f, 0f, 1f)), KeyformCell(intArrayOf(1), RotationPivotForm(0f, 0f, 0f, 1f))),
+					),
+				length = 10f,
+			)
+		val session =
+			EditorSession(
+				PuppetModel(
+					parameters = listOf(Parameter(parameter, "P", -1f, 1f, 0f)),
+					parts = emptyList(),
+					deformers = listOf(bone),
+					drawables = listOf(meshDrawable("a")),
+					rootChildren = emptyList(),
+					rootPartId = null,
+				),
+			)
+		val target = SelectionTarget.Deformer(boneId)
+		session.setSelection(Selection(setOf(target), target))
+
+		return session
+	}
+
+	/**
+	 * [boneSession] in Pose mode, so whole bones are posed and no lattice is.
+	 *
+	 * @return EditorSession The session.
+	 */
+	private fun bonePosingSession(): EditorSession {
+		val session = boneSession()
+		session.setMode(EditorMode.Pose)
+		assertEquals(EditorMode.Pose, session.mode.value)
+		assertTrue(session.selectsObjects, "the fixture must pose whole bones")
+
+		return session
+	}
+
+	@Test
+	fun escapeClearsTheSelectionWhileBonesArePosed() {
+		val selection = nonEmptySelection()
+
+		assertTrue(escape(ShellModalState(editorSession = bonePosingSession(), selection = selection)))
+
+		assertTrue(selection.selection.isEmpty, "whole bones are selected as objects are, so Escape clears them")
+	}
+
+	@Test
+	fun anAxisKeyOnAWholeBonesScaleLocksIt() {
+		for (session in listOf(bonePosingSession(), boneSession())) {
+			val state = ShellModalState(editorSession = session)
+			session.beginObjectOperator(MeshOperatorKind.Scale, areaId)
+			assertNotNull(session.activeObjectOperator.value, "${session.mode.value}: the fixture must actually latch")
+
+			assertTrue(press(Key.X, state))
+			assertEquals(TransformAxisConstraint.AxisX, session.axisConstraint.value, "${session.mode.value}: the bone still scales by one number")
+			assertNull(session.notice.value, "and nothing is refused")
+		}
 	}
 }

@@ -94,20 +94,32 @@ class PartWorldBoundsTest {
 	/** A part spans its own drawable and its nested part's, in world space with z up. */
 	@Test
 	fun aPartSpansEverythingItHolds() {
-		assertBounds(60f, -30f, 120f, 60f, partWorldBounds(model(), emptyMap(), PartId("outer")))
+		assertBounds(60f, -30f, 120f, 60f, partWorldBounds(model(), ShownPlacement(emptyMap()), PartId("outer")))
+	}
+
+	/**
+	 * A drawable a running Object-mode gesture moves is taken where the gesture has it, and the rest of the part where
+	 * it is drawn: drawable a dragged 200 right, with b in the nested part left alone.
+	 */
+	@Test
+	fun aPartFollowsADrawableAGestureIsMoving() {
+		val dragged = ShownPlacement(emptyMap(), drawableWorld = mapOf(DrawableId("a") to floatArrayOf(200f, 0f, 210f, 0f, 210f, -10f, 200f, -10f)))
+
+		assertBounds(155f, -30f, 110f, 60f, partWorldBounds(model(), dragged, PartId("outer")))
+		assertBounds(110f, -55f, 20f, 10f, partWorldBounds(model(), dragged, PartId("inner")))
 	}
 
 	/** A nested part spans only what it holds itself. */
 	@Test
 	fun aNestedPartSpansOnlyItsOwn() {
-		assertBounds(110f, -55f, 20f, 10f, partWorldBounds(model(), emptyMap(), PartId("inner")))
+		assertBounds(110f, -55f, 20f, 10f, partWorldBounds(model(), ShownPlacement(emptyMap()), PartId("inner")))
 	}
 
 	/** An empty part, a part with nothing on screen, and a part the model does not hold have no bounds. */
 	@Test
 	fun nothingOnScreenHasNoBounds() {
-		assertNull(partWorldBounds(model(), emptyMap(), PartId("empty")))
-		assertNull(partWorldBounds(model(), emptyMap(), PartId("stranded")))
-		assertNull(partWorldBounds(model(), emptyMap(), PartId("absent")))
+		assertNull(partWorldBounds(model(), ShownPlacement(emptyMap()), PartId("empty")))
+		assertNull(partWorldBounds(model(), ShownPlacement(emptyMap()), PartId("stranded")))
+		assertNull(partWorldBounds(model(), ShownPlacement(emptyMap()), PartId("absent")))
 	}
 }

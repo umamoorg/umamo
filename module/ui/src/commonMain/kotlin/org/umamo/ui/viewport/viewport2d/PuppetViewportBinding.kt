@@ -39,12 +39,10 @@ import org.umamo.edit.NoticePlacement
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionOps
 import org.umamo.edit.SelectionTarget
-import org.umamo.edit.editOwnerOf
 import org.umamo.edit.gestureOwnsAreaPointer
-import org.umamo.edit.pinsPose
-import org.umamo.edit.shownPendingChannelEdits
-import org.umamo.edit.shownPendingLatticeEdits
-import org.umamo.edit.switchEditOwner
+import org.umamo.edit.shownPendingDeformerForms
+import org.umamo.edit.shownSelection
+import org.umamo.edit.switchOwnerTo
 import org.umamo.render.DecodedImage
 import org.umamo.render.GridColors
 import org.umamo.render.LayerDrawPlan
@@ -53,6 +51,7 @@ import org.umamo.render.SourceArtRasters
 import org.umamo.render.ViewportCamera
 import org.umamo.render.buildLayerDrawPlan
 import org.umamo.runtime.model.AtlasTileId
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
@@ -73,6 +72,7 @@ import org.umamo.ui.viewport.LiveMeshPreview
 import org.umamo.ui.viewport.LiveParams
 import org.umamo.ui.viewport.LocalAreaOverlays
 import org.umamo.ui.viewport.LocalLiveMeshPreview
+import org.umamo.ui.viewport.ObjectPickCandidate
 import org.umamo.ui.viewport.OverlapPickerPopup
 import org.umamo.ui.viewport.OverlapState
 import org.umamo.ui.viewport.PuppetViewportService
@@ -99,6 +99,9 @@ import org.umamo.ui.workspace.ViewportHost
  * import each other: what both need is in gizmo or at the viewport root.
  */
 
+/** How many layers one fill pass decodes before handing them over, so visible art lands early. */
+private const val SOURCE_LAYER_FILL_CHUNK = 8
+
 /**
  * The viewport host plus its render service and preview seams, returned together so the app can inject
  * the host into the editor shell and provide the service / thumbnails / render-sync into their locals.
@@ -117,9 +120,6 @@ class PuppetViewportBinding(
 	val renderSync: PuppetRenderSync,
 	val service: PuppetViewportService,
 )
-
-/** How many layers one fill pass decodes before handing them over, so visible art lands early. */
-private const val SOURCE_LAYER_FILL_CHUNK = 8
 
 /**
  * How much of the puppet has no source artwork to display from, across a whole display-mode session.
@@ -212,28 +212,20 @@ private class SourceArtworkGaps {
  *
  * @param Selection selection The committed object selection.
  * @param EditorMode mode The editor mode.
- * @param Set<DrawableId>? previewSelection An in-flight object circle stroke's painted drawables, or null.
+ * @param Selection? previewSelection What an in-flight object circle stroke has painted, or null.
  * @return Pair<Set<DrawableId>, DrawableId?> The tinted drawables and the active one, or null for none.
  */
-internal fun selectionTintOf(selection: Selection, mode: EditorMode, previewSelection: Set<DrawableId>?): Pair<Set<DrawableId>, DrawableId?> =
-	when {
-		mode != EditorMode.Object -> {
-			emptySet<DrawableId>() to null
-		}
-
-		// An in-flight object circle stroke paints a transient preview; while it is live the tint shows exactly what
-		// the stroke has painted, with no active drawable yet, so drawables light up plain under the brush before the
-		// stroke commits.
-		previewSelection != null -> {
-			previewSelection to null
-		}
-
-		// Otherwise the committed selection's drawables tint, its active (last-selected) drawable apart.  A part or
-		// deformer active target yields no active, so every selected drawable tints plain.
-		else -> {
-			selection.selectedDrawableIds() to (selection.active as? SelectionTarget.Drawable)?.id
-		}
+internal fun selectionTintOf(selection: Selection, mode: EditorMode, previewSelection: Selection?): Pair<Set<DrawableId>, DrawableId?> {
+	if (mode != EditorMode.Object) {
+		return emptySet<DrawableId>() to null
 	}
+
+	// The shown selection's drawables tint, its active (last-selected) drawable apart.  A part or deformer active
+	// target yields no active, and a live stroke has none yet, so every drawable then tints plain.
+	val shown = shownSelection(selection, previewSelection)
+
+	return shown.selectedDrawableIds() to (shown.active as? SelectionTarget.Drawable)?.id
+}
 
 /**
  * Builds a [PuppetViewportBinding] backed by a [PuppetViewportService]: the puppet renders on the engine's own
@@ -313,17 +305,17 @@ fun rememberPuppetViewportHost(
 	LaunchedEffect(service, session) {
 		publishMeshOverlay(service, session, snapshotFlow { meshOverlaySizes.value }, wireframeDemand.wanted)
 	}
-	// The warp lattices every 2D area draws over the art in Object and Pose mode: which warps, in which role.  The
-	// renderer reads their points off the pose it draws, so only a mode, selection, model, or armed-pick change
-	// publishes.
-	val latticeSizes = rememberUpdatedState(latticeOverlaySizes(LocalDensity.current))
+	// The deformers every 2D area draws over the art in Object and Pose mode: which warps' lattices and which bones,
+	// in which role.  The renderer reads their shapes off the pose it draws, so only a mode, selection, model, or
+	// armed-pick change publishes.
+	val deformerSizes = rememberUpdatedState(deformerOverlaySizes(LocalDensity.current))
 	val relationPickLink = remember(service) { mutableStateOf<RelationPickController?>(null) }
 	LaunchedEffect(service, session) {
-		publishLatticeOverlay(service, session, snapshotFlow { latticeSizes.value }, snapshotFlow { relationPickLink.value?.request })
+		publishDeformerOverlay(service, session, snapshotFlow { deformerSizes.value }, snapshotFlow { relationPickLink.value?.request })
 	}
-	// The cage of the warps an Edit or Pose session shapes, drawn from positions of its own: the lattice as the shown
-	// pose draws it, or the points a rest drag has moved (the art stays put) or the forms a posed drag previews (the
-	// art follows).  The window's live mesh preview carries the drag; the shell provides it to what it composes and the
+	// The cage of the warps an Edit or Pose session shapes, or of the bones an Edit session edits, drawn from
+	// positions of its own: the lattice or bone as the shown pose draws it, or the points a rest drag has moved (the
+	// art stays put) or the forms a posed drag previews (the art follows).  The window's live mesh preview carries the drag; the shell provides it to what it composes and the
 	// host is built outside the shell, so the host learns it through its areas.  The pose is the hand-off's, so a
 	// scrub carries the cage along frame by frame.
 	val livePreviewLink = remember(service) { mutableStateOf<LiveMeshPreview?>(null) }
@@ -332,7 +324,7 @@ fun rememberPuppetViewportHost(
 			service,
 			session,
 			snapshotFlow { meshOverlaySizes.value },
-			snapshotFlow { livePreviewLink.value?.let { preview -> LatticeDragPreview(preview.latticeWorldByDeformer, preview.latticeFormsByDeformer, preview.latticeDepthByDeformer) } },
+			snapshotFlow { livePreviewLink.value?.let { preview -> CageDragPreview(preview.latticeWorldByDeformer, preview.latticeFormsByDeformer, preview.latticeDepthByDeformer, preview.boneWorldByDeformer) } },
 			snapshotFlow { liveParams.observed },
 		)
 	}
@@ -414,32 +406,11 @@ fun rememberPuppetViewportHost(
 				artworkGaps.reportUnavailableIfUnengaged(session)
 			}
 	}
-	// Mirror the session's pose into the render-thread hand-off so undo / redo (and any committed scrub)
-	// re-poses the viewport.  Mid-drag previews already take the faster direct path (the Parameters panel
-	// writes this same volatile through LiveParamsAdapter.preview), so this fires only at gesture
-	// boundaries and on undo, not per frame — and a commit re-publishes the identical map, a no-op.
-	//
-	// Edit mode overrides the DISPLAYED pose to neutral (an empty map — the renderer falls back to every
-	// parameter's default): Edit mode edits the neutral state of the base mesh, so the whole puppet snaps
-	// to rest for its duration.  Display-only by construction — session.pose is never touched, so leaving
-	// Edit mode restores the Object-mode pose with no stash.  Every preview goes through LiveParamsAdapter,
-	// which refuses it while the pose is pinned, so none can bypass this override.
+	// Pending Pose-mode lattices and pivots reach the renderer as the pose does (MirrorSessionIntoLiveParams), and are
+	// suppressed in Edit mode for the same reason: each stands in for its deformer's grid blend at the pose, so the
+	// art follows the shape a key would capture.
 	LaunchedEffect(service, session) {
-		combine(session.pose, session.mode) { pose, mode ->
-			if (mode.pinsPose) emptyMap() else pose
-		}.collect { effectivePose -> liveParams.values = effectivePose }
-	}
-	// Pending unkeyed channel edits mirror the same way, and are suppressed in Edit mode for the same
-	// reason the pose is: Edit mode shows the neutral base, so an in-flight channel edit must not tint it.
-	// Publishing them into the same volatile hand-off is what makes a typed-but-unkeyed value show in the
-	// viewport at all - it is session state, so it can never reach the renderer inside the model.
-	LaunchedEffect(service, session) {
-		session.shownPendingChannelEdits.collect { effectiveOverrides -> liveParams.channelOverrides = effectiveOverrides }
-	}
-	// Pending Pose-mode lattices reach the renderer the same way and are suppressed in Edit mode for the same
-	// reason: each stands in for its warp's grid blend at the pose, so the art follows the shape a key would capture.
-	LaunchedEffect(service, session) {
-		session.shownPendingLatticeEdits.collect { shown -> service.setLatticeOverrides(shown) }
+		session.shownPendingDeformerForms.collect { shown -> service.setPoseOverrides(shown) }
 	}
 	// Feed the zoom-increment settings into the service and keep them live as settings change; the keys,
 	// defaults, and highlight parser are shared with the preferences window via ViewportSettings.
@@ -599,6 +570,13 @@ fun rememberPuppetViewportHost(
 									onDismiss = { overlap = null },
 								)
 							}
+							// Alt+Q over a stack: picking a row switches the edited mesh, the posed lattice, or onto a
+							// bone (never the object selection alone - that follows inside the switch).  Both gizmos
+							// ask through it, the element gizmo over what it edits and the whole-object one while bones
+							// are posed.
+							val requestSwitchOverlap: (Offset, List<ObjectPickCandidate>) -> Unit = { position, candidates ->
+								overlap = overlapStateFrom(service, session.model.value, position, candidates) { target -> session.switchOwnerTo(target) }
+							}
 							// The element gizmo of Edit and Pose mode over the puppet image: the element selection, the
 							// modal transforms, and their chrome; the mesh or cage itself is in the image (the overlays
 							// published above).  It self-gates on a mode that edits elements with something in the
@@ -613,20 +591,13 @@ fun rememberPuppetViewportHost(
 								widthPx = widthPx,
 								heightPx = heightPx,
 								areaPointer = areaPointer,
-								onOverlapRequest = { position, candidates ->
-									// Alt+Q over a stack: picking a row switches the edited mesh or the posed warp
-									// (never the object selection - that follows inside switchEditOwner).
-									overlap =
-										overlapStateFrom(service, session.model.value, position, candidates) { target ->
-											editOwnerOf(target)?.let(session::switchEditOwner)
-										}
-								},
+								onOverlapRequest = requestSwitchOverlap,
 							)
-							// The Object-mode gizmo: the mode-exclusive sibling of the element gizmo (each self-gates to
-							// its modes).  It owns the whole primary-button surface in Object mode - the click pick
-							// (including the Alt overlap popup), the un-armed box drag, the armed box / circle tools,
-							// and object G / S / R. Same frame-camera projection as the Edit gizmo so the
-							// affordance stays glued to the art.
+							// The whole-object gizmo: the exclusive sibling of the element gizmo (each self-gates).  It
+							// owns the whole primary-button surface wherever whole objects are selected - Object mode,
+							// and Pose mode while bones are posed: the click pick (including the Alt overlap popup), the
+							// un-armed box drag, the armed box / circle tools, and G / S / R.  Same
+							// frame-camera projection as the element gizmo so the affordance stays glued to the art.
 							ViewportObjectGizmoOverlay(
 								areaId = areaId,
 								service = service,
@@ -634,12 +605,14 @@ fun rememberPuppetViewportHost(
 								camera = image?.camera,
 								widthPx = widthPx,
 								heightPx = heightPx,
+								areaPointer = areaPointer,
 								onOverlapRequest = { position, candidates ->
 									overlap =
 										overlapStateFrom(service, session.model.value, position, candidates) { target ->
 											session.setSelection(SelectionOps.replace(target))
 										}
 								},
+								onSwitchOverlapRequest = requestSwitchOverlap,
 							)
 							// The Zoom Region overlay sits on top of the gizmo so it captures the drag in Edit mode
 							// too; it self-gates on the session's armed-area flag, so it is inert (and passes input
@@ -709,8 +682,8 @@ fun rememberPuppetViewportHost(
 					service.setModel(model)
 				}
 
-				override fun previewLattices(forms: Map<DeformerId, WarpLatticeForm>) {
-					service.setLatticePreview(forms)
+				override fun previewPose(forms: DeformerFormOverrides) {
+					service.setPosePreview(forms)
 				}
 
 				override fun resync() {

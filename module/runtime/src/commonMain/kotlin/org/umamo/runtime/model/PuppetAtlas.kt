@@ -10,6 +10,9 @@ package org.umamo.runtime.model
  * an export write where the art actually went, rather than both guessing from uvs.
  */
 
+/** The separator between a reloaded tile's root id and its revision number. */
+private const val TILE_REVISION_SEPARATOR = '~'
+
 /**
  * One packed page's dimensions.
  *
@@ -66,9 +69,6 @@ data class AtlasTile(
 	val pinned: Boolean = false,
 	val replaces: AtlasTileId? = null,
 )
-
-/** The separator between a reloaded tile's root id and its revision number. */
-private const val TILE_REVISION_SEPARATOR = '~'
 
 /**
  * The id this tile's lineage started from: the id before any `~<n>` revision suffix, or the id itself

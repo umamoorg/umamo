@@ -18,10 +18,10 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins the lattice layer's derive from a pose: its points are exactly where the bake puts each warp, in world
- * space, they follow the pose, a warp the pose hides and a deformer that is not a warp have none, an idle lattice
- * draws its outline and corners while the others draw their grid, and an unmoved lattice or an unchanged layer keeps
- * its instances, which is what spares the GPU its uploads.
+ * Pins the deformer layer's lattices as derived from a pose: their points are exactly where the bake puts each warp,
+ * in world space, they follow the pose, a warp the pose hides has none and a deformer that is not a warp has no
+ * lattice, an idle lattice draws its outline and corners while the others draw their grid, and an unmoved lattice or
+ * an unchanged layer keeps its instances, which is what spares the GPU its uploads.
  */
 class LatticeLayerTest {
 	private val sizes = MeshOverlaySizes(2.5f, 1f, 2.5f)
@@ -38,7 +38,10 @@ class LatticeLayerTest {
 		model: PuppetModel,
 		pose: Map<ParameterId, Float>,
 		previous: Map<DeformerId, LatticePoints> = emptyMap(),
-	): Map<DeformerId, LatticePoints> = latticePointsOf(model.deformers, preparePose(model, pose).deformerWorlds, previous)
+	): Map<DeformerId, LatticePoints> =
+		deformerPointsOf(model.deformers, preparePose(model, pose).deformerWorlds, previous)
+			.mapNotNull { (deformerId, points) -> (points as? LatticePoints)?.let { lattice -> deformerId to lattice } }
+			.toMap()
 
 	@Test
 	fun thePointsAreWhereTheBakeDrawsEachWarp() {
@@ -110,12 +113,12 @@ class LatticeLayerTest {
 	@Test
 	fun theLayerHoldsEachLatticeInModelOrderStyledByItsRole() {
 		val lattices = latticesAt(latticeRigModel(), emptyMap())
-		val roles = mapOf(LATTICE_RIG_OUTER to LatticeRole.Active, LATTICE_RIG_INNER to LatticeRole.Idle, LATTICE_RIG_RANGED to LatticeRole.Selected)
+		val roles = mapOf(LATTICE_RIG_OUTER to DeformerRole.Active, LATTICE_RIG_INNER to DeformerRole.Idle, LATTICE_RIG_RANGED to DeformerRole.Selected)
 
-		val layer = assertNotNull(latticeLayerOf(LatticeOverlay(roles, sizes), lattices, null))
+		val layer = assertNotNull(deformerLayerOf(DeformerOverlay(roles, sizes), lattices, null))
 		val modelOrder = lattices.keys.filter { warpId -> warpId in roles }
 
-		assertEquals(MeshOverlayKind.Lattice, layer.overlay.kind)
+		assertEquals(MeshOverlayKind.Deformers, layer.overlay.kind)
 		assertEquals(modelOrder.map { warpId -> ElementOwner.Deformer(warpId) }, layer.overlay.meshes.map { mesh -> mesh.owner })
 		assertEquals(modelOrder.map { warpId -> MeshStyle.Lattice(roles.getValue(warpId), pending = false) }, layer.overlay.meshes.map { mesh -> mesh.style })
 
@@ -132,7 +135,7 @@ class LatticeLayerTest {
 	@Test
 	fun anIdleLatticeDrawsItsOutlineAndItsCornersAlone() {
 		val lattice = assertNotNull(latticesAt(latticeRigModel(), mapOf(LATTICE_RIG_ANGLE_X to -1f))[LATTICE_RIG_OUTER])
-		val layer = assertNotNull(latticeLayerOf(LatticeOverlay(mapOf(LATTICE_RIG_OUTER to LatticeRole.Idle), sizes), mapOf(LATTICE_RIG_OUTER to lattice), null))
+		val layer = assertNotNull(deformerLayerOf(DeformerOverlay(mapOf(LATTICE_RIG_OUTER to DeformerRole.Idle), sizes), mapOf(LATTICE_RIG_OUTER to lattice), null))
 		val mesh = layer.overlay.meshes.single()
 		val positions = assertNotNull(layer.positionsByOwner[mesh.owner])
 		val layout = lattice.layout
@@ -150,26 +153,40 @@ class LatticeLayerTest {
 	}
 
 	@Test
+	fun eachShapeCarriesTheSpacingOfThePointsItDots() {
+		val lattices = latticesAt(latticeRigModel(), emptyMap())
+		val outer = assertNotNull(lattices[LATTICE_RIG_OUTER])
+
+		assertEquals(30f, assertNotNull(outer.full.dotSpacing), 1e-4f, "the grid's points are 30 apart")
+		assertEquals(60f, assertNotNull(outer.outline.dotSpacing), 1e-4f, "the outline dots its corners alone, which are 60 apart")
+
+		val roles = mapOf(LATTICE_RIG_OUTER to DeformerRole.Idle, LATTICE_RIG_RANGED to DeformerRole.Selected)
+		val layer = assertNotNull(deformerLayerOf(DeformerOverlay(roles, sizes), lattices, null))
+		assertEquals(60f, assertNotNull(layer.dotSpacingByOwner[ElementOwner.Deformer(LATTICE_RIG_OUTER)]), 1e-4f, "the layer carries the idle lattice's corner spacing")
+		assertEquals(10f, assertNotNull(layer.dotSpacingByOwner[ElementOwner.Deformer(LATTICE_RIG_RANGED)]), 1e-4f, "and the selected one's grid spacing")
+	}
+
+	@Test
 	fun aRoleChangeSwapsTheShape() {
 		val lattices = latticesAt(latticeRigModel(), emptyMap())
-		val idle = assertNotNull(latticeLayerOf(LatticeOverlay(mapOf(LATTICE_RIG_OUTER to LatticeRole.Idle), sizes), lattices, null))
-		val selected = assertNotNull(latticeLayerOf(LatticeOverlay(mapOf(LATTICE_RIG_OUTER to LatticeRole.Selected), sizes), lattices, idle))
+		val idle = assertNotNull(deformerLayerOf(DeformerOverlay(mapOf(LATTICE_RIG_OUTER to DeformerRole.Idle), sizes), lattices, null))
+		val selected = assertNotNull(deformerLayerOf(DeformerOverlay(mapOf(LATTICE_RIG_OUTER to DeformerRole.Selected), sizes), lattices, idle))
 		val lattice = assertNotNull(lattices[LATTICE_RIG_OUTER])
 
 		assertSame(lattice.world, selected.positionsByOwner[ElementOwner.Deformer(LATTICE_RIG_OUTER)], "selected, it draws every point")
 		assertSame(lattice.layout.edgeEndpoints, selected.overlay.meshes.single().edgeEndpoints, "and every grid line")
 		assertEquals(lattice.layout.pointCount, selected.overlay.meshes.single().vertexDotCount, "dotting every point")
-		assertSame(lattice.outline, lattice.shapeFor(LatticeRole.Idle), "the outline is built once per lattice")
+		assertSame(lattice.outline, lattice.shapeFor(DeformerRole.Idle), "the outline is built once per lattice")
 	}
 
 	@Test
 	fun aWarpTheLayerCannotDrawIsLeftOut() {
 		val lattices = latticesAt(latticeRigModel(), mapOf(LATTICE_RIG_ANGLE_Y to 0.75f))
-		val roles = mapOf(LATTICE_RIG_RANGED to LatticeRole.Selected, LATTICE_RIG_ROTATION to LatticeRole.Active, DeformerId("missing") to LatticeRole.Idle)
+		val roles = mapOf(LATTICE_RIG_RANGED to DeformerRole.Selected, LATTICE_RIG_ROTATION to DeformerRole.Active, DeformerId("missing") to DeformerRole.Idle)
 
-		assertNull(latticeLayerOf(LatticeOverlay(roles, sizes), lattices, null), "a hidden warp, a rotation, and an unknown id draw nothing")
+		assertNull(deformerLayerOf(DeformerOverlay(roles, sizes), lattices, null), "a hidden warp, a rotation, and an unknown id draw nothing")
 
-		val layer = assertNotNull(latticeLayerOf(LatticeOverlay(roles + (LATTICE_RIG_INNER to LatticeRole.Idle), sizes), lattices, null))
+		val layer = assertNotNull(deformerLayerOf(DeformerOverlay(roles + (LATTICE_RIG_INNER to DeformerRole.Idle), sizes), lattices, null))
 		assertEquals(listOf<ElementOwner>(ElementOwner.Deformer(LATTICE_RIG_INNER)), layer.overlay.meshes.map { mesh -> mesh.owner })
 	}
 
@@ -177,13 +194,13 @@ class LatticeLayerTest {
 	fun anUnchangedLayerIsTheSameValue() {
 		val model = latticeRigModel()
 		val lattices = latticesAt(model, emptyMap())
-		val roles = mapOf(LATTICE_RIG_OUTER to LatticeRole.Selected, LATTICE_RIG_INNER to LatticeRole.Idle)
-		val first = assertNotNull(latticeLayerOf(LatticeOverlay(roles, sizes), lattices, null))
+		val roles = mapOf(LATTICE_RIG_OUTER to DeformerRole.Selected, LATTICE_RIG_INNER to DeformerRole.Idle)
+		val first = assertNotNull(deformerLayerOf(DeformerOverlay(roles, sizes), lattices, null))
 
-		assertSame(first, latticeLayerOf(LatticeOverlay(roles, sizes), lattices, first), "a new value naming the same roles is the same layer")
-		assertSame(first, latticeLayerOf(LatticeOverlay(roles, sizes), latticesAt(model, emptyMap(), lattices), first), "and so is a pose that moved nothing")
+		assertSame(first, deformerLayerOf(DeformerOverlay(roles, sizes), lattices, first), "a new value naming the same roles is the same layer")
+		assertSame(first, deformerLayerOf(DeformerOverlay(roles, sizes), latticesAt(model, emptyMap(), lattices), first), "and so is a pose that moved nothing")
 
-		val promoted = assertNotNull(latticeLayerOf(LatticeOverlay(roles + (LATTICE_RIG_OUTER to LatticeRole.Active), sizes), lattices, first))
+		val promoted = assertNotNull(deformerLayerOf(DeformerOverlay(roles + (LATTICE_RIG_OUTER to DeformerRole.Active), sizes), lattices, first))
 		assertNotSame(first, promoted, "a role change is a new layer")
 		assertSame(
 			first.overlay.meshes.first { mesh -> mesh.owner == ElementOwner.Deformer(LATTICE_RIG_INNER) },
@@ -191,33 +208,33 @@ class LatticeLayerTest {
 			"that keeps the mesh whose role held",
 		)
 
-		val moved = assertNotNull(latticeLayerOf(LatticeOverlay(roles, sizes), latticesAt(model, mapOf(LATTICE_RIG_ANGLE_X to 1f), lattices), first))
+		val moved = assertNotNull(deformerLayerOf(DeformerOverlay(roles, sizes), latticesAt(model, mapOf(LATTICE_RIG_ANGLE_X to 1f), lattices), first))
 		assertNotSame(first, moved, "a moved lattice is a new layer")
 		assertSame(first.overlay.meshes[0], moved.overlay.meshes[0], "over the same mesh values")
 
-		assertNotSame(first, latticeLayerOf(LatticeOverlay(roles, sizes.copy(vertexDotRadiusPx = 4f)), lattices, first), "and new sizes are a new layer")
+		assertNotSame(first, deformerLayerOf(DeformerOverlay(roles, sizes.copy(vertexDotRadiusPx = 4f)), lattices, first), "and new sizes are a new layer")
 	}
 
 	@Test
 	fun aFrameDrawsTheLatticesItsOverlaysAllow() {
 		val lattices = latticesAt(latticeRigModel(), emptyMap())
-		val overlay = LatticeOverlay(mapOf(LATTICE_RIG_OUTER to LatticeRole.Selected, LATTICE_RIG_INNER to LatticeRole.Idle), sizes)
+		val overlay = DeformerOverlay(mapOf(LATTICE_RIG_OUTER to DeformerRole.Selected, LATTICE_RIG_INNER to DeformerRole.Idle), sizes)
 
-		assertEquals(listOf(LATTICE_RIG_OUTER, LATTICE_RIG_INNER), latticesDrawnIn(overlay, lattices, FrameOverlays()).keys.toList(), "every listed warp, in model order")
-		assertEquals(listOf(LATTICE_RIG_OUTER), latticesDrawnIn(overlay, lattices, FrameOverlays(allLattices = false)).keys.toList(), "no idle one without every deformer")
-		assertTrue(latticesDrawnIn(overlay, lattices, FrameOverlays(meshOverlay = false)).isEmpty(), "none without the overlays")
-		assertTrue(latticesDrawnIn(null, lattices, FrameOverlays()).isEmpty(), "none without an overlay")
+		assertEquals(listOf(LATTICE_RIG_OUTER, LATTICE_RIG_INNER), deformersDrawnIn(overlay, lattices, FrameOverlays()).keys.toList(), "every listed warp, in model order")
+		assertEquals(listOf(LATTICE_RIG_OUTER), deformersDrawnIn(overlay, lattices, FrameOverlays(allLattices = false)).keys.toList(), "no idle one without every deformer")
+		assertTrue(deformersDrawnIn(overlay, lattices, FrameOverlays(meshOverlay = false)).isEmpty(), "none without the overlays")
+		assertTrue(deformersDrawnIn(null, lattices, FrameOverlays()).isEmpty(), "none without an overlay")
 
-		val shapes = latticeShapesDrawnIn(overlay, lattices, FrameOverlays())
+		val shapes = deformerShapesDrawnIn(overlay, lattices, FrameOverlays())
 		assertEquals(listOf(LATTICE_RIG_OUTER, LATTICE_RIG_INNER), shapes.keys.toList(), "the shapes follow the same rule")
 		assertSame(lattices.getValue(LATTICE_RIG_OUTER).full, shapes[LATTICE_RIG_OUTER], "a selected lattice picks by its grid")
 		assertSame(lattices.getValue(LATTICE_RIG_INNER).outline, shapes[LATTICE_RIG_INNER], "an idle one by its outline")
-		assertEquals(listOf(LATTICE_RIG_OUTER), latticeShapesDrawnIn(overlay, lattices, FrameOverlays(allLattices = false)).keys.toList())
+		assertEquals(listOf(LATTICE_RIG_OUTER), deformerShapesDrawnIn(overlay, lattices, FrameOverlays(allLattices = false)).keys.toList())
 
-		val unseen = FrameOverlays(latticeOpacity = 0f)
+		val unseen = FrameOverlays(deformerOpacity = 0f)
 		assertTrue(latticeRolesDrawnIn(unseen).isEmpty(), "no opacity draws no role")
-		assertTrue(latticesDrawnIn(overlay, lattices, unseen).isEmpty(), "so no lattice is drawn")
-		assertTrue(latticeShapesDrawnIn(overlay, lattices, unseen).isEmpty(), "and none can be picked")
-		assertEquals(listOf(LATTICE_RIG_OUTER, LATTICE_RIG_INNER), latticesDrawnIn(overlay, lattices, FrameOverlays(latticeOpacity = 0.1f)).keys.toList(), "while any opacity draws them all")
+		assertTrue(deformersDrawnIn(overlay, lattices, unseen).isEmpty(), "so no lattice is drawn")
+		assertTrue(deformerShapesDrawnIn(overlay, lattices, unseen).isEmpty(), "and none can be picked")
+		assertEquals(listOf(LATTICE_RIG_OUTER, LATTICE_RIG_INNER), deformersDrawnIn(overlay, lattices, FrameOverlays(deformerOpacity = 0.1f)).keys.toList(), "while any opacity draws them all")
 	}
 }

@@ -6,6 +6,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 
 /**
+ * The active [CommandRegistry] for the composition.  `static` because the registry instance is stable
+ * for the app's lifetime (commands are registered into it, not swapped); descendants read
+ * `LocalCommands.current` to dispatch.  The default errors loudly so a missing provider is caught at
+ * the first dispatch rather than silently no-op'ing.
+ */
+val LocalCommands =
+	staticCompositionLocalOf<CommandRegistry> {
+		error("LocalCommands not provided — wrap the editor in a CommandRegistry provider")
+	}
+
+/**
  * The central table of named [Command]s and the single dispatch point for invoking them.  Menus, the
  * area header, the command palette, and the keymap all go through here, so an operation has exactly
  * one implementation regardless of how it was triggered.
@@ -170,14 +181,3 @@ class CommandRegistry {
 		const val UNSECTIONED = -1
 	}
 }
-
-/**
- * The active [CommandRegistry] for the composition.  `static` because the registry instance is stable
- * for the app's lifetime (commands are registered into it, not swapped); descendants read
- * `LocalCommands.current` to dispatch.  The default errors loudly so a missing provider is caught at
- * the first dispatch rather than silently no-op'ing.
- */
-val LocalCommands =
-	staticCompositionLocalOf<CommandRegistry> {
-		error("LocalCommands not provided — wrap the editor in a CommandRegistry provider")
-	}

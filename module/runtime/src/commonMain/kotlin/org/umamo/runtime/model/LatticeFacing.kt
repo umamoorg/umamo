@@ -10,6 +10,15 @@ import kotlin.math.sqrt
  * a lattice mirrored on purpose, which draw the same, so a lattice with no depth has no back.
  */
 
+/** The sign a facing cell's winding has in world X/Z: the grid's own order runs clockwise with Z up. */
+private const val FRONT_WINDING_SIGN = -1f
+
+/**
+ * How small the sine of the angle between a cell's diagonals may be before the cell counts as seen edge-on, neither
+ * front nor back.
+ */
+private const val EDGE_ON_SINE = 1e-6f
+
 /**
  * The parts of a lattice that face away from the viewer.
  *
@@ -27,15 +36,6 @@ class LatticeBackFacing(
 
 	override fun hashCode(): Int = (points.contentHashCode() * 31 + edges.contentHashCode()) * 31 + cells.contentHashCode()
 }
-
-/** The sign a facing cell's winding has in world X/Z: the grid's own order runs clockwise with Z up. */
-private const val FRONT_WINDING_SIGN = -1f
-
-/**
- * How small the sine of the angle between a cell's diagonals may be before the cell counts as seen edge-on, neither
- * front nor back.
- */
-private const val EDGE_ON_SINE = 1e-6f
 
 /**
  * The parts of this lattice that face away from the viewer at [world] and [depth], or null when the lattice has no

@@ -9,6 +9,30 @@ import org.umamo.format.art.SourceGroup
 import org.umamo.format.art.SourceLayer
 import org.umamo.format.art.SourceLayerKind
 
+// CLIP: Layer.LayerFolder bit 0x10 marks a folder/group node.
+private const val LAYER_FOLDER_BIT = 0x10L
+
+// CLIP: Layer.LayerOpacity is a 0..256 fixed-point scale (256 == fully opaque), not 0..255.
+private const val OPACITY_FULL = 256f
+
+// CLIP: Layer.LayerVisibility is a bitfield; bit 0 is "shown" (values 1 and 3 are visible, 2 hidden -
+// verified by several samples).  The other bit is an unrelated sub-flag.
+private const val VISIBILITY_SHOWN_BIT = 1L
+
+// CLIP: Layer.LayerComposite == 30 is the folder "Through" (pass-through, non-isolating) mode - the
+// default for a new folder.  Only meaningful on folder rows; observed in several samples.
+private const val COMPOSITE_THROUGH = 30L
+
+// CLIP: Layer.LayerType - verified across the corpus (see docs/format/CLIP.md §4b).  1 and 3 are raster
+// layers (pixels persist); 0 is an object layer (vector/text, distinguished by TextLayerType); 1584
+// is the Paper/fill layer; 4098 is a procedural adjustment/correction layer.  None of 0/1584/4098
+// carry a persisted raster.
+private const val LAYER_TYPE_RASTER_PLAIN = 1L
+private const val LAYER_TYPE_RASTER_VARIANT = 3L
+private const val LAYER_TYPE_OBJECT = 0L
+private const val LAYER_TYPE_FILL = 1584L
+private const val LAYER_TYPE_ADJUSTMENT = 4098L
+
 /**
  * Document geometry plus the id of the root folder the layer walk descends from.
  *
@@ -43,30 +67,6 @@ internal data class ClipLayerRow(
 	val renderOffscrX: Long,
 	val renderOffscrY: Long,
 )
-
-// CLIP: Layer.LayerFolder bit 0x10 marks a folder/group node.
-private const val LAYER_FOLDER_BIT = 0x10L
-
-// CLIP: Layer.LayerOpacity is a 0..256 fixed-point scale (256 == fully opaque), not 0..255.
-private const val OPACITY_FULL = 256f
-
-// CLIP: Layer.LayerVisibility is a bitfield; bit 0 is "shown" (values 1 and 3 are visible, 2 hidden -
-// verified by several samples).  The other bit is an unrelated sub-flag.
-private const val VISIBILITY_SHOWN_BIT = 1L
-
-// CLIP: Layer.LayerComposite == 30 is the folder "Through" (pass-through, non-isolating) mode - the
-// default for a new folder.  Only meaningful on folder rows; observed in several samples.
-private const val COMPOSITE_THROUGH = 30L
-
-// CLIP: Layer.LayerType - verified across the corpus (see docs/format/CLIP.md §4b).  1 and 3 are raster
-// layers (pixels persist); 0 is an object layer (vector/text, distinguished by TextLayerType); 1584
-// is the Paper/fill layer; 4098 is a procedural adjustment/correction layer.  None of 0/1584/4098
-// carry a persisted raster.
-private const val LAYER_TYPE_RASTER_PLAIN = 1L
-private const val LAYER_TYPE_RASTER_VARIANT = 3L
-private const val LAYER_TYPE_OBJECT = 0L
-private const val LAYER_TYPE_FILL = 1584L
-private const val LAYER_TYPE_ADJUSTMENT = 4098L
 
 /**
  * Classifies a leaf layer row into a neutral [SourceLayerKind].

@@ -8,10 +8,15 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.umamo.edit.EditorSession
-import org.umamo.edit.MeshChange
 import org.umamo.edit.MeshOperatorKind
+import org.umamo.edit.change.MeshChange
 import org.umamo.edit.transform.beginObjectOperator
+import org.umamo.runtime.model.DeformerFormOverrides
+import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.ui.transform.captureDrawableWorld
+import org.umamo.ui.viewport.StubPuppetViewportService
+import org.umamo.ui.viewport.resyncAfterElementGesture
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -69,6 +74,41 @@ class ObjectModalTransformTest {
 		assertIs<MeshChange.TransformObjects>(record.change)
 		assertNull(session.activeObjectOperator.value)
 		assertTrue(rig.transform.end())
+	}
+
+	/** Each frame of a Grab tells the panels where it has the drawable, since its preview model reaches the renderer alone. */
+	@Test
+	fun aGrabPublishesWhereItHasTheDrawable() {
+		val session = gizmoObjectSession()
+		val published = ArrayList<Map<DrawableId, FloatArray>>()
+		val transform = ObjectModalTransform(LEFT_AREA_ID, session, pushPreview = { }, pushDrawablePreview = { world -> published.add(world) })
+		session.beginObjectOperator(MeshOperatorKind.Grab, LEFT_AREA_ID)
+		transform.gesture.lastPointer = gestureStart
+		transform.begin(MeshOperatorKind.Grab)
+		val atRest = assertNotNull(captureDrawableWorld(session.model.value, emptyMap(), RIG_QUAD)).world
+
+		assertTrue(transform.drivePreview(Offset(240f, 150f), RIG_CAMERA, RIG_AREA_SIZE))
+
+		val moved = assertNotNull(published.last()[RIG_QUAD], "the moved drawable's world points")
+		assertEquals(atRest.size, moved.size, "every point of it")
+
+		for (index in atRest.indices step 2) {
+			assertEquals(atRest[index] + 10f, moved[index], 1e-3f, "ten units right, as the pointer went")
+			assertEquals(atRest[index + 1], moved[index + 1], 1e-3f)
+		}
+	}
+
+	/** The resync that ends a gesture takes the drawable preview down with the pose preview, so the rows measure the model again. */
+	@Test
+	fun theResyncAfterAGestureClearsTheDrawablePreview() {
+		val session = gizmoObjectSession()
+		val service = StubPuppetViewportService()
+		service.setDrawablePreview(mapOf(RIG_QUAD to floatArrayOf(0f, 0f)))
+
+		service.resyncAfterElementGesture(session)
+
+		assertEquals(emptyMap(), service.pushedDrawablePreviews.last())
+		assertEquals(DeformerFormOverrides.Empty, service.pushedPosePreviews.last())
 	}
 
 	/** A selection whose drawables cannot be projected captures nothing and drops the latch. */

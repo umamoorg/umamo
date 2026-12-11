@@ -10,7 +10,7 @@ import org.umamo.ui.viewport.AreaOverlays
 import org.umamo.ui.viewport.CameraSurface
 import org.umamo.ui.viewport.RenderedFrame
 import org.umamo.ui.viewport.UvSceneContent
-import org.umamo.ui.viewport.withHoveredLattice
+import org.umamo.ui.viewport.withHoveredDeformer
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -373,7 +373,7 @@ internal class ViewportAreaRegistry {
 
 	/**
 	 * Publishes what an area draws beyond its scene; a no-op for an unregistered area.  The area's hovered
-	 * lattice ([setLatticeHover]) carries over onto the new value, since the pointer owns it, not the overlay
+	 * deformer ([setDeformerHover]) carries over onto the new value, since the pointer owns it, not the overlay
 	 * state the value comes from.
 	 *
 	 * @param String       areaId   The area.
@@ -381,21 +381,21 @@ internal class ViewportAreaRegistry {
 	 */
 	fun setAreaOverlays(areaId: String, overlays: AreaOverlays) {
 		val slot = areas[areaId] ?: return
-		slot.overlays = overlays.withHoveredLattice(slot.overlays.frame.hoveredLattice)
+		slot.overlays = overlays.withHoveredDeformer(slot.overlays.frame.hoveredDeformer)
 	}
 
 	/**
-	 * Sets the warp whose lattice an area draws in the hover color because the pointer is over it there, or null for
-	 * none; a no-op for an unregistered area.  It rides the area's overlays, which freshness compares by value, so a
-	 * change re-renders this area alone and the same warp again renders nothing.  UI thread, like [setAreaOverlays],
-	 * so the two never interleave their read and store.
+	 * Sets the deformer an area draws in the hover color because the pointer is over its lattice or bone there, or
+	 * null for none; a no-op for an unregistered area.  It rides the area's overlays, which freshness compares by
+	 * value, so a change re-renders this area alone and the same deformer again renders nothing.  UI thread, like
+	 * [setAreaOverlays], so the two never interleave their read and store.
 	 *
 	 * @param String      areaId     The area.
-	 * @param DeformerId? deformerId The hovered warp, or null.
+	 * @param DeformerId? deformerId The hovered deformer, or null.
 	 */
-	fun setLatticeHover(areaId: String, deformerId: DeformerId?) {
+	fun setDeformerHover(areaId: String, deformerId: DeformerId?) {
 		val slot = areas[areaId] ?: return
-		slot.overlays = slot.overlays.withHoveredLattice(deformerId)
+		slot.overlays = slot.overlays.withHoveredDeformer(deformerId)
 	}
 
 	/**

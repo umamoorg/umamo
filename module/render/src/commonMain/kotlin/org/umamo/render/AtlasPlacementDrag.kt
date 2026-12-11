@@ -38,6 +38,18 @@ import kotlin.math.floor
  */
 
 /**
+ * How far a mesh bound may sit from a whole art pixel and still count as on it, in art pixels.  Stored
+ * coordinates are float32 page fractions re-derived whenever a placement moves, so a mesh edge exactly on a
+ * pixel edge comes back a few ULPs to either side of it; floored or ceiled raw, that noise would widen the
+ * reserve by a whole pixel, and a tile's footprint and origin would shift each time it moved.  Far below
+ * any reach a mesh really has past a pixel edge.
+ */
+private const val RESERVE_EDGE_TOLERANCE = 1e-3f
+
+/** The side of one occupancy block, in page pixels. */
+private const val OCCUPANCY_BLOCK_SIDE = 8
+
+/**
  * Per tile, the union of its bound drawables' mesh reach in the tile's own art frame, rounded out to
  * whole pixels - what a pack must keep clear BEYOND the opaque pixels.
  *
@@ -137,15 +149,6 @@ private fun reserveOfBounds(bounds: FloatArray): AtlasPackReserve =
 	)
 
 /**
- * How far a mesh bound may sit from a whole art pixel and still count as on it, in art pixels.  Stored
- * coordinates are float32 page fractions re-derived whenever a placement moves, so a mesh edge exactly on a
- * pixel edge comes back a few ULPs to either side of it; floored or ceiled raw, that noise would widen the
- * reserve by a whole pixel, and a tile's footprint and origin would shift each time it moved.  Far below
- * any reach a mesh really has past a pixel edge.
- */
-private const val RESERVE_EDGE_TOLERANCE = 1e-3f
-
-/**
  * A placement's axis-aligned extent on its page, in continuous page pixels: the bounds of the
  * tile-local rectangle (the trim, widened by the mesh reserve) through the placement.
  *
@@ -231,9 +234,6 @@ fun placementFootprint(placement: AtlasPlacement, trim: LayerBounds, reserve: At
 
 	return PlacementFootprint(left, top, right, bottom)
 }
-
-/** The side of one occupancy block, in page pixels. */
-private const val OCCUPANCY_BLOCK_SIDE = 8
 
 /**
  * A tile's opaque texels within its trim, one bit each, trim-local - a mover's painted region.

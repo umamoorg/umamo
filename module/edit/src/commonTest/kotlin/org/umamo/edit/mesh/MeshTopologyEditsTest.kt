@@ -257,6 +257,19 @@ class MeshTopologyEditsTest {
 		assertSame(shared.positions, shared.localPositions, "a shared mesh stays one array")
 	}
 
+	/** A copy of a copy takes the next number on the first source's name, where numbering the copy's whole name would grow it. */
+	@Test
+	fun aCopyOfACopyCountsUp() {
+		val (once, firstCopy) = model().withDrawableDuplicated(DrawableId("d"))!!
+		val (twice, secondCopy) = once.withDrawableDuplicated(firstCopy)!!
+		val (thrice, thirdCopy) = twice.withDrawableDuplicated(DrawableId("d"))!!
+
+		assertEquals(DrawableId("d.002"), secondCopy, "the copy of d.001 is d.002, not d.001.001")
+		assertEquals("d.002", twice.drawables.first { drawable -> drawable.id == secondCopy }.name, "and is named the same way")
+		assertEquals(DrawableId("d.003"), thirdCopy, "another copy of the source takes the next free number")
+		assertEquals(5, thrice.drawables.size)
+	}
+
 	/** Object-mode duplicate: a unique .001 id, org-tree insertion after the source, no glue membership. */
 	@Test
 	fun withDrawableDuplicatedInsertsAfterSource() {

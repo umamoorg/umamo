@@ -1,5 +1,8 @@
 package org.umamo.runtime.model
 
+/** The two triangles a birth quad is always wound with: corners in the order left-top, right-top, right-bottom, left-bottom. */
+private val BIRTH_QUAD_INDICES = intArrayOf(0, 1, 2, 0, 2, 3)
+
 /**
  * An art mesh's static geometry: two sets of interleaved positions (x then y per vertex), the [uvs], and
  * the triangle [indices] (three per polygon).
@@ -63,9 +66,6 @@ class DrawableMesh(
 		fun withLocalEqualToCanvas(positions: FloatArray, uvs: FloatArray, indices: IntArray): DrawableMesh = DrawableMesh(positions, positions, uvs, indices)
 	}
 }
-
-/** The two triangles a birth quad is always wound with: corners in the order left-top, right-top, right-bottom, left-bottom. */
-private val BIRTH_QUAD_INDICES = intArrayOf(0, 1, 2, 0, 2, 3)
 
 /**
  * Whether this mesh is still the quad an artwork import gave the drawable at birth, untouched since:

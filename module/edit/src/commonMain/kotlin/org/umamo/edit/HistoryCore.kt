@@ -3,6 +3,7 @@ package org.umamo.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.umamo.edit.change.Change
 import org.umamo.runtime.model.PuppetModel
 
 /**
@@ -83,6 +84,14 @@ internal class HistoryCore(initialSnapshot: EditorSnapshot, initialHistoryLimit:
 	 * @return Boolean True when replaced, false when a redo branch made the stack refuse.
 	 */
 	fun amendTop(snapshot: EditorSnapshot, change: Change): Boolean = history.amendTop(snapshot, change)
+
+	/**
+	 * Takes the live step back with nothing kept to redo (see [History.dropTop]).
+	 *
+	 * @param Change change The change the live step must be of, by identity.
+	 * @return EditorSnapshot? The snapshot to restore, or null when the stack refused.
+	 */
+	fun dropTop(change: Change): EditorSnapshot? = history.dropTop(change)
 
 	/**
 	 * Steps the cursor back one level.

@@ -6,6 +6,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 
 /**
+ * Supplies the [KeyCaptureController] a host shares with the capturing controls nested under it.  Defaults to a
+ * standalone instance, so a control used without a coordinating host still works - with no host previewing keys
+ * there is nobody to stand aside.
+ */
+val LocalKeyCapture = staticCompositionLocalOf { KeyCaptureController() }
+
+/**
  * A coordination seam between a control that is capturing the next key press (the keybindings editor's chord
  * chip) and a host that runs its own keyboard dispatch.
  *
@@ -36,10 +43,3 @@ class KeyCaptureController {
 		liveCaptures = (liveCaptures - 1).coerceAtLeast(0)
 	}
 }
-
-/**
- * Supplies the [KeyCaptureController] a host shares with the capturing controls nested under it.  Defaults to a
- * standalone instance, so a control used without a coordinating host still works - with no host previewing keys
- * there is nobody to stand aside.
- */
-val LocalKeyCapture = staticCompositionLocalOf { KeyCaptureController() }

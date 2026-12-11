@@ -12,6 +12,7 @@ import org.umamo.edit.invertObjectSelectionOfKind
 import org.umamo.edit.selectAllMeshElements
 import org.umamo.edit.selectAllObjects
 import org.umamo.edit.selectAllObjectsOfKind
+import org.umamo.edit.selectsObjects
 import org.umamo.edit.setMeshSelectMode
 import org.umamo.edit.transform.beginBoxSelect
 import org.umamo.edit.transform.beginCircleSelect
@@ -26,26 +27,6 @@ import org.umamo.ui.theme.LocalUmamoIcons
 import org.umamo.ui.workspace.KeyformSheetViews
 import org.umamo.ui.workspace.SpaceKind
 import org.umamo.ui.workspace.SpaceScope
-
-/**
- * One object kind's Select All of Type and Invert Selection of Type pair, which the table builds the two by-kind
- * families' members from.  Whatever lists those commands reads the families from the registry.
- *
- * @property SelectableKind kind The kind the pair filters to.
- * @property String selectAllId The Select All of Type command.
- * @property String invertId The Invert Selection of Type command.
- * @property StringResource selectAllTitle The select command's palette title, which names the kind.
- * @property StringResource invertTitle The invert command's palette title, which names the kind.
- * @property StringResource kindLabel The kind alone, each member's label under its family's heading.
- */
-private class SelectableKindCommands(
-	val kind: SelectableKind,
-	val selectAllId: String,
-	val invertId: String,
-	val selectAllTitle: StringResource,
-	val invertTitle: StringResource,
-	val kindLabel: StringResource,
-)
 
 /** The by-kind pairs, in the order their families list them. */
 private val selectableKindCommands: List<SelectableKindCommands> =
@@ -85,6 +66,26 @@ private val selectableKindCommands: List<SelectableKindCommands> =
 	)
 
 /**
+ * One object kind's Select All of Type and Invert Selection of Type pair, which the table builds the two by-kind
+ * families' members from.  Whatever lists those commands reads the families from the registry.
+ *
+ * @property SelectableKind kind The kind the pair filters to.
+ * @property String selectAllId The Select All of Type command.
+ * @property String invertId The Invert Selection of Type command.
+ * @property StringResource selectAllTitle The select command's palette title, which names the kind.
+ * @property StringResource invertTitle The invert command's palette title, which names the kind.
+ * @property StringResource kindLabel The kind alone, each member's label under its family's heading.
+ */
+private class SelectableKindCommands(
+	val kind: SelectableKind,
+	val selectAllId: String,
+	val invertId: String,
+	val selectAllTitle: StringResource,
+	val invertTitle: StringResource,
+	val kindLabel: StringResource,
+)
+
+/**
  * The selection commands: the element domains of Edit and Pose mode, select all / invert and their by-kind
  * Object-mode pairs, the Box and Circle marquee tools, and the pointer-driven Select Linked pair.
  *
@@ -105,15 +106,16 @@ internal fun selectCommands(
 	keyformSheets: KeyformSheetViews,
 	availability: SessionAvailability,
 ): List<Command> {
-	// Select All of Type and Invert Selection of Type filter the OBJECT selection, so they apply in Object mode
-	// alone.  They route to no area, so they belong everywhere, and carry no chord in any preset.  Each pair's two
-	// commands are members of the two by-kind families, under the kind alone: the family's heading says the rest.
+	// Select All of Type and Invert Selection of Type filter the OBJECT selection, so each applies where the session
+	// selects its kind whole: Object mode, and for bones Pose mode while bones are posed.  They route to no area, so
+	// they belong everywhere, and carry no chord in any preset.  Each pair's two commands are members of the two
+	// by-kind families, under the kind alone: the family's heading says the rest.
 	val selectAllOfKind =
 		selectableKindCommands.map { pair ->
 			Command(
 				pair.selectAllId,
 				title = pair.selectAllTitle,
-				availability = availability.inObjectMode,
+				availability = availability.selectsObjectsOf(pair.kind),
 				group = CommandFamily.SelectAllOfKind,
 				groupLabel = pair.kindLabel,
 			) {
@@ -125,7 +127,7 @@ internal fun selectCommands(
 			Command(
 				pair.invertId,
 				title = pair.invertTitle,
-				availability = availability.inObjectMode,
+				availability = availability.selectsObjectsOf(pair.kind),
 				group = CommandFamily.InvertSelectionOfKind,
 				groupLabel = pair.kindLabel,
 			) {
@@ -137,12 +139,13 @@ internal fun selectCommands(
 		CommandTable.Select,
 		// The element modes' select modes (Blender 1 / 2 / 3).  The session guards them to no-op in Object mode,
 		// so the keymap can bind bare digits context-free; the availability tier additionally hides them
-		// from the palette there (there is no element domain to switch).  Each is in effect while its domain is
-		// the mesh selection's, which is what the header's select-mode buttons light.
+		// from the palette there (there is no element domain to switch), and over bones, which select by their
+		// points alone.  Each is in effect while its domain is the mesh selection's, which is what the header's
+		// select-mode buttons light.
 		Command(
 			"mesh.selectMode.vertex",
 			title = Res.string.cmd_mesh_select_mode_vertex,
-			availability = availability.inElementMode,
+			availability = availability.editingMeshesOrLattices,
 			hint = CommandHint(Res.string.status_select_mode),
 			group = CommandFamily.SelectMode,
 			icon = LocalUmamoIcons.meshSelectVertex,
@@ -153,7 +156,7 @@ internal fun selectCommands(
 		Command(
 			"mesh.selectMode.edge",
 			title = Res.string.cmd_mesh_select_mode_edge,
-			availability = availability.inElementMode,
+			availability = availability.editingMeshesOrLattices,
 			hint = CommandHint(Res.string.status_select_mode),
 			group = CommandFamily.SelectMode,
 			icon = LocalUmamoIcons.meshSelectEdge,
@@ -164,7 +167,7 @@ internal fun selectCommands(
 		Command(
 			"mesh.selectMode.face",
 			title = Res.string.cmd_mesh_select_mode_face,
-			availability = availability.inElementMode,
+			availability = availability.editingMeshesOrLattices,
 			hint = CommandHint(Res.string.status_select_mode),
 			group = CommandFamily.SelectMode,
 			icon = LocalUmamoIcons.meshSelectFace,
@@ -172,19 +175,20 @@ internal fun selectCommands(
 		) {
 			editorSession?.setMeshSelectMode(MeshSelectMode.Face)
 		},
-		// Select All / Invert dispatch by mode so one binding (A / Ctrl+I) serves both: elements in Edit and Pose
-		// mode, whole selectable entities in Object mode.  Each session method no-ops in the wrong mode.  The two are
-		// the Select menu's first block, ahead of the by-kind submenus.
+		// Select All / Invert dispatch by what the session selects so one binding (A / Ctrl+I) serves both: whole
+		// selectable entities in Object mode and bones in Pose mode while bones are posed, elements otherwise.  Each
+		// session method no-ops where the other applies.  The two are the Select menu's first block, ahead of the
+		// by-kind submenus.
 		Command(
 			"select.all",
 			title = Res.string.cmd_select_all,
 			availability = availability.hasDocument,
 			group = CommandSection.SelectEverything,
 		) {
-			if (editorSession?.mode?.value?.editsElements == true) {
-				editorSession.selectAllMeshElements()
+			if (editorSession?.selectsObjects == true) {
+				editorSession.selectAllObjects()
 			} else {
-				editorSession?.selectAllObjects()
+				editorSession?.selectAllMeshElements()
 			}
 		},
 		Command(
@@ -193,10 +197,10 @@ internal fun selectCommands(
 			availability = availability.hasDocument,
 			group = CommandSection.SelectEverything,
 		) {
-			if (editorSession?.mode?.value?.editsElements == true) {
-				editorSession.invertMeshSelection()
+			if (editorSession?.selectsObjects == true) {
+				editorSession.invertObjectSelection()
 			} else {
-				editorSession?.invertObjectSelection()
+				editorSession?.invertMeshSelection()
 			}
 		},
 		*selectAllOfKind.toTypedArray(),
@@ -265,7 +269,7 @@ internal fun selectCommands(
 		Command(
 			"mesh.selectLinkedAtCursor",
 			title = Res.string.cmd_mesh_select_linked_cursor,
-			availability = availability.inElementMode,
+			availability = availability.editingElements,
 			spaces = SpaceScope.WorkSurfaces,
 		) {
 			editorSession?.requestSelectLinked(fromSelection = false, areaId = routing.hoveredAreaIdAnyKind())
@@ -273,7 +277,7 @@ internal fun selectCommands(
 		Command(
 			"mesh.selectLinked",
 			title = Res.string.cmd_mesh_select_linked,
-			availability = availability.inElementMode,
+			availability = availability.editingElements,
 			spaces = SpaceScope.WorkSurfaces,
 		) {
 			editorSession?.requestSelectLinked(fromSelection = true, areaId = routing.hoveredAreaIdAnyKind())

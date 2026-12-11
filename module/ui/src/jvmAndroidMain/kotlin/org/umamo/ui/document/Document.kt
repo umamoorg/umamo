@@ -19,6 +19,9 @@ import org.umamo.ui.progress.ProgressHandle
 import org.umamo.ui.viewport.LiveParams
 import kotlin.coroutines.cancellation.CancellationException
 
+/** What a document with no file is called wherever a plain string is needed (the log, an export's name). */
+const val UNTITLED_DOCUMENT_NAME = "Untitled"
+
 /**
  * An open editor document - a parsed source file the viewport renders.  Lives in jvmAndroidMain (not
  * commonMain) because loading goes through :format's FormatRegistry / CMO3 codec, which is JVM-only
@@ -42,9 +45,6 @@ sealed interface Document {
 	 */
 	val displayName: String get() = path?.let(::fileDisplayName) ?: UNTITLED_DOCUMENT_NAME
 }
-
-/** What a document with no file is called wherever a plain string is needed (the log, an export's name). */
-const val UNTITLED_DOCUMENT_NAME = "Untitled"
 
 /**
  * A document the editor shell runs a full puppet session over - the shared face of every format that

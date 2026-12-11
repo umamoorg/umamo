@@ -76,6 +76,27 @@ import org.umamo.ui.workspace.spaces.parameters.panelFixtureModel
  * in the panel body's pixels, as the shared gestures expect.
  */
 
+/** How many rows the table shows as the fixture opens: the two files, their seven layers, the group, and its tile. */
+internal const val SOURCES_OPEN_ROWS = 11
+
+/** How far inside the table's bottom left corner a press lands on bare table, clear of every row and menu. */
+private val BARE_TABLE_INSET: Dp = 12.dp
+
+/** The height of a table row, which the fixture measures a row's band by. */
+private val FIXTURE_ROW_HEIGHT: Dp = 22.dp
+
+/** The confidence of the published proposal, which the Accept entry shows as 92%. */
+private const val PROPOSAL_SCORE = 0.92f
+
+/** Longer than the rest a row's preview waits out before it shows. */
+private const val HOVER_REST_MILLIS = 100L
+
+/** The edge of the stub source art, in pixels. */
+private const val STUB_RASTER_EDGE = 4
+
+/** The value every channel of the stub source art holds: opaque white. */
+private const val STUB_RASTER_VALUE: Byte = -1
+
 /** The ids of the Sources rig's files, tiles, and drawables. */
 internal object SourcesIds {
 	val body = ArtSourceId("art-0")
@@ -155,9 +176,6 @@ internal object SourcesRowKeys {
 	const val MOUTH_ART = "tile:tile-mouth"
 	const val LOOSE_ART = "tile:tile-loose"
 }
-
-/** How many rows the table shows as the fixture opens: the two files, their seven layers, the group, and its tile. */
-internal const val SOURCES_OPEN_ROWS = 11
 
 /**
  * The Sources rig: the panel rig with the files, tiles, and drawables above in place of its one drawable.
@@ -503,21 +521,3 @@ internal fun ComposeUiTest.typeIntoMenuSearch(text: String) {
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.menuSearchShows(text: String): Boolean =
 	onAllNodes(hasSetTextAction() and hasText(text) and hasAnyAncestor(isPopup())).fetchSemanticsNodes().isNotEmpty()
-
-/** How far inside the table's bottom left corner a press lands on bare table, clear of every row and menu. */
-private val BARE_TABLE_INSET: Dp = 12.dp
-
-/** The height of a table row, which the fixture measures a row's band by. */
-private val FIXTURE_ROW_HEIGHT: Dp = 22.dp
-
-/** The confidence of the published proposal, which the Accept entry shows as 92%. */
-private const val PROPOSAL_SCORE = 0.92f
-
-/** Longer than the rest a row's preview waits out before it shows. */
-private const val HOVER_REST_MILLIS = 100L
-
-/** The edge of the stub source art, in pixels. */
-private const val STUB_RASTER_EDGE = 4
-
-/** The value every channel of the stub source art holds: opaque white. */
-private const val STUB_RASTER_VALUE: Byte = -1

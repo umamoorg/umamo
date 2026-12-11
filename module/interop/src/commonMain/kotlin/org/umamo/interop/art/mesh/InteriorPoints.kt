@@ -15,6 +15,12 @@ import kotlin.math.sqrt
 /** sqrt(3) / 2: a hexagonal lattice's row height per unit spacing. */
 private val HEXAGON_ROW_HEIGHT: Double = sqrt(3.0) / 2.0
 
+/** An open stretch of inner ring with fewer points than this holds no edge. */
+private const val MINIMUM_STRETCH_POINTS: Int = 2
+
+/** An inner ring with fewer points than this cannot enclose anything. */
+private const val MINIMUM_INNER_RING_POINTS: Int = 3
+
 /**
  * Samples the inner rings at the interior spacing, refined from the traced ring wherever a chord
  * would cut across a notch, and clear of the pins.
@@ -182,9 +188,3 @@ internal fun pruneInsideStrands(rings: List<DoubleArray>, strands: StrandPlaceme
 
 	return polylines
 }
-
-/** An open stretch of inner ring with fewer points than this holds no edge. */
-private const val MINIMUM_STRETCH_POINTS: Int = 2
-
-/** An inner ring with fewer points than this cannot enclose anything. */
-private const val MINIMUM_INNER_RING_POINTS: Int = 3

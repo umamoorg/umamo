@@ -60,7 +60,7 @@ class SelectMenuTest {
 	/** The by-kind submenus sit in a block of their own, each headed by its family with its rows named by the kind alone. */
 	@Test
 	fun theMenuIsTwoBlocksAndEachSubmenuNamesItsRowsByTheKindAlone() {
-		val kinds = listOf("  Parts", "  Drawables", "  Warp Deformers", "  Rotation Deformers")
+		val kinds = listOf("  Parts", "  Drawables", "  Warp Deformers", "  Bones")
 
 		assertEquals(
 			listOf("Select All", "Invert Selection", "---", "Select All of Type >") + kinds + listOf("Invert Selection of Type >") + kinds,

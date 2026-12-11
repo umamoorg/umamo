@@ -27,7 +27,7 @@ import org.umamo.edit.MeshTopology
 import org.umamo.edit.NoticePlacement
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.editTopologyOf
-import org.umamo.edit.editsElements
+import org.umamo.edit.selectsObjects
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
 import org.umamo.ui.action.LocalCommands
@@ -56,6 +56,9 @@ private val STATUS_BAR_HEIGHT = 24.dp
 
 // Separates the inline entries within a zone; a middot-style bar keeps the run-on counts grouped.
 private const val STAT_SEPARATOR = " | "
+
+/** How long (ms) a transient status notice stays visible before it auto-dismisses. */
+private const val NOTICE_VISIBLE_MS = 4000L
 
 /**
  * The bottom status strip: thin, always-present window chrome below the area tree, laid out as four
@@ -118,9 +121,6 @@ private fun StatusMiddle() {
 
 	StatusNotice()
 }
-
-/** How long (ms) a transient status notice stays visible before it auto-dismisses. */
-private const val NOTICE_VISIBLE_MS = 4000L
 
 /**
  * The transient-notice slot: shows the session's most recent status-bar-placed notice for a few seconds,
@@ -220,10 +220,11 @@ private fun ContextBindsZone() {
 }
 
 /**
- * The selected-item zone: in Object mode the active target's display name (or a "%d selected" count
- * for a multi-selection); in Edit and Pose mode the selected element count over the domain total of
- * every mesh or lattice in the session ("3/120 vertices", or points, grid lines, and cells for a
- * lattice).  Renders nothing when nothing is selected or no document is open.
+ * The selected-item zone: where whole objects are selected (Object mode, and Pose mode while bones are posed) the
+ * active target's display name (or a "%d selected" count for a multi-selection); otherwise the selected element
+ * count over the domain total of every mesh, lattice, or bone in the session ("3/120 vertices", or points, grid
+ * lines, and cells for a lattice, or points for a bone).  Renders nothing when nothing is selected or no document
+ * is open.
  */
 @Composable
 private fun SelectedItemZone() {
@@ -235,13 +236,13 @@ private fun SelectedItemZone() {
 	}
 
 	val editorMode by session.mode.collectAsState()
+	val meshSelection by session.meshSelection.collectAsState()
 	val text: String?
 
-	if (editorMode.editsElements) {
+	if (!editorMode.selectsObjects(meshSelection)) {
 		// The denominators sum over EVERY session owner (multi-mesh edit), so "3/240 vertices" reads
 		// against everything the session can select; a lattice session (Edit or Pose) counts points, grid lines,
 		// and cells.
-		val meshSelection by session.meshSelection.collectAsState()
 		val sessionTopologies =
 			remember(puppet, meshSelection.owners) {
 				meshSelection.owners.mapNotNull { owner -> puppet.editTopologyOf(owner) }
@@ -253,7 +254,12 @@ private fun SelectedItemZone() {
 			} else {
 				when (meshSelection.selectMode) {
 					MeshSelectMode.Vertex -> {
-						val label = if (latticeSession) Res.string.status_lattice_points else Res.string.status_mesh_vertices
+						val label =
+							when {
+								latticeSession -> Res.string.status_lattice_points
+								meshSelection.editsBones -> Res.string.status_bone_points
+								else -> Res.string.status_mesh_vertices
+							}
 						stringResource(label, meshSelection.size, sessionTopologies.sumOf { topology -> topology.vertexCount })
 					}
 

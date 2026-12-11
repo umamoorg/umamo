@@ -26,6 +26,9 @@ import java.util.Locale
  * model3.json manifest.
  */
 
+/** Canvas pixels past which a preview image is skipped rather than allocated. */
+internal const val PREVIEW_PIXEL_CAP = 128_000_000
+
 /** A loaded input file, branched by detected format. */
 internal sealed interface LoadedInput {
 	/** A CMO3 editor document. */
@@ -236,9 +239,6 @@ internal class CliArguments(
 		return raw.toDoubleOrNull() ?: throw CliUsageException("$name expects a number, got '$raw'")
 	}
 }
-
-/** Canvas pixels past which a preview image is skipped rather than allocated. */
-internal const val PREVIEW_PIXEL_CAP = 128_000_000
 
 /**
  * Resolves a command's output subdirectory, named after the input file.

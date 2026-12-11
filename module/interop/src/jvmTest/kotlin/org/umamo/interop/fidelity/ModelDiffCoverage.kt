@@ -22,6 +22,10 @@ import java.util.Objects
  * that tracks it on the fidelity gates, or why its loss is acceptable.
  */
 
+private const val PLACEMENT_HELP =
+	"place it Compared (the diff field that reports an edit to it), Derived (why nothing is lost without one), " +
+		"or NotCarried (the known export loss that tracks it, or why its loss is acceptable), with an edit that changes it alone"
+
 /** The diff's entity lists, each the token for an entity created or deleted under its id. */
 internal enum class DiffCategory { PARAMETERS, PARAMETER_GROUPS, PARTS, DEFORMERS, DRAWABLES, GLUES, ATLAS_TILES }
 
@@ -120,10 +124,6 @@ internal class CoverageTableBuilder<T : Any> {
  */
 internal fun <T : Any> coverageOf(type: Class<*>, route: FixtureRoute<T>, build: CoverageTableBuilder<T>.() -> Unit): ClassCoverage<T> =
 	ClassCoverage(type, route, CoverageTableBuilder<T>().apply(build).entries)
-
-private const val PLACEMENT_HELP =
-	"place it Compared (the diff field that reports an edit to it), Derived (why nothing is lost without one), " +
-		"or NotCarried (the known export loss that tracks it, or why its loss is acceptable), with an edit that changes it alone"
 
 /**
  * The fields that hold a class's state: every instance field it declares, a delegate's included.

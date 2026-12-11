@@ -39,17 +39,17 @@ class LatticeSelectionGestureTest {
 	fun aLatticeUnderThePointerWinsOverTheArt() =
 		runComposeUiTest {
 			val fixture = mountGizmoOverlays(latticeRigSession())
-			fixture.service.latticeStackByArea[LEFT_AREA] = listOf(LATTICE_RIG_HEAD, LATTICE_RIG_BODY)
+			fixture.service.deformerStackByArea[LEFT_AREA] = listOf(LATTICE_RIG_HEAD, LATTICE_RIG_BODY)
 			fixture.service.stackByArea[LEFT_AREA] = listOf(PickCandidate(LATTICE_RIG_ART, 0f, 0f))
 
 			clickIn(LEFT_AREA, clickPoint)
 
 			assertEquals(setOf<SelectionTarget>(head), fixture.session.selection.value.targets)
 			assertEquals(head, fixture.session.selection.value.active)
-			assertEquals(HIT_RADIUS_PX, fixture.service.latticePickRequests.last().second.first, "a control point picks like an Edit-mode vertex")
-			assertTrue(fixture.service.latticePickRequests.last().second.second < HIT_RADIUS_PX, "and a grid line takes a narrower band")
+			assertEquals(HIT_RADIUS_PX, fixture.service.deformerPickRequests.last().second.first, "a control point picks like an Edit-mode vertex")
+			assertTrue(fixture.service.deformerPickRequests.last().second.second < HIT_RADIUS_PX, "and a grid line takes a narrower band")
 
-			fixture.service.latticeStackByArea[LEFT_AREA] = emptyList()
+			fixture.service.deformerStackByArea[LEFT_AREA] = emptyList()
 			clickIn(LEFT_AREA, clickPoint)
 			assertEquals(setOf<SelectionTarget>(art), fixture.session.selection.value.targets, "with no lattice there, the art")
 		}
@@ -60,14 +60,14 @@ class LatticeSelectionGestureTest {
 			val session = latticeRigSession()
 			session.toggleSelectable(head)
 			val fixture = mountGizmoOverlays(session)
-			fixture.service.latticeStackByArea[LEFT_AREA] = listOf(LATTICE_RIG_HEAD)
+			fixture.service.deformerStackByArea[LEFT_AREA] = listOf(LATTICE_RIG_HEAD)
 			fixture.service.stackByArea[LEFT_AREA] = listOf(PickCandidate(LATTICE_RIG_ART, 0f, 0f))
 
 			clickIn(LEFT_AREA, clickPoint)
 
 			assertEquals(setOf<SelectionTarget>(art), fixture.session.selection.value.targets)
 
-			fixture.service.latticeStackByArea[LEFT_AREA] = listOf(LATTICE_RIG_HEAD, LATTICE_RIG_BODY)
+			fixture.service.deformerStackByArea[LEFT_AREA] = listOf(LATTICE_RIG_HEAD, LATTICE_RIG_BODY)
 			clickIn(LEFT_AREA, clickPoint)
 			assertEquals(setOf<SelectionTarget>(body), fixture.session.selection.value.targets, "the next selectable lattice under it")
 		}
@@ -76,7 +76,7 @@ class LatticeSelectionGestureTest {
 	fun anAltClickListsTheLatticesBeforeTheArt() =
 		runComposeUiTest {
 			val fixture = mountGizmoOverlays(latticeRigSession())
-			fixture.service.latticeStackByArea[LEFT_AREA] = listOf(LATTICE_RIG_HEAD, LATTICE_RIG_BODY)
+			fixture.service.deformerStackByArea[LEFT_AREA] = listOf(LATTICE_RIG_HEAD, LATTICE_RIG_BODY)
 			fixture.service.stackByArea[LEFT_AREA] = listOf(PickCandidate(LATTICE_RIG_ART, 0f, 0f))
 
 			withKeyHeld(LEFT_AREA, Key.AltLeft) { clickIn(LEFT_AREA, clickPoint) }
@@ -89,7 +89,7 @@ class LatticeSelectionGestureTest {
 	fun aBoxEnclosesAWarpByItsLatticeCenter() =
 		runComposeUiTest {
 			val fixture = mountGizmoOverlays(latticeRigSession())
-			fixture.service.latticeCentersByArea[LEFT_AREA] = mapOf(LATTICE_RIG_HEAD to floatArrayOf(12f, -12f), LATTICE_RIG_BODY to floatArrayOf(100f, 100f))
+			fixture.service.deformerCentersByArea[LEFT_AREA] = mapOf(LATTICE_RIG_HEAD to floatArrayOf(12f, -12f), LATTICE_RIG_BODY to floatArrayOf(100f, 100f))
 			fixture.service.centroids[LATTICE_RIG_ART] = floatArrayOf(10f, -10f)
 
 			dragIn(LEFT_AREA, aroundCenter.first, listOf(aroundCenter.second))

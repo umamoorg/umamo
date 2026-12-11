@@ -1,13 +1,19 @@
 package org.umamo.edit.parameter
 
 import org.umamo.edit.EditorSession
-import org.umamo.edit.ParameterChange
 import org.umamo.edit.ParameterSelection
+import org.umamo.edit.change.ParameterChange
 import org.umamo.runtime.eval.wrapOrClamp
 import org.umamo.runtime.model.Parameter
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.ParameterLink
 import org.umamo.runtime.model.PuppetModel
+
+/** How far [withParameterRange] moves the other end when an edit makes min equal max: one step of the range field. */
+private const val RANGE_SEPARATION_STEP = 1f
+
+/** A line break in any platform's form, each of which a typed note holds as one space. */
+private val NOTE_LINE_BREAK = Regex("\r\n|\r|\n")
 
 /**
  * A copy of this model with parameter [id]'s range set to [min]..[max], normalized so the minimum never
@@ -53,9 +59,6 @@ fun PuppetModel.withParameterRange(id: ParameterId, min: Float, default: Float, 
 
 	return copy(parameters = updated)
 }
-
-/** How far [withParameterRange] moves the other end when an edit makes min equal max: one step of the range field. */
-private const val RANGE_SEPARATION_STEP = 1f
 
 /**
  * A copy of this model with parameter [id]'s repeat set to [repeat].
@@ -207,9 +210,6 @@ fun EditorSession.setParameterNote(id: ParameterId, note: String) {
 	val typed = typedNote(note)
 	mutate(ParameterChange.SetNote(id, typed)) { current -> current.withParameterNote(id, typed) }
 }
-
-/** A line break in any platform's form, each of which a typed note holds as one space. */
-private val NOTE_LINE_BREAK = Regex("\r\n|\r|\n")
 
 /**
  * The note a typed text becomes: one paragraph with its ends trimmed.  A note holds no line breaks, and an

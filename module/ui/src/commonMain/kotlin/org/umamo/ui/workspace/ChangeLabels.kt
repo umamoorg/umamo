@@ -5,7 +5,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.umamo.ui.resources.*
 
 /**
- * Maps a [org.umamo.edit.Change.labelKey] (or null, the seed entry) to its localized label - the
+ * Maps a [org.umamo.edit.change.Change.labelKey] (or null, the seed entry) to its localized label - the
  * history panel's step label and the operation settings strip's title, from ONE mapping so the two
  * can never name the same change differently.  The keys mirror those declared in :edit's Change
  * taxonomy; an unmapped key falls back to a generic "Edit" so a newly added change kind never renders
@@ -36,6 +36,8 @@ internal fun changeLabel(labelKey: String?): String =
 		"change.visibility.hideUnselected" -> stringResource(Res.string.history_visibility_hide_unselected)
 		"change.visibility.unhideAll" -> stringResource(Res.string.history_visibility_unhide_all)
 		"change.relation.copyToSelected" -> stringResource(Res.string.history_relation_copy_to_selected)
+		"change.relation.setParent" -> stringResource(Res.string.history_relation_set_parent)
+		"change.relation.clearParent" -> stringResource(Res.string.history_relation_clear_parent)
 		"change.deformer.rename" -> stringResource(Res.string.history_deformer_rename)
 		"change.deformer.selectable" -> stringResource(Res.string.history_deformer_selectable)
 		"change.deformer.move" -> stringResource(Res.string.history_deformer_move)
@@ -46,10 +48,11 @@ internal fun changeLabel(labelKey: String?): String =
 		"change.parameter.link" -> stringResource(Res.string.history_parameter_link)
 		"change.parameter.unlink" -> stringResource(Res.string.history_parameter_unlink)
 		"change.parameter.move" -> stringResource(Res.string.history_parameter_move)
-		"change.parameter.groupCreate" -> stringResource(Res.string.history_parameter_group_create)
+		"change.parameter.groupAdd" -> stringResource(Res.string.history_parameter_group_create)
 		"change.parameter.groupDelete" -> stringResource(Res.string.history_parameter_group_delete)
 		"change.parameter.groupRename" -> stringResource(Res.string.history_parameter_group_rename)
 		"change.parameter.create" -> stringResource(Res.string.history_parameter_create)
+		"change.parameter.createBoneAngle" -> stringResource(Res.string.history_parameter_create_bone_angle)
 		"change.parameter.rename" -> stringResource(Res.string.history_parameter_rename)
 		"change.parameter.delete" -> stringResource(Res.string.history_parameter_delete)
 		"change.mesh.move" -> stringResource(Res.string.history_mesh_move)
@@ -63,13 +66,23 @@ internal fun changeLabel(labelKey: String?): String =
 		"change.lattice.slide" -> stringResource(Res.string.history_lattice_slide)
 		"change.lattice.toShape" -> stringResource(Res.string.history_lattice_to_shape)
 		"change.lattice.resize" -> stringResource(Res.string.history_lattice_resize)
-		"change.deformer.create" -> stringResource(Res.string.history_deformer_create)
+		"change.deformer.addWarp" -> stringResource(Res.string.history_deformer_add_warp)
+		"change.deformer.addBone" -> stringResource(Res.string.history_deformer_add_bone)
 		"change.lattice.subdivide" -> stringResource(Res.string.history_lattice_subdivide)
 		"change.pose.move" -> stringResource(Res.string.history_pose_move)
 		"change.pose.scale" -> stringResource(Res.string.history_pose_scale)
 		"change.pose.rotate" -> stringResource(Res.string.history_pose_rotate)
 		"change.pose.slide" -> stringResource(Res.string.history_pose_slide)
 		"change.pose.toShape" -> stringResource(Res.string.history_pose_to_shape)
+		"change.bone.move" -> stringResource(Res.string.history_bone_move)
+		"change.bone.scale" -> stringResource(Res.string.history_bone_scale)
+		"change.bone.rotate" -> stringResource(Res.string.history_bone_rotate)
+		"change.bone.extrude" -> stringResource(Res.string.history_bone_extrude)
+		"change.bone.flipNames" -> stringResource(Res.string.history_bone_flip_names)
+		"change.bone.autoNameSides" -> stringResource(Res.string.history_bone_auto_name_sides)
+		"change.pose.bone.move" -> stringResource(Res.string.history_pose_bone_move)
+		"change.pose.bone.scale" -> stringResource(Res.string.history_pose_bone_scale)
+		"change.pose.bone.rotate" -> stringResource(Res.string.history_pose_bone_rotate)
 		"change.pose.clearEdits" -> stringResource(Res.string.history_pose_clear_edits)
 		"change.uv.move" -> stringResource(Res.string.history_uv_move)
 		"change.uv.scale" -> stringResource(Res.string.history_uv_scale)
@@ -86,6 +99,7 @@ internal fun changeLabel(labelKey: String?): String =
 		"change.object.scale" -> stringResource(Res.string.history_object_scale)
 		"change.object.rotate" -> stringResource(Res.string.history_object_rotate)
 		"change.object.duplicate" -> stringResource(Res.string.history_object_duplicate)
+		"change.object.delete" -> stringResource(Res.string.history_object_delete)
 		"change.mesh.select" -> stringResource(Res.string.history_mesh_select)
 		"change.keyform.select" -> stringResource(Res.string.history_keyform_select)
 		"change.mesh.selectMode" -> stringResource(Res.string.history_mesh_select_mode)
@@ -113,6 +127,7 @@ internal fun changeLabel(labelKey: String?): String =
 		"change.deformer.flipY" -> stringResource(Res.string.history_deformer_flip_y)
 		"change.deformer.part" -> stringResource(Res.string.history_deformer_part)
 		"change.deformer.baseAngle" -> stringResource(Res.string.history_deformer_base_angle)
+		"change.deformer.boneLength" -> stringResource(Res.string.history_deformer_bone_length)
 		"change.deformer.quadTransform" -> stringResource(Res.string.history_deformer_quad_transform)
 		"change.document.canvasSize" -> stringResource(Res.string.history_document_canvas_size)
 		"change.document.worldOrigin" -> stringResource(Res.string.history_document_world_origin)

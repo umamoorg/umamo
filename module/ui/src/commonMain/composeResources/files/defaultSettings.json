@@ -59,7 +59,12 @@
 			"latticeSelected": "#FF338CFF",
 			"latticeActive": "#FF7DE400",
 			"latticePending": "#FFDF8431",
-			"latticeHover": "#FFFF00EC"
+			"latticeHover": "#FFFF00EC",
+			"boneIdle": "#99808080",
+			"boneSelected": "#FF338CFF",
+			"boneActive": "#FF7DE400",
+			"bonePending": "#FFDF8431",
+			"boneHover": "#FFFF00EC"
 		},
 		"showToolbar": true,
 		"showSidebar": true

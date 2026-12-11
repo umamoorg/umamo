@@ -13,6 +13,7 @@ import org.umamo.render.gl.GlRenderDevice
 import org.umamo.render.puppet.ModelUpdateKind
 import org.umamo.render.puppet.PuppetRenderer
 import org.umamo.runtime.model.ChannelValue
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.KeyableTarget
@@ -24,7 +25,6 @@ import org.umamo.ui.viewport.AreaOverlays
 import org.umamo.ui.viewport.AtlasPageBinding
 import org.umamo.ui.viewport.LiveParams
 import org.umamo.ui.viewport.UvSceneContent
-import org.umamo.ui.viewport.posedLattices
 
 /*
  * The desktop render engine.  This file is the GL-owning wiring: the thread, the context, the renderer
@@ -136,8 +136,8 @@ internal class OffscreenRenderEngine(
 	// wholesale on the UI thread, so a reference change is exactly "something moved".
 	private var lastParams: Map<ParameterId, Float>? = null
 	private var lastOverrides: Map<KeyableTarget, ChannelValue>? = null
-	private var lastLatticeOverrides: Map<DeformerId, WarpLatticeForm>? = null
-	private var lastLatticePreview: Map<DeformerId, WarpLatticeForm>? = null
+	private var lastFormOverrides: DeformerFormOverrides? = null
+	private var lastFormPreview: DeformerFormOverrides? = null
 	private var lastShown: Set<DrawableId>? = null
 
 	// The model the renderer was last pointed at, and the artwork mapping it was last handed.
@@ -288,16 +288,16 @@ internal class OffscreenRenderEngine(
 		// the render order - when the pose, the visibility cascade, OR the render order changes.  A
 		// visibility toggle or a layer reorder leaves the params untouched, so without these checks the
 		// draw list would never refresh. setShownDrawables / updateModel run first so setPose uses them.
-		// The override and lattice maps are compared by identity like the params map: all are swapped wholesale
+		// The override maps and the form holders are compared by identity like the params map: all are swapped wholesale
 		// on the UI thread, so a reference change is exactly "something moved".  A push that moved mesh
 		// positions alone - every preview push of a Grab - keeps the pose: the renderer kept its pose
 		// inputs and refreshed what reads positions, so a rebake would only redo them.
 		val overrides = liveParams.channelOverrides
-		val latticeOverrides = liveParams.latticeOverrides
-		val latticePreview = liveParams.latticePreview
+		val formOverrides = liveParams.formOverrides
+		val formPreview = liveParams.formPreview
 		val modelChanged = orderModel !== lastModel
-		val latticesChanged = latticeOverrides !== lastLatticeOverrides || latticePreview !== lastLatticePreview
-		val poseInputsChanged = params !== lastParams || overrides !== lastOverrides || latticesChanged || shown !== lastShown
+		val formsChanged = formOverrides !== lastFormOverrides || formPreview !== lastFormPreview
+		val poseInputsChanged = params !== lastParams || overrides !== lastOverrides || formsChanged || shown !== lastShown
 
 		if (poseInputsChanged || modelChanged) {
 			renderer.setShownDrawables(shown)
@@ -311,13 +311,13 @@ internal class OffscreenRenderEngine(
 			}
 
 			if (poseFollowsHandoff(poseInputsChanged, modelUpdate)) {
-				renderer.setPose(params, overrides, posedLattices(latticeOverrides, latticePreview))
+				renderer.setPose(params, overrides, formOverrides + formPreview)
 			}
 
 			lastParams = params
 			lastOverrides = overrides
-			lastLatticeOverrides = latticeOverrides
-			lastLatticePreview = latticePreview
+			lastFormOverrides = formOverrides
+			lastFormPreview = formPreview
 			lastShown = shown
 			paramsVersion++
 		}
@@ -453,10 +453,10 @@ internal class OffscreenRenderEngine(
 		// Read AFTER the versions above, like the selection: a publish stores its value before it bumps, so one
 		// landing after that read leaves this render stamped with the older version and the area renders again.
 		// Applying these in the hand-off instead would let an area stamp itself fresh over a frame that drew the
-		// outgoing overlay.  The puppet's overlay, lattices, and direct cage are renderer-wide state a UV render
+		// outgoing overlay.  The puppet's overlay, deformers, and direct cage are renderer-wide state a UV render
 		// never reads (a UV area's overlay rides its content, below); the palette colors both.
 		renderer.setMeshOverlay(inputs.meshOverlay)
-		renderer.setLatticeOverlay(inputs.latticeOverlay)
+		renderer.setDeformerOverlay(inputs.deformerOverlay)
 		renderer.setEditDirectOverlay(inputs.editDirectOverlay)
 		renderer.setMeshOverlayPalette(inputs.meshOverlayPalette)
 

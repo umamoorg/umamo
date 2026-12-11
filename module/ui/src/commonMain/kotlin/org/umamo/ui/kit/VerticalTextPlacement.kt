@@ -7,15 +7,6 @@ package org.umamo.ui.kit
  * with an ellipsis when it would run past its maximum length.
  */
 
-/** Which way a piece of a vertical label stands in its column. */
-internal enum class GlyphOrientation {
-	/** Stands upright and takes a cell of its own, stacked under the one before: kana, kanji, Hangul. */
-	Upright,
-
-	/** Lies on its side, turned a quarter turn clockwise, and runs on with its neighbors: Latin. */
-	Rotated,
-}
-
 /**
  * The code point ranges that stand upright, in ascending order.
  *
@@ -57,6 +48,18 @@ private val UPRIGHT_RANGES =
 		0x20000..0x3FFFD,
 	)
 
+/** The zero width joiner, which joins the code point after it to the cluster before it. */
+private const val ZERO_WIDTH_JOINER = 0x200D
+
+/** Which way a piece of a vertical label stands in its column. */
+internal enum class GlyphOrientation {
+	/** Stands upright and takes a cell of its own, stacked under the one before: kana, kanji, Hangul. */
+	Upright,
+
+	/** Lies on its side, turned a quarter turn clockwise, and runs on with its neighbors: Latin. */
+	Rotated,
+}
+
 /**
  * Which way [codePoint] stands in a vertical label (see [UPRIGHT_RANGES]).
  *
@@ -91,9 +94,6 @@ internal class TextCluster(
 	val orientation: GlyphOrientation,
 	val isWhitespace: Boolean,
 )
-
-/** The zero width joiner, which joins the code point after it to the cluster before it. */
-private const val ZERO_WIDTH_JOINER = 0x200D
 
 /** How a Hangul code point takes part in a syllable built from conjoining jamo. */
 private enum class HangulPart {
