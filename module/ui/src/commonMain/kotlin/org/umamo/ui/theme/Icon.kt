@@ -12,194 +12,6 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
 
 /**
- * How an icon's path is painted.  Bundling this with the path lets call sites draw an icon without
- * restating fill-versus-stroke or the stroke weight every time.
- */
-sealed interface IconStyle {
-	/** Paint the path as a solid filled shape (glyph-style icons). */
-	data object Filled : IconStyle
-
-	/**
-	 * Paint the path as a stroked outline (Tabler line icons).  Caps and joins are always rounded to
-	 * match the Tabler source, so only the line weight varies.
-	 *
-	 * @param Float strokeWidth Line weight in the icon's own viewport units.
-	 */
-	data class Outlined(val strokeWidth: Float = 2f) : IconStyle
-}
-
-/**
- * One paint layer of an icon: a parsed path, how it is painted, and its opacity relative to the tint
- * color the caller draws with.  Opacity is what carries a two-tone icon's contrast (Blender's icon set
- * encodes its dark/light pairing as a full-strength layer over a muted one), so both tones derive from
- * the single caller color and follow the theme automatically.  A layer may instead carry its OWN
- * color for genuinely multi-color art (the 2D cursor's red / blue axis stubs), overriding the caller
- * tint for that layer only; theme-following icons leave it null.
- *
- * @param Path      path    The parsed vector outline.
- * @param IconStyle style   Fill-versus-stroke descriptor used when drawing.
- * @param Float     opacity The layer's opacity multiplier over the paint color (1 = full strength).
- * @param Color?    color   The layer's own paint color, or null to take the caller's tint.
- */
-data class IconLayer(
-	val path: Path,
-	val style: IconStyle = IconStyle.Outlined(),
-	val opacity: Float = 1f,
-	val color: Color? = null,
-)
-
-/**
- * A single themed vector icon: its paint layers in draw order and the square viewport their coordinates
- * are authored in.  Single-color icons (the Tabler set) are one layer; two-tone icons (the Blender set)
- * are a muted context layer plus a full-strength highlight layer.  Carrying the styles per layer keeps
- * draw call sites free of stroke and scale setup.
- *
- * @param List<IconLayer> layers       The paint layers, drawn first to last.
- * @param Float           viewportSize Edge length of the square coordinate box the paths are authored in.
- */
-data class UmamoIcon(
-	val layers: List<IconLayer>,
-	val viewportSize: Float = 24f,
-)
-
-/** The bundled set of editor icons, each a fully described [UmamoIcon]. */
-data class UmamoIcons(
-	// Simple icons.
-	val reset: UmamoIcon,
-	val resetAll: UmamoIcon,
-	val groupAdd: UmamoIcon,
-	val parameterAdd: UmamoIcon,
-	val part: UmamoIcon,
-	val mesh: UmamoIcon,
-	val warpDeformer: UmamoIcon,
-	val deformers: UmamoIcon,
-	val rotationDeformer: UmamoIcon,
-	val bone: UmamoIcon,
-	val search: UmamoIcon,
-	val keyboard: UmamoIcon,
-	val close: UmamoIcon,
-	val plus: UmamoIcon,
-	val eyedropper: UmamoIcon,
-	val puppetRoot: UmamoIcon,
-	val filterUnfiltered: UmamoIcon,
-	val filterFiltered: UmamoIcon,
-	val eyeVisible: UmamoIcon,
-	val eyeHidden: UmamoIcon,
-	val linked: UmamoIcon,
-	val unlinked: UmamoIcon,
-	val locked: UmamoIcon,
-	val unlocked: UmamoIcon,
-	val selectable: UmamoIcon,
-	val unselectable: UmamoIcon,
-	val spaceViewport: UmamoIcon,
-	val spaceTexture: UmamoIcon,
-	val spaceOutliner: UmamoIcon,
-	val spaceHistory: UmamoIcon,
-	val spaceParameters: UmamoIcon,
-	val spaceKeyformSheet: UmamoIcon,
-	val spaceProperties: UmamoIcon,
-	val spaceTool: UmamoIcon,
-	val spaceAnimation: UmamoIcon,
-	val chevronUp: UmamoIcon,
-	val chevronDown: UmamoIcon,
-	val chevronLeft: UmamoIcon,
-	val chevronRight: UmamoIcon,
-	val dots: UmamoIcon,
-	val gripVertical: UmamoIcon,
-	val gripHorizontal: UmamoIcon,
-	val toolBoxSelect: UmamoIcon,
-	val toolCircleSelect: UmamoIcon,
-	val toolGrab: UmamoIcon,
-	val toolRotate: UmamoIcon,
-	val toolScale: UmamoIcon,
-	val snap: UmamoIcon,
-	val proportionalOff: UmamoIcon,
-	val proportionalOn: UmamoIcon,
-	val proportionalConnected: UmamoIcon,
-	val falloffSmooth: UmamoIcon,
-	val falloffSphere: UmamoIcon,
-	val falloffRoot: UmamoIcon,
-	val falloffInverseSquare: UmamoIcon,
-	val falloffSharp: UmamoIcon,
-	val falloffLinear: UmamoIcon,
-	val falloffConstant: UmamoIcon,
-	val falloffRandom: UmamoIcon,
-	val logsTerminal: UmamoIcon,
-	val copy: UmamoIcon,
-	val floppy: UmamoIcon,
-	val sources: UmamoIcon,
-	val missingFile: UmamoIcon,
-	val addFile: UmamoIcon,
-	val refresh: UmamoIcon,
-	val refreshAlert: UmamoIcon,
-	val wand: UmamoIcon,
-	val language: UmamoIcon,
-	val checkmark: UmamoIcon,
-	// Complex icons.
-	val overlays: UmamoIcon,
-	val editorModeObject: UmamoIcon,
-	val editorModeEdit: UmamoIcon,
-	val editorModePose: UmamoIcon,
-	val meshSelectVertex: UmamoIcon,
-	val meshSelectEdge: UmamoIcon,
-	val meshSelectFace: UmamoIcon,
-	val uvSelectVertex: UmamoIcon,
-	val uvSelectEdge: UmamoIcon,
-	val uvSelectFace: UmamoIcon,
-	val pivotMedian: UmamoIcon,
-	val pivotIndividual: UmamoIcon,
-	val pivotActive: UmamoIcon,
-	val pivotCursor: UmamoIcon,
-	val cursor: UmamoIcon,
-	val selection: UmamoIcon,
-	val cursor2d: UmamoIcon,
-)
-
-/**
- * Builds a stroked Tabler icon from its SVG path data.  Tabler icons share a 24x24 viewport and a
- * 2-unit round stroke, so this captures those defaults in one place.
- *
- * @param String pathData SVG "d" attribute contents; may hold several "M..." subpaths.
- * @return UmamoIcon The icon ready to draw.
- */
-private fun simpleIcon(pathData: String): UmamoIcon =
-	UmamoIcon(layers = listOf(IconLayer(path = PathParser().parsePathString(pathData).toPath())))
-
-/**
- * Builds one filled layer of a Blender icon from its SVG path data.  Blender's icons are filled shapes
- * whose two-tone contrast is encoded as fill opacity (a 1.0 highlight over a muted context, typically
- * 0.6 or 0.55), which this preserves as the layer opacity.
- *
- * @param String pathData SVG "d" attribute contents; may hold several "M..." subpaths.
- * @param Float opacity The source path's fill-opacity (1 = the highlight layer).
- * @param Color? color The layer's own paint color, overriding the caller's tint; null to follow it (the
- *   default for every theme-following layer).
- * @return IconLayer The layer ready to compose into a [compositeIcon].
- */
-private fun compositeIconLayer(pathData: String, opacity: Float = 1f, color: Color? = null): IconLayer =
-	IconLayer(path = PathParser().parsePathString(pathData).toPath(), style = IconStyle.Filled, opacity = opacity, color = color)
-
-/**
- * Builds a Blender two-tone icon from its layers, given in the source SVG's paint order.  A couple of
- * the exports carry a 23-unit axis instead of 24 (the bake tool trimmed the viewBox), so the optional
- * offsets re-center those paths in the shared 24x24 viewport at parse time.
- *
- * @param IconLayer layers The paint layers, first to last (see [compositeIconLayer]).
- * @param Float offsetX Horizontal re-centering translation in viewport units.
- * @param Float offsetY Vertical re-centering translation in viewport units.
- * @return UmamoIcon The icon ready to draw.
- */
-private fun compositeIcon(vararg layers: IconLayer, offsetX: Float = 0f, offsetY: Float = 0f): UmamoIcon {
-	if (offsetX != 0f || offsetY != 0f) {
-		for (layer in layers) {
-			layer.path.translate(Offset(offsetX, offsetY))
-		}
-	}
-
-	return UmamoIcon(layers = layers.toList())
-}
-
-/**
  * The bundled icon set.  Despite the name there is no CompositionLocal here yet; it is a shared
  * top-level value referenced directly (for example LocalUmamoIcons.reset), kept so a per-theme
  * override can layer on later without touching call sites.
@@ -638,6 +450,194 @@ val LocalUmamoIcons =
 				viewportSize = 1600f,
 			),
 	)
+
+/**
+ * How an icon's path is painted.  Bundling this with the path lets call sites draw an icon without
+ * restating fill-versus-stroke or the stroke weight every time.
+ */
+sealed interface IconStyle {
+	/** Paint the path as a solid filled shape (glyph-style icons). */
+	data object Filled : IconStyle
+
+	/**
+	 * Paint the path as a stroked outline (Tabler line icons).  Caps and joins are always rounded to
+	 * match the Tabler source, so only the line weight varies.
+	 *
+	 * @param Float strokeWidth Line weight in the icon's own viewport units.
+	 */
+	data class Outlined(val strokeWidth: Float = 2f) : IconStyle
+}
+
+/**
+ * One paint layer of an icon: a parsed path, how it is painted, and its opacity relative to the tint
+ * color the caller draws with.  Opacity is what carries a two-tone icon's contrast (Blender's icon set
+ * encodes its dark/light pairing as a full-strength layer over a muted one), so both tones derive from
+ * the single caller color and follow the theme automatically.  A layer may instead carry its OWN
+ * color for genuinely multi-color art (the 2D cursor's red / blue axis stubs), overriding the caller
+ * tint for that layer only; theme-following icons leave it null.
+ *
+ * @param Path      path    The parsed vector outline.
+ * @param IconStyle style   Fill-versus-stroke descriptor used when drawing.
+ * @param Float     opacity The layer's opacity multiplier over the paint color (1 = full strength).
+ * @param Color?    color   The layer's own paint color, or null to take the caller's tint.
+ */
+data class IconLayer(
+	val path: Path,
+	val style: IconStyle = IconStyle.Outlined(),
+	val opacity: Float = 1f,
+	val color: Color? = null,
+)
+
+/**
+ * A single themed vector icon: its paint layers in draw order and the square viewport their coordinates
+ * are authored in.  Single-color icons (the Tabler set) are one layer; two-tone icons (the Blender set)
+ * are a muted context layer plus a full-strength highlight layer.  Carrying the styles per layer keeps
+ * draw call sites free of stroke and scale setup.
+ *
+ * @param List<IconLayer> layers       The paint layers, drawn first to last.
+ * @param Float           viewportSize Edge length of the square coordinate box the paths are authored in.
+ */
+data class UmamoIcon(
+	val layers: List<IconLayer>,
+	val viewportSize: Float = 24f,
+)
+
+/** The bundled set of editor icons, each a fully described [UmamoIcon]. */
+data class UmamoIcons(
+	// Simple icons.
+	val reset: UmamoIcon,
+	val resetAll: UmamoIcon,
+	val groupAdd: UmamoIcon,
+	val parameterAdd: UmamoIcon,
+	val part: UmamoIcon,
+	val mesh: UmamoIcon,
+	val warpDeformer: UmamoIcon,
+	val deformers: UmamoIcon,
+	val rotationDeformer: UmamoIcon,
+	val bone: UmamoIcon,
+	val search: UmamoIcon,
+	val keyboard: UmamoIcon,
+	val close: UmamoIcon,
+	val plus: UmamoIcon,
+	val eyedropper: UmamoIcon,
+	val puppetRoot: UmamoIcon,
+	val filterUnfiltered: UmamoIcon,
+	val filterFiltered: UmamoIcon,
+	val eyeVisible: UmamoIcon,
+	val eyeHidden: UmamoIcon,
+	val linked: UmamoIcon,
+	val unlinked: UmamoIcon,
+	val locked: UmamoIcon,
+	val unlocked: UmamoIcon,
+	val selectable: UmamoIcon,
+	val unselectable: UmamoIcon,
+	val spaceViewport: UmamoIcon,
+	val spaceTexture: UmamoIcon,
+	val spaceOutliner: UmamoIcon,
+	val spaceHistory: UmamoIcon,
+	val spaceParameters: UmamoIcon,
+	val spaceKeyformSheet: UmamoIcon,
+	val spaceProperties: UmamoIcon,
+	val spaceTool: UmamoIcon,
+	val spaceAnimation: UmamoIcon,
+	val chevronUp: UmamoIcon,
+	val chevronDown: UmamoIcon,
+	val chevronLeft: UmamoIcon,
+	val chevronRight: UmamoIcon,
+	val dots: UmamoIcon,
+	val gripVertical: UmamoIcon,
+	val gripHorizontal: UmamoIcon,
+	val toolBoxSelect: UmamoIcon,
+	val toolCircleSelect: UmamoIcon,
+	val toolGrab: UmamoIcon,
+	val toolRotate: UmamoIcon,
+	val toolScale: UmamoIcon,
+	val snap: UmamoIcon,
+	val proportionalOff: UmamoIcon,
+	val proportionalOn: UmamoIcon,
+	val proportionalConnected: UmamoIcon,
+	val falloffSmooth: UmamoIcon,
+	val falloffSphere: UmamoIcon,
+	val falloffRoot: UmamoIcon,
+	val falloffInverseSquare: UmamoIcon,
+	val falloffSharp: UmamoIcon,
+	val falloffLinear: UmamoIcon,
+	val falloffConstant: UmamoIcon,
+	val falloffRandom: UmamoIcon,
+	val logsTerminal: UmamoIcon,
+	val copy: UmamoIcon,
+	val floppy: UmamoIcon,
+	val sources: UmamoIcon,
+	val missingFile: UmamoIcon,
+	val addFile: UmamoIcon,
+	val refresh: UmamoIcon,
+	val refreshAlert: UmamoIcon,
+	val wand: UmamoIcon,
+	val language: UmamoIcon,
+	val checkmark: UmamoIcon,
+	// Complex icons.
+	val overlays: UmamoIcon,
+	val editorModeObject: UmamoIcon,
+	val editorModeEdit: UmamoIcon,
+	val editorModePose: UmamoIcon,
+	val meshSelectVertex: UmamoIcon,
+	val meshSelectEdge: UmamoIcon,
+	val meshSelectFace: UmamoIcon,
+	val uvSelectVertex: UmamoIcon,
+	val uvSelectEdge: UmamoIcon,
+	val uvSelectFace: UmamoIcon,
+	val pivotMedian: UmamoIcon,
+	val pivotIndividual: UmamoIcon,
+	val pivotActive: UmamoIcon,
+	val pivotCursor: UmamoIcon,
+	val cursor: UmamoIcon,
+	val selection: UmamoIcon,
+	val cursor2d: UmamoIcon,
+)
+
+/**
+ * Builds a stroked Tabler icon from its SVG path data.  Tabler icons share a 24x24 viewport and a
+ * 2-unit round stroke, so this captures those defaults in one place.
+ *
+ * @param String pathData SVG "d" attribute contents; may hold several "M..." subpaths.
+ * @return UmamoIcon The icon ready to draw.
+ */
+private fun simpleIcon(pathData: String): UmamoIcon =
+	UmamoIcon(layers = listOf(IconLayer(path = PathParser().parsePathString(pathData).toPath())))
+
+/**
+ * Builds one filled layer of a Blender icon from its SVG path data.  Blender's icons are filled shapes
+ * whose two-tone contrast is encoded as fill opacity (a 1.0 highlight over a muted context, typically
+ * 0.6 or 0.55), which this preserves as the layer opacity.
+ *
+ * @param String pathData SVG "d" attribute contents; may hold several "M..." subpaths.
+ * @param Float opacity The source path's fill-opacity (1 = the highlight layer).
+ * @param Color? color The layer's own paint color, overriding the caller's tint; null to follow it (the
+ *   default for every theme-following layer).
+ * @return IconLayer The layer ready to compose into a [compositeIcon].
+ */
+private fun compositeIconLayer(pathData: String, opacity: Float = 1f, color: Color? = null): IconLayer =
+	IconLayer(path = PathParser().parsePathString(pathData).toPath(), style = IconStyle.Filled, opacity = opacity, color = color)
+
+/**
+ * Builds a Blender two-tone icon from its layers, given in the source SVG's paint order.  A couple of
+ * the exports carry a 23-unit axis instead of 24 (the bake tool trimmed the viewBox), so the optional
+ * offsets re-center those paths in the shared 24x24 viewport at parse time.
+ *
+ * @param IconLayer layers The paint layers, first to last (see [compositeIconLayer]).
+ * @param Float offsetX Horizontal re-centering translation in viewport units.
+ * @param Float offsetY Vertical re-centering translation in viewport units.
+ * @return UmamoIcon The icon ready to draw.
+ */
+private fun compositeIcon(vararg layers: IconLayer, offsetX: Float = 0f, offsetY: Float = 0f): UmamoIcon {
+	if (offsetX != 0f || offsetY != 0f) {
+		for (layer in layers) {
+			layer.path.translate(Offset(offsetX, offsetY))
+		}
+	}
+
+	return UmamoIcon(layers = layers.toList())
+}
 
 /**
  * Draws [icon] scaled about the origin to fill the current square [DrawScope], painting its layers in

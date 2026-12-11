@@ -4,6 +4,9 @@ import com.pinterest.ktlint.cli.ruleset.core.api.RuleSetProviderV3
 import com.pinterest.ktlint.rule.engine.core.api.RuleProvider
 import com.pinterest.ktlint.rule.engine.core.api.RuleSetId
 
+/** The rule set id every Umamo rule id is prefixed with. */
+internal const val UMAMO_RULE_SET_ID = "umamo"
+
 /**
  * The `umamo` rule set: Umamo's house style rules that ktlint's standard set does not carry.
  *
@@ -38,8 +41,6 @@ public class UmamoRuleSetProvider : RuleSetProviderV3(RuleSetId(UMAMO_RULE_SET_I
 			RuleProvider { NoUnitOnlyBlockRule() },
 			RuleProvider { SessionExtensionPlacementRule() },
 			RuleProvider { StatementIfBracesRule() },
+			RuleProvider { TopLevelPropertiesFirstRule() },
 		)
 }
-
-/** The rule set id every Umamo rule id is prefixed with. */
-internal const val UMAMO_RULE_SET_ID = "umamo"

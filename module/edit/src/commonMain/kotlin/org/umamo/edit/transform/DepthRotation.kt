@@ -17,6 +17,9 @@ import kotlin.math.sqrt
  * pivot so the middle of the selection travels further than its outline.
  */
 
+/** How far one wheel step pushes a depth rotation's pivot along world Y, in world px, whatever the zoom. */
+const val PIVOT_DEPTH_STEP = 5f
+
 /**
  * Points with how deep each sits: what a tool that works in 3D reads and hands back.
  *
@@ -111,9 +114,6 @@ private fun onDepthRim(pivotDepth: Float, distanceSquared: Float): Float {
 
 	return if (rimSquared > 0f) -pivotDepth.sign * sqrt(rimSquared) else 0f
 }
-
-/** How far one wheel step pushes a depth rotation's pivot along world Y, in world px, whatever the zoom. */
-const val PIVOT_DEPTH_STEP = 5f
 
 /**
  * The pivot depth one wheel step moves [pivotDepth] to: the next multiple of [PIVOT_DEPTH_STEP] away from the viewer for

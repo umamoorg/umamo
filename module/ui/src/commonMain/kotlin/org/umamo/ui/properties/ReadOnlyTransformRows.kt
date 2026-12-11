@@ -27,6 +27,15 @@ import org.umamo.ui.transform.partWorldBounds
  * drag of a warp or a bone, or a mode switch moves the numbers without the model changing.
  */
 
+/** A part's descriptions: the bounds of what it holds. */
+private val PART_BOUNDS_TEXT =
+	BoundsRowText(
+		Res.string.properties_part_position_x_description,
+		Res.string.properties_part_position_z_description,
+		Res.string.properties_part_size_x_description,
+		Res.string.properties_part_size_z_description,
+	)
+
 /**
  * The descriptions of one read-only Position / Size pair, which say what the numbers measure for its kind.
  *
@@ -41,15 +50,6 @@ private class BoundsRowText(
 	val sizeX: StringResource,
 	val sizeZ: StringResource,
 )
-
-/** A part's descriptions: the bounds of what it holds. */
-private val PART_BOUNDS_TEXT =
-	BoundsRowText(
-		Res.string.properties_part_position_x_description,
-		Res.string.properties_part_position_z_description,
-		Res.string.properties_part_size_x_description,
-		Res.string.properties_part_size_z_description,
-	)
 
 /**
  * One read-only field: its label, its description, and the value it shows.

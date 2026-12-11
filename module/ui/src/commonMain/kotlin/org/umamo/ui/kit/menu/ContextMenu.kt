@@ -16,6 +16,16 @@ import org.umamo.ui.kit.AtPointPositionProvider
 import kotlin.math.roundToInt
 
 /**
+ * The items of the innermost enclosing [ContextMenuArea], for content that has to build its OWN menu: a text
+ * field, which appends its own clipboard entries and needs its own gesture to beat the one the text-field
+ * primitive installs.  Read here rather than passed down, so a field picks up whatever menu it is nested in
+ * with no call site changed.
+ *
+ * A builder, called as the nested menu opens; empty outside any area, which reads as "no items to prepend".
+ */
+internal val LocalContextMenuItems = compositionLocalOf<() -> List<MenuItem>> { { emptyList() } }
+
+/**
  * Wraps [content] so a context-menu request - a secondary (right) click on desktop, or a long press on a
  * touch screen - opens [items] as a [Menu] at the pointer.
  *
@@ -89,16 +99,6 @@ fun ContextMenuArea(
 		}
 	}
 }
-
-/**
- * The items of the innermost enclosing [ContextMenuArea], for content that has to build its OWN menu: a text
- * field, which appends its own clipboard entries and needs its own gesture to beat the one the text-field
- * primitive installs.  Read here rather than passed down, so a field picks up whatever menu it is nested in
- * with no call site changed.
- *
- * A builder, called as the nested menu opens; empty outside any area, which reads as "no items to prepend".
- */
-internal val LocalContextMenuItems = compositionLocalOf<() -> List<MenuItem>> { { emptyList() } }
 
 /**
  * Reports a context-menu request with the pointer position in the modified element's local space.  The

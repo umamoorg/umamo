@@ -6,6 +6,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 
 /**
+ * Supplies the [SplitterDragCancelController] the shell shares with the area tree beneath it.  Defaults
+ * to a standalone instance so an area tree hosted without the shell still composes (its divider drags
+ * simply cannot be cancelled from the keyboard).
+ */
+val LocalSplitterDragCancel = staticCompositionLocalOf { SplitterDragCancelController() }
+
+/**
  * A coordination seam between an in-flight divider (splitter) drag and the editor shell's Escape
  * precedence, mirroring [org.umamo.ui.workspace.rowdrag.RowDragCancelController].
  *
@@ -25,10 +32,3 @@ import androidx.compose.runtime.staticCompositionLocalOf
 class SplitterDragCancelController {
 	var cancel: (() -> Unit)? by mutableStateOf(null)
 }
-
-/**
- * Supplies the [SplitterDragCancelController] the shell shares with the area tree beneath it.  Defaults
- * to a standalone instance so an area tree hosted without the shell still composes (its divider drags
- * simply cannot be cancelled from the keyboard).
- */
-val LocalSplitterDragCancel = staticCompositionLocalOf { SplitterDragCancelController() }

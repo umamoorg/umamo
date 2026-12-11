@@ -33,6 +33,7 @@ class UmamoRuleSetProviderTest {
 				"umamo:no-unit-only-block",
 				"umamo:session-extension-placement",
 				"umamo:statement-if-braces",
+				"umamo:top-level-properties-first",
 			),
 			providers.map { provider -> provider.createNewRuleInstance().ruleId.value },
 		)

@@ -12,6 +12,22 @@ import org.ec4j.core.model.PropertyType
 import org.jetbrains.kotlin.com.intellij.lang.ASTNode
 
 /**
+ * The .editorconfig property that picks the mode for a set of files, `umamo_docblock_tags_mode`.  It is
+ * `strict` unless a section says otherwise.
+ */
+public val DOCBLOCK_TAGS_MODE_PROPERTY: EditorConfigProperty<DocblockTagsMode> =
+	EditorConfigProperty(
+		type =
+			PropertyType.LowerCasingPropertyType(
+				"umamo_docblock_tags_mode",
+				"How much of the house tag block a documented function carries: 'strict' for all of it, 'drift_only' to only hold the tags present to the signature.",
+				SafeEnumValueParser(DocblockTagsMode::class.java),
+				DocblockTagsMode.entries.map { entry -> entry.name }.toSet(),
+			),
+		defaultValue = DocblockTagsMode.strict,
+	)
+
+/**
  * Holds a function's docblock tags to its signature.
  *
  * The house docblock lists one `@param Type name description` per parameter in signature order, then
@@ -444,19 +460,3 @@ public enum class DocblockTagsMode {
 	/** A docblock may carry no tags; the ones it has agree with the signature. */
 	drift_only,
 }
-
-/**
- * The .editorconfig property that picks the mode for a set of files, `umamo_docblock_tags_mode`.  It is
- * `strict` unless a section says otherwise.
- */
-public val DOCBLOCK_TAGS_MODE_PROPERTY: EditorConfigProperty<DocblockTagsMode> =
-	EditorConfigProperty(
-		type =
-			PropertyType.LowerCasingPropertyType(
-				"umamo_docblock_tags_mode",
-				"How much of the house tag block a documented function carries: 'strict' for all of it, 'drift_only' to only hold the tags present to the signature.",
-				SafeEnumValueParser(DocblockTagsMode::class.java),
-				DocblockTagsMode.entries.map { entry -> entry.name }.toSet(),
-			),
-		defaultValue = DocblockTagsMode.strict,
-	)

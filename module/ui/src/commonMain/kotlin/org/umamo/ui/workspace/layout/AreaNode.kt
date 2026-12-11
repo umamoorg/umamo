@@ -13,6 +13,9 @@ import org.umamo.ui.workspace.SpaceKind
  * - so the whole package tests without a composition.
  */
 
+/** The smallest fraction either child of a split may shrink to (keeps both areas usable). */
+internal const val MIN_RATIO = 0.05f
+
 /**
  * How a [SplitNode] divides its space.  Horizontal lays the two children side by side (the divider is
  * a vertical bar you drag left/right); Vertical stacks them top over bottom (a horizontal divider).
@@ -34,9 +37,6 @@ enum class SplitOrientation {
  */
 @Serializable
 sealed interface AreaNode
-
-/** The smallest fraction either child of a split may shrink to (keeps both areas usable). */
-internal const val MIN_RATIO = 0.05f
 
 /**
  * An internal split: two child nodes divided along [orientation], with [ratio] giving the first

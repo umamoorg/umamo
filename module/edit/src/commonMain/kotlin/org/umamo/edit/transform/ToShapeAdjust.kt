@@ -15,6 +15,12 @@ import org.umamo.edit.floatValue
  * here, beside the math, so the UI's label table names constants rather than repeating strings.
  */
 
+/** The Factor row's drag and arrow step. */
+private const val TO_SHAPE_FACTOR_STEP = 0.01f
+
+/** The Degrees row's drag and arrow step. */
+private const val TO_SHAPE_DEGREES_STEP = 1f
+
 /** The parameter keys and choice label-key prefixes To Shape's rows carry. */
 object ToShapeParameterKeys {
 	/** The Shape row: the surface the points wrap onto. */
@@ -35,12 +41,6 @@ object ToShapeParameterKeys {
 	/** The label-key prefix of the Axis row's choices; the axis's [CylinderAxis.choiceKey] follows it. */
 	const val AXIS_CHOICE_PREFIX = "toShape.axis."
 }
-
-/** The Factor row's drag and arrow step. */
-private const val TO_SHAPE_FACTOR_STEP = 0.01f
-
-/** The Degrees row's drag and arrow step. */
-private const val TO_SHAPE_DEGREES_STEP = 1f
 
 /**
  * The strip's rows for a To Shape that landed with [settings]: Shape, Axis, Degrees, and Factor.

@@ -53,6 +53,9 @@ import org.umamo.render.puppet.GlueVertexAttributes
 import org.umamo.render.puppet.flipRowsVertically
 import java.nio.ByteBuffer
 
+/** This backend is desktop OpenGL 3.3 core; the shared GLSL is emitted for it. */
+private val DIALECT = GlslDialect.Core330
+
 /**
  * The desktop OpenGL 3.3 core [RenderDevice], over LWJGL.
  *
@@ -848,9 +851,6 @@ class GlRenderDevice : RenderDevice {
 		GL15.glBufferSubData(GL15.GL_ARRAY_BUFFER, 0L, uploadScratch)
 	}
 }
-
-/** This backend is desktop OpenGL 3.3 core; the shared GLSL is emitted for it. */
-private val DIALECT = GlslDialect.Core330
 
 /**
  * Interleaves a mesh's planned weld attributes into the 12-byte-per-vertex form the glue VAO reads:

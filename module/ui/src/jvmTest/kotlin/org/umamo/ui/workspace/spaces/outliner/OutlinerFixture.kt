@@ -62,6 +62,21 @@ import org.umamo.ui.workspace.spaces.parameters.panelFixtureModel
  * in the row's band.  Every point is in the panel body's pixels, as the shared gestures expect.
  */
 
+/** The padding RowThumbnailPreview's card puts around its content. */
+private val PREVIEW_CARD_PADDING: Dp = 6.dp
+
+/** The edge of the square art in RowThumbnailPreview's card. */
+private val PREVIEW_CARD_ART: Dp = 120.dp
+
+/** The gap between the art and the name in RowThumbnailPreview's card. */
+private val PREVIEW_CARD_ART_GAP: Dp = 4.dp
+
+/** How much longer than the long-press timeout a press is held, so the timeout has surely elapsed. */
+private const val LONG_PRESS_MARGIN_MILLIS = 100L
+
+/** The side of the stub art, in pixels. */
+private const val STUB_ART_SIZE = 4
+
 /** The ids of the outliner rig's parts, drawables, and deformers. */
 internal object OutlinerIds {
 	val head = PartId("head")
@@ -388,18 +403,3 @@ internal object StubThumbnails : DrawableThumbnailProvider {
 
 	override fun partThumbnailFor(id: PartId): ImageBitmap = art
 }
-
-/** The padding RowThumbnailPreview's card puts around its content. */
-private val PREVIEW_CARD_PADDING: Dp = 6.dp
-
-/** The edge of the square art in RowThumbnailPreview's card. */
-private val PREVIEW_CARD_ART: Dp = 120.dp
-
-/** The gap between the art and the name in RowThumbnailPreview's card. */
-private val PREVIEW_CARD_ART_GAP: Dp = 4.dp
-
-/** How much longer than the long-press timeout a press is held, so the timeout has surely elapsed. */
-private const val LONG_PRESS_MARGIN_MILLIS = 100L
-
-/** The side of the stub art, in pixels. */
-private const val STUB_ART_SIZE = 4

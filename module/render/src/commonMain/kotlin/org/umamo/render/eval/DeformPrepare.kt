@@ -21,6 +21,15 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RenderGroup
 
 /**
+ * The corner set of an entity with no keyform grid: one full-weight corner into a cell map that holds
+ * nothing, so every blend contributes zero and the entity evaluates at its rest state.
+ *
+ * Shared rather than rebuilt per drawable per frame, and deliberately NOT an empty list - an empty corner
+ * set would make the weights sum to zero, which is a different thing entirely.
+ */
+private val REST_CORNERS: List<WeightedCell> = listOf(WeightedCell(0, 1f))
+
+/**
  * Backend-neutral per-pose deform inputs for one drawable - the cheap output of [preparePose]: which
  * keyform cells are active and their weights ([corners]), the mesh's baked parent-deformer transform
  * ([parentWorld]; null for a direct, deformer-less mesh), and the blended scalar attributes.  [corners]
@@ -39,15 +48,6 @@ internal class DrawableDeformInputs(
 	val screenColor: ColorRgb = ColorRgb.ScreenIdentity,
 	val blend: MeshBlendState? = null,
 )
-
-/**
- * The corner set of an entity with no keyform grid: one full-weight corner into a cell map that holds
- * nothing, so every blend contributes zero and the entity evaluates at its rest state.
- *
- * Shared rather than rebuilt per drawable per frame, and deliberately NOT an empty list - an empty corner
- * set would make the weights sum to zero, which is a different thing entirely.
- */
-private val REST_CORNERS: List<WeightedCell> = listOf(WeightedCell(0, 1f))
 
 /** A glue affecter with its pose-blended weld [intensity] already resolved, so the apply pass is param-free. */
 internal class GlueInputs(

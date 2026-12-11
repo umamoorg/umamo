@@ -11,6 +11,33 @@ import okio.utf8Size
 import kotlin.random.Random
 import kotlin.time.Instant
 
+/** How many session logs are kept, the current one included. */
+internal const val SESSION_LOGS_KEPT = 10
+
+/** The size past which a session log writes only errors: generous for a low-traffic log. */
+internal const val SESSION_LOG_SOFT_CAP_BYTES = 2L * 1024 * 1024
+
+/** The size past which a session log writes nothing more. */
+internal const val SESSION_LOG_HARD_CAP_BYTES = 3L * 1024 * 1024
+
+private const val SESSION_LOG_PREFIX = "session-"
+private const val SESSION_LOG_EXTENSION = ".log"
+
+/** `YYYY-MM-DDTHH:MM:SS`, the part of an ISO-8601 instant down to the second. */
+private const val SECOND_PRECISION_LENGTH = 19
+
+/** Wide enough for the longest level name, ERROR, so messages start in one column. */
+private const val LEVEL_COLUMN_WIDTH = 5
+
+private const val NANOSECONDS_PER_MILLISECOND = 1_000_000
+
+/** Four hex digits of suffix. */
+private const val SUFFIX_RANGE = 0x10000
+private const val SUFFIX_DIGITS = 4
+
+/** How many names [SessionLogFile.open] tries before giving up on a directory where every one is taken. */
+private const val MAX_NAME_ATTEMPTS = 8
+
 /**
  * One session's log on disk: every line [UmamoLog] takes while the session runs, timestamped, level-tagged,
  * and with an error's full stack trace, which the in-memory buffer drops.  It is what a rigger attaches to a
@@ -278,30 +305,3 @@ private fun pruneSessionLogs(fileSystem: FileSystem, directory: Path, keepNewest
 		}
 	}
 }
-
-/** How many session logs are kept, the current one included. */
-internal const val SESSION_LOGS_KEPT = 10
-
-/** The size past which a session log writes only errors: generous for a low-traffic log. */
-internal const val SESSION_LOG_SOFT_CAP_BYTES = 2L * 1024 * 1024
-
-/** The size past which a session log writes nothing more. */
-internal const val SESSION_LOG_HARD_CAP_BYTES = 3L * 1024 * 1024
-
-private const val SESSION_LOG_PREFIX = "session-"
-private const val SESSION_LOG_EXTENSION = ".log"
-
-/** `YYYY-MM-DDTHH:MM:SS`, the part of an ISO-8601 instant down to the second. */
-private const val SECOND_PRECISION_LENGTH = 19
-
-/** Wide enough for the longest level name, ERROR, so messages start in one column. */
-private const val LEVEL_COLUMN_WIDTH = 5
-
-private const val NANOSECONDS_PER_MILLISECOND = 1_000_000
-
-/** Four hex digits of suffix. */
-private const val SUFFIX_RANGE = 0x10000
-private const val SUFFIX_DIGITS = 4
-
-/** How many names [SessionLogFile.open] tries before giving up on a directory where every one is taken. */
-private const val MAX_NAME_ATTEMPTS = 8

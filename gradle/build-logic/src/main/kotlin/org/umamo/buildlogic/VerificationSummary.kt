@@ -18,6 +18,12 @@ import java.util.concurrent.ConcurrentLinkedQueue
 import javax.inject.Inject
 import javax.xml.parsers.DocumentBuilderFactory
 
+/** What the verdict line opens with, the one token to search a build's output for. */
+const val VERDICT_PREFIX: String = "VERDICT:"
+
+/** How many failed or skipped tests the summary names before it only counts the rest. */
+private const val MAX_NAMED_TESTS = 12
+
 /** How a task ended, as the summary tells them apart. */
 enum class TaskOutcome {
 	EXECUTED,
@@ -197,12 +203,6 @@ fun renderVerificationSummary(finishedTasks: List<FinishedTask>, requestedNames:
 
 	return lines
 }
-
-/** What the verdict line opens with, the one token to search a build's output for. */
-const val VERDICT_PREFIX: String = "VERDICT:"
-
-/** How many failed or skipped tests the summary names before it only counts the rest. */
-private const val MAX_NAMED_TESTS = 12
 
 /** Hands a plugin the listener registry, which Gradle gives out only by injection. */
 interface BuildEventServices {

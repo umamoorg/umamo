@@ -27,18 +27,6 @@ import org.umamo.ui.resources.menu_select
  */
 
 /**
- * A Select submenu for a mode with no object kinds to filter by: Select All and Invert, then [extraRows].
- *
- * @param List<CommandMenuRow> extraRows The mode's own selection rows.
- * @return CommandMenuRow The submenu.
- */
-private fun selectSubmenu(extraRows: List<CommandMenuRow>): CommandMenuRow =
-	CommandMenuRow.Submenu(
-		Res.string.menu_select,
-		listOf(CommandMenuRow.Members(CommandSection.SelectEverything)) + extraRows,
-	)
-
-/**
  * Object mode's rows: whole-object operations, the Select menu, the snaps, the art meshes, the deformers made over
  * the selection, and the selected bones' angle parameters and names.
  */
@@ -99,6 +87,18 @@ private val POSE_ROWS =
 		CommandMenuRow.Family(CommandFamily.Snap, openerId = "snap.pie"),
 		CommandMenuRow.Separator,
 		CommandMenuRow.Single("view.frameSelected"),
+	)
+
+/**
+ * A Select submenu for a mode with no object kinds to filter by: Select All and Invert, then [extraRows].
+ *
+ * @param List<CommandMenuRow> extraRows The mode's own selection rows.
+ * @return CommandMenuRow The submenu.
+ */
+private fun selectSubmenu(extraRows: List<CommandMenuRow>): CommandMenuRow =
+	CommandMenuRow.Submenu(
+		Res.string.menu_select,
+		listOf(CommandMenuRow.Members(CommandSection.SelectEverything)) + extraRows,
 	)
 
 /**

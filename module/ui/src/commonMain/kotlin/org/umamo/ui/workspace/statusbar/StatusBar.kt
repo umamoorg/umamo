@@ -57,6 +57,9 @@ private val STATUS_BAR_HEIGHT = 24.dp
 // Separates the inline entries within a zone; a middot-style bar keeps the run-on counts grouped.
 private const val STAT_SEPARATOR = " | "
 
+/** How long (ms) a transient status notice stays visible before it auto-dismisses. */
+private const val NOTICE_VISIBLE_MS = 4000L
+
 /**
  * The bottom status strip: thin, always-present window chrome below the area tree, laid out as four
  * conceptual zones left to right - the current context's input binds, a blank flexible middle, the
@@ -118,9 +121,6 @@ private fun StatusMiddle() {
 
 	StatusNotice()
 }
-
-/** How long (ms) a transient status notice stays visible before it auto-dismisses. */
-private const val NOTICE_VISIBLE_MS = 4000L
 
 /**
  * The transient-notice slot: shows the session's most recent status-bar-placed notice for a few seconds,

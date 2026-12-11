@@ -24,6 +24,9 @@ internal const val FIDELITY_RELATIVE_TOLERANCE = 1e-5f
  */
 private const val MAX_SAMPLE_POINTS = 60_000L
 
+/** The [MocObjectKind.PART_TREE] id of the sub-parts no part owns. */
+internal const val ROOT_PART_TREE = "root"
+
 /** The kinds of object a fidelity comparison walks, plus the three document-level records. */
 internal enum class MocObjectKind {
 	PARAMETER,
@@ -40,9 +43,6 @@ internal enum class MocObjectKind {
 	/** A parent's sub-parts in part-table order, keyed `part:` and the parent part's id, or [ROOT_PART_TREE]. */
 	PART_TREE,
 }
-
-/** The [MocObjectKind.PART_TREE] id of the sub-parts no part owns. */
-internal const val ROOT_PART_TREE = "root"
 
 /** The attribute names a comparison reports, shared with the matchers in [KnownExportLoss]. */
 internal object MocAttribute {

@@ -1,5 +1,8 @@
 package org.umamo.render.puppet
 
+/** What a bone's fill takes of its color's alpha, so the art shows through the kite its lines outline. */
+const val BONE_FILL_ALPHA_SHARE: Float = 0.25f
+
 /**
  * One overlay color as STRAIGHT (non-premultiplied) sRGB components in 0..1.  Plain floats so this
  * module stays UI-free, the GridColors reason; the overlay fragment shader premultiplies, since the
@@ -118,6 +121,3 @@ data class MeshOverlayPalette(
 			)
 	}
 }
-
-/** What a bone's fill takes of its color's alpha, so the art shows through the kite its lines outline. */
-const val BONE_FILL_ALPHA_SHARE: Float = 0.25f

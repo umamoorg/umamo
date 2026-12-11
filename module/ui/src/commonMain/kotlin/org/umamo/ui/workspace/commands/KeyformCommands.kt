@@ -50,6 +50,18 @@ import org.umamo.ui.workspace.SpaceScope
  * Edit mode edits the rest state alone, so there its chords fall through rather than reaching a key.
  */
 
+/** The panels a hover key acts in whatever the mode: the keyform sheet and Properties. */
+private val KEYED_PANELS = SpaceScope.of(SpaceKind.KeyformSheet, SpaceKind.Properties)
+
+/**
+ * How far one arrow-key press moves a sheet key, as a fraction of its parameter's range.
+ *
+ * Relative rather than absolute because ranges differ by orders of magnitude across a rig - an angle
+ * spans 60, an open/close spans 1 - so one absolute step would be invisible on the first and wild on the
+ * second.  A hundredth puts a full sweep at a hundred presses, which reads as fine adjustment.
+ */
+private const val KEYFORM_NUDGE_FRACTION = 0.01f
+
 /**
  * The keyform-authoring commands.  Every command that changes keys applies outside Edit mode only.
  *
@@ -297,15 +309,3 @@ private fun aimedKeyable(session: EditorSession, hover: KeyformHover?): KeyformH
 
 	return hover
 }
-
-/** The panels a hover key acts in whatever the mode: the keyform sheet and Properties. */
-private val KEYED_PANELS = SpaceScope.of(SpaceKind.KeyformSheet, SpaceKind.Properties)
-
-/**
- * How far one arrow-key press moves a sheet key, as a fraction of its parameter's range.
- *
- * Relative rather than absolute because ranges differ by orders of magnitude across a rig - an angle
- * spans 60, an open/close spans 1 - so one absolute step would be invisible on the first and wild on the
- * second.  A hundredth puts a full sweep at a hundred presses, which reads as fine adjustment.
- */
-private const val KEYFORM_NUDGE_FRACTION = 0.01f

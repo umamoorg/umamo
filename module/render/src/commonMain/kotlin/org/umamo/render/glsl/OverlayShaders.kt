@@ -1,15 +1,5 @@
 package org.umamo.render.glsl
 
-/**
- * The coverage rule an overlay fragment shader applies: a flat fill, a band around a line, or a round
- * dot.  One fragment builder serves every overlay pipeline, specialised by this.
- */
-internal enum class OverlayShape {
-	Fill,
-	Band,
-	Round,
-}
-
 /*
  * The mesh overlay's shaders: the Edit-mode wireframe, dots, and face fills drawn over the art, and the
  * UV editor's islands.
@@ -47,6 +37,16 @@ private const val CLIP_INSTANCE_GLSL =
 		"		vLocal = vec2(0.0);\n" +
 		"		gl_Position = vec4(0.0, 0.0, 2.0, 1.0);\n" +
 		"		return;\n"
+
+/**
+ * The coverage rule an overlay fragment shader applies: a flat fill, a band around a line, or a round
+ * dot.  One fragment builder serves every overlay pipeline, specialised by this.
+ */
+internal enum class OverlayShape {
+	Fill,
+	Band,
+	Round,
+}
 
 /**
  * The uniforms, varyings, and helpers every overlay vertex shader shares: the store read and the

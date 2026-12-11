@@ -20,6 +20,9 @@ import org.umamo.ui.model.artwork.SourceFilePresence
  * no layer.  A pure function over the model so it unit-tests without a composition; the space renders it.
  */
 
+/** The id of the synthetic unbound-art group row. */
+internal const val SOURCES_UNBOUND_GROUP_ID: String = "unbound"
+
 /** Whether an artwork file is still where the document last read it. */
 internal enum class SourcePresence {
 	Present,
@@ -237,9 +240,6 @@ internal suspend fun probeSourcePresence(sources: List<ArtSource>, probe: Source
  * @return String The row's node id.
  */
 internal fun sourcesLayerRowId(sourceId: ArtSourceId, layerKey: String): String = "layer:${sourceId.raw}/$layerKey"
-
-/** The id of the synthetic unbound-art group row. */
-internal const val SOURCES_UNBOUND_GROUP_ID: String = "unbound"
 
 /**
  * Builds the Sources tree from a puppet: one node per artwork file in document order holding its inventory

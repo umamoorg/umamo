@@ -67,6 +67,9 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+/** The surface's test tag. */
+private const val SURFACE_TAG = "viewportSurface"
+
 /**
  * A stand-in for the render host whose surface is tagged, so a case can right-click it, and counts the presses that
  * reach it.
@@ -97,9 +100,6 @@ private class TaggedViewportHost : ViewportHost {
 		)
 	}
 }
-
-/** The surface's test tag. */
-private const val SURFACE_TAG = "viewportSurface"
 
 /**
  * The 2D viewport's context menu, through the real shell: an idle right-click over the surface opens the mode's own

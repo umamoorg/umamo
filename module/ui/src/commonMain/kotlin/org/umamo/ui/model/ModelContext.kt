@@ -53,6 +53,71 @@ val LocalPuppet = compositionLocalOf<PuppetModel?>(referentialEqualityPolicy()) 
 val LocalEditorSession = staticCompositionLocalOf<EditorSession?> { null }
 
 /**
+ * The render-sync handle for the composition, or null when no puppet renderer is present (no document,
+ * or a platform without the offscreen service).  Preview pushes no-op when it is null - the UV editor
+ * still edits, just without a live GPU preview.
+ */
+val LocalPuppetRenderSync = staticCompositionLocalOf<PuppetRenderSync?> { null }
+
+/**
+ * The platform render service for the composition, or null when no puppet renderer is present (no
+ * document, or a platform without the offscreen engine).  The UV editor renders its underlay and owns
+ * its camera through it, and shows the grid placeholder without one.
+ */
+val LocalPuppetViewportService = staticCompositionLocalOf<PuppetViewportService?> { null }
+
+/**
+ * The open document's decoded texture atlas pages for the composition, or null when nothing is open:
+ * the SESSION's effective page set ([SessionAtlasPages]), which is what the renderer shows.  A repack (or
+ * its undo) changes the value and recomposes the whole subtree, the right price for so rare an event.
+ */
+val LocalPuppetTextures = staticCompositionLocalOf<PuppetTextures?> { null }
+
+/**
+ * The session's atlas-page resolver, or null when nothing is open (or the desync guard built a
+ * fallback session).  The repack command reads it to pre-warm the page cache with the pages it
+ * composed; everything else reads the resolved pages through [LocalPuppetTextures].
+ */
+val LocalSessionAtlasPages = staticCompositionLocalOf<SessionAtlasPages?> { null }
+
+/**
+ * The open document's source artwork - the layers the puppet was authored against, before packing -
+ * or null when nothing is open.  The UV editor's layer view shows one of these under a drawable's
+ * mapping, which is the pre-atlas counterpart of what [LocalPuppetTextures] serves.
+ *
+ * A document whose format retains no source art (a MOC3, the packed endpoint) provides an EMPTY
+ * store rather than null, so a surface distinguishes "no document" from "this document has no source
+ * art" without a second signal.  Rasters decode on first request inside the store, so the value
+ * handed here stays stable for the document's life - which matters, because a static local's change
+ * recomposes the whole subtree.
+ */
+val LocalSourceArtRasters = staticCompositionLocalOf<SourceArtRasters?> { null }
+
+/**
+ * The drawable-thumbnail provider for the composition, or null when none is wired (e.g. no document open,
+ * or a platform without the renderer).  The Outliner and Sources hover previews no-op when it is null.
+ */
+val LocalDrawableThumbnails = staticCompositionLocalOf<DrawableThumbnailProvider?> { null }
+
+/**
+ * The live-parameter handle for the composition, or null when no posable document is open.  The
+ * Parameters space writes slider changes here; the host wires it to the renderer.
+ */
+val LocalLiveParams = staticCompositionLocalOf<LiveParamsHandle?> { null }
+
+/**
+ * The selection handle for the composition, or null when no document is open.  Panels read
+ * `LocalSelection.current?.selection`; gesture sites call `set`.
+ */
+val LocalSelection = staticCompositionLocalOf<SelectionHandle?> { null }
+
+/**
+ * The editor-mode handle for the composition, or null when no document is open.  A null handle is
+ * treated as [EditorMode.Object] by callers.
+ */
+val LocalEditorMode = staticCompositionLocalOf<EditorModeHandle?> { null }
+
+/**
  * Whether a document is open, asked of the session rather than of [LocalPuppet] so a control that needs
  * only this does not run again on every edit.
  *
@@ -104,47 +169,6 @@ interface PuppetRenderSync {
 }
 
 /**
- * The render-sync handle for the composition, or null when no puppet renderer is present (no document,
- * or a platform without the offscreen service).  Preview pushes no-op when it is null - the UV editor
- * still edits, just without a live GPU preview.
- */
-val LocalPuppetRenderSync = staticCompositionLocalOf<PuppetRenderSync?> { null }
-
-/**
- * The platform render service for the composition, or null when no puppet renderer is present (no
- * document, or a platform without the offscreen engine).  The UV editor renders its underlay and owns
- * its camera through it, and shows the grid placeholder without one.
- */
-val LocalPuppetViewportService = staticCompositionLocalOf<PuppetViewportService?> { null }
-
-/**
- * The open document's decoded texture atlas pages for the composition, or null when nothing is open:
- * the SESSION's effective page set ([SessionAtlasPages]), which is what the renderer shows.  A repack (or
- * its undo) changes the value and recomposes the whole subtree, the right price for so rare an event.
- */
-val LocalPuppetTextures = staticCompositionLocalOf<PuppetTextures?> { null }
-
-/**
- * The session's atlas-page resolver, or null when nothing is open (or the desync guard built a
- * fallback session).  The repack command reads it to pre-warm the page cache with the pages it
- * composed; everything else reads the resolved pages through [LocalPuppetTextures].
- */
-val LocalSessionAtlasPages = staticCompositionLocalOf<SessionAtlasPages?> { null }
-
-/**
- * The open document's source artwork - the layers the puppet was authored against, before packing -
- * or null when nothing is open.  The UV editor's layer view shows one of these under a drawable's
- * mapping, which is the pre-atlas counterpart of what [LocalPuppetTextures] serves.
- *
- * A document whose format retains no source art (a MOC3, the packed endpoint) provides an EMPTY
- * store rather than null, so a surface distinguishes "no document" from "this document has no source
- * art" without a second signal.  Rasters decode on first request inside the store, so the value
- * handed here stays stable for the document's life - which matters, because a static local's change
- * recomposes the whole subtree.
- */
-val LocalSourceArtRasters = staticCompositionLocalOf<SourceArtRasters?> { null }
-
-/**
  * A platform-neutral source of small art-mesh previews, mirroring [SelectionHandle] / [LiveParamsHandle],
  * for the Outliner's and the Sources space's hover cards.  A null provider (or a null result) means no
  * preview, so callers simply show nothing.
@@ -168,12 +192,6 @@ interface DrawableThumbnailProvider {
 	 */
 	fun partThumbnailFor(id: PartId): ImageBitmap?
 }
-
-/**
- * The drawable-thumbnail provider for the composition, or null when none is wired (e.g. no document open,
- * or a platform without the renderer).  The Outliner and Sources hover previews no-op when it is null.
- */
-val LocalDrawableThumbnails = staticCompositionLocalOf<DrawableThumbnailProvider?> { null }
 
 /**
  * A thin, platform-neutral handle for reading and writing live parameter values (the pose) from common
@@ -230,12 +248,6 @@ interface LiveParamsHandle {
 }
 
 /**
- * The live-parameter handle for the composition, or null when no posable document is open.  The
- * Parameters space writes slider changes here; the host wires it to the renderer.
- */
-val LocalLiveParams = staticCompositionLocalOf<LiveParamsHandle?> { null }
-
-/**
  * A thin, platform-neutral handle for reading and writing the current object-mode [Selection] from
  * common UI, mirroring [LiveParamsHandle].  The Outliner and viewport write gestures through it; the
  * Properties panel and the highlight bridge read it.  [SessionEditorState] backs it with the session.
@@ -260,12 +272,6 @@ interface SelectionHandle {
 	 */
 	fun shownTarget(model: PuppetModel): SelectionTarget? = shownTargetOf(selection, null, model)
 }
-
-/**
- * The selection handle for the composition, or null when no document is open.  Panels read
- * `LocalSelection.current?.selection`; gesture sites call `set`.
- */
-val LocalSelection = staticCompositionLocalOf<SelectionHandle?> { null }
 
 /**
  * A platform-neutral handle for reading and setting the current [EditorMode], mirroring
@@ -293,9 +299,3 @@ interface EditorModeHandle {
 	 */
 	fun togglePose()
 }
-
-/**
- * The editor-mode handle for the composition, or null when no document is open.  A null handle is
- * treated as [EditorMode.Object] by callers.
- */
-val LocalEditorMode = staticCompositionLocalOf<EditorModeHandle?> { null }

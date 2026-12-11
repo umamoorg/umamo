@@ -19,6 +19,13 @@ import org.umamo.ui.rememberIntSetting
  * (docs/format/UMA.md § 7.3), and read by the overlays themselves through LocalAreaOverlays.
  */
 
+/**
+ * The hosting area's overlay state, provided by the space body around its overlay stack; null outside an
+ * area (a standalone shell, previews, tests), where every overlay shows.  Static: the instance is the
+ * area's for its life and is never swapped, and its flags are Compose state, so a flip recomposes its readers.
+ */
+val LocalAreaOverlays = staticCompositionLocalOf<ViewportOverlayState?> { null }
+
 /** Which work surface an overlay state belongs to; decides which overlays exist for it (a UV editor has no world axes). */
 enum class OverlaySurface {
 	Viewport2D,
@@ -245,10 +252,3 @@ fun ApplicationGridMirror(state: ViewportOverlayState) {
 		}
 	}
 }
-
-/**
- * The hosting area's overlay state, provided by the space body around its overlay stack; null outside an
- * area (a standalone shell, previews, tests), where every overlay shows.  Static: the instance is the
- * area's for its life and is never swapped, and its flags are Compose state, so a flip recomposes its readers.
- */
-val LocalAreaOverlays = staticCompositionLocalOf<ViewportOverlayState?> { null }

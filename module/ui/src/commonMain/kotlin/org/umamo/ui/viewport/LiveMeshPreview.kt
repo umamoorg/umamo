@@ -10,6 +10,9 @@ import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.LatticeDepth
 import org.umamo.runtime.model.WarpLatticeForm
 
+/** The window's live mesh preview; the shell provides one instance, and a standalone overlay has none. */
+internal val LocalLiveMeshPreview = staticCompositionLocalOf<LiveMeshPreview?> { null }
+
 /**
  * The rest shapes, lattice points, and bone points an Edit- or Pose-mode modal transform is previewing, for a
  * read-only surface outside the gesture's own area that has to follow it (the sidebar's Vertex / Median panel, and
@@ -89,6 +92,3 @@ internal class LiveMeshPreview {
 		boneWorldByDeformer = null
 	}
 }
-
-/** The window's live mesh preview; the shell provides one instance, and a standalone overlay has none. */
-internal val LocalLiveMeshPreview = staticCompositionLocalOf<LiveMeshPreview?> { null }

@@ -8,6 +8,15 @@ import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.ElementOwner
 
+/** The triangle list of a shape that never fills. */
+internal val NO_TRIANGLES = IntArray(0)
+
+/** Every deformer role, what a frame showing every deformer of a kind draws of it. */
+internal val EVERY_DEFORMER_ROLE: Set<DeformerRole> = DeformerRole.entries.toSet()
+
+/** The roles a frame that shows only the picked deformers of a kind draws of it. */
+private val PICKED_DEFORMER_ROLES: Set<DeformerRole> = setOf(DeformerRole.Selected, DeformerRole.Active)
+
 /**
  * Which color a deformer draws in over the art: the idle color of one shown only because its area shows every
  * deformer of its kind, the selected color, or the active color.  The layer draws the roles in this order, so a
@@ -83,9 +92,6 @@ class DeformerShape(
 	val fillTriangles: IntArray = NO_TRIANGLES,
 	val dotSpacing: Float? = null,
 )
-
-/** The triangle list of a shape that never fills. */
-internal val NO_TRIANGLES = IntArray(0)
 
 /**
  * Every deformer the pose built, in the model's deformer order, from the pose's baked worlds: each warp's lattice
@@ -222,12 +228,6 @@ private fun sameLayer(previous: DirectMeshOverlay, meshes: List<MeshOverlayMesh>
 
 	return true
 }
-
-/** Every deformer role, what a frame showing every deformer of a kind draws of it. */
-internal val EVERY_DEFORMER_ROLE: Set<DeformerRole> = DeformerRole.entries.toSet()
-
-/** The roles a frame that shows only the picked deformers of a kind draws of it. */
-private val PICKED_DEFORMER_ROLES: Set<DeformerRole> = setOf(DeformerRole.Selected, DeformerRole.Active)
 
 /**
  * The roles a frame drawing with [overlays] draws of one kind of deformer.

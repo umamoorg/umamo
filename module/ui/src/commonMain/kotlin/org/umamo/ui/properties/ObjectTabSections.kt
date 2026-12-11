@@ -128,6 +128,78 @@ internal val TransformSection =
 		},
 	)
 
+/** A drawable's Transform row descriptions. */
+private val DRAWABLE_ROW_DESCRIPTIONS =
+	TransformRowDescriptions(
+		Res.string.properties_field_size_x_description,
+		Res.string.properties_field_size_z_description,
+		Res.string.properties_field_position_x_description,
+		Res.string.properties_field_position_z_description,
+	)
+
+/** A warp's Transform row descriptions. */
+private val WARP_ROW_DESCRIPTIONS =
+	TransformRowDescriptions(
+		Res.string.properties_warp_size_x_description,
+		Res.string.properties_warp_size_z_description,
+		Res.string.properties_warp_position_x_description,
+		Res.string.properties_warp_position_z_description,
+	)
+
+/** Object > Relations: Parent part, parent deformer, masks/children of the shown item. */
+internal val RelationsSection =
+	PropertySection(
+		id = "object.relations",
+		title = Res.string.properties_section_relations,
+		rows = { context ->
+			val drawable = context.activeDrawable()
+			val deformer = context.activeDeformer()
+			val part = context.activePart()
+
+			// Each row is one relation slot of the shown item: its eligible candidates (a part or a deformer never nests
+			// inside its own subtree) and its writes come from the slot, so the list, the eyedropper, and the menu agree.
+			val owner =
+				when {
+					drawable != null -> SelectionTarget.Drawable(drawable.id)
+					deformer != null -> SelectionTarget.Deformer(deformer.id)
+					part != null -> SelectionTarget.Part(part.id)
+					else -> null
+				}
+
+			if (owner == null) {
+				emptyList()
+			} else {
+				buildList {
+					add(
+						PropertyRow(terms = listOf(Res.string.properties_part_ref)) { _ ->
+							// A part shows (and can rebind) the part it is nested in; a top-level one reads as unbound,
+							// and clearing the field moves it back out to the root.
+							PartRelationRow(
+								labelRes = Res.string.properties_part_ref,
+								descriptionRes = Res.string.properties_part_ref_description,
+								context = context,
+								slot = RelationSlot.ParentPart(owner),
+							)
+						},
+					)
+
+					if (owner !is SelectionTarget.Part) {
+						add(
+							PropertyRow(terms = listOf(Res.string.properties_parent_deformer)) { _ ->
+								DeformerRelationRow(
+									labelRes = Res.string.properties_parent_deformer,
+									descriptionRes = Res.string.properties_parent_deformer_description,
+									context = context,
+									slot = RelationSlot.ParentDeformer(owner),
+								)
+							},
+						)
+					}
+				}
+			}
+		},
+	)
+
 /**
  * The writes one item's Transform rows make, each in world values: a Position commit (registering the operation strip
  * in the area given) and its scrub preview, and a Size commit and its preview.  A drawable's rows and a warp's differ
@@ -160,24 +232,6 @@ private class TransformRowDescriptions(
 	val positionX: StringResource,
 	val positionZ: StringResource,
 )
-
-/** A drawable's Transform row descriptions. */
-private val DRAWABLE_ROW_DESCRIPTIONS =
-	TransformRowDescriptions(
-		Res.string.properties_field_size_x_description,
-		Res.string.properties_field_size_z_description,
-		Res.string.properties_field_position_x_description,
-		Res.string.properties_field_position_z_description,
-	)
-
-/** A warp's Transform row descriptions. */
-private val WARP_ROW_DESCRIPTIONS =
-	TransformRowDescriptions(
-		Res.string.properties_warp_size_x_description,
-		Res.string.properties_warp_size_z_description,
-		Res.string.properties_warp_position_x_description,
-		Res.string.properties_warp_position_z_description,
-	)
 
 /**
  * The editor mode the Transform rows read, collected so a mode switch reaches them; Object mode with no session.
@@ -326,57 +380,3 @@ private fun TransformRows(
 		)
 	}
 }
-
-/** Object > Relations: Parent part, parent deformer, masks/children of the shown item. */
-internal val RelationsSection =
-	PropertySection(
-		id = "object.relations",
-		title = Res.string.properties_section_relations,
-		rows = { context ->
-			val drawable = context.activeDrawable()
-			val deformer = context.activeDeformer()
-			val part = context.activePart()
-
-			// Each row is one relation slot of the shown item: its eligible candidates (a part or a deformer never nests
-			// inside its own subtree) and its writes come from the slot, so the list, the eyedropper, and the menu agree.
-			val owner =
-				when {
-					drawable != null -> SelectionTarget.Drawable(drawable.id)
-					deformer != null -> SelectionTarget.Deformer(deformer.id)
-					part != null -> SelectionTarget.Part(part.id)
-					else -> null
-				}
-
-			if (owner == null) {
-				emptyList()
-			} else {
-				buildList {
-					add(
-						PropertyRow(terms = listOf(Res.string.properties_part_ref)) { _ ->
-							// A part shows (and can rebind) the part it is nested in; a top-level one reads as unbound,
-							// and clearing the field moves it back out to the root.
-							PartRelationRow(
-								labelRes = Res.string.properties_part_ref,
-								descriptionRes = Res.string.properties_part_ref_description,
-								context = context,
-								slot = RelationSlot.ParentPart(owner),
-							)
-						},
-					)
-
-					if (owner !is SelectionTarget.Part) {
-						add(
-							PropertyRow(terms = listOf(Res.string.properties_parent_deformer)) { _ ->
-								DeformerRelationRow(
-									labelRes = Res.string.properties_parent_deformer,
-									descriptionRes = Res.string.properties_parent_deformer_description,
-									context = context,
-									slot = RelationSlot.ParentDeformer(owner),
-								)
-							},
-						)
-					}
-				}
-			}
-		},
-	)

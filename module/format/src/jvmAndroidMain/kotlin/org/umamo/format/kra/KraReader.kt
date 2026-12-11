@@ -20,6 +20,15 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
+ * The mimetype-entry contents that identify a Krita archive.
+ *
+ * "application/x-krita" is what Krita actually writes; "application/x-kra" (the maindoc.xml
+ * `<IMAGE mime>` value) is accepted defensively, since neither string can occur this early in a
+ * non-Krita ZIP and allowing both only buys tolerance of writer variation.
+ */
+private val KRA_MIMETYPE_MARKERS = listOf("application/x-krita", "application/x-kra")
+
+/**
  * Krita .kra reader (desktop JVM and Android).
  *
  * A .kra is a ZIP holding maindoc.xml (the DOC/IMAGE layer tree) plus one tiled pixel-data file per
@@ -137,15 +146,6 @@ private fun isKra(bytes: ByteArray): Boolean {
 
 	return KRA_MIMETYPE_MARKERS.any { marker -> indexOfBytes(bytes, marker.encodeToByteArray(), scanLimit) >= 0 }
 }
-
-/**
- * The mimetype-entry contents that identify a Krita archive.
- *
- * "application/x-krita" is what Krita actually writes; "application/x-kra" (the maindoc.xml
- * `<IMAGE mime>` value) is accepted defensively, since neither string can occur this early in a
- * non-Krita ZIP and allowing both only buys tolerance of writer variation.
- */
-private val KRA_MIMETYPE_MARKERS = listOf("application/x-krita", "application/x-kra")
 
 /**
  * Returns the start index of the first occurrence of needle within haystack[0, scanLimit), or -1.

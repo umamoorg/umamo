@@ -46,6 +46,9 @@ import kotlin.math.ceil
 /** The display name and id base a created warp takes, suffixed ".001", ".002", ... when taken. */
 private const val WARP_BASE_NAME = "Warp"
 
+/** How far over a whole cell count an extent may land and still round down to it, against float noise in the inverse. */
+private const val DENSITY_ROUNDING_SLACK = 1e-3f
+
 /**
  * How a warp is born.
  *
@@ -261,6 +264,3 @@ internal fun birthDivisionsUnder(latticeLocal: FloatArray, parentRows: Int, pare
  */
 private fun keyedWarpOf(model: PuppetModel, deformerId: DeformerId?): Deformer.Warp? =
 	(deformerId?.let { id -> model.deformerById[id] } as? Deformer.Warp)?.takeIf { warp -> warp.geometryGrid?.axes?.isNotEmpty() == true || warp.blendShapes.isNotEmpty() }
-
-/** How far over a whole cell count an extent may land and still round down to it, against float noise in the inverse. */
-private const val DENSITY_ROUNDING_SLACK = 1e-3f

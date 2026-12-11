@@ -62,6 +62,12 @@ import org.umamo.ui.progress.track
  * (SourceFilePresence.kt, SourceSuggestionState.kt, SourceWatchState.kt).
  */
 
+/** The widest birth-mesh margin the strip offers, in source pixels. */
+internal const val IMPORT_MAX_MARGIN = 64
+
+/** How far the Offset rows reach either way, in source pixels: past any page the pack can hold. */
+internal const val IMPORT_MAX_OFFSET = 8192
+
 /** The parameter keys the add-artwork rows carry (the strip maps their label keys to strings). */
 internal object ImportParameterKeys {
 	const val ALIGN = "import.align"
@@ -73,12 +79,6 @@ internal object ImportParameterKeys {
 	/** The prefix an Align entry's label key carries in front of its [ArtworkAnchor.key]. */
 	const val ANCHOR_CHOICE_PREFIX = "import.anchor."
 }
-
-/** The widest birth-mesh margin the strip offers, in source pixels. */
-internal const val IMPORT_MAX_MARGIN = 64
-
-/** How far the Offset rows reach either way, in source pixels: past any page the pack can hold. */
-internal const val IMPORT_MAX_OFFSET = 8192
 
 /**
  * One artwork file to add to the open document, as read from disk.

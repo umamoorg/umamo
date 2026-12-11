@@ -3,6 +3,12 @@ package org.umamo.render.puppet
 import org.umamo.render.eval.WarpWorld
 import org.umamo.runtime.model.WarpLatticeLayout
 
+/** The dots a slim outline draws: its four corners, which the layout lists first. */
+private const val OUTLINE_DOT_COUNT = 4
+
+/** The four sides between a slim outline's dotted corners, which its points list first and around the ring. */
+private val OUTLINE_CORNER_SIDES = intArrayOf(0, 1, 1, 2, 2, 3, 3, 0)
+
 /**
  * One warp's lattice as the current pose draws it: its layout and its control points in world space.  A lattice
  * shown only because its area shows every warp draws slim, so an area full of them stays readable; a selected or
@@ -60,12 +66,6 @@ class LatticePoints(
 	 */
 	override fun shapeFor(role: DeformerRole): DeformerShape = if (role == DeformerRole.Idle) outline else full
 }
-
-/** The dots a slim outline draws: its four corners, which the layout lists first. */
-private const val OUTLINE_DOT_COUNT = 4
-
-/** The four sides between a slim outline's dotted corners, which its points list first and around the ring. */
-private val OUTLINE_CORNER_SIDES = intArrayOf(0, 1, 1, 2, 2, 3, 3, 0)
 
 /**
  * A warp's lattice from its baked world: the world control points ([WarpWorld.worldControlPoints]) over the layout

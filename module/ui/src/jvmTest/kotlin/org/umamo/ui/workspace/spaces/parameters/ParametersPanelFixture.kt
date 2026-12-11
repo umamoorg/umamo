@@ -174,6 +174,122 @@ import kotlin.test.assertTrue
  * Every row starts on a value no other row shows, so a row's number field is found by its text.
  */
 
+/** The pose the fixture opens on: a distinct value per row, with Eye Open alone sitting on its default. */
+internal val PANEL_FIXTURE_POSE: Map<ParameterId, Float> =
+	mapOf(
+		PanelIds.eyeOpen to 1f,
+		PanelIds.smileShape to 0.5f,
+		PanelIds.smile to 0.75f,
+		PanelIds.angleX to 3f,
+		PanelIds.angleY to -4f,
+		PanelIds.bodyX to 2f,
+		PanelIds.breath to 0.25f,
+		PanelIds.fixed to 0f,
+		PanelIds.arm to 0f,
+	)
+
+/** The area the fixture mounts the panel in. */
+internal const val PANEL_AREA_ID = "area-1"
+
+/** The id of the area the keyform sheet beside the panel is mounted in. */
+internal const val PANEL_SHEET_AREA_ID = "area-2"
+
+/** The tag of the box the keyform sheet beside the panel is mounted in. */
+internal const val PANEL_SHEET_TAG = "sheet"
+
+/** The width the keyform sheet beside the panel is laid out at. */
+internal val PANEL_SHEET_WIDTH: Dp = 580.dp
+
+/** The height the keyform sheet beside the panel is laid out at. */
+internal val PANEL_SHEET_HEIGHT: Dp = 320.dp
+
+/** The id of the area the outliner beside the panel is mounted in. */
+internal const val PANEL_OUTLINER_AREA_ID = "area-3"
+
+/** The tag of the box the outliner beside the panel is mounted in. */
+internal const val PANEL_OUTLINER_TAG = "outliner"
+
+/** The width the outliner beside the panel is laid out at: wide enough that no fixture name scrolls. */
+internal val PANEL_OUTLINER_WIDTH: Dp = 260.dp
+
+/** The height the outliner beside the panel is laid out at: tall enough for every row of its rig, open or not. */
+internal val PANEL_OUTLINER_HEIGHT: Dp = 480.dp
+
+/** An outliner short enough that revealing a row deep in the tree has to scroll: five rows of 22 dp. */
+internal val PANEL_OUTLINER_HEIGHT_SCROLLING: Dp = 110.dp
+
+/** The id of the area the Sources space beside the panel is mounted in. */
+internal const val PANEL_SOURCES_AREA_ID = "area-4"
+
+/** The tag of the box the Sources space beside the panel is mounted in. */
+internal const val PANEL_SOURCES_TAG = "sources"
+
+/** The width the Sources space beside the panel is laid out at: wide enough that no fixture label is cut. */
+internal val PANEL_SOURCES_WIDTH: Dp = 420.dp
+
+/** The height the Sources space beside the panel is laid out at: tall enough for every row of its rig, open or not. */
+internal val PANEL_SOURCES_HEIGHT: Dp = 480.dp
+
+/** A Sources space short enough that its list has to scroll: five rows of 22 dp. */
+internal val PANEL_SOURCES_HEIGHT_SCROLLING: Dp = 110.dp
+
+/** The name of the layer the Sources rig's proposal names, which the Accept entry shows. */
+internal const val SOURCES_CANDIDATE_NAME = "Brow"
+
+/** The confidence of the Sources rig's proposal as the Accept entry shows it. */
+internal const val SOURCES_CANDIDATE_PERCENT = 92
+
+/** The command the bound chord runs. */
+internal const val PANEL_SHORTCUT_COMMAND = "test.shortcut"
+
+/** The tag on the shell root, which is where key input goes. */
+internal const val PANEL_ROOT_TAG = "root"
+
+/** The tag on the box holding the panel body, whose pixels every gesture is measured in. */
+internal const val PANEL_BODY_TAG = "body"
+
+/** The tag on the box holding the header strip. */
+internal const val PANEL_HEADER_TAG = "header"
+
+/** The tag on the empty target under the panel, standing in for whatever a user clicks next. */
+internal const val PANEL_ELSEWHERE_TAG = "elsewhere"
+
+/** The panel body's width: wide enough that no row wraps. */
+internal val PANEL_WIDTH: Dp = 360.dp
+
+/** The panel body's height: tall enough that every row of the fixture rig is composed. */
+internal val PANEL_HEIGHT: Dp = 640.dp
+
+/** A body tall enough to leave bare panel under the last row. */
+internal val PANEL_HEIGHT_WITH_SPACE: Dp = 720.dp
+
+/** A body short enough that the list has to scroll. */
+internal val PANEL_HEIGHT_SCROLLING: Dp = 260.dp
+
+/** The header strip's height, matching the area header's. */
+internal val PANEL_HEADER_HEIGHT: Dp = 28.dp
+
+/** Big enough to press without landing on the panel above it. */
+internal val PANEL_ELSEWHERE_SIZE: Dp = 40.dp
+
+/** The width ParameterValueRow gives its number field. */
+internal val NUMBER_FIELD_WIDTH: Dp = 64.dp
+
+/** The height the kit gives a form control. */
+internal val NUMBER_FIELD_HEIGHT: Dp = 20.dp
+
+/** The time between two pointer events of one gesture. */
+internal const val GESTURE_STEP_MILLIS = 16L
+
+/** The time between two separate gestures, well outside the double-click window. */
+internal const val GESTURE_GAP_MILLIS = 1_000L
+
+/** The gap between the two clicks of a double click, well inside the double-click window. */
+internal const val DOUBLE_CLICK_GAP_MILLIS = 100L
+
+/** How far a value may sit from its target after a gesture aimed by the pixel. */
+internal const val VALUE_TOLERANCE = 0.6f
+
 /** The ids of the fixture rig's parameters, groups, and its one drawable. */
 internal object PanelIds {
 	val eyeOpen = ParameterId("ParamEyeOpen")
@@ -233,20 +349,6 @@ internal object PanelValues {
 	const val BODY_X = "2.00"
 	const val BREATH = "0.25"
 }
-
-/** The pose the fixture opens on: a distinct value per row, with Eye Open alone sitting on its default. */
-internal val PANEL_FIXTURE_POSE: Map<ParameterId, Float> =
-	mapOf(
-		PanelIds.eyeOpen to 1f,
-		PanelIds.smileShape to 0.5f,
-		PanelIds.smile to 0.75f,
-		PanelIds.angleX to 3f,
-		PanelIds.angleY to -4f,
-		PanelIds.bodyX to 2f,
-		PanelIds.breath to 0.25f,
-		PanelIds.fixed to 0f,
-		PanelIds.arm to 0f,
-	)
 
 /**
  * The fixture rig.
@@ -1615,105 +1717,3 @@ internal fun membersOf(model: PuppetModel, groupId: ParameterGroupId): List<Para
  */
 internal fun parameterOf(harness: ParametersPanelHarness, id: ParameterId): Parameter =
 	harness.session.model.value.parameters.first { parameter -> parameter.id == id }
-
-/** The area the fixture mounts the panel in. */
-internal const val PANEL_AREA_ID = "area-1"
-
-/** The id of the area the keyform sheet beside the panel is mounted in. */
-internal const val PANEL_SHEET_AREA_ID = "area-2"
-
-/** The tag of the box the keyform sheet beside the panel is mounted in. */
-internal const val PANEL_SHEET_TAG = "sheet"
-
-/** The width the keyform sheet beside the panel is laid out at. */
-internal val PANEL_SHEET_WIDTH: Dp = 580.dp
-
-/** The height the keyform sheet beside the panel is laid out at. */
-internal val PANEL_SHEET_HEIGHT: Dp = 320.dp
-
-/** The id of the area the outliner beside the panel is mounted in. */
-internal const val PANEL_OUTLINER_AREA_ID = "area-3"
-
-/** The tag of the box the outliner beside the panel is mounted in. */
-internal const val PANEL_OUTLINER_TAG = "outliner"
-
-/** The width the outliner beside the panel is laid out at: wide enough that no fixture name scrolls. */
-internal val PANEL_OUTLINER_WIDTH: Dp = 260.dp
-
-/** The height the outliner beside the panel is laid out at: tall enough for every row of its rig, open or not. */
-internal val PANEL_OUTLINER_HEIGHT: Dp = 480.dp
-
-/** An outliner short enough that revealing a row deep in the tree has to scroll: five rows of 22 dp. */
-internal val PANEL_OUTLINER_HEIGHT_SCROLLING: Dp = 110.dp
-
-/** The id of the area the Sources space beside the panel is mounted in. */
-internal const val PANEL_SOURCES_AREA_ID = "area-4"
-
-/** The tag of the box the Sources space beside the panel is mounted in. */
-internal const val PANEL_SOURCES_TAG = "sources"
-
-/** The width the Sources space beside the panel is laid out at: wide enough that no fixture label is cut. */
-internal val PANEL_SOURCES_WIDTH: Dp = 420.dp
-
-/** The height the Sources space beside the panel is laid out at: tall enough for every row of its rig, open or not. */
-internal val PANEL_SOURCES_HEIGHT: Dp = 480.dp
-
-/** A Sources space short enough that its list has to scroll: five rows of 22 dp. */
-internal val PANEL_SOURCES_HEIGHT_SCROLLING: Dp = 110.dp
-
-/** The name of the layer the Sources rig's proposal names, which the Accept entry shows. */
-internal const val SOURCES_CANDIDATE_NAME = "Brow"
-
-/** The confidence of the Sources rig's proposal as the Accept entry shows it. */
-internal const val SOURCES_CANDIDATE_PERCENT = 92
-
-/** The command the bound chord runs. */
-internal const val PANEL_SHORTCUT_COMMAND = "test.shortcut"
-
-/** The tag on the shell root, which is where key input goes. */
-internal const val PANEL_ROOT_TAG = "root"
-
-/** The tag on the box holding the panel body, whose pixels every gesture is measured in. */
-internal const val PANEL_BODY_TAG = "body"
-
-/** The tag on the box holding the header strip. */
-internal const val PANEL_HEADER_TAG = "header"
-
-/** The tag on the empty target under the panel, standing in for whatever a user clicks next. */
-internal const val PANEL_ELSEWHERE_TAG = "elsewhere"
-
-/** The panel body's width: wide enough that no row wraps. */
-internal val PANEL_WIDTH: Dp = 360.dp
-
-/** The panel body's height: tall enough that every row of the fixture rig is composed. */
-internal val PANEL_HEIGHT: Dp = 640.dp
-
-/** A body tall enough to leave bare panel under the last row. */
-internal val PANEL_HEIGHT_WITH_SPACE: Dp = 720.dp
-
-/** A body short enough that the list has to scroll. */
-internal val PANEL_HEIGHT_SCROLLING: Dp = 260.dp
-
-/** The header strip's height, matching the area header's. */
-internal val PANEL_HEADER_HEIGHT: Dp = 28.dp
-
-/** Big enough to press without landing on the panel above it. */
-internal val PANEL_ELSEWHERE_SIZE: Dp = 40.dp
-
-/** The width ParameterValueRow gives its number field. */
-internal val NUMBER_FIELD_WIDTH: Dp = 64.dp
-
-/** The height the kit gives a form control. */
-internal val NUMBER_FIELD_HEIGHT: Dp = 20.dp
-
-/** The time between two pointer events of one gesture. */
-internal const val GESTURE_STEP_MILLIS = 16L
-
-/** The time between two separate gestures, well outside the double-click window. */
-internal const val GESTURE_GAP_MILLIS = 1_000L
-
-/** The gap between the two clicks of a double click, well inside the double-click window. */
-internal const val DOUBLE_CLICK_GAP_MILLIS = 100L
-
-/** How far a value may sit from its target after a gesture aimed by the pixel. */
-internal const val VALUE_TOLERANCE = 0.6f
