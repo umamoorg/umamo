@@ -21,6 +21,9 @@ import org.umamo.runtime.model.DrawableId
  * glue welds a vertex UID to the same UID between two meshes that share `nextPointUid`.
  */
 
+/** The suffix the Skinning command gives the part it creates for the segments. */
+private const val SKINNING_PART_SUFFIX = "_Skinning"
+
 /**
  * One art mesh as the CMO3 graph stores it, with the per-vertex UIDs the imported puppet drops.
  *
@@ -373,6 +376,3 @@ private fun chainOf(
 		skinningPartIdStr = skinningPartIdStr,
 	)
 }
-
-/** The suffix the Skinning command gives the part it creates for the segments. */
-private const val SKINNING_PART_SUFFIX = "_Skinning"

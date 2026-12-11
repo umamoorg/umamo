@@ -13,6 +13,16 @@ package org.umamo.runtime.model
  * A mark needs something to mark: ".L", "left", and "左" on their own mark no side.
  */
 
+/** The characters that set a side letter off from the rest of a name. */
+private const val SIDE_SEPARATORS = "._- "
+
+/** The side words, right first: a name holding both is read by its right. */
+private val SIDE_WORDS = listOf("right" to Side.Right, "left" to Side.Left)
+
+/** The Japanese side characters. */
+private const val LEFT_CHARACTER = '左'
+private const val RIGHT_CHARACTER = '右'
+
 /** A side of the character: its own left or its own right. */
 enum class Side {
 	Left,
@@ -47,16 +57,6 @@ enum class SideMarkForm {
  * @property Int length How many characters the mark is.
  */
 class SideMark internal constructor(val side: Side, val form: SideMarkForm, internal val start: Int, internal val length: Int)
-
-/** The characters that set a side letter off from the rest of a name. */
-private const val SIDE_SEPARATORS = "._- "
-
-/** The side words, right first: a name holding both is read by its right. */
-private val SIDE_WORDS = listOf("right" to Side.Right, "left" to Side.Left)
-
-/** The Japanese side characters. */
-private const val LEFT_CHARACTER = '左'
-private const val RIGHT_CHARACTER = '右'
 
 /**
  * The side mark in [name], or null when it marks no side.

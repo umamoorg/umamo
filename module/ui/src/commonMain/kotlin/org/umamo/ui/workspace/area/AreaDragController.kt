@@ -21,6 +21,16 @@ import kotlin.math.abs
 /** The drag distance a corner must travel inside its own area before a split is armed and its axis locked. */
 internal val SPLIT_ARM_DISTANCE = 24.dp
 
+/** The docked strip's fraction of the axis when the source's own size cannot be measured. */
+private const val DEFAULT_DOCK_FRACTION = 0.4f
+
+/**
+ * The active [AreaDragController] for the shell, or null where no shell provides one (e.g. an isolated
+ * preview).  staticCompositionLocalOf - like [org.umamo.ui.workspace.LocalViewportHost] / [org.umamo.ui.workspace.LocalSpaceRegistry] - so the
+ * recursive area tree need not thread the controller through its parameter list.
+ */
+val LocalAreaDragController = staticCompositionLocalOf<AreaDragController?> { null }
+
 /** Which corner of a leaf area a drag was started from. */
 enum class AreaCorner {
 	TopLeft,
@@ -65,9 +75,6 @@ data class AreaDragState(
 	val splitRatio: Float,
 	val validSplit: Boolean,
 )
-
-/** The docked strip's fraction of the axis when the source's own size cannot be measured. */
-private const val DEFAULT_DOCK_FRACTION = 0.4f
 
 /**
  * Shared, cross-area state for the corner-drag area gesture, held once per shell and exposed through
@@ -352,10 +359,3 @@ class AreaDragController {
 		return fraction.coerceIn(MIN_RATIO, 1f - MIN_RATIO)
 	}
 }
-
-/**
- * The active [AreaDragController] for the shell, or null where no shell provides one (e.g. an isolated
- * preview).  staticCompositionLocalOf - like [org.umamo.ui.workspace.LocalViewportHost] / [org.umamo.ui.workspace.LocalSpaceRegistry] - so the
- * recursive area tree need not thread the controller through its parameter list.
- */
-val LocalAreaDragController = staticCompositionLocalOf<AreaDragController?> { null }

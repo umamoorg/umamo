@@ -30,6 +30,27 @@ import kotlin.math.PI
  * Axis row is not a constraint: it names the axis the turn went about, which no other row carries.
  */
 
+/** The widest angle an Angle row accepts, in degrees either way. */
+const val TRANSFORM_ANGLE_LIMIT = 360f
+
+/** The smallest factor a Scale row accepts - a zero scale would collapse the geometry. */
+const val TRANSFORM_SCALE_MIN = 0.01f
+
+/** The largest factor a Scale row accepts. */
+const val TRANSFORM_SCALE_MAX = 100f
+
+/** The Scale rows' scrub step. */
+const val TRANSFORM_SCALE_STEP = 0.01f
+
+/** The farthest a Move row reaches either way, in the gesture space's units (world px or texels). */
+private const val TRANSFORM_MOVE_LIMIT = 100_000f
+
+/** The Proportional Size row's scrub step, in the gesture space's units. */
+private const val PROPORTIONAL_SIZE_STEP = 1f
+
+/** The Vertex Slide Factor row's scrub step. */
+private const val SLIDE_FACTOR_STEP = 0.01f
+
 /**
  * The numbers one modal transform applies, in the positions' units: a Grab's translation, a Scale's
  * factors, a Rotate's angle, the rest at identity.  During a drag the UI resolves one from each pointer
@@ -133,27 +154,6 @@ object TransformParameterKeys {
 	 */
 	val DEPTH_ROWS: Set<String> = setOf(PIVOT_DEPTH, DEPTH_SURFACE)
 }
-
-/** The widest angle an Angle row accepts, in degrees either way. */
-const val TRANSFORM_ANGLE_LIMIT = 360f
-
-/** The smallest factor a Scale row accepts - a zero scale would collapse the geometry. */
-const val TRANSFORM_SCALE_MIN = 0.01f
-
-/** The largest factor a Scale row accepts. */
-const val TRANSFORM_SCALE_MAX = 100f
-
-/** The Scale rows' scrub step. */
-const val TRANSFORM_SCALE_STEP = 0.01f
-
-/** The farthest a Move row reaches either way, in the gesture space's units (world px or texels). */
-private const val TRANSFORM_MOVE_LIMIT = 100_000f
-
-/** The Proportional Size row's scrub step, in the gesture space's units. */
-private const val PROPORTIONAL_SIZE_STEP = 1f
-
-/** The Vertex Slide Factor row's scrub step. */
-private const val SLIDE_FACTOR_STEP = 0.01f
 
 /**
  * The space a transform's rows read in - which decides the axis labels and the sign conventions.

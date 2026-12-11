@@ -41,20 +41,6 @@ val UI_LANGUAGE_ENDONYMS: Map<String, String> =
 		"id" to "Bahasa Indonesia",
 	)
 
-/**
- * The catalogs of a language whose catalogs are split by script rather than by language, and which one a tag
- * belongs to when neither its region nor the bare language has a catalog of its own.
- *
- * @property Map    byScript        Lowercase script subtag to lowercase catalog tag.
- * @property Map    byRegion        Lowercase region subtag to lowercase catalog tag.
- * @property String languageDefault The catalog tag for a tag with neither a known script nor a known region.
- */
-private class ScriptSplitCatalogs(
-	val byScript: Map<String, String>,
-	val byRegion: Map<String, String>,
-	val languageDefault: String,
-)
-
 // CLDR's parent locales for Chinese: Traditional is the Hant script and Taiwan, Hong Kong, and Macau;
 // Simplified is the Hans script and mainland China, Singapore, and Malaysia, and the default for any other zh.
 private val SCRIPT_SPLIT_CATALOGS: Map<String, ScriptSplitCatalogs> =
@@ -74,6 +60,20 @@ private val SCRIPT_SPLIT_CATALOGS: Map<String, ScriptSplitCatalogs> =
 				languageDefault = "zh-cn",
 			),
 	)
+
+/**
+ * The catalogs of a language whose catalogs are split by script rather than by language, and which one a tag
+ * belongs to when neither its region nor the bare language has a catalog of its own.
+ *
+ * @property Map    byScript        Lowercase script subtag to lowercase catalog tag.
+ * @property Map    byRegion        Lowercase region subtag to lowercase catalog tag.
+ * @property String languageDefault The catalog tag for a tag with neither a known script nor a known region.
+ */
+private class ScriptSplitCatalogs(
+	val byScript: Map<String, String>,
+	val byRegion: Map<String, String>,
+	val languageDefault: String,
+)
 
 /**
  * The operating system's preferred UI languages as BCP-47 tags, most preferred first; empty when the platform

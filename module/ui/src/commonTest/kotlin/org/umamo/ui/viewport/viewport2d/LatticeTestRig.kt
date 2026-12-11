@@ -62,6 +62,24 @@ internal val LATTICE_RIG_GUIDE_PART = PartId("guidePart")
 /** The quad of art. */
 internal val LATTICE_RIG_ART = DrawableId("art")
 
+/** The bone on the rotation's tail in [latticeRigModelWithBoneChain]. */
+internal val LATTICE_RIG_TIP = DeformerId("tip")
+
+/** The quad of art under the rotation in [latticeRigModelWithBoneChain]. */
+internal val LATTICE_RIG_HELD_ART = DrawableId("held")
+
+/** The body warp's depth at the rig parameter's first key (-1) in [latticeRigModelWithBodyDepth]. */
+internal val LATTICE_RIG_LOW_DEPTH = floatArrayOf(0f, 4f, 8f, 12f)
+
+/** The body warp's depth at the second key (1); the rest pose (0) blends the two half and half. */
+internal val LATTICE_RIG_HIGH_DEPTH = floatArrayOf(10f, 20f, 30f, 40f)
+
+/** Where the pointer rests before a gesture latches in a rig viewport: the gesture measures from here. */
+internal val LATTICE_RIG_GESTURE_START = Offset(200f, 150f)
+
+/** Forty pixels right of [LATTICE_RIG_GESTURE_START]: ten world units at the rig's zoom. */
+internal val LATTICE_RIG_TEN_UNITS_RIGHT = Offset(240f, 150f)
+
 /**
  * A 1x1 warp keyed with two keys holding one lattice, so it is shown at every value of the parameter.
  *
@@ -137,12 +155,6 @@ internal fun latticeRigModel(): PuppetModel {
 	)
 }
 
-/** The bone on the rotation's tail in [latticeRigModelWithBoneChain]. */
-internal val LATTICE_RIG_TIP = DeformerId("tip")
-
-/** The quad of art under the rotation in [latticeRigModelWithBoneChain]. */
-internal val LATTICE_RIG_HELD_ART = DrawableId("held")
-
 /**
  * The rig's model with its rotation made a chain of two bones: the rotation given a length of 20, a second bone of
  * length 10 on its tail, and a quad of art under the rotation, over x 0..5 beside its head.
@@ -179,12 +191,6 @@ internal fun latticeRigModelWithBoneChain(): PuppetModel {
 	)
 }
 
-/** The body warp's depth at the rig parameter's first key (-1) in [latticeRigModelWithBodyDepth]. */
-internal val LATTICE_RIG_LOW_DEPTH = floatArrayOf(0f, 4f, 8f, 12f)
-
-/** The body warp's depth at the second key (1); the rest pose (0) blends the two half and half. */
-internal val LATTICE_RIG_HIGH_DEPTH = floatArrayOf(10f, 20f, 30f, 40f)
-
 /**
  * The rig's model with the body warp deep: its keys hold [LATTICE_RIG_LOW_DEPTH] and [LATTICE_RIG_HIGH_DEPTH] beside
  * their unchanged points.
@@ -217,12 +223,6 @@ internal fun latticeRigSession(selected: List<SelectionTarget> = emptyList()): E
 
 	return session
 }
-
-/** Where the pointer rests before a gesture latches in a rig viewport: the gesture measures from here. */
-internal val LATTICE_RIG_GESTURE_START = Offset(200f, 150f)
-
-/** Forty pixels right of [LATTICE_RIG_GESTURE_START]: ten world units at the rig's zoom. */
-internal val LATTICE_RIG_TEN_UNITS_RIGHT = Offset(240f, 150f)
 
 /**
  * A warp's rest lattice in world space.

@@ -28,26 +28,6 @@ import org.umamo.ui.workspace.KeyformSheetViews
 import org.umamo.ui.workspace.SpaceKind
 import org.umamo.ui.workspace.SpaceScope
 
-/**
- * One object kind's Select All of Type and Invert Selection of Type pair, which the table builds the two by-kind
- * families' members from.  Whatever lists those commands reads the families from the registry.
- *
- * @property SelectableKind kind The kind the pair filters to.
- * @property String selectAllId The Select All of Type command.
- * @property String invertId The Invert Selection of Type command.
- * @property StringResource selectAllTitle The select command's palette title, which names the kind.
- * @property StringResource invertTitle The invert command's palette title, which names the kind.
- * @property StringResource kindLabel The kind alone, each member's label under its family's heading.
- */
-private class SelectableKindCommands(
-	val kind: SelectableKind,
-	val selectAllId: String,
-	val invertId: String,
-	val selectAllTitle: StringResource,
-	val invertTitle: StringResource,
-	val kindLabel: StringResource,
-)
-
 /** The by-kind pairs, in the order their families list them. */
 private val selectableKindCommands: List<SelectableKindCommands> =
 	listOf(
@@ -84,6 +64,26 @@ private val selectableKindCommands: List<SelectableKindCommands> =
 			kindLabel = Res.string.menu_select_kind_rotations,
 		),
 	)
+
+/**
+ * One object kind's Select All of Type and Invert Selection of Type pair, which the table builds the two by-kind
+ * families' members from.  Whatever lists those commands reads the families from the registry.
+ *
+ * @property SelectableKind kind The kind the pair filters to.
+ * @property String selectAllId The Select All of Type command.
+ * @property String invertId The Invert Selection of Type command.
+ * @property StringResource selectAllTitle The select command's palette title, which names the kind.
+ * @property StringResource invertTitle The invert command's palette title, which names the kind.
+ * @property StringResource kindLabel The kind alone, each member's label under its family's heading.
+ */
+private class SelectableKindCommands(
+	val kind: SelectableKind,
+	val selectAllId: String,
+	val invertId: String,
+	val selectAllTitle: StringResource,
+	val invertTitle: StringResource,
+	val kindLabel: StringResource,
+)
 
 /**
  * The selection commands: the element domains of Edit and Pose mode, select all / invert and their by-kind

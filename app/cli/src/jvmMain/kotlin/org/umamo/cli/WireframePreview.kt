@@ -23,6 +23,27 @@ private const val CHECKER_SIDE = 8
 /** Canvas pixels kept around the mesh and raster. */
 private const val CANVAS_MARGIN = 2
 
+/** Interior edges. */
+private val INTERIOR_COLOR = intArrayOf(40, 150, 255)
+
+/** Boundary edges: the outline. */
+private val BOUNDARY_COLOR = intArrayOf(255, 0, 170)
+
+/** Vertices. */
+private val VERTEX_COLOR = intArrayOf(255, 220, 0)
+
+/** Pins. */
+private val PIN_COLOR = intArrayOf(255, 40, 40)
+
+/** The vertices refinement added. */
+private val STEINER_COLOR = intArrayOf(40, 220, 90)
+
+/** Triangles below the minimum angle. */
+private val UNDER_TARGET_COLOR = intArrayOf(255, 140, 0)
+
+/** How strongly a triangle below the minimum angle is tinted. */
+private const val UNDER_TARGET_OPACITY: Double = 0.45
+
 /**
  * Renders a mesh over its layer raster.
  *
@@ -99,27 +120,6 @@ internal fun renderWireframe(raster: LayerRaster, mesh: PlanarTriangleMesh, scal
  * @return Int The canvas pixel.
  */
 private fun toCanvas(value: Float, origin: Int, scale: Int): Int = ((value - origin) * scale).roundToInt()
-
-/** Interior edges. */
-private val INTERIOR_COLOR = intArrayOf(40, 150, 255)
-
-/** Boundary edges: the outline. */
-private val BOUNDARY_COLOR = intArrayOf(255, 0, 170)
-
-/** Vertices. */
-private val VERTEX_COLOR = intArrayOf(255, 220, 0)
-
-/** Pins. */
-private val PIN_COLOR = intArrayOf(255, 40, 40)
-
-/** The vertices refinement added. */
-private val STEINER_COLOR = intArrayOf(40, 220, 90)
-
-/** Triangles below the minimum angle. */
-private val UNDER_TARGET_COLOR = intArrayOf(255, 140, 0)
-
-/** How strongly a triangle below the minimum angle is tinted. */
-private const val UNDER_TARGET_OPACITY: Double = 0.45
 
 /**
  * A triangle's corners in canvas pixels.

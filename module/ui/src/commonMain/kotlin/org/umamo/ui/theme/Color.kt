@@ -19,170 +19,6 @@ import androidx.compose.ui.graphics.Color
  *    selected rows read as selection rather than as primary buttons.
  */
 
-/**
- * The role palette.  Lean and explicit - no seed/tonal derivation.  Roles map onto the editor's surfaces,
- * line-work, text, the brand accent, selection, controls, transient state washes, and the viewport overlay.
- *
- * @property Color windowBackground   The outermost editor background and the native caption tint.
- * @property Color menuBackground     Menu and popup surface fill (menus, command palette, hover popups).
- * @property Color panelBackground    Default panel / surface / dialog fill; space-picker chip hover fill.
- * @property Color panelThirdElevation       A third, raised-most surface above [panelBackground] for nested
- *   cards within a panel (the Properties tab's Data-section blocks).
- * @property Color panelThirdElevationBorder Hairline border paired with [panelThirdElevation].
- * @property Color tabBackground      Unselected tabs and the space-picker chip at rest.
- * @property Color headerBackground   Panel headers, the status bar, the selected workspace tab, and the
- *   tab rename editor.
- * @property Color rowHover           Hover wash for rows, tabs, menu items, and secondary buttons.
- * @property Color rowStripe          The tint of every other row in dense lists (outliner zebra striping).
- * @property Color divider            The deepest structural line: splitters, hairline rules, and the Pad2D
- *   center crosshair.
- * @property Color panelBorder        Hairline border around panels, dialogs, and popups.
- * @property Color panelBorderHover   Border pop on hover (area chrome, select fields).
- * @property Color controlBorder      Inset border around controls; the Pad2D frame.
- * @property Color guideLine          Mid-strength drawn line-work: the Pad2D key lines and pips, slider and dial ticks,
- *   in-menu dividers, and the area drag-indicator strip.
- * @property Color treeGuideLine      Outliner ancestry guide lines.
- * @property Color text               Primary text and text cursors.
- * @property Color textMuted          Secondary / dimmed text, placeholders, and muted glyphs.
- * @property Color textDisabled       Disabled text and glyphs.
- * @property Color accent             The brand accent fill: primary buttons, checkboxes, the slider fill,
- *   armed/recording states, and accent borders/marks.  A control whose value wraps draws in [repeatAccent]
- *   instead.
- * @property Color accentHover        Accent hover state.
- * @property Color accentPressed      Accent fill while a control is held down.
- * @property Color accentText         Text/icon on top of accent fills.
- * @property Color repeatAccent       The accent of a control whose value wraps past its ends, in place of [accent]: a
- *   repeating parameter's slider fill, its dial's arc and hand, and the ring of a pad handle either of whose axes
- *   repeats.  The brand's secondary yellow, so a repeating control reads apart from one that clamps.
- * @property Color selection          Selected-item row background.
- * @property Color selectionText      Text and marks on selection rows.
- * @property Color controlBackground  Neutral control fill (text fields, secondary buttons, segments, key
- *   chips).
- * @property Color controlBackgroundHover Hover fill for a neutral control's background (the NumberField
- *   hover state).
- * @property Color controlGlyph       Icon glyphs on neutral control and chip fills.
- * @property Color keyedOnKey         Text/glyph tint for a field whose channel is keyed and the pose sits
- *   exactly on one of its keys (Blender-style keyframe tinting; see [org.umamo.ui.kit.field.KeyedFieldState]).
- * @property Color keyedBetween       Text/glyph tint for a field whose channel is keyed but the pose is not
- *   sitting on one of its keys - an edit here needs an explicit key to survive.
- * @property Color keyedModified      Text/glyph tint for a field with an edit made and not yet keyed; it is
- *   showing in the viewport and dies on the next scrub.
- * @property Color keyedOnKeyBackground       Translucent background wash paired with [keyedOnKey].
- * @property Color keyedBetweenBackground     Translucent background wash paired with [keyedBetween].
- * @property Color keyedModifiedBackground    Translucent background wash paired with [keyedModified].
- * @property Color signalGood         Glyph tint for a healthy state a panel reports (a layer bound by a
- *   stable key): the green of a traffic light, identical in both schemes.
- * @property Color signalCaution      Glyph tint for a state that works but will not survive a change (a
- *   binding by name, an unplaced tile): the amber of a traffic light.
- * @property Color signalBad          Glyph tint for a broken state (an unbound layer, a missing file): the
- *   red of a traffic light.
- * @property Color buttonHover        Hover fill for unselected ButtonGroup segments (stronger than
- *   rowHover in dark).
- * @property Color buttonPressed      Neutral fill while a button or segment is held down.  Hover brightens
- *   a step from rest and a press darkens one, so the two states can never be mistaken for each other.
- * @property Color sliderTrack        Recessed slider track / pad groove (unfilled).
- * @property Color sliderThumb        Slider and 2D-pad handle.
- * @property Color dropZoneFill       Faint wash over a candidate area drop zone while dragging.
- * @property Color dropZoneEmphasis   Stronger wash over the consumed half of an area drop zone.
- * @property Color dropTargetBackground        Outliner nest-into drop-target row fill.
- * @property Color selectionAncestorBackground Outliner ancestor-of-selection row wash.
- * @property Color searchMatchBackground       Outliner search-hit row band.
- * @property Color scrollbarThumb      Scrollbar thumb at rest.
- * @property Color scrollbarThumbHover Scrollbar thumb while hovered.
- * @property Color overlayScrim       Dim behind modal overlays (the command palette, dialogs).
- * @property Color viewportBadgeText  Text on viewport overlay badges (zoom readout, edit-target badge).
- *   Badges overlay artwork rather than chrome, so they stay dark pills in both themes.
- * @property Color viewportBadgeBackground The viewport overlay badge pill fill.
- * @property Color viewportMarquee    The box-select rubber-band stroke in the viewport.
- * @property Color viewportMarqueeContrast The opposite-luminance tone paired with the marquee for the
- *   two-tone marching-ants selection affordances (crosshair guides, box, circle), so the dashed outline
- *   stays legible over any viewport background where a single-color dash would wash out.
- * @property Color transparencyCheckerLight The lighter of the two alternating cells of the transparency
- *   checker drawn behind thumbnails to reveal alpha (themed so a dark scheme gets a dark checker).
- * @property Color transparencyCheckerDark  The darker of the two alternating transparency-checker cells.
- * @property Color viewportGridBackground The flat canvas fill behind the GL viewport's world-aligned grid.
- * @property Color viewportGridLineMajor The major (whole-scale) grid line color.
- * @property Color viewportGridLineMinor The minor (subdivision) grid line color.
- * @property Color trackRegionBackground The keyform / dope sheet's track region, behind and below the rows.
- * @property Color trackRowGroup      Band behind a track sheet's grouping rows.
- * @property Color trackRowPrimary    Band behind a track sheet's primary tracks.
- * @property Color trackRowSecondary  Band behind a track sheet's secondary tracks.
- * @property Color trackRowAlternate  Band behind a track sheet's layered-source tracks.
- * @property Color outlinerObjectTint  Signature tint for puppet-root / part / art-mesh outliner icons.
- * @property Color outlinerDeformTint  Signature tint for armature / deformer outliner icons.
- * @property Color outlinerObjectTintDimmed Dimmed variant of the object tint for muted rows.
- * @property Color outlinerDeformTintDimmed Dimmed variant of the deformer tint for muted rows.
- */
-data class UmamoColors(
-	val windowBackground: Color,
-	val menuBackground: Color,
-	val panelBackground: Color,
-	val panelThirdElevation: Color,
-	val panelThirdElevationBorder: Color,
-	val tabBackground: Color,
-	val headerBackground: Color,
-	val rowHover: Color,
-	val rowStripe: Color,
-	val divider: Color,
-	val panelBorder: Color,
-	val panelBorderHover: Color,
-	val controlBorder: Color,
-	val guideLine: Color,
-	val treeGuideLine: Color,
-	val text: Color,
-	val textMuted: Color,
-	val textDisabled: Color,
-	val accent: Color,
-	val accentHover: Color,
-	val accentPressed: Color,
-	val accentText: Color,
-	val repeatAccent: Color,
-	val selection: Color,
-	val selectionText: Color,
-	val controlBackground: Color,
-	val controlBackgroundHover: Color,
-	val controlGlyph: Color,
-	val keyedOnKey: Color,
-	val keyedBetween: Color,
-	val keyedModified: Color,
-	val keyedOnKeyBackground: Color,
-	val keyedBetweenBackground: Color,
-	val keyedModifiedBackground: Color,
-	val signalGood: Color,
-	val signalCaution: Color,
-	val signalBad: Color,
-	val buttonHover: Color,
-	val buttonPressed: Color,
-	val sliderTrack: Color,
-	val sliderThumb: Color,
-	val dropZoneFill: Color,
-	val dropZoneEmphasis: Color,
-	val dropTargetBackground: Color,
-	val selectionAncestorBackground: Color,
-	val searchMatchBackground: Color,
-	val scrollbarThumb: Color,
-	val scrollbarThumbHover: Color,
-	val overlayScrim: Color,
-	val viewportBadgeText: Color,
-	val viewportBadgeBackground: Color,
-	val viewportMarquee: Color,
-	val viewportMarqueeContrast: Color,
-	val transparencyCheckerLight: Color,
-	val transparencyCheckerDark: Color,
-	val viewportGridBackground: Color,
-	val viewportGridLineMajor: Color,
-	val viewportGridLineMinor: Color,
-	val trackRegionBackground: Color,
-	val trackRowGroup: Color,
-	val trackRowPrimary: Color,
-	val trackRowSecondary: Color,
-	val trackRowAlternate: Color,
-	val outlinerObjectTint: Color,
-	val outlinerDeformTint: Color,
-	val outlinerObjectTintDimmed: Color,
-	val outlinerDeformTintDimmed: Color,
-)
-
 // Alpha-carrying tokens below derive via .copy(alpha = ...) on these bases, never re-baked hex: values
 // like 0.7f have no exact 8-bit representation, and the derivation keeps the rendered floats bit-identical
 // to what the call sites historically computed inline.
@@ -378,3 +214,167 @@ val umamoLightColors =
 
 /** The active palette for the composition (defaults to dark; [UmamoTheme] provides the resolved scheme). */
 val LocalUmamoColors = staticCompositionLocalOf { umamoDarkColors }
+
+/**
+ * The role palette.  Lean and explicit - no seed/tonal derivation.  Roles map onto the editor's surfaces,
+ * line-work, text, the brand accent, selection, controls, transient state washes, and the viewport overlay.
+ *
+ * @property Color windowBackground   The outermost editor background and the native caption tint.
+ * @property Color menuBackground     Menu and popup surface fill (menus, command palette, hover popups).
+ * @property Color panelBackground    Default panel / surface / dialog fill; space-picker chip hover fill.
+ * @property Color panelThirdElevation       A third, raised-most surface above [panelBackground] for nested
+ *   cards within a panel (the Properties tab's Data-section blocks).
+ * @property Color panelThirdElevationBorder Hairline border paired with [panelThirdElevation].
+ * @property Color tabBackground      Unselected tabs and the space-picker chip at rest.
+ * @property Color headerBackground   Panel headers, the status bar, the selected workspace tab, and the
+ *   tab rename editor.
+ * @property Color rowHover           Hover wash for rows, tabs, menu items, and secondary buttons.
+ * @property Color rowStripe          The tint of every other row in dense lists (outliner zebra striping).
+ * @property Color divider            The deepest structural line: splitters, hairline rules, and the Pad2D
+ *   center crosshair.
+ * @property Color panelBorder        Hairline border around panels, dialogs, and popups.
+ * @property Color panelBorderHover   Border pop on hover (area chrome, select fields).
+ * @property Color controlBorder      Inset border around controls; the Pad2D frame.
+ * @property Color guideLine          Mid-strength drawn line-work: the Pad2D key lines and pips, slider and dial ticks,
+ *   in-menu dividers, and the area drag-indicator strip.
+ * @property Color treeGuideLine      Outliner ancestry guide lines.
+ * @property Color text               Primary text and text cursors.
+ * @property Color textMuted          Secondary / dimmed text, placeholders, and muted glyphs.
+ * @property Color textDisabled       Disabled text and glyphs.
+ * @property Color accent             The brand accent fill: primary buttons, checkboxes, the slider fill,
+ *   armed/recording states, and accent borders/marks.  A control whose value wraps draws in [repeatAccent]
+ *   instead.
+ * @property Color accentHover        Accent hover state.
+ * @property Color accentPressed      Accent fill while a control is held down.
+ * @property Color accentText         Text/icon on top of accent fills.
+ * @property Color repeatAccent       The accent of a control whose value wraps past its ends, in place of [accent]: a
+ *   repeating parameter's slider fill, its dial's arc and hand, and the ring of a pad handle either of whose axes
+ *   repeats.  The brand's secondary yellow, so a repeating control reads apart from one that clamps.
+ * @property Color selection          Selected-item row background.
+ * @property Color selectionText      Text and marks on selection rows.
+ * @property Color controlBackground  Neutral control fill (text fields, secondary buttons, segments, key
+ *   chips).
+ * @property Color controlBackgroundHover Hover fill for a neutral control's background (the NumberField
+ *   hover state).
+ * @property Color controlGlyph       Icon glyphs on neutral control and chip fills.
+ * @property Color keyedOnKey         Text/glyph tint for a field whose channel is keyed and the pose sits
+ *   exactly on one of its keys (Blender-style keyframe tinting; see [org.umamo.ui.kit.field.KeyedFieldState]).
+ * @property Color keyedBetween       Text/glyph tint for a field whose channel is keyed but the pose is not
+ *   sitting on one of its keys - an edit here needs an explicit key to survive.
+ * @property Color keyedModified      Text/glyph tint for a field with an edit made and not yet keyed; it is
+ *   showing in the viewport and dies on the next scrub.
+ * @property Color keyedOnKeyBackground       Translucent background wash paired with [keyedOnKey].
+ * @property Color keyedBetweenBackground     Translucent background wash paired with [keyedBetween].
+ * @property Color keyedModifiedBackground    Translucent background wash paired with [keyedModified].
+ * @property Color signalGood         Glyph tint for a healthy state a panel reports (a layer bound by a
+ *   stable key): the green of a traffic light, identical in both schemes.
+ * @property Color signalCaution      Glyph tint for a state that works but will not survive a change (a
+ *   binding by name, an unplaced tile): the amber of a traffic light.
+ * @property Color signalBad          Glyph tint for a broken state (an unbound layer, a missing file): the
+ *   red of a traffic light.
+ * @property Color buttonHover        Hover fill for unselected ButtonGroup segments (stronger than
+ *   rowHover in dark).
+ * @property Color buttonPressed      Neutral fill while a button or segment is held down.  Hover brightens
+ *   a step from rest and a press darkens one, so the two states can never be mistaken for each other.
+ * @property Color sliderTrack        Recessed slider track / pad groove (unfilled).
+ * @property Color sliderThumb        Slider and 2D-pad handle.
+ * @property Color dropZoneFill       Faint wash over a candidate area drop zone while dragging.
+ * @property Color dropZoneEmphasis   Stronger wash over the consumed half of an area drop zone.
+ * @property Color dropTargetBackground        Outliner nest-into drop-target row fill.
+ * @property Color selectionAncestorBackground Outliner ancestor-of-selection row wash.
+ * @property Color searchMatchBackground       Outliner search-hit row band.
+ * @property Color scrollbarThumb      Scrollbar thumb at rest.
+ * @property Color scrollbarThumbHover Scrollbar thumb while hovered.
+ * @property Color overlayScrim       Dim behind modal overlays (the command palette, dialogs).
+ * @property Color viewportBadgeText  Text on viewport overlay badges (zoom readout, edit-target badge).
+ *   Badges overlay artwork rather than chrome, so they stay dark pills in both themes.
+ * @property Color viewportBadgeBackground The viewport overlay badge pill fill.
+ * @property Color viewportMarquee    The box-select rubber-band stroke in the viewport.
+ * @property Color viewportMarqueeContrast The opposite-luminance tone paired with the marquee for the
+ *   two-tone marching-ants selection affordances (crosshair guides, box, circle), so the dashed outline
+ *   stays legible over any viewport background where a single-color dash would wash out.
+ * @property Color transparencyCheckerLight The lighter of the two alternating cells of the transparency
+ *   checker drawn behind thumbnails to reveal alpha (themed so a dark scheme gets a dark checker).
+ * @property Color transparencyCheckerDark  The darker of the two alternating transparency-checker cells.
+ * @property Color viewportGridBackground The flat canvas fill behind the GL viewport's world-aligned grid.
+ * @property Color viewportGridLineMajor The major (whole-scale) grid line color.
+ * @property Color viewportGridLineMinor The minor (subdivision) grid line color.
+ * @property Color trackRegionBackground The keyform / dope sheet's track region, behind and below the rows.
+ * @property Color trackRowGroup      Band behind a track sheet's grouping rows.
+ * @property Color trackRowPrimary    Band behind a track sheet's primary tracks.
+ * @property Color trackRowSecondary  Band behind a track sheet's secondary tracks.
+ * @property Color trackRowAlternate  Band behind a track sheet's layered-source tracks.
+ * @property Color outlinerObjectTint  Signature tint for puppet-root / part / art-mesh outliner icons.
+ * @property Color outlinerDeformTint  Signature tint for armature / deformer outliner icons.
+ * @property Color outlinerObjectTintDimmed Dimmed variant of the object tint for muted rows.
+ * @property Color outlinerDeformTintDimmed Dimmed variant of the deformer tint for muted rows.
+ */
+data class UmamoColors(
+	val windowBackground: Color,
+	val menuBackground: Color,
+	val panelBackground: Color,
+	val panelThirdElevation: Color,
+	val panelThirdElevationBorder: Color,
+	val tabBackground: Color,
+	val headerBackground: Color,
+	val rowHover: Color,
+	val rowStripe: Color,
+	val divider: Color,
+	val panelBorder: Color,
+	val panelBorderHover: Color,
+	val controlBorder: Color,
+	val guideLine: Color,
+	val treeGuideLine: Color,
+	val text: Color,
+	val textMuted: Color,
+	val textDisabled: Color,
+	val accent: Color,
+	val accentHover: Color,
+	val accentPressed: Color,
+	val accentText: Color,
+	val repeatAccent: Color,
+	val selection: Color,
+	val selectionText: Color,
+	val controlBackground: Color,
+	val controlBackgroundHover: Color,
+	val controlGlyph: Color,
+	val keyedOnKey: Color,
+	val keyedBetween: Color,
+	val keyedModified: Color,
+	val keyedOnKeyBackground: Color,
+	val keyedBetweenBackground: Color,
+	val keyedModifiedBackground: Color,
+	val signalGood: Color,
+	val signalCaution: Color,
+	val signalBad: Color,
+	val buttonHover: Color,
+	val buttonPressed: Color,
+	val sliderTrack: Color,
+	val sliderThumb: Color,
+	val dropZoneFill: Color,
+	val dropZoneEmphasis: Color,
+	val dropTargetBackground: Color,
+	val selectionAncestorBackground: Color,
+	val searchMatchBackground: Color,
+	val scrollbarThumb: Color,
+	val scrollbarThumbHover: Color,
+	val overlayScrim: Color,
+	val viewportBadgeText: Color,
+	val viewportBadgeBackground: Color,
+	val viewportMarquee: Color,
+	val viewportMarqueeContrast: Color,
+	val transparencyCheckerLight: Color,
+	val transparencyCheckerDark: Color,
+	val viewportGridBackground: Color,
+	val viewportGridLineMajor: Color,
+	val viewportGridLineMinor: Color,
+	val trackRegionBackground: Color,
+	val trackRowGroup: Color,
+	val trackRowPrimary: Color,
+	val trackRowSecondary: Color,
+	val trackRowAlternate: Color,
+	val outlinerObjectTint: Color,
+	val outlinerDeformTint: Color,
+	val outlinerObjectTintDimmed: Color,
+	val outlinerDeformTintDimmed: Color,
+)

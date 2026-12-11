@@ -30,6 +30,12 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
+ * How near a deformer's line a click must land to take it, in screen pixels: narrower than a dotted point's
+ * [HIT_RADIUS_PX], so the art between a dense lattice's lines stays clickable.
+ */
+internal const val DEFORMER_LINE_HIT_RADIUS_PX = 4f
+
+/**
  * The world point each selectable object is boxed and brushed by: the ONE source the Object overlay's
  * box and circle selection read.  That is each drawable's world centroid and each drawn deformer's center, a
  * lattice's or a bone's (see [viewportSelectionAnchors]), snapshotted at the press that starts a select gesture (the
@@ -85,12 +91,6 @@ internal fun viewportSelectionAnchors(service: PuppetViewportService, areaId: St
 
 	return anchors
 }
-
-/**
- * How near a deformer's line a click must land to take it, in screen pixels: narrower than a dotted point's
- * [HIT_RADIUS_PX], so the art between a dense lattice's lines stays clickable.
- */
-internal const val DEFORMER_LINE_HIT_RADIUS_PX = 4f
 
 /**
  * What a plain click at [position] in [areaId] takes: the first deformer whose drawn lattice or bone is under it

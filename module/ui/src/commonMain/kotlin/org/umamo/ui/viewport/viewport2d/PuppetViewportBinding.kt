@@ -99,6 +99,9 @@ import org.umamo.ui.workspace.ViewportHost
  * import each other: what both need is in gizmo or at the viewport root.
  */
 
+/** How many layers one fill pass decodes before handing them over, so visible art lands early. */
+private const val SOURCE_LAYER_FILL_CHUNK = 8
+
 /**
  * The viewport host plus its render service and preview seams, returned together so the app can inject
  * the host into the editor shell and provide the service / thumbnails / render-sync into their locals.
@@ -117,9 +120,6 @@ class PuppetViewportBinding(
 	val renderSync: PuppetRenderSync,
 	val service: PuppetViewportService,
 )
-
-/** How many layers one fill pass decodes before handing them over, so visible art lands early. */
-private const val SOURCE_LAYER_FILL_CHUNK = 8
 
 /**
  * How much of the puppet has no source artwork to display from, across a whole display-mode session.

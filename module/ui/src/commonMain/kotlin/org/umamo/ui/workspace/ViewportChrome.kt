@@ -15,19 +15,6 @@ import org.umamo.ui.viewport.ViewportSettings
  * reads it, so it is a seam between the two packages and belongs to neither. */
 
 /**
- * The viewport chrome's application defaults, resolved from settings by the persistent shell wrapper (or
- * [ViewportSettings]' fallbacks in a standalone shell).  An area that has a choice of its own ignores them;
- * the view.toggleToolbar / view.toggleSidebar commands make such a choice for the hovered area.
- *
- * @property Boolean showToolbar Whether the left tool toolbar shows in an area with no choice of its own.
- * @property Boolean showSidebar Whether the right sidebar shows in an area with no choice of its own.
- */
-data class ViewportChromeState(
-	val showToolbar: Boolean = ViewportSettings.SHOW_TOOLBAR_DEFAULT,
-	val showSidebar: Boolean = ViewportSettings.SHOW_SIDEBAR_DEFAULT,
-)
-
-/**
  * The active [ViewportChromeState] defaults.  Non-static: the persistent shell swaps the value on every
  * settings change, and readers (the viewport body, the sidebar) must recompose with it.
  */
@@ -39,3 +26,16 @@ val LocalViewportChrome = compositionLocalOf { ViewportChromeState() }
  * body; the viewport's zoom badge reads it, so the two never overlap.
  */
 val LocalOperationStripInset = compositionLocalOf { 0.dp }
+
+/**
+ * The viewport chrome's application defaults, resolved from settings by the persistent shell wrapper (or
+ * [ViewportSettings]' fallbacks in a standalone shell).  An area that has a choice of its own ignores them;
+ * the view.toggleToolbar / view.toggleSidebar commands make such a choice for the hovered area.
+ *
+ * @property Boolean showToolbar Whether the left tool toolbar shows in an area with no choice of its own.
+ * @property Boolean showSidebar Whether the right sidebar shows in an area with no choice of its own.
+ */
+data class ViewportChromeState(
+	val showToolbar: Boolean = ViewportSettings.SHOW_TOOLBAR_DEFAULT,
+	val showSidebar: Boolean = ViewportSettings.SHOW_SIDEBAR_DEFAULT,
+)

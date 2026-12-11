@@ -66,16 +66,6 @@ import org.umamo.ui.workspace.hostsOperationStrip
  * workspace root, because command routing and the viewport read them.
  */
 
-/**
- * The strip's disclosure state, one per window: Blender keeps a single redo panel, and so does the
- * shell.  Session-remembered rather than per area or per operation, so a rigger who opened the
- * strip once finds the next operation's open too.
- */
-class OperationStripState {
-	/** Whether the strip shows its rows or only its header. */
-	var expanded: Boolean by mutableStateOf(false)
-}
-
 /** The window's strip state; the shell provides one instance. */
 val LocalOperationStrip = staticCompositionLocalOf { OperationStripState() }
 
@@ -97,6 +87,16 @@ private val STRIP_MARGIN = 8.dp
  * widens the strip rather than wrapping inside the field column.
  */
 private val STRIP_MIN_WIDTH = 300.dp
+
+/**
+ * The strip's disclosure state, one per window: Blender keeps a single redo panel, and so does the
+ * shell.  Session-remembered rather than per area or per operation, so a rigger who opened the
+ * strip once finds the next operation's open too.
+ */
+class OperationStripState {
+	/** Whether the strip shows its rows or only its header. */
+	var expanded: Boolean by mutableStateOf(false)
+}
 
 /**
  * Hosts the strip for one area over [content]: the space body renders under the strip's inset, and

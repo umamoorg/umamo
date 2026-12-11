@@ -45,6 +45,16 @@ import kotlin.math.abs
  */
 
 /**
+ * How far, in canvas pixels, a re-expressed point may land from the world point it was re-expressed from.  Above the
+ * warp inverse's own convergence (1e-5 of the lattice's span) for any lattice up to ten thousand pixels across, and far
+ * below the whole pixels a point the inverse could not reach misses by.
+ */
+internal const val LANDING_TOLERANCE_PX = 0.1f
+
+/** The normalized lattice coordinate of a lattice's middle, the inverse's seed when the old coordinates mean nothing. */
+private const val LATTICE_MIDDLE = 0.5f
+
+/**
  * The children a rehome re-expresses.
  *
  * @property Collection<DrawableId> drawables The child drawables; one without a mesh has nothing to convert.
@@ -382,16 +392,6 @@ private class ParentChange(private val oldSpace: ParentSpaceMapping, private val
 			if (oldSpace == null || newSpace == null) null else ParentChange(oldSpace, newSpace)
 	}
 }
-
-/**
- * How far, in canvas pixels, a re-expressed point may land from the world point it was re-expressed from.  Above the
- * warp inverse's own convergence (1e-5 of the lattice's span) for any lattice up to ten thousand pixels across, and far
- * below the whole pixels a point the inverse could not reach misses by.
- */
-internal const val LANDING_TOLERANCE_PX = 0.1f
-
-/** The normalized lattice coordinate of a lattice's middle, the inverse's seed when the old coordinates mean nothing. */
-private const val LATTICE_MIDDLE = 0.5f
 
 /**
  * Where a set of points went in a change of space.

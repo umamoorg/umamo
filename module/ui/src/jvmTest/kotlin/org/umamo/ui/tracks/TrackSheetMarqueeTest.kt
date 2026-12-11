@@ -25,6 +25,12 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+/** The x just right of the sheet's label column and its separator, in pixels at density 1. */
+private const val LANE_START_X = 190f
+
+/** The y at the middle of the single child row: ruler, then the group row, then half a row. */
+private const val CHILD_ROW_CENTER_Y = 20f + 32f + 16f
+
 /**
  * The box-select marquee over a track sheet, driven with real pointer input: what a band reports and in
  * which coordinates, and what abandons it - the rules every box select in the editor answers to.
@@ -220,9 +226,3 @@ class TrackSheetMarqueeTest {
 			assertNull(region, "and the release afterwards reaches no marquee")
 		}
 }
-
-/** The x just right of the sheet's label column and its separator, in pixels at density 1. */
-private const val LANE_START_X = 190f
-
-/** The y at the middle of the single child row: ruler, then the group row, then half a row. */
-private const val CHILD_ROW_CENTER_Y = 20f + 32f + 16f

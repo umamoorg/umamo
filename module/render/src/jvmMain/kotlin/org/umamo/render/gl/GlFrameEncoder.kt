@@ -42,6 +42,16 @@ import org.umamo.render.glsl.UNIT_POSITION
 import java.nio.FloatBuffer
 import java.nio.IntBuffer
 
+// The two-buffer draw list of an order pass's art draws, and the order a clear writes: nothing.
+private val BOTH_DRAW_BUFFERS: IntBuffer = BufferUtils.createIntBuffer(2).put(GL30.GL_COLOR_ATTACHMENT0).put(GL30.GL_COLOR_ATTACHMENT1).flip()
+private val ZERO_ORDER: FloatBuffer = BufferUtils.createFloatBuffer(4).put(0f).put(0f).put(0f).put(0f).flip()
+
+/** The vertices one instanced face-fill instance draws: its triangle. */
+private const val FACE_VERTICES = 3
+
+/** The vertices one instanced band or dot instance draws: a quad as two triangles. */
+private const val QUAD_VERTICES = 6
+
 /**
  * The GL implementation of one frame's recorded work.
  *
@@ -582,10 +592,6 @@ private fun listDrawBuffers(target: GlRenderTarget, both: Boolean) {
 	}
 }
 
-// The two-buffer draw list of an order pass's art draws, and the order a clear writes: nothing.
-private val BOTH_DRAW_BUFFERS: IntBuffer = BufferUtils.createIntBuffer(2).put(GL30.GL_COLOR_ATTACHMENT0).put(GL30.GL_COLOR_ATTACHMENT1).flip()
-private val ZERO_ORDER: FloatBuffer = BufferUtils.createFloatBuffer(4).put(0f).put(0f).put(0f).put(0f).flip()
-
 /**
  * Binds [texture] to the given texture unit as a 2D texture.
  *
@@ -644,9 +650,3 @@ private fun applyBlend(blend: PipelineBlend) {
 		}
 	}
 }
-
-/** The vertices one instanced face-fill instance draws: its triangle. */
-private const val FACE_VERTICES = 3
-
-/** The vertices one instanced band or dot instance draws: a quad as two triangles. */
-private const val QUAD_VERTICES = 6

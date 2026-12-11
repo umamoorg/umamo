@@ -10,6 +10,12 @@ import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.PuppetModel
 
 /**
+ * How far a triangle's centroid sits from the centroid across one of its edges, as a share of that edge, for a triangle
+ * near equilateral: 1 / sqrt(3).  A mesh's face dots sit that much closer together than its vertex dots.
+ */
+internal const val TRIANGLE_CENTROID_GAP_SHARE = 0.577f
+
+/**
  * What one overlay mesh's draws need, whichever scene it is drawn in: its per-instance buffers, its first
  * vertex's index in the position store, and its active primitive resolved to local vertex indices (-1 when
  * the domain has no active primitive), and its colors when it is an island, a lattice, or a bone.
@@ -49,12 +55,6 @@ internal class OverlayDrawEntry(
 	val dotSpacing: Float? = null,
 	val faceDotSpacing: Float? = null,
 )
-
-/**
- * How far a triangle's centroid sits from the centroid across one of its edges, as a share of that edge, for a triangle
- * near equilateral: 1 / sqrt(3).  A mesh's face dots sit that much closer together than its vertex dots.
- */
-internal const val TRIANGLE_CENTROID_GAP_SHARE = 0.577f
 
 /**
  * One overlay mesh as the 2D renderer holds it: its value, the resident it draws over, and its draw entry.

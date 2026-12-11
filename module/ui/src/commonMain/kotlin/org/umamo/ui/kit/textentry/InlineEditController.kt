@@ -14,6 +14,13 @@ import androidx.compose.runtime.staticCompositionLocalOf
  */
 
 /**
+ * Supplies the [InlineEditController] a host shares with the inline editors nested under it.  Defaults to
+ * a standalone instance so an editor used without a coordinating host still functions (it falls back to
+ * its own focus-loss commit and to the field's own key handling).
+ */
+val LocalInlineEditController = staticCompositionLocalOf { InlineEditController() }
+
+/**
  * A coordination seam between an inline text editor (a rename field, a focused kit text or number field)
  * and a host that runs its own keyboard dispatch.  A bare text field cannot defend itself here: the editor
  * shell's root key handler previews every keystroke before the focused field sees it, so the shell would
@@ -50,10 +57,3 @@ class InlineEditController {
 	 */
 	var pressLandedOnTextEditor: Boolean = false
 }
-
-/**
- * Supplies the [InlineEditController] a host shares with the inline editors nested under it.  Defaults to
- * a standalone instance so an editor used without a coordinating host still functions (it falls back to
- * its own focus-loss commit and to the field's own key handling).
- */
-val LocalInlineEditController = staticCompositionLocalOf { InlineEditController() }

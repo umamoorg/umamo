@@ -5,6 +5,9 @@ import kotlinx.coroutines.flow.StateFlow
 import org.umamo.reimport.LayerMatch
 import org.umamo.runtime.model.ArtSourceId
 
+/** The open document's published suggestions, or null when none were published (no document, or outside the app). */
+val LocalSourceSuggestions = staticCompositionLocalOf<SourceSuggestionState?> { null }
+
 /**
  * The pixel-scored suggestions the last operation that read a file published for its unresolved
  * bindings, keyed by file and lost layer key: what the Sources space prefers over the ranking it can
@@ -16,6 +19,3 @@ import org.umamo.runtime.model.ArtSourceId
 class SourceSuggestionState(
 	val suggestions: StateFlow<Map<Pair<ArtSourceId, String>, LayerMatch>>,
 )
-
-/** The open document's published suggestions, or null when none were published (no document, or outside the app). */
-val LocalSourceSuggestions = staticCompositionLocalOf<SourceSuggestionState?> { null }

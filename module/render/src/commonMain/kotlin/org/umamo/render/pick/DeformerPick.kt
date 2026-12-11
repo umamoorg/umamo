@@ -13,6 +13,18 @@ import org.umamo.runtime.model.DeformerId
  * A bone is a target on its head and tail, along its kite's lines, and anywhere inside the kite, which is filled.
  */
 
+/** The rank of a hit on a dotted point, ahead of one on a line. */
+private const val POINT_TIER = 0
+
+/** The rank of a hit on a line, ahead of one inside a fill. */
+private const val EDGE_TIER = 1
+
+/** The rank of a hit inside a fill alone. */
+private const val FILL_TIER = 2
+
+/** The corners of one fill triangle. */
+private const val TRIANGLE_CORNERS = 3
+
 /**
  * The deformers whose drawn shape lies under the pointer, best first: one with a dotted point within
  * [pointRadiusPx] of the pointer ranks above one with only a drawn line within [lineRadiusPx], and that above one
@@ -78,18 +90,6 @@ fun deformerHitsAt(
  * @return Map<DeformerId, FloatArray> A two-element [x, z] center per deformer, in the same order.
  */
 fun deformerCenters(points: Map<DeformerId, DeformerPoints>): Map<DeformerId, FloatArray> = points.mapValues { (_, deformerPoints) -> deformerPoints.center }
-
-/** The rank of a hit on a dotted point, ahead of one on a line. */
-private const val POINT_TIER = 0
-
-/** The rank of a hit on a line, ahead of one inside a fill. */
-private const val EDGE_TIER = 1
-
-/** The rank of a hit inside a fill alone. */
-private const val FILL_TIER = 2
-
-/** The corners of one fill triangle. */
-private const val TRIANGLE_CORNERS = 3
 
 /**
  * One deformer under the pointer, with what ranks it.

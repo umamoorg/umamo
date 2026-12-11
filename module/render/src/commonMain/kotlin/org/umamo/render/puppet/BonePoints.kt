@@ -4,6 +4,27 @@ import org.umamo.render.eval.RotationWorld
 import org.umamo.runtime.eval.boneTailLocal
 
 /**
+ * How far along the bone, as a share of its length, the kite is widest, and how far to either side of the axis it
+ * reaches there, as the same share.  The shape of Blender's octahedral bone seen side on.
+ */
+private const val KITE_SHOULDER_SHARE = 0.1f
+
+/** The kite's points: the head, the tail, and the two shoulders, in that order. */
+private const val KITE_POINT_COUNT = 4
+
+/** The kite's dotted points, from the first: the head and the tail. */
+private const val KITE_DOT_COUNT = 2
+
+/** The kite's edges: the head to each shoulder, the tail to each shoulder, and the line across the shoulders. */
+private val KITE_EDGES = intArrayOf(0, 2, 0, 3, 1, 2, 1, 3, 2, 3)
+
+/** The kite's fill: the head's half, then the tail's. */
+private val KITE_TRIANGLES = intArrayOf(0, 2, 3, 2, 1, 3)
+
+/** The edge list of a bone with no length. */
+private val NO_EDGES = IntArray(0)
+
+/**
  * One bone as the current pose draws it: a kite from its head, the rotation's pivot, to its tail, widest a tenth of
  * the way along.  Every point goes through the bone's own transform, so the kite turns, scales, and reflects with the
  * bone, and a bone scaled down to nothing shrinks to nothing.  It draws the same in every role.
@@ -33,27 +54,6 @@ class BonePoints(
 
 	override fun shapeFor(role: DeformerRole): DeformerShape = shape
 }
-
-/**
- * How far along the bone, as a share of its length, the kite is widest, and how far to either side of the axis it
- * reaches there, as the same share.  The shape of Blender's octahedral bone seen side on.
- */
-private const val KITE_SHOULDER_SHARE = 0.1f
-
-/** The kite's points: the head, the tail, and the two shoulders, in that order. */
-private const val KITE_POINT_COUNT = 4
-
-/** The kite's dotted points, from the first: the head and the tail. */
-private const val KITE_DOT_COUNT = 2
-
-/** The kite's edges: the head to each shoulder, the tail to each shoulder, and the line across the shoulders. */
-private val KITE_EDGES = intArrayOf(0, 2, 0, 3, 1, 2, 1, 3, 2, 3)
-
-/** The kite's fill: the head's half, then the tail's. */
-private val KITE_TRIANGLES = intArrayOf(0, 2, 3, 2, 1, 3)
-
-/** The edge list of a bone with no length. */
-private val NO_EDGES = IntArray(0)
 
 /**
  * A bone from its baked world: the kite of a bone of [length], each point put through the rotation's transform and

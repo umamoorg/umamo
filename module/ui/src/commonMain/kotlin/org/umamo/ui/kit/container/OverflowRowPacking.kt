@@ -1,6 +1,12 @@
 package org.umamo.ui.kit.container
 
 /**
+ * Sentinel [OverflowSlotSpec.minWidthPx] and measure bound meaning "no limit" - a slot that is measured at
+ * whatever width it asks for, and collapses whole rather than compressing.
+ */
+internal const val OVERFLOW_WIDTH_UNBOUNDED = Int.MAX_VALUE
+
+/**
  * What one declared slot is, from the packer's point of view.  The composable content is deliberately
  * absent - this file decides geometry only, so it stays a pure function the layout tests can drive
  * without a composition.
@@ -15,12 +21,6 @@ internal enum class OverflowSlotKind {
 	/** A weighted gap that absorbs leftover width; never collapses and never carries spacing. */
 	Flexible,
 }
-
-/**
- * Sentinel [OverflowSlotSpec.minWidthPx] and measure bound meaning "no limit" - a slot that is measured at
- * whatever width it asks for, and collapses whole rather than compressing.
- */
-internal const val OVERFLOW_WIDTH_UNBOUNDED = Int.MAX_VALUE
 
 /**
  * One declared slot, stripped of its content.

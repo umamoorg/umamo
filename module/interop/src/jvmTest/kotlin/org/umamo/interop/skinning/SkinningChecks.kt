@@ -21,6 +21,15 @@ import kotlin.math.roundToInt
  * the segments must therefore agree on.  Each failure is named, so a lift that refuses a chain can say why.
  */
 
+/** How far `24 · weight` may sit from an integer and still count as on the grid. */
+private const val WEIGHT_GRID_TOLERANCE = 1e-4f
+
+/** One unit in the last place of 1f, the slack a pair's weight sum is allowed. */
+const val WEIGHT_SUM_SLACK = 1.1920929e-7f
+
+/** The keyed-delta difference that counts as a real disagreement between copies. */
+private const val DELTA_DISAGREEMENT_PX = 0.5f
+
 /**
  * One reason a chain cannot lift.
  */
@@ -731,12 +740,3 @@ fun sameVertex(left: FloatArray, leftIndex: Int, right: FloatArray, rightIndex: 
  * @return Boolean True on the grid.
  */
 fun isOnWeightGrid(weight: Float): Boolean = abs(weight * 24f - (weight * 24f).roundToInt()) <= WEIGHT_GRID_TOLERANCE
-
-/** How far `24 · weight` may sit from an integer and still count as on the grid. */
-private const val WEIGHT_GRID_TOLERANCE = 1e-4f
-
-/** One unit in the last place of 1f, the slack a pair's weight sum is allowed. */
-const val WEIGHT_SUM_SLACK = 1.1920929e-7f
-
-/** The keyed-delta difference that counts as a real disagreement between copies. */
-private const val DELTA_DISAGREEMENT_PX = 0.5f
