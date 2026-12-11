@@ -34,6 +34,8 @@ import org.umamo.format.uma.puppet.UmaPartBlendShape
 import org.umamo.format.uma.puppet.UmaPartComposite
 import org.umamo.format.uma.puppet.UmaPartForm
 import org.umamo.format.uma.puppet.UmaPuppet
+import org.umamo.format.uma.puppet.UmaSkin
+import org.umamo.format.uma.puppet.UmaSkinInfluence
 import org.umamo.runtime.model.AlphaBlendMode
 import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.BlendShapeBinding
@@ -63,6 +65,7 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationForm
 import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.runtime.model.RuntimeTarget
+import org.umamo.runtime.model.SkinBinding
 import org.umamo.runtime.model.WarpForm
 import org.umamo.runtime.model.WarpLatticeForm
 import org.umamo.runtime.model.valuesFor
@@ -296,8 +299,29 @@ object UmaPuppetExport {
 			geometry = drawable.geometryGrid?.let { grid -> meshGridOf(grid, "$path.geometry") },
 			channels = channelsOf(drawable.channelGrids, path),
 			blendShapes = drawable.blendShapes.mapIndexed { bindingIndex, binding -> meshBlendShapeOf(binding, "$path.blendShapes[$bindingIndex]") }.ifEmpty { null },
+			skin = drawable.skin?.let { binding -> skinOf(binding, "$path.skin") },
 		)
 	}
+
+	/**
+	 * UMA §4.15: a drawable's skin.  A binding with no influences is written as one, so it reads back as a binding.
+	 *
+	 * @param SkinBinding binding The skin.
+	 * @param String      path    The skin's position, for a failure.
+	 * @return UmaSkin The record.
+	 */
+	private fun skinOf(binding: SkinBinding, path: String): UmaSkin =
+		UmaSkin(
+			binding.influences.mapIndexed { influenceIndex, influence ->
+				UmaSkinInfluence(
+					deformer = influence.deformerId.raw,
+					vertices = influence.vertices,
+					weights = influence.weights,
+					restPositions = influence.restPositions,
+					offsets = influence.offsetGrid?.let { grid -> meshGridOf(grid, "$path.influences[$influenceIndex].offsets") },
+				)
+			},
+		)
 
 	/**
 	 * UMA §4.14: one glue affecter.
@@ -344,7 +368,7 @@ object UmaPuppetExport {
 	private fun keysOf(keys: FloatArray, path: String): List<Float> = keys.mapIndexed { keyIndex, key -> finite(key, "$path[$keyIndex]") }
 
 	/**
-	 * UMA §4.11: a drawable's geometry grid.
+	 * UMA §4.11: a grid of position deltas, a drawable's geometry or a skin influence's offsets.
 	 *
 	 * @param KeyformGrid grid The grid.
 	 * @param String      path The grid's position, for a failure.

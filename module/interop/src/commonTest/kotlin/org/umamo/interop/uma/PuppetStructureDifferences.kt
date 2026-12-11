@@ -382,6 +382,20 @@ internal fun puppetStructureDifferences(expected: PuppetModel, actual: PuppetMod
 			grid("$path.geometry", left.geometryGrid, right.geometryGrid) { formPath, leftForm, rightForm -> floats("$formPath.positionDeltas", leftForm.positionDeltas, rightForm.positionDeltas) }
 			channels(path, left.channelGrids, right.channelGrids)
 			blendShapes(path, left.blendShapes, right.blendShapes) { formPath, leftForm: MeshForm, rightForm -> meshForm(formPath, leftForm, rightForm) }
+			val leftSkin = left.skin
+			val rightSkin = right.skin
+
+			if (leftSkin == null || rightSkin == null) {
+				same("$path.skin", leftSkin == null, rightSkin == null)
+			} else {
+				each("$path.skin.influences", leftSkin.influences, rightSkin.influences) { influencePath, leftInfluence, rightInfluence ->
+					same("$influencePath.deformerId", leftInfluence.deformerId, rightInfluence.deformerId)
+					ints("$influencePath.vertices", leftInfluence.vertices, rightInfluence.vertices)
+					floats("$influencePath.weights", leftInfluence.weights, rightInfluence.weights)
+					floats("$influencePath.restPositions", leftInfluence.restPositions, rightInfluence.restPositions)
+					grid("$influencePath.offsets", leftInfluence.offsetGrid, rightInfluence.offsetGrid) { formPath, leftForm, rightForm -> floats("$formPath.positionDeltas", leftForm.positionDeltas, rightForm.positionDeltas) }
+				}
+			}
 		}
 
 		each("glues", expected.glues, actual.glues) { path, left, right ->

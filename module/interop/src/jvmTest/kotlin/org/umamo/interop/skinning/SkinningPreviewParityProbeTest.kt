@@ -165,7 +165,6 @@ class SkinningPreviewParityProbeTest {
 			skipTest("cmo3.probe lists no skinned sample; skipping the evaluator's skinning parity probe")
 		}
 
-		val evaluator = CpuDeformationEvaluator()
 		val report =
 			StringBuilder(
 				"## Skinning chains, the evaluator's skin deform\n\n" +
@@ -190,78 +189,15 @@ class SkinningPreviewParityProbeTest {
 			val lifted = outcomes.map { outcome -> (outcome as LiftOutcome.Lifted).skin }
 			val merged = withChainsMerged(puppet, chains, lifted)
 			val skinProblems = merged.drawables.sumOf { drawable -> drawable.skinProblems().size }
-			val unglued = puppet.copy(glues = emptyList())
 			val poses = probePoses(puppet, drivingKeys(puppet, chains.flatMap { chain -> chain.segmentIds }), RANDOM_POSES, RANDOM_SEED)
-			var compared = 0
-			var overBound = 0
-			var oneBoneBitMismatches = 0
-			var oneSided = 0
-			var worstUlp = 0.0
-			var worstPixels = 0f
+			val parity = skinParityOf(puppet, merged, chains, lifted, poses, PARITY_ULPS)
+			val compared = parity.compared
+			val overBound = parity.overBound
+			val oneBoneBitMismatches = parity.oneBoneBitMismatches
+			val oneSided = parity.oneSided
+			val worstUlp = parity.worstUlp
+			val worstPixels = parity.worstPixels
 			chainCount += chains.size
-
-			for (pose in poses) {
-				val original = evaluator.evaluate(puppet, pose).worldPositions
-				val preWeld = evaluator.evaluate(unglued, pose).worldPositions
-				val skinned = evaluator.evaluate(merged, pose).worldPositions
-
-				for ((chainIndex, chain) in chains.withIndex()) {
-					val skin = lifted[chainIndex]
-					val skinWorld = skinned[mergedDrawableIdOf(chain)]
-					val mergedIndexOf = skin.uids.withIndex().associate { (vertexIndex, uid) -> uid to vertexIndex }
-					// The scale the weld and the blend both round at, as in the test above.
-					val magnitude = FloatArray(skin.vertexCount * 2)
-
-					for (segment in chain.segments) {
-						val positions = preWeld[segment.drawableId] ?: continue
-
-						for ((vertexIndex, uid) in segment.uids.withIndex()) {
-							val mergedIndex = mergedIndexOf.getValue(uid)
-
-							for (axis in 0..1) {
-								magnitude[mergedIndex * 2 + axis] = maxOf(magnitude[mergedIndex * 2 + axis], abs(positions[vertexIndex * 2 + axis]))
-							}
-						}
-					}
-
-					for (segment in chain.segments) {
-						val positions = original[segment.drawableId]
-
-						if ((positions != null) != (skinWorld != null)) {
-							oneSided += segment.uids.size
-
-							continue
-						}
-
-						if (positions == null || skinWorld == null) {
-							continue
-						}
-
-						for ((vertexIndex, uid) in segment.uids.withIndex()) {
-							val mergedIndex = mergedIndexOf.getValue(uid)
-							val onOneBone = skin.slotInfluence[mergedIndex * 2 + 1] < 0
-							compared++
-
-							for (axis in 0..1) {
-								val copy = positions[vertexIndex * 2 + axis]
-								val blended = skinWorld[mergedIndex * 2 + axis]
-								val difference = abs(blended - copy)
-								val ulps = difference / Math.ulp(magnitude[mergedIndex * 2 + axis]).toDouble()
-								worstUlp = maxOf(worstUlp, ulps)
-								worstPixels = maxOf(worstPixels, difference)
-
-								if (ulps > PARITY_ULPS) {
-									overBound++
-								}
-
-								if (onOneBone && blended.toRawBits() != copy.toRawBits()) {
-									oneBoneBitMismatches++
-								}
-							}
-						}
-					}
-				}
-			}
 
 			overallWorstUlp = maxOf(overallWorstUlp, worstUlp)
 			report.append("| ${file.name} | ${chains.size} | ${poses.size} | $compared | ${"%.2f".format(worstUlp)} | $worstPixels | $overBound | $oneBoneBitMismatches | $oneSided | $skinProblems |\n")

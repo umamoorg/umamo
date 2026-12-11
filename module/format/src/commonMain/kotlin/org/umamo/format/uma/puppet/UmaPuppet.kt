@@ -251,6 +251,7 @@ public data class UmaDeformer(
  * @property UmaMeshGrid?       geometry       UMA §4.11: the geometry keyform grid, absent when unkeyed.
  * @property Map?               channels       UMA §4.12: the keyed channels, absent when none.
  * @property List?              blendShapes    UMA §4.13: the blend-shape bindings, absent when none.
+ * @property UmaSkin?           skin           UMA §4.15: the bone weights, absent when the parent alone moves it.
  */
 @Serializable
 public data class UmaDrawable(
@@ -275,4 +276,5 @@ public data class UmaDrawable(
 	val geometry: UmaMeshGrid? = null,
 	val channels: Map<UmaFormChannel, UmaChannelGrid>? = null,
 	val blendShapes: List<UmaMeshBlendShape>? = null,
+	val skin: UmaSkin? = null,
 )

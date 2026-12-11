@@ -174,6 +174,53 @@ class UmaPuppetShapeTest {
 	}
 
 	/**
+	 * A skin's influences are sized by their own members, and the members name vertices of the drawable's mesh in
+	 * ascending order.  What a weight's value is, the format leaves alone.
+	 */
+	@Test
+	fun aSkinIsSizedByItsMembersAndIndexedByTheMesh() {
+		/**
+		 * The three-vertex drawable D carrying [influences].
+		 *
+		 * @param UmaSkinInfluence influences The skin's influences.
+		 * @return UmaPuppet The puppet.
+		 */
+		fun skinned(vararg influences: UmaSkinInfluence): UmaPuppet = withDrawable(UmaDrawable("D", "D", mesh = mesh, skin = UmaSkin(influences.toList())))
+
+		val offsets = UmaMeshGrid(listOf(axis), listOf(UmaMeshCell(listOf(0), FloatArray(4)), UmaMeshCell(listOf(1), FloatArray(4) { 1f })))
+		val sound =
+			skinned(
+				UmaSkinInfluence("B1", intArrayOf(0, 2), floatArrayOf(1f, 0.5f), FloatArray(4), offsets),
+				UmaSkinInfluence("B2", intArrayOf(2), floatArrayOf(0.5f), FloatArray(2)),
+				UmaSkinInfluence("B3", IntArray(0), FloatArray(0), FloatArray(0)),
+			)
+
+		assertNull(UmaPuppetShape.firstProblem(sound), "keyed, unkeyed, and empty influences")
+		assertNull(UmaPuppetShape.firstProblem(skinned()), "a skin with no influences")
+		assertNull(UmaPuppetShape.firstProblem(skinned(UmaSkinInfluence("B1", intArrayOf(0), floatArrayOf(2.5f), FloatArray(2)))), "a weight's value is not the format's to bound")
+
+		assertRefused(withDrawable(UmaDrawable("D", "D", skin = UmaSkin(emptyList()))), "drawables[D].skin weights a drawable that has no mesh")
+		assertRefused(skinned(UmaSkinInfluence("B1", intArrayOf(0, 1), floatArrayOf(1f), FloatArray(4))), "drawables[D].skin.influences[0].weights")
+		assertRefused(skinned(UmaSkinInfluence("B1", intArrayOf(0, 1), floatArrayOf(1f, 1f), FloatArray(2))), "drawables[D].skin.influences[0].restPositions")
+		assertRefused(skinned(UmaSkinInfluence("B1", intArrayOf(0), floatArrayOf(1f), FloatArray(2)), UmaSkinInfluence("B2", intArrayOf(1, 3), floatArrayOf(1f, 1f), FloatArray(4))), "drawables[D].skin.influences[1].vertices[1]")
+		assertRefused(skinned(UmaSkinInfluence("B1", intArrayOf(-1, 0), floatArrayOf(1f, 1f), FloatArray(4))), "drawables[D].skin.influences[0].vertices[0]")
+		assertRefused(skinned(UmaSkinInfluence("B1", intArrayOf(2, 1), floatArrayOf(1f, 1f), FloatArray(4))), "drawables[D].skin.influences[0].vertices[1] is 1, not above the 2 before it")
+		assertRefused(skinned(UmaSkinInfluence("B1", intArrayOf(1, 1), floatArrayOf(1f, 1f), FloatArray(4))), "drawables[D].skin.influences[0].vertices[1] is 1, not above the 1 before it")
+		assertRefused(
+			skinned(UmaSkinInfluence("B1", intArrayOf(0, 1), floatArrayOf(1f, 1f), FloatArray(4), UmaMeshGrid(listOf(axis), listOf(UmaMeshCell(listOf(0), FloatArray(6)))))),
+			"drawables[D].skin.influences[0].offsets.cells[0].positionDeltas",
+		)
+		assertRefused(
+			skinned(UmaSkinInfluence("B1", intArrayOf(0, 1), floatArrayOf(1f, 1f), FloatArray(4), UmaMeshGrid(listOf(axis), listOf(UmaMeshCell(listOf(2), FloatArray(4)))))),
+			"drawables[D].skin.influences[0].offsets.cells[0].coordinate[0]",
+		)
+		assertRefused(
+			skinned(UmaSkinInfluence("B1", intArrayOf(0, 1), floatArrayOf(1f, 1f), FloatArray(4), UmaMeshGrid(listOf(UmaAxis("P0", listOf(1f, 0f))), listOf(UmaMeshCell(listOf(0), FloatArray(4)))))),
+			"drawables[D].skin.influences[0].offsets.axes[0].keys[1]",
+		)
+	}
+
+	/**
 	 * A save refuses a puppet that repeats an identity a reader would refuse, not only a broken shape.
 	 */
 	@Test
@@ -189,6 +236,12 @@ class UmaPuppetShapeTest {
 		assertFailsWith<UmaWriteException>("two drawables with one id") {
 			UmaModel.create(TEST_WRITER).withPuppet(UmaPuppet(drawables = listOf(UmaDrawable("A", "A"), UmaDrawable("A", "Again"))))
 		}
+		val influence = UmaSkinInfluence("Bone", intArrayOf(0), floatArrayOf(0.5f), FloatArray(2))
+		assertFailsWith<UmaWriteException>("two influences of one deformer") {
+			UmaModel.create(TEST_WRITER).withPuppet(UmaPuppet(drawables = listOf(UmaDrawable("A", "A", mesh = mesh, skin = UmaSkin(listOf(influence, UmaSkinInfluence("Bone", intArrayOf(1), floatArrayOf(0.5f), FloatArray(2))))))))
+		}
+		// The premise: the same skin with the second influence on another deformer saves.
+		UmaModel.create(TEST_WRITER).withPuppet(UmaPuppet(drawables = listOf(UmaDrawable("A", "A", mesh = mesh, skin = UmaSkin(listOf(influence, UmaSkinInfluence("Other", intArrayOf(1), floatArrayOf(0.5f), FloatArray(2))))))))
 	}
 
 	/**
@@ -237,5 +290,18 @@ class UmaPuppetShapeTest {
 		val meshJson = """{ "canvasPositions": ${accessor(0, 6, "float32")}, "localPositions": ${accessor(0, 6, "float32")}, "uvs": ${accessor(24, 6, "float32")}, "indices": ${accessor(48, 3, "int32")} }"""
 		val detail = readFailure("""{ "drawables": [ { "id": "D", "name": "D", "mesh": $meshJson } ] }""", buffer)
 		assertTrue(detail.contains("drawables[D].mesh.indices[2] is 3"), detail)
+
+		// The same mesh with sound indices, then a skin's members 0 and 3, its two weights, and its four rest floats.
+		val skinBuffer = ByteArray(92)
+
+		for ((intIndex, value) in listOf(0, 1, 2, 0, 3).withIndex()) {
+			for (byteIndex in 0 until 4) {
+				skinBuffer[48 + intIndex * 4 + byteIndex] = (value shr (8 * byteIndex)).toByte()
+			}
+		}
+
+		val skinJson = """{ "influences": [ { "deformer": "B", "vertices": ${accessor(60, 2, "int32")}, "weights": ${accessor(68, 2, "float32")}, "restPositions": ${accessor(76, 4, "float32")} } ] }"""
+		val skinDetail = readFailure("""{ "drawables": [ { "id": "D", "name": "D", "mesh": $meshJson, "skin": $skinJson } ] }""", skinBuffer)
+		assertTrue(skinDetail.contains("drawables[D].skin.influences[0].vertices[1] is 3"), skinDetail)
 	}
 }
