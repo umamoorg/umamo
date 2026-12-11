@@ -11,6 +11,7 @@ import org.umamo.interop.alphaCompositionOf
 import org.umamo.interop.cmo3.Cmo3TextureFrames
 import org.umamo.interop.cmo3.editableMeshOf
 import org.umamo.interop.colorCompositionOf
+import org.umamo.interop.skinNotExportedNotice
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.storedToArtAffineForTile
@@ -36,6 +37,9 @@ internal class Cmo3DrawableLowering(
 
 	/** Drawables whose canvas mesh or UVs diverged from the imported weld - one aggregated notice. */
 	private val weldDivergedDrawableNames = ArrayList<String>()
+
+	/** Drawables whose skin differs from the baseline's - one aggregated notice, raised after the pass. */
+	private val skinnedDrawables = ArrayList<Drawable>()
 
 	/**
 	 * Lowers each changed drawable's fields onto its graph source.
@@ -173,6 +177,12 @@ internal class Cmo3DrawableLowering(
 							DrawableField.STATICS,
 							DrawableField.BLEND_SHAPES,
 							-> {}
+
+							// Nothing to write: CMO3 has no weights, and the drawable is written as its plain mesh.
+							// Reported once, after the pass.
+							DrawableField.SKIN -> {
+								skinnedDrawables.add(editedDrawable)
+							}
 						}
 					}
 
@@ -196,6 +206,7 @@ internal class Cmo3DrawableLowering(
 		}
 
 		topology.settleTopologyRewrites()
+		skinNotExportedNotice(skinnedDrawables)?.let { notice -> notices.add(notice) }
 	}
 
 	/**

@@ -320,6 +320,14 @@ data class Drawable(
 	 * result; empty when the drawable has none.  (CMO3 keyformMorphTargetSet.)
 	 */
 	val blendShapes: List<BlendShapeBinding<MeshForm>> = emptyList(),
+	/**
+	 * The drawable's bone weights, or null when [parentDeformerId] alone moves it.
+	 *
+	 * A skin adds to the parent and never replaces it: [mesh], [geometryGrid], and [blendShapes] keep describing the
+	 * drawable under its parent, and they move each vertex by the weight its influences leave the parent
+	 * ([SkinBinding.parentWeightAt]).  No Cubism format holds weights, so an export reports a skin it cannot write.
+	 */
+	val skin: SkinBinding? = null,
 )
 
 /**
