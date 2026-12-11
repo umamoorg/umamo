@@ -231,7 +231,7 @@ class Keymap(private val commandIdByChord: Map<KeyChord, String>) {
 
 	/**
 	 * The first chord bound to [commandId], or null if none is: the accelerator a menu row, the palette, and the
-	 * status bar show.  palette.toggle has both primary+KeyP and Space, and shows primary+KeyP, its first.
+	 * status bar show.
 	 *
 	 * @param String commandId The command id to find an accelerator for.
 	 * @return KeyChord? The first bound chord, or null.
@@ -279,7 +279,6 @@ val KEYMAP_PRESET_IDS: List<String> = listOf("default", "cubism", "blender")
  */
 private val DEFAULT_KEYMAP_SPECS: Map<String, String> =
 	presetSpecs(
-		"primary+KeyP" to "palette.toggle",
 		"Space" to "palette.toggle",
 		"Tab" to "mode.toggleEdit",
 		// A literal Control, so macOS gets Ctrl+Tab rather than Cmd+Tab, which the OS takes for switching apps.
@@ -332,6 +331,7 @@ private val DEFAULT_KEYMAP_SPECS: Map<String, String> =
 		"NumpadDecimal" to "view.frameSelected",
 		"shift+KeyA" to "object.add",
 		"shift+KeyD" to "mesh.duplicate",
+		"primary+KeyP" to "object.setParent",
 		"KeyX" to "object.delete",
 		"KeyE" to "mesh.extrude",
 		"KeyM" to "mesh.merge",
@@ -391,6 +391,7 @@ private val CUBISM_KEYMAP_SPECS: Map<String, String> =
 		// Frame Selected joins the Ctrl+0 fit family (Cubism has no numpad-framing convention).
 		"primary+shift+Digit0" to "view.frameSelected",
 		"shift+KeyA" to "object.add",
+		"shift+KeyD" to "mesh.duplicate",
 		"primary+Digit1" to "view.zoomActualSize",
 		"primary+Equals" to "view.zoomIn",
 		"primary+shift+Equals" to "view.zoomInCoarse",
