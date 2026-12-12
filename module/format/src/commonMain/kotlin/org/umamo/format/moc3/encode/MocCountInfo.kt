@@ -3,6 +3,8 @@ package org.umamo.format.moc3.encode
 import org.umamo.format.moc3.io.LittleEndianWriter
 import org.umamo.format.moc3.model.BlendShape
 import org.umamo.format.moc3.model.BlendShapeKeyform
+import org.umamo.format.moc3.model.RotationDeformer
+import org.umamo.format.moc3.model.WarpDeformer
 
 /**
  * Synthesizes the CountInfo block (section 0) from [context]: the per-object-kind counts and the
@@ -116,7 +118,17 @@ internal fun countInfoSection(context: MocLoweringContext): ByteArray {
 			countInfo[7] + countInfo[8] + countInfo[9] + offscreenKeyformTotal
 		}
 
-	if (blendLayout != null || doc.offscreens.isNotEmpty()) {
+	// The color tables are written whenever any keyform carries a color (MocColorLowering), so their
+	// row counts must be too: a 4.2 bake with multiply/screen colors and no blend shapes or offscreens
+	// otherwise ships the tables with zero counts, which the Core's consistency check rejects.
+	val hasColorRows =
+		doc.deformers.any { deformer ->
+			(deformer is WarpDeformer && deformer.keyforms.any { it.multiplyColor != null }) ||
+				(deformer is RotationDeformer && deformer.keyforms.any { it.multiplyColor != null })
+		} ||
+			doc.artMeshes.any { mesh -> mesh.keyforms.any { it.multiplyColor != null } }
+
+	if (blendLayout != null || doc.offscreens.isNotEmpty() || hasColorRows) {
 		putField(23, colorRowTotal)
 		putField(24, colorRowTotal)
 	}

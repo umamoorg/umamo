@@ -71,6 +71,7 @@ class MocLoweringInvariantsTest {
 	 * @param List<RenderOrderGroup>    renderOrderGroups The render-order groups, empty by default.
 	 * @param List<Part>                parts             The parts, one static root by default.
 	 * @param List<ArtMesh>             artMeshes         The art meshes, empty by default.
+	 * @param MocVersion                version           The version to bake, 5.0 by default.
 	 * @return MocDocument The document.
 	 */
 	private fun documentWith(
@@ -79,8 +80,9 @@ class MocLoweringInvariantsTest {
 		renderOrderGroups: List<RenderOrderGroup> = emptyList(),
 		parts: List<Part> = listOf(Part("Part0", -1, 0, floatArrayOf(0f))),
 		artMeshes: List<ArtMesh> = emptyList(),
+		version: MocVersion = MocVersion.V50,
 	) = MocDocument(
-		version = MocVersion.V50,
+		version = version,
 		canvas = CanvasInfo(pixelsPerUnit = 1f, originX = 0f, originY = 0f, width = 10f, height = 10f),
 		parameters = parameters,
 		keyformBindings = keyformBindings,
@@ -191,6 +193,43 @@ class MocLoweringInvariantsTest {
 				lowered.containsKey(section.indexIn(version)),
 				"$producerName ran: ${section.name} is present in the merged map",
 			)
+		}
+	}
+
+	@Test
+	fun colorRowCountsAreWrittenWithTheColorTablesWithoutBlendShapes() {
+		// A 4.2-era rig with multiply/screen colors and neither blend shapes nor offscreens: the color
+		// tables are written, so CountInfo 23/24 must size them.  The corpus has no such file; the official
+		// core rejects one whose counts read zero.
+		for (version in listOf(MocVersion.V42, MocVersion.V50)) {
+			val parameters = listOf(parameter("ParamA", if (version == MocVersion.V50) ParameterType.NORMAL else null))
+			val bindings = mapOf(0 to KeyformBinding(index = 0, axes = listOf(KeyformAxis(0, floatArrayOf(-1f, 1f)))))
+			val triangle = floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f)
+			val tintedMesh =
+				ArtMesh(
+					id = "TintedMesh",
+					textureIndex = 0,
+					constantFlags = 0,
+					parentPartIndex = 0,
+					parentDeformerIndex = -1,
+					vertexUvs = triangle,
+					triangleIndices = shortArrayOf(0, 1, 2),
+					maskDrawableIndices = IntArray(0),
+					keyformBindingIndex = 0,
+					keyforms =
+						listOf(Rgb(1f, 1f, 1f), Rgb(1f, 0.5f, 0.5f)).map { multiply ->
+							ArtMeshKeyform(triangle, opacity = 1f, drawOrder = 500f, multiplyColor = multiply, screenColor = Rgb(0f, 0f, 0f))
+						},
+				)
+			val document = documentWith(bindings, parameters, artMeshes = listOf(tintedMesh), version = version)
+			val lowered = MocLowering.lower(document)
+			val countInfo = intsOf(lowered, Section.COUNT_INFO, version)
+			val multiplyRows = lowered.getValue(Section.COLOR_MULTIPLY_R.indexIn(version)).size / 4
+			val screenRows = lowered.getValue(Section.COLOR_SCREEN_R.indexIn(version)).size / 4
+
+			assertEquals(2, multiplyRows, "$version: one multiply-color row per keyform")
+			assertEquals(multiplyRows, countInfo[23], "$version: CountInfo[23] sizes the multiply-color rows")
+			assertEquals(screenRows, countInfo[24], "$version: CountInfo[24] sizes the screen-color rows")
 		}
 	}
 
