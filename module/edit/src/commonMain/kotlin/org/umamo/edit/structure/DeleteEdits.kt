@@ -10,11 +10,13 @@ import org.umamo.edit.change.PartChange
 import org.umamo.edit.property.rebound
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
+import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.Part
 import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.SkinBinding
 import org.umamo.runtime.model.withDerivedRenderRoot
 
 /*
@@ -136,13 +138,9 @@ fun PuppetModel.withDrawableDeleted(id: DrawableId): PuppetModel {
 }
 
 /**
- * Returns a copy of [this] with the deformer [id] deleted by unwrapping it: its child deformers and the
+ * Returns a copy of [this] with the deformer [id] deleted by unwrapping it: Its child deformers and the
  * drawables it deformed re-home to its own parent (null = an armature root), so removing a transform
  * wrapper never deletes art.  The org tree is untouched, so the render order is unchanged.
- *
- * A re-homed drawable listed in [localPositionsByDrawable] takes that base, already in its new parent's
- * space, so it stays where it rests; every other re-homed drawable, and every child deformer, keeps its
- * numbers and follows the new parent.
  *
  * @param DeformerId id                      The deformer to delete.
  * @param Map        localPositionsByDrawable The bases of the re-homed drawables that keep their place.
@@ -154,12 +152,36 @@ fun PuppetModel.withDeformerDeleted(id: DeformerId, localPositionsByDrawable: Ma
 	val updatedDeformers =
 		deformers.filter { it.id != id }
 			.map { other -> if (other.parent == id) other.reparentedTo(grandParent) else other }
+	val deletedAlone = setOf(id)
+	val deletedAndNewParent = setOfNotNull(id, grandParent)
 	val updatedDrawables =
 		drawables.map { drawable ->
-			if (drawable.parentDeformerId == id) drawable.rebound(grandParent, localPositionsByDrawable[drawable.id]) else drawable
+			if (drawable.parentDeformerId == id) {
+				drawable.rebound(grandParent, localPositionsByDrawable[drawable.id]).withoutInfluencesOf(deletedAndNewParent)
+			} else {
+				drawable.withoutInfluencesOf(deletedAlone)
+			}
 		}
 
 	return copy(deformers = updatedDeformers, drawables = updatedDrawables)
+}
+
+/**
+ * This drawable with its skin's influences of the given deformers dropped: Their weight goes back to the parent,
+ * and a skin left with no influence goes with them.
+ *
+ * @param Set<DeformerId> deformerIds The deformers whose influences are dropped.
+ * @return Drawable The drawable, or this instance when its skin names none of them.
+ */
+private fun Drawable.withoutInfluencesOf(deformerIds: Set<DeformerId>): Drawable {
+	val binding = skin ?: return this
+	val kept = binding.influences.filterNot { influence -> influence.deformerId in deformerIds }
+
+	if (kept.size == binding.influences.size) {
+		return this
+	}
+
+	return copy(skin = if (kept.isEmpty()) null else SkinBinding(kept))
 }
 
 /**

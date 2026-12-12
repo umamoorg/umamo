@@ -21,6 +21,8 @@ import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.SkinBinding
+import org.umamo.runtime.model.SkinInfluence
 import org.umamo.runtime.model.boneId
 import org.umamo.runtime.model.unsuffixed
 import org.umamo.runtime.model.withDerivedRenderRoot
@@ -44,6 +46,7 @@ fun PuppetModel.withDrawableDuplicated(id: DrawableId): Pair<PuppetModel, Drawab
 			id = copyId,
 			name = uniqueDuplicateName(source.name),
 			mesh = duplicatedMesh(mesh),
+			skin = source.skin?.let(::duplicatedSkin),
 			geometryGrid =
 				source.geometryGrid?.let { grid ->
 					KeyformGrid(grid.axes, grid.cells.map { cell -> KeyformCell(cell.coordinate, cell.form) })
@@ -176,6 +179,21 @@ private fun duplicatedMesh(mesh: DrawableMesh): DrawableMesh {
 }
 
 /**
+ * A copy of [skin] with its own rest position arrays and offset cells, as [duplicatedMesh] gives a copy its own
+ * positions, so moving the duplicate never moves the original.  Members and weights stay shared, as a mesh's
+ * uvs and indices do.
+ *
+ * @param SkinBinding skin The skin to copy.
+ * @return SkinBinding The copy.
+ */
+private fun duplicatedSkin(skin: SkinBinding): SkinBinding =
+	SkinBinding(
+		skin.influences.map { influence ->
+			SkinInfluence(influence.deformerId, influence.vertices, influence.weights, influence.restPositions.copyOf(), influence.offsetGrid?.withCellsRewrapped())
+		},
+	)
+
+/**
  * Duplicates every selected meshed drawable, warp, and bone (Object-mode Shift+D) as ONE undo step, keeping the
  * hierarchy among the copies ([withCopiesReparented]), and selects the copies so the caller's following Grab pulls
  * them away under the pointer, Blender-style.
@@ -290,8 +308,8 @@ fun EditorSession.duplicateSelectedBones(): Boolean {
 }
 
 /**
- * This model with the hierarchy among a duplicate's copies kept: a copy whose source's parent deformer was copied too
- * moves under that parent's copy, and every other copy keeps its source's parent.
+ * This model with the hierarchy among a duplicate's copies kept.  A copy whose source's parent deformer was copied as well
+ * moves under that parent's copy and every other copy keeps its source's parent.
  *
  * @param Set<DrawableId> drawableCopyIds The drawable copies.
  * @param Map<DeformerId, DeformerId> deformerCopies Each copied deformer's copy, by source.
@@ -303,8 +321,26 @@ private fun PuppetModel.withCopiesReparented(drawableCopyIds: Set<DrawableId>, d
 	return copy(
 		drawables =
 			drawables.map { drawable ->
+				if (drawable.id !in drawableCopyIds) {
+					return@map drawable
+				}
+
 				val parentCopy = drawable.parentDeformerId?.let { parentId -> deformerCopies[parentId] }
-				if (drawable.id in drawableCopyIds && parentCopy != null) drawable.copy(parentDeformerId = parentCopy) else drawable
+				val binding = drawable.skin
+				val skinCopy =
+					if (binding != null && binding.influences.any { influence -> influence.deformerId in deformerCopies }) {
+						SkinBinding(
+							binding.influences.map { influence ->
+								val deformerCopy = deformerCopies[influence.deformerId]
+
+								if (deformerCopy == null) influence else SkinInfluence(deformerCopy, influence.vertices, influence.weights, influence.restPositions, influence.offsetGrid)
+							},
+						)
+					} else {
+						binding
+					}
+
+				if (parentCopy == null && skinCopy === binding) drawable else drawable.copy(parentDeformerId = parentCopy ?: drawable.parentDeformerId, skin = skinCopy)
 			},
 		deformers =
 			deformers.map { deformer ->

@@ -543,8 +543,9 @@ object ArtworkReloadPlanner {
 			val artUvs = applyAffine(mesh.uvs, storedToArt)
 
 			// A fresh quad is born on the canvas, which is its base's space only for a drawable with no deformer;
-			// under one, the quad is kept and its coordinates carried like any authored mesh.
-			if (quadsCoverTheTile && drawable.parentDeformerId == null && mesh.isUntouchedBirthQuad(artUvs, tile.width, tile.height, oldLeft, oldTop)) {
+			// under one, the quad is kept and its coordinates carried like any authored mesh.  So is a skinned
+			// quad: its weights and rest positions are of the four vertices it has.
+			if (quadsCoverTheTile && drawable.parentDeformerId == null && drawable.skin == null && mesh.isUntouchedBirthQuad(artUvs, tile.width, tile.height, oldLeft, oldTop)) {
 				val reborn = SourceArtImport.birthMeshFor(layer, options.alphaThreshold, options.birthMeshMargin) ?: continue
 				meshes[drawable.id] = reborn
 
