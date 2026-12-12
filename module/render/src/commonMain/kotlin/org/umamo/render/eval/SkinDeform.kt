@@ -91,17 +91,26 @@ internal fun skinDeformInputs(
  *
  * @param Drawable drawable The drawable.
  * @param DrawableMesh mesh Its mesh.
- * @param DrawableDeformInputs inputs Its per-pose inputs.
+ * @param List<WeightedCell>? ownCorners The active corners of the drawable's own grid, read only where the parent
+ *   keeps weight.
+ * @param DeformerWorld? parentWorld The baked parent transform, or null for a drawable with no parent.
+ * @param MeshBlendState? blend The pose's resolved blend-shape state, or null.
  * @param SkinDeformInputs skinInputs Its skin's per-pose inputs.
  * @return FloatArray World positions (interleaved x,y).
- * @pre [inputs] produces geometry at the pose ([DrawableDeformInputs.producesGeometry]).
+ * @pre The drawable produces geometry at the pose ([DrawableDeformInputs.producesGeometry]).
  */
-internal fun deformSkinnedMeshWorld(drawable: Drawable, mesh: DrawableMesh, inputs: DrawableDeformInputs, skinInputs: SkinDeformInputs): FloatArray {
+internal fun deformSkinnedMeshWorld(
+	drawable: Drawable,
+	mesh: DrawableMesh,
+	ownCorners: List<WeightedCell>?,
+	parentWorld: DeformerWorld?,
+	blend: MeshBlendState?,
+	skinInputs: SkinDeformInputs,
+): FloatArray {
 	val binding = skinInputs.binding
-	val ownCorners = inputs.corners
 	val parentPositions =
 		if (skinInputs.parentKeepsWeight && ownCorners != null) {
-			deformMeshWorldFromCorners(drawable.geometryGrid, mesh.localPositions, ownCorners, inputs.parentWorld, inputs.blend)
+			deformMeshWorldFromCorners(drawable.geometryGrid, mesh.localPositions, ownCorners, parentWorld, blend)
 		} else {
 			null
 		}

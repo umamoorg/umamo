@@ -64,10 +64,12 @@ private const val MINIMUM_DRAWN_OPACITY = 0.5f / 255f
  * The keyform morph + deformer cascade run in the vertex shader; the CPU only prepares the cheap per-pose
  * data.  Glue (seam-welding vertex pairs across two meshes) is a two-pass GPU step: pass 1
  * transform-feedback-deforms every glue-involved mesh into one shared position store, pass 2 renders the
- * visible glue meshes welding own + partner positions read from that store.  Non-glue meshes render in a
- * single deform pass.  Draws in Cubism render order with per-drawable opacity, blend, and masks.
+ * visible glue meshes welding own + partner positions read from that store.  A skinned mesh draws from the
+ * same store, its region filled with its positions under its parent and its influences, summed by weight.
+ * Every other mesh renders in a single deform pass.  Draws in Cubism render order with per-drawable
+ * opacity, blend, and masks.
  *
- * This class holds NO GL - every GPU operation goes through [device], and every decision (glue layout,
+ * This class holds NO GL - every GPU operation goes through [device], and every decision (the store's layout,
  * pose resolution, model diff) is a backend-neutral call into `org.umamo.render.puppet`.  A second
  * backend is therefore a second [RenderDevice], not a second renderer.  It runs on the render thread; the
  * host makes [device]'s context current there.
@@ -77,7 +79,7 @@ private const val MINIMUM_DRAWN_OPACITY = 0.5f / 255f
  *  - [SideTargetPool]: the mask coverage, destination snapshot, and composite layer targets, at the
  *    one capacity they share.
  *  - [DrawableResidency]: the drawables resident on the GPU, their reconcile after an edit, the
- *    per-pose state stamped onto them, and the glue store they weld through.
+ *    per-pose state stamped onto them, and the position store glued and skinned meshes draw from.
  *  - [ArtResidency]: the atlas pages and the source artwork those drawables sample.
  *  - [RenderPlanEncoder]: a pose's render plan recorded as passes - the draws, the mask coverage, and
  *    the layer composites.
@@ -169,7 +171,7 @@ class PuppetRenderer(
 	// The mask coverage, destination snapshot, and composite layer targets, at their one shared capacity.
 	private val sideTargets = SideTargetPool(device)
 
-	// The drawables resident on the GPU, their per-pose stamps, and the glue store they weld through.
+	// The drawables resident on the GPU, their per-pose stamps, and the position store some draw from.
 	private val residency = DrawableResidency(device)
 
 	// The atlas pages and source artwork those drawables sample.
@@ -252,7 +254,7 @@ class PuppetRenderer(
 	internal var compositeBoundsScissorEnabled = true
 
 	/**
-	 * Creates the pipelines, uploads the atlas page(s), lays out the shared glue store, and uploads each
+	 * Creates the pipelines, uploads the atlas page(s), lays out the shared position store, and uploads each
 	 * drawable's static data.  Must run with the device's context current.
 	 */
 	fun initGl() {
@@ -351,7 +353,7 @@ class PuppetRenderer(
 		// currentModel (not the construction-time model) so a deformer reparent / reorder re-evaluates here.
 		val inputs = preparePose(currentModel, parameters, channelOverrides, formOverrides)
 		lastPoseInputs = inputs // publish for on-demand picking (CPU deform re-run at click time)
-		residency.glueStoreStale = true // the pose moved: pass 1 must re-deform the shared store next render
+		residency.positionStoreStale = true // the pose moved: the next render must rewrite the shared store
 		overlayResidency.storeStale = true
 		// Resolve first, in backend-neutral terms; then apply onto the resident drawables and upload.
 		val resolved =
@@ -537,9 +539,9 @@ class PuppetRenderer(
 			return ModelUpdateKind.Structural
 		}
 
-		// The two pose-derived things that read positions: pass 1 deforms the mesh buffers into the glue
+		// The two pose-derived things that read positions: the mesh buffers are deformed into the position
 		// store, and the composite scissors walk each resident's rest bounds.
-		residency.glueStoreStale = true
+		residency.positionStoreStale = true
 		compositeAcceleration =
 			planCompositeAcceleration(
 				plan = currentPlan,
@@ -762,9 +764,17 @@ class PuppetRenderer(
 		drawEditDirect: Boolean = false,
 	) {
 		sideTargets.ensure(viewportWidth, viewportHeight)
+		// Positions the CPU supplies upload between frames, so a skinned mesh's go in before this one begins:
+		// the puppet's store first, since the overlay's takes the positions that fill keeps.
+		residency.fillSkinnedPositions(currentModel)
+
+		if (overlay != null) {
+			overlayResidency.fillSkinnedPositions()
+		}
+
 		val frame = device.beginFrame()
 
-		planEncoder.encodeGlueCapture(frame)
+		planEncoder.encodeStoreCapture(frame)
 
 		if (overlay != null) {
 			overlayEncoder.encodeCapture(frame)

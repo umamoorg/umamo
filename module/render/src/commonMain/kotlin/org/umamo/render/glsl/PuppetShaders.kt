@@ -31,10 +31,11 @@ internal fun puppetVertexShader(dialect: GlslDialect): String =
 		"}\n"
 
 /**
- * The glue pass-2 vertex shader: welds against pass-1's shared positions, then projects.
+ * The vertex shader of a draw from the position store: reads the vertex's own position there, welds it
+ * toward its glue partner's, then projects.
  *
- * Positions are NOT deformed here - pass 1 already wrote them to the shared position buffer (world
- * space, post-Y-flip).  The weld matches the CPU `applyGluesResolved`.
+ * Positions are NOT deformed here - the store already holds them (world space, post-Y-flip), written by
+ * pass 1 or, for a skinned mesh, by its skin's fill.  The weld matches the CPU `applyGluesResolved`.
  *
  * @param GlslDialect dialect The target flavor.
  * @return String The ready-to-compile source.
@@ -43,14 +44,14 @@ internal fun puppetVertexShader(dialect: GlslDialect): String =
  *   2D texture indexed `(i % width, i / width)`.  The parameter is accepted here so the seam exists, not
  *   because ES works today.
  */
-internal fun glueVertexShader(dialect: GlslDialect): String =
+internal fun puppetStoreVertexShader(dialect: GlslDialect): String =
 	glslHeader(dialect) +
 		"layout(location = 1) in vec2 inUv;\n" +
 		"layout(location = 2) in int inPartnerIndex;\n" + // partner vertex's global index, or own when not glued
 		"layout(location = 3) in int inGlueIndex;\n" + // which glue (for its per-pose intensity), or -1
 		"layout(location = 4) in float inWeldWeight;\n" + // this vertex's weld weight (0 when not glued)
 		"uniform vec4 worldToNdc;\n" +
-		"uniform samplerBuffer positionBuffer;\n" + // RG = pass-1 deformed world positions, by global index
+		"uniform samplerBuffer positionBuffer;\n" + // RG = the pose's deformed world positions, by global index
 		"uniform int baseOffset;\n" + // this mesh's base index in positionBuffer
 		"uniform float glueIntensity[$MAX_GLUES];\n" +
 		"out vec2 vUv;\n" +

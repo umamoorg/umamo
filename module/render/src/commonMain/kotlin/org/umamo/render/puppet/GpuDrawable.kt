@@ -4,6 +4,7 @@ import org.umamo.render.device.GpuMesh
 import org.umamo.render.device.GpuTexture
 import org.umamo.render.eval.DeformerWorld
 import org.umamo.render.eval.MeshBlendState
+import org.umamo.render.eval.SkinDeformInputs
 import org.umamo.runtime.eval.WeightedCell
 import org.umamo.runtime.model.AlphaBlendMode
 import org.umamo.runtime.model.BlendMode
@@ -14,9 +15,9 @@ import org.umamo.runtime.model.MeshDeltaForm
 
 /**
  * A drawable resident on the GPU.  Static residency (mesh, delta texture, optional warp control-point
- * texture, atlas) plus the per-pose state setPose stamps onto it.  [isGlueMesh] meshes are deformed in
- * pass 1 (even index-less anchors, whose positions are weld partners) and rendered via the glue pipeline
- * in pass 2.
+ * texture, atlas) plus the per-pose state setPose stamps onto it.  A mesh with a [storeFill] has its
+ * positions written into the position store each pose (even an index-less anchor's, which are weld
+ * partners) and is drawn from there, welding as it goes.
  */
 internal class GpuDrawable(
 	val id: DrawableId,
@@ -46,8 +47,10 @@ internal class GpuDrawable(
 	var culling: Boolean,
 	var maskIds: List<DrawableId>,
 	var invertMask: Boolean,
-	val isGlueMesh: Boolean,
-	val glueBaseOffset: Int,
+	/** What writes the drawable's region of the position store, or null when it deforms in its own draw. */
+	val storeFill: StoreFill?,
+	/** The drawable's first vertex index in the position store; 0 without a [storeFill]. */
+	val storeBaseOffset: Int,
 	/** The static blend-shape column assignment in [deltaTexture] (empty when binding-free). */
 	val blendLayout: BlendColumnLayout,
 	/**
@@ -68,6 +71,10 @@ internal class GpuDrawable(
 	 */
 	fun activeTexture(): GpuTexture? = layerTexture ?: atlasTexture
 
+	/** Whether the drawable is drawn from the position store, not deformed in its own draw. */
+	val drawsFromStore: Boolean
+		get() = storeFill != null
+
 	var corners: List<WeightedCell>? = null
 	var parentWorld: DeformerWorld? = null
 	var opacity: Float = 1f
@@ -77,6 +84,16 @@ internal class GpuDrawable(
 
 	/** The pose's resolved blend-shape state; null for binding-free drawables. */
 	var blend: MeshBlendState? = null
+
+	/** The pose's inputs for the drawable's skin; null for a drawable with none. */
+	var skin: SkinDeformInputs? = null
+
+	/**
+	 * The world positions the drawable's skin last put in the position store (interleaved x,y), which the
+	 * mesh overlay's store takes too; null until a pose has filled them.  They are the shown pose's only
+	 * while the drawable is [visible].
+	 */
+	var skinnedPositions: FloatArray? = null
 
 	/**
 	 * Whether this drawable's blend is a 5.3 extended blend (not fixed-function-expressible), so it

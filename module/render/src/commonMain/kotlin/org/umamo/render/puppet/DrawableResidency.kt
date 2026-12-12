@@ -7,6 +7,7 @@ import org.umamo.render.device.RenderDevice
 import org.umamo.render.device.TextureFilter
 import org.umamo.render.eval.PoseParameters
 import org.umamo.render.eval.WarpWorld
+import org.umamo.render.eval.deformSkinnedMeshWorld
 import org.umamo.render.glsl.MAX_GLUES
 import org.umamo.runtime.eval.cellsByLinearIndex
 import org.umamo.runtime.model.Deformer
@@ -20,14 +21,15 @@ import org.umamo.runtime.model.PuppetModel
  * The drawables resident on the GPU: what is uploaded, what an edit re-uploads or frees, and the
  * per-pose state stamped onto each resident.
  *
- * It applies decisions made elsewhere and makes none of its own: [planGlueLayout] says what welds to
- * what, [diffModel] says which reconcile tier an edit falls into, and [resolvePose] says what poses.
- * This class turns each into device calls and keeps the residents they produce.
+ * It applies decisions made elsewhere and makes none of its own: [planPositionStoreLayout] says which meshes
+ * draw from the position store and what welds to what, [diffModel] says which reconcile tier an edit falls
+ * into, and [resolvePose] says what poses.  This class turns each into device calls and keeps the residents
+ * they produce.
  *
- * Glue state lives here rather than in an owner of its own because it follows residency's two
- * lifecycles: the layout, the store, the glue mesh list, and the partner map follow every upload and
- * reconcile (an edit that moves a weld re-plans the layout, and every upload takes its entry in it), and
- * the intensities and the stale flag move with each pose.
+ * The position store's state lives here rather than in an owner of its own because it follows residency's
+ * two lifecycles: the layout, the store, the lists of the meshes in it, and the partner map follow every
+ * upload and reconcile (an edit that moves a weld or a region re-plans the layout, and every upload takes
+ * its entry in it), and the intensities, the skinned positions, and the stale flag move with each pose.
  *
  * The atlas page a drawable samples is looked up through a function handed in per call, never held:
  * the art textures are owned elsewhere and re-stamped onto the residents this class builds.
@@ -52,8 +54,12 @@ internal class DrawableResidency(
 	var renderableById: Map<DrawableId, Boolean> = emptyMap()
 		private set
 
-	/** The resident glue meshes, which pass 1 deforms into [positionStore]. */
-	var glueDeformList: List<GpuDrawable> = emptyList()
+	/** The residents pass 1 deforms into [positionStore] ([StoreFill.Deform]). */
+	var capturedResidents: List<GpuDrawable> = emptyList()
+		private set
+
+	/** The residents whose skin fills their region of [positionStore] ([StoreFill.Skin]). */
+	var skinnedResidents: List<GpuDrawable> = emptyList()
 		private set
 
 	/**
@@ -64,30 +70,30 @@ internal class DrawableResidency(
 	var gluePartnersById: Map<DrawableId, List<DrawableId>> = emptyMap()
 		private set
 
-	/** The shared pass-1 deformed-position store; null while the glue layout places no glue mesh. */
+	/** The shared deformed-position store; null while the layout places no mesh in it. */
 	var positionStore: DeformedPositionStore? = null
 		private set
 
 	// The store's vertex capacity: it grows when a layout outgrows it and stays when a layout shrinks.
 	private var positionStoreCapacity = 0
 
-	/** The glue layout the residents were uploaded with: each glue mesh's weld attributes and store region. */
-	var glueLayout: GlueLayout = GlueLayout.EMPTY
+	/** The layout the residents were uploaded with: each store mesh's region, fill, and weld attributes. */
+	var storeLayout: PositionStoreLayout = PositionStoreLayout.EMPTY
 		private set
 
 	/** Per-glue weld intensity by glue index, refilled in place by each pose's resolve. */
 	val glueIntensities: FloatArray = FloatArray(MAX_GLUES) { 1f }
 
 	/**
-	 * Whether [positionStore] is behind the pose.  Pass 1 only needs to re-deform the shared store when
-	 * the pose changed; on a static pose its contents are unchanged.  Set by a pose, by a positions-only
-	 * model push, and by a store the layout outgrew; cleared by the render that captures.  Gating here
-	 * also confines the write→read barrier to pose-change frames.
+	 * Whether [positionStore] is behind the pose.  The store only needs writing when the pose changed; on a
+	 * static pose its contents are unchanged.  Set by a pose, by a positions-only model push, and by a store
+	 * the layout outgrew; cleared by the render that fills and captures.  Gating here also confines the
+	 * write→read barrier to pose-change frames.
 	 */
-	var glueStoreStale: Boolean = true
+	var positionStoreStale: Boolean = true
 
 	/**
-	 * Lays out the shared glue store and uploads each drawable's static data.  Must run with the device's
+	 * Lays out the position store and uploads each drawable's static data.  Must run with the device's
 	 * context current.
 	 *
 	 * @param PuppetModel     model             The model to upload.
@@ -98,9 +104,9 @@ internal class DrawableResidency(
 	fun uploadAll(model: PuppetModel, defaultParameters: List<Parameter>, atlasTextureOf: (Drawable) -> GpuTexture?) {
 		val warpDeformerIds = model.deformers.filterIsInstance<Deformer.Warp>().map { it.id }.toSet()
 
-		// Glue addressing is planned in commonMain; the device holds the store and the interleaved attrs.
-		glueLayout = planGlueLayout(model)
-		fitGlueStore(glueLayout.globalVertexCount)
+		// The store's addressing is planned in commonMain; the device holds the store and the interleaved attrs.
+		storeLayout = planPositionStoreLayout(model)
+		fitPositionStore(storeLayout.globalVertexCount)
 
 		val uploaded = ArrayList<GpuDrawable>()
 
@@ -108,7 +114,7 @@ internal class DrawableResidency(
 			val gpuDrawable =
 				uploadDrawable(
 					drawable = drawable,
-					glueLayout = glueLayout,
+					storeLayout = storeLayout,
 					warpDeformerIds = warpDeformerIds,
 					defaultParameters = defaultParameters,
 					atlasTextureOf = atlasTextureOf,
@@ -117,15 +123,16 @@ internal class DrawableResidency(
 		}
 
 		residents = uploaded.associateBy { it.id }
-		glueDeformList = uploaded.filter { it.isGlueMesh }
+		capturedResidents = uploaded.filter { resident -> resident.storeFill == StoreFill.Deform }
+		skinnedResidents = uploaded.filter { resident -> resident.storeFill == StoreFill.Skin }
 		renderableById = residents.mapValues { (_, resident) -> resident.indexCount > 0 }
 		rebuildGluePartners(model)
 	}
 
 	/**
 	 * Reconciles residency with the current model after an edit, applying a backend-neutral [diffModel]'s
-	 * tiers as device calls.  After any reconcile the residents, glue state included, are what [uploadAll]
-	 * of [newModel] would produce.
+	 * tiers as device calls.  After any reconcile the residents, the position store's state included, are
+	 * what [uploadAll] of [newModel] would produce.
 	 *
 	 * @param PuppetModel residentModel  The model the residents currently reflect.  Blend-shape deltas
 	 *   uploaded here are baked against ITS parameter defaults, not [newModel]'s.
@@ -137,12 +144,12 @@ internal class DrawableResidency(
 	fun reconcile(residentModel: PuppetModel, newModel: PuppetModel, atlasTextureOf: (Drawable) -> GpuTexture?) {
 		val warpDeformerIds = newModel.deformers.filterIsInstance<Deformer.Warp>().map { it.id }.toSet()
 		val diff = diffModel(residentModel, newModel, residents.mapValues { (_, resident) -> resident.vertexCount })
-		val previousLayout = glueLayout
-		val layout = if (glueLayoutFits(previousLayout, newModel)) previousLayout else planGlueLayout(newModel)
+		val previousLayout = storeLayout
+		val layout = if (positionStoreLayoutFits(previousLayout, newModel)) previousLayout else planPositionStoreLayout(newModel)
 		val replanned = layout !== previousLayout
 
 		if (replanned) {
-			fitGlueStore(layout.globalVertexCount)
+			fitPositionStore(layout.globalVertexCount)
 		}
 
 		val reconciled = LinkedHashMap<DrawableId, GpuDrawable>()
@@ -152,7 +159,7 @@ internal class DrawableResidency(
 				is DrawableAction.Upload -> {
 					uploadDrawable(
 						action.drawable,
-						glueLayout = layout,
+						storeLayout = layout,
 						warpDeformerIds = warpDeformerIds,
 						defaultParameters = residentModel.parameters,
 						atlasTextureOf = atlasTextureOf,
@@ -163,7 +170,7 @@ internal class DrawableResidency(
 					residents[action.drawableId]?.let { deleteDrawable(it) }
 					uploadDrawable(
 						action.drawable,
-						glueLayout = layout,
+						storeLayout = layout,
 						warpDeformerIds = warpDeformerIds,
 						defaultParameters = residentModel.parameters,
 						atlasTextureOf = atlasTextureOf,
@@ -173,13 +180,13 @@ internal class DrawableResidency(
 				is DrawableAction.Keep -> {
 					val existing = residents[action.drawableId] ?: continue
 
-					if (replanned && glueEntryChanged(previousLayout, layout, action.drawableId)) {
-						// A mesh's weld attributes and store region are fixed at upload, so a moved entry
-						// re-uploads the mesh whole.
+					if (replanned && storeEntryChanged(previousLayout, layout, action.drawableId)) {
+						// A mesh's weld attributes, store region, and fill are fixed at upload, so a moved entry
+						// re-uploads the mesh whole.  A drawable that gained or lost its skin lands here.
 						deleteDrawable(existing)
 						uploadDrawable(
 							action.drawable,
-							glueLayout = layout,
+							storeLayout = layout,
 							warpDeformerIds = warpDeformerIds,
 							defaultParameters = residentModel.parameters,
 							atlasTextureOf = atlasTextureOf,
@@ -215,10 +222,11 @@ internal class DrawableResidency(
 		}
 
 		residents = reconciled
-		glueDeformList = reconciled.values.filter { it.isGlueMesh }
+		capturedResidents = reconciled.values.filter { resident -> resident.storeFill == StoreFill.Deform }
+		skinnedResidents = reconciled.values.filter { resident -> resident.storeFill == StoreFill.Skin }
 		renderableById = reconciled.mapValues { (_, resident) -> resident.indexCount > 0 }
 		rebuildGluePartners(newModel)
-		glueLayout = layout
+		storeLayout = layout
 	}
 
 	/**
@@ -250,13 +258,52 @@ internal class DrawableResidency(
 			gpuDrawable.multiplyColor = posedDrawable.multiplyColor
 			gpuDrawable.screenColor = posedDrawable.screenColor
 			gpuDrawable.blend = posedDrawable.blend
+			gpuDrawable.skin = posedDrawable.skin
 			gpuDrawable.visible = true
 		}
 	}
 
 	/**
-	 * Frees every resident drawable's device objects and the glue store, and empties the residency.  Must
-	 * run with the device's context current.
+	 * Writes each posed skinned resident's blended world positions into its region of the position store,
+	 * when the store is behind the pose, and keeps them on the resident for the mesh overlay's store.  The
+	 * capture that follows in the frame writes the other regions and clears the stale flag.
+	 *
+	 * The positions upload between frames, so this runs before the frame begins.  Must run with the device's
+	 * context current once anything skinned is resident.
+	 *
+	 * @param PuppetModel model The model the residents reflect, for each skinned drawable's mesh and keyforms.
+	 */
+	fun fillSkinnedPositions(model: PuppetModel) {
+		val store = positionStore ?: return
+
+		if (!positionStoreStale || skinnedResidents.isEmpty()) {
+			return
+		}
+
+		for (drawable in model.drawables) {
+			if (drawable.skin == null) {
+				continue
+			}
+
+			val resident = residents[drawable.id] ?: continue
+			val skinInputs = resident.skin
+			val mesh = drawable.mesh
+
+			// A resident uploaded since the last pose carries no pose yet, and one the pose hides keeps an
+			// earlier pose's inputs: neither has positions to write.
+			if (resident.storeFill != StoreFill.Skin || !resident.visible || skinInputs == null || mesh == null || mesh.vertexCount != resident.vertexCount) {
+				continue
+			}
+
+			val positions = deformSkinnedMeshWorld(drawable, mesh, resident.corners, resident.parentWorld, resident.blend, skinInputs)
+			resident.skinnedPositions = positions
+			device.updateDeformedPositions(store, resident.storeBaseOffset, positions)
+		}
+	}
+
+	/**
+	 * Frees every resident drawable's device objects and the position store, and empties the residency.
+	 * Must run with the device's context current.
 	 */
 	fun dispose() {
 		for (gpuDrawable in residents.values) {
@@ -266,20 +313,21 @@ internal class DrawableResidency(
 		positionStore?.let { store -> device.destroyDeformedPositionStore(store) }
 		positionStore = null
 		positionStoreCapacity = 0
-		glueLayout = GlueLayout.EMPTY
+		storeLayout = PositionStoreLayout.EMPTY
 		residents = emptyMap()
-		glueDeformList = emptyList()
+		capturedResidents = emptyList()
+		skinnedResidents = emptyList()
 		renderableById = emptyMap()
 	}
 
 	/**
 	 * Uploads one drawable's static GPU data and returns its resident [GpuDrawable], or null when it draws
-	 * nothing (no mesh, no keyforms, empty geometry, or a triangle-less non-glue mesh).  Shared by
-	 * [uploadAll] and the structural reconcile in [reconcile]; must run with the device's context current.
+	 * nothing (no mesh, empty geometry, or a triangle-less mesh no glue names).  Shared by [uploadAll] and
+	 * the structural reconcile in [reconcile]; must run with the device's context current.
 	 *
 	 * @param Drawable              drawable          The model drawable.
-	 * @param GlueLayout            glueLayout        The glue layout; the drawable's entry in it, if any, gives
-	 *   its weld attributes and its base index in the shared store.
+	 * @param PositionStoreLayout   storeLayout       The position store's layout; the drawable's entry in it,
+	 *   if any, gives its weld attributes, its fill, and its base index in the store.
 	 * @param Set<DeformerId>       warpDeformerIds   The model's warp deformers.
 	 * @param List<Parameter>       defaultParameters The parameters whose defaults blend-shape deltas are
 	 *   baked against.
@@ -288,7 +336,7 @@ internal class DrawableResidency(
 	 */
 	private fun uploadDrawable(
 		drawable: Drawable,
-		glueLayout: GlueLayout,
+		storeLayout: PositionStoreLayout,
 		warpDeformerIds: Set<DeformerId>,
 		defaultParameters: List<Parameter>,
 		atlasTextureOf: (Drawable) -> GpuTexture?,
@@ -303,11 +351,11 @@ internal class DrawableResidency(
 			return null
 		}
 
-		val glueAttributes = glueLayout.attributesById[drawable.id]
-		val isGlue = glueAttributes != null
+		val weldAttributes = storeLayout.attributesById[drawable.id]
+		val storeFill = storeLayout.fillById[drawable.id]
 
-		if (!isGlue && mesh.indices.isEmpty()) {
-			return null // a non-glue mesh with no triangles draws nothing and is no weld partner
+		if (storeFill == null && mesh.indices.isEmpty()) {
+			return null // a mesh outside the store with no triangles draws nothing and is no weld partner
 		}
 
 		val cellCount = keyformCellCount(grid)
@@ -327,7 +375,7 @@ internal class DrawableResidency(
 		val deltaTexture =
 			device.createFloatTexture(cellCount + blendLayout.blendColumnCount, vertexCount, TextureFilter.Nearest, texels)
 		// The shader's base is the keyform-space mesh the deltas are measured from; the canvas mesh is never drawn.
-		val gpuMesh = device.createMesh(MeshSpec(mesh.localPositions, mesh.uvs, mesh.indices, glueAttributes))
+		val gpuMesh = device.createMesh(MeshSpec(mesh.localPositions, mesh.uvs, mesh.indices, weldAttributes))
 		// A warp-parented drawable needs a control-point texture a pose re-specifies.  Created as a
 		// 1x1 placeholder here so updateFloatTexture always has a handle to overwrite.
 		val cpTexture =
@@ -351,8 +399,8 @@ internal class DrawableResidency(
 			culling = drawable.culling,
 			maskIds = drawable.maskedBy,
 			invertMask = drawable.invertMask,
-			isGlueMesh = isGlue,
-			glueBaseOffset = glueLayout.baseOffsetById[drawable.id] ?: 0,
+			storeFill = storeFill,
+			storeBaseOffset = storeLayout.baseOffsetById[drawable.id] ?: 0,
 			blendLayout = blendLayout,
 			boundsBase = mesh.localPositions,
 			boundsCells = cells,
@@ -373,14 +421,13 @@ internal class DrawableResidency(
 	}
 
 	/**
-	 * Fits the shared glue store to a layout's vertex count: frees it when no glue mesh is placed, replaces
-	 * it with a larger one when the layout outgrows it (the new store is behind every pose, so it is
-	 * marked stale), and otherwise keeps it, larger than needed.  Must run with the device's context
-	 * current.
+	 * Fits the position store to a layout's vertex count: frees it when no mesh is placed, replaces it with
+	 * a larger one when the layout outgrows it (the new store is behind every pose, so it is marked stale),
+	 * and otherwise keeps it, larger than needed.  Must run with the device's context current.
 	 *
-	 * @param Int vertexCount The layout's total glue vertex count.
+	 * @param Int vertexCount The layout's total vertex count.
 	 */
-	private fun fitGlueStore(vertexCount: Int) {
+	private fun fitPositionStore(vertexCount: Int) {
 		if (vertexCount == 0) {
 			positionStore?.let { store -> device.destroyDeformedPositionStore(store) }
 			positionStore = null
@@ -393,7 +440,7 @@ internal class DrawableResidency(
 			positionStore?.let { store -> device.destroyDeformedPositionStore(store) }
 			positionStore = device.createDeformedPositionStore(vertexCount)
 			positionStoreCapacity = vertexCount
-			glueStoreStale = true
+			positionStoreStale = true
 		}
 	}
 
@@ -412,7 +459,7 @@ internal class DrawableResidency(
 		val partners = HashMap<DrawableId, MutableList<DrawableId>>()
 
 		for ((glueIndex, glue) in fromModel.glues.withIndex()) {
-			// Glues past MAX_GLUES render unwelded (resolvePose / planGlueLayout skip them by the same
+			// Glues past MAX_GLUES render unwelded (resolvePose / planPositionStoreLayout skip them by the same
 			// index), so their partners move nothing - don't union those extents into the bounds.
 			if (glueIndex >= MAX_GLUES) {
 				break
