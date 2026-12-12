@@ -81,7 +81,7 @@ internal class OverlayFrame(
  * the renderer read off the pose and uploaded, and the 2D scene's direct Edit cage from the positions its
  * value holds.
  *
- * The capture mirrors the glue capture: its own pass outside any render pass, once per frame whose store
+ * The capture mirrors the puppet store's: its own pass outside any render pass, once per frame whose store
  * is stale, followed by a barrier.  The draws go domain-major, so each domain binds its pipeline once
  * rather than once per mesh and the actives land on top of every batch; an islands overlay
  * ([drawIslands]) and a deformer overlay ([drawDeformers]) order their draws by stacking instead.
@@ -104,6 +104,8 @@ internal class MeshOverlayEncoder(
 	 * Records the overlay capture when the store is behind the positions, and nothing otherwise.
 	 *
 	 * @param FrameEncoder frame The frame being recorded.
+	 * @pre The skinned entries' regions are already filled ([MeshOverlayResidency.fillSkinnedPositions]): this
+	 *   clears the store's stale flag for the whole store.
 	 */
 	fun encodeCapture(frame: FrameEncoder) {
 		val store = overlayResidency.store ?: return
@@ -115,27 +117,41 @@ internal class MeshOverlayEncoder(
 			return
 		}
 
-		val capture = frame.beginDeformCapturePass(pipelines.capture, store)
+		// A skinned entry's region was filled before the frame began, so an overlay of skinned meshes alone
+		// has nothing to capture or to order a read after.
+		if (overlayResidency.entries.any { entry -> isCaptured(entry.gpuDrawable) }) {
+			val capture = frame.beginDeformCapturePass(pipelines.capture, store)
 
-		for (entry in overlayResidency.entries) {
-			val gpuDrawable = entry.gpuDrawable
+			for (entry in overlayResidency.entries) {
+				val gpuDrawable = entry.gpuDrawable
 
-			if (!gpuDrawable.visible) {
-				continue
+				if (!isCaptured(gpuDrawable)) {
+					continue
+				}
+
+				fillDeform(deformScratch, gpuDrawable)
+				texturesScratch.atlas = null
+				texturesScratch.maskCoverage = null
+				texturesScratch.deltaTexture = gpuDrawable.deltaTexture
+				texturesScratch.warpControlPoints = gpuDrawable.cpTexture
+				capture.captureDeformedPositions(gpuDrawable.mesh, deformScratch, texturesScratch, entry.baseOffset, gpuDrawable.vertexCount)
 			}
 
-			fillDeform(deformScratch, gpuDrawable)
-			texturesScratch.atlas = null
-			texturesScratch.maskCoverage = null
-			texturesScratch.deltaTexture = gpuDrawable.deltaTexture
-			texturesScratch.warpControlPoints = gpuDrawable.cpTexture
-			capture.captureDeformedPositions(gpuDrawable.mesh, deformScratch, texturesScratch, entry.baseOffset, gpuDrawable.vertexCount)
+			capture.end()
+			frame.barrier(store)
 		}
 
-		capture.end()
-		frame.barrier(store)
 		overlayResidency.storeStale = false
 	}
+
+	/**
+	 * Whether the overlay capture deforms a resident this pose: one the pose shows whose deform is its own, not
+	 * its skin's.
+	 *
+	 * @param GpuDrawable gpuDrawable The resident an overlay mesh draws over.
+	 * @return Boolean True when the capture writes its region.
+	 */
+	private fun isCaptured(gpuDrawable: GpuDrawable): Boolean = gpuDrawable.visible && gpuDrawable.storeFill != StoreFill.Skin
 
 	/**
 	 * Records the 2D overlay draws into the open pass over the finished art, per the frame's overlay value

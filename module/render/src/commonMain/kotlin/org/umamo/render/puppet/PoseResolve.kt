@@ -6,6 +6,7 @@ import org.umamo.render.eval.PoseDeformInputs
 import org.umamo.render.eval.RenderPlanComposite
 import org.umamo.render.eval.RenderPlanDrawable
 import org.umamo.render.eval.RenderPlanNode
+import org.umamo.render.eval.SkinDeformInputs
 import org.umamo.render.eval.flattenRenderPlan
 import org.umamo.render.eval.paintOrder
 import org.umamo.render.eval.renderPlan
@@ -22,6 +23,8 @@ import org.umamo.runtime.model.RenderGroup
  * @property List          corners     The active keyform-grid corners and their blend weights.
  * @property DeformerWorld parentWorld The baked parent-deformer transform, or null for a direct mesh.
  * @property Float         opacity     The pose-blended opacity.
+ * @property SkinDeformInputs? skin    The same inputs for each influence of the drawable's skin, or null for a
+ *   drawable with none.
  */
 internal class PosedDrawable(
 	val drawableId: DrawableId,
@@ -31,6 +34,7 @@ internal class PosedDrawable(
 	val multiplyColor: ColorRgb = ColorRgb.MultiplyIdentity,
 	val screenColor: ColorRgb = ColorRgb.ScreenIdentity,
 	val blend: MeshBlendState? = null,
+	val skin: SkinDeformInputs? = null,
 )
 
 /**
@@ -105,6 +109,7 @@ internal fun resolvePose(
 				drawableInputs.multiplyColor,
 				drawableInputs.screenColor,
 				drawableInputs.blend,
+				drawableInputs.skin,
 			)
 		drawOrderById[drawableInputs.drawableId] = drawableInputs.drawOrder
 	}

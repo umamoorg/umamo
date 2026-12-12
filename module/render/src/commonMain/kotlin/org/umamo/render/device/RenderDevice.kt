@@ -78,7 +78,8 @@ public interface RenderDevice {
 	/**
 	 * Uploads a mesh's static residency.
 	 *
-	 * @param MeshSpec spec The mesh's rest geometry and, for a glue mesh, its weld attributes.
+	 * @param MeshSpec spec The mesh's rest geometry and, for a mesh drawn from the position store, its weld
+	 *   attributes.
 	 * @return GpuMesh The resident mesh.
 	 */
 	fun createMesh(spec: MeshSpec): GpuMesh
@@ -108,9 +109,10 @@ public interface RenderDevice {
 	fun createRenderTarget(spec: RenderTargetSpec): RenderTarget
 
 	/**
-	 * Allocates a deformed-position store of [vertexCapacity] vertices: the glue store pass 1 fills, the
-	 * 2D mesh overlay's, or a UV scene's, which [updateDeformedPositions] fills directly.  Sized by its
-	 * caller and freed by [destroyDeformedPositionStore].
+	 * Allocates a deformed-position store of [vertexCapacity] vertices: the puppet's or the 2D mesh overlay's,
+	 * which pass 1 fills with [updateDeformedPositions] writing the skinned meshes' regions, or a UV scene's,
+	 * which [updateDeformedPositions] fills whole.  Sized by its caller and freed by
+	 * [destroyDeformedPositionStore].
 	 *
 	 * @param Int vertexCapacity The total vertex count the store must hold.
 	 * @return DeformedPositionStore The store.
@@ -155,7 +157,8 @@ public interface RenderDevice {
 
 	/**
 	 * Writes [positions] (x then y per vertex) into [store] from vertex [vertexOffset] on: the direct fill
-	 * a UV scene's overlay uses, where nothing deforms and every vertex already sits where it is shown.  A
+	 * for positions the CPU already has.  A UV scene's overlay uses it, where nothing deforms and every vertex
+	 * sits where it is shown, and so does a skinned mesh, whose positions are a sum over its deformers.  A
 	 * resource operation between frames, like [updateMeshPositions]; a draw in a later frame reads it.
 	 *
 	 * @param DeformedPositionStore store The store to write.
@@ -391,7 +394,7 @@ public interface FrameEncoder {
 	fun beginRenderPass(spec: RenderPassSpec): RenderPassEncoder
 
 	/**
-	 * Begins the deform-capture pass (glue pass 1).
+	 * Begins the deform-capture pass (pass 1).
 	 *
 	 * @param DeformCapturePipeline pipeline The capture pipeline.
 	 * @param DeformedPositionStore store    Where the deformed positions land.
@@ -542,16 +545,16 @@ public interface RenderPassEncoder {
 	fun drawPuppetMesh(mesh: GpuMesh, deform: DeformUniforms, fragment: FragmentUniforms, textures: DrawTextures)
 
 	/**
-	 * Draws one glue art mesh, welding against pass-1's positions.
+	 * Draws one art mesh from the position store, welding it against its glue partners' positions there.
 	 *
 	 * @param GpuMesh                mesh             The mesh.
-	 * @param DeformedPositionStore  store            The shared pass-1 positions.
+	 * @param DeformedPositionStore  store            The puppet's position store, already written for the pose.
 	 * @param Int                    baseVertexOffset This mesh's first vertex index in the store.
 	 * @param FloatArray             glueIntensities  Per-glue weld intensity, by glue index.
 	 * @param FragmentUniforms       fragment         Its appearance (marshal, do not retain).
 	 * @param DrawTextures           textures         The textures it samples.
 	 */
-	fun drawGlueMesh(
+	fun drawPuppetMeshFromStore(
 		mesh: GpuMesh,
 		store: DeformedPositionStore,
 		baseVertexOffset: Int,
@@ -602,7 +605,8 @@ public interface RenderPassEncoder {
 	 * Draws the mesh overlay's face fills of one mesh: every triangle in [buffers] as one instance,
 	 * positions fetched from [store].  There is no active fill (the active face fills as selected), so a
 	 * fill draw is never an active draw.  The bound pipeline must be [PipelinePurpose.OverlayFaceFill] -
-	 * never a glue pipeline, whose encoder latches the glue store on the position unit.
+	 * never a [PipelinePurpose.PuppetStoreDraw] pipeline, whose encoder latches the puppet's store on the
+	 * position unit.
 	 *
 	 * @param OverlayMeshBuffers buffers The mesh's resident overlay buffers.
 	 * @param DeformedPositionStore store The overlay's deformed positions.

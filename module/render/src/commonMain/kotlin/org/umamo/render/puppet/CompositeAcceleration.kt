@@ -94,7 +94,16 @@ internal fun planCompositeAcceleration(
 			if (gpuDrawable == null || corners == null || !gpuDrawable.visible) {
 				null
 			} else {
-				deformedWorldBounds(gpuDrawable.boundsBase, gpuDrawable.boundsCells, corners, gpuDrawable.parentWorld, gpuDrawable.blend)
+				val skinInputs = gpuDrawable.skin
+				// A skinned drawable's parent places only the vertices that leave it weight.
+				val parentBounds =
+					if (skinInputs == null || skinInputs.parentKeepsWeight) {
+						deformedWorldBounds(gpuDrawable.boundsBase, gpuDrawable.boundsCells, corners, gpuDrawable.parentWorld, gpuDrawable.blend)
+					} else {
+						null
+					}
+
+				if (skinInputs == null) parentBounds else skinnedWorldBounds(skinInputs, parentBounds)
 			}
 		ownBoundsById[id] = bounds
 

@@ -242,8 +242,8 @@ internal class GrowingPositionStore(
 
 /**
  * The mesh overlay's device objects and what they reflect: the overlay store the capture writes, and one
- * buffer set per overlay mesh.  Render thread only; [apply] is a self-contained resource operation that
- * runs between frames, never inside one.
+ * buffer set per overlay mesh.  Render thread only; [apply] and [fillSkinnedPositions] are self-contained
+ * resource operations that run between frames, never inside one.
  *
  * What costs what, by design: a preview push costs nothing here (the store is re-captured, the buffers
  * stand); a selection change costs one flag upload per mesh whose flag arrays changed by IDENTITY and
@@ -264,7 +264,7 @@ internal class MeshOverlayResidency(
 
 	/**
 	 * Whether the store is behind the positions: set by a pose, by a model push of either kind, and by an
-	 * apply that moved or added a placement; cleared by the capture.
+	 * apply that moved or added a placement; cleared by the capture, which follows the skinned meshes' fill.
 	 */
 	var storeStale: Boolean = true
 
@@ -348,6 +348,32 @@ internal class MeshOverlayResidency(
 		}
 
 		applied = overlay
+	}
+
+	/**
+	 * Writes each posed skinned mesh's positions into its region of the overlay store, when the store is behind
+	 * the positions: the ones its resident's skin last put in the puppet's store.  A skinned mesh's deform is a
+	 * sum the capture cannot run, so the capture that follows in the frame leaves these regions alone.
+	 *
+	 * @pre The puppet's own store is filled for the pose ([DrawableResidency.fillSkinnedPositions]).
+	 */
+	fun fillSkinnedPositions() {
+		val store = positionStore.store ?: return
+
+		if (!storeStale) {
+			return
+		}
+
+		for (entry in entries) {
+			val resident = entry.gpuDrawable
+			val positions = resident.skinnedPositions
+
+			if (resident.storeFill != StoreFill.Skin || !resident.visible || positions == null) {
+				continue
+			}
+
+			device.updateDeformedPositions(store, entry.baseOffset, positions)
+		}
 	}
 
 	/** Frees every buffer set and the store.  Must run with the device's context current. */

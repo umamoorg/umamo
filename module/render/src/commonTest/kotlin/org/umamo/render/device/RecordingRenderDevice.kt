@@ -206,17 +206,19 @@ internal sealed interface RecordedDraw {
 }
 
 /**
- * One art-mesh draw, deforming or glue, with the values its uniform structs held at call time.
+ * One art-mesh draw, deforming or from the position store, with the values its uniform structs held at call time.
  *
  * The renderer refills one instance of each uniform struct per draw, so every value here is copied out
  * when the draw is issued, as a backend marshals it.
  *
  * @property RenderPipelineSpec pipeline          The pipeline bound.
  * @property RecordedMesh       mesh              The mesh drawn.
- * @property Boolean            isGlue            True for a glue draw, false for a deforming one.
+ * @property Boolean            fromStore         True for a draw from the position store, false for a deforming one.
+ * @property RecordedStore?     store             The store drawn from, or null for a deforming draw.
+ * @property Int                storeVertexOffset The mesh's first vertex in the store; 0 for a deforming draw.
  * @property RecordedTexture?   art               The art texture sampled, or null for a flat color draw.
  * @property RecordedTexture?   maskCoverage      The clip mask's coverage, or null when unmasked.
- * @property RecordedTexture?   deltaTexture      The morph delta table, or null for a glue draw.
+ * @property RecordedTexture?   deltaTexture      The morph delta table, or null for a draw from the store.
  * @property RecordedTexture?   warpControlPoints The parent warp's control points, or null.
  * @property Int                screenTexWidth    The screen-space divisor's width set on the pass.
  * @property Int                screenTexHeight   The screen-space divisor's height set on the pass.
@@ -227,8 +229,8 @@ internal sealed interface RecordedDraw {
  * @property Float              highlight         How far the fragment tints toward the highlight color.
  * @property List<Float>        highlightColor    The highlight color, as red, green, and blue.
  * @property List<Float>        uvAffine          The six-float texture coordinate affine.
- * @property Int                cornerCount       The active keyform corners; 0 for a glue draw.
- * @property Int                parentType        0 direct, 1 rotation, 2 warp; 0 for a glue draw.
+ * @property Int                cornerCount       The active keyform corners; 0 for a draw from the store.
+ * @property Int                parentType        0 direct, 1 rotation, 2 warp; 0 for a draw from the store.
  * @property List<Float>        glueIntensities   The per-glue weld intensities; empty for a deforming draw.
  * @property Int                drawOrder         The back-to-front index the draw's covering fragments write into
  *   the pass's draw-order target; 0 for a draw that writes none.
@@ -238,7 +240,7 @@ internal sealed interface RecordedDraw {
 internal class RecordedMeshDraw(
 	override val pipeline: RenderPipelineSpec,
 	val mesh: RecordedMesh,
-	val isGlue: Boolean,
+	val fromStore: Boolean,
 	val art: RecordedTexture?,
 	val maskCoverage: RecordedTexture?,
 	val deltaTexture: RecordedTexture?,
@@ -257,6 +259,8 @@ internal class RecordedMeshDraw(
 	val glueIntensities: List<Float>,
 	val drawOrder: Int = 0,
 	val orderOpacity: Float = 1f,
+	val store: RecordedStore? = null,
+	val storeVertexOffset: Int = 0,
 ) : RecordedDraw
 
 /**
@@ -388,7 +392,7 @@ internal class StoreDestroyed(
 ) : ResourceEvent
 
 /**
- * Positions were written into a deformed-position store directly (a UV scene's overlay).
+ * Positions were written into a deformed-position store directly (a UV scene's overlay, or a skinned mesh).
  *
  * @property RecordedStore store The store written.
  * @property Int vertexOffset The first vertex written.
@@ -994,7 +998,7 @@ internal class RecordingRenderDevice(private val maxTextureEdge: Int = RECORDED_
 				RecordedMeshDraw(
 					pipeline = pipeline,
 					mesh = liveMesh(mesh, "drawPuppetMesh"),
-					isGlue = false,
+					fromStore = false,
 					art = sampledTexture(textures.atlas, pass, "drawPuppetMesh"),
 					maskCoverage = sampledTexture(textures.maskCoverage, pass, "drawPuppetMesh"),
 					deltaTexture = sampledTexture(textures.deltaTexture, pass, "drawPuppetMesh"),
@@ -1017,7 +1021,7 @@ internal class RecordingRenderDevice(private val maxTextureEdge: Int = RECORDED_
 			)
 		}
 
-		override fun drawGlueMesh(
+		override fun drawPuppetMeshFromStore(
 			mesh: GpuMesh,
 			store: DeformedPositionStore,
 			baseVertexOffset: Int,
@@ -1025,15 +1029,20 @@ internal class RecordingRenderDevice(private val maxTextureEdge: Int = RECORDED_
 			fragment: FragmentUniforms,
 			textures: DrawTextures,
 		) {
-			val pipeline = pipelineFor(PipelinePurpose.PuppetGlueDraw, "drawGlueMesh")
-			liveStore(store, "drawGlueMesh")
+			val pipeline = pipelineFor(PipelinePurpose.PuppetStoreDraw, "drawPuppetMeshFromStore")
+			val recordedStore = liveStore(store, "drawPuppetMeshFromStore")
+			val drawn = liveMesh(mesh, "drawPuppetMeshFromStore")
+			check(baseVertexOffset >= 0 && baseVertexOffset + drawn.spec.restPositions.size / 2 <= recordedStore.vertexCapacity) {
+				"drawPuppetMeshFromStore: ${drawn.spec.restPositions.size / 2} vertices at $baseVertexOffset overrun a store of ${recordedStore.vertexCapacity}"
+			}
+			checkNotNull(drawn.spec.glueAttributes) { "drawPuppetMeshFromStore on mesh #${drawn.serial}, which was uploaded with no weld attributes" }
 			pass.draws.add(
 				RecordedMeshDraw(
 					pipeline = pipeline,
-					mesh = liveMesh(mesh, "drawGlueMesh"),
-					isGlue = true,
-					art = sampledTexture(textures.atlas, pass, "drawGlueMesh"),
-					maskCoverage = sampledTexture(textures.maskCoverage, pass, "drawGlueMesh"),
+					mesh = drawn,
+					fromStore = true,
+					art = sampledTexture(textures.atlas, pass, "drawPuppetMeshFromStore"),
+					maskCoverage = sampledTexture(textures.maskCoverage, pass, "drawPuppetMeshFromStore"),
 					deltaTexture = null,
 					warpControlPoints = null,
 					screenTexWidth = screenTexWidth,
@@ -1050,6 +1059,8 @@ internal class RecordingRenderDevice(private val maxTextureEdge: Int = RECORDED_
 					glueIntensities = glueIntensities.toList(),
 					drawOrder = fragment.drawOrder,
 					orderOpacity = fragment.orderOpacity,
+					store = recordedStore,
+					storeVertexOffset = baseVertexOffset,
 				),
 			)
 		}
