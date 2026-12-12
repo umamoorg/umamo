@@ -29,7 +29,8 @@ import kotlin.test.assertTrue
  * Pins the batch mesh folds against the per-drawable ones they replace in the commits and the modal drive:
  * the same model content as folding entry by entry, every untouched drawable shared, the same instance back
  * on every no-op (which is how a session tells a no-op commit from an edit), and only the first drawable of
- * a duplicated id touched, as the per-drawable fold's first-match lookup does.
+ * a duplicated id touched, as the per-drawable fold's first-match lookup does.  A rest shape that carries a
+ * skin's member rests moves them with the mesh.
  */
 class MeshArrayEditsTest {
 	private val first = DrawableId("first")

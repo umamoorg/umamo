@@ -889,7 +889,7 @@ private fun flattenGroups(tree: List<ParameterNode>): List<ParameterNode.Group> 
  * Bit-exact equality helpers.  Two independent imports of the same graph produce bit-identical
  * floats, so raw-bits comparison never yields a false diff there - while an edit that flips only a
  * sign bit (0.0 vs -0.0) still surfaces.  Every helper takes the `===` fast path first (a keyform helper
- * only when the two drawables share one base, since one grid over a moved base is moved keyforms): the
+ * only when the two keyed sets share one base, since one grid over a moved base is moved keyforms): the
  * common call compares a model against itself or against structurally shared sub-objects.
  */
 

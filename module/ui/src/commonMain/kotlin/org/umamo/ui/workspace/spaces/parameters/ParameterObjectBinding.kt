@@ -20,7 +20,8 @@ import org.umamo.runtime.model.PuppetModel
  * parameter affects an object when it is an axis of a keyform grid that deforms it.  Because a drawable is
  * usually deformed by its parent deformer chain rather than keyed directly, the EFFECTIVE set unions the
  * object's own axes with every ancestor deformer's axes (and, for a part, its member drawables' effective
- * sets).  Compose-free so it can be unit-tested; every axis references one parameter by KeyformAxis.parameterId.
+ * sets; for a skinned drawable, also the deformers its skin weights it to).  Compose-free so it can be
+ * unit-tested; every axis references one parameter by KeyformAxis.parameterId.
  */
 
 /**

@@ -138,9 +138,11 @@ fun PuppetModel.withDrawableDeleted(id: DrawableId): PuppetModel {
 }
 
 /**
- * Returns a copy of [this] with the deformer [id] deleted by unwrapping it: Its child deformers and the
+ * Returns a copy of [this] with the deformer [id] deleted by unwrapping it: its child deformers and the
  * drawables it deformed re-home to its own parent (null = an armature root), so removing a transform
  * wrapper never deletes art.  The org tree is untouched, so the render order is unchanged.
+ *
+ * A skinned drawable loses its influence of the deformer, its weight going back to the drawable's parent.
  *
  * @param DeformerId id                      The deformer to delete.
  * @param Map        localPositionsByDrawable The bases of the re-homed drawables that keep their place.

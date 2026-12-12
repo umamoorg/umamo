@@ -11,7 +11,7 @@ package org.umamo.render.glsl
 /**
  * The live-render vertex shader: deforms via [DEFORM_GLSL]'s `deformWorld`, then projects.
  *
- * The deform body is shared with the glue pass-1 capture shader and the GPU-vs-CPU validation test, so
+ * The deform body is shared with the pass-1 capture shader and the GPU-vs-CPU validation test, so
  * all three exercise identical math rather than three hand-kept copies.
  *
  * @param GlslDialect dialect The target flavor.

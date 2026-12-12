@@ -63,7 +63,8 @@ internal class DrawableWorldGeometry(
 	 *
 	 * @param FloatArray transformedWorld The reshaped world positions.
 	 * @param Set<Int> indices The vertices the transform touched (the whole mesh for an object transform).
-	 * @return MeshRestPositions The new canvas mesh and base (fresh arrays).
+	 * @return MeshRestPositions The new canvas mesh and base (fresh arrays) and, under a skin, where each
+	 *   influence's members now rest.
 	 */
 	fun worldToRest(transformedWorld: FloatArray, indices: Set<Int> = allIndices): MeshRestPositions {
 		val skinned = skin
@@ -180,15 +181,17 @@ internal class InfluenceWorldGeometry(
  * Captures [drawableId] in every space at [pose].
  *
  * Null when the drawable carries no mesh, or when it has no world mapping at all - which happens when an
- * ancestor is hidden.  A caller sweeping a selection should SKIP a null rather than abort, so one hidden
- * drawable does not block a gesture over the others - and should sweep through [captureDrawableWorlds],
- * since this builds a resolver, and so bakes the drawable's deformer chain, per call.
+ * ancestor is hidden, or, for a skinned drawable, when the pose hides a deformer that holds its members.  A
+ * caller sweeping a selection should SKIP a null rather than abort, so one hidden drawable does not block a
+ * gesture over the others - and should sweep through [captureDrawableWorlds], since this builds a resolver, and
+ * so bakes the drawable's deformer chain, per call.
  *
  * @param PuppetModel model The document model.
  * @param Pose pose The parameter values to capture at.
  * @param DrawableId drawableId The drawable to capture.
  * @param DeformerFormOverrides forms Forms standing in for deformers' grid blends at the pose; empty for none.
- * @return DrawableWorldGeometry? The capture, or null when the drawable has no mesh or no mapping.
+ * @return DrawableWorldGeometry? The capture, or null when the drawable has no mesh, no mapping, or, under a skin,
+ *   no world positions at the pose.
  */
 internal fun captureDrawableWorld(
 	model: PuppetModel,
@@ -207,7 +210,7 @@ internal fun captureDrawableWorld(
  * @param Iterable<DrawableId> drawableIds The drawables to capture.
  * @param DeformerFormOverrides forms Forms standing in for deformers' grid blends at the pose; empty for none.
  * @return List<DrawableWorldGeometry> The captures in request order, without the drawables that have
- *   no mesh or no mapping.
+ *   no mesh, no mapping, or, under a skin, no world positions at the pose.
  */
 internal fun captureDrawableWorlds(
 	model: PuppetModel,
@@ -223,11 +226,13 @@ internal fun captureDrawableWorlds(
 
 /**
  * The capture itself, over a resolver the caller built: the stored rest arrays, the mapping, the posed local
- * shape (the base itself when the pose leaves the grid), and that shape through the chain.
+ * shape (the base itself when the pose leaves the grid), and that shape through the chain; under a skin, also each
+ * influence's members and the blended world the viewport draws.
  *
  * @param DrawableSpaceResolver resolver The (model, pose) the capture reads.
  * @param DrawableId drawableId The drawable to capture.
- * @return DrawableWorldGeometry? The capture, or null when the drawable has no mesh or no mapping.
+ * @return DrawableWorldGeometry? The capture, or null when the drawable has no mesh, no mapping, or, under a skin,
+ *   no world positions at the pose.
  */
 private fun captureThrough(resolver: DrawableSpaceResolver, drawableId: DrawableId): DrawableWorldGeometry? {
 	val drawable = resolver.drawable(drawableId) ?: return null

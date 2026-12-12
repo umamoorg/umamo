@@ -22,6 +22,8 @@ import kotlin.math.min
  * parent deformer, then the Y negation - and takes the true AABB of the deformed vertices.  A cheap
  * analytic lattice bound was tried and abandoned: a warp deformer's out-of-lattice extrapolation is
  * piecewise and does not decompose into a conservative closed form, so it undersized at the extremes.
+ * A skinned drawable's bound is the union of its parts' bounds ([skinnedWorldBounds]), which can exceed the
+ * drawn mesh but never falls short of it.
  *
  * The per-vertex walk is allocation-free (a running min/max plus a 2-float transform scratch) and the
  * cells map is precomputed once at upload, so it costs only the composited drawables' vertices per

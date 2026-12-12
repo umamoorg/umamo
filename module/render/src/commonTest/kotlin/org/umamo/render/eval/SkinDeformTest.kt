@@ -34,7 +34,7 @@ import kotlin.test.assertTrue
 /**
  * Pins a skinned drawable's deform: each vertex is its position under its parent and under each influence, blended
  * by weight.  The reference for a position under one deformer is a plain drawable parented to that deformer, which
- * the evaluator already places, so every expectation here is built from results this change did not touch.
+ * the evaluator places without any skin code, so those expectations do not depend on what is under test.
  */
 class SkinDeformTest {
 	private val evaluator = CpuDeformationEvaluator()

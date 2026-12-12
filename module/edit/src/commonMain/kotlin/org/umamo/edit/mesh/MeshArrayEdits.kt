@@ -9,9 +9,10 @@ import org.umamo.runtime.model.PuppetModel
 
 /*
  * Mesh array edits: the copy-on-write folds that replace a drawable's rest shape (the canvas mesh plus the
- * keyform-space base) or its texture coordinates, one drawable or many in one pass, and the session commits
- * that record a finished modal gesture over them as ONE undo step.  Copy-on-write at the mesh leaf: a new
- * DrawableMesh shares every array it did not change, so a prior snapshot's arrays are never mutated.
+ * keyform-space base, and under a skin where each influence's members rest) or its texture coordinates, one
+ * drawable or many in one pass, and the session commits that record a finished modal gesture over them as ONE
+ * undo step.  Copy-on-write at the mesh leaf: a new DrawableMesh shares every array it did not change, so a
+ * prior snapshot's arrays are never mutated.
  */
 
 /**

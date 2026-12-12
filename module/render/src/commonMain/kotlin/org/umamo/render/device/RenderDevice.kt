@@ -110,9 +110,9 @@ public interface RenderDevice {
 
 	/**
 	 * Allocates a deformed-position store of [vertexCapacity] vertices: the puppet's or the 2D mesh overlay's,
-	 * which pass 1 fills with [updateDeformedPositions] writing the skinned meshes' regions, or a UV scene's,
-	 * which [updateDeformedPositions] fills whole.  Sized by its caller and freed by
-	 * [destroyDeformedPositionStore].
+	 * where pass 1 captures the meshes that deform on their own and [updateDeformedPositions] writes the regions
+	 * the CPU supplies, or a UV scene's, which [updateDeformedPositions] fills whole.  Sized by its caller and
+	 * freed by [destroyDeformedPositionStore].
 	 *
 	 * @param Int vertexCapacity The total vertex count the store must hold.
 	 * @return DeformedPositionStore The store.

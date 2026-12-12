@@ -54,7 +54,7 @@ internal class CompositeAcceleration(
  * @param Boolean                            boundsScissorEnabled Whether layer work is confined to bounds.
  * @return CompositeAcceleration The pose's acceleration state.
  * @pre The residents carry THIS pose's stamps: the bounds are read from each resident's corners, parent
- *   transform, and blend state, so this runs after the pose is applied to them.
+ *   transform, blend state, and skin inputs, so this runs after the pose is applied to them.
  */
 internal fun planCompositeAcceleration(
 	plan: List<RenderPlanNode>,

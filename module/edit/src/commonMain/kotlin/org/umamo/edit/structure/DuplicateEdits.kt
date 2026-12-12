@@ -308,8 +308,9 @@ fun EditorSession.duplicateSelectedBones(): Boolean {
 }
 
 /**
- * This model with the hierarchy among a duplicate's copies kept.  A copy whose source's parent deformer was copied as well
- * moves under that parent's copy and every other copy keeps its source's parent.
+ * This model with the hierarchy among a duplicate's copies kept.  A copy whose source's parent deformer was copied as
+ * well moves under that parent's copy, and every other copy keeps its source's parent.  A drawable copy's skin
+ * likewise moves each influence of a copied deformer to that deformer's copy.
  *
  * @param Set<DrawableId> drawableCopyIds The drawable copies.
  * @param Map<DeformerId, DeformerId> deformerCopies Each copied deformer's copy, by source.

@@ -35,11 +35,13 @@ import kotlin.test.assertTrue
 
 /**
  * Pins what the structural edits do to a skin: deleting a deformer drops its influence, so its weight goes back
- * to the parent; a duplicate keeps its source's skin, pointed at the copies of whichever of its deformers were
- * copied with it; and deleting a parameter collapses each influence's offsets as it collapses a drawable's
- * keyforms, leaving no axis that names the parameter.
+ * to the parent, and so does setting a drawable's parent to a deformer it is weighted to; a duplicate keeps its
+ * source's skin, pointed at the copies of whichever of its deformers were copied with it; and deleting a
+ * parameter collapses each influence's offsets as it collapses a drawable's keyforms, leaving no axis that names
+ * the parameter.
  *
- * The fixture is one triangle weighted to bones A and B, under bone P, which sits under A.
+ * The fixture is one triangle weighted to bones A and B, at the root unless a test puts it under bone P, which
+ * sits under A.
  */
 class SkinStructureEditsTest {
 	private val paramA = ParameterId("A")
