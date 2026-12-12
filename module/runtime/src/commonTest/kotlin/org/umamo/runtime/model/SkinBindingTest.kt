@@ -3,6 +3,7 @@ package org.umamo.runtime.model
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -157,6 +158,53 @@ class SkinBindingTest {
 		assertSame(original.weights, copy.weights)
 		assertSame(moved, copy.restPositions)
 		assertNull(copy.offsetGrid)
+	}
+
+	@Test
+	fun newRestPositionsRewriteTheInfluencesTheyMove() {
+		val first = influence(upper, intArrayOf(0, 1), floatArrayOf(1f, 1f))
+		val second = influence(lower, intArrayOf(2), floatArrayOf(1f))
+		val skin = SkinBinding(listOf(first, second))
+		val moved = floatArrayOf(5f, 6f, 7f, 8f)
+
+		val rested = skin.withRestPositions(listOf(moved, second.restPositions))
+
+		assertSame(moved, rested.influences[0].restPositions, "the moved influence holds the array it was given")
+		assertSame(first.vertices, rested.influences[0].vertices)
+		assertSame(first.weights, rested.influences[0].weights)
+		assertSame(second, rested.influences[1], "an influence given the array it holds is carried over")
+		assertSame(skin, skin.withRestPositions(listOf(first.restPositions, second.restPositions)), "the arrays it holds change nothing")
+		assertSame(skin, skin.withRestPositions(listOf(moved)), "a list of another count changes nothing")
+		assertSame(skin, skin.withRestPositions(listOf(moved, second.restPositions, FloatArray(2))), "a longer one included")
+		assertSame(skin, skin.withRestPositions(listOf(FloatArray(2), second.restPositions)), "an array of another length changes nothing")
+	}
+
+	@Test
+	fun aBindingDiffersOnlyInRestPositionsWhenEveryOtherArrayIsTheOneItHeld() {
+		val first = influence(upper, intArrayOf(0, 1), floatArrayOf(1f, 1f))
+		val second = influence(lower, intArrayOf(2), floatArrayOf(1f))
+		val skin = SkinBinding(listOf(first, second))
+
+		assertTrue(skin.differsOnlyInRestPositions(skin))
+		assertTrue(skin.withRestPositions(listOf(FloatArray(4), second.restPositions)).differsOnlyInRestPositions(skin), "one influence resting elsewhere")
+		assertFalse(SkinBinding(listOf(first.copy(weights = first.weights.copyOf()), second)).differsOnlyInRestPositions(skin), "new weights, though equal")
+		assertFalse(SkinBinding(listOf(first.copy(vertices = first.vertices.copyOf()), second)).differsOnlyInRestPositions(skin), "new members, though equal")
+		assertFalse(SkinBinding(listOf(first.copy(deformerId = parent), second)).differsOnlyInRestPositions(skin), "another deformer")
+		assertFalse(SkinBinding(listOf(first.copy(restPositions = FloatArray(6)), second)).differsOnlyInRestPositions(skin), "rest positions of another length")
+		assertFalse(SkinBinding(listOf(first)).differsOnlyInRestPositions(skin), "an influence fewer")
+		assertFalse(SkinBinding(listOf(second, first)).differsOnlyInRestPositions(skin), "the influences in another order")
+		val keyed = first.copy(offsetGrid = KeyformGrid(listOf(KeyformAxis(ParameterId("P"), floatArrayOf(0f))), listOf(KeyformCell(intArrayOf(0), MeshDeltaForm(FloatArray(4))))))
+		assertFalse(SkinBinding(listOf(keyed, second)).differsOnlyInRestPositions(skin), "keyed offsets gained")
+	}
+
+	@Test
+	fun aDrawableIsCarriedByItsParentAndItsInfluences() {
+		val skin = SkinBinding(listOf(influence(upper, intArrayOf(0), floatArrayOf(1f)), influence(lower, intArrayOf(1), floatArrayOf(1f))))
+
+		assertEquals(listOf(parent, upper, lower), drawable(skin).carryingDeformers())
+		assertEquals(listOf(parent), drawable(null).carryingDeformers())
+		assertEquals(listOf(upper, lower), drawable(skin).copy(parentDeformerId = null).carryingDeformers())
+		assertTrue(drawable(null).copy(parentDeformerId = null).carryingDeformers().isEmpty())
 	}
 
 	@Test

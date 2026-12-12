@@ -19,11 +19,15 @@ import org.umamo.runtime.model.Parameter
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationPivotForm
+import org.umamo.runtime.model.SkinBinding
+import org.umamo.runtime.model.SkinInfluence
 import org.umamo.runtime.model.WarpLatticeForm
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
@@ -42,9 +46,119 @@ class ChildRehomeTest {
 	private val pivotId = DeformerId("pivot")
 	private val plainId = DrawableId("plain")
 	private val keyedId = DrawableId("keyed")
+	private val skinnedId = DrawableId("skinned")
 	private val sway = ParameterId("ParamSway")
 	private val swayed = mapOf(sway to 1f)
 	private val children = RehomedChildren(listOf(plainId, keyedId), listOf(innerId, pivotId))
+
+	/**
+	 * The rig with a root strip weighted to [deformerId]: its first vertex whole, its second by half, and its third
+	 * left to the root.  The members' base is [rests] in that deformer's space, and their keyed offsets are [atRest]
+	 * at the default pose, so they do not rest on their base, and [sweep] as the rig sways.
+	 *
+	 * @param DeformerId deformerId The influence's deformer.
+	 * @param FloatArray rests The two members' rest positions in its space.
+	 * @param FloatArray atRest The members' keyed offsets at sway 0, in its space.
+	 * @param FloatArray sweep The members' keyed offsets at sway 1, in its space.
+	 * @return PuppetModel The rig.
+	 */
+	private fun withSkinnedStrip(deformerId: DeformerId, rests: FloatArray, atRest: FloatArray, sweep: FloatArray): PuppetModel {
+		val rig = model()
+		val skin = SkinBinding(listOf(SkinInfluence(deformerId, intArrayOf(0, 1), floatArrayOf(1f, 0.5f), rests, swayGrid(MeshDeltaForm(atRest), MeshDeltaForm(sweep)))))
+
+		return rig.copy(drawables = rig.drawables + drawable(skinnedId, floatArrayOf(120f, 20f, 160f, 30f, 140f, 70f), null).copy(skin = skin))
+	}
+
+	/**
+	 * A skinned drawable's blended world positions at [pose].
+	 *
+	 * @param PuppetModel model The rig.
+	 * @param Map pose The pose.
+	 * @return FloatArray The world positions.
+	 */
+	private fun skinnedWorldOf(model: PuppetModel, pose: Map<ParameterId, Float>): FloatArray = assertNotNull(DrawableSpaceResolver(model, pose).worldPosed(skinnedId))
+
+	@Test
+	fun membersWeightedToARotationWhoseOwnFrameChangesRestWhereTheyRested() {
+		val rig = withSkinnedStrip(turnerId, floatArrayOf(-5f, 4f, 6f, -3f), floatArrayOf(1f, -0.5f, 0f, 0.75f), floatArrayOf(2f, 0f, 0f, 3f))
+		// The turner's own frame moves, turns, and shrinks; the strip is no child of it.
+		val reframed = Deformer.Rotation(turnerId, "turner", null, null, 55f, swayGrid(RotationPivotForm(130f, 62f, 0f, 1.25f), RotationPivotForm(130f, 62f, 0f, 1.25f)))
+		val after = rig.copy(deformers = rig.deformers.map { deformer -> if (deformer.id == turnerId) reframed else deformer })
+		assertFalse(skinnedWorldOf(rig, emptyMap()).contentEquals(skinnedWorldOf(after, emptyMap())), "probe sanity: unconverted, the strip moves with the frame")
+
+		val rehome = childrenRehomed(rig, after, RehomedChildren.directlyUnder(after, turnerId))
+
+		assertEquals(0, rehome.unconvertedCount)
+		assertClose(skinnedWorldOf(rig, emptyMap()), skinnedWorldOf(rehome.model, emptyMap()), 1e-3f, "the strip at rest")
+		assertClose(skinnedWorldOf(rig, swayed), skinnedWorldOf(rehome.model, swayed), 1e-3f, "the strip swayed: its keyed offsets keep their size and direction on screen")
+		val before = assertNotNull(rig.drawables.single { drawable -> drawable.id == skinnedId }.skin).influences.single()
+		val kept = assertNotNull(rehome.model.drawables.single { drawable -> drawable.id == skinnedId }.skin).influences.single()
+		assertSame(before.vertices, kept.vertices, "the members are the ones it had")
+		assertSame(before.weights, kept.weights, "at the weights they had")
+		assertSame(rig.drawables.single { drawable -> drawable.id == skinnedId }.mesh, rehome.model.drawables.single { drawable -> drawable.id == skinnedId }.mesh, "and the parent's share is untouched")
+	}
+
+	@Test
+	fun membersWeightedToAReshapedWarpRestWhereTheyRested() {
+		// The members sweep a pixel or two: a curved lattice carries an offset through its stretch at the rest point,
+		// which holds close to that point.
+		val rig = withSkinnedStrip(cageId, floatArrayOf(0.3f, 0.2f, 0.7f, 0.6f), floatArrayOf(0.005f, 0f, 0f, -0.01f), floatArrayOf(0.01f, 0f, 0f, 0.02f))
+		val reshaped = Deformer.Warp(cageId, "cage", null, null, 2, 2, true, swayGrid(WarpLatticeForm(lattice(8f, bend = 12f)), WarpLatticeForm(lattice(8f, bend = 12f))))
+		val after = rig.copy(deformers = rig.deformers.map { deformer -> if (deformer.id == cageId) reshaped else deformer })
+		assertFalse(skinnedWorldOf(rig, emptyMap()).contentEquals(skinnedWorldOf(after, emptyMap())), "probe sanity: unconverted, the strip moves with the lattice")
+
+		val rehome = childrenRehomed(rig, after, RehomedChildren.directlyUnder(after, cageId))
+
+		assertEquals(0, rehome.unconvertedCount)
+		assertClose(skinnedWorldOf(rig, emptyMap()), skinnedWorldOf(rehome.model, emptyMap()), LANDING_TOLERANCE_PX, "the strip at rest")
+		assertFalse(skinnedWorldOf(rig, swayed).contentEquals(skinnedWorldOf(rig, emptyMap())), "probe sanity: the sway moves the strip")
+		assertClose(skinnedWorldOf(rig, swayed), skinnedWorldOf(rehome.model, swayed), 0.25f, "the strip swayed")
+	}
+
+	@Test
+	fun aDrawableMovedUnderANewParentWhileADeformerItIsWeightedToChangesKeepsBothShares() {
+		val rig = withSkinnedStrip(turnerId, floatArrayOf(-5f, 4f, 6f, -3f), floatArrayOf(1f, -0.5f, 0f, 0.75f), floatArrayOf(2f, 0f, 0f, 3f))
+		val reframed = Deformer.Rotation(turnerId, "turner", null, null, 55f, swayGrid(RotationPivotForm(130f, 62f, 0f, 1.25f), RotationPivotForm(130f, 62f, 0f, 1.25f)))
+		// In one change the strip goes under the cage and the turner's own frame moves.
+		val after =
+			rig.copy(
+				deformers = rig.deformers.map { deformer -> if (deformer.id == turnerId) reframed else deformer },
+				drawables = rig.drawables.map { drawable -> if (drawable.id == skinnedId) drawable.copy(parentDeformerId = cageId) else drawable },
+			)
+
+		val rehome = childrenRehomed(rig, after, RehomedChildren(drawables = listOf(skinnedId), influences = listOf(RehomedInfluence(skinnedId, turnerId))))
+
+		assertEquals(0, rehome.unconvertedCount)
+		assertClose(skinnedWorldOf(rig, emptyMap()), skinnedWorldOf(rehome.model, emptyMap()), 1e-3f, "the strip at rest")
+		val kept = rehome.model.drawables.single { drawable -> drawable.id == skinnedId }
+		assertFalse(assertNotNull(kept.mesh).localPositions.contentEquals(assertNotNull(rig.drawables.single { drawable -> drawable.id == skinnedId }.mesh).localPositions), "its base is in the cage's coordinates now")
+	}
+
+	@Test
+	fun membersAWarpCannotReachAreReportedAndLeftAsTheyWere() {
+		val rig = withSkinnedStrip(cageId, floatArrayOf(0.3f, 0.2f, 0.7f, 0.6f), FloatArray(4), floatArrayOf(0.05f, 0f, 0f, 0.1f))
+		val collapsed = Deformer.Warp(cageId, "cage", null, null, 2, 2, true, swayGrid(WarpLatticeForm(FloatArray(18) { 5f }), WarpLatticeForm(FloatArray(18) { 5f })))
+		val after = rig.copy(deformers = rig.deformers.map { deformer -> if (deformer.id == cageId) collapsed else deformer })
+
+		val rehome = childrenRehomed(rig, after, RehomedChildren.directlyUnder(after, cageId))
+
+		assertEquals(listOf(skinnedId), rehome.unconvertedDrawables)
+		assertSame(rig.drawables.single { drawable -> drawable.id == skinnedId }.skin, rehome.model.drawables.single { drawable -> drawable.id == skinnedId }.skin, "the skin is left as it was")
+	}
+
+	@Test
+	fun whatRestsInADeformersSpaceIsItsChildrenAndTheMembersWeightedToIt() {
+		val rig = withSkinnedStrip(turnerId, floatArrayOf(-5f, 4f, 6f, -3f), FloatArray(4), floatArrayOf(2f, 0f, 0f, 3f))
+		val under = reparented(rig.copy(drawables = rig.drawables.filter { drawable -> drawable.id != skinnedId }), turnerId)
+		val model = under.copy(drawables = under.drawables + rig.drawables.single { drawable -> drawable.id == skinnedId })
+
+		val rested = RehomedChildren.directlyUnder(model, turnerId)
+
+		assertEquals(listOf(plainId, keyedId), rested.drawables.toList(), "the strip is no child of the turner")
+		assertEquals(listOf(innerId, pivotId), rested.deformers.toList())
+		assertEquals(listOf(skinnedId to turnerId), rested.influences.map { influence -> influence.drawableId to influence.deformerId })
+		assertTrue(RehomedChildren.directlyUnder(model, cageId).influences.isEmpty(), "no skin is weighted to the cage")
+	}
 
 	/**
 	 * A two-key grid on [sway] whose two cells hold [rest] and [swayedForm].

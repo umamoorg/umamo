@@ -33,28 +33,21 @@ internal class InfluenceDeformInputs(
 /**
  * A skinned drawable's per-pose deform inputs beside its own.
  *
- * @property SkinBinding binding The skin.
+ * They hold what the pose decides and nothing of where a member rests, so a move of the mesh leaves them standing:
+ * the binding itself is read from the drawable whenever they are applied.
+ *
  * @property List<InfluenceDeformInputs> influences One entry per influence, in the binding's order.
  * @property Boolean parentKeepsWeight Whether any vertex leaves the drawable's parent some weight.  With none, the
  *   drawable's own grid and parent place no vertex.
+ * @property Boolean influencesArePosed Whether every influence with members has its offset grid in range and its
+ *   deformer shown at the pose.  An influence with no members moves nothing, so the pose cannot hide the drawable
+ *   through it.
  */
 internal class SkinDeformInputs(
-	val binding: SkinBinding,
 	val influences: List<InfluenceDeformInputs>,
 	val parentKeepsWeight: Boolean,
-) {
-	/**
-	 * Whether every influence with members has its offset grid in range and its deformer shown at the pose.  An
-	 * influence with no members moves nothing, so the pose cannot hide the drawable through it.
-	 */
-	val influencesArePosed: Boolean
-		get() =
-			binding.influences.indices.all { influenceIndex ->
-				val inputs = influences.getOrNull(influenceIndex)
-
-				binding.influences[influenceIndex].memberCount == 0 || (inputs?.corners != null && inputs.world != null)
-			}
-}
+	val influencesArePosed: Boolean,
+)
 
 /**
  * Resolves a skin's per-pose deform inputs: each influence's active corners and its deformer's world.
@@ -70,20 +63,26 @@ internal fun skinDeformInputs(
 	vertexCount: Int,
 	deformerWorlds: Map<DeformerId, DeformerWorld>,
 	paramValue: (ParameterId) -> Float,
-): SkinDeformInputs =
-	SkinDeformInputs(
-		binding = binding,
-		influences =
-			binding.influences.map { influence ->
-				val grid = influence.offsetGrid
+): SkinDeformInputs {
+	val influences =
+		binding.influences.map { influence ->
+			val grid = influence.offsetGrid
 
-				InfluenceDeformInputs(
-					corners = if (grid != null) gridCorners(grid, paramValue) else REST_CORNERS,
-					world = deformerWorlds[influence.deformerId],
-				)
-			},
+			InfluenceDeformInputs(
+				corners = if (grid != null) gridCorners(grid, paramValue) else REST_CORNERS,
+				world = deformerWorlds[influence.deformerId],
+			)
+		}
+
+	return SkinDeformInputs(
+		influences = influences,
 		parentKeepsWeight = binding.parentKeepsWeight(vertexCount),
+		influencesArePosed =
+			binding.influences.indices.all { influenceIndex ->
+				binding.influences[influenceIndex].memberCount == 0 || (influences[influenceIndex].corners != null && influences[influenceIndex].world != null)
+			},
 	)
+}
 
 /**
  * Deforms a skinned drawable to world positions: the parent's result where the parent keeps weight, and each
@@ -91,6 +90,7 @@ internal fun skinDeformInputs(
  *
  * @param Drawable drawable The drawable.
  * @param DrawableMesh mesh Its mesh.
+ * @param SkinBinding binding Its skin, as the model holds it now.
  * @param List<WeightedCell>? ownCorners The active corners of the drawable's own grid, read only where the parent
  *   keeps weight.
  * @param DeformerWorld? parentWorld The baked parent transform, or null for a drawable with no parent.
@@ -102,12 +102,12 @@ internal fun skinDeformInputs(
 internal fun deformSkinnedMeshWorld(
 	drawable: Drawable,
 	mesh: DrawableMesh,
+	binding: SkinBinding,
 	ownCorners: List<WeightedCell>?,
 	parentWorld: DeformerWorld?,
 	blend: MeshBlendState?,
 	skinInputs: SkinDeformInputs,
 ): FloatArray {
-	val binding = skinInputs.binding
 	val parentPositions =
 		if (skinInputs.parentKeepsWeight && ownCorners != null) {
 			deformMeshWorldFromCorners(drawable.geometryGrid, mesh.localPositions, ownCorners, parentWorld, blend)

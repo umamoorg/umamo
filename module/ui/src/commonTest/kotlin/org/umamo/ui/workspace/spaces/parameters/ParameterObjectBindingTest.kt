@@ -21,6 +21,8 @@ import org.umamo.runtime.model.MeshDeltaForm
 import org.umamo.runtime.model.MeshForm
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.SkinBinding
+import org.umamo.runtime.model.SkinInfluence
 import org.umamo.runtime.model.WarpForm
 import org.umamo.runtime.model.WarpLatticeForm
 import kotlin.test.Test
@@ -36,6 +38,7 @@ class ParameterObjectBindingTest {
 	private val angleX = ParameterId("ParamAngleX")
 	private val angleY = ParameterId("ParamAngleY")
 	private val angleZ = ParameterId("ParamAngleZ")
+	private val offsetParam = ParameterId("ParamOffset")
 
 	/** A warp deformer keyed on [paramId] (a 1x1 grid), nesting under [parent]. */
 	private fun warp(id: String, parent: DeformerId?, paramId: ParameterId): Deformer.Warp =
@@ -87,6 +90,24 @@ class ParameterObjectBindingTest {
 
 		val result = effectiveParameterIds(puppet, Selection(setOf(SelectionTarget.Drawable(art.id))))
 		assertEquals(setOf(angleX, angleY, angleZ), result)
+	}
+
+	/**
+	 * A skinned drawable's set also holds the chain of every deformer its vertices are weighted to, and the axes of
+	 * the offsets keyed on those vertices: each moves the drawable as its parent's chain does.
+	 */
+	@Test
+	fun aSkinnedDrawableInheritsTheChainsOfTheDeformersItIsWeightedTo() {
+		// The drawable sits under w1 (angleX) and is weighted to w3 (angleZ), which sits under w2 (angleY).
+		val warp1 = warp("w1", parent = null, paramId = angleX)
+		val warp2 = warp("w2", parent = null, paramId = angleY)
+		val warp3 = warp("w3", parent = warp2.id, paramId = angleZ)
+		val offsets = KeyformGrid(listOf(KeyformAxis(offsetParam, floatArrayOf(0f))), listOf(KeyformCell(intArrayOf(0), MeshDeltaForm(floatArrayOf(0f, 0f)))))
+		val weighted = drawable("d", parentDeformerId = warp1.id, ownParamId = null).copy(skin = SkinBinding(listOf(SkinInfluence(warp3.id, intArrayOf(0), floatArrayOf(1f), floatArrayOf(0f, 0f), offsets))))
+		val puppet = model(listOf(weighted), listOf(warp1, warp2, warp3))
+
+		assertEquals(setOf(angleX, angleY, angleZ, offsetParam), effectiveParameterIds(puppet, Selection(setOf(SelectionTarget.Drawable(weighted.id)))))
+		assertEquals(setOf(angleX), effectiveParameterIds(model(listOf(weighted.copy(skin = null)), listOf(warp1, warp2, warp3)), Selection(setOf(SelectionTarget.Drawable(weighted.id)))), "with no skin, only its parent's chain")
 	}
 
 	/** A selected deformer's set unions its own axis with its ancestors'. */

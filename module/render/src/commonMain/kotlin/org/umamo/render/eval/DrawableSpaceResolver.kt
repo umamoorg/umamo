@@ -6,6 +6,8 @@ import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.SkinInfluence
+import org.umamo.runtime.model.carryingDeformers
 
 /**
  * Resolves the local<->world mappings and the posed local shapes of MANY drawables at one (model,
@@ -42,7 +44,7 @@ class DrawableSpaceResolver(
 	private val deformerWorlds: Map<DeformerId, DeformerWorld> by lazy {
 		val deformers =
 			drawableIds
-				?.flatMap { drawableId -> drawableById[drawableId]?.let(::deformersMoving).orEmpty() }
+				?.flatMap { drawableId -> drawableById[drawableId]?.carryingDeformers().orEmpty() }
 				?.flatMapTo(LinkedHashSet()) { deformerId -> ancestorChain(model, deformerId) }
 				?.toList()
 				?: model.deformers
@@ -115,8 +117,7 @@ class DrawableSpaceResolver(
 					null
 				} else {
 					val world = deformerWorlds[influence.deformerId] ?: return null
-					val grid = influence.offsetGrid
-					val local = if (grid != null) sampleMeshLocal(grid, influence.restPositions, pose.paramValue) ?: return null else influence.restPositions
+					val local = localPosedOf(influence) ?: return null
 
 					ParentSpaceMapping(world).localToWorld(local)
 				}
@@ -141,16 +142,27 @@ class DrawableSpaceResolver(
 
 		return deformerWorlds[deformerId]?.let(::ParentSpaceMapping)
 	}
-}
 
-/**
- * The deformers that move a drawable: its parent, and each influence of its skin.
- *
- * @param Drawable drawable The drawable.
- * @return List<DeformerId> The deformers, the parent first.
- */
-private fun deformersMoving(drawable: Drawable): List<DeformerId> =
-	buildList {
-		drawable.parentDeformerId?.let(::add)
-		drawable.skin?.influences?.forEach { influence -> add(influence.deformerId) }
+	/**
+	 * The members of one influence of a skinned drawable where this pose puts them in the influence's deformer's
+	 * space: their rest positions plus the blend of their keyed offsets, which [influenceMapping] takes to world.
+	 *
+	 * @param DrawableId drawableId The skinned drawable.
+	 * @param DeformerId deformerId The influence's deformer.
+	 * @return FloatArray? The interleaved positions in member order, never to be written, or null when the drawable
+	 *   has no such influence or the pose is outside its offsets' keys.
+	 */
+	fun influenceLocalPosed(drawableId: DrawableId, deformerId: DeformerId): FloatArray? = drawableById[drawableId]?.skin?.influenceOf(deformerId)?.let(::localPosedOf)
+
+	/**
+	 * An influence's members at this pose in its deformer's space: the rest positions themselves for unkeyed members.
+	 *
+	 * @param SkinInfluence influence The influence.
+	 * @return FloatArray? The interleaved positions, or null when the pose is outside the offsets' keys.
+	 */
+	private fun localPosedOf(influence: SkinInfluence): FloatArray? {
+		val grid = influence.offsetGrid ?: return influence.restPositions
+
+		return sampleMeshLocal(grid, influence.restPositions, pose.paramValue)
 	}
+}

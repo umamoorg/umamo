@@ -95,6 +95,7 @@ internal fun planCompositeAcceleration(
 				null
 			} else {
 				val skinInputs = gpuDrawable.skin
+				val binding = gpuDrawable.boundsSkin
 				// A skinned drawable's parent places only the vertices that leave it weight.
 				val parentBounds =
 					if (skinInputs == null || skinInputs.parentKeepsWeight) {
@@ -103,7 +104,7 @@ internal fun planCompositeAcceleration(
 						null
 					}
 
-				if (skinInputs == null) parentBounds else skinnedWorldBounds(skinInputs, parentBounds)
+				if (skinInputs == null || binding == null) parentBounds else skinnedWorldBounds(binding, skinInputs, parentBounds)
 			}
 		ownBoundsById[id] = bounds
 

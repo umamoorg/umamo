@@ -367,10 +367,11 @@ internal fun applyCpuDeform(model: PuppetModel, inputs: PoseDeformInputs): Defor
 		val mesh = drawable.mesh ?: continue
 		val corners = drawableInputs.corners
 		val skinInputs = drawableInputs.skin
+		val binding = drawable.skin
 		worldPositions[drawableInputs.drawableId] =
 			when {
-				skinInputs != null -> {
-					deformSkinnedMeshWorld(drawable, mesh, corners, drawableInputs.parentWorld, drawableInputs.blend, skinInputs)
+				skinInputs != null && binding != null -> {
+					deformSkinnedMeshWorld(drawable, mesh, binding, corners, drawableInputs.parentWorld, drawableInputs.blend, skinInputs)
 				}
 
 				// The keyform-space base: the deltas are measured from it, and the parent chain maps it (DrawableMesh).

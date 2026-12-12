@@ -17,6 +17,7 @@ import org.umamo.render.eval.drawableLocalPosed
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.carryingDeformers
 
 /*
  * The Properties Transform panel's coordinate space.
@@ -74,8 +75,20 @@ internal class ItemWorldTransform(val bounds: MeshBounds, val editable: Boolean)
  * @param DeformerId? parentId The deformer the item sits under, or null for an item under none.
  * @return Boolean True when the rows may write.
  */
-internal fun writesWholeObjects(model: PuppetModel, shown: ShownPlacement, mode: EditorMode, parentId: DeformerId?): Boolean =
-	!mode.editsElements && isPoseNeutral(model, shown.pose) && !shown.posesUnder(model, parentId)
+internal fun writesWholeObjects(model: PuppetModel, shown: ShownPlacement, mode: EditorMode, parentId: DeformerId?): Boolean = writesWholeObjects(model, shown, mode, listOfNotNull(parentId))
+
+/**
+ * [writesWholeObjects] for an item that sits under several deformers at once: a skinned drawable, which its parent
+ * and every deformer its vertices are weighted to carry, so a pose held over any of them poses it.
+ *
+ * @param PuppetModel model The document model.
+ * @param ShownPlacement shown Where the rig is shown.
+ * @param EditorMode mode The editor mode.
+ * @param List<DeformerId> carriers The deformers the item sits under.
+ * @return Boolean True when the rows may write.
+ */
+internal fun writesWholeObjects(model: PuppetModel, shown: ShownPlacement, mode: EditorMode, carriers: List<DeformerId>): Boolean =
+	!mode.editsElements && isPoseNeutral(model, shown.pose) && carriers.none { deformerId -> shown.posesUnder(model, deformerId) }
 
 /**
  * Resolves the world bounds of drawable [id] where the viewport shows it - what the Transform rows show - and
@@ -98,7 +111,7 @@ internal fun drawableWorldTransform(model: PuppetModel, shown: ShownPlacement, i
 	}
 
 	// A drawable a running Object-mode gesture moves is where the gesture has it, which the model does not say yet.
-	shown.drawableWorld[id]?.let { world -> return ItemWorldTransform(meshBounds(world), editable = writesWholeObjects(model, shown, mode, drawable.parentDeformerId)) }
+	shown.drawableWorld[id]?.let { world -> return ItemWorldTransform(meshBounds(world), editable = writesWholeObjects(model, shown, mode, drawable.carryingDeformers())) }
 
 	val captured = captureDrawableWorld(model, pose, id, shown.forms)
 
@@ -121,7 +134,7 @@ internal fun drawableWorldTransform(model: PuppetModel, shown: ShownPlacement, i
 		)
 	}
 
-	return ItemWorldTransform(meshBounds(captured.world), editable = writesWholeObjects(model, shown, mode, drawable.parentDeformerId))
+	return ItemWorldTransform(meshBounds(captured.world), editable = writesWholeObjects(model, shown, mode, drawable.carryingDeformers()))
 }
 
 /**
@@ -150,12 +163,12 @@ private fun planWorldTransform(
 	id: DrawableId,
 	transformWorld: (FloatArray) -> FloatArray,
 ): WorldTransformPlan? {
-	val parentId = model.drawables.firstOrNull { candidate -> candidate.id == id }?.parentDeformerId
+	val carriers = model.drawables.firstOrNull { candidate -> candidate.id == id }?.carryingDeformers().orEmpty()
 
 	// The same guard beginObjectOperator applies: writing a deformed capture back through the warp inverse
 	// corrupts the rest mesh, so the panel refuses rather than corrupting it.  Past the gate no held form sits
 	// over the drawable, so the capture reads the keys alone.
-	if (!writesWholeObjects(model, shown, mode, parentId)) {
+	if (!writesWholeObjects(model, shown, mode, carriers)) {
 		return null
 	}
 

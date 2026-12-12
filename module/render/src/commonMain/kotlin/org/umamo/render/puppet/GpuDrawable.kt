@@ -12,6 +12,7 @@ import org.umamo.runtime.model.ColorRgb
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.MeshDeltaForm
+import org.umamo.runtime.model.SkinBinding
 
 /**
  * A drawable resident on the GPU.  Static residency (mesh, delta texture, optional warp control-point
@@ -62,6 +63,12 @@ internal class GpuDrawable(
 	var boundsBase: FloatArray,
 	/** Grid cells by linear index for the bounds walk; a keyform edit re-uploads whole (Reupload). */
 	val boundsCells: Map<Int, KeyformCell<MeshDeltaForm>>,
+	/**
+	 * The drawable's skin as the model holds it, whose rest positions the bounds walk reads beside [boundsBase];
+	 * null for a drawable with none.  A var for [boundsBase]'s reason: a move of the mesh rewrites where the
+	 * skin's members rest and keeps the resident.
+	 */
+	var boundsSkin: SkinBinding? = null,
 ) {
 	/**
 	 * The texture this drawable actually samples: its source artwork when the document displays from

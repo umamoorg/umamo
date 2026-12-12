@@ -22,6 +22,8 @@ import org.umamo.runtime.model.Part
 import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationPivotForm
+import org.umamo.runtime.model.SkinBinding
+import org.umamo.runtime.model.SkinInfluence
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -51,6 +53,7 @@ class ObjectTargetsTest {
 	private val caged = DeformerId("caged")
 	private val hidden = DeformerId("hidden")
 	private val held = DrawableId("held")
+	private val bound = DrawableId("bound")
 
 	/**
 	 * A 1 x 1 warp keyed at -1 and 1 on one lattice, or with no grid when [keyed] is false.
@@ -208,6 +211,57 @@ class ObjectTargetsTest {
 		val insideCage = assertNotNull(targetsOf(selecting(SelectionTarget.Deformer(caged), SelectionTarget.Deformer(cage)), model()))
 		assertEquals(listOf(cage), insideCage.warpIds)
 		assertTrue(insideCage.boneIds.isEmpty(), "a bone inside a moving warp follows the warp")
+	}
+
+	/**
+	 * The rig with one more quad at the root, its first two vertices weighted to the tip bone.
+	 *
+	 * @return PuppetModel The model.
+	 */
+	private fun modelWithSkinnedArt(): PuppetModel {
+		val rig = model()
+		val skin = SkinBinding(listOf(SkinInfluence(tip, intArrayOf(0, 1), floatArrayOf(1f, 0.5f), FloatArray(4))))
+
+		return rig.copy(
+			parts = rig.parts.map { existing -> existing.copy(children = existing.children + OrgChild.Drawable(bound)) },
+			drawables = rig.drawables + quad(bound, null).copy(skin = skin),
+		)
+	}
+
+	@Test
+	fun aSkinnedDrawableMovesOnceWithABoneItIsWeightedTo() {
+		val rig = modelWithSkinnedArt()
+
+		val withItsBone = assertNotNull(targetsOf(selecting(SelectionTarget.Drawable(bound), SelectionTarget.Deformer(tip)), rig))
+		assertTrue(withItsBone.drawableIds.isEmpty(), "the art weighted to the bone follows it")
+		assertEquals(listOf(tip), withItsBone.boneIds)
+
+		val withTheBoneAbove = assertNotNull(targetsOf(selecting(SelectionTarget.Drawable(bound), SelectionTarget.Deformer(turn)), rig))
+		assertTrue(withTheBoneAbove.drawableIds.isEmpty(), "and follows the bone that bone is on")
+
+		val alone = assertNotNull(targetsOf(selecting(SelectionTarget.Drawable(bound)), rig))
+		assertEquals(listOf(bound), alone.drawableIds, "without a bone of its own moving, it moves on its own")
+
+		val besideAnother = assertNotNull(targetsOf(selecting(SelectionTarget.Drawable(bound), SelectionTarget.Deformer(cage)), rig))
+		assertEquals(listOf(bound), besideAnother.drawableIds, "a deformer it is not weighted to does not carry it")
+	}
+
+	@Test
+	fun aSkinnedDrawableIsNotMovedFromUnderAPoseHeldOnABoneItIsWeightedTo() {
+		val rig = modelWithSkinnedArt()
+		val alone = assertNotNull(targetsOf(selecting(SelectionTarget.Drawable(bound)), rig))
+
+		assertTrue(alone.sitUnderHeldPose(rig, DeformerFormOverrides(pivots = mapOf(tip to RotationPivotForm(0f, 0f, 90f, 1f)))), "a pose held on its bone")
+		assertTrue(alone.sitUnderHeldPose(rig, DeformerFormOverrides(pivots = mapOf(turn to RotationPivotForm(0f, 0f, 90f, 1f)))), "and one held above its bone")
+		assertFalse(alone.sitUnderHeldPose(rig, DeformerFormOverrides(pivots = mapOf(caged to RotationPivotForm(0f, 0f, 90f, 1f)))), "a pose on a bone it is not weighted to")
+
+		val session = EditorSession(rig)
+		holdPose(session, turn)
+		session.setSelection(selecting(SelectionTarget.Drawable(bound)))
+		session.beginObjectOperator(MeshOperatorKind.Grab, "area")
+
+		assertNull(session.activeObjectOperator.value, "the gesture is refused")
+		assertEquals("notice.transform.underUnkeyedPose", session.notice.value?.messageKey)
 	}
 
 	@Test

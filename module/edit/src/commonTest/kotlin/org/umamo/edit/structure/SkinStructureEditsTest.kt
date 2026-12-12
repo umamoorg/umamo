@@ -5,6 +5,7 @@ import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.parameter.parameterDeletionOf
 import org.umamo.edit.parameter.withParameterDeleted
+import org.umamo.edit.property.withDrawableParentDeformer
 import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
@@ -22,6 +23,7 @@ import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.SkinBinding
 import org.umamo.runtime.model.SkinInfluence
+import org.umamo.runtime.model.skinProblems
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -127,6 +129,22 @@ class SkinStructureEditsTest {
 
 		assertEquals(boneA, rehomed.drawables.single().parentDeformerId, "the triangle lands under bone P's parent")
 		assertEquals(listOf(boneB), influencesOf(rehomed), "and its weight on bone A is its parent's now")
+	}
+
+	/** Setting a drawable's parent to a bone it is weighted to drops that influence, by the rule a re-homing follows. */
+	@Test
+	fun aDrawableSetUnderABoneItIsWeightedToLosesThatInfluence() {
+		val bound = model().withDrawableParentDeformer(drawableId, boneB, localPositions = null)
+
+		assertEquals(boneB, bound.drawables.single().parentDeformerId)
+		assertEquals(listOf(boneA), influencesOf(bound), "a parent is no influence of its own drawable")
+		assertTrue(bound.drawables.single().skinProblems().isEmpty())
+
+		val elsewhere = model().withDrawableParentDeformer(drawableId, boneP, localPositions = null)
+		assertEquals(listOf(boneA, boneB), influencesOf(elsewhere), "a parent it is not weighted to takes no influence away")
+
+		val unbound = model(parent = boneP).withDrawableParentDeformer(drawableId, null, localPositions = null)
+		assertEquals(listOf(boneA, boneB), influencesOf(unbound), "and neither does no parent at all")
 	}
 
 	/** A duplicated drawable keeps its skin, with rest positions and offset cells of its own. */

@@ -385,9 +385,10 @@ fun Drawable.displayMultiplyColor(): ColorRgb = multiplyColor
 fun Drawable.displayScreenColor(): ColorRgb = screenColor
 
 /**
- * Whether this model differs from [previous] in nothing but some drawables' mesh positions - the canvas mesh
- * and the keyform-space base - the shape every preview push of a Grab has.  Conservative: any other change,
- * a UV, topology, or vertex-count edit included, counts as structural.
+ * Whether this model differs from [previous] in nothing but some drawables' mesh positions - the canvas mesh,
+ * the keyform-space base, and where the members of a skin's influences rest - the shape every preview push of
+ * a Grab has.  Conservative: any other change, a UV, topology, vertex-count, or weight edit included, counts as
+ * structural.
  *
  * The renderer reads it to keep its pose across a push (the pose's inputs hold no positions), and the
  * desktop viewport service to keep the picker lookups that read no positions.
@@ -425,7 +426,15 @@ fun PuppetModel.differsOnlyInMeshPositions(previous: PuppetModel): Boolean {
 			return false
 		}
 
-		if (nextDrawable.copy(mesh = previousMesh) != previousDrawable) {
+		val nextSkin = nextDrawable.skin
+		val previousSkin = previousDrawable.skin
+
+		// A binding compares by instance, so one a move rewrote is checked for what it kept.
+		if (nextSkin !== previousSkin && (nextSkin == null || previousSkin == null || !nextSkin.differsOnlyInRestPositions(previousSkin))) {
+			return false
+		}
+
+		if (nextDrawable.copy(mesh = previousMesh, skin = previousSkin) != previousDrawable) {
 			return false
 		}
 	}

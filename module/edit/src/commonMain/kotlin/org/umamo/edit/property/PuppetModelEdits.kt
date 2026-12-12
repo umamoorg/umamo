@@ -13,6 +13,7 @@ import org.umamo.runtime.model.PartGroupMode
 import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RuntimeTarget
+import org.umamo.runtime.model.SkinBinding
 import org.umamo.runtime.model.multiplyColor
 import org.umamo.runtime.model.opacity
 import org.umamo.runtime.model.screenColor
@@ -244,12 +245,31 @@ fun PuppetModel.withDrawableParentDeformer(id: DrawableId, parentDeformerId: Def
  */
 internal fun Drawable.rebound(parentDeformerId: DeformerId?, localPositions: FloatArray?): Drawable {
 	val mesh = mesh
+	val bound = withoutInfluencesOf(setOfNotNull(parentDeformerId))
 
 	if (mesh == null || localPositions == null || localPositions.size != mesh.localPositions.size) {
-		return copy(parentDeformerId = parentDeformerId)
+		return bound.copy(parentDeformerId = parentDeformerId)
 	}
 
-	return copy(parentDeformerId = parentDeformerId, mesh = DrawableMesh(positions = mesh.positions, localPositions = localPositions, uvs = mesh.uvs, indices = mesh.indices))
+	return bound.copy(parentDeformerId = parentDeformerId, mesh = DrawableMesh(positions = mesh.positions, localPositions = localPositions, uvs = mesh.uvs, indices = mesh.indices))
+}
+
+/**
+ * This drawable with its skin's influences of the given deformers dropped: Their weight goes back to the parent,
+ * and a skin left with no influence goes with them.
+ *
+ * @param Set<DeformerId> deformerIds The deformers whose influences are dropped.
+ * @return Drawable The drawable, or this instance when its skin names none of them.
+ */
+internal fun Drawable.withoutInfluencesOf(deformerIds: Set<DeformerId>): Drawable {
+	val binding = skin ?: return this
+	val kept = binding.influences.filterNot { influence -> influence.deformerId in deformerIds }
+
+	if (kept.size == binding.influences.size) {
+		return this
+	}
+
+	return copy(skin = if (kept.isEmpty()) null else SkinBinding(kept))
 }
 
 /**
