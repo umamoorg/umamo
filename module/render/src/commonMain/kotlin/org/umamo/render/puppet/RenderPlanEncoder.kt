@@ -1,7 +1,9 @@
 package org.umamo.render.puppet
 
 import org.umamo.render.device.CompositeUniforms
+import org.umamo.render.device.DeformCapturePassEncoder
 import org.umamo.render.device.DeformUniforms
+import org.umamo.render.device.DeformedPositionStore
 import org.umamo.render.device.DrawTextures
 import org.umamo.render.device.FragmentUniforms
 import org.umamo.render.device.FrameEncoder
@@ -57,48 +59,128 @@ internal class RenderPlanEncoder(
 	private val compositeScratch = CompositeUniforms()
 
 	/**
-	 * Records pass 1 when the position store is behind the pose, and nothing otherwise.
+	 * Records the position store's captures when it is behind the pose, and nothing otherwise: the skinned
+	 * meshes the GPU blends, then pass 1 over the meshes that deform on their own.
 	 *
 	 * @param FrameEncoder frame The frame being recorded.
-	 * @pre The skinned residents' regions are already filled ([DrawableResidency.fillSkinnedPositions]): this
+	 * @pre The regions the CPU fills are already written ([DrawableResidency.fillSkinnedPositions]): this
 	 *   clears the store's stale flag for the whole store.
 	 */
 	fun encodeStoreCapture(frame: FrameEncoder) {
-		// Pass 1: capture the deformed positions of every mesh the store holds that deforms on its own.  Only
-		// when the pose changed - a static pose leaves the store (and pass 2's reads of it) unchanged.
 		val activeStore = residency.positionStore
 
-		if (activeStore != null && residency.positionStoreStale) {
-			// A store of skinned meshes alone was filled before the frame began, with nothing to capture or
-			// to order a read after.
-			if (residency.capturedResidents.isNotEmpty()) {
-				val capture = frame.beginDeformCapturePass(pipelines.capture, activeStore)
+		// Only when the pose changed - a static pose leaves the store (and pass 2's reads of it) unchanged.
+		if (activeStore == null || !residency.positionStoreStale) {
+			return
+		}
 
-				for (gpuDrawable in residency.capturedResidents) {
-					if (gpuDrawable.corners == null) {
-						continue
-					}
+		val blended = encodeSkinBlends(frame, activeStore)
 
-					fillDeform(deformScratch, gpuDrawable)
-					texturesScratch.atlas = null
-					texturesScratch.maskCoverage = null
-					texturesScratch.deltaTexture = gpuDrawable.deltaTexture
-					texturesScratch.warpControlPoints = gpuDrawable.cpTexture
-					capture.captureDeformedPositions(
-						gpuDrawable.mesh,
-						deformScratch,
-						texturesScratch,
-						gpuDrawable.storeBaseOffset,
-						gpuDrawable.vertexCount,
-					)
+		// Pass 1: capture the deformed positions of every mesh the store holds that deforms on its own.
+		if (residency.capturedResidents.isNotEmpty()) {
+			val capture = frame.beginDeformCapturePass(pipelines.capture, activeStore)
+
+			for (gpuDrawable in residency.capturedResidents) {
+				if (gpuDrawable.corners == null) {
+					continue
 				}
 
-				capture.end()
-				frame.barrier(activeStore)
+				captureOwnDeform(capture, gpuDrawable, gpuDrawable.storeBaseOffset)
 			}
 
-			residency.positionStoreStale = false
+			capture.end()
 		}
+
+		// A store the CPU alone filled was written before the frame began, with nothing to order a read after.
+		if (blended || residency.capturedResidents.isNotEmpty()) {
+			frame.barrier(activeStore)
+		}
+
+		residency.positionStoreStale = false
+	}
+
+	/**
+	 * Records the GPU's skin blend for every posed resident it covers: each one's positions under its parent
+	 * and under each influence are captured into the influence store, and a blend pass sums them by weight
+	 * into the position store.
+	 *
+	 * @param FrameEncoder frame The frame being recorded.
+	 * @param DeformedPositionStore positionStore The position store the blend writes.
+	 * @return Boolean True when a blend pass was recorded, so the position store has a write to order.
+	 */
+	private fun encodeSkinBlends(frame: FrameEncoder, positionStore: DeformedPositionStore): Boolean {
+		val influenceStore = residency.influenceStore ?: return false
+
+		if (residency.blendedResidents.none(::isBlendedThisPose)) {
+			return false
+		}
+
+		val capture = frame.beginDeformCapturePass(pipelines.capture, influenceStore)
+
+		for (gpuDrawable in residency.blendedResidents) {
+			val skinBlend = gpuDrawable.skinBlend
+			val skinInputs = gpuDrawable.skin
+
+			if (skinBlend == null || skinInputs == null || !isBlendedThisPose(gpuDrawable)) {
+				continue
+			}
+
+			// The block runs parent first, then the influences in the binding's order, so the captures of one
+			// mesh, and of one mesh after another, land end to end.
+			if (skinBlend.plan.hasParentRegion) {
+				captureOwnDeform(capture, gpuDrawable, skinBlend.sourceBase)
+			}
+
+			for ((influenceIndex, influence) in skinBlend.influences.withIndex()) {
+				val inputs = skinInputs.influences.getOrNull(influenceIndex)
+				val corners = inputs?.corners
+				val world = inputs?.world
+
+				// A posed drawable has every influence with members posed; the guard is for a pose that is not.
+				if (influence == null || corners == null || world == null) {
+					continue
+				}
+
+				fillInfluenceDeform(deformScratch, corners, world)
+				texturesScratch.atlas = null
+				texturesScratch.maskCoverage = null
+				texturesScratch.deltaTexture = influence.deltaTexture
+				texturesScratch.warpControlPoints = influence.cpTexture
+				capture.captureDeformedPositions(influence.mesh, deformScratch, texturesScratch, skinBlend.sourceBase + skinBlend.plan.influenceOffsets[influenceIndex], influence.memberCount)
+			}
+		}
+
+		capture.end()
+		frame.barrier(influenceStore)
+		val blend = frame.beginSkinBlendPass(pipelines.skinBlend, influenceStore, positionStore)
+
+		for (gpuDrawable in residency.blendedResidents) {
+			val skinBlend = gpuDrawable.skinBlend
+
+			if (skinBlend != null && isBlendedThisPose(gpuDrawable)) {
+				blend.blendPositions(gpuDrawable.mesh, skinBlend.sourceBase, gpuDrawable.storeBaseOffset, gpuDrawable.vertexCount)
+			}
+		}
+
+		blend.end()
+
+		return true
+	}
+
+	/**
+	 * Captures a resident's own deform, its keyforms through its parent, into a store.
+	 *
+	 * @param DeformCapturePassEncoder capture The open capture pass.
+	 * @param GpuDrawable gpuDrawable The resident.
+	 * @param Int destinationVertexOffset Where its positions land in the pass's store.
+	 */
+	private fun captureOwnDeform(capture: DeformCapturePassEncoder, gpuDrawable: GpuDrawable, destinationVertexOffset: Int) {
+		fillDeform(deformScratch, gpuDrawable)
+		texturesScratch.atlas = null
+		texturesScratch.maskCoverage = null
+		texturesScratch.deltaTexture = gpuDrawable.deltaTexture
+		texturesScratch.warpControlPoints = gpuDrawable.cpTexture
+		capture.captureDeformedPositions(gpuDrawable.mesh, deformScratch, texturesScratch, destinationVertexOffset, gpuDrawable.vertexCount)
 	}
 
 	/**
@@ -643,3 +725,13 @@ internal fun passSpec(
 	drawOrderTarget = drawOrder,
 	clearDrawOrder = clearDrawOrder,
 )
+
+/**
+ * Whether the GPU blends a resident's skin at the pose the residents carry: one with influence buffers that the
+ * pose shows.  A resident uploaded since the last pose carries none yet, and one the pose hides keeps an earlier
+ * pose's inputs.
+ *
+ * @param GpuDrawable gpuDrawable The resident.
+ * @return Boolean True when its skin is blended this pose.
+ */
+internal fun isBlendedThisPose(gpuDrawable: GpuDrawable): Boolean = gpuDrawable.skinBlend != null && gpuDrawable.visible && gpuDrawable.skin != null

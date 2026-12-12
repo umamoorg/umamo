@@ -26,6 +26,8 @@ import org.umamo.render.device.PipelineBlend
 import org.umamo.render.device.RenderPassEncoder
 import org.umamo.render.device.RenderPassSpec
 import org.umamo.render.device.RenderPipeline
+import org.umamo.render.device.SkinBlendPassEncoder
+import org.umamo.render.device.SkinBlendPipeline
 import org.umamo.render.device.TextureFilter
 import org.umamo.render.device.TextureWrap
 import org.umamo.render.device.WorldToNdc
@@ -122,6 +124,18 @@ internal class GlFrameEncoder(private val emptyVao: Int) : FrameEncoder {
 		GL11.glEnable(GL30.GL_RASTERIZER_DISCARD)
 
 		return GlDeformCapturePassEncoder(glPipeline, store as GlDeformedPositionStore)
+	}
+
+	override fun beginSkinBlendPass(pipeline: SkinBlendPipeline, source: DeformedPositionStore, destination: DeformedPositionStore): SkinBlendPassEncoder {
+		val glPipeline = pipeline as GlSkinBlendPipeline
+		GL20.glUseProgram(glPipeline.program)
+		GL20.glUniform1i(glPipeline.locations.positionBuffer, UNIT_POSITION)
+		GL13.glActiveTexture(GL13.GL_TEXTURE0 + UNIT_POSITION)
+		GL11.glBindTexture(GL31.GL_TEXTURE_BUFFER, (source as GlDeformedPositionStore).textureBuffer)
+		// Discard the rasterizer: the blend writes positions via transform feedback and draws nothing.
+		GL11.glEnable(GL30.GL_RASTERIZER_DISCARD)
+
+		return GlSkinBlendPassEncoder(glPipeline, destination as GlDeformedPositionStore)
 	}
 
 	override fun barrier(store: DeformedPositionStore) {
@@ -489,6 +503,55 @@ internal class GlDeformCapturePassEncoder(
 				store.buffer,
 				destinationVertexOffset.toLong() * 2 * Float.SIZE_BYTES,
 				(store.vertexCapacity - destinationVertexOffset).toLong() * 2 * Float.SIZE_BYTES,
+			)
+			GL30.glBeginTransformFeedback(GL11.GL_POINTS)
+			feedbackCursor = destinationVertexOffset
+		}
+
+		GL11.glDrawArrays(GL11.GL_POINTS, 0, vertexCount)
+		feedbackCursor += vertexCount
+	}
+
+	override fun end() {
+		closeSession()
+		GL11.glDisable(GL30.GL_RASTERIZER_DISCARD)
+	}
+
+	/** Ends the open feedback session, if any. */
+	private fun closeSession() {
+		if (feedbackCursor >= 0) {
+			GL30.glEndTransformFeedback()
+			feedbackCursor = -1
+		}
+	}
+}
+
+/**
+ * Records a skin-blend pass into its destination store.
+ *
+ * One transform-feedback session serves every blend that continues where the last one ended, as the deform
+ * capture's does: the skinned meshes' regions sit together in the position store, so their blends append
+ * under one begin / end pair, and a blend at any other offset closes the session and opens one there.
+ */
+internal class GlSkinBlendPassEncoder(
+	private val pipeline: GlSkinBlendPipeline,
+	private val destination: GlDeformedPositionStore,
+) : SkinBlendPassEncoder {
+	// The vertex index the open feedback session writes next, or -1 while none is open.
+	private var feedbackCursor = -1
+
+	override fun blendPositions(mesh: GpuMesh, sourceVertexOffset: Int, destinationVertexOffset: Int, vertexCount: Int) {
+		GL20.glUniform1i(pipeline.locations.baseOffset, sourceVertexOffset)
+		GL30.glBindVertexArray((mesh as GlMesh).vao)
+
+		if (feedbackCursor != destinationVertexOffset) {
+			closeSession()
+			GL30.glBindBufferRange(
+				GL30.GL_TRANSFORM_FEEDBACK_BUFFER,
+				0,
+				destination.buffer,
+				destinationVertexOffset.toLong() * 2 * Float.SIZE_BYTES,
+				(destination.vertexCapacity - destinationVertexOffset).toLong() * 2 * Float.SIZE_BYTES,
 			)
 			GL30.glBeginTransformFeedback(GL11.GL_POINTS)
 			feedbackCursor = destinationVertexOffset

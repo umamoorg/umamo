@@ -101,13 +101,17 @@ internal class MeshOverlayEncoder(
 	private val uniformsScratch = OverlayDrawUniforms()
 
 	/**
-	 * Records the overlay capture when the store is behind the positions, and nothing otherwise.
+	 * Records the overlay's captures when its store is behind the positions, and nothing otherwise: a blend of
+	 * each skinned mesh the GPU blends, then the deform capture of the meshes that deform on their own.
 	 *
 	 * @param FrameEncoder frame The frame being recorded.
-	 * @pre The skinned entries' regions are already filled ([MeshOverlayResidency.fillSkinnedPositions]): this
-	 *   clears the store's stale flag for the whole store.
+	 * @param DeformedPositionStore? influenceStore The puppet's influence store, which holds each blended mesh's
+	 *   positions under its deformers at the pose; null when the puppet blends nothing on the GPU.
+	 * @pre The entries the CPU fills are already written ([MeshOverlayResidency.fillSkinnedPositions]), and the
+	 *   puppet's own captures for the pose are recorded: this reads the influence store they wrote and clears
+	 *   the overlay store's stale flag for the whole store.
 	 */
-	fun encodeCapture(frame: FrameEncoder) {
+	fun encodeCapture(frame: FrameEncoder, influenceStore: DeformedPositionStore?) {
 		val store = overlayResidency.store ?: return
 
 		// An entry the current pose leaves unposed (a hidden ancestor, a grid out of range, or no pose yet) has
@@ -117,9 +121,26 @@ internal class MeshOverlayEncoder(
 			return
 		}
 
-		// A skinned entry's region was filled before the frame began, so an overlay of skinned meshes alone
-		// has nothing to capture or to order a read after.
-		if (overlayResidency.entries.any { entry -> isCaptured(entry.gpuDrawable) }) {
+		val blends = influenceStore != null && overlayResidency.entries.any { entry -> isBlendedThisPose(entry.gpuDrawable) }
+		val captures = overlayResidency.entries.any { entry -> isCaptured(entry.gpuDrawable) }
+
+		// The same blend the puppet's store got, from the same captured positions, into the overlay's regions.
+		if (influenceStore != null && blends) {
+			val blend = frame.beginSkinBlendPass(pipelines.skinBlend, influenceStore, store)
+
+			for (entry in overlayResidency.entries) {
+				val gpuDrawable = entry.gpuDrawable
+				val skinBlend = gpuDrawable.skinBlend
+
+				if (skinBlend != null && isBlendedThisPose(gpuDrawable)) {
+					blend.blendPositions(gpuDrawable.mesh, skinBlend.sourceBase, entry.baseOffset, gpuDrawable.vertexCount)
+				}
+			}
+
+			blend.end()
+		}
+
+		if (captures) {
 			val capture = frame.beginDeformCapturePass(pipelines.capture, store)
 
 			for (entry in overlayResidency.entries) {
@@ -138,6 +159,10 @@ internal class MeshOverlayEncoder(
 			}
 
 			capture.end()
+		}
+
+		// An overlay the CPU alone filled was written before the frame began, with nothing to order a read after.
+		if (blends || captures) {
 			frame.barrier(store)
 		}
 

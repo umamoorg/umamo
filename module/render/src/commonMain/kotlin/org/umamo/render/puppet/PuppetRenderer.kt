@@ -777,7 +777,7 @@ class PuppetRenderer(
 		planEncoder.encodeStoreCapture(frame)
 
 		if (overlay != null) {
-			overlayEncoder.encodeCapture(frame)
+			overlayEncoder.encodeCapture(frame, residency.influenceStore)
 		}
 
 		val transform = camera.worldToNdc(viewportWidth, viewportHeight)

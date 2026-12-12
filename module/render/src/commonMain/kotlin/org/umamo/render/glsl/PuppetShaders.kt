@@ -69,6 +69,38 @@ internal fun puppetStoreVertexShader(dialect: GlslDialect): String =
 		"}\n"
 
 /**
+ * The skin-blend vertex shader: sums a vertex's positions under its deformers by weight and captures the result
+ * as `outWorld` (no projection), which must be registered via `glTransformFeedbackVaryings` before linking.
+ *
+ * Each of the vertex's slots names a position in the source store, counted from the mesh's block, and a weight.
+ * A slot at weight 0 is skipped, never read: the CPU's blend leaves such a term out, and an unused slot's index
+ * names nothing in particular.  The slots are summed in order, parent first and then the influences, as the
+ * CPU sums them.
+ *
+ * @param GlslDialect dialect The target flavor.
+ * @return String The ready-to-compile source.
+ * @warning The [GlslDialect.Es300] output is NOT compilable as-is, for the reason [puppetStoreVertexShader]'s
+ *   is not: `samplerBuffer` is GLES 3.2.
+ */
+internal fun skinBlendVertexShader(dialect: GlslDialect): String =
+	glslHeader(dialect) +
+		"layout(location = 5) in ivec4 inSourceIndex;\n" + // per slot: the position's index in the mesh's block
+		"layout(location = 6) in vec4 inSourceWeight;\n" + // per slot: the deformer's weight, 0 when unused
+		"uniform samplerBuffer positionBuffer;\n" + // RG = the mesh's positions under each of its deformers
+		"uniform int baseOffset;\n" + // the first index of this mesh's block in positionBuffer
+		"out vec2 outWorld;\n" +
+		"void main() {\n" +
+		"	vec2 world = vec2(0.0);\n" +
+		"	for (int slot = 0; slot < $MAX_SKIN_SOURCES; slot++) {\n" +
+		"		if (inSourceWeight[slot] != 0.0) {\n" +
+		"			world += inSourceWeight[slot] * texelFetch(positionBuffer, baseOffset + inSourceIndex[slot]).rg;\n" +
+		"		}\n" +
+		"	}\n" +
+		"	outWorld = world;\n" +
+		"	gl_Position = vec4(0.0, 0.0, 0.0, 1.0);\n" +
+		"}\n"
+
+/**
  * The shared puppet fragment shader: samples the bound art texture through the stored-to-sampled uv
  * affine (or a flat color), applies the clip mask, tints the selection highlight, and writes
  * PREMULTIPLIED alpha (`rgb * alpha, alpha`) - which is why every blend mode's source factor is `GL_ONE`.

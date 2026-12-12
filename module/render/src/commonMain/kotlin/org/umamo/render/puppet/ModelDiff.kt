@@ -4,6 +4,7 @@ import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.SkinBinding
 
 /**
  * What a backend must do to one drawable to reconcile its residency with an edited model.
@@ -25,10 +26,10 @@ internal sealed interface DrawableAction {
 	}
 
 	/**
-	 * The topology changed (vertex count, indices, the keyform grid, or the blend-shape bindings), or
-	 * the drawable was reparented across the warp boundary (gaining or losing a control-point texture),
-	 * so every buffer and the delta texture are stale.  Free the resident and upload it whole against
-	 * the new mesh.
+	 * The topology changed (vertex count, indices, the keyform grid, or the blend-shape bindings), the
+	 * drawable was reparented across the warp boundary (gaining or losing a control-point texture), or its
+	 * skin changed in more than its rest positions, so every buffer and the delta texture are stale.  Free
+	 * the resident and upload it whole against the new mesh.
 	 */
 	class Reupload(val drawable: Drawable) : DrawableAction {
 		override val drawableId: DrawableId get() = drawable.id
@@ -39,11 +40,16 @@ internal sealed interface DrawableAction {
 	 * changed; both null means no BUFFER work - but the resident's static composite state (blend/alpha
 	 * mode, culling, mask ids, invert) is still re-stamped from [drawable], since a composite-only edit
 	 * changes no mesh array and so lands here, not in Reupload.
+	 *
+	 * [influenceRests] is the same kind of in-place re-upload for a skin whose influences moved their rest
+	 * positions and nothing else: one entry per influence, in the binding's order, the new array where it
+	 * changed and null where it did not.  Null when the skin is the one the resident was uploaded with.
 	 */
 	class Keep(
 		val drawable: Drawable,
 		val positions: FloatArray?,
 		val uvs: FloatArray?,
+		val influenceRests: List<FloatArray?>? = null,
 	) : DrawableAction {
 		override val drawableId: DrawableId get() = drawable.id
 	}
@@ -108,8 +114,18 @@ internal fun diffModel(
 		val oldMesh = oldDrawable?.mesh
 		val warpParentingFlipped =
 			(oldDrawable != null && oldDrawable.parentDeformerId in oldWarpIds) != (drawable.parentDeformerId in newWarpIds)
+		val oldSkin = oldDrawable?.skin
+		val newSkin = drawable.skin
+		// A skin's members and weights decide the mesh's blend attributes and each influence's buffers, and an
+		// influence's deformer being a warp decides whether it owns a control-point texture, all fixed at
+		// upload.  Rest positions alone are an in-place update, as the mesh's own base is.
+		val influenceRests = if (oldSkin != null && newSkin != null && newSkin !== oldSkin) movedRestsOf(oldSkin, newSkin) else null
+		val skinChanged =
+			(newSkin !== oldSkin && influenceRests == null) ||
+				newSkin?.influences?.any { influence -> (influence.deformerId in oldWarpIds) != (influence.deformerId in newWarpIds) } == true
 		val remeshed =
 			warpParentingFlipped ||
+				skinChanged ||
 				(
 					newMesh != null &&
 						(
@@ -129,7 +145,7 @@ internal fun diffModel(
 		}
 
 		if (newMesh == null || oldMesh == null) {
-			actions.add(DrawableAction.Keep(drawable, positions = null, uvs = null))
+			actions.add(DrawableAction.Keep(drawable, positions = null, uvs = null, influenceRests = influenceRests))
 
 			continue
 		}
@@ -139,7 +155,7 @@ internal fun diffModel(
 		// The length guard is defensive: the copy-on-write UV edit never changes the array length, so a
 		// mismatch can only mean a mesh the backend padded at upload - leave that resident's UVs alone.
 		val uvs = newMesh.uvs.takeIf { it !== oldMesh.uvs && it.size == residentVertexCount * 2 }
-		actions.add(DrawableAction.Keep(drawable, positions, uvs))
+		actions.add(DrawableAction.Keep(drawable, positions, uvs, influenceRests))
 	}
 
 	// Anything resident with no action is gone from the model.  A Reupload is an ACTION, so a drawable that
@@ -149,4 +165,41 @@ internal fun diffModel(
 	val removed = residentVertexCountById.keys.filter { it !in actioned }
 
 	return ModelDiff(actions, removed)
+}
+
+/**
+ * The rest position arrays a skin's influences moved to, when two skins differ in nothing else: the same
+ * influences in the same order, each with the member, weight, and offset arrays it had.
+ *
+ * Arrays compare by instance, as the mesh's do: the edit path is copy-on-write, so an influence an edit left
+ * alone keeps its exact arrays.
+ *
+ * @param SkinBinding previous The skin the resident was uploaded with.
+ * @param SkinBinding next The edited skin.
+ * @return List<FloatArray?>? One entry per influence, the new rest positions where they changed and null where
+ *   they did not; or null when the skins differ in anything but rest positions.
+ */
+private fun movedRestsOf(previous: SkinBinding, next: SkinBinding): List<FloatArray?>? {
+	if (previous.influences.size != next.influences.size) {
+		return null
+	}
+
+	val rests = ArrayList<FloatArray?>(next.influences.size)
+
+	for ((influenceIndex, influence) in next.influences.withIndex()) {
+		val before = previous.influences[influenceIndex]
+
+		if (influence.deformerId != before.deformerId ||
+			influence.vertices !== before.vertices ||
+			influence.weights !== before.weights ||
+			influence.offsetGrid !== before.offsetGrid ||
+			influence.restPositions.size != before.restPositions.size
+		) {
+			return null
+		}
+
+		rests.add(influence.restPositions.takeIf { positions -> positions !== before.restPositions })
+	}
+
+	return rests
 }

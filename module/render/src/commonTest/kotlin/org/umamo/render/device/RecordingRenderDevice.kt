@@ -1,6 +1,7 @@
 package org.umamo.render.device
 
 import org.umamo.format.raster.RasterImage
+import org.umamo.render.glsl.MAX_SKIN_SOURCES
 
 // The largest render target edge the recorder reports: large enough that no test tiles by accident.
 private const val RECORDED_MAX_TARGET_SIZE = 16384
@@ -84,6 +85,9 @@ internal class RecordedPipeline(
 /** The deform-capture pipeline the recorder handed out. */
 internal class RecordedCapturePipeline : DeformCapturePipeline
 
+/** The skin-blend pipeline the recorder handed out. */
+internal class RecordedBlendPipeline : SkinBlendPipeline
+
 /**
  * A deformed-position store the recorder handed out.
  *
@@ -157,14 +161,51 @@ internal class RecordedCapturePass(
 }
 
 /**
- * One mesh's capture into the store.
+ * One mesh's capture into the store, with the values its deform struct held at call time.
  *
- * @property RecordedMesh mesh                    The mesh deformed.
- * @property Int          destinationVertexOffset Its base index in the store.
- * @property Int          vertexCount             How many vertices were captured.
+ * @property RecordedMesh     mesh                    The mesh deformed.
+ * @property Int              destinationVertexOffset Its base index in the store.
+ * @property Int              vertexCount             How many vertices were captured.
+ * @property RecordedTexture? deltaTexture            The morph delta table read.
+ * @property RecordedTexture? warpControlPoints       The warp's control points read, or null.
+ * @property Int              cornerCount             The active keyform corners.
+ * @property Int              parentType              0 direct, 1 rotation, 2 warp.
  */
 internal class RecordedCapture(
 	val mesh: RecordedMesh,
+	val destinationVertexOffset: Int,
+	val vertexCount: Int,
+	val deltaTexture: RecordedTexture?,
+	val warpControlPoints: RecordedTexture?,
+	val cornerCount: Int,
+	val parentType: Int,
+)
+
+/**
+ * One skin-blend pass and what it blended.
+ *
+ * @property RecordedStore source      The store the blends read.
+ * @property RecordedStore destination Where the blended positions landed.
+ */
+internal class RecordedBlendPass(
+	val source: RecordedStore,
+	val destination: RecordedStore,
+) : RecordedStep {
+	val blends: MutableList<RecordedBlend> = ArrayList()
+	var ended: Boolean = false
+}
+
+/**
+ * One mesh's blend from the source store into the destination store.
+ *
+ * @property RecordedMesh mesh                    The mesh blended.
+ * @property Int          sourceVertexOffset      The first index of its block in the source store.
+ * @property Int          destinationVertexOffset Its base index in the destination store.
+ * @property Int          vertexCount             How many vertices were blended.
+ */
+internal class RecordedBlend(
+	val mesh: RecordedMesh,
+	val sourceVertexOffset: Int,
 	val destinationVertexOffset: Int,
 	val vertexCount: Int,
 )
@@ -499,10 +540,12 @@ internal class RecordingRenderDevice(private val maxTextureEdge: Int = RECORDED_
 	private val recordedResourceEvents = ArrayList<ResourceEvent>()
 	private val pipelinesBySpec = HashMap<RenderPipelineSpec, RecordedPipeline>()
 	private val capturePipeline = RecordedCapturePipeline()
+	private val blendPipeline = RecordedBlendPipeline()
 	private var nextSerial = 0
 	private var frameOpen = false
 	private var openPass: RecordedPass? = null
 	private var openCapture: RecordedCapturePass? = null
+	private var openBlend: RecordedBlendPass? = null
 
 	/** Every unit of frame work recorded since the last [clearLog], in order. */
 	val steps: List<RecordedStep> get() = recordedSteps
@@ -532,6 +575,13 @@ internal class RecordingRenderDevice(private val maxTextureEdge: Int = RECORDED_
 	 * @return List<RecordedCapturePass> The capture passes.
 	 */
 	fun capturePasses(): List<RecordedCapturePass> = recordedSteps.filterIsInstance<RecordedCapturePass>()
+
+	/**
+	 * The skin-blend passes recorded, in order.
+	 *
+	 * @return List<RecordedBlendPass> The blend passes.
+	 */
+	fun blendPasses(): List<RecordedBlendPass> = recordedSteps.filterIsInstance<RecordedBlendPass>()
 
 	/**
 	 * The copies between targets recorded, in order.
@@ -624,6 +674,13 @@ internal class RecordingRenderDevice(private val maxTextureEdge: Int = RECORDED_
 				"createMesh: glue attributes cover ${attributes.partnerIndex.size} vertices of a $vertexCount-vertex mesh"
 			}
 		}
+		spec.skinAttributes?.let { attributes ->
+			val slotCount = spec.restPositions.size / 2 * MAX_SKIN_SOURCES
+			// A backend reads four slots per vertex; a shorter array reads past its buffer.
+			check(attributes.sourceIndex.size == slotCount && attributes.sourceWeight.size == slotCount) {
+				"createMesh: skin attributes hold ${attributes.sourceIndex.size} slots for a mesh that needs $slotCount"
+			}
+		}
 		val mesh = RecordedMesh(nextSerial++, spec)
 		recordedResourceEvents.add(MeshCreated(mesh))
 
@@ -665,6 +722,8 @@ internal class RecordingRenderDevice(private val maxTextureEdge: Int = RECORDED_
 	override fun createRenderPipeline(spec: RenderPipelineSpec): RenderPipeline = pipelinesBySpec.getOrPut(spec) { RecordedPipeline(spec) }
 
 	override fun createDeformCapturePipeline(): DeformCapturePipeline = capturePipeline
+
+	override fun createSkinBlendPipeline(): SkinBlendPipeline = blendPipeline
 
 	override fun destroyTexture(texture: GpuTexture) {
 		val recorded = liveTexture(texture, "destroyTexture")
@@ -765,7 +824,7 @@ internal class RecordingRenderDevice(private val maxTextureEdge: Int = RECORDED_
 		destinationUsedHeight: Int,
 		region: ScissorRect?,
 	) {
-		check(openPass == null && openCapture == null) { "a copy between targets while a pass is open" }
+		check(openPass == null && openCapture == null && openBlend == null) { "a copy between targets while a pass is open" }
 		val recordedSource = liveTarget(source, "resolveUsed")
 		val recordedDestination = liveTarget(destination, "resolveUsed")
 		check(recordedSource !== recordedDestination) { "a copy from target #${recordedSource.serial} onto itself" }
@@ -933,7 +992,7 @@ internal class RecordingRenderDevice(private val maxTextureEdge: Int = RECORDED_
 	private inner class RecordingFrame : FrameEncoder {
 		override fun beginRenderPass(spec: RenderPassSpec): RenderPassEncoder {
 			check(frameOpen) { "beginRenderPass after the frame ended" }
-			check(openPass == null && openCapture == null) { "beginRenderPass while another pass is open" }
+			check(openPass == null && openCapture == null && openBlend == null) { "beginRenderPass while another pass is open" }
 			liveTarget(spec.colorTarget, "beginRenderPass")
 			spec.drawOrderTarget?.let { order ->
 				liveTarget(order, "beginRenderPass")
@@ -948,7 +1007,7 @@ internal class RecordingRenderDevice(private val maxTextureEdge: Int = RECORDED_
 
 		override fun beginDeformCapturePass(pipeline: DeformCapturePipeline, store: DeformedPositionStore): DeformCapturePassEncoder {
 			check(frameOpen) { "beginDeformCapturePass after the frame ended" }
-			check(openPass == null && openCapture == null) { "beginDeformCapturePass while another pass is open" }
+			check(openPass == null && openCapture == null && openBlend == null) { "beginDeformCapturePass while another pass is open" }
 			val capture = RecordedCapturePass(liveStore(store, "beginDeformCapturePass"))
 			recordedSteps.add(capture)
 			openCapture = capture
@@ -956,15 +1015,26 @@ internal class RecordingRenderDevice(private val maxTextureEdge: Int = RECORDED_
 			return RecordingCapture(capture)
 		}
 
+		override fun beginSkinBlendPass(pipeline: SkinBlendPipeline, source: DeformedPositionStore, destination: DeformedPositionStore): SkinBlendPassEncoder {
+			check(frameOpen) { "beginSkinBlendPass after the frame ended" }
+			check(openPass == null && openCapture == null && openBlend == null) { "beginSkinBlendPass while another pass is open" }
+			check(source !== destination) { "beginSkinBlendPass reads the store it writes" }
+			val blend = RecordedBlendPass(liveStore(source, "beginSkinBlendPass"), liveStore(destination, "beginSkinBlendPass"))
+			recordedSteps.add(blend)
+			openBlend = blend
+
+			return RecordingBlend(blend)
+		}
+
 		override fun barrier(store: DeformedPositionStore) {
 			check(frameOpen) { "barrier after the frame ended" }
-			check(openPass == null && openCapture == null) { "barrier while a pass is open" }
+			check(openPass == null && openCapture == null && openBlend == null) { "barrier while a pass is open" }
 			recordedSteps.add(RecordedBarrier(liveStore(store, "barrier")))
 		}
 
 		override fun endFrame() {
 			check(frameOpen) { "endFrame on a frame that already ended" }
-			check(openPass == null && openCapture == null) { "endFrame while a pass is open" }
+			check(openPass == null && openCapture == null && openBlend == null) { "endFrame while a pass is open" }
 			frameOpen = false
 		}
 	}
@@ -1223,13 +1293,54 @@ internal class RecordingRenderDevice(private val maxTextureEdge: Int = RECORDED_
 			}
 			textures.deltaTexture?.let { texture -> liveTexture(texture, "captureDeformedPositions") }
 			textures.warpControlPoints?.let { texture -> liveTexture(texture, "captureDeformedPositions") }
-			capture.captures.add(RecordedCapture(liveMesh(mesh, "captureDeformedPositions"), destinationVertexOffset, vertexCount))
+			capture.captures.add(
+				RecordedCapture(
+					liveMesh(mesh, "captureDeformedPositions"),
+					destinationVertexOffset,
+					vertexCount,
+					textures.deltaTexture as RecordedTexture?,
+					textures.warpControlPoints as RecordedTexture?,
+					deform.cornerCount,
+					deform.parentType,
+				),
+			)
 		}
 
 		override fun end() {
 			check(!capture.ended && openCapture === capture) { "end on a capture pass that already ended" }
 			capture.ended = true
 			openCapture = null
+		}
+	}
+
+	/**
+	 * Records one skin-blend pass's blends.
+	 *
+	 * @property RecordedBlendPass blend The pass being recorded.
+	 */
+	private inner class RecordingBlend(
+		private val blend: RecordedBlendPass,
+	) : SkinBlendPassEncoder {
+		override fun blendPositions(mesh: GpuMesh, sourceVertexOffset: Int, destinationVertexOffset: Int, vertexCount: Int) {
+			check(!blend.ended && openBlend === blend) { "blendPositions on a pass that already ended" }
+			val blended = liveMesh(mesh, "blendPositions")
+			val attributes = checkNotNull(blended.spec.skinAttributes) { "blendPositions on mesh #${blended.serial}, which was uploaded with no skin attributes" }
+			check(vertexCount == blended.spec.restPositions.size / 2) { "blendPositions of $vertexCount vertices of a ${blended.spec.restPositions.size / 2}-vertex mesh" }
+			check(destinationVertexOffset >= 0 && destinationVertexOffset + vertexCount <= blend.destination.vertexCapacity) {
+				"a blend of $vertexCount vertices at $destinationVertexOffset overruns the destination's ${blend.destination.vertexCapacity}"
+			}
+			// A slot at weight 0 is never read, so only the slots in use bound the block.
+			val furthestRead = attributes.sourceIndex.indices.filter { slot -> attributes.sourceWeight[slot] != 0f }.maxOfOrNull { slot -> attributes.sourceIndex[slot] } ?: -1
+			check(sourceVertexOffset >= 0 && sourceVertexOffset + furthestRead < blend.source.vertexCapacity) {
+				"a blend reading up to ${sourceVertexOffset + furthestRead} overruns the source's ${blend.source.vertexCapacity}"
+			}
+			blend.blends.add(RecordedBlend(blended, sourceVertexOffset, destinationVertexOffset, vertexCount))
+		}
+
+		override fun end() {
+			check(!blend.ended && openBlend === blend) { "end on a blend pass that already ended" }
+			blend.ended = true
+			openBlend = null
 		}
 	}
 }

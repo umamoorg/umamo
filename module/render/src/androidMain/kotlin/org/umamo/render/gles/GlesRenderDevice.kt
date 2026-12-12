@@ -16,6 +16,7 @@ import org.umamo.render.device.RenderPipelineSpec
 import org.umamo.render.device.RenderTarget
 import org.umamo.render.device.RenderTargetSpec
 import org.umamo.render.device.ScissorRect
+import org.umamo.render.device.SkinBlendPipeline
 import org.umamo.render.device.TextureFilter
 import org.umamo.render.device.TextureFormat
 import org.umamo.render.device.TextureWrap
@@ -85,6 +86,9 @@ class GlesRenderDevice : RenderDevice {
 
 	override fun createDeformCapturePipeline(): DeformCapturePipeline =
 		TODO("GLES port: TF program (core in ES 3.0), capture into the store's staging buffer")
+
+	override fun createSkinBlendPipeline(): SkinBlendPipeline =
+		TODO("GLES port: TF program reading the 2D-texture store, blended into the destination's staging buffer")
 
 	override fun destroyTexture(texture: GpuTexture): Unit = TODO("GLES port")
 

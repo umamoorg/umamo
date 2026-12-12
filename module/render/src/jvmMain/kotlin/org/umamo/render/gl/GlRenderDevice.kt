@@ -28,10 +28,12 @@ import org.umamo.render.device.RenderPipelineSpec
 import org.umamo.render.device.RenderTarget
 import org.umamo.render.device.RenderTargetSpec
 import org.umamo.render.device.ScissorRect
+import org.umamo.render.device.SkinBlendPipeline
 import org.umamo.render.device.TextureFilter
 import org.umamo.render.device.TextureFormat
 import org.umamo.render.device.TextureWrap
 import org.umamo.render.glsl.GlslDialect
+import org.umamo.render.glsl.MAX_SKIN_SOURCES
 import org.umamo.render.glsl.OverlayShape
 import org.umamo.render.glsl.atlasPageVertexShader
 import org.umamo.render.glsl.axisFragmentShader
@@ -47,9 +49,11 @@ import org.umamo.render.glsl.overlayFragmentShader
 import org.umamo.render.glsl.puppetFragmentShader
 import org.umamo.render.glsl.puppetStoreVertexShader
 import org.umamo.render.glsl.puppetVertexShader
+import org.umamo.render.glsl.skinBlendVertexShader
 import org.umamo.render.glsl.tfDeformVertexShader
 import org.umamo.render.glsl.tfDiscardFragmentShader
 import org.umamo.render.puppet.GlueVertexAttributes
+import org.umamo.render.puppet.SkinVertexAttributes
 import org.umamo.render.puppet.flipRowsVertically
 import java.nio.ByteBuffer
 
@@ -76,6 +80,7 @@ class GlRenderDevice : RenderDevice {
 	// Pipelines are immutable and reused every frame, so they are cached by their spec rather than rebuilt.
 	private val renderPipelines = HashMap<RenderPipelineSpec, GlRenderPipeline>()
 	private var deformCapturePipeline: GlDeformCapturePipeline? = null
+	private var skinBlendPipeline: GlSkinBlendPipeline? = null
 
 	/**
 	 * The vertex array with no attributes, created on first use.
@@ -178,6 +183,18 @@ class GlRenderDevice : RenderDevice {
 			GL20.glVertexAttribPointer(4, 1, GL11.GL_FLOAT, false, stride, (2 * Int.SIZE_BYTES).toLong())
 		}
 
+		var skinVbo = 0
+		spec.skinAttributes?.let { attributes ->
+			skinVbo = GL15.glGenBuffers()
+			GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, skinVbo)
+			GL15.glBufferData(GL15.GL_ARRAY_BUFFER, interleaveSkinAttributes(attributes), GL15.GL_STATIC_DRAW)
+			val stride = MAX_SKIN_SOURCES * (Int.SIZE_BYTES + Float.SIZE_BYTES)
+			GL20.glEnableVertexAttribArray(5)
+			GL30.glVertexAttribIPointer(5, MAX_SKIN_SOURCES, GL11.GL_INT, stride, 0L)
+			GL20.glEnableVertexAttribArray(6)
+			GL20.glVertexAttribPointer(6, MAX_SKIN_SOURCES, GL11.GL_FLOAT, false, stride, (MAX_SKIN_SOURCES * Int.SIZE_BYTES).toLong())
+		}
+
 		var indexEbo = 0
 
 		if (spec.indices.isNotEmpty()) {
@@ -193,7 +210,7 @@ class GlRenderDevice : RenderDevice {
 
 		GL30.glBindVertexArray(0)
 
-		return GlMesh(vao, positionVbo, uvVbo, glueVbo, indexEbo, vertexCount, spec.indices.size)
+		return GlMesh(vao, positionVbo, uvVbo, glueVbo, skinVbo, indexEbo, vertexCount, spec.indices.size)
 	}
 
 	override fun updateMeshPositions(mesh: GpuMesh, restPositions: FloatArray) {
@@ -272,6 +289,17 @@ class GlRenderDevice : RenderDevice {
 			GlDeformCapturePipeline(program, GlUniformLocations(program)).also { deformCapturePipeline = it }
 		}
 
+	override fun createSkinBlendPipeline(): SkinBlendPipeline =
+		skinBlendPipeline ?: run {
+			val program = attachGlShaders(skinBlendVertexShader(DIALECT), tfDiscardFragmentShader(DIALECT))
+			GL30.glTransformFeedbackVaryings(program, arrayOf("outWorld"), GL30.GL_INTERLEAVED_ATTRIBS)
+			GL20.glLinkProgram(program)
+			check(GL20.glGetProgrami(program, GL20.GL_LINK_STATUS) != GL11.GL_FALSE) {
+				"skin-blend program link failed: ${GL20.glGetProgramInfoLog(program)}"
+			}
+			GlSkinBlendPipeline(program, GlUniformLocations(program)).also { skinBlendPipeline = it }
+		}
+
 	override fun destroyTexture(texture: GpuTexture) {
 		GL11.glDeleteTextures((texture as GlTexture).handle)
 	}
@@ -284,6 +312,10 @@ class GlRenderDevice : RenderDevice {
 
 		if (glMesh.glueVbo != 0) {
 			GL15.glDeleteBuffers(glMesh.glueVbo)
+		}
+
+		if (glMesh.skinVbo != 0) {
+			GL15.glDeleteBuffers(glMesh.skinVbo)
 		}
 
 		if (glMesh.indexEbo != 0) {
@@ -871,6 +903,34 @@ private fun interleaveGlueAttributes(attributes: GlueVertexAttributes): ByteBuff
 		buffer.putInt(attributes.partnerIndex[vertexIndex])
 		buffer.putInt(attributes.glueIndex[vertexIndex])
 		buffer.putFloat(attributes.weldWeight[vertexIndex])
+	}
+
+	buffer.flip()
+
+	return buffer
+}
+
+/**
+ * Interleaves a mesh's planned blend attributes into the 32-byte-per-vertex form a blended mesh's VAO reads:
+ * four int source indices, then four float weights, in the native byte order [BufferUtils] allocates.
+ *
+ * The layout is GL's; `org.umamo.render.puppet.planSkinBlend` decided the values.
+ *
+ * @param SkinVertexAttributes attributes The mesh's planned per-vertex blend attributes.
+ * @return ByteBuffer The interleaved buffer, flipped and ready to upload.
+ */
+private fun interleaveSkinAttributes(attributes: SkinVertexAttributes): ByteBuffer {
+	val vertexCount = attributes.sourceIndex.size / MAX_SKIN_SOURCES
+	val buffer = BufferUtils.createByteBuffer(vertexCount * MAX_SKIN_SOURCES * (Int.SIZE_BYTES + Float.SIZE_BYTES))
+
+	for (vertexIndex in 0 until vertexCount) {
+		for (slot in 0 until MAX_SKIN_SOURCES) {
+			buffer.putInt(attributes.sourceIndex[vertexIndex * MAX_SKIN_SOURCES + slot])
+		}
+
+		for (slot in 0 until MAX_SKIN_SOURCES) {
+			buffer.putFloat(attributes.sourceWeight[vertexIndex * MAX_SKIN_SOURCES + slot])
+		}
 	}
 
 	buffer.flip()

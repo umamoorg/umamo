@@ -6,6 +6,7 @@ import org.umamo.render.device.PipelinePurpose
 import org.umamo.render.device.RenderDevice
 import org.umamo.render.device.RenderPipeline
 import org.umamo.render.device.RenderPipelineSpec
+import org.umamo.render.device.SkinBlendPipeline
 import org.umamo.runtime.model.BlendMode
 
 /**
@@ -32,6 +33,10 @@ internal class DrawPipelines(
 	private var compositePipeline: RenderPipeline? = null
 	private var capturePipeline: DeformCapturePipeline? = null
 
+	// Created on the first frame that blends a skinned mesh, so a renderer over a puppet with no skin links
+	// nothing for it.
+	private var skinBlendPipeline: SkinBlendPipeline? = null
+
 	// The mesh overlay's four pipelines are created on the first overlay frame, not in create(), so a
 	// renderer that never shows an overlay links nothing for it.
 	private var overlayFaceFillPipeline: RenderPipeline? = null
@@ -41,6 +46,10 @@ internal class DrawPipelines(
 
 	/** The pipeline that captures meshes' deformed positions into a position store.  Read only after [create]. */
 	val capture: DeformCapturePipeline get() = capturePipeline!!
+
+	/** The pipeline that blends skinned meshes' positions from one position store into another, created on first use. */
+	val skinBlend: SkinBlendPipeline
+		get() = skinBlendPipeline ?: device.createSkinBlendPipeline().also { created -> skinBlendPipeline = created }
 
 	/** The pipeline that draws a flat underlay image.  Read only after [create]. */
 	val atlasPage: RenderPipeline get() = atlasPagePipeline!!

@@ -37,6 +37,15 @@ internal const val MAX_BLEND_CORNERS = 32
 internal const val MAX_GLUES = 64
 
 /**
+ * How many deformers the GPU's skin blend sums for one vertex: its parent, where the parent keeps weight on it,
+ * and its influences.  A mesh with a vertex past this is blended on the CPU.
+ *
+ * Sizes the blend's two vertex attributes, an `ivec4` and a `vec4`.  A shader contract, so raising it means
+ * widening those attributes on every backend, not just editing a number.
+ */
+internal const val MAX_SKIN_SOURCES = 4
+
+/**
  * How strongly a selected drawable tints toward the selection accent (0 = untinted, 1 = fully the accent).
  * A subtle wash, so the art stays readable under the highlight.
  */

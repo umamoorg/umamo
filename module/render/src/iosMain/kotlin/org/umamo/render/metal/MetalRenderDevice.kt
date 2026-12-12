@@ -16,6 +16,7 @@ import org.umamo.render.device.RenderPipelineSpec
 import org.umamo.render.device.RenderTarget
 import org.umamo.render.device.RenderTargetSpec
 import org.umamo.render.device.ScissorRect
+import org.umamo.render.device.SkinBlendPipeline
 import org.umamo.render.device.TextureFilter
 import org.umamo.render.device.TextureFormat
 import org.umamo.render.device.TextureWrap
@@ -99,6 +100,9 @@ class MetalRenderDevice : RenderDevice {
 
 	override fun createDeformCapturePipeline(): DeformCapturePipeline =
 		TODO("Metal port: a compute pipeline - Metal has no transform feedback; see the class docblock")
+
+	override fun createSkinBlendPipeline(): SkinBlendPipeline =
+		TODO("Metal port: a compute pipeline summing one store's positions into another by weight")
 
 	override fun destroyTexture(texture: GpuTexture): Unit = TODO("Metal port")
 

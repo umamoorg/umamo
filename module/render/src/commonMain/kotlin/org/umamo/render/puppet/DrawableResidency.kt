@@ -16,6 +16,7 @@ import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.Parameter
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.SkinBinding
 
 /**
  * The drawables resident on the GPU: what is uploaded, what an edit re-uploads or frees, and the
@@ -61,6 +62,21 @@ internal class DrawableResidency(
 	/** The residents whose skin fills their region of [positionStore] ([StoreFill.Skin]). */
 	var skinnedResidents: List<GpuDrawable> = emptyList()
 		private set
+
+	/**
+	 * The skinned residents the GPU blends ([GpuDrawable.skinBlend]), in upload order, which is the order their
+	 * blocks sit in [influenceStore].  The other skinned residents sum more deformers on a vertex than the blend
+	 * holds, and the CPU fills their regions ([fillSkinnedPositions]).
+	 */
+	var blendedResidents: List<GpuDrawable> = emptyList()
+		private set
+
+	// The store the blended residents' positions under each of their deformers are captured into, before the
+	// blend sums them into [positionStore].  It only grows, and is freed when nothing is left to blend.
+	private val influencePositions = GrowingPositionStore(device)
+
+	/** The influence store; null while no resident is blended on the GPU. */
+	val influenceStore: DeformedPositionStore? get() = influencePositions.store
 
 	/**
 	 * Glue weld partners by drawable (both directions), rebuilt with residency: a glue mesh's welded
@@ -126,6 +142,7 @@ internal class DrawableResidency(
 		capturedResidents = uploaded.filter { resident -> resident.storeFill == StoreFill.Deform }
 		skinnedResidents = uploaded.filter { resident -> resident.storeFill == StoreFill.Skin }
 		renderableById = residents.mapValues { (_, resident) -> resident.indexCount > 0 }
+		layOutInfluenceStore()
 		rebuildGluePartners(model)
 	}
 
@@ -211,6 +228,20 @@ internal class DrawableResidency(
 						existing.boundsBase = it
 					}
 					action.uvs?.let { device.updateMeshUvs(existing.mesh, it) }
+					// An influence's rest positions are its mesh's base, updated in place the same way.  A
+					// resident the CPU blends has no such mesh: its next fill reads the edited skin itself.
+					val influenceRests = action.influenceRests
+					val skinBlend = existing.skinBlend
+
+					if (influenceRests != null && skinBlend != null) {
+						for ((influenceIndex, rests) in influenceRests.withIndex()) {
+							val influence = skinBlend.influences.getOrNull(influenceIndex)
+
+							if (rests != null && influence != null) {
+								device.updateMeshPositions(influence.mesh, rests)
+							}
+						}
+					}
 				}
 			}
 		}
@@ -225,6 +256,7 @@ internal class DrawableResidency(
 		capturedResidents = reconciled.values.filter { resident -> resident.storeFill == StoreFill.Deform }
 		skinnedResidents = reconciled.values.filter { resident -> resident.storeFill == StoreFill.Skin }
 		renderableById = reconciled.mapValues { (_, resident) -> resident.indexCount > 0 }
+		layOutInfluenceStore()
 		rebuildGluePartners(newModel)
 		storeLayout = layout
 	}
@@ -260,13 +292,26 @@ internal class DrawableResidency(
 			gpuDrawable.blend = posedDrawable.blend
 			gpuDrawable.skin = posedDrawable.skin
 			gpuDrawable.visible = true
+			val skinInputs = posedDrawable.skin
+			val skinBlend = gpuDrawable.skinBlend
+
+			// A warp influence's control points upload once per pose too, for the same reason.
+			if (skinInputs != null && skinBlend != null) {
+				for ((influenceIndex, influence) in skinBlend.influences.withIndex()) {
+					val world = skinInputs.influences.getOrNull(influenceIndex)?.world
+
+					if (influence?.cpTexture != null && world is WarpWorld) {
+						device.updateFloatTexture(influence.cpTexture, world.cols + 1, world.rows + 1, world.controlPoints)
+					}
+				}
+			}
 		}
 	}
 
 	/**
-	 * Writes each posed skinned resident's blended world positions into its region of the position store,
-	 * when the store is behind the pose, and keeps them on the resident for the mesh overlay's store.  The
-	 * capture that follows in the frame writes the other regions and clears the stale flag.
+	 * Writes the blended world positions of each posed skinned resident the GPU does not blend into its region
+	 * of the position store, when the store is behind the pose, and keeps them on the resident for the mesh
+	 * overlay's store.  The captures that follow in the frame write the other regions and clear the stale flag.
 	 *
 	 * The positions upload between frames, so this runs before the frame begins.  Must run with the device's
 	 * context current once anything skinned is resident.
@@ -290,8 +335,8 @@ internal class DrawableResidency(
 			val mesh = drawable.mesh
 
 			// A resident uploaded since the last pose carries no pose yet, and one the pose hides keeps an
-			// earlier pose's inputs: neither has positions to write.
-			if (resident.storeFill != StoreFill.Skin || !resident.visible || skinInputs == null || mesh == null || mesh.vertexCount != resident.vertexCount) {
+			// earlier pose's inputs: neither has positions to write.  One the GPU blends is the frame's to fill.
+			if (resident.storeFill != StoreFill.Skin || resident.skinBlend != null || !resident.visible || skinInputs == null || mesh == null || mesh.vertexCount != resident.vertexCount) {
 				continue
 			}
 
@@ -317,6 +362,8 @@ internal class DrawableResidency(
 		residents = emptyMap()
 		capturedResidents = emptyList()
 		skinnedResidents = emptyList()
+		blendedResidents = emptyList()
+		influencePositions.dispose()
 		renderableById = emptyMap()
 	}
 
@@ -375,7 +422,10 @@ internal class DrawableResidency(
 		val deltaTexture =
 			device.createFloatTexture(cellCount + blendLayout.blendColumnCount, vertexCount, TextureFilter.Nearest, texels)
 		// The shader's base is the keyform-space mesh the deltas are measured from; the canvas mesh is never drawn.
-		val gpuMesh = device.createMesh(MeshSpec(mesh.localPositions, mesh.uvs, mesh.indices, weldAttributes))
+		val binding = drawable.skin
+		// A skinned mesh blends on the GPU while no vertex sums more deformers than the blend holds.
+		val blendPlan = if (storeFill == StoreFill.Skin && binding != null) planSkinBlend(binding, vertexCount) else null
+		val gpuMesh = device.createMesh(MeshSpec(mesh.localPositions, mesh.uvs, mesh.indices, weldAttributes, blendPlan?.attributes))
 		// A warp-parented drawable needs a control-point texture a pose re-specifies.  Created as a
 		// 1x1 placeholder here so updateFloatTexture always has a handle to overwrite.
 		val cpTexture =
@@ -404,13 +454,71 @@ internal class DrawableResidency(
 			blendLayout = blendLayout,
 			boundsBase = mesh.localPositions,
 			boundsCells = cells,
+			skinBlend = if (blendPlan != null && binding != null) uploadSkinBlend(binding, blendPlan, warpDeformerIds) else null,
 		)
 	}
 
 	/**
-	 * Frees one resident drawable's device objects: its mesh and delta / control-point textures.  The atlas
-	 * and any source-artwork texture are shared across drawables and stay.  Must run with the device's
+	 * Uploads what the GPU deforms each influence of a skin from: its members' rest positions as a mesh, its
+	 * offset grid as a delta texture, and a control-point texture for a warp.  Must run with the device's
 	 * context current.
+	 *
+	 * @param SkinBinding     binding         The skin.
+	 * @param SkinBlendPlan   plan            The drawable's blend plan.
+	 * @param Set<DeformerId> warpDeformerIds The model's warp deformers.
+	 * @return GpuSkinBlend The skin's residency.
+	 */
+	private fun uploadSkinBlend(binding: SkinBinding, plan: SkinBlendPlan, warpDeformerIds: Set<DeformerId>): GpuSkinBlend =
+		GpuSkinBlend(
+			plan,
+			binding.influences.map { influence ->
+				if (influence.memberCount == 0) {
+					null
+				} else {
+					// An unkeyed influence uploads one zero column and deforms from its rest positions, as an
+					// unkeyed drawable does.
+					val grid = influence.offsetGrid
+					val cellCount = keyformCellCount(grid)
+
+					GpuInfluence(
+						mesh = device.createMesh(MeshSpec(influence.restPositions, FloatArray(influence.restPositions.size), IntArray(0), glueAttributes = null)),
+						deltaTexture = device.createFloatTexture(cellCount, influence.memberCount, TextureFilter.Nearest, buildDeltaTexels(grid, influence.memberCount, cellCount)),
+						cpTexture = if (influence.deformerId in warpDeformerIds) device.createFloatTexture(1, 1, TextureFilter.Nearest, FloatArray(2)) else null,
+						memberCount = influence.memberCount,
+					)
+				}
+			},
+		)
+
+	/**
+	 * Lays the blended residents' blocks out in the influence store, one after another in upload order, and
+	 * fits the store to them.  A block may have moved and the store may have been replaced, so what the stores
+	 * hold is marked behind the pose.  Must run with the device's context current.
+	 */
+	private fun layOutInfluenceStore() {
+		blendedResidents = residents.values.filter { resident -> resident.skinBlend != null }
+		var nextBase = 0
+
+		for (resident in blendedResidents) {
+			val skinBlend = resident.skinBlend ?: continue
+			skinBlend.sourceBase = nextBase
+			nextBase += skinBlend.plan.blockSize
+		}
+
+		if (nextBase == 0) {
+			influencePositions.dispose()
+
+			return
+		}
+
+		influencePositions.ensureCapacity(nextBase)
+		positionStoreStale = true
+	}
+
+	/**
+	 * Frees one resident drawable's device objects: its mesh and delta / control-point textures, and those of
+	 * each influence the GPU deforms for it.  The atlas and any source-artwork texture are shared across
+	 * drawables and stay.  Must run with the device's context current.
 	 *
 	 * @param GpuDrawable gpuDrawable The resident drawable to free.
 	 */
@@ -418,6 +526,14 @@ internal class DrawableResidency(
 		device.destroyMesh(gpuDrawable.mesh)
 		device.destroyTexture(gpuDrawable.deltaTexture)
 		gpuDrawable.cpTexture?.let { device.destroyTexture(it) }
+
+		for (influence in gpuDrawable.skinBlend?.influences.orEmpty()) {
+			if (influence != null) {
+				device.destroyMesh(influence.mesh)
+				device.destroyTexture(influence.deltaTexture)
+				influence.cpTexture?.let { texture -> device.destroyTexture(texture) }
+			}
+		}
 	}
 
 	/**

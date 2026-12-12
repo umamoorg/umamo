@@ -9,6 +9,7 @@ import org.umamo.render.device.OverlayMeshBuffers
 import org.umamo.render.device.PipelineBlend
 import org.umamo.render.device.RenderPipeline
 import org.umamo.render.device.RenderTarget
+import org.umamo.render.device.SkinBlendPipeline
 import org.umamo.render.device.TextureFilter
 import org.umamo.render.device.TextureWrap
 
@@ -28,13 +29,15 @@ internal class GlTexture(val handle: Int, val filter: TextureFilter, val wrap: T
  *
  * The buffers are kept individually, not just the VAO, because they outlive their bindings: an edit
  * re-uploads [positionVbo] / [uvVbo] in place, and freeing the mesh must free all of them.  0 where the
- * mesh has none - an index-less glue anchor has no [indexEbo], a non-glue mesh no [glueVbo].
+ * mesh has none - an index-less glue anchor has no [indexEbo], a non-glue mesh no [glueVbo], and a mesh the
+ * GPU does not blend no [skinVbo].
  */
 internal class GlMesh(
 	val vao: Int,
 	val positionVbo: Int,
 	val uvVbo: Int,
 	val glueVbo: Int,
+	val skinVbo: Int,
 	val indexEbo: Int,
 	val vertexCount: Int,
 	val indexCount: Int,
@@ -227,3 +230,9 @@ internal class GlDeformCapturePipeline(
 	val program: Int,
 	val locations: GlUniformLocations,
 ) : DeformCapturePipeline
+
+/** The transform-feedback program that sums a skinned mesh's positions from one store into another. */
+internal class GlSkinBlendPipeline(
+	val program: Int,
+	val locations: GlUniformLocations,
+) : SkinBlendPipeline

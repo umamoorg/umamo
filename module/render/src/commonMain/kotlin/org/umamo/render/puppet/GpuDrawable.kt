@@ -62,6 +62,8 @@ internal class GpuDrawable(
 	var boundsBase: FloatArray,
 	/** Grid cells by linear index for the bounds walk; a keyform edit re-uploads whole (Reupload). */
 	val boundsCells: Map<Int, KeyformCell<MeshDeltaForm>>,
+	/** What the GPU blends a skinned drawable from; null for a drawable with no skin, and for one the CPU blends. */
+	val skinBlend: GpuSkinBlend? = null,
 ) {
 	/**
 	 * The texture this drawable actually samples: its source artwork when the document displays from
@@ -89,9 +91,10 @@ internal class GpuDrawable(
 	var skin: SkinDeformInputs? = null
 
 	/**
-	 * The world positions the drawable's skin last put in the position store (interleaved x,y), which the
-	 * mesh overlay's store takes too; null until a pose has filled them.  They are the shown pose's only
-	 * while the drawable is [visible].
+	 * The world positions the CPU last blended from the drawable's skin and put in the position store
+	 * (interleaved x,y), which the mesh overlay's store takes too; null until a pose has filled them, and
+	 * always for a drawable the GPU blends ([skinBlend]).  They are the shown pose's only while the drawable
+	 * is [visible].
 	 */
 	var skinnedPositions: FloatArray? = null
 
@@ -101,4 +104,36 @@ internal class GpuDrawable(
 	 */
 	val isExtendedBlend: Boolean
 		get() = !blendMode.isLegacy || alphaBlendMode != AlphaBlendMode.Over
+}
+
+/**
+ * One influence of a skinned drawable as the GPU deforms it: its members' rest positions as a mesh, its offset
+ * grid as a delta texture, and a control-point texture when its deformer is a warp.
+ *
+ * @property GpuMesh mesh The members' rest positions in the deformer's space, in member order.
+ * @property GpuTexture deltaTexture The offset grid's deltas per member; one zero column for an unkeyed influence.
+ * @property GpuTexture? cpTexture The deformer's control points, which a pose re-specifies; null for a rotation.
+ * @property Int memberCount The members the mesh holds.
+ */
+internal class GpuInfluence(
+	val mesh: GpuMesh,
+	val deltaTexture: GpuTexture,
+	val cpTexture: GpuTexture?,
+	val memberCount: Int,
+)
+
+/**
+ * A skinned drawable's residency for the GPU's blend: what each influence is deformed from, and where the
+ * drawable's positions under each of its deformers sit in the influence store.
+ *
+ * @property SkinBlendPlan plan The drawable's block of the influence store and what each vertex sums.
+ * @property List<GpuInfluence?> influences One entry per influence, in the binding's order; null for an
+ *   influence with no members.
+ */
+internal class GpuSkinBlend(
+	val plan: SkinBlendPlan,
+	val influences: List<GpuInfluence?>,
+) {
+	/** The first index of the drawable's block in the influence store, set when the residency lays the store out. */
+	var sourceBase: Int = 0
 }

@@ -1,6 +1,7 @@
 package org.umamo.render.device
 
 import org.umamo.render.puppet.GlueVertexAttributes
+import org.umamo.render.puppet.SkinVertexAttributes
 
 // The device's opaque handles and the specs used to create them.
 //
@@ -24,6 +25,12 @@ public interface RenderPipeline
 public interface DeformCapturePipeline
 
 /**
+ * A compiled pipeline that sums, per vertex, positions read from one deformed-position store by weight and
+ * writes the result into another, drawing nothing.
+ */
+public interface SkinBlendPipeline
+
+/**
  * A surface a pass renders into.
  *
  * Never implicitly current: every pass names the target it writes, so no draw depends on whichever
@@ -36,8 +43,10 @@ public interface RenderTarget {
 
 /**
  * A store of deformed world positions: the puppet's, which glued and skinned meshes draw from, addressed
- * by GLOBAL vertex index across every mesh in it (see `org.umamo.render.puppet.planPositionStoreLayout`),
- * or a mesh overlay's, which its draws read by each mesh's store offset.
+ * by GLOBAL vertex index across every mesh in it (see `org.umamo.render.puppet.planPositionStoreLayout`);
+ * the puppet's influence store, which holds each blended mesh's positions under each of its deformers for
+ * the skin blend to sum (see `org.umamo.render.puppet.planSkinBlend`); or a mesh overlay's, which its draws
+ * read by each mesh's store offset.
  *
  * How the GPU actually holds it is the backend's business - a texture buffer on desktop GL today, and a
  * 2D texture once the GLES 3.0 path lands, since texture buffers are 3.2 there.  The renderer only ever
@@ -203,12 +212,15 @@ public data class RenderTargetSpec(
  *   anchor draws nothing and exists only so its deformed positions can be a weld partner.
  * @property GlueVertexAttributes? glueAttributes Per-vertex weld attributes, or null for a mesh that deforms
  *   in its own draw.  A mesh drawn from the position store carries them whether or not a glue names it.
+ * @property SkinVertexAttributes? skinAttributes Per-vertex blend attributes, for a skinned mesh the GPU blends
+ *   ([SkinBlendPassEncoder.blendPositions]); null for every other mesh.
  */
 public class MeshSpec(
 	val restPositions: FloatArray,
 	val uvs: FloatArray,
 	val indices: IntArray,
 	val glueAttributes: GlueVertexAttributes?,
+	val skinAttributes: SkinVertexAttributes? = null,
 )
 
 /**

@@ -2,10 +2,12 @@ package org.umamo.render.puppet
 
 import org.umamo.render.device.DeformUniforms
 import org.umamo.render.device.FragmentUniforms
+import org.umamo.render.eval.DeformerWorld
 import org.umamo.render.eval.RotationWorld
 import org.umamo.render.eval.WarpWorld
 import org.umamo.render.glsl.MAX_BLEND_CORNERS
 import org.umamo.render.glsl.MAX_CORNERS
+import org.umamo.runtime.eval.WeightedCell
 
 /*
  * Filling the reused per-draw uniform structs from a resident drawable.
@@ -23,13 +25,7 @@ import org.umamo.render.glsl.MAX_CORNERS
  */
 internal fun fillDeform(deform: DeformUniforms, gpuDrawable: GpuDrawable) {
 	val corners = gpuDrawable.corners ?: return
-	val cornerCount = minOf(MAX_CORNERS, corners.size)
-	deform.cornerCount = cornerCount
-
-	for (cornerIndex in 0 until cornerCount) {
-		deform.cornerCell[cornerIndex] = corners[cornerIndex].linearIndex
-		deform.cornerWeight[cornerIndex] = corners[cornerIndex].weight
-	}
+	fillCorners(deform, corners)
 
 	// Blend-shape columns: map the pose's active contributions through the static layout.
 	// Surplus beyond MAX_BLEND_CORNERS is dropped deterministically (corpus max is 18).
@@ -50,8 +46,47 @@ internal fun fillDeform(deform: DeformUniforms, gpuDrawable: GpuDrawable) {
 	}
 
 	deform.blendCount = blendCount
+	fillParentWorld(deform, gpuDrawable.parentWorld)
+}
 
-	when (val parentWorld = gpuDrawable.parentWorld) {
+/**
+ * Fills the deform uniforms one influence of a skin is captured with: its offset grid's active corners and its
+ * deformer's baked transform.  An influence has no blend shapes.
+ *
+ * @param DeformUniforms     deform  The struct to fill.
+ * @param List<WeightedCell> corners The active corners of the influence's offset grid.
+ * @param DeformerWorld      world   The influence's deformer, baked for the pose.
+ */
+internal fun fillInfluenceDeform(deform: DeformUniforms, corners: List<WeightedCell>, world: DeformerWorld) {
+	fillCorners(deform, corners)
+	deform.blendCount = 0
+	fillParentWorld(deform, world)
+}
+
+/**
+ * Fills the active keyform corners of a deform, at most `MAX_CORNERS` of them.
+ *
+ * @param DeformUniforms     deform  The struct to fill.
+ * @param List<WeightedCell> corners The active corners and their weights.
+ */
+private fun fillCorners(deform: DeformUniforms, corners: List<WeightedCell>) {
+	val cornerCount = minOf(MAX_CORNERS, corners.size)
+	deform.cornerCount = cornerCount
+
+	for (cornerIndex in 0 until cornerCount) {
+		deform.cornerCell[cornerIndex] = corners[cornerIndex].linearIndex
+		deform.cornerWeight[cornerIndex] = corners[cornerIndex].weight
+	}
+}
+
+/**
+ * Fills the baked transform a deform pushes its blended positions through.
+ *
+ * @param DeformUniforms deform      The struct to fill.
+ * @param DeformerWorld? parentWorld The baked deformer, or null for a mesh with no parent.
+ */
+private fun fillParentWorld(deform: DeformUniforms, parentWorld: DeformerWorld?) {
+	when (parentWorld) {
 		is RotationWorld -> {
 			deform.parentType = 1
 			val xform = parentWorld.xform

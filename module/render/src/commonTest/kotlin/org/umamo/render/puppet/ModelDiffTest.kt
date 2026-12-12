@@ -14,6 +14,8 @@ import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.Parameter
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.SkinBinding
+import org.umamo.runtime.model.SkinInfluence
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -211,6 +213,55 @@ class ModelDiffTest {
 		// Warp parent → SAME warp parent (a mere reorder around it): control-point ownership unchanged, so Keep.
 		val unchanged = diffModel(modelOf(listOf(rotation, warp), warpParented), modelOf(listOf(rotation, warp), warpParented), resident("a" to 3))
 		assertIs<DrawableAction.Keep>(unchanged.actions.single(), "unchanged warp parent needs no re-upload")
+	}
+
+	/**
+	 * A skin's rest positions alone are an in-place update, one entry per influence; anything else about a skin,
+	 * gaining or losing it included, re-uploads the drawable.
+	 */
+	@Test
+	fun diffModelUpdatesMovedRestPositionsInPlaceAndReuploadsAnyOtherSkinChange() {
+		val positions = floatArrayOf(0f, 0f, 1f, 0f, 1f, 1f)
+		val first = SkinInfluence(DeformerId("A"), intArrayOf(0, 1), floatArrayOf(1f, 0.5f), FloatArray(4))
+		val second = SkinInfluence(DeformerId("B"), intArrayOf(1, 2), floatArrayOf(0.5f, 1f), FloatArray(4))
+		val skinned = drawable("a", positions).copy(skin = SkinBinding(listOf(first, second)))
+
+		/**
+		 * The one action the diff gives the drawable when its skin becomes [next].
+		 *
+		 * @param SkinBinding? next The edited skin.
+		 * @return DrawableAction The action.
+		 */
+		fun actionFor(next: SkinBinding?): DrawableAction = diffModel(model(skinned), model(skinned.copy(skin = next)), resident("a" to 3)).actions.single()
+
+		assertNull(assertIs<DrawableAction.Keep>(actionFor(skinned.skin)).influenceRests, "the same skin is no work")
+		assertEquals(listOf<FloatArray?>(null, null), assertIs<DrawableAction.Keep>(actionFor(SkinBinding(listOf(first, second)))).influenceRests, "a new binding over the same influences moves nothing")
+		val movedRests = FloatArray(4) { 2f }
+		val moved = SkinInfluence(second.deformerId, second.vertices, second.weights, movedRests, second.offsetGrid)
+		val restsOnly = assertIs<DrawableAction.Keep>(actionFor(SkinBinding(listOf(first, moved))))
+		assertNull(restsOnly.positions, "the mesh's own base did not move")
+		assertEquals(listOf(null, movedRests), restsOnly.influenceRests, "the moved influence's new rest positions, by its place in the binding")
+
+		assertIs<DrawableAction.Reupload>(actionFor(null), "a skin lost")
+		assertIs<DrawableAction.Reupload>(diffModel(model(skinned.copy(skin = null)), model(skinned), resident("a" to 3)).actions.single(), "a skin gained")
+		assertIs<DrawableAction.Reupload>(actionFor(SkinBinding(listOf(first))), "an influence removed")
+		assertIs<DrawableAction.Reupload>(actionFor(SkinBinding(listOf(second, first))), "the influences reordered")
+		assertIs<DrawableAction.Reupload>(actionFor(SkinBinding(listOf(first, SkinInfluence(second.deformerId, second.vertices, second.weights.copyOf(), second.restPositions)))), "new weights")
+		assertIs<DrawableAction.Reupload>(actionFor(SkinBinding(listOf(first, SkinInfluence(second.deformerId, second.vertices.copyOf(), second.weights, second.restPositions)))), "new members")
+		assertIs<DrawableAction.Reupload>(actionFor(SkinBinding(listOf(first, SkinInfluence(DeformerId("C"), second.vertices, second.weights, second.restPositions)))), "another deformer")
+		assertIs<DrawableAction.Reupload>(actionFor(SkinBinding(listOf(first, SkinInfluence(second.deformerId, second.vertices, second.weights, second.restPositions, grid(FloatArray(4)))))), "offsets keyed")
+	}
+
+	/** An influence owns a control-point texture while its deformer is a warp, so a deformer that changes kind re-uploads. */
+	@Test
+	fun diffModelReuploadsWhenAnInfluencesDeformerBecomesAWarp() {
+		val positions = floatArrayOf(0f, 0f, 1f, 0f, 1f, 1f)
+		val asRotation = Deformer.Rotation(DeformerId("A"), "A", parent = null, partId = null, baseAngle = 0f, geometryGrid = null)
+		val asWarp = Deformer.Warp(DeformerId("A"), "A", parent = null, partId = null, rows = 2, columns = 2, isQuadTransform = true, geometryGrid = null)
+		val skinned = drawable("a", positions).copy(skin = SkinBinding(listOf(SkinInfluence(DeformerId("A"), intArrayOf(0), floatArrayOf(1f), FloatArray(2)))))
+
+		assertIs<DrawableAction.Keep>(diffModel(modelOf(listOf(asRotation), skinned), modelOf(listOf(asRotation), skinned), resident("a" to 3)).actions.single(), "the same deformer")
+		assertIs<DrawableAction.Reupload>(diffModel(modelOf(listOf(asRotation), skinned), modelOf(listOf(asWarp), skinned), resident("a" to 3)).actions.single(), "a bone that became a warp")
 	}
 
 	/** A model with explicit deformers - the plain [model] helper carries none, which the warp cases need. */

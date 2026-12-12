@@ -110,8 +110,9 @@ public interface RenderDevice {
 
 	/**
 	 * Allocates a deformed-position store of [vertexCapacity] vertices: the puppet's or the 2D mesh overlay's,
-	 * which pass 1 fills with [updateDeformedPositions] writing the skinned meshes' regions, or a UV scene's,
-	 * which [updateDeformedPositions] fills whole.  Sized by its caller and freed by
+	 * which pass 1 and the skin blend fill, with [updateDeformedPositions] writing the regions of the skinned
+	 * meshes the CPU blends; the puppet's influence store, which pass 1 fills for the skin blend to read; or a
+	 * UV scene's, which [updateDeformedPositions] fills whole.  Sized by its caller and freed by
 	 * [destroyDeformedPositionStore].
 	 *
 	 * @param Int vertexCapacity The total vertex count the store must hold.
@@ -133,6 +134,14 @@ public interface RenderDevice {
 	 * @return DeformCapturePipeline The pipeline.
 	 */
 	fun createDeformCapturePipeline(): DeformCapturePipeline
+
+	/**
+	 * Returns the pipeline that blends a skinned mesh's positions: per vertex, a weighted sum of positions read
+	 * from one store, written into another without drawing.
+	 *
+	 * @return SkinBlendPipeline The pipeline.
+	 */
+	fun createSkinBlendPipeline(): SkinBlendPipeline
 
 	/**
 	 * Frees [texture].
@@ -158,8 +167,9 @@ public interface RenderDevice {
 	/**
 	 * Writes [positions] (x then y per vertex) into [store] from vertex [vertexOffset] on: the direct fill
 	 * for positions the CPU already has.  A UV scene's overlay uses it, where nothing deforms and every vertex
-	 * sits where it is shown, and so does a skinned mesh, whose positions are a sum over its deformers.  A
-	 * resource operation between frames, like [updateMeshPositions]; a draw in a later frame reads it.
+	 * sits where it is shown, and so does a skinned mesh the CPU blends, whose positions are a sum over its
+	 * deformers.  A resource operation between frames, like [updateMeshPositions]; a draw in a later frame
+	 * reads it.
 	 *
 	 * @param DeformedPositionStore store The store to write.
 	 * @param Int vertexOffset The first vertex written.
@@ -401,6 +411,18 @@ public interface FrameEncoder {
 	 * @return DeformCapturePassEncoder The pass encoder.
 	 */
 	fun beginDeformCapturePass(pipeline: DeformCapturePipeline, store: DeformedPositionStore): DeformCapturePassEncoder
+
+	/**
+	 * Begins a skin-blend pass: skinned meshes' positions are summed from [source] and written into
+	 * [destination].  The two are different stores, and [source] is already ordered behind the work that
+	 * wrote it ([barrier]).
+	 *
+	 * @param SkinBlendPipeline     pipeline    The blend pipeline.
+	 * @param DeformedPositionStore source      The store holding each mesh's positions under its deformers.
+	 * @param DeformedPositionStore destination Where the blended positions land.
+	 * @return SkinBlendPassEncoder The pass encoder.
+	 */
+	fun beginSkinBlendPass(pipeline: SkinBlendPipeline, source: DeformedPositionStore, destination: DeformedPositionStore): SkinBlendPassEncoder
 
 	/**
 	 * Declares that work after this point reads [store] as written by work before it, so the backend
@@ -678,6 +700,28 @@ public interface DeformCapturePassEncoder {
 		destinationVertexOffset: Int,
 		vertexCount: Int,
 	)
+
+	/** Ends the pass. */
+	fun end()
+}
+
+/** Records a skin-blend pass. */
+public interface SkinBlendPassEncoder {
+	/**
+	 * Blends every vertex of [mesh]: each of the vertex's slots with a weight other than 0 reads the source
+	 * store at [sourceVertexOffset] plus the slot's index, the reads are summed by weight in slot order, and
+	 * the result is written into the destination store at [destinationVertexOffset] plus the vertex's own
+	 * index.  Draws nothing.
+	 *
+	 * Named for the EFFECT, as [DeformCapturePassEncoder.captureDeformedPositions] is: the GL family runs it
+	 * as transform feedback over a texture-buffer read, and another backend is free to run it another way.
+	 *
+	 * @param GpuMesh mesh                    A mesh uploaded with blend attributes ([MeshSpec.skinAttributes]).
+	 * @param Int     sourceVertexOffset      The first index of the mesh's block in the source store.
+	 * @param Int     destinationVertexOffset The mesh's base index in the destination store.
+	 * @param Int     vertexCount             How many vertices to blend.
+	 */
+	fun blendPositions(mesh: GpuMesh, sourceVertexOffset: Int, destinationVertexOffset: Int, vertexCount: Int)
 
 	/** Ends the pass. */
 	fun end()

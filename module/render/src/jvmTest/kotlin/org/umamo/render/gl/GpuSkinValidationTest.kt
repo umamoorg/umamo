@@ -17,8 +17,11 @@ import org.umamo.render.eval.applyCpuDeform
 import org.umamo.render.eval.preparePose
 import org.umamo.render.eval.skinRigDrawable
 import org.umamo.render.eval.skinRigModel
+import org.umamo.render.puppet.BONE_RIG_ARM
 import org.umamo.render.puppet.BONE_RIG_CAGE
+import org.umamo.render.puppet.BONE_RIG_HELD
 import org.umamo.render.puppet.BONE_RIG_SPINE
+import org.umamo.render.puppet.BONE_RIG_STUB
 import org.umamo.render.puppet.BONE_RIG_TURN
 import org.umamo.render.puppet.ModelUpdateKind
 import org.umamo.render.puppet.PuppetRenderer
@@ -27,6 +30,10 @@ import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.Glue
 import org.umamo.runtime.model.GluePair
+import org.umamo.runtime.model.KeyformAxis
+import org.umamo.runtime.model.KeyformCell
+import org.umamo.runtime.model.KeyformGrid
+import org.umamo.runtime.model.MeshDeltaForm
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.SkinBinding
@@ -44,10 +51,13 @@ import kotlin.test.assertTrue
  * under a glue weld, after a base-mesh move, and after the mesh gains and loses its skin in session.
  *
  * [GpuDeformValidationTest] and [GpuGlueValidationTest] cover the two routes a mesh with no skin takes.  This
- * covers what is new for a skinned one: its region of the position store is written from the CPU, the store
- * draw reads that region at the mesh's own offset, the weld applies on top of the blend, and a pose, a push,
- * or a re-upload refreshes what the store holds.  A region left stale, a wrong offset, or a mesh still drawn
- * through its parent alone puts the strip somewhere else, since the probe's bones swing it far from its base.
+ * covers what is new for a skinned one.  Each deformer's share of the mesh is captured into the influence
+ * store, a blend pass sums the shares by weight into the mesh's region of the position store, the store draw
+ * reads that region at the mesh's own offset, and the weld applies on top of the blend.  A mesh with a vertex
+ * on more than four deformers has its region written from the CPU instead.  A pose, a push, or a re-upload
+ * refreshes what the stores hold.  A region left stale, a wrong offset or block, a slot summed twice, or a mesh
+ * still drawn through its parent alone puts the strip somewhere else, since the probe's bones swing it far
+ * from its base.
  *
  * The assertion is against [applyCpuDeform], not a hardcoded pixel: the drawn art's bounding box must sit on
  * the box of the oracle's vertices within two pixels.  Bounded-pixel is the bar, per the geometry fidelity
@@ -145,6 +155,125 @@ class GpuSkinValidationTest {
 	}
 
 	/**
+	 * A warp is an influence beside a bone: one edge of the strip follows the cage's lattice, and the other sits
+	 * halfway between the lattice and the spine.  Both ends are whole edges, so each keeps a width the rasterizer
+	 * fills to its corners.
+	 */
+	@Test
+	fun aWarpInfluenceBlendsBesideABone() {
+		requireHeadlessGl("[gpu-skin-warp]")
+		val skin =
+			SkinBinding(
+				listOf(
+					SkinInfluence(BONE_RIG_CAGE, intArrayOf(0, 1, 2, 3), floatArrayOf(1f, 1f, 0.5f, 0.5f), SKIN_RIG_CAGE_RESTS.copyOf()),
+					SkinInfluence(BONE_RIG_SPINE, intArrayOf(2, 3), floatArrayOf(0.5f, 0.5f), SKIN_RIG_SPINE_RESTS.copyOfRange(4, 8)),
+				),
+			)
+		val source = skinRigModel(listOf(skinRigDrawable(SKIN_RIG_STRIP, null, FloatArray(8), skin = skin)))
+		val poses = listOf(-1f, 0.3f, 1f).map { turn -> mapOf(BONE_RIG_TURN to turn) }
+		val expected = poses.map { pose -> cpuBox(source, pose) }
+		val session = Session(source, expected)
+
+		assertTrue(distance(expected.first(), expected.last()) > 20f, "probe sanity: the spine's half moves a long way between the first and last pose")
+
+		for ((poseIndex, pose) in poses.withIndex()) {
+			assertBoxMatches("warp influence, turn ${pose.getValue(BONE_RIG_TURN)}", session.renderAt(pose), session.pixelBoxOf(expected[poseIndex]))
+		}
+	}
+
+	/** An influence's keyed offsets move its members: the strip's far edge stretches along the elbow as the pose turns. */
+	@Test
+	fun anInfluencesKeyedOffsetsMoveItsMembers() {
+		requireHeadlessGl("[gpu-skin-offsets]")
+		val base = twoBoneSkin()
+		val elbow = base.influences[1]
+		// The elbow's last two members, the strip's far edge, slide 30 units along the bone at the far key.
+		val stretched = FloatArray(6).also { deltas -> deltas[3] = -30f }.also { deltas -> deltas[5] = -30f }
+		val offsets =
+			KeyformGrid(
+				listOf(KeyformAxis(BONE_RIG_TURN, floatArrayOf(-1f, 1f))),
+				listOf(KeyformCell(intArrayOf(0), MeshDeltaForm(FloatArray(6))), KeyformCell(intArrayOf(1), MeshDeltaForm(stretched))),
+			)
+		val keyed = SkinBinding(listOf(base.influences[0], SkinInfluence(elbow.deformerId, elbow.vertices, elbow.weights, elbow.restPositions, offsets)))
+		val source = skinRigModel(listOf(skinRigDrawable(SKIN_RIG_STRIP, null, FloatArray(8), skin = keyed)))
+		val unkeyed = skinRigModel(listOf(wholeStrip()))
+		val poses = listOf(-1f, 0.3f, 1f).map { turn -> mapOf(BONE_RIG_TURN to turn) }
+		val expected = poses.map { pose -> cpuBox(source, pose) }
+		val session = Session(source, expected)
+
+		assertTrue(distance(expected.last(), cpuBox(unkeyed, poses.last())) > 8f, "probe sanity: the offsets show at the far key")
+
+		for ((poseIndex, pose) in poses.withIndex()) {
+			assertBoxMatches("keyed offsets, turn ${pose.getValue(BONE_RIG_TURN)}", session.renderAt(pose), session.pixelBoxOf(expected[poseIndex]))
+		}
+	}
+
+	/**
+	 * A strip with every vertex on five deformers is past the GPU's blend, and the CPU's fill lands it on the same
+	 * oracle.  Each bone holds the whole quad, so the blend of the five keeps it a quad.
+	 */
+	@Test
+	fun aStripOnFiveDeformersIsFilledFromTheCpu() {
+		requireHeadlessGl("[gpu-skin-five]")
+		val bones = listOf(BONE_RIG_SPINE, BONE_RIG_ARM, SKIN_RIG_ELBOW, BONE_RIG_STUB, BONE_RIG_HELD)
+		val skin =
+			SkinBinding(
+				bones.mapIndexed { boneIndex, bone ->
+					val rests = FloatArray(8) { componentIndex -> SKIN_RIG_SPINE_RESTS[componentIndex] + if (componentIndex % 2 == 0) 3f * boneIndex else -2f * boneIndex }
+
+					SkinInfluence(bone, intArrayOf(0, 1, 2, 3), floatArrayOf(0.2f, 0.2f, 0.2f, 0.2f), rests)
+				},
+			)
+		val source = skinRigModel(listOf(skinRigDrawable(SKIN_RIG_STRIP, null, FloatArray(8), skin = skin)))
+		val poses = listOf(-1f, 0.3f).map { turn -> mapOf(BONE_RIG_TURN to turn) }
+		val expected = poses.map { pose -> cpuBox(source, pose) }
+		val session = Session(source, expected)
+
+		for ((poseIndex, pose) in poses.withIndex()) {
+			assertBoxMatches("five deformers, turn ${pose.getValue(BONE_RIG_TURN)}", session.renderAt(pose), session.pixelBoxOf(expected[poseIndex]))
+		}
+	}
+
+	/** An influence's moved rest positions, updated in place with no re-upload, show at the next pose. */
+	@Test
+	fun anInfluencesMovedRestPositionsShowAtTheNextPose() {
+		requireHeadlessGl("[gpu-skin-rests]")
+		val strip = wholeStrip()
+		val skin = strip.skin!!
+		val elbow = skin.influences[1]
+		val source = skinRigModel(listOf(strip))
+		// The elbow's last member, the strip's fourth vertex, rests 25 units further along the bone.
+		val movedRests = elbow.restPositions.copyOf().also { rests -> rests[5] -= 25f }
+		val edited = source.copy(drawables = listOf(strip.copy(skin = SkinBinding(listOf(skin.influences[0], SkinInfluence(elbow.deformerId, elbow.vertices, elbow.weights, movedRests, elbow.offsetGrid))))))
+		val pose = mapOf(BONE_RIG_TURN to 0.3f)
+		val expectedBefore = cpuBox(source, pose)
+		val expectedAfter = cpuBox(edited, pose)
+		val session = Session(source, listOf(expectedBefore, expectedAfter))
+
+		assertTrue(distance(expectedBefore, expectedAfter) > 8f, "probe sanity: the moved rest position shows on screen")
+		assertBoxMatches("before the rest moves", session.renderAt(pose), session.pixelBoxOf(expectedBefore))
+		session.renderer.updateModel(edited)
+		assertBoxMatches("after the rest moves", session.renderAt(pose), session.pixelBoxOf(expectedAfter))
+	}
+
+	/** Two blended strips each sum their own block of the influence store: the second lands on its own blend, not the first's. */
+	@Test
+	fun twoBlendedStripsEachLandOnTheirOwnBlend() {
+		requireHeadlessGl("[gpu-skin-two]")
+		val secondId = DrawableId("skin_second")
+		// The second strip rests 40 units along the spine from the first, on the spine alone.
+		val secondRests = FloatArray(8) { componentIndex -> SKIN_RIG_SPINE_RESTS[componentIndex] + if (componentIndex % 2 == 1) 40f else 0f }
+		val second = skinRigDrawable(secondId, null, FloatArray(8), skin = SkinBinding(listOf(SkinInfluence(BONE_RIG_SPINE, intArrayOf(0, 1, 2, 3), floatArrayOf(1f, 1f, 1f, 1f), secondRests))))
+		val source = skinRigModel(listOf(wholeStrip(), second))
+		val pose = mapOf(BONE_RIG_TURN to 0.3f)
+		val both = cpuBox(source, pose, listOf(SKIN_RIG_STRIP, secondId))
+		val session = Session(source, listOf(both))
+
+		assertTrue(distance(both, cpuBox(source, pose)) > 20f, "probe sanity: the second strip reaches well past the first")
+		assertBoxMatches("two strips", session.renderAt(pose), session.pixelBoxOf(both))
+	}
+
+	/**
 	 * A skin weighting vertex 0 to the spine, vertex 3 to the elbow, and the two between to both, so the parent
 	 * keeps no weight.
 	 *
@@ -167,21 +296,26 @@ class GpuSkinValidationTest {
 	private fun wholeStrip(): Drawable = skinRigDrawable(SKIN_RIG_STRIP, null, FloatArray(8), skin = twoBoneSkin())
 
 	/**
-	 * The box of the strip's vertices in world space where the CPU oracle puts them, glue welds included.
+	 * The box of the given drawables' vertices in world space where the CPU oracle puts them, glue welds included.
 	 *
 	 * @param PuppetModel source The model.
 	 * @param Map<ParameterId, Float> pose The pose.
+	 * @param List<DrawableId> ids The drawables whose vertices the box holds.
 	 * @return FloatArray minX, minY, maxX, maxY in the renderer's world space.
 	 */
-	private fun cpuBox(source: PuppetModel, pose: Map<ParameterId, Float>): FloatArray {
-		val world = applyCpuDeform(source, preparePose(source, pose)).worldPositions[SKIN_RIG_STRIP] ?: error("the strip produced no geometry")
+	private fun cpuBox(source: PuppetModel, pose: Map<ParameterId, Float>, ids: List<DrawableId> = listOf(SKIN_RIG_STRIP)): FloatArray {
+		val geometry = applyCpuDeform(source, preparePose(source, pose))
 		val box = floatArrayOf(Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE)
 
-		for (vertexIndex in 0 until world.size / 2) {
-			box[0] = min(box[0], world[vertexIndex * 2])
-			box[1] = min(box[1], world[vertexIndex * 2 + 1])
-			box[2] = max(box[2], world[vertexIndex * 2])
-			box[3] = max(box[3], world[vertexIndex * 2 + 1])
+		for (id in ids) {
+			val world = geometry.worldPositions[id] ?: error("${id.raw} produced no geometry")
+
+			for (vertexIndex in 0 until world.size / 2) {
+				box[0] = min(box[0], world[vertexIndex * 2])
+				box[1] = min(box[1], world[vertexIndex * 2 + 1])
+				box[2] = max(box[2], world[vertexIndex * 2])
+				box[3] = max(box[3], world[vertexIndex * 2 + 1])
+			}
 		}
 
 		return box

@@ -13,6 +13,7 @@ import org.umamo.render.device.PipelineBlend
 import org.umamo.render.device.PipelinePurpose
 import org.umamo.render.device.RecordedAxisDraw
 import org.umamo.render.device.RecordedBarrier
+import org.umamo.render.device.RecordedBlendPass
 import org.umamo.render.device.RecordedCapturePass
 import org.umamo.render.device.RecordedCompositeDraw
 import org.umamo.render.device.RecordedGridDraw
@@ -256,6 +257,10 @@ class RenderPassStructureTest {
 
 				is RecordedCapturePass -> {
 					"capture ${step.captures.size}"
+				}
+
+				is RecordedBlendPass -> {
+					"blend ${step.blends.size}"
 				}
 
 				is RecordedBarrier -> {
