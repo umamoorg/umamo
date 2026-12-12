@@ -764,12 +764,12 @@ class PuppetRenderer(
 		drawEditDirect: Boolean = false,
 	) {
 		sideTargets.ensure(viewportWidth, viewportHeight)
-		// Positions the CPU supplies upload between frames, so a skinned mesh's go in before this one begins:
-		// the puppet's store first, since the overlay's takes the positions that fill keeps.
+		// Positions the CPU supplies upload between frames, so they go in before this one begins: the puppet's
+		// store first, since the overlay's reads the skinned positions that fill keeps.
 		residency.fillSkinnedPositions(currentModel)
 
 		if (overlay != null) {
-			overlayResidency.fillSkinnedPositions()
+			overlayResidency.fillCpuPositions(residency, currentModel)
 		}
 
 		val frame = device.beginFrame()

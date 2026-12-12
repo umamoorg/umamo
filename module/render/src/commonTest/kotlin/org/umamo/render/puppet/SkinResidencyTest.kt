@@ -294,6 +294,41 @@ class SkinResidencyTest {
 	}
 
 	/**
+	 * A wireframe over a glued skinned mesh takes the positions its art is drawn at, welded, where the puppet's
+	 * store keeps the blend the weld starts from.  A cage over it takes that blend, the mesh's own vertices.
+	 */
+	@Test
+	fun aWireframeOverAGluedSkinnedMeshIsWrittenWelded() {
+		val anchor = skinRigDrawable(anchorId, BONE_RIG_SPINE, SKIN_RIG_SPINE_RESTS.copyOf())
+		// The anchor's second vertex sits off the strip's first, and the weld pulls the strip's first onto it.
+		val source = skinRigModel(listOf(wholeStrip(), anchor), listOf(Glue(anchorId, SKIN_RIG_STRIP, listOf(GluePair(1, 0, 0f, 1f)))))
+		val device = RecordingRenderDevice()
+		val renderer = rendererOver(source, device)
+		val target = targetOn(device)
+		renderer.setMeshOverlay(wireframeOver(listOf(SKIN_RIG_STRIP)))
+
+		renderAt(renderer, target, turned)
+
+		val stores = device.resourceEvents.filterIsInstance<StoreCreated>().map { event -> event.store }
+		val updates = device.resourceEvents.filterIsInstance<StorePositionsUpdated>()
+		assertEquals(stores, updates.map { update -> update.store }, "the puppet's store is written first, then the overlay's")
+		val blend = blended(source, SKIN_RIG_STRIP, turned)
+		val weld = assertNotNull(applyCpuDeform(source, preparePose(source, turned)).worldPositions[SKIN_RIG_STRIP])
+		assertFalse(blend.contentEquals(weld), "probe sanity: the weld moves the strip at this pose")
+		assertContentEquals(blend, updates[0].positions, "the puppet's store keeps the blend, which its draw welds")
+		assertContentEquals(weld, updates[1].positions, "the wires take the welded positions")
+		assertSame(stores[0], device.capturePasses().single().store, "the one capture is the puppet's, of the anchor")
+
+		device.clearLog()
+		renderer.setMeshOverlay(cageOver(SKIN_RIG_STRIP))
+		renderAt(renderer, target, turned)
+
+		val cageUpdates = device.resourceEvents.filterIsInstance<StorePositionsUpdated>()
+		assertSame(cageUpdates[0].positions, cageUpdates[1].positions, "a cage takes the very blend the puppet's store took")
+		assertContentEquals(blend, cageUpdates[1].positions)
+	}
+
+	/**
 	 * An isolated part's layer work is confined to where its skinned drawable's deformers put it, not where its base
 	 * mesh rests: under its bones alone, and under its parent and a bone together.
 	 */
@@ -412,6 +447,20 @@ class SkinResidencyTest {
 			MeshOverlayKind.ObjectWireframe,
 			MeshOverlaySelectMode.Vertex,
 			ids.map { id -> MeshOverlayMesh(ElementOwner.Drawable(id), 4, intArrayOf(0, 1, 1, 2, 0, 2, 1, 3, 2, 3), ByteArray(4), ByteArray(5), ByteArray(2), null, null, null) },
+			MeshOverlaySizes(3.5f, 1f, 2.5f),
+		)
+
+	/**
+	 * An Edit overlay's cage over one quad, every flag idle.
+	 *
+	 * @param DrawableId id The quad.
+	 * @return MeshOverlay The overlay.
+	 */
+	private fun cageOver(id: DrawableId): MeshOverlay =
+		MeshOverlay(
+			MeshOverlayKind.Edit,
+			MeshOverlaySelectMode.Vertex,
+			listOf(MeshOverlayMesh(ElementOwner.Drawable(id), 4, intArrayOf(0, 1, 1, 2, 0, 2, 1, 3, 2, 3), ByteArray(4), ByteArray(5), ByteArray(2), null, null, null)),
 			MeshOverlaySizes(3.5f, 1f, 2.5f),
 		)
 
