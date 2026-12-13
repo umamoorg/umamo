@@ -298,8 +298,16 @@ fun EditorApp(
 			if (updateTransport == null) {
 				{}
 			} else {
-				commandRegistry.registerAll(updateCommands { checkForUpdatesOnRequest(services,
-					updateTransport, openPage, System::currentTimeMillis) })
+				commandRegistry.registerAll(
+					updateCommands {
+						checkForUpdatesOnRequest(
+							services,
+							updateTransport,
+							openPage,
+							System::currentTimeMillis,
+						)
+					},
+				)
 			}
 		onDispose { cleanup() }
 	}
