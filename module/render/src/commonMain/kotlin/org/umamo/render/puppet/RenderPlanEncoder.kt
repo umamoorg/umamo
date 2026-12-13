@@ -24,8 +24,8 @@ import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PartId
 
 /**
- * Records a pose's render plan as passes: the glue capture, the drawables, the mask coverage, and the
- * layer composites.
+ * Records a pose's render plan as passes: the position store's capture, the drawables, the mask coverage,
+ * and the layer composites.
  *
  * Passes never nest - a frame is a flat sequence of them - so a draw that needs a side target (mask
  * coverage, a composite layer) ends the pass it is in, renders the side target, and resumes.  This class
@@ -34,7 +34,7 @@ import org.umamo.runtime.model.PartId
  * caller.
  *
  * It holds the per-draw uniform scratch.  One instance of each struct is refilled per draw rather than
- * allocated, and the glue capture and the draws share the same deform and texture instances.
+ * allocated, and the store's capture and the draws share the same deform and texture instances.
  *
  * Render thread only.  Constructing it touches no device; every other call must run with the device's
  * context current.
@@ -42,7 +42,7 @@ import org.umamo.runtime.model.PartId
  * @property RenderDevice      device      The backend to record through.
  * @property DrawPipelines     pipelines   The capture, composite, and art-mesh draw pipelines.
  * @property SideTargetPool    sideTargets The mask coverage, destination snapshot, and layer targets.
- * @property DrawableResidency residency   The resident drawables and the glue store they weld through.
+ * @property DrawableResidency residency   The resident drawables and the position store they draw from.
  */
 internal class RenderPlanEncoder(
 	private val device: RenderDevice,
@@ -57,40 +57,47 @@ internal class RenderPlanEncoder(
 	private val compositeScratch = CompositeUniforms()
 
 	/**
-	 * Records pass 1 when the glue store is behind the pose, and nothing otherwise.
+	 * Records pass 1 when the position store is behind the pose, and nothing otherwise.
 	 *
 	 * @param FrameEncoder frame The frame being recorded.
+	 * @pre The skinned residents' regions are already filled ([DrawableResidency.fillSkinnedPositions]): this
+	 *   clears the store's stale flag for the whole store.
 	 */
-	fun encodeGlueCapture(frame: FrameEncoder) {
-		// Pass 1: capture every glue mesh's deformed positions into the shared store.  Only when the pose
-		// changed - a static pose leaves the store (and pass 2's reads of it) unchanged.
+	fun encodeStoreCapture(frame: FrameEncoder) {
+		// Pass 1: capture the deformed positions of every mesh the store holds that deforms on its own.  Only
+		// when the pose changed - a static pose leaves the store (and pass 2's reads of it) unchanged.
 		val activeStore = residency.positionStore
 
-		if (activeStore != null && residency.glueStoreStale) {
-			val capture = frame.beginDeformCapturePass(pipelines.capture, activeStore)
+		if (activeStore != null && residency.positionStoreStale) {
+			// A store of skinned meshes alone was filled before the frame began, with nothing to capture or
+			// to order a read after.
+			if (residency.capturedResidents.isNotEmpty()) {
+				val capture = frame.beginDeformCapturePass(pipelines.capture, activeStore)
 
-			for (gpuDrawable in residency.glueDeformList) {
-				if (gpuDrawable.corners == null) {
-					continue
+				for (gpuDrawable in residency.capturedResidents) {
+					if (gpuDrawable.corners == null) {
+						continue
+					}
+
+					fillDeform(deformScratch, gpuDrawable)
+					texturesScratch.atlas = null
+					texturesScratch.maskCoverage = null
+					texturesScratch.deltaTexture = gpuDrawable.deltaTexture
+					texturesScratch.warpControlPoints = gpuDrawable.cpTexture
+					capture.captureDeformedPositions(
+						gpuDrawable.mesh,
+						deformScratch,
+						texturesScratch,
+						gpuDrawable.storeBaseOffset,
+						gpuDrawable.vertexCount,
+					)
 				}
 
-				fillDeform(deformScratch, gpuDrawable)
-				texturesScratch.atlas = null
-				texturesScratch.maskCoverage = null
-				texturesScratch.deltaTexture = gpuDrawable.deltaTexture
-				texturesScratch.warpControlPoints = gpuDrawable.cpTexture
-				capture.captureDeformedPositions(
-					gpuDrawable.mesh,
-					deformScratch,
-					texturesScratch,
-					gpuDrawable.glueBaseOffset,
-					gpuDrawable.vertexCount,
-				)
+				capture.end()
+				frame.barrier(activeStore)
 			}
 
-			capture.end()
-			frame.barrier(activeStore)
-			residency.glueStoreStale = false
+			residency.positionStoreStale = false
 		}
 	}
 
@@ -520,20 +527,20 @@ internal class RenderPlanEncoder(
 		drawOrder: Int = 0,
 		orderOpacity: Float = 1f,
 	) {
-		pass.setPipeline(pipelines.drawPipelineFor(gpuDrawable.isGlueMesh, blendMode, gpuDrawable.culling))
+		pass.setPipeline(pipelines.drawPipelineFor(gpuDrawable.drawsFromStore, blendMode, gpuDrawable.culling))
 		pass.setCamera(inputs.affine, sideTargets.capacityWidth, sideTargets.capacityHeight)
 		fillFragment(fragmentScratch, gpuDrawable, opacity, highlight, if (isActive) inputs.activeHighlightColor else inputs.highlightColor, masked)
 		fragmentScratch.drawOrder = drawOrder
 		fragmentScratch.orderOpacity = orderOpacity
 		// Reused per draw rather than allocating a bundle per drawable per frame, matching the deform /
-		// fragment scratch.  A glue draw does not deform, so it needs no delta / control-point textures.
+		// fragment scratch.  A draw from the store does not deform, so it needs no delta / control-point textures.
 		texturesScratch.atlas = gpuDrawable.activeTexture()
 		texturesScratch.maskCoverage = maskCoverage
 
-		if (gpuDrawable.isGlueMesh) {
+		if (gpuDrawable.drawsFromStore) {
 			texturesScratch.deltaTexture = null
 			texturesScratch.warpControlPoints = null
-			pass.drawGlueMesh(gpuDrawable.mesh, residency.positionStore!!, gpuDrawable.glueBaseOffset, residency.glueIntensities, fragmentScratch, texturesScratch)
+			pass.drawPuppetMeshFromStore(gpuDrawable.mesh, residency.positionStore!!, gpuDrawable.storeBaseOffset, residency.glueIntensities, fragmentScratch, texturesScratch)
 		} else {
 			texturesScratch.deltaTexture = gpuDrawable.deltaTexture
 			texturesScratch.warpControlPoints = gpuDrawable.cpTexture

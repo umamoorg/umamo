@@ -29,6 +29,8 @@ import org.umamo.runtime.model.Part
 import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetAtlas
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.SkinBinding
+import org.umamo.runtime.model.SkinInfluence
 import org.umamo.runtime.model.SourceLayerRef
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -113,6 +115,21 @@ class ArtworkReloadPlannerTest {
 		assertTrue(plan.reload.outgrown.isEmpty())
 		assertNull(plan.reload.additions)
 		assertEquals(listOf(6, 6), plan.reload.source.layers.first { layer -> layer.key == "lyid:1" }.let { layer -> listOf(layer.width, layer.height) }, "the inventory is refreshed")
+	}
+
+	@Test
+	fun anUntouchedSkinnedQuadIsKeptRatherThanReborn() {
+		// A skin's weights and rest positions are of the four vertices the quad has, so the quad is kept and its
+		// coordinates carried like an authored mesh, where the same quad with no skin is re-born.
+		val base = model()
+		val skin = SkinBinding(listOf(SkinInfluence(DeformerId("bone"), intArrayOf(0, 1), floatArrayOf(1f, 0.5f), FloatArray(4))))
+		val skinned = base.copy(drawables = base.drawables.map { drawable -> if (drawable.id == DrawableId("d1")) drawable.copy(skin = skin) else drawable })
+		val repainted = TestLayer("lyid:1", "One", 0, LayerBounds(10, 20, 6, 6), solidRaster(6, 6, 9))
+		val plan = assertNotNull(ArtworkReloadPlanner.plan(skinned, source, TestArt(listOf(repainted, layer2)), options, oldRasterOf))
+		val kept = plan.reload.drawableMeshes.getValue(DrawableId("d1"))
+		assertSame(birthQuad1.positions, kept.positions, "the canvas mesh passes through by reference")
+		assertSame(birthQuad1.localPositions, kept.localPositions, "the base passes through by reference")
+		assertTrue(kept.uvs !== birthQuad1.uvs, "the coordinates are carried to the new art frame")
 	}
 
 	@Test

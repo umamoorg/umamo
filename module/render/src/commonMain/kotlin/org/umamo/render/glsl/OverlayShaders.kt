@@ -7,7 +7,7 @@ package org.umamo.render.glsl
  * Every overlay draw is INSTANCED over a deformed-position store: one instance per primitive, with the
  * primitive's vertex indices (and its flag) as per-instance attributes, and the quad or triangle corner
  * taken from gl_VertexID.  No vertex buffer carries positions; the vertex stage fetches each endpoint from
- * the store by `baseOffset + localIndex`, exactly as the glue draw reads its own store, so in the 2D
+ * the store by `baseOffset + localIndex`, exactly as an art mesh's draw reads the puppet's store, so in the 2D
  * viewport the overlay sits on the very positions the art was deformed to (a UV scene fills its store with
  * the shown positions directly).  Lines and dots are expanded in framebuffer pixels, so
  * their on-screen size is constant at any zoom (the grid line does the same), and their edges fade over
@@ -83,7 +83,7 @@ private fun overlayVertexPrologue(): String =
  * @param GlslDialect dialect The target flavor.
  * @return String The ready-to-compile source.
  * @warning The [GlslDialect.Es300] output is NOT compilable as-is: `samplerBuffer` is GLES 3.2, so it
- *   needs the same 2D-texture store read as the glue draw - see [glueVertexShader]'s warning.
+ *   needs the same 2D-texture store read as the art's draw from the store - see [puppetStoreVertexShader]'s warning.
  */
 internal fun overlayFaceFillVertexShader(dialect: GlslDialect): String =
 	glslHeader(dialect) +

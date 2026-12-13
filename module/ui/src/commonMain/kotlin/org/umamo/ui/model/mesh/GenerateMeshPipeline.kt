@@ -125,6 +125,9 @@ internal enum class GenerateMeshSkipReason {
 
 	/** Glue holds most of the drawable's surface, so the generated vertices between the glued ones would carry none. */
 	GluedThroughout,
+
+	/** The drawable has bone weights, which a generated mesh would not keep. */
+	Skinned,
 }
 
 /**
@@ -381,6 +384,7 @@ private fun skipReasonOf(refusal: RegenerationRefusal): GenerateMeshSkipReason =
 		RegenerationRefusal.DegenerateOldMesh -> GenerateMeshSkipReason.DegenerateOldMesh
 		RegenerationRefusal.PinMismatch -> GenerateMeshSkipReason.PinMismatch
 		RegenerationRefusal.GluedThroughout -> GenerateMeshSkipReason.GluedThroughout
+		RegenerationRefusal.Skinned -> GenerateMeshSkipReason.Skinned
 	}
 
 /**

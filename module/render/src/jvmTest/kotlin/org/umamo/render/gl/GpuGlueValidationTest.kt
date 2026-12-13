@@ -36,7 +36,7 @@ import kotlin.test.assertTrue
  *
  * [GpuDeformValidationTest] excludes glue, and `GlueTest` / `GlueCorpusTest` exercise only the CPU
  * `applyGluesResolved`; this covers the parts unique to the GPU path and easiest to get wrong: the
- * per-vertex weld attributes `planGlueLayout` plans (partner GLOBAL index, glue index, weld weight), the
+ * per-vertex weld attributes `planPositionStoreLayout` plans (partner GLOBAL index, glue index, weld weight), the
  * shared position buffer's per-mesh base offsets, the pass-1 transform-feedback deform, and the pass-2
  * weld shader's partner lookup.  A wrong base offset or a swapped partner index welds a vertex toward
  * garbage.  The edit stages re-plan that layout, or re-upload a mesh under it, in session: a remesh, a
@@ -48,7 +48,7 @@ import kotlin.test.assertTrue
  * (weightB = 1), so a working weld stretches B across the gap and a broken one leaves it where it was.
  * Mesh A is deliberately INDEX-LESS - a pure weld anchor that draws nothing - which both makes B's drawn
  * extent unambiguous (nothing else is on screen) and exercises the anchor path, since an index-less mesh
- * is skipped at upload unless it is glued.
+ * is skipped at upload unless it is glued or skinned.
  *
  * The assertion is against [applyCpuDeform], not a hardcoded pixel: the CPU oracle (which welds via
  * `applyGluesResolved`) says where B's leftmost vertex lands, and the render must agree within a pixel.

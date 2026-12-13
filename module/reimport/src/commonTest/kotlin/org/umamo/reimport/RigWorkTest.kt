@@ -17,6 +17,8 @@ import org.umamo.runtime.model.MeshForm
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetAtlas
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.SkinBinding
+import org.umamo.runtime.model.SkinInfluence
 import org.umamo.runtime.model.SourceLayerRef
 import kotlin.test.Test
 import kotlin.test.assertFalse
@@ -72,6 +74,7 @@ class RigWorkTest {
 	fun anyRigStructureOverTheTileIsRigWork() {
 		assertFalse(model(drawable("d")).tileCarriesNoRigWork(AtlasTileId("nope")), "a tile the model lacks")
 		assertFalse(model(drawable("d", mesh = null)).tileCarriesNoRigWork(tile), "no mesh")
+		assertFalse(model(drawable("d").copy(skin = SkinBinding(listOf(SkinInfluence(DeformerId("bone"), intArrayOf(0), floatArrayOf(1f), FloatArray(2)))))).tileCarriesNoRigWork(tile), "a skin")
 		assertFalse(model(drawable("d").copy(parentDeformerId = DeformerId("warp"))).tileCarriesNoRigWork(tile), "a parent deformer")
 		assertFalse(model(drawable("d"), drawable("e").copy(parentDeformerId = DeformerId("warp"))).tileCarriesNoRigWork(tile), "one of two under a deformer")
 		assertFalse(model(drawable("d").copy(maskedBy = listOf(DrawableId("other")))).tileCarriesNoRigWork(tile), "a clip mask on it")

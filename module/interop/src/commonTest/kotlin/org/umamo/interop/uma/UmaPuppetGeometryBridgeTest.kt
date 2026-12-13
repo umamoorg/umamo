@@ -51,9 +51,9 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins the puppet entry's geometry half in both directions (docs/format/UMA.md §4.9-§4.14) on synthetic
- * models: meshes, every grid kind (a sparse one included), every channel, every blend form, and glue survive a
- * save bit for bit, and the buffer carries even a NaN payload while inline JSON refuses one.  The geometry
+ * Pins the puppet entry's geometry half in both directions (docs/format/UMA.md §4.9-§4.15) on synthetic
+ * models: meshes, every grid kind (a sparse one included), every channel, every blend form, glue, and skins survive
+ * a save bit for bit, and the buffer carries even a NaN payload while inline JSON refuses one.  The geometry
  * invariants the renderer relies on are the format layer's (UmaPuppetShapeTest).
  */
 class UmaPuppetGeometryBridgeTest {

@@ -553,7 +553,7 @@ class RenderPassStructureTest {
 		)
 		val weldedDraws = device.meshDrawsOf(weldedPositions)
 		assertEquals(2, weldedDraws.size, "the welded mesh draws in both renders")
-		assertTrue(weldedDraws.all { draw -> draw.isGlue }, "a glue mesh draws through the glue pipeline")
+		assertTrue(weldedDraws.all { draw -> draw.fromStore }, "a glue mesh draws through the glue pipeline")
 		assertTrue(device.meshDrawsOf(anchorPositions).isEmpty(), "the triangle-less anchor draws nothing")
 
 		renderer.setPose(emptyMap())

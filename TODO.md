@@ -56,6 +56,9 @@
 ## Bugs
 * Gate generate mesh commands when editing deformers.
 
+## Performance
+* Investigate wireframe overlay performance and see if it can be improved.
+
 ## Inconsistencies
 * Lattice is in the pose key pie menu instead of warp deformer.  I need to decide how to standardize this terminology.
 
