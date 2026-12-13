@@ -156,8 +156,17 @@ class SkinningSurvey(
  * @param CModelSource modelSource The parsed model root.
  * @return SkinningSurvey What the file holds.
  */
-fun surveySkinning(modelSource: CModelSource): SkinningSurvey {
-	val context = Cmo3ImportContext(modelSource)
+fun surveySkinning(modelSource: CModelSource): SkinningSurvey = surveySkinning(Cmo3ImportContext(modelSource))
+
+/**
+ * Reads every art mesh and glue through an import's own reads of the graph, and sorts the glues into skinning
+ * chains and hand-placed glue.
+ *
+ * @param Cmo3ImportContext context The import's shared reads.
+ * @return SkinningSurvey What the file holds.
+ */
+internal fun surveySkinning(context: Cmo3ImportContext): SkinningSurvey {
+	val modelSource = context.modelSource
 	val meshes = context.drawableSources.mapNotNull(::graphMeshOf).associateBy { mesh -> mesh.drawableId }
 	val meshByUuid = meshes.values.associateBy { mesh -> mesh.uuid }
 	val partIdStrByUuid = context.partSources.mapNotNull { part -> uuidOf(part.guid)?.let { uuid -> uuid to idStrOf(part.id) } }.toMap()

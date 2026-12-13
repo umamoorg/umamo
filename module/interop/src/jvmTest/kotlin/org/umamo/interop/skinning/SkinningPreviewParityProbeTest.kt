@@ -13,8 +13,8 @@ import kotlin.test.assertTrue
  * ([evaluateSkin], which reads only the lifted skin) lands every vertex where the evaluator's result over
  * the segments and glue does, within bounded ULP; and the puppet rebuilt over the lowered chains evaluates
  * bit for bit like the original, so an eval that runs a skin as virtual per-influence copies is exact.  The
- * evaluator's own skin deform is held to the same bound, over each chain merged into one skinned drawable
- * ([withChainsMerged]).
+ * evaluator's own skin deform is held to the same bound, over each chain lifted into one skinned drawable
+ * ([liftSkinningChains]).
  *
  * Corpus-gated: skips when `cmo3.probe` lists no skinned sample.
  */
@@ -153,7 +153,7 @@ class SkinningPreviewParityProbeTest {
 	}
 
 	/**
-	 * The evaluator's skin deform, run over every chain merged into one skinned drawable, lands each vertex where
+	 * The evaluator's skin deform, run over every chain lifted into one skinned drawable, lands each vertex where
 	 * the segments and glue put its copies: within the bound for a vertex two bones share, and on the same bits for
 	 * a vertex one bone carries whole.
 	 */
@@ -178,19 +178,18 @@ class SkinningPreviewParityProbeTest {
 		for (file in files) {
 			val puppet = file.puppet ?: continue
 			val chains = file.survey.chains
-			val outcomes = chains.map { chain -> liftChain(checkChain(chain, file.survey, puppet), puppet) }
+			val lift = liftSkinningChains(puppet, segmentChainsOf(file.survey, puppet))
 
-			if (outcomes.any { outcome -> outcome is LiftOutcome.Failed }) {
-				failures.add("${file.name}: a chain does not lift")
+			if (lift.refused.isNotEmpty()) {
+				failures.add("${file.name}: ${lift.refused.size} chains do not lift, first ${lift.refused.first().violations.take(3).map { violation -> violation.description }}")
 
 				continue
 			}
 
-			val lifted = outcomes.map { outcome -> (outcome as LiftOutcome.Lifted).skin }
-			val merged = withChainsMerged(puppet, chains, lifted)
+			val merged = lift.puppet
 			val skinProblems = merged.drawables.sumOf { drawable -> drawable.skinProblems().size }
 			val poses = probePoses(puppet, drivingKeys(puppet, chains.flatMap { chain -> chain.segmentIds }), RANDOM_POSES, RANDOM_SEED)
-			val parity = skinParityOf(puppet, merged, chains, lifted, poses, PARITY_ULPS)
+			val parity = skinParityOf(puppet, merged, lift.lifted, poses, PARITY_ULPS)
 			val compared = parity.compared
 			val overBound = parity.overBound
 			val oneBoneBitMismatches = parity.oneBoneBitMismatches
