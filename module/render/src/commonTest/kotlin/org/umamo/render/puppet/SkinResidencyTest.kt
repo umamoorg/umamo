@@ -172,6 +172,68 @@ class SkinResidencyTest {
 		assertFalse(update.positions.contentEquals(blended(source, SKIN_RIG_STRIP, turned)), "probe sanity: the move shows where the parent keeps weight")
 	}
 
+	/**
+	 * A push that moved where a skin's members rest keeps the pose too: nothing is uploaded, the next frame refills
+	 * from the moved rest positions, and a pick reads them.
+	 */
+	@Test
+	fun aPushThatMovedASkinsRestPositionsRefillsWithoutAPose() {
+		val strip = wholeStrip()
+		val source = skinRigModel(listOf(strip))
+		val (device, renderer, target) = rendered(source, turned)
+		val skin = assertNotNull(strip.skin)
+		val rested = skin.withRestPositions(skin.influences.map { influence -> FloatArray(influence.restPositions.size) { componentIndex -> influence.restPositions[componentIndex] + 0.25f } })
+		val edited = source.copy(drawables = listOf(strip.copy(skin = rested)))
+
+		assertEquals(ModelUpdateKind.PositionsOnly, renderer.updateModel(edited), "rest positions alone keep the pose")
+		renderer.render(target, viewportSize, viewportSize)
+
+		assertTrue(device.resourceEvents.none { event -> event is MeshCreated || event is MeshPositionsUpdated }, "the mesh is kept, and its own base did not move")
+		val update = device.resourceEvents.filterIsInstance<StorePositionsUpdated>().single()
+		assertContentEquals(blended(edited, SKIN_RIG_STRIP, turned), update.positions, "the refill reads the moved rest positions at the kept pose")
+		assertFalse(update.positions.contentEquals(blended(source, SKIN_RIG_STRIP, turned)), "probe sanity: the move shows at this pose")
+		assertContentEquals(blended(edited, SKIN_RIG_STRIP, turned), assertNotNull(renderer.pickGeometry()).worldPositions[SKIN_RIG_STRIP], "a pick reads them too")
+	}
+
+	/** After such a push an isolated part's layer work is confined to where the moved members put the strip. */
+	@Test
+	fun aCompositeFollowsASkinsMovedRestPositionsWithoutAPose() {
+		val partId = PartId("fx")
+		val part = Part(id = partId, name = "fx", children = listOf(OrgChild.Drawable(SKIN_RIG_STRIP)), groupMode = PartGroupMode.Isolated, composite = PartComposite(opacity = 0.5f))
+		val strip = wholeStrip()
+		val source = skinRigModel(listOf(strip)).copy(parts = listOf(part), rootChildren = listOf(OrgChild.Part(partId))).withDerivedRenderRoot()
+		val skin = assertNotNull(strip.skin)
+		// Every member rests 60 further along its bone, which takes the strip well clear of where it was drawn.
+		val rested = skin.withRestPositions(skin.influences.map { influence -> FloatArray(influence.restPositions.size) { componentIndex -> influence.restPositions[componentIndex] + if (componentIndex % 2 == 0) 60f else 0f } })
+		val edited = source.copy(drawables = listOf(strip.copy(skin = rested)))
+		val size = 512
+		val before = blended(source, SKIN_RIG_STRIP, turned)
+		val after = blended(edited, SKIN_RIG_STRIP, turned)
+		val everyX = (before + after).filterIndexed { componentIndex, _ -> componentIndex % 2 == 0 }
+		val everyY = (before + after).filterIndexed { componentIndex, _ -> componentIndex % 2 == 1 }
+		val camera = ViewportCamera((everyX.min() + everyX.max()) / 2f, (everyY.min() + everyY.max()) / 2f, 1f)
+		val transform = camera.worldToNdc(size, size)
+		val affine = WorldToNdc(transform[0], transform[1], transform[2], transform[3])
+		val xs = after.filterIndexed { componentIndex, _ -> componentIndex % 2 == 0 }
+		val ys = after.filterIndexed { componentIndex, _ -> componentIndex % 2 == 1 }
+		val moved = assertNotNull(scissorRectOf(PosedAabb(xs.min(), ys.min(), xs.max(), ys.max()), affine, size, size, 1f), "probe sanity: the camera frames the moved strip")
+		val device = RecordingRenderDevice()
+		val renderer = rendererOver(source, device)
+		renderer.setCamera(camera)
+		val target = device.createRenderTarget(RenderTargetSpec(size, size, TextureFormat.Rgba8, sampled = true)) as RecordedTarget
+		renderer.setPose(turned)
+		renderer.render(target, size, size)
+		val scissorBefore = assertNotNull(device.passOf(device.compositeDraws().single()).spec.scissor)
+		assertFalse(holds(scissorBefore, moved), "probe sanity: the scissor of the strip as it was does not hold it where it goes")
+		device.clearLog()
+
+		assertEquals(ModelUpdateKind.PositionsOnly, renderer.updateModel(edited))
+		renderer.render(target, size, size)
+
+		val scissorAfter = assertNotNull(device.passOf(device.compositeDraws().single()).spec.scissor, "the composite is scissored")
+		assertTrue(holds(scissorAfter, moved), "the scissor $scissorAfter holds the moved strip $moved")
+	}
+
 	/** A drawable that gains a skin is re-uploaded into the store, and one that loses it is re-uploaded out of it. */
 	@Test
 	fun gainingOrLosingASkinReuploadsTheMesh() {

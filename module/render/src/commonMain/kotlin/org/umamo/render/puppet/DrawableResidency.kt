@@ -210,6 +210,8 @@ internal class DrawableResidency(
 						// would keep sizing to the pre-edit geometry and clip the moved vertices.
 						existing.boundsBase = it
 					}
+					// And at the skin, whose members a move of the mesh rests elsewhere.
+					existing.boundsSkin = action.drawable.skin
 					action.uvs?.let { device.updateMeshUvs(existing.mesh, it) }
 				}
 			}
@@ -281,10 +283,7 @@ internal class DrawableResidency(
 		}
 
 		for (drawable in model.drawables) {
-			if (drawable.skin == null) {
-				continue
-			}
-
+			val binding = drawable.skin ?: continue
 			val resident = residents[drawable.id] ?: continue
 			val skinInputs = resident.skin
 			val mesh = drawable.mesh
@@ -295,7 +294,7 @@ internal class DrawableResidency(
 				continue
 			}
 
-			val positions = deformSkinnedMeshWorld(drawable, mesh, resident.corners, resident.parentWorld, resident.blend, skinInputs)
+			val positions = deformSkinnedMeshWorld(drawable, mesh, binding, resident.corners, resident.parentWorld, resident.blend, skinInputs)
 			resident.skinnedPositions = positions
 			device.updateDeformedPositions(store, resident.storeBaseOffset, positions)
 		}
@@ -413,6 +412,7 @@ internal class DrawableResidency(
 			blendLayout = blendLayout,
 			boundsBase = mesh.localPositions,
 			boundsCells = cells,
+			boundsSkin = drawable.skin,
 		)
 	}
 

@@ -240,7 +240,7 @@ data class Drawable(
 	val id: DrawableId,
 	/** The user-facing display name (CMO3 localName), e.g. "ArtMesh1"; the id when unnamed. */
 	val name: String,
-	/** The innermost deformer that deforms this drawable, or null if it is undeformed. */
+	/** The innermost deformer that deforms this drawable, or null if it has none; a [skin] moves it beside this parent. */
 	val parentDeformerId: DeformerId?,
 	val blendMode: BlendMode,
 	/** Drawables whose alpha clips this one (Cubism clipping masks). */

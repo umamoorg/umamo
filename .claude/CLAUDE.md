@@ -126,7 +126,7 @@ Build logic that more than one module needs is a convention plugin in `gradle/bu
 
 ### Deformation
 
-Parameter-driven morph blending, not skeletal: `p = base + Σ wᵢ·Δᵢ`, multilinear interpolation across an N-dimensional grid of keyforms.  Warp deformers are FFD lattices; rotation deformers are a nesting pivot-transform hierarchy.  Weights are computed on the CPU per frame (they depend only on parameters); the per-vertex weighted delta sum runs in a vertex shader.  None of this maps onto an engine's built-in rig.
+Parameter-driven morph blending, not skeletal: `p = base + Σ wᵢ·Δᵢ`, multilinear interpolation across an N-dimensional grid of keyforms.  Warp deformers are FFD lattices; rotation deformers are a nesting pivot-transform hierarchy.  Weights are computed on the CPU per frame (they depend only on parameters); the per-vertex weighted delta sum runs in a vertex shader.  None of this maps onto an engine's built-in rig.  A drawable may also carry a skin (`Drawable.skin`, UMA § 4.15): its vertices are then a weighted blend of where its parent and each deformer they are weighted to put them, summed on the CPU and drawn from the position store that glued meshes use.
 
 ### Re-import
 

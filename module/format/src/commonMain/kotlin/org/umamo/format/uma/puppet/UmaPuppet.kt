@@ -227,8 +227,8 @@ public data class UmaDeformer(
 )
 
 /**
- * UMA §4.6: one drawable.  Its mesh, keyforms, and blend shapes are the geometry half of the schema
- * (§4.10-§4.13).
+ * UMA §4.6: one drawable.  Its mesh, keyforms, blend shapes, and skin are the geometry half of the schema
+ * (§4.10-§4.13, §4.15).
  *
  * @property String             id             The drawable id.
  * @property String             name           The display name.

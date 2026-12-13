@@ -34,7 +34,7 @@ import kotlin.test.assertTrue
 /**
  * Pins a skinned drawable's deform: each vertex is its position under its parent and under each influence, blended
  * by weight.  The reference for a position under one deformer is a plain drawable parented to that deformer, which
- * the evaluator already places, so every expectation here is built from results this change did not touch.
+ * the evaluator places without any skin code, so those expectations do not depend on what is under test.
  */
 class SkinDeformTest {
 	private val evaluator = CpuDeformationEvaluator()
@@ -279,7 +279,7 @@ class SkinDeformTest {
 				isParented = false,
 				drawOrder = 500f,
 				opacity = 1f,
-				skin = SkinDeformInputs(skin, listOf(InfluenceDeformInputs(REST_CORNERS, squashed)), parentKeepsWeight = true),
+				skin = SkinDeformInputs(listOf(InfluenceDeformInputs(REST_CORNERS, squashed)), parentKeepsWeight = true, influencesArePosed = true),
 			)
 		val world = assertNotNull(applyCpuDeform(skinRigModel(listOf(strip)), PoseDeformInputs(listOf(inputs), emptyList())).worldPositions[SKIN_RIG_STRIP])
 
@@ -421,7 +421,7 @@ class SkinDeformTest {
 			val inputs = preparePose(model, pose).drawables.single { drawableInputs -> drawableInputs.drawableId == SKIN_RIG_STRIP }
 			val skinInputs = assertNotNull(inputs.skin)
 			val parentBounds = deformedWorldBounds(SKIN_RIG_CAGE_RESTS, emptyMap(), assertNotNull(inputs.corners), inputs.parentWorld, null)
-			val bounds = assertNotNull(skinnedWorldBounds(skinInputs, parentBounds))
+			val bounds = assertNotNull(skinnedWorldBounds(partlyBound, skinInputs, parentBounds))
 			val world = assertNotNull(worldOf(model, SKIN_RIG_STRIP, pose))
 
 			for (vertexIndex in 0 until 4) {
@@ -431,7 +431,7 @@ class SkinDeformTest {
 
 			// The premise: the parent's bounds alone, which an unskinned drawable draws inside, do not hold the mesh.
 			assertTrue(world[1] < assertNotNull(parentBounds).minY || world[0] < parentBounds.minX, "the bones pull the mesh out of the parent's bounds at turn $turn")
-			assertNull(skinnedWorldBounds(skinInputs, null), "the parent keeps weight, so its bounds are needed")
+			assertNull(skinnedWorldBounds(partlyBound, skinInputs, null), "the parent keeps weight, so its bounds are needed")
 		}
 	}
 
@@ -441,10 +441,10 @@ class SkinDeformTest {
 		val model = rig(skinRigDrawable(SKIN_RIG_STRIP, BONE_RIG_CAGE, SKIN_RIG_CAGE_RESTS, skin = wholeOnSpine))
 		val skinInputs = assertNotNull(preparePose(model, emptyMap()).drawables.single { drawableInputs -> drawableInputs.drawableId == SKIN_RIG_STRIP }.skin)
 		val spineBounds = assertNotNull(deformedWorldBounds(SKIN_RIG_SPINE_RESTS, emptyMap(), REST_CORNERS, skinInputs.influences.single().world, null))
-		val bounds = assertNotNull(skinnedWorldBounds(skinInputs, parentBounds = null), "the parent keeps no weight, so its bounds are not read")
+		val bounds = assertNotNull(skinnedWorldBounds(wholeOnSpine, skinInputs, parentBounds = null), "the parent keeps no weight, so its bounds are not read")
 
 		assertEquals(listOf(spineBounds.minX, spineBounds.minY, spineBounds.maxX, spineBounds.maxY), listOf(bounds.minX, bounds.minY, bounds.maxX, bounds.maxY))
-		assertNull(skinnedWorldBounds(SkinDeformInputs(wholeOnSpine, listOf(InfluenceDeformInputs(REST_CORNERS, null)), parentKeepsWeight = false), null), "an influence with no world")
-		assertNull(skinnedWorldBounds(SkinDeformInputs(wholeOnSpine, listOf(InfluenceDeformInputs(null, skinInputs.influences.single().world)), parentKeepsWeight = false), null), "an influence out of its keys")
+		assertNull(skinnedWorldBounds(wholeOnSpine, SkinDeformInputs(listOf(InfluenceDeformInputs(REST_CORNERS, null)), parentKeepsWeight = false, influencesArePosed = false), null), "an influence with no world")
+		assertNull(skinnedWorldBounds(wholeOnSpine, SkinDeformInputs(listOf(InfluenceDeformInputs(null, skinInputs.influences.single().world)), parentKeepsWeight = false, influencesArePosed = false), null), "an influence out of its keys")
 	}
 }
