@@ -40,8 +40,8 @@ import org.umamo.runtime.model.storedToArtAffineForTile
  * flags it for review), change a drawable's positions, or delete rig work - the one thing it removes
  * is a fresh, untouched drawable whose layer a lost layer's rig work claims, and only when the caller
  * names it.  A drawable's mesh changes in only two ways: an untouched birth quad of a drawable with no
- * deformer is re-born over the new art, and every other mesh keeps its vertices with its texture
- * coordinates carried so each vertex samples the canvas pixel it did before - Cubism's own re-import
+ * deformer and no skin is re-born over the new art, and every other mesh keeps its vertices with its
+ * texture coordinates carried so each vertex samples the canvas pixel it did before - Cubism's own re-import
  * behavior, where the art moves under a mesh that stays.  A quad is re-born only when it covers the
  * whole tile's art: its drawable is the tile's one meshed user, or every user carries the same quad
  * (twins).  A quad over one piece of a split layer is carried like an authored mesh, since a re-born one

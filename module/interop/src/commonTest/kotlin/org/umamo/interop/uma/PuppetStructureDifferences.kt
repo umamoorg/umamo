@@ -19,7 +19,7 @@ import org.umamo.runtime.model.valuesFor
 
 /*
  * The structural comparer the UMA round-trip tests share: every field the puppet entry carries - structure,
- * meshes, keyform grids, channel tracks, blend shapes, glue - and the derived render root, compared exactly:
+ * meshes, keyform grids, channel tracks, blend shapes, glue, skins - and the derived render root, compared exactly:
  * floats by their bits, since a shortest-round-trip decimal and a buffer both give back the same bits and
  * anything less is a bug.
  */

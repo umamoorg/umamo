@@ -37,8 +37,8 @@ import kotlin.test.assertTrue
  * motion and blend shapes included, and the bone on it follows; a turn lands on the base angle and a scale on every
  * key; a bone on a keyed bone, a reflected one here, lands on the affine at rest and moves in its parent's frame at
  * every pose; a bone inside a warp lands where it was moved and keeps the direction it had; the drag preview draws
- * exactly what the confirm lands; a move that changes nothing rewrites nothing; and a turn about the bone's own head
- * keeps the origins that draw the head there.
+ * exactly what the confirm lands, over the model before it and after it; a move that changes nothing rewrites nothing;
+ * and a turn about the bone's own head keeps the origins that draw the head there.
  */
 class BoneObjectTransformTest {
 	private val angle = ParameterId("ParamAngle")
@@ -294,10 +294,25 @@ class BoneObjectTransformTest {
 		val bone = before.deformerById.getValue(arm) as Deformer.Rotation
 		val landed = assertNotNull(landedBone(bone, moveOf(before, arm, turnAndGrowAbout(30f, 10f, 25f, 1.2f), turnDegrees = 25f, scaleFactor = 1.2f)))
 
-		val preview = assertNotNull(bonePreviewOf(before.poseValueLookup(emptyMap()), bone, landed))
+		val preview = assertNotNull(bonePreviewOf(before.poseValueLookup(emptyMap()), landed))
 
 		val committed = drawn(before.withDeformersReplaced(mapOf(arm to landed)), arm)
-		assertArrayNear(committed, drawn(before, arm, formOverrides = DeformerFormOverrides(pivots = mapOf(arm to preview))), tolerance, "the pivot override over the unmoved model")
+		assertArrayNear(committed, drawn(before, arm, formOverrides = preview), tolerance, "the preview over the unmoved model")
+	}
+
+	/**
+	 * The renderer can take the committed model a frame before the preview clears, so the last preview over the
+	 * committed model draws the bone where it landed too, not turned a second time.
+	 */
+	@Test
+	fun theLastPreviewOverTheCommittedModelDrawsWhereTheBoneLanded() {
+		val before = model()
+		val bone = before.deformerById.getValue(arm) as Deformer.Rotation
+		val landed = assertNotNull(landedBone(bone, moveOf(before, arm, turnAndGrowAbout(30f, 10f, 120f, 1f), turnDegrees = 120f)))
+		val preview = assertNotNull(bonePreviewOf(before.poseValueLookup(emptyMap()), landed))
+		val after = before.withDeformersReplaced(mapOf(arm to landed))
+
+		assertArrayNear(drawn(after, arm), drawn(after, arm, formOverrides = preview), tolerance, "the preview over the moved model")
 	}
 
 	@Test

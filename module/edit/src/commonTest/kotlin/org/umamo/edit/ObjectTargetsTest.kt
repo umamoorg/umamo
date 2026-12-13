@@ -35,9 +35,9 @@ import kotlin.test.assertTrue
 /**
  * Pins what an Object-mode transform and Shift+D act on once warps and bones are objects: a meshed drawable, a warp
  * with a rest lattice, and a bone the default pose draws transform, everything else is skipped, an item inside a
- * moving warp or under a moving bone follows it rather than moving twice, a Scale takes an axis lock whether or not it
- * moves a bone, nothing is moved from under an unkeyed pose, and a duplicate copies warps and bones too, its copies
- * keeping the hierarchy among themselves.
+ * moving warp or under or weighted to a moving bone follows it rather than moving twice, a Scale takes an axis
+ * lock whether or not it moves a bone, nothing is moved from under an unkeyed pose, and a duplicate copies warps
+ * and bones too, its copies keeping the hierarchy among themselves.
  */
 class ObjectTargetsTest {
 	private val parameter = ParameterId("P")

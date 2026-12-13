@@ -237,7 +237,8 @@ fun PuppetModel.withDrawableParentDeformer(id: DrawableId, parentDeformerId: Def
 
 /**
  * This drawable bound to [parentDeformerId], its base replaced by [localPositions] when that is one of the
- * mesh's length.  The canvas mesh is kept: the art does not move on the canvas.
+ * mesh's length.  The canvas mesh is kept: the art does not move on the canvas.  A skin's influence of the new
+ * parent is dropped ([withoutInfluencesOf]), since the parent carries that weight itself.
  *
  * @param DeformerId? parentDeformerId The new parent, or null.
  * @param FloatArray? localPositions   The base in the new parent's space, or null to keep the base.
@@ -255,7 +256,7 @@ internal fun Drawable.rebound(parentDeformerId: DeformerId?, localPositions: Flo
 }
 
 /**
- * This drawable with its skin's influences of the given deformers dropped: Their weight goes back to the parent,
+ * This drawable with its skin's influences of the given deformers dropped: their weight goes back to the parent,
  * and a skin left with no influence goes with them.
  *
  * @param Set<DeformerId> deformerIds The deformers whose influences are dropped.

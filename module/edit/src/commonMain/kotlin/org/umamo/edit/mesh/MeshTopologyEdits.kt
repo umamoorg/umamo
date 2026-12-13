@@ -28,10 +28,10 @@ import org.umamo.runtime.model.meshOf
 private const val SKIN_WEIGHTS_DIFFER_NOTICE = "notice.edit.skinWeightsDiffer"
 
 /**
- * How one vertex of a topology-edited mesh derives its keyform deltas, its keyform-space base, and its
- * glue identity from the old mesh's vertices.  A topology operation changes the vertex count, and every
- * keyform cell's positionDeltas array is parallel to the positions (stride 2 * vertexCount) - so each
- * NEW vertex must say where its per-cell deltas come from.
+ * How one vertex of a topology-edited mesh derives its keyform deltas, its keyform-space base, its skin
+ * entries, and its glue identity from the old mesh's vertices.  A topology operation changes the vertex
+ * count, and every keyform cell's positionDeltas array is parallel to the positions (stride 2 *
+ * vertexCount) - so each NEW vertex must say where its per-cell deltas come from.
  */
 sealed interface VertexSource {
 	/**
@@ -77,8 +77,9 @@ sealed interface VertexSource {
  * One topology edit of one drawable's mesh, ready to commit: the complete replacement mesh (canvas
  * positions, keyform-space base, uvs, and indices all sized to the new vertex count; the base already
  * carried over by [editedMesh] or by the mesh regeneration builder) plus one [VertexSource] per NEW
- * vertex, from which [withMeshTopologyEdit] rebuilds every keyform cell's deltas and remaps the glue
- * pairs.  The op builders in MeshTopologyOps produce these; they never touch the model themselves.
+ * vertex, from which [withMeshTopologyEdit] rebuilds every keyform cell's deltas, carries the skin, and
+ * remaps the glue pairs.  The op builders in MeshTopologyOps produce these; they never touch the model
+ * themselves.
  *
  * @property DrawableMesh newMesh The replacement mesh (a freshly built instance).
  * @property List<VertexSource> vertexSources One source per new vertex, in vertex order.
@@ -335,8 +336,9 @@ internal fun remapPerVertex(values: FloatArray, vertexSources: List<VertexSource
  * @param String labelKey The operation's history label key (change.mesh.duplicate / merge / rip / connect).
  * @param DrawableId drawableId The edited mesh.
  * @param TopologyOpResult result The op builder's outcome.
- * @return Boolean True when a step was recorded; false for a no-op edit, after which a caller must
- *   not register the operation as adjustable (there is no step of its own to amend).
+ * @return Boolean True when a step was recorded; false for a no-op edit or one the drawable's skin cannot
+ *   follow, after which a caller must not register the operation as adjustable (there is no step of its
+ *   own to amend).
  */
 fun EditorSession.commitMeshTopology(labelKey: String, drawableId: DrawableId, result: TopologyOpResult): Boolean {
 	if (!model.value.skinFollowsTopologyEdit(drawableId, result.edit)) {

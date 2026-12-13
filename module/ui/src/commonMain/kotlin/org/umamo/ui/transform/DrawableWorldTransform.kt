@@ -116,8 +116,8 @@ internal fun drawableWorldTransform(model: PuppetModel, shown: ShownPlacement, i
 	val captured = captureDrawableWorld(model, pose, id, shown.forms)
 
 	if (captured == null) {
-		// No world mapping (a hidden ancestor).  The posed local shape is still worth showing, so resolve it
-		// directly rather than going through the capture, which requires a mapping.
+		// No world mapping (a hidden ancestor, or a hidden deformer a skin weights to).  The posed local shape is
+		// still worth showing, so resolve it directly rather than going through the capture, which requires one.
 		val displayed = drawableLocalPosed(model, pose, id) ?: base
 		// The center's y is negated first: localToWorld flips y (world Z grows upward), so reporting local y
 		// raw would make the Position Z row jump sign purely because an ancestor was toggled invisible.

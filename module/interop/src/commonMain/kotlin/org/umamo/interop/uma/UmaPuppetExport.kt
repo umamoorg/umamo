@@ -77,9 +77,9 @@ import org.umamo.runtime.model.valuesFor
  * stay distinct; every float is checked to be finite first, because JSON cannot hold anything else and a
  * silently dropped value would be worse than a refused save.
  *
- * Bulk arrays (meshes, position deltas, lattice points, glue pairs) are handed over as they are; they travel
- * in the entry's buffer, which holds any float bit for bit.  Inline floats (axis keys, pivots, channel values,
- * form scalars) must be finite.
+ * Bulk arrays (meshes, position deltas, lattice points, glue pairs, skin members and weights) are handed over as
+ * they are; they travel in the entry's buffer, which holds any float bit for bit.  Inline floats (axis keys,
+ * pivots, channel values, form scalars) must be finite.
  */
 object UmaPuppetExport {
 	/**

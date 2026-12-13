@@ -31,8 +31,8 @@ import kotlin.test.assertTrue
 
 /**
  * Pins the effective object -> parameters relation behind the filter: a drawable's set unions its own
- * keyform axes with its whole parent deformer chain's, a deformer's unions its ancestors', and an empty
- * selection yields nothing.
+ * keyform axes with its whole parent deformer chain's and with those of any deformer its skin weights it to, a
+ * deformer's unions its ancestors', and an empty selection yields nothing.
  */
 class ParameterObjectBindingTest {
 	private val angleX = ParameterId("ParamAngleX")

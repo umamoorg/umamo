@@ -35,7 +35,8 @@ import kotlin.test.assertTrue
  * each keep their rest and their keyed motion on screen moving from the root into a warp, from the warp into a turned
  * and scaled rotation, and back to the root - exactly between affine spaces, a rotation child keeping its world
  * pivot, angle, and size - and within the landing tolerance into a curved warp, while a child the new parent cannot
- * reach is reported and left as it was.
+ * reach is reported and left as it was.  The members of a skin weighted to a deformer whose own frame changes, or
+ * whose drawable moves under another parent, keep their rest and keyed motion the same way.
  */
 class ChildRehomeTest {
 	private val cageId = DeformerId("cage")

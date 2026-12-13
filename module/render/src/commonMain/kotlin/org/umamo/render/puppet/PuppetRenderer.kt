@@ -63,11 +63,11 @@ private const val MINIMUM_DRAWN_OPACITY = 0.5f / 255f
  *
  * The keyform morph + deformer cascade run in the vertex shader; the CPU only prepares the cheap per-pose
  * data.  Glue (seam-welding vertex pairs across two meshes) is a two-pass GPU step: pass 1
- * transform-feedback-deforms every glue-involved mesh into one shared position store, pass 2 renders the
- * visible glue meshes welding own + partner positions read from that store.  A skinned mesh draws from the
- * same store, its region filled with its positions under its parent and its influences, summed by weight.
- * Every other mesh renders in a single deform pass.  Draws in Cubism render order with per-drawable
- * opacity, blend, and masks.
+ * transform-feedback-deforms every unskinned glue-involved mesh into one shared position store, pass 2
+ * renders the visible glue meshes welding own + partner positions read from that store.  A skinned mesh
+ * draws from the same store, its region filled with its positions under its parent and its influences,
+ * summed by weight.  Every other mesh renders in a single deform pass.  Draws in Cubism render order with
+ * per-drawable opacity, blend, and masks.
  *
  * This class holds NO GL - every GPU operation goes through [device], and every decision (the store's layout,
  * pose resolution, model diff) is a backend-neutral call into `org.umamo.render.puppet`.  A second
