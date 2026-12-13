@@ -171,6 +171,11 @@ fun EditorApp(
 		if (document is ArtDocument && session != null && document.importNotices.isNotEmpty()) {
 			session.emitNotice("notice.import.artworkNotes")
 		}
+
+		// The same for an import that left some skinning chains as the glued meshes the file holds.
+		if (document is PuppetDocument && session != null && document.refusedChains.isNotEmpty()) {
+			session.emitNotice("notice.import.skinningKept", arguments = listOf(document.refusedChains.size.toString()))
+		}
 	}
 	// Every area's view state for this document, seeded from the editor state the file was saved with (UMA §7.3).
 	// Remembered here, beside the document read, so it is never paired with another document's areas.
@@ -279,23 +284,22 @@ fun EditorApp(
 	}
 	// Help > Open Log Folder, registered only where the host can show a folder.
 	DisposableEffect(commandRegistry, openLogFolder) {
-		val hostOpensLogFolder = openLogFolder
 		val cleanup =
-			if (hostOpensLogFolder == null) {
+			if (openLogFolder == null) {
 				{}
 			} else {
-				commandRegistry.registerAll(logFolderCommands { openLogFolderOrAlert(services, hostOpensLogFolder) })
+				commandRegistry.registerAll(logFolderCommands { openLogFolderOrAlert(services, openLogFolder) })
 			}
 		onDispose { cleanup() }
 	}
 	// Help > Check for Updates, registered only where the host can make the request.
 	DisposableEffect(commandRegistry, updateTransport) {
-		val hostTransport = updateTransport
 		val cleanup =
-			if (hostTransport == null) {
+			if (updateTransport == null) {
 				{}
 			} else {
-				commandRegistry.registerAll(updateCommands { checkForUpdatesOnRequest(services, hostTransport, openPage, System::currentTimeMillis) })
+				commandRegistry.registerAll(updateCommands { checkForUpdatesOnRequest(services,
+					updateTransport, openPage, System::currentTimeMillis) })
 			}
 		onDispose { cleanup() }
 	}

@@ -133,6 +133,16 @@ sealed interface ExportNoticeReason {
 
 	// CMO3 reconcile - an edit with no counterpart in the retained graph.
 
+	/**
+	 * These drawables were each merged, when the file was imported, from the segment meshes and glue the file holds
+	 * for them, and the session changed something the export would have to write onto those segments.  Nothing was
+	 * written: the file is as it was read, with none of the session's changes.  Raised once per export, as a
+	 * document-level finding.
+	 *
+	 * @property List<String> drawableNames The drawables' display names, in the order the import merged them.
+	 */
+	data class LiftedChainChanged(val drawableNames: List<String>) : ExportNoticeReason
+
 	/** The edited entity has no matching CMO3 source to reconcile the change onto. */
 	data object NoMatchingSourceToReconcile : ExportNoticeReason
 

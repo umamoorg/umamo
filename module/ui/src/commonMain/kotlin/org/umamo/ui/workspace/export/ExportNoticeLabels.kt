@@ -99,6 +99,10 @@ fun exportNoticeReasonPhrase(reason: ExportNoticeReason): ExportNoticePhrase =
 			ExportNoticePhrase(Res.string.export_reason_skin_not_exported, listOf(ExportNoticeArgument.Literal(reason.drawableNames.joinToString())))
 		}
 
+		is ExportNoticeReason.LiftedChainChanged -> {
+			ExportNoticePhrase(Res.string.export_reason_lifted_chain_changed, listOf(ExportNoticeArgument.Literal(reason.drawableNames.joinToString())))
+		}
+
 		// MOC3 lowering.
 		is ExportNoticeReason.ChannelDemotedToStatic -> {
 			val sentence =

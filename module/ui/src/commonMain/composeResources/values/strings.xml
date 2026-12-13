@@ -289,6 +289,7 @@
 	<string name="export_reason_drawable_has_no_mesh">A drawable with no mesh cannot be written.</string>
 	<string name="export_reason_lattice_depth_flattened">The warp lattices of %1$s have Y depth editing data.  This file format does not handle Y depth so it is not exported.  The deformer(s) will still warp in 2D space.</string>
 	<string name="export_reason_skin_not_exported">%1$s have bone weights.  This file format does not handle bone weights so they are not exported.  The drawable(s) are written as plain meshes under their parent deformers.</string>
+	<string name="export_reason_lifted_chain_changed">%1$s have bone weights that were read from this file's glued meshes.  A change that affects them cannot be written back to a CMO3 yet, so the file was exported as it was imported, with none of the changes made since.</string>
 	<!-- MOC3 lowering.  %1$s in the two channel lines is a channel_* label; %1$s in the keyforms line is an
 	     export_bundle_* sentence; %1$d/%2$d in the conversion line
 	     are the returned and expected coordinate counts; %1$s in the mask line is the mask drawable
@@ -892,6 +893,7 @@
 	<string name="notice_display_source_artwork_unavailable">All drawables do not have source artwork layers and are displaying from the atlas.</string>
 	<string name="notice_atlas_repacked">Atlas repacked.</string>
 	<string name="notice_import_artwork_notes">Artwork imported with notes.</string>
+	<string name="notice_import_skinning_kept">%1$d set(s) of glued meshes could not be read as bone weights.  See the log.</string>
 	<string name="notice_import_artwork_added">Artwork added.</string>
 	<string name="notice_document_saving">Saving…</string>
 	<string name="notice_document_saved">Saved %1$s.</string>

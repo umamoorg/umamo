@@ -48,7 +48,7 @@ sealed interface ChainViolation {
 	 * @property String detail What differs.
 	 */
 	data class SegmentImportMismatch(val segment: DrawableId, val detail: String) : ChainViolation {
-		override val description: String get() = "$segment: $detail"
+		override val description: String get() = "${segment.raw}: $detail"
 	}
 
 	/**
@@ -86,7 +86,7 @@ sealed interface ChainViolation {
 	 * @property DrawableId segment The segment that differs from the root segment.
 	 */
 	data class DifferentImage(val segment: DrawableId) : ChainViolation {
-		override val description: String get() = "$segment samples a different image"
+		override val description: String get() = "${segment.raw} samples a different image"
 	}
 
 	/**
@@ -155,7 +155,7 @@ sealed interface ChainViolation {
 	 * @property DrawableId segment The segment.
 	 */
 	data class SegmentWithoutBone(val segment: DrawableId) : ChainViolation {
-		override val description: String get() = "$segment has no rotation deformer above it"
+		override val description: String get() = "${segment.raw} has no rotation deformer above it"
 	}
 
 	/**
@@ -184,7 +184,7 @@ sealed interface ChainViolation {
 	 * @property String fieldName The field.
 	 */
 	data class SegmentsDisagree(val segment: DrawableId, val fieldName: String) : ChainViolation {
-		override val description: String get() = "$segment differs from the root segment in $fieldName"
+		override val description: String get() = "${segment.raw} differs from the root segment in $fieldName"
 	}
 
 	/**
@@ -193,7 +193,7 @@ sealed interface ChainViolation {
 	 * @property DrawableId segment The segment.
 	 */
 	data class SegmentBlendShapes(val segment: DrawableId) : ChainViolation {
-		override val description: String get() = "$segment has mesh blend shapes"
+		override val description: String get() = "${segment.raw} has mesh blend shapes"
 	}
 
 	/**
@@ -202,7 +202,7 @@ sealed interface ChainViolation {
 	 * @property DrawableId drawable The masked drawable.
 	 */
 	data class MaskedByPartOfChain(val drawable: DrawableId) : ChainViolation {
-		override val description: String get() = "$drawable is masked by only some of the segments"
+		override val description: String get() = "${drawable.raw} is masked by only some of the segments"
 	}
 
 	/**
@@ -211,7 +211,7 @@ sealed interface ChainViolation {
 	 * @property PartId part The masked part.
 	 */
 	data class CompositeMaskedByPartOfChain(val part: PartId) : ChainViolation {
-		override val description: String get() = "the composite of $part is masked by only some of the segments"
+		override val description: String get() = "the composite of ${part.raw} is masked by only some of the segments"
 	}
 
 	/**
@@ -229,7 +229,7 @@ sealed interface ChainViolation {
 	 * @property DrawableId segment The segment.
 	 */
 	data class SegmentWithoutMesh(val segment: DrawableId) : ChainViolation {
-		override val description: String get() = "$segment has no mesh"
+		override val description: String get() = "${segment.raw} has no mesh"
 	}
 
 	/**
@@ -238,7 +238,7 @@ sealed interface ChainViolation {
 	 * @property DrawableId segment The segment.
 	 */
 	data class SegmentWithoutDeformer(val segment: DrawableId) : ChainViolation {
-		override val description: String get() = "$segment has no parent deformer"
+		override val description: String get() = "${segment.raw} has no parent deformer"
 	}
 
 	/**
@@ -248,7 +248,7 @@ sealed interface ChainViolation {
 	 * @property DeformerId deformer The shared deformer.
 	 */
 	data class SegmentsShareDeformer(val segment: DrawableId, val deformer: DeformerId) : ChainViolation {
-		override val description: String get() = "$segment hangs from $deformer, as an earlier segment does"
+		override val description: String get() = "${segment.raw} hangs from ${deformer.raw}, as an earlier segment does"
 	}
 
 	/**
@@ -257,7 +257,7 @@ sealed interface ChainViolation {
 	 * @property DrawableId segment The first segment found away from the root segment's run.
 	 */
 	data class SegmentsApart(val segment: DrawableId) : ChainViolation {
-		override val description: String get() = "$segment does not stand beside the other segments in one part"
+		override val description: String get() = "${segment.raw} does not stand beside the other segments in one part"
 	}
 
 	/**
@@ -266,7 +266,7 @@ sealed interface ChainViolation {
 	 * @property DrawableId segment The segment.
 	 */
 	data class OtherGlueOnSegment(val segment: DrawableId) : ChainViolation {
-		override val description: String get() = "$segment is welded by a glue outside the chain"
+		override val description: String get() = "${segment.raw} is welded by a glue outside the chain"
 	}
 
 	/**
@@ -287,7 +287,7 @@ sealed interface ChainViolation {
 	 * @property Int triangleCount How many of its triangles the weights give elsewhere.
 	 */
 	data class TriangleSplitNotByWeight(val segment: DrawableId, val triangleCount: Int) : ChainViolation {
-		override val description: String get() = "$triangleCount triangles of $segment would go to another segment by weight"
+		override val description: String get() = "$triangleCount triangles of ${segment.raw} would go to another segment by weight"
 	}
 
 	/**

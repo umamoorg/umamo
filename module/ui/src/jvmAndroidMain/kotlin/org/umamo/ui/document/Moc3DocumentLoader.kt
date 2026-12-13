@@ -12,6 +12,8 @@ import org.umamo.format.moc3.json.Model3Json
 import org.umamo.interop.moc3.Moc3Sidecars
 import org.umamo.interop.moc3.import.Moc3Import
 import org.umamo.interop.moc3.import.moc3AtlasPages
+import org.umamo.interop.skinning.RefusedChain
+import org.umamo.interop.skinning.liftMocSkinning
 import org.umamo.render.PuppetTextures
 import org.umamo.render.SourceArtRasters
 import org.umamo.render.UndecodablePagePolicy
@@ -50,6 +52,7 @@ class Moc3Document(
 	 * KIND travels with the text because only the manifest states it.
 	 */
 	val sidecars: List<Moc3Sidecars.PassThroughSidecar>,
+	override val refusedChains: List<RefusedChain> = emptyList(),
 ) : PuppetDocument {
 	/**
 	 * Its own store, empty at open: a baked model retains no source art, but artwork added afterwards
@@ -84,11 +87,12 @@ class Moc3Document(
  * Desktop-first: sibling discovery needs a real directory, so an Android SAF `content://` handle
  * (which has no resolvable parent) fails cleanly as MissingManifest until a folder-picker flow exists.
  *
- * @param PlatformFile file     The picked or reconstructed `.moc3` handle.
- * @param ByteArray    mocBytes The moc's already-read contents.
+ * @param PlatformFile file         The picked or reconstructed `.moc3` handle.
+ * @param ByteArray    mocBytes     The moc's already-read contents.
+ * @param Boolean      liftSkinning Whether to merge each skinning chain into one drawable with bone weights.
  * @return DocumentLoad The loaded document, or the failure reason.
  */
-suspend fun loadMoc3Document(file: PlatformFile, mocBytes: ByteArray): DocumentLoad =
+suspend fun loadMoc3Document(file: PlatformFile, mocBytes: ByteArray, liftSkinning: Boolean = false): DocumentLoad =
 	withContext(Dispatchers.IO) {
 		val path = file.absolutePath()
 		val directory = runCatching { path.toPath().parent }.getOrNull()
@@ -96,6 +100,7 @@ suspend fun loadMoc3Document(file: PlatformFile, mocBytes: ByteArray): DocumentL
 			path = path,
 			name = file.name,
 			mocBytes = mocBytes,
+			liftSkinning = liftSkinning,
 			readRelative = { reference ->
 				directory?.let { baseDirectory ->
 					runCatching { FileSystem.SYSTEM.read(baseDirectory / reference) { readByteArray() } }.getOrNull()
@@ -114,6 +119,7 @@ suspend fun loadMoc3Document(file: PlatformFile, mocBytes: ByteArray): DocumentL
  * @param String    path         The stored path recorded on the document (the recent-files key).
  * @param String    name         The moc file name (`Erica.moc3`; sidecars derive from its basename).
  * @param ByteArray mocBytes     The moc's contents.
+ * @param Boolean   liftSkinning Whether to merge each skinning chain into one drawable with bone weights.
  * @param Function  readRelative Reads a manifest-directory-relative reference, or null when missing.
  * @return DocumentLoad The loaded document, or the failure reason.
  */
@@ -121,6 +127,7 @@ internal fun buildMoc3Document(
 	path: String,
 	name: String,
 	mocBytes: ByteArray,
+	liftSkinning: Boolean = false,
 	readRelative: (String) -> ByteArray?,
 ): DocumentLoad {
 	// Shared with the export so import and re-export agree on the family's shape.
@@ -222,7 +229,13 @@ internal fun buildMoc3Document(
 	// Guarded like the byte-level CMO3 loader's whole body: a malformed-but-decodable moc that throws
 	// inside the import or the evaluator must surface the ParseFailed alert, not crash the app.
 	return runCatching {
-		val puppet = restMeshesToCanvasSpace(Moc3Import.fromMocDocument(mocDocument, displayInfo))
+		val imported = restMeshesToCanvasSpace(Moc3Import.fromMocDocument(mocDocument, displayInfo))
+		// A bake's chains are found by where their copies rest on the canvas, so the lift runs on the canvas-space
+		// meshes and not inside the import.
+		val lift = if (liftSkinning) liftMocSkinning(imported) else null
+		val puppet = lift?.puppet ?: imported
+		val refusedChains = lift?.refused.orEmpty()
+		logRefusedChains(path, puppet, refusedChains)
 		DocumentLoad.Loaded(
 			Moc3Document(
 				path = path,
@@ -232,6 +245,7 @@ internal fun buildMoc3Document(
 				atlasPages = pageBytes,
 				manifest = manifest,
 				sidecars = sidecars,
+				refusedChains = refusedChains,
 			),
 		)
 	}.getOrElse { failure ->
