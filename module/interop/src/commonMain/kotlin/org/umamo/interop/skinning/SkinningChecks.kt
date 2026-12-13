@@ -6,6 +6,8 @@ import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
+import org.umamo.runtime.model.FormChannel
+import org.umamo.runtime.model.Glue
 import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PartId
@@ -596,13 +598,35 @@ private fun boneViolations(chain: SkinningChain, drawables: List<Drawable?>, pup
 fun nearestBone(puppet: PuppetModel, deformerId: DeformerId): DeformerId? = puppet.deformerChain(deformerId).firstOrNull { deformer -> deformer is Deformer.Rotation }?.id
 
 /**
+ * The weld invariant, read from the imported glue: every glue welds fully at every key, so its two weights alone say
+ * where a shared vertex lands.
+ *
+ * @param List<Glue> glues The chain's glues, in chain order.
+ * @return List<ChainViolation> The violations.
+ */
+internal fun intensityViolations(glues: List<Glue>): List<ChainViolation> {
+	val violations = ArrayList<ChainViolation>()
+
+	for ((glueIndex, glue) in glues.withIndex()) {
+		val keyed = glue.channelGrids.gridsByChannel[FormChannel.GLUE_INTENSITY]?.cells.orEmpty().mapNotNull { cell -> (cell.form as? ChannelValue.Scalar)?.value }
+		val intensities = (if (keyed.isEmpty()) listOf(glue.intensity) else keyed).distinct()
+
+		if (intensities != listOf(1f)) {
+			violations.add(ChainViolation.GlueIntensityNotOne(glueIndex, if (intensities.size == 1) GlueIntensity.StaticOther(intensities.single()) else GlueIntensity.Keyed(intensities)))
+		}
+	}
+
+	return violations
+}
+
+/**
  * What one drawable can hold only once: every segment must match the root segment.
  *
  * @param List<Drawable> segments The segments as imported, root first.
  * @param PuppetModel puppet The puppet.
  * @return List<ChainViolation> The violations.
  */
-private fun agreementViolations(segments: List<Drawable>, puppet: PuppetModel): List<ChainViolation> {
+internal fun agreementViolations(segments: List<Drawable>, puppet: PuppetModel): List<ChainViolation> {
 	val violations = ArrayList<ChainViolation>()
 	val partOf = puppet.partByDrawable()
 	val parameterById = puppet.parameters.associateBy { parameter -> parameter.id }

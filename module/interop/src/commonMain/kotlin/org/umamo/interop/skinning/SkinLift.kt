@@ -13,6 +13,9 @@ import org.umamo.runtime.model.Part
 import org.umamo.runtime.model.PartGroupMode
 import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.RenderDrawable
+import org.umamo.runtime.model.RenderGroup
+import org.umamo.runtime.model.RenderNode
 import org.umamo.runtime.model.SkinBinding
 import org.umamo.runtime.model.SkinInfluence
 import org.umamo.runtime.model.skinProblems
@@ -139,16 +142,19 @@ private class MergedChain(val drawable: Drawable, val segmentVertices: List<IntA
  *
  * @param PuppetModel puppet The imported puppet.
  * @param List<SegmentChain> chains The chains its detector found, sharing no segment.
+ * @param Boolean keepsStoredStructure Whether the puppet's parts and render order are stored in its file and named
+ *   by others, as a MOC3's are: then no part is taken out, and the stored render tree loses the segments' nodes
+ *   where a derived one is derived again.
  * @return SkinLift The puppet with the chains that could be merged, the record of each, and the rest with reasons.
  */
-fun liftSkinningChains(puppet: PuppetModel, chains: List<SegmentChain>): SkinLift {
+fun liftSkinningChains(puppet: PuppetModel, chains: List<SegmentChain>, keepsStoredStructure: Boolean = false): SkinLift {
 	var model = puppet
 	val lifted = ArrayList<LiftedChain>()
 	val refused = ArrayList<RefusedChain>()
 
 	for (chain in chains) {
 		val violations = ArrayList<ChainViolation>(chain.violations)
-		val merged = if (violations.isEmpty()) mergedChainOf(model, chain, violations) else null
+		val merged = if (violations.isEmpty()) mergedChainOf(model, chain, keepsStoredStructure, violations) else null
 
 		if (merged == null) {
 			refused.add(RefusedChain(chain.segmentIds, violations))
@@ -156,12 +162,16 @@ fun liftSkinningChains(puppet: PuppetModel, chains: List<SegmentChain>): SkinLif
 			continue
 		}
 
-		val placed = withChainReplaced(model, chain, merged)
+		val placed = withChainReplaced(model, chain, merged, keepsStoredStructure)
 		model = placed.puppet
 		lifted.add(placed.record)
 	}
 
-	return SkinLift(if (lifted.isEmpty()) puppet else model.withDerivedRenderRoot(), lifted, refused)
+	if (lifted.isEmpty()) {
+		return SkinLift(puppet, lifted, refused)
+	}
+
+	return SkinLift(if (keepsStoredStructure) model else model.withDerivedRenderRoot(), lifted, refused)
 }
 
 /**
@@ -169,15 +179,20 @@ fun liftSkinningChains(puppet: PuppetModel, chains: List<SegmentChain>): SkinLif
  *
  * @param PuppetModel puppet The puppet the chain is in.
  * @param SegmentChain chain The chain.
+ * @param Boolean keepsStoredStructure Whether the render tree is stored, so the segments must stand together in it too.
  * @param MutableList<ChainViolation> violations Takes each reason the chain cannot merge.
  * @return MergedChain? The merged chain, or null when a reason was added.
  */
-private fun mergedChainOf(puppet: PuppetModel, chain: SegmentChain, violations: MutableList<ChainViolation>): MergedChain? {
+private fun mergedChainOf(puppet: PuppetModel, chain: SegmentChain, keepsStoredStructure: Boolean, violations: MutableList<ChainViolation>): MergedChain? {
 	val drawableById = puppet.drawables.associateBy { drawable -> drawable.id }
 	val segments = segmentsOf(chain, drawableById, violations) ?: return null
 	violations.addAll(deformerViolations(segments))
 	violations.addAll(glueViolations(puppet, chain))
 	violations.addAll(placeViolations(puppet, chain))
+
+	if (keepsStoredStructure) {
+		violations.addAll(storedOrderViolations(puppet, chain))
+	}
 
 	if (violations.isNotEmpty()) {
 		return null
@@ -407,6 +422,106 @@ private fun placeViolations(puppet: PuppetModel, chain: SegmentChain): List<Chai
 
 	return if (isOneRun) emptyList() else listOf(ChainViolation.SegmentsApart((children[positions.last()] as OrgChild.Drawable).id))
 }
+
+/**
+ * The place rule for a stored render order: the segments' nodes are consecutive children of one render group, so
+ * one node can take their place.
+ *
+ * @param PuppetModel puppet The puppet.
+ * @param SegmentChain chain The chain.
+ * @return List<ChainViolation> The violations.
+ */
+private fun storedOrderViolations(puppet: PuppetModel, chain: SegmentChain): List<ChainViolation> {
+	val segmentIds = chain.segmentIds.toSet()
+	val group = renderGroupHolding(puppet.renderRoot, chain.segmentIds.first()) ?: return listOf(ChainViolation.SegmentsApart(chain.segmentIds.first()))
+	val positions = group.children.indices.filter { childIndex -> (group.children[childIndex] as? RenderDrawable)?.id in segmentIds }
+	val heldHere = positions.mapTo(HashSet()) { childIndex -> (group.children[childIndex] as RenderDrawable).id }
+	val elsewhere = chain.segmentIds.firstOrNull { segmentId -> segmentId !in heldHere }
+
+	if (elsewhere != null) {
+		return listOf(ChainViolation.SegmentsApart(elsewhere))
+	}
+
+	val isOneRun = positions.size == segmentIds.size && positions.last() - positions.first() == positions.size - 1
+
+	return if (isOneRun) emptyList() else listOf(ChainViolation.SegmentsApart((group.children[positions.last()] as RenderDrawable).id))
+}
+
+/**
+ * The render group a drawable's node is a child of.
+ *
+ * @param RenderGroup group The group to search, with the groups under it.
+ * @param DrawableId drawableId The drawable.
+ * @return RenderGroup? The group, or null when the tree does not place the drawable.
+ */
+private fun renderGroupHolding(group: RenderGroup, drawableId: DrawableId): RenderGroup? {
+	if (RenderDrawable(drawableId) in group.children) {
+		return group
+	}
+
+	return group.children.firstNotNullOfOrNull { child -> (child as? RenderGroup)?.let { inner -> renderGroupHolding(inner, drawableId) } }
+}
+
+/**
+ * A stored render tree with a chain's nodes replaced: the lifted drawable's node where the segments' run began, the
+ * other segments' nodes and a matching original's gone, and every composite mask that named the segments naming the
+ * drawable.
+ *
+ * @param RenderGroup group The group, with the groups under it.
+ * @param Set<DrawableId> segmentIds The segments.
+ * @param DrawableId? originalId The original the drawable is, or null.
+ * @param DrawableId liftedId The lifted drawable.
+ * @return RenderGroup The group, the same instance when nothing under it changed.
+ */
+private fun renderGroupWithChainReplaced(group: RenderGroup, segmentIds: Set<DrawableId>, originalId: DrawableId?, liftedId: DrawableId): RenderGroup {
+	val children = ArrayList<RenderNode>(group.children.size)
+	var isPlaced = false
+	var isChanged = false
+
+	for (child in group.children) {
+		when (child) {
+			is RenderGroup -> {
+				val inner = renderGroupWithChainReplaced(child, segmentIds, originalId, liftedId)
+				isChanged = isChanged || inner !== child
+				children.add(inner)
+			}
+
+			is RenderDrawable -> {
+				val isSegment = child.id in segmentIds
+
+				if (isSegment && !isPlaced) {
+					children.add(RenderDrawable(liftedId))
+					isPlaced = true
+					isChanged = isChanged || child.id != liftedId
+				} else if (isSegment || child.id == originalId) {
+					isChanged = true
+				} else {
+					children.add(child)
+				}
+			}
+		}
+	}
+
+	val composite = group.composite
+	val masks = composite?.let { held -> renamedMasks(held.maskedBy, segmentIds, liftedId) }
+
+	if (!isChanged && masks === composite?.maskedBy) {
+		return group
+	}
+
+	return group.copy(children = children, composite = if (composite == null || masks == null) composite else composite.copy(maskedBy = masks))
+}
+
+/**
+ * A mask list with a chain's segments replaced by one entry for the lifted drawable.
+ *
+ * @param List<DrawableId> masks The mask list.
+ * @param Set<DrawableId> segmentIds The segments.
+ * @param DrawableId liftedId The lifted drawable.
+ * @return List<DrawableId> The list, the same instance when it names no segment.
+ */
+private fun renamedMasks(masks: List<DrawableId>, segmentIds: Set<DrawableId>, liftedId: DrawableId): List<DrawableId> =
+	if (masks.none { maskId -> maskId in segmentIds }) masks else masks.map { maskId -> if (maskId in segmentIds) liftedId else maskId }.distinct()
 
 /**
  * The child list a drawable stands in.
@@ -656,9 +771,10 @@ private fun triangleSplitViolations(
  * @param PuppetModel puppet The puppet.
  * @param SegmentChain chain The chain.
  * @param MergedChain merged The merged chain.
+ * @param Boolean keepsStoredStructure Whether the parts are stored in the puppet's file, so none is taken out.
  * @return PlacedChain The puppet with the chain replaced, and the chain's record.
  */
-private fun withChainReplaced(puppet: PuppetModel, chain: SegmentChain, merged: MergedChain): PlacedChain {
+private fun withChainReplaced(puppet: PuppetModel, chain: SegmentChain, merged: MergedChain, keepsStoredStructure: Boolean): PlacedChain {
 	val liftedId = merged.drawable.id
 	val segmentIds = chain.segmentIds.toSet()
 	val leaving = if (merged.originalId == null) segmentIds else segmentIds + merged.originalId
@@ -671,8 +787,7 @@ private fun withChainReplaced(puppet: PuppetModel, chain: SegmentChain, merged: 
 	 * @param List<DrawableId> masks The mask list.
 	 * @return List<DrawableId> The list, the same instance when it names no segment.
 	 */
-	fun renamed(masks: List<DrawableId>): List<DrawableId> =
-		if (masks.none { maskId -> maskId in segmentIds }) masks else masks.map { maskId -> if (maskId in segmentIds) liftedId else maskId }.distinct()
+	fun renamed(masks: List<DrawableId>): List<DrawableId> = renamedMasks(masks, segmentIds, liftedId)
 
 	/**
 	 * A child list with the original's own slot gone and the segments' run replaced by the lifted drawable.
@@ -733,8 +848,14 @@ private fun withChainReplaced(puppet: PuppetModel, chain: SegmentChain, merged: 
 			parts = parts,
 			rootChildren = replaced(puppet.rootChildren),
 			glues = puppet.glues.filterNot { glue -> chain.glues.any { own -> own === glue } },
+			renderRoot = renderGroupWithChainReplaced(puppet.renderRoot, segmentIds, merged.originalId, liftedId),
 		)
-	val emptiedPart = segmentList?.let { partId -> replacedModel.parts.firstOrNull { part -> part.id == partId } }?.takeIf { part -> holdsTheDrawableAlone(replacedModel, part, liftedId) }
+	val emptiedPart =
+		if (keepsStoredStructure) {
+			null
+		} else {
+			segmentList?.let { partId -> replacedModel.parts.firstOrNull { part -> part.id == partId } }?.takeIf { part -> holdsTheDrawableAlone(replacedModel, part, liftedId) }
+		}
 	val model = if (emptiedPart == null) replacedModel else withPartTakenOut(replacedModel, emptiedPart, liftedId)
 	val childLists =
 		buildSet {
