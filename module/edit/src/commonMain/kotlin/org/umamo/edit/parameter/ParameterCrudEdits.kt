@@ -22,6 +22,8 @@ import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.ParameterKind
 import org.umamo.runtime.model.ParameterNode
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.SkinBinding
+import org.umamo.runtime.model.SkinInfluence
 import org.umamo.runtime.model.materializedParameterTree
 import org.umamo.runtime.model.withDerivedRenderRoot
 
@@ -141,6 +143,31 @@ fun PuppetModel.withParameterRenamed(id: ParameterId, newName: String): PuppetMo
 fun PuppetModel.withParameterDeleted(id: ParameterId): PuppetModel = parameterDeletionOf(id)?.model ?: this
 
 /**
+ * This skin with a parameter's axis collapsed out of every influence's offset grid, each grid keeping its slice
+ * at [keepValue], as a drawable's geometry grid does.
+ *
+ * @param ParameterId id The parameter whose axis goes.
+ * @param Float keepValue The key value whose slice is kept.
+ * @return SkinBinding The collapsed skin, or this instance when no influence keys on the parameter.
+ */
+private fun SkinBinding.withOffsetAxisCollapsed(id: ParameterId, keepValue: Float): SkinBinding {
+	var changed = false
+	val collapsed =
+		influences.map { influence ->
+			val grid = influence.offsetGrid?.withAxisCollapsedKeepingCell(id, keepValue)
+
+			if (grid === influence.offsetGrid) {
+				influence
+			} else {
+				changed = true
+				SkinInfluence(influence.deformerId, influence.vertices, influence.weights, influence.restPositions, grid)
+			}
+		}
+
+	return if (changed) SkinBinding(collapsed) else this
+}
+
+/**
  * What deleting a parameter produces: the model without it ([withParameterDeleted]), and the owners whose look
  * at the default pose the delete moved - a grid or track keyed on it with its default on none of its keys (the
  * collapse keeps the nearest key's slice rather than the look at the default), a sole-axis track or deformer
@@ -170,22 +197,27 @@ fun PuppetModel.parameterDeletionOf(id: ParameterId): ParameterDeletion? {
 	val deformerMoves = BooleanArray(deformers.size)
 	val partMoves = BooleanArray(parts.size)
 	val glueMoves = BooleanArray(glues.size)
-	// Both halves of a drawable key on parameters: the geometry grid and every channel track.  A sparse
-	// geometry grid losing its absent kept cell moves nothing: zero deltas and no grid both draw the base mesh.
+	// Every keyed half of a drawable keys on parameters: the geometry grid, every channel track, and each
+	// offset grid of its skin.  A sparse geometry or offset grid losing its absent kept cell moves nothing: zero
+	// deltas and no grid both draw the base mesh, or rest the members where their influence holds them.
 	val newDrawables =
 		drawables.mapIndexed { drawableIndex, drawable ->
+			val skin = drawable.skin
 			drawableMoves[drawableIndex] =
 				collapseMovesRest(drawable.geometryGrid, id, keepValue, missingKeptCellMoves = false) ||
-				collapseMovesRest(drawable.channelGrids, id, keepValue)
+				collapseMovesRest(drawable.channelGrids, id, keepValue) ||
+				skin?.influences?.any { influence -> collapseMovesRest(influence.offsetGrid, id, keepValue, missingKeptCellMoves = false) } == true
 			val collapsed = drawable.geometryGrid?.withAxisCollapsedKeepingCell(id, keepValue)
 			val scrubbed = drawable.channelGrids.withAxisCollapsedLifting(id, keepValue)
+			val collapsedSkin = skin?.withOffsetAxisCollapsed(id, keepValue)
 
-			if (collapsed === drawable.geometryGrid && scrubbed.channelGrids === drawable.channelGrids) {
+			if (collapsed === drawable.geometryGrid && scrubbed.channelGrids === drawable.channelGrids && collapsedSkin === skin) {
 				drawable
 			} else {
 				drawable.copy(
 					geometryGrid = collapsed,
 					channelGrids = scrubbed.channelGrids,
+					skin = collapsedSkin,
 					drawOrder = scrubbed.lifted.scalarOr(FormChannel.DRAW_ORDER, drawable.drawOrder),
 					opacity = scrubbed.lifted.scalarOr(FormChannel.OPACITY, drawable.opacity),
 					multiplyColor = scrubbed.lifted.colorOr(FormChannel.MULTIPLY_COLOR, drawable.multiplyColor),

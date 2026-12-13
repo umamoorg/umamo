@@ -62,12 +62,29 @@ internal class OverlayDrawEntry(
  * @property MeshOverlayMesh mesh The mesh's overlay value.
  * @property GpuDrawable gpuDrawable The resident drawable whose deformed positions it reads.
  * @property OverlayDrawEntry entry Its buffers, store offset, and resolved actives.
+ * @property Boolean wireframe Whether it draws as the wireframe ([drawsAsWireframe]), which shows where the art
+ *   is drawn.  A cage shows the mesh's own vertices, where the edit tools find them.
  */
 internal class OverlayResident(
 	val mesh: MeshOverlayMesh,
 	val gpuDrawable: GpuDrawable,
 	val entry: OverlayDrawEntry,
+	val wireframe: Boolean,
 ) {
+	/**
+	 * Whether the CPU supplies the mesh's positions in the overlay store, where the overlay's capture deforms
+	 * every other mesh's.  A skinned mesh's are a sum the capture cannot run.  A glued mesh's art is welded in
+	 * its draw, so its wireframe takes the welded positions the CPU works out, while its cage is captured,
+	 * unwelded.
+	 */
+	val filledFromCpu: Boolean
+		get() =
+			when (gpuDrawable.storeFill) {
+				StoreFill.Skin -> true
+				StoreFill.Deform -> wireframe
+				null -> false
+			}
+
 	/** Its first vertex's index in the overlay store. */
 	val baseOffset: Int get() = entry.baseOffset
 
@@ -242,11 +259,11 @@ internal class GrowingPositionStore(
 
 /**
  * The mesh overlay's device objects and what they reflect: the overlay store the capture writes, and one
- * buffer set per overlay mesh.  Render thread only; [apply] is a self-contained resource operation that
- * runs between frames, never inside one.
+ * buffer set per overlay mesh.  Render thread only; [apply] and [fillCpuPositions] are self-contained
+ * resource operations that run between frames, never inside one.
  *
- * What costs what, by design: a preview push costs nothing here (the store is re-captured, the buffers
- * stand); a selection change costs one flag upload per mesh whose flag arrays changed by IDENTITY and
+ * What costs what, by design: a preview push costs nothing here (the store is re-captured or refilled, the
+ * buffers stand); a selection change costs one flag upload per mesh whose flag arrays changed by IDENTITY and
  * nothing else; a topology change or a new session mesh set re-creates only the meshes concerned; a new
  * value that reorders the meshes re-uploads nothing, since the buffers hold local indices and the draw
  * adds each mesh's store offset.  The store is sized to the overlay's total vertex count and only ever
@@ -264,7 +281,7 @@ internal class MeshOverlayResidency(
 
 	/**
 	 * Whether the store is behind the positions: set by a pose, by a model push of either kind, and by an
-	 * apply that moved or added a placement; cleared by the capture.
+	 * apply that moved or added a placement; cleared by the capture, which follows the CPU's fill.
 	 */
 	var storeStale: Boolean = true
 
@@ -332,7 +349,7 @@ internal class MeshOverlayResidency(
 			}
 
 			placedOwners.add(mesh.owner)
-			next.add(residentOf(mesh, resident, placement.baseOffset, buffers, faceCorners, cageDotSpacingOf(overlay, mesh, restMesh)))
+			next.add(residentOf(mesh, resident, placement.baseOffset, buffers, faceCorners, cageDotSpacingOf(overlay, mesh, restMesh), overlay.kind.drawsAsWireframe(mesh.style)))
 		}
 
 		for (entry in entries) {
@@ -348,6 +365,36 @@ internal class MeshOverlayResidency(
 		}
 
 		applied = overlay
+	}
+
+	/**
+	 * Writes the positions the CPU supplies into the overlay store, when the store is behind the positions: each
+	 * posed mesh the capture leaves alone ([OverlayResident.filledFromCpu]).  A wireframe goes where its mesh's
+	 * art is drawn, glue welds included, and a skinned mesh's cage where its skin puts its own vertices.
+	 *
+	 * @param DrawableResidency residency The puppet's residency, for where the store's meshes are drawn.
+	 * @param PuppetModel model The model the residents reflect.
+	 * @pre The puppet's own store is filled for the pose ([DrawableResidency.fillSkinnedPositions]).
+	 */
+	fun fillCpuPositions(residency: DrawableResidency, model: PuppetModel) {
+		val store = positionStore.store ?: return
+
+		if (!storeStale) {
+			return
+		}
+
+		val storePositions = residency.storeMeshPositions(model)
+
+		for (entry in entries) {
+			if (!entry.filledFromCpu) {
+				continue
+			}
+
+			val resident = entry.gpuDrawable
+			// A mesh the pose hides has no positions, and its region waits for the pose that shows it.
+			val positions = (if (entry.wireframe) storePositions.drawnPositionsOf(resident) else storePositions.ownPositionsOf(resident)) ?: continue
+			device.updateDeformedPositions(store, entry.baseOffset, positions)
+		}
 	}
 
 	/** Frees every buffer set and the store.  Must run with the device's context current. */
@@ -370,10 +417,18 @@ internal class MeshOverlayResidency(
 	 * @param OverlayMeshBuffers buffers Its device buffers.
 	 * @param IntArray faceCorners Its triangle indices.
 	 * @param Float? dotSpacing How far apart its vertices sit, for a mesh whose dots shrink to stay apart, or null.
+	 * @param Boolean wireframe Whether it draws as the wireframe.
 	 * @return OverlayResident The resident.
 	 */
-	private fun residentOf(mesh: MeshOverlayMesh, gpuDrawable: GpuDrawable, baseOffset: Int, buffers: OverlayMeshBuffers, faceCorners: IntArray, dotSpacing: Float?): OverlayResident =
-		OverlayResident(mesh, gpuDrawable, overlayDrawEntry(mesh, buffers, baseOffset, faceCorners, dotSpacing))
+	private fun residentOf(
+		mesh: MeshOverlayMesh,
+		gpuDrawable: GpuDrawable,
+		baseOffset: Int,
+		buffers: OverlayMeshBuffers,
+		faceCorners: IntArray,
+		dotSpacing: Float?,
+		wireframe: Boolean,
+	): OverlayResident = OverlayResident(mesh, gpuDrawable, overlayDrawEntry(mesh, buffers, baseOffset, faceCorners, dotSpacing), wireframe)
 
 	/**
 	 * How far apart an Edit cage mesh's vertices sit ([pointSpacing]), which its dots shrink to fit at low zoom.  It is

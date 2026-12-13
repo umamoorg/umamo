@@ -5,9 +5,9 @@ import org.umamo.render.eval.ParentSpaceMapping
 import org.umamo.render.eval.PoseParameters
 import org.umamo.render.eval.SINGULAR_DETERMINANT
 import org.umamo.render.eval.addWarpBlendDeltas
-import org.umamo.render.eval.localPosedOver
 import org.umamo.render.eval.parentSpaceAt
 import org.umamo.render.eval.rotationBlendDeltas
+import org.umamo.render.eval.sampleMeshLocal
 import org.umamo.render.eval.warpGridLattice
 import org.umamo.render.eval.wrapRadians
 import org.umamo.runtime.eval.rotationFormAt
@@ -25,6 +25,9 @@ import org.umamo.runtime.model.MeshForm
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationForm
 import org.umamo.runtime.model.RotationPivotForm
+import org.umamo.runtime.model.SkinBinding
+import org.umamo.runtime.model.SkinInfluence
+import org.umamo.runtime.model.drawablesInfluencedBy
 import kotlin.math.abs
 
 /*
@@ -37,6 +40,10 @@ import kotlin.math.abs
  * at rest too, because their parent's world at rest is unchanged.  The one thing a kept child still passes on
  * differently is scale: a warp hands the bones it carries the scale of its own parent, so those bones take a change
  * of it up in their own scale.
+ *
+ * A skinned drawable stores more than its parent's share: the members of each influence rest in that influence's
+ * deformer's space.  So a change of a deformer's own space re-expresses the members weighted to it as it does its
+ * children, and they rest where they rested.  A change of the drawable's parent converts the parent's share alone.
  *
  * A keyed child also stores its motion in its parent's coordinates, so re-expressing only its rest would stretch that
  * motion with the change.  Each keyed offset is re-mapped through the local stretch at its rest point instead - the
@@ -55,28 +62,44 @@ internal const val LANDING_TOLERANCE_PX = 0.1f
 private const val LATTICE_MIDDLE = 0.5f
 
 /**
+ * One influence a rehome re-expresses: the members of a skinned drawable weighted to a deformer whose own space
+ * changes.
+ *
+ * @property DrawableId drawableId The skinned drawable.
+ * @property DeformerId deformerId The influence's deformer.
+ */
+class RehomedInfluence(
+	val drawableId: DrawableId,
+	val deformerId: DeformerId,
+)
+
+/**
  * The children a rehome re-expresses.
  *
  * @property Collection<DrawableId> drawables The child drawables; one without a mesh has nothing to convert.
  * @property Collection<DeformerId> deformers The child warps and rotations.
+ * @property Collection<RehomedInfluence> influences The influences whose members rest in a space that changes.
  */
 class RehomedChildren(
 	val drawables: Collection<DrawableId> = emptyList(),
 	val deformers: Collection<DeformerId> = emptyList(),
+	val influences: Collection<RehomedInfluence> = emptyList(),
 ) {
 	companion object {
 		/**
-		 * The direct children of deformer [parentId] in [model]: its meshed drawables and the deformers under it.  What
-		 * a change of that deformer's own space - a reshaped lattice, a bone's edited rest - re-expresses.
+		 * What is stored in deformer [parentId]'s space in [model]: its meshed drawables, the deformers under it, and
+		 * the members of every skin weighted to it.  What a change of that deformer's own space - a reshaped lattice,
+		 * a bone's edited rest - re-expresses.
 		 *
 		 * @param PuppetModel model The model.
 		 * @param DeformerId parentId The deformer whose space changes.
-		 * @return RehomedChildren Its direct children.
+		 * @return RehomedChildren What rests in its space.
 		 */
 		fun directlyUnder(model: PuppetModel, parentId: DeformerId): RehomedChildren =
 			RehomedChildren(
 				drawables = model.drawables.filter { drawable -> drawable.parentDeformerId == parentId && drawable.mesh != null }.map { drawable -> drawable.id },
 				deformers = model.deformers.filter { deformer -> deformer.parent == parentId }.map { deformer -> deformer.id },
+				influences = model.drawablesInfluencedBy(parentId).map { drawable -> RehomedInfluence(drawable.id, parentId) },
 			)
 	}
 }
@@ -85,8 +108,8 @@ class RehomedChildren(
  * A model whose children have been re-expressed so they rest where they rested, with the children that could not be.
  *
  * @property PuppetModel model The model with every child that could be re-expressed rewritten.
- * @property List<DrawableId> unconvertedDrawables The child drawables left as they were: hidden at the default pose,
- *   or not reachable in their new space.  Their art moves.
+ * @property List<DrawableId> unconvertedDrawables The drawables left as they were, as children or in the members of
+ *   an influence: hidden at the default pose, or not reachable in their new space.  Their art moves.
  * @property List<DeformerId> unconvertedDeformers The child deformers left as they were, for the same reasons.
  */
 class ChildrenRehomed(
@@ -111,7 +134,7 @@ class ChildrenRehomed(
  * @return ChildrenRehomed The model with its children kept in place, and those that could not be.
  */
 fun childrenRehomed(before: PuppetModel, after: PuppetModel, children: RehomedChildren): ChildrenRehomed {
-	if (children.drawables.isEmpty() && children.deformers.isEmpty()) {
+	if (children.drawables.isEmpty() && children.deformers.isEmpty() && children.influences.isEmpty()) {
 		return ChildrenRehomed(after, emptyList(), emptyList())
 	}
 
@@ -120,7 +143,8 @@ fun childrenRehomed(before: PuppetModel, after: PuppetModel, children: RehomedCh
 	val newSpaces = RestSpaces(after)
 	val convertedDrawables = HashMap<DrawableId, Drawable>()
 	val convertedDeformers = HashMap<DeformerId, Deformer>()
-	val unconvertedDrawables = ArrayList<DrawableId>()
+	// A set: a drawable can fail to convert as a child and again in the members of an influence.
+	val unconvertedDrawables = LinkedHashSet<DrawableId>()
 	val unconvertedDeformers = ArrayList<DeformerId>()
 
 	for (drawableId in children.drawables) {
@@ -138,6 +162,21 @@ fun childrenRehomed(before: PuppetModel, after: PuppetModel, children: RehomedCh
 			unconvertedDrawables.add(drawableId)
 		} else {
 			convertedDrawables[drawableId] = converted
+		}
+	}
+
+	for (influenced in children.influences) {
+		// A drawable that is also a child has its parent's share converted already, and keeps that.
+		val drawable = convertedDrawables[influenced.drawableId] ?: after.drawables.firstOrNull { candidate -> candidate.id == influenced.drawableId } ?: continue
+		val binding = drawable.skin ?: continue
+		val influence = binding.influenceOf(influenced.deformerId) ?: continue
+		val change = ParentChange.between(oldSpaces.of(influenced.deformerId), newSpaces.of(influenced.deformerId))
+		val converted = change?.influenceKeptInPlace(influence, rest)
+
+		if (converted == null) {
+			unconvertedDrawables.add(influenced.drawableId)
+		} else {
+			convertedDrawables[influenced.drawableId] = drawable.copy(skin = SkinBinding(binding.influences.map { candidate -> if (candidate === influence) converted else candidate }))
 		}
 	}
 
@@ -181,7 +220,7 @@ fun childrenRehomed(before: PuppetModel, after: PuppetModel, children: RehomedCh
 				drawables = after.drawables.map { drawable -> convertedDrawables[drawable.id] ?: drawable },
 				deformers = after.deformers.map { deformer -> convertedDeformers[deformer.id] ?: deformer },
 			),
-		unconvertedDrawables = unconvertedDrawables,
+		unconvertedDrawables = unconvertedDrawables.toList(),
 		unconvertedDeformers = unconvertedDeformers,
 	)
 }
@@ -250,26 +289,56 @@ private class ParentChange(private val oldSpace: ParentSpaceMapping, private val
 	 */
 	fun drawableKeptInPlace(drawable: Drawable, rest: PoseParameters): Drawable? {
 		val mesh = drawable.mesh ?: return null
-		val restPoints = localPosedOver(drawable, rest.paramValue) ?: return null
-		val moves = movesOf(restPoints) ?: return null
-		val restDeltas = FloatArray(restPoints.size) { componentIndex -> restPoints[componentIndex] - mesh.localPositions.getOrElse(componentIndex) { 0f } }
-		val mappedRestDeltas = moves.offsetsMapped(restDeltas)
-		val base = FloatArray(restPoints.size) { componentIndex -> moves.moved[componentIndex] - mappedRestDeltas[componentIndex] }
-		val grid =
-			drawable.geometryGrid?.let { keyed ->
-				KeyformGrid(keyed.axes, keyed.cells.map { cell -> KeyformCell(cell.coordinate, MeshDeltaForm(moves.offsetsMapped(cell.form.positionDeltas))) })
-			}
+		val kept = pointsKeptInPlace(mesh.localPositions, drawable.geometryGrid, rest) ?: return null
 		val blendShapes =
 			drawable.blendShapes.map { binding ->
 				binding.copy(
 					forms =
 						binding.forms.map { form ->
-							form?.let { MeshForm(moves.offsetsMapped(form.positionDeltas), form.drawOrder, form.opacity, form.multiplyColor, form.screenColor) }
+							form?.let { MeshForm(kept.moves.offsetsMapped(form.positionDeltas), form.drawOrder, form.opacity, form.multiplyColor, form.screenColor) }
 						},
 				)
 			}
 
-		return drawable.copy(mesh = DrawableMesh(mesh.positions, base, mesh.uvs, mesh.indices), geometryGrid = grid, blendShapes = blendShapes)
+		return drawable.copy(mesh = DrawableMesh(mesh.positions, kept.base, mesh.uvs, mesh.indices), geometryGrid = kept.grid, blendShapes = blendShapes)
+	}
+
+	/**
+	 * [influence] with its members re-expressed in the new space, or null when they cannot be.
+	 *
+	 * @param SkinInfluence influence The influence, whose deformer's space is the one that changed.
+	 * @param PoseParameters rest The default pose's lookups.
+	 * @return SkinInfluence? The re-expressed influence, or null.
+	 */
+	fun influenceKeptInPlace(influence: SkinInfluence, rest: PoseParameters): SkinInfluence? {
+		val kept = pointsKeptInPlace(influence.restPositions, influence.offsetGrid, rest) ?: return null
+
+		return influence.copy(restPositions = kept.base, offsetGrid = kept.grid)
+	}
+
+	/**
+	 * Points stored as a base and keyed offsets from it - a mesh under its parent, or an influence's members under
+	 * its deformer - re-expressed in the new space: the base lands so that the points rest where they rested, and
+	 * every keyed offset is carried through the stretch at its point.  Null when the default pose is outside the keys
+	 * or a point cannot be reached.
+	 *
+	 * @param FloatArray base The points' base in the old space's coordinates, interleaved.
+	 * @param KeyformGrid<MeshDeltaForm>? grid Their keyed offsets from the base, or null when unkeyed.
+	 * @param PoseParameters rest The default pose's lookups.
+	 * @return KeptPoints? The base and offsets in the new space with the moves that made them, or null.
+	 */
+	private fun pointsKeptInPlace(base: FloatArray, grid: KeyformGrid<MeshDeltaForm>?, rest: PoseParameters): KeptPoints? {
+		val restPoints = if (grid != null) sampleMeshLocal(grid, base, rest.paramValue) ?: return null else base.copyOf()
+		val moves = movesOf(restPoints) ?: return null
+		val restDeltas = FloatArray(restPoints.size) { componentIndex -> restPoints[componentIndex] - base.getOrElse(componentIndex) { 0f } }
+		val mappedRestDeltas = moves.offsetsMapped(restDeltas)
+		val movedBase = FloatArray(restPoints.size) { componentIndex -> moves.moved[componentIndex] - mappedRestDeltas[componentIndex] }
+		val movedGrid =
+			grid?.let { keyed ->
+				KeyformGrid(keyed.axes, keyed.cells.map { cell -> KeyformCell(cell.coordinate, MeshDeltaForm(moves.offsetsMapped(cell.form.positionDeltas))) })
+			}
+
+		return KeptPoints(movedBase, movedGrid, moves)
 	}
 
 	/**
@@ -392,6 +461,15 @@ private class ParentChange(private val oldSpace: ParentSpaceMapping, private val
 			if (oldSpace == null || newSpace == null) null else ParentChange(oldSpace, newSpace)
 	}
 }
+
+/**
+ * A base and its keyed offsets after a change of space.
+ *
+ * @property FloatArray base The base in the new space's coordinates, interleaved.
+ * @property KeyformGrid<MeshDeltaForm>? grid The keyed offsets carried into the new space, or null when unkeyed.
+ * @property PointMoves moves How the rest points moved, which carries any other offset stored from the same base.
+ */
+private class KeptPoints(val base: FloatArray, val grid: KeyformGrid<MeshDeltaForm>?, val moves: PointMoves)
 
 /**
  * Where a set of points went in a change of space.

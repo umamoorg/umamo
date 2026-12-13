@@ -13,6 +13,7 @@ import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.carryingDeformers
 import org.umamo.runtime.model.deformerChain
 
 /**
@@ -540,7 +541,8 @@ class TransformTargets(
 
 		val moved = drawableIds.toSet()
 
-		return model.drawables.any { drawable -> drawable.id in moved && standing.posesUnder(model, drawable.parentDeformerId) }
+		// A drawable sits under its parent and, with a skin, under each deformer its vertices are weighted to.
+		return model.drawables.any { drawable -> drawable.id in moved && drawable.carryingDeformers().any { deformerId -> standing.posesUnder(model, deformerId) } }
 	}
 }
 
@@ -550,9 +552,10 @@ class TransformTargets(
  * rather than blocking, so after a Select All, G still moves what it can.
  *
  * Each item moves once: an item under a warp or a bone that moves follows it, so it is left out rather than moved a
- * second time on its own (Blender's rule for a selected parent and child).  A Rotate about Individual Origins is the
- * exception for bones, as it is while they are posed ([posedBoneTargets]): every selected bone turns about its own
- * head, which is how a selected chain curls.
+ * second time on its own (Blender's rule for a selected parent and child).  A skinned drawable follows every bone its
+ * vertices are weighted to as it follows its parent, so one of those moving leaves it out too.  A Rotate about
+ * Individual Origins is the exception for bones, as it is while they are posed ([posedBoneTargets]): every selected
+ * bone turns about its own head, which is how a selected chain curls.
  *
  * @param Selection selection The object-mode selection to evaluate.
  * @param PuppetModel model The rig the targets index into.
@@ -569,7 +572,7 @@ fun eligibleTransformTargets(
 	val every = transformableTargets(selection, model) ?: return null
 	val drawableById = model.drawables.associateBy { drawable -> drawable.id }
 	val moving = every.warpIds.toSet() + every.boneIds
-	val outerDrawables = every.drawableIds.filterNot { drawableId -> model.movesWithAncestor(drawableById[drawableId]?.parentDeformerId, moving) }
+	val outerDrawables = every.drawableIds.filterNot { drawableId -> drawableById[drawableId]?.carryingDeformers().orEmpty().any { deformerId -> model.movesWithAncestor(deformerId, moving) } }
 	val outerWarps = every.warpIds.filterNot { warpId -> model.movesWithAncestor(model.deformerById[warpId]?.parent, moving) }
 	val outerBones = if (turnsEveryBone(kind, pivotMode)) every.boneIds else every.boneIds.filterNot { boneId -> model.movesWithAncestor(model.deformerById[boneId]?.parent, moving) }
 

@@ -65,6 +65,12 @@ enum class RegenerationRefusal {
 	 * glue, so the drawable would no longer move with what it is glued to as it does.
 	 */
 	GluedThroughout,
+
+	/**
+	 * The drawable is weighted to bones.  A generated vertex blends old vertices that may be weighted to
+	 * different bones, and would need a rest position under a bone part of it never rested under.
+	 */
+	Skinned,
 }
 
 /** What generating one drawable's mesh needs before any art is meshed, or why it cannot be done. */
@@ -285,6 +291,11 @@ private sealed interface SourcePreparation {
 private fun PuppetModel.prepareSource(drawableId: DrawableId): SourcePreparation {
 	val drawable = drawables.firstOrNull { candidate -> candidate.id == drawableId } ?: return SourcePreparation.Unusable(RegenerationRefusal.NoMesh)
 	val mesh = drawable.mesh ?: return SourcePreparation.Unusable(RegenerationRefusal.NoMesh)
+
+	if (drawable.skin != null) {
+		return SourcePreparation.Unusable(RegenerationRefusal.Skinned)
+	}
+
 	val tileId = drawable.atlasTileId ?: return SourcePreparation.Unusable(RegenerationRefusal.NoTile)
 	val tile = atlas.tileById[tileId] ?: return SourcePreparation.Unusable(RegenerationRefusal.NoTile)
 

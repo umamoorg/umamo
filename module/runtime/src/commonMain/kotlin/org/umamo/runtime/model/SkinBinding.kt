@@ -143,6 +143,68 @@ class SkinBinding(
 	fun influenceOf(deformerId: DeformerId): SkinInfluence? = influences.firstOrNull { influence -> influence.deformerId == deformerId }
 
 	/**
+	 * This binding with each influence's members resting at its entry of [restPositions], in the influences' order:
+	 * what a move of the drawable's vertices writes.  An entry that is the array its influence holds, or is not that
+	 * array's length, leaves the influence as it is.
+	 *
+	 * @param List<FloatArray> restPositions One array per influence, each member's rest position in that influence's
+	 *   deformer's space.
+	 * @return SkinBinding The rewritten binding, or this one when the list has another count or changes no influence.
+	 */
+	fun withRestPositions(restPositions: List<FloatArray>): SkinBinding {
+		if (restPositions.size != influences.size) {
+			return this
+		}
+
+		var changed = false
+		val rested =
+			influences.mapIndexed { influenceIndex, influence ->
+				val rest = restPositions[influenceIndex]
+
+				if (rest === influence.restPositions || rest.size != influence.restPositions.size) {
+					influence
+				} else {
+					changed = true
+					influence.copy(restPositions = rest)
+				}
+			}
+
+		return if (changed) SkinBinding(rested) else this
+	}
+
+	/**
+	 * Whether this binding is [previous] with nothing changed but where some influences' members rest: the same
+	 * deformers in the same order, each with the members, weights, and keyed offsets [previous] holds, by instance.
+	 * The shape [withRestPositions] gives.
+	 *
+	 * @param SkinBinding previous The binding to compare with.
+	 * @return Boolean True when only rest positions differ, or nothing does.
+	 */
+	fun differsOnlyInRestPositions(previous: SkinBinding): Boolean {
+		if (this === previous) {
+			return true
+		}
+
+		if (influences.size != previous.influences.size) {
+			return false
+		}
+
+		return influences.indices.all { influenceIndex ->
+			val next = influences[influenceIndex]
+			val before = previous.influences[influenceIndex]
+
+			next === before ||
+				(
+					next.deformerId == before.deformerId &&
+						next.vertices === before.vertices &&
+						next.weights === before.weights &&
+						next.offsetGrid === before.offsetGrid &&
+						next.restPositions.size == before.restPositions.size
+				)
+		}
+	}
+
+	/**
 	 * How many deformers each vertex is weighted to: the influences it is a member of, and the parent where the
 	 * parent keeps weight.
 	 *
@@ -327,6 +389,17 @@ fun Drawable.skinProblems(): List<SkinProblem> {
 
 	return problems
 }
+
+/**
+ * The deformers that carry this drawable's vertices: its parent, then each influence of its skin.
+ *
+ * @return List<DeformerId> The deformers; empty for a drawable under none.
+ */
+fun Drawable.carryingDeformers(): List<DeformerId> =
+	buildList {
+		parentDeformerId?.let(::add)
+		skin?.influences?.forEach { influence -> add(influence.deformerId) }
+	}
 
 /**
  * The drawables whose skin holds an influence of deformer [deformerId], in model order: the drawables the deformer

@@ -6,6 +6,7 @@ import org.umamo.render.eval.PoseDeformInputs
 import org.umamo.render.eval.RenderPlanComposite
 import org.umamo.render.eval.RenderPlanDrawable
 import org.umamo.render.eval.RenderPlanNode
+import org.umamo.render.eval.SkinDeformInputs
 import org.umamo.render.eval.flattenRenderPlan
 import org.umamo.render.eval.paintOrder
 import org.umamo.render.eval.renderPlan
@@ -19,9 +20,12 @@ import org.umamo.runtime.model.RenderGroup
  * One drawable's resolved per-pose deform state - what the backend must hand its shaders to draw it.
  *
  * @property DrawableId    drawableId  The drawable.
- * @property List          corners     The active keyform-grid corners and their blend weights.
+ * @property List          corners     The active keyform-grid corners and their blend weights.  Empty for a
+ *   skinned drawable whose influences carry every vertex, when its own grid gives no corners.
  * @property DeformerWorld parentWorld The baked parent-deformer transform, or null for a direct mesh.
  * @property Float         opacity     The pose-blended opacity.
+ * @property SkinDeformInputs? skin    The same inputs for each influence of the drawable's skin, or null for a
+ *   drawable with none.
  */
 internal class PosedDrawable(
 	val drawableId: DrawableId,
@@ -31,6 +35,7 @@ internal class PosedDrawable(
 	val multiplyColor: ColorRgb = ColorRgb.MultiplyIdentity,
 	val screenColor: ColorRgb = ColorRgb.ScreenIdentity,
 	val blend: MeshBlendState? = null,
+	val skin: SkinDeformInputs? = null,
 )
 
 /**
@@ -90,31 +95,32 @@ internal fun resolvePose(
 			continue // not resident: the backend has nothing to draw it with
 		}
 
-		val corners = drawableInputs.corners ?: continue // hidden at this pose
-
-		if (drawableInputs.isParented && drawableInputs.parentWorld == null) {
-			continue // a hidden ancestor deformer produced no transform, so the mesh has no geometry
+		// Hidden at this pose: a grid out of range, or a hidden deformer among those that move the mesh.
+		if (!drawableInputs.producesGeometry) {
+			continue
 		}
 
 		posed[drawableInputs.drawableId] =
 			PosedDrawable(
 				drawableInputs.drawableId,
-				corners,
+				// A skinned drawable whose influences carry every vertex poses with no corners of its own.
+				drawableInputs.corners ?: emptyList(),
 				drawableInputs.parentWorld,
 				drawableInputs.opacity,
 				drawableInputs.multiplyColor,
 				drawableInputs.screenColor,
 				drawableInputs.blend,
+				drawableInputs.skin,
 			)
 		drawOrderById[drawableInputs.drawableId] = drawableInputs.drawOrder
 	}
 
-	// Weld intensity per pose, gated on BOTH meshes being posed.  Pass 1 only writes a posed glue mesh's
-	// region of the shared position store; if a partner is unposed its region is uninitialised, so welding
-	// toward it would read garbage (random spikes on a live, dirty GPU).  A zero intensity makes the weld
-	// skip the partner read entirely - matching the CPU applyGluesResolved, which skips a glue whose
-	// partner produced no geometry.  Note this asks whether the partner POSED, not whether it draws: an
-	// index-less anchor is a legitimate partner.
+	// Weld intensity per pose, gated on BOTH meshes being posed.  Only a posed mesh's region of the shared
+	// position store is written (by pass 1, or by a skin's fill); if a partner is unposed its region is
+	// uninitialised, so welding toward it would read garbage (random spikes on a live, dirty GPU).  A zero
+	// intensity makes the weld skip the partner read entirely - matching the CPU applyGluesResolved, which
+	// skips a glue whose partner produced no geometry.  Note this asks whether the partner POSED, not whether
+	// it draws: an index-less anchor is a legitimate partner.
 	glueIntensities.fill(1f) // slots beyond glues.size stay 1f and are never read by the shader
 
 	for ((glueIndex, glue) in inputs.glues.withIndex()) {

@@ -151,14 +151,14 @@ internal class GlRenderPassEncoder(private val emptyVao: Int, private val target
 	private val current: GlRenderPipeline get() = pipeline ?: error("setPipeline before drawing")
 
 	// Per-program state is re-established only when the program actually switches.  A uniform keeps its value
-	// on the program object across binds, and the renderer passes the same camera / glue state for a whole
+	// on the program object across binds, and the renderer passes the same camera / store state for a whole
 	// pass, so re-sending them per draw is wasted work: a run of same-blend drawables would otherwise churn
 	// glUseProgram + blend + samplers + camera every draw.
 	private var cameraApplied = false
-	private var glueStateApplied = false
+	private var storeStateApplied = false
 
 	// The deformed-position store the overlay draws currently sample: re-bound only when a draw hands in
-	// a different one, since the overlay's own store differs from the glue store on the same unit.
+	// a different one, since the overlay's own store differs from the puppet's store on the same unit.
 	private var overlayStoreBound: GlDeformedPositionStore? = null
 
 	// Scratch for the three overlay colors, reused across draws.
@@ -177,7 +177,7 @@ internal class GlRenderPassEncoder(private val emptyVao: Int, private val target
 
 		this.pipeline = glPipeline
 		cameraApplied = false
-		glueStateApplied = false
+		storeStateApplied = false
 		overlayStoreBound = null
 		GL20.glUseProgram(glPipeline.program)
 		applyBlend(glPipeline.blend)
@@ -217,7 +217,7 @@ internal class GlRenderPassEncoder(private val emptyVao: Int, private val target
 		GL11.glDrawElements(GL11.GL_TRIANGLES, glMesh.indexCount, GL11.GL_UNSIGNED_INT, 0L)
 	}
 
-	override fun drawGlueMesh(
+	override fun drawPuppetMeshFromStore(
 		mesh: GpuMesh,
 		store: DeformedPositionStore,
 		baseVertexOffset: Int,
@@ -228,9 +228,9 @@ internal class GlRenderPassEncoder(private val emptyVao: Int, private val target
 		val locations = current.locations
 
 		// The weld intensities and the position texture buffer are constant across the pass, so bind them
-		// once per glue-program bind, not per glue draw.
-		if (!glueStateApplied) {
-			glueStateApplied = true
+		// once per bind of the store-draw program, not per draw.
+		if (!storeStateApplied) {
+			storeStateApplied = true
 			GL20.glUniform1fv(locations.glueIntensity, glueIntensities)
 			GL13.glActiveTexture(GL13.GL_TEXTURE0 + UNIT_POSITION)
 			GL11.glBindTexture(GL31.GL_TEXTURE_BUFFER, (store as GlDeformedPositionStore).textureBuffer)
@@ -455,7 +455,7 @@ internal class GlRenderPassEncoder(private val emptyVao: Int, private val target
  *
  * One transform-feedback session serves every capture that continues where the last one ended: the store
  * is laid out contiguously in capture order, so the draws append under one begin / end pair, and a capture
- * at any other offset (a mesh the walk skipped, a glue mesh placed elsewhere) closes the session and opens
+ * at any other offset (a mesh the walk skipped, a mesh placed elsewhere) closes the session and opens
  * one at its offset.  Beginning and ending feedback per mesh drains the pipeline on the desktop drivers, so
  * a rig of a thousand meshes pays that drain once per gap instead of once per mesh.
  */

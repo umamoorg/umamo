@@ -25,7 +25,7 @@ internal class DrawPipelines(
 	// Draw pipelines by blend x cull.  Cull is index [0]=double-sided / [1]=back-face-culled so the
 	// per-draw lookup allocates no key.
 	private val puppetPipelines = Array(2) { HashMap<BlendMode, RenderPipeline>() }
-	private val gluePipelines = Array(2) { HashMap<BlendMode, RenderPipeline>() }
+	private val storePipelines = Array(2) { HashMap<BlendMode, RenderPipeline>() }
 	private var atlasPagePipeline: RenderPipeline? = null
 	private var gridPipeline: RenderPipeline? = null
 	private var axisPipeline: RenderPipeline? = null
@@ -39,7 +39,7 @@ internal class DrawPipelines(
 	private var overlayVertexDotPipeline: RenderPipeline? = null
 	private var overlayFaceDotPipeline: RenderPipeline? = null
 
-	/** The pipeline that captures glue meshes' deformed positions.  Read only after [create]. */
+	/** The pipeline that captures meshes' deformed positions into a position store.  Read only after [create]. */
 	val capture: DeformCapturePipeline get() = capturePipeline!!
 
 	/** The pipeline that draws a flat underlay image.  Read only after [create]. */
@@ -81,19 +81,19 @@ internal class DrawPipelines(
 	}
 
 	/**
-	 * The cached draw pipeline for a glue vs non-glue mesh at a blend mode and cull state, created on
-	 * first use.
+	 * The cached draw pipeline for a mesh at a blend mode and cull state, created on first use: one that
+	 * reads the position store, or one that deforms in the draw.
 	 *
-	 * @param Boolean   isGlueMesh    Whether the mesh draws through the glue pipeline.
+	 * @param Boolean   drawsFromStore Whether the mesh draws from the position store.
 	 * @param BlendMode blendMode     The blend to draw with.
 	 * @param Boolean   cullBackFaces Whether back faces are culled.
 	 * @return RenderPipeline The pipeline.
 	 */
-	fun drawPipelineFor(isGlueMesh: Boolean, blendMode: BlendMode, cullBackFaces: Boolean): RenderPipeline {
-		val cache = (if (isGlueMesh) gluePipelines else puppetPipelines)[if (cullBackFaces) 1 else 0]
+	fun drawPipelineFor(drawsFromStore: Boolean, blendMode: BlendMode, cullBackFaces: Boolean): RenderPipeline {
+		val cache = (if (drawsFromStore) storePipelines else puppetPipelines)[if (cullBackFaces) 1 else 0]
 
 		return cache.getOrPut(blendMode) {
-			val purpose = if (isGlueMesh) PipelinePurpose.PuppetGlueDraw else PipelinePurpose.PuppetDeformDraw
+			val purpose = if (drawsFromStore) PipelinePurpose.PuppetStoreDraw else PipelinePurpose.PuppetDeformDraw
 			device.createRenderPipeline(RenderPipelineSpec(purpose, blendOf(blendMode), cullBackFaces))
 		}
 	}

@@ -13,6 +13,8 @@ import org.umamo.runtime.model.MeshDeltaForm
 import org.umamo.runtime.model.MeshForm
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.SkinBinding
+import org.umamo.runtime.model.SkinInfluence
 import org.umamo.runtime.model.WarpForm
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -111,6 +113,22 @@ class ParameterKeyMarksTest {
 		val marks = puppet.parameterKeyMarks()
 		assertEquals(listOf(-1f, 0f, 1f), marks[angleX]?.gridKeys, "grid keys are the sorted union across objects")
 		assertEquals(emptyList<Float>(), marks[angleX]?.blendKeys, "a key-form parameter has no square keys")
+	}
+
+	/** The offsets keyed on a skin's members mark their parameter as a drawable's own keyforms do. */
+	@Test
+	fun aSkinsKeyedOffsetsMarkTheirParameter() {
+		val offsets =
+			KeyformGrid(
+				listOf(KeyformAxis(shrink, floatArrayOf(-0.5f, 0.5f))),
+				listOf(KeyformCell(intArrayOf(0), MeshDeltaForm(floatArrayOf(0f, 0f))), KeyformCell(intArrayOf(1), MeshDeltaForm(floatArrayOf(0f, 0f)))),
+			)
+		val weighted = drawableGrid("d", angleX, floatArrayOf(0f, 1f)).copy(skin = SkinBinding(listOf(SkinInfluence(DeformerId("bone"), intArrayOf(0), floatArrayOf(1f), floatArrayOf(0f, 0f), offsets))))
+
+		val marks = model(listOf(weighted), emptyList()).parameterKeyMarks()
+
+		assertEquals(listOf(-0.5f, 0.5f), marks[shrink]?.gridKeys, "the offsets' keys are grid keys of their parameter")
+		assertEquals(listOf(0f, 1f), marks[angleX]?.gridKeys, "beside the drawable's own")
 	}
 
 	/** Blend bindings on the same parameter across a drawable and a deformer union into one square list. */
