@@ -330,8 +330,8 @@ internal class ObjectModalTransform(
 	 * Lands one drive on the UI thread: the parameters the confirm hands the strip, the preview, the folded model
 	 * pushed to the renderer when a drawable moved - folded again onto the session's model when a commit replaced
 	 * the one the request folded onto, so the preview always shows the current model - and the moving warps'
-	 * lattices and the moving bones' pivots published as the renderer's pose preview, which moves their art with no
-	 * model push.
+	 * lattices and the moving bones' pivots and base angles published as the renderer's pose preview, which moves their
+	 * art with no model push.
 	 *
 	 * @param ObjectDriveRequest request The request.
 	 * @param ObjectDriveResult result Its result.
@@ -351,7 +351,7 @@ internal class ObjectModalTransform(
 		posedPivots = result.bonePivots
 
 		if (request.warpAffines.isNotEmpty() || request.boneMoves.isNotEmpty()) {
-			pushPosePreview(DeformerFormOverrides(lattices = result.previews, pivots = result.bonePivots))
+			pushPosePreview(DeformerFormOverrides(lattices = result.previews, pivots = result.bonePivots, baseAngles = result.boneBaseAngles))
 		}
 	}
 }

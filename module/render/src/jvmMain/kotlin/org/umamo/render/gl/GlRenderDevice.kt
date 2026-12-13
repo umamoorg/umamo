@@ -38,7 +38,6 @@ import org.umamo.render.glsl.axisFragmentShader
 import org.umamo.render.glsl.axisVertexShader
 import org.umamo.render.glsl.compositeFragmentShader
 import org.umamo.render.glsl.compositeVertexShader
-import org.umamo.render.glsl.glueVertexShader
 import org.umamo.render.glsl.gridFragmentShader
 import org.umamo.render.glsl.gridVertexShader
 import org.umamo.render.glsl.overlayDotVertexShader
@@ -46,6 +45,7 @@ import org.umamo.render.glsl.overlayEdgeVertexShader
 import org.umamo.render.glsl.overlayFaceFillVertexShader
 import org.umamo.render.glsl.overlayFragmentShader
 import org.umamo.render.glsl.puppetFragmentShader
+import org.umamo.render.glsl.puppetStoreVertexShader
 import org.umamo.render.glsl.puppetVertexShader
 import org.umamo.render.glsl.tfDeformVertexShader
 import org.umamo.render.glsl.tfDiscardFragmentShader
@@ -65,7 +65,7 @@ private val DIALECT = GlslDialect.Core330
  *
  * A near-transliteration of this becomes the Android GLES 3.0 device: the calls are the same, differing
  * only in binding style (LWJGL statics vs the GLES out-param form) and the one place GLES 3.0 lacks a
- * texture buffer (the glue and overlay stores, [createDeformedPositionStore], where the GLES port repacks
+ * texture buffer (the puppet's and the overlay's stores, [createDeformedPositionStore], where the GLES port repacks
  * as a 2D texture behind [DeformedPositionStore]).
  */
 class GlRenderDevice : RenderDevice {
@@ -257,7 +257,7 @@ class GlRenderDevice : RenderDevice {
 			val (vertexSource, fragmentSource) = sourcesFor(spec.purpose)
 			val program = linkGlProgram(vertexSource, fragmentSource, spec.purpose.name)
 			// The art programs alone write a pass's draw-order buffer; every other program's single output stays on the color target.
-			val writesDrawOrder = spec.purpose == PipelinePurpose.PuppetDeformDraw || spec.purpose == PipelinePurpose.PuppetGlueDraw
+			val writesDrawOrder = spec.purpose == PipelinePurpose.PuppetDeformDraw || spec.purpose == PipelinePurpose.PuppetStoreDraw
 			GlRenderPipeline(program, spec.blend, spec.cullBackFaces, GlUniformLocations(program), writesDrawOrder)
 		}
 
@@ -682,7 +682,7 @@ class GlRenderDevice : RenderDevice {
 	private fun sourcesFor(purpose: PipelinePurpose): Pair<String, String> =
 		when (purpose) {
 			PipelinePurpose.PuppetDeformDraw -> puppetVertexShader(DIALECT) to puppetFragmentShader(DIALECT)
-			PipelinePurpose.PuppetGlueDraw -> glueVertexShader(DIALECT) to puppetFragmentShader(DIALECT)
+			PipelinePurpose.PuppetStoreDraw -> puppetStoreVertexShader(DIALECT) to puppetFragmentShader(DIALECT)
 			PipelinePurpose.AtlasPageDraw -> atlasPageVertexShader(DIALECT) to puppetFragmentShader(DIALECT)
 			PipelinePurpose.GridBackdrop -> gridVertexShader(DIALECT) to gridFragmentShader(DIALECT)
 			PipelinePurpose.WorldAxisLine -> axisVertexShader(DIALECT) to axisFragmentShader(DIALECT)
@@ -853,11 +853,11 @@ class GlRenderDevice : RenderDevice {
 }
 
 /**
- * Interleaves a mesh's planned weld attributes into the 12-byte-per-vertex form the glue VAO reads:
+ * Interleaves a mesh's planned weld attributes into the 12-byte-per-vertex form a store mesh's VAO reads:
  * int partner global index, int glue index, float weld weight, in the native byte order [BufferUtils]
  * allocates - which is what `glVertexAttribIPointer` reads back.
  *
- * The layout is GL's; `org.umamo.render.puppet.planGlueLayout` decided the values.  A free function, not
+ * The layout is GL's; `org.umamo.render.puppet.planPositionStoreLayout` decided the values.  A free function, not
  * a device method, since it touches no device state.
  *
  * @param GlueVertexAttributes attributes The mesh's planned per-vertex weld attributes.

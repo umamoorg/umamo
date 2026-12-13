@@ -24,11 +24,14 @@ import org.umamo.runtime.model.MeshForm
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.meshOf
 
+/** The notice a topology operation raises when the mesh's skin cannot follow it. */
+private const val SKIN_WEIGHTS_DIFFER_NOTICE = "notice.edit.skinWeightsDiffer"
+
 /**
- * How one vertex of a topology-edited mesh derives its keyform deltas, its keyform-space base, and its
- * glue identity from the old mesh's vertices.  A topology operation changes the vertex count, and every
- * keyform cell's positionDeltas array is parallel to the positions (stride 2 * vertexCount) - so each
- * NEW vertex must say where its per-cell deltas come from.
+ * How one vertex of a topology-edited mesh derives its keyform deltas, its keyform-space base, its skin
+ * entries, and its glue identity from the old mesh's vertices.  A topology operation changes the vertex
+ * count, and every keyform cell's positionDeltas array is parallel to the positions (stride 2 *
+ * vertexCount) - so each NEW vertex must say where its per-cell deltas come from.
  */
 sealed interface VertexSource {
 	/**
@@ -74,8 +77,9 @@ sealed interface VertexSource {
  * One topology edit of one drawable's mesh, ready to commit: the complete replacement mesh (canvas
  * positions, keyform-space base, uvs, and indices all sized to the new vertex count; the base already
  * carried over by [editedMesh] or by the mesh regeneration builder) plus one [VertexSource] per NEW
- * vertex, from which [withMeshTopologyEdit] rebuilds every keyform cell's deltas and remaps the glue
- * pairs.  The op builders in MeshTopologyOps produce these; they never touch the model themselves.
+ * vertex, from which [withMeshTopologyEdit] rebuilds every keyform cell's deltas, carries the skin, and
+ * remaps the glue pairs.  The op builders in MeshTopologyOps produce these; they never touch the model
+ * themselves.
  *
  * @property DrawableMesh newMesh The replacement mesh (a freshly built instance).
  * @property List<VertexSource> vertexSources One source per new vertex, in vertex order.
@@ -87,9 +91,10 @@ class MeshTopologyEdit(
 
 /**
  * Applies a topology edit to one drawable: swaps in the replacement mesh, rebuilds every per-vertex keyform
- * and blend-shape array to the new vertex count through the edit's [VertexSource]s, and remaps the model's
- * glue pairs through the old-to-new vertex mapping.  A malformed edit (a source list that does not match its
- * new mesh) returns the same instance rather than corrupt the model.
+ * and blend-shape array to the new vertex count through the edit's [VertexSource]s, carries the drawable's skin
+ * the same way, and remaps the model's glue pairs through the old-to-new vertex mapping.  A malformed edit (a
+ * source list that does not match its new mesh) returns the same instance rather than corrupt the model, and so
+ * does an edit the drawable's skin cannot follow ([skinFollowsTopologyEdit]).
  *
  * @param DrawableId id The drawable whose mesh the edit replaces.
  * @param MeshTopologyEdit edit The edit to apply.
@@ -103,6 +108,8 @@ fun PuppetModel.withMeshTopologyEdit(id: DrawableId, edit: MeshTopologyEdit): Pu
 	if (edit.vertexSources.size != newVertexCount) {
 		return this
 	}
+
+	val newSkin = drawable.skin?.let { binding -> binding.throughTopologyEdit(edit.vertexSources, oldMesh.vertexCount) ?: return this }
 
 	// Rebuild each geometry cell's deltas at the new stride, deriving per vertex from the old deltas.
 	// The channel tracks (multiply / screen tints, opacity, draw order, ...) carry no per-vertex data, so a
@@ -166,7 +173,7 @@ fun PuppetModel.withMeshTopologyEdit(id: DrawableId, edit: MeshTopologyEdit): Pu
 	val newDrawables =
 		drawables.map { candidate ->
 			if (candidate.id == id) {
-				candidate.copy(mesh = edit.newMesh, geometryGrid = newGeometry, blendShapes = newBlendShapes)
+				candidate.copy(mesh = edit.newMesh, geometryGrid = newGeometry, blendShapes = newBlendShapes, skin = newSkin)
 			} else {
 				candidate
 			}
@@ -193,6 +200,22 @@ fun PuppetModel.withMeshTopologyEdit(id: DrawableId, edit: MeshTopologyEdit): Pu
 		}
 
 	return copy(drawables = newDrawables, glues = newGlues)
+}
+
+/**
+ * Whether a drawable's skin can follow a topology edit: every new vertex made from several old ones draws on
+ * old vertices weighted to the same deformers.  A drawable with no skin follows any edit.
+ *
+ * @param DrawableId id The drawable whose mesh the edit replaces.
+ * @param MeshTopologyEdit edit The edit.
+ * @return Boolean False when [withMeshTopologyEdit] would refuse the edit for the skin's sake.
+ */
+fun PuppetModel.skinFollowsTopologyEdit(id: DrawableId, edit: MeshTopologyEdit): Boolean {
+	val drawable = drawables.firstOrNull { candidate -> candidate.id == id } ?: return true
+	val binding = drawable.skin ?: return true
+	val oldMesh = drawable.mesh ?: return true
+
+	return binding.throughTopologyEdit(edit.vertexSources, oldMesh.vertexCount) != null
 }
 
 /**
@@ -313,10 +336,17 @@ internal fun remapPerVertex(values: FloatArray, vertexSources: List<VertexSource
  * @param String labelKey The operation's history label key (change.mesh.duplicate / merge / rip / connect).
  * @param DrawableId drawableId The edited mesh.
  * @param TopologyOpResult result The op builder's outcome.
- * @return Boolean True when a step was recorded; false for a no-op edit, after which a caller must
- *   not register the operation as adjustable (there is no step of its own to amend).
+ * @return Boolean True when a step was recorded; false for a no-op edit or one the drawable's skin cannot
+ *   follow, after which a caller must not register the operation as adjustable (there is no step of its
+ *   own to amend).
  */
 fun EditorSession.commitMeshTopology(labelKey: String, drawableId: DrawableId, result: TopologyOpResult): Boolean {
+	if (!model.value.skinFollowsTopologyEdit(drawableId, result.edit)) {
+		emitNotice(SKIN_WEIGHTS_DIFFER_NOTICE, NoticePlacement.NearCursor)
+
+		return false
+	}
+
 	val newModel = model.value.withMeshTopologyEdit(drawableId, result.edit)
 
 	if (newModel === model.value) {
@@ -459,6 +489,14 @@ fun EditorSession.mergeSelectedVertices(target: MergeTarget, areaId: String? = n
 		val baseModel = record.baseSnapshot.model
 		val baseMesh = baseModel.meshOf(drawableId) ?: return@registerAdjustableOperation
 		val rerun = MeshTopologyOps.mergeVertices(baseMesh, mergedVertices, adjustedTarget) ?: return@registerAdjustableOperation
+
+		// A merge the skin follows at one target may not at another: the step stays as it landed.
+		if (!baseModel.skinFollowsTopologyEdit(drawableId, rerun.edit)) {
+			emitNotice(SKIN_WEIGHTS_DIFFER_NOTICE, NoticePlacement.NearCursor)
+
+			return@registerAdjustableOperation
+		}
+
 		amendLastCommit(record, baseModel.withMeshTopologyEdit(drawableId, rerun.edit))
 	}
 }

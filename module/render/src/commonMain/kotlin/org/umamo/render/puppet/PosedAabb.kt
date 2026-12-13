@@ -7,6 +7,7 @@ import org.umamo.runtime.eval.WeightedCell
 import org.umamo.runtime.eval.cellsByLinearIndex
 import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.MeshDeltaForm
+import org.umamo.runtime.model.SkinBinding
 import kotlin.math.max
 import kotlin.math.min
 
@@ -21,6 +22,8 @@ import kotlin.math.min
  * parent deformer, then the Y negation - and takes the true AABB of the deformed vertices.  A cheap
  * analytic lattice bound was tried and abandoned: a warp deformer's out-of-lattice extrapolation is
  * piecewise and does not decompose into a conservative closed form, so it undersized at the extremes.
+ * A skinned drawable's bound is the union of its parts' bounds ([skinnedWorldBounds]), which can exceed the
+ * drawn mesh but never falls short of it.
  *
  * The per-vertex walk is allocation-free (a running min/max plus a 2-float transform scratch) and the
  * cells map is precomputed once at upload, so it costs only the composited drawables' vertices per
@@ -76,12 +79,12 @@ internal fun deformedWorldBounds(
 
 		// The multilinear keyform blend: base + Sigma w_i * delta_i (a missing cell or short delta
 		// array contributes zero, exactly as buildDeltaTexels and blendLocalFromCorners treat it).
-		for (corner in corners) {
-			val deltas = cells[corner.linearIndex]?.form?.positionDeltas ?: continue
+		for ((linearIndex, weight) in corners) {
+			val deltas = cells[linearIndex]?.form?.positionDeltas ?: continue
 
 			if (componentY < deltas.size) {
-				localX += corner.weight * deltas[componentX]
-				localY += corner.weight * deltas[componentY]
+				localX += weight * deltas[componentX]
+				localY += weight * deltas[componentY]
 			}
 		}
 
@@ -137,20 +140,21 @@ internal fun deformedWorldBounds(
  * sum to 1, so it lies between those positions and inside the union of their bounds.  The union can be larger than
  * the drawn mesh, never smaller.
  *
+ * @param SkinBinding binding The skin, as the model holds it now.
  * @param SkinDeformInputs skinInputs The skin's per-pose inputs.
  * @param PosedAabb? parentBounds The drawable's bounds through its parent ([deformedWorldBounds] over its own base),
  *   read only where the parent keeps weight.
  * @return PosedAabb? The world bounds, or null when a part that places vertices has none: an influence the pose
  *   does not place, or one with a non-finite extent.
  */
-internal fun skinnedWorldBounds(skinInputs: SkinDeformInputs, parentBounds: PosedAabb?): PosedAabb? {
+internal fun skinnedWorldBounds(binding: SkinBinding, skinInputs: SkinDeformInputs, parentBounds: PosedAabb?): PosedAabb? {
 	var bounds: PosedAabb? = null
 
 	if (skinInputs.parentKeepsWeight) {
 		bounds = parentBounds ?: return null
 	}
 
-	for ((influenceIndex, influence) in skinInputs.binding.influences.withIndex()) {
+	for ((influenceIndex, influence) in binding.influences.withIndex()) {
 		if (influence.memberCount == 0) {
 			continue
 		}
