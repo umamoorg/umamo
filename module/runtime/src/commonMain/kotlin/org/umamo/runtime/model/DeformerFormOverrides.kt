@@ -11,13 +11,17 @@ package org.umamo.runtime.model
  * @property Map<DeformerId, WarpLatticeForm> lattices The lattices, by warp.
  * @property Map<DeformerId, RotationPivotForm> pivots The pivots, by bone.  A pivot's angle is the keyed angle alone:
  *   the bone's base angle is added on top, as it is to a key's.
+ * @property Map<DeformerId, Float> baseAngles Base angles, by bone, each standing in for the bone's own.  Only a preview
+ *   of a bone moved whole holds one, beside its pivot, so the preview draws the bone where it lands over the model
+ *   before the move and after it alike.  A pose edit never does: no key stores a base angle.
  */
 data class DeformerFormOverrides(
 	val lattices: Map<DeformerId, WarpLatticeForm> = emptyMap(),
 	val pivots: Map<DeformerId, RotationPivotForm> = emptyMap(),
+	val baseAngles: Map<DeformerId, Float> = emptyMap(),
 ) {
-	/** Whether no deformer has a form here. */
-	val isEmpty: Boolean get() = lattices.isEmpty() && pivots.isEmpty()
+	/** Whether no deformer has a form or a base angle here. */
+	val isEmpty: Boolean get() = lattices.isEmpty() && pivots.isEmpty() && baseAngles.isEmpty()
 
 	/** Every deformer with a form here, warps first. */
 	val deformerIds: Set<DeformerId> get() = lattices.keys + pivots.keys
@@ -32,7 +36,7 @@ data class DeformerFormOverrides(
 		when {
 			other.isEmpty -> this
 			isEmpty -> other
-			else -> DeformerFormOverrides(lattices + other.lattices, pivots + other.pivots)
+			else -> DeformerFormOverrides(lattices + other.lattices, pivots + other.pivots, baseAngles + other.baseAngles)
 		}
 
 	companion object {

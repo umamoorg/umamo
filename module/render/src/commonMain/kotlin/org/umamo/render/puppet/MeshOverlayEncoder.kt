@@ -104,8 +104,8 @@ internal class MeshOverlayEncoder(
 	 * Records the overlay capture when the store is behind the positions, and nothing otherwise.
 	 *
 	 * @param FrameEncoder frame The frame being recorded.
-	 * @pre The skinned entries' regions are already filled ([MeshOverlayResidency.fillSkinnedPositions]): this
-	 *   clears the store's stale flag for the whole store.
+	 * @pre The regions the CPU supplies are already filled ([MeshOverlayResidency.fillCpuPositions]): this clears
+	 *   the store's stale flag for the whole store.
 	 */
 	fun encodeCapture(frame: FrameEncoder) {
 		val store = overlayResidency.store ?: return
@@ -117,18 +117,17 @@ internal class MeshOverlayEncoder(
 			return
 		}
 
-		// A skinned entry's region was filled before the frame began, so an overlay of skinned meshes alone
-		// has nothing to capture or to order a read after.
-		if (overlayResidency.entries.any { entry -> isCaptured(entry.gpuDrawable) }) {
+		// A region the CPU supplies was filled before the frame began, so an overlay of such meshes alone has
+		// nothing to capture or to order a read after.
+		if (overlayResidency.entries.any { entry -> isCaptured(entry) }) {
 			val capture = frame.beginDeformCapturePass(pipelines.capture, store)
 
 			for (entry in overlayResidency.entries) {
-				val gpuDrawable = entry.gpuDrawable
-
-				if (!isCaptured(gpuDrawable)) {
+				if (!isCaptured(entry)) {
 					continue
 				}
 
+				val gpuDrawable = entry.gpuDrawable
 				fillDeform(deformScratch, gpuDrawable)
 				texturesScratch.atlas = null
 				texturesScratch.maskCoverage = null
@@ -145,13 +144,13 @@ internal class MeshOverlayEncoder(
 	}
 
 	/**
-	 * Whether the overlay capture deforms a resident this pose: one the pose shows whose deform is its own, not
-	 * its skin's.
+	 * Whether the overlay capture deforms an overlay mesh this pose: one the pose shows whose positions the CPU
+	 * does not supply.
 	 *
-	 * @param GpuDrawable gpuDrawable The resident an overlay mesh draws over.
+	 * @param OverlayResident entry The overlay mesh.
 	 * @return Boolean True when the capture writes its region.
 	 */
-	private fun isCaptured(gpuDrawable: GpuDrawable): Boolean = gpuDrawable.visible && gpuDrawable.storeFill != StoreFill.Skin
+	private fun isCaptured(entry: OverlayResident): Boolean = entry.gpuDrawable.visible && !entry.filledFromCpu
 
 	/**
 	 * Records the 2D overlay draws into the open pass over the finished art, per the frame's overlay value

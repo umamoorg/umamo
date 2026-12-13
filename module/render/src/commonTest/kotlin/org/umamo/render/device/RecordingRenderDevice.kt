@@ -214,8 +214,6 @@ internal sealed interface RecordedDraw {
  * @property RenderPipelineSpec pipeline          The pipeline bound.
  * @property RecordedMesh       mesh              The mesh drawn.
  * @property Boolean            fromStore         True for a draw from the position store, false for a deforming one.
- * @property RecordedStore?     store             The store drawn from, or null for a deforming draw.
- * @property Int                storeVertexOffset The mesh's first vertex in the store; 0 for a deforming draw.
  * @property RecordedTexture?   art               The art texture sampled, or null for a flat color draw.
  * @property RecordedTexture?   maskCoverage      The clip mask's coverage, or null when unmasked.
  * @property RecordedTexture?   deltaTexture      The morph delta table, or null for a draw from the store.
@@ -236,6 +234,8 @@ internal sealed interface RecordedDraw {
  *   the pass's draw-order target; 0 for a draw that writes none.
  * @property Float              orderOpacity      The composite opacity product the alpha is scaled by before the
  *   order threshold.
+ * @property RecordedStore?     store             The store drawn from, or null for a deforming draw.
+ * @property Int                storeVertexOffset The mesh's first vertex in the store; 0 for a deforming draw.
  */
 internal class RecordedMeshDraw(
 	override val pipeline: RenderPipelineSpec,

@@ -34,7 +34,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins that the renderer's glue layout follows the model through every structural edit: after any
+ * Pins that the renderer's position store layout follows a glued model through every structural edit: after any
  * [PuppetRenderer.updateModel], each glue mesh is uploaded with the weld attributes and store region
  * [planPositionStoreLayout] gives the edited model, the store fits that layout, and nothing else is re-uploaded.
  * The oracle is the plan itself: what a fresh upload of the edited model would produce.

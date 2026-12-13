@@ -11,7 +11,7 @@ package org.umamo.render.glsl
 /**
  * The live-render vertex shader: deforms via [DEFORM_GLSL]'s `deformWorld`, then projects.
  *
- * The deform body is shared with the glue pass-1 capture shader and the GPU-vs-CPU validation test, so
+ * The deform body is shared with the pass-1 capture shader and the GPU-vs-CPU validation test, so
  * all three exercise identical math rather than three hand-kept copies.
  *
  * @param GlslDialect dialect The target flavor.
@@ -36,6 +36,9 @@ internal fun puppetVertexShader(dialect: GlslDialect): String =
  *
  * Positions are NOT deformed here - the store already holds them (world space, post-Y-flip), written by
  * pass 1 or, for a skinned mesh, by its skin's fill.  The weld matches the CPU `applyGluesResolved`.
+ *
+ * `weldedStorePositions` is the CPU's copy of this weld, which places the mesh overlay's wireframe on the
+ * welded art.  A change to the weld here is a change to it there.
  *
  * @param GlslDialect dialect The target flavor.
  * @return String The ready-to-compile source.
@@ -63,7 +66,7 @@ internal fun puppetStoreVertexShader(dialect: GlslDialect): String =
 		// partner (set CPU-side), whose position-buffer region is uninitialised - so it is never read.
 		"	if (inGlueIndex >= 0 && inWeldWeight != 0.0 && glueIntensity[inGlueIndex] != 0.0) {\n" +
 		"		vec2 partner = texelFetch(positionBuffer, inPartnerIndex).rg;\n" +
-		"		vec2 welded = own + (partner - own) * (inWeldWeight * glueIntensity[inGlueIndex]); if (welded.x == welded.x && welded.y == welded.y && distance(welded, own) < 100000.0) { world = welded; }\n" +
+		"		vec2 welded = own + (partner - own) * (inWeldWeight * glueIntensity[inGlueIndex]); if (welded.x == welded.x && welded.y == welded.y && distance(welded, own) < $WELD_REACH_LIMIT.0) { world = welded; }\n" +
 		"	}\n" +
 		"	gl_Position = vec4(world.x * worldToNdc.x + worldToNdc.z, world.y * worldToNdc.y + worldToNdc.w, 0.0, 1.0);\n" +
 		"}\n"

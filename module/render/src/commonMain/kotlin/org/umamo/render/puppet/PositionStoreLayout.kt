@@ -159,9 +159,9 @@ internal fun planPositionStoreLayout(model: PuppetModel): PositionStoreLayout {
  * Whether [layout] is still the plan for [next], so an edit moved no weld and no region and nothing need be
  * re-planned.
  *
- * A pair list compares by instance, since a [org.umamo.runtime.model.GluePair] is immutable and every
- * edit that moves a pair builds a new list.  A skin is read only for whether the drawable has one: what it
- * weights moves nothing in the plan.
+ * A pair list compares by instance, since a GluePair is immutable and every edit that moves a pair builds
+ * a new list.  A skin is read only for whether the drawable has one: what it weights moves nothing in the
+ * plan.
  *
  * @param PositionStoreLayout layout The plan in use.
  * @param PuppetModel next The edited model.

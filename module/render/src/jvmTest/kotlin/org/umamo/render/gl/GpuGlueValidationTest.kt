@@ -48,7 +48,7 @@ import kotlin.test.assertTrue
  * (weightB = 1), so a working weld stretches B across the gap and a broken one leaves it where it was.
  * Mesh A is deliberately INDEX-LESS - a pure weld anchor that draws nothing - which both makes B's drawn
  * extent unambiguous (nothing else is on screen) and exercises the anchor path, since an index-less mesh
- * is skipped at upload unless it is glued.
+ * is skipped at upload unless it is glued or skinned.
  *
  * The assertion is against [applyCpuDeform], not a hardcoded pixel: the CPU oracle (which welds via
  * `applyGluesResolved`) says where B's leftmost vertex lands, and the render must agree within a pixel.

@@ -8,8 +8,10 @@ import org.umamo.edit.change.DeformerChange
 import org.umamo.edit.change.DrawableChange
 import org.umamo.edit.change.PartChange
 import org.umamo.edit.property.rebound
+import org.umamo.edit.property.withoutInfluencesOf
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
+import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.Part
@@ -140,9 +142,7 @@ fun PuppetModel.withDrawableDeleted(id: DrawableId): PuppetModel {
  * drawables it deformed re-home to its own parent (null = an armature root), so removing a transform
  * wrapper never deletes art.  The org tree is untouched, so the render order is unchanged.
  *
- * A re-homed drawable listed in [localPositionsByDrawable] takes that base, already in its new parent's
- * space, so it stays where it rests; every other re-homed drawable, and every child deformer, keeps its
- * numbers and follows the new parent.
+ * A skinned drawable loses its influence of the deformer, its weight going back to the drawable's parent.
  *
  * @param DeformerId id                      The deformer to delete.
  * @param Map        localPositionsByDrawable The bases of the re-homed drawables that keep their place.
@@ -154,9 +154,13 @@ fun PuppetModel.withDeformerDeleted(id: DeformerId, localPositionsByDrawable: Ma
 	val updatedDeformers =
 		deformers.filter { it.id != id }
 			.map { other -> if (other.parent == id) other.reparentedTo(grandParent) else other }
+	val deleted = setOf(id)
 	val updatedDrawables =
 		drawables.map { drawable ->
-			if (drawable.parentDeformerId == id) drawable.rebound(grandParent, localPositionsByDrawable[drawable.id]) else drawable
+			val unweighted = drawable.withoutInfluencesOf(deleted)
+
+			// A re-homed drawable also loses an influence of its new parent, which the rebinding sees to.
+			if (drawable.parentDeformerId == id) unweighted.rebound(grandParent, localPositionsByDrawable[drawable.id]) else unweighted
 		}
 
 	return copy(deformers = updatedDeformers, drawables = updatedDrawables)

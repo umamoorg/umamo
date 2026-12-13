@@ -136,8 +136,9 @@ internal fun preparePose(
 
 		// An UNKEYED drawable renders at its rest mesh rather than vanishing: one full-weight corner into
 		// an empty cell map contributes no deltas, and every blend site already treats a missing cell as a
-		// zero contribution.  Null corners keep meaning HIDDEN (a pose outside a keyed grid's range), so
-		// "no grid" and "out of range" stay distinguishable - they are opposite outcomes.
+		// zero contribution.  Null corners keep meaning a pose outside a keyed grid's range, which hides the drawable
+		// unless a skin places it instead (DrawableDeformInputs.producesGeometry), so "no grid" and
+		// "out of range" stay distinguishable - they are opposite outcomes.
 		val grid = drawable.geometryGrid
 		val corners = if (grid != null) gridCorners(grid, paramValue) else REST_CORNERS
 		val parentDeformerId = drawable.parentDeformerId
@@ -145,7 +146,7 @@ internal fun preparePose(
 		val blend = meshBlendState(drawable, paramValue, defaultValue)
 		val skin = drawable.skin?.let { binding -> skinDeformInputs(binding, mesh.vertexCount, deformerWorlds, paramValue) }
 		// Each channel resolves against its own track and falls back to the drawable's static; a channel
-		// out of range never hides, which is the geometry grid's decision alone (corners == null above).
+		// out of range never hides, which is the geometry grid's and a skin's decision alone (producesGeometry).
 		val drawableOwner = KeyformOwner.Drawable(drawable.id)
 		var drawOrder =
 			drawable.channelGrids.scalarAt(
@@ -367,10 +368,11 @@ internal fun applyCpuDeform(model: PuppetModel, inputs: PoseDeformInputs): Defor
 		val mesh = drawable.mesh ?: continue
 		val corners = drawableInputs.corners
 		val skinInputs = drawableInputs.skin
+		val binding = drawable.skin
 		worldPositions[drawableInputs.drawableId] =
 			when {
-				skinInputs != null -> {
-					deformSkinnedMeshWorld(drawable, mesh, corners, drawableInputs.parentWorld, drawableInputs.blend, skinInputs)
+				skinInputs != null && binding != null -> {
+					deformSkinnedMeshWorld(drawable, mesh, binding, corners, drawableInputs.parentWorld, drawableInputs.blend, skinInputs)
 				}
 
 				// The keyform-space base: the deltas are measured from it, and the parent chain maps it (DrawableMesh).

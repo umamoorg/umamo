@@ -19,8 +19,8 @@ import kotlin.test.assertNull
 
 /**
  * Pins the renderer's pivot override at the pose: a bone posed with a pivot standing in for its grid blend is drawn
- * there - the deformer layer and the picks read it - and the bone on its tail follows, with no model change.  The
- * lattice's twin is [LatticeOverridePoseTest].
+ * there - the deformer layer and the picks read it - and the bone on its tail follows, with no model change; a base angle
+ * override stands in for the bone's own.  The lattice's twin is [LatticeOverridePoseTest].
  */
 class PivotOverridePoseTest {
 	private fun rendererOver(model: PuppetModel): PuppetRenderer {
@@ -66,6 +66,27 @@ class PivotOverridePoseTest {
 		assertEquals(100f, spine[0], 1e-3f, "head x")
 		assertEquals(-200f, spine[1], 1e-3f, "head z")
 		assertEquals(200f, spine[2], 1e-3f, "tail x")
+		assertEquals(-200f, spine[3], 1e-3f, "tail z")
+	}
+
+	@Test
+	fun aBaseAngleOverrideStandsInForTheBonesOwn() {
+		// The spine stores a base angle of 30.  The override's 90 stands in for it rather than adding to it, so with the
+		// pivot's own angle at 0 the tail, 50 above the head at rest, sits 50 to the head's right.
+		val model =
+			boneRigModel().let { rig ->
+				rig.copy(deformers = rig.deformers.map { deformer -> if (deformer is Deformer.Rotation && deformer.id == BONE_RIG_SPINE) deformer.copy(baseAngle = 30f) else deformer })
+			}
+		val renderer = rendererOver(model)
+		renderer.setPose(
+			emptyMap(),
+			formOverrides = DeformerFormOverrides(pivots = mapOf(BONE_RIG_SPINE to RotationPivotForm(100f, 200f, 0f, 1f)), baseAngles = mapOf(BONE_RIG_SPINE to 90f)),
+		)
+		val spine = assertNotNull(renderer.deformerWorldPoints()[BONE_RIG_SPINE]).world
+
+		assertEquals(100f, spine[0], 1e-3f, "head x")
+		assertEquals(-200f, spine[1], 1e-3f, "head z")
+		assertEquals(150f, spine[2], 1e-3f, "tail x")
 		assertEquals(-200f, spine[3], 1e-3f, "tail z")
 	}
 

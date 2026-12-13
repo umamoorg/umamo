@@ -54,7 +54,7 @@ internal class CompositeAcceleration(
  * @param Boolean                            boundsScissorEnabled Whether layer work is confined to bounds.
  * @return CompositeAcceleration The pose's acceleration state.
  * @pre The residents carry THIS pose's stamps: the bounds are read from each resident's corners, parent
- *   transform, and blend state, so this runs after the pose is applied to them.
+ *   transform, blend state, and skin inputs, so this runs after the pose is applied to them.
  */
 internal fun planCompositeAcceleration(
 	plan: List<RenderPlanNode>,
@@ -95,6 +95,7 @@ internal fun planCompositeAcceleration(
 				null
 			} else {
 				val skinInputs = gpuDrawable.skin
+				val binding = gpuDrawable.boundsSkin
 				// A skinned drawable's parent places only the vertices that leave it weight.
 				val parentBounds =
 					if (skinInputs == null || skinInputs.parentKeepsWeight) {
@@ -103,7 +104,7 @@ internal fun planCompositeAcceleration(
 						null
 					}
 
-				if (skinInputs == null) parentBounds else skinnedWorldBounds(skinInputs, parentBounds)
+				if (skinInputs == null || binding == null) parentBounds else skinnedWorldBounds(binding, skinInputs, parentBounds)
 			}
 		ownBoundsById[id] = bounds
 

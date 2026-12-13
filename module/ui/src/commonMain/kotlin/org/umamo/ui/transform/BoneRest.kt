@@ -31,7 +31,8 @@ private const val BONE_POINT_COMPONENTS = 4
  *
  * @property List<DeformerId> boneIds The bones whose points moved.
  * @property PuppetModel model The model with every bone's rest edited and every child it could keep in place kept.
- * @property List<DrawableId> unconvertedDrawables The direct child drawables left as they were; their art moves.
+ * @property List<DrawableId> unconvertedDrawables The drawables left as they were, direct children and those with
+ *   vertices weighted to an edited bone; their art moves.
  * @property List<DeformerId> unconvertedDeformers The direct child deformers left as they were.
  */
 internal class BoneRestEdit(
@@ -120,8 +121,9 @@ internal fun boneRestWith(model: PuppetModel, boneId: DeformerId, movesSpace: Bo
 }
 
 /**
- * [model] with [edited] in place of the bone it holds by that id, and, when the edit moves the bone's space, what is
- * directly under the bone re-expressed so it rests where it rested.
+ * [model] with [edited] in place of the bone it holds by that id, and, when the edit moves the bone's space, what
+ * rests in that space - what is directly under the bone, and the vertices a skin weights to it - re-expressed so it
+ * rests where it rested.
  *
  * @param PuppetModel model The model.
  * @param Deformer.Rotation edited The bone with its rest edited.

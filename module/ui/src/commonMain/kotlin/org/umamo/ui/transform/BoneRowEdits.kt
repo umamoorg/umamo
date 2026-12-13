@@ -189,9 +189,9 @@ internal sealed interface BoneRowPlan {
 	 * @property TransformGestureParameters parameters The gesture's numbers.
 	 * @property Map<DeformerId, BonePose> poses The bone as the default pose draws it.
 	 * @property Map<DeformerId, BoneMove> moves The bone's move.
-	 * @property DeformerFormOverrides preview The moved bone's pivot at the default pose, which a scrub shows in place
-	 *   of the bone's keys as the viewport's gesture does.  So it shows over an unkeyed pose the bone holds itself,
-	 *   which the move gives up when it lands.
+	 * @property DeformerFormOverrides preview The moved bone's pivot at the default pose and its base angle, which a
+	 *   scrub shows in place of the bone's keys as the viewport's gesture does.  So it shows over an unkeyed pose the
+	 *   bone holds itself, which the move gives up when it lands.
 	 */
 	class Object(
 		val transform: ModalTransformCapture,
@@ -456,7 +456,7 @@ private fun objectRow(model: PuppetModel, bone: Deformer.Rotation, value: BoneRo
 		return null
 	}
 
-	val pivot = bonePreviewOf(model.defaultValueLookup(), bone, landed) ?: return null
+	val preview = bonePreviewOf(model.defaultValueLookup(), landed) ?: return null
 
-	return BoneRowPlan.Object(transform, parameters, poses, moves, DeformerFormOverrides(pivots = mapOf(bone.id to pivot)))
+	return BoneRowPlan.Object(transform, parameters, poses, moves, preview)
 }
