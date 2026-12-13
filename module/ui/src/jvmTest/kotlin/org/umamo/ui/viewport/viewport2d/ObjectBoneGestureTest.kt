@@ -199,13 +199,15 @@ class ObjectBoneGestureTest {
 
 			dragTenUnitsRight(session, MeshOperatorKind.Rotate)
 
-			val preview = assertNotNull(fixture.service.pushedPosePreviews.lastOrNull()?.pivots?.get(LATTICE_RIG_TURN))
-			assertNotEquals(0f, preview.angle, "the preview carries the turn, since the model's base angle has not turned yet")
+			val preview = assertNotNull(fixture.service.pushedPosePreviews.lastOrNull())
+			val previewBaseAngle = assertNotNull(preview.baseAngles[LATTICE_RIG_TURN], "the preview carries the bone's base angle beside its pivot")
+			assertNotEquals(0f, previewBaseAngle, "turned by the drag")
+			assertEquals(0f, assertNotNull(preview.pivots[LATTICE_RIG_TURN]).angle, "while the pivot keeps the keyed angle")
 
 			clickIn(LEFT_AREA, tenUnitsRight)
 
 			assertEquals("change.object.rotate", session.historyView.value.steps.last().labelKey)
-			assertEquals(preview.angle, bone(session, LATTICE_RIG_TURN).baseAngle, 1e-3f, "the confirm lands what the preview showed")
+			assertEquals(previewBaseAngle, bone(session, LATTICE_RIG_TURN).baseAngle, 1e-3f, "the confirm lands what the preview showed")
 
 			// Set the strip's Angle to a turn worth seeing, and hold the bone to what that turn does to its tail.
 			val record = assertNotNull(session.adjustableOperation.value)

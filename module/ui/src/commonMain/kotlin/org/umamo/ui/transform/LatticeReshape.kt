@@ -27,7 +27,8 @@ import org.umamo.runtime.model.latticeDepthOf
  * A reshape lowered onto the model, with the children it could not keep in place.
  *
  * @property PuppetModel model The model with every lattice reshaped and every child it could keep in place kept.
- * @property List<DrawableId> unconvertedDrawables The direct child drawables left as they were; their art moves.
+ * @property List<DrawableId> unconvertedDrawables The drawables left as they were, direct children and those with
+ *   vertices weighted to a reshaped warp; their art moves.
  * @property List<DeformerId> unconvertedDeformers The direct child deformers left as they were.
  */
 internal class LatticeReshape(

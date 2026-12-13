@@ -80,6 +80,8 @@ internal class ObjectDriveRequest(
  * @property Map<DeformerId, RotationPivotForm> bonePivots Each moving bone's pivot as this frame draws it, what the
  *   renderer's pose preview shows of it: for a posed bone its pivot at the pose, which a confirm holds pending, and
  *   for a bone moved as an object its pivot at the defaults.
+ * @property Map<DeformerId, Float> boneBaseAngles Each bone moved as an object's base angle as it lands, which the
+ *   renderer's pose preview shows beside its pivot ([bonePreviewOf]); empty when the bones are posed.
  * @property Map<DeformerId, Deformer.Rotation> landedBones Each bone moved as a whole; empty when the bones are posed.
  */
 internal class ObjectDriveResult(
@@ -87,6 +89,7 @@ internal class ObjectDriveResult(
 	val landedWarps: Map<DeformerId, Deformer.Warp>,
 	val previews: Map<DeformerId, WarpLatticeForm>,
 	val bonePivots: Map<DeformerId, RotationPivotForm> = emptyMap(),
+	val boneBaseAngles: Map<DeformerId, Float> = emptyMap(),
 	val landedBones: Map<DeformerId, Deformer.Rotation> = emptyMap(),
 ) {
 	/** The model the drive lands as: the drawables folded in, and the warps and bones swapped for their moved forms. */
@@ -171,6 +174,7 @@ internal fun withDeformers(request: ObjectDriveRequest, mesh: MeshDriveResult): 
 	}
 
 	val bonePivots = LinkedHashMap<DeformerId, RotationPivotForm>(request.boneMoves.size)
+	val boneBaseAngles = LinkedHashMap<DeformerId, Float>()
 	val landedBones = LinkedHashMap<DeformerId, Deformer.Rotation>()
 
 	when (request.boneLanding) {
@@ -189,12 +193,16 @@ internal fun withDeformers(request: ObjectDriveRequest, mesh: MeshDriveResult): 
 				val bone = base.deformerById[boneId] as? Deformer.Rotation ?: continue
 				val landed = landedBone(bone, move) ?: continue
 				landedBones[boneId] = landed
-				bonePreviewOf(defaultValueOf, bone, landed)?.let { pivot -> bonePivots[boneId] = pivot }
+
+				bonePreviewOf(defaultValueOf, landed)?.let { preview ->
+					bonePivots.putAll(preview.pivots)
+					boneBaseAngles.putAll(preview.baseAngles)
+				}
 			}
 		}
 	}
 
-	return ObjectDriveResult(moved.mesh, moved.landedWarps, moved.previews, bonePivots, landedBones)
+	return ObjectDriveResult(moved.mesh, moved.landedWarps, moved.previews, bonePivots, boneBaseAngles, landedBones)
 }
 
 /**

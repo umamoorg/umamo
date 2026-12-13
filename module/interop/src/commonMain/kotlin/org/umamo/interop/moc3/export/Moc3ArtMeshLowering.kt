@@ -8,6 +8,7 @@ import org.umamo.interop.ExportNoticeReason
 import org.umamo.interop.legacyBlendFlagOf
 import org.umamo.interop.moc3.convertPointsToMoc
 import org.umamo.interop.packedBlendOf
+import org.umamo.interop.skinNotExportedNotice
 import org.umamo.runtime.keyform.MeshDeltaInterpolator
 import org.umamo.runtime.model.ChannelValue
 import org.umamo.runtime.model.Drawable
@@ -20,7 +21,8 @@ import org.umamo.runtime.model.MeshDeltaForm
  * @param Moc3ExportContext context    The export's derived state.
  * @param Moc3KeyformPool   pool       Interned into: every art mesh claims a binding index here.
  * @param Moc3ExportIds     ids        Claimed from: each drawable's written id.
- * @param Moc3ExportNotices noticeSink Appended to: keyform losses, unbound atlas pages, and unresolvable masks.
+ * @param Moc3ExportNotices noticeSink Appended to: keyform losses, unbound atlas pages, unresolvable masks, and the
+ *   one notice for the drawables whose bone weights the file cannot hold.
  * @return List<ArtMesh> The records, in plan order.
  */
 internal fun lowerArtMeshes(
@@ -30,6 +32,8 @@ internal fun lowerArtMeshes(
 	noticeSink: Moc3ExportNotices,
 ): List<ArtMesh> {
 	val plan = context.plan
+	// MOC3 has no weights: the records below carry each drawable as its plain mesh under its parent.
+	skinNotExportedNotice(plan.drawables)?.let { notice -> noticeSink.add(notice) }
 
 	return plan.drawables.map { drawable ->
 		val mesh = drawable.mesh!!

@@ -92,11 +92,13 @@ internal fun generateMeshNoticeOf(outcome: GenerateMeshOutcome): GenerateMeshNot
 	val pinnedCount = outcome.skips.values.count { reason -> reason == GenerateMeshSkipReason.PinnedWithoutRoom }
 	val overBudgetCount = outcome.skips.values.count { reason -> reason == GenerateMeshSkipReason.OverBudget }
 	val gluedCount = outcome.skips.values.count { reason -> reason == GenerateMeshSkipReason.GluedThroughout }
+	val skinnedCount = outcome.skips.values.count { reason -> reason == GenerateMeshSkipReason.Skinned }
 
 	return when {
 		pinnedCount > 0 -> GenerateMeshNotice("notice.mesh.pinnedWithoutRoom", listOf(generatedCount.toString(), pinnedCount.toString()))
 		overBudgetCount > 0 -> GenerateMeshNotice("notice.mesh.overBudget", listOf(generatedCount.toString(), overBudgetCount.toString()))
 		gluedCount > 0 -> GenerateMeshNotice("notice.mesh.gluedThroughout", listOf(generatedCount.toString(), gluedCount.toString()))
+		skinnedCount > 0 -> GenerateMeshNotice("notice.mesh.skinned", listOf(generatedCount.toString(), skinnedCount.toString()))
 		generatedCount == 0 -> GenerateMeshNotice("notice.mesh.noneGenerated")
 		outcome.skips.isNotEmpty() -> GenerateMeshNotice("notice.mesh.generatedWithSkips", listOf(generatedCount.toString(), outcome.skips.size.toString()))
 		refitCount > 0 -> GenerateMeshNotice("notice.mesh.generatedRefit", listOf(generatedCount.toString(), refitCount.toString()))

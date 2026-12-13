@@ -177,7 +177,19 @@ private fun previewedWorld(geometry: DrawableWorldGeometry, previewBase: FloatAr
 		slotIndex += 2
 	}
 
-	return geometry.mapping.localToWorld(displayed)
+	val parentWorld = geometry.mapping.localToWorld(displayed)
+	val skinned = geometry.skin ?: return parentWorld
+	var packedIndex = 0
+
+	// Under a skin a vertex is drawn at a blend, which a move carries as far as it carries the parent's share.
+	for (vertexIndex in indices) {
+		val xIndex = vertexIndex * 2
+		parentWorld[packedIndex] = geometry.world[xIndex] + (parentWorld[packedIndex] - skinned.parentWorld[xIndex])
+		parentWorld[packedIndex + 1] = geometry.world[xIndex + 1] + (parentWorld[packedIndex + 1] - skinned.parentWorld[xIndex + 1])
+		packedIndex += 2
+	}
+
+	return parentWorld
 }
 
 /**

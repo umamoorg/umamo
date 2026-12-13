@@ -271,8 +271,13 @@ private fun buildDeformerWorld(
 	formOverrides: DeformerFormOverrides,
 ): DeformerWorld? =
 	when (deformer) {
-		is Deformer.Warp -> buildWarpWorld(deformer, paramValue, defaultValue, parentWorld, channelOverrides, formOverrides.lattices[deformer.id])
-		is Deformer.Rotation -> buildRotationWorld(deformer, paramValue, defaultValue, parentWorld, channelOverrides, formOverrides.pivots[deformer.id])
+		is Deformer.Warp -> {
+			buildWarpWorld(deformer, paramValue, defaultValue, parentWorld, channelOverrides, formOverrides.lattices[deformer.id])
+		}
+
+		is Deformer.Rotation -> {
+			buildRotationWorld(deformer, paramValue, defaultValue, parentWorld, channelOverrides, formOverrides.pivots[deformer.id], formOverrides.baseAngles[deformer.id])
+		}
 	}
 
 /**
@@ -460,7 +465,8 @@ private fun buildWarpWorld(
  *
  * [pivotOverride] replaces the grid blend alone, so blend shapes still add on top of it: it is exactly the pivot a
  * capture at this pose would write into the grid.  It does not change whether the pose hides the rotation - a
- * pending pivot is only ever authored at a pose the rotation is visible at.
+ * pending pivot is only ever authored at a pose the rotation is visible at.  [baseAngleOverride] stands in for the
+ * rotation's own base angle, which every pivot's angle is added to.
  *
  * @param Deformer.Rotation rotation         The rotation deformer.
  * @param Function          paramValue       Current value for a given parameter id.
@@ -468,6 +474,7 @@ private fun buildWarpWorld(
  * @param DeformerWorld?    parentWorld      The parent's world transform, or null.
  * @param Map               channelOverrides Pending unkeyed channel edits, which win over the rotation's stored channel value.
  * @param RotationPivotForm? pivotOverride   A pending pivot standing in for the grid blend, or null.
+ * @param Float?            baseAngleOverride A base angle standing in for the rotation's own, or null.
  * @return DeformerWorld? The world transform, or null when hidden.
  */
 private fun buildRotationWorld(
@@ -477,6 +484,7 @@ private fun buildRotationWorld(
 	parentWorld: DeformerWorld?,
 	channelOverrides: Map<KeyableTarget, ChannelValue>,
 	pivotOverride: RotationPivotForm?,
+	baseAngleOverride: Float?,
 ): DeformerWorld? {
 	val grid = rotation.geometryGrid ?: return null
 	val corners = gridCorners(grid, paramValue) ?: return null
@@ -556,7 +564,7 @@ private fun buildRotationWorld(
 	// Reflections snap to the floor cell (corner 0 is the all-lower-key corner), which is what flagAt does.
 	val flipX = rotation.channelGrids.flagAt(FormChannel.FLIP_X, rotation.flipX, paramValue, rotationOverride(FormChannel.FLIP_X))
 	val flipY = rotation.channelGrids.flagAt(FormChannel.FLIP_Y, rotation.flipY, paramValue, rotationOverride(FormChannel.FLIP_Y))
-	val angleDegrees = rotation.baseAngle + angleAccum
+	val angleDegrees = (baseAngleOverride ?: rotation.baseAngle) + angleAccum
 	val parentAccY = parentWorld?.accY ?: 1f
 	val scale = parentAccY * scaleAccum
 	val worldPivotX: Float

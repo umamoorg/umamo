@@ -65,6 +65,7 @@ object Cmo3Export {
 			DrawableField.CHANNELS,
 			DrawableField.STATICS,
 			DrawableField.BLEND_SHAPES,
+			DrawableField.SKIN,
 		)
 
 	/** Every field of a synthesized part. */

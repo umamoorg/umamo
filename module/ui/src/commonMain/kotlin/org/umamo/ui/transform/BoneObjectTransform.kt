@@ -8,6 +8,7 @@ import org.umamo.render.eval.BonePoseResolver
 import org.umamo.runtime.eval.rotationFormAt
 import org.umamo.runtime.keyform.withEveryPivotMapped
 import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.ParameterId
@@ -165,18 +166,17 @@ internal fun PuppetModel.withBonesTransformed(moveById: Map<DeformerId, BoneMove
 }
 
 /**
- * What a drag shows of a moved bone before it lands: its grid pivot at the default pose, with the turn of its base
- * angle added, since the renderer's pivot override stands in over a model whose base angle has not turned yet.  Read
- * off the moved bone itself, so the preview is exactly what the confirm commits, a default lying between two keys
- * included.
+ * What a drag shows of a moved bone before it lands: its grid pivot at the default pose and its base angle, both read
+ * off the moved bone itself.  So the preview is exactly what the confirm commits, a default lying between two keys
+ * included, and it draws the same over the model the commit replaces as over the one it lands: the renderer can take
+ * the committed model a frame before the preview clears.
  *
  * @param Function defaultValueOf Each parameter's value at the default pose.
- * @param Deformer.Rotation bone The bone as the model has it.
  * @param Deformer.Rotation landed The moved bone.
- * @return RotationPivotForm? The pivot, or null when the default pose does not draw the bone.
+ * @return DeformerFormOverrides? The bone's pivot and base angle, or null when the default pose does not draw it.
  */
-internal fun bonePreviewOf(defaultValueOf: (ParameterId) -> Float, bone: Deformer.Rotation, landed: Deformer.Rotation): RotationPivotForm? {
+internal fun bonePreviewOf(defaultValueOf: (ParameterId) -> Float, landed: Deformer.Rotation): DeformerFormOverrides? {
 	val pivot = rotationFormAt(landed.geometryGrid, defaultValueOf) ?: return null
 
-	return RotationPivotForm(pivot.originX, pivot.originY, pivot.angle + (landed.baseAngle - bone.baseAngle), pivot.scale)
+	return DeformerFormOverrides(pivots = mapOf(landed.id to pivot), baseAngles = mapOf(landed.id to landed.baseAngle))
 }

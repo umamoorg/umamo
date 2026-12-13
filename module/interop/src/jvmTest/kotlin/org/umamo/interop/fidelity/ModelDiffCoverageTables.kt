@@ -47,6 +47,8 @@ import org.umamo.runtime.model.RenderGroup
 import org.umamo.runtime.model.RotationForm
 import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.runtime.model.RuntimeTarget
+import org.umamo.runtime.model.SkinBinding
+import org.umamo.runtime.model.SkinInfluence
 import org.umamo.runtime.model.WarpForm
 import org.umamo.runtime.model.WarpLatticeForm
 
@@ -233,6 +235,24 @@ internal object ModelDiffCoverageTables {
 			) { copy(texturePage = 1) }
 			compared("atlasTileId", DrawableField.ATLAS_TILE) { copy(atlasTileId = AtlasTileId("TileElsewhere")) }
 			compared("blendShapes", DrawableField.BLEND_SHAPES) { copy(blendShapes = emptyList()) }
+			compared("skin", DrawableField.SKIN) { copy(skin = null) }
+		}
+
+	val skinBinding =
+		coverageOf(SkinBinding::class.java, CoverageFixture.skinRoute) {
+			compared("influences", DrawableField.SKIN) { SkinBinding(emptyList()) }
+			derived("influenceWeightSums\$delegate", "a cache of each vertex's summed weight over influences")
+			derived("coveredVerticesLeaveTheParentNone\$delegate", "a cache over influenceWeightSums")
+		}
+
+	val skinInfluence =
+		coverageOf(SkinInfluence::class.java, CoverageFixture.skinInfluenceRoute) {
+			compared("deformerId", DrawableField.SKIN) { copy(deformerId = DeformerId("DeformerElsewhere")) }
+			compared("vertices", DrawableField.SKIN) { copy(vertices = intArrayOf(0, 2)) }
+			compared("weights", DrawableField.SKIN) { copy(weights = moved(weights)) }
+			// The rest positions are the base the offsets are measured from, so moving them moves every keyed position.
+			compared("restPositions", DrawableField.SKIN) { copy(restPositions = moved(restPositions)) }
+			compared("offsetGrid", DrawableField.SKIN) { copy(offsetGrid = null) }
 		}
 
 	val glue =
@@ -376,6 +396,8 @@ internal object ModelDiffCoverageTables {
 			warp,
 			rotation,
 			drawable,
+			skinBinding,
+			skinInfluence,
 			glue,
 			drawableMesh,
 			keyformGrid,
