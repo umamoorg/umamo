@@ -47,6 +47,7 @@ class SkinLiftCorpusTest {
 		val rootSegmentChains = ArrayList<String>()
 		var chainCount = 0
 		var partsTakenOut = 0
+		val refiledDeformers = LinkedHashMap<String, Int>()
 
 		for (file in files) {
 			val puppet = file.puppet ?: continue
@@ -58,6 +59,7 @@ class SkinLiftCorpusTest {
 			val takenOut = imported.liftedChains.count { chain -> chain.removedPartId != null }
 			chainCount += imported.liftedChains.size
 			partsTakenOut += takenOut
+			imported.liftedChains.sumOf { chain -> chain.refiledDeformerIds.size }.takeIf { count -> count > 0 }?.let { count -> refiledDeformers[file.name] = count }
 			rootSegmentChains.addAll(imported.liftedChains.filter { chain -> chain.originalId == null }.map { chain -> "${file.name} / ${nameOf[chain.drawableId]}" })
 			report.append(
 				"| ${file.name} | ${imported.liftedChains.size} | $asOriginal | ${imported.liftedChains.size - asOriginal} | $takenOut | ${imported.liftedChains.size - takenOut} | " +
@@ -127,8 +129,9 @@ class SkinLiftCorpusTest {
 		assertEquals(17, chainCount, "lifted chains")
 		// One hidden original is out of step with its segments, so that chain is its root segment.
 		assertEquals(listOf("modelE / Side Hair L[0]"), rootSegmentChains, "chains that are not their hidden original")
-		// Two of the 17 parts the Skinning command made also file deformers, so they stay.
-		assertEquals(15, partsTakenOut, "parts taken out")
+		// Every part the Skinning command made is taken out, the two that file deformers among them.
+		assertEquals(17, partsTakenOut, "parts taken out")
+		assertEquals(mapOf("EricaTamamo" to 3, "modelE" to 1), refiledDeformers, "deformers filed under a part that was taken out")
 	}
 
 	/** Two lifted imports of one parsed file differ in nothing, which is what lets an export diff against a second one. */
@@ -185,11 +188,11 @@ class SkinLiftCorpusTest {
 		/** What each skinned file imports as with its chains lifted, measured 2026-12-13. */
 		val EXPECTED_COUNTS =
 			mapOf(
-				"EricaTamamo" to Counts(drawables = 171, glues = 0, parts = 41),
+				"EricaTamamo" to Counts(drawables = 171, glues = 0, parts = 40),
 				"miku" to Counts(drawables = 91, glues = 0, parts = 22),
 				"miku_verycursed" to Counts(drawables = 75, glues = 0, parts = 15),
 				"modelD" to Counts(drawables = 112, glues = 2, parts = 22),
-				"modelE" to Counts(drawables = 113, glues = 3, parts = 23),
+				"modelE" to Counts(drawables = 113, glues = 3, parts = 22),
 			)
 	}
 }
