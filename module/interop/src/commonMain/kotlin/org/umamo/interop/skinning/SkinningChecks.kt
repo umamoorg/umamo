@@ -327,7 +327,7 @@ data class OriginalComparison(
  * @property SkinningChain chain The chain.
  * @property List<ChainViolation> violations Every reason the chain cannot lift; empty when it can.
  * @property OriginalComparison? original The comparison with the hidden original, when one was found.
- * @property Int handPlacedGlueTouches Hand-placed glues welding a segment, which a lift must remap.
+ * @property Int handPlacedGlueTouches Hand-placed glues welding a segment.  The lift leaves a chain with any as it is.
  * @property Boolean importedUvsAgree Whether the imported UVs of every shared vertex agree across copies.
  * @property Boolean sharedAtlasTile Whether every segment imports onto the same atlas tile.
  * @property Int comparableDeltaSamples Keyed vertex-cell samples where both copies are keyed on the same grid.
@@ -609,7 +609,7 @@ internal fun intensityViolations(glues: List<Glue>): List<ChainViolation> {
 
 	for ((glueIndex, glue) in glues.withIndex()) {
 		val keyed = glue.channelGrids.gridsByChannel[FormChannel.GLUE_INTENSITY]?.cells.orEmpty().mapNotNull { cell -> (cell.form as? ChannelValue.Scalar)?.value }
-		val intensities = (if (keyed.isEmpty()) listOf(glue.intensity) else keyed).distinct()
+		val intensities = (keyed.ifEmpty { listOf(glue.intensity) }).distinct()
 
 		if (intensities != listOf(1f)) {
 			violations.add(ChainViolation.GlueIntensityNotOne(glueIndex, if (intensities.size == 1) GlueIntensity.StaticOther(intensities.single()) else GlueIntensity.Keyed(intensities)))

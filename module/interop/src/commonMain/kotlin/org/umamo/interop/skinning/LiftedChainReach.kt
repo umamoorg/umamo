@@ -42,7 +42,8 @@ private class DiffWrites(
  * The file keeps each chain as its segments, their glue, and its hidden original, while the session holds one
  * drawable.  An export finds a file object by the id of the model item it writes, so a write that names a lifted
  * drawable lands on the hidden original or on the root segment alone, and a write made once per drawable of the
- * model passes the other segments over.  A diff that asks for either reaches the chain.
+ * model passes the other segments over.  A diff that asks for either reaches the chain, and so does one that moves
+ * a deformer the lift put under another part than the file keeps it in.
  *
  * @param PuppetDiff diff What the session changed since the file was imported.
  * @param PuppetModel baseline The file imported with its chains lifted, the model [diff] was taken against.
@@ -78,8 +79,8 @@ internal fun liftedChainsReachedBy(diff: PuppetDiff, baseline: PuppetModel, edit
 			(removedPartId != null && removedPartId in writes.createdParts) ||
 			// The segments sample the art where it sat on its page, and only the model's drawables are sent after it.
 			baselineTileByDrawable[chain.drawableId]?.let { tileId -> tileId in writes.movedTiles } == true ||
-			// A deformer is moved out of the part the model files it under, and the file files these under the
-			// part the lift took out.
+			// A deformer is moved out of the part the model has it under, and the file keeps these under the part
+			// the lift took out.
 			chain.refiledDeformerIds.any { deformerId -> deformerId in writes.refiledDeformers }
 	}
 }

@@ -70,8 +70,8 @@ class SegmentChain(
  *   vertices became.
  * @property DrawableId? originalId The hidden original the drawable is, or null when it is its root segment.
  * @property PartId? removedPartId The part taken out because the lift left it holding the drawable alone.
- * @property List<DeformerId> refiledDeformerIds The deformers the puppet files under the removed part.  The puppet
- *   files them under the part that held it.
+ * @property List<DeformerId> refiledDeformerIds The deformers the imported file keeps under the removed part.  The
+ *   lifted puppet has them under the part that held it.
  * @property Set<PartId?> childLists The child lists the chain's objects stood in as read: the segments', the
  *   original's, and a removed part's.  Null is the root's list.
  */
