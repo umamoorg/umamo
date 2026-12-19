@@ -26,6 +26,11 @@ import kotlin.test.assertTrue
  * declared extent is invisible to every reader we own.  The official core is not: it sizes its
  * parameter key store from field 14 and then reads the section-103/104 runs out of that buffer.
  *
+ * Two more shapes no corpus file has are checked the same way: the color tables of a v4+ export with
+ * neither blend shapes nor offscreens, whose rows fields 23/24 must declare, and a v6 export with no
+ * offscreen, whose per-part sections 152/160 still need one entry per part.  The runtime's consistency
+ * check rejects a file that gets either wrong.
+ *
  * Exported at each model's own version and at V53.  A MOC3-imported puppet's runtime target mirrors
  * its source version, so the former is what `Moc3Export.write` defaults to for these documents; the
  * latter is the newest table layout, which a re-target or a target-less document bakes.  Skips
@@ -102,6 +107,25 @@ class Moc3ExportCountInfoTest {
 					failures.add(
 						"$label: CountInfo[12] declares ${countInfo[12]} bindings but s73 carries ${bindingStart.size}",
 					)
+				}
+
+				val colorRows = intsOf(lowered, Section.COLOR_MULTIPLY_R, targetVersion).size
+
+				if (countInfo[23] != colorRows || countInfo[24] != colorRows) {
+					failures.add(
+						"$label: CountInfo[23]/[24] declare ${countInfo[23]}/${countInfo[24]} color rows but the tables" +
+							" carry $colorRows",
+					)
+				}
+
+				if (targetVersion.byteValue >= 6) {
+					for (section in listOf(Section.OFFSCREEN_BY_PART, Section.OFFSCREEN_BY_PART_ALIAS)) {
+						val entries = intsOf(lowered, section, targetVersion).size
+
+						if (entries != countInfo[0]) {
+							failures.add("$label: $section carries $entries entries for ${countInfo[0]} parts")
+						}
+					}
 				}
 
 				// 103/104 address runs INSIDE the buffer field 14 sizes, so a run ending past the declared

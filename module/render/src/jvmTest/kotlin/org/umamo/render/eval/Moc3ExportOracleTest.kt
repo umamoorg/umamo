@@ -19,9 +19,10 @@ import kotlin.test.assertTrue
  * from the separate question of whether our own math matches theirs.  A semantic round trip cannot
  * do that: it compares our reading of our own output.
  *
- * "The export loads at all" is gated for free.  `runOracleDump` fails the test when `dump_model`
- * exits non-zero, and a file with a stale CountInfo, a mis-sized runtime-slot array, an off-by-one
- * prefix sum, or a draw-group rule violation makes `csmReviveMocInPlace` reject it outright.
+ * "The export loads at all" is gated for free.  `runOracleDump` fails the test when the runtime's
+ * consistency check rejects the file or `dump_model` exits non-zero, and a file with a stale
+ * CountInfo, a mis-sized runtime-slot array, an off-by-one prefix sum, or a draw-group rule violation
+ * is refused by one or the other.
  *
  * `vuvH` is a free canary on the texcoord prefix sum (section 44), which nothing else exercises.
  *
@@ -99,8 +100,8 @@ class Moc3ExportOracleTest {
 					mismatches.add("${mocFile.name} $drawableId op: ${expected.opacity} vs ${actual.opacity}")
 				}
 
-				compareChannel(mismatches, mocFile.name, drawableId, "mul", expected.multiplyRgba, actual.multiplyRgba)
-				compareChannel(mismatches, mocFile.name, drawableId, "scr", expected.screenRgba, actual.screenRgba)
+				compareOracleChannel(mismatches, mocFile.name, drawableId, "mul", expected.multiplyRgba, actual.multiplyRgba)
+				compareOracleChannel(mismatches, mocFile.name, drawableId, "scr", expected.screenRgba, actual.screenRgba)
 			}
 
 			// Offscreens (moc 6): the `O` lines carry the owner, the packed blend, the mask list, and the
@@ -142,8 +143,8 @@ class Moc3ExportOracleTest {
 					mismatches.add("${mocFile.name} $subject op: ${expected.opacity} vs ${actual.opacity}")
 				}
 
-				compareChannel(mismatches, mocFile.name, subject, "mul", expected.multiplyRgba, actual.multiplyRgba)
-				compareChannel(mismatches, mocFile.name, subject, "scr", expected.screenRgba, actual.screenRgba)
+				compareOracleChannel(mismatches, mocFile.name, subject, "mul", expected.multiplyRgba, actual.multiplyRgba)
+				compareOracleChannel(mismatches, mocFile.name, subject, "scr", expected.screenRgba, actual.screenRgba)
 			}
 		}
 
@@ -211,39 +212,6 @@ class Moc3ExportOracleTest {
 		// order rather than the source file's.
 		if (expectedMasks.toSet() != actualMasks.toSet()) {
 			mismatches.add("$fileName $subject masks: $expectedMasks vs $actualMasks")
-		}
-	}
-
-	/**
-	 * Compares one RGBA channel row, recording a mismatch per differing component.
-	 *
-	 * @param ArrayList mismatches The shared collector.
-	 * @param String    fileName   The model being compared.
-	 * @param String    subject    The drawable id or offscreen being compared.
-	 * @param String    channel    The channel name for the message.
-	 * @param List      expected   The source file's row.
-	 * @param List      actual     The exported file's row.
-	 */
-	private fun compareChannel(
-		mismatches: ArrayList<String>,
-		fileName: String,
-		subject: String,
-		channel: String,
-		expected: List<Float>,
-		actual: List<Float>,
-	) {
-		if (expected.size != actual.size) {
-			mismatches.add("$fileName $subject $channel arity: ${expected.size} vs ${actual.size}")
-
-			return
-		}
-
-		for (component in expected.indices) {
-			if (!oracleCloseEnough(expected[component].toDouble(), actual[component].toDouble())) {
-				mismatches.add("$fileName $subject $channel[$component]: ${expected[component]} vs ${actual[component]}")
-
-				return
-			}
 		}
 	}
 }
