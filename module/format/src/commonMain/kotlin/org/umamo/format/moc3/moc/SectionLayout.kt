@@ -401,7 +401,7 @@ public enum class Section(
 	/** The glue block's leading 8-byte runtime slot; all-zero on disk, sized only. */
 	GLUE_RUNTIME_SLOT(ElementType.U64, Sizing.PER_GLUE, 89, 89, 89, 89, 89, 89),
 
-	/** Per-glue authored id, e.g. "Glue__ArtMesh48__ArtMesh49" (older bakes use "Glue_0_1_"). */
+	/** Per-glue authored id: "Glue__ArtMesh48__ArtMesh49" for a glue placed by hand, "Glue_0_1_" between two segments of a skinning chain. */
 	GLUE_ID(ElementType.ID, Sizing.PER_GLUE, 90, 90, 90, 90, 90, 90),
 	GLUE_KEYFORM_BINDING(ElementType.I32, Sizing.PER_GLUE, 91, 91, 91, 91, 91, 91),
 	GLUE_KEY_OFFSET(ElementType.I32, Sizing.PER_GLUE, 92, 92, 92, 92, 92, 92),

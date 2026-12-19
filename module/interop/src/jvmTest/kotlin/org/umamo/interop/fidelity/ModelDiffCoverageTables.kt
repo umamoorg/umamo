@@ -262,7 +262,7 @@ internal object ModelDiffCoverageTables {
 			compared("pairs", GlueField.PAIRS) { copy(pairs = emptyList()) }
 			compared("channelGrids", GlueField.CHANNELS) { copy(channelGrids = opacityTrack()) }
 			compared("intensity", GlueField.INTENSITY) { copy(intensity = 0.5f) }
-			notCarried("id", "the CMO3 import leaves a glue's id unset and no CMO3 lowering writes one", KnownExportLoss.GLUE_IDS) { copy(id = "Glue_0_1_") }
+			compared("id", GlueField.ID) { copy(id = "Glue_0_1_") }
 		}
 
 	val drawableMesh =

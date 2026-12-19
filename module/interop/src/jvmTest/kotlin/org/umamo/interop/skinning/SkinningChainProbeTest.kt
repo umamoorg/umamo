@@ -22,6 +22,74 @@ class SkinningChainProbeTest {
 	 */
 	private data class FileFigures(val chains: Int, val segments: Int, val skinningGlues: Int, val handPlacedGlues: Int)
 
+	/**
+	 * CMO3 §3 Skinning Chains, "The glue": the glue between segments k and k + 1 is `Glue_<k>_<k+1>_`, followed by a
+	 * counter over the file that the first such glue goes without, and a glue placed by hand is named after the ids
+	 * its two meshes had when it was made, which a later rename of a mesh does not follow.  The export names what it
+	 * creates by the same two rules.
+	 */
+	@Test
+	fun everyGlueOfASkinnedFileCarriesTheEditorsId() {
+		val files = SkinningCorpus.skinnedFiles
+
+		if (files.isEmpty()) {
+			skipTest("cmo3.probe lists no skinned sample; skipping the glue id check")
+		}
+
+		val failures = ArrayList<String>()
+		var skinningGlues = 0
+		var handPlacedGlues = 0
+		var namedAfterTheirMeshesToday = 0
+
+		for (file in files) {
+			val puppet = file.puppet ?: continue
+			val segmentIndexByPair = HashMap<Pair<String, String>, Int>()
+
+			for (chain in file.survey.chains) {
+				for (glueIndex in chain.glues.indices) {
+					segmentIndexByPair[chain.segmentIds[glueIndex].raw to chain.segmentIds[glueIndex + 1].raw] = glueIndex
+				}
+			}
+
+			val idsByBase = HashMap<String, MutableList<String?>>()
+
+			for (glue in puppet.glues) {
+				val segmentIndex = segmentIndexByPair[glue.meshA.raw to glue.meshB.raw]
+
+				if (segmentIndex == null) {
+					handPlacedGlues++
+
+					if (glue.id == "Glue__${glue.meshA.raw}__${glue.meshB.raw}") {
+						namedAfterTheirMeshesToday++
+					} else if (glue.id?.let(HAND_PLACED_GLUE_ID::matches) != true) {
+						failures.add("${file.name}: the hand-placed glue ${glue.meshA.raw} to ${glue.meshB.raw} is ${glue.id}")
+					}
+
+					continue
+				}
+
+				skinningGlues++
+				idsByBase.getOrPut("Glue_${segmentIndex}_${segmentIndex + 1}_") { ArrayList() }.add(glue.id)
+			}
+
+			// The counter follows the order the chains were made in, which the file does not record, so each
+			// base's ids are held to the set the counter gives, not to an order.
+			for ((base, ids) in idsByBase) {
+				val counted = List(ids.size) { ordinal -> if (ordinal == 0) base else "$base${ordinal + 1}" }
+
+				if (ids.toSet() != counted.toSet() || ids.size != ids.toSet().size) {
+					failures.add("${file.name}: the glues named $base are $ids, against $counted")
+				}
+			}
+		}
+
+		assertTrue(failures.isEmpty(), failures.joinToString("\n"))
+		assertEquals(102, skinningGlues, "skinning glues with an id of the command's form")
+		assertEquals(5, handPlacedGlues, "hand-placed glues in the skinned files")
+		// modelD's two keep the ids their meshes had before a rename (`Glue__D_PSD3_04__D_PSD_87`).
+		assertEquals(3, namedAfterTheirMeshesToday, "hand-placed glues whose meshes still have the ids the glue names")
+	}
+
 	@Test
 	fun reproducesTheMeasuredCorpusFigures() {
 		val files = SkinningCorpus.files
@@ -214,5 +282,8 @@ class SkinningChainProbeTest {
 
 		/** The model whose chains repeat another's (miku_verycursed repeats miku's 22 glues). */
 		const val REPEATED_MODEL = "miku_verycursed"
+
+		/** The form of a hand-placed glue's id: `Glue`, then two mesh ids, each after two underscores. */
+		val HAND_PLACED_GLUE_ID = Regex("Glue__.+__.+")
 	}
 }

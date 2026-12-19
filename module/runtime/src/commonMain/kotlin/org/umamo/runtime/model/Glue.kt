@@ -38,8 +38,8 @@ class Glue(
 	val channelGrids: ChannelGrids = ChannelGrids.Empty,
 	val intensity: Float = 1f,
 	/**
-	 * The source's authored identifier (MOC3 §5.6 s90, e.g. "Glue__ArtMesh48__ArtMesh49"), or null
-	 * when the source carried none.
+	 * The source's authored identifier (MOC3 §5.6 s90 and CMO3's CAffecterId, e.g.
+	 * "Glue__ArtMesh48__ArtMesh49"), or null when the source carried none.
 	 *
 	 * A plain string rather than a typed id because nothing REFERENCES a glue - it is addressed only by
 	 * list position, so there is no lookup for an id type to make safe.  It is carried purely so a
