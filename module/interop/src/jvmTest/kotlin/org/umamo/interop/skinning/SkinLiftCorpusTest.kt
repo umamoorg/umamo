@@ -185,7 +185,7 @@ class SkinLiftCorpusTest {
 	}
 
 	private companion object {
-		/** What each skinned file imports as with its chains lifted, measured 2026-12-13. */
+		/** What each skinned file imports as with its chains lifted. */
 		val EXPECTED_COUNTS =
 			mapOf(
 				"EricaTamamo" to Counts(drawables = 171, glues = 0, parts = 40),

@@ -40,8 +40,9 @@ import kotlin.test.assertTrue
 
 /**
  * Pins the sheet projection's row identities and mark flags: glue rows are keyed by the mesh PAIR (the
- * stable identity KeyformOwner.Glue itself encodes), and blend-shape marks are not editable (they have
- * no track ref, so none of the sheet's ops can apply to them).
+ * stable identity KeyformOwner.Glue itself encodes), blend-shape marks are not editable (they have
+ * no track ref, so none of the sheet's ops can apply to them), and neither are the keys of the rows a
+ * skinned drawable lists for the deformers it is weighted to.
  */
 class KeyformSheetRowsTest {
 	private val angleX = ParameterId("ParamAngleX")

@@ -163,7 +163,7 @@ class SkinLiftTest {
 
 		assertEquals(emptyList(), lift.refused)
 		assertEquals(RIG_SKINNING_PART, record.removedPartId)
-		assertEquals(listOf(RIG_BONE_TIP, RIG_BONE_END, warp.id), record.refiledDeformerIds, "the record names the deformers the file files under the part")
+		assertEquals(listOf(RIG_BONE_TIP, RIG_BONE_END, warp.id), record.refiledDeformerIds, "the record names the deformers the file keeps under the part")
 		assertEquals(listOf(RIG_PART), lift.puppet.parts.map { part -> part.id })
 		assertEquals(listOf(OrgChild.Drawable(RIG_ORIGINAL), OrgChild.Drawable(RIG_OTHER)), lift.puppet.part(RIG_PART).children, "the drawable takes the part's slot")
 		assertEquals(puppet.deformers.map { deformer -> deformer.id to RIG_PART }, lift.puppet.deformers.map { deformer -> deformer.id to deformer.partId }, "every deformer is filed under the part that held the part")

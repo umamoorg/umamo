@@ -176,7 +176,7 @@ class LiftedChainReachTest {
 	}
 
 	/**
-	 * A deformer the file files under the part the lift took out is filed under the part that held it.  Moving it to
+	 * A deformer the file keeps under the part the lift took out is filed under the part that held it.  Moving it to
 	 * another part is written against the part the model has it under, so it reaches the chain; what else changes on
 	 * it, and another deformer's move, do not.
 	 */
