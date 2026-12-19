@@ -5,6 +5,7 @@ import org.umamo.format.moc3.model.ArtMesh
 import org.umamo.format.moc3.model.ArtMeshKeyform
 import org.umamo.interop.ExportEntityCategory
 import org.umamo.interop.ExportNoticeReason
+import org.umamo.interop.exactLegacyBlendFlagOf
 import org.umamo.interop.legacyBlendFlagOf
 import org.umamo.interop.moc3.convertPointsToMoc
 import org.umamo.interop.packedBlendOf
@@ -149,15 +150,16 @@ internal fun lowerArtMeshes(
  *
  * @param Drawable drawable             The drawable.
  * @param Boolean  extendedBlendEnabled Whether the target version carries the 5.3 extended-blend
- *                                      section, which then states the blend mode instead of the
- *                                      legacy bits.
+ *                                      section, which then states the blend mode and leaves the
+ *                                      legacy bits an exact echo.
  * @return Int The flag bits.
  */
 private fun constantFlagsOf(drawable: Drawable, extendedBlendEnabled: Boolean): Int {
-	// On moc 6 the extended-blend section is authoritative and the editor leaves the legacy 2-bit pair
-	// CLEAR even for an additive or multiply mesh - writing both would state the mode twice, and the
-	// legacy pair cannot express the other sixteen modes anyway.
-	var flags = if (extendedBlendEnabled) 0 else legacyBlendFlagOf(drawable.blendMode)
+	// MOC3 §5.6 (153): on moc 6 the extended-blend section is authoritative, and the legacy 2-bit pair
+	// echoes it only for the two legacy modes themselves - the editor's v6 bake of modelC sets it beside
+	// 153 = 1 / 2, while modelA's 5.3 Multiply drawables (153 = 6) leave it clear.  Below moc 6 the pair
+	// is the only record, so a 5.3 mode degrades to its nearest legacy mode.
+	var flags = if (extendedBlendEnabled) exactLegacyBlendFlagOf(drawable.blendMode) else legacyBlendFlagOf(drawable.blendMode)
 
 	if (!drawable.culling) {
 		flags = flags or ConstantFlag.IS_DOUBLE_SIDED

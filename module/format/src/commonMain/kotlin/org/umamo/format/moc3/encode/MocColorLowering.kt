@@ -26,22 +26,8 @@ internal fun colorSections(context: MocLoweringContext): Map<Int, ByteArray> {
 
 	// Layout (MOC3 §5.6): a moc-6 offscreen keyform PREFIX, then the base rows (deformers in
 	// unified order, then meshes), then the blend records' color delta rows (global record
-	// order, part records excluded - parts own no color rows).  Synthesized whenever any typed
-	// color data exists; a doc whose offscreens/blends predate the typed extraction (empty
-	// keyform lists) falls back to carrying via the size guard below.
-	val offscreenKeyformsTyped = doc.offscreens.all { it.keyforms.isNotEmpty() }
-	val hasColor =
-		(offscreenKeyformsTyped || doc.offscreens.isEmpty()) &&
-			(
-				doc.deformers.any { deformer ->
-					(deformer is WarpDeformer && deformer.keyforms.any { it.multiplyColor != null }) ||
-						(deformer is RotationDeformer && deformer.keyforms.any { it.multiplyColor != null })
-				} ||
-					doc.artMeshes.any { mesh -> mesh.keyforms.any { it.multiplyColor != null } } ||
-					doc.offscreens.any { offscreen -> offscreen.keyforms.any { it.multiplyColor != null } }
-			)
-
-	if (hasColor) {
+	// order, part records excluded - parts own no color rows).
+	if (context.writesColorTables) {
 		val multiplyRed = ArrayList<Float>()
 		val multiplyGreen = ArrayList<Float>()
 		val multiplyBlue = ArrayList<Float>()
@@ -158,6 +144,12 @@ internal fun colorSections(context: MocLoweringContext): Map<Int, ByteArray> {
 					}
 				}
 			}
+		}
+
+		// CountInfo 23/24 declare the context's count, so a row this traversal adds or skips would leave the
+		// header sizing a table the body does not hold.
+		check(multiplyRed.size == context.colorRowCount) {
+			"color tables hold ${multiplyRed.size} rows but CountInfo 23/24 declare ${context.colorRowCount}"
 		}
 
 		// The multiply and screen tables of each pair are bit-identical corpus-wide (the reference is to

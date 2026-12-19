@@ -499,13 +499,13 @@ public enum class Section(
 	OFFSCREEN_RUNTIME_SLOT(ElementType.U64, Sizing.PER_OFFSCREEN, -1, -1, -1, -1, -1, 154),
 
 	/**
-	 * A second per-part offscreen-index map, byte-identical to [OFFSCREEN_BY_PART] on every corpus
-	 * sample BUT Model A, where 152 is the exact inverse of [OFFSCREEN_OWNER_PART] while 160 names a
-	 * larger set of parts matching no owner - so 152 is the reconstructible column and 160 an
-	 * editor-internal artifact whose rule is unknown (OffscreenSectionAliasProbeTest guards the
-	 * divergence).  A writer emits the derivable inverse in both.
+	 * Per part keyform (CountInfo 6), the offscreen keyform row ([OFFSCREEN_OPACITY]) that form
+	 * drives, -1 where the form's part owns no offscreen; the part blend delta rows that follow the
+	 * base rows are -1 too.  The runtime drives offscreen evaluation from it.  It matches
+	 * [OFFSCREEN_BY_PART] only while every part has one keyform: a multi-keyform part shifts every
+	 * later entry (Model A, the editor's v6 bake of Model C).
 	 */
-	OFFSCREEN_BY_PART_ALIAS(ElementType.I32, Sizing.PER_PART, -1, -1, -1, -1, -1, 160),
+	PART_KEYFORM_OFFSCREEN_ROW(ElementType.I32, Sizing.PER_PART_FORM, -1, -1, -1, -1, -1, 160),
 
 	/**
 	 * The v6 table's trailing slots.  Zero-LENGTH in every corpus sample, so their element type and
