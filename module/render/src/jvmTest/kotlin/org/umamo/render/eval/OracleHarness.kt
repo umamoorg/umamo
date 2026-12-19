@@ -214,6 +214,21 @@ internal fun corpusTwins(): List<Triple<String, File, File>> {
 		.map { name -> Triple(name, cmo3Files.getValue(name), moc3Files.getValue(name)) }
 }
 
+/**
+ * The corpus's MOC3 files: every moc under `moc3.samples`, outside any `work/` directory, by name.
+ *
+ * @return List<File> The files; empty when the property is unset.
+ */
+internal fun corpusMocs(): List<File> =
+	System.getProperty("moc3.samples")
+		?.let(::File)
+		?.takeIf { directory -> directory.isDirectory }
+		?.walkTopDown()
+		?.filter { file -> file.isFile && file.extension == "moc3" && file.parentFile?.name != "work" }
+		?.sortedBy { file -> file.nameWithoutExtension }
+		?.toList()
+		.orEmpty()
+
 /** The oracle's rolling hash, `hp = hp*1.0000001 + v`, over canvas->model transformed vertices. */
 internal fun oracleTransformedHash(world: FloatArray, offsetX: Float, offsetY: Float, scale: Float): Double {
 	var hash = 0.0
