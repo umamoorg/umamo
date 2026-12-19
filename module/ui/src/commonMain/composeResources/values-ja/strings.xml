@@ -998,6 +998,9 @@
 	<string name="properties_section_deformer">デフォーマ</string>
 	<string name="properties_section_blend_shapes">ブレンドシェイプ</string>
 	<string name="properties_blend_shape_binding">%1$s: キー %2$d 個</string>
+	<string name="properties_section_bone_weights">ボーンのウェイト</string>
+	<string name="properties_bone_weight_deformer">%1$s: 頂点 %2$d 個</string>
+	<string name="properties_bone_weight_parent">親: 頂点 %1$d 個</string>
 	<string name="properties_field_lattice_rows">行数</string>
 	<string name="properties_field_lattice_rows_description">格子の縦方向のセル数。変更するとメッシュのキーフォームが再サンプリングされるため、動きがわずかに変わる場合があります。</string>
 	<string name="properties_field_lattice_columns">列数</string>

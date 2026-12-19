@@ -1,12 +1,14 @@
 package org.umamo.interop.skinning
 
 import org.umamo.interop.AtlasTileField
+import org.umamo.interop.DeformerField
 import org.umamo.interop.DocumentField
 import org.umamo.interop.DrawableField
 import org.umamo.interop.EntityDiff
 import org.umamo.interop.PartField
 import org.umamo.interop.PuppetDiff
 import org.umamo.runtime.model.AtlasTileId
+import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
@@ -22,6 +24,7 @@ import org.umamo.runtime.model.flattenedMasks
  * @property Set<PartId?> rebuiltChildLists The parts whose child lists are rebuilt or removed; null is the root's.
  * @property Set<DrawableId> namedDrawables The drawables named by a glue or a mask list the export writes.
  * @property Set<AtlasTileId> movedTiles The art tiles placed elsewhere on their pages, or repainted.
+ * @property Set<DeformerId> refiledDeformers The deformers filed under another part.
  */
 private class DiffWrites(
 	val changedDrawables: Set<DrawableId>,
@@ -30,6 +33,7 @@ private class DiffWrites(
 	val rebuiltChildLists: Set<PartId?>,
 	val namedDrawables: Set<DrawableId>,
 	val movedTiles: Set<AtlasTileId>,
+	val refiledDeformers: Set<DeformerId>,
 )
 
 /**
@@ -73,7 +77,10 @@ internal fun liftedChainsReachedBy(diff: PuppetDiff, baseline: PuppetModel, edit
 			chain.segmentIds.any { segmentId -> segmentId in writes.createdDrawables } ||
 			(removedPartId != null && removedPartId in writes.createdParts) ||
 			// The segments sample the art where it sat on its page, and only the model's drawables are sent after it.
-			baselineTileByDrawable[chain.drawableId]?.let { tileId -> tileId in writes.movedTiles } == true
+			baselineTileByDrawable[chain.drawableId]?.let { tileId -> tileId in writes.movedTiles } == true ||
+			// A deformer is moved out of the part the model files it under, and the file files these under the
+			// part the lift took out.
+			chain.refiledDeformerIds.any { deformerId -> deformerId in writes.refiledDeformers }
 	}
 }
 
@@ -159,5 +166,12 @@ private fun writesOf(diff: PuppetDiff, edited: PuppetModel): DiffWrites {
 			if (isMoved) entry.id else null
 		}
 
-	return DiffWrites(changedDrawables, createdDrawables, createdParts, rebuiltChildLists, namedDrawables, movedTiles)
+	val refiledDeformers =
+		diff.deformers.mapNotNullTo(HashSet()) { entry ->
+			val isRefiled = entry is EntityDiff.Changed && DeformerField.PART in entry.fields
+
+			if (isRefiled) entry.id else null
+		}
+
+	return DiffWrites(changedDrawables, createdDrawables, createdParts, rebuiltChildLists, namedDrawables, movedTiles, refiledDeformers)
 }

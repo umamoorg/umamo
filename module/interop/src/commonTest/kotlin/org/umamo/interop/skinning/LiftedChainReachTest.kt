@@ -6,6 +6,7 @@ import org.umamo.runtime.model.AtlasPlacement
 import org.umamo.runtime.model.AtlasTile
 import org.umamo.runtime.model.AtlasTileId
 import org.umamo.runtime.model.BlendMode
+import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.Glue
@@ -62,7 +63,7 @@ class LiftedChainReachTest {
 	private fun PuppetModel.withRootPart(part: Part): PuppetModel = copy(parts = parts + part, rootChildren = rootChildren + OrgChild.Part(part.id))
 
 	/** The chain's record standing in other child lists, to set one rule apart from the child-list rule. */
-	private fun chainStandingIn(childLists: Set<PartId?>): LiftedChain = LiftedChain(chain.drawableId, chain.segmentIds, chain.segmentVertices, chain.originalId, chain.removedPartId, childLists)
+	private fun chainStandingIn(childLists: Set<PartId?>): LiftedChain = LiftedChain(chain.drawableId, chain.segmentIds, chain.segmentVertices, chain.originalId, chain.removedPartId, chain.refiledDeformerIds, childLists)
 
 	@Test
 	fun theRigLiftsAsTheTestsBelowAssume() {
@@ -172,6 +173,26 @@ class LiftedChainReachTest {
 		)
 		assertEquals(emptyList(), reached(withTile(RIG_TILE) { tile -> tile.copy(name = "Renamed") }), "the chain's art renamed")
 		assertEquals(emptyList(), reached(withTile(otherTile, moved)), "other art placed elsewhere")
+	}
+
+	/**
+	 * A deformer the file files under the part the lift took out is filed under the part that held it.  Moving it to
+	 * another part is written against the part the model has it under, so it reaches the chain; what else changes on
+	 * it, and another deformer's move, do not.
+	 */
+	@Test
+	fun movingADeformerTheLiftRefiledReachesItsChain() {
+		val filedUnderThePart = stored.copy(deformers = stored.deformers.map { deformer -> if (deformer.id == RIG_BONE_TIP) rigBone(RIG_BONE_TIP, RIG_BONE_ROOT, RIG_SKINNING_PART) else deformer })
+		val refiled = liftSkinningChains(filedUnderThePart, listOf(stripChain(filedUnderThePart)))
+		val from = refiled.puppet
+		val withNewPart = from.withRootPart(Part(id = newPartId, name = "New", children = emptyList()))
+		val moved = { id: DeformerId -> withNewPart.copy(deformers = withNewPart.deformers.map { deformer -> if (deformer.id == id) rigBone(id, deformer.parent, newPartId) else deformer }) }
+		val renamed = from.copy(deformers = from.deformers.map { deformer -> if (deformer.id == RIG_BONE_TIP) rigBone(RIG_BONE_TIP, RIG_BONE_ROOT).copy(name = "Renamed") else deformer })
+
+		assertEquals(listOf(RIG_BONE_TIP), refiled.lifted.single().refiledDeformerIds)
+		assertEquals(listOf(RIG_ORIGINAL), reached(moved(RIG_BONE_TIP), refiled.lifted, from), "the re-filed deformer, moved to another part")
+		assertEquals(emptyList(), reached(moved(RIG_BONE_ROOT), refiled.lifted, from), "another deformer, moved")
+		assertEquals(emptyList(), reached(renamed, refiled.lifted, from), "the re-filed deformer, renamed")
 	}
 
 	/** Which input every drawable shows is written drawable by drawable, so the switch reaches every chain. */
