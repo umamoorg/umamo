@@ -110,7 +110,7 @@ class EditGizmoRequestsTest {
 	fun poseSwitchOverTwoLatticesAsksForThePicker() =
 		runTest {
 			val areas = collectInTwoAreas(posingTheBody())
-			areas.service.latticeStackByArea[LEFT_AREA_ID] = listOf(LATTICE_RIG_HEAD, LATTICE_RIG_GUIDE)
+			areas.service.deformerStackByArea[LEFT_AREA_ID] = listOf(LATTICE_RIG_HEAD, LATTICE_RIG_GUIDE)
 
 			areas.session.requestSwitchObjectUnderCursor(LEFT_AREA_ID)
 			runCurrent()
@@ -126,7 +126,7 @@ class EditGizmoRequestsTest {
 	fun poseSwitchOverOneLatticeSwitches() =
 		runTest {
 			val areas = collectInTwoAreas(posingTheBody())
-			areas.service.latticeStackByArea[LEFT_AREA_ID] = listOf(LATTICE_RIG_GUIDE)
+			areas.service.deformerStackByArea[LEFT_AREA_ID] = listOf(LATTICE_RIG_GUIDE)
 
 			areas.session.requestSwitchObjectUnderCursor(LEFT_AREA_ID)
 			runCurrent()

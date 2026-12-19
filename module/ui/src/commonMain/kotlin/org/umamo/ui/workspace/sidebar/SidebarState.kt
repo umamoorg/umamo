@@ -36,6 +36,12 @@ internal val SIDEBAR_TAB_GAP = 3.dp
 internal val SIDEBAR_AREA_RESERVE = 48.dp + SIDEBAR_TAB_GAP + 28.dp
 
 /**
+ * The shell's area sidebar hub, or null outside an editor shell (previews, tests).  Work surfaces register
+ * their areas; the sidebar commands resolve the hovered area when they run.
+ */
+internal val LocalAreaSidebarHub = staticCompositionLocalOf<AreaSidebarHub?> { null }
+
+/**
  * One area's sidebar: whether it is open, how wide its panel stack is, which tab it shows, and which panels
  * the rigger folded.  The work surface hosting the sidebar keeps one per area, so two viewports each
  * remember their own, and a saved document carries it.
@@ -157,9 +163,3 @@ internal fun sidebarStackWidth(chosen: Dp, areaWidth: Dp): Dp? {
  * the area's lifetime, and the sidebar commands resolve the hovered area here when they run.
  */
 internal typealias AreaSidebarHub = AreaHub<SidebarState>
-
-/**
- * The shell's area sidebar hub, or null outside an editor shell (previews, tests).  Work surfaces register
- * their areas; the sidebar commands resolve the hovered area when they run.
- */
-internal val LocalAreaSidebarHub = staticCompositionLocalOf<AreaSidebarHub?> { null }

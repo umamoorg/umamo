@@ -30,6 +30,9 @@ import org.umamo.geometry.triangulation.triangulate
 /** How far past a chord's circle a vertex may lie and still count as inside, relative to the radius squared. */
 private const val CIRCLE_TOLERANCE: Double = 1e-9
 
+/** An edge key no edge has: packed pairs of real vertices are never negative. */
+private const val NO_EDGE: Long = -1L
+
 /** How one end of an axis branch ends. */
 public enum class AxisEnd {
 	/** At a junction triangle, where the branch meets others. */
@@ -396,9 +399,6 @@ private class BranchWalker(
 		}
 	}
 }
-
-/** An edge key no edge has: packed pairs of real vertices are never negative. */
-private const val NO_EDGE: Long = -1L
 
 /**
  * One edge of a triangle as a packed (low, high) vertex pair.

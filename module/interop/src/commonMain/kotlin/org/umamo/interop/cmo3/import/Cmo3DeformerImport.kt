@@ -76,6 +76,9 @@ internal fun importDeformers(context: Cmo3ImportContext): List<Deformer> =
 					isVisible = source.isVisible,
 					blendShapes =
 						blendShapeBindingsOf(source.keyformMorphTargetSet, source.keyforms, context.paramIdByUuid, ::rotationForm),
+					// CMO3: CRotationDeformerSource field handleLengthOnCanvas - the handle the editor draws from the
+					// pivot along the deformer's angle, which is the bone's length.
+					length = source.handleLengthOnCanvas,
 				)
 			}
 

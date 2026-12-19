@@ -15,6 +15,9 @@ import org.umamo.ui.resources.dialog_confirm
 import org.umamo.ui.settings.QuickSetupState
 import org.umamo.ui.workspace.export.ExportOptionsRequest
 
+/** The app's [AppAlertQueues], or null where no app provides them (the standalone shell, tests). */
+internal val LocalAppAlerts = staticCompositionLocalOf<AppAlertQueues?> { null }
+
 /**
  * A dialog's extra choice beside its own buttons - "Don't Save" beside a confirmation's "Save", "Don't Show
  * Again" beside an alert's OK.
@@ -143,9 +146,6 @@ internal class AppAlertQueues {
 	/** The export reports (document.exportReport). */
 	val exportReports = ModalQueue<ExportReport>()
 }
-
-/** The app's [AppAlertQueues], or null where no app provides them (the standalone shell, tests). */
-internal val LocalAppAlerts = staticCompositionLocalOf<AppAlertQueues?> { null }
 
 /**
  * The shell's transient overlay state in one place: which modal chrome is currently up.  The command

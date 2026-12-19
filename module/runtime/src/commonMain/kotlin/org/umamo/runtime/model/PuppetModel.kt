@@ -1,6 +1,16 @@
 package org.umamo.runtime.model
 
 /**
+ * Cubism's neutral draw order: the midpoint of the 0-1000 scale a part's slot and an art mesh's stacking
+ * both sort on, and what the official editor's Inspector shows for an untouched object.
+ *
+ * One constant for both, because it is one number in the format - a drawable's order is merely carried as a
+ * (keyable, therefore fractional) Float, so the Float sites read it .toFloat() rather than keeping a second
+ * copy that can drift.
+ */
+const val DEFAULT_DRAW_ORDER = 500
+
+/**
  * The whole rig as a concrete, in-memory puppet: what `:runtime` evaluates and the editor renders.
  * A parsed `.cmo3` / `.moc3` maps into this; the deformation core depends only on this model, never
  * on the format's serialization quirks (that mapping lives in `:interop`).
@@ -130,16 +140,6 @@ data class PuppetModel(
 	/** Every deformer by id, built once per model instance, for the same reasons as [partById]. */
 	val deformerById: Map<DeformerId, Deformer> by lazy { deformers.associateBy { deformer -> deformer.id } }
 }
-
-/**
- * Cubism's neutral draw order: the midpoint of the 0-1000 scale a part's slot and an art mesh's stacking
- * both sort on, and what the official editor's Inspector shows for an untouched object.
- *
- * One constant for both, because it is one number in the format - a drawable's order is merely carried as a
- * (keyable, therefore fractional) Float, so the Float sites read it .toFloat() rather than keeping a second
- * copy that can drift.
- */
-const val DEFAULT_DRAW_ORDER = 500
 
 /**
  * One ordered child of the organizational tree: a sub-part or a drawable.  Cubism's parts panel keeps

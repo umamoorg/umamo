@@ -180,7 +180,7 @@ class LatticeEditGestureTest {
 			waitForIdle()
 
 			assertSame(before, session.model.value, "the lattice keeps its grid")
-			assertEquals("notice.edit.latticeTopologyFixed", session.notice.value?.messageKey)
+			assertNull(session.notice.value, "with no notice: Rip is unavailable over a lattice")
 			assertNull(session.activeMeshOperator.value, "and no grab follows")
 		}
 

@@ -13,6 +13,7 @@ import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.render.PuppetTextures
 import org.umamo.render.SourceArtRasters
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.ParameterId
@@ -50,58 +51,6 @@ val LocalPuppet = compositionLocalOf<PuppetModel?>(referentialEqualityPolicy()) 
  * or gives way to another, and at no edit.
  */
 val LocalEditorSession = staticCompositionLocalOf<EditorSession?> { null }
-
-/**
- * Whether a document is open, asked of the session rather than of [LocalPuppet] so a control that needs
- * only this does not run again on every edit.
- *
- * @return Boolean True when a document is open.
- */
-@Composable
-@ReadOnlyComposable
-internal fun documentIsOpen(): Boolean = LocalEditorSession.current != null
-
-/**
- * A thin, platform-neutral handle for streaming transient preview models to the puppet renderer,
- * mirroring [LiveParamsHandle]'s preview / commit split for model-shaped edits: [previewModel] pushes
- * an uncommitted model to the render thread every pointer frame, the gesture boundary commits through
- * the session as usual, and [resync] restores the committed model after a cancelled or torn-down gesture.
- *
- * The preview is published to the COMPOSITION as well as to the render thread, through [preview], so a
- * read-only surface that derives from the model moves with the gesture - a second UV area showing the
- * atlas page must move with the mesh the viewport beside it is moving.
- */
-interface PuppetRenderSync {
-	/**
-	 * The uncommitted model a gesture is currently previewing, or null when none is in flight.
-	 *
-	 * Compose state rather than a flow: it is written from the pointer loop on the main thread and read
-	 * during composition, so a surface that reads it recomposes with the gesture and needs no collector.
-	 * It is NOT session state - nothing here touches history, dirty, or the committed model - so a
-	 * surface that wants the document as SAVED keeps reading [LocalPuppet].
-	 */
-	val preview: State<PuppetModel?>
-
-	/**
-	 * Pushes an uncommitted preview model to the renderer (transient; no undo step).
-	 *
-	 * @param PuppetModel model The preview model to render.
-	 */
-	fun previewModel(model: PuppetModel)
-
-	/**
-	 * Previews warps at pending lattices at the pose (transient; no undo step), each standing in for its warp's grid
-	 * blend so the art follows - what a Pose-mode lattice edit outside the viewport shows while it is in flight.
-	 * [resync] clears it.  A surface that cannot preview lattices ignores it.
-	 *
-	 * @param Map<DeformerId, WarpLatticeForm> forms Each previewed warp's lattice in its parent's space, before blend
-	 *   shapes.
-	 */
-	fun previewLattices(forms: Map<DeformerId, WarpLatticeForm>) {}
-
-	/** Restores the renderer to the session's committed model and lattices (a cancelled / torn-down gesture). */
-	fun resync()
-}
 
 /**
  * The render-sync handle for the composition, or null when no puppet renderer is present (no document,
@@ -145,6 +94,81 @@ val LocalSessionAtlasPages = staticCompositionLocalOf<SessionAtlasPages?> { null
 val LocalSourceArtRasters = staticCompositionLocalOf<SourceArtRasters?> { null }
 
 /**
+ * The drawable-thumbnail provider for the composition, or null when none is wired (e.g. no document open,
+ * or a platform without the renderer).  The Outliner and Sources hover previews no-op when it is null.
+ */
+val LocalDrawableThumbnails = staticCompositionLocalOf<DrawableThumbnailProvider?> { null }
+
+/**
+ * The live-parameter handle for the composition, or null when no posable document is open.  The
+ * Parameters space writes slider changes here; the host wires it to the renderer.
+ */
+val LocalLiveParams = staticCompositionLocalOf<LiveParamsHandle?> { null }
+
+/**
+ * The selection handle for the composition, or null when no document is open.  Panels read
+ * `LocalSelection.current?.selection`; gesture sites call `set`.
+ */
+val LocalSelection = staticCompositionLocalOf<SelectionHandle?> { null }
+
+/**
+ * The editor-mode handle for the composition, or null when no document is open.  A null handle is
+ * treated as [EditorMode.Object] by callers.
+ */
+val LocalEditorMode = staticCompositionLocalOf<EditorModeHandle?> { null }
+
+/**
+ * Whether a document is open, asked of the session rather than of [LocalPuppet] so a control that needs
+ * only this does not run again on every edit.
+ *
+ * @return Boolean True when a document is open.
+ */
+@Composable
+@ReadOnlyComposable
+internal fun documentIsOpen(): Boolean = LocalEditorSession.current != null
+
+/**
+ * A thin, platform-neutral handle for streaming transient preview models to the puppet renderer,
+ * mirroring [LiveParamsHandle]'s preview / commit split for model-shaped edits: [previewModel] pushes
+ * an uncommitted model to the render thread every pointer frame, the gesture boundary commits through
+ * the session as usual, and [resync] restores the committed model after a cancelled or torn-down gesture.
+ *
+ * The preview is published to the COMPOSITION as well as to the render thread, through [preview], so a
+ * read-only surface that derives from the model moves with the gesture - a second UV area showing the
+ * atlas page must move with the mesh the viewport beside it is moving.
+ */
+interface PuppetRenderSync {
+	/**
+	 * The uncommitted model a gesture is currently previewing, or null when none is in flight.
+	 *
+	 * Compose state rather than a flow: it is written from the pointer loop on the main thread and read
+	 * during composition, so a surface that reads it recomposes with the gesture and needs no collector.
+	 * It is NOT session state - nothing here touches history, dirty, or the committed model - so a
+	 * surface that wants the document as SAVED keeps reading [LocalPuppet].
+	 */
+	val preview: State<PuppetModel?>
+
+	/**
+	 * Pushes an uncommitted preview model to the renderer (transient; no undo step).
+	 *
+	 * @param PuppetModel model The preview model to render.
+	 */
+	fun previewModel(model: PuppetModel)
+
+	/**
+	 * Previews deformers at pending forms at the pose (transient; no undo step), a warp's lattice or a bone's pivot,
+	 * each standing in for its deformer's grid blend so the art follows - what a Pose-mode edit outside the viewport
+	 * shows while it is in flight.  [resync] clears it.  A surface that cannot preview them ignores it.
+	 *
+	 * @param DeformerFormOverrides forms Each previewed deformer's form in its parent's space, before blend shapes.
+	 */
+	fun previewPose(forms: DeformerFormOverrides) {}
+
+	/** Restores the renderer to the session's committed model and pending forms (a cancelled / torn-down gesture). */
+	fun resync()
+}
+
+/**
  * A platform-neutral source of small art-mesh previews, mirroring [SelectionHandle] / [LiveParamsHandle],
  * for the Outliner's and the Sources space's hover cards.  A null provider (or a null result) means no
  * preview, so callers simply show nothing.
@@ -168,12 +192,6 @@ interface DrawableThumbnailProvider {
 	 */
 	fun partThumbnailFor(id: PartId): ImageBitmap?
 }
-
-/**
- * The drawable-thumbnail provider for the composition, or null when none is wired (e.g. no document open,
- * or a platform without the renderer).  The Outliner and Sources hover previews no-op when it is null.
- */
-val LocalDrawableThumbnails = staticCompositionLocalOf<DrawableThumbnailProvider?> { null }
 
 /**
  * A thin, platform-neutral handle for reading and writing live parameter values (the pose) from common
@@ -200,6 +218,18 @@ interface LiveParamsHandle {
 	val observedValues: Map<ParameterId, Float>
 
 	/**
+	 * The forms a running viewport gesture previews, read as Compose state like [observedValues]: a warp's lattice
+	 * or a bone's pivot standing in for its keys while a drag moves it.  Empty with no gesture running.
+	 */
+	val observedFormPreview: DeformerFormOverrides
+
+	/**
+	 * Where a running Object-mode gesture has each drawable it moves whole, read as Compose state like
+	 * [observedValues]: the drawable's points in world space, interleaved x, z.  Empty with no gesture running.
+	 */
+	val observedDrawablePreview: Map<DrawableId, FloatArray>
+
+	/**
 	 * Previews one parameter's live value toward the renderer without recording an undo step.  Called every
 	 * frame of a scrub gesture; the matching [commit] records the single step on release.
 	 *
@@ -216,12 +246,6 @@ interface LiveParamsHandle {
 	 */
 	fun commit(changedIds: Set<ParameterId>)
 }
-
-/**
- * The live-parameter handle for the composition, or null when no posable document is open.  The
- * Parameters space writes slider changes here; the host wires it to the renderer.
- */
-val LocalLiveParams = staticCompositionLocalOf<LiveParamsHandle?> { null }
 
 /**
  * A thin, platform-neutral handle for reading and writing the current object-mode [Selection] from
@@ -250,12 +274,6 @@ interface SelectionHandle {
 }
 
 /**
- * The selection handle for the composition, or null when no document is open.  Panels read
- * `LocalSelection.current?.selection`; gesture sites call `set`.
- */
-val LocalSelection = staticCompositionLocalOf<SelectionHandle?> { null }
-
-/**
  * A platform-neutral handle for reading and setting the current [EditorMode], mirroring
  * [SelectionHandle].  The mode commands write it; the viewport pick router and the Properties panel read
  * it.
@@ -281,9 +299,3 @@ interface EditorModeHandle {
 	 */
 	fun togglePose()
 }
-
-/**
- * The editor-mode handle for the composition, or null when no document is open.  A null handle is
- * treated as [EditorMode.Object] by callers.
- */
-val LocalEditorMode = staticCompositionLocalOf<EditorModeHandle?> { null }

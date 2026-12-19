@@ -1,11 +1,25 @@
 package org.umamo.ui.viewport.viewport2d
 
 import androidx.compose.runtime.State
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.IntSize
+import org.umamo.edit.BONE_HEAD_VERTEX
+import org.umamo.edit.BONE_TAIL_VERTEX
 import org.umamo.edit.EditorSession
+import org.umamo.edit.MeshElement
 import org.umamo.edit.MeshSelection
+import org.umamo.render.ViewportCamera
+import org.umamo.render.pick.deformerHitsAt
+import org.umamo.render.puppet.DeformerRole
+import org.umamo.render.puppet.DeformerShape
+import org.umamo.render.puppet.bonePointsBetween
+import org.umamo.runtime.model.DeformerId
+import org.umamo.runtime.model.ElementOwner
 import org.umamo.ui.viewport.ViewportOverlayState
+import org.umamo.ui.viewport.gizmo.HIT_RADIUS_PX
 import org.umamo.ui.viewport.gizmo.MarqueeSelectController
 import org.umamo.ui.viewport.gizmo.MeshPickController
+import org.umamo.ui.viewport.gizmo.OwnerBodyHit
 import org.umamo.ui.viewport.gizmo.meshMarquee
 
 /**
@@ -72,4 +86,39 @@ internal fun editMeshPick(
 			geometries.value.map { geometry -> geometry.gizmoFor(pick) }
 		},
 		placeCursor = session::setCursor2d,
+		bodyUnder = { pointer, camera, size -> boneBodyUnder(geometries.value, pointer, camera, size) },
 	)
+
+/**
+ * The session bone whose kite lies under [pointer], with the head and the tail a press on it takes: a bone is drawn
+ * as its body, so a press anywhere on the body that misses both of its points selects the whole bone.  The nearest
+ * line wins over a fill, and the bone later in the session wins a tie, as the whole-bone pick ranks them.
+ *
+ * @param List<EditOwnerGeometry> geometries The session owners' live geometry.
+ * @param Offset pointer The press in screen pixels.
+ * @param ViewportCamera camera The area camera.
+ * @param IntSize size The area size in pixels.
+ * @return OwnerBodyHit? The bone and its two points, or null when the press is on no bone's body.
+ */
+internal fun boneBodyUnder(
+	geometries: List<EditOwnerGeometry>,
+	pointer: Offset,
+	camera: ViewportCamera,
+	size: IntSize,
+): OwnerBodyHit? {
+	val shapes = LinkedHashMap<DeformerId, DeformerShape>()
+
+	for (geometry in geometries) {
+		val bone = geometry as? EditBoneGeometry ?: continue
+		val world = bone.worldPosed
+		shapes[bone.worldGeometry.boneId] = bonePointsBetween(world[0], world[1], world[2], world[3]).shapeFor(DeformerRole.Idle)
+	}
+
+	if (shapes.isEmpty()) {
+		return null
+	}
+
+	val boneId = deformerHitsAt(shapes, pointer.x, pointer.y, HIT_RADIUS_PX, DEFORMER_LINE_HIT_RADIUS_PX, camera, size.width, size.height).firstOrNull() ?: return null
+
+	return OwnerBodyHit(ElementOwner.Bone(boneId), listOf(MeshElement.Vertex(BONE_HEAD_VERTEX), MeshElement.Vertex(BONE_TAIL_VERTEX)))
+}

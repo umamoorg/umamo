@@ -245,6 +245,7 @@ object UmaPuppetImport {
 					parent = record.parent?.let(::DeformerId),
 					partId = record.part?.let(::PartId),
 					baseAngle = checkNotNull(record.baseAngle) { "the codec checked a rotation has baseAngle" },
+					length = checkNotNull(record.length) { "the codec checked a rotation has length" },
 					geometryGrid = record.geometry?.let(::rotationGridOf),
 					channelGrids = channelsOf(record.channels),
 					blendShapes = record.blendShapes.orEmpty().map(::rotationBlendShapeOf),

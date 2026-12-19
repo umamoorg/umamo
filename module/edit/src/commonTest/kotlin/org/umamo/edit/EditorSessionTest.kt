@@ -8,6 +8,11 @@ import org.umamo.edit.SessionTestModels.paramModel
 import org.umamo.edit.SessionTestModels.partA
 import org.umamo.edit.SessionTestModels.partB
 import org.umamo.edit.SessionTestModels.twoMeshModel
+import org.umamo.edit.change.DrawableChange
+import org.umamo.edit.change.MeshChange
+import org.umamo.edit.change.ParameterChange
+import org.umamo.edit.change.PartChange
+import org.umamo.edit.change.VisibilityChange
 import org.umamo.edit.mesh.MeshRestPositions
 import org.umamo.edit.mesh.commitMeshPositions
 import org.umamo.edit.structure.deleteDeformer
@@ -617,7 +622,7 @@ class EditorSessionTest {
 		assertFalse(session.isQuiescent, "a viewport drag")
 		session.setViewportGestureActive(false)
 		assertTrue(session.isQuiescent)
-		session.setPreviewSelection(emptySet())
+		session.setPreviewSelection(Selection())
 		assertFalse(session.isQuiescent, "a circle stroke")
 		session.setPreviewSelection(null)
 		assertTrue(session.isQuiescent)
@@ -638,7 +643,7 @@ class EditorSessionTest {
 	fun anUndoTakesBothStrokePreviewsDown() {
 		val session = EditorSession(model())
 		session.mutate(VisibilityChange.Part(PartId("a"), false)) { it.withPartVisibility(PartId("a"), false) }
-		session.setPreviewSelection(setOf(DrawableId("d")))
+		session.setPreviewSelection(Selection(setOf(SelectionTarget.Drawable(DrawableId("d")))))
 		session.setMeshPreviewSelection(MeshSelection.editingDrawables(listOf(DrawableId("d"))))
 
 		session.undo()

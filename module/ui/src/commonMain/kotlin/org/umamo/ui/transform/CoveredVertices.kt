@@ -76,6 +76,7 @@ internal fun coveredVerticesOf(
  * @param Map<DrawableId, MeshRestPositions> restByDrawable The preview's new rest shape per moved mesh.
  * @param Map<DeformerId, FloatArray> latticeWorldByDeformer The preview's world points per moved lattice.
  * @param Map<DeformerId, LatticeDepth> latticeDepthByDeformer The preview's depth per moved lattice.
+ * @param Map<DeformerId, FloatArray> boneWorldByDeformer The preview's head and tail per moved bone.
  * @return WorldMedian? The median, or null when nothing is covered.
  */
 internal fun coveredMedian(
@@ -83,6 +84,7 @@ internal fun coveredMedian(
 	restByDrawable: Map<DrawableId, MeshRestPositions> = emptyMap(),
 	latticeWorldByDeformer: Map<DeformerId, FloatArray> = emptyMap(),
 	latticeDepthByDeformer: Map<DeformerId, LatticeDepth> = emptyMap(),
+	boneWorldByDeformer: Map<DeformerId, FloatArray> = emptyMap(),
 ): WorldMedian? {
 	var sumX = 0f
 	var sumZ = 0f
@@ -105,10 +107,16 @@ internal fun coveredMedian(
 						?.takeIf { previewWorld -> previewWorld.size == geometry.world.size }
 						?.let { previewWorld -> packedWorld(previewWorld, owner.indices) }
 				}
+
+				is BoneWorldGeometry -> {
+					boneWorldByDeformer[geometry.boneId]
+						?.takeIf { previewWorld -> previewWorld.size == geometry.world.size }
+						?.let { previewWorld -> packedWorld(previewWorld, owner.indices) }
+				}
 			}
 
 		when (val geometry = owner.geometry) {
-			is DrawableWorldGeometry -> {
+			is DrawableWorldGeometry, is BoneWorldGeometry -> {
 				everyOwnerHasDepth = false
 			}
 

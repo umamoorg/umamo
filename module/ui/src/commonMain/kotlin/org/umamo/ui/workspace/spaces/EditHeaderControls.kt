@@ -20,7 +20,8 @@ import org.jetbrains.compose.resources.stringResource
 import org.umamo.edit.EditorMode
 import org.umamo.edit.MAX_PROPORTIONAL_RADIUS_WORLD
 import org.umamo.edit.MIN_PROPORTIONAL_RADIUS_WORLD
-import org.umamo.edit.editsElements
+import org.umamo.edit.MeshSelection
+import org.umamo.edit.selectsObjects
 import org.umamo.ui.action.Command
 import org.umamo.ui.action.CommandFamily
 import org.umamo.ui.action.CommandRegistry
@@ -74,20 +75,31 @@ private val PROPORTIONAL_PANEL_GROUP_GAP = 6.dp
 private const val PROPORTIONAL_SIZE_DECIMALS = 2
 
 /**
- * The vertex / edge / face select-mode buttons: the select-mode family as a radio ButtonGroup whose lit segment
- * is the selection's current mode, shown only in the modes [shownIn] accepts.
+ * Whether a header shows the controls that act on a mesh's or a lattice's elements (the select-mode buttons,
+ * proportional editing): wherever those are what the session selects, so they leave the header while bones are posed
+ * whole and while bones are edited, each of which is two points no halo reaches.
  *
- * @param Function shownIn Whether a mode shows the buttons: the modes that edit elements by default; a surface that
- *   edits in fewer passes its own.
+ * @param EditorMode mode The editor mode.
+ * @param MeshSelection meshSelection The session's element selection.
+ * @return Boolean True where a mesh's or a lattice's elements are what is selected.
+ */
+internal fun showsElementControls(mode: EditorMode, meshSelection: MeshSelection): Boolean = !mode.selectsObjects(meshSelection) && !meshSelection.editsBones
+
+/**
+ * The vertex / edge / face select-mode buttons: the select-mode family as a radio ButtonGroup whose lit segment
+ * is the selection's current mode, shown only where [shownIn] accepts.
+ *
+ * @param Function shownIn Whether a mode and element selection show the buttons: wherever elements are what is
+ *   selected by default ([showsElementControls]); a surface that edits in fewer modes passes its own.
  */
 @Composable
-internal fun MeshSelectModeButtons(shownIn: (EditorMode) -> Boolean = { mode -> mode.editsElements }) {
+internal fun MeshSelectModeButtons(shownIn: (EditorMode, MeshSelection) -> Boolean = ::showsElementControls) {
 	val commands = LocalCommands.current
 	val session = LocalEditorSession.current ?: return
 	val editorMode by session.mode.collectAsState()
 	val meshSelection by session.meshSelection.collectAsState()
 
-	if (!shownIn(editorMode)) {
+	if (!shownIn(editorMode, meshSelection)) {
 		return
 	}
 
@@ -213,19 +225,19 @@ internal fun sessionProportionalSizeField(): ProportionalSizeField? {
 }
 
 /**
- * The proportional-editing header control (Edit and Pose mode), Blender's two-part proportional control as ONE
- * [PopupChip]: the glyph half toggles proportional editing and the chevron half opens the settings panel.
+ * The proportional-editing header control (wherever elements are edited), Blender's two-part proportional control
+ * as ONE [PopupChip]: the glyph half toggles proportional editing and the chevron half opens the settings panel.
  * The panel reads the session's proportional settings and stays live while the tool is off, so a change made
  * then waits for the next toggle (Blender's rule - a setting never switches the tool on).
  *
  * @param ProportionalSizeField? size The surface's Proportional Size row, or null to leave the row out.
- * @param Function shownIn Whether a mode shows the control: the modes that edit elements by default; a surface that
- *   edits in fewer passes its own.
+ * @param Function shownIn Whether a mode and element selection show the control: wherever elements are what is
+ *   selected by default ([showsElementControls]); a surface that edits in fewer modes passes its own.
  */
 @Composable
 internal fun ProportionalEditControls(
 	size: ProportionalSizeField?,
-	shownIn: (EditorMode) -> Boolean = { mode -> mode.editsElements },
+	shownIn: (EditorMode, MeshSelection) -> Boolean = ::showsElementControls,
 ) {
 	val commands = LocalCommands.current
 	val colors = LocalUmamoColors.current
@@ -233,8 +245,9 @@ internal fun ProportionalEditControls(
 	val editorMode by session.mode.collectAsState()
 	val proportionalEdit by session.proportionalEdit.collectAsState()
 	val settings by session.proportionalSettings.collectAsState()
+	val meshSelection by session.meshSelection.collectAsState()
 
-	if (!shownIn(editorMode)) {
+	if (!shownIn(editorMode, meshSelection)) {
 		return
 	}
 

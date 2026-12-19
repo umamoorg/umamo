@@ -1,8 +1,8 @@
 package org.umamo.edit.property
 
-import org.umamo.edit.DocumentChange
 import org.umamo.edit.EditorSession
 import org.umamo.edit.atlas.setAtlasPlacement
+import org.umamo.edit.change.DocumentChange
 import org.umamo.runtime.model.AlphaBlendMode
 import org.umamo.runtime.model.AtlasPage
 import org.umamo.runtime.model.AtlasPlacement
@@ -40,9 +40,9 @@ import kotlin.test.assertTrue
 /**
  * Pins the scalar property edits behind the Properties panel: each PuppetModelEdits builder round-trips
  * its field and returns the SAME instance on a no-op (unchanged value or a missing id), the deformer
- * builders guard on kind (base angle only on Rotation, quad transform only on Warp), the part group-mode
- * builder carries a whole Isolated composite, and a session setter commits exactly one undo step (or
- * nothing when it is a no-op).
+ * builders guard on kind (base angle and bone length only on Rotation, quad transform only on Warp), the
+ * part group-mode builder carries a whole Isolated composite, and a session setter commits exactly one
+ * undo step (or nothing when it is a no-op).
  */
 class PropertyScalarEditsTest {
 	private val drawableId = DrawableId("d")
@@ -119,23 +119,33 @@ class PropertyScalarEditsTest {
 		assertSame(base, base.withDeformerBaseAngle(rotationId, 0f))
 	}
 
-	/** The Base Angle scrub's preview is the model its release commits, and building it records nothing. */
 	@Test
-	fun deformerBaseAnglePreviewIsTheModelTheCommitRecords() {
+	fun boneLengthOnlyAffectsABone() {
+		val base = model()
+
+		val edited = base.withBoneLength(rotationId, 45f)
+		assertEquals(45f, (edited.deformers.first { deformer -> deformer.id == rotationId } as Deformer.Rotation).length)
+		assertEquals(0f, (edited.withBoneLength(rotationId, -3f).deformers.first { deformer -> deformer.id == rotationId } as Deformer.Rotation).length, "a length below none is none")
+
+		// A warp has no length, and an unchanged length is a no-op.
+		assertSame(base, base.withBoneLength(warpId, 45f))
+		assertSame(edited, edited.withBoneLength(rotationId, 45f))
+	}
+
+	/** A typed length is one undo step named for it, and the same length again records nothing. */
+	@Test
+	fun settingABonesLengthIsOneNamedStep() {
 		val session = EditorSession(model())
-		val before = session.model.value
 
-		val previewed = session.previewDeformerBaseAngle(rotationId, 30f)
+		session.setBoneLength(rotationId, 45f)
 
-		assertSame(before, session.model.value, "a preview never reaches the session")
-		assertFalse(session.canUndo.value)
-		assertEquals(30f, (previewed!!.deformers.first { deformer -> deformer.id == rotationId } as Deformer.Rotation).baseAngle)
-		session.setDeformerBaseAngle(rotationId, 30f)
-		assertEquals(previewed.deformers, session.model.value.deformers, "the release lands what the last frame showed")
-
-		// Where the commit would record nothing there is nothing to preview: an unchanged angle, or a warp.
-		assertNull(session.previewDeformerBaseAngle(rotationId, 30f))
-		assertNull(session.previewDeformerBaseAngle(warpId, 10f))
+		assertEquals(45f, (session.model.value.deformers.first { deformer -> deformer.id == rotationId } as Deformer.Rotation).length)
+		assertEquals("change.deformer.boneLength", session.historyView.value.steps.last().labelKey)
+		val steps = session.historyView.value.steps.size
+		session.setBoneLength(rotationId, 45f)
+		assertEquals(steps, session.historyView.value.steps.size)
+		session.undo()
+		assertEquals(model().deformers.first { deformer -> deformer.id == rotationId }.let { deformer -> (deformer as Deformer.Rotation).length }, (session.model.value.deformers.first { deformer -> deformer.id == rotationId } as Deformer.Rotation).length)
 	}
 
 	@Test

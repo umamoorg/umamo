@@ -5,14 +5,14 @@ package org.umamo.format.webp
 
 import org.umamo.format.binary.ByteReader
 
+// VP8L bitstream signature byte, per the WebP container spec.
+private const val VP8L_SIGNATURE = 0x2f
+
 /**
  * The parsed VP8L header: image dimensions and the byte offset where the LSB-first VP8L bit stream
  * begins (just past the 1-byte signature and 4-byte packed dimensions).
  */
 internal class Vp8lHeader(val width: Int, val height: Int, val bitStreamStart: Int)
-
-// VP8L bitstream signature byte, per the WebP container spec.
-private const val VP8L_SIGNATURE = 0x2f
 
 /**
  * Locates the VP8L chunk (directly, or inside a VP8X extended container) and parses its header.

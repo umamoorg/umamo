@@ -10,14 +10,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-import org.umamo.edit.Change
-import org.umamo.edit.DeformerChange
-import org.umamo.edit.DrawableChange
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
-import org.umamo.edit.PartChange
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.atlas.setAtlasPins
+import org.umamo.edit.change.Change
+import org.umamo.edit.change.DeformerChange
+import org.umamo.edit.change.DrawableChange
+import org.umamo.edit.change.PartChange
 import org.umamo.edit.keyform.cancelChannelPreview
 import org.umamo.edit.keyform.editKeyedChannel
 import org.umamo.edit.keyform.previewChannelEdit
@@ -139,7 +139,7 @@ internal val TextureSection =
 					},
 				)
 
-				if (tile != null && tile.placement != null) {
+				if (tile?.placement != null) {
 					add(
 						PropertyRow(terms = listOf(Res.string.properties_field_pinned)) { _ ->
 							PropertyCheckboxRow(
@@ -332,7 +332,7 @@ internal val BlendShapesSection =
 
 /**
  * Data (deformer): opacity and tint colors, plus the warp's lattice key state, its Rows / Columns, and its
- * quad-transform flag, or the rotation's base angle and flip flags.
+ * quad-transform flag, or the bone's base angle and flip flags.
  */
 internal val DeformerSection =
 	PropertySection(
@@ -611,7 +611,7 @@ internal val PartSection =
 
 /**
  * The Data tab's sections for the active item's type: mesh / texture / blend for a drawable, the lattice
- * or rotation for a deformer, the part fields for a part, and none when nothing is active.
+ * or bone fields for a deformer, the part fields for a part, and none when nothing is active.
  *
  * @param PropertyContext context The current context.
  * @return List The Data tab's sections, top to bottom.
@@ -625,8 +625,8 @@ internal fun dataTabSections(context: PropertyContext): List<PropertySection> =
 	}
 
 /**
- * The Data tab's glyph for the active item's type - the mesh, warp / rotation deformer, or part icon (the
- * warp-versus-rotation split needs the model, hence the context rather than just the target).
+ * The Data tab's glyph for the active item's type - the mesh, warp deformer / bone, or part icon (the
+ * warp-versus-bone split needs the model, hence the context rather than just the target).
  *
  * @param PropertyContext context The current context.
  * @return UmamoIcon The Data tab's adaptive icon.

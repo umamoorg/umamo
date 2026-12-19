@@ -49,7 +49,7 @@ class ViewportPickOverlayTest {
 		runComposeUiTest {
 			val session = headArtSession()
 			val fixture = mountGizmoOverlays(session)
-			fixture.service.latticeStackByArea[LEFT_AREA] = listOf(LATTICE_RIG_BODY)
+			fixture.service.deformerStackByArea[LEFT_AREA] = listOf(LATTICE_RIG_BODY)
 			fixture.service.stackByArea[LEFT_AREA] = listOf(PickCandidate(LATTICE_RIG_ART, 0f, 1f))
 			val selection = session.selection.value
 			val picked = ArrayList<SelectionTarget>()
@@ -71,7 +71,7 @@ class ViewportPickOverlayTest {
 
 			moveIn(LEFT_AREA, listOf(point))
 			assertEquals(SelectionTarget.Deformer(LATTICE_RIG_HEAD), fixture.relationPick.hoveredTarget, "the badge names the art's deformer")
-			assertTrue(fixture.service.pushedLatticeHovers.none { (_, deformerId) -> deformerId != null }, "reached through its art, no lattice lights up")
+			assertTrue(fixture.service.pushedDeformerHovers.none { (_, deformerId) -> deformerId != null }, "reached through its art, no lattice lights up")
 
 			clickIn(LEFT_AREA, point)
 
@@ -99,13 +99,13 @@ class ViewportPickOverlayTest {
 	fun aLatticeTheFieldRefusesGivesWayToTheOneBeneathIt() =
 		runComposeUiTest {
 			val fixture = mountGizmoOverlays(latticeRigSession(listOf(SelectionTarget.Deformer(LATTICE_RIG_HEAD))))
-			fixture.service.latticeStackByArea[LEFT_AREA] = listOf(LATTICE_RIG_HEAD, LATTICE_RIG_BODY)
+			fixture.service.deformerStackByArea[LEFT_AREA] = listOf(LATTICE_RIG_HEAD, LATTICE_RIG_BODY)
 			val own = SelectionTarget.Deformer(LATTICE_RIG_HEAD)
 			val picked = ArrayList<SelectionTarget>()
 			runOnIdle { fixture.relationPick.arm(setOf(PickKind.Deformer), admits = { target -> target != own }) { target -> picked.add(target) } }
 
 			moveIn(LEFT_AREA, listOf(point))
-			assertEquals(LEFT_AREA to LATTICE_RIG_BODY, fixture.service.pushedLatticeHovers.last(), "the refused lattice never lights up")
+			assertEquals(LEFT_AREA to LATTICE_RIG_BODY, fixture.service.pushedDeformerHovers.last(), "the refused lattice never lights up")
 
 			clickIn(LEFT_AREA, point)
 
@@ -116,21 +116,21 @@ class ViewportPickOverlayTest {
 	fun theLatticeHoverGoesWithThePick() =
 		runComposeUiTest {
 			val fixture = mountGizmoOverlays(headArtSession())
-			fixture.service.latticeStackByArea[LEFT_AREA] = listOf(LATTICE_RIG_GUIDE)
+			fixture.service.deformerStackByArea[LEFT_AREA] = listOf(LATTICE_RIG_GUIDE)
 			runOnIdle { fixture.relationPick.arm(setOf(PickKind.Deformer)) {} }
 
 			moveIn(LEFT_AREA, listOf(point))
-			assertEquals(LEFT_AREA to LATTICE_RIG_GUIDE, fixture.service.pushedLatticeHovers.last())
+			assertEquals(LEFT_AREA to LATTICE_RIG_GUIDE, fixture.service.pushedDeformerHovers.last())
 			assertEquals(SelectionTarget.Deformer(LATTICE_RIG_GUIDE), fixture.relationPick.hoveredTarget)
 
-			val before = fixture.service.pushedLatticeHovers.size
+			val before = fixture.service.pushedDeformerHovers.size
 			runOnIdle { fixture.relationPick.cancel() }
 			waitForIdle()
 
 			// The pick's highlight clears first; the Object gizmo uncovered beneath may then light what is under the
 			// pointer by its own rule.
-			assertEquals(LEFT_AREA to null, fixture.service.pushedLatticeHovers.drop(before).firstOrNull(), "no highlight outlives the pick")
-			assertTrue(fixture.service.pushedLatticeHovers.none { (areaId, _) -> areaId == RIGHT_AREA }, "the other area never hovers")
+			assertEquals(LEFT_AREA to null, fixture.service.pushedDeformerHovers.drop(before).firstOrNull(), "no highlight outlives the pick")
+			assertTrue(fixture.service.pushedDeformerHovers.none { (areaId, _) -> areaId == RIGHT_AREA }, "the other area never hovers")
 		}
 
 	@Test
@@ -138,7 +138,7 @@ class ViewportPickOverlayTest {
 		runComposeUiTest {
 			val fixture = mountGizmoOverlays(headArtSession())
 			// The art's own deformer is also a lattice under the pointer: it is listed once.
-			fixture.service.latticeStackByArea[LEFT_AREA] = listOf(LATTICE_RIG_HEAD, LATTICE_RIG_BODY)
+			fixture.service.deformerStackByArea[LEFT_AREA] = listOf(LATTICE_RIG_HEAD, LATTICE_RIG_BODY)
 			fixture.service.stackByArea[LEFT_AREA] = listOf(PickCandidate(LATTICE_RIG_ART, 0f, 1f))
 			val picked = ArrayList<SelectionTarget>()
 			runOnIdle { fixture.relationPick.arm(setOf(PickKind.Deformer), model = { fixture.session.model.value }) { target -> picked.add(target) } }
@@ -171,7 +171,7 @@ class ViewportPickOverlayTest {
 	fun aPickThatTakesNoDeformerNeverAsksForALattice() =
 		runComposeUiTest {
 			val fixture = mountGizmoOverlays(headArtSession())
-			fixture.service.latticeStackByArea[LEFT_AREA] = listOf<DeformerId>(LATTICE_RIG_BODY)
+			fixture.service.deformerStackByArea[LEFT_AREA] = listOf<DeformerId>(LATTICE_RIG_BODY)
 			fixture.service.stackByArea[LEFT_AREA] = listOf(PickCandidate(LATTICE_RIG_ART, 0f, 1f))
 			val picked = ArrayList<SelectionTarget>()
 			runOnIdle { fixture.relationPick.arm(setOf(PickKind.Drawable)) { target -> picked.add(target) } }

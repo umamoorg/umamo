@@ -56,12 +56,13 @@ class ImportBoundaryRuleTest {
 	}
 
 	@Test
-	fun theEditRootImportsNoneOfItsSubpackages() {
+	fun theEditRootImportsNoDomainSubpackage() {
 		val root =
 			"""
 			package org.umamo.edit
 
 			import org.umamo.edit.mesh.withMeshUvs
+			import org.umamo.edit.change.Change
 			import org.umamo.runtime.model.PuppetModel
 			""".trimIndent()
 		val subpackage =

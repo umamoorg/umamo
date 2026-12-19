@@ -73,6 +73,11 @@ internal class ToShapeCapture(
 					!shapedOwnerPositions(owner, geometry.world, pieces, settings).contentEquals(geometry.world)
 				}
 
+				// A bone is two points on a line, with no surface to wrap.
+				is BoneWorldGeometry -> {
+					false
+				}
+
 				is LatticeWorldGeometry -> {
 					val original = pointsOf(geometry)
 					val shaped = shapedOwnerPoints(owner, original, pieces, settings)
@@ -113,6 +118,10 @@ internal class ToShapeCapture(
 				val shaped = shapedOwnerPoints(owner, pointsOf(geometry), pieces, settings)
 				geometry.outcomeOf(shaped.positions, covered, latticeDepthOf(shaped.depths))
 			}
+
+			is BoneWorldGeometry -> {
+				geometry.outcomeOf(geometry.world, covered)
+			}
 		}
 	}
 
@@ -132,7 +141,7 @@ internal class ToShapeCapture(
 			outcomes.add(shapedOutcome(owner, geometry, settings))
 
 			when (geometry) {
-				is DrawableWorldGeometry -> {}
+				is DrawableWorldGeometry, is BoneWorldGeometry -> {}
 
 				is LatticeWorldGeometry -> {
 					latticeMoved[geometry.deformerId] = coveredByOwner[owner].orEmpty()

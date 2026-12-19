@@ -37,6 +37,9 @@ import org.umamo.runtime.model.PuppetModel
 /** The root member holding the session block (UMA §7.2). */
 const val EDITOR_STATE_SESSION: String = "session"
 
+/** The proportional configuration a session starts with, which a save leaves out while proportional editing is off. */
+private val DEFAULT_PROPORTIONAL_SETTINGS: ProportionalEditState = DEFAULT_PROPORTIONAL_EDIT_STATE
+
 /**
  * The session block for a save.
  *
@@ -205,9 +208,6 @@ fun savedPoseOf(tree: JsonObject?): Map<ParameterId, Float> {
 
 	return pose
 }
-
-/** The proportional configuration a session starts with, which a save leaves out while proportional editing is off. */
-private val DEFAULT_PROPORTIONAL_SETTINGS: ProportionalEditState = DEFAULT_PROPORTIONAL_EDIT_STATE
 
 /**
  * Two floats as the entry's pair form, or a JSON null when either is not finite (UMA §7.1).

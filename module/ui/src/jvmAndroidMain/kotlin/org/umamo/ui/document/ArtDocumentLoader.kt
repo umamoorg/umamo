@@ -39,6 +39,32 @@ import org.umamo.ui.viewport.LiveParams
 import org.umamo.ui.viewport.initialLiveParams
 
 /**
+ * The file-presence probe the Sources space, the artwork operations, and the watcher all read: an okio
+ * existence check over a real path.  A uri and a path the file system refuses both read as unknown
+ * rather than missing - the space must never accuse a file it could not check.  One logged instance
+ * for the app's life, so a path is named in the log once and again only when its answer changes.
+ *
+ * The check itself runs on the IO dispatcher and nothing else does, so a caller on the interface's
+ * thread never waits on the disk, and the log and the last answers stay in the caller's context.  The
+ * catch sits inside the hop: around it, it would take a cancellation for a failed check.
+ */
+internal val systemSourceFilePresence: SourceFilePresence =
+	LoggedSourceFilePresence { path ->
+		if (isFileSystemPath(path)) {
+			withContext(Dispatchers.IO) { runCatching { FileSystem.SYSTEM.exists(path.toPath()) }.getOrNull() }
+		} else {
+			null
+		}
+	}::probe
+
+/**
+ * The picker filter for File > Import > Artwork: every layered and flat-raster format the registry reads,
+ * its `.jpeg` and `.tif` aliases included.  Derived from the registry rather than listed here, so a new art
+ * format reaches the picker by being registered.
+ */
+internal val artworkImportExtensions: List<String> = FormatRegistry.extensionsFor(FileRole.Artwork)
+
+/**
  * A rig born from an artwork file - a layered PSD / CLIP / KRA, or a flat raster wrapped as one layer.
  *
  * Nothing format-specific is retained: the reader's layer tree became the model's source inventory,
@@ -105,32 +131,6 @@ fun fileModifiedAtMillis(path: String): Long? {
 
 	return runCatching { FileSystem.SYSTEM.metadataOrNull(path.toPath())?.lastModifiedAtMillis }.getOrNull()
 }
-
-/**
- * The file-presence probe the Sources space, the artwork operations, and the watcher all read: an okio
- * existence check over a real path.  A uri and a path the file system refuses both read as unknown
- * rather than missing - the space must never accuse a file it could not check.  One logged instance
- * for the app's life, so a path is named in the log once and again only when its answer changes.
- *
- * The check itself runs on the IO dispatcher and nothing else does, so a caller on the interface's
- * thread never waits on the disk, and the log and the last answers stay in the caller's context.  The
- * catch sits inside the hop: around it, it would take a cancellation for a failed check.
- */
-internal val systemSourceFilePresence: SourceFilePresence =
-	LoggedSourceFilePresence { path ->
-		if (isFileSystemPath(path)) {
-			withContext(Dispatchers.IO) { runCatching { FileSystem.SYSTEM.exists(path.toPath()) }.getOrNull() }
-		} else {
-			null
-		}
-	}::probe
-
-/**
- * The picker filter for File > Import > Artwork: every layered and flat-raster format the registry reads,
- * its `.jpeg` and `.tif` aliases included.  Derived from the registry rather than listed here, so a new art
- * format reaches the picker by being registered.
- */
-internal val artworkImportExtensions: List<String> = FormatRegistry.extensionsFor(FileRole.Artwork)
 
 /**
  * Reads [bytes] as artwork when they are one of the art formats the registry knows (PSD / CLIP / KRA,

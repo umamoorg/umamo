@@ -28,28 +28,6 @@ import org.umamo.interop.art.mesh.MINIMUM_ART_MESH_INTERIOR_THINNING_LIMIT
  * starts from the preset the settings name.  Generate Quad Mesh's values are remembered beside them.
  */
 
-/** The parameter keys the Generate Mesh from Art rows carry (the strip maps them to strings). */
-internal object MeshGenerationParameterKeys {
-	const val PRESET = "meshGenerate.preset"
-	const val ALPHA_THRESHOLD = "meshGenerate.alphaThreshold"
-	const val OUTLINE_SPACING = "meshGenerate.outlineSpacing"
-	const val INTERIOR_SPACING = "meshGenerate.interiorSpacing"
-	const val OUTER_MARGIN = "meshGenerate.outerMargin"
-	const val INNER_MARGIN = "meshGenerate.innerMargin"
-	const val MINIMUM_MARGIN = "meshGenerate.minimumMargin"
-	const val MINIMUM_OUTLINE_POINTS = "meshGenerate.minimumOutlinePoints"
-	const val MINIMUM_ANGLE = "meshGenerate.minimumAngle"
-	const val VERTEX_BUDGET = "meshGenerate.vertexBudget"
-	const val FILL_HOLES = "meshGenerate.fillHoles"
-	const val STRAND_RUNGS = "meshGenerate.strandRungs"
-	const val STRAND_WIDTH = "meshGenerate.strandWidth"
-	const val DEFORMATION_TOLERANCE = "meshGenerate.deformationTolerance"
-	const val INTERIOR_THINNING_LIMIT = "meshGenerate.interiorThinningLimit"
-
-	/** The prefix a Preset entry's label key carries in front of its [ArtMeshPreset.key]. */
-	const val PRESET_CHOICE_PREFIX = "meshGenerate.preset."
-}
-
 /** The widest spacing the strip offers, in art pixels. */
 private const val MAXIMUM_SPACING: Float = 512f
 
@@ -85,6 +63,55 @@ private const val SMALLEST_OUTLINE_POINTS: Int = 3
 
 /** The largest alpha threshold, and the cap on the atlas's own. */
 internal const val MAXIMUM_ALPHA_THRESHOLD: Int = 255
+
+/** The Outline Spacing row, art pixels. */
+private val OUTLINE_SPACING_ROW = DecimalRow(MeshGenerationParameterKeys.OUTLINE_SPACING, 1.0, MAXIMUM_SPACING.toDouble(), 1f, ParameterUnit.Pixels)
+
+/** The Interior Spacing row, art pixels. */
+private val INTERIOR_SPACING_ROW = DecimalRow(MeshGenerationParameterKeys.INTERIOR_SPACING, 1.0, MAXIMUM_SPACING.toDouble(), 1f, ParameterUnit.Pixels)
+
+/** The Outer Margin row, art pixels. */
+private val OUTER_MARGIN_ROW = DecimalRow(MeshGenerationParameterKeys.OUTER_MARGIN, 0.0, MAXIMUM_OUTER_MARGIN.toDouble(), 1f, ParameterUnit.Pixels)
+
+/** The Inner Margin row, art pixels. */
+private val INNER_MARGIN_ROW = DecimalRow(MeshGenerationParameterKeys.INNER_MARGIN, 0.0, MAXIMUM_INNER_MARGIN.toDouble(), 1f, ParameterUnit.Pixels)
+
+/** The Minimum Margin row, art pixels, from the smallest the mesher accepts. */
+private val MINIMUM_MARGIN_ROW = DecimalRow(MeshGenerationParameterKeys.MINIMUM_MARGIN, SMALLEST_MINIMUM_MARGIN.toDouble(), MAXIMUM_OUTER_MARGIN.toDouble(), 0.5f, ParameterUnit.Pixels)
+
+/** The Minimum Angle row, degrees; 0 refines nothing. */
+private val MINIMUM_ANGLE_ROW = DecimalRow(MeshGenerationParameterKeys.MINIMUM_ANGLE, 0.0, MAXIMUM_ART_MESH_MINIMUM_ANGLE, 1f, ParameterUnit.Degrees)
+
+/** The Interior Thinning Limit row, outline spacings. */
+private val INTERIOR_THINNING_LIMIT_ROW = DecimalRow(MeshGenerationParameterKeys.INTERIOR_THINNING_LIMIT, MINIMUM_ART_MESH_INTERIOR_THINNING_LIMIT, MAXIMUM_INTERIOR_THINNING_LIMIT.toDouble(), 0.5f, ParameterUnit.None)
+
+/** The Strand Width row, art pixels. */
+private val STRAND_WIDTH_ROW = DecimalRow(MeshGenerationParameterKeys.STRAND_WIDTH, SMALLEST_STRAND_WIDTH.toDouble(), MAXIMUM_STRAND_WIDTH.toDouble(), 1f, ParameterUnit.Pixels)
+
+/** The Deformation Tolerance row, art pixels. */
+private val DEFORMATION_TOLERANCE_ROW = DecimalRow(MeshGenerationParameterKeys.DEFORMATION_TOLERANCE, MINIMUM_ART_MESH_DEFORMATION_TOLERANCE, MAXIMUM_DEFORMATION_TOLERANCE.toDouble(), 0.1f, ParameterUnit.Pixels)
+
+/** The parameter keys the Generate Mesh from Art rows carry (the strip maps them to strings). */
+internal object MeshGenerationParameterKeys {
+	const val PRESET = "meshGenerate.preset"
+	const val ALPHA_THRESHOLD = "meshGenerate.alphaThreshold"
+	const val OUTLINE_SPACING = "meshGenerate.outlineSpacing"
+	const val INTERIOR_SPACING = "meshGenerate.interiorSpacing"
+	const val OUTER_MARGIN = "meshGenerate.outerMargin"
+	const val INNER_MARGIN = "meshGenerate.innerMargin"
+	const val MINIMUM_MARGIN = "meshGenerate.minimumMargin"
+	const val MINIMUM_OUTLINE_POINTS = "meshGenerate.minimumOutlinePoints"
+	const val MINIMUM_ANGLE = "meshGenerate.minimumAngle"
+	const val VERTEX_BUDGET = "meshGenerate.vertexBudget"
+	const val FILL_HOLES = "meshGenerate.fillHoles"
+	const val STRAND_RUNGS = "meshGenerate.strandRungs"
+	const val STRAND_WIDTH = "meshGenerate.strandWidth"
+	const val DEFORMATION_TOLERANCE = "meshGenerate.deformationTolerance"
+	const val INTERIOR_THINNING_LIMIT = "meshGenerate.interiorThinningLimit"
+
+	/** The prefix a Preset entry's label key carries in front of its [ArtMeshPreset.key]. */
+	const val PRESET_CHOICE_PREFIX = "meshGenerate.preset."
+}
 
 /**
  * One decimal row of the strip: its key (also its label key), its range, the step its field nudges by,
@@ -122,33 +149,6 @@ private class DecimalRow(val key: String, val minimum: Double, val maximum: Doub
 	 */
 	fun read(parameters: List<OperatorParameter>, fallback: Double): Double = parameters.floatValue(key, fallback.toFloat()).toDouble()
 }
-
-/** The Outline Spacing row, art pixels. */
-private val OUTLINE_SPACING_ROW = DecimalRow(MeshGenerationParameterKeys.OUTLINE_SPACING, 1.0, MAXIMUM_SPACING.toDouble(), 1f, ParameterUnit.Pixels)
-
-/** The Interior Spacing row, art pixels. */
-private val INTERIOR_SPACING_ROW = DecimalRow(MeshGenerationParameterKeys.INTERIOR_SPACING, 1.0, MAXIMUM_SPACING.toDouble(), 1f, ParameterUnit.Pixels)
-
-/** The Outer Margin row, art pixels. */
-private val OUTER_MARGIN_ROW = DecimalRow(MeshGenerationParameterKeys.OUTER_MARGIN, 0.0, MAXIMUM_OUTER_MARGIN.toDouble(), 1f, ParameterUnit.Pixels)
-
-/** The Inner Margin row, art pixels. */
-private val INNER_MARGIN_ROW = DecimalRow(MeshGenerationParameterKeys.INNER_MARGIN, 0.0, MAXIMUM_INNER_MARGIN.toDouble(), 1f, ParameterUnit.Pixels)
-
-/** The Minimum Margin row, art pixels, from the smallest the mesher accepts. */
-private val MINIMUM_MARGIN_ROW = DecimalRow(MeshGenerationParameterKeys.MINIMUM_MARGIN, SMALLEST_MINIMUM_MARGIN.toDouble(), MAXIMUM_OUTER_MARGIN.toDouble(), 0.5f, ParameterUnit.Pixels)
-
-/** The Minimum Angle row, degrees; 0 refines nothing. */
-private val MINIMUM_ANGLE_ROW = DecimalRow(MeshGenerationParameterKeys.MINIMUM_ANGLE, 0.0, MAXIMUM_ART_MESH_MINIMUM_ANGLE, 1f, ParameterUnit.Degrees)
-
-/** The Interior Thinning Limit row, outline spacings. */
-private val INTERIOR_THINNING_LIMIT_ROW = DecimalRow(MeshGenerationParameterKeys.INTERIOR_THINNING_LIMIT, MINIMUM_ART_MESH_INTERIOR_THINNING_LIMIT, MAXIMUM_INTERIOR_THINNING_LIMIT.toDouble(), 0.5f, ParameterUnit.None)
-
-/** The Strand Width row, art pixels. */
-private val STRAND_WIDTH_ROW = DecimalRow(MeshGenerationParameterKeys.STRAND_WIDTH, SMALLEST_STRAND_WIDTH.toDouble(), MAXIMUM_STRAND_WIDTH.toDouble(), 1f, ParameterUnit.Pixels)
-
-/** The Deformation Tolerance row, art pixels. */
-private val DEFORMATION_TOLERANCE_ROW = DecimalRow(MeshGenerationParameterKeys.DEFORMATION_TOLERANCE, MINIMUM_ART_MESH_DEFORMATION_TOLERANCE, MAXIMUM_DEFORMATION_TOLERANCE.toDouble(), 0.1f, ParameterUnit.Pixels)
 
 /**
  * What one Generate Mesh from Art run uses: the preset its rows were last seeded from, and the

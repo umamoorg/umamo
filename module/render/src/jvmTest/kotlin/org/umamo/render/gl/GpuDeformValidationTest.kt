@@ -359,8 +359,8 @@ class GpuDeformValidationTest {
 	}
 
 	private fun uploadControlPointTexture(warp: WarpWorld): Int {
-		val buffer = BufferUtils.createFloatBuffer(warp.cp.size)
-		buffer.put(warp.cp).flip()
+		val buffer = BufferUtils.createFloatBuffer(warp.controlPoints.size)
+		buffer.put(warp.controlPoints).flip()
 		val texture = nearestTexture()
 		GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_RG32F, warp.cols + 1, warp.rows + 1, 0, GL30.GL_RG, GL11.GL_FLOAT, buffer)
 

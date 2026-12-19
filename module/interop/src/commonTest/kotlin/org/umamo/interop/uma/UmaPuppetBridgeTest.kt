@@ -157,6 +157,7 @@ class UmaPuppetBridgeTest {
 						geometryGrid = null,
 						flipX = true,
 						flipY = true,
+						length = 123.25f,
 					),
 				),
 			drawables = drawables,
@@ -244,7 +245,7 @@ class UmaPuppetBridgeTest {
 				deformers =
 					listOf(
 						UmaDeformer("W", UmaDeformerKind.Warp, "W", rows = 2, columns = 2, isQuadTransform = true),
-						UmaDeformer("R", UmaDeformerKind.Rotation, "R", baseAngle = 0f),
+						UmaDeformer("R", UmaDeformerKind.Rotation, "R", baseAngle = 0f, length = 0f),
 					),
 				drawables = listOf(UmaDrawable("D", "D")),
 			)

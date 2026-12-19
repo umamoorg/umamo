@@ -2,8 +2,8 @@ package org.umamo.ui.viewport.viewport2d
 
 import org.umamo.edit.EditorSession
 import org.umamo.edit.SelectionTarget
-import org.umamo.edit.editsElements
 import org.umamo.edit.eligibleTransformDrawables
+import org.umamo.edit.selectsObjects
 import org.umamo.ui.transform.WorldExtent
 import org.umamo.ui.transform.captureDrawableWorlds
 import org.umamo.ui.transform.coveredVerticesOf
@@ -31,9 +31,9 @@ internal class ViewportSpaceCamera(
 	override fun frameSelected() {
 		val model = session.model.value
 		val extent =
-			if (session.mode.value.editsElements) {
-				// The covered vertices or lattice points of the session selection, at the stage the session edits at:
-				// rest in Edit mode, the pose in Pose mode.
+			if (!session.selectsObjects) {
+				// The covered vertices, lattice points, or bone points of the session selection, at the stage the
+				// session edits at: rest in Edit mode, the pose in Pose mode.
 				val meshSelection = session.meshSelection.value
 				val owners = editOwnerGeometries(model, meshSelection.owners, session.elementEditStage())
 				val covered =
@@ -44,16 +44,16 @@ internal class ViewportSpaceCamera(
 					)
 				coveredWorldExtent(covered)
 			} else {
-				// The selected drawables' whole posed geometry and the selected warps' lattices, at the LIVE
-				// pose - what the viewport shows.
+				// The selected drawables' whole posed geometry and the selected deformers' lattices and bones, at the
+				// LIVE pose - what the viewport shows.  Pose mode is here too while bones are posed.
 				val selection = session.selection.value
 				val drawableExtent = eligibleTransformDrawables(selection, model)?.let { eligibleIds -> worldExtentOf(captureDrawableWorlds(model, session.pose.value, eligibleIds)) }
 				val selectedDeformers = selection.targets.mapNotNullTo(HashSet()) { target -> (target as? SelectionTarget.Deformer)?.id }
-				val latticeExtent =
-					service.latticeWorldExtent(selectedDeformers)?.let { bounds ->
+				val deformerExtent =
+					service.deformerWorldExtent(selectedDeformers)?.let { bounds ->
 						WorldExtent(bounds.minX, bounds.minY, bounds.minX + bounds.width, bounds.minY + bounds.height)
 					}
-				unionOf(drawableExtent, latticeExtent)
+				unionOf(drawableExtent, deformerExtent)
 			}
 
 		if (extent == null) {

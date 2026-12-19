@@ -34,6 +34,13 @@ import org.umamo.ui.theme.LocalUmamoShapes
 import org.umamo.ui.theme.LocalUmamoTypography
 
 /**
+ * Supplies the [MenuBarController] a host shares with its [MenuBar].  Defaults to a standalone instance
+ * so a bar used without a coordinating host still works: it falls back to its own focus-based Escape
+ * handling and to pointer dismissal (outside click / selection).
+ */
+val LocalMenuBarController = staticCompositionLocalOf { MenuBarController() }
+
+/**
  * A tiny coordination seam between a [MenuBar] and a host that runs its own keyboard dispatch.  While a
  * menu-bar menu is open the bar parks a close callback here; a host whose key handler would otherwise
  * claim Escape first (the editor shell's root onPreviewKeyEvent, where Escape is bound to a command)
@@ -45,13 +52,6 @@ import org.umamo.ui.theme.LocalUmamoTypography
 class MenuBarController {
 	var closeOpenMenu: (() -> Unit)? by mutableStateOf(null)
 }
-
-/**
- * Supplies the [MenuBarController] a host shares with its [MenuBar].  Defaults to a standalone instance
- * so a bar used without a coordinating host still works: it falls back to its own focus-based Escape
- * handling and to pointer dismissal (outside click / selection).
- */
-val LocalMenuBarController = staticCompositionLocalOf { MenuBarController() }
 
 /**
  * A horizontal strip of top-level menu labels (File, Help, …), each opening its [TopLevelMenu] as a

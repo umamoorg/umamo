@@ -7,6 +7,7 @@ import org.umamo.edit.transform.TransformGestureParameters
 import org.umamo.edit.transform.TransformPivotGroup
 import org.umamo.render.eval.warpLatticeAt
 import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.KeyformAxis
@@ -116,7 +117,7 @@ class LatticeDepthDriveTest {
 	@Test
 	fun aPosedGrabKeepsTheDepthAtThePose() {
 		val model = model()
-		val stage = ElementEditStage.Posed(mapOf(angle to 0f), emptyMap())
+		val stage = ElementEditStage.Posed(mapOf(angle to 0f), DeformerFormOverrides.Empty)
 
 		val before = assertNotNull(warpLatticeAt(model, stage.pose, warpId)).world
 
@@ -124,7 +125,7 @@ class LatticeDepthDriveTest {
 		val form = assertNotNull(result.latticeForms[warpId])
 
 		assertContentEquals(blendedDepth, assertIs<LatticeDepth.PerPoint>(form.depth).values)
-		assertArrayNear(FloatArray(8) { componentIndex -> before[componentIndex] + if (componentIndex % 2 == 0) 3f else -2f }, assertNotNull(warpLatticeAt(model, stage.pose, warpId, result.latticeForms)).world, 1e-3f, "the points moved")
+		assertArrayNear(FloatArray(8) { componentIndex -> before[componentIndex] + if (componentIndex % 2 == 0) 3f else -2f }, assertNotNull(warpLatticeAt(model, stage.pose, warpId, DeformerFormOverrides(lattices = result.latticeForms))).world, 1e-3f, "the points moved")
 	}
 
 	/** A second Grab over a pending deep lattice keeps the pending depth, not the grid's. */
@@ -132,7 +133,7 @@ class LatticeDepthDriveTest {
 	fun aGrabOverAPendingLatticeKeepsItsDepth() {
 		val model = model()
 		val pending = WarpLatticeForm(square, LatticeDepth.PerPoint(floatArrayOf(-7f, 0f, 7f, 14f)))
-		val stage = ElementEditStage.Posed(mapOf(angle to 0f), mapOf(warpId to pending))
+		val stage = ElementEditStage.Posed(mapOf(angle to 0f), DeformerFormOverrides(lattices = mapOf(warpId to pending)))
 
 		val result = drive(model, stage, MeshOperatorKind.Grab, TransformGestureParameters(1f, 1f, 1f, 1f, 0f))
 
@@ -146,14 +147,14 @@ class LatticeDepthDriveTest {
 	@Test
 	fun aPosedDepthRotationTurnsAndLandsTheDepth() {
 		val model = model()
-		val stage = ElementEditStage.Posed(mapOf(angle to 0f), emptyMap())
+		val stage = ElementEditStage.Posed(mapOf(angle to 0f), DeformerFormOverrides.Empty)
 		val before = assertNotNull(warpLatticeAt(model, stage.pose, warpId)).world
 		val radians = 0.4f
 		val pivotDepth = 10f
 
 		val result = drive(model, stage, MeshOperatorKind.Rotate, TransformGestureParameters(0f, 0f, 1f, 1f, radians, RotationAxis.Z, pivotDepth, DepthSurface.Unchanged))
 		val form = assertNotNull(result.latticeForms[warpId])
-		val after = assertNotNull(warpLatticeAt(model, stage.pose, warpId, result.latticeForms)).world
+		val after = assertNotNull(warpLatticeAt(model, stage.pose, warpId, DeformerFormOverrides(lattices = result.latticeForms))).world
 		val landedDepth = assertIs<LatticeDepth.PerPoint>(form.depth).values
 
 		for (pointIndex in 0 until 4) {
@@ -168,7 +169,7 @@ class LatticeDepthDriveTest {
 	@Test
 	fun aVertexSlideSlidesTheDepthAlongTheEdge() {
 		val model = model()
-		val stage = ElementEditStage.Posed(mapOf(angle to 0f), emptyMap())
+		val stage = ElementEditStage.Posed(mapOf(angle to 0f), DeformerFormOverrides.Empty)
 		val slide = SlideMove(ElementOwner.Deformer(warpId), 0, SlideLanding(neighborIndex = 1, factor = 0.25f))
 
 		val result = drive(model, stage, MeshOperatorKind.VertexSlide, TransformGestureParameters.IDENTITY, slide)

@@ -6,6 +6,7 @@ import org.umamo.edit.MeshSelection
 import org.umamo.edit.MeshSelectionOps
 import org.umamo.render.puppet.MeshOverlaySizes
 import org.umamo.render.puppet.OverlayColor
+import org.umamo.render.puppet.pointSpacing
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.ui.viewport.UvSceneContent
@@ -48,6 +49,31 @@ class UvEditOverlayProducerTest {
 			assertSame(geometry.positions, direct.positionsByOwner[geometry.owner], "${geometry.owner} draws the shown positions themselves")
 			assertSame(geometry.topology.faceCorners, direct.triangleIndicesByOwner[geometry.owner], "${geometry.owner} fills over the shown indices")
 		}
+	}
+
+	/** Each mesh says how far apart its points sit in the display, so its dots can shrink to fit at low zoom, and a moved mesh is measured anew. */
+	@Test
+	fun eachMeshCarriesTheSpacingOfItsDisplayPositions() {
+		val producer = UvEditOverlayProducer()
+		val model = uvRigModel()
+		val geometries = uvRigGeometries(model, uvRigPageFrame())
+		val selection = MeshSelection.editingDrawables(listOf(UV_RIG_QUAD, UV_RIG_OTHER))
+		val before = assertNotNull(producer.produce(EditorMode.Edit, selection, sceneOf(model, geometries), sizes))
+
+		for (geometry in geometries) {
+			val mesh = before.overlay.meshes.first { mesh -> mesh.owner == geometry.owner }
+			val spacing = pointSpacing(geometry.positions, mesh.edgeEndpoints, mesh.vertexCount)
+			assertTrue(spacing > 0f && spacing < Float.POSITIVE_INFINITY, "${geometry.owner} has points an edge joins")
+			assertEquals(spacing, before.dotSpacingByOwner[geometry.owner], "${geometry.owner} carries the spacing of the shown positions")
+		}
+
+		val quad = geometries.first { geometry -> geometry.drawableId == UV_RIG_QUAD }
+		val spread = FloatArray(quad.positions.size) { componentIndex -> quad.positions[componentIndex] * 2f }
+		val moved = geometries.map { geometry -> if (geometry === quad) GizmoMeshGeometry(quad.owner, quad.topology, spread) else geometry }
+		val after = assertNotNull(producer.produce(EditorMode.Edit, selection, sceneOf(model, moved), sizes))
+
+		assertEquals(before.dotSpacingByOwner.getValue(quad.owner) * 2f, after.dotSpacingByOwner.getValue(quad.owner), 1e-3f, "a mesh spread to twice its size sits twice as far apart")
+		assertEquals(before.dotSpacingByOwner[ElementOwner.Drawable(UV_RIG_OTHER)], after.dotSpacingByOwner[ElementOwner.Drawable(UV_RIG_OTHER)], "and the mesh that did not move keeps its spacing")
 	}
 
 	@Test

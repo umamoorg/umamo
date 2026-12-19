@@ -177,7 +177,7 @@ public data class UmaPartComposite(
 /**
  * UMA §4.5: one deformer.  [kind] decides which of the kind-specific properties are required and which
  * are not allowed: a warp carries [rows], [columns], and [isQuadTransform]; a rotation carries
- * [baseAngle] and may carry [flipX] and [flipY].
+ * [baseAngle] and [length] and may carry [flipX] and [flipY].
  *
  * @property String           id              The deformer id.
  * @property UmaDeformerKind  kind            Warp or rotation.
@@ -194,6 +194,7 @@ public data class UmaPartComposite(
  * @property Int?             columns         A warp's lattice columns.
  * @property Boolean?         isQuadTransform A warp's interpolation mode.
  * @property Float?           baseAngle       A rotation's reference angle.
+ * @property Float?           length          A rotation's length as a bone, in its own space.
  * @property Boolean?         flipX           A rotation's static horizontal reflection, absent when false.
  * @property Boolean?         flipY           A rotation's static vertical reflection, absent when false.
  * @property UmaDeformerGrid? geometry        UMA §4.11: the geometry keyform grid, absent when unkeyed.
@@ -217,6 +218,7 @@ public data class UmaDeformer(
 	val columns: Int? = null,
 	val isQuadTransform: Boolean? = null,
 	val baseAngle: Float? = null,
+	val length: Float? = null,
 	val flipX: Boolean? = null,
 	val flipY: Boolean? = null,
 	val geometry: UmaDeformerGrid? = null,

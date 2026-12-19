@@ -24,6 +24,12 @@ class KeymapPersistenceTest {
 	/** Defaults with the input.keybinding subtree the persistence reads/writes. */
 	private val defaultJson = """{"input":{"keybinding":{"preset":"default","overrides":{}}}}"""
 
+	/**
+	 * Defaults that select the cubism preset, whose Redo holds two chords in order, Ctrl+Shift+Z and then Ctrl+Y: the
+	 * command the tests edit where they need one chord among several.
+	 */
+	private val cubismJson = """{"input":{"keybinding":{"preset":"cubism","overrides":{}}}}"""
+
 	/** A fresh in-memory storage rooted at /config + /data. */
 	private fun storage(): OkioAppStorage {
 		val fileSystem = FakeFileSystem()
@@ -61,9 +67,10 @@ class KeymapPersistenceTest {
 	fun resolvesSelectedPreset() {
 		val settings = Settings.load(storage(), defaultJson)
 		val keymap = loadKeymap(settings)
-		assertEquals("palette.toggle", keymap.commandFor(chord("primary+KeyP")))
-		assertEquals(listOf(chord("primary+KeyP"), chord("Space")), keymap.chordsFor("palette.toggle"))
+		assertEquals("palette.toggle", keymap.commandFor(chord("Space")))
+		assertEquals("object.setParent", keymap.commandFor(chord("primary+KeyP")))
 		assertEquals(chord("primary+Digit0"), keymap.chordFor("view.fit"))
+		assertEquals(listOf(chord("primary+shift+KeyZ"), chord("primary+KeyY")), loadKeymap(Settings.load(storage(), cubismJson)).chordsFor("edit.redo"))
 	}
 
 	/**
@@ -84,13 +91,13 @@ class KeymapPersistenceTest {
 	/** A command's override replaces the preset's whole list for it, and every chord it drops is free. */
 	@Test
 	fun anOverrideReplacesTheCommandsWholeList() {
-		val settings = Settings.load(storage(), defaultJson)
-		settings.set(KEYMAP_OVERRIDES_KEY, overrides("palette.toggle" to listOf("F2")))
+		val settings = Settings.load(storage(), cubismJson)
+		settings.set(KEYMAP_OVERRIDES_KEY, overrides("edit.redo" to listOf("F2")))
 
 		val keymap = loadKeymap(settings)
-		assertEquals(listOf(chord("F2")), keymap.chordsFor("palette.toggle"))
-		assertNull(keymap.commandFor(chord("primary+KeyP")))
-		assertNull(keymap.commandFor(chord("Space")))
+		assertEquals(listOf(chord("F2")), keymap.chordsFor("edit.redo"))
+		assertNull(keymap.commandFor(chord("primary+shift+KeyZ")))
+		assertNull(keymap.commandFor(chord("primary+KeyY")))
 	}
 
 	/** An empty list unbinds the command and leaves every other command as the preset has it. */
@@ -134,22 +141,22 @@ class KeymapPersistenceTest {
 	@Test
 	fun replaceKeepsThePlace() {
 		val storage = storage()
-		val settings = Settings.load(storage, defaultJson)
-		replaceCommandBind(settings, "palette.toggle", chord("primary+KeyP"), chord("F2"))
+		val settings = Settings.load(storage, cubismJson)
+		replaceCommandBind(settings, "edit.redo", chord("primary+shift+KeyZ"), chord("F2"))
 
-		val keymap = loadKeymap(Settings.load(storage, defaultJson))
-		assertEquals(listOf(chord("F2"), chord("Space")), keymap.chordsFor("palette.toggle"))
-		assertNull(keymap.commandFor(chord("primary+KeyP")))
+		val keymap = loadKeymap(Settings.load(storage, cubismJson))
+		assertEquals(listOf(chord("F2"), chord("primary+KeyY")), keymap.chordsFor("edit.redo"))
+		assertNull(keymap.commandFor(chord("primary+shift+KeyZ")))
 	}
 
 	/** Capturing a chord the command already holds, by add or by replace, changes nothing and stores nothing. */
 	@Test
 	fun aChordTheCommandAlreadyHoldsChangesNothing() {
-		val settings = Settings.load(storage(), defaultJson)
-		addCommandBind(settings, "palette.toggle", chord("Space"))
-		replaceCommandBind(settings, "palette.toggle", chord("primary+KeyP"), chord("Space"))
+		val settings = Settings.load(storage(), cubismJson)
+		addCommandBind(settings, "edit.redo", chord("primary+KeyY"))
+		replaceCommandBind(settings, "edit.redo", chord("primary+shift+KeyZ"), chord("primary+KeyY"))
 
-		assertEquals(listOf(chord("primary+KeyP"), chord("Space")), loadKeymap(settings).chordsFor("palette.toggle"))
+		assertEquals(listOf(chord("primary+shift+KeyZ"), chord("primary+KeyY")), loadKeymap(settings).chordsFor("edit.redo"))
 		assertEquals(JsonObject(emptyMap()), storedOverrides(settings))
 	}
 
@@ -157,16 +164,16 @@ class KeymapPersistenceTest {
 	@Test
 	fun removeDropsOneChord() {
 		val storage = storage()
-		val settings = Settings.load(storage, defaultJson)
-		removeCommandBind(settings, "palette.toggle", chord("primary+KeyP"))
+		val settings = Settings.load(storage, cubismJson)
+		removeCommandBind(settings, "edit.redo", chord("primary+shift+KeyZ"))
 
-		assertEquals(listOf(chord("Space")), loadKeymap(Settings.load(storage, defaultJson)).chordsFor("palette.toggle"))
+		assertEquals(listOf(chord("primary+KeyY")), loadKeymap(Settings.load(storage, cubismJson)).chordsFor("edit.redo"))
 
-		removeCommandBind(settings, "palette.toggle", chord("Space"))
+		removeCommandBind(settings, "edit.redo", chord("primary+KeyY"))
 
-		val keymap = loadKeymap(Settings.load(storage, defaultJson))
-		assertEquals(emptyList(), keymap.chordsFor("palette.toggle"))
-		assertNull(keymap.commandFor(chord("Space")))
+		val keymap = loadKeymap(Settings.load(storage, cubismJson))
+		assertEquals(emptyList(), keymap.chordsFor("edit.redo"))
+		assertNull(keymap.commandFor(chord("primary+KeyY")))
 	}
 
 	/**
@@ -176,27 +183,27 @@ class KeymapPersistenceTest {
 	@Test
 	fun moveUpBringsAChordForwardAndBackStoresNothing() {
 		val storage = storage()
-		val settings = Settings.load(storage, defaultJson)
-		moveCommandBindUp(settings, "palette.toggle", chord("Space"))
+		val settings = Settings.load(storage, cubismJson)
+		moveCommandBindUp(settings, "edit.redo", chord("primary+KeyY"))
 
-		val keymap = loadKeymap(Settings.load(storage, defaultJson))
-		assertEquals(listOf(chord("Space"), chord("primary+KeyP")), keymap.chordsFor("palette.toggle"))
-		assertEquals(chord("Space"), keymap.chordFor("palette.toggle"))
-		assertEquals(overrides("palette.toggle" to listOf("Space", "primary+KeyP")), storedOverrides(settings))
+		val keymap = loadKeymap(Settings.load(storage, cubismJson))
+		assertEquals(listOf(chord("primary+KeyY"), chord("primary+shift+KeyZ")), keymap.chordsFor("edit.redo"))
+		assertEquals(chord("primary+KeyY"), keymap.chordFor("edit.redo"))
+		assertEquals(overrides("edit.redo" to listOf("primary+KeyY", "primary+shift+KeyZ")), storedOverrides(settings))
 
-		moveCommandBindUp(settings, "palette.toggle", chord("primary+KeyP"))
-		assertEquals(listOf(chord("primary+KeyP"), chord("Space")), loadKeymap(settings).chordsFor("palette.toggle"))
+		moveCommandBindUp(settings, "edit.redo", chord("primary+shift+KeyZ"))
+		assertEquals(listOf(chord("primary+shift+KeyZ"), chord("primary+KeyY")), loadKeymap(settings).chordsFor("edit.redo"))
 		assertEquals(JsonObject(emptyMap()), storedOverrides(settings))
 	}
 
 	/** Moving up the first chord, or one the command does not hold, changes nothing and stores nothing. */
 	@Test
 	fun moveUpOfTheFirstOrAnAbsentChordChangesNothing() {
-		val settings = Settings.load(storage(), defaultJson)
-		moveCommandBindUp(settings, "palette.toggle", chord("primary+KeyP"))
-		moveCommandBindUp(settings, "palette.toggle", chord("F5"))
+		val settings = Settings.load(storage(), cubismJson)
+		moveCommandBindUp(settings, "edit.redo", chord("primary+shift+KeyZ"))
+		moveCommandBindUp(settings, "edit.redo", chord("F5"))
 
-		assertEquals(listOf(chord("primary+KeyP"), chord("Space")), loadKeymap(settings).chordsFor("palette.toggle"))
+		assertEquals(listOf(chord("primary+shift+KeyZ"), chord("primary+KeyY")), loadKeymap(settings).chordsFor("edit.redo"))
 		assertEquals(JsonObject(emptyMap()), storedOverrides(settings))
 	}
 
@@ -207,20 +214,20 @@ class KeymapPersistenceTest {
 	@Test
 	fun takingAChordStripsOnlyThatChordFromItsHolder() {
 		val storage = storage()
-		val settings = Settings.load(storage, defaultJson)
+		val settings = Settings.load(storage, cubismJson)
 		// The holder's list is the preset's.
-		addCommandBind(settings, "view.fit", chord("Space"))
+		addCommandBind(settings, "view.fit", chord("primary+KeyY"))
 
-		var keymap = loadKeymap(Settings.load(storage, defaultJson))
-		assertEquals(listOf(chord("primary+KeyP")), keymap.chordsFor("palette.toggle"))
-		assertEquals(listOf(chord("primary+Digit0"), chord("Space")), keymap.chordsFor("view.fit"))
+		var keymap = loadKeymap(Settings.load(storage, cubismJson))
+		assertEquals(listOf(chord("primary+shift+KeyZ")), keymap.chordsFor("edit.redo"))
+		assertEquals(listOf(chord("primary+Digit0"), chord("primary+KeyY")), keymap.chordsFor("view.fit"))
 
 		// The holder's list is an override.
-		addCommandBind(settings, "palette.toggle", chord("F2"))
+		addCommandBind(settings, "edit.redo", chord("F2"))
 		replaceCommandBind(settings, "view.zoomIn", chord("primary+Equals"), chord("F2"))
 
-		keymap = loadKeymap(Settings.load(storage, defaultJson))
-		assertEquals(listOf(chord("primary+KeyP")), keymap.chordsFor("palette.toggle"))
+		keymap = loadKeymap(Settings.load(storage, cubismJson))
+		assertEquals(listOf(chord("primary+shift+KeyZ")), keymap.chordsFor("edit.redo"))
 		assertEquals(listOf(chord("F2")), keymap.chordsFor("view.zoomIn"))
 		assertEquals("view.zoomIn", keymap.commandFor(chord("F2")))
 	}

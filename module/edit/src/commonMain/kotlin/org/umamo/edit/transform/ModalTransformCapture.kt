@@ -1,5 +1,6 @@
 package org.umamo.edit.transform
 
+import org.umamo.edit.BONE_HEAD_VERTEX
 import org.umamo.edit.ElementTopology
 import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.ProportionalEditState
@@ -33,7 +34,7 @@ enum class IndividualOriginScope {
  * elements span (every vertex, for an Object-mode whole-object transform).  A source whose covered set is
  * empty is a bystander: a mesh in the edit with nothing selected, which only a halo can move.
  *
- * @property ElementOwner owner The drawable or warp these points belong to (the capture's per-mesh key).
+ * @property ElementOwner owner The drawable, warp, or bone these points belong to (the capture's per-mesh key).
  * @property FloatArray positions The frozen interleaved positions the operator transforms and the pivots
  *   are measured in.  The builder does not copy it - the caller freezes (copies) it before handing it over, or
  *   hands over an array nothing writes into.
@@ -58,7 +59,7 @@ class ModalCaptureSource(
  * re-derives them - always from [positions], never from a live preview, so the influence ring can never
  * feed back on its own output.
  *
- * @property ElementOwner owner The drawable or warp this entry belongs to.
+ * @property ElementOwner owner The drawable, warp, or bone this entry belongs to.
  * @property FloatArray positions The frozen positions the operator transforms (shared by reference from the
  *   source - never mutated).
  * @property Set<Int> coveredIndices The vertices the selection covers on this mesh.
@@ -72,7 +73,7 @@ class ModalCaptureEntry internal constructor(
 	val topology: ElementTopology,
 	val groups: List<TransformPivotGroup>,
 ) {
-	/** The drawable these points belong to, or null for a lattice. */
+	/** The drawable these points belong to, or null for a lattice or a bone. */
 	val drawableId: DrawableId? get() = owner.drawableId
 
 	/** The proportional-editing halo: influenced unselected vertices to weight and pivot, empty when proportional is off. */
@@ -174,7 +175,9 @@ class PivotResolution internal constructor(
 /**
  * Resolves the anchor and each moving source's pivot groups per the active [pivotMode]: one shared group per source
  * about the anchor, or under Individual Origins one group per connectivity island (or per whole source) about its own
- * centroid.  What differs between the callers arrives pre-resolved as [activeAnchor] and [cursorAnchor].
+ * centroid.  A bone's own origin is its head, whichever of its points move: a tail turned or scaled about Individual
+ * Origins swings and stretches from the head it hangs on.  What differs between the callers arrives pre-resolved as
+ * [activeAnchor] and [cursorAnchor].
  *
  * @param List<ModalCaptureSource> sources The meshes offered, their positions in one shared space.
  * @param TransformPivotMode pivotMode The active pivot mode (which anchor, and single vs per-island groups).
@@ -221,17 +224,25 @@ fun resolvePivotGroups(
 			TransformPivotMode.Cursor -> cursorAnchor ?: median
 		}
 	val groupsByOwner = LinkedHashMap<ElementOwner, List<TransformPivotGroup>>(moving.size)
+	// A whole bone scales by one number, so whole objects moved with one all do, the art and the warps beside it
+	// included: the selection keeps its proportions as the bone must.
+	val scalesUniformly = individualOriginScope == IndividualOriginScope.WholeMesh && moving.any { source -> source.owner is ElementOwner.Bone }
 
 	for (source in moving) {
-		groupsByOwner[source.owner] =
+		val groups =
 			when {
+				pivotMode == TransformPivotMode.IndividualOrigins && source.owner is ElementOwner.Bone -> {
+					val head = ownOriginOf(source)
+					TransformPivots.sharedGroup(source.coveredIndices, head.first, head.second)
+				}
+
 				pivotMode == TransformPivotMode.IndividualOrigins && individualOriginScope == IndividualOriginScope.ConnectivityIsland -> {
 					TransformPivots.islandGroups(source.positions, source.coveredIndices, source.topology)
 				}
 
 				pivotMode == TransformPivotMode.IndividualOrigins -> {
 					// WholeMesh: the drawable turns about its own centroid (the object-mode island).
-					val ownCentroid = MeshTransforms.medianPivot(source.positions, source.coveredIndices)
+					val ownCentroid = ownOriginOf(source)
 					TransformPivots.sharedGroup(source.coveredIndices, ownCentroid.first, ownCentroid.second)
 				}
 
@@ -239,10 +250,31 @@ fun resolvePivotGroups(
 					TransformPivots.sharedGroup(source.coveredIndices, anchor.first, anchor.second)
 				}
 			}
+		groupsByOwner[source.owner] =
+			if (scalesUniformly) {
+				val ownOrigin = ownOriginOf(source)
+				groups.map { group -> group.copy(uniformScaleOrigin = ownOrigin) }
+			} else {
+				groups
+			}
 	}
 
 	return PivotResolution(anchor, groupsByOwner)
 }
+
+/**
+ * A moving source's own origin: a bone's head, and for anything else the mean of its covered vertices.  What
+ * Individual Origins turns a whole object about.
+ *
+ * @param ModalCaptureSource source The source.
+ * @return Pair<Float, Float> The origin, (x, y) in the source's space.
+ */
+private fun ownOriginOf(source: ModalCaptureSource): Pair<Float, Float> =
+	if (source.owner is ElementOwner.Bone) {
+		source.positions[BONE_HEAD_VERTEX * 2] to source.positions[BONE_HEAD_VERTEX * 2 + 1]
+	} else {
+		MeshTransforms.medianPivot(source.positions, source.coveredIndices)
+	}
 
 /**
  * Builds a [ModalTransformCapture] from the meshes a gesture will move, resolving the shared anchor and each

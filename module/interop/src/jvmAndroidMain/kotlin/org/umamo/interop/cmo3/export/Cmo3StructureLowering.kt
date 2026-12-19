@@ -548,11 +548,15 @@ internal class Cmo3StructureLowering(
 					CRotationDeformerSource().apply {
 						guid = freshGuidLike(template?.guid as? Guid, "CDeformerGuid")
 						id = freshIdLike(template?.id as? Id, "CDeformerId", editedDeformer.id.raw)
+						// CMO3: CRotationDeformerSource field useBoneUi_testImpl - true on every rotation deformer
+						// the editor writes (docs/format/CMO3.md, Created-Entity Conventions); no runtime consumes it.
+						useBoneUi_testImpl = true
 						keyforms = CArrayList<Any?>()
-						// CMO3: CRotationDeformerSource fields handleLengthOnCanvas /
-						// circleRadiusOnCanvas - editor gizmo sizing only; cloned from a sibling when
-						// one exists, else nominal defaults (no runtime consumes them).
-						handleLengthOnCanvas = template?.handleLengthOnCanvas ?: 100f
+						// CMO3: CRotationDeformerSource field handleLengthOnCanvas - the bone's length.
+						handleLengthOnCanvas = editedDeformer.length
+						// CMO3: CRotationDeformerSource field circleRadiusOnCanvas - the size the editor draws
+						// the pivot's ring at, which the model does not hold: cloned from a sibling when one
+						// exists, else a nominal default (no runtime consumes it).
 						circleRadiusOnCanvas = template?.circleRadiusOnCanvas ?: 20f
 					}
 				}

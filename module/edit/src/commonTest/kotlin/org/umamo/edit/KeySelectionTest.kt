@@ -1,5 +1,6 @@
 package org.umamo.edit
 
+import org.umamo.edit.change.ParameterChange
 import org.umamo.runtime.model.Parameter
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel

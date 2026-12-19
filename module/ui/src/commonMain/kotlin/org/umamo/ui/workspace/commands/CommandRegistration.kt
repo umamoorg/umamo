@@ -3,8 +3,13 @@ package org.umamo.ui.workspace.commands
 import org.umamo.edit.ActiveSelectTool
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
+import org.umamo.edit.MeshSelection
+import org.umamo.edit.SelectableKind
+import org.umamo.edit.TopologyEdit
 import org.umamo.edit.editsElements
 import org.umamo.edit.editsKeys
+import org.umamo.edit.selectsObjects
+import org.umamo.edit.selectsObjectsOf
 import org.umamo.ui.action.Command
 import org.umamo.ui.action.CommandAvailability
 import org.umamo.ui.action.CommandRegistry
@@ -63,9 +68,9 @@ internal fun CommandRegistry.registerAll(commands: List<Command>): () -> Unit {
  * and the keymap's dispatch guard always see the current context - the tiers are computed fresh per query,
  * never sampled at registration.
  *
- * @param EditorSession? session The open document's session, or null when none is open.
+ * @property EditorSession? session The open document's session, or null when none is open.
  */
-internal class SessionAvailability(session: EditorSession?) {
+internal class SessionAvailability(private val session: EditorSession?) {
 	/** Applies whenever a document is open - the tier most session commands sit in. */
 	val hasDocument = CommandAvailability { session != null }
 
@@ -73,19 +78,62 @@ internal class SessionAvailability(session: EditorSession?) {
 	val inEditMode = CommandAvailability { session?.mode?.value == EditorMode.Edit }
 
 	/**
-	 * Applies in the modes that edit elements (Edit and Pose), where the session's vertices or lattice points are the
-	 * domain.
+	 * Applies in the modes that edit elements (Edit and Pose), whatever the session holds there: what switches the
+	 * item being edited reads, since it acts while whole bones are posed too.
 	 */
 	val inElementMode = CommandAvailability { session?.mode?.value?.editsElements == true }
+
+	/**
+	 * Applies while elements are what is selected: Edit mode, and Pose mode over a lattice, where the session's
+	 * vertices or lattice points are the domain.  Not while whole bones are posed, which holds no elements.
+	 */
+	val editingElements = CommandAvailability { session?.let { live -> live.mode.value.editsElements && !live.selectsObjects } == true }
+
+	/**
+	 * Applies while the selected elements are a mesh's or a lattice's: the ones that come as points, lines, and
+	 * faces, and that a proportional halo can reach.  Not over bones, which are two points each.
+	 */
+	val editingMeshesOrLattices = CommandAvailability { session?.let { live -> live.mode.value.editsElements && !live.selectsObjects && !live.meshSelection.value.editsBones } == true }
+
+	/** One tier for each edit that only some kinds of Edit session allow, so every command of an edit shares its own. */
+	private val editTiers: Map<TopologyEdit, CommandAvailability> =
+		TopologyEdit.entries.associateWith { edit ->
+			CommandAvailability { session?.let { live -> live.mode.value == EditorMode.Edit && live.meshSelection.value.allows(edit) } == true }
+		}
+
+	/**
+	 * Applies in an Edit session whose elements allow [edit] ([MeshSelection.allows]): a mesh's, a lattice's, or a
+	 * bone's.  A command of an edit the session does not allow is grayed there, and its chord does nothing.
+	 *
+	 * @param TopologyEdit edit The edit the command makes.
+	 * @return CommandAvailability The tier for that edit.
+	 */
+	fun editAllows(edit: TopologyEdit): CommandAvailability = editTiers.getValue(edit)
 
 	/** Applies only in Object mode, where whole objects - and the art placements under drawables - are the domain. */
 	val inObjectMode = CommandAvailability { session?.mode?.value == EditorMode.Object }
 
+	/**
+	 * Applies wherever the session selects whole objects of [kind] ([EditorMode.selectsObjectsOf]): every kind in Object
+	 * mode, and bones in Pose mode while bones are posed.  The tier of the by-kind selection commands.
+	 *
+	 * @param SelectableKind kind The kind of object.
+	 * @return CommandAvailability The tier for that kind.
+	 */
+	fun selectsObjectsOf(kind: SelectableKind): CommandAvailability =
+		CommandAvailability { session != null && session.mode.value.selectsObjectsOf(kind, session.meshSelection.value) }
+
 	/** Applies outside Edit mode, which edits the rest state alone: every command that inserts, removes, or moves a key. */
 	val canEditKeys = CommandAvailability { session?.mode?.value?.editsKeys == true }
 
-	/** Applies only in Pose mode, where the posed warps are what a key writes on. */
+	/** Applies only in Pose mode, where the posed deformers are what a key writes on. */
 	val inPoseMode = CommandAvailability { session?.mode?.value == EditorMode.Pose }
+
+	/** Applies in Pose mode while a lattice is posed: its points are the domain. */
+	val posingLattices = CommandAvailability { session?.let { live -> live.mode.value == EditorMode.Pose && !live.selectsObjects } == true }
+
+	/** Applies in Pose mode while whole bones are posed. */
+	val posingBones = CommandAvailability { session?.let { live -> live.mode.value == EditorMode.Pose && live.selectsObjects } == true }
 
 	/** Applies only while a Circle-select brush is live, since the radius steps have nothing to resize otherwise. */
 	val circleToolLive = CommandAvailability { session?.activeSelectTool?.value is ActiveSelectTool.Circle }
@@ -116,8 +164,8 @@ internal class SessionAvailability(session: EditorSession?) {
 	/** Applies while an operation may still be adjusted - the strip's F9 has something to open. */
 	val hasAdjustableOperation = CommandAvailability { session?.adjustableOperation?.value != null }
 
-	/** Applies while the undo stack has a step to take back. */
-	val canUndo = CommandAvailability { session?.canUndo?.value == true }
+	/** Applies while the undo stack has a step to take back, and while a modal transform runs, which Undo cancels. */
+	val canUndo = CommandAvailability { session?.let { live -> live.canUndo.value || live.activeOperator != null } == true }
 
 	/** Applies while the undo stack has a step to take again. */
 	val canRedo = CommandAvailability { session?.canRedo?.value == true }

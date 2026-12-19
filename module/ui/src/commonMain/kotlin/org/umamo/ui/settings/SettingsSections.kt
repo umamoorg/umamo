@@ -124,6 +124,36 @@ private const val THEME_KEY = "interface.theme"
 private const val THEME_DEFAULT = "dark"
 
 /**
+ * Whether the host can check for updates: the app provides true where it passed an update transport, so the
+ * setting's row shows only where the setting does something.
+ */
+internal val LocalUpdateChecks = staticCompositionLocalOf { false }
+
+/** The settings key for the parameter set an artwork import seeds; the values are ParameterTemplate keys. */
+internal const val IMPORT_PARAMETER_TEMPLATE_KEY = "import.parameterTemplate"
+
+/** The settings key for where a later artwork file is anchored on the rig's canvas; the values are ArtworkAnchor keys. */
+internal const val IMPORT_ALIGNMENT_KEY = "import.alignment"
+
+/** The settings key for what a document does when a watched artwork file changes; the values are WatchMode keys. */
+internal const val IMPORT_WATCH_MODE_KEY = "import.watchMode"
+
+/** The settings key for whether Delete Art also marks the tile's layer ignored, so a reload does not mint the art back. */
+internal const val IMPORT_DELETE_ART_IGNORES_LAYER_KEY = "import.deleteArtIgnoresLayer"
+
+/** The settings key for whether the Sources layer rows measure positions from the world axes instead of the art file's top-left corner. */
+internal const val IMPORT_LAYER_POSITIONS_FROM_WORLD_AXES_KEY = "import.layerPositionsFromWorldAxes"
+
+/** The settings key for the mesh an artwork import gives each new drawable; the values are BirthMeshSetting keys. */
+internal const val IMPORT_BIRTH_MESH_KEY = "import.birthMesh"
+
+/**
+ * The settings key for the preset meshes are generated at: an import's generated meshes, and the first
+ * Generate Mesh from Art run of a session.  The values are ArtMeshPreset keys.
+ */
+internal const val MESH_GENERATION_PRESET_KEY = "meshGeneration.preset"
+
+/**
  * The Interface page: the theme and language, the editing defaults, and the update check.  Each is wired
  * end-to-end - writing the key re-themes or re-localizes the running app, re-caps the open document's undo stack,
  * or swaps the Parameters panel's controls - so each auto-saves with immediate visible effect.
@@ -180,12 +210,6 @@ internal fun InterfaceSection(folds: PreferencesFolds) {
 		}
 	}
 }
-
-/**
- * Whether the host can check for updates: the app provides true where it passed an update transport, so the
- * setting's row shows only where the setting does something.
- */
-internal val LocalUpdateChecks = staticCompositionLocalOf { false }
 
 /**
  * The check-for-updates row, bound write-through to app.checkForUpdates: Preferences and Quick Setup share it.  It is
@@ -259,30 +283,6 @@ internal fun LanguageSettingRow() {
 		)
 	}
 }
-
-/** The settings key for the parameter set an artwork import seeds; the values are ParameterTemplate keys. */
-internal const val IMPORT_PARAMETER_TEMPLATE_KEY = "import.parameterTemplate"
-
-/** The settings key for where a later artwork file is anchored on the rig's canvas; the values are ArtworkAnchor keys. */
-internal const val IMPORT_ALIGNMENT_KEY = "import.alignment"
-
-/** The settings key for what a document does when a watched artwork file changes; the values are WatchMode keys. */
-internal const val IMPORT_WATCH_MODE_KEY = "import.watchMode"
-
-/** The settings key for whether Delete Art also marks the tile's layer ignored, so a reload does not mint the art back. */
-internal const val IMPORT_DELETE_ART_IGNORES_LAYER_KEY = "import.deleteArtIgnoresLayer"
-
-/** The settings key for whether the Sources layer rows measure positions from the world axes instead of the art file's top-left corner. */
-internal const val IMPORT_LAYER_POSITIONS_FROM_WORLD_AXES_KEY = "import.layerPositionsFromWorldAxes"
-
-/** The settings key for the mesh an artwork import gives each new drawable; the values are BirthMeshSetting keys. */
-internal const val IMPORT_BIRTH_MESH_KEY = "import.birthMesh"
-
-/**
- * The settings key for the preset meshes are generated at: an import's generated meshes, and the first
- * Generate Mesh from Art run of a session.  The values are ArtMeshPreset keys.
- */
-internal const val MESH_GENERATION_PRESET_KEY = "meshGeneration.preset"
 
 /**
  * The Import page: what an artwork import seeds a new model with, the meshes it gives new drawables, how later
@@ -426,8 +426,8 @@ private fun KeyedSelectRow(
 }
 
 /**
- * The state a color row names, its label and tooltip.  The roles are shared by the mesh element groups and the
- * warp lattice, so each description reads true for every group the role appears in.
+ * The state a color row names, its label and tooltip.  The roles are shared by the mesh element groups, the warp
+ * lattice, and the bone, so each description reads true for every group the role appears in.
  *
  * @property StringResource label The row label.
  * @property StringResource description The row's tooltip.
@@ -442,9 +442,9 @@ private enum class ColorRole(val label: StringResource, val description: StringR
 
 /**
  * The Colors page: the viewport selection highlights and overlay colors (the collision warning, the pinned-placement
- * highlight), the Edit-mode gizmo palette (viewport.meshEdit.*) as one sub-panel per element, and the warp lattice by
- * role (viewport.deformer.*).  Every row is a [HexColorField] bound write-through to its settings key, so an edit
- * re-colors the viewport live as it is typed.
+ * highlight), the Edit-mode gizmo palette (viewport.meshEdit.*) as one sub-panel per element, and the deformers
+ * (viewport.deformer.*) as one sub-panel for the warp lattice and one for the bone, each by role.  Every row is a
+ * [HexColorField] bound write-through to its settings key, so an edit re-colors the viewport live as it is typed.
  *
  * @param PreferencesFolds folds The window's fold state.
  */
@@ -494,11 +494,20 @@ internal fun ColorsSection(folds: PreferencesFolds) {
 		}
 	}
 	SettingsCard(folds, PreferencesSection.ColorsDeformers) {
-		ColorRoleRow(ColorRole.Idle, ViewportColorSettings.LATTICE_IDLE_KEY, ViewportColorSettings.LATTICE_IDLE_DEFAULT)
-		ColorRoleRow(ColorRole.Selected, ViewportColorSettings.LATTICE_SELECTED_KEY, ViewportColorSettings.LATTICE_SELECTED_DEFAULT)
-		ColorRoleRow(ColorRole.Active, ViewportColorSettings.LATTICE_ACTIVE_KEY, ViewportColorSettings.LATTICE_ACTIVE_DEFAULT)
-		ColorRoleRow(ColorRole.Unkeyed, ViewportColorSettings.LATTICE_PENDING_KEY, ViewportColorSettings.LATTICE_PENDING_DEFAULT)
-		ColorRoleRow(ColorRole.Hovered, ViewportColorSettings.LATTICE_HOVER_KEY, ViewportColorSettings.LATTICE_HOVER_DEFAULT)
+		SettingsSubsection(folds, PreferencesSection.ColorsDeformersLattice) {
+			ColorRoleRow(ColorRole.Idle, ViewportColorSettings.LATTICE_IDLE_KEY, ViewportColorSettings.LATTICE_IDLE_DEFAULT)
+			ColorRoleRow(ColorRole.Selected, ViewportColorSettings.LATTICE_SELECTED_KEY, ViewportColorSettings.LATTICE_SELECTED_DEFAULT)
+			ColorRoleRow(ColorRole.Active, ViewportColorSettings.LATTICE_ACTIVE_KEY, ViewportColorSettings.LATTICE_ACTIVE_DEFAULT)
+			ColorRoleRow(ColorRole.Unkeyed, ViewportColorSettings.LATTICE_PENDING_KEY, ViewportColorSettings.LATTICE_PENDING_DEFAULT)
+			ColorRoleRow(ColorRole.Hovered, ViewportColorSettings.LATTICE_HOVER_KEY, ViewportColorSettings.LATTICE_HOVER_DEFAULT)
+		}
+		SettingsSubsection(folds, PreferencesSection.ColorsDeformersBone) {
+			ColorRoleRow(ColorRole.Idle, ViewportColorSettings.BONE_IDLE_KEY, ViewportColorSettings.BONE_IDLE_DEFAULT)
+			ColorRoleRow(ColorRole.Selected, ViewportColorSettings.BONE_SELECTED_KEY, ViewportColorSettings.BONE_SELECTED_DEFAULT)
+			ColorRoleRow(ColorRole.Active, ViewportColorSettings.BONE_ACTIVE_KEY, ViewportColorSettings.BONE_ACTIVE_DEFAULT)
+			ColorRoleRow(ColorRole.Unkeyed, ViewportColorSettings.BONE_PENDING_KEY, ViewportColorSettings.BONE_PENDING_DEFAULT)
+			ColorRoleRow(ColorRole.Hovered, ViewportColorSettings.BONE_HOVER_KEY, ViewportColorSettings.BONE_HOVER_DEFAULT)
+		}
 	}
 }
 

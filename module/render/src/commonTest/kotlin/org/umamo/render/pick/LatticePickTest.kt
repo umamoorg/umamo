@@ -59,8 +59,8 @@ class LatticePickTest {
 		val lattices = mapOf(parent to lattice(-40f, 40f, 40f).full)
 		val (middleX, middleY) = screenOf(0f, 0f)
 
-		assertEquals(listOf(parent), latticeHitsAt(lattices, middleX + 2f, middleY, 3f, 3f, camera, viewportSize, viewportSize))
-		assertTrue(latticeHitsAt(lattices, middleX + 10f, middleY + 10f, 3f, 3f, camera, viewportSize, viewportSize).isEmpty(), "inside a cell, off every line, is no hit")
+		assertEquals(listOf(parent), deformerHitsAt(lattices, middleX + 2f, middleY, 3f, 3f, camera, viewportSize, viewportSize))
+		assertTrue(deformerHitsAt(lattices, middleX + 10f, middleY + 10f, 3f, 3f, camera, viewportSize, viewportSize).isEmpty(), "inside a cell, off every line, is no hit")
 	}
 
 	@Test
@@ -68,7 +68,7 @@ class LatticePickTest {
 		val lattices = mapOf(parent to lattice(-40f, 40f, 40f).full)
 		val (lineX, lineY) = screenOf(-20f, 40f)
 
-		assertEquals(listOf(parent), latticeHitsAt(lattices, lineX, lineY + 2f, 3f, 3f, camera, viewportSize, viewportSize), "halfway along the top line")
+		assertEquals(listOf(parent), deformerHitsAt(lattices, lineX, lineY + 2f, 3f, 3f, camera, viewportSize, viewportSize), "halfway along the top line")
 	}
 
 	@Test
@@ -77,11 +77,11 @@ class LatticePickTest {
 		val lattices = mapOf(parent to lattice(-40f, 40f, 40f).full, child to lattice(-18f, 39f, 5f).full)
 		val (pointerX, pointerY) = screenOf(-20f, 39f)
 
-		assertEquals(listOf(child, parent), latticeHitsAt(lattices, pointerX, pointerY, 3f, 3f, camera, viewportSize, viewportSize), "the point first, though the line is nearer")
+		assertEquals(listOf(child, parent), deformerHitsAt(lattices, pointerX, pointerY, 3f, 3f, camera, viewportSize, viewportSize), "the point first, though the line is nearer")
 
 		val (nearX, nearY) = screenOf(-39f, 39f)
 		val both = mapOf(parent to lattice(-40f, 40f, 40f).full, child to lattice(-37f, 40f, 40f).full)
-		assertEquals(listOf(parent, child), latticeHitsAt(both, nearX, nearY, 3f, 3f, camera, viewportSize, viewportSize), "between two points, the nearer first")
+		assertEquals(listOf(parent, child), deformerHitsAt(both, nearX, nearY, 3f, 3f, camera, viewportSize, viewportSize), "between two points, the nearer first")
 	}
 
 	@Test
@@ -89,8 +89,8 @@ class LatticePickTest {
 		val lattices = mapOf(parent to lattice(-40f, 40f, 40f).full)
 		val (lineX, lineY) = screenOf(-20f, 40f)
 
-		assertEquals(listOf(parent), latticeHitsAt(lattices, lineX, lineY + 6f, 10f, 8f, camera, viewportSize, viewportSize), "6 pixels off a line, inside its band")
-		assertTrue(latticeHitsAt(lattices, lineX, lineY + 6f, 10f, 4f, camera, viewportSize, viewportSize).isEmpty(), "and outside a narrower one, though a point would reach")
+		assertEquals(listOf(parent), deformerHitsAt(lattices, lineX, lineY + 6f, 10f, 8f, camera, viewportSize, viewportSize), "6 pixels off a line, inside its band")
+		assertTrue(deformerHitsAt(lattices, lineX, lineY + 6f, 10f, 4f, camera, viewportSize, viewportSize).isEmpty(), "and outside a narrower one, though a point would reach")
 	}
 
 	@Test
@@ -99,7 +99,7 @@ class LatticePickTest {
 		val lattices = mapOf(parent to shared, child to lattice(-40f, 40f, 40f).full)
 		val (cornerX, cornerY) = screenOf(-40f, 40f)
 
-		assertEquals(listOf(child, parent), latticeHitsAt(lattices, cornerX, cornerY, 3f, 3f, camera, viewportSize, viewportSize), "the child, drawn over its parent")
+		assertEquals(listOf(child, parent), deformerHitsAt(lattices, cornerX, cornerY, 3f, 3f, camera, viewportSize, viewportSize), "the child, drawn over its parent")
 	}
 
 	@Test
@@ -112,8 +112,8 @@ class LatticePickTest {
 		val (outX, outY) = screenOf(2f, 2f, zoomedOut)
 		val (inX, inY) = screenOf(2f, 2f, zoomedIn)
 
-		assertEquals(listOf(parent), latticeHitsAt(lattices, outX, outY, 3f, 3f, zoomedOut, viewportSize, viewportSize))
-		assertTrue(latticeHitsAt(lattices, inX, inY, 3f, 3f, zoomedIn, viewportSize, viewportSize).isEmpty(), "the same world distance is too far zoomed in")
+		assertEquals(listOf(parent), deformerHitsAt(lattices, outX, outY, 3f, 3f, zoomedOut, viewportSize, viewportSize))
+		assertTrue(deformerHitsAt(lattices, inX, inY, 3f, 3f, zoomedIn, viewportSize, viewportSize).isEmpty(), "the same world distance is too far zoomed in")
 	}
 
 	@Test
@@ -124,10 +124,10 @@ class LatticePickTest {
 		val (innerLineX, innerLineY) = screenOf(0f, 20f)
 		val (sidePointX, sidePointY) = screenOf(0f, 40f)
 
-		assertEquals(listOf(parent), latticeHitsAt(lattices, cornerX + 2f, cornerY, 3f, 3f, camera, viewportSize, viewportSize), "a corner")
-		assertTrue(latticeHitsAt(lattices, middleX + 2f, middleY, 3f, 3f, camera, viewportSize, viewportSize).isEmpty(), "the middle point is not drawn, so it is no target")
-		assertTrue(latticeHitsAt(lattices, innerLineX + 2f, innerLineY, 3f, 3f, camera, viewportSize, viewportSize).isEmpty(), "nor is an inner grid line")
-		assertEquals(listOf(parent), latticeHitsAt(lattices, sidePointX, sidePointY + 2f, 3f, 3f, camera, viewportSize, viewportSize), "a side's middle point takes it by the outer edge")
+		assertEquals(listOf(parent), deformerHitsAt(lattices, cornerX + 2f, cornerY, 3f, 3f, camera, viewportSize, viewportSize), "a corner")
+		assertTrue(deformerHitsAt(lattices, middleX + 2f, middleY, 3f, 3f, camera, viewportSize, viewportSize).isEmpty(), "the middle point is not drawn, so it is no target")
+		assertTrue(deformerHitsAt(lattices, innerLineX + 2f, innerLineY, 3f, 3f, camera, viewportSize, viewportSize).isEmpty(), "nor is an inner grid line")
+		assertEquals(listOf(parent), deformerHitsAt(lattices, sidePointX, sidePointY + 2f, 3f, 3f, camera, viewportSize, viewportSize), "a side's middle point takes it by the outer edge")
 	}
 
 	@Test
@@ -136,12 +136,12 @@ class LatticePickTest {
 		val (pointerX, pointerY) = screenOf(0f, 40f)
 		val lattices = mapOf(parent to lattice(-40f, 40f, 40f).outline, child to lattice(2f, 40f, 5f).full)
 
-		assertEquals(listOf(child, parent), latticeHitsAt(lattices, pointerX, pointerY, 3f, 3f, camera, viewportSize, viewportSize), "a dotted corner outranks an undotted point's line")
+		assertEquals(listOf(child, parent), deformerHitsAt(lattices, pointerX, pointerY, 3f, 3f, camera, viewportSize, viewportSize), "a dotted corner outranks an undotted point's line")
 	}
 
 	@Test
 	fun theCenterIsTheMeanOfThePoints() {
-		val centers = latticeCenters(mapOf(parent to lattice(-40f, 40f, 40f), child to lattice(10f, 20f, 2f)))
+		val centers = deformerCenters(mapOf(parent to lattice(-40f, 40f, 40f), child to lattice(10f, 20f, 2f)))
 
 		assertContentEquals(floatArrayOf(0f, 0f), centers[parent])
 		assertContentEquals(floatArrayOf(12f, 18f), centers[child])

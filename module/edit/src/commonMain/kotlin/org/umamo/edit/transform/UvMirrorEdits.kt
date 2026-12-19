@@ -3,11 +3,11 @@ package org.umamo.edit.transform
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ElementTopology
-import org.umamo.edit.MeshChange
 import org.umamo.edit.MeshSelection
 import org.umamo.edit.MeshTopology
 import org.umamo.edit.NoticePlacement
 import org.umamo.edit.TransformPivotMode
+import org.umamo.edit.change.MeshChange
 import org.umamo.edit.mesh.commitMeshUvs
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh

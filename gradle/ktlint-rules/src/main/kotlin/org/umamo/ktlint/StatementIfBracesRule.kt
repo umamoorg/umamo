@@ -27,6 +27,9 @@ import org.jetbrains.kotlin.com.intellij.psi.impl.source.tree.PsiWhiteSpaceImpl
 import org.jetbrains.kotlin.com.intellij.psi.tree.IElementType
 import org.jetbrains.kotlin.psi.KtBlockExpression
 
+/** The rule's id, shared with the rule that must run after it. */
+internal const val STATEMENT_IF_BRACES_RULE_ID = "$UMAMO_RULE_SET_ID:statement-if-braces"
+
 /**
  * Braces every branch of a statement `if`, with the branch body on its own line.
  *
@@ -354,6 +357,3 @@ public class StatementIfBracesRule :
 		val CHAIN_READING_TYPES: Set<IElementType> = setOf(ElementType.BINARY_EXPRESSION, ElementType.DOT_QUALIFIED_EXPRESSION)
 	}
 }
-
-/** The rule's id, shared with the rule that must run after it. */
-internal const val STATEMENT_IF_BRACES_RULE_ID = "$UMAMO_RULE_SET_ID:statement-if-braces"

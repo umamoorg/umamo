@@ -1,7 +1,10 @@
 package org.umamo.edit.export
 
+import org.umamo.edit.property.withDeformerFlipX
 import org.umamo.edit.property.withDrawableOpacity
 import org.umamo.format.cmo3.Cmo3
+import org.umamo.format.cmo3.caff.CaffArchive
+import org.umamo.format.cmo3.caff.CaffCodec
 import org.umamo.format.cmo3.model.custom.CModelSource
 import org.umamo.format.cmo3.model.gen.CArtMeshForm
 import org.umamo.format.cmo3.model.gen.CArtMeshSource
@@ -17,6 +20,8 @@ import org.umamo.interop.cmo3.import.Cmo3Import
 import org.umamo.interop.diffPuppetModels
 import org.umamo.runtime.keyform.MeshDeltaInterpolator
 import org.umamo.runtime.keyform.OutOfSpanKeyPolicy
+import org.umamo.runtime.keyform.RotationPivotInterpolator
+import org.umamo.runtime.keyform.withAxisSeeded
 import org.umamo.runtime.keyform.withKeyInserted
 import org.umamo.runtime.keyform.withKeyRemoved
 import org.umamo.runtime.model.BlendShapeBinding
@@ -33,12 +38,14 @@ import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.MeshDeltaForm
 import org.umamo.runtime.model.MeshForm
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.runtime.model.positionsFromDeltas
 import org.umamo.testkit.skipTest
 import java.io.File
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
@@ -53,6 +60,9 @@ import kotlin.test.assertTrue
 class Cmo3ExportKeyformRoundTripTest {
 	private val sample: File? = System.getProperty("cmo3.sample")?.let(::File)?.takeIf { it.isFile }
 
+	/** Where the bone cases keep the files they export, so the shape gate and the official editor can check each rotation-deformer edit. */
+	private val exportDirectory = File("build/bone-keyform")
+
 	/**
 	 * One export and re-import, with the art-mesh forms' stored floats on both sides of it.
 	 *
@@ -61,6 +71,8 @@ class Cmo3ExportKeyformRoundTripTest {
 	 * @property ExportReport report      The export's notices.
 	 * @property Map          formsBefore Every CArtMeshForm's stored positions in the file as read, by drawable id then form guid.
 	 * @property Map          formsAfter  The same over the exported file.
+	 * @property List?        changedMainXmlLines Each line of main.xml the export changed, as it read before and after,
+	 *   or null when the export added or removed lines.
 	 */
 	private class RoundTrip(
 		val edited: PuppetModel,
@@ -68,19 +80,60 @@ class Cmo3ExportKeyformRoundTripTest {
 		val report: ExportReport,
 		val formsBefore: Map<String, Map<String, FloatArray>>,
 		val formsAfter: Map<String, Map<String, FloatArray>>,
+		val changedMainXmlLines: List<Pair<String, String>>?,
 	)
 
-	private fun roundTrip(file: File, edit: (PuppetModel) -> PuppetModel): RoundTrip {
-		val cmo3 = Cmo3.read(file.readBytes())
+	/**
+	 * Exports [file] with [edit] applied to its imported model, and reads the written file back.
+	 *
+	 * @param File file The corpus file.
+	 * @param String? keptAs A name to keep the written file under, in [exportDirectory], for the shape gate and the
+	 *   official-editor check; null to keep nothing.
+	 * @param Function edit The edit under test.
+	 * @return RoundTrip Both models, the export's notices, the art-mesh forms on both sides, and the main.xml lines the
+	 *   export changed.
+	 */
+	private fun roundTrip(file: File, keptAs: String? = null, edit: (PuppetModel) -> PuppetModel): RoundTrip {
+		val sourceBytes = file.readBytes()
+		val cmo3 = Cmo3.read(sourceBytes)
 		val modelSource = cmo3.root as? CModelSource ?: error("${file.name}: root is not a CModelSource")
 		val formsBefore = artMeshFormPositions(modelSource)
 		val edited = edit(Cmo3Import.fromModelSource(modelSource))
 		val report = Cmo3Export.apply(edited, cmo3)
-		val reimportedSource =
-			Cmo3.read(Cmo3.write(cmo3)).root as? CModelSource ?: error("re-read root is not a CModelSource")
+		val writtenBytes = Cmo3.write(cmo3)
+		val linesBefore = mainXmlLines(sourceBytes)
+		val linesAfter = mainXmlLines(writtenBytes)
+		val changedLines =
+			if (linesBefore.size == linesAfter.size) {
+				linesBefore.indices.filter { lineIndex -> linesBefore[lineIndex] != linesAfter[lineIndex] }.map { lineIndex -> linesBefore[lineIndex].trim() to linesAfter[lineIndex].trim() }
+			} else {
+				null
+			}
 
-		return RoundTrip(edited, Cmo3Import.fromModelSource(reimportedSource), report, formsBefore, artMeshFormPositions(reimportedSource))
+		if (keptAs != null) {
+			exportDirectory.mkdirs()
+			File(exportDirectory, "${file.nameWithoutExtension}${keptAs}ExportTest.cmo3").writeBytes(writtenBytes)
+		}
+
+		val reimportedSource =
+			Cmo3.read(writtenBytes).root as? CModelSource ?: error("re-read root is not a CModelSource")
+
+		return RoundTrip(edited, Cmo3Import.fromModelSource(reimportedSource), report, formsBefore, artMeshFormPositions(reimportedSource), changedLines)
 	}
+
+	/**
+	 * The lines of a CMO3's decompressed main.xml.
+	 *
+	 * @param ByteArray cmo3Bytes The file.
+	 * @return List<String> Its lines.
+	 */
+	private fun mainXmlLines(cmo3Bytes: ByteArray): List<String> =
+		CaffCodec
+			.read(cmo3Bytes)
+			.firstByTag(CaffArchive.TAG_MAIN_XML)!!
+			.content
+			.decodeToString()
+			.lines()
 
 	/**
 	 * Every CArtMeshForm's stored positions in [root], by the owning source's id and the form's guid, copied so a
@@ -615,5 +668,152 @@ class Cmo3ExportKeyformRoundTripTest {
 				}
 			}
 		}
+	}
+
+	/**
+	 * The first bone keyed on at least two keys of one parameter, for the bone grid-edit cases.
+	 *
+	 * @param PuppetModel puppet The model to search.
+	 * @return Deformer.Rotation The first matching bone.
+	 */
+	private fun keyedBone(puppet: PuppetModel): Deformer.Rotation =
+		puppet.deformers.filterIsInstance<Deformer.Rotation>().first { rotation ->
+			val grid = rotation.geometryGrid
+			grid != null && grid.axes.isNotEmpty() && grid.axes.first().keys.size >= 2 && grid.cells.isNotEmpty()
+		}
+
+	/**
+	 * [puppet] with [bone] standing in for the bone of the same id.
+	 *
+	 * @param PuppetModel puppet The model.
+	 * @param Deformer.Rotation bone The edited bone.
+	 * @return PuppetModel The model holding it.
+	 */
+	private fun withBone(puppet: PuppetModel, bone: Deformer.Rotation): PuppetModel =
+		puppet.copy(deformers = puppet.deformers.map { candidate -> if (candidate.id == bone.id) bone else candidate })
+
+	/**
+	 * Asserts the edit under test changed the model it was given, so a round trip that comes back clean carried
+	 * something.
+	 *
+	 * @param PuppetModel? imported The model as the file imported, before the edit.
+	 * @param RoundTrip result The round trip.
+	 * @param String label Test-scenario label used in the failure message.
+	 */
+	private fun assertEdited(imported: PuppetModel?, result: RoundTrip, label: String) {
+		assertTrue(imported != null && !diffPuppetModels(imported, result.edited).isEmpty, "$label: the edit changed nothing")
+	}
+
+	/** A posed and keyed bone overwrites the pivot of a key it already has: origin, angle, and scale; nothing else in the file is written. */
+	@Test
+	fun bonePivotEditOnAnExistingKeySurvivesExactly() {
+		val file = firstProbeFileWith { probe -> probe.deformers.any { deformer -> deformer is Deformer.Rotation && deformer.geometryGrid?.axes?.firstOrNull()?.keys?.size?.let { count -> count >= 2 } == true } }
+		var imported: PuppetModel? = null
+		val result =
+			roundTrip(file, keptAs = "BonePivotEdit") { puppet ->
+				imported = puppet
+				val bone = keyedBone(puppet)
+				val grid = bone.geometryGrid!!
+				val editedCells =
+					grid.cells.mapIndexed { cellIndex, cell ->
+						if (cellIndex == 0) {
+							KeyformCell(cell.coordinate, RotationPivotForm(cell.form.originX + 0.03125f, cell.form.originY - 0.0625f, cell.form.angle + 17.5f, cell.form.scale * 1.25f))
+						} else {
+							cell
+						}
+					}
+				withBone(puppet, bone.copy(geometryGrid = KeyformGrid(grid.axes, editedCells)))
+			}
+		assertEdited(imported, result, "bone pivot edit")
+		assertLossless(result, "bone pivot edit")
+		// Only this bone's forms are written: no line is added or removed, and every line that differs is one of its
+		// form elements or that form's guid.  The pool is written in key order, so two forms that the file held in
+		// another order trade places, each keeping its guid.
+		val changedLines = assertNotNull(result.changedMainXmlLines, "bone pivot edit: no line of main.xml is added or removed")
+		val formCount = keyedBone(imported!!).geometryGrid!!.cells.size
+		assertTrue(changedLines.isNotEmpty(), "bone pivot edit: the edited form is written")
+		assertTrue(changedLines.size <= formCount * 2, "bone pivot edit: at most its $formCount forms and their guids differ, got ${changedLines.size} lines")
+		assertTrue(
+			changedLines.all { (before, after) -> listOf(before, after).all { line -> line.startsWith("<CRotationDeformerForm ") || line.startsWith("<CFormGuid ") } },
+			"bone pivot edit: only rotation forms and their guids differ: $changedLines",
+		)
+	}
+
+	/** A bone keyed between two of its keys gains a key on that axis, holding the blended pivot. */
+	@Test
+	fun boneKeyInsertOnAnExistingAxisSurvivesExactly() {
+		val file = firstProbeFileWith { probe -> probe.deformers.any { deformer -> deformer is Deformer.Rotation && deformer.geometryGrid?.axes?.firstOrNull()?.keys?.size?.let { count -> count >= 2 } == true } }
+		var keysBefore = 0
+		var editedBone: Deformer.Rotation? = null
+		val result =
+			roundTrip(file, keptAs = "BoneKeyInsert") { puppet ->
+				val bone = keyedBone(puppet)
+				val grid = bone.geometryGrid!!
+				val axis = grid.axes.first()
+				keysBefore = axis.keys.size
+				val inserted = grid.withKeyInserted(axis.parameterId, (axis.keys[0] + axis.keys[1]) / 2f, RotationPivotInterpolator, OutOfSpanKeyPolicy.Reject)
+				editedBone = bone.copy(geometryGrid = inserted)
+				withBone(puppet, editedBone)
+			}
+		assertEquals(keysBefore + 1, editedBone!!.geometryGrid!!.axes.first().keys.size, "bone key insert: the edit added a key")
+		assertLossless(result, "bone key insert")
+	}
+
+	/** A bone keyed on a parameter it was not bound to gains that axis, seeded at the parameter's minimum, default, and maximum. */
+	@Test
+	fun boneKeyedOnANewParameterSurvivesExactly() {
+		val file = firstProbeFileWith { probe -> probe.deformers.any { deformer -> deformer is Deformer.Rotation && deformer.geometryGrid?.cells?.isNotEmpty() == true } }
+		var axesBefore = 0
+		var editedBone: Deformer.Rotation? = null
+		val result =
+			roundTrip(file, keptAs = "BoneNewAxis") { puppet ->
+				val bone = puppet.deformers.filterIsInstance<Deformer.Rotation>().first { rotation -> rotation.geometryGrid?.cells?.isNotEmpty() == true }
+				val grid = bone.geometryGrid!!
+				axesBefore = grid.axes.size
+				val boundIds = grid.axes.mapTo(HashSet()) { axis -> axis.parameterId }
+				val parameter = puppet.parameters.first { candidate -> candidate.id !in boundIds && candidate.min < candidate.default && candidate.default < candidate.max }
+				val seeded = grid.withAxisSeeded(parameter, grid.cells.first().form) ?: error("the bone's grid refuses a new axis")
+				// The pose a key at the new parameter's maximum would hold: turned and moved off the others.
+				val posedCells =
+					seeded.cells.map { cell ->
+						if (cell.coordinate.last() == seeded.axes.last().keys.lastIndex) {
+							KeyformCell(cell.coordinate, RotationPivotForm(cell.form.originX, cell.form.originY, cell.form.angle + 30f, cell.form.scale))
+						} else {
+							cell
+						}
+					}
+				editedBone = bone.copy(geometryGrid = KeyformGrid(seeded.axes, posedCells))
+				withBone(puppet, editedBone)
+			}
+		assertEquals(axesBefore + 1, editedBone!!.geometryGrid!!.axes.size, "bone new axis: the edit added an axis")
+		assertLossless(result, "bone new axis")
+	}
+
+	/** A bone's reflection survives as a static flag and as a flag keyed over its pivot grid's axes. */
+	@Test
+	fun boneFlipEditsSurviveExactly() {
+		val file = firstProbeFileWith { probe -> probe.deformers.any { deformer -> deformer is Deformer.Rotation && deformer.geometryGrid?.axes?.firstOrNull()?.keys?.size?.let { count -> count >= 2 } == true } }
+		var imported: PuppetModel? = null
+		val staticResult =
+			roundTrip(file, keptAs = "BoneStaticFlip") { puppet ->
+				imported = puppet
+				val bone = keyedBone(puppet)
+				puppet.withDeformerFlipX(bone.id, !bone.flipX)
+			}
+		assertEdited(imported, staticResult, "bone static flip")
+		assertLossless(staticResult, "bone static flip")
+
+		val keyedResult =
+			roundTrip(file, keptAs = "BoneKeyedFlip") { puppet ->
+				imported = puppet
+				val bone = keyedBone(puppet)
+				val grid = bone.geometryGrid!!
+				// Reflected on the first key of the first axis alone, over the pivot grid's own keys, so the track bundles.
+				val flipCells = grid.cells.map { cell -> KeyformCell(cell.coordinate, ChannelValue.Flag(cell.coordinate[0] == 0) as ChannelValue) }
+				val editedGrids = ChannelGrids(bone.channelGrids.gridsByChannel + (FormChannel.FLIP_Y to KeyformGrid(grid.axes, flipCells)))
+				withBone(puppet, bone.copy(channelGrids = editedGrids))
+			}
+		assertEdited(imported, keyedResult, "bone keyed flip")
+		assertLossless(keyedResult, "bone keyed flip")
 	}
 }

@@ -454,7 +454,7 @@
 	<string name="history_lattice_to_shape">래티스 포인트를 형태로 변환</string>
 	<string name="history_lattice_resize">래티스 해상도</string>
 	<string name="history_lattice_subdivide">래티스 세분화</string>
-	<string name="history_deformer_create">워프 디포머 만들기</string>
+	<string name="history_deformer_add_warp">워프 디포머 만들기</string>
 	<string name="history_pose_move">포즈: 래티스 포인트 이동</string>
 	<string name="history_pose_scale">포즈: 래티스 포인트 크기 조절</string>
 	<string name="history_pose_rotate">포즈: 래티스 포인트 회전</string>
@@ -518,7 +518,6 @@
 	<string name="history_document_replace_artwork">아트워크 교체</string>
 	<string name="history_document_runtime_target">런타임 타겟 설정</string>
 	<string name="outliner_root">퍼펫</string>
-	<string name="outliner_armature">아마추어</string>
 	<string name="outliner_filter_parts">파트</string>
 	<string name="outliner_filter_deformers">디포머</string>
 	<string name="sources_reload">아트워크 파일 다시 불러오기</string>
@@ -654,7 +653,7 @@
 	<string name="cmd_mesh_generate_from_art">아트에서 메쉬 생성</string>
 	<string name="cmd_mesh_generate_quad">사각형 메쉬 생성</string>
 	<string name="cmd_lattice_subdivide">래티스 세분화</string>
-	<string name="cmd_deformer_create_warp">워프 디포머 만들기</string>
+	<string name="cmd_deformer_add_warp">워프 디포머 만들기</string>
 	<string name="cmd_mesh_merge_at_center">중심점에 병합</string>
 	<string name="cmd_mesh_merge_at_first">첫 번째 점에 병합</string>
 	<string name="cmd_mesh_merge_at_last">마지막 점에 병합</string>
@@ -746,10 +745,8 @@
 	<string name="notice_uv_placement_off_page">배치가 페이지 경계를 벗어납니다. 튀어나간 영역은 잘려 나갑니다.</string>
 	<string name="notice_uv_placement_pinned">선택한 타일이 고정되어 있습니다. 변형하려면 고정을 해제하세요.</string>
 	<string name="notice_edit_no_editable_geometry">선택한 모든 드로어블이 상위 항목에 숨겨져 있어 편집할 수 없습니다.</string>
-	<string name="notice_edit_rotation_not_editable">회전 디포머는 아직 편집할 수 없습니다.</string>
 	<string name="notice_edit_warp_has_no_lattice">이 워프 디포머에는 편집할 래티스가 없습니다.</string>
 	<string name="notice_edit_warp_hidden_at_rest">이 워프 디포머는 기본 포즈에서 그려지지 않으므로 래티스를 편집할 수 없습니다.</string>
-	<string name="notice_edit_lattice_topology_fixed">래티스의 포인트는 이동할 수 있지만 추가, 병합, 연결은 할 수 없습니다. 대신 행과 열을 변경하세요.</string>
 	<string name="notice_edit_lattice_children_moved">모양을 바꾼 래티스가 그 아래의 오브젝트 %1$d개에서 접히거나 무너져, 해당 아트가 이동했습니다.</string>
 	<string name="notice_lattice_resampled">래티스를 근사치로 다시 구성했으므로 움직임이 약간 다를 수 있습니다. 확인한 뒤 필요하면 조정하세요.</string>
 	<string name="notice_lattice_resampled_children_moved">래티스를 근사치로 다시 구성했으므로 움직임이 약간 다를 수 있습니다. 그 아래의 오브젝트 %1$d개는 제 위치를 유지하지 못해 해당 아트가 이동했습니다.</string>

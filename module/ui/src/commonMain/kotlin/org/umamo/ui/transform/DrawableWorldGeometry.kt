@@ -4,6 +4,7 @@ import org.umamo.edit.Pose
 import org.umamo.edit.mesh.MeshRestPositions
 import org.umamo.render.eval.DrawableSpaceResolver
 import org.umamo.render.eval.ParentSpaceMapping
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.PuppetModel
@@ -102,31 +103,43 @@ internal class DrawableWorldGeometry(
  * Null when the drawable carries no mesh, or when it has no world mapping at all - which happens when an
  * ancestor is hidden.  A caller sweeping a selection should SKIP a null rather than abort, so one hidden
  * drawable does not block a gesture over the others - and should sweep through [captureDrawableWorlds],
- * since this builds a resolver, and so bakes the deformer chain, per call.
+ * since this builds a resolver, and so bakes the drawable's deformer chain, per call.
  *
  * @param PuppetModel model The document model.
  * @param Pose pose The parameter values to capture at.
  * @param DrawableId drawableId The drawable to capture.
+ * @param DeformerFormOverrides forms Forms standing in for deformers' grid blends at the pose; empty for none.
  * @return DrawableWorldGeometry? The capture, or null when the drawable has no mesh or no mapping.
  */
-internal fun captureDrawableWorld(model: PuppetModel, pose: Pose, drawableId: DrawableId): DrawableWorldGeometry? =
-	captureThrough(DrawableSpaceResolver(model, pose), drawableId)
+internal fun captureDrawableWorld(
+	model: PuppetModel,
+	pose: Pose,
+	drawableId: DrawableId,
+	forms: DeformerFormOverrides = DeformerFormOverrides.Empty,
+): DrawableWorldGeometry? = captureThrough(DrawableSpaceResolver(model, pose, forms, listOf(drawableId)), drawableId)
 
 /**
  * Captures every drawable of [drawableIds] in every space at [pose] through ONE resolver, so the
- * deformer worlds bake once for the batch rather than once per drawable as a loop over
+ * deformer worlds over them bake once for the batch rather than once per drawable as a loop over
  * [captureDrawableWorld] would.  Each capture is [captureDrawableWorld]'s answer for that drawable.
  *
  * @param PuppetModel model The document model.
  * @param Pose pose The parameter values to capture at.
  * @param Iterable<DrawableId> drawableIds The drawables to capture.
+ * @param DeformerFormOverrides forms Forms standing in for deformers' grid blends at the pose; empty for none.
  * @return List<DrawableWorldGeometry> The captures in request order, without the drawables that have
  *   no mesh or no mapping.
  */
-internal fun captureDrawableWorlds(model: PuppetModel, pose: Pose, drawableIds: Iterable<DrawableId>): List<DrawableWorldGeometry> {
-	val resolver = DrawableSpaceResolver(model, pose)
+internal fun captureDrawableWorlds(
+	model: PuppetModel,
+	pose: Pose,
+	drawableIds: Iterable<DrawableId>,
+	forms: DeformerFormOverrides = DeformerFormOverrides.Empty,
+): List<DrawableWorldGeometry> {
+	val requested = drawableIds as? Collection<DrawableId> ?: drawableIds.toList()
+	val resolver = DrawableSpaceResolver(model, pose, forms, requested)
 
-	return drawableIds.mapNotNull { drawableId -> captureThrough(resolver, drawableId) }
+	return requested.mapNotNull { drawableId -> captureThrough(resolver, drawableId) }
 }
 
 /**

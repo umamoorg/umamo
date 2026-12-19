@@ -254,6 +254,7 @@ object UmaPuppetExport {
 					multiplyColor = optionalColor(deformer.multiplyColor, ColorRgb.MultiplyIdentity, "$path.multiplyColor"),
 					screenColor = optionalColor(deformer.screenColor, ColorRgb.ScreenIdentity, "$path.screenColor"),
 					baseAngle = finite(deformer.baseAngle, "$path.baseAngle"),
+					length = finite(deformer.length, "$path.length"),
 					flipX = optionalBoolean(deformer.flipX, false),
 					flipY = optionalBoolean(deformer.flipY, false),
 					geometry = deformer.geometryGrid?.let { grid -> rotationGridOf(grid, "$path.geometry") },

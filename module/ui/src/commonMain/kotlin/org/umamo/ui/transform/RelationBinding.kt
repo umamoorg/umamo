@@ -1,8 +1,8 @@
 package org.umamo.ui.transform
 
 import org.umamo.edit.EditorSession
-import org.umamo.edit.RelationChange
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.change.RelationChange
 import org.umamo.edit.property.setDeformerPart
 import org.umamo.edit.property.setDrawableMaskedBy
 import org.umamo.edit.property.setPartComposite

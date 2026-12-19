@@ -4,6 +4,7 @@ import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.TargetShape
 import org.umamo.edit.editsElements
+import org.umamo.edit.selectsObjects
 import org.umamo.edit.transform.beginMeshOperator
 import org.umamo.edit.transform.beginObjectOperator
 import org.umamo.edit.transform.beginUvOperator
@@ -87,7 +88,7 @@ internal fun transformCommands(
 		Command(
 			"mesh.toShape.cylinder",
 			title = Res.string.cmd_mesh_to_shape_cylinder,
-			availability = availability.inPoseMode,
+			availability = availability.posingLattices,
 			spaces = SpaceScope.Viewport2D,
 		) {
 			editorSession?.requestToShape(TargetShape.Cylinder, routing.viewportArea())
@@ -95,7 +96,7 @@ internal fun transformCommands(
 		Command(
 			"mesh.toShape.sphere",
 			title = Res.string.cmd_mesh_to_shape_sphere,
-			availability = availability.inPoseMode,
+			availability = availability.posingLattices,
 			spaces = SpaceScope.Viewport2D,
 		) {
 			editorSession?.requestToShape(TargetShape.Sphere, routing.viewportArea())
@@ -116,8 +117,9 @@ private fun operatorState(editorSession: EditorSession?, kind: MeshOperatorKind)
 /**
  * Begins a modal transform on [session] for the surface the pointer last touched: a UV operator over
  * texture coordinates in a hovered UV editor (Blender's hovered-area routing - the key acts where the
- * pointer is), else an element operator over the selected vertices or lattice points (Edit and Pose mode) or an
- * Object-mode operator over the selected objects' whole geometry.
+ * pointer is), else an element operator over the selected vertices or lattice points (Edit and Pose mode) or, where
+ * whole objects are what is selected, an operator over them: the selected objects' whole geometry in Object mode,
+ * the selected bones while bones are posed.
  *
  * @param EditorSession? session The active session, or null when no document is open.
  * @param MeshOperatorKind kind The operator to begin (Grab / Scale / Rotate).
@@ -138,10 +140,10 @@ private fun beginTransform(session: EditorSession?, kind: MeshOperatorKind, rout
 		}
 
 		is TransformTarget.Viewport -> {
-			if (session.mode.value.editsElements) {
-				session.beginMeshOperator(kind, target.areaId)
-			} else {
+			if (session.selectsObjects) {
 				session.beginObjectOperator(kind, target.areaId)
+			} else {
+				session.beginMeshOperator(kind, target.areaId)
 			}
 		}
 

@@ -8,7 +8,7 @@ import org.umamo.ui.transform.computeMeshDrive
 import org.umamo.ui.transform.computeObjectDrive
 import org.umamo.ui.transform.foldMeshDrive
 import org.umamo.ui.transform.meshJobOutcome
-import org.umamo.ui.transform.withWarps
+import org.umamo.ui.transform.withDeformers
 import org.umamo.ui.viewport.gizmo.DRIVE_MIN_CHUNK_WEIGHT
 import org.umamo.ui.viewport.gizmo.mapInBalancedChunks
 
@@ -38,4 +38,4 @@ internal suspend fun computeMeshDriveParallel(request: MeshDriveRequest, minChun
  * @param ObjectDriveRequest request The request.
  * @return ObjectDriveResult The result.
  */
-internal suspend fun computeObjectDriveParallel(request: ObjectDriveRequest): ObjectDriveResult = withWarps(request, computeMeshDriveParallel(request.mesh))
+internal suspend fun computeObjectDriveParallel(request: ObjectDriveRequest): ObjectDriveResult = withDeformers(request, computeMeshDriveParallel(request.mesh))

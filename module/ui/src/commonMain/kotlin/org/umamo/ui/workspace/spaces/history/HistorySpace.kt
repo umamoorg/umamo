@@ -36,6 +36,15 @@ import org.umamo.ui.theme.LocalUmamoTypography
 import org.umamo.ui.workspace.changeLabel
 import org.umamo.ui.workspace.spaces.zebraFill
 
+/** The fixed height of one history step row. */
+private val ROW_HEIGHT = 22.dp
+
+/** The diameter of the saved-step dot. */
+private val SAVED_DOT = 6.dp
+
+/** The fixed width reserved at the row's trailing edge for the saved dot, so labels align regardless. */
+private val SAVED_DOT_SLOT = 14.dp
+
 /**
  * The history space: the session's undo stack as a clickable list, oldest at the top and the live step
  * highlighted (Blender's Undo History).  Clicking a row jumps the session straight to that step, undoing or
@@ -149,12 +158,3 @@ private fun HistoryStepRow(
 		}
 	}
 }
-
-/** The fixed height of one history step row. */
-private val ROW_HEIGHT = 22.dp
-
-/** The diameter of the saved-step dot. */
-private val SAVED_DOT = 6.dp
-
-/** The fixed width reserved at the row's trailing edge for the saved dot, so labels align regardless. */
-private val SAVED_DOT_SLOT = 14.dp

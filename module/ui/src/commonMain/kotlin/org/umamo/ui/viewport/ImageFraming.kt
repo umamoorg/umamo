@@ -19,6 +19,9 @@ import kotlin.math.roundToInt
  */
 const val MAX_IMAGE_EDGE = 16384
 
+/** How far past a whole pixel an extent may be and still count as that whole pixel. */
+private const val PIXEL_ROUNDING_SLACK = 1e-3f
+
 /**
  * The part of the world an image capture frames.
  */
@@ -224,6 +227,3 @@ private fun framedBounds(bounds: ContentBounds, zoom: Float): ImageFrame =
  * @return Int The whole-pixel extent.
  */
 private fun wholePixels(extent: Float): Int = ceil(extent - PIXEL_ROUNDING_SLACK).toInt().coerceAtLeast(1)
-
-/** How far past a whole pixel an extent may be and still count as that whole pixel. */
-private const val PIXEL_ROUNDING_SLACK = 1e-3f

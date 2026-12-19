@@ -97,7 +97,7 @@ internal class Cmo3ImportContext(val modelSource: CModelSource) {
 	 * Resolves a part's child guids into org children, in parts-panel order.
 	 *
 	 * CMO3: CPartSource._childGuids is the parts-panel order - sub-parts and drawables interleaved (plus
-	 * deformers, which we route to the Armature instead).  Resolve each child guid to a part or drawable
+	 * deformers, which we route to the deformer hierarchy instead).  Resolve each child guid to a part or drawable
 	 * org child, skipping anything else; this ordered list is the org tree's single source of truth.
 	 *
 	 * @param Any? childGuids The part's child-guid list, as stored.

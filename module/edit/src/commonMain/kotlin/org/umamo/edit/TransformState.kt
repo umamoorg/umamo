@@ -1,5 +1,8 @@
 package org.umamo.edit
 
+/** The farthest the Depth row pushes a depth rotation's pivot either way, in world px. */
+const val PIVOT_DEPTH_LIMIT = 100_000f
+
 /**
  * The 2D cursor: a placeable world-space anchor, the 2D analog of Blender's 3D cursor.  Placed with
  * Shift+RightClick in the viewport, drawn by the HUD overlay, usable as a transform pivot
@@ -72,9 +75,6 @@ enum class DepthSurface {
  */
 fun DepthSurface.next(): DepthSurface = DepthSurface.entries[(ordinal + 1) % DepthSurface.entries.size]
 
-/** The farthest the Depth row pushes a depth rotation's pivot either way, in world px. */
-const val PIVOT_DEPTH_LIMIT = 100_000f
-
 /**
  * [depthWorld] clamped into the Depth row's range - the one clamp every write of the pivot depth goes through (a
  * mid-gesture wheel push, the strip's write-back, and a saved document's seed).  A NaN lands on 0, the depth a fresh
@@ -106,6 +106,7 @@ enum class PieMenuKind {
 	UvSnap,
 	MergeTarget,
 	InsertKey,
+	Add,
 }
 
 /**

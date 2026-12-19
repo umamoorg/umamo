@@ -6,6 +6,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 
 /**
+ * The window's sidebar registry, or null outside an editor shell (previews, tests), where a sidebar shows no tabs.
+ */
+val LocalSidebarRegistry = staticCompositionLocalOf<SidebarRegistry?> { null }
+
+/**
  * A registered tab or panel with the order it was registered in, which breaks ties in its declared order.
  *
  * @property ItemT item The tab or panel.
@@ -89,11 +94,6 @@ class SidebarRegistry {
 			.map { registered -> ResolvedSidebarTab(registered.item, visiblePanelsByTab.getValue(registered.item.id)) }
 	}
 }
-
-/**
- * The window's sidebar registry, or null outside an editor shell (previews, tests), where a sidebar shows no tabs.
- */
-val LocalSidebarRegistry = staticCompositionLocalOf<SidebarRegistry?> { null }
 
 /**
  * A sidebar registry with Umamo's own tabs and panels registered once, held for the caller's lifetime.  The

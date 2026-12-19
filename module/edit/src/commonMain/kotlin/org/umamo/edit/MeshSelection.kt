@@ -3,6 +3,7 @@ package org.umamo.edit
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.ElementOwner
+import org.umamo.runtime.model.boneId
 import org.umamo.runtime.model.deformerId
 import org.umamo.runtime.model.drawableId
 
@@ -20,8 +21,8 @@ enum class MeshSelectMode {
 
 /**
  * One selectable mesh element: a vertex, an undirected edge, or a face.  Element identity is LOCAL to
- * its owner - a drawable's mesh or a warp's lattice (a vertex index means nothing without knowing whose), which
- * is why [MeshSelection] stores elements per owner and the active element carries its owner alongside.
+ * its owner - a drawable's mesh, a warp's lattice, or a bone (a vertex index means nothing without knowing whose),
+ * which is why [MeshSelection] stores elements per owner and the active element carries its owner alongside.
  * A gesture replaces only positions, so vertex indices, canonical (low, high) edge pairs, and face
  * ordinals are stable identities across it; a topology edit commits a selection re-derived against the
  * new mesh in the same step.
@@ -72,24 +73,24 @@ sealed interface MeshElement {
  * mesh or lattice it lives in - element indices are local to their owner, so the pair is the element's full
  * identity.
  *
- * @property ElementOwner owner The drawable or warp whose elements hold the element.
+ * @property ElementOwner owner The drawable, warp, or bone whose elements hold the element.
  * @property MeshElement element The last-touched element.
  */
 data class ActiveMeshElement(val owner: ElementOwner, val element: MeshElement) {
-	/** The drawable the element lives on, or null when it lives on a lattice. */
+	/** The drawable the element lives on, or null when it lives on a lattice or a bone. */
 	val drawableId: DrawableId? get() = owner.drawableId
 }
 
 /**
- * An immutable Edit-mode sub-object selection over one or more owners' elements - drawables' meshes, or
- * warps' lattices: the element analog of [Selection], and what lets a rigger edit several meshes at once.  A
- * session edits one kind of owner, the active item's (Blender's rule), so its owners are all drawables or all
- * warps; this type does not enforce it.
+ * An immutable Edit-mode sub-object selection over one or more owners' elements - drawables' meshes, warps'
+ * lattices, or bones: the element analog of [Selection], and what lets a rigger edit several meshes at once.  A
+ * session edits one kind of owner, the active item's (Blender's rule), so its owners are all drawables, all warps,
+ * or all bones; this type does not enforce it.
  *
  * Only the current [selectMode]'s domain is ever stored in [elementsByOwner]; cross-domain highlights are
  * derived for display via [MeshTopology], never stored.  [owners] is empty when the session is inert (a Pose
- * mode with no warp the pose draws), and [activeElement] is always a member of its owner's element set, or
- * null when nothing is selected.
+ * mode with no warp the pose draws, or one posing bones whole), and [activeElement] is always a member of its owner's
+ * element set, or null when nothing is selected.
  *
  * @property List<ElementOwner> owners The owners in the edit session, in selection order.
  * @property ElementOwner? activeOwner The session's active owner - the one a click last landed on - or null
@@ -120,10 +121,49 @@ data class MeshSelection(
 	/** The session's warps, in session order: its owners that are lattices. */
 	val deformerIds: List<DeformerId> get() = owners.mapNotNull { owner -> owner.deformerId }
 
+	/** The session's bones, in session order: its owners that are bones. */
+	val boneIds: List<DeformerId> get() = owners.mapNotNull { owner -> owner.boneId }
+
+	/** Whether the session edits meshes alone: it holds owners, and every one is a drawable's mesh. */
+	val editsMeshes: Boolean get() = owners.isNotEmpty() && owners.all { owner -> owner is ElementOwner.Drawable }
+
 	/** Whether the session edits lattices alone: it holds owners, and every one is a warp's lattice. */
 	val editsLattices: Boolean get() = owners.isNotEmpty() && owners.all { owner -> owner is ElementOwner.Deformer }
 
-	/** The active owner when it is a drawable, or null when the session is inert or edits lattices. */
+	/** Whether the session edits bones alone: it holds owners, and every one is a bone, each a head and a tail. */
+	val editsBones: Boolean get() = owners.isNotEmpty() && owners.all { owner -> owner is ElementOwner.Bone }
+
+	/**
+	 * Whether a session over these owners allows [edit], which is what makes the edit's command available.  A session
+	 * with no owner allows none.
+	 *
+	 * @param TopologyEdit edit The edit.
+	 * @return Boolean True when the session's kind of owner allows it.
+	 */
+	fun allows(edit: TopologyEdit): Boolean =
+		when (edit) {
+			TopologyEdit.Merge, TopologyEdit.Rip, TopologyEdit.Connect -> editsMeshes
+
+			TopologyEdit.VertexSlide -> editsMeshes || editsLattices
+
+			// A bone is copied whole.  Which of the session's bones are selected whole is the duplicate's own check.
+			TopologyEdit.Duplicate -> editsMeshes || editsBones
+
+			TopologyEdit.Extrude -> editsBones
+
+			TopologyEdit.SubdivideLattice -> editsLattices
+		}
+
+	/**
+	 * The select mode a session over these owners selects in when [current] is the mode in hand: a bone is two
+	 * points, so a session of bones selects points.
+	 *
+	 * @param MeshSelectMode current The select mode the session would otherwise keep.
+	 * @return MeshSelectMode The select mode.
+	 */
+	fun selectModeFor(current: MeshSelectMode): MeshSelectMode = if (editsBones) MeshSelectMode.Vertex else current
+
+	/** The active owner when it is a drawable, or null when the session is inert or edits lattices or bones. */
 	val activeDrawableId: DrawableId? get() = activeOwner?.drawableId
 
 	/**
@@ -248,6 +288,46 @@ object MeshSelectionOps {
 				activeElement = ActiveMeshElement(owner, element),
 			)
 		}
+	}
+
+	/**
+	 * Replaces the whole selection with [elements] of one owner (a plain click on the owner's body: a bone's kite
+	 * takes its head and its tail): every session owner clears and only they remain, the last of them active, with
+	 * their owner becoming the session's active owner.
+	 *
+	 * @param MeshSelection selection The selection to modify.
+	 * @param ElementOwner owner The owner the click landed on.
+	 * @param List<MeshElement> elements The elements to select, in the order that ends on the active one.
+	 * @return MeshSelection A selection holding only [elements], with the last active.
+	 */
+	fun replaceAll(selection: MeshSelection, owner: ElementOwner, elements: List<MeshElement>): MeshSelection =
+		selection.copy(
+			activeOwner = owner,
+			elementsByOwner = withElements(selection.copy(elementsByOwner = emptyMap()), owner, elements.toSet()),
+			activeElement = elements.lastOrNull()?.let { element -> ActiveMeshElement(owner, element) },
+		)
+
+	/**
+	 * Toggles [elements] of one owner as one (a Shift or Ctrl / Cmd click on the owner's body): removes them when
+	 * every one is selected, and otherwise adds the ones that are missing, the last of them active.
+	 *
+	 * @param MeshSelection selection The selection to modify.
+	 * @param ElementOwner owner The owner the click landed on.
+	 * @param List<MeshElement> elements The elements to toggle, in the order that ends on the active one.
+	 * @return MeshSelection The resulting selection.
+	 */
+	fun toggleAll(selection: MeshSelection, owner: ElementOwner, elements: List<MeshElement>): MeshSelection {
+		val current = selection.elementsOf(owner)
+
+		if (current.containsAll(elements)) {
+			return remove(selection, mapOf(owner to elements.toSet())).copy(activeOwner = owner)
+		}
+
+		return selection.copy(
+			activeOwner = owner,
+			elementsByOwner = withElements(selection, owner, current + elements),
+			activeElement = elements.lastOrNull()?.let { element -> ActiveMeshElement(owner, element) },
+		)
 	}
 
 	/**

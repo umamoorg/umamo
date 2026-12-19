@@ -10,27 +10,6 @@ import org.umamo.ui.workspace.AlertRequest
 import org.umamo.ui.workspace.DialogAlternative
 
 /**
- * The memory limit the editor's JVM started with, as the desktop host reads it at launch.  The installed
- * launcher sets that limit itself; a jar launch gets whatever Java picks, a quarter of the machine's memory,
- * which a large export can run out of.  Android has no such choice and passes none.
- *
- * @property Long    maxBytes          The most the heap may grow to.
- * @property Boolean packagedLaunch    Whether the installed launcher started the editor; false for a jar or a
- *   development run.
- * @property String? jarFileName       The jar's file name when the editor was started from one, which the
- *   command the alerts print names; null otherwise.
- * @property Boolean heapOptionApplied Whether [JAR_HEAP_OPTION] already sets a jar's limit - it relaunched itself
- *   with the option, or the rigger started it with that option: its limit is then what the installed launcher
- *   would give it, and printing the option again would offer nothing.
- */
-class HostHeap(
-	val maxBytes: Long,
-	val packagedLaunch: Boolean,
-	val jarFileName: String?,
-	val heapOptionApplied: Boolean = false,
-)
-
-/**
  * The JVM option that lets the editor use half of the machine's memory.  The installed launcher carries it
  * (`app/desktop/build.gradle.kts`), and the jar's instructions - the alerts here, README, RELEASING, and the
  * release notes - print the same one, which `LauncherHeapOptionTest` holds them to.
@@ -50,6 +29,27 @@ internal const val SHOW_LOW_MEMORY_NOTICE_KEY = "app.showLowMemoryNotice"
 
 /** The jar's name in the printed command when the launch did not reveal it. */
 private const val JAR_FILE_NAME_PLACEHOLDER = "umamo-<target>-<version>.jar"
+
+/**
+ * The memory limit the editor's JVM started with, as the desktop host reads it at launch.  The installed
+ * launcher sets that limit itself; a jar launch gets whatever Java picks, a quarter of the machine's memory,
+ * which a large export can run out of.  Android has no such choice and passes none.
+ *
+ * @property Long    maxBytes          The most the heap may grow to.
+ * @property Boolean packagedLaunch    Whether the installed launcher started the editor; false for a jar or a
+ *   development run.
+ * @property String? jarFileName       The jar's file name when the editor was started from one, which the
+ *   command the alerts print names; null otherwise.
+ * @property Boolean heapOptionApplied Whether [JAR_HEAP_OPTION] already sets a jar's limit - it relaunched itself
+ *   with the option, or the rigger started it with that option: its limit is then what the installed launcher
+ *   would give it, and printing the option again would offer nothing.
+ */
+class HostHeap(
+	val maxBytes: Long,
+	val packagedLaunch: Boolean,
+	val jarFileName: String?,
+	val heapOptionApplied: Boolean = false,
+)
 
 /**
  * Whether the low-memory alert is due at launch: a launch below [LOW_HEAP_NOTICE_BELOW_BYTES] that

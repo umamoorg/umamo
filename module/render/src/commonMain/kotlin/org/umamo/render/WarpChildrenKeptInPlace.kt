@@ -16,12 +16,4 @@ import org.umamo.runtime.model.PuppetModel
  * @param DeformerId warpId The reshaped warp.
  * @return ChildrenRehomed The model with its children kept in place, and those that could not be.
  */
-fun warpChildrenKeptInPlace(before: PuppetModel, after: PuppetModel, warpId: DeformerId): ChildrenRehomed =
-	childrenRehomed(
-		before,
-		after,
-		RehomedChildren(
-			drawables = after.drawables.filter { drawable -> drawable.parentDeformerId == warpId && drawable.mesh != null }.map { drawable -> drawable.id },
-			deformers = after.deformers.filter { deformer -> deformer.parent == warpId }.map { deformer -> deformer.id },
-		),
-	)
+fun warpChildrenKeptInPlace(before: PuppetModel, after: PuppetModel, warpId: DeformerId): ChildrenRehomed = childrenRehomed(before, after, RehomedChildren.directlyUnder(after, warpId))

@@ -4,8 +4,8 @@ import org.umamo.runtime.model.PuppetModel
 
 /**
  * The editor's interaction mode, Blender-style.  Object mode selects whole entities (parts, drawables,
- * deformers) and places them at rest; Edit mode dives into the active entity's interior (mesh or warp
- * lattice) at rest; Pose mode poses deformers at the current parameter values, for keying.  The mode
+ * deformers) and places them at rest; Edit mode dives into the active entity's interior (mesh, warp
+ * lattice, or bone) at rest; Pose mode poses deformers at the current parameter values, for keying.  The mode
  * scopes hit-testing and tool behavior.
  *
  * Posing has a mode of its own rather than living in Object mode, so a drag in Object mode always means
@@ -41,6 +41,41 @@ val EditorMode.pinsPose: Boolean get() = this == EditorMode.Edit
  * UVs, mesh generation) stays on Edit mode itself.
  */
 val EditorMode.editsElements: Boolean get() = this != EditorMode.Object
+
+/**
+ * The one kind of whole object this mode selects, or null for a mode that is not held to one.  Pose mode poses
+ * deformers, and a warp is posed by its lattice's points, in an element session, so the only object it selects whole
+ * is a bone.
+ */
+val EditorMode.onlyObjectKind: SelectableKind? get() = if (this == EditorMode.Pose) SelectableKind.RotationDeformer else null
+
+/**
+ * Whether this mode selects whole objects, given the session's element selection.  In Pose mode that holds while no
+ * lattice is being posed: with no owner in the session there are no points to pick, so a click, a box, or a Select
+ * All selects bones.
+ *
+ * A pure rule over the two values rather than a session read, so a view that collects the mode and the element
+ * selection resolves exactly what the session's own commands do.
+ *
+ * @param MeshSelection meshSelection The session's element selection.
+ * @return Boolean True when whole objects are what is selected here.
+ */
+fun EditorMode.selectsObjects(meshSelection: MeshSelection): Boolean =
+	when (this) {
+		EditorMode.Object -> true
+		EditorMode.Edit -> false
+		EditorMode.Pose -> meshSelection.owners.isEmpty()
+	}
+
+/**
+ * Whether this mode selects whole objects of [kind] ([selectsObjects], within [onlyObjectKind]): what a viewport
+ * pick filters its candidates by, and what the by-kind selection commands run under.
+ *
+ * @param SelectableKind kind The kind of object.
+ * @param MeshSelection meshSelection The session's element selection.
+ * @return Boolean True when an object of the kind is selected whole here.
+ */
+fun EditorMode.selectsObjectsOf(kind: SelectableKind, meshSelection: MeshSelection): Boolean = selectsObjects(meshSelection) && (onlyObjectKind == null || onlyObjectKind == kind)
 
 /**
  * Whether keys may be inserted, removed, or moved in this mode.

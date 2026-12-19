@@ -22,7 +22,7 @@ class OutlinerMenusTest {
 	private val labels =
 		OutlinerLabels(
 			root = "Puppet",
-			armature = "Armature",
+			deformers = "Deformers",
 			expand = "Expand",
 			collapse = "Collapse",
 			selectHierarchy = "Select Hierarchy",
@@ -31,7 +31,8 @@ class OutlinerMenusTest {
 			rename = "Rename",
 			delete = "Delete",
 			deleteHierarchy = "Delete Hierarchy",
-			createWarp = "Create Warp Deformer",
+			addBone = "Add Bone",
+			addWarp = "Add Warp Deformer",
 		)
 	private val part = SelectionTarget.Part(PartId("head"))
 	private val drawable = SelectionTarget.Drawable(DrawableId("eye"))
@@ -74,51 +75,68 @@ class OutlinerMenusTest {
 	@Test
 	fun aPartOffersEveryEntryInOrder() {
 		assertEquals(
-			listOf("Select Hierarchy", null, "Toggle Visibility", "Toggle Selectability", "Rename", null, "Create Warp Deformer", null, "Delete", "Delete Hierarchy"),
+			listOf("Select Hierarchy", null, "Toggle Visibility", "Toggle Selectability", "Rename", null, "Add Bone", "Add Warp Deformer", null, "Delete", "Delete Hierarchy"),
 			labelsOf(itemsFor(part)),
 		)
 	}
 
-	/** A drawable has no hierarchy, so it has the single Delete; it can be wrapped in a new warp. */
+	/** A drawable has no hierarchy, so it has the single Delete; it can be put under a new bone or wrapped in a new warp. */
 	@Test
 	fun aDrawableHasASingleDelete() {
 		assertEquals(
-			listOf("Select Hierarchy", null, "Toggle Visibility", "Toggle Selectability", "Rename", null, "Create Warp Deformer", null, "Delete"),
+			listOf("Select Hierarchy", null, "Toggle Visibility", "Toggle Selectability", "Rename", null, "Add Bone", "Add Warp Deformer", null, "Delete"),
 			labelsOf(itemsFor(drawable)),
 		)
 	}
 
-	/** A deformer's menu has the visibility entry like any row's; it can be wrapped in a new warp. */
+	/** A deformer's menu has the visibility entry like any row's; it can be put under a new bone or wrapped in a new warp. */
 	@Test
 	fun aDeformerHasAVisibilityEntry() {
 		assertEquals(
-			listOf("Select Hierarchy", null, "Toggle Visibility", "Toggle Selectability", "Rename", null, "Create Warp Deformer", null, "Delete"),
+			listOf("Select Hierarchy", null, "Toggle Visibility", "Toggle Selectability", "Rename", null, "Add Bone", "Add Warp Deformer", null, "Delete"),
 			labelsOf(itemsFor(deformer)),
 		)
 	}
 
-	/** Create Warp Deformer dispatches its command, and is enabled exactly when the command is. */
+	/** Add Warp Deformer dispatches its command, and is enabled exactly when the command is. */
 	@Test
 	fun createWarpDispatchesItsCommandAndFollowsItsAvailability() {
 		val registry = CommandRegistry()
 		var created = 0
 		var available = false
-		registry.registerAll(listOf(Command("deformer.createWarp", title = null, availability = CommandAvailability { available }) { created++ }))
+		registry.registerAll(listOf(Command("deformer.addWarp", title = null, availability = CommandAvailability { available }) { created++ }))
 
-		assertFalse(actionOf(itemsFor(drawable, registry), "Create Warp Deformer").enabled)
+		assertFalse(actionOf(itemsFor(drawable, registry), "Add Warp Deformer").enabled)
 		available = true
-		val action = actionOf(itemsFor(drawable, registry), "Create Warp Deformer")
+		val action = actionOf(itemsFor(drawable, registry), "Add Warp Deformer")
 		assertTrue(action.enabled)
 		action.onSelect()
 
 		assertEquals(1, created)
 	}
 
-	/** Create Warp Deformer is an Object-mode operation: no other mode lists it, on a drawable or on a deformer. */
+	/** Add Bone dispatches its command, and is enabled exactly when the command is. */
 	@Test
-	fun createWarpIsListedOnlyInObjectMode() {
+	fun createBoneDispatchesItsCommandAndFollowsItsAvailability() {
 		val registry = CommandRegistry()
-		registry.registerAll(listOf(Command("deformer.createWarp", title = null) {}))
+		var created = 0
+		var available = false
+		registry.registerAll(listOf(Command("deformer.addBone", title = null, availability = CommandAvailability { available }) { created++ }))
+
+		assertFalse(actionOf(itemsFor(drawable, registry), "Add Bone").enabled)
+		available = true
+		val action = actionOf(itemsFor(drawable, registry), "Add Bone")
+		assertTrue(action.enabled)
+		action.onSelect()
+
+		assertEquals(1, created)
+	}
+
+	/** Creating a deformer is an Object-mode operation: no other mode lists either, on a drawable or on a deformer. */
+	@Test
+	fun creatingADeformerIsListedOnlyInObjectMode() {
+		val registry = CommandRegistry()
+		registry.registerAll(listOf(Command("deformer.addBone", title = null) {}, Command("deformer.addWarp", title = null) {}))
 
 		assertEquals(
 			listOf("Select Hierarchy", null, "Toggle Visibility", "Toggle Selectability", "Rename", null, "Delete"),

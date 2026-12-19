@@ -344,12 +344,34 @@ class OverlaysHeaderControlTest {
 			assertEquals(0f, overlays.wireframeOpacity, "zero is allowed: the wireframe vanishes while its row stays as set")
 		}
 
+	/** The Objects section has one row for the warps and one for the bones; each starts off and flips its own flag alone. */
+	@Test
+	fun theWarpsAndBonesRowsEachFlipTheirOwnFlag() =
+		runComposeUiTest {
+			val scope = AreaScope(HEADER_TEST_AREA_ID)
+			setAreaHeader(kind = SpaceKind.Viewport2D, headerWidth = 900.dp, puppet = mutableStateOf(emptyHeaderPuppet()), scope = scope)
+			val overlays = scope.spaceState(VIEWPORT_VIEW_STATE_KEY) { Viewport2DViewState() }.overlays
+			clickDescribed(VIEWPORT_OVERLAYS)
+
+			assertTrue(popupShows(WARPS_ROW) && popupShows(BONES_ROW), "one row for each kind of deformer")
+			assertTrue(popupTextTops(WARPS_ROW).single() < popupTextTops(BONES_ROW).single(), "the warps' above the bones'")
+			clickMenuEntry(BONES_ROW)
+			assertTrue(overlays.showBones, "the bones row starts off and switches on")
+			assertFalse(overlays.showWarps, "and leaves the warps' row alone")
+			clickMenuEntry(WARPS_ROW)
+			assertTrue(overlays.showWarps && overlays.showBones, "the warps row switches on beside it")
+			clickMenuEntry(BONES_ROW)
+			assertFalse(overlays.showBones)
+			assertTrue(overlays.showWarps, "and each switches off alone")
+		}
+
 	/**
-	 * A 2D viewport's deformers have an Opacity field of their own, under the Deformers row and above the Geometry
-	 * heading: a typed percent writes the area's deformer opacity, zero included, and leaves the wireframe's alone.
+	 * A 2D viewport's deformers have an Opacity field of their own, under the Warp Deformers and Bones rows and above
+	 * the Geometry heading: a typed percent writes the area's deformer opacity, zero included, and leaves the
+	 * wireframe's alone.
 	 */
 	@Test
-	fun theDeformerOpacityFieldSitsUnderDeformersAndWritesItsOwnOpacity() =
+	fun theDeformerOpacityFieldSitsUnderTheDeformerRowsAndWritesItsOwnOpacity() =
 		runComposeUiTest {
 			val scope = AreaScope(HEADER_TEST_AREA_ID)
 			setAreaHeader(kind = SpaceKind.Viewport2D, headerWidth = 900.dp, puppet = mutableStateOf(emptyHeaderPuppet()), scope = scope)
@@ -358,7 +380,7 @@ class OverlaysHeaderControlTest {
 
 			val opacityTops = popupTextTops(OPACITY_FIELD)
 			assertEquals(2, opacityTops.size, "a 2D viewport has two Opacity fields")
-			assertTrue(popupTextTops(DEFORMERS_ROW).single() < opacityTops[DEFORMER_OPACITY_INDEX], "the deformers' sits under the Deformers row")
+			assertTrue(popupTextTops(BONES_ROW).single() < opacityTops[DEFORMER_OPACITY_INDEX], "the deformers' sits under the Warp Deformers and Bones rows")
 			assertTrue(opacityTops[DEFORMER_OPACITY_INDEX] < popupTextTops(GEOMETRY).single(), "and above the Geometry heading")
 
 			commitPopupField(OPACITY_SHOWN, DEFORMER_OPACITY_INDEX, typed = "40")
@@ -366,7 +388,7 @@ class OverlaysHeaderControlTest {
 			assertEquals(1f, overlays.wireframeOpacity, "and the wireframe's is left alone")
 
 			commitPopupField("40", 0, typed = "0")
-			assertEquals(0f, overlays.deformerOpacity, "zero is allowed: the lattices vanish while the Deformers row stays as set")
+			assertEquals(0f, overlays.deformerOpacity, "zero is allowed: the lattices and bones vanish while their rows stay as set")
 		}
 
 	/**
@@ -475,7 +497,8 @@ class OverlaysHeaderControlTest {
 		const val INFO_ROW = "General Information"
 		const val OBJECTS = "Objects"
 		const val SELECTION_TINT_ROW = "Selection Tint"
-		const val DEFORMERS_ROW = "Deformers"
+		const val WARPS_ROW = "Warp Deformers"
+		const val BONES_ROW = "Bones"
 		const val WIREFRAME_ROW = "Wireframe"
 		const val CULL_HIDDEN_ROW = "Cull Hidden"
 

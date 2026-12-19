@@ -18,6 +18,9 @@ import kotlinx.serialization.json.JsonObject
  * comes from an identity table per entry kind.
  */
 
+/** The holder an array with no enclosing object resolves its identities in. */
+private val NO_HOLDER: JsonObject = JsonObject(emptyMap())
+
 /** How an array of one element class merges across a save (UMA §4.7). */
 internal sealed interface UmaListRule {
 	/**
@@ -47,9 +50,6 @@ internal class UmaIdentityTable(private val rules: Map<String, UmaListRule>) {
 	 */
 	fun ruleFor(serialName: String): UmaListRule? = rules[serialName.removeSuffix("?")]
 }
-
-/** The holder an array with no enclosing object resolves its identities in. */
-private val NO_HOLDER: JsonObject = JsonObject(emptyMap())
 
 /**
  * The rule matching elements by the JSON string at [key], the identity most arrays of objects carry (an `id`, a

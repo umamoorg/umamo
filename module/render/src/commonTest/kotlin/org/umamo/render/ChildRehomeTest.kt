@@ -161,14 +161,48 @@ class ChildRehomeTest {
 	 * @param Map pose The pose.
 	 * @return FloatArray The point in the cascade's world.
 	 */
-	private fun throughPivot(model: PuppetModel, pose: Map<ParameterId, Float>): FloatArray {
+	private fun throughPivot(model: PuppetModel, pose: Map<ParameterId, Float>): FloatArray = throughBone(model, pose, pivotId)
+
+	/**
+	 * A point taken through a rotation's world at [pose]: (10, 0) in its frame, which carries its pivot, angle, and
+	 * scale.
+	 *
+	 * @param PuppetModel model The rig.
+	 * @param Map pose The pose.
+	 * @param DeformerId boneId The rotation.
+	 * @return FloatArray The point in the cascade's world.
+	 */
+	private fun throughBone(model: PuppetModel, pose: Map<ParameterId, Float>, boneId: DeformerId): FloatArray {
 		val parameters = PoseParameters(model, pose)
-		val world = buildDeformerWorlds(model.deformers, parameters.paramValue, parameters.defaultValue)[pivotId] as RotationWorld
+		val world = buildDeformerWorlds(model.deformers, parameters.paramValue, parameters.defaultValue)[boneId] as RotationWorld
 		val out = FloatArray(2)
 		world.apply(10f, 0f, out, 0)
 
 		return out
 	}
+
+	/**
+	 * The rig with the pivot rotation inside the inner warp, in the warp's own coordinates, turning and growing as
+	 * it sways.
+	 *
+	 * @return PuppetModel The rig.
+	 */
+	private fun pivotCarriedByInner(): PuppetModel {
+		val rig = model()
+		val carriedPivot = Deformer.Rotation(pivotId, "pivot", innerId, null, 10f, swayGrid(RotationPivotForm(0.5f, 0.5f, 0f, 1f), RotationPivotForm(0.6f, 0.5f, 15f, 1.5f)))
+
+		return rig.copy(deformers = rig.deformers.map { deformer -> if (deformer.id == pivotId) carriedPivot else deformer })
+	}
+
+	/**
+	 * [model] with the inner warp under [parentId], its numbers untouched.
+	 *
+	 * @param PuppetModel model The rig.
+	 * @param DeformerId? parentId The new parent, or null for the root.
+	 * @return PuppetModel The rig with the warp re-parented.
+	 */
+	private fun innerMovedUnder(model: PuppetModel, parentId: DeformerId?): PuppetModel =
+		model.copy(deformers = model.deformers.map { deformer -> if (deformer is Deformer.Warp && deformer.id == innerId) deformer.copy(parent = parentId) else deformer })
 
 	/**
 	 * Asserts every child of [after] sits where it sits in [before] at rest and swayed, within [tolerance].
@@ -231,6 +265,71 @@ class ChildRehomeTest {
 		val backAtRoot = rehomed(inTurner, null)
 		assertEveryChildHolds(inTurner, backAtRoot, 1e-3f, "rotation to root")
 		assertEveryChildHolds(atRoot, backAtRoot, 1e-2f, "the round trip")
+	}
+
+	/**
+	 * A warp adds no scale of its own: a bone inside one takes the scale the warp's own parent hands on.  So a warp
+	 * moved under a scaled bone, or out from under one, would resize every bone it carries; each of those takes the
+	 * change up in its own scale, and stays the size it was at every key.
+	 */
+	@Test
+	fun aWarpMovedUnderAScaledRotationKeepsTheBoneItCarriesTheSizeItWas() {
+		val carried = pivotCarriedByInner()
+
+		val underTurner = childrenRehomed(carried, innerMovedUnder(carried, turnerId), RehomedChildren(deformers = listOf(innerId)))
+
+		assertEquals(0, underTurner.unconvertedCount)
+		val pivot = underTurner.model.deformerById[pivotId] as Deformer.Rotation
+		assertEquals(listOf(0.5f, 0.75f), assertNotNull(pivot.geometryGrid).cells.map { cell -> cell.form.scale }, "each key's scale halves under a warp that now hands on a scale of 2")
+		assertEquals(innerId, pivot.parent, "the bone stays in the warp")
+
+		for (pose in listOf(emptyMap(), swayed)) {
+			assertClose(assertNotNull(warpLatticeAt(carried, pose, innerId)).world, assertNotNull(warpLatticeAt(underTurner.model, pose, innerId)).world, 1e-3f, "the warp at $pose")
+			assertClose(throughPivot(carried, pose), throughPivot(underTurner.model, pose), 1e-3f, "the bone it carries at $pose")
+		}
+
+		val backAtRoot = childrenRehomed(underTurner.model, innerMovedUnder(underTurner.model, null), RehomedChildren(deformers = listOf(innerId)))
+
+		for (pose in listOf(emptyMap(), swayed)) {
+			assertClose(throughPivot(carried, pose), throughPivot(backAtRoot.model, pose), 1e-2f, "back at the root at $pose")
+		}
+	}
+
+	/**
+	 * The scale a moved warp hands on is taken up by the first bone on each branch under it, through a warp nested in
+	 * it, and by none below: a bone on one of those is carried by it.
+	 */
+	@Test
+	fun aMovedWarpsScaleIsTakenUpByTheFirstBoneOnEachBranchAndNoneBelow() {
+		val tipId = DeformerId("tip")
+		val pocketId = DeformerId("pocket")
+		val deepId = DeformerId("deep")
+		val pocketLattice = floatArrayOf(0.2f, 0.2f, 0.8f, 0.2f, 0.2f, 0.8f, 0.8f, 0.8f)
+		val rig = pivotCarriedByInner()
+		val carried =
+			rig.copy(
+				deformers =
+					rig.deformers +
+						listOf(
+							Deformer.Rotation(tipId, "tip", pivotId, null, 5f, swayGrid(RotationPivotForm(6f, -4f, 0f, 1f), RotationPivotForm(6f, -4f, 20f, 1.25f))),
+							Deformer.Warp(pocketId, "pocket", innerId, null, 1, 1, true, swayGrid(WarpLatticeForm(pocketLattice), WarpLatticeForm(pocketLattice))),
+							Deformer.Rotation(deepId, "deep", pocketId, null, 0f, swayGrid(RotationPivotForm(0.5f, 0.5f, 0f, 1f), RotationPivotForm(0.5f, 0.5f, -10f, 0.8f))),
+						),
+			)
+		val scalesOf = { model: PuppetModel, boneId: DeformerId -> assertNotNull((model.deformerById[boneId] as Deformer.Rotation).geometryGrid).cells.map { cell -> cell.form.scale } }
+
+		val underTurner = childrenRehomed(carried, innerMovedUnder(carried, turnerId), RehomedChildren(deformers = listOf(innerId)))
+
+		assertEquals(0, underTurner.unconvertedCount)
+		assertEquals(listOf(0.5f, 0.75f), scalesOf(underTurner.model, pivotId), "the bone in the warp takes the change up")
+		assertEquals(listOf(0.5f, 0.4f), scalesOf(underTurner.model, deepId), "and so does the bone in the warp nested in it")
+		assertEquals(scalesOf(carried, tipId), scalesOf(underTurner.model, tipId), "a bone on one of those is carried by it")
+
+		for (pose in listOf(emptyMap(), swayed)) {
+			for (boneId in listOf(pivotId, tipId, deepId)) {
+				assertClose(throughBone(carried, pose, boneId), throughBone(underTurner.model, pose, boneId), 1e-3f, "$boneId at $pose")
+			}
+		}
 	}
 
 	@Test

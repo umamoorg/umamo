@@ -41,7 +41,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins Create Warp Deformer: the warp is born around the selection's world box plus a margin, with one keyform,
+ * Pins Add Warp Deformer: the warp is born around the selection's world box plus a margin, with one keyform,
  * under the selection's nearest common ancestor, named "Warp" (suffixed when taken); the wrapped items - the outermost
  * selected drawables and deformers, a part standing for its subtree's drawables - rest where they rested with their
  * keyed motion; under a keyed warp it is born as fine as that warp; the commit is one step that selects the new warp,
@@ -342,7 +342,7 @@ class WarpCreationTest {
 		session.createWarpAdjustable("area")
 
 		assertEquals(stepsBefore + 1, session.historyView.value.steps.size)
-		assertEquals("change.deformer.create", session.historyView.value.steps.last().labelKey)
+		assertEquals("change.deformer.addWarp", session.historyView.value.steps.last().labelKey)
 		assertEquals(Selection(setOf(SelectionTarget.Deformer(createdId)), SelectionTarget.Deformer(createdId)), session.selection.value, "the new warp alone is selected")
 		val record = assertNotNull(session.adjustableOperation.value)
 		assertEquals("area", record.areaId)

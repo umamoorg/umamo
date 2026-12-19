@@ -29,7 +29,8 @@ import org.umamo.runtime.model.WarpLatticeForm
 import kotlin.test.assertNotNull
 
 /*
- * The rig the lattice tests share: two warps in a Body part, one in a Guide part, a rotation, and a quad of art.
+ * The rig the lattice and bone tests share: two warps in a Body part, one in a Guide part, a rotation, and a quad of
+ * art.
  *   - body: a root 1x1 warp over world x 0..40 and z -40..0.
  *   - head: a 1x1 warp inside body.
  *   - guide: a root 1x1 warp in the Guide part, which a test can hide.
@@ -60,6 +61,24 @@ internal val LATTICE_RIG_GUIDE_PART = PartId("guidePart")
 
 /** The quad of art. */
 internal val LATTICE_RIG_ART = DrawableId("art")
+
+/** The bone on the rotation's tail in [latticeRigModelWithBoneChain]. */
+internal val LATTICE_RIG_TIP = DeformerId("tip")
+
+/** The quad of art under the rotation in [latticeRigModelWithBoneChain]. */
+internal val LATTICE_RIG_HELD_ART = DrawableId("held")
+
+/** The body warp's depth at the rig parameter's first key (-1) in [latticeRigModelWithBodyDepth]. */
+internal val LATTICE_RIG_LOW_DEPTH = floatArrayOf(0f, 4f, 8f, 12f)
+
+/** The body warp's depth at the second key (1); the rest pose (0) blends the two half and half. */
+internal val LATTICE_RIG_HIGH_DEPTH = floatArrayOf(10f, 20f, 30f, 40f)
+
+/** Where the pointer rests before a gesture latches in a rig viewport: the gesture measures from here. */
+internal val LATTICE_RIG_GESTURE_START = Offset(200f, 150f)
+
+/** Forty pixels right of [LATTICE_RIG_GESTURE_START]: ten world units at the rig's zoom. */
+internal val LATTICE_RIG_TEN_UNITS_RIGHT = Offset(240f, 150f)
 
 /**
  * A 1x1 warp keyed with two keys holding one lattice, so it is shown at every value of the parameter.
@@ -136,11 +155,41 @@ internal fun latticeRigModel(): PuppetModel {
 	)
 }
 
-/** The body warp's depth at the rig parameter's first key (-1) in [latticeRigModelWithBodyDepth]. */
-internal val LATTICE_RIG_LOW_DEPTH = floatArrayOf(0f, 4f, 8f, 12f)
+/**
+ * The rig's model with its rotation made a chain of two bones: the rotation given a length of 20, a second bone of
+ * length 10 on its tail, and a quad of art under the rotation, over x 0..5 beside its head.
+ *
+ * @return PuppetModel The model.
+ */
+internal fun latticeRigModelWithBoneChain(): PuppetModel {
+	val rig = latticeRigModel()
+	val root = (rig.deformers.first { deformer -> deformer.id == LATTICE_RIG_TURN } as Deformer.Rotation).copy(length = 20f)
+	val rootGrid = assertNotNull(root.geometryGrid)
+	val tip =
+		root.copy(
+			id = LATTICE_RIG_TIP,
+			name = "tip",
+			parent = LATTICE_RIG_TURN,
+			length = 10f,
+			geometryGrid = KeyformGrid(rootGrid.axes, rootGrid.cells.map { cell -> KeyformCell(cell.coordinate, RotationPivotForm(0f, -20f, 0f, 1f)) }),
+		)
+	val held =
+		Drawable(
+			id = LATTICE_RIG_HELD_ART,
+			name = "held",
+			parentDeformerId = LATTICE_RIG_TURN,
+			blendMode = BlendMode.Normal,
+			maskedBy = emptyList(),
+			mesh = DrawableMesh.withLocalEqualToCanvas(floatArrayOf(0f, -10f, 5f, -10f, 5f, -5f, 0f, -5f), FloatArray(8), intArrayOf(0, 1, 2, 0, 2, 3)),
+			geometryGrid = null,
+		)
 
-/** The body warp's depth at the second key (1); the rest pose (0) blends the two half and half. */
-internal val LATTICE_RIG_HIGH_DEPTH = floatArrayOf(10f, 20f, 30f, 40f)
+	return rig.copy(
+		deformers = rig.deformers.map { deformer -> if (deformer.id == LATTICE_RIG_TURN) root else deformer } + tip,
+		drawables = rig.drawables + held,
+		rootChildren = rig.rootChildren + OrgChild.Drawable(LATTICE_RIG_HELD_ART),
+	)
+}
 
 /**
  * The rig's model with the body warp deep: its keys hold [LATTICE_RIG_LOW_DEPTH] and [LATTICE_RIG_HIGH_DEPTH] beside
@@ -174,12 +223,6 @@ internal fun latticeRigSession(selected: List<SelectionTarget> = emptyList()): E
 
 	return session
 }
-
-/** Where the pointer rests before a gesture latches in a rig viewport: the gesture measures from here. */
-internal val LATTICE_RIG_GESTURE_START = Offset(200f, 150f)
-
-/** Forty pixels right of [LATTICE_RIG_GESTURE_START]: ten world units at the rig's zoom. */
-internal val LATTICE_RIG_TEN_UNITS_RIGHT = Offset(240f, 150f)
 
 /**
  * A warp's rest lattice in world space.

@@ -18,6 +18,7 @@ import org.umamo.render.puppet.MeshOverlayMesh
 import org.umamo.render.puppet.MeshOverlaySizes
 import org.umamo.render.puppet.OverlayColor
 import org.umamo.render.puppet.PlacementPreview
+import org.umamo.render.puppet.pointSpacing
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.PuppetAtlas
@@ -221,14 +222,21 @@ internal class UvEditOverlayProducer {
 
 		val positionsByOwner = HashMap<ElementOwner, FloatArray>(overlay.meshes.size)
 		val triangleIndicesByOwner = HashMap<ElementOwner, IntArray>(overlay.meshes.size)
+		val dotSpacingByOwner = HashMap<ElementOwner, Float>(overlay.meshes.size)
 
 		for (mesh in overlay.meshes) {
 			val geometry = geometryOf(mesh, geometryById) ?: continue
 			positionsByOwner[mesh.owner] = geometry.positions
 			triangleIndicesByOwner[mesh.owner] = geometry.topology.faceCorners
+
+			if (geometry.positions.size == mesh.vertexCount * 2) {
+				// A mesh a drag did not move keeps its positions, and so the spacing measured off them.
+				val unmoved = previous != null && previous.overlay === overlay && previous.positionsByOwner[mesh.owner] === geometry.positions
+				dotSpacingByOwner[mesh.owner] = (if (unmoved) previous.dotSpacingByOwner[mesh.owner] else null) ?: pointSpacing(geometry.positions, mesh.edgeEndpoints, mesh.vertexDotCount)
+			}
 		}
 
-		val direct = DirectMeshOverlay(overlay, positionsByOwner, triangleIndicesByOwner)
+		val direct = DirectMeshOverlay(overlay, positionsByOwner, triangleIndicesByOwner, dotSpacingByOwner)
 		lastDirect = direct
 
 		return direct

@@ -3,9 +3,9 @@ package org.umamo.ui.document
 import io.github.vinceglb.filekit.PlatformFile
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
-import org.umamo.edit.DeformerChange
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ElementEditKind
+import org.umamo.edit.change.DeformerChange
 import org.umamo.edit.mesh.commitLatticeReshape
 import org.umamo.format.cmo3.Cmo3
 import org.umamo.format.uma.UmaModel
