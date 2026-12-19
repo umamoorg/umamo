@@ -74,6 +74,14 @@ private const val REORDER_HOLD_MILLIS = 100L
 /** How long a tab takes to slide aside, or back, when a drag's predicted destination crosses it. */
 private const val TAB_SLIDE_MILLIS = 120
 
+/** The built-in workspaces' titles, by id.  A built-in has no stored name until it is renamed. */
+private val BUILTIN_WORKSPACE_TITLES =
+	mapOf(
+		"modelling" to Res.string.workspace_modelling,
+		"texture" to Res.string.workspace_texture,
+		"physics" to Res.string.workspace_physics,
+	)
+
 /**
  * Where an in-flight tab drag would land: what the neighbors slide aside for, and what the release applies.
  *
@@ -492,14 +500,6 @@ internal fun reorderDragRange(fromIndex: Int, centers: List<Float?>, widths: Lis
 	// Slots measured in different passes (one mid-relayout) can cross; an empty range would throw in coerceIn.
 	return if (leftmost <= rightmost) leftmost..rightmost else null
 }
-
-/** The built-in workspaces' titles, by id.  A built-in has no stored name until it is renamed. */
-private val BUILTIN_WORKSPACE_TITLES =
-	mapOf(
-		"modelling" to Res.string.workspace_modelling,
-		"texture" to Res.string.workspace_texture,
-		"physics" to Res.string.workspace_physics,
-	)
 
 /**
  * Resolves a workspace id to its display title.  Built-in ids map to localized strings; any other id

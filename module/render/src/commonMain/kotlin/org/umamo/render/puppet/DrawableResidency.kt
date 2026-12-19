@@ -243,7 +243,7 @@ internal class DrawableResidency(
 			// d3d12/Mesa driver and progressively corrupt the sampled control points, causing visible
 			// warp flicker over time - worst on masked warp meshes, which draw twice per frame.
 			if (parentWorld is WarpWorld && gpuDrawable.cpTexture != null) {
-				device.updateFloatTexture(gpuDrawable.cpTexture, parentWorld.cols + 1, parentWorld.rows + 1, parentWorld.cp)
+				device.updateFloatTexture(gpuDrawable.cpTexture, parentWorld.cols + 1, parentWorld.rows + 1, parentWorld.controlPoints)
 			}
 
 			gpuDrawable.opacity = posedDrawable.opacity

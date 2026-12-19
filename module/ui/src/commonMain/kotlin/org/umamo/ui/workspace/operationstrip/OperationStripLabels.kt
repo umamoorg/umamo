@@ -3,6 +3,7 @@ package org.umamo.ui.workspace.operationstrip
 import androidx.compose.runtime.Composable
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.umamo.edit.BoneHeadAt
 import org.umamo.edit.ParameterUnit
 import org.umamo.edit.ProportionalFalloff
 import org.umamo.edit.TargetShape
@@ -10,6 +11,7 @@ import org.umamo.edit.mesh.LatticeResizeParameterKeys
 import org.umamo.edit.mesh.MergeParameterKeys
 import org.umamo.edit.mesh.MergeTarget
 import org.umamo.edit.mesh.parameterKey
+import org.umamo.edit.structure.BoneCreationParameterKeys
 import org.umamo.edit.structure.RehomeParameterKeys
 import org.umamo.edit.structure.WarpCreationParameterKeys
 import org.umamo.edit.transform.CylinderAxis
@@ -143,6 +145,10 @@ internal fun operatorParameterLabel(labelKey: String): String =
 
 		WarpCreationParameterKeys.QUAD -> stringResource(Res.string.properties_field_quad_transform)
 
+		BoneCreationParameterKeys.HEAD_AT -> stringResource(Res.string.create_bone_options_head_at)
+
+		BoneCreationParameterKeys.ADD_PARAMETER -> stringResource(Res.string.create_bone_options_parameter)
+
 		LatticeResizeParameterKeys.COLUMNS -> stringResource(Res.string.lattice_options_columns)
 
 		LatticeResizeParameterKeys.ROW_SPLITS -> stringResource(Res.string.lattice_options_row_splits)
@@ -245,6 +251,8 @@ internal fun operatorParameterDescriptionRes(labelKey: String): StringResource? 
 		WarpCreationParameterKeys.COLUMNS -> Res.string.create_warp_options_columns_description
 		WarpCreationParameterKeys.MARGIN -> Res.string.create_warp_options_margin_description
 		WarpCreationParameterKeys.QUAD -> Res.string.create_warp_options_quad_description
+		BoneCreationParameterKeys.HEAD_AT -> Res.string.create_bone_options_head_at_description
+		BoneCreationParameterKeys.ADD_PARAMETER -> Res.string.create_bone_options_parameter_description
 		LatticeResizeParameterKeys.COLUMNS -> Res.string.lattice_options_columns_description
 		LatticeResizeParameterKeys.ROW_SPLITS -> Res.string.lattice_options_row_splits_description
 		LatticeResizeParameterKeys.COLUMN_SPLITS -> Res.string.lattice_options_column_splits_description
@@ -306,6 +314,16 @@ private fun choiceLabel(labelKey: String): String? {
 		val key = labelKey.removePrefix(TransformParameterKeys.DEPTH_SURFACE_CHOICE_PREFIX)
 
 		return depthSurfaceOf(key).takeIf { surface -> surface.choiceKey == key }?.let { surface -> depthSurfaceLabel(surface) }
+	}
+
+	if (labelKey.startsWith(BoneCreationParameterKeys.HEAD_AT_CHOICE_PREFIX)) {
+		val key = labelKey.removePrefix(BoneCreationParameterKeys.HEAD_AT_CHOICE_PREFIX)
+
+		return when (BoneHeadAt.entries.firstOrNull { headAt -> headAt.choiceKey == key }) {
+			BoneHeadAt.SelectionCenter -> stringResource(Res.string.create_bone_head_at_selection_center)
+			BoneHeadAt.Cursor -> stringResource(Res.string.cmd_transform_pivot_cursor)
+			null -> null
+		}
 	}
 
 	// To Shape's surfaces and axes are named as the depth rotation's are (Cylinder, Sphere, X, Z).

@@ -26,6 +26,7 @@ import org.umamo.runtime.model.AtlasPlacement
 import org.umamo.runtime.model.AtlasTile
 import org.umamo.runtime.model.AtlasTileId
 import org.umamo.runtime.model.BlendMode
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableLayerBinding
@@ -347,14 +348,20 @@ internal fun uvRigUvsOf(session: EditorSession, drawableId: DrawableId): List<Fl
 	session.model.value.drawables.first { drawable -> drawable.id == drawableId }.mesh!!.uvs.toList()
 
 /**
- * A render-sync stand-in that records what the UV overlays push and never renders.  It keeps the real
- * handle's order: a resync clears the published preview before anything else.
+ * A render-sync stand-in that records the preview models and pose previews pushed to it and never renders.  It
+ * keeps the real handle's order: a resync clears the published preview before anything else.
  */
-internal class RecordingPuppetRenderSync : PuppetRenderSync {
+internal class RecordingPuppetRenderSync(
+	/** Told each set of forms previewed at the pose, and null when a resync clears them, as a render service is. */
+	private val onPose: (DeformerFormOverrides?) -> Unit = {},
+) : PuppetRenderSync {
 	private val previewState = mutableStateOf<PuppetModel?>(null)
 
 	/** Every preview model pushed, in order. */
 	val previewed = ArrayList<PuppetModel>()
+
+	/** Every set of forms previewed at the pose, in order. */
+	val posed = ArrayList<DeformerFormOverrides>()
 
 	/** How many times the renderer was sent back to the committed model. */
 	var resyncs = 0
@@ -372,10 +379,21 @@ internal class RecordingPuppetRenderSync : PuppetRenderSync {
 		previewed.add(model)
 	}
 
+	/**
+	 * Records a pose preview.
+	 *
+	 * @param DeformerFormOverrides forms The previewed forms.
+	 */
+	override fun previewPose(forms: DeformerFormOverrides) {
+		posed.add(forms)
+		onPose(forms)
+	}
+
 	/** Records a resync. */
 	override fun resync() {
 		previewState.value = null
 		resyncs++
+		onPose(null)
 	}
 }
 

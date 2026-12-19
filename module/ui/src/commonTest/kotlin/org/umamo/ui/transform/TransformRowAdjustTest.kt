@@ -2,11 +2,11 @@ package org.umamo.ui.transform
 
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
-import org.umamo.edit.MeshChange
 import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.OperatorParameter
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.change.MeshChange
 import org.umamo.edit.floatValue
 import org.umamo.edit.transform.MeshBounds
 import org.umamo.edit.transform.TransformParameterKeys
@@ -92,7 +92,7 @@ class TransformRowAdjustTest {
 	 * @param EditorSession session The session.
 	 * @return MeshBounds The bounds.
 	 */
-	private fun boundsOf(session: EditorSession) = drawableWorldTransform(session.model.value, session.shownPose, drawableId, session.mode.value)!!.bounds
+	private fun boundsOf(session: EditorSession) = drawableWorldTransform(session.model.value, ShownPlacement(session.shownPose), drawableId, session.mode.value)!!.bounds
 
 	/**
 	 * [parameters] with the float row [key] set to [value].

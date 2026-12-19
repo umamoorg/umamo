@@ -8,6 +8,24 @@ import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.TaskAction
 import org.gradle.work.DisableCachingByDefault
 
+/** Where the ktlint rule set lives, an included build the root build's tasks do not reach. */
+private const val RULE_SET_DIRECTORY = "gradle/ktlint-rules/"
+
+/** Where the convention plugins live, the other included build. */
+private const val BUILD_LOGIC_DIRECTORY = "gradle/build-logic/"
+
+/** The files that configure every module at once, so a change to one can break any of them. */
+private val BUILD_WIDE_FILES = setOf("build.gradle.kts", "settings.gradle.kts", "gradle.properties", "gradle/libs.versions.toml", "gradle/gradle-daemon-jvm.properties")
+
+/** The root project's own Kotlin scripts, which its ktlintCheck lints. */
+private val ROOT_SCRIPTS = setOf("build.gradle.kts", "settings.gradle.kts")
+
+/** The table the dependencies between modules are held to, which `checkModuleBoundaries` reads. */
+private const val MODULE_GRAPH_TABLE = "gradle/module-dependencies.txt"
+
+/** How many uncovered files the report names before it only counts the rest. */
+private const val MAX_NAMED_UNCOVERED_FILES = 8
+
 /**
  * What choosing a module's verification tasks needs to know about it.
  *
@@ -27,24 +45,6 @@ data class ModuleFacts(val path: String, val directory: String, val taskNames: S
  * @property List<String> report The lines that say what changed and what was chosen for it.
  */
 data class VerificationPlan(val taskPaths: List<String>, val ruleSetTests: Boolean, val buildLogicTests: Boolean, val report: List<String>)
-
-/** Where the ktlint rule set lives, an included build the root build's tasks do not reach. */
-private const val RULE_SET_DIRECTORY = "gradle/ktlint-rules/"
-
-/** Where the convention plugins live, the other included build. */
-private const val BUILD_LOGIC_DIRECTORY = "gradle/build-logic/"
-
-/** The files that configure every module at once, so a change to one can break any of them. */
-private val BUILD_WIDE_FILES = setOf("build.gradle.kts", "settings.gradle.kts", "gradle.properties", "gradle/libs.versions.toml", "gradle/gradle-daemon-jvm.properties")
-
-/** The root project's own Kotlin scripts, which its ktlintCheck lints. */
-private val ROOT_SCRIPTS = setOf("build.gradle.kts", "settings.gradle.kts")
-
-/** The table the dependencies between modules are held to, which `checkModuleBoundaries` reads. */
-private const val MODULE_GRAPH_TABLE = "gradle/module-dependencies.txt"
-
-/** How many uncovered files the report names before it only counts the rest. */
-private const val MAX_NAMED_UNCOVERED_FILES = 8
 
 /**
  * Names the source set a changed file belongs to.

@@ -61,6 +61,12 @@ import org.umamo.ui.workspace.spaces.uv.rememberUvProportionalRadius
  * as well as Move, and a move within WRAP_MARGIN_PX of an edge would warp the real cursor.
  */
 
+/** The rig's source layer as an area shows it: the quad alone, since only the quad is bound to it. */
+internal val UV_RIG_LAYER_SURFACE = UvRigSurface(layer = true, shown = listOf(UV_RIG_QUAD))
+
+/** How long a case waits for a placement capture to land before it fails. */
+private const val PLACEMENT_CAPTURE_TIMEOUT_MILLIS = 5000L
+
 /**
  * What one fixture area shows.
  *
@@ -74,9 +80,6 @@ internal data class UvRigSurface(
 	val shown: List<DrawableId> = listOf(UV_RIG_QUAD, UV_RIG_OTHER),
 	val cameraLost: Boolean = false,
 )
-
-/** The rig's source layer as an area shows it: the quad alone, since only the quad is bound to it. */
-internal val UV_RIG_LAYER_SURFACE = UvRigSurface(layer = true, shown = listOf(UV_RIG_QUAD))
 
 /** What the fixture holds for a case to inspect. */
 internal class UvGizmoOverlayFixture(
@@ -300,6 +303,3 @@ internal fun ComposeUiTest.awaitPlacementCapture(fixture: UvGizmoOverlayFixture,
 		moveIn(areaId, listOf(if (nudged) at + Offset(1f, 0f) else at))
 	}
 }
-
-/** How long a case waits for a placement capture to land before it fails. */
-private const val PLACEMENT_CAPTURE_TIMEOUT_MILLIS = 5000L

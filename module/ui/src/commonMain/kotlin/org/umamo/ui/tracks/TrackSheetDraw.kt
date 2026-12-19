@@ -11,6 +11,12 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import org.umamo.ui.theme.UmamoColors
 
+/** How much wider than a mark the pending ring is drawn, in pixels, so it rings a key at the same place. */
+private const val PENDING_RING_GROWTH_PX = 1.5f
+
+/** The pending ring's stroke width, in pixels. */
+private const val PENDING_RING_WIDTH_PX = 1.5f
+
 /**
  * Draws the playhead as a full-height vertical line at [value]'s position.
  *
@@ -180,9 +186,3 @@ internal fun DrawScope.drawTrackLane(
 		drawCircle(colors.keyedModified, markRadiusPx + PENDING_RING_GROWTH_PX, center, style = Stroke(width = PENDING_RING_WIDTH_PX))
 	}
 }
-
-/** How much wider than a mark the pending ring is drawn, in pixels, so it rings a key at the same place. */
-private const val PENDING_RING_GROWTH_PX = 1.5f
-
-/** The pending ring's stroke width, in pixels. */
-private const val PENDING_RING_WIDTH_PX = 1.5f

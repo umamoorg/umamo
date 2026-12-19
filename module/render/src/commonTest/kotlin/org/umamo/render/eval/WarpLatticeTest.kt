@@ -4,6 +4,7 @@ import org.umamo.runtime.keyform.withEveryLatticeMapped
 import org.umamo.runtime.keyform.withLatticeShifted
 import org.umamo.runtime.model.BlendShapeBinding
 import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.KeyformAxis
 import org.umamo.runtime.model.KeyformCell
@@ -141,7 +142,7 @@ class WarpLatticeTest {
 			val lattice = assertNotNull(warpLatticeAt(model, pose, warpId))
 			val poseParameters = PoseParameters(model, pose)
 			val baked = buildDeformerWorlds(model.deformers, poseParameters.paramValue, poseParameters.defaultValue)[warpId] as WarpWorld
-			val expectedWorld = FloatArray(baked.cp.size) { componentIndex -> if (componentIndex % 2 == 0) baked.cp[componentIndex] else -baked.cp[componentIndex] }
+			val expectedWorld = FloatArray(baked.controlPoints.size) { componentIndex -> if (componentIndex % 2 == 0) baked.controlPoints[componentIndex] else -baked.controlPoints[componentIndex] }
 
 			assertContentEquals(expectedWorld, lattice.world, "world at $pose")
 			assertClose(lattice.world, lattice.parentMapping.localToWorld(lattice.local), "local through the parent at $pose")
@@ -168,14 +169,14 @@ class WarpLatticeTest {
 		val pose = mapOf(angleX to 0.3f, smile to 1f)
 		val pending = WarpLatticeForm(lattice(-5f))
 		val plain = assertNotNull(warpLatticeAt(model, pose, warpId))
-		val overridden = assertNotNull(warpLatticeAt(model, pose, warpId, mapOf(warpId to pending)))
+		val overridden = assertNotNull(warpLatticeAt(model, pose, warpId, DeformerFormOverrides(lattices = mapOf(warpId to pending))))
 
 		assertContentEquals(pending.controlPoints, overridden.gridLocal)
 		val expected = FloatArray(8) { componentIndex -> pending.controlPoints[componentIndex] + plain.local[componentIndex] - plain.gridLocal[componentIndex] }
 		assertClose(expected, overridden.local, "the blend shape adds on top")
 		assertClose(overridden.world, overridden.parentMapping.localToWorld(overridden.local), "the override reaches the world")
 
-		val unrelated = assertNotNull(warpLatticeAt(model, pose, warpId, mapOf(DeformerId("elsewhere") to pending)))
+		val unrelated = assertNotNull(warpLatticeAt(model, pose, warpId, DeformerFormOverrides(lattices = mapOf(DeformerId("elsewhere") to pending))))
 		assertContentEquals(plain.world, unrelated.world, "an override for another warp changes nothing")
 	}
 

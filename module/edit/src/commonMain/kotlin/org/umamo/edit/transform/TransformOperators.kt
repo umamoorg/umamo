@@ -1,6 +1,7 @@
 package org.umamo.edit.transform
 
 import org.umamo.edit.MeshOperatorKind
+import org.umamo.edit.TransformAxisConstraint
 import org.umamo.runtime.model.LatticeDepth
 import org.umamo.runtime.model.depthAt
 import org.umamo.runtime.model.identityAffine
@@ -105,14 +106,13 @@ fun applyOperator(
 
 		MeshOperatorKind.Scale -> {
 			// The factor was measured against the gesture anchor; each group then scales about its own
-			// pivot, and each influenced vertex about its owning group's pivot.
-			val factorX = parameters.factorX
-			val factorY = parameters.factorY
+			// pivot ([groupScaleOf]), and each influenced vertex about its owning group's pivot.
 			val moved =
 				groups.fold(originalPositions) { positions, group ->
-					MeshTransforms.scaleVerticesAxis(positions, group.vertexIndices, factorX, factorY, group.pivotX, group.pivotY)
+					val scale = groupScaleOf(parameters, group)
+					MeshTransforms.scaleVerticesAxis(positions, group.vertexIndices, scale.factorX, scale.factorY, scale.pivotX, scale.pivotY)
 				}
-			MeshTransforms.scaleVerticesWeighted(moved, proportionalInfluences, factorX, factorY)
+			MeshTransforms.scaleVerticesWeighted(moved, proportionalInfluences, parameters.factorX, parameters.factorY)
 		}
 
 		MeshOperatorKind.Rotate -> {
@@ -197,7 +197,43 @@ fun applyOperatorInDepth(
 fun gestureAffine(operator: MeshOperatorKind, parameters: TransformGestureParameters, group: TransformPivotGroup): FloatArray =
 	when (operator) {
 		MeshOperatorKind.Grab -> translationAffine(parameters.deltaX, parameters.deltaY)
-		MeshOperatorKind.Scale -> scaleAboutAffine(group.pivotX, group.pivotY, parameters.factorX, parameters.factorY)
+		MeshOperatorKind.Scale -> groupScaleOf(parameters, group).let { scale -> scaleAboutAffine(scale.pivotX, scale.pivotY, scale.factorX, scale.factorY) }
 		MeshOperatorKind.Rotate -> rotationAboutAffine(group.pivotX, group.pivotY, parameters.rotationRadians)
 		MeshOperatorKind.VertexSlide -> identityAffine()
 	}
+
+/**
+ * What a Scale does to one pivot group: its two factors and the point it scales about.
+ *
+ * @property Float factorX The factor along x.
+ * @property Float factorY The factor along y.
+ * @property Float pivotX The x of the point the group scales about.
+ * @property Float pivotY The y of the point the group scales about.
+ */
+private class GroupScale(
+	val factorX: Float,
+	val factorY: Float,
+	val pivotX: Float,
+	val pivotY: Float,
+)
+
+/**
+ * The Scale [parameters] give pivot group [group]: both factors about its pivot, or, for a group that scales by one
+ * number ([TransformPivotGroup.uniformScaleOrigin]), that number along both axes.
+ *
+ * @param TransformGestureParameters parameters The factors to apply.
+ * @param TransformPivotGroup group The pivot group.
+ * @return GroupScale The group's factors and the point it scales about.
+ */
+private fun groupScaleOf(parameters: TransformGestureParameters, group: TransformPivotGroup): GroupScale {
+	val origin = group.uniformScaleOrigin ?: return GroupScale(parameters.factorX, parameters.factorY, group.pivotX, group.pivotY)
+	val factor = parameters.uniformFactor
+
+	// An even scale whose origin moves along one axis alone is the same even scale about a point that sits on the
+	// pivot along that axis and on the origin across it.
+	return when (parameters.scaleLockAxis) {
+		null -> GroupScale(factor, factor, group.pivotX, group.pivotY)
+		TransformAxisConstraint.AxisX -> GroupScale(factor, factor, group.pivotX, origin.second)
+		TransformAxisConstraint.AxisZ -> GroupScale(factor, factor, origin.first, group.pivotY)
+	}
+}

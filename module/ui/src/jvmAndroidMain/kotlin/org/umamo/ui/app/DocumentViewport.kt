@@ -39,6 +39,7 @@ import org.umamo.ui.settings.HistorySettings
 import org.umamo.ui.sidebar.SidebarRegistry
 import org.umamo.ui.viewport.AtlasPageBinding
 import org.umamo.ui.viewport.LiveParamsAdapter
+import org.umamo.ui.viewport.MirrorSessionIntoLiveParams
 import org.umamo.ui.viewport.PuppetViewportServiceFactory
 import org.umamo.ui.viewport.viewport2d.rememberPuppetViewportHost
 import org.umamo.ui.workspace.commands.ArtworkOperations
@@ -137,6 +138,7 @@ internal fun DocumentViewport(
 					}
 				}
 				val liveParamsHandle = remember(document, activeSession) { LiveParamsAdapter(document.liveParams, activeSession) }
+				MirrorSessionIntoLiveParams(document.liveParams, activeSession)
 				// Without a viewport the thumbnails come straight from the shared thumbnailer, so the
 				// outliner's hover previews work before a platform puppet renderer exists.  Keyed on the
 				// page set: a repack stales every crop, and the live path gets the same eviction through

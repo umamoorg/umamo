@@ -1,7 +1,7 @@
 package org.umamo.edit.parameter
 
 import org.umamo.edit.EditorSession
-import org.umamo.edit.ParameterChange
+import org.umamo.edit.change.ParameterChange
 import org.umamo.runtime.model.ParameterGroupId
 import org.umamo.runtime.model.ParameterNode
 import org.umamo.runtime.model.PuppetModel

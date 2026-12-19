@@ -436,6 +436,34 @@ fun PuppetModel.withDeformerBaseAngle(id: DeformerId, angle: Float): PuppetModel
 }
 
 /**
+ * Returns a copy of [this] with the bone [id]'s length set to [length], sharing every other entity.  A no-op (no
+ * such deformer, a warp deformer - which has no length - or the length already matches) returns the same instance.
+ *
+ * @param DeformerId id The bone to change.
+ * @param Float length The new length, in the bone's own space; a negative one is taken as none.
+ * @return PuppetModel The model with that bone's length updated, or [this] if nothing changed.
+ */
+fun PuppetModel.withBoneLength(id: DeformerId, length: Float): PuppetModel {
+	val index = deformers.indexOfFirst { deformer -> deformer.id == id }
+
+	if (index < 0) {
+		return this
+	}
+
+	val deformer = deformers[index]
+	val clamped = length.coerceAtLeast(0f)
+
+	if (deformer !is Deformer.Rotation || deformer.length == clamped) {
+		return this
+	}
+
+	val updated = deformers.toMutableList()
+	updated[index] = deformer.copy(length = clamped)
+
+	return copy(deformers = updated)
+}
+
+/**
  * Returns a copy of [this] with the warp deformer [id]'s FFD interpolation mode set to [quad], sharing
  * every other entity.  A no-op (no such deformer, a rotation deformer - which has no lattice - or the
  * flag already matches) returns the same instance.

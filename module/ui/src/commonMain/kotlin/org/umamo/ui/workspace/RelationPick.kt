@@ -18,6 +18,13 @@ import org.umamo.runtime.model.partByDrawable
 import org.umamo.ui.transform.bindRelation
 
 /**
+ * Supplies the [RelationPickController] the shell shares with the picking fields and the surfaces that
+ * resolve them.  Defaults to a standalone instance so a panel hosted without the shell still composes (its
+ * eyedropper simply never resolves).
+ */
+val LocalRelationPick = staticCompositionLocalOf { RelationPickController() }
+
+/**
  * The kinds of rig entity a relation pick will accept, mirroring [SelectionTarget]'s taxonomy without
  * carrying an id.  A request names the kinds its field can bind, so the viewport overlay and the outliner
  * both know which clicks to honour and which to ignore.
@@ -340,13 +347,6 @@ class RelationPickController {
 		return true
 	}
 }
-
-/**
- * Supplies the [RelationPickController] the shell shares with the picking fields and the surfaces that
- * resolve them.  Defaults to a standalone instance so a panel hosted without the shell still composes (its
- * eyedropper simply never resolves).
- */
-val LocalRelationPick = staticCompositionLocalOf { RelationPickController() }
 
 /**
  * Whether a pick armed by [owner] is in flight, AND the guarantee that it is cancelled if that field

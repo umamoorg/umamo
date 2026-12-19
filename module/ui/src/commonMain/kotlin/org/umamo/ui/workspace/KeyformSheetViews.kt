@@ -5,6 +5,13 @@ import org.umamo.runtime.model.KeyformTrackRef
 import org.umamo.runtime.model.Parameter
 
 /**
+ * The shell's keyform-sheet registry, or null outside an editor shell (previews, tests).
+ *
+ * Static because the holder instance never changes for a shell's lifetime; only its contents do.
+ */
+internal val LocalKeyformSheetViews = staticCompositionLocalOf<KeyformSheetViews?> { null }
+
+/**
  * What the shell's keyform-sheet commands need from one open sheet area: its current selection resolved
  * to editable triples, selection maintenance, and the frame-all view op.
  *
@@ -106,10 +113,3 @@ internal class KeyformSheetViews {
 	fun resolveForSelection(hoveredAreaId: String?): KeyformSheetSurface? =
 		resolve(hoveredAreaId) ?: surfacesByAreaId.values.singleOrNull { surface -> surface.hasSelection() }
 }
-
-/**
- * The shell's keyform-sheet registry, or null outside an editor shell (previews, tests).
- *
- * Static because the holder instance never changes for a shell's lifetime; only its contents do.
- */
-internal val LocalKeyformSheetViews = staticCompositionLocalOf<KeyformSheetViews?> { null }

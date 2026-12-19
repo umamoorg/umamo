@@ -18,6 +18,9 @@ const val KEYMAP_PRESET_KEY: String = "input.keybinding.preset"
  */
 const val KEYMAP_OVERRIDES_KEY: String = "input.keybinding.overrides"
 
+/** The prefix every keymap setting sits under; a change to any key below it re-resolves the live keymap. */
+private const val KEYMAP_SETTINGS_PREFIX: String = "input.keybinding"
+
 /**
  * Reads the user's overrides as each command's chords, in order.  Never throws: an entry that is not a list is
  * skipped, and so is a spec that does not parse, so a corrupt or hand-mangled value falls back to the preset rather
@@ -99,9 +102,6 @@ private fun selectedPresetId(settings: Settings): String = settings.getString(KE
  * @return Keymap The resolved keymap.
  */
 fun loadKeymap(settings: Settings): Keymap = resolveKeymap(keymapPresetBinds(selectedPresetId(settings)), readKeymapOverrides(settings))
-
-/** The prefix every keymap setting sits under; a change to any key below it re-resolves the live keymap. */
-private const val KEYMAP_SETTINGS_PREFIX: String = "input.keybinding"
 
 /**
  * The active [Keymap] as live state: resolved from the selected preset plus the user's overrides, and

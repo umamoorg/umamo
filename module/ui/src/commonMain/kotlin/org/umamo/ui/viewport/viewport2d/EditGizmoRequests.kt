@@ -8,7 +8,6 @@ import kotlinx.coroutines.launch
 import org.umamo.edit.AdjustableOperation
 import org.umamo.edit.EditorSession
 import org.umamo.edit.TargetShape
-import org.umamo.edit.mesh.refusesLatticeTopology
 import org.umamo.render.ViewportCamera
 import org.umamo.ui.transform.ElementEditStage
 import org.umamo.ui.transform.runToShape
@@ -89,11 +88,6 @@ internal suspend fun collectEditGizmoRequests(
 		launch {
 			session.ripRequests.collect { requestedAreaId ->
 				if (requestedAreaId != areaId) {
-					return@collect
-				}
-
-				// A lattice's points are fixed in number: rip refuses before it looks for anything to rip.
-				if (session.refusesLatticeTopology(session.meshSelection.value)) {
 					return@collect
 				}
 

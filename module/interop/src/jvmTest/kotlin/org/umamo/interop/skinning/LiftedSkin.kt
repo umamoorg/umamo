@@ -11,7 +11,7 @@ import org.umamo.runtime.model.PuppetModel
  * The probe's lifted form of a skinning chain: one mesh with two weighted slots per vertex.  It holds
  * per-influence rest positions, per-influence keyed offsets, two slots, and the triangle partition in the
  * plainest shape that keeps every stored bit, so the round trip and the parity check can show which of
- * those the translation needs.
+ * those an import of a skinning chain needs.
  */
 
 /**

@@ -66,6 +66,9 @@ import kotlin.test.assertTrue
  * key folds into its static value and leaves the sheet.
  */
 
+/** How far a key a gesture placed may land from the value its point names: the lane is inset at both ends. */
+internal const val SHEET_KEY_TOLERANCE = 0.5f
+
 /** The ids the sheet rig adds to the panel rig's. */
 internal object SheetIds {
 	val part = PartId("head")
@@ -336,6 +339,3 @@ internal fun assertKeysNear(expected: List<Float>, actual: List<Float>, message:
 	assertEquals(expected.size, actual.size, "$message: expected keys $expected, got $actual")
 	assertTrue(expected.zip(actual).all { (want, got) -> abs(want - got) <= SHEET_KEY_TOLERANCE }, "$message: expected keys $expected, got $actual")
 }
-
-/** How far a key a gesture placed may land from the value its point names: the lane is inset at both ends. */
-internal const val SHEET_KEY_TOLERANCE = 0.5f

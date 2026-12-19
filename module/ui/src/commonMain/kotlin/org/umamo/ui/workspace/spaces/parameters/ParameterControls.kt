@@ -614,10 +614,14 @@ private fun ParameterValueRow(
 					modifier = Modifier.weight(1f).padding(start = 4.dp),
 				)
 			} else {
+				// One line, cut short: a name wrapped under itself in a narrow area grows the row by a line for every
+				// letter that no longer fits.
 				Text(
 					text = parameter.name,
 					style = LocalUmamoTypography.current.labelSmall,
 					color = if (rangeOpen) colors.accent else colors.text,
+					maxLines = 1,
+					overflow = TextOverflow.Ellipsis,
 					modifier = Modifier.padding(start = 4.dp),
 				)
 			}

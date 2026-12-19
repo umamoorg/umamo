@@ -28,13 +28,19 @@
   the object is ドローアブル.  Lattice: 格子, with 点 for its points, never 頂点.  Object: オブジェクト
   (a drawable, part, or deformer), and 要素 for one vertex, edge, or face.
 
+  Bone: ボーン, with ヘッド for its head and テール for its tail, Blender's own renderings.  回転デフォーマ
+  stays only where an export notice names the Cubism Editor's own object.  Deformers: デフォーマ, for
+  warp deformers (ワープデフォーマ) and bones together.  アーマチュア is kept for a structure of bones
+  alone, which no string names yet.
+
   Key: キー.  Keyform: キーフォーム.  Keyframe: キーフレーム, reserved for a future dopesheet and never
   used for a keyform parameter.
 
   Part: パーツ.  Guide Part: ガイドパーツ.  Never ガイド画像, and never 下絵 or スケッチ for the name.
 
   Atlas: アトラス, each one a ページ.  Texture: テクスチャ.  Tile: タイル.  Gutter: パディング, never
-  余白, which is Margin.  Extrude: 縁の延長.
+  余白, which is Margin.  Extrude: 縁の延長 for a tile's edge color.  The Edit mode command that pulls
+  a new bone out of a bone's ヘッド or テール is 押し出し, Blender's own rendering.
 
   Bind: 紐付け, as in 紐付け済み, 未紐付け, 再紐付け, and 紐付けを解除.  リンク is only for pairing two
   parameters.  A glue that is re-bound is 再結合, a separate sense.
@@ -127,12 +133,14 @@
 	<string name="menu_preferences">設定…</string>
 
 	<string name="menu_select">選択</string>
+	<string name="menu_parent">親</string>
+	<string name="menu_bone_names">ボーン名</string>
 	<string name="menu_select_all_of_type">種類ですべて選択</string>
 	<string name="menu_invert_selection_of_type">種類で選択を反転</string>
 	<string name="menu_select_kind_parts">パーツ</string>
 	<string name="menu_select_kind_drawables">ドローアブル</string>
 	<string name="menu_select_kind_warps">ワープデフォーマ</string>
-	<string name="menu_select_kind_rotations">回転デフォーマ</string>
+	<string name="menu_select_kind_rotations">ボーン</string>
 
 	<string name="menu_workspace">ワークスペース</string>
 	<string name="menu_workspace_reset">ワークスペースをリセット</string>
@@ -197,7 +205,7 @@
 	<string name="export_reason_clipping_mask_not_in_export">クリッピングマスク %1$s はこのエクスポートに含まれないため、ドローアブルはそのマスクなしで書き出しました。</string>
 	<string name="export_reason_offscreen_mask_not_in_export">クリッピングマスクが書き出せなかったドローアブルを指しているため、オフスクリーンから除外しました。</string>
 	<string name="export_reason_warp_has_no_lattice">制御点グリッドのないワープデフォーマには書き出せる格子がありません。ファイルが読み込める状態を保つため空の格子を書き出しましたが、このデフォーマに紐づくものはすべて原点に潰れます。</string>
-	<string name="export_reason_rotation_has_no_pivot">基準点グリッドのない回転デフォーマには書き出せる変換がないため、単位変換を代わりに書き出しました。</string>
+	<string name="export_reason_rotation_has_no_pivot">基準点グリッドのないボーンには書き出せる変換がないため、単位変換を代わりに書き出しました。</string>
 	<string name="export_reason_glue_names_unknown_drawable">このエクスポートに含まれないドローアブルを指すグルーを除外しました。</string>
 	<string name="export_reason_id_truncated">ID が moc の %1$d バイトの ID レコードに収まらないため、「%2$s」に切り詰めて書き出しました。</string>
 	<string name="export_reason_id_truncated_disambiguated">ID が moc の %1$d バイトの ID レコードに収まらず、切り詰めた結果が他のオブジェクトの ID と衝突したため、「%2$s」として書き出しました。</string>
@@ -351,11 +359,11 @@
 	<string name="cmd_select_all_parts">すべてのパーツを選択</string>
 	<string name="cmd_select_all_drawables">すべてのドローアブルを選択</string>
 	<string name="cmd_select_all_warps">すべてのワープデフォーマを選択</string>
-	<string name="cmd_select_all_rotations">すべての回転デフォーマを選択</string>
+	<string name="cmd_select_all_rotations">すべてのボーンを選択</string>
 	<string name="cmd_select_invert_parts">パーツの選択を反転</string>
 	<string name="cmd_select_invert_drawables">ドローアブルの選択を反転</string>
 	<string name="cmd_select_invert_warps">ワープデフォーマの選択を反転</string>
-	<string name="cmd_select_invert_rotations">回転デフォーマの選択を反転</string>
+	<string name="cmd_select_invert_rotations">ボーンの選択を反転</string>
 	<string name="cmd_mode_toggle_edit">編集モード切り替え</string>
 	<string name="cmd_mode_object">オブジェクトモード</string>
 	<string name="cmd_mode_edit">編集モード</string>
@@ -408,6 +416,9 @@
 	<string name="cmd_adjust_last_operation">直前の操作を調整</string>
 	<string name="cmd_toggle_visibility">表示の切り替え</string>
 	<string name="cmd_hide_unselected">選択以外を非表示</string>
+	<string name="cmd_object_delete">削除</string>
+	<string name="cmd_object_set_parent">親を設定</string>
+	<string name="cmd_object_clear_parent">親を解除</string>
 	<string name="cmd_unhide_all">すべて再表示</string>
 
 	<string name="cmd_command_palette">コマンドパレット</string>
@@ -437,6 +448,8 @@
 	<string name="history_visibility_hide_unselected">選択以外を非表示</string>
 	<string name="history_visibility_unhide_all">すべて再表示</string>
 	<string name="history_relation_copy_to_selected">リレーションを選択項目にコピー</string>
+	<string name="history_relation_set_parent">親を設定</string>
+	<string name="history_relation_clear_parent">親を解除</string>
 	<string name="history_deformer_rename">デフォーマ名を変更</string>
 	<string name="history_deformer_selectable">デフォーマの選択可否を切り替え</string>
 	<string name="history_deformer_move">デフォーマを移動</string>
@@ -452,10 +465,11 @@
 	<string name="history_parameter_link">パラメータをリンク</string>
 	<string name="history_parameter_unlink">パラメータのリンクを解除</string>
 	<string name="history_parameter_move">パラメータを移動</string>
-	<string name="history_parameter_group_create">グループを作成</string>
+	<string name="history_parameter_group_create">グループを追加</string>
 	<string name="history_parameter_group_delete">グループを削除</string>
 	<string name="history_parameter_group_rename">グループ名を変更</string>
 	<string name="history_parameter_create">パラメータを追加</string>
+	<string name="history_parameter_create_bone_angle">角度パラメータを追加</string>
 	<string name="history_parameter_rename">パラメータ名を変更</string>
 	<string name="history_parameter_delete">パラメータを削除</string>
 	<string name="history_mesh_move">頂点を移動</string>
@@ -469,13 +483,23 @@
 	<string name="history_lattice_slide">格子の点をスライド</string>
 	<string name="history_lattice_to_shape">格子の点を形状に変形</string>
 	<string name="history_lattice_resize">格子の分割数</string>
+	<string name="history_bone_move">ボーンの点を移動</string>
+	<string name="history_bone_scale">ボーンの点を拡縮</string>
+	<string name="history_bone_rotate">ボーンの点を回転</string>
+	<string name="history_bone_extrude">ボーンを押し出し</string>
+	<string name="history_bone_flip_names">ボーン名を左右反転</string>
+	<string name="history_bone_auto_name_sides">ボーン名に左右を自動設定</string>
 	<string name="history_lattice_subdivide">格子を細分化</string>
-	<string name="history_deformer_create">ワープデフォーマを作成</string>
+	<string name="history_deformer_add_warp">ワープデフォーマを追加</string>
+	<string name="history_deformer_add_bone">ボーンを追加</string>
 	<string name="history_pose_move">ポーズ：格子の点を移動</string>
 	<string name="history_pose_scale">ポーズ：格子の点を拡縮</string>
 	<string name="history_pose_rotate">ポーズ：格子の点を回転</string>
 	<string name="history_pose_slide">ポーズ：格子の点をスライド</string>
 	<string name="history_pose_to_shape">ポーズ：格子の点を形状に変形</string>
+	<string name="history_pose_bone_move">ポーズ：ボーンを移動</string>
+	<string name="history_pose_bone_scale">ポーズ：ボーンを拡縮</string>
+	<string name="history_pose_bone_rotate">ポーズ：ボーンを回転</string>
 	<string name="history_pose_clear_edits">ポーズの編集をクリア</string>
 	<string name="history_uv_move">UV を移動</string>
 	<string name="history_uv_scale">UV を拡縮</string>
@@ -485,6 +509,7 @@
 	<string name="history_object_scale">オブジェクトを拡縮</string>
 	<string name="history_object_rotate">オブジェクトを回転</string>
 	<string name="history_object_duplicate">オブジェクトを複製</string>
+	<string name="history_object_delete">オブジェクトを削除</string>
 	<string name="history_mesh_select">メッシュ要素を選択</string>
 	<string name="history_mesh_select_mode">選択モード変更</string>
 	<string name="history_part_delete">パーツを削除</string>
@@ -511,6 +536,7 @@
 	<string name="history_deformer_flip_y">上下反転を設定</string>
 	<string name="history_deformer_part">パーツを設定</string>
 	<string name="history_deformer_base_angle">基準角度を設定</string>
+	<string name="history_deformer_bone_length">ボーンの長さを設定</string>
 	<string name="history_deformer_quad_transform">バイリニアワープを切り替え</string>
 	<string name="history_document_canvas_size">キャンバスサイズを設定</string>
 	<string name="history_document_world_origin">ワールド原点を設定</string>
@@ -535,7 +561,7 @@
 	<string name="history_document_runtime_target">ランタイムターゲットを設定</string>
 
 	<string name="outliner_root">人形</string>
-	<string name="outliner_armature">アーマチュア</string>
+	<string name="outliner_deformers">デフォーマ</string>
 	<string name="outliner_filter_parts">パーツ</string>
 	<string name="outliner_filter_deformers">デフォーマ</string>
 	<string name="sources_reload">アートワークファイルを再読み込み</string>
@@ -609,6 +635,7 @@
 	<string name="status_bind_visibility">表示切替</string>
 	<string name="status_bind_grab">移動</string>
 	<string name="status_bind_scale">拡大縮小</string>
+	<string name="status_bind_extrude">押し出し</string>
 	<string name="status_bind_rotate">回転</string>
 	<string name="status_bind_insert_key">キー挿入</string>
 	<string name="status_bind_delete_key">キー削除</string>
@@ -618,6 +645,7 @@
 	<string name="status_mesh_edges">辺 %1$d/%2$d</string>
 	<string name="status_mesh_faces">面 %1$d/%2$d</string>
 	<string name="status_lattice_points">点 %1$d/%2$d</string>
+	<string name="status_bone_points">点 %1$d/%2$d</string>
 	<string name="status_lattice_lines">格子線 %1$d/%2$d</string>
 	<string name="status_lattice_cells">セル %1$d/%2$d</string>
 	<string name="status_verts">頂点: %1$d</string>
@@ -625,9 +653,14 @@
 	<string name="status_tris">三角形: %1$d</string>
 	<string name="status_tris_selected">三角形: %1$d/%2$d</string>
 
-	<string name="notice_transform_only_drawables">変形できるのはドローアブルとワープデフォーマのみです。パーツと回転デフォーマは未対応です。</string>
+	<string name="notice_transform_only_drawables">変形できるのはドローアブル、ワープデフォーマ、ボーンのみです。パーツは未対応です。</string>
 	<string name="notice_mode_pose_needs_deformer">ポーズモードにはデフォーマが必要です。</string>
-	<string name="notice_transform_deformed">メッシュの変形中は変形操作できません。先にパラメータをすべてリセットしてください。</string>
+	<string name="notice_pose_no_bone">ポーズするボーンを選択してください。</string>
+	<string name="notice_bone_angle_parameter_skipped">選択したボーンのうち%1$d個には角度パラメータを追加できませんでした。</string>
+	<string name="notice_bone_no_side_to_flip">選択したボーンの名前に、反転できる左右の指定がありません。</string>
+	<string name="notice_bone_sides_already_named">名前を変更したボーンはありません：すでに左右に合った名前か、中心線上にあります。</string>
+	<string name="notice_transform_deformed">パラメータがデフォルト値から動いている間は変形操作できません。先にパラメータをすべてリセットしてください。</string>
+	<string name="notice_transform_under_unkeyed_pose">キー未設定のポーズを持つデフォーマの下では変形操作できません。先にキーを挿入するか、ポーズの編集をクリアしてください。</string>
 	<string name="notice_unknown">この操作は実行できません。</string>
 
 	<string name="hud_along_x">X方向</string>
@@ -679,11 +712,19 @@
 	<string name="outliner_menu_select_hierarchy">階層を選択</string>
 
 	<string name="cmd_mesh_duplicate">複製</string>
+	<string name="cmd_mesh_extrude">押し出し</string>
 	<string name="cmd_mesh_merge">頂点をマージ</string>
 	<string name="cmd_mesh_generate_from_art">アートからメッシュを生成</string>
 	<string name="cmd_mesh_generate_quad">四角形メッシュを生成</string>
 	<string name="cmd_lattice_subdivide">格子を細分化</string>
-	<string name="cmd_deformer_create_warp">ワープデフォーマを作成</string>
+	<string name="cmd_deformer_add_warp">ワープデフォーマを追加</string>
+	<string name="cmd_deformer_add_bone">ボーンを追加</string>
+	<string name="cmd_object_add">追加</string>
+	<string name="cmd_bone_add_angle_parameter">角度パラメータを追加</string>
+	<string name="cmd_bone_flip_names">ボーン名を左右反転</string>
+	<string name="cmd_bone_flip_names_row">左右を反転</string>
+	<string name="cmd_bone_auto_name_sides">ボーン名に左右を自動設定</string>
+	<string name="cmd_bone_auto_name_sides_row">左右を自動設定</string>
 	<string name="cmd_mesh_merge_at_center">中心にマージ</string>
 	<string name="cmd_mesh_merge_at_first">最初の頂点にマージ</string>
 	<string name="cmd_mesh_merge_at_last">最後の頂点にマージ</string>
@@ -775,10 +816,12 @@
 	<string name="notice_uv_placement_off_page">配置がページの端を超えています。はみ出した部分は切り取られます。</string>
 	<string name="notice_uv_placement_pinned">選択したタイルはピン留めされています。トランスフォームするにはピン留めを解除してください。</string>
 	<string name="notice_edit_no_editable_geometry">編集できるものがありません。選択中のドローアブルはすべて親によって非表示です。</string>
-	<string name="notice_edit_rotation_not_editable">回転デフォーマはまだ編集できません。</string>
+	<string name="notice_edit_bone_has_no_pivot">このボーンには編集できる基準点がありません。</string>
+	<string name="notice_edit_bone_hidden_at_rest">このボーンはデフォルトのポーズで描画されないため、編集できません。</string>
+	<string name="notice_edit_bone_duplicate_needs_whole">ボーンを複製するには、ヘッドとテールの両方を選択してください。</string>
+	<string name="notice_edit_bone_children_moved">編集したボーンの配下にある %1$d 個のオブジェクトをその場に保てなかったため、それらのアートが動きました。</string>
 	<string name="notice_edit_warp_has_no_lattice">このワープデフォーマには編集できる格子がありません。</string>
 	<string name="notice_edit_warp_hidden_at_rest">このワープデフォーマはデフォルトのポーズで描画されないため、格子を編集できません。</string>
-	<string name="notice_edit_lattice_topology_fixed">格子の点は移動できますが、追加・マージ・連結はできません。代わりに行数と列数を変更してください。</string>
 	<string name="notice_edit_lattice_children_moved">変形した格子が、配下の %1$d 個のオブジェクトの位置で折り返す、または潰れているため、それらのアートが動きました。</string>
 	<string name="notice_lattice_resampled">格子を近似的に作り直したため、動きがわずかに変わる場合があります。確認して、必要なら調整してください。</string>
 	<string name="notice_lattice_resampled_children_moved">格子を近似的に作り直したため、動きがわずかに変わる場合があります。配下の %1$d 個のオブジェクトはその場に保てなかったため、それらのアートが動きました。</string>
@@ -821,7 +864,8 @@
 	<string name="overlay_section_objects">オブジェクト</string>
 	<string name="overlay_row_selection_tint">選択のハイライト</string>
 	<string name="overlay_row_dim_back_facing">裏面を薄く表示</string>
-	<string name="overlay_row_deformers">デフォーマ</string>
+	<string name="overlay_row_warps">ワープデフォーマ</string>
+	<string name="overlay_row_bones">ボーン</string>
 	<string name="overlay_row_cull_hidden">隠れた部分を省略</string>
 	<string name="overlay_wireframe_opacity">不透明度</string>
 	<string name="overlay_deformer_opacity">不透明度</string>
@@ -841,10 +885,11 @@
 	<string name="overlay_section_objects_description">選択中・アクティブなドローアブルの視覚的な補助。</string>
 	<string name="overlay_row_selection_tint_description">選択中・アクティブなドローアブルに色を重ねて、アート上で目立たせます。</string>
 	<string name="overlay_row_dim_back_facing_description">ワープデフォーマの格子の裏面を薄く表示して、見分けやすくします。</string>
-	<string name="overlay_row_deformers_description">選択中のものだけでなく、すべてのワープデフォーマの格子を表示して、どれでもビューポートで選択できるようにします。</string>
+	<string name="overlay_row_warps_description">選択中のものだけでなく、すべてのワープデフォーマの格子を表示して、どれでもビューポートで選択できるようにします。</string>
+	<string name="overlay_row_bones_description">選択中のものだけでなく、すべてのボーンを表示して、どれでもビューポートで選択できるようにします。</string>
 	<string name="overlay_row_cull_hidden_description">他のドローアブルに覆われたワイヤーフレームの部分を非表示にします。</string>
 	<string name="overlay_wireframe_opacity_description">ビューポートに描くワイヤーフレームの不透明度。</string>
-	<string name="overlay_deformer_opacity_description">ビューポートに描くワープデフォーマの格子の不透明度。</string>
+	<string name="overlay_deformer_opacity_description">ビューポートに描くワープデフォーマの格子とボーンの不透明度。</string>
 	<string name="overlay_section_lattice_description">ワープデフォーマの格子を編集するときの視覚的な補助。</string>
 	<string name="overlay_back_facing_opacity_description">薄く表示するワープデフォーマの格子の裏面の不透明度。0 では非表示になり、選択できません。</string>
 	<string name="cmd_mesh_proportional_connected">プロポーショナル編集の「接続のみ」を切り替え</string>
@@ -863,14 +908,17 @@
 	<string name="notice_depth_surface_sphere">面: 球面</string>
 	<string name="notice_reparent_place_not_kept">%1$s を新しい親に移動しましたが、位置を保てませんでした。新しいデフォーマでは、その位置を変換できませんでした。</string>
 	<string name="notice_reparent_places_not_kept">%1$d 個のオブジェクトを新しい親に移動しましたが、位置を保てませんでした。新しいデフォーマでは、それらの位置を変換できませんでした。</string>
+	<string name="notice_parent_held_back">選択した %1$d 個のデフォーマをスキップしました。新しい親がその内側にあるため、その下には移動できません。</string>
 	<string name="notice_relation_copy_skipped">選択した %1$d 個のオブジェクトをスキップしました。このリレーションを設定できません。</string>
 
 	<string name="pie_title_pivot">ピボットポイント</string>
 	<string name="pie_title_snap">スナップ</string>
 	<string name="pie_title_uv_snap">UV スナップ</string>
 	<string name="pie_title_merge">マージ</string>
+	<string name="pie_title_add">追加</string>
 	<string name="pie_title_insert_key">キー挿入</string>
 	<string name="pie_insert_key_lattice">格子</string>
+	<string name="pie_insert_key_bone">ボーン</string>
 	<string name="pie_insert_key_opacity">不透明度</string>
 	<string name="pie_insert_key_colors">カラー</string>
 	<string name="pie_insert_key_all">すべて</string>
@@ -883,7 +931,8 @@
 	<string name="cmd_view_overlay_cursor">2Dカーソルの表示切り替え</string>
 	<string name="cmd_view_overlay_info">一般情報の表示切り替え</string>
 	<string name="cmd_view_overlay_selection_tint">選択のハイライトの表示切り替え</string>
-	<string name="cmd_view_overlay_deformers">デフォーマの表示切り替え</string>
+	<string name="cmd_view_overlay_warps">ワープデフォーマの表示切り替え</string>
+	<string name="cmd_view_overlay_bones">ボーンの表示切り替え</string>
 	<string name="cmd_view_overlay_wireframe">ワイヤーフレームの表示切り替え</string>
 	<string name="cmd_view_overlay_wireframe_culling">ワイヤーフレームの隠れた部分の省略を切り替え</string>
 	<string name="cmd_view_overlay_dim_back_facing">格子の裏面を薄く表示するかを切り替え</string>
@@ -962,7 +1011,7 @@
 	<string name="runtime_feature_blend_shape_parameters">ブレンドシェイプパラメータ</string>
 	<string name="runtime_feature_multiply_color">乗算色</string>
 	<string name="runtime_feature_screen_color">スクリーン色</string>
-	<string name="runtime_feature_extended_blend_shapes">ブレンドシェイプ（パーツ・回転デフォーマ・グルー）</string>
+	<string name="runtime_feature_extended_blend_shapes">ブレンドシェイプ（パーツ・ボーン・グルー）</string>
 	<string name="runtime_feature_motion_sync">モーションシンク</string>
 	<string name="runtime_feature_extended_blend_modes">ブレンドモード</string>
 	<string name="runtime_feature_part_composite">パーツ合成（オフスクリーン描画）</string>
@@ -989,6 +1038,11 @@
 	<string name="properties_field_invert_mask">マスクを反転</string>
 	<string name="properties_field_flip_x">左右反転</string>
 	<string name="properties_field_flip_y">上下反転</string>
+	<string name="properties_field_head_x">ヘッド X</string>
+	<string name="properties_field_head_z">ヘッド Z</string>
+	<string name="properties_field_tail_x">テール X</string>
+	<string name="properties_field_tail_z">テール Z</string>
+	<string name="properties_field_length">長さ</string>
 	<string name="properties_field_base_angle">基準角度</string>
 	<string name="properties_field_angle">角度</string>
 	<string name="properties_field_scale">スケール</string>
@@ -1050,6 +1104,9 @@
 	<string name="lattice_options_rows">行数</string>
 	<string name="rehome_options_keep_in_place">その場に保つ</string>
 	<string name="create_warp_options_margin">余白</string>
+	<string name="create_bone_options_head_at">ヘッドの位置</string>
+	<string name="create_bone_options_parameter">パラメータを追加</string>
+	<string name="create_bone_head_at_selection_center">選択の中心</string>
 	<string name="lattice_options_columns">列数</string>
 	<string name="lattice_options_row_splits">行の分割</string>
 	<string name="lattice_options_column_splits">列の分割</string>
@@ -1102,7 +1159,7 @@
 	<string name="properties_field_position_z_description">ビューポートで見えているドローアブルの垂直方向の中心（ワールド軸から上が正）。すべてのパラメータが初期値のときだけ編集できます。</string>
 	<string name="properties_field_size_x_description">ビューポートで見えているドローアブルの幅。変更すると中心を基準に拡大縮小します。すべてのパラメータが初期値のときだけ編集できます。</string>
 	<string name="properties_field_size_z_description">ビューポートで見えているドローアブルの高さ。変更すると中心を基準に拡大縮小します。すべてのパラメータが初期値のときだけ編集できます。</string>
-	<string name="properties_field_base_angle_description">デフォーマの基準の回転（度）。各キーフォームが設定する角度は、この値に加算されます。</string>
+	<string name="properties_field_base_angle_description">ボーンの基準の回転（度）。各キーフォームが設定する角度は、この値に加算されます。</string>
 	<string name="properties_part_position_x_description">パーツの内容全体の、ビューポートで見えている水平方向の中心（ワールド軸からの距離）。現在は読み取り専用です。</string>
 	<string name="properties_part_position_z_description">パーツの内容全体の、ビューポートで見えている垂直方向の中心（ワールド軸から上が正）。現在は読み取り専用です。</string>
 	<string name="properties_part_size_x_description">パーツの内容全体の、ビューポートで見えている幅。現在は読み取り専用です。</string>
@@ -1111,10 +1168,13 @@
 	<string name="properties_warp_position_z_description">ビューポートでの格子の垂直方向の中心（ワールド軸から上が正）。編集するとデフォーマとそのアートが移動します。オブジェクトモードのデフォルトのポーズで使用できます。</string>
 	<string name="properties_warp_size_x_description">ビューポートでの格子の幅。編集すると、格子の中心を基準にデフォーマとそのアートが拡大縮小されます。オブジェクトモードのデフォルトのポーズで使用できます。</string>
 	<string name="properties_warp_size_z_description">ビューポートでの格子の高さ。編集すると、格子の中心を基準にデフォーマとそのアートが拡大縮小されます。オブジェクトモードのデフォルトのポーズで使用できます。</string>
-	<string name="properties_rotation_pivot_x_description">デフォーマのピボットの、ビューポートで見えている水平方向の位置（ワールド軸からの距離）。現在は読み取り専用です。</string>
-	<string name="properties_rotation_pivot_z_description">デフォーマのピボットの、ビューポートで見えている垂直方向の位置（ワールド軸から上が正）。現在は読み取り専用です。</string>
-	<string name="properties_field_angle_description">現在のポーズでのデフォーマの角度（度）。基準角度に、キーフォームとブレンドシェイプによる加算分を足した値です。現在は読み取り専用です。</string>
-	<string name="properties_field_scale_description">現在のポーズでのデフォーマのスケール（キーフォームとブレンドシェイプによる値）。現在は読み取り専用です。</string>
+	<string name="properties_bone_head_x_description">ボーンのヘッド（回転の中心）の、ビューポートで見えている水平方向の位置（ワールド軸からの距離）。</string>
+	<string name="properties_bone_head_z_description">ボーンのヘッドの、ビューポートで見えている垂直方向の位置（ワールド軸から上が正）。</string>
+	<string name="properties_bone_tail_x_description">ボーンのテール（もう一方の端）の、ビューポートで見えている水平方向の位置（ワールド軸からの距離）。</string>
+	<string name="properties_bone_tail_z_description">ボーンのテールの、ビューポートで見えている垂直方向の位置（ワールド軸から上が正）。</string>
+	<string name="properties_bone_length_description">ヘッドからテールまでのボーンの長さ（スケール適用前）。</string>
+	<string name="properties_field_angle_description">現在のポーズでのボーンの角度（度）。基準角度に、キーフォームとブレンドシェイプによる加算分を足した値です。</string>
+	<string name="properties_field_scale_description">現在のポーズでのボーンのスケール（キーフォームとブレンドシェイプによる値）。</string>
 	<string name="properties_part_ref_description">この項目が属するパーツ。クリアすると、どのパーツにも属さなくなります。</string>
 	<string name="properties_parent_deformer_description">この項目が付いているデフォーマ。そのデフォーマが動いたり、曲がったり、回転したりすると、この項目も追従します。</string>
 	<string name="properties_field_pinned_description">アトラスページ上のこのアートの位置を固定します。「UV エディター」エリアで手動で動かすことはできず、「ピン留めしたタイルを維持」がオフでない限り、再パックでもその場に残ります。</string>
@@ -1131,8 +1191,8 @@
 	<string name="properties_field_multiply_color_deformer_description">このデフォーマが動かすすべてのものの色に、この色を乗算します。白では変化しません。</string>
 	<string name="properties_field_screen_color_deformer_description">このデフォーマが動かすすべてのものに、この色をスクリーン合成します。黒では変化しません。</string>
 	<string name="properties_field_quad_transform_description">格子の各セルを、2つの三角形からなる扇形としてではなく、4つの角の間でなめらかに変形します。</string>
-	<string name="properties_field_flip_x_description">このデフォーマが動かすすべてのものを、ピボットを中心に左右反転します。</string>
-	<string name="properties_field_flip_y_description">このデフォーマが動かすすべてのものを、ピボットを中心に上下反転します。</string>
+	<string name="properties_field_flip_x_description">このボーンが動かすすべてのものを、ヘッドを中心に左右反転します。</string>
+	<string name="properties_field_flip_y_description">このボーンが動かすすべてのものを、ヘッドを中心に上下反転します。</string>
 	<string name="properties_field_sketch_description">このパーツを、ラフなど参考用のガイドパーツにします。エディターには表示されますが、ガイドパーツのエクスポートを選ばない限り、MOC3 のエクスポートではこのパーツと中身がすべて除かれます。</string>
 	<string name="properties_field_draw_order_part_description">パーツ全体の重なり順（0〜1000）。値が大きいほど手前に描画されます。グループモードが「グループ化」か「分離」のときだけ使われます。</string>
 	<string name="properties_field_group_mode_description">パーツの中身を人形の他の部分とどう重ねるか。「パススルー」は各ドローアブルをそれぞれの描画順で、「グループ化」はパーツ全体をパーツの描画順で重ね、「分離」はさらに独自の不透明度・合成・色・マスクを持つ1枚のレイヤーとして描画します。</string>
@@ -1189,6 +1249,8 @@
 	<string name="create_warp_options_columns_description">新しいワープの横方向のセル数。</string>
 	<string name="create_warp_options_margin_description">選択範囲と新しいワープの端との間の余白。選択範囲の長い辺に対する割合です。</string>
 	<string name="create_warp_options_quad_description">新しいワープの各セルを2つの三角形としてではなく、4つの角の間でなめらかに変形するかどうか。</string>
+	<string name="create_bone_options_head_at_description">新しいボーンを置く位置。ドローアブルの中心、または2Dカーソルの位置です。</string>
+	<string name="create_bone_options_parameter_description">ボーン用のパラメータを追加し、-45〜45のキーをあらかじめ設定します。</string>
 	<string name="rehome_options_keep_in_place_description">項目を、キーのある動きも含めて、新しい親の下でも同じ見た目に保ちます。オフにすると値はそのままになり、新しい親と一緒に動きます。</string>
 	<string name="lattice_options_columns_description">格子の新しい横方向のセル数。</string>
 	<string name="lattice_options_row_splits_description">各行のセルを縦方向にいくつに分割するか。</string>
@@ -1407,6 +1469,8 @@
 	<string name="settings_colors_group_edge">辺</string>
 	<string name="settings_colors_group_face">面</string>
 	<string name="settings_colors_deformers">デフォーマ</string>
+	<string name="settings_colors_group_lattice">格子</string>
+	<string name="settings_colors_group_bone">ボーン</string>
 	<!-- 役割の行。頂点・辺・面のサブパネルとデフォーマのカードで共通なので、説明はどのグループにも当てはまる書き方にする。 -->
 	<string name="settings_colors_role_idle">通常</string>
 	<string name="settings_colors_role_idle_description">選択されていないときの色。</string>
@@ -1415,9 +1479,9 @@
 	<string name="settings_colors_role_active">アクティブ</string>
 	<string name="settings_colors_role_active_description">アクティブな選択の色（最後に選択したもの）。</string>
 	<string name="settings_colors_role_unkeyed">キー未設定</string>
-	<string name="settings_colors_role_unkeyed_description">ポーズを付けたが、まだキーを設定していない格子の色。</string>
+	<string name="settings_colors_role_unkeyed_description">ポーズを付けたが、まだキーを設定していない格子やボーンの色。</string>
 	<string name="settings_colors_role_hovered">ホバー中</string>
-	<string name="settings_colors_role_hovered_description">ホバー中の格子の色。</string>
+	<string name="settings_colors_role_hovered_description">ホバー中の格子やボーンの色。</string>
 	<!-- リレーション選択（スポイト）：クリックで取得する対象を示すカーソル脇のバッジ。 -->
 	<string name="pick_hover_drawable">ドローアブル: %1$s</string>
 	<string name="pick_hover_part">パーツ: %1$s</string>
@@ -1433,7 +1497,7 @@
 	<string name="keyform_sheet_no_tracks">このパラメータにはまだ何もキーされていません。</string>
 	<string name="owner_kind_drawable">ドローアブル</string>
 	<string name="owner_kind_warp_deformer">ワープデフォーマ</string>
-	<string name="owner_kind_rotation_deformer">回転デフォーマ</string>
+	<string name="owner_kind_rotation_deformer">ボーン</string>
 	<string name="owner_kind_part">パーツ</string>
 	<string name="owner_kind_glue">グルー</string>
 	<string name="track_geometry">ジオメトリ</string>
@@ -1456,6 +1520,7 @@
 	<string name="cmd_keyform_insert_opacity">不透明度のキーを挿入</string>
 	<string name="cmd_keyform_insert_colors">カラーのキーを挿入</string>
 	<string name="cmd_keyform_insert_all">すべてのキーを挿入</string>
+	<string name="cmd_keyform_insert_bone">ボーンのキーを挿入</string>
 	<string name="cmd_keyform_clear_pose_edits">ポーズの編集をクリア</string>
 	<string name="notice_keyform_no_target">キーを挿入するには、キー可能なプロパティを指してください。</string>
 	<string name="notice_keyform_no_parameter">キーを打つパラメータを選択してください。</string>

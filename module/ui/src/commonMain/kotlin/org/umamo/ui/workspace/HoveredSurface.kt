@@ -10,6 +10,12 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 
 /**
+ * The shell's hovered-surface tracker, or null outside an editor shell (previews, tests).  Every leaf
+ * stamps it; the shell's command tables resolve it at dispatch through CommandRouting.
+ */
+internal val LocalHoveredSurfaceTracker = staticCompositionLocalOf<HoveredSurfaceTracker?> { null }
+
+/**
  * The editor surface the pointer last touched: an opaque workspace-leaf area id plus the space kind
  * hosting it.  The single answer to "which area does the pointer mean", for every space alike - the UV
  * editor does not participate in the GPU service and a panel participates in nothing, yet all of them
@@ -191,9 +197,3 @@ internal fun Modifier.stampsHoveredSurface(tracker: HoveredSurfaceTracker?, area
 		}
 	}
 }
-
-/**
- * The shell's hovered-surface tracker, or null outside an editor shell (previews, tests).  Every leaf
- * stamps it; the shell's command tables resolve it at dispatch through CommandRouting.
- */
-internal val LocalHoveredSurfaceTracker = staticCompositionLocalOf<HoveredSurfaceTracker?> { null }

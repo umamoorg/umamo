@@ -239,14 +239,14 @@ class OutlinerRecompositionTest {
 		}
 
 	/**
-	 * A deformer's eye flipped runs its row and the two rows over it, the Armature and the root, which hold it, and
+	 * A deformer's eye flipped runs its row and the two rows over it, the Deformers row and the root, which hold it, and
 	 * neither the deformer nested in it nor any row beside it.
 	 */
 	@Test
 	fun aDeformersEyeRunsItsRowAndTheRowsOverIt() =
 		counting { counter ->
 			val harness = mountOutliner()
-			clickAt(slotPoint(harness.text.expand, harness.text.outlinerArmature))
+			clickAt(slotPoint(harness.text.expand, harness.text.outlinerDeformers))
 			clickAt(slotPoint(harness.text.expand, OutlinerNames.ROOT_WARP))
 			assertTrue(outlinerShows(OutlinerNames.NECK), "the nested deformer's row must really be shown")
 			counter.reset()
@@ -254,7 +254,7 @@ class OutlinerRecompositionTest {
 			runOnIdle { harness.session.toggleVisibility(SelectionTarget.Deformer(OutlinerIds.rootWarp)) }
 			waitForIdle()
 
-			assertEquals(3, counter.runsOf("OutlinerRowView"), "the toggled row, the Armature, and the root")
+			assertEquals(3, counter.runsOf("OutlinerRowView"), "the toggled row, the Deformers row, and the root")
 			assertEquals(3, counter.runsOf("OutlinerRowBody"))
 		}
 

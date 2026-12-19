@@ -7,16 +7,16 @@ import org.umamo.render.PuppetTextures
 import org.umamo.render.ViewportCamera
 import org.umamo.render.pick.PickCandidate
 import org.umamo.render.pick.centroidsOf
-import org.umamo.render.pick.latticeCenters
-import org.umamo.render.pick.latticeHitsAt
+import org.umamo.render.pick.deformerCenters
+import org.umamo.render.pick.deformerHitsAt
 import org.umamo.render.pick.pickAllDrawables
 import org.umamo.render.pick.pickDrawable
 import org.umamo.render.pick.screenToWorldX
 import org.umamo.render.pick.screenToWorldZ
-import org.umamo.render.puppet.LatticeOverlay
+import org.umamo.render.puppet.DeformerOverlay
 import org.umamo.render.puppet.PuppetRenderer
-import org.umamo.render.puppet.latticeShapesDrawnIn
-import org.umamo.render.puppet.latticesDrawnIn
+import org.umamo.render.puppet.deformerShapesDrawnIn
+import org.umamo.render.puppet.deformersDrawnIn
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
@@ -190,23 +190,23 @@ internal class ViewportPicker(
 	}
 
 	/**
-	 * The warps whose lattice a frame drawing with [overlays] shows under the cursor, best first, over the same
-	 * lattice points the renderer draws ([PuppetRenderer.latticeWorldPoints]) in the shapes it draws them
-	 * ([latticeShapesDrawnIn]): a slim lattice by its corners and outer edges, any other by its whole grid.
+	 * The deformers a frame drawing with [overlays] shows under the cursor, best first, over the same points the
+	 * renderer draws ([PuppetRenderer.deformerWorldPoints]) in the shapes it draws them ([deformerShapesDrawnIn]): a
+	 * slim lattice by its corners and outer edges, any other lattice by its whole grid, a bone by its kite.
 	 *
-	 * @param LatticeOverlay? overlay The lattices the renderer holds, or null.
-	 * @param FrameOverlays overlays The area's frame options, which decide which lattices it draws.
+	 * @param DeformerOverlay? overlay The deformers the renderer holds, or null.
+	 * @param FrameOverlays overlays The area's frame options, which decide which deformers it draws.
 	 * @param ViewportCamera camera The area's camera.
 	 * @param Int width The area's width in pixels.
 	 * @param Int height The area's height in pixels.
 	 * @param Float cursorXpx The cursor x in viewport pixels.
 	 * @param Float cursorYpx The cursor y in viewport pixels.
-	 * @param Float pointRadiusPx How near a control point must be.
-	 * @param Float lineRadiusPx How near a grid line must be.
-	 * @return List<DeformerId> The hit warps, best first.
+	 * @param Float pointRadiusPx How near a dotted point must be.
+	 * @param Float lineRadiusPx How near a line must be.
+	 * @return List<DeformerId> The hit deformers, best first.
 	 */
-	fun latticePicksAt(
-		overlay: LatticeOverlay?,
+	fun deformerPicksAt(
+		overlay: DeformerOverlay?,
 		overlays: FrameOverlays,
 		camera: ViewportCamera,
 		width: Int,
@@ -216,28 +216,28 @@ internal class ViewportPicker(
 		pointRadiusPx: Float,
 		lineRadiusPx: Float,
 	): List<DeformerId> {
-		val drawn = latticeShapesDrawnIn(overlay, renderer.latticeWorldPoints(), overlays)
+		val drawn = deformerShapesDrawnIn(overlay, renderer.deformerWorldPoints(), overlays)
 
-		return latticeHitsAt(drawn, cursorXpx, cursorYpx, pointRadiusPx, lineRadiusPx, camera, width, height)
+		return deformerHitsAt(drawn, cursorXpx, cursorYpx, pointRadiusPx, lineRadiusPx, camera, width, height)
 	}
 
 	/**
-	 * The world-space center of each lattice a frame drawing with [overlays] shows, for box and circle select.
+	 * The world-space center of each deformer a frame drawing with [overlays] shows, for box and circle select.
 	 *
-	 * @param LatticeOverlay? overlay The lattices the renderer holds, or null.
+	 * @param DeformerOverlay? overlay The deformers the renderer holds, or null.
 	 * @param FrameOverlays overlays The area's frame options.
-	 * @return Map<DeformerId, FloatArray> The [x, y] world center per drawn warp, in model order.
+	 * @return Map<DeformerId, FloatArray> The [x, y] world center per drawn deformer, in model order.
 	 */
-	fun latticeWorldCenters(overlay: LatticeOverlay?, overlays: FrameOverlays): Map<DeformerId, FloatArray> =
-		latticeCenters(latticesDrawnIn(overlay, renderer.latticeWorldPoints(), overlays))
+	fun deformerWorldCenters(overlay: DeformerOverlay?, overlays: FrameOverlays): Map<DeformerId, FloatArray> =
+		deformerCenters(deformersDrawnIn(overlay, renderer.deformerWorldPoints(), overlays))
 
 	/**
-	 * The world-space extent of the given warps' lattices at the current pose.
+	 * The world-space extent of the given deformers' lattices and bones at the current pose.
 	 *
-	 * @param Set<DeformerId> ids The warps.
+	 * @param Set<DeformerId> ids The deformers.
 	 * @return ContentBounds? The extent, or null when none of them is drawn at this pose.
 	 */
-	fun latticeWorldExtent(ids: Set<DeformerId>): ContentBounds? = renderer.latticeWorldExtent(ids)
+	fun deformerWorldExtent(ids: Set<DeformerId>): ContentBounds? = renderer.deformerWorldExtent(ids)
 
 	/**
 	 * A small preview of a drawable's art for the overlap-picker popup, delegated to the shared thumbnailer

@@ -8,6 +8,12 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 /**
+ * The most recent log lines kept in memory.  A whole session's diagnostics fit comfortably; the log is
+ * low-traffic (startup, GL init, file-IO outcomes), so this is generous headroom, not a tight ring.
+ */
+private const val MAX_LOG_ENTRIES = 2000
+
+/**
  * The severity of a logged line.  The stdout transport prints every level identically; the in-app console
  * colors Warn and Error distinctly, and a file sink tags each line with it.
  */
@@ -174,9 +180,3 @@ object UmamoLog {
 		mutableEntries.value = emptyList()
 	}
 }
-
-/**
- * The most recent log lines kept in memory.  A whole session's diagnostics fit comfortably; the log is
- * low-traffic (startup, GL init, file-IO outcomes), so this is generous headroom, not a tight ring.
- */
-private const val MAX_LOG_ENTRIES = 2000

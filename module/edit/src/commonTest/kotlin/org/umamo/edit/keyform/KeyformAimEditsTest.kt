@@ -2,9 +2,9 @@ package org.umamo.edit.keyform
 
 import org.umamo.edit.EditorSession
 import org.umamo.edit.KeyformAim
-import org.umamo.edit.ParameterChange
 import org.umamo.edit.ParameterSelection
 import org.umamo.edit.TrackKeyRef
+import org.umamo.edit.change.ParameterChange
 import org.umamo.edit.parameter.setParameterLink
 import org.umamo.runtime.keyform.axisIndexOf
 import org.umamo.runtime.model.BlendMode

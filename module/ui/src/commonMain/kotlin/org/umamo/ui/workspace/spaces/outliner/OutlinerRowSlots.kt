@@ -120,7 +120,7 @@ internal fun OutlinerIconSlot(icon: OutlinerIcon, dimmed: Boolean) {
 				if (dimmed) colors.outlinerObjectTintDimmed else colors.outlinerObjectTint
 			}
 
-			OutlinerIcon.Armature, OutlinerIcon.WarpDeformer, OutlinerIcon.RotationDeformer -> {
+			OutlinerIcon.Deformers, OutlinerIcon.WarpDeformer, OutlinerIcon.Bone -> {
 				if (dimmed) colors.outlinerDeformTintDimmed else colors.outlinerDeformTint
 			}
 		}
@@ -128,11 +128,11 @@ internal fun OutlinerIconSlot(icon: OutlinerIcon, dimmed: Boolean) {
 		Canvas(modifier = Modifier.size(20.dp)) {
 			when (icon) {
 				OutlinerIcon.PuppetRoot -> drawIcon(LocalUmamoIcons.puppetRoot, tint)
-				OutlinerIcon.Armature -> drawIcon(LocalUmamoIcons.armature, tint)
+				OutlinerIcon.Deformers -> drawIcon(LocalUmamoIcons.deformers, tint)
 				OutlinerIcon.Part -> drawIcon(LocalUmamoIcons.part, tint)
 				OutlinerIcon.Drawable -> drawIcon(LocalUmamoIcons.mesh, tint)
 				OutlinerIcon.WarpDeformer -> drawIcon(LocalUmamoIcons.warpDeformer, tint)
-				OutlinerIcon.RotationDeformer -> drawIcon(LocalUmamoIcons.rotationDeformer, tint)
+				OutlinerIcon.Bone -> drawIcon(LocalUmamoIcons.bone, tint)
 			}
 		}
 	}

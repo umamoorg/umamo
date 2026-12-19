@@ -16,6 +16,13 @@ import org.umamo.ui.viewport.gizmo.GizmoMeshGeometry
 import org.umamo.ui.viewport.gizmo.elementsInBox
 
 /**
+ * The alpha threshold of the geometry tier.  The shared pickers reject a hit whose sampled alpha is
+ * strictly below the threshold, and a sampler never returns less than 0, so a zero threshold admits
+ * every texel and the pick becomes a pure mesh-containment test.
+ */
+private const val GEOMETRY_TIER_ALPHA_THRESHOLD = 0f
+
+/**
  * The static rest-pose front rank per drawable: its index in the back-to-front paint order the renderer
  * resolves, over the STATIC draw orders.  The UV editor is a rest-space authoring view, so island stacking
  * deliberately ignores any pose-blended draw-order channel.
@@ -56,13 +63,6 @@ internal fun pageAlphaSampler(page: DecodedImage?): (DrawableId, Float, Float) -
 		(page.rgba[(texelY * page.width + texelX) * 4 + 3].toInt() and 0xFF) / 255f
 	}
 }
-
-/**
- * The alpha threshold of the geometry tier.  The shared pickers reject a hit whose sampled alpha is
- * strictly below the threshold, and a sampler never returns less than 0, so a zero threshold admits
- * every texel and the pick becomes a pure mesh-containment test.
- */
-private const val GEOMETRY_TIER_ALPHA_THRESHOLD = 0f
 
 /**
  * The UV editor's island picker: the shared point pick (pickDrawable / pickAllDrawables) bound to

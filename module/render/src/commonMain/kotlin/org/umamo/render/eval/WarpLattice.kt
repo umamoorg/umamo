@@ -1,11 +1,11 @@
 package org.umamo.render.eval
 
 import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.LatticeDepth
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
-import org.umamo.runtime.model.WarpLatticeForm
 
 /**
  * A warp's lattice at one pose, in the three spaces an edit needs it in: its parent's space before blend
@@ -44,7 +44,7 @@ class WarpLattice internal constructor(
  * @param PuppetModel model The rig.
  * @param Map parameters Parameter id -> value (partial; the rest default).
  * @param DeformerId deformerId The warp.
- * @param Map latticeOverrides Pending lattices by warp, standing in for those warps' grid blends.
+ * @param DeformerFormOverrides formOverrides Pending forms by deformer, standing in for those deformers' grid blends.
  * @return WarpLattice? The lattice, or null when the model holds no warp by that id or the renderer would not
  *   draw it: unkeyed, out of its keyed range, or under an ancestor that is.
  */
@@ -52,8 +52,8 @@ fun warpLatticeAt(
 	model: PuppetModel,
 	parameters: Map<ParameterId, Float>,
 	deformerId: DeformerId,
-	latticeOverrides: Map<DeformerId, WarpLatticeForm> = emptyMap(),
-): WarpLattice? = WarpLatticeResolver(model, parameters, latticeOverrides, listOf(deformerId)).lattice(deformerId)
+	formOverrides: DeformerFormOverrides = DeformerFormOverrides.Empty,
+): WarpLattice? = WarpLatticeResolver(model, parameters, formOverrides, listOf(deformerId)).lattice(deformerId)
 
 /**
  * Resolves the lattices of many warps at one (model, pose), baking the deformer worlds once for all of them: the
@@ -63,13 +63,14 @@ fun warpLatticeAt(
  *
  * @param PuppetModel model The rig.
  * @param Map parameters Parameter id -> value (partial; the rest default).
- * @param Map latticeOverrides Pending lattices by warp, standing in for those warps' grid blends.
+ * @param DeformerFormOverrides formOverrides Pending forms by deformer, standing in for those deformers' grid blends:
+ *   the lattices of the warps asked about, and the lattices and pivots of their ancestors.
  * @param Collection<DeformerId>? warpIds The warps to bake for, or null for every deformer.
  */
 class WarpLatticeResolver(
 	private val model: PuppetModel,
 	parameters: Map<ParameterId, Float>,
-	private val latticeOverrides: Map<DeformerId, WarpLatticeForm> = emptyMap(),
+	private val formOverrides: DeformerFormOverrides = DeformerFormOverrides.Empty,
 	warpIds: Collection<DeformerId>? = null,
 ) {
 	private val pose = PoseParameters(model, parameters)
@@ -78,7 +79,7 @@ class WarpLatticeResolver(
 	// shared ancestor joins once, so the bake builds the union in about one pass.
 	private val worlds: Map<DeformerId, DeformerWorld> by lazy {
 		val deformers = warpIds?.flatMapTo(LinkedHashSet()) { warpId -> ancestorChain(model, warpId) }?.toList() ?: model.deformers
-		buildDeformerWorlds(deformers, pose.paramValue, pose.defaultValue, latticeOverrides = latticeOverrides)
+		buildDeformerWorlds(deformers, pose.paramValue, pose.defaultValue, formOverrides = formOverrides)
 	}
 
 	/**
@@ -91,7 +92,7 @@ class WarpLatticeResolver(
 	fun lattice(deformerId: DeformerId): WarpLattice? {
 		val warp = model.deformerById[deformerId] as? Deformer.Warp ?: return null
 
-		return latticeOf(warp, pose, worlds, latticeOverrides)
+		return latticeOf(warp, pose, worlds, formOverrides)
 	}
 }
 
@@ -101,17 +102,17 @@ class WarpLatticeResolver(
  * @param Deformer.Warp warp The warp.
  * @param PoseParameters pose The pose's lookups.
  * @param Map worlds The baked deformer worlds.
- * @param Map latticeOverrides The pending lattices the bake used.
+ * @param DeformerFormOverrides formOverrides The pending forms the bake used.
  * @return WarpLattice? The lattice, or null when the bake did not build the warp (it is not drawn).
  */
 private fun latticeOf(
 	warp: Deformer.Warp,
 	pose: PoseParameters,
 	worlds: Map<DeformerId, DeformerWorld>,
-	latticeOverrides: Map<DeformerId, WarpLatticeForm>,
+	formOverrides: DeformerFormOverrides,
 ): WarpLattice? {
 	val warpWorld = worlds[warp.id] as? WarpWorld ?: return null
-	val gridForm = warpGridForm(warp, pose.paramValue, latticeOverrides[warp.id]) ?: return null
+	val gridForm = warpGridForm(warp, pose.paramValue, formOverrides.lattices[warp.id]) ?: return null
 	val gridLocal = gridForm.controlPoints
 	val local = gridLocal.copyOf()
 	addWarpBlendDeltas(warp, pose.paramValue, pose.defaultValue, local)

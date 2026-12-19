@@ -28,7 +28,7 @@ class UmaPuppetShapeTest {
 	private val mesh = UmaMesh(canvasPositions = positions, localPositions = positions, uvs = positions.copyOf(), indices = intArrayOf(0, 1, 2))
 	private val axis = UmaAxis("P0", listOf(0f, 1f))
 	private val warp = UmaDeformer("W", UmaDeformerKind.Warp, "W", rows = 1, columns = 1, isQuadTransform = true)
-	private val rotation = UmaDeformer("R", UmaDeformerKind.Rotation, "R", baseAngle = 0f)
+	private val rotation = UmaDeformer("R", UmaDeformerKind.Rotation, "R", baseAngle = 0f, length = 10f)
 
 	/**
 	 * Asserts that [puppet] breaks a shape rule the problem names at [where], and that a save refuses it.
@@ -93,8 +93,12 @@ class UmaPuppetShapeTest {
 		assertRefused(UmaPuppet(deformers = listOf(UmaDeformer("W", UmaDeformerKind.Warp, "W", columns = 2, isQuadTransform = true))), "deformers[W] is a warp without rows")
 		assertRefused(UmaPuppet(deformers = listOf(UmaDeformer("W", UmaDeformerKind.Warp, "W", rows = 2, columns = 2))), "deformers[W] is a warp without isQuadTransform")
 		assertRefused(UmaPuppet(deformers = listOf(warp.copy(baseAngle = 1f))), "deformers[W] is a warp but carries rotation fields")
+		assertRefused(UmaPuppet(deformers = listOf(warp.copy(length = 1f))), "deformers[W] is a warp but carries rotation fields")
 		assertRefused(UmaPuppet(deformers = listOf(warp.copy(rows = -1))), "deformers[W] has a negative lattice size")
 		assertRefused(UmaPuppet(deformers = listOf(UmaDeformer("R", UmaDeformerKind.Rotation, "R"))), "deformers[R] is a rotation without baseAngle")
+		assertRefused(UmaPuppet(deformers = listOf(rotation.copy(length = null))), "deformers[R] is a rotation without length")
+		assertRefused(UmaPuppet(deformers = listOf(rotation.copy(length = -1f))), "deformers[R] has a length of -1.0")
+		assertRefused(UmaPuppet(deformers = listOf(rotation.copy(length = Float.NaN))), "deformers[R] has a length of NaN")
 		assertRefused(UmaPuppet(deformers = listOf(rotation.copy(rows = 2))), "deformers[R] is a rotation but carries warp fields")
 		assertRefused(withDrawable(UmaDrawable("D", "D", multiplyColor = listOf(1f, 1f))), "drawables[D].multiplyColor")
 		assertRefused(UmaPuppet(parts = listOf(UmaPart("P", "P", composite = UmaPartComposite(screenColor = listOf(0f))))), "parts[P].composite.screenColor")

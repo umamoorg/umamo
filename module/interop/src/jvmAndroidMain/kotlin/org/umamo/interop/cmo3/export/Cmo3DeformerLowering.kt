@@ -19,8 +19,8 @@ import org.umamo.runtime.model.PartId
 
 /**
  * The field pass for deformers: each changed deformer's name, lock, parent deformer, part, base
- * angle, and quad transform, with its geometry, channels, and blend shapes handed to the keyform
- * lowering.
+ * angle, bone length, and quad transform, with its geometry, channels, and blend shapes handed to the
+ * keyform lowering.
  */
 internal class Cmo3DeformerLowering(
 	context: Cmo3ExportContext,
@@ -116,6 +116,19 @@ internal class Cmo3DeformerLowering(
 									// CMO3: CRotationDeformerSource field baseAngle - the static editor reference angle.
 									rotationSource.baseAngle = (editedDeformer as Deformer.Rotation).baseAngle
 									editor.ensureChildSlot(rotationSource, "CRotationDeformerSource", "baseAngle")
+								}
+							}
+
+							DeformerField.LENGTH -> {
+								val rotationSource = source as? CRotationDeformerSource
+
+								if (rotationSource == null) {
+									notices.unsupported(ExportEntityCategory.Deformer, diff.id.raw, ExportNoticeReason.DeformerEditNeedsRotationSource)
+								} else {
+									// CMO3: CRotationDeformerSource field handleLengthOnCanvas - the handle the editor
+									// draws from the pivot along the deformer's angle, which is the bone's length.
+									rotationSource.handleLengthOnCanvas = (editedDeformer as Deformer.Rotation).length
+									editor.ensureChildSlot(rotationSource, "CRotationDeformerSource", "handleLengthOnCanvas", "circleRadiusOnCanvas")
 								}
 							}
 

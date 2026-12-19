@@ -1,5 +1,6 @@
 package org.umamo.ui.workspace.spaces.outliner
 
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -18,9 +20,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
+import kotlinx.coroutines.flow.first
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.ui.kit.VerticalScrollbarOverlay
@@ -66,13 +70,13 @@ import org.umamo.ui.workspace.spaces.zebraFill
  */
 
 /**
- * The outliner space: the unified Blender-style tree of the rig, a single puppet root holding the Armature
+ * The outliner space: the unified Blender-style tree of the rig, a single puppet root holding the Deformers
  * deformer hierarchy followed by the parts, each part listing its drawables and sub-parts.
  *
- * A selection made elsewhere (a viewport pick) reveals its row - ancestors expand and the list scrolls to
- * it - but a click inside the outliner never scrolls the list.  Clearing the search reveals the active
- * selection the same way, so a row picked out of the results is not stranded behind a branch that closes
- * again.
+ * A selection made elsewhere (a viewport pick, an undo) reveals its row - ancestors expand and the list
+ * scrolls only as far as shows the row whole - but a click inside the outliner never scrolls the list.
+ * Clearing the search reveals the active selection the same way, so a row picked out of the results is not
+ * stranded behind a branch that closes again.
  *
  * This composable is the wiring: it derives the tree and its visible rows, holds the list, the rename
  * state, and the drag state, runs the two reveal effects, and hands each row to [OutlinerRowView].
@@ -110,7 +114,7 @@ fun OutlinerSpace(scope: AreaScope, modifier: Modifier = Modifier) {
 	// falling through to the shell's clear-selection branch.
 	dragController.parkCancelOnSeam()
 	val labels = outlinerLabels()
-	val tree = remember(puppet, labels.root, labels.armature) { buildOutlinerTree(puppet, labels.root, labels.armature) }
+	val tree = remember(puppet, labels.root, labels.deformers) { buildOutlinerTree(puppet, labels.root, labels.deformers) }
 	// Search / filter state shared with the area-header controls (outlinerHeaderControls) through the
 	// hosting AreaScope - the header slot is a sibling subtree, so a body-local remember cannot reach it.
 	val viewState = scope.spaceState(OUTLINER_VIEW_STATE_KEY) { OutlinerViewState() }
@@ -161,9 +165,9 @@ fun OutlinerSpace(scope: AreaScope, modifier: Modifier = Modifier) {
 	val thumbnails = LocalDrawableThumbnails.current
 	val hoverPreview = rememberRowHoverPreviewState<SelectionTarget>()
 
-	// Reveal-on-select: a selection from elsewhere (a viewport pick) opens the target's ancestors and
-	// scrolls to it; a selection made by clicking inside the outliner suppresses the scroll so the list
-	// does not jump under the user's cursor.
+	// Reveal-on-select: a selection from elsewhere (a viewport pick, an undo) opens the target's ancestors
+	// and brings its row into view; a selection made by clicking inside the outliner suppresses the scroll
+	// so the list does not jump under the user's cursor.
 	LaunchedEffect(selection.active) {
 		if (revealStandDown.claims(selection.active)) {
 			return@LaunchedEffect
@@ -328,9 +332,42 @@ private suspend fun revealOutlinerTarget(
 ) {
 	val path = pathTo(filteredTree, target) ?: return
 	path.dropLast(1).forEach { ancestorId -> viewState.open(ancestorId) }
-	val index = flattenOutliner(filteredTree, isOpen).indexOfFirst { row -> row.node.id == path.last() }
+	val rows = flattenOutliner(filteredTree, isOpen)
+	val index = rows.indexOfFirst { row -> row.node.id == path.last() }
 
-	if (index >= 0) {
+	if (index < 0) {
+		return
+	}
+
+	// Where the row sits is known only from a layout of the rows as they are now.  The last one can be older:
+	// an ancestor opened above inserts rows, and an undo changes the rows in the same frame as the selection.
+	val layout = snapshotFlow { listState.layoutInfo }.first { info -> info.totalItemsCount == rows.size }
+	scrollRowIntoView(listState, layout, index, path.last())
+}
+
+/**
+ * Scroll a row into view, but only if it is actually out of view.
+ *
+ * @param LazyListState listState The list to scroll.
+ * @param LazyListLayoutInfo layout The list's layout of the rows it shows now.
+ * @param Int index The row's index in the list.
+ * @param String rowId The row's node id, which is its key in the list.
+ */
+private suspend fun scrollRowIntoView(listState: LazyListState, layout: LazyListLayoutInfo, index: Int, rowId: String) {
+	val placed = layout.visibleItemsInfo.firstOrNull { item -> item.key == rowId }
+
+	if (placed == null) {
 		listState.animateScrollToItem(index)
+
+		return
+	}
+
+	val hiddenAbove = layout.viewportStartOffset - placed.offset
+	val hiddenBelow = placed.offset + placed.size - layout.viewportEndOffset
+
+	if (hiddenAbove > 0) {
+		listState.animateScrollBy(-hiddenAbove.toFloat())
+	} else if (hiddenBelow > 0) {
+		listState.animateScrollBy(hiddenBelow.toFloat())
 	}
 }

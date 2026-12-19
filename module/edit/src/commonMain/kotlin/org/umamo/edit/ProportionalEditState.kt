@@ -16,6 +16,9 @@ const val MAX_PROPORTIONAL_RADIUS_WORLD: Float = 100_000f
  */
 const val PROPORTIONAL_RADIUS_STEP_FACTOR: Float = 1.1f
 
+/** The proportional configuration a session starts with: the smooth falloff at the default radius. */
+val DEFAULT_PROPORTIONAL_EDIT_STATE: ProportionalEditState = ProportionalEditState(ProportionalFalloff.Smooth, DEFAULT_PROPORTIONAL_RADIUS_WORLD)
+
 /**
  * [radiusWorld] clamped into the allowed proportional radius range - the one clamp every write of the
  * radius goes through (a mid-gesture scroll, the operation strip's write-back, and a saved document's
@@ -58,6 +61,3 @@ data class ProportionalEditState(
 	val radiusWorld: Float,
 	val connectedOnly: Boolean = false,
 )
-
-/** The proportional configuration a session starts with: the smooth falloff at the default radius. */
-val DEFAULT_PROPORTIONAL_EDIT_STATE: ProportionalEditState = ProportionalEditState(ProportionalFalloff.Smooth, DEFAULT_PROPORTIONAL_RADIUS_WORLD)

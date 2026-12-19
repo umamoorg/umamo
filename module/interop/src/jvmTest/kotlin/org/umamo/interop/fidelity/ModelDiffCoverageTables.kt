@@ -197,6 +197,7 @@ internal object ModelDiffCoverageTables {
 		coverageOf(Deformer.Rotation::class.java, CoverageFixture.rotationRoute) {
 			deformerEntries()
 			compared("baseAngle", DeformerField.BASE_ANGLE) { copy(baseAngle = baseAngle + 15f) }
+			compared("length", DeformerField.LENGTH) { copy(length = length + 10f) }
 			compared("geometryGrid", DeformerField.GEOMETRY) { copy(geometryGrid = null) }
 			compared("opacity", DeformerField.STATICS) { copy(opacity = 0.5f) }
 			compared("multiplyColor", DeformerField.STATICS) { copy(multiplyColor = ColorRgb(0.5f, 1f, 1f)) }

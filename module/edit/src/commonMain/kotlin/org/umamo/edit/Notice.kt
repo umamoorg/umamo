@@ -1,5 +1,7 @@
 package org.umamo.edit
 
+import org.umamo.edit.change.Change
+
 /**
  * Where the shell surfaces a [Notice]: the status-bar slot, or a transient label next to the pointer
  * (Blender's near-cursor "can't do this because" style, for feedback about a blocked viewport gesture).

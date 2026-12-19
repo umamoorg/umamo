@@ -8,6 +8,7 @@ import org.umamo.runtime.eval.scalarOrNull
 import org.umamo.runtime.model.ChannelValue
 import org.umamo.runtime.model.ColorRgb
 import org.umamo.runtime.model.DEFAULT_DRAW_ORDER
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.FormChannel
@@ -18,7 +19,15 @@ import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RenderGroup
-import org.umamo.runtime.model.WarpLatticeForm
+
+/**
+ * The corner set of an entity with no keyform grid: one full-weight corner into a cell map that holds
+ * nothing, so every blend contributes zero and the entity evaluates at its rest state.
+ *
+ * Shared rather than rebuilt per drawable per frame, and deliberately NOT an empty list - an empty corner
+ * set would make the weights sum to zero, which is a different thing entirely.
+ */
+private val REST_CORNERS: List<WeightedCell> = listOf(WeightedCell(0, 1f))
 
 /**
  * Backend-neutral per-pose deform inputs for one drawable - the cheap output of [preparePose]: which
@@ -39,15 +48,6 @@ internal class DrawableDeformInputs(
 	val screenColor: ColorRgb = ColorRgb.ScreenIdentity,
 	val blend: MeshBlendState? = null,
 )
-
-/**
- * The corner set of an entity with no keyform grid: one full-weight corner into a cell map that holds
- * nothing, so every blend contributes zero and the entity evaluates at its rest state.
- *
- * Shared rather than rebuilt per drawable per frame, and deliberately NOT an empty list - an empty corner
- * set would make the weights sum to zero, which is a different thing entirely.
- */
-private val REST_CORNERS: List<WeightedCell> = listOf(WeightedCell(0, 1f))
 
 /** A glue affecter with its pose-blended weld [intensity] already resolved, so the apply pass is param-free. */
 internal class GlueInputs(
@@ -91,15 +91,15 @@ internal class PoseDeformInputs(
  * @param Map         parameters Parameter id → value (partial; the rest default).
  * @param Map         channelOverrides Pending unkeyed channel edits, which win over the stored value - how
  *   a value the user typed but has not keyed shows in the viewport without entering the document.
- * @param Map         latticeOverrides Pending lattices by warp, each standing in for that warp's grid blend -
- *   how a lattice posed but not yet keyed shows in the viewport without entering the document.
+ * @param DeformerFormOverrides formOverrides Pending forms by deformer, each standing in for that deformer's grid
+ *   blend - how a lattice or a bone posed but not yet keyed shows in the viewport without entering the document.
  * @return PoseDeformInputs The backend-neutral per-pose inputs.
  */
 internal fun preparePose(
 	model: PuppetModel,
 	parameters: Map<ParameterId, Float>,
 	channelOverrides: Map<KeyableTarget, ChannelValue> = emptyMap(),
-	latticeOverrides: Map<DeformerId, WarpLatticeForm> = emptyMap(),
+	formOverrides: DeformerFormOverrides = DeformerFormOverrides.Empty,
 ): PoseDeformInputs {
 	val pose = PoseParameters(model, parameters)
 	val paramValue = pose.paramValue
@@ -108,7 +108,7 @@ internal fun preparePose(
 	// constructing its KeyableTarget key - the per-frame path otherwise allocated a handful of key
 	// objects per entity purely to probe an empty map.
 	val overrides = channelOverrides.takeIf { pending -> pending.isNotEmpty() }
-	val deformerWorlds = buildDeformerWorlds(model.deformers, paramValue, defaultValue, channelOverrides, latticeOverrides)
+	val deformerWorlds = buildDeformerWorlds(model.deformers, paramValue, defaultValue, channelOverrides, formOverrides)
 	val drawables = ArrayList<DrawableDeformInputs>(model.drawables.size)
 
 	for (drawable in model.drawables) {

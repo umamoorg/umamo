@@ -1,6 +1,7 @@
 package org.umamo.render.eval
 
 import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.KeyformAxis
 import org.umamo.runtime.model.KeyformCell
@@ -73,7 +74,7 @@ class WarpLatticeDepthTest {
 		val model = model()
 		val halfway = assertNotNull(warpLatticeAt(model, emptyMap(), warpId))
 		val pending = WarpLatticeForm(square, LatticeDepth.PerPoint(floatArrayOf(7f, 7f, 7f, 7f)))
-		val overridden = assertNotNull(warpLatticeAt(model, emptyMap(), warpId, mapOf(warpId to pending)))
+		val overridden = assertNotNull(warpLatticeAt(model, emptyMap(), warpId, DeformerFormOverrides(lattices = mapOf(warpId to pending))))
 
 		assertContentEquals(floatArrayOf(0f, 5f, 10f, 15f), assertIs<LatticeDepth.PerPoint>(halfway.gridDepth).values)
 		assertSame(LatticeDepth.Flat, assertNotNull(warpLatticeAt(model, mapOf(angle to -1f), warpId)).gridDepth)

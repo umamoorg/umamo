@@ -2,6 +2,8 @@ package org.umamo.ui.workspace.commands
 
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
+import org.umamo.edit.Selection
+import org.umamo.edit.SelectionTarget
 import org.umamo.ui.action.defaultKeymap
 import org.umamo.ui.resources.Res
 import org.umamo.ui.resources.status_bind_edit_mode
@@ -11,6 +13,8 @@ import org.umamo.ui.resources.status_bind_rotate
 import org.umamo.ui.resources.status_bind_scale
 import org.umamo.ui.resources.status_bind_visibility
 import org.umamo.ui.resources.status_select_mode
+import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_TURN
+import org.umamo.ui.viewport.viewport2d.latticeRigModelWithBoneChain
 import org.umamo.ui.workspace.SpaceKind
 import org.umamo.ui.workspace.statusbar.STATUS_HINT_LIMIT
 import org.umamo.ui.workspace.statusbar.everyStatusHintFor
@@ -65,6 +69,8 @@ class StatusHintTableTest {
 		val outsideEditMode = SuggestedIn(noDocument = false, objectMode = true, editMode = false, poseMode = true)
 		val inPoseModeOnly = SuggestedIn(noDocument = false, objectMode = false, editMode = false, poseMode = true)
 		val withADocument = SuggestedIn(noDocument = false, objectMode = true, editMode = true, poseMode = true)
+		// The fixture's Edit session is over a mesh; theExtrudeHintShowsOverBones pins the session it is suggested in.
+		val overBonesAlone = SuggestedIn(noDocument = false, objectMode = false, editMode = false, poseMode = false)
 		val expected =
 			mapOf(
 				"mode.toggleEdit" to outsideEditMode,
@@ -72,6 +78,7 @@ class StatusHintTableTest {
 				"mesh.grab" to withADocument,
 				"mesh.scale" to withADocument,
 				"mesh.rotate" to withADocument,
+				"mesh.extrude" to overBonesAlone,
 				"mesh.selectMode.vertex" to inElementModes,
 				"mesh.selectMode.edge" to inElementModes,
 				"mesh.selectMode.face" to inElementModes,
@@ -95,6 +102,18 @@ class StatusHintTableTest {
 			}
 
 		assertEquals(expected, actual)
+	}
+
+	/** Extrude is suggested in an Edit session over bones, the one place it applies. */
+	@Test
+	fun theExtrudeHintShowsOverBones() {
+		val turn = SelectionTarget.Deformer(LATTICE_RIG_TURN)
+		val session = EditorSession(latticeRigModelWithBoneChain())
+		session.setSelection(Selection(setOf(turn), turn))
+		session.setMode(EditorMode.Edit)
+		assertTrue(session.meshSelection.value.editsBones, "precondition: the session edits a bone")
+
+		assertEquals(true, suggestedById(session)["mesh.extrude"])
 	}
 
 	/**

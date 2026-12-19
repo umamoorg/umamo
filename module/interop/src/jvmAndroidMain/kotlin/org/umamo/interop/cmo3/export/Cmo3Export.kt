@@ -70,12 +70,13 @@ object Cmo3Export {
 	/** Every field of a synthesized part. */
 	private val ALL_PART_FIELDS = PartField.entries.toSet()
 
-	/** Every warp field except KIND (fixed at synthesis) and the rotation-only BASE_ANGLE. */
+	/** Every warp field except KIND (fixed at synthesis) and the rotation-only BASE_ANGLE and LENGTH. */
 	private val ALL_WARP_FIELDS =
 		buildSet {
 			addAll(DeformerField.entries.toSet())
 			remove(DeformerField.KIND)
 			remove(DeformerField.BASE_ANGLE)
+			remove(DeformerField.LENGTH)
 		}
 
 	/** Every rotation field except KIND (fixed at synthesis) and the warp-only lattice pair and depth. */

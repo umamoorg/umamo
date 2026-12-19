@@ -51,7 +51,7 @@ import org.umamo.ui.workspace.spaces.parameters.panelFixtureModel
  * The rig, as the outliner lists it with only the root open:
  *
  *   Puppet
- *     Armature             Root Warp (a warp deformer) holding Neck (a rotation deformer)
+ *     Deformers            Root Warp (a warp deformer) holding Neck (a bone)
  *     Head (a part)        Eye (a drawable), then Hair (a part) holding Bang (a drawable)
  *     Loose (a drawable)   a root-level mesh sitting between two parts
  *     Limbs (a part)       Chest (a drawable, hidden) and Hand (a drawable, unselectable)
@@ -61,6 +61,21 @@ import org.umamo.ui.workspace.spaces.parameters.panelFixtureModel
  * chevron, eye, or pointer) is the node carrying that slot's accessible name whose vertical center falls
  * in the row's band.  Every point is in the panel body's pixels, as the shared gestures expect.
  */
+
+/** The padding RowThumbnailPreview's card puts around its content. */
+private val PREVIEW_CARD_PADDING: Dp = 6.dp
+
+/** The edge of the square art in RowThumbnailPreview's card. */
+private val PREVIEW_CARD_ART: Dp = 120.dp
+
+/** The gap between the art and the name in RowThumbnailPreview's card. */
+private val PREVIEW_CARD_ART_GAP: Dp = 4.dp
+
+/** How much longer than the long-press timeout a press is held, so the timeout has surely elapsed. */
+private const val LONG_PRESS_MARGIN_MILLIS = 100L
+
+/** The side of the stub art, in pixels. */
+private const val STUB_ART_SIZE = 4
 
 /** The ids of the outliner rig's parts, drawables, and deformers. */
 internal object OutlinerIds {
@@ -92,7 +107,8 @@ internal object OutlinerNames {
 
 /** The stable node ids of the rig's branches, which is how a test reads a fold. */
 internal object OutlinerRowKeys {
-	const val ARMATURE = "armature"
+	const val DEFORMERS = "deformers"
+	const val ROOT_WARP = "deformer:root_warp"
 	const val HEAD = "part:head"
 	const val HAIR = "part:hair"
 	const val LIMBS = "part:limbs"
@@ -387,18 +403,3 @@ internal object StubThumbnails : DrawableThumbnailProvider {
 
 	override fun partThumbnailFor(id: PartId): ImageBitmap = art
 }
-
-/** The padding RowThumbnailPreview's card puts around its content. */
-private val PREVIEW_CARD_PADDING: Dp = 6.dp
-
-/** The edge of the square art in RowThumbnailPreview's card. */
-private val PREVIEW_CARD_ART: Dp = 120.dp
-
-/** The gap between the art and the name in RowThumbnailPreview's card. */
-private val PREVIEW_CARD_ART_GAP: Dp = 4.dp
-
-/** How much longer than the long-press timeout a press is held, so the timeout has surely elapsed. */
-private const val LONG_PRESS_MARGIN_MILLIS = 100L
-
-/** The side of the stub art, in pixels. */
-private const val STUB_ART_SIZE = 4

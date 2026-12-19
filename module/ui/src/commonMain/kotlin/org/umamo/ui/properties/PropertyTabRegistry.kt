@@ -8,6 +8,17 @@ import org.umamo.ui.resources.properties_tab_object
 import org.umamo.ui.theme.LocalUmamoIcons
 
 /**
+ * The active [PropertyTabRegistry] for the composition.  `static` - the registry is stable for the shell's
+ * lifetime; the Properties space reads `LocalPropertyTabRegistry.current` to build its tab strip and search
+ * index.  The shell provides `defaultPropertyTabRegistry().withOverrides(...)`, so a vendor extension adds
+ * or replaces tabs without touching core (mirrors [org.umamo.ui.workspace.LocalSpaceRegistry]).
+ */
+val LocalPropertyTabRegistry =
+	staticCompositionLocalOf<PropertyTabRegistry> {
+		error("LocalPropertyTabRegistry not provided — wrap the shell in a PropertyTabRegistry provider")
+	}
+
+/**
  * The resolver from a [PropertyContext] to the tabs the Properties panel shows - the small registry that
  * mirrors [org.umamo.ui.workspace.SpaceRegistry] one level down.  Iterating a list (rather than a hardcoded
  * switch) is what makes the tab set the extension point: the icon strip and the header search index both
@@ -82,14 +93,3 @@ fun defaultPropertyTabRegistry(): PropertyTabRegistry =
 			),
 		),
 	)
-
-/**
- * The active [PropertyTabRegistry] for the composition.  `static` - the registry is stable for the shell's
- * lifetime; the Properties space reads `LocalPropertyTabRegistry.current` to build its tab strip and search
- * index.  The shell provides `defaultPropertyTabRegistry().withOverrides(...)`, so a vendor extension adds
- * or replaces tabs without touching core (mirrors [org.umamo.ui.workspace.LocalSpaceRegistry]).
- */
-val LocalPropertyTabRegistry =
-	staticCompositionLocalOf<PropertyTabRegistry> {
-		error("LocalPropertyTabRegistry not provided — wrap the shell in a PropertyTabRegistry provider")
-	}

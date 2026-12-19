@@ -30,6 +30,8 @@ internal const val SKIPPED_UPDATE_VERSION_KEY = "app.skippedUpdateVersion"
 /** How long the check at launch waits after an answer before asking GitHub again: once a day. */
 internal const val UPDATE_CHECK_INTERVAL_MILLIS = 24L * 60 * 60 * 1000
 
+private val releaseJson = Json { ignoreUnknownKeys = true }
+
 /**
  * One HTTP GET, performed by the host: the update check's only contact with the network, so everything else about
  * it - the answer's reading, the comparison, what the rigger is shown - is shared and tested without one.  The
@@ -170,8 +172,6 @@ private class LatestReleaseJson(
 	val draft: Boolean = false,
 	val prerelease: Boolean = false,
 )
-
-private val releaseJson = Json { ignoreUnknownKeys = true }
 
 /**
  * The request headers: GitHub's JSON media type and API version, and the User-Agent GitHub requires, naming the app

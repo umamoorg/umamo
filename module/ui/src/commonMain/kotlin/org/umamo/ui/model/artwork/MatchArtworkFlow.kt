@@ -4,13 +4,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.umamo.edit.AdjustableOperation
-import org.umamo.edit.DocumentChange
 import org.umamo.edit.NoticePlacement
 import org.umamo.edit.OperatorParameter
 import org.umamo.edit.ParameterUnit
 import org.umamo.edit.atlas.commitArtworkMatched
 import org.umamo.edit.atlas.commitArtworkReplaced
 import org.umamo.edit.atlas.withArtworkReloaded
+import org.umamo.edit.change.DocumentChange
 import org.umamo.edit.floatValue
 import org.umamo.format.art.LayerRaster
 import org.umamo.format.art.SourceArt

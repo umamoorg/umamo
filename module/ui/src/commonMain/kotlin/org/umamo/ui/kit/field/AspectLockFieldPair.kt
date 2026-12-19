@@ -35,6 +35,9 @@ private val ASPECT_LOCK_GUTTER = 24.dp
  * unmounts.  While one field is scrubbed the pair holds the values the scrub implies, so the locked partner
  * follows it whether or not the caller previews the scrub anywhere else.
  *
+ * A [uniform] pair is one number shown along both axes: its lock shows on and cannot be released, and an edit of
+ * either field gives the other the same value.
+ *
  * @param String firstLabel The first field's localized label.
  * @param String firstDescription What the first field measures, as its label's tooltip.
  * @param Float firstValue The first field's value.
@@ -46,6 +49,7 @@ private val ASPECT_LOCK_GUTTER = 24.dp
  * @param Float step The chevron increment and scrub sensitivity of both fields.
  * @param String? unitSuffix The unit after both numbers, or null with none.
  * @param Boolean enabled Whether the fields and the lock accept input; disabled, they only show the values.
+ * @param Boolean uniform Whether the two fields are one number, always equal, with the lock held on.
  * @param Function onCommit Called with the new (first, second) values: a typed value, a chevron step, or a
  *   scrub's release.  The field not edited passes its value through, or its locked partner value.
  * @param Function? onPreview Called with the (first, second) values on each frame of a scrub, or null when
@@ -66,11 +70,13 @@ fun AspectLockFieldPair(
 	step: Float = 1f,
 	unitSuffix: String? = null,
 	enabled: Boolean = true,
+	uniform: Boolean = false,
 	onCommit: (Float, Float) -> Unit,
 	onPreview: ((Float, Float) -> Unit)? = null,
 	onScrubCancel: (() -> Unit)? = null,
 ) {
-	var locked by remember { mutableStateOf(false) }
+	var lockToggled by remember { mutableStateOf(false) }
+	val locked = uniform || lockToggled
 	// The values of the scrub in flight, or null with none.  Keyed on enabled: a field disabled mid-scrub drops
 	// its draft without committing, and the values it implied go with it.
 	var scrubbedPair by remember(enabled) { mutableStateOf<FieldPairValues?>(null) }
@@ -79,10 +85,10 @@ fun AspectLockFieldPair(
 	// mid-scrub, so every frame of one scales against the same ratio.  The preview and the commit both resolve
 	// through these, so the release lands exactly the values the last frame showed.
 	val pairForFirst: (Float) -> FieldPairValues = { newFirst ->
-		FieldPairValues(newFirst, aspectLockedPartner(newFirst, firstValue, secondValue, locked, range))
+		FieldPairValues(newFirst, if (uniform) newFirst else aspectLockedPartner(newFirst, firstValue, secondValue, locked, range))
 	}
 	val pairForSecond: (Float) -> FieldPairValues = { newSecond ->
-		FieldPairValues(aspectLockedPartner(newSecond, secondValue, firstValue, locked, range), newSecond)
+		FieldPairValues(if (uniform) newSecond else aspectLockedPartner(newSecond, secondValue, firstValue, locked, range), newSecond)
 	}
 	val previewPair: (FieldPairValues) -> Unit = { pair ->
 		scrubbedPair = pair
@@ -146,10 +152,10 @@ fun AspectLockFieldPair(
 		IconButton(
 			icon = if (locked) icons.linked else icons.unlinked,
 			contentDescription = stringResource(Res.string.common_lock_aspect_ratio),
-			onClick = { locked = !locked },
+			onClick = { lockToggled = !lockToggled },
 			modifier = Modifier.align(Alignment.CenterEnd),
 			active = locked,
-			enabled = enabled,
+			enabled = enabled && !uniform,
 			appearance = IconButtonAppearance.Filled(LocalUmamoShapes.current.small),
 		)
 	}

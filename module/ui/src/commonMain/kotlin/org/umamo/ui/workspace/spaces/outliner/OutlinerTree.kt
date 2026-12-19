@@ -12,17 +12,20 @@ import org.umamo.runtime.model.PuppetModel
 /** The stable node id of the synthetic puppet root - the one row open by default in the outliner. */
 internal const val OUTLINER_ROOT_ID = "root"
 
+/** The stable node id of the synthetic Deformers row, which holds every warp and bone (UMA § 7.3 `expanded`). */
+internal const val OUTLINER_DEFORMERS_ID = "deformers"
+
 /**
  * The icon a row carries, drawn as themed vector art from the shared UmamoIcons set inside a reserved
  * fixed-width slot (see OutlinerIconSlot).  The two synthetic roots mirror Blender's armature object /
- * armature data icons.
+ * armature data icons, and a bone's row draws Blender's bone icon.
  */
 internal enum class OutlinerIcon {
 	/** The puppet root (Blender's orange armature-object icon). */
 	PuppetRoot,
 
 	/** The deformer-hierarchy group node (Blender's green armature-data icon). */
-	Armature,
+	Deformers,
 
 	/** An organizational part / folder. */
 	Part,
@@ -33,14 +36,14 @@ internal enum class OutlinerIcon {
 	/** A warp (FFD lattice) deformer. */
 	WarpDeformer,
 
-	/** A rotation (pivot) deformer. */
-	RotationDeformer,
+	/** A bone: a rotation (pivot) deformer. */
+	Bone,
 }
 
 /**
  * One node in the unified outliner tree, the Blender-style single tree of the rig: a part, a drawable, a
- * deformer, or one of the two synthetic grouping rows (the puppet root and the Armature deformer-hierarchy
- * node).  Synthetic rows carry a null [target] - they only expand / collapse, they do not select.
+ * deformer, or one of the two synthetic grouping rows (the puppet root and the Deformers row that holds the
+ * deformer hierarchy).  Synthetic rows carry a null [target] - they only expand / collapse, they do not select.
  *
  * Immutable: a node is built once with its tree and never changed after, its children included.  The
  * annotation is that promise made to Compose, which then compares a node by value, so a row handed a
@@ -66,18 +69,18 @@ internal data class OutlinerNode(
 )
 
 /**
- * Builds the unified outliner tree from a puppet: one root holding the Armature deformer hierarchy
+ * Builds the unified outliner tree from a puppet: one root holding the Deformers hierarchy
  * followed by the top-level org tree, each part listing its drawables and sub-parts in their org-tree
  * order.  Cross-links (which deformer deforms a drawable, which part owns a deformer) are deliberately
  * absent - they belong in the Properties panel, not duplicated into the tree.
  *
  * @param PuppetModel puppet The rig to walk.
  * @param String rootLabel The localized label for the puppet root row.
- * @param String armatureLabel The localized label for the deformer-hierarchy row.
+ * @param String deformersLabel The localized label for the deformer-hierarchy row.
  * @return OutlinerNode The root node of the unified tree.
  */
-internal fun buildOutlinerTree(puppet: PuppetModel, rootLabel: String = "Armature", armatureLabel: String = "Armature"): OutlinerNode {
-	val armature = buildArmatureNode(puppet, armatureLabel)
+internal fun buildOutlinerTree(puppet: PuppetModel, rootLabel: String = "Puppet", deformersLabel: String = "Deformers"): OutlinerNode {
+	val deformers = buildDeformersNode(puppet, deformersLabel)
 
 	val partsById = puppet.parts.associateBy { part -> part.id }
 	val drawablesById = puppet.drawables.associateBy { drawable -> drawable.id }
@@ -137,7 +140,7 @@ internal fun buildOutlinerTree(puppet: PuppetModel, rootLabel: String = "Armatur
 		icon = OutlinerIcon.PuppetRoot,
 		dimmed = false,
 		target = null,
-		children = listOf(armature) + childNodes(puppet.rootChildren),
+		children = listOf(deformers) + childNodes(puppet.rootChildren),
 	)
 }
 
@@ -151,7 +154,7 @@ internal fun buildOutlinerTree(puppet: PuppetModel, rootLabel: String = "Armatur
  * @param String query The case-insensitive name filter (blank = no name filter).
  * @param Boolean showParts Whether to keep part / folder rows (false hoists their drawables up).
  * @param Boolean showDrawables Whether to keep drawable rows.
- * @param Boolean showDeformers Whether to keep the Armature deformer hierarchy.
+ * @param Boolean showDeformers Whether to keep the Deformers hierarchy.
  * @return OutlinerNode The pruned root.
  */
 internal fun filterOutliner(root: OutlinerNode, query: String, showParts: Boolean, showDrawables: Boolean, showDeformers: Boolean): OutlinerNode {
@@ -194,7 +197,7 @@ internal fun outlinerRangeSelection(orderedTargets: List<SelectionTarget?>, curr
  * @return List the node (possibly hoisted away), as a list.
  */
 private fun kindFiltered(node: OutlinerNode, showParts: Boolean, showDrawables: Boolean, showDeformers: Boolean): List<OutlinerNode> {
-	val isDeformerKind = node.icon == OutlinerIcon.Armature || node.icon == OutlinerIcon.WarpDeformer || node.icon == OutlinerIcon.RotationDeformer
+	val isDeformerKind = node.icon == OutlinerIcon.Deformers || node.icon == OutlinerIcon.WarpDeformer || node.icon == OutlinerIcon.Bone
 
 	if (!showDeformers && isDeformerKind) {
 		return emptyList()
@@ -240,16 +243,16 @@ private fun queryPruned(node: OutlinerNode, query: String): OutlinerNode? {
 }
 
 /**
- * Builds the Armature node: every deformer nested by [Deformer.parent] (parentless deformers are the
+ * Builds the Deformers node: every deformer nested by [Deformer.parent] (parentless deformers are the
  * roots), preserving the model's list order among siblings.  Always present even when the rig has no
  * deformers, so the tree's structure is stable.  A [visited] guard tolerates a malformed cyclic parent
  * reference, mirroring the parts / parameter-tree walks in the importer.
  *
  * @param PuppetModel puppet The rig whose deformers populate the node.
- * @param String armatureLabel The localized label for the node.
- * @return OutlinerNode The Armature deformer-hierarchy node.
+ * @param String deformersLabel The localized label for the node.
+ * @return OutlinerNode The Deformers hierarchy node.
  */
-private fun buildArmatureNode(puppet: PuppetModel, armatureLabel: String): OutlinerNode {
+private fun buildDeformersNode(puppet: PuppetModel, deformersLabel: String): OutlinerNode {
 	val childrenByParent = puppet.deformers.groupBy { deformer -> deformer.parent }
 	val visited = HashSet<String>()
 
@@ -264,7 +267,7 @@ private fun buildArmatureNode(puppet: PuppetModel, armatureLabel: String): Outli
 		val icon =
 			when (deformer) {
 				is Deformer.Warp -> OutlinerIcon.WarpDeformer
-				is Deformer.Rotation -> OutlinerIcon.RotationDeformer
+				is Deformer.Rotation -> OutlinerIcon.Bone
 			}
 		val children =
 			if (visited.add(deformer.id.raw)) {
@@ -287,9 +290,9 @@ private fun buildArmatureNode(puppet: PuppetModel, armatureLabel: String): Outli
 	val roots = childrenByParent[null].orEmpty().map { deformer -> deformerNode(deformer) }
 
 	return OutlinerNode(
-		id = "armature",
-		label = armatureLabel,
-		icon = OutlinerIcon.Armature,
+		id = OUTLINER_DEFORMERS_ID,
+		label = deformersLabel,
+		icon = OutlinerIcon.Deformers,
 		dimmed = false,
 		target = null,
 		children = roots,

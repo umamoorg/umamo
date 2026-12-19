@@ -5,6 +5,9 @@ import androidx.compose.runtime.compositionLocalOf
 import org.umamo.edit.transform.UvEditFrame
 import org.umamo.ui.viewport.gizmo.GizmoMeshGeometry
 
+/** The UV editor area's surface, for the sidebar drawn over it; null everywhere else. */
+internal val LocalUvSidebarSurface = compositionLocalOf<UvSidebarSurface?> { null }
+
 /**
  * What a UV editor area hands the panels of the sidebar drawn over it: the shown surface and the editing state a
  * UV panel needs and the sidebar's context, which is the same for every surface, cannot carry.  The area provides
@@ -26,6 +29,3 @@ internal class UvSidebarSurface(
 	val placementSurface: UvPlacementSurface?,
 	val placementScene: UvPlacementSceneState,
 )
-
-/** The UV editor area's surface, for the sidebar drawn over it; null everywhere else. */
-internal val LocalUvSidebarSurface = compositionLocalOf<UvSidebarSurface?> { null }

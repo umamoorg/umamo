@@ -100,14 +100,23 @@ internal fun overlayCommands(areaOverlays: AreaOverlayHub, routing: CommandRouti
 		) {
 			hovered2DOverlays()?.let { state -> state.showSelectionTint = !state.showSelectionTint }
 		},
-		// The deformer lattices are the 2D viewport's alone, like the selection tint: a UV editor shows no deformer.
+		// The warp lattices and the bones are the 2D viewport's alone, like the selection tint: a UV editor shows no
+		// deformer.
 		Command(
-			"view.overlay.deformers",
-			title = Res.string.cmd_view_overlay_deformers,
+			"view.overlay.warps",
+			title = Res.string.cmd_view_overlay_warps,
 			availability = hasViewport,
 			spaces = SpaceScope.Viewport2D,
 		) {
-			hovered2DOverlays()?.let { state -> state.showDeformers = !state.showDeformers }
+			hovered2DOverlays()?.let { state -> state.showWarps = !state.showWarps }
+		},
+		Command(
+			"view.overlay.bones",
+			title = Res.string.cmd_view_overlay_bones,
+			availability = hasViewport,
+			spaces = SpaceScope.Viewport2D,
+		) {
+			hovered2DOverlays()?.let { state -> state.showBones = !state.showBones }
 		},
 		// The wireframe is the 2D viewport's alone, like the axes: a UV editor's islands are its click targets
 		// and it offers no row for it, so this too flips only a hovered 2D viewport's flag.

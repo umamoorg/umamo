@@ -21,6 +21,9 @@ import org.umamo.runtime.model.DrawableId
  * glue welds a vertex UID to the same UID between two meshes that share `nextPointUid`.
  */
 
+/** The suffix the Skinning command gives the part it creates for the segments. */
+private const val SKINNING_PART_SUFFIX = "_Skinning"
+
 /**
  * One art mesh as the CMO3 graph stores it, with the per-vertex UIDs the imported puppet drops.
  *
@@ -199,7 +202,7 @@ private fun graphMeshOf(source: CArtMeshSource): GraphMesh? {
 	val idStr = idStrOf(source.id) ?: return null
 	val uuid = uuidOf(source.guid) ?: return null
 	// CMO3: CArtMeshSource _extensions -> CEditableMeshExtension field editableMesh -> GEditableMesh2 fields
-	// pointUid and nextPointUid (docs/format/CMO3.md, the GEditableMesh2 list).
+	// pointUid and nextPointUid (docs/format/CMO3.md §6, GEditableMesh2 Encodings).
 	val editableMesh = editableMeshOf(source) ?: return null
 	val uids = editableMesh.pointUid as? IntArray ?: return null
 	// CMO3: CArtMeshSource fields positions, uvs (float-array, interleaved) and indices (int-array).
@@ -373,6 +376,3 @@ private fun chainOf(
 		skinningPartIdStr = skinningPartIdStr,
 	)
 }
-
-/** The suffix the Skinning command gives the part it creates for the segments. */
-private const val SKINNING_PART_SUFFIX = "_Skinning"

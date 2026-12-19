@@ -17,7 +17,7 @@ import kotlin.test.assertNull
  * Over a hand-built tree, so the cases read off the structure they assert:
  *
  *   root
- *     armature
+ *     deformers
  *       deformer:w
  *         deformer:r
  *     part:head
@@ -39,10 +39,10 @@ class OutlinerRowsTest {
 	private val eye = node("drawable:eye", "Eye", OutlinerIcon.Drawable, eyeTarget)
 	private val head = node("part:head", "Head", OutlinerIcon.Part, headTarget, listOf(eye, hair))
 	private val loose = node("drawable:loose", "Loose", OutlinerIcon.Drawable, looseTarget)
-	private val rotation = node("deformer:r", "R", OutlinerIcon.RotationDeformer, rotationTarget)
+	private val rotation = node("deformer:r", "R", OutlinerIcon.Bone, rotationTarget)
 	private val warp = node("deformer:w", "W", OutlinerIcon.WarpDeformer, SelectionTarget.Deformer(DeformerId("w")), listOf(rotation))
-	private val armature = node("armature", "Armature", OutlinerIcon.Armature, null, listOf(warp))
-	private val root = node(OUTLINER_ROOT_ID, "Puppet", OutlinerIcon.PuppetRoot, null, listOf(armature, head, loose))
+	private val deformersRow = node("deformers", "Deformers", OutlinerIcon.Deformers, null, listOf(warp))
+	private val root = node(OUTLINER_ROOT_ID, "Puppet", OutlinerIcon.PuppetRoot, null, listOf(deformersRow, head, loose))
 
 	private fun node(id: String, label: String, icon: OutlinerIcon, target: SelectionTarget?, children: List<OutlinerNode> = emptyList()) =
 		OutlinerNode(id, label, icon, dimmed = false, target, children)
@@ -51,12 +51,12 @@ class OutlinerRowsTest {
 	@Test
 	fun flattenListsOnlyOpenBranchesWithTheirDepths() {
 		val rootOnly = flattenOutliner(root) { id -> id == OUTLINER_ROOT_ID }
-		assertEquals(listOf(OUTLINER_ROOT_ID, "armature", "part:head", "drawable:loose"), rootOnly.map { row -> row.node.id })
+		assertEquals(listOf(OUTLINER_ROOT_ID, "deformers", "part:head", "drawable:loose"), rootOnly.map { row -> row.node.id })
 		assertEquals(listOf(0, 1, 1, 1), rootOnly.map { row -> row.depth })
 
 		val headOpen = flattenOutliner(root) { id -> id == OUTLINER_ROOT_ID || id == "part:head" }
 		assertEquals(
-			listOf(OUTLINER_ROOT_ID, "armature", "part:head", "drawable:eye", "part:hair", "drawable:loose"),
+			listOf(OUTLINER_ROOT_ID, "deformers", "part:head", "drawable:eye", "part:hair", "drawable:loose"),
 			headOpen.map { row -> row.node.id },
 		)
 		assertEquals(listOf(0, 1, 1, 2, 2, 1), headOpen.map { row -> row.depth })
@@ -75,7 +75,7 @@ class OutlinerRowsTest {
 	fun pathToFindsTheIdsFromTheRootToTheTarget() {
 		assertEquals(listOf(OUTLINER_ROOT_ID, "part:head", "part:hair", "drawable:bang"), pathTo(root, bangTarget))
 		assertEquals(listOf(OUTLINER_ROOT_ID, "drawable:loose"), pathTo(root, looseTarget))
-		assertEquals(listOf(OUTLINER_ROOT_ID, "armature", "deformer:w", "deformer:r"), pathTo(root, rotationTarget))
+		assertEquals(listOf(OUTLINER_ROOT_ID, "deformers", "deformer:w", "deformer:r"), pathTo(root, rotationTarget))
 	}
 
 	/** A target the tree does not hold has no path. */

@@ -283,10 +283,10 @@ class ObjectGizmoSelectionGestureTest {
 			val stepsBefore = session.historyView.value.steps.size
 
 			pressIn(LEFT_AREA, quadCentroid)
-			assertEquals(setOf(RIG_QUAD), session.previewSelection.value, "the stroke tints what it painted")
+			assertEquals(setOf(RIG_QUAD), session.previewSelection.value?.selectedDrawableIds(), "the stroke tints what it painted")
 			assertEquals(emptySet(), selectedIn(session), "and commits nothing yet")
 			moveIn(LEFT_AREA, listOf(otherCentroid))
-			assertEquals(setOf(RIG_QUAD, RIG_OTHER), session.previewSelection.value)
+			assertEquals(setOf(RIG_QUAD, RIG_OTHER), session.previewSelection.value?.selectedDrawableIds())
 			releaseIn(LEFT_AREA)
 
 			assertEquals(setOf(RIG_QUAD, RIG_OTHER), selectedIn(session))
@@ -450,7 +450,7 @@ class ObjectGizmoSelectionGestureTest {
 			session.beginCircleSelect(LEFT_AREA)
 			waitForIdle()
 			pressIn(LEFT_AREA, otherCentroid)
-			assertEquals(setOf(RIG_QUAD, RIG_OTHER), session.previewSelection.value)
+			assertEquals(setOf(RIG_QUAD, RIG_OTHER), session.previewSelection.value?.selectedDrawableIds())
 
 			session.setMode(EditorMode.Edit)
 			waitForIdle()
@@ -474,7 +474,7 @@ class ObjectGizmoSelectionGestureTest {
 
 			fixture.mountedAreas.value = setOf(LEFT_AREA)
 			waitForIdle()
-			assertEquals(setOf(RIG_QUAD), session.previewSelection.value, "the right area closing leaves the left's stroke")
+			assertEquals(setOf(RIG_QUAD), session.previewSelection.value?.selectedDrawableIds(), "the right area closing leaves the left's stroke")
 
 			fixture.mountedAreas.value = emptySet()
 			waitForIdle()
@@ -535,7 +535,7 @@ class ObjectGizmoSelectionGestureTest {
 			fixture.mountedAreas.value = setOf(LEFT_AREA, RIGHT_AREA)
 			waitForIdle()
 
-			assertEquals(setOf(RIG_QUAD), session.previewSelection.value)
+			assertEquals(setOf(RIG_QUAD), session.previewSelection.value?.selectedDrawableIds())
 			releaseIn(LEFT_AREA)
 			assertEquals(setOf(RIG_QUAD), selectedIn(session))
 		}

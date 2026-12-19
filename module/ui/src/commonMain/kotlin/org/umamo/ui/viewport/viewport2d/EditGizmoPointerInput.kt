@@ -22,7 +22,7 @@ import org.umamo.ui.viewport.gizmo.MeshPickController
  * @param EditModalTransform modalTransform The area's modal transform (its gesture state and commit side).
  * @param MarqueeSelectController<MeshSelection> marquee The area's box / circle machinery.
  * @param MeshPickController meshPick The area's element pick and box select.
- * @param LatticeHover latticeHover The area's lattice hover, which follows the idle pointer (Pose mode's idle lattices).
+ * @param DeformerHover deformerHover The area's deformer hover, which follows the idle pointer (what Alt+Q takes in Pose mode).
  * @param State<ViewportCamera> liveCamera The area camera.
  * @param State<IntSize> liveSize The area size in pixels.
  */
@@ -32,7 +32,7 @@ internal suspend fun PointerInputScope.editGizmoPointerLoop(
 	modalTransform: EditModalTransform,
 	marquee: MarqueeSelectController<MeshSelection>,
 	meshPick: MeshPickController,
-	latticeHover: LatticeHover,
+	deformerHover: DeformerHover,
 	liveCamera: State<ViewportCamera>,
 	liveSize: State<IntSize>,
 ) {
@@ -54,13 +54,11 @@ internal suspend fun PointerInputScope.editGizmoPointerLoop(
 				session.activeUvOperator.value != null
 			) {
 				meshPick.cancel()
-				latticeHover.clear()
+				deformerHover.clear()
 
 				continue
 			}
 
-			val operator = latchedOperator
-			val selectTool = latchedTool
 			val activeCamera = liveCamera.value
 			val size = liveSize.value
 
@@ -69,35 +67,35 @@ internal suspend fun PointerInputScope.editGizmoPointerLoop(
 			// in flight is abandoned rather than left to follow the pointer after Zoom Region disarms.
 			if (session.zoomRegionArmedArea.value == areaId) {
 				meshPick.cancel()
-				latticeHover.clear()
+				deformerHover.clear()
 
 				continue
 			}
 
 			// A transform or the circle tool armed mid-drag supersedes the box.
-			if (operator != null || selectTool is ActiveSelectTool.Circle) {
+			if (latchedOperator != null || latchedTool is ActiveSelectTool.Circle) {
 				meshPick.cancel()
-				latticeHover.clear()
+				deformerHover.clear()
 			}
 
-			if (operator != null) {
+			if (latchedOperator != null) {
 				// MODAL: the shared controller drives the transform over the captured shape and
 				// swallows every event (stale discard, virtual-pointer drive, cursor wrap,
 				// RMB-cancel / LMB-confirm, proportional-radius scroll via the target).
 				gesture.lastPointer = gesture.modalController.handleEvent(event, change, modalTransform, activeCamera, size, gesture.areaScreenOrigin)
-			} else if (selectTool is ActiveSelectTool.Circle) {
+			} else if (latchedTool is ActiveSelectTool.Circle) {
 				// CIRCLE SELECT: the shared controller paints / erases / commits the stroke and
 				// consumes every event (paired with the navigation gate so MMB / wheel do not
 				// also pan / zoom); see MarqueeSelectController.handleCircleEvent.
-				marquee.handleCircleEvent(event, change, selectTool.radiusPx, activeCamera, size)
+				marquee.handleCircleEvent(event, change, latchedTool.radiusPx, activeCamera, size)
 			} else {
 				// ELEMENT PICK AND BOX SELECT, armed or not: the flow shared with the UV editor and
 				// Object mode (Shift+RightClick places the viewport's 2D cursor here).  Only
 				// primary-driven events and right-clicks are consumed, so middle-drag pan and wheel
-				// zoom fall through.  The lattice hover follows the same events first: Pose mode's idle lattices
-				// light up where Alt+Q would take them, and Edit mode draws none, so nothing lights there.
-				latticeHover.track(event, change)
-				meshPick.handleEvent(event, change, selectTool is ActiveSelectTool.BoxArmed, activeCamera, size)
+				// zoom fall through.  The deformer hover follows the same events first: in Pose mode an idle lattice
+				// or a bone lights up where Alt+Q would take it, and Edit mode draws none, so nothing lights there.
+				deformerHover.track(event, change)
+				meshPick.handleEvent(event, change, latchedTool is ActiveSelectTool.BoxArmed, activeCamera, size)
 			}
 		}
 	}

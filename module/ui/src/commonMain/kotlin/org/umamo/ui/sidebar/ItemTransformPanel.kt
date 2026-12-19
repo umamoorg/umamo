@@ -3,22 +3,23 @@ package org.umamo.ui.sidebar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import org.umamo.edit.EditorMode
-import org.umamo.edit.editsElements
+import org.umamo.edit.selectsObjects
 import org.umamo.ui.properties.MutedNote
 import org.umamo.ui.properties.PropertyContext
 import org.umamo.ui.properties.TransformSection
 import org.umamo.ui.resources.*
 
 /**
- * The Item tab's Transform panel: in Object mode the Properties panel's own Transform rows for the shown item
- * ([SidebarContext.shownTarget]), so both panels edit the same values through the same writes; in Edit and Pose
- * mode the selected vertices or lattice points ([EditMedianPanel]).
+ * The Item tab's Transform panel: where whole objects are selected (Object mode, and Pose mode while bones are
+ * posed) the Properties panel's own Transform rows for the shown item ([SidebarContext.shownTarget]), so both panels
+ * edit the same values through the same writes; otherwise the selected vertices or lattice points
+ * ([EditMedianPanel]).
  *
  * @param SidebarContext context The sidebar's context.
  */
 @Composable
 internal fun ItemTransformPanel(context: SidebarContext) {
-	if (context.mode.editsElements) {
+	if (!context.mode.selectsObjects(context.meshSelection)) {
 		EditMedianPanel(context)
 
 		return

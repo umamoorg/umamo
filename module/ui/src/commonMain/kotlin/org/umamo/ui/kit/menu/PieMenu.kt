@@ -40,26 +40,6 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-/**
- * One radial pie-menu entry.  Entries dispatch through the command registry (the action-registry
- * guardrail - the pie never hardcodes a handler), so a rebind or palette invocation of the same
- * command behaves identically.
- *
- * @property String commandId The command to invoke when picked.
- * @property StringResource label The entry's localized label.
- * @property Any? argument Optional argument forwarded to the command handler.
- * @property Boolean enabled False renders the entry dimmed and refuses the pick.
- * @property UmamoIcon? icon The entry's leading icon; null renders the bright-pink placeholder
- *   square, a deliberately loud reminder that the entry still needs an authored icon.
- */
-data class PieMenuEntry(
-	val commandId: String,
-	val label: StringResource,
-	val argument: Any? = null,
-	val enabled: Boolean = true,
-	val icon: UmamoIcon? = null,
-)
-
 // The slot of each of up to eight pie entries, clockwise from West: W, NW, N, NE, E, SE, S, SW.  The entries'
 // numbers run round the ring in the order they are read, so the digit that picks an entry says where it sits, and
 // a pie with fewer than eight fills the same slots from West and leaves the rest of the ring open.  Angles are
@@ -90,6 +70,26 @@ private const val PIE_DEAD_ZONE_PX = 24f
 
 /** The placeholder tint for an entry with no authored icon yet - deliberately loud (see PieMenuEntry.icon). */
 private val PIE_ICON_PLACEHOLDER = Color(0xFFFF2BD6)
+
+/**
+ * One radial pie-menu entry.  Entries dispatch through the command registry (the action-registry
+ * guardrail - the pie never hardcodes a handler), so a rebind or palette invocation of the same
+ * command behaves identically.
+ *
+ * @property String commandId The command to invoke when picked.
+ * @property StringResource label The entry's localized label.
+ * @property Any? argument Optional argument forwarded to the command handler.
+ * @property Boolean enabled False renders the entry dimmed and refuses the pick.
+ * @property UmamoIcon? icon The entry's leading icon; null renders the bright-pink placeholder
+ *   square, a deliberately loud reminder that the entry still needs an authored icon.
+ */
+data class PieMenuEntry(
+	val commandId: String,
+	val label: StringResource,
+	val argument: Any? = null,
+	val enabled: Boolean = true,
+	val icon: UmamoIcon? = null,
+)
 
 /**
  * The pie's center as last placed, written by the layout and read by the pointer loop.  A plain holder,

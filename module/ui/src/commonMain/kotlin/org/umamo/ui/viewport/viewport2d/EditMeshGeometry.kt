@@ -13,12 +13,15 @@ import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.WarpLatticeLayout
 import org.umamo.runtime.model.backFacingOf
+import org.umamo.runtime.model.boneId
 import org.umamo.runtime.model.deformerId
 import org.umamo.runtime.model.drawableId
+import org.umamo.ui.transform.BoneWorldGeometry
 import org.umamo.ui.transform.DrawableWorldGeometry
 import org.umamo.ui.transform.ElementEditStage
 import org.umamo.ui.transform.LatticeWorldGeometry
 import org.umamo.ui.transform.OwnerWorldGeometry
+import org.umamo.ui.transform.captureBoneWorlds
 import org.umamo.ui.transform.captureEditModeMeshes
 import org.umamo.ui.transform.captureLatticeWorlds
 import org.umamo.ui.viewport.gizmo.BackFacingElements
@@ -26,10 +29,11 @@ import org.umamo.ui.viewport.gizmo.GizmoMeshGeometry
 
 /**
  * One owner an Edit or Pose session shapes, as the 2D overlay picks and transforms it at the stage it edits at: a
- * drawable's mesh ([EditMeshGeometry]) at rest, or a warp's lattice ([EditLatticeGeometry]) at rest or at the pose.
+ * drawable's mesh ([EditMeshGeometry]) at rest, a warp's lattice ([EditLatticeGeometry]) at rest or at the pose, or a
+ * bone's head and tail ([EditBoneGeometry]) at rest.
  */
 internal sealed interface EditOwnerGeometry {
-	/** The owner: the drawable or the warp. */
+	/** The owner: the drawable, the warp, or the bone. */
 	val owner: ElementOwner
 
 	/** Its world capture, which a transform of it moves and inverts. */
@@ -157,9 +161,28 @@ internal class EditLatticeGeometry(
 }
 
 /**
+ * One session bone's geometry at its stage: its head and its tail as that pose draws them, with the edge between
+ * them.
+ *
+ * @property BoneWorldGeometry worldGeometry The bone's capture.
+ */
+internal class EditBoneGeometry(
+	override val worldGeometry: BoneWorldGeometry,
+) : EditOwnerGeometry {
+	override val owner: ElementOwner get() = worldGeometry.owner
+
+	override val topology: ElementTopology = ElementTopology.ofBone()
+
+	override val worldPosed: FloatArray get() = worldGeometry.world
+
+	override val gizmo = GizmoMeshGeometry(owner, topology, worldGeometry.world)
+}
+
+/**
  * Each session owner's geometry at [stage], in the session's order: a drawable's through [editMeshGeometries] (a mesh
- * session is always at rest), a warp's lattice as the stage's pose draws it.  An owner that cannot be drawn there (a
- * hidden ancestor, a lattice the pose leaves unkeyed) is skipped, so an empty result is a real state.
+ * session is always at rest), a warp's lattice or a bone as the stage's pose draws it.  An owner that cannot be drawn
+ * there (a hidden ancestor, a lattice or a bone the pose leaves unkeyed) is skipped, so an empty result is a real
+ * state.
  *
  * @param PuppetModel model The model to project.
  * @param List<ElementOwner> owners The session's owners.
@@ -172,13 +195,15 @@ internal fun editOwnerGeometries(
 	stage: ElementEditStage = ElementEditStage.Rest,
 ): List<EditOwnerGeometry> {
 	val meshById = editMeshGeometries(model, owners.mapNotNull { owner -> owner.drawableId }).associateBy { geometry -> geometry.owner }
-	// One bake of every session lattice's chain.
+	// One bake of every session lattice's chain, and one of every session bone's.
 	val latticeById = captureLatticeWorlds(model, owners.mapNotNull { owner -> owner.deformerId }, stage).associateBy { capture -> capture.owner }
+	val boneById = captureBoneWorlds(model, owners.mapNotNull { owner -> owner.boneId }, stage).associateBy { capture -> capture.owner }
 
 	return owners.mapNotNull { owner ->
 		when (owner) {
 			is ElementOwner.Drawable -> meshById[owner]
 			is ElementOwner.Deformer -> latticeById[owner]?.let { capture -> EditLatticeGeometry(capture) }
+			is ElementOwner.Bone -> boneById[owner]?.let { capture -> EditBoneGeometry(capture) }
 		}
 	}
 }

@@ -8,6 +8,18 @@ import org.jetbrains.compose.resources.StringResource
 import org.umamo.ui.kit.container.OverflowRowScope
 import org.umamo.ui.theme.UmamoIcon
 
+/** An area block's members in the order a writer lays them down (UMA §7.3, §7.5). */
+internal val AREA_BLOCK_MEMBER_ORDER: List<String> = listOf("cameras", "viewport", "outliner", "sources", "parameters", "keyformSheet", "properties", "uv")
+
+/**
+ * The active [SpaceRegistry] for the composition.  `static` - the registry is stable for the shell's
+ * lifetime; areas read `LocalSpaceRegistry.current` to render and to build their dropdown.
+ */
+val LocalSpaceRegistry =
+	staticCompositionLocalOf<SpaceRegistry> {
+		error("LocalSpaceRegistry not provided — wrap the shell in a SpaceRegistry provider")
+	}
+
 /**
  * A space's view state that a saved document carries (docs/format/UMA.md §7.3): it writes itself as one member of
  * its area's block and takes that member back when the document reopens.
@@ -32,9 +44,6 @@ interface PersistentSpaceState {
 	 */
 	fun restore(tree: JsonObject)
 }
-
-/** An area block's members in the order a writer lays them down (UMA §7.3, §7.5). */
-internal val AREA_BLOCK_MEMBER_ORDER: List<String> = listOf("cameras", "viewport", "outliner", "sources", "parameters", "keyformSheet", "properties", "uv")
 
 /**
  * The per-area context handed to a space's content factory and its header slot.  Carries the hosting
@@ -150,12 +159,3 @@ class SpaceRegistry(private val descriptorsByKind: Map<SpaceKind, SpaceDescripto
 	 */
 	fun withOverrides(extra: Map<SpaceKind, SpaceDescriptor>): SpaceRegistry = SpaceRegistry(descriptorsByKind + extra)
 }
-
-/**
- * The active [SpaceRegistry] for the composition.  `static` - the registry is stable for the shell's
- * lifetime; areas read `LocalSpaceRegistry.current` to render and to build their dropdown.
- */
-val LocalSpaceRegistry =
-	staticCompositionLocalOf<SpaceRegistry> {
-		error("LocalSpaceRegistry not provided — wrap the shell in a SpaceRegistry provider")
-	}

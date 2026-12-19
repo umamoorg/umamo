@@ -44,7 +44,7 @@ internal class OutlinerViewState : PersistentSpaceState {
 	/** Whether drawable rows are shown. */
 	var showDrawables by mutableStateOf(true)
 
-	/** Whether the Armature deformer hierarchy is shown. */
+	/** Whether the Deformers hierarchy is shown. */
 	var showDeformers by mutableStateOf(true)
 
 	/** Whether the pointer restriction indicator column renders on the rows. */

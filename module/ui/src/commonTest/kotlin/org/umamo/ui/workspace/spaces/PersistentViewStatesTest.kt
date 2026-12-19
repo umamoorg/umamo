@@ -183,18 +183,20 @@ class PersistentViewStatesTest {
 		assertTrue(writesOnlyNulls(saved), "an untouched viewport has nothing to save")
 		saved.overlays.showOverlays = false
 		saved.overlays.showCursor = false
-		saved.overlays.showDeformers = true
+		saved.overlays.showWarps = true
+		saved.overlays.showBones = true
 
 		val tree = saved.toJson()
 		val overlays = tree["overlays"] as JsonObject
 		assertEquals(
-			listOf("all", "grid", "axes", "cursor", "info", "wireframe", "selectionTint", "deformers", "wireframeCulling", "dimBackFacing", "backFacingOpacity", "deformerOpacity", "wireframeOpacity", "gridGeometry"),
+			listOf("all", "grid", "axes", "cursor", "info", "wireframe", "selectionTint", "warps", "bones", "wireframeCulling", "dimBackFacing", "backFacingOpacity", "deformerOpacity", "wireframeOpacity", "gridGeometry"),
 			overlays.keys.toList(),
 			"every key is named, so a merge can take a deviation back out",
 		)
 		assertEquals(JsonPrimitive(false), overlays["all"])
 		assertEquals(JsonPrimitive(false), overlays["cursor"])
-		assertEquals(JsonPrimitive(true), overlays["deformers"])
+		assertEquals(JsonPrimitive(true), overlays["warps"])
+		assertEquals(JsonPrimitive(true), overlays["bones"])
 		assertTrue(
 			listOf("grid", "axes", "info", "wireframe", "selectionTint", "wireframeCulling", "dimBackFacing", "backFacingOpacity", "deformerOpacity", "wireframeOpacity", "gridGeometry").all { key -> overlays[key] is JsonNull },
 			"a flag at its default, an opacity that is whole, and a grid that follows, is a null",
@@ -205,8 +207,29 @@ class PersistentViewStatesTest {
 		assertFalse(reopened.overlays.showCursor)
 		assertTrue(reopened.overlays.showGrid && reopened.overlays.showAxes && reopened.overlays.showInfo)
 		assertFalse(reopened.overlays.showWireframe)
-		assertTrue(reopened.overlays.showDeformers)
+		assertTrue(reopened.overlays.showWarps)
+		assertTrue(reopened.overlays.showBones)
 		assertEquals(tree, reopened.toJson(), "and the restored state writes the same member")
+	}
+
+	/** The warps' flag and the bones' flag are saved under their own keys, so neither reopens as the other. */
+	@Test
+	fun theWarpsAndBonesFlagsSaveUnderTheirOwnKeys() {
+		val warpsOnly = Viewport2DViewState().also { state -> state.overlays.showWarps = true }
+		val warpsOverlays = warpsOnly.toJson()["overlays"] as JsonObject
+		assertEquals(JsonPrimitive(true), warpsOverlays["warps"])
+		assertTrue(warpsOverlays["bones"] is JsonNull, "the bones' key stays at its default")
+		val reopenedWarps = Viewport2DViewState().also { state -> state.restore(warpsOnly.toJson()) }
+		assertTrue(reopenedWarps.overlays.showWarps)
+		assertFalse(reopenedWarps.overlays.showBones)
+
+		val bonesOnly = Viewport2DViewState().also { state -> state.overlays.showBones = true }
+		val bonesOverlays = bonesOnly.toJson()["overlays"] as JsonObject
+		assertEquals(JsonPrimitive(true), bonesOverlays["bones"])
+		assertTrue(bonesOverlays["warps"] is JsonNull, "the warps' key stays at its default")
+		val reopenedBones = Viewport2DViewState().also { state -> state.restore(bonesOnly.toJson()) }
+		assertTrue(reopenedBones.overlays.showBones)
+		assertFalse(reopenedBones.overlays.showWarps)
 	}
 
 	/** Flags set and unset again are back at their defaults: the member is a null, which the merge turns into a removal. */
@@ -514,7 +537,8 @@ class PersistentViewStatesTest {
 						put("wireframe", true)
 						put("selectionTint", false)
 						put("wireframeCulling", false)
-						put("deformers", true)
+						put("warps", true)
+						put("bones", true)
 						put("deformerOpacity", 0.4f)
 					},
 				)
@@ -526,7 +550,8 @@ class PersistentViewStatesTest {
 		assertFalse(reopened.overlays.showWireframe, "a UV editor's wireframe flag stays at its default")
 		assertTrue(reopened.overlays.showSelectionTint, "and so does its tint flag")
 		assertTrue(reopened.overlays.cullHiddenWireframe, "and its culling flag")
-		assertFalse(reopened.overlays.showDeformers, "and its deformers flag")
+		assertFalse(reopened.overlays.showWarps, "and its warps flag")
+		assertFalse(reopened.overlays.showBones, "and its bones flag")
 		assertEquals(1f, reopened.overlays.deformerOpacity, "and the deformers' opacity")
 		assertTrue(writesOnlyNulls(reopened), "and nothing is written back")
 	}

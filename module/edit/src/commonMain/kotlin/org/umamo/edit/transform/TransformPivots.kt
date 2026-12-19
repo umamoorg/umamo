@@ -12,11 +12,15 @@ import org.umamo.edit.MeshTopology
  * @property Set<Int> vertexIndices The group's vertex indices (into the mesh's interleaved array).
  * @property Float pivotX The group pivot's x, in the positions' coordinate space.
  * @property Float pivotY The group pivot's y, in the positions' coordinate space.
+ * @property Pair<Float, Float>? uniformScaleOrigin The group's own origin, (x, y) in the positions' space, when the
+ *   group scales by one number: a Scale locked to an axis then keeps its proportions, and the lock only keeps this
+ *   origin's travel from the pivot to that axis.  Null for a group whose two Scale factors are free.
  */
 data class TransformPivotGroup(
 	val vertexIndices: Set<Int>,
 	val pivotX: Float,
 	val pivotY: Float,
+	val uniformScaleOrigin: Pair<Float, Float>? = null,
 )
 
 /**

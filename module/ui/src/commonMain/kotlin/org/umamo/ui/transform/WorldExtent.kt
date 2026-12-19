@@ -56,12 +56,20 @@ private class WorldExtentBuilder {
  * @param List<DrawableWorldGeometry> geometries The captured meshes.
  * @return WorldExtent? The box, or null when the meshes hold no vertex.
  */
-internal fun worldExtentOf(geometries: List<DrawableWorldGeometry>): WorldExtent? {
+internal fun worldExtentOf(geometries: List<DrawableWorldGeometry>): WorldExtent? = worldExtentOfPoints(geometries.map { geometry -> geometry.world })
+
+/**
+ * The world box around every point of [worlds].
+ *
+ * @param List<FloatArray> worlds Meshes' points in world space, each interleaved x, z.
+ * @return WorldExtent? The box, or null when they hold no point.
+ */
+internal fun worldExtentOfPoints(worlds: List<FloatArray>): WorldExtent? {
 	val builder = WorldExtentBuilder()
 
-	for (geometry in geometries) {
-		for (vertexIndex in 0 until geometry.world.size / 2) {
-			builder.include(geometry.world, vertexIndex)
+	for (world in worlds) {
+		for (vertexIndex in 0 until world.size / 2) {
+			builder.include(world, vertexIndex)
 		}
 	}
 

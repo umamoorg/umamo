@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.IntSize
 import org.umamo.edit.EditorSession
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.selectsWhole
 import org.umamo.edit.structure.selectableOf
 import org.umamo.render.ViewportCamera
 import org.umamo.render.pick.anchorsInBox
@@ -29,10 +30,16 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
+ * How near a deformer's line a click must land to take it, in screen pixels: narrower than a dotted point's
+ * [HIT_RADIUS_PX], so the art between a dense lattice's lines stays clickable.
+ */
+internal const val DEFORMER_LINE_HIT_RADIUS_PX = 4f
+
+/**
  * The world point each selectable object is boxed and brushed by: the ONE source the Object overlay's
- * box and circle selection read.  That is each drawable's world centroid and each drawn warp lattice's
- * center (see [viewportSelectionAnchors]), snapshotted at the press that starts a select gesture (the pose
- * is fixed for the whole drag, so one snapshot serves every move) and tested against the region each
+ * box and circle selection read.  That is each drawable's world centroid and each drawn deformer's center, a
+ * lattice's or a bone's (see [viewportSelectionAnchors]), snapshotted at the press that starts a select gesture (the
+ * pose is fixed for the whole drag, so one snapshot serves every move) and tested against the region each
  * frame.
  *
  * One instance per area: the marquee, the pick controller, and the armed box all refresh and read this
@@ -54,81 +61,100 @@ internal class ObjectSelectionAnchors(
 }
 
 /**
- * The anchors box and circle select test in [areaId]: the centers of the warp lattices the area draws, and each
- * drawable's world centroid.
+ * The anchors box and circle select test in [areaId]: the center of each deformer the area draws and each
+ * drawable's world centroid, of the kinds [session] selects whole where it stands ([selectsWhole]) - every kind in
+ * Object mode, the bones alone while bones are posed.
  *
  * @param PuppetViewportService service The render service.
  * @param String areaId The area.
- * @return Map<SelectionTarget, FloatArray> The anchors, the warps first.
+ * @param EditorSession session The session, whose mode decides which kinds a region takes.
+ * @return Map<SelectionTarget, FloatArray> The anchors, the deformers first.
  */
-internal fun viewportSelectionAnchors(service: PuppetViewportService, areaId: String): Map<SelectionTarget, FloatArray> {
+internal fun viewportSelectionAnchors(service: PuppetViewportService, areaId: String, session: EditorSession): Map<SelectionTarget, FloatArray> {
 	val anchors = LinkedHashMap<SelectionTarget, FloatArray>()
 
-	for ((deformerId, center) in service.latticeWorldCenters(areaId)) {
-		anchors[SelectionTarget.Deformer(deformerId)] = center
+	for ((deformerId, center) in service.deformerWorldCenters(areaId)) {
+		val target = SelectionTarget.Deformer(deformerId)
+
+		if (session.selectsWhole(target)) {
+			anchors[target] = center
+		}
 	}
 
 	for ((drawableId, centroid) in service.drawableWorldCentroids()) {
-		anchors[SelectionTarget.Drawable(drawableId)] = centroid
+		val target = SelectionTarget.Drawable(drawableId)
+
+		if (session.selectsWhole(target)) {
+			anchors[target] = centroid
+		}
 	}
 
 	return anchors
 }
 
 /**
- * How near a lattice's grid line a click must land to take its warp, in screen pixels: narrower than a control
- * point's [HIT_RADIUS_PX], so the art between a dense lattice's lines stays clickable.
- */
-internal const val LATTICE_LINE_HIT_RADIUS_PX = 4f
-
-/**
- * What a plain click at [position] in [areaId] takes: the first selectable warp whose drawn lattice is under it
- * ([selectableLatticeUnder]), and failing that, the front-most drawable's art.  A locked warp is passed over, so the
- * click reaches what is under its lattice.
+ * What a plain click at [position] in [areaId] takes: the first deformer whose drawn lattice or bone is under it
+ * ([clickableDeformerUnder]), and failing that, the front-most drawable's art where the session selects art whole.
+ * A locked deformer is passed over, so the click reaches what is under it.
  *
- * @param PuppetViewportService service The render service (the lattice and raster picks).
+ * @param PuppetViewportService service The render service (the deformer and raster picks).
  * @param String areaId The clicked area.
  * @param Offset position The click in area-local pixels.
- * @param PuppetModel model The model the selectable flags live in.
+ * @param EditorSession session The session, whose mode decides which kinds a click takes.
  * @return SelectionTarget? The target, or null on empty canvas.
  */
-internal fun viewportTopmostTarget(service: PuppetViewportService, areaId: String, position: Offset, model: PuppetModel): SelectionTarget? {
-	val lattice = selectableLatticeUnder(service, areaId, position, model)
+internal fun viewportTopmostTarget(service: PuppetViewportService, areaId: String, position: Offset, session: EditorSession): SelectionTarget? {
+	clickableDeformerUnder(service, areaId, position, session)?.let { deformerId -> return SelectionTarget.Deformer(deformerId) }
 
-	return lattice?.let { deformerId -> SelectionTarget.Deformer(deformerId) } ?: service.pickAt(areaId, position.x, position.y)?.let { drawableId -> SelectionTarget.Drawable(drawableId) }
+	return service.pickAt(areaId, position.x, position.y)?.let { drawableId -> SelectionTarget.Drawable(drawableId) }?.takeIf { art -> session.selectsWhole(art) }
 }
 
 /**
- * The warp a pointer at [position] in [areaId] takes by its drawn lattice: the first selectable one [latticesUnder]
- * finds, so a locked warp is passed over and what is under it is reached.  The one rule a click, Pose mode's Alt+Q,
- * and the hover ([LatticeHover]) read, so the lattice that lights up is the one a click there takes.
+ * The deformer a click at [position] in [areaId] takes by its drawn lattice or bone: the first one under the pointer
+ * that can be selected and that [session] selects whole where it stands, so a locked one, and in Pose mode a
+ * lattice, is passed over for what is under it.  The one rule a click and the hover before it read
+ * ([DeformerHover]), so what lights up is what a click there takes.
+ *
+ * @param PuppetViewportService service The render service.
+ * @param String areaId The area.
+ * @param Offset position The pointer in area-local pixels.
+ * @param EditorSession session The session, whose mode decides which kinds a click takes.
+ * @return DeformerId? The deformer, or null when none a click takes is under the pointer.
+ */
+internal fun clickableDeformerUnder(service: PuppetViewportService, areaId: String, position: Offset, session: EditorSession): DeformerId? =
+	selectableDeformerTargets(deformersUnder(service, areaId, position), session.model.value).firstOrNull { target -> session.selectsWhole(target) }?.id
+
+/**
+ * The deformer Alt+Q switches to at [position] in [areaId] while a lattice is posed: the first one under the pointer
+ * that can be selected, a lattice or a bone.  What the hover shows there, since no click takes a whole deformer
+ * while the lattice's points are what is picked.
  *
  * @param PuppetViewportService service The render service.
  * @param String areaId The area.
  * @param Offset position The pointer in area-local pixels.
  * @param PuppetModel model The model the selectable flags live in.
- * @return DeformerId? The warp, or null when no selectable lattice is under the pointer.
+ * @return DeformerId? The deformer, or null when no selectable one is under the pointer.
  */
-internal fun selectableLatticeUnder(service: PuppetViewportService, areaId: String, position: Offset, model: PuppetModel): DeformerId? =
-	selectableDeformerTargets(latticesUnder(service, areaId, position), model).firstOrNull()?.id
+internal fun selectableDeformerUnder(service: PuppetViewportService, areaId: String, position: Offset, model: PuppetModel): DeformerId? =
+	selectableDeformerTargets(deformersUnder(service, areaId, position), model).firstOrNull()?.id
 
 /**
- * The warps whose drawn lattice lies under [position] in [areaId], best first, at the viewport's pick radii: a drawn
- * dot within [HIT_RADIUS_PX], else a drawn line within [LATTICE_LINE_HIT_RADIUS_PX] - an idle lattice's corners and
- * outer edges, any other's every control point and grid line.  Every click and hover that can land on a lattice
- * reads these radii here.
+ * The deformers whose drawn lattice or bone lies under [position] in [areaId], best first, at the viewport's pick
+ * radii: a drawn dot within [HIT_RADIUS_PX], else a drawn line within [DEFORMER_LINE_HIT_RADIUS_PX], else the
+ * inside of a bone's body.  An idle lattice offers its corners and outer edges, any other its every control point
+ * and grid line.  Every click and hover that can land on a deformer reads these radii here.
  *
  * @param PuppetViewportService service The render service.
  * @param String areaId The area.
  * @param Offset position The pointer in area-local pixels.
- * @return List<DeformerId> The warps, best first.
+ * @return List<DeformerId> The deformers, best first.
  */
-internal fun latticesUnder(service: PuppetViewportService, areaId: String, position: Offset): List<DeformerId> =
-	service.latticePicksAt(areaId, position.x, position.y, HIT_RADIUS_PX, LATTICE_LINE_HIT_RADIUS_PX)
+internal fun deformersUnder(service: PuppetViewportService, areaId: String, position: Offset): List<DeformerId> =
+	service.deformerPicksAt(areaId, position.x, position.y, HIT_RADIUS_PX, DEFORMER_LINE_HIT_RADIUS_PX)
 
 /**
- * Everything an Alt click at [position] in [areaId] lists: the warps whose drawn lattice is under it, best first,
- * then every drawable whose art is, front to back.
+ * Everything under [position] in [areaId] an Alt click could list: the deformers whose drawn lattice or bone is
+ * there, best first, then every drawable whose art is, front to back.
  *
  * @param PuppetViewportService service The render service.
  * @param String areaId The clicked area.
@@ -136,13 +162,13 @@ internal fun latticesUnder(service: PuppetViewportService, areaId: String, posit
  * @return List<ObjectPickCandidate> The stack, unfiltered.
  */
 internal fun viewportPickStack(service: PuppetViewportService, areaId: String, position: Offset): List<ObjectPickCandidate> {
-	val lattices = latticesUnder(service, areaId, position).map { deformerId -> ObjectPickCandidate(SelectionTarget.Deformer(deformerId)) }
+	val deformers = deformersUnder(service, areaId, position).map { deformerId -> ObjectPickCandidate(SelectionTarget.Deformer(deformerId)) }
 
-	return lattices + service.pickAllAt(areaId, position.x, position.y).asObjectPickCandidates()
+	return deformers + service.pickAllAt(areaId, position.x, position.y).asObjectPickCandidates()
 }
 
 /**
- * The drawable ids a selection holds, for the live GPU tint preview.
+ * The drawable ids a selection holds, which are what the viewport tints.
  *
  * @return Set<DrawableId> The selected drawables.
  */
@@ -223,7 +249,7 @@ internal fun boxSelection(
 
 /**
  * This viewport's object marquee (see objectMarquee): a stamp paints objects by their anchors, a box encloses
- * them by their anchors, a stroke refreshes the anchors as it begins, and the live stroke tints on the GPU.  The
+ * them by their anchors, a stroke refreshes the anchors as it begins, and the live stroke shows in the viewport.  The
  * overlay holds one per area, so every callback reads the session and [anchors] when it runs.
  *
  * @param EditorSession session The session owning the object selection and the armed tool.
@@ -240,18 +266,18 @@ internal fun viewportObjectMarquee(session: EditorSession, anchors: ObjectSelect
 			session.setSelection(boxSelection(session.selection.value, start, end, additive, boxCamera, boxSize, anchors.anchors, session.model.value))
 		},
 		onStrokeBegin = { anchors.refresh() },
-		previewStroke = { stroke -> session.setPreviewSelection(stroke?.selectedDrawableIds()) },
+		previewStroke = session::setPreviewSelection,
 	)
 
 /**
  * The idle click-pick / box flow over whole objects (press rubber-bands, sub-threshold release picks,
- * Alt resolves the overlap stack, Shift+RightClick places the 2D cursor), bound to this viewport's lattice
- * and raster pickers ([viewportTopmostTarget], [viewportPickStack]) and its anchor snapshot; see
- * ObjectPickController.
+ * Alt resolves the overlap stack, Shift+RightClick places the 2D cursor), bound to this viewport's deformer
+ * and raster pickers ([viewportTopmostTarget], [viewportPickStack]) and its anchor snapshot, each kept to the
+ * kinds the session selects whole where it stands; see ObjectPickController.
  *
  * @param String areaId The overlay's area (the pick target).
  * @param EditorSession session The session owning the selection and the cursor.
- * @param PuppetViewportService service The render service (the lattice and raster picks).
+ * @param PuppetViewportService service The render service (the deformer and raster picks).
  * @param MarqueeSelectController<Selection> marquee The area's marquee.
  * @param ObjectSelectionAnchors anchors The area's anchor holder.
  * @param Function onOverlapRequest Opens the overlap picker for an Alt click with 2+ candidates.
@@ -268,8 +294,8 @@ internal fun viewportObjectPick(
 	ObjectPickController(
 		session = session,
 		marquee = marquee,
-		pickTopmost = { position -> viewportTopmostTarget(service, areaId, position, session.model.value) },
-		pickStack = { position -> viewportPickStack(service, areaId, position) },
+		pickTopmost = { position -> viewportTopmostTarget(service, areaId, position, session) },
+		pickStack = { position -> viewportPickStack(service, areaId, position).filter { candidate -> session.selectsWhole(candidate.target) } },
 		onOverlapRequest = onOverlapRequest,
 		placeCursor = session::setCursor2d,
 		onBoxBegin = { anchors.refresh() },

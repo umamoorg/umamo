@@ -8,6 +8,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 
 /**
+ * Supplies the [RowDragCancelController] the shell shares with the row-dragging panels under it.
+ * Defaults to a standalone instance so a panel hosted without the shell still composes (its drags
+ * simply cannot be cancelled from the keyboard).
+ */
+val LocalRowDragCancel = staticCompositionLocalOf { RowDragCancelController() }
+
+/**
  * A coordination seam between an in-flight panel row drag and the editor shell's Escape precedence,
  * mirroring [org.umamo.ui.kit.textentry.InlineEditController].  A panel's drag state is remembered per panel
  * instance and invisible to the shell, yet Escape must reach it: a row drag almost always coexists
@@ -23,13 +30,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 class RowDragCancelController {
 	var cancel: (() -> Unit)? by mutableStateOf(null)
 }
-
-/**
- * Supplies the [RowDragCancelController] the shell shares with the row-dragging panels under it.
- * Defaults to a standalone instance so a panel hosted without the shell still composes (its drags
- * simply cannot be cancelled from the keyboard).
- */
-val LocalRowDragCancel = staticCompositionLocalOf { RowDragCancelController() }
 
 /**
  * Parks this controller's cancel on the shell's seam for as long as a drag is in flight, so Escape

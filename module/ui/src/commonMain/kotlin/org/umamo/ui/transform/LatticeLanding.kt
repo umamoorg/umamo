@@ -1,11 +1,12 @@
 package org.umamo.ui.transform
 
 import org.umamo.edit.AdjustableOperation
-import org.umamo.edit.DeformerChange
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ElementEditKind
+import org.umamo.edit.change.DeformerChange
 import org.umamo.edit.mesh.commitLatticeReshape
 import org.umamo.edit.mesh.reportLatticeChildrenMoved
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.WarpLatticeForm
 
@@ -66,9 +67,9 @@ internal fun EditorSession.commitLatticeLanding(
 		}
 
 		is LatticeLanding.Posed -> {
-			val before = pendingLatticeEdits.value
-			commitPendingLatticeEdits(DeformerChange.PoseLattice(landing.deformerIds, kind), landing.forms)
-			pendingLatticeEdits.value !== before
+			val before = pendingDeformerForms.value
+			commitPendingDeformerForms(DeformerChange.PoseLattice(landing.deformerIds, kind), DeformerFormOverrides(lattices = landing.forms))
+			pendingDeformerForms.value !== before
 		}
 	}
 
@@ -94,6 +95,6 @@ internal fun EditorSession.amendLatticeLanding(
 		}
 
 		is LatticeLanding.Posed -> {
-			amendLastPendingLatticeEdits(record, landing.forms)
+			amendLastPendingDeformerForms(record, DeformerFormOverrides(lattices = landing.forms))
 		}
 	}

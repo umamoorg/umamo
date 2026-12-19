@@ -160,6 +160,7 @@ fun EditorShell(
 	// restart.  Registration comes first, so the palette lists the shell's groups in the order declared there.
 	RegisterShellCommands(commandRegistry, controllers, artwork, exportImage)
 	EndRelationPickOnCommand(commandRegistry, controllers.relationPick)
+	EndAwaitedMoveOnCommand(commandRegistry, LocalEditorSession.current)
 	ReclaimShellFocus(controllers, languageTag)
 
 	// The open document the key ladder hands its arms, read afresh for each key event.

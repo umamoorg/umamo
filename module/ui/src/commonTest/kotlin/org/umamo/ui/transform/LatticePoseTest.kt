@@ -4,6 +4,7 @@ import org.umamo.edit.EditorMode
 import org.umamo.render.eval.warpLatticeAt
 import org.umamo.runtime.model.BlendShapeBinding
 import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.KeyformAxis
 import org.umamo.runtime.model.KeyformCell
@@ -152,13 +153,13 @@ class LatticePoseTest {
 		val moved = setOf(0, 3)
 
 		for (pose in offKeyPoses()) {
-			val stage = ElementEditStage.Posed(pose, emptyMap())
+			val stage = ElementEditStage.Posed(pose, DeformerFormOverrides.Empty)
 			val before = assertNotNull(warpLatticeAt(model, pose, outerId))
 			val target = shifted(before.world, moved, 7f, -4f)
 
 			val forms = posedLatticeForms(model, stage, mapOf(outerId to target), mapOf(outerId to moved))
 			val form = assertNotNull(forms[outerId])
-			val after = assertNotNull(warpLatticeAt(model, pose, outerId, forms))
+			val after = assertNotNull(warpLatticeAt(model, pose, outerId, DeformerFormOverrides(lattices = forms)))
 
 			assertArrayNear(target, after.world, 1e-3f, "the posed lattice is where it was dragged at $pose")
 			// The pending form is the grid's own share: the blend shape adds on top of it to give what is shown.
@@ -170,41 +171,41 @@ class LatticePoseTest {
 	fun aNestedWarpFollowsItsMovedParentAndItsOwnMovedPointsLandToo() {
 		val model = model()
 		val pose = mapOf(angleX to 0.4f, angleY to 0.3f, smile to 0.5f)
-		val stage = ElementEditStage.Posed(pose, emptyMap())
+		val stage = ElementEditStage.Posed(pose, DeformerFormOverrides.Empty)
 		val outerBefore = assertNotNull(warpLatticeAt(model, pose, outerId)).world
 		val innerBefore = assertNotNull(warpLatticeAt(model, pose, innerId)).world
 		val everyOuterPoint = (0 until 4).toSet()
 
 		val followed = posedLatticeForms(model, stage, mapOf(outerId to shifted(outerBefore, everyOuterPoint, 6f, 3f), innerId to innerBefore), mapOf(outerId to everyOuterPoint, innerId to emptySet()))
-		assertArrayNear(shifted(innerBefore, everyOuterPoint, 6f, 3f), assertNotNull(warpLatticeAt(model, pose, innerId, followed)).world, 1e-3f, "the unmoved inner warp rides its moved parent")
+		assertArrayNear(shifted(innerBefore, everyOuterPoint, 6f, 3f), assertNotNull(warpLatticeAt(model, pose, innerId, DeformerFormOverrides(lattices = followed))).world, 1e-3f, "the unmoved inner warp rides its moved parent")
 
 		val innerTarget = shifted(shifted(innerBefore, everyOuterPoint, 6f, 3f), setOf(2), -2f, 1f)
 		val both = posedLatticeForms(model, stage, mapOf(innerId to innerTarget, outerId to shifted(outerBefore, everyOuterPoint, 6f, 3f)), mapOf(outerId to everyOuterPoint, innerId to setOf(2)))
-		assertArrayNear(innerTarget, assertNotNull(warpLatticeAt(model, pose, innerId, both)).world, 1e-3f, "parents first: the inner point lands through the moved parent")
+		assertArrayNear(innerTarget, assertNotNull(warpLatticeAt(model, pose, innerId, DeformerFormOverrides(lattices = both))).world, 1e-3f, "parents first: the inner point lands through the moved parent")
 	}
 
 	@Test
 	fun pendingLatticesAreThePoseTheShapeStartsFrom() {
 		val model = model()
 		val pose = mapOf(angleX to -0.3f, angleY to 0.6f)
-		val held = assertNotNull(posedLatticeForms(model, ElementEditStage.Posed(pose, emptyMap()), mapOf(outerId to shifted(assertNotNull(warpLatticeAt(model, pose, outerId)).world, setOf(1), 5f, 0f)), mapOf(outerId to setOf(1)))[outerId])
-		val stage = ElementEditStage.Posed(pose, mapOf(outerId to held))
+		val held = assertNotNull(posedLatticeForms(model, ElementEditStage.Posed(pose, DeformerFormOverrides.Empty), mapOf(outerId to shifted(assertNotNull(warpLatticeAt(model, pose, outerId)).world, setOf(1), 5f, 0f)), mapOf(outerId to setOf(1)))[outerId])
+		val stage = ElementEditStage.Posed(pose, DeformerFormOverrides(lattices = mapOf(outerId to held)))
 		val shown = assertNotNull(captureLatticeWorld(model, outerId, stage)).world
 
 		val forms = posedLatticeForms(model, stage, mapOf(outerId to shifted(shown, setOf(2), 0f, -3f)), mapOf(outerId to setOf(2)))
 
-		assertArrayNear(shifted(shown, setOf(2), 0f, -3f), assertNotNull(warpLatticeAt(model, pose, outerId, forms)).world, 1e-3f, "the second shape builds on the first")
+		assertArrayNear(shifted(shown, setOf(2), 0f, -3f), assertNotNull(warpLatticeAt(model, pose, outerId, DeformerFormOverrides(lattices = forms))).world, 1e-3f, "the second shape builds on the first")
 	}
 
 	@Test
 	fun editModeEditsAtRestAndPoseModeAtThePose() {
 		val pose = mapOf(angleX to 0.5f)
-		val pending = mapOf(outerId to WarpLatticeForm(lattice(1f)))
+		val pending = DeformerFormOverrides(lattices = mapOf(outerId to WarpLatticeForm(lattice(1f))))
 
 		assertSame(ElementEditStage.Rest, elementEditStageOf(EditorMode.Edit, pose, pending))
 		val posed = elementEditStageOf(EditorMode.Pose, pose, pending)
 		assertTrue(posed is ElementEditStage.Posed)
 		assertEquals(pose, posed.pose)
-		assertSame(pending, posed.latticeOverrides)
+		assertSame(pending, posed.formOverrides)
 	}
 }

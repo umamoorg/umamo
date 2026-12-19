@@ -414,7 +414,6 @@
 	<!-- Outliner unified tree. Twin "Armature" rows mirror Blender's armature object / armature
 	data naming. -->
 	<string name="outliner_root">模型</string>
-	<string name="outliner_armature">骨架</string>
 	<string name="outliner_filter_parts">部件</string>
 	<string name="outliner_filter_deformers">变形器</string>
 	<string name="sources_add_artwork">添加原画…</string>

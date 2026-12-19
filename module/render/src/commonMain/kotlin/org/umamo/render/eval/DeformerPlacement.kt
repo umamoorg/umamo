@@ -1,6 +1,8 @@
 package org.umamo.render.eval
 
+import org.umamo.runtime.eval.boneTailLocal
 import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
@@ -23,17 +25,28 @@ sealed interface DeformerPlacement {
 	class Warp(val worldMinX: Float, val worldMinZ: Float, val worldMaxX: Float, val worldMaxZ: Float) : DeformerPlacement
 
 	/**
-	 * A rotation deformer's pivot with its own angle and scale.  The angle and scale are the deformer's own
-	 * (its base angle plus what its keyforms and blend shapes add, and the scale those same keyforms and blend
-	 * shapes give it), not the world values every ancestor composes onto them: under a warp the world angle
-	 * carries an inherited part probed from the lattice, which moves whenever the lattice does.
+	 * A rotation deformer's pivot, the head of its bone, with its own angle and scale and where its tail lands.  The
+	 * angle and scale are the deformer's own (its base angle plus what its keyforms and blend shapes add, and the
+	 * scale those same keyforms and blend shapes give it), not the world values every ancestor composes onto them:
+	 * under a warp the world angle carries an inherited part probed from the lattice, which moves whenever the
+	 * lattice does.  The tail is the bone's length along its axis put through the whole transform, so it is where
+	 * the viewport draws it.
 	 *
 	 * @property Float worldPivotX The pivot's world x.
 	 * @property Float worldPivotZ The pivot's world z.
 	 * @property Float angleDegrees The deformer's own angle in degrees.
 	 * @property Float scale The deformer's own scale.
+	 * @property Float worldTailX The tail's world x.
+	 * @property Float worldTailZ The tail's world z.
 	 */
-	class Rotation(val worldPivotX: Float, val worldPivotZ: Float, val angleDegrees: Float, val scale: Float) : DeformerPlacement
+	class Rotation(
+		val worldPivotX: Float,
+		val worldPivotZ: Float,
+		val angleDegrees: Float,
+		val scale: Float,
+		val worldTailX: Float,
+		val worldTailZ: Float,
+	) : DeformerPlacement
 }
 
 /**
@@ -45,10 +58,17 @@ sealed interface DeformerPlacement {
  * @param PuppetModel model The rig.
  * @param Map parameters Parameter id -> value (partial; the rest default).
  * @param DeformerId deformerId The deformer to place.
+ * @param DeformerFormOverrides formOverrides Pending forms by deformer, standing in for those deformers' grid blends,
+ *   so an unkeyed pose is placed where the viewport draws it.
  * @return DeformerPlacement? The placement, or null when the model does not hold the deformer, or the
  *   renderer would not draw it: unkeyed, out of its keyed range, or under an ancestor that is.
  */
-fun deformerPlacement(model: PuppetModel, parameters: Map<ParameterId, Float>, deformerId: DeformerId): DeformerPlacement? {
+fun deformerPlacement(
+	model: PuppetModel,
+	parameters: Map<ParameterId, Float>,
+	deformerId: DeformerId,
+	formOverrides: DeformerFormOverrides = DeformerFormOverrides.Empty,
+): DeformerPlacement? {
 	val chain = ancestorChain(model, deformerId)
 
 	if (chain.isEmpty()) {
@@ -57,9 +77,9 @@ fun deformerPlacement(model: PuppetModel, parameters: Map<ParameterId, Float>, d
 
 	val pose = PoseParameters(model, parameters)
 
-	return when (val world = buildDeformerWorlds(chain, pose.paramValue, pose.defaultValue)[deformerId]) {
+	return when (val world = buildDeformerWorlds(chain, pose.paramValue, pose.defaultValue, formOverrides = formOverrides)[deformerId]) {
 		is WarpWorld -> warpPlacement(world)
-		is RotationWorld -> rotationPlacement(world)
+		is RotationWorld -> rotationPlacement(world, (chain.last() as? Deformer.Rotation)?.length ?: 0f)
 		null -> null
 	}
 }
@@ -81,22 +101,31 @@ internal fun ancestorChain(model: PuppetModel, deformerId: DeformerId): List<Def
  * @return DeformerPlacement.Warp? The bounds, or null for a lattice with no points.
  */
 private fun warpPlacement(world: WarpWorld): DeformerPlacement.Warp? {
-	val extent = pointExtentOf(world.cp) ?: return null
+	val extent = pointExtentOf(world.controlPoints) ?: return null
 
 	// The cascade's y grows downward, so its largest y is the lowest world z.
 	return DeformerPlacement.Warp(worldMinX = extent.minX, worldMinZ = -extent.maxY, worldMaxX = extent.maxX, worldMaxZ = -extent.minY)
 }
 
 /**
- * A rotation's world pivot with its own angle and scale.
+ * A rotation's world pivot with its own angle and scale, and the tail of a bone of [length].
  *
  * @param RotationWorld world The rotation's baked world.
+ * @param Float length The bone's length, in its own space.
  * @return DeformerPlacement.Rotation The placement.
  */
-private fun rotationPlacement(world: RotationWorld): DeformerPlacement.Rotation =
-	DeformerPlacement.Rotation(
+private fun rotationPlacement(world: RotationWorld, length: Float): DeformerPlacement.Rotation {
+	val tailLocal = boneTailLocal(length)
+	val tail = FloatArray(2)
+	world.xform.apply(tailLocal[0], tailLocal[1], tail, 0)
+
+	// The cascade's y grows downward, so world z is its negative.
+	return DeformerPlacement.Rotation(
 		worldPivotX = world.xform.ox,
 		worldPivotZ = -world.xform.oy,
 		angleDegrees = world.ownAngleDegrees,
 		scale = world.ownScale,
+		worldTailX = tail[0],
+		worldTailZ = -tail[1],
 	)
+}

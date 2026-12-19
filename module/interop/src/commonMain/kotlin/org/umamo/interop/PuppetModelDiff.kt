@@ -64,6 +64,7 @@ enum class DeformerField {
 	LATTICE,
 	QUAD_TRANSFORM,
 	BASE_ANGLE,
+	LENGTH, // A rotation deformer's length as a bone.  MOC3 holds none.
 	GEOMETRY,
 	CHANNELS,
 	STATICS,
@@ -459,6 +460,10 @@ private fun deformerFields(baseline: Deformer, edited: Deformer): Set<DeformerFi
 
 				if (!floatEq(baseline.baseAngle, editedRotation.baseAngle)) {
 					add(DeformerField.BASE_ANGLE)
+				}
+
+				if (!floatEq(baseline.length, editedRotation.length)) {
+					add(DeformerField.LENGTH)
 				}
 
 				if (!gridEquals(baseline.geometryGrid, editedRotation.geometryGrid, ::rotationPivotFormEqual)) {

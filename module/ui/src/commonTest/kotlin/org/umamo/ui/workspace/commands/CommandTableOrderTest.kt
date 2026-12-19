@@ -138,7 +138,8 @@ class CommandTableOrderTest {
 				"view.overlay.cursor",
 				"view.overlay.info",
 				"view.overlay.selectionTint",
-				"view.overlay.deformers",
+				"view.overlay.warps",
+				"view.overlay.bones",
 				"view.overlay.wireframe",
 				"view.overlay.wireframeCulling",
 				"view.overlay.dimBackFacing",
@@ -176,6 +177,9 @@ class CommandTableOrderTest {
 				topologyCommands(null, routing, availability) +
 				meshGenerationCommands(availability, routing, null, null) +
 				latticeCommands(null, routing, availability) +
+				addCommands(null, routing, availability) +
+				boneCommands(null) +
+				structureCommands(null, routing) +
 				proportionalCommands(null, availability) +
 				displayCommands(null, availability) +
 				atlasCommands(availability, routing, null)
@@ -243,6 +247,7 @@ class CommandTableOrderTest {
 				"uv.pinPlacement",
 				"uv.unpinPlacement",
 				"mesh.duplicate",
+				"mesh.extrude",
 				"mesh.merge",
 				"mesh.merge.atCenter",
 				"mesh.merge.atFirst",
@@ -253,7 +258,15 @@ class CommandTableOrderTest {
 				"mesh.generateFromArt",
 				"mesh.generateQuad",
 				"lattice.subdivide",
-				"deformer.createWarp",
+				"object.add",
+				"deformer.addBone",
+				"deformer.addWarp",
+				"bone.addAngleParameter",
+				"bone.flipNames",
+				"bone.autoNameSides",
+				"object.delete",
+				"object.setParent",
+				"object.clearParent",
 				"mesh.proportional.toggle",
 				"mesh.proportional.connectedToggle",
 				"mesh.proportional.falloff.smooth",
@@ -580,6 +593,7 @@ class CommandTableOrderTest {
 				"keyform.delete",
 				"keyform.insertPie",
 				"keyform.insert.lattice",
+				"keyform.insert.bone",
 				"keyform.insert.opacity",
 				"keyform.insert.colors",
 				"keyform.insert.all",
