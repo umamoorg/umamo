@@ -19,9 +19,9 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Each skinned corpus model with its chains lifted into skinned drawables ([liftSkinningChains]), saved as a whole
- * UMA document and reopened: the puppet comes back bit for bit, its skins with it, the reopened puppet evaluates on
- * the same bits as the one saved, and its skinned drawables land where the imported segments and glue put their
+ * Each skinned corpus model imported with its chains lifted into skinned drawables, saved as a whole UMA document
+ * and reopened: the puppet comes back bit for bit, its skins with it, the reopened puppet evaluates on the same bits
+ * as the one saved, and its skinned drawables land where the segments and glue of the file as stored put their
  * copies.
  *
  * Each document is kept under build/skin as `<model>LiftedSkinTest.uma`, with the model's art, so a skinned puppet
@@ -52,18 +52,17 @@ class UmaLiftedSkinCorpusTest {
 			val cmo3 = Cmo3.read(sample)
 			val root = cmo3.root as? CModelSource ?: error("$name: root is not a CModelSource")
 			val survey = surveySkinning(root)
-			val imported = Cmo3Import.importModelSource(root)
-			val puppet = imported.puppet
+			val puppet = Cmo3Import.fromModelSource(root)
+			val imported = Cmo3Import.importModelSource(root, liftSkinning = true)
 			val chains = survey.chains
-			val lift = liftSkinningChains(puppet, segmentChainsOf(survey, puppet))
 
-			if (lift.refused.isNotEmpty()) {
-				failures.add("$name: ${lift.refused.size} chains do not lift")
+			if (imported.refusedChains.isNotEmpty()) {
+				failures.add("$name: ${imported.refusedChains.size} chains do not lift")
 
 				continue
 			}
 
-			val merged = lift.puppet
+			val merged = imported.puppet
 			val mergedIds = merged.drawables.mapTo(HashSet()) { drawable -> drawable.id.raw }
 			val loaderPages = cmo3AtlasPages(root, cmo3::extractLayerPng)
 			val resourceByTile = imported.atlasIngest.imageResourceByTile
@@ -104,7 +103,7 @@ class UmaLiftedSkinCorpusTest {
 				}
 			}
 
-			val parity = skinParityOf(puppet, reopened, lift.lifted, poses, PARITY_ULPS)
+			val parity = skinParityOf(puppet, reopened, imported.liftedChains, poses, PARITY_ULPS)
 			val skinnedDrawables = reopened.drawables.filter { drawable -> drawable.skin != null }
 			val influenceCount = skinnedDrawables.sumOf { drawable -> drawable.skin?.influences?.size ?: 0 }
 			report.append("| $name | ${skinnedDrawables.size} | $influenceCount | ${poses.size} | ${parity.compared} | ${"%.2f".format(parity.worstUlp)} | ${"%.2f".format(bytes.size / (1024.0 * 1024.0))} MiB |\n")
