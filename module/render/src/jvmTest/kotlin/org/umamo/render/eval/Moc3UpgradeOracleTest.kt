@@ -19,24 +19,13 @@ import kotlin.test.assertTrue
  * version below), this completes the version matrix.  An upgrade is the path a document with no
  * runtime target takes, since it bakes at the newest version, and it writes shapes no corpus file
  * has: color tables on a model with neither blend shapes nor offscreens, or a v6 table set on a model
- * with no offscreen.
+ * with no offscreen but parts with several keyforms.
  *
  * Nothing is stripped going up, so the evaluated result has to match the source drawable for drawable.
  *
  * Gated on `relive.dumpModel` + `relive.coreLib` + `moc3.samples`.
  */
 class Moc3UpgradeOracleTest {
-	/**
-	 * Upgrades the runtime's consistency check rejects, by `<file> -> <version>`.
-	 *
-	 * Both carry a part with more than one keyform that owns no offscreen: LimeBirb's parameter-driven
-	 * part draw orders, modelC's part blend shape.  On MOC3 v6 the check rejects such a part however its
-	 * values are set, while the same file at v5 passes.  Every multi-keyform part in the corpus's v6
-	 * files owns an offscreen, so what the editor writes for one that does not is unknown.  These are
-	 * still evaluated, and the test fails when one starts passing so its entry is removed.
-	 */
-	private val knownConsistencyRejections = setOf("LimeBirb.moc3 -> V53", "modelC.moc3 -> V53")
-
 	@Test
 	fun upgradedFilesPassTheConsistencyCheckAndEvaluateLikeTheirSources() {
 		val dumpModel = requireSample("relive.dumpModel")
@@ -49,8 +38,6 @@ class Moc3UpgradeOracleTest {
 
 		val outputDir = File("build/moc3-upgrade").apply { mkdirs() }
 		val mismatches = ArrayList<String>()
-		val exercisedRejections = HashSet<String>()
-		val stillRejected = HashSet<String>()
 		var exported = 0
 		var comparedDrawables = 0
 
@@ -69,18 +56,8 @@ class Moc3UpgradeOracleTest {
 				val label = "${mocFile.name} -> ${version.name}"
 				val (bytes, _) = Moc3Export.write(puppet, version)
 				val exportedFile = File(outputDir, "${mocFile.nameWithoutExtension}-${version.name}.moc3").apply { writeBytes(bytes) }
-				val knownRejection = label in knownConsistencyRejections
 				exported++
-
-				if (knownRejection) {
-					exercisedRejections.add(label)
-
-					if (!runOracleConsistencyCheck(dumpModel, coreLib, exportedFile)) {
-						stillRejected.add(label)
-					}
-				}
-
-				val exportedDump = runOracleDump(dumpModel, coreLib, exportedFile, emptyMap(), checkConsistency = !knownRejection)
+				val exportedDump = runOracleDump(dumpModel, coreLib, exportedFile, emptyMap())
 
 				for ((drawableId, expected) in sourceDump.entries) {
 					val actual = exportedDump.entries[drawableId]
@@ -118,12 +95,8 @@ class Moc3UpgradeOracleTest {
 		assertTrue(exported > 0, "no corpus model below the newest version")
 		println(
 			"[upgrade-oracle] $exported upgrades exported and re-evaluated, $comparedDrawables drawables compared, " +
-				"${stillRejected.size} known consistency rejections, ${mismatches.size} mismatches",
+				"${mismatches.size} mismatches",
 		)
-
-		// Only the upgrades this run made count: the corpus is local, and an absent model is not a fixed one.
-		val fixed = exercisedRejections - stillRejected
-		assertTrue(fixed.isEmpty(), "now passing the consistency check, remove from knownConsistencyRejections: $fixed")
 		assertTrue(
 			mismatches.isEmpty(),
 			"upgraded files do not evaluate like their sources:\n" + mismatches.take(20).joinToString("\n"),

@@ -28,8 +28,8 @@ import kotlin.test.assertTrue
  *
  * Two more shapes no corpus file has are checked the same way: the color tables of a v4+ export with
  * neither blend shapes nor offscreens, whose rows fields 23/24 must declare, and a v6 export with no
- * offscreen, whose per-part sections 152/160 still need one entry per part.  The runtime's consistency
- * check rejects a file that gets either wrong.
+ * offscreen, which still needs section 152 at one entry per part and section 160 at one per part
+ * keyform (field 6).  The runtime's consistency check rejects a file that gets either wrong.
  *
  * Exported at each model's own version and at V53.  A MOC3-imported puppet's runtime target mirrors
  * its source version, so the former is what `Moc3Export.write` defaults to for these documents; the
@@ -119,12 +119,17 @@ class Moc3ExportCountInfoTest {
 				}
 
 				if (targetVersion.byteValue >= 6) {
-					for (section in listOf(Section.OFFSCREEN_BY_PART, Section.OFFSCREEN_BY_PART_ALIAS)) {
-						val entries = intsOf(lowered, section, targetVersion).size
+					val partEntries = intsOf(lowered, Section.OFFSCREEN_BY_PART, targetVersion).size
+					val partKeyformEntries = intsOf(lowered, Section.PART_KEYFORM_OFFSCREEN_ROW, targetVersion).size
 
-						if (entries != countInfo[0]) {
-							failures.add("$label: $section carries $entries entries for ${countInfo[0]} parts")
-						}
+					if (partEntries != countInfo[0]) {
+						failures.add("$label: OFFSCREEN_BY_PART carries $partEntries entries for ${countInfo[0]} parts")
+					}
+
+					if (partKeyformEntries != countInfo[6]) {
+						failures.add(
+							"$label: PART_KEYFORM_OFFSCREEN_ROW carries $partKeyformEntries entries for ${countInfo[6]} part keyforms",
+						)
 					}
 				}
 

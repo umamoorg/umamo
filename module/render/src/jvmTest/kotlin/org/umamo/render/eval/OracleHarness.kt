@@ -85,47 +85,20 @@ private fun consistencyVerdict(output: String, moc3: File): Boolean =
 	}
 
 /**
- * Runs only the runtime's consistency check (`csmHasMocConsistency`) on [moc3].
- *
- * A runtime that checks consistency before loading refuses every file this rejects, and some of them
- * still load without the check, so loading alone does not show a file is acceptable.
- *
- * @param File dumpModel  The dump_model binary.
- * @param File runtimeLib .so to dlopen - Must be compatible with the official Cubism API.
- * @param File moc3       The model to check.
- * @return Boolean True when the check accepts the file.
- */
-internal fun runOracleConsistencyCheck(dumpModel: File, runtimeLib: File, moc3: File): Boolean {
-	val command = listOf(dumpModel.absolutePath, runtimeLib.absolutePath, moc3.absolutePath, "--check-consistency", "--static")
-	val process = ProcessBuilder(command).redirectErrorStream(true).start()
-	val output = process.inputStream.bufferedReader().readText()
-	process.waitFor()
-
-	return consistencyVerdict(output, moc3)
-}
-
-/**
  * Runs dump_model against [runtimeLib] and [moc3] at [pose] (empty = default pose) and parses the
  * canvas header plus the `T` (part), `O` (offscreen), and `D` (drawable) lines.
  *
  * Fails unless the runtime's consistency check accepts the file, so every oracle gate that dumps an
- * export also gates its consistency.  [checkConsistency] is false only for a file a test records as a
- * known rejection and still wants evaluated.
+ * export also gates its consistency: a runtime that checks before loading refuses every file the
+ * check rejects, and some of them still load without it.
  *
- * @param File    dumpModel        The dump_model binary.
- * @param File    runtimeLib       .so to dlopen - Must be compatible with the official Cubism API.
- * @param File    moc3             The model to dump.
- * @param Map     pose             Parameter id -> value written before csmUpdateModel.
- * @param Boolean checkConsistency Whether to run the consistency check first.
+ * @param File dumpModel  The dump_model binary.
+ * @param File runtimeLib .so to dlopen - Must be compatible with the official Cubism API.
+ * @param File moc3       The model to dump.
+ * @param Map  pose       Parameter id -> value written before csmUpdateModel.
  * @return OracleDump The parsed dump.
  */
-internal fun runOracleDump(
-	dumpModel: File,
-	runtimeLib: File,
-	moc3: File,
-	pose: Map<String, Float>,
-	checkConsistency: Boolean = true,
-): OracleDump {
+internal fun runOracleDump(dumpModel: File, runtimeLib: File, moc3: File, pose: Map<String, Float>): OracleDump {
 	val command = ArrayList<String>()
 	command.add(dumpModel.absolutePath)
 	command.add(runtimeLib.absolutePath)
@@ -134,10 +107,7 @@ internal fun runOracleDump(
 	// Adds mul=/scr= to each D line.  Always on: the extra columns cost nothing to parse and the
 	// alternative is two dump invocations for tests that want geometry AND color.
 	command.add("--channels")
-
-	if (checkConsistency) {
-		command.add("--check-consistency")
-	}
+	command.add("--check-consistency")
 
 	for ((parameterId, value) in pose) {
 		command.add("--param")
@@ -148,9 +118,7 @@ internal fun runOracleDump(
 	val output = process.inputStream.bufferedReader().readText()
 	val exit = process.waitFor()
 
-	if (checkConsistency) {
-		check(consistencyVerdict(output, moc3)) { "the runtime's consistency check rejected ${moc3.path}" }
-	}
+	check(consistencyVerdict(output, moc3)) { "the runtime's consistency check rejected ${moc3.path}" }
 
 	// The file is named because a non-zero exit IS the "does it even load" gate: without it a rejected
 	// export reads as an unattributable crash in whichever model happened to be next.

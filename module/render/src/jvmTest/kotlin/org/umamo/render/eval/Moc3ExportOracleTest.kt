@@ -53,7 +53,6 @@ class Moc3ExportOracleTest {
 		var exported = 0
 		var comparedDrawables = 0
 		var comparedOffscreens = 0
-		var unevaluatedOffscreens = 0
 
 		for (mocFile in samples) {
 			val source = runCatching { Moc3.decode(MocCodec.read(mocFile.readBytes())) }.getOrNull() ?: continue
@@ -127,15 +126,6 @@ class Moc3ExportOracleTest {
 			for ((ownerId, expected) in expectedOffscreens) {
 				val actual = actualOffscreens[ownerId] ?: continue
 				comparedOffscreens++
-
-				if (mocFile.name in offscreenChannelGap) {
-					// Structure is still compared below; only the interpolated channels are exempt.
-					unevaluatedOffscreens += if (actual.opacity != expected.opacity) 1 else 0
-					compareOffscreenStructure(mismatches, mocFile.name, ownerId, expected, actual, sourceDump, exportedDump)
-
-					continue
-				}
-
 				val subject = "offscreen($ownerId)"
 				compareOffscreenStructure(mismatches, mocFile.name, ownerId, expected, actual, sourceDump, exportedDump)
 
@@ -151,7 +141,7 @@ class Moc3ExportOracleTest {
 		assertTrue(exported > 0, "no corpus model in the export's supported versions")
 		println(
 			"[export-oracle] $exported models exported and re-evaluated, $comparedDrawables drawables and " +
-				"$comparedOffscreens offscreens compared ($unevaluatedOffscreens in the pinned s160 gap), " +
+				"$comparedOffscreens offscreens compared, " +
 				"${mismatches.size} mismatches",
 		)
 		assertTrue(
@@ -159,21 +149,6 @@ class Moc3ExportOracleTest {
 			"exported files do not evaluate like their sources:\n" + mismatches.take(20).joinToString("\n"),
 		)
 	}
-
-	/**
-	 * Models whose offscreen CHANNELS are a known gap; their structure is still compared.
-	 *
-	 * The runtime drives offscreen evaluation from section 160, not from the owner column: blanking 160
-	 * in an exported file leaves every offscreen at zero, and filling it for every part evaluates all of
-	 * them.  Its slots are NOT the owner parts - in modelA the two columns name different parts for 13 of
-	 * 24 offscreens - so 160 is keyed by whichever part the runtime's own walk reaches, which we cannot
-	 * yet reconstruct.  The export writes the owner-consistent inverse, and on modelA the runtime then
-	 * never reaches 12 of the 24, leaving them unevaluated (opacity 0, multiply 0,0,0).
-	 *
-	 * Every other corpus model matches exactly, including the whole ModelWithOffscreen family, because
-	 * their part numbering survives the export unchanged.  Remove this the moment 160's key is pinned.
-	 */
-	private val offscreenChannelGap = setOf("modelA.moc3")
 
 	/**
 	 * Compares an offscreen's static fields - blend, flags, and the clip set by drawable id.
