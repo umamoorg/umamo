@@ -18,7 +18,8 @@ import kotlin.test.assertTrue
  *
  * Lowered with no file at hand, as a `.uma` saved from the same document is, the same skins come out as the same
  * meshes, weights, and keyforms under whatever ids the editor's rule gives, which the test counts against the
- * file's own.
+ * file's own.  Lifted from that, they are the skins they were: what an export writes for a skin is a skin again when
+ * its file is opened.
  *
  * Corpus-gated: skips when `cmo3.probe` lists no skinned sample.
  */
@@ -192,6 +193,54 @@ class SkinningRoundTripProbeTest {
 		println(report)
 		println("## Lowered with no file, ids\n\n- $segmentIdsKept of $segmentTotal segment ids, $partIdsKept part ids, and $glueIdsKept of $glueTotal glue ids are the file's own")
 		assertTrue(failures.isEmpty(), "a skin lowered with no file is not its file's meshes and weights:\n" + failures.take(FAILURES_SHOWN).joinToString("\n"))
+	}
+
+	@Test
+	fun aSkinLoweredWithNoFileLiftsBackToTheSkinItWas() {
+		val files = SkinningCorpus.skinnedFiles
+
+		if (files.isEmpty()) {
+			skipTest("cmo3.probe lists no skinned sample; skipping the skinning round-trip probe")
+		}
+
+		val report = StringBuilder("## Lowered with no file and lifted again, per file\n\n| File | Skins | Lifted again | Refused | Model diff | Lists changed |\n| --- | --- | --- | --- | --- | --- |\n")
+		val failures = ArrayList<String>()
+		var liftedAgain = 0
+
+		for (file in files) {
+			val session = file.lifted?.puppet ?: continue
+			val skins = session.drawables.count { drawable -> drawable.skin != null }
+			val relift = reliftedAfterLowering(session)
+			val diff = diffPuppetModels(session, relift.puppet)
+			val changedLists =
+				listOfNotNull(
+					"drawables".takeIf { session.drawables.map { drawable -> drawable.id } != relift.puppet.drawables.map { drawable -> drawable.id } },
+					"parts".takeIf { session.parts != relift.puppet.parts },
+					"root children".takeIf { session.rootChildren != relift.puppet.rootChildren },
+					"deformer parts".takeIf { session.deformers.associate { deformer -> deformer.id to deformer.partId } != relift.puppet.deformers.associate { deformer -> deformer.id to deformer.partId } },
+					"glues".takeIf { session.glues.map { glue -> Triple(glue.meshA, glue.meshB, glue.id) } != relift.puppet.glues.map { glue -> Triple(glue.meshA, glue.meshB, glue.id) } },
+					"render tree".takeIf { session.renderRoot != relift.puppet.renderRoot },
+				)
+			liftedAgain += relift.lifted.size
+			report.append("| ${file.name} | $skins | ${relift.lifted.size} | ${relift.refused.size} | ${if (diff.isEmpty) "empty" else "not empty"} | ${changedLists.ifEmpty { listOf("none") }.joinToString()} |\n")
+
+			for (refused in relift.refused) {
+				failures.add("${file.name}: ${refused.segmentIds.first().raw} is refused: ${refused.violations.take(DIFFERENCES_SHOWN).map { violation -> violation.description }}")
+			}
+
+			if (!diff.isEmpty) {
+				failures.add("${file.name}: lifted again, the model differs from the one lowered: $diff".take(DIFFERENCE_LENGTH))
+			}
+
+			failures.addAll(changedLists.map { list -> "${file.name}: the $list are not as they were" })
+		}
+
+		println(report)
+		assertTrue(failures.isEmpty(), "a skin lowered with no file does not lift back to itself:\n" + failures.take(FAILURES_SHOWN).joinToString("\n"))
+
+		if (files.map { file -> file.name }.containsAll(SKINNED_MODELS)) {
+			assertEquals(17, liftedAgain, "skins lifted again")
+		}
 	}
 
 	/**

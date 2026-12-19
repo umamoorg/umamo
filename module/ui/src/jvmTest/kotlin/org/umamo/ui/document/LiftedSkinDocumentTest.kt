@@ -184,7 +184,9 @@ class LiftedSkinDocumentTest {
 		assertTrue(merged.puppet.drawables.size < stored.puppet.drawables.size, "each chain's segments are one drawable")
 		assertTrue(merged.puppet.glues.size < stored.puppet.glues.size, "and their glue is gone")
 		assertEquals(emptyList(), merged.refusedChains, "every chain of the sample merges")
-		assertTrue(skinned.all { drawable -> drawable.id.raw in merged.textures.atlasIndexByDrawableId }, "a merged drawable draws from the bake's pages")
+		// A merged drawable named after its part samples through the segment the bake binds the art to.
+		assertTrue(skinned.all { drawable -> (drawable.textureSourceId ?: drawable.id).raw in merged.textures.atlasIndexByDrawableId }, "a merged drawable draws from the bake's pages")
+		assertTrue(skinned.any { drawable -> drawable.textureSourceId != null }, "the sample's bake holds a chain that takes its part's id")
 	}
 
 	/**

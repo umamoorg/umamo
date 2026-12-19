@@ -20,9 +20,9 @@ import kotlin.math.hypot
 import kotlin.math.roundToInt
 
 /*
- * The checks a skinning chain must pass before it can lift into one weighted mesh.  The invariants the
- * Skinning command's output always keeps come first, then what one drawable can hold only once, which
- * the segments must therefore agree on.  Each failure is named, so a lift that refuses a chain can say why.
+ * The checks a skinning chain must pass before it can lift into one weighted mesh.  What makes segments and glue
+ * one mesh cut by weight comes first, then what one drawable can hold only once, which the segments must therefore
+ * agree on.  Each failure is named, so a lift that refuses a chain can say why.
  */
 
 /** How far `24 · weight` may sit from an integer and still count as on the grid. */
@@ -62,12 +62,12 @@ sealed interface ChainViolation {
 	}
 
 	/**
-	 * A vertex shared by two segments that are not neighbors in the chain, so no glue joins them.
+	 * A vertex shared by two segments that no glue of the chain joins.
 	 *
 	 * @property Int uid The vertex UID.
 	 */
-	data class SharedAcrossNonNeighbors(val uid: Int) : ChainViolation {
-		override val description: String get() = "UID $uid is shared by two segments that are not neighbors"
+	data class SharedByUngluedSegments(val uid: Int) : ChainViolation {
+		override val description: String get() = "UID $uid is shared by two segments no glue joins"
 	}
 
 	/**
@@ -83,7 +83,7 @@ sealed interface ChainViolation {
 	/**
 	 * Segments that sample different images.
 	 *
-	 * @property DrawableId segment The segment that differs from the root segment.
+	 * @property DrawableId segment The segment that differs from the first segment.
 	 */
 	data class DifferentImage(val segment: DrawableId) : ChainViolation {
 		override val description: String get() = "${segment.raw} samples a different image"
@@ -99,7 +99,7 @@ sealed interface ChainViolation {
 	}
 
 	/**
-	 * A vertex two neighbors share that their glue does not pair.
+	 * A vertex two glued segments share that their glue does not pair.
 	 *
 	 * @property Int glueIndex The glue.
 	 * @property Int uid The vertex UID.
@@ -139,32 +139,13 @@ sealed interface ChainViolation {
 	}
 
 	/**
-	 * A pair weight off the 1/24 grid.
-	 *
-	 * @property Int glueIndex The glue.
-	 * @property Int uid The vertex UID.
-	 * @property Float weight The weight.
-	 */
-	data class WeightOffGrid(val glueIndex: Int, val uid: Int, val weight: Float) : ChainViolation {
-		override val description: String get() = "glue $glueIndex, UID $uid: weight $weight is off the 1/24 grid"
-	}
-
-	/**
-	 * A segment with no rotation deformer above it, so its place in the bone chain is unknown.
-	 *
-	 * @property DrawableId segment The segment.
-	 */
-	data class SegmentWithoutBone(val segment: DrawableId) : ChainViolation {
-		override val description: String get() = "${segment.raw} has no rotation deformer above it"
-	}
-
-	/**
-	 * A glue whose A bone is not an ancestor of its B bone.
+	 * A glue whose mesh B is the segment nearer the root, or the one listed first of two that neither is: an export
+	 * writes the glue the other way round.
 	 *
 	 * @property Int glueIndex The glue.
 	 */
-	data class NotRootToTip(val glueIndex: Int) : ChainViolation {
-		override val description: String get() = "glue $glueIndex does not run root to tip"
+	data class GlueWrongWayRound(val glueIndex: Int) : ChainViolation {
+		override val description: String get() = "glue $glueIndex has its two meshes the wrong way round"
 	}
 
 	/**
@@ -178,17 +159,17 @@ sealed interface ChainViolation {
 	}
 
 	/**
-	 * A segment that differs from the root segment in something one drawable holds only once.
+	 * A segment that differs from the first segment in something one drawable holds only once.
 	 *
 	 * @property DrawableId segment The segment.
 	 * @property String fieldName The field.
 	 */
 	data class SegmentsDisagree(val segment: DrawableId, val fieldName: String) : ChainViolation {
-		override val description: String get() = "${segment.raw} differs from the root segment in $fieldName"
+		override val description: String get() = "${segment.raw} differs from the first segment in $fieldName"
 	}
 
 	/**
-	 * A segment with mesh blend shapes, which the lift does not carry.
+	 * A segment with mesh blend shapes that is not the one under its original's own parent, holding the original's.
 	 *
 	 * @property DrawableId segment The segment.
 	 */
@@ -224,6 +205,15 @@ sealed interface ChainViolation {
 	}
 
 	/**
+	 * A segment no glue of the chain joins to the others.
+	 *
+	 * @property DrawableId segment The segment.
+	 */
+	data class SegmentNotGlued(val segment: DrawableId) : ChainViolation {
+		override val description: String get() = "${segment.raw} is joined to the other segments by no glue"
+	}
+
+	/**
 	 * A segment with no mesh to merge.
 	 *
 	 * @property DrawableId segment The segment.
@@ -233,7 +223,8 @@ sealed interface ChainViolation {
 	}
 
 	/**
-	 * A segment no deformer parents, so no deformer can take its vertices' weight.
+	 * A segment no deformer parents that is not the one under its original's own parent, so no deformer can take its
+	 * vertices' weight.
 	 *
 	 * @property DrawableId segment The segment.
 	 */
@@ -254,19 +245,20 @@ sealed interface ChainViolation {
 	/**
 	 * Segments that do not stand side by side in one part, so one drawable cannot take their place in the draw order.
 	 *
-	 * @property DrawableId segment The first segment found away from the root segment's run.
+	 * @property DrawableId segment The first segment found away from the others' run.
 	 */
 	data class SegmentsApart(val segment: DrawableId) : ChainViolation {
 		override val description: String get() = "${segment.raw} does not stand beside the other segments in one part"
 	}
 
 	/**
-	 * A glue outside the chain that welds one of its segments.
+	 * A glue outside the chain that the lifted drawable cannot take in a segment's place: one that welds two of the
+	 * segments to each other, or pairs a vertex its segment does not hold.
 	 *
 	 * @property DrawableId segment The segment.
 	 */
 	data class OtherGlueOnSegment(val segment: DrawableId) : ChainViolation {
-		override val description: String get() = "${segment.raw} is welded by a glue outside the chain"
+		override val description: String get() = "${segment.raw} is welded by a glue outside the chain that one mesh cannot take"
 	}
 
 	/**
@@ -327,7 +319,7 @@ data class OriginalComparison(
  * @property SkinningChain chain The chain.
  * @property List<ChainViolation> violations Every reason the chain cannot lift; empty when it can.
  * @property OriginalComparison? original The comparison with the hidden original, when one was found.
- * @property Int handPlacedGlueTouches Hand-placed glues welding a segment.  The lift leaves a chain with any as it is.
+ * @property Int handPlacedGlueTouches Hand-placed glues welding a segment, which then weld the lifted drawable.
  * @property Boolean importedUvsAgree Whether the imported UVs of every shared vertex agree across copies.
  * @property Boolean sharedAtlasTile Whether every segment imports onto the same atlas tile.
  * @property Int comparableDeltaSamples Keyed vertex-cell samples where both copies are keyed on the same grid.
@@ -367,7 +359,6 @@ fun checkChain(chain: SkinningChain, survey: SkinningSurvey, puppet: PuppetModel
 	violations.addAll(sharingViolations(chain, membership))
 	violations.addAll(partitionViolations(chain))
 	violations.addAll(pairingViolations(chain))
-	violations.addAll(boneViolations(chain, drawables, puppet))
 
 	for ((glueIndex, glue) in chain.glues.withIndex()) {
 		if (glue.intensity != GlueIntensity.StaticOne) {
@@ -398,7 +389,7 @@ fun checkChain(chain: SkinningChain, survey: SkinningSurvey, puppet: PuppetModel
 }
 
 /**
- * Each UID's segments, root first.
+ * Each UID's segments, in the chain's order.
  *
  * @param SkinningChain chain The chain.
  * @return Map<Int, List<Int>> UID to the indices of the segments holding it.
@@ -434,8 +425,8 @@ private fun importMismatchOf(segment: GraphMesh, drawable: Drawable?): String? {
 }
 
 /**
- * The sharing invariants: every segment samples one image, a vertex sits in at most two segments, only
- * neighbors share, and its copies agree.
+ * The sharing invariants: every segment samples one image, a vertex sits in at most two segments, two segments that
+ * share one are joined by a glue, and its copies agree.
  *
  * @param SkinningChain chain The chain.
  * @param Map membership Each UID's segments.
@@ -444,6 +435,8 @@ private fun importMismatchOf(segment: GraphMesh, drawable: Drawable?): String? {
 private fun sharingViolations(chain: SkinningChain, membership: Map<Int, List<Int>>): List<ChainViolation> {
 	val violations = ArrayList<ChainViolation>()
 	val rootImage = chain.segments.first().modelImageUuid
+	val segmentIndexOf = chain.segmentIds.withIndex().associate { (segmentIndex, segmentId) -> segmentId to segmentIndex }
+	val glued = chain.glues.mapTo(HashSet()) { glue -> setOf(segmentIndexOf[glue.meshA], segmentIndexOf[glue.meshB]) }
 
 	for (segment in chain.segments.drop(1)) {
 		if (segment.modelImageUuid != rootImage) {
@@ -464,8 +457,8 @@ private fun sharingViolations(chain: SkinningChain, membership: Map<Int, List<In
 
 		val (first, second) = members
 
-		if (second != first + 1) {
-			violations.add(ChainViolation.SharedAcrossNonNeighbors(uid))
+		if (setOf<Int?>(first, second) !in glued) {
+			violations.add(ChainViolation.SharedByUngluedSegments(uid))
 		}
 
 		val firstSegment = chain.segments[first]
@@ -510,18 +503,19 @@ private fun partitionViolations(chain: SkinningChain): List<ChainViolation> {
 
 /**
  * The pairing and unity invariants: each glue pairs exactly what its segments share, once per copy, with
- * weights summing to 1 on the 1/24 grid.
+ * weights summing to 1.
  *
  * @param SkinningChain chain The chain.
  * @return List<ChainViolation> The violations.
  */
 private fun pairingViolations(chain: SkinningChain): List<ChainViolation> {
 	val violations = ArrayList<ChainViolation>()
-	val pairedCopies = HashSet<Pair<Int, Int>>()
+	val segmentById = chain.segments.associateBy { segment -> segment.drawableId }
+	val pairedCopies = HashSet<Pair<DrawableId, Int>>()
 
 	for ((glueIndex, glue) in chain.glues.withIndex()) {
-		val segmentA = chain.segments[glueIndex]
-		val segmentB = chain.segments[glueIndex + 1]
+		val segmentA = segmentById.getValue(glue.meshA)
+		val segmentB = segmentById.getValue(glue.meshB)
 		val shared = segmentA.uids.toSet() intersect segmentB.uids.toSet()
 		val paired = glue.uidsA.toSet()
 
@@ -536,7 +530,7 @@ private fun pairingViolations(chain: SkinningChain): List<ChainViolation> {
 		for (pairIndex in 0 until glue.pairCount) {
 			val uid = glue.uidsA[pairIndex]
 
-			if (!pairedCopies.add(glueIndex to uid) || !pairedCopies.add(glueIndex + 1 to uid)) {
+			if (!pairedCopies.add(glue.meshA to uid) || !pairedCopies.add(glue.meshB to uid)) {
 				violations.add(ChainViolation.CopyInTwoPairs(uid))
 			}
 
@@ -546,42 +540,6 @@ private fun pairingViolations(chain: SkinningChain): List<ChainViolation> {
 			if (abs(weightA + weightB - 1f) > WEIGHT_SUM_SLACK) {
 				violations.add(ChainViolation.WeightsDoNotSumToOne(glueIndex, uid, weightA + weightB))
 			}
-
-			for (weight in floatArrayOf(weightA, weightB)) {
-				if (!isOnWeightGrid(weight)) {
-					violations.add(ChainViolation.WeightOffGrid(glueIndex, uid, weight))
-				}
-			}
-		}
-	}
-
-	return violations
-}
-
-/**
- * The orientation invariant: each glue's A bone is an ancestor of its B bone.
- *
- * @param SkinningChain chain The chain.
- * @param List<Drawable?> drawables The segments as imported, in chain order.
- * @param PuppetModel puppet The puppet.
- * @return List<ChainViolation> The violations.
- */
-private fun boneViolations(chain: SkinningChain, drawables: List<Drawable?>, puppet: PuppetModel): List<ChainViolation> {
-	val violations = ArrayList<ChainViolation>()
-	val bones = drawables.map { drawable -> drawable?.parentDeformerId?.let { parentId -> nearestBone(puppet, parentId) } }
-
-	for ((segment, bone) in chain.segments.zip(bones)) {
-		if (bone == null) {
-			violations.add(ChainViolation.SegmentWithoutBone(segment.drawableId))
-		}
-	}
-
-	for (glueIndex in chain.glues.indices) {
-		val boneA = bones[glueIndex] ?: continue
-		val boneB = bones[glueIndex + 1] ?: continue
-
-		if (puppet.deformerChain(boneB).drop(1).none { ancestor -> ancestor.id == boneA }) {
-			violations.add(ChainViolation.NotRootToTip(glueIndex))
 		}
 	}
 
@@ -601,7 +559,7 @@ fun nearestBone(puppet: PuppetModel, deformerId: DeformerId): DeformerId? = pupp
  * The weld invariant, read from the imported glue: every glue welds fully at every key, so its two weights alone say
  * where a shared vertex lands.
  *
- * @param List<Glue> glues The chain's glues, in chain order.
+ * @param List<Glue> glues The chain's glues.
  * @return List<ChainViolation> The violations.
  */
 internal fun intensityViolations(glues: List<Glue>): List<ChainViolation> {
@@ -620,9 +578,9 @@ internal fun intensityViolations(glues: List<Glue>): List<ChainViolation> {
 }
 
 /**
- * What one drawable can hold only once: every segment must match the root segment.
+ * What one drawable can hold only once: every segment must match the first.
  *
- * @param List<Drawable> segments The segments as imported, root first.
+ * @param List<Drawable> segments The segments as imported.
  * @param PuppetModel puppet The puppet.
  * @return List<ChainViolation> The violations.
  */
@@ -670,12 +628,6 @@ internal fun agreementViolations(segments: List<Drawable>, puppet: PuppetModel):
 
 		for (field in differing) {
 			violations.add(ChainViolation.SegmentsDisagree(segment.id, field))
-		}
-	}
-
-	for (segment in segments) {
-		if (segment.blendShapes.isNotEmpty()) {
-			violations.add(ChainViolation.SegmentBlendShapes(segment.id))
 		}
 	}
 
@@ -771,7 +723,7 @@ private fun compareWithOriginal(chain: SkinningChain, original: GraphMesh): Orig
  * Whether every shared vertex's copies import with the same UVs, as one merged mesh would need.
  *
  * @param SkinningChain chain The chain.
- * @param List<Drawable> drawables The segments as imported, root first.
+ * @param List<Drawable> drawables The segments as imported, in the chain's order.
  * @param Map membership Each UID's segments.
  * @return Boolean True when every pair of copies agrees.
  */
@@ -792,23 +744,26 @@ private fun importedUvsAgree(chain: SkinningChain, drawables: List<Drawable>, me
  * where the bones are unrotated at rest.
  *
  * @param SkinningChain chain The chain.
- * @param List<Drawable?> drawables The segments as imported, root first.
+ * @param List<Drawable?> drawables The segments as imported, in the chain's order.
  * @return List<Float> One difference per comparable vertex-cell sample.
  */
 private fun deltaSamples(chain: SkinningChain, drawables: List<Drawable?>): List<Float> {
 	val samples = ArrayList<Float>()
+	val segmentIndexOf = chain.segmentIds.withIndex().associate { (segmentIndex, segmentId) -> segmentId to segmentIndex }
 
-	for ((glueIndex, glue) in chain.glues.withIndex()) {
-		val gridA = drawables[glueIndex]?.geometryGrid ?: continue
-		val gridB = drawables[glueIndex + 1]?.geometryGrid ?: continue
+	for (glue in chain.glues) {
+		val indexOfA = segmentIndexOf.getValue(glue.meshA)
+		val indexOfB = segmentIndexOf.getValue(glue.meshB)
+		val gridA = drawables[indexOfA]?.geometryGrid ?: continue
+		val gridB = drawables[indexOfB]?.geometryGrid ?: continue
 		val sameAxes = gridA.axes.size == gridB.axes.size && gridA.axes.zip(gridB.axes).all { (axisA, axisB) -> axisA.parameterId == axisB.parameterId && axisA.keys.contentEquals(axisB.keys) }
 
 		if (!sameAxes) {
 			continue
 		}
 
-		val segmentA = chain.segments[glueIndex]
-		val segmentB = chain.segments[glueIndex + 1]
+		val segmentA = chain.segments[indexOfA]
+		val segmentB = chain.segments[indexOfB]
 
 		for ((linearIndex, cellA) in gridA.cellsByLinearIndex) {
 			val cellB = gridB.cellsByLinearIndex[linearIndex] ?: continue

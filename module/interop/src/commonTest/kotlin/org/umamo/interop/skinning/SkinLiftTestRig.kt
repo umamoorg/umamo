@@ -316,9 +316,15 @@ fun rigGraphMesh(puppet: PuppetModel, id: DrawableId, stripVertices: IntArray): 
  * @param PuppetModel puppet The rig, or a changed copy of it.
  * @param IntArray originalVertices The strip vertex each of the original's vertices is, as the graph has it.
  * @param FloatArray weightsA The glue's A weight for v2, then for v3.
+ * @param FloatArray weightsB The glue's B weights, what the A weights leave of 1 unless given.
  * @return SkinningSurvey The survey.
  */
-fun stripSurvey(puppet: PuppetModel, originalVertices: IntArray = RIG_ORIGINAL_VERTICES, weightsA: FloatArray = floatArrayOf(0.25f, 0.5f)): SkinningSurvey {
+fun stripSurvey(
+	puppet: PuppetModel,
+	originalVertices: IntArray = RIG_ORIGINAL_VERTICES,
+	weightsA: FloatArray = floatArrayOf(0.25f, 0.5f),
+	weightsB: FloatArray = FloatArray(weightsA.size) { pairIndex -> 1f - weightsA[pairIndex] },
+): SkinningSurvey {
 	val root = rigGraphMesh(puppet, RIG_SEGMENT_ROOT, RIG_ROOT_VERTICES)
 	val tip = rigGraphMesh(puppet, RIG_SEGMENT_TIP, RIG_TIP_VERTICES)
 	val original = rigGraphMesh(puppet, RIG_ORIGINAL, originalVertices)
@@ -330,7 +336,7 @@ fun stripSurvey(puppet: PuppetModel, originalVertices: IntArray = RIG_ORIGINAL_V
 			uidsA = shared,
 			uidsB = shared,
 			weightsA = weightsA,
-			weightsB = FloatArray(weightsA.size) { pairIndex -> 1f - weightsA[pairIndex] },
+			weightsB = weightsB,
 			intensity = GlueIntensity.StaticOne,
 		)
 	val chain = SkinningChain(listOf(root, tip), listOf(glue), original, originalNamedByPart = true, originalMatchedByUid = true, skinningPartIdStr = RIG_SKINNING_PART.raw)
@@ -340,6 +346,33 @@ fun stripSurvey(puppet: PuppetModel, originalVertices: IntArray = RIG_ORIGINAL_V
 		glues = listOf(glue),
 		chains = listOf(chain),
 		handPlacedGlues = emptyList(),
-		rejected = emptyList(),
 	)
 }
+
+/**
+ * A lowered puppet's chains as a detector hands them to the lift: each chain's segments, the glue between them, its
+ * hidden mesh as the original, and whatever the checks a bake's chain is put through find against it.
+ *
+ * @param LoweredSkins lowered What a lowering gave.
+ * @return List<SegmentChain> One chain per lowered skin.
+ */
+fun loweredChainsOf(lowered: LoweredSkins): List<SegmentChain> =
+	lowered.chains.map { chain ->
+		val segmentIds = chain.segmentIds.toSet()
+		val glues = lowered.puppet.glues.filter { glue -> glue.meshA in segmentIds && glue.meshB in segmentIds }
+
+		SegmentChain(
+			segmentIds = chain.segmentIds,
+			glues = glues,
+			original = chain.originalId?.let { originalId -> ChainOriginal(originalId, chain.segmentVertices) },
+			violations = intensityViolations(glues) + agreementViolations(chain.segmentIds.map(lowered.puppet::drawable), lowered.puppet),
+		)
+	}
+
+/**
+ * A puppet's skins written out with no file at hand, and lifted again from what that wrote.
+ *
+ * @param PuppetModel session The puppet.
+ * @return SkinLift The lift of the lowered puppet.
+ */
+fun reliftedAfterLowering(session: PuppetModel): SkinLift = lowerSkins(session).let { lowered -> liftSkinningChains(lowered.puppet, loweredChainsOf(lowered)) }

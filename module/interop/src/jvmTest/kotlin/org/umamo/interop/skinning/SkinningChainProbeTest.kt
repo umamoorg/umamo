@@ -98,11 +98,11 @@ class SkinningChainProbeTest {
 			skipTest("cmo3.probe lists no readable samples; skipping the skinning chain probe")
 		}
 
-		val report = StringBuilder("## Skinning chains, per file\n\n| File | Chains (segments) | Skinning glues | Hand-placed glues | Rejected |\n| --- | --- | --- | --- | --- |\n")
+		val report = StringBuilder("## Skinning chains, per file\n\n| File | Chains (segments) | Skinning glues | Hand-placed glues |\n| --- | --- | --- | --- |\n")
 
 		for (file in files) {
 			val figures = figuresOf(file.survey)
-			report.append("| ${file.name} | ${figures.chains} (${figures.segments}) | ${figures.skinningGlues} | ${figures.handPlacedGlues} | ${file.survey.rejected.size} |\n")
+			report.append("| ${file.name} | ${figures.chains} (${figures.segments}) | ${figures.skinningGlues} | ${figures.handPlacedGlues} |\n")
 		}
 
 		println(report)
@@ -111,7 +111,11 @@ class SkinningChainProbeTest {
 			val expected = expectedFiguresOf(file.name) ?: continue
 
 			assertEquals(expected, figuresOf(file.survey), "${file.name}: chains, segments, skinning glues, hand-placed glues")
-			assertTrue(file.survey.rejected.isEmpty(), "${file.name}: skinning-shaped glue outside a chain: ${file.survey.rejected.map { component -> component.reason }}")
+
+			// The Skinning command cuts along one run of bones: glue k welds segment k, its mesh A, to segment k + 1.
+			for (chain in file.survey.chains) {
+				assertEquals(chain.segmentIds.zipWithNext(), chain.glues.map { glue -> glue.meshA to glue.meshB }, "${file.name}: ${chain.segmentIds.first().raw} is one path, root first")
+			}
 		}
 
 		if (!files.map { file -> file.name }.containsAll(EXPECTED_FIGURES.keys)) {

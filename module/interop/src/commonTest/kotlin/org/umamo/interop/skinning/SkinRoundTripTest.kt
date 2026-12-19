@@ -1,0 +1,282 @@
+package org.umamo.interop.skinning
+
+import org.umamo.interop.DrawableField
+import org.umamo.interop.EntityDiff
+import org.umamo.interop.diffPuppetModels
+import org.umamo.runtime.model.DeformerId
+import org.umamo.runtime.model.Drawable
+import org.umamo.runtime.model.DrawableId
+import org.umamo.runtime.model.Glue
+import org.umamo.runtime.model.GluePair
+import org.umamo.runtime.model.OrgChild
+import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.SkinBinding
+import org.umamo.runtime.model.SkinInfluence
+import org.umamo.runtime.model.skinProblems
+import org.umamo.runtime.model.withDerivedRenderRoot
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+/**
+ * The lift over what the lowering writes: a skin written out as segments and glue with no file at hand comes back
+ * as the skin it was, whatever its deformers and weights, so a skin that an export wrote is a skin again when the
+ * file is opened.
+ */
+class SkinRoundTripTest {
+	private val stored = stripPuppet().withDerivedRenderRoot()
+	private val lifted = liftSkinningChains(stored, listOf(stripChain(stored))).puppet
+
+	/** The skinned mesh's vertex each strip vertex is: the lifted drawable holds the original's order. */
+	private val vertexOf = IntArray(6) { stripVertex -> RIG_ORIGINAL_VERTICES.indexOf(stripVertex) }
+
+	/**
+	 * The rig's lifted puppet with its skin replaced.
+	 *
+	 * @param Function change What the skin becomes.
+	 * @return PuppetModel The puppet.
+	 */
+	private fun withSkin(change: (SkinBinding) -> SkinBinding): PuppetModel = lifted.withDrawable(RIG_ORIGINAL) { drawable -> drawable.copy(skin = change(checkNotNull(drawable.skin))) }
+
+	/**
+	 * An influence with only some of its members.
+	 *
+	 * @param SkinInfluence influence The influence.
+	 * @param Function keeps Whether a member's vertex stays.
+	 * @return SkinInfluence The influence over the members kept.
+	 */
+	private fun without(influence: SkinInfluence, keeps: (Int) -> Boolean): SkinInfluence {
+		val kept = (0 until influence.memberCount).filter { memberIndex -> keeps(influence.vertices[memberIndex]) }
+
+		return SkinInfluence(
+			deformerId = influence.deformerId,
+			vertices = IntArray(kept.size) { place -> influence.vertices[kept[place]] },
+			weights = FloatArray(kept.size) { place -> influence.weights[kept[place]] },
+			restPositions = pairsAt(influence.restPositions, kept.toIntArray()),
+			offsetGrid = influence.offsetGrid?.pickedAt(kept.toIntArray()),
+		)
+	}
+
+	/**
+	 * An influence with one member's weight replaced.
+	 *
+	 * @param SkinInfluence influence The influence.
+	 * @param Int vertexIndex The member's vertex.
+	 * @param Float weight Its new weight.
+	 * @return SkinInfluence The influence.
+	 */
+	private fun weighted(influence: SkinInfluence, vertexIndex: Int, weight: Float): SkinInfluence =
+		influence.copy(weights = influence.weights.copyOf().also { weights -> weights[influence.vertices.indexOf(vertexIndex)] = weight })
+
+	/**
+	 * Holds a puppet to coming back from a lowering as it went in: nothing refused, nothing a model diff reports, and
+	 * every list as it was.
+	 *
+	 * @param PuppetModel session The puppet.
+	 * @return PuppetModel The puppet as lifted again.
+	 */
+	private fun assertComesBack(session: PuppetModel): PuppetModel {
+		val relift = reliftedAfterLowering(session)
+		val diff = diffPuppetModels(session, relift.puppet)
+
+		assertEquals(emptyList(), relift.refused.flatMap { refused -> refused.violations.map { violation -> violation.description } })
+		assertTrue(diff.isEmpty, "the puppet came back changed: $diff")
+		assertEquals(session.drawables.map { drawable -> drawable.id }, relift.puppet.drawables.map { drawable -> drawable.id })
+		assertEquals(session.parts, relift.puppet.parts)
+		assertEquals(session.rootChildren, relift.puppet.rootChildren)
+		assertEquals(session.renderRoot, relift.puppet.renderRoot)
+		assertEquals(emptyList(), relift.puppet.drawables.flatMap { drawable -> drawable.skinProblems() })
+
+		return relift.puppet
+	}
+
+	/**
+	 * Holds a puppet whose skin is written with something added or given up to lifting again, and to lowering from
+	 * then on to exactly what was written the first time.  The hidden mesh alone may differ, in the order of its
+	 * triangles: it is written in the session's order, and read back in the order its segments draw.
+	 *
+	 * @param PuppetModel session The puppet.
+	 * @return Drawable The rig's skinned drawable as lifted again.
+	 */
+	private fun assertSettles(session: PuppetModel): Drawable {
+		val first = lowerSkins(session)
+		val relift = liftSkinningChains(first.puppet, loweredChainsOf(first))
+
+		assertEquals(emptyList(), relift.refused.flatMap { refused -> refused.violations.map { violation -> violation.description } })
+
+		val second = lowerSkins(relift.puppet)
+		val diff = diffPuppetModels(first.puppet, second.puppet)
+		val beyondTheHiddenMesh = diff.drawables.filterNot { entry -> entry is EntityDiff.Changed && entry.id == RIG_ORIGINAL && entry.fields == setOf(DrawableField.MESH_TOPOLOGY) }
+
+		assertTrue(diff.copy(drawables = beyondTheHiddenMesh).isEmpty, "the second lowering wrote something else: $diff")
+		assertEquals(first.puppet.drawables.map { drawable -> drawable.id }, second.puppet.drawables.map { drawable -> drawable.id })
+		assertEquals(emptyList(), second.limitedDrawableIds, "what was written has an exact form")
+		assertComesBack(relift.puppet)
+
+		return relift.puppet.drawable(RIG_ORIGINAL)
+	}
+
+	@Test
+	fun aChainOfBonesComesBack() {
+		val back = assertComesBack(lifted)
+
+		assertEquals(listOf(RIG_BONE_ROOT, RIG_BONE_TIP), assertNotNull(back.drawable(RIG_ORIGINAL).skin).influences.map { influence -> influence.deformerId })
+	}
+
+	/** Weights are whatever the skin holds: a third is no step of the editor's 1/24. */
+	@Test
+	fun weightsOffTheEditorsGridComeBack() {
+		assertComesBack(withSkin { skin -> SkinBinding(listOf(weighted(skin.influences[0], vertexOf[2], 2f / 3f), weighted(skin.influences[1], vertexOf[2], 1f - 2f / 3f))) })
+	}
+
+	/** With a bone gone from the skin, what it carried is the parent's, and comes back as the parent's and no influence. */
+	@Test
+	fun weightLeftToTheParentComesBack() {
+		for (kept in listOf(RIG_BONE_ROOT, RIG_BONE_TIP)) {
+			val back = assertComesBack(withSkin { skin -> SkinBinding(skin.influences.filter { influence -> influence.deformerId == kept }) })
+
+			assertEquals(listOf(kept), assertNotNull(back.drawable(RIG_ORIGINAL).skin).influences.map { influence -> influence.deformerId })
+		}
+
+		// One vertex half the parent's, between two bones that carry the rest.
+		val back = assertComesBack(withSkin { skin -> SkinBinding(listOf(weighted(skin.influences[0], vertexOf[0], 0.5f), skin.influences[1])) })
+
+		assertEquals(0.5f, assertNotNull(back.drawable(RIG_ORIGINAL).skin).parentWeightAt(vertexOf[0]))
+	}
+
+	/** A drawable under no deformer keeps its parent's share under none. */
+	@Test
+	fun weightLeftToNoParentComesBack() {
+		val session = withSkin { skin -> SkinBinding(skin.influences.filter { influence -> influence.deformerId == RIG_BONE_TIP }) }.withDrawable(RIG_ORIGINAL) { drawable -> drawable.copy(parentDeformerId = null) }
+
+		assertComesBack(session)
+	}
+
+	/** Two bones side by side under one parent come back in the order the skin lists them. */
+	@Test
+	fun siblingBonesComeBack() {
+		val siblings = lifted.copy(deformers = lifted.deformers.map { deformer -> if (deformer.id == RIG_BONE_TIP) rigBone(RIG_BONE_TIP, RIG_HEAD) else deformer })
+		val reversed = siblings.withDrawable(RIG_ORIGINAL) { drawable -> drawable.copy(skin = SkinBinding(checkNotNull(drawable.skin).influences.reversed())) }
+
+		assertComesBack(siblings)
+		assertEquals(listOf(RIG_BONE_TIP, RIG_BONE_ROOT), assertNotNull(reliftedAfterLowering(reversed).puppet.drawable(RIG_ORIGINAL).skin).influences.map { influence -> influence.deformerId })
+	}
+
+	/** A skin that lists a bone before the one above it comes back listing them root first, and is the same skin from then on. */
+	@Test
+	fun aSkinListedTipFirstComesBackRootFirst() {
+		val back = assertSettles(withSkin { skin -> SkinBinding(skin.influences.reversed()) })
+
+		assertEquals(listOf(RIG_BONE_ROOT, RIG_BONE_TIP), assertNotNull(back.skin).influences.map { influence -> influence.deformerId })
+	}
+
+	/** A bone that carries a branch of the mesh beside the chain comes back with it: three segments, two of them welded to the first. */
+	@Test
+	fun aBranchOfBonesComesBack() {
+		val branch = DeformerId("Branch")
+		val session =
+			lifted
+				.copy(deformers = lifted.deformers + rigBone(branch, RIG_BONE_ROOT))
+				.withDrawable(RIG_ORIGINAL) { drawable ->
+					val skin = checkNotNull(drawable.skin)
+					val root = skin.influences[0]
+
+					// The branch takes a quarter of v0 and half of v1 from the root bone, resting where the root's hold does.
+					drawable.copy(
+						skin =
+							SkinBinding(
+								listOf(
+									weighted(weighted(root, vertexOf[0], 0.75f), vertexOf[1], 0.5f),
+									skin.influences[1],
+									SkinInfluence(branch, intArrayOf(vertexOf[1], vertexOf[0]), floatArrayOf(0.5f, 0.25f), rigValues(rigShifted(100f), intArrayOf(1, 0))),
+								),
+							),
+					)
+				}
+		val lowered = lowerSkins(session)
+		val back = assertComesBack(session)
+
+		assertEquals(3, lowered.chains.single().segmentIds.size)
+		assertEquals(listOf(0 to 1, 0 to 2), lowered.puppet.glues.map { glue -> lowered.chains.single().segmentIds.indexOf(glue.meshA) to lowered.chains.single().segmentIds.indexOf(glue.meshB) }, "both welded to the root bone's segment")
+		assertEquals(listOf(RIG_BONE_ROOT, RIG_BONE_TIP, branch), assertNotNull(back.drawable(RIG_ORIGINAL).skin).influences.map { influence -> influence.deformerId })
+	}
+
+	/** A copy the cut adds for a triangle no deformer held whole comes back as a member at no weight, which moves nothing. */
+	@Test
+	fun aCopyTheCutAddedComesBackAsAMemberAtNoWeight() {
+		// The root bone carries v0 to v3 whole and the tip v4 and v5, so no vertex is shared.
+		val session =
+			withSkin { skin ->
+				val root = skin.influences[0]
+
+				SkinBinding(listOf(root.copy(weights = FloatArray(root.memberCount) { 1f }), without(skin.influences[1]) { vertexIndex -> vertexIndex == vertexOf[4] || vertexIndex == vertexOf[5] }))
+			}
+		val back = assertNotNull(assertSettles(session).skin)
+		val before = assertNotNull(session.drawable(RIG_ORIGINAL).skin)
+
+		for ((influenceIndex, influence) in back.influences.withIndex()) {
+			val carried = without(influence) { vertexIndex -> influence.weights[influence.vertices.indexOf(vertexIndex)] > 0f }
+
+			assertContentEquals(before.influences[influenceIndex].vertices, carried.vertices, "what carries weight is what did")
+			assertContentEquals(before.influences[influenceIndex].weights, carried.weights)
+			assertContentEquals(before.influences[influenceIndex].restPositions, carried.restPositions)
+		}
+
+		assertEquals(listOf(5, 3), back.influences.map { influence -> influence.memberCount }, "v4 joined the root bone's hold and v3 the tip's")
+	}
+
+	/** A vertex under three bones is written under two, and what was written comes back and stays. */
+	@Test
+	fun aSkinWrittenAsNearAsItCouldBeSettlesOnWhatWasWritten() {
+		val session =
+			withSkin { skin ->
+				SkinBinding(
+					listOf(weighted(skin.influences[0], vertexOf[2], 0.5f), weighted(skin.influences[1], vertexOf[2], 0.25f), SkinInfluence(RIG_BONE_END, intArrayOf(vertexOf[2]), floatArrayOf(0.25f), floatArrayOf(0f, 0f))),
+				)
+			}
+
+		assertEquals(listOf(RIG_ORIGINAL), lowerSkins(session).limitedDrawableIds)
+		assertEquals(listOf(RIG_BONE_ROOT, RIG_BONE_TIP), assertNotNull(assertSettles(session).skin).influences.map { influence -> influence.deformerId })
+	}
+
+	/** A glue welding the skinned drawable to another mesh is written onto a segment and comes back onto the drawable. */
+	@Test
+	fun aGlueOnTheSkinnedDrawableComesBackOnIt() {
+		val seam = Glue(RIG_OTHER, RIG_ORIGINAL, listOf(GluePair(0, vertexOf[4], 0.5f, 0.5f), GluePair(1, vertexOf[5], 0.25f, 0.75f)), intensity = 0.5f, id = "Seam")
+		val back = assertComesBack(lifted.copy(glues = listOf(seam))).glues.single()
+
+		assertEquals("Seam", back.id)
+		assertEquals(seam.pairs.map { pair -> pair.indexA to pair.indexB }, back.pairs.map { pair -> pair.indexA to pair.indexB })
+
+		// Pairs on vertices two segments carry most of are two glues in the file, and so two when it is read again.
+		val across = Glue(RIG_OTHER, RIG_ORIGINAL, listOf(GluePair(0, vertexOf[1], 0.5f, 0.5f), GluePair(1, vertexOf[4], 0.5f, 0.5f)), id = "Seam")
+		val split = reliftedAfterLowering(lifted.copy(glues = listOf(across))).puppet.glues
+
+		assertEquals(listOf(RIG_OTHER to RIG_ORIGINAL, RIG_OTHER to RIG_ORIGINAL), split.map { glue -> glue.meshA to glue.meshB })
+		assertEquals(across.pairs.map { pair -> pair.indexA to pair.indexB }, split.flatMap { glue -> glue.pairs.map { pair -> pair.indexA to pair.indexB } })
+	}
+
+	/** Two skinned drawables weighted to the same bones are two chains, and each comes back as its own. */
+	@Test
+	fun twoSkinsOnTheSameBonesComeBack() {
+		val band = DrawableId("Band7")
+		val session =
+			lifted
+				.copy(drawables = lifted.drawables + lifted.drawable(RIG_ORIGINAL).copy(id = band, name = "Band"))
+				.withPart(RIG_PART) { part -> part.copy(children = part.children + OrgChild.Drawable(band)) }
+				.withDerivedRenderRoot()
+
+		assertComesBack(session)
+	}
+
+	/** A chain lifted with no original is written with one, the drawable itself, and comes back as that drawable. */
+	@Test
+	fun aSkinThatIsItsRootSegmentComesBack() {
+		val session = liftSkinningChains(stored, listOf(stripChain(stored, withOriginal = false))).puppet
+		val back = assertComesBack(session)
+
+		assertEquals(null, back.drawable(RIG_SEGMENT_ROOT).parentDeformerId)
+	}
+}
