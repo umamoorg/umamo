@@ -933,7 +933,7 @@ private fun withPartTakenOut(puppet: PuppetModel, part: Part, liftedId: Drawable
  * @param PartId? partId The part, or null for no part.
  * @return Deformer The deformer, filed there.
  */
-private fun Deformer.filedUnder(partId: PartId?): Deformer =
+internal fun Deformer.filedUnder(partId: PartId?): Deformer =
 	when (this) {
 		is Deformer.Warp -> copy(partId = partId)
 		is Deformer.Rotation -> copy(partId = partId)

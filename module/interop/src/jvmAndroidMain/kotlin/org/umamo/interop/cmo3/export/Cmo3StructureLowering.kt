@@ -47,6 +47,7 @@ import org.umamo.interop.cmo3.elementsOf
 import org.umamo.interop.cmo3.idStrOf
 import org.umamo.interop.cmo3.mutableGraphListOf
 import org.umamo.interop.cmo3.uuidOf
+import org.umamo.interop.glueNameOf
 import org.umamo.interop.writtenGlueIds
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.Drawable
@@ -634,8 +635,8 @@ internal class Cmo3StructureLowering(
 		fresh.apply {
 			// CMO3: ACParameterControllableSource field localName - the text of the tab the editor draws for
 			// the glue beside the canvas, which is blank for an empty name.  The model holds no name for a
-			// glue, so it is labeled by its id.
-			localName = glueId
+			// glue, so it is labeled from its id.
+			localName = glueNameOf(glueId)
 			isVisible = true
 			// CMO3: ACParameterControllableSource field parentGuid - the owning part, like the
 			// glued drawables' own panel parent (corpus glues always sit under a part).

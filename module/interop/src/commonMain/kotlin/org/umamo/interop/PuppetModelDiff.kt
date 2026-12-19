@@ -563,7 +563,7 @@ private fun atlasTileFields(baseline: AtlasTile, edited: AtlasTile): Set<AtlasTi
  * @param Drawable edited The drawable after it.
  * @return Set<DrawableField> The changed fields, empty when nothing differs.
  */
-private fun drawableFields(baseline: Drawable, edited: Drawable): Set<DrawableField> =
+internal fun drawableFields(baseline: Drawable, edited: Drawable): Set<DrawableField> =
 	buildSet {
 		if (baseline.name != edited.name) {
 			add(DrawableField.NAME)
@@ -738,7 +738,7 @@ private fun diffGlues(baselineGlues: List<Glue>, editedGlues: List<Glue>): List<
  * @param Glue edited The glue after it.
  * @return Set<GlueField> The changed fields, empty when nothing differs.
  */
-private fun glueFields(baseline: Glue, edited: Glue): Set<GlueField> {
+internal fun glueFields(baseline: Glue, edited: Glue): Set<GlueField> {
 	if (baseline === edited) {
 		return emptySet()
 	}

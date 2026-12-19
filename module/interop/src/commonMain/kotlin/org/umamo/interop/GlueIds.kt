@@ -44,6 +44,17 @@ internal fun firstFreeGlueId(base: String, isTaken: (String) -> Boolean): String
 }
 
 /**
+ * The name a glue with the given id is shown under, where its file holds a name beside the id: the id without a
+ * trailing underscore.
+ *
+ * CMO3 §3 Skinning Chains, "The glue": the editor names the glue it calls `Glue_0_1_` `Glue_0_1`.
+ *
+ * @param String glueId The glue's id.
+ * @return String The name; the id itself where nothing else would be left.
+ */
+internal fun glueNameOf(glueId: String): String = glueId.removeSuffix("_").ifEmpty { glueId }
+
+/**
  * The id each of [glues] is written under, in their order: its own where it has one, else one made from its two meshes
  * that no other glue holds.
  *

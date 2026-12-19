@@ -50,13 +50,17 @@ class Cmo3GlueIdTest {
 		assertEquals(listOf<String?>("Glue__ArtMesh1__ArtMesh2", "Glue__ArtMesh1__ArtMesh22"), reread.glues.map { glue -> glue.id })
 	}
 
-	/** The editor labels a glue's tab with its name, and the model holds none, so a created glue is named by its id. */
+	/**
+	 * The editor labels a glue's tab with its name, and the model holds none, so a created glue is named from its id,
+	 * without the underscore the Skinning command's ids end in.
+	 */
 	@Test
-	fun aCreatedGlueIsNamedByItsId() {
-		val written = Cmo3.read(Cmo3.write(freshGraphOf(gluedQuads(listOf(weld("Seam"), weld(null))))))
+	fun aCreatedGlueIsNamedFromItsId() {
+		val written = Cmo3.read(Cmo3.write(freshGraphOf(gluedQuads(listOf(weld("Glue_0_1_"), weld("Glue_0_1_2"), weld(null))))))
 		val glueSources = elementsOf(((written.root as CModelSource).affecterSourceSet as CAffecterSourceSet)._sources).filterIsInstance<CGlueSource>()
 
-		assertEquals(listOf<String?>("Seam", "Glue__ArtMesh1__ArtMesh2"), glueSources.map { glueSource -> glueSource.localName })
+		assertEquals(listOf<String?>("Glue_0_1", "Glue_0_1_2", "Glue__ArtMesh1__ArtMesh2"), glueSources.map { glueSource -> glueSource.localName })
+		assertEquals(listOf<String?>("Glue_0_1_", "Glue_0_1_2", "Glue__ArtMesh1__ArtMesh2"), glueSources.map { glueSource -> idStrOf(glueSource.id) })
 	}
 
 	@Test
