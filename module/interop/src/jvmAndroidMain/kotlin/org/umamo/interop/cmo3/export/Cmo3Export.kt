@@ -8,7 +8,10 @@ import org.umamo.format.raster.RasterImage
 import org.umamo.interop.DeformerField
 import org.umamo.interop.DrawableField
 import org.umamo.interop.EntityDiff
+import org.umamo.interop.ExportEntityCategory
 import org.umamo.interop.ExportFormat
+import org.umamo.interop.ExportNotice
+import org.umamo.interop.ExportNoticeReason
 import org.umamo.interop.ExportReport
 import org.umamo.interop.GlueDiff
 import org.umamo.interop.GlueField
@@ -19,6 +22,7 @@ import org.umamo.interop.PuppetDiff
 import org.umamo.interop.cmo3.Cmo3TextureFrames
 import org.umamo.interop.cmo3.import.Cmo3Import
 import org.umamo.interop.diffPuppetModels
+import org.umamo.interop.skinning.liftedChainsReachedBy
 import org.umamo.runtime.model.AtlasTileId
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
@@ -116,6 +120,10 @@ object Cmo3Export {
 	 * @param Long        nowMillis The timestamp a layer minted into the retained graph records.
 	 * @param RasterImage modelThumbnail The model's rest-pose thumbnail the three model icons take on
 	 *                           an edited export, or null to leave the icons the graph has.
+	 * @param Boolean     liftSkinning Whether [edited] comes from an import that merged the file's skinning
+	 *                           chains, so the baseline is imported the same way.  A change that reaches
+	 *                           a merged chain then writes nothing: [target] stays as read, and the
+	 *                           report says which drawables stopped it.
 	 * @return ExportReport The notices for everything not (yet) lowered.
 	 */
 	fun apply(
@@ -126,13 +134,31 @@ object Cmo3Export {
 		tileRasters: (AtlasTileId) -> RasterImage? = { null },
 		nowMillis: Long = 0L,
 		modelThumbnail: RasterImage? = null,
+		liftSkinning: Boolean = false,
 	): ExportReport {
 		val modelSource = target.root as? CModelSource ?: error("CMO3 model root is not a CModelSource")
-		val baseline = Cmo3Import.fromModelSource(modelSource)
+		val imported = Cmo3Import.importModelSource(modelSource, liftSkinning = liftSkinning)
+		val baseline = imported.puppet
 		val diff = diffPuppetModels(baseline, edited)
 
 		if (diff.isEmpty) {
 			return ExportReport(ExportFormat.Cmo3, emptyList())
+		}
+
+		// Before any pass writes: the passes below find a file object by its model item's id, and a merged chain
+		// is one model item over several file objects.  Leaving only the chain's part of the diff out is not
+		// sound either, since what was written could then name a bone, a parameter, or a part the segments no
+		// longer agree with.
+		val reachedChains = liftedChainsReachedBy(diff, baseline, edited, imported.liftedChains)
+
+		if (reachedChains.isNotEmpty()) {
+			val nameById = (baseline.drawables + edited.drawables).associate { drawable -> drawable.id to drawable.name }
+			val drawableNames = reachedChains.map { chain -> nameById[chain.drawableId] ?: chain.drawableId.raw }
+
+			return ExportReport(
+				ExportFormat.Cmo3,
+				listOf(ExportNotice.UnsupportedChange(ExportEntityCategory.Drawable, null, ExportNoticeReason.LiftedChainChanged(drawableNames))),
+			)
 		}
 
 		// Taken before any pass writes: a reload rewrite rebuilds a model image's cache, and every later

@@ -20,6 +20,7 @@ import org.umamo.ui.progress.ProgressTracker
 import org.umamo.ui.settings.BirthMeshSetting
 import org.umamo.ui.settings.IMPORT_ALIGNMENT_KEY
 import org.umamo.ui.settings.IMPORT_BIRTH_MESH_KEY
+import org.umamo.ui.settings.IMPORT_LIFT_SKINNING_KEY
 import org.umamo.ui.settings.IMPORT_PARAMETER_TEMPLATE_KEY
 import org.umamo.ui.settings.MESH_GENERATION_PRESET_KEY
 import org.umamo.ui.viewport.AtlasPageBinding
@@ -154,6 +155,13 @@ internal class EditorAppServices(
 			ArtworkAnchor.fromKey(settings.getString(IMPORT_ALIGNMENT_KEY)),
 			configuredBirthMesh(settings),
 		)
+
+	/**
+	 * Whether a CMO3 or MOC3 import merges its skinning chains, read at the moment the import runs.
+	 *
+	 * @return Boolean True when the settings turn the merge on.
+	 */
+	fun configuredLiftSkinning(): Boolean = settings.getBoolean(IMPORT_LIFT_SKINNING_KEY) == true
 }
 
 /**

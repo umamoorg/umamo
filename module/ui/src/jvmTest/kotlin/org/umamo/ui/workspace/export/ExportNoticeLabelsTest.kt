@@ -46,6 +46,7 @@ class ExportNoticeLabelsTest {
 			ExportNoticeReason.GlueNamesAnUnknownDrawable,
 			ExportNoticeReason.IdTruncated(64, "Param01"),
 			ExportNoticeReason.IdTruncatedAndDisambiguated(64, "Param01-2"),
+			ExportNoticeReason.LiftedChainChanged(listOf("Tail", "Sleeve")),
 			ExportNoticeReason.NoMatchingSourceToReconcile,
 			ExportNoticeReason.ParameterKindChangeNotLowered,
 			ExportNoticeReason.DeformerKindChangeNotLowered,

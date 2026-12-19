@@ -67,8 +67,30 @@ internal data class OracleDump(
 )
 
 /**
+ * Reads the `# consistency=` verdict dump_model prints under `--check-consistency`.
+ *
+ * @param String output The dump's combined output.
+ * @param File   moc3   The dumped model, for the failure message.
+ * @return Boolean True when the runtime's consistency check accepted the file.
+ */
+private fun consistencyVerdict(output: String, moc3: File): Boolean =
+	when {
+		output.contains("# consistency=1") -> true
+
+		output.contains("# consistency=0") -> false
+
+		// A dump_model built before the flag ignores it, and a gate that cannot see the verdict must not
+		// read as one that passed.
+		else -> error("dump_model printed no consistency verdict for ${moc3.path}: rebuild it (make -C test/relive build/dump_model)")
+	}
+
+/**
  * Runs dump_model against [runtimeLib] and [moc3] at [pose] (empty = default pose) and parses the
  * canvas header plus the `T` (part), `O` (offscreen), and `D` (drawable) lines.
+ *
+ * Fails unless the runtime's consistency check accepts the file, so every oracle gate that dumps an
+ * export also gates its consistency: a runtime that checks before loading refuses every file the
+ * check rejects, and some of them still load without it.
  *
  * @param File dumpModel  The dump_model binary.
  * @param File runtimeLib .so to dlopen - Must be compatible with the official Cubism API.
@@ -85,6 +107,7 @@ internal fun runOracleDump(dumpModel: File, runtimeLib: File, moc3: File, pose: 
 	// Adds mul=/scr= to each D line.  Always on: the extra columns cost nothing to parse and the
 	// alternative is two dump invocations for tests that want geometry AND color.
 	command.add("--channels")
+	command.add("--check-consistency")
 
 	for ((parameterId, value) in pose) {
 		command.add("--param")
@@ -94,6 +117,9 @@ internal fun runOracleDump(dumpModel: File, runtimeLib: File, moc3: File, pose: 
 	val process = ProcessBuilder(command).redirectErrorStream(true).start()
 	val output = process.inputStream.bufferedReader().readText()
 	val exit = process.waitFor()
+
+	check(consistencyVerdict(output, moc3)) { "the runtime's consistency check rejected ${moc3.path}" }
+
 	// The file is named because a non-zero exit IS the "does it even load" gate: without it a rejected
 	// export reads as an unattributable crash in whichever model happened to be next.
 	check(exit == 0) { "dump_model failed on ${moc3.path} (exit $exit): ${output.take(300)}" }
@@ -248,6 +274,39 @@ internal fun oracleCloseEnough(first: Double, second: Double): Boolean {
 	val scale = maxOf(1.0, abs(first), abs(second))
 
 	return abs(first - second) <= 1e-5 * scale
+}
+
+/**
+ * Compares one RGBA channel row, recording a mismatch per differing component.
+ *
+ * @param ArrayList mismatches The shared collector.
+ * @param String    fileName   The model being compared.
+ * @param String    subject    The drawable id or offscreen being compared.
+ * @param String    channel    The channel name for the message.
+ * @param List      expected   The source file's row.
+ * @param List      actual     The exported file's row.
+ */
+internal fun compareOracleChannel(
+	mismatches: ArrayList<String>,
+	fileName: String,
+	subject: String,
+	channel: String,
+	expected: List<Float>,
+	actual: List<Float>,
+) {
+	if (expected.size != actual.size) {
+		mismatches.add("$fileName $subject $channel arity: ${expected.size} vs ${actual.size}")
+
+		return
+	}
+
+	for (component in expected.indices) {
+		if (!oracleCloseEnough(expected[component].toDouble(), actual[component].toDouble())) {
+			mismatches.add("$fileName $subject $channel[$component]: ${expected[component]} vs ${actual[component]}")
+
+			return
+		}
+	}
 }
 
 /**

@@ -1,5 +1,6 @@
 package org.umamo.interop.skinning
 
+import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
@@ -69,6 +70,8 @@ class SegmentChain(
  *   vertices became.
  * @property DrawableId? originalId The hidden original the drawable is, or null when it is its root segment.
  * @property PartId? removedPartId The part taken out because the lift left it holding the drawable alone.
+ * @property List<DeformerId> refiledDeformerIds The deformers the imported file keeps under the removed part.  The
+ *   lifted puppet has them under the part that held it.
  * @property Set<PartId?> childLists The child lists the chain's objects stood in as read: the segments', the
  *   original's, and a removed part's.  Null is the root's list.
  */
@@ -78,6 +81,7 @@ class LiftedChain(
 	val segmentVertices: List<IntArray>,
 	val originalId: DrawableId?,
 	val removedPartId: PartId?,
+	val refiledDeformerIds: List<DeformerId>,
 	val childLists: Set<PartId?>,
 )
 
@@ -856,6 +860,7 @@ private fun withChainReplaced(puppet: PuppetModel, chain: SegmentChain, merged: 
 		} else {
 			segmentList?.let { partId -> replacedModel.parts.firstOrNull { part -> part.id == partId } }?.takeIf { part -> holdsTheDrawableAlone(replacedModel, part, liftedId) }
 		}
+	val refiledDeformerIds = if (emptiedPart == null) emptyList() else replacedModel.deformers.filter { deformer -> deformer.partId == emptiedPart.id }.map { deformer -> deformer.id }
 	val model = if (emptiedPart == null) replacedModel else withPartTakenOut(replacedModel, emptiedPart, liftedId)
 	val childLists =
 		buildSet {
@@ -870,12 +875,13 @@ private fun withChainReplaced(puppet: PuppetModel, chain: SegmentChain, merged: 
 			}
 		}
 
-	return PlacedChain(model, LiftedChain(liftedId, chain.segmentIds, merged.segmentVertices, merged.originalId, emptiedPart?.id, childLists))
+	return PlacedChain(model, LiftedChain(liftedId, chain.segmentIds, merged.segmentVertices, merged.originalId, emptiedPart?.id, refiledDeformerIds, childLists))
 }
 
 /**
  * Whether a part does nothing but hold the lifted drawable: it groups nothing, hides nothing, keys nothing, and no
- * deformer or part mask names it, so the drawable can take its slot with no change to what is drawn or kept.
+ * part mask names it, so the drawable can take its slot with no change to what is drawn or kept.  Deformers filed
+ * under it do not keep it, since they can be filed under the part that holds it.
  *
  * @param PuppetModel puppet The puppet.
  * @param Part part The part.
@@ -891,11 +897,11 @@ private fun holdsTheDrawableAlone(puppet: PuppetModel, part: Part, liftedId: Dra
 		part.channelGrids.isEmpty &&
 		part.blendShapes.isEmpty() &&
 		part.id != puppet.rootPartId &&
-		puppet.deformers.none { deformer -> deformer.partId == part.id } &&
 		puppet.parts.none { other -> part.id in other.composite.maskedByParts }
 
 /**
- * The puppet without a part that held the lifted drawable alone, the drawable standing in the part's slot.
+ * The puppet without a part that held the lifted drawable alone: the drawable stands in the part's slot, and the
+ * deformers filed under the part are filed under the part that held it, as they are when a part is ungrouped.
  *
  * @param PuppetModel puppet The puppet.
  * @param Part part The part to take out.
@@ -904,6 +910,7 @@ private fun holdsTheDrawableAlone(puppet: PuppetModel, part: Part, liftedId: Dra
  */
 private fun withPartTakenOut(puppet: PuppetModel, part: Part, liftedId: DrawableId): PuppetModel {
 	val slot = OrgChild.Part(part.id)
+	val holderId = childListHoldingPart(puppet, part.id)
 
 	/**
 	 * A child list with the part's slot given to the lifted drawable.
@@ -916,8 +923,21 @@ private fun withPartTakenOut(puppet: PuppetModel, part: Part, liftedId: Drawable
 	return puppet.copy(
 		parts = puppet.parts.filterNot { other -> other.id == part.id }.map { other -> reslotted(other.children).let { children -> if (children === other.children) other else other.copy(children = children) } },
 		rootChildren = reslotted(puppet.rootChildren),
+		deformers = puppet.deformers.map { deformer -> if (deformer.partId == part.id) deformer.filedUnder(holderId) else deformer },
 	)
 }
+
+/**
+ * This deformer filed under another part.
+ *
+ * @param PartId? partId The part, or null for no part.
+ * @return Deformer The deformer, filed there.
+ */
+private fun Deformer.filedUnder(partId: PartId?): Deformer =
+	when (this) {
+		is Deformer.Warp -> copy(partId = partId)
+		is Deformer.Rotation -> copy(partId = partId)
+	}
 
 /**
  * The child list a part stands in.
