@@ -18,10 +18,11 @@ import org.umamo.runtime.model.DrawableId
  * Finds the chains the Cubism Editor's Skinning command leaves in a CMO3: one segment mesh per bone, each
  * vertex two bones share duplicated into both segments, and each duplicate pair welded by a glue.  The
  * file marks none of this, so the detector keys on the one signature the corpus never breaks: a skinning
- * glue welds a vertex UID to the same UID between two meshes that share `nextPointUid`.
+ * glue welds a vertex UID to the same UID between two meshes that share `nextPointUid`.  The shape is written up
+ * in docs/format/CMO3.md §3 Skinning Chains.
  */
 
-/** The suffix the Skinning command gives the part it creates for the segments. */
+/** CMO3 §3 Skinning Chains: the id suffix of the part the Skinning command makes for the segments, `<original id>_Skinning`. */
 private const val SKINNING_PART_SUFFIX = "_Skinning"
 
 /**
@@ -156,8 +157,17 @@ class SkinningSurvey(
  * @param CModelSource modelSource The parsed model root.
  * @return SkinningSurvey What the file holds.
  */
-fun surveySkinning(modelSource: CModelSource): SkinningSurvey {
-	val context = Cmo3ImportContext(modelSource)
+fun surveySkinning(modelSource: CModelSource): SkinningSurvey = surveySkinning(Cmo3ImportContext(modelSource))
+
+/**
+ * Reads every art mesh and glue through an import's own reads of the graph, and sorts the glues into skinning
+ * chains and hand-placed glue.
+ *
+ * @param Cmo3ImportContext context The import's shared reads.
+ * @return SkinningSurvey What the file holds.
+ */
+internal fun surveySkinning(context: Cmo3ImportContext): SkinningSurvey {
+	val modelSource = context.modelSource
 	val meshes = context.drawableSources.mapNotNull(::graphMeshOf).associateBy { mesh -> mesh.drawableId }
 	val meshByUuid = meshes.values.associateBy { mesh -> mesh.uuid }
 	val partIdStrByUuid = context.partSources.mapNotNull { part -> uuidOf(part.guid)?.let { uuid -> uuid to idStrOf(part.id) } }.toMap()
@@ -273,6 +283,8 @@ private fun isSkinningShaped(glue: GraphGlue, meshes: Map<DrawableId, GraphMesh>
 	val meshA = meshes[glue.meshA] ?: return false
 	val meshB = meshes[glue.meshB] ?: return false
 
+	// CMO3 §3 Skinning Chains: a segment keeps the cut mesh's vertex UIDs and its UID counter (GEditableMesh2 fields
+	// pointUid and nextPointUid), and its glue's bindVertexUids pair each shared UID with itself.
 	return glue.pairCount > 0 &&
 		meshA.drawableId != meshB.drawableId &&
 		meshA.nextPointUid == meshB.nextPointUid &&
@@ -358,7 +370,8 @@ private fun chainOf(
 ): SkinningChain {
 	val segmentIds = segments.map { segment -> segment.drawableId }.toSet()
 	val skinningPartIdStr = segments.mapTo(HashSet()) { segment -> segment.partUuid }.singleOrNull()?.let(partIdStrByUuid::get)
-	// The command names the segments' part `<original id>_Skinning`.
+	// CMO3 §3 Skinning Chains: the segments' part has the id `<original id>_Skinning`, and the original is the
+	// hidden mesh (ACParameterControllableSource field isVisible) that still carries the chain's UIDs and counter.
 	val byPart = skinningPartIdStr?.removeSuffix(SKINNING_PART_SUFFIX)?.takeIf { it != skinningPartIdStr }?.let { idStr -> meshes[DrawableId(idStr)] }
 	val chainUids = segments.flatMapTo(HashSet()) { segment -> segment.uids.asList() }
 	val byUid =

@@ -6,9 +6,13 @@ import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
+import org.umamo.runtime.model.FormChannel
+import org.umamo.runtime.model.Glue
 import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.ParameterId
+import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.SkinProblem
 import org.umamo.runtime.model.deformerChain
 import org.umamo.runtime.model.partByDrawable
 import kotlin.math.abs
@@ -199,6 +203,100 @@ sealed interface ChainViolation {
 	 */
 	data class MaskedByPartOfChain(val drawable: DrawableId) : ChainViolation {
 		override val description: String get() = "$drawable is masked by only some of the segments"
+	}
+
+	/**
+	 * A part whose composite is masked by some of the chain's segments but not all.
+	 *
+	 * @property PartId part The masked part.
+	 */
+	data class CompositeMaskedByPartOfChain(val part: PartId) : ChainViolation {
+		override val description: String get() = "the composite of $part is masked by only some of the segments"
+	}
+
+	/**
+	 * A glue of the chain that is not the one glue the puppet holds between its two segments.
+	 *
+	 * @property Int glueIndex The glue.
+	 */
+	data class GlueNotBetweenNeighbors(val glueIndex: Int) : ChainViolation {
+		override val description: String get() = "glue $glueIndex is not the one glue between its two segments"
+	}
+
+	/**
+	 * A segment with no mesh to merge.
+	 *
+	 * @property DrawableId segment The segment.
+	 */
+	data class SegmentWithoutMesh(val segment: DrawableId) : ChainViolation {
+		override val description: String get() = "$segment has no mesh"
+	}
+
+	/**
+	 * A segment no deformer parents, so no deformer can take its vertices' weight.
+	 *
+	 * @property DrawableId segment The segment.
+	 */
+	data class SegmentWithoutDeformer(val segment: DrawableId) : ChainViolation {
+		override val description: String get() = "$segment has no parent deformer"
+	}
+
+	/**
+	 * A segment under a deformer that already parents an earlier segment: a skin weights a vertex to a deformer once.
+	 *
+	 * @property DrawableId segment The later segment.
+	 * @property DeformerId deformer The shared deformer.
+	 */
+	data class SegmentsShareDeformer(val segment: DrawableId, val deformer: DeformerId) : ChainViolation {
+		override val description: String get() = "$segment hangs from $deformer, as an earlier segment does"
+	}
+
+	/**
+	 * Segments that do not stand side by side in one part, so one drawable cannot take their place in the draw order.
+	 *
+	 * @property DrawableId segment The first segment found away from the root segment's run.
+	 */
+	data class SegmentsApart(val segment: DrawableId) : ChainViolation {
+		override val description: String get() = "$segment does not stand beside the other segments in one part"
+	}
+
+	/**
+	 * A glue outside the chain that welds one of its segments.
+	 *
+	 * @property DrawableId segment The segment.
+	 */
+	data class OtherGlueOnSegment(val segment: DrawableId) : ChainViolation {
+		override val description: String get() = "$segment is welded by a glue outside the chain"
+	}
+
+	/**
+	 * A glue whose pairs cannot join its two segments' vertices into one mesh.
+	 *
+	 * @property Int glueIndex The glue.
+	 * @property String detail What is wrong with its pairs.
+	 */
+	data class PairsDoNotMerge(val glueIndex: Int, val detail: String) : ChainViolation {
+		override val description: String get() = "glue $glueIndex: $detail"
+	}
+
+	/**
+	 * A segment whose triangles the weights alone would give to another segment, so an export could not write the
+	 * split back as it was read.
+	 *
+	 * @property DrawableId segment The segment.
+	 * @property Int triangleCount How many of its triangles the weights give elsewhere.
+	 */
+	data class TriangleSplitNotByWeight(val segment: DrawableId, val triangleCount: Int) : ChainViolation {
+		override val description: String get() = "$triangleCount triangles of $segment would go to another segment by weight"
+	}
+
+	/**
+	 * A merged skin that breaks one of the model's own rules.
+	 *
+	 * @property SkinProblem problem The rule and where it breaks.
+	 */
+	data class SkinNotSound(val problem: SkinProblem) : ChainViolation {
+		override val description: String get() = "the merged skin is not sound: $problem"
 	}
 }
 
@@ -500,13 +598,35 @@ private fun boneViolations(chain: SkinningChain, drawables: List<Drawable?>, pup
 fun nearestBone(puppet: PuppetModel, deformerId: DeformerId): DeformerId? = puppet.deformerChain(deformerId).firstOrNull { deformer -> deformer is Deformer.Rotation }?.id
 
 /**
+ * The weld invariant, read from the imported glue: every glue welds fully at every key, so its two weights alone say
+ * where a shared vertex lands.
+ *
+ * @param List<Glue> glues The chain's glues, in chain order.
+ * @return List<ChainViolation> The violations.
+ */
+internal fun intensityViolations(glues: List<Glue>): List<ChainViolation> {
+	val violations = ArrayList<ChainViolation>()
+
+	for ((glueIndex, glue) in glues.withIndex()) {
+		val keyed = glue.channelGrids.gridsByChannel[FormChannel.GLUE_INTENSITY]?.cells.orEmpty().mapNotNull { cell -> (cell.form as? ChannelValue.Scalar)?.value }
+		val intensities = (if (keyed.isEmpty()) listOf(glue.intensity) else keyed).distinct()
+
+		if (intensities != listOf(1f)) {
+			violations.add(ChainViolation.GlueIntensityNotOne(glueIndex, if (intensities.size == 1) GlueIntensity.StaticOther(intensities.single()) else GlueIntensity.Keyed(intensities)))
+		}
+	}
+
+	return violations
+}
+
+/**
  * What one drawable can hold only once: every segment must match the root segment.
  *
  * @param List<Drawable> segments The segments as imported, root first.
  * @param PuppetModel puppet The puppet.
  * @return List<ChainViolation> The violations.
  */
-private fun agreementViolations(segments: List<Drawable>, puppet: PuppetModel): List<ChainViolation> {
+internal fun agreementViolations(segments: List<Drawable>, puppet: PuppetModel): List<ChainViolation> {
 	val violations = ArrayList<ChainViolation>()
 	val partOf = puppet.partByDrawable()
 	val parameterById = puppet.parameters.associateBy { parameter -> parameter.id }
@@ -543,6 +663,7 @@ private fun agreementViolations(segments: List<Drawable>, puppet: PuppetModel): 
 				"masks".takeIf { segment.maskedBy != root.maskedBy || segment.invertMask != root.invertMask },
 				"culling".takeIf { segment.culling != root.culling },
 				"visibility".takeIf { segment.isVisible != root.isVisible },
+				"art".takeIf { segment.atlasTileId != root.atlasTileId || segment.texturePage != root.texturePage || segment.textureSourceId != root.textureSourceId },
 				"parent part".takeIf { partOf[segment.id] != partOf[root.id] },
 				"keyed span".takeIf { shownRanges(segment, keyedParameters) != rootRanges },
 			)
@@ -565,6 +686,14 @@ private fun agreementViolations(segments: List<Drawable>, puppet: PuppetModel): 
 
 		if (maskingSegments.isNotEmpty() && maskingSegments != segmentIds) {
 			violations.add(ChainViolation.MaskedByPartOfChain(drawable.id))
+		}
+	}
+
+	for (part in puppet.parts) {
+		val maskingSegments = part.composite.maskedBy.filter { maskId -> maskId in segmentIds }.toSet()
+
+		if (maskingSegments.isNotEmpty() && maskingSegments != segmentIds) {
+			violations.add(ChainViolation.CompositeMaskedByPartOfChain(part.id))
 		}
 	}
 

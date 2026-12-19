@@ -26,7 +26,7 @@ class SkinParity(
 )
 
 /**
- * Compares the evaluator's result over [skinned], a puppet whose chains are merged ([withChainsMerged]), with its
+ * Compares the evaluator's result over [skinned], a puppet whose chains are lifted ([liftSkinningChains]), with its
  * result over [original]'s segments and glue, at each pose.
  *
  * A distance is measured in units in the last place of the vertex's larger coordinate across its copies before the
@@ -35,8 +35,7 @@ class SkinParity(
  *
  * @param PuppetModel original The puppet as imported, with its segments and glue.
  * @param PuppetModel skinned The puppet with each chain merged into one skinned drawable.
- * @param List<SkinningChain> chains The chains.
- * @param List<LiftedSkin> lifted Each chain's lifted skin, in the same order.
+ * @param List<LiftedChain> lifted The record of each lifted chain.
  * @param List<Map<ParameterId, Float>> poses The poses to compare at.
  * @param Double boundUlps The distance a coordinate may sit from its copy, in units in the last place.
  * @return SkinParity The comparison.
@@ -44,13 +43,13 @@ class SkinParity(
 fun skinParityOf(
 	original: PuppetModel,
 	skinned: PuppetModel,
-	chains: List<SkinningChain>,
-	lifted: List<LiftedSkin>,
+	lifted: List<LiftedChain>,
 	poses: List<Map<ParameterId, Float>>,
 	boundUlps: Double,
 ): SkinParity {
 	val evaluator = CpuDeformationEvaluator()
 	val unglued = original.copy(glues = emptyList())
+	val vertexCountById = skinned.drawables.associate { drawable -> drawable.id to (drawable.mesh?.vertexCount ?: 0) }
 	var compared = 0
 	var overBound = 0
 	var oneBoneBitMismatches = 0
@@ -63,29 +62,34 @@ fun skinParityOf(
 		val preWeld = evaluator.evaluate(unglued, pose).worldPositions
 		val blended = evaluator.evaluate(skinned, pose).worldPositions
 
-		for ((chainIndex, chain) in chains.withIndex()) {
-			val skin = lifted[chainIndex]
-			val skinWorld = blended[mergedDrawableIdOf(chain)]
-			val mergedIndexOf = skin.uids.withIndex().associate { (vertexIndex, uid) -> uid to vertexIndex }
-			val magnitude = FloatArray(skin.vertexCount * 2)
+		for (chain in lifted) {
+			val skinWorld = blended[chain.drawableId]
+			val vertexCount = vertexCountById.getValue(chain.drawableId)
+			val magnitude = FloatArray(vertexCount * 2)
+			val segmentsHolding = IntArray(vertexCount)
 
-			for (segment in chain.segments) {
-				val positions = preWeld[segment.drawableId] ?: continue
+			for (vertices in chain.segmentVertices) {
+				for (mergedIndex in vertices) {
+					segmentsHolding[mergedIndex]++
+				}
+			}
 
-				for ((vertexIndex, uid) in segment.uids.withIndex()) {
-					val mergedIndex = mergedIndexOf.getValue(uid)
+			for ((segmentIndex, segmentId) in chain.segmentIds.withIndex()) {
+				val positions = preWeld[segmentId] ?: continue
 
+				for ((vertexIndex, mergedIndex) in chain.segmentVertices[segmentIndex].withIndex()) {
 					for (axis in 0..1) {
 						magnitude[mergedIndex * 2 + axis] = maxOf(magnitude[mergedIndex * 2 + axis], abs(positions[vertexIndex * 2 + axis]))
 					}
 				}
 			}
 
-			for (segment in chain.segments) {
-				val positions = welded[segment.drawableId]
+			for ((segmentIndex, segmentId) in chain.segmentIds.withIndex()) {
+				val positions = welded[segmentId]
+				val vertices = chain.segmentVertices[segmentIndex]
 
 				if ((positions != null) != (skinWorld != null)) {
-					oneSided += segment.uids.size
+					oneSided += vertices.size
 
 					continue
 				}
@@ -94,9 +98,8 @@ fun skinParityOf(
 					continue
 				}
 
-				for ((vertexIndex, uid) in segment.uids.withIndex()) {
-					val mergedIndex = mergedIndexOf.getValue(uid)
-					val onOneBone = skin.slotInfluence[mergedIndex * 2 + 1] < 0
+				for ((vertexIndex, mergedIndex) in vertices.withIndex()) {
+					val onOneBone = segmentsHolding[mergedIndex] == 1
 					compared++
 
 					for (axis in 0..1) {

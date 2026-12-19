@@ -184,6 +184,51 @@ internal fun runOracleDump(dumpModel: File, runtimeLib: File, moc3: File, pose: 
 	)
 }
 
+/**
+ * The corpus's CMO3 projects that have a MOC3 bake, joined by base name: `cmo3.probe`'s files against the mocs under
+ * `moc3.samples`, outside any `work/` directory.
+ *
+ * @return List<Triple<String, File, File>> Each (base name, cmo3, moc3) triple, by name; empty when either
+ *   property is unset.
+ */
+internal fun corpusTwins(): List<Triple<String, File, File>> {
+	val cmo3Files =
+		System.getProperty("cmo3.probe")
+			?.split(',')
+			?.map { path -> File(path.trim()) }
+			?.filter { file -> file.isFile }
+			?.associateBy { file -> file.nameWithoutExtension }
+			.orEmpty()
+	val moc3Files =
+		System.getProperty("moc3.samples")
+			?.let(::File)
+			?.takeIf { directory -> directory.isDirectory }
+			?.walkTopDown()
+			?.filter { file -> file.isFile && file.extension == "moc3" && file.parentFile?.name != "work" }
+			?.associateBy { file -> file.nameWithoutExtension }
+			.orEmpty()
+
+	return cmo3Files.keys
+		.intersect(moc3Files.keys)
+		.sorted()
+		.map { name -> Triple(name, cmo3Files.getValue(name), moc3Files.getValue(name)) }
+}
+
+/**
+ * The corpus's MOC3 files: every moc under `moc3.samples`, outside any `work/` directory, by name.
+ *
+ * @return List<File> The files; empty when the property is unset.
+ */
+internal fun corpusMocs(): List<File> =
+	System.getProperty("moc3.samples")
+		?.let(::File)
+		?.takeIf { directory -> directory.isDirectory }
+		?.walkTopDown()
+		?.filter { file -> file.isFile && file.extension == "moc3" && file.parentFile?.name != "work" }
+		?.sortedBy { file -> file.nameWithoutExtension }
+		?.toList()
+		.orEmpty()
+
 /** The oracle's rolling hash, `hp = hp*1.0000001 + v`, over canvas->model transformed vertices. */
 internal fun oracleTransformedHash(world: FloatArray, offsetX: Float, offsetY: Float, scale: Float): Double {
 	var hash = 0.0

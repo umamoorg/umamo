@@ -99,33 +99,24 @@ fun lowerSkin(skin: LiftedSkin, assignment: TriangleAssignment): LoweredChain {
 			}
 
 			TriangleAssignment.BY_WEIGHT -> {
+				val byWeight =
+					trianglesByWeight(skin.triangles, influenceCount) { vertexIndex, influence ->
+						val slot = skin.slotOf(vertexIndex, influence)
+
+						if (slot < 0) Float.NaN else skin.slotWeight[vertexIndex * 2 + slot]
+					}
+				tiedTriangles = byWeight.tiedTriangles
+
 				IntArray(triangleCount) { triangleIndex ->
-					val corners = IntArray(3) { corner -> skin.triangles[triangleIndex * 3 + corner] }
-					val scores =
-						(0 until influenceCount).mapNotNull { influence ->
-							val slots = corners.map { vertexIndex -> skin.slotOf(vertexIndex, influence) }
+					val owner = byWeight.owner[triangleIndex]
 
-							if (slots.any { slot -> slot < 0 }) {
-								null
-							} else {
-								influence to corners.indices.sumOf { corner -> skin.slotWeight[corners[corner] * 2 + slots[corner]].toDouble() }
-							}
-						}
-
-					if (scores.isEmpty()) {
-						unassignableTriangles++
-
-						return@IntArray skin.slotInfluence[corners[0] * 2]
+					if (owner != NO_TRIANGLE_OWNER) {
+						return@IntArray owner
 					}
 
-					val best = scores.maxOf { (_, score) -> score }
-					val winners = scores.filter { (_, score) -> score == best }
+					unassignableTriangles++
 
-					if (winners.size > 1) {
-						tiedTriangles++
-					}
-
-					winners.first().first
+					skin.slotInfluence[skin.triangles[triangleIndex * 3] * 2]
 				}
 			}
 		}

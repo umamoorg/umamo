@@ -10,9 +10,9 @@ import kotlin.math.hypot
 
 /*
  * A MOC3 keeps no vertex UIDs: its glue pairs are vertex indices (docs/format/MOC3.md §5.6, sections 94
- * to 100).  This is the signature a skinning glue might still be found by without them, from what the
- * runtime binary does keep: copies at one rest position with one UV, weights that sum to 1 on the 1/24
- * grid, and bones that run root to tip.
+ * to 100).  A skinning glue is found in one by what the bake does keep of the Skinning command's shape
+ * (docs/format/CMO3.md §3 Skinning Chains): copies at one rest position with one UV, weights that sum to 1
+ * on the 1/24 grid, and bones that run root to tip.
  */
 
 /**
