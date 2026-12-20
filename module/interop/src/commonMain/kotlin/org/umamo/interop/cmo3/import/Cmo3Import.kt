@@ -8,6 +8,7 @@ import org.umamo.interop.cmo3.Cmo3TextureFrames
 import org.umamo.interop.runtimeTargetOfCmo3Target
 import org.umamo.interop.skinning.LiftedChain
 import org.umamo.interop.skinning.RefusedChain
+import org.umamo.interop.skinning.StoredChains
 import org.umamo.interop.skinning.liftSkinningChains
 import org.umamo.interop.skinning.segmentChainsOf
 import org.umamo.interop.skinning.surveySkinning
@@ -140,7 +141,7 @@ object Cmo3Import {
 		// channels included, and the survey finds the chains in the graph through this import's own reads.
 		val lift = liftSkinningChains(puppet, segmentChainsOf(surveySkinning(context), puppet))
 
-		return Cmo3ImportedDocument(lift.puppet, atlasIngest, lift.lifted, lift.refused)
+		return Cmo3ImportedDocument(lift.puppet, atlasIngest, lift.lifted, lift.refused, stored = puppet)
 	}
 }
 
@@ -154,10 +155,16 @@ object Cmo3Import {
  *                                            import was not asked to lift, or the file holds none.
  * @property List<RefusedChain> refusedChains The skinning chains left as segments and glue, each with its reasons;
  *                                            empty when the import was not asked to lift.
+ * @property PuppetModel        stored        The puppet as the file stores it, before any chain was lifted; the
+ *                                            same instance as [puppet] when none was.
  */
 class Cmo3ImportedDocument(
 	val puppet: PuppetModel,
 	val atlasIngest: Cmo3AtlasIngest,
 	val liftedChains: List<LiftedChain> = emptyList(),
 	val refusedChains: List<RefusedChain> = emptyList(),
-)
+	val stored: PuppetModel = puppet,
+) {
+	/** The file's own chains for a lowering to write the puppet's skins back onto, or null when none was lifted. */
+	val storedChains: StoredChains? get() = if (liftedChains.isEmpty()) null else StoredChains(stored, puppet, liftedChains)
+}

@@ -1,0 +1,656 @@
+package org.umamo.interop.skinning
+
+import org.umamo.interop.DeformerField
+import org.umamo.interop.DrawableField
+import org.umamo.interop.EntityDiff
+import org.umamo.interop.GlueDiff
+import org.umamo.interop.GlueField
+import org.umamo.interop.diffPuppetModels
+import org.umamo.runtime.model.AtlasTileId
+import org.umamo.runtime.model.ColorRgb
+import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerId
+import org.umamo.runtime.model.Drawable
+import org.umamo.runtime.model.DrawableId
+import org.umamo.runtime.model.DrawableMesh
+import org.umamo.runtime.model.Glue
+import org.umamo.runtime.model.GluePair
+import org.umamo.runtime.model.KeyformCell
+import org.umamo.runtime.model.KeyformGrid
+import org.umamo.runtime.model.MeshDeltaForm
+import org.umamo.runtime.model.OrgChild
+import org.umamo.runtime.model.PartId
+import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.RenderDrawable
+import org.umamo.runtime.model.RenderGroup
+import org.umamo.runtime.model.SkinBinding
+import org.umamo.runtime.model.SkinInfluence
+import org.umamo.runtime.model.withDerivedRenderRoot
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+
+/**
+ * The lowering on the rig's strip, from both ends.  With the file at hand, a lifted chain goes back onto the file's
+ * own objects, changed only where the session changed the skinned drawable.  With none, a skin is written as the
+ * Skinning command writes one: the drawable hidden, a part named after it directly behind, and in the part one
+ * segment per deformer, glued where they share vertices.
+ */
+class SkinLoweringTest {
+	private val stored = stripPuppet().withDerivedRenderRoot()
+	private val lift = liftSkinningChains(stored, listOf(stripChain(stored)))
+	private val lifted = lift.puppet
+	private val storedChains = StoredChains(stored, lifted, lift.lifted)
+
+	/**
+	 * The rig's lifted puppet with its skinned drawable changed, lowered back onto the rig.
+	 *
+	 * @param Function change What the skinned drawable becomes in the session.
+	 * @return PuppetModel The lowered puppet.
+	 */
+	private fun loweredAfter(change: (Drawable) -> Drawable): PuppetModel = lowerSkins(lifted.withDrawable(RIG_ORIGINAL, change), storedChains).puppet
+
+	/**
+	 * What a model diff reports for the drawables of a lowered puppet against the rig.
+	 *
+	 * @param PuppetModel lowered The lowered puppet.
+	 * @return Map<DrawableId, Set<DrawableField>> Each changed drawable's fields.
+	 */
+	private fun changedDrawables(lowered: PuppetModel): Map<DrawableId, Set<DrawableField>> =
+		diffPuppetModels(stored, lowered).drawables.associate { entry -> entry.id to (entry as EntityDiff.Changed).fields }
+
+	/**
+	 * A skin with one influence's weight on one of the skinned mesh's vertices replaced.
+	 *
+	 * @param SkinBinding skin The skin.
+	 * @param DeformerId deformerId The influence's deformer.
+	 * @param Int vertexIndex The vertex.
+	 * @param Float weight Its new weight.
+	 * @return SkinBinding The changed skin.
+	 */
+	private fun withWeight(skin: SkinBinding, deformerId: DeformerId, vertexIndex: Int, weight: Float): SkinBinding =
+		SkinBinding(
+			skin.influences.map { influence ->
+				if (influence.deformerId != deformerId) influence else influence.copy(weights = influence.weights.copyOf().also { weights -> weights[influence.vertices.indexOf(vertexIndex)] = weight })
+			},
+		)
+
+	/** The skinned mesh's vertex that strip vertex v2 is: the lifted drawable holds the original's order. */
+	private val sharedVertex = RIG_ORIGINAL_VERTICES.indexOf(2)
+
+	@Test
+	fun theLiftGivesTheRigOneSkinnedDrawable() {
+		assertEquals(listOf(RIG_OTHER, RIG_ORIGINAL), lifted.drawables.map { drawable -> drawable.id })
+		assertEquals(listOf<DeformerId?>(RIG_BONE_ROOT, RIG_BONE_TIP), assertNotNull(lifted.drawable(RIG_ORIGINAL).skin).influences.map { influence -> influence.deformerId })
+		assertEquals(listOf(RIG_PART), lifted.parts.map { part -> part.id })
+	}
+
+	@Test
+	fun anUntouchedChainLowersToTheFilesOwnObjects() {
+		val lowered = lowerSkins(lifted, storedChains)
+
+		assertTrue(diffPuppetModels(stored, lowered.puppet).isEmpty, "the lowered puppet is the file's: ${diffPuppetModels(stored, lowered.puppet)}")
+		assertEquals(stored.drawables.map { drawable -> drawable.id }, lowered.puppet.drawables.map { drawable -> drawable.id })
+		assertEquals(stored.parts, lowered.puppet.parts)
+		assertEquals(stored.rootChildren, lowered.puppet.rootChildren)
+		assertEquals(stored.renderRoot, lowered.puppet.renderRoot)
+
+		for (id in listOf(RIG_ORIGINAL, RIG_SEGMENT_ROOT, RIG_SEGMENT_TIP)) {
+			assertSame(stored.drawable(id), lowered.puppet.drawable(id), "${id.raw} is the file's own object")
+		}
+
+		assertSame(stored.glues.single(), lowered.puppet.glues.single())
+		assertTrue(lowered.limitedDrawableIds.isEmpty())
+	}
+
+	@Test
+	fun theRecordSaysWhatTheDrawableWasWrittenAs() {
+		val chain = lowerSkins(lifted, storedChains).chains.single()
+
+		assertEquals(RIG_ORIGINAL, chain.drawableId)
+		assertEquals(RIG_ORIGINAL, chain.originalId)
+		assertEquals(listOf(RIG_SEGMENT_ROOT, RIG_SEGMENT_TIP), chain.segmentIds)
+		assertEquals(RIG_SKINNING_PART, chain.partId)
+		assertEquals(6, chain.vertexCount)
+		// Each segment's vertices in the skinned mesh's numbering, which is the original's.
+		assertContentEquals(originalVerticesOf(RIG_ROOT_VERTICES), chain.segmentVertices[0])
+		assertContentEquals(originalVerticesOf(RIG_TIP_VERTICES), chain.segmentVertices[1])
+	}
+
+	@Test
+	fun aRenameRenamesTheHiddenMeshAlone() {
+		val lowered = loweredAfter { drawable -> drawable.copy(name = "Ribbon") }
+
+		assertEquals(mapOf(RIG_ORIGINAL to setOf(DrawableField.NAME)), changedDrawables(lowered))
+		assertEquals("Ribbon", lowered.drawable(RIG_ORIGINAL).name)
+		assertEquals(listOf("Strip[0]", "Strip[1]"), listOf(RIG_SEGMENT_ROOT, RIG_SEGMENT_TIP).map { id -> lowered.drawable(id).name })
+		assertEquals("Strip(Skinning)", lowered.part(RIG_SKINNING_PART).name)
+	}
+
+	@Test
+	fun whatIsSeenGoesToEverySegmentAndToTheHiddenMesh() {
+		val lowered = loweredAfter { drawable -> drawable.copy(opacity = 0.25f, culling = true) }
+		val seen = setOf(DrawableField.STATICS, DrawableField.CULLING)
+
+		assertEquals(mapOf(RIG_ORIGINAL to seen, RIG_SEGMENT_ROOT to seen, RIG_SEGMENT_TIP to seen), changedDrawables(lowered))
+		assertEquals(listOf(0.25f, 0.25f, 0.25f), listOf(RIG_ORIGINAL, RIG_SEGMENT_ROOT, RIG_SEGMENT_TIP).map { id -> lowered.drawable(id).opacity })
+		// The hidden mesh keeps the draw order it had before the cut, which the session never changed.
+		assertEquals(500f, lowered.drawable(RIG_ORIGINAL).drawOrder)
+		assertFalse(lowered.drawable(RIG_ORIGINAL).isVisible)
+	}
+
+	/** Each of the values a diff calls a drawable's statics goes where it changed, and brings none of the others. */
+	@Test
+	fun eachChangedStaticGoesToEveryChainObjectOnItsOwn() {
+		val tint = ColorRgb(0.5f, 0.25f, 1f)
+		val glow = ColorRgb(0.25f, 0f, 0f)
+		val chainObjects = listOf(RIG_ORIGINAL, RIG_SEGMENT_ROOT, RIG_SEGMENT_TIP)
+		val ordered = loweredAfter { drawable -> drawable.copy(drawOrder = 300f) }
+		val tinted = loweredAfter { drawable -> drawable.copy(multiplyColor = tint) }
+		val lit = loweredAfter { drawable -> drawable.copy(screenColor = glow) }
+
+		assertEquals(listOf(300f, 300f, 300f), chainObjects.map { id -> ordered.drawable(id).drawOrder })
+		assertEquals(listOf(tint, tint, tint), chainObjects.map { id -> tinted.drawable(id).multiplyColor })
+		assertEquals(listOf(glow, glow, glow), chainObjects.map { id -> lit.drawable(id).screenColor })
+		// The hidden mesh keeps the opacity and draw order it had before the cut wherever the session left them.
+		assertEquals(listOf(1f, 1f), listOf(ordered, tinted).map { lowered -> lowered.drawable(RIG_ORIGINAL).opacity })
+		assertEquals(listOf(500f, 500f), listOf(tinted, lit).map { lowered -> lowered.drawable(RIG_ORIGINAL).drawOrder })
+		assertEquals(ColorRgb.MultiplyIdentity, ordered.drawable(RIG_SEGMENT_ROOT).multiplyColor)
+	}
+
+	@Test
+	fun aHiddenDrawableHidesItsSegments() {
+		val lowered = loweredAfter { drawable -> drawable.copy(isVisible = false) }
+
+		assertEquals(mapOf(RIG_SEGMENT_ROOT to setOf(DrawableField.VISIBLE), RIG_SEGMENT_TIP to setOf(DrawableField.VISIBLE)), changedDrawables(lowered))
+	}
+
+	@Test
+	fun aMovedVertexMovesEachOfItsCopies() {
+		val lowered =
+			loweredAfter { drawable ->
+				val mesh = checkNotNull(drawable.mesh)
+
+				drawable.copy(mesh = DrawableMesh(mesh.positions.copyOf().also { positions -> positions[sharedVertex * 2] = 3f }, mesh.localPositions, mesh.uvs, mesh.indices))
+			}
+		val moved = setOf(DrawableField.MESH_POSITIONS)
+
+		assertEquals(mapOf(RIG_ORIGINAL to moved, RIG_SEGMENT_ROOT to moved, RIG_SEGMENT_TIP to moved), changedDrawables(lowered))
+		// v2 is the root segment's vertex 2 and the tip's vertex 1.
+		assertEquals(3f, checkNotNull(lowered.drawable(RIG_SEGMENT_ROOT).mesh).positions[2 * 2])
+		assertEquals(3f, checkNotNull(lowered.drawable(RIG_SEGMENT_TIP).mesh).positions[1 * 2])
+		assertSame(checkNotNull(stored.drawable(RIG_SEGMENT_ROOT).mesh).localPositions, checkNotNull(lowered.drawable(RIG_SEGMENT_ROOT).mesh).localPositions, "the base is the file's own array")
+	}
+
+	@Test
+	fun aChangedWeightChangesTheGluesPairAndNothingElse() {
+		val lowered =
+			loweredAfter { drawable ->
+				val evenly = withWeight(withWeight(checkNotNull(drawable.skin), RIG_BONE_ROOT, sharedVertex, 0.5f), RIG_BONE_TIP, sharedVertex, 0.5f)
+
+				drawable.copy(skin = evenly)
+			}
+		val diff = diffPuppetModels(stored, lowered)
+
+		assertEquals(listOf<GlueDiff>(GlueDiff.Changed(RIG_SEGMENT_ROOT, RIG_SEGMENT_TIP, 0, setOf(GlueField.PAIRS))), diff.glues)
+		assertTrue(diff.drawables.isEmpty() && diff.parts.isEmpty(), "only the glue: $diff")
+		// The file's pair order is kept: v2 first, as the root's vertex 2 and the tip's vertex 1.
+		assertEquals(listOf(listOf(2f, 1f, 0.5f, 0.5f), listOf(3f, 0f, 0.5f, 0.5f)), lowered.glues.single().pairs.map { pair -> listOf(pair.indexA.toFloat(), pair.indexB.toFloat(), pair.weightA, pair.weightB) })
+		assertEquals(stored.glues.single().id, lowered.glues.single().id)
+	}
+
+	/** With the tip bone gone from the skin, what it carried is the parent's, and the parent gets a segment. */
+	@Test
+	fun weightLeftToTheParentIsASegmentUnderTheParent() {
+		val lowered = lowerSkins(lifted.withDrawable(RIG_ORIGINAL) { drawable -> drawable.copy(skin = SkinBinding(checkNotNull(drawable.skin).influences.filter { influence -> influence.deformerId == RIG_BONE_ROOT })) }, storedChains)
+		val chain = lowered.chains.single()
+		val parentSegment = lowered.puppet.drawable(chain.segmentIds[0])
+
+		assertEquals(listOf(DrawableId("Strip2"), RIG_SEGMENT_ROOT), chain.segmentIds)
+		assertEquals(RIG_HEAD, parentSegment.parentDeformerId)
+		assertEquals("Strip[0]", parentSegment.name)
+		assertNull(lowered.puppet.drawables.firstOrNull { drawable -> drawable.id == RIG_SEGMENT_TIP }, "the tip bone's segment is gone")
+		// It holds what the tip held, v2 to v5 in the skinned mesh's order, on the drawable's own base and keyforms.
+		assertContentEquals(intArrayOf(0, 1, 2, 3), chain.segmentVertices[0])
+		assertContentEquals(pairsAt(checkNotNull(stored.drawable(RIG_ORIGINAL).mesh).localPositions, intArrayOf(0, 1, 2, 3)), checkNotNull(parentSegment.mesh).localPositions)
+		assertEquals(3, assertNotNull(parentSegment.geometryGrid).cells.size)
+		// The glue runs from the parent's segment to the bone's: a pair's A weight is the bone's share, its B weight the parent's.
+		val glue = lowered.puppet.glues.single()
+		assertEquals(chain.segmentIds, listOf(glue.meshA, glue.meshB))
+		assertEquals(mapOf(2 to (0.5f to 0.5f), 3 to (0.75f to 0.25f)), glue.pairs.associate { pair -> chain.segmentVertices[0][pair.indexA] to (pair.weightA to pair.weightB) })
+		assertEquals(listOf<OrgChild>(OrgChild.Drawable(chain.segmentIds[0]), OrgChild.Drawable(RIG_SEGMENT_ROOT)), lowered.puppet.part(RIG_SKINNING_PART).children)
+		assertTrue(lowered.limitedDrawableIds.isEmpty())
+	}
+
+	@Test
+	fun aDrawableWhoseSkinHoldsNothingIsAPlainMeshAgain() {
+		val lowered = lowerSkins(lifted.withDrawable(RIG_ORIGINAL) { drawable -> drawable.copy(skin = SkinBinding(emptyList())) }, storedChains)
+
+		assertTrue(lowered.chains.isEmpty())
+		assertEquals(listOf(RIG_OTHER, RIG_ORIGINAL), lowered.puppet.drawables.map { drawable -> drawable.id })
+		assertNull(lowered.puppet.drawable(RIG_ORIGINAL).skin)
+		assertTrue(lowered.puppet.drawable(RIG_ORIGINAL).isVisible, "it is the shown drawable the session has")
+	}
+
+	@Test
+	fun aPuppetWithNoSkinIsHandedBackAsItIs() {
+		assertSame(stored, lowerSkins(stored, storedChains).puppet)
+	}
+
+	@Test
+	fun aDrawableMovedToAnotherListTakesItsChainAlong() {
+		val moved =
+			lifted
+				.withPart(RIG_PART) { part -> part.copy(children = part.children - OrgChild.Drawable(RIG_ORIGINAL)) }
+				.copy(rootChildren = lifted.rootChildren + OrgChild.Drawable(RIG_ORIGINAL))
+		val lowered = lowerSkins(moved, storedChains).puppet
+
+		assertEquals(listOf(OrgChild.Part(RIG_PART), OrgChild.Drawable(RIG_ORIGINAL), OrgChild.Part(RIG_SKINNING_PART)), lowered.rootChildren)
+		assertEquals(listOf<OrgChild>(OrgChild.Drawable(RIG_OTHER)), lowered.part(RIG_PART).children)
+		assertEquals(listOf<OrgChild>(OrgChild.Drawable(RIG_SEGMENT_ROOT), OrgChild.Drawable(RIG_SEGMENT_TIP)), lowered.part(RIG_SKINNING_PART).children)
+	}
+
+	@Test
+	fun aSegmentWhoseIdTheSessionGaveAwayIsRenamed() {
+		val taker = lifted.drawable(RIG_OTHER).copy(id = RIG_SEGMENT_ROOT, maskedBy = emptyList())
+		val session = lifted.copy(drawables = lifted.drawables + taker).withPart(RIG_PART) { part -> part.copy(children = part.children + OrgChild.Drawable(RIG_SEGMENT_ROOT)) }
+		val lowered = lowerSkins(session, storedChains)
+
+		assertEquals(listOf(DrawableId("Strip2"), RIG_SEGMENT_TIP), lowered.chains.single().segmentIds)
+		assertEquals(RIG_HEAD, lowered.puppet.drawable(RIG_SEGMENT_ROOT).parentDeformerId, "the id is the session's drawable's")
+		assertEquals(RIG_BONE_ROOT, lowered.puppet.drawable(DrawableId("Strip2")).parentDeformerId)
+		assertEquals(1, lowered.puppet.drawables.count { drawable -> drawable.id == RIG_SEGMENT_ROOT })
+	}
+
+	@Test
+	fun aMaskThatNamedTheDrawableNamesItsSegments() {
+		val lowered = lowerSkins(lifted, storedChains).puppet
+
+		assertEquals(listOf(RIG_ORIGINAL), lifted.drawable(RIG_OTHER).maskedBy)
+		assertSame(stored.drawable(RIG_OTHER).maskedBy, lowered.drawable(RIG_OTHER).maskedBy, "the file's own list")
+
+		val third = DrawableId("Third")
+		val session = lifted.withDrawable(RIG_OTHER) { drawable -> drawable.copy(maskedBy = listOf(third, RIG_ORIGINAL)) }
+		assertEquals(listOf(third, RIG_SEGMENT_ROOT, RIG_SEGMENT_TIP), lowerSkins(session, storedChains).puppet.drawable(RIG_OTHER).maskedBy)
+	}
+
+	@Test
+	fun aMaskOnTheDrawableGoesToEverySegmentAndTheHiddenMesh() {
+		val lowered = loweredAfter { drawable -> drawable.copy(maskedBy = listOf(RIG_OTHER)) }
+		val masked = setOf(DrawableField.MASKED_BY)
+
+		assertEquals(mapOf(RIG_ORIGINAL to masked, RIG_SEGMENT_ROOT to masked, RIG_SEGMENT_TIP to masked), changedDrawables(lowered))
+	}
+
+	/** A chain whose hidden mesh is out of step lifts as its root segment, and lowers with no hidden mesh made. */
+	@Test
+	fun aChainWithNoOriginalIsWrittenWithNone() {
+		val rootLift = liftSkinningChains(stored, listOf(stripChain(stored, withOriginal = false)))
+		val record = rootLift.lifted.single()
+		val lowered = lowerSkins(rootLift.puppet, StoredChains(stored, rootLift.puppet, rootLift.lifted))
+
+		assertEquals(RIG_SEGMENT_ROOT, record.drawableId)
+		assertNull(lowered.chains.single().originalId)
+		assertTrue(diffPuppetModels(stored, lowered.puppet).isEmpty, "the lowered puppet is the file's: ${diffPuppetModels(stored, lowered.puppet)}")
+		assertEquals(stored.parts, lowered.puppet.parts)
+		assertSame(stored.drawable(RIG_ORIGINAL), lowered.puppet.drawable(RIG_ORIGINAL), "the stale hidden mesh is left as it is")
+	}
+
+	/** A part the lift could not take out keeps its segments' drawable in it, and takes the segments back. */
+	@Test
+	fun aChainWhosePartStayedGoesBackIntoIt() {
+		val keyed = stored.withPart(RIG_SKINNING_PART) { part -> part.copy(isVisible = false) }.withDerivedRenderRoot()
+		val keptLift = liftSkinningChains(keyed, listOf(stripChain(keyed)))
+		val lowered = lowerSkins(keptLift.puppet, StoredChains(keyed, keptLift.puppet, keptLift.lifted))
+
+		assertNull(keptLift.lifted.single().removedPartId)
+		assertTrue(diffPuppetModels(keyed, lowered.puppet).isEmpty, "the lowered puppet is the file's: ${diffPuppetModels(keyed, lowered.puppet)}")
+		assertEquals(keyed.parts, lowered.puppet.parts)
+		assertEquals(RIG_SKINNING_PART, lowered.chains.single().partId)
+	}
+
+	/** A deformer the file keeps under the part the lift took out goes back under it, unless the session moved it. */
+	@Test
+	fun aDeformerTheLiftMovedGoesBackUnderItsPart() {
+		val filed = stored.copy(deformers = stored.deformers.map { deformer -> if (deformer.id == RIG_BONE_END) rigBone(RIG_BONE_END, RIG_BONE_TIP, RIG_SKINNING_PART) else deformer })
+		val filedLift = liftSkinningChains(filed, listOf(stripChain(filed)))
+		val filedChains = StoredChains(filed, filedLift.puppet, filedLift.lifted)
+		val elsewhere = PartId("Elsewhere")
+
+		assertEquals(RIG_PART, filedLift.puppet.deformerById.getValue(RIG_BONE_END).partId)
+		assertTrue(diffPuppetModels(filed, lowerSkins(filedLift.puppet, filedChains).puppet).isEmpty)
+
+		val session = filedLift.puppet.copy(deformers = filedLift.puppet.deformers.map { deformer -> if (deformer.id == RIG_BONE_END) rigBone(RIG_BONE_END, RIG_BONE_TIP, elsewhere) else deformer })
+		val diff = diffPuppetModels(filed, lowerSkins(session, filedChains).puppet)
+		assertEquals(listOf<EntityDiff<DeformerId, DeformerField>>(EntityDiff.Changed(RIG_BONE_END, setOf(DeformerField.PART))), diff.deformers)
+	}
+
+	@Test
+	fun aSkinNoFileHoldsIsWrittenAsTheEditorWritesOne() {
+		val lowered = lowerSkins(lifted)
+		val chain = lowered.chains.single()
+		val part = PartId("Strip_Skinning")
+
+		// The drawable itself is the hidden mesh, and its segments are numbered up from its id.
+		assertEquals(RIG_ORIGINAL, chain.originalId)
+		assertEquals(listOf(DrawableId("Strip2"), DrawableId("Strip3")), chain.segmentIds)
+		assertEquals(part, chain.partId)
+		assertFalse(lowered.puppet.drawable(RIG_ORIGINAL).isVisible)
+		assertNull(lowered.puppet.drawable(RIG_ORIGINAL).skin)
+		assertEquals(listOf("Strip[0]", "Strip[1]"), chain.segmentIds.map { id -> lowered.puppet.drawable(id).name })
+		assertEquals(listOf<DeformerId?>(RIG_BONE_ROOT, RIG_BONE_TIP), chain.segmentIds.map { id -> lowered.puppet.drawable(id).parentDeformerId })
+		assertTrue(chain.segmentIds.all { id -> lowered.puppet.drawable(id).isVisible && lowered.puppet.drawable(id).opacity == 0.5f })
+		// The part stands directly after the hidden mesh, named after it, and holds the segments.
+		assertEquals(listOf(OrgChild.Drawable(RIG_ORIGINAL), OrgChild.Part(part), OrgChild.Drawable(RIG_OTHER)), lowered.puppet.part(RIG_PART).children)
+		assertEquals("Strip(Skinning)", lowered.puppet.part(part).name)
+		assertEquals(chain.segmentIds.map { id -> OrgChild.Drawable(id) }, lowered.puppet.part(part).children)
+		// One glue, root to tip, under the command's id, with the file's weights on each shared vertex.
+		val glue = lowered.puppet.glues.single()
+		assertEquals("Glue_0_1_", glue.id)
+		assertEquals(chain.segmentIds, listOf(glue.meshA, glue.meshB))
+		assertEquals(1f, glue.intensity)
+		assertEquals(
+			mapOf(RIG_ORIGINAL_VERTICES.indexOf(2) to (0.25f to 0.75f), RIG_ORIGINAL_VERTICES.indexOf(3) to (0.5f to 0.5f)),
+			glue.pairs.associate { pair -> chain.segmentVertices[0][pair.indexA] to (pair.weightA to pair.weightB) },
+		)
+		assertEquals(listOf(RIG_OTHER, RIG_ORIGINAL, DrawableId("Strip2"), DrawableId("Strip3")), lowered.puppet.drawables.map { drawable -> drawable.id })
+		assertEquals(listOf(DrawableId("Strip2"), DrawableId("Strip3")), lowered.puppet.drawable(RIG_OTHER).maskedBy)
+		assertTrue(lowered.puppet.drawables.none { drawable -> drawable.skin != null })
+	}
+
+	/** Lowered with no file, the segments are the file's own meshes, each vertex found through the skinned mesh. */
+	@Test
+	fun aSkinNoFileHoldsLowersToTheSegmentsItWasLiftedFrom() {
+		val lowered = lowerSkins(lifted)
+		val chain = lowered.chains.single()
+
+		for ((segmentIndex, storedId) in listOf(RIG_SEGMENT_ROOT, RIG_SEGMENT_TIP).withIndex()) {
+			val storedMesh = checkNotNull(stored.drawable(storedId).mesh)
+			val loweredSegment = lowered.puppet.drawable(chain.segmentIds[segmentIndex])
+			val loweredMesh = checkNotNull(loweredSegment.mesh)
+			val storedVertices = lift.lifted.single().segmentVertices[segmentIndex]
+			val place = IntArray(storedVertices.size) { vertexIndex -> chain.segmentVertices[segmentIndex].indexOf(storedVertices[vertexIndex]) }
+
+			assertContentEquals(storedMesh.positions, pairsAt(loweredMesh.positions, place), "${storedId.raw}: canvas positions")
+			assertContentEquals(storedMesh.localPositions, pairsAt(loweredMesh.localPositions, place), "${storedId.raw}: base positions")
+			assertContentEquals(storedMesh.uvs, pairsAt(loweredMesh.uvs, place), "${storedId.raw}: UVs")
+			assertEquals(storedMesh.indices.size, loweredMesh.indices.size, "${storedId.raw}: triangles")
+			assertEquals(stored.drawable(storedId).geometryGrid?.cells?.size, loweredSegment.geometryGrid?.cells?.size, "${storedId.raw}: keyform cells")
+		}
+	}
+
+	@Test
+	fun aSecondSkinsGlueTakesTheCounter() {
+		val lowered = lowerSkins(withBand(lifted))
+
+		assertEquals(listOf<String?>("Glue_0_1_", "Glue_0_1_2"), lowered.puppet.glues.map { glue -> glue.id })
+		assertEquals(listOf(PartId("Strip_Skinning"), PartId("Band7_Skinning")), lowered.chains.map { chain -> chain.partId })
+		// A segment's id is its drawable's with the number counted up.
+		assertEquals(listOf(DrawableId("Band8"), DrawableId("Band9")), lowered.chains[1].segmentIds)
+		assertEquals(listOf("Band[0]", "Band[1]"), lowered.chains[1].segmentIds.map { id -> lowered.puppet.drawable(id).name })
+	}
+
+	@Test
+	fun anIdIsCountedUpFromItsNumberKeepingItsWidth() {
+		val held = (112..136).mapTo(HashSet()) { number -> "ArtMesh$number" }
+		assertEquals("ArtMesh137", nextNumberedId("ArtMesh111") { candidate -> candidate in held })
+
+		val hair = hashSetOf("D_HAIR_BACK_01", "D_HAIR_BACK_02", "D_HAIR_BACK_03", "D_HAIR_BACK_04", "D_HAIR_BACK_05", "D_HAIR_BACK_06", "D_HAIR_BACK_10")
+		val given = List(4) { nextNumberedId("D_HAIR_BACK_00") { candidate -> candidate in hair }.also(hair::add) }
+		assertEquals(listOf("D_HAIR_BACK_07", "D_HAIR_BACK_08", "D_HAIR_BACK_09", "D_HAIR_BACK_11"), given)
+		assertEquals("Hair2", nextNumberedId("Hair") { false })
+		assertEquals("Mesh100", nextNumberedId("Mesh99") { false })
+	}
+
+	/** The skin lists the tip bone first, and the glue still runs from the root bone's segment. */
+	@Test
+	fun theGluesMeshAIsTheSegmentNearerTheRoot() {
+		val reversed = lifted.withDrawable(RIG_ORIGINAL) { drawable -> drawable.copy(skin = SkinBinding(checkNotNull(drawable.skin).influences.reversed())) }
+		val lowered = lowerSkins(reversed)
+		val glue = lowered.puppet.glues.single()
+
+		assertEquals(RIG_BONE_ROOT, lowered.puppet.drawable(glue.meshA).parentDeformerId)
+		assertEquals(RIG_BONE_TIP, lowered.puppet.drawable(glue.meshB).parentDeformerId)
+		// The id still counts the segments in the skin's order: the root's is the second.
+		assertEquals("Glue_1_0_", glue.id)
+	}
+
+	/** Two bones side by side under one parent: neither is nearer the root, so the one the skin lists first is mesh A. */
+	@Test
+	fun betweenSiblingBonesTheFirstListedIsMeshA() {
+		val siblings =
+			lifted
+				.copy(deformers = lifted.deformers.map { deformer -> if (deformer.id == RIG_BONE_TIP) rigBone(RIG_BONE_TIP, RIG_HEAD) else deformer })
+				.withDrawable(RIG_ORIGINAL) { drawable -> drawable.copy(skin = SkinBinding(checkNotNull(drawable.skin).influences.reversed())) }
+		val glue = lowerSkins(siblings).puppet.glues.single()
+		val lowered = lowerSkins(siblings).puppet
+
+		assertEquals(RIG_BONE_TIP, lowered.drawable(glue.meshA).parentDeformerId)
+		assertEquals("Glue_0_1_", glue.id)
+	}
+
+	@Test
+	fun aGlueOnTheSkinnedDrawableGoesToTheSegmentThatCarriesMostOfEachVertex() {
+		// v2 is three quarters the root bone's and v4 the tip's alone.
+		val hand = Glue(RIG_OTHER, RIG_ORIGINAL, listOf(GluePair(0, RIG_ORIGINAL_VERTICES.indexOf(2), 0.5f, 0.5f), GluePair(1, RIG_ORIGINAL_VERTICES.indexOf(4), 0.5f, 0.5f)), id = "Seam")
+		val lowered = lowerSkins(lifted.copy(glues = listOf(hand)), storedChains).puppet
+		val handGlues = lowered.glues.filter { glue -> glue.meshA == RIG_OTHER }
+
+		assertEquals(listOf(RIG_SEGMENT_ROOT, RIG_SEGMENT_TIP), handGlues.map { glue -> glue.meshB })
+		assertEquals(listOf<String?>("Seam", null), handGlues.map { glue -> glue.id })
+		assertEquals(listOf(2), handGlues[0].pairs.map { pair -> pair.indexB }, "v2 is the root segment's vertex 2")
+		assertEquals(listOf(2), handGlues[1].pairs.map { pair -> pair.indexB }, "v4 is the tip segment's vertex 2")
+	}
+
+	/** A render tree a file stored, which is not what the part tree gives, has the drawable's node replaced where it stands. */
+	@Test
+	fun aStoredRenderTreeHasTheNodeReplacedWhereItStands() {
+		val tree = RenderGroup(null, 500, listOf(RenderDrawable(RIG_ORIGINAL), RenderDrawable(RIG_OTHER)))
+		val lowered = lowerSkins(lifted.copy(renderRoot = tree))
+
+		// Back to front: the last segment, the first, and then the hidden mesh, which stands before their part.
+		assertEquals(listOf(DrawableId("Strip3"), DrawableId("Strip2"), RIG_ORIGINAL, RIG_OTHER), lowered.puppet.renderRoot.children.map { node -> (node as RenderDrawable).id })
+	}
+
+	@Test
+	fun aSkinThatCannotBeWrittenExactlyIsReported() {
+		val third =
+			lifted.withDrawable(RIG_ORIGINAL) { drawable ->
+				val skin = checkNotNull(drawable.skin)
+				val shared = withWeight(withWeight(skin, RIG_BONE_ROOT, sharedVertex, 0.5f), RIG_BONE_TIP, sharedVertex, 0.25f)
+
+				drawable.copy(skin = SkinBinding(shared.influences + SkinInfluence(RIG_BONE_END, intArrayOf(sharedVertex), floatArrayOf(0.25f), floatArrayOf(0f, 0f))))
+			}
+
+		assertEquals(listOf(RIG_ORIGINAL), lowerSkins(third, storedChains).limitedDrawableIds)
+		assertTrue(lowerSkins(lifted, storedChains).limitedDrawableIds.isEmpty())
+	}
+
+	/**
+	 * The rig's lifted puppet with a second skinned drawable beside the first, one no file holds.
+	 *
+	 * @param PuppetModel session The lifted puppet.
+	 * @return PuppetModel The puppet with a copy of the skinned drawable named Band, listed last in its part.
+	 */
+	private fun withBand(session: PuppetModel): PuppetModel =
+		session.copy(drawables = session.drawables + session.drawable(RIG_ORIGINAL).copy(id = BAND, name = "Band")).withPart(RIG_PART) { part -> part.copy(children = part.children + OrgChild.Drawable(BAND)) }
+
+	@Test
+	fun aNewSkinBesideAFilesChainCountsOnFromItsGlue() {
+		val named = stored.copy(glues = stored.glues.map { glue -> glue.copy(id = "Glue_0_1_") })
+		val namedLift = liftSkinningChains(named, listOf(stripChain(named)))
+		val lowered = lowerSkins(withBand(namedLift.puppet), StoredChains(named, namedLift.puppet, namedLift.lifted))
+
+		assertEquals(listOf<String?>("Glue_0_1_", "Glue_0_1_2"), lowered.puppet.glues.map { glue -> glue.id })
+		assertEquals(listOf(RIG_SKINNING_PART, PartId("Band7_Skinning")), lowered.chains.map { chain -> chain.partId })
+	}
+
+	/** Two warps under one bone: their bone is the same, so neither is nearer the root. */
+	@Test
+	fun betweenTwoWarpsUnderOneBoneTheFirstListedIsMeshA() {
+		val near = DeformerId("WarpNear")
+		val far = DeformerId("WarpFar")
+		val warps = listOf(near, far).map { id -> Deformer.Warp(id = id, name = id.raw, parent = RIG_BONE_ROOT, partId = RIG_PART, rows = 2, columns = 2, isQuadTransform = false, geometryGrid = null) }
+		val session =
+			lifted.copy(deformers = lifted.deformers + warps).withDrawable(RIG_ORIGINAL) { drawable ->
+				val influences = checkNotNull(drawable.skin).influences
+
+				drawable.copy(skin = SkinBinding(listOf(influences[0].copy(deformerId = far), influences[1].copy(deformerId = near))))
+			}
+		val lowered = lowerSkins(session).puppet
+		val glue = lowered.glues.single()
+
+		assertEquals(far, lowered.drawable(glue.meshA).parentDeformerId)
+		assertEquals(near, lowered.drawable(glue.meshB).parentDeformerId)
+	}
+
+	@Test
+	fun aMaskOnTheDrawableThatNamesAnotherSkinNamesThatSkinsSegments() {
+		val session = withBand(lifted).withDrawable(RIG_ORIGINAL) { drawable -> drawable.copy(maskedBy = listOf(BAND)) }
+		val lowered = lowerSkins(session, storedChains).puppet
+		val bandSegments = listOf(DrawableId("Band8"), DrawableId("Band9"))
+
+		assertEquals(listOf(bandSegments, bandSegments, bandSegments), listOf(RIG_ORIGINAL, RIG_SEGMENT_ROOT, RIG_SEGMENT_TIP).map { id -> lowered.drawable(id).maskedBy })
+	}
+
+	/** A reload names the same art by another tile, which a model diff does not report and every segment must follow. */
+	@Test
+	fun aReloadedTileAndItsPageAreEverySegments() {
+		val reloaded = AtlasTileId("${RIG_TILE.raw}~1")
+		val lowered = loweredAfter { drawable -> drawable.copy(atlasTileId = reloaded, texturePage = 3) }
+
+		assertTrue(diffPuppetModels(stored, lowered).isEmpty, "the same art, to a diff")
+		assertEquals(listOf(reloaded, reloaded, reloaded), listOf(RIG_ORIGINAL, RIG_SEGMENT_ROOT, RIG_SEGMENT_TIP).map { id -> lowered.drawable(id).atlasTileId })
+		assertEquals(listOf(3, 3, 3), listOf(RIG_ORIGINAL, RIG_SEGMENT_ROOT, RIG_SEGMENT_TIP).map { id -> lowered.drawable(id).texturePage })
+	}
+
+	@Test
+	fun aMovedRestMovesItsSegmentsBaseAlone() {
+		val lowered =
+			loweredAfter { drawable ->
+				val skin = checkNotNull(drawable.skin)
+
+				drawable.copy(skin = SkinBinding(skin.influences.map { influence -> if (influence.deformerId == RIG_BONE_TIP) influence.copy(restPositions = influence.restPositions.copyOf().also { rest -> rest[0] += 1f }) else influence }))
+			}
+
+		assertEquals(mapOf(RIG_SEGMENT_TIP to setOf(DrawableField.GEOMETRY)), changedDrawables(lowered))
+		// The tip influence's first member is the skinned mesh's vertex 0, strip vertex v5, the tip segment's vertex 3.
+		assertEquals(checkNotNull(stored.drawable(RIG_SEGMENT_TIP).mesh).localPositions[3 * 2] + 1f, checkNotNull(lowered.drawable(RIG_SEGMENT_TIP).mesh).localPositions[3 * 2])
+		assertSame(checkNotNull(stored.drawable(RIG_SEGMENT_TIP).mesh).positions, checkNotNull(lowered.drawable(RIG_SEGMENT_TIP).mesh).positions)
+	}
+
+	/** The skinned mesh lists the tip's two triangles and then the root's; the root's two are swapped. */
+	@Test
+	fun trianglesDrawnInAnotherOrderAreRedrawnInTheirSegment() {
+		val lowered =
+			loweredAfter { drawable ->
+				val mesh = checkNotNull(drawable.mesh)
+				val swapped = mesh.indices.copyOfRange(0, 6) + mesh.indices.copyOfRange(9, 12) + mesh.indices.copyOfRange(6, 9)
+
+				drawable.copy(mesh = DrawableMesh(mesh.positions, mesh.localPositions, mesh.uvs, swapped))
+			}
+		val redrawn = setOf(DrawableField.MESH_TOPOLOGY)
+
+		assertEquals(mapOf(RIG_ORIGINAL to redrawn, RIG_SEGMENT_ROOT to redrawn), changedDrawables(lowered))
+		assertContentEquals(intArrayOf(1, 3, 2, 0, 1, 2), checkNotNull(lowered.drawable(RIG_SEGMENT_ROOT).mesh).indices)
+		assertSame(stored.drawable(RIG_SEGMENT_TIP), lowered.drawable(RIG_SEGMENT_TIP))
+	}
+
+	/** A seventh vertex under the tip bone: the tip's segment and the hidden mesh are other meshes, the root's is not. */
+	@Test
+	fun aMeshWithAnotherVertexCountIsTakenWhole() {
+		val lowered =
+			loweredAfter { drawable ->
+				val mesh = checkNotNull(drawable.mesh)
+				val skin = checkNotNull(drawable.skin)
+				val grown = DrawableMesh(mesh.positions + floatArrayOf(5f, 25f), mesh.localPositions + floatArrayOf(305f, 25f), mesh.uvs + floatArrayOf(0.25f, 1f), mesh.indices + intArrayOf(0, 1, 6))
+				val tip = skin.influences[1]
+
+				drawable.copy(
+					mesh = grown,
+					geometryGrid = drawable.geometryGrid?.let { grid -> KeyformGrid(grid.axes, grid.cells.map { cell -> KeyformCell(cell.coordinate, MeshDeltaForm(cell.form.positionDeltas + floatArrayOf(0f, 0f))) }) },
+					skin = SkinBinding(listOf(skin.influences[0], tip.copy(vertices = tip.vertices + 6, weights = tip.weights + 1f, restPositions = tip.restPositions + floatArrayOf(205f, 25f)))),
+				)
+			}
+
+		assertEquals(7, checkNotNull(lowered.drawable(RIG_ORIGINAL).mesh).vertexCount)
+		assertEquals(5, checkNotNull(lowered.drawable(RIG_SEGMENT_TIP).mesh).vertexCount)
+		assertEquals(9, checkNotNull(lowered.drawable(RIG_SEGMENT_TIP).mesh).indices.size)
+		assertSame(stored.drawable(RIG_SEGMENT_ROOT), lowered.drawable(RIG_SEGMENT_ROOT))
+		assertTrue(DrawableField.MESH_TOPOLOGY in changedDrawables(lowered).getValue(RIG_SEGMENT_TIP))
+	}
+
+	/** A tree a file stored, with the segments' part kept as a bake's is: untouched it is the file's again, and a changed chain's nodes are put where the drawable's stood. */
+	@Test
+	fun aStoredRenderTreeIsTheFilesAgainUntilItsChainChanges() {
+		// Not the order the part tree gives, which draws the other drawable first.
+		val treed = stripPuppet().copy(renderRoot = RenderGroup(null, 500, listOf(RenderDrawable(RIG_SEGMENT_ROOT), RenderDrawable(RIG_SEGMENT_TIP), RenderDrawable(RIG_ORIGINAL), RenderDrawable(RIG_OTHER))))
+		val treedLift = liftSkinningChains(treed, listOf(stripChain(treed)), keepsStoredStructure = true)
+		val treedChains = StoredChains(treed, treedLift.puppet, treedLift.lifted)
+		val untouched = lowerSkins(treedLift.puppet, treedChains).puppet
+
+		assertEquals(listOf(RIG_ORIGINAL, RIG_OTHER), treedLift.puppet.renderRoot.children.map { node -> (node as RenderDrawable).id })
+		assertEquals(treed.renderRoot, untouched.renderRoot)
+		assertTrue(diffPuppetModels(treed, untouched).isEmpty)
+		assertEquals(treed.parts, untouched.parts)
+
+		val rootOnly = treedLift.puppet.withDrawable(RIG_ORIGINAL) { drawable -> drawable.copy(skin = SkinBinding(checkNotNull(drawable.skin).influences.filter { influence -> influence.deformerId == RIG_BONE_ROOT })) }
+		val changed = lowerSkins(rootOnly, treedChains)
+		assertEquals(changed.chains.single().segmentIds.asReversed() + listOf(RIG_ORIGINAL, RIG_OTHER), changed.puppet.renderRoot.children.map { node -> (node as RenderDrawable).id })
+	}
+
+	/** With two drawables beside the chain swapped in the session, the file's order says nothing, and the session's stands. */
+	@Test
+	fun whereTheSessionReorderedAListItsOrderStands() {
+		val extra = DrawableId("Extra")
+		val wide = stored.copy(drawables = stored.drawables + stored.drawable(RIG_OTHER).copy(id = extra, maskedBy = emptyList())).withPart(RIG_PART) { part -> part.copy(children = part.children + OrgChild.Drawable(extra)) }
+		val wideLift = liftSkinningChains(wide, listOf(stripChain(wide)))
+		val wideChains = StoredChains(wide, wideLift.puppet, wideLift.lifted)
+		val swapped = wideLift.puppet.withPart(RIG_PART) { part -> part.copy(children = listOf(OrgChild.Drawable(RIG_ORIGINAL), OrgChild.Drawable(extra), OrgChild.Drawable(RIG_OTHER))) }
+
+		assertEquals(wide.part(RIG_PART).children, lowerSkins(wideLift.puppet, wideChains).puppet.part(RIG_PART).children)
+		assertEquals(
+			listOf(OrgChild.Drawable(RIG_ORIGINAL), OrgChild.Part(RIG_SKINNING_PART), OrgChild.Drawable(extra), OrgChild.Drawable(RIG_OTHER)),
+			lowerSkins(swapped, wideChains).puppet.part(RIG_PART).children,
+		)
+	}
+
+	@Test
+	fun somethingTheSessionAddedStandsAfterWhatItFollows() {
+		val added = DrawableId("Added")
+		val session =
+			lifted
+				.copy(drawables = lifted.drawables + lifted.drawable(RIG_OTHER).copy(id = added, maskedBy = emptyList()))
+				.withPart(RIG_PART) { part -> part.copy(children = listOf(OrgChild.Drawable(RIG_ORIGINAL), OrgChild.Drawable(added), OrgChild.Drawable(RIG_OTHER))) }
+		val lowered = lowerSkins(session, storedChains).puppet
+
+		assertEquals(listOf(OrgChild.Drawable(RIG_ORIGINAL), OrgChild.Part(RIG_SKINNING_PART), OrgChild.Drawable(added), OrgChild.Drawable(RIG_OTHER)), lowered.part(RIG_PART).children)
+		assertEquals(stored.drawables.map { drawable -> drawable.id } + added, lowered.drawables.map { drawable -> drawable.id })
+	}
+
+	/** A file may keep the hidden mesh inside the segments' part, where no corpus file does. */
+	@Test
+	fun aHiddenMeshTheFileKeepsInThePartGoesBackIntoIt() {
+		val inside =
+			stored
+				.withPart(RIG_PART) { part -> part.copy(children = listOf(OrgChild.Part(RIG_SKINNING_PART), OrgChild.Drawable(RIG_OTHER))) }
+				.withPart(RIG_SKINNING_PART) { part -> part.copy(children = listOf(OrgChild.Drawable(RIG_ORIGINAL)) + part.children) }
+				.withDerivedRenderRoot()
+		val insideLift = liftSkinningChains(inside, listOf(stripChain(inside)))
+		val lowered = lowerSkins(insideLift.puppet, StoredChains(inside, insideLift.puppet, insideLift.lifted)).puppet
+
+		assertEquals(RIG_SKINNING_PART, insideLift.lifted.single().removedPartId)
+		assertEquals(inside.parts, lowered.parts)
+		assertTrue(diffPuppetModels(inside, lowered).isEmpty)
+	}
+
+	private companion object {
+		/** A second skinned drawable's id, numbered so its segments' ids count up from it. */
+		val BAND = DrawableId("Band7")
+	}
+}

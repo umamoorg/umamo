@@ -53,6 +53,14 @@ class GlueIdsTest {
 	}
 
 	@Test
+	fun aNameIsTheIdWithoutATrailingUnderscore() {
+		assertEquals("Glue_0_1", glueNameOf("Glue_0_1_"))
+		assertEquals("Glue_0_1_2", glueNameOf("Glue_0_1_2"))
+		assertEquals("Glue__ArtMesh1__ArtMesh2", glueNameOf("Glue__ArtMesh1__ArtMesh2"))
+		assertEquals("_", glueNameOf("_"))
+	}
+
+	@Test
 	fun theFirstFreeIdIsTheBaseWhereNothingHoldsIt() {
 		val held = setOf("Glue_0_1_", "Glue_0_1_2", "Glue_0_1_3")
 		assertEquals("Glue_0_1_4", firstFreeGlueId("Glue_0_1_") { candidate -> candidate in held })

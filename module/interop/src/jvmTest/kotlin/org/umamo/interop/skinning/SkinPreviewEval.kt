@@ -1,7 +1,5 @@
 package org.umamo.interop.skinning
 
-import org.umamo.render.eval.parentSpaceAt
-import org.umamo.runtime.eval.gridCorners
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.KeyformGrid
@@ -11,67 +9,8 @@ import org.umamo.runtime.model.deformerChain
 import kotlin.random.Random
 
 /*
- * A skinned mesh's eval, run over a lifted skin alone: each slot's rest position plus its keyed offset,
- * mapped through its influence's whole deformer chain, then blended by weight,
- * `world(v) = Σ wᵢ · Dᵢ(restᵢ(v) + offsetᵢ(v))`.  It reads no segment and no glue, so agreeing with the
- * evaluator's result over the segments and glue is evidence the lift kept everything the preview needs.
+ * The poses the skinning probes compare at: every key that moves a chain, and a few seeded random poses between.
  */
-
-/**
- * Evaluates a skin at a pose.
- *
- * @param LiftedSkin skin The skin.
- * @param PuppetModel puppet The puppet its influences live in.
- * @param Map pose Parameter values; the rest take their defaults.
- * @return FloatArray World positions per merged vertex, interleaved, Y negated as the renderer's are; NaN
- *   where an influence the vertex needs is hidden at the pose.
- */
-fun evaluateSkin(skin: LiftedSkin, puppet: PuppetModel, pose: Map<ParameterId, Float>): FloatArray {
-	val defaults = puppet.parameters.associate { parameter -> parameter.id to parameter.default }
-	val paramValue = { parameterId: ParameterId -> pose[parameterId] ?: defaults[parameterId] ?: 0f }
-	val worldByInfluence =
-		skin.influences.indices.map { influence ->
-			val mapping = parentSpaceAt(puppet, skin.influences[influence], pose) ?: return@map null
-			val local = skin.restByInfluence[influence].copyOf()
-			val grid = skin.offsetsByInfluence[influence]
-
-			if (grid != null) {
-				val corners = gridCorners(grid, paramValue) ?: return@map null
-
-				// The order the evaluator blends in, so a slot's local position is the segment's own, bit for bit.
-				for (corner in corners) {
-					val deltas = grid.cellsByLinearIndex[corner.linearIndex]?.form?.positionDeltas ?: continue
-
-					for (coordIndex in local.indices) {
-						local[coordIndex] += corner.weight * deltas[coordIndex]
-					}
-				}
-			}
-
-			mapping.localToWorld(local)
-		}
-	val world = FloatArray(skin.vertexCount * 2) { Float.NaN }
-
-	for (vertexIndex in 0 until skin.vertexCount) {
-		val firstWorld = worldByInfluence[skin.slotInfluence[vertexIndex * 2]] ?: continue
-		val firstWeight = skin.slotWeight[vertexIndex * 2]
-		val second = skin.slotInfluence[vertexIndex * 2 + 1]
-
-		if (second < 0) {
-			world[vertexIndex * 2] = firstWeight * firstWorld[vertexIndex * 2]
-			world[vertexIndex * 2 + 1] = firstWeight * firstWorld[vertexIndex * 2 + 1]
-
-			continue
-		}
-
-		val secondWorld = worldByInfluence[second] ?: continue
-		val secondWeight = skin.slotWeight[vertexIndex * 2 + 1]
-		world[vertexIndex * 2] = firstWeight * firstWorld[vertexIndex * 2] + secondWeight * secondWorld[vertexIndex * 2]
-		world[vertexIndex * 2 + 1] = firstWeight * firstWorld[vertexIndex * 2 + 1] + secondWeight * secondWorld[vertexIndex * 2 + 1]
-	}
-
-	return world
-}
 
 /**
  * The parameters that move a set of drawables: every axis of their own grids and blend shapes, and of
