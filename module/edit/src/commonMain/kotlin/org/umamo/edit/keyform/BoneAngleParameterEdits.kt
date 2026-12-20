@@ -46,7 +46,7 @@ private const val BONE_ANGLE_PARAMETER_ID_BASE = "ParamAngle"
 fun PuppetModel.withBoneAngleParameter(boneId: DeformerId, claimed: Set<ParameterId> = emptySet()): Pair<PuppetModel, ParameterId>? {
 	val bone = deformerById[boneId] as? Deformer.Rotation ?: return null
 	val grid = bone.geometryGrid ?: return null
-	// A format-level id takes letters and digits alone from the bone's, whose own id may hold the "." a copy is named with.
+	// The bone's id gives its letters and digits alone, so a copy's number joins on with no "_" (ParamAngleBone001).
 	val parameterId = freshParameterId(claimed, BONE_ANGLE_PARAMETER_ID_BASE + boneId.raw.filter { character -> character.isLetterOrDigit() })
 	val withParameter = withParameterCreated(parameterId, bone.name, reach = BONE_ANGLE_PARAMETER_REACH, atEnd = true)
 	val parameter = withParameter.parameters.last()

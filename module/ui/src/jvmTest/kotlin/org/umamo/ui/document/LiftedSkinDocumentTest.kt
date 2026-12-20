@@ -79,6 +79,12 @@ class LiftedSkinDocumentTest {
 	private val upperBone = DeformerId("Upper")
 	private val lowerBone = DeformerId("Lower")
 
+	/** An id as the official editor takes one: letters, digits, and "_" alone, 63 characters or less, no digit first. */
+	private val editorId = Regex("[A-Za-z_][A-Za-z0-9_]{0,62}")
+
+	// CMO3: every id class (CDrawableId, CDeformerId, CPartId, CAffecterId, CParameterId, ...) attribute idstr
+	private val idAttribute = Regex("idstr=\"([^\"]*)\"")
+
 	private fun mainXmlOf(cmo3Bytes: ByteArray): ByteArray = assertNotNull(CaffCodec.read(cmo3Bytes).firstByTag(CaffArchive.TAG_MAIN_XML)).content
 
 	private fun loadCmo3(bytes: ByteArray, name: String, liftSkinning: Boolean): Cmo3Document =
@@ -265,6 +271,18 @@ class LiftedSkinDocumentTest {
 
 			if (!difference.isEmpty) {
 				failures.add("$label: reopened, the file is not the session: drawables ${difference.drawables.take(4)}, deformers ${difference.deformers.take(4)}, parts ${difference.parts.take(4)}, glues ${difference.glues.take(4)}, parameters ${difference.parameters.take(4)}, document ${difference.document}")
+			}
+
+			val writtenIds = idAttribute.findAll(mainXmlOf(exported.bytes).decodeToString()).map { match -> match.groupValues[1] }.toSet()
+			val refusedIds = writtenIds.filterNot(editorId::matches)
+
+			if (refusedIds.isNotEmpty()) {
+				failures.add("$label: the file holds ids the official editor reports as invalid: ${refusedIds.take(6)}")
+			}
+
+			// The copy's chain is made by the export, its segments' ids and its part's from the copy's own.
+			if (label == "Duplicated" && created.none { copyId -> "${copyId.raw}_Skinning" in writtenIds }) {
+				failures.add("$label: the copy's part is not among the ids read from the file, ${created.map { copyId -> copyId.raw }}")
 			}
 
 			if (label == "Deleted") {

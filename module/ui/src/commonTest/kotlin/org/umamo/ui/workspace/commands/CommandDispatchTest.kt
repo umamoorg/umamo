@@ -541,7 +541,7 @@ class CommandDispatchTest {
 		session.setMode(EditorMode.Edit)
 		session.selectAllMeshElements()
 		val commands = topologyCommands(session, overViewport, SessionAvailability(session))
-		val copyId = DeformerId("${LATTICE_RIG_TURN.raw}.001")
+		val copyId = DeformerId("${LATTICE_RIG_TURN.raw}_001")
 
 		commands.run("mesh.duplicate")
 
@@ -553,10 +553,10 @@ class CommandDispatchTest {
 		assertTrue(extrude.isAvailable(), "over bones")
 		topologyCommands(session, routing(HoveredSurface(uvArea, SpaceKind.UvEditor)), SessionAvailability(session)).run("mesh.extrude")
 		assertNull(session.activeMeshOperator.value, "with no viewport under the pointer nothing is extruded")
-		assertTrue(session.model.value.deformers.none { deformer -> deformer.id == DeformerId("${LATTICE_RIG_TURN.raw}.002") })
+		assertTrue(session.model.value.deformers.none { deformer -> deformer.id == DeformerId("${LATTICE_RIG_TURN.raw}_002") })
 
 		commands.run("mesh.extrude")
-		assertNotNull(session.model.value.deformerById[DeformerId("${LATTICE_RIG_TURN.raw}.002")], "over a viewport the copy's tail grows a bone")
+		assertNotNull(session.model.value.deformerById[DeformerId("${LATTICE_RIG_TURN.raw}_002")], "over a viewport the copy's tail grows a bone")
 		assertEquals(viewportArea, session.activeMeshOperator.value?.areaId)
 
 		val onAMesh = session(EditorMode.Edit)

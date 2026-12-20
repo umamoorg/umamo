@@ -329,7 +329,7 @@ class WarpCreationTest {
 		val first = assertNotNull(warpCreationOf(model(), setOf(SelectionTarget.Drawable(DrawableId("left"))), null, WarpBirth()))
 		val second = assertNotNull(warpCreationOf(first.model, setOf(SelectionTarget.Drawable(DrawableId("right"))), null, WarpBirth()))
 
-		assertEquals(DeformerId("Warp.001"), second.warpId)
+		assertEquals(DeformerId("Warp_001"), second.warpId)
 		assertEquals("Warp.001", warpOf(second.model, second.warpId).name)
 	}
 

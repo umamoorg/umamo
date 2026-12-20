@@ -43,7 +43,7 @@ import kotlin.math.ceil
  * in :ui beside the other transform lowerings.
  */
 
-/** The display name and id base a created warp takes, suffixed ".001", ".002", ... when taken. */
+/** The display name and id base a created warp takes, numbered when taken: the name ".001", the id "_001". */
 private const val WARP_BASE_NAME = "Warp"
 
 /** How far over a whole cell count an extent may land and still round down to it, against float noise in the inverse. */
