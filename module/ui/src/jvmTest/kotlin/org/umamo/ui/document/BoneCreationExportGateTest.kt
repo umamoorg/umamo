@@ -164,7 +164,7 @@ class BoneCreationExportGateTest {
 			session.setSelection(Selection(setOf(SelectionTarget.Deformer(lastId)), SelectionTarget.Deformer(lastId)))
 			val copyId = assertIs<SelectionTarget.Deformer>(session.duplicateSelectedObjects().single(), "the copy is a bone").id
 			assertEquals(middleId, session.model.value.deformerById[copyId]?.parent, "the copy sits under its source's parent")
-			assertEquals(DeformerId("Bone.004"), copyId, "and counts up from the base name its source was numbered from")
+			assertEquals(DeformerId("Bone_004"), copyId, "and counts up from the base name its source was numbered from")
 			println("[bone-create]   copied ${lastId.raw} as ${copyId.raw}")
 
 			// The chain re-nested each way and thinned, as Set Parent, Clear Parent, and Delete do it.  A warp with art

@@ -60,8 +60,8 @@ object Cmo3Import {
 	 * @param Boolean compactChannels Whether to run the post-import channel compaction; see [fromModelSource].
 	 * @param Boolean liftSkinning Whether to merge each chain the editor's Skinning command left (segment meshes
 	 *   welded by glue, docs/format/CMO3.md §3 Skinning Chains) into one drawable with bone weights.  Off imports the
-	 *   segments and their glue as the file stores them.  An export's baseline has to be imported the way its
-	 *   session's puppet was, or every chain reads as deleted or created.
+	 *   segments and their glue as the file stores them, which the result holds either way, beside the records of
+	 *   what was merged: an export writes a session's skins back onto them.
 	 * @return Cmo3ImportedDocument The puppet plus the atlas ingest it carries, and what the lift did when asked.
 	 */
 	fun importModelSource(modelSource: CModelSource, compactChannels: Boolean = true, liftSkinning: Boolean = false): Cmo3ImportedDocument {

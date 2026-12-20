@@ -350,24 +350,47 @@ fun stripSurvey(
 }
 
 /**
- * A lowered puppet's chains as a detector hands them to the lift: each chain's segments, the glue between them, its
- * hidden mesh as the original, and whatever the checks a bake's chain is put through find against it.
+ * A lowered puppet as it reads back from a file, which binds every drawable's art to the drawable itself: no segment
+ * samples through the mesh it was cut from.
  *
  * @param LoweredSkins lowered What a lowering gave.
- * @return List<SegmentChain> One chain per lowered skin.
+ * @return PuppetModel The lowered puppet, each chain's segments bound by their own ids.
  */
-fun loweredChainsOf(lowered: LoweredSkins): List<SegmentChain> =
-	lowered.chains.map { chain ->
-		val segmentIds = chain.segmentIds.toSet()
-		val glues = lowered.puppet.glues.filter { glue -> glue.meshA in segmentIds && glue.meshB in segmentIds }
+fun asAFileHolds(lowered: LoweredSkins): PuppetModel {
+	val cutMeshOf = HashMap<DrawableId, DrawableId>()
 
-		SegmentChain(
-			segmentIds = chain.segmentIds,
-			glues = glues,
-			original = chain.originalId?.let { originalId -> ChainOriginal(originalId, chain.segmentVertices) },
-			violations = intensityViolations(glues) + agreementViolations(chain.segmentIds.map(lowered.puppet::drawable), lowered.puppet),
-		)
+	for (chain in lowered.chains) {
+		chain.segmentIds.forEach { segmentId -> cutMeshOf[segmentId] = chain.drawableId }
 	}
+
+	return lowered.puppet.copy(drawables = lowered.puppet.drawables.map { drawable -> if (drawable.textureSourceId != null && drawable.textureSourceId == cutMeshOf[drawable.id]) drawable.copy(textureSourceId = null) else drawable })
+}
+
+/**
+ * A lowered puppet lifted again, as an import lifts the file it was written to: each chain's segments, the glue
+ * between them, its hidden mesh as the original, and whatever the checks a bake's chain is put through find
+ * against it.
+ *
+ * @param LoweredSkins lowered What a lowering gave.
+ * @return SkinLift The lift.
+ */
+fun liftedAgain(lowered: LoweredSkins): SkinLift {
+	val held = asAFileHolds(lowered)
+	val chains =
+		lowered.chains.map { chain ->
+			val segmentIds = chain.segmentIds.toSet()
+			val glues = held.glues.filter { glue -> glue.meshA in segmentIds && glue.meshB in segmentIds }
+
+			SegmentChain(
+				segmentIds = chain.segmentIds,
+				glues = glues,
+				original = chain.originalId?.let { originalId -> ChainOriginal(originalId, chain.segmentVertices) },
+				violations = intensityViolations(glues) + agreementViolations(chain.segmentIds.map(held::drawable), held),
+			)
+		}
+
+	return liftSkinningChains(held, chains)
+}
 
 /**
  * A puppet's skins written out with no file at hand, and lifted again from what that wrote.
@@ -375,4 +398,4 @@ fun loweredChainsOf(lowered: LoweredSkins): List<SegmentChain> =
  * @param PuppetModel session The puppet.
  * @return SkinLift The lift of the lowered puppet.
  */
-fun reliftedAfterLowering(session: PuppetModel): SkinLift = lowerSkins(session).let { lowered -> liftSkinningChains(lowered.puppet, loweredChainsOf(lowered)) }
+fun reliftedAfterLowering(session: PuppetModel): SkinLift = liftedAgain(lowerSkins(session))

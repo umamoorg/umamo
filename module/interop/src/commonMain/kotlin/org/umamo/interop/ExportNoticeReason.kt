@@ -50,6 +50,17 @@ sealed interface ExportNoticeReason {
 	 */
 	data class SkinNotExported(val drawableNames: List<String>) : ExportNoticeReason
 
+	/**
+	 * These drawables' bone weights have no exact form in a Cubism file, which welds a vertex between two meshes at
+	 * most and draws a triangle from one: a vertex was weighted to more than two deformers, or a triangle's corners to
+	 * deformers of which none held all three.  Each was written as near as the format allows, with the smallest
+	 * weights given up, so it moves a little differently when the file is reopened.  Raised once per export, as a
+	 * document-level finding.
+	 *
+	 * @property List<String> drawableNames The drawables' display names, in document order.
+	 */
+	data class SkinWeightsReduced(val drawableNames: List<String>) : ExportNoticeReason
+
 	// MOC3 lowering.
 
 	/**
@@ -132,16 +143,6 @@ sealed interface ExportNoticeReason {
 	) : ExportNoticeReason
 
 	// CMO3 reconcile - an edit with no counterpart in the retained graph.
-
-	/**
-	 * These drawables were each merged, when the file was imported, from the segment meshes and glue the file holds
-	 * for them, and the session changed something the export would have to write onto those segments.  Nothing was
-	 * written: the file is as it was read, with none of the session's changes.  Raised once per export, as a
-	 * document-level finding.
-	 *
-	 * @property List<String> drawableNames The drawables' display names, in the order the import merged them.
-	 */
-	data class LiftedChainChanged(val drawableNames: List<String>) : ExportNoticeReason
 
 	/** The edited entity has no matching CMO3 source to reconcile the change onto. */
 	data object NoMatchingSourceToReconcile : ExportNoticeReason

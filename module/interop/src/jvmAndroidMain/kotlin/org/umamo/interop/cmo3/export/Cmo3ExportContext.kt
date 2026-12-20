@@ -28,12 +28,16 @@ import org.umamo.runtime.model.PuppetModel
  * @property CModelSource      modelSource   The graph's root.
  * @property Cmo3GraphEditor   editor        The slot bookkeeping a write to a read object goes through.
  * @property PuppetModel       baseline      The graph as imported before any pass wrote to it.
- * @property PuppetModel       edited        The session's model, the state the graph is reconciled to.
+ * @property PuppetModel       edited        The session's model with its skins written out as the segments and
+ *                                           glue a file holds, the state the graph is reconciled to.
  * @property Cmo3TextureFrames textureFrames The document's texture frames, taken from the graph before
  *                                           the export changed it.
  * @property Function          tileRasters   The document's own pixels for a tile, or null when it holds
  *                                           none.
  * @property Long              nowMillis     The timestamp a layer minted into the graph records.
+ * @property Cmo3ChainVertexIds chainVertexIds The vertex ids each mesh of a skinning chain is written with.
+ * @property Map<DrawableId, String> skinnedNameByMesh The name of the session's skinned drawable behind each
+ *                                           segment and hidden mesh it is written as, for a notice to name.
  */
 internal class Cmo3ExportContext(
 	val target: Cmo3Model,
@@ -44,6 +48,8 @@ internal class Cmo3ExportContext(
 	val textureFrames: Cmo3TextureFrames,
 	val tileRasters: (AtlasTileId) -> RasterImage?,
 	val nowMillis: Long,
+	val chainVertexIds: Cmo3ChainVertexIds = Cmo3ChainVertexIds.None,
+	val skinnedNameByMesh: Map<DrawableId, String> = emptyMap(),
 ) {
 	/** The edited model's parameters by id. */
 	val editedParameterById: Map<ParameterId, Parameter> by lazy { edited.parameters.associateBy(Parameter::id) }

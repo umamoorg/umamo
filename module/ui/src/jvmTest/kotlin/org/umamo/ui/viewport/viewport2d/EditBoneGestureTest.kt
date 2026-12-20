@@ -334,7 +334,7 @@ class EditBoneGestureTest {
 			val artBefore = heldArtAtRest(session)
 			val tipBefore = atRest(session, LATTICE_RIG_TIP)
 			val stepsBefore = session.historyView.value.steps.size
-			val bornId = DeformerId("${LATTICE_RIG_TURN.raw}.001")
+			val bornId = DeformerId("${LATTICE_RIG_TURN.raw}_001")
 
 			extrudeAtRest(session)
 			moveIn(LEFT_AREA, listOf(Offset((gestureStart.x + tenUnitsRight.x) / 2f, gestureStart.y), tenUnitsRight))
@@ -384,7 +384,7 @@ class EditBoneGestureTest {
 			session.setMeshSelection(session.meshSelection.value.copy(elementsByOwner = mapOf(owner to setOf(tail)), activeElement = ActiveMeshElement(owner, tail)))
 			mountGizmoOverlays(session)
 			val joint = atRest(session).let { points -> floatArrayOf(points[2], points[3]) }
-			val bornId = DeformerId("${LATTICE_RIG_TURN.raw}.001")
+			val bornId = DeformerId("${LATTICE_RIG_TURN.raw}_001")
 
 			extrudeAtRest(session)
 			moveIn(LEFT_AREA, listOf(Offset((gestureStart.x + tenUnitsRight.x) / 2f, gestureStart.y), tenUnitsRight))
@@ -451,7 +451,7 @@ class EditBoneGestureTest {
 			val session = fixture.session
 			val artBefore = heldArtAtRest(session)
 			val stepsBefore = session.historyView.value.steps.size
-			val copyId = DeformerId("${LATTICE_RIG_TURN.raw}.001")
+			val copyId = DeformerId("${LATTICE_RIG_TURN.raw}_001")
 
 			assertTrue(session.duplicateSelectedElements(), "a bone selected whole is copied")
 			dragTenUnitsRight(session, MeshOperatorKind.Grab)

@@ -5,19 +5,29 @@ import org.umamo.format.cmo3.Cmo3Model
 import org.umamo.format.cmo3.caff.CaffArchive
 import org.umamo.format.cmo3.caff.CaffCodec
 import org.umamo.format.cmo3.model.custom.CModelSource
+import org.umamo.format.cmo3.model.gen.CAffecterSourceSet
+import org.umamo.format.cmo3.model.gen.CGlueSource
 import org.umamo.interop.ExportEntityCategory
 import org.umamo.interop.ExportNotice
 import org.umamo.interop.ExportNoticeReason
 import org.umamo.interop.PuppetDiff
+import org.umamo.interop.cmo3.elementsOf
 import org.umamo.interop.cmo3.export.Cmo3Export
 import org.umamo.interop.cmo3.import.Cmo3Import
 import org.umamo.interop.diffPuppetModels
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
+import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
+import org.umamo.runtime.model.DrawableMesh
+import org.umamo.runtime.model.KeyformCell
+import org.umamo.runtime.model.KeyformGrid
+import org.umamo.runtime.model.MeshDeltaForm
 import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.SkinBinding
+import org.umamo.runtime.model.SkinInfluence
 import org.umamo.runtime.model.withDerivedRenderRoot
 import org.umamo.testkit.skipTest
 import java.io.File
@@ -32,10 +42,11 @@ import kotlin.test.assertTrue
  * The CMO3 export of a session whose import merged the file's skinning chains, over every corpus file that holds
  * one.  An untouched session writes main.xml as read.  A session that changed only what stands beside the chains
  * exports those changes, and the file reopens both ways: merged, as the session has it, and as stored, with every
- * segment, glue, and part of every chain as the file had them.  A session that changed something an export would
- * have to write onto a chain writes main.xml as read and says which drawables stopped it.
+ * segment, glue, and part of every chain as the file had them.  A session that changed a merged drawable, or
+ * anything that names it, is written onto the chain's segments: the file as stored is the session's model with its
+ * skins written out, and merged again it is the session.
  *
- * The exports of the second kind are kept under build/skin for the shape gate and the official editor.
+ * Exports are kept under build/skin for the shape gate and the official editor.
  *
  * Corpus-gated: skips when `cmo3.probe` lists no skinned sample.
  */
@@ -58,7 +69,24 @@ class LiftedExportCorpusTest {
 
 		/** The puppet as the file stores it. */
 		val stored: PuppetModel get() = checkNotNull(imports.puppet)
+
+		/** The file's chains, for a lowering to write a session's skins back onto. */
+		val storedChains: StoredChains get() = checkNotNull(checkNotNull(imports.lifted).storedChains)
 	}
+
+	/**
+	 * One change to a merged drawable or to something that names it.
+	 *
+	 * @property String label What the session did, as a file name's part.
+	 * @property PuppetModel session The session's model.
+	 * @property Boolean movesItsMesh Whether the session moved or redrew the merged drawable's mesh, which an export
+	 *   says in one notice naming it.
+	 * @property Boolean reducesWeights Whether the session's weights have no exact form in a file, so the export
+	 *   says which drawable was written as near as it could be, and the file is then not the session's model.
+	 * @property Set<DrawableId> created The drawables the session made, which sample another's art until they are
+	 *   written and their own from then on.
+	 */
+	private class ChainCase(val label: String, val session: PuppetModel, val movesItsMesh: Boolean = false, val reducesWeights: Boolean = false, val created: Set<DrawableId> = emptySet())
 
 	/**
 	 * A session's changes to what stands beside the chains, named by ids both imports of a file hold.
@@ -162,7 +190,7 @@ class LiftedExportCorpusTest {
 	fun anUntouchedLiftedSessionWritesTheFileAsRead() {
 		for (sample in samples()) {
 			val target = Cmo3.read(sample.bytes)
-			val report = Cmo3Export.apply(sample.lifted, target, liftSkinning = true)
+			val report = Cmo3Export.apply(sample.lifted, target)
 
 			assertEquals(emptyList(), report.notices, "${sample.name}: an untouched session has nothing to say")
 			assertContentEquals(mainXmlOf(sample.bytes), mainXmlOf(Cmo3.write(target)), "${sample.name}: main.xml as read")
@@ -179,7 +207,7 @@ class LiftedExportCorpusTest {
 			val edits = besideEditsOf(sample)
 			val session = sample.lifted.with(edits)
 			val target = Cmo3.read(sample.bytes)
-			val exported = Cmo3Export.apply(session, target, liftSkinning = true)
+			val exported = Cmo3Export.apply(session, target)
 			val written = Cmo3.write(target)
 			exportDirectory.mkdirs()
 			File(exportDirectory, "${sample.name}LiftedUnrelatedEditExportTest.cmo3").writeBytes(written)
@@ -202,42 +230,332 @@ class LiftedExportCorpusTest {
 		println(report)
 	}
 
+	/**
+	 * The puppet with one drawable changed.
+	 *
+	 * @param DrawableId id The drawable.
+	 * @param Function change What it becomes.
+	 * @return PuppetModel The puppet.
+	 */
+	private fun PuppetModel.withChanged(id: DrawableId, change: (Drawable) -> Drawable): PuppetModel = copy(drawables = drawables.map { drawable -> if (drawable.id == id) change(drawable) else drawable })
+
+	/**
+	 * The puppet with a drawable added directly after another in its list and among the drawables.
+	 *
+	 * @param DrawableId afterId The drawable it follows.
+	 * @param Drawable added The new drawable.
+	 * @return PuppetModel The puppet, its render order derived again.
+	 */
+	private fun PuppetModel.withAddedAfter(afterId: DrawableId, added: Drawable): PuppetModel {
+		/**
+		 * A child list with the new drawable's entry after the one it follows.
+		 *
+		 * @param List<OrgChild> children The list.
+		 * @return List<OrgChild> The list.
+		 */
+		fun withEntry(children: List<OrgChild>): List<OrgChild> = children.flatMap { child -> if (child == OrgChild.Drawable(afterId)) listOf(child, OrgChild.Drawable(added.id)) else listOf(child) }
+
+		return copy(
+			drawables = drawables.flatMap { drawable -> if (drawable.id == afterId) listOf(drawable, added) else listOf(drawable) },
+			parts = parts.map { part -> if (OrgChild.Drawable(afterId) in part.children) part.copy(children = withEntry(part.children)) else part },
+			rootChildren = withEntry(rootChildren),
+		).withDerivedRenderRoot()
+	}
+
+	/**
+	 * The changes that reach a file's first chain: each thing a session can do to the merged drawable or to what
+	 * names it, where the file has segments, glue, and a part to write it onto.
+	 *
+	 * @param Sample sample The file.
+	 * @return List<ChainCase> The cases.
+	 */
+	private fun chainCasesOf(sample: Sample): List<ChainCase> {
+		val lifted = sample.lifted
+		val chain = sample.chains.first()
+		val liftedId = chain.drawableId
+		val liftedDrawable = lifted.drawables.first { drawable -> drawable.id == liftedId }
+		val skin = assertNotNull(liftedDrawable.skin)
+		val mesh = assertNotNull(liftedDrawable.mesh)
+		val beside = besideEditsOf(sample)
+		val free = lifted.drawables.first { drawable -> drawable.id == beside.renamedDrawable }
+		// A vertex two bones carry between them, to move weight on.
+		val shared = (0 until mesh.vertexCount).first { vertexIndex -> skin.influences.count { influence -> vertexIndex in influence.vertices } == 2 }
+		val (giver, taker) = skin.influences.filter { influence -> shared in influence.vertices }
+
+		return buildList {
+			add(ChainCase("Renamed", lifted.withDrawableRenamed(liftedId)))
+			add(ChainCase("Deleted", lifted.withoutDrawable(liftedId)))
+			add(ChainCase("Hidden", lifted.withChanged(liftedId) { drawable -> drawable.copy(isVisible = false) }))
+			add(ChainCase("OpacityChanged", lifted.withChanged(liftedId) { drawable -> drawable.copy(opacity = drawable.opacity * 0.5f) }))
+
+			val reversed = lifted.withChildrenReversed(lifted.listHolding(liftedId))
+
+			if (!diffPuppetModels(lifted, reversed).isEmpty) {
+				add(ChainCase("ListReversed", reversed))
+			}
+
+			add(ChainCase("MaskNamesIt", lifted.withChanged(free.id) { drawable -> drawable.copy(maskedBy = drawable.maskedBy + liftedId) }))
+
+			// A duplicate counts up from its source's id, and the lifted puppet does not hold the segments' ids.
+			val underSegmentId = free.copy(id = chain.segmentIds.first(), name = "${free.name} copy", textureSourceId = free.textureSourceId ?: free.id)
+			add(ChainCase("SegmentIdTaken", lifted.withAddedAfter(free.id, underSegmentId), created = setOf(underSegmentId.id)))
+
+			chain.refiledDeformerIds.firstOrNull()?.let { deformerId ->
+				val elsewhere = lifted.parts.first { part -> part.id != lifted.deformerById.getValue(deformerId).partId }.id
+
+				add(ChainCase("DeformerRefiled", lifted.copy(deformers = lifted.deformers.map { deformer -> if (deformer.id == deformerId) deformer.filedUnder(elsewhere) else deformer })))
+			}
+
+			add(
+				ChainCase(
+					"VertexMoved",
+					lifted.withChanged(liftedId) { drawable -> drawable.copy(mesh = DrawableMesh(mesh.positions.copyOf().also { positions -> positions[shared * 2] += 3f }, mesh.localPositions, mesh.uvs, mesh.indices)) },
+					movesItsMesh = true,
+				),
+			)
+
+			val moved = giver.weights[giver.vertices.indexOf(shared)] * 0.5f
+			val reweighted =
+				SkinBinding(
+					skin.influences.map { influence ->
+						when (influence) {
+							giver -> influence.copy(weights = influence.weights.copyOf().also { weights -> weights[influence.vertices.indexOf(shared)] = moved })
+							taker -> influence.copy(weights = influence.weights.copyOf().also { weights -> weights[influence.vertices.indexOf(shared)] = 1f - moved })
+							else -> influence
+						}
+					},
+				)
+			add(ChainCase("WeightChanged", lifted.withChanged(liftedId) { drawable -> drawable.copy(skin = reweighted) }))
+			// A vertex under three deformers has no form in a file, which welds a vertex between two meshes at most.
+			skin.influences.firstOrNull { influence -> shared !in influence.vertices }?.let { third ->
+				val threeWay =
+					SkinBinding(
+						skin.influences.map { influence ->
+							when (influence) {
+								giver, taker -> influence.copy(weights = influence.weights.copyOf().also { weights -> weights[influence.vertices.indexOf(shared)] *= 0.75f })
+								third -> withMember(influence, shared, 0.25f)
+								else -> influence
+							}
+						},
+					)
+
+				add(ChainCase("ThirdBoneOnAVertex", lifted.withChanged(liftedId) { drawable -> drawable.copy(skin = threeWay) }, reducesWeights = true))
+			}
+
+			// With its last bone gone from the skin, what that bone carried is the parent's.
+			add(ChainCase("BoneRemoved", lifted.withChanged(liftedId) { drawable -> drawable.copy(skin = SkinBinding(skin.influences.dropLast(1))) }))
+
+			val triangles = mesh.indices.asList().chunked(3).reversed().flatten().toIntArray()
+			add(ChainCase("TrianglesReordered", lifted.withChanged(liftedId) { drawable -> drawable.copy(mesh = DrawableMesh(mesh.positions, mesh.localPositions, mesh.uvs, triangles)) }, movesItsMesh = true))
+
+			// A chain with no hidden mesh is under no deformer, and so is what its last bone leaves behind.
+			sample.chains.firstOrNull { other -> other.originalId == null }?.let { bare ->
+				add(ChainCase("BoneRemovedWithNoHiddenMesh", lifted.withChanged(bare.drawableId) { drawable -> drawable.copy(skin = SkinBinding(assertNotNull(drawable.skin).influences.dropLast(1))) }))
+			}
+
+			// Two triangles of one segment drawn the other way round: the mesh is redrawn, and its other segments are
+			// as the file has them but for the numbers their vertices go by.
+			val swapped = mesh.indices.copyOfRange(3, 6) + mesh.indices.copyOfRange(0, 3) + mesh.indices.copyOfRange(6, mesh.indices.size)
+			add(ChainCase("TwoTrianglesSwapped", lifted.withChanged(liftedId) { drawable -> drawable.copy(mesh = DrawableMesh(mesh.positions, mesh.localPositions, mesh.uvs, swapped)) }, movesItsMesh = true))
+
+			val copy = liftedDrawable.copy(id = DrawableId("${liftedId.raw}_copy"), name = "${liftedDrawable.name} copy", textureSourceId = liftedDrawable.textureSourceId ?: liftedId)
+			add(ChainCase("Duplicated", lifted.withAddedAfter(liftedId, copy), created = setOf(copy.id)))
+			add(ChainCase("DisplayModeSwitched", lifted.copy(rendersFromSourceLayers = !lifted.rendersFromSourceLayers)))
+		}
+	}
+
+	/**
+	 * An influence with one more vertex weighted to it, resting at its deformer's origin and keyed nowhere.
+	 *
+	 * @param SkinInfluence influence The influence.
+	 * @param Int vertexIndex The vertex, which it does not hold yet.
+	 * @param Float weight The vertex's weight.
+	 * @return SkinInfluence The influence with the member in its place.
+	 */
+	private fun withMember(influence: SkinInfluence, vertexIndex: Int, weight: Float): SkinInfluence {
+		val place = influence.vertices.count { held -> held < vertexIndex }
+
+		/**
+		 * An interleaved array with two zeros put in at the new member's place.
+		 *
+		 * @param FloatArray pairs The array, two floats per member.
+		 * @return FloatArray The array, two floats longer.
+		 */
+		fun withPair(pairs: FloatArray): FloatArray = pairs.copyOfRange(0, place * 2) + floatArrayOf(0f, 0f) + pairs.copyOfRange(place * 2, pairs.size)
+
+		return SkinInfluence(
+			deformerId = influence.deformerId,
+			vertices = influence.vertices.copyOfRange(0, place) + intArrayOf(vertexIndex) + influence.vertices.copyOfRange(place, influence.vertices.size),
+			weights = influence.weights.copyOfRange(0, place) + floatArrayOf(weight) + influence.weights.copyOfRange(place, influence.weights.size),
+			restPositions = withPair(influence.restPositions),
+			offsetGrid = influence.offsetGrid?.let { grid -> KeyformGrid(grid.axes, grid.cells.map { cell -> KeyformCell(cell.coordinate, MeshDeltaForm(withPair(cell.form.positionDeltas))) }) },
+		)
+	}
+
+	/**
+	 * The puppet with no drawable sampling through another: a file binds every drawable's art to the drawable itself.
+	 *
+	 * @param Set<DrawableId>? ids The drawables to clear, or null for all.
+	 * @return PuppetModel The puppet.
+	 */
+	private fun PuppetModel.boundAsAFileBinds(ids: Set<DrawableId>? = null): PuppetModel =
+		copy(drawables = drawables.map { drawable -> if (drawable.textureSourceId != null && (ids == null || drawable.id in ids)) drawable.copy(textureSourceId = null) else drawable })
+
+	/**
+	 * The puppet with each skinned drawable's triangles in one fixed order.  A file draws a skinned mesh segment by
+	 * segment, so where weights moved a triangle to another segment it comes back elsewhere in the list.
+	 *
+	 * @return PuppetModel The puppet.
+	 */
+	private fun PuppetModel.withSkinnedTrianglesSorted(): PuppetModel =
+		copy(
+			drawables =
+				drawables.map { drawable ->
+					val mesh = drawable.mesh
+
+					if (drawable.skin == null || mesh == null) {
+						drawable
+					} else {
+						val sorted = mesh.indices.asList().chunked(3).sortedWith(compareBy({ triangle -> triangle[0] }, { triangle -> triangle[1] }, { triangle -> triangle[2] })).flatten().toIntArray()
+
+						drawable.copy(mesh = DrawableMesh(mesh.positions, mesh.localPositions, mesh.uvs, sorted))
+					}
+				},
+		)
+
 	@Test
-	fun aChangeThatReachesAChainWritesTheFileAsRead() {
-		var reversedLists = 0
+	fun aChangeOnAChainIsWrittenOntoItsSegments() {
+		val report =
+			StringBuilder("## Changes on a chain, exported\n\n| File | Case | Notices | As stored | Chains merged again | Merged again | Triangles in the session's order |\n| --- | --- | --- | --- | --- | --- | --- |\n")
+		val failures = ArrayList<String>()
+		var caseCount = 0
 
 		for (sample in samples()) {
-			val lifted = sample.lifted
-			val chain = sample.chains.first()
-			val liftedId = chain.drawableId
-			val nameOf = lifted.drawables.associate { drawable -> drawable.id to drawable.name }
-			val list = lifted.listHolding(liftedId)
-			// Every chain standing in the list, in the import's order: a rebuilt list reaches them all.
-			val inList = sample.chains.filter { other -> list in other.childLists }.map { other -> nameOf.getValue(other.drawableId) }
-			val beside = besideEditsOf(sample).renamedDrawable
-			val sessions =
-				buildList {
-					add(Triple("renamed", lifted.withDrawableRenamed(liftedId), listOf("${nameOf.getValue(liftedId)} (edited)")))
-					add(Triple("deleted", lifted.withoutDrawable(liftedId), inList))
-					val reversed = lifted.withChildrenReversed(list)
+			for (case in chainCasesOf(sample)) {
+				caseCount++
+				val target = Cmo3.read(sample.bytes)
+				val exported = Cmo3Export.apply(case.session, target)
+				val written = Cmo3.write(target)
 
-					if (!diffPuppetModels(lifted, reversed).isEmpty) {
-						reversedLists++
-						add(Triple("its list reversed", reversed, inList))
+				if (sample.name in KEPT_WHOLE || (sample.name in KEPT_IN_PART && case.label in KEPT_CASES)) {
+					exportDirectory.mkdirs()
+					File(exportDirectory, "${sample.name}Lifted${case.label}ExportTest.cmo3").writeBytes(written)
+				}
+
+				val reopened = rootOf(Cmo3.read(written))
+				// What an export is asked to write: the session's model with each skin as its segments and glue.
+				val lowered = lowerSkins(case.session, sample.storedChains)
+				val asStored = diffPuppetModels(Cmo3Import.fromModelSource(reopened), lowered.puppet.boundAsAFileBinds())
+				val mergedAgain = Cmo3Import.importModelSource(reopened, liftSkinning = true)
+				val session = case.session.boundAsAFileBinds(case.created)
+				val asMerged = diffPuppetModels(mergedAgain.puppet.withSkinnedTrianglesSorted(), session.withSkinnedTrianglesSorted())
+				val inOrder = diffPuppetModels(mergedAgain.puppet, session).isEmpty
+				val skinned = case.session.drawables.filter { drawable -> drawable.skin != null }.map { drawable -> drawable.id }
+				// A display mode a drawable has no texture input for is reported for any drawable, skinned or not.
+				val notices = exported.notices.filterNot { notice -> notice is ExportNotice.UnsupportedChange && notice.reason == ExportNoticeReason.NoTextureInputForDisplayMode }
+				// Weights can move a triangle to another segment, and then those segments are drawn anew.
+				val storedIdOf = lowered.renamedDrawableIds.entries.associate { (storedId, writtenId) -> writtenId to storedId }
+				val redrawn =
+					lowered.chains.firstOrNull { chain -> chain.drawableId == sample.chains.first().drawableId }?.segmentIds.orEmpty().any { segmentId ->
+						val storedSegment = sample.stored.drawables.firstOrNull { stored -> stored.id == (storedIdOf[segmentId] ?: segmentId) && stored.id in sample.chains.first().segmentIds }
+
+						storedSegment != null && !assertNotNull(lowered.puppet.drawables.first { drawable -> drawable.id == segmentId }.mesh).indices.contentEquals(storedSegment.mesh?.indices)
+					}
+				val liftedName = sample.lifted.drawables.first { drawable -> drawable.id == sample.chains.first().drawableId }.name
+				val liftedMesh = assertNotNull(sample.lifted.drawables.first { drawable -> drawable.id == sample.chains.first().drawableId }.mesh)
+				// Weights with no exact form are said first.  A mesh the session moved, or whose triangles went to other
+				// segments, is named once, as the session names it.
+				val expectedNotices =
+					listOfNotNull<ExportNotice>(
+						ExportNotice.UnsupportedChange(ExportEntityCategory.Drawable, null, ExportNoticeReason.SkinWeightsReduced(listOf(liftedName))).takeIf { case.reducesWeights },
+						ExportNotice.WeldDivergence(listOf(liftedName)).takeIf { case.movesItsMesh || redrawn },
+					)
+				val label = "${sample.name}, ${case.label}"
+				report.append(
+					"| ${sample.name} | ${case.label} | ${exported.notices.size} | ${if (asStored.isEmpty) "as lowered" else "differs"} | ${mergedAgain.liftedChains.size} of ${skinned.size}, ${mergedAgain.refusedChains.size} refused | " +
+						"${if (asMerged.isEmpty) "the session" else "differs"} | ${if (inOrder) "yes" else "no"} |\n",
+				)
+
+				if (notices != expectedNotices) {
+					failures.add("$label: ${notices.take(3)} where $expectedNotices was expected")
+				}
+
+				if (!asStored.isEmpty) {
+					failures.add("$label: as stored, the file is not the session's model lowered: ${describe(asStored)}".take(DIFFERENCE_LENGTH))
+				}
+
+				// A glue is found by its two meshes, so one left naming a mesh the file no longer holds reads as no glue,
+				// and only the file's own count of them shows it.
+				val glueSources = elementsOf((reopened.affecterSourceSet as? CAffecterSourceSet)?._sources).filterIsInstance<CGlueSource>().size
+				val readGlues = surveySkinning(reopened).glues.size
+
+				if (glueSources != readGlues) {
+					failures.add("$label: the file holds $glueSources glues, of which $readGlues name two meshes it holds")
+				}
+
+				if (mergedAgain.refusedChains.isNotEmpty()) {
+					failures.add("$label: ${mergedAgain.refusedChains.first().segmentIds.first().raw} is refused: ${mergedAgain.refusedChains.first().violations.take(3).map { violation -> violation.description }}")
+				}
+
+				if (mergedAgain.liftedChains.map { merged -> merged.drawableId }.toSet() != skinned.toSet()) {
+					failures.add("$label: merged again, ${mergedAgain.liftedChains.map { merged -> merged.drawableId.raw }} are skinned where the session has ${skinned.map { id -> id.raw }}")
+				}
+
+				// A chain whose mesh the session did not redraw keeps the vertex ids the file gave it, on every segment,
+				// so a segment written anew joins the ones that are left alone.  A vertex is told by where it sits.
+				val keepsItsMesh = case.session.drawables.firstOrNull { drawable -> drawable.id == sample.chains.first().drawableId }?.mesh?.indices?.contentEquals(liftedMesh.indices) == true
+
+				if (keepsItsMesh && !case.movesItsMesh) {
+					val storedUidsAt = HashMap<Pair<Int, Int>, MutableSet<Int>>()
+
+					for (segmentId in sample.chains.first().segmentIds) {
+						val stored = sample.imports.survey.meshes.getValue(segmentId)
+						stored.uids.forEachIndexed { vertexIndex, uid -> storedUidsAt.getOrPut(stored.positions[vertexIndex * 2].toRawBits() to stored.positions[vertexIndex * 2 + 1].toRawBits()) { HashSet() }.add(uid) }
+					}
+
+					val reopenedMeshes = surveySkinning(reopened).meshes
+					val renumbered =
+						lowered.chains.firstOrNull { chain -> chain.drawableId == sample.chains.first().drawableId }?.segmentIds.orEmpty().filter { segmentId ->
+							val written = reopenedMeshes.getValue(segmentId)
+
+							written.uids.indices.any { vertexIndex -> written.uids[vertexIndex] !in storedUidsAt[written.positions[vertexIndex * 2].toRawBits() to written.positions[vertexIndex * 2 + 1].toRawBits()].orEmpty() }
+						}
+
+					if (renumbered.isNotEmpty()) {
+						failures.add("$label: ${renumbered.map { id -> id.raw }} no longer carry the file's vertex ids")
 					}
 				}
 
-			for ((label, session, stoppedBy) in sessions) {
-				val target = Cmo3.read(sample.bytes)
-				// A change beside the chain rides along: it is not written either.
-				val exported = Cmo3Export.apply(session.withDrawableRenamed(beside), target, liftSkinning = true)
-				val expected: ExportNotice = ExportNotice.UnsupportedChange(ExportEntityCategory.Drawable, null, ExportNoticeReason.LiftedChainChanged(stoppedBy))
+				if (!case.reducesWeights && !asMerged.isEmpty) {
+					failures.add("$label: merged again, the file is not the session: ${describe(asMerged)}".take(DIFFERENCE_LENGTH))
+				}
 
-				assertEquals(listOf(expected), exported.notices, "${sample.name}, $label: one notice naming what stopped it")
-				assertContentEquals(mainXmlOf(sample.bytes), mainXmlOf(Cmo3.write(target)), "${sample.name}, $label: main.xml as read")
+				if (case.reducesWeights && lowered.limitedDrawableIds != listOf(sample.chains.first().drawableId)) {
+					failures.add("$label: ${lowered.limitedDrawableIds} gave weight up")
+				}
+
+				if (case.label == "TrianglesReordered" && !inOrder) {
+					failures.add("$label: the triangles come back in another order than the session draws them in")
+				}
 			}
 		}
 
-		assertTrue(reversedLists > 0, "at least one file has a chain standing in a list of two or more")
+		println(report)
+		assertTrue(failures.isEmpty(), "a change on a chain is not written onto it:\n" + failures.joinToString("\n"))
+		assertTrue(caseCount > 0)
+	}
+
+	private companion object {
+		/** The file every case's export is kept of: the smallest. */
+		val KEPT_WHOLE = setOf("modelE")
+
+		/** The file whose exports the official editor is shown. */
+		val KEPT_IN_PART = setOf("EricaTamamo")
+
+		/** The cases kept of it: the ones that write objects the Skinning command would not have. */
+		val KEPT_CASES = setOf("BoneRemoved", "WeightChanged", "TrianglesReordered", "Duplicated", "Deleted")
+
+		/** How much of a difference is printed. */
+		const val DIFFERENCE_LENGTH = 1200
 	}
 }

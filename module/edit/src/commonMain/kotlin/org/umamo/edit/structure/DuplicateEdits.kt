@@ -25,11 +25,12 @@ import org.umamo.runtime.model.SkinBinding
 import org.umamo.runtime.model.SkinInfluence
 import org.umamo.runtime.model.boneId
 import org.umamo.runtime.model.unsuffixed
+import org.umamo.runtime.model.unsuffixedId
 import org.umamo.runtime.model.withDerivedRenderRoot
 
 /**
- * Duplicates one whole drawable (Object-mode Shift+D): the copy takes the next free ".NNN" number on its source's
- * id and name, its own position arrays, and its source's forms shared by reference (a later edit copies on write),
+ * Duplicates one whole drawable (Object-mode Shift+D): the copy takes the next free number on its source's id
+ * ("_NNN") and name (".NNN"), its own position arrays, and its source's forms shared by reference (a later edit copies on write),
  * and sits immediately after its source in the org tree.  It joins no glue: glues reference meshes by id, so a
  * fresh id welds nothing.
  *
@@ -94,18 +95,18 @@ fun PuppetModel.withDrawableDuplicated(id: DrawableId): Pair<PuppetModel, Drawab
 }
 
 /*
- * A copy is numbered from its source's base ([unsuffixed]), so a copy of d.001 is d.002.  Numbering the whole name
- * would make it d.001.001, and a name copied again and again would only ever grow.
+ * A copy is numbered from its source's base ([unsuffixed], [unsuffixedId]), so a copy of d.001 is d.002.  Numbering
+ * the whole name would make it d.001.001, and a name copied again and again would only ever grow.
  */
 
 /**
- * The first free ".NNN" form of the base of drawable id [id] ([unsuffixed], [firstFreeSuffixed]).
+ * The first free "_NNN" form of the base of drawable id [id] ([unsuffixedId], [firstFreeSuffixedId]).
  *
  * @param DrawableId id The source id.
  * @return DrawableId The unique copy id.
  */
 private fun PuppetModel.uniqueDuplicateId(id: DrawableId): DrawableId =
-	DrawableId(firstFreeSuffixed(unsuffixed(id.raw)) { candidate -> drawables.any { drawable -> drawable.id.raw == candidate } })
+	DrawableId(firstFreeSuffixedId(unsuffixedId(id.raw)) { candidate -> drawables.any { drawable -> drawable.id.raw == candidate } })
 
 /**
  * The first free ".NNN" form of the base of drawable name [name] ([unsuffixed], [firstFreeSuffixed]).
@@ -116,13 +117,13 @@ private fun PuppetModel.uniqueDuplicateId(id: DrawableId): DrawableId =
 private fun PuppetModel.uniqueDuplicateName(name: String): String = firstFreeSuffixed(unsuffixed(name)) { candidate -> drawables.any { drawable -> drawable.name == candidate } }
 
 /**
- * The first free ".NNN" form of the base of deformer id [id] ([unsuffixed], [firstFreeSuffixed]).
+ * The first free "_NNN" form of the base of deformer id [id] ([unsuffixedId], [firstFreeSuffixedId]).
  *
  * @param DeformerId id The source id.
  * @return DeformerId The unique copy id.
  */
 private fun PuppetModel.uniqueDuplicateDeformerId(id: DeformerId): DeformerId =
-	DeformerId(firstFreeSuffixed(unsuffixed(id.raw)) { candidate -> deformers.any { deformer -> deformer.id.raw == candidate } })
+	DeformerId(firstFreeSuffixedId(unsuffixedId(id.raw)) { candidate -> deformers.any { deformer -> deformer.id.raw == candidate } })
 
 /**
  * The first free ".NNN" form of the base of deformer name [name] ([unsuffixed], [firstFreeSuffixed]).
@@ -133,8 +134,8 @@ private fun PuppetModel.uniqueDuplicateDeformerId(id: DeformerId): DeformerId =
 private fun PuppetModel.uniqueDuplicateDeformerName(name: String): String = firstFreeSuffixed(unsuffixed(name)) { candidate -> deformers.any { deformer -> deformer.name == candidate } }
 
 /**
- * Duplicates one deformer, a warp or a bone (Object-mode Shift+D): the copy takes the next free ".NNN" number on its
- * source's id and name and the same forms - its keyform grid re-wrapped, the form payloads and blend shapes shared by
+ * Duplicates one deformer, a warp or a bone (Object-mode Shift+D): the copy takes the next free number on its
+ * source's id ("_NNN") and name (".NNN") and the same forms - its keyform grid re-wrapped, the form payloads and blend shapes shared by
  * reference (immutable in practice; a later edit copy-on-writes them) - under the same parent, right after its source
  * in the deformer list.  What the source carries is not copied with it.
  *

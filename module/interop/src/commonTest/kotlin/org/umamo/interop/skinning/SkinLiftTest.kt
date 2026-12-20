@@ -589,6 +589,39 @@ class SkinLiftTest {
 		assertEquals(listOf<ChainViolation>(ChainViolation.GlueWrongWayRound(0)), liftSkinningChains(turned, listOf(turnedChain)).refused.single().violations, "an export writes this glue from the parent's segment")
 	}
 
+	/** With no original the drawable hangs from no deformer, and a segment under none that rests where it is drawn is what no deformer takes. */
+	@Test
+	fun aChainWithNoOriginalKeepsWeightOnNoParent() {
+		val base = stripPuppet()
+		val puppet =
+			base.withDrawable(RIG_SEGMENT_ROOT) { root ->
+				val mesh = assertNotNull(root.mesh)
+
+				root.copy(parentDeformerId = null, mesh = DrawableMesh(mesh.positions, mesh.positions.copyOf(), mesh.uvs, mesh.indices), geometryGrid = null)
+			}
+		val lift = liftSkinningChains(puppet, listOf(stripChain(puppet, withOriginal = false)))
+		val lifted = lift.puppet.drawable(RIG_SEGMENT_TIP)
+		val skin = assertNotNull(lifted.skin)
+
+		assertEquals(emptyList(), lift.refused.map { refused -> refused.violations.map { violation -> violation.description } })
+		assertEquals(RIG_SEGMENT_TIP, lift.lifted.single().drawableId, "the drawable is the first segment a deformer holds")
+		assertEquals(listOf(RIG_BONE_TIP), skin.influences.map { influence -> influence.deformerId })
+		assertNull(lifted.parentDeformerId)
+		// The bone's segment numbers the mesh first, v3, v2, v4, v5 as it holds them, and what no deformer takes follows: v0, v1.
+		assertContentEquals(floatArrayOf(0.5f, 0.75f, 0f, 0f, 1f, 1f), assertNotNull(skin.parentWeights(6)))
+		assertEquals(listOf(RIG_SEGMENT_ROOT, RIG_SEGMENT_TIP), lift.lifted.single().segmentIds)
+
+		// Under a deformer it is that deformer's hold on the mesh, wherever it rests.
+		val held = puppet.withDrawable(RIG_SEGMENT_ROOT) { root -> root.copy(parentDeformerId = RIG_BONE_ROOT) }
+
+		assertEquals(listOf(RIG_BONE_ROOT, RIG_BONE_TIP), assertNotNull(liftSkinningChains(held, listOf(stripChain(held, withOriginal = false))).puppet.drawable(RIG_SEGMENT_ROOT).skin).influences.map { influence -> influence.deformerId })
+
+		// Keyed, or resting anywhere else, it would need a deformer to say where.
+		val keyed = puppet.withDrawable(RIG_SEGMENT_ROOT) { root -> root.copy(geometryGrid = rigGrid(4, 1f)) }
+
+		assertEquals(listOf<ChainViolation>(ChainViolation.SegmentWithoutDeformer(RIG_SEGMENT_ROOT)), liftSkinningChains(keyed, listOf(stripChain(keyed, withOriginal = false))).refused.single().violations)
+	}
+
 	/** A segment that no glue of the chain joins to the others refuses it: its vertices would be weighted to nothing shared. */
 	@Test
 	fun aSegmentNoGlueReachesRefusesTheChain() {
