@@ -42,13 +42,14 @@ import org.umamo.ui.workspace.AlertRequest
  *
  * @property EditorAppServices      services The app's shared collaborators.
  * @property DocumentSaveController save     The owner of the unsaved-changes gate.
- * @property Function               load     Reads and builds one file into a document; the real loader by
- *   default, and a stand-in for tests.
+ * @property Function               load     Reads and builds one file into a document, given the artwork import
+ *   options, the open's task, and whether to merge skinning chains; the real loader by default, and a stand-in
+ *   for tests.
  */
 internal class DocumentOpenController(
 	private val services: EditorAppServices,
 	private val save: DocumentSaveController,
-	private val load: suspend (PlatformFile, SourceArtImportOptions, ProgressHandle?) -> DocumentLoad = ::loadDocument,
+	private val load: suspend (PlatformFile, SourceArtImportOptions, ProgressHandle?, Boolean) -> DocumentLoad = ::loadDocument,
 ) {
 	/** The open running now, from its file choice to its swap; null when none runs.  Touched on the UI thread only. */
 	private var opening: Job? = null
@@ -189,13 +190,14 @@ internal class DocumentOpenController(
 			val confirmedSession = services.current().session
 			val confirmedModel = confirmedSession?.model?.value
 			val options = services.configuredArtworkImportOptions()
+			val liftSkinning = services.configuredLiftSkinning()
 			// Started lazily so the gate holds the job before any of it can run, and so before it can complete.
 			val open =
 				services.scope.launch(start = CoroutineStart.LAZY) {
 					val file = choose() ?: return@launch
 					val loaded =
 						services.progress.track(ProgressLabels.DOCUMENT_OPENING, listOf(file.name)) { progress ->
-							withContext(Dispatchers.Default) { load(file, options, progress) }
+							withContext(Dispatchers.Default) { load(file, options, progress, liftSkinning) }
 						}
 					landLoad(loaded, confirmedSession, confirmedModel)
 				}

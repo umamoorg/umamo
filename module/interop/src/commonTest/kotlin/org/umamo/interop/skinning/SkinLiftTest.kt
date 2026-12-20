@@ -7,6 +7,8 @@ import org.umamo.runtime.model.BlendShapeBinding
 import org.umamo.runtime.model.ChannelGrids
 import org.umamo.runtime.model.ChannelValue
 import org.umamo.runtime.model.ColorRgb
+import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.FormChannel
@@ -145,7 +147,38 @@ class SkinLiftTest {
 		assertContentEquals(originalVerticesOf(RIG_TIP_VERTICES), record.segmentVertices[1])
 		assertEquals(RIG_ORIGINAL, record.originalId)
 		assertEquals(RIG_SKINNING_PART, record.removedPartId)
+		assertEquals(emptyList(), record.refiledDeformerIds, "no deformer was filed under the part")
 		assertEquals(setOf<PartId?>(RIG_SKINNING_PART, RIG_PART), record.childLists, "the lists the segments, the original, and the part stood in")
+	}
+
+	/** Deformers filed under the part do not keep it: the part goes, and they are filed under the part that held it. */
+	@Test
+	fun deformersFiledUnderThePartMoveToThePartThatHeldIt() {
+		val base = stripPuppet()
+		val filedBones = setOf(RIG_BONE_TIP, RIG_BONE_END)
+		val warp = Deformer.Warp(id = DeformerId("Sway"), name = "Sway", parent = null, partId = RIG_SKINNING_PART, rows = 2, columns = 2, isQuadTransform = false, geometryGrid = null)
+		val puppet = base.copy(deformers = base.deformers.map { deformer -> if (deformer.id in filedBones) rigBone(deformer.id, deformer.parent, RIG_SKINNING_PART) else deformer } + warp)
+		val lift = liftSkinningChains(puppet, listOf(stripChain(puppet)))
+		val record = lift.lifted.single()
+
+		assertEquals(emptyList(), lift.refused)
+		assertEquals(RIG_SKINNING_PART, record.removedPartId)
+		assertEquals(listOf(RIG_BONE_TIP, RIG_BONE_END, warp.id), record.refiledDeformerIds, "the record names the deformers the file keeps under the part")
+		assertEquals(listOf(RIG_PART), lift.puppet.parts.map { part -> part.id })
+		assertEquals(listOf(OrgChild.Drawable(RIG_ORIGINAL), OrgChild.Drawable(RIG_OTHER)), lift.puppet.part(RIG_PART).children, "the drawable takes the part's slot")
+		assertEquals(puppet.deformers.map { deformer -> deformer.id to RIG_PART }, lift.puppet.deformers.map { deformer -> deformer.id to deformer.partId }, "every deformer is filed under the part that held the part")
+		assertEquals(puppet.deformers.map { deformer -> deformer.parent }, lift.puppet.deformers.map { deformer -> deformer.parent }, "and hangs from the deformer it hung from")
+
+		// A part standing at the root: its deformers are filed under no part.
+		val atRoot =
+			puppet
+				.withPart(RIG_PART) { part -> part.copy(children = part.children.filterNot { child -> child == OrgChild.Part(RIG_SKINNING_PART) }) }
+				.copy(rootChildren = puppet.rootChildren + OrgChild.Part(RIG_SKINNING_PART))
+		val rootLift = liftSkinningChains(atRoot, listOf(stripChain(atRoot)))
+
+		assertEquals(RIG_SKINNING_PART, rootLift.lifted.single().removedPartId)
+		assertEquals(listOf(OrgChild.Part(RIG_PART), OrgChild.Drawable(RIG_ORIGINAL)), rootLift.puppet.rootChildren)
+		assertEquals(puppet.deformers.map { deformer -> if (deformer.partId == RIG_SKINNING_PART) null else RIG_PART }, rootLift.puppet.deformers.map { deformer -> deformer.partId })
 	}
 
 	/** Without an original the drawable is the root segment, under no deformer, resting on its canvas positions. */
@@ -286,7 +319,6 @@ class SkinLiftTest {
 				"has a blend shape" to
 					base.withPart(RIG_SKINNING_PART) { part -> part.copy(blendShapes = listOf(BlendShapeBinding(RIG_PARAMETER, floatArrayOf(0f, 1f), 0, listOf(null, PartForm(600f))))) },
 				"is the root part" to base.copy(rootPartId = RIG_SKINNING_PART),
-				"files a deformer" to base.copy(deformers = base.deformers.map { deformer -> if (deformer.id == RIG_BONE_TIP) rigBone(RIG_BONE_TIP, RIG_BONE_ROOT, RIG_SKINNING_PART) else deformer }),
 				"masks another part's composite" to base.withPart(RIG_PART) { part -> part.copy(composite = part.composite.copy(maskedByParts = listOf(RIG_SKINNING_PART))) },
 				"holds another drawable" to
 					base

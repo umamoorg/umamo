@@ -1,6 +1,7 @@
 package org.umamo.format.moc3.encode
 
 import org.umamo.format.moc3.moc.Section
+import org.umamo.format.moc3.model.BlendShapeKeyform
 import org.umamo.format.moc3.model.RenderOrderChild
 
 /**
@@ -135,32 +136,56 @@ internal fun auxiliarySections(context: MocLoweringContext): Map<Int, ByteArray>
 		sink.putInts(Section.RENDER_ORDER_GROUP_MIN_DRAW_ORDER, minDraw)
 	}
 
+	// 152 and 160 are written on every v6 file, offscreens or not: the editor's v6 bake of modelC has
+	// none and carries both, all -1, and the runtime's consistency check rejects a file without them.
+	//
+	// 152: the per-part inverse of OFFSCREEN_OWNER_PART (-1 for offscreen-less parts).
+	val offscreenByPart = IntArray(doc.parts.size) { -1 }
+
+	for ((offscreenIndex, offscreen) in doc.offscreens.withIndex()) {
+		if (offscreen.ownerPartIndex in offscreenByPart.indices) {
+			offscreenByPart[offscreen.ownerPartIndex] = offscreenIndex
+		}
+	}
+
+	sink.putInts(Section.OFFSCREEN_BY_PART, offscreenByPart.toList())
+	// 160 (MOC3 §5.6): per part keyform, in the order section 58 holds them, the offscreen keyform row
+	// that form drives.  An offscreen's keyforms ride its owner part's grid, so an owner's forms map one
+	// to one onto its offscreen's rows; every other part's forms, and the part blend delta rows after
+	// the base rows, drive none.
+	val offscreenRowBase = IntArray(doc.offscreens.size)
+	var offscreenRowCursor = 0
+
+	for ((offscreenIndex, offscreen) in doc.offscreens.withIndex()) {
+		offscreenRowBase[offscreenIndex] = offscreenRowCursor
+		offscreenRowCursor += offscreen.keyforms.size
+	}
+
+	val partKeyformOffscreenRows = ArrayList<Int>()
+
+	for ((partIndex, part) in doc.parts.withIndex()) {
+		val offscreenIndex = offscreenByPart[partIndex]
+		val offscreenKeyformCount = if (offscreenIndex >= 0) doc.offscreens[offscreenIndex].keyforms.size else 0
+
+		for (keyformIndex in part.drawOrderKeyforms.indices) {
+			partKeyformOffscreenRows.add(
+				if (keyformIndex < offscreenKeyformCount) offscreenRowBase[offscreenIndex] + keyformIndex else -1,
+			)
+		}
+	}
+
+	for (record in context.blendLayout.partRecords) {
+		repeat(record.keyforms.count { it is BlendShapeKeyform.Part }) { partKeyformOffscreenRows.add(-1) }
+	}
+
+	sink.putInts(Section.PART_KEYFORM_OFFSCREEN_ROW, partKeyformOffscreenRows)
+
 	// offscreens: per-object scalar sections + keyform tables
 	if (doc.offscreens.isNotEmpty()) {
 		sink.putInts(Section.OFFSCREEN_OWNER_PART, doc.offscreens.map { it.ownerPartIndex })
 		sink.putBytes(Section.OFFSCREEN_CONSTANT_FLAGS, ByteArray(doc.offscreens.size) { doc.offscreens[it].constantFlags.toByte() })
 		sink.putInts(Section.OFFSCREEN_BLEND_MODE, doc.offscreens.map { it.blendMode })
 		sink.putInts(Section.OFFSCREEN_MASK_COUNT, doc.offscreens.map { it.maskCount })
-		// 152: the per-part inverse of OFFSCREEN_OWNER_PART (-1 for offscreen-less parts).
-		val offscreenByPart = IntArray(doc.parts.size) { -1 }
-
-		for ((offscreenIndex, offscreen) in doc.offscreens.withIndex()) {
-			if (offscreen.ownerPartIndex in offscreenByPart.indices) {
-				offscreenByPart[offscreen.ownerPartIndex] = offscreenIndex
-			}
-		}
-
-		sink.putInts(Section.OFFSCREEN_BY_PART, offscreenByPart.toList())
-		// 160 gets the SAME inverse map, and it must be written: the runtime reads it as a per-part
-		// offscreen index, so leaving it empty makes it read the neighbouring section's bytes as part
-		// indices and take the core down (not a rejected file - a segfault inside it).
-		//
-		// The two columns are byte-identical in every corpus file but modelA, where 152 is the exact
-		// inverse of the offscreen owner column (155) and 160 names a different, larger set of parts
-		// that matches no owner.  Which makes 152 the reconstructible one and 160 an editor-internal
-		// artifact, in the same class as the keyform-binding numbering: we write the consistent
-		// inverse in both rather than reproduce a divergence we cannot derive.
-		sink.putInts(Section.OFFSCREEN_BY_PART_ALIAS, offscreenByPart.toList())
 		// 158: cumulative mask base (the scan of 159; MOC3 §5.6, OffscreenKeyformProbeTest).
 		val maskBases = ArrayList<Int>()
 		var maskBaseCursor = 0

@@ -5,6 +5,7 @@ import org.umamo.format.cmo3.model.custom.CModelSource
 import org.umamo.interop.AtlasPageSet
 import org.umamo.interop.cmo3.import.Cmo3Import
 import org.umamo.interop.cmo3.import.cmo3AtlasPages
+import org.umamo.interop.skinning.RefusedChain
 import org.umamo.render.PuppetTextures
 import org.umamo.render.SourceArtRasters
 import org.umamo.render.UndecodablePagePolicy
@@ -45,6 +46,12 @@ class Cmo3Document(
 	 * rewriting this one, and an export rewrites the layer only in its own working copy.
 	 */
 	val tilePng: (AtlasTileId) -> ByteArray? = { null },
+	/**
+	 * Whether the import merged the file's skinning chains.  An export imports the retained graph again as its
+	 * baseline, and has to import it the way [puppet] was.
+	 */
+	val liftsSkinning: Boolean = false,
+	override val refusedChains: List<RefusedChain> = emptyList(),
 ) : PuppetDocument
 
 /**
@@ -55,12 +62,13 @@ class Cmo3Document(
  * Throws nothing of its own - the byte-level [loadDocument] wraps this call, so a malformed-but-
  * parseable graph that trips the import or the atlas walk surfaces as ParseFailed there.
  *
- * @param Cmo3Model cmo3 The parsed CMO3.
- * @param String    name The file name (the failure display name).
- * @param String    path The stored path or URI string recorded on the document.
+ * @param Cmo3Model cmo3         The parsed CMO3.
+ * @param String    name         The file name (the failure display name).
+ * @param String    path         The stored path or URI string recorded on the document.
+ * @param Boolean   liftSkinning Whether to merge each skinning chain into one drawable with bone weights.
  * @return DocumentLoad The loaded document, or the failure reason.
  */
-internal fun buildCmo3Document(cmo3: Cmo3Model, name: String, path: String): DocumentLoad {
+internal fun buildCmo3Document(cmo3: Cmo3Model, name: String, path: String, liftSkinning: Boolean = false): DocumentLoad {
 	val root = cmo3.root as? CModelSource
 
 	if (root == null) {
@@ -69,8 +77,9 @@ internal fun buildCmo3Document(cmo3: Cmo3Model, name: String, path: String): Doc
 		return DocumentLoad.Failed(DocumentOpenFailure(DocumentOpenError.ParseFailed, name))
 	}
 
-	val imported = Cmo3Import.importModelSource(root)
+	val imported = Cmo3Import.importModelSource(root, liftSkinning = liftSkinning)
 	val puppet = imported.puppet
+	logRefusedChains(path, puppet, imported.refusedChains)
 	// The atlas walk takes the root plus a pixel lookup rather than the Cmo3Model itself, which is what
 	// keeps it in :interop's commonMain; the archive-backed lookup is the only JVM-bound half and it is
 	// supplied from here.  Decoding is the renderer's, and a CMO3 skips a page that will not decode
@@ -94,5 +103,5 @@ internal fun buildCmo3Document(cmo3: Cmo3Model, name: String, path: String): Doc
 	val tilePng: (AtlasTileId) -> ByteArray? = { tileId -> tileResources[tileId]?.let(cmo3::extractLayerPng) }
 	val artRasters = SourceArtRasters.fromPng(tilePng)
 
-	return DocumentLoad.Loaded(Cmo3Document(path, cmo3, puppet, textures, artRasters, initialLiveParams(puppet), pageSet, tilePng))
+	return DocumentLoad.Loaded(Cmo3Document(path, cmo3, puppet, textures, artRasters, initialLiveParams(puppet), pageSet, tilePng, liftSkinning, imported.refusedChains))
 }

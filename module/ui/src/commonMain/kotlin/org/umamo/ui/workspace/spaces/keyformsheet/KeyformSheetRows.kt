@@ -94,8 +94,9 @@ class KeyformTrackLabels(
  *
  * @property List rows The group rows, each carrying its tracks as children.
  * @property Map tracksByRowKey What each track row edits.  A GROUP row has no entry (it names the owner,
- *   not a track) and neither does a blend-shape row (a blend binding is not a keyform grid, so the sheet's
- *   grid ops cannot touch it) - so a null lookup is the sheet's "this row is read-only" signal.
+ *   not a track), neither does a blend-shape row (a blend binding is not a keyform grid, so the sheet's
+ *   grid ops cannot touch it), and neither does a bone-weight row (the sheet has no op that writes a
+ *   weighted deformer's offsets) - so a null lookup is the sheet's "this row is read-only" signal.
  * @property Map ownerKindByRowKey The owner kind behind each GROUP row, for its icon.
  * @property Map ownerByRowKey The model reference behind each GROUP row, so the row's own menu can act on
  *   the thing it names rather than on a track.
@@ -171,6 +172,7 @@ fun keyformSheetRows(
 			ownerKind = KeyformOwnerKind.Part,
 			owner = KeyformOwner.Part(part.id),
 			geometryMarks = null,
+			boneWeightTracks = emptyList(),
 			channelGrids = part.channelGrids,
 			blendShapeMarks = emptyList(),
 			parameterId = parameterId,
@@ -198,6 +200,7 @@ fun keyformSheetRows(
 				},
 			owner = KeyformOwner.Deformer(deformer.id),
 			geometryMarks = marksOf(geometry, parameterId, TrackKeyShape.Circle),
+			boneWeightTracks = emptyList(),
 			channelGrids = deformer.channelGrids,
 			blendShapeMarks = blendShapeMarksOf(blendShapes.map { it.parameterId to it.keys }, parameterId),
 			parameterId = parameterId,
@@ -211,6 +214,7 @@ fun keyformSheetRows(
 			ownerKind = KeyformOwnerKind.Drawable,
 			owner = KeyformOwner.Drawable(drawable.id),
 			geometryMarks = marksOf(drawable.geometryGrid, parameterId, TrackKeyShape.Circle),
+			boneWeightTracks = boneWeightTracksOf(drawable, puppet, parameterId),
 			channelGrids = drawable.channelGrids,
 			blendShapeMarks = blendShapeMarksOf(drawable.blendShapes.map { it.parameterId to it.keys }, parameterId),
 			parameterId = parameterId,
@@ -229,6 +233,7 @@ fun keyformSheetRows(
 			ownerKind = KeyformOwnerKind.Glue,
 			owner = KeyformOwner.Glue(glue.meshA, glue.meshB),
 			geometryMarks = null,
+			boneWeightTracks = emptyList(),
 			channelGrids = glue.channelGrids,
 			blendShapeMarks = emptyList(),
 			parameterId = parameterId,
@@ -237,6 +242,15 @@ fun keyformSheetRows(
 
 	return builder.build()
 }
+
+/**
+ * The keyed offsets of one deformer a skinned drawable is weighted to, as the sheet lists them.
+ *
+ * @property String deformerKey The deformer's raw id, which the row's key is built from.
+ * @property String deformerName The deformer's display name (user data - never translated).
+ * @property List<TrackKeyMark> marks Where its offsets are keyed on the listed parameter.
+ */
+private class BoneWeightTrack(val deformerKey: String, val deformerName: String, val marks: List<TrackKeyMark>)
 
 /**
  * Accumulates one owner at a time into the group rows, targets, and kind map that make up a projection.
@@ -272,6 +286,7 @@ private class ProjectionBuilder(
 	 * @param KeyformOwnerKind ownerKind What the owner is, for its icon and subtitle.
 	 * @param KeyformOwner owner The model reference the tracks edit.
 	 * @param List<TrackKeyMark>? geometryMarks Its geometry track's marks, or null when it has none.
+	 * @param List<BoneWeightTrack> boneWeightTracks The keyed offsets of each deformer it is weighted to.
 	 * @param ChannelGrids channelGrids Its channel tracks.
 	 * @param List blendShapeMarks Its blend-shape tracks' marks, one list per binding.
 	 * @param ParameterId parameterId The parameter being listed.
@@ -282,6 +297,7 @@ private class ProjectionBuilder(
 		ownerKind: KeyformOwnerKind,
 		owner: KeyformOwner,
 		geometryMarks: List<TrackKeyMark>?,
+		boneWeightTracks: List<BoneWeightTrack>,
 		channelGrids: ChannelGrids,
 		blendShapeMarks: List<List<TrackKeyMark>>,
 		parameterId: ParameterId,
@@ -313,6 +329,24 @@ private class ProjectionBuilder(
 			// would make the sheet silently swallow every gesture on what is, after compaction, nearly every row a
 			// corpus rig shows.
 			tracks[rowKey] = track
+		}
+
+		// A weighted deformer's offsets are keys of the drawable's deformation, so they list beside its geometry
+		// track and under the same filter.  The sheet has no op that writes them, so each gets a row but no
+		// track ref, as a blend shape does.
+		if (boneWeightTracks.isNotEmpty() && !filter.geometry) {
+			hiddenByFilter = true
+		}
+
+		for (boneWeightTrack in (if (filter.geometry) boneWeightTracks else emptyList())) {
+			children.add(
+				TrackRow(
+					key = "$ownerKey/weight:${boneWeightTrack.deformerKey}",
+					label = boneWeightTrack.deformerName,
+					tone = TrackRowTone.Alternate,
+					marks = boneWeightTrack.marks,
+				),
+			)
 		}
 
 		// Only a channel with a track can hold an edit (org.umamo.edit.heldTracks), so one held here but keyed on
@@ -433,6 +467,26 @@ private fun marksOf(grid: KeyformGrid<*>?, parameterId: ParameterId, shape: Trac
 	val axis = grid?.axes?.firstOrNull { axis -> axis.parameterId == parameterId } ?: return null
 
 	return axis.keys.mapIndexed { keyIndex, keyValue -> TrackKeyMark(keyIndex, keyValue, shape) }
+}
+
+/**
+ * The keyed offsets of each deformer [drawable] is weighted to that are keyed on [parameterId], in the skin's own
+ * order.  The marks are circles, since each is a key of a keyform grid, and not editable.
+ *
+ * @param Drawable drawable The drawable.
+ * @param PuppetModel puppet The rig, for the deformers' names.
+ * @param ParameterId parameterId The parameter being listed.
+ * @return List<BoneWeightTrack> One entry per weighted deformer keyed on the parameter; empty with no skin.
+ */
+private fun boneWeightTracksOf(drawable: Drawable, puppet: PuppetModel, parameterId: ParameterId): List<BoneWeightTrack> {
+	val skin = drawable.skin ?: return emptyList()
+
+	return skin.influences.mapNotNull { influence ->
+		val marks = marksOf(influence.offsetGrid, parameterId, TrackKeyShape.Circle) ?: return@mapNotNull null
+		val deformerName = puppet.deformerById[influence.deformerId]?.name ?: influence.deformerId.raw
+
+		BoneWeightTrack(influence.deformerId.raw, deformerName, marks.map { mark -> mark.copy(editable = false) })
+	}
 }
 
 /**

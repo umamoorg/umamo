@@ -332,7 +332,7 @@ class ItemPropertiesParityTest {
 	private fun firstKeyOf(session: EditorSession): RotationPivotForm {
 		val bone = session.model.value.deformers.first { deformer -> deformer.id == ROTATION_R.id } as Deformer.Rotation
 
-		return bone.geometryGrid!!.cells.first().form as RotationPivotForm
+		return bone.geometryGrid!!.cells.first().form
 	}
 
 	private fun boneOf(session: EditorSession): Deformer.Rotation = session.model.value.deformers.first { deformer -> deformer.id == ROTATION_R.id } as Deformer.Rotation
@@ -366,7 +366,7 @@ class ItemPropertiesParityTest {
 			typeInto("30.0", index = 1, typed = "50")
 			onAllNodesWithText("50.0").assertCountEquals(2)
 			onAllNodesWithText("60.4").assertCountEquals(2)
-			runOnIdle { assertTrue(boneOf(session).geometryGrid!!.cells.all { cell -> (cell.form as RotationPivotForm).originX == 50f }, "every key moved with the head") }
+			runOnIdle { assertTrue(boneOf(session).geometryGrid!!.cells.all { cell -> cell.form.originX == 50f }, "every key moved with the head") }
 
 			typeInto("40.0", index = 0, typed = "60")
 			onAllNodesWithText("60.0").assertCountEquals(2)

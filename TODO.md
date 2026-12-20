@@ -62,10 +62,6 @@
 ## Inconsistencies
 * Lattice is in the pose key pie menu instead of warp deformer.  I need to decide how to standardize this terminology.
 
-## Warp Deformers and Probably Drawables and Parts Too
-* Store the rotation information.  This can be used for depth features.  Also, when rotating it is changing the size since the size is based on straight up rectangle around the item.  This means that when adjusting the size of a rotated warp deformer it changes it in a dimension that is not along the original axis.
-	* Might have to introduce scale in addition to size.
-
 ## Refactoring
 * Commands
 	* *Commands.kt should inherit from the same base class and set definitions for functions.
@@ -137,6 +133,15 @@
 	* Add main menu to the right of Select with the existing context menu add commands.
 * Toolbar - Needs a pull tab.
 
+# Minting/Birth Certificate
+
+## All Objects
+* Mint origin position and rotation on import and creation.
+
+## Warp Deformers and Probably Drawables and Parts Too
+* Store the rotation information.  This can be used for depth features.  Also, when rotating it is changing the size since the size is based on straight up rectangle around the item.  This means that when adjusting the size of a rotated warp deformer it changes it in a dimension that is not along the original axis.
+	* Might have to introduce scale in addition to size.
+
 ## Mesh and Lattice
 * Mint a default form on creation/generation.
 	* Command to set the current form as the default.  For meshes, possibily an additional option to reset to the UV shape.
@@ -152,8 +157,7 @@
 * When entering pose or edit mode with both a mesh and deformer selected it shows only the type of the active selection.  Having the other types show as a wireframe by default would be useful for visual inspection.
 	* Investigate making the wireframe overlay scoped to selected in the overlay options.  This might not be the best way to implemented and/or over complicated.
 * Improvements
-	* Objects:
-		* Rotation Deformers, separate from Warp Deformers.  Might end up being called bones, skeleton, or something else. (Deferred until rotation deformers are built.)
+	* Make bones on by default.
 
 ## Object and Mesh Editing
 * Improvements

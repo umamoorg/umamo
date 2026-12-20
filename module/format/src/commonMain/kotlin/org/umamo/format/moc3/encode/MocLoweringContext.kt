@@ -42,6 +42,51 @@ internal class MocLoweringContext(val doc: MocDocument) {
 	val hasColorDeltaRows: Boolean = hasColorDeltaRows(doc)
 
 	/**
+	 * Whether the color tables (108-113) and the per-form row references into them are written.
+	 *
+	 * They are a MOC3 v4 addition, written whenever any keyform carries a color.  A document whose
+	 * offscreens have no typed keyforms has nothing to put in the tables' moc-6 prefix, so it writes
+	 * none.
+	 */
+	val writesColorTables: Boolean =
+		version.byteValue >= 4 &&
+			(doc.offscreens.isEmpty() || doc.offscreens.all { it.keyforms.isNotEmpty() }) &&
+			(
+				warps.any { warp -> warp.keyforms.any { it.multiplyColor != null } } ||
+					rotations.any { rotation -> rotation.keyforms.any { it.multiplyColor != null } } ||
+					doc.artMeshes.any { mesh -> mesh.keyforms.any { it.multiplyColor != null } } ||
+					doc.offscreens.any { offscreen -> offscreen.keyforms.any { it.multiplyColor != null } }
+			)
+
+	/**
+	 * The color tables' row count, zero when [writesColorTables] is false.
+	 *
+	 * The rows are the moc-6 offscreen keyform prefix, the base rows (every warp, rotation, and art-mesh
+	 * keyform), then one delta row per non-part blend keyform when the document carries the delta
+	 * region.  A 4.2-era bake carries none, so its count stops at the base rows even though CountInfo
+	 * 7-9 include the delta rows (corpus: Azxiana.moc3, 13957 rows against 13997 keyforms).
+	 *
+	 * CountInfo 23/24 declare this extent and [colorSections] writes it, so both take it from here.
+	 */
+	val colorRowCount: Int =
+		if (!writesColorTables) {
+			0
+		} else {
+			val deltaRows =
+				if (hasBlendShapes && hasColorDeltaRows) {
+					blendLayout.recordsInFileOrder.sumOf { record -> record.keyforms.count { it !is BlendShapeKeyform.Part } }
+				} else {
+					0
+				}
+
+			doc.offscreens.sumOf { it.keyforms.size } +
+				warps.sumOf { it.keyforms.size } +
+				rotations.sumOf { it.keyforms.size } +
+				doc.artMeshes.sumOf { it.keyforms.size } +
+				deltaRows
+		}
+
+	/**
 	 * The width of the keyform-binding table: one slot per index in `0 until bindingCount`.
 	 *
 	 * Taken from the highest binding index rather than the map's entry count.  The two agree on every

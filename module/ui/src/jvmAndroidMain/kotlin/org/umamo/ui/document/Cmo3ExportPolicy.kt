@@ -87,6 +87,7 @@ fun prepareCmo3Export(
 					tileRasters = { tileId -> document.artRasters.decodeRaster(tileId)?.let { decoded -> RasterImage(decoded.width, decoded.height, decoded.rgba) } },
 					nowMillis = nowMillis,
 					modelThumbnail = modelThumbnail,
+					liftSkinning = document.liftsSkinning,
 				)
 			PreparedCmo3Export(workingCopy, report)
 		}
