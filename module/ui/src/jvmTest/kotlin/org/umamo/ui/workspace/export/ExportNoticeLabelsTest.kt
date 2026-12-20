@@ -30,7 +30,6 @@ class ExportNoticeLabelsTest {
 		listOf(
 			ExportNoticeReason.DrawableHasNoMesh,
 			ExportNoticeReason.LatticeDepthFlattened(listOf("Face", "Hair")),
-			ExportNoticeReason.SkinNotExported(listOf("Tail", "Sleeve")),
 			ExportNoticeReason.SkinWeightsReduced(listOf("Tail", "Sleeve")),
 			ExportNoticeReason.ChannelDemotedToStatic(FormChannel.OPACITY, ChannelDemotionCause.ChannelCannotRefineOntoUnion),
 			ExportNoticeReason.ChannelDemotedToStatic(FormChannel.OPACITY, ChannelDemotionCause.GeometryCannotRefineOntoChannelKeys),

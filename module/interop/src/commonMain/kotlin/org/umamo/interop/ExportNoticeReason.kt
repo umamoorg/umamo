@@ -42,15 +42,6 @@ sealed interface ExportNoticeReason {
 	data class LatticeDepthFlattened(val warpNames: List<String>) : ExportNoticeReason
 
 	/**
-	 * These drawables carry bone weights, which the format cannot hold.  The file keeps each one as a plain mesh
-	 * under its parent deformer, so reopening it gives a drawable that its bones no longer move.  Raised once per
-	 * export, as a document-level finding.
-	 *
-	 * @property List<String> drawableNames The drawables' display names, in document order.
-	 */
-	data class SkinNotExported(val drawableNames: List<String>) : ExportNoticeReason
-
-	/**
 	 * These drawables' bone weights have no exact form in a Cubism file, which welds a vertex between two meshes at
 	 * most and draws a triangle from one: a vertex was weighted to more than two deformers, or a triangle's corners to
 	 * deformers of which none held all three.  Each was written as near as the format allows, with the smallest

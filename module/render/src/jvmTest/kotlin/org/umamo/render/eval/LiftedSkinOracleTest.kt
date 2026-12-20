@@ -9,11 +9,8 @@ import org.umamo.interop.skinning.LiftedChain
 import org.umamo.interop.skinning.RefusedChain
 import org.umamo.interop.skinning.liftMocSkinning
 import org.umamo.render.restMeshesToCanvasSpace
-import org.umamo.runtime.model.Deformer
-import org.umamo.runtime.model.KeyformAxis
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
-import org.umamo.runtime.model.deformerChain
 import org.umamo.testkit.requireSample
 import org.umamo.testkit.skipTest
 import java.io.File
@@ -38,9 +35,6 @@ import kotlin.test.assertTrue
  * Gated on `relive.dumpModel`, `relive.coreLib`, `cmo3.probe`, and `moc3.samples`.
  */
 class LiftedSkinOracleTest {
-	/** Where between a parameter's first and last key the in-between pose sits; off every corpus key. */
-	private val betweenFraction = 0.37f
-
 	/**
 	 * One file imported both ways.
 	 *
@@ -181,7 +175,7 @@ class LiftedSkinOracleTest {
 		tally.liftedFiles++
 		val evaluator = CpuDeformationEvaluator()
 		val chainDrawables = file.chains.flatMapTo(HashSet()) { chain -> chain.segmentIds + chain.drawableId }
-		val poses = posesOf(file.lifted, file.chains, file.bakedParameters)
+		val poses = skinOraclePoses(file.lifted, file.chains.map { chain -> chain.drawableId }, file.bakedParameters)
 		var compared = 0
 		var agreeingStored = 0
 		var agreeingLifted = 0
@@ -205,8 +199,8 @@ class LiftedSkinOracleTest {
 					}
 
 					val liftedSegment = merged?.let { positions -> FloatArray(vertices.size * 2) { componentIndex -> positions[vertices[componentIndex / 2] * 2 + componentIndex % 2] } }
-					val storedAgrees = agreesWith(storedWorld[segmentId], entry, dump)
-					val liftedAgrees = agreesWith(liftedSegment, entry, dump)
+					val storedAgrees = segmentAgreesWithOracle(storedWorld[segmentId], entry, dump)
+					val liftedAgrees = segmentAgreesWithOracle(liftedSegment, entry, dump)
 					compared++
 
 					if (storedAgrees) {
@@ -251,77 +245,5 @@ class LiftedSkinOracleTest {
 		if (compared == 0) {
 			tally.failures.add("$name: no segment was compared")
 		}
-	}
-
-	/**
-	 * Whether our positions for a segment are the runtime's: hidden on both sides, or drawn on both with a matching
-	 * position hash.
-	 *
-	 * @param FloatArray? world Our positions for the segment, or null when our eval hides it.
-	 * @param OracleEntry entry The runtime's dump of the segment.
-	 * @param OracleDump dump The dump, for the canvas transform.
-	 * @return Boolean True when the two agree.
-	 */
-	private fun agreesWith(world: FloatArray?, entry: OracleEntry, dump: OracleDump): Boolean {
-		if (world == null) {
-			return oracleNeverEvaluated(entry)
-		}
-
-		return !oracleNeverEvaluated(entry) && oracleCloseEnough(oracleTransformedHash(world, dump.originX, -dump.originY, dump.pixelsPerUnit), entry.vposH)
-	}
-
-	/**
-	 * The poses a lifted file is compared at: the default, then every parameter that drives a chain at its first
-	 * key, its last, and between the two.
-	 *
-	 * A chain is driven by what keys its influences' deformers, each with the deformers above it, and by what keys
-	 * its influences' own offsets.
-	 *
-	 * @param PuppetModel puppet The lifted puppet.
-	 * @param List<LiftedChain> chains Its lifted chains.
-	 * @param Set<ParameterId> bakedParameters The parameters the bake holds, which are the ones a pose may name.
-	 * @return List<Map<ParameterId, Float>> The poses, the default first.
-	 */
-	private fun posesOf(puppet: PuppetModel, chains: List<LiftedChain>, bakedParameters: Set<ParameterId>): List<Map<ParameterId, Float>> {
-		val drawableById = puppet.drawables.associateBy { drawable -> drawable.id }
-		val keysByParameter = LinkedHashMap<ParameterId, Pair<Float, Float>>()
-
-		/**
-		 * Widens each of the axes' parameters to cover the axis's keys.
-		 *
-		 * @param List<KeyformAxis> axes The axes.
-		 */
-		fun cover(axes: List<KeyformAxis>) {
-			for (axis in axes) {
-				if (axis.keys.isEmpty() || axis.parameterId !in bakedParameters) {
-					continue
-				}
-
-				val known = keysByParameter[axis.parameterId]
-				val first = minOf(known?.first ?: axis.keys.first(), axis.keys.first())
-				val last = maxOf(known?.second ?: axis.keys.last(), axis.keys.last())
-				keysByParameter[axis.parameterId] = first to last
-			}
-		}
-
-		for (chain in chains) {
-			for (influence in drawableById[chain.drawableId]?.skin?.influences.orEmpty()) {
-				cover(influence.offsetGrid?.axes.orEmpty())
-
-				for (deformer in puppet.deformerChain(influence.deformerId)) {
-					when (deformer) {
-						is Deformer.Rotation -> cover(deformer.geometryGrid?.axes.orEmpty())
-						is Deformer.Warp -> cover(deformer.geometryGrid?.axes.orEmpty())
-					}
-				}
-			}
-		}
-
-		return listOf(
-			emptyMap(),
-			keysByParameter.mapValues { (_, keys) -> keys.first },
-			keysByParameter.mapValues { (_, keys) -> keys.second },
-			keysByParameter.mapValues { (_, keys) -> keys.first + (keys.second - keys.first) * betweenFraction },
-		)
 	}
 }

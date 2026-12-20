@@ -81,6 +81,16 @@ class PuppetExportTexturesTest {
 	}
 
 	@Test
+	fun aDrawableTheSetDoesNotKnowTakesThePageOfTheOneItSamplesThrough() {
+		// A merged skinning chain named after its part, and a duplicate: neither id is one the file gave a page.
+		val merged = drawable("Tail").copy(textureSourceId = DrawableId("TailSegment"))
+		val known = drawable("Body").copy(textureSourceId = DrawableId("TailSegment"))
+		val bound = withTexturePagesFrom(modelOf(merged, known), texturesBinding("TailSegment" to 2, "Body" to 1))
+
+		assertEquals(listOf(2, 1), bound.drawables.map { it.texturePage }, "and a drawable the set knows keeps its own page")
+	}
+
+	@Test
 	fun aModelWithNothingToMoveIsReturnedUnchanged() {
 		// Identity, not equality: the caller re-exports this straight into the lowering, and an
 		// unnecessary copy would defeat every downstream identity check on the model.
