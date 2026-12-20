@@ -11,8 +11,8 @@ import kotlin.math.hypot
 /*
  * A MOC3 keeps no vertex UIDs: its glue pairs are vertex indices (docs/format/MOC3.md §5.6, sections 94
  * to 100).  A skinning glue is found in one by what the bake does keep of the Skinning command's shape
- * (docs/format/CMO3.md §3 Skinning Chains): copies at one rest position with one UV, weights that sum to 1
- * on the 1/24 grid, and bones that run root to tip.
+ * (docs/format/CMO3.md §3 Skinning Chains): copies at one rest position with one UV, weights that sum to 1,
+ * and bones that run root to tip.
  */
 
 /**
@@ -20,7 +20,6 @@ import kotlin.math.hypot
  *
  * @property Glue glue The glue.
  * @property Boolean unity Every pair's weights sum to 1.
- * @property Boolean onGrid Every weight is a multiple of 1/24.
  * @property Boolean coincident Every pair's copies sit within the tolerance at rest, in canvas space.
  * @property Float largestGap The largest rest distance between a pair's copies.
  * @property Boolean sameUv Every pair's copies have the same UV, bit for bit.
@@ -32,7 +31,6 @@ import kotlin.math.hypot
 class MocGlueSignature(
 	val glue: Glue,
 	val unity: Boolean,
-	val onGrid: Boolean,
 	val coincident: Boolean,
 	val largestGap: Float,
 	val sameUv: Boolean,
@@ -42,14 +40,13 @@ class MocGlueSignature(
 	val carrierCopies: Int,
 ) {
 	/** Whether the glue has the whole signature. */
-	val matches: Boolean get() = unity && onGrid && coincident && sameUv && onePairPerCopy && sameTexture && rootToTip
+	val matches: Boolean get() = unity && coincident && sameUv && onePairPerCopy && sameTexture && rootToTip
 
 	/** The criteria the glue fails, by name. */
 	val failedCriteria: List<String>
 		get() =
 			listOfNotNull(
 				"unity".takeIf { !unity },
-				"1/24 grid".takeIf { !onGrid },
 				"coincident at rest".takeIf { !coincident },
 				"same UV".takeIf { !sameUv },
 				"one pair per copy".takeIf { !onePairPerCopy },
@@ -61,8 +58,8 @@ class MocGlueSignature(
 /**
  * A chain the signature finds in a MOC3.
  *
- * @property List<DrawableId> segmentIds The segments, root first.
- * @property List<Glue> glues Glue k welds segment k to segment k + 1.
+ * @property List<DrawableId> segmentIds The segments, each glue's mesh A before its mesh B: root first.
+ * @property List<Glue> glues The glues, each between two of the segments.
  * @property Int mergedVertexCount The vertices once the copies are merged.
  */
 class MocSkinningChain(val segmentIds: List<DrawableId>, val glues: List<Glue>, val mergedVertexCount: Int)
@@ -111,7 +108,6 @@ private fun signatureOf(glue: Glue, meshA: Drawable, meshB: Drawable, puppet: Pu
 	return MocGlueSignature(
 		glue = glue,
 		unity = pairs.isNotEmpty() && pairs.all { pair -> abs(pair.weightA + pair.weightB - 1f) <= WEIGHT_SUM_SLACK },
-		onGrid = pairs.all { pair -> isOnWeightGrid(pair.weightA) && isOnWeightGrid(pair.weightB) },
 		coincident = gaps.all { gap -> gap <= tolerance },
 		largestGap = gaps.maxOrNull() ?: 0f,
 		sameUv = pairs.all { pair -> sameVertex(uvsA, pair.indexA, uvsB, pair.indexB) },
@@ -127,37 +123,15 @@ private fun signatureOf(glue: Glue, meshA: Drawable, meshB: Drawable, puppet: Pu
  *
  * @param PuppetModel puppet The puppet.
  * @param List<MocGlueSignature> signatures The glue results.
- * @return List<MocSkinningChain> The chains; a group that is not one directed path is left out.
+ * @return List<MocSkinningChain> The chains: each group of meshes that matching glue joins.
  */
 fun mocSkinningChains(puppet: PuppetModel, signatures: List<MocGlueSignature>): List<MocSkinningChain> {
 	val vertexCountOf = puppet.drawables.associate { drawable -> drawable.id to (drawable.mesh?.vertexCount ?: 0) }
 	val matching = signatures.filter { signature -> signature.matches }.map { signature -> signature.glue }
-	val outgoing = matching.groupBy { glue -> glue.meshA }
-	val incoming = matching.groupBy { glue -> glue.meshB }
-	val roots = matching.map { glue -> glue.meshA }.filter { mesh -> mesh !in incoming }.distinct()
-	val chains = ArrayList<MocSkinningChain>()
 
-	for (root in roots) {
-		val segments = arrayListOf(root)
-		val glues = ArrayList<Glue>()
+	return gluedGroups(matching) { glue -> glue.meshA to glue.meshB }.map { group ->
+		val segmentIds = meshesInGlueOrder(group.map { glue -> glue.meshA to glue.meshB })
 
-		while (true) {
-			val next = outgoing[segments.last()]?.singleOrNull() ?: break
-
-			if (next.meshB in segments) {
-				break
-			}
-
-			glues.add(next)
-			segments.add(next.meshB)
-		}
-
-		val isPath = segments.all { mesh -> (outgoing[mesh]?.size ?: 0) <= 1 && (incoming[mesh]?.size ?: 0) <= 1 }
-
-		if (isPath && glues.isNotEmpty()) {
-			chains.add(MocSkinningChain(segments, glues, segments.sumOf { mesh -> vertexCountOf.getValue(mesh) } - glues.sumOf { glue -> glue.pairs.size }))
-		}
+		MocSkinningChain(segmentIds, group, segmentIds.sumOf { mesh -> vertexCountOf.getValue(mesh) } - group.sumOf { glue -> glue.pairs.size })
 	}
-
-	return chains
 }

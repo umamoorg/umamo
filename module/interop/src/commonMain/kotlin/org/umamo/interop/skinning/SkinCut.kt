@@ -9,7 +9,9 @@ import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.MeshDeltaForm
 import org.umamo.runtime.model.MeshForm
+import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.SkinInfluence
+import org.umamo.runtime.model.deformerChain
 import kotlin.math.abs
 import kotlin.math.sqrt
 
@@ -48,7 +50,8 @@ internal class CutShare(
 /**
  * A skinned drawable cut into shares.
  *
- * @property List<CutShare> shares The shares, the parent's first and then the skin's influences in their order.
+ * @property List<CutShare> shares The shares, root first ([rootFirst]): the parent's and then the skin's influences
+ *   in their order, any whose bone is above another's before it.
  * @property IntArray triangleOwner The share each of the mesh's triangles is drawn by.
  * @property Boolean isLimited Whether a weight was given up to fit the format: a vertex held by more deformers than
  *   it can be welded between, or a triangle no share could take as the weights stood.
@@ -68,16 +71,17 @@ private class ShareSource(val deformerId: DeformerId?, val influence: SkinInflue
  * Cuts a skinned drawable into one share per deformer its vertices are weighted to.
  *
  * A vertex is held by each influence it is a member of, and by the parent where it leaves the parent weight.  A
- * triangle goes to the share that holds all three corners with the largest weight between them
- * ([trianglesByWeight]).  Where no share holds all three, a corner with room takes a copy in the best share at
- * weight 0, which changes nothing: welded at weights 0 and 1, the copy lands on the vertex's other copy.  Only what
- * that cannot place gives weight up.
+ * triangle goes to the share that holds all three corners with the largest weight between them, the share nearer the
+ * root on a tie ([trianglesByWeight]).  Where no share holds all three, a corner with room takes a copy in the best
+ * share at weight 0, which changes nothing: welded at weights 0 and 1, the copy lands on the vertex's other copy.
+ * Only what that cannot place gives weight up.
  *
+ * @param PuppetModel puppet The puppet the drawable is in, for where its deformers stand.
  * @param Drawable drawable The drawable.
  * @return SkinCut? The cut, or null when the drawable has no mesh or no vertex an influence holds, so there is
  *   nothing to cut.
  */
-internal fun skinCutOf(drawable: Drawable): SkinCut? {
+internal fun skinCutOf(puppet: PuppetModel, drawable: Drawable): SkinCut? {
 	val skin = drawable.skin ?: return null
 	val mesh = drawable.mesh ?: return null
 	val vertexCount = mesh.vertexCount
@@ -88,7 +92,7 @@ internal fun skinCutOf(drawable: Drawable): SkinCut? {
 	}
 
 	val parentWeights = skin.parentWeights(vertexCount)
-	val sources =
+	val listed =
 		buildList {
 			if (parentWeights != null) {
 				add(ShareSource(drawable.parentDeformerId, null, IntArray(0)))
@@ -108,6 +112,7 @@ internal fun skinCutOf(drawable: Drawable): SkinCut? {
 				add(ShareSource(influence.deformerId, influence, memberOf))
 			}
 		}
+	val sources = rootFirst(puppet, listed, { source -> source.deformerId })
 	// A share's weight per mesh vertex, NaN where it does not hold the vertex.
 	val weights = sources.map { source -> FloatArray(vertexCount) { vertexIndex -> weightIn(source, vertexIndex, parentWeights) } }
 	var isLimited = limitVertices(weights, vertexCount)
@@ -122,6 +127,41 @@ internal fun skinCutOf(drawable: Drawable): SkinCut? {
 		triangleOwner = IntArray(owners.owner.size) { triangleIndex -> keptIndexOf[owners.owner[triangleIndex]] },
 		isLimited = isLimited,
 	)
+}
+
+/**
+ * A chain's items listed root first: an item whose bone is above another's stands before it, and the items keep the
+ * order they were given in wherever that leaves a choice.  An item's bone is the nearest rotation deformer at or
+ * above its deformer.
+ *
+ * The cut lists a skin's shares this way and the lift a chain's segments, so the share listed first of two is the
+ * one nearer the root wherever one is: it is the glue's mesh A (CMO3 §3 Skinning Chains, "The glue"), and it takes
+ * a triangle the two weigh the same in.
+ *
+ * @param PuppetModel puppet The puppet the deformers are in.
+ * @param List<TItem> items The items, in the order to keep where nothing else decides.
+ * @param Function deformerOf The deformer an item hangs from, or null for none.
+ * @param Function standsBefore Whether the first item has to stand before the second for a reason other than its
+ *   bone; nothing does unless given.
+ * @return List<TItem> The items, root first.  Where the reasons given run in a ring, the items of the ring keep the
+ *   order they were given in.
+ */
+internal fun <TItem> rootFirst(puppet: PuppetModel, items: List<TItem>, deformerOf: (TItem) -> DeformerId?, standsBefore: (TItem, TItem) -> Boolean = { _, _ -> false }): List<TItem> {
+	val bones = items.map { item -> deformerOf(item)?.let { deformerId -> nearestBone(puppet, deformerId) } }
+	val bonesAbove = bones.map { bone -> if (bone == null) emptySet() else puppet.deformerChain(bone).drop(1).mapTo(HashSet()) { deformer -> deformer.id } }
+	val waiting = items.indices.toMutableList()
+	val ordered = ArrayList<TItem>(items.size)
+
+	while (waiting.isNotEmpty()) {
+		// The first item that nothing still waiting has to stand before.
+		val next =
+			waiting.firstOrNull { candidate -> waiting.none { other -> other != candidate && (bones[other] in bonesAbove[candidate] || standsBefore(items[other], items[candidate])) } }
+				?: waiting.first()
+		waiting.remove(next)
+		ordered.add(items[next])
+	}
+
+	return ordered
 }
 
 /**
@@ -351,38 +391,8 @@ private fun shareOf(drawable: Drawable, mesh: DrawableMesh, source: ShareSource,
 				vertices = vertices,
 				weights = heldWeights,
 				restPositions = pairsAt(mesh.localPositions, vertices),
-				offsetGrid =
-					drawable.geometryGrid?.let { grid ->
-						KeyformGrid(
-							grid.axes,
-							grid.cells.map { cell ->
-								KeyformCell(
-									cell.coordinate,
-									MeshDeltaForm(pairsAt(cell.form.positionDeltas, vertices)),
-								)
-							},
-						)
-					},
-				blendShapes =
-					drawable.blendShapes.map { binding ->
-						binding.copy(
-							forms =
-								binding.forms.map { form ->
-									form?.let { held ->
-										MeshForm(
-											pairsAt(
-												held.positionDeltas,
-												vertices,
-											),
-											held.drawOrder,
-											held.opacity,
-											held.multiplyColor,
-											held.screenColor,
-										)
-									}
-								},
-						)
-					},
+				offsetGrid = drawable.geometryGrid?.pickedAt(vertices),
+				blendShapes = drawable.blendShapes.pickedAt(vertices),
 			)
 
 	val restPositions = FloatArray(vertices.size * 2)
@@ -426,6 +436,26 @@ private fun shareOf(drawable: Drawable, mesh: DrawableMesh, source: ShareSource,
 		blendShapes = emptyList(),
 	)
 }
+
+/**
+ * This mesh keyform grid over the given vertices alone.
+ *
+ * @param IntArray vertices The vertices to pick, in order.
+ * @return KeyformGrid<MeshDeltaForm> The grid, each cell holding the picked vertices' offsets.
+ */
+internal fun KeyformGrid<MeshDeltaForm>.pickedAt(vertices: IntArray): KeyformGrid<MeshDeltaForm> =
+	KeyformGrid(axes, cells.map { cell -> KeyformCell(cell.coordinate, MeshDeltaForm(pairsAt(cell.form.positionDeltas, vertices))) })
+
+/**
+ * These mesh blend shapes over the given vertices alone.
+ *
+ * @param IntArray vertices The vertices to pick, in order.
+ * @return List<BlendShapeBinding<MeshForm>> The blend shapes, each form holding the picked vertices' offsets.
+ */
+internal fun List<BlendShapeBinding<MeshForm>>.pickedAt(vertices: IntArray): List<BlendShapeBinding<MeshForm>> =
+	map { binding ->
+		binding.copy(forms = binding.forms.map { form -> form?.let { held -> MeshForm(pairsAt(held.positionDeltas, vertices), held.drawOrder, held.opacity, held.multiplyColor, held.screenColor) } })
+	}
 
 /**
  * Picks the given vertices' pairs out of an interleaved array.

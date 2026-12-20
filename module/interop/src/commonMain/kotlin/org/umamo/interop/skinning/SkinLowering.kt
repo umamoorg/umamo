@@ -13,10 +13,6 @@ import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.Glue
 import org.umamo.runtime.model.GluePair
-import org.umamo.runtime.model.KeyformCell
-import org.umamo.runtime.model.KeyformGrid
-import org.umamo.runtime.model.MeshDeltaForm
-import org.umamo.runtime.model.MeshForm
 import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.Part
 import org.umamo.runtime.model.PartId
@@ -24,7 +20,6 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RenderDrawable
 import org.umamo.runtime.model.RenderGroup
 import org.umamo.runtime.model.RenderNode
-import org.umamo.runtime.model.deformerChain
 import org.umamo.runtime.model.deriveRenderRoot
 
 /*
@@ -34,7 +29,8 @@ import org.umamo.runtime.model.deriveRenderRoot
  *
  * Each deformer a skin is weighted to gets a segment mesh of the vertices it holds, each pair of segments that share
  * vertices a glue whose weights are the two deformers' shares of each, and the drawable itself stays as the hidden
- * mesh the segments were cut from.
+ * mesh the segments were cut from.  The segments stand in their part in the order the one mesh drew their triangles,
+ * so what lapped over what still does.
  *
  * A file's own chain is written back onto what the file holds.  The cut is made twice by one rule, from the
  * session's drawable and from the drawable as the lift made it, and only what differs between the two is put onto
@@ -43,7 +39,7 @@ import org.umamo.runtime.model.deriveRenderRoot
  */
 
 /** CMO3 §3 Skinning Chains, "The part": what follows the cut mesh's id in the id of the part holding its segments. */
-private const val SKINNING_PART_ID_SUFFIX = "_Skinning"
+internal const val SKINNING_PART_ID_SUFFIX = "_Skinning"
 
 /** CMO3 §3 Skinning Chains, "The part": what follows the cut mesh's name in that part's name, from an English editor. */
 private const val SKINNING_PART_NAME_SUFFIX = "(Skinning)"
@@ -64,7 +60,8 @@ class StoredChains(val stored: PuppetModel, val lifted: PuppetModel, val chains:
  *
  * @property DrawableId drawableId The skinned drawable, as the puppet given to the lowering names it.
  * @property DrawableId? originalId The hidden mesh the segments were cut from, or null when the chain has none.
- * @property List<DrawableId> segmentIds The segments, the parent's first and then one per deformer in the skin's order.
+ * @property List<DrawableId> segmentIds The segments, root first: the parent's and then one per deformer in the
+ *   skin's order, any whose bone is above another's before it.
  * @property List<IntArray> segmentVertices Per segment: the skinned mesh's vertex that each of its vertices is.
  * @property PartId? partId The part the segments stand in, or null when they stand at the root.
  * @property Int vertexCount The skinned mesh's vertex count.
@@ -114,8 +111,13 @@ private class StoredChain(
  * @property List<Drawable> segments One segment per share.
  * @property List<IntArray> segmentVertices Per segment: the skinned mesh's vertex of each of its vertices.
  * @property List<Glue> glues One glue per pair of segments that share vertices.
+ * @property List<Int> frontToBack Each segment's place in [segments], in the order they stand in their part: the one
+ *   drawn over the others first.
  */
-private class GeneratedChain(val original: Drawable?, val segments: List<Drawable>, val segmentVertices: List<IntArray>, val glues: List<Glue>)
+private class GeneratedChain(val original: Drawable?, val segments: List<Drawable>, val segmentVertices: List<IntArray>, val glues: List<Glue>, val frontToBack: List<Int>) {
+	/** The segments in the order they draw, each over the ones before it. */
+	val segmentsBackToFront: List<Drawable> get() = frontToBack.asReversed().map { segmentIndex -> segments[segmentIndex] }
+}
 
 /**
  * One skinned drawable's lowered objects, before they are put into the puppet's lists.
@@ -136,6 +138,10 @@ private class PlannedChain(
 ) {
 	/** Whether the chain has the segments its file holds, in the file's order, so what names them there still does. */
 	val isAsStored: Boolean get() = storedChain != null && objects.segments.map { segment -> segment.id } == storedChain.record.segmentIds
+
+	/** Whether each segment also holds its file's vertices in the file's order, so what names a vertex there still does. */
+	val holdsStoredVertices: Boolean
+		get() = isAsStored && objects.segmentVertices.indices.all { segmentIndex -> objects.segmentVertices[segmentIndex].contentEquals(checkNotNull(storedChain).record.segmentVertices[segmentIndex]) }
 }
 
 /**
@@ -166,11 +172,11 @@ fun lowerSkins(puppet: PuppetModel, stored: StoredChains? = null): LoweredSkins 
 	val limited = ArrayList<DrawableId>()
 
 	for (drawable in puppet.drawables) {
-		val cut = skinCutOf(drawable) ?: continue
+		val cut = skinCutOf(puppet, drawable) ?: continue
 		val storedChain = stored?.let { held -> storedChainOf(held, drawable.id) }
 		val names = ChainNames(drawable, storedChain, ids)
-		val generated = generatedChain(puppet, drawable, cut, names)
-		val expected = storedChain?.let { chain -> skinCutOf(chain.lifted)?.let { liftedCut -> generatedChain(stored.lifted, chain.lifted, liftedCut, names) } }
+		val generated = generatedChain(drawable, cut, names)
+		val expected = storedChain?.let { chain -> skinCutOf(stored.lifted, chain.lifted)?.let { liftedCut -> generatedChain(chain.lifted, liftedCut, names) } }
 
 		if (cut.isLimited) {
 			limited.add(drawable.id)
@@ -470,13 +476,12 @@ private class ChainNames(private val drawable: Drawable, private val storedChain
 /**
  * Writes a cut out as meshes and glue by the lowering's rule alone.
  *
- * @param PuppetModel puppet The puppet the drawable is in, for where its deformers stand.
  * @param Drawable drawable The skinned drawable.
  * @param SkinCut cut Its cut.
  * @param ChainNames names What the chain's objects are called.
  * @return GeneratedChain The hidden mesh, the segments, and the glue.
  */
-private fun generatedChain(puppet: PuppetModel, drawable: Drawable, cut: SkinCut, names: ChainNames): GeneratedChain {
+private fun generatedChain(drawable: Drawable, cut: SkinCut, names: ChainNames): GeneratedChain {
 	val mesh = checkNotNull(drawable.mesh)
 	val vertexCount = mesh.vertexCount
 	val orders = cut.shares.map(names::vertexOrderOf)
@@ -506,11 +511,8 @@ private fun generatedChain(puppet: PuppetModel, drawable: Drawable, cut: SkinCut
 				name = names.segmentNameOf(share, shareIndex),
 				parentDeformerId = share.deformerId,
 				mesh = DrawableMesh(pairsAt(mesh.positions, order), pairsAt(share.restPositions, held), pairsAt(mesh.uvs, order), indices.toIntArray()),
-				geometryGrid = share.offsetGrid?.let { grid -> KeyformGrid(grid.axes, grid.cells.map { cell -> KeyformCell(cell.coordinate, MeshDeltaForm(pairsAt(cell.form.positionDeltas, held))) }) },
-				blendShapes =
-					share.blendShapes.map { binding ->
-						binding.copy(forms = binding.forms.map { form -> form?.let { own -> MeshForm(pairsAt(own.positionDeltas, held), own.drawOrder, own.opacity, own.multiplyColor, own.screenColor) } })
-					},
+				geometryGrid = share.offsetGrid?.pickedAt(held),
+				blendShapes = share.blendShapes.pickedAt(held),
 				skin = null,
 			)
 		}
@@ -528,15 +530,16 @@ private fun generatedChain(puppet: PuppetModel, drawable: Drawable, cut: SkinCut
 
 	val glues =
 		sharedByPair.entries.sortedWith(compareBy({ entry -> entry.key.first }, { entry -> entry.key.second })).map { (pair, shared) ->
-			val (rootward, other) = if (standsRootward(puppet, cut.shares[pair.second], cut.shares[pair.first])) pair.second to pair.first else pair
+			// CMO3 §3 Skinning Chains, "The glue": mesh A is the segment nearer the root, which the cut lists first.
+			val (rootward, other) = pair
 			val meshA = segmentIds[rootward]
 			val meshB = segmentIds[other]
 
 			Glue(
 				meshA = meshA,
 				meshB = meshB,
-				// CMO3 §3 Skinning Chains, "The glue": both copies land on `wB · A + wA · B`, so a pair's A weight is
-				// what mesh B's deformer carries of the vertex, and its B weight what mesh A's carries.
+				// Both copies land on `wB · A + wA · B`, so a pair's A weight is what mesh B's deformer carries of the
+				// vertex, and its B weight what mesh A's carries.
 				pairs =
 					names.pairOrderOf(meshA, meshB, orders[rootward], shared).map { vertexIndex ->
 						GluePair(
@@ -552,29 +555,25 @@ private fun generatedChain(puppet: PuppetModel, drawable: Drawable, cut: SkinCut
 			)
 		}
 
+	// One mesh draws its triangles in order and a part its meshes from the last up, so a segment stands before every
+	// segment whose triangles the mesh draws earlier.  One with no triangle draws nothing, and stays behind the
+	// segment the cut lists before it.
+	val lastTriangle = IntArray(cut.shares.size) { -1 }
+	cut.triangleOwner.forEachIndexed { triangleIndex, shareIndex -> lastTriangle[shareIndex] = triangleIndex }
+
+	for (shareIndex in cut.shares.indices) {
+		if (lastTriangle[shareIndex] < 0) {
+			lastTriangle[shareIndex] = if (shareIndex == 0) Int.MAX_VALUE else lastTriangle[shareIndex - 1]
+		}
+	}
+
 	return GeneratedChain(
 		original = if (names.makesOriginal) drawable.copy(isVisible = false, skin = null) else null,
 		segments = segments,
 		segmentVertices = orders,
 		glues = glues,
+		frontToBack = cut.shares.indices.sortedByDescending { shareIndex -> lastTriangle[shareIndex] },
 	)
-}
-
-/**
- * Whether a share's bone stands above another's, so that its segment is the glue's mesh A whatever order the cut
- * lists the two in (CMO3 §3 Skinning Chains, "The glue": mesh A is the segment nearer the root).  Where neither
- * bone is above the other, the share listed first is mesh A.
- *
- * @param PuppetModel puppet The puppet the deformers are in.
- * @param CutShare share The share asked about.
- * @param CutShare other The share listed before it.
- * @return Boolean True when [share]'s nearest bone is an ancestor of [other]'s.
- */
-private fun standsRootward(puppet: PuppetModel, share: CutShare, other: CutShare): Boolean {
-	val bone = share.deformerId?.let { deformerId -> nearestBone(puppet, deformerId) } ?: return false
-	val otherBone = other.deformerId?.let { deformerId -> nearestBone(puppet, deformerId) } ?: return false
-
-	return bone != otherBone && puppet.deformerChain(otherBone).any { deformer -> deformer.id == bone }
 }
 
 /**
@@ -627,7 +626,7 @@ private fun plannedOntoStored(drawable: Drawable, storedChain: StoredChain, expe
 	return PlannedChain(
 		drawable = drawable,
 		storedChain = storedChain,
-		objects = GeneratedChain(actual.original?.let(::onto), actual.segments.map(::onto), actual.segmentVertices, glues),
+		objects = GeneratedChain(actual.original?.let(::onto), actual.segments.map(::onto), actual.segmentVertices, glues, actual.frontToBack),
 		part = part,
 		sessionMasked = sessionMasked,
 	)
@@ -773,7 +772,9 @@ private fun puppetWith(puppet: PuppetModel, stored: StoredChains?, planned: List
 		val chain = chainByDrawable[drawable.id]
 
 		if (chain != null) {
-			for (piece in listOfNotNull(chain.objects.original) + chain.objects.segments) {
+			// Back to front, as an import lists what it reads: the segments from the last in their part up, and the
+			// hidden mesh, which stands before the part, last.
+			for (piece in chain.objects.segmentsBackToFront + listOfNotNull(chain.objects.original)) {
 				drawables.add(if (piece.id in chain.sessionMasked) piece.copy(maskedBy = expanded(piece.maskedBy)) else piece)
 			}
 
@@ -801,7 +802,19 @@ private fun puppetWith(puppet: PuppetModel, stored: StoredChains?, planned: List
 
 			if (children === part.children && masks === part.composite.maskedBy) part else part.copy(children = children, composite = part.composite.copy(maskedBy = masks))
 		}
-	val glues = puppet.glues.flatMap { glue -> loweredGlue(glue, planned) } + planned.flatMap { chain -> chain.objects.glues }
+	val storedByLifted = stored?.let(::storedGlueByLiftedGlue).orEmpty()
+	val glues =
+		keyedGlues(puppet.glues).flatMap { (key, glue) ->
+			val named = planned.filter { chain -> chain.drawable.id == glue.meshA || chain.drawable.id == glue.meshB }
+			val asLifted = storedByLifted[key]
+
+			// A glue the session left as the lift gave it, on chains that are as their file has them, is the file's own.
+			if (named.isNotEmpty() && asLifted != null && glueFields(asLifted.first, glue).isEmpty() && named.all { chain -> chain.holdsStoredVertices }) {
+				listOf(asLifted.second)
+			} else {
+				loweredGlue(glue, planned)
+			}
+		} + planned.flatMap { chain -> chain.objects.glues }
 	val refiled = refiledDeformers(puppet, stored, planned, parts)
 	val model =
 		puppet.copy(
@@ -832,7 +845,7 @@ private fun placeInLists(chain: PlannedChain, stored: StoredChains?, lists: Muta
 	val entry = OrgChild.Drawable(chain.drawable.id)
 	val owner = ownerIn(lists, entry) ?: return
 	val originalEntry = chain.objects.original?.let { original -> OrgChild.Drawable(original.id) }
-	val segmentEntries = chain.objects.segments.map { segment -> OrgChild.Drawable(segment.id) }
+	val segmentEntries = chain.objects.segmentsBackToFront.asReversed().map { segment -> OrgChild.Drawable(segment.id) }
 	val part = chain.part
 	val storedChain = chain.storedChain
 	val storedLists = stored?.stored?.let(::listsOf)
@@ -979,30 +992,49 @@ private fun <TItem, TKey> restoredOrder(session: List<TItem>, stored: List<TItem
  * @param Set<DrawableId> chainDrawableIds Every drawable of a chain, a glue between two of which is a chain's own.
  * @return List<Glue> The glues in the restored order.
  */
-private fun gluesInStoredOrder(session: List<Glue>, stored: List<Glue>, chainDrawableIds: Set<DrawableId>): List<Glue> {
-	/**
-	 * Each glue with what tells it apart.
-	 *
-	 * @param List<Glue> glues The glues.
-	 * @return List<Pair<Triple<DrawableId, DrawableId, Int>, Glue>> Each glue under its meshes and its place among theirs.
-	 */
-	fun keyed(glues: List<Glue>): List<Pair<Triple<DrawableId, DrawableId, Int>, Glue>> {
-		val seen = HashMap<Pair<DrawableId, DrawableId>, Int>()
+private fun gluesInStoredOrder(session: List<Glue>, stored: List<Glue>, chainDrawableIds: Set<DrawableId>): List<Glue> =
+	restoredOrder(keyedGlues(session), keyedGlues(stored), { (key, _) -> key }) { (meshA, meshB, _) -> meshA in chainDrawableIds && meshB in chainDrawableIds }.map { (_, glue) -> glue }
 
-		return glues.map { glue ->
-			val ordinal = seen[glue.meshA to glue.meshB] ?: 0
-			seen[glue.meshA to glue.meshB] = ordinal + 1
+/**
+ * Each glue with what tells it apart: its two meshes, and its place among the glues between them.
+ *
+ * @param List<Glue> glues The glues.
+ * @return List<Pair<Triple<DrawableId, DrawableId, Int>, Glue>> Each glue under its meshes and its place among theirs.
+ */
+private fun keyedGlues(glues: List<Glue>): List<Pair<Triple<DrawableId, DrawableId, Int>, Glue>> {
+	val seen = HashMap<Pair<DrawableId, DrawableId>, Int>()
 
-			Triple(glue.meshA, glue.meshB, ordinal) to glue
-		}
+	return glues.map { glue ->
+		val ordinal = seen[glue.meshA to glue.meshB] ?: 0
+		seen[glue.meshA to glue.meshB] = ordinal + 1
+
+		Triple(glue.meshA, glue.meshB, ordinal) to glue
 	}
-
-	return restoredOrder(keyed(session), keyed(stored), { (key, _) -> key }) { (meshA, meshB, _) -> meshA in chainDrawableIds && meshB in chainDrawableIds }.map { (_, glue) -> glue }
 }
 
 /**
- * A glue outside the chains, lowered: one that welds a skinned drawable is given to the segments instead, each pair
- * to the segment that carries most of its vertex, the first on a tie.
+ * The file's own glue behind each glue of the lifted puppet.  The lift takes a chain's glue out and keeps every other
+ * in its place, moving the ones that welded a segment onto the lifted mesh, so what is left pairs off in order.
+ *
+ * @param StoredChains stored The file.
+ * @return Map<Triple<DrawableId, DrawableId, Int>, Pair<Glue, Glue>> Under what tells a lifted glue apart: that glue,
+ *   and the file's.  Empty when the two lists do not pair off.
+ */
+private fun storedGlueByLiftedGlue(stored: StoredChains): Map<Triple<DrawableId, DrawableId, Int>, Pair<Glue, Glue>> {
+	val segmentSets = stored.chains.map { chain -> chain.segmentIds.toSet() }
+	val outsideChains = stored.stored.glues.filterNot { glue -> segmentSets.any { segmentIds -> glue.meshA in segmentIds && glue.meshB in segmentIds } }
+	val lifted = keyedGlues(stored.lifted.glues)
+
+	if (outsideChains.size != lifted.size) {
+		return emptyMap()
+	}
+
+	return lifted.indices.associate { glueIndex -> lifted[glueIndex].first to (lifted[glueIndex].second to outsideChains[glueIndex]) }
+}
+
+/**
+ * A glue outside the chains, lowered by rule: one that welds a skinned drawable is given to the segments instead,
+ * each pair to the segment that carries most of its vertex, the first on a tie.
  *
  * @param Glue glue The glue.
  * @param List<PlannedChain> planned The chains.
@@ -1156,9 +1188,9 @@ private fun loweredRenderRoot(puppet: PuppetModel, stored: StoredChains?, planne
 					if (chain == null) {
 						children.add(child)
 					} else {
-						// Back to front, as a tree given by the part tree has them: the last segment first, and the
-						// hidden mesh, which stands before its part, last.
-						chain.objects.segments.asReversed().mapTo(children) { segment -> RenderDrawable(segment.id) }
+						// Back to front, as a tree given by the part tree has them: the segments from the last in their
+						// part up, and the hidden mesh, which stands before the part, last.
+						chain.objects.segmentsBackToFront.mapTo(children) { segment -> RenderDrawable(segment.id) }
 						chain.objects.original?.let { original -> children.add(RenderDrawable(original.id)) }
 					}
 				}

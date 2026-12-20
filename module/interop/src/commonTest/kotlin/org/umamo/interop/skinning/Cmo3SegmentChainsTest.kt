@@ -1,8 +1,11 @@
 package org.umamo.interop.skinning
 
 import org.umamo.runtime.model.AtlasTileId
+import org.umamo.runtime.model.DeformerId
+import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.Glue
 import org.umamo.runtime.model.GluePair
+import org.umamo.runtime.model.OrgChild
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -48,13 +51,61 @@ class Cmo3SegmentChainsTest {
 	@Test
 	fun whatTheChecksFindRefusesTheChain() {
 		val puppet = stripPuppet()
-		// 0.3 and its complement are not multiples of 1/24.
-		val chain = segmentChainsOf(stripSurvey(puppet, weightsA = floatArrayOf(0.3f, 0.5f)), puppet).single()
+		val chain = segmentChainsOf(stripSurvey(puppet, weightsA = floatArrayOf(0.3f, 0.5f), weightsB = floatArrayOf(0.6f, 0.5f)), puppet).single()
 		val lift = liftSkinningChains(puppet, listOf(chain))
 
-		assertTrue(chain.violations.any { violation -> violation is ChainViolation.WeightOffGrid }, "the off-grid weight is found: ${chain.violations.map { violation -> violation.description }}")
+		assertEquals(listOf<ChainViolation>(ChainViolation.WeightsDoNotSumToOne(0, rigUid(2), 0.3f + 0.6f)), chain.violations, "the pair that welds its two copies to different places is found")
 		assertSame(puppet, lift.puppet)
 		assertEquals(chain.violations, lift.refused.single().violations)
+	}
+
+	/** A pair's weights need only sum to 1: an export writes whatever weights a skin holds, off the editor's 1/24 steps too. */
+	@Test
+	fun weightsOffTheEditorsGridAreTaken() {
+		val base = stripPuppet()
+		val puppet = base.copy(glues = listOf(Glue(RIG_SEGMENT_ROOT, RIG_SEGMENT_TIP, listOf(GluePair(2, 1, 0.3f, 0.7f), GluePair(3, 0, 0.5f, 0.5f)))))
+		val chain = segmentChainsOf(stripSurvey(puppet, weightsA = floatArrayOf(0.3f, 0.5f)), puppet).single()
+		val skin = assertNotNull(liftSkinningChains(puppet, listOf(chain)).puppet.drawable(RIG_ORIGINAL).skin)
+
+		assertEquals(emptyList(), chain.violations.map { violation -> violation.description })
+		// The original numbers the strip in reverse: the root's members are v3, v2, v1, v0 and the tip's v5, v4, v3, v2.
+		assertContentEquals(floatArrayOf(0.5f, 0.7f, 1f, 1f), skin.influences[0].weights)
+		assertContentEquals(floatArrayOf(1f, 1f, 0.5f, 0.3f), skin.influences[1].weights)
+	}
+
+	/** Three segments, two of them welded to the first, are one chain: the glues need not run along one path. */
+	@Test
+	fun aSegmentWeldedToTwoOthersIsOneChain() {
+		val base = stripPuppet()
+		val branch = DrawableId("Strip2")
+		val branchBone = DeformerId("Branch")
+		// The branch holds v0 and v1, the root's first two vertices, under a bone beside the tip's.
+		val branchSegment = rigMesh(branch, "Strip[2]", branchBone, intArrayOf(0, 1), 400f, IntArray(0), null)
+		val toBranch = Glue(RIG_SEGMENT_ROOT, branch, listOf(GluePair(0, 0, 0.25f, 0.75f), GluePair(1, 1, 0.5f, 0.5f)))
+		val puppet =
+			base
+				.copy(drawables = base.drawables + branchSegment, glues = base.glues + toBranch, deformers = base.deformers + rigBone(branchBone, RIG_BONE_ROOT))
+				.withPart(RIG_SKINNING_PART) { part -> part.copy(children = part.children + OrgChild.Drawable(branch)) }
+				.withDrawable(RIG_OTHER) { other -> other.copy(maskedBy = other.maskedBy + branch) }
+		val survey = stripSurvey(puppet)
+		val branchUids = intArrayOf(rigUid(0), rigUid(1))
+		val graphBranch = rigGraphMesh(puppet, branch, intArrayOf(0, 1))
+		val graphGlue = GraphGlue(RIG_SEGMENT_ROOT, branch, branchUids, branchUids, floatArrayOf(0.25f, 0.5f), floatArrayOf(0.75f, 0.5f), GlueIntensity.StaticOne)
+		val surveyed = survey.chains.single()
+		// The original holds v0 and v1 already, so it still holds exactly what the three segments do.
+		val forked = SkinningChain(surveyed.segments + graphBranch, surveyed.glues + graphGlue, surveyed.original, surveyed.originalNamedByPart, surveyed.originalMatchedByUid, surveyed.skinningPartIdStr)
+		val chain = segmentChainsOf(SkinningSurvey(survey.meshes + (branch to graphBranch), survey.glues + graphGlue, listOf(forked), emptyList()), puppet).single()
+		val lift = liftSkinningChains(puppet, listOf(chain))
+
+		assertEquals(emptyList(), chain.violations.map { violation -> violation.description })
+		assertEquals(puppet.glues, chain.glues)
+		assertEquals(listOf(RIG_BONE_ROOT, RIG_BONE_TIP, branchBone), assertNotNull(lift.puppet.drawable(RIG_ORIGINAL).skin).influences.map { influence -> influence.deformerId })
+
+		// Without the glue, the branch and the root share two vertices nothing welds.
+		val unglued = SkinningChain(forked.segments, surveyed.glues, forked.original, forked.originalNamedByPart, forked.originalMatchedByUid, forked.skinningPartIdStr)
+		val found = checkChain(unglued, survey, puppet).violations
+
+		assertEquals(setOf<ChainViolation>(ChainViolation.SharedByUngluedSegments(rigUid(0)), ChainViolation.SharedByUngluedSegments(rigUid(1))), found.toSet())
 	}
 
 	/** A chain whose glue the puppet does not hold exactly once between its two segments is refused by name. */

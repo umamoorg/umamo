@@ -223,7 +223,8 @@ class SkinLoweringTest {
 		val glue = lowered.puppet.glues.single()
 		assertEquals(chain.segmentIds, listOf(glue.meshA, glue.meshB))
 		assertEquals(mapOf(2 to (0.5f to 0.5f), 3 to (0.75f to 0.25f)), glue.pairs.associate { pair -> chain.segmentVertices[0][pair.indexA] to (pair.weightA to pair.weightB) })
-		assertEquals(listOf<OrgChild>(OrgChild.Drawable(chain.segmentIds[0]), OrgChild.Drawable(RIG_SEGMENT_ROOT)), lowered.puppet.part(RIG_SKINNING_PART).children)
+		// Its triangles are the ones the mesh draws first, so it stands behind the root bone's segment, where the tip's stood.
+		assertEquals(listOf<OrgChild>(OrgChild.Drawable(RIG_SEGMENT_ROOT), OrgChild.Drawable(chain.segmentIds[0])), lowered.puppet.part(RIG_SKINNING_PART).children)
 		assertTrue(lowered.limitedDrawableIds.isEmpty())
 	}
 
@@ -358,7 +359,8 @@ class SkinLoweringTest {
 			mapOf(RIG_ORIGINAL_VERTICES.indexOf(2) to (0.25f to 0.75f), RIG_ORIGINAL_VERTICES.indexOf(3) to (0.5f to 0.5f)),
 			glue.pairs.associate { pair -> chain.segmentVertices[0][pair.indexA] to (pair.weightA to pair.weightB) },
 		)
-		assertEquals(listOf(RIG_OTHER, RIG_ORIGINAL, DrawableId("Strip2"), DrawableId("Strip3")), lowered.puppet.drawables.map { drawable -> drawable.id })
+		// Back to front, as an import lists what it reads: the last segment first and the hidden mesh last.
+		assertEquals(listOf(RIG_OTHER, DrawableId("Strip3"), DrawableId("Strip2"), RIG_ORIGINAL), lowered.puppet.drawables.map { drawable -> drawable.id })
 		assertEquals(listOf(DrawableId("Strip2"), DrawableId("Strip3")), lowered.puppet.drawable(RIG_OTHER).maskedBy)
 		assertTrue(lowered.puppet.drawables.none { drawable -> drawable.skin != null })
 	}
@@ -407,17 +409,17 @@ class SkinLoweringTest {
 		assertEquals("Mesh100", nextNumberedId("Mesh99") { false })
 	}
 
-	/** The skin lists the tip bone first, and the glue still runs from the root bone's segment. */
+	/** The skin lists the tip bone first, and its segments are still listed root first, the glue running from the root bone's. */
 	@Test
-	fun theGluesMeshAIsTheSegmentNearerTheRoot() {
+	fun theSegmentNearerTheRootIsListedFirstAndIsTheGluesMeshA() {
 		val reversed = lifted.withDrawable(RIG_ORIGINAL) { drawable -> drawable.copy(skin = SkinBinding(checkNotNull(drawable.skin).influences.reversed())) }
 		val lowered = lowerSkins(reversed)
 		val glue = lowered.puppet.glues.single()
 
-		assertEquals(RIG_BONE_ROOT, lowered.puppet.drawable(glue.meshA).parentDeformerId)
-		assertEquals(RIG_BONE_TIP, lowered.puppet.drawable(glue.meshB).parentDeformerId)
-		// The id still counts the segments in the skin's order: the root's is the second.
-		assertEquals("Glue_1_0_", glue.id)
+		assertEquals(listOf<DeformerId?>(RIG_BONE_ROOT, RIG_BONE_TIP), lowered.chains.single().segmentIds.map { id -> lowered.puppet.drawable(id).parentDeformerId })
+		assertEquals(listOf("Strip[0]", "Strip[1]"), lowered.chains.single().segmentIds.map { id -> lowered.puppet.drawable(id).name })
+		assertEquals(lowered.chains.single().segmentIds, listOf(glue.meshA, glue.meshB))
+		assertEquals("Glue_0_1_", glue.id)
 	}
 
 	/** Two bones side by side under one parent: neither is nearer the root, so the one the skin lists first is mesh A. */
@@ -445,6 +447,34 @@ class SkinLoweringTest {
 		assertEquals(listOf<String?>("Seam", null), handGlues.map { glue -> glue.id })
 		assertEquals(listOf(2), handGlues[0].pairs.map { pair -> pair.indexB }, "v2 is the root segment's vertex 2")
 		assertEquals(listOf(2), handGlues[1].pairs.map { pair -> pair.indexB }, "v4 is the tip segment's vertex 2")
+	}
+
+	/** A glue the file holds on a segment and the session left alone is the file's own again; one the session changed is written by rule. */
+	@Test
+	fun aGlueTheFileHoldsOnASegmentIsTheFilesAgain() {
+		// On v3, which both segments hold: the file welds the tip's copy, where the rule would pick the root's on the tie.
+		val seam = Glue(RIG_OTHER, RIG_SEGMENT_TIP, listOf(GluePair(0, RIG_TIP_VERTICES.indexOf(3), 0.5f, 0.5f)), id = "Seam")
+		val seamed = stored.copy(glues = stored.glues + seam)
+		val seamedLift = liftSkinningChains(seamed, listOf(stripChain(seamed)))
+		val seamedChains = StoredChains(seamed, seamedLift.puppet, seamedLift.lifted)
+		val untouched = lowerSkins(seamedLift.puppet, seamedChains).puppet
+
+		assertEquals(RIG_ORIGINAL, seamedLift.puppet.glues.single().meshB, "lifted, the glue welds the skinned drawable")
+		assertSame(seam, untouched.glues.last())
+		assertTrue(diffPuppetModels(seamed, untouched).isEmpty)
+
+		val weaker = seamedLift.puppet.copy(glues = seamedLift.puppet.glues.map { glue -> glue.copy(intensity = 0.5f) })
+		val changed = lowerSkins(weaker, seamedChains).puppet.glues.single { glue -> glue.meshA == RIG_OTHER }
+
+		assertEquals(RIG_SEGMENT_ROOT, changed.meshB, "by rule the pair goes to the first of the two segments that carry v3 by half")
+		assertEquals(0.5f, changed.intensity)
+
+		// With the tip bone gone from the skin, the file's glue names a segment that is no longer written.
+		val rootOnly = seamedLift.puppet.withDrawable(RIG_ORIGINAL) { drawable -> drawable.copy(skin = SkinBinding(checkNotNull(drawable.skin).influences.filter { influence -> influence.deformerId == RIG_BONE_ROOT })) }
+		val recut = lowerSkins(rootOnly, seamedChains)
+		val moved = recut.puppet.glues.single { glue -> glue.meshA == RIG_OTHER }
+
+		assertTrue(moved.meshB in recut.chains.single().segmentIds, "the glue welds a segment the chain still has")
 	}
 
 	/** A render tree a file stored, which is not what the part tree gives, has the drawable's node replaced where it stands. */
@@ -601,7 +631,8 @@ class SkinLoweringTest {
 
 		val rootOnly = treedLift.puppet.withDrawable(RIG_ORIGINAL) { drawable -> drawable.copy(skin = SkinBinding(checkNotNull(drawable.skin).influences.filter { influence -> influence.deformerId == RIG_BONE_ROOT })) }
 		val changed = lowerSkins(rootOnly, treedChains)
-		assertEquals(changed.chains.single().segmentIds.asReversed() + listOf(RIG_ORIGINAL, RIG_OTHER), changed.puppet.renderRoot.children.map { node -> (node as RenderDrawable).id })
+		// Back to front as the mesh draws: the parent's segment, which took the tip's triangles, and then the root bone's.
+		assertEquals(changed.chains.single().segmentIds + listOf(RIG_ORIGINAL, RIG_OTHER), changed.puppet.renderRoot.children.map { node -> (node as RenderDrawable).id })
 	}
 
 	/** With two drawables beside the chain swapped in the session, the file's order says nothing, and the session's stands. */
