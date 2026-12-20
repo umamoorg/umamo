@@ -16,7 +16,7 @@ class NoPlanCitationRuleTest {
 	/**
 	 * Lints a snippet with the rule alone and reduces each violation to where it is.
 	 *
-	 * @param String code Kotlin source.
+	 * @param String  code   Kotlin source.
 	 * @param Boolean script Whether the source is a Kotlin script, as a Gradle build file is.
 	 * @return List<String> One "line:column" per violation.
 	 */

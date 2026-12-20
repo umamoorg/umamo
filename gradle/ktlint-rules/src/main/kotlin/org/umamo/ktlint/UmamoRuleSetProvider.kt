@@ -25,6 +25,7 @@ public class UmamoRuleSetProvider : RuleSetProviderV3(RuleSetId(UMAMO_RULE_SET_I
 			RuleProvider { BlankLineAroundControlFlowRule() },
 			RuleProvider { CommandArgumentWrappingRule() },
 			RuleProvider { CommentSentenceSpacingRule() },
+			RuleProvider { DocblockTagAlignmentRule() },
 			RuleProvider { DocblockTagsRule() },
 			RuleProvider { FunctionDocblockRule() },
 			RuleProvider { ImportBoundaryRule() },

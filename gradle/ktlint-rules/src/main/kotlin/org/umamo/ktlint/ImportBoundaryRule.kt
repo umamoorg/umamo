@@ -28,7 +28,7 @@ public class ImportBoundaryRule :
 	/**
 	 * Reports each import of a file that a boundary on the file's package forbids.
 	 *
-	 * @param ASTNode node The node being visited; only the FILE node is examined.
+	 * @param ASTNode   node The node being visited; only the FILE node is examined.
 	 * @param Function3 emit Reports a violation and answers whether to correct it.
 	 */
 	override fun beforeVisitChildNodes(
@@ -57,9 +57,9 @@ public class ImportBoundaryRule :
 	/**
 	 * One boundary.
 	 *
-	 * @property Regex packages Matches, whole, the package names the boundary binds.
-	 * @property Regex forbiddenImports Matches, from its start, an imported path those packages may not name.
-	 * @property String reason Why, as the violation states it.
+	 * @property Regex  packages         Matches, whole, the package names the boundary binds.
+	 * @property Regex  forbiddenImports Matches, from its start, an imported path those packages may not name.
+	 * @property String reason           Why, as the violation states it.
 	 */
 	private class Boundary(val packages: Regex, val forbiddenImports: Regex, val reason: String)
 

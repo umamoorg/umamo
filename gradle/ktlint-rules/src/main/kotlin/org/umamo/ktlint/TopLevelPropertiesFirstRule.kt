@@ -45,7 +45,7 @@ public class TopLevelPropertiesFirstRule :
 	 * The report is made while the property itself is visited, since the engine reads a suppression against
 	 * the node being visited and a property's own annotation covers only that property.
 	 *
-	 * @param ASTNode node The node being visited; the FILE node and its properties are examined.
+	 * @param ASTNode   node The node being visited; the FILE node and its properties are examined.
 	 * @param Function3 emit Reports a violation and answers whether to correct it.
 	 */
 	override fun beforeVisitChildNodes(
@@ -77,7 +77,7 @@ public class TopLevelPropertiesFirstRule :
 	/**
 	 * Moves the properties marked while the file's children were visited.
 	 *
-	 * @param ASTNode node The node being visited; only the FILE node is examined.
+	 * @param ASTNode   node The node being visited; only the FILE node is examined.
 	 * @param Function3 emit Reports a violation and answers whether to correct it.
 	 */
 	override fun afterVisitChildNodes(
@@ -97,8 +97,8 @@ public class TopLevelPropertiesFirstRule :
 	/**
 	 * Moves properties, in their order, to just above a file's first code.
 	 *
-	 * @param ASTNode file The FILE node.
-	 * @param ASTNode firstCode The file's first class, object, function, or getter-only property.
+	 * @param ASTNode       file       The FILE node.
+	 * @param ASTNode       firstCode  The file's first class, object, function, or getter-only property.
 	 * @param List<ASTNode> properties The properties to move, in source order.
 	 */
 	private fun moveAbove(file: ASTNode, firstCode: ASTNode, properties: List<ASTNode>) {

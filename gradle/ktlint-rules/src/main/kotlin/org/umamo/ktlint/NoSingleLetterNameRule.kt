@@ -34,7 +34,7 @@ public class NoSingleLetterNameRule :
 	/**
 	 * Reports the name of a declaration when it is one letter outside the permitted set.
 	 *
-	 * @param ASTNode node The node being visited; only an identifier that names a declaration is examined.
+	 * @param ASTNode   node The node being visited; only an identifier that names a declaration is examined.
 	 * @param Function3 emit Reports a violation and answers whether to correct it.
 	 */
 	override fun beforeVisitChildNodes(

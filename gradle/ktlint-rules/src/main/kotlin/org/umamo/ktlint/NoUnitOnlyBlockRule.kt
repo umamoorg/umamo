@@ -37,7 +37,7 @@ public class NoUnitOnlyBlockRule :
 	/**
 	 * Reports, and on approval empties, a braced block whose only statement is `Unit`.
 	 *
-	 * @param ASTNode node The node being visited; only a braced BLOCK is examined.
+	 * @param ASTNode   node The node being visited; only a braced BLOCK is examined.
 	 * @param Function3 emit Reports a violation and answers whether to correct it.
 	 */
 	override fun beforeVisitChildNodes(
@@ -64,7 +64,7 @@ public class NoUnitOnlyBlockRule :
 	 * Takes the `Unit` out of a block, with the whitespace of the line it stood on.
 	 *
 	 * @param ASTNode block The braced block.
-	 * @param ASTNode unit The block's `Unit` statement.
+	 * @param ASTNode unit  The block's `Unit` statement.
 	 */
 	private fun removeUnit(block: ASTNode, unit: ASTNode) {
 		val before = unit.treePrev

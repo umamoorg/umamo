@@ -32,7 +32,7 @@ public class NoCommittedPoseInDisplayRule :
 	/**
 	 * Reports a session's committed pose read, or the committed stage imported, in a display package.
 	 *
-	 * @param ASTNode node The node being visited.
+	 * @param ASTNode   node The node being visited.
 	 * @param Function3 emit Reports a violation and answers whether to correct it.
 	 */
 	override fun beforeVisitChildNodes(

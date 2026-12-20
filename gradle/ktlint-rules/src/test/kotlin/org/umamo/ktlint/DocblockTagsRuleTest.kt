@@ -25,7 +25,7 @@ class DocblockTagsRuleTest {
 	/**
 	 * Lints a snippet with the rule alone.
 	 *
-	 * @param String code Kotlin source.
+	 * @param String           code   Kotlin source.
 	 * @param KtLintRuleEngine linter The engine to lint with, which decides the mode.
 	 * @return List<LintError> Every violation the rule reports.
 	 */
@@ -39,7 +39,7 @@ class DocblockTagsRuleTest {
 	/**
 	 * Lints a snippet and reduces each violation to where it is and what it says.
 	 *
-	 * @param String code Kotlin source.
+	 * @param String           code   Kotlin source.
 	 * @param KtLintRuleEngine linter The engine to lint with, which decides the mode.
 	 * @return List<String> One "line:column message" per violation.
 	 */
