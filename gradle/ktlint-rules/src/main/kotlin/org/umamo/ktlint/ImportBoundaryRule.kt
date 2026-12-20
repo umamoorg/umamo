@@ -64,7 +64,7 @@ public class ImportBoundaryRule :
 	private class Boundary(val packages: Regex, val forbiddenImports: Regex, val reason: String)
 
 	private companion object {
-		/** The boundaries, each one a rule CLAUDE.md states and no module dependency can enforce. */
+		/** The boundaries, each one a rule AGENTS.md states and no module dependency can enforce. */
 		val BOUNDARIES: List<Boundary> =
 			listOf(
 				Boundary(

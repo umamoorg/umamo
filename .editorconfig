@@ -1,5 +1,5 @@
 # EditorConfig — shared formatting rules across editors AND ktlint (which reads this file).
-# CLAUDE.md mandates TAB indentation, overriding Kotlin's space default.
+# AGENTS.md mandates TAB indentation, overriding Kotlin's space default.
 root = true
 
 [*]

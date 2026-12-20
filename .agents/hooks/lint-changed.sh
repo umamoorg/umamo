@@ -1,33 +1,64 @@
 #!/bin/bash
-# Formats and lints the Kotlin files changed in the working tree when a Claude Code turn ends.
+# Formats and lints the Kotlin files changed in the working tree when an agent turn ends.
 #
-# Runs as a Stop hook.  It applies ktlintFormat to the changed and untracked *.kt / *.kts files and then
-# runs ktlintCheck over them.  What the formatter could not fix is written to stderr with exit code 2,
-# which hands the report back to Claude and keeps the turn going until it is dealt with.
+# Shared core called by lint-changed-claude.sh and lint-changed-agy.sh.  It applies ktlintFormat
+# to the changed and untracked *.kt / *.kts files and then runs ktlintCheck over them.  What the
+# formatter could not fix is handed back to the agent using the caller's protocol:
+#   - UMAMO_HOOK_FORMAT=claude (default): stderr + exit 2 to block; JSON systemMessage to notify.
+#   - UMAMO_HOOK_FORMAT=agy: JSON {"decision":"continue","reason":...} to block; {} to allow stop.
 #
 # It only ever blocks on real violations.  A missing tool, a Gradle failure, or a second report of the
-# very same violations lets the turn end and tells the user instead.  Set UMAMO_SKIP_LINT_HOOK=1 to turn
-# it off for a session.
+# very same violations lets the turn end.  Set UMAMO_SKIP_LINT_HOOK=1 to turn it off for a session.
 
-hook_input=$(cat)
+hook_format="${UMAMO_HOOK_FORMAT:-claude}"
 
-if [ -n "$UMAMO_SKIP_LINT_HOOK" ] || ! command -v jq > /dev/null || ! command -v git > /dev/null; then
+finish_clean() {
+	if [ "$hook_format" = "agy" ]; then
+		printf '{}\n'
+	fi
+
 	exit 0
+}
+
+tell_user() {
+	if [ "$hook_format" = "agy" ]; then
+		printf '{}\n'
+	elif command -v jq > /dev/null; then
+		jq -n --arg message "$1" '{systemMessage: $message}'
+	else
+		python3 -I -c 'import json, sys; print(json.dumps({"systemMessage": sys.argv[1]}))' "$1"
+	fi
+}
+
+block_turn() {
+	if [ "$hook_format" = "agy" ]; then
+		if command -v jq > /dev/null; then
+			jq -n --arg reason "$1" '{decision: "continue", reason: $reason}'
+		else
+			python3 -I -c 'import json, sys; print(json.dumps({"decision": "continue", "reason": sys.argv[1]}))' "$1"
+		fi
+
+		exit 0
+	else
+		printf '%s\n' "$1" >&2
+		exit 2
+	fi
+}
+
+if [ -n "$UMAMO_SKIP_LINT_HOOK" ] || ! command -v git > /dev/null; then
+	finish_clean
 fi
 
-project_directory="${CLAUDE_PROJECT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
-cd "$project_directory" || exit 0
+if ! command -v jq > /dev/null && ! command -v python3 > /dev/null; then
+	finish_clean
+fi
+
+project_directory="${UMAMO_PROJECT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
+cd "$project_directory" || finish_clean
 
 if [ ! -x ./gradlew ] || ! git rev-parse --is-inside-work-tree > /dev/null 2>&1; then
-	exit 0
+	finish_clean
 fi
-
-# Tells the user something without blocking the turn.
-#
-# $1: the message.
-tell_user() {
-	jq -n --arg message "$1" '{systemMessage: $message}'
-}
 
 # The Kotlin files that differ from HEAD or are new, and still exist.
 changed_files=()
@@ -42,7 +73,7 @@ done < <({
 } 2> /dev/null | sort -u)
 
 if [ ${#changed_files[@]} -eq 0 ]; then
-	exit 0
+	finish_clean
 fi
 
 # Prints a fingerprint of the changed files: their names and their contents.
@@ -56,7 +87,7 @@ fingerprint_of_changes() {
 # One state file per session: the outcome of the last run, the fingerprint it saw, and a hash of what
 # it reported.  It is what stops an unchanged tree from being linted again on every turn, and what
 # stops the same violations from blocking twice.
-session_id=$(printf '%s' "$hook_input" | jq -r '.session_id // "unknown"' 2> /dev/null | tr -cd 'A-Za-z0-9_-')
+session_id=$(printf '%s' "${UMAMO_SESSION_ID:-unknown}" | tr -cd 'A-Za-z0-9_-')
 state_file="${TMPDIR:-/tmp}/umamo-lint-hook-${session_id:-unknown}.state"
 last_outcome=""
 last_fingerprint=""
@@ -67,7 +98,7 @@ if [ -f "$state_file" ]; then
 fi
 
 if [ "$last_outcome" != "blocked" ] && [ "$last_fingerprint" = "$(fingerprint_of_changes)" ]; then
-	exit 0
+	finish_clean
 fi
 
 gradle_tasks=(ktlintFormat ktlintCheck)
@@ -128,9 +159,10 @@ if [ -z "$violations" ] && [ -z "$rule_set_failures" ] && [ -z "$compile_errors"
 
 	if [ -n "$formatted_note" ]; then
 		tell_user "The lint hook ran ktlintFormat over the changed Kotlin files and reformatted some of them."
+		exit 0
 	fi
 
-	exit 0
+	finish_clean
 fi
 
 report="$violations"
@@ -160,17 +192,18 @@ fi
 
 printf 'blocked %s %s\n' "$fingerprint_after" "$report_hash" > "$state_file"
 
-{
-	echo "ktlint still reports these in the Kotlin files changed in the working tree, after ktlintFormat fixed what it could:"
-	echo
-	echo "$report"
-	echo
+block_message="ktlint still reports these in the Kotlin files changed in the working tree, after ktlintFormat fixed what it could:
 
-	if [ -n "$formatted_note" ]; then
-		echo "$formatted_note"
-	fi
+$report
+"
 
-	echo "Fix them before finishing.  If one is not yours to fix, say so in your reply; the same report will not block a second time."
-} >&2
+if [ -n "$formatted_note" ]; then
+	block_message="${block_message}
+$formatted_note
+"
+fi
 
-exit 2
+block_message="${block_message}
+Fix them before finishing.  If one is not yours to fix, say so in your reply; the same report will not block a second time."
+
+block_turn "$block_message"
