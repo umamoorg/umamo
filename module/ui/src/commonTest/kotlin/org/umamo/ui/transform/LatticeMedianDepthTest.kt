@@ -116,8 +116,8 @@ class LatticeMedianDepthTest {
 	 * Sets one of the live strip record's float rows, as the strip does.
 	 *
 	 * @param EditorSession session The session.
-	 * @param String key The row.
-	 * @param Float value Its new value.
+	 * @param String        key     The row.
+	 * @param Float         value   Its new value.
 	 */
 	private fun adjustFloat(session: EditorSession, key: String, value: Float) {
 		val record = assertNotNull(session.adjustableOperation.value)

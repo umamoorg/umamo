@@ -122,9 +122,9 @@ class ParametersRepeatAccentTest {
 	/**
 	 * Asserts that [actual] is [expected] within [CHANNEL_TOLERANCE] on each channel.
 	 *
-	 * @param Color expected The color the control should draw.
-	 * @param Color actual The color sampled.
-	 * @param String what What was sampled, for the failure message.
+	 * @param Color  expected The color the control should draw.
+	 * @param Color  actual   The color sampled.
+	 * @param String what     What was sampled, for the failure message.
 	 */
 	private fun assertColorNear(expected: Color, actual: Color, what: String) {
 		val channels = listOf(expected.red to actual.red, expected.green to actual.green, expected.blue to actual.blue)

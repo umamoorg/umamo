@@ -122,9 +122,9 @@ internal class UvEditorViewState : PersistentSpaceState {
 /**
  * The UV editor's resolved page context: the shown page and its texel dimensions.
  *
- * @property Int? pageIndex The shown atlas page's index, or null for an untextured drawable or absent textures.
- * @property Int pageWidth The page width in texels (1 for the untextured fallback).
- * @property Int pageHeight The page height in texels (1 for the untextured fallback).
+ * @property Int? pageIndex  The shown atlas page's index, or null for an untextured drawable or absent textures.
+ * @property Int  pageWidth  The page width in texels (1 for the untextured fallback).
+ * @property Int  pageHeight The page height in texels (1 for the untextured fallback).
  */
 internal data class UvEditorPage(
 	val pageIndex: Int?,
@@ -142,10 +142,10 @@ internal data class UvEditorPage(
  * service's pageContentBounds dimensions (and the unit surface the renderer bounds the grid by), so
  * the wireframes, the gizmo chrome, and the GL page frame at the same camera align.
  *
- * @param PuppetModel model The session's committed model.
- * @param MeshSelection meshSelection The mesh-element selection (its active drawable wins).
- * @param Selection objectSelection The object selection (its active drawable is the second choice).
- * @param PuppetTextures? textures The decoded atlas pages, or null before textures load.
+ * @param PuppetModel        model            The session's committed model.
+ * @param MeshSelection      meshSelection    The mesh-element selection (its active drawable wins).
+ * @param Selection          objectSelection  The object selection (its active drawable is the second choice).
+ * @param PuppetTextures?    textures         The decoded atlas pages, or null before textures load.
  * @param UvTextureSelection textureSelection The area's texture selection (a valid pin wins the chain).
  * @return UvEditorPage? The resolved page context, or null with no meshed drawable to show.
  */
@@ -194,8 +194,8 @@ internal fun resolveUvEditorPage(
  * The UV editor's resolved source-layer context: which layer the space shows and its pixel size.
  *
  * @property String layerKey The shown layer's key in the document's source-art store.
- * @property Int width The layer image's width in pixels.
- * @property Int height The layer image's height in pixels.
+ * @property Int    width    The layer image's width in pixels.
+ * @property Int    height   The layer image's height in pixels.
  */
 internal data class UvEditorLayer(
 	val layerKey: String,
@@ -208,9 +208,9 @@ internal data class UvEditorLayer(
  * ([activeUvDrawable]).  With none the space falls back to its page view, so choosing the layer mode never
  * blanks the editor.
  *
- * @param PuppetModel model The session's committed model.
- * @param MeshSelection meshSelection The mesh-element selection (its active drawable wins).
- * @param Selection objectSelection The object selection (its active drawable is the second choice).
+ * @param PuppetModel   model           The session's committed model.
+ * @param MeshSelection meshSelection   The mesh-element selection (its active drawable wins).
+ * @param Selection     objectSelection The object selection (its active drawable is the second choice).
  * @return UvEditorLayer? The resolved layer context, or null with no layer to show.
  */
 internal fun resolveUvEditorLayer(
@@ -238,9 +238,9 @@ internal fun resolveUvEditorLayer(
  * The drawable the UV editor's view follows: the Edit-mode active mesh, else the object selection's
  * active drawable, else the first meshed drawable so the space is never blank.
  *
- * @param PuppetModel model The session's committed model.
- * @param MeshSelection meshSelection The mesh-element selection.
- * @param Selection objectSelection The object selection.
+ * @param PuppetModel   model           The session's committed model.
+ * @param MeshSelection meshSelection   The mesh-element selection.
+ * @param Selection     objectSelection The object selection.
  * @return Drawable? The followed drawable, or null when the model has no meshed drawable at all.
  */
 private fun activeUvDrawable(model: PuppetModel, meshSelection: MeshSelection, objectSelection: Selection): Drawable? {
@@ -256,10 +256,10 @@ private fun activeUvDrawable(model: PuppetModel, meshSelection: MeshSelection, o
  * The meshes drawn over a shown source layer, under the same Edit / Object rule the page view uses
  * ([shownSurfaceDrawables]).  Duplicated art shares a layer, so several drawables can draw over one image.
  *
- * @param PuppetModel model The session's committed model.
- * @param EditorMode mode The session mode selecting the Edit / Object candidate rule.
+ * @param PuppetModel   model         The session's committed model.
+ * @param EditorMode    mode          The session mode selecting the Edit / Object candidate rule.
  * @param MeshSelection meshSelection The mesh-element selection (Edit mode's candidate set).
- * @param String layerKey The shown layer.
+ * @param String        layerKey      The shown layer.
  * @return List<Drawable> The drawables whose mappings draw over the layer, in model order.
  */
 internal fun shownLayerDrawables(
@@ -280,8 +280,8 @@ internal fun shownLayerDrawables(
  * keeps it.
  *
  * @param List<Drawable> shownDrawables The drawables drawn over the shown surface.
- * @param PuppetModel    model The puppet, for the atlas the layer mapping derives from.
- * @param UvEditorLayer? layerView The shown layer, or null when a page is shown.
+ * @param PuppetModel    model          The puppet, for the atlas the layer mapping derives from.
+ * @param UvEditorLayer? layerView      The shown layer, or null when a page is shown.
  * @return Map<DrawableId, FloatArray> Each drawable's mapping in the shown surface's frame.
  */
 internal fun shownSurfaceUvs(
@@ -295,10 +295,10 @@ internal fun shownSurfaceUvs(
  * the EFFECTIVE page (what the area is actually showing, pin or follow) with wrap-around, so it always
  * lands on a real page, and FollowSelection clears the pin.
  *
- * @param UvPageKind kind The requested page operation.
- * @param UvTextureSelection currentSelection The area's stored texture selection.
- * @param Int? effectivePageIndex The shown page's index, or null for the untextured fallback.
- * @param Int pageCount The document's atlas page count.
+ * @param UvPageKind         kind               The requested page operation.
+ * @param UvTextureSelection currentSelection   The area's stored texture selection.
+ * @param Int?               effectivePageIndex The shown page's index, or null for the untextured fallback.
+ * @param Int                pageCount          The document's atlas page count.
  * @return UvTextureSelection The texture selection after the request.
  */
 internal fun uvPageSelectionAfter(
@@ -333,11 +333,11 @@ internal fun uvPageSelectionAfter(
  * The meshes drawn over the shown page, under the Edit / Object rule of [shownSurfaceDrawables], in model
  * (parts-tree) order.
  *
- * @param PuppetModel model The session's committed model.
- * @param EditorMode mode The session mode selecting the Edit / Object candidate rule.
- * @param MeshSelection meshSelection The mesh-element selection (Edit mode's candidate set).
- * @param PuppetTextures? textures The decoded atlas pages, or null before textures load.
- * @param Int? pageIndex The shown page's index (the page filter), or null for the untextured fallback.
+ * @param PuppetModel     model         The session's committed model.
+ * @param EditorMode      mode          The session mode selecting the Edit / Object candidate rule.
+ * @param MeshSelection   meshSelection The mesh-element selection (Edit mode's candidate set).
+ * @param PuppetTextures? textures      The decoded atlas pages, or null before textures load.
+ * @param Int?            pageIndex     The shown page's index (the page filter), or null for the untextured fallback.
  * @return List<Drawable> The drawables whose mappings draw over the page.
  */
 internal fun shownUvDrawables(
@@ -364,10 +364,10 @@ internal fun shownUvDrawables(
  * follows the Parts-panel eyeball cascade in Object mode, matching what the viewport can render and
  * therefore pick; a hidden island neither draws nor picks.
  *
- * @param PuppetModel model The session's committed model.
- * @param EditorMode mode The session mode selecting the Edit / Object candidate rule.
- * @param MeshSelection meshSelection The mesh-element selection (Edit mode's candidate set).
- * @param Function drawsOverSurface Whether a drawable's mapping addresses the shown surface.
+ * @param PuppetModel   model            The session's committed model.
+ * @param EditorMode    mode             The session mode selecting the Edit / Object candidate rule.
+ * @param MeshSelection meshSelection    The mesh-element selection (Edit mode's candidate set).
+ * @param Function      drawsOverSurface Whether a drawable's mapping addresses the shown surface.
  * @return List<Drawable> The drawables whose mappings draw over it, in model order.
  */
 internal fun shownSurfaceDrawables(
@@ -399,10 +399,10 @@ internal fun shownSurfaceDrawables(
  * view and the layer view alike, and every overlay downstream stay unaware of the difference.  This is
  * the one-shot form; an area keeps a [UvGizmoGeometryCache], which computes the same per mesh and keeps it.
  *
- * @param List<Drawable> shownDrawables The drawables drawn over the shown surface.
- * @param Map<DrawableId, FloatArray> uvsById Each drawable's mapping in the shown surface's frame.
- * @param Int displayWidth The shown surface's width in texels (the display mapping's scale).
- * @param Int displayHeight The shown surface's height in texels.
+ * @param List<Drawable>              shownDrawables The drawables drawn over the shown surface.
+ * @param Map<DrawableId, FloatArray> uvsById        Each drawable's mapping in the shown surface's frame.
+ * @param Int                         displayWidth   The shown surface's width in texels (the display mapping's scale).
+ * @param Int                         displayHeight  The shown surface's height in texels.
  * @return List<GizmoMeshGeometry> One geometry per drawable with a mapping.
  */
 internal fun uvGizmoGeometries(

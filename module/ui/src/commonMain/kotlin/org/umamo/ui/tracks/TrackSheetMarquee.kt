@@ -45,10 +45,10 @@ import org.umamo.ui.theme.selectionOverlayStyle
  * does, marching-ants guides through the pointer and a drawn crosshair standing in for the hidden OS
  * cursor, so the armed mode is visible on screen.
  *
- * @param Boolean armed Whether a marquee is awaiting its drag.
- * @param Function onSelect Receives the enclosed region and whether the gesture was additive (Shift).
+ * @param Boolean  armed     Whether a marquee is awaiting its drag.
+ * @param Function onSelect  Receives the enclosed region and whether the gesture was additive (Shift).
  * @param Function onDismiss Called when the gesture ends, landed or abandoned, so the caller can disarm.
- * @param Modifier modifier The layout modifier.
+ * @param Modifier modifier  The layout modifier.
  */
 @Composable
 fun TrackSheetMarqueeOverlay(
@@ -135,8 +135,8 @@ fun TrackSheetMarqueeOverlay(
  * The marquee's side of the box gesture: the band's two corners, held as snapshot state so the draw pass
  * follows the drag, and what a landed box and a disarm mean to the sheet's owner.
  *
- * @param Function onLand Receives the enclosed region, in window coordinates, and whether Shift added.
- * @param Function onDisarm Invoked as the gesture ends, landed or abandoned.
+ * @param Function onLand       Receives the enclosed region, in window coordinates, and whether Shift added.
+ * @param Function onDisarm     Invoked as the gesture ends, landed or abandoned.
  * @param Function windowOffset Reads the overlay's window origin, which the reported region is offset by.
  */
 private class TrackMarqueeBand(

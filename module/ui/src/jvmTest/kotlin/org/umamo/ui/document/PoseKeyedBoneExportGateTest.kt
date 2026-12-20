@@ -138,13 +138,13 @@ class PoseKeyedBoneExportGateTest {
 	 * Poses bone [boneId] at the session's pose with its head at ([headX], [headZ]), turned and scaled from where it is
 	 * drawn, and holds the pivot pending, as a finished Pose-mode gesture does.
 	 *
-	 * @param EditorSession session The session, in Pose mode.
-	 * @param DeformerId boneId The bone.
-	 * @param MeshOperatorKind kind The operator the step is named for.
-	 * @param Float headX The head's new world x.
-	 * @param Float headZ The head's new world z.
-	 * @param Float turnDegrees How far it turns, counter-clockwise as the viewport shows it.
-	 * @param Float scaleFactor What its scale is multiplied by.
+	 * @param EditorSession    session     The session, in Pose mode.
+	 * @param DeformerId       boneId      The bone.
+	 * @param MeshOperatorKind kind        The operator the step is named for.
+	 * @param Float            headX       The head's new world x.
+	 * @param Float            headZ       The head's new world z.
+	 * @param Float            turnDegrees How far it turns, counter-clockwise as the viewport shows it.
+	 * @param Float            scaleFactor What its scale is multiplied by.
 	 */
 	private fun pose(
 		session: EditorSession,
@@ -164,7 +164,7 @@ class PoseKeyedBoneExportGateTest {
 	 * tails, along either axis.
 	 *
 	 * @param BonePose expected The bone as it should be drawn.
-	 * @param BonePose actual The bone as it is drawn.
+	 * @param BonePose actual   The bone as it is drawn.
 	 * @return Float The distance in world px.
 	 */
 	private fun driftOf(expected: BonePose, actual: BonePose): Float =
@@ -179,11 +179,11 @@ class PoseKeyedBoneExportGateTest {
 	 * Asserts [reopened] draws each bone in [boneIds] where [after] does at every pose in [poses], and hides it at the
 	 * poses [after] hides it at.
 	 *
-	 * @param PuppetModel after The session's model.
-	 * @param PuppetModel reopened The reopened model.
-	 * @param List<DeformerId> boneIds The keyed bones.
-	 * @param List<Map<ParameterId, Float>> poses The poses to compare at.
-	 * @param String label What was reopened, for the failure message.
+	 * @param PuppetModel                   after    The session's model.
+	 * @param PuppetModel                   reopened The reopened model.
+	 * @param List<DeformerId>              boneIds  The keyed bones.
+	 * @param List<Map<ParameterId, Float>> poses    The poses to compare at.
+	 * @param String                        label    What was reopened, for the failure message.
 	 */
 	private fun assertSameBones(
 		after: PuppetModel,

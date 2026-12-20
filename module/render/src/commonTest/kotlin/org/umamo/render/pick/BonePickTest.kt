@@ -26,8 +26,8 @@ class BonePickTest {
 	/**
 	 * An upright bone of [length] with its head at ([headX], [headZ]), in world space.
 	 *
-	 * @param Float headX The head's x.
-	 * @param Float headZ The head's z.
+	 * @param Float headX  The head's x.
+	 * @param Float headZ  The head's z.
 	 * @param Float length The bone's length.
 	 * @return BonePoints The bone.
 	 */
@@ -46,8 +46,8 @@ class BonePickTest {
 	 * The deformers a pointer at a world point takes, at a 3 pixel reach.
 	 *
 	 * @param Map<DeformerId, DeformerShape> shapes The drawn shapes.
-	 * @param Float worldX The pointer's world x.
-	 * @param Float worldZ The pointer's world z.
+	 * @param Float                          worldX The pointer's world x.
+	 * @param Float                          worldZ The pointer's world z.
 	 * @return List<DeformerId> The hits, best first.
 	 */
 	private fun hitsAt(shapes: Map<DeformerId, DeformerShape>, worldX: Float, worldZ: Float): List<DeformerId> =

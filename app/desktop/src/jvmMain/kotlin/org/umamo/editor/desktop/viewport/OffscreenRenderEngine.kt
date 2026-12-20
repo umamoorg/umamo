@@ -71,12 +71,12 @@ private const val BUSY_MILLIS = 1L
  * from the UI thread.  What the UI thread calls is [start], [dispose], [requestSnapshot], and the
  * pure-CPU reads of [puppetRenderer].
  *
- * @param PuppetModel puppet The rig to render.
+ * @param PuppetModel    puppet   The rig to render.
  * @param PuppetTextures textures The atlas page(s) the renderer uploads at initGl: the same instance [inputs]
  *   was built over, so the applied binding it seeds tags the pages actually resident.
- * @property LiveParams liveParams The shared parameter hand-off (drives re-render on change).
- * @property ViewportAreaRegistry registry The area slots this engine renders and fits.
- * @property EngineRenderInputs inputs The render inputs the UI thread pushes, read each frame.
+ * @property LiveParams           liveParams The shared parameter hand-off (drives re-render on change).
+ * @property ViewportAreaRegistry registry   The area slots this engine renders and fits.
+ * @property EngineRenderInputs   inputs     The render inputs the UI thread pushes, read each frame.
  */
 internal class OffscreenRenderEngine(
 	puppet: PuppetModel,
@@ -412,12 +412,12 @@ internal class OffscreenRenderEngine(
 	 * resolve framebuffer, then kicks off an asynchronous read-back gated by a fence.  Marks the slot
 	 * in-flight; the result is posted later by [FrameReadbackQueue.collect].
 	 *
-	 * @param String areaId The area's id.
-	 * @param AreaSlot slot The area being rendered.
-	 * @param Int width The render width in pixels.
-	 * @param Int height The render height in pixels.
-	 * @param ViewportCamera camera The view to project through.
-	 * @param Int renderScale Framebuffer pixels per display pixel for THIS render: the settle scale for
+	 * @param String         areaId      The area's id.
+	 * @param AreaSlot       slot        The area being rendered.
+	 * @param Int            width       The render width in pixels.
+	 * @param Int            height      The render height in pixels.
+	 * @param ViewportCamera camera      The view to project through.
+	 * @param Int            renderScale Framebuffer pixels per display pixel for THIS render: the settle scale for
 	 *   a still frame, the interactive scale while the size is in motion.
 	 */
 	private fun issueRender(

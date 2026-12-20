@@ -22,8 +22,8 @@ class SkinBindingTest {
 	 * An influence over [vertices] with a rest position of (index, index) per member.
 	 *
 	 * @param DeformerId deformerId The deformer.
-	 * @param IntArray vertices The member vertices.
-	 * @param FloatArray weights One weight per member.
+	 * @param IntArray   vertices   The member vertices.
+	 * @param FloatArray weights    One weight per member.
 	 * @return SkinInfluence The influence.
 	 */
 	private fun influence(deformerId: DeformerId, vertices: IntArray, weights: FloatArray): SkinInfluence =
@@ -33,7 +33,7 @@ class SkinBindingTest {
 	 * A four-vertex drawable under [parent] with the given skin.
 	 *
 	 * @param SkinBinding? skin The skin.
-	 * @param DrawableId id The drawable's id.
+	 * @param DrawableId   id   The drawable's id.
 	 * @return Drawable The drawable.
 	 */
 	private fun drawable(skin: SkinBinding?, id: DrawableId = DrawableId("strip")): Drawable =

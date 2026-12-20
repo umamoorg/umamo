@@ -30,10 +30,10 @@ private const val GLYPH_FONT_SIZE = 96f
 /**
  * Where a glyph's ink lies within the box it was drawn in.
  *
- * @property Float boxWidth The box's width in px (the glyph's advance).
- * @property Float baseline The baseline's distance from the box's top, in px.
- * @property Int inkWidth The width of the ink's bounding box, in px.
- * @property Int inkHeight The height of the ink's bounding box, in px.
+ * @property Float boxWidth  The box's width in px (the glyph's advance).
+ * @property Float baseline  The baseline's distance from the box's top, in px.
+ * @property Int   inkWidth  The width of the ink's bounding box, in px.
+ * @property Int   inkHeight The height of the ink's bounding box, in px.
  * @property Float centroidX The ink's mean x, in px from the box's left.
  * @property Float centroidY The ink's mean y, in px from the box's top.
  */
@@ -63,7 +63,7 @@ class VerticalFormsFeatureTest {
 	 * Draws [glyph] black on white at [GLYPH_FONT_SIZE] in the CJK family vertical labels shape their upright
 	 * cells in, and measures its ink.
 	 *
-	 * @param String glyph The text to draw.
+	 * @param String  glyph               The text to draw.
 	 * @param String? fontFeatureSettings The OpenType features to shape it with, or null for none.
 	 * @return GlyphInk Where the ink lies.
 	 */

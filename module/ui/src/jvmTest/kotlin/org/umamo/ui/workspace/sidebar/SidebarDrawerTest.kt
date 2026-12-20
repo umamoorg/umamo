@@ -77,13 +77,13 @@ class SidebarDrawerTest {
 	/**
 	 * Mounts an open drawer at density 1 over a document, with Umamo's own tabs in [registry].
 	 *
-	 * @param SidebarRegistry registry The window's registry, the built-ins already in it.
-	 * @param SidebarState state The area's sidebar state.
-	 * @param EditorSession session The session to provide.
-	 * @param MutableState languageTag The UI language, which a case may switch.
-	 * @param Dp areaWidth The width of the area the drawer hugs the right edge of.
-	 * @param SurfaceLandings landings Where the surface beneath the drawer counts what reaches it.
-	 * @param Boolean passPointerThrough Whether the drawer lets the pointer through, as while a gesture owns it.
+	 * @param SidebarRegistry registry           The window's registry, the built-ins already in it.
+	 * @param SidebarState    state              The area's sidebar state.
+	 * @param EditorSession   session            The session to provide.
+	 * @param MutableState    languageTag        The UI language, which a case may switch.
+	 * @param Dp              areaWidth          The width of the area the drawer hugs the right edge of.
+	 * @param SurfaceLandings landings           Where the surface beneath the drawer counts what reaches it.
+	 * @param Boolean         passPointerThrough Whether the drawer lets the pointer through, as while a gesture owns it.
 	 */
 	@OptIn(ExperimentalTestApi::class)
 	private fun ComposeUiTest.mountDrawer(
@@ -164,7 +164,7 @@ class SidebarDrawerTest {
 	 * Registers a contributor's tab with one panel holding a single line of text.
 	 *
 	 * @param SidebarRegistry registry The registry.
-	 * @param UiText label The tab's label.
+	 * @param UiText          label    The tab's label.
 	 * @return Function Withdraws the tab and its panel.
 	 */
 	private fun registerBonesTab(registry: SidebarRegistry, label: UiText): () -> Unit {
@@ -296,8 +296,8 @@ class SidebarDrawerTest {
 	 * the press lands, level with the Transform card's header.  The grip starts at the stack's left edge, the
 	 * stack's width and the tab gap left of the rail.
 	 *
-	 * @param SidebarState state The sidebar's state, whose width places the stack.
-	 * @param List through The x offsets moved through, in order.
+	 * @param SidebarState state   The sidebar's state, whose width places the stack.
+	 * @param List         through The x offsets moved through, in order.
 	 */
 	@OptIn(ExperimentalTestApi::class)
 	private fun ComposeUiTest.dragGrip(state: SidebarState, through: List<Float>) {

@@ -25,11 +25,11 @@ class PartWorldBoundsTest {
 	/**
 	 * A rectangle drawable on the canvas, optionally hung from a deformer.
 	 *
-	 * @param String id The drawable's id.
-	 * @param Float left The left edge on the canvas.
-	 * @param Float top The top edge on the canvas.
-	 * @param Float right The right edge on the canvas.
-	 * @param Float bottom The bottom edge on the canvas.
+	 * @param String  id             The drawable's id.
+	 * @param Float   left           The left edge on the canvas.
+	 * @param Float   top            The top edge on the canvas.
+	 * @param Float   right          The right edge on the canvas.
+	 * @param Float   bottom         The bottom edge on the canvas.
 	 * @param String? parentDeformer The parent deformer's id, or null for a direct drawable.
 	 * @return Drawable The drawable.
 	 */
@@ -77,11 +77,11 @@ class PartWorldBoundsTest {
 	/**
 	 * Asserts [bounds] has the given center and extents.
 	 *
-	 * @param Float centerX The expected center x.
-	 * @param Float centerZ The expected center z (up).
-	 * @param Float width The expected x extent.
-	 * @param Float height The expected z extent.
-	 * @param MeshBounds? bounds The bounds to check.
+	 * @param Float       centerX The expected center x.
+	 * @param Float       centerZ The expected center z (up).
+	 * @param Float       width   The expected x extent.
+	 * @param Float       height  The expected z extent.
+	 * @param MeshBounds? bounds  The bounds to check.
 	 */
 	private fun assertBounds(centerX: Float, centerZ: Float, width: Float, height: Float, bounds: MeshBounds?) {
 		val found = assertNotNull(bounds)

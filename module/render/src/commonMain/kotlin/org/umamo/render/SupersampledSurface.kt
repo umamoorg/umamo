@@ -69,8 +69,8 @@ class SupersampledSurface(
 	 * growing a target only when a requested axis exceeds its capacity, and returns the draw target.
 	 * Always records the used size and scale; a smaller or equal request never reallocates.
 	 *
-	 * @param Int width  The display width in pixels.
-	 * @param Int height The display height in pixels.
+	 * @param Int width       The display width in pixels.
+	 * @param Int height      The display height in pixels.
 	 * @param Int activeScale The supersample factor for this render (defaults to the full [scale]).
 	 * @return RenderTarget The supersampled draw target.
 	 */

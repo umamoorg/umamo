@@ -16,9 +16,9 @@ import org.umamo.geometry.IntStack
 /**
  * Builds the Delaunay triangulation of a plan's points.
  *
- * @param DoubleArray                         points             The points, x0, y0, x1, y1, ...: the plan's points first, then room for any vertex appended later.
- * @param InsertionPlan                       plan               The aliasing and insertion order.
- * @param Int                                 vertexCapacity     The vertex slots to reserve: the plan's points plus any to be appended.
+ * @param DoubleArray                        points             The points, x0, y0, x1, y1, ...: the plan's points first, then room for any vertex appended later.
+ * @param InsertionPlan                      plan               The aliasing and insertion order.
+ * @param Int                                vertexCapacity     The vertex slots to reserve: the plan's points plus any to be appended.
  * @param ((HalfEdgeTriangulation) -> Unit)? afterEachInsertion Called after the first triangle and after every insertion (tests validate here).
  * @return HalfEdgeTriangulation? The triangulation, or null when fewer than three points are distinct or every point is collinear.
  */

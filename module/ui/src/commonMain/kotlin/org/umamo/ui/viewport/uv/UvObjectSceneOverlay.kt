@@ -58,8 +58,8 @@ internal fun pinnedTileIdsOf(model: PuppetModel): Set<AtlasTileId> = model.atlas
 /**
  * One Object-mode derive's output.
  *
- * @property DirectMeshOverlay? islands The islands overlay, or null when no island is shown.
- * @property PlacementPreview? placement The placement preview, or null for none.
+ * @property DirectMeshOverlay? islands   The islands overlay, or null when no island is shown.
+ * @property PlacementPreview?  placement The placement preview, or null for none.
  */
 internal class UvObjectScene(
 	val islands: DirectMeshOverlay?,
@@ -71,12 +71,12 @@ internal class UvObjectScene(
  * dot, never a fill; its outline shows it instead.  A collision's warning outline wins over a pin's, since a
  * warning is transient and a pin is state.
  *
- * @param DrawableId drawableId The island.
- * @param Set<DrawableId> selectedIds The selected drawables.
- * @param DrawableId? activeId The active drawable.
- * @param AtlasTileId? tileId The island's tile, or null.
+ * @param DrawableId       drawableId       The island.
+ * @param Set<DrawableId>  selectedIds      The selected drawables.
+ * @param DrawableId?      activeId         The active drawable.
+ * @param AtlasTileId?     tileId           The island's tile, or null.
  * @param Set<AtlasTileId> collidingTileIds Every tile in a live placement collision.
- * @param Set<AtlasTileId> pinnedTileIds The pinned tiles.
+ * @param Set<AtlasTileId> pinnedTileIds    The pinned tiles.
  * @return IslandStyle The style.
  */
 internal fun islandStyleOf(
@@ -112,8 +112,8 @@ internal class UvObjectOverlayProducer {
 	/**
 	 * One island's edge list as the overlay ships it.
 	 *
-	 * @property List<MeshElement.Edge> edges The edges it was built from (compared by identity).
-	 * @property IntArray endpoints Two endpoints per edge.
+	 * @property List<MeshElement.Edge> edges     The edges it was built from (compared by identity).
+	 * @property IntArray               endpoints Two endpoints per edge.
 	 */
 	private class Endpoints(
 		val edges: List<MeshElement.Edge>,
@@ -135,11 +135,11 @@ internal class UvObjectOverlayProducer {
 	 * The scene for one state.  The placement preview is drawn over a page only, and its ghost only while
 	 * the ghost's atlas is still the committed one.
 	 *
-	 * @param Selection selection The object selection.
-	 * @param UvShownScene scene What the area shows.
-	 * @param UvPlacementScene placement The placement gesture's share of the scene.
-	 * @param PuppetAtlas committedAtlas The session's committed atlas.
-	 * @param MeshOverlaySizes sizes The overlay sizes.
+	 * @param Selection        selection      The object selection.
+	 * @param UvShownScene     scene          What the area shows.
+	 * @param UvPlacementScene placement      The placement gesture's share of the scene.
+	 * @param PuppetAtlas      committedAtlas The session's committed atlas.
+	 * @param MeshOverlaySizes sizes          The overlay sizes.
 	 * @return UvObjectScene The islands and the preview.
 	 */
 	fun produce(selection: Selection, scene: UvShownScene, placement: UvPlacementScene, committedAtlas: PuppetAtlas, sizes: MeshOverlaySizes): UvObjectScene {
@@ -159,10 +159,10 @@ internal class UvObjectOverlayProducer {
 	 * The islands overlay: every shown island back to front by the rest front rank (ties keep the shown
 	 * order), each in its style, a moving island at its preview positions.
 	 *
-	 * @param Selection selection The object selection.
-	 * @param UvShownScene scene What the area shows.
-	 * @param PlacementDragView? drag The drag in flight, or null.
-	 * @param MeshOverlaySizes sizes The overlay sizes.
+	 * @param Selection          selection The object selection.
+	 * @param UvShownScene       scene     What the area shows.
+	 * @param PlacementDragView? drag      The drag in flight, or null.
+	 * @param MeshOverlaySizes   sizes     The overlay sizes.
 	 * @return DirectMeshOverlay? The overlay, or null when no island is shown.
 	 */
 	private fun islandsOf(selection: Selection, scene: UvShownScene, drag: PlacementDragView?, sizes: MeshOverlaySizes): DirectMeshOverlay? {
@@ -218,9 +218,9 @@ internal class UvObjectOverlayProducer {
 	 * then the ghost's crops at their committed placements; the previous instance while the drag, the ghost,
 	 * and the scene are the ones it was built from.
 	 *
-	 * @param UvShownScene scene What the area shows.
-	 * @param PlacementDragView? drag The drag in flight, or null.
-	 * @param PlacementGhost? ghost The ghost still standing, or null.
+	 * @param UvShownScene       scene What the area shows.
+	 * @param PlacementDragView? drag  The drag in flight, or null.
+	 * @param PlacementGhost?    ghost The ghost still standing, or null.
 	 * @return PlacementPreview? The preview, or null with neither a drag nor a ghost.
 	 */
 	private fun previewOf(scene: UvShownScene, drag: PlacementDragView?, ghost: PlacementGhost?): PlacementPreview? {
@@ -265,12 +265,12 @@ internal class UvObjectOverlayProducer {
 	/**
 	 * One crop's quad at [placement], sampling the tile's layer texture through the trim's place in it.
 	 *
-	 * @param PuppetModel model The model, for the tile's size.
-	 * @param AtlasTileId tileId The tile.
-	 * @param DecodedImage? crop The trim's pixels, or null.
-	 * @param LayerBounds trim The trim, raster-local.
-	 * @param AtlasPlacement placement Where the quad shows the tile.
-	 * @param Int pageHeight The page height, the display flip's line.
+	 * @param PuppetModel    model      The model, for the tile's size.
+	 * @param AtlasTileId    tileId     The tile.
+	 * @param DecodedImage?  crop       The trim's pixels, or null.
+	 * @param LayerBounds    trim       The trim, raster-local.
+	 * @param AtlasPlacement placement  Where the quad shows the tile.
+	 * @param Int            pageHeight The page height, the display flip's line.
 	 * @return PlacementCropQuad The quad.
 	 */
 	private fun cropQuadOf(
@@ -290,8 +290,8 @@ internal class UvObjectOverlayProducer {
 	/**
 	 * An island's edge list as endpoints, kept while its edge list is the one it was built from.
 	 *
-	 * @param DrawableId drawableId The island.
-	 * @param List<MeshElement.Edge> edges Its unique edges.
+	 * @param DrawableId             drawableId The island.
+	 * @param List<MeshElement.Edge> edges      Its unique edges.
 	 * @return IntArray Two endpoints per edge.
 	 */
 	private fun endpointsOf(drawableId: DrawableId, edges: List<MeshElement.Edge>): IntArray {
@@ -317,10 +317,10 @@ internal class UvObjectOverlayProducer {
 	 * An island's overlay entry, kept while its edge list, vertex count, and style are the ones it was built
 	 * with.
 	 *
-	 * @param DrawableId drawableId The island.
-	 * @param IntArray endpoints Its edge endpoints.
-	 * @param Int vertexCount Its vertex count.
-	 * @param IslandStyle style Its style.
+	 * @param DrawableId  drawableId  The island.
+	 * @param IntArray    endpoints   Its edge endpoints.
+	 * @param Int         vertexCount Its vertex count.
+	 * @param IslandStyle style       Its style.
 	 * @return MeshOverlayMesh The entry.
 	 */
 	private fun meshOf(drawableId: DrawableId, endpoints: IntArray, vertexCount: Int, style: IslandStyle): MeshOverlayMesh {
@@ -339,10 +339,10 @@ internal class UvObjectOverlayProducer {
 	/**
 	 * Whether the previous islands value shows exactly these entries over exactly these arrays, in order.
 	 *
-	 * @param DirectMeshOverlay previous The previous value.
-	 * @param List<MeshOverlayMesh> meshes This derive's entries, in order.
+	 * @param DirectMeshOverlay             previous         The previous value.
+	 * @param List<MeshOverlayMesh>         meshes           This derive's entries, in order.
 	 * @param Map<ElementOwner, FloatArray> positionsByOwner This derive's positions.
-	 * @param Map<ElementOwner, IntArray> indicesByOwner This derive's indices.
+	 * @param Map<ElementOwner, IntArray>   indicesByOwner   This derive's indices.
 	 * @return Boolean True when every part is the same instance.
 	 */
 	private fun sameIslands(

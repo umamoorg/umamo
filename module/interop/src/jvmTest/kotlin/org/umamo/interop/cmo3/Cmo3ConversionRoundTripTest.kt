@@ -95,9 +95,9 @@ class Cmo3ConversionRoundTripTest {
 	/**
 	 * Converts one corpus moc and validates the self round trip.
 	 *
-	 * @param File mocFile The .moc3 file (sidecars beside it).
-	 * @param FidelityLedger ledger The loop's divergences, sorted against the known losses.
-	 * @param ArrayList failures The shared violation collector.
+	 * @param File           mocFile  The .moc3 file (sidecars beside it).
+	 * @param FidelityLedger ledger   The loop's divergences, sorted against the known losses.
+	 * @param ArrayList      failures The shared violation collector.
 	 * @return Boolean Whether the model was converted, which it is not when its atlas pages are absent.
 	 */
 	private fun roundTripOne(mocFile: File, ledger: FidelityLedger, failures: ArrayList<String>): Boolean {
@@ -360,9 +360,9 @@ class Cmo3ConversionRoundTripTest {
 	 * inverse that maps its mesh onto its source layer.  Nothing in the model diff sees that - the
 	 * uvs themselves round-trip fine - so it needs its own check.
 	 *
-	 * @param String      label      The corpus model name, for failure text.
-	 * @param CModelSource source    The re-read model root.
-	 * @param ArrayList    failures  The shared violation collector.
+	 * @param String       label    The corpus model name, for failure text.
+	 * @param CModelSource source   The re-read model root.
+	 * @param ArrayList    failures The shared violation collector.
 	 */
 	private fun checkDrawablesSampleTheAtlasPages(label: String, source: CModelSource, failures: ArrayList<String>) {
 		// CMO3: CTextureManager field _textureAtlases -> CTextureAtlas field cachedAtlasImage.
@@ -407,8 +407,8 @@ class Cmo3ConversionRoundTripTest {
 	 * re-imported deltas shift by exactly the base difference.  The blended geometry - base plus delta
 	 * - is the semantic invariant (grids sum to one, so the base cancels out of every rendered pose).
 	 *
-	 * @param PuppetModel source     The conversion source.
-	 * @param PuppetModel reimported The re-imported model.
+	 * @param PuppetModel source        The conversion source.
+	 * @param PuppetModel reimported    The re-imported model.
 	 * @param String      drawableIdRaw The drawable to compare.
 	 * @return Float The maximum absolute component difference (0 when either grid is absent).
 	 */

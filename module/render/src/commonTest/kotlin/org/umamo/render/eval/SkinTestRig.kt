@@ -39,7 +39,7 @@ internal val SKIN_RIG_ELBOW_RESTS = floatArrayOf(10f, 30f, 20f, 30f, 10f, 10f, 2
  * The bone rig with [SKIN_RIG_ELBOW] added and the given drawables and glues in it.
  *
  * @param List<Drawable> drawables The drawables.
- * @param List<Glue> glues The glues.
+ * @param List<Glue>     glues     The glues.
  * @return PuppetModel The rig.
  */
 internal fun skinRigModel(drawables: List<Drawable>, glues: List<Glue> = emptyList()): PuppetModel {
@@ -73,11 +73,11 @@ internal fun skinRigModel(drawables: List<Drawable>, glues: List<Glue> = emptyLi
 /**
  * A two-triangle quad of the rig, its four vertices resting at [localPositions] in its parent's space.
  *
- * @param DrawableId id The drawable's id.
- * @param DeformerId? parent The parent deformer, or null at the root.
- * @param FloatArray localPositions The four rest positions in the parent's space.
- * @param KeyformGrid<MeshDeltaForm>? grid The drawable's own keyforms.
- * @param SkinBinding? skin The drawable's skin.
+ * @param DrawableId                  id             The drawable's id.
+ * @param DeformerId?                 parent         The parent deformer, or null at the root.
+ * @param FloatArray                  localPositions The four rest positions in the parent's space.
+ * @param KeyformGrid<MeshDeltaForm>? grid           The drawable's own keyforms.
+ * @param SkinBinding?                skin           The drawable's skin.
  * @return Drawable The drawable.
  */
 internal fun skinRigDrawable(

@@ -24,10 +24,10 @@ internal val PNG_SIGNATURE: ByteArray =
  * file bytes.  The data stays in place rather than being copied out, because the IDAT chunks of a
  * large atlas page hold hundreds of megabytes that the decoder only needs to stream through once.
  *
- * @param String type          The chunk type.
+ * @param String    type       The chunk type.
  * @param ByteArray fileBytes  The complete `.png` file the chunk was read from.
- * @param Int dataOffset       Offset of the chunk's first data byte in [fileBytes].
- * @param Int dataLength       The chunk's data byte count.
+ * @param Int       dataOffset Offset of the chunk's first data byte in [fileBytes].
+ * @param Int       dataLength The chunk's data byte count.
  */
 internal class PngChunk(val type: String, val fileBytes: ByteArray, val dataOffset: Int, val dataLength: Int) {
 	/**
@@ -97,7 +97,7 @@ internal fun pngDimensionsOf(bytes: ByteArray): Pair<Int, Int>? {
  * Reads an unsigned big-endian 32-bit integer as a Long (PNG stores lengths and CRCs this way).
  *
  * @param ByteArray bytes The buffer.
- * @param Int at          Offset of the most-significant byte.
+ * @param Int       at    Offset of the most-significant byte.
  * @return Long The value in 0..4294967295.
  */
 internal fun readU32BE(bytes: ByteArray, at: Int): Long =
@@ -167,8 +167,8 @@ internal fun crc32Of(type: ByteArray, data: ByteArray): Long {
  * PNG's multi-byte fields are all big-endian, which is Buffer.writeInt's native order — hence no
  * byte-order helper here.
  *
- * @param Buffer out     The destination buffer.
- * @param String type    The 4-character chunk type (ASCII).
+ * @param Buffer    out  The destination buffer.
+ * @param String    type The 4-character chunk type (ASCII).
  * @param ByteArray data The chunk data (may be empty, e.g. IEND).
  */
 internal fun writeChunk(out: Buffer, type: String, data: ByteArray) {
@@ -199,8 +199,8 @@ internal class IdatSource(private val idatChunks: List<PngChunk>) : Source {
 	 * Appends up to [byteCount] of the next stream bytes to [sink], never crossing into the next
 	 * chunk in one call.
 	 *
-	 * @param Buffer sink    The buffer to append to.
-	 * @param Long byteCount The most bytes to deliver.
+	 * @param Buffer sink      The buffer to append to.
+	 * @param Long   byteCount The most bytes to deliver.
 	 * @return Long The bytes delivered, or -1 once every chunk has been read.
 	 */
 	override fun read(sink: Buffer, byteCount: Long): Long {

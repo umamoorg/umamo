@@ -14,9 +14,9 @@ import org.umamo.ui.viewport.gizmo.worldToScreen
  * Only the candidates freeze at latch - the best edge is re-picked from the live pointer every move,
  * so the slide follows the pointer across the vertex's fan instead of locking to the first edge.
  *
- * @property ElementOwner owner The mesh or lattice the active vertex lives in.
- * @property Int activeVertex The sliding vertex's index.
- * @property IntArray neighborIndices The active vertex's incident neighbors (the edge candidates): on a lattice, the
+ * @property ElementOwner owner           The mesh or lattice the active vertex lives in.
+ * @property Int          activeVertex    The sliding vertex's index.
+ * @property IntArray     neighborIndices The active vertex's incident neighbors (the edge candidates): on a lattice, the
  *   points along its grid lines.
  */
 internal class SlideContext(
@@ -30,7 +30,7 @@ internal class SlideContext(
  * needs an active VERTEX with at least one incident neighbor, so an active edge or face, no active
  * element, or an isolated vertex has none.
  *
- * @param MeshSelection selection The mesh selection the slide latched over.
+ * @param MeshSelection           selection  The mesh selection the slide latched over.
  * @param List<EditOwnerGeometry> geometries The session owners' live geometry.
  * @return SlideContext? The candidates, or null when there is nothing to slide.
  */
@@ -52,9 +52,9 @@ internal fun slideContextFor(selection: MeshSelection, geometries: List<EditOwne
  * (virtual) pointer on screen, and the factor the pointer projects to along it.  Re-picked every frame,
  * so the slide hops between the active vertex's edges as the pointer travels.
  *
- * @param SlideContext context The slide's frozen candidates.
- * @param FloatArray originalWorld The captured world positions of the sliding vertex's mesh or lattice.
- * @param TransformGestureFrame frame The pointer frame (its current pointer, camera, and size).
+ * @param SlideContext          context       The slide's frozen candidates.
+ * @param FloatArray            originalWorld The captured world positions of the sliding vertex's mesh or lattice.
+ * @param TransformGestureFrame frame         The pointer frame (its current pointer, camera, and size).
  * @return SlideLanding? The landing, or null when the context has no candidate.
  */
 internal fun slideLandingToward(context: SlideContext, originalWorld: FloatArray, frame: TransformGestureFrame): SlideLanding? {

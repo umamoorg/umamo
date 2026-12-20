@@ -37,7 +37,7 @@ import org.umamo.ui.resources.settings_section_updates
  * Every collapsible card and sub-panel the preferences pages draw.  The [id] is what the fold state persists, so it
  * never changes once shipped; a renamed card keeps its id.
  *
- * @property String id The stable id written to [PreferencesSettings.COLLAPSED_SECTIONS_KEY].
+ * @property String         id    The stable id written to [PreferencesSettings.COLLAPSED_SECTIONS_KEY].
  * @property StringResource title The card's heading.
  */
 internal enum class PreferencesSection(val id: String, val title: StringResource) {
@@ -159,8 +159,8 @@ internal fun collapsedSectionIdsOf(settings: Settings): Set<String> {
 /**
  * The folded ids after a click on [sectionId]'s header: removed when it was folded, added when it was open.
  *
- * @param Set collapsedIds The folded ids before the click.
- * @param String sectionId The id of the clicked card or sub-panel.
+ * @param Set    collapsedIds The folded ids before the click.
+ * @param String sectionId    The id of the clicked card or sub-panel.
  * @return Set The folded ids after it.
  */
 internal fun toggledSectionIds(collapsedIds: Set<String>, sectionId: String): Set<String> =

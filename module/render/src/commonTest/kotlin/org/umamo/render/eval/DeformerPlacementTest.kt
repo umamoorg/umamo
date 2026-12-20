@@ -31,10 +31,10 @@ class DeformerPlacementTest {
 	/**
 	 * A 1 x 1 warp keyed once, at 0 on [keyedOn].
 	 *
-	 * @param String id The deformer's id.
-	 * @param String? parent The parent deformer's id, or null at the root.
-	 * @param FloatArray controlPoints The lattice's four points, row by row, in the parent's space.
-	 * @param ParameterId keyedOn The parameter its one key sits on.
+	 * @param String      id            The deformer's id.
+	 * @param String?     parent        The parent deformer's id, or null at the root.
+	 * @param FloatArray  controlPoints The lattice's four points, row by row, in the parent's space.
+	 * @param ParameterId keyedOn       The parameter its one key sits on.
 	 * @return Deformer.Warp The warp.
 	 */
 	private fun warp(id: String, parent: String?, controlPoints: FloatArray, keyedOn: ParameterId = parameterA): Deformer.Warp {
@@ -46,11 +46,11 @@ class DeformerPlacementTest {
 	/**
 	 * A rotation keyed on A at 0 and 1, its pivot fixed and its angle and scale moving between the keys.
 	 *
-	 * @param String id The deformer's id.
-	 * @param String? parent The parent deformer's id, or null at the root.
-	 * @param Float baseAngle The base angle in degrees.
-	 * @param Float originX The pivot's x in the parent's space.
-	 * @param Float originY The pivot's y in the parent's space.
+	 * @param String  id        The deformer's id.
+	 * @param String? parent    The parent deformer's id, or null at the root.
+	 * @param Float   baseAngle The base angle in degrees.
+	 * @param Float   originX   The pivot's x in the parent's space.
+	 * @param Float   originY   The pivot's y in the parent's space.
 	 * @return Deformer.Rotation The rotation: angle 0 and scale 1 at A = 0, angle 20 and scale 3 at A = 1.
 	 */
 	private fun rotation(id: String, parent: String?, baseAngle: Float, originX: Float, originY: Float): Deformer.Rotation {

@@ -706,9 +706,9 @@ internal class HalfEdgeTriangulation(private val coordinates: DoubleArray, point
 	/**
 	 * Sets one half-edge's attributes.
 	 *
-	 * @param Int     halfEdge       The half-edge.
-	 * @param Boolean isConstrained  The constraint flag.
-	 * @param Int     ringCrossings  The boundary count.
+	 * @param Int     halfEdge      The half-edge.
+	 * @param Boolean isConstrained The constraint flag.
+	 * @param Int     ringCrossings The boundary count.
 	 */
 	private fun setAttributes(halfEdge: Int, isConstrained: Boolean, ringCrossings: Int) {
 		constrained[halfEdge] = isConstrained

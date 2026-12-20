@@ -91,7 +91,7 @@ class ObjectDeleteTest {
 	 * The rig with two more warps, one inside the other and neither a rectangle, under [under], and art in the inner
 	 * one.
 	 *
-	 * @param DeformerId? under The parent of the outer warp, or null for the root.
+	 * @param DeformerId?    under The parent of the outer warp, or null for the root.
 	 * @param List<Deformer> ahead Deformers to list before the two.
 	 * @return PuppetModel The model.
 	 */

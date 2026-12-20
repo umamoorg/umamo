@@ -12,9 +12,9 @@ import org.umamo.runtime.model.drawablesByPartSubtree
  * chains over them bake once for the part rather than once per drawable.  A drawable a running Object-mode gesture
  * moves is taken where the gesture has it ([ShownPlacement.drawableWorld]).
  *
- * @param PuppetModel model The document model.
- * @param ShownPlacement shown Where the rig is shown.
- * @param PartId partId The part to measure.
+ * @param PuppetModel    model  The document model.
+ * @param ShownPlacement shown  Where the rig is shown.
+ * @param PartId         partId The part to measure.
  * @return MeshBounds? The bounds (x across, y up, the panel's Z), or null when nothing the part holds is
  *   on screen: it is empty, or every drawable in it is mesh-less or under a hidden ancestor.
  */

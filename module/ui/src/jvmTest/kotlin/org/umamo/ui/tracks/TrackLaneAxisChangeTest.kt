@@ -62,8 +62,8 @@ class TrackLaneAxisChangeTest {
 	/**
 	 * The point on the Opacity row (marks at -30, 0, and 30) where [axis] draws [value].
 	 *
-	 * @param TrackAxis axis The axis the lane is drawn over.
-	 * @param Float value The domain value.
+	 * @param TrackAxis axis  The axis the lane is drawn over.
+	 * @param Float     value The domain value.
 	 * @return Offset The point in sheet pixels.
 	 */
 	private fun opacityAt(axis: TrackAxis, value: Float): Offset = Offset(laneXOf(axis, value), rowCenterY(1))
@@ -73,9 +73,9 @@ class TrackLaneAxisChangeTest {
 	 * moves through [after], and releases.
 	 *
 	 * @param Record record The record whose axis changes.
-	 * @param Offset from Where the press lands.
-	 * @param List before The points the pointer moves through before the change.
-	 * @param List after The points it moves through after it.
+	 * @param Offset from   Where the press lands.
+	 * @param List   before The points the pointer moves through before the change.
+	 * @param List   after  The points it moves through after it.
 	 */
 	private fun ComposeUiTest.changeAxisMidGesture(record: Record, from: Offset, before: List<Offset>, after: List<Offset>) {
 		onNodeWithTag(SHEET_TAG).performMouseInput {

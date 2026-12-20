@@ -19,8 +19,8 @@ import org.umamo.runtime.model.PuppetModel
 /**
  * One mesh's vertex ids.
  *
- * @property IntArray uids The id of each of the mesh's vertices.
- * @property Int nextUid The id counter the mesh carries, which every mesh of its chain carries too.
+ * @property IntArray uids    The id of each of the mesh's vertices.
+ * @property Int      nextUid The id counter the mesh carries, which every mesh of its chain carries too.
  */
 internal class Cmo3VertexIdTable(val uids: IntArray, val nextUid: Int)
 
@@ -32,7 +32,7 @@ internal class Cmo3VertexIdTable(val uids: IntArray, val nextUid: Int)
  * vertices, and then every mesh of it has to carry the new numbers, the ones nothing else changed included.
  *
  * @property Map<DrawableId, Cmo3VertexIdTable> tableByDrawable The table of each chain mesh, by its drawable.
- * @property Set<DrawableId> renumbered The meshes of chains numbered anew.
+ * @property Set<DrawableId>                    renumbered      The meshes of chains numbered anew.
  */
 internal class Cmo3ChainVertexIds(private val tableByDrawable: Map<DrawableId, Cmo3VertexIdTable>, val renumbered: Set<DrawableId>) {
 	/**
@@ -50,11 +50,11 @@ internal class Cmo3ChainVertexIds(private val tableByDrawable: Map<DrawableId, C
 		/**
 		 * Works out every lowered chain's vertex ids, reading the file's own from the graph before a pass writes to it.
 		 *
-		 * @param Cmo3GraphIndex index The graph as read.
-		 * @param PuppetModel session The session's model, its skins not yet lowered.
-		 * @param PuppetModel? lifted The file's puppet with its chains merged, or null when it was not read that way.
+		 * @param Cmo3GraphIndex    index        The graph as read.
+		 * @param PuppetModel       session      The session's model, its skins not yet lowered.
+		 * @param PuppetModel?      lifted       The file's puppet with its chains merged, or null when it was not read that way.
 		 * @param List<LiftedChain> liftedChains The record of each chain the file's import merged.
-		 * @param LoweredSkins lowered The session's skins as they are written.
+		 * @param LoweredSkins      lowered      The session's skins as they are written.
 		 * @return Cmo3ChainVertexIds The tables.
 		 */
 		fun of(index: Cmo3GraphIndex, session: PuppetModel, lifted: PuppetModel?, liftedChains: List<LiftedChain>, lowered: LoweredSkins): Cmo3ChainVertexIds {
@@ -104,9 +104,9 @@ internal class Cmo3ChainVertexIds(private val tableByDrawable: Map<DrawableId, C
 		/**
 		 * The id the file gives each vertex of a chain's merged mesh, gathered from its segments.
 		 *
-		 * @param Cmo3GraphIndex index The graph as read.
-		 * @param LiftedChain record The chain as the file's import merged it.
-		 * @param Int vertexCount The merged mesh's vertex count.
+		 * @param Cmo3GraphIndex index       The graph as read.
+		 * @param LiftedChain    record      The chain as the file's import merged it.
+		 * @param Int            vertexCount The merged mesh's vertex count.
 		 * @return Cmo3VertexIdTable? The table, or null when a segment's own table is missing or does not fit.
 		 */
 		private fun storedTableOf(index: Cmo3GraphIndex, record: LiftedChain, vertexCount: Int): Cmo3VertexIdTable? {

@@ -43,7 +43,7 @@ internal fun pointExtentOf(points: FloatArray): PointExtent? {
  * sweep a framing box is measured by, whatever the points belong to.
  *
  * @param Map<Key, FloatArray> pointsByKey Interleaved (x, y) points per object.
- * @param Set<Key> keys The objects to measure.
+ * @param Set<Key>             keys        The objects to measure.
  * @return PointExtent? The box, or null when no listed object has a whole point.
  */
 internal fun <Key> listedPointsExtent(pointsByKey: Map<Key, FloatArray>, keys: Set<Key>): PointExtent? {

@@ -30,10 +30,10 @@ class PuppetModelQueriesTest {
 	/**
 	 * A minimal drawable for query tests.
 	 *
-	 * @param DrawableId id The drawable's id.
-	 * @param DrawableMesh? mesh Its mesh, or null for a geometry-less drawable.
-	 * @param Boolean isVisible Its own eyeball flag.
-	 * @param DrawableId? textureSource Its texture source when it is a duplicate.
+	 * @param DrawableId    id            The drawable's id.
+	 * @param DrawableMesh? mesh          Its mesh, or null for a geometry-less drawable.
+	 * @param Boolean       isVisible     Its own eyeball flag.
+	 * @param DrawableId?   textureSource Its texture source when it is a duplicate.
 	 * @return Drawable The drawable.
 	 */
 	private fun drawable(id: DrawableId, mesh: DrawableMesh?, isVisible: Boolean = true, textureSource: DrawableId? = null): Drawable =

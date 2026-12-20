@@ -65,7 +65,7 @@ class DrawableWorldTransformTest {
 	/**
 	 * The one-drawable model every test measures.
 	 *
-	 * @param Float canvasSize The square canvas's side, with the world origin at its center; 0 leaves both at
+	 * @param Float canvasSize  The square canvas's side, with the world origin at its center; 0 leaves both at
 	 * their (0, 0) defaults, where world and origin-relative readings coincide.
 	 * @param Float posedShiftX How far right of rest the square sits at the parameter's maximum, so a posed rig
 	 * can show a shape the rest pose does not.
@@ -109,7 +109,7 @@ class DrawableWorldTransformTest {
 	 * A copy of [deltas] with every x component moved right by [shiftX].
 	 *
 	 * @param FloatArray deltas The interleaved (x, y) deltas.
-	 * @param Float shiftX How far right to move them.
+	 * @param Float      shiftX How far right to move them.
 	 * @return FloatArray The shifted copy.
 	 */
 	private fun shiftedX(deltas: FloatArray, shiftX: Float): FloatArray =
@@ -131,7 +131,7 @@ class DrawableWorldTransformTest {
 	 * Asserts [actual]'s drawable carries exactly [expected]'s rest arrays.
 	 *
 	 * @param PuppetModel expected The model whose mesh is expected.
-	 * @param PuppetModel actual The model to check.
+	 * @param PuppetModel actual   The model to check.
 	 */
 	private fun assertSameRest(expected: PuppetModel, actual: PuppetModel) {
 		val expectedMesh = expected.drawables.single().mesh!!

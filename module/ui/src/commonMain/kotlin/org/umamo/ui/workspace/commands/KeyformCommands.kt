@@ -70,13 +70,13 @@ private const val KEYFORM_NUDGE_FRACTION = 0.01f
  * and closing either area would unregister the shared ids out from under the survivor.  The acting sheet
  * resolves through [keyformSheets] at dispatch time.
  *
- * @param EditorSession? editorSession The open document's session, or null (every command then no-ops).
- * @param Function hoveredKeyable Resolves the hovered keyable property (a sheet lane or a Properties row)
+ * @param EditorSession?      editorSession  The open document's session, or null (every command then no-ops).
+ * @param Function            hoveredKeyable Resolves the hovered keyable property (a sheet lane or a Properties row)
  *   at dispatch time; null when the pointer is over nothing keyable.
- * @param CommandRouting routing Resolves which area the pointer means, naming the acting sheet when the
+ * @param CommandRouting      routing        Resolves which area the pointer means, naming the acting sheet when the
  *   last-touched surface is one, and the 2D viewport whose Pose-mode lattices insert / delete key.
- * @param KeyformSheetViews keyformSheets The shell's open-sheet registry the sheet commands act through.
- * @param SessionAvailability availability The shared document-scoped availability tiers.
+ * @param KeyformSheetViews   keyformSheets  The shell's open-sheet registry the sheet commands act through.
+ * @param SessionAvailability availability   The shared document-scoped availability tiers.
  * @return List<Command> The commands to register.
  */
 internal fun keyformCommands(
@@ -99,12 +99,12 @@ internal fun keyformCommands(
 	 * One choice of the key-type pie: keys the posed deformers' tracks of [kind] at the pose, then closes the pie, so
 	 * a pick from the pie, its digit, the palette, or the viewport's context menu all key alike.
 	 *
-	 * @param String id The command id.
-	 * @param StringResource title The palette title.
-	 * @param StringResource label The choice's label among the key types, where the heading already says Insert Key.
-	 * @param PoseKeyKind kind Which of each posed deformer's tracks to key.
+	 * @param String              id        The command id.
+	 * @param StringResource      title     The palette title.
+	 * @param StringResource      label     The choice's label among the key types, where the heading already says Insert Key.
+	 * @param PoseKeyKind         kind      Which of each posed deformer's tracks to key.
 	 * @param CommandAvailability available When the choice applies.
-	 * @param UmamoIcon? icon The command's glyph.
+	 * @param UmamoIcon?          icon      The command's glyph.
 	 * @return Command The command.
 	 */
 	fun poseKeyCommand(
@@ -270,11 +270,11 @@ internal fun keyformCommands(
  * viewport, the session's posed warps' lattices and held values ([posedKeyTracks]) when Pose mode has them; otherwise
  * the hovered keyable ([aimedKeyable]), refusing with a notice when there is none.
  *
- * @param EditorSession session The session.
- * @param CommandRouting routing Resolves the hovered surface.
- * @param Function hoveredKeyable The hovered keyable, or null.
- * @param Function onPosed Acts on the posed lattice tracks.
- * @param Function onHovered Acts on the hovered keyable.
+ * @param EditorSession  session        The session.
+ * @param CommandRouting routing        Resolves the hovered surface.
+ * @param Function       hoveredKeyable The hovered keyable, or null.
+ * @param Function       onPosed        Acts on the posed lattice tracks.
+ * @param Function       onHovered      Acts on the hovered keyable.
  */
 private fun keyAtPointer(
 	session: EditorSession,
@@ -299,7 +299,7 @@ private fun keyAtPointer(
  * about the rig - the authoring ops take a track and so can never be in this state.
  *
  * @param EditorSession session The session that shows the notice.
- * @param KeyformHover? hover What the pointer is over, or null.
+ * @param KeyformHover? hover   What the pointer is over, or null.
  * @return KeyformHover? The hover to act on, or null when there is none.
  */
 private fun aimedKeyable(session: EditorSession, hover: KeyformHover?): KeyformHover? {

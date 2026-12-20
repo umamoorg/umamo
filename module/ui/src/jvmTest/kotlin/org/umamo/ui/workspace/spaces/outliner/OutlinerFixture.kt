@@ -147,10 +147,10 @@ internal fun outlinerFixtureModel(): PuppetModel =
 /**
  * A drawable with no mesh and no keys: the outliner reads only its name and its two flags.
  *
- * @param DrawableId id The drawable's id.
- * @param String name Its display name.
- * @param Boolean visible Whether its own eyeball is on.
- * @param Boolean selectable Whether it can be picked in the viewport.
+ * @param DrawableId id         The drawable's id.
+ * @param String     name       Its display name.
+ * @param Boolean    visible    Whether its own eyeball is on.
+ * @param Boolean    selectable Whether it can be picked in the viewport.
  * @return Drawable The drawable.
  */
 private fun fixtureDrawable(id: DrawableId, name: String, visible: Boolean = true, selectable: Boolean = true): Drawable =
@@ -169,9 +169,9 @@ private fun fixtureDrawable(id: DrawableId, name: String, visible: Boolean = tru
 /**
  * Mounts the panel and the outliner over the outliner rig.
  *
- * @param PuppetModel model The rig the session opens on.
+ * @param PuppetModel                model      The rig the session opens on.
  * @param DrawableThumbnailProvider? thumbnails The art the outliner previews, or null for no previews.
- * @param Dp height The outliner's height; a short one makes its list scroll.
+ * @param Dp                         height     The outliner's height; a short one makes its list scroll.
  * @return ParametersPanelHarness The mounted harness.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -195,7 +195,7 @@ internal val ParametersPanelHarness.outlinerViewState: OutlinerViewState
  * A part of the session's current model.
  *
  * @param ParametersPanelHarness harness The mounted harness.
- * @param PartId id The part.
+ * @param PartId                 id      The part.
  * @return Part The part as the model holds it now.
  */
 internal fun partOf(harness: ParametersPanelHarness, id: PartId): Part = harness.session.model.value.parts.first { part -> part.id == id }
@@ -204,7 +204,7 @@ internal fun partOf(harness: ParametersPanelHarness, id: PartId): Part = harness
  * A drawable of the session's current model.
  *
  * @param ParametersPanelHarness harness The mounted harness.
- * @param DrawableId id The drawable.
+ * @param DrawableId             id      The drawable.
  * @return Drawable The drawable as the model holds it now.
  */
 internal fun drawableOf(harness: ParametersPanelHarness, id: DrawableId): Drawable =
@@ -214,7 +214,7 @@ internal fun drawableOf(harness: ParametersPanelHarness, id: DrawableId): Drawab
  * A deformer of the session's current model.
  *
  * @param ParametersPanelHarness harness The mounted harness.
- * @param DeformerId id The deformer.
+ * @param DeformerId             id      The deformer.
  * @return Deformer The deformer as the model holds it now.
  */
 internal fun deformerOf(harness: ParametersPanelHarness, id: DeformerId): Deformer =
@@ -282,7 +282,7 @@ internal fun ComposeUiTest.rowBox(name: String): ControlBox {
  * A point on the row labelled [name], by how far down its band it sits: the drop bands a drag reads.
  *
  * @param String name The row's label.
- * @param Float down The fraction of the row's height, 0 at its top edge.
+ * @param Float  down The fraction of the row's height, 0 at its top edge.
  * @return Offset The point, at the row's horizontal center.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -293,7 +293,7 @@ internal fun ComposeUiTest.rowBandPoint(name: String, down: Float): Offset = row
  * chevron, its eye, or its pointer.
  *
  * @param String description The slot's accessible name.
- * @param String rowName The row's label.
+ * @param String rowName     The row's label.
  * @return Offset The slot's center, in the panel body's pixels.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -376,8 +376,8 @@ internal fun ComposeUiTest.ctrlClickAt(point: Offset) {
  * button held: the gesture that picks a row up.  No movement before the hold, which would cancel the
  * long press.
  *
- * @param Offset from Where the press lands.
- * @param List through The points the pointer then moves through, in order.
+ * @param Offset from    Where the press lands.
+ * @param List   through The points the pointer then moves through, in order.
  */
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.longPressAndMove(from: Offset, through: List<Offset>) {

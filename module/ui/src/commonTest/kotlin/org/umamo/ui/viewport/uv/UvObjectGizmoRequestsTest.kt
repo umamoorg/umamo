@@ -90,9 +90,9 @@ class UvObjectGizmoRequestsTest {
 	/**
 	 * Places the UV cursor at a display-space point on the page.
 	 *
-	 * @param EditorSession session The session.
-	 * @param Float displayX The point's display x.
-	 * @param Float displayY The point's display y.
+	 * @param EditorSession session  The session.
+	 * @param Float         displayX The point's display x.
+	 * @param Float         displayY The point's display y.
 	 */
 	private fun placeCursorAt(session: EditorSession, displayX: Float, displayY: Float) {
 		val (cursorU, cursorV) = uvRigPageFrame().storedUvAt(displayX, displayY)

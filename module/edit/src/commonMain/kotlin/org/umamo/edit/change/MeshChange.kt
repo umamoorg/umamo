@@ -27,7 +27,7 @@ sealed interface MeshChange : Change {
 	 *
 	 * @property Map<DrawableId, List<Int>> vertexIndicesByDrawable The vertices this gesture moved, per
 	 *   drawable (for the history-panel detail).
-	 * @property ElementEditKind kind What this step did to the vertices, which selects the history label.
+	 * @property ElementEditKind            kind                    What this step did to the vertices, which selects the history label.
 	 */
 	data class TransformVertices(
 		val vertexIndicesByDrawable: Map<DrawableId, List<Int>>,
@@ -50,7 +50,7 @@ sealed interface MeshChange : Change {
 	 * history panel names what happened.
 	 *
 	 * @property DrawableId drawableId The drawable whose mesh's topology changed.
-	 * @property String labelKey The operation's history label key (change.mesh.duplicate / merge / rip / connect).
+	 * @property String     labelKey   The operation's history label key (change.mesh.duplicate / merge / rip / connect).
 	 */
 	data class TopologyEdit(val drawableId: DrawableId, override val labelKey: String) : MeshChange {
 		override val undoability: Undoability = Undoability.Undoable
@@ -88,7 +88,7 @@ sealed interface MeshChange : Change {
 	 * objects move.  The pose is unaffected; this edits rest geometry and deformer forms, which are document content.
 	 *
 	 * @property List<DrawableId> drawableIds The drawables this gesture moved (for the history-panel detail).
-	 * @property MeshOperatorKind kind The operator this gesture ran, which selects the history label.
+	 * @property MeshOperatorKind kind        The operator this gesture ran, which selects the history label.
 	 * @property List<DeformerId> deformerIds The warps and bones this gesture moved.
 	 */
 	data class TransformObjects(
@@ -117,7 +117,7 @@ sealed interface MeshChange : Change {
 	 *
 	 * @property Map<DrawableId, List<Int>> vertexIndicesByDrawable The vertices whose UVs this gesture
 	 *   moved, per drawable (for the history-panel detail).
-	 * @property MeshOperatorKind kind The operator this gesture ran, which selects the history label.
+	 * @property MeshOperatorKind           kind                    The operator this gesture ran, which selects the history label.
 	 */
 	data class TransformUvs(
 		val vertexIndicesByDrawable: Map<DrawableId, List<Int>>,
@@ -143,7 +143,7 @@ sealed interface MeshChange : Change {
 	 * content like [TransformUvs].
 	 *
 	 * @property List<DrawableId> drawableIds The drawables whose UVs mirrored (for the history-panel detail).
-	 * @property Boolean mirrorU True for a U (horizontal) mirror, false for a V (vertical) mirror.
+	 * @property Boolean          mirrorU     True for a U (horizontal) mirror, false for a V (vertical) mirror.
 	 */
 	data class MirrorUvs(val drawableIds: List<DrawableId>, val mirrorU: Boolean) : MeshChange {
 		override val undoability: Undoability = Undoability.Undoable

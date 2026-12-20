@@ -62,10 +62,10 @@ internal class EditMeshOverlayProducer {
 	/**
 	 * One mesh's topology as the overlay ships it.
 	 *
-	 * @property IntArray indices The triangle indices it was built from (compared by identity).
-	 * @property ElementTopology elements Its vertices, edges, and faces.
-	 * @property IntArray edgeEndpoints The unique edges, in the topology's order; empty when not well formed.
-	 * @property Boolean wellFormed Whether every index names one of the mesh's vertices in whole triangles;
+	 * @property IntArray        indices       The triangle indices it was built from (compared by identity).
+	 * @property ElementTopology elements      Its vertices, edges, and faces.
+	 * @property IntArray        edgeEndpoints The unique edges, in the topology's order; empty when not well formed.
+	 * @property Boolean         wellFormed    Whether every index names one of the mesh's vertices in whole triangles;
 	 *   a mesh that does not is left out of the overlay rather than handed to the renderer.
 	 */
 	private class Topology(
@@ -81,8 +81,8 @@ internal class EditMeshOverlayProducer {
 	/**
 	 * One drawable's plain-wireframe entry and the topology it was built over.
 	 *
-	 * @property Topology topology The topology (compared by identity).
-	 * @property MeshOverlayMesh entry The entry.
+	 * @property Topology        topology The topology (compared by identity).
+	 * @property MeshOverlayMesh entry    The entry.
 	 */
 	private class WireframeEntry(
 		val topology: Topology,
@@ -103,11 +103,11 @@ internal class EditMeshOverlayProducer {
 	 * the object wireframe alone.  A session's lattices are not listed, since their cage carries positions of
 	 * its own (viewport2d/LatticeCagePublish.kt).
 	 *
-	 * @param EditorMode mode The editor mode.
-	 * @param MeshSelection selection The selection to show.
-	 * @param PuppetModel model The model the selection is over.
-	 * @param MeshOverlaySizes sizes The overlay sizes.
-	 * @param Set<DrawableId>? shownIds The session meshes the surface shows, or null for all of them.
+	 * @param EditorMode       mode          The editor mode.
+	 * @param MeshSelection    selection     The selection to show.
+	 * @param PuppetModel      model         The model the selection is over.
+	 * @param MeshOverlaySizes sizes         The overlay sizes.
+	 * @param Set<DrawableId>? shownIds      The session meshes the surface shows, or null for all of them.
 	 * @param Set<DrawableId>? wireframeOver The shown drawables to wireframe, or null for no wireframe.
 	 * @return MeshOverlay? The overlay, or null for none.
 	 */
@@ -179,10 +179,10 @@ internal class EditMeshOverlayProducer {
 	 * The overlay over [entries], or the previous instance when its kind, select mode, sizes, and entries are
 	 * the same; null for no entries.
 	 *
-	 * @param MeshOverlayKind kind The overlay kind.
+	 * @param MeshOverlayKind       kind       The overlay kind.
 	 * @param MeshOverlaySelectMode selectMode The select mode (read by the Edit kind alone).
-	 * @param List<MeshOverlayMesh> entries The entries, in layout order.
-	 * @param MeshOverlaySizes sizes The overlay sizes.
+	 * @param List<MeshOverlayMesh> entries    The entries, in layout order.
+	 * @param MeshOverlaySizes      sizes      The overlay sizes.
 	 * @return MeshOverlay? The overlay, or null for none.
 	 */
 	private fun overlayOf(kind: MeshOverlayKind, selectMode: MeshOverlaySelectMode, entries: List<MeshOverlayMesh>, sizes: MeshOverlaySizes): MeshOverlay? {
@@ -199,7 +199,7 @@ internal class EditMeshOverlayProducer {
 	 * wireframe, which reads no role.
 	 *
 	 * @param DrawableId drawableId The drawable.
-	 * @param Topology topology Its topology.
+	 * @param Topology   topology   Its topology.
 	 * @return MeshOverlayMesh The entry.
 	 */
 	private fun wireframeEntryOf(drawableId: DrawableId, topology: Topology): MeshOverlayMesh {
@@ -218,8 +218,8 @@ internal class EditMeshOverlayProducer {
 	/**
 	 * A mesh's topology, kept while its index array and vertex count are the ones it was built from.
 	 *
-	 * @param DrawableId drawableId The mesh's drawable.
-	 * @param DrawableMesh mesh The mesh.
+	 * @param DrawableId   drawableId The mesh's drawable.
+	 * @param DrawableMesh mesh       The mesh.
 	 * @return Topology The topology.
 	 */
 	private fun topologyOf(drawableId: DrawableId, mesh: DrawableMesh): Topology {
@@ -242,9 +242,9 @@ internal class EditMeshOverlayProducer {
 	 * A mesh's overlay entry, kept while its selected set (by identity), active element, select mode, and
 	 * topology are the ones it was built from.
 	 *
-	 * @param DrawableId drawableId The mesh's drawable.
-	 * @param Topology topology Its topology.
-	 * @param MeshSelection selection The selection to show.
+	 * @param DrawableId    drawableId The mesh's drawable.
+	 * @param Topology      topology   Its topology.
+	 * @param MeshSelection selection  The selection to show.
 	 * @return MeshOverlayMesh The entry.
 	 */
 	private fun entryOf(drawableId: DrawableId, topology: Topology, selection: MeshSelection): MeshOverlayMesh =
@@ -255,11 +255,11 @@ internal class EditMeshOverlayProducer {
 	/**
 	 * Builds one mesh's entry over the flags its selection lights ([editCageFlagsOf]).
 	 *
-	 * @param DrawableId drawableId The mesh's drawable.
-	 * @param Topology topology Its topology.
-	 * @param Set<MeshElement> elements Its selected elements.
-	 * @param MeshElement? active Its active element, or null.
-	 * @param MeshSelectMode selectMode The select mode.
+	 * @param DrawableId       drawableId The mesh's drawable.
+	 * @param Topology         topology   Its topology.
+	 * @param Set<MeshElement> elements   Its selected elements.
+	 * @param MeshElement?     active     Its active element, or null.
+	 * @param MeshSelectMode   selectMode The select mode.
 	 * @return MeshOverlayMesh The entry.
 	 */
 	private fun buildEntry(
@@ -282,12 +282,12 @@ internal class EditMeshOverlayProducer {
  * One owner's Edit-cage flags as the renderer reads them: one byte per vertex, per edge (in the topology's edge
  * order), and per face (in its face order), with the active element's ordinal beside its flag.
  *
- * @property ByteArray vertexFlags One flag per vertex.
- * @property ByteArray edgeFlags One flag per edge.
- * @property ByteArray faceFlags One flag per face.
- * @property Int? activeVertex The active vertex, or null.
- * @property Int? activeEdge The active edge's ordinal, or null.
- * @property Int? activeFace The active face's ordinal, or null.
+ * @property ByteArray vertexFlags  One flag per vertex.
+ * @property ByteArray edgeFlags    One flag per edge.
+ * @property ByteArray faceFlags    One flag per face.
+ * @property Int?      activeVertex The active vertex, or null.
+ * @property Int?      activeEdge   The active edge's ordinal, or null.
+ * @property Int?      activeFace   The active face's ordinal, or null.
  */
 internal class EditCageFlags(
 	val vertexFlags: ByteArray,
@@ -304,10 +304,10 @@ internal class EditCageFlags(
  * outside the topology is no active element), since the renderer draws a flag-2 primitive only through the active
  * ordinal.  A face is the topology's own: a triangle of a mesh, a cell of a lattice.
  *
- * @param ElementTopology topology The owner's topology.
- * @param Set<MeshElement> elements Its selected elements.
- * @param MeshElement? active Its active element, or null.
- * @param MeshSelectMode selectMode The select mode.
+ * @param ElementTopology  topology   The owner's topology.
+ * @param Set<MeshElement> elements   Its selected elements.
+ * @param MeshElement?     active     Its active element, or null.
+ * @param MeshSelectMode   selectMode The select mode.
  * @return EditCageFlags? The flags, or null when nothing is selected or active (the renderer reads no flags as
  *   all idle).
  */
@@ -377,9 +377,9 @@ internal fun editCageFlagsOf(topology: ElementTopology, elements: Set<MeshElemen
  * Whether an element is one of a topology's own: a vertex it has, an edge between two of its vertices, or a face
  * it has.
  *
- * @param MeshElement element The element.
- * @param Int vertexCount The topology's vertex count.
- * @param Int faceCount The topology's face count.
+ * @param MeshElement element     The element.
+ * @param Int         vertexCount The topology's vertex count.
+ * @param Int         faceCount   The topology's face count.
  * @return Boolean True when the topology has it.
  */
 private fun elementInTopology(element: MeshElement, vertexCount: Int, faceCount: Int): Boolean =
@@ -393,7 +393,7 @@ private fun elementInTopology(element: MeshElement, vertexCount: Int, faceCount:
  * Whether two entry lists hold the same entries, by identity and in order.
  *
  * @param List<MeshOverlayMesh> previous The previous overlay's entries.
- * @param List<MeshOverlayMesh> next This call's entries.
+ * @param List<MeshOverlayMesh> next     This call's entries.
  * @return Boolean True when every entry is the same instance.
  */
 internal fun sameOverlayEntries(previous: List<MeshOverlayMesh>, next: List<MeshOverlayMesh>): Boolean =
@@ -423,13 +423,13 @@ internal class EditCageEntries<Topology : Any> {
 	/**
 	 * One owner's last entry and what it was built from.
 	 *
-	 * @property Set<MeshElement> elements The selected set it reflects (compared by identity).
-	 * @property MeshElement? active The active element it reflects.
-	 * @property MeshSelectMode selectMode The select mode it reflects.
-	 * @property Topology topology The topology it was built over (compared by identity).
-	 * @property MeshStyle style The style it was built with.
+	 * @property Set<MeshElement>   elements   The selected set it reflects (compared by identity).
+	 * @property MeshElement?       active     The active element it reflects.
+	 * @property MeshSelectMode     selectMode The select mode it reflects.
+	 * @property Topology           topology   The topology it was built over (compared by identity).
+	 * @property MeshStyle          style      The style it was built with.
 	 * @property LatticeBackFacing? backFacing The back-facing parts it marks, or null for none.
-	 * @property MeshOverlayMesh entry The entry.
+	 * @property MeshOverlayMesh    entry      The entry.
 	 */
 	private class Cached<Topology : Any>(
 		val elements: Set<MeshElement>,
@@ -455,12 +455,12 @@ internal class EditCageEntries<Topology : Any> {
 	/**
 	 * [owner]'s entry under [selection]: the kept one while what it reflects holds, else a fresh one from [build].
 	 *
-	 * @param ElementOwner owner The mesh or lattice.
-	 * @param Topology topology Its topology.
-	 * @param MeshSelection selection The selection to show.
-	 * @param MeshStyle style Its style.
+	 * @param ElementOwner       owner      The mesh or lattice.
+	 * @param Topology           topology   Its topology.
+	 * @param MeshSelection      selection  The selection to show.
+	 * @param MeshStyle          style      Its style.
 	 * @param LatticeBackFacing? backFacing The back-facing parts the entry marks, a lattice's, or null for none.
-	 * @param Function build Builds the entry from the owner's selected elements, active element, and select mode.
+	 * @param Function           build      Builds the entry from the owner's selected elements, active element, and select mode.
 	 * @return MeshOverlayMesh The entry.
 	 */
 	fun entryOf(
@@ -498,11 +498,11 @@ internal class EditCageEntries<Topology : Any> {
  * The overlay over [entries]: [previous] itself when its kind, select mode, sizes, and entries are the same, so the
  * renderer re-uploads nothing, else a new value.  The one overlay reuse rule every cage producer keeps.
  *
- * @param MeshOverlay? previous The overlay the producer last handed out, or null.
- * @param MeshOverlayKind kind The overlay kind.
+ * @param MeshOverlay?          previous   The overlay the producer last handed out, or null.
+ * @param MeshOverlayKind       kind       The overlay kind.
  * @param MeshOverlaySelectMode selectMode The select mode.
- * @param List<MeshOverlayMesh> entries The entries, in layout order.
- * @param MeshOverlaySizes sizes The overlay sizes.
+ * @param List<MeshOverlayMesh> entries    The entries, in layout order.
+ * @param MeshOverlaySizes      sizes      The overlay sizes.
  * @return MeshOverlay The overlay.
  */
 internal fun reusedOverlay(

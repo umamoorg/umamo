@@ -18,7 +18,7 @@ import org.umamo.runtime.model.PuppetModel
  * Only a vertex the parent holds no weight on is moved, so nothing that is drawn changes, and the canvas mesh
  * stays the file's.
  *
- * @param PuppetModel model The puppet.
+ * @param PuppetModel            model       The puppet.
  * @param Collection<DrawableId> drawableIds The skinned drawables to rest, each under no deformer.
  * @return PuppetModel The puppet; the same one when no base moved.
  */

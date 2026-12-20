@@ -37,7 +37,7 @@ class ViewportToolbarTest {
 	/**
 	 * Mounts the toolbar over [commands], with [session] as the open document.
 	 *
-	 * @param EditorSession? session The open document's session, or null for none.
+	 * @param EditorSession?  session  The open document's session, or null for none.
 	 * @param CommandRegistry commands The registry the toolbar lists its tools from: the shell's tables over
 	 *   [session] unless a case hands in its own.
 	 */

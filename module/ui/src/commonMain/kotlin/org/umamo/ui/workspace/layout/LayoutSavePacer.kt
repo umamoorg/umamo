@@ -12,7 +12,7 @@ package org.umamo.ui.workspace.layout
  * once, and a zero-movement drag writes nothing).
  *
  * @property InterfaceLayout initialSavedLayout The layout already persisted at startup (loaded or seeded).
- * @property Function save Performs the actual write (the settings-backed saveLayout).
+ * @property Function        save               Performs the actual write (the settings-backed saveLayout).
  */
 internal class LayoutSavePacer(
 	initialSavedLayout: InterfaceLayout,
@@ -45,7 +45,7 @@ internal class LayoutSavePacer(
 	 * of the LAST one commits the latest layout immediately (skipped when nothing changed since the
 	 * last write).
 	 *
-	 * @param Boolean active True at a drag start, false at a drag end.
+	 * @param Boolean         active       True at a drag start, false at a drag end.
 	 * @param InterfaceLayout latestLayout The most recently published layout.
 	 */
 	fun setDragActive(active: Boolean, latestLayout: InterfaceLayout) {

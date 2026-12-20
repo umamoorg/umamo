@@ -41,11 +41,11 @@ class MeshReserveTest {
 	 * A model with one tile placed upright at unit scale and one quad bound to it whose mesh spans the given
 	 * art-frame rectangle, its stored coordinates pushed outward by [noise] (in stored units).
 	 *
-	 * @param Float left The quad's left edge in art pixels.
-	 * @param Float top The quad's top edge in art pixels.
-	 * @param Float right The quad's right edge in art pixels.
+	 * @param Float left   The quad's left edge in art pixels.
+	 * @param Float top    The quad's top edge in art pixels.
+	 * @param Float right  The quad's right edge in art pixels.
 	 * @param Float bottom The quad's bottom edge in art pixels.
-	 * @param Float noise How far each stored coordinate is pushed outward.
+	 * @param Float noise  How far each stored coordinate is pushed outward.
 	 * @return PuppetModel The model.
 	 */
 	private fun modelWithQuadOver(left: Float, top: Float, right: Float, bottom: Float, noise: Float): PuppetModel {

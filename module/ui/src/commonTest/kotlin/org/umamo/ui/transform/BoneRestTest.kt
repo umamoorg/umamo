@@ -51,11 +51,11 @@ class BoneRestTest {
 	/**
 	 * A bone keyed on the angle parameter, one pivot per key.
 	 *
-	 * @param DeformerId id The bone.
-	 * @param DeformerId? parent Its parent.
-	 * @param FloatArray keys Its keys.
+	 * @param DeformerId              id     The bone.
+	 * @param DeformerId?             parent Its parent.
+	 * @param FloatArray              keys   Its keys.
 	 * @param List<RotationPivotForm> pivots Its pivot at each key.
-	 * @param Float length Its length.
+	 * @param Float                   length Its length.
 	 * @return Deformer.Rotation The bone.
 	 */
 	private fun bone(id: DeformerId, parent: DeformerId?, keys: FloatArray, pivots: List<RotationPivotForm>, length: Float): Deformer.Rotation =
@@ -72,10 +72,10 @@ class BoneRestTest {
 	/**
 	 * A 1 x 1 warp keyed on the angle parameter at -1 and 1.
 	 *
-	 * @param DeformerId id The warp.
+	 * @param DeformerId  id     The warp.
 	 * @param DeformerId? parent Its parent.
-	 * @param FloatArray low Its four points at -1.
-	 * @param FloatArray high Its four points at 1.
+	 * @param FloatArray  low    Its four points at -1.
+	 * @param FloatArray  high   Its four points at 1.
 	 * @return Deformer.Warp The warp.
 	 */
 	private fun warp(id: DeformerId, parent: DeformerId?, low: FloatArray, high: FloatArray): Deformer.Warp =
@@ -93,9 +93,9 @@ class BoneRestTest {
 	/**
 	 * A quad of art under [parent], its keyform deltas growing it as the angle rises when [keyed].
 	 *
-	 * @param DrawableId id The drawable.
+	 * @param DrawableId id     The drawable.
 	 * @param DeformerId parent Its parent deformer.
-	 * @param Boolean keyed Whether it carries keyform deltas.
+	 * @param Boolean    keyed  Whether it carries keyform deltas.
 	 * @return Drawable The drawable.
 	 */
 	private fun art(id: DrawableId, parent: DeformerId, keyed: Boolean): Drawable {
@@ -152,8 +152,8 @@ class BoneRestTest {
 	/**
 	 * A bone's head, then tail, in world space at rest.
 	 *
-	 * @param PuppetModel model The model.
-	 * @param DeformerId boneId The bone.
+	 * @param PuppetModel model  The model.
+	 * @param DeformerId  boneId The bone.
 	 * @return FloatArray The head's x and z, then the tail's.
 	 */
 	private fun drawn(model: PuppetModel, boneId: DeformerId): FloatArray {
@@ -176,7 +176,7 @@ class BoneRestTest {
 	 * Asserts everything under the spine rests in [after] where it rests in [before].
 	 *
 	 * @param PuppetModel before The model before the edit.
-	 * @param PuppetModel after The model after it.
+	 * @param PuppetModel after  The model after it.
 	 */
 	private fun assertChildrenRestInPlace(before: PuppetModel, after: PuppetModel) {
 		assertArrayNear(drawn(before, arm), drawn(after, arm), tolerance, "the bone on it")

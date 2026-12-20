@@ -38,8 +38,8 @@ private class LzwString(
 	 * Writes this string into [out] starting at [offset], back-filling from the tail (the linked list
 	 * runs newest-to-oldest).
 	 *
-	 * @param ByteArray out The destination buffer.
-	 * @param Int offset     The write offset.
+	 * @param ByteArray out    The destination buffer.
+	 * @param Int       offset The write offset.
 	 * @return Int The offset just past the written bytes (offset + length, clamped to out.size).
 	 */
 	fun writeTo(out: ByteArray, offset: Int): Int {
@@ -69,8 +69,8 @@ private class LzwString(
  * Decodes a TIFF LZW strip/tile into [expectedSize] bytes, auto-detecting the old libTiff
  * bit-reversed stream variant from the leading bytes.
  *
- * @param ByteArray input The compressed strip/tile bytes.
- * @param Int expectedSize The decompressed byte count.
+ * @param ByteArray input        The compressed strip/tile bytes.
+ * @param Int       expectedSize The decompressed byte count.
  * @return ByteArray The decompressed bytes (zero-padded if the stream ends early).
  */
 internal fun decodeLzw(input: ByteArray, expectedSize: Int): ByteArray {

@@ -25,7 +25,7 @@ internal const val SIDE_LINE_TOLERANCE = 0.5f
  * The side of the X = 0 line a bone rests on: its head's, or its tail's when its head is on the line.
  *
  * @param PuppetModel model The model, for its world origin.
- * @param BonePose bone The bone at the default pose.
+ * @param BonePose    bone  The bone at the default pose.
  * @return Side? The side, or null for a bone that rests on the line.
  */
 internal fun boneSideOf(model: PuppetModel, bone: BonePose): Side? = sideOfX(model.originRelativeX(bone.headWorldX)) ?: sideOfX(model.originRelativeX(bone.tailWorldX))

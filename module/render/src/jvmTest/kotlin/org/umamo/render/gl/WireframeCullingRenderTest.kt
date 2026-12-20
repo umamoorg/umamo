@@ -121,9 +121,9 @@ class WireframeCullingRenderTest {
 	/**
 	 * Whether a pixel, or a neighbor one pixel off, reads as the magenta wire over the blue art.
 	 *
-	 * @param RasterImage frame The frame, top row first.
-	 * @param Int column The column.
-	 * @param Int row The row.
+	 * @param RasterImage frame  The frame, top row first.
+	 * @param Int         column The column.
+	 * @param Int         row    The row.
 	 * @return Boolean True when the wire is there.
 	 */
 	private fun isWire(frame: RasterImage, column: Int, row: Int): Boolean =
@@ -132,9 +132,9 @@ class WireframeCullingRenderTest {
 	/**
 	 * Whether a pixel and its eight neighbors all read as the blue art with no wire over them.
 	 *
-	 * @param RasterImage frame The frame, top row first.
-	 * @param Int column The column.
-	 * @param Int row The row.
+	 * @param RasterImage frame  The frame, top row first.
+	 * @param Int         column The column.
+	 * @param Int         row    The row.
 	 * @return Boolean True when the art shows through untouched.
 	 */
 	private fun isArt(frame: RasterImage, column: Int, row: Int): Boolean =
@@ -144,7 +144,7 @@ class WireframeCullingRenderTest {
 	 * One pixel's channels, top row first.
 	 *
 	 * @param Int column The column.
-	 * @param Int row The row from the top.
+	 * @param Int row    The row from the top.
 	 * @return List<Int> Red, green, blue, alpha in 0..255.
 	 */
 	private fun RasterImage.at(column: Int, row: Int): List<Int> {
@@ -220,8 +220,8 @@ class WireframeCullingRenderTest {
 	 * The back quad under the front quad, drawn front-most, on one page; the front quad at the given opacity
 	 * and, when masked, clipped by a small mask quad over the center that is drawn behind it.
 	 *
-	 * @param Float frontOpacity The front quad's opacity.
-	 * @param Boolean masked Whether the front quad is masked by the mask quad.
+	 * @param Float   frontOpacity The front quad's opacity.
+	 * @param Boolean masked       Whether the front quad is masked by the mask quad.
 	 * @return PuppetModel The model.
 	 */
 	private fun coveredModel(frontOpacity: Float = 1f, masked: Boolean = false): PuppetModel {
@@ -245,10 +245,10 @@ class WireframeCullingRenderTest {
 	/**
 	 * One keyed quad on the page.
 	 *
-	 * @param DrawableId id The drawable.
-	 * @param FloatArray positions Its four corners.
-	 * @param Float opacity Its opacity.
-	 * @param List<DrawableId> maskedBy Its masks.
+	 * @param DrawableId       id        The drawable.
+	 * @param FloatArray       positions Its four corners.
+	 * @param Float            opacity   Its opacity.
+	 * @param List<DrawableId> maskedBy  Its masks.
 	 * @return Drawable The drawable.
 	 */
 	private fun quad(id: DrawableId, positions: FloatArray, opacity: Float = 1f, maskedBy: List<DrawableId> = emptyList()): Drawable =

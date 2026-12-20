@@ -103,8 +103,8 @@ class RefuseArtworkAddTest {
 	/**
 	 * A host over [session] with no pixels and no page resolver, since a refused add reads neither.
 	 *
-	 * @param EditorSession session The session.
-	 * @param CoroutineScope scope  Where an adjustment would launch.
+	 * @param EditorSession  session The session.
+	 * @param CoroutineScope scope   Where an adjustment would launch.
 	 * @return AtlasRepackHost The host.
 	 */
 	private fun hostOf(session: EditorSession, scope: CoroutineScope): AtlasRepackHost =

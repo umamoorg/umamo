@@ -187,11 +187,11 @@ class MeshRegenerationCorpusProbeTest {
 	 * Asserts every glue keeps its pairs and weights, every glued vertex keeps its canvas position, and
 	 * the glued seams weld at a posed tail as well as before.
 	 *
-	 * @param File                                                                         sample        The rig's file, for messages.
-	 * @param PuppetModel                                                                  model         The rig before.
-	 * @param PuppetModel                                                                  edited        The rig after.
-	 * @param Map<DrawableId, Pair<RegenerationInput.Ready, MeshRegeneration.Built>>      built         Each regenerated drawable's input and edit.
-	 * @param Map<DrawableId, IntArray>                                                    generatedPins Each regenerated drawable's pin vertices.
+	 * @param File                                                                   sample        The rig's file, for messages.
+	 * @param PuppetModel                                                            model         The rig before.
+	 * @param PuppetModel                                                            edited        The rig after.
+	 * @param Map<DrawableId, Pair<RegenerationInput.Ready, MeshRegeneration.Built>> built         Each regenerated drawable's input and edit.
+	 * @param Map<DrawableId, IntArray>                                              generatedPins Each regenerated drawable's pin vertices.
 	 */
 	private fun assertGlueSurvives(
 		sample: File,
@@ -239,7 +239,7 @@ class MeshRegenerationCorpusProbeTest {
 	/**
 	 * The widest gap between two glued vertices at a pose.
 	 *
-	 * @param PuppetModel                model The rig.
+	 * @param PuppetModel             model The rig.
 	 * @param Map<ParameterId, Float> pose  The pose.
 	 * @return Double The gap, world px.
 	 */
@@ -266,10 +266,10 @@ class MeshRegenerationCorpusProbeTest {
 	 * it, and how far past.  Null for a drawable with no mapping or whose OLD mesh already lands more
 	 * than 0.1 px off (a stale canvas is not the transfer's error).
 	 *
-	 * @param PuppetModel             model    The rig before.
-	 * @param PuppetModel             edited   The rig after.
-	 * @param DrawableId              drawableId The drawable.
-	 * @param MeshRegeneration.Built  regeneration Its edit.
+	 * @param PuppetModel            model        The rig before.
+	 * @param PuppetModel            edited       The rig after.
+	 * @param DrawableId             drawableId   The drawable.
+	 * @param MeshRegeneration.Built regeneration Its edit.
 	 * @return Landing? The measurement.
 	 */
 	private fun landingOf(model: PuppetModel, edited: PuppetModel, drawableId: DrawableId, regeneration: MeshRegeneration.Built): Landing? {
@@ -308,11 +308,11 @@ class MeshRegenerationCorpusProbeTest {
 	/**
 	 * How far, in art pixels, each extrapolated vertex lies past the old mesh.
 	 *
-	 * @param PuppetModel  model     The rig before.
-	 * @param Drawable     drawable  The drawable.
-	 * @param DrawableMesh oldMesh   Its old mesh.
-	 * @param DrawableMesh newMesh   Its new mesh.
-	 * @param IntArray     vertices  The extrapolated vertices.
+	 * @param PuppetModel  model    The rig before.
+	 * @param Drawable     drawable The drawable.
+	 * @param DrawableMesh oldMesh  Its old mesh.
+	 * @param DrawableMesh newMesh  Its new mesh.
+	 * @param IntArray     vertices The extrapolated vertices.
 	 * @return List<Double> One distance per extrapolated vertex.
 	 */
 	private fun extrapolationDistances(model: PuppetModel, drawable: Drawable, oldMesh: DrawableMesh, newMesh: DrawableMesh, vertices: IntArray): List<Double> {
@@ -359,13 +359,13 @@ class MeshRegenerationCorpusProbeTest {
 	/**
 	 * Prints one rig's measurement and checks the root and rotation gates.
 	 *
-	 * @param File                sample            The rig's file.
-	 * @param String              configurationName The configuration.
-	 * @param Int                 builtCount        How many drawables regenerated.
-	 * @param Map<String, Int>    skips             Why the others did not.
-	 * @param PuppetModel         model             The rig before.
-	 * @param PuppetModel         edited            The rig after.
-	 * @param List<Landing>       landings          The measurements.
+	 * @param File             sample            The rig's file.
+	 * @param String           configurationName The configuration.
+	 * @param Int              builtCount        How many drawables regenerated.
+	 * @param Map<String, Int> skips             Why the others did not.
+	 * @param PuppetModel      model             The rig before.
+	 * @param PuppetModel      edited            The rig after.
+	 * @param List<Landing>    landings          The measurements.
 	 */
 	private fun printReport(sample: File, configurationName: String, builtCount: Int, skips: Map<String, Int>, model: PuppetModel, edited: PuppetModel, landings: List<Landing>) {
 		val vertexCountBefore = model.drawables.sumOf { drawable -> drawable.mesh?.vertexCount ?: 0 }

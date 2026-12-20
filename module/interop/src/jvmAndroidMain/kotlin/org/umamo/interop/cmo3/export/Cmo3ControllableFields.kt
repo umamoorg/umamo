@@ -11,9 +11,9 @@ import org.umamo.format.cmo3.model.gen.ACParameterControllableSource
 /**
  * CMO3: ACParameterControllableSource field localName - the user-facing display name.
  *
- * @param Cmo3GraphEditor editor The editor that records the field's slot.
+ * @param Cmo3GraphEditor               editor The editor that records the field's slot.
  * @param ACParameterControllableSource source The entity's graph source.
- * @param String name The display name to write.
+ * @param String                        name   The display name to write.
  */
 internal fun lowerLocalName(editor: Cmo3GraphEditor, source: ACParameterControllableSource, name: String) {
 	source.localName = name
@@ -23,9 +23,9 @@ internal fun lowerLocalName(editor: Cmo3GraphEditor, source: ACParameterControll
 /**
  * CMO3: ACParameterControllableSource field isVisible - the Parts-panel eyeball.
  *
- * @param Cmo3GraphEditor editor The editor that records the field's slot.
- * @param ACParameterControllableSource source The entity's graph source.
- * @param Boolean isVisible Whether the entity is shown.
+ * @param Cmo3GraphEditor               editor    The editor that records the field's slot.
+ * @param ACParameterControllableSource source    The entity's graph source.
+ * @param Boolean                       isVisible Whether the entity is shown.
  */
 internal fun lowerIsVisible(editor: Cmo3GraphEditor, source: ACParameterControllableSource, isVisible: Boolean) {
 	source.isVisible = isVisible
@@ -35,9 +35,9 @@ internal fun lowerIsVisible(editor: Cmo3GraphEditor, source: ACParameterControll
 /**
  * CMO3: ACParameterControllableSource field isLocked (inverted: Cubism lock = not selectable).
  *
- * @param Cmo3GraphEditor editor The editor that records the field's slot.
- * @param ACParameterControllableSource source The entity's graph source.
- * @param Boolean isSelectable Whether the entity can be selected; the stored lock is its inverse.
+ * @param Cmo3GraphEditor               editor       The editor that records the field's slot.
+ * @param ACParameterControllableSource source       The entity's graph source.
+ * @param Boolean                       isSelectable Whether the entity can be selected; the stored lock is its inverse.
  */
 internal fun lowerIsLocked(editor: Cmo3GraphEditor, source: ACParameterControllableSource, isSelectable: Boolean) {
 	source.isLocked = !isSelectable

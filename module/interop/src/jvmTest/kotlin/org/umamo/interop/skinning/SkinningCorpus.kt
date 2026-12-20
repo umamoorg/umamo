@@ -18,9 +18,9 @@ import java.io.File
 /**
  * One CMO3 of the corpus after detection.
  *
- * @property String name The file name without its extension.
- * @property SkinningSurvey survey What the detector found.
- * @property PuppetModel? puppet The puppet imported as the file stores it, kept only for a file that holds a chain.
+ * @property String                name   The file name without its extension.
+ * @property SkinningSurvey        survey What the detector found.
+ * @property PuppetModel?          puppet The puppet imported as the file stores it, kept only for a file that holds a chain.
  * @property Cmo3ImportedDocument? lifted The same file imported with its chains lifted, for a file that holds one.
  */
 class SkinningCorpusFile(val name: String, val survey: SkinningSurvey, val puppet: PuppetModel?, val lifted: Cmo3ImportedDocument?)
@@ -28,7 +28,7 @@ class SkinningCorpusFile(val name: String, val survey: SkinningSurvey, val puppe
 /**
  * One MOC3 of the corpus, imported with its rest meshes in canvas space.
  *
- * @property String name The file name without its extension.
+ * @property String      name   The file name without its extension.
  * @property PuppetModel puppet The imported puppet.
  */
 class SkinningMocFile(val name: String, val puppet: PuppetModel)

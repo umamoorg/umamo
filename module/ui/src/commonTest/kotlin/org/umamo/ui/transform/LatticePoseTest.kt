@@ -126,9 +126,9 @@ class LatticePoseTest {
 	 * [world] with each point in [moved] shifted by [dx], [dz].
 	 *
 	 * @param FloatArray world The points.
-	 * @param Set<Int> moved The points to shift.
-	 * @param Float dx The x shift.
-	 * @param Float dz The z shift.
+	 * @param Set<Int>   moved The points to shift.
+	 * @param Float      dx    The x shift.
+	 * @param Float      dz    The z shift.
 	 * @return FloatArray The shifted points (a new array).
 	 */
 	private fun shifted(

@@ -132,10 +132,10 @@ internal data class ParameterLinkAction(
  * step above panelBackground in both schemes), rounded with the kit's medium shape.  The group-depth
  * indent lives on the caller's row (beside the drag grip), so the island only carries [modifier].
  *
- * @param Modifier modifier The layout modifier (the caller supplies the row weight).
- * @param Boolean selected Whether this island's parameter(s) are the current keyform-authoring target.
+ * @param Modifier  modifier The layout modifier (the caller supplies the row weight).
+ * @param Boolean   selected Whether this island's parameter(s) are the current keyform-authoring target.
  * @param Function? onSelect Called when the island's own surface is clicked, or null to disable selection.
- * @param Function content The island's rows.
+ * @param Function  content  The island's rows.
  */
 @Composable
 internal fun ParameterIsland(
@@ -183,19 +183,19 @@ internal fun ParameterIsland(
  * A drag of the slider or a scrub of the field previews live and commits one step on release; a typed
  * value or the reset commits one step.
  *
- * @param Parameter parameter        The parameter to scrub.
- * @param ParameterControl control   The control the row shows, the slider or the dial.
- * @param ParameterKeyMarks? keyMarks The parameter's grid / blend key marks to draw on the slider, or null.
- * @param Float     value            The current value.
- * @param ParameterLabels labels     The panel's localized chrome.
- * @param Boolean   rangeOpen        Whether this island's range editor is open (highlights the name).
- * @param Function  onToggleRange    Called when the name / chevron is clicked (toggles the range editor).
- * @param ParameterRenameSlot rename The inline rename of this parameter's name.
- * @param Function  onPreview        Called per drag frame with the new value (transient, no undo step).
- * @param Function  onCancelPreview  Called when the field's scrub is cancelled, to drop its previews.
- * @param Function  onCommitGesture  Called on slider release / tap to commit the gesture as one step.
- * @param Function  onCommitValue    Called by the numeric field / reset with a discrete value to commit.
- * @param ParameterLinkAction? link  The link edit on the trailing glyph, or null when the row offers none.
+ * @param Parameter            parameter       The parameter to scrub.
+ * @param ParameterControl     control         The control the row shows, the slider or the dial.
+ * @param ParameterKeyMarks?   keyMarks        The parameter's grid / blend key marks to draw on the slider, or null.
+ * @param Float                value           The current value.
+ * @param ParameterLabels      labels          The panel's localized chrome.
+ * @param Boolean              rangeOpen       Whether this island's range editor is open (highlights the name).
+ * @param Function             onToggleRange   Called when the name / chevron is clicked (toggles the range editor).
+ * @param ParameterRenameSlot  rename          The inline rename of this parameter's name.
+ * @param Function             onPreview       Called per drag frame with the new value (transient, no undo step).
+ * @param Function             onCancelPreview Called when the field's scrub is cancelled, to drop its previews.
+ * @param Function             onCommitGesture Called on slider release / tap to commit the gesture as one step.
+ * @param Function             onCommitValue   Called by the numeric field / reset with a discrete value to commit.
+ * @param ParameterLinkAction? link            The link edit on the trailing glyph, or null when the row offers none.
  */
 @Composable
 internal fun ParameterSlider(
@@ -295,8 +295,8 @@ private fun thumbShapeOf(parameter: Parameter): SliderKeyShape =
  * The accent a parameter's control draws its fill in: the repeat accent when its value wraps, so it reads apart from a
  * control that clamps, and the plain accent otherwise.
  *
- * @param Boolean repeats Whether the value the control drives wraps; for a pad, whether either axis does.
- * @param UmamoColors colors The palette.
+ * @param Boolean     repeats Whether the value the control drives wraps; for a pad, whether either axis does.
+ * @param UmamoColors colors  The palette.
  * @return Color The accent.
  */
 private fun controlAccentOf(repeats: Boolean, colors: UmamoColors): Color = if (repeats) colors.repeatAccent else colors.accent
@@ -311,23 +311,23 @@ private fun controlAccentOf(repeats: Boolean, colors: UmamoColors): Color = if (
  * When [control] says so, the pair shows a dial per axis in place of the pad, the upper axis on the left.  Each
  * drives its own axis and commits it alone, and a member that does not repeat stops at its seam.
  *
- * @param Parameter horizontal       The X-axis parameter.
- * @param Parameter vertical         The Y-axis parameter.
- * @param PairControl control        The control the row shows, the pad or a dial per axis.
- * @param ParameterKeyMarks? horizontalKeyMarks The X axis's key marks, which the pad or the axis's dial draws, or null with none.
- * @param ParameterKeyMarks? verticalKeyMarks The Y axis's key marks, which the pad or the axis's dial draws, or null with none.
- * @param Float     xValue           The current X value.
- * @param Float     yValue           The current Y value.
- * @param ParameterLabels labels     The panel's localized chrome.
- * @param Boolean   rangeOpen        Whether this island's range editor is open.
- * @param Function  onToggleRange    Called when an axis name / the chevron is clicked.
- * @param ParameterRenameSlot horizontalRename The inline rename of the X axis's name.
- * @param ParameterRenameSlot verticalRename   The inline rename of the Y axis's name.
- * @param Function  onPreview        Called per drag frame with (id, value) for each axis (transient).
- * @param Function  onCancelPreview  Called with the axis whose field's scrub was cancelled, to drop its previews.
- * @param Function  onCommitGesture  Called on pad release to commit both axes as one step.
- * @param Function  onCommitValue    Called by an axis field / reset with (id, value) to commit one step.
- * @param ParameterLinkAction? link  The unlink edit, shown on the horizontal (upper) axis row - the
+ * @param Parameter            horizontal         The X-axis parameter.
+ * @param Parameter            vertical           The Y-axis parameter.
+ * @param PairControl          control            The control the row shows, the pad or a dial per axis.
+ * @param ParameterKeyMarks?   horizontalKeyMarks The X axis's key marks, which the pad or the axis's dial draws, or null with none.
+ * @param ParameterKeyMarks?   verticalKeyMarks   The Y axis's key marks, which the pad or the axis's dial draws, or null with none.
+ * @param Float                xValue             The current X value.
+ * @param Float                yValue             The current Y value.
+ * @param ParameterLabels      labels             The panel's localized chrome.
+ * @param Boolean              rangeOpen          Whether this island's range editor is open.
+ * @param Function             onToggleRange      Called when an axis name / the chevron is clicked.
+ * @param ParameterRenameSlot  horizontalRename   The inline rename of the X axis's name.
+ * @param ParameterRenameSlot  verticalRename     The inline rename of the Y axis's name.
+ * @param Function             onPreview          Called per drag frame with (id, value) for each axis (transient).
+ * @param Function             onCancelPreview    Called with the axis whose field's scrub was cancelled, to drop its previews.
+ * @param Function             onCommitGesture    Called on pad release to commit both axes as one step.
+ * @param Function             onCommitValue      Called by an axis field / reset with (id, value) to commit one step.
+ * @param ParameterLinkAction? link               The unlink edit, shown on the horizontal (upper) axis row - the
  *                                   link "points at the parameter below" so it sits on the upper member -
  *                                   or null when the pad offers none.
  */
@@ -460,12 +460,12 @@ internal fun ParameterPad2D(
  * The dial reports laps past its seam and the parameter's own rule resolves them, so the pose stays in range: a
  * repeating parameter wraps, and one that does not stops at the seam until the pointer comes back across it.
  *
- * @param Parameter parameter The parameter the dial drives.
- * @param Float value The parameter's current value.
- * @param List<SliderKeyMark> keyMarks The marks to draw at the parameter's keys.
- * @param Function onPreview Called per drag frame with the new value, already brought into range (transient).
- * @param Function onCommitGesture Called on release to commit the gesture as one step.
- * @param Modifier modifier The layout modifier, which sizes and places the dial.
+ * @param Parameter           parameter       The parameter the dial drives.
+ * @param Float               value           The parameter's current value.
+ * @param List<SliderKeyMark> keyMarks        The marks to draw at the parameter's keys.
+ * @param Function            onPreview       Called per drag frame with the new value, already brought into range (transient).
+ * @param Function            onCommitGesture Called on release to commit the gesture as one step.
+ * @param Modifier            modifier        The layout modifier, which sizes and places the dial.
  */
 @Composable
 private fun ParameterDial(
@@ -494,12 +494,12 @@ private fun ParameterDial(
  * One axis's dial in a pair that shows dials in place of its pad, captioned with the axis's name so the two read
  * apart.  The name is user data, never localized.
  *
- * @param Parameter parameter The axis the dial drives.
- * @param Float value The axis's current value.
- * @param ParameterKeyMarks? keyMarks The axis's key marks, or null with none.
- * @param Function onPreview Called per drag frame with (id, value) for this axis (transient).
- * @param Function onCommitGesture Called on release with this axis alone, to commit it as one step.
- * @param Modifier modifier The layout modifier (the caller supplies the weight).
+ * @param Parameter          parameter       The axis the dial drives.
+ * @param Float              value           The axis's current value.
+ * @param ParameterKeyMarks? keyMarks        The axis's key marks, or null with none.
+ * @param Function           onPreview       Called per drag frame with (id, value) for this axis (transient).
+ * @param Function           onCommitGesture Called on release with this axis alone, to commit it as one step.
+ * @param Modifier           modifier        The layout modifier (the caller supplies the weight).
  */
 @Composable
 private fun ParameterPairDial(
@@ -539,23 +539,23 @@ private fun ParameterPairDial(
  * any other clamps to.  A scrub of the field crosses the range over [PARAMETER_FIELD_SCRUB_TRAVEL] whatever its
  * width, previews live, and commits one step on release; its chevrons step a tenth of the range.
  *
- * @param Parameter parameter       The parameter the row shows: its name, default, and range.
- * @param Float    value            The current value.
- * @param ParameterLabels labels    The panel's localized chrome.
- * @param Boolean  showRangeToggle  Whether this row's leading slot draws the island's chevron (versus a
+ * @param Parameter            parameter       The parameter the row shows: its name, default, and range.
+ * @param Float                value           The current value.
+ * @param ParameterLabels      labels          The panel's localized chrome.
+ * @param Boolean              showRangeToggle Whether this row's leading slot draws the island's chevron (versus a
  *                                  matching spacer); only consulted when [showLeadingSlot] is true.
- * @param Boolean  showLeadingSlot  Whether this row renders its own leading chevron / spacer slot.  A
+ * @param Boolean              showLeadingSlot Whether this row renders its own leading chevron / spacer slot.  A
  *                                  linked pad shares one external chevron centerd across both axis rows,
  *                                  so its rows pass false and let that chevron supply the indent.
- * @param Boolean  rangeOpen        Whether the island's range editor is open.
- * @param Function onToggleRange    Called when the name / chevron is clicked.
- * @param ParameterRenameSlot rename The inline rename of this row's name.
- * @param Function onPreview        Called per frame of a field scrub with the in-flight value (transient).
- * @param Function onScrubCancel    Called when a field scrub is cancelled, to drop what it previewed.
- * @param Function onCommitValue    Called with the new value: a typed value, a reset, a chevron step, or a
+ * @param Boolean              rangeOpen       Whether the island's range editor is open.
+ * @param Function             onToggleRange   Called when the name / chevron is clicked.
+ * @param ParameterRenameSlot  rename          The inline rename of this row's name.
+ * @param Function             onPreview       Called per frame of a field scrub with the in-flight value (transient).
+ * @param Function             onScrubCancel   Called when a field scrub is cancelled, to drop what it previewed.
+ * @param Function             onCommitValue   Called with the new value: a typed value, a reset, a chevron step, or a
  *                                  scrub's release, each committed as one step.
- * @param ParameterLinkAction? link The link edit on the trailing glyph, or null for an empty slot.
- * @param StackPosition stackPosition This field's position in a vertical stack: a linked pair's two axis
+ * @param ParameterLinkAction? link            The link edit on the trailing glyph, or null for an empty slot.
+ * @param StackPosition        stackPosition   This field's position in a vertical stack: a linked pair's two axis
  *                                  rows butt into one stacked group (First / Last), while a standalone
  *                                  slider row stays Single (a self-contained, fully-rounded field).
  */
@@ -690,11 +690,11 @@ internal fun RangeAxisLabel(name: String) {
 /**
  * One parameter's extra fields editor.  Includes the minimum and maximum values, repeat, and notes.
  *
- * @param Parameter parameter The parameter the editor edits.
- * @param ParameterLabels labels The panel's localized chrome.
- * @param Function onSetRange Called with (min, default, max) to commit a range edit.
- * @param Function onSetRepeat Called with the new flag when the checkbox is clicked.
- * @param Function onSetNote Called with the typed note when an edit of it ends with a change.
+ * @param Parameter       parameter   The parameter the editor edits.
+ * @param ParameterLabels labels      The panel's localized chrome.
+ * @param Function        onSetRange  Called with (min, default, max) to commit a range edit.
+ * @param Function        onSetRepeat Called with the new flag when the checkbox is clicked.
+ * @param Function        onSetNote   Called with the typed note when an edit of it ends with a change.
  */
 @Composable
 internal fun ParameterExtraEditor(

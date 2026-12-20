@@ -154,7 +154,7 @@ class Cmo3GlueIdTest {
 	 * An unkeyed quad drawable, its texture coordinates its corners over the 8 px canvas, so the two quads sample
 	 * different art.
 	 *
-	 * @param DrawableId id The drawable id.
+	 * @param DrawableId id        The drawable id.
 	 * @param FloatArray positions The four corners, counter-clockwise.
 	 * @return Drawable The drawable.
 	 */

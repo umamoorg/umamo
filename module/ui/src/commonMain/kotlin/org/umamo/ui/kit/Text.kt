@@ -27,13 +27,13 @@ import org.umamo.ui.theme.LocalUmamoTypography
  * Renders text.  Wraps Foundation's [BasicText] with the kit's type scale and color: the [style] defaults to
  * the body style, and the color resolves to [color] → the style's own color → the theme's text color.
  *
- * @param String       text      The text to render.
- * @param Modifier     modifier  Layout modifier.
- * @param TextStyle    style     The text style (defaults to the body scale).
- * @param Color        color     Explicit color, or Unspecified to inherit from the style/theme.
- * @param TextAlign?   textAlign Optional horizontal alignment override.
- * @param Int          maxLines  Maximum line count before truncation.
- * @param TextOverflow overflow  How overflowing text is handled.
+ * @param String       text         The text to render.
+ * @param Modifier     modifier     Layout modifier.
+ * @param TextStyle    style        The text style (defaults to the body scale).
+ * @param Color        color        Explicit color, or Unspecified to inherit from the style/theme.
+ * @param TextAlign?   textAlign    Optional horizontal alignment override.
+ * @param Int          maxLines     Maximum line count before truncation.
+ * @param TextOverflow overflow     How overflowing text is handled.
  * @param Function?    onTextLayout Called with the measured layout result, or null to skip it.
  */
 @Composable

@@ -140,10 +140,10 @@ internal class GlFrameEncoder(private val emptyVao: Int) : FrameEncoder {
 /**
  * Records draws into one GL render pass.
  *
- * @param Int emptyVao A bound VAO for the attribute-less draws.
- * @param GlRenderTarget target The target the pass draws into, whose framebuffer's draw-buffer list the
+ * @param Int            emptyVao     A bound VAO for the attribute-less draws.
+ * @param GlRenderTarget target       The target the pass draws into, whose framebuffer's draw-buffer list the
  *   pipeline binds keep in step with what each program writes.
- * @param Boolean hasDrawOrder Whether the pass carries a draw-order target as its second draw buffer, which
+ * @param Boolean        hasDrawOrder Whether the pass carries a draw-order target as its second draw buffer, which
  *   the art pipelines write and every other pipeline leaves out of its draw-buffer list.
  */
 internal class GlRenderPassEncoder(private val emptyVao: Int, private val target: GlRenderTarget, private val hasDrawOrder: Boolean = false) : RenderPassEncoder {
@@ -340,12 +340,12 @@ internal class GlRenderPassEncoder(private val emptyVao: Int, private val target
 	 * domain's VAO - or, for an active draw, one un-instanced primitive whose instance-0 attributes the
 	 * shader reads and ignores.  A domain the mesh lacks (VAO 0) draws nothing.
 	 *
-	 * @param Int vao The domain's VAO, or 0.
-	 * @param Int instanceCount The domain's primitive count.
-	 * @param Int verticesPerInstance Three for a fill, six for a band or a dot quad.
-	 * @param DeformedPositionStore store The overlay's deformed positions.
-	 * @param OverlayDrawUniforms uniforms The draw's inputs.
-	 * @param GpuTexture? orderTexture The draw-order texture a culling edge draw reads, or null.
+	 * @param Int                   vao                 The domain's VAO, or 0.
+	 * @param Int                   instanceCount       The domain's primitive count.
+	 * @param Int                   verticesPerInstance Three for a fill, six for a band or a dot quad.
+	 * @param DeformedPositionStore store               The overlay's deformed positions.
+	 * @param OverlayDrawUniforms   uniforms            The draw's inputs.
+	 * @param GpuTexture?           orderTexture        The draw-order texture a culling edge draw reads, or null.
 	 */
 	private fun drawOverlay(vao: Int, instanceCount: Int, verticesPerInstance: Int, store: DeformedPositionStore, uniforms: OverlayDrawUniforms, orderTexture: GpuTexture? = null) {
 		if (vao == 0) {
@@ -390,8 +390,8 @@ internal class GlRenderPassEncoder(private val emptyVao: Int, private val target
 	/**
 	 * Sets one straight-RGBA overlay color uniform.
 	 *
-	 * @param Int location The uniform location.
-	 * @param FloatArray color The four components.
+	 * @param Int        location The uniform location.
+	 * @param FloatArray color    The four components.
 	 */
 	private fun setOverlayColor(location: Int, color: FloatArray) {
 		overlayColorScratch.clear()
@@ -413,7 +413,7 @@ internal class GlRenderPassEncoder(private val emptyVao: Int, private val target
 	 *
 	 * @param GlRenderPipeline pipeline The bound pipeline, whose uniform locations are used.
 	 * @param FragmentUniforms fragment The draw's fragment uniform values.
-	 * @param DrawTextures textures The draw's atlas and mask textures.
+	 * @param DrawTextures     textures The draw's atlas and mask textures.
 	 */
 	private fun setFragmentUniforms(pipeline: GlRenderPipeline, fragment: FragmentUniforms, textures: DrawTextures) {
 		val locations = pipeline.locations
@@ -520,10 +520,10 @@ internal class GlDeformCapturePassEncoder(
  * same deform inputs to the exact same DEFORM_GLSL, which is what lets GpuDeformValidationTest's pin on the
  * draw path also stand for the capture path.  Both pass their own reused scratch buffers.
  *
- * @param GlUniformLocations locations         The bound program's uniform locations.
- * @param DeformUniforms     deform            The per-pose deform inputs.
- * @param DrawTextures       textures          The delta and (warp) control-point textures to bind.
- * @param IntBuffer          cornerCellScratch Reused scratch for the corner-cell uniform array.
+ * @param GlUniformLocations locations           The bound program's uniform locations.
+ * @param DeformUniforms     deform              The per-pose deform inputs.
+ * @param DrawTextures       textures            The delta and (warp) control-point textures to bind.
+ * @param IntBuffer          cornerCellScratch   Reused scratch for the corner-cell uniform array.
  * @param FloatBuffer        cornerWeightScratch Reused scratch for the corner-weight uniform array.
  */
 private fun marshalDeformUniforms(
@@ -576,7 +576,7 @@ private fun marshalDeformUniforms(
  * validate the framebuffer again.  [target]'s framebuffer must be the one bound.
  *
  * @param GlRenderTarget target The bound target, which records the list it is left with.
- * @param Boolean both True for both attachments, false for the color target alone.
+ * @param Boolean        both   True for both attachments, false for the color target alone.
  */
 private fun listDrawBuffers(target: GlRenderTarget, both: Boolean) {
 	if (both == target.listsBothDrawBuffers) {
@@ -595,7 +595,7 @@ private fun listDrawBuffers(target: GlRenderTarget, both: Boolean) {
 /**
  * Binds [texture] to the given texture unit as a 2D texture.
  *
- * @param Int unit The texture unit, counted from zero.
+ * @param Int        unit    The texture unit, counted from zero.
  * @param GpuTexture texture The texture to bind.
  */
 private fun bindTexture2D(unit: Int, texture: GpuTexture) {

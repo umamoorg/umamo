@@ -58,11 +58,11 @@ import org.umamo.ui.viewport.gizmo.gestureParameters
  * affine, mapped through its parent from the model as it is.  A moving bone is an entry of one point, its head, with
  * the bone as it was drawn when the gesture began kept in [bonePoses].
  *
- * @property ModalTransformCapture transform The shared gesture capture (entries, groups, anchor, kind).
+ * @property ModalTransformCapture                    transform       The shared gesture capture (entries, groups, anchor, kind).
  * @property Map<ElementOwner, DrawableWorldGeometry> geometryByOwner Each captured drawable's world geometry.
- * @property Map<DeformerId, BonePose> bonePoses Each moving bone as it was drawn when the gesture began: at the
+ * @property Map<DeformerId, BonePose>                bonePoses       Each moving bone as it was drawn when the gesture began: at the
  *   session's pose for a Pose-mode gesture, at the default pose for an Object-mode one.
- * @property BoneLanding boneLanding What the gesture's bones land as: pending pivots for a Pose-mode gesture, the
+ * @property BoneLanding                              boneLanding     What the gesture's bones land as: pending pivots for a Pose-mode gesture, the
  *   whole bones in the model for an Object-mode one.
  */
 internal class ObjectGesture(
@@ -84,11 +84,11 @@ internal class ObjectGesture(
  * The session and the renderer are fixed for the area's life (the viewport is keyed on its document), and
  * everything else is read from the session when used.
  *
- * @param String areaId The viewport area the overlay covers; only an operator latched here drives.
- * @param EditorSession session The session owning the model, the object selection, and the operator latch.
- * @param Function pushPreview Pushes a folded preview model to the renderer.
- * @param Function pushPosePreview Publishes the moving deformers' forms to the renderer (empty for none).
- * @param Function pushDrawablePreview Publishes the moving drawables' world points to the panels that measure them.
+ * @param String        areaId              The viewport area the overlay covers; only an operator latched here drives.
+ * @param EditorSession session             The session owning the model, the object selection, and the operator latch.
+ * @param Function      pushPreview         Pushes a folded preview model to the renderer.
+ * @param Function      pushPosePreview     Publishes the moving deformers' forms to the renderer (empty for none).
+ * @param Function      pushDrawablePreview Publishes the moving drawables' world points to the panels that measure them.
  */
 internal class ObjectModalTransform(
 	private val areaId: String,
@@ -234,9 +234,9 @@ internal class ObjectModalTransform(
 	/**
 	 * Submits a drive for one virtual-pointer position, when the latched operator is this area's.
 	 *
-	 * @param Offset virtualPointer The wrap-continuous pointer.
-	 * @param ViewportCamera camera The area camera.
-	 * @param IntSize size The area size in pixels.
+	 * @param Offset         virtualPointer The wrap-continuous pointer.
+	 * @param ViewportCamera camera         The area camera.
+	 * @param IntSize        size           The area size in pixels.
 	 * @return Boolean True when a drive was submitted.
 	 */
 	override fun drivePreview(virtualPointer: Offset, camera: ViewportCamera, size: IntSize): Boolean {
@@ -298,10 +298,10 @@ internal class ObjectModalTransform(
 	 * the parameters every object applies about its pivot (once per event: the Rotate branch advances the
 	 * accumulator, which must see every step), each warp's affine, each bone's move, and the model to fold onto.
 	 *
-	 * @param MeshOperatorKind operator The latched operator.
-	 * @param Offset virtualPointer The wrap-continuous pointer.
-	 * @param ViewportCamera activeCamera The area camera.
-	 * @param IntSize size The area size in pixels.
+	 * @param MeshOperatorKind operator       The latched operator.
+	 * @param Offset           virtualPointer The wrap-continuous pointer.
+	 * @param ViewportCamera   activeCamera   The area camera.
+	 * @param IntSize          size           The area size in pixels.
 	 * @return Boolean False when the capture has not landed yet.
 	 */
 	private fun submitDrive(operator: MeshOperatorKind, virtualPointer: Offset, activeCamera: ViewportCamera, size: IntSize): Boolean {
@@ -334,7 +334,7 @@ internal class ObjectModalTransform(
 	 * art with no model push.
 	 *
 	 * @param ObjectDriveRequest request The request.
-	 * @param ObjectDriveResult result Its result.
+	 * @param ObjectDriveResult  result  Its result.
 	 */
 	private fun publishDrive(request: ObjectDriveRequest, result: ObjectDriveResult) {
 		val mesh = result.mesh

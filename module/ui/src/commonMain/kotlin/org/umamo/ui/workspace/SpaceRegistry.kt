@@ -71,8 +71,8 @@ class AreaScope(
 	 * A [PersistentSpaceState] takes the document's saved member the moment it is created, before any
 	 * composable reads it, so a space never renders its defaults first and the restored state second.
 	 *
-	 * @param String stateKey The space-unique key naming the parked state.
-	 * @param Function factory Creates the state on first request.
+	 * @param String   stateKey The space-unique key naming the parked state.
+	 * @param Function factory  Creates the state on first request.
 	 * @return StateT The one instance for this area.
 	 */
 	@Suppress("UNCHECKED_CAST")
@@ -116,11 +116,11 @@ class AreaScope(
  * nothing.  Because the builder is not itself composable, a CompositionLocal may only be read inside an
  * item's body - see [org.umamo.ui.kit.container.OverflowRowScope].
  *
- * @property SpaceKind kind The space type this describes.
- * @property StringResource title The localized dropdown label.
- * @property UmamoIcon icon The glyph shown in the area header and the dropdown rows.
- * @property Function? headerContent Optional space-specific header controls, or null for none.
- * @property Function content The composable that renders the space body.
+ * @property SpaceKind      kind          The space type this describes.
+ * @property StringResource title         The localized dropdown label.
+ * @property UmamoIcon      icon          The glyph shown in the area header and the dropdown rows.
+ * @property Function?      headerContent Optional space-specific header controls, or null for none.
+ * @property Function       content       The composable that renders the space body.
  */
 class SpaceDescriptor(
 	val kind: SpaceKind,

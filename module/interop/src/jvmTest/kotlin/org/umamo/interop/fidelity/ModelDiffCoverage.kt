@@ -48,8 +48,8 @@ internal sealed interface DiffPlacement {
 	/**
 	 * A CMO3 export drops the property.
 	 *
-	 * @property String reason What CMO3 lacks, or why the loss is acceptable.
-	 * @property KnownExportLoss? loss The entry that excuses the loss on the fidelity gates, or null for a loss the gates do not see.
+	 * @property String           reason What CMO3 lacks, or why the loss is acceptable.
+	 * @property KnownExportLoss? loss   The entry that excuses the loss on the fidelity gates, or null for a loss the gates do not see.
 	 */
 	data class NotCarried(val reason: String, val loss: KnownExportLoss?) : DiffPlacement
 }
@@ -57,18 +57,18 @@ internal sealed interface DiffPlacement {
 /**
  * One property's placement, with the edit that proves it.
  *
- * @property String property The property's backing field name.
+ * @property String        property  The property's backing field name.
  * @property DiffPlacement placement Where it stands.
- * @property Function? mutate An edit of the fixture's instance that changes this property alone, or null for a cache, which no edit reaches.
+ * @property Function?     mutate    An edit of the fixture's instance that changes this property alone, or null for a cache, which no edit reaches.
  */
 internal class PropertyCoverage<T : Any>(val property: String, val placement: DiffPlacement, val mutate: ((T) -> T)?)
 
 /**
  * One class's coverage table.
  *
- * @property Class type The class whose properties the table places.
- * @property FixtureRoute route Where the fixture model holds its one instance of the class.
- * @property List entries One entry per property.
+ * @property Class        type    The class whose properties the table places.
+ * @property FixtureRoute route   Where the fixture model holds its one instance of the class.
+ * @property List         entries One entry per property.
  */
 internal class ClassCoverage<T : Any>(val type: Class<*>, val route: FixtureRoute<T>, val entries: List<PropertyCoverage<T>>) {
 	/** The class's name as the model spells it, nesting included: Deformer.Warp. */
@@ -82,9 +82,9 @@ internal class CoverageTableBuilder<T : Any> {
 	/**
 	 * Places a property the diff compares.
 	 *
-	 * @param String property The property's name.
-	 * @param Array reportedAs The tokens an edit to it is reported as.
-	 * @param Function mutate The edit that changes it alone.
+	 * @param String   property   The property's name.
+	 * @param Array    reportedAs The tokens an edit to it is reported as.
+	 * @param Function mutate     The edit that changes it alone.
 	 */
 	fun compared(property: String, vararg reportedAs: Enum<*>, mutate: T.() -> T) {
 		entries.add(PropertyCoverage(property, DiffPlacement.Compared(reportedAs.toSet()), mutate))
@@ -93,9 +93,9 @@ internal class CoverageTableBuilder<T : Any> {
 	/**
 	 * Places a property that is rebuilt from compared state, or a cache, which goes without an edit.
 	 *
-	 * @param String property The property's name.
-	 * @param String reason Why nothing is lost.
-	 * @param Function? mutate The edit that changes it alone, or null for a cache.
+	 * @param String    property The property's name.
+	 * @param String    reason   Why nothing is lost.
+	 * @param Function? mutate   The edit that changes it alone, or null for a cache.
 	 */
 	fun derived(property: String, reason: String, mutate: (T.() -> T)? = null) {
 		entries.add(PropertyCoverage(property, DiffPlacement.Derived(reason), mutate))
@@ -104,10 +104,10 @@ internal class CoverageTableBuilder<T : Any> {
 	/**
 	 * Places a property a CMO3 export drops.
 	 *
-	 * @param String property The property's name.
-	 * @param String reason What CMO3 lacks, or why the loss is acceptable.
-	 * @param KnownExportLoss? loss The entry that excuses the loss on the fidelity gates, if they see it.
-	 * @param Function mutate The edit that changes it alone.
+	 * @param String           property The property's name.
+	 * @param String           reason   What CMO3 lacks, or why the loss is acceptable.
+	 * @param KnownExportLoss? loss     The entry that excuses the loss on the fidelity gates, if they see it.
+	 * @param Function         mutate   The edit that changes it alone.
 	 */
 	fun notCarried(property: String, reason: String, loss: KnownExportLoss? = null, mutate: T.() -> T) {
 		entries.add(PropertyCoverage(property, DiffPlacement.NotCarried(reason, loss), mutate))
@@ -117,9 +117,9 @@ internal class CoverageTableBuilder<T : Any> {
 /**
  * One class's coverage table.
  *
- * @param Class type The class whose properties it places.
+ * @param Class        type  The class whose properties it places.
  * @param FixtureRoute route Where the fixture holds its instance.
- * @param Function build Adds the entries.
+ * @param Function     build Adds the entries.
  * @return ClassCoverage The table.
  */
 internal fun <T : Any> coverageOf(type: Class<*>, route: FixtureRoute<T>, build: CoverageTableBuilder<T>.() -> Unit): ClassCoverage<T> =
@@ -279,7 +279,7 @@ internal fun PuppetDiff.reportedTokens(): Set<Enum<*>> {
 /**
  * Adds one category's diffs as tokens.
  *
- * @param List diffs The category's diffs.
+ * @param List         diffs    The category's diffs.
  * @param DiffCategory category The token for a created or deleted entity.
  */
 private fun MutableSet<Enum<*>>.addEntityDiffs(diffs: List<EntityDiff<*, Enum<*>>>, category: DiffCategory) {

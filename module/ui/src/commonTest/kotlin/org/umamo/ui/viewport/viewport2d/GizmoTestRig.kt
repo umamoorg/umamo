@@ -55,9 +55,9 @@ internal val RIG_CAMERA = ViewportCamera(centerX = 10f, centerY = -10f, zoom = 4
 /**
  * One rig drawable with no deformer channels.
  *
- * @param DrawableId id The drawable.
- * @param FloatArray positions The local positions.
- * @param IntArray indices The triangle indices.
+ * @param DrawableId  id               The drawable.
+ * @param FloatArray  positions        The local positions.
+ * @param IntArray    indices          The triangle indices.
  * @param DeformerId? parentDeformerId The parent deformer, or null for the root.
  * @return Drawable The drawable.
  */
@@ -96,7 +96,7 @@ internal fun gizmoRigModel(): PuppetModel =
  * An Edit-mode session over the rig with the given drawables in the edit and the given elements of the
  * first one selected; the last element given is the active one.
  *
- * @param List<DrawableId> editing The drawables the Edit session spans, the first active.
+ * @param List<DrawableId>  editing  The drawables the Edit session spans, the first active.
  * @param List<MeshElement> elements The elements to select on the first drawable, in order.
  * @return EditorSession The session, asserted to be in Edit mode.
  */
@@ -146,8 +146,8 @@ internal fun rigScreenOf(worldX: Float, worldZ: Float): Offset = worldToScreen(w
 /**
  * The local positions of one drawable in the session's committed model.
  *
- * @param EditorSession session The session.
- * @param DrawableId drawableId The drawable.
+ * @param EditorSession session    The session.
+ * @param DrawableId    drawableId The drawable.
  * @return List<Float> Its positions, as a list for a readable comparison.
  */
 internal fun rigPositionsOf(session: EditorSession, drawableId: DrawableId): List<Float> =

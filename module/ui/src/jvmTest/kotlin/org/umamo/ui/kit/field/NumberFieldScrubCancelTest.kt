@@ -224,8 +224,8 @@ class NumberFieldScrubCancelTest {
 	 * Mounts a scrubbable field under a root that behaves like the shell's keyboard root: focused, carrying
 	 * the real modal ladder over the harness's state.
 	 *
-	 * @param ComposeUiTest test The running UI test.
-	 * @param Harness harness The state this case shares with its composition.
+	 * @param ComposeUiTest test    The running UI test.
+	 * @param Harness       harness The state this case shares with its composition.
 	 */
 	private fun mount(test: ComposeUiTest, harness: Harness) {
 		test.setContent {

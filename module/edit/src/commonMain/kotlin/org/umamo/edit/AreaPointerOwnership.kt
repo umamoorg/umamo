@@ -10,9 +10,9 @@ package org.umamo.edit
  * One gate serves both surfaces: an operator latches the area it runs in, and that area shows the surface the
  * operator belongs to, so a 2D viewport's area never matches a UV operator, nor a UV editor's a mesh operator.
  *
- * @param String areaId The area asking.
- * @param String? operatorAreaId The area of the running modal operator, whichever surface it belongs to, or null.
- * @param String? selectToolAreaId The area of the armed select tool, or null.
+ * @param String  areaId                The area asking.
+ * @param String? operatorAreaId        The area of the running modal operator, whichever surface it belongs to, or null.
+ * @param String? selectToolAreaId      The area of the armed select tool, or null.
  * @param Boolean viewportGestureActive Whether an un-armed box drag is in flight.
  * @param String? zoomRegionArmedAreaId The area Zoom Region is armed in, or null.
  * @return Boolean True when a gesture owns this area's pointer.

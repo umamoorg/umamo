@@ -64,9 +64,9 @@ class Cmo3AtlasIngestCorpusTest {
 	 * The fraction of a mapping's own bounding box that falls inside the layer's frame, that frame
 	 * widened by [MESH_MARGIN_PIXELS] so a normal mesh margin does not read as a miss.
 	 *
-	 * @param FloatArray layerUvs The recovered layer-frame texture coordinates, interleaved (u, v).
-	 * @param Int layerWidth The layer's width in pixels (converts the margin into this uv frame).
-	 * @param Int layerHeight The layer's height in pixels.
+	 * @param FloatArray layerUvs    The recovered layer-frame texture coordinates, interleaved (u, v).
+	 * @param Int        layerWidth  The layer's width in pixels (converts the margin into this uv frame).
+	 * @param Int        layerHeight The layer's height in pixels.
 	 * @return Float The overlapping fraction, 0 when the mapping misses the frame entirely.
 	 */
 	private fun frameOverlapFractionOf(layerUvs: FloatArray, layerWidth: Int, layerHeight: Int): Float {
@@ -113,9 +113,9 @@ class Cmo3AtlasIngestCorpusTest {
 	 * OVER the art.  A mis-wired recovery displaces the box off the layer entirely and satisfies
 	 * neither shape.
 	 *
-	 * @param FloatArray layerUvs The recovered layer-frame texture coordinates, interleaved (u, v).
-	 * @param Int layerWidth The layer's width in pixels (converts the margin into this uv frame).
-	 * @param Int layerHeight The layer's height in pixels.
+	 * @param FloatArray layerUvs    The recovered layer-frame texture coordinates, interleaved (u, v).
+	 * @param Int        layerWidth  The layer's width in pixels (converts the margin into this uv frame).
+	 * @param Int        layerHeight The layer's height in pixels.
 	 * @return Boolean True when the mapping's box covers the layer's frame within the margin.
 	 */
 	private fun mappingCoversLayer(layerUvs: FloatArray, layerWidth: Int, layerHeight: Int): Boolean {

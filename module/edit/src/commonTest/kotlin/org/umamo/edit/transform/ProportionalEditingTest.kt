@@ -77,9 +77,9 @@ class ProportionalEditingTest {
 	/**
 	 * The strip's straight-line weights with [coveredIndices] covered under one shared group, alone in the halo.
 	 *
-	 * @param Set<Int> coveredIndices The covered strip vertices.
-	 * @param Float radius The influence radius.
-	 * @param ProportionalFalloff falloff The falloff curve.
+	 * @param Set<Int>            coveredIndices The covered strip vertices.
+	 * @param Float               radius         The influence radius.
+	 * @param ProportionalFalloff falloff        The falloff curve.
 	 * @return Map<Int, Float> Vertex index to weight.
 	 */
 	private fun stripWeights(coveredIndices: Set<Int>, radius: Float, falloff: ProportionalFalloff): Map<Int, Float> =
@@ -238,9 +238,9 @@ class ProportionalEditingTest {
 	 * The straight-line halo as a scan of every covered slot for every vertex, the rule the grid must reproduce: the
 	 * least squared distance, a tie to the slot listed first.
 	 *
-	 * @param List<ProportionalMesh> meshes The meshes.
-	 * @param Float radius The influence radius.
-	 * @param ProportionalFalloff falloff The falloff curve.
+	 * @param List<ProportionalMesh> meshes  The meshes.
+	 * @param Float                  radius  The influence radius.
+	 * @param ProportionalFalloff    falloff The falloff curve.
 	 * @return List<Map<Int, ProportionalInfluence>> Per mesh, its halo.
 	 */
 	private fun bruteForceInfluences(meshes: List<ProportionalMesh>, radius: Float, falloff: ProportionalFalloff): List<Map<Int, ProportionalInfluence>> {

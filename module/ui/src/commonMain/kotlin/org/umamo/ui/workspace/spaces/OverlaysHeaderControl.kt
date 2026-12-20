@@ -60,8 +60,8 @@ private const val OPACITY_PERCENT_STEP = 5
  * (the view.overlay.* commands are the separate, hovered-area-routed path onto the same state).  The rows stay
  * enabled while the master is off, so the rigger can set up the overlays they want before switching it on.
  *
- * @param ViewportOverlayState state The area's overlay state.
- * @param Boolean enabled Whether the control takes input (false renders it disabled, the 2D header's no-document look).
+ * @param ViewportOverlayState state   The area's overlay state.
+ * @param Boolean              enabled Whether the control takes input (false renders it disabled, the 2D header's no-document look).
  */
 @Composable
 internal fun OverlaysHeaderControl(state: ViewportOverlayState, enabled: Boolean = true) {
@@ -126,9 +126,9 @@ internal fun OverlaysHeaderControl(state: ViewportOverlayState, enabled: Boolean
  * [onCommit], 0 included, which draws none of what the field fades while its row stays as set.  The field ends where
  * the grid fields do, leaving the reset icon's slot empty, so the popover's fields share one right edge.
  *
- * @param OverlayField field The field's catalog entry, for its label and description.
- * @param Float opacity The opacity the area holds, 0 to 1.
- * @param Function onCommit Writes a new opacity, 0 to 1, into the area's state.
+ * @param OverlayField field    The field's catalog entry, for its label and description.
+ * @param Float        opacity  The opacity the area holds, 0 to 1.
+ * @param Function     onCommit Writes a new opacity, 0 to 1, into the area's state.
  */
 @Composable
 private fun OpacityPercentField(field: OverlayField, opacity: Float, onCommit: (Float) -> Unit) {
@@ -208,11 +208,11 @@ private fun GridGeometryFields(state: ViewportOverlayState) {
  * One grid field row, a property field row whose control half holds the field and, at its end, the reset
  * icon while the row carries it, else a spacer of the icon's size so the field keeps its width either way.
  *
- * @param String label The field's label.
- * @param String description What the field sets, the label's tooltip.
- * @param Boolean resettable Whether the reset icon shows on this row.
- * @param Function onReset What the reset icon does.
- * @param Function field The number field, given the modifier that fills the half up to the icon.
+ * @param String   label       The field's label.
+ * @param String   description What the field sets, the label's tooltip.
+ * @param Boolean  resettable  Whether the reset icon shows on this row.
+ * @param Function onReset     What the reset icon does.
+ * @param Function field       The number field, given the modifier that fills the half up to the icon.
  */
 @Composable
 private fun GridGeometryRow(

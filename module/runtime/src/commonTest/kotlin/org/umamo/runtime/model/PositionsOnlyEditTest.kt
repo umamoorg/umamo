@@ -117,7 +117,7 @@ class PositionsOnlyEditTest {
 	/**
 	 * A direct, unkeyed drawable.
 	 *
-	 * @param DrawableId id The drawable's id.
+	 * @param DrawableId    id   The drawable's id.
 	 * @param DrawableMesh? mesh Its mesh.
 	 * @return Drawable The drawable.
 	 */
@@ -168,7 +168,7 @@ class PositionsOnlyEditTest {
 	 * the exact shape withMeshPositions produces.
 	 *
 	 * @param PuppetModel source The model to edit.
-	 * @param DrawableId id The drawable to move.
+	 * @param DrawableId  id     The drawable to move.
 	 * @return PuppetModel The edited model.
 	 */
 	private fun moved(source: PuppetModel, id: DrawableId): PuppetModel =
@@ -181,9 +181,9 @@ class PositionsOnlyEditTest {
 	/**
 	 * The model with one drawable's mesh replaced.
 	 *
-	 * @param PuppetModel source The model to edit.
-	 * @param DrawableId id The drawable to edit.
-	 * @param DrawableMesh mesh Its new mesh.
+	 * @param PuppetModel  source The model to edit.
+	 * @param DrawableId   id     The drawable to edit.
+	 * @param DrawableMesh mesh   Its new mesh.
 	 * @return PuppetModel The edited model.
 	 */
 	private fun withMesh(source: PuppetModel, id: DrawableId, mesh: DrawableMesh): PuppetModel = replaceDrawable(source, id) { drawable -> drawable.copy(mesh = mesh) }
@@ -192,8 +192,8 @@ class PositionsOnlyEditTest {
 	 * The model with one drawable replaced by [edit]'s result, every other drawable shared.
 	 *
 	 * @param PuppetModel source The model to edit.
-	 * @param DrawableId id The drawable to replace.
-	 * @param Function edit Builds the replacement from the current drawable.
+	 * @param DrawableId  id     The drawable to replace.
+	 * @param Function    edit   Builds the replacement from the current drawable.
 	 * @return PuppetModel The edited model.
 	 */
 	private fun replaceDrawable(source: PuppetModel, id: DrawableId, edit: (Drawable) -> Drawable): PuppetModel =

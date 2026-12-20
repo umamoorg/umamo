@@ -159,8 +159,8 @@ private fun partsTreeRenderOrder(modelSource: CModelSource, partSources: List<CP
 /**
  * Resolves a CMO3 GUID list (e.g. `_childGuids`, `clipGuidList`) to runtime ids via [index].
  *
- * @param Any?         guidList A field holding a collection of `Guid` objects.
- * @param Map<String,T> index   uuid → runtime id, from pass 1.
+ * @param Any?          guidList A field holding a collection of `Guid` objects.
+ * @param Map<String,T> index    uuid → runtime id, from pass 1.
  * @return List<T> The resolved ids, skipping any that do not resolve.
  */
 internal fun <T> resolveGuids(guidList: Any?, index: Map<String, T>): List<T> =

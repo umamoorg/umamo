@@ -150,9 +150,9 @@ private fun isKra(bytes: ByteArray): Boolean {
 /**
  * Returns the start index of the first occurrence of needle within haystack[0, scanLimit), or -1.
  *
- * @param ByteArray haystack The buffer to search.
- * @param ByteArray needle The byte sequence to find.
- * @param Int scanLimit Exclusive upper bound on where a match may start.
+ * @param ByteArray haystack  The buffer to search.
+ * @param ByteArray needle    The byte sequence to find.
+ * @param Int       scanLimit Exclusive upper bound on where a match may start.
  * @return Int the start index of the match, or -1 if absent.
  */
 private fun indexOfBytes(haystack: ByteArray, needle: ByteArray, scanLimit: Int): Int {
@@ -185,11 +185,11 @@ private fun indexOfBytes(haystack: ByteArray, needle: ByteArray, scanLimit: Int)
  * group path from its ancestor group names, and emits a neutral SourceGroup for every group layer
  * encountered (so folder-level visibility and blend survive the flattening to a leaf list).
  *
- * @param Element container               A layers/LAYERS element to walk.
- * @param String parentPath               Slash-joined names of the enclosing groups (empty at root).
- * @param MutableList paintLayers         Accumulates paint-layer elements in order.
- * @param MutableList groupPaths          Accumulates each paint layer's group path (parallel list).
- * @param MutableList groups              Accumulates a SourceGroup per group layer, by path.
+ * @param Element     container   A layers/LAYERS element to walk.
+ * @param String      parentPath  Slash-joined names of the enclosing groups (empty at root).
+ * @param MutableList paintLayers Accumulates paint-layer elements in order.
+ * @param MutableList groupPaths  Accumulates each paint layer's group path (parallel list).
+ * @param MutableList groups      Accumulates a SourceGroup per group layer, by path.
  */
 private fun collectPaintLayers(
 	container: Element,
@@ -238,8 +238,8 @@ private fun collectPaintLayers(
  * passthrough flag (a non-isolating folder).
  *
  * @param Element groupElement The grouplayer element.
- * @param String path          The slash-joined folder path including this folder's name.
- * @param String name          The folder name.
+ * @param String  path         The slash-joined folder path including this folder's name.
+ * @param String  name         The folder name.
  * @return SourceGroup the neutral folder descriptor.
  */
 private fun buildGroup(groupElement: Element, path: String, name: String): SourceGroup =
@@ -261,12 +261,12 @@ private fun buildGroup(groupElement: Element, path: String, name: String): Sourc
  * Decodes one paint layer into a SourceLayer: reads its tile file, resolves the color format,
  * applies the default pixel, and assembles a cropped RGBA8888 raster placed on the canvas.
  *
- * @param Element layerElement       The paintlayer element.
- * @param String groupPath           Slash-joined ancestor group names.
- * @param Int order                  Draw order, top-most = 0.
- * @param String imageName           The IMAGE name (the layer-data directory prefix).
- * @param String imageColorSpace     Fallback color space if the layer omits its own.
- * @param Map entries                All decompressed ZIP entries by name.
+ * @param Element layerElement    The paintlayer element.
+ * @param String  groupPath       Slash-joined ancestor group names.
+ * @param Int     order           Draw order, top-most = 0.
+ * @param String  imageName       The IMAGE name (the layer-data directory prefix).
+ * @param String  imageColorSpace Fallback color space if the layer omits its own.
+ * @param Map     entries         All decompressed ZIP entries by name.
  * @return SourceLayer the decoded layer.
  */
 private fun buildLayer(
@@ -324,11 +324,11 @@ private class AssembledRaster(val bounds: LayerBounds, val raster: LayerRaster)
  * Composes a layer's tiles into one cropped RGBA8888 buffer sized to the union of its tile rects,
  * pre-filled with the converted default pixel, and positioned on the canvas via the layer offset.
  *
- * @param KraLayerTiles tiles            The decoded tiles and geometry.
- * @param KraPixelFormat format          The source pixel format and converter.
- * @param ByteArray? defaultPixelBytes   The defaultpixel bytes (native order), or null.
- * @param Int layerX                     Layer canvas X offset (KRA: node->setX).
- * @param Int layerY                     Layer canvas Y offset (KRA: node->setY).
+ * @param KraLayerTiles  tiles             The decoded tiles and geometry.
+ * @param KraPixelFormat format            The source pixel format and converter.
+ * @param ByteArray?     defaultPixelBytes The defaultpixel bytes (native order), or null.
+ * @param Int            layerX            Layer canvas X offset (KRA: node->setX).
+ * @param Int            layerY            Layer canvas Y offset (KRA: node->setY).
  * @return AssembledRaster the bounds (top-left origin) and packed pixels.
  */
 private fun assembleRaster(

@@ -59,9 +59,9 @@ class BonePoints(
  * A bone from its baked world: the kite of a bone of [length], each point put through the rotation's transform and
  * into world space, where the cascade's y is negated.  [earlier] is handed back when its points did not move.
  *
- * @param RotationWorld world The rotation's baked world.
- * @param Float length The bone's length, in its own space.
- * @param BonePoints? earlier The bone the previous pose produced for this rotation, or null.
+ * @param RotationWorld world   The rotation's baked world.
+ * @param Float         length  The bone's length, in its own space.
+ * @param BonePoints?   earlier The bone the previous pose produced for this rotation, or null.
  * @return BonePoints The bone.
  */
 internal fun bonePointsOf(world: RotationWorld, length: Float, earlier: BonePoints?): BonePoints {

@@ -51,23 +51,23 @@ import org.umamo.ui.workspace.shell.PersistentEditorShell
  * pages to the panels.  With a null render-service factory the model locals still mount and only the
  * viewport areas render placeholders.
  *
- * @param Document? document The open document, or null.
- * @param EditorSession? session The open document's editing session (non-null for a puppet document).
- * @param SessionAtlasPages? sessionAtlasPages The session's resolved atlas page set (repack/undo
+ * @param Document?                     document               The open document, or null.
+ * @param EditorSession?                session                The open document's editing session (non-null for a puppet document).
+ * @param SessionAtlasPages?            sessionAtlasPages      The session's resolved atlas page set (repack/undo
  *   aware); null with no puppet document, in which case the document's own decoded textures are used.
- * @param CommandRegistry commandRegistry The registry the file commands are registered in (drives the keymap).
- * @param SidebarRegistry sidebarRegistry The window's sidebar tabs and panels, handed to each shell.
- * @param List appMenu The menu bar, one command family per menu, mounted by each shell.
+ * @param CommandRegistry               commandRegistry        The registry the file commands are registered in (drives the keymap).
+ * @param SidebarRegistry               sidebarRegistry        The window's sidebar tabs and panels, handed to each shell.
+ * @param List                          appMenu                The menu bar, one command family per menu, mounted by each shell.
  * @param PuppetViewportServiceFactory? viewportServiceFactory Creates the platform render service, or null.
- * @param FilePicker filePicker The app's native dialogs, forwarded to the shell for its own file commands.
- * @param ArtworkOperations? artwork The app's artwork orchestrations over the hovered area, handed to
+ * @param FilePicker                    filePicker             The app's native dialogs, forwarded to the shell for its own file commands.
+ * @param ArtworkOperations?            artwork                The app's artwork orchestrations over the hovered area, handed to
  *   the shell for a puppet document only (the shell registers the commands; see fileArtworkCommands); null
  *   with no puppet document, which hides them.
- * @param SourceWatchState? sourceWatch The document's artwork watcher's state for the Sources space, or null.
- * @param SourceSuggestionState? sourceSuggestions The published relink suggestions for the Sources space's review chips, or null.
- * @param DocumentViewportSlot? viewportSlot Where the render service is handed to the operations that use it outside an
+ * @param SourceWatchState?             sourceWatch            The document's artwork watcher's state for the Sources space, or null.
+ * @param SourceSuggestionState?        sourceSuggestions      The published relink suggestions for the Sources space's review chips, or null.
+ * @param DocumentViewportSlot?         viewportSlot           Where the render service is handed to the operations that use it outside an
  *   area (a save's cameras and thumbnail, Export Image) while it lives; null when nothing asks.
- * @param Function? exportImage Export Image over a 2D viewport area, handed to the shell for a puppet document on a
+ * @param Function?                     exportImage            Export Image over a 2D viewport area, handed to the shell for a puppet document on a
  *   platform with a renderer (the shell registers the command); null otherwise, which hides it.
  */
 @Composable

@@ -62,9 +62,9 @@ internal fun rasterOfAlphas(vararg alphaValues: Int): LayerRaster {
  * Asserts by direct rescan that no pixel outside the given raster-local bounds meets the
  * threshold — the definition of the trimmed rect being trim-lossless.
  *
- * @param LayerRaster raster The analyzed raster.
- * @param LayerBounds bounds The raster-local trimmed bounds.
- * @param Int alphaThreshold The threshold the analysis ran with.
+ * @param LayerRaster raster         The analyzed raster.
+ * @param LayerBounds bounds         The raster-local trimmed bounds.
+ * @param Int         alphaThreshold The threshold the analysis ran with.
  */
 internal fun assertNoOpaquePixelOutside(raster: LayerRaster, bounds: LayerBounds, alphaThreshold: Int) {
 	for (rowIndex in 0 until raster.height) {
@@ -98,8 +98,8 @@ internal fun assertNoOpaquePixelOutside(raster: LayerRaster, bounds: LayerBounds
  * consecutive steps including the wrap-around pair, the hole flag matching the shoelace sign,
  * and the signed contour areas summing to exactly the opaque pixel count.
  *
- * @param AlphaAnalysis analysis The analysis under test.
- * @param Boolean exactRings True when the analysis ran with contourEpsilon 0.
+ * @param AlphaAnalysis analysis   The analysis under test.
+ * @param Boolean       exactRings True when the analysis ran with contourEpsilon 0.
  */
 internal fun assertAnalysisInvariants(analysis: AlphaAnalysis, exactRings: Boolean) {
 	assertTrue(analysis.opaquePixelCount >= 1, "non-null analysis has at least one opaque pixel")
@@ -166,8 +166,8 @@ internal fun pointKey(x: Int, y: Int): Long = (x.toLong() shl 32) or (y.toLong()
 /**
  * Counts the pixels meeting the threshold by direct scan, independent of the analysis.
  *
- * @param LayerRaster raster The pixels to scan.
- * @param Int alphaThreshold Minimum alpha byte value for a pixel to count.
+ * @param LayerRaster raster         The pixels to scan.
+ * @param Int         alphaThreshold Minimum alpha byte value for a pixel to count.
  * @return Int The opaque pixel count.
  */
 internal fun countOpaquePixels(raster: LayerRaster, alphaThreshold: Int): Int {
@@ -186,9 +186,9 @@ internal fun countOpaquePixels(raster: LayerRaster, alphaThreshold: Int): Int {
  * Asserts every simplified vertex exists in the exact ring — simplification only ever drops
  * vertices, never synthesizes coordinates.
  *
- * @param IntArray exactPoints The exact ring's flat points.
+ * @param IntArray exactPoints      The exact ring's flat points.
  * @param IntArray simplifiedPoints The simplified ring's flat points.
- * @param String label Assertion context.
+ * @param String   label            Assertion context.
  */
 internal fun assertSimplifiedIsVertexSubset(exactPoints: IntArray, simplifiedPoints: IntArray, label: String) {
 	val exactPointSet = mutableSetOf<Long>()
@@ -212,12 +212,12 @@ internal fun assertSimplifiedIsVertexSubset(exactPoints: IntArray, simplifiedPoi
  * test injects only what it exercises (visibility cascade: name/visible/groupPath; alpha
  * analysis: raster/opacity/visible).
  *
- * @param String name Layer name, also used as the stable id.
- * @param Boolean visible The eye toggle.
- * @param String groupPath Slash-joined enclosing-folder path.
- * @param Float opacity Layer opacity, 0.0..1.0.
- * @param LayerRaster raster Decoded pixels.
- * @param LayerBounds bounds Position on the source canvas.
+ * @param String      name      Layer name, also used as the stable id.
+ * @param Boolean     visible   The eye toggle.
+ * @param String      groupPath Slash-joined enclosing-folder path.
+ * @param Float       opacity   Layer opacity, 0.0..1.0.
+ * @param LayerRaster raster    Decoded pixels.
+ * @param LayerBounds bounds    Position on the source canvas.
  */
 internal class FakeSourceLayer(
 	override val name: String = "fake-layer",

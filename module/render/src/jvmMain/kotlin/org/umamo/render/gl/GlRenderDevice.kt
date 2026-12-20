@@ -319,10 +319,10 @@ class GlRenderDevice : RenderDevice {
 	 * integer indices per instance - an overlay domain's edges (2) or triangles (3) - read every [entriesPerInstance]th
 	 * entry.  The array stays bound, for the caller to add its flag attribute.
 	 *
-	 * @param Int vertexArray The vertex array to fill.
-	 * @param IntArray indices The per-instance indices.
-	 * @param Int componentsPerInstance The indices per instance.
-	 * @param Int entriesPerInstance How many entries of [componentsPerInstance] indices one instance steps over.
+	 * @param Int      vertexArray           The vertex array to fill.
+	 * @param IntArray indices               The per-instance indices.
+	 * @param Int      componentsPerInstance The indices per instance.
+	 * @param Int      entriesPerInstance    How many entries of [componentsPerInstance] indices one instance steps over.
 	 * @return Int The index buffer.
 	 */
 	private fun bindInstancedIndices(vertexArray: Int, indices: IntArray, componentsPerInstance: Int, entriesPerInstance: Int = 1): Int {
@@ -779,7 +779,7 @@ class GlRenderDevice : RenderDevice {
 	/**
 	 * Replaces a flag buffer's contents in place.
 	 *
-	 * @param Int vbo The buffer name.
+	 * @param Int       vbo   The buffer name.
 	 * @param ByteArray flags The new flags, at the buffer's size.
 	 */
 	private fun subDataFlagBuffer(vbo: Int, flags: ByteArray) {
@@ -815,7 +815,7 @@ class GlRenderDevice : RenderDevice {
 	 * Uploads a float array into a fresh GL_ARRAY_BUFFER with the given usage; leaves it bound.
 	 *
 	 * @param FloatArray values The floats to upload.
-	 * @param Int usage The GL usage hint.
+	 * @param Int        usage  The GL usage hint.
 	 * @return Int The new buffer's name.
 	 */
 	private fun uploadArrayBuffer(values: FloatArray, usage: Int): Int {
@@ -837,7 +837,7 @@ class GlRenderDevice : RenderDevice {
 	/**
 	 * Re-specifies a whole array buffer's contents in place, reusing the scratch buffer.
 	 *
-	 * @param Int vbo The buffer to rewrite.
+	 * @param Int        vbo    The buffer to rewrite.
 	 * @param FloatArray values The floats to write.
 	 */
 	private fun subDataArrayBuffer(vbo: Int, values: FloatArray) {
@@ -899,7 +899,7 @@ internal fun linkGlProgram(vertexSource: String, fragmentSource: String, label: 
 /**
  * Compiles and attaches both stages onto a fresh program (not yet linked, so the TF varyings can be set).
  *
- * @param String vertexSource The vertex stage's GLSL.
+ * @param String vertexSource   The vertex stage's GLSL.
  * @param String fragmentSource The fragment stage's GLSL.
  * @return Int The unlinked program's name.
  */
@@ -916,7 +916,7 @@ internal fun attachGlShaders(vertexSource: String, fragmentSource: String): Int 
 /**
  * Compiles one shader stage, throwing with the info log if compilation fails.
  *
- * @param Int stage The GL shader stage.
+ * @param Int    stage  The GL shader stage.
  * @param String source The stage's GLSL.
  * @return Int The compiled shader's name.
  */

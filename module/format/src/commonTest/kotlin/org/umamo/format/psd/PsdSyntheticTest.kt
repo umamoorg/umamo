@@ -47,10 +47,10 @@ class PsdSyntheticTest {
 	 * Encodes one channel's plane into its on-disk block: a 2-byte compression code then the
 	 * (optionally compressed) sample bytes, with the per-row byte-count table for RLE.
 	 *
-	 * @param ByteArray plane     The width*height raw 8-bit samples.
-	 * @param Int width           Row width in pixels.
-	 * @param Int height          Row count.
-	 * @param Int compression     The PSD compression code to apply.
+	 * @param ByteArray plane       The width*height raw 8-bit samples.
+	 * @param Int       width       Row width in pixels.
+	 * @param Int       height      Row count.
+	 * @param Int       compression The PSD compression code to apply.
 	 * @return ByteArray The complete channel block.
 	 */
 	private fun encodeChannel(plane: ByteArray, width: Int, height: Int, compression: Int): ByteArray {
@@ -125,16 +125,16 @@ class PsdSyntheticTest {
 	 * optionally embedding a `lyid` block so the stable-id path can be exercised, and optionally a
 	 * raster layer mask (channel -2 plus its 20-byte mask data block).
 	 *
-	 * @param Int width           Canvas/layer width.
-	 * @param Int height          Canvas/layer height.
-	 * @param String name         Layer name.
-	 * @param ByteArray red       Red plane (width*height).
-	 * @param ByteArray green     Green plane.
-	 * @param ByteArray blue      Blue plane.
-	 * @param ByteArray alpha     Alpha plane.
-	 * @param Int compression     The compression to apply to every channel.
-	 * @param Int? layerId        The lyid to embed, or null to omit the block.
-	 * @param SyntheticMask? mask The raster layer mask to attach, or null for none.
+	 * @param Int            width       Canvas/layer width.
+	 * @param Int            height      Canvas/layer height.
+	 * @param String         name        Layer name.
+	 * @param ByteArray      red         Red plane (width*height).
+	 * @param ByteArray      green       Green plane.
+	 * @param ByteArray      blue        Blue plane.
+	 * @param ByteArray      alpha       Alpha plane.
+	 * @param Int            compression The compression to apply to every channel.
+	 * @param Int?           layerId     The lyid to embed, or null to omit the block.
+	 * @param SyntheticMask? mask        The raster layer mask to attach, or null for none.
 	 * @return ByteArray The complete `.psd` bytes.
 	 */
 	private fun buildRgbPsd(
@@ -253,7 +253,7 @@ class PsdSyntheticTest {
 	/**
 	 * Decodes a synthetic PSD and asserts the single layer's geometry, pixels, and stable id.
 	 *
-	 * @param Int compression The compression the channels were encoded with.
+	 * @param Int  compression The compression the channels were encoded with.
 	 * @param Int? layerId     The lyid embedded in the file, or null for the name+order fallback.
 	 */
 	private fun assertDecodes(compression: Int, layerId: Int? = null) {

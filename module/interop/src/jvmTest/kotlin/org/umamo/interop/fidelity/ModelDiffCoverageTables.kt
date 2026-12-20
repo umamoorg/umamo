@@ -77,14 +77,14 @@ private fun opacityTrack(): ChannelGrids =
  * A deformer with the properties [Deformer] declares replaced, whichever kind it is.  Exhaustive over the sealed
  * type, so a new deformer kind fails to compile here until it has a table.
  *
- * @param DeformerId id The id.
- * @param String name The name.
- * @param DeformerId? parent The parent deformer.
- * @param PartId? partId The owning part.
+ * @param DeformerId   id           The id.
+ * @param String       name         The name.
+ * @param DeformerId?  parent       The parent deformer.
+ * @param PartId?      partId       The owning part.
  * @param ChannelGrids channelGrids The channel tracks.
- * @param Boolean isSelectable The selectable toggle.
- * @param Boolean isVisible The eye toggle.
- * @param Boolean isEnabled The MOC3 enabled flag.
+ * @param Boolean      isSelectable The selectable toggle.
+ * @param Boolean      isVisible    The eye toggle.
+ * @param Boolean      isEnabled    The MOC3 enabled flag.
  * @return TDeformer The edited deformer.
  */
 @Suppress("UNCHECKED_CAST")

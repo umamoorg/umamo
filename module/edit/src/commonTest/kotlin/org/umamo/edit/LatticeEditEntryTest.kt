@@ -59,9 +59,9 @@ class LatticeEditEntryTest {
 	/**
 	 * A 2 x 2 warp keyed at [keys], every key holding [points]; null keys leave it without a lattice.
 	 *
-	 * @param DeformerId id The warp.
-	 * @param FloatArray points Its nine points.
-	 * @param FloatArray? keys The parameter keys, or null for no grid.
+	 * @param DeformerId  id     The warp.
+	 * @param FloatArray  points Its nine points.
+	 * @param FloatArray? keys   The parameter keys, or null for no grid.
 	 * @return Deformer.Warp The warp.
 	 */
 	private fun warp(id: DeformerId, points: FloatArray, keys: FloatArray?): Deformer.Warp = SessionTestModels.keyedWarp(id, 2, 2, parameter, keys) { points.copyOf() }

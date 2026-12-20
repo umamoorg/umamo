@@ -350,11 +350,11 @@ internal fun KeyformSheetSpace(scope: AreaScope) {
  * and drag at dispatch time, through [rememberUpdatedState], so the effect never needs to re-run on an edit
  * or a selection change.
  *
- * @param String areaId The hosting area's id.
- * @param EditorSession? session The editing session, or null with none.
- * @param KeyformSheetViewState viewState The area's view state.
- * @param List projections Each targeted parameter and its tracks.
- * @param Function dragSelectedKeys Previews or applies a drag of the whole selection; a nudge applies one,
+ * @param String                areaId           The hosting area's id.
+ * @param EditorSession?        session          The editing session, or null with none.
+ * @param KeyformSheetViewState viewState        The area's view state.
+ * @param List                  projections      Each targeted parameter and its tracks.
+ * @param Function              dragSelectedKeys Previews or applies a drag of the whole selection; a nudge applies one,
  *   with no hand.
  */
 @Composable

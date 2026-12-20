@@ -302,7 +302,7 @@ private inline fun <TEntity, TId, TField> diffEntities(
  * Lists the fields that differ between two versions of a parameter.
  *
  * @param Parameter baseline The parameter before the edit.
- * @param Parameter edited The parameter after it.
+ * @param Parameter edited   The parameter after it.
  * @return Set<ParameterField> The changed fields, empty when nothing differs.
  */
 private fun parameterFields(baseline: Parameter, edited: Parameter): Set<ParameterField> =
@@ -332,7 +332,7 @@ private fun parameterFields(baseline: Parameter, edited: Parameter): Set<Paramet
  * Lists the fields that differ between two versions of a parameter group.
  *
  * @param ParameterNode.Group baseline The group before the edit.
- * @param ParameterNode.Group edited The group after it.
+ * @param ParameterNode.Group edited   The group after it.
  * @return Set<ParameterGroupField> The changed fields, empty when nothing differs.
  */
 private fun parameterGroupFields(baseline: ParameterNode.Group, edited: ParameterNode.Group): Set<ParameterGroupField> =
@@ -354,7 +354,7 @@ private fun parameterGroupFields(baseline: ParameterNode.Group, edited: Paramete
  * Lists the fields that differ between two versions of a part.
  *
  * @param Part baseline The part before the edit.
- * @param Part edited The part after it.
+ * @param Part edited   The part after it.
  * @return Set<PartField> The changed fields, empty when nothing differs.
  */
 private fun partFields(baseline: Part, edited: Part): Set<PartField> =
@@ -400,7 +400,7 @@ private fun partFields(baseline: Part, edited: Part): Set<PartField> =
  * Lists the fields that differ between two versions of a deformer.
  *
  * @param Deformer baseline The deformer before the edit.
- * @param Deformer edited The deformer after it.
+ * @param Deformer edited   The deformer after it.
  * @return Set<DeformerField> The changed fields, empty when nothing differs.
  */
 private fun deformerFields(baseline: Deformer, edited: Deformer): Set<DeformerField> =
@@ -560,7 +560,7 @@ private fun atlasTileFields(baseline: AtlasTile, edited: AtlasTile): Set<AtlasTi
  * Lists the fields that differ between two versions of a drawable.
  *
  * @param Drawable baseline The drawable before the edit.
- * @param Drawable edited The drawable after it.
+ * @param Drawable edited   The drawable after it.
  * @return Set<DrawableField> The changed fields, empty when nothing differs.
  */
 internal fun drawableFields(baseline: Drawable, edited: Drawable): Set<DrawableField> =
@@ -687,7 +687,7 @@ private fun meshFields(baseline: DrawableMesh?, edited: DrawableMesh?): Set<Draw
  * Diffs the glue lists, keying each glue by its ordered mesh pair and its ordinal among the glues of that pair.
  *
  * @param List<Glue> baselineGlues The glues before the edit.
- * @param List<Glue> editedGlues The glues after it.
+ * @param List<Glue> editedGlues   The glues after it.
  * @return List<GlueDiff> One diff per glue that was added, removed, or changed.
  */
 private fun diffGlues(baselineGlues: List<Glue>, editedGlues: List<Glue>): List<GlueDiff> {
@@ -735,7 +735,7 @@ private fun diffGlues(baselineGlues: List<Glue>, editedGlues: List<Glue>): List<
  * Lists the fields that differ between two versions of a glue.
  *
  * @param Glue baseline The glue before the edit.
- * @param Glue edited The glue after it.
+ * @param Glue edited   The glue after it.
  * @return Set<GlueField> The changed fields, empty when nothing differs.
  */
 internal fun glueFields(baseline: Glue, edited: Glue): Set<GlueField> {
@@ -778,7 +778,7 @@ internal fun glueFields(baseline: Glue, edited: Glue): Set<GlueField> {
  * Lists the document-level fields that differ between two models.
  *
  * @param PuppetModel baseline The model before the edit.
- * @param PuppetModel edited The model after it.
+ * @param PuppetModel edited   The model after it.
  * @return Set<DocumentField> The changed fields, empty when nothing differs.
  */
 private fun documentFields(baseline: PuppetModel, edited: PuppetModel): Set<DocumentField> =
@@ -909,7 +909,7 @@ private fun flattenGroups(tree: List<ParameterNode>): List<ParameterNode.Group> 
  * Compares two floats by their exact bits.
  *
  * @param Float baseline The value before the edit.
- * @param Float edited The value after it.
+ * @param Float edited   The value after it.
  * @return Boolean True when the bits match, so 0.0 and -0.0 differ.
  */
 private fun floatEq(baseline: Float, edited: Float): Boolean = baseline.toRawBits() == edited.toRawBits()
@@ -936,10 +936,10 @@ private fun meshGeometryEqual(baseline: Drawable, edited: Drawable): Boolean =
  * [meshGeometryEqual] describes.  A drawable's base and geometry grid are one such set, and each influence of its
  * skin holds another.
  *
- * @param FloatArray? baselineBase The baseline's base.
+ * @param FloatArray?                 baselineBase The baseline's base.
  * @param KeyformGrid<MeshDeltaForm>? baselineGrid The baseline's grid.
- * @param FloatArray? editedBase The edited base.
- * @param KeyformGrid<MeshDeltaForm>? editedGrid The edited grid.
+ * @param FloatArray?                 editedBase   The edited base.
+ * @param KeyformGrid<MeshDeltaForm>? editedGrid   The edited grid.
  * @return Boolean True when the keyed positions are unchanged.
  */
 private fun keyedPositionsEqual(
@@ -970,7 +970,7 @@ private fun keyedPositionsEqual(
  * order, each with the same deformer, members, weights, and keyed rest positions.
  *
  * @param SkinBinding? baseline The baseline's skin, or null.
- * @param SkinBinding? edited The edited skin, or null.
+ * @param SkinBinding? edited   The edited skin, or null.
  * @return Boolean True when the skin is unchanged.
  */
 private fun skinsEqual(baseline: SkinBinding?, edited: SkinBinding?): Boolean {
@@ -990,7 +990,7 @@ private fun skinsEqual(baseline: SkinBinding?, edited: SkinBinding?): Boolean {
  * ([keyedPositionsEqual]): what an influence places is each member's rebuilt position in the deformer's space.
  *
  * @param SkinInfluence baseline The baseline's influence.
- * @param SkinInfluence edited The edited influence.
+ * @param SkinInfluence edited   The edited influence.
  * @return Boolean True when the influence is unchanged.
  */
 private fun influencesEqual(baseline: SkinInfluence, edited: SkinInfluence): Boolean =
@@ -1055,10 +1055,10 @@ private fun rebuiltComponent(local: FloatArray, deltas: FloatArray, componentInd
 /**
  * Tells whether two keyform grids are equal: the same axes and keys, and equal forms cell by cell.
  *
- * @param KeyformGrid<TForm>? baseline The grid before the edit, or null.
- * @param KeyformGrid<TForm>? edited The grid after it, or null.
- * @param Function formEqual Compares two forms.
- * @param Boolean sameInstanceIsEqual Whether one shared instance counts as equal without its forms being compared.
+ * @param KeyformGrid<TForm>? baseline            The grid before the edit, or null.
+ * @param KeyformGrid<TForm>? edited              The grid after it, or null.
+ * @param Function            formEqual           Compares two forms.
+ * @param Boolean             sameInstanceIsEqual Whether one shared instance counts as equal without its forms being compared.
  * @return Boolean True when the grids are equal.
  */
 private fun <TForm> gridEquals(
@@ -1111,7 +1111,7 @@ private fun <TForm> gridEquals(
  * Tells whether two sets of channel tracks are equal: the same channels, each with an equal grid.
  *
  * @param ChannelGrids baseline The tracks before the edit.
- * @param ChannelGrids edited The tracks after it.
+ * @param ChannelGrids edited   The tracks after it.
  * @return Boolean True when they are equal.
  */
 private fun channelGridsEqual(baseline: ChannelGrids, edited: ChannelGrids): Boolean {
@@ -1137,10 +1137,10 @@ private fun channelGridsEqual(baseline: ChannelGrids, edited: ChannelGrids): Boo
 /**
  * Tells whether two blend-shape binding lists are equal, binding by binding and form by form.
  *
- * @param List<BlendShapeBinding<TForm>> baseline The bindings before the edit.
- * @param List<BlendShapeBinding<TForm>> edited The bindings after it.
- * @param Function formEqual Compares two forms.
- * @param Boolean sameInstanceIsEqual Whether one shared list counts as equal without its forms being compared.
+ * @param List<BlendShapeBinding<TForm>> baseline            The bindings before the edit.
+ * @param List<BlendShapeBinding<TForm>> edited              The bindings after it.
+ * @param Function                       formEqual           Compares two forms.
+ * @param Boolean                        sameInstanceIsEqual Whether one shared list counts as equal without its forms being compared.
  * @return Boolean True when they are equal.
  */
 private fun <TForm : Any> blendShapesEqual(
@@ -1197,7 +1197,7 @@ private fun <TForm : Any> blendShapesEqual(
  * [gridDepthsEqual].
  *
  * @param WarpLatticeForm baseline The form before the edit.
- * @param WarpLatticeForm edited The form after it.
+ * @param WarpLatticeForm edited   The form after it.
  * @return Boolean True when they are equal.
  */
 private fun warpLatticeFormEqual(baseline: WarpLatticeForm, edited: WarpLatticeForm): Boolean =
@@ -1207,7 +1207,7 @@ private fun warpLatticeFormEqual(baseline: WarpLatticeForm, edited: WarpLatticeF
  * Whether two warp grids hold the same depth at every keyform, a flat lattice reading as all 0.
  *
  * @param KeyformGrid? baseline The grid before the edit.
- * @param KeyformGrid? edited The grid after it.
+ * @param KeyformGrid? edited   The grid after it.
  * @return Boolean True when every keyform sits at the same depth.
  */
 private fun gridDepthsEqual(baseline: KeyformGrid<WarpLatticeForm>?, edited: KeyformGrid<WarpLatticeForm>?): Boolean {
@@ -1231,7 +1231,7 @@ private fun gridDepthsEqual(baseline: KeyformGrid<WarpLatticeForm>?, edited: Key
  * Tells whether two rotation pivot forms hold the same origin, angle, and scale.
  *
  * @param RotationPivotForm baseline The form before the edit.
- * @param RotationPivotForm edited The form after it.
+ * @param RotationPivotForm edited   The form after it.
  * @return Boolean True when they are equal.
  */
 private fun rotationPivotFormEqual(baseline: RotationPivotForm, edited: RotationPivotForm): Boolean =
@@ -1266,7 +1266,7 @@ private fun meshFormEqual(baselineLocal: FloatArray?, baseline: MeshForm, edited
  * Tells whether two warp forms hold the same control points, opacity, and colors.
  *
  * @param WarpForm baseline The form before the edit.
- * @param WarpForm edited The form after it.
+ * @param WarpForm edited   The form after it.
  * @return Boolean True when they are equal.
  */
 private fun warpFormEqual(baseline: WarpForm, edited: WarpForm): Boolean =
@@ -1282,7 +1282,7 @@ private fun warpFormEqual(baseline: WarpForm, edited: WarpForm): Boolean =
  * Tells whether two rotation forms hold the same pivot, flips, opacity, and colors.
  *
  * @param RotationForm baseline The form before the edit.
- * @param RotationForm edited The form after it.
+ * @param RotationForm edited   The form after it.
  * @return Boolean True when they are equal.
  */
 private fun rotationFormEqual(baseline: RotationForm, edited: RotationForm): Boolean =

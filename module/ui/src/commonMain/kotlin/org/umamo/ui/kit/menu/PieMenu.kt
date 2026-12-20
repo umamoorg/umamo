@@ -76,11 +76,11 @@ private val PIE_ICON_PLACEHOLDER = Color(0xFFFF2BD6)
  * guardrail - the pie never hardcodes a handler), so a rebind or palette invocation of the same
  * command behaves identically.
  *
- * @property String commandId The command to invoke when picked.
- * @property StringResource label The entry's localized label.
- * @property Any? argument Optional argument forwarded to the command handler.
- * @property Boolean enabled False renders the entry dimmed and refuses the pick.
- * @property UmamoIcon? icon The entry's leading icon; null renders the bright-pink placeholder
+ * @property String         commandId The command to invoke when picked.
+ * @property StringResource label     The entry's localized label.
+ * @property Any?           argument  Optional argument forwarded to the command handler.
+ * @property Boolean        enabled   False renders the entry dimmed and refuses the pick.
+ * @property UmamoIcon?     icon      The entry's leading icon; null renders the bright-pink placeholder
  *   square, a deliberately loud reminder that the entry still needs an authored icon.
  */
 data class PieMenuEntry(
@@ -105,9 +105,9 @@ private class PlacedPieCenter(var position: Offset)
  * is anchored to its ring point by its inner edge, so the chips grow outward, away from each other and
  * from the title.
  *
- * @param Int slotIndex The entry's slot (see PIE_SLOT_ANGLES).
- * @param Int chipWidth The chip's measured width in pixels.
- * @param Int chipHeight The chip's measured height in pixels.
+ * @param Int   slotIndex  The entry's slot (see PIE_SLOT_ANGLES).
+ * @param Int   chipWidth  The chip's measured width in pixels.
+ * @param Int   chipHeight The chip's measured height in pixels.
  * @param Float ringRadius The ring radius in pixels.
  * @return Offset The chip's top-left corner relative to the pie center (screen space, y down).
  */
@@ -142,7 +142,7 @@ internal fun pieChipOffset(slotIndex: Int, chipWidth: Int, chipHeight: Int, ring
  * @param Float requested The requested center coordinate.
  * @param Float extentMin How far the pie reaches below the center (zero or negative).
  * @param Float extentMax How far the pie reaches above the center (zero or positive).
- * @param Float bounds The overlay's size along the axis.
+ * @param Float bounds    The overlay's size along the axis.
  * @return Float The clamped center coordinate.
  */
 internal fun clampPieCenterAxis(requested: Float, extentMin: Float, extentMax: Float, bounds: Float): Float =
@@ -163,12 +163,12 @@ internal fun clampPieCenterAxis(requested: Float, extentMin: Float, extentMax: F
  * measured sizes, and the direction pick, the wedges, the title, and the chips must all share the one
  * effective center or the pick math desyncs from the drawing.
  *
- * @param List<PieMenuEntry> entries The entries, in slot order: clockwise from West (W, NW, N, NE, E, SE, S, SW).
- * @param Offset center The requested pie center in the host's local pixels (frozen at open by the
+ * @param List<PieMenuEntry> entries   The entries, in slot order: clockwise from West (W, NW, N, NE, E, SE, S, SW).
+ * @param Offset             center    The requested pie center in the host's local pixels (frozen at open by the
  *   host); the rendered center is this clamped inside the overlay so the pie never clips.
- * @param Function onDismiss Called after an invocation or a dismissing click.
- * @param StringResource? title The pie's name, rendered at the center (null for none).
- * @param Modifier modifier The layout modifier (the host passes a stack fill).
+ * @param Function           onDismiss Called after an invocation or a dismissing click.
+ * @param StringResource?    title     The pie's name, rendered at the center (null for none).
+ * @param Modifier           modifier  The layout modifier (the host passes a stack fill).
  */
 @Composable
 fun PieMenuOverlay(

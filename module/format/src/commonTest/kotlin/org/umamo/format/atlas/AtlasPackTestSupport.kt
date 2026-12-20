@@ -55,8 +55,8 @@ internal fun packItemOfRows(key: String, vararg rows: String): AtlasPackItem {
  * Builds a fully opaque pack item of the given size, with the same per-pixel RGB scheme.
  *
  * @param String key    The item key.
- * @param Int width     The tile width.
- * @param Int height    The tile height.
+ * @param Int    width  The tile width.
+ * @param Int    height The tile height.
  * @return AtlasPackItem The synthetic tile.
  */
 internal fun opaquePackItem(key: String, width: Int, height: Int): AtlasPackItem =
@@ -66,8 +66,8 @@ internal fun opaquePackItem(key: String, width: Int, height: Int): AtlasPackItem
  * Reads one page pixel as a packed 0xRRGGBBAA integer.
  *
  * @param RasterImage page The page to read.
- * @param Int x            The pixel column.
- * @param Int y            The pixel row.
+ * @param Int         x    The pixel column.
+ * @param Int         y    The pixel row.
  * @return Int The packed RGBA value.
  */
 internal fun pagePixel(page: RasterImage, x: Int, y: Int): Int {
@@ -83,8 +83,8 @@ internal fun pagePixel(page: RasterImage, x: Int, y: Int): Int {
  * Reads one source-tile pixel as a packed 0xRRGGBBAA integer.
  *
  * @param AtlasPackItem item The source tile.
- * @param Int x              The pixel column.
- * @param Int y              The pixel row.
+ * @param Int           x    The pixel column.
+ * @param Int           y    The pixel row.
  * @return Int The packed RGBA value.
  */
 internal fun itemPixel(item: AtlasPackItem, x: Int, y: Int): Int {
@@ -103,8 +103,8 @@ internal fun itemPixel(item: AtlasPackItem, x: Int, y: Int): Int {
  * convention cannot agree with itself.
  *
  * @param AtlasPackPlacement placement The placement to read through.
- * @param Int tileX  The pixel's column within the trimmed tile.
- * @param Int tileY  The pixel's row within the trimmed tile.
+ * @param Int                tileX     The pixel's column within the trimmed tile.
+ * @param Int                tileY     The pixel's row within the trimmed tile.
  * @return Pair The page column and row.
  */
 internal fun pageCoordinateOf(placement: AtlasPackPlacement, tileX: Int, tileY: Int): Pair<Int, Int> =
@@ -120,7 +120,7 @@ internal fun pageCoordinateOf(placement: AtlasPackPlacement, tileX: Int, tileY: 
  * This is the packer's central correctness claim: the atlas is a repackable indirection over the
  * source art, so every opaque source pixel must survive the trip into the page unchanged.
  *
- * @param List items             The tiles that were packed, by key.
+ * @param List            items  The tiles that were packed, by key.
  * @param AtlasPackResult result The packing outcome to verify.
  */
 internal fun assertTilesRoundTripByteExact(items: List<AtlasPackItem>, result: AtlasPackResult) {
@@ -150,7 +150,7 @@ internal fun assertTilesRoundTripByteExact(items: List<AtlasPackItem>, result: A
  * is exactly the failure that lets one tile's extrusion write over another's artwork.
  *
  * @param AtlasPackResult result The packing outcome to verify.
- * @param Int gutter             The gutter the pack ran with.
+ * @param Int             gutter The gutter the pack ran with.
  */
 internal fun assertNoTileOverlap(result: AtlasPackResult, gutter: Int) {
 	for (placement in result.placements) {

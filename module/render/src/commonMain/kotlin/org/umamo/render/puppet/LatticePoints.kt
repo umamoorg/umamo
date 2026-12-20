@@ -15,7 +15,7 @@ private val OUTLINE_CORNER_SIDES = intArrayOf(0, 1, 1, 2, 2, 3, 3, 0)
  * active one shows its whole grid ([shapeFor]).
  *
  * @property WarpLatticeLayout layout The lattice's points, grid lines, and cells.
- * @property FloatArray world The control points, interleaved x, z, in the layout's point order.
+ * @property FloatArray        world  The control points, interleaved x, z, in the layout's point order.
  */
 class LatticePoints(
 	val layout: WarpLatticeLayout,
@@ -72,7 +72,7 @@ class LatticePoints(
  * its size gives.  [earlier] is handed back when its points did not move, and its layout is kept when the size did
  * not change.
  *
- * @param WarpWorld world The warp's baked world.
+ * @param WarpWorld      world   The warp's baked world.
  * @param LatticePoints? earlier The lattice the previous pose produced for this warp, or null.
  * @return LatticePoints? The lattice, or null when the bake's point count does not match the warp's size.
  */

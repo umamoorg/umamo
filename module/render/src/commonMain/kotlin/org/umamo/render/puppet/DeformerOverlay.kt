@@ -38,10 +38,10 @@ enum class DeformerRole {
  * ([org.umamo.render.FrameOverlays.allLattices], [org.umamo.render.FrameOverlays.allBones]); a selected or active one
  * draws in every frame that draws the mesh overlay.
  *
- * @property Map<DeformerId, DeformerRole> roles The deformers to draw, each in its role.  One the pose hides is left
+ * @property Map<DeformerId, DeformerRole> roles      The deformers to draw, each in its role.  One the pose hides is left
  *   out.
- * @property MeshOverlaySizes sizes The dot radius and the line width, in display pixels.
- * @property Set<DeformerId> pendingIds The deformers posed in Pose mode and not yet keyed, a warp's lattice or a
+ * @property MeshOverlaySizes              sizes      The dot radius and the line width, in display pixels.
+ * @property Set<DeformerId>               pendingIds The deformers posed in Pose mode and not yet keyed, a warp's lattice or a
  *   bone's pivot, each drawn in its kind's pending color whatever its role.
  */
 class DeformerOverlay(
@@ -77,12 +77,12 @@ sealed interface DeformerPoints {
  * of the points, from the first, are dotted, and the triangles that fill.  The undotted rest are only the edges'
  * anchors.
  *
- * @property FloatArray positions The points in world space, interleaved x, z.
- * @property IntArray edgeEndpoints The edges as index pairs into [positions].
- * @property Int dotCount How many points, from the first, draw a dot and pick as a point.
- * @property IntArray fillTriangles The filled triangles as index triples into [positions]: a bone's body.  Empty
+ * @property FloatArray positions     The points in world space, interleaved x, z.
+ * @property IntArray   edgeEndpoints The edges as index pairs into [positions].
+ * @property Int        dotCount      How many points, from the first, draw a dot and pick as a point.
+ * @property IntArray   fillTriangles The filled triangles as index triples into [positions]: a bone's body.  Empty
  *   for a shape that never fills, as a lattice is.
- * @property Float? dotSpacing How far apart the dotted points sit, in world units, for a shape whose dots shrink at
+ * @property Float?     dotSpacing    How far apart the dotted points sit, in world units, for a shape whose dots shrink at
  *   low zoom to stay apart, as a lattice's do ([pointSpacing]); null for dots that keep their size, a bone's.
  */
 class DeformerShape(
@@ -100,9 +100,9 @@ class DeformerShape(
  * Instances carry over from [previous] wherever they still hold ([latticePointsOf], [bonePointsOf]), so the GPU
  * upload and buffers that compare them by identity are left alone.
  *
- * @param List<Deformer> deformers The model's deformers, in model order.
- * @param Map<DeformerId, DeformerWorld> worlds The pose's baked deformer worlds.
- * @param Map<DeformerId, DeformerPoints> previous What the previous pose produced, or empty.
+ * @param List<Deformer>                  deformers The model's deformers, in model order.
+ * @param Map<DeformerId, DeformerWorld>  worlds    The pose's baked deformer worlds.
+ * @param Map<DeformerId, DeformerPoints> previous  What the previous pose produced, or empty.
  * @return Map<DeformerId, DeformerPoints> The deformers, in model order.
  */
 internal fun deformerPointsOf(
@@ -137,9 +137,9 @@ internal fun deformerPointsOf(
  * [previous] is handed back whole when nothing in it changed, and each mesh value in it is reused while its style
  * and shape hold, so a frame over an unchanged pose and selection uploads nothing.
  *
- * @param DeformerOverlay overlay The deformers to draw and their roles.
- * @param Map<DeformerId, DeformerPoints> points The current pose's deformers ([deformerPointsOf]), in model order.
- * @param DirectMeshOverlay? previous The layer the previous call produced, or null.
+ * @param DeformerOverlay                 overlay  The deformers to draw and their roles.
+ * @param Map<DeformerId, DeformerPoints> points   The current pose's deformers ([deformerPointsOf]), in model order.
+ * @param DirectMeshOverlay?              previous The layer the previous call produced, or null.
  * @return DirectMeshOverlay? The layer, or null when no listed deformer is drawn.
  */
 internal fun deformerLayerOf(
@@ -206,8 +206,8 @@ internal fun deformerLayerOf(
 /**
  * Whether [previous] already holds exactly these meshes, in this order, over these position arrays.
  *
- * @param DirectMeshOverlay previous The earlier layer.
- * @param List<MeshOverlayMesh> meshes The meshes the layer would hold now.
+ * @param DirectMeshOverlay             previous         The earlier layer.
+ * @param List<MeshOverlayMesh>         meshes           The meshes the layer would hold now.
  * @param Map<ElementOwner, FloatArray> positionsByOwner Their positions.
  * @return Boolean True when every mesh and array is the same instance.
  */
@@ -232,8 +232,8 @@ private fun sameLayer(previous: DirectMeshOverlay, meshes: List<MeshOverlayMesh>
 /**
  * The roles a frame drawing with [overlays] draws of one kind of deformer.
  *
- * @param FrameOverlays overlays The frame's overlay options.
- * @param Boolean showsEvery Whether the frame shows every deformer of the kind.
+ * @param FrameOverlays overlays   The frame's overlay options.
+ * @param Boolean       showsEvery Whether the frame shows every deformer of the kind.
  * @return Set<DeformerRole> The drawn roles.
  */
 private fun rolesDrawnIn(overlays: FrameOverlays, showsEvery: Boolean): Set<DeformerRole> =
@@ -266,9 +266,9 @@ fun boneRolesDrawnIn(overlays: FrameOverlays): Set<DeformerRole> = rolesDrawnIn(
  * for its kind ([latticeRolesDrawnIn], [boneRolesDrawnIn]), whole.  What box and circle select test by center; a
  * click reads the drawn shapes ([deformerShapesDrawnIn]).
  *
- * @param DeformerOverlay? overlay The deformers the renderer holds, or null.
- * @param Map<DeformerId, DeformerPoints> points The current pose's deformers, in model order.
- * @param FrameOverlays overlays The frame's overlay options.
+ * @param DeformerOverlay?                overlay  The deformers the renderer holds, or null.
+ * @param Map<DeformerId, DeformerPoints> points   The current pose's deformers, in model order.
+ * @param FrameOverlays                   overlays The frame's overlay options.
  * @return Map<DeformerId, DeformerPoints> The drawn deformers, in model order.
  */
 fun deformersDrawnIn(
@@ -302,9 +302,9 @@ fun deformersDrawnIn(
  * role's shape ([DeformerPoints.shapeFor]).  What a click or a hover in that frame can land on, so a deformer picks
  * exactly where it is drawn.
  *
- * @param DeformerOverlay? overlay The deformers the renderer holds, or null.
- * @param Map<DeformerId, DeformerPoints> points The current pose's deformers, in model order.
- * @param FrameOverlays overlays The frame's overlay options.
+ * @param DeformerOverlay?                overlay  The deformers the renderer holds, or null.
+ * @param Map<DeformerId, DeformerPoints> points   The current pose's deformers, in model order.
+ * @param FrameOverlays                   overlays The frame's overlay options.
  * @return Map<DeformerId, DeformerShape> The drawn shapes, in model order.
  */
 fun deformerShapesDrawnIn(

@@ -46,8 +46,8 @@ class LatticePickTest {
 	/**
 	 * The screen pixel a world point projects to through [camera].
 	 *
-	 * @param Float worldX The world x.
-	 * @param Float worldZ The world z.
+	 * @param Float          worldX The world x.
+	 * @param Float          worldZ The world z.
 	 * @param ViewportCamera camera The camera.
 	 * @return Pair<Float, Float> The screen x and y.
 	 */

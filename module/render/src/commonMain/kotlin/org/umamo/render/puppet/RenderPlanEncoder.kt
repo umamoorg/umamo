@@ -126,16 +126,16 @@ internal class RenderPlanEncoder(
 	 * travels through as the return value.  A plan with no composite nodes and no extended-blend
 	 * drawables costs zero extra passes and zero resolves.
 	 *
-	 * @param FrameEncoder         frame     The frame being recorded.
-	 * @param List<RenderPlanNode> nodes     The span to draw, back-to-front.
-	 * @param RenderTarget         target    The surface this span draws into.
-	 * @param Int                  depth     The composite nesting depth (0 = the real target).
-	 * @param FrameInputs          inputs    The frame's inputs.
-	 * @param RenderPassEncoder    startPass The open pass on [target].
-	 * @param ScissorRect?         scissor   [target]'s own pass scissor (a composite layer's
+	 * @param FrameEncoder         frame        The frame being recorded.
+	 * @param List<RenderPlanNode> nodes        The span to draw, back-to-front.
+	 * @param RenderTarget         target       The surface this span draws into.
+	 * @param Int                  depth        The composite nesting depth (0 = the real target).
+	 * @param FrameInputs          inputs       The frame's inputs.
+	 * @param RenderPassEncoder    startPass    The open pass on [target].
+	 * @param ScissorRect?         scissor [target]'s own pass scissor (a composite layer's
 	 *   bounds rect when this span IS an isolated subtree), re-applied whenever the span resumes a
 	 *   pass on [target]; null at the top level.
-	 * @param RenderTarget?        orderTarget The draw-order target every pass the span opens on [target]
+	 * @param RenderTarget?        orderTarget  The draw-order target every pass the span opens on [target]
 	 *   carries, re-attached whenever the span resumes: the frame's at the top level and inside a composite
 	 *   that covers, null inside one that tints (and in a frame that culls nothing), so nothing under a
 	 *   tinting composite writes the order at any depth.
@@ -332,15 +332,15 @@ internal class RenderPlanEncoder(
 	 * its own opacity and clip mask) into the depth's layer target, composited back with its color
 	 * and alpha modes at identity channels.  Returns the fresh open pass on [target].
 	 *
-	 * @param FrameEncoder frame         The frame being recorded.
-	 * @param GpuDrawable  gpuDrawable   The extended-blend drawable to composite.
-	 * @param RenderTarget target        The surface the layer composites back into.
-	 * @param Int          depth         The composite nesting depth (its layer target's pool slot).
-	 * @param FrameInputs  inputs        The frame's inputs.
-	 * @param ScissorRect? layerRect     The drawable's bounds - confines the layer clear + draw, null
+	 * @param FrameEncoder  frame         The frame being recorded.
+	 * @param GpuDrawable   gpuDrawable   The extended-blend drawable to composite.
+	 * @param RenderTarget  target        The surface the layer composites back into.
+	 * @param Int           depth         The composite nesting depth (its layer target's pool slot).
+	 * @param FrameInputs   inputs        The frame's inputs.
+	 * @param ScissorRect?  layerRect     The drawable's bounds - confines the layer clear + draw, null
 	 *   for a full-viewport layer (Out alpha or uncomputable bounds).
-	 * @param ScissorRect? parentScissor [target]'s own scissor, null at the top level.
-	 * @param RenderTarget? parentOrder  The draw-order target the enclosing span's passes carry, which the
+	 * @param ScissorRect?  parentScissor [target]'s own scissor, null at the top level.
+	 * @param RenderTarget? parentOrder   The draw-order target the enclosing span's passes carry, which the
 	 *   pass after the composite carries again; the drawable's own layer pass writes none.
 	 * @return RenderPassEncoder The fresh open pass on [target] after the composite.
 	 */
@@ -402,13 +402,13 @@ internal class RenderPlanEncoder(
 	 * The composite reads and writes the same fragments, so [compositeScissor] bounds BOTH the
 	 * destination snapshot copy and the composite draw - the whole target when null.
 	 *
-	 * @param FrameEncoder frame               The frame being recorded.
-	 * @param RenderTarget layerTarget         The pooled layer holding the subtree/drawable to composite.
-	 * @param RenderTarget target              The surface the layer composites back into.
-	 * @param FrameInputs  inputs              The frame's inputs.
-	 * @param ScissorRect? compositeScissor    The rect the snapshot + composite are confined to, or null.
-	 * @param ScissorRect? continuationScissor The scissor the returned pass carries, or null.
-	 * @param RenderTarget? continuationOrder The draw-order target the returned pass carries: the enclosing
+	 * @param FrameEncoder  frame               The frame being recorded.
+	 * @param RenderTarget  layerTarget         The pooled layer holding the subtree/drawable to composite.
+	 * @param RenderTarget  target              The surface the layer composites back into.
+	 * @param FrameInputs   inputs              The frame's inputs.
+	 * @param ScissorRect?  compositeScissor    The rect the snapshot + composite are confined to, or null.
+	 * @param ScissorRect?  continuationScissor The scissor the returned pass carries, or null.
+	 * @param RenderTarget? continuationOrder   The draw-order target the returned pass carries: the enclosing
 	 *   span's, so a span under a tinting composite stays without one past a nested composite.
 	 * @return RenderPassEncoder A fresh open pass on [target] under [continuationScissor].
 	 */
@@ -605,17 +605,17 @@ internal class FrameInputs(
 /**
  * A render-pass spec for [target] at [load], with an optional clear color and pass scissor.
  *
- * @param RenderTarget target         The surface the pass writes.
- * @param LoadAction   load           What the pass does with the target's existing contents.
- * @param Int          viewportWidth  The viewport width in pixels.
- * @param Int          viewportHeight The viewport height in pixels.
- * @param Float        clearAlpha     Clear alpha; read only when [load] clears.
- * @param ScissorRect? scissor        The rectangle every write of the pass is confined to, or null.
- * @param Float        clearRed       Clear red; read only when [load] clears.
- * @param Float        clearGreen     Clear green; read only when [load] clears.
- * @param Float        clearBlue      Clear blue; read only when [load] clears.
- * @param RenderTarget? drawOrder     The draw-order target the pass's art draws write, or null.
- * @param Boolean      clearDrawOrder Whether the pass clears that target to nothing first.
+ * @param RenderTarget  target         The surface the pass writes.
+ * @param LoadAction    load           What the pass does with the target's existing contents.
+ * @param Int           viewportWidth  The viewport width in pixels.
+ * @param Int           viewportHeight The viewport height in pixels.
+ * @param Float         clearAlpha     Clear alpha; read only when [load] clears.
+ * @param ScissorRect?  scissor        The rectangle every write of the pass is confined to, or null.
+ * @param Float         clearRed       Clear red; read only when [load] clears.
+ * @param Float         clearGreen     Clear green; read only when [load] clears.
+ * @param Float         clearBlue      Clear blue; read only when [load] clears.
+ * @param RenderTarget? drawOrder      The draw-order target the pass's art draws write, or null.
+ * @param Boolean       clearDrawOrder Whether the pass clears that target to nothing first.
  * @return RenderPassSpec The spec.
  */
 internal fun passSpec(

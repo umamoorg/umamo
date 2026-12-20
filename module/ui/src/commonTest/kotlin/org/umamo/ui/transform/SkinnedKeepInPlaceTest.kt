@@ -99,8 +99,8 @@ class SkinnedKeepInPlaceTest {
 	 * Asserts the strip rests where it rested and, at every pose, sits where its shares put it after the edit.
 	 *
 	 * @param PuppetModel before The rig before the edit.
-	 * @param PuppetModel after The rig after it.
-	 * @param String label What was edited, for the failure message.
+	 * @param PuppetModel after  The rig after it.
+	 * @param String      label  What was edited, for the failure message.
 	 */
 	private fun assertStripHolds(before: PuppetModel, after: PuppetModel, label: String) {
 		assertArrayNear(SkinTestRig.worldOf(before, strip, rest), SkinTestRig.worldOf(after, strip, rest), tolerance, "$label: the strip at rest")
@@ -115,8 +115,8 @@ class SkinnedKeepInPlaceTest {
 	/**
 	 * A drawable's skin.
 	 *
-	 * @param PuppetModel model The rig.
-	 * @param DrawableId drawableId The drawable.
+	 * @param PuppetModel model      The rig.
+	 * @param DrawableId  drawableId The drawable.
 	 * @return SkinBinding Its skin.
 	 */
 	private fun skinOf(model: PuppetModel, drawableId: DrawableId): SkinBinding = assertNotNull(model.drawables.single { drawable -> drawable.id == drawableId }.skin)
@@ -151,8 +151,8 @@ class SkinnedKeepInPlaceTest {
 	/**
 	 * Where the caged triangle's two shares put it at [pose], summed by its weights.
 	 *
-	 * @param PuppetModel model The rig with the triangle.
-	 * @param Map<ParameterId, Float> pose The pose.
+	 * @param PuppetModel             model The rig with the triangle.
+	 * @param Map<ParameterId, Float> pose  The pose.
 	 * @return FloatArray The triangle's world positions.
 	 */
 	private fun cagedBlend(model: PuppetModel, pose: Map<ParameterId, Float>): FloatArray {

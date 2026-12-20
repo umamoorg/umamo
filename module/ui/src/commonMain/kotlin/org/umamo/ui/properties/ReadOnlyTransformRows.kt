@@ -41,8 +41,8 @@ private val PART_BOUNDS_TEXT =
  *
  * @property StringResource positionX Position X's description.
  * @property StringResource positionZ Position Z's description.
- * @property StringResource sizeX Size X's description.
- * @property StringResource sizeZ Size Z's description.
+ * @property StringResource sizeX     Size X's description.
+ * @property StringResource sizeZ     Size Z's description.
  */
 private class BoundsRowText(
 	val positionX: StringResource,
@@ -54,11 +54,11 @@ private class BoundsRowText(
 /**
  * One read-only field: its label, its description, and the value it shows.
  *
- * @property StringResource label The field's label.
- * @property StringResource description The field's description.
- * @property Float value The value shown.
- * @property Int decimals The decimals shown.
- * @property StringResource? unitSuffix The unit after the value, or null with none.
+ * @property StringResource  label       The field's label.
+ * @property StringResource  description The field's description.
+ * @property Float           value       The value shown.
+ * @property Int             decimals    The decimals shown.
+ * @property StringResource? unitSuffix  The unit after the value, or null with none.
  */
 private class ReadOnlyField(
 	val label: StringResource,
@@ -71,9 +71,9 @@ private class ReadOnlyField(
 /**
  * One of a part's two Transform rows: the Position pair or the Size pair of everything it holds.
  *
- * @param PropertyContext context The row's context (its session supplies what is shown).
- * @param PartId partId The shown part.
- * @param Boolean showSize False for the Position pair, true for the Size pair.
+ * @param PropertyContext context  The row's context (its session supplies what is shown).
+ * @param PartId          partId   The shown part.
+ * @param Boolean         showSize False for the Position pair, true for the Size pair.
  */
 @Composable
 internal fun PartTransformRows(context: PropertyContext, partId: PartId, showSize: Boolean) {
@@ -87,10 +87,10 @@ internal fun PartTransformRows(context: PropertyContext, partId: PartId, showSiz
 /**
  * The Position pair or the Size pair of a read-only box, Position measured from the world axes.
  *
- * @param PuppetModel puppet The model, whose world origin Position is measured from.
- * @param MeshBounds? bounds The box (x across, y up, the panel's Z), or null when there is none to show.
- * @param Boolean showSize False for the Position pair, true for the Size pair.
- * @param BoundsRowText text What the fields measure for this kind.
+ * @param PuppetModel   puppet   The model, whose world origin Position is measured from.
+ * @param MeshBounds?   bounds   The box (x across, y up, the panel's Z), or null when there is none to show.
+ * @param Boolean       showSize False for the Position pair, true for the Size pair.
+ * @param BoundsRowText text     What the fields measure for this kind.
  */
 @Composable
 private fun ReadOnlyBoundsRows(puppet: PuppetModel, bounds: MeshBounds?, showSize: Boolean, text: BoundsRowText) {
@@ -167,9 +167,9 @@ internal class PartBoundsMemo {
 	 * the forms compare by value: each row resolves a placement of its own, and the two hold the same one.  The moved
 	 * drawables compare as the one map a gesture's frame published, which both rows are handed.
 	 *
-	 * @param PuppetModel model The document model.
-	 * @param ShownPlacement shown Where the rig is shown.
-	 * @param PartId partId The part to measure.
+	 * @param PuppetModel    model  The document model.
+	 * @param ShownPlacement shown  Where the rig is shown.
+	 * @param PartId         partId The part to measure.
 	 * @return MeshBounds? The bounds, or null when nothing the part holds is on screen.
 	 */
 	fun boundsOf(model: PuppetModel, shown: ShownPlacement, partId: PartId): MeshBounds? {

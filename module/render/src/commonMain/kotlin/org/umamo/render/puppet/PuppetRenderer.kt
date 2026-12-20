@@ -1176,8 +1176,8 @@ class PuppetRenderer(
  * The deformers one pose produced, with the pose inputs and model they were read from, so a request against the
  * same pair reads them back rather than rebuilding them.
  *
- * @property PoseDeformInputs inputs The pose.
- * @property PuppetModel model The model.
+ * @property PoseDeformInputs                inputs The pose.
+ * @property PuppetModel                     model  The model.
  * @property Map<DeformerId, DeformerPoints> points The lattices and bones, in model order.
  */
 private class DeformerPointsCache(

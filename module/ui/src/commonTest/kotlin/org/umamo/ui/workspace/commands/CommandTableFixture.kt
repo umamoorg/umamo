@@ -52,7 +52,7 @@ import kotlin.test.assertEquals
  * A session in [mode] with one mesh drawable selected and one warp in the model - Edit mode is refused with
  * nothing to edit, and Pose mode with nothing to pose.  In Pose mode the warp's lattice is what is posed.
  *
- * @param EditorMode mode The mode to leave the session in.
+ * @param EditorMode    mode          The mode to leave the session in.
  * @param RuntimeTarget runtimeTarget The document's runtime target, unrestricted unless a case varies it.
  * @return EditorSession The session, verified to be in [mode].
  */

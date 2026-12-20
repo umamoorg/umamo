@@ -91,13 +91,13 @@ internal class UvPlacementSurface(
  * The drag's live readout for the HUD badge.
  *
  * @property MeshOperatorKind operatorKind The running operator.
- * @property Int   deltaX       The snapped horizontal move in page pixels (Grab).
- * @property Int   deltaY       The snapped vertical move in page pixels, positive down (Grab).
- * @property Float angleDegrees The page-space rotation applied so far (Rotate).
- * @property Float factorX      The factor along the tile's x axis (Scale).
- * @property Float factorY      The factor along the tile's y axis (Scale).
- * @property Int   overlapCount How many moving tiles currently collide with another tile.
- * @property Boolean offPage    Whether any moving tile's opaque pixels spill past the page edge.
+ * @property Int              deltaX       The snapped horizontal move in page pixels (Grab).
+ * @property Int              deltaY       The snapped vertical move in page pixels, positive down (Grab).
+ * @property Float            angleDegrees The page-space rotation applied so far (Rotate).
+ * @property Float            factorX      The factor along the tile's x axis (Scale).
+ * @property Float            factorY      The factor along the tile's y axis (Scale).
+ * @property Int              overlapCount How many moving tiles currently collide with another tile.
+ * @property Boolean          offPage      Whether any moving tile's opaque pixels spill past the page edge.
  */
 internal class PlacementDragStatus(
 	val operatorKind: MeshOperatorKind,
@@ -113,16 +113,16 @@ internal class PlacementDragStatus(
 /**
  * One tile a placement gesture moves, frozen at latch.
  *
- * @property AtlasTileId       tileId        The tile.
- * @property AtlasPlacement    placement     Where it sat when the gesture began.
- * @property LayerBounds       trim          Its opaque bounds, raster-local (what the composer draws).
- * @property AtlasPackReserve? reserve       Its mesh reach, raster-local (the pivot's center and the spot it vacates), or null when none is measurable.
- * @property TileMeshMask?     meshMask      The coverage of its triangles - its sampled region - or null when none is measurable.
- * @property TileOpaqueMask?   mask          Its opaque texels - its painted region - or null when the art could not be read.
- * @property List<AlphaContour> contours     The outlines of its opaque region, raster-local, for the painter chrome.
- * @property Float             pivotDisplayX The pivot it turns and scales about, display x.
- * @property Float             pivotDisplayY The pivot's display y.
- * @property DecodedImage?     crop          Its trim's straight-alpha pixels for the drag preview, or null for an empty trim.
+ * @property AtlasTileId        tileId        The tile.
+ * @property AtlasPlacement     placement     Where it sat when the gesture began.
+ * @property LayerBounds        trim          Its opaque bounds, raster-local (what the composer draws).
+ * @property AtlasPackReserve?  reserve       Its mesh reach, raster-local (the pivot's center and the spot it vacates), or null when none is measurable.
+ * @property TileMeshMask?      meshMask      The coverage of its triangles - its sampled region - or null when none is measurable.
+ * @property TileOpaqueMask?    mask          Its opaque texels - its painted region - or null when the art could not be read.
+ * @property List<AlphaContour> contours      The outlines of its opaque region, raster-local, for the painter chrome.
+ * @property Float              pivotDisplayX The pivot it turns and scales about, display x.
+ * @property Float              pivotDisplayY The pivot's display y.
+ * @property DecodedImage?      crop          Its trim's straight-alpha pixels for the drag preview, or null for an empty trim.
  */
 internal class PlacementMover(
 	val tileId: AtlasTileId,
@@ -174,13 +174,13 @@ internal class PlacementGestureParameters(
 /**
  * One pointer frame's evaluation over every mover.
  *
- * @property Map placementByTile     Each mover's placement under the gesture.
- * @property Map displayAffineByTile The display-space affine each mover's islands follow.
- * @property Set overlappingTileIds  Every tile (mover or bystander) in a collision.
- * @property Set samplingTileIds     The colliding tiles whose MESH reads another tile's paint.
- * @property Set paintingTileIds     The colliding tiles whose PAINT lies under another tile's mesh.
- * @property Set offPageTileIds      Every mover whose opaque pixels spill past the page edge.
- * @property PlacementDragStatus status The HUD readout.
+ * @property Map                 placementByTile     Each mover's placement under the gesture.
+ * @property Map                 displayAffineByTile The display-space affine each mover's islands follow.
+ * @property Set                 overlappingTileIds  Every tile (mover or bystander) in a collision.
+ * @property Set                 samplingTileIds     The colliding tiles whose MESH reads another tile's paint.
+ * @property Set                 paintingTileIds     The colliding tiles whose PAINT lies under another tile's mesh.
+ * @property Set                 offPageTileIds      Every mover whose opaque pixels spill past the page edge.
+ * @property PlacementDragStatus status              The HUD readout.
  */
 internal class PlacementDragResult(
 	val placementByTile: Map<AtlasTileId, AtlasPlacement>,
@@ -195,17 +195,17 @@ internal class PlacementDragResult(
 /**
  * The captured state of an in-flight placement gesture.
  *
- * @property ModalTransformCapture transform The shared capture over the moving islands: its anchor is
+ * @property ModalTransformCapture transform                 The shared capture over the moving islands: its anchor is
  *   the HUD pivot and the shared-pivot modes' center, its rotation tracker keeps Rotate continuous.
- * @property List movers                    The tiles the gesture moves.
- * @property List bystanders                The page's other placed tiles, for the collision test.
- * @property PageOccupancy? occupancy       The shown page's paint with the movers' old spots read as
+ * @property List                  movers                    The tiles the gesture moves.
+ * @property List                  bystanders                The page's other placed tiles, for the collision test.
+ * @property PageOccupancy?        occupancy                 The shown page's paint with the movers' old spots read as
  *   empty, or null when the page was not available (movers then test only each other).
- * @property Map  tileByDrawable            Each moving drawable's tile.
- * @property Map  frozenPositionsByDrawable Each moving drawable's display positions at latch.
- * @property Int  pageWidth                 The page width in pixels.
- * @property Int  pageHeight                The page height in pixels.
- * @property Int  extrude                   The composer's edge extrusion, the band that counts as paint around a tile.
+ * @property Map                   tileByDrawable            Each moving drawable's tile.
+ * @property Map                   frozenPositionsByDrawable Each moving drawable's display positions at latch.
+ * @property Int                   pageWidth                 The page width in pixels.
+ * @property Int                   pageHeight                The page height in pixels.
+ * @property Int                   extrude                   The composer's edge extrusion, the band that counts as paint around a tile.
  */
 internal class PlacementGesture(
 	val transform: ModalTransformCapture,
@@ -241,8 +241,8 @@ internal sealed interface PlacementGestureBuild {
 /**
  * The page-space form of a display-space affine (and back - the flip is its own inverse).
  *
- * @param FloatArray affine The affine in one frame.
- * @param Int pageHeight The page height, the flip's line.
+ * @param FloatArray affine     The affine in one frame.
+ * @param Int        pageHeight The page height, the flip's line.
  * @return FloatArray The same transform in the other frame.
  */
 internal fun flipAffineFrame(affine: FloatArray, pageHeight: Int): FloatArray {
@@ -257,8 +257,8 @@ internal fun flipAffineFrame(affine: FloatArray, pageHeight: Int): FloatArray {
  * transform, which [flipAffineFrame] conjugates (flip, transform, flip).  Mixing the two draws the
  * art mirrored below the page.
  *
- * @param AtlasPlacement placement The tile's placement.
- * @param Int pageHeight The page height, the flip's line.
+ * @param AtlasPlacement placement  The tile's placement.
+ * @param Int            pageHeight The page height, the flip's line.
  * @return FloatArray The tile-pixel to display-texel affine.
  */
 internal fun tileToDisplayAffine(placement: AtlasPlacement, pageHeight: Int): FloatArray =
@@ -269,9 +269,9 @@ internal fun tileToDisplayAffine(placement: AtlasPlacement, pageHeight: Int): Fl
  * unit corner (x, y) lands on the tile pixel (left + x * width, top + (1 - y) * height), so the quad's
  * V-flipped unit coordinates (x, 1 - y) walk the trim top row first, the way its pixels are stored.
  *
- * @param AtlasPlacement placement Where the tile sits.
- * @param LayerBounds trim The trim, raster-local.
- * @param Int pageHeight The page height, the display flip's line.
+ * @param AtlasPlacement placement  Where the tile sits.
+ * @param LayerBounds    trim       The trim, raster-local.
+ * @param Int            pageHeight The page height, the display flip's line.
  * @return FloatArray The unit-corner-to-display affine, rows first.
  */
 internal fun trimQuadToDisplay(placement: AtlasPlacement, trim: LayerBounds, pageHeight: Int): FloatArray {
@@ -285,9 +285,9 @@ internal fun trimQuadToDisplay(placement: AtlasPlacement, trim: LayerBounds, pag
  * extent in the tile's 0..1 texture frame.  The scene reads a crop through the tile's resident layer
  * texture with it; an uploaded crop is the trim itself and needs none.
  *
- * @param LayerBounds trim The trim, raster-local.
- * @param Int tileWidth The tile's width in pixels.
- * @param Int tileHeight The tile's height in pixels.
+ * @param LayerBounds trim       The trim, raster-local.
+ * @param Int         tileWidth  The tile's width in pixels.
+ * @param Int         tileHeight The tile's height in pixels.
  * @return FloatArray The unit-to-texture affine, rows first.
  */
 internal fun trimSampleAffine(trim: LayerBounds, tileWidth: Int, tileHeight: Int): FloatArray =
@@ -304,9 +304,9 @@ internal fun trimSampleAffine(trim: LayerBounds, tileWidth: Int, tileHeight: Int
  * The parameters one pointer frame yields for [operatorKind], through the same helpers the mesh
  * overlays' operator math uses.
  *
- * @param MeshOperatorKind operatorKind The running operator.
- * @param TransformGestureFrame frame The pointer frame.
- * @param RotationAngleTracker rotationTracker The gesture's angle accumulator.
+ * @param MeshOperatorKind      operatorKind    The running operator.
+ * @param TransformGestureFrame frame           The pointer frame.
+ * @param RotationAngleTracker  rotationTracker The gesture's angle accumulator.
  * @return PlacementGestureParameters The display-space parameters.
  */
 internal fun placementGestureParameters(
@@ -344,14 +344,14 @@ internal fun placementGestureParameters(
  * Off-page is the mover's opaque bounds leaving the page; a mesh reaching past the page over transparent
  * pixels is not a warning.
  *
- * @param MeshOperatorKind operatorKind The running operator.
- * @param PlacementGestureParameters parameters This frame's parameters.
- * @param List movers The moving tiles.
- * @param List bystanders The page's other placed tiles.
- * @param PageOccupancy? occupancy The page's paint, or null to skip the page test.
- * @param Int pageWidth The page width in pixels.
- * @param Int pageHeight The page height in pixels.
- * @param Int extrude The composer's edge extrusion.
+ * @param MeshOperatorKind           operatorKind The running operator.
+ * @param PlacementGestureParameters parameters   This frame's parameters.
+ * @param List                       movers       The moving tiles.
+ * @param List                       bystanders   The page's other placed tiles.
+ * @param PageOccupancy?             occupancy    The page's paint, or null to skip the page test.
+ * @param Int                        pageWidth    The page width in pixels.
+ * @param Int                        pageHeight   The page height in pixels.
+ * @param Int                        extrude      The composer's edge extrusion.
  * @return PlacementDragResult The evaluation.
  */
 internal fun evaluatePlacementDrag(
@@ -495,8 +495,8 @@ internal fun evaluatePlacementDrag(
  * The page pixels a mover's paint occupied before the gesture - its trim through its old placement,
  * grown by the extrusion band and rounded out - which the page occupancy reads as empty.
  *
- * @param PlacementMover mover The mover.
- * @param Int extrude The composer's edge extrusion.
+ * @param PlacementMover mover   The mover.
+ * @param Int            extrude The composer's edge extrusion.
  * @return PixelRect The old spot.
  */
 private fun vacatedRect(mover: PlacementMover, extrude: Int): PixelRect {
@@ -516,14 +516,14 @@ private fun vacatedRect(mover: PlacementMover, extrude: Int): PixelRect {
  *
  * Decodes rasters, cuts crops, and scans the page, so callers run it off the UI thread.
  *
- * @param PuppetModel model The session's committed model.
- * @param UvPlacementSurface surface The shown page and the source-art store.
- * @param Selection selection The session's object selection.
- * @param List shownGeometries The shown islands' display geometry (the page's every visible island).
- * @param TransformPivotMode pivotMode The session's pivot mode.
- * @param DrawableId? activeDrawableId The active drawable, the Active Element pivot.
- * @param Pair? cursorDisplay The UV cursor in display space, the Cursor pivot, or null when unplaced.
- * @param MeshOperatorKind operatorKind The latched operator.
+ * @param PuppetModel        model            The session's committed model.
+ * @param UvPlacementSurface surface          The shown page and the source-art store.
+ * @param Selection          selection        The session's object selection.
+ * @param List               shownGeometries  The shown islands' display geometry (the page's every visible island).
+ * @param TransformPivotMode pivotMode        The session's pivot mode.
+ * @param DrawableId?        activeDrawableId The active drawable, the Active Element pivot.
+ * @param Pair?              cursorDisplay    The UV cursor in display space, the Cursor pivot, or null when unplaced.
+ * @param MeshOperatorKind   operatorKind     The latched operator.
  * @return PlacementGestureBuild The gesture, or why there is none.
  */
 internal fun buildPlacementGesture(
@@ -676,8 +676,8 @@ internal fun buildPlacementGesture(
  * mesh reserve, carried through the placement), flipped out of the page's y-down space.  The pivot each tile
  * turns and scales about under Individual Origins, and the point the Object-mode snaps move and read.
  *
- * @param PlacementFootprint footprint The tile's footprint in page pixels.
- * @param Int pageHeight The page's height in texels.
+ * @param PlacementFootprint footprint  The tile's footprint in page pixels.
+ * @param Int                pageHeight The page's height in texels.
  * @return Pair<Float, Float> The center in display space.
  */
 internal fun footprintCenterDisplay(footprint: PlacementFootprint, pageHeight: Int): Pair<Float, Float> =
@@ -690,8 +690,8 @@ internal fun footprintCenterDisplay(footprint: PlacementFootprint, pageHeight: I
  *
  * Decodes rasters, so callers run it off the UI thread.
  *
- * @param PuppetModel model The session's committed model.
- * @param UvPlacementSurface surface The shown page and the source-art store.
+ * @param PuppetModel             model   The session's committed model.
+ * @param UvPlacementSurface      surface The shown page and the source-art store.
  * @param Collection<AtlasTileId> tileIds The tiles to find origins for.
  * @return Map<AtlasTileId, Pair<Float, Float>>? Each tile's origin, or null when the shown page and the
  *   model disagree or a tile's art will not decode to its own size (the drag's Not Derivable).
@@ -727,7 +727,7 @@ internal fun placementFootprintCenters(model: PuppetModel, surface: UvPlacementS
  * when the tile has no resident layer texture.
  *
  * @param DecodedImage raster The tile's decoded art.
- * @param LayerBounds trim The sub-rectangle to crop, raster-local.
+ * @param LayerBounds  trim   The sub-rectangle to crop, raster-local.
  * @return DecodedImage? The crop, or null for an empty trim.
  */
 internal fun cropRaster(raster: DecodedImage, trim: LayerBounds): DecodedImage? {

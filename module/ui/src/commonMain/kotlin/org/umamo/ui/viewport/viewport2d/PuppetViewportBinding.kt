@@ -108,10 +108,10 @@ private const val SOURCE_LAYER_FILL_CHUNK = 8
  * The per-area camera controllers are not carried here: each viewport / UV leaf registers its own
  * into the shared AreaCameraHub, and the view commands resolve the hovered area through that hub.
  *
- * @property ViewportHost host The Viewport2D host injected into the editor shell.
+ * @property ViewportHost              host       The Viewport2D host injected into the editor shell.
  * @property DrawableThumbnailProvider thumbnails Art-mesh previews for the Outliner hover (LocalDrawableThumbnails).
- * @property PuppetRenderSync renderSync Streams transient preview models to the renderer (LocalPuppetRenderSync).
- * @property PuppetViewportService service The render service itself (LocalPuppetViewportService), so the UV
+ * @property PuppetRenderSync          renderSync Streams transient preview models to the renderer (LocalPuppetRenderSync).
+ * @property PuppetViewportService     service    The render service itself (LocalPuppetViewportService), so the UV
  *           editor can register a UV-editor area and drive its camera through the same engine.
  */
 class PuppetViewportBinding(
@@ -210,8 +210,8 @@ private class SourceArtworkGaps {
  * drawable would read as something it poses.  Derived from the mode rather than stashed, so leaving either mode
  * restores the tint with the selection never touched.
  *
- * @param Selection selection The committed object selection.
- * @param EditorMode mode The editor mode.
+ * @param Selection  selection        The committed object selection.
+ * @param EditorMode mode             The editor mode.
  * @param Selection? previewSelection What an in-flight object circle stroke has painted, or null.
  * @return Pair<Set<DrawableId>, DrawableId?> The tinted drawables and the active one, or null for none.
  */
@@ -233,15 +233,15 @@ internal fun selectionTintOf(selection: Selection, mode: EditorMode, previewSele
  * ordinary Compose content.  The service is created through [serviceFactory] and owned for the life of this
  * composition (one document).
  *
- * @param PuppetModel puppet The rig to render (the document's model at open; the service builds from it).
- * @param AtlasPageBinding atlasPages The session's effective atlas pages, paired with their atlas value;
+ * @param PuppetModel                  puppet         The rig to render (the document's model at open; the service builds from it).
+ * @param AtlasPageBinding             atlasPages     The session's effective atlas pages, paired with their atlas value;
  *   re-published into the live service when a repack (or its undo) swaps them.
- * @param SourceArtRasters artRasters The document's source artwork pixels, for the source-artwork display.
- * @param LiveParams liveParams The shared parameter hand-off.
- * @param EditorSession session The per-document session (its selection drives picking + tint, its model
+ * @param SourceArtRasters             artRasters     The document's source artwork pixels, for the source-artwork display.
+ * @param LiveParams                   liveParams     The shared parameter hand-off.
+ * @param EditorSession                session        The per-document session (its selection drives picking + tint, its model
  *   drives the visibility re-render).
  * @param PuppetViewportServiceFactory serviceFactory Creates (and starts) the platform render service.
- * @param Map initialCameras The cameras the document was saved with, by area and surface (docs/format/UMA.md § 7.3);
+ * @param Map                          initialCameras The cameras the document was saved with, by area and surface (docs/format/UMA.md § 7.3);
  *   read once, as the service is built.
  * @return PuppetViewportBinding The host, the render service, and the preview seams the shell and app wire up.
  */
@@ -706,10 +706,10 @@ fun rememberPuppetViewportHost(
  * The viewport pointer loop: middle-mouse drag pans (grab) and the wheel zooms toward the cursor (Shift for
  * the coarse step).  Picking is NOT handled here - the mode's gizmo overlay above owns the primary button.
  *
- * @param PuppetViewportService service The render service to drive.
- * @param String areaId The area this viewport hosts.
- * @param EditorSession session The session whose armed tools gate this layer.
- * @param Function setPanning Reports whether a middle-mouse pan is in progress (drives the grab cursor).
+ * @param PuppetViewportService service    The render service to drive.
+ * @param String                areaId     The area this viewport hosts.
+ * @param EditorSession         session    The session whose armed tools gate this layer.
+ * @param Function              setPanning Reports whether a middle-mouse pan is in progress (drives the grab cursor).
  * @note This loop stamps NOTHING about where the pointer is.  Every workspace leaf carries that (see
  *   stampsHoveredSurface), and commands resolve their area from it at dispatch; a viewport-only second
  *   answer here would disagree with that one the moment the pointer moved to another space, so there is

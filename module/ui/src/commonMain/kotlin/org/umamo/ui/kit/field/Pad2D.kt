@@ -36,19 +36,19 @@ private val PAD_LINE_WIDTH = 1.dp
  * more than [CONTROL_WRAP_DETENT], its value comes in at the other edge, and the cursor is moved to the handle where
  * the platform allows.  The other axis keeps stopping at its edges.
  *
- * @param Float xValue The current X-axis value.
- * @param Float yValue The current Y-axis value.
- * @param Function onChange Called with (newX, newY) on the press and each drag frame (the preview).
- * @param Modifier modifier Layout modifier (supply the width).
- * @param Function onChangeFinished Called once when the gesture ends (release or cancel).
- * @param ClosedFloatingPointRange xRange The X-axis min..max range.
- * @param ClosedFloatingPointRange yRange The Y-axis min..max range.
- * @param List xKeyMarks The X axis's keys, each with its shape: a line on the pad, and the values a held-Ctrl drag
+ * @param Float                    xValue           The current X-axis value.
+ * @param Float                    yValue           The current Y-axis value.
+ * @param Function                 onChange         Called with (newX, newY) on the press and each drag frame (the preview).
+ * @param Modifier                 modifier         Layout modifier (supply the width).
+ * @param Function                 onChangeFinished Called once when the gesture ends (release or cancel).
+ * @param ClosedFloatingPointRange xRange           The X-axis min..max range.
+ * @param ClosedFloatingPointRange yRange           The Y-axis min..max range.
+ * @param List                     xKeyMarks        The X axis's keys, each with its shape: a line on the pad, and the values a held-Ctrl drag
  *   snaps that axis to.  Empty by default.
- * @param List yKeyMarks The Y axis's keys, the same way.  Empty by default.
- * @param Boolean xWraps Whether the X axis wraps past its edges; false by default.
- * @param Boolean yWraps Whether the Y axis wraps past its edges; false by default.
- * @param Color accentColor The color of the ring round the handle; the theme's accent when unspecified.
+ * @param List                     yKeyMarks        The Y axis's keys, the same way.  Empty by default.
+ * @param Boolean                  xWraps           Whether the X axis wraps past its edges; false by default.
+ * @param Boolean                  yWraps           Whether the Y axis wraps past its edges; false by default.
+ * @param Color                    accentColor      The color of the ring round the handle; the theme's accent when unspecified.
  */
 @Composable
 fun Pad2D(
@@ -154,11 +154,11 @@ fun Pad2D(
  * Draws one key pip centered at ([centerX], [centerY]) in the slider's mark shapes, the mixed pip being the rounded
  * square's top half over the circle's bottom half.
  *
- * @param PadKeyPipShape shape The pip's shape.
- * @param Color color The fill color.
- * @param Float centerX The pip's center x.
- * @param Float centerY The pip's center y.
- * @param Float radius The circle's radius, or the square's half-side.
+ * @param PadKeyPipShape shape   The pip's shape.
+ * @param Color          color   The fill color.
+ * @param Float          centerX The pip's center x.
+ * @param Float          centerY The pip's center y.
+ * @param Float          radius  The circle's radius, or the square's half-side.
  */
 private fun DrawScope.drawPadKeyPip(shape: PadKeyPipShape, color: Color, centerX: Float, centerY: Float, radius: Float) {
 	when (shape) {

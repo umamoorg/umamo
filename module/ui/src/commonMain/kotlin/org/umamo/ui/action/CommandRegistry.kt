@@ -145,8 +145,8 @@ class CommandRegistry {
 	 * editor - and a chord bound to a command outside its context (an Edit-mode operator pressed in
 	 * Object mode) falls through unconsumed rather than running a guaranteed no-op.
 	 *
-	 * @param String id The command id to invoke.
-	 * @param Any? argument Optional context forwarded to the handler (default null).
+	 * @param String id       The command id to invoke.
+	 * @param Any?   argument Optional context forwarded to the handler (default null).
 	 * @return Boolean true if a command was found, applicable, and run; false otherwise.
 	 */
 	fun invoke(id: String, argument: Any? = null): Boolean {

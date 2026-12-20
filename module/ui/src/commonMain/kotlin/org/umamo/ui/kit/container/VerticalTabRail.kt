@@ -56,7 +56,7 @@ private val TAB_PADDING_ALONG = 8.dp
 /**
  * One tab on a [VerticalTabRail].
  *
- * @property String id The tab's identity, handed back when it is selected.
+ * @property String id    The tab's identity, handed back when it is selected.
  * @property String label The tab's label, already localized.
  */
 @Immutable
@@ -78,17 +78,17 @@ enum class RailContentSide {
  * The rail paints no background and leaves no inset on the content's side: the caller paints the strip it
  * sits in, or none for tabs floating over a work surface, and chooses how far the tabs stand from the content.
  *
- * @param List tabs The tabs, top to bottom.
- * @param String? selectedId The selected tab's id, or null for none.
- * @param Function onSelect Called with a tab's id when it is clicked.
- * @param RailContentSide contentSide Which side the content the tabs switch sits on.
- * @param Modifier modifier Layout modifier.
- * @param Dp maxLabelLength The longest a label runs before it is cut short and shown whole in a tooltip.
- * @param Color tabFill A tab's fill, or Unspecified for the panel background.
- * @param Color selectedFill The selected tab's fill, the color of the content it switches, or Unspecified for
+ * @param List            tabs           The tabs, top to bottom.
+ * @param String?         selectedId     The selected tab's id, or null for none.
+ * @param Function        onSelect       Called with a tab's id when it is clicked.
+ * @param RailContentSide contentSide    Which side the content the tabs switch sits on.
+ * @param Modifier        modifier       Layout modifier.
+ * @param Dp              maxLabelLength The longest a label runs before it is cut short and shown whole in a tooltip.
+ * @param Color           tabFill        A tab's fill, or Unspecified for the panel background.
+ * @param Color           selectedFill   The selected tab's fill, the color of the content it switches, or Unspecified for
  *   the header background.
- * @param Color tabBorder A tab's hairline border when not selected, or Unspecified for none.
- * @param Color selectedBorder The selected tab's hairline border, or Unspecified for none.
+ * @param Color           tabBorder      A tab's hairline border when not selected, or Unspecified for none.
+ * @param Color           selectedBorder The selected tab's hairline border, or Unspecified for none.
  */
 @Composable
 fun VerticalTabRail(
@@ -141,13 +141,13 @@ fun VerticalTabRail(
  * One tab on the rail.  Its label is measured here so whether it was cut short is known in the same
  * composition, and the tooltip carrying the whole label is decided without a frame's delay.
  *
- * @param VerticalTabRailItem tab The tab.
- * @param Boolean selected Whether it is the selected tab.
- * @param Function onSelect Called with its id when it is clicked.
- * @param Dp maxLabelLength The longest its label runs before it is cut short.
- * @param Color tabFill Its fill when neither selected nor hovered.
- * @param Color selectedFill Its fill when selected.
- * @param Color border Its hairline border, or Unspecified for none.
+ * @param VerticalTabRailItem tab            The tab.
+ * @param Boolean             selected       Whether it is the selected tab.
+ * @param Function            onSelect       Called with its id when it is clicked.
+ * @param Dp                  maxLabelLength The longest its label runs before it is cut short.
+ * @param Color               tabFill        Its fill when neither selected nor hovered.
+ * @param Color               selectedFill   Its fill when selected.
+ * @param Color               border         Its hairline border, or Unspecified for none.
  */
 @Composable
 private fun RailTab(

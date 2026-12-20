@@ -223,17 +223,17 @@ public interface OverlayMeshBuffers
  * (the draw adds the mesh's store offset), plus the flag of every vertex, edge, and triangle.  The flag
  * arrays are updated in place by [RenderDevice.updateOverlayMeshFlags] at the same sizes.
  *
- * @property IntArray edgeEndpoints Two vertex indices per edge.
- * @property IntArray faceCorners Three vertex indices per triangle.
- * @property ByteArray vertexFlags One flag per vertex; its size is the mesh's vertex count.
- * @property ByteArray edgeFlags One flag per edge.
- * @property ByteArray faceFlags One flag per triangle.
- * @property IntArray? faceDotCorners Three vertex indices per triangle whose centroid is where that triangle's face
+ * @property IntArray  edgeEndpoints       Two vertex indices per edge.
+ * @property IntArray  faceCorners         Three vertex indices per triangle.
+ * @property ByteArray vertexFlags         One flag per vertex; its size is the mesh's vertex count.
+ * @property ByteArray edgeFlags           One flag per edge.
+ * @property ByteArray faceFlags           One flag per triangle.
+ * @property IntArray? faceDotCorners      Three vertex indices per triangle whose centroid is where that triangle's face
  *   dot draws, parallel to [faceCorners] and sharing its flags; null draws each dot at its own triangle's centroid.
  *   A lattice points both triangles of a cell at the cell's center, so a cell shows one dot.
- * @property Int vertexDotCount How many of the vertices, from the first, draw a vertex dot; the rest are anchors a
+ * @property Int       vertexDotCount      How many of the vertices, from the first, draw a vertex dot; the rest are anchors a
  *   face dot points at and draw none.  Every vertex by default.
- * @property Int trianglesPerFaceDot How many triangles in a row share one face dot, which reads the first one's
+ * @property Int       trianglesPerFaceDot How many triangles in a row share one face dot, which reads the first one's
  *   [faceDotCorners] entry and flag: one instance per run, so a dot drawn at less than full alpha blends once.  One by
  *   default; above one only with [faceDotCorners], and the triangle count a multiple of it.
  */

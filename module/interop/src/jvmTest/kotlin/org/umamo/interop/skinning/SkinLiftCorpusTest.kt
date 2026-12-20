@@ -24,8 +24,8 @@ class SkinLiftCorpusTest {
 	 * What one file imports as, counted.
 	 *
 	 * @property Int drawables The drawables.
-	 * @property Int glues The glues.
-	 * @property Int parts The parts.
+	 * @property Int glues     The glues.
+	 * @property Int parts     The parts.
 	 */
 	private data class Counts(val drawables: Int, val glues: Int, val parts: Int)
 

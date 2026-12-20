@@ -43,9 +43,9 @@ internal fun ViewportOverlayState?.backFacingPick(): BackFacingPick =
  * painted as the session's mesh preview, which the renderer's mesh overlay shows until the release commits
  * it.
  *
- * @param EditorSession session The session owning the mesh selection and the armed tool.
- * @param State<List<EditOwnerGeometry>> geometries The session owners' live geometry.
- * @param Function backFacingPick How the area picks what faces away, read when a box lands or a brush stamps.
+ * @param EditorSession                  session        The session owning the mesh selection and the armed tool.
+ * @param State<List<EditOwnerGeometry>> geometries     The session owners' live geometry.
+ * @param Function                       backFacingPick How the area picks what faces away, read when a box lands or a brush stamps.
  * @return MarqueeSelectController<MeshSelection> The marquee.
  */
 internal fun editMarquee(
@@ -66,10 +66,10 @@ internal fun editMarquee(
  * The element pick and box select over the session's meshes (see MeshPickController), placing the
  * viewport's 2D cursor.  The overlay holds one per area, so the geometry is read when a press lands.
  *
- * @param EditorSession session The session owning the mesh selection and the cursor.
- * @param MarqueeSelectController<MeshSelection> marquee The area's marquee.
- * @param State<List<EditOwnerGeometry>> geometries The session owners' live geometry.
- * @param Function backFacingPick How the area picks what faces away, read when a press lands.
+ * @param EditorSession                          session        The session owning the mesh selection and the cursor.
+ * @param MarqueeSelectController<MeshSelection> marquee        The area's marquee.
+ * @param State<List<EditOwnerGeometry>>         geometries     The session owners' live geometry.
+ * @param Function                               backFacingPick How the area picks what faces away, read when a press lands.
  * @return MeshPickController The controller.
  */
 internal fun editMeshPick(
@@ -95,9 +95,9 @@ internal fun editMeshPick(
  * line wins over a fill, and the bone later in the session wins a tie, as the whole-bone pick ranks them.
  *
  * @param List<EditOwnerGeometry> geometries The session owners' live geometry.
- * @param Offset pointer The press in screen pixels.
- * @param ViewportCamera camera The area camera.
- * @param IntSize size The area size in pixels.
+ * @param Offset                  pointer    The press in screen pixels.
+ * @param ViewportCamera          camera     The area camera.
+ * @param IntSize                 size       The area size in pixels.
  * @return OwnerBodyHit? The bone and its two points, or null when the press is on no bone's body.
  */
 internal fun boneBodyUnder(

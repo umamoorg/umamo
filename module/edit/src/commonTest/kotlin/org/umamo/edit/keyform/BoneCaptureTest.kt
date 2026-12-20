@@ -38,9 +38,9 @@ class BoneCaptureTest {
 	 * A session posed at [pose] with the spine and the tip selected as whole bones, targeting [targeted] for keying,
 	 * with [pivots] held pending.
 	 *
-	 * @param Map<ParameterId, Float> pose The pose.
-	 * @param Map<DeformerId, RotationPivotForm> pivots The pending pivots.
-	 * @param Set<ParameterId> targeted The parameters targeted for keying.
+	 * @param Map<ParameterId, Float>            pose     The pose.
+	 * @param Map<DeformerId, RotationPivotForm> pivots   The pending pivots.
+	 * @param Set<ParameterId>                   targeted The parameters targeted for keying.
 	 * @return EditorSession The session.
 	 */
 	private fun session(

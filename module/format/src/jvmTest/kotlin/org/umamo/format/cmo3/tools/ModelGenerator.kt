@@ -320,10 +320,10 @@ class ModelGenerator {
 	/**
 	 * The property lines for a newly inferred field, annotations included.
 	 *
-	 * @param String tag             The owning tag, for the @SerialName fallback.
-	 * @param String field           The on-disk `xs.n` field name.
-	 * @param TagInfo info           The inferred facts about the owning tag.
-	 * @param String propertyModifier "open " for a class that is extended, else empty.
+	 * @param String  tag              The owning tag, for the @SerialName fallback.
+	 * @param String  field            The on-disk `xs.n` field name.
+	 * @param TagInfo info             The inferred facts about the owning tag.
+	 * @param String  propertyModifier "open " for a class that is extended, else empty.
 	 * @return List<String> The lines to emit.
 	 */
 	private fun newFieldLines(tag: String, field: String, info: TagInfo, propertyModifier: String): List<String> {
@@ -365,9 +365,9 @@ class ModelGenerator {
 	 * corpus is evidence of what the format DOES contain, never of what it does not.  New tags, new
 	 * enum constants, and new fields are added; nothing is removed or rewritten.
 	 *
-	 * @param File rootDir                     The repository root.
-	 * @param Map<String, TagInfo> reflective  Inferred reflective classes.
-	 * @param Map<String, TagInfo> enums       Inferred enums.
+	 * @param File                 rootDir    The repository root.
+	 * @param Map<String, TagInfo> reflective Inferred reflective classes.
+	 * @param Map<String, TagInfo> enums      Inferred enums.
 	 */
 	private fun writeModel(rootDir: File, reflective: Map<String, TagInfo>, enums: Map<String, TagInfo>) {
 		val outFile =
@@ -484,9 +484,9 @@ class ModelGenerator {
 	 * union, so registering just the inferred subset would leave every carried-over class unregistered
 	 * and silently drop it to verbatim -- the same deletion the merge exists to prevent, one file over.
 	 *
-	 * @param File rootDir                     The repository root.
-	 * @param Map<String, TagInfo> reflective  Inferred reflective classes (already merged into the model).
-	 * @param Map<String, TagInfo> enums       Inferred enums (already merged into the model).
+	 * @param File                 rootDir    The repository root.
+	 * @param Map<String, TagInfo> reflective Inferred reflective classes (already merged into the model).
+	 * @param Map<String, TagInfo> enums      Inferred enums (already merged into the model).
 	 */
 	private fun writeRegistration(rootDir: File, reflective: Map<String, TagInfo>, enums: Map<String, TagInfo>) {
 		val model =

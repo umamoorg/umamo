@@ -30,8 +30,8 @@ fun unsuffixed(name: String): String {
 /**
  * Display name [base] with copy number [number] after it (d, 2 -> d.002).
  *
- * @param String base The name to number, with no number of its own ([unsuffixed]).
- * @param Int number The copy number, from 1.
+ * @param String base   The name to number, with no number of its own ([unsuffixed]).
+ * @param Int    number The copy number, from 1.
  * @return String The numbered name.
  */
 fun numberedName(base: String, number: Int): String = "$base.${number.toString().padStart(COPY_NUMBER_DIGITS, '0')}"
@@ -58,8 +58,8 @@ fun unsuffixedId(id: String): String {
 /**
  * Id [base] with copy number [number] after it (d, 2 -> d_002).
  *
- * @param String base The id to number, with no number of its own ([unsuffixedId]).
- * @param Int number The copy number, from 1.
+ * @param String base   The id to number, with no number of its own ([unsuffixedId]).
+ * @param Int    number The copy number, from 1.
  * @return String The numbered id.
  */
 fun numberedId(base: String, number: Int): String = base + ID_NUMBER_SEPARATOR + number.toString().padStart(COPY_NUMBER_DIGITS, '0')

@@ -46,9 +46,9 @@ sealed interface AreaNode
  * an id lookup.
  *
  * @property SplitOrientation orientation The division axis.
- * @property Float ratio The first child's fraction of the axis (0..1).
- * @property AreaNode first The leading child (left or top).
- * @property AreaNode second The trailing child (right or bottom).
+ * @property Float            ratio       The first child's fraction of the axis (0..1).
+ * @property AreaNode         first       The leading child (left or top).
+ * @property AreaNode         second      The trailing child (right or bottom).
  */
 @Serializable
 @SerialName("split")
@@ -66,7 +66,7 @@ data class SplitNode(
  * rebuilds the leaf's composition, so what an area keeps across a layout change is keyed on this id:
  * its view state, and the render service's slot and camera.
  *
- * @property String id The stable, never-reused area identity.
+ * @property String    id    The stable, never-reused area identity.
  * @property SpaceKind space The editor space currently shown here.
  */
 @Serializable

@@ -40,10 +40,10 @@ import org.umamo.runtime.model.valuesFor
  * pieces they bend in, and where they were captured.  The strip's reruns replay it, so it never reads the live model.
  *
  * @property Map<ElementOwner, OwnerWorldGeometry> geometryByOwner Each covered owner's frozen geometry, in capture order.
- * @property Map<ElementOwner, Set<Int>> coveredByOwner Each covered owner's covered points.
- * @property List<ShapePiece> pieces The pieces of the selection, each bent about its own pivot.
- * @property ShapePiece depthPiece The piece whose radius the depth rotation takes: the active owner's, else the first.
- * @property ElementEditStage stage Where the geometry was captured, and so how a moved lattice lands.
+ * @property Map<ElementOwner, Set<Int>>           coveredByOwner  Each covered owner's covered points.
+ * @property List<ShapePiece>                      pieces          The pieces of the selection, each bent about its own pivot.
+ * @property ShapePiece                            depthPiece      The piece whose radius the depth rotation takes: the active owner's, else the first.
+ * @property ElementEditStage                      stage           Where the geometry was captured, and so how a moved lattice lands.
  */
 internal class ToShapeCapture(
 	val geometryByOwner: Map<ElementOwner, OwnerWorldGeometry>,
@@ -97,9 +97,9 @@ internal class ToShapeCapture(
 	/**
 	 * One owner bent onto [settings]' shape: a mesh's new rest shape, or a lattice's points with their new depths.
 	 *
-	 * @param ElementOwner owner The owner.
+	 * @param ElementOwner       owner    The owner.
 	 * @param OwnerWorldGeometry geometry Its frozen geometry.
-	 * @param ToShapeSettings settings The shape to wrap onto.
+	 * @param ToShapeSettings    settings The shape to wrap onto.
 	 * @return MeshJobOutcome The outcome.
 	 */
 	private fun shapedOutcome(
@@ -129,8 +129,8 @@ internal class ToShapeCapture(
 	 * Bends the capture onto [settings]' shape and folds it onto [baseModel]: each mesh's new rest shape, and each
 	 * lattice's points with their pending forms at the pose.
 	 *
-	 * @param ToShapeSettings settings The shape to wrap onto.
-	 * @param PuppetModel baseModel The model the moved rest shapes fold onto.
+	 * @param ToShapeSettings settings  The shape to wrap onto.
+	 * @param PuppetModel     baseModel The model the moved rest shapes fold onto.
 	 * @return MeshDriveResult The drive, landed by [commitDrive] or [amendDrive].
 	 */
 	fun drive(settings: ToShapeSettings, baseModel: PuppetModel): MeshDriveResult {
@@ -157,11 +157,11 @@ internal class ToShapeCapture(
  * Captures the points the session's selection covers across [geometries] for a To Shape, wrapped in pieces by the
  * session's pivot mode as a Rotate would turn them.
  *
- * @param EditorSession session The session: its selection, pivot mode, and 2D cursor.
- * @param List<OwnerWorldGeometry> geometries Every owner in the edit, as captured from the committed model.
+ * @param EditorSession                      session         The session: its selection, pivot mode, and 2D cursor.
+ * @param List<OwnerWorldGeometry>           geometries      Every owner in the edit, as captured from the committed model.
  * @param Map<ElementOwner, ElementTopology> topologyByOwner Each owner's vertices, edges, and faces.
- * @param Pair<Float, Float>? activeAnchor The active element's own median, world (x, z), or null with nothing active.
- * @param ElementEditStage stage Where they were captured.
+ * @param Pair<Float, Float>?                activeAnchor    The active element's own median, world (x, z), or null with nothing active.
+ * @param ElementEditStage                   stage           Where they were captured.
  * @return ToShapeCapture? The capture, or null when nothing is covered.
  */
 internal fun toShapeCaptureOf(
@@ -205,13 +205,13 @@ internal fun toShapeCaptureOf(
  * Unchanged surface.  It runs in Pose mode alone, never while a modal operator holds the session; a selection that
  * covers nothing or would not move posts a near-cursor notice and records nothing.
  *
- * @param EditorSession session The session owning the selection and the commits.
- * @param List<OwnerWorldGeometry> geometries The session owners' live world geometry.
+ * @param EditorSession                      session         The session owning the selection and the commits.
+ * @param List<OwnerWorldGeometry>           geometries      The session owners' live world geometry.
  * @param Map<ElementOwner, ElementTopology> topologyByOwner Each owner's vertices, edges, and faces.
- * @param Pair<Float, Float>? activeAnchor The active element's own median, world (x, z), or null with nothing active.
- * @param ElementEditStage stage Where [geometries] were captured.
- * @param TargetShape shape The surface the command named.
- * @param String areaId The viewport that executes, where the strip shows.
+ * @param Pair<Float, Float>?                activeAnchor    The active element's own median, world (x, z), or null with nothing active.
+ * @param ElementEditStage                   stage           Where [geometries] were captured.
+ * @param TargetShape                        shape           The surface the command named.
+ * @param String                             areaId          The viewport that executes, where the strip shows.
  * @return AdjustableOperation? The registered record, or null when nothing was recorded.
  */
 internal fun runToShape(
@@ -252,10 +252,10 @@ internal fun runToShape(
  * and each adjustment rebends the RETAINED [capture] over the record's base, landing over the same step and handing the
  * depth rotation the adjusted shape.
  *
- * @param EditorSession session The session the To Shape committed into.
- * @param String areaId The viewport it ran in (where the strip shows).
- * @param ToShapeCapture capture The frozen capture.
- * @param ToShapeSettings settings The shape it landed with.
+ * @param EditorSession      session             The session the To Shape committed into.
+ * @param String             areaId              The viewport it ran in (where the strip shows).
+ * @param ToShapeCapture     capture             The frozen capture.
+ * @param ToShapeSettings    settings            The shape it landed with.
  * @param DepthRotationSetup depthRotationBefore The depth rotation's setup before the To Shape ran, which an adjustment
  *   that bends nothing puts back.
  * @return AdjustableOperation? The record, or null when the session refused the registration.

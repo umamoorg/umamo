@@ -19,17 +19,17 @@ import kotlin.math.min
  * gesture into world-space deltas, factors, and angles.  Frozen per pointer event and shared by every
  * mesh in the capture (the per-mesh loop varies only the geometry and pivot groups).
  *
- * @property Pair<Float, Float> anchor The world-space anchor factors / angles measure against: world X, and world Z as the
+ * @property Pair<Float, Float>       anchor         The world-space anchor factors / angles measure against: world X, and world Z as the
  *   second component.
- * @property Offset start The pointer position at gesture start, in screen pixels.
- * @property Offset current The current (wrap-continuous virtual) pointer, in screen pixels.
+ * @property Offset                   start          The pointer position at gesture start, in screen pixels.
+ * @property Offset                   current        The current (wrap-continuous virtual) pointer, in screen pixels.
  * @property TransformAxisConstraint? axisConstraint The axis lock, or null when unconstrained; on a Rotate, the axis
  *   the turn goes about in depth (only a depth rotation ever holds one).
- * @property ViewportCamera camera The area camera (world<->screen affine).
- * @property IntSize size The area size in pixels.
- * @property Float pivotDepth The depth rotation's pivot depth along world Y, positive into the screen, in world px (read
+ * @property ViewportCamera           camera         The area camera (world<->screen affine).
+ * @property IntSize                  size           The area size in pixels.
+ * @property Float                    pivotDepth     The depth rotation's pivot depth along world Y, positive into the screen, in world px (read
  *   only by a locked Rotate).
- * @property DepthSurface depthSurface How deep the points sit before a depth rotation (read only by a locked Rotate).
+ * @property DepthSurface             depthSurface   How deep the points sit before a depth rotation (read only by a locked Rotate).
  */
 internal class TransformGestureFrame(
 	val anchor: Pair<Float, Float>,
@@ -50,9 +50,9 @@ internal class TransformGestureFrame(
  * so releasing a lock picks the in-plane angle up where the pointer is), and one advance per frame is what
  * the accumulator expects.
  *
- * @param MeshOperatorKind operator The active operator.
- * @param TransformGestureFrame frame The gesture's pointer frame.
- * @param RotationAngleTracker rotationTracker The gesture's angle accumulator (Rotate only).
+ * @param MeshOperatorKind      operator        The active operator.
+ * @param TransformGestureFrame frame           The gesture's pointer frame.
+ * @param RotationAngleTracker  rotationTracker The gesture's angle accumulator (Rotate only).
  * @return TransformGestureParameters The resolved parameters.
  */
 internal fun gestureParameters(
@@ -134,8 +134,8 @@ internal fun gestureScaleFactors(frame: TransformGestureFrame): Pair<Float, Floa
  * sense - the value [MeshTransforms.rotateVertices] takes.  The in-plane angle, whatever the axis lock: a
  * locked Rotate turns by [depthRotationRadians] instead.
  *
- * @param TransformGestureFrame frame The gesture's pointer frame.
- * @param RotationAngleTracker rotationTracker The gesture's angle accumulator.
+ * @param TransformGestureFrame frame           The gesture's pointer frame.
+ * @param RotationAngleTracker  rotationTracker The gesture's angle accumulator.
  * @return Float The rotation in radians.
  */
 internal fun gestureRotationRadians(frame: TransformGestureFrame, rotationTracker: RotationAngleTracker): Float {
@@ -177,10 +177,10 @@ internal fun depthRotationRadians(frame: TransformGestureFrame): Float {
  * (Blender's Shift+V, without the unclamped and even-slide variants).  A degenerate on-screen edge
  * (both endpoints under the same pixel) yields 0.
  *
- * @param FloatArray originalWorld The captured interleaved world positions (y world Z, up).
- * @param Int vertexIndex The sliding vertex.
- * @param Int neighborIndex The edge's far endpoint.
- * @param TransformGestureFrame frame The gesture's pointer frame (the virtual pointer projects).
+ * @param FloatArray            originalWorld The captured interleaved world positions (y world Z, up).
+ * @param Int                   vertexIndex   The sliding vertex.
+ * @param Int                   neighborIndex The edge's far endpoint.
+ * @param TransformGestureFrame frame         The gesture's pointer frame (the virtual pointer projects).
  * @return Float The factor in [0, 1]: 0 leaves the vertex in place, 1 lands it on the neighbor.
  */
 internal fun slideFactorAlongEdge(

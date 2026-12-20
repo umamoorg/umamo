@@ -32,12 +32,12 @@ sealed interface DeformerPlacement {
 	 * lattice does.  The tail is the bone's length along its axis put through the whole transform, so it is where
 	 * the viewport draws it.
 	 *
-	 * @property Float worldPivotX The pivot's world x.
-	 * @property Float worldPivotZ The pivot's world z.
+	 * @property Float worldPivotX  The pivot's world x.
+	 * @property Float worldPivotZ  The pivot's world z.
 	 * @property Float angleDegrees The deformer's own angle in degrees.
-	 * @property Float scale The deformer's own scale.
-	 * @property Float worldTailX The tail's world x.
-	 * @property Float worldTailZ The tail's world z.
+	 * @property Float scale        The deformer's own scale.
+	 * @property Float worldTailX   The tail's world x.
+	 * @property Float worldTailZ   The tail's world z.
 	 */
 	class Rotation(
 		val worldPivotX: Float,
@@ -55,9 +55,9 @@ sealed interface DeformerPlacement {
  * pose's value, else the parameter's default, and blend shapes measure from the real defaults, so the
  * answer is where the viewport draws the deformer.
  *
- * @param PuppetModel model The rig.
- * @param Map parameters Parameter id -> value (partial; the rest default).
- * @param DeformerId deformerId The deformer to place.
+ * @param PuppetModel           model         The rig.
+ * @param Map                   parameters    Parameter id -> value (partial; the rest default).
+ * @param DeformerId            deformerId    The deformer to place.
  * @param DeformerFormOverrides formOverrides Pending forms by deformer, standing in for those deformers' grid blends,
  *   so an unkeyed pose is placed where the viewport draws it.
  * @return DeformerPlacement? The placement, or null when the model does not hold the deformer, or the
@@ -88,8 +88,8 @@ fun deformerPlacement(
  * The deformer and every ancestor the model holds ([deformerChain]), root first - the order the bake builds them in.
  * A chain cut short by a cycle is one the full bake never builds, so the shortened bake does not build it either.
  *
- * @param PuppetModel model The rig.
- * @param DeformerId deformerId The deformer the chain ends at.
+ * @param PuppetModel model      The rig.
+ * @param DeformerId  deformerId The deformer the chain ends at.
  * @return List<Deformer> The chain, root first; empty when the model does not hold the deformer.
  */
 internal fun ancestorChain(model: PuppetModel, deformerId: DeformerId): List<Deformer> = model.deformerChain(deformerId).reversed()
@@ -110,8 +110,8 @@ private fun warpPlacement(world: WarpWorld): DeformerPlacement.Warp? {
 /**
  * A rotation's world pivot with its own angle and scale, and the tail of a bone of [length].
  *
- * @param RotationWorld world The rotation's baked world.
- * @param Float length The bone's length, in its own space.
+ * @param RotationWorld world  The rotation's baked world.
+ * @param Float         length The bone's length, in its own space.
  * @return DeformerPlacement.Rotation The placement.
  */
 private fun rotationPlacement(world: RotationWorld, length: Float): DeformerPlacement.Rotation {

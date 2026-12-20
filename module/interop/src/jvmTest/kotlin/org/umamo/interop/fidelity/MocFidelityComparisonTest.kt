@@ -31,7 +31,7 @@ class MocFidelityComparisonTest {
 	 * A corpus document with an art mesh whose first two keyforms differ along its first axis, and that mesh.
 	 *
 	 * @property MocDocument document The decoded document.
-	 * @property ArtMesh mesh The keyed mesh the cases edit.
+	 * @property ArtMesh     mesh     The keyed mesh the cases edit.
 	 */
 	private class Subject(val document: MocDocument, val mesh: ArtMesh)
 
@@ -75,10 +75,10 @@ class MocFidelityComparisonTest {
 	/**
 	 * A copy of [document] with some of its lists replaced.
 	 *
-	 * @param MocDocument document The original.
-	 * @param List deformers The deformers to carry.
-	 * @param List artMeshes The art meshes to carry.
-	 * @param List bindings The keyform bindings to carry.
+	 * @param MocDocument document  The original.
+	 * @param List        deformers The deformers to carry.
+	 * @param List        artMeshes The art meshes to carry.
+	 * @param List        bindings  The keyform bindings to carry.
 	 * @return MocDocument The copy.
 	 */
 	private fun rebuilt(
@@ -105,8 +105,8 @@ class MocFidelityComparisonTest {
 	/**
 	 * [subject]'s document with the mesh's second keyform moved by [move] at its first position component.
 	 *
-	 * @param Subject subject The document and mesh.
-	 * @param Function move The new value of the component, given the old one.
+	 * @param Subject  subject The document and mesh.
+	 * @param Function move    The new value of the component, given the old one.
 	 * @return MocDocument The edited copy.
 	 */
 	private fun withNudgedKeyform(subject: Subject, move: (Float) -> Float): MocDocument {

@@ -51,7 +51,7 @@ import org.umamo.runtime.model.deriveRenderRoot
  * A writer replaces the instance at the place the reader found it, by position rather than by id, so an edit of an
  * id lands where the original stood.
  *
- * @property Function read Finds the instance in a model.
+ * @property Function read  Finds the instance in a model.
  * @property Function write Puts an edited instance in its place.
  */
 internal class FixtureRoute<T : Any>(val read: (PuppetModel) -> T, val write: (PuppetModel, T) -> PuppetModel) {
@@ -69,7 +69,7 @@ internal class FixtureRoute<T : Any>(val read: (PuppetModel) -> T, val write: (P
 /**
  * A list with one element replaced.
  *
- * @param Int index Where.
+ * @param Int      index   Where.
  * @param TElement element The replacement.
  * @return List The new list.
  */
@@ -114,7 +114,7 @@ internal object CoverageFixture {
 	/**
 	 * A grid keyed at 0 and 1 on one parameter.
 	 *
-	 * @param TForm rest The form at 0.
+	 * @param TForm rest  The form at 0.
 	 * @param TForm keyed The form at 1.
 	 * @return KeyformGrid The grid.
 	 */

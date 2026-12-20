@@ -21,7 +21,7 @@ enum class BoneHeadAt(val choiceKey: String) {
 /**
  * How a bone is born.
  *
- * @property BoneHeadAt headAt Where its head goes.
- * @property Boolean createParameter Whether an angle parameter is made with it and the bone keyed on it.
+ * @property BoneHeadAt headAt          Where its head goes.
+ * @property Boolean    createParameter Whether an angle parameter is made with it and the bone keyed on it.
  */
 data class BoneBirth(val headAt: BoneHeadAt = BoneHeadAt.SelectionCenter, val createParameter: Boolean = false)

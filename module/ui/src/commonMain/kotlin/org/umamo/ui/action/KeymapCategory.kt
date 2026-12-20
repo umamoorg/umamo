@@ -11,7 +11,7 @@ import org.umamo.ui.resources.*
  *
  * The [id] is what the page's fold state persists, so it never changes once shipped; a renamed category keeps its id.
  *
- * @property String id The stable id the page's fold state is keyed by.
+ * @property String         id      The stable id the page's fold state is keyed by.
  * @property StringResource heading The category's card heading.
  */
 enum class KeymapCategory(val id: String, val heading: StringResource) {

@@ -15,7 +15,7 @@ import org.umamo.runtime.model.numberedName
  * The first numbered form of a base that nothing holds.
  *
  * @param Function numbered The base with a given copy number.
- * @param Function taken Whether a candidate is already in use.
+ * @param Function taken    Whether a candidate is already in use.
  * @return String The first free candidate.
  */
 private fun firstFree(numbered: (Int) -> String, taken: (String) -> Boolean): String {
@@ -35,7 +35,7 @@ private fun firstFree(numbered: (Int) -> String, taken: (String) -> Boolean): St
 /**
  * The first free ".NNN"-suffixed form of display name [base] (d -> d.001, d.002, ...).
  *
- * @param String base The source name.
+ * @param String   base  The source name.
  * @param Function taken Whether a candidate is already in use.
  * @return String The first free candidate.
  */
@@ -44,7 +44,7 @@ internal fun firstFreeSuffixed(base: String, taken: (String) -> Boolean): String
 /**
  * The first free "_NNN"-suffixed form of id [base] (d -> d_001, d_002, ...).
  *
- * @param String base The source id.
+ * @param String   base  The source id.
  * @param Function taken Whether a candidate is already in use.
  * @return String The first free candidate.
  */

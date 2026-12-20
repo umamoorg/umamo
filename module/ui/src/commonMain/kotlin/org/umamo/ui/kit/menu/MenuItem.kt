@@ -27,12 +27,12 @@ sealed interface MenuItem {
 	 * A selectable row: an optional leading tick or [icon], the [label], an optional [shortcut]
 	 * accelerator right-aligned, running [onSelect] on click.  A disabled row renders dimmed and ignores clicks.
 	 *
-	 * @property String label The display text (already-resolved chrome or user data).
-	 * @property Function onSelect Invoked when the row is chosen.
-	 * @property String? shortcut The right-aligned accelerator hint (e.g. "Ctrl+O"), or null for none.
-	 * @property Boolean enabled Whether the row is interactive.
-	 * @property UmamoIcon? icon The leading glyph, or null for a text-only row.
-	 * @property Boolean? checked Whether the row is the choice in effect, ticked when true, or null for a row that
+	 * @property String     label    The display text (already-resolved chrome or user data).
+	 * @property Function   onSelect Invoked when the row is chosen.
+	 * @property String?    shortcut The right-aligned accelerator hint (e.g. "Ctrl+O"), or null for none.
+	 * @property Boolean    enabled  Whether the row is interactive.
+	 * @property UmamoIcon? icon     The leading glyph, or null for a text-only row.
+	 * @property Boolean?   checked  Whether the row is the choice in effect, ticked when true, or null for a row that
 	 *   is not a choice.  The tick takes the leading slot in place of the [icon], and a panel holding any choice
 	 *   row reserves that slot on every row, so its labels share one edge.
 	 */
@@ -49,8 +49,8 @@ sealed interface MenuItem {
 	 * A row that opens a nested flyout of [items], marked with a trailing arrow.  On desktop the flyout
 	 * opens on hover; on a touch screen (no hover) it opens on tap.  A disabled submenu cannot open.
 	 *
-	 * @property String label The display text.
-	 * @property List items The submenu entries.
+	 * @property String  label   The display text.
+	 * @property List    items   The submenu entries.
 	 * @property Boolean enabled Whether the submenu can be opened.
 	 */
 	data class Submenu(
@@ -82,11 +82,11 @@ sealed interface MenuItem {
 	 * The menu takes [width] as its own, fixed: a search menu that re-hugged its widest surviving row
 	 * would resize under the user's hands on every keystroke.
 	 *
-	 * @property String    value         The current query.
-	 * @property Function  onValueChange Takes the edited query; the clear affordance reports an empty string.
-	 * @property Dp        width         The menu's width, which the box fills less the row inset.
-	 * @property String?   placeholder   The dimmed hint while the query is empty, or null for the kit's default.
-	 * @property Dp        maxRowsHeight How tall the rows grow before they scroll.
+	 * @property String   value         The current query.
+	 * @property Function onValueChange Takes the edited query; the clear affordance reports an empty string.
+	 * @property Dp       width         The menu's width, which the box fills less the row inset.
+	 * @property String?  placeholder   The dimmed hint while the query is empty, or null for the kit's default.
+	 * @property Dp       maxRowsHeight How tall the rows grow before they scroll.
 	 */
 	data class Search(
 		val value: String,
@@ -105,7 +105,7 @@ sealed interface MenuItem {
  * saved - changes under it without recomposing it.  [items] is plain code, so localized labels are resolved
  * in composition beforehand and captured.
  *
- * @property String label The menu-bar label.
+ * @property String   label The menu-bar label.
  * @property Function items Builds the menu opened beneath the label; called as it opens.
  */
 data class TopLevelMenu(

@@ -63,7 +63,7 @@ class MenuBarController {
  * keyboard dismiss to the bar itself; a host with its own key dispatch coordinates through
  * [LocalMenuBarController] instead.
  *
- * @param List menus The top-level menus in bar order.
+ * @param List     menus    The top-level menus in bar order.
  * @param Modifier modifier The layout modifier.
  */
 @Composable
@@ -123,12 +123,12 @@ fun MenuBar(menus: List<TopLevelMenu>, modifier: Modifier = Modifier) {
  * hands the label's bounds to the below-anchor position provider and the menu drops under the label with
  * no manual coordinate capture.
  *
- * @param TopLevelMenu menu The menu this label opens.
- * @param Boolean menuOpen Whether this label's menu is currently open.
- * @param Boolean anyMenuOpen Whether some label on the bar is open (enables hover-to-switch).
- * @param Function onToggle Toggles this label's menu open/closed on click.  See [popupAnchorClickable].
- * @param Function onHoverSwitch Switches the open menu to this label (on hover while another is open).
- * @param Function onDismiss Closes the open menu (outside click / Esc / selection).
+ * @param TopLevelMenu menu          The menu this label opens.
+ * @param Boolean      menuOpen      Whether this label's menu is currently open.
+ * @param Boolean      anyMenuOpen   Whether some label on the bar is open (enables hover-to-switch).
+ * @param Function     onToggle      Toggles this label's menu open/closed on click.  See [popupAnchorClickable].
+ * @param Function     onHoverSwitch Switches the open menu to this label (on hover while another is open).
+ * @param Function     onDismiss     Closes the open menu (outside click / Esc / selection).
  */
 @Composable
 private fun MenuBarLabel(

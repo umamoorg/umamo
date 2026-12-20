@@ -57,9 +57,9 @@ class RelationFieldMenuUiTest {
 		/**
 		 * A mesh-less root drawable.
 		 *
-		 * @param String id The id.
-		 * @param DeformerId? parent Its parent deformer.
-		 * @param List maskedBy Its masks.
+		 * @param String      id       The id.
+		 * @param DeformerId? parent   Its parent deformer.
+		 * @param List        maskedBy Its masks.
 		 * @return Drawable The drawable.
 		 */
 		fun drawable(id: String, parent: DeformerId?, maskedBy: List<DrawableId> = emptyList()): Drawable =
@@ -87,7 +87,7 @@ class RelationFieldMenuUiTest {
 	 * Mounts the Properties panel on [tab] over [session], with the relation table registered.
 	 *
 	 * @param EditorSession session The session.
-	 * @param PropertyTabId tab The tab to show.
+	 * @param PropertyTabId tab     The tab to show.
 	 */
 	private fun ComposeUiTest.mount(session: EditorSession, tab: PropertyTabId) {
 		val commands = CommandRegistry().also { registry -> registry.registerAll(relationCommands(session, RelationPickController(), CommandRouting { null }, SessionAvailability(session))) }

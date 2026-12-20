@@ -14,8 +14,8 @@ import org.umamo.runtime.model.PuppetModel
  * deformers' keys there.  A panel that measures at the pose alone shows a posed bone and its art where the keys put
  * them while the viewport draws them where the unkeyed pose does.
  *
- * @property Pose pose The shown pose: the rig's pose as a scrub has it, or the rest pose while the mode pins it.
- * @property DeformerFormOverrides heldForms The session's unkeyed lattices and pivots as its mode shows them.
+ * @property Pose                        pose          The shown pose: the rig's pose as a scrub has it, or the rest pose while the mode pins it.
+ * @property DeformerFormOverrides       heldForms     The session's unkeyed lattices and pivots as its mode shows them.
  * @param DeformerFormOverrides previewForms The forms a running gesture previews, laid over the held ones; empty with
  *   no gesture running.
  * @property Map<DrawableId, FloatArray> drawableWorld Each drawable a running Object-mode gesture moves whole, at the
@@ -36,7 +36,7 @@ internal class ShownPlacement(
 	 * every parameter is at its default (the session's rule, DeformerFormOverrides.posesUnder).  A gesture's preview
 	 * does not count, since it is the write.
 	 *
-	 * @param PuppetModel model The model.
+	 * @param PuppetModel model      The model.
 	 * @param DeformerId? deformerId The deformer an item sits under, or null for one under none.
 	 * @return Boolean True when a held form poses what is under [deformerId].
 	 */

@@ -212,7 +212,7 @@ internal class ZipArchive private constructor(
 		 * The central directory an end record describes, or why the candidate describes none: a look-alike
 		 * inside a comment, or a Zip64 record whose locator is missing.
 		 *
-		 * @param ByteReader reader   The archive, little-endian.
+		 * @param ByteReader reader    The archive, little-endian.
 		 * @param Int        endOffset The candidate end record's offset.
 		 * @return EndRecordMatch The directory, or the kind of false candidate this is.
 		 */
@@ -309,11 +309,11 @@ internal class ZipArchive private constructor(
 		/**
 		 * Whether a declared central directory fits before its end record and starts where it should.
 		 *
-		 * @param ByteReader reader    The archive, little-endian.
-		 * @param Long       offset    The declared directory offset.
-		 * @param Long       size      The declared directory size.
+		 * @param ByteReader reader     The archive, little-endian.
+		 * @param Long       offset     The declared directory offset.
+		 * @param Long       size       The declared directory size.
 		 * @param Long       entryCount The declared entry count.
-		 * @param Int        limit     The offset the directory must end at or before (its end record).
+		 * @param Int        limit      The offset the directory must end at or before (its end record).
 		 * @return Boolean True when the declaration is consistent with the bytes.
 		 */
 		private fun plausibleDirectory(reader: ByteReader, offset: Long, size: Long, entryCount: Long, limit: Int): Boolean {

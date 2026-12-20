@@ -16,7 +16,7 @@ import androidx.compose.ui.input.pointer.pointerInput
  * owns the gesture, and the navigation loop and the overlays still see every event.  With several pointers
  * down it follows the event's first change, the one the overlay and navigation loops act on.
  *
- * @param String areaId The hosting area.
+ * @param String               areaId  The hosting area.
  * @param MutableState<Offset> pointer The record to write.
  * @return Modifier This modifier with the observer attached.
  */

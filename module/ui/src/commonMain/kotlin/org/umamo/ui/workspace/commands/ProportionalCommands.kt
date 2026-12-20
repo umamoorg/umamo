@@ -60,8 +60,8 @@ internal class ProportionalConnectedRequest(val connectedOnly: Boolean)
  * connected toggle flips Connected Only, neither switching the tool on or off.  The Edit overlay reads the state when an operator latches and the wheel resizes
  * the radius mid-gesture, so nothing here needs to know which area the gesture will run in.
  *
- * @param EditorSession? editorSession The open document's session, or null (every command then no-ops).
- * @param SessionAvailability availability The shared document-scoped availability tiers.
+ * @param EditorSession?      editorSession The open document's session, or null (every command then no-ops).
+ * @param SessionAvailability availability  The shared document-scoped availability tiers.
  * @return List<Command> The commands to register.
  */
 internal fun proportionalCommands(editorSession: EditorSession?, availability: SessionAvailability): List<Command> {

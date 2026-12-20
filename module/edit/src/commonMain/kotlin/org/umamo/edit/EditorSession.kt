@@ -40,11 +40,11 @@ import org.umamo.runtime.model.WarpLatticeForm
  * [SessionToolLatches], [SessionToolSettings], and [SessionRequests] to, and the notice channel the settings
  * post through.
  *
- * @param PuppetModel initialModel The document model at open.
- * @param Pose initialPose The pose at open.
- * @param Int initialHistoryLimit The retained-undo-step cap at open.
- * @param SessionViewState? initialViewState The session state the document was saved with, or null.
- * @param SessionCollaborators collaborators The ready-made tool latches, request buses, and notice channel.
+ * @param PuppetModel          initialModel        The document model at open.
+ * @param Pose                 initialPose         The pose at open.
+ * @param Int                  initialHistoryLimit The retained-undo-step cap at open.
+ * @param SessionViewState?    initialViewState    The session state the document was saved with, or null.
+ * @param SessionCollaborators collaborators       The ready-made tool latches, request buses, and notice channel.
  */
 class EditorSession private constructor(
 	initialModel: PuppetModel,
@@ -58,13 +58,13 @@ class EditorSession private constructor(
 	/**
 	 * Opens a session on [initialModel].
 	 *
-	 * @param PuppetModel initialModel The document model at open.
-	 * @param Pose initialPose The pose at open (the displayed scrub values); defaults to every parameter's
+	 * @param PuppetModel       initialModel        The document model at open.
+	 * @param Pose              initialPose         The pose at open (the displayed scrub values); defaults to every parameter's
 	 *   default.  The host passes the renderer's starting values so the session, the panel, and the viewport
 	 *   agree from frame one (e.g. a headless dump's overridden pose is not reset to defaults).
-	 * @param Int initialHistoryLimit The retained-undo-step cap at open; [historyLimit] carries it and the
+	 * @param Int               initialHistoryLimit The retained-undo-step cap at open; [historyLimit] carries it and the
 	 *   host reassigns it when the preference changes.
-	 * @param SessionViewState? initialViewState The session state the document was saved with, or null for a plain
+	 * @param SessionViewState? initialViewState    The session state the document was saved with, or null for a plain
 	 *   open.  It is fitted to the model and laid into the FIRST snapshot and the tool latches, so what a rigger
 	 *   reopens to is where the history starts - never a run of undo steps, and never a dirty mark.
 	 */
@@ -221,9 +221,9 @@ class EditorSession private constructor(
 	 * Emits a transient user notice (see [notice]); it stays current until dismissed via [clearNotice] or
 	 * replaced by a newer one.
 	 *
-	 * @param String messageKey The stable notice key the UI layer resolves to a localized message.
-	 * @param NoticePlacement placement Where the shell surfaces the notice.
-	 * @param List<String> arguments The values the message formats in, in its placeholder order.
+	 * @param String          messageKey The stable notice key the UI layer resolves to a localized message.
+	 * @param NoticePlacement placement  Where the shell surfaces the notice.
+	 * @param List<String>    arguments  The values the message formats in, in its placeholder order.
 	 */
 	fun emitNotice(messageKey: String, placement: NoticePlacement = NoticePlacement.StatusBar, arguments: List<String> = emptyList()) {
 		notices.emit(messageKey, placement, arguments)
@@ -276,7 +276,7 @@ class EditorSession private constructor(
 	 * being left.
 	 *
 	 * @param EditorSnapshot snapshot The new live state.
-	 * @param Change change The change that produced it.
+	 * @param Change         change   The change that produced it.
 	 */
 	private fun pushStep(snapshot: EditorSnapshot, change: Change) {
 		recordBeforeLastPush = mutableAdjustableOperation.value
@@ -357,16 +357,16 @@ class EditorSession private constructor(
 	 * move discards them, because every pending value was chosen FOR the pose being left, and [pendingDeformerForms]
 	 * also drops the deformers whose geometry forms or parent [model] rewrites ([pendingFormsCarried]).
 	 *
-	 * @param Change change The descriptor of this step (for the bus and the history-panel label).
-	 * @param PuppetModel model The document model after the step.
-	 * @param Selection selection The object selection after the step.
-	 * @param Pose pose The pose after the step.
-	 * @param MeshSelection meshSelection The Edit-mode element selection after the step.
-	 * @param EditorMode mode The interaction mode after the step.
-	 * @param ParameterSelection parameterSelection The keyform-authoring target after the step.
-	 * @param Map<KeyableTarget, ChannelValue> pendingChannelEdits The unkeyed channel edits after the step.
-	 * @param Set<TrackKeyRef> keySelection The keyform-sheet key selection after the step.
-	 * @param DeformerFormOverrides pendingDeformerForms The unkeyed Pose-mode lattices and pivots after the step.
+	 * @param Change                           change               The descriptor of this step (for the bus and the history-panel label).
+	 * @param PuppetModel                      model                The document model after the step.
+	 * @param Selection                        selection            The object selection after the step.
+	 * @param Pose                             pose                 The pose after the step.
+	 * @param MeshSelection                    meshSelection        The Edit-mode element selection after the step.
+	 * @param EditorMode                       mode                 The interaction mode after the step.
+	 * @param ParameterSelection               parameterSelection   The keyform-authoring target after the step.
+	 * @param Map<KeyableTarget, ChannelValue> pendingChannelEdits  The unkeyed channel edits after the step.
+	 * @param Set<TrackKeyRef>                 keySelection         The keyform-sheet key selection after the step.
+	 * @param DeformerFormOverrides            pendingDeformerForms The unkeyed Pose-mode lattices and pivots after the step.
 	 */
 	internal fun commitStep(
 		change: Change,
@@ -415,9 +415,9 @@ class EditorSession private constructor(
 	 * refused, so it never registers against some other step's base.
 	 *
 	 * @param PuppetModel committedModel The model the operation's commit published.
-	 * @param String? areaId The area the operation ran in, or null.
-	 * @param List parameters The operation's settings as it ran.
-	 * @param Function rerun Runs the operation again under the record it is given.
+	 * @param String?     areaId         The area the operation ran in, or null.
+	 * @param List        parameters     The operation's settings as it ran.
+	 * @param Function    rerun          Runs the operation again under the record it is given.
 	 * @return AdjustableOperation? The record now live, or null when the registration was refused.
 	 */
 	fun registerAdjustableOperation(
@@ -479,7 +479,7 @@ class EditorSession private constructor(
 	 * is dropped, never committed over whatever the rigger did meanwhile.
 	 *
 	 * @param AdjustableOperation operation The record the rerun was given.
-	 * @param PuppetModel model The recomputed document model.
+	 * @param PuppetModel         model     The recomputed document model.
 	 * @return Boolean True when the step was replaced and published.
 	 */
 	fun amendLastCommit(operation: AdjustableOperation, model: PuppetModel): Boolean = amendLiveStep(operation, { snapshot(model = model) }) { mutableModel.value = model }
@@ -490,8 +490,8 @@ class EditorSession private constructor(
 	 *
 	 * Refuses as [amendLastCommit] does: when [operation] is not the live record, or the stack refuses the amend.
 	 *
-	 * @param AdjustableOperation operation The record the rerun was given.
-	 * @param DeformerFormOverrides forms The recomputed forms of the deformers the operation posed.
+	 * @param AdjustableOperation   operation The record the rerun was given.
+	 * @param DeformerFormOverrides forms     The recomputed forms of the deformers the operation posed.
 	 * @return Boolean True when the step was replaced and published.
 	 */
 	fun amendLastPendingDeformerForms(operation: AdjustableOperation, forms: DeformerFormOverrides): Boolean {
@@ -515,8 +515,8 @@ class EditorSession private constructor(
 	 * adjustment.  The one amend both [amendLastCommit] and [amendLastPendingDeformerForms] land through.
 	 *
 	 * @param AdjustableOperation operation The record the rerun was given.
-	 * @param Function amended Builds the step's new snapshot.
-	 * @param Function publish Writes the amended state to its flow.
+	 * @param Function            amended   Builds the step's new snapshot.
+	 * @param Function            publish   Writes the amended state to its flow.
 	 * @return Boolean True when the step was replaced and published; false when the record is not live or the stack
 	 *   refuses the amend.
 	 */
@@ -537,7 +537,7 @@ class EditorSession private constructor(
 	 * publishes it.  The [change] describes the edit for the bus and the history-panel label.  A transform
 	 * that returns the same model instance (a no-op edit) records nothing, so callers need not pre-check.
 	 *
-	 * @param Change change The descriptor of this edit (its [Change.undoability] is assumed undoable here).
+	 * @param Change   change    The descriptor of this edit (its [Change.undoability] is assumed undoable here).
 	 * @param Function transform Produces the new model from the current one.
 	 */
 	fun mutate(change: Change, transform: (PuppetModel) -> PuppetModel) {
@@ -550,9 +550,9 @@ class EditorSession private constructor(
 	 * not pre-check.  Dirty is measured against the model only, so a pose-only commit is an undo step without
 	 * marking the document unsaved.
 	 *
-	 * @param Change change The descriptor of this edit (for the bus and the history-panel label).
-	 * @param PuppetModel model The new document model (same instance as now for a pose-only commit).
-	 * @param Pose pose The new live pose (same value as now for a model-only commit).
+	 * @param Change      change The descriptor of this edit (for the bus and the history-panel label).
+	 * @param PuppetModel model  The new document model (same instance as now for a pose-only commit).
+	 * @param Pose        pose   The new live pose (same value as now for a model-only commit).
 	 */
 	private fun commit(change: Change, model: PuppetModel, pose: Pose) {
 		if (model === mutableModel.value && pose == mutablePose.value) {
@@ -569,15 +569,15 @@ class EditorSession private constructor(
 	 * Every field defaults to live state rather than to [EditorSnapshot]'s empty defaults, so a field added
 	 * later is carried unchanged at every existing call site instead of silently recorded empty.
 	 *
-	 * @param PuppetModel model The document model.
-	 * @param Selection selection The object selection.
-	 * @param Pose pose The pose.
-	 * @param MeshSelection meshSelection The Edit-mode element selection.
-	 * @param EditorMode mode The interaction mode.
-	 * @param ParameterSelection parameterSelection The keyform-authoring target.
-	 * @param Map<KeyableTarget, ChannelValue> pendingChannelEdits The unkeyed channel edits.
-	 * @param Set<TrackKeyRef> keySelection The keyform-sheet key selection.
-	 * @param DeformerFormOverrides pendingDeformerForms The unkeyed Pose-mode lattices and pivots.
+	 * @param PuppetModel                      model                The document model.
+	 * @param Selection                        selection            The object selection.
+	 * @param Pose                             pose                 The pose.
+	 * @param MeshSelection                    meshSelection        The Edit-mode element selection.
+	 * @param EditorMode                       mode                 The interaction mode.
+	 * @param ParameterSelection               parameterSelection   The keyform-authoring target.
+	 * @param Map<KeyableTarget, ChannelValue> pendingChannelEdits  The unkeyed channel edits.
+	 * @param Set<TrackKeyRef>                 keySelection         The keyform-sheet key selection.
+	 * @param DeformerFormOverrides            pendingDeformerForms The unkeyed Pose-mode lattices and pivots.
 	 * @return EditorSnapshot The live state with the given fields replaced.
 	 */
 	private fun snapshot(
@@ -625,7 +625,7 @@ class EditorSession private constructor(
 	 * and is not refused.
 	 *
 	 * @param Change change The scrub descriptor (a [ParameterChange.SetValue]).
-	 * @param Pose pose The pose to commit (the gesture's final parameter values).
+	 * @param Pose   pose   The pose to commit (the gesture's final parameter values).
 	 */
 	fun commitPose(change: Change, pose: Pose) {
 		if (posePinned) {
@@ -643,7 +643,7 @@ class EditorSession private constructor(
 	 * would be applying an edit somewhere it was never meant.
 	 *
 	 * @param KeyableTarget target The property edited.
-	 * @param ChannelValue value The value typed.
+	 * @param ChannelValue  value  The value typed.
 	 */
 	fun setPendingChannelEdit(target: KeyableTarget, value: ChannelValue) {
 		mutablePendingChannelEdits.value += (target to value)
@@ -658,8 +658,8 @@ class EditorSession private constructor(
 	 * property uses, so the history entry reads alike whichever branch the edit took.
 	 *
 	 * @param KeyableTarget target The property edited.
-	 * @param ChannelValue value The value the user chose.
-	 * @param Change change The descriptor of this edit (for the bus and the history-panel label).
+	 * @param ChannelValue  value  The value the user chose.
+	 * @param Change        change The descriptor of this edit (for the bus and the history-panel label).
 	 */
 	fun commitPendingChannelEdit(target: KeyableTarget, value: ChannelValue, change: Change) {
 		// Compared against what HISTORY holds, not against the live map: a scrub has already written its last
@@ -724,8 +724,8 @@ class EditorSession private constructor(
 	 * key consumes them.  A form that holds what its deformer already shows at the pose is left out
 	 * ([formsThatPose]), so a gesture that ends where it began records nothing and marks no deformer posed.
 	 *
-	 * @param Change change The descriptor of this edit (a [DeformerChange.PoseLattice] or a [DeformerChange.PoseBone]).
-	 * @param DeformerFormOverrides forms Each posed deformer's form in its parent's space, standing in for its grid
+	 * @param Change                change The descriptor of this edit (a [DeformerChange.PoseLattice] or a [DeformerChange.PoseBone]).
+	 * @param DeformerFormOverrides forms  Each posed deformer's form in its parent's space, standing in for its grid
 	 *   blend at the pose.
 	 */
 	fun commitPendingDeformerForms(change: Change, forms: DeformerFormOverrides) {
@@ -880,8 +880,8 @@ class EditorSession private constructor(
 	 * undo step with the object selection the seed lands on ([EditSeed.selectionOver]), so the panels show what the
 	 * session edits and the next mode switch seeds from it.
 	 *
-	 * @param EditorMode mode The mode entered, Edit or Pose.
-	 * @param EditSeed? seed The owners to open on, or null for none.
+	 * @param EditorMode  mode  The mode entered, Edit or Pose.
+	 * @param EditSeed?   seed  The owners to open on, or null for none.
 	 * @param PuppetModel model The model the owners' topologies come from.
 	 */
 	private fun openSeededSession(mode: EditorMode, seed: EditSeed?, model: PuppetModel) {
@@ -998,7 +998,7 @@ class EditorSession private constructor(
 	 * click selects and the pose stays.
 	 *
 	 * @param Set<TrackKeyRef> keySelection The keys the click selected.
-	 * @param Pose landedPose The pose the click landed on, which is taken only while the pose is free to move.
+	 * @param Pose             landedPose   The pose the click landed on, which is taken only while the pose is free to move.
 	 */
 	fun selectKeysAtPose(keySelection: Set<TrackKeyRef>, landedPose: Pose) {
 		val pose = if (posePinned) mutablePose.value else landedPose

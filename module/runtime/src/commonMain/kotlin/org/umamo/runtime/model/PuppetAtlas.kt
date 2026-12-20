@@ -163,9 +163,9 @@ data class AtlasComposition(
  * Empty for a document with no source art at all - a MOC3-origin rig, whose pages are the packed
  * endpoint of someone else's pipeline and whose tiles were never separable.
  *
- * @property List<AtlasPage> pages The packed pages, in the document's own page order.
- * @property List<AtlasTile> tiles Every piece of source art, in document order.
- * @property Boolean storedUvsAddressPages Whether the drawables' stored texture coordinates address the
+ * @property List<AtlasPage>  pages                 The packed pages, in the document's own page order.
+ * @property List<AtlasTile>  tiles                 Every piece of source art, in document order.
+ * @property Boolean          storedUvsAddressPages Whether the drawables' stored texture coordinates address the
  *   packed PAGES rather than the art itself.
  *
  *   A fact about the document, fixed when it was read, and deliberately NOT the display mode: a rigger
@@ -173,7 +173,7 @@ data class AtlasComposition(
  *   coordinates mean.  False for a document saved sampling its per-layer rasters - a packed atlas can
  *   sit beside it untouched - where the coordinates already address the art and inverting a placement
  *   over them would throw every mesh clear of its artwork.
- * @property AtlasComposition composition The trim and extrusion policy the pages derive under - the one
+ * @property AtlasComposition composition           The trim and extrusion policy the pages derive under - the one
  *   the last repack packed with, or the default for an atlas nothing has repacked.
  */
 data class PuppetAtlas(

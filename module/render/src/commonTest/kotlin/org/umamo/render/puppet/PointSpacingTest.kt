@@ -12,9 +12,9 @@ class PointSpacingTest {
 	/**
 	 * A lattice of [layout] whose points sit [columnGap] apart along each row and [rowGap] apart along each column.
 	 *
-	 * @param WarpLatticeLayout layout The layout.
-	 * @param Float columnGap The gap between neighbors along a row.
-	 * @param Float rowGap The gap between neighbors along a column.
+	 * @param WarpLatticeLayout layout    The layout.
+	 * @param Float             columnGap The gap between neighbors along a row.
+	 * @param Float             rowGap    The gap between neighbors along a column.
 	 * @return FloatArray The points, interleaved.
 	 */
 	private fun gridPoints(layout: WarpLatticeLayout, columnGap: Float, rowGap: Float): FloatArray =

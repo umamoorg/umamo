@@ -99,8 +99,8 @@ class LatticeResizeTest {
 	/**
 	 * A warp's rest lattice in world space.
 	 *
-	 * @param PuppetModel model The model.
-	 * @param DeformerId deformerId The warp.
+	 * @param PuppetModel model      The model.
+	 * @param DeformerId  deformerId The warp.
 	 * @return FloatArray The world points.
 	 */
 	private fun latticeWorld(model: PuppetModel, deformerId: DeformerId): FloatArray = assertNotNull(warpLatticeAt(model, emptyMap(), deformerId)).world
@@ -109,8 +109,8 @@ class LatticeResizeTest {
 	 * A warp's four rest corners in world space, top-left, top-right, bottom-left, bottom-right: what any resolution of
 	 * the same map shares.
 	 *
-	 * @param PuppetModel model The model.
-	 * @param DeformerId deformerId The warp.
+	 * @param PuppetModel model      The model.
+	 * @param DeformerId  deformerId The warp.
 	 * @return FloatArray The corners, interleaved x, z.
 	 */
 	private fun corners(model: PuppetModel, deformerId: DeformerId): FloatArray {

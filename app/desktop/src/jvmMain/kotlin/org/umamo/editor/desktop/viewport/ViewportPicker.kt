@@ -89,8 +89,8 @@ internal class ViewportPicker(
 	 * push keeps them; the thumbnailer always takes the model, because its bounds and part caches key on
 	 * positions, and the commit after a gesture is itself positions-only relative to the last preview.
 	 *
-	 * @param PuppetModel model The current model.
-	 * @param Boolean positionsOnly True when only mesh positions changed since the last update.
+	 * @param PuppetModel model         The current model.
+	 * @param Boolean     positionsOnly True when only mesh positions changed since the last update.
 	 */
 	fun updateModel(model: PuppetModel, positionsOnly: Boolean = false) {
 		if (!positionsOnly) {
@@ -110,11 +110,11 @@ internal class ViewportPicker(
 	 * front/back uses the renderer's resolved draw order, and the transparent triangle overhang is rejected
 	 * by the atlas-alpha gate.
 	 *
-	 * @param ViewportCamera camera The area's camera (screen-to-world inverse).
-	 * @param Int width The area width in pixels.
-	 * @param Int height The area height in pixels.
-	 * @param Float cursorXpx Cursor X in pixels (top-left origin).
-	 * @param Float cursorYpx Cursor Y in pixels (top-left origin).
+	 * @param ViewportCamera camera    The area's camera (screen-to-world inverse).
+	 * @param Int            width     The area width in pixels.
+	 * @param Int            height    The area height in pixels.
+	 * @param Float          cursorXpx Cursor X in pixels (top-left origin).
+	 * @param Float          cursorYpx Cursor Y in pixels (top-left origin).
 	 * @return DrawableId The hit drawable, or null on a miss.
 	 */
 	fun pickAt(camera: ViewportCamera, width: Int, height: Int, cursorXpx: Float, cursorYpx: Float): DrawableId? {
@@ -142,11 +142,11 @@ internal class ViewportPicker(
 	 * All opaque drawables under a viewport pixel, FRONT-TO-BACK with each one's centrality - for the
 	 * Alt-click overlap-picker popup.  Same screen-to-world, hit, and alpha gate as [pickAt].
 	 *
-	 * @param ViewportCamera camera The area's camera.
-	 * @param Int width The area width in pixels.
-	 * @param Int height The area height in pixels.
-	 * @param Float cursorXpx Cursor X in pixels (top-left origin).
-	 * @param Float cursorYpx Cursor Y in pixels (top-left origin).
+	 * @param ViewportCamera camera    The area's camera.
+	 * @param Int            width     The area width in pixels.
+	 * @param Int            height    The area height in pixels.
+	 * @param Float          cursorXpx Cursor X in pixels (top-left origin).
+	 * @param Float          cursorYpx Cursor Y in pixels (top-left origin).
 	 * @return List The opaque candidates, front-to-back.
 	 */
 	fun pickAllAt(
@@ -194,15 +194,15 @@ internal class ViewportPicker(
 	 * renderer draws ([PuppetRenderer.deformerWorldPoints]) in the shapes it draws them ([deformerShapesDrawnIn]): a
 	 * slim lattice by its corners and outer edges, any other lattice by its whole grid, a bone by its kite.
 	 *
-	 * @param DeformerOverlay? overlay The deformers the renderer holds, or null.
-	 * @param FrameOverlays overlays The area's frame options, which decide which deformers it draws.
-	 * @param ViewportCamera camera The area's camera.
-	 * @param Int width The area's width in pixels.
-	 * @param Int height The area's height in pixels.
-	 * @param Float cursorXpx The cursor x in viewport pixels.
-	 * @param Float cursorYpx The cursor y in viewport pixels.
-	 * @param Float pointRadiusPx How near a dotted point must be.
-	 * @param Float lineRadiusPx How near a line must be.
+	 * @param DeformerOverlay? overlay       The deformers the renderer holds, or null.
+	 * @param FrameOverlays    overlays      The area's frame options, which decide which deformers it draws.
+	 * @param ViewportCamera   camera        The area's camera.
+	 * @param Int              width         The area's width in pixels.
+	 * @param Int              height        The area's height in pixels.
+	 * @param Float            cursorXpx     The cursor x in viewport pixels.
+	 * @param Float            cursorYpx     The cursor y in viewport pixels.
+	 * @param Float            pointRadiusPx How near a dotted point must be.
+	 * @param Float            lineRadiusPx  How near a line must be.
 	 * @return List<DeformerId> The hit deformers, best first.
 	 */
 	fun deformerPicksAt(
@@ -224,8 +224,8 @@ internal class ViewportPicker(
 	/**
 	 * The world-space center of each deformer a frame drawing with [overlays] shows, for box and circle select.
 	 *
-	 * @param DeformerOverlay? overlay The deformers the renderer holds, or null.
-	 * @param FrameOverlays overlays The area's frame options.
+	 * @param DeformerOverlay? overlay  The deformers the renderer holds, or null.
+	 * @param FrameOverlays    overlays The area's frame options.
 	 * @return Map<DeformerId, FloatArray> The [x, y] world center per drawn deformer, in model order.
 	 */
 	fun deformerWorldCenters(overlay: DeformerOverlay?, overlays: FrameOverlays): Map<DeformerId, FloatArray> =
@@ -300,8 +300,8 @@ internal class ViewportPicker(
 	 * page is a single model image that overhang runs past the page itself.
 	 *
 	 * @param DrawableId id The drawable.
-	 * @param Float u The full-atlas U.
-	 * @param Float v The full-atlas V.
+	 * @param Float      u  The full-atlas U.
+	 * @param Float      v  The full-atlas V.
 	 * @return Float The texel alpha, 0..1.
 	 */
 	private fun sampleTexelAlpha(id: DrawableId, u: Float, v: Float): Float {

@@ -43,15 +43,15 @@ internal class CompositeAcceleration(
  *
  * Backend-neutral - it decides WHICH layer work can be skipped or confined, never how a layer is drawn.
  *
- * @param List<RenderPlanNode>               plan                 The pose's resolved render plan.
- * @param Map<PartId, PartRenderState>       compositeStates      The pose-blended composite channels per
+ * @param List<RenderPlanNode>              plan                 The pose's resolved render plan.
+ * @param Map<PartId, PartRenderState>      compositeStates      The pose-blended composite channels per
  *   isolated part.
- * @param Map<DrawableId, GpuDrawable>       residents            The resident drawables, carrying this
+ * @param Map<DrawableId, GpuDrawable>      residents            The resident drawables, carrying this
  *   pose's stamps.
- * @param Map<DrawableId, List<DrawableId>>  gluePartnersById     Glue weld partners by drawable, both
+ * @param Map<DrawableId, List<DrawableId>> gluePartnersById     Glue weld partners by drawable, both
  *   directions.
- * @param Boolean                            flattenEnabled       Whether identity composites draw inline.
- * @param Boolean                            boundsScissorEnabled Whether layer work is confined to bounds.
+ * @param Boolean                           flattenEnabled       Whether identity composites draw inline.
+ * @param Boolean                           boundsScissorEnabled Whether layer work is confined to bounds.
  * @return CompositeAcceleration The pose's acceleration state.
  * @pre The residents carry THIS pose's stamps: the bounds are read from each resident's corners, parent
  *   transform, blend state, and skin inputs, so this runs after the pose is applied to them.

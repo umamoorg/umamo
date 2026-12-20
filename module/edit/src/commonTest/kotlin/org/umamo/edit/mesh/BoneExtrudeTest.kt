@@ -48,9 +48,9 @@ class BoneExtrudeTest {
 	/**
 	 * A session over the bone rig in Edit mode on [bones], the last active, with [points] selected on each.
 	 *
-	 * @param List<DeformerId> bones The bones to edit.
+	 * @param List<DeformerId>                   bones  The bones to edit.
 	 * @param Map<DeformerId, List<MeshElement>> points The points to select, by bone.
-	 * @param PuppetModel model The rig.
+	 * @param PuppetModel                        model  The rig.
 	 * @return EditorSession The session.
 	 */
 	private fun editing(bones: List<DeformerId>, points: Map<DeformerId, List<MeshElement>>, model: PuppetModel = PoseBoneTestRig.model()): EditorSession {
@@ -354,9 +354,9 @@ class BoneExtrudeTest {
 	/**
 	 * [model] with the bone [boneId] at [length], as a Grab of its tail along its own line leaves it.
 	 *
-	 * @param PuppetModel model The model.
-	 * @param DeformerId boneId The bone.
-	 * @param Float length Its new length.
+	 * @param PuppetModel model  The model.
+	 * @param DeformerId  boneId The bone.
+	 * @param Float       length Its new length.
 	 * @return PuppetModel The model with that bone lengthened.
 	 */
 	private fun pulledTo(model: PuppetModel, boneId: DeformerId, length: Float): PuppetModel =

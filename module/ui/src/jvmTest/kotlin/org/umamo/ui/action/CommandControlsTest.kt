@@ -36,7 +36,7 @@ class CommandControlsTest {
 	 * Mounts [content] over [commands].
 	 *
 	 * @param CommandRegistry commands The registry the buttons read and dispatch through.
-	 * @param Function content The buttons under test.
+	 * @param Function        content  The buttons under test.
 	 */
 	private fun ComposeUiTest.mount(commands: CommandRegistry, content: @Composable () -> Unit) {
 		setContent {

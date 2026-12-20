@@ -29,7 +29,7 @@ class LatticeDepthTest {
 	/**
 	 * A 1x1 warp keyed on [keys] of the angle, one form per key.
 	 *
-	 * @param FloatArray keys The axis's keys.
+	 * @param FloatArray            keys  The axis's keys.
 	 * @param List<WarpLatticeForm> forms One form per key.
 	 * @return Deformer.Warp The warp.
 	 */

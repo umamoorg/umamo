@@ -104,12 +104,12 @@ private val SIDEBAR_GRIP_OUTSET = SIDEBAR_RESIZE_GRIP_WIDTH / 2
  * shows, and which panels are folded is the area's own [state].  An area too narrow for even the narrowest stack
  * shows only the pull tab, and the sidebar stays open for when the area grows.
  *
- * @param String areaId The area the sidebar belongs to.
- * @param SpaceKind space The work surface the area shows, which decides the panels it gets.
- * @param SidebarState state The area's sidebar state.
- * @param Boolean passPointerThrough Whether the cards, the tabs, and the pull tab let the pointer through to the
+ * @param String       areaId             The area the sidebar belongs to.
+ * @param SpaceKind    space              The work surface the area shows, which decides the panels it gets.
+ * @param SidebarState state              The area's sidebar state.
+ * @param Boolean      passPointerThrough Whether the cards, the tabs, and the pull tab let the pointer through to the
  *   surface, true while a gesture of this area owns the pointer and has to follow it across them.
- * @param Modifier modifier The layout modifier (the caller aligns it to the area's right edge).
+ * @param Modifier     modifier           The layout modifier (the caller aligns it to the area's right edge).
  */
 @Composable
 internal fun SidebarDrawer(
@@ -157,13 +157,13 @@ internal fun SidebarDrawer(
  * the selected tab in the cards' color.  Each is shielded on its own and only as tall as its content, so the
  * margins, the gap, and everything below them belong to the surface.
  *
- * @param String areaId The area the sidebar belongs to.
- * @param SpaceKind space The work surface the area shows.
- * @param SidebarState state The area's sidebar state.
- * @param Dp stackWidth The panel stack's width, fitted to the area.
- * @param Dp widestStack The widest the area lets the stack be dragged.
- * @param Boolean passPointerThrough Whether the cards and the tabs let the pointer through to the surface.
- * @param Modifier modifier Layout modifier (the caller aligns the sidebar to the area's top right).
+ * @param String       areaId             The area the sidebar belongs to.
+ * @param SpaceKind    space              The work surface the area shows.
+ * @param SidebarState state              The area's sidebar state.
+ * @param Dp           stackWidth         The panel stack's width, fitted to the area.
+ * @param Dp           widestStack        The widest the area lets the stack be dragged.
+ * @param Boolean      passPointerThrough Whether the cards and the tabs let the pointer through to the surface.
+ * @param Modifier     modifier           Layout modifier (the caller aligns the sidebar to the area's top right).
  */
 @Composable
 private fun SidebarPanels(
@@ -251,10 +251,10 @@ private fun SidebarPanels(
  * The grip straddling the cards' inner edge that drags the stack's width.  Dragged far enough past the
  * narrowest, it closes the sidebar and puts back the width the drag began from, so the sidebar reopens as it was.
  *
- * @param SidebarState state The area's sidebar state, whose width and visibility the drag sets.
- * @param Dp widestStack The widest the area lets the stack be.
- * @param Function onResizingChange Told when a drag starts and ends, to hold the resize cursor meanwhile.
- * @param Modifier modifier Layout modifier (the caller aligns the grip to the stack's inner edge).
+ * @param SidebarState state            The area's sidebar state, whose width and visibility the drag sets.
+ * @param Dp           widestStack      The widest the area lets the stack be.
+ * @param Function     onResizingChange Told when a drag starts and ends, to hold the resize cursor meanwhile.
+ * @param Modifier     modifier         Layout modifier (the caller aligns the grip to the stack's inner edge).
  */
 @Composable
 private fun SidebarResizeGrip(
@@ -298,8 +298,8 @@ private fun SidebarResizeGrip(
 /**
  * The context this area's panels read, or null with no document open (the sidebar then shows no tabs).
  *
- * @param String areaId The area the sidebar belongs to.
- * @param SpaceKind space The work surface the area shows.
+ * @param String    areaId The area the sidebar belongs to.
+ * @param SpaceKind space  The work surface the area shows.
  * @return SidebarContext? The context, or null with no document.
  */
 @Composable

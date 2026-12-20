@@ -23,9 +23,9 @@ private const val EDGE_ON_SINE = 1e-6f
  * The parts of a lattice that face away from the viewer.
  *
  * @property BooleanArray points One per control point: every cell touching it faces away.
- * @property BooleanArray edges One per grid line, in [WarpLatticeLayout.edgeEndpoints] order: every cell beside it
+ * @property BooleanArray edges  One per grid line, in [WarpLatticeLayout.edgeEndpoints] order: every cell beside it
  *   faces away.
- * @property BooleanArray cells One per cell, in cell order: the cell faces away.
+ * @property BooleanArray cells  One per cell, in cell order: the cell faces away.
  */
 class LatticeBackFacing(
 	val points: BooleanArray,
@@ -41,7 +41,7 @@ class LatticeBackFacing(
  * The parts of this lattice that face away from the viewer at [world] and [depth], or null when the lattice has no
  * depth or nothing of it faces away.
  *
- * @param FloatArray world The lattice's points in world space, interleaved x, z (up).
+ * @param FloatArray   world The lattice's points in world space, interleaved x, z (up).
  * @param LatticeDepth depth How deep each point sits.
  * @return LatticeBackFacing? The back-facing parts, or null.
  */
@@ -97,11 +97,11 @@ fun WarpLatticeLayout.backFacingOf(world: FloatArray, depth: LatticeDepth): Latt
  * product of its diagonals, has the sign opposite the grid's own.  A cell whose diagonals are nearly parallel is seen
  * edge-on and does not count.
  *
- * @param FloatArray world The points, interleaved x, z.
- * @param Int first The first corner's point index.
- * @param Int second The second corner's.
- * @param Int third The third corner's.
- * @param Int fourth The fourth corner's.
+ * @param FloatArray world  The points, interleaved x, z.
+ * @param Int        first  The first corner's point index.
+ * @param Int        second The second corner's.
+ * @param Int        third  The third corner's.
+ * @param Int        fourth The fourth corner's.
  * @return Boolean True when the cell faces away.
  */
 private fun cellFacesAway(world: FloatArray, first: Int, second: Int, third: Int, fourth: Int): Boolean {
@@ -123,9 +123,9 @@ private fun cellFacesAway(world: FloatArray, first: Int, second: Int, third: Int
  * Whether every cell of [rowRange] x [columnRange] that the lattice has faces away; a range reaching past the grid
  * keeps only its cells inside it.
  *
- * @param BooleanArray cells The cells' facing, in cell order.
- * @param IntRange rowRange The cell rows to read.
- * @param IntRange columnRange The cell columns to read.
+ * @param BooleanArray cells       The cells' facing, in cell order.
+ * @param IntRange     rowRange    The cell rows to read.
+ * @param IntRange     columnRange The cell columns to read.
  * @return Boolean True when every cell read faces away.
  */
 private fun WarpLatticeLayout.everyCellBack(cells: BooleanArray, rowRange: IntRange, columnRange: IntRange): Boolean {

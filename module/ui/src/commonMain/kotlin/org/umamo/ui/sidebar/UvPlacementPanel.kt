@@ -76,8 +76,8 @@ internal fun UvPlacementPanel(context: SidebarContext) {
 	 * Lands [updated] as the tile's placement, one undo step under [kind]'s name.  Nothing lands when it is the
 	 * placement the tile already has.
 	 *
-	 * @param AtlasPlacement updated The new placement.
-	 * @param MeshOperatorKind kind The move it files as.
+	 * @param AtlasPlacement   updated The new placement.
+	 * @param MeshOperatorKind kind    The move it files as.
 	 */
 	fun commit(updated: AtlasPlacement, kind: MeshOperatorKind) {
 		if (!editable || updated == committed) {
@@ -140,14 +140,14 @@ internal fun UvPlacementPanel(context: SidebarContext) {
 /**
  * One labelled placement number: a field that shows a scrub's draft and commits once, on release.
  *
- * @param StringResource label The row's label.
+ * @param StringResource label       The row's label.
  * @param StringResource description What the number measures, for its tooltip.
- * @param Float value The number shown.
- * @param Int decimals The decimals shown.
- * @param String? unitSuffix The unit after the number, or null with none.
- * @param Boolean enabled Whether the field accepts input.
- * @param StackPosition position The field's place in its stack.
- * @param Function onCommit Called with the typed, stepped, or released value.
+ * @param Float          value       The number shown.
+ * @param Int            decimals    The decimals shown.
+ * @param String?        unitSuffix  The unit after the number, or null with none.
+ * @param Boolean        enabled     Whether the field accepts input.
+ * @param StackPosition  position    The field's place in its stack.
+ * @param Function       onCommit    Called with the typed, stepped, or released value.
  */
 @Composable
 private fun PlacementNumberRow(

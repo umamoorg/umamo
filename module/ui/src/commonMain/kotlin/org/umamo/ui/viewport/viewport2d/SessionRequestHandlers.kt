@@ -83,11 +83,11 @@ import org.umamo.ui.viewport.gizmo.worldToScreen
  * opens the overlap-picker popup (the same picker Object mode's Alt-click uses), so the rigger chooses by name and
  * thumbnail instead of blind-cycling.
  *
- * @param EditorSession session The session owning the mesh selection.
- * @param PuppetViewportService service The render service (the GPU pick).
- * @param String areaId The requesting overlay's area (the pick target).
- * @param Offset pointer The pointer in area-local pixels.
- * @param Function onOverlapRequest Opens the overlap-picker popup for 2+ stacked candidates.
+ * @param EditorSession         session          The session owning the mesh selection.
+ * @param PuppetViewportService service          The render service (the GPU pick).
+ * @param String                areaId           The requesting overlay's area (the pick target).
+ * @param Offset                pointer          The pointer in area-local pixels.
+ * @param Function              onOverlapRequest Opens the overlap-picker popup for 2+ stacked candidates.
  */
 internal fun handleSwitchEditOwnerRequest(
 	session: EditorSession,
@@ -137,10 +137,10 @@ internal fun handleSwitchEditOwnerRequest(
  * deformer chain of the front-most art there that the pose draws - so pointing at art poses the lattice that moves
  * it.
  *
- * @param EditorSession session The session.
+ * @param EditorSession         session The session.
  * @param PuppetViewportService service The render service (the art pick).
- * @param String areaId The requesting area.
- * @param Offset pointer The pointer in area-local pixels.
+ * @param String                areaId  The requesting area.
+ * @param Offset                pointer The pointer in area-local pixels.
  * @return DeformerId? The warp, or null when there is none.
  */
 private fun poseWarpMovingArtUnder(
@@ -163,13 +163,13 @@ private fun poseWarpMovingArtUnder(
  * at the copies, then auto-grab so they pull away under the pointer.  The side rule: a triangle
  * follows the copies when its screen centroid sits nearer the pointer than the covered median does.
  *
- * @param EditorSession session The session owning the mesh selection and topology commits.
+ * @param EditorSession          session    The session owning the mesh selection and topology commits.
  * @param List<EditMeshGeometry> geometries The session meshes' live geometry.
- * @param String areaId The collecting overlay's area id - the rip runs under this viewport's
+ * @param String                 areaId     The collecting overlay's area id - the rip runs under this viewport's
  *   pointer, so its auto-grab latches with it as the initiating area.
- * @param Offset pointer The pointer in area-local pixels.
- * @param ViewportCamera camera The area camera.
- * @param IntSize size The area size in pixels.
+ * @param Offset                 pointer    The pointer in area-local pixels.
+ * @param ViewportCamera         camera     The area camera.
+ * @param IntSize                size       The area size in pixels.
  */
 internal fun handleRipRequest(
 	session: EditorSession,
@@ -228,11 +228,11 @@ internal fun handleRipRequest(
  * move landing as one undo step through the same pipeline as a finished Grab.  The grid snap rounds to the executing
  * area's own grid, the lines that area draws.
  *
- * @param EditorSession session The session owning the selection, cursor, and commits.
+ * @param EditorSession           session    The session owning the selection, cursor, and commits.
  * @param List<EditOwnerGeometry> geometries The session owners' live geometry.
- * @param ElementEditStage stage Where [geometries] were captured.
- * @param SnapKind kind The requested snap.
- * @param Float gridStep The executing area's grid snap increment in world units.
+ * @param ElementEditStage        stage      Where [geometries] were captured.
+ * @param SnapKind                kind       The requested snap.
+ * @param Float                   gridStep   The executing area's grid snap increment in world units.
  */
 internal fun handleEditSnapRequest(
 	session: EditorSession,
@@ -308,14 +308,14 @@ internal fun handleEditSnapRequest(
 /**
  * One owner's world shape after an Edit or Pose-mode selection snap moves its covered vertices.
  *
- * @param SnapKind kind The requested selection snap.
- * @param FloatArray world The owner's world shape.
- * @param Set<Int> covered The vertices the snap moves.
- * @param Pair<Float, Float> cursor The 2D cursor, x and z.
- * @param Pair<Float, Float> median The whole selection's median, x and z.
+ * @param SnapKind            kind         The requested selection snap.
+ * @param FloatArray          world        The owner's world shape.
+ * @param Set<Int>            covered      The vertices the snap moves.
+ * @param Pair<Float, Float>  cursor       The 2D cursor, x and z.
+ * @param Pair<Float, Float>  median       The whole selection's median, x and z.
  * @param Pair<Float, Float>? activeMedian The active element's median, or null with nothing active.
- * @param PuppetModel model The model, whose grid a grid snap rounds to.
- * @param Float gridStep The executing area's grid snap increment in world units.
+ * @param PuppetModel         model        The model, whose grid a grid snap rounds to.
+ * @param Float               gridStep     The executing area's grid snap increment in world units.
  * @return FloatArray The snapped shape (the same array when nothing moves).
  */
 private fun snappedElementsWorld(
@@ -369,9 +369,9 @@ private fun snappedElementsWorld(
  * pose ([handleBonePoseSnapRequest]).  Which items a snap sends where, and in what order they land, is
  * [WholeObjectSnap]'s in both.  The grid snap rounds to the executing area's own grid, the lines that area draws.
  *
- * @param EditorSession session The session owning the selection, cursor, and commits.
- * @param SnapKind kind The requested snap.
- * @param Float gridStep The executing area's grid snap increment in world units.
+ * @param EditorSession session  The session owning the selection, cursor, and commits.
+ * @param SnapKind      kind     The requested snap.
+ * @param Float         gridStep The executing area's grid snap increment in world units.
  */
 internal fun handleObjectSnapRequest(session: EditorSession, kind: SnapKind, gridStep: Float) {
 	if (session.mode.value == EditorMode.Pose) {
@@ -440,9 +440,9 @@ internal fun handleObjectSnapRequest(session: EditorSession, kind: SnapKind, gri
  * viewport draws it.  A selection snap poses each bone with its head on its target, as a Grab that ended there: one
  * undo step, held unkeyed over whatever pose the bone already held, with the document untouched.
  *
- * @param EditorSession session The session, in Pose mode with whole bones selected.
- * @param SnapKind kind The requested snap.
- * @param Float gridStep The executing area's grid snap increment in world units.
+ * @param EditorSession session  The session, in Pose mode with whole bones selected.
+ * @param SnapKind      kind     The requested snap.
+ * @param Float         gridStep The executing area's grid snap increment in world units.
  */
 private fun handleBonePoseSnapRequest(session: EditorSession, kind: SnapKind, gridStep: Float) {
 	val model = session.model.value
@@ -475,9 +475,9 @@ private fun handleBonePoseSnapRequest(session: EditorSession, kind: SnapKind, gr
 /**
  * The pivots that pose one level's bones with their heads on their targets, for the bones that are not there already.
  *
- * @param PuppetModel model The model.
- * @param ElementEditStage stage The pose the bones are drawn at, with the forms they already hold.
- * @param Map<DeformerId, RotationPivotForm> held The poses the snap has given the bones above this level.
+ * @param PuppetModel                              model The model.
+ * @param ElementEditStage                         stage The pose the bones are drawn at, with the forms they already hold.
+ * @param Map<DeformerId, RotationPivotForm>       held  The poses the snap has given the bones above this level.
  * @param Map<SelectionTarget, Pair<Float, Float>> level Each bone's target, x and z, in world space.
  * @return Map<DeformerId, RotationPivotForm> The pivot to hold for each bone that moves.
  */
@@ -507,8 +507,8 @@ private fun pivotsLandingHeads(
  * snap measures and writes.
  *
  * @property List<DrawableWorldGeometry> drawables The drawables.
- * @property List<LatticeWorldGeometry> lattices The warps' lattices.
- * @property Map<DeformerId, BonePose> bones The bones.
+ * @property List<LatticeWorldGeometry>  lattices  The warps' lattices.
+ * @property Map<DeformerId, BonePose>   bones     The bones.
  */
 private class RestingObjects(val drawables: List<DrawableWorldGeometry>, val lattices: List<LatticeWorldGeometry>, val bones: Map<DeformerId, BonePose>) {
 	/**
@@ -525,7 +525,7 @@ private class RestingObjects(val drawables: List<DrawableWorldGeometry>, val lat
 /**
  * Captures [items] at rest in [model]; an item the default pose does not draw is left out.
  *
- * @param PuppetModel model The model.
+ * @param PuppetModel                 model The model.
  * @param Collection<SelectionTarget> items The drawables, warps, and bones to capture.
  * @return RestingObjects The captures.
  */
@@ -542,7 +542,7 @@ private fun restingObjects(model: PuppetModel, items: Collection<SelectionTarget
 /**
  * An Object-mode selection snap as it lands: the model with the levels landed so far, and what they moved.
  *
- * @property PuppetModel model The model so far.
+ * @property PuppetModel      model       The model so far.
  * @property List<DrawableId> drawableIds The drawables moved so far.
  * @property List<DeformerId> deformerIds The warps and bones moved so far.
  */
@@ -608,12 +608,12 @@ private class ObjectLanding(val model: PuppetModel, val drawableIds: List<Drawab
  * item, which items it sends, and the order they land in.  Each mode measures its own items and lands them its own
  * way; the rule is here alone, so the modes cannot differ in it.
  *
- * @property SnapKind kind The requested snap.
- * @property PuppetModel model The model, whose grid a grid snap rounds to and whose deformers nest the items.
- * @property Float gridStep The executing area's grid snap increment in world units.
- * @property Pair<Float, Float> cursor The 2D cursor in world space.
+ * @property SnapKind           kind         The requested snap.
+ * @property PuppetModel        model        The model, whose grid a grid snap rounds to and whose deformers nest the items.
+ * @property Float              gridStep     The executing area's grid snap increment in world units.
+ * @property Pair<Float, Float> cursor       The 2D cursor in world space.
  * @property Pair<Float, Float> activeCenter The active item's center, or the selection's with nothing active.
- * @property Pair<Float, Float> combined The selection's center, over every selected item.
+ * @property Pair<Float, Float> combined     The selection's center, over every selected item.
  */
 private class WholeObjectSnap(
 	val kind: SnapKind,
@@ -655,7 +655,7 @@ private class WholeObjectSnap(
 	 * selected item goes to a target of its own.  Keep Offset alone moves the selection as one piece: it sends the
 	 * items that move on their own, and they carry the rest.
 	 *
-	 * @param Items every Every selected item the mode can move.
+	 * @param Items every       Every selected item the mode can move.
 	 * @param Items unfollowing Those that move on their own, with no selected item above them.
 	 * @return Items The items the snap sends.
 	 */
@@ -698,9 +698,9 @@ private class WholeObjectSnap(
 	 * carries what is in it or on it, so the items land from the outermost in, a level at a time, each level measured
 	 * by [landLevel] after the levels above it have landed.
 	 *
-	 * @param Map<SelectionTarget, Pair<Float, Float>> centers Each sent item's center before anything moves.
-	 * @param State initial What has landed before the first level: nothing.
-	 * @param Function landLevel Lands one level's items onto their targets over what has landed so far.
+	 * @param Map<SelectionTarget, Pair<Float, Float>> centers   Each sent item's center before anything moves.
+	 * @param State                                    initial   What has landed before the first level: nothing.
+	 * @param Function                                 landLevel Lands one level's items onto their targets over what has landed so far.
 	 * @return State Everything landed.
 	 */
 	fun <State> landed(centers: Map<SelectionTarget, Pair<Float, Float>>, initial: State, landLevel: (State, Map<SelectionTarget, Pair<Float, Float>>) -> State): State {

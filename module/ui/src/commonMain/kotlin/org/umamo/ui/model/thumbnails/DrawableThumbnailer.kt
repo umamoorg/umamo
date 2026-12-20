@@ -38,7 +38,7 @@ private const val PART_COMPOSITE_MAX_DIMENSION = 128
  * GL, no render-thread hand-off - so it is safe to call straight from the Compose UI thread.  The per-drawable
  * crop covers every drawable carrying mesh UVs, not just the visible ones, so a hidden layer previews too.
  *
- * @property PuppetModel puppet The rig whose drawables are previewed.
+ * @property PuppetModel    puppet   The rig whose drawables are previewed.
  * @property PuppetTextures textures The decoded atlas page(s) + per-drawable page index.
  */
 class DrawableThumbnailer(
@@ -465,14 +465,14 @@ class DrawableThumbnailer(
 	 * [leftEdge, rightEdge) x [topEdge, bottomEdge), nearest-sampling the source and clamping to the buffer.
 	 * Straight-alpha over: outA = sa + da(1-sa); outRgb = (srcRgb·sa + dstRgb·da(1-sa)) / outA.
 	 *
-	 * @param ByteArray destination The composite buffer (straight RGBA, top row first).
-	 * @param Int destinationWidth The buffer width in pixels.
-	 * @param Int destinationHeight The buffer height in pixels.
-	 * @param RawCrop crop The source crop to place.
-	 * @param Float leftEdge The destination rectangle's left edge, in pixels.
-	 * @param Float topEdge The destination rectangle's top edge, in pixels.
-	 * @param Float rightEdge The destination rectangle's right edge, in pixels.
-	 * @param Float bottomEdge The destination rectangle's bottom edge, in pixels.
+	 * @param ByteArray destination       The composite buffer (straight RGBA, top row first).
+	 * @param Int       destinationWidth  The buffer width in pixels.
+	 * @param Int       destinationHeight The buffer height in pixels.
+	 * @param RawCrop   crop              The source crop to place.
+	 * @param Float     leftEdge          The destination rectangle's left edge, in pixels.
+	 * @param Float     topEdge           The destination rectangle's top edge, in pixels.
+	 * @param Float     rightEdge         The destination rectangle's right edge, in pixels.
+	 * @param Float     bottomEdge        The destination rectangle's bottom edge, in pixels.
 	 */
 	private fun blitOver(
 		destination: ByteArray,
@@ -522,11 +522,11 @@ class DrawableThumbnailer(
 	/**
 	 * Over-composites one source pixel onto one destination pixel, both straight-alpha RGBA.
 	 *
-	 * @param ByteArray destination The destination buffer.
-	 * @param Int destinationOffset The destination pixel's byte offset.
-	 * @param ByteArray source The source buffer.
-	 * @param Int sourceOffset The source pixel's byte offset.
-	 * @param Int sourceAlpha The source pixel's alpha byte (0..255), already known non-zero.
+	 * @param ByteArray destination       The destination buffer.
+	 * @param Int       destinationOffset The destination pixel's byte offset.
+	 * @param ByteArray source            The source buffer.
+	 * @param Int       sourceOffset      The source pixel's byte offset.
+	 * @param Int       sourceAlpha       The source pixel's alpha byte (0..255), already known non-zero.
 	 */
 	private fun overComposite(destination: ByteArray, destinationOffset: Int, source: ByteArray, sourceOffset: Int, sourceAlpha: Int) {
 		val sourceAlphaFraction = sourceAlpha / 255f

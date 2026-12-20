@@ -36,7 +36,7 @@ class AlphaAnalysisCorpusTest {
 	/**
 	 * Runs the analysis over every raster layer of one sample and asserts the invariants.
 	 *
-	 * @param File sample The layered source file to read.
+	 * @param File      sample The layered source file to read.
 	 * @param ArtReader reader The reader that decodes it.
 	 */
 	private fun checkSample(sample: File, reader: ArtReader) {

@@ -43,19 +43,19 @@ internal object Cmo3SourceLayerWeb {
 	/**
 	 * One tile with real art, as the conversion routes it here.
 	 *
-	 * @property String          tileId      The tile's id.
-	 * @property String          name        The tile's name, which its model image takes.
-	 * @property String          layerName   The layer's name as the file lists it, which the CLayer takes - a
+	 * @property String          tileId             The tile's id.
+	 * @property String          name               The tile's name, which its model image takes.
+	 * @property String          layerName          The layer's name as the file lists it, which the CLayer takes - a
 	 *   name key re-imports from it, and a CMO3's model image can be named apart from its layer.
-	 * @property String          layerKey    The binding key; a "lyid:<n>" key writes Photoshop's layer id.
-	 * @property String          groupPath   The folder path in the file, "" at the root.
-	 * @property Boolean         visible     The layer's visibility as last read.
-	 * @property Int             canvasLeft  The art frame's canvas x - the inventory row's origin, or the one
+	 * @property String          layerKey           The binding key; a "lyid:<n>" key writes Photoshop's layer id.
+	 * @property String          groupPath          The folder path in the file, "" at the root.
+	 * @property Boolean         visible            The layer's visibility as last read.
+	 * @property Int             canvasLeft         The art frame's canvas x - the inventory row's origin, or the one
 	 *   fitted from its drawables for a tile with no row.
-	 * @property Int             canvasTop   The art frame's canvas y.
-	 * @property RasterImage     raster      The tile's pixels, straight alpha.
-	 * @property AtlasPlacement? placement   Where the tile sits on its page, or null when unpacked.
-	 * @property List<String>    drawableIds The drawables sampling the tile, in document order.
+	 * @property Int             canvasTop          The art frame's canvas y.
+	 * @property RasterImage     raster             The tile's pixels, straight alpha.
+	 * @property AtlasPlacement? placement          Where the tile sits on its page, or null when unpacked.
+	 * @property List<String>    drawableIds        The drawables sampling the tile, in document order.
 	 * @property Map             artUvsByDrawableId Each drawable's texture coordinates in the tile's
 	 *   own frame, for the patch its icon shows; a drawable absent here shows the whole layer.
 	 */
@@ -77,12 +77,12 @@ internal object Cmo3SourceLayerWeb {
 	/**
 	 * One artwork file with those of its tiles that have real art, in the file's layer order.
 	 *
-	 * @property String  name         The file's display name.
-	 * @property String? path         The file's recorded path, or null when the record has none.
-	 * @property Long?   lastModified The file's modification time as last read, or null.
-	 * @property Int     width        The frame the layers' canvas coordinates live in.
-	 * @property Int     height       Its height.
-	 * @property List    layers       The tiles to write as layers.
+	 * @property String          name              The file's display name.
+	 * @property String?         path              The file's recorded path, or null when the record has none.
+	 * @property Long?           lastModified      The file's modification time as last read, or null.
+	 * @property Int             width             The frame the layers' canvas coordinates live in.
+	 * @property Int             height            Its height.
+	 * @property List            layers            The tiles to write as layers.
 	 * @property SourceLayerRef? unresolvedBinding The binding a single-layer image stands in for: the tile's own,
 	 *   when it named a file the document does not list or a layer its file never inventoried, so the caller can
 	 *   report that the binding did not cross; null for a file's image and for a tile bound to nothing.

@@ -199,8 +199,8 @@ interface SessionToolSettings {
 	/**
 	 * Sets the control [parameterId] shows, or puts it back on the preference.
 	 *
-	 * @param ParameterId parameterId The parameter, or a pair's horizontal member.
-	 * @param ParameterControl? control The control to show, or null to follow the preference.
+	 * @param ParameterId       parameterId The parameter, or a pair's horizontal member.
+	 * @param ParameterControl? control     The control to show, or null to follow the preference.
 	 */
 	fun setParameterControl(parameterId: ParameterId, control: ParameterControl?)
 }

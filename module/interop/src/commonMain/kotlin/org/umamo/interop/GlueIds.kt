@@ -25,7 +25,7 @@ internal fun gluedMeshesId(meshA: DrawableId, meshB: DrawableId): String = "Glue
  *
  * CMO3 §3 Skinning Chains, "The glue": the editor numbers a repeated glue id this way, the first one bare.
  *
- * @param String base The id wanted.
+ * @param String   base    The id wanted.
  * @param Function isTaken Whether a glue already holds an id.
  * @return String The free id.
  */
@@ -58,7 +58,7 @@ internal fun glueNameOf(glueId: String): String = glueId.removeSuffix("_").ifEmp
  * The id each of [glues] is written under, in their order: its own where it has one, else one made from its two meshes
  * that no other glue holds.
  *
- * @param List<Glue> glues The glues an export writes.
+ * @param List<Glue>         glues   The glues an export writes.
  * @param Collection<String> heldIds The ids that glues outside [glues] hold in the file written to.
  * @return List<String> One id per glue.
  */

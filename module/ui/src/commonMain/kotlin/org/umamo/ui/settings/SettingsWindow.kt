@@ -197,8 +197,8 @@ private fun CategoryRail(selected: SettingsCategory, onSelect: (SettingsCategory
  * A scrolling page of setting cards, spaced and inset as the Properties panel's, under an optional pinned block that
  * stays put while the cards scroll.
  *
- * @param Function? pinned Rows held above the scroll (a page's search and its page-wide controls), or null for none.
- * @param Function content The page's cards, top to bottom.
+ * @param Function? pinned  Rows held above the scroll (a page's search and its page-wide controls), or null for none.
+ * @param Function  content The page's cards, top to bottom.
  */
 @Composable
 internal fun SettingsCardPage(pinned: (@Composable ColumnScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
@@ -228,9 +228,9 @@ internal fun SettingsCardPage(pinned: (@Composable ColumnScope.() -> Unit)? = nu
 /**
  * One collapsible card of settings rows, its fold state persisted through [folds].
  *
- * @param PreferencesFolds folds The window's fold state.
+ * @param PreferencesFolds   folds   The window's fold state.
  * @param PreferencesSection section The card, for its title and its persisted id.
- * @param Function content The card's rows, top to bottom.
+ * @param Function           content The card's rows, top to bottom.
  */
 @Composable
 internal fun SettingsCard(folds: PreferencesFolds, section: PreferencesSection, content: @Composable ColumnScope.() -> Unit) {
@@ -245,9 +245,9 @@ internal fun SettingsCard(folds: PreferencesFolds, section: PreferencesSection, 
 /**
  * One collapsible sub-panel inside a [SettingsCard], its fold state persisted through [folds].
  *
- * @param PreferencesFolds folds The window's fold state.
+ * @param PreferencesFolds   folds   The window's fold state.
  * @param PreferencesSection section The sub-panel, for its title and its persisted id.
- * @param Function content The sub-panel's rows, top to bottom.
+ * @param Function           content The sub-panel's rows, top to bottom.
  */
 @Composable
 internal fun SettingsSubsection(folds: PreferencesFolds, section: PreferencesSection, content: @Composable ColumnScope.() -> Unit) {

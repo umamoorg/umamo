@@ -29,8 +29,8 @@ class LatticeLayerTest {
 	/**
 	 * The rig's lattices at [pose], from the same pose inputs the renderer keeps.
 	 *
-	 * @param PuppetModel model The rig.
-	 * @param Map<ParameterId, Float> pose The pose.
+	 * @param PuppetModel                    model    The rig.
+	 * @param Map<ParameterId, Float>        pose     The pose.
 	 * @param Map<DeformerId, LatticePoints> previous The previous pose's lattices.
 	 * @return Map<DeformerId, LatticePoints> The lattices.
 	 */

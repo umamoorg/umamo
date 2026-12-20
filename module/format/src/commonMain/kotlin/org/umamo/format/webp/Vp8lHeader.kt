@@ -59,8 +59,8 @@ internal fun parseVp8lHeader(bytes: ByteArray): Vp8lHeader {
 /**
  * Reads the VP8L signature and packed 14+14+1+3-bit dimensions at [dataStart].
  *
- * @param ByteReader reader The little-endian file reader.
- * @param Int dataStart     Offset of the VP8L chunk data (the signature byte).
+ * @param ByteReader reader    The little-endian file reader.
+ * @param Int        dataStart Offset of the VP8L chunk data (the signature byte).
  * @return Vp8lHeader The dimensions and bit-stream start.
  */
 private fun readVp8lHeader(reader: ByteReader, dataStart: Int): Vp8lHeader {
@@ -78,7 +78,7 @@ private fun readVp8lHeader(reader: ByteReader, dataStart: Int): Vp8lHeader {
  * Reads a 4-character chunk tag at [at].
  *
  * @param ByteArray bytes The buffer.
- * @param Int at          Offset.
+ * @param Int       at    Offset.
  * @return String The 4 ASCII characters.
  */
 private fun fourCC(bytes: ByteArray, at: Int): String =

@@ -40,9 +40,9 @@ import kotlin.math.round
  * file, not an edit to shared chrome.  Edits accumulate on a local copy and reach the export only
  * through the request's continuation when Export is pressed; Cancel discards them.
  *
- * @param ExportOptionsRequest.Moc3 request The pending request: initial values, availability facts,
+ * @param ExportOptionsRequest.Moc3 request   The pending request: initial values, availability facts,
  *                                          and the continuation.
- * @param Function onDismiss Clears the pending request; Export runs the continuation first.
+ * @param Function                  onDismiss Clears the pending request; Export runs the continuation first.
  */
 @Composable
 internal fun Moc3ExportOptionsPane(

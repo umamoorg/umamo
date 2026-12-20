@@ -118,8 +118,8 @@ fun umamoTypographyWith(family: FontFamily): UmamoTypography {
 	/**
 	 * Builds one text style of the scale, in the given family.
 	 *
-	 * @param Int sizeSp The font size, in sp.
-	 * @param Int lineSp The line height, in sp.
+	 * @param Int        sizeSp The font size, in sp.
+	 * @param Int        lineSp The line height, in sp.
 	 * @param FontWeight weight The font weight.
 	 * @return TextStyle The style.
 	 */

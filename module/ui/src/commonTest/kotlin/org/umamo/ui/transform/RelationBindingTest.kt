@@ -46,9 +46,9 @@ class RelationBindingTest {
 	/**
 	 * A one-cell warp over [corners], keyed on P at both ends with the same lattice.
 	 *
-	 * @param DeformerId id The id.
-	 * @param DeformerId? parent The parent deformer.
-	 * @param FloatArray corners The four corners, row-major, u across.
+	 * @param DeformerId  id      The id.
+	 * @param DeformerId? parent  The parent deformer.
+	 * @param FloatArray  corners The four corners, row-major, u across.
 	 * @return Deformer.Warp The warp.
 	 */
 	private fun warp(id: DeformerId, parent: DeformerId?, corners: FloatArray): Deformer.Warp =
@@ -66,9 +66,9 @@ class RelationBindingTest {
 	/**
 	 * A root drawable over a triangle at [x], 150.
 	 *
-	 * @param String id The id.
-	 * @param Float x Its left edge in canvas pixels.
-	 * @param List maskedBy Its masks.
+	 * @param String id       The id.
+	 * @param Float  x        Its left edge in canvas pixels.
+	 * @param List   maskedBy Its masks.
 	 * @return Drawable The drawable.
 	 */
 	private fun drawable(id: String, x: Float, maskedBy: List<DrawableId> = emptyList()): Drawable {
@@ -112,7 +112,7 @@ class RelationBindingTest {
 	/**
 	 * A session over [model] with [targets] selected, the first active.
 	 *
-	 * @param PuppetModel model The model.
+	 * @param PuppetModel           model   The model.
 	 * @param List<SelectionTarget> targets The selection.
 	 * @return EditorSession The session.
 	 */
@@ -127,7 +127,7 @@ class RelationBindingTest {
 	 * Where drawable [id] sits on screen in [model] at rest.
 	 *
 	 * @param PuppetModel model The model.
-	 * @param String id The drawable.
+	 * @param String      id    The drawable.
 	 * @return FloatArray The world positions.
 	 */
 	private fun worldAt(model: PuppetModel, id: String): FloatArray = assertNotNull(captureDrawableWorld(model, emptyMap(), DrawableId(id))).world
@@ -136,8 +136,8 @@ class RelationBindingTest {
 	 * Asserts two world shapes agree within a hundredth of a pixel.
 	 *
 	 * @param FloatArray expected The shape before.
-	 * @param FloatArray actual The shape after.
-	 * @param String label The case.
+	 * @param FloatArray actual   The shape after.
+	 * @param String     label    The case.
 	 */
 	private fun assertSamePlace(expected: FloatArray, actual: FloatArray, label: String) {
 		for (componentIndex in expected.indices) {

@@ -30,7 +30,7 @@ internal fun gizmoAreaTag(areaId: String): String = "gizmo-area-$areaId"
 /**
  * Moves the pointer through [points] in one area, with whatever buttons a [pressIn] holds.
  *
- * @param String areaId The area.
+ * @param String       areaId The area.
  * @param List<Offset> points The area-local points, in order.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -47,8 +47,8 @@ internal fun ComposeUiTest.moveIn(areaId: String, points: List<Offset>) {
 /**
  * One click at a point in an area.
  *
- * @param String areaId The area.
- * @param Offset point The area-local point.
+ * @param String      areaId The area.
+ * @param Offset      point  The area-local point.
  * @param MouseButton button The button.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -66,8 +66,8 @@ internal fun ComposeUiTest.clickIn(areaId: String, point: Offset, button: MouseB
 /**
  * A primary drag in an area: press at [from], move through [through], release.
  *
- * @param String areaId The area.
- * @param Offset from Where the press lands.
+ * @param String       areaId  The area.
+ * @param Offset       from    Where the press lands.
  * @param List<Offset> through The points the pointer moves through, in order.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -93,7 +93,7 @@ internal fun ComposeUiTest.dragIn(areaId: String, from: Offset, through: List<Of
  * the overlay.
  *
  * @param String areaId The area the pointer is in.
- * @param Float steps The scroll in wheel steps; negative is wheel-up.
+ * @param Float  steps  The scroll in wheel steps; negative is wheel-up.
  */
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.scrollIn(areaId: String, steps: Float) {
@@ -107,8 +107,8 @@ internal fun ComposeUiTest.scrollIn(areaId: String, steps: Float) {
 /**
  * Presses a button at a point in an area and holds it.
  *
- * @param String areaId The area.
- * @param Offset point The area-local point.
+ * @param String      areaId The area.
+ * @param Offset      point  The area-local point.
  * @param MouseButton button The button.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -124,7 +124,7 @@ internal fun ComposeUiTest.pressIn(areaId: String, point: Offset, button: MouseB
 /**
  * Releases a button a [pressIn] held, where the pointer is.
  *
- * @param String areaId The area the pointer is in.
+ * @param String      areaId The area the pointer is in.
  * @param MouseButton button The button.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -139,8 +139,8 @@ internal fun ComposeUiTest.releaseIn(areaId: String, button: MouseButton = Mouse
 /**
  * Runs [action] with a key held, so the pointer events it sends carry that modifier.
  *
- * @param String areaId The area the key goes to.
- * @param Key key The key to hold (for example Key.ShiftLeft).
+ * @param String   areaId The area the key goes to.
+ * @param Key      key    The key to hold (for example Key.ShiftLeft).
  * @param Function action The input sent while the key is down.
  */
 @OptIn(ExperimentalTestApi::class)

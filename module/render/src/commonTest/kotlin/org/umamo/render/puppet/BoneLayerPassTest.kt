@@ -41,8 +41,8 @@ class BoneLayerPassTest {
 	/**
 	 * A renderer over the bone rig, posed at rest behind a 1:1 camera, holding [held].
 	 *
-	 * @param RecordingRenderDevice device The device to record on.
-	 * @param Map<DeformerId, DeformerRole> held The deformers to draw and their roles.
+	 * @param RecordingRenderDevice         device The device to record on.
+	 * @param Map<DeformerId, DeformerRole> held   The deformers to draw and their roles.
 	 * @return PuppetRenderer The renderer.
 	 */
 	private fun boneRenderer(device: RecordingRenderDevice, held: Map<DeformerId, DeformerRole> = roles): PuppetRenderer {
@@ -68,8 +68,8 @@ class BoneLayerPassTest {
 	/**
 	 * A palette color as the recorded uniform holds it, its alpha scaled by [alphaScale].
 	 *
-	 * @param OverlayColor color The color.
-	 * @param Float alphaScale What its alpha is multiplied by.
+	 * @param OverlayColor color      The color.
+	 * @param Float        alphaScale What its alpha is multiplied by.
 	 * @return List<Float> Its four components.
 	 */
 	private fun components(color: OverlayColor, alphaScale: Float = 1f): List<Float> = listOf(color.red, color.green, color.blue, color.alpha * alphaScale)
@@ -77,8 +77,8 @@ class BoneLayerPassTest {
 	/**
 	 * One bone batch as recorded in [color]: its fill at the fill's share of the alpha, its lines, and its dots.
 	 *
-	 * @param OverlayColor color The batch's color.
-	 * @param Float alphaScale What the color's alpha is multiplied by before the fill's share.
+	 * @param OverlayColor color      The batch's color.
+	 * @param Float        alphaScale What the color's alpha is multiplied by before the fill's share.
 	 * @return List<Pair<PipelinePurpose, List<Float>>> The three draws.
 	 */
 	private fun boneBatch(color: OverlayColor, alphaScale: Float = 1f): List<Pair<PipelinePurpose, List<Float>>> =

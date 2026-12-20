@@ -84,18 +84,18 @@ private val RELATION_DROPDOWN_MIN_WIDTH = 140.dp
  * clipboard rows rather than Compose's own.
  *
  * @param T The candidate entity type.
- * @param Object? selected The currently bound entity, or null when unbound.
- * @param List candidates Every entity that may be bound, in menu order.
- * @param Function label The display name of an entity (also what the search matches).
- * @param Function icon The type glyph of an entity.
- * @param Function onSelect Binds an entity, or null to clear the binding.
- * @param Modifier modifier The layout modifier (the caller supplies the width).
- * @param Function? onPick Arms an eyedropper pick, or null to omit the eyedropper.
- * @param Boolean picking Whether a pick armed by THIS field is in flight (lights the eyedropper).
- * @param String placeholder The muted text shown when nothing is bound.
- * @param String clearDescription The accessible label of the clear button (NOT the placeholder - that
+ * @param Object?   selected         The currently bound entity, or null when unbound.
+ * @param List      candidates       Every entity that may be bound, in menu order.
+ * @param Function  label            The display name of an entity (also what the search matches).
+ * @param Function  icon             The type glyph of an entity.
+ * @param Function  onSelect         Binds an entity, or null to clear the binding.
+ * @param Modifier  modifier         The layout modifier (the caller supplies the width).
+ * @param Function? onPick           Arms an eyedropper pick, or null to omit the eyedropper.
+ * @param Boolean   picking          Whether a pick armed by THIS field is in flight (lights the eyedropper).
+ * @param String    placeholder      The muted text shown when nothing is bound.
+ * @param String    clearDescription The accessible label of the clear button (NOT the placeholder - that
  *   would announce the search prompt as the button's name).
- * @param String pickDescription The accessible label of the eyedropper button.
+ * @param String    pickDescription  The accessible label of the eyedropper button.
  */
 @Composable
 fun <T> RelationField(
@@ -365,10 +365,10 @@ fun <T> RelationField(
  * keyboard highlight.  The row declines focus so clicking it cannot blur the search field out from under
  * the click, which would tear the popup down before the click resolved.
  *
- * @param String label The entity's display name.
- * @param UmamoIcon icon The entity's type glyph.
- * @param Boolean highlighted Whether this row is the current keyboard highlight.
- * @param Function onClick Binds this candidate.
+ * @param String    label       The entity's display name.
+ * @param UmamoIcon icon        The entity's type glyph.
+ * @param Boolean   highlighted Whether this row is the current keyboard highlight.
+ * @param Function  onClick     Binds this candidate.
  */
 @Composable
 private fun RelationCandidateRow(label: String, icon: UmamoIcon, highlighted: Boolean, onClick: () -> Unit) {

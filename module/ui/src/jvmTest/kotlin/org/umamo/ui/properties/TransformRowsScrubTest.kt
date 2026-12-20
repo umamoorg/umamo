@@ -192,8 +192,8 @@ class TransformRowsScrubTest {
 	 * A session over [model] with [target] selected, as the Properties panel only shows it.
 	 *
 	 * @param SelectionTarget target The active item.
-	 * @param Pose pose The rig's pose.
-	 * @param PuppetModel rig The rig.
+	 * @param Pose            pose   The rig's pose.
+	 * @param PuppetModel     rig    The rig.
 	 * @return EditorSession The session, in Object mode.
 	 */
 	private fun sessionSelecting(target: SelectionTarget, pose: Pose = emptyMap(), rig: PuppetModel = model()): EditorSession {
@@ -656,14 +656,14 @@ class TransformRowsScrubTest {
 	/**
 	 * Mounts the Transform section's rows for [target] the way the Properties panel draws them.
 	 *
-	 * @param EditorSession session The session the rows edit.
-	 * @param SelectionTarget target The active item.
-	 * @param RecordingPuppetRenderSync renderSync The render-sync stand-in the previews reach.
-	 * @param MutableState mounted Whether the rows are in the composition; flipping it unmounts them.
-	 * @param ScrubCancelController scrubCancel The shell's scrub seam, so a test can cancel the way Escape does.
-	 * @param LiveMeshPreview? livePreview The window's live mesh preview, which a rest edit's cage frames reach.
-	 * @param KeyableHover? keyableHover The shell's keyable hover, which a keyable row publishes to.
-	 * @param LiveParamsHandle? liveParams The live hand-off the rows read what is shown from, or null for the
+	 * @param EditorSession             session      The session the rows edit.
+	 * @param SelectionTarget           target       The active item.
+	 * @param RecordingPuppetRenderSync renderSync   The render-sync stand-in the previews reach.
+	 * @param MutableState              mounted      Whether the rows are in the composition; flipping it unmounts them.
+	 * @param ScrubCancelController     scrubCancel  The shell's scrub seam, so a test can cancel the way Escape does.
+	 * @param LiveMeshPreview?          livePreview  The window's live mesh preview, which a rest edit's cage frames reach.
+	 * @param KeyableHover?             keyableHover The shell's keyable hover, which a keyable row publishes to.
+	 * @param LiveParamsHandle?         liveParams   The live hand-off the rows read what is shown from, or null for the
 	 *   session alone.
 	 */
 	private fun ComposeUiTest.mountTransformRows(
@@ -710,8 +710,8 @@ class TransformRowsScrubTest {
 	/**
 	 * The center of the [index]th node showing [text], in the rows' own pixels.
 	 *
-	 * @param String text The text the node shows.
-	 * @param Int index Which of the nodes showing it, in composition order.
+	 * @param String text  The text the node shows.
+	 * @param Int    index Which of the nodes showing it, in composition order.
 	 * @return Offset The point.
 	 */
 	private fun ComposeUiTest.pointOfText(text: String, index: Int = 0): Offset {
@@ -785,7 +785,7 @@ class TransformRowsScrubTest {
 	/**
 	 * The world x of the warp's lattice center at rest in [model], with [forms] shown in place of its keys.
 	 *
-	 * @param PuppetModel model The model.
+	 * @param PuppetModel           model The model.
 	 * @param DeformerFormOverrides forms The forms a scrub's frame shows; none for the model's own keys.
 	 * @return Float The center's world x.
 	 */
@@ -798,7 +798,7 @@ class TransformRowsScrubTest {
 	/**
 	 * The bone as [model] draws it at the default pose, with [forms] shown in place of its keys.
 	 *
-	 * @param PuppetModel model The model.
+	 * @param PuppetModel           model The model.
 	 * @param DeformerFormOverrides forms The forms a scrub's frame shows; none for the model's own keys.
 	 * @return DeformerPlacement.Rotation The bone's placement.
 	 */

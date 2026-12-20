@@ -44,15 +44,15 @@ internal const val BONE_RIG_ARM_LENGTH = 30f
 /**
  * A bone whose pivot stays at ([originX], [originY]) while its angle and scale run between two keys of [parameter].
  *
- * @param DeformerId id The bone's id.
- * @param DeformerId? parent The parent deformer, or null at the root.
- * @param Float originX The pivot's x in the parent's space.
- * @param Float originY The pivot's y in the parent's space.
- * @param Float length The bone's length.
+ * @param DeformerId  id        The bone's id.
+ * @param DeformerId? parent    The parent deformer, or null at the root.
+ * @param Float       originX   The pivot's x in the parent's space.
+ * @param Float       originY   The pivot's y in the parent's space.
+ * @param Float       length    The bone's length.
  * @param ParameterId parameter The parameter its two keys sit on.
- * @param FloatArray keys The two key values.
- * @param FloatArray angles The angle at each key, in degrees.
- * @param FloatArray scales The scale at each key.
+ * @param FloatArray  keys      The two key values.
+ * @param FloatArray  angles    The angle at each key, in degrees.
+ * @param FloatArray  scales    The scale at each key.
  * @return Deformer.Rotation The bone.
  */
 private fun boneRigBone(

@@ -35,9 +35,9 @@ internal fun isMacOs(): Boolean {
  * Sends an Objective-C message whose result is an object or a pointer.  objc_msgSend is called with fixed
  * arguments, never as a variadic function, which arm64's calling convention requires.
  *
- * @param Long receiver The receiving object or class.
+ * @param Long   receiver     The receiving object or class.
  * @param String selectorName The selector, as Objective-C spells it (`setDelegate:`).
- * @param Array arguments The message's own arguments: Long for an object or selector, Boolean for a BOOL.
+ * @param Array  arguments    The message's own arguments: Long for an object or selector, Boolean for a BOOL.
  * @return Long The result as a pointer-width value; 0 is nil.
  */
 private fun sendMessage(receiver: Long, selectorName: String, vararg arguments: Any): Long {

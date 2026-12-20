@@ -71,7 +71,7 @@ fun channelGridsOf(vararg tracks: Pair<FormChannel, KeyformGrid<ChannelValue>?>)
 /**
  * One deformer's bundled keyform grid, split into its geometry grid and its channel tracks.
  *
- * @property KeyformGrid geometry The lattice / pivot geometry.
+ * @property KeyformGrid  geometry The lattice / pivot geometry.
  * @property ChannelGrids channels The render (and, for a rotation, reflection) tracks.
  */
 class FannedDeformer<TGeometry>(

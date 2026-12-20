@@ -35,8 +35,8 @@ enum class DocumentOpenError {
  * alert the user instead of failing silently to the log.  Lives in commonMain (unlike the JVM-bound
  * document loader) so the shell's command handler can receive it on every platform.
  *
- * @property DocumentOpenError error The failure reason.
- * @property String displayName The file's display name, the alert message's one format argument.
+ * @property DocumentOpenError error       The failure reason.
+ * @property String            displayName The file's display name, the alert message's one format argument.
  */
 class DocumentOpenFailure(
 	val error: DocumentOpenError,

@@ -27,8 +27,8 @@ import org.umamo.ui.workspace.commands.pieMenuEntriesFor
  * Routes one key press through the shell's modal precedence, falling through to the keymap dispatch
  * when no modal state owns it.
  *
- * @param ShellKeyStroke stroke The decoded key press.
- * @param ShellModalState state Everything the precedence consults.
+ * @param ShellKeyStroke  stroke The decoded key press.
+ * @param ShellModalState state  Everything the precedence consults.
  * @return Boolean True when the event was consumed.
  */
 internal fun handleModalKeyLadder(stroke: ShellKeyStroke, state: ShellModalState): Boolean =
@@ -347,8 +347,8 @@ internal fun handleModalKeyLadder(stroke: ShellKeyStroke, state: ShellModalState
  * [keyName] table, the same one the rebindings editor captures with, so any chord a user can bind there
  * also dispatches here.
  *
- * @param ShellKeyStroke stroke The decoded key press.
- * @param Keymap keymap The active keymap.
+ * @param ShellKeyStroke  stroke   The decoded key press.
+ * @param Keymap          keymap   The active keymap.
  * @param CommandRegistry registry The command registry to dispatch into.
  * @return Boolean true if a bound command ran (event consumed); false otherwise.
  */

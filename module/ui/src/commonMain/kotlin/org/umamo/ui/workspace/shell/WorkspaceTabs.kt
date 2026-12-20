@@ -85,10 +85,10 @@ private val BUILTIN_WORKSPACE_TITLES =
 /**
  * Where an in-flight tab drag would land: what the neighbors slide aside for, and what the release applies.
  *
- * @property Int fromIndex The dragged tab's index.
- * @property Int targetIndex The predicted destination index, from [reorderTargetIndex].
- * @property Float draggedWidth The dragged tab's slot width in pixels, the distance a passed neighbor slides.
- * @property ClosedFloatingPointRange travel The offsets the dragged tab may be drawn at, from [reorderDragRange].
+ * @property Int                      fromIndex    The dragged tab's index.
+ * @property Int                      targetIndex  The predicted destination index, from [reorderTargetIndex].
+ * @property Float                    draggedWidth The dragged tab's slot width in pixels, the distance a passed neighbor slides.
+ * @property ClosedFloatingPointRange travel       The offsets the dragged tab may be drawn at, from [reorderDragRange].
  */
 private data class TabReorderPreview(
 	val fromIndex: Int,
@@ -120,14 +120,14 @@ private fun tabMenuRows(workspaceId: String): List<CommandMenuRow> =
  * Workspace menu, the palette, and a key all run one thing, and the strip learns that a tab is being renamed
  * from [renamingId] whichever of them asked.
  *
- * @param List workspaces The workspaces in tab order.
- * @param String activeId The currently active workspace id.
- * @param String? renamingId The workspace whose tab shows the inline rename editor, or null while none does.
- * @param Function onSelect Reports the chosen workspace id.
- * @param Function onReorder Requests moving the workspace at fromIndex to toIndex in tab order.
- * @param Function onRename Requests setting the workspace id's display name (from an inline edit).
+ * @param List     workspaces     The workspaces in tab order.
+ * @param String   activeId       The currently active workspace id.
+ * @param String?  renamingId     The workspace whose tab shows the inline rename editor, or null while none does.
+ * @param Function onSelect       Reports the chosen workspace id.
+ * @param Function onReorder      Requests moving the workspace at fromIndex to toIndex in tab order.
+ * @param Function onRename       Requests setting the workspace id's display name (from an inline edit).
  * @param Function onRenameCancel Reports that the inline edit was abandoned.
- * @param Modifier modifier The layout modifier.
+ * @param Modifier modifier       The layout modifier.
  */
 @Composable
 fun WorkspaceTabs(
@@ -370,9 +370,9 @@ fun WorkspaceTabs(
  * tab itself turning editable.  The commit and cancel lifecycle is [InlineRenameField]'s, with Escape
  * routed in through [LocalInlineEditController].
  *
- * @param String initialName The current title, pre-selected for replacement.
- * @param Function onCommit Called with the trimmed new name when the edit is confirmed.
- * @param Function onCancel Called when the edit is abandoned (Escape or a blank name).
+ * @param String   initialName The current title, pre-selected for replacement.
+ * @param Function onCommit    Called with the trimmed new name when the edit is confirmed.
+ * @param Function onCancel    Called when the edit is abandoned (Escape or a blank name).
  */
 @Composable
 private fun WorkspaceTabEditor(initialName: String, onCommit: (String) -> Unit, onCancel: () -> Unit) {
@@ -403,8 +403,8 @@ private fun WorkspaceTabEditor(initialName: String, onCommit: (String) -> Unit, 
  * until hovered) so it reads as part of the strip rather than a heavy button; the localized
  * [contentDescription] gives it an accessible label since its face is only a glyph.
  *
- * @param String contentDescription The accessible label (the localized "New Workspace").
- * @param Function onClick Invoked to create a new workspace.
+ * @param String   contentDescription The accessible label (the localized "New Workspace").
+ * @param Function onClick            Invoked to create a new workspace.
  */
 @Composable
 private fun NewWorkspaceButton(contentDescription: String, onClick: () -> Unit) {
@@ -441,9 +441,9 @@ private fun NewWorkspaceButton(contentDescription: String, onClick: () -> Unit) 
  * dragged tab's projected center (its measured center plus the accumulated drag).  Because the dragged
  * tab is removed before re-insertion, this count is exactly its final index.
  *
- * @param Int fromIndex The dragged tab's current index.
+ * @param Int   fromIndex  The dragged tab's current index.
  * @param Float dragDeltaX The accumulated horizontal drag in pixels.
- * @param List centers The per-index measured tab centers (null where not yet measured).
+ * @param List  centers    The per-index measured tab centers (null where not yet measured).
  * @return Int The destination index (equal to fromIndex when it should not move).
  */
 internal fun reorderTargetIndex(fromIndex: Int, dragDeltaX: Float, centers: List<Float?>): Int {
@@ -463,9 +463,9 @@ internal fun reorderTargetIndex(fromIndex: Int, dragDeltaX: Float, centers: List
  * How far a tab slides aside while another is dragged, so the gap opens where a release would land: each tab
  * between the dragged tab's slot and its destination moves one dragged-tab width toward the slot it leaves.
  *
- * @param Int slotIndex The sliding tab's index.
- * @param Int fromIndex The dragged tab's index.
- * @param Int targetIndex The dragged tab's predicted destination index.
+ * @param Int   slotIndex    The sliding tab's index.
+ * @param Int   fromIndex    The dragged tab's index.
+ * @param Int   targetIndex  The dragged tab's predicted destination index.
  * @param Float draggedWidth The dragged tab's slot width in pixels.
  * @return Float The horizontal offset in pixels; zero for the dragged tab and for every tab outside that span.
  */
@@ -480,9 +480,9 @@ internal fun reorderSlideOffset(slotIndex: Int, fromIndex: Int, targetIndex: Int
  * The offsets a dragged tab may be drawn at, so it never leaves the strip: from its left edge meeting the first
  * slot's left edge to its right edge meeting the last slot's right edge.
  *
- * @param Int fromIndex The dragged tab's index.
- * @param List centers The per-index measured slot centers (null where not yet measured).
- * @param List widths The per-index measured slot widths (null where not yet measured).
+ * @param Int  fromIndex The dragged tab's index.
+ * @param List centers   The per-index measured slot centers (null where not yet measured).
+ * @param List widths    The per-index measured slot widths (null where not yet measured).
  * @return ClosedFloatingPointRange? The allowed horizontal offsets in pixels, or null when the dragged, first, or last
  *   slot is not measured yet or the measurements disagree.
  */

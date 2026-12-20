@@ -25,8 +25,8 @@ import org.umamo.runtime.model.meshOf
  * One session mesh an Edit-mode UV operation can act on: the mesh and the vertex indices the selection
  * covers on it.
  *
- * @property DrawableMesh mesh The mesh, carrying an editable UV array.
- * @property Set<Int> vertexIndices The covered vertex indices; never empty.
+ * @property DrawableMesh mesh          The mesh, carrying an editable UV array.
+ * @property Set<Int>     vertexIndices The covered vertex indices; never empty.
  */
 internal class EditableUvCoverage(val mesh: DrawableMesh, val vertexIndices: Set<Int>)
 
@@ -36,8 +36,8 @@ internal class EditableUvCoverage(val mesh: DrawableMesh, val vertexIndices: Set
  * withMeshUvs) on which the selection covers at least one vertex.  The one rule both the UV operator latch
  * and the operations ask, so a latched gesture always has something to act on.
  *
- * @param MeshSelection selection The live Edit-mode selection.
- * @param PuppetModel model The live model.
+ * @param MeshSelection    selection        The live Edit-mode selection.
+ * @param PuppetModel      model            The live model.
  * @param Set<DrawableId>? shownDrawableIds The meshes the authoring surface shows, or null for every selected
  *   mesh.
  * @return Map<DrawableId, EditableUvCoverage> The covered meshes keyed by drawable, in selection order.
@@ -78,8 +78,8 @@ internal fun editableUvCoverage(selection: MeshSelection, model: PuppetModel, sh
  * meshes the authoring surface shows: a mesh on another page or layer is measured in another space, so
  * its coordinates would move the shared pivot and be reflected through a frame they are not in.
  *
- * @param Boolean mirrorU True to mirror horizontally (u about the pivot), false vertically (v).
- * @param UvFrame? frame The authoring frame, or null when the stored coordinates are the frame.
+ * @param Boolean          mirrorU          True to mirror horizontally (u about the pivot), false vertically (v).
+ * @param UvFrame?         frame            The authoring frame, or null when the stored coordinates are the frame.
  * @param Set<DrawableId>? shownDrawableIds The meshes the authoring surface shows, or null for every
  *   selected mesh.
  */
@@ -176,11 +176,11 @@ fun EditorSession.mirrorSelectedUvs(mirrorU: Boolean, frame: UvFrame? = null, sh
  * does - including the UV cursor, which is stored in atlas coordinates and converts in like the
  * meshes do.
  *
- * @param Map<DrawableId, Set<Int>> coveredByDrawable Each edited mesh's covered vertex indices.
- * @param Map<DrawableId, DrawableMesh> meshByDrawable Each edited mesh, keyed like the covered map.
- * @param Map<DrawableId, FloatArray> frameUvsByDrawable Each edited mesh's uvs in the authoring frame.
- * @param MeshSelection selection The live selection (for the active element).
- * @param UvFrame? frame The authoring frame, or null when the stored coordinates are the frame.
+ * @param Map<DrawableId, Set<Int>>     coveredByDrawable  Each edited mesh's covered vertex indices.
+ * @param Map<DrawableId, DrawableMesh> meshByDrawable     Each edited mesh, keyed like the covered map.
+ * @param Map<DrawableId, FloatArray>   frameUvsByDrawable Each edited mesh's uvs in the authoring frame.
+ * @param MeshSelection                 selection          The live selection (for the active element).
+ * @param UvFrame?                      frame              The authoring frame, or null when the stored coordinates are the frame.
  * @return Pair<Float, Float> The pivot's (u, v), in the authoring frame.
  */
 private fun EditorSession.resolveUvMirrorPivot(

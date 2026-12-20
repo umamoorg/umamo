@@ -68,7 +68,7 @@ class OverlayLayoutTest {
 	/**
 	 * An overlay over the given meshes.
 	 *
-	 * @param MeshOverlayKind kind The overlay kind.
+	 * @param MeshOverlayKind kind   The overlay kind.
 	 * @param MeshOverlayMesh meshes The meshes, in layout order.
 	 * @return MeshOverlay The overlay.
 	 */
@@ -77,9 +77,9 @@ class OverlayLayoutTest {
 	/**
 	 * An edge-less overlay entry with [faceCount] face flags.
 	 *
-	 * @param DrawableId drawableId The drawable.
-	 * @param Int vertexCount The vertex count the entry claims.
-	 * @param Int faceCount How many face flags it carries.
+	 * @param DrawableId drawableId  The drawable.
+	 * @param Int        vertexCount The vertex count the entry claims.
+	 * @param Int        faceCount   How many face flags it carries.
 	 * @return MeshOverlayMesh The entry.
 	 */
 	private fun mesh(drawableId: DrawableId, vertexCount: Int, faceCount: Int): MeshOverlayMesh =

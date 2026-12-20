@@ -337,9 +337,9 @@ internal class EngineRenderInputs(
 	 * Sets the color selected drawables are tinted toward (the selection highlight).  A change bumps the
 	 * puppet render version; an identical color is a no-op.
 	 *
-	 * @param Float red The tint red, 0..1.
+	 * @param Float red   The tint red, 0..1.
 	 * @param Float green The tint green, 0..1.
-	 * @param Float blue The tint blue, 0..1.
+	 * @param Float blue  The tint blue, 0..1.
 	 */
 	fun setSelectionHighlightColor(red: Float, green: Float, blue: Float) {
 		if (red != highlightRed || green != highlightGreen || blue != highlightBlue) {
@@ -354,9 +354,9 @@ internal class EngineRenderInputs(
 	 * Sets the color the active drawable is tinted toward (the active-selection highlight).  A change bumps the
 	 * puppet render version; an identical color is a no-op.
 	 *
-	 * @param Float red The tint red, 0..1.
+	 * @param Float red   The tint red, 0..1.
 	 * @param Float green The tint green, 0..1.
-	 * @param Float blue The tint blue, 0..1.
+	 * @param Float blue  The tint blue, 0..1.
 	 */
 	fun setActiveSelectionHighlightColor(red: Float, green: Float, blue: Float) {
 		if (red != activeHighlightRed || green != activeHighlightGreen || blue != activeHighlightBlue) {

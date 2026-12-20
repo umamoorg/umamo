@@ -333,13 +333,13 @@ internal class DrawableResidency(
 	 * nothing (no mesh, empty geometry, or a triangle-less mesh no glue names).  Shared by [uploadAll] and
 	 * the structural reconcile in [reconcile]; must run with the device's context current.
 	 *
-	 * @param Drawable              drawable          The model drawable.
-	 * @param PositionStoreLayout   storeLayout       The position store's layout; the drawable's entry in it,
+	 * @param Drawable            drawable          The model drawable.
+	 * @param PositionStoreLayout storeLayout       The position store's layout; the drawable's entry in it,
 	 *   if any, gives its weld attributes, its fill, and its base index in the store.
-	 * @param Set<DeformerId>       warpDeformerIds   The model's warp deformers.
-	 * @param List<Parameter>       defaultParameters The parameters whose defaults blend-shape deltas are
+	 * @param Set<DeformerId>     warpDeformerIds   The model's warp deformers.
+	 * @param List<Parameter>     defaultParameters The parameters whose defaults blend-shape deltas are
 	 *   baked against.
-	 * @param Function              atlasTextureOf    The atlas page a drawable samples, or null when it has none.
+	 * @param Function            atlasTextureOf    The atlas page a drawable samples, or null when it has none.
 	 * @return GpuDrawable? The uploaded drawable, or null when it draws nothing.
 	 */
 	private fun uploadDrawable(

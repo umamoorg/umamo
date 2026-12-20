@@ -252,9 +252,9 @@ class WeldedWireframeTest {
 	/**
 	 * A drawable's world positions at a pose as the CPU evaluator welds them.
 	 *
-	 * @param PuppetModel model The model.
-	 * @param DrawableId id The drawable.
-	 * @param Map<ParameterId, Float> pose The pose.
+	 * @param PuppetModel             model The model.
+	 * @param DrawableId              id    The drawable.
+	 * @param Map<ParameterId, Float> pose  The pose.
 	 * @return FloatArray The positions, interleaved x,y.
 	 */
 	private fun welded(model: PuppetModel, id: DrawableId, pose: Map<ParameterId, Float>): FloatArray =
@@ -276,9 +276,9 @@ class WeldedWireframeTest {
 	/**
 	 * An overlay over the given quads, every flag idle.
 	 *
-	 * @param MeshOverlayKind kind The overlay's kind.
-	 * @param List<DrawableId> ids The quads, in layout order.
-	 * @param MeshStyle style Every mesh's style.
+	 * @param MeshOverlayKind  kind  The overlay's kind.
+	 * @param List<DrawableId> ids   The quads, in layout order.
+	 * @param MeshStyle        style Every mesh's style.
 	 * @return MeshOverlay The overlay.
 	 */
 	private fun overlayOver(kind: MeshOverlayKind, ids: List<DrawableId>, style: MeshStyle = MeshStyle.Plain): MeshOverlay =
@@ -292,7 +292,7 @@ class WeldedWireframeTest {
 	/**
 	 * A renderer over [source], uploaded behind the fixed 1:1 camera, with no pose yet.
 	 *
-	 * @param PuppetModel source The model.
+	 * @param PuppetModel           source The model.
 	 * @param RecordingRenderDevice device The device to record on.
 	 * @return PuppetRenderer The renderer.
 	 */
@@ -316,9 +316,9 @@ class WeldedWireframeTest {
 	/**
 	 * Poses and renders one frame.
 	 *
-	 * @param PuppetRenderer renderer The renderer.
-	 * @param RecordedTarget target The frame target.
-	 * @param Map<ParameterId, Float> pose The pose.
+	 * @param PuppetRenderer          renderer The renderer.
+	 * @param RecordedTarget          target   The frame target.
+	 * @param Map<ParameterId, Float> pose     The pose.
 	 */
 	private fun renderAt(renderer: PuppetRenderer, target: RecordedTarget, pose: Map<ParameterId, Float>) {
 		renderer.setPose(pose)
@@ -328,7 +328,7 @@ class WeldedWireframeTest {
 	/**
 	 * A two-key zero-delta grid over A from [low] to [high], so a quad is posed exactly while A is in range.
 	 *
-	 * @param Float low The lower key.
+	 * @param Float low  The lower key.
 	 * @param Float high The upper key.
 	 * @return KeyformGrid<MeshDeltaForm> A fresh grid.
 	 */
@@ -344,10 +344,10 @@ class WeldedWireframeTest {
 	/**
 	 * A flat quad over [positions], keyed over A's whole range unless [grid] says otherwise.
 	 *
-	 * @param DrawableId id The drawable.
-	 * @param FloatArray positions The rest positions.
-	 * @param IntArray indices The triangle indices; empty for a weld anchor.
-	 * @param KeyformGrid<MeshDeltaForm> grid Its keyform grid.
+	 * @param DrawableId                 id        The drawable.
+	 * @param FloatArray                 positions The rest positions.
+	 * @param IntArray                   indices   The triangle indices; empty for a weld anchor.
+	 * @param KeyformGrid<MeshDeltaForm> grid      Its keyform grid.
 	 * @return Drawable The drawable.
 	 */
 	private fun drawable(id: DrawableId, positions: FloatArray, indices: IntArray, grid: KeyformGrid<MeshDeltaForm> = keyedOver(-1f, 1f)): Drawable =
@@ -365,10 +365,10 @@ class WeldedWireframeTest {
 	 * The anchor (x from -30 to -10; vertices 1 and 3 are its right edge) and the welded quad (x from 10 to 30;
 	 * vertices 0 and 2 are its left edge), glued so that the quad's left edge moves onto the anchor's right.
 	 *
-	 * @param Float intensity The glue's intensity.
+	 * @param Float                      intensity  The glue's intensity.
 	 * @param KeyformGrid<MeshDeltaForm> anchorGrid The anchor's keyform grid.
 	 * @param KeyformGrid<MeshDeltaForm> weldedGrid The welded quad's keyform grid.
-	 * @param List<Drawable> extra Drawables to add after the pair.
+	 * @param List<Drawable>             extra      Drawables to add after the pair.
 	 * @return PuppetModel The model, over fresh arrays.
 	 */
 	private fun pairModel(

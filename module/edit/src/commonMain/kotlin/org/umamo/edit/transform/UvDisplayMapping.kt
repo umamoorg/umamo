@@ -15,8 +15,8 @@ package org.umamo.edit.transform
 /**
  * Maps a normalized atlas u to the display (texel) x.
  *
- * @param Float u The normalized atlas u coordinate.
- * @param Int pageWidth The atlas page width in texels.
+ * @param Float u         The normalized atlas u coordinate.
+ * @param Int   pageWidth The atlas page width in texels.
  * @return Float The display-space x.
  */
 fun uvToDisplayX(u: Float, pageWidth: Int): Float = u * pageWidth
@@ -24,8 +24,8 @@ fun uvToDisplayX(u: Float, pageWidth: Int): Float = u * pageWidth
 /**
  * Maps a normalized atlas v to the display (texel) y, flipping into the camera's Y-up convention.
  *
- * @param Float v The normalized atlas v coordinate (0 at the image's top row).
- * @param Int pageHeight The atlas page height in texels.
+ * @param Float v          The normalized atlas v coordinate (0 at the image's top row).
+ * @param Int   pageHeight The atlas page height in texels.
  * @return Float The display-space y.
  */
 fun uvToDisplayY(v: Float, pageHeight: Int): Float = (1f - v) * pageHeight
@@ -33,8 +33,8 @@ fun uvToDisplayY(v: Float, pageHeight: Int): Float = (1f - v) * pageHeight
 /**
  * Maps a display (texel) x back to the normalized atlas u - the exact inverse of [uvToDisplayX].
  *
- * @param Float displayX The display-space x.
- * @param Int pageWidth The atlas page width in texels.
+ * @param Float displayX  The display-space x.
+ * @param Int   pageWidth The atlas page width in texels.
  * @return Float The normalized atlas u coordinate.
  */
 fun displayToUvU(displayX: Float, pageWidth: Int): Float = displayX / pageWidth
@@ -42,8 +42,8 @@ fun displayToUvU(displayX: Float, pageWidth: Int): Float = displayX / pageWidth
 /**
  * Maps a display (texel) y back to the normalized atlas v - the exact inverse of [uvToDisplayY].
  *
- * @param Float displayY The display-space y.
- * @param Int pageHeight The atlas page height in texels.
+ * @param Float displayY   The display-space y.
+ * @param Int   pageHeight The atlas page height in texels.
  * @return Float The normalized atlas v coordinate.
  */
 fun displayToUvV(displayY: Float, pageHeight: Int): Float = 1f - displayY / pageHeight
@@ -51,9 +51,9 @@ fun displayToUvV(displayY: Float, pageHeight: Int): Float = 1f - displayY / page
 /**
  * Maps an interleaved (u, v) array into display space (see the file header for the convention).
  *
- * @param FloatArray uvs The interleaved normalized atlas coordinates.
- * @param Int pageWidth The atlas page width in texels.
- * @param Int pageHeight The atlas page height in texels.
+ * @param FloatArray uvs        The interleaved normalized atlas coordinates.
+ * @param Int        pageWidth  The atlas page width in texels.
+ * @param Int        pageHeight The atlas page height in texels.
  * @return FloatArray A new interleaved display-space array.
  */
 fun uvToDisplay(uvs: FloatArray, pageWidth: Int, pageHeight: Int): FloatArray {
@@ -72,9 +72,9 @@ fun uvToDisplay(uvs: FloatArray, pageWidth: Int, pageHeight: Int): FloatArray {
  * Maps an interleaved display-space array back to normalized (u, v) - the inverse of [uvToDisplay],
  * the commit-side conversion after a display-space transform.
  *
- * @param FloatArray display The interleaved display-space coordinates.
- * @param Int pageWidth The atlas page width in texels.
- * @param Int pageHeight The atlas page height in texels.
+ * @param FloatArray display    The interleaved display-space coordinates.
+ * @param Int        pageWidth  The atlas page width in texels.
+ * @param Int        pageHeight The atlas page height in texels.
  * @return FloatArray A new interleaved normalized uv array.
  */
 fun displayToUv(display: FloatArray, pageWidth: Int, pageHeight: Int): FloatArray {

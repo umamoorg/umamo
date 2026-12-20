@@ -109,11 +109,11 @@ private val MENU_ICON_LABEL_GAP = 8.dp
  * menus, and the area type selector.  Hosted in a [Popup] so it escapes its parent's bounds; renders
  * [MenuItem.Submenu] entries as nested flyouts.
  *
- * @param List items The entries to render.
- * @param Function onDismissRequest Called to close the whole menu tree (outside click / Esc / selection).
+ * @param List                  items            The entries to render.
+ * @param Function              onDismissRequest Called to close the whole menu tree (outside click / Esc / selection).
  * @param PopupPositionProvider positionProvider Where the popup is placed relative to its anchor.
- * @param Modifier modifier Modifier for the menu's content column.
- * @param Boolean focusable Whether this popup owns focus and the dismiss - true for a root menu, false
+ * @param Modifier              modifier         Modifier for the menu's content column.
+ * @param Boolean               focusable        Whether this popup owns focus and the dismiss - true for a root menu, false
  *   for a nested submenu flyout (only one popup in the tree may be focusable, or they fight over focus).
  *   Defaults to yielding whenever an enclosing popup already owns it (see [LocalPopupDismissOwned]).
  */
@@ -139,10 +139,10 @@ fun Menu(
  * any action row in this panel carries an icon, every row reserves the icon slot so all labels share one
  * column (Blender-style); each flyout is its own panel, so the decision never leaks across nesting levels.
  *
- * @param List items The entries to render.
- * @param Function dismissRoot Closes the entire menu tree.
- * @param Modifier modifier Modifier for the column.
- * @param List enclosingFlyoutHovers The hover sources of the flyouts this panel sits inside, empty for a
+ * @param List     items                 The entries to render.
+ * @param Function dismissRoot           Closes the entire menu tree.
+ * @param Modifier modifier              Modifier for the column.
+ * @param List     enclosingFlyoutHovers The hover sources of the flyouts this panel sits inside, empty for a
  *   root menu.  Each flyout this panel opens reports its hover to them too.
  */
 @Composable
@@ -290,9 +290,9 @@ private fun MenuHeadingRow(item: MenuItem.Heading) {
  * neither hovers nor clicks.  A row with nothing in the slot, in a panel that reserves it, indents its label to
  * the shared column.
  *
- * @param MenuItem.Action item The row to render.
- * @param Boolean reserveIconSlot Whether a row with an empty slot indents to the panel's shared label column.
- * @param Function onClick Invoked when an enabled row is chosen.
+ * @param MenuItem.Action item            The row to render.
+ * @param Boolean         reserveIconSlot Whether a row with an empty slot indents to the panel's shared label column.
+ * @param Function        onClick         Invoked when an enabled row is chosen.
  */
 @Composable
 private fun MenuActionRow(item: MenuItem.Action, reserveIconSlot: Boolean, onClick: () -> Unit) {
@@ -370,13 +370,13 @@ private fun MenuSeparatorRow() {
  * or tap (touch).  The flyout popup is non-focusable so the focusable root menu stays the sole owner of
  * the outside-click / Esc dismiss for the whole tree.
  *
- * @param MenuItem.Submenu item The submenu row.
- * @param Boolean reserveIconSlot Whether this row indents its label to the panel's shared label column.
- * @param Boolean expanded Whether this row's flyout is currently shown.
- * @param Function onRequestOpen Asks the panel to open this row's flyout (closing any sibling's).
- * @param Function onRequestClose Asks the panel to close this row's flyout.
- * @param Function dismissRoot Closes the entire menu tree (forwarded to the flyout).
- * @param List enclosingFlyoutHovers The hover sources of the flyouts this row sits inside, which this row's
+ * @param MenuItem.Submenu item                  The submenu row.
+ * @param Boolean          reserveIconSlot       Whether this row indents its label to the panel's shared label column.
+ * @param Boolean          expanded              Whether this row's flyout is currently shown.
+ * @param Function         onRequestOpen         Asks the panel to open this row's flyout (closing any sibling's).
+ * @param Function         onRequestClose        Asks the panel to close this row's flyout.
+ * @param Function         dismissRoot           Closes the entire menu tree (forwarded to the flyout).
+ * @param List             enclosingFlyoutHovers The hover sources of the flyouts this row sits inside, which this row's
  *   flyout also reports its hover to.
  */
 @Composable

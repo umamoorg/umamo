@@ -246,7 +246,7 @@ class SkinningRoundTripProbeTest {
 	/**
 	 * Where a lowered drawable is not its file's drawable, bit for bit, in what places and draws its vertices.
 	 *
-	 * @param Drawable stored The file's drawable.
+	 * @param Drawable  stored  The file's drawable.
 	 * @param Drawable? lowered The lowered drawable under the same id.
 	 * @return List<String> The differences.
 	 */
@@ -287,7 +287,7 @@ class SkinningRoundTripProbeTest {
 	/**
 	 * Where the lowered glues are not the file's, glue for glue and bit for bit.
 	 *
-	 * @param List<Glue> stored The file's glues.
+	 * @param List<Glue> stored  The file's glues.
 	 * @param List<Glue> lowered The lowered puppet's.
 	 * @return List<String> The differences.
 	 */
@@ -321,9 +321,9 @@ class SkinningRoundTripProbeTest {
 	 * Where a segment lowered with no file is not its file's segment, each vertex found through the skinned mesh's
 	 * numbering, since the two hold their vertices in different orders.
 	 *
-	 * @param Drawable stored The file's segment.
-	 * @param IntArray storedVertices The skinned mesh's vertex of each of its vertices.
-	 * @param Drawable lowered The lowered segment.
+	 * @param Drawable stored          The file's segment.
+	 * @param IntArray storedVertices  The skinned mesh's vertex of each of its vertices.
+	 * @param Drawable lowered         The lowered segment.
 	 * @param IntArray loweredVertices The skinned mesh's vertex of each of its vertices.
 	 * @return List<String> The differences.
 	 */
@@ -346,7 +346,7 @@ class SkinningRoundTripProbeTest {
 		/**
 		 * Whether a per-vertex array of the lowered segment holds the file's values, each at the vertex's own place.
 		 *
-		 * @param FloatArray storedValues The file's values.
+		 * @param FloatArray storedValues  The file's values.
 		 * @param FloatArray loweredValues The lowered segment's.
 		 * @return Boolean True when every vertex's pair matches bit for bit.
 		 */
@@ -372,7 +372,7 @@ class SkinningRoundTripProbeTest {
 	 * A glue's weights by the skinned mesh's vertex its pair welds, so two glues that list their pairs in different
 	 * orders over differently ordered meshes compare.
 	 *
-	 * @param Glue glue The glue.
+	 * @param Glue     glue            The glue.
 	 * @param IntArray verticesOfMeshA The skinned mesh's vertex of each of mesh A's vertices.
 	 * @return Map<Int, Pair<Int, Int>> Each welded vertex's A and B weight bits.
 	 */
@@ -381,7 +381,7 @@ class SkinningRoundTripProbeTest {
 	/**
 	 * Whether two float arrays hold the same bits.
 	 *
-	 * @param FloatArray left One array.
+	 * @param FloatArray left  One array.
 	 * @param FloatArray right The other.
 	 * @return Boolean True when they are the same length and every float matches bit for bit.
 	 */

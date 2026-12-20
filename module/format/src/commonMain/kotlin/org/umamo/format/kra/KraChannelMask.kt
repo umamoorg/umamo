@@ -26,8 +26,8 @@ import org.umamo.format.art.ChannelMask
  * That clipping is an approximation: PSD clips to the single base layer directly below, whereas
  * Krita clips to the composite of everything below in the group.
  *
- * @param String? channelFlags  The layer's channelflags attribute (null/empty means all enabled).
- * @param KraPixelFormat format  The resolved pixel format (gives channel family and order).
+ * @param String?        channelFlags The layer's channelflags attribute (null/empty means all enabled).
+ * @param KraPixelFormat format       The resolved pixel format (gives channel family and order).
  * @return ChannelMask the enabled state of the output red/green/blue/alpha channels.
  */
 internal fun channelMaskFrom(channelFlags: String?, format: KraPixelFormat): ChannelMask {

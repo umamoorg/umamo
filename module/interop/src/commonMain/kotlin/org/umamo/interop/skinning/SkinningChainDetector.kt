@@ -26,16 +26,16 @@ import org.umamo.runtime.model.DrawableId
 /**
  * One art mesh as the CMO3 graph stores it, with the per-vertex UIDs the imported puppet drops.
  *
- * @property DrawableId drawableId The mesh's id, equal to the imported drawable's.
- * @property String uuid The mesh's guid.
- * @property IntArray uids Vertex i's UID.
- * @property Int nextPointUid The editable mesh's UID counter.
- * @property FloatArray positions The canvas positions as stored, interleaved x, y.
- * @property FloatArray uvs The texture coordinates as stored, interleaved u, v.
- * @property IntArray indices The triangles, three vertex indices each.
- * @property Boolean isVisible The mesh's own visibility flag.
- * @property String? partUuid The owning part's guid.
- * @property String? modelImageUuid The guid of the model image the mesh samples.
+ * @property DrawableId drawableId     The mesh's id, equal to the imported drawable's.
+ * @property String     uuid           The mesh's guid.
+ * @property IntArray   uids           Vertex i's UID.
+ * @property Int        nextPointUid   The editable mesh's UID counter.
+ * @property FloatArray positions      The canvas positions as stored, interleaved x, y.
+ * @property FloatArray uvs            The texture coordinates as stored, interleaved u, v.
+ * @property IntArray   indices        The triangles, three vertex indices each.
+ * @property Boolean    isVisible      The mesh's own visibility flag.
+ * @property String?    partUuid       The owning part's guid.
+ * @property String?    modelImageUuid The guid of the model image the mesh samples.
  */
 class GraphMesh(
 	val drawableId: DrawableId,
@@ -81,12 +81,12 @@ sealed interface GlueIntensity {
 /**
  * One glue as the CMO3 graph stores it, its pairs still keyed by vertex UID.
  *
- * @property DrawableId meshA The A mesh.
- * @property DrawableId meshB The B mesh.
- * @property IntArray uidsA Pair p's UID on the A mesh.
- * @property IntArray uidsB Pair p's UID on the B mesh.
- * @property FloatArray weightsA Pair p's A weight.
- * @property FloatArray weightsB Pair p's B weight.
+ * @property DrawableId    meshA     The A mesh.
+ * @property DrawableId    meshB     The B mesh.
+ * @property IntArray      uidsA     Pair p's UID on the A mesh.
+ * @property IntArray      uidsB     Pair p's UID on the B mesh.
+ * @property FloatArray    weightsA  Pair p's A weight.
+ * @property FloatArray    weightsB  Pair p's B weight.
  * @property GlueIntensity intensity The weld strength across the glue's keyforms.
  */
 class GraphGlue(
@@ -105,13 +105,13 @@ class GraphGlue(
 /**
  * A skinning chain: the segments one mesh was cut into, and the glue that welds them.
  *
- * @property List<GraphMesh> segments The segments, each glue's mesh A before its mesh B where the glues allow it:
+ * @property List<GraphMesh> segments             The segments, each glue's mesh A before its mesh B where the glues allow it:
  *   root first along a chain the Skinning command made.
- * @property List<GraphGlue> glues The glues, each between two of the segments.
- * @property GraphMesh? original The hidden original mesh the command left behind, when one is found.
- * @property Boolean originalNamedByPart Whether the segments' part is named after the original (`<id>_Skinning`).
- * @property Boolean originalMatchedByUid Whether the original is the one hidden mesh sharing the chain's UID numbering.
- * @property String? skinningPartIdStr The id of the part holding the segments, when they share one.
+ * @property List<GraphGlue> glues                The glues, each between two of the segments.
+ * @property GraphMesh?      original             The hidden original mesh the command left behind, when one is found.
+ * @property Boolean         originalNamedByPart  Whether the segments' part is named after the original (`<id>_Skinning`).
+ * @property Boolean         originalMatchedByUid Whether the original is the one hidden mesh sharing the chain's UID numbering.
+ * @property String?         skinningPartIdStr    The id of the part holding the segments, when they share one.
  */
 class SkinningChain(
 	val segments: List<GraphMesh>,
@@ -128,10 +128,10 @@ class SkinningChain(
 /**
  * Everything the detector found in one file.
  *
- * @property Map<DrawableId, GraphMesh> meshes Every art mesh with an editable mesh, by id.
- * @property List<GraphGlue> glues Every glue whose meshes and bind data resolve.
- * @property List<SkinningChain> chains The skinning chains: each group of meshes that skinning glue joins.
- * @property List<GraphGlue> handPlacedGlues The glues outside every chain.
+ * @property Map<DrawableId, GraphMesh> meshes          Every art mesh with an editable mesh, by id.
+ * @property List<GraphGlue>            glues           Every glue whose meshes and bind data resolve.
+ * @property List<SkinningChain>        chains          The skinning chains: each group of meshes that skinning glue joins.
+ * @property List<GraphGlue>            handPlacedGlues The glues outside every chain.
  */
 class SkinningSurvey(
 	val meshes: Map<DrawableId, GraphMesh>,
@@ -217,8 +217,8 @@ private fun graphMeshOf(source: CArtMeshSource): GraphMesh? {
 /**
  * Reads one glue's meshes, pairs, and intensity.
  *
- * @param CGlueSource glue The glue source.
- * @param Map meshByUuid The art meshes by guid.
+ * @param CGlueSource glue       The glue source.
+ * @param Map         meshByUuid The art meshes by guid.
  * @return GraphGlue? The glue, or null when a mesh or the bind data does not resolve.
  */
 private fun graphGlueOf(glue: CGlueSource, meshByUuid: Map<String, GraphMesh>): GraphGlue? {
@@ -252,8 +252,8 @@ private fun graphGlueOf(glue: CGlueSource, meshByUuid: Map<String, GraphMesh>): 
 /**
  * The skinning signature: every pair welds a UID to the same UID, between two meshes sharing `nextPointUid`.
  *
- * @param GraphGlue glue The glue.
- * @param Map meshes The art meshes by id.
+ * @param GraphGlue glue   The glue.
+ * @param Map       meshes The art meshes by id.
  * @return Boolean True when the glue has the signature.
  */
 private fun isSkinningShaped(glue: GraphGlue, meshes: Map<DrawableId, GraphMesh>): Boolean {
@@ -271,10 +271,10 @@ private fun isSkinningShaped(glue: GraphGlue, meshes: Map<DrawableId, GraphMesh>
 /**
  * Builds a chain and finds its hidden original by the two signals the command leaves.
  *
- * @param List<GraphMesh> segments The segments.
- * @param List<GraphGlue> glues The glues between them.
- * @param Map meshes Every art mesh by id.
- * @param Map partIdStrByUuid Each part's id by guid.
+ * @param List<GraphMesh> segments        The segments.
+ * @param List<GraphGlue> glues           The glues between them.
+ * @param Map             meshes          Every art mesh by id.
+ * @param Map             partIdStrByUuid Each part's id by guid.
  * @return SkinningChain The chain.
  */
 private fun chainOf(

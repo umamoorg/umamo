@@ -43,7 +43,7 @@ class WorkspaceTabsInteractionTest {
 	 * Where a tab's face is drawn: its left edge in root pixels, the drag and slide offsets included.
 	 *
 	 * @param ComposeUiTest test The running UI test.
-	 * @param String name The tab's name.
+	 * @param String        name The tab's name.
 	 * @return Float The drawn left edge.
 	 */
 	private fun drawnLeft(test: ComposeUiTest, name: String): Float = test.onNodeWithText(name).fetchSemanticsNode().boundsInRoot.left
@@ -51,9 +51,9 @@ class WorkspaceTabsInteractionTest {
 	/**
 	 * The horizontal drag that carries one tab's center just past another's.
 	 *
-	 * @param ComposeUiTest test The running UI test.
-	 * @param String held The tab being dragged.
-	 * @param String passed The tab whose center the drag ends just beyond.
+	 * @param ComposeUiTest test   The running UI test.
+	 * @param String        held   The tab being dragged.
+	 * @param String        passed The tab whose center the drag ends just beyond.
 	 * @return Float The drag in pixels.
 	 */
 	private fun dragPast(test: ComposeUiTest, held: String, passed: String): Float {
@@ -66,9 +66,9 @@ class WorkspaceTabsInteractionTest {
 	/**
 	 * Presses a tab, holds it past the reorder gate, and drags it, leaving the button down.
 	 *
-	 * @param ComposeUiTest test The running UI test.
-	 * @param String name The tab to drag.
-	 * @param Float deltaX The horizontal drag in pixels.
+	 * @param ComposeUiTest test   The running UI test.
+	 * @param String        name   The tab to drag.
+	 * @param Float         deltaX The horizontal drag in pixels.
 	 */
 	private fun holdAndDrag(test: ComposeUiTest, name: String, deltaX: Float) {
 		test.onNodeWithText(name).performMouseInput {

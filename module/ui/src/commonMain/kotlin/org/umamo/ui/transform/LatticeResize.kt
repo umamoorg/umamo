@@ -20,7 +20,7 @@ import org.umamo.runtime.model.deformerChain
 /**
  * A lattice resolution in cells.
  *
- * @property Int rows The cell count along v.
+ * @property Int rows    The cell count along v.
  * @property Int columns The cell count along u.
  */
 internal data class LatticeSize(
@@ -31,10 +31,10 @@ internal data class LatticeSize(
 /**
  * A lattice rewrite lowered onto the model, with what it could not keep exact.
  *
- * @property PuppetModel model The model with every lattice rewritten and every child it could keep in place kept.
+ * @property PuppetModel      model                The model with every lattice rewritten and every child it could keep in place kept.
  * @property List<DrawableId> unconvertedDrawables The direct child drawables left as they were; their art moves.
  * @property List<DeformerId> unconvertedDeformers The direct child deformers left as they were.
- * @property Boolean approximate Whether a resample only approximated a warp's old map.
+ * @property Boolean          approximate          Whether a resample only approximated a warp's old map.
  */
 internal class LatticeRewrite(
 	val model: PuppetModel,
@@ -52,7 +52,7 @@ internal class LatticeRewrite(
  * whole multiples keeps the old map exactly, inside the lattice and in the extrapolation beyond it, so only another
  * size re-expresses the children.
  *
- * @param PuppetModel model The model the lattices are resized in.
+ * @param PuppetModel                  model The model the lattices are resized in.
  * @param Map<DeformerId, LatticeSize> sizes Each resized warp's new resolution.
  * @return LatticeRewrite The resized model and what it could not keep exact.
  */
@@ -75,9 +75,9 @@ internal fun latticeResizeOf(model: PuppetModel, sizes: Map<DeformerId, LatticeS
  * its children re-expressed so they rest where they rested.  The two mappings agree only on an affine lattice, so
  * the children are always re-expressed.
  *
- * @param PuppetModel model The model the warp is in.
- * @param DeformerId warpId The warp.
- * @param Boolean quad The new mapping: true for bilinear.
+ * @param PuppetModel model  The model the warp is in.
+ * @param DeformerId  warpId The warp.
+ * @param Boolean     quad   The new mapping: true for bilinear.
  * @return LatticeRewrite The model with the mapping switched and what it could not keep in place.
  */
 internal fun quadToggledOf(model: PuppetModel, warpId: DeformerId, quad: Boolean): LatticeRewrite =
@@ -89,9 +89,9 @@ internal fun quadToggledOf(model: PuppetModel, warpId: DeformerId, quad: Boolean
  * Rewrites each warp of [warpIds], parents first, with [rewrite], keeping its children in place whenever the rewrite
  * says the old map did not survive.
  *
- * @param PuppetModel model The model the warps are in.
+ * @param PuppetModel            model   The model the warps are in.
  * @param Collection<DeformerId> warpIds The warps to rewrite.
- * @param Function rewrite The rewritten warp and whether its map changed, or null to leave the warp alone.
+ * @param Function               rewrite The rewritten warp and whether its map changed, or null to leave the warp alone.
  * @return LatticeRewrite The rewritten model and what it could not keep exact.
  */
 private fun latticeRewriteOf(

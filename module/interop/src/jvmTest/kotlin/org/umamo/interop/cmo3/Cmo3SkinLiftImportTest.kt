@@ -42,10 +42,10 @@ class Cmo3SkinLiftImportTest {
 	 * A quad on the 16 px canvas, sampling its own half of the page: two drawables on one piece of art would be
 	 * written onto one canvas placement, and these two are different art.
 	 *
-	 * @param DrawableId id The drawable.
+	 * @param DrawableId id     The drawable.
 	 * @param DeformerId parent Its bone.
-	 * @param Float left Its left edge on the canvas.
-	 * @param Float uLeft The left edge of the half of the page it samples.
+	 * @param Float      left   Its left edge on the canvas.
+	 * @param Float      uLeft  The left edge of the half of the page it samples.
 	 * @return Drawable The quad, its corners wound left-top, right-top, right-bottom, left-bottom.
 	 */
 	private fun quad(id: DrawableId, parent: DeformerId, left: Float, uLeft: Float): Drawable =
@@ -62,7 +62,7 @@ class Cmo3SkinLiftImportTest {
 	/**
 	 * An unkeyed bone at the canvas's middle.
 	 *
-	 * @param DeformerId id The bone.
+	 * @param DeformerId  id     The bone.
 	 * @param DeformerId? parent The bone it hangs from.
 	 * @return Deformer.Rotation The bone.
 	 */

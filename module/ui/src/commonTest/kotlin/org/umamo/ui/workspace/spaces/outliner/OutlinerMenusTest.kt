@@ -64,7 +64,7 @@ class OutlinerMenusTest {
 	/**
 	 * The action labelled [label].
 	 *
-	 * @param List items The menu.
+	 * @param List   items The menu.
 	 * @param String label The label.
 	 * @return MenuItem.Action The entry.
 	 */

@@ -22,12 +22,12 @@ import org.umamo.runtime.model.isFinite
  * world targets at [stage]'s pose.  Warps are taken parents first, each evaluated with the lattices its ancestors
  * just landed standing in for theirs, so a nested warp's moved points invert through the parent as it now is.
  *
- * @param PuppetModel model The model the lattices are shaped over.
- * @param ElementEditStage stage The pose and the pending forms in place there.
- * @param Map<DeformerId, FloatArray> targetWorldById Each shaped warp's points in world space, interleaved x, z: the
+ * @param PuppetModel                   model           The model the lattices are shaped over.
+ * @param ElementEditStage              stage           The pose and the pending forms in place there.
+ * @param Map<DeformerId, FloatArray>   targetWorldById Each shaped warp's points in world space, interleaved x, z: the
  *   moved ones at their targets, the rest where they were.
- * @param Map<DeformerId, Set<Int>> movedById Each shaped warp's moved points.
- * @param Map<DeformerId, LatticeDepth> depthById Each shaped warp's new depth; a warp it does not name keeps the depth
+ * @param Map<DeformerId, Set<Int>>     movedById       Each shaped warp's moved points.
+ * @param Map<DeformerId, LatticeDepth> depthById       Each shaped warp's new depth; a warp it does not name keeps the depth
  *   it has at the pose.
  * @return Map<DeformerId, WarpLatticeForm> Each shaped warp's lattice in its parent's space, before blend shapes.
  */

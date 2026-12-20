@@ -100,7 +100,7 @@ internal class GizmoOverlayFixture(
  * Mounts the Edit and Object gizmo overlays in the two areas over [session].
  *
  * @param EditorSession session The session to run the overlays over.
- * @param Function? beside A surface to mount to the right of the two areas, under the same locals, for a case
+ * @param Function?     beside  A surface to mount to the right of the two areas, under the same locals, for a case
  *   that watches the overlays from outside them; null for none.
  * @return GizmoOverlayFixture What the case inspects.
  */

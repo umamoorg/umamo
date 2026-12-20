@@ -35,7 +35,7 @@ class LatticeHoverGestureTest {
 	 * The hovers the overlays published since [from], as the area and the warp.
 	 *
 	 * @param GizmoOverlayFixture fixture The fixture.
-	 * @param Int from The index to read from.
+	 * @param Int                 from    The index to read from.
 	 * @return List<Pair<String, DeformerId?>> The pushes.
 	 */
 	private fun hoversSince(fixture: GizmoOverlayFixture, from: Int): List<Pair<String, DeformerId?>> = fixture.service.pushedDeformerHovers.drop(from)

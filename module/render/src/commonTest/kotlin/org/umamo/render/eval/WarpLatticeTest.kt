@@ -99,8 +99,8 @@ class WarpLatticeTest {
 	/**
 	 * The model with its warp replaced by [transform] of it.
 	 *
-	 * @param PuppetModel model The rig.
-	 * @param Function transform The warp's replacement.
+	 * @param PuppetModel model     The rig.
+	 * @param Function    transform The warp's replacement.
 	 * @return PuppetModel The rig with the warp replaced.
 	 */
 	private fun withWarp(model: PuppetModel, transform: (Deformer.Warp) -> Deformer.Warp): PuppetModel =
@@ -122,8 +122,8 @@ class WarpLatticeTest {
 	 * Asserts two interleaved arrays agree within [tolerance].
 	 *
 	 * @param FloatArray expected The expected values.
-	 * @param FloatArray actual The actual values.
-	 * @param String message The failure context.
+	 * @param FloatArray actual   The actual values.
+	 * @param String     message  The failure context.
 	 */
 	private fun assertClose(expected: FloatArray, actual: FloatArray, message: String) {
 		assertEquals(expected.size, actual.size, message)

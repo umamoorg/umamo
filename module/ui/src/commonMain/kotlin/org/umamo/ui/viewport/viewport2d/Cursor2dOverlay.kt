@@ -27,11 +27,11 @@ import org.umamo.ui.viewport.gizmo.worldToScreen
  * never swims against the raster.  Hiding it through the area's overlays leaves the cursor placed, and
  * the pivot and snap commands keep reading it.
  *
- * @param EditorSession session The session whose 2D cursor this overlay draws.
- * @param ViewportCamera? camera The displayed frame's camera (world<->screen); null skips drawing.
- * @param Int widthPx The viewport width in px.
- * @param Int heightPx The viewport height in px.
- * @param Modifier modifier The layout modifier (the host passes a stack fill).
+ * @param EditorSession   session  The session whose 2D cursor this overlay draws.
+ * @param ViewportCamera? camera   The displayed frame's camera (world<->screen); null skips drawing.
+ * @param Int             widthPx  The viewport width in px.
+ * @param Int             heightPx The viewport height in px.
+ * @param Modifier        modifier The layout modifier (the host passes a stack fill).
  */
 @Composable
 internal fun Cursor2dOverlay(

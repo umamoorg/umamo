@@ -35,10 +35,10 @@ object WarpCreationParameterKeys {
  * The strip's rows for a warp created at [rows] x [columns] cells with [marginPercent] around the selection: the two
  * counts ratio-paired, the margin, and, when the runtime target allows a choice, the bilinear mapping.
  *
- * @param Int rows The cells along v.
- * @param Int columns The cells along u.
- * @param Float marginPercent The margin in percent of the selection's larger side.
- * @param Boolean? quad Whether it maps bilinearly, or null when the target offers no choice (the row is left out).
+ * @param Int      rows          The cells along v.
+ * @param Int      columns       The cells along u.
+ * @param Float    marginPercent The margin in percent of the selection's larger side.
+ * @param Boolean? quad          Whether it maps bilinearly, or null when the target offers no choice (the row is left out).
  * @return List The rows.
  */
 fun warpCreationParameters(rows: Int, columns: Int, marginPercent: Float, quad: Boolean?): List<OperatorParameter> =

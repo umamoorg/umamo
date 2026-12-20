@@ -21,9 +21,9 @@ import org.umamo.ui.resources.*
  * and the outliner's select-hierarchy.  All work off the selection rather than the pointer, so they need no
  * routing - a selection is already a statement about what is meant, wherever the pointer happens to sit.
  *
- * @param EditorSession? editorSession The open document's session, or null (every command then no-ops).
- * @param SelectionHandle? selection The object-selection handle, or null with no document.
- * @param SessionAvailability availability The shared document-scoped availability tiers.
+ * @param EditorSession?      editorSession The open document's session, or null (every command then no-ops).
+ * @param SelectionHandle?    selection     The object-selection handle, or null with no document.
+ * @param SessionAvailability availability  The shared document-scoped availability tiers.
  * @return List<Command> The commands to register.
  */
 internal fun objectCommands(

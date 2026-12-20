@@ -25,16 +25,16 @@ class PngCodecTest {
 	 * Assembles a minimal, non-interlaced PNG (filter type 0 on every row) from raw sample bytes,
 	 * reusing the codec's own internal chunk framing so the test controls the exact bytes.
 	 *
-	 * @param Int width         Image width.
-	 * @param Int height        Image height.
-	 * @param Int bitDepth      Bits per sample.
-	 * @param Int colorType     PNG color type.
-	 * @param ByteArray samples The raw, row-major sample bytes (height * rowBytes).
-	 * @param Int rowBytes      Bytes per scanline (excluding the filter byte).
-	 * @param ByteArray? palette The PLTE bytes, or null.
-	 * @param ByteArray? trns    The tRNS bytes, or null.
-	 * @param Int compressionMethod The IHDR compression method byte.
-	 * @param Function1 idatPieces  Splits the zlib stream into the data of the IDAT chunks to write.
+	 * @param Int        width             Image width.
+	 * @param Int        height            Image height.
+	 * @param Int        bitDepth          Bits per sample.
+	 * @param Int        colorType         PNG color type.
+	 * @param ByteArray  samples           The raw, row-major sample bytes (height * rowBytes).
+	 * @param Int        rowBytes          Bytes per scanline (excluding the filter byte).
+	 * @param ByteArray? palette           The PLTE bytes, or null.
+	 * @param ByteArray? trns              The tRNS bytes, or null.
+	 * @param Int        compressionMethod The IHDR compression method byte.
+	 * @param Function1  idatPieces        Splits the zlib stream into the data of the IDAT chunks to write.
 	 * @return ByteArray The complete `.png` file.
 	 */
 	private fun buildPng(

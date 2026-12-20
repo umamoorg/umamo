@@ -51,8 +51,8 @@ sealed interface VertexSource {
 	/**
 	 * The new vertex splits the old edge (oldA, oldB) at [fraction]: its deltas lerp accordingly.
 	 *
-	 * @property Int oldA The edge's first old endpoint.
-	 * @property Int oldB The edge's second old endpoint.
+	 * @property Int   oldA     The edge's first old endpoint.
+	 * @property Int   oldB     The edge's second old endpoint.
 	 * @property Float fraction How far along the edge the split is (0 = at oldA, 1 = at oldB).
 	 */
 	data class LerpOf(val oldA: Int, val oldB: Int, val fraction: Float) : VertexSource
@@ -81,7 +81,7 @@ sealed interface VertexSource {
  * remaps the glue pairs.  The op builders in MeshTopologyOps produce these; they never touch the model
  * themselves.
  *
- * @property DrawableMesh newMesh The replacement mesh (a freshly built instance).
+ * @property DrawableMesh       newMesh       The replacement mesh (a freshly built instance).
  * @property List<VertexSource> vertexSources One source per new vertex, in vertex order.
  */
 class MeshTopologyEdit(
@@ -96,7 +96,7 @@ class MeshTopologyEdit(
  * source list that does not match its new mesh) returns the same instance rather than corrupt the model, and so
  * does an edit the drawable's skin cannot follow ([skinFollowsTopologyEdit]).
  *
- * @param DrawableId id The drawable whose mesh the edit replaces.
+ * @param DrawableId       id   The drawable whose mesh the edit replaces.
  * @param MeshTopologyEdit edit The edit to apply.
  * @return PuppetModel The edited model, or this instance on a no-op.
  */
@@ -206,7 +206,7 @@ fun PuppetModel.withMeshTopologyEdit(id: DrawableId, edit: MeshTopologyEdit): Pu
  * Whether a drawable's skin can follow a topology edit: every new vertex made from several old ones draws on
  * old vertices weighted to the same deformers.  A drawable with no skin follows any edit.
  *
- * @param DrawableId id The drawable whose mesh the edit replaces.
+ * @param DrawableId       id   The drawable whose mesh the edit replaces.
  * @param MeshTopologyEdit edit The edit.
  * @return Boolean False when [withMeshTopologyEdit] would refuse the edit for the skin's sake.
  */
@@ -246,9 +246,9 @@ fun PuppetModel.withMeshTopologyEdits(edits: Map<DrawableId, MeshTopologyEdit>):
  * Rebuilds one keyform cell's [MeshDeltaForm] at the new vertex count: its deltas through [remapPerVertex],
  * one (x, y) pair per new vertex.
  *
- * @param MeshDeltaForm form The old cell form (deltas at the old stride).
- * @param List<VertexSource> vertexSources One source per new vertex.
- * @param Int oldVertexCount The old mesh's vertex count (bounds the old delta reads).
+ * @param MeshDeltaForm      form           The old cell form (deltas at the old stride).
+ * @param List<VertexSource> vertexSources  One source per new vertex.
+ * @param Int                oldVertexCount The old mesh's vertex count (bounds the old delta reads).
  * @return MeshDeltaForm The rebuilt form (deltas at the new stride).
  */
 private fun remapMeshDeltas(form: MeshDeltaForm, vertexSources: List<VertexSource>, oldVertexCount: Int): MeshDeltaForm =
@@ -260,9 +260,9 @@ private fun remapMeshDeltas(form: MeshDeltaForm, vertexSources: List<VertexSourc
  * old index beyond the old array (a malformed grid) contributes zero, and a weighted sum starts from its
  * first term so a single weight of one copies the old value exactly, negative zero included.
  *
- * @param FloatArray values The old interleaved (x, y) values.
- * @param List<VertexSource> vertexSources One source per new vertex.
- * @param Int oldVertexCount The old mesh's vertex count (bounds the old reads).
+ * @param FloatArray         values         The old interleaved (x, y) values.
+ * @param List<VertexSource> vertexSources  One source per new vertex.
+ * @param Int                oldVertexCount The old mesh's vertex count (bounds the old reads).
  * @return FloatArray The rebuilt values, two per new vertex.
  */
 internal fun remapPerVertex(values: FloatArray, vertexSources: List<VertexSource>, oldVertexCount: Int): FloatArray {
@@ -333,9 +333,9 @@ internal fun remapPerVertex(values: FloatArray, vertexSources: List<VertexSource
  * in the SAME history push - splitting them would let undo tear the selection from the topology it
  * indexes into.  The result is re-derived into the current select mode ([rederiveTopologyResult]).
  *
- * @param String labelKey The operation's history label key (change.mesh.duplicate / merge / rip / connect).
- * @param DrawableId drawableId The edited mesh.
- * @param TopologyOpResult result The op builder's outcome.
+ * @param String           labelKey   The operation's history label key (change.mesh.duplicate / merge / rip / connect).
+ * @param DrawableId       drawableId The edited mesh.
+ * @param TopologyOpResult result     The op builder's outcome.
  * @return Boolean True when a step was recorded; false for a no-op edit or one the drawable's skin cannot
  *   follow, after which a caller must not register the operation as adjustable (there is no step of its
  *   own to amend).
@@ -378,10 +378,10 @@ fun EditorSession.commitMeshTopology(labelKey: String, drawableId: DrawableId, r
  * duplicated lone edge copies as loose vertices no edge or face contains, and leaving them unselected
  * would hide the copies and starve the follow-up auto-grab.
  *
- * @param MeshSelection vertexResult The op's result selection, in vertex mode.
- * @param MeshSelectMode selectMode The session's current select mode to re-derive into.
- * @param DrawableId drawableId The edited mesh.
- * @param PuppetModel newModel The model with the topology edit applied.
+ * @param MeshSelection  vertexResult The op's result selection, in vertex mode.
+ * @param MeshSelectMode selectMode   The session's current select mode to re-derive into.
+ * @param DrawableId     drawableId   The edited mesh.
+ * @param PuppetModel    newModel     The model with the topology edit applied.
  * @return MeshSelection The result selection in the kept mode, or the vertex fallback.
  */
 private fun rederiveTopologyResult(
@@ -442,7 +442,7 @@ fun EditorSession.duplicateSelectedElements(): Boolean {
  * selection order, which only vertex elements carry directly.
  *
  * @param MergeTarget target Where the survivor lands (center / first / last).
- * @param String? areaId The area the strip shows in (opaque here, like the operator latches), or null.
+ * @param String?     areaId The area the strip shows in (opaque here, like the operator latches), or null.
  */
 fun EditorSession.mergeSelectedVertices(target: MergeTarget, areaId: String? = null) {
 	if (mode.value != EditorMode.Edit) {

@@ -42,12 +42,12 @@ import org.umamo.ui.workspace.rowdrag.RowDragController
  * since the row body carries sliders and pads), which also never requests focus: a focused node that
  * leaves composition takes keyboard focus with it, and every shortcut then stays dead until the next click.
  *
- * @param String gripLabel The localized accessible label for the handle.
- * @param ParameterMoveSubject subject What a drag of this row relocates.
- * @param String rowKey The row's stable key (the drag / drop identity).
+ * @param String                                  gripLabel      The localized accessible label for the handle.
+ * @param ParameterMoveSubject                    subject        What a drag of this row relocates.
+ * @param String                                  rowKey         The row's stable key (the drag / drop identity).
  * @param RowDragController<ParameterMoveSubject> dragController The shared drag state.
- * @param Function onDrop Invoked on release to apply the move.
- * @param Function onSelect Invoked when the handle is clicked rather than dragged.
+ * @param Function                                onDrop         Invoked on release to apply the move.
+ * @param Function                                onSelect       Invoked when the handle is clicked rather than dragged.
  */
 @Composable
 internal fun ParameterGripHandle(
@@ -157,8 +157,8 @@ internal fun ParameterGripHandle(
  * ParameterIsland inside fills that same edge with an opaque elevation color, so a drawBehind line is
  * completely hidden by its own child.
  *
- * @param RowDropBand band The row's current drop band, or null when it is not the target.
- * @param Color accentColor The insertion-line color.
+ * @param RowDropBand band        The row's current drop band, or null when it is not the target.
+ * @param Color       accentColor The insertion-line color.
  * @return Modifier The modifier drawing the line over the row.
  */
 internal fun Modifier.parameterDropLine(band: RowDropBand?, accentColor: Color): Modifier =
@@ -183,10 +183,10 @@ internal fun Modifier.parameterDropLine(band: RowDropBand?, accentColor: Color):
  * drag.  An Into drop expands the destination group.
  *
  * @param RowDragController<ParameterMoveSubject> dragController The drag state (read then cleared).
- * @param List rows The current render rows.
- * @param PuppetModel puppet The open model (its tree resolves the drop anchor).
- * @param EditorSession? session The session the move dispatches through.
- * @param Function onExpandGroup Expands a group id (for an Into drop).
+ * @param List                                    rows           The current render rows.
+ * @param PuppetModel                             puppet         The open model (its tree resolves the drop anchor).
+ * @param EditorSession?                          session        The session the move dispatches through.
+ * @param Function                                onExpandGroup  Expands a group id (for an Into drop).
  */
 internal fun performParameterDrop(
 	dragController: RowDragController<ParameterMoveSubject>,

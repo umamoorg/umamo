@@ -17,9 +17,9 @@ internal enum class PairControl {
  * The control a single parameter shows: the one the parameter was set to, whether or not it repeats, else the dial
  * when it repeats and the rigger prefers dials, and the slider otherwise.
  *
- * @param Parameter parameter The parameter.
+ * @param Parameter            parameter  The parameter.
  * @param RepeatControlSetting preference The control the rigger prefers for a repeating parameter.
- * @param ParameterControl? override The control the parameter was set to, or null to follow the preference.
+ * @param ParameterControl?    override   The control the parameter was set to, or null to follow the preference.
  * @return ParameterControl The control.
  */
 internal fun singleControlOf(parameter: Parameter, preference: RepeatControlSetting, override: ParameterControl?): ParameterControl =
@@ -29,10 +29,10 @@ internal fun singleControlOf(parameter: Parameter, preference: RepeatControlSett
  * The control a linked pair shows: the one the pair was set to, whether or not a member repeats, else a dial per
  * axis when either member repeats and the rigger prefers dials, and the pad otherwise.
  *
- * @param Parameter horizontal The pair's upper (X) member.
- * @param Parameter vertical The pair's lower (Y) member.
+ * @param Parameter            horizontal The pair's upper (X) member.
+ * @param Parameter            vertical   The pair's lower (Y) member.
  * @param RepeatControlSetting preference The control the rigger prefers for a repeating parameter.
- * @param ParameterControl? override The control the pair was set to, by its horizontal member, or null to follow the
+ * @param ParameterControl?    override   The control the pair was set to, by its horizontal member, or null to follow the
  *   preference.
  * @return PairControl The control.
  */
@@ -46,9 +46,9 @@ internal fun pairControlOf(horizontal: Parameter, vertical: Parameter, preferenc
  * The rule a row and a pair both choose by: the control that was picked, else the preferred one where something
  * repeats, else the slider.
  *
- * @param Boolean repeats Whether the parameter repeats; for a pair, whether either member does.
+ * @param Boolean              repeats    Whether the parameter repeats; for a pair, whether either member does.
  * @param RepeatControlSetting preference The control the rigger prefers for a repeating parameter.
- * @param ParameterControl? override The control that was picked, or null to follow the preference.
+ * @param ParameterControl?    override   The control that was picked, or null to follow the preference.
  * @return ParameterControl The control, a pair reading its slider as the pad and its dial as a dial per axis.
  */
 private fun controlOf(repeats: Boolean, preference: RepeatControlSetting, override: ParameterControl?): ParameterControl =

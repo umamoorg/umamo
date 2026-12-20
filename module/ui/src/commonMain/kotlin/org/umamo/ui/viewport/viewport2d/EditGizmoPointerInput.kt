@@ -17,14 +17,14 @@ import org.umamo.ui.viewport.gizmo.MeshPickController
  * It runs for the life of its pointerInput, keyed on the area, and keeps the arguments it started with:
  * each is fixed for the area's life or a State holder read per event.
  *
- * @param String areaId The overlay's area.
- * @param EditorSession session The session owning the latches and the selection.
- * @param EditModalTransform modalTransform The area's modal transform (its gesture state and commit side).
- * @param MarqueeSelectController<MeshSelection> marquee The area's box / circle machinery.
- * @param MeshPickController meshPick The area's element pick and box select.
- * @param DeformerHover deformerHover The area's deformer hover, which follows the idle pointer (what Alt+Q takes in Pose mode).
- * @param State<ViewportCamera> liveCamera The area camera.
- * @param State<IntSize> liveSize The area size in pixels.
+ * @param String                                 areaId         The overlay's area.
+ * @param EditorSession                          session        The session owning the latches and the selection.
+ * @param EditModalTransform                     modalTransform The area's modal transform (its gesture state and commit side).
+ * @param MarqueeSelectController<MeshSelection> marquee        The area's box / circle machinery.
+ * @param MeshPickController                     meshPick       The area's element pick and box select.
+ * @param DeformerHover                          deformerHover  The area's deformer hover, which follows the idle pointer (what Alt+Q takes in Pose mode).
+ * @param State<ViewportCamera>                  liveCamera     The area camera.
+ * @param State<IntSize>                         liveSize       The area size in pixels.
  */
 internal suspend fun PointerInputScope.editGizmoPointerLoop(
 	areaId: String,

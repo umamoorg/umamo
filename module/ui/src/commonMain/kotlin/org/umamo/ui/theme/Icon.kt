@@ -611,8 +611,8 @@ private fun simpleIcon(pathData: String): UmamoIcon =
  * 0.6 or 0.55), which this preserves as the layer opacity.
  *
  * @param String pathData SVG "d" attribute contents; may hold several "M..." subpaths.
- * @param Float opacity The source path's fill-opacity (1 = the highlight layer).
- * @param Color? color The layer's own paint color, overriding the caller's tint; null to follow it (the
+ * @param Float  opacity  The source path's fill-opacity (1 = the highlight layer).
+ * @param Color? color    The layer's own paint color, overriding the caller's tint; null to follow it (the
  *   default for every theme-following layer).
  * @return IconLayer The layer ready to compose into a [compositeIcon].
  */
@@ -624,9 +624,9 @@ private fun compositeIconLayer(pathData: String, opacity: Float = 1f, color: Col
  * the exports carry a 23-unit axis instead of 24 (the bake tool trimmed the viewBox), so the optional
  * offsets re-center those paths in the shared 24x24 viewport at parse time.
  *
- * @param IconLayer layers The paint layers, first to last (see [compositeIconLayer]).
- * @param Float offsetX Horizontal re-centering translation in viewport units.
- * @param Float offsetY Vertical re-centering translation in viewport units.
+ * @param IconLayer layers  The paint layers, first to last (see [compositeIconLayer]).
+ * @param Float     offsetX Horizontal re-centering translation in viewport units.
+ * @param Float     offsetY Vertical re-centering translation in viewport units.
  * @return UmamoIcon The icon ready to draw.
  */
 private fun compositeIcon(vararg layers: IconLayer, offsetX: Float = 0f, offsetY: Float = 0f): UmamoIcon {

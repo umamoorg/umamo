@@ -81,7 +81,7 @@ private class TaggedViewportHost : ViewportHost {
 	/**
 	 * A tagged surface that records the presses it receives on the main pass.
 	 *
-	 * @param String areaId The hosting area's id (unused; one surface).
+	 * @param String   areaId   The hosting area's id (unused; one surface).
 	 * @param Modifier modifier The layout modifier the body passes.
 	 */
 	@Composable
@@ -111,8 +111,8 @@ class ViewportContextMenuTest {
 	/**
 	 * Mounts the shell over the bundled default settings with [session] open and a tagged viewport surface.
 	 *
-	 * @param EditorSession session The open document's session.
-	 * @param Function resolveLabels Runs in the composition, for a case to read the labels it looks rows up by.
+	 * @param EditorSession session       The open document's session.
+	 * @param Function      resolveLabels Runs in the composition, for a case to read the labels it looks rows up by.
 	 * @return TaggedViewportHost The surface stand-in.
 	 */
 	private fun ComposeUiTest.mount(
@@ -145,7 +145,7 @@ class ViewportContextMenuTest {
 	/**
 	 * How many menu rows read [label], counting only those that can be picked when [pickable].
 	 *
-	 * @param String label The row's text.
+	 * @param String  label    The row's text.
 	 * @param Boolean pickable Whether to count only enabled rows.
 	 * @return Int The count.
 	 */
@@ -161,7 +161,7 @@ class ViewportContextMenuTest {
 	/**
 	 * How many rows of the open menus read [label], counting only those that can be picked when [pickable].
 	 *
-	 * @param String label The row's text.
+	 * @param String  label    The row's text.
 	 * @param Boolean pickable Whether to count only enabled rows.
 	 * @return Int The count.
 	 */

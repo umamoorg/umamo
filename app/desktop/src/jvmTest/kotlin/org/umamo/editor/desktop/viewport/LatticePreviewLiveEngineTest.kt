@@ -140,9 +140,9 @@ class LatticePreviewLiveEngineTest {
 	/**
 	 * Waits until the drawn extent of [deformerId], the warp unless a case names the bone, satisfies [accept].
 	 *
-	 * @param OffscreenPuppetService service The service.
-	 * @param DeformerId deformerId The deformer whose extent to read.
-	 * @param Function accept The test on the extent.
+	 * @param OffscreenPuppetService service    The service.
+	 * @param DeformerId             deformerId The deformer whose extent to read.
+	 * @param Function               accept     The test on the extent.
 	 * @return Boolean True when such an extent appeared before the deadline.
 	 */
 	private fun awaitExtent(service: OffscreenPuppetService, deformerId: DeformerId = warpId, accept: (ContentBounds) -> Boolean): Boolean {

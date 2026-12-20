@@ -44,9 +44,9 @@ import org.umamo.ui.viewport.viewport2d.editOwnerGeometries
  * The move the panel's writes drive, captured at the first write and kept for the selection and geometry it was built
  * from: every frame of a scrub drives the same capture, and a commit changes the model, which brings a fresh one.
  *
- * @param MeshSelection selection The mesh selection whose covered vertices the move captures.
- * @param List<EditOwnerGeometry> edit Every owner in the edit, as the panel captured it.
- * @param ElementEditStage stage Where they were captured.
+ * @param MeshSelection           selection The mesh selection whose covered vertices the move captures.
+ * @param List<EditOwnerGeometry> edit      Every owner in the edit, as the panel captured it.
+ * @param ElementEditStage        stage     Where they were captured.
  */
 private class MedianWrites(
 	private val selection: MeshSelection,
@@ -73,7 +73,7 @@ private class MedianWrites(
  * what is committed.
  *
  * @param LiveMeshPreview? livePreview The window's live mesh preview, or null outside a shell.
- * @param Function renderSync The render-sync handle, read when used, or null outside a renderer.
+ * @param Function         renderSync  The render-sync handle, read when used, or null outside a renderer.
  */
 private class LatticeScrubPreview(
 	private val livePreview: LiveMeshPreview?,

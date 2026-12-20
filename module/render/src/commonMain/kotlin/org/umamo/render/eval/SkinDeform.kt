@@ -22,7 +22,7 @@ import org.umamo.runtime.model.SkinBinding
  *
  * @property List<WeightedCell>? corners The active corners of the influence's offset grid, the rest corners for an
  *   influence with no grid, or null when the pose is outside the grid's keys.
- * @property DeformerWorld? world The deformer's baked world, or null when the pose hides the deformer or an ancestor
+ * @property DeformerWorld?      world   The deformer's baked world, or null when the pose hides the deformer or an ancestor
  *   of it, or the model does not hold it.
  */
 internal class InfluenceDeformInputs(
@@ -36,10 +36,10 @@ internal class InfluenceDeformInputs(
  * They hold what the pose decides and nothing of where a member rests, so a move of the mesh leaves them standing:
  * the binding itself is read from the drawable whenever they are applied.
  *
- * @property List<InfluenceDeformInputs> influences One entry per influence, in the binding's order.
- * @property Boolean parentKeepsWeight Whether any vertex leaves the drawable's parent some weight.  With none, the
+ * @property List<InfluenceDeformInputs> influences         One entry per influence, in the binding's order.
+ * @property Boolean                     parentKeepsWeight  Whether any vertex leaves the drawable's parent some weight.  With none, the
  *   drawable's own grid and parent place no vertex.
- * @property Boolean influencesArePosed Whether every influence with members has its offset grid in range and its
+ * @property Boolean                     influencesArePosed Whether every influence with members has its offset grid in range and its
  *   deformer shown at the pose.  An influence with no members moves nothing, so the pose cannot hide the drawable
  *   through it.
  */
@@ -52,10 +52,10 @@ internal class SkinDeformInputs(
 /**
  * Resolves a skin's per-pose deform inputs: each influence's active corners and its deformer's world.
  *
- * @param SkinBinding binding The skin.
- * @param Int vertexCount The drawable's vertex count.
- * @param Map deformerWorlds The pose's baked deformer worlds.
- * @param Function paramValue Current value for a given parameter id.
+ * @param SkinBinding binding        The skin.
+ * @param Int         vertexCount    The drawable's vertex count.
+ * @param Map         deformerWorlds The pose's baked deformer worlds.
+ * @param Function    paramValue     Current value for a given parameter id.
  * @return SkinDeformInputs The inputs.
  */
 internal fun skinDeformInputs(
@@ -88,14 +88,14 @@ internal fun skinDeformInputs(
  * Deforms a skinned drawable to world positions: the parent's result where the parent keeps weight, and each
  * influence's over its members, blended by weight ([blendSkinWorld]).
  *
- * @param Drawable drawable The drawable.
- * @param DrawableMesh mesh Its mesh.
- * @param SkinBinding binding Its skin, as the model holds it now.
- * @param List<WeightedCell>? ownCorners The active corners of the drawable's own grid, read only where the parent
+ * @param Drawable            drawable    The drawable.
+ * @param DrawableMesh        mesh        Its mesh.
+ * @param SkinBinding         binding     Its skin, as the model holds it now.
+ * @param List<WeightedCell>? ownCorners  The active corners of the drawable's own grid, read only where the parent
  *   keeps weight.
- * @param DeformerWorld? parentWorld The baked parent transform, or null for a drawable with no parent.
- * @param MeshBlendState? blend The pose's resolved blend-shape state, or null.
- * @param SkinDeformInputs skinInputs Its skin's per-pose inputs.
+ * @param DeformerWorld?      parentWorld The baked parent transform, or null for a drawable with no parent.
+ * @param MeshBlendState?     blend       The pose's resolved blend-shape state, or null.
+ * @param SkinDeformInputs    skinInputs  Its skin's per-pose inputs.
  * @return FloatArray World positions (interleaved x,y).
  * @pre The drawable produces geometry at the pose ([DrawableDeformInputs.producesGeometry]).
  */
@@ -138,9 +138,9 @@ internal fun deformSkinnedMeshWorld(
  * A vertex's first term is assigned and the rest are added to it, and a term at weight 0 is left out, so a vertex
  * that one deformer carries whole lands on that deformer's own floats, bit for bit.
  *
- * @param Int vertexCount The mesh's vertex count.
- * @param SkinBinding binding The skin.
- * @param FloatArray? parentPositions Every vertex's world position through the drawable's parent (interleaved x,y),
+ * @param Int               vertexCount        The mesh's vertex count.
+ * @param SkinBinding       binding            The skin.
+ * @param FloatArray?       parentPositions    Every vertex's world position through the drawable's parent (interleaved x,y),
  *   or null when the parent keeps no weight.
  * @param List<FloatArray?> influencePositions Per influence, its members' world positions through its deformer
  *   (interleaved x,y, in member order), or null for an influence that places nothing.

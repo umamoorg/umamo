@@ -57,8 +57,8 @@ internal object Cmo3TwinColocation {
 	 * so the shared material holds the art upright; when every placement mirrors, it is the first
 	 * placement.  A drawable's keyform base, uvs, and indices are never touched.
 	 *
-	 * @param PuppetModel puppet The model to convert; mesh.positions is the canvas editable mesh.
-	 * @param List        pages  The atlas pages, in model3 texture order; only their sizes are read.
+	 * @param PuppetModel puppet                The model to convert; mesh.positions is the canvas editable mesh.
+	 * @param List        pages                 The atlas pages, in model3 texture order; only their sizes are read.
 	 * @param Map         pageIndexByDrawableId Each drawable id's atlas page index.
 	 * @return Result The (possibly) co-located puppet and the drawables whose canvas mesh moved.
 	 */

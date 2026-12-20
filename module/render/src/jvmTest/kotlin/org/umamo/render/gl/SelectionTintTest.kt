@@ -207,9 +207,9 @@ class SelectionTintTest {
 	/**
 	 * Whether two averaged colors agree on every channel to within [tolerance].
 	 *
-	 * @param Triple<Int, Int, Int> first The first color.
-	 * @param Triple<Int, Int, Int> second The second color.
-	 * @param Int tolerance The largest channel difference allowed.
+	 * @param Triple<Int, Int, Int> first     The first color.
+	 * @param Triple<Int, Int, Int> second    The second color.
+	 * @param Int                   tolerance The largest channel difference allowed.
 	 * @return Boolean True when every channel is within it.
 	 */
 	private fun within(first: Triple<Int, Int, Int>, second: Triple<Int, Int, Int>, tolerance: Int): Boolean =

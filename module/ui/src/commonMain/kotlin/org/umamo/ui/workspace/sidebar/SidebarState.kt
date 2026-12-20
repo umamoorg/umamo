@@ -144,7 +144,7 @@ class SidebarState {
  * narrowest stack (the sidebar then shows only the pull tab a closed one shows, staying open for when the area
  * grows).
  *
- * @param Dp chosen The width the rigger dragged the stack to.
+ * @param Dp chosen    The width the rigger dragged the stack to.
  * @param Dp areaWidth The width of the area the sidebar sits in.
  * @return Dp? The width to lay the stack out at, or null when it does not fit.
  */

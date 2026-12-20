@@ -44,8 +44,8 @@ internal fun ObserveForCommands(vararg values: Any?) {
  * so the chord, the palette, and this button run the same thing over the same selection.  Draws nothing while the
  * command is not registered.
  *
- * @param String commandId The command.
- * @param Modifier modifier The layout modifier.
+ * @param String   commandId The command.
+ * @param Modifier modifier  The layout modifier.
  */
 @Composable
 @NonSkippableComposable
@@ -64,16 +64,16 @@ internal fun CommandButton(commandId: String, modifier: Modifier = Modifier) {
 /**
  * An icon button that runs one command, by id.  Draws nothing while the command is not registered.
  *
- * @param String commandId The command.
- * @param Modifier modifier The layout modifier.
- * @param IconButtonAppearance appearance Flat glyph, or a filled chip.
- * @param DpSize size The button's box.
- * @param Dp glyphSize The drawn glyph size.
- * @param UmamoIcon? icon The glyph to wear in place of the command's, for a button whose face also says something
+ * @param String               commandId   The command.
+ * @param Modifier             modifier    The layout modifier.
+ * @param IconButtonAppearance appearance  Flat glyph, or a filled chip.
+ * @param DpSize               size        The button's box.
+ * @param Dp                   glyphSize   The drawn glyph size.
+ * @param UmamoIcon?           icon        The glyph to wear in place of the command's, for a button whose face also says something
  *   the command does not know; null for the command's own.
- * @param String? description The accessible label and hover text in place of the command's title, for a button
+ * @param String?              description The accessible label and hover text in place of the command's title, for a button
  *   whose hover text explains more than a title can; null for the title.
- * @param Function around Runs the dispatch it is handed, for a button that has to do something of its own around it.
+ * @param Function             around      Runs the dispatch it is handed, for a button that has to do something of its own around it.
  */
 @Composable
 @NonSkippableComposable
@@ -97,14 +97,14 @@ internal fun CommandIconButton(
  * goes by under its family's heading: a button stands with no heading over it.  Draws nothing for a command with no
  * glyph to wear.
  *
- * @param Command command The command.
- * @param Modifier modifier The layout modifier.
- * @param IconButtonAppearance appearance Flat glyph, or a filled chip.
- * @param DpSize size The button's box.
- * @param Dp glyphSize The drawn glyph size.
- * @param UmamoIcon? icon The glyph to wear in place of the command's; null for the command's own.
- * @param String? description The accessible label and hover text in place of the command's title; null for the title.
- * @param Function around Runs the dispatch it is handed, for a button that has to do something of its own around it.
+ * @param Command              command     The command.
+ * @param Modifier             modifier    The layout modifier.
+ * @param IconButtonAppearance appearance  Flat glyph, or a filled chip.
+ * @param DpSize               size        The button's box.
+ * @param Dp                   glyphSize   The drawn glyph size.
+ * @param UmamoIcon?           icon        The glyph to wear in place of the command's; null for the command's own.
+ * @param String?              description The accessible label and hover text in place of the command's title; null for the title.
+ * @param Function             around      Runs the dispatch it is handed, for a button that has to do something of its own around it.
  */
 @Composable
 @NonSkippableComposable

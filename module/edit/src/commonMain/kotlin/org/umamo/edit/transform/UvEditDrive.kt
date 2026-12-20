@@ -17,11 +17,11 @@ import org.umamo.runtime.model.PuppetModel
  * groups, and the proportional halo and moved set AS THEY WERE when the request was made (the UI thread
  * reassigns the capture's own on a radius or falloff change).
  *
- * @property DrawableId drawableId The drawable.
- * @property FloatArray positions The frozen display coordinates the operator transforms (never mutated).
- * @property List<TransformPivotGroup> groups The pivot groups its covered vertices turn about.
- * @property Map<Int, ProportionalInfluence> influence The proportional halo; empty when off.
- * @property Set<Int> movedIndices Every vertex the drive moves.
+ * @property DrawableId                      drawableId   The drawable.
+ * @property FloatArray                      positions    The frozen display coordinates the operator transforms (never mutated).
+ * @property List<TransformPivotGroup>       groups       The pivot groups its covered vertices turn about.
+ * @property Map<Int, ProportionalInfluence> influence    The proportional halo; empty when off.
+ * @property Set<Int>                        movedIndices Every vertex the drive moves.
  */
 class UvDriveJob(
 	val drawableId: DrawableId,
@@ -36,11 +36,11 @@ class UvDriveJob(
  * tracker, which must see every pointer event, and each mesh's halo is read as it is when the request is
  * made.
  *
- * @property MeshOperatorKind operator The operator.
+ * @property MeshOperatorKind           operator   The operator.
  * @property TransformGestureParameters parameters The parameters every mesh applies, in display texels.
- * @property List<UvDriveJob> jobs The moving meshes, in capture order.
- * @property UvEditFrame frame The gesture's frame, which converts display coordinates back to stored ones.
- * @property PuppetModel baseModel The model the new coordinates fold onto.
+ * @property List<UvDriveJob>           jobs       The moving meshes, in capture order.
+ * @property UvEditFrame                frame      The gesture's frame, which converts display coordinates back to stored ones.
+ * @property PuppetModel                baseModel  The model the new coordinates fold onto.
  */
 class UvDriveRequest(
 	val operator: MeshOperatorKind,
@@ -53,10 +53,10 @@ class UvDriveRequest(
 /**
  * One UV drive's result.
  *
- * @property Map<DrawableId, FloatArray> preview Each moving mesh's transformed display coordinates, in
+ * @property Map<DrawableId, FloatArray> preview   Each moving mesh's transformed display coordinates, in
  *   capture order: what the confirm converts and commits.
  * @property Map<DrawableId, FloatArray> storedUvs The same, converted whole to stored coordinates.
- * @property PuppetModel folded The request's base model with [storedUvs] folded in.
+ * @property PuppetModel                 folded    The request's base model with [storedUvs] folded in.
  */
 class UvDriveResult(
 	val preview: Map<DrawableId, FloatArray>,

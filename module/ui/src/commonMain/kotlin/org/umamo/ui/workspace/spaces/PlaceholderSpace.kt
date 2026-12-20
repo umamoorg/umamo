@@ -16,7 +16,7 @@ import org.umamo.ui.theme.LocalUmamoTypography
  * built yet, the UV editor with no render service to draw with, and Properties when its search matches
  * no row.  Deliberately tiny, so any space can fall back to it.
  *
- * @param String label The text to show centered; empty for a bare panel.
+ * @param String   label    The text to show centered; empty for a bare panel.
  * @param Modifier modifier The layout modifier.
  */
 @Composable

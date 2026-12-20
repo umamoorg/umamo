@@ -16,10 +16,10 @@ val KEY_SNAP_RADIUS = 6.dp
  * Only a target inside [bounds] may latch.  The caller clamps the value to the same range, so a target past
  * it would pin the value to the wall, which is neither the key nor the pointer.
  *
- * @param Float value The unsnapped value.
- * @param List targets The values a scrub may latch onto, in the same units as [value].
- * @param Float tolerance How far from a target [value] may be and still latch, in those units.
- * @param ClosedFloatingPointRange bounds The range the value is kept inside.
+ * @param Float                    value     The unsnapped value.
+ * @param List                     targets   The values a scrub may latch onto, in the same units as [value].
+ * @param Float                    tolerance How far from a target [value] may be and still latch, in those units.
+ * @param ClosedFloatingPointRange bounds    The range the value is kept inside.
  * @return Float The nearest target within reach, the first in list order on a tie, or [value].
  */
 fun snapToNearestWithin(value: Float, targets: List<Float>, tolerance: Float, bounds: ClosedFloatingPointRange<Float>): Float {
@@ -47,10 +47,10 @@ fun snapToNearestWithin(value: Float, targets: List<Float>, tolerance: Float, bo
  * Distance is measured around the loop, so [value] may sit laps outside [range] and still latch.  The result is the
  * target itself, never its image a lap away, and only a target inside [range] latches, as with [snapToNearestWithin].
  *
- * @param Float value The unsnapped value, which may lie laps outside [range].
- * @param List targets The values a scrub may latch onto, in the same units as [value].
- * @param Float tolerance How far around the loop from a target [value] may be and still latch, in those units.
- * @param ClosedFloatingPointRange range The range whose ends meet; empty, the snap measures plain distance.
+ * @param Float                    value     The unsnapped value, which may lie laps outside [range].
+ * @param List                     targets   The values a scrub may latch onto, in the same units as [value].
+ * @param Float                    tolerance How far around the loop from a target [value] may be and still latch, in those units.
+ * @param ClosedFloatingPointRange range     The range whose ends meet; empty, the snap measures plain distance.
  * @return Float The nearest target within reach, the first in list order on a tie, or [value].
  */
 fun snapToNearestWithinPeriodic(value: Float, targets: List<Float>, tolerance: Float, range: ClosedFloatingPointRange<Float>): Float {

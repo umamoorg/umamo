@@ -60,9 +60,9 @@ class WarpObjectTransformTest {
 	/**
 	 * A 1 x 1 square lattice of [size] at ([left], [top]) in its parent's space, nudged right by [shift].
 	 *
-	 * @param Float left The square's left edge.
-	 * @param Float top The square's top edge.
-	 * @param Float size Its side.
+	 * @param Float left  The square's left edge.
+	 * @param Float top   The square's top edge.
+	 * @param Float size  Its side.
 	 * @param Float shift A rightward shift of every point.
 	 * @return FloatArray The four points, row by row.
 	 */
@@ -72,10 +72,10 @@ class WarpObjectTransformTest {
 	/**
 	 * A 1 x 1 warp keyed on the angle parameter at -1 and 1.
 	 *
-	 * @param DeformerId id The warp.
-	 * @param DeformerId? parent Its parent.
-	 * @param FloatArray low Its lattice at -1.
-	 * @param FloatArray high Its lattice at 1.
+	 * @param DeformerId                        id          The warp.
+	 * @param DeformerId?                       parent      Its parent.
+	 * @param FloatArray                        low         Its lattice at -1.
+	 * @param FloatArray                        high        Its lattice at 1.
 	 * @param List<BlendShapeBinding<WarpForm>> blendShapes Its blend shapes.
 	 * @return Deformer.Warp The warp.
 	 */
@@ -154,7 +154,7 @@ class WarpObjectTransformTest {
 	/**
 	 * [world] moved by [affine].
 	 *
-	 * @param FloatArray world Interleaved x, z points.
+	 * @param FloatArray world  Interleaved x, z points.
 	 * @param FloatArray affine The 2x3 affine.
 	 * @return FloatArray The moved points.
 	 */

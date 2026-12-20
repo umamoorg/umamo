@@ -111,7 +111,7 @@ internal class Cmo3StructureLowering(
 	/**
 	 * Removes every matching element from a graph collection field.
 	 *
-	 * @param Any? current The field's current value.
+	 * @param Any?     current The field's current value.
 	 * @param Function matches Picks the elements to remove.
 	 * @return Boolean True when anything was removed.
 	 */
@@ -747,9 +747,9 @@ internal class Cmo3StructureLowering(
 	/**
 	 * Removes a deleted glue's source, resolved by mesh pair plus ordinal.
 	 *
-	 * @param DrawableId meshA The glue's first mesh.
-	 * @param DrawableId meshB The glue's second mesh.
-	 * @param Int ordinal Which glue of that pair, counted from zero.
+	 * @param DrawableId meshA   The glue's first mesh.
+	 * @param DrawableId meshB   The glue's second mesh.
+	 * @param Int        ordinal Which glue of that pair, counted from zero.
 	 */
 	fun deleteGlue(meshA: DrawableId, meshB: DrawableId, ordinal: Int) {
 		val sourceSet = modelSource.affecterSourceSet as? CAffecterSourceSet ?: return

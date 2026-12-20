@@ -13,7 +13,7 @@ sealed interface DeformerChange : Change {
 	 * Renames a deformer.
 	 *
 	 * @property DeformerId id The renamed deformer.
-	 * @property String to The new name.
+	 * @property String     to The new name.
 	 */
 	data class Rename(val id: DeformerId, val to: String) : DeformerChange {
 		override val undoability: Undoability = Undoability.Undoable
@@ -23,8 +23,8 @@ sealed interface DeformerChange : Change {
 	/**
 	 * Toggles whether a deformer is viewport-selectable.
 	 *
-	 * @property DeformerId id The deformer whose selectability changed.
-	 * @property Boolean selectable The new selectable state.
+	 * @property DeformerId id         The deformer whose selectability changed.
+	 * @property Boolean    selectable The new selectable state.
 	 */
 	data class SetSelectable(val id: DeformerId, val selectable: Boolean) : DeformerChange {
 		override val undoability: Undoability = Undoability.Undoable
@@ -34,9 +34,9 @@ sealed interface DeformerChange : Change {
 	/**
 	 * Moves a deformer within the nesting hierarchy (reparent, which changes deformation, and / or reorder).
 	 *
-	 * @property DeformerId id The moved deformer.
+	 * @property DeformerId  id         The moved deformer.
 	 * @property DeformerId? toParentId The destination parent deformer, or null for a root deformer.
-	 * @property DeformerId? beforeId The sibling it was inserted before, or null when appended.
+	 * @property DeformerId? beforeId   The sibling it was inserted before, or null when appended.
 	 */
 	data class Move(val id: DeformerId, val toParentId: DeformerId?, val beforeId: DeformerId?) : DeformerChange {
 		override val undoability: Undoability = Undoability.Undoable
@@ -49,7 +49,7 @@ sealed interface DeformerChange : Change {
 	 * re-expressed so they rest where they rested.  Labelled by the operator, like a mesh transform.
 	 *
 	 * @property List<DeformerId> deformerIds The reshaped warps.
-	 * @property ElementEditKind kind What reshaped them.
+	 * @property ElementEditKind  kind        What reshaped them.
 	 */
 	data class ReshapeLattice(val deformerIds: List<DeformerId>, val kind: ElementEditKind) : DeformerChange {
 		override val undoability: Undoability = Undoability.Undoable
@@ -69,7 +69,7 @@ sealed interface DeformerChange : Change {
 	 * rests where it rested.  Labelled by the operator, like a lattice reshape.
 	 *
 	 * @property List<DeformerId> deformerIds The edited bones.
-	 * @property ElementEditKind kind What moved their points.
+	 * @property ElementEditKind  kind        What moved their points.
 	 */
 	data class ReshapeBone(val deformerIds: List<DeformerId>, val kind: ElementEditKind) : DeformerChange {
 		override val undoability: Undoability = Undoability.Undoable
@@ -89,7 +89,7 @@ sealed interface DeformerChange : Change {
 	 * Creates a warp around the selection (Add Warp Deformer): the warp is born with one keyform holding a lattice
 	 * over the selection's bounds plus a margin, and the wrapped items are re-parented under it, kept where they rest.
 	 *
-	 * @property DeformerId id The new warp.
+	 * @property DeformerId       id               The new warp.
 	 * @property List<DrawableId> wrappedDrawables The drawables re-parented under it.
 	 * @property List<DeformerId> wrappedDeformers The deformers re-parented under it.
 	 */
@@ -103,7 +103,7 @@ sealed interface DeformerChange : Change {
 	 * keyform or keyed on an angle parameter made with it, and the wrapped items are re-parented under it, kept where
 	 * they rest.
 	 *
-	 * @property DeformerId id The new bone.
+	 * @property DeformerId       id               The new bone.
 	 * @property List<DrawableId> wrappedDrawables The drawables re-parented under it.
 	 * @property List<DeformerId> wrappedDeformers The deformers re-parented under it.
 	 */
@@ -116,7 +116,7 @@ sealed interface DeformerChange : Change {
 	 * Extrudes bones from the selected points of an Edit session's bones: a child from a selected tail, a sibling from
 	 * a head selected alone.  Each is born with no length, for the move that follows to pull its tail out.
 	 *
-	 * @property List<DeformerId> ids The new bones.
+	 * @property List<DeformerId> ids     The new bones.
 	 * @property List<DeformerId> fromIds The bone each was extruded from, in [ids] order.
 	 */
 	data class ExtrudeBone(val ids: List<DeformerId>, val fromIds: List<DeformerId>) : DeformerChange {
@@ -174,7 +174,7 @@ sealed interface DeformerChange : Change {
 	 * the pose moves, and the model is untouched.  Labelled by what shaped them, like a mesh transform.
 	 *
 	 * @property List<DeformerId> deformerIds The shaped warps.
-	 * @property ElementEditKind kind What shaped them.
+	 * @property ElementEditKind  kind        What shaped them.
 	 */
 	data class PoseLattice(val deformerIds: List<DeformerId>, val kind: ElementEditKind) : DeformerChange {
 		override val undoability: Undoability = Undoability.Undoable
@@ -194,7 +194,7 @@ sealed interface DeformerChange : Change {
 	 * that posed them, like an object transform.
 	 *
 	 * @property List<DeformerId> deformerIds The posed bones.
-	 * @property MeshOperatorKind kind The operator that posed them.
+	 * @property MeshOperatorKind kind        The operator that posed them.
 	 */
 	data class PoseBone(val deformerIds: List<DeformerId>, val kind: MeshOperatorKind) : DeformerChange {
 		override val undoability: Undoability = Undoability.Undoable
@@ -216,8 +216,8 @@ sealed interface DeformerChange : Change {
 	 * A deformer's render channels CASCADE: this multiplies onto every drawable beneath it, so it is not
 	 * the same lever as setting each of those drawables' own opacity.
 	 *
-	 * @property DeformerId id The retargeted deformer.
-	 * @property Float opacity The new opacity, 0..1.
+	 * @property DeformerId id      The retargeted deformer.
+	 * @property Float      opacity The new opacity, 0..1.
 	 */
 	data class SetOpacity(val id: DeformerId, val opacity: Float) : DeformerChange {
 		override val undoability: Undoability = Undoability.Undoable
@@ -227,8 +227,8 @@ sealed interface DeformerChange : Change {
 	/**
 	 * Sets a deformer's static multiply color, which cascades onto every drawable beneath it.
 	 *
-	 * @property DeformerId id The retargeted deformer.
-	 * @property ColorRgb color The new multiply color.
+	 * @property DeformerId id    The retargeted deformer.
+	 * @property ColorRgb   color The new multiply color.
 	 */
 	data class SetMultiplyColor(val id: DeformerId, val color: ColorRgb) : DeformerChange {
 		override val undoability: Undoability = Undoability.Undoable
@@ -238,8 +238,8 @@ sealed interface DeformerChange : Change {
 	/**
 	 * Sets a deformer's static screen color, which cascades onto every drawable beneath it.
 	 *
-	 * @property DeformerId id The retargeted deformer.
-	 * @property ColorRgb color The new screen color.
+	 * @property DeformerId id    The retargeted deformer.
+	 * @property ColorRgb   color The new screen color.
 	 */
 	data class SetScreenColor(val id: DeformerId, val color: ColorRgb) : DeformerChange {
 		override val undoability: Undoability = Undoability.Undoable
@@ -252,8 +252,8 @@ sealed interface DeformerChange : Change {
 	 * A flag rather than a scalar, so it snaps to the floor cell instead of blending - which is why it
 	 * lives on the channel side rather than on the pivot form.
 	 *
-	 * @property DeformerId id The retargeted deformer.
-	 * @property Boolean flip The new reflection state.
+	 * @property DeformerId id   The retargeted deformer.
+	 * @property Boolean    flip The new reflection state.
 	 */
 	data class SetFlipX(val id: DeformerId, val flip: Boolean) : DeformerChange {
 		override val undoability: Undoability = Undoability.Undoable
@@ -263,8 +263,8 @@ sealed interface DeformerChange : Change {
 	/**
 	 * Sets a ROTATION deformer's static vertical reflection.
 	 *
-	 * @property DeformerId id The retargeted deformer.
-	 * @property Boolean flip The new reflection state.
+	 * @property DeformerId id   The retargeted deformer.
+	 * @property Boolean    flip The new reflection state.
 	 */
 	data class SetFlipY(val id: DeformerId, val flip: Boolean) : DeformerChange {
 		override val undoability: Undoability = Undoability.Undoable
@@ -276,8 +276,8 @@ sealed interface DeformerChange : Change {
 	 * into the org tree - no [org.umamo.runtime.model.Part.children] entry corresponds to it - so this is a
 	 * flat field write, not tree surgery.
 	 *
-	 * @property DeformerId id The deformer being rebound.
-	 * @property PartId? partId The part that now owns it, or null to clear.
+	 * @property DeformerId id     The deformer being rebound.
+	 * @property PartId?    partId The part that now owns it, or null to clear.
 	 */
 	data class SetPart(val id: DeformerId, val partId: PartId?) : DeformerChange {
 		override val undoability: Undoability = Undoability.Undoable
@@ -298,8 +298,8 @@ sealed interface DeformerChange : Change {
 	 * Sets a rotation deformer's static editor reference angle.  A no-op on a warp deformer (it has no
 	 * base angle), so the transform short-circuits.
 	 *
-	 * @property DeformerId id The rotation deformer whose base angle changed.
-	 * @property Float angle The new base angle in degrees.
+	 * @property DeformerId id    The rotation deformer whose base angle changed.
+	 * @property Float      angle The new base angle in degrees.
 	 */
 	data class SetBaseAngle(val id: DeformerId, val angle: Float) : DeformerChange {
 		override val undoability: Undoability = Undoability.Undoable
@@ -310,8 +310,8 @@ sealed interface DeformerChange : Change {
 	 * Sets a bone's length: how far its tail sits from its head, in the bone's own space.  It moves no art, since
 	 * nothing is deformed by a bone's length.  A no-op on a warp deformer, so the transform short-circuits.
 	 *
-	 * @property DeformerId id The rotation deformer whose length changed.
-	 * @property Float length The new length.
+	 * @property DeformerId id     The rotation deformer whose length changed.
+	 * @property Float      length The new length.
 	 */
 	data class SetBoneLength(val id: DeformerId, val length: Float) : DeformerChange {
 		override val undoability: Undoability = Undoability.Undoable
@@ -323,8 +323,8 @@ sealed interface DeformerChange : Change {
 	 * children re-expressed so they rest where they rested under the new mapping.  A no-op on a rotation deformer (it
 	 * has no lattice), so the transform short-circuits.
 	 *
-	 * @property DeformerId id The warp deformer whose interpolation mode changed.
-	 * @property Boolean quad The new quad-transform state.
+	 * @property DeformerId id   The warp deformer whose interpolation mode changed.
+	 * @property Boolean    quad The new quad-transform state.
 	 */
 	data class SetQuadTransform(val id: DeformerId, val quad: Boolean) : DeformerChange {
 		override val undoability: Undoability = Undoability.Undoable

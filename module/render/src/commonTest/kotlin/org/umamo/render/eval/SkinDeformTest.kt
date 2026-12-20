@@ -68,7 +68,7 @@ class SkinDeformTest {
 	/**
 	 * The rig holding the strip and the reference drawables.
 	 *
-	 * @param Drawable strip The skinned drawable under test.
+	 * @param Drawable   strip The skinned drawable under test.
 	 * @param List<Glue> glues The glues.
 	 * @return PuppetModel The rig.
 	 */
@@ -78,8 +78,8 @@ class SkinDeformTest {
 	 * A drawable's world positions at a pose, or null when the pose hides it.
 	 *
 	 * @param PuppetModel model The rig.
-	 * @param DrawableId id The drawable.
-	 * @param Map pose The pose.
+	 * @param DrawableId  id    The drawable.
+	 * @param Map         pose  The pose.
 	 * @return FloatArray? Its world positions.
 	 */
 	private fun worldOf(model: PuppetModel, id: DrawableId, pose: Map<ParameterId, Float>): FloatArray? = evaluator.evaluate(model, pose).worldPositions[id]
@@ -88,7 +88,7 @@ class SkinDeformTest {
 	 * Whether the pose resolver poses the strip, which must agree with the evaluator giving it geometry.
 	 *
 	 * @param PuppetModel model The rig.
-	 * @param Map pose The pose.
+	 * @param Map         pose  The pose.
 	 * @return Boolean True when the strip is posed.
 	 */
 	private fun isPosed(model: PuppetModel, pose: Map<ParameterId, Float>): Boolean {
@@ -105,8 +105,8 @@ class SkinDeformTest {
 	 * Asserts two position arrays agree within a thousandth of a pixel.
 	 *
 	 * @param FloatArray expected The expected positions.
-	 * @param FloatArray actual The actual positions.
-	 * @param String label What is compared.
+	 * @param FloatArray actual   The actual positions.
+	 * @param String     label    What is compared.
 	 */
 	private fun assertNear(expected: FloatArray, actual: FloatArray, label: String) {
 		assertEquals(expected.size, actual.size, label)
@@ -120,8 +120,8 @@ class SkinDeformTest {
 	 * A grid keyed at both ends of [parameter]'s span of [keys], at rest on the first key and moved by [deltas] on the second.
 	 *
 	 * @param ParameterId parameter The parameter.
-	 * @param FloatArray keys The two keys.
-	 * @param FloatArray deltas The second key's deltas.
+	 * @param FloatArray  keys      The two keys.
+	 * @param FloatArray  deltas    The second key's deltas.
 	 * @return KeyformGrid<MeshDeltaForm> The grid.
 	 */
 	private fun twoKeyGrid(parameter: ParameterId, keys: FloatArray, deltas: FloatArray): KeyformGrid<MeshDeltaForm> =

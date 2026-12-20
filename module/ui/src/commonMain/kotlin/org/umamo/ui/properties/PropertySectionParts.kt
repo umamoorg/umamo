@@ -40,9 +40,9 @@ internal val DRAWABLE_EXTENT_RANGE = 0.1f..Float.POSITIVE_INFINITY
  * [description] tooltips the label alone, for the reason [PropertyFieldRow] gives: the list's add, remove,
  * and pick buttons carry tooltips of their own.
  *
- * @param String label The block's localized label.
- * @param String description What the list does, as the label's tooltip; blank attaches none.
- * @param Function content The list to draw beneath it.
+ * @param String   label       The block's localized label.
+ * @param String   description What the list does, as the label's tooltip; blank attaches none.
+ * @param Function content     The list to draw beneath it.
  */
 @Composable
 internal fun RelationListBlock(label: String, description: String = "", content: @Composable () -> Unit) {

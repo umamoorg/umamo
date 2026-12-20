@@ -223,7 +223,7 @@ class OutlinerRevealTest {
 	 * Opens branches the way a click on their chevrons would, before the case begins.
 	 *
 	 * @param ParametersPanelHarness harness The mounted harness.
-	 * @param String keys The node ids of the branches to open.
+	 * @param String                 keys    The node ids of the branches to open.
 	 */
 	private fun ComposeUiTest.openBranches(harness: ParametersPanelHarness, vararg keys: String) {
 		runOnIdle { keys.forEach { key -> harness.outlinerViewState.expanded[key] = true } }

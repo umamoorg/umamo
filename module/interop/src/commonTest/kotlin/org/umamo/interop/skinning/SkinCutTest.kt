@@ -34,9 +34,9 @@ class SkinCutTest {
 	 * An influence over the listed strip vertices, each resting [shift] along x from its canvas position.
 	 *
 	 * @param DeformerId deformerId The deformer.
-	 * @param IntArray vertices The strip vertices held, ascending.
-	 * @param FloatArray weights One weight per vertex.
-	 * @param Float shift How far along x the rest positions sit from the canvas positions.
+	 * @param IntArray   vertices   The strip vertices held, ascending.
+	 * @param FloatArray weights    One weight per vertex.
+	 * @param Float      shift      How far along x the rest positions sit from the canvas positions.
 	 * @return SkinInfluence The influence.
 	 */
 	private fun influence(deformerId: DeformerId, vertices: IntArray, weights: FloatArray, shift: Float): SkinInfluence =

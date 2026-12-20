@@ -56,8 +56,8 @@ class LiftedExportCorpusTest {
 	/**
 	 * One corpus file, read for an export.
 	 *
-	 * @property String name The file name without its extension.
-	 * @property ByteArray bytes The file.
+	 * @property String             name    The file name without its extension.
+	 * @property ByteArray          bytes   The file.
 	 * @property SkinningCorpusFile imports The file imported as stored and with its chains merged.
 	 */
 	private class Sample(val name: String, val bytes: ByteArray, val imports: SkinningCorpusFile) {
@@ -77,13 +77,13 @@ class LiftedExportCorpusTest {
 	/**
 	 * One change to a merged drawable or to something that names it.
 	 *
-	 * @property String label What the session did, as a file name's part.
-	 * @property PuppetModel session The session's model.
-	 * @property Boolean movesItsMesh Whether the session moved or redrew the merged drawable's mesh, which an export
+	 * @property String          label          What the session did, as a file name's part.
+	 * @property PuppetModel     session        The session's model.
+	 * @property Boolean         movesItsMesh   Whether the session moved or redrew the merged drawable's mesh, which an export
 	 *   says in one notice naming it.
-	 * @property Boolean reducesWeights Whether the session's weights have no exact form in a file, so the export
+	 * @property Boolean         reducesWeights Whether the session's weights have no exact form in a file, so the export
 	 *   says which drawable was written as near as it could be, and the file is then not the session's model.
-	 * @property Set<DrawableId> created The drawables the session made, which sample another's art until they are
+	 * @property Set<DrawableId> created        The drawables the session made, which sample another's art until they are
 	 *   written and their own from then on.
 	 */
 	private class ChainCase(val label: String, val session: PuppetModel, val movesItsMesh: Boolean = false, val reducesWeights: Boolean = false, val created: Set<DrawableId> = emptySet())
@@ -93,8 +93,8 @@ class LiftedExportCorpusTest {
 	 *
 	 * @property DrawableId renamedDrawable A drawable of no chain, renamed.
 	 * @property DrawableId deletedDrawable A drawable of no chain that nothing names, deleted.
-	 * @property PartId? reversedPart A part no chain stands in, its children reversed; null when the file has none.
-	 * @property DeformerId renamedBone A deformer one of the chains is weighted to, renamed.
+	 * @property PartId?    reversedPart    A part no chain stands in, its children reversed; null when the file has none.
+	 * @property DeformerId renamedBone     A deformer one of the chains is weighted to, renamed.
 	 */
 	private class BesideEdits(val renamedDrawable: DrawableId, val deletedDrawable: DrawableId, val reversedPart: PartId?, val renamedBone: DeformerId)
 
@@ -233,8 +233,8 @@ class LiftedExportCorpusTest {
 	/**
 	 * The puppet with one drawable changed.
 	 *
-	 * @param DrawableId id The drawable.
-	 * @param Function change What it becomes.
+	 * @param DrawableId id     The drawable.
+	 * @param Function   change What it becomes.
 	 * @return PuppetModel The puppet.
 	 */
 	private fun PuppetModel.withChanged(id: DrawableId, change: (Drawable) -> Drawable): PuppetModel = copy(drawables = drawables.map { drawable -> if (drawable.id == id) change(drawable) else drawable })
@@ -243,7 +243,7 @@ class LiftedExportCorpusTest {
 	 * The puppet with a drawable added directly after another in its list and among the drawables.
 	 *
 	 * @param DrawableId afterId The drawable it follows.
-	 * @param Drawable added The new drawable.
+	 * @param Drawable   added   The new drawable.
 	 * @return PuppetModel The puppet, its render order derived again.
 	 */
 	private fun PuppetModel.withAddedAfter(afterId: DrawableId, added: Drawable): PuppetModel {
@@ -369,9 +369,9 @@ class LiftedExportCorpusTest {
 	/**
 	 * An influence with one more vertex weighted to it, resting at its deformer's origin and keyed nowhere.
 	 *
-	 * @param SkinInfluence influence The influence.
-	 * @param Int vertexIndex The vertex, which it does not hold yet.
-	 * @param Float weight The vertex's weight.
+	 * @param SkinInfluence influence   The influence.
+	 * @param Int           vertexIndex The vertex, which it does not hold yet.
+	 * @param Float         weight      The vertex's weight.
 	 * @return SkinInfluence The influence with the member in its place.
 	 */
 	private fun withMember(influence: SkinInfluence, vertexIndex: Int, weight: Float): SkinInfluence {

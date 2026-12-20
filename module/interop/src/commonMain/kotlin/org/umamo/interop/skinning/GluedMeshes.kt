@@ -11,8 +11,8 @@ import org.umamo.runtime.model.DrawableId
  * Glues grouped by the meshes they join: two glues are in one group when a run of glues leads from a mesh of one to
  * a mesh of the other.
  *
- * @param List<TGlue> glues The glues.
- * @param Function meshesOf A glue's mesh A and mesh B.
+ * @param List<TGlue> glues    The glues.
+ * @param Function    meshesOf A glue's mesh A and mesh B.
  * @return List<List<TGlue>> Each group's glues, in the order given.
  */
 internal fun <TGlue> gluedGroups(glues: List<TGlue>, meshesOf: (TGlue) -> Pair<DrawableId, DrawableId>): List<List<TGlue>> {

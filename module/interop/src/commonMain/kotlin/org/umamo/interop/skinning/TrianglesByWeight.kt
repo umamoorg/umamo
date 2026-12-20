@@ -12,8 +12,8 @@ const val NO_TRIANGLE_OWNER: Int = -1
 /**
  * Each triangle's influence by weight.
  *
- * @property IntArray owner Triangle t's influence, or [NO_TRIANGLE_OWNER] when none holds its three corners.
- * @property Int tiedTriangles The triangles whose best influences tied, which went to the one nearest the root.
+ * @property IntArray owner         Triangle t's influence, or [NO_TRIANGLE_OWNER] when none holds its three corners.
+ * @property Int      tiedTriangles The triangles whose best influences tied, which went to the one nearest the root.
  */
 class TrianglesByWeight(val owner: IntArray, val tiedTriangles: Int)
 
@@ -21,9 +21,9 @@ class TrianglesByWeight(val owner: IntArray, val tiedTriangles: Int)
  * Gives each triangle to an influence all three of its corners are weighted to: the one with the largest weight sum
  * over the corners, and on a tie the one listed first, which is the one nearest the root.
  *
- * @param IntArray triangles The triangles, three vertex indices each.
- * @param Int influenceCount The influences, listed root first.
- * @param Function weightOf The weight a vertex (first argument) gives an influence (second), or NaN when the vertex
+ * @param IntArray triangles      The triangles, three vertex indices each.
+ * @param Int      influenceCount The influences, listed root first.
+ * @param Function weightOf       The weight a vertex (first argument) gives an influence (second), or NaN when the vertex
  *   is not weighted to it.
  * @return TrianglesByWeight Each triangle's influence, and how many tied.
  */

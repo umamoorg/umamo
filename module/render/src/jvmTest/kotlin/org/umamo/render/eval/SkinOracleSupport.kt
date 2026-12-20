@@ -21,7 +21,7 @@ private const val BETWEEN_FRACTION = 0.37f
  *
  * @param FloatArray? world Our positions for the segment, or null when our eval hides it.
  * @param OracleEntry entry The runtime's dump of the segment.
- * @param OracleDump dump The dump, for the canvas transform.
+ * @param OracleDump  dump  The dump, for the canvas transform.
  * @return Boolean True when the two agree.
  */
 internal fun segmentAgreesWithOracle(world: FloatArray?, entry: OracleEntry, dump: OracleDump): Boolean {
@@ -39,9 +39,9 @@ internal fun segmentAgreesWithOracle(world: FloatArray?, entry: OracleEntry, dum
  * A skin is driven by what keys its influences' deformers, each with the deformers above it, and by what keys its
  * influences' own offsets.
  *
- * @param PuppetModel puppet The puppet with its skins.
- * @param Collection<DrawableId> skinnedIds Its skinned drawables.
- * @param Set<ParameterId> bakedParameters The parameters the posed bake holds, which are the ones a pose may name.
+ * @param PuppetModel            puppet          The puppet with its skins.
+ * @param Collection<DrawableId> skinnedIds      Its skinned drawables.
+ * @param Set<ParameterId>       bakedParameters The parameters the posed bake holds, which are the ones a pose may name.
  * @return List<Map<ParameterId, Float>> The poses, the default first.
  */
 internal fun skinOraclePoses(puppet: PuppetModel, skinnedIds: Collection<DrawableId>, bakedParameters: Set<ParameterId>): List<Map<ParameterId, Float>> {

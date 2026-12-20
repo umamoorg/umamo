@@ -58,9 +58,9 @@ class ChildRehomeTest {
 	 * at the default pose, so they do not rest on their base, and [sweep] as the rig sways.
 	 *
 	 * @param DeformerId deformerId The influence's deformer.
-	 * @param FloatArray rests The two members' rest positions in its space.
-	 * @param FloatArray atRest The members' keyed offsets at sway 0, in its space.
-	 * @param FloatArray sweep The members' keyed offsets at sway 1, in its space.
+	 * @param FloatArray rests      The two members' rest positions in its space.
+	 * @param FloatArray atRest     The members' keyed offsets at sway 0, in its space.
+	 * @param FloatArray sweep      The members' keyed offsets at sway 1, in its space.
 	 * @return PuppetModel The rig.
 	 */
 	private fun withSkinnedStrip(deformerId: DeformerId, rests: FloatArray, atRest: FloatArray, sweep: FloatArray): PuppetModel {
@@ -74,7 +74,7 @@ class ChildRehomeTest {
 	 * A skinned drawable's blended world positions at [pose].
 	 *
 	 * @param PuppetModel model The rig.
-	 * @param Map pose The pose.
+	 * @param Map         pose  The pose.
 	 * @return FloatArray The world positions.
 	 */
 	private fun skinnedWorldOf(model: PuppetModel, pose: Map<ParameterId, Float>): FloatArray = assertNotNull(DrawableSpaceResolver(model, pose).worldPosed(skinnedId))
@@ -164,7 +164,7 @@ class ChildRehomeTest {
 	/**
 	 * A two-key grid on [sway] whose two cells hold [rest] and [swayedForm].
 	 *
-	 * @param TForm rest The form at sway 0.
+	 * @param TForm rest       The form at sway 0.
 	 * @param TForm swayedForm The form at sway 1.
 	 * @return KeyformGrid The grid.
 	 */
@@ -175,7 +175,7 @@ class ChildRehomeTest {
 	 * A 2 x 2 lattice over [originX]..[originX] + 100 and 0..100 in canvas space, its center pushed by [bend].
 	 *
 	 * @param Float originX The left edge.
-	 * @param Float bend How far the center point is pushed.
+	 * @param Float bend    How far the center point is pushed.
 	 * @return FloatArray The nine control points.
 	 */
 	private fun lattice(originX: Float, bend: Float = 0f): FloatArray =
@@ -217,9 +217,9 @@ class ChildRehomeTest {
 	/**
 	 * A root drawable at the given canvas points.
 	 *
-	 * @param DrawableId id The drawable.
-	 * @param FloatArray points Its base on the canvas.
-	 * @param KeyformGrid? grid Its keyforms, or null when unkeyed.
+	 * @param DrawableId   id     The drawable.
+	 * @param FloatArray   points Its base on the canvas.
+	 * @param KeyformGrid? grid   Its keyforms, or null when unkeyed.
 	 * @return Drawable The drawable.
 	 */
 	private fun drawable(id: DrawableId, points: FloatArray, grid: KeyformGrid<MeshDeltaForm>?): Drawable =
@@ -236,7 +236,7 @@ class ChildRehomeTest {
 	/**
 	 * [model] with every child moved under [parentId], its numbers untouched.
 	 *
-	 * @param PuppetModel model The rig.
+	 * @param PuppetModel model    The rig.
 	 * @param DeformerId? parentId The new parent, or null for the root.
 	 * @return PuppetModel The rig with the children re-parented.
 	 */
@@ -257,9 +257,9 @@ class ChildRehomeTest {
 	/**
 	 * A drawable's world positions at [pose].
 	 *
-	 * @param PuppetModel model The rig.
-	 * @param DrawableId drawableId The drawable.
-	 * @param Map pose The pose.
+	 * @param PuppetModel model      The rig.
+	 * @param DrawableId  drawableId The drawable.
+	 * @param Map         pose       The pose.
 	 * @return FloatArray The world positions.
 	 */
 	private fun worldOf(model: PuppetModel, drawableId: DrawableId, pose: Map<ParameterId, Float>): FloatArray {
@@ -273,7 +273,7 @@ class ChildRehomeTest {
 	 * angle, and scale.
 	 *
 	 * @param PuppetModel model The rig.
-	 * @param Map pose The pose.
+	 * @param Map         pose  The pose.
 	 * @return FloatArray The point in the cascade's world.
 	 */
 	private fun throughPivot(model: PuppetModel, pose: Map<ParameterId, Float>): FloatArray = throughBone(model, pose, pivotId)
@@ -282,9 +282,9 @@ class ChildRehomeTest {
 	 * A point taken through a rotation's world at [pose]: (10, 0) in its frame, which carries its pivot, angle, and
 	 * scale.
 	 *
-	 * @param PuppetModel model The rig.
-	 * @param Map pose The pose.
-	 * @param DeformerId boneId The rotation.
+	 * @param PuppetModel model  The rig.
+	 * @param Map         pose   The pose.
+	 * @param DeformerId  boneId The rotation.
 	 * @return FloatArray The point in the cascade's world.
 	 */
 	private fun throughBone(model: PuppetModel, pose: Map<ParameterId, Float>, boneId: DeformerId): FloatArray {
@@ -312,7 +312,7 @@ class ChildRehomeTest {
 	/**
 	 * [model] with the inner warp under [parentId], its numbers untouched.
 	 *
-	 * @param PuppetModel model The rig.
+	 * @param PuppetModel model    The rig.
 	 * @param DeformerId? parentId The new parent, or null for the root.
 	 * @return PuppetModel The rig with the warp re-parented.
 	 */
@@ -322,10 +322,10 @@ class ChildRehomeTest {
 	/**
 	 * Asserts every child of [after] sits where it sits in [before] at rest and swayed, within [tolerance].
 	 *
-	 * @param PuppetModel before The rig before the move.
-	 * @param PuppetModel after The rig after it.
-	 * @param Float tolerance The allowed difference.
-	 * @param String move What moved, for the failure message.
+	 * @param PuppetModel before    The rig before the move.
+	 * @param PuppetModel after     The rig after it.
+	 * @param Float       tolerance The allowed difference.
+	 * @param String      move      What moved, for the failure message.
 	 */
 	private fun assertEveryChildHolds(before: PuppetModel, after: PuppetModel, tolerance: Float, move: String) {
 		for (pose in listOf(emptyMap(), swayed)) {
@@ -339,10 +339,10 @@ class ChildRehomeTest {
 	/**
 	 * Asserts two arrays agree within [tolerance].
 	 *
-	 * @param FloatArray expected The expected values.
-	 * @param FloatArray actual The actual values.
-	 * @param Float tolerance The allowed difference.
-	 * @param String message The failure context.
+	 * @param FloatArray expected  The expected values.
+	 * @param FloatArray actual    The actual values.
+	 * @param Float      tolerance The allowed difference.
+	 * @param String     message   The failure context.
 	 */
 	private fun assertClose(expected: FloatArray, actual: FloatArray, tolerance: Float, message: String) {
 		assertEquals(expected.size, actual.size, message)
@@ -355,7 +355,7 @@ class ChildRehomeTest {
 	/**
 	 * Moves every child under [parentId] with conversion, asserting nothing was left behind.
 	 *
-	 * @param PuppetModel model The rig.
+	 * @param PuppetModel model    The rig.
 	 * @param DeformerId? parentId The new parent, or null for the root.
 	 * @return PuppetModel The rig with the children re-parented and kept in place.
 	 */

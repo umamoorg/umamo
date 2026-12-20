@@ -26,8 +26,8 @@ interface SessionRequests {
 	/**
 	 * Requests a geometry-dependent snap (see [snapRequests]).
 	 *
-	 * @param SnapKind kind The snap to perform.
-	 * @param String? areaId The executing overlay's area, resolved at command dispatch; null no-ops.
+	 * @param SnapKind kind   The snap to perform.
+	 * @param String?  areaId The executing overlay's area, resolved at command dispatch; null no-ops.
 	 */
 	fun requestSnap(kind: SnapKind, areaId: String?)
 
@@ -42,8 +42,8 @@ interface SessionRequests {
 	/**
 	 * Requests a To Shape (see [toShapeRequests]).
 	 *
-	 * @param TargetShape shape The surface to wrap the selected points onto.
-	 * @param String? areaId The executing overlay's area, resolved at command dispatch; null no-ops.
+	 * @param TargetShape shape  The surface to wrap the selected points onto.
+	 * @param String?     areaId The executing overlay's area, resolved at command dispatch; null no-ops.
 	 */
 	fun requestToShape(shape: TargetShape, areaId: String?)
 
@@ -60,7 +60,7 @@ interface SessionRequests {
 	 * Requests a Select Linked (see [selectLinkedRequests]).
 	 *
 	 * @param Boolean fromSelection True to flood from the whole selection (Ctrl+L), false from the cursor (L).
-	 * @param String? areaId The executing overlay's area, resolved at command dispatch; null no-ops.
+	 * @param String? areaId        The executing overlay's area, resolved at command dispatch; null no-ops.
 	 */
 	fun requestSelectLinked(fromSelection: Boolean, areaId: String?)
 

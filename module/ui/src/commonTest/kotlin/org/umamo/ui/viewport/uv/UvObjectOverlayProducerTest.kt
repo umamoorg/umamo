@@ -172,12 +172,12 @@ class UvObjectOverlayProducerTest {
 	/**
 	 * One fresh derive over the rig's page.
 	 *
-	 * @param PuppetModel model The model.
-	 * @param Selection selection The object selection.
-	 * @param UvPlacementScene placement The placement scene.
-	 * @param PuppetAtlas committedAtlas The committed atlas.
-	 * @param Map<DrawableId, Float> frontRank The front rank.
-	 * @param List<GizmoMeshGeometry> geometries The shown geometry.
+	 * @param PuppetModel             model          The model.
+	 * @param Selection               selection      The object selection.
+	 * @param UvPlacementScene        placement      The placement scene.
+	 * @param PuppetAtlas             committedAtlas The committed atlas.
+	 * @param Map<DrawableId, Float>  frontRank      The front rank.
+	 * @param List<GizmoMeshGeometry> geometries     The shown geometry.
 	 * @return UvObjectScene The scene.
 	 */
 	private fun produce(
@@ -193,10 +193,10 @@ class UvObjectOverlayProducerTest {
 	/**
 	 * A scene over the rig's page (or [content]) showing the given geometry.
 	 *
-	 * @param PuppetModel model The model.
+	 * @param PuppetModel             model      The model.
 	 * @param List<GizmoMeshGeometry> geometries The shown geometry.
-	 * @param UvSceneContent content The surface.
-	 * @param Map<DrawableId, Float> frontRank The front rank.
+	 * @param UvSceneContent          content    The surface.
+	 * @param Map<DrawableId, Float>  frontRank  The front rank.
 	 * @return UvShownScene The scene.
 	 */
 	private fun sceneOf(

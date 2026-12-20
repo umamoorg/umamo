@@ -26,7 +26,7 @@ internal sealed interface LatticeLanding {
 	 * Edit mode: the model with every shaped warp's forms reshaped and its children kept in place.
 	 *
 	 * @property List<DeformerId> deformerIds The reshaped warps.
-	 * @property LatticeReshape reshape The reshaped model and the children it could not keep in place.
+	 * @property LatticeReshape   reshape     The reshaped model and the children it could not keep in place.
 	 */
 	class Reshape(
 		override val deformerIds: List<DeformerId>,
@@ -50,8 +50,8 @@ internal sealed interface LatticeLanding {
  * Commits [landing] as one undo step labeled by [kind]: a rest reshape (with the children it moved reported), or
  * pending lattices at the pose.
  *
- * @param LatticeLanding landing The landing.
- * @param ElementEditKind kind What the edit did to the points.
+ * @param LatticeLanding  landing The landing.
+ * @param ElementEditKind kind    What the edit did to the points.
  * @return Boolean True when a step was recorded; a landing that changes nothing records none, and so has no step for
  *   the operation strip to amend.
  */
@@ -77,8 +77,8 @@ internal fun EditorSession.commitLatticeLanding(
  * Lands an operation strip adjustment of a lattice edit over its own step: the rest reshape replaces the step's model
  * (with the children it moved reported), the pending lattices replace the ones the step added.
  *
- * @param AdjustableOperation record The record the rerun was given.
- * @param LatticeLanding landing The recomputed landing.
+ * @param AdjustableOperation record  The record the rerun was given.
+ * @param LatticeLanding      landing The recomputed landing.
  * @return Boolean True when the step was replaced.
  */
 internal fun EditorSession.amendLatticeLanding(

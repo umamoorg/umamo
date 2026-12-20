@@ -17,7 +17,7 @@ import org.umamo.runtime.model.ParameterId
  * that tried to would have to duplicate that projection to answer.
  *
  * @property ParameterId parameterId The parameter whose section the key sits in.
- * @property String rowKey The owning row's stable key.
- * @property Int keyIndex The key's ordinal on that row's track.
+ * @property String      rowKey      The owning row's stable key.
+ * @property Int         keyIndex    The key's ordinal on that row's track.
  */
 data class TrackKeyRef(val parameterId: ParameterId, val rowKey: String, val keyIndex: Int)

@@ -196,9 +196,9 @@ class QuadMeshTest {
 	/**
 	 * An alpha channel answered by a function.
 	 *
-	 * @param Int                width   The width.
-	 * @param Int                height  The height.
-	 * @param (Int, Int) -> Int  alphaOf The alpha of pixel (column, row).
+	 * @param Int               width   The width.
+	 * @param Int               height  The height.
+	 * @param (Int, Int) -> Int alphaOf The alpha of pixel (column, row).
 	 * @return AlphaChannel The channel.
 	 */
 	private fun channelOf(width: Int, height: Int, alphaOf: (Int, Int) -> Int): AlphaChannel =

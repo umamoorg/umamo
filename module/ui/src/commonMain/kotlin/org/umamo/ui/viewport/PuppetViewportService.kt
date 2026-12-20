@@ -40,7 +40,7 @@ typealias PuppetViewportServiceFactory = (PuppetModel, PuppetTextures, LiveParam
  * it, and the mesh overlay is drawn into the pixels themselves.  Bundling both in one immutable value keeps
  * the publish atomic, so the bitmap and its camera can never tear apart across the frame flow.
  *
- * @property ImageBitmap bitmap The area's rendered pixels (already downscaled to the area size).
+ * @property ImageBitmap    bitmap The area's rendered pixels (already downscaled to the area size).
  * @property ViewportCamera camera The camera the pixels were rendered with.
  */
 data class RenderedFrame(val bitmap: ImageBitmap, val camera: ViewportCamera)
@@ -66,9 +66,9 @@ sealed interface UvSceneContent {
 	/**
 	 * One of the document's packed atlas pages.
 	 *
-	 * @property Int? pageIndex The page to draw, or null for none (grid only).
-	 * @property DirectMeshOverlay? overlay The mesh overlay drawn over it, or null for none.
-	 * @property PlacementPreview? placement The placement drag's preview drawn between the page and the
+	 * @property Int?               pageIndex The page to draw, or null for none (grid only).
+	 * @property DirectMeshOverlay? overlay   The mesh overlay drawn over it, or null for none.
+	 * @property PlacementPreview?  placement The placement drag's preview drawn between the page and the
 	 *   overlay, or null for none.
 	 */
 	data class AtlasPage(
@@ -256,35 +256,35 @@ interface PuppetViewportService {
 	 * Reports [areaId]'s current size in pixels; the engine re-renders at the new size.
 	 *
 	 * @param String areaId The resized area.
-	 * @param Int width The new width in pixels.
-	 * @param Int height The new height in pixels.
+	 * @param Int    width  The new width in pixels.
+	 * @param Int    height The new height in pixels.
 	 */
 	fun resize(areaId: String, width: Int, height: Int)
 
 	/**
 	 * Pans [areaId]'s camera by a pointer delta in viewport pixels.
 	 *
-	 * @param String areaId The panned area.
-	 * @param Float deltaXpx The horizontal delta in pixels.
-	 * @param Float deltaYpx The vertical delta in pixels.
+	 * @param String areaId   The panned area.
+	 * @param Float  deltaXpx The horizontal delta in pixels.
+	 * @param Float  deltaYpx The vertical delta in pixels.
 	 */
 	fun pan(areaId: String, deltaXpx: Float, deltaYpx: Float)
 
 	/**
 	 * Zooms [areaId] one step toward/away from the cursor position (the wheel gesture).
 	 *
-	 * @param String areaId The zoomed area.
-	 * @param Boolean zoomIn True to zoom in, false to zoom out.
-	 * @param Boolean coarse True for the coarse (Shift) step.
-	 * @param Float cursorXpx The cursor x in viewport pixels (the zoom anchor).
-	 * @param Float cursorYpx The cursor y in viewport pixels (the zoom anchor).
+	 * @param String  areaId    The zoomed area.
+	 * @param Boolean zoomIn    True to zoom in, false to zoom out.
+	 * @param Boolean coarse    True for the coarse (Shift) step.
+	 * @param Float   cursorXpx The cursor x in viewport pixels (the zoom anchor).
+	 * @param Float   cursorYpx The cursor y in viewport pixels (the zoom anchor).
 	 */
 	fun zoomAtCursor(areaId: String, zoomIn: Boolean, coarse: Boolean, cursorXpx: Float, cursorYpx: Float)
 
 	/**
 	 * Zooms [areaId] one step about its center (the keyboard/menu gesture).
 	 *
-	 * @param String areaId The zoomed area.
+	 * @param String  areaId The zoomed area.
 	 * @param Boolean zoomIn True to zoom in, false to zoom out.
 	 * @param Boolean coarse True for the coarse (Shift) step.
 	 */
@@ -294,11 +294,11 @@ interface PuppetViewportService {
 	 * Frames a screen-pixel rectangle in [areaId], filling the viewport with the dragged box (the Zoom
 	 * Region / Shift+B gesture).  Mode-agnostic - the camera does not distinguish Object from Edit mode.
 	 *
-	 * @param String areaId The zoomed area.
-	 * @param Float leftPx One horizontal box edge in viewport pixels.
-	 * @param Float topPx One vertical box edge in viewport pixels.
-	 * @param Float rightPx The other horizontal box edge in viewport pixels.
-	 * @param Float bottomPx The other vertical box edge in viewport pixels.
+	 * @param String areaId   The zoomed area.
+	 * @param Float  leftPx   One horizontal box edge in viewport pixels.
+	 * @param Float  topPx    One vertical box edge in viewport pixels.
+	 * @param Float  rightPx  The other horizontal box edge in viewport pixels.
+	 * @param Float  bottomPx The other vertical box edge in viewport pixels.
 	 */
 	fun zoomToRegion(areaId: String, leftPx: Float, topPx: Float, rightPx: Float, bottomPx: Float)
 
@@ -322,10 +322,10 @@ interface PuppetViewportService {
 	 * caller computes the selection's world bounds; this only frames them).
 	 *
 	 * @param String areaId The area to frame in.
-	 * @param Float minX The rectangle's minimum world x.
-	 * @param Float minZ The rectangle's minimum world z (up).
-	 * @param Float maxX The rectangle's maximum world x.
-	 * @param Float maxZ The rectangle's maximum world z (up).
+	 * @param Float  minX   The rectangle's minimum world x.
+	 * @param Float  minZ   The rectangle's minimum world z (up).
+	 * @param Float  maxX   The rectangle's maximum world x.
+	 * @param Float  maxZ   The rectangle's maximum world z (up).
 	 */
 	fun fitWorldRect(areaId: String, minX: Float, minZ: Float, maxX: Float, maxZ: Float)
 
@@ -399,9 +399,9 @@ interface PuppetViewportService {
 	/**
 	 * Sets the color selected drawables are tinted toward (0..1 sRGB components, from settings).
 	 *
-	 * @param Float red The red component.
+	 * @param Float red   The red component.
 	 * @param Float green The green component.
-	 * @param Float blue The blue component.
+	 * @param Float blue  The blue component.
 	 */
 	fun setSelectionHighlightColor(red: Float, green: Float, blue: Float)
 
@@ -409,9 +409,9 @@ interface PuppetViewportService {
 	 * Sets the color the active drawable is tinted toward (0..1 sRGB components, from settings), distinct
 	 * from the shared selection highlight so the active target of a multi-selection reads apart.
 	 *
-	 * @param Float red The red component.
+	 * @param Float red   The red component.
 	 * @param Float green The green component.
-	 * @param Float blue The blue component.
+	 * @param Float blue  The blue component.
 	 */
 	fun setActiveSelectionHighlightColor(red: Float, green: Float, blue: Float)
 
@@ -450,7 +450,7 @@ interface PuppetViewportService {
 	 * never saved, and carried over every later [setAreaOverlays] of the area until it is set again.  A no-op for an
 	 * unregistered area.
 	 *
-	 * @param String areaId The area the pointer is in.
+	 * @param String      areaId     The area the pointer is in.
 	 * @param DeformerId? deformerId The hovered deformer, or null for none.
 	 */
 	fun setDeformerHover(areaId: String, deformerId: DeformerId?)
@@ -503,11 +503,11 @@ interface PuppetViewportService {
 	 * first, and a tie to the deformer later in the model.  Only what the area draws can be hit: nothing while it
 	 * hides its overlays, and the idle ones of a kind only while it shows every deformer of that kind.
 	 *
-	 * @param String areaId The clicked area.
-	 * @param Float cursorXpx The cursor x in viewport pixels.
-	 * @param Float cursorYpx The cursor y in viewport pixels.
-	 * @param Float pointRadiusPx How near a dotted point must be, in viewport pixels.
-	 * @param Float lineRadiusPx How near a line must be, in viewport pixels.
+	 * @param String areaId        The clicked area.
+	 * @param Float  cursorXpx     The cursor x in viewport pixels.
+	 * @param Float  cursorYpx     The cursor y in viewport pixels.
+	 * @param Float  pointRadiusPx How near a dotted point must be, in viewport pixels.
+	 * @param Float  lineRadiusPx  How near a line must be, in viewport pixels.
 	 * @return List<DeformerId> The hit deformers, best first.
 	 */
 	fun deformerPicksAt(areaId: String, cursorXpx: Float, cursorYpx: Float, pointRadiusPx: Float, lineRadiusPx: Float): List<DeformerId>
@@ -534,9 +534,9 @@ interface PuppetViewportService {
 	/**
 	 * Hit-tests the front-most opaque drawable under the cursor, or null on empty canvas.
 	 *
-	 * @param String areaId The clicked area.
-	 * @param Float cursorXpx The cursor x in viewport pixels.
-	 * @param Float cursorYpx The cursor y in viewport pixels.
+	 * @param String areaId    The clicked area.
+	 * @param Float  cursorXpx The cursor x in viewport pixels.
+	 * @param Float  cursorYpx The cursor y in viewport pixels.
 	 * @return DrawableId? The hit drawable, or null.
 	 */
 	fun pickAt(areaId: String, cursorXpx: Float, cursorYpx: Float): DrawableId?
@@ -544,9 +544,9 @@ interface PuppetViewportService {
 	/**
 	 * Hit-tests every opaque drawable under the cursor, front-to-back (the overlap picker's rows).
 	 *
-	 * @param String areaId The clicked area.
-	 * @param Float cursorXpx The cursor x in viewport pixels.
-	 * @param Float cursorYpx The cursor y in viewport pixels.
+	 * @param String areaId    The clicked area.
+	 * @param Float  cursorXpx The cursor x in viewport pixels.
+	 * @param Float  cursorYpx The cursor y in viewport pixels.
 	 * @return List<PickCandidate> The candidates, front-to-back.
 	 */
 	fun pickAllAt(areaId: String, cursorXpx: Float, cursorYpx: Float): List<PickCandidate>

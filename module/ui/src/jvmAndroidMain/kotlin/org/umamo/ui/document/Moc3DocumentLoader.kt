@@ -90,8 +90,8 @@ class Moc3Document(
  * Desktop-first: sibling discovery needs a real directory, so an Android SAF `content://` handle
  * (which has no resolvable parent) fails cleanly as MissingManifest until a folder-picker flow exists.
  *
- * @param PlatformFile file         The picked or reconstructed `.moc3` handle.
- * @param ByteArray    mocBytes     The moc's already-read contents.
+ * @param PlatformFile file     The picked or reconstructed `.moc3` handle.
+ * @param ByteArray    mocBytes The moc's already-read contents.
  * @return DocumentLoad The loaded document, or the failure reason.
  */
 suspend fun loadMoc3Document(file: PlatformFile, mocBytes: ByteArray): DocumentLoad =

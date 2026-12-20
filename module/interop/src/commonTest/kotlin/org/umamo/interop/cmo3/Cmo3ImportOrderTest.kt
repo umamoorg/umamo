@@ -39,7 +39,7 @@ class Cmo3ImportOrderTest {
 	 * An art mesh named [name], or with no id at all.
 	 *
 	 * @param String? name The id string, or null for a source that carries no id.
-	 * @param String uuid The guid's uuid.
+	 * @param String  uuid The guid's uuid.
 	 * @return CArtMeshSource The source.
 	 */
 	private fun mesh(name: String?, uuid: String = "uuid-$name"): CArtMeshSource =
@@ -51,8 +51,8 @@ class Cmo3ImportOrderTest {
 	/**
 	 * A part named [name] whose panel lists [children] in order.
 	 *
-	 * @param String? name The id string, or null for a source that carries no id.
-	 * @param Any children The child sources, parts or art meshes, top of the panel first.
+	 * @param String? name     The id string, or null for a source that carries no id.
+	 * @param Any     children The child sources, parts or art meshes, top of the panel first.
 	 * @return CPartSource The source.
 	 */
 	private fun part(name: String?, vararg children: Any): CPartSource =
@@ -72,7 +72,7 @@ class Cmo3ImportOrderTest {
 	/**
 	 * A parameter named [name], optionally the head of a combined pair.
 	 *
-	 * @param String? name The id string, or null for a source that carries no id.
+	 * @param String? name     The id string, or null for a source that carries no id.
 	 * @param Boolean combined Whether the source is flagged as a combined pair's first member.
 	 * @return CParameterSource The source.
 	 */

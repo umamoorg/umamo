@@ -32,15 +32,15 @@ private const val TRIANGLE_CORNERS = 3
  * [shapes]' order - in the model's order, the child drawn over its parent.  A line takes a narrower band than a
  * point so the art between a dense lattice's lines stays clickable.
  *
- * @param Map<DeformerId, DeformerShape> shapes The drawn shapes that can be picked, in the model's deformer
+ * @param Map<DeformerId, DeformerShape> shapes         The drawn shapes that can be picked, in the model's deformer
  *   order ([org.umamo.render.puppet.deformerShapesDrawnIn]).
- * @param Float pointerX The pointer x in screen pixels.
- * @param Float pointerY The pointer y in screen pixels.
- * @param Float pointRadiusPx How near a dotted point must be, in screen pixels.
- * @param Float lineRadiusPx How near a line must be, in screen pixels.
- * @param ViewportCamera camera The projecting camera.
- * @param Int viewportWidth The viewport width in pixels.
- * @param Int viewportHeight The viewport height in pixels.
+ * @param Float                          pointerX       The pointer x in screen pixels.
+ * @param Float                          pointerY       The pointer y in screen pixels.
+ * @param Float                          pointRadiusPx  How near a dotted point must be, in screen pixels.
+ * @param Float                          lineRadiusPx   How near a line must be, in screen pixels.
+ * @param ViewportCamera                 camera         The projecting camera.
+ * @param Int                            viewportWidth  The viewport width in pixels.
+ * @param Int                            viewportHeight The viewport height in pixels.
  * @return List<DeformerId> The hit deformers, best first; empty when none is near.
  */
 fun deformerHitsAt(
@@ -95,10 +95,10 @@ fun deformerCenters(points: Map<DeformerId, DeformerPoints>): Map<DeformerId, Fl
  * One deformer under the pointer, with what ranks it.
  *
  * @property DeformerId deformerId The deformer.
- * @property Int tier [POINT_TIER], [EDGE_TIER], or [FILL_TIER].
- * @property Float distancePx The pointer's distance to the nearest hit point or line, in screen pixels; zero inside
+ * @property Int        tier [POINT_TIER], [EDGE_TIER], or [FILL_TIER].
+ * @property Float      distancePx The pointer's distance to the nearest hit point or line, in screen pixels; zero inside
  *   a fill.
- * @property Int modelIndex The deformer's place in the model's order, the tie-break.
+ * @property Int        modelIndex The deformer's place in the model's order, the tie-break.
  */
 private class DeformerHit(
 	val deformerId: DeformerId,

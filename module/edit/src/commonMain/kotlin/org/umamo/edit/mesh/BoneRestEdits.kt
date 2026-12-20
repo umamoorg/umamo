@@ -16,9 +16,9 @@ import org.umamo.runtime.model.PuppetModel
  * place: the edit stands, Ctrl+Z undoes it, and the notice says how many children's art moved.  An edit that changed
  * nothing records nothing and reports nothing.
  *
- * @param DeformerChange.ReshapeBone change The edit descriptor.
- * @param PuppetModel edited The model with the bones' rests edited and their children kept in place.
- * @param Int unconvertedCount How many direct children the edit could not keep in place.
+ * @param DeformerChange.ReshapeBone change           The edit descriptor.
+ * @param PuppetModel                edited           The model with the bones' rests edited and their children kept in place.
+ * @param Int                        unconvertedCount How many direct children the edit could not keep in place.
  */
 fun EditorSession.commitBoneRest(change: DeformerChange.ReshapeBone, edited: PuppetModel, unconvertedCount: Int) {
 	val before = model.value

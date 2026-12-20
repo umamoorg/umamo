@@ -267,10 +267,10 @@ class KeyformGeometryEditsTest {
 	 * This suite's model with ParamAngleX over [min]..[max], the drawable keyed at [drawableKeys] and the warp
 	 * at [warpKeys].
 	 *
-	 * @param Float min The parameter's minimum.
-	 * @param Float max The parameter's maximum.
+	 * @param Float      min          The parameter's minimum.
+	 * @param Float      max          The parameter's maximum.
 	 * @param FloatArray drawableKeys The drawable's three keys.
-	 * @param FloatArray warpKeys The warp's three keys.
+	 * @param FloatArray warpKeys     The warp's three keys.
 	 * @return Pair The model and its parameter.
 	 */
 	private fun rangedModel(min: Float, max: Float, drawableKeys: FloatArray, warpKeys: FloatArray): Pair<PuppetModel, Parameter> {

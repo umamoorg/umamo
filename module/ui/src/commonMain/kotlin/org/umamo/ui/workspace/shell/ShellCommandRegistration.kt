@@ -269,8 +269,8 @@ internal fun RegisterShellCommands(
 /**
  * Ends an armed relation pick whenever a command runs, for as long as the shell is composed.
  *
- * @param CommandRegistry commandRegistry The registry whose dispatches end the pick.
- * @param RelationPickController relationPick The shell's relation-pick slot.
+ * @param CommandRegistry        commandRegistry The registry whose dispatches end the pick.
+ * @param RelationPickController relationPick    The shell's relation-pick slot.
  */
 @Composable
 internal fun EndRelationPickOnCommand(commandRegistry: CommandRegistry, relationPick: RelationPickController) {
@@ -286,7 +286,7 @@ internal fun EndRelationPickOnCommand(commandRegistry: CommandRegistry, relation
  * document as it was before that edit.
  *
  * @param CommandRegistry commandRegistry The registry whose dispatches end the edit.
- * @param EditorSession? session The open document's session, or null.
+ * @param EditorSession?  session         The open document's session, or null.
  * @return Function The cleanup that stops it.
  */
 internal fun endAwaitedMoveOnCommand(commandRegistry: CommandRegistry, session: EditorSession?): () -> Unit =
@@ -301,7 +301,7 @@ internal fun endAwaitedMoveOnCommand(commandRegistry: CommandRegistry, session: 
  * Keeps [endAwaitedMoveOnCommand] in force for as long as the shell is composed over [session].
  *
  * @param CommandRegistry commandRegistry The registry whose dispatches end the edit.
- * @param EditorSession? session The open document's session, or null.
+ * @param EditorSession?  session         The open document's session, or null.
  */
 @Composable
 internal fun EndAwaitedMoveOnCommand(commandRegistry: CommandRegistry, session: EditorSession?) {

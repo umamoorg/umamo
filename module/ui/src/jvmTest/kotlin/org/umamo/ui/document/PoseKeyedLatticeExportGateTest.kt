@@ -134,9 +134,9 @@ class PoseKeyedLatticeExportGateTest {
 	 * finished Pose-mode Grab does.
 	 *
 	 * @param EditorSession session The session, in Pose mode.
-	 * @param DeformerId warpId The warp.
-	 * @param FloatArray target Its points in world space, the moved ones at their targets.
-	 * @param Set<Int> moved The moved points.
+	 * @param DeformerId    warpId  The warp.
+	 * @param FloatArray    target  Its points in world space, the moved ones at their targets.
+	 * @param Set<Int>      moved   The moved points.
 	 */
 	private fun shape(
 		session: EditorSession,
@@ -153,12 +153,12 @@ class PoseKeyedLatticeExportGateTest {
 	/**
 	 * Asserts [reopened] draws each warp in [warpIds] and the art in [artIds] where [after] does at every pose in [poses].
 	 *
-	 * @param PuppetModel after The session's model.
-	 * @param PuppetModel reopened The reopened model.
-	 * @param List<DeformerId> warpIds The keyed warps.
-	 * @param List<DrawableId> artIds The art under them.
-	 * @param List<Map<ParameterId, Float>> poses The poses to compare at.
-	 * @param String format What was reopened.
+	 * @param PuppetModel                   after    The session's model.
+	 * @param PuppetModel                   reopened The reopened model.
+	 * @param List<DeformerId>              warpIds  The keyed warps.
+	 * @param List<DrawableId>              artIds   The art under them.
+	 * @param List<Map<ParameterId, Float>> poses    The poses to compare at.
+	 * @param String                        format   What was reopened.
 	 */
 	private fun assertSameRig(
 		after: PuppetModel,
@@ -193,8 +193,8 @@ class PoseKeyedLatticeExportGateTest {
 	/**
 	 * The meshed drawables under [warpId] through warps alone: its own, and those of every warp nested in it.
 	 *
-	 * @param PuppetModel model The model.
-	 * @param DeformerId warpId The warp.
+	 * @param PuppetModel model  The model.
+	 * @param DeformerId  warpId The warp.
 	 * @return List<DrawableId> The drawables.
 	 */
 	private fun artUnderWarps(
@@ -215,9 +215,9 @@ class PoseKeyedLatticeExportGateTest {
 	 * [world] with each point in [moved] shifted by [dx], [dz].
 	 *
 	 * @param FloatArray world The points.
-	 * @param Set<Int> moved The points to shift.
-	 * @param Float dx The x shift.
-	 * @param Float dz The z shift.
+	 * @param Set<Int>   moved The points to shift.
+	 * @param Float      dx    The x shift.
+	 * @param Float      dz    The z shift.
 	 * @return FloatArray The shifted points (a new array).
 	 */
 	private fun shifted(
@@ -237,7 +237,7 @@ class PoseKeyedLatticeExportGateTest {
 	/**
 	 * The largest per-component difference between two lists of position arrays.
 	 *
-	 * @param List<FloatArray> first One list.
+	 * @param List<FloatArray> first  One list.
 	 * @param List<FloatArray> second The other, in the same order.
 	 * @return Float The largest difference.
 	 */

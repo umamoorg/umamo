@@ -69,7 +69,7 @@ internal fun runDiff(arguments: List<String>): Int {
  * Prints one entity category's diffs: `+ id` created, `- id` deleted, `~ id [FIELDS]` changed.
  *
  * @param String label The category heading.
- * @param List diffs   The category's entries (skipped entirely when empty).
+ * @param List   diffs The category's entries (skipped entirely when empty).
  */
 private fun <TId, TField : Comparable<TField>> printCategory(label: String, diffs: List<EntityDiff<TId, TField>>) {
 	if (diffs.isEmpty()) {

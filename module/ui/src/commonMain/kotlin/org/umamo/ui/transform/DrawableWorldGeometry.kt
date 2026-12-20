@@ -34,16 +34,16 @@ import org.umamo.runtime.model.PuppetModel
  * The arrays are snapshots, not live views: a gesture captures once at the start and transforms the
  * captured [world] every frame, so an in-flight preview never compounds on its own output.
  *
- * @property DrawableId drawableId The captured drawable.
- * @property ParentSpaceMapping mapping The local<->world mapping for the deformer chain at this pose.
- * @property FloatArray canvas The canvas editable mesh (DrawableMesh.positions).
- * @property FloatArray local The keyform-space base the deltas are measured from (DrawableMesh.localPositions);
+ * @property DrawableId         drawableId The captured drawable.
+ * @property ParentSpaceMapping mapping    The local<->world mapping for the deformer chain at this pose.
+ * @property FloatArray         canvas     The canvas editable mesh (DrawableMesh.positions).
+ * @property FloatArray         local      The keyform-space base the deltas are measured from (DrawableMesh.localPositions);
  *   the same instance as [canvas] when the mesh shares one array.
- * @property FloatArray displayed The posed LOCAL shape - [local] plus the keyform blend; equals [local] for a
+ * @property FloatArray         displayed  The posed LOCAL shape - [local] plus the keyform blend; equals [local] for a
  *   drawable with no keyform grid.
- * @property FloatArray world What the viewport shows: [displayed] projected through the deformer chain, and for a
+ * @property FloatArray         world      What the viewport shows: [displayed] projected through the deformer chain, and for a
  *   skinned drawable that blended with its influences' shares by weight.
- * @property SkinWorldGeometry? skin A skinned drawable's shares, or null for a drawable with no skin.
+ * @property SkinWorldGeometry? skin       A skinned drawable's shares, or null for a drawable with no skin.
  */
 internal class DrawableWorldGeometry(
 	val drawableId: DrawableId,
@@ -62,7 +62,7 @@ internal class DrawableWorldGeometry(
 	 * is why callers gate on isPoseNeutral.
 	 *
 	 * @param FloatArray transformedWorld The reshaped world positions.
-	 * @param Set<Int> indices The vertices the transform touched (the whole mesh for an object transform).
+	 * @param Set<Int>   indices          The vertices the transform touched (the whole mesh for an object transform).
 	 * @return MeshRestPositions The new canvas mesh and base (fresh arrays) and, under a skin, where each
 	 *   influence's members now rest.
 	 */
@@ -115,8 +115,8 @@ internal class DrawableWorldGeometry(
  * A skinned drawable's shares in its capture: where its parent alone would put each vertex, and each influence's
  * members.
  *
- * @property FloatArray parentWorld The drawable's posed local shape through its parent's chain, interleaved x, z.
- * @property List<InfluenceWorldGeometry> influences The skin's influences, in its order.
+ * @property FloatArray                   parentWorld The drawable's posed local shape through its parent's chain, interleaved x, z.
+ * @property List<InfluenceWorldGeometry> influences  The skin's influences, in its order.
  */
 internal class SkinWorldGeometry(
 	val parentWorld: FloatArray,
@@ -127,13 +127,13 @@ internal class SkinWorldGeometry(
  * One influence of a skinned drawable in its capture: its members in the influence's deformer's space, and where
  * that deformer alone would put them.
  *
- * @property ParentSpaceMapping? mapping The local<->world mapping of the influence's deformer at the pose, or null
+ * @property ParentSpaceMapping? mapping   The local<->world mapping of the influence's deformer at the pose, or null
  *   when the pose hides it, which only an influence with no members survives.
- * @property IntArray vertices The member vertices, as indices into the drawable's mesh.
- * @property FloatArray rest The members' stored rest positions (SkinInfluence.restPositions).
- * @property FloatArray displayed The members' posed positions in the deformer's space: [rest] plus the blend of
+ * @property IntArray            vertices  The member vertices, as indices into the drawable's mesh.
+ * @property FloatArray          rest      The members' stored rest positions (SkinInfluence.restPositions).
+ * @property FloatArray          displayed The members' posed positions in the deformer's space: [rest] plus the blend of
  *   their keyed offsets.
- * @property FloatArray world [displayed] through the deformer's chain, interleaved x, z in member order.
+ * @property FloatArray          world [displayed] through the deformer's chain, interleaved x, z in member order.
  */
 internal class InfluenceWorldGeometry(
 	val mapping: ParentSpaceMapping?,
@@ -148,8 +148,8 @@ internal class InfluenceWorldGeometry(
 	 * position.
 	 *
 	 * @param FloatArray transformedWorld The drawable's reshaped world positions.
-	 * @param FloatArray capturedWorld The drawable's world positions as captured.
-	 * @param Set<Int> indices The vertices the transform touched.
+	 * @param FloatArray capturedWorld    The drawable's world positions as captured.
+	 * @param Set<Int>   indices          The vertices the transform touched.
 	 * @return FloatArray The members' new rest positions, or [rest] itself when none of them moved.
 	 */
 	fun restMovedWith(transformedWorld: FloatArray, capturedWorld: FloatArray, indices: Set<Int>): FloatArray {
@@ -186,10 +186,10 @@ internal class InfluenceWorldGeometry(
  * gesture over the others - and should sweep through [captureDrawableWorlds], since this builds a resolver, and
  * so bakes the drawable's deformer chain, per call.
  *
- * @param PuppetModel model The document model.
- * @param Pose pose The parameter values to capture at.
- * @param DrawableId drawableId The drawable to capture.
- * @param DeformerFormOverrides forms Forms standing in for deformers' grid blends at the pose; empty for none.
+ * @param PuppetModel           model      The document model.
+ * @param Pose                  pose       The parameter values to capture at.
+ * @param DrawableId            drawableId The drawable to capture.
+ * @param DeformerFormOverrides forms      Forms standing in for deformers' grid blends at the pose; empty for none.
  * @return DrawableWorldGeometry? The capture, or null when the drawable has no mesh, no mapping, or, under a skin,
  *   no world positions at the pose.
  */
@@ -205,10 +205,10 @@ internal fun captureDrawableWorld(
  * deformer worlds over them bake once for the batch rather than once per drawable as a loop over
  * [captureDrawableWorld] would.  Each capture is [captureDrawableWorld]'s answer for that drawable.
  *
- * @param PuppetModel model The document model.
- * @param Pose pose The parameter values to capture at.
- * @param Iterable<DrawableId> drawableIds The drawables to capture.
- * @param DeformerFormOverrides forms Forms standing in for deformers' grid blends at the pose; empty for none.
+ * @param PuppetModel           model       The document model.
+ * @param Pose                  pose        The parameter values to capture at.
+ * @param Iterable<DrawableId>  drawableIds The drawables to capture.
+ * @param DeformerFormOverrides forms       Forms standing in for deformers' grid blends at the pose; empty for none.
  * @return List<DrawableWorldGeometry> The captures in request order, without the drawables that have
  *   no mesh, no mapping, or, under a skin, no world positions at the pose.
  */
@@ -229,8 +229,8 @@ internal fun captureDrawableWorlds(
  * shape (the base itself when the pose leaves the grid), and that shape through the chain; under a skin, also each
  * influence's members and the blended world the viewport draws.
  *
- * @param DrawableSpaceResolver resolver The (model, pose) the capture reads.
- * @param DrawableId drawableId The drawable to capture.
+ * @param DrawableSpaceResolver resolver   The (model, pose) the capture reads.
+ * @param DrawableId            drawableId The drawable to capture.
  * @return DrawableWorldGeometry? The capture, or null when the drawable has no mesh, no mapping, or, under a skin,
  *   no world positions at the pose.
  */
@@ -259,10 +259,10 @@ private fun captureThrough(resolver: DrawableSpaceResolver, drawableId: Drawable
  * [points] with each vertex of [indices] moved as far as it moved from [before] to [after]: how one share of a
  * skinned vertex follows the vertex.
  *
- * @param FloatArray points The share's world positions, interleaved, one per vertex.
- * @param FloatArray after The vertices' world positions after the move.
- * @param FloatArray before The vertices' world positions before it.
- * @param Set<Int> indices The vertices that moved.
+ * @param FloatArray points  The share's world positions, interleaved, one per vertex.
+ * @param FloatArray after   The vertices' world positions after the move.
+ * @param FloatArray before  The vertices' world positions before it.
+ * @param Set<Int>   indices The vertices that moved.
  * @return FloatArray The share's moved positions (a fresh array).
  */
 private fun movedAsFar(points: FloatArray, after: FloatArray, before: FloatArray, indices: Set<Int>): FloatArray {
@@ -289,8 +289,8 @@ private fun movedAsFar(points: FloatArray, after: FloatArray, before: FloatArray
  * touched, and blend-shape deltas (relative to the base) follow the edit.  For a grid-less drawable
  * `before` equals the base, so this degenerates to `newBase = after`.
  *
- * @param FloatArray base The base captured at gesture start.
- * @param FloatArray after The transformed displayed shape.
+ * @param FloatArray base   The base captured at gesture start.
+ * @param FloatArray after  The transformed displayed shape.
  * @param FloatArray before The displayed shape captured at gesture start.
  * @return FloatArray The new base (a fresh array).
  */

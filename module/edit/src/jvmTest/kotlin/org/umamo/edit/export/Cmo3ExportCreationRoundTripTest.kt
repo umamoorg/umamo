@@ -73,7 +73,7 @@ class Cmo3ExportCreationRoundTripTest {
 	 * // CMO3: CRotationDeformerSource field useBoneUi_testImpl.
 	 *
 	 * @param RoundTrip result The round trip.
-	 * @param String label What was created, for the failure message.
+	 * @param String    label  What was created, for the failure message.
 	 */
 	private fun assertEveryBoneHasTheBoneUiFlag(result: RoundTrip, label: String) {
 		val flagLines =
@@ -192,11 +192,11 @@ class Cmo3ExportCreationRoundTripTest {
 	/**
 	 * A bone as Add Bone bears it: one keyform and no parameter axes.
 	 *
-	 * @param String id The bone's id and name.
-	 * @param DeformerId? parent The deformer it is created under, or null for the root.
-	 * @param PartId? partId Its part.
-	 * @param Float originX The pivot's x in the parent's space.
-	 * @param Float originY The pivot's y in the parent's space.
+	 * @param String      id      The bone's id and name.
+	 * @param DeformerId? parent  The deformer it is created under, or null for the root.
+	 * @param PartId?     partId  Its part.
+	 * @param Float       originX The pivot's x in the parent's space.
+	 * @param Float       originY The pivot's y in the parent's space.
 	 * @return Deformer.Rotation The bone.
 	 */
 	private fun bornBone(id: String, parent: DeformerId?, partId: PartId?, originX: Float, originY: Float): Deformer.Rotation =

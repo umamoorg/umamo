@@ -13,10 +13,10 @@ import org.umamo.ui.viewport.gizmo.GizmoMeshGeometry
  * Object mode every vertex of the shown geometries (the selected drawables).  A one-texel floor keeps a
  * single-vertex frame from exploding the zoom to its clamp.
  *
- * @property PuppetViewportService service The render service holding this area's camera.
- * @property EditorSession session The session whose mode / mesh selection Frame Selected reads.
- * @property String areaId The UV editor area this controller drives.
- * @property Function geometries The display-space geometries Frame Selected frames, re-read on each
+ * @property PuppetViewportService service    The render service holding this area's camera.
+ * @property EditorSession         session    The session whose mode / mesh selection Frame Selected reads.
+ * @property String                areaId     The UV editor area this controller drives.
+ * @property Function              geometries The display-space geometries Frame Selected frames, re-read on each
  *   call; the host's supplier narrows Object mode to the selected islands.
  */
 internal class UvSpaceCamera(

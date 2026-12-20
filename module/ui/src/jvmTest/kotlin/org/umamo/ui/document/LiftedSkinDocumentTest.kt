@@ -152,7 +152,7 @@ class LiftedSkinDocumentTest {
 	 * The puppet with each skinned drawable's triangles in one fixed order, and no drawable of [created] sampling
 	 * through another.  A file draws a skinned mesh segment by segment and binds each drawable's art to the drawable.
 	 *
-	 * @param PuppetModel puppet The puppet.
+	 * @param PuppetModel     puppet  The puppet.
 	 * @param Set<DrawableId> created The drawables a session made.
 	 * @return PuppetModel The puppet as it compares with one read from a file.
 	 */
@@ -489,8 +489,8 @@ class LiftedSkinDocumentTest {
 		/**
 		 * The page a document draws a drawable from.
 		 *
-		 * @param Moc3Document of The document.
-		 * @param Drawable drawable The drawable.
+		 * @param Moc3Document of       The document.
+		 * @param Drawable     drawable The drawable.
 		 * @return Int? The page's index, or null when the document's page set does not know the drawable.
 		 */
 		fun pageOf(of: Moc3Document, drawable: Drawable): Int? = of.textures.atlasIndexByDrawableId[(drawable.textureSourceId ?: drawable.id).raw]
@@ -689,10 +689,10 @@ class LiftedSkinDocumentTest {
 		/**
 		 * One segment: a quad that rests in its bone's space and is twice as large on the canvas.
 		 *
-		 * @param DrawableId id The segment.
+		 * @param DrawableId id     The segment.
 		 * @param DeformerId boneId Its bone.
-		 * @param Float pivotX The bone's pivot on the canvas.
-		 * @param FloatArray drawn The quad where the default pose draws it.
+		 * @param Float      pivotX The bone's pivot on the canvas.
+		 * @param FloatArray drawn  The quad where the default pose draws it.
 		 * @return Drawable The segment.
 		 */
 		fun segment(id: DrawableId, boneId: DeformerId, pivotX: Float, drawn: FloatArray): Drawable =
@@ -715,8 +715,8 @@ class LiftedSkinDocumentTest {
 		/**
 		 * An unkeyed bone under no deformer.
 		 *
-		 * @param DeformerId id The bone.
-		 * @param Float pivotX Its pivot on the canvas.
+		 * @param DeformerId id     The bone.
+		 * @param Float      pivotX Its pivot on the canvas.
 		 * @return Deformer.Rotation The bone.
 		 */
 		fun rootBone(id: DeformerId, pivotX: Float): Deformer.Rotation =
@@ -802,10 +802,10 @@ class LiftedSkinDocumentTest {
 	/**
 	 * A quad on the 16 px canvas, sampling its own half of the page.
 	 *
-	 * @param DrawableId id The drawable.
+	 * @param DrawableId id     The drawable.
 	 * @param DeformerId parent Its bone.
-	 * @param Float left Its left edge on the canvas.
-	 * @param Float uLeft The left edge of the half of the page it samples.
+	 * @param Float      left   Its left edge on the canvas.
+	 * @param Float      uLeft  The left edge of the half of the page it samples.
 	 * @return Drawable The quad.
 	 */
 	private fun quad(id: DrawableId, parent: DeformerId, left: Float, uLeft: Float): Drawable =
@@ -822,7 +822,7 @@ class LiftedSkinDocumentTest {
 	/**
 	 * An unkeyed bone at the canvas's middle.
 	 *
-	 * @param DeformerId id The bone.
+	 * @param DeformerId  id     The bone.
 	 * @param DeformerId? parent The bone it hangs from.
 	 * @return Deformer.Rotation The bone.
 	 */

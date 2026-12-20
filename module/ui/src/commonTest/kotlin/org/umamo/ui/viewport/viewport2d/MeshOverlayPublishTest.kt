@@ -222,8 +222,8 @@ class MeshOverlayPublishTest {
 	/**
 	 * Starts the publish over [session] into a fresh stub, on the test's scheduler, and lets it settle.
 	 *
-	 * @param EditorSession session The session.
-	 * @param MutableStateFlow<Boolean> wanted Whether any area asks for the wireframe; none by default.
+	 * @param EditorSession             session The session.
+	 * @param MutableStateFlow<Boolean> wanted  Whether any area asks for the wireframe; none by default.
 	 * @return StubPuppetViewportService The stub recording the publishes.
 	 */
 	private fun TestScope.publishing(session: EditorSession, wanted: MutableStateFlow<Boolean> = MutableStateFlow(false)): StubPuppetViewportService {

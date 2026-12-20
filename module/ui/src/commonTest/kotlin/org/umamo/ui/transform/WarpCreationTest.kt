@@ -63,9 +63,9 @@ class WarpCreationTest {
 	/**
 	 * A one-cell warp over [corners], keyed on P at both ends with the same lattice, so it shows at every value of P.
 	 *
-	 * @param DeformerId id      The id.
-	 * @param DeformerId? parent The parent deformer.
-	 * @param FloatArray corners The four corners, row-major, u across.
+	 * @param DeformerId  id      The id.
+	 * @param DeformerId? parent  The parent deformer.
+	 * @param FloatArray  corners The four corners, row-major, u across.
 	 * @return Deformer.Warp The warp.
 	 */
 	private fun warp(id: DeformerId, parent: DeformerId?, corners: FloatArray): Deformer.Warp =
@@ -187,8 +187,8 @@ class WarpCreationTest {
 	/**
 	 * The world box of [shapes] grown by [marginPercent] of its larger side: its top-left and bottom-right corners.
 	 *
-	 * @param List<FloatArray> shapes The world shapes, interleaved x, z.
-	 * @param Float marginPercent The margin.
+	 * @param List<FloatArray> shapes        The world shapes, interleaved x, z.
+	 * @param Float            marginPercent The margin.
 	 * @return FloatArray The corners, left, top, right, bottom.
 	 */
 	private fun grownBox(shapes: List<FloatArray>, marginPercent: Float): FloatArray {
@@ -227,7 +227,7 @@ class WarpCreationTest {
 	/**
 	 * A session over [model] with [targets] selected, the last one active.
 	 *
-	 * @param PuppetModel model The model.
+	 * @param PuppetModel           model   The model.
 	 * @param List<SelectionTarget> targets The selection.
 	 * @return EditorSession The session.
 	 */

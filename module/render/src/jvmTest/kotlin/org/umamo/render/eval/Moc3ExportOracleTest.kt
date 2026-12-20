@@ -153,13 +153,13 @@ class Moc3ExportOracleTest {
 	/**
 	 * Compares an offscreen's static fields - blend, flags, and the clip set by drawable id.
 	 *
-	 * @param ArrayList      mismatches   The shared collector.
-	 * @param String         fileName     The model being compared.
-	 * @param String?        ownerId      The owner part id.
-	 * @param OracleOffscreen expected    The source file's offscreen.
-	 * @param OracleOffscreen actual      The exported file's offscreen.
-	 * @param OracleDump     sourceDump   The source dump, for its drawable ids.
-	 * @param OracleDump     exportedDump The exported dump, for its drawable ids.
+	 * @param ArrayList       mismatches   The shared collector.
+	 * @param String          fileName     The model being compared.
+	 * @param String?         ownerId      The owner part id.
+	 * @param OracleOffscreen expected     The source file's offscreen.
+	 * @param OracleOffscreen actual       The exported file's offscreen.
+	 * @param OracleDump      sourceDump   The source dump, for its drawable ids.
+	 * @param OracleDump      exportedDump The exported dump, for its drawable ids.
 	 */
 	private fun compareOffscreenStructure(
 		mismatches: ArrayList<String>,

@@ -39,8 +39,8 @@ internal sealed interface ElementEditStage {
 	 * Pose mode: the session's pose with its pending forms in place, where an edit of a lattice or a bone is held
 	 * pending at the pose and the art follows it.
 	 *
-	 * @property Map<ParameterId, Float> pose The pose.
-	 * @property DeformerFormOverrides formOverrides The pending lattices and pivots.
+	 * @property Map<ParameterId, Float> pose          The pose.
+	 * @property DeformerFormOverrides   formOverrides The pending lattices and pivots.
 	 */
 	class Posed(
 		override val pose: Map<ParameterId, Float>,
@@ -51,8 +51,8 @@ internal sealed interface ElementEditStage {
 /**
  * The stage [mode] edits at: at rest while it pins the pose, else at [pose] with [pendingForms] in place.
  *
- * @param EditorMode mode The editor mode.
- * @param Pose pose The rig's pose.
+ * @param EditorMode            mode         The editor mode.
+ * @param Pose                  pose         The rig's pose.
  * @param DeformerFormOverrides pendingForms The session's pending lattices and pivots.
  * @return ElementEditStage The stage.
  */

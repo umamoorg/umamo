@@ -210,7 +210,7 @@ class ParametersRepeatControlTest {
 	 * Writes the control preference into the mounted panel's settings and lets the panel catch up.
 	 *
 	 * @param ParametersPanelHarness harness The mounted harness.
-	 * @param RepeatControlSetting choice The control a repeating parameter shows.
+	 * @param RepeatControlSetting   choice  The control a repeating parameter shows.
 	 */
 	private fun ComposeUiTest.preferLive(harness: ParametersPanelHarness, choice: RepeatControlSetting) {
 		runOnIdle { harness.preferRepeatControl(choice) }

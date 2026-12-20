@@ -69,23 +69,23 @@ import org.umamo.ui.viewport.rememberViewportOverlayColors
  *
  * Posed from the FRAME camera so it lags with the GL image during pan / zoom.
  *
- * @param String areaId The UV editor area this overlay covers (keys the pointer loop).
- * @param EditorSession session The session owning the object selection, the model, and the latches.
- * @param List<GizmoMeshGeometry> geometries The shown islands' display-space gizmo geometry.
- * @param UvIslandPickController islandPick The shown surface's island picker (point pick, stack query, front ranks).
- * @param UvEditFrame frame The shown surface's texel size plus how a coordinate over it reaches the
+ * @param String                             areaId                   The UV editor area this overlay covers (keys the pointer loop).
+ * @param EditorSession                      session                  The session owning the object selection, the model, and the latches.
+ * @param List<GizmoMeshGeometry>            geometries               The shown islands' display-space gizmo geometry.
+ * @param UvIslandPickController             islandPick               The shown surface's island picker (point pick, stack query, front ranks).
+ * @param UvEditFrame                        frame                    The shown surface's texel size plus how a coordinate over it reaches the
  *   stored texture coordinates (an atlas page is the stored frame itself; a source layer is not).
- * @param ViewportCamera? camera The displayed frame's camera; null hides the overlay (no frame yet).
- * @param Int widthPx The area width in pixels.
- * @param Int heightPx The area height in pixels.
- * @param UvPlacementSurface? placementSurface The shown atlas page and the source-art store when the
+ * @param ViewportCamera?                    camera                   The displayed frame's camera; null hides the overlay (no frame yet).
+ * @param Int                                widthPx                  The area width in pixels.
+ * @param Int                                heightPx                 The area height in pixels.
+ * @param UvPlacementSurface?                placementSurface         The shown atlas page and the source-art store when the
  *   area shows a page, or null over a source layer (a latched placement operator is then dropped).
  * @param MutableState<PlacementDragStatus?> placementDragStatusState The host-owned drag readout
  *   this overlay writes per pointer frame and the host's UvHudOverlay badge reads.
- * @param UvPlacementSceneState placementSceneState The host-owned placement scene this overlay's gesture
+ * @param UvPlacementSceneState              placementSceneState      The host-owned placement scene this overlay's gesture
  *   writes per drive and at a landing, and the host's scene publish reads.
- * @param Function onOverlapRequest Opens the host's overlap picker for an Alt click with 2+ candidates.
- * @param Modifier modifier The layout modifier.
+ * @param Function                           onOverlapRequest         Opens the host's overlap picker for an Alt click with 2+ candidates.
+ * @param Modifier                           modifier                 The layout modifier.
  */
 @Composable
 internal fun UvObjectGizmoOverlay(

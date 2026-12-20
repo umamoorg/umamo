@@ -13,8 +13,8 @@ import kotlin.math.roundToInt
  * One target an Alt click found under the cursor: a drawable whose art is there, or a deformer whose drawn lattice
  * or bone is.  The overlap picker lists these, and a surface's Alt stack is built from them.
  *
- * @property SelectionTarget target What a pick of this row selects.
- * @property Float centrality How unambiguously the click meant a drawable's art ([PickCandidate.centrality]);
+ * @property SelectionTarget target     What a pick of this row selects.
+ * @property Float           centrality How unambiguously the click meant a drawable's art ([PickCandidate.centrality]);
  *   unused for a deformer, which a click takes first whenever it lands on one.
  */
 class ObjectPickCandidate(
@@ -49,11 +49,11 @@ internal data class OverlapState(
  * drawable.  The name and thumbnail lookups are pure model/texture reads, so any area kind may call this - a
  * UV-editor area included.
  *
- * @param PuppetViewportService service The service that supplies the drawable names and (cached) thumbnails.
- * @param PuppetModel model The model the deformer names and parts are read from.
- * @param Offset position The cursor position to anchor the popup at, in area-local pixels.
+ * @param PuppetViewportService     service    The service that supplies the drawable names and (cached) thumbnails.
+ * @param PuppetModel               model      The model the deformer names and parts are read from.
+ * @param Offset                    position   The cursor position to anchor the popup at, in area-local pixels.
  * @param List<ObjectPickCandidate> candidates The candidates under the cursor, in the stack's order.
- * @param Function pick Applies the chosen target per the requesting overlay's mode.
+ * @param Function                  pick       Applies the chosen target per the requesting overlay's mode.
  * @return OverlapState The popup state.
  */
 internal fun overlapStateFrom(
@@ -85,8 +85,8 @@ internal fun overlapStateFrom(
  * one with no part (or a part with no name) drops the parenthetical.
  *
  * @param PuppetViewportService service The service that supplies the drawable names and thumbnails.
- * @param PuppetModel model The model the deformer names and parts are read from.
- * @param SelectionTarget target The row's target.
+ * @param PuppetModel           model   The model the deformer names and parts are read from.
+ * @param SelectionTarget       target  The row's target.
  * @return OverlapEntry The row.
  */
 private fun overlapEntryOf(service: PuppetViewportService, model: PuppetModel, target: SelectionTarget): OverlapEntry =
@@ -114,7 +114,7 @@ private fun overlapEntryOf(service: PuppetViewportService, model: PuppetModel, t
 /**
  * A row label: the name, with the owning part in parentheses when there is one.
  *
- * @param String name The entity's name.
+ * @param String  name     The entity's name.
  * @param String? partName Its part's name, or null.
  * @return String The label.
  */

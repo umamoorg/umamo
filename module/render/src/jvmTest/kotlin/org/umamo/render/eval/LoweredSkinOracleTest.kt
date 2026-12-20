@@ -52,9 +52,9 @@ class LoweredSkinOracleTest {
 	/**
 	 * One corpus file with its chains merged.
 	 *
-	 * @property String name The file's name, with what kind of file it is.
-	 * @property PuppetModel asStored The import with its segments and glue as stored.
-	 * @property PuppetModel merged The import with its chains merged.
+	 * @property String       name         The file's name, with what kind of file it is.
+	 * @property PuppetModel  asStored     The import with its segments and glue as stored.
+	 * @property PuppetModel  merged       The import with its chains merged.
 	 * @property StoredChains storedChains The file, for a lowering to write a skin back onto.
 	 */
 	private class Source(val name: String, val asStored: PuppetModel, val merged: PuppetModel, val storedChains: StoredChains) {
@@ -65,10 +65,10 @@ class LoweredSkinOracleTest {
 	/**
 	 * One puppet to export and pose: a source's merged puppet, as it is or with a skin changed.
 	 *
-	 * @property String label What was done to it.
-	 * @property PuppetModel session The puppet.
-	 * @property StoredChains? storedChains The file to write its skins back onto, or null to write them by rule.
-	 * @property Boolean changesItsSkins Whether the puppet's skins are not the source's, so its file cannot be either.
+	 * @property String        label           What was done to it.
+	 * @property PuppetModel   session         The puppet.
+	 * @property StoredChains? storedChains    The file to write its skins back onto, or null to write them by rule.
+	 * @property Boolean       changesItsSkins Whether the puppet's skins are not the source's, so its file cannot be either.
 	 */
 	private class Case(val label: String, val session: PuppetModel, val storedChains: StoredChains?, val changesItsSkins: Boolean = false)
 
@@ -140,7 +140,7 @@ class LoweredSkinOracleTest {
 	 * The puppet with each merged chain's skin changed.
 	 *
 	 * @param List<LiftedChain> chains The merged chains.
-	 * @param Function change What a skin becomes, or the skin itself to leave it.
+	 * @param Function          change What a skin becomes, or the skin itself to leave it.
 	 * @return PuppetModel The changed puppet.
 	 */
 	private fun PuppetModel.withSkins(chains: List<LiftedChain>, change: (SkinBinding) -> SkinBinding): PuppetModel {
@@ -175,7 +175,7 @@ class LoweredSkinOracleTest {
 	/**
 	 * Runs one leg: exports each source's case, has the runtime pose it, and holds the leg to its gate.
 	 *
-	 * @param String title The leg's table title.
+	 * @param String   title  The leg's table title.
 	 * @param Function caseOf The puppet to export for a source.
 	 */
 	private fun compareEach(title: String, caseOf: (Source) -> Case) {
@@ -208,10 +208,10 @@ class LoweredSkinOracleTest {
 	/**
 	 * How far apart two meshes' vertices are at one place in each, along the axis they differ most on.
 	 *
-	 * @param FloatArray first One mesh's vertices, x then y.
-	 * @param Int firstPlace The vertex's place in it.
-	 * @param FloatArray second The other mesh's vertices.
-	 * @param Int secondPlace The vertex's place in that one.
+	 * @param FloatArray first       One mesh's vertices, x then y.
+	 * @param Int        firstPlace  The vertex's place in it.
+	 * @param FloatArray second      The other mesh's vertices.
+	 * @param Int        secondPlace The vertex's place in that one.
 	 * @return Float The distance in pixels.
 	 */
 	private fun apart(first: FloatArray, firstPlace: Int, second: FloatArray, secondPlace: Int): Float =
@@ -221,11 +221,11 @@ class LoweredSkinOracleTest {
 	 * Exports one puppet, has the runtime pose the file, and sets each vertex of each written segment beside our
 	 * position for the skin's vertex it was cut from.
 	 *
-	 * @param Source source The file the puppet came from.
-	 * @param Case case The puppet to export.
-	 * @param File dumpModel The dump_model binary.
-	 * @param File coreLib The runtime to dlopen.
-	 * @param Tally tally Takes the export's row and whatever fell short.
+	 * @param Source source    The file the puppet came from.
+	 * @param Case   case      The puppet to export.
+	 * @param File   dumpModel The dump_model binary.
+	 * @param File   coreLib   The runtime to dlopen.
+	 * @param Tally  tally     Takes the export's row and whatever fell short.
 	 */
 	private fun compare(source: Source, case: Case, dumpModel: File, coreLib: File, tally: Tally) {
 		val name = "${source.name} (${case.label})"

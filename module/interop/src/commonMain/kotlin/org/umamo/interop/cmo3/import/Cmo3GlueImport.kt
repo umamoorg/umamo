@@ -49,10 +49,10 @@ internal fun importGlues(context: Cmo3ImportContext): List<Glue> {
  * UID-keyed vertex pair to mesh-local indices.  CMO3: `weights`/`bindVertexUids` are `[A,B]`-interleaved
  * per pair; `keyforms` (CGlueForm.intensity) drive the weld strength; `id` is the glue's name.
  *
- * @param CGlueSource glue                  The glue source.
- * @param Map         drawableIdByUuid      uuid → DrawableId.
+ * @param CGlueSource glue                   The glue source.
+ * @param Map         drawableIdByUuid       uuid → DrawableId.
  * @param Map         uidToIndexByDrawableId DrawableId → (vertex uid → index).
- * @param Map         paramIdByUuid         uuid → ParameterId (for the intensity grid).
+ * @param Map         paramIdByUuid          uuid → ParameterId (for the intensity grid).
  * @return Glue? The runtime glue, or null when a target/extension is missing.
  */
 private fun glueOf(

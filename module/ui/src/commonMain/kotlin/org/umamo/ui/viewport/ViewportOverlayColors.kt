@@ -82,30 +82,30 @@ internal object ViewportColorSettings {
  * as a value so an overlay's draw pass reads plain fields, and mapped whole onto the renderer's mesh
  * overlay palette (toMeshOverlayPalette).
  *
- * @property Color vertexIdle Unselected vertex dots.
- * @property Color vertexSelected Selected vertex dots.
- * @property Color vertexActive The active (last-touched) vertex dot.
- * @property Color edgeIdle Unselected wireframe edges.
- * @property Color edgeSelected Selected (or derived-selected) edges.
- * @property Color edgeActive The active edge.
- * @property Color faceIdle Unselected face fills (face mode only).
- * @property Color faceSelected Selected (or derived-selected) face fills.
- * @property Color faceActive The active face's centroid dot (never a fill - it would blank the art).
- * @property Color warning The stroke of a placement warning affordance - a tile overlapping a neighbor
+ * @property Color vertexIdle               Unselected vertex dots.
+ * @property Color vertexSelected           Selected vertex dots.
+ * @property Color vertexActive             The active (last-touched) vertex dot.
+ * @property Color edgeIdle                 Unselected wireframe edges.
+ * @property Color edgeSelected             Selected (or derived-selected) edges.
+ * @property Color edgeActive               The active edge.
+ * @property Color faceIdle                 Unselected face fills (face mode only).
+ * @property Color faceSelected             Selected (or derived-selected) face fills.
+ * @property Color faceActive               The active face's centroid dot (never a fill - it would blank the art).
+ * @property Color warning                  The stroke of a placement warning affordance - a tile overlapping a neighbor
  *   or spilling off its page - on every edge role while the warning stands.
- * @property Color pinnedPlacement The edges of a pinned tile's islands in the UV editor, on every edge role.
- * @property Color selectionHighlight The tint the GL viewport mixes over selected drawables.
+ * @property Color pinnedPlacement          The edges of a pinned tile's islands in the UV editor, on every edge role.
+ * @property Color selectionHighlight       The tint the GL viewport mixes over selected drawables.
  * @property Color activeSelectionHighlight The tint the GL viewport mixes over the active drawable.
- * @property Color latticeIdle A warp lattice shown only because its area shows every deformer.
- * @property Color latticeSelected A selected warp's lattice.
- * @property Color latticeActive The active warp's lattice.
- * @property Color latticePending A warp lattice shaped in Pose mode and not yet keyed, whatever its role.
- * @property Color latticeHover The warp lattice under the pointer, whatever its role or mark: what a click there takes.
- * @property Color boneIdle A bone shown only because its area shows every bone.
- * @property Color boneSelected A selected bone.
- * @property Color boneActive The active bone.
- * @property Color bonePending A bone posed in Pose mode and not yet keyed, whatever its role.
- * @property Color boneHover The bone under the pointer, whatever its role: what a click there takes.
+ * @property Color latticeIdle              A warp lattice shown only because its area shows every deformer.
+ * @property Color latticeSelected          A selected warp's lattice.
+ * @property Color latticeActive            The active warp's lattice.
+ * @property Color latticePending           A warp lattice shaped in Pose mode and not yet keyed, whatever its role.
+ * @property Color latticeHover             The warp lattice under the pointer, whatever its role or mark: what a click there takes.
+ * @property Color boneIdle                 A bone shown only because its area shows every bone.
+ * @property Color boneSelected             A selected bone.
+ * @property Color boneActive               The active bone.
+ * @property Color bonePending              A bone posed in Pose mode and not yet keyed, whatever its role.
+ * @property Color boneHover                The bone under the pointer, whatever its role: what a click there takes.
  */
 internal data class ViewportOverlayColors(
 	val vertexIdle: Color,
@@ -210,7 +210,7 @@ private fun Color.toOverlayColor(): OverlayColor = OverlayColor(red, green, blue
  * Binds one color setting reactively and parses it, falling back to the bundled default when the stored
  * text is not a valid hex color (the default constants always parse).
  *
- * @param String key The dotted settings key.
+ * @param String key        The dotted settings key.
  * @param String defaultHex The bundled default #AARRGGBB string.
  * @return Color The parsed color.
  */

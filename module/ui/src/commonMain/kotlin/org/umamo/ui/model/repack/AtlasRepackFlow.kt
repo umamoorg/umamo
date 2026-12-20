@@ -79,8 +79,8 @@ enum class AtlasRepackRefusalReason {
 /**
  * One tile the repack refused over.
  *
- * @property String                  tileName The tile's display name - document data, shown verbatim.
- * @property AtlasRepackRefusalReason reason  Why it could not come along.
+ * @property String                   tileName The tile's display name - document data, shown verbatim.
+ * @property AtlasRepackRefusalReason reason   Why it could not come along.
  */
 class AtlasRepackRefusal(
 	val tileName: String,
@@ -212,9 +212,9 @@ internal fun buildRepackPackInput(
  * re-derivation reads through it, so a degenerate one strands the coordinates).  Unbound tiles never
  * refuse - with no drawables over them there is nothing to strand.
  *
- * @param PuppetModel        model             The model the repack would apply to.
- * @param List               packSkips         What the packer left out, keyed by tile id.
- * @param Set                undecodableTileIds Bound tiles whose art would not decode.
+ * @param PuppetModel model              The model the repack would apply to.
+ * @param List        packSkips          What the packer left out, keyed by tile id.
+ * @param Set         undecodableTileIds Bound tiles whose art would not decode.
  * @return List The refusals, empty when the repack may proceed.
  */
 internal fun repackRefusals(
@@ -392,9 +392,9 @@ internal fun lowerPack(atlas: PuppetAtlas, packResult: AtlasPackResult): Lowered
 /**
  * Logs one pack's outcome the way both the first run and an adjustment report it.
  *
- * @param AtlasPackResult packResult The pack.
- * @param LoweredPack     lowered    Its lowering.
- * @param AtlasPackOptions options   The options it ran with.
+ * @param AtlasPackResult  packResult The pack.
+ * @param LoweredPack      lowered    Its lowering.
+ * @param AtlasPackOptions options    The options it ran with.
  */
 internal fun logPack(packResult: AtlasPackResult, lowered: LoweredPack, options: AtlasPackOptions) {
 	val occupancy =

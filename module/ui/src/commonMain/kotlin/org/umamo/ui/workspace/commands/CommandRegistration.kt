@@ -32,8 +32,8 @@ import org.umamo.ui.action.CommandTable
  * The family or section a command is shown in is its own to name and is left as it is: a family draws its members
  * from whichever tables hold them.
  *
- * @param CommandTable table The table the calling function builds.
- * @param Command commands The table's commands, in registration order.
+ * @param CommandTable table    The table the calling function builds.
+ * @param Command      commands The table's commands, in registration order.
  * @return List<Command> The commands, each within [table].
  */
 internal fun commandTable(table: CommandTable, vararg commands: Command): List<Command> = commands.map { command -> command.copy(table = table) }

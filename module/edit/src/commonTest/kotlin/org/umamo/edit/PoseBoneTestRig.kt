@@ -22,10 +22,10 @@ internal object PoseBoneTestRig {
 	/**
 	 * A bone of length 40 keyed on P at [keys], its pivot at (10, 20) turned by [angles] at each key.
 	 *
-	 * @param DeformerId id The bone.
+	 * @param DeformerId  id     The bone.
 	 * @param DeformerId? parent Its parent deformer, or null at the root.
-	 * @param FloatArray keys The keys.
-	 * @param FloatArray angles The keyed angle at each key, in degrees.
+	 * @param FloatArray  keys   The keys.
+	 * @param FloatArray  angles The keyed angle at each key, in degrees.
 	 * @return Deformer.Rotation The bone.
 	 */
 	fun bone(
@@ -66,7 +66,7 @@ internal object PoseBoneTestRig {
 	 * entered: whole bones are what is selected there.
 	 *
 	 * @param List<DeformerId> selected The bones to select.
-	 * @param Pose pose The pose to scrub to before entering.
+	 * @param Pose             pose     The pose to scrub to before entering.
 	 * @return EditorSession The session.
 	 */
 	fun posing(selected: List<DeformerId>, pose: Pose = emptyMap()): EditorSession = PoseLatticeTestRig.posing(selected.map { boneId -> SelectionTarget.Deformer(boneId) }, pose, model())

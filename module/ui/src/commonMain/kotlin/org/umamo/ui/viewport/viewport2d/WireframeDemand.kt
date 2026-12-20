@@ -26,7 +26,7 @@ internal class WireframeDemand {
 	/**
 	 * Records one area's ask.
 	 *
-	 * @param String areaId The area.
+	 * @param String  areaId The area.
 	 * @param Boolean wanted Whether the area asks for the wireframe.
 	 */
 	fun set(areaId: String, wanted: Boolean) {
@@ -55,9 +55,9 @@ internal class WireframeDemand {
  * asks, as only it draws one; a null state (a standalone shell) asks for nothing, the row's default being
  * off.
  *
- * @param WireframeDemand demand The document's demand register.
- * @param String areaId The area.
- * @param ViewportOverlayState? state The area's overlay state, or null for none.
+ * @param WireframeDemand       demand The document's demand register.
+ * @param String                areaId The area.
+ * @param ViewportOverlayState? state  The area's overlay state, or null for none.
  */
 @Composable
 internal fun WireframeDemandPublisher(demand: WireframeDemand, areaId: String, state: ViewportOverlayState?) {

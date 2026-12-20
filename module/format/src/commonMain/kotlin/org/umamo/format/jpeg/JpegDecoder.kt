@@ -11,8 +11,8 @@ package org.umamo.format.jpeg
  *
  * @property width          Image width in pixels.
  * @property height         Image height in pixels.
- * @property componentCount 1 for grayscale, 3 for RGB (color conversion is already applied).
- * @property samples        width * height * componentCount interleaved samples.
+ * @property componentCount 1     for grayscale, 3 for RGB (color conversion is already applied).
+ * @property samples width * height * componentCount interleaved samples.
  */
 internal class JpegImage(
 	val width: Int,
@@ -62,8 +62,8 @@ private class JpegComponent(
 /**
  * Decodes a complete JPEG datastream.
  *
- * @param ByteArray bytes           The JPEG datastream, starting at SOI.
- * @param Int? forcedColorTransform JpegColorTransform.NONE / .YCBCR to override the stream's own
+ * @param ByteArray bytes                The JPEG datastream, starting at SOI.
+ * @param Int?      forcedColorTransform JpegColorTransform.NONE / .YCBCR to override the stream's own
  *                                  color-space signalling (TIFF's PhotometricInterpretation is
  *                                  authoritative for JPEG-in-TIFF), or null to auto-detect.
  * @return JpegImage The decoded image.
@@ -530,7 +530,7 @@ private class JpegDecoder(private val bytes: ByteArray, private val forcedColorT
 	/**
 	 * Decodes an interleaved scan, walking the MCU grid.
 	 *
-	 * @param JpegBitReader reader               The entropy-coded bit source.
+	 * @param JpegBitReader       reader         The entropy-coded bit source.
 	 * @param List<JpegComponent> scanComponents The scan's components, in scan order.
 	 */
 	private fun decodeInterleavedScan(reader: JpegBitReader, scanComponents: List<JpegComponent>) {
@@ -598,7 +598,7 @@ private class JpegDecoder(private val bytes: ByteArray, private val forcedColorT
 	/**
 	 * Consumes a restart marker and resets the per-interval entropy state (T.81 F.2.1.3.1 / G.1.2.3).
 	 *
-	 * @param JpegBitReader reader               The entropy-coded bit source.
+	 * @param JpegBitReader       reader         The entropy-coded bit source.
 	 * @param List<JpegComponent> scanComponents The scan's components.
 	 * @return Boolean False when no restart marker was found and decoding must stop.
 	 */
@@ -620,10 +620,10 @@ private class JpegDecoder(private val bytes: ByteArray, private val forcedColorT
 	/**
 	 * Decodes one 8x8 block's contribution to the coefficient buffer, dispatching on the scan type.
 	 *
-	 * @param JpegBitReader reader    The entropy-coded bit source.
-	 * @param JpegComponent component The component being decoded.
-	 * @param Int blockRow            The block's row in the component's block grid.
-	 * @param Int blockColumn         The block's column in the component's block grid.
+	 * @param JpegBitReader reader      The entropy-coded bit source.
+	 * @param JpegComponent component   The component being decoded.
+	 * @param Int           blockRow    The block's row in the component's block grid.
+	 * @param Int           blockColumn The block's column in the component's block grid.
 	 */
 	private fun decodeBlock(reader: JpegBitReader, component: JpegComponent, blockRow: Int, blockColumn: Int) {
 		val blockOffset = (blockRow * component.blocksPerLine + blockColumn) * JpegConstants.BLOCK_COEFFICIENTS
@@ -664,9 +664,9 @@ private class JpegDecoder(private val bytes: ByteArray, private val forcedColorT
 	/**
 	 * Decodes one sequential block: the DC difference then the AC run/size pairs (T.81 F.2.2).
 	 *
-	 * @param JpegBitReader reader    The entropy-coded bit source.
-	 * @param JpegComponent component The component being decoded.
-	 * @param Int blockOffset         Index of the block's first coefficient.
+	 * @param JpegBitReader reader      The entropy-coded bit source.
+	 * @param JpegComponent component   The component being decoded.
+	 * @param Int           blockOffset Index of the block's first coefficient.
 	 */
 	private fun decodeBaselineBlock(reader: JpegBitReader, component: JpegComponent, blockOffset: Int) {
 		val dcTable = dcTableFor(component)
@@ -714,9 +714,9 @@ private class JpegDecoder(private val bytes: ByteArray, private val forcedColorT
 	/**
 	 * Decodes a progressive DC first scan: the DC difference, point-shifted left by Al (T.81 G.1.2.1).
 	 *
-	 * @param JpegBitReader reader    The entropy-coded bit source.
-	 * @param JpegComponent component The component being decoded.
-	 * @param Int blockOffset         Index of the block's first coefficient.
+	 * @param JpegBitReader reader      The entropy-coded bit source.
+	 * @param JpegComponent component   The component being decoded.
+	 * @param Int           blockOffset Index of the block's first coefficient.
 	 */
 	private fun decodeDcFirst(reader: JpegBitReader, component: JpegComponent, blockOffset: Int) {
 		val dcCategory = dcTableFor(component).decode(reader)
@@ -728,9 +728,9 @@ private class JpegDecoder(private val bytes: ByteArray, private val forcedColorT
 	/**
 	 * Decodes a progressive DC refinement scan: one bit per block, OR-ed in at Al (T.81 G.1.2.1).
 	 *
-	 * @param JpegBitReader reader    The entropy-coded bit source.
-	 * @param JpegComponent component The component being decoded.
-	 * @param Int blockOffset         Index of the block's first coefficient.
+	 * @param JpegBitReader reader      The entropy-coded bit source.
+	 * @param JpegComponent component   The component being decoded.
+	 * @param Int           blockOffset Index of the block's first coefficient.
 	 */
 	private fun decodeDcRefine(reader: JpegBitReader, component: JpegComponent, blockOffset: Int) {
 		if (reader.readBit() != 0) {
@@ -741,9 +741,9 @@ private class JpegDecoder(private val bytes: ByteArray, private val forcedColorT
 	/**
 	 * Decodes a progressive AC first scan over the band Ss..Se (T.81 G.1.2.2).
 	 *
-	 * @param JpegBitReader reader    The entropy-coded bit source.
-	 * @param JpegComponent component The component being decoded.
-	 * @param Int blockOffset         Index of the block's first coefficient.
+	 * @param JpegBitReader reader      The entropy-coded bit source.
+	 * @param JpegComponent component   The component being decoded.
+	 * @param Int           blockOffset Index of the block's first coefficient.
 	 */
 	private fun decodeAcFirst(reader: JpegBitReader, component: JpegComponent, blockOffset: Int) {
 		if (endOfBandRun > 0) {
@@ -801,9 +801,9 @@ private class JpegDecoder(private val bytes: ByteArray, private val forcedColorT
 	 * while every already-nonzero coefficient passed over consumes one correction bit.  A correction bit
 	 * of 1 means the coefficient's magnitude gains the bit at Al.
 	 *
-	 * @param JpegBitReader reader    The entropy-coded bit source.
-	 * @param JpegComponent component The component being decoded.
-	 * @param Int blockOffset         Index of the block's first coefficient.
+	 * @param JpegBitReader reader      The entropy-coded bit source.
+	 * @param JpegComponent component   The component being decoded.
+	 * @param Int           blockOffset Index of the block's first coefficient.
 	 */
 	private fun decodeAcRefine(reader: JpegBitReader, component: JpegComponent, blockOffset: Int) {
 		val positiveBit = 1 shl approximationLow
@@ -882,12 +882,12 @@ private class JpegDecoder(private val bytes: ByteArray, private val forcedColorT
 	 * Reads one correction bit and, when set, grows an already-nonzero coefficient's magnitude by the
 	 * bit at Al.  Re-applying an already-applied bit is a no-op, matching libjpeg.
 	 *
-	 * @param JpegBitReader reader    The entropy-coded bit source.
-	 * @param JpegComponent component The component being decoded.
-	 * @param Int position            Index of the coefficient in the component's buffer.
-	 * @param Int existing            The coefficient's current value.
-	 * @param Int positiveBit         1 shifted to the bit position being coded.
-	 * @param Int negativeBit         -1 shifted to the bit position being coded.
+	 * @param JpegBitReader reader      The entropy-coded bit source.
+	 * @param JpegComponent component   The component being decoded.
+	 * @param Int           position    Index of the coefficient in the component's buffer.
+	 * @param Int           existing    The coefficient's current value.
+	 * @param Int           positiveBit 1 shifted to the bit position being coded.
+	 * @param Int           negativeBit -1 shifted to the bit position being coded.
 	 */
 	private fun appendCorrectionBit(reader: JpegBitReader, component: JpegComponent, position: Int, existing: Int, positiveBit: Int, negativeBit: Int) {
 		if (reader.readBit() == 0) {
@@ -1061,7 +1061,7 @@ private class JpegDecoder(private val bytes: ByteArray, private val forcedColorT
 	 * Doubles a component horizontally with libjpeg's triangle filter (h2v1_fancy_upsample).
 	 *
 	 * @param JpegComponent component The component to upsample.
-	 * @param ByteArray output        The full-resolution destination.
+	 * @param ByteArray     output    The full-resolution destination.
 	 */
 	private fun upsampleHorizontallyFancy(component: JpegComponent, output: ByteArray) {
 		val sourceWidth = component.downsampledWidth
@@ -1093,7 +1093,7 @@ private class JpegDecoder(private val bytes: ByteArray, private val forcedColorT
 	 * Doubles a component in both axes with libjpeg's triangle filter (h2v2_fancy_upsample).
 	 *
 	 * @param JpegComponent component The component to upsample.
-	 * @param ByteArray output        The full-resolution destination.
+	 * @param ByteArray     output    The full-resolution destination.
 	 */
 	private fun upsampleBothFancy(component: JpegComponent, output: ByteArray) {
 		val sourceWidth = component.downsampledWidth

@@ -25,11 +25,11 @@ const val SKIN_WEIGHT_TOLERANCE = 1e-5f
  *
  * A plain `class`, not a `data class`, for [DrawableMesh]'s reason: the fields are arrays.
  *
- * @property DeformerId deformerId The deformer: a bone, or a warp.
- * @property IntArray vertices The member vertices as indices into the drawable's mesh, ascending.
- * @property FloatArray weights One weight per member, from 0 to 1.
- * @property FloatArray restPositions Each member's rest position in the deformer's space, interleaved x then y.
- * @property KeyformGrid<MeshDeltaForm>? offsetGrid Keyed offsets from the rest positions, two floats per member in
+ * @property DeformerId                  deformerId    The deformer: a bone, or a warp.
+ * @property IntArray                    vertices      The member vertices as indices into the drawable's mesh, ascending.
+ * @property FloatArray                  weights       One weight per member, from 0 to 1.
+ * @property FloatArray                  restPositions Each member's rest position in the deformer's space, interleaved x then y.
+ * @property KeyformGrid<MeshDeltaForm>? offsetGrid    Keyed offsets from the rest positions, two floats per member in
  *   each cell, or null when the members are unkeyed.
  */
 class SkinInfluence(
@@ -45,11 +45,11 @@ class SkinInfluence(
 	/**
 	 * This influence with the given fields replaced, every other one carried over.
 	 *
-	 * @param DeformerId deformerId The deformer.
-	 * @param IntArray vertices The member vertices.
-	 * @param FloatArray weights One weight per member.
-	 * @param FloatArray restPositions Each member's rest position.
-	 * @param KeyformGrid<MeshDeltaForm>? offsetGrid The keyed offsets.
+	 * @param DeformerId                  deformerId    The deformer.
+	 * @param IntArray                    vertices      The member vertices.
+	 * @param FloatArray                  weights       One weight per member.
+	 * @param FloatArray                  restPositions Each member's rest position.
+	 * @param KeyformGrid<MeshDeltaForm>? offsetGrid    The keyed offsets.
 	 * @return SkinInfluence The rewritten influence.
 	 */
 	fun copy(
@@ -229,7 +229,7 @@ class SkinBinding(
 	 * The vertices weighted to more deformers than [limit], which a Cubism export cannot write as they are.
 	 *
 	 * @param Int vertexCount The mesh's vertex count.
-	 * @param Int limit The most deformers a vertex may be weighted to.
+	 * @param Int limit       The most deformers a vertex may be weighted to.
 	 * @return List<Int> The vertex indices over the limit, ascending.
 	 */
 	fun verticesOverInfluenceLimit(vertexCount: Int, limit: Int = CUBISM_INFLUENCE_LIMIT): List<Int> {
@@ -268,8 +268,8 @@ sealed interface SkinProblem {
 	/**
 	 * A member is not a vertex of the mesh.
 	 *
-	 * @property DeformerId deformerId The influence's deformer.
-	 * @property Int vertexIndex The member's vertex index.
+	 * @property DeformerId deformerId  The influence's deformer.
+	 * @property Int        vertexIndex The member's vertex index.
 	 */
 	data class MemberOutOfRange(val deformerId: DeformerId, val vertexIndex: Int) : SkinProblem
 
@@ -283,8 +283,8 @@ sealed interface SkinProblem {
 	/**
 	 * A member's weight is not a number from 0 to 1.
 	 *
-	 * @property DeformerId deformerId The influence's deformer.
-	 * @property Int vertexIndex The member's vertex index.
+	 * @property DeformerId deformerId  The influence's deformer.
+	 * @property Int        vertexIndex The member's vertex index.
 	 */
 	data class WeightOutOfRange(val deformerId: DeformerId, val vertexIndex: Int) : SkinProblem
 

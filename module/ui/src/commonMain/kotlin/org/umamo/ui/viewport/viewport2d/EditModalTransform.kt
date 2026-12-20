@@ -53,11 +53,11 @@ import kotlin.math.pow
  * each captured owner's frozen world geometry and the stage it was captured at.  The geometry is keyed on the owner,
  * looked up by [org.umamo.edit.transform.ModalCaptureEntry], so nothing stays index-aligned.
  *
- * @property ModalTransformCapture transform The shared gesture capture (entries, groups, anchor, halos, kind).
+ * @property ModalTransformCapture                 transform       The shared gesture capture (entries, groups, anchor, halos, kind).
  * @property Map<ElementOwner, OwnerWorldGeometry> geometryByOwner Each captured owner's world geometry, a bystander's
  *   included.
- * @property SlideContext? slide A Vertex Slide's candidates; null for every other operator.
- * @property ElementEditStage stage Where the geometry was captured, and so how a moved lattice lands.
+ * @property SlideContext?                         slide           A Vertex Slide's candidates; null for every other operator.
+ * @property ElementEditStage                      stage           Where the geometry was captured, and so how a moved lattice lands.
  */
 internal class EditGesture(
 	val transform: ModalTransformCapture,
@@ -78,12 +78,12 @@ internal class EditGesture(
  * The session and the renderer are fixed for the area's life (the viewport is keyed on its document), and
  * everything else is read from the session when used.
  *
- * @param String areaId The viewport area the overlay covers; only an operator latched here drives.
- * @param EditorSession session The session owning the model, the mesh selection, and the operator latch.
- * @param Function pushPreview Pushes a folded preview model to the renderer.
- * @param LiveMeshPreview? livePreview The window's live mesh preview, which each published drive writes and the
+ * @param String           areaId          The viewport area the overlay covers; only an operator latched here drives.
+ * @param EditorSession    session         The session owning the model, the mesh selection, and the operator latch.
+ * @param Function         pushPreview     Pushes a folded preview model to the renderer.
+ * @param LiveMeshPreview? livePreview     The window's live mesh preview, which each published drive writes and the
  *   gesture's end clears, or null outside a shell; a transform built without one keeps a private slot nothing reads.
- * @param Function pushPosePreview Pushes a posed drag's pending forms to the renderer, which the art follows.
+ * @param Function         pushPosePreview Pushes a posed drag's pending forms to the renderer, which the art follows.
  */
 internal class EditModalTransform(
 	private val areaId: String,
@@ -137,11 +137,11 @@ internal class EditModalTransform(
 	 * and every other owner in the edit as a bystander a proportional halo can reach.  Bystanders join even while
 	 * proportional editing is off, since O mid-gesture and the strip's rows can still turn it on over this capture.
 	 *
-	 * @param MeshOperatorKind kind The latched operator.
+	 * @param MeshOperatorKind        kind       The latched operator.
 	 * @param List<EditOwnerGeometry> geometries The session owners' live geometry, as the overlay composed it.
-	 * @param MeshSelection selection The mesh selection, as the overlay collected it (the session's flow can
+	 * @param MeshSelection           selection  The mesh selection, as the overlay collected it (the session's flow can
 	 *   lead it when a commit and a latch share one call stack, as the rip auto-grab does).
-	 * @param ElementEditStage stage The stage [geometries] were captured at.
+	 * @param ElementEditStage        stage      The stage [geometries] were captured at.
 	 */
 	fun begin(
 		kind: MeshOperatorKind,
@@ -275,9 +275,9 @@ internal class EditModalTransform(
 	/**
 	 * Submits a drive for one virtual-pointer position, when the latched operator is this area's.
 	 *
-	 * @param Offset virtualPointer The wrap-continuous pointer.
-	 * @param ViewportCamera camera The area camera.
-	 * @param IntSize size The area size in pixels.
+	 * @param Offset         virtualPointer The wrap-continuous pointer.
+	 * @param ViewportCamera camera         The area camera.
+	 * @param IntSize        size           The area size in pixels.
 	 * @return Boolean True when a drive was submitted.
 	 */
 	override fun drivePreview(virtualPointer: Offset, camera: ViewportCamera, size: IntSize): Boolean {
@@ -371,10 +371,10 @@ internal class EditModalTransform(
 	 * rotating in depth about a locked axis, it pushes the pivot along Y instead - wheel up away from the viewer, one
 	 * fixed world step per whole notch ([pivotDepthSteppedFrom]) - and re-drives the same way.
 	 *
-	 * @param Float steps The scroll in wheel steps; negative (wheel up) grows the radius.
-	 * @param Boolean primaryHeld True while the primary modifier is held.
-	 * @param ViewportCamera camera The area camera.
-	 * @param IntSize size The area size in pixels.
+	 * @param Float          steps       The scroll in wheel steps; negative (wheel up) grows the radius.
+	 * @param Boolean        primaryHeld True while the primary modifier is held.
+	 * @param ViewportCamera camera      The area camera.
+	 * @param IntSize        size        The area size in pixels.
 	 */
 	override fun onScroll(steps: Float, primaryHeld: Boolean, camera: ViewportCamera, size: IntSize) {
 		val operator = session.activeMeshOperator.value?.takeIf { it.areaId == areaId } ?: return
@@ -421,7 +421,7 @@ internal class EditModalTransform(
 	 * push the pivot for the next.
 	 *
 	 * @param ViewportCamera camera The area camera.
-	 * @param IntSize size The area size in pixels.
+	 * @param IntSize        size   The area size in pixels.
 	 */
 	override fun onAxisLockChanged(camera: ViewportCamera, size: IntSize) {
 		pendingDepthSteps = 0f
@@ -433,10 +433,10 @@ internal class EditModalTransform(
 	 * radius scroll alike.  The parameters resolve once per event because the Rotate branch advances its
 	 * accumulator, which must see every step.
 	 *
-	 * @param MeshOperatorKind operator The latched operator.
-	 * @param Offset virtualPointer The wrap-continuous pointer.
-	 * @param ViewportCamera activeCamera The area camera.
-	 * @param IntSize size The area size in pixels.
+	 * @param MeshOperatorKind operator       The latched operator.
+	 * @param Offset           virtualPointer The wrap-continuous pointer.
+	 * @param ViewportCamera   activeCamera   The area camera.
+	 * @param IntSize          size           The area size in pixels.
 	 * @return Boolean False when the capture has not landed yet.
 	 */
 	private fun submitDrive(operator: MeshOperatorKind, virtualPointer: Offset, activeCamera: ViewportCamera, size: IntSize): Boolean {
@@ -480,7 +480,7 @@ internal class EditModalTransform(
 	 * (a snap mid-drag), so the preview always shows the current model.
 	 *
 	 * @param MeshDriveRequest request The request.
-	 * @param MeshDriveResult result Its result.
+	 * @param MeshDriveResult  result  Its result.
 	 */
 	private fun publishDrive(request: MeshDriveRequest, result: MeshDriveResult) {
 		gesture.lastParameters = request.parameters
