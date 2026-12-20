@@ -53,7 +53,47 @@ private const val SKINNING_PART_NAME_SUFFIX = "(Skinning)"
  * @property PuppetModel lifted The same puppet with its chains lifted, as an import handed it to a session.
  * @property List<LiftedChain> chains The record of each lifted chain.
  */
-class StoredChains(val stored: PuppetModel, val lifted: PuppetModel, val chains: List<LiftedChain>)
+class StoredChains(val stored: PuppetModel, val lifted: PuppetModel, val chains: List<LiftedChain>) {
+	/**
+	 * These chains with each segment's vertices on the canvas where the merged mesh has them.
+	 *
+	 * A bake rounds each copy of a shared vertex in its own deformer's space, so two copies rest a fraction of a
+	 * pixel apart on the canvas (MOC3 §5.6), where a CMO3's chain is found by copies that rest at one place (CMO3 §3
+	 * Skinning Chains).  A bake's chains written to a CMO3 therefore take the one place the merge gave each vertex.
+	 * Only a segment's canvas mesh moves.  Its base is in its deformer's space and stays, and a segment under no
+	 * deformer is the one the merge took each of its vertices' places from.
+	 *
+	 * @return StoredChains The chains, the file's segments resting on the merged mesh.
+	 */
+	fun withSegmentsOnTheMergedMesh(): StoredChains {
+		val liftedById = lifted.drawables.associateBy { drawable -> drawable.id }
+		val canvasBySegment = HashMap<DrawableId, FloatArray>()
+
+		for (chain in chains) {
+			val merged = liftedById[chain.drawableId]?.mesh?.positions ?: continue
+
+			chain.segmentIds.forEachIndexed { segmentIndex, segmentId ->
+				val vertices = chain.segmentVertices[segmentIndex]
+
+				canvasBySegment[segmentId] = FloatArray(vertices.size * 2) { componentIndex -> merged[vertices[componentIndex / 2] * 2 + componentIndex % 2] }
+			}
+		}
+
+		val moved =
+			stored.drawables.map { drawable ->
+				val mesh = drawable.mesh
+				val canvas = canvasBySegment[drawable.id]
+
+				if (mesh == null || canvas == null || canvas.size != mesh.positions.size || canvas.contentEquals(mesh.positions)) {
+					return@map drawable
+				}
+
+				drawable.copy(mesh = DrawableMesh(positions = canvas, localPositions = mesh.localPositions, uvs = mesh.uvs, indices = mesh.indices))
+			}
+
+		return StoredChains(stored.copy(drawables = moved), lifted, chains)
+	}
+}
 
 /**
  * The record of one lowered skin: what the skinned drawable was written as.
@@ -252,7 +292,9 @@ private fun lowerSkinsOnto(puppet: PuppetModel, renamed: RenamedStoredChains?): 
 
 /**
  * The ids a lowering can still give out: none the puppet holds, and none a chain of the file holds, so a new
- * object never takes the name of one that is being written back.
+ * object never takes the name of one that is being written back.  Nor any a drawable samples its art through: a
+ * merged chain named after its part is keyed by a segment only its file holds, and a new segment under that id
+ * would be taken for the drawable the art belongs to.
  *
  * @param PuppetModel puppet The puppet being lowered.
  * @param StoredChains? stored The file its skins were lifted from, if any.
@@ -263,6 +305,8 @@ private class FreeIds(puppet: PuppetModel, stored: StoredChains?) {
 	private val heldGlueIds = puppet.glues.mapNotNullTo(HashSet()) { glue -> glue.id }
 
 	init {
+		puppet.drawables.mapNotNullTo(heldDrawableIds) { drawable -> drawable.textureSourceId }
+
 		for (chain in stored?.chains.orEmpty()) {
 			heldDrawableIds.addAll(chain.segmentIds)
 			chain.originalId?.let(heldDrawableIds::add)

@@ -373,6 +373,33 @@ class LiftedSkinDocumentTest {
 	}
 
 	/**
+	 * A merged bake exports to a CMO3 as the app exports it, onto a graph made for the export: every drawable finds
+	 * its art, a merged one named after its part through the segment the bake keys it by, and the file reads back
+	 * with every chain merged again.
+	 */
+	@Test
+	fun aMergedMoc3ExportsItsSkinsToACmo3() {
+		val mocFile = requireSample("moc3.skinnedSample")
+		val directory = mocFile.parentFile
+		val load = buildMoc3Document(mocFile.path, mocFile.name, mocFile.readBytes(), liftSkinning = true) { reference -> directory.resolve(reference).takeIf { file -> file.isFile }?.readBytes() }
+		val document = assertIs<Moc3Document>(assertIs<DocumentLoad.Loaded>(load).document)
+		val session = EditorSession(document.puppet, document.liveParams.values)
+		val exported = renderCmo3Export(document, exportedModelFor(document, session), document.textures, "gate", nowMillis = 0L, obfuscateKey = 0)
+		exportDirectory.mkdirs()
+		File(exportDirectory, "${mocFile.nameWithoutExtension}MergedBakeExportTest.cmo3").writeBytes(exported.bytes)
+		val reopened = loadCmo3(exported.bytes, "gate.cmo3", liftSkinning = true)
+		val leftOut = exported.report.notices.filter { notice -> notice is ExportNotice.UnsupportedChange && notice.reason == ExportNoticeReason.CreatedDrawableHasNoTextureSource }
+		val writtenIds = idAttribute.findAll(mainXmlOf(exported.bytes).decodeToString()).map { match -> match.groupValues[1] }.toSet()
+
+		assertTrue(skinnedOf(document.puppet).any { drawable -> drawable.textureSourceId != null }, "the sample's bake holds a chain that takes its part's id")
+		assertEquals(emptyList(), leftOut, "no drawable is left out for want of its art")
+		assertEquals(emptyList(), reopened.refusedChains.map { chain -> chain.violations.map { violation -> violation.description } }, "every chain merges again")
+		assertEquals(skinnedOf(document.puppet).mapTo(HashSet()) { drawable -> drawable.id }, skinnedOf(reopened.puppet).mapTo(HashSet()) { drawable -> drawable.id })
+		assertEquals(skinnedOf(reopened.puppet).size, skinnedOf(reopened.puppet).mapNotNullTo(HashSet()) { drawable -> drawable.atlasTileId }.size, "each over a piece of art of its own")
+		assertEquals(emptyList(), writtenIds.filterNot(editorId::matches), "and every id is one the official editor takes")
+	}
+
+	/**
 	 * A glue Umamo wrote onto fresh vertex-id tables looks like a skinning glue when its two meshes have equal vertex
 	 * counts and every pair joins equal indices.  The two meshes are not copies of one, so the chain does not merge:
 	 * the puppet loads as stored, and the document holds the chain for the shell's notice.
