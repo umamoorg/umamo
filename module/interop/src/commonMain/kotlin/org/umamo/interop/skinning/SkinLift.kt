@@ -26,7 +26,7 @@ import org.umamo.runtime.model.skinProblems
 import org.umamo.runtime.model.withDerivedRenderRoot
 
 /** CMO3 §3 Skinning Chains, "The segments": what follows the cut mesh's name in the name of its first segment. */
-private const val FIRST_SEGMENT_MARK = "[0]"
+internal const val FIRST_SEGMENT_MARK = "[0]"
 
 /** How many of a refused chain's reasons its description spells out; a broken chain can break one rule per vertex. */
 private const val DESCRIBED_REFUSAL_REASONS = 4
@@ -170,12 +170,9 @@ private class MergedChain(val drawable: Drawable, val segmentVertices: List<IntA
 /**
  * Merges each chain into one skinned drawable, or leaves it as it is and says why.
  *
- * A lifted drawable stands where its segments stood.  With a matching original it is that original: its id, name,
- * parent deformer, base positions, own keyforms, and blend shapes, drawn as its segments were, and a segment under
- * the original's own parent is the weight that parent keeps.  Without one it is the first segment a deformer
- * holds, under no deformer, resting on its canvas positions, under the id its segments' part names where nothing
- * else holds that id, and a segment under no deformer that rests the same way is the weight no deformer takes.  The chain's glue leaves with its segments, any other glue on a segment welds the drawable instead, a mask
- * that named every segment names the drawable, and a part left holding the drawable alone is taken out.
+ * A lifted drawable stands where its segments stood.  It is the chain's matching original where the chain has one,
+ * and otherwise its first segment under no deformer (docs/format/CMO3.md §3 Skinning Chains, "What Umamo's lift
+ * takes").
  *
  * @param PuppetModel puppet The imported puppet.
  * @param List<SegmentChain> chains The chains its detector found, sharing no segment.

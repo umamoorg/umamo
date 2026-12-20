@@ -398,6 +398,64 @@ class SkinLoweringTest {
 		assertSame(stored.drawable(RIG_ORIGINAL), lowered.puppet.drawable(RIG_ORIGINAL), "the stale hidden mesh is left as it is")
 	}
 
+	/** A chain with no hidden mesh is shown under its first segment's name, so that segment takes a rename. */
+	@Test
+	fun aRenameOfAChainWithNoHiddenMeshGoesToItsFirstSegment() {
+		val rootLift = liftSkinningChains(stored, listOf(stripChain(stored, withOriginal = false)))
+		val renamed = rootLift.puppet.withDrawable(RIG_SEGMENT_ROOT) { drawable -> drawable.copy(name = "Ribbon") }
+		val lowered = lowerSkins(renamed, StoredChains(stored, rootLift.puppet, rootLift.lifted)).puppet
+		val again = liftSkinningChains(lowered, listOf(stripChain(lowered, withOriginal = false)))
+
+		assertEquals(emptyList(), again.refused)
+		assertEquals("Ribbon", again.puppet.drawable(RIG_SEGMENT_ROOT).name, "read again, the drawable has the name the session gave it")
+		assertEquals(mapOf(RIG_SEGMENT_ROOT to setOf(DrawableField.NAME)), changedDrawables(lowered), "and nothing else of the file changed")
+		assertEquals("Ribbon", lowered.drawable(RIG_SEGMENT_ROOT).name, "the drawable kept the segment's id, so the name is written as it is")
+	}
+
+	/** A chain that took its part's id reads its name from its first segment's without the mark, so a rename is written with it. */
+	@Test
+	fun aRenameOfAChainNamedByItsPartIsWrittenWithTheFirstSegmentsMark() {
+		val baked = stored.copy(drawables = stored.drawables.filterNot { drawable -> drawable.id == RIG_ORIGINAL }).withPart(RIG_PART) { part -> part.copy(children = part.children - OrgChild.Drawable(RIG_ORIGINAL)) }
+		val bakedLift = liftSkinningChains(baked, listOf(stripChain(baked, withOriginal = false)))
+		val untouched = lowerSkins(bakedLift.puppet, StoredChains(baked, bakedLift.puppet, bakedLift.lifted)).puppet
+		val renamed = bakedLift.puppet.withDrawable(RIG_ORIGINAL) { drawable -> drawable.copy(name = "Ribbon") }
+		val lowered = lowerSkins(renamed, StoredChains(baked, bakedLift.puppet, bakedLift.lifted)).puppet
+		val again = liftSkinningChains(lowered, listOf(stripChain(lowered, withOriginal = false)))
+
+		assertEquals(RIG_ORIGINAL, bakedLift.lifted.single().drawableId, "the merged drawable took the id its part names")
+		assertEquals("Strip", bakedLift.puppet.drawable(RIG_ORIGINAL).name)
+		assertTrue(diffPuppetModels(baked, untouched).isEmpty, "a drawable the session did not rename lowers to the file")
+		assertEquals(listOf("Ribbon[0]", "Strip[1]"), listOf(RIG_SEGMENT_ROOT, RIG_SEGMENT_TIP).map { id -> lowered.drawable(id).name })
+		assertEquals("Ribbon", again.puppet.drawable(RIG_ORIGINAL).name, "read again, the drawable has the name the session gave it")
+
+		// A first segment named as its own id is read as a bake's, which has no names, so the mark is what tells a
+		// drawable the session named that way apart.
+		val namedAsTheSegment = bakedLift.puppet.withDrawable(RIG_ORIGINAL) { drawable -> drawable.copy(name = RIG_SEGMENT_ROOT.raw) }
+		val loweredAsTheSegment = lowerSkins(namedAsTheSegment, StoredChains(baked, bakedLift.puppet, bakedLift.lifted)).puppet
+		val againAsTheSegment = liftSkinningChains(loweredAsTheSegment, listOf(stripChain(loweredAsTheSegment, withOriginal = false)))
+
+		assertEquals(RIG_SEGMENT_ROOT.raw, againAsTheSegment.puppet.drawable(RIG_ORIGINAL).name)
+	}
+
+	/** With a segment under no deformer listed first, the drawable is the first segment a deformer holds, and that one takes a rename. */
+	@Test
+	fun aRenameGoesToTheFirstSegmentADeformerHolds() {
+		val resting =
+			stored.withDrawable(RIG_SEGMENT_ROOT) { drawable ->
+				val mesh = assertNotNull(drawable.mesh)
+
+				drawable.copy(parentDeformerId = null, geometryGrid = null, mesh = DrawableMesh.withLocalEqualToCanvas(mesh.positions, mesh.uvs, mesh.indices))
+			}
+		val restingLift = liftSkinningChains(resting, listOf(stripChain(resting, withOriginal = false)))
+		val renamed = restingLift.puppet.withDrawable(RIG_SEGMENT_TIP) { drawable -> drawable.copy(name = "Ribbon") }
+		val lowered = lowerSkins(renamed, StoredChains(resting, restingLift.puppet, restingLift.lifted)).puppet
+		val again = liftSkinningChains(lowered, listOf(stripChain(lowered, withOriginal = false)))
+
+		assertEquals(RIG_SEGMENT_TIP, restingLift.lifted.single().drawableId, "the drawable is the segment its one bone holds")
+		assertEquals(listOf("Strip[0]", "Ribbon"), listOf(RIG_SEGMENT_ROOT, RIG_SEGMENT_TIP).map { id -> lowered.drawable(id).name })
+		assertEquals("Ribbon", again.puppet.drawable(RIG_SEGMENT_TIP).name)
+	}
+
 	/** A part the lift could not take out keeps its segments' drawable in it, and takes the segments back. */
 	@Test
 	fun aChainWhosePartStayedGoesBackIntoIt() {

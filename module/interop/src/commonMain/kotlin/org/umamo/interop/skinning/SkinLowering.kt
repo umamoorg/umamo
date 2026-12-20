@@ -409,6 +409,9 @@ private class ChainNames(private val drawable: Drawable, private val storedChain
 	private val storedIndexByDeformer: Map<DeformerId?, Int> =
 		storedChain?.segments.orEmpty().withIndex().associate { (segmentIndex, segment) -> segment.parentDeformerId to segmentIndex }
 	private val segmentIdByDeformer = HashMap<DeformerId?, DrawableId>()
+
+	/** The file's segment a chain with no hidden mesh is named after, or null for a chain that has one or that no file holds. */
+	private val namingSegmentId: DrawableId? = storedChain?.takeIf { chain -> chain.original == null }?.segments?.firstOrNull { segment -> segment.parentDeformerId != null }?.id
 	private val glueIdBySegments = HashMap<Pair<DrawableId, DrawableId>, String?>()
 	private var part: Part? = null
 	private var isPartSettled = false
@@ -435,11 +438,23 @@ private class ChainNames(private val drawable: Drawable, private val storedChain
 	/**
 	 * A share's segment's name.
 	 *
+	 * @param Drawable written The skinned drawable the cut is of: the session's, or the one the lift made.
 	 * @param CutShare share The share.
 	 * @param Int shareIndex The share's place in its cut.
-	 * @return String The file's segment's name, or the skinned drawable's name with the place in brackets.
+	 * @return String The file's segment's name, or the written drawable's name with the place in brackets.
 	 */
-	fun segmentNameOf(share: CutShare, shareIndex: Int): String = storedSegmentOf(share)?.value?.name ?: "${drawable.name}[$shareIndex]"
+	fun segmentNameOf(written: Drawable, share: CutShare, shareIndex: Int): String {
+		val storedSegment = storedSegmentOf(share)?.value ?: return "${written.name}[$shareIndex]"
+
+		// A chain with no hidden mesh is shown under the name of its first segment a deformer holds, so that segment
+		// carries the drawable's name, in the form the lift reads back: as it is where the drawable kept the
+		// segment's id, and with the segment's mark where it took its part's.
+		if (storedSegment.id == namingSegmentId) {
+			return if (checkNotNull(storedChain).record.drawableId == storedSegment.id) written.name else written.name + FIRST_SEGMENT_MARK
+		}
+
+		return storedSegment.name
+	}
 
 	/**
 	 * The order a share's segment holds its vertices in: the file's segment's order while it holds the same vertices,
@@ -559,7 +574,7 @@ private fun generatedChain(drawable: Drawable, cut: SkinCut, names: ChainNames):
 			// Everything seen is the drawable's own, on every segment; what places a vertex is the share's.
 			drawable.copy(
 				id = segmentIds[shareIndex],
-				name = names.segmentNameOf(share, shareIndex),
+				name = names.segmentNameOf(drawable, share, shareIndex),
 				parentDeformerId = share.deformerId,
 				// A segment samples the art the drawable does, which a file binds to the drawable's own id.
 				textureSourceId = drawable.textureSourceId ?: drawable.id,

@@ -78,12 +78,13 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * The skinning merge through the document loaders and the CMO3 export, as the app runs them.  A file loads as it is
- * stored unless the loader is asked to merge, and then its chains load as skinned drawables that draw from the
- * file's own pages.  A merged CMO3 document exports untouched as the file it was read from, exports a change that
- * stands beside its chains, and exports what a session's own operations did to a chain onto the chain's segments,
- * reopening as the session left it.  A chain the import could not merge stays on the document for the shell to
- * report.
+ * The skinning merge through the document loaders and the two exports, as the app runs them.  A CMO3 and a MOC3
+ * load with their chains merged into skinned drawables that draw from the file's own pages, and the document keeps
+ * the file as stored beside them.  A merged CMO3 document exports untouched as the file it was read from, exports a
+ * change that stands beside its chains, and exports what a session's own operations did to a chain onto the chain's
+ * segments, to a CMO3 and to a MOC3, reopening as the session left it.  A merged bake exports to both with its
+ * skins as the bake's own segments.  A chain the import could not merge stays on the document for the shell to
+ * report, and in the log with its reasons.
  *
  * The exports are kept under build/skin-lift for the shape gate and the official editor, and so is the file with a
  * chain that does not merge, for opening by hand.
@@ -444,6 +445,29 @@ class LiftedSkinDocumentTest {
 		// As stored, the file holds the bake's own segments, and no mesh under a drawable's id that the bake has none for.
 		assertTrue(chains.all { chain -> storedIds.containsAll(chain.segmentIds) }, "the segments are the bake's, under its ids")
 		assertEquals(emptyList(), chains.filter { chain -> chain.drawableId !in chain.segmentIds && chain.drawableId in storedIds }.map { chain -> chain.drawableId.raw }, "with no mesh the bake does not hold")
+	}
+
+	/**
+	 * A merged bake's drawables renamed in a session export to a CMO3 under their new names.  A bake's chain has no mesh
+	 * it was cut from to hold the name, so it is read back from the chain's first segment.
+	 */
+	@Test
+	fun aRenamedMergedBakeDrawableExportsToACmo3UnderItsNewName() {
+		val document = loadMoc3(requireSample("moc3.skinnedSample"))
+		val session = EditorSession(document.puppet, document.liveParams.values)
+		val skinnedIds = skinnedOf(document.puppet).map { drawable -> drawable.id }
+
+		for (drawableId in skinnedIds) {
+			session.rename(SelectionTarget.Drawable(drawableId), "${drawableId.raw} (edited)")
+		}
+
+		val exported = renderCmo3Export(document, exportedModelFor(document, session), document.textures, "gate", nowMillis = 0L, obfuscateKey = 0)
+		val reopened = loadCmo3(exported.bytes, "gate.cmo3")
+		val nameById = reopened.puppet.drawables.associate { drawable -> drawable.id to drawable.name }
+
+		assertTrue(assertNotNull(document.storedChains).chains.any { chain -> chain.originalId == null }, "the sample's bake holds a chain with no mesh it was cut from")
+		assertEquals(skinnedIds.map { drawableId -> "${drawableId.raw} (edited)" }, skinnedIds.map { drawableId -> nameById[drawableId] })
+		assertEquals(skinnedIds.toSet(), skinnedOf(reopened.puppet).mapTo(HashSet()) { drawable -> drawable.id }, "and every chain merges again")
 	}
 
 	/**

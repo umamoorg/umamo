@@ -284,6 +284,8 @@ class LiftedExportCorpusTest {
 
 		return buildList {
 			add(ChainCase("Renamed", lifted.withDrawableRenamed(liftedId)))
+			// A chain with no mesh it was cut from holds its drawable's name on its first segment.
+			sample.chains.firstOrNull { record -> record.originalId == null }?.let { record -> add(ChainCase("RenamedWithNoHiddenMesh", lifted.withDrawableRenamed(record.drawableId))) }
 			add(ChainCase("Deleted", lifted.withoutDrawable(liftedId)))
 			add(ChainCase("Hidden", lifted.withChanged(liftedId) { drawable -> drawable.copy(isVisible = false) }))
 			add(ChainCase("OpacityChanged", lifted.withChanged(liftedId) { drawable -> drawable.copy(opacity = drawable.opacity * 0.5f) }))
