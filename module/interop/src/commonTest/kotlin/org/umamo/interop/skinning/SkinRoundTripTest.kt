@@ -102,7 +102,7 @@ class SkinRoundTripTest {
 	 */
 	private fun assertSettles(session: PuppetModel): Drawable {
 		val first = lowerSkins(session)
-		val relift = liftSkinningChains(first.puppet, loweredChainsOf(first))
+		val relift = liftedAgain(first)
 
 		assertEquals(emptyList(), relift.refused.flatMap { refused -> refused.violations.map { violation -> violation.description } })
 
@@ -269,6 +269,21 @@ class SkinRoundTripTest {
 				.withDerivedRenderRoot()
 
 		assertComesBack(session)
+	}
+
+	/** Written back onto a file's chain that has no hidden mesh, weight left to no parent is a segment under no deformer, and comes back. */
+	@Test
+	fun weightLeftToNoParentComesBackOntoAChainWithNoHiddenMesh() {
+		val lift = liftSkinningChains(stored, listOf(stripChain(stored, withOriginal = false)))
+		val session = lift.puppet.withDrawable(RIG_SEGMENT_ROOT) { drawable -> drawable.copy(skin = SkinBinding(checkNotNull(drawable.skin).influences.take(1))) }
+		val lowered = lowerSkins(session, StoredChains(stored, lift.puppet, lift.lifted))
+		val relift = liftedAgain(lowered)
+		val diff = diffPuppetModels(session, relift.puppet)
+
+		assertEquals(null, lowered.chains.single().originalId, "the file's chain has no hidden mesh, and none is made")
+		assertEquals(listOf<DeformerId?>(null, RIG_BONE_ROOT), lowered.chains.single().segmentIds.map { id -> lowered.puppet.drawable(id).parentDeformerId })
+		assertEquals(emptyList(), relift.refused.flatMap { refused -> refused.violations.map { violation -> violation.description } })
+		assertTrue(diff.isEmpty, "the puppet came back changed: $diff")
 	}
 
 	/** A chain lifted with no original is written with one, the drawable itself, and comes back as that drawable. */

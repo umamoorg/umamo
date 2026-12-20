@@ -46,10 +46,7 @@ class Cmo3Document(
 	 * rewriting this one, and an export rewrites the layer only in its own working copy.
 	 */
 	val tilePng: (AtlasTileId) -> ByteArray? = { null },
-	/**
-	 * Whether the import merged the file's skinning chains.  An export imports the retained graph again as its
-	 * baseline, and has to import it the way [puppet] was.
-	 */
+	/** Whether the import merged the file's skinning chains. */
 	val liftsSkinning: Boolean = false,
 	override val refusedChains: List<RefusedChain> = emptyList(),
 ) : PuppetDocument

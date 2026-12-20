@@ -82,8 +82,21 @@ class LoweredChain(
  * @property List<LoweredChain> chains The record of each lowered skin.
  * @property List<DrawableId> limitedDrawableIds The skinned drawables whose weights had no exact form in a Cubism
  *   file and were written as near as they could be, for an export to report.
+ * @property StoredChains? stored The file the skins were written back onto, or null when there was none.  It is the
+ *   file as given but for the ids in the two maps: an object of a chain whose id the puppet holds for something
+ *   else was given another before anything was written onto it.
+ * @property Map<DrawableId, DrawableId> renamedDrawableIds Each of the file's segments so renamed: its id in the
+ *   file, and the one it is written under.
+ * @property Map<PartId, PartId> renamedPartIds Each of the file's parts so renamed, likewise.
  */
-class LoweredSkins(val puppet: PuppetModel, val chains: List<LoweredChain>, val limitedDrawableIds: List<DrawableId>)
+class LoweredSkins(
+	val puppet: PuppetModel,
+	val chains: List<LoweredChain>,
+	val limitedDrawableIds: List<DrawableId>,
+	val stored: StoredChains? = null,
+	val renamedDrawableIds: Map<DrawableId, DrawableId> = emptyMap(),
+	val renamedPartIds: Map<PartId, PartId> = emptyMap(),
+)
 
 /**
  * One chain as its file holds it.
@@ -128,6 +141,8 @@ private class GeneratedChain(val original: Drawable?, val segments: List<Drawabl
  * @property Part? part The part made or put back to hold the segments, its child list still to be set, or null when
  *   the segments stand in a part the puppet already has.
  * @property Set<DrawableId> sessionMasked The lowered drawables whose mask list still names skinned drawables.
+ * @property Boolean drawsAsStored Whether the segments draw over each other in the order they did as lifted, so
+ *   the file's own order of them stands; false for a skin no file holds.
  */
 private class PlannedChain(
 	val drawable: Drawable,
@@ -135,6 +150,7 @@ private class PlannedChain(
 	val objects: GeneratedChain,
 	val part: Part?,
 	val sessionMasked: Set<DrawableId>,
+	val drawsAsStored: Boolean = false,
 ) {
 	/** Whether the chain has the segments its file holds, in the file's order, so what names them there still does. */
 	val isAsStored: Boolean get() = storedChain != null && objects.segments.map { segment -> segment.id } == storedChain.record.segmentIds
@@ -156,15 +172,27 @@ private data class ListOwner(val partId: PartId?)
  *
  * A skin no file holds is written as the Skinning command writes one: the drawable hidden, a part named after it
  * directly behind, and in the part one segment per deformer the skin is weighted to.  A skin lifted from [stored] is
- * written back onto its file's own objects.  A drawable whose skin holds no vertex is left as a plain mesh.
+ * written back onto its file's own objects, which first give up any id the puppet has since given to something
+ * else.  A drawable whose skin holds no vertex is left as a plain mesh.
  *
  * @param PuppetModel puppet The puppet.
  * @param StoredChains? stored The file the puppet's skins were lifted from, or null when no file holds them.
  * @return LoweredSkins The puppet with no skins, and the record of each lowered one.
  */
-fun lowerSkins(puppet: PuppetModel, stored: StoredChains? = null): LoweredSkins {
+fun lowerSkins(puppet: PuppetModel, stored: StoredChains? = null): LoweredSkins = lowerSkinsOnto(puppet, stored?.let { given -> withTakenIdsRenamed(puppet, given) })
+
+/**
+ * Lowers a puppet's skins onto a file's chains whose ids the puppet holds for nothing else.
+ *
+ * @param PuppetModel puppet The puppet.
+ * @param RenamedStoredChains? renamed The file the puppet's skins were lifted from, its taken ids renamed, or null.
+ * @return LoweredSkins The puppet with no skins, and the record of each lowered one.
+ */
+private fun lowerSkinsOnto(puppet: PuppetModel, renamed: RenamedStoredChains?): LoweredSkins {
+	val stored = renamed?.chains
+
 	if (puppet.drawables.none { drawable -> drawable.skin != null }) {
-		return LoweredSkins(puppet, emptyList(), emptyList())
+		return LoweredSkins(puppet, emptyList(), emptyList(), stored, renamed?.drawableIds.orEmpty(), renamed?.partIds.orEmpty())
 	}
 
 	val ids = FreeIds(puppet, stored)
@@ -216,6 +244,9 @@ fun lowerSkins(puppet: PuppetModel, stored: StoredChains? = null): LoweredSkins 
 				)
 			},
 		limitedDrawableIds = limited,
+		stored = stored,
+		renamedDrawableIds = renamed?.drawableIds.orEmpty(),
+		renamedPartIds = renamed?.partIds.orEmpty(),
 	)
 }
 
@@ -227,10 +258,8 @@ fun lowerSkins(puppet: PuppetModel, stored: StoredChains? = null): LoweredSkins 
  * @param StoredChains? stored The file its skins were lifted from, if any.
  */
 private class FreeIds(puppet: PuppetModel, stored: StoredChains?) {
-	private val sessionDrawableIds = puppet.drawables.mapTo(HashSet()) { drawable -> drawable.id }
-	private val sessionPartIds = puppet.parts.mapTo(HashSet()) { part -> part.id }
-	private val heldDrawableIds = HashSet(sessionDrawableIds)
-	private val heldPartIds = HashSet(sessionPartIds)
+	private val heldDrawableIds = puppet.drawables.mapTo(HashSet()) { drawable -> drawable.id }
+	private val heldPartIds = puppet.parts.mapTo(HashSet()) { part -> part.id }
 	private val heldGlueIds = puppet.glues.mapNotNullTo(HashSet()) { glue -> glue.id }
 
 	init {
@@ -242,23 +271,6 @@ private class FreeIds(puppet: PuppetModel, stored: StoredChains?) {
 
 		stored?.stored?.glues?.mapNotNullTo(heldGlueIds) { glue -> glue.id }
 	}
-
-	/**
-	 * Whether the puppet being lowered has given a drawable's id to something else than the skinned drawable asking.
-	 *
-	 * @param DrawableId id The id a chain's file object has.
-	 * @param DrawableId askingId The skinned drawable the chain is.
-	 * @return Boolean True when another drawable of the puppet holds the id.
-	 */
-	fun isTakenFromChain(id: DrawableId, askingId: DrawableId): Boolean = id != askingId && id in sessionDrawableIds
-
-	/**
-	 * Whether the puppet being lowered has a part under an id.
-	 *
-	 * @param PartId id The id.
-	 * @return Boolean True when it does.
-	 */
-	fun isSessionPart(id: PartId): Boolean = id in sessionPartIds
 
 	/**
 	 * A drawable id nothing holds, made as the editor makes a segment's: the given id with its trailing number counted
@@ -361,17 +373,12 @@ private class ChainNames(private val drawable: Drawable, private val storedChain
 	val makesOriginal: Boolean get() = storedChain == null || storedChain.original != null
 
 	/**
-	 * The file's segment under a share's deformer, when the file holds one whose id nothing else has taken.
+	 * The file's segment under a share's deformer.
 	 *
 	 * @param CutShare share The share.
-	 * @return IndexedValue<Drawable>? The segment and its place in the chain, or null.
+	 * @return IndexedValue<Drawable>? The segment and its place in the chain, or null when the file holds none.
 	 */
-	private fun storedSegmentOf(share: CutShare): IndexedValue<Drawable>? {
-		val segmentIndex = storedIndexByDeformer[share.deformerId] ?: return null
-		val segment = checkNotNull(storedChain).segments[segmentIndex]
-
-		return if (ids.isTakenFromChain(segment.id, drawable.id)) null else IndexedValue(segmentIndex, segment)
-	}
+	private fun storedSegmentOf(share: CutShare): IndexedValue<Drawable>? = storedIndexByDeformer[share.deformerId]?.let { segmentIndex -> IndexedValue(segmentIndex, checkNotNull(storedChain).segments[segmentIndex]) }
 
 	/**
 	 * A share's segment's id.
@@ -464,7 +471,7 @@ private class ChainNames(private val drawable: Drawable, private val storedChain
 		part =
 			when {
 				storedChain == null -> Part(ids.partId(drawable.id.raw + SKINNING_PART_ID_SUFFIX), drawable.name + SKINNING_PART_NAME_SUFFIX, emptyList())
-				storedPart != null && !ids.isSessionPart(storedPart.id) -> storedPart
+				storedPart != null -> storedPart
 				storedChain.record.removedPartId != null -> Part(ids.partId(drawable.id.raw + SKINNING_PART_ID_SUFFIX), drawable.name + SKINNING_PART_NAME_SUFFIX, emptyList())
 				else -> null
 			}
@@ -510,6 +517,8 @@ private fun generatedChain(drawable: Drawable, cut: SkinCut, names: ChainNames):
 				id = segmentIds[shareIndex],
 				name = names.segmentNameOf(share, shareIndex),
 				parentDeformerId = share.deformerId,
+				// A segment samples the art the drawable does, which a file binds to the drawable's own id.
+				textureSourceId = drawable.textureSourceId ?: drawable.id,
 				mesh = DrawableMesh(pairsAt(mesh.positions, order), pairsAt(share.restPositions, held), pairsAt(mesh.uvs, order), indices.toIntArray()),
 				geometryGrid = share.offsetGrid?.pickedAt(held),
 				blendShapes = share.blendShapes.pickedAt(held),
@@ -629,6 +638,7 @@ private fun plannedOntoStored(drawable: Drawable, storedChain: StoredChain, expe
 		objects = GeneratedChain(actual.original?.let(::onto), actual.segments.map(::onto), actual.segmentVertices, glues, actual.frontToBack),
 		part = part,
 		sessionMasked = sessionMasked,
+		drawsAsStored = expected.frontToBack.map { segmentIndex -> expected.segments[segmentIndex].id } == actual.frontToBack.map { segmentIndex -> actual.segments[segmentIndex].id },
 	)
 }
 
@@ -728,6 +738,8 @@ private fun puppetWith(puppet: PuppetModel, stored: StoredChains?, planned: List
 	val changedChains = planned.filterNot { chain -> chain.isAsStored }.mapTo(HashSet()) { chain -> chain.drawable.id }
 	val chainDrawableIds = HashSet<DrawableId>()
 	val chainPartIds = HashSet<PartId>()
+	// The segments of a file's chain that draw in another order than the file has them in.
+	val redrawnSegmentIds = HashSet<DrawableId>()
 
 	for (chain in planned) {
 		chain.objects.original?.let { original -> chainDrawableIds.add(original.id) }
@@ -736,6 +748,11 @@ private fun puppetWith(puppet: PuppetModel, stored: StoredChains?, planned: List
 			chainDrawableIds.addAll(storedChain.record.segmentIds)
 			storedChain.record.originalId?.let(chainDrawableIds::add)
 			storedChain.record.removedPartId?.let(chainPartIds::add)
+
+			if (!chain.drawsAsStored) {
+				redrawnSegmentIds.addAll(storedChain.record.segmentIds)
+				chain.objects.segments.mapTo(redrawnSegmentIds) { segment -> segment.id }
+			}
 		}
 		chain.part?.let { part -> chainPartIds.add(part.id) }
 	}
@@ -818,8 +835,14 @@ private fun puppetWith(puppet: PuppetModel, stored: StoredChains?, planned: List
 	val refiled = refiledDeformers(puppet, stored, planned, parts)
 	val model =
 		puppet.copy(
-			drawables = if (stored == null) drawables else restoredOrder(drawables, stored.stored.drawables, { drawable -> drawable.id }) { id -> id in chainDrawableIds },
-			parts = if (stored == null) parts else restoredOrder(parts, stored.stored.parts, { part -> part.id }) { id -> id in chainPartIds },
+			// Segments that draw in another order stand where the lowering listed them, back to front.
+			drawables =
+				if (stored == null) {
+					drawables
+				} else {
+					restoredOrder(drawables, stored.stored.drawables.filterNot { drawable -> drawable.id in redrawnSegmentIds }, { drawable -> drawable.id }) { id -> ChainObject.Carried.takeIf { id in chainDrawableIds } }
+				},
+			parts = if (stored == null) parts else restoredOrder(parts, stored.stored.parts, { part -> part.id }) { id -> ChainObject.Carried.takeIf { id in chainPartIds } },
 			deformers = if (refiled.isEmpty()) puppet.deformers else puppet.deformers.map { deformer -> refiled[deformer.id] ?: deformer },
 			rootChildren = checkNotNull(lists[null]),
 			glues = if (stored == null) glues else gluesInStoredOrder(glues, stored.stored.glues, chainDrawableIds),
@@ -870,6 +893,12 @@ private fun placeInLists(chain: PlannedChain, stored: StoredChains?, lists: Muta
 	storedChain.record.segmentIds.mapTo(chainEntries) { segmentId -> OrgChild.Drawable(segmentId) }
 	storedChain.record.originalId?.let { originalId -> chainEntries.add(OrgChild.Drawable(originalId)) }
 	part?.let { made -> chainEntries.add(OrgChild.Part(made.id)) }
+	// The hidden mesh is carried along with its chain, which stands where its segments do.
+	val carried = HashSet<OrgChild>()
+	originalEntry?.let(carried::add)
+	storedChain.record.originalId?.let { originalId -> carried.add(OrgChild.Drawable(originalId)) }
+	// Segments that draw in another order than the file has them in keep the order the lowering stood them in.
+	val redrawn = if (chain.drawsAsStored) emptySet() else storedChain.record.segmentIds.mapTo(HashSet<OrgChild>(segmentEntries)) { segmentId -> OrgChild.Drawable(segmentId) }
 	val storedOriginalOwner = storedChain.record.originalId?.let { originalId -> ownerIn(storedLists, OrgChild.Drawable(originalId)) }
 
 	/**
@@ -879,7 +908,14 @@ private fun placeInLists(chain: PlannedChain, stored: StoredChains?, lists: Muta
 	 * @param List<OrgChild> children The list as the session orders it, the chain's entries in.
 	 * @return List<OrgChild> The list in the file's order.
 	 */
-	fun inStoredOrder(partId: PartId?, children: List<OrgChild>): List<OrgChild> = restoredOrder(children, storedLists[partId].orEmpty(), { child -> child }) { child -> child in chainEntries }
+	fun inStoredOrder(partId: PartId?, children: List<OrgChild>): List<OrgChild> =
+		restoredOrder(children, storedLists[partId].orEmpty().filterNot { child -> child in redrawn }, { child -> child }) { child ->
+			when (child) {
+				in carried -> ChainObject.Carried
+				in chainEntries -> ChainObject.Placed
+				else -> null
+			}
+		}
 
 	// The hidden mesh goes back into the list its file has it in, which is the drawable's own list in every file seen.
 	val originalWithSegments = originalEntry != null && storedOriginalOwner == ListOwner(part?.id ?: owner.partId)
@@ -938,28 +974,55 @@ private fun listsOf(puppet: PuppetModel): Map<PartId?, List<OrgChild>> =
 private fun ownerIn(lists: Map<PartId?, List<OrgChild>>, entry: OrgChild): ListOwner? = lists.entries.firstOrNull { (_, children) -> entry in children }?.let { (partId, _) -> ListOwner(partId) }
 
 /**
+ * How an object of a chain stands in a list that is put in its file's order.
+ */
+private enum class ChainObject {
+	/** The session's list places the chain where this object stands: a segment, or the segments' part, in a child list. */
+	Placed,
+
+	/** The session's list says nothing of where this object goes: the file's order alone does. */
+	Carried,
+}
+
+/**
  * A session's list put in its file's order: what the file lists stands as the file orders it, and what it does not
  * list goes after whatever it follows in the session's order.  Something that follows a chain's objects there goes
  * after the last of them, wherever the file has them.
  *
- * The file's order is taken only while the session has what stands beside the chains in that same order.  Where the
- * session moved those, the file's order no longer says where a chain's objects go, and the session's order stands.
+ * The file's order is taken only while the session has what it places in that same order: everything that is of
+ * no chain, and the chain itself, as one thing, where its objects are placed.  Where the session moved any of
+ * those, the file's order no longer says where a chain's objects go, and the session's order stands.
  *
  * @param List<TItem> session The list as the session orders it.
  * @param List<TItem> stored The list as the file orders it.
  * @param Function keyOf An item's key, the same for a session item and its file item.
- * @param Function isOfChain Whether a key is one of a chain's objects, which the session's order does not place.
+ * @param Function chainObjectOf How a key stands as an object of the chain, or null for a key of no chain.
  * @return List<TItem> The session's items in the restored order.
  */
-private fun <TItem, TKey> restoredOrder(session: List<TItem>, stored: List<TItem>, keyOf: (TItem) -> TKey, isOfChain: (TKey) -> Boolean): List<TItem> {
+private fun <TItem, TKey> restoredOrder(session: List<TItem>, stored: List<TItem>, keyOf: (TItem) -> TKey, chainObjectOf: (TKey) -> ChainObject?): List<TItem> {
 	val sessionByKey = LinkedHashMap<TKey, TItem>()
 	session.forEach { item -> sessionByKey[keyOf(item)] = item }
 	val storedKeys = stored.map(keyOf)
 	val storedKeySet = storedKeys.toHashSet()
 	val keptInStoredOrder = storedKeys.filter { key -> key in sessionByKey }
-	val besideChainsInSession = sessionByKey.keys.filter { key -> key in storedKeySet && !isOfChain(key) }
 
-	if (besideChainsInSession != keptInStoredOrder.filterNot(isOfChain)) {
+	/**
+	 * What a run of keys places, in order: each key of no chain, and the chain once, where the first of its placed
+	 * objects stands.
+	 *
+	 * @param Iterable<TKey> keys The keys.
+	 * @return List<Any?> The keys of no chain and the chain, in order.
+	 */
+	fun placedBy(keys: Iterable<TKey>): List<Any?> =
+		keys.mapNotNull<TKey, Any> { key ->
+			when (chainObjectOf(key)) {
+				null -> key
+				ChainObject.Placed -> ChainObject.Placed
+				ChainObject.Carried -> null
+			}
+		}.distinct()
+
+	if (placedBy(sessionByKey.keys.filter { key -> key in storedKeySet }) != placedBy(keptInStoredOrder)) {
 		return session
 	}
 
@@ -973,7 +1036,7 @@ private fun <TItem, TKey> restoredOrder(session: List<TItem>, stored: List<TItem
 			ordered.add(followed.maxOfOrNull { before -> ordered.indexOf(before) + 1 } ?: 0, key)
 		}
 
-		if (!isOfChain(key)) {
+		if (chainObjectOf(key) == null) {
 			followed.clear()
 		}
 
@@ -993,7 +1056,7 @@ private fun <TItem, TKey> restoredOrder(session: List<TItem>, stored: List<TItem
  * @return List<Glue> The glues in the restored order.
  */
 private fun gluesInStoredOrder(session: List<Glue>, stored: List<Glue>, chainDrawableIds: Set<DrawableId>): List<Glue> =
-	restoredOrder(keyedGlues(session), keyedGlues(stored), { (key, _) -> key }) { (meshA, meshB, _) -> meshA in chainDrawableIds && meshB in chainDrawableIds }.map { (_, glue) -> glue }
+	restoredOrder(keyedGlues(session), keyedGlues(stored), { (key, _) -> key }) { (meshA, meshB, _) -> ChainObject.Carried.takeIf { meshA in chainDrawableIds && meshB in chainDrawableIds } }.map { (_, glue) -> glue }
 
 /**
  * Each glue with what tells it apart: its two meshes, and its place among the glues between them.

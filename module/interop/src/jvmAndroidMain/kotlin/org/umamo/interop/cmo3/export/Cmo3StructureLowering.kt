@@ -85,6 +85,9 @@ internal class Cmo3StructureLowering(
 	var deletedAnything: Boolean = false
 		private set
 
+	/** The drawable shells this pass has made, by id: the index was read before them. */
+	private val synthesizedDrawables = HashMap<String, CArtMeshSource>()
+
 	/**
 	 * The shared CoordType every fresh editable mesh gets.
 	 *
@@ -292,10 +295,10 @@ internal class Cmo3StructureLowering(
 	}
 
 	/**
-	 * Synthesizes the identity shell for a session-created drawable (an Object-mode duplicate):
-	 * fresh guid/id and editable mesh, the texture binding SHARED with its texture source (the
-	 * atlas slot both render from; no new CAFF entry).  Geometry, keyforms, and every flat field
-	 * flow through the ordinary Changed lowering afterwards.
+	 * Synthesizes the identity shell for a session-created drawable (an Object-mode duplicate, or a
+	 * segment a skin is newly cut into): fresh guid/id and editable mesh, the texture binding SHARED
+	 * with its texture source (the atlas slot both render from; no new CAFF entry).  Geometry,
+	 * keyforms, and every flat field flow through the ordinary Changed lowering afterwards.
 	 *
 	 * @param Drawable editedDrawable The created drawable.
 	 * @return Boolean True on success.
@@ -310,7 +313,7 @@ internal class Cmo3StructureLowering(
 			return false
 		}
 
-		val textureSource = editedDrawable.textureSourceId?.let { index.drawableByIdStr[it.raw] }
+		val textureSource = editedDrawable.textureSourceId?.let { index.drawableByIdStr[it.raw] ?: synthesizedDrawables[it.raw] }
 		val binding = drawableBindings[subject]
 
 		if (textureSource == null && binding == null) {
@@ -391,6 +394,7 @@ internal class Cmo3StructureLowering(
 				}
 		}
 		editor.appendToGraphList(sourceSet, "CDrawableSourceSet", "_sources", sourceSet._sources, fresh, GraphListKind.CArrayList) { sourceSet._sources = it }
+		synthesizedDrawables[subject] = fresh
 
 		return true
 	}
