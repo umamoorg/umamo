@@ -6,10 +6,13 @@ import org.umamo.interop.AtlasPageSet
 import org.umamo.interop.cmo3.import.Cmo3Import
 import org.umamo.interop.cmo3.import.cmo3AtlasPages
 import org.umamo.interop.skinning.RefusedChain
+import org.umamo.interop.skinning.StoredChains
+import org.umamo.interop.skinning.describeRefusedChain
 import org.umamo.render.PuppetTextures
 import org.umamo.render.SourceArtRasters
 import org.umamo.render.UndecodablePagePolicy
 import org.umamo.render.buildPuppetTextures
+import org.umamo.render.withSkinsRestingAtTheDefaultPose
 import org.umamo.runtime.model.AtlasTileId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.storage.UmamoLog
@@ -46,9 +49,12 @@ class Cmo3Document(
 	 * rewriting this one, and an export rewrites the layer only in its own working copy.
 	 */
 	val tilePng: (AtlasTileId) -> ByteArray? = { null },
-	/** Whether the import merged the file's skinning chains. */
-	val liftsSkinning: Boolean = false,
 	override val refusedChains: List<RefusedChain> = emptyList(),
+	/**
+	 * The file's own chains, for a MOC3 export to write the puppet's skins back onto.  A CMO3 export reads them
+	 * again from its working copy of the archive, which is the graph it writes.
+	 */
+	override val storedChains: StoredChains? = null,
 ) : PuppetDocument
 
 /**
@@ -59,13 +65,16 @@ class Cmo3Document(
  * Throws nothing of its own - the byte-level [loadDocument] wraps this call, so a malformed-but-
  * parseable graph that trips the import or the atlas walk surfaces as ParseFailed there.
  *
+ * Each skinning chain the file holds is merged into one drawable with bone weights (docs/format/CMO3.md §3
+ * Skinning Chains); a chain that cannot be is left as its segments and glue, and kept on the document with its
+ * reasons.
+ *
  * @param Cmo3Model cmo3         The parsed CMO3.
  * @param String    name         The file name (the failure display name).
  * @param String    path         The stored path or URI string recorded on the document.
- * @param Boolean   liftSkinning Whether to merge each skinning chain into one drawable with bone weights.
  * @return DocumentLoad The loaded document, or the failure reason.
  */
-internal fun buildCmo3Document(cmo3: Cmo3Model, name: String, path: String, liftSkinning: Boolean = false): DocumentLoad {
+internal fun buildCmo3Document(cmo3: Cmo3Model, name: String, path: String): DocumentLoad {
 	val root = cmo3.root as? CModelSource
 
 	if (root == null) {
@@ -74,9 +83,17 @@ internal fun buildCmo3Document(cmo3: Cmo3Model, name: String, path: String, lift
 		return DocumentLoad.Failed(DocumentOpenFailure(DocumentOpenError.ParseFailed, name))
 	}
 
-	val imported = Cmo3Import.importModelSource(root, liftSkinning = liftSkinning)
-	val puppet = imported.puppet
-	logRefusedChains(path, puppet, imported.refusedChains)
+	val imported = Cmo3Import.importModelSource(root, liftSkinning = true)
+	// A chain merged with no mesh it was cut from rests on its canvas mesh, which a project need not have where
+	// its default pose draws it.
+	val puppet = withSkinsRestingAtTheDefaultPose(imported.puppet, imported.liftedChains.filter { chain -> chain.originalId == null }.map { chain -> chain.drawableId })
+	val storedChains = imported.storedChains?.let { chains -> StoredChains(chains.stored, puppet, chains.chains) }
+
+	// The shell only says that some chains were left as they are, so the log has each one's reasons.
+	for (chain in imported.refusedChains) {
+		UmamoLog.warn("import: $path: ${describeRefusedChain(chain, puppet)}")
+	}
+
 	// The atlas walk takes the root plus a pixel lookup rather than the Cmo3Model itself, which is what
 	// keeps it in :interop's commonMain; the archive-backed lookup is the only JVM-bound half and it is
 	// supplied from here.  Decoding is the renderer's, and a CMO3 skips a page that will not decode
@@ -100,5 +117,5 @@ internal fun buildCmo3Document(cmo3: Cmo3Model, name: String, path: String, lift
 	val tilePng: (AtlasTileId) -> ByteArray? = { tileId -> tileResources[tileId]?.let(cmo3::extractLayerPng) }
 	val artRasters = SourceArtRasters.fromPng(tilePng)
 
-	return DocumentLoad.Loaded(Cmo3Document(path, cmo3, puppet, textures, artRasters, initialLiveParams(puppet), pageSet, tilePng, liftSkinning, imported.refusedChains))
+	return DocumentLoad.Loaded(Cmo3Document(path, cmo3, puppet, textures, artRasters, initialLiveParams(puppet), pageSet, tilePng, imported.refusedChains, storedChains))
 }

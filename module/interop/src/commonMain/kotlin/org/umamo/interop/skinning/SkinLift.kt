@@ -28,6 +28,9 @@ import org.umamo.runtime.model.withDerivedRenderRoot
 /** CMO3 §3 Skinning Chains, "The segments": what follows the cut mesh's name in the name of its first segment. */
 private const val FIRST_SEGMENT_MARK = "[0]"
 
+/** How many of a refused chain's reasons its description spells out; a broken chain can break one rule per vertex. */
+private const val DESCRIBED_REFUSAL_REASONS = 4
+
 /*
  * The lift: a skinning chain's segments and glue merged into one drawable whose vertices are weighted to the
  * segments' deformers.  It reads only the imported puppet, so a CMO3's chains (found by vertex UID) and a MOC3's
@@ -99,6 +102,24 @@ class LiftedChain(
  * @property List<ChainViolation> violations Why.
  */
 class RefusedChain(val segmentIds: List<DrawableId>, val violations: List<ChainViolation>)
+
+/**
+ * What a log says of a chain that was left as its segment meshes and glue: the meshes by name, and what stopped
+ * the merge.
+ *
+ * @param RefusedChain chain The chain.
+ * @param PuppetModel puppet The imported puppet, for the segments' names.
+ * @return String The account, in English, as a log line carries it.
+ */
+fun describeRefusedChain(chain: RefusedChain, puppet: PuppetModel): String {
+	val nameById = puppet.drawables.filter { drawable -> drawable.id in chain.segmentIds }.associate { drawable -> drawable.id to drawable.name }
+	val names = chain.segmentIds.joinToString { segmentId -> nameById[segmentId] ?: segmentId.raw }
+	val reasons = chain.violations.take(DESCRIBED_REFUSAL_REASONS).joinToString("; ") { violation -> violation.description }
+	val unlisted = chain.violations.size - DESCRIBED_REFUSAL_REASONS
+	val tail = if (unlisted > 0) "; and $unlisted more" else ""
+
+	return "the glued meshes $names were not merged into one mesh with bone weights: $reasons$tail"
+}
 
 /**
  * What lifting a puppet's chains gave.

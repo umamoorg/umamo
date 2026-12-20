@@ -866,6 +866,37 @@ class SkinLiftTest {
 		assertEquals(listOf(OrgChild.Drawable(RIG_ORIGINAL), OrgChild.Drawable(RIG_OTHER)), lift.puppet.part(RIG_PART).children)
 	}
 
+	/** A refused chain's log account names its meshes as the rigger sees them, by id where the puppet has none, and every reason. */
+	@Test
+	fun aRefusedChainIsDescribedByItsMeshesAndItsReasons() {
+		val gone = DrawableId("Gone")
+		val refused = RefusedChain(listOf(RIG_SEGMENT_ROOT, RIG_SEGMENT_TIP, gone), listOf(ChainViolation.SegmentBlendShapes(RIG_SEGMENT_ROOT), ChainViolation.GlueWrongWayRound(0)))
+
+		assertEquals(
+			"the glued meshes Strip[0], Strip[1], Gone were not merged into one mesh with bone weights: Strip0 has mesh blend shapes; glue 0 has its two meshes the wrong way round",
+			describeRefusedChain(refused, stripPuppet()),
+		)
+	}
+
+	/** A chain can break one rule per vertex, so its account spells out the first four reasons and counts the rest. */
+	@Test
+	fun aRefusedChainsAccountSpellsOutItsFirstFourReasons() {
+		val reasons = (0 until 6).map { uid -> ChainViolation.CopyInTwoPairs(uid) }
+		val spelledOut = "UID 0 is in more than one pair; UID 1 is in more than one pair; UID 2 is in more than one pair; UID 3 is in more than one pair"
+
+		/**
+		 * The account of a chain with the first reasons of [reasons], from its colon on.
+		 *
+		 * @param Int reasonCount How many reasons the chain has.
+		 * @return String The reasons as the account lists them.
+		 */
+		fun reasonsOf(reasonCount: Int): String = describeRefusedChain(RefusedChain(listOf(RIG_SEGMENT_ROOT), reasons.take(reasonCount)), stripPuppet()).substringAfter("bone weights: ")
+
+		assertEquals(spelledOut, reasonsOf(4), "four reasons are all spelled out")
+		assertEquals("$spelledOut; and 1 more", reasonsOf(5))
+		assertEquals("$spelledOut; and 2 more", reasonsOf(6))
+	}
+
 	/**
 	 * Asserts that an influence's keyed offsets are the root segment's keyforms, member by member.
 	 *
