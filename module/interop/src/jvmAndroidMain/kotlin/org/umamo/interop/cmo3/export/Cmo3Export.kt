@@ -24,6 +24,7 @@ import org.umamo.interop.cmo3.Cmo3TextureFrames
 import org.umamo.interop.cmo3.import.Cmo3Import
 import org.umamo.interop.diffPuppetModels
 import org.umamo.interop.skinning.LoweredSkins
+import org.umamo.interop.skinning.StoredChains
 import org.umamo.interop.skinning.lowerSkins
 import org.umamo.runtime.model.AtlasTileId
 import org.umamo.runtime.model.Deformer
@@ -117,7 +118,8 @@ object Cmo3Export {
 	 *                           retained archive or a synthesized graph, never a model something
 	 *                           else reads.
 	 * @param Map         drawableTextureBindings Per-drawable-id texture webs for created drawables
-	 *                           without a texture source; empty for CMO3-origin exports.
+	 *                           without a texture source; empty for CMO3-origin exports.  A skinned
+	 *                           drawable's is the web of every mesh it is written as.
 	 * @param List        recomposedPages The pages a repack composed for the edited model's packing,
 	 *                           in the edited model's page order; empty when the session did not
 	 *                           repack, which leaves the graph and archive untouched.
@@ -127,6 +129,10 @@ object Cmo3Export {
 	 * @param Long        nowMillis The timestamp a layer minted into the retained graph records.
 	 * @param RasterImage modelThumbnail The model's rest-pose thumbnail the three model icons take on
 	 *                           an edited export, or null to leave the icons the graph has.
+	 * @param StoredChains storedChains The file the session's skins were merged from when it is not
+	 *                           [target]'s own graph: a MOC3's, written onto a fresh graph.  Its segments,
+	 *                           glue, and parts come back under the ids the file had.  Null when the
+	 *                           skins were merged from the graph itself, or from no file.
 	 * @return ExportReport The notices for everything not (yet) lowered.
 	 */
 	fun apply(
@@ -137,16 +143,21 @@ object Cmo3Export {
 		tileRasters: (AtlasTileId) -> RasterImage? = { null },
 		nowMillis: Long = 0L,
 		modelThumbnail: RasterImage? = null,
+		storedChains: StoredChains? = null,
 	): ExportReport {
 		val modelSource = target.root as? CModelSource ?: error("CMO3 model root is not a CModelSource")
 		// The file is read with its chains merged only when the session holds a skin to write back onto them: the
 		// merged puppet and its records say which of the file's objects each skin was lifted from.
 		val imported = Cmo3Import.importModelSource(modelSource, liftSkinning = edited.drawables.any { drawable -> drawable.skin != null })
-		val lowered = lowerSkins(edited, imported.storedChains)
+		val graphChains = imported.storedChains
+		// Another file's chains are a bake's, whose copies of one vertex rest apart: a CMO3's rest at one place.
+		val lowered = lowerSkins(edited, graphChains ?: storedChains?.withSegmentsOnTheMergedMesh())
 		// An object of a chain whose id the session gave to something new goes on under another, in the graph as
 		// in the baseline read from it, so the diff below sets the session's item against nothing and makes it.
 		renameChainObjects(modelSource, lowered)
-		val baseline = lowered.stored?.stored ?: imported.stored
+		// What the diff is taken against is what the graph holds.  Chains written back from another file are
+		// all new to it.
+		val baseline = if (graphChains != null) checkNotNull(lowered.stored).stored else imported.stored
 		val written = lowered.puppet
 		val diff = diffPuppetModels(baseline, written)
 		val sessionNameById = edited.drawables.associate { drawable -> drawable.id to drawable.name }
@@ -194,13 +205,13 @@ object Cmo3Export {
 
 		// A created drawable over art the reconcile minted binds through the binding it handed back;
 		// a caller's own binding for the same drawable (the fresh-graph path) outranks it.
-		val bindings =
+		val sessionBindings =
 			if (webResult.mintedBindings.isEmpty()) {
 				drawableTextureBindings
 			} else {
 				webResult.mintedBindings + drawableTextureBindings
 			}
-		val structure = lowerStructure(context, diff, notices, bindings)
+		val structure = lowerStructure(context, diff, notices, withChainMeshes(sessionBindings, lowered))
 		lowerFields(context, promotedDiff(context, diff, structure), notices, webResult)
 
 		if (webResult.pruneNeeded || structure.deletedAnything) {
@@ -208,6 +219,35 @@ object Cmo3Export {
 		}
 
 		return notices.report()
+	}
+
+	/**
+	 * The texture webs with each skinned drawable's own given to the segments it is written as.
+	 *
+	 * A chain is one piece of art (CMO3 §3 Skinning Chains): the hidden mesh and every segment name the one model
+	 * image and sample the one texture.  The hidden mesh is written under the drawable's own id, so only the
+	 * segments are new to the map.
+	 *
+	 * @param Map bindings The web of each session drawable that has one, by its id.
+	 * @param LoweredSkins lowered The session's skins as they are written.
+	 * @return Map<String, Cmo3DrawableTextureBinding> The webs, by the id of each drawable that is written.
+	 */
+	private fun withChainMeshes(bindings: Map<String, Cmo3DrawableTextureBinding>, lowered: LoweredSkins): Map<String, Cmo3DrawableTextureBinding> {
+		if (lowered.chains.none { chain -> chain.drawableId.raw in bindings }) {
+			return bindings
+		}
+
+		val written = HashMap(bindings)
+
+		for (chain in lowered.chains) {
+			val binding = bindings[chain.drawableId.raw] ?: continue
+
+			for (segmentId in chain.segmentIds) {
+				written[segmentId.raw] = binding
+			}
+		}
+
+		return written
 	}
 
 	/**

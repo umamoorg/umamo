@@ -505,6 +505,64 @@ class SkinLoweringTest {
 		assertEquals("Mesh100", nextNumberedId("Mesh99") { false })
 	}
 
+	/** A merged chain named after its part samples through a segment only its file holds, and no new segment takes that id. */
+	@Test
+	fun aNewSegmentPassesOverAnIdArtIsKeyedBy() {
+		val keyed = lifted.withDrawable(RIG_ORIGINAL) { drawable -> drawable.copy(textureSourceId = DrawableId("Strip2")) }
+		val lowered = lowerSkins(keyed)
+
+		assertEquals(listOf(DrawableId("Strip3"), DrawableId("Strip4")), lowered.chains.single().segmentIds)
+		assertEquals(listOf<DrawableId?>(DrawableId("Strip2"), DrawableId("Strip2")), lowered.chains.single().segmentIds.map { id -> lowered.puppet.drawable(id).textureSourceId }, "each still samples through it")
+	}
+
+	/** A bake rounds each copy of a shared vertex in its own bone's space, and its segments written to a CMO3 rest on the merged mesh. */
+	@Test
+	fun aBakesSegmentsRestWhereTheMergedMeshDoes() {
+		val baked =
+			stored.withDrawable(RIG_SEGMENT_TIP) { drawable ->
+				val mesh = assertNotNull(drawable.mesh)
+
+				drawable.copy(mesh = DrawableMesh(FloatArray(mesh.positions.size) { componentIndex -> mesh.positions[componentIndex] + 0.03f }, mesh.localPositions, mesh.uvs, mesh.indices))
+			}
+		val bakedLift = liftSkinningChains(baked, listOf(stripChain(baked, withOriginal = false)))
+		val record = bakedLift.lifted.single()
+		val merged = assertNotNull(bakedLift.puppet.drawable(record.drawableId).mesh).positions
+		val resting = StoredChains(baked, bakedLift.puppet, bakedLift.lifted).withSegmentsOnTheMergedMesh()
+
+		for ((segmentIndex, segmentId) in record.segmentIds.withIndex()) {
+			val mesh = assertNotNull(resting.stored.drawable(segmentId).mesh)
+
+			assertContentEquals(rigValues(merged, record.segmentVertices[segmentIndex]), mesh.positions, "${segmentId.raw} rests on the merged mesh")
+			assertSame(assertNotNull(baked.drawable(segmentId).mesh).localPositions, mesh.localPositions, "and keeps its base in its bone's space")
+		}
+
+		assertFalse(assertNotNull(baked.drawable(RIG_SEGMENT_TIP).mesh).positions.contentEquals(assertNotNull(resting.stored.drawable(RIG_SEGMENT_TIP).mesh).positions), "the tip's copies moved")
+		assertSame(baked.drawable(RIG_SEGMENT_ROOT), resting.stored.drawable(RIG_SEGMENT_ROOT), "a segment already there is left as it is")
+		assertSame(baked.drawable(RIG_OTHER), resting.stored.drawable(RIG_OTHER))
+		assertSame(bakedLift.puppet, resting.lifted)
+	}
+
+	/** A segment under no deformer is listed first, so the merge takes its vertices' places and it is the others that move. */
+	@Test
+	fun aSegmentUnderNoDeformerIsWhereTheOthersComeToRest() {
+		val baked =
+			stored.withDrawable(RIG_SEGMENT_ROOT) { drawable ->
+				val mesh = assertNotNull(drawable.mesh)
+
+				drawable.copy(parentDeformerId = null, geometryGrid = null, mesh = DrawableMesh.withLocalEqualToCanvas(FloatArray(mesh.positions.size) { componentIndex -> mesh.positions[componentIndex] + 0.03f }, mesh.uvs, mesh.indices))
+			}
+		val bakedLift = liftSkinningChains(baked, listOf(stripChain(baked, withOriginal = false)))
+		assertEquals(emptyList(), bakedLift.refused.map { chain -> chain.violations.map { violation -> violation.description } })
+
+		val resting = StoredChains(baked, bakedLift.puppet, bakedLift.lifted).withSegmentsOnTheMergedMesh()
+		val root = assertNotNull(resting.stored.drawable(RIG_SEGMENT_ROOT).mesh)
+		val tip = assertNotNull(resting.stored.drawable(RIG_SEGMENT_TIP).mesh)
+
+		assertSame(baked.drawable(RIG_SEGMENT_ROOT), resting.stored.drawable(RIG_SEGMENT_ROOT), "the segment under no deformer stays")
+		// v2 is the root segment's vertex 2 and the tip's vertex 1; v3 is the root's vertex 3 and the tip's vertex 0.
+		assertContentEquals(rigValues(root.positions, intArrayOf(3, 2)), rigValues(tip.positions, intArrayOf(0, 1)), "and the tip's copies rest on its")
+	}
+
 	/** The skin lists the tip bone first, and its segments are still listed root first, the glue running from the root bone's. */
 	@Test
 	fun theSegmentNearerTheRootIsListedFirstAndIsTheGluesMeshA() {
