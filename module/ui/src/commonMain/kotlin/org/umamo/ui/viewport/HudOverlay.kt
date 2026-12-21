@@ -47,9 +47,9 @@ private val ACTIVE_MESH_INFO_MAX_WIDTH = 260.dp
  * at [ACTIVE_MESH_INFO_MAX_WIDTH] with an ellipsis - draw-only per the HUD contract, so no tooltip carries the full
  * name.
  *
- * @param EditorSession session The session whose mode, selections, and model resolve the active object.
- * @param Modifier modifier The layout modifier (the host passes a stack fill).
- * @param Boolean showsDeformers Whether an active deformer has a chip: the 2D viewport, which draws the deformers.
+ * @param EditorSession session        The session whose mode, selections, and model resolve the active object.
+ * @param Modifier      modifier       The layout modifier (the host passes a stack fill).
+ * @param Boolean       showsDeformers Whether an active deformer has a chip: the 2D viewport, which draws the deformers.
  */
 @Composable
 internal fun ActiveMeshInfoLabel(
@@ -126,7 +126,7 @@ internal fun ActiveMeshInfoLabel(
  * The chip's first row: "Part | Name", or the name alone for an object no part owns.
  *
  * @param String? partName The owning part's name, or null.
- * @param String name The object's own name.
+ * @param String  name     The object's own name.
  * @return String The row.
  */
 private fun infoRowOf(partName: String?, name: String): String = if (partName != null) "$partName | $name" else name
@@ -136,8 +136,8 @@ private fun infoRowOf(partName: String?, name: String): String = if (partName !=
  * camera, never the displayed frame's - the raster lands a few frames behind the wheel, and a readout
  * lagging the gesture reads as broken.  Renders nothing until the area's first fit publishes a camera.
  *
- * @param ViewportCamera? camera The area's live service camera, or null before the first fit.
- * @param Modifier modifier The layout modifier (the host passes a stack fill).
+ * @param ViewportCamera? camera   The area's live service camera, or null before the first fit.
+ * @param Modifier        modifier The layout modifier (the host passes a stack fill).
  */
 @Composable
 internal fun ViewportZoomBadge(
@@ -186,12 +186,12 @@ internal fun MeshOperatorKind.labelResource(): StringResource =
  * [org.umamo.ui.viewport.uv.UvHudOverlay]; the assembly decides whether the proportional segment applies
  * and in which units the radius reads (world px in the viewport, texels in UV).
  *
- * @param MeshOperatorKind operatorKind The live operator.
- * @param TransformAxisConstraint? axisConstraint The axis lock, or null when unconstrained.
- * @param ProportionalEditState? proportionalState The proportional segment's state, or null to hide it.
- * @param Int? proportionalRadius The rounded influence radius in the caller's units, or null to hide.
- * @param String detail Text the assembly appends after the segments (the placement readout), or empty.
- * @param Modifier modifier The layout modifier (the host passes a stack fill).
+ * @param MeshOperatorKind         operatorKind       The live operator.
+ * @param TransformAxisConstraint? axisConstraint     The axis lock, or null when unconstrained.
+ * @param ProportionalEditState?   proportionalState  The proportional segment's state, or null to hide it.
+ * @param Int?                     proportionalRadius The rounded influence radius in the caller's units, or null to hide.
+ * @param String                   detail             Text the assembly appends after the segments (the placement readout), or empty.
+ * @param Modifier                 modifier           The layout modifier (the host passes a stack fill).
  */
 @Composable
 internal fun ModalOperatorBadge(

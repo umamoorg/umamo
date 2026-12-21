@@ -43,7 +43,7 @@ private const val MIN_UV_PROPORTIONAL_RADIUS_DISPLAY = 1f
  * never under the smallest useful radius.  One rule for the gesture that seeds the radius and the header row
  * that shows it before any gesture has.
  *
- * @param Int displayWidth The surface's width in texels.
+ * @param Int displayWidth  The surface's width in texels.
  * @param Int displayHeight The surface's height in texels.
  * @return Float The starting radius in display (texel) units.
  */
@@ -54,7 +54,7 @@ internal fun uvProportionalRadiusSeed(displayWidth: Int, displayHeight: Int): Fl
  * The proportional radii a UV surface accepts: from the smallest useful radius to four times its longer side,
  * past which every texel is already inside.  One clamp for the mid-gesture wheel and the header row.
  *
- * @param Int displayWidth The surface's width in texels.
+ * @param Int displayWidth  The surface's width in texels.
  * @param Int displayHeight The surface's height in texels.
  * @return ClosedFloatingPointRange<Float> The accepted radii in display (texel) units.
  */
@@ -65,7 +65,7 @@ internal fun uvProportionalRadiusRange(displayWidth: Int, displayHeight: Int): C
  * Resolves a surface's proportional radius, seeding it from the surface's size on first use.
  *
  * @param MutableState<Float?> radiusState The surface's radius state.
- * @param UvEditFrame frame The surface's frame.
+ * @param UvEditFrame          frame       The surface's frame.
  * @return Float The influence radius in display (texel) units.
  */
 internal fun resolvedUvProportionalRadius(radiusState: MutableState<Float?>, frame: UvEditFrame): Float {
@@ -92,10 +92,10 @@ internal fun resolvedUvProportionalRadius(radiusState: MutableState<Float?>, fra
  * modal, and the active drawable can change from another area).  The radius state freezes with it, because
  * the radius is in that frame's texels too.
  *
- * @property ModalTransformCapture transform The shared gesture capture (entries, groups, anchor, halos, kind).
- * @property UvEditFrame frame The space the gesture is authored in (its texel size and the conversion
+ * @property ModalTransformCapture transform          The shared gesture capture (entries, groups, anchor, halos, kind).
+ * @property UvEditFrame           frame              The space the gesture is authored in (its texel size and the conversion
  *   back to the stored coordinates).
- * @property MutableState<Float?> proportionalRadius The proportional radius of the surface the gesture began
+ * @property MutableState<Float?>  proportionalRadius The proportional radius of the surface the gesture began
  *   on, in its display texels; seeded by the time the gesture exists.
  */
 internal class UvEditGesture(
@@ -114,11 +114,11 @@ internal class UvEditGesture(
  * switch mid-gesture leaves the wheel, the weights, and the strip rows on the surface the gesture's
  * coordinates are measured in.
  *
- * @param String areaId The UV editor area the overlay covers; only an operator latched here drives.
- * @param EditorSession session The session owning the mesh selection, the model, and the UV latch.
+ * @param String                      areaId             The UV editor area the overlay covers; only an operator latched here drives.
+ * @param EditorSession               session            The session owning the mesh selection, the model, and the UV latch.
  * @param State<MutableState<Float?>> proportionalRadius The shown surface's radius state, as the host
  *   currently hands it over.
- * @param Function pushPreview Pushes a folded preview model to the renderer.
+ * @param Function                    pushPreview        Pushes a folded preview model to the renderer.
  */
 internal class UvEditModalTransform(
 	areaId: String,
@@ -145,10 +145,10 @@ internal class UvEditModalTransform(
 	 * Starts the gesture as an operator latches in this area, or drops the operator when nothing on the shown
 	 * surface is movable.
 	 *
-	 * @param MeshOperatorKind kind The latched operator.
+	 * @param MeshOperatorKind        kind       The latched operator.
 	 * @param List<GizmoMeshGeometry> geometries The shown meshes' display geometry.
-	 * @param MeshSelection selection The mesh selection.
-	 * @param UvEditFrame frame The shown surface's frame, which the gesture freezes.
+	 * @param MeshSelection           selection  The mesh selection.
+	 * @param UvEditFrame             frame      The shown surface's frame, which the gesture freezes.
 	 */
 	fun begin(kind: MeshOperatorKind, geometries: List<GizmoMeshGeometry>, selection: MeshSelection, frame: UvEditFrame) {
 		// Offer each shown mesh in the edit to the shared capture builder, its frozen display-space coordinates as
@@ -260,10 +260,10 @@ internal class UvEditModalTransform(
 	 * thread, and a drive submitted so the mapping responds without pointer motion.  Texture coordinates have no
 	 * depth, so the primary modifier changes nothing.
 	 *
-	 * @param Float steps The scroll in wheel steps; negative (wheel up) grows the radius.
-	 * @param Boolean primaryHeld Whether the primary modifier is held (unread).
-	 * @param ViewportCamera camera The area camera.
-	 * @param IntSize size The area size in pixels.
+	 * @param Float          steps       The scroll in wheel steps; negative (wheel up) grows the radius.
+	 * @param Boolean        primaryHeld Whether the primary modifier is held (unread).
+	 * @param ViewportCamera camera      The area camera.
+	 * @param IntSize        size        The area size in pixels.
 	 */
 	override fun onScroll(steps: Float, primaryHeld: Boolean, camera: ViewportCamera, size: IntSize) {
 		val operator = ownedOperator() ?: return
@@ -286,10 +286,10 @@ internal class UvEditModalTransform(
 	 * radius Scroll.  It resolves once per event because the Rotate branch advances the accumulator, which
 	 * must see every step.
 	 *
-	 * @param MeshOperatorKind operator The latched operator.
-	 * @param Offset virtualPointer The wrap-continuous pointer.
-	 * @param ViewportCamera camera The area camera.
-	 * @param IntSize size The area size in pixels.
+	 * @param MeshOperatorKind operator       The latched operator.
+	 * @param Offset           virtualPointer The wrap-continuous pointer.
+	 * @param ViewportCamera   camera         The area camera.
+	 * @param IntSize          size           The area size in pixels.
 	 * @return Boolean False when the capture has not landed yet.
 	 */
 	override fun submitDrive(operator: MeshOperatorKind, virtualPointer: Offset, camera: ViewportCamera, size: IntSize): Boolean {
@@ -310,7 +310,7 @@ internal class UvEditModalTransform(
 	 * replaced the one the request folded onto, so the preview always shows the current model.
 	 *
 	 * @param UvDriveRequest request The request.
-	 * @param UvDriveResult result Its result.
+	 * @param UvDriveResult  result  Its result.
 	 */
 	private fun publishDrive(request: UvDriveRequest, result: UvDriveResult) {
 		gesture.lastParameters = request.parameters

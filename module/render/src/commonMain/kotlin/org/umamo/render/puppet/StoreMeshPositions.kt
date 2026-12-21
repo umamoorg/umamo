@@ -18,10 +18,10 @@ import kotlin.math.hypot
  * One instance serves one fill of one pose.  It keeps each mesh's own positions once they are worked out, so
  * a mesh that several others weld to is deformed once.
  *
- * @param PuppetModel model The model the residents reflect, for each mesh's base and keyforms.
- * @param Map<DrawableId, GpuDrawable> residents The resident drawables, stamped with the pose.
- * @param PositionStoreLayout layout The store's layout: each mesh's region and weld attributes.
- * @param FloatArray glueIntensities The pose's weld intensity by glue index.
+ * @param PuppetModel                  model           The model the residents reflect, for each mesh's base and keyforms.
+ * @param Map<DrawableId, GpuDrawable> residents       The resident drawables, stamped with the pose.
+ * @param PositionStoreLayout          layout          The store's layout: each mesh's region and weld attributes.
+ * @param FloatArray                   glueIntensities The pose's weld intensity by glue index.
  */
 internal class StoreMeshPositions(
 	private val model: PuppetModel,
@@ -107,11 +107,11 @@ internal class StoreMeshPositions(
  * at the pose.  A vertex whose glue has no intensity stays where it is, and so does one the weld would move
  * [WELD_REACH_LIMIT] or further, or to a position that is not a number.
  *
- * @param DrawableId id The mesh.
- * @param FloatArray own Its unwelded world positions (interleaved x,y), which are read and never written.
- * @param PositionStoreLayout layout The store's layout: each mesh's region and weld attributes.
- * @param FloatArray glueIntensities The pose's weld intensity by glue index.
- * @param Function ownPositionsOf A mesh's own unwelded world positions, or null when the pose gives it none.
+ * @param DrawableId          id              The mesh.
+ * @param FloatArray          own             Its unwelded world positions (interleaved x,y), which are read and never written.
+ * @param PositionStoreLayout layout          The store's layout: each mesh's region and weld attributes.
+ * @param FloatArray          glueIntensities The pose's weld intensity by glue index.
+ * @param Function            ownPositionsOf  A mesh's own unwelded world positions, or null when the pose gives it none.
  * @return FloatArray [own] itself when no vertex welds, else a welded copy.
  */
 internal fun weldedStorePositions(

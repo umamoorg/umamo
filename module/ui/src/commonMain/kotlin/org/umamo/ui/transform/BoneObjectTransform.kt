@@ -36,9 +36,9 @@ private val HEAD_ALONE = setOf(0)
  * Captures bones [boneIds] at [stage] in one bake of their deformer chains ([BonePoseResolver]), in the given order; a
  * bone the model does not hold, or the stage's pose does not draw, is left out.
  *
- * @param PuppetModel model The model.
+ * @param PuppetModel            model   The model.
  * @param Collection<DeformerId> boneIds The bones.
- * @param ElementEditStage stage Where to capture them.
+ * @param ElementEditStage       stage   Where to capture them.
  * @return Map<DeformerId, BonePose> Each captured bone.
  */
 internal fun captureBonePoses(
@@ -74,9 +74,9 @@ internal fun boneHeadSources(poseById: Map<DeformerId, BonePose>): List<ModalCap
  * Snap to Active read.  It is the active bone's head whether or not that bone moves on its own: one under a selected
  * bone follows it and is still the pivot.
  *
- * @param PuppetModel model The model.
- * @param ElementEditStage stage Where the gesture captures its bones.
- * @param SelectionTarget? active The object selection's active item.
+ * @param PuppetModel               model    The model.
+ * @param ElementEditStage          stage    Where the gesture captures its bones.
+ * @param SelectionTarget?          active   The object selection's active item.
  * @param Map<DeformerId, BonePose> captured The bones the gesture captured at [stage], which saves baking one again.
  * @return Pair<Float, Float>? The head, x and z, or null when nothing is active or the active item is no bone the
  *   stage draws.
@@ -109,7 +109,7 @@ internal fun activeBoneHead(
  * there: those keep their numbers, not the few float steps the affine rounds its own pivot by.
  *
  * @param Deformer.Rotation bone The bone.
- * @param BoneMove move Its move, with the bone captured at the default pose.
+ * @param BoneMove          move Its move, with the bone captured at the default pose.
  * @return Deformer.Rotation? The moved bone, or null when its parent cannot place its head where the move puts it.
  */
 internal fun landedBone(bone: Deformer.Rotation, move: BoneMove): Deformer.Rotation? {
@@ -171,8 +171,8 @@ internal fun PuppetModel.withBonesTransformed(moveById: Map<DeformerId, BoneMove
  * included, and it draws the same over the model the commit replaces as over the one it lands: the renderer can take
  * the committed model a frame before the preview clears.
  *
- * @param Function defaultValueOf Each parameter's value at the default pose.
- * @param Deformer.Rotation landed The moved bone.
+ * @param Function          defaultValueOf Each parameter's value at the default pose.
+ * @param Deformer.Rotation landed         The moved bone.
  * @return DeformerFormOverrides? The bone's pivot and base angle, or null when the default pose does not draw it.
  */
 internal fun bonePreviewOf(defaultValueOf: (ParameterId) -> Float, landed: Deformer.Rotation): DeformerFormOverrides? {

@@ -63,8 +63,8 @@ internal class ModalGestureState<TCapture, TPreview> {
 	 * Latches a fresh capture: starts a new gesture epoch, records the capture, sets the gesture origin, clears
 	 * any stale preview, and resets the cursor wrap.
 	 *
-	 * @param TCapture fresh The capture frozen at latch.
-	 * @param Offset pointer The pointer position the gesture starts at.
+	 * @param TCapture fresh   The capture frozen at latch.
+	 * @param Offset   pointer The pointer position the gesture starts at.
 	 */
 	fun begin(fresh: TCapture, pointer: Offset) {
 		epoch++

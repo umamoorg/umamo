@@ -40,7 +40,7 @@ class SkinRestTest {
 	/**
 	 * A skinned quad resting on its canvas mesh, as a chain merged with no mesh it was cut from does.
 	 *
-	 * @param DrawableId id The drawable.
+	 * @param DrawableId  id     The drawable.
 	 * @param DeformerId? parent Its parent deformer.
 	 * @return Drawable The quad.
 	 */

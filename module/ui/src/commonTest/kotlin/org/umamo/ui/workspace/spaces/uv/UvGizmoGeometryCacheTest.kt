@@ -133,7 +133,7 @@ class UvGizmoGeometryCacheTest {
 	 * The page view's geometry through [cache].
 	 *
 	 * @param UvGizmoGeometryCache cache The cache.
-	 * @param PuppetModel model The model.
+	 * @param PuppetModel          model The model.
 	 * @return List<GizmoMeshGeometry> The geometry.
 	 */
 	private fun pageGeometries(cache: UvGizmoGeometryCache, model: PuppetModel): List<GizmoMeshGeometry> {

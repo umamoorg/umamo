@@ -84,11 +84,11 @@ class LatticeDepthDriveTest {
 	/**
 	 * The drive of the whole lattice captured at [stage] under [operator].
 	 *
-	 * @param PuppetModel model The rig.
-	 * @param ElementEditStage stage Where the lattice is captured.
-	 * @param MeshOperatorKind operator The operator.
+	 * @param PuppetModel                model      The rig.
+	 * @param ElementEditStage           stage      Where the lattice is captured.
+	 * @param MeshOperatorKind           operator   The operator.
 	 * @param TransformGestureParameters parameters The gesture.
-	 * @param SlideMove? slide The slide, for a Vertex Slide.
+	 * @param SlideMove?                 slide      The slide, for a Vertex Slide.
 	 * @return MeshDriveResult The result.
 	 */
 	private fun drive(

@@ -136,11 +136,11 @@ class EditBoneRestExportGateTest {
 	 * Asserts [reopened] draws each bone in [boneIds] and the art in [artIds] where [after] does, with each bone at
 	 * the length [after] has: at rest, and with each parameter at its minimum and its maximum.
 	 *
-	 * @param PuppetModel after The session's model.
-	 * @param PuppetModel reopened The reopened model.
-	 * @param List<DeformerId> boneIds The edited bones and the bones on them.
-	 * @param List<DrawableId> artIds The art under them.
-	 * @param String format What was reopened.
+	 * @param PuppetModel      after    The session's model.
+	 * @param PuppetModel      reopened The reopened model.
+	 * @param List<DeformerId> boneIds  The edited bones and the bones on them.
+	 * @param List<DrawableId> artIds   The art under them.
+	 * @param String           format   What was reopened.
 	 */
 	private fun assertSameRig(after: PuppetModel, reopened: PuppetModel, boneIds: List<DeformerId>, artIds: List<DrawableId>, format: String) {
 		val poses = listOf(emptyMap<ParameterId, Float>()) + after.parameters.flatMap { parameter -> listOf(mapOf(parameter.id to parameter.min), mapOf(parameter.id to parameter.max)) }
@@ -174,8 +174,8 @@ class EditBoneRestExportGateTest {
 	 * check.
 	 *
 	 * @param PuppetModel before The model before the edit.
-	 * @param PuppetModel after The model after it.
-	 * @param DeformerId boneId The bone.
+	 * @param PuppetModel after  The model after it.
+	 * @param DeformerId  boneId The bone.
 	 * @return String The line.
 	 */
 	private fun storedLine(before: PuppetModel, after: PuppetModel, boneId: DeformerId): String {
@@ -195,8 +195,8 @@ class EditBoneRestExportGateTest {
 	/**
 	 * The bones under [boneId] through bones alone: the ones on it, and those on them.
 	 *
-	 * @param PuppetModel model The model.
-	 * @param DeformerId boneId The bone.
+	 * @param PuppetModel model  The model.
+	 * @param DeformerId  boneId The bone.
 	 * @return List<DeformerId> The bones, without [boneId] itself.
 	 */
 	private fun bonesOn(model: PuppetModel, boneId: DeformerId): List<DeformerId> {
@@ -213,8 +213,8 @@ class EditBoneRestExportGateTest {
 	/**
 	 * The meshed drawables under [boneId] through bones alone: its own, and those of every bone on it.
 	 *
-	 * @param PuppetModel model The model.
-	 * @param DeformerId boneId The bone.
+	 * @param PuppetModel model  The model.
+	 * @param DeformerId  boneId The bone.
 	 * @return List<DrawableId> The drawables.
 	 */
 	private fun artUnderBones(model: PuppetModel, boneId: DeformerId): List<DrawableId> {
@@ -226,7 +226,7 @@ class EditBoneRestExportGateTest {
 	/**
 	 * The drawables' world positions at rest.
 	 *
-	 * @param PuppetModel model The model.
+	 * @param PuppetModel      model       The model.
 	 * @param List<DrawableId> drawableIds The drawables.
 	 * @return List<FloatArray> Each one's world positions, in the order given.
 	 */
@@ -235,7 +235,7 @@ class EditBoneRestExportGateTest {
 	/**
 	 * The largest per-component difference between two lists of position arrays.
 	 *
-	 * @param List<FloatArray> first One list.
+	 * @param List<FloatArray> first  One list.
 	 * @param List<FloatArray> second The other, in the same order.
 	 * @return Float The largest difference.
 	 */

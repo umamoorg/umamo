@@ -105,8 +105,8 @@ class EditBoneGestureTest {
 	 * Latches [kind] in the left area and drags it ten world units right, through a point on the way: a Rotate
 	 * measures its angle from one pointer sample to the next, so it needs two.
 	 *
-	 * @param EditorSession session The session.
-	 * @param MeshOperatorKind kind The operator.
+	 * @param EditorSession    session The session.
+	 * @param MeshOperatorKind kind    The operator.
 	 */
 	private fun ComposeUiTest.dragTenUnitsRight(session: EditorSession, kind: MeshOperatorKind) {
 		moveIn(LEFT_AREA, listOf(gestureStart))
@@ -123,7 +123,7 @@ class EditBoneGestureTest {
 	 * A bone's head, then tail, in world space at rest.
 	 *
 	 * @param EditorSession session The session.
-	 * @param DeformerId boneId The bone.
+	 * @param DeformerId    boneId  The bone.
 	 * @return FloatArray The head's x and z, then the tail's.
 	 */
 	private fun atRest(session: EditorSession, boneId: DeformerId = LATTICE_RIG_TURN): FloatArray {

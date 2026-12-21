@@ -9,10 +9,10 @@ import kotlin.math.min
  * is the one its dot would touch first, and the median keeps a mesh's few long edges, or a pair of points pulled onto
  * each other, from standing for the rest of it.
  *
- * @param FloatArray positions The points, interleaved; any after the first [pointCount] are not read.
- * @param IntArray edgeEndpoints The edges as index pairs into [positions].  An edge that reaches a point past the
+ * @param FloatArray positions     The points, interleaved; any after the first [pointCount] are not read.
+ * @param IntArray   edgeEndpoints The edges as index pairs into [positions].  An edge that reaches a point past the
  *   first [pointCount] is not read.
- * @param Int pointCount How many points, from the first, are dotted.
+ * @param Int        pointCount    How many points, from the first, are dotted.
  * @return Float The spacing; infinite when no edge joins two of the points.
  */
 fun pointSpacing(positions: FloatArray, edgeEndpoints: IntArray, pointCount: Int): Float {

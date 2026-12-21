@@ -29,14 +29,14 @@ internal sealed interface ExportOptionsRequest {
 	/**
 	 * The MOC3 export's options.
 	 *
-	 * @property Moc3ExportOptions initial The options to open the dialog with (the session's sticky
+	 * @property Moc3ExportOptions initial           The options to open the dialog with (the session's sticky
 	 *                                     values, scale already seeded).
-	 * @property Boolean physicsAvailable  Whether a retained physics3.json exists to include; the
+	 * @property Boolean           physicsAvailable  Whether a retained physics3.json exists to include; the
 	 *                                     toggle is disabled when there is nothing to carry.
-	 * @property Boolean userDataAvailable Whether a retained userdata3.json exists to include.
-	 * @property Float   canvasWidth       The model's canvas width in pixels, for the units readout.
-	 * @property Float   canvasHeight      The model's canvas height in pixels, for the units readout.
-	 * @property Function onConfirm        Continues the export with the confirmed options.
+	 * @property Boolean           userDataAvailable Whether a retained userdata3.json exists to include.
+	 * @property Float             canvasWidth       The model's canvas width in pixels, for the units readout.
+	 * @property Float             canvasHeight      The model's canvas height in pixels, for the units readout.
+	 * @property Function          onConfirm         Continues the export with the confirmed options.
 	 */
 	data class Moc3(
 		val initial: Moc3ExportOptions,

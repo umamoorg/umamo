@@ -14,15 +14,15 @@ import kotlinx.serialization.Serializable
 /**
  * UMA §5.2: the textures entry's root.
  *
- * @property Boolean?         storedUvsAddressPages Whether the drawables' stored texture coordinates address the
+ * @property Boolean?        storedUvsAddressPages Whether the drawables' stored texture coordinates address the
  *   packed pages rather than the art; absent means true.
- * @property UmaComposition?  composition           The trim and extrusion policy the pages derive under; absent
+ * @property UmaComposition? composition           The trim and extrusion policy the pages derive under; absent
  *   means the packer's defaults.
- * @property List<UmaPage>?   pages                 The atlas's pages, in page order: the sizes placements index.
- * @property List<UmaTile>?   tiles                 Every piece of source art, in document order.
- * @property UmaRenderPages?  renderPages           The imported page images the drawables sample, absent when the
+ * @property List<UmaPage>?  pages                 The atlas's pages, in page order: the sizes placements index.
+ * @property List<UmaTile>?  tiles                 Every piece of source art, in document order.
+ * @property UmaRenderPages? renderPages           The imported page images the drawables sample, absent when the
  *   pages derive from the tiles (UMA §5.5).
- * @property UmaThumbnail?    thumbnail             The document's thumbnail, absent when there is none.
+ * @property UmaThumbnail?   thumbnail             The document's thumbnail, absent when there is none.
  */
 @Serializable
 public data class UmaTextures(

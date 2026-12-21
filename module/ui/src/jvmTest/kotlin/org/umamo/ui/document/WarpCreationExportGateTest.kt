@@ -164,10 +164,10 @@ class WarpCreationExportGateTest {
 	 * parameter's extremes.  Nothing bounds that: re-parented art follows its new parent's motion, a deleted warp's own
 	 * motion is gone, and a created warp carries its parent's motion to the art only at its own control points.
 	 *
-	 * @param PuppetModel before The model before the edit.
-	 * @param PuppetModel after The model after it.
+	 * @param PuppetModel      before      The model before the edit.
+	 * @param PuppetModel      after       The model after it.
 	 * @param List<DrawableId> drawableIds The art the edit touched.
-	 * @param String edit The edit, for the messages.
+	 * @param String           edit        The edit, for the messages.
 	 */
 	private fun assertStayed(before: PuppetModel, after: PuppetModel, drawableIds: List<DrawableId>, edit: String) {
 		val restDrift = worstDrift(worldsAt(before, emptyMap(), drawableIds), worldsAt(after, emptyMap(), drawableIds))
@@ -181,11 +181,11 @@ class WarpCreationExportGateTest {
 	 * Asserts [reopened] draws the warps and the art where [after] does: at rest, and with each parameter at its
 	 * minimum and its maximum.
 	 *
-	 * @param PuppetModel after The session's model.
-	 * @param PuppetModel reopened The reopened model.
-	 * @param List<DeformerId> warpIds The warps the edits touched.
-	 * @param List<DrawableId> art The art under them.
-	 * @param String format What was reopened.
+	 * @param PuppetModel      after    The session's model.
+	 * @param PuppetModel      reopened The reopened model.
+	 * @param List<DeformerId> warpIds  The warps the edits touched.
+	 * @param List<DrawableId> art      The art under them.
+	 * @param String           format   What was reopened.
 	 */
 	private fun assertSameRig(after: PuppetModel, reopened: PuppetModel, warpIds: List<DeformerId>, art: List<DrawableId>, format: String) {
 		val poses = listOf(emptyMap<ParameterId, Float>()) + after.parameters.flatMap { parameter -> listOf(mapOf(parameter.id to parameter.min), mapOf(parameter.id to parameter.max)) }
@@ -214,8 +214,8 @@ class WarpCreationExportGateTest {
 	/**
 	 * Every drawable with a mesh under [deformerId], at any depth.
 	 *
-	 * @param PuppetModel model The model.
-	 * @param DeformerId deformerId The deformer.
+	 * @param PuppetModel model      The model.
+	 * @param DeformerId  deformerId The deformer.
 	 * @return List<DrawableId> The drawables.
 	 */
 	private fun subtreeArt(model: PuppetModel, deformerId: DeformerId): List<DrawableId> =
@@ -226,9 +226,9 @@ class WarpCreationExportGateTest {
 	/**
 	 * Whether [deformerId] is [ancestorId] or sits under it.
 	 *
-	 * @param PuppetModel model The model.
-	 * @param DeformerId deformerId The deformer.
-	 * @param DeformerId ancestorId The would-be ancestor.
+	 * @param PuppetModel model      The model.
+	 * @param DeformerId  deformerId The deformer.
+	 * @param DeformerId  ancestorId The would-be ancestor.
 	 * @return Boolean True inside the subtree.
 	 */
 	private fun inSubtree(model: PuppetModel, deformerId: DeformerId, ancestorId: DeformerId): Boolean = model.deformerChain(deformerId).any { deformer -> deformer.id == ancestorId }
@@ -236,9 +236,9 @@ class WarpCreationExportGateTest {
 	/**
 	 * Whether neither deformer sits in the other's subtree, so an edit to one leaves the other's space alone.
 	 *
-	 * @param PuppetModel model The model.
-	 * @param DeformerId first One deformer.
-	 * @param DeformerId second The other.
+	 * @param PuppetModel model  The model.
+	 * @param DeformerId  first  One deformer.
+	 * @param DeformerId  second The other.
 	 * @return Boolean True when apart.
 	 */
 	private fun apart(model: PuppetModel, first: DeformerId, second: DeformerId): Boolean = !inSubtree(model, first, second) && !inSubtree(model, second, first)
@@ -246,9 +246,9 @@ class WarpCreationExportGateTest {
 	/**
 	 * Whether warp [outerId]'s lattice bounds hold warp [innerId]'s at rest.
 	 *
-	 * @param PuppetModel model The model.
-	 * @param DeformerId outerId The would-be parent.
-	 * @param DeformerId innerId The warp to hold.
+	 * @param PuppetModel model   The model.
+	 * @param DeformerId  outerId The would-be parent.
+	 * @param DeformerId  innerId The warp to hold.
 	 * @return Boolean True when the bounds hold.
 	 */
 	private fun encloses(model: PuppetModel, outerId: DeformerId, innerId: DeformerId): Boolean {
@@ -263,8 +263,8 @@ class WarpCreationExportGateTest {
 	/**
 	 * The drawables' world positions at [pose].
 	 *
-	 * @param PuppetModel model The model.
-	 * @param Map pose The pose.
+	 * @param PuppetModel      model       The model.
+	 * @param Map              pose        The pose.
 	 * @param List<DrawableId> drawableIds The drawables.
 	 * @return List<FloatArray> Each one's world positions, in the order given.
 	 */
@@ -273,7 +273,7 @@ class WarpCreationExportGateTest {
 	/**
 	 * The largest per-component difference between two lists of position arrays.
 	 *
-	 * @param List<FloatArray> first One list.
+	 * @param List<FloatArray> first  One list.
 	 * @param List<FloatArray> second The other, in the same order.
 	 * @return Float The largest difference.
 	 */

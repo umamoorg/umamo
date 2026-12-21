@@ -13,8 +13,8 @@ val LocalSidebarRegistry = staticCompositionLocalOf<SidebarRegistry?> { null }
 /**
  * A registered tab or panel with the order it was registered in, which breaks ties in its declared order.
  *
- * @property ItemT item The tab or panel.
- * @property Long sequence When it was registered, relative to every other registration in the registry.
+ * @property ItemT item     The tab or panel.
+ * @property Long  sequence When it was registered, relative to every other registration in the registry.
  */
 private class Registered<ItemT>(val item: ItemT, val sequence: Long)
 

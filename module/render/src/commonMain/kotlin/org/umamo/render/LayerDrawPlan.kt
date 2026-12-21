@@ -8,7 +8,7 @@ import org.umamo.runtime.model.layerUvAffineOf
  * One drawable's source-artwork draw: which image it samples, and the affine carrying its stored
  * texture coordinates into that image's frame.
  *
- * @property String layerKey The artwork this drawable samples, keyed into [LayerRasterBatch.rastersByLayerKey].
+ * @property String     layerKey The artwork this drawable samples, keyed into [LayerRasterBatch.rastersByLayerKey].
  * @property FloatArray uvAffine The 2x3 row-major stored-to-artwork affine (see `layerUvAffineOf`).
  */
 class DrawableLayerDraw(val layerKey: String, val uvAffine: FloatArray)
@@ -30,10 +30,10 @@ class DrawableLayerDraw(val layerKey: String, val uvAffine: FloatArray)
  * A drawable absent from [drawsByDrawableId] renders from its atlas page as usual, so a document
  * whose artwork is only partly recoverable still draws whole.
  *
- * @property Map<String, DrawableLayerDraw> drawsByDrawableId Each drawable's draw, by raw drawable id.
- * @property Map<String, Long> layerByteCostByKey What each distinct image costs decoded, in bytes.
+ * @property Map<String, DrawableLayerDraw> drawsByDrawableId       Each drawable's draw, by raw drawable id.
+ * @property Map<String, Long>              layerByteCostByKey      What each distinct image costs decoded, in bytes.
  *   Keyed by LAYER, not by drawable: duplicated art is shared, so a layer is paid for once.
- * @property Int unresolvedDrawableCount How many meshed drawables have no recoverable artwork at all
+ * @property Int                            unresolvedDrawableCount How many meshed drawables have no recoverable artwork at all
  *   and so keep displaying from the atlas.  Reported rather than hidden: a puppet drawn mostly from
  *   its atlas should not look like one drawn from its artwork.
  */
@@ -73,8 +73,8 @@ class LayerDrawPlan(
  * current plan still maps, and ignores the rest - so a late batch from a superseded plan is harmless
  * rather than something to detect.
  *
- * @property Map<String, DecodedImage> rastersByLayerKey The decoded images, by layer key.
- * @property Set<String> undecodableLayerKeys Layers whose pixels would not decode.  Reported so the
+ * @property Map<String, DecodedImage> rastersByLayerKey    The decoded images, by layer key.
+ * @property Set<String>               undecodableLayerKeys Layers whose pixels would not decode.  Reported so the
  *   drawables over them can be counted as artwork-less rather than merely absent from this batch.
  */
 class LayerRasterBatch(

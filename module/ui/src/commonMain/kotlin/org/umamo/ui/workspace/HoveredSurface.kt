@@ -21,8 +21,8 @@ internal val LocalHoveredSurfaceTracker = staticCompositionLocalOf<HoveredSurfac
  * editor does not participate in the GPU service and a panel participates in nothing, yet all of them
  * need that question resolved at dispatch time.
  *
- * @property String areaId The last-touched leaf's area id.
- * @property SpaceKind kind The space kind that leaf hosts.
+ * @property String    areaId The last-touched leaf's area id.
+ * @property SpaceKind kind   The space kind that leaf hosts.
  */
 internal data class HoveredSurface(val areaId: String, val kind: SpaceKind)
 
@@ -121,8 +121,8 @@ internal class HoveredSurfaceTracker {
 	 * kind-specific claims follow when that kind makes them ([claimKind]).  A stamp naming another area is
 	 * left alone - a space switch says nothing about where the pointer is.
 	 *
-	 * @param String areaId The leaf whose space changed.
-	 * @param SpaceKind kind The space that leaf hosts now.
+	 * @param String    areaId The leaf whose space changed.
+	 * @param SpaceKind kind   The space that leaf hosts now.
 	 */
 	fun restampKind(areaId: String, kind: SpaceKind) {
 		val current = lastTouched
@@ -168,8 +168,8 @@ internal class HoveredSurfaceTracker {
  * events are ignored, keeping the tracker's "last touched" meaning.
  *
  * @param HoveredSurfaceTracker? tracker The shell's tracker, or null outside a shell (previews, tests).
- * @param String areaId The hosting leaf's area id.
- * @param SpaceKind kind The space that leaf currently hosts.
+ * @param String                 areaId  The hosting leaf's area id.
+ * @param SpaceKind              kind    The space that leaf currently hosts.
  * @return Modifier This modifier with the observer attached, or unchanged when there is no tracker.
  * @warning [kind] MUST stay in the pointerInput key set.  Change Editor Type rewrites a leaf's kind while
  *   leaving its id alone, and the tree keys leaf composition on that id, so the leaf survives the change -

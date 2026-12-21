@@ -25,16 +25,16 @@ import org.umamo.ui.viewport.gizmo.drawSelectToolAffordances
  * while the overlay composes, so a pointer move or a mid-gesture change redraws this layer without
  * recomposing anything.
  *
- * @param MarqueeSelectController<MeshSelection> marquee The area's box / circle machinery.
- * @param ModalGestureState<UvEditGesture, FloatArray> gesture The area's modal gesture state.
- * @param ActiveSelectTool? ownedSelectTool The select tool armed in this area, or null.
- * @param ActiveOperator? hudOperator The latched UV operator, whichever area owns it.
- * @param State axisConstraint The session's axis constraint.
- * @param State proportionalEdit The session's proportional editing state.
- * @param ViewportCamera camera The frame camera.
- * @param IntSize size The area size in pixels.
- * @param SelectionOverlayStyle style The marching-ants style for the band and the affordances.
- * @param Color lineColor The HUD's line color.
+ * @param MarqueeSelectController<MeshSelection>       marquee          The area's box / circle machinery.
+ * @param ModalGestureState<UvEditGesture, FloatArray> gesture          The area's modal gesture state.
+ * @param ActiveSelectTool?                            ownedSelectTool  The select tool armed in this area, or null.
+ * @param ActiveOperator?                              hudOperator      The latched UV operator, whichever area owns it.
+ * @param State                                        axisConstraint   The session's axis constraint.
+ * @param State                                        proportionalEdit The session's proportional editing state.
+ * @param ViewportCamera                               camera           The frame camera.
+ * @param IntSize                                      size             The area size in pixels.
+ * @param SelectionOverlayStyle                        style            The marching-ants style for the band and the affordances.
+ * @param Color                                        lineColor        The HUD's line color.
  */
 internal fun DrawScope.drawUvEditGizmoChrome(
 	marquee: MarqueeSelectController<MeshSelection>,

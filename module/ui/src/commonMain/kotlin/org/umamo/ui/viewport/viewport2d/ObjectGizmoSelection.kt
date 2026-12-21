@@ -66,8 +66,8 @@ internal class ObjectSelectionAnchors(
  * Object mode, the bones alone while bones are posed.
  *
  * @param PuppetViewportService service The render service.
- * @param String areaId The area.
- * @param EditorSession session The session, whose mode decides which kinds a region takes.
+ * @param String                areaId  The area.
+ * @param EditorSession         session The session, whose mode decides which kinds a region takes.
  * @return Map<SelectionTarget, FloatArray> The anchors, the deformers first.
  */
 internal fun viewportSelectionAnchors(service: PuppetViewportService, areaId: String, session: EditorSession): Map<SelectionTarget, FloatArray> {
@@ -97,10 +97,10 @@ internal fun viewportSelectionAnchors(service: PuppetViewportService, areaId: St
  * ([clickableDeformerUnder]), and failing that, the front-most drawable's art where the session selects art whole.
  * A locked deformer is passed over, so the click reaches what is under it.
  *
- * @param PuppetViewportService service The render service (the deformer and raster picks).
- * @param String areaId The clicked area.
- * @param Offset position The click in area-local pixels.
- * @param EditorSession session The session, whose mode decides which kinds a click takes.
+ * @param PuppetViewportService service  The render service (the deformer and raster picks).
+ * @param String                areaId   The clicked area.
+ * @param Offset                position The click in area-local pixels.
+ * @param EditorSession         session  The session, whose mode decides which kinds a click takes.
  * @return SelectionTarget? The target, or null on empty canvas.
  */
 internal fun viewportTopmostTarget(service: PuppetViewportService, areaId: String, position: Offset, session: EditorSession): SelectionTarget? {
@@ -115,10 +115,10 @@ internal fun viewportTopmostTarget(service: PuppetViewportService, areaId: Strin
  * lattice, is passed over for what is under it.  The one rule a click and the hover before it read
  * ([DeformerHover]), so what lights up is what a click there takes.
  *
- * @param PuppetViewportService service The render service.
- * @param String areaId The area.
- * @param Offset position The pointer in area-local pixels.
- * @param EditorSession session The session, whose mode decides which kinds a click takes.
+ * @param PuppetViewportService service  The render service.
+ * @param String                areaId   The area.
+ * @param Offset                position The pointer in area-local pixels.
+ * @param EditorSession         session  The session, whose mode decides which kinds a click takes.
  * @return DeformerId? The deformer, or null when none a click takes is under the pointer.
  */
 internal fun clickableDeformerUnder(service: PuppetViewportService, areaId: String, position: Offset, session: EditorSession): DeformerId? =
@@ -129,10 +129,10 @@ internal fun clickableDeformerUnder(service: PuppetViewportService, areaId: Stri
  * that can be selected, a lattice or a bone.  What the hover shows there, since no click takes a whole deformer
  * while the lattice's points are what is picked.
  *
- * @param PuppetViewportService service The render service.
- * @param String areaId The area.
- * @param Offset position The pointer in area-local pixels.
- * @param PuppetModel model The model the selectable flags live in.
+ * @param PuppetViewportService service  The render service.
+ * @param String                areaId   The area.
+ * @param Offset                position The pointer in area-local pixels.
+ * @param PuppetModel           model    The model the selectable flags live in.
  * @return DeformerId? The deformer, or null when no selectable one is under the pointer.
  */
 internal fun selectableDeformerUnder(service: PuppetViewportService, areaId: String, position: Offset, model: PuppetModel): DeformerId? =
@@ -144,9 +144,9 @@ internal fun selectableDeformerUnder(service: PuppetViewportService, areaId: Str
  * inside of a bone's body.  An idle lattice offers its corners and outer edges, any other its every control point
  * and grid line.  Every click and hover that can land on a deformer reads these radii here.
  *
- * @param PuppetViewportService service The render service.
- * @param String areaId The area.
- * @param Offset position The pointer in area-local pixels.
+ * @param PuppetViewportService service  The render service.
+ * @param String                areaId   The area.
+ * @param Offset                position The pointer in area-local pixels.
  * @return List<DeformerId> The deformers, best first.
  */
 internal fun deformersUnder(service: PuppetViewportService, areaId: String, position: Offset): List<DeformerId> =
@@ -156,9 +156,9 @@ internal fun deformersUnder(service: PuppetViewportService, areaId: String, posi
  * Everything under [position] in [areaId] an Alt click could list: the deformers whose drawn lattice or bone is
  * there, best first, then every drawable whose art is, front to back.
  *
- * @param PuppetViewportService service The render service.
- * @param String areaId The clicked area.
- * @param Offset position The click in area-local pixels.
+ * @param PuppetViewportService service  The render service.
+ * @param String                areaId   The clicked area.
+ * @param Offset                position The click in area-local pixels.
  * @return List<ObjectPickCandidate> The stack, unfiltered.
  */
 internal fun viewportPickStack(service: PuppetViewportService, areaId: String, position: Offset): List<ObjectPickCandidate> {
@@ -178,14 +178,14 @@ internal fun Selection.selectedDrawableIds(): Set<DrawableId> = targets.mapNotNu
  * One Circle-select brush stamp: adds the selectable objects whose world anchor is within the brush to (or
  * removes them from) the working selection.  A stamp that encloses nothing returns [working] itself.
  *
- * @param Selection working The stroke's working selection.
- * @param Boolean erasing True when the stroke removes what it paints.
- * @param Offset screenPos The brush center in area-local pixels.
- * @param Float radiusPx The brush radius in screen pixels.
- * @param ViewportCamera activeCamera The area camera.
- * @param IntSize size The area size in pixels.
- * @param Map<SelectionTarget, FloatArray> anchors Each object's world anchor.
- * @param PuppetModel model The model the selectable filter reads.
+ * @param Selection                        working      The stroke's working selection.
+ * @param Boolean                          erasing      True when the stroke removes what it paints.
+ * @param Offset                           screenPos    The brush center in area-local pixels.
+ * @param Float                            radiusPx     The brush radius in screen pixels.
+ * @param ViewportCamera                   activeCamera The area camera.
+ * @param IntSize                          size         The area size in pixels.
+ * @param Map<SelectionTarget, FloatArray> anchors      Each object's world anchor.
+ * @param PuppetModel                      model        The model the selectable filter reads.
  * @return Selection The painted working selection.
  */
 internal fun circleStampSelection(
@@ -218,14 +218,14 @@ internal fun circleStampSelection(
  * A finished box drag's selection: every selectable object whose world anchor the box encloses
  * (Shift adds to the current selection).  Shared by the armed (Blender B) and un-armed paths.
  *
- * @param Selection current The selection the box applies to.
- * @param Offset start The box's press corner in area-local pixels.
- * @param Offset end The box's release corner.
- * @param Boolean additive True to add to [current] rather than replace it.
- * @param ViewportCamera activeCamera The area camera.
- * @param IntSize size The area size in pixels.
- * @param Map<SelectionTarget, FloatArray> anchors Each object's world anchor.
- * @param PuppetModel model The model the selectable filter reads.
+ * @param Selection                        current      The selection the box applies to.
+ * @param Offset                           start        The box's press corner in area-local pixels.
+ * @param Offset                           end          The box's release corner.
+ * @param Boolean                          additive     True to add to [current] rather than replace it.
+ * @param ViewportCamera                   activeCamera The area camera.
+ * @param IntSize                          size         The area size in pixels.
+ * @param Map<SelectionTarget, FloatArray> anchors      Each object's world anchor.
+ * @param PuppetModel                      model        The model the selectable filter reads.
  * @return Selection The new selection.
  */
 internal fun boxSelection(
@@ -252,7 +252,7 @@ internal fun boxSelection(
  * them by their anchors, a stroke refreshes the anchors as it begins, and the live stroke shows in the viewport.  The
  * overlay holds one per area, so every callback reads the session and [anchors] when it runs.
  *
- * @param EditorSession session The session owning the object selection and the armed tool.
+ * @param EditorSession          session The session owning the object selection and the armed tool.
  * @param ObjectSelectionAnchors anchors The area's anchor holder.
  * @return MarqueeSelectController<Selection> The marquee.
  */
@@ -275,12 +275,12 @@ internal fun viewportObjectMarquee(session: EditorSession, anchors: ObjectSelect
  * and raster pickers ([viewportTopmostTarget], [viewportPickStack]) and its anchor snapshot, each kept to the
  * kinds the session selects whole where it stands; see ObjectPickController.
  *
- * @param String areaId The overlay's area (the pick target).
- * @param EditorSession session The session owning the selection and the cursor.
- * @param PuppetViewportService service The render service (the deformer and raster picks).
- * @param MarqueeSelectController<Selection> marquee The area's marquee.
- * @param ObjectSelectionAnchors anchors The area's anchor holder.
- * @param Function onOverlapRequest Opens the overlap picker for an Alt click with 2+ candidates.
+ * @param String                             areaId           The overlay's area (the pick target).
+ * @param EditorSession                      session          The session owning the selection and the cursor.
+ * @param PuppetViewportService              service          The render service (the deformer and raster picks).
+ * @param MarqueeSelectController<Selection> marquee          The area's marquee.
+ * @param ObjectSelectionAnchors             anchors          The area's anchor holder.
+ * @param Function                           onOverlapRequest Opens the overlap picker for an Alt click with 2+ candidates.
  * @return ObjectPickController The controller.
  */
 internal fun viewportObjectPick(

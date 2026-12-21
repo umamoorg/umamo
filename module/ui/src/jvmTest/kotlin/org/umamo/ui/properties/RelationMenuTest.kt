@@ -50,9 +50,9 @@ class RelationMenuTest {
 		/**
 		 * A mesh-less drawable.
 		 *
-		 * @param String id The id.
-		 * @param DeformerId? parent Its parent deformer.
-		 * @param List maskedBy Its masks.
+		 * @param String      id       The id.
+		 * @param DeformerId? parent   Its parent deformer.
+		 * @param List        maskedBy Its masks.
 		 * @return Drawable The drawable.
 		 */
 		fun drawable(id: String, parent: DeformerId?, maskedBy: List<DrawableId> = emptyList()): Drawable =

@@ -36,7 +36,7 @@ class EditBoneDuplicateTest {
 	/**
 	 * A session over the bone rig in Edit mode on [bones], the last active, with [points] selected on each.
 	 *
-	 * @param List<DeformerId> bones The bones to edit.
+	 * @param List<DeformerId>                   bones  The bones to edit.
 	 * @param Map<DeformerId, List<MeshElement>> points The points to select, by bone.
 	 * @return EditorSession The session.
 	 */

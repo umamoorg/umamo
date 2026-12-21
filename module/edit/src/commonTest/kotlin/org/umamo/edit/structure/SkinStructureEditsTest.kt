@@ -79,7 +79,7 @@ class SkinStructureEditsTest {
 	/**
 	 * A bone with no keys.
 	 *
-	 * @param DeformerId id The bone.
+	 * @param DeformerId  id     The bone.
 	 * @param DeformerId? parent Its parent.
 	 * @return Deformer.Rotation The bone.
 	 */
@@ -88,8 +88,8 @@ class SkinStructureEditsTest {
 	/**
 	 * The fixture model.
 	 *
-	 * @param DeformerId? parent The triangle's parent deformer.
-	 * @param SkinBinding? skin The triangle's skin.
+	 * @param DeformerId?  parent The triangle's parent deformer.
+	 * @param SkinBinding? skin   The triangle's skin.
 	 * @return PuppetModel The model.
 	 */
 	private fun model(parent: DeformerId? = null, skin: SkinBinding? = SkinBinding(listOf(influenceA, influenceB()))): PuppetModel =
@@ -106,7 +106,7 @@ class SkinStructureEditsTest {
 	 * The deformers a drawable's skin names, in the skin's order.
 	 *
 	 * @param PuppetModel edited The model.
-	 * @param DrawableId id The drawable.
+	 * @param DrawableId  id     The drawable.
 	 * @return List<DeformerId>? The deformers, or null when the drawable has no skin.
 	 */
 	private fun influencesOf(edited: PuppetModel, id: DrawableId = drawableId): List<DeformerId>? =

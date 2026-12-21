@@ -41,17 +41,17 @@ import org.umamo.runtime.model.ElementOwner
  * after the commit and before the operator clears (its teardown drops the capture the caller still holds).
  * Synchronous: an evaluation is the per-pointer-frame cost.
  *
- * @param EditorSession              session      The session the gesture committed into.
- * @param String                     areaId       The viewport the gesture ran in (where the strip shows).
- * @param ModalTransformCapture      transform    The frozen capture.
+ * @param EditorSession              session         The session the gesture committed into.
+ * @param String                     areaId          The viewport the gesture ran in (where the strip shows).
+ * @param ModalTransformCapture      transform       The frozen capture.
  * @param Map                        geometryByOwner Each captured owner's world geometry, a bystander's
  *   included.
- * @param ElementEditStage           stage        Where the geometry was captured.
- * @param TransformGestureParameters parameters   The numbers the gesture landed with.
- * @param ProportionalRows?          proportional The proportional rows, or null when the gesture took no weights.
- * @param Boolean                    rotatesInDepth True when the gesture could rotate in depth (a Pose-mode Rotate), which
+ * @param ElementEditStage           stage           Where the geometry was captured.
+ * @param TransformGestureParameters parameters      The numbers the gesture landed with.
+ * @param ProportionalRows?          proportional    The proportional rows, or null when the gesture took no weights.
+ * @param Boolean                    rotatesInDepth  True when the gesture could rotate in depth (a Pose-mode Rotate), which
  *   adds the depth rows.
- * @param Function                   onProportional Receives the adjusted record and its proportional state
+ * @param Function                   onProportional  Receives the adjusted record and its proportional state
  *   (null for off) after each landed adjustment, so the next gesture can start from it and a caller can write
  *   back only the rows the rigger set; unused when [proportional] is null.
  * @return AdjustableOperation? The record, or null when the session refused the registration or the
@@ -140,13 +140,13 @@ internal fun registerSlideAdjustment(
  * landing).  A bone's scale is one number, and what is selected beside it scales as it does, so a Scale that moved one
  * shows its factors as one number ([transformParameters]).
  *
- * @param EditorSession              session      The session the gesture committed into.
- * @param String?                    areaId       The viewport the gesture ran in, or the area a panel-driven
+ * @param EditorSession              session         The session the gesture committed into.
+ * @param String?                    areaId          The viewport the gesture ran in, or the area a panel-driven
  *   transform's strip should show in (null shows it nowhere).
- * @param ModalTransformCapture      transform    The frozen capture.
+ * @param ModalTransformCapture      transform       The frozen capture.
  * @param Map                        geometryByOwner Each moving drawable's frozen world geometry.
- * @param TransformGestureParameters parameters   The numbers the gesture landed with.
- * @param Map<DeformerId, BonePose>  bonePoses    Each moving bone as the default pose drew it when the gesture began.
+ * @param TransformGestureParameters parameters      The numbers the gesture landed with.
+ * @param Map<DeformerId, BonePose>  bonePoses       Each moving bone as the default pose drew it when the gesture began.
  * @return AdjustableOperation? The record, or null when the session refused the registration or the
  *   operator has no rows.
  */

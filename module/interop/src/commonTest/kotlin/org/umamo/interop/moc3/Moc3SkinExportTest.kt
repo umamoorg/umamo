@@ -54,8 +54,8 @@ class Moc3SkinExportTest {
 	/**
 	 * The rig: a triangle named Tail beside two unkeyed bones, the triangle carrying [skin].
 	 *
-	 * @param SkinBinding? skin The triangle's skin.
-	 * @param Int texturePage The page the triangle samples, -1 for none.
+	 * @param SkinBinding? skin        The triangle's skin.
+	 * @param Int          texturePage The page the triangle samples, -1 for none.
 	 * @return PuppetModel The rig.
 	 */
 	private fun puppet(skin: SkinBinding?, texturePage: Int = 0): PuppetModel {

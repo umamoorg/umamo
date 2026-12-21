@@ -44,7 +44,7 @@ class AdjustableOperationTest {
 	 * as adjustable, its rerun renaming from the BASE to the width it is given.
 	 *
 	 * @param EditorSession session The session to run in.
-	 * @param Int width The operation's one setting.
+	 * @param Int           width   The operation's one setting.
 	 * @return AdjustableOperation The live record.
 	 */
 	private fun runOperation(session: EditorSession, width: Int): AdjustableOperation {

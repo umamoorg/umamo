@@ -36,7 +36,7 @@ class ObjectGizmoRequestsTest {
 	/**
 	 * What a case over [session] inspects once the collector runs in the left area.
 	 *
-	 * @property StubPuppetViewportService service The stub the picks read.
+	 * @property StubPuppetViewportService                            service               The stub the picks read.
 	 * @property MutableList<Pair<Offset, List<ObjectPickCandidate>>> switchOverlapRequests The pickers Alt+Q asked for.
 	 */
 	private class Collecting(

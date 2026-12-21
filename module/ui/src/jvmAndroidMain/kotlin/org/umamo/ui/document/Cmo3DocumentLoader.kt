@@ -69,9 +69,9 @@ class Cmo3Document(
  * Skinning Chains); a chain that cannot be is left as its segments and glue, and kept on the document with its
  * reasons.
  *
- * @param Cmo3Model cmo3         The parsed CMO3.
- * @param String    name         The file name (the failure display name).
- * @param String    path         The stored path or URI string recorded on the document.
+ * @param Cmo3Model cmo3 The parsed CMO3.
+ * @param String    name The file name (the failure display name).
+ * @param String    path The stored path or URI string recorded on the document.
  * @return DocumentLoad The loaded document, or the failure reason.
  */
 internal fun buildCmo3Document(cmo3: Cmo3Model, name: String, path: String): DocumentLoad {

@@ -31,7 +31,7 @@ private const val LATTICE_MIDDLE = 0.5f
  * deformer already carries (it follows its ancestor into the new deformer).  A part stands for every drawable of its
  * subtree, as Select Hierarchy expands it.
  *
- * @param PuppetModel model The model.
+ * @param PuppetModel                 model   The model.
  * @param Collection<SelectionTarget> targets The selection.
  * @return Pair The drawables and the deformers, in model order.
  */
@@ -58,7 +58,7 @@ internal fun wrappableTargets(model: PuppetModel, targets: Collection<SelectionT
  * The nearest deformer every one of [parents] sits under - each parent itself or one of its ancestors - or null for
  * the root.
  *
- * @param PuppetModel model The model.
+ * @param PuppetModel       model   The model.
  * @param List<DeformerId?> parents The wrapped items' parents.
  * @return DeformerId? The common ancestor, or null.
  */
@@ -84,7 +84,7 @@ internal fun commonAncestor(model: PuppetModel, parents: List<DeformerId?>): Def
 /**
  * The part [target] belongs to: a drawable's part in the org tree, a deformer's own part, a part itself; null for none.
  *
- * @param PuppetModel model The model.
+ * @param PuppetModel      model  The model.
  * @param SelectionTarget? target The item.
  * @return PartId? Its part.
  */
@@ -100,7 +100,7 @@ internal fun partOf(model: PuppetModel, target: SelectionTarget?): PartId? =
  * Every world point at rest of what [drawables] and [deformers] carry: the drawables' meshes, each warp's lattice,
  * and each rotation's art - every drawable under it - or its pivot when it carries none.
  *
- * @param PuppetModel model The model.
+ * @param PuppetModel      model     The model.
  * @param List<DrawableId> drawables The wrapped drawables.
  * @param List<DeformerId> deformers The wrapped deformers.
  * @return FloatArray The world points, interleaved x, z.
@@ -164,8 +164,8 @@ internal class WorldBox(val minX: Float, val maxX: Float, val minZ: Float, val m
  * This model with the created [deformer] added to its deformer list: before the first of the [wrapped] deformers, so
  * a parent is listed ahead of what it carries, or at the end when it wraps none.
  *
- * @param Deformer deformer The created deformer.
- * @param List<DeformerId> wrapped The deformers it will carry.
+ * @param Deformer         deformer The created deformer.
+ * @param List<DeformerId> wrapped  The deformers it will carry.
  * @return PuppetModel The model with the deformer listed.
  */
 internal fun PuppetModel.withDeformerBeforeWrapped(deformer: Deformer, wrapped: List<DeformerId>): PuppetModel {
@@ -178,8 +178,8 @@ internal fun PuppetModel.withDeformerBeforeWrapped(deformer: Deformer, wrapped: 
  * [model] with [drawables] and [deformers] re-parented under the created deformer [parentId], each kept where it
  * rests, keyed motion included.
  *
- * @param PuppetModel model The model, which already lists the created deformer.
- * @param DeformerId parentId The created deformer.
+ * @param PuppetModel      model     The model, which already lists the created deformer.
+ * @param DeformerId       parentId  The created deformer.
  * @param List<DrawableId> drawables The drawables it wraps.
  * @param List<DeformerId> deformers The deformers it wraps.
  * @return ChildrenRehomed The model with the wrapped items under it, and the ones that could not be kept in place.
@@ -207,7 +207,7 @@ internal fun wrappedUnder(model: PuppetModel, parentId: DeformerId, drawables: L
  * is created under.
  *
  * @param ParentSpaceMapping parentSpace The created deformer's parent space at rest.
- * @param FloatArray world The points in world space, interleaved x, z.
+ * @param FloatArray         world       The points in world space, interleaved x, z.
  * @return FloatArray The points in the parent's coordinates.
  */
 internal fun worldPointsIntoParent(parentSpace: ParentSpaceMapping, world: FloatArray): FloatArray {

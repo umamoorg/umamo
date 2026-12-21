@@ -42,9 +42,9 @@ class SkinOffPageArtExportCorpusTest {
 	/**
 	 * A file and one of its drawables whose stored texture coordinates do not come back bit for bit from the model's.
 	 *
-	 * @property File file The file.
-	 * @property PuppetModel puppet The file's puppet as stored.
-	 * @property Drawable drawable The drawable.
+	 * @property File        file     The file.
+	 * @property PuppetModel puppet   The file's puppet as stored.
+	 * @property Drawable    drawable The drawable.
 	 */
 	private class Sample(val file: File, val puppet: PuppetModel, val drawable: Drawable)
 
@@ -92,8 +92,8 @@ class SkinOffPageArtExportCorpusTest {
 	 * The sample's puppet with its drawable bound to two bones that do not carry it yet, each given half of every
 	 * vertex of the given mesh.
 	 *
-	 * @param Sample sample The file and the drawable.
-	 * @param DrawableMesh mesh The mesh the session's drawable has.
+	 * @param Sample       sample The file and the drawable.
+	 * @param DrawableMesh mesh   The mesh the session's drawable has.
 	 * @return PuppetModel The session's puppet.
 	 */
 	private fun boundToTwoBones(sample: Sample, mesh: DrawableMesh): PuppetModel {
@@ -112,9 +112,9 @@ class SkinOffPageArtExportCorpusTest {
 	/**
 	 * A session's puppet exported onto the sample's file, kept, and read again.
 	 *
-	 * @param Sample sample The file.
+	 * @param Sample      sample  The file.
 	 * @param PuppetModel session The session's puppet.
-	 * @param String label What the session did, as a part of the kept file's name.
+	 * @param String      label   What the session did, as a part of the kept file's name.
 	 * @return CModelSource The written file's graph.
 	 */
 	private fun exported(sample: Sample, session: PuppetModel, label: String): CModelSource {

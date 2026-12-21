@@ -56,8 +56,8 @@ enum class SelectableKind {
  * brush paints lights up plain before the stroke commits, and the committed [selection] otherwise.  The one rule the
  * art's tint and the lattices' and bones' highlights both follow.
  *
- * @param Selection selection The committed object selection.
- * @param Selection? stroke What an in-flight circle stroke has painted ([SessionToolLatches.previewSelection]), or
+ * @param Selection  selection The committed object selection.
+ * @param Selection? stroke    What an in-flight circle stroke has painted ([SessionToolLatches.previewSelection]), or
  *   null when no stroke is live.
  * @return Selection The selection to show.
  */
@@ -196,8 +196,8 @@ object SelectionOps {
 	 * present, adds it otherwise.  When added it becomes active; when removed the active target falls
 	 * back to another remaining member, or null if the selection became empty.
 	 *
-	 * @param Selection selection The selection to modify.
-	 * @param SelectionTarget target The target to toggle.
+	 * @param Selection       selection The selection to modify.
+	 * @param SelectionTarget target    The target to toggle.
 	 * @return Selection The resulting selection.
 	 */
 	fun toggle(selection: Selection, target: SelectionTarget): Selection =
@@ -212,8 +212,8 @@ object SelectionOps {
 	 * Adds a target without removing anything (an additive gesture with no current default binding),
 	 * making it active.  Adding a target already present simply promotes it to active.
 	 *
-	 * @param Selection selection The selection to extend.
-	 * @param SelectionTarget target The target to add.
+	 * @param Selection       selection The selection to extend.
+	 * @param SelectionTarget target    The target to add.
 	 * @return Selection The extended selection.
 	 */
 	fun add(selection: Selection, target: SelectionTarget): Selection = Selection(selection.targets + target, target)
@@ -230,8 +230,8 @@ object SelectionOps {
 	 * A locked entity (isSelectable == false) is excluded, matching the pointer picker.  The full set
 	 * [selectAll] fills and [invert] complements against, or with a [kind], the set the by-kind pair works over.
 	 *
-	 * @param PuppetModel model The rig to enumerate.
-	 * @param SelectableKind? kind The one kind to enumerate, or null for every kind.
+	 * @param PuppetModel     model The rig to enumerate.
+	 * @param SelectableKind? kind  The one kind to enumerate, or null for every kind.
 	 * @return Set<SelectionTarget> Every selectable target of [kind].
 	 */
 	private fun allSelectableTargets(
@@ -269,8 +269,8 @@ object SelectionOps {
 	 * Selects every selectable entity in the model (Blender's Select All in object mode).  Keeps the current
 	 * active target (it is necessarily still selected); with none, the last enumerated target becomes active.
 	 *
-	 * @param Selection selection The current selection (its active target is preserved when possible).
-	 * @param PuppetModel model The rig whose entities to select.
+	 * @param Selection   selection The current selection (its active target is preserved when possible).
+	 * @param PuppetModel model     The rig whose entities to select.
 	 * @return Selection The selection holding every selectable target.
 	 */
 	fun selectAll(selection: Selection, model: PuppetModel): Selection {
@@ -285,8 +285,8 @@ object SelectionOps {
 	 * becomes selected and vice versa.  The active target is kept only when it survives the inversion, which
 	 * in practice drops it (a selected active target is deselected by the inversion).
 	 *
-	 * @param Selection selection The selection to invert.
-	 * @param PuppetModel model The rig whose entities define the domain.
+	 * @param Selection   selection The selection to invert.
+	 * @param PuppetModel model     The rig whose entities define the domain.
 	 * @return Selection The inverted selection.
 	 */
 	fun invert(selection: Selection, model: PuppetModel): Selection {
@@ -299,9 +299,9 @@ object SelectionOps {
 	 * Replaces the selection with every selectable entity of one kind (Select All of Type).  Keeps the current
 	 * active target when it is of that kind; otherwise the last enumerated target becomes active.
 	 *
-	 * @param Selection selection The current selection (its active target is preserved when possible).
-	 * @param PuppetModel model The rig whose entities to select.
-	 * @param SelectableKind kind The kind to select.
+	 * @param Selection      selection The current selection (its active target is preserved when possible).
+	 * @param PuppetModel    model     The rig whose entities to select.
+	 * @param SelectableKind kind      The kind to select.
 	 * @return Selection The selection holding every selectable target of [kind].
 	 */
 	fun selectAllOfKind(
@@ -320,9 +320,9 @@ object SelectionOps {
 	 * targets alone, so every selected target of another kind stays selected.  The active target is kept only when
 	 * it survives.
 	 *
-	 * @param Selection selection The selection to invert.
-	 * @param PuppetModel model The rig whose entities define the domain.
-	 * @param SelectableKind kind The kind to invert.
+	 * @param Selection      selection The selection to invert.
+	 * @param PuppetModel    model     The rig whose entities define the domain.
+	 * @param SelectableKind kind      The kind to invert.
 	 * @return Selection The selection with [kind]'s targets inverted.
 	 */
 	fun invertKind(
@@ -343,8 +343,8 @@ object SelectionOps {
 	 * Expands every selected target to its outliner subtree ([PuppetModel.subtreeTargets]) - the Select
 	 * Hierarchy context action.
 	 *
-	 * @param Selection selection The selection whose targets to expand.
-	 * @param PuppetModel model The rig the subtrees are read from.
+	 * @param Selection   selection The selection whose targets to expand.
+	 * @param PuppetModel model     The rig the subtrees are read from.
 	 * @return Selection The selection with every subtree included.
 	 */
 	fun selectHierarchy(selection: Selection, model: PuppetModel): Selection {
@@ -473,8 +473,8 @@ fun PuppetModel.subtreeTargets(target: SelectionTarget): List<SelectionTarget> =
  * so the operation still reaches the meshes a Select All / Invert swept in.  An Object-mode transform moves warps
  * and bones too, and resolves its items through [eligibleTransformTargets] instead.
  *
- * @param Selection selection The object-mode selection to evaluate.
- * @param PuppetModel model The rig the targets index into.
+ * @param Selection   selection The object-mode selection to evaluate.
+ * @param PuppetModel model     The rig the targets index into.
  * @return List<DrawableId>? The selected meshed drawable ids, or null when there are none.
  */
 fun eligibleTransformDrawables(selection: Selection, model: PuppetModel): List<DrawableId>? {
@@ -505,8 +505,8 @@ fun eligibleTransformDrawables(selection: Selection, model: PuppetModel): List<D
  * their own ([eligibleTransformTargets]).
  *
  * @property List<DrawableId> drawableIds The drawables, each carrying a mesh.
- * @property List<DeformerId> warpIds The warps, each with a lattice the default pose draws.
- * @property List<DeformerId> boneIds The bones, each one the default pose draws.
+ * @property List<DeformerId> warpIds     The warps, each with a lattice the default pose draws.
+ * @property List<DeformerId> boneIds     The bones, each one the default pose draws.
  */
 class TransformTargets(
 	val drawableIds: List<DrawableId>,
@@ -521,7 +521,7 @@ class TransformTargets(
 	 * where no key puts it, so moving it whole would write it through a form that exists at this pose alone.  A form
 	 * one of the moving warps or bones holds itself does not count: the move replaces its keys and gives the pose up.
 	 *
-	 * @param PuppetModel model The rig the targets index into.
+	 * @param PuppetModel           model     The rig the targets index into.
 	 * @param DeformerFormOverrides heldForms The unkeyed lattices and pivots the viewport shows.
 	 * @return Boolean True when one of the items sits under a held pose.
 	 */
@@ -557,9 +557,9 @@ class TransformTargets(
  * Individual Origins is the exception for bones, as it is while they are posed ([posedBoneTargets]): every selected
  * bone turns about its own head, which is how a selected chain curls.
  *
- * @param Selection selection The object-mode selection to evaluate.
- * @param PuppetModel model The rig the targets index into.
- * @param MeshOperatorKind kind The operator.
+ * @param Selection          selection The object-mode selection to evaluate.
+ * @param PuppetModel        model     The rig the targets index into.
+ * @param MeshOperatorKind   kind      The operator.
  * @param TransformPivotMode pivotMode The pivot the operator turns and scales about.
  * @return TransformTargets? The transformable items that move on their own, or null when nothing is transformable.
  */
@@ -587,8 +587,8 @@ fun eligibleTransformTargets(
  * Every transformable item of an Object-mode selection, one in or on another selected item included: a drawable with
  * a mesh, a warp with a lattice the default pose draws, and a bone drawn there.  Everything else is skipped.
  *
- * @param Selection selection The object-mode selection to evaluate.
- * @param PuppetModel model The rig the targets index into.
+ * @param Selection   selection The object-mode selection to evaluate.
+ * @param PuppetModel model     The rig the targets index into.
  * @return TransformTargets? The transformable items, in selection order, or null when nothing is transformable.
  */
 fun transformableTargets(selection: Selection, model: PuppetModel): TransformTargets? {
@@ -631,10 +631,10 @@ fun transformableTargets(selection: Selection, model: PuppetModel): TransformTar
  * parent and child).  A Rotate about Individual Origins is the exception: there every selected bone turns about its
  * own head, which is how a selected chain curls.
  *
- * @param Selection selection The selection, of which only bones are taken.
- * @param PuppetModel model The rig the targets index into.
- * @param Function valueOf Each parameter's value at the pose.
- * @param MeshOperatorKind kind The operator.
+ * @param Selection          selection The selection, of which only bones are taken.
+ * @param PuppetModel        model     The rig the targets index into.
+ * @param Function           valueOf   Each parameter's value at the pose.
+ * @param MeshOperatorKind   kind      The operator.
  * @param TransformPivotMode pivotMode The pivot the operator turns and scales about.
  * @return List<DeformerId> The bones, in selection order; empty when the selection holds no bone the pose draws.
  */
@@ -657,9 +657,9 @@ fun posedBoneTargets(
 /**
  * Every selected bone [valueOf]'s pose draws, a bone under another selected bone included.
  *
- * @param Selection selection The selection, of which only bones are taken.
- * @param PuppetModel model The rig the targets index into.
- * @param Function valueOf Each parameter's value at the pose.
+ * @param Selection   selection The selection, of which only bones are taken.
+ * @param PuppetModel model     The rig the targets index into.
+ * @param Function    valueOf   Each parameter's value at the pose.
  * @return List<DeformerId> The bones, in selection order.
  */
 fun selectedBonesDrawnAt(selection: Selection, model: PuppetModel, valueOf: (ParameterId) -> Float): List<DeformerId> =
@@ -669,7 +669,7 @@ fun selectedBonesDrawnAt(selection: Selection, model: PuppetModel, valueOf: (Par
  * Whether the operator turns every selected bone about its own head, a bone under another that turns included: a
  * Rotate about Individual Origins.
  *
- * @param MeshOperatorKind kind The operator.
+ * @param MeshOperatorKind   kind      The operator.
  * @param TransformPivotMode pivotMode The pivot the operator turns and scales about.
  * @return Boolean True for a Rotate about Individual Origins.
  */
@@ -678,7 +678,7 @@ private fun turnsEveryBone(kind: MeshOperatorKind, pivotMode: TransformPivotMode
 /**
  * Whether the deformer chain from [parent] up ([deformerChain]) holds one of [moving], the deformers that move.
  *
- * @param DeformerId? parent The first deformer up the chain, or null at the root.
+ * @param DeformerId?     parent The first deformer up the chain, or null at the root.
  * @param Set<DeformerId> moving The deformers that move.
  * @return Boolean True when an ancestor moves.
  */

@@ -28,8 +28,8 @@ class ObjectGizmoSelectionTest {
 	 * One stamp over the rig.
 	 *
 	 * @param Selection working The working selection.
-	 * @param Boolean erasing Whether the stamp erases.
-	 * @param Offset center The brush center on screen.
+	 * @param Boolean   erasing Whether the stamp erases.
+	 * @param Offset    center  The brush center on screen.
 	 * @return Selection The painted selection.
 	 */
 	private fun stamp(working: Selection, erasing: Boolean, center: Offset): Selection =

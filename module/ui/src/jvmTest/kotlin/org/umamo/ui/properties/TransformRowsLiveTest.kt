@@ -131,8 +131,8 @@ class TransformRowsLiveTest {
 	 * Mounts the Transform section's rows for [target] with the live hand-off and its mirror, as the document shell
 	 * provides them.
 	 *
-	 * @param EditorSession session The session.
-	 * @param SelectionTarget target The shown item.
+	 * @param EditorSession   session The session.
+	 * @param SelectionTarget target  The shown item.
 	 * @return Mounted The hand-off the case drives.
 	 */
 	private fun ComposeUiTest.mountRows(session: EditorSession, target: SelectionTarget): Mounted {
@@ -172,9 +172,9 @@ class TransformRowsLiveTest {
 	 * [posed] before anything is committed, hold through the commit, and return on undo.
 	 *
 	 * @param SelectionTarget target The shown item.
-	 * @param String rest What the fields read at the default pose.
-	 * @param String posed What they read at the parameter's maximum.
-	 * @param Int count How many fields read it.
+	 * @param String          rest   What the fields read at the default pose.
+	 * @param String          posed  What they read at the parameter's maximum.
+	 * @param Int             count  How many fields read it.
 	 */
 	private fun followsAScrub(target: SelectionTarget, rest: String, posed: String, count: Int) =
 		runComposeUiTest {

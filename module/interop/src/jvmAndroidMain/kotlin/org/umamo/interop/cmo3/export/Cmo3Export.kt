@@ -108,25 +108,25 @@ object Cmo3Export {
 	 * The fresh-graph synthesis path reuses this same reconcile over a blank target graph, whose
 	 * empty baseline lowers everything as created.
 	 *
-	 * @param PuppetModel edited The session's current model (EditorSession.model.value - NOT the
+	 * @param PuppetModel  edited                  The session's current model (EditorSession.model.value - NOT the
 	 *                           document's original import, which edits never update), with its skins.
-	 * @param Cmo3Model   target The model whose graph and archive receive the edits, mutated in place
+	 * @param Cmo3Model    target                  The model whose graph and archive receive the edits, mutated in place
 	 *                           and left half-reconciled when a pass fails - a fresh read of a
 	 *                           retained archive or a synthesized graph, never a model something
 	 *                           else reads.
-	 * @param Map         drawableTextureBindings Per-drawable-id texture webs for created drawables
+	 * @param Map          drawableTextureBindings Per-drawable-id texture webs for created drawables
 	 *                           without a texture source; empty for CMO3-origin exports.  A skinned
 	 *                           drawable's is the web of every mesh it is written as.
-	 * @param List        recomposedPages The pages a repack composed for the edited model's packing,
+	 * @param List         recomposedPages         The pages a repack composed for the edited model's packing,
 	 *                           in the edited model's page order; empty when the session did not
 	 *                           repack, which leaves the graph and archive untouched.
-	 * @param Function    tileRasters The document's own pixels for a tile, or null when it holds none;
+	 * @param Function     tileRasters             The document's own pixels for a tile, or null when it holds none;
 	 *                           a reloaded or added tile with a raster writes its real layer into the
 	 *                           retained graph, and one without declines the atlas-web reconcile.
-	 * @param Long        nowMillis The timestamp a layer minted into the retained graph records.
-	 * @param RasterImage modelThumbnail The model's rest-pose thumbnail the three model icons take on
+	 * @param Long         nowMillis               The timestamp a layer minted into the retained graph records.
+	 * @param RasterImage  modelThumbnail          The model's rest-pose thumbnail the three model icons take on
 	 *                           an edited export, or null to leave the icons the graph has.
-	 * @param StoredChains storedChains The file the session's skins were merged from when it is not
+	 * @param StoredChains storedChains            The file the session's skins were merged from when it is not
 	 *                           [target]'s own graph: a MOC3's, written onto a fresh graph.  Its segments,
 	 *                           glue, and parts come back under the ids the file had.  Null when the
 	 *                           skins were merged from the graph itself, or from no file.
@@ -225,8 +225,8 @@ object Cmo3Export {
 	 * image and sample the one texture.  The hidden mesh is written under the drawable's own id, so only the
 	 * segments are new to the map.
 	 *
-	 * @param Map bindings The web of each session drawable that has one, by its id.
-	 * @param LoweredSkins lowered The session's skins as they are written.
+	 * @param Map          bindings The web of each session drawable that has one, by its id.
+	 * @param LoweredSkins lowered  The session's skins as they are written.
 	 * @return Map<String, Cmo3DrawableTextureBinding> The webs, by the id of each drawable that is written.
 	 */
 	private fun withChainMeshes(bindings: Map<String, Cmo3DrawableTextureBinding>, lowered: LoweredSkins): Map<String, Cmo3DrawableTextureBinding> {
@@ -251,7 +251,7 @@ object Cmo3Export {
 	 * Gives the graph's own objects the ids a lowering renamed them to.
 	 *
 	 * @param CModelSource modelSource The graph's root.
-	 * @param LoweredSkins lowered What the lowering gave, with the ids it renamed.
+	 * @param LoweredSkins lowered     What the lowering gave, with the ids it renamed.
 	 */
 	private fun renameChainObjects(modelSource: CModelSource, lowered: LoweredSkins) {
 		if (lowered.renamedDrawableIds.isEmpty() && lowered.renamedPartIds.isEmpty()) {

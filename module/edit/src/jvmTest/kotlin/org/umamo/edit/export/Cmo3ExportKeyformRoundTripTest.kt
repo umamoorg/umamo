@@ -66,11 +66,11 @@ class Cmo3ExportKeyformRoundTripTest {
 	/**
 	 * One export and re-import, with the art-mesh forms' stored floats on both sides of it.
 	 *
-	 * @property PuppetModel  edited      The edited model that was exported.
-	 * @property PuppetModel  reimported  The model the exported file re-imports as.
-	 * @property ExportReport report      The export's notices.
-	 * @property Map          formsBefore Every CArtMeshForm's stored positions in the file as read, by drawable id then form guid.
-	 * @property Map          formsAfter  The same over the exported file.
+	 * @property PuppetModel  edited              The edited model that was exported.
+	 * @property PuppetModel  reimported          The model the exported file re-imports as.
+	 * @property ExportReport report              The export's notices.
+	 * @property Map          formsBefore         Every CArtMeshForm's stored positions in the file as read, by drawable id then form guid.
+	 * @property Map          formsAfter          The same over the exported file.
 	 * @property List?        changedMainXmlLines Each line of main.xml the export changed, as it read before and after,
 	 *   or null when the export added or removed lines.
 	 */
@@ -86,10 +86,10 @@ class Cmo3ExportKeyformRoundTripTest {
 	/**
 	 * Exports [file] with [edit] applied to its imported model, and reads the written file back.
 	 *
-	 * @param File file The corpus file.
-	 * @param String? keptAs A name to keep the written file under, in [exportDirectory], for the shape gate and the
+	 * @param File     file   The corpus file.
+	 * @param String?  keptAs A name to keep the written file under, in [exportDirectory], for the shape gate and the
 	 *   official-editor check; null to keep nothing.
-	 * @param Function edit The edit under test.
+	 * @param Function edit   The edit under test.
 	 * @return RoundTrip Both models, the export's notices, the art-mesh forms on both sides, and the main.xml lines the
 	 *   export changed.
 	 */
@@ -181,9 +181,9 @@ class Cmo3ExportKeyformRoundTripTest {
 	 * and either base.  The rebuilt shapes are compared, not the deltas, because a re-import measures the
 	 * deltas from its own reference cell, which an edit to the grid can move.
 	 *
-	 * @param RoundTrip  result The edited/reimported model pair and export report under test.
+	 * @param RoundTrip  result     The edited/reimported model pair and export report under test.
 	 * @param DrawableId drawableId The one drawable allowed to carry the tolerated residue.
-	 * @param String     label Test-scenario label used in assertion failure messages.
+	 * @param String     label      Test-scenario label used in assertion failure messages.
 	 */
 	private fun assertLosslessWithinGeometryUlp(result: RoundTrip, drawableId: DrawableId, label: String) {
 		assertTrue(result.report.isEmpty, "$label: expected no notices, got ${result.report.notices}")
@@ -685,8 +685,8 @@ class Cmo3ExportKeyformRoundTripTest {
 	/**
 	 * [puppet] with [bone] standing in for the bone of the same id.
 	 *
-	 * @param PuppetModel puppet The model.
-	 * @param Deformer.Rotation bone The edited bone.
+	 * @param PuppetModel       puppet The model.
+	 * @param Deformer.Rotation bone   The edited bone.
 	 * @return PuppetModel The model holding it.
 	 */
 	private fun withBone(puppet: PuppetModel, bone: Deformer.Rotation): PuppetModel =
@@ -697,8 +697,8 @@ class Cmo3ExportKeyformRoundTripTest {
 	 * something.
 	 *
 	 * @param PuppetModel? imported The model as the file imported, before the edit.
-	 * @param RoundTrip result The round trip.
-	 * @param String label Test-scenario label used in the failure message.
+	 * @param RoundTrip    result   The round trip.
+	 * @param String       label    Test-scenario label used in the failure message.
 	 */
 	private fun assertEdited(imported: PuppetModel?, result: RoundTrip, label: String) {
 		assertTrue(imported != null && !diffPuppetModels(imported, result.edited).isEmpty, "$label: the edit changed nothing")

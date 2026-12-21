@@ -233,8 +233,8 @@ interface LiveParamsHandle {
 	 * Previews one parameter's live value toward the renderer without recording an undo step.  Called every
 	 * frame of a scrub gesture; the matching [commit] records the single step on release.
 	 *
-	 * @param ParameterId id The parameter to set.
-	 * @param Float value The new value.
+	 * @param ParameterId id    The parameter to set.
+	 * @param Float       value The new value.
 	 */
 	fun preview(id: ParameterId, value: Float)
 

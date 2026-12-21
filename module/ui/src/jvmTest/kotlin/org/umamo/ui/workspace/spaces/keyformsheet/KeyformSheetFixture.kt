@@ -120,7 +120,7 @@ internal fun sheetFixtureModel(): PuppetModel {
  * A geometry grid over one parameter, with a flat form at every key.
  *
  * @param ParameterId parameterId The parameter it keys on.
- * @param FloatArray keys The key positions, ascending.
+ * @param FloatArray  keys        The key positions, ascending.
  * @return KeyformGrid The grid.
  */
 private fun geometryGridOn(parameterId: ParameterId, vararg keys: Float): KeyformGrid<MeshDeltaForm> =
@@ -133,7 +133,7 @@ private fun geometryGridOn(parameterId: ParameterId, vararg keys: Float): Keyfor
  * An opacity grid over one parameter, fading out along the keys.
  *
  * @param ParameterId parameterId The parameter it keys on.
- * @param FloatArray keys The key positions, ascending.
+ * @param FloatArray  keys        The key positions, ascending.
  * @return KeyformGrid The grid.
  */
 private fun opacityGridOn(parameterId: ParameterId, vararg keys: Float): KeyformGrid<ChannelValue> =
@@ -167,7 +167,7 @@ internal val ParametersPanelHarness.sheetViewState: KeyformSheetViewState
  * The lane of the row keyed [rowKey], in the panel body's pixels, as the lane last reported itself.
  *
  * @param ParametersPanelHarness harness The mounted harness.
- * @param String rowKey The row.
+ * @param String                 rowKey  The row.
  * @return ControlBox The lane's box.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -183,10 +183,10 @@ internal fun ComposeUiTest.laneBox(harness: ParametersPanelHarness, rowKey: Stri
 /**
  * The point on the row keyed [rowKey] where the lane draws [value], in the panel body's pixels.
  *
- * @param ParametersPanelHarness harness The mounted harness.
- * @param String rowKey The row.
- * @param ParameterId parameterId The parameter of the row's section.
- * @param Float value The domain value.
+ * @param ParametersPanelHarness harness     The mounted harness.
+ * @param String                 rowKey      The row.
+ * @param ParameterId            parameterId The parameter of the row's section.
+ * @param Float                  value       The domain value.
  * @return Offset The point, at the lane's vertical center.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -205,7 +205,7 @@ internal fun ComposeUiTest.lanePoint(harness: ParametersPanelHarness, rowKey: St
  * divider short of the lane and is as wide as the label column.
  *
  * @param ParametersPanelHarness harness The mounted harness.
- * @param String rowKey The row.
+ * @param String                 rowKey  The row.
  * @return Offset The point.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -222,7 +222,7 @@ internal fun ComposeUiTest.labelPoint(harness: ParametersPanelHarness, rowKey: S
  * zero, so its label cell pads its start by 4 dp and the chevron is the 16 dp slot after that.
  *
  * @param ParametersPanelHarness harness The mounted harness.
- * @param String rowKey The group row.
+ * @param String                 rowKey  The group row.
  * @return Offset The chevron's center.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -278,9 +278,9 @@ internal fun ComposeUiTest.shiftClickAt(point: Offset) {
 /**
  * The key positions of a drawable's geometry grid on one parameter.
  *
- * @param ParametersPanelHarness harness The mounted harness.
- * @param DrawableId drawableId The drawable.
- * @param ParameterId parameterId The parameter.
+ * @param ParametersPanelHarness harness     The mounted harness.
+ * @param DrawableId             drawableId  The drawable.
+ * @param ParameterId            parameterId The parameter.
  * @return List<Float> The positions, ascending.
  */
 internal fun geometryKeysOf(harness: ParametersPanelHarness, drawableId: DrawableId, parameterId: ParameterId): List<Float> =
@@ -295,9 +295,9 @@ internal fun geometryKeysOf(harness: ParametersPanelHarness, drawableId: Drawabl
 /**
  * The key positions of a drawable's opacity grid on one parameter.
  *
- * @param ParametersPanelHarness harness The mounted harness.
- * @param DrawableId drawableId The drawable.
- * @param ParameterId parameterId The parameter.
+ * @param ParametersPanelHarness harness     The mounted harness.
+ * @param DrawableId             drawableId  The drawable.
+ * @param ParameterId            parameterId The parameter.
  * @return List<Float> The positions, ascending.
  */
 internal fun opacityKeysOf(harness: ParametersPanelHarness, drawableId: DrawableId, parameterId: ParameterId): List<Float> =
@@ -331,9 +331,9 @@ internal fun partOpacityKeysOf(harness: ParametersPanelHarness): List<Float> =
 /**
  * Asserts key positions a gesture produced, each to within what a pixel of pointer travel can resolve.
  *
- * @param List expected The positions the gesture should have produced.
- * @param List actual The positions it produced.
- * @param String message What the assertion is about.
+ * @param List   expected The positions the gesture should have produced.
+ * @param List   actual   The positions it produced.
+ * @param String message  What the assertion is about.
  */
 internal fun assertKeysNear(expected: List<Float>, actual: List<Float>, message: String) {
 	assertEquals(expected.size, actual.size, "$message: expected keys $expected, got $actual")

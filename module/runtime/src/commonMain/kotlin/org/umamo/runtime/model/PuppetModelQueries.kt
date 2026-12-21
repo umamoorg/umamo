@@ -183,8 +183,8 @@ fun PuppetModel.drawablesByPartSubtree(): Map<PartId, List<DrawableId>> {
 	/**
 	 * Gathers the drawables in a part's subtree, caching each part's result.
 	 *
-	 * @param PartId partId The part at the top of the subtree.
-	 * @param MutableSet<PartId> guard The parts already entered, which stop a cyclic tree from recursing forever.
+	 * @param PartId             partId The part at the top of the subtree.
+	 * @param MutableSet<PartId> guard  The parts already entered, which stop a cyclic tree from recursing forever.
 	 * @return List<DrawableId> The subtree's drawables, in panel order.
 	 */
 	fun collect(partId: PartId, guard: MutableSet<PartId>): List<DrawableId> {
@@ -323,7 +323,7 @@ fun PuppetModel.deformerSelfAndDescendants(id: DeformerId): Set<DeformerId> {
  * pass and [drawablesByPartSubtree] walks the whole part tree; compute it once for the batch.
  *
  * @param PartComposite composite The authored composite.
- * @param Map subtrees Each part's descendant drawables, from [drawablesByPartSubtree], built once per batch.
+ * @param Map           subtrees  Each part's descendant drawables, from [drawablesByPartSubtree], built once per batch.
  * @return List<DrawableId> The effective clip masks, in order.
  */
 fun flattenedMasks(composite: PartComposite, subtrees: Map<PartId, List<DrawableId>>): List<DrawableId> {

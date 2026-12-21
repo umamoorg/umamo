@@ -96,7 +96,7 @@ class GpuGlueValidationTest {
 	 * A model over [drawables] at the root, in that order, with [glues].
 	 *
 	 * @param List<Drawable> drawables The drawables.
-	 * @param List<Glue> glues The glues.
+	 * @param List<Glue>     glues     The glues.
 	 * @return PuppetModel The model.
 	 */
 	private fun modelOf(drawables: List<Drawable>, glues: List<Glue>): PuppetModel =
@@ -118,11 +118,11 @@ class GpuGlueValidationTest {
 	 * The glue pulling the welded quad's left edge (vertices [leftLow], [leftHigh]) fully onto the anchor's
 	 * right edge (vertices 1 and 3), at [intensity].
 	 *
-	 * @param DrawableId anchor The anchor.
-	 * @param DrawableId welded The welded quad.
-	 * @param Int leftLow The welded quad's lower left-edge vertex.
-	 * @param Int leftHigh The welded quad's upper left-edge vertex.
-	 * @param Float intensity The glue's static intensity.
+	 * @param DrawableId anchor    The anchor.
+	 * @param DrawableId welded    The welded quad.
+	 * @param Int        leftLow   The welded quad's lower left-edge vertex.
+	 * @param Int        leftHigh  The welded quad's upper left-edge vertex.
+	 * @param Float      intensity The glue's static intensity.
 	 * @return Glue A fresh glue with a fresh pair list.
 	 */
 	private fun seamGlue(anchor: DrawableId, welded: DrawableId, leftLow: Int = 0, leftHigh: Int = 2, intensity: Float = 1f): Glue =
@@ -264,7 +264,7 @@ class GpuGlueValidationTest {
 	 * Renders [source], pushes [edited] the way the engine does (a model update, then a pose), renders
 	 * again, and asserts both frames put mesh B where the CPU oracle puts it for the model each shows.
 	 *
-	 * @param String label The stage, for the failure message.
+	 * @param String      label  The stage, for the failure message.
 	 * @param PuppetModel source The model at load.
 	 * @param PuppetModel edited The edited model.
 	 */
@@ -333,7 +333,7 @@ class GpuGlueValidationTest {
 	 * Renders [source], then, when [edited] is given, pushes it through [PuppetRenderer.updateModel] and a
 	 * pose on the SAME renderer and renders again, returning the art's column extent in each frame.
 	 *
-	 * @param PuppetModel source The model at load.
+	 * @param PuppetModel  source The model at load.
 	 * @param PuppetModel? edited The edited model, or null for the load frame alone.
 	 * @return Pair<Pair<Int, Int>, Pair<Int, Int>> The extent before and after the edit (the same when
 	 *   there is no edit).

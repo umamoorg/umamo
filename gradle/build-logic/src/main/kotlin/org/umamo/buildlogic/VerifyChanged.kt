@@ -29,9 +29,9 @@ private const val MAX_NAMED_UNCOVERED_FILES = 8
 /**
  * What choosing a module's verification tasks needs to know about it.
  *
- * @property String path The Gradle path, such as `:format`.
- * @property String directory The module's directory from the repository root, with forward slashes.
- * @property Set<String> taskNames The names of the tasks the module has.
+ * @property String      path         The Gradle path, such as `:format`.
+ * @property String      directory    The module's directory from the repository root, with forward slashes.
+ * @property Set<String> taskNames    The names of the tasks the module has.
  * @property Set<String> dependencies The paths of the modules it depends on directly, its tests' included.
  */
 data class ModuleFacts(val path: String, val directory: String, val taskNames: Set<String>, val dependencies: Set<String>)
@@ -39,18 +39,18 @@ data class ModuleFacts(val path: String, val directory: String, val taskNames: S
 /**
  * What `verifyChanged` chose to run.
  *
- * @property List<String> taskPaths The root build's tasks to run, sorted.
- * @property Boolean ruleSetTests Whether the ktlint rule set's own tests run, which also lint both included builds.
- * @property Boolean buildLogicTests Whether the build logic's own tests run.
- * @property List<String> report The lines that say what changed and what was chosen for it.
+ * @property List<String> taskPaths       The root build's tasks to run, sorted.
+ * @property Boolean      ruleSetTests    Whether the ktlint rule set's own tests run, which also lint both included builds.
+ * @property Boolean      buildLogicTests Whether the build logic's own tests run.
+ * @property List<String> report          The lines that say what changed and what was chosen for it.
  */
 data class VerificationPlan(val taskPaths: List<String>, val ruleSetTests: Boolean, val buildLogicTests: Boolean, val report: List<String>)
 
 /**
  * Names the source set a changed file belongs to.
  *
- * @param String changedFile The file's path from the repository root.
- * @param ModuleFacts module The module whose directory holds it.
+ * @param String      changedFile The file's path from the repository root.
+ * @param ModuleFacts module      The module whose directory holds it.
  * @return String? The source set, such as `commonMain`, or null for a file outside `src`, which is the
  *                 module's build script or something else that shapes the whole module.
  */
@@ -80,8 +80,8 @@ private fun isSharedSourceSet(sourceSet: String): Boolean = !sourceSet.startsWit
  * shared source set changed, and the Android compile only when an Android source set did, so a JVM-only
  * edit pays for neither.  A change to the build itself counts as a change to every module.
  *
- * @param List<String> changedFiles The changed and untracked files, as paths from the repository root.
- * @param List<ModuleFacts> modules Every module of the root build.
+ * @param List<String>      changedFiles The changed and untracked files, as paths from the repository root.
+ * @param List<ModuleFacts> modules      Every module of the root build.
  * @return VerificationPlan The tasks to run and the report of why.
  */
 fun planVerification(changedFiles: List<String>, modules: List<ModuleFacts>): VerificationPlan {
@@ -199,8 +199,8 @@ fun planVerification(changedFiles: List<String>, modules: List<ModuleFacts>): Ve
  * Adds one of a module's tasks to the chosen set, when the module has it.
  *
  * @param MutableSet<String> taskPaths The chosen task paths, added to.
- * @param ModuleFacts module The module.
- * @param String taskName The task's name within the module.
+ * @param ModuleFacts        module    The module.
+ * @param String             taskName  The task's name within the module.
  * @return String? The task name when the module has that task, else null.
  */
 private fun addTask(taskPaths: MutableSet<String>, module: ModuleFacts, taskName: String): String? {
@@ -216,8 +216,8 @@ private fun addTask(taskPaths: MutableSet<String>, module: ModuleFacts, taskName
 /**
  * Finds every module that depends on one of a set of modules, directly or through others.
  *
- * @param Set<String> changedPaths The paths of the modules whose main sources changed.
- * @param List<ModuleFacts> modules Every module of the root build.
+ * @param Set<String>       changedPaths The paths of the modules whose main sources changed.
+ * @param List<ModuleFacts> modules      Every module of the root build.
  * @return List<ModuleFacts> The dependents, sorted by path.  A changed module is among them when it
  *                           depends on another changed one.
  */

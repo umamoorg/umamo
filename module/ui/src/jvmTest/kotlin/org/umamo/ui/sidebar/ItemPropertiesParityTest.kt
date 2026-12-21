@@ -102,8 +102,8 @@ class ItemPropertiesParityTest {
 		/**
 		 * A square drawable spanning canvas x from [left] to [left] + 100 and canvas y 300 to 400.
 		 *
-		 * @param String id The drawable's id.
-		 * @param Float left The square's left edge on the canvas.
+		 * @param String id   The drawable's id.
+		 * @param Float  left The square's left edge on the canvas.
 		 * @return Drawable The drawable.
 		 */
 		fun square(id: String, left: Float): Drawable {
@@ -213,7 +213,7 @@ class ItemPropertiesParityTest {
 	 * Properties panel's before the sidebar's).
 	 *
 	 * @param String shown The text the field shows.
-	 * @param Int index Which of the fields showing it.
+	 * @param Int    index Which of the fields showing it.
 	 * @param String typed What to type.
 	 */
 	@OptIn(ExperimentalTestApi::class)
@@ -244,7 +244,7 @@ class ItemPropertiesParityTest {
 	 * Clicks the [index]th field showing [shown] and asserts no text entry opened: the field is read-only.
 	 *
 	 * @param String shown The text the field shows.
-	 * @param Int index Which of the fields showing it.
+	 * @param Int    index Which of the fields showing it.
 	 */
 	@OptIn(ExperimentalTestApi::class)
 	private fun ComposeUiTest.assertReadOnly(shown: String, index: Int) {

@@ -23,11 +23,11 @@ import org.umamo.runtime.model.carryingDeformers
  * read, so one drawable costs its own chain and not the rig.  A skinned drawable's chains are its parent's
  * and each of its influences'.
  *
- * @param PuppetModel model The rig.
- * @param Map parameters Parameter id -> value (partial; the rest default).
- * @param DeformerFormOverrides formOverrides Pending forms by deformer, standing in for those deformers' grid
+ * @param PuppetModel             model         The rig.
+ * @param Map                     parameters    Parameter id -> value (partial; the rest default).
+ * @param DeformerFormOverrides   formOverrides Pending forms by deformer, standing in for those deformers' grid
  *   blends, so a drawable under a posed warp or bone maps where that pose puts it.
- * @param Collection<DrawableId>? drawableIds The drawables to bake for, or null for every deformer.  A drawable
+ * @param Collection<DrawableId>? drawableIds   The drawables to bake for, or null for every deformer.  A drawable
  *   the resolver was not made for is mapped only when a named drawable's chain holds its parent.
  */
 class DrawableSpaceResolver(

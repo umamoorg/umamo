@@ -15,8 +15,8 @@ import org.umamo.runtime.model.DrawableMesh
  * influence's deformer's space, and a move of the drawable's vertices moves them there too.  So its
  * write-back carries those beside the two arrays.
  *
- * @property FloatArray positions      The new canvas editable mesh.
- * @property FloatArray localPositions The new keyform-space base, [positions]' length.
+ * @property FloatArray        positions      The new canvas editable mesh.
+ * @property FloatArray        localPositions The new keyform-space base, [positions]' length.
  * @property List<FloatArray>? influenceRests Where the members of each influence of the drawable's skin rest,
  *   one array per influence in the skin's order, or null for a write-back that leaves the skin as it is.
  */
@@ -30,7 +30,7 @@ class MeshRestPositions(
 		 * The rest shape of a drawable whose base is its canvas mesh, one shared array: a drawable with no
 		 * deformer.
 		 *
-		 * @param FloatArray positions The new positions, both canvas and base.
+		 * @param FloatArray        positions      The new positions, both canvas and base.
 		 * @param List<FloatArray>? influenceRests Where the members of each influence of its skin rest, or null.
 		 * @return MeshRestPositions The rest shape.
 		 */

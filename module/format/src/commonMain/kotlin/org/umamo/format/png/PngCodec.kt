@@ -154,11 +154,11 @@ public object PngCodec : RasterCodec {
 	/**
 	 * The IHDR fields the decoder needs.
 	 *
-	 * @param Int width      Image width in pixels.
-	 * @param Int height     Image height in pixels.
-	 * @param Int bitDepth   Bits per sample (per palette index for color type 3).
-	 * @param Int colorType  The PNG color type.
-	 * @param Int interlace  0 for none, 1 for Adam7.
+	 * @param Int width     Image width in pixels.
+	 * @param Int height    Image height in pixels.
+	 * @param Int bitDepth  Bits per sample (per palette index for color type 3).
+	 * @param Int colorType The PNG color type.
+	 * @param Int interlace 0 for none, 1 for Adam7.
 	 */
 	private class PngHeader(
 		val width: Int,
@@ -259,16 +259,16 @@ public object PngCodec : RasterCodec {
 	 * pulling its scanlines from [scanlines] and scattering its pixels into [rgba] at their
 	 * interlaced positions.
 	 *
-	 * @param ZlibStreamReader scanlines  The inflating IDAT stream, positioned at this sub-image.
-	 * @param ByteArray rgba               The destination full-image RGBA buffer.
-	 * @param PngHeader header             The IHDR parameters.
+	 * @param ZlibStreamReader scanlines   The inflating IDAT stream, positioned at this sub-image.
+	 * @param ByteArray        rgba        The destination full-image RGBA buffer.
+	 * @param PngHeader        header      The IHDR parameters.
 	 * @param ScanlineExpander expander    Turns a reconstructed scanline into RGBA.
-	 * @param Int passWidth                Pixels per row in this sub-image.
-	 * @param Int passHeight               Rows in this sub-image.
-	 * @param Int startColumn              Adam7 column origin (0 for the full image).
-	 * @param Int startRow                 Adam7 row origin (0 for the full image).
-	 * @param Int columnStep               Adam7 column step (1 for the full image).
-	 * @param Int rowStep                  Adam7 row step (1 for the full image).
+	 * @param Int              passWidth   Pixels per row in this sub-image.
+	 * @param Int              passHeight  Rows in this sub-image.
+	 * @param Int              startColumn Adam7 column origin (0 for the full image).
+	 * @param Int              startRow    Adam7 row origin (0 for the full image).
+	 * @param Int              columnStep  Adam7 column step (1 for the full image).
+	 * @param Int              rowStep     Adam7 row step (1 for the full image).
 	 */
 	private fun decodePass(
 		scanlines: ZlibStreamReader,
@@ -319,7 +319,7 @@ public object PngCodec : RasterCodec {
 	 * Turns reconstructed scanlines into straight-alpha RGBA8888, with everything that depends only on
 	 * IHDR, PLTE, and tRNS worked out once per image instead of once per sample.
 	 *
-	 * @param PngHeader header        The IHDR parameters.
+	 * @param PngHeader  header       The IHDR parameters.
 	 * @param ByteArray? palette      The PLTE bytes (3 per entry), or null.
 	 * @param ByteArray? transparency The tRNS bytes, or null.
 	 */
@@ -342,9 +342,9 @@ public object PngCodec : RasterCodec {
 		 * Reads one sample of a tRNS key, or [NO_KEY] when the image is not of [colorType] or its
 		 * tRNS chunk is missing or too short to hold the key.
 		 *
-		 * @param Int colorType           The color type the key belongs to.
+		 * @param Int        colorType    The color type the key belongs to.
 		 * @param ByteArray? transparency The tRNS bytes, or null.
-		 * @param Int offset              Offset of the key sample's 2-byte big-endian value.
+		 * @param Int        offset       Offset of the key sample's 2-byte big-endian value.
 		 * @return Int The raw key sample, or [NO_KEY].
 		 */
 		private fun keySample(colorType: Int, transparency: ByteArray?, offset: Int): Int {
@@ -418,11 +418,11 @@ public object PngCodec : RasterCodec {
 		/**
 		 * Writes one reconstructed scanline's pixels into [rgba].
 		 *
-		 * @param ByteArray scanline   The reconstructed row bytes.
-		 * @param Int pixelCount       Pixels in the row.
-		 * @param ByteArray rgba       The destination full-image RGBA buffer.
-		 * @param Int destinationStart Byte offset in [rgba] of the row's first pixel.
-		 * @param Int destinationStep  Bytes between the row's consecutive pixels in [rgba]: 4, or a
+		 * @param ByteArray scanline         The reconstructed row bytes.
+		 * @param Int       pixelCount       Pixels in the row.
+		 * @param ByteArray rgba             The destination full-image RGBA buffer.
+		 * @param Int       destinationStart Byte offset in [rgba] of the row's first pixel.
+		 * @param Int       destinationStep  Bytes between the row's consecutive pixels in [rgba]: 4, or a
 		 *                             multiple of it for an Adam7 pass.
 		 */
 		fun expand(scanline: ByteArray, pixelCount: Int, rgba: ByteArray, destinationStart: Int, destinationStep: Int) {
@@ -440,12 +440,12 @@ public object PngCodec : RasterCodec {
 		/**
 		 * Expands a palette or low-depth grayscale scanline by table lookup.
 		 *
-		 * @param ByteArray table      Four RGBA bytes per sample value.
-		 * @param ByteArray scanline   The reconstructed row bytes.
-		 * @param Int pixelCount       Pixels in the row.
-		 * @param ByteArray rgba       The destination full-image RGBA buffer.
-		 * @param Int destinationStart Byte offset in [rgba] of the row's first pixel.
-		 * @param Int destinationStep  Bytes between the row's consecutive pixels in [rgba].
+		 * @param ByteArray table            Four RGBA bytes per sample value.
+		 * @param ByteArray scanline         The reconstructed row bytes.
+		 * @param Int       pixelCount       Pixels in the row.
+		 * @param ByteArray rgba             The destination full-image RGBA buffer.
+		 * @param Int       destinationStart Byte offset in [rgba] of the row's first pixel.
+		 * @param Int       destinationStep  Bytes between the row's consecutive pixels in [rgba].
 		 */
 		private fun expandFromTable(table: ByteArray, scanline: ByteArray, pixelCount: Int, rgba: ByteArray, destinationStart: Int, destinationStep: Int) {
 			val bitDepth = header.bitDepth
@@ -474,11 +474,11 @@ public object PngCodec : RasterCodec {
 		 * Expands an 8-bit RGBA scanline, which is already in the output layout: one copy for a full
 		 * row, four bytes per pixel for an Adam7 pass.
 		 *
-		 * @param ByteArray scanline   The reconstructed row bytes.
-		 * @param Int pixelCount       Pixels in the row.
-		 * @param ByteArray rgba       The destination full-image RGBA buffer.
-		 * @param Int destinationStart Byte offset in [rgba] of the row's first pixel.
-		 * @param Int destinationStep  Bytes between the row's consecutive pixels in [rgba].
+		 * @param ByteArray scanline         The reconstructed row bytes.
+		 * @param Int       pixelCount       Pixels in the row.
+		 * @param ByteArray rgba             The destination full-image RGBA buffer.
+		 * @param Int       destinationStart Byte offset in [rgba] of the row's first pixel.
+		 * @param Int       destinationStep  Bytes between the row's consecutive pixels in [rgba].
 		 */
 		private fun expandRgba8(scanline: ByteArray, pixelCount: Int, rgba: ByteArray, destinationStart: Int, destinationStep: Int) {
 			if (destinationStep == 4) {
@@ -505,11 +505,11 @@ public object PngCodec : RasterCodec {
 		 * 16-bit layout.  tRNS keys compare against the raw samples before any rescaling, as PNG spec
 		 * §13.12 requires.
 		 *
-		 * @param ByteArray scanline   The reconstructed row bytes.
-		 * @param Int pixelCount       Pixels in the row.
-		 * @param ByteArray rgba       The destination full-image RGBA buffer.
-		 * @param Int destinationStart Byte offset in [rgba] of the row's first pixel.
-		 * @param Int destinationStep  Bytes between the row's consecutive pixels in [rgba].
+		 * @param ByteArray scanline         The reconstructed row bytes.
+		 * @param Int       pixelCount       Pixels in the row.
+		 * @param ByteArray rgba             The destination full-image RGBA buffer.
+		 * @param Int       destinationStart Byte offset in [rgba] of the row's first pixel.
+		 * @param Int       destinationStep  Bytes between the row's consecutive pixels in [rgba].
 		 */
 		private fun expandSamples(scanline: ByteArray, pixelCount: Int, rgba: ByteArray, destinationStart: Int, destinationStep: Int) {
 			val channels = header.channels
@@ -560,9 +560,9 @@ public object PngCodec : RasterCodec {
 	/**
 	 * Reads one raw 8- or 16-bit sample from a reconstructed scanline.
 	 *
-	 * @param ByteArray scanline  The reconstructed row bytes.
-	 * @param Int offset          Offset of the sample's first byte.
-	 * @param Boolean sixteenBit  Whether samples are 16-bit (big-endian, PNG spec §7.2) rather than 8-bit.
+	 * @param ByteArray scanline   The reconstructed row bytes.
+	 * @param Int       offset     Offset of the sample's first byte.
+	 * @param Boolean   sixteenBit Whether samples are 16-bit (big-endian, PNG spec §7.2) rather than 8-bit.
 	 * @return Int The raw sample value.
 	 */
 	private fun sampleAt(scanline: ByteArray, offset: Int, sixteenBit: Boolean): Int =
@@ -579,8 +579,8 @@ public object PngCodec : RasterCodec {
 	 * floor(sample * 255 / 65535 + 0.5).  The multiply-and-shift form below equals it for every 16-bit
 	 * input, and needs no division.
 	 *
-	 * @param Int sample          The raw sample value.
-	 * @param Boolean sixteenBit  Whether [sample] is 16-bit.
+	 * @param Int     sample     The raw sample value.
+	 * @param Boolean sixteenBit Whether [sample] is 16-bit.
 	 * @return Byte The 8-bit value.
 	 */
 	private fun toEightBits(sample: Int, sixteenBit: Boolean): Byte =
@@ -594,7 +594,7 @@ public object PngCodec : RasterCodec {
 	 * Reads a big-endian unsigned 16-bit value (tRNS stores each key sample this way).
 	 *
 	 * @param ByteArray bytes The buffer.
-	 * @param Int at          Offset of the most-significant byte.
+	 * @param Int       at    Offset of the most-significant byte.
 	 * @return Int The value in 0..65535.
 	 */
 	private fun readU16(bytes: ByteArray, at: Int): Int =

@@ -56,10 +56,10 @@ private val DEPTH_AXIS_COLOR = Color(WorldAxisColors.Classic.yRed, WorldAxisColo
  * The pivot glides to each new depth in the DRAW phase (the animation is read inside the canvas), so a wheel step
  * recomposes the readout once and the glide never recomposes anything.
  *
- * @param Float pivotDepth The pivot's depth along world Y, in world px, positive into the screen.
- * @param DepthSurface surface How deep the points sit before the rotation.
- * @param Float gridScale The area grid's major spacing, in world px, the floor's line spacing.
- * @param Modifier modifier The layout modifier (the host passes a stack fill).
+ * @param Float        pivotDepth The pivot's depth along world Y, in world px, positive into the screen.
+ * @param DepthSurface surface    How deep the points sit before the rotation.
+ * @param Float        gridScale  The area grid's major spacing, in world px, the floor's line spacing.
+ * @param Modifier     modifier   The layout modifier (the host passes a stack fill).
  */
 @Composable
 internal fun PivotDepthInset(

@@ -81,8 +81,8 @@ import org.umamo.ui.workspace.spaces.zebraFill
  * This composable is the wiring: it derives the tree and its visible rows, holds the list, the rename
  * state, and the drag state, runs the two reveal effects, and hands each row to [OutlinerRowView].
  *
- * @param AreaScope scope The hosting area's scope carrying the shared view state.
- * @param Modifier modifier The layout modifier.
+ * @param AreaScope scope    The hosting area's scope carrying the shared view state.
+ * @param Modifier  modifier The layout modifier.
  */
 @Composable
 fun OutlinerSpace(scope: AreaScope, modifier: Modifier = Modifier) {
@@ -317,11 +317,11 @@ fun OutlinerSpace(scope: AreaScope, modifier: Modifier = Modifier) {
  * body both reveal effects share, so the two entry points cannot drift into revealing a row differently.
  * Every read here runs in the effect's coroutine, never under composition.
  *
- * @param SelectionTarget target The entity whose row to reveal.
- * @param OutlinerNode filteredTree The tree as filtered, whose rows the list shows.
- * @param OutlinerViewState viewState The area's view state, which opens each ancestor that is closed.
- * @param Function isOpen Reports whether a node id is open, after the ancestors are.
- * @param LazyListState listState The list to scroll.
+ * @param SelectionTarget   target       The entity whose row to reveal.
+ * @param OutlinerNode      filteredTree The tree as filtered, whose rows the list shows.
+ * @param OutlinerViewState viewState    The area's view state, which opens each ancestor that is closed.
+ * @param Function          isOpen       Reports whether a node id is open, after the ancestors are.
+ * @param LazyListState     listState    The list to scroll.
  */
 private suspend fun revealOutlinerTarget(
 	target: SelectionTarget,
@@ -348,10 +348,10 @@ private suspend fun revealOutlinerTarget(
 /**
  * Scroll a row into view, but only if it is actually out of view.
  *
- * @param LazyListState listState The list to scroll.
- * @param LazyListLayoutInfo layout The list's layout of the rows it shows now.
- * @param Int index The row's index in the list.
- * @param String rowId The row's node id, which is its key in the list.
+ * @param LazyListState      listState The list to scroll.
+ * @param LazyListLayoutInfo layout    The list's layout of the rows it shows now.
+ * @param Int                index     The row's index in the list.
+ * @param String             rowId     The row's node id, which is its key in the list.
  */
 private suspend fun scrollRowIntoView(listState: LazyListState, layout: LazyListLayoutInfo, index: Int, rowId: String) {
 	val placed = layout.visibleItemsInfo.firstOrNull { item -> item.key == rowId }

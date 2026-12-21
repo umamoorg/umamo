@@ -46,7 +46,7 @@ class AtlasPlacementTransformsTest {
 	 * gesture and the original, so what the gizmo previewed is what the placement stores.
 	 *
 	 * @param AtlasPlacement original The placement before the gesture.
-	 * @param FloatArray gesture The gesture's page-space affine.
+	 * @param FloatArray     gesture  The gesture's page-space affine.
 	 * @return AtlasPlacement The composed placement.
 	 */
 	private fun assertComposesExactly(original: AtlasPlacement, gesture: FloatArray): AtlasPlacement {

@@ -49,8 +49,8 @@ internal fun readKeymapOverrides(settings: Settings): Map<String, List<KeyChord>
  * Writes the overrides back to settings as each command's list of chord specs, replacing the stored value
  * wholesale.
  *
- * @param Settings settings The settings store to write to.
- * @param Map overrides Each overridden command's chords, in order.
+ * @param Settings settings  The settings store to write to.
+ * @param Map      overrides Each overridden command's chords, in order.
  */
 internal fun writeKeymapOverrides(settings: Settings, overrides: Map<String, List<KeyChord>>) {
 	settings.set(
@@ -66,7 +66,7 @@ internal fun writeKeymapOverrides(settings: Settings, overrides: Map<String, Lis
  * hand-edited file reaches the second rule.
  *
  * @param Map presetBinds The preset's chords by command ([keymapPresetBinds]).
- * @param Map overrides The user's chords by command ([readKeymapOverrides]).
+ * @param Map overrides   The user's chords by command ([readKeymapOverrides]).
  * @return Keymap The resolved keymap.
  */
 internal fun resolveKeymap(presetBinds: Map<String, List<KeyChord>>, overrides: Map<String, List<KeyChord>>): Keymap {
@@ -126,7 +126,7 @@ fun rememberLiveKeymap(settings: Settings): State<Keymap> =
  * stored as-is and resolves to the default preset via [keymapPresetSpecs]'s fallback.
  *
  * @param Settings settings The settings store to write to.
- * @param String presetId The preset id to select.
+ * @param String   presetId The preset id to select.
  */
 fun setKeymapPreset(settings: Settings, presetId: String) {
 	settings.setString(KEYMAP_PRESET_KEY, presetId)
@@ -136,9 +136,9 @@ fun setKeymapPreset(settings: Settings, presetId: String) {
  * Gives [commandId] one more chord, after the ones it has, and persists it.  The chord is taken from whatever command
  * held it, so the caller confirms a conflict with the user first.  A chord the command already holds changes nothing.
  *
- * @param Settings settings The settings store to write to.
- * @param String commandId The command gaining the chord.
- * @param KeyChord chord The chord to add.
+ * @param Settings settings  The settings store to write to.
+ * @param String   commandId The command gaining the chord.
+ * @param KeyChord chord     The chord to add.
  */
 fun addCommandBind(settings: Settings, commandId: String, chord: KeyChord) {
 	editCommandBinds(settings, commandId) { chords -> if (chord in chords) chords else chords + chord }
@@ -149,10 +149,10 @@ fun addCommandBind(settings: Settings, commandId: String, chord: KeyChord) {
  * whatever command held it, as [addCommandBind] does.  A chord the command already holds changes nothing, and a
  * [previous] it no longer holds makes this an add.
  *
- * @param Settings settings The settings store to write to.
- * @param String commandId The command whose chord changes.
- * @param KeyChord previous The chord being replaced.
- * @param KeyChord chord The chord to put in its place.
+ * @param Settings settings  The settings store to write to.
+ * @param String   commandId The command whose chord changes.
+ * @param KeyChord previous  The chord being replaced.
+ * @param KeyChord chord     The chord to put in its place.
  */
 fun replaceCommandBind(settings: Settings, commandId: String, previous: KeyChord, chord: KeyChord) {
 	editCommandBinds(settings, commandId) { chords ->
@@ -169,9 +169,9 @@ fun replaceCommandBind(settings: Settings, commandId: String, previous: KeyChord
 /**
  * Removes [chord] from [commandId]'s chords.
  *
- * @param Settings settings The settings store to write to.
- * @param String commandId The command losing the chord.
- * @param KeyChord chord The chord to remove.
+ * @param Settings settings  The settings store to write to.
+ * @param String   commandId The command losing the chord.
+ * @param KeyChord chord     The chord to remove.
  */
 fun removeCommandBind(settings: Settings, commandId: String, chord: KeyChord) {
 	editCommandBinds(settings, commandId) { chords -> chords - chord }
@@ -180,9 +180,9 @@ fun removeCommandBind(settings: Settings, commandId: String, chord: KeyChord) {
 /**
  * Moves [chord] one place earlier in [commandId]'s chords.
  *
- * @param Settings settings The settings store to write to.
- * @param String commandId The command whose chords are reordered.
- * @param KeyChord chord The chord to move.
+ * @param Settings settings  The settings store to write to.
+ * @param String   commandId The command whose chords are reordered.
+ * @param KeyChord chord     The chord to move.
  */
 fun moveCommandBindUp(settings: Settings, commandId: String, chord: KeyChord) {
 	editCommandBinds(settings, commandId) { chords ->
@@ -199,9 +199,9 @@ fun moveCommandBindUp(settings: Settings, commandId: String, chord: KeyChord) {
  * Applies [edit] to [commandId]'s chords and persists the result.  A chord the new list gains is taken from the
  * command that held it in the same write, so the file never names one chord for two commands.
  *
- * @param Settings settings The settings store to write to.
- * @param String commandId The command being edited.
- * @param Function edit Maps the command's current chords to its new ones.
+ * @param Settings settings  The settings store to write to.
+ * @param String   commandId The command being edited.
+ * @param Function edit      Maps the command's current chords to its new ones.
  */
 private fun editCommandBinds(settings: Settings, commandId: String, edit: (List<KeyChord>) -> List<KeyChord>) {
 	val keymap = loadKeymap(settings)
@@ -231,7 +231,7 @@ private fun editCommandBinds(settings: Settings, commandId: String, edit: (List<
  * its override instead, so the file holds only what differs from the preset.
  *
  * @param Settings settings The settings store to write to.
- * @param Map binds The new chords of each command the edit touched.
+ * @param Map      binds    The new chords of each command the edit touched.
  */
 private fun writeCommandBinds(settings: Settings, binds: Map<String, List<KeyChord>>) {
 	val presetBinds = keymapPresetBinds(selectedPresetId(settings))

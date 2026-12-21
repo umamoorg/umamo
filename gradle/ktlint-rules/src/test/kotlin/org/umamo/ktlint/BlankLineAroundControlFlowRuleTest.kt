@@ -19,7 +19,7 @@ class BlankLineAroundControlFlowRuleTest {
 	/**
 	 * Formats a snippet with the rule.
 	 *
-	 * @param String code Kotlin source.
+	 * @param String  code   Kotlin source.
 	 * @param Boolean script True to parse the snippet as a .kts script.
 	 * @return String The formatted source.
 	 */
@@ -41,7 +41,7 @@ class BlankLineAroundControlFlowRuleTest {
 	/**
 	 * Asserts the rule leaves a snippet exactly as written and reports nothing in it.
 	 *
-	 * @param String code Kotlin source that already follows the rule.
+	 * @param String  code   Kotlin source that already follows the rule.
 	 * @param Boolean script True to parse the snippet as a .kts script.
 	 */
 	private fun assertUnchanged(code: String, script: Boolean = false) {

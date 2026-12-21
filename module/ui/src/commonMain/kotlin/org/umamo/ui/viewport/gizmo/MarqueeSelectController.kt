@@ -22,16 +22,16 @@ import org.umamo.render.ViewportCamera
  * overlay's draw pass observes them live; the box rules are kit's BoxGestureFlow, which BoxSelectFlow
  * runs over this controller, and the domain differences pass in as constructor callbacks.
  *
- * @param Function seedStroke The committed selection a fresh stroke starts from.
- * @param Function stampStroke Applies one brush stamp (working, erasing, center, radiusPx, camera,
+ * @param Function seedStroke       The committed selection a fresh stroke starts from.
+ * @param Function stampStroke      Applies one brush stamp (working, erasing, center, radiusPx, camera,
  *   size) and returns the updated working selection.
- * @param Function commitStroke Commits the finished stroke as one undo step.
- * @param Function applyBox Applies a finished box drag (start, end, additive, camera, size).
- * @param Function setCircleRadius Resizes the brush (the session clamps and remembers it).
- * @param Function clearTool Leaves the armed select tool (a right-click inside the circle tool).
- * @param Function onStrokeBegin Runs before the first stamp of a stroke (the Object overlay
+ * @param Function commitStroke     Commits the finished stroke as one undo step.
+ * @param Function applyBox         Applies a finished box drag (start, end, additive, camera, size).
+ * @param Function setCircleRadius  Resizes the brush (the session clamps and remembers it).
+ * @param Function clearTool        Leaves the armed select tool (a right-click inside the circle tool).
+ * @param Function onStrokeBegin    Runs before the first stamp of a stroke (the Object overlay
  *   refreshes its selection anchors here); defaults to nothing.
- * @param Function previewStroke Publishes the live stroke after every stamp and null when the stroke
+ * @param Function previewStroke    Publishes the live stroke after every stamp and null when the stroke
  *   ends (the Object overlay's GPU tint); defaults to nothing.
  * @param Function setGestureActive Raises the session's select-drag flag as a stroke begins and lowers it
  *   as the stroke ends (see BoxSelectFlow for what the flag gates); defaults to nothing.
@@ -69,11 +69,11 @@ internal class MarqueeSelectController<StrokeSelection>(
 	 * Handles one pointer event of the live Circle-select tool, whose stroke commits once on release as
 	 * one undo step.  Every event is consumed so the tool owns the pointer.
 	 *
-	 * @param PointerEvent event The full pointer event (buttons and modifiers).
-	 * @param PointerInputChange change The event's first change (position and consumption).
-	 * @param Float radiusPx The live brush radius in screen pixels.
-	 * @param ViewportCamera camera The area camera.
-	 * @param IntSize size The area size in pixels.
+	 * @param PointerEvent       event    The full pointer event (buttons and modifiers).
+	 * @param PointerInputChange change   The event's first change (position and consumption).
+	 * @param Float              radiusPx The live brush radius in screen pixels.
+	 * @param ViewportCamera     camera   The area camera.
+	 * @param IntSize            size     The area size in pixels.
 	 */
 	fun handleCircleEvent(event: PointerEvent, change: PointerInputChange, radiusPx: Float, camera: ViewportCamera, size: IntSize) {
 		when (event.type) {
@@ -156,11 +156,11 @@ internal class MarqueeSelectController<StrokeSelection>(
 	 * callback.  The threshold and the press corner are the flow's (kit's BoxGestureFlow); this
 	 * controller's corners are only the drawn band.
 	 *
-	 * @param Offset start The press corner in area-local pixels.
-	 * @param Offset end The release corner in area-local pixels.
-	 * @param Boolean additive True to add to the current selection (Shift held).
-	 * @param ViewportCamera camera The area camera.
-	 * @param IntSize size The area size in pixels.
+	 * @param Offset         start    The press corner in area-local pixels.
+	 * @param Offset         end      The release corner in area-local pixels.
+	 * @param Boolean        additive True to add to the current selection (Shift held).
+	 * @param ViewportCamera camera   The area camera.
+	 * @param IntSize        size     The area size in pixels.
 	 */
 	fun landBox(start: Offset, end: Offset, additive: Boolean, camera: ViewportCamera, size: IntSize) {
 		boxStart = null
@@ -182,11 +182,11 @@ internal class MarqueeSelectController<StrokeSelection>(
 	/**
 	 * Begins (or continues) a stroke with one stamp.
 	 *
-	 * @param Boolean erasing True when this stroke removes elements.
-	 * @param Offset center The brush center in area-local pixels.
-	 * @param Float radiusPx The brush radius in screen pixels.
-	 * @param ViewportCamera camera The area camera.
-	 * @param IntSize size The area size in pixels.
+	 * @param Boolean        erasing  True when this stroke removes elements.
+	 * @param Offset         center   The brush center in area-local pixels.
+	 * @param Float          radiusPx The brush radius in screen pixels.
+	 * @param ViewportCamera camera   The area camera.
+	 * @param IntSize        size     The area size in pixels.
 	 */
 	private fun beginStamp(erasing: Boolean, center: Offset, radiusPx: Float, camera: ViewportCamera, size: IntSize) {
 		onStrokeBegin()

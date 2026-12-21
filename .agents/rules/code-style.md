@@ -27,14 +27,15 @@ ktlint enforces much of this: its standard rules plus Umamo's own rule set in `g
 - An override needs a docblock only when it does something its original's docblock does not already say; a short, self-explanatory override goes without.  Test sources are not required to carry docblocks.  The `umamo:function-docblock` ktlint rule holds the rest: every named function outside test sources that is not an override, local functions included.
 - Structure: a one-line summary, then optionally a blank ` *` line and a longer description, then the tags.  Tag order is `@param` (one per parameter, in signature order, written `@param Type name description`), `@return` (omitted for `Unit`), then `@note` / `@warning` / `@see` / `@pre` / `@post` as needed.  A function type is written `Function`.
 - The `umamo:docblock-tags` ktlint rule holds a docblock's tags to its signature, and a `@param` or `@return` to a description after its type and name; it reports and cannot fix, since a missing tag needs a written description.  Test sources are the one exception to the full tag block: a test docblock may be a summary alone, but the tags it does have must match the signature (`umamo_docblock_tags_mode` in `.editorconfig`).
+- **Docblock column alignment:** align the type, name, and description columns of `@param` tags with each other and `@property` tags with each other, with a single space after the tag keyword; leave `@return` separate, and keep a single space before a description that opens with a Markdown link (`[...]`).  Enforced by the `umamo:docblock-tag-alignment` ktlint rule, which `ktlintFormat` applies.
 
 ```kotlin
 /**
  * Maps a screen pixel y back to world space.
  *
- * @param Float screenY The screen y in pixels.
- * @param ViewportCamera camera The projecting camera.
- * @param Int viewportHeight The viewport height in pixels.
+ * @param Float          screenY        The screen y in pixels.
+ * @param ViewportCamera camera         The projecting camera.
+ * @param Int            viewportHeight The viewport height in pixels.
  * @return Float The world-space z (up).
  */
 fun screenToWorldZ(screenY: Float, camera: ViewportCamera, viewportHeight: Int): Float

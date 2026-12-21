@@ -23,7 +23,7 @@ internal class Cmo3ChainStoredUvs(private val storedByMesh: Map<DrawableId, Map<
 	 * The stored coordinates a drawable's chain holds for a mesh's model coordinates.
 	 *
 	 * @param DrawableId drawableId The drawable being written.
-	 * @param FloatArray modelUvs Its model coordinates, interleaved (u, v).
+	 * @param FloatArray modelUvs   Its model coordinates, interleaved (u, v).
 	 * @return FloatArray? One stored pair per model pair, NaN where the chain holds none, or null for a mesh of no
 	 *   chain the graph holds anything of.
 	 */
@@ -53,9 +53,9 @@ internal class Cmo3ChainStoredUvs(private val storedByMesh: Map<DrawableId, Map<
 		/**
 		 * Reads what every lowered chain's meshes store, from the graph before a pass writes to it.
 		 *
-		 * @param Cmo3GraphIndex index The graph as read.
-		 * @param PuppetModel baseline The graph's puppet as imported, whose model coordinates the stored ones give.
-		 * @param LoweredSkins lowered The session's skins as they are written.
+		 * @param Cmo3GraphIndex index    The graph as read.
+		 * @param PuppetModel    baseline The graph's puppet as imported, whose model coordinates the stored ones give.
+		 * @param LoweredSkins   lowered  The session's skins as they are written.
 		 * @return Cmo3ChainStoredUvs The coordinates.
 		 */
 		fun of(index: Cmo3GraphIndex, baseline: PuppetModel, lowered: LoweredSkins): Cmo3ChainStoredUvs {

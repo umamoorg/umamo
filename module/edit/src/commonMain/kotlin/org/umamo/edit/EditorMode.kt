@@ -71,8 +71,8 @@ fun EditorMode.selectsObjects(meshSelection: MeshSelection): Boolean =
  * Whether this mode selects whole objects of [kind] ([selectsObjects], within [onlyObjectKind]): what a viewport
  * pick filters its candidates by, and what the by-kind selection commands run under.
  *
- * @param SelectableKind kind The kind of object.
- * @param MeshSelection meshSelection The session's element selection.
+ * @param SelectableKind kind          The kind of object.
+ * @param MeshSelection  meshSelection The session's element selection.
  * @return Boolean True when an object of the kind is selected whole here.
  */
 fun EditorMode.selectsObjectsOf(kind: SelectableKind, meshSelection: MeshSelection): Boolean = selectsObjects(meshSelection) && (onlyObjectKind == null || onlyObjectKind == kind)
@@ -95,7 +95,7 @@ val EditorMode.editsKeys: Boolean get() = this != EditorMode.Edit
  * empty one, so a caller that writes it somewhere writes the whole rest pose.
  *
  * @param PuppetModel model The document model, whose parameters supply the defaults.
- * @param Pose pose The rig's pose (the session's pose, held as it is while pinned).
+ * @param Pose        pose  The rig's pose (the session's pose, held as it is while pinned).
  * @return Pose The pose to show.
  */
 fun EditorMode.shownPose(model: PuppetModel, pose: Pose): Pose =

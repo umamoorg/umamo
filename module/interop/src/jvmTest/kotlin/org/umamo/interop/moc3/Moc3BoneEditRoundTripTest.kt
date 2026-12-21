@@ -35,10 +35,10 @@ class Moc3BoneEditRoundTripTest {
 	/**
 	 * One imported corpus model and the first bone in it keyed on two or more keys of one parameter.
 	 *
-	 * @property File file The corpus file.
-	 * @property MocDocument document The file as read.
-	 * @property PuppetModel puppet The model it imports as.
-	 * @property Deformer.Rotation bone The keyed bone.
+	 * @property File              file     The corpus file.
+	 * @property MocDocument       document The file as read.
+	 * @property PuppetModel       puppet   The model it imports as.
+	 * @property Deformer.Rotation bone     The keyed bone.
 	 */
 	private class KeyedBoneSample(
 		val file: File,

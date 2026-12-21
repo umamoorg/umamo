@@ -29,7 +29,7 @@ import org.umamo.ui.viewport.LocalLiveMeshPreview
  * model's keys would stay hidden under it until the commit gave the pose up.  A bone's rest edit is a head and a tail
  * on the Edit cage alone, since editing a rest moves no art.
  *
- * @param Function renderSync The composition's current render-sync handle, read at each use (null with no
+ * @param Function renderSync  The composition's current render-sync handle, read at each use (null with no
  *   renderer, which leaves the field committing on release alone).
  * @param Function livePreview The window's live mesh preview, read at each use, which carries a bone's rest points to
  *   the Edit cage; null outside a shell.

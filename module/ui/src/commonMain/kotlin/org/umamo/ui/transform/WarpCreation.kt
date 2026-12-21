@@ -52,10 +52,10 @@ private const val DENSITY_ROUNDING_SLACK = 1e-3f
 /**
  * How a warp is born.
  *
- * @property Int? rows The cells along v, or null for the birth size.
- * @property Int? columns The cells along u, or null for the birth size.
- * @property Float marginPercent The margin around the selection, in percent of its larger side.
- * @property Boolean quad Whether it maps bilinearly rather than by triangle split.
+ * @property Int?    rows          The cells along v, or null for the birth size.
+ * @property Int?    columns       The cells along u, or null for the birth size.
+ * @property Float   marginPercent The margin around the selection, in percent of its larger side.
+ * @property Boolean quad          Whether it maps bilinearly rather than by triangle split.
  */
 internal data class WarpBirth(
 	val rows: Int? = null,
@@ -67,12 +67,12 @@ internal data class WarpBirth(
 /**
  * A warp created around a selection, lowered onto the model.
  *
- * @property PuppetModel model The model with the warp created and the wrapped items kept in place under it.
- * @property DeformerId warpId The new warp.
+ * @property PuppetModel      model            The model with the warp created and the wrapped items kept in place under it.
+ * @property DeformerId       warpId           The new warp.
  * @property List<DrawableId> wrappedDrawables The drawables re-parented under it.
  * @property List<DeformerId> wrappedDeformers The deformers re-parented under it.
- * @property ChildrenRehomed rehome How the wrapped items were kept in place, and which could not be.
- * @property LatticeSize size The cells the warp was born with.
+ * @property ChildrenRehomed  rehome           How the wrapped items were kept in place, and which could not be.
+ * @property LatticeSize      size             The cells the warp was born with.
  */
 internal class WarpCreation(
 	val model: PuppetModel,
@@ -89,10 +89,10 @@ internal class WarpCreation(
  * born with one keyform holding a margin-grown box around everything they carry at rest, mapped into that parent's
  * space.
  *
- * @param PuppetModel model The model.
+ * @param PuppetModel                 model   The model.
  * @param Collection<SelectionTarget> targets The selection.
- * @param SelectionTarget? active The active item, whose part the warp joins.
- * @param WarpBirth birth How the warp is born.
+ * @param SelectionTarget?            active  The active item, whose part the warp joins.
+ * @param WarpBirth                   birth   How the warp is born.
  * @return WarpCreation? The created warp, or null when nothing wraps or nothing shows at rest.
  */
 internal fun warpCreationOf(model: PuppetModel, targets: Collection<SelectionTarget>, active: SelectionTarget?, birth: WarpBirth): WarpCreation? {
@@ -200,10 +200,10 @@ internal fun EditorSession.canCreateWarp(): Boolean {
  * The (rows + 1) x (columns + 1) world points of the box around [world] grown by [marginPercent] of its larger side
  * on every edge, row-major with row 0 on top.
  *
- * @param FloatArray world The points to wrap, interleaved x, z.
- * @param Int rows The cells along v.
- * @param Int columns The cells along u.
- * @param Float marginPercent The margin, in percent of the box's larger side.
+ * @param FloatArray world         The points to wrap, interleaved x, z.
+ * @param Int        rows          The cells along v.
+ * @param Int        columns       The cells along u.
+ * @param Float      marginPercent The margin, in percent of the box's larger side.
  * @return FloatArray The lattice points in world space, interleaved x, z.
  */
 private fun boxLattice(world: FloatArray, rows: Int, columns: Int, marginPercent: Float): FloatArray {
@@ -232,9 +232,9 @@ private fun boxLattice(world: FloatArray, rows: Int, columns: Int, marginPercent
  * The cells a warp is born with under a parent warp of [parentRows] x [parentColumns] cells, so its cells are no larger
  * than the parent's.
  *
- * @param FloatArray latticeLocal The new warp's lattice in the parent's normalized space, interleaved.
- * @param Int parentRows The parent's cells along v.
- * @param Int parentColumns The parent's cells along u.
+ * @param FloatArray latticeLocal  The new warp's lattice in the parent's normalized space, interleaved.
+ * @param Int        parentRows    The parent's cells along v.
+ * @param Int        parentColumns The parent's cells along u.
  * @return LatticeSize The birth size.
  */
 internal fun birthDivisionsUnder(latticeLocal: FloatArray, parentRows: Int, parentColumns: Int): LatticeSize {
@@ -258,7 +258,7 @@ internal fun birthDivisionsUnder(latticeLocal: FloatArray, parentRows: Int, pare
 /**
  * The warp [deformerId] names when the pose moves it (a grid axis or a blend shape), else null.
  *
- * @param PuppetModel model The model.
+ * @param PuppetModel model      The model.
  * @param DeformerId? deformerId The deformer, or null for the root.
  * @return Deformer.Warp? The keyed warp, or null.
  */

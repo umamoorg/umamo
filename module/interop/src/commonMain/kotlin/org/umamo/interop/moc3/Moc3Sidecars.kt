@@ -152,15 +152,15 @@ object Moc3Sidecars {
 	/**
 	 * Builds the family for [puppet].
 	 *
-	 * @param PuppetModel puppet   The rig to export.
-	 * @param String      basename The family's base name (no extension).
-	 * @param MocVersion  version  The moc version to bake; the document's runtime target by default.
-	 * @param List        pages    The atlas pages, in the drawables' texture-page index order.
-	 * @param List        sidecars The retained sidecars to carry through.
-	 * @param Model3Json? source   The imported manifest, whose non-file sections carry through.
-	 * @param Moc3ExportOptions options What the rigger chose to include; the default is the
+	 * @param PuppetModel       puppet       The rig to export.
+	 * @param String            basename     The family's base name (no extension).
+	 * @param MocVersion        version      The moc version to bake; the document's runtime target by default.
+	 * @param List              pages        The atlas pages, in the drawables' texture-page index order.
+	 * @param List              sidecars     The retained sidecars to carry through.
+	 * @param Model3Json?       source       The imported manifest, whose non-file sections carry through.
+	 * @param Moc3ExportOptions options      What the rigger chose to include; the default is the
 	 *   options-less behavior.
-	 * @param StoredChains? storedChains The file [puppet]'s skins were merged from, so the bake holds each
+	 * @param StoredChains?     storedChains The file [puppet]'s skins were merged from, so the bake holds each
 	 *   as that file does, or null; see [Moc3Export.toMocDocument].
 	 * @return Bundle The files to write, which of them is the moc, and the report.
 	 */

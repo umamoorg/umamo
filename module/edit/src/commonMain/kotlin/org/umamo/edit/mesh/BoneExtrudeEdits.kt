@@ -42,7 +42,7 @@ private const val SHARED_JOINT_TOLERANCE = 1e-3f
 /**
  * Bones extruded from an Edit session's selected points, lowered onto the model.
  *
- * @property PuppetModel model The model with the new bones.
+ * @property PuppetModel      model   The model with the new bones.
  * @property List<DeformerId> boneIds The new bones, in the order of the bones they came from.
  * @property List<DeformerId> fromIds The bone each came from.
  */
@@ -99,9 +99,9 @@ internal fun PuppetModel.withBonesExtruded(selection: MeshSelection): BoneExtrus
  * Whether [bone]'s head sits on the tail of the bone it is on, with that tail selected: the two points are one joint,
  * and an extrude from the joint is the tail's.
  *
- * @param Deformer.Rotation bone The bone whose head is selected.
- * @param RotationPivotForm restPivot Its pivot at the default pose, in its parent's space.
- * @param Set<DeformerId> tailSelected The session bones whose tail is selected.
+ * @param Deformer.Rotation bone         The bone whose head is selected.
+ * @param RotationPivotForm restPivot    Its pivot at the default pose, in its parent's space.
+ * @param Set<DeformerId>   tailSelected The session bones whose tail is selected.
  * @return Boolean True when the head shares its joint with a selected tail.
  */
 private fun PuppetModel.sharesSelectedJoint(bone: Deformer.Rotation, restPivot: RotationPivotForm, tailSelected: Set<DeformerId>): Boolean {

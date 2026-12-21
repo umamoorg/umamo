@@ -33,20 +33,20 @@ public const val MINIMUM_ART_MESH_INTERIOR_THINNING_LIMIT: Double = 1.0
  * allows.  The presets put [strandWidth] where an inner ring stops fitting, twice the inner margin
  * plus half the interior spacing.
  *
- * @property Int     alphaThreshold       The minimum alpha byte counted as art (1..255).
- * @property Double  outlineSpacing       The target distance between outline vertices.
- * @property Double  interiorSpacing      The target distance between inner-ring and lattice vertices.
- * @property Double  outerMargin          How far outside the art the outline runs.
- * @property Double  innerMargin          How far inside the art's edge the inner ring runs; 0 for none.
- * @property Double  minimumMargin        The least distance the outline may come to any art pixel (at least 0.5).
- * @property Int     minimumOutlinePoints The fewest vertices one outline ring may have (at least 3).
- * @property Int     vertexBudget         The most vertices one mesh may have.
- * @property Boolean fillHoles            Whether to mesh over the art's holes instead of cutting them out.
- * @property Double  minimumAngle         The narrowest corner, in degrees, a triangle may have: added vertices break up any thinner one; 0 adds none.
- * @property Double  deformationTolerance How far, in art pixels, the new mesh may stray from a rig it replaces before old vertices are kept to hold it.
+ * @property Int     alphaThreshold        The minimum alpha byte counted as art (1..255).
+ * @property Double  outlineSpacing        The target distance between outline vertices.
+ * @property Double  interiorSpacing       The target distance between inner-ring and lattice vertices.
+ * @property Double  outerMargin           How far outside the art the outline runs.
+ * @property Double  innerMargin           How far inside the art's edge the inner ring runs; 0 for none.
+ * @property Double  minimumMargin         The least distance the outline may come to any art pixel (at least 0.5).
+ * @property Int     minimumOutlinePoints  The fewest vertices one outline ring may have (at least 3).
+ * @property Int     vertexBudget          The most vertices one mesh may have.
+ * @property Boolean fillHoles             Whether to mesh over the art's holes instead of cutting them out.
+ * @property Double  minimumAngle          The narrowest corner, in degrees, a triangle may have: added vertices break up any thinner one; 0 adds none.
+ * @property Double  deformationTolerance  How far, in art pixels, the new mesh may stray from a rig it replaces before old vertices are kept to hold it.
  * @property Double  interiorThinningLimit Over the budget, the most the interior spacing grows to, in outline spacings, before the outline widens with it (never below the two spacings' own ratio; at least 1).
- * @property Boolean strandRungs          Whether thin strands are meshed as rung strips rather than from their outline alone.
- * @property Double  strandWidth          The art width, in art pixels, below which a stretch of art is a strand.  Always given: a value derived from the margins would go stale under copy.
+ * @property Boolean strandRungs           Whether thin strands are meshed as rung strips rather than from their outline alone.
+ * @property Double  strandWidth           The art width, in art pixels, below which a stretch of art is a strand.  Always given: a value derived from the margins would go stale under copy.
  */
 public data class ArtMeshSettings(
 	val alphaThreshold: Int,

@@ -33,21 +33,21 @@ import org.umamo.ui.theme.UmamoIcon
  * Leave [expanded] null and the chip owns its open state; hoist it with [onExpandedChange] when the caller
  * has to force the panel shut.
  *
- * @param String    contentDescription The accessible label for the chip (the face is icon-only).
- * @param Modifier  modifier           The layout modifier.
- * @param UmamoIcon icon               The chip's leading glyph, or null for a chevron-only face.
- * @param Boolean?  expanded           The open state when hoisted; null to let the chip own it.
- * @param Function? onExpandedChange   Open-state sink, required when [expanded] is hoisted.
- * @param Boolean   enabled            When false the chip dims and clicks are inert.
- * @param DropdownChipStyle style      The face's role: Header chrome by default, Compact for a list row.
- * @param Color?    iconTint           A status color for the glyph at rest, or null for the chip's own content color.
- * @param ChipToggle? iconToggle       A toggle riding on the glyph, splitting the face into the glyph's own button and the
+ * @param String            contentDescription The accessible label for the chip (the face is icon-only).
+ * @param Modifier          modifier           The layout modifier.
+ * @param UmamoIcon         icon               The chip's leading glyph, or null for a chevron-only face.
+ * @param Boolean?          expanded           The open state when hoisted; null to let the chip own it.
+ * @param Function?         onExpandedChange   Open-state sink, required when [expanded] is hoisted.
+ * @param Boolean           enabled            When false the chip dims and clicks are inert.
+ * @param DropdownChipStyle style              The face's role: Header chrome by default, Compact for a list row.
+ * @param Color?            iconTint           A status color for the glyph at rest, or null for the chip's own content color.
+ * @param ChipToggle?       iconToggle         A toggle riding on the glyph, splitting the face into the glyph's own button and the
  *   chevron that opens the panel (see [ChipToggle]).
- * @param UmamoIcon? valueIcon         A glyph beside the chevron showing the panel's current value, or null for none.
- * @param Color?    valueIconTint      A status color for the value glyph at rest, or null for the chip's own content color.
- * @param Dp?       panelMinWidth      The narrowest the panel's content may be, or null for no floor; the panel
+ * @param UmamoIcon?        valueIcon          A glyph beside the chevron showing the panel's current value, or null for none.
+ * @param Color?            valueIconTint      A status color for the value glyph at rest, or null for the chip's own content color.
+ * @param Dp?               panelMinWidth      The narrowest the panel's content may be, or null for no floor; the panel
  *   hugs its widest row above it (see [PopupPanel]).
- * @param Function  content            The panel's rows.
+ * @param Function          content            The panel's rows.
  */
 @Composable
 fun PopupChip(

@@ -26,10 +26,10 @@ internal const val KRA_COMPRESSED_DATA_FLAG: Int = 1
  * bits, and a length of 7 means "read one more byte and add it").  Back-references copy
  * already-decoded bytes, so output must be written strictly left to right.
  *
- * @param ByteArray input          Buffer holding the compressed stream.
- * @param Int inputOffset          Index in input where the stream starts (skip the flag byte).
- * @param Int inputLength          Number of compressed bytes to read from inputOffset.
- * @param ByteArray output         Destination for the decoded bytes (sized to the exact tile size).
+ * @param ByteArray input       Buffer holding the compressed stream.
+ * @param Int       inputOffset Index in input where the stream starts (skip the flag byte).
+ * @param Int       inputLength Number of compressed bytes to read from inputOffset.
+ * @param ByteArray output      Destination for the decoded bytes (sized to the exact tile size).
  * @return Int the number of bytes written to output; 0 on a malformed or overrunning stream.
  */
 internal fun lzfDecompress(
@@ -118,10 +118,10 @@ internal fun lzfDecompress(
  * (the pixel count), output byte pixel * pixelSize + channel reads input byte channel * stride + pixel.
  * Only compressed tiles are linearised; raw tiles are already interleaved.
  *
- * @param ByteArray planarInput    The de-compressed, planar tile bytes.
- * @param ByteArray packedOutput   Destination for interleaved pixels (same length as planarInput).
- * @param Int dataSize             Total byte count (pixelSize * tileWidth * tileHeight).
- * @param Int pixelSize            Bytes per pixel (channel count times bytes per channel).
+ * @param ByteArray planarInput  The de-compressed, planar tile bytes.
+ * @param ByteArray packedOutput Destination for interleaved pixels (same length as planarInput).
+ * @param Int       dataSize     Total byte count (pixelSize * tileWidth * tileHeight).
+ * @param Int       pixelSize    Bytes per pixel (channel count times bytes per channel).
  */
 internal fun delinearizeColors(
 	planarInput: ByteArray,

@@ -18,15 +18,15 @@ private const val ADD_WARP_COMMAND = "deformer.addWarp"
  * A plain function over the resolved labels: the row builds it as its menu opens, so the mode and the command's
  * availability are read as they are then.
  *
- * @param SelectionTarget target The row's entity.
- * @param OutlinerLabels labels The outliner's localized chrome.
- * @param CommandRegistry commands The registry Select Hierarchy (with the row as its argument) and Add Warp Deformer
+ * @param SelectionTarget target             The row's entity.
+ * @param OutlinerLabels  labels             The outliner's localized chrome.
+ * @param CommandRegistry commands           The registry Select Hierarchy (with the row as its argument) and Add Warp Deformer
  *   dispatch through.
- * @param Boolean inObjectMode Whether the session is in Object mode, the only mode Add Warp Deformer is listed in.
- * @param Function onToggleVisibility Flips the entity's visibility.
- * @param Function onToggleSelectable Flips the entity's selectability.
- * @param Function onStartRename Opens the inline rename.
- * @param Function onRequestDelete Requests a delete (true = the part's whole subtree, false = just this item, a
+ * @param Boolean         inObjectMode       Whether the session is in Object mode, the only mode Add Warp Deformer is listed in.
+ * @param Function        onToggleVisibility Flips the entity's visibility.
+ * @param Function        onToggleSelectable Flips the entity's selectability.
+ * @param Function        onStartRename      Opens the inline rename.
+ * @param Function        onRequestDelete    Requests a delete (true = the part's whole subtree, false = just this item, a
  *   part's contents rising to its parent).
  * @return List The menu entries.
  */

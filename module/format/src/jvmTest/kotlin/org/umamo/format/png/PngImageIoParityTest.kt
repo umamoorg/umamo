@@ -121,8 +121,8 @@ class PngImageIoParityTest {
 	/**
 	 * Encodes a BufferedImage to PNG bytes via javax.imageio, optionally requesting Adam7 interlace.
 	 *
-	 * @param BufferedImage image The image to encode.
-	 * @param Boolean interlaced   Whether to request progressive (interlaced) output.
+	 * @param BufferedImage image      The image to encode.
+	 * @param Boolean       interlaced Whether to request progressive (interlaced) output.
 	 * @return ByteArray The PNG bytes.
 	 */
 	private fun encodePng(image: BufferedImage, interlaced: Boolean): ByteArray {
@@ -154,7 +154,7 @@ class PngImageIoParityTest {
 	 * Asserts a decoded [RasterImage] matches the reference image pixel-for-pixel (straight RGBA).
 	 *
 	 * @param BufferedImage reference The source TYPE_INT_ARGB image.
-	 * @param RasterImage decoded      The codec's decode.
+	 * @param RasterImage   decoded   The codec's decode.
 	 */
 	private fun assertArgbImageMatches(reference: BufferedImage, decoded: RasterImage) {
 		assertEquals(reference.width, decoded.width, "width")
@@ -176,9 +176,9 @@ class PngImageIoParityTest {
 	 * Asserts a decoded [RasterImage] is the opaque gray a single-band reference image stores, compared
 	 * against the reference's raster samples (the values written to the file) through [toEightBits].
 	 *
-	 * @param BufferedImage reference The source single-band grayscale image.
-	 * @param RasterImage decoded      The codec's decode.
-	 * @param Function1 toEightBits    Maps a stored sample to the expected 8-bit gray.
+	 * @param BufferedImage reference   The source single-band grayscale image.
+	 * @param RasterImage   decoded     The codec's decode.
+	 * @param Function1     toEightBits Maps a stored sample to the expected 8-bit gray.
 	 */
 	private fun assertGraySamplesMatch(reference: BufferedImage, decoded: RasterImage, toEightBits: (Int) -> Int) {
 		assertEquals(reference.width, decoded.width, "width")

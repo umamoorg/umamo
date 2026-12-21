@@ -13,7 +13,7 @@ sealed interface DrawableChange : Change {
 	 * Renames a drawable.
 	 *
 	 * @property DrawableId id The renamed drawable.
-	 * @property String to The new name.
+	 * @property String     to The new name.
 	 */
 	data class Rename(val id: DrawableId, val to: String) : DrawableChange {
 		override val undoability: Undoability = Undoability.Undoable
@@ -23,8 +23,8 @@ sealed interface DrawableChange : Change {
 	/**
 	 * Toggles whether a drawable is viewport-selectable.
 	 *
-	 * @property DrawableId id The drawable whose selectability changed.
-	 * @property Boolean selectable The new selectable state.
+	 * @property DrawableId id         The drawable whose selectability changed.
+	 * @property Boolean    selectable The new selectable state.
 	 */
 	data class SetSelectable(val id: DrawableId, val selectable: Boolean) : DrawableChange {
 		override val undoability: Undoability = Undoability.Undoable
@@ -36,8 +36,8 @@ sealed interface DrawableChange : Change {
 	 * new position among its siblings.  Because the parts-panel order is also the draw-order tiebreak, this
 	 * can change draw order, so the viewport follows.
 	 *
-	 * @property DrawableId id The moved drawable.
-	 * @property PartId? toPartId The destination part, or null for the root level.
+	 * @property DrawableId id       The moved drawable.
+	 * @property PartId?    toPartId The destination part, or null for the root level.
 	 */
 	data class Move(val id: DrawableId, val toPartId: PartId?) : DrawableChange {
 		override val undoability: Undoability = Undoability.Undoable
@@ -49,7 +49,7 @@ sealed interface DrawableChange : Change {
 	 * its source in the org tree, and carries no glue membership; each copied warp or bone gets a fresh id and
 	 * name and the same forms.  A copy whose source's parent was copied too sits under that parent's copy.
 	 *
-	 * @property List<DrawableId> ids The created drawable copies.
+	 * @property List<DrawableId> ids         The created drawable copies.
 	 * @property List<DeformerId> deformerIds The created warp and bone copies.
 	 */
 	data class Duplicate(val ids: List<DrawableId>, val deformerIds: List<DeformerId> = emptyList()) : DrawableChange {
@@ -71,7 +71,7 @@ sealed interface DrawableChange : Change {
 	 * Deletes the selected objects (Object-mode Delete): each drawable is removed with its references scrubbed, and
 	 * each warp or bone is unwrapped, what it carried going to its parent and resting where it rested.
 	 *
-	 * @property List<DrawableId> ids The deleted drawables.
+	 * @property List<DrawableId> ids         The deleted drawables.
 	 * @property List<DeformerId> deformerIds The deleted warps and bones.
 	 */
 	data class DeleteObjects(val ids: List<DrawableId>, val deformerIds: List<DeformerId>) : DrawableChange {
@@ -82,8 +82,8 @@ sealed interface DrawableChange : Change {
 	/**
 	 * Sets a drawable's color blend mode.
 	 *
-	 * @property DrawableId id The drawable whose blend mode changed.
-	 * @property BlendMode mode The new blend mode.
+	 * @property DrawableId id   The drawable whose blend mode changed.
+	 * @property BlendMode  mode The new blend mode.
 	 */
 	data class SetBlendMode(val id: DrawableId, val mode: BlendMode) : DrawableChange {
 		override val undoability: Undoability = Undoability.Undoable
@@ -93,7 +93,7 @@ sealed interface DrawableChange : Change {
 	/**
 	 * Sets a drawable's alpha blend mode (Cubism 5.3's Porter-Duff-style alpha compositing).
 	 *
-	 * @property DrawableId id The drawable whose alpha blend mode changed.
+	 * @property DrawableId     id   The drawable whose alpha blend mode changed.
 	 * @property AlphaBlendMode mode The new alpha blend mode.
 	 */
 	data class SetAlphaBlendMode(val id: DrawableId, val mode: AlphaBlendMode) : DrawableChange {
@@ -104,8 +104,8 @@ sealed interface DrawableChange : Change {
 	/**
 	 * Toggles a drawable's back-face culling (false = double-sided, Cubism's default).
 	 *
-	 * @property DrawableId id The drawable whose culling changed.
-	 * @property Boolean culling The new culling state.
+	 * @property DrawableId id      The drawable whose culling changed.
+	 * @property Boolean    culling The new culling state.
 	 */
 	data class SetCulling(val id: DrawableId, val culling: Boolean) : DrawableChange {
 		override val undoability: Undoability = Undoability.Undoable
@@ -116,8 +116,8 @@ sealed interface DrawableChange : Change {
 	 * Toggles whether a drawable's clipping mask is inverted (the drawable shows outside the mask
 	 * coverage instead of inside).
 	 *
-	 * @property DrawableId id The drawable whose mask inversion changed.
-	 * @property Boolean invert The new inverted state.
+	 * @property DrawableId id     The drawable whose mask inversion changed.
+	 * @property Boolean    invert The new inverted state.
 	 */
 	data class SetInvertMask(val id: DrawableId, val invert: Boolean) : DrawableChange {
 		override val undoability: Undoability = Undoability.Undoable
@@ -129,7 +129,7 @@ sealed interface DrawableChange : Change {
 	 * edge - a drawable is never a child of a deformer in the org tree - so it is a flat field write with
 	 * no hierarchy surgery and no draw-order rederive.
 	 *
-	 * @property DrawableId id The drawable being rebound.
+	 * @property DrawableId  id               The drawable being rebound.
 	 * @property DeformerId? parentDeformerId The deformer that now deforms it, or null to unbind.
 	 */
 	data class SetParentDeformer(val id: DrawableId, val parentDeformerId: DeformerId?) : DrawableChange {
@@ -141,8 +141,8 @@ sealed interface DrawableChange : Change {
 	 * Replaces the whole list of drawables whose alpha clips this one.  The list flows as one value, so
 	 * adding or removing a single mask is one undo step.
 	 *
-	 * @property DrawableId id The drawable whose mask list changed.
-	 * @property List maskedBy The drawables that now clip it.
+	 * @property DrawableId id       The drawable whose mask list changed.
+	 * @property List       maskedBy The drawables that now clip it.
 	 */
 	data class SetMaskedBy(val id: DrawableId, val maskedBy: List<DrawableId>) : DrawableChange {
 		override val undoability: Undoability = Undoability.Undoable
@@ -152,8 +152,8 @@ sealed interface DrawableChange : Change {
 	/**
 	 * Sets a drawable's static opacity - the value its opacity channel falls back to when unkeyed.
 	 *
-	 * @property DrawableId id The retargeted drawable.
-	 * @property Float opacity The new opacity, 0..1.
+	 * @property DrawableId id      The retargeted drawable.
+	 * @property Float      opacity The new opacity, 0..1.
 	 */
 	data class SetOpacity(val id: DrawableId, val opacity: Float) : DrawableChange {
 		override val undoability: Undoability = Undoability.Undoable
@@ -166,8 +166,8 @@ sealed interface DrawableChange : Change {
 	 * Does NOT re-derive the render root: unlike a part's draw order, a drawable's is resolved per pose at
 	 * render time (DeformPrepare reads it as the channel's static), so the derived group tree is unaffected.
 	 *
-	 * @property DrawableId id The retargeted drawable.
-	 * @property Float drawOrder The new draw order.
+	 * @property DrawableId id        The retargeted drawable.
+	 * @property Float      drawOrder The new draw order.
 	 */
 	data class SetDrawOrder(val id: DrawableId, val drawOrder: Float) : DrawableChange {
 		override val undoability: Undoability = Undoability.Undoable
@@ -178,8 +178,8 @@ sealed interface DrawableChange : Change {
 	 * Sets a drawable's per-art-mesh multiply color.  Writes only the static value - a track
 	 * keyed on this channel shadows it, exactly like [SetOpacity] (see PuppetModelEdits.withDrawableMultiplyColor).
 	 *
-	 * @property DrawableId id The drawable whose multiply color changed.
-	 * @property ColorRgb color The new multiply color.
+	 * @property DrawableId id    The drawable whose multiply color changed.
+	 * @property ColorRgb   color The new multiply color.
 	 */
 	data class SetMultiplyColor(val id: DrawableId, val color: ColorRgb) : DrawableChange {
 		override val undoability: Undoability = Undoability.Undoable
@@ -189,8 +189,8 @@ sealed interface DrawableChange : Change {
 	/**
 	 * Sets a drawable's per-art-mesh screen color; the static-value sibling of [SetMultiplyColor].
 	 *
-	 * @property DrawableId id The drawable whose screen color changed.
-	 * @property ColorRgb color The new screen color.
+	 * @property DrawableId id    The drawable whose screen color changed.
+	 * @property ColorRgb   color The new screen color.
 	 */
 	data class SetScreenColor(val id: DrawableId, val color: ColorRgb) : DrawableChange {
 		override val undoability: Undoability = Undoability.Undoable

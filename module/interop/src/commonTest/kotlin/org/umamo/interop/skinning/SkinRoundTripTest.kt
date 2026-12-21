@@ -47,7 +47,7 @@ class SkinRoundTripTest {
 	 * An influence with only some of its members.
 	 *
 	 * @param SkinInfluence influence The influence.
-	 * @param Function keeps Whether a member's vertex stays.
+	 * @param Function      keeps     Whether a member's vertex stays.
 	 * @return SkinInfluence The influence over the members kept.
 	 */
 	private fun without(influence: SkinInfluence, keeps: (Int) -> Boolean): SkinInfluence {
@@ -65,9 +65,9 @@ class SkinRoundTripTest {
 	/**
 	 * An influence with one member's weight replaced.
 	 *
-	 * @param SkinInfluence influence The influence.
-	 * @param Int vertexIndex The member's vertex.
-	 * @param Float weight Its new weight.
+	 * @param SkinInfluence influence   The influence.
+	 * @param Int           vertexIndex The member's vertex.
+	 * @param Float         weight      Its new weight.
 	 * @return SkinInfluence The influence.
 	 */
 	private fun weighted(influence: SkinInfluence, vertexIndex: Int, weight: Float): SkinInfluence =

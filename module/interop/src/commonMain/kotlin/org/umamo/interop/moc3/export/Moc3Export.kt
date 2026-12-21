@@ -53,11 +53,11 @@ object Moc3Export {
 	/**
 	 * The lowered document plus whatever the lowering could not express.
 	 *
-	 * @property MocDocument     document   The document to bake.
-	 * @property ExportReport    report     The advisory findings; empty for a fully-lowered export.
-	 * @property Moc3WrittenIds  writtenIds What each object's id was written as, for the sidecars that
+	 * @property MocDocument    document   The document to bake.
+	 * @property ExportReport   report     The advisory findings; empty for a fully-lowered export.
+	 * @property Moc3WrittenIds writtenIds What each object's id was written as, for the sidecars that
 	 *                                      have to name the same objects (see [Moc3WrittenIds]).
-	 * @property PuppetModel     puppet     The rig as written: stripped to the target version, each skin as
+	 * @property PuppetModel    puppet     The rig as written: stripped to the target version, each skin as
 	 *                                      its segments, glue, and part.  A sidecar that lists the file's
 	 *                                      objects is built from this one.
 	 */
@@ -75,11 +75,11 @@ object Moc3Export {
 	 * the target version can express completely - and the loss is reported against entities the rigger
 	 * recognizes rather than against section indices.
 	 *
-	 * @param PuppetModel puppet  The rig to export.
-	 * @param MocVersion  version The moc version to target; the document's own runtime target by default.
-	 * @param Moc3ExportOptions options What the rigger chose to include; the default is the
+	 * @param PuppetModel       puppet       The rig to export.
+	 * @param MocVersion        version      The moc version to target; the document's own runtime target by default.
+	 * @param Moc3ExportOptions options      What the rigger chose to include; the default is the
 	 *   options-less behavior.
-	 * @param StoredChains? storedChains The file [puppet]'s skins were merged from, so each is written back
+	 * @param StoredChains?     storedChains The file [puppet]'s skins were merged from, so each is written back
 	 *   as the segments, glue, and part that file holds, under their ids; null writes each skin as the
 	 *   Skinning command would.
 	 * @return Lowered The document and its notices.
@@ -257,11 +257,11 @@ object Moc3Export {
 	/**
 	 * Lowers [puppet] and bakes it to `.moc3` bytes.
 	 *
-	 * @param PuppetModel puppet  The rig to export.
-	 * @param MocVersion  version The moc version to target; the document's own runtime target by default.
-	 * @param Moc3ExportOptions options What the rigger chose to include; the default is the
+	 * @param PuppetModel       puppet       The rig to export.
+	 * @param MocVersion        version      The moc version to target; the document's own runtime target by default.
+	 * @param Moc3ExportOptions options      What the rigger chose to include; the default is the
 	 *   options-less behavior.
-	 * @param StoredChains? storedChains The file [puppet]'s skins were merged from, or null; see [toMocDocument].
+	 * @param StoredChains?     storedChains The file [puppet]'s skins were merged from, or null; see [toMocDocument].
 	 * @return Pair The bytes and the advisory report.
 	 */
 	fun write(

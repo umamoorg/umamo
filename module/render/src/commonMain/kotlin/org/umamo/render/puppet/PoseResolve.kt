@@ -19,12 +19,12 @@ import org.umamo.runtime.model.RenderGroup
 /**
  * One drawable's resolved per-pose deform state - what the backend must hand its shaders to draw it.
  *
- * @property DrawableId    drawableId  The drawable.
- * @property List          corners     The active keyform-grid corners and their blend weights.  Empty for a
+ * @property DrawableId        drawableId  The drawable.
+ * @property List              corners     The active keyform-grid corners and their blend weights.  Empty for a
  *   skinned drawable whose influences carry every vertex, when its own grid gives no corners.
- * @property DeformerWorld parentWorld The baked parent-deformer transform, or null for a direct mesh.
- * @property Float         opacity     The pose-blended opacity.
- * @property SkinDeformInputs? skin    The same inputs for each influence of the drawable's skin, or null for a
+ * @property DeformerWorld     parentWorld The baked parent-deformer transform, or null for a direct mesh.
+ * @property Float             opacity     The pose-blended opacity.
+ * @property SkinDeformInputs? skin        The same inputs for each influence of the drawable's skin, or null for a
  *   drawable with none.
  */
 internal class PosedDrawable(
@@ -66,14 +66,14 @@ internal class ResolvedPose(
  * [renderableById], because "posed" and "drawn" are genuinely different questions and only the backend
  * knows the answer to the second.
  *
- * @param PoseDeformInputs inputs         The prepared per-pose inputs.
- * @param Map              renderableById Resident drawable id → whether it carries triangles.  The KEYS
+ * @param PoseDeformInputs inputs          The prepared per-pose inputs.
+ * @param Map              renderableById  Resident drawable id → whether it carries triangles.  The KEYS
  *   are the residency set (a drawable the backend never uploaded cannot pose); the VALUE says whether it
  *   draws anything.  The two differ: an index-less glue anchor is resident and poses - its deformed
  *   positions are a weld partner - but renders nothing.
- * @param Set              shownIds       The resolved Parts-panel visibility cascade.
- * @param List             baseOrder      The model's flat drawable order, for a group-less model.
- * @param RenderGroup      renderRoot     The draw-order group tree.
+ * @param Set              shownIds        The resolved Parts-panel visibility cascade.
+ * @param List             baseOrder       The model's flat drawable order, for a group-less model.
+ * @param RenderGroup      renderRoot      The draw-order group tree.
  * @param FloatArray       glueIntensities A caller-owned array of length [MAX_GLUES] this fills in place
  *   (and returns in [ResolvedPose.glueIntensities]), so a per-pose render allocates no intensity buffer.
  * @return ResolvedPose The pose, resolved.

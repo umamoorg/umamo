@@ -11,8 +11,8 @@ import org.umamo.render.puppet.ModelUpdateKind
  *
  * Pure, like [resolveAtlasPairing], so the rule is testable without a render thread.
  *
- * @param Boolean poseInputsChanged True when the parameters, the overrides, or the shown set changed.
- * @param ModelUpdateKind? modelUpdate How the renderer classified this tick's model push, or null when
+ * @param Boolean          poseInputsChanged True when the parameters, the overrides, or the shown set changed.
+ * @param ModelUpdateKind? modelUpdate       How the renderer classified this tick's model push, or null when
  *   the model did not change.
  * @return Boolean True when setPose must run this tick.
  */

@@ -89,13 +89,13 @@ class UvSidebarPanelsTest {
 	 * Mounts an open UV editor sidebar on [tab] over [session], its surface built from the session's model (or the
 	 * render sync's preview) through [frame], showing [shown].
 	 *
-	 * @param EditorSession session The session.
-	 * @param String tab The tab to open on.
-	 * @param UvEditFrame frame The shown surface's frame.
-	 * @param List<DrawableId> shown The drawables over the surface.
-	 * @param UvPlacementSurface? placementSurface The page a placement moves on, or null where none can.
-	 * @param RecordingPuppetRenderSync? renderSync The render sync a scrub previews through, or null for none.
-	 * @param ScrubCancelController scrubCancel The shell's scrub seam.
+	 * @param EditorSession              session          The session.
+	 * @param String                     tab              The tab to open on.
+	 * @param UvEditFrame                frame            The shown surface's frame.
+	 * @param List<DrawableId>           shown            The drawables over the surface.
+	 * @param UvPlacementSurface?        placementSurface The page a placement moves on, or null where none can.
+	 * @param RecordingPuppetRenderSync? renderSync       The render sync a scrub previews through, or null for none.
+	 * @param ScrubCancelController      scrubCancel      The shell's scrub seam.
 	 */
 	private fun ComposeUiTest.mountUvSidebar(
 		session: EditorSession,
@@ -138,7 +138,7 @@ class UvSidebarPanelsTest {
 	 * Types [typed] into the [index]th field showing [shown].
 	 *
 	 * @param String shown The text the field shows.
-	 * @param Int index Which of the fields showing it.
+	 * @param Int    index Which of the fields showing it.
 	 * @param String typed What to type.
 	 */
 	private fun ComposeUiTest.typeInto(shown: String, index: Int, typed: String) {
@@ -156,7 +156,7 @@ class UvSidebarPanelsTest {
 	 * Presses on the [index]th field showing [shown] and drags it right, leaving the button held.
 	 *
 	 * @param String shown The text the field shows.
-	 * @param Int index Which of the fields showing it.
+	 * @param Int    index Which of the fields showing it.
 	 */
 	private fun ComposeUiTest.pressAndScrub(shown: String, index: Int = 0) {
 		onAllNodesWithText(shown)[index].performMouseInput {
@@ -176,7 +176,7 @@ class UvSidebarPanelsTest {
 	 * Asserts that clicking the [index]th field showing [shown] opens no text entry: the field is read-only.
 	 *
 	 * @param String shown The text the field shows.
-	 * @param Int index Which of the fields showing it.
+	 * @param Int    index Which of the fields showing it.
 	 */
 	private fun ComposeUiTest.assertReadOnly(shown: String, index: Int = 0) {
 		onAllNodesWithText(shown)[index].performMouseInput {

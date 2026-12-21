@@ -7,9 +7,9 @@ import kotlinx.serialization.Serializable
  * locale-free identity - built-in workspaces use known ids ("modelling", "texture") that the tab
  * strip resolves to a localized title, so the persisted layout never bakes in a display language.
  *
- * @property String id The stable workspace identity (also the title-resolution key for built-ins).
+ * @property String   id   The stable workspace identity (also the title-resolution key for built-ins).
  * @property AreaNode root The root of this workspace's area tree.
- * @property String? name The user-supplied display name, or null for a built-in whose title is
+ * @property String?  name The user-supplied display name, or null for a built-in whose title is
  *   resolved from [id] (so a built-in's tab label stays localized).  User-created and duplicated
  *   workspaces carry a literal name here - user data, shown verbatim, never localized.
  */
@@ -26,7 +26,7 @@ data class Workspace(
  * "no layout yet - seed defaults" signal (matches defaultSettings.json's `interface.layout.workspaces: []`).
  *
  * @property String activeWorkspaceId The id of the workspace currently shown.
- * @property List workspaces The workspaces, in tab order.
+ * @property List   workspaces        The workspaces, in tab order.
  */
 @Serializable
 data class InterfaceLayout(
@@ -86,8 +86,8 @@ data class InterfaceLayout(
 	 * insertion path for new and duplicated workspaces.
 	 *
 	 * @param Workspace workspace The workspace to insert.
-	 * @param Int atIndex The target index (clamped to 0..size).
-	 * @param Boolean activate Whether to switch the active tab to the inserted workspace.
+	 * @param Int       atIndex   The target index (clamped to 0..size).
+	 * @param Boolean   activate  Whether to switch the active tab to the inserted workspace.
 	 * @return InterfaceLayout The layout with the workspace inserted.
 	 */
 	fun withWorkspaceInserted(workspace: Workspace, atIndex: Int, activate: Boolean): InterfaceLayout {
@@ -135,7 +135,7 @@ data class InterfaceLayout(
 	 * selection unchanged (reordering re-arranges tabs, it does not switch which one is shown).
 	 *
 	 * @param Int fromIndex The current index of the workspace to move.
-	 * @param Int toIndex The destination index in the final ordering.
+	 * @param Int toIndex   The destination index in the final ordering.
 	 * @return InterfaceLayout The reordered layout (unchanged if fromIndex is out of range).
 	 */
 	fun withWorkspacesReordered(fromIndex: Int, toIndex: Int): InterfaceLayout {
@@ -155,7 +155,7 @@ data class InterfaceLayout(
 	 * built-in localized title).  A no-op if no workspace has that id.  The caller is responsible for
 	 * rejecting a blank name; this method stores whatever it is given.
 	 *
-	 * @param String id The workspace id to rename.
+	 * @param String id   The workspace id to rename.
 	 * @param String name The new display name.
 	 * @return InterfaceLayout The layout with the workspace renamed.
 	 */

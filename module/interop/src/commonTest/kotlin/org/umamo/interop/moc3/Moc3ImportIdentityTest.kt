@@ -34,8 +34,8 @@ class Moc3ImportIdentityTest {
 	/**
 	 * Builds a one-keyform warp deformer (a 2x2 lattice), static on binding 0.
 	 *
-	 * @param String id                  The s11 id, possibly blank.
-	 * @param Int    parentPartIndex     The s15 part index, -1 at the root.
+	 * @param String id              The s11 id, possibly blank.
+	 * @param Int    parentPartIndex The s15 part index, -1 at the root.
 	 * @return WarpDeformer The deformer.
 	 */
 	private fun staticWarp(id: String, parentPartIndex: Int): WarpDeformer =

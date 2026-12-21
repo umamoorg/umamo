@@ -274,7 +274,7 @@ class WireframeLiveEngineTest {
 	 * Waits until the area publishes a frame whose center pixel satisfies [accept].
 	 *
 	 * @param StateFlow<RenderedFrame?> frames The area's frame flow.
-	 * @param Function accept The test on the center pixel.
+	 * @param Function                  accept The test on the center pixel.
 	 * @return Boolean True when such a frame arrived before the deadline.
 	 */
 	private fun awaitFrame(frames: StateFlow<RenderedFrame?>, accept: (Color) -> Boolean): Boolean {

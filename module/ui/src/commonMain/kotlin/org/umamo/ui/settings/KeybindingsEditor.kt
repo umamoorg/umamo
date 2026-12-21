@@ -110,10 +110,10 @@ private val BIND_GLYPH_SIZE = 14.dp
 /**
  * A captured chord that collides with another command, held until its reassign prompt is raised in the shell.
  *
- * @property String commandId The command the chord is for.
- * @property KeyChord? replacing The command's chord it takes the place of, or null when it is one more.
- * @property KeyChord chord The captured chord.
- * @property String existingCommandId The command that holds the chord now.
+ * @property String    commandId         The command the chord is for.
+ * @property KeyChord? replacing         The command's chord it takes the place of, or null when it is one more.
+ * @property KeyChord  chord             The captured chord.
+ * @property String    existingCommandId The command that holds the chord now.
  */
 private data class KeybindingConflict(val commandId: String, val replacing: KeyChord?, val chord: KeyChord, val existingCommandId: String)
 
@@ -123,7 +123,7 @@ private sealed interface KeybindingCapture {
 	 * One of a command's chord chips, capturing the chord to put in its place, or the command's add, capturing one
 	 * more chord.
 	 *
-	 * @property String commandId The command being rebound.
+	 * @property String    commandId The command being rebound.
 	 * @property KeyChord? replacing The chord the capture replaces, or null when it adds one.
 	 */
 	data class Bind(val commandId: String, val replacing: KeyChord?) : KeybindingCapture
@@ -137,7 +137,7 @@ private sealed interface KeybindingCapture {
  * Setup share it.  A switch keeps the user's per-command overrides, which layer on whichever preset is chosen.
  *
  * @param Function onSelect Called after a preset is picked, for the host's own bookkeeping.
- * @param Boolean quick True to label the row for Quick Setup.
+ * @param Boolean  quick    True to label the row for Quick Setup.
  */
 @Composable
 internal fun KeymapPresetSettingRow(onSelect: () -> Unit = {}, quick: Boolean = false) {
@@ -346,10 +346,10 @@ private fun ResetOverridesRow(onReset: () -> Unit) {
  * Binds a captured chord to its command: in the place of [replacing], or after the command's other chords when there
  * is nothing to replace.  Whatever held the chord loses it, so a conflict is confirmed before this runs.
  *
- * @param Settings settings The settings store to write to.
- * @param String commandId The command the chord is for.
+ * @param Settings  settings  The settings store to write to.
+ * @param String    commandId The command the chord is for.
  * @param KeyChord? replacing The command's chord to replace, or null to add one.
- * @param KeyChord chord The captured chord.
+ * @param KeyChord  chord     The captured chord.
  */
 private fun bindCapturedChord(settings: Settings, commandId: String, replacing: KeyChord?, chord: KeyChord) {
 	if (replacing == null) {
@@ -365,10 +365,10 @@ private fun bindCapturedChord(settings: Settings, commandId: String, replacing: 
  * mistaken for the place to type the shortcut; the search underneath is untouched until a chord lands, so a
  * cancelled recording leaves the list as it was.
  *
- * @param KeybindingSearch search The current search.
- * @param Boolean recording Whether the page is recording a chord to look up.
- * @param Function onSearchChange Receives the typed text as a text search.
- * @param Function onStartRecording Arms the recording.
+ * @param KeybindingSearch search           The current search.
+ * @param Boolean          recording        Whether the page is recording a chord to look up.
+ * @param Function         onSearchChange   Receives the typed text as a text search.
+ * @param Function         onStartRecording Arms the recording.
  */
 @Composable
 private fun KeybindingSearchField(
@@ -411,8 +411,8 @@ private fun KeybindingSearchField(
  * The muted line shown in place of the cards when a search leaves none standing.  A recorded chord says what became
  * of it: nothing is bound to it, or it runs a built-in command the page does not list.
  *
- * @param KeybindingSearch.Chord? chordSearch The recorded chord, or null for a text search.
- * @param String? firingCommandId The command the recorded chord runs, or null when it runs none.
+ * @param KeybindingSearch.Chord? chordSearch     The recorded chord, or null for a text search.
+ * @param String?                 firingCommandId The command the recorded chord runs, or null when it runs none.
  */
 @Composable
 private fun NoMatchesLine(chordSearch: KeybindingSearch.Chord?, firingCommandId: String?) {
@@ -429,13 +429,13 @@ private fun NoMatchesLine(chordSearch: KeybindingSearch.Chord?, firingCommandId:
  * A command's rows on the keybindings page: one per chord, under the command's name, with the buttons that remove,
  * add, and reorder its chords, so the rigger also chooses which comes first, the one menus show.
  *
- * @param String title The command's localized display name.
- * @param List chords The command's chords, in order.
- * @param KeybindingCapture.Bind? armed The capture armed on one of these rows, or null when none is.
- * @param Function onArm Arms a capture: the chord it replaces, or null to add one.
- * @param Function onRemove Removes one of the chords.
- * @param Function onMoveUp Moves one of the chords a place earlier.
- * @param Function onCancelCapture Ends the armed capture without a chord.
+ * @param String                  title           The command's localized display name.
+ * @param List                    chords          The command's chords, in order.
+ * @param KeybindingCapture.Bind? armed           The capture armed on one of these rows, or null when none is.
+ * @param Function                onArm           Arms a capture: the chord it replaces, or null to add one.
+ * @param Function                onRemove        Removes one of the chords.
+ * @param Function                onMoveUp        Moves one of the chords a place earlier.
+ * @param Function                onCancelCapture Ends the armed capture without a chord.
  */
 @Composable
 private fun KeybindingBindRows(
@@ -567,10 +567,10 @@ private fun BindRowButton(icon: UmamoIcon, label: String, enabled: Boolean = tru
  * sees it and would otherwise take Escape to close Preferences.  A capture ends when the sink loses the keyboard, so
  * a click into the search field leaves no capture listening behind it.
  *
- * @param FocusRequester focusRequester The sink's focus, requested by whatever arms a capture.
- * @param Function isCapturing Whether a capture is armed, asked as each key arrives.
- * @param Function onCaptured Receives a captured chord.
- * @param Function onCancelCapture Ends the capture without a chord.
+ * @param FocusRequester focusRequester  The sink's focus, requested by whatever arms a capture.
+ * @param Function       isCapturing     Whether a capture is armed, asked as each key arrives.
+ * @param Function       onCaptured      Receives a captured chord.
+ * @param Function       onCancelCapture Ends the capture without a chord.
  * @return Modifier The focus node and key sink, for the page's outermost node.
  */
 @Composable
@@ -680,8 +680,8 @@ private fun ChordChipFace(label: String, armed: Boolean, modifier: Modifier = Mo
  * naming is the shared [keyName] table and the modifiers come from [keyChordOf], the rule dispatch decodes
  * with, so a captured chord dispatches identically at runtime - a literal Control on macOS included.
  *
- * @param KeyEvent event         The key event during capture.
- * @param Function onCaptured     Receives the captured chord.
+ * @param KeyEvent event           The key event during capture.
+ * @param Function onCaptured      Receives the captured chord.
  * @param Function onCancelCapture Cancels capture (unmodified Escape).
  * @return Boolean true when the event was handled (consumed).
  */

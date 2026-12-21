@@ -59,29 +59,29 @@ public class DeformUniforms {
  *
  * Mutable and reused on the same contract as [DeformUniforms].
  *
- * @property Boolean useTexture   Sample [DrawTextures.atlas] rather than the flat color below.
- * @property Float   colorRed     Flat color red,   used when [useTexture] is false.
- * @property Float   colorGreen   Flat color green, used when [useTexture] is false.
- * @property Float   colorBlue    Flat color blue,  used when [useTexture] is false.
- * @property Float   colorAlpha   Flat color alpha, used when [useTexture] is false.
- * @property Float   opacity      The pose-blended opacity, multiplied into alpha.
- * @property Boolean useMask      Multiply alpha by the mask coverage.
- * @property Boolean invertMask   Use 1 - coverage instead.
- * @property Float   multiplyRed    Per-drawable multiply-color red   (identity 1), applied before premultiply.
- * @property Float   multiplyGreen  Per-drawable multiply-color green (identity 1).
- * @property Float   multiplyBlue   Per-drawable multiply-color blue  (identity 1).
- * @property Float   screenRed      Per-drawable screen-color red   (identity 0).
- * @property Float   screenGreen    Per-drawable screen-color green (identity 0).
- * @property Float   screenBlue     Per-drawable screen-color blue  (identity 0).
- * @property Float   highlight    How far to tint toward the highlight color (0 = untinted).
- * @property Float   highlightRed   Highlight tint red.
- * @property Float   highlightGreen Highlight tint green.
- * @property Float   highlightBlue  Highlight tint blue.
- * @property Int     drawOrder    The drawable's back-to-front index (1 = the backmost) its covering fragments
+ * @property Boolean    useTexture     Sample [DrawTextures.atlas] rather than the flat color below.
+ * @property Float      colorRed       Flat color red,   used when [useTexture] is false.
+ * @property Float      colorGreen     Flat color green, used when [useTexture] is false.
+ * @property Float      colorBlue      Flat color blue,  used when [useTexture] is false.
+ * @property Float      colorAlpha     Flat color alpha, used when [useTexture] is false.
+ * @property Float      opacity        The pose-blended opacity, multiplied into alpha.
+ * @property Boolean    useMask        Multiply alpha by the mask coverage.
+ * @property Boolean    invertMask     Use 1 - coverage instead.
+ * @property Float      multiplyRed    Per-drawable multiply-color red   (identity 1), applied before premultiply.
+ * @property Float      multiplyGreen  Per-drawable multiply-color green (identity 1).
+ * @property Float      multiplyBlue   Per-drawable multiply-color blue  (identity 1).
+ * @property Float      screenRed      Per-drawable screen-color red   (identity 0).
+ * @property Float      screenGreen    Per-drawable screen-color green (identity 0).
+ * @property Float      screenBlue     Per-drawable screen-color blue  (identity 0).
+ * @property Float      highlight      How far to tint toward the highlight color (0 = untinted).
+ * @property Float      highlightRed   Highlight tint red.
+ * @property Float      highlightGreen Highlight tint green.
+ * @property Float      highlightBlue  Highlight tint blue.
+ * @property Int        drawOrder      The drawable's back-to-front index (1 = the backmost) its covering fragments
  *   write into a pass's draw-order target; 0 writes nothing (a drawable that tints rather than covers).
- * @property Float   orderOpacity The product of the enclosing composites' opacities, which the drawn alpha is
+ * @property Float      orderOpacity   The product of the enclosing composites' opacities, which the drawn alpha is
  *   scaled by before the order threshold, since a composite's layer draws its children at full opacity.
- * @property FloatArray uvAffine   The 2x3 row-major affine (m00, m01, m02, m10, m11, m12) applied to the
+ * @property FloatArray uvAffine       The 2x3 row-major affine (m00, m01, m02, m10, m11, m12) applied to the
  *   interpolated texture coordinate before sampling.  Identity leaves the stored mapping alone; a
  *   drawable sampling its SOURCE ARTWORK instead of the packed atlas carries the transform between
  *   those two frames here, so the same stored coordinates address either image.  Rides on the fragment
@@ -179,21 +179,21 @@ public class CompositeUniforms {
 /**
  * The grid backdrop's inputs for one pass.
  *
- * @property WorldToNdc worldToNdc     The affine the fragment inverts to recover its world position.
- * @property Int        viewportWidth  The framebuffer width, for the fragment's screen-to-world math.
- * @property Int        viewportHeight The framebuffer height.
- * @property Float      originX        World x the lattice is anchored on (a major line crosses it).
- * @property Float      originY        World y the lattice is anchored on.
- * @property Float      majorSpacingX  Major line spacing along X, in world units.
- * @property Float      majorSpacingY  Major line spacing along Y, in world units.
- * @property Int        subdivisions   Minor lines per major cell.
- * @property Float      lineWidthPx    Line half-width in framebuffer pixels (accounts for supersampling).
- * @property GridColors colors         The background / major / minor colors, and a UV scene's surround and
+ * @property WorldToNdc     worldToNdc     The affine the fragment inverts to recover its world position.
+ * @property Int            viewportWidth  The framebuffer width, for the fragment's screen-to-world math.
+ * @property Int            viewportHeight The framebuffer height.
+ * @property Float          originX        World x the lattice is anchored on (a major line crosses it).
+ * @property Float          originY        World y the lattice is anchored on.
+ * @property Float          majorSpacingX  Major line spacing along X, in world units.
+ * @property Float          majorSpacingY  Major line spacing along Y, in world units.
+ * @property Int            subdivisions   Minor lines per major cell.
+ * @property Float          lineWidthPx    Line half-width in framebuffer pixels (accounts for supersampling).
+ * @property GridColors     colors         The background / major / minor colors, and a UV scene's surround and
  *   border colors.
- * @property ContentBounds? surface    The shown surface a UV scene draws (world units), or null for the 2D
+ * @property ContentBounds? surface        The shown surface a UV scene draws (world units), or null for the 2D
  *   viewport's unbounded grid: with a surface the grid paints only inside it, the border just outside its
  *   edge, and the surround color beyond.
- * @property Float      frameWidthPx   The border's width in framebuffer pixels (render scale applied).
+ * @property Float          frameWidthPx   The border's width in framebuffer pixels (render scale applied).
  */
 public data class GridUniforms(
 	val worldToNdc: WorldToNdc,

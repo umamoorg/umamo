@@ -158,10 +158,10 @@ class BoneLayerRenderTest {
 	 * The deformers a click at a pixel picks, over the shapes the frame draws ([deformerShapesDrawnIn]) at the test's
 	 * sizes.
 	 *
-	 * @param LiveBoneRenderer live The renderer.
-	 * @param DeformerOverlay overlay The overlay it holds.
-	 * @param Float pointerX The pointer x in pixels.
-	 * @param Float pointerY The pointer y in pixels.
+	 * @param LiveBoneRenderer live     The renderer.
+	 * @param DeformerOverlay  overlay  The overlay it holds.
+	 * @param Float            pointerX The pointer x in pixels.
+	 * @param Float            pointerY The pointer y in pixels.
 	 * @return List<DeformerId> The hit deformers, best first.
 	 */
 	private fun pickAt(live: LiveBoneRenderer, overlay: DeformerOverlay, pointerX: Float, pointerY: Float): List<DeformerId> =
@@ -180,7 +180,7 @@ class BoneLayerRenderTest {
 	 * Reads one pixel of a frame as four 0..255 components.
 	 *
 	 * @param Int column The pixel column.
-	 * @param Int row The pixel row, top first.
+	 * @param Int row    The pixel row, top first.
 	 * @return List<Int> The red, green, blue, and alpha components.
 	 */
 	private fun RasterImage.at(column: Int, row: Int): List<Int> {

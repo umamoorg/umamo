@@ -55,11 +55,11 @@ internal object StructureTestRig {
 	/**
 	 * A drawable over [canvas] with base [local] (the same array when [local] is omitted).
 	 *
-	 * @param String id The id.
+	 * @param String      id     The id.
 	 * @param DeformerId? parent The parent deformer.
-	 * @param FloatArray canvas The canvas mesh.
-	 * @param FloatArray local The base.
-	 * @param Float sweep The delta its keyform at P = 1 moves every coordinate by; 0 for an unkeyed drawable.
+	 * @param FloatArray  canvas The canvas mesh.
+	 * @param FloatArray  local  The base.
+	 * @param Float       sweep  The delta its keyform at P = 1 moves every coordinate by; 0 for an unkeyed drawable.
 	 * @return Drawable The drawable.
 	 */
 	private fun drawable(id: String, parent: DeformerId?, canvas: FloatArray, local: FloatArray = canvas, sweep: Float = 0f): Drawable =
@@ -81,9 +81,9 @@ internal object StructureTestRig {
 	/**
 	 * A one-cell warp over [corners] with one keyform.
 	 *
-	 * @param DeformerId id The id.
-	 * @param DeformerId? parent The parent deformer.
-	 * @param FloatArray corners The four corners, row-major, u across, in the parent's space.
+	 * @param DeformerId  id      The id.
+	 * @param DeformerId? parent  The parent deformer.
+	 * @param FloatArray  corners The four corners, row-major, u across, in the parent's space.
 	 * @return Deformer.Warp The warp.
 	 */
 	private fun warp(id: DeformerId, parent: DeformerId?, corners: FloatArray): Deformer.Warp =
@@ -145,8 +145,8 @@ internal object StructureTestRig {
 	 * Where everything the rig holds is drawn in [model] at [pose]: each drawable's points, each bone's head and
 	 * tail, and each warp's lattice, by name.  What [model] no longer holds, or does not draw there, is left out.
 	 *
-	 * @param PuppetModel model The model.
-	 * @param Map<ParameterId, Float> pose The pose.
+	 * @param PuppetModel             model The model.
+	 * @param Map<ParameterId, Float> pose  The pose.
 	 * @return Map<String, FloatArray> The world points by item name.
 	 */
 	fun placesAt(model: PuppetModel, pose: Map<ParameterId, Float> = emptyMap()): Map<String, FloatArray> {
@@ -172,10 +172,10 @@ internal object StructureTestRig {
 	/**
 	 * Asserts every item of [names] is drawn in [after] where [before] drew it, at rest, within a hundredth of a pixel.
 	 *
-	 * @param PuppetModel before The model before the edit.
-	 * @param PuppetModel after The model after it.
-	 * @param List<String> names The items that must not have moved.
-	 * @param Map<ParameterId, Float> pose The pose to measure at.
+	 * @param PuppetModel             before The model before the edit.
+	 * @param PuppetModel             after  The model after it.
+	 * @param List<String>            names  The items that must not have moved.
+	 * @param Map<ParameterId, Float> pose   The pose to measure at.
 	 */
 	fun assertStayed(before: PuppetModel, after: PuppetModel, names: List<String>, pose: Map<ParameterId, Float> = emptyMap()) {
 		val was = placesAt(before, pose)

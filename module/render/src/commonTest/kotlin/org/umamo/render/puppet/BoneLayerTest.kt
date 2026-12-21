@@ -31,8 +31,8 @@ class BoneLayerTest {
 	/**
 	 * The rig's deformers at [pose], from the same pose inputs the renderer keeps.
 	 *
-	 * @param PuppetModel model The rig.
-	 * @param Map<ParameterId, Float> pose The pose.
+	 * @param PuppetModel                     model    The rig.
+	 * @param Map<ParameterId, Float>         pose     The pose.
 	 * @param Map<DeformerId, DeformerPoints> previous The previous pose's deformers.
 	 * @return Map<DeformerId, DeformerPoints> The deformers.
 	 */

@@ -52,9 +52,9 @@ class LatticeCaptureTest {
 	 * A session posed at [pose] over the cage and the second warp, targeting [targeted] for keying, with [forms] held
 	 * pending.
 	 *
-	 * @param Map<ParameterId, Float> pose The pose.
-	 * @param Map<DeformerId, WarpLatticeForm> forms The pending lattices.
-	 * @param Set<ParameterId> targeted The parameters targeted for keying.
+	 * @param Map<ParameterId, Float>          pose     The pose.
+	 * @param Map<DeformerId, WarpLatticeForm> forms    The pending lattices.
+	 * @param Set<ParameterId>                 targeted The parameters targeted for keying.
 	 * @return EditorSession The session.
 	 */
 	private fun session(
@@ -75,9 +75,9 @@ class LatticeCaptureTest {
 	/**
 	 * The keys [warpId]'s grid holds on [parameterId].
 	 *
-	 * @param EditorSession session The session.
-	 * @param DeformerId warpId The warp.
-	 * @param ParameterId parameterId The parameter.
+	 * @param EditorSession session     The session.
+	 * @param DeformerId    warpId      The warp.
+	 * @param ParameterId   parameterId The parameter.
 	 * @return List<Float> The keys.
 	 */
 	private fun keysOf(

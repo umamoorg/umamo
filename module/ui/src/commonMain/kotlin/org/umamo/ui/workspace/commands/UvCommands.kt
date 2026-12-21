@@ -30,9 +30,9 @@ import org.umamo.ui.workspace.SpaceScope
  * Every command here is scoped to the UV editor: each one is collected by that editor's overlay or
  * space alone, so fired anywhere else it matches no collector and does nothing.
  *
- * @param EditorSession? editorSession The open document's session, or null (every command then no-ops).
- * @param CommandRouting routing Resolves which area the pointer means at dispatch time.
- * @param SessionAvailability availability The shared document-scoped availability tiers.
+ * @param EditorSession?      editorSession The open document's session, or null (every command then no-ops).
+ * @param CommandRouting      routing       Resolves which area the pointer means at dispatch time.
+ * @param SessionAvailability availability  The shared document-scoped availability tiers.
  * @return List<Command> The commands to register.
  */
 internal fun uvCommands(

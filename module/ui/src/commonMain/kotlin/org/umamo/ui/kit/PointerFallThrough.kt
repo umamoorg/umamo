@@ -74,9 +74,9 @@ private class SharesPointerWithSiblingsNode :
 	/**
 	 * Ignores the event: this node only steers the hit test.
 	 *
-	 * @param PointerEvent pointerEvent The event.
-	 * @param PointerEventPass pass The dispatch pass.
-	 * @param IntSize bounds The element's size.
+	 * @param PointerEvent     pointerEvent The event.
+	 * @param PointerEventPass pass         The dispatch pass.
+	 * @param IntSize          bounds       The element's size.
 	 */
 	override fun onPointerEvent(pointerEvent: PointerEvent, pass: PointerEventPass, bounds: IntSize) {}
 
@@ -102,9 +102,9 @@ private class SharesPointerWithSiblingsNode :
  * container laid over the surface needs that container to hand it on too while passing through, with
  * [sharesPointerWithSiblings].
  *
- * @param Boolean passPointerThrough Whether the surface beneath gets the pointer, true while a gesture owns it.
- * @param Modifier modifier Layout modifier for the chrome's box (its alignment, margin, and clip).
- * @param Function content The chrome.
+ * @param Boolean  passPointerThrough Whether the surface beneath gets the pointer, true while a gesture owns it.
+ * @param Modifier modifier           Layout modifier for the chrome's box (its alignment, margin, and clip).
+ * @param Function content            The chrome.
  */
 @Composable
 fun PointerShield(passPointerThrough: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {

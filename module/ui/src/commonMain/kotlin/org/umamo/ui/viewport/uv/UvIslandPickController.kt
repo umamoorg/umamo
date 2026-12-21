@@ -73,11 +73,11 @@ internal fun pageAlphaSampler(page: DecodedImage?): (DrawableId, Float, Float) -
  * why this fallback is here and not in the 2D viewport's raster pick.
  *
  * @property Map<DrawableId, FloatArray> displayPositionsById Interleaved display-space (x, y) vertices per island.
- * @property Map<DrawableId, IntArray> indicesById Triangle index triples per island.
- * @property Map<DrawableId, FloatArray> meshUvsById The shown surface's uvs per island (the alpha-sample space).
- * @property Map<DrawableId, Float> frontRankById The static rest-pose front rank (higher = more front).
- * @property Function sampleAlpha (id, u, v) -> texel alpha over the shown surface.
- * @property Function atlasSizeOf (id) -> the shown image's (width, height), or null for the untextured fallback
+ * @property Map<DrawableId, IntArray>   indicesById          Triangle index triples per island.
+ * @property Map<DrawableId, FloatArray> meshUvsById          The shown surface's uvs per island (the alpha-sample space).
+ * @property Map<DrawableId, Float>      frontRankById        The static rest-pose front rank (higher = more front).
+ * @property Function                    sampleAlpha          (id, u, v) -> texel alpha over the shown surface.
+ * @property Function                    atlasSizeOf          (id) -> the shown image's (width, height), or null for the untextured fallback
  *   (full centrality instead of ray-marching a fake 1x1 page).
  */
 internal class UvIslandPickController(
@@ -133,10 +133,10 @@ internal class UvIslandPickController(
  * islands' display-space gizmo geometry, their uvs in that surface's own frame, the model's rest
  * front rank, and the surface's decoded pixels.
  *
- * @param List<GizmoMeshGeometry> geometries The islands' display-space gizmo geometry.
- * @param Map<DrawableId, Float> frontRank The model's rest-pose front rank (restFrontRank).
- * @param Map<DrawableId, FloatArray> uvsById Each island's uvs in the shown surface's frame (the alpha-sample space).
- * @param DecodedImage? image The shown surface's decoded pixels, or null for the untextured fallback.
+ * @param List<GizmoMeshGeometry>     geometries The islands' display-space gizmo geometry.
+ * @param Map<DrawableId, Float>      frontRank  The model's rest-pose front rank (restFrontRank).
+ * @param Map<DrawableId, FloatArray> uvsById    Each island's uvs in the shown surface's frame (the alpha-sample space).
+ * @param DecodedImage?               image      The shown surface's decoded pixels, or null for the untextured fallback.
  * @return UvIslandPickController The picker.
  */
 internal fun uvIslandPick(
@@ -161,10 +161,10 @@ internal fun uvIslandPick(
  * the caller's active-target choice (the last enclosed island) is deterministic.
  *
  * @param List<GizmoMeshGeometry> geometries The islands' display-space gizmo geometry.
- * @param Offset cornerA One box corner in area-local pixels.
- * @param Offset cornerB The opposite box corner in area-local pixels.
- * @param ViewportCamera camera The area camera.
- * @param IntSize size The area size in pixels.
+ * @param Offset                  cornerA    One box corner in area-local pixels.
+ * @param Offset                  cornerB    The opposite box corner in area-local pixels.
+ * @param ViewportCamera          camera     The area camera.
+ * @param IntSize                 size       The area size in pixels.
  * @return List<DrawableId> The enclosed islands, in geometries order.
  */
 internal fun uvIslandsInBox(

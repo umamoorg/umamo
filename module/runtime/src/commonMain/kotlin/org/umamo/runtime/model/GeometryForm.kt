@@ -33,8 +33,8 @@ class MeshDeltaForm(val positionDeltas: FloatArray)
  * the lattice in 3D carry the third axis from one operation to the next.  UMA stores it; CMO3 and MOC3 cannot, so
  * their exports report a lattice that carries depth as flattened.
  *
- * @property FloatArray controlPoints The control points, interleaved x, y, in the warp's parent space.
- * @property LatticeDepth depth How deep each control point sits; flat unless a 3D edit gave it depth.
+ * @property FloatArray   controlPoints The control points, interleaved x, y, in the warp's parent space.
+ * @property LatticeDepth depth         How deep each control point sits; flat unless a 3D edit gave it depth.
  */
 class WarpLatticeForm(
 	val controlPoints: FloatArray,
@@ -106,9 +106,9 @@ fun latticeDepthOf(values: FloatArray): LatticeDepth = if (values.all { value ->
  * Whether two lattices' depths are exactly equal over [pointCount] control points - bit-equal values, a flat lattice
  * reading as all 0 - the depth half of an exact form comparison.
  *
- * @param LatticeDepth left The first depth.
- * @param LatticeDepth right The second depth.
- * @param Int pointCount How many control points the lattices have.
+ * @param LatticeDepth left       The first depth.
+ * @param LatticeDepth right      The second depth.
+ * @param Int          pointCount How many control points the lattices have.
  * @return Boolean True when every point sits at the same depth.
  */
 fun latticeDepthsEqual(left: LatticeDepth, right: LatticeDepth, pointCount: Int): Boolean {

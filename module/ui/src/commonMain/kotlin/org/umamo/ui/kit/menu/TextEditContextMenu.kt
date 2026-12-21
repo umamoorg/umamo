@@ -45,12 +45,12 @@ import org.umamo.ui.resources.text_menu_select_all
  * is for the few things that must sit on the wrapper instead - a Row weight, which only a direct child of
  * the row can carry.
  *
- * @param TextFieldValue value The field's current text and selection.
- * @param Function onValueChange Applies a clipboard action's result back to the field.
- * @param Modifier modifier Layout for the wrapping box, where the field itself cannot carry it.
- * @param Boolean readOnly Whether the field only shows its text ([org.umamo.ui.kit.field.SelectableText]): its menu then offers Copy
+ * @param TextFieldValue value         The field's current text and selection.
+ * @param Function       onValueChange Applies a clipboard action's result back to the field.
+ * @param Modifier       modifier      Layout for the wrapping box, where the field itself cannot carry it.
+ * @param Boolean        readOnly      Whether the field only shows its text ([org.umamo.ui.kit.field.SelectableText]): its menu then offers Copy
  *   and Select All, since there is nothing to cut from or paste into.
- * @param Function content The text field, given the modifier that opens the menu.
+ * @param Function       content       The text field, given the modifier that opens the menu.
  */
 @Composable
 internal fun TextEditContextMenuArea(
@@ -102,9 +102,9 @@ internal fun TextEditContextMenuArea(
  * user is reaching for does not move between right-clicks.  Read-only text gets Copy and Select All alone,
  * since Cut and Paste can never apply there.
  *
- * @param TextFieldValue value The field's current text and selection.
- * @param Function onValueChange Applies the result back to the field.
- * @param Boolean readOnly Whether the text can only be selected and copied.
+ * @param TextFieldValue value         The field's current text and selection.
+ * @param Function       onValueChange Applies the result back to the field.
+ * @param Boolean        readOnly      Whether the text can only be selected and copied.
  * @return List<MenuItem> The clipboard entries.
  */
 @Composable

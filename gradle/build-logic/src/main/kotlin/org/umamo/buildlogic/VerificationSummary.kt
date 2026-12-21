@@ -37,7 +37,7 @@ enum class TaskOutcome {
 /**
  * One task that finished in this build.
  *
- * @property String path The task's path, such as `:render:jvmTest`.
+ * @property String      path    The task's path, such as `:render:jvmTest`.
  * @property TaskOutcome outcome How it ended.
  */
 data class FinishedTask(val path: String, val outcome: TaskOutcome)
@@ -45,8 +45,8 @@ data class FinishedTask(val path: String, val outcome: TaskOutcome)
 /**
  * The results a test task left behind.
  *
- * @property Int passed The tests that ran and passed.
- * @property List<String> failedTests The tests that failed or errored, each as `Class.test`.
+ * @property Int          passed       The tests that ran and passed.
+ * @property List<String> failedTests  The tests that failed or errored, each as `Class.test`.
  * @property List<String> skippedTests The skipped tests, named the same way.
  */
 data class TestTally(val passed: Int, val failedTests: List<String>, val skippedTests: List<String>)
@@ -60,8 +60,8 @@ data class TestTally(val passed: Int, val failedTests: List<String>, val skipped
  * ordinary too, so a bare name counts only when not one of its tasks ran.  An abbreviated name is not
  * recognized, and neither is an option or its argument, which the command line carries in the same list.
  *
- * @param List<FinishedTask> finishedTasks Every task that finished.
- * @param List<String> requestedNames The task names and options given to Gradle.
+ * @param List<FinishedTask> finishedTasks  Every task that finished.
+ * @param List<String>       requestedNames The task names and options given to Gradle.
  * @return List<FinishedTask> The requested tasks that ended skipped or without sources, sorted by path.
  */
 fun requestedButNotRun(finishedTasks: List<FinishedTask>, requestedNames: List<String>): List<FinishedTask> {
@@ -140,9 +140,9 @@ private fun namedUpToLimit(names: List<String>): String = names.take(MAX_NAMED_T
  * of a run whose output was piped away.  Gradle prints its own closing lines after the summary, and a
  * build that never reached a task has no verdict at all, a dry run among them.
  *
- * @param List<FinishedTask> finishedTasks Every task that finished, in any order.
- * @param List<String> requestedNames The task names and options given to Gradle.
- * @param Map<String, TestTally> testTallies The results of each test task that finished, by task path.
+ * @param List<FinishedTask>     finishedTasks  Every task that finished, in any order.
+ * @param List<String>           requestedNames The task names and options given to Gradle.
+ * @param Map<String, TestTally> testTallies    The results of each test task that finished, by task path.
  * @return List<String> The lines to print, empty when no task finished.
  */
 fun renderVerificationSummary(finishedTasks: List<FinishedTask>, requestedNames: List<String>, testTallies: Map<String, TestTally>): List<String> {

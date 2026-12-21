@@ -38,13 +38,13 @@ class LiftedSkinOracleTest {
 	/**
 	 * One file imported both ways.
 	 *
-	 * @property String name The file's base name.
-	 * @property File moc3File The bake the runtime poses.
-	 * @property PuppetModel asStored The import with its segments and glue as stored.
-	 * @property PuppetModel lifted The import with its chains lifted.
-	 * @property List<LiftedChain> chains The record of each lifted chain.
-	 * @property List<RefusedChain> refused The chains that did not lift.
-	 * @property Set<ParameterId> bakedParameters The parameters the bake holds, which are the ones a pose may name.
+	 * @property String             name            The file's base name.
+	 * @property File               moc3File        The bake the runtime poses.
+	 * @property PuppetModel        asStored        The import with its segments and glue as stored.
+	 * @property PuppetModel        lifted          The import with its chains lifted.
+	 * @property List<LiftedChain>  chains          The record of each lifted chain.
+	 * @property List<RefusedChain> refused         The chains that did not lift.
+	 * @property Set<ParameterId>   bakedParameters The parameters the bake holds, which are the ones a pose may name.
 	 */
 	private class LiftedFile(
 		val name: String,
@@ -137,7 +137,7 @@ class LiftedSkinOracleTest {
 	/**
 	 * Prints a leg's table and holds it to its gate: nothing fell short, and the posed poses compared something.
 	 *
-	 * @param Tally tally What the leg found.
+	 * @param Tally  tally   What the leg found.
 	 * @param String subject What the leg compared, for the failure message.
 	 */
 	private fun conclude(tally: Tally, subject: String) {
@@ -155,10 +155,10 @@ class LiftedSkinOracleTest {
 	 * Compares one file's lifted import with the runtime, segment by segment and pose by pose, against the same
 	 * file imported as stored.
 	 *
-	 * @param LiftedFile file The file imported both ways.
-	 * @param File dumpModel The dump_model binary.
-	 * @param File coreLib The runtime to dlopen.
-	 * @param Tally tally Takes the file's row and whatever fell short.
+	 * @param LiftedFile file      The file imported both ways.
+	 * @param File       dumpModel The dump_model binary.
+	 * @param File       coreLib   The runtime to dlopen.
+	 * @param Tally      tally     Takes the file's row and whatever fell short.
 	 */
 	private fun compare(file: LiftedFile, dumpModel: File, coreLib: File, tally: Tally) {
 		val name = file.name

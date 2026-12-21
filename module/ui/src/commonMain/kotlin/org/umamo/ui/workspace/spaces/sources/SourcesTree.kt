@@ -175,19 +175,19 @@ internal data class LayerSuggestion(
  * annotation is that promise made to Compose, which then compares a node by value, so a row handed a node
  * equal to the one it has skips.  It is the one Compose name this file knows.
  *
- * @property String           id         A stable, unique key for expand state and drop hit-testing.
- * @property String           label      The display text (a document name, never localized chrome, except the unbound group's).
- * @property SourcesDetail    detail     The secondary text.
- * @property SourcesNodeKind  kind       What the row stands for.
- * @property SourcesStatus    status     The status chip.
- * @property List             children   The child rows, in display order.
- * @property LayerSuggestion? suggestion The proposed relink on a row that needs review, or null.
- * @property List<DrawableId> drawableIds The drawables the row stands over, in document order: on a tile
+ * @property String            id          A stable, unique key for expand state and drop hit-testing.
+ * @property String            label       The display text (a document name, never localized chrome, except the unbound group's).
+ * @property SourcesDetail     detail      The secondary text.
+ * @property SourcesNodeKind   kind        What the row stands for.
+ * @property SourcesStatus     status      The status chip.
+ * @property List              children    The child rows, in display order.
+ * @property LayerSuggestion?  suggestion  The proposed relink on a row that needs review, or null.
+ * @property List<DrawableId>  drawableIds The drawables the row stands over, in document order: on a tile
  *   row every drawable sampling the tile, on a layer row every drawable over every tile bound to the layer;
  *   empty on every other row.  What a click selects, whatever a search leaves listed under the row.
- * @property SourceLayerRef?  binding    On a tile row, the layer the tile is bound to, as the tile carries
+ * @property SourceLayerRef?   binding     On a tile row, the layer the tile is bound to, as the tile carries
  *   it; null for a tile bound to none, and on every other row.
- * @property List<AtlasTileId> tileIds   On a layer row, every tile bound to the layer, by file and key;
+ * @property List<AtlasTileId> tileIds     On a layer row, every tile bound to the layer, by file and key;
  *   empty on every other row.  What a review moves and a hover previews, whatever a search leaves listed.
  */
 @Immutable
@@ -246,12 +246,12 @@ internal fun sourcesLayerRowId(sourceId: ArtSourceId, layerKey: String): String 
  * layers, the tiles bound to each, and the drawables over each tile, then the unbound group for every tile
  * no file row lists.  A binding its file no longer resolves stays listed as needing review.
  *
- * @param PuppetModel puppet            The rig to walk.
- * @param Function    presenceOf        Whether each file is still on disk.
- * @param String      unboundGroupLabel The localized label of the unbound-art group.
+ * @param PuppetModel puppet                      The rig to walk.
+ * @param Function    presenceOf                  Whether each file is still on disk.
+ * @param String      unboundGroupLabel           The localized label of the unbound-art group.
  * @param Boolean     layerPositionsFromWorldAxes Whether layer rows read their position from the world axes
  *   ([SourcesDetail.LayerOnAxes]) instead of the file's own top-left corner ([SourcesDetail.Layer]).
- * @param Function    suggestionsFor    The proposals for a lost binding by file and key, best first
+ * @param Function    suggestionsFor              The proposals for a lost binding by file and key, best first
  *   (the pixel-scored one an operation published, then the one the inventory alone ranks); the row
  *   takes the first that still holds, so a stale published proposal never hides a live one behind it.
  * @return List<SourcesNode> The top-level rows.
@@ -315,14 +315,14 @@ internal fun buildSourcesTree(
 	/**
 	 * Builds the tree node for a source layer, its status read from the tiles bound to it.
 	 *
-	 * @param ArtSource source The artwork file the layer is in.
-	 * @param String key The layer's key.
-	 * @param String label The row's label.
-	 * @param SourcesDetail detail The row's detail.
-	 * @param Boolean listed Whether the file's inventory lists the layer.
-	 * @param Boolean emptied Whether the layer was read with no pixels.
-	 * @param Boolean replaced Whether the layer is gone because the artwork file was replaced.
-	 * @param Boolean ignored Whether the rigger marked the layer ignored.
+	 * @param ArtSource     source   The artwork file the layer is in.
+	 * @param String        key      The layer's key.
+	 * @param String        label    The row's label.
+	 * @param SourcesDetail detail   The row's detail.
+	 * @param Boolean       listed   Whether the file's inventory lists the layer.
+	 * @param Boolean       emptied  Whether the layer was read with no pixels.
+	 * @param Boolean       replaced Whether the layer is gone because the artwork file was replaced.
+	 * @param Boolean       ignored  Whether the rigger marked the layer ignored.
 	 * @return SourcesNode The layer's node.
 	 */
 	fun layerNode(
@@ -503,8 +503,8 @@ internal fun filterSourcesTree(nodes: List<SourcesNode>, query: String, filters:
 	/**
 	 * Prunes a node to what the filters and the search text keep.
 	 *
-	 * @param SourcesNode node The node to prune.
-	 * @param Boolean satisfiedAbove Whether an ancestor already satisfied the filters.
+	 * @param SourcesNode node           The node to prune.
+	 * @param Boolean     satisfiedAbove Whether an ancestor already satisfied the filters.
 	 * @return SourcesNode? The node with its surviving children, or null when nothing under it is kept.
 	 */
 	fun prune(node: SourcesNode, satisfiedAbove: Boolean): SourcesNode? {

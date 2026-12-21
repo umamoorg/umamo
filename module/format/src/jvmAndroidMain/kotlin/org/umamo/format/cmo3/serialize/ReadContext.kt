@@ -19,8 +19,8 @@ internal class ReadContext(
 	/**
 	 * The recorded child sequence of an owner at one class level, created on first use.
 	 *
-	 * @param Any owner The object the record is kept for.
-	 * @param String tag The class level of the owner, by tag.
+	 * @param Any    owner The object the record is kept for.
+	 * @param String tag   The class level of the owner, by tag.
 	 */
 	private fun slots(owner: Any, tag: String) =
 		childOrder.getOrPut(owner) { HashMap() }.getOrPut(tag) { ArrayList() }
@@ -28,8 +28,8 @@ internal class ReadContext(
 	/**
 	 * Records, in document order, a recognized child field of [owner] at the [tag] level.
 	 *
-	 * @param Any owner The object the record is kept for.
-	 * @param String tag The class level of the owner, by tag.
+	 * @param Any    owner        The object the record is kept for.
+	 * @param String tag          The class level of the owner, by tag.
 	 * @param String propertyName The field the child was read into.
 	 */
 	fun recordKnownChild(owner: Any, tag: String, propertyName: String) =
@@ -38,8 +38,8 @@ internal class ReadContext(
 	/**
 	 * Records, in document order, a child of [owner] the [tag] serializer did not recognise.
 	 *
-	 * @param Any owner The object the record is kept for.
-	 * @param String tag The class level of the owner, by tag.
+	 * @param Any     owner   The object the record is kept for.
+	 * @param String  tag     The class level of the owner, by tag.
 	 * @param Element element The unrecognized child, which is kept as a copy.
 	 */
 	fun recordVerbatimChild(owner: Any, tag: String, element: Element) =
@@ -48,16 +48,16 @@ internal class ReadContext(
 	/**
 	 * Records, in document order, the position of the `<super>` element of [owner] at the [tag] level.
 	 *
-	 * @param Any owner The object the record is kept for.
-	 * @param String tag The class level of the owner, by tag.
+	 * @param Any    owner The object the record is kept for.
+	 * @param String tag   The class level of the owner, by tag.
 	 */
 	fun recordSuperChild(owner: Any, tag: String) = slots(owner, tag).add(ChildSlot.Super)
 
 	/**
 	 * Records that attribute [attrName] of [owner] (at the [tag] level) was present in the source.
 	 *
-	 * @param Any owner The object the record is kept for.
-	 * @param String tag The class level of the owner, by tag.
+	 * @param Any    owner    The object the record is kept for.
+	 * @param String tag      The class level of the owner, by tag.
 	 * @param String attrName The attribute's name.
 	 */
 	fun recordPresentAttr(owner: Any, tag: String, attrName: String) {

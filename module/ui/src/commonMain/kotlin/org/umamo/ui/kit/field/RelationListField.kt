@@ -67,27 +67,27 @@ private val RELATION_GRIP_HEIGHT = 10.dp
  * not reorderable.
  *
  * @param T The bound entity type.
- * @param List entries The currently bound entities, in display order.
- * @param List candidates The entities the add field offers (the caller excludes those already bound).
- * @param Function label The display name of an entity (also what the add field's search matches).
- * @param Function keyOf The entity's STABLE identity, used to key its row.  Not the label: a display name
+ * @param List      entries           The currently bound entities, in display order.
+ * @param List      candidates        The entities the add field offers (the caller excludes those already bound).
+ * @param Function  label             The display name of an entity (also what the add field's search matches).
+ * @param Function  keyOf             The entity's STABLE identity, used to key its row.  Not the label: a display name
  *   comes from the source art and is not unique (a PSD routinely holds several "Layer 1"), so keying on it
  *   would let two rows share one key and reuse each other's per-row state.
- * @param Function icon The type glyph of an entity.
- * @param Function onAdd Binds an entity.
- * @param Function onRemove Unbinds an entity.
- * @param Modifier modifier The layout modifier.
- * @param Function? onPick Arms an eyedropper pick, or null to omit the eyedropper.
- * @param Boolean picking Whether a pick armed by THIS field is in flight.
- * @param String addPlaceholder The muted text shown in the empty add field.
- * @param String emptyLabel The muted text shown when nothing is bound.
- * @param String removeDescription The accessible label of a row's remove button.
- * @param String pickDescription The accessible label of the add field's eyedropper.
- * @param Dp? height The list's height when the caller holds it, or null for the list to hold its own.  The list
+ * @param Function  icon              The type glyph of an entity.
+ * @param Function  onAdd             Binds an entity.
+ * @param Function  onRemove          Unbinds an entity.
+ * @param Modifier  modifier          The layout modifier.
+ * @param Function? onPick            Arms an eyedropper pick, or null to omit the eyedropper.
+ * @param Boolean   picking           Whether a pick armed by THIS field is in flight.
+ * @param String    addPlaceholder    The muted text shown in the empty add field.
+ * @param String    emptyLabel        The muted text shown when nothing is bound.
+ * @param String    removeDescription The accessible label of a row's remove button.
+ * @param String    pickDescription   The accessible label of the add field's eyedropper.
+ * @param Dp?       height            The list's height when the caller holds it, or null for the list to hold its own.  The list
  *   leaves the composition whenever its row does (a tab change, a folded section, another selection), so only a
  *   caller-held height survives that.
- * @param Function? onHeightChange Receives each dragged height, for a caller that holds it.
- * @param Function? entryMenu A bound row's context menu, as the builder to call when it opens, or null for rows with
+ * @param Function? onHeightChange    Receives each dragged height, for a caller that holds it.
+ * @param Function? entryMenu         A bound row's context menu, as the builder to call when it opens, or null for rows with
  *   none.
  */
 @Composable
@@ -202,10 +202,10 @@ fun <T> RelationListField(
 /**
  * One bound row inside a [RelationListField]: the entity's type glyph and name, with a trailing remove.
  *
- * @param String label The entity's display name.
- * @param UmamoIcon icon The entity's type glyph.
- * @param String removeDescription The accessible label of the remove button.
- * @param Function onRemove Unbinds this entity.
+ * @param String    label             The entity's display name.
+ * @param UmamoIcon icon              The entity's type glyph.
+ * @param String    removeDescription The accessible label of the remove button.
+ * @param Function  onRemove          Unbinds this entity.
  */
 @Composable
 private fun RelationBoundRow(label: String, icon: UmamoIcon, removeDescription: String, onRemove: () -> Unit) {

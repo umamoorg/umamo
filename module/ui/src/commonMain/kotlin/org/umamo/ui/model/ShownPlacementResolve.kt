@@ -31,7 +31,7 @@ import org.umamo.ui.transform.elementEditStageOf
  * (EditorMode.shownPose), whichever of the two it came from.
  *
  * @param EditorSession? session The open document's session, or null with none.
- * @param PuppetModel puppet The model, whose parameters supply the rest pose.
+ * @param PuppetModel    puppet  The model, whose parameters supply the rest pose.
  * @return Pose The shown pose; the rest pose with no session.
  */
 @Composable
@@ -69,7 +69,7 @@ private fun rememberHeldForms(session: EditorSession?): DeformerFormOverrides {
  * warp, or a bone as the viewport does.  Remembered, so the instance changes only when one of the four does.
  *
  * @param EditorSession? session The open document's session, or null with none.
- * @param PuppetModel puppet The model, whose parameters supply the rest pose.
+ * @param PuppetModel    puppet  The model, whose parameters supply the rest pose.
  * @return ShownPlacement The placement.
  */
 @Composable
@@ -89,7 +89,7 @@ internal fun rememberShownPlacement(session: EditorSession?, puppet: PuppetModel
  * from.  The gesture's points reach the panel through the live mesh preview instead.
  *
  * @param EditorSession session The open document's session.
- * @param PuppetModel puppet The model, whose parameters supply the rest pose.
+ * @param PuppetModel   puppet  The model, whose parameters supply the rest pose.
  * @return ElementEditStage The stage.
  */
 @Composable

@@ -519,7 +519,7 @@ class TileMeshMask private constructor(
 			 * Sets a cell's bit in the mask; a cell outside the mask is ignored.
 			 *
 			 * @param Int column The cell's column.
-			 * @param Int row The cell's row.
+			 * @param Int row    The cell's row.
 			 */
 			fun mark(column: Int, row: Int) {
 				if (column < 0 || row < 0 || column >= width || row >= height) {
@@ -613,7 +613,7 @@ class TileMeshMask private constructor(
  * The triangles of every drawable bound to [tileId], in the tile's own pixel frame - the same
  * uv-to-art conversion [meshReserveByTile] measures with.
  *
- * @param PuppetModel model The model.
+ * @param PuppetModel model  The model.
  * @param AtlasTileId tileId The tile.
  * @return List<FloatArray> The triangles, six floats each; empty when nothing measurable is bound.
  */
@@ -657,11 +657,11 @@ fun drawableMeshTrianglesOf(model: PuppetModel, drawableId: DrawableId): List<Fl
 /**
  * Appends a mesh's triangles in its tile's art pixels; a triangle naming a vertex past the UVs is skipped.
  *
- * @param DrawableMesh          mesh        The mesh.
- * @param FloatArray            storedToArt Maps its stored UVs to the art frame.
- * @param Int                   tileWidth   The tile's width in pixels.
- * @param Int                   tileHeight  The tile's height in pixels.
- * @param MutableList<FloatArray> triangles The list to append to, six floats per triangle.
+ * @param DrawableMesh            mesh        The mesh.
+ * @param FloatArray              storedToArt Maps its stored UVs to the art frame.
+ * @param Int                     tileWidth   The tile's width in pixels.
+ * @param Int                     tileHeight  The tile's height in pixels.
+ * @param MutableList<FloatArray> triangles   The list to append to, six floats per triangle.
  */
 private fun addArtTriangles(mesh: DrawableMesh, storedToArt: FloatArray, tileWidth: Int, tileHeight: Int, triangles: MutableList<FloatArray>) {
 	if (mesh.uvs.size < 2 || mesh.indices.size < 3) {
@@ -698,7 +698,7 @@ private fun addArtTriangles(mesh: DrawableMesh, storedToArt: FloatArray, tileWid
 /**
  * The coverage mask of every mesh bound to [tileId], or null when the tile has no measurable mesh.
  *
- * @param PuppetModel model The model.
+ * @param PuppetModel model  The model.
  * @param AtlasTileId tileId The tile.
  * @return TileMeshMask? The mask.
  */

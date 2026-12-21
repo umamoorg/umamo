@@ -15,7 +15,7 @@ class TiffCcittDecodeTest {
 	/**
 	 * Decodes an embedded fixture and asserts its pixels match the expected ASCII art.
 	 *
-	 * @param String tiffBase64        Base64 of the `.tif` bytes.
+	 * @param String       tiffBase64   Base64 of the `.tif` bytes.
 	 * @param List<String> expectedRows The expected image, one string per row, '#' black and '.' white.
 	 */
 	private fun assertDecodes(tiffBase64: String, expectedRows: List<String>) {

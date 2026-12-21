@@ -31,7 +31,7 @@ class OutlinerRowDragTest {
 	 * The points a drag moves through on its way to [target]: one a few pixels off the press, so the drag
 	 * has moved before it arrives, then the target itself.
 	 *
-	 * @param Offset from Where the drag was pressed.
+	 * @param Offset from   Where the drag was pressed.
 	 * @param Offset target Where it is going.
 	 * @return List<Offset> The points to move through.
 	 */

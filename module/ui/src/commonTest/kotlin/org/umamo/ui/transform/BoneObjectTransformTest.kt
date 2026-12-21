@@ -60,11 +60,11 @@ class BoneObjectTransformTest {
 	/**
 	 * A bone keyed on the angle parameter, one pivot per key.
 	 *
-	 * @param DeformerId id The bone.
-	 * @param DeformerId? parent Its parent.
-	 * @param FloatArray keys Its keys.
+	 * @param DeformerId              id     The bone.
+	 * @param DeformerId?             parent Its parent.
+	 * @param FloatArray              keys   Its keys.
 	 * @param List<RotationPivotForm> pivots Its pivot at each key.
-	 * @param Float length Its length.
+	 * @param Float                   length Its length.
 	 * @return Deformer.Rotation The bone.
 	 */
 	private fun bone(id: DeformerId, parent: DeformerId?, keys: FloatArray, pivots: List<RotationPivotForm>, length: Float): Deformer.Rotation =
@@ -123,10 +123,10 @@ class BoneObjectTransformTest {
 	/**
 	 * A bone's head and tail in world space at a pose.
 	 *
-	 * @param PuppetModel model The model.
-	 * @param DeformerId boneId The bone.
-	 * @param Map<ParameterId, Float> pose The pose.
-	 * @param DeformerFormOverrides formOverrides Forms standing in for grid blends.
+	 * @param PuppetModel             model         The model.
+	 * @param DeformerId              boneId        The bone.
+	 * @param Map<ParameterId, Float> pose          The pose.
+	 * @param DeformerFormOverrides   formOverrides Forms standing in for grid blends.
 	 * @return FloatArray The head's x and z, then the tail's.
 	 */
 	private fun drawn(
@@ -143,11 +143,11 @@ class BoneObjectTransformTest {
 	/**
 	 * The move of bone [boneId] by [affine], captured at the default pose as an Object-mode gesture captures it.
 	 *
-	 * @param PuppetModel model The model.
-	 * @param DeformerId boneId The bone.
-	 * @param FloatArray affine The world affine that places its head.
-	 * @param Float turnDegrees How far it turns, counter-clockwise as the viewport shows it.
-	 * @param Float scaleFactor What its scale is multiplied by.
+	 * @param PuppetModel model       The model.
+	 * @param DeformerId  boneId      The bone.
+	 * @param FloatArray  affine      The world affine that places its head.
+	 * @param Float       turnDegrees How far it turns, counter-clockwise as the viewport shows it.
+	 * @param Float       scaleFactor What its scale is multiplied by.
 	 * @return BoneMove The move.
 	 */
 	private fun moveOf(model: PuppetModel, boneId: DeformerId, affine: FloatArray, turnDegrees: Float = 0f, scaleFactor: Float = 1f): BoneMove =
@@ -156,10 +156,10 @@ class BoneObjectTransformTest {
 	/**
 	 * A world affine that turns by [degrees], counter-clockwise with z up, and scales by [factor] about a pivot.
 	 *
-	 * @param Float pivotX The pivot's world x.
-	 * @param Float pivotZ The pivot's world z.
+	 * @param Float pivotX  The pivot's world x.
+	 * @param Float pivotZ  The pivot's world z.
 	 * @param Float degrees The turn.
-	 * @param Float factor The scale.
+	 * @param Float factor  The scale.
 	 * @return FloatArray The affine.
 	 */
 	private fun turnAndGrowAbout(pivotX: Float, pivotZ: Float, degrees: Float, factor: Float): FloatArray {
@@ -173,7 +173,7 @@ class BoneObjectTransformTest {
 	/**
 	 * [world] moved by [affine].
 	 *
-	 * @param FloatArray world Interleaved x, z points.
+	 * @param FloatArray world  Interleaved x, z points.
 	 * @param FloatArray affine The 2x3 affine.
 	 * @return FloatArray The moved points.
 	 */
@@ -188,9 +188,9 @@ class BoneObjectTransformTest {
 	/**
 	 * Asserts [after] draws each of [boneIds] at [affine] of where [before] draws it, at every pose of the sweep.
 	 *
-	 * @param PuppetModel before The model before the move.
-	 * @param PuppetModel after The model after it.
-	 * @param FloatArray affine The world affine.
+	 * @param PuppetModel      before  The model before the move.
+	 * @param PuppetModel      after   The model after it.
+	 * @param FloatArray       affine  The world affine.
 	 * @param List<DeformerId> boneIds The moved bone and the bones on it.
 	 */
 	private fun assertDrawnAtTheAffine(before: PuppetModel, after: PuppetModel, affine: FloatArray, boneIds: List<DeformerId>) {

@@ -29,8 +29,8 @@ private val SEPARATOR_GRAB_WIDTH: Dp = 5.dp
  * there are no rows - below the last track, and in a section that is empty.  Callers stack this under
  * their scroll container.
  *
- * @param Dp labelColumnWidth The label column's current width, so the split lines up with the rows.
- * @param Modifier modifier The layout modifier.
+ * @param Dp       labelColumnWidth The label column's current width, so the split lines up with the rows.
+ * @param Modifier modifier         The layout modifier.
  */
 @Composable
 fun TrackSheetBackdrop(labelColumnWidth: Dp, modifier: Modifier = Modifier) {
@@ -53,10 +53,10 @@ fun TrackSheetBackdrop(labelColumnWidth: Dp, modifier: Modifier = Modifier) {
  * The rows still draw their own hairline at the same x, so the line is continuous where the overlay is
  * merely transparent.
  *
- * @param Dp labelColumnWidth The current width, which the drag is applied to.
+ * @param Dp       labelColumnWidth         The current width, which the drag is applied to.
  * @param Function onLabelColumnWidthChange Receives the new width, clamped to the sheet's bounds.
- * @param Modifier modifier The layout modifier.
- * @param Function onDraggingChange Reports whether a resize is in flight, so the caller can hold the cursor.
+ * @param Modifier modifier                 The layout modifier.
+ * @param Function onDraggingChange         Reports whether a resize is in flight, so the caller can hold the cursor.
  */
 @Composable
 fun TrackSheetSeparatorOverlay(

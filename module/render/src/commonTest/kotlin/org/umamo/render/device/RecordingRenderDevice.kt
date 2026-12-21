@@ -99,8 +99,8 @@ internal class RecordedStore(
  * One mesh's overlay instance buffers the recorder handed out.  The flag arrays are held by reference and
  * replaced by an in-place update, the way [RecordedMesh.restPositions] is.
  *
- * @property Int serial The creation ordinal, for a failure message.
- * @property OverlayMeshSpec spec The spec it was created from.
+ * @property Int             serial The creation ordinal, for a failure message.
+ * @property OverlayMeshSpec spec   The spec it was created from.
  */
 internal class RecordedOverlayBuffers(
 	val serial: Int,
@@ -340,23 +340,23 @@ internal class RecordedQuadDraw(
  * One mesh-overlay draw with the values its uniform struct held at call time, copied out as a backend
  * marshals them.
  *
- * @property RenderPipelineSpec pipeline The pipeline bound.
- * @property PipelinePurpose purpose Which overlay domain drew.
- * @property RecordedOverlayBuffers buffers The mesh's overlay buffers.
- * @property RecordedStore store The store the positions came from.
- * @property Int baseOffset The mesh's first vertex in the store.
- * @property Float viewportWidth The pass viewport width the sizes expand in.
- * @property Float viewportHeight The pass viewport height.
- * @property Float sizePx The half-width or radius in framebuffer pixels.
- * @property Boolean fillIdle Whether idle faces fill.
- * @property Boolean activeDraw Whether this drew the one active primitive.
- * @property List<Int> activeIndices The active primitive's local indices.
- * @property List<Float> idleColor The idle color, straight RGBA.
- * @property List<Float> selectedColor The selected color.
- * @property List<Float> activeColor The active color.
- * @property Int cullOrder The edge draw's own draw order it culls by, or -1 for no culling.
- * @property RecordedTexture? orderTexture The draw-order texture a culling edge draw reads, or null.
- * @property Float backAlpha What a back-facing primitive's alpha is multiplied by.
+ * @property RenderPipelineSpec     pipeline       The pipeline bound.
+ * @property PipelinePurpose        purpose        Which overlay domain drew.
+ * @property RecordedOverlayBuffers buffers        The mesh's overlay buffers.
+ * @property RecordedStore          store          The store the positions came from.
+ * @property Int                    baseOffset     The mesh's first vertex in the store.
+ * @property Float                  viewportWidth  The pass viewport width the sizes expand in.
+ * @property Float                  viewportHeight The pass viewport height.
+ * @property Float                  sizePx         The half-width or radius in framebuffer pixels.
+ * @property Boolean                fillIdle       Whether idle faces fill.
+ * @property Boolean                activeDraw     Whether this drew the one active primitive.
+ * @property List<Int>              activeIndices  The active primitive's local indices.
+ * @property List<Float>            idleColor      The idle color, straight RGBA.
+ * @property List<Float>            selectedColor  The selected color.
+ * @property List<Float>            activeColor    The active color.
+ * @property Int                    cullOrder      The edge draw's own draw order it culls by, or -1 for no culling.
+ * @property RecordedTexture?       orderTexture   The draw-order texture a culling edge draw reads, or null.
+ * @property Float                  backAlpha      What a back-facing primitive's alpha is multiplied by.
  */
 internal class RecordedOverlayDraw(
 	override val pipeline: RenderPipelineSpec,
@@ -394,9 +394,9 @@ internal class StoreDestroyed(
 /**
  * Positions were written into a deformed-position store directly (a UV scene's overlay, or a skinned mesh).
  *
- * @property RecordedStore store The store written.
- * @property Int vertexOffset The first vertex written.
- * @property FloatArray positions The positions, by reference.
+ * @property RecordedStore store        The store written.
+ * @property Int           vertexOffset The first vertex written.
+ * @property FloatArray    positions    The positions, by reference.
  */
 internal class StorePositionsUpdated(
 	val store: RecordedStore,
@@ -904,8 +904,8 @@ internal class RecordingRenderDevice(private val maxTextureEdge: Int = RECORDED_
 	/**
 	 * The recorded store behind a handle, failing when it was freed.
 	 *
-	 * @param DeformedPositionStore store The handle.
-	 * @param String operation What the renderer was doing, for the failure message.
+	 * @param DeformedPositionStore store     The handle.
+	 * @param String                operation What the renderer was doing, for the failure message.
 	 * @return RecordedStore The live store.
 	 */
 	private fun liveStore(store: DeformedPositionStore, operation: String): RecordedStore {
@@ -918,8 +918,8 @@ internal class RecordingRenderDevice(private val maxTextureEdge: Int = RECORDED_
 	/**
 	 * The recorded overlay buffers behind a handle, failing when they were freed.
 	 *
-	 * @param OverlayMeshBuffers buffers The handle.
-	 * @param String operation What the renderer was doing, for the failure message.
+	 * @param OverlayMeshBuffers buffers   The handle.
+	 * @param String             operation What the renderer was doing, for the failure message.
 	 * @return RecordedOverlayBuffers The live buffers.
 	 */
 	private fun liveOverlayBuffers(buffers: OverlayMeshBuffers, operation: String): RecordedOverlayBuffers {
@@ -1131,12 +1131,12 @@ internal class RecordingRenderDevice(private val maxTextureEdge: Int = RECORDED_
 		/**
 		 * Records one overlay draw of any domain, copying the uniform values out as a backend marshals them.
 		 *
-		 * @param PipelinePurpose purpose The domain's pipeline purpose, which the bound pipeline must match.
-		 * @param String operation The draw being issued, for the failure message.
-		 * @param OverlayMeshBuffers buffers The mesh's overlay buffers.
-		 * @param DeformedPositionStore store The overlay's store.
-		 * @param OverlayDrawUniforms uniforms The draw's inputs.
-		 * @param GpuTexture? orderTexture The draw-order texture an edge draw culls by, or null.
+		 * @param PipelinePurpose       purpose      The domain's pipeline purpose, which the bound pipeline must match.
+		 * @param String                operation    The draw being issued, for the failure message.
+		 * @param OverlayMeshBuffers    buffers      The mesh's overlay buffers.
+		 * @param DeformedPositionStore store        The overlay's store.
+		 * @param OverlayDrawUniforms   uniforms     The draw's inputs.
+		 * @param GpuTexture?           orderTexture The draw-order texture an edge draw culls by, or null.
 		 */
 		private fun recordOverlayDraw(
 			purpose: PipelinePurpose,

@@ -165,12 +165,12 @@ class MeshOverlayRenderTest {
 	/**
 	 * An Edit overlay over the quad with the given flags and actives.
 	 *
-	 * @param MeshOverlaySelectMode selectMode The select mode.
-	 * @param ByteArray vertexFlags The vertex flags.
-	 * @param ByteArray faceFlags The face flags.
-	 * @param Int? activeVertex The active vertex, or null.
-	 * @param Int? activeFace The active triangle, or null.
-	 * @param MeshOverlayKind kind The overlay kind; the Edit cage by default.
+	 * @param MeshOverlaySelectMode selectMode   The select mode.
+	 * @param ByteArray             vertexFlags  The vertex flags.
+	 * @param ByteArray             faceFlags    The face flags.
+	 * @param Int?                  activeVertex The active vertex, or null.
+	 * @param Int?                  activeFace   The active triangle, or null.
+	 * @param MeshOverlayKind       kind         The overlay kind; the Edit cage by default.
 	 * @return MeshOverlay The overlay.
 	 */
 	private fun overlay(
@@ -192,8 +192,8 @@ class MeshOverlayRenderTest {
 	 * One pixel's channels, top row first.
 	 *
 	 * @param Int column The column.
-	 * @param Int row The row from the top.
-	 * @param Int width The frame width in pixels.
+	 * @param Int row    The row from the top.
+	 * @param Int width  The frame width in pixels.
 	 * @return List<Int> Red, green, blue, alpha in 0..255.
 	 */
 	private fun RasterImage.at(column: Int, row: Int, width: Int = viewportSize): List<Int> {
@@ -206,7 +206,7 @@ class MeshOverlayRenderTest {
 	 * The premultiplied frame pixel a straight-alpha color leaves over [under]: ONE / ONE_MINUS_SRC_ALPHA
 	 * with the color premultiplied in the shader.
 	 *
-	 * @param List<Int> under The frame pixel beneath, as read back.
+	 * @param List<Int>    under The frame pixel beneath, as read back.
 	 * @param OverlayColor color The straight-alpha color drawn over it.
 	 * @return List<Int> The expected pixel.
 	 */
@@ -224,10 +224,10 @@ class MeshOverlayRenderTest {
 	/**
 	 * Asserts every channel of [actual] is within [tolerance] of [expected].
 	 *
-	 * @param List<Int> expected The expected channels.
-	 * @param List<Int> actual The channels read back.
-	 * @param Int tolerance The largest channel difference allowed.
-	 * @param String label What the pixel is, for the failure message.
+	 * @param List<Int> expected  The expected channels.
+	 * @param List<Int> actual    The channels read back.
+	 * @param Int       tolerance The largest channel difference allowed.
+	 * @param String    label     What the pixel is, for the failure message.
 	 */
 	private fun assertClose(expected: List<Int>, actual: List<Int>, tolerance: Int, label: String) {
 		val worst = expected.zip(actual).maxOf { (want, got) -> abs(want - got) }
@@ -255,7 +255,7 @@ class MeshOverlayRenderTest {
 		/**
 		 * Renders one frame at the given square size and reads it back.
 		 *
-		 * @param Int size The frame's edge in pixels.
+		 * @param Int           size     The frame's edge in pixels.
 		 * @param FrameOverlays overlays What the frame draws beyond the backdrop; everything by default.
 		 * @return RasterImage The frame, top row first.
 		 */

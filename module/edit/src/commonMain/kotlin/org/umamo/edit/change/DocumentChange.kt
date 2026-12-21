@@ -10,7 +10,7 @@ sealed interface DocumentChange : Change {
 	/**
 	 * Sets the document canvas size in world units.  Document content, so it marks the document dirty.
 	 *
-	 * @property Float width The new canvas width.
+	 * @property Float width  The new canvas width.
 	 * @property Float height The new canvas height.
 	 */
 	data class SetCanvasSize(val width: Float, val height: Float) : DocumentChange {

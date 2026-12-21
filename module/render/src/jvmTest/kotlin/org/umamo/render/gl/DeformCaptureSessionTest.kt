@@ -55,10 +55,10 @@ class DeformCaptureSessionTest {
 	/**
 	 * One capture pass writing each mesh at its offset, then the barrier.
 	 *
-	 * @param GlRenderDevice device The device.
-	 * @param DeformedPositionStore store The store to write.
-	 * @param List<Pair<GpuMesh, Int>> captures Each mesh and its offset, in order.
-	 * @param GpuTexture deltaTexture The zero-delta table every mesh deforms by.
+	 * @param GlRenderDevice           device       The device.
+	 * @param DeformedPositionStore    store        The store to write.
+	 * @param List<Pair<GpuMesh, Int>> captures     Each mesh and its offset, in order.
+	 * @param GpuTexture               deltaTexture The zero-delta table every mesh deforms by.
 	 */
 	private fun captureAll(device: GlRenderDevice, store: DeformedPositionStore, captures: List<Pair<GpuMesh, Int>>, deltaTexture: GpuTexture) {
 		val frame = device.beginFrame()
@@ -83,8 +83,8 @@ class DeformCaptureSessionTest {
 	/**
 	 * The store's positions, read back from its buffer.
 	 *
-	 * @param DeformedPositionStore store The store.
-	 * @param Int vertexCount How many vertices to read.
+	 * @param DeformedPositionStore store       The store.
+	 * @param Int                   vertexCount How many vertices to read.
 	 * @return FloatArray The x, y pairs.
 	 */
 	private fun readStore(store: DeformedPositionStore, vertexCount: Int): FloatArray {

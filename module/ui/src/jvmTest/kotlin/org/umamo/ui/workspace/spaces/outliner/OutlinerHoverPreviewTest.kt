@@ -51,8 +51,8 @@ class OutlinerHoverPreviewTest {
 	/**
 	 * Moves the pointer to [point] and leaves it there, without waiting for the composition to settle.
 	 *
-	 * @param ComposeUiTest test The running UI test.
-	 * @param Offset point Where the pointer rests, in the panel body's pixels.
+	 * @param ComposeUiTest test  The running UI test.
+	 * @param Offset        point Where the pointer rests, in the panel body's pixels.
 	 */
 	private fun restAt(test: ComposeUiTest, point: Offset) {
 		test.onNodeWithTag(PANEL_BODY_TAG).performMouseInput { moveTo(point) }
@@ -61,8 +61,8 @@ class OutlinerHoverPreviewTest {
 	/**
 	 * Runs [count] frames of a clock that is being stepped by hand.
 	 *
-	 * @param ComposeUiTest test The running UI test.
-	 * @param Int count How many frames to run.
+	 * @param ComposeUiTest test  The running UI test.
+	 * @param Int           count How many frames to run.
 	 */
 	private fun advanceFrames(test: ComposeUiTest, count: Int) {
 		for (frame in 0 until count) {
@@ -73,9 +73,9 @@ class OutlinerHoverPreviewTest {
 	/**
 	 * Asserts two pixel positions agree to within the rounding of one layout pass.
 	 *
-	 * @param Float expected The position the placement should give.
-	 * @param Float actual The position the preview has.
-	 * @param String message What the assertion is about.
+	 * @param Float  expected The position the placement should give.
+	 * @param Float  actual   The position the preview has.
+	 * @param String message  What the assertion is about.
 	 */
 	private fun assertPixel(expected: Float, actual: Float, message: String) {
 		assertTrue(abs(expected - actual) <= 1f, "$message: expected $expected, got $actual")

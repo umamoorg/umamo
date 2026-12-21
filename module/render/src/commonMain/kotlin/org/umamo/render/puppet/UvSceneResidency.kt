@@ -11,8 +11,8 @@ private val IDENTITY_SAMPLE = floatArrayOf(1f, 0f, 0f, 0f, 1f, 0f)
 /**
  * One placement crop as a frame draws it: the texture it samples and how.
  *
- * @property GpuTexture texture The tile's layer texture, or the uploaded crop.
- * @property FloatArray quadToWorld The quad's unit-corner-to-display affine.
+ * @property GpuTexture texture      The tile's layer texture, or the uploaded crop.
+ * @property FloatArray quadToWorld  The quad's unit-corner-to-display affine.
  * @property FloatArray sampleAffine The quad's unit coordinates to the texture's coordinates.
  */
 internal class ResolvedCropQuad(
@@ -24,9 +24,9 @@ internal class ResolvedCropQuad(
 /**
  * A placement preview as a frame draws it: the scrims, then the crops with their textures resolved.
  *
- * @property OverlayColor scrimColor The scrim's color.
- * @property List<FloatArray> scrimQuads The scrims' quads.
- * @property List<ResolvedCropQuad> crops The movers' crops, then the ghost's.
+ * @property OverlayColor           scrimColor The scrim's color.
+ * @property List<FloatArray>       scrimQuads The scrims' quads.
+ * @property List<ResolvedCropQuad> crops      The movers' crops, then the ghost's.
  */
 internal class ResolvedPlacement(
 	val scrimColor: OverlayColor,
@@ -72,8 +72,8 @@ internal class UvSceneResidency(
 	 * to its own uploaded crop (uploaded on first sight), and every uploaded crop the preview no longer shows
 	 * is freed.  A null preview frees them all.  A resource operation, run between frames.
 	 *
-	 * @param PlacementPreview? preview The preview to draw, or null for none.
-	 * @param Function layerTexture The resident layer texture of a tile key, or null.
+	 * @param PlacementPreview? preview      The preview to draw, or null for none.
+	 * @param Function          layerTexture The resident layer texture of a tile key, or null.
 	 */
 	fun applyPlacement(preview: PlacementPreview?, layerTexture: (String) -> GpuTexture?) {
 		if (preview == null) {

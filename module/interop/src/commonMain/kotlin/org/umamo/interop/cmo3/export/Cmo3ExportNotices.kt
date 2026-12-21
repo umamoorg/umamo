@@ -36,8 +36,8 @@ internal class Cmo3ExportNotices {
 	 * Records an edit this export cannot represent.
 	 *
 	 * @param ExportEntityCategory category The kind of entity the edit is on.
-	 * @param String? subject The entity's id, or null.
-	 * @param ExportNoticeReason reason Why it cannot be written.
+	 * @param String?              subject  The entity's id, or null.
+	 * @param ExportNoticeReason   reason   Why it cannot be written.
 	 */
 	fun unsupported(
 		category: ExportEntityCategory,

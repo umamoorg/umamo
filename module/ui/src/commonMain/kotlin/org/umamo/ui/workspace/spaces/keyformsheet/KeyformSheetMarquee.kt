@@ -20,12 +20,12 @@ import org.umamo.ui.tracks.shownMarks
  * collapsed group's children keep their last rectangles, and the axis is the windowed one, so a zoomed
  * sheet maps a mark to the pixel it is drawn at.
  *
- * @param Rect region The marquee, in window coordinates.
- * @param List projections Each targeted parameter and its tracks.
- * @param Map laneBounds Each row key's last reported window bounds.
- * @param Float markRadiusPx The sheet's mark radius, which is also its lane end inset.
- * @param TrackWindow window The visible slice of each parameter's range, shared by every section.
- * @param Set<String> expandedKeys The open group rows, which decide which lanes exist.
+ * @param Rect             region              The marquee, in window coordinates.
+ * @param List             projections         Each targeted parameter and its tracks.
+ * @param Map              laneBounds          Each row key's last reported window bounds.
+ * @param Float            markRadiusPx        The sheet's mark radius, which is also its lane end inset.
+ * @param TrackWindow      window              The visible slice of each parameter's range, shared by every section.
+ * @param Set<String>      expandedKeys        The open group rows, which decide which lanes exist.
  * @param Set<ParameterId> collapsedParameters The folded sections, whose rows are not on screen at all.
  * @return Set<TrackKeyRef> The enclosed keys.
  */

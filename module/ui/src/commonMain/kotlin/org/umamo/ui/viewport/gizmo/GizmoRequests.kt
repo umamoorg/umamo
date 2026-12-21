@@ -8,9 +8,9 @@ import org.umamo.edit.NoticePlacement
  * surfaces' Edit-mode request collectors gate on it; they differ only in what a mesh's geometry is and in
  * the notice that explains why an area has none.
  *
- * @param EditorSession session The session to emit the notice on.
+ * @param EditorSession   session    The session to emit the notice on.
  * @param List<TGeometry> geometries The geometry the asking area can edit.
- * @param String messageKey The notice to emit when there is none.
+ * @param String          messageKey The notice to emit when there is none.
  * @return List<TGeometry>? The geometry, or null when it is empty.
  */
 internal fun <TGeometry> editableGeometryOrNotice(session: EditorSession, geometries: List<TGeometry>, messageKey: String): List<TGeometry>? {

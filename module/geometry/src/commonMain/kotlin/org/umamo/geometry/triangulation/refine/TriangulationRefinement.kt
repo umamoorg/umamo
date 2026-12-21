@@ -29,14 +29,14 @@ public fun interface BoundarySplitCheck {
 /**
  * How [triangulateAndRefine] refines.
  *
- * @property Double              minimumAngleDegrees  The smallest angle every inside triangle should reach, 0 (no refinement) up to below 60 degrees.  Triangles whose small angle is fixed by the input (two constraints meeting at it) or that a floor below stops are left and counted.
- * @property Int                 maximumAddedPoints   The most vertices refinement may add; it stops when it reaches them.
- * @property Double              minimumSeparation    No added vertex comes closer than this to a vertex it joins.
- * @property Double              minimumSegmentLength No constraint is split into a piece shorter than this.
- * @property BoundarySplitCheck? boundarySplitCheck   Asked before any boundary edge is split; null allows every split.
- * @property PiecewiseLinearGuide? guide             A target the triangulation should follow: where it strays, the guide's vertices are inserted and its creases held as constraints (see [PiecewiseLinearGuide]), after angle refinement; null for none.  A crease splits the constraints across it, a boundary only where [boundarySplitCheck] allows; a segment (never a boundary) with no room for the split gives way, so the result may lack it.
- * @property Double              guideTolerance       The largest error from the guide left alone, in the plane's units.
- * @property Double              guidePointShare      The share of [maximumAddedPoints] kept for a guide the triangulation strays from before refinement: angle refinement, which runs first, stops short of it, and the guide takes whatever is left.  A guide nothing strays from keeps no share.
+ * @property Double                minimumAngleDegrees  The smallest angle every inside triangle should reach, 0 (no refinement) up to below 60 degrees.  Triangles whose small angle is fixed by the input (two constraints meeting at it) or that a floor below stops are left and counted.
+ * @property Int                   maximumAddedPoints   The most vertices refinement may add; it stops when it reaches them.
+ * @property Double                minimumSeparation    No added vertex comes closer than this to a vertex it joins.
+ * @property Double                minimumSegmentLength No constraint is split into a piece shorter than this.
+ * @property BoundarySplitCheck?   boundarySplitCheck   Asked before any boundary edge is split; null allows every split.
+ * @property PiecewiseLinearGuide? guide                A target the triangulation should follow: where it strays, the guide's vertices are inserted and its creases held as constraints (see [PiecewiseLinearGuide]), after angle refinement; null for none.  A crease splits the constraints across it, a boundary only where [boundarySplitCheck] allows; a segment (never a boundary) with no room for the split gives way, so the result may lack it.
+ * @property Double                guideTolerance       The largest error from the guide left alone, in the plane's units.
+ * @property Double                guidePointShare      The share of [maximumAddedPoints] kept for a guide the triangulation strays from before refinement: angle refinement, which runs first, stops short of it, and the guide takes whatever is left.  A guide nothing strays from keeps no share.
  */
 public class RefinementOptions(
 	public val minimumAngleDegrees: Double,
@@ -147,11 +147,11 @@ internal enum class SteinerPointKind {
 /**
  * [triangulateAndRefine] with its internal choices exposed for tests.
  *
- * @param DoubleArray                         points        The points.
- * @param List<IntArray>                      boundaries    The boundary rings.
- * @param List<IntArray>                      segments      The segment polylines.
- * @param RefinementOptions                   options       The target and the limits.
- * @param SteinerPointKind                    steinerPoints Which interior points to insert.
+ * @param DoubleArray                        points        The points.
+ * @param List<IntArray>                     boundaries    The boundary rings.
+ * @param List<IntArray>                     segments      The segment polylines.
+ * @param RefinementOptions                  options       The target and the limits.
+ * @param SteinerPointKind                   steinerPoints Which interior points to insert.
  * @param ((HalfEdgeTriangulation) -> Unit)? afterEachStep Called after every added vertex (tests validate here).
  * @return RefinedTriangulation The result.
  */
@@ -212,7 +212,7 @@ private fun markHullAsBoundary(store: HalfEdgeTriangulation) {
 /**
  * Counts the inside triangles below a target angle in a store that was not refined.
  *
- * @param HalfEdgeTriangulation store        The classified store.
+ * @param HalfEdgeTriangulation store         The classified store.
  * @param Double                targetDegrees The target; 0 counts nothing.
  * @return Int The count.
  */

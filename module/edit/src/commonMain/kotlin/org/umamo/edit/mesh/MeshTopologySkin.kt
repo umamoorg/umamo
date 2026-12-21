@@ -21,8 +21,8 @@ import org.umamo.runtime.model.SkinInfluence
  * This skin after a topology edit, each influence's members, weights, rest positions, and offsets rebuilt for the
  * new vertices.
  *
- * @param List<VertexSource> vertexSources One source per new vertex.
- * @param Int oldVertexCount The old mesh's vertex count.
+ * @param List<VertexSource> vertexSources  One source per new vertex.
+ * @param Int                oldVertexCount The old mesh's vertex count.
  * @return SkinBinding? The carried skin, or null when a new vertex draws on old vertices that are not weighted to
  *   the same deformers.
  */
@@ -40,8 +40,8 @@ internal fun SkinBinding.throughTopologyEdit(vertexSources: List<VertexSource>, 
  * This influence after a topology edit.  An influence left with no member stays, bound to the mesh with no
  * vertex weighted to it.
  *
- * @param List<VertexSource> vertexSources One source per new vertex.
- * @param Int oldVertexCount The old mesh's vertex count.
+ * @param List<VertexSource> vertexSources  One source per new vertex.
+ * @param Int                oldVertexCount The old mesh's vertex count.
  * @return SkinInfluence? The carried influence, or null when a new vertex draws on both members and vertices
  *   that are not.
  */

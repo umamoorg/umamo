@@ -76,8 +76,8 @@ class RehomedInfluence(
 /**
  * The children a rehome re-expresses.
  *
- * @property Collection<DrawableId> drawables The child drawables; one without a mesh has nothing to convert.
- * @property Collection<DeformerId> deformers The child warps and rotations.
+ * @property Collection<DrawableId>       drawables  The child drawables; one without a mesh has nothing to convert.
+ * @property Collection<DeformerId>       deformers  The child warps and rotations.
  * @property Collection<RehomedInfluence> influences The influences whose members rest in a space that changes.
  */
 class RehomedChildren(
@@ -91,8 +91,8 @@ class RehomedChildren(
 		 * the members of every skin weighted to it.  What a change of that deformer's own space - a reshaped lattice,
 		 * a bone's edited rest - re-expresses.
 		 *
-		 * @param PuppetModel model The model.
-		 * @param DeformerId parentId The deformer whose space changes.
+		 * @param PuppetModel model    The model.
+		 * @param DeformerId  parentId The deformer whose space changes.
 		 * @return RehomedChildren What rests in its space.
 		 */
 		fun directlyUnder(model: PuppetModel, parentId: DeformerId): RehomedChildren =
@@ -107,7 +107,7 @@ class RehomedChildren(
 /**
  * A model whose children have been re-expressed so they rest where they rested, with the children that could not be.
  *
- * @property PuppetModel model The model with every child that could be re-expressed rewritten.
+ * @property PuppetModel      model                The model with every child that could be re-expressed rewritten.
  * @property List<DrawableId> unconvertedDrawables The drawables left as they were, as children or in the members of
  *   an influence: hidden at the default pose, or not reachable in their new space.  Their art moves.
  * @property List<DeformerId> unconvertedDeformers The child deformers left as they were, for the same reasons.
@@ -128,8 +128,8 @@ class ChildrenRehomed(
  * [after] carries every change - the same parent reshaped or resized, a new parent, or none - but the children's own
  * numbers.  A child that cannot be kept in place keeps its numbers and is listed in the result.
  *
- * @param PuppetModel before The model before the change.
- * @param PuppetModel after The model after it, with the children's own numbers as they were.
+ * @param PuppetModel     before   The model before the change.
+ * @param PuppetModel     after    The model after it, with the children's own numbers as they were.
  * @param RehomedChildren children The children to re-express.
  * @return ChildrenRehomed The model with its children kept in place, and those that could not be.
  */
@@ -229,8 +229,8 @@ fun childrenRehomed(before: PuppetModel, after: PuppetModel, children: RehomedCh
  * The bones whose world scale warp [warpId] decides in [model]: each bone directly in it, and each in a warp it
  * carries, down to the first bone on every branch.  A bone under one of those takes its scale from that bone.
  *
- * @param PuppetModel model The model.
- * @param DeformerId warpId The warp.
+ * @param PuppetModel model  The model.
+ * @param DeformerId  warpId The warp.
  * @return List<DeformerId> The bones.
  */
 private fun bonesScaledThrough(model: PuppetModel, warpId: DeformerId): List<DeformerId> {
@@ -283,8 +283,8 @@ private class ParentChange(private val oldSpace: ParentSpaceMapping, private val
 	/**
 	 * [drawable] re-expressed in the new space, or null when it cannot be.
 	 *
-	 * @param Drawable drawable The child drawable, which carries a mesh.
-	 * @param PoseParameters rest The default pose's lookups.
+	 * @param Drawable       drawable The child drawable, which carries a mesh.
+	 * @param PoseParameters rest     The default pose's lookups.
 	 * @return Drawable? The re-expressed drawable, or null.
 	 */
 	fun drawableKeptInPlace(drawable: Drawable, rest: PoseParameters): Drawable? {
@@ -306,8 +306,8 @@ private class ParentChange(private val oldSpace: ParentSpaceMapping, private val
 	/**
 	 * [influence] with its members re-expressed in the new space, or null when they cannot be.
 	 *
-	 * @param SkinInfluence influence The influence, whose deformer's space is the one that changed.
-	 * @param PoseParameters rest The default pose's lookups.
+	 * @param SkinInfluence  influence The influence, whose deformer's space is the one that changed.
+	 * @param PoseParameters rest      The default pose's lookups.
 	 * @return SkinInfluence? The re-expressed influence, or null.
 	 */
 	fun influenceKeptInPlace(influence: SkinInfluence, rest: PoseParameters): SkinInfluence? {
@@ -322,9 +322,9 @@ private class ParentChange(private val oldSpace: ParentSpaceMapping, private val
 	 * every keyed offset is carried through the stretch at its point.  Null when the default pose is outside the keys
 	 * or a point cannot be reached.
 	 *
-	 * @param FloatArray base The points' base in the old space's coordinates, interleaved.
+	 * @param FloatArray                  base The points' base in the old space's coordinates, interleaved.
 	 * @param KeyformGrid<MeshDeltaForm>? grid Their keyed offsets from the base, or null when unkeyed.
-	 * @param PoseParameters rest The default pose's lookups.
+	 * @param PoseParameters              rest The default pose's lookups.
 	 * @return KeptPoints? The base and offsets in the new space with the moves that made them, or null.
 	 */
 	private fun pointsKeptInPlace(base: FloatArray, grid: KeyformGrid<MeshDeltaForm>?, rest: PoseParameters): KeptPoints? {
@@ -344,7 +344,7 @@ private class ParentChange(private val oldSpace: ParentSpaceMapping, private val
 	/**
 	 * [warp] re-expressed in the new space, or null when it cannot be.
 	 *
-	 * @param Deformer.Warp warp The child warp.
+	 * @param Deformer.Warp  warp The child warp.
 	 * @param PoseParameters rest The default pose's lookups.
 	 * @return Deformer.Warp? The re-expressed warp, or null.
 	 */
@@ -360,7 +360,7 @@ private class ParentChange(private val oldSpace: ParentSpaceMapping, private val
 	 * [rotation] re-expressed in the new space, or null when it cannot be.
 	 *
 	 * @param Deformer.Rotation rotation The child rotation.
-	 * @param PoseParameters rest The default pose's lookups.
+	 * @param PoseParameters    rest     The default pose's lookups.
 	 * @return Deformer.Rotation? The re-expressed rotation, or null.
 	 */
 	fun rotationKeptInPlace(rotation: Deformer.Rotation, rest: PoseParameters): Deformer.Rotation? {
@@ -465,17 +465,17 @@ private class ParentChange(private val oldSpace: ParentSpaceMapping, private val
 /**
  * A base and its keyed offsets after a change of space.
  *
- * @property FloatArray base The base in the new space's coordinates, interleaved.
- * @property KeyformGrid<MeshDeltaForm>? grid The keyed offsets carried into the new space, or null when unkeyed.
- * @property PointMoves moves How the rest points moved, which carries any other offset stored from the same base.
+ * @property FloatArray                  base  The base in the new space's coordinates, interleaved.
+ * @property KeyformGrid<MeshDeltaForm>? grid  The keyed offsets carried into the new space, or null when unkeyed.
+ * @property PointMoves                  moves How the rest points moved, which carries any other offset stored from the same base.
  */
 private class KeptPoints(val base: FloatArray, val grid: KeyformGrid<MeshDeltaForm>?, val moves: PointMoves)
 
 /**
  * Where a set of points went in a change of space.
  *
- * @property FloatArray rest The points before, interleaved, in the old space's coordinates.
- * @property FloatArray moved The points after, interleaved, in the new space's: each lands where its rest point did in
+ * @property FloatArray rest   The points before, interleaved, in the old space's coordinates.
+ * @property FloatArray moved  The points after, interleaved, in the new space's: each lands where its rest point did in
  *   world space.
  * @property FloatArray linear Four values per point, the row-major 2x2 map of an offset from the old space's
  *   coordinates to the new one's at that point.

@@ -41,12 +41,12 @@ private const val UNMOVED_TOLERANCE = 1e-3f
 /**
  * One bone at one pose, in world space with x right and z up, as the viewport draws it.
  *
- * @property RotationPivotForm gridPivot The grid-blended pivot (or the pending pivot standing in for it), in the
+ * @property RotationPivotForm  gridPivot     The grid-blended pivot (or the pending pivot standing in for it), in the
  *   parent's space: what a capture at this pose writes into the grid.
- * @property Float headWorldX The head's world x.
- * @property Float headWorldZ The head's world z.
- * @property Float tailWorldX The tail's world x: the head itself for a bone with no length.
- * @property Float tailWorldZ The tail's world z.
+ * @property Float              headWorldX    The head's world x.
+ * @property Float              headWorldZ    The head's world z.
+ * @property Float              tailWorldX    The tail's world x: the head itself for a bone with no length.
+ * @property Float              tailWorldZ    The tail's world z.
  * @property ParentSpaceMapping parentMapping Between the bone's parent's space and world space at this pose.
  */
 class BonePose internal constructor(
@@ -76,8 +76,8 @@ class BonePose internal constructor(
 	 * origin of a head left where it is ([keepsHeadAt]), the scale under a factor of 1 - so a turn poses no move and a
 	 * gesture that ends where it began hands back the pivot it started from.
 	 *
-	 * @param Float headX The head's new world x.
-	 * @param Float headZ The head's new world z.
+	 * @param Float headX       The head's new world x.
+	 * @param Float headZ       The head's new world z.
 	 * @param Float turnDegrees How far the bone turns, counter-clockwise as the viewport shows it.
 	 * @param Float scaleFactor What the bone's scale is multiplied by.
 	 * @return RotationPivotForm? The pivot, or null when the parent cannot place the head there.
@@ -116,10 +116,10 @@ class BonePose internal constructor(
 	 * longer has a longer length.  Whatever the edit leaves as it was comes back exactly, so an edit writes only what it
 	 * changed.
 	 *
-	 * @param Float headX The head's new world x.
-	 * @param Float headZ The head's new world z.
-	 * @param Float tailX The tail's new world x.
-	 * @param Float tailZ The tail's new world z.
+	 * @param Float headX  The head's new world x.
+	 * @param Float headZ  The head's new world z.
+	 * @param Float tailX  The tail's new world x.
+	 * @param Float tailZ  The tail's new world z.
 	 * @param Float length The bone's length now, kept when the head-to-tail vector is unchanged or its scale is zero.
 	 * @return BoneRestLanding? The change, or null when the parent cannot place the head there.
 	 */
@@ -175,8 +175,8 @@ class BonePose internal constructor(
 	 * itself, clockwise in the cascade's y-down space, and the change in what the parent turns the bone by between
 	 * the old origin and the new one.
 	 *
-	 * @param Float turnDegrees The turn, counter-clockwise as the viewport shows it.
-	 * @param FloatArray origin The landed origin in the parent's space.
+	 * @param Float      turnDegrees The turn, counter-clockwise as the viewport shows it.
+	 * @param FloatArray origin      The landed origin in the parent's space.
 	 * @return Float The degrees to add to the stored angle.
 	 */
 	private fun storedTurnOf(turnDegrees: Float, origin: FloatArray): Float {
@@ -190,10 +190,10 @@ class BonePose internal constructor(
 /**
  * A change of a bone's rest: what [BonePose.restLandedAt] found.
  *
- * @property Float originDeltaX How far every pivot's origin moves along x, in the bone's parent space.
- * @property Float originDeltaY How far it moves along y.
+ * @property Float originDeltaX   How far every pivot's origin moves along x, in the bone's parent space.
+ * @property Float originDeltaY   How far it moves along y.
  * @property Float baseAngleDelta The degrees to add to the bone's base angle.
- * @property Float length The bone's new length, in its own space.
+ * @property Float length         The bone's new length, in its own space.
  */
 class BoneRestLanding(
 	val originDeltaX: Float,
@@ -208,9 +208,9 @@ class BoneRestLanding(
 /**
  * Bone [boneId] at [parameters], baking the bone and its ancestors alone ([BonePoseResolver] over that one bone).
  *
- * @param PuppetModel model The rig.
- * @param Map parameters Parameter id -> value (partial; the rest default).
- * @param DeformerId boneId The bone.
+ * @param PuppetModel           model         The rig.
+ * @param Map                   parameters    Parameter id -> value (partial; the rest default).
+ * @param DeformerId            boneId        The bone.
  * @param DeformerFormOverrides formOverrides Pending forms by deformer, standing in for those deformers' grid blends.
  * @return BonePose? The bone, or null when the model holds no bone by that id or the renderer would not draw it:
  *   unkeyed, out of its keyed range, or under an ancestor that is.
@@ -226,11 +226,11 @@ fun bonePoseAt(
  * Resolves many bones at one (model, pose), baking the deformer worlds once for all of them: the union of the named
  * bones' ancestor chains ([ancestorChain]).  The warp's twin is [WarpLatticeResolver].
  *
- * @param PuppetModel model The rig.
- * @param Map parameters Parameter id -> value (partial; the rest default).
- * @param DeformerFormOverrides formOverrides Pending forms by deformer, standing in for those deformers' grid blends:
+ * @param PuppetModel            model         The rig.
+ * @param Map                    parameters    Parameter id -> value (partial; the rest default).
+ * @param DeformerFormOverrides  formOverrides Pending forms by deformer, standing in for those deformers' grid blends:
  *   the pivots of the bones asked about, and the lattices and pivots of their ancestors.
- * @param Collection<DeformerId> boneIds The bones to bake for.
+ * @param Collection<DeformerId> boneIds       The bones to bake for.
  */
 class BonePoseResolver(
 	private val model: PuppetModel,

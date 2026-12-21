@@ -18,7 +18,7 @@ import org.umamo.ui.transform.setParentKeepingRest
  * active deformer or under none.  Each keeps what it re-homes where it rests.
  *
  * @param EditorSession? editorSession The open document's session, or null (every command then no-ops).
- * @param CommandRouting routing The hovered-area resolver, read at dispatch for the area a strip shows in.
+ * @param CommandRouting routing       The hovered-area resolver, read at dispatch for the area a strip shows in.
  * @return List<Command> The commands to register.
  */
 internal fun structureCommands(

@@ -32,8 +32,8 @@ private class WorldExtentBuilder {
 	/**
 	 * Takes in one vertex of an interleaved world array.
 	 *
-	 * @param FloatArray world The world positions, interleaved x, z.
-	 * @param Int vertexIndex The vertex to take in.
+	 * @param FloatArray world       The world positions, interleaved x, z.
+	 * @param Int        vertexIndex The vertex to take in.
 	 */
 	fun include(world: FloatArray, vertexIndex: Int) {
 		minX = minOf(minX, world[vertexIndex * 2])

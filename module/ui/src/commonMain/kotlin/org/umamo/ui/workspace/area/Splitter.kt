@@ -68,11 +68,11 @@ internal enum class SpineEdge {
  * [minPx] and no stored ratio leaves the render clamp band [MIN_RATIO, 1 - MIN_RATIO] - a stored
  * ratio outside the band would be silently re-clamped at render time and break the pixel invariance.
  *
- * @param SplitNode node The split whose divider was dragged.
- * @param Float dragPx The drag delta along the split axis, in pixels (positive grows the first child).
- * @param Float axisPx The node's measured length along the split axis, in pixels.
- * @param Float minPx The minimum size the divider-adjacent panels may shrink to, in pixels.
- * @param Float splitterPx The divider bar's own thickness, in pixels (a fixed sibling of the two
+ * @param SplitNode node       The split whose divider was dragged.
+ * @param Float     dragPx     The drag delta along the split axis, in pixels (positive grows the first child).
+ * @param Float     axisPx     The node's measured length along the split axis, in pixels.
+ * @param Float     minPx      The minimum size the divider-adjacent panels may shrink to, in pixels.
+ * @param Float     splitterPx The divider bar's own thickness, in pixels (a fixed sibling of the two
  *        weighted children, so each split distributes axisPx minus splitterPx).
  * @return SplitNode The rewritten split, or the same instance when the drag is a no-op.
  */
@@ -112,11 +112,11 @@ fun dragSplitBoundary(node: SplitNode, dragPx: Float, axisPx: Float, minPx: Floa
  * or a cross-orientation split terminates the walk, because a cross-axis subtree resizes as one unit
  * along the drag axis (its children fill the drag axis) and so absorbs the delta exactly like a leaf.
  *
- * @param AreaNode node The subtree on one side of the dragged divider.
+ * @param AreaNode         node        The subtree on one side of the dragged divider.
  * @param SplitOrientation orientation The dragged split's orientation (the drag axis).
- * @param Float axisPx The subtree's current extent along the drag axis, in pixels.
- * @param Float splitterPx The divider bar thickness, in pixels.
- * @param SpineEdge edge Which end of the subtree touches the dragged divider.
+ * @param Float            axisPx      The subtree's current extent along the drag axis, in pixels.
+ * @param Float            splitterPx  The divider bar thickness, in pixels.
+ * @param SpineEdge        edge        Which end of the subtree touches the dragged divider.
  * @return Float The adjacent terminal panel's extent along the drag axis, in pixels.
  */
 internal fun edgePanelSizePx(node: AreaNode, orientation: SplitOrientation, axisPx: Float, splitterPx: Float, edge: SpineEdge): Float {
@@ -140,10 +140,10 @@ internal fun edgePanelSizePx(node: AreaNode, orientation: SplitOrientation, axis
  * nodes' ratios change, so only they constrain the drag; interior panels are pixel-invariant by
  * construction.  May be empty when the geometry is degenerate (extents already below the minimums).
  *
- * @param SplitNode node The split whose divider is being dragged.
- * @param Float axisPx The node's measured length along the split axis, in pixels.
- * @param Float minPx The minimum size the divider-adjacent panels may shrink to, in pixels.
- * @param Float splitterPx The divider bar thickness, in pixels.
+ * @param SplitNode node       The split whose divider is being dragged.
+ * @param Float     axisPx     The node's measured length along the split axis, in pixels.
+ * @param Float     minPx      The minimum size the divider-adjacent panels may shrink to, in pixels.
+ * @param Float     splitterPx The divider bar thickness, in pixels.
  * @return ClosedFloatingPointRange The inclusive drag bounds, in pixels.
  */
 internal fun boundaryDragBounds(node: SplitNode, axisPx: Float, minPx: Float, splitterPx: Float): ClosedFloatingPointRange<Float> {
@@ -194,13 +194,13 @@ internal fun boundaryDragBounds(node: SplitNode, axisPx: Float, minPx: Float, sp
  * exactly - so the delta telescopes down to the terminal.  A leaf or a cross-orientation split ends
  * the recursion unchanged (it absorbs the delta as a unit).
  *
- * @param AreaNode node The subtree on one side of the dragged divider.
+ * @param AreaNode         node        The subtree on one side of the dragged divider.
  * @param SplitOrientation orientation The dragged split's orientation (the drag axis).
- * @param Float axisPx The subtree's current extent along the drag axis, in pixels.
- * @param Float deltaPx This subtree's own extent change, in pixels (the clamped drag, sign-adjusted
+ * @param Float            axisPx      The subtree's current extent along the drag axis, in pixels.
+ * @param Float            deltaPx     This subtree's own extent change, in pixels (the clamped drag, sign-adjusted
  *        by the caller: positive on the growing side, negative on the shrinking side).
- * @param Float splitterPx The divider bar thickness, in pixels.
- * @param SpineEdge edge Which end of the subtree touches the dragged divider.
+ * @param Float            splitterPx  The divider bar thickness, in pixels.
+ * @param SpineEdge        edge        Which end of the subtree touches the dragged divider.
  * @return AreaNode The rewritten subtree, or the same instance when nothing inside changes.
  */
 private fun resizeEdgePanel(node: AreaNode, orientation: SplitOrientation, axisPx: Float, deltaPx: Float, splitterPx: Float, edge: SpineEdge): AreaNode {
@@ -243,11 +243,11 @@ private fun resizeEdgePanel(node: AreaNode, orientation: SplitOrientation, axisP
  * staleness of the captured node is neutralized by the caller's drag session, which rewrites from a
  * drag-start snapshot rather than the composed node.
  *
- * @param SplitOrientation orientation The parent split's orientation.
- * @param Function onDragByPx Receives the drag delta in pixels along the split axis.
- * @param Modifier modifier The layout modifier.
- * @param Function onDragStarted Called when a drag gesture begins, before the first delta.
- * @param Function onDragStopped Called when the drag gesture ends or is cancelled.
+ * @param SplitOrientation orientation   The parent split's orientation.
+ * @param Function         onDragByPx    Receives the drag delta in pixels along the split axis.
+ * @param Modifier         modifier      The layout modifier.
+ * @param Function         onDragStarted Called when a drag gesture begins, before the first delta.
+ * @param Function         onDragStopped Called when the drag gesture ends or is cancelled.
  */
 @Composable
 fun Splitter(

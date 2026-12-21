@@ -55,8 +55,8 @@ class BoneEditEntryTest {
 	/**
 	 * Selects [elements] of [owner] in [session], the last active.
 	 *
-	 * @param EditorSession session The session.
-	 * @param ElementOwner owner The bone.
+	 * @param EditorSession     session  The session.
+	 * @param ElementOwner      owner    The bone.
 	 * @param List<MeshElement> elements Its points to select.
 	 */
 	private fun select(session: EditorSession, owner: ElementOwner, elements: List<MeshElement>) {

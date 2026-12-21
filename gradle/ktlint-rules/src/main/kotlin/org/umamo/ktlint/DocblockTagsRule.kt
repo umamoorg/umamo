@@ -64,7 +64,7 @@ public class DocblockTagsRule :
 	/**
 	 * Reports each way a documented function's tags disagree with its signature.
 	 *
-	 * @param ASTNode node The node being visited; only a function with a docblock is examined.
+	 * @param ASTNode   node The node being visited; only a function with a docblock is examined.
 	 * @param Function3 emit Reports a violation and answers whether to correct it.
 	 */
 	override fun beforeVisitChildNodes(
@@ -86,9 +86,9 @@ public class DocblockTagsRule :
 	/**
 	 * Reports parameters without a tag, and `@param` tags without a parameter or out of order.
 	 *
-	 * @param ASTNode function The FUN node.
-	 * @param List<Tag> tags The docblock's tags, in reading order.
-	 * @param Function3 emit Reports a violation.
+	 * @param ASTNode   function The FUN node.
+	 * @param List<Tag> tags     The docblock's tags, in reading order.
+	 * @param Function3 emit     Reports a violation.
 	 */
 	private fun checkParameters(
 		function: ASTNode,
@@ -153,9 +153,9 @@ public class DocblockTagsRule :
 	/**
 	 * Says what is wrong with one `@param` tag's subject, if anything.
 	 *
-	 * @param Subject subject The type and name the tag opens with.
+	 * @param Subject      subject        The type and name the tag opens with.
 	 * @param List<String> parameterNames The function's parameter names.
-	 * @param Set<String?> seenNames The names earlier tags of this docblock already documented.
+	 * @param Set<String?> seenNames      The names earlier tags of this docblock already documented.
 	 * @return String? The violation message, or null when the tag names a parameter for the first time.
 	 */
 	private fun problemWith(subject: Subject, parameterNames: List<String>, seenNames: Set<String?>): String? {
@@ -174,9 +174,9 @@ public class DocblockTagsRule :
 	 * Reports a missing `@return` on a function that returns a value, a `@return` on one that does not,
 	 * and a `@return` that describes nothing.
 	 *
-	 * @param ASTNode function The FUN node.
-	 * @param List<Tag> tags The docblock's tags, in reading order.
-	 * @param Function3 emit Reports a violation.
+	 * @param ASTNode   function The FUN node.
+	 * @param List<Tag> tags     The docblock's tags, in reading order.
+	 * @param Function3 emit     Reports a violation.
 	 */
 	private fun checkReturn(
 		function: ASTNode,
@@ -398,9 +398,9 @@ public class DocblockTagsRule :
 	/**
 	 * One docblock tag.
 	 *
-	 * @property String name The tag's name, without the `@`.
-	 * @property String body The text after the name on the tag's line.
-	 * @property Int offset Where the tag starts in the file.
+	 * @property String  name      The tag's name, without the `@`.
+	 * @property String  body      The text after the name on the tag's line.
+	 * @property Int     offset    Where the tag starts in the file.
 	 * @property Boolean continued Whether the tag's text runs on past its own line.
 	 */
 	private data class Tag(val name: String, val body: String, val offset: Int, val continued: Boolean = false)
@@ -409,7 +409,7 @@ public class DocblockTagsRule :
 	 * What a `@param` tag opens with.
 	 *
 	 * @property String? firstWord The first word, which is the type when the tag is written the house way.
-	 * @property String? name The word after the type, which is the parameter's name.
+	 * @property String? name      The word after the type, which is the parameter's name.
 	 * @property Boolean described Whether the tag's line says anything after that name.
 	 */
 	private class Subject(val firstWord: String?, val name: String?, val described: Boolean)
@@ -417,7 +417,7 @@ public class DocblockTagsRule :
 	/**
 	 * A `@param` tag that documents a value parameter.
 	 *
-	 * @property Tag tag The tag.
+	 * @property Tag     tag     The tag.
 	 * @property Subject subject The type and name it opens with.
 	 */
 	private class ParameterTag(val tag: Tag, val subject: Subject)

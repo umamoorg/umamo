@@ -45,7 +45,7 @@ internal class CursorWrapState(
 	 * re-trigger the wrap; one farther than [reach] from the warp landing is stale.
 	 *
 	 * @param Offset position The arriving pointer position in gesture-local pixels.
-	 * @param Float reach How far from the landing a fresh event may arrive, in pixels.
+	 * @param Float  reach    How far from the landing a fresh event may arrive, in pixels.
 	 * @return Offset? The landing to freeze the pointer at when [position] is stale, or null when the event is fresh
 	 *   and processing should continue.
 	 */
@@ -65,9 +65,9 @@ internal class CursorWrapState(
 	/**
 	 * Teleports the cursor to [target], folding the jump into [wrapOffset] so the virtual pointer stays continuous.
 	 *
-	 * @param Offset position The current pointer position in gesture-local pixels.
-	 * @param Offset target Where the cursor should land, in the same pixels.
-	 * @param Offset? origin The gesture surface's top-left in absolute screen pixels, or null before first layout (no
+	 * @param Offset  position The current pointer position in gesture-local pixels.
+	 * @param Offset  target   Where the cursor should land, in the same pixels.
+	 * @param Offset? origin   The gesture surface's top-left in absolute screen pixels, or null before first layout (no
 	 *   warp can happen without it).
 	 * @return Offset? The landed gesture-local position (the caller's new pointer), or null when no warp happened.
 	 */

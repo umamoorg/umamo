@@ -42,7 +42,7 @@ dependencyResolutionManagement {
  * Includes a module under a flat Gradle path, with its project directory set apart from that path.
  *
  * @param String path The Gradle path, such as `:format`.
- * @param String dir The module's directory, relative to the repo root.
+ * @param String dir  The module's directory, relative to the repo root.
  */
 fun includeAt(path: String, dir: String) {
 	include(path)

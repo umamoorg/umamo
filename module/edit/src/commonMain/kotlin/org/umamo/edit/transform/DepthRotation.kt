@@ -24,7 +24,7 @@ const val PIVOT_DEPTH_STEP = 5f
  * Points with how deep each sits: what a tool that works in 3D reads and hands back.
  *
  * @property FloatArray positions Interleaved world x, z (up).
- * @property FloatArray depths One depth per point along world Y, in world px from the art plane, positive into the
+ * @property FloatArray depths    One depth per point along world Y, in world px from the art plane, positive into the
  *   screen.
  */
 class PointsInDepth(
@@ -58,12 +58,12 @@ val DepthSurface.choiceKey: String
  * that radius around the pivot - on the viewer's side for a pivot pushed away (a negative depth mirrors it), and a point
  * past the rim on the pivot's own plane.
  *
- * @param Float offsetX The point's offset from the pivot along world X.
- * @param Float offsetZ The point's offset from the pivot along world Z (the positions' second component).
- * @param Float pointDepth The point's own depth along world Y, which only Unchanged reads.
- * @param Float pivotDepth The pivot's depth along world Y, positive into the screen.
- * @param DepthSurface surface How deep the points sit.
- * @param RotationAxis axis The axis the rotation goes about, which the Cylinder surface runs along.
+ * @param Float        offsetX    The point's offset from the pivot along world X.
+ * @param Float        offsetZ    The point's offset from the pivot along world Z (the positions' second component).
+ * @param Float        pointDepth The point's own depth along world Y, which only Unchanged reads.
+ * @param Float        pivotDepth The pivot's depth along world Y, positive into the screen.
+ * @param DepthSurface surface    How deep the points sit.
+ * @param RotationAxis axis       The axis the rotation goes about, which the Cylinder surface runs along.
  * @return Float The point's depth minus the pivot's.
  */
 fun depthOffsetOf(
@@ -105,7 +105,7 @@ fun depthOffsetOf(
  * The depth offset of a point on a round surface of radius |[pivotDepth]| around the pivot, at [distanceSquared] from
  * its center line or point: on the viewer's side for a pushed pivot, and on the pivot's plane past the rim.
  *
- * @param Float pivotDepth The pivot's depth along world Y, the surface's signed radius.
+ * @param Float pivotDepth      The pivot's depth along world Y, the surface's signed radius.
  * @param Float distanceSquared The point's squared distance from the surface's center line or point.
  * @return Float The point's depth minus the pivot's.
  */
@@ -121,7 +121,7 @@ private fun onDepthRim(pivotDepth: Float, distanceSquared: Float): Float {
  * return to 0.
  *
  * @param Float pivotDepth The pivot's depth along world Y, in world px.
- * @param Float steps The direction; only its sign is read (negative is wheel up), and the caller gathers a scroll into
+ * @param Float steps      The direction; only its sign is read (negative is wheel up), and the caller gathers a scroll into
  *   whole notches.
  * @return Float The stepped depth; [pivotDepth] unchanged for a zero scroll.
  */

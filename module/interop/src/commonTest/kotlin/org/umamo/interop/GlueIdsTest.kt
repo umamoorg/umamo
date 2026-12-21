@@ -13,9 +13,9 @@ class GlueIdsTest {
 	/**
 	 * A glue between two meshes with no pairs.
 	 *
-	 * @param DrawableId first The glue's mesh A.
+	 * @param DrawableId first  The glue's mesh A.
 	 * @param DrawableId second The glue's mesh B.
-	 * @param String? id The glue's own id, or null for none.
+	 * @param String?    id     The glue's own id, or null for none.
 	 * @return Glue The glue.
 	 */
 	private fun glue(first: DrawableId, second: DrawableId, id: String? = null): Glue = Glue(first, second, emptyList(), id = id)

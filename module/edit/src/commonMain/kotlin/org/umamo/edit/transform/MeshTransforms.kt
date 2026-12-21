@@ -20,7 +20,7 @@ object MeshTransforms {
 	 * array's coordinate space.  Returns (0, 0) when nothing is selected (no operator runs in that case).
 	 *
 	 * @param FloatArray positions The interleaved (x, y) positions, in the caller's space.
-	 * @param Set<Int> indices The selected vertex indices.
+	 * @param Set<Int>   indices   The selected vertex indices.
 	 * @return Pair<Float, Float> The (x, y) centroid of the selected vertices, in the positions' space.
 	 */
 	fun medianPivot(positions: FloatArray, indices: Set<Int>): Pair<Float, Float> {
@@ -81,9 +81,9 @@ object MeshTransforms {
 	 * do not keep their offsets from each other; every one lands exactly on the target.
 	 *
 	 * @param FloatArray positions The interleaved (x, y) positions, in the caller's space.
-	 * @param Set<Int> indices The selected vertex indices.
-	 * @param Float targetX The x every selected vertex lands on, in the positions' space.
-	 * @param Float targetY The y every selected vertex lands on, in the positions' space.
+	 * @param Set<Int>   indices   The selected vertex indices.
+	 * @param Float      targetX   The x every selected vertex lands on, in the positions' space.
+	 * @param Float      targetY   The y every selected vertex lands on, in the positions' space.
 	 * @return FloatArray A new positions array with the selected vertices piled onto the target.
 	 */
 	fun collapseVertices(positions: FloatArray, indices: Set<Int>, targetX: Float, targetY: Float): FloatArray {
@@ -101,10 +101,10 @@ object MeshTransforms {
 	 * Scales the selected vertices about the pivot ([pivotX], [pivotY]) by [factor] (uniform on both axes).
 	 *
 	 * @param FloatArray positions The interleaved (x, y) positions, in the caller's space.
-	 * @param Set<Int> indices The selected vertex indices.
-	 * @param Float factor The uniform scale factor, unitless (1 leaves them unchanged).
-	 * @param Float pivotX The pivot's x (the scale anchor), in the positions' space.
-	 * @param Float pivotY The pivot's y, in the positions' space.
+	 * @param Set<Int>   indices   The selected vertex indices.
+	 * @param Float      factor    The uniform scale factor, unitless (1 leaves them unchanged).
+	 * @param Float      pivotX    The pivot's x (the scale anchor), in the positions' space.
+	 * @param Float      pivotY    The pivot's y, in the positions' space.
 	 * @return FloatArray A new positions array with the selected vertices scaled.
 	 */
 	fun scaleVertices(positions: FloatArray, indices: Set<Int>, factor: Float, pivotX: Float, pivotY: Float): FloatArray {
@@ -126,11 +126,11 @@ object MeshTransforms {
 	 * vice versa).
 	 *
 	 * @param FloatArray positions The interleaved (x, y) positions, in the caller's space.
-	 * @param Set<Int> indices The selected vertex indices.
-	 * @param Float factorX The scale factor along x, unitless (1 leaves x unchanged).
-	 * @param Float factorY The scale factor along y, unitless (1 leaves y unchanged).
-	 * @param Float pivotX The pivot's x (the scale anchor), in the positions' space.
-	 * @param Float pivotY The pivot's y, in the positions' space.
+	 * @param Set<Int>   indices   The selected vertex indices.
+	 * @param Float      factorX   The scale factor along x, unitless (1 leaves x unchanged).
+	 * @param Float      factorY   The scale factor along y, unitless (1 leaves y unchanged).
+	 * @param Float      pivotX    The pivot's x (the scale anchor), in the positions' space.
+	 * @param Float      pivotY    The pivot's y, in the positions' space.
 	 * @return FloatArray A new positions array with the selected vertices scaled.
 	 */
 	fun scaleVerticesAxis(positions: FloatArray, indices: Set<Int>, factorX: Float, factorY: Float, pivotX: Float, pivotY: Float): FloatArray {
@@ -150,10 +150,10 @@ object MeshTransforms {
 	 * Rotates the selected vertices about the pivot ([pivotX], [pivotY]) by [radians].
 	 *
 	 * @param FloatArray positions The interleaved (x, y) positions, in the caller's space.
-	 * @param Set<Int> indices The selected vertex indices.
-	 * @param Float radians The rotation angle in radians.
-	 * @param Float pivotX The pivot's x (the rotation center), in the positions' space.
-	 * @param Float pivotY The pivot's y, in the positions' space.
+	 * @param Set<Int>   indices   The selected vertex indices.
+	 * @param Float      radians   The rotation angle in radians.
+	 * @param Float      pivotX    The pivot's x (the rotation center), in the positions' space.
+	 * @param Float      pivotY    The pivot's y, in the positions' space.
 	 * @return FloatArray A new positions array with the selected vertices rotated.
 	 */
 	fun rotateVertices(positions: FloatArray, indices: Set<Int>, radians: Float, pivotX: Float, pivotY: Float): FloatArray {
@@ -179,14 +179,14 @@ object MeshTransforms {
 	 * exact and affine - a squash by the cosine and a slide of the depth times the sine.  [RotationAxis.Y] is the in-plane
 	 * turn, exactly [rotateVertices], and keeps every depth.
 	 *
-	 * @param PointsInDepth points The world positions (the second component is world Z, up) and their depths.
-	 * @param Set<Int> indices The selected vertex indices.
-	 * @param RotationAxis axis The axis to turn about.
-	 * @param Float radians The turn angle in radians.
-	 * @param Float pivotDepth The pivot's depth along world Y, positive into the screen.
-	 * @param DepthSurface surface How deep the points sit before the turn.
-	 * @param Float pivotX The pivot's world X.
-	 * @param Float pivotZ The pivot's world Z (the positions' second component).
+	 * @param PointsInDepth points     The world positions (the second component is world Z, up) and their depths.
+	 * @param Set<Int>      indices    The selected vertex indices.
+	 * @param RotationAxis  axis       The axis to turn about.
+	 * @param Float         radians    The turn angle in radians.
+	 * @param Float         pivotDepth The pivot's depth along world Y, positive into the screen.
+	 * @param DepthSurface  surface    How deep the points sit before the turn.
+	 * @param Float         pivotX     The pivot's world X.
+	 * @param Float         pivotZ     The pivot's world Z (the positions' second component).
 	 * @return PointsInDepth New arrays with the selected vertices turned.
 	 */
 	fun rotateVerticesInDepth(
@@ -217,14 +217,14 @@ object MeshTransforms {
 	/**
 	 * [rotateVerticesInDepth] over points on the art plane, a mesh's or the UV editor's, whose turned depth nothing keeps.
 	 *
-	 * @param FloatArray positions The interleaved world positions (the second component is world Z, up).
-	 * @param Set<Int> indices The selected vertex indices.
-	 * @param RotationAxis axis The axis to turn about.
-	 * @param Float radians The turn angle in radians.
-	 * @param Float pivotDepth The pivot's depth along world Y, positive into the screen.
-	 * @param DepthSurface surface How deep the points sit before the turn.
-	 * @param Float pivotX The pivot's world X.
-	 * @param Float pivotZ The pivot's world Z (the positions' second component).
+	 * @param FloatArray   positions  The interleaved world positions (the second component is world Z, up).
+	 * @param Set<Int>     indices    The selected vertex indices.
+	 * @param RotationAxis axis       The axis to turn about.
+	 * @param Float        radians    The turn angle in radians.
+	 * @param Float        pivotDepth The pivot's depth along world Y, positive into the screen.
+	 * @param DepthSurface surface    How deep the points sit before the turn.
+	 * @param Float        pivotX     The pivot's world X.
+	 * @param Float        pivotZ     The pivot's world Z (the positions' second component).
 	 * @return FloatArray A new positions array with the selected vertices turned.
 	 */
 	fun rotateVerticesInDepth(
@@ -243,12 +243,12 @@ object MeshTransforms {
 	 * proportional-editing companion of [rotateVerticesInDepth], weighting the ANGLE as [rotateVerticesWeighted] does, with
 	 * the same pivot depth and surface for every vertex.
 	 *
-	 * @param PointsInDepth points The world positions (the second component is world Z, up) and their depths.
+	 * @param PointsInDepth                   points     The world positions (the second component is world Z, up) and their depths.
 	 * @param Map<Int, ProportionalInfluence> influences Vertex index to its influence (weight in [0, 1], pivot in world space).
-	 * @param RotationAxis axis The axis to turn about.
-	 * @param Float radians The full turn angle in radians (each vertex turns weight x this).
-	 * @param Float pivotDepth The pivot's depth along world Y, positive into the screen.
-	 * @param DepthSurface surface How deep the points sit before the turn.
+	 * @param RotationAxis                    axis       The axis to turn about.
+	 * @param Float                           radians    The full turn angle in radians (each vertex turns weight x this).
+	 * @param Float                           pivotDepth The pivot's depth along world Y, positive into the screen.
+	 * @param DepthSurface                    surface    How deep the points sit before the turn.
 	 * @return PointsInDepth New arrays with the influenced vertices turned.
 	 */
 	fun rotateVerticesInDepthWeighted(
@@ -276,12 +276,12 @@ object MeshTransforms {
 	/**
 	 * [rotateVerticesInDepthWeighted] over points on the art plane, whose turned depth nothing keeps.
 	 *
-	 * @param FloatArray positions The interleaved world positions (the second component is world Z, up).
+	 * @param FloatArray                      positions  The interleaved world positions (the second component is world Z, up).
 	 * @param Map<Int, ProportionalInfluence> influences Vertex index to its influence (weight in [0, 1], pivot in world space).
-	 * @param RotationAxis axis The axis to turn about.
-	 * @param Float radians The full turn angle in radians (each vertex turns weight x this).
-	 * @param Float pivotDepth The pivot's depth along world Y, positive into the screen.
-	 * @param DepthSurface surface How deep the points sit before the turn.
+	 * @param RotationAxis                    axis       The axis to turn about.
+	 * @param Float                           radians    The full turn angle in radians (each vertex turns weight x this).
+	 * @param Float                           pivotDepth The pivot's depth along world Y, positive into the screen.
+	 * @param DepthSurface                    surface    How deep the points sit before the turn.
 	 * @return FloatArray A new positions array with the influenced vertices turned.
 	 */
 	fun rotateVerticesInDepthWeighted(
@@ -305,15 +305,15 @@ object MeshTransforms {
 	 * Turns one vertex of [points] in place about X or Z: the turn [rotateVerticesInDepth] and its weighted companion
 	 * share, given the angle's cosine and sine.  The turned depth is the pivot's plus the turned offset.
 	 *
-	 * @param PointsInDepth points The world positions (the second component is world Z, up) and depths, written in place.
-	 * @param Int vertexIndex The vertex to turn.
-	 * @param RotationAxis axis X or Z (Y never reaches here).
-	 * @param Float cosAngle The turn angle's cosine.
-	 * @param Float sinAngle The turn angle's sine.
-	 * @param Float pivotDepth The pivot's depth along world Y.
-	 * @param DepthSurface surface How deep the point sits.
-	 * @param Float pivotX The pivot's world X.
-	 * @param Float pivotZ The pivot's world Z (the positions' second component).
+	 * @param PointsInDepth points      The world positions (the second component is world Z, up) and depths, written in place.
+	 * @param Int           vertexIndex The vertex to turn.
+	 * @param RotationAxis  axis        X or Z (Y never reaches here).
+	 * @param Float         cosAngle    The turn angle's cosine.
+	 * @param Float         sinAngle    The turn angle's sine.
+	 * @param Float         pivotDepth  The pivot's depth along world Y.
+	 * @param DepthSurface  surface     How deep the point sits.
+	 * @param Float         pivotX      The pivot's world X.
+	 * @param Float         pivotZ      The pivot's world Z (the positions' second component).
 	 */
 	private fun rotateVertexInDepth(
 		points: PointsInDepth,
@@ -352,9 +352,9 @@ object MeshTransforms {
 	 * Translates the selected vertices by ([deltaX], [deltaY]).
 	 *
 	 * @param FloatArray positions The interleaved (x, y) positions, in the caller's space.
-	 * @param Set<Int> indices The selected vertex indices.
-	 * @param Float deltaX The translation's x, in the positions' space.
-	 * @param Float deltaY The translation's y, in the positions' space.
+	 * @param Set<Int>   indices   The selected vertex indices.
+	 * @param Float      deltaX    The translation's x, in the positions' space.
+	 * @param Float      deltaY    The translation's y, in the positions' space.
 	 * @return FloatArray A new positions array with the selected vertices moved.
 	 */
 	fun translateVertices(positions: FloatArray, indices: Set<Int>, deltaX: Float, deltaY: Float): FloatArray {
@@ -373,10 +373,10 @@ object MeshTransforms {
 	 * companion of [translateVertices]: a weight of 1 moves fully, 0.5 half way.  A translation has no pivot,
 	 * so the influences' pivots go unread.
 	 *
-	 * @param FloatArray positions The interleaved (x, y) positions, in the caller's space.
+	 * @param FloatArray                      positions  The interleaved (x, y) positions, in the caller's space.
 	 * @param Map<Int, ProportionalInfluence> influences Vertex index to its influence (weight in [0, 1]).
-	 * @param Float deltaX The full translation's x, in the positions' space (each vertex takes weight x this).
-	 * @param Float deltaY The full translation's y, in the positions' space.
+	 * @param Float                           deltaX     The full translation's x, in the positions' space (each vertex takes weight x this).
+	 * @param Float                           deltaY     The full translation's y, in the positions' space.
 	 * @return FloatArray A new positions array with the influenced vertices moved.
 	 */
 	fun translateVerticesWeighted(positions: FloatArray, influences: Map<Int, ProportionalInfluence>, deltaX: Float, deltaY: Float): FloatArray {
@@ -394,9 +394,9 @@ object MeshTransforms {
 	 * Moves the selected points by [delta] in depth: the depth companion of [translateVertices], for points that carry
 	 * depth.
 	 *
-	 * @param FloatArray depths One depth per point, in world px along world Y.
-	 * @param Set<Int> indices The selected point indices.
-	 * @param Float delta The move along world Y, positive into the screen.
+	 * @param FloatArray depths  One depth per point, in world px along world Y.
+	 * @param Set<Int>   indices The selected point indices.
+	 * @param Float      delta   The move along world Y, positive into the screen.
 	 * @return FloatArray A new depths array with the selected points moved.
 	 */
 	fun translateDepths(depths: FloatArray, indices: Set<Int>, delta: Float): FloatArray {
@@ -413,9 +413,9 @@ object MeshTransforms {
 	 * Moves the influenced points by their share of [delta] in depth: the depth companion of
 	 * [translateVerticesWeighted].
 	 *
-	 * @param FloatArray depths One depth per point, in world px along world Y.
+	 * @param FloatArray                      depths     One depth per point, in world px along world Y.
 	 * @param Map<Int, ProportionalInfluence> influences Point index to its influence (weight in [0, 1]).
-	 * @param Float delta The full move along world Y (each point takes weight x this).
+	 * @param Float                           delta      The full move along world Y (each point takes weight x this).
 	 * @return FloatArray A new depths array with the influenced points moved.
 	 */
 	fun translateDepthsWeighted(depths: FloatArray, influences: Map<Int, ProportionalInfluence>, delta: Float): FloatArray {
@@ -434,10 +434,10 @@ object MeshTransforms {
 	 * position toward its fully-scaled position by its weight (equivalently, its effective factor per axis is
 	 * 1 + (factor - 1) x weight).
 	 *
-	 * @param FloatArray positions The interleaved (x, y) positions, in the caller's space.
+	 * @param FloatArray                      positions  The interleaved (x, y) positions, in the caller's space.
 	 * @param Map<Int, ProportionalInfluence> influences Vertex index to its influence (weight in [0, 1], pivot).
-	 * @param Float factorX The full scale factor along x, unitless.
-	 * @param Float factorY The full scale factor along y, unitless.
+	 * @param Float                           factorX    The full scale factor along x, unitless.
+	 * @param Float                           factorY    The full scale factor along y, unitless.
 	 * @return FloatArray A new positions array with the influenced vertices scaled.
 	 */
 	fun scaleVerticesWeighted(positions: FloatArray, influences: Map<Int, ProportionalInfluence>, factorX: Float, factorY: Float): FloatArray {
@@ -459,9 +459,9 @@ object MeshTransforms {
 	 * turns half the angle along the arc), not the endpoint position: lerping positions would cut the
 	 * chord and collapse the falloff ring toward the pivot on large rotations.
 	 *
-	 * @param FloatArray positions The interleaved (x, y) positions, in the caller's space.
+	 * @param FloatArray                      positions  The interleaved (x, y) positions, in the caller's space.
 	 * @param Map<Int, ProportionalInfluence> influences Vertex index to its influence (weight in [0, 1], pivot).
-	 * @param Float radians The full rotation angle in radians (each vertex turns weight x this).
+	 * @param Float                           radians    The full rotation angle in radians (each vertex turns weight x this).
 	 * @return FloatArray A new positions array with the influenced vertices rotated.
 	 */
 	fun rotateVerticesWeighted(positions: FloatArray, influences: Map<Int, ProportionalInfluence>, radians: Float): FloatArray {

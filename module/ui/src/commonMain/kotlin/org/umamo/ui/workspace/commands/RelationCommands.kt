@@ -20,10 +20,10 @@ import org.umamo.ui.workspace.RelationPickController
  * by that slot and are never offered where nothing aims them (the palette, a chord).  The operation strip a parent
  * deformer's binding offers lands where the routing puts it, as the field's own edits do.
  *
- * @param EditorSession? editorSession The open document's session, or null (every command then no-ops).
- * @param RelationPickController relationPick The shell's relation-pick slot, which Pick arms.
- * @param CommandRouting routing Where the operation strip shows.
- * @param SessionAvailability availability The shared document-scoped availability tiers.
+ * @param EditorSession?         editorSession The open document's session, or null (every command then no-ops).
+ * @param RelationPickController relationPick  The shell's relation-pick slot, which Pick arms.
+ * @param CommandRouting         routing       Where the operation strip shows.
+ * @param SessionAvailability    availability  The shared document-scoped availability tiers.
  * @return List<Command> The commands to register.
  */
 internal fun relationCommands(

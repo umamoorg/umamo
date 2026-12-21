@@ -37,7 +37,7 @@ public class NoCommandOutsideTablesRule :
 	/**
 	 * Reports a call to the command class's constructor outside the command tables.
 	 *
-	 * @param ASTNode node The node being visited.
+	 * @param ASTNode   node The node being visited.
 	 * @param Function3 emit Reports a violation and answers whether to correct it.
 	 */
 	override fun beforeVisitChildNodes(

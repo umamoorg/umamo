@@ -60,10 +60,10 @@ internal fun EditorSession.setDrawableParentKeepingRest(id: DrawableId, parentDe
  * rests - keyed motion included - and registers the binding on the operation strip in [areaId] with Keep in Place.
  * A drawable already bound there is left out; when every one is, nothing is recorded.
  *
- * @param List<DrawableId> ids The drawables to rebind.
- * @param DeformerId? parentDeformerId The deformer that deforms them, or null to unbind.
- * @param Change change The edit descriptor.
- * @param String? areaId The area the strip should show in, or null for nowhere.
+ * @param List<DrawableId> ids              The drawables to rebind.
+ * @param DeformerId?      parentDeformerId The deformer that deforms them, or null to unbind.
+ * @param Change           change           The edit descriptor.
+ * @param String?          areaId           The area the strip should show in, or null for nowhere.
  */
 internal fun EditorSession.setDrawablesParentKeepingRest(ids: List<DrawableId>, parentDeformerId: DeformerId?, change: Change, areaId: String? = null) {
 	val current = model.value
@@ -84,10 +84,10 @@ internal fun EditorSession.setDrawablesParentKeepingRest(ids: List<DrawableId>, 
  * strip in [areaId] with Keep in Place.  A deformer already under it is left out, and a move into its own subtree is
  * refused; when nothing moves, nothing is recorded.
  *
- * @param List<DeformerId> ids The deformers to move.
- * @param DeformerId? newParentId Their new parent, or null for the root.
- * @param Change change The edit descriptor.
- * @param String? areaId The area the strip should show in, or null for nowhere.
+ * @param List<DeformerId> ids         The deformers to move.
+ * @param DeformerId?      newParentId Their new parent, or null for the root.
+ * @param Change           change      The edit descriptor.
+ * @param String?          areaId      The area the strip should show in, or null for nowhere.
  */
 internal fun EditorSession.moveDeformersKeepingRest(ids: List<DeformerId>, newParentId: DeformerId?, change: Change, areaId: String? = null) {
 	val current = model.value
@@ -205,7 +205,7 @@ internal fun EditorSession.deleteSelectionKeepingRest(): Boolean {
  *
  * @param ParentingTargets targets What moves, and where to ([EditorSession.setParentTargets],
  *   [EditorSession.clearParentTargets]).
- * @param String? areaId The area the strip should show in, or null for nowhere.
+ * @param String?          areaId  The area the strip should show in, or null for nowhere.
  */
 internal fun EditorSession.setParentKeepingRest(targets: ParentingTargets, areaId: String?) {
 	rehomeAdjustable(RelationChange.SetParent(targets.parentId, targets.targets), RehomedChildren(targets.drawableIds, targets.deformerIds), areaId) { base ->
@@ -224,10 +224,10 @@ internal fun EditorSession.setParentKeepingRest(targets: ParentingTargets, areaI
  * in [areaId] with Keep in Place: a rerun from the step's base lands the conversion again, or the plain move when it
  * is unchecked.  A move [moved] refuses (answers its model back) records nothing.
  *
- * @param Change change The edit descriptor.
+ * @param Change          change   The edit descriptor.
  * @param RehomedChildren children The items the move re-parents.
- * @param String? areaId The area the strip should show in, or null for nowhere.
- * @param Function moved The model with the move made and the moved items' numbers untouched.
+ * @param String?         areaId   The area the strip should show in, or null for nowhere.
+ * @param Function        moved    The model with the move made and the moved items' numbers untouched.
  */
 private fun EditorSession.rehomeAdjustable(change: Change, children: RehomedChildren, areaId: String?, moved: (PuppetModel) -> PuppetModel) {
 	val before = model.value
@@ -257,9 +257,9 @@ private fun EditorSession.rehomeAdjustable(change: Change, children: RehomedChil
  * Tells the rigger, near the cursor and in the log, which re-homed items could not be kept in place: one by its name,
  * several by their count.  Says nothing when every item was kept.
  *
- * @param PuppetModel before The model the items were re-homed from, which names them.
+ * @param PuppetModel     before The model the items were re-homed from, which names them.
  * @param ChildrenRehomed rehome The rehome.
- * @param String action What re-homed them, for the log.
+ * @param String          action What re-homed them, for the log.
  */
 internal fun EditorSession.reportRehome(before: PuppetModel, rehome: ChildrenRehomed, action: String) {
 	val names =

@@ -19,9 +19,9 @@ import org.umamo.ui.workspace.SpaceScope
  *
  * The popover rows write the same state directly; these are the palette's and the keymap's path onto it.
  *
- * @param AreaOverlayHub areaOverlays The work surfaces' per-area overlay state registry.
- * @param CommandRouting routing Resolves which area the pointer means at dispatch time.
- * @param Boolean viewportPresent Whether a viewport / render service exists (gates availability).
+ * @param AreaOverlayHub areaOverlays    The work surfaces' per-area overlay state registry.
+ * @param CommandRouting routing         Resolves which area the pointer means at dispatch time.
+ * @param Boolean        viewportPresent Whether a viewport / render service exists (gates availability).
  * @return List<Command> The commands to register.
  */
 internal fun overlayCommands(areaOverlays: AreaOverlayHub, routing: CommandRouting, viewportPresent: Boolean): List<Command> {

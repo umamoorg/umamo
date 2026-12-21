@@ -33,8 +33,8 @@ import org.umamo.runtime.model.RuntimeTarget
 /**
  * Sets drawable [id]'s color blend mode as one undo step.
  *
- * @param DrawableId id The drawable to retarget.
- * @param BlendMode mode The new blend mode.
+ * @param DrawableId id   The drawable to retarget.
+ * @param BlendMode  mode The new blend mode.
  */
 fun EditorSession.setDrawableBlendMode(id: DrawableId, mode: BlendMode) {
 	mutate(DrawableChange.SetBlendMode(id, mode)) { model -> model.withDrawableBlendMode(id, mode) }
@@ -43,7 +43,7 @@ fun EditorSession.setDrawableBlendMode(id: DrawableId, mode: BlendMode) {
 /**
  * Sets drawable [id]'s alpha blend mode as one undo step.
  *
- * @param DrawableId id The drawable to retarget.
+ * @param DrawableId     id   The drawable to retarget.
  * @param AlphaBlendMode mode The new alpha blend mode.
  */
 fun EditorSession.setDrawableAlphaBlendMode(id: DrawableId, mode: AlphaBlendMode) {
@@ -53,8 +53,8 @@ fun EditorSession.setDrawableAlphaBlendMode(id: DrawableId, mode: AlphaBlendMode
 /**
  * Sets drawable [id]'s back-face culling as one undo step.
  *
- * @param DrawableId id The drawable to retarget.
- * @param Boolean culling The new culling state.
+ * @param DrawableId id      The drawable to retarget.
+ * @param Boolean    culling The new culling state.
  */
 fun EditorSession.setDrawableCulling(id: DrawableId, culling: Boolean) {
 	mutate(DrawableChange.SetCulling(id, culling)) { model -> model.withDrawableCulling(id, culling) }
@@ -63,8 +63,8 @@ fun EditorSession.setDrawableCulling(id: DrawableId, culling: Boolean) {
 /**
  * Sets drawable [id]'s mask-inversion flag as one undo step.
  *
- * @param DrawableId id The drawable to retarget.
- * @param Boolean invert The new inverted-mask state.
+ * @param DrawableId id     The drawable to retarget.
+ * @param Boolean    invert The new inverted-mask state.
  */
 fun EditorSession.setDrawableInvertMask(id: DrawableId, invert: Boolean) {
 	mutate(DrawableChange.SetInvertMask(id, invert)) { model -> model.withDrawableInvertMask(id, invert) }
@@ -73,8 +73,8 @@ fun EditorSession.setDrawableInvertMask(id: DrawableId, invert: Boolean) {
 /**
  * Sets drawable [id]'s static opacity as one undo step.
  *
- * @param DrawableId id The drawable to retarget.
- * @param Float opacity The new opacity.
+ * @param DrawableId id      The drawable to retarget.
+ * @param Float      opacity The new opacity.
  */
 fun EditorSession.setDrawableOpacity(id: DrawableId, opacity: Float) {
 	mutate(DrawableChange.SetOpacity(id, opacity)) { model -> model.withDrawableOpacity(id, opacity) }
@@ -83,8 +83,8 @@ fun EditorSession.setDrawableOpacity(id: DrawableId, opacity: Float) {
 /**
  * Sets drawable [id]'s static draw order as one undo step.
  *
- * @param DrawableId id The drawable to retarget.
- * @param Float drawOrder The new draw order.
+ * @param DrawableId id        The drawable to retarget.
+ * @param Float      drawOrder The new draw order.
  */
 fun EditorSession.setDrawableDrawOrder(id: DrawableId, drawOrder: Float) {
 	mutate(DrawableChange.SetDrawOrder(id, drawOrder)) { model -> model.withDrawableDrawOrder(id, drawOrder) }
@@ -93,8 +93,8 @@ fun EditorSession.setDrawableDrawOrder(id: DrawableId, drawOrder: Float) {
 /**
  * Sets deformer [id]'s static opacity as one undo step.  Cascades onto every drawable beneath it.
  *
- * @param DeformerId id The deformer to retarget.
- * @param Float opacity The new opacity.
+ * @param DeformerId id      The deformer to retarget.
+ * @param Float      opacity The new opacity.
  */
 fun EditorSession.setDeformerOpacity(id: DeformerId, opacity: Float) {
 	mutate(DeformerChange.SetOpacity(id, opacity)) { model -> model.withDeformerOpacity(id, opacity) }
@@ -103,8 +103,8 @@ fun EditorSession.setDeformerOpacity(id: DeformerId, opacity: Float) {
 /**
  * Sets deformer [id]'s static multiply color as one undo step.  Cascades onto every drawable beneath it.
  *
- * @param DeformerId id The deformer to retint.
- * @param ColorRgb color The new multiply color.
+ * @param DeformerId id    The deformer to retint.
+ * @param ColorRgb   color The new multiply color.
  */
 fun EditorSession.setDeformerMultiplyColor(id: DeformerId, color: ColorRgb) {
 	mutate(DeformerChange.SetMultiplyColor(id, color)) { model -> model.withDeformerMultiplyColor(id, color) }
@@ -113,8 +113,8 @@ fun EditorSession.setDeformerMultiplyColor(id: DeformerId, color: ColorRgb) {
 /**
  * Sets deformer [id]'s static screen color as one undo step.  Cascades onto every drawable beneath it.
  *
- * @param DeformerId id The deformer to retint.
- * @param ColorRgb color The new screen color.
+ * @param DeformerId id    The deformer to retint.
+ * @param ColorRgb   color The new screen color.
  */
 fun EditorSession.setDeformerScreenColor(id: DeformerId, color: ColorRgb) {
 	mutate(DeformerChange.SetScreenColor(id, color)) { model -> model.withDeformerScreenColor(id, color) }
@@ -123,8 +123,8 @@ fun EditorSession.setDeformerScreenColor(id: DeformerId, color: ColorRgb) {
 /**
  * Sets rotation deformer [id]'s static horizontal reflection as one undo step.
  *
- * @param DeformerId id The deformer to retarget.
- * @param Boolean flip The new reflection state.
+ * @param DeformerId id   The deformer to retarget.
+ * @param Boolean    flip The new reflection state.
  */
 fun EditorSession.setDeformerFlipX(id: DeformerId, flip: Boolean) {
 	mutate(DeformerChange.SetFlipX(id, flip)) { model -> model.withDeformerFlipX(id, flip) }
@@ -133,8 +133,8 @@ fun EditorSession.setDeformerFlipX(id: DeformerId, flip: Boolean) {
 /**
  * Sets rotation deformer [id]'s static vertical reflection as one undo step.
  *
- * @param DeformerId id The deformer to retarget.
- * @param Boolean flip The new reflection state.
+ * @param DeformerId id   The deformer to retarget.
+ * @param Boolean    flip The new reflection state.
  */
 fun EditorSession.setDeformerFlipY(id: DeformerId, flip: Boolean) {
 	mutate(DeformerChange.SetFlipY(id, flip)) { model -> model.withDeformerFlipY(id, flip) }
@@ -143,8 +143,8 @@ fun EditorSession.setDeformerFlipY(id: DeformerId, flip: Boolean) {
 /**
  * Sets drawable [id]'s multiply color (the static value) as one undo step.
  *
- * @param DrawableId id The drawable to retint.
- * @param ColorRgb color The new multiply color.
+ * @param DrawableId id    The drawable to retint.
+ * @param ColorRgb   color The new multiply color.
  */
 fun EditorSession.setDrawableMultiplyColor(id: DrawableId, color: ColorRgb) {
 	mutate(DrawableChange.SetMultiplyColor(id, color)) { model -> model.withDrawableMultiplyColor(id, color) }
@@ -153,8 +153,8 @@ fun EditorSession.setDrawableMultiplyColor(id: DrawableId, color: ColorRgb) {
 /**
  * Sets drawable [id]'s screen color (the static value) as one undo step.
  *
- * @param DrawableId id The drawable to retint.
- * @param ColorRgb color The new screen color.
+ * @param DrawableId id    The drawable to retint.
+ * @param ColorRgb   color The new screen color.
  */
 fun EditorSession.setDrawableScreenColor(id: DrawableId, color: ColorRgb) {
 	mutate(DrawableChange.SetScreenColor(id, color)) { model -> model.withDrawableScreenColor(id, color) }
@@ -177,8 +177,8 @@ fun EditorSession.setDrawableParentDeformer(id: DrawableId, parentDeformerId: De
  * Replaces drawable [id]'s clip-mask list as one undo step, so adding or removing a single mask is one
  * step.
  *
- * @param DrawableId id The drawable whose masks change.
- * @param List maskedBy The drawables whose alpha now clips it.
+ * @param DrawableId id       The drawable whose masks change.
+ * @param List       maskedBy The drawables whose alpha now clips it.
  */
 fun EditorSession.setDrawableMaskedBy(id: DrawableId, maskedBy: List<DrawableId>) {
 	mutate(DrawableChange.SetMaskedBy(id, maskedBy)) { model -> model.withDrawableMaskedBy(id, maskedBy) }
@@ -187,8 +187,8 @@ fun EditorSession.setDrawableMaskedBy(id: DrawableId, maskedBy: List<DrawableId>
 /**
  * Binds deformer [id] to the organizational part that owns it (null clears it) as one undo step.
  *
- * @param DeformerId id The deformer to rebind.
- * @param PartId? partId The part that owns it, or null to clear.
+ * @param DeformerId id     The deformer to rebind.
+ * @param PartId?    partId The part that owns it, or null to clear.
  */
 fun EditorSession.setDeformerPart(id: DeformerId, partId: PartId?) {
 	mutate(DeformerChange.SetPart(id, partId)) { model -> model.withDeformerPart(id, partId) }
@@ -198,8 +198,8 @@ fun EditorSession.setDeformerPart(id: DeformerId, partId: PartId?) {
  * Sets rotation deformer [id]'s base angle as one undo step.  A no-op on a warp deformer (it has no base
  * angle), so the commit short-circuits.
  *
- * @param DeformerId id The deformer to retarget.
- * @param Float angle The new base angle in degrees.
+ * @param DeformerId id    The deformer to retarget.
+ * @param Float      angle The new base angle in degrees.
  */
 fun EditorSession.setDeformerBaseAngle(id: DeformerId, angle: Float) {
 	mutate(DeformerChange.SetBaseAngle(id, angle)) { model -> model.withDeformerBaseAngle(id, angle) }
@@ -209,8 +209,8 @@ fun EditorSession.setDeformerBaseAngle(id: DeformerId, angle: Float) {
  * Sets bone [id]'s length as one undo step.  A no-op on a warp deformer (it has no length), so the commit
  * short-circuits.
  *
- * @param DeformerId id The bone to change.
- * @param Float length The new length, in the bone's own space.
+ * @param DeformerId id     The bone to change.
+ * @param Float      length The new length, in the bone's own space.
  */
 fun EditorSession.setBoneLength(id: DeformerId, length: Float) {
 	mutate(DeformerChange.SetBoneLength(id, length)) { model -> model.withBoneLength(id, length) }
@@ -219,7 +219,7 @@ fun EditorSession.setBoneLength(id: DeformerId, length: Float) {
 /**
  * Sets part [id]'s guide-image (sketch) flag as one undo step.
  *
- * @param PartId id The part to retarget.
+ * @param PartId  id     The part to retarget.
  * @param Boolean sketch The new sketch state.
  */
 fun EditorSession.setPartSketch(id: PartId, sketch: Boolean) {
@@ -229,8 +229,8 @@ fun EditorSession.setPartSketch(id: PartId, sketch: Boolean) {
 /**
  * Sets part [id]'s own draw order as one undo step.
  *
- * @param PartId id The part to retarget.
- * @param Int order The new draw order.
+ * @param PartId id    The part to retarget.
+ * @param Int    order The new draw order.
  */
 fun EditorSession.setPartDrawOrder(id: PartId, order: Int) {
 	mutate(PartChange.SetDrawOrder(id, order)) { model -> model.withPartDrawOrder(id, order) }
@@ -240,7 +240,7 @@ fun EditorSession.setPartDrawOrder(id: PartId, order: Int) {
  * Sets part [id]'s rendering group mode as one undo step.  The [mode] carries the whole value, so a mode
  * switch and any Isolated-composite sub-field edit both flow through here.
  *
- * @param PartId id The part to retarget.
+ * @param PartId        id   The part to retarget.
  * @param PartGroupMode mode The new group mode.
  */
 fun EditorSession.setPartGroupMode(id: PartId, mode: PartGroupMode) {
@@ -251,7 +251,7 @@ fun EditorSession.setPartGroupMode(id: PartId, mode: PartGroupMode) {
  * Sets part [id]'s latent compositing settings as one undo step.  Stored independent of the group mode,
  * so an isolated part's composite survives leaving and re-entering Isolated; applied only while Isolated.
  *
- * @param PartId id The part to retarget.
+ * @param PartId        id        The part to retarget.
  * @param PartComposite composite The new composite settings.
  */
 fun EditorSession.setPartComposite(id: PartId, composite: PartComposite) {
@@ -261,7 +261,7 @@ fun EditorSession.setPartComposite(id: PartId, composite: PartComposite) {
 /**
  * Sets the document canvas size (world units) as one undo step.
  *
- * @param Float width The new canvas width.
+ * @param Float width  The new canvas width.
  * @param Float height The new canvas height.
  */
 fun EditorSession.setCanvasSize(width: Float, height: Float) {

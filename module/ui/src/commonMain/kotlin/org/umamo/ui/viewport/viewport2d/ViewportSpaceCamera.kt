@@ -20,8 +20,8 @@ import org.umamo.ui.viewport.ServiceCameraController
  * selected warps' lattices at the live pose - matching what the viewport shows.
  *
  * @property PuppetViewportService service The render service holding this area's camera.
- * @property EditorSession session The session whose selection / pose Frame Selected reads.
- * @property String areaId The viewport area this controller drives.
+ * @property EditorSession         session The session whose selection / pose Frame Selected reads.
+ * @property String                areaId  The viewport area this controller drives.
  */
 internal class ViewportSpaceCamera(
 	service: PuppetViewportService,
@@ -67,7 +67,7 @@ internal class ViewportSpaceCamera(
 /**
  * The smallest box holding both boxes, or the one that exists.
  *
- * @param WorldExtent? first One box, or null.
+ * @param WorldExtent? first  One box, or null.
  * @param WorldExtent? second The other, or null.
  * @return WorldExtent? Their union, or null when neither exists.
  */

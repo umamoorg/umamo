@@ -26,7 +26,7 @@ import org.umamo.runtime.model.latticeDepthOf
 /**
  * A reshape lowered onto the model, with the children it could not keep in place.
  *
- * @property PuppetModel model The model with every lattice reshaped and every child it could keep in place kept.
+ * @property PuppetModel      model                The model with every lattice reshaped and every child it could keep in place kept.
  * @property List<DrawableId> unconvertedDrawables The drawables left as they were, direct children and those with
  *   vertices weighted to a reshaped warp; their art moves.
  * @property List<DeformerId> unconvertedDeformers The direct child deformers left as they were.
@@ -45,8 +45,8 @@ internal class LatticeReshape(
  * world points and its children resting where they rested.  Warps are taken parents first, each inverted through
  * its parent as that parent's own reshape left it, so nested edited warps each land where they were dragged.
  *
- * @param PuppetModel model The model the lattices are dragged over.
- * @param Map<DeformerId, FloatArray> targetWorldById Each reshaped warp's new rest lattice in world space,
+ * @param PuppetModel                   model           The model the lattices are dragged over.
+ * @param Map<DeformerId, FloatArray>   targetWorldById Each reshaped warp's new rest lattice in world space,
  *   interleaved x, z.
  * @param Map<DeformerId, LatticeDepth> targetDepthById Each reshaped warp's new rest depth; a warp it does not name
  *   keeps its depth.
@@ -98,10 +98,10 @@ internal fun latticeReshapeOf(
  * level lands, so a child reads its parents as they landed.  Warps of one level are never each other's ancestors, so
  * one level's landings cannot move another warp of the same level.  A warp the resolver does not draw is skipped.
  *
- * @param PuppetModel model The model whose hierarchy orders the warps.
+ * @param PuppetModel            model       The model whose hierarchy orders the warps.
  * @param Collection<DeformerId> deformerIds The warps, in the order a level visits them.
- * @param Function resolverFor Makes the resolver for one level's warps, over whatever the earlier levels landed.
- * @param Function visit Called with each drawn warp and its lattice.
+ * @param Function               resolverFor Makes the resolver for one level's warps, over whatever the earlier levels landed.
+ * @param Function               visit       Called with each drawn warp and its lattice.
  */
 internal fun forEachWarpParentsFirst(
 	model: PuppetModel,

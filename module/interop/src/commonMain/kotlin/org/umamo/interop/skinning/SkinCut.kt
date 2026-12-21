@@ -30,13 +30,13 @@ private const val COLLINEAR_SHARE = 1e-6
 /**
  * One deformer's share of a skinned drawable: the vertices its segment holds, and what the segment holds for each.
  *
- * @property DeformerId? deformerId The deformer, or null for the parent's share of a drawable under none.
- * @property Boolean isParent Whether this is the share the drawable's own parent keeps.
- * @property IntArray vertices The vertices held, as indices into the drawable's mesh, ascending.
- * @property FloatArray weights One weight per vertex held.
- * @property FloatArray restPositions Each held vertex's rest position in the deformer's space, x then y.
- * @property KeyformGrid<MeshDeltaForm>? offsetGrid The keyed offsets, two floats per held vertex in each cell.
- * @property List<BlendShapeBinding<MeshForm>> blendShapes The drawable's blend shapes over the held vertices.  The
+ * @property DeformerId?                       deformerId    The deformer, or null for the parent's share of a drawable under none.
+ * @property Boolean                           isParent      Whether this is the share the drawable's own parent keeps.
+ * @property IntArray                          vertices      The vertices held, as indices into the drawable's mesh, ascending.
+ * @property FloatArray                        weights       One weight per vertex held.
+ * @property FloatArray                        restPositions Each held vertex's rest position in the deformer's space, x then y.
+ * @property KeyformGrid<MeshDeltaForm>?       offsetGrid    The keyed offsets, two floats per held vertex in each cell.
+ * @property List<BlendShapeBinding<MeshForm>> blendShapes   The drawable's blend shapes over the held vertices.  The
  *   parent's share holds them whole, since they move what the parent places.  A deformer's share holds the ones
  *   that change how the drawable is seen, moving nothing ([seenBlendShapesOf]).
  */
@@ -53,10 +53,10 @@ internal class CutShare(
 /**
  * A skinned drawable cut into shares.
  *
- * @property List<CutShare> shares The shares, root first ([rootFirst]): the parent's and then the skin's influences
+ * @property List<CutShare> shares        The shares, root first ([rootFirst]): the parent's and then the skin's influences
  *   in their order, any whose bone is above another's before it.
- * @property IntArray triangleOwner The share each of the mesh's triangles is drawn by.
- * @property Boolean isLimited Whether a weight was given up to fit the format: a vertex held by more deformers than
+ * @property IntArray       triangleOwner The share each of the mesh's triangles is drawn by.
+ * @property Boolean        isLimited     Whether a weight was given up to fit the format: a vertex held by more deformers than
  *   it can be welded between, or a triangle no share could take as the weights stood.
  */
 internal class SkinCut(val shares: List<CutShare>, val triangleOwner: IntArray, val isLimited: Boolean)
@@ -64,9 +64,9 @@ internal class SkinCut(val shares: List<CutShare>, val triangleOwner: IntArray, 
 /**
  * Where a share's hold on the mesh comes from: an influence of the skin, or the drawable's own parent.
  *
- * @property DeformerId? deformerId The deformer.
- * @property SkinInfluence? influence The influence, or null for the parent.
- * @property IntArray memberOf Per mesh vertex: its member index in the influence, or -1.
+ * @property DeformerId?    deformerId The deformer.
+ * @property SkinInfluence? influence  The influence, or null for the parent.
+ * @property IntArray       memberOf   Per mesh vertex: its member index in the influence, or -1.
  */
 private class ShareSource(val deformerId: DeformerId?, val influence: SkinInfluence?, val memberOf: IntArray)
 
@@ -80,8 +80,8 @@ private class ShareSource(val deformerId: DeformerId?, val influence: SkinInflue
  * Only what that cannot place gives weight up.  Shares that hold no vertex in common are joined by such a copy too
  * ([joinShares]), since a file's chain is found again by the glue between its meshes.
  *
- * @param PuppetModel puppet The puppet the drawable is in, for where its deformers stand.
- * @param Drawable drawable The drawable.
+ * @param PuppetModel puppet   The puppet the drawable is in, for where its deformers stand.
+ * @param Drawable    drawable The drawable.
  * @return SkinCut? The cut, or null when the drawable has no mesh or no vertex an influence holds, so there is
  *   nothing to cut.
  */
@@ -146,10 +146,10 @@ internal fun skinCutOf(puppet: PuppetModel, drawable: Drawable): SkinCut? {
  * one nearer the root wherever one is: it is the glue's mesh A (CMO3 §3 Skinning Chains, "The glue"), and it takes
  * a triangle the two weigh the same in.
  *
- * @param PuppetModel puppet The puppet the deformers are in.
- * @param List<TItem> items The items, in the order to keep where nothing else decides.
- * @param Function deformerOf The deformer an item hangs from, or null for none.
- * @param Function standsBefore Whether the first item has to stand before the second for a reason other than its
+ * @param PuppetModel puppet       The puppet the deformers are in.
+ * @param List<TItem> items        The items, in the order to keep where nothing else decides.
+ * @param Function    deformerOf   The deformer an item hangs from, or null for none.
+ * @param Function    standsBefore Whether the first item has to stand before the second for a reason other than its
  *   bone; nothing does unless given.
  * @return List<TItem> The items, root first.  Where the reasons given run in a ring, the items of the ring keep the
  *   order they were given in.
@@ -175,8 +175,8 @@ internal fun <TItem> rootFirst(puppet: PuppetModel, items: List<TItem>, deformer
 /**
  * The weight a share's source gives a vertex before anything is limited.
  *
- * @param ShareSource source The share's source.
- * @param Int vertexIndex The vertex.
+ * @param ShareSource source        The share's source.
+ * @param Int         vertexIndex   The vertex.
  * @param FloatArray? parentWeights The parent's weight per vertex, or null when it keeps none.
  * @return Float The weight, or NaN when the source does not hold the vertex.
  */
@@ -200,8 +200,8 @@ private fun weightIn(source: ShareSource, vertexIndex: Int, parentWeights: Float
  * only when its pair of weights sums to 1 (CMO3 §3 Skinning Chains, "The glue"), which the lift holds a pair to
  * within [WEIGHT_SUM_SLACK].  A sum already that near is left as it is.
  *
- * @param List<FloatArray> weights Per share, its weight per vertex, NaN where it does not hold the vertex; rewritten.
- * @param Int vertexCount The mesh's vertex count.
+ * @param List<FloatArray> weights     Per share, its weight per vertex, NaN where it does not hold the vertex; rewritten.
+ * @param Int              vertexCount The mesh's vertex count.
  */
 private fun settleWeightSums(weights: List<FloatArray>, vertexCount: Int) {
 	for (vertexIndex in 0 until vertexCount) {
@@ -235,10 +235,10 @@ private fun settleWeightSums(weights: List<FloatArray>, vertexCount: Int) {
  * No triangle changes hands.  A share that takes one copy holds no other corner of a triangle that vertex is in, and
  * the parent's three corners weigh nothing against the share that carries them whole.
  *
- * @param List<FloatArray> weights Per share, its weight per vertex, NaN where it does not hold the vertex; rewritten.
- * @param Int parentShare The parent's place among the shares.
- * @param IntArray triangles The mesh's triangles.
- * @param Int vertexCount The mesh's vertex count.
+ * @param List<FloatArray> weights     Per share, its weight per vertex, NaN where it does not hold the vertex; rewritten.
+ * @param Int              parentShare The parent's place among the shares.
+ * @param IntArray         triangles   The mesh's triangles.
+ * @param Int              vertexCount The mesh's vertex count.
  */
 private fun joinShares(weights: List<FloatArray>, parentShare: Int, triangles: IntArray, vertexCount: Int) {
 	/**
@@ -267,7 +267,7 @@ private fun joinShares(weights: List<FloatArray>, parentShare: Int, triangles: I
 	/**
 	 * Puts two shares' groups together under the earlier one.
 	 *
-	 * @param Int first One share.
+	 * @param Int first  One share.
 	 * @param Int second The other.
 	 */
 	fun join(first: Int, second: Int) {
@@ -322,8 +322,8 @@ private fun joinShares(weights: List<FloatArray>, parentShare: Int, triangles: I
  * Holds every vertex to the most deformers a Cubism file can weld it between: a vertex held by more keeps its
  * largest weights, the earlier share winning a tie, scaled to sum to 1.
  *
- * @param List<FloatArray> weights Per share, its weight per vertex, NaN where it does not hold the vertex; rewritten.
- * @param Int vertexCount The mesh's vertex count.
+ * @param List<FloatArray> weights     Per share, its weight per vertex, NaN where it does not hold the vertex; rewritten.
+ * @param Int              vertexCount The mesh's vertex count.
  * @return Boolean True when a vertex gave a weight up.
  */
 private fun limitVertices(weights: List<FloatArray>, vertexCount: Int): Boolean {
@@ -355,9 +355,9 @@ private fun limitVertices(weights: List<FloatArray>, vertexCount: Int): Boolean 
  * Scales the weights a vertex's holders give it to sum to 1, the last one taking what the others leave so the sum
  * is exact.
  *
- * @param List<FloatArray> weights Per share, its weight per vertex; rewritten.
- * @param List<Int> holders The shares that hold the vertex.
- * @param Int vertexIndex The vertex.
+ * @param List<FloatArray> weights     Per share, its weight per vertex; rewritten.
+ * @param List<Int>        holders     The shares that hold the vertex.
+ * @param Int              vertexIndex The vertex.
  */
 private fun rescale(weights: List<FloatArray>, holders: List<Int>, vertexIndex: Int) {
 	val total = holders.sumOf { shareIndex -> weights[shareIndex][vertexIndex].toDouble() }
@@ -383,8 +383,8 @@ private fun rescale(weights: List<FloatArray>, holders: List<Int>, vertexIndex: 
 /**
  * Each triangle's share, and whether placing them cost a weight.
  *
- * @property IntArray owner The share each triangle goes to.
- * @property Boolean gaveWeightUp Whether a vertex gave a weight up for a triangle to be placed.
+ * @property IntArray owner        The share each triangle goes to.
+ * @property Boolean  gaveWeightUp Whether a vertex gave a weight up for a triangle to be placed.
  */
 private class PlacedTriangles(val owner: IntArray, val gaveWeightUp: Boolean)
 
@@ -392,9 +392,9 @@ private class PlacedTriangles(val owner: IntArray, val gaveWeightUp: Boolean)
  * Gives every triangle a share that holds all three of its corners, adding copies at weight 0 where a triangle has
  * none.
  *
- * @param IntArray triangles The mesh's triangles.
- * @param List<FloatArray> weights Per share, its weight per vertex, NaN where it does not hold the vertex; rewritten.
- * @param Int vertexCount The mesh's vertex count.
+ * @param IntArray         triangles   The mesh's triangles.
+ * @param List<FloatArray> weights     Per share, its weight per vertex, NaN where it does not hold the vertex; rewritten.
+ * @param Int              vertexCount The mesh's vertex count.
  * @return PlacedTriangles Each triangle's share.
  */
 private fun placedTriangles(triangles: IntArray, weights: List<FloatArray>, vertexCount: Int): PlacedTriangles {
@@ -426,9 +426,9 @@ private fun placedTriangles(triangles: IntArray, weights: List<FloatArray>, vert
  * has room to take a copy in, each such corner taking the copy at weight 0.  Where no share has that room, the
  * heaviest share takes the triangle and a corner with no room gives up its smaller weight for the copy.
  *
- * @param IntArray triangles The mesh's triangles.
- * @param Int triangleIndex The triangle.
- * @param List<FloatArray> weights Per share, its weight per vertex; rewritten.
+ * @param IntArray         triangles     The mesh's triangles.
+ * @param Int              triangleIndex The triangle.
+ * @param List<FloatArray> weights       Per share, its weight per vertex; rewritten.
  * @return Boolean True when a corner gave a weight up.
  */
 private fun placeTriangle(triangles: IntArray, triangleIndex: Int, weights: List<FloatArray>): Boolean {
@@ -490,8 +490,8 @@ private fun placeTriangle(triangles: IntArray, triangleIndex: Int, weights: List
  * Gives every vertex whole to the share that carries the most weight, the cut a mesh falls back to when its
  * triangles cannot each be given a share: one segment always can be written.
  *
- * @param List<FloatArray> weights Per share, its weight per vertex; rewritten.
- * @param Int vertexCount The mesh's vertex count.
+ * @param List<FloatArray> weights     Per share, its weight per vertex; rewritten.
+ * @param Int              vertexCount The mesh's vertex count.
  */
 private fun giveAllToOneShare(weights: List<FloatArray>, vertexCount: Int) {
 	val heaviest = weights.indices.maxBy { shareIndex -> weights[shareIndex].sumOf { weight -> if (weight.isNaN()) 0.0 else weight.toDouble() } }
@@ -506,11 +506,11 @@ private fun giveAllToOneShare(weights: List<FloatArray>, vertexCount: Int) {
 /**
  * One share with what its segment holds for each of its vertices.
  *
- * @param Drawable drawable The skinned drawable.
- * @param DrawableMesh mesh Its mesh.
- * @param ShareSource source Where the share's hold comes from.
- * @param FloatArray weights The share's weight per mesh vertex, NaN where it does not hold the vertex.
- * @param Function defaultValue Default value per parameter id.
+ * @param Drawable     drawable     The skinned drawable.
+ * @param DrawableMesh mesh         Its mesh.
+ * @param ShareSource  source       Where the share's hold comes from.
+ * @param FloatArray   weights      The share's weight per mesh vertex, NaN where it does not hold the vertex.
+ * @param Function     defaultValue Default value per parameter id.
  * @return CutShare The share.
  */
 private fun shareOf(drawable: Drawable, mesh: DrawableMesh, source: ShareSource, weights: FloatArray, defaultValue: (ParameterId) -> Float): CutShare {
@@ -595,8 +595,8 @@ internal fun List<BlendShapeBinding<MeshForm>>.pickedAt(vertices: IntArray): Lis
 /**
  * Picks the given vertices' pairs out of an interleaved array.
  *
- * @param FloatArray values The interleaved values, two per mesh vertex.
- * @param IntArray vertices The vertices to pick, in order.
+ * @param FloatArray values   The interleaved values, two per mesh vertex.
+ * @param IntArray   vertices The vertices to pick, in order.
  * @return FloatArray The picked pairs, interleaved.
  */
 internal fun pairsAt(values: FloatArray, vertices: IntArray): FloatArray =
@@ -609,9 +609,9 @@ internal fun pairsAt(values: FloatArray, vertices: IntArray): FloatArray =
  * It is an estimate, since this module cannot run a deformer backward.  A copy added at weight 0 is welded onto
  * the vertex's other copy wherever it rests, so the estimate only says where the copy sits before the weld.
  *
- * @param FloatArray canvas The mesh's canvas positions.
- * @param Int vertexIndex The vertex.
- * @param SkinInfluence influence The influence.
+ * @param FloatArray    canvas      The mesh's canvas positions.
+ * @param Int           vertexIndex The vertex.
+ * @param SkinInfluence influence   The influence.
  * @return FloatArray The rest position, x then y.
  */
 private fun estimatedRestOf(canvas: FloatArray, vertexIndex: Int, influence: SkinInfluence): FloatArray {

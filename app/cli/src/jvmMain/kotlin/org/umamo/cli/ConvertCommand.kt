@@ -73,8 +73,8 @@ internal fun runConvert(arguments: List<String>): Int {
  * Lowers a CMO3 document to the full MOC3 family (moc3 + model3.json + cdi3.json + atlas textures)
  * next to [outputFile], through the same pre-steps as the app's own export path.
  *
- * @param LoadedInput.Cmo3Input loaded The cmo3 input.
- * @param File outputFile             The target .moc3 path; the family lands beside it.
+ * @param LoadedInput.Cmo3Input loaded     The cmo3 input.
+ * @param File                  outputFile The target .moc3 path; the family lands beside it.
  */
 private fun convertCmo3ToMoc3Family(loaded: LoadedInput.Cmo3Input, outputFile: File) {
 	val basename = Moc3Sidecars.basenameFor(outputFile.name)
@@ -124,8 +124,8 @@ private fun convertCmo3ToMoc3Family(loaded: LoadedInput.Cmo3Input, outputFile: F
  * Synthesizes a fresh CMO3 from a MOC3-origin document, its atlas pages taken from the manifest's
  * texture files.
  *
- * @param LoadedInput.Moc3Input loaded The moc3 input with its discovered family.
- * @param File outputFile             The target .cmo3 path.
+ * @param LoadedInput.Moc3Input loaded     The moc3 input with its discovered family.
+ * @param File                  outputFile The target .cmo3 path.
  */
 private fun convertMoc3ToCmo3(loaded: LoadedInput.Moc3Input, outputFile: File) {
 	val puppet = importPuppet(loaded)

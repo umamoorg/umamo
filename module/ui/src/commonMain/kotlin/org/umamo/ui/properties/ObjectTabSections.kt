@@ -205,11 +205,11 @@ internal val RelationsSection =
  * in the area given) and its scrub preview, and a Size commit and its preview.  A drawable's rows and a warp's differ
  * only in these and in their descriptions.
  *
- * @property Function commitCenter Moves the item's bounds center to (x, z), registering the strip in the area.
+ * @property Function commitCenter  Moves the item's bounds center to (x, z), registering the strip in the area.
  * @property Function previewCenter Shows that move as the frame of the scrub given: the model it would record for a
  *   drawable, the moved lattice in place of its keys for a warp.
- * @property Function commitSize Resizes the item's bounds to (width, height), registering the strip in the area.
- * @property Function previewSize Shows that resize as the frame of the scrub given, as [previewCenter] shows a move.
+ * @property Function commitSize    Resizes the item's bounds to (width, height), registering the strip in the area.
+ * @property Function previewSize   Shows that resize as the frame of the scrub given, as [previewCenter] shows a move.
  */
 private class TransformRowWrites(
 	val commitCenter: EditorSession.(Float, Float, String?) -> Unit,
@@ -221,8 +221,8 @@ private class TransformRowWrites(
 /**
  * The four field descriptions of one item kind's Transform rows.
  *
- * @property StringResource sizeX The Size X description.
- * @property StringResource sizeZ The Size Z description.
+ * @property StringResource sizeX     The Size X description.
+ * @property StringResource sizeZ     The Size Z description.
  * @property StringResource positionX The Position X description.
  * @property StringResource positionZ The Position Z description.
  */
@@ -246,9 +246,9 @@ internal fun rememberRowMode(context: PropertyContext): EditorMode = context.ses
  * One of a drawable's two Transform rows - Position X/Z, or Size X/Z with its aspect lock - over its art's world box
  * ([TransformRows]).  A drawable without a mesh has no rows.
  *
- * @param PropertyContext context The row's context (its session supplies what is shown and the mode).
- * @param DrawableId drawableId The shown drawable.
- * @param Boolean showSize False for the Position pair, true for the Size pair.
+ * @param PropertyContext context    The row's context (its session supplies what is shown and the mode).
+ * @param DrawableId      drawableId The shown drawable.
+ * @param Boolean         showSize   False for the Position pair, true for the Size pair.
  */
 @Composable
 private fun DrawableTransformRows(context: PropertyContext, drawableId: DrawableId, showSize: Boolean) {
@@ -277,9 +277,9 @@ private fun DrawableTransformRows(context: PropertyContext, drawableId: Drawable
  * whole, every form it carries, so its art follows.  When the pose does not draw the warp there is no box: the
  * Position row shows one note for the pair.
  *
- * @param PropertyContext context The row's context (its session supplies what is shown and the mode).
- * @param DeformerId deformerId The shown warp.
- * @param Boolean showSize False for the Position pair, true for the Size pair.
+ * @param PropertyContext context    The row's context (its session supplies what is shown and the mode).
+ * @param DeformerId      deformerId The shown warp.
+ * @param Boolean         showSize   False for the Position pair, true for the Size pair.
  */
 @Composable
 private fun WarpTransformRows(context: PropertyContext, deformerId: DeformerId, showSize: Boolean) {
@@ -318,11 +318,11 @@ private fun WarpTransformRows(context: PropertyContext, deformerId: DeformerId, 
  * re-runs only when the model changes.  A scrub previews through the row's [FieldScrubPreview], and the commit
  * registers the operation strip the way the viewport's G / S do (see TransformRowAdjust.kt).
  *
- * @param PropertyContext context The row's context.
- * @param ItemWorldTransform transform The item's world box and whether the rows may write it.
+ * @param PropertyContext          context      The row's context.
+ * @param ItemWorldTransform       transform    The item's world box and whether the rows may write it.
  * @param TransformRowDescriptions descriptions The fields' descriptions.
- * @param TransformRowWrites writes The item's writes.
- * @param Boolean showSize False for the Position pair, true for the Size pair.
+ * @param TransformRowWrites       writes       The item's writes.
+ * @param Boolean                  showSize     False for the Position pair, true for the Size pair.
  */
 @Composable
 private fun TransformRows(

@@ -324,10 +324,10 @@ class UvOverlayRenderTest {
 	 * A quad's display positions from its bottom-left to its top-right corner: vertices bottom-left,
 	 * bottom-right, top-left, top-right, so triangle 0 is the lower-left half.
 	 *
-	 * @param Float left The left edge.
+	 * @param Float left   The left edge.
 	 * @param Float bottom The bottom edge, y up.
-	 * @param Float right The right edge.
-	 * @param Float top The top edge.
+	 * @param Float right  The right edge.
+	 * @param Float top    The top edge.
 	 * @return FloatArray The positions.
 	 */
 	private fun quad(left: Float, bottom: Float, right: Float, top: Float): FloatArray = floatArrayOf(left, bottom, right, bottom, left, top, right, top)
@@ -335,10 +335,10 @@ class UvOverlayRenderTest {
 	/**
 	 * A Vertex-mode Edit overlay over one quad at [positions].
 	 *
-	 * @param FloatArray positions The quad's display positions.
-	 * @param ByteArray vertexFlags The vertex flags.
-	 * @param ByteArray faceFlags The face flags.
-	 * @param Int? activeVertex The active vertex, or null.
+	 * @param FloatArray positions    The quad's display positions.
+	 * @param ByteArray  vertexFlags  The vertex flags.
+	 * @param ByteArray  faceFlags    The face flags.
+	 * @param Int?       activeVertex The active vertex, or null.
 	 * @return DirectMeshOverlay The overlay.
 	 */
 	private fun direct(
@@ -366,7 +366,7 @@ class UvOverlayRenderTest {
 	 * One pixel's channels, top row first.
 	 *
 	 * @param Int column The column.
-	 * @param Int row The row from the top.
+	 * @param Int row    The row from the top.
 	 * @return List<Int> Red, green, blue, alpha in 0..255.
 	 */
 	private fun RasterImage.at(column: Int, row: Int): List<Int> {
@@ -378,7 +378,7 @@ class UvOverlayRenderTest {
 	/**
 	 * The premultiplied frame pixel a straight-alpha color leaves over [under].
 	 *
-	 * @param List<Int> under The frame pixel beneath, as read back.
+	 * @param List<Int>    under The frame pixel beneath, as read back.
 	 * @param OverlayColor color The straight-alpha color drawn over it.
 	 * @return List<Int> The expected pixel.
 	 */
@@ -396,10 +396,10 @@ class UvOverlayRenderTest {
 	/**
 	 * Asserts every channel of [actual] is within [tolerance] of [expected].
 	 *
-	 * @param List<Int> expected The expected channels.
-	 * @param List<Int> actual The channels read back.
-	 * @param Int tolerance The largest channel difference allowed.
-	 * @param String label What the pixel is, for the failure message.
+	 * @param List<Int> expected  The expected channels.
+	 * @param List<Int> actual    The channels read back.
+	 * @param Int       tolerance The largest channel difference allowed.
+	 * @param String    label     What the pixel is, for the failure message.
 	 */
 	private fun assertClose(expected: List<Int>, actual: List<Int>, tolerance: Int, label: String) {
 		val worst = expected.zip(actual).maxOf { (want, got) -> abs(want - got) }
@@ -466,8 +466,8 @@ class UvOverlayRenderTest {
 		/**
 		 * Renders the page with [overlay] and [placement] over it and reads the frame back.
 		 *
-		 * @param DirectMeshOverlay? overlay The overlay, or null for none.
-		 * @param PlacementPreview? placement The placement preview, or null for none.
+		 * @param DirectMeshOverlay? overlay   The overlay, or null for none.
+		 * @param PlacementPreview?  placement The placement preview, or null for none.
 		 * @return RasterImage The frame, top row first.
 		 */
 		fun render(overlay: DirectMeshOverlay?, placement: PlacementPreview? = null): RasterImage {

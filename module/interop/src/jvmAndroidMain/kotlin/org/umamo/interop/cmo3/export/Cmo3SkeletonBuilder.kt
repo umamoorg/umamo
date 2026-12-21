@@ -75,11 +75,11 @@ internal object Cmo3SkeletonBuilder {
 	/**
 	 * Builds the blank spine for a fresh document.
 	 *
-	 * @param String modelName       The model's display name (CModelSource field name).
-	 * @param Int    canvasWidth     The canvas width in pixels (CImageCanvas field pixelWidth).
-	 * @param Int    canvasHeight    The canvas height in pixels (CImageCanvas field pixelHeight).
-	 * @param Int    targetVersionNo The persisted runtime target (CModelSource field targetVersionNo).
-	 * @param RasterImage modelThumbnail The model's rest-pose thumbnail the three model icons fit, or
+	 * @param String      modelName       The model's display name (CModelSource field name).
+	 * @param Int         canvasWidth     The canvas width in pixels (CImageCanvas field pixelWidth).
+	 * @param Int         canvasHeight    The canvas height in pixels (CImageCanvas field pixelHeight).
+	 * @param Int         targetVersionNo The persisted runtime target (CModelSource field targetVersionNo).
+	 * @param RasterImage modelThumbnail  The model's rest-pose thumbnail the three model icons fit, or
 	 *                              null for the blank icons the editor writes for a model it never
 	 *                              rendered (ModelWithOffscreenPartClipping carries exactly that).
 	 * @return BlankSkeleton The fresh root plus icon PNG entries.

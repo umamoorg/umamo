@@ -29,7 +29,7 @@ fun pieFamilyOf(kind: PieMenuKind): CommandFamily =
  * drawn number; the 2D viewport's context menu lists the same family, so a grayed chip is a grayed row.  A member
  * with no icon renders the placeholder square.
  *
- * @param PieMenuKind kind The open pie.
+ * @param PieMenuKind     kind     The open pie.
  * @param CommandRegistry commands The registry the family is listed from and the entries dispatch through.
  * @return List<PieMenuEntry> The pie's entries; none while its family is not registered.
  */

@@ -48,11 +48,11 @@ class UvEditModalTransformTest {
 	/**
 	 * The transform under test, the holders the overlay would hand it, and every model it pushed.
 	 *
-	 * @property EditorSession session The session.
-	 * @property MutableState shownFrame The shown surface's frame, which the overlay's latch effect hands begin.
-	 * @property MutableState radiusHolder The shown surface's radius state, as the overlay's live holder.
-	 * @property UvEditModalTransform transform The transform.
-	 * @property MutableList pushed Every preview model pushed.
+	 * @property EditorSession        session      The session.
+	 * @property MutableState         shownFrame   The shown surface's frame, which the overlay's latch effect hands begin.
+	 * @property MutableState         radiusHolder The shown surface's radius state, as the overlay's live holder.
+	 * @property UvEditModalTransform transform    The transform.
+	 * @property MutableList          pushed       Every preview model pushed.
 	 */
 	private class Rig(
 		val session: EditorSession,

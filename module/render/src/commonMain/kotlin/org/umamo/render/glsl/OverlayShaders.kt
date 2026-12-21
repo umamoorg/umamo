@@ -140,8 +140,8 @@ internal fun overlayEdgeVertexShader(dialect: GlslDialect): String =
  * radius `sizePx` plus one pixel of fade.  A batched instance flagged active is clipped and drawn
  * again on top by its own draw, as the edges are.
  *
- * @param GlslDialect dialect The target flavor.
- * @param Boolean fromFaceCentroid True for the face-centroid dots, false for the vertex dots.
+ * @param GlslDialect dialect          The target flavor.
+ * @param Boolean     fromFaceCentroid True for the face-centroid dots, false for the vertex dots.
  * @return String The ready-to-compile source.
  * @warning See [overlayFaceFillVertexShader] for the Es300 caveat.
  */
@@ -180,8 +180,8 @@ internal fun overlayDotVertexShader(dialect: GlslDialect, fromFaceCentroid: Bool
  * drawn at its pixel.  A texel fetch, not a filtered sample, since the target is created filtering and an
  * order is not a color to blend.
  *
- * @param GlslDialect dialect The target flavor.
- * @param OverlayShape shape The coverage rule.
+ * @param GlslDialect  dialect The target flavor.
+ * @param OverlayShape shape   The coverage rule.
  * @return String The ready-to-compile source.
  */
 internal fun overlayFragmentShader(dialect: GlslDialect, shape: OverlayShape): String =

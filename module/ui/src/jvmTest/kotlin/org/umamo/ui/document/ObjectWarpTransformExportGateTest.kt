@@ -119,10 +119,10 @@ class ObjectWarpTransformExportGateTest {
 	/**
 	 * Moves warp [warpId] as a whole by [affine] and commits it as one Object-mode step.
 	 *
-	 * @param EditorSession session The session.
-	 * @param DeformerId warpId The warp.
-	 * @param FloatArray affine The world affine.
-	 * @param MeshOperatorKind kind The operator the move files as.
+	 * @param EditorSession    session The session.
+	 * @param DeformerId       warpId  The warp.
+	 * @param FloatArray       affine  The world affine.
+	 * @param MeshOperatorKind kind    The operator the move files as.
 	 */
 	private fun commit(session: EditorSession, warpId: DeformerId, affine: FloatArray, kind: MeshOperatorKind) {
 		val model = session.model.value
@@ -135,11 +135,11 @@ class ObjectWarpTransformExportGateTest {
 	 * Asserts [reopened] draws each warp in [warpIds] and the art in [artIds] where [after] does: at rest, and with each
 	 * parameter at its minimum and its maximum.
 	 *
-	 * @param PuppetModel after The session's model.
-	 * @param PuppetModel reopened The reopened model.
-	 * @param List<DeformerId> warpIds The moved warps.
-	 * @param List<DrawableId> artIds The art under them.
-	 * @param String format What was reopened.
+	 * @param PuppetModel      after    The session's model.
+	 * @param PuppetModel      reopened The reopened model.
+	 * @param List<DeformerId> warpIds  The moved warps.
+	 * @param List<DrawableId> artIds   The art under them.
+	 * @param String           format   What was reopened.
 	 */
 	private fun assertSameRig(after: PuppetModel, reopened: PuppetModel, warpIds: List<DeformerId>, artIds: List<DrawableId>, format: String) {
 		val poses = listOf(emptyMap<ParameterId, Float>()) + after.parameters.flatMap { parameter -> listOf(mapOf(parameter.id to parameter.min), mapOf(parameter.id to parameter.max)) }
@@ -168,8 +168,8 @@ class ObjectWarpTransformExportGateTest {
 	/**
 	 * The meshed drawables under [warpId] through warps alone: its own, and those of every warp nested in it.
 	 *
-	 * @param PuppetModel model The model.
-	 * @param DeformerId warpId The warp.
+	 * @param PuppetModel model  The model.
+	 * @param DeformerId  warpId The warp.
 	 * @return List<DrawableId> The drawables.
 	 */
 	private fun artUnderWarps(model: PuppetModel, warpId: DeformerId): List<DrawableId> {
@@ -186,9 +186,9 @@ class ObjectWarpTransformExportGateTest {
 	/**
 	 * A world affine that turns by [degrees] and scales by [factor] about [center].
 	 *
-	 * @param Pair<Float, Float> center The pivot.
-	 * @param Float degrees The turn.
-	 * @param Float factor The scale.
+	 * @param Pair<Float, Float> center  The pivot.
+	 * @param Float              degrees The turn.
+	 * @param Float              factor  The scale.
 	 * @return FloatArray The affine.
 	 */
 	@Suppress("ktlint:umamo:no-single-letter-name")
@@ -217,7 +217,7 @@ class ObjectWarpTransformExportGateTest {
 	/**
 	 * [world] moved by [affine].
 	 *
-	 * @param FloatArray world Interleaved x, z points.
+	 * @param FloatArray world  Interleaved x, z points.
 	 * @param FloatArray affine The affine.
 	 * @return FloatArray The moved points.
 	 */
@@ -232,7 +232,7 @@ class ObjectWarpTransformExportGateTest {
 	/**
 	 * The drawables' world positions at rest.
 	 *
-	 * @param PuppetModel model The model.
+	 * @param PuppetModel      model       The model.
 	 * @param List<DrawableId> drawableIds The drawables.
 	 * @return List<FloatArray> Each one's world positions, in the order given.
 	 */
@@ -241,8 +241,8 @@ class ObjectWarpTransformExportGateTest {
 	/**
 	 * A warp's lattice in world space at rest.
 	 *
-	 * @param PuppetModel model The model.
-	 * @param DeformerId warpId The warp.
+	 * @param PuppetModel model  The model.
+	 * @param DeformerId  warpId The warp.
 	 * @return FloatArray The world points.
 	 */
 	private fun restLattice(model: PuppetModel, warpId: DeformerId): FloatArray = assertNotNull(warpLatticeAt(model, emptyMap(), warpId)).world
@@ -250,7 +250,7 @@ class ObjectWarpTransformExportGateTest {
 	/**
 	 * The largest per-component difference between two lists of position arrays.
 	 *
-	 * @param List<FloatArray> first One list.
+	 * @param List<FloatArray> first  One list.
 	 * @param List<FloatArray> second The other, in the same order.
 	 * @return Float The largest difference.
 	 */

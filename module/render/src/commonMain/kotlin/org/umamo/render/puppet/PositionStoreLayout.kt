@@ -46,14 +46,14 @@ internal enum class StoreFill {
  * A mesh draws from the store when a glue names it or it is skinned.  Either way its draw reads its own
  * positions from its region and welds toward its partners', so a skinned mesh welds like any other.
  *
- * @property List  glues             The glue list the plan was made from, which [positionStoreLayoutFits]
+ * @property List glues             The glue list the plan was made from, which [positionStoreLayoutFits]
  *   compares a later model against.
- * @property Set   glueMeshIds       Every mesh in any glue pair, INCLUDING zero-triangle anchors, which
+ * @property Set  glueMeshIds       Every mesh in any glue pair, INCLUDING zero-triangle anchors, which
  *   draw nothing but whose deformed positions are weld partners.
- * @property Map   fillById          Each store mesh's fill.  Its keys are the store's meshes.
- * @property Map   baseOffsetById    Each store mesh's first vertex index in the shared store.
- * @property Int   globalVertexCount The total vertex count, which the store must hold.
- * @property Map   attributesById    Each store mesh's per-vertex weld attributes.
+ * @property Map  fillById          Each store mesh's fill.  Its keys are the store's meshes.
+ * @property Map  baseOffsetById    Each store mesh's first vertex index in the shared store.
+ * @property Int  globalVertexCount The total vertex count, which the store must hold.
+ * @property Map  attributesById    Each store mesh's per-vertex weld attributes.
  */
 internal class PositionStoreLayout(
 	val glues: List<Glue>,
@@ -164,7 +164,7 @@ internal fun planPositionStoreLayout(model: PuppetModel): PositionStoreLayout {
  * plan.
  *
  * @param PositionStoreLayout layout The plan in use.
- * @param PuppetModel next The edited model.
+ * @param PuppetModel         next   The edited model.
  * @return Boolean True when [layout] is what [planPositionStoreLayout] would make of [next].
  */
 internal fun positionStoreLayoutFits(layout: PositionStoreLayout, next: PuppetModel): Boolean {
@@ -219,8 +219,8 @@ internal fun positionStoreLayoutFits(layout: PositionStoreLayout, next: PuppetMo
  * mesh's weld attributes, region, and fill are fixed when it is uploaded.
  *
  * @param PositionStoreLayout previous The plan the drawable was uploaded with.
- * @param PositionStoreLayout next The new plan.
- * @param DrawableId id The drawable.
+ * @param PositionStoreLayout next     The new plan.
+ * @param DrawableId          id       The drawable.
  * @return Boolean True when the entries differ.
  */
 internal fun storeEntryChanged(previous: PositionStoreLayout, next: PositionStoreLayout, id: DrawableId): Boolean {
@@ -244,7 +244,7 @@ internal fun storeEntryChanged(previous: PositionStoreLayout, next: PositionStor
  * A skinned drawable is in the store when it has triangles to draw or a glue names it, and a drawable with
  * no skin when a glue names it.  A skinned mesh with nothing to draw and no partner needs no positions.
  *
- * @param Drawable drawable The drawable.
+ * @param Drawable        drawable    The drawable.
  * @param Set<DrawableId> glueMeshIds Every mesh in any glue pair.
  * @return StoreFill? The fill, or null.
  */
@@ -269,11 +269,11 @@ private fun storeVertexCountOf(drawable: Drawable): Int = (drawable.mesh?.positi
 /**
  * Points one vertex at its weld partner.
  *
- * @param GlueVertexAttributes attributes        The owning mesh's attributes.
- * @param Int                  vertexIndex       The vertex, in its own mesh's indexing.
+ * @param GlueVertexAttributes attributes         The owning mesh's attributes.
+ * @param Int                  vertexIndex        The vertex, in its own mesh's indexing.
  * @param Int                  partnerGlobalIndex The partner's index in the shared store.
- * @param Int                  glueIndex         Which glue supplies the per-pose intensity.
- * @param Float                weight            How far to move toward the partner.
+ * @param Int                  glueIndex          Which glue supplies the per-pose intensity.
+ * @param Float                weight             How far to move toward the partner.
  */
 private fun writeGlueVertex(
 	attributes: GlueVertexAttributes,

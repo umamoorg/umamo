@@ -443,7 +443,7 @@ class SkinResidencyTest {
 	 * The strip's one art draw in the recorded frame.
 	 *
 	 * @param RecordingRenderDevice device The device.
-	 * @param PuppetModel model The model the frame shows.
+	 * @param PuppetModel           model  The model the frame shows.
 	 * @return RecordedMeshDraw The draw.
 	 */
 	private fun stripDraw(device: RecordingRenderDevice, model: PuppetModel): RecordedMeshDraw =
@@ -452,9 +452,9 @@ class SkinResidencyTest {
 	/**
 	 * A drawable's world positions at a pose as the CPU evaluator blends them, before any weld.
 	 *
-	 * @param PuppetModel model The model.
-	 * @param DrawableId id The drawable.
-	 * @param Map<ParameterId, Float> pose The pose.
+	 * @param PuppetModel             model The model.
+	 * @param DrawableId              id    The drawable.
+	 * @param Map<ParameterId, Float> pose  The pose.
 	 * @return FloatArray The positions, interleaved x,y.
 	 */
 	private fun blended(model: PuppetModel, id: DrawableId, pose: Map<ParameterId, Float>): FloatArray {
@@ -529,7 +529,7 @@ class SkinResidencyTest {
 	/**
 	 * A renderer over [source], uploaded behind the fixed 1:1 camera, with no pose yet.
 	 *
-	 * @param PuppetModel source The model.
+	 * @param PuppetModel           source The model.
 	 * @param RecordingRenderDevice device The device to record on.
 	 * @return PuppetRenderer The renderer.
 	 */
@@ -554,8 +554,8 @@ class SkinResidencyTest {
 	 * A renderer over [source] that has posed at [pose] and drawn one frame, with the log cleared after it, so
 	 * the device records only what follows.
 	 *
-	 * @param PuppetModel source The model.
-	 * @param Map<ParameterId, Float> pose The first pose.
+	 * @param PuppetModel             source The model.
+	 * @param Map<ParameterId, Float> pose   The first pose.
 	 * @return Triple<RecordingRenderDevice, PuppetRenderer, RecordedTarget> The device, the renderer, and its
 	 *   target.
 	 */
@@ -572,9 +572,9 @@ class SkinResidencyTest {
 	/**
 	 * Poses at [pose] and renders one frame, as the engine does after a pose change or a structural push.
 	 *
-	 * @param PuppetRenderer renderer The renderer.
-	 * @param RecordedTarget target The frame target.
-	 * @param Map<ParameterId, Float> pose The pose.
+	 * @param PuppetRenderer          renderer The renderer.
+	 * @param RecordedTarget          target   The frame target.
+	 * @param Map<ParameterId, Float> pose     The pose.
 	 */
 	private fun renderAt(renderer: PuppetRenderer, target: RecordedTarget, pose: Map<ParameterId, Float>) {
 		renderer.setPose(pose)

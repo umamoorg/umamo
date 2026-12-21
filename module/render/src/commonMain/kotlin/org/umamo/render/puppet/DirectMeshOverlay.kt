@@ -14,11 +14,11 @@ import org.umamo.runtime.model.ElementOwner
  * Identity equality, and none of its arrays is mutated after it is published, so the renderer can compare them
  * by identity: a position array that is the same instance as last time uploads nothing.
  *
- * @property MeshOverlay overlay The overlay's edges, flags, actives, and sizes.
- * @property Map<ElementOwner, FloatArray> positionsByOwner Each listed mesh's positions, x then y per vertex.
- * @property Map<ElementOwner, IntArray> triangleIndicesByOwner Each listed mesh's triangle indices, three per
+ * @property MeshOverlay                   overlay                The overlay's edges, flags, actives, and sizes.
+ * @property Map<ElementOwner, FloatArray> positionsByOwner       Each listed mesh's positions, x then y per vertex.
+ * @property Map<ElementOwner, IntArray>   triangleIndicesByOwner Each listed mesh's triangle indices, three per
  *   triangle, which the face fills and the face dots read.
- * @property Map<ElementOwner, Float> dotSpacingByOwner How far apart a listed mesh's dotted points sit, in the
+ * @property Map<ElementOwner, Float>      dotSpacingByOwner      How far apart a listed mesh's dotted points sit, in the
  *   positions' units ([pointSpacing]): its dots shrink at low zoom to stay apart, as a UV mesh's and a lattice's do.
  *   A mesh with no entry, as a bone is, draws its dots at the overlay's sizes at every zoom.
  */

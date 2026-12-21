@@ -85,8 +85,8 @@ internal class DrawPipelines(
 	 * reads the position store, or one that deforms in the draw.
 	 *
 	 * @param Boolean   drawsFromStore Whether the mesh draws from the position store.
-	 * @param BlendMode blendMode     The blend to draw with.
-	 * @param Boolean   cullBackFaces Whether back faces are culled.
+	 * @param BlendMode blendMode      The blend to draw with.
+	 * @param Boolean   cullBackFaces  Whether back faces are culled.
 	 * @return RenderPipeline The pipeline.
 	 */
 	fun drawPipelineFor(drawsFromStore: Boolean, blendMode: BlendMode, cullBackFaces: Boolean): RenderPipeline {

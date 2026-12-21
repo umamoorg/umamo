@@ -54,7 +54,7 @@ internal fun idStrOf(value: Any?): String? = (value as? Id)?.idstr?.takeIf { it.
  * name of an object the rigger never named as an empty string as readily as it leaves the name out, so
  * an empty or blank name counts as none.
  *
- * @param String? name The object's own name field (`localName`, or `name` on a parameter, a group, or an image).
+ * @param String? name     The object's own name field (`localName`, or `name` on a parameter, a group, or an image).
  * @param String? fallback What stands in for a missing name: the object's idstr (e.g. `ArtMesh82`), or its
  *   guid where it carries no id.
  * @return String The object's own name, else the fallback, else an empty string.

@@ -18,7 +18,7 @@ import org.umamo.ui.viewport.ViewportOverlayState
  * A section of the overlays popover, in display order.  Objects holds the chrome drawn over the art's objects
  * and the deformers that move them; Lattice holds how the cage of a lattice being edited draws.
  *
- * @property StringResource label The section heading.
+ * @property StringResource label       The section heading.
  * @property StringResource description What the section's rows have in common, the heading's tooltip.
  */
 internal enum class OverlaySection(val label: StringResource, val description: StringResource) {
@@ -33,10 +33,10 @@ internal enum class OverlaySection(val label: StringResource, val description: S
  * One toggle row of the overlays popover: its section, the surfaces it is offered on, its label, and its
  * description.  Each row reads and writes one flag of the area's [ViewportOverlayState].
  *
- * @property OverlaySection section The section the row sits under.
- * @property Set<OverlaySurface> surfaces The work surfaces that offer the row.
- * @property StringResource label The row's label.
- * @property StringResource description What the row draws or hides, the row's tooltip.
+ * @property OverlaySection      section     The section the row sits under.
+ * @property Set<OverlaySurface> surfaces    The work surfaces that offer the row.
+ * @property StringResource      label       The row's label.
+ * @property StringResource      description What the row draws or hides, the row's tooltip.
  */
 internal enum class OverlayToggle(
 	val section: OverlaySection,
@@ -81,7 +81,7 @@ internal enum class OverlayToggle(
 	 * Sets this row's flag in [state].
 	 *
 	 * @param ViewportOverlayState state The area's overlay state.
-	 * @param Boolean on The new flag.
+	 * @param Boolean              on    The new flag.
 	 */
 	fun set(state: ViewportOverlayState, on: Boolean) {
 		when (this) {
@@ -106,10 +106,10 @@ internal enum class OverlayToggle(
  * Bones rows it fades, the Back-Facing Opacity under the Dim Back-Facing row - and the header control knows how each
  * is edited.  The grid fields are not here: they are the Grid row's own, with their reset.
  *
- * @property OverlaySection section The section the field sits under.
- * @property Set<OverlaySurface> surfaces The work surfaces that offer the field.
- * @property StringResource label The field's label.
- * @property StringResource description What the field sets, the label's tooltip.
+ * @property OverlaySection      section     The section the field sits under.
+ * @property Set<OverlaySurface> surfaces    The work surfaces that offer the field.
+ * @property StringResource      label       The field's label.
+ * @property StringResource      description What the field sets, the label's tooltip.
  */
 internal enum class OverlayField(
 	val section: OverlaySection,

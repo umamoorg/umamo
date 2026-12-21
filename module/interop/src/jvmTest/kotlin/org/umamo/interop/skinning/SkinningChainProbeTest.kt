@@ -15,9 +15,9 @@ class SkinningChainProbeTest {
 	/**
 	 * What one file holds, as the independent count found it.
 	 *
-	 * @property Int chains The skinning chains.
-	 * @property Int segments The segments across those chains.
-	 * @property Int skinningGlues The glues inside the chains.
+	 * @property Int chains          The skinning chains.
+	 * @property Int segments        The segments across those chains.
+	 * @property Int skinningGlues   The glues inside the chains.
 	 * @property Int handPlacedGlues The glues outside every chain.
 	 */
 	private data class FileFigures(val chains: Int, val segments: Int, val skinningGlues: Int, val handPlacedGlues: Int)

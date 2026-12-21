@@ -63,7 +63,7 @@ public class CommandArgumentWrappingRule :
 	/**
 	 * Reports, and on approval wraps, a call to the command class's constructor not written one argument per line.
 	 *
-	 * @param ASTNode node The node being visited.
+	 * @param ASTNode   node The node being visited.
 	 * @param Function3 emit Reports a violation and answers whether to correct it.
 	 */
 	override fun beforeVisitChildNodes(
@@ -103,8 +103,8 @@ public class CommandArgumentWrappingRule :
 	/**
 	 * Tells whether an argument list is already written one argument per line.
 	 *
-	 * @param List<ASTNode> arguments The list's VALUE_ARGUMENT nodes, in source order.
-	 * @param ASTNode closingParenthesis The list's RPAR.
+	 * @param List<ASTNode> arguments          The list's VALUE_ARGUMENT nodes, in source order.
+	 * @param ASTNode       closingParenthesis The list's RPAR.
 	 * @return Boolean True when every argument and the parenthesis open a line, and the last argument has its comma.
 	 */
 	private fun isWrapped(arguments: List<ASTNode>, closingParenthesis: ASTNode): Boolean =
@@ -142,10 +142,10 @@ public class CommandArgumentWrappingRule :
 	 * Puts each argument one indent level below the call's line, the closing parenthesis back on that line's indent,
 	 * and a comma after the last argument.
 	 *
-	 * @param ASTNode call The CALL_EXPRESSION.
-	 * @param ASTNode argumentList Its VALUE_ARGUMENT_LIST.
-	 * @param List<ASTNode> arguments The list's VALUE_ARGUMENT nodes, in source order.
-	 * @param ASTNode closingParenthesis The list's RPAR.
+	 * @param ASTNode       call               The CALL_EXPRESSION.
+	 * @param ASTNode       argumentList       Its VALUE_ARGUMENT_LIST.
+	 * @param List<ASTNode> arguments          The list's VALUE_ARGUMENT nodes, in source order.
+	 * @param ASTNode       closingParenthesis The list's RPAR.
 	 */
 	private fun wrap(call: ASTNode, argumentList: ASTNode, arguments: List<ASTNode>, closingParenthesis: ASTNode) {
 		// Read both before the tree changes.  A call that starts partway along a line, such as the argument of
@@ -170,8 +170,8 @@ public class CommandArgumentWrappingRule :
 	 * Starts a line at a node of the argument list, unless one already starts there.
 	 *
 	 * @param ASTNode argumentList The VALUE_ARGUMENT_LIST holding the node.
-	 * @param ASTNode node An argument or the closing parenthesis.
-	 * @param String indent The line break and indentation to put before it.
+	 * @param ASTNode node         An argument or the closing parenthesis.
+	 * @param String  indent       The line break and indentation to put before it.
 	 */
 	private fun wrapBefore(argumentList: ASTNode, node: ASTNode, indent: String) {
 		if (startsLine(node)) {

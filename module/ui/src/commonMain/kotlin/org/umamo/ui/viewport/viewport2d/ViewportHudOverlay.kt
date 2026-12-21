@@ -23,10 +23,10 @@ import kotlin.math.roundToInt
  * The zoom readout reads the LIVE [liveCamera]: the wheel updates it immediately, where the frame
  * camera lags the raster by a few frames.
  *
- * @param String areaId This viewport's area id (gates the badge to the initiating area).
- * @param EditorSession session The session whose operator state and selections this HUD surfaces.
+ * @param String          areaId     This viewport's area id (gates the badge to the initiating area).
+ * @param EditorSession   session    The session whose operator state and selections this HUD surfaces.
  * @param ViewportCamera? liveCamera The area's live service camera feeding the zoom readout; null before the first fit.
- * @param Modifier modifier The layout modifier (the host passes a stack fill).
+ * @param Modifier        modifier   The layout modifier (the host passes a stack fill).
  */
 @Composable
 fun ViewportHudOverlay(

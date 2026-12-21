@@ -47,9 +47,9 @@ internal class BoneCageProducer {
 	/**
 	 * What a cage was built from, each compared by identity but the selection and the sizes, which compare by value.
 	 *
-	 * @property MeshSelection selection The selection shown.
-	 * @property PuppetModel model The model.
-	 * @property MeshOverlaySizes sizes The overlay sizes.
+	 * @property MeshSelection                selection     The selection shown.
+	 * @property PuppetModel                  model         The model.
+	 * @property MeshOverlaySizes             sizes         The overlay sizes.
 	 * @property Map<DeformerId, FloatArray>? liveWorldById A drag's moved points, or null.
 	 */
 	private class Source(
@@ -78,10 +78,10 @@ internal class BoneCageProducer {
 	 * order, each from the head and tail a drag holds for it, or else as the model rests it; null outside Edit mode,
 	 * or when the session edits no bone.
 	 *
-	 * @param EditorMode mode The editor mode.
-	 * @param MeshSelection selection The selection to show.
-	 * @param PuppetModel model The model the selection is over.
-	 * @param MeshOverlaySizes sizes The overlay sizes.
+	 * @param EditorMode                   mode          The editor mode.
+	 * @param MeshSelection                selection     The selection to show.
+	 * @param PuppetModel                  model         The model the selection is over.
+	 * @param MeshOverlaySizes             sizes         The overlay sizes.
 	 * @param Map<DeformerId, FloatArray>? liveWorldById A drag's moved head, then tail, per bone, or null for none.
 	 * @return DirectMeshOverlay? The cage, or null for none.
 	 */
@@ -156,13 +156,13 @@ internal class BoneCageProducer {
  * points left idle and drawing no dot, and the flag of the one edge between head and tail on every line and both
  * halves of the kite, so the body lights and fills when both of its points are selected.
  *
- * @param ElementOwner owner The bone's owner.
- * @param Set<MeshElement> elements Its selected points.
- * @param MeshElement? active Its active point, or null.
- * @param MeshSelectMode selectMode The select mode.
- * @param Int vertexCount The cage's points: the head and the tail, and the kite's shoulders when it has them.
- * @param IntArray edgeEndpoints The kite's lines as index pairs; empty for a bone with no length.
- * @param Int triangleCount The kite's filled triangles; none for a bone with no length.
+ * @param ElementOwner     owner         The bone's owner.
+ * @param Set<MeshElement> elements      Its selected points.
+ * @param MeshElement?     active        Its active point, or null.
+ * @param MeshSelectMode   selectMode    The select mode.
+ * @param Int              vertexCount   The cage's points: the head and the tail, and the kite's shoulders when it has them.
+ * @param IntArray         edgeEndpoints The kite's lines as index pairs; empty for a bone with no length.
+ * @param Int              triangleCount The kite's filled triangles; none for a bone with no length.
  * @return MeshOverlayMesh The entry.
  */
 private fun boneCageEntryOf(

@@ -26,10 +26,10 @@ import org.umamo.runtime.model.PuppetModel
  * the art back would otherwise carry every coordinate by the bogus difference.  The rigger's ignore mark
  * ([ArtSourceLayer.ignored]) is the document's, not the file's, so a fresh row carries its previous row's.
  *
- * @param List<ArtSourceLayer> previous      The inventory as the document held it.
- * @param List<ArtSourceLayer> fresh         The inventory of the art as just read.
- * @param Set<String>          boundKeys     The keys the tiles bound to this file carry after the plan.
- * @param Set<String>          untouchedKeys The bound keys whose tiles the plan did not update.
+ * @param List<ArtSourceLayer> previous          The inventory as the document held it.
+ * @param List<ArtSourceLayer> fresh             The inventory of the art as just read.
+ * @param Set<String>          boundKeys         The keys the tiles bound to this file carry after the plan.
+ * @param Set<String>          untouchedKeys     The bound keys whose tiles the plan did not update.
  * @param Boolean              lostByReplacement Whether the rows lost in this refresh were lost to a Replace Artwork.
  * @return List<ArtSourceLayer> The rows to record, the fresh ones first in their order, then the kept lost ones in theirs.
  */

@@ -94,10 +94,10 @@ private fun consistencyVerdict(output: String, moc3: File): Boolean =
  * export also gates its consistency: a runtime that checks before loading refuses every file the
  * check rejects, and some of them still load without it.
  *
- * @param File dumpModel  The dump_model binary.
- * @param File runtimeLib .so to dlopen - Must be compatible with the official Cubism API.
- * @param File moc3       The model to dump.
- * @param Map  pose       Parameter id -> value written before csmUpdateModel.
+ * @param File    dumpModel     The dump_model binary.
+ * @param File    runtimeLib    .so to dlopen - Must be compatible with the official Cubism API.
+ * @param File    moc3          The model to dump.
+ * @param Map     pose          Parameter id -> value written before csmUpdateModel.
  * @param Boolean withPositions Whether to read every drawable's deformed vertices too, for a per-vertex comparison.
  * @return OracleDump The parsed dump.
  */
@@ -230,8 +230,8 @@ internal fun runOracleDump(dumpModel: File, runtimeLib: File, moc3: File, pose: 
 /**
  * A dumped drawable's deformed vertices in canvas pixels, the space our eval's world positions are in.
  *
- * @param OracleDump dump A dump read with its positions.
- * @param String drawableId The drawable.
+ * @param OracleDump dump       A dump read with its positions.
+ * @param String     drawableId The drawable.
  * @return FloatArray? The vertices, x then y, or null when the dump holds none for it or the runtime never
  *   evaluated it.
  */
@@ -368,10 +368,10 @@ internal fun oracleNeverEvaluated(entry: OracleEntry): Boolean =
 /**
  * How our CPU eval of a puppet lines up with the runtime's dump of a moc at one pose, drawable by drawable.
  *
- * @property Int compared Drawables the dump lists that our eval draws.
- * @property Int positionMatched Of [compared], those whose position hash matches the dump's.
- * @property Double worstPositionError The worst relative position-hash error among the rest of [compared], 0 when none.
- * @property Set<String> agreed Drawables both sides agree on: hidden on both, or drawn on both with a matching position
+ * @property Int         compared           Drawables the dump lists that our eval draws.
+ * @property Int         positionMatched    Of [compared], those whose position hash matches the dump's.
+ * @property Double      worstPositionError The worst relative position-hash error among the rest of [compared], 0 when none.
+ * @property Set<String> agreed             Drawables both sides agree on: hidden on both, or drawn on both with a matching position
  *   hash and opacity.
  */
 internal class OraclePoseComparison(
@@ -387,11 +387,11 @@ internal class OraclePoseComparison(
  * The positions go through the moc's own canvas transform, `(x - ox) / ppu, (y + oy) / ppu` (our eval has already negated
  * y), so [puppet] must be canvas-space: a `.cmo3` import, or a moc import passed through `restMeshesToCanvasSpace`.
  *
- * @param PuppetModel puppet The rig to evaluate.
- * @param File dumpModel The dump_model binary.
- * @param File runtimeLib The runtime to dlopen.
- * @param File moc3 The model the runtime dumps.
- * @param Map<String, Float> pose Parameter id -> value, handed to both sides unchanged.
+ * @param PuppetModel        puppet     The rig to evaluate.
+ * @param File               dumpModel  The dump_model binary.
+ * @param File               runtimeLib The runtime to dlopen.
+ * @param File               moc3       The model the runtime dumps.
+ * @param Map<String, Float> pose       Parameter id -> value, handed to both sides unchanged.
  * @return OraclePoseComparison The comparison.
  */
 internal fun compareWithOracle(

@@ -99,10 +99,10 @@ fun EditorSession.resolveParameterChoice(parameterId: ParameterId) {
  * Captures a key on [track] at [aim], keyed on the parameter the edit writes on - [captureKeysOnTracks] over the
  * one track a hover names.
  *
- * @param KeyformTrackRef track The track to key.
- * @param ParameterId? parameterId The axis to key on, or null to use the session's targeted parameter.
- * @param KeyformAim aim Where the key lands.
- * @param String? rowKey The sheet row the aim came from, or null when it came from somewhere without one.
+ * @param KeyformTrackRef track       The track to key.
+ * @param ParameterId?    parameterId The axis to key on, or null to use the session's targeted parameter.
+ * @param KeyformAim      aim         Where the key lands.
+ * @param String?         rowKey      The sheet row the aim came from, or null when it came from somewhere without one.
  */
 fun EditorSession.captureKeyOnTrack(
 	track: KeyformTrackRef,
@@ -121,10 +121,10 @@ fun EditorSession.captureKeyOnTrack(
  * (Blender's behavior, and how a rigger anchors a pose before moving on).  An ambiguous target parks as a
  * [ParameterChoiceRequest] rather than write on whichever axis happens to be active.
  *
- * @param List<KeyformTrackRef> tracks The tracks to key.
- * @param ParameterId? parameterId The axis to key on, or null to use the session's targeted parameter.
- * @param KeyformAim aim Where the key lands.
- * @param String? rowKey The sheet row the aim came from (with a single track), or null when it came from somewhere
+ * @param List<KeyformTrackRef> tracks      The tracks to key.
+ * @param ParameterId?          parameterId The axis to key on, or null to use the session's targeted parameter.
+ * @param KeyformAim            aim         Where the key lands.
+ * @param String?               rowKey      The sheet row the aim came from (with a single track), or null when it came from somewhere
  *   without one.
  */
 fun EditorSession.captureKeysOnTracks(
@@ -192,10 +192,10 @@ fun EditorSession.captureKeysOnTracks(
 /**
  * What a capture at the pose writes on [track], as a model rewrite, or null when there is nothing to capture.
  *
- * @param KeyformTrackRef track The track.
- * @param Parameter parameter The parameter the key goes on.
- * @param Pose pose The pose the editor shows.
- * @param Float keyPosition The pose's value on [parameter].
+ * @param KeyformTrackRef track       The track.
+ * @param Parameter       parameter   The parameter the key goes on.
+ * @param Pose            pose        The pose the editor shows.
+ * @param Float           keyPosition The pose's value on [parameter].
  * @return Function? The rewrite, or null.
  */
 private fun EditorSession.captureAtPose(
@@ -254,10 +254,10 @@ private fun EditorSession.holdsShownEdit(track: KeyformTrackRef): Boolean =
  * Null whenever the selection cannot be affected: the caller named no sheet row, or a key already sits at
  * [position] so the capture overwrites a cell rather than renumbering the axis.
  *
- * @param KeyformTrackRef track The track the key goes on.
- * @param Parameter parameter The parameter whose axis it goes on.
- * @param Float position The new key's parameter value.
- * @param String? rowKey The sheet row the aim came from, or null when it came from somewhere without one.
+ * @param KeyformTrackRef track     The track the key goes on.
+ * @param Parameter       parameter The parameter whose axis it goes on.
+ * @param Float           position  The new key's parameter value.
+ * @param String?         rowKey    The sheet row the aim came from, or null when it came from somewhere without one.
  * @return TrackKeyRef? The new key's ref, or null when no ordinal renumbers.
  */
 private fun EditorSession.insertedKeyRef(
@@ -279,10 +279,10 @@ private fun EditorSession.insertedKeyRef(
  * Removes the key [aim] names from [track], on the parameter the edit writes on - [removeKeysOnTracks] over the one
  * track a hover names.
  *
- * @param KeyformTrackRef track The track to unkey.
- * @param ParameterId? parameterId The axis to remove from, or null to use the session's targeted parameter.
- * @param KeyformAim aim The key pointed at, or [KeyformAim.Pose] to take the key the pose stands on.
- * @param String? rowKey The sheet row the aim came from, or null when it came from somewhere without one.
+ * @param KeyformTrackRef track       The track to unkey.
+ * @param ParameterId?    parameterId The axis to remove from, or null to use the session's targeted parameter.
+ * @param KeyformAim      aim         The key pointed at, or [KeyformAim.Pose] to take the key the pose stands on.
+ * @param String?         rowKey      The sheet row the aim came from, or null when it came from somewhere without one.
  */
 fun EditorSession.removeKeyOnTrack(
 	track: KeyformTrackRef,
@@ -300,10 +300,10 @@ fun EditorSession.removeKeyOnTrack(
  * or axis would silently destroy authored work.  The keyform sheet's key selection is reconciled here rather
  * than at each caller because this is where the ordinal is finally resolved; a pose aim carries none.
  *
- * @param List<KeyformTrackRef> tracks The tracks to unkey.
- * @param ParameterId? parameterId The axis to remove from, or null to use the session's targeted parameter.
- * @param KeyformAim aim The key pointed at, or [KeyformAim.Pose] to take the key the pose stands on.
- * @param String? rowKey The sheet row the aim came from (with a single track), or null when it came from somewhere
+ * @param List<KeyformTrackRef> tracks      The tracks to unkey.
+ * @param ParameterId?          parameterId The axis to remove from, or null to use the session's targeted parameter.
+ * @param KeyformAim            aim         The key pointed at, or [KeyformAim.Pose] to take the key the pose stands on.
+ * @param String?               rowKey      The sheet row the aim came from (with a single track), or null when it came from somewhere
  *   without one.
  */
 fun EditorSession.removeKeysOnTracks(
@@ -352,10 +352,10 @@ fun EditorSession.removeKeysOnTracks(
  * waits for `I`.  Both branches record one undo step under [change], since which one a channel takes is not
  * a distinction the rigger made.
  *
- * @param KeyableTarget target The entity and channel being edited.
- * @param ChannelValue value The value the user chose.
- * @param Change change The descriptor of this edit, used by whichever branch runs.
- * @param Function writeStatic Writes the owner's static (the unkeyed path); the caller supplies it because
+ * @param KeyableTarget target      The entity and channel being edited.
+ * @param ChannelValue  value       The value the user chose.
+ * @param Change        change      The descriptor of this edit, used by whichever branch runs.
+ * @param Function      writeStatic Writes the owner's static (the unkeyed path); the caller supplies it because
  *   which setter that is depends on the owner and channel.
  */
 fun EditorSession.editKeyedChannel(
@@ -384,7 +384,7 @@ fun EditorSession.editKeyedChannel(
  * when the gesture ends.
  *
  * @param KeyableTarget target The entity and channel being scrubbed.
- * @param ChannelValue value The in-flight value.
+ * @param ChannelValue  value  The in-flight value.
  */
 fun EditorSession.previewChannelEdit(target: KeyableTarget, value: ChannelValue) {
 	setPendingChannelEdit(target, value)

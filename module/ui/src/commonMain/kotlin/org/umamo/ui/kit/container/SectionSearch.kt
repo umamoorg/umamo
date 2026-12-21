@@ -9,8 +9,8 @@ package org.umamo.ui.kit.container
 /**
  * Reports whether any string in [haystack] contains [query] (case-insensitive); a blank query matches everything.
  *
- * @param List haystack The already-resolved localized strings to test.
- * @param String query The user's search text.
+ * @param List   haystack The already-resolved localized strings to test.
+ * @param String query    The user's search text.
  * @return Boolean True when the query is blank or any haystack entry contains it.
  */
 fun matchesQuery(haystack: List<String>, query: String): Boolean {
@@ -29,8 +29,8 @@ fun matchesQuery(haystack: List<String>, query: String): Boolean {
  * query that matches the section's title also shows every row (the whole section is relevant), and any other query
  * shows only the rows whose terms match, hiding the section entirely when none do.
  *
- * @property Boolean shown Whether the section appears at all.
- * @property List visibleRowIndices The indices (into the section's row list) to draw, in order.
+ * @property Boolean shown             Whether the section appears at all.
+ * @property List    visibleRowIndices The indices (into the section's row list) to draw, in order.
  */
 class SectionVisibility(val shown: Boolean, val visibleRowIndices: List<Int>)
 
@@ -38,9 +38,9 @@ class SectionVisibility(val shown: Boolean, val visibleRowIndices: List<Int>)
  * Resolves per-row search visibility for one section from its already-localized [title] and [rowTerms] (one term
  * list per row).
  *
- * @param String title The section's localized heading.
- * @param List rowTerms Each row's localized search terms, in row order.
- * @param String query The user's search text.
+ * @param String title    The section's localized heading.
+ * @param List   rowTerms Each row's localized search terms, in row order.
+ * @param String query    The user's search text.
  * @return SectionVisibility Whether the section shows and which rows to draw.
  */
 fun sectionVisibility(title: String, rowTerms: List<List<String>>, query: String): SectionVisibility {

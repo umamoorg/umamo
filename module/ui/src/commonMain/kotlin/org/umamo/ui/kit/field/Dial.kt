@@ -54,18 +54,18 @@ private const val DIAL_FULL_TURN = (2.0 * PI).toFloat()
  * [onValueChangeFinished] fires once for each gesture that moved the value, so a caller can treat a whole drag as one
  * undo step.  While Ctrl is held, a value near a key mark latches onto it.
  *
- * @param Float value The current value, inside [valueRange].
- * @param Function onValueChange Called with the value under the pointer, laps included, on the press and each drag frame.
- * @param Modifier modifier Layout modifier (supply the size).
- * @param Function onValueChangeFinished Called once when a gesture that moved the value ends.
- * @param ClosedFloatingPointRange valueRange The min..max one lap covers.
- * @param List keyMarks Parameter keys to mark on the ring, each with its shape, and the values a held-Ctrl drag
+ * @param Float                    value                 The current value, inside [valueRange].
+ * @param Function                 onValueChange         Called with the value under the pointer, laps included, on the press and each drag frame.
+ * @param Modifier                 modifier              Layout modifier (supply the size).
+ * @param Function                 onValueChangeFinished Called once when a gesture that moved the value ends.
+ * @param ClosedFloatingPointRange valueRange            The min..max one lap covers.
+ * @param List                     keyMarks              Parameter keys to mark on the ring, each with its shape, and the values a held-Ctrl drag
  *   snaps to.  Empty by default.
- * @param SliderKeyShape thumbShape The thumb's shape, as on the slider; defaults to Circle.
- * @param Boolean wraps Whether the owner wraps the value at the seam.  A held-Ctrl snap then reaches a key across
+ * @param SliderKeyShape           thumbShape            The thumb's shape, as on the slider; defaults to Circle.
+ * @param Boolean                  wraps                 Whether the owner wraps the value at the seam.  A held-Ctrl snap then reaches a key across
  *   the seam, and the laps count without limit; a value that clamps snaps along the range alone, and its laps stop
  *   one out either side.
- * @param Color accentColor The color of the fill and the hand; the theme's accent when unspecified.
+ * @param Color                    accentColor           The color of the fill and the hand; the theme's accent when unspecified.
  */
 @Composable
 fun Dial(
@@ -197,8 +197,8 @@ fun Dial(
  * inside the control's hit area wherever it sits.  Floored at one pixel, so a control smaller than its thumb cannot
  * divide by zero.
  *
- * @param Float width The control's width.
- * @param Float height The control's height.
+ * @param Float width       The control's width.
+ * @param Float height      The control's height.
  * @param Float thumbRadius The thumb's radius.
  * @return Float The ring radius, in pixels.
  */
@@ -207,9 +207,9 @@ private fun dialRingRadius(width: Float, height: Float, thumbRadius: Float): Flo
 /**
  * The point on the ring [fraction] of a lap clockwise from 12 o'clock.
  *
- * @param Offset center The dial's center.
- * @param Float ringRadius The ring's radius.
- * @param Float fraction The fraction of a lap, 0 at the seam.
+ * @param Offset center     The dial's center.
+ * @param Float  ringRadius The ring's radius.
+ * @param Float  fraction   The fraction of a lap, 0 at the seam.
  * @return Offset The point, in screen space where y grows downward.
  */
 private fun dialPointAt(center: Offset, ringRadius: Float, fraction: Float): Offset {
@@ -222,11 +222,11 @@ private fun dialPointAt(center: Offset, ringRadius: Float, fraction: Float): Off
  * The value a dial press or drag sets: [raw], latched onto the nearest of [snapTargets] within [tolerance] of it.  A
  * value that wraps measures that reach round the seam, and one that clamps along the range alone.
  *
- * @param Float raw The value under the pointer, laps included.
- * @param List snapTargets The values to latch onto, empty when Ctrl is not held.
- * @param Float tolerance How near a target the value must be to latch, in value units.
- * @param ClosedFloatingPointRange range The min..max one lap covers.
- * @param Boolean wraps Whether the owner wraps the value at the seam.
+ * @param Float                    raw         The value under the pointer, laps included.
+ * @param List                     snapTargets The values to latch onto, empty when Ctrl is not held.
+ * @param Float                    tolerance   How near a target the value must be to latch, in value units.
+ * @param ClosedFloatingPointRange range       The min..max one lap covers.
+ * @param Boolean                  wraps       Whether the owner wraps the value at the seam.
  * @return Float The value, snapped.
  */
 private fun dialSnapped(raw: Float, snapTargets: List<Float>, tolerance: Float, range: ClosedFloatingPointRange<Float>, wraps: Boolean): Float {

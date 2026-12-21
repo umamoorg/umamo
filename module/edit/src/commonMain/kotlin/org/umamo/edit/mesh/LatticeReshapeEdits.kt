@@ -19,9 +19,9 @@ import org.umamo.runtime.model.PuppetModel
  * in place: the reshape stands, Ctrl+Z undoes it, and the notice says how many children's art moved.  A reshape that
  * changed nothing records nothing and reports nothing.
  *
- * @param DeformerChange.ReshapeLattice change The edit descriptor.
- * @param PuppetModel reshaped The model with the lattices reshaped and their children kept in place.
- * @param Int unconvertedCount How many direct children the reshape could not keep in place.
+ * @param DeformerChange.ReshapeLattice change           The edit descriptor.
+ * @param PuppetModel                   reshaped         The model with the lattices reshaped and their children kept in place.
+ * @param Int                           unconvertedCount How many direct children the reshape could not keep in place.
  */
 fun EditorSession.commitLatticeReshape(change: DeformerChange.ReshapeLattice, reshaped: PuppetModel, unconvertedCount: Int) {
 	val before = model.value
@@ -38,11 +38,11 @@ fun EditorSession.commitLatticeReshape(change: DeformerChange.ReshapeLattice, re
  * their element selection and their remembered elements in the same step, since the old indices now name other
  * points.  A rewrite that changed nothing records nothing.
  *
- * @param DeformerChange change The edit descriptor.
- * @param PuppetModel rewritten The model with the lattices rewritten and their children kept in place.
- * @param Collection<DeformerId> renumbered The warps whose lattice points the rewrite renumbered.
- * @param Int unconvertedCount How many direct children could not be kept in place.
- * @param Boolean approximate Whether a resample only approximated a warp's old map.
+ * @param DeformerChange         change           The edit descriptor.
+ * @param PuppetModel            rewritten        The model with the lattices rewritten and their children kept in place.
+ * @param Collection<DeformerId> renumbered       The warps whose lattice points the rewrite renumbered.
+ * @param Int                    unconvertedCount How many direct children could not be kept in place.
+ * @param Boolean                approximate      Whether a resample only approximated a warp's old map.
  * @return Boolean True when a step was recorded.
  */
 fun EditorSession.commitLatticeRewrite(
@@ -69,8 +69,8 @@ fun EditorSession.commitLatticeRewrite(
  * the old map, with how many children it could not keep in place when there are any, or those children alone.  Says
  * nothing when it kept everything.
  *
- * @param Int unconvertedCount How many children could not be kept in place.
- * @param Boolean approximate Whether a resample only approximated a warp's old map.
+ * @param Int     unconvertedCount How many children could not be kept in place.
+ * @param Boolean approximate      Whether a resample only approximated a warp's old map.
  */
 fun EditorSession.reportLatticeRewrite(unconvertedCount: Int, approximate: Boolean) {
 	when {

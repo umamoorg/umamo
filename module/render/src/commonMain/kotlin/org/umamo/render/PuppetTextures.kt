@@ -25,7 +25,7 @@ import org.umamo.runtime.model.PuppetModel
  * `BlendMath.compositeReference`, not by this field.  See docs/format/CMO3.md, "Premultiplied vs
  * straight alpha".
  *
- * @property List<DecodedImage> atlases               The distinct decoded atlas pages.
+ * @property List<DecodedImage> atlases                The distinct decoded atlas pages.
  * @property Map<String,Int>    atlasIndexByDrawableId Drawable id (`ArtMesh…`) → index into [atlases].
  * @property Boolean            premultipliedAlpha     Aggregated `GTexture2D.isPremultiplied`; unconsumed
  *                                                     (see the note above) - do not drive rendering off it.

@@ -63,23 +63,23 @@ public object Cmo3Conversion {
 	/**
 	 * Builds a fresh CMO3 for [puppet].
 	 *
-	 * @param PuppetModel puppet    The model to convert (the session's current state).
-	 * @param List        pages     The atlas pages, in model3 texture order - which for a model with placed
+	 * @param PuppetModel  puppet                The model to convert (the session's current state).
+	 * @param List         pages                 The atlas pages, in model3 texture order - which for a model with placed
 	 *                              tiles must be the model's own page order, since a placed tile's entry
 	 *                              lands on the page its placement counts (see Cmo3ConversionPages.kt).
-	 * @param Map         pageIndexByDrawableId Each drawable id's atlas page index; a drawable
+	 * @param Map          pageIndexByDrawableId Each drawable id's atlas page index; a drawable
 	 *                              missing here cannot bind a texture and surfaces as a notice.
-	 * @param String      modelName The document display name the skeleton records.
-	 * @param Long        nowMillis The wall-clock import timestamp the image chain records.
-	 * @param Int         obfuscateKey The container XOR key; the editor mints one per save.
-	 * @param Function    tileRasters The document's own pixels for a tile, or null when it holds
+	 * @param String       modelName             The document display name the skeleton records.
+	 * @param Long         nowMillis             The wall-clock import timestamp the image chain records.
+	 * @param Int          obfuscateKey          The container XOR key; the editor mints one per save.
+	 * @param Function     tileRasters           The document's own pixels for a tile, or null when it holds
 	 *                              none; a tile with a raster and an inventory row writes its real
 	 *                              layer, every other drawable takes the crop stand-in.  A
 	 *                              MOC3-origin document has no tiles and passes nothing.
-	 * @param RasterImage modelThumbnail The model's rest-pose thumbnail the three model icons fit,
+	 * @param RasterImage  modelThumbnail        The model's rest-pose thumbnail the three model icons fit,
 	 *                              or null for the blank icons the editor writes for a model it
 	 *                              never rendered.
-	 * @param StoredChains storedChains The file [puppet]'s skins were merged from, a MOC3's, so each
+	 * @param StoredChains storedChains          The file [puppet]'s skins were merged from, a MOC3's, so each
 	 *                              is written back as the segments, glue, and part that file holds;
 	 *                              null writes each skin as the Skinning command would.
 	 * @return Result The fresh model plus the reconcile report.

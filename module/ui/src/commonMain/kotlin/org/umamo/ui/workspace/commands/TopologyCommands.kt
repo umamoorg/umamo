@@ -30,9 +30,9 @@ import org.umamo.ui.workspace.SpaceScope
  * rip needs the pointer side, so it flows to the Edit overlay; connect cuts between the two selected vertices in
  * place.
  *
- * @param EditorSession? editorSession The open document's session, or null (every command then no-ops).
- * @param CommandRouting routing Resolves which area the pointer means at dispatch time.
- * @param SessionAvailability availability The shared document-scoped availability tiers.
+ * @param EditorSession?      editorSession The open document's session, or null (every command then no-ops).
+ * @param CommandRouting      routing       Resolves which area the pointer means at dispatch time.
+ * @param SessionAvailability availability  The shared document-scoped availability tiers.
  * @return List<Command> The commands to register.
  */
 internal fun topologyCommands(

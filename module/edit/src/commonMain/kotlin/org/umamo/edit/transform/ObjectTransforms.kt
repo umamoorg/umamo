@@ -9,7 +9,7 @@ import org.umamo.runtime.model.PuppetModel
  * parameter missing from the pose map counts as neutral, since the renderer substitutes its default.
  *
  * @param PuppetModel model The rig whose parameter defaults define neutral.
- * @param Pose pose The live parameter values to test.
+ * @param Pose        pose  The live parameter values to test.
  * @return Boolean True when every posed value equals its parameter's default.
  */
 fun isPoseNeutral(model: PuppetModel, pose: Pose): Boolean {
@@ -35,8 +35,8 @@ fun isPoseNeutral(model: PuppetModel, pose: Pose): Boolean {
  *
  * @property Float centerX The bounds' center x, in the measured array's space.
  * @property Float centerY The bounds' center y, in the measured array's space.
- * @property Float width The x extent, in that space's units (0 for a degenerate or empty mesh).
- * @property Float height The y extent, in that space's units (0 for a degenerate or empty mesh).
+ * @property Float width   The x extent, in that space's units (0 for a degenerate or empty mesh).
+ * @property Float height  The y extent, in that space's units (0 for a degenerate or empty mesh).
  */
 class MeshBounds(val centerX: Float, val centerY: Float, val width: Float, val height: Float)
 
@@ -100,9 +100,9 @@ fun allPointIndices(positions: FloatArray): Set<Int> = (0 until positions.size /
  * the Properties Position row, which reads [meshBounds]'s center, so the displayed number becomes exactly
  * the value entered.
  *
- * @param FloatArray positions The interleaved (x, y) positions, in the caller's space.
- * @param Float newCenterX The x the bounds center should land on, in the positions' space.
- * @param Float newCenterY The y the bounds center should land on, in the positions' space.
+ * @param FloatArray positions  The interleaved (x, y) positions, in the caller's space.
+ * @param Float      newCenterX The x the bounds center should land on, in the positions' space.
+ * @param Float      newCenterY The y the bounds center should land on, in the positions' space.
  * @return FloatArray A new positions array, or the same instance when nothing moves.
  */
 fun movedToBoundsCenter(positions: FloatArray, newCenterX: Float, newCenterY: Float): FloatArray {
@@ -128,8 +128,8 @@ fun movedToBoundsCenter(positions: FloatArray, newCenterX: Float, newCenterY: Fl
  * on sits off it on an asymmetric mesh.
  *
  * @param FloatArray positions The interleaved (x, y) positions, in the caller's space.
- * @param Float newWidth The target x extent, in the positions' units (ignored when the current x extent is 0).
- * @param Float newHeight The target y extent, in the positions' units (ignored when the current y extent is 0).
+ * @param Float      newWidth  The target x extent, in the positions' units (ignored when the current x extent is 0).
+ * @param Float      newHeight The target y extent, in the positions' units (ignored when the current y extent is 0).
  * @return FloatArray A new positions array, or the same instance when nothing changes.
  */
 fun resizedAboutBoundsCenter(positions: FloatArray, newWidth: Float, newHeight: Float): FloatArray {
@@ -160,9 +160,9 @@ fun resizedAboutBoundsCenter(positions: FloatArray, newWidth: Float, newHeight: 
  * every bounds resize reads: the Size rows' write, the factors they register on the operation strip, and a warp
  * resized as a whole.
  *
- * @param MeshBounds bounds The current bounds.
- * @param Float newWidth The target x extent, in the bounds' units.
- * @param Float newHeight The target y extent, in the bounds' units.
+ * @param MeshBounds bounds    The current bounds.
+ * @param Float      newWidth  The target x extent, in the bounds' units.
+ * @param Float      newHeight The target y extent, in the bounds' units.
  * @return Pair<Float, Float> The unitless x and y scale factors.
  */
 fun boundsScaleFactors(bounds: MeshBounds, newWidth: Float, newHeight: Float): Pair<Float, Float> =

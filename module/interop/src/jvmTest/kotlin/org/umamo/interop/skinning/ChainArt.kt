@@ -35,7 +35,7 @@ fun modelImageByMesh(root: CModelSource): Map<DrawableId, String?> =
  * What is wrong with the art a file's chains name: a chain whose meshes name no model image or more than one, or two
  * chains that name the same one.
  *
- * @param CModelSource root The file's root.
+ * @param CModelSource           root   The file's root.
  * @param List<List<DrawableId>> chains Each chain's meshes: its segments, and its hidden mesh when it has one.
  * @return String? The fault, or null when each chain is one piece of art of its own.
  */

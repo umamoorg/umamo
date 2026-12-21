@@ -40,13 +40,13 @@ private const val REGION_DRAG_THRESHOLD_PX = 3f
  * gizmo overlay so it captures the drag in Edit mode too; every area but the armed one composes nothing
  * here and passes pointer input through to the gizmo / navigation layers beneath.
  *
- * @param String areaId The viewport area this overlay covers.
- * @param PuppetViewportService service The render service (for the zoom-to-region call).
- * @param EditorSession session The session owning the armed-area flag.
- * @param ViewportCamera? camera The area's camera; null (no first fit yet) hides the overlay.
- * @param Int widthPx The area width in pixels.
- * @param Int heightPx The area height in pixels.
- * @param Modifier modifier The layout modifier.
+ * @param String                areaId   The viewport area this overlay covers.
+ * @param PuppetViewportService service  The render service (for the zoom-to-region call).
+ * @param EditorSession         session  The session owning the armed-area flag.
+ * @param ViewportCamera?       camera   The area's camera; null (no first fit yet) hides the overlay.
+ * @param Int                   widthPx  The area width in pixels.
+ * @param Int                   heightPx The area height in pixels.
+ * @param Modifier              modifier The layout modifier.
  */
 @Composable
 fun ViewportRegionOverlay(

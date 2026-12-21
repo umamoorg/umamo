@@ -31,8 +31,8 @@ internal fun flattenSources(nodes: List<SourcesNode>, isOpen: (String) -> Boolea
 	/**
 	 * Adds a node's row, then its children's when the node is open.
 	 *
-	 * @param SourcesNode node The node to add.
-	 * @param Int depth The node's nesting depth.
+	 * @param SourcesNode node  The node to add.
+	 * @param Int         depth The node's nesting depth.
 	 */
 	fun visit(node: SourcesNode, depth: Int) {
 		rows.add(SourcesRow(node, depth))

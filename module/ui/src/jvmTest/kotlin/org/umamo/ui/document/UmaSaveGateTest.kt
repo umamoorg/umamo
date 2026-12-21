@@ -98,11 +98,11 @@ class UmaSaveGateTest {
 	/**
 	 * Saves [document]'s session to a `.uma` in [directory] and reopens it.
 	 *
-	 * @param PuppetDocument   document  The open document.
-	 * @param EditorSession    session   Its session.
-	 * @param AtlasPageBinding binding   Its atlas pages.
-	 * @param UmaModel         base      The document the save lays over.
-	 * @param File             directory Where to write.
+	 * @param PuppetDocument   document    The open document.
+	 * @param EditorSession    session     Its session.
+	 * @param AtlasPageBinding binding     Its atlas pages.
+	 * @param UmaModel         base        The document the save lays over.
+	 * @param File             directory   Where to write.
 	 * @param String           name        The file name.
 	 * @param JsonObject       editorState The editor entry's merge patch; empty for a save with no UI behind it.
 	 * @return Triple The written model, the file, and the reopened document.

@@ -25,7 +25,7 @@ class Cmo3AtlasIngestNamesTest {
 	 * A model image whose name slot holds [name].
 	 *
 	 * @param String uuid The image's guid, which is also its tile id.
-	 * @param Any? name What the loosely typed name slot holds.
+	 * @param Any?   name What the loosely typed name slot holds.
 	 * @return CModelImage The model image.
 	 */
 	private fun modelImage(uuid: String, name: Any?): CModelImage =
@@ -39,7 +39,7 @@ class Cmo3AtlasIngestNamesTest {
 	/**
 	 * An artwork file named [name].
 	 *
-	 * @param String uuid The file's guid, which is also its source id.
+	 * @param String  uuid The file's guid, which is also its source id.
 	 * @param String? name The file's stored name.
 	 * @return CLayeredImage The layered image.
 	 */

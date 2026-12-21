@@ -285,10 +285,10 @@ class DrawableSpaceResolverTest {
 	/**
 	 * One triangle drawable.
 	 *
-	 * @param DrawableId id The drawable's id.
-	 * @param DeformerId? parent Its parent deformer, or null for a direct drawable.
-	 * @param FloatArray positions Its rest positions.
-	 * @param KeyformGrid? grid Its keyform grid, or null for an unkeyed drawable.
+	 * @param DrawableId   id        The drawable's id.
+	 * @param DeformerId?  parent    Its parent deformer, or null for a direct drawable.
+	 * @param FloatArray   positions Its rest positions.
+	 * @param KeyformGrid? grid      Its keyform grid, or null for an unkeyed drawable.
 	 * @return Drawable The drawable.
 	 */
 	private fun drawable(id: DrawableId, parent: DeformerId?, positions: FloatArray, grid: KeyformGrid<MeshDeltaForm>?): Drawable =

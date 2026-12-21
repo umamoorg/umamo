@@ -50,8 +50,8 @@ class UvEditorSidebarTest {
 	 * Mounts a UV editor area over [session] in a 600 by 400 box at density 1, the application's default opening
 	 * the sidebar, with the stub render service.
 	 *
-	 * @param EditorSession session The Edit-mode session.
-	 * @param AreaSidebarHub hub The hub the area registers its sidebar into.
+	 * @param EditorSession             session The Edit-mode session.
+	 * @param AreaSidebarHub            hub     The hub the area registers its sidebar into.
 	 * @param StubPuppetViewportService service The render service the area's navigation drives.
 	 */
 	private fun ComposeUiTest.mountUvEditor(session: EditorSession, hub: AreaSidebarHub, service: StubPuppetViewportService) {

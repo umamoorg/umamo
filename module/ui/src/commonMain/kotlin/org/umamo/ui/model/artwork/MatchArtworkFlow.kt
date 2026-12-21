@@ -202,11 +202,11 @@ private fun tileRasterLookup(artRasters: SourceArtRasters): (AtlasTileId) -> Lay
  * read art (so a file never reloaded still scores), the tiles' pixels and the art's layers handed
  * to the matcher - the one scorer the reload planner runs before it mints.
  *
- * @param PuppetModel           model      The model as it stands.
- * @param ArtSourceId           sourceId   The file.
- * @param SourceArt             art        The file as read.
- * @param List<ArtSourceLayer>  inventory  The inventory of [art], computed once by the read.
- * @param Function              tileRaster The document's pixels for a tile.
+ * @param PuppetModel          model      The model as it stands.
+ * @param ArtSourceId          sourceId   The file.
+ * @param SourceArt            art        The file as read.
+ * @param List<ArtSourceLayer> inventory  The inventory of [art], computed once by the read.
+ * @param Function             tileRaster The document's pixels for a tile.
  * @return Map<String, LayerMatch> Each unresolved binding's best candidate, by its lost key.
  */
 private fun scoreSource(

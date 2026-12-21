@@ -237,8 +237,8 @@ class MeshTopologySkinTest {
 	/**
 	 * A session in Edit mode on the strip with the given vertices selected, in that order.
 	 *
-	 * @param PuppetModel source The model.
-	 * @param Int vertices The vertices to select.
+	 * @param PuppetModel source   The model.
+	 * @param Int         vertices The vertices to select.
 	 * @return EditorSession The session.
 	 */
 	private fun sessionOver(source: PuppetModel, vararg vertices: Int): EditorSession {

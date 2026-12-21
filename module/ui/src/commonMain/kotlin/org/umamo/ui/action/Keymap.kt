@@ -234,11 +234,11 @@ val LocalKeymap =
  * Control chord IS a primary chord and never carries this flag.  [keyName] names the physical key by
  * position ("KeyP", "KeyK"), not the produced character, so a chord survives non-QWERTY layouts.
  *
- * @property String keyName The position-based key token (e.g. "KeyP"), layout-independent.
+ * @property String  keyName         The position-based key token (e.g. "KeyP"), layout-independent.
  * @property Boolean primaryModifier Whether the platform primary accelerator (Cmd/Ctrl) is held.
- * @property Boolean shift Whether Shift is held.
- * @property Boolean alt Whether Alt/Option is held.
- * @property Boolean controlKey Whether the literal Control key is held, on a host where it is not the
+ * @property Boolean shift           Whether Shift is held.
+ * @property Boolean alt             Whether Alt/Option is held.
+ * @property Boolean controlKey      Whether the literal Control key is held, on a host where it is not the
  *   primary modifier.
  */
 data class KeyChord(
@@ -257,8 +257,8 @@ data class KeyChord(
  * the other.  The shell's dispatch and the keybindings editor's capture both read it, so a chord the editor
  * captures is exactly the chord dispatch looks up.
  *
- * @param Boolean controlPressed Whether the Control key is held.
- * @param Boolean metaPressed Whether the Meta (Command / Windows) key is held.
+ * @param Boolean controlPressed    Whether the Control key is held.
+ * @param Boolean metaPressed       Whether the Meta (Command / Windows) key is held.
  * @param Boolean controlIsDistinct Whether Control is a modifier of its own on this host.
  * @return Boolean True when the press holds the primary modifier.
  */
@@ -271,7 +271,7 @@ fun pressHoldsPrimary(
 /**
  * Whether a press holds the literal Control modifier: only on a host where Control is not the primary one.
  *
- * @param Boolean controlPressed Whether the Control key is held.
+ * @param Boolean controlPressed    Whether the Control key is held.
  * @param Boolean controlIsDistinct Whether Control is a modifier of its own on this host.
  * @return Boolean True when the press holds a literal Control.
  */
@@ -283,11 +283,11 @@ fun pressHoldsLiteralControl(
 /**
  * The chord a key press makes, its modifiers decoded by [pressHoldsPrimary] and [pressHoldsLiteralControl].
  *
- * @param String keyName The position-based key token.
- * @param Boolean controlPressed Whether the Control key is held.
- * @param Boolean metaPressed Whether the Meta (Command / Windows) key is held.
- * @param Boolean shiftPressed Whether Shift is held.
- * @param Boolean altPressed Whether Alt / Option is held.
+ * @param String  keyName           The position-based key token.
+ * @param Boolean controlPressed    Whether the Control key is held.
+ * @param Boolean metaPressed       Whether the Meta (Command / Windows) key is held.
+ * @param Boolean shiftPressed      Whether Shift is held.
+ * @param Boolean altPressed        Whether Alt / Option is held.
  * @param Boolean controlIsDistinct Whether Control is a modifier of its own on this host.
  * @return KeyChord The chord.
  */
@@ -331,7 +331,7 @@ fun KeyChord.dispatchCandidates(): List<KeyChord> =
  * "ctrl" parses as primary where Control is not a modifier of its own, so "ctrl+Tab" and "primary+Tab" are
  * one chord there and can never conflict or double-bind.
  *
- * @param String spec The chord spec, modifiers and key joined by '+'.
+ * @param String  spec              The chord spec, modifiers and key joined by '+'.
  * @param Boolean controlIsDistinct Whether Control is a modifier of its own on this host.
  * @return KeyChord? The parsed chord, or null if the spec is malformed.
  */

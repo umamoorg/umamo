@@ -119,8 +119,8 @@ class LiveParams(
  *
  * Composed once per open document by the host, with or without a viewport, since the panels read the hand-off too.
  *
- * @param LiveParams liveParams The document's hand-off.
- * @param EditorSession session The document's session.
+ * @param LiveParams    liveParams The document's hand-off.
+ * @param EditorSession session    The document's session.
  */
 @Composable
 fun MirrorSessionIntoLiveParams(liveParams: LiveParams, session: EditorSession) {
@@ -186,8 +186,8 @@ fun initialLiveParams(puppet: PuppetModel, savedPose: Map<ParameterId, Float> = 
  * reaches the renderer, so refusing here holds for every control that scrubs, with none of them having
  * to remember to.
  *
- * @property LiveParams liveParams The underlying render-thread hand-off (the live pose mirror).
- * @property EditorSession session The session that records the committed pose as an undo step.
+ * @property LiveParams    liveParams The underlying render-thread hand-off (the live pose mirror).
+ * @property EditorSession session    The session that records the committed pose as an undo step.
  */
 class LiveParamsAdapter(private val liveParams: LiveParams, private val session: EditorSession) : LiveParamsHandle {
 	override val values: Map<ParameterId, Float> get() = liveParams.values
@@ -204,8 +204,8 @@ class LiveParamsAdapter(private val liveParams: LiveParams, private val session:
 	 * ([EditorSession.discardPendingEditsForPose]), not at the gesture's end, since carrying one across a
 	 * scrub would apply it at every pose on the way.
 	 *
-	 * @param ParameterId id The parameter to set.
-	 * @param Float value The new value.
+	 * @param ParameterId id    The parameter to set.
+	 * @param Float       value The new value.
 	 */
 	override fun preview(id: ParameterId, value: Float) {
 		// While pinned the hand-off holds the rest pose Edit mode shows, and a preview written into it would pose

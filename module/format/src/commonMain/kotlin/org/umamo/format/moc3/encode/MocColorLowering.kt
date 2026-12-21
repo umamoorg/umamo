@@ -8,25 +8,22 @@ import org.umamo.format.moc3.model.RotationDeformer
 import org.umamo.format.moc3.model.WarpDeformer
 
 /**
- * Synthesizes the color tables and the per-form row references into them (MOC3 v4+).
+ * Builds the shared color tables (MOC3 v4+, sections 105–113) and the per-form color-row
+ * references into them (MOC3 v5+, sections 137–142).
  *
- * The encode-side counterpart of the decoder's ColorTables: one shared row pool that every kind of
- * object indexes into, rather than a per-object table.  Rows are laid out as a moc-6 offscreen keyform
- * PREFIX, then the base rows (deformers in unified order, then art meshes), then the blend records'
- * color delta rows - and sections 137-142 are what the runtime dereferences to reach a given form's
- * row, so a kind whose reference table is short sends it reading past the pool.
+ * Rows are ordered as: offscreen keyforms (v6), base rows (deformers in unified order, then art
+ * meshes), and blend-shape delta rows (excluding parts, which have no color rows).
  *
- * @param MocLoweringContext context The shared lowering derivations.
- * @return Map Section index → element-region bytes (empty when the document carries no color data).
+ * @param MocLoweringContext context The shared lowering state.
+ * @return Map Section index → element-region bytes (empty when no color tables are written).
  * @see <a href="https://docs.umamo.org/format/MOC3.md">MOC3.md §5.6</a>
  */
 internal fun colorSections(context: MocLoweringContext): Map<Int, ByteArray> {
 	val doc = context.doc
 	val sink = SectionSink(doc.version)
 
-	// Layout (MOC3 §5.6): a moc-6 offscreen keyform PREFIX, then the base rows (deformers in
-	// unified order, then meshes), then the blend records' color delta rows (global record
-	// order, part records excluded - parts own no color rows).
+	// MOC3 §5.6 layout: v6 offscreen keyforms, then base rows (deformers, then art meshes), then
+	// blend-shape color deltas (parts excluded).
 	if (context.writesColorTables) {
 		val multiplyRed = ArrayList<Float>()
 		val multiplyGreen = ArrayList<Float>()
@@ -36,10 +33,10 @@ internal fun colorSections(context: MocLoweringContext): Map<Int, ByteArray> {
 		val screenBlue = ArrayList<Float>()
 
 		/**
-		 * Appends one keyform's multiply/screen colors, defaulting to white/black when absent.
+		 * Appends a keyform's multiply and screen colors, defaulting to white and black.
 		 *
-		 * @param Rgb? multiplyColor The keyform's multiply color (null → white identity).
-		 * @param Rgb? screenColor   The keyform's screen color (null → black identity).
+		 * @param Rgb? multiplyColor Multiply color, or null for white.
+		 * @param Rgb? screenColor   Screen color, or null for black.
 		 */
 		fun appendColors(multiplyColor: Rgb?, screenColor: Rgb?) {
 			val multiply = multiplyColor ?: Rgb(1f, 1f, 1f)
@@ -53,29 +50,24 @@ internal fun colorSections(context: MocLoweringContext): Map<Int, ByteArray> {
 		}
 
 		/**
-		 * Appends one blend delta row's colors; an unauthored delta channel is ZERO, not the
-		 * channel's identity (MOC3 §5.6: delta rows are neutral-relative).
+		 * Appends a blend-shape color delta row; unauthored channels default to zero rather than
+		 * identity (MOC3 §5.6: delta rows are neutral-relative).
 		 *
-		 * @param Rgb? multiplyColor The delta row's multiply color (null → zero).
-		 * @param Rgb? screenColor   The delta row's screen color (null → zero).
+		 * @param Rgb? multiplyColor Multiply color delta, or null for zero.
+		 * @param Rgb? screenColor   Screen color delta, or null for zero.
 		 */
 		fun appendDeltaColors(multiplyColor: Rgb?, screenColor: Rgb?) {
 			appendColors(multiplyColor ?: Rgb(0f, 0f, 0f), screenColor ?: Rgb(0f, 0f, 0f))
 		}
 
-		// MOC3 v6: the offscreen keyform rows prefix the tables, shifting every base below.
+		// MOC3 v6: offscreen keyforms occupy the leading rows, shifting all subsequent bases.
 		for (offscreen in doc.offscreens) {
 			offscreen.keyforms.forEach { appendColors(it.multiplyColor, it.screenColor) }
 		}
 
-		// Per-FORM color-row references (137-142), one entry per form SLOT of each object kind, in
-		// that kind's own form order.  They are what the runtime dereferences to reach a form's color
-		// row, so a kind whose table is short or absent sends it reading past the end - which is a
-		// segfault inside the official core, not a rejected file.
-		//
-		// The tail of each table covers that kind's BLEND-SHAPE record rows: the runtime reaches a
-		// record's color delta through the same indirection, at the record base rather than the
-		// object base, so the delta rows have to be addressable here too.
+		// Sections 137-142 (MOC3 v5+): per-form row indices into the shared color pool, covering
+		// base keyforms followed by that kind's blend-shape delta rows.  The runtime dereferences
+		// these directly, so a short table reads past the pool bounds.
 		val warpColorRefs = ArrayList<Int>()
 		val rotationColorRefs = ArrayList<Int>()
 		val meshColorRefs = ArrayList<Int>()
@@ -112,8 +104,7 @@ internal fun colorSections(context: MocLoweringContext): Map<Int, ByteArray> {
 			}
 		}
 
-		// A 4.2-era bake carries no delta region (see hasColorDeltaRows) - mirror its absence so
-		// the re-synthesized tables end at the base rows and stay byte-exact both ways.
+		// MOC3 v4.2 bakes omit the blend delta region; preserve that omission when absent.
 		if (context.hasBlendShapes && context.hasColorDeltaRows) {
 			val blendLayout = context.blendLayout
 
@@ -139,21 +130,19 @@ internal fun colorSections(context: MocLoweringContext): Map<Int, ByteArray> {
 							appendDeltaColors(keyform.form.multiplyColor, keyform.form.screenColor)
 						}
 
-						// A part owns no color rows at all, so it contributes no reference either.
+						// Parts have no color rows.
 						is BlendShapeKeyform.Part -> {}
 					}
 				}
 			}
 		}
 
-		// CountInfo 23/24 declare the context's count, so a row this traversal adds or skips would leave the
-		// header sizing a table the body does not hold.
+		// Must match CountInfo fields 23/24.
 		check(multiplyRed.size == context.colorRowCount) {
 			"color tables hold ${multiplyRed.size} rows but CountInfo 23/24 declare ${context.colorRowCount}"
 		}
 
-		// The multiply and screen tables of each pair are bit-identical corpus-wide (the reference is to
-		// a ROW, and a row carries both colors), so one list feeds both.
+		// Each color row holds both multiply and screen values, so both row-ref tables share one list.
 		sink.putInts(Section.WARP_FORM_MULTIPLY_ROW, warpColorRefs)
 		sink.putInts(Section.WARP_FORM_SCREEN_ROW, warpColorRefs)
 		sink.putInts(Section.ROTATION_FORM_MULTIPLY_ROW, rotationColorRefs)

@@ -234,9 +234,9 @@ class GlueResidencyTest {
 	/**
 	 * Poses at rest and renders one frame, as the engine does after a structural push.
 	 *
-	 * @param RecordingRenderDevice device The device.
-	 * @param PuppetRenderer renderer The renderer.
-	 * @param RecordedTarget target The frame target.
+	 * @param RecordingRenderDevice device   The device.
+	 * @param PuppetRenderer        renderer The renderer.
+	 * @param RecordedTarget        target   The frame target.
 	 */
 	private fun renderAt(device: RecordingRenderDevice, renderer: PuppetRenderer, target: RecordedTarget) {
 		renderer.setPose(emptyMap())
@@ -246,9 +246,9 @@ class GlueResidencyTest {
 	/**
 	 * Asserts [mesh] was uploaded with exactly the weld attributes [planPositionStoreLayout] gives [edited] for [id].
 	 *
-	 * @param PuppetModel edited The edited model.
-	 * @param DrawableId id The glue mesh.
-	 * @param RecordedMesh mesh The mesh the device created for it.
+	 * @param PuppetModel  edited The edited model.
+	 * @param DrawableId   id     The glue mesh.
+	 * @param RecordedMesh mesh   The mesh the device created for it.
 	 */
 	private fun assertWeldedPerPlan(edited: PuppetModel, id: DrawableId, mesh: RecordedMesh) {
 		val planned = assertNotNull(planPositionStoreLayout(edited).attributesById[id], "$id is a glue mesh of the edited model")
@@ -262,9 +262,9 @@ class GlueResidencyTest {
 	 * Asserts the frame's one capture pass deformed exactly [expected] glue meshes, at those store offsets,
 	 * in order.
 	 *
-	 * @param PuppetModel edited The model the frame shows.
+	 * @param PuppetModel                 edited   The model the frame shows.
 	 * @param List<Pair<DrawableId, Int>> expected Each captured mesh and its store offset.
-	 * @param RecordingRenderDevice device The device.
+	 * @param RecordingRenderDevice       device   The device.
 	 */
 	private fun assertCaptures(edited: PuppetModel, expected: List<Pair<DrawableId, Int>>, device: RecordingRenderDevice) {
 		val positionsById = edited.drawables.associate { drawable -> drawable.id to drawable.mesh!!.positions }
@@ -280,8 +280,8 @@ class GlueResidencyTest {
 	/**
 	 * The frame's capture of the mesh uploaded from [drawable]'s positions.
 	 *
-	 * @param RecordingRenderDevice device The device.
-	 * @param Drawable drawable The drawable.
+	 * @param RecordingRenderDevice device   The device.
+	 * @param Drawable              drawable The drawable.
 	 * @return RecordedCapture The capture.
 	 */
 	private fun captureOf(device: RecordingRenderDevice, drawable: Drawable): RecordedCapture =
@@ -341,9 +341,9 @@ class GlueResidencyTest {
 	/**
 	 * A flat drawable over [positions].
 	 *
-	 * @param DrawableId id The drawable.
+	 * @param DrawableId id        The drawable.
 	 * @param FloatArray positions The rest positions.
-	 * @param IntArray indices The triangle indices; empty for a weld anchor.
+	 * @param IntArray   indices   The triangle indices; empty for a weld anchor.
 	 * @return Drawable The drawable.
 	 */
 	private fun drawable(id: DrawableId, positions: FloatArray, indices: IntArray): Drawable =
@@ -382,7 +382,7 @@ class GlueResidencyTest {
 	 * A model over [drawables] at the root, in that order, with [glues].
 	 *
 	 * @param List<Drawable> drawables The drawables.
-	 * @param List<Glue> glues The glues.
+	 * @param List<Glue>     glues     The glues.
 	 * @return PuppetModel The model.
 	 */
 	private fun model(drawables: List<Drawable>, glues: List<Glue>): PuppetModel =

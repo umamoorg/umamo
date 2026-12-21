@@ -9,8 +9,8 @@ package org.umamo.format.tiff
  * A control byte n: 0..127 copies the next n+1 bytes literally; -1..-127 repeats the next byte 1-n
  * times; -128 is a no-op.  All reads and writes are bounded so a corrupt run cannot overrun.
  *
- * @param ByteArray input     The compressed strip/tile bytes.
- * @param Int expectedSize     The decompressed byte count for this strip/tile.
+ * @param ByteArray input        The compressed strip/tile bytes.
+ * @param Int       expectedSize The decompressed byte count for this strip/tile.
  * @return ByteArray The decompressed bytes (zero-padded if the input runs short).
  */
 internal fun decodePackBits(input: ByteArray, expectedSize: Int): ByteArray {

@@ -42,9 +42,9 @@ class TopLevelPropertiesFirstRuleTest {
 	/**
 	 * Formats a snippet with the given engine.
 	 *
-	 * @param String code Kotlin source.
+	 * @param String           code      Kotlin source.
 	 * @param KtLintRuleEngine formatter The engine to format with.
-	 * @param Boolean script True to parse the snippet as a .kts script.
+	 * @param Boolean          script    True to parse the snippet as a .kts script.
 	 * @return String The formatted source.
 	 */
 	private fun format(code: String, formatter: KtLintRuleEngine = engine, script: Boolean = false): String =
@@ -53,9 +53,9 @@ class TopLevelPropertiesFirstRuleTest {
 	/**
 	 * Lints a snippet with the given engine and reduces each violation to where it is.
 	 *
-	 * @param String code Kotlin source.
+	 * @param String           code   Kotlin source.
 	 * @param KtLintRuleEngine linter The engine to lint with.
-	 * @param Boolean script True to parse the snippet as a .kts script.
+	 * @param Boolean          script True to parse the snippet as a .kts script.
 	 * @return List<String> One "line:column" per violation.
 	 */
 	private fun reported(code: String, linter: KtLintRuleEngine = engine, script: Boolean = false): List<String> {
@@ -68,7 +68,7 @@ class TopLevelPropertiesFirstRuleTest {
 	/**
 	 * Asserts the rule neither reports nor changes a snippet.
 	 *
-	 * @param String code Kotlin source.
+	 * @param String  code   Kotlin source.
 	 * @param Boolean script True to parse the snippet as a .kts script.
 	 */
 	private fun assertUnchanged(code: String, script: Boolean = false) {

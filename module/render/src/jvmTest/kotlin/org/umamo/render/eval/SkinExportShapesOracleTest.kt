@@ -59,9 +59,9 @@ class SkinExportShapesOracleTest {
 	/**
 	 * A bone under no deformer that turns thirty degrees each way on the swing parameter.
 	 *
-	 * @param DeformerId id The bone.
-	 * @param Float pivotX Its pivot's x on the canvas.
-	 * @param Float turn The angle it has at the parameter's high end; the opposite at its low end.
+	 * @param DeformerId id     The bone.
+	 * @param Float      pivotX Its pivot's x on the canvas.
+	 * @param Float      turn   The angle it has at the parameter's high end; the opposite at its low end.
 	 * @return Deformer.Rotation The bone.
 	 */
 	private fun bone(id: DeformerId, pivotX: Float, turn: Float): Deformer.Rotation =
@@ -78,9 +78,9 @@ class SkinExportShapesOracleTest {
 	/**
 	 * A bone's hold on some of the mesh's vertices, each whole, resting where the canvas has it.
 	 *
-	 * @param DeformerId id The bone.
-	 * @param Float pivotX The bone's pivot's x on the canvas.
-	 * @param IntArray vertices The vertices.
+	 * @param DeformerId id       The bone.
+	 * @param Float      pivotX   The bone's pivot's x on the canvas.
+	 * @param IntArray   vertices The vertices.
 	 * @return SkinInfluence The influence.
 	 */
 	private fun whole(id: DeformerId, pivotX: Float, vertices: IntArray): SkinInfluence =
@@ -89,7 +89,7 @@ class SkinExportShapesOracleTest {
 	/**
 	 * The rig with a skin on its one drawable.
 	 *
-	 * @param SkinBinding skin The skin.
+	 * @param SkinBinding                       skin        The skin.
 	 * @param List<BlendShapeBinding<MeshForm>> blendShapes The drawable's blend shapes.
 	 * @return PuppetModel The rig.
 	 */
@@ -126,7 +126,7 @@ class SkinExportShapesOracleTest {
 	 * A rig written to a bake, kept under the build directory for the runtime to load.
 	 *
 	 * @param PuppetModel session The rig.
-	 * @param String label The bake's file name, without its extension.
+	 * @param String      label   The bake's file name, without its extension.
 	 * @return File The bake.
 	 */
 	private fun bakeOf(session: PuppetModel, label: String): File {
@@ -140,7 +140,7 @@ class SkinExportShapesOracleTest {
 	 * through the swing, and says how many vertices of meshes that draw were compared.
 	 *
 	 * @param PuppetModel session The rig.
-	 * @param String label The bake's file name, without its extension.
+	 * @param String      label   The bake's file name, without its extension.
 	 * @return Int The vertices compared.
 	 */
 	private fun assertPosesAsTheSkinDoes(session: PuppetModel, label: String): Int {

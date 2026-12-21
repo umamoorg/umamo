@@ -31,14 +31,14 @@ import kotlin.math.roundToInt
  * step, the commit path a finished modal UV gesture uses, over the covered vertices of the meshes on the
  * shown surface alone, as the modal capture scopes them.
  *
- * @param EditorSession session The session owning the selection, the UV cursor, and the commit.
+ * @param EditorSession           session    The session owning the selection, the UV cursor, and the commit.
  * @param List<GizmoMeshGeometry> geometries The shown meshes' display-space gizmo geometry.
- * @param UvEditFrame frame The shown surface's texel size plus how a coordinate over it reaches the
+ * @param UvEditFrame             frame      The shown surface's texel size plus how a coordinate over it reaches the
  *   stored texture coordinates.  Snap-to-pixel therefore targets the SHOWN surface's texel lattice -
  *   an atlas texel over a page, an artwork texel over a source layer - which is the right target in
  *   each, though a placement that scales makes them different lattices.
- * @param UvSnapKind kind The requested snap.
- * @param GridConfig grid The executing area's grid, the scale in texels and the subdivisions its backdrop draws.
+ * @param UvSnapKind              kind       The requested snap.
+ * @param GridConfig              grid       The executing area's grid, the scale in texels and the subdivisions its backdrop draws.
  */
 internal fun handleUvSnapRequest(
 	session: EditorSession,
@@ -153,10 +153,10 @@ internal fun handleUvSnapRequest(
  * rule for the Edit and the Object handler, whose other snaps read different selections.  Any other kind does
  * nothing.
  *
- * @param EditorSession session The session owning the UV cursor.
- * @param UvEditFrame frame The shown surface's frame, mapping the cursor to display space and back.
- * @param UvSnapKind kind The requested snap.
- * @param Float gridStep The area's grid snap step in display texels.
+ * @param EditorSession session  The session owning the UV cursor.
+ * @param UvEditFrame   frame    The shown surface's frame, mapping the cursor to display space and back.
+ * @param UvSnapKind    kind     The requested snap.
+ * @param Float         gridStep The area's grid snap step in display texels.
  */
 internal fun snapUvCursor(session: EditorSession, frame: UvEditFrame, kind: UvSnapKind, gridStep: Float) {
 	val cursor = session.uvCursor.value ?: UvCursor(0f, 0f)
@@ -189,14 +189,14 @@ internal fun snapUvCursor(session: EditorSession, frame: UvEditFrame, kind: UvSn
  * entry and runs none of the drag's overlap checks.  A document that changed while the movers' art decoded
  * drops the snap rather than commit placements read from the old one.
  *
- * @param EditorSession session The session owning the selection, the UV cursor, and the commit.
- * @param UvPlacementSurface? surface The shown atlas page and the source-art store, or null over a source
+ * @param EditorSession           session           The session owning the selection, the UV cursor, and the commit.
+ * @param UvPlacementSurface?     surface           The shown atlas page and the source-art store, or null over a source
  *   layer, where only the cursor-only snaps run.
- * @param List<GizmoMeshGeometry> geometries The shown islands' display geometry, which names the tiles shown.
- * @param UvEditFrame frame The shown surface's frame, mapping the UV cursor to display space and back.
- * @param UvSnapKind kind The requested snap.
- * @param GridConfig grid The executing area's grid.
- * @param CoroutineDispatcher computeDispatcher Where the art decode runs, off the UI thread.
+ * @param List<GizmoMeshGeometry> geometries        The shown islands' display geometry, which names the tiles shown.
+ * @param UvEditFrame             frame             The shown surface's frame, mapping the UV cursor to display space and back.
+ * @param UvSnapKind              kind              The requested snap.
+ * @param GridConfig              grid              The executing area's grid.
+ * @param CoroutineDispatcher     computeDispatcher Where the art decode runs, off the UI thread.
  */
 internal suspend fun handleUvObjectSnapRequest(
 	session: EditorSession,

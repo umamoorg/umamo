@@ -13,8 +13,8 @@ import org.umamo.runtime.model.PuppetModel
  * re-expressed so each rests where it rested in [before].
  *
  * @param PuppetModel before The model before the reshape.
- * @param PuppetModel after The model with the warp reshaped and its children as they were.
- * @param DeformerId warpId The reshaped warp.
+ * @param PuppetModel after  The model with the warp reshaped and its children as they were.
+ * @param DeformerId  warpId The reshaped warp.
  * @return ChildrenRehomed The model with its children kept in place, and those that could not be.
  */
 fun warpChildrenKeptInPlace(before: PuppetModel, after: PuppetModel, warpId: DeformerId): ChildrenRehomed = childrenRehomed(before, after, RehomedChildren.directlyUnder(after, warpId))

@@ -82,7 +82,7 @@ internal enum class BackFacingPick {
  * [DrawableWorldGeometry.worldToRest] rather than an open-coded round trip.
  *
  * @property DrawableWorldGeometry worldGeometry The drawable's rest / displayed / world geometry and inverse.
- * @property DrawableMesh mesh The drawable's live mesh (positions, localPositions, uvs, indices).
+ * @property DrawableMesh          mesh          The drawable's live mesh (positions, localPositions, uvs, indices).
  */
 internal class EditMeshGeometry(
 	override val worldGeometry: DrawableWorldGeometry,
@@ -111,7 +111,7 @@ internal class EditMeshGeometry(
 	 * Inverts a transformed WORLD shape back onto the rest arrays - the write-back a drag ends with.
 	 *
 	 * @param FloatArray transformedWorld The reshaped world positions.
-	 * @param Set<Int> indices The vertices the transform touched.
+	 * @param Set<Int>   indices          The vertices the transform touched.
 	 * @return MeshRestPositions The new canvas mesh and base (fresh arrays).
 	 */
 	fun worldToRest(transformedWorld: FloatArray, indices: Set<Int>): MeshRestPositions = worldGeometry.worldToRest(transformedWorld, indices)
@@ -184,9 +184,9 @@ internal class EditBoneGeometry(
  * there (a hidden ancestor, a lattice or a bone the pose leaves unkeyed) is skipped, so an empty result is a real
  * state.
  *
- * @param PuppetModel model The model to project.
+ * @param PuppetModel        model  The model to project.
  * @param List<ElementOwner> owners The session's owners.
- * @param ElementEditStage stage Where the session edits.
+ * @param ElementEditStage   stage  Where the session edits.
  * @return List<EditOwnerGeometry> The per-owner geometry, skipping what cannot be projected.
  */
 internal fun editOwnerGeometries(
@@ -213,7 +213,7 @@ internal fun editOwnerGeometries(
  * captures it, with each mesh's topology.  A drawable that cannot be drawn (a hidden ancestor) is skipped, so an
  * empty result is a real state, not a failure.
  *
- * @param PuppetModel model The model to project.
+ * @param PuppetModel      model       The model to project.
  * @param List<DrawableId> drawableIds The session's mesh selection.
  * @return List<EditMeshGeometry> The per-mesh geometry, skipping what cannot be projected.
  */

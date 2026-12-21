@@ -163,13 +163,13 @@ public object TiffReader : ReadOnlyRasterCodec {
 	 * Gathers the compression-specific parameters for the image: the CCITT variant and options, and
 	 * the JPEG tables and color transform.
 	 *
-	 * @param TiffDirectory directory The parsed directory.
-	 * @param ByteArray bytes         The complete file.
-	 * @param List<TiffUnit> units    The image's decode units.
-	 * @param Int compression         The TIFF compression code.
-	 * @param Int predictor           The TIFF predictor code.
-	 * @param Int photometric         The photometric interpretation.
-	 * @param Boolean littleEndian    The TIFF byte order.
+	 * @param TiffDirectory  directory    The parsed directory.
+	 * @param ByteArray      bytes        The complete file.
+	 * @param List<TiffUnit> units        The image's decode units.
+	 * @param Int            compression  The TIFF compression code.
+	 * @param Int            predictor    The TIFF predictor code.
+	 * @param Int            photometric  The photometric interpretation.
+	 * @param Boolean        littleEndian The TIFF byte order.
 	 * @return TiffCoding The coding parameters.
 	 */
 	private fun buildCoding(
@@ -240,11 +240,11 @@ public object TiffReader : ReadOnlyRasterCodec {
 	/**
 	 * Builds the list of strips or tiles for the image, unifying strips as full-width tiles.
 	 *
-	 * @param TiffDirectory directory The parsed directory.
-	 * @param Int width               Image width.
-	 * @param Int height              Image height.
-	 * @param Int samplesPerPixel     Samples per pixel.
-	 * @param Int planeCount          1 for chunky, samplesPerPixel for planar.
+	 * @param TiffDirectory directory       The parsed directory.
+	 * @param Int           width           Image width.
+	 * @param Int           height          Image height.
+	 * @param Int           samplesPerPixel Samples per pixel.
+	 * @param Int           planeCount      1 for chunky, samplesPerPixel for planar.
 	 * @return List<TiffUnit> The decode units in tag order (matching offsets/byteCounts).
 	 */
 	private fun buildUnits(directory: TiffDirectory, width: Int, height: Int, samplesPerPixel: Int, planeCount: Int): List<TiffUnit> {
@@ -324,14 +324,14 @@ public object TiffReader : ReadOnlyRasterCodec {
 	/**
 	 * Decompresses one unit, un-applies the predictor, and scatters its samples into [samples].
 	 *
-	 * @param ByteArray bytes         The complete file.
-	 * @param TiffUnit unit           The strip/tile to decode.
-	 * @param Int width               Image width.
-	 * @param Int samplesInPlane      Samples per pixel within a unit (1 for planar).
-	 * @param Int samplesPerPixel     Samples per pixel in the assembled image.
-	 * @param Int bitsPerSample       Bits per sample.
-	 * @param TiffCoding coding       The image's compression parameters.
-	 * @param IntArray samples        The destination raw-sample buffer (width*height*samplesPerPixel).
+	 * @param ByteArray  bytes           The complete file.
+	 * @param TiffUnit   unit            The strip/tile to decode.
+	 * @param Int        width           Image width.
+	 * @param Int        samplesInPlane  Samples per pixel within a unit (1 for planar).
+	 * @param Int        samplesPerPixel Samples per pixel in the assembled image.
+	 * @param Int        bitsPerSample   Bits per sample.
+	 * @param TiffCoding coding          The image's compression parameters.
+	 * @param IntArray   samples         The destination raw-sample buffer (width*height*samplesPerPixel).
 	 */
 	private fun decodeUnit(
 		bytes: ByteArray,
@@ -372,11 +372,11 @@ public object TiffReader : ReadOnlyRasterCodec {
 	/**
 	 * Reads one raw sample from a decompressed row, in the native bit-depth range.
 	 *
-	 * @param ByteArray row            The decompressed buffer.
-	 * @param Int rowBase              Byte offset of the row.
-	 * @param Int linearSampleIndex    The sample's index within the row (pixel*samplesInPlane + sample).
-	 * @param Int bitsPerSample        Bits per sample.
-	 * @param Boolean littleEndian     The TIFF byte order (for 16-bit).
+	 * @param ByteArray row               The decompressed buffer.
+	 * @param Int       rowBase           Byte offset of the row.
+	 * @param Int       linearSampleIndex The sample's index within the row (pixel*samplesInPlane + sample).
+	 * @param Int       bitsPerSample     Bits per sample.
+	 * @param Boolean   littleEndian      The TIFF byte order (for 16-bit).
 	 * @return Int The raw sample value.
 	 */
 	private fun readSample(row: ByteArray, rowBase: Int, linearSampleIndex: Int, bitsPerSample: Int, littleEndian: Boolean): Int {
@@ -416,11 +416,11 @@ public object TiffReader : ReadOnlyRasterCodec {
 	/**
 	 * Decompresses one strip/tile into [expectedSize] bytes of packed samples.
 	 *
-	 * @param ByteArray bytes     The complete file.
-	 * @param TiffUnit unit       The strip/tile to decompress.
-	 * @param Int expectedSize    Decompressed byte count.
-	 * @param Int samplesInPlane  Samples per pixel within the unit (1 for planar).
-	 * @param TiffCoding coding   The image's compression parameters.
+	 * @param ByteArray  bytes          The complete file.
+	 * @param TiffUnit   unit           The strip/tile to decompress.
+	 * @param Int        expectedSize   Decompressed byte count.
+	 * @param Int        samplesInPlane Samples per pixel within the unit (1 for planar).
+	 * @param TiffCoding coding         The image's compression parameters.
 	 * @return ByteArray The decompressed bytes.
 	 */
 	private fun decompressUnit(bytes: ByteArray, unit: TiffUnit, expectedSize: Int, samplesInPlane: Int, coding: TiffCoding): ByteArray {
@@ -482,11 +482,11 @@ public object TiffReader : ReadOnlyRasterCodec {
 	 * JPEG datastream, with the shared quantization and Huffman tables factored out into the JPEGTables
 	 * tag; the two are spliced back together before decoding.
 	 *
-	 * @param ByteArray unitBytes The strip/tile's JPEG datastream.
-	 * @param TiffUnit unit       The strip/tile being decoded.
-	 * @param Int samplesInPlane  Samples per pixel expected within the unit.
-	 * @param Int expectedSize    The decompressed byte count the caller expects.
-	 * @param TiffCoding coding   The image's compression parameters.
+	 * @param ByteArray  unitBytes      The strip/tile's JPEG datastream.
+	 * @param TiffUnit   unit           The strip/tile being decoded.
+	 * @param Int        samplesInPlane Samples per pixel expected within the unit.
+	 * @param Int        expectedSize   The decompressed byte count the caller expects.
+	 * @param TiffCoding coding         The image's compression parameters.
 	 * @return ByteArray The interleaved samples, padded to [expectedSize].
 	 */
 	private fun decodeJpegUnit(unitBytes: ByteArray, unit: TiffUnit, samplesInPlane: Int, expectedSize: Int, coding: TiffCoding): ByteArray {
@@ -512,8 +512,8 @@ public object TiffReader : ReadOnlyRasterCodec {
 	 * Splices an abbreviated JPEGTables stream onto a strip's datastream: the tables' trailing EOI and
 	 * the strip's leading SOI are dropped so the result is one well-formed datastream.
 	 *
-	 * @param ByteArray? tables   The JPEGTables tag contents, or null when the strips are self-contained.
-	 * @param ByteArray unitBytes The strip's datastream.
+	 * @param ByteArray? tables    The JPEGTables tag contents, or null when the strips are self-contained.
+	 * @param ByteArray  unitBytes The strip's datastream.
 	 * @return ByteArray The complete JPEG datastream to decode.
 	 */
 	private fun spliceJpegTables(tables: ByteArray?, unitBytes: ByteArray): ByteArray {
@@ -547,10 +547,10 @@ public object TiffReader : ReadOnlyRasterCodec {
 	 * zlib).  The strip's uncompressed size is known, so it bounds the inflate and any shortfall from a
 	 * truncated stream is left zero-filled.
 	 *
-	 * @param ByteArray bytes    The buffer holding the stream.
-	 * @param Int offset         Offset of the stream.
-	 * @param Int length         Compressed byte count.
-	 * @param Int expectedSize   Decompressed byte count.
+	 * @param ByteArray bytes        The buffer holding the stream.
+	 * @param Int       offset       Offset of the stream.
+	 * @param Int       length       Compressed byte count.
+	 * @param Int       expectedSize Decompressed byte count.
 	 * @return ByteArray The inflated bytes (zero-padded if the stream ends early).
 	 */
 	private fun inflate(bytes: ByteArray, offset: Int, length: Int, expectedSize: Int): ByteArray {
@@ -571,14 +571,14 @@ public object TiffReader : ReadOnlyRasterCodec {
 	 * palette lookup, 16-to-8 down-conversion, and ExtraSamples alpha (un-premultiplying associated
 	 * alpha).
 	 *
-	 * @param IntArray samples       The raw per-sample values.
-	 * @param Int width              Image width.
-	 * @param Int height             Image height.
-	 * @param Int samplesPerPixel    Samples per pixel.
-	 * @param Int bitsPerSample      Bits per sample.
-	 * @param Int photometric        The photometric interpretation.
-	 * @param IntArray? extraSamples The ExtraSamples values, or null.
-	 * @param LongArray? colorMap    The palette (3 planes of 16-bit values), or null.
+	 * @param IntArray   samples         The raw per-sample values.
+	 * @param Int        width           Image width.
+	 * @param Int        height          Image height.
+	 * @param Int        samplesPerPixel Samples per pixel.
+	 * @param Int        bitsPerSample   Bits per sample.
+	 * @param Int        photometric     The photometric interpretation.
+	 * @param IntArray?  extraSamples    The ExtraSamples values, or null.
+	 * @param LongArray? colorMap        The palette (3 planes of 16-bit values), or null.
 	 * @return ByteArray The RGBA8888 pixels.
 	 */
 	private fun assembleRgba(
@@ -682,7 +682,7 @@ public object TiffReader : ReadOnlyRasterCodec {
 	 * Converts one 16-bit ColorMap entry to an 8-bit component: normally value/256, but if the whole
 	 * map fits in the low byte (a common exporter bug) the raw value is used.
 	 *
-	 * @param Long value    The 16-bit palette component.
+	 * @param Long    value  The 16-bit palette component.
 	 * @param Boolean allLow Whether every palette value is below 256.
 	 * @return Int The 8-bit component.
 	 */

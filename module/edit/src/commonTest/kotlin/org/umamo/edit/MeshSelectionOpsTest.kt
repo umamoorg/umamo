@@ -60,9 +60,9 @@ class MeshSelectionOpsTest {
 	/**
 	 * A single-mesh selection over d with the given elements (and optionally an active element).
 	 *
-	 * @param Set<MeshElement> elements The selected elements on d.
-	 * @param MeshElement? active The active element, or null.
-	 * @param MeshSelectMode selectMode The select mode.
+	 * @param Set<MeshElement> elements   The selected elements on d.
+	 * @param MeshElement?     active     The active element, or null.
+	 * @param MeshSelectMode   selectMode The select mode.
 	 * @return MeshSelection The built selection.
 	 */
 	private fun selectionOnD(

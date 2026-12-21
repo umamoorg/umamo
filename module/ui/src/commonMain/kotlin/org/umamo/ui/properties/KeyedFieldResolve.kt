@@ -35,8 +35,8 @@ import org.umamo.ui.model.rememberShownPose
 /**
  * The keyed state of [channel] on [drawable] at the displayed pose.
  *
- * @param Drawable drawable The drawable the row edits.
- * @param FormChannel channel The channel the row edits.
+ * @param Drawable    drawable The drawable the row edits.
+ * @param FormChannel channel  The channel the row edits.
  * @return KeyedFieldState The state to tint the field with.
  */
 @Composable
@@ -46,8 +46,8 @@ internal fun keyedFieldStateOf(drawable: Drawable, channel: FormChannel): KeyedF
 /**
  * The keyed state of [channel] on any [owner] at the displayed pose.
  *
- * @param KeyformOwner owner The entity the row edits.
- * @param FormChannel channel The channel the row edits.
+ * @param KeyformOwner owner   The entity the row edits.
+ * @param FormChannel  channel The channel the row edits.
  * @return KeyedFieldState The state to tint the field with.
  */
 @Composable
@@ -103,9 +103,9 @@ internal fun keyedPivotStateOf(bone: Deformer.Rotation): KeyedFieldState {
  * The same resolution order the renderer uses, so the field agrees with the viewport at every pose and a
  * value typed on a keyed channel does not snap back to the static the track shadows.
  *
- * @param KeyformOwner owner The entity the row edits.
- * @param FormChannel channel The channel the row edits.
- * @param ChannelValue stored The owner's static value, used when nothing overrides it.
+ * @param KeyformOwner owner   The entity the row edits.
+ * @param FormChannel  channel The channel the row edits.
+ * @param ChannelValue stored  The owner's static value, used when nothing overrides it.
  * @return ChannelValue The value to show.
  */
 @Composable
@@ -121,9 +121,9 @@ internal fun displayedChannelValue(owner: KeyformOwner, channel: FormChannel, st
 /**
  * The [displayedChannelValue] of a flag channel, unwrapped.
  *
- * @param KeyformOwner owner The entity the row edits.
- * @param FormChannel channel The flag channel the row edits.
- * @param Boolean stored The owner's static value.
+ * @param KeyformOwner owner   The entity the row edits.
+ * @param FormChannel  channel The flag channel the row edits.
+ * @param Boolean      stored  The owner's static value.
  * @return Boolean The value to show.
  */
 @Composable
@@ -133,9 +133,9 @@ internal fun displayedChannelFlag(owner: KeyformOwner, channel: FormChannel, sto
 /**
  * The [displayedChannelValue] of a scalar channel, unwrapped.
  *
- * @param KeyformOwner owner The entity the row edits.
- * @param FormChannel channel The scalar channel the row edits.
- * @param Float stored The owner's static value.
+ * @param KeyformOwner owner   The entity the row edits.
+ * @param FormChannel  channel The scalar channel the row edits.
+ * @param Float        stored  The owner's static value.
  * @return Float The value to show.
  */
 @Composable
@@ -145,9 +145,9 @@ internal fun displayedChannelScalar(owner: KeyformOwner, channel: FormChannel, s
 /**
  * The [displayedChannelValue] of a color channel, unwrapped.
  *
- * @param KeyformOwner owner The entity the row edits.
- * @param FormChannel channel The color channel the row edits.
- * @param ColorRgb stored The owner's static color.
+ * @param KeyformOwner owner   The entity the row edits.
+ * @param FormChannel  channel The color channel the row edits.
+ * @param ColorRgb     stored  The owner's static color.
  * @return ColorRgb The color to show.
  */
 @Composable
@@ -157,10 +157,10 @@ internal fun displayedChannelColor(owner: KeyformOwner, channel: FormChannel, st
 /**
  * The keyed state of [target] at [pose], read off the target's channel track by [keyedGridStateOf].
  *
- * @param PuppetModel puppet The rig.
- * @param KeyableTarget target The entity and channel the field edits.
- * @param Pose pose The current pose.
- * @param Map pendingEdits The session's unkeyed edits.
+ * @param PuppetModel   puppet       The rig.
+ * @param KeyableTarget target       The entity and channel the field edits.
+ * @param Pose          pose         The current pose.
+ * @param Map           pendingEdits The session's unkeyed edits.
  * @return KeyedFieldState The state to tint with.
  */
 fun keyedFieldStateOf(
@@ -174,10 +174,10 @@ fun keyedFieldStateOf(
  * The keyed state of a track [grid] at [pose].  Shared by a channel's field and a warp lattice's row, so the two
  * cannot read one situation differently.
  *
- * @param PuppetModel puppet The rig, for the parameters' defaults.
- * @param KeyformGrid? grid The track's grid, or null when the property carries none.
- * @param Pose pose The current pose.
- * @param Boolean pending Whether an edit of it is pending.
+ * @param PuppetModel  puppet  The rig, for the parameters' defaults.
+ * @param KeyformGrid? grid    The track's grid, or null when the property carries none.
+ * @param Pose         pose    The current pose.
+ * @param Boolean      pending Whether an edit of it is pending.
  * @return KeyedFieldState The state to tint with.
  */
 internal fun keyedGridStateOf(

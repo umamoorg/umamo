@@ -440,8 +440,8 @@ internal class ViewportAreaRegistry {
 	 * the ref-count has already dropped (that would leak a zero-ref slot the render loop renders forever).
 	 *
 	 * @param String areaId The area id.
-	 * @param Int width The new width in pixels.
-	 * @param Int height The new height in pixels.
+	 * @param Int    width  The new width in pixels.
+	 * @param Int    height The new height in pixels.
 	 */
 	fun resize(areaId: String, width: Int, height: Int) {
 		val slot = areas[areaId] ?: return
@@ -452,9 +452,9 @@ internal class ViewportAreaRegistry {
 	/**
 	 * Pans the area's camera by a screen-pixel drag (grab style).  No-op before the initial fit exists.
 	 *
-	 * @param String areaId The area id.
-	 * @param Float deltaXpx Horizontal drag in pixels.
-	 * @param Float deltaYpx Vertical drag in pixels.
+	 * @param String areaId   The area id.
+	 * @param Float  deltaXpx Horizontal drag in pixels.
+	 * @param Float  deltaYpx Vertical drag in pixels.
 	 */
 	fun pan(areaId: String, deltaXpx: Float, deltaYpx: Float) {
 		updateCamera(areaId) { camera -> camera.panByScreen(deltaXpx, deltaYpx) }
@@ -464,11 +464,11 @@ internal class ViewportAreaRegistry {
 	 * Zooms the area's camera about a cursor position (wheel zoom) by one configured step, pinning the world
 	 * point under the cursor.  The step (fine or coarse Shift step) comes from settings.
 	 *
-	 * @param String areaId The area id.
-	 * @param Boolean zoomIn True to zoom in, false to zoom out.
-	 * @param Boolean coarse Use the coarse (Shift) step.
-	 * @param Float cursorXpx Cursor X in pixels.
-	 * @param Float cursorYpx Cursor Y in pixels.
+	 * @param String  areaId    The area id.
+	 * @param Boolean zoomIn    True to zoom in, false to zoom out.
+	 * @param Boolean coarse    Use the coarse (Shift) step.
+	 * @param Float   cursorXpx Cursor X in pixels.
+	 * @param Float   cursorYpx Cursor Y in pixels.
 	 */
 	fun zoomAtCursor(areaId: String, zoomIn: Boolean, coarse: Boolean, cursorXpx: Float, cursorYpx: Float) {
 		val slot = areas[areaId] ?: return
@@ -492,11 +492,11 @@ internal class ViewportAreaRegistry {
 	 * Frames a screen-pixel rectangle in the area's camera (Zoom Region / Shift+B): the box fills the
 	 * viewport, letterboxed on the looser axis.  A no-op before the first fit or when the area has no size yet.
 	 *
-	 * @param String areaId The area id.
-	 * @param Float leftPx One horizontal box edge in viewport pixels.
-	 * @param Float topPx One vertical box edge in viewport pixels.
-	 * @param Float rightPx The other horizontal box edge in viewport pixels.
-	 * @param Float bottomPx The other vertical box edge in viewport pixels.
+	 * @param String areaId   The area id.
+	 * @param Float  leftPx   One horizontal box edge in viewport pixels.
+	 * @param Float  topPx    One vertical box edge in viewport pixels.
+	 * @param Float  rightPx  The other horizontal box edge in viewport pixels.
+	 * @param Float  bottomPx The other vertical box edge in viewport pixels.
 	 */
 	fun zoomToRegion(areaId: String, leftPx: Float, topPx: Float, rightPx: Float, bottomPx: Float) {
 		val slot = areas[areaId] ?: return
@@ -513,7 +513,7 @@ internal class ViewportAreaRegistry {
 	/**
 	 * Zooms the area's camera about its center (keyboard zoom in/out) by one configured step.
 	 *
-	 * @param String areaId The area id.
+	 * @param String  areaId The area id.
 	 * @param Boolean zoomIn True to zoom in, false to zoom out.
 	 * @param Boolean coarse Use the coarse (Shift) step.
 	 */
@@ -548,10 +548,10 @@ internal class ViewportAreaRegistry {
 	 * the first fit or when the area has no size yet.
 	 *
 	 * @param String areaId The area id.
-	 * @param Float minX The rectangle's minimum world x.
-	 * @param Float minZ The rectangle's minimum world z (up).
-	 * @param Float maxX The rectangle's maximum world x.
-	 * @param Float maxZ The rectangle's maximum world z (up).
+	 * @param Float  minX   The rectangle's minimum world x.
+	 * @param Float  minZ   The rectangle's minimum world z (up).
+	 * @param Float  maxX   The rectangle's maximum world x.
+	 * @param Float  maxZ   The rectangle's maximum world z (up).
 	 */
 	fun fitWorldRect(areaId: String, minX: Float, minZ: Float, maxX: Float, maxZ: Float) {
 		val slot = areas[areaId] ?: return
@@ -592,10 +592,10 @@ internal class ViewportAreaRegistry {
 	 * the same surface, and the UI thread can retarget the slot at any moment.  A retarget that lands after the
 	 * read leaves a camera framing a surface no longer shown, which the next call swaps in turn.
 	 *
-	 * @param AreaSlot slot The area being established.
-	 * @param String areaId The area id.
-	 * @param Int width The current area width.
-	 * @param Int height The current area height.
+	 * @param AreaSlot slot          The area being established.
+	 * @param String   areaId        The area id.
+	 * @param Int      width         The current area width.
+	 * @param Int      height        The current area height.
 	 * @param Function contentBounds Supplies the rectangle of the scene and content it is handed, evaluated only
 	 *   when a fit is needed.
 	 * @return ViewportCamera The area's current camera.
@@ -704,7 +704,7 @@ internal class ViewportAreaRegistry {
 	 * framed.  No-op before the initial fit (there is nothing to transform until the first frame establishes the
 	 * view).
 	 *
-	 * @param String areaId The area id.
+	 * @param String   areaId    The area id.
 	 * @param Function transform Maps the current camera to its replacement.
 	 */
 	private fun updateCamera(areaId: String, transform: (ViewportCamera) -> ViewportCamera) {

@@ -98,8 +98,8 @@ class TransformRowAdjustTest {
 	 * [parameters] with the float row [key] set to [value].
 	 *
 	 * @param List<OperatorParameter> parameters The record's rows.
-	 * @param String key The row to set.
-	 * @param Float value The new value.
+	 * @param String                  key        The row to set.
+	 * @param Float                   value      The new value.
 	 * @return List<OperatorParameter> The rows as the strip would hand them back.
 	 */
 	private fun adjusted(parameters: List<OperatorParameter>, key: String, value: Float): List<OperatorParameter> {

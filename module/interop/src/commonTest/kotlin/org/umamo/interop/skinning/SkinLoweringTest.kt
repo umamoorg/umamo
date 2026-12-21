@@ -71,10 +71,10 @@ class SkinLoweringTest {
 	/**
 	 * A skin with one influence's weight on one of the skinned mesh's vertices replaced.
 	 *
-	 * @param SkinBinding skin The skin.
-	 * @param DeformerId deformerId The influence's deformer.
-	 * @param Int vertexIndex The vertex.
-	 * @param Float weight Its new weight.
+	 * @param SkinBinding skin        The skin.
+	 * @param DeformerId  deformerId  The influence's deformer.
+	 * @param Int         vertexIndex The vertex.
+	 * @param Float       weight      Its new weight.
 	 * @return SkinBinding The changed skin.
 	 */
 	private fun withWeight(skin: SkinBinding, deformerId: DeformerId, vertexIndex: Int, weight: Float): SkinBinding =

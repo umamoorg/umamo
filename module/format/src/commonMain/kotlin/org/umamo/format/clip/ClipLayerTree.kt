@@ -71,8 +71,8 @@ internal data class ClipLayerRow(
 /**
  * Classifies a leaf layer row into a neutral [SourceLayerKind].
  *
- * @param ClipLayerRow row        The leaf layer row.
- * @param Set textLayerIds        MainIds of text object layers (empty on schemas without TextLayerType).
+ * @param ClipLayerRow row          The leaf layer row.
+ * @param Set          textLayerIds MainIds of text object layers (empty on schemas without TextLayerType).
  * @return SourceLayerKind The layer kind (Raster unless it is an object/fill/adjustment layer).
  */
 private fun layerKindOf(row: ClipLayerRow, textLayerIds: Set<Long>): SourceLayerKind =
@@ -100,10 +100,10 @@ private fun layerKindOf(row: ClipLayerRow, textLayerIds: Set<Long>): SourceLayer
  * bottom-to-top - the painter's-algorithm order the compositor expects, matching the KRA reader.
  * Folders contribute only their name to the slash-joined groupPath; only leaf layers are emitted.
  *
- * @param ClipCanvas canvas        The document geometry and root-folder id.
- * @param List rows                All layer rows (in any order; indexed internally by MainId).
- * @param Map rastersByMainId      Decoded rasters keyed by layer MainId; absent => placeholder.
- * @param Set textLayerIds         MainIds of text object layers (for kind classification).
+ * @param ClipCanvas canvas          The document geometry and root-folder id.
+ * @param List       rows            All layer rows (in any order; indexed internally by MainId).
+ * @param Map        rastersByMainId Decoded rasters keyed by layer MainId; absent => placeholder.
+ * @param Set        textLayerIds    MainIds of text object layers (for kind classification).
  * @return ClipTree The leaf layers (bottom-to-top, order = top-most-first) and the folder groups.
  */
 internal fun buildSourceTree(
@@ -149,12 +149,12 @@ private class ClipLeaf(val row: ClipLayerRow, val groupPath: String)
  * Walks a sibling chain starting at [startMainId], descending into folders.  Leaf layers are
  * appended to [outLeaves] in document (bottom-to-top) order; each folder is recorded in [outGroups].
  *
- * @param Long startMainId            MainId of the first sibling (0 terminates immediately).
- * @param Map rowsByMainId            All rows indexed by MainId.
- * @param String parentPath           Slash-joined names of the enclosing folders (empty at root).
- * @param MutableSet visited          Guards against a malformed cyclic link list.
- * @param MutableList outLeaves       Accumulates leaves in walk order.
- * @param MutableList outGroups       Accumulates folder groups.
+ * @param Long        startMainId  MainId of the first sibling (0 terminates immediately).
+ * @param Map         rowsByMainId All rows indexed by MainId.
+ * @param String      parentPath   Slash-joined names of the enclosing folders (empty at root).
+ * @param MutableSet  visited      Guards against a malformed cyclic link list.
+ * @param MutableList outLeaves    Accumulates leaves in walk order.
+ * @param MutableList outGroups    Accumulates folder groups.
  */
 private fun collectTree(
 	startMainId: Long,
@@ -192,8 +192,8 @@ private fun collectTree(
 /**
  * Converts one folder row into a neutral [SourceGroup].
  *
- * @param ClipLayerRow row    The folder layer row.
- * @param String path         The slash-joined folder path (including this folder's name).
+ * @param ClipLayerRow row  The folder layer row.
+ * @param String       path The slash-joined folder path (including this folder's name).
  * @return SourceGroup The neutral folder descriptor.
  */
 private fun toSourceGroup(row: ClipLayerRow, path: String): SourceGroup =
@@ -212,11 +212,11 @@ private fun toSourceGroup(row: ClipLayerRow, path: String): SourceGroup =
  * Converts one leaf CLIP layer into a neutral [SourceLayer], using its decoded raster when present
  * and a transparent 1x1 placeholder otherwise (adjustment/procedural layers carry no own pixels).
  *
- * @param ClipLayerRow row            The leaf layer row.
- * @param String groupPath            The slash-joined enclosing-folder path.
- * @param Int order                   Draw order, top-most == 0.
- * @param ClipDecodedRaster? raster   The decoded raster, or null for a transparent placeholder.
- * @param Set textLayerIds            MainIds of text object layers (for kind classification).
+ * @param ClipLayerRow       row          The leaf layer row.
+ * @param String             groupPath    The slash-joined enclosing-folder path.
+ * @param Int                order        Draw order, top-most == 0.
+ * @param ClipDecodedRaster? raster       The decoded raster, or null for a transparent placeholder.
+ * @param Set                textLayerIds MainIds of text object layers (for kind classification).
  * @return SourceLayer The neutral layer.
  */
 private fun toSourceLayer(row: ClipLayerRow, groupPath: String, order: Int, raster: ClipDecodedRaster?, textLayerIds: Set<Long>): SourceLayer {

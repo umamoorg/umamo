@@ -144,7 +144,7 @@ fun PuppetModel.withDrawableDeleted(id: DrawableId): PuppetModel {
  *
  * A skinned drawable loses its influence of the deformer, its weight going back to the drawable's parent.
  *
- * @param DeformerId id                      The deformer to delete.
+ * @param DeformerId id                       The deformer to delete.
  * @param Map        localPositionsByDrawable The bases of the re-homed drawables that keep their place.
  * @return PuppetModel The model without that deformer, or [this] if it was absent.
  */
@@ -200,7 +200,7 @@ private fun PuppetModel.partSubtreeIds(id: PartId): Set<PartId> {
  * drawable under it, while an ungroup (cascade false) dissolves only the folder, splicing its children into
  * its parent in place so nothing is destroyed.
  *
- * @param PartId id The part to delete.
+ * @param PartId  id      The part to delete.
  * @param Boolean cascade True to delete the subtree, false to ungroup (keep contents, splice them up).
  * @return PuppetModel The model with the part deleted, or [this] if it was absent.
  */
@@ -282,7 +282,7 @@ fun EditorSession.deleteDeformer(id: DeformerId, rehome: (unwrapped: PuppetModel
 /**
  * Deletes the part [id] as one undo step: a cascade (subtree) when [cascade], else an ungroup (contents spliced up).
  *
- * @param PartId id The part to delete.
+ * @param PartId  id      The part to delete.
  * @param Boolean cascade True to delete the subtree, false to ungroup.
  */
 fun EditorSession.deletePart(id: PartId, cascade: Boolean) {
@@ -293,7 +293,7 @@ fun EditorSession.deletePart(id: PartId, cascade: Boolean) {
  * Records a deletion as one undo step, with the object selection kept to what the model still holds
  * ([Selection.prunedTo]), so nothing deleted stays selected.  A model that deleted nothing records nothing.
  *
- * @param Change change The edit descriptor.
+ * @param Change      change  The edit descriptor.
  * @param PuppetModel deleted The model after the deletion.
  * @return Boolean True when a step was recorded.
  */
@@ -354,8 +354,8 @@ fun EditorSession.deletionTargets(): DeletionTargets? {
  * what the deleted deformers carried where it rests needs the evaluator, which :edit cannot see, so the caller
  * computes the model and this records it.
  *
- * @param DrawableChange.DeleteObjects change The edit descriptor.
- * @param PuppetModel deleted The model with the objects deleted and what they carried kept in place.
+ * @param DrawableChange.DeleteObjects change  The edit descriptor.
+ * @param PuppetModel                  deleted The model with the objects deleted and what they carried kept in place.
  * @return Boolean True when a step was recorded.
  */
 fun EditorSession.commitObjectDelete(change: DrawableChange.DeleteObjects, deleted: PuppetModel): Boolean = commitDeletion(change, deleted)

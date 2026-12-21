@@ -17,6 +17,7 @@ class UmamoRuleSetProviderTest {
 				"umamo:blank-line-around-control-flow",
 				"umamo:command-argument-wrapping",
 				"umamo:comment-sentence-spacing",
+				"umamo:docblock-tag-alignment",
 				"umamo:docblock-tags",
 				"umamo:function-docblock",
 				"umamo:import-boundary",

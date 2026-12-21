@@ -55,10 +55,10 @@ class ParameterRepeatOracleTest {
 	/**
 	 * A parameter a leg poses.
 	 *
-	 * @property String id The parameter id.
-	 * @property Float minimum The declared minimum.
-	 * @property Float maximum The declared maximum.
-	 * @property FloatArray keys Every key position any binding axis gives it, ascending.
+	 * @property String     id      The parameter id.
+	 * @property Float      minimum The declared minimum.
+	 * @property Float      maximum The declared maximum.
+	 * @property FloatArray keys    Every key position any binding axis gives it, ascending.
 	 */
 	private class Probe(val id: String, val minimum: Float, val maximum: Float, val keys: FloatArray) {
 		val range: Float get() = maximum - minimum
@@ -67,7 +67,7 @@ class ParameterRepeatOracleTest {
 	/**
 	 * A corpus moc, with its canvas-space import built on first use.
 	 *
-	 * @property File file The moc.
+	 * @property File        file     The moc.
 	 * @property MocDocument document Its decoded records.
 	 */
 	private class CorpusModel(val file: File, val document: MocDocument) {
@@ -77,7 +77,7 @@ class ParameterRepeatOracleTest {
 	/**
 	 * The two harness binaries.
 	 *
-	 * @property File dumpModel The dump_model binary.
+	 * @property File dumpModel  The dump_model binary.
 	 * @property File runtimeLib The runtime.
 	 */
 	private class OracleTools(val dumpModel: File, val runtimeLib: File)
@@ -243,12 +243,12 @@ class ParameterRepeatOracleTest {
 	 * Poses [puppet] at each pair's first value and checks that every drawable agreeing with the runtime at the pair's twin
 	 * still agrees, adding one line per regression to [failures].
 	 *
-	 * @param OracleTools tools The harness binaries.
-	 * @param PuppetModel puppet The rig, imported from [moc3].
-	 * @param File moc3 The MOC3 the runtime dumps.
-	 * @param String parameterId The posed parameter.
-	 * @param List pairs Each (value, in-range twin), raw.
-	 * @param MutableList failures Where a regression is reported.
+	 * @param OracleTools tools       The harness binaries.
+	 * @param PuppetModel puppet      The rig, imported from [moc3].
+	 * @param File        moc3        The MOC3 the runtime dumps.
+	 * @param String      parameterId The posed parameter.
+	 * @param List        pairs       Each (value, in-range twin), raw.
+	 * @param MutableList failures    Where a regression is reported.
 	 */
 	private fun checkAgainstTwins(
 		tools: OracleTools,
@@ -278,7 +278,7 @@ class ParameterRepeatOracleTest {
 	/**
 	 * The first corpus normal parameter keyed at both its ends whose runtime dumps at min and max differ.
 	 *
-	 * @param OracleTools tools The harness binaries.
+	 * @param OracleTools       tools  The harness binaries.
 	 * @param List<CorpusModel> models The corpus, in name order.
 	 * @return Pair? The model and the parameter, or null when none qualifies within [gapCandidateLimit] tries.
 	 */
@@ -312,7 +312,7 @@ class ParameterRepeatOracleTest {
 	/**
 	 * The drawables whose dumped position, opacity, or order differs between two dumps of one moc.
 	 *
-	 * @param OracleDump first One dump.
+	 * @param OracleDump first  One dump.
 	 * @param OracleDump second The other.
 	 * @return List<String> The differing drawable ids.
 	 */
@@ -332,7 +332,7 @@ class ParameterRepeatOracleTest {
 	 * The probes of [document] that [accept] admits: every parameter a keyform axis binds, with a non-empty range.
 	 *
 	 * @param MocDocument document The decoded moc.
-	 * @param Function accept Which parameters to keep.
+	 * @param Function    accept   Which parameters to keep.
 	 * @return List<Probe> The probes, in file order.
 	 */
 	private fun probesOf(document: MocDocument, accept: (MocParameter) -> Boolean): List<Probe> {

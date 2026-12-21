@@ -16,9 +16,9 @@ class GestureAffineTest {
 	 * Asserts [affine] takes every point of [points] where [expected] has it.
 	 *
 	 * @param FloatArray expected The moved points, interleaved.
-	 * @param FloatArray affine The affine.
-	 * @param FloatArray points The points before the move, interleaved.
-	 * @param String message What is being checked.
+	 * @param FloatArray affine   The affine.
+	 * @param FloatArray points   The points before the move, interleaved.
+	 * @param String     message  What is being checked.
 	 */
 	private fun assertAffineMatches(expected: FloatArray, affine: FloatArray, points: FloatArray, message: String) {
 		for (pointIndex in 0 until points.size / 2) {

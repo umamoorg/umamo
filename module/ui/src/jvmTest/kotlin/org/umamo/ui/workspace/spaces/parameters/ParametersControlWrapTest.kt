@@ -182,10 +182,10 @@ class ParametersControlWrapTest {
 	/**
 	 * The band a slider's thumb travels, in the panel body's pixels.
 	 *
-	 * @property Float start Where min sits.
-	 * @property Float end Where max sits.
+	 * @property Float start   Where min sits.
+	 * @property Float end     Where max sits.
 	 * @property Float centerY The slider's middle.
-	 * @property Float detent The wrap detent.
+	 * @property Float detent  The wrap detent.
 	 */
 	private class SliderBand(val start: Float, val end: Float, val centerY: Float, val detent: Float) {
 		/**

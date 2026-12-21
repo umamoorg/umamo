@@ -5,19 +5,13 @@ import org.umamo.format.moc3.model.BlendShape
 import org.umamo.format.moc3.model.BlendShapeKeyform
 
 /**
- * Synthesizes the CountInfo block (section 0) from [context]: the per-object-kind counts and the
- * cumulative totals the runtime allocates its working buffers from.  The per-kind keyform
- * totals (6-10, 14) INCLUDE the blend-shape delta rows (MOC3 §5.6: CountInfo counts the full
- * shared tables, base plus delta), fields 23/24 the color tables' row count, and fields 25-36
- * the blend-shape and offscreen totals.
+ * Builds the CountInfo header block (section 0) from [context].
  *
- * The totals of derived tables (the binding table width, the key-position extent) are taken from the
- * shared context rather than recomputed, because CountInfo declares the extent of tables the other
- * producers write - a second traversal here could disagree with them.
+ * Fields 6–10 and 14 cover the full shared tables, including blend-shape delta rows (MOC3 §5.6).
+ * Derived table extents come from [context] so CountInfo matches what the other producers emit.
  *
- * @param MocLoweringContext context The shared lowering derivations (document, per-kind deformer
- *                                   lists, blend layout, and the keyform-grid totals).
- * @return ByteArray The CountInfo element-region bytes (`u32[fieldCount]`).
+ * @param MocLoweringContext context The shared lowering state.
+ * @return ByteArray The packed `u32[fieldCount]` bytes.
  */
 internal fun countInfoSection(context: MocLoweringContext): ByteArray {
 	val doc = context.doc
@@ -34,10 +28,10 @@ internal fun countInfoSection(context: MocLoweringContext): ByteArray {
 	fun padded(coordinateCount: Int): Int = (coordinateCount + 15) / 16 * 16
 
 	/**
-	 * Sums the record keys of [records] (the per-kind delta-row total).
+	 * Sums the key counts across [records].
 	 *
-	 * @param List<BlendShape>? records One kind's records, or null when the doc has no blends.
-	 * @return Int The delta-row total.
+	 * @param List<BlendShape>? records One kind's blend-shape records, or null when absent.
+	 * @return Int The total delta row count.
 	 */
 	fun deltaRowsOf(records: List<BlendShape>?): Int = records?.sumOf { it.keyPositions.size } ?: 0
 	val positionFloatCount =
@@ -53,9 +47,7 @@ internal fun countInfoSection(context: MocLoweringContext): ByteArray {
 						}
 				} ?: 0
 			)
-	// The block widens to 64 words at MOC3 v5, NOT at MOC3 v6: every v5 corpus file's section 0 is 256
-	// bytes, and a v5 model with rotation blend shapes writes field 33 (LimeBirb).  Capping v5 at 32
-	// would silently drop that field, and the re-decode would then find zero blend-shape rotations.
+	// MOC3 v5 expands CountInfo from 32 to 64 words (e.g. field 33 for rotation blend shapes).
 	val fieldCount = if (doc.version.byteValue >= 5) 64 else 32
 	val countInfo = IntArray(fieldCount)
 	countInfo[0] = doc.parts.size
@@ -69,14 +61,13 @@ internal fun countInfoSection(context: MocLoweringContext): ByteArray {
 	countInfo[8] = rotations.sumOf { it.keyforms.size } + deltaRowsOf(blendLayout?.rotationRecords)
 	countInfo[9] = doc.artMeshes.sumOf { it.keyforms.size } + deltaRowsOf(blendLayout?.meshRecords)
 	countInfo[10] = positionFloatCount
-	countInfo[11] = doc.bindings.sumOf { it.axes.size } // total keyform-binding slots
-	// 12 sizes the runtime's keyform-binding array, which it then indexes by an object's raw
-	// keyformBindingIndex - so the TABLE WIDTH, matching sections 73/74, not the entry count.
+	countInfo[11] = doc.bindings.sumOf { it.axes.size } // Total keyform-binding slots.
+	// Field 12 sizes the keyform-binding array indexed by raw keyformBindingIndex, so it stores
+	// the table width matching sections 73/74.
 	countInfo[12] = context.bindingCount
 	countInfo[13] = context.totalParamBindings
-	// 14 counts KEY_POSITIONS' full extent: the main-grid dedup keys, the blend binding key runs,
-	// and the per-parameter unions (whose counts are section 104).  Each term is the same value the
-	// grid producer wrote, taken from the shared context rather than recomputed.
+	// Field 14: total length of KEY_POSITIONS (main-grid keys, blend-binding keys, and, when
+	// present, the per-parameter union region counted by section 104).
 	countInfo[14] = context.mainGridKeyTotal + context.blendLayout.bindingKeys.sumOf { it.size }
 
 	if (context.writesUnionRegion) {
@@ -85,7 +76,7 @@ internal fun countInfoSection(context: MocLoweringContext): ByteArray {
 
 	countInfo[15] = 2 * doc.artMeshes.sumOf { it.vertexCount }
 	countInfo[16] = doc.artMeshes.sumOf { it.triangleIndices.size }
-	// 17 sizes MASK_INDEX_DATA, which on MOC3 v6 includes the offscreens' mask prefix (§5.6).
+	// Field 17: total length of MASK_INDEX_DATA, including the v6 offscreen mask prefix (§5.6).
 	countInfo[17] = doc.artMeshes.sumOf { it.maskDrawableIndices.size } + doc.offscreens.sumOf { it.maskCount }
 	countInfo[18] = doc.renderOrderGroups.size
 	countInfo[19] = doc.renderOrderGroups.sumOf { it.children.size }
@@ -94,7 +85,7 @@ internal fun countInfoSection(context: MocLoweringContext): ByteArray {
 	countInfo[22] = doc.glues.sumOf { it.intensityKeyforms.size }
 
 	/**
-	 * Writes CountInfo field [fieldIndex] when the version's block is wide enough.
+	 * Writes CountInfo field [fieldIndex] if [fieldCount] includes it.
 	 *
 	 * @param Int fieldIndex The CountInfo word index.
 	 * @param Int value      The field value.
@@ -105,8 +96,7 @@ internal fun countInfoSection(context: MocLoweringContext): ByteArray {
 		}
 	}
 	val offscreenKeyformTotal = doc.offscreens.sumOf { it.keyforms.size }
-	// 23/24: the color tables' row count, on every document that writes them, with or without blend
-	// shapes and offscreens.  The runtime's consistency check rejects a file whose tables outrun it.
+	// Fields 23/24: color table row count (checked by the runtime against the table sizes).
 	putField(23, context.colorRowCount)
 	putField(24, context.colorRowCount)
 
@@ -120,7 +110,7 @@ internal fun countInfoSection(context: MocLoweringContext): ByteArray {
 		putField(31, blendLayout.pool.sumOf { it.keyPositions.size })
 		putField(32, blendLayout.partRecords.map { it.targetIndex }.distinct().size)
 		putField(33, blendLayout.rotationRecords.map { it.targetIndex }.distinct().size)
-		// 34: glue blend shapes - corpus-empty, unmodeled (stays zero).
+		// Field 34 (glue blend shapes) is unmodeled and stays zero; empty in all corpus samples.
 	}
 
 	putField(35, doc.offscreens.size)

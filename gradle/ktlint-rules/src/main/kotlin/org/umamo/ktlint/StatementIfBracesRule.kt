@@ -79,7 +79,7 @@ public class StatementIfBracesRule :
 	/**
 	 * Reports, and on approval braces, a braceless branch of a statement `if`.
 	 *
-	 * @param ASTNode node The node being visited; only a THEN or ELSE branch is examined.
+	 * @param ASTNode   node The node being visited; only a THEN or ELSE branch is examined.
 	 * @param Function3 emit Reports a violation and answers whether to correct it.
 	 */
 	override fun beforeVisitChildNodes(
@@ -113,7 +113,7 @@ public class StatementIfBracesRule :
 	 * Tells whether an `else` branch carries the next `if` of its chain rather than a body of its own.
 	 *
 	 * @param ASTNode branch A THEN or ELSE branch.
-	 * @param ASTNode body The branch's body.
+	 * @param ASTNode body   The branch's body.
 	 * @return Boolean True for an `else if`, and for a chain whose value an operator or call then reads.
 	 */
 	private fun continuesChain(branch: ASTNode, body: ASTNode): Boolean {
@@ -258,7 +258,7 @@ public class StatementIfBracesRule :
 	 * Wraps a branch body in braces, the body one indent level below the line its `if` or `else` is on.
 	 *
 	 * @param ASTNode branch The THEN or ELSE branch.
-	 * @param ASTNode body The branch's braceless body.
+	 * @param ASTNode body   The branch's braceless body.
 	 */
 	private fun wrapInBraces(branch: ASTNode, body: ASTNode) {
 		// What stands between the `)` or `else` and the body: whitespace, and any comment written there.

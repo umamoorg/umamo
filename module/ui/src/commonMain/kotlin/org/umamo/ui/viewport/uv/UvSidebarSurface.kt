@@ -14,13 +14,13 @@ internal val LocalUvSidebarSurface = compositionLocalOf<UvSidebarSurface?> { nul
  * it around its drawer, remembered on these values, so a panel never keys a remember on the instance itself: the
  * geometry changes with every frame a drag previews.
  *
- * @property UvEditFrame frame The shown page or source layer's authoring frame.
- * @property List<GizmoMeshGeometry> geometries The shown meshes in display space, built from the model as it looks
+ * @property UvEditFrame             frame            The shown page or source layer's authoring frame.
+ * @property List<GizmoMeshGeometry> geometries       The shown meshes in display space, built from the model as it looks
  *   now (a drag's preview while one runs), so a readout over them follows the drag; never a capture's base.
- * @property MutableState<Float?> radiusState The shown surface's proportional radius in texels, seeded on first use.
- * @property UvPlacementSurface? placementSurface The page a placement moves on, or null where a placement cannot be
+ * @property MutableState<Float?>    radiusState      The shown surface's proportional radius in texels, seeded on first use.
+ * @property UvPlacementSurface?     placementSurface The page a placement moves on, or null where a placement cannot be
  *   moved: over a source layer, with no page shown, or with no source art to recompose the pages from.
- * @property UvPlacementSceneState placementScene The area's own placement drag, which a placement readout follows.
+ * @property UvPlacementSceneState   placementScene   The area's own placement drag, which a placement readout follows.
  */
 internal class UvSidebarSurface(
 	val frame: UvEditFrame,

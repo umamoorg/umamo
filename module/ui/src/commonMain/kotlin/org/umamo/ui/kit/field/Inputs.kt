@@ -51,11 +51,11 @@ internal val TEXT_FIELD_HORIZONTAL_PADDING = 6.dp
  * label, the whole row toggling [onCheckedChange].  A disabled row ignores clicks and dims - it still
  * shows its stored state, so a setting gated behind another one reads as "remembered but inert".
  *
- * @param Boolean  checked         Current state.
- * @param Function onCheckedChange Toggle callback.
- * @param String   label           The row label.
- * @param KeyedFieldState keyState  The keyform state to tint the box's border with.
- * @param Boolean  enabled         Whether the row accepts clicks; false renders it dimmed.
+ * @param Boolean         checked         Current state.
+ * @param Function        onCheckedChange Toggle callback.
+ * @param String          label           The row label.
+ * @param KeyedFieldState keyState        The keyform state to tint the box's border with.
+ * @param Boolean         enabled         Whether the row accepts clicks; false renders it dimmed.
  */
 @Composable
 fun Checkbox(

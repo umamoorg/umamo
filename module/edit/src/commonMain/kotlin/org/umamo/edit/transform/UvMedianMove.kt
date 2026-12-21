@@ -17,9 +17,9 @@ import org.umamo.runtime.model.PuppetModel
 /**
  * The mean display position of a set of covered vertices.
  *
- * @property Float displayX The median's display x in texels.
- * @property Float displayY The median's display y in texels, y up.
- * @property Int vertexCount How many vertices it is the mean of.
+ * @property Float displayX    The median's display x in texels.
+ * @property Float displayY    The median's display y in texels, y up.
+ * @property Int   vertexCount How many vertices it is the mean of.
  */
 class UvDisplayMedian(val displayX: Float, val displayY: Float, val vertexCount: Int)
 
@@ -32,12 +32,12 @@ class UvDisplayMedian(val displayX: Float, val displayY: Float, val vertexCount:
  * Built from the committed coordinates at a write's first frame and reused only until something commits: the
  * operation strip keeps the capture of the step it registers and re-derives its halos on adjustment.
  *
- * @property ModalTransformCapture transform The Grab capture, positions in display texels (y up).
- * @property UvEditFrame frame The surface's authoring frame.
- * @property UvDisplayMedian median The covered median as captured.
- * @property Function radiusDisplay Reads the surface's proportional radius in display texels, seeding it on first
+ * @property ModalTransformCapture transform        The Grab capture, positions in display texels (y up).
+ * @property UvEditFrame           frame            The surface's authoring frame.
+ * @property UvDisplayMedian       median           The covered median as captured.
+ * @property Function              radiusDisplay    Reads the surface's proportional radius in display texels, seeding it on first
  *   use: what the strip's rows start from.
- * @property Function onRadiusAdjusted Hands the surface the radius an adjusted proportional row set.
+ * @property Function              onRadiusAdjusted Hands the surface the radius an adjusted proportional row set.
  */
 class UvMedianMove(
 	val transform: ModalTransformCapture,
@@ -50,8 +50,8 @@ class UvMedianMove(
 	 * The Grab that puts the median's [axis] coordinate on [texelValue]: the difference on that axis, and exactly
 	 * none on the other, so a value typed on one axis never nudges the other by a rounding step.
 	 *
-	 * @param TexelAxis axis The axis typed on.
-	 * @param Float texelValue The y-down texel coordinate the median should land on.
+	 * @param TexelAxis axis       The axis typed on.
+	 * @param Float     texelValue The y-down texel coordinate the median should land on.
 	 * @return TransformGestureParameters? The Grab in display texels, or null when the median is already there.
 	 */
 	fun parametersFor(axis: TexelAxis, texelValue: Float): TransformGestureParameters? {
@@ -75,7 +75,7 @@ class UvMedianMove(
 	 * Where the Grab lands on [baseModel]: the strip rerun's own compute.
 	 *
 	 * @param TransformGestureParameters parameters The Grab.
-	 * @param PuppetModel baseModel The model the moved coordinates are written onto.
+	 * @param PuppetModel                baseModel  The model the moved coordinates are written onto.
 	 * @return Map<DrawableId, FloatArray> Each captured mesh's new stored coordinates.
 	 */
 	fun landing(parameters: TransformGestureParameters, baseModel: PuppetModel): Map<DrawableId, FloatArray> =
@@ -85,9 +85,9 @@ class UvMedianMove(
 /**
  * The model a scrub of the median shows for one frame, without committing anything.
  *
- * @param UvMedianMove move The captured move.
- * @param TexelAxis axis The axis scrubbed.
- * @param Float texelValue The y-down texel coordinate the median would land on.
+ * @param UvMedianMove move       The captured move.
+ * @param TexelAxis    axis       The axis scrubbed.
+ * @param Float        texelValue The y-down texel coordinate the median would land on.
  * @return PuppetModel? The previewed model, or null when it would change nothing or a UV transform owns the
  *   coordinates.
  */
@@ -108,10 +108,10 @@ fun EditorSession.previewUvMedianMove(move: UvMedianMove, axis: TexelAxis, texel
  * strip adjustment hands proportional editing back only when the rigger set one of those rows, so moving a Move row
  * never switches it off.
  *
- * @param UvMedianMove move The captured move.
- * @param TexelAxis axis The axis typed on.
- * @param Float texelValue The y-down texel coordinate the median should land on.
- * @param String areaId The area the strip shows in.
+ * @param UvMedianMove move       The captured move.
+ * @param TexelAxis    axis       The axis typed on.
+ * @param Float        texelValue The y-down texel coordinate the median should land on.
+ * @param String       areaId     The area the strip shows in.
  */
 fun EditorSession.moveUvMedianAdjustable(move: UvMedianMove, axis: TexelAxis, texelValue: Float, areaId: String) {
 	if (activeUvOperator.value != null) {

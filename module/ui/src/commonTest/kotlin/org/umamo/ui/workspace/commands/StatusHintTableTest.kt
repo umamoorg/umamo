@@ -43,8 +43,8 @@ class StatusHintTableTest {
 	 *
 	 * @property Boolean noDocument Whether it is suggested with no document open.
 	 * @property Boolean objectMode Whether it is suggested in Object mode.
-	 * @property Boolean editMode Whether it is suggested in Edit mode.
-	 * @property Boolean poseMode Whether it is suggested in Pose mode.
+	 * @property Boolean editMode   Whether it is suggested in Edit mode.
+	 * @property Boolean poseMode   Whether it is suggested in Pose mode.
 	 */
 	private data class SuggestedIn(val noDocument: Boolean, val objectMode: Boolean, val editMode: Boolean, val poseMode: Boolean)
 

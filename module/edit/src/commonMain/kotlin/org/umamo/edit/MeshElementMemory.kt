@@ -24,8 +24,8 @@ internal class MeshElementMemory {
 	 * Remembers [selection]'s active item as the last active owner when it is one (a drawable, a warp, or a bone); a
 	 * part, or no active item, leaves the memory as it was.  The one rule every path that shows a selection keeps.
 	 *
-	 * @param PuppetModel model The model the selection is over, which says what kind of deformer the item is.
-	 * @param Selection selection The selection now shown.
+	 * @param PuppetModel model     The model the selection is over, which says what kind of deformer the item is.
+	 * @param Selection   selection The selection now shown.
 	 */
 	fun rememberActiveOwnerOf(model: PuppetModel, selection: Selection) {
 		model.editOwnerOf(selection.active)?.let { owner -> lastActiveOwner = owner }
@@ -34,8 +34,8 @@ internal class MeshElementMemory {
 	/**
 	 * One owner's stashed elements and the select mode they belong to.
 	 *
-	 * @property MeshSelectMode selectMode The domain [elements] are in.
-	 * @property Set<MeshElement> elements The stashed elements.
+	 * @property MeshSelectMode   selectMode The domain [elements] are in.
+	 * @property Set<MeshElement> elements   The stashed elements.
 	 */
 	private class RememberedElements(
 		val selectMode: MeshSelectMode,
@@ -107,7 +107,7 @@ internal class MeshElementMemory {
 	 * ([MeshSelectionOps.changeSelectMode]).  The select mode itself is never changed.
 	 *
 	 * @param MeshSelection seeded The freshly seeded session selection, in the session's select mode.
-	 * @param PuppetModel model The current model (element fit is validated against its meshes and lattices).
+	 * @param PuppetModel   model  The current model (element fit is validated against its meshes and lattices).
 	 * @return MeshSelection The seeded selection with the remembered elements folded in.
 	 */
 	fun restore(seeded: MeshSelection, model: PuppetModel): MeshSelection {

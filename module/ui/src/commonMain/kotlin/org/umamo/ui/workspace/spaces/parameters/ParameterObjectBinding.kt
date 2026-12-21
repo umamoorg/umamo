@@ -29,8 +29,8 @@ import org.umamo.runtime.model.PuppetModel
  * keyform axes unioned with its ancestor deformers', and for a part, the effective set of every drawable it
  * contains as well.
  *
- * @param PuppetModel puppet The loaded rig.
- * @param Selection selection The current selection (drawables / deformers / parts).
+ * @param PuppetModel puppet    The loaded rig.
+ * @param Selection   selection The current selection (drawables / deformers / parts).
  * @return Set<ParameterId> Every parameter that affects any selected object.
  */
 internal fun effectiveParameterIds(puppet: PuppetModel, selection: Selection): Set<ParameterId> {
@@ -154,7 +154,7 @@ internal fun PuppetModel.parameterKeyMarks(): Map<ParameterId, ParameterKeyMarks
 	 * Adds a keyform axis's keys to the parameter's grid marks.
 	 *
 	 * @param ParameterId parameterId The parameter the keys sit on.
-	 * @param FloatArray keys The key values.
+	 * @param FloatArray  keys        The key values.
 	 */
 	fun addGridKeys(parameterId: ParameterId, keys: FloatArray) {
 		val values = gridKeysByParameter.getOrPut(parameterId) { sortedSetOf() }
@@ -165,7 +165,7 @@ internal fun PuppetModel.parameterKeyMarks(): Map<ParameterId, ParameterKeyMarks
 	 * Adds a blend shape's keys to the parameter's blend marks.
 	 *
 	 * @param ParameterId parameterId The parameter the keys sit on.
-	 * @param FloatArray keys The key values.
+	 * @param FloatArray  keys        The key values.
 	 */
 	fun addBlendKeys(parameterId: ParameterId, keys: FloatArray) {
 		val values = blendKeysByParameter.getOrPut(parameterId) { sortedSetOf() }
@@ -250,7 +250,7 @@ private fun Deformer.blendShapeDrivers(): List<ParameterId> =
 /**
  * Every drawable id under [part]'s organizational subtree, descending into sub-parts.
  *
- * @param Part part The part whose subtree to walk.
+ * @param Part              part     The part whose subtree to walk.
  * @param Map<PartId, Part> partById Every part by id, to resolve sub-parts.
  * @return List<DrawableId> The drawables, in org-tree order.
  */

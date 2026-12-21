@@ -119,7 +119,7 @@ class UvOverlayLiveEngineTest {
 	 * Waits until the area publishes a frame whose sample pixel satisfies [accept].
 	 *
 	 * @param StateFlow<RenderedFrame?> frames The area's frame flow.
-	 * @param Function accept The test on the sample pixel.
+	 * @param Function                  accept The test on the sample pixel.
 	 * @return Boolean True when such a frame arrived before the deadline.
 	 */
 	private fun awaitFrame(frames: StateFlow<RenderedFrame?>, accept: (Color) -> Boolean): Boolean {

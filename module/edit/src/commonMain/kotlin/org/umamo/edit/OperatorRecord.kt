@@ -43,14 +43,14 @@ sealed interface OperatorParameter {
 	 * one, is ignored.  When the two are one number shown along both axes (the scale of a bone, which has no axes of
 	 * its own), [uniformWithPartner] says so, and the UI holds the lock on and gives both whatever either is set to.
 	 *
-	 * @property String        key             See [OperatorParameter.key].
-	 * @property String        labelKey        See [OperatorParameter.labelKey].
-	 * @property Float         value           The current value.
-	 * @property Float         min             The smallest value the row accepts.
-	 * @property Float         max             The largest value the row accepts.
-	 * @property Float         step            The scrub / chevron increment.
-	 * @property ParameterUnit unit            The display unit.
-	 * @property String?       ratioPartnerKey The key of the next setting this one can be ratio-locked with, or null.
+	 * @property String        key                See [OperatorParameter.key].
+	 * @property String        labelKey           See [OperatorParameter.labelKey].
+	 * @property Float         value              The current value.
+	 * @property Float         min                The smallest value the row accepts.
+	 * @property Float         max                The largest value the row accepts.
+	 * @property Float         step               The scrub / chevron increment.
+	 * @property ParameterUnit unit               The display unit.
+	 * @property String?       ratioPartnerKey    The key of the next setting this one can be ratio-locked with, or null.
 	 * @property Boolean       uniformWithPartner True when this setting and its ratio partner are one number: the two
 	 *   always hold the same value, and their lock cannot be released.
 	 */

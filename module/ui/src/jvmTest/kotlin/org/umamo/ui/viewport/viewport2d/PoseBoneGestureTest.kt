@@ -83,8 +83,8 @@ class PoseBoneGestureTest {
 	 * Latches [kind] in the left area and drags it ten world units right from [gestureStart], through a point on the
 	 * way: a Rotate measures its angle from one pointer sample to the next, so it needs two.
 	 *
-	 * @param EditorSession session The session.
-	 * @param MeshOperatorKind kind The operator.
+	 * @param EditorSession    session The session.
+	 * @param MeshOperatorKind kind    The operator.
 	 */
 	private fun ComposeUiTest.dragTenUnitsRight(session: EditorSession, kind: MeshOperatorKind) {
 		moveIn(LEFT_AREA, listOf(gestureStart))
@@ -242,10 +242,10 @@ class PoseBoneGestureTest {
 	 * Asserts the root bone, whose head started at the origin, is scaled by [factor] with its head moved out from a
 	 * pivot at ([pivot], [pivot]) by that factor along [axis] alone.
 	 *
-	 * @param Float pivot The pivot's world x and z.
-	 * @param TransformAxisConstraint axis The locked axis.
-	 * @param Float factor The Scale's factor.
-	 * @param EditorSession session The session.
+	 * @param Float                   pivot   The pivot's world x and z.
+	 * @param TransformAxisConstraint axis    The locked axis.
+	 * @param Float                   factor  The Scale's factor.
+	 * @param EditorSession           session The session.
 	 */
 	private fun assertHeadOutFrom(pivot: Float, axis: TransformAxisConstraint, factor: Float, session: EditorSession) {
 		val along = pivot - pivot * factor

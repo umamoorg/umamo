@@ -1496,13 +1496,13 @@ class RenderPassStructureTest {
 	/**
 	 * An overlay over the fixture's quads, every flag idle except the given actives.
 	 *
-	 * @param MeshOverlayKind kind The overlay kind.
-	 * @param MeshOverlaySelectMode selectMode The select mode.
-	 * @param List<String> ids The quads, in layout order.
-	 * @param Int vertexCount The vertex count each entry claims; 4 pairs with a quad.
-	 * @param Int? activeVertex The active vertex on every entry, or null.
-	 * @param Int? activeEdge The active edge ordinal on every entry, or null.
-	 * @param Set<String> wireframeOnly The quads styled [MeshStyle.Wireframe]; every other entry is [MeshStyle.Plain].
+	 * @param MeshOverlayKind       kind          The overlay kind.
+	 * @param MeshOverlaySelectMode selectMode    The select mode.
+	 * @param List<String>          ids           The quads, in layout order.
+	 * @param Int                   vertexCount   The vertex count each entry claims; 4 pairs with a quad.
+	 * @param Int?                  activeVertex  The active vertex on every entry, or null.
+	 * @param Int?                  activeEdge    The active edge ordinal on every entry, or null.
+	 * @param Set<String>           wireframeOnly The quads styled [MeshStyle.Wireframe]; every other entry is [MeshStyle.Plain].
 	 * @return MeshOverlay The overlay.
 	 */
 	private fun overlayOver(
@@ -1571,7 +1571,7 @@ class RenderPassStructureTest {
 	/**
 	 * A two-key zero-delta grid over A from [low] to [high], so a quad is posed exactly while A is in range.
 	 *
-	 * @param Float low The lower key.
+	 * @param Float low  The lower key.
 	 * @param Float high The upper key.
 	 * @return KeyformGrid<MeshDeltaForm> The grid.
 	 */
@@ -1587,11 +1587,11 @@ class RenderPassStructureTest {
 	/**
 	 * The overlay draws one frame records for [overlay].
 	 *
-	 * @param PuppetRenderer renderer The posed renderer.
-	 * @param RecordingRenderDevice device Its device.
-	 * @param RecordedTarget target The frame target.
-	 * @param MeshOverlay overlay The overlay to draw.
-	 * @param FrameOverlays overlays What the frame draws beyond the backdrop; everything by default.
+	 * @param PuppetRenderer        renderer The posed renderer.
+	 * @param RecordingRenderDevice device   Its device.
+	 * @param RecordedTarget        target   The frame target.
+	 * @param MeshOverlay           overlay  The overlay to draw.
+	 * @param FrameOverlays         overlays What the frame draws beyond the backdrop; everything by default.
 	 * @return List<RecordedOverlayDraw> The overlay draws, in issue order.
 	 */
 	private fun overlayDrawsFor(

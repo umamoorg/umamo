@@ -11,7 +11,7 @@ sealed interface VisibilityChange : Change {
 	 * Toggles a part's eye.  Cascades at render time (hiding a part hides its subtree), but the stored change
 	 * is just this one part's flag.
 	 *
-	 * @property PartId id The part whose visibility changed.
+	 * @property PartId  id      The part whose visibility changed.
 	 * @property Boolean visible The new visibility.
 	 */
 	data class Part(val id: PartId, val visible: Boolean) : VisibilityChange {
@@ -22,8 +22,8 @@ sealed interface VisibilityChange : Change {
 	/**
 	 * Toggles a drawable's own eye.
 	 *
-	 * @property DrawableId id The drawable whose visibility changed.
-	 * @property Boolean visible The new visibility.
+	 * @property DrawableId id      The drawable whose visibility changed.
+	 * @property Boolean    visible The new visibility.
 	 */
 	data class Drawable(val id: DrawableId, val visible: Boolean) : VisibilityChange {
 		override val undoability: Undoability = Undoability.Undoable
@@ -33,8 +33,8 @@ sealed interface VisibilityChange : Change {
 	/**
 	 * Toggles a deformer's own eye, which hides its overlay and nothing nested in it.
 	 *
-	 * @property DeformerId id The deformer whose visibility changed.
-	 * @property Boolean visible The new visibility.
+	 * @property DeformerId id      The deformer whose visibility changed.
+	 * @property Boolean    visible The new visibility.
 	 */
 	data class Deformer(val id: DeformerId, val visible: Boolean) : VisibilityChange {
 		override val undoability: Undoability = Undoability.Undoable

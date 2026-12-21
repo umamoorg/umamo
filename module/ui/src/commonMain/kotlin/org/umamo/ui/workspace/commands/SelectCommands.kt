@@ -69,12 +69,12 @@ private val selectableKindCommands: List<SelectableKindCommands> =
  * One object kind's Select All of Type and Invert Selection of Type pair, which the table builds the two by-kind
  * families' members from.  Whatever lists those commands reads the families from the registry.
  *
- * @property SelectableKind kind The kind the pair filters to.
- * @property String selectAllId The Select All of Type command.
- * @property String invertId The Invert Selection of Type command.
+ * @property SelectableKind kind           The kind the pair filters to.
+ * @property String         selectAllId    The Select All of Type command.
+ * @property String         invertId       The Invert Selection of Type command.
  * @property StringResource selectAllTitle The select command's palette title, which names the kind.
- * @property StringResource invertTitle The invert command's palette title, which names the kind.
- * @property StringResource kindLabel The kind alone, each member's label under its family's heading.
+ * @property StringResource invertTitle    The invert command's palette title, which names the kind.
+ * @property StringResource kindLabel      The kind alone, each member's label under its family's heading.
  */
 private class SelectableKindCommands(
 	val kind: SelectableKind,
@@ -93,11 +93,11 @@ private class SelectableKindCommands(
  * entities in Object mode - and the session methods no-op in the wrong mode, so the keymap binds them
  * context-free.
  *
- * @param EditorSession? editorSession The open document's session, or null (every command then no-ops).
- * @param CommandRouting routing Resolves which area the pointer means at dispatch time.
- * @param KeyformSheetViews keyformSheets The shell's open-sheet registry; Box Select arms the hovered
+ * @param EditorSession?      editorSession The open document's session, or null (every command then no-ops).
+ * @param CommandRouting      routing       Resolves which area the pointer means at dispatch time.
+ * @param KeyformSheetViews   keyformSheets The shell's open-sheet registry; Box Select arms the hovered
  *   sheet's own marquee through it instead of the viewport's tool.
- * @param SessionAvailability availability The shared document-scoped availability tiers.
+ * @param SessionAvailability availability  The shared document-scoped availability tiers.
  * @return List<Command> The commands to register.
  */
 internal fun selectCommands(

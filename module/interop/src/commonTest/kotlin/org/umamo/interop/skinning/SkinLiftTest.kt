@@ -789,7 +789,7 @@ class SkinLiftTest {
 		 * The one violation lifting the rig with [glues] as the chain's glue gives.
 		 *
 		 * @param List<Glue> glues The chain's glues.
-		 * @param List<Glue> held The glues the puppet holds.
+		 * @param List<Glue> held  The glues the puppet holds.
 		 * @return ChainViolation The violation.
 		 */
 		fun violationWith(glues: List<Glue>, held: List<Glue> = glues): ChainViolation {
@@ -920,8 +920,8 @@ class SkinLiftTest {
 	/**
 	 * Asserts that an influence's keyed offsets are the root segment's keyforms, member by member.
 	 *
-	 * @param SkinInfluence influence The root segment's influence.
-	 * @param IntArray rootVertexOfMember The root segment's vertex each member is.
+	 * @param SkinInfluence influence          The root segment's influence.
+	 * @param IntArray      rootVertexOfMember The root segment's vertex each member is.
 	 */
 	private fun assertOffsetsFollowTheSegment(influence: SkinInfluence, rootVertexOfMember: IntArray) {
 		val segmentGrid = rigGrid(4, 1f)
@@ -939,9 +939,9 @@ class SkinLiftTest {
 	/**
 	 * The puppet with one vertex of a drawable's mesh moved onto another's canvas position and UV.
 	 *
-	 * @param DrawableId id The drawable.
-	 * @param Int vertexIndex The vertex to move.
-	 * @param Int ontoIndex The vertex it lands on.
+	 * @param DrawableId id          The drawable.
+	 * @param Int        vertexIndex The vertex to move.
+	 * @param Int        ontoIndex   The vertex it lands on.
 	 * @return PuppetModel The changed puppet.
 	 */
 	private fun PuppetModel.withVertexMovedOnto(id: DrawableId, vertexIndex: Int, ontoIndex: Int): PuppetModel =
@@ -997,9 +997,9 @@ class SkinLiftTest {
 	/**
 	 * A segment's one blend shape with its keyed form's first coordinate moved.
 	 *
-	 * @param PuppetModel puppet The file's puppet.
-	 * @param DrawableId segmentId The segment.
-	 * @param Function moved The coordinate it becomes.
+	 * @param PuppetModel puppet    The file's puppet.
+	 * @param DrawableId  segmentId The segment.
+	 * @param Function    moved     The coordinate it becomes.
 	 * @return PuppetModel The changed puppet.
 	 */
 	private fun withShapeMoved(puppet: PuppetModel, segmentId: DrawableId, moved: (Float) -> Float): PuppetModel =

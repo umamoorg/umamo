@@ -42,10 +42,10 @@ public data class MotionMeta(
 /**
  * One curve of a motion.
  *
- * @property String        target      What the curve drives: "Parameter" (a parameter id), "PartOpacity" (a
+ * @property String         target      What the curve drives: "Parameter" (a parameter id), "PartOpacity" (a
  *   part id), or "Model" (a model-level channel such as "Opacity", which names no object).
- * @property String        id          The parameter or part id, or the model channel's name.
- * @property List          segments    The segment stream, as the file's tokens.
+ * @property String         id          The parameter or part id, or the model channel's name.
+ * @property List           segments    The segment stream, as the file's tokens.
  * @property JsonPrimitive? fadeInTime  This curve's own fade-in, overriding the motion's.
  * @property JsonPrimitive? fadeOutTime This curve's own fade-out, overriding the motion's.
  */

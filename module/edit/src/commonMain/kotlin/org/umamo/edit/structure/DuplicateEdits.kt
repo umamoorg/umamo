@@ -313,8 +313,8 @@ fun EditorSession.duplicateSelectedBones(): Boolean {
  * well moves under that parent's copy, and every other copy keeps its source's parent.  A drawable copy's skin
  * likewise moves each influence of a copied deformer to that deformer's copy.
  *
- * @param Set<DrawableId> drawableCopyIds The drawable copies.
- * @param Map<DeformerId, DeformerId> deformerCopies Each copied deformer's copy, by source.
+ * @param Set<DrawableId>             drawableCopyIds The drawable copies.
+ * @param Map<DeformerId, DeformerId> deformerCopies  Each copied deformer's copy, by source.
  * @return PuppetModel The model with the copies re-parented.
  */
 private fun PuppetModel.withCopiesReparented(drawableCopyIds: Set<DrawableId>, deformerCopies: Map<DeformerId, DeformerId>): PuppetModel {

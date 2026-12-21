@@ -27,16 +27,16 @@ import org.umamo.ui.viewport.gizmo.handleSelectLinkedRequest
  * Runs until its caller's effect is cancelled.  Everything that changes while it runs is read through
  * a State holder at request time, never captured by value.
  *
- * @param String areaId The overlay's area.
- * @param EditorSession session The session whose request flows to collect.
- * @param PuppetViewportService service The render service (the Alt+Q pick).
- * @param State<List<EditOwnerGeometry>> geometries The session owners' live geometry.
- * @param State<ElementEditStage> stage The stage [geometries] were captured at.
- * @param State<ViewportCamera> camera The area camera.
- * @param State<IntSize> size The area size in pixels.
- * @param State<Offset> areaPointer Where the pointer last was in the area, tracked by the host.
- * @param Function onOverlapRequest Opens the overlap-picker popup for an Alt+Q over 2+ stacked candidates.
- * @param ViewportOverlayState? overlays The area's overlay state, whose grid a grid snap rounds to and whose back-facing
+ * @param String                         areaId           The overlay's area.
+ * @param EditorSession                  session          The session whose request flows to collect.
+ * @param PuppetViewportService          service          The render service (the Alt+Q pick).
+ * @param State<List<EditOwnerGeometry>> geometries       The session owners' live geometry.
+ * @param State<ElementEditStage>        stage            The stage [geometries] were captured at.
+ * @param State<ViewportCamera>          camera           The area camera.
+ * @param State<IntSize>                 size             The area size in pixels.
+ * @param State<Offset>                  areaPointer      Where the pointer last was in the area, tracked by the host.
+ * @param Function                       onOverlapRequest Opens the overlap-picker popup for an Alt+Q over 2+ stacked candidates.
+ * @param ViewportOverlayState?          overlays         The area's overlay state, whose grid a grid snap rounds to and whose back-facing
  *   dimming Select Linked picks under; null (no area state, a standalone shell) rounds to the built-in grid.
  */
 internal suspend fun collectEditGizmoRequests(
@@ -127,11 +127,11 @@ internal suspend fun collectEditGizmoRequests(
  * Runs a To Shape over [geometries] ([runToShape]), handing it the overlay's owners as plain world geometry, their
  * topologies, and the active element's own median.
  *
- * @param EditorSession session The session owning the selection and the commits.
+ * @param EditorSession           session    The session owning the selection and the commits.
  * @param List<EditOwnerGeometry> geometries The session owners' live geometry.
- * @param ElementEditStage stage Where [geometries] were captured.
- * @param TargetShape shape The surface the command named.
- * @param String areaId The viewport that executes, where the strip shows.
+ * @param ElementEditStage        stage      Where [geometries] were captured.
+ * @param TargetShape             shape      The surface the command named.
+ * @param String                  areaId     The viewport that executes, where the strip shows.
  * @return AdjustableOperation? The registered record, or null when nothing was recorded.
  */
 internal fun handleToShapeRequest(

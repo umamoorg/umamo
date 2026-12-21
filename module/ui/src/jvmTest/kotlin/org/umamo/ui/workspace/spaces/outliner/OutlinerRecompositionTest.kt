@@ -263,8 +263,8 @@ class OutlinerRecompositionTest {
 	 * first, as a press would, and the drag has started by the time it arrives: the press's own hover
 	 * and the pick-up are over before anything is counted.
 	 *
-	 * @param ComposeUiTest test The running UI test.
-	 * @param Offset target Where the drag rests, in the panel body's pixels.
+	 * @param ComposeUiTest test   The running UI test.
+	 * @param Offset        target Where the drag rests, in the panel body's pixels.
 	 */
 	private fun carryLooseTo(test: ComposeUiTest, target: Offset) {
 		val loose = test.rowBox(OutlinerNames.LOOSE).center

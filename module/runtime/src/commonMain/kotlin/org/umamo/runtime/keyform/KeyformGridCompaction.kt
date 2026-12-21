@@ -54,11 +54,11 @@ sealed interface CompactionResult<TForm> {
  * span and change when the track falls out of range.  A sparse grid comes back unchanged, its missing
  * cells untestable.
  *
- * @param FormInterpolator interpolator The blend and exact-equality tests; must be the same one
+ * @param FormInterpolator  interpolator   The blend and exact-equality tests; must be the same one
  *   [refinedToUnion] will later re-insert with.
- * @param ChannelValueKind? valueKind The track's value kind when it is a channel track, or null for a
+ * @param ChannelValueKind? valueKind      The track's value kind when it is a channel track, or null for a
  *   geometry grid (which blends like a scalar).
- * @param Function axisSpansRange Whether an axis's keys bracket its parameter's whole range; a
+ * @param Function          axisSpansRange Whether an axis's keys bracket its parameter's whole range; a
  *   non-spanning axis gates the out-of-span fallback, so it is never dropped or lifted.  Channel
  *   compaction must pass the model-derived predicate (the permissive default suits single-grid callers
  *   with no parameter table in reach).
@@ -162,7 +162,7 @@ private fun <TForm> KeyformGrid<TForm>.withVerifiedInteriorKeyDrops(interpolator
  * The greedy interior-key drop pass, skipping any key value listed in [mustKeep].
  *
  * @param FormInterpolator interpolator The blend and exact-equality tests.
- * @param Map mustKeep Key values (per parameter) that a prior verification round proved non-restorable.
+ * @param Map              mustKeep     Key values (per parameter) that a prior verification round proved non-restorable.
  * @return KeyformGrid The reduced grid, or this same instance when nothing dropped.
  */
 private fun <TForm> KeyformGrid<TForm>.withGreedyInteriorKeyDrops(
@@ -197,7 +197,7 @@ private fun <TForm> KeyformGrid<TForm>.withGreedyInteriorKeyDrops(
  * never dropped - re-keeping a kept key is a no-op, and the dropped key among them is the one that makes
  * the next verification round converge.
  *
- * @param KeyformGrid restored This grid's shape rebuilt from the reduced grid by [refinedToUnion].
+ * @param KeyformGrid      restored     This grid's shape rebuilt from the reduced grid by [refinedToUnion].
  * @param FormInterpolator interpolator Supplies the exact-equality test.
  * @return Map The offending key values per parameter; empty when the round trip is bit-exact.
  */
@@ -227,7 +227,7 @@ private fun <TForm> KeyformGrid<TForm>.mismatchedKeyValues(
 /**
  * Whether every cell of this grid is bit-equal to its counterpart at key index 0 along [axisIndex].
  *
- * @param Int axisIndex The axis to test.
+ * @param Int              axisIndex    The axis to test.
  * @param FormInterpolator interpolator Supplies the exact-equality test.
  * @return Boolean True when the track does not vary along that axis.
  */
@@ -261,8 +261,8 @@ private fun <TForm> KeyformGrid<TForm>.isConstantAlong(axisIndex: Int, interpola
  * the evaluator would reproduce it exactly without the key being stored - and [refinedToUnion] could put
  * the key back.
  *
- * @param Int axisIndex The axis the key sits on.
- * @param Int keyIndex The interior key's index.
+ * @param Int              axisIndex    The axis the key sits on.
+ * @param Int              keyIndex     The interior key's index.
  * @param FormInterpolator interpolator The blend and exact-equality tests.
  * @return Boolean True when the key carries no information and can be restored.
  */
@@ -339,7 +339,7 @@ private fun <TForm> KeyformGrid<TForm>.withAxisDropped(axisIndex: Int): KeyformG
  * only ever drops interior keys, so at least the two endpoints always remain.
  *
  * @param Int axisIndex The axis to drop a key from.
- * @param Int keyIndex The key index to drop.
+ * @param Int keyIndex  The key index to drop.
  * @return KeyformGrid The grid with the key removed.
  */
 private fun <TForm> KeyformGrid<TForm>.withKeyIndexDropped(axisIndex: Int, keyIndex: Int): KeyformGrid<TForm> {

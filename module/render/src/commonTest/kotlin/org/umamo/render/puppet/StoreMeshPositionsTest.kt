@@ -79,10 +79,10 @@ class StoreMeshPositionsTest {
 	/**
 	 * One mesh's welded positions under [layout], with the other mesh at [partner].
 	 *
-	 * @param DrawableId id The mesh to weld.
-	 * @param PositionStoreLayout layout The store's layout.
-	 * @param Float intensity The one glue's intensity at the pose.
-	 * @param FloatArray? partner The other mesh's unwelded positions, or null for none.
+	 * @param DrawableId          id        The mesh to weld.
+	 * @param PositionStoreLayout layout    The store's layout.
+	 * @param Float               intensity The one glue's intensity at the pose.
+	 * @param FloatArray?         partner   The other mesh's unwelded positions, or null for none.
 	 * @return FloatArray The positions.
 	 */
 	private fun weldedOf(
@@ -123,7 +123,7 @@ class StoreMeshPositionsTest {
 	/**
 	 * A two-vertex mesh with no triangles.
 	 *
-	 * @param DrawableId id The drawable.
+	 * @param DrawableId id        The drawable.
 	 * @param FloatArray positions Its positions.
 	 * @return Drawable The drawable.
 	 */

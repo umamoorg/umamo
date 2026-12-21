@@ -79,8 +79,8 @@ class ToShapeEditTest {
 	 * A 4 x 4 root warp whose lattice starts at canvas x [originX], keyed with two keys holding one form so every pose
 	 * shows it.
 	 *
-	 * @param DeformerId id The warp.
-	 * @param Float originX Its left edge in canvas px.
+	 * @param DeformerId id      The warp.
+	 * @param Float      originX Its left edge in canvas px.
 	 * @return Deformer.Warp The warp.
 	 */
 	private fun warp(id: DeformerId, originX: Float): Deformer.Warp {
@@ -128,7 +128,7 @@ class ToShapeEditTest {
 	/**
 	 * A session over the rig with [warps] selected (the last active) in [mode], every lattice point of each selected.
 	 *
-	 * @param EditorMode mode The mode to work in.
+	 * @param EditorMode       mode  The mode to work in.
 	 * @param List<DeformerId> warps The warps to select.
 	 * @return EditorSession The session.
 	 */
@@ -150,9 +150,9 @@ class ToShapeEditTest {
 	/**
 	 * Runs a To Shape over the session's selection, captured as the overlay would capture it.
 	 *
-	 * @param EditorSession session The session.
-	 * @param TargetShape shape The surface to wrap onto.
-	 * @param List<ElementOwner> owners The lattices to offer, the session's own by default.
+	 * @param EditorSession      session The session.
+	 * @param TargetShape        shape   The surface to wrap onto.
+	 * @param List<ElementOwner> owners  The lattices to offer, the session's own by default.
 	 * @return AdjustableOperation? The registered record, or null when nothing was recorded.
 	 */
 	private fun toShape(session: EditorSession, shape: TargetShape, owners: List<ElementOwner> = session.meshSelection.value.owners): AdjustableOperation? =
@@ -162,9 +162,9 @@ class ToShapeEditTest {
 	 * The point at [row] and [column] of a warp's pending lattice, in canvas px.
 	 *
 	 * @param EditorSession session The session.
-	 * @param DeformerId warp The warp.
-	 * @param Int row The row, top first in canvas space.
-	 * @param Int column The column, left first.
+	 * @param DeformerId    warp    The warp.
+	 * @param Int           row     The row, top first in canvas space.
+	 * @param Int           column  The column, left first.
 	 * @return Pair<Float, Float> The point's canvas x and y.
 	 */
 	private fun pendingPoint(session: EditorSession, warp: DeformerId, row: Int, column: Int): Pair<Float, Float> {
@@ -178,9 +178,9 @@ class ToShapeEditTest {
 	 * How deep the point at [row] and [column] of a warp's pending lattice sits.
 	 *
 	 * @param EditorSession session The session.
-	 * @param DeformerId warp The warp.
-	 * @param Int row The row, top first in canvas space.
-	 * @param Int column The column, left first.
+	 * @param DeformerId    warp    The warp.
+	 * @param Int           row     The row, top first in canvas space.
+	 * @param Int           column  The column, left first.
 	 * @return Float The point's depth in world px.
 	 */
 	private fun pendingDepth(session: EditorSession, warp: DeformerId, row: Int, column: Int): Float =
@@ -190,8 +190,8 @@ class ToShapeEditTest {
 	 * Sets one of the live strip record's rows, as the strip does.
 	 *
 	 * @param EditorSession session The session.
-	 * @param String key The row.
-	 * @param Function updated The row's new state from its current one.
+	 * @param String        key     The row.
+	 * @param Function      updated The row's new state from its current one.
 	 */
 	private fun adjust(session: EditorSession, key: String, updated: (OperatorParameter) -> OperatorParameter) {
 		val record = assertNotNull(session.adjustableOperation.value)
@@ -203,8 +203,8 @@ class ToShapeEditTest {
 	 * Picks one choice on a choice row of the live strip record.
 	 *
 	 * @param EditorSession session The session.
-	 * @param String key The row.
-	 * @param String choice The choice's key.
+	 * @param String        key     The row.
+	 * @param String        choice  The choice's key.
 	 */
 	private fun choose(session: EditorSession, key: String, choice: String) = adjust(session, key) { row -> (row as OperatorParameter.ChoiceParameter).copy(value = choice) }
 

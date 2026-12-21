@@ -95,8 +95,8 @@ internal class Cmo3PanelTreeLowering(
 	 * child's redundant parentGroupGuid back-pointer to this group (the walk is authoritative, but
 	 * the editor maintains the back-pointers, so the export does too).
 	 *
-	 * @param CParameterGroup group        The group (or the hidden root group) to rebuild.
-	 * @param List            editedNodes  The edited model's ordered child nodes.
+	 * @param CParameterGroup group       The group (or the hidden root group) to rebuild.
+	 * @param List            editedNodes The edited model's ordered child nodes.
 	 */
 	fun rebuildGroupChildren(group: CParameterGroup, editedNodes: List<ParameterNode>) {
 		val newEntries = ArrayList<Any?>()

@@ -9,12 +9,12 @@ import kotlin.math.abs
  * How a puppet with its chains merged into skinned drawables compares with the puppet as imported, over a set of
  * poses: each segment's copy of a vertex against the merged drawable's vertex.
  *
- * @property Int compared The copies compared.
- * @property Int overBound The coordinates further from their copy than the bound.
- * @property Int oneBoneBitMismatches The coordinates of a vertex one bone carries whole that are not their copy's bits.
- * @property Int oneSided The copies whose segment and merged drawable are not both shown, or both hidden, at a pose.
- * @property Double worstUlp The worst distance, in units in the last place of the larger pre-weld copy.
- * @property Float worstPixels The worst distance in pixels.
+ * @property Int    compared             The copies compared.
+ * @property Int    overBound            The coordinates further from their copy than the bound.
+ * @property Int    oneBoneBitMismatches The coordinates of a vertex one bone carries whole that are not their copy's bits.
+ * @property Int    oneSided             The copies whose segment and merged drawable are not both shown, or both hidden, at a pose.
+ * @property Double worstUlp             The worst distance, in units in the last place of the larger pre-weld copy.
+ * @property Float  worstPixels          The worst distance in pixels.
  */
 class SkinParity(
 	val compared: Int,
@@ -33,11 +33,11 @@ class SkinParity(
  * weld: the scale the weld and the blend both round at.  A blend of copies far apart can land near zero, where the
  * result's own unit is far finer than the rounding that produced it.
  *
- * @param PuppetModel original The puppet as imported, with its segments and glue.
- * @param PuppetModel skinned The puppet with each chain merged into one skinned drawable.
- * @param List<LiftedChain> lifted The record of each lifted chain.
- * @param List<Map<ParameterId, Float>> poses The poses to compare at.
- * @param Double boundUlps The distance a coordinate may sit from its copy, in units in the last place.
+ * @param PuppetModel                   original  The puppet as imported, with its segments and glue.
+ * @param PuppetModel                   skinned   The puppet with each chain merged into one skinned drawable.
+ * @param List<LiftedChain>             lifted    The record of each lifted chain.
+ * @param List<Map<ParameterId, Float>> poses     The poses to compare at.
+ * @param Double                        boundUlps The distance a coordinate may sit from its copy, in units in the last place.
  * @return SkinParity The comparison.
  */
 fun skinParityOf(

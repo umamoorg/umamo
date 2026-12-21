@@ -100,8 +100,8 @@ public object Moc3 : FormatCodec<MocDocument> {
 	 * and carrying anything it does not from the reference container.  [write] is the reference-free
 	 * form, and what an export uses.
 	 *
-	 * @param MocModel reference The decoded source providing the carried sections and the version.
-	 * @param MocDocument doc The document to bake.
+	 * @param MocModel    reference The decoded source providing the carried sections and the version.
+	 * @param MocDocument doc       The document to bake.
 	 * @return ByteArray The baked `.moc3` file bytes.
 	 */
 	public fun bake(reference: MocModel, doc: MocDocument): ByteArray = MocEncoder.bake(reference, doc)

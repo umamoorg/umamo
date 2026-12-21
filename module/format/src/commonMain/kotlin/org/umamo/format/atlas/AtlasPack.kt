@@ -143,14 +143,14 @@ public data class AtlasPackOptions(
  * means the tile was rotated one counter-clockwise quarter turn in the page's y-down frame, which
  * swaps its on-page width and height.
  *
- * @property String key         The packed tile's key.
- * @property Int    pageIndex   The page it landed on.
- * @property Int    pageX       The tile's left edge on the page.
- * @property Int    pageY       The tile's top edge on the page.
- * @property Int    trimLeft    The opaque bounds' left edge within the source raster.
- * @property Int    trimTop     The opaque bounds' top edge within the source raster.
- * @property Int    trimWidth   The opaque bounds' width, before any rotation.
- * @property Int    trimHeight  The opaque bounds' height, before any rotation.
+ * @property String key          The packed tile's key.
+ * @property Int    pageIndex    The page it landed on.
+ * @property Int    pageX        The tile's left edge on the page.
+ * @property Int    pageY        The tile's top edge on the page.
+ * @property Int    trimLeft     The opaque bounds' left edge within the source raster.
+ * @property Int    trimTop      The opaque bounds' top edge within the source raster.
+ * @property Int    trimWidth    The opaque bounds' width, before any rotation.
+ * @property Int    trimHeight   The opaque bounds' height, before any rotation.
  * @property Int    quarterTurns 0 for upright, 1 for one counter-clockwise quarter turn.
  */
 public data class AtlasPackPlacement(
@@ -625,10 +625,10 @@ private fun choosePackingSide(
 /**
  * Resolves one page's final dimensions from the extent the packer actually used.
  *
- * @param Int usedWidth    The rightmost footprint edge on the page, gutter included.
- * @param Int usedHeight   The lowest footprint edge on the page, gutter included.
- * @param Int packingSide  The page side the pack ran against.
- * @param AtlasPackOptions options The packing policy.
+ * @param Int              usedWidth   The rightmost footprint edge on the page, gutter included.
+ * @param Int              usedHeight  The lowest footprint edge on the page, gutter included.
+ * @param Int              packingSide The page side the pack ran against.
+ * @param AtlasPackOptions options     The packing policy.
  * @return Pair The page width and height in pixels.
  */
 private fun finalPageSize(usedWidth: Int, usedHeight: Int, packingSide: Int, options: AtlasPackOptions): Pair<Int, Int> {

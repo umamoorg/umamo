@@ -23,7 +23,7 @@ import kotlin.math.pow
  * The keyform sheet passes a parameter's min..max; a time-based sheet would pass a frame range.
  *
  * @property Float start The domain value at the track region's left edge.
- * @property Float end The domain value at its right edge.
+ * @property Float end   The domain value at its right edge.
  */
 data class TrackAxis(
 	val start: Float,
@@ -111,7 +111,7 @@ data class TrackAxis(
  * fraction keeps both rulers at the same screen positions and the pad's two axes reading in step.
  *
  * @property Float start The visible range's start, as a fraction of the full domain.
- * @property Float end Its end, likewise.
+ * @property Float end   Its end, likewise.
  */
 data class TrackWindow(
 	val start: Float = 0f,
@@ -137,7 +137,7 @@ data class TrackWindow(
 	 * past [MIN_SPAN] (which would divide by nothing at the pixel mapping), or grow past the full domain.
 	 *
 	 * @param Float factor Multiplier on the visible span; below 1 zooms in.
-	 * @param Float focus The zoom anchor, 0..1 across the visible width.
+	 * @param Float focus  The zoom anchor, 0..1 across the visible width.
 	 * @return TrackWindow The new window.
 	 */
 	fun zoomedBy(factor: Float, focus: Float): TrackWindow {
@@ -202,11 +202,11 @@ enum class TrackKeyShape {
  * owner maps back to the whole set of child keys it stands for - so acting on one acts on all of them at
  * once rather than guessing at which channel was meant.
  *
- * @property Int keyIndex The mark's ordinal within its row's track.
- * @property Float position The mark's domain value (a parameter value, a frame, …).
- * @property TrackKeyShape shape How to draw it.
+ * @property Int                keyIndex  The mark's ordinal within its row's track.
+ * @property Float              position  The mark's domain value (a parameter value, a frame, …).
+ * @property TrackKeyShape      shape     How to draw it.
  * @property TrackMarkSelection selection How much of what it stands for is in the current key selection.
- * @property Boolean editable Whether it may be selected, dragged, or removed; an owner's read-only kind of
+ * @property Boolean            editable  Whether it may be selected, dragged, or removed; an owner's read-only kind of
  *   key may not, which is why [summarizedMarks] leaves it out of a group's summary rather than folding it in.
  */
 data class TrackKeyMark(
@@ -272,13 +272,13 @@ enum class TrackRowTone {
  * whole subtree and a depth-tagged flat list cannot say where one ends.  [flattenTrackRows] turns the
  * tree back into display lines once the expansion state is known.
  *
- * @property String key A stable identity for the row, so Compose keeps per-row state across list changes.
- * @property String label The row's primary text.
- * @property String? detail Optional secondary text, shown under the label as a subtitle.
- * @property TrackRowTone tone The row's color band.
- * @property List<TrackKeyMark> marks The row's marks, in any order.
- * @property List<TrackRow> children Rows nested under this one, shown only while it is expanded.
- * @property Float? pendingAt Where along the axis the row holds an edit not yet keyed, drawn as a hollow mark in the
+ * @property String             key       A stable identity for the row, so Compose keeps per-row state across list changes.
+ * @property String             label     The row's primary text.
+ * @property String?            detail    Optional secondary text, shown under the label as a subtitle.
+ * @property TrackRowTone       tone      The row's color band.
+ * @property List<TrackKeyMark> marks     The row's marks, in any order.
+ * @property List<TrackRow>     children  Rows nested under this one, shown only while it is expanded.
+ * @property Float?             pendingAt Where along the axis the row holds an edit not yet keyed, drawn as a hollow mark in the
  *   modified color; null for none.  Not a key - it neither picks nor drags - only a reminder that keying there
  *   would store something new.
  */
@@ -295,10 +295,10 @@ data class TrackRow(
 /**
  * One row as it is actually displayed: the row itself plus what the tree position implies about it.
  *
- * @property TrackRow row The row.
- * @property Int depth Its nesting level, for indentation.
- * @property Boolean expandable Whether it has children at all (so a chevron is drawn).
- * @property Boolean expanded Whether those children are currently shown.
+ * @property TrackRow row        The row.
+ * @property Int      depth      Its nesting level, for indentation.
+ * @property Boolean  expandable Whether it has children at all (so a chevron is drawn).
+ * @property Boolean  expanded   Whether those children are currently shown.
  */
 data class TrackRowLine(
 	val row: TrackRow,
@@ -312,8 +312,8 @@ data class TrackRowLine(
  *
  * Compose-free so the expansion rule is unit-testable and identical in every sheet on this package.
  *
- * @param List<TrackRow> rows The root rows, in display order.
- * @param Set<String> expandedKeys The keys of the rows whose children are shown.
+ * @param List<TrackRow> rows         The root rows, in display order.
+ * @param Set<String>    expandedKeys The keys of the rows whose children are shown.
  * @return List<TrackRowLine> The visible lines, in display order.
  */
 fun flattenTrackRows(rows: List<TrackRow>, expandedKeys: Set<String>): List<TrackRowLine> {
@@ -322,8 +322,8 @@ fun flattenTrackRows(rows: List<TrackRow>, expandedKeys: Set<String>): List<Trac
 	/**
 	 * Adds a row's line, then its children's when the row is expanded.
 	 *
-	 * @param TrackRow row The row to add.
-	 * @param Int depth The row's nesting depth.
+	 * @param TrackRow row   The row to add.
+	 * @param Int      depth The row's nesting depth.
 	 */
 	fun visit(row: TrackRow, depth: Int) {
 		val expandable = row.children.isNotEmpty()
@@ -401,7 +401,7 @@ fun summarizedMarks(row: TrackRow): List<TrackKeyMark> {
 /**
  * The selection of a summary mark standing for marks of [first] and [second] selection.
  *
- * @param TrackMarkSelection first The selection of what the summary already stands for.
+ * @param TrackMarkSelection first  The selection of what the summary already stands for.
  * @param TrackMarkSelection second The selection of the mark joining it.
  * @return TrackMarkSelection Either end when both agree on it, else partly selected.
  */
@@ -413,9 +413,9 @@ private fun combinedSelection(first: TrackMarkSelection, second: TrackMarkSelect
  *
  * Compose-free so the picking rule is unit-testable and identical in every sheet built on this package.
  *
- * @param List<TrackKeyMark> marks The row's marks.
- * @param Float domainValue The clicked position in domain units.
- * @param Float tolerance The pick radius in domain units.
+ * @param List<TrackKeyMark> marks       The row's marks.
+ * @param Float              domainValue The clicked position in domain units.
+ * @param Float              tolerance   The pick radius in domain units.
  * @return TrackKeyMark? The nearest mark in range, or null.
  */
 fun nearestMark(marks: List<TrackKeyMark>, domainValue: Float, tolerance: Float): TrackKeyMark? {

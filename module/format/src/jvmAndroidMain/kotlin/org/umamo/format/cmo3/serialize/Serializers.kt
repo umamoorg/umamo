@@ -312,8 +312,8 @@ internal class ReflectiveClassSerializer(
 	/**
 	 * Tells whether a value equals what a default instance holds for the property.
 	 *
-	 * @param KMutableProperty1<Any, Any?> property The property.
-	 * @param Any? propertyValue The value about to be written.
+	 * @param KMutableProperty1<Any, Any?> property      The property.
+	 * @param Any?                         propertyValue The value about to be written.
 	 * @return Boolean True when it matches the default; false when the class has no default instance.
 	 */
 	private fun isDefaultValue(property: KMutableProperty1<Any, Any?>, propertyValue: Any?): Boolean {
@@ -364,7 +364,7 @@ internal class ReflectiveClassSerializer(
 	/**
 	 * Parses an attribute's text into the property's scalar type.
 	 *
-	 * @param String raw The attribute text.
+	 * @param String                       raw      The attribute text.
 	 * @param KMutableProperty1<Any, Any?> property The property the value is for.
 	 * @return Any The parsed value, or the text itself for any other type.
 	 */

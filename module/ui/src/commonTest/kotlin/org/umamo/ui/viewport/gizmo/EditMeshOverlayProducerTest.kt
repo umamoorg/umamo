@@ -285,7 +285,7 @@ class EditMeshOverlayProducerTest {
 	/**
 	 * One fresh derive in Edit mode.
 	 *
-	 * @param MeshSelection selection The selection.
+	 * @param MeshSelection    selection     The selection.
 	 * @param Set<DrawableId>? wireframeOver The shown drawables to wireframe, or null for none.
 	 * @return MeshOverlay? The overlay.
 	 */
@@ -304,8 +304,8 @@ class EditMeshOverlayProducerTest {
 	 * A selection over the quad alone in [selectMode] holding [elements], the last one active; written
 	 * directly, so elements the quad lacks can be named.
 	 *
-	 * @param MeshSelectMode selectMode The select mode.
-	 * @param List<MeshElement> elements The elements, the last active.
+	 * @param MeshSelectMode    selectMode The select mode.
+	 * @param List<MeshElement> elements   The elements, the last active.
 	 * @return MeshSelection The selection.
 	 */
 	private fun selectionOf(selectMode: MeshSelectMode, elements: List<MeshElement>): MeshSelection =
@@ -322,8 +322,8 @@ class EditMeshOverlayProducerTest {
 	 * edge flags reads as all idle.
 	 *
 	 * @param MeshOverlayMesh mesh The entry.
-	 * @param Int low One endpoint.
-	 * @param Int high The other endpoint.
+	 * @param Int             low  One endpoint.
+	 * @param Int             high The other endpoint.
 	 * @return Int The flag, or -1 when the entry has no such edge.
 	 */
 	private fun flagOf(mesh: MeshOverlayMesh, low: Int, high: Int): Int {
@@ -350,8 +350,8 @@ class EditMeshOverlayProducerTest {
 	/**
 	 * The model with the quad's mesh replaced.
 	 *
-	 * @param PuppetModel model The model.
-	 * @param Function replace The quad's new mesh from its old one.
+	 * @param PuppetModel model   The model.
+	 * @param Function    replace The quad's new mesh from its old one.
 	 * @return PuppetModel The edited model.
 	 */
 	private fun withQuadMesh(model: PuppetModel, replace: (DrawableMesh) -> DrawableMesh): PuppetModel =

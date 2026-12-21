@@ -34,7 +34,7 @@ public class NoPrintAndReturnGateRule :
 	/**
 	 * Reports a `return` that follows a `println`, or that returns one.
 	 *
-	 * @param ASTNode node The node being visited; only a RETURN is examined.
+	 * @param ASTNode   node The node being visited; only a RETURN is examined.
 	 * @param Function3 emit Reports a violation and answers whether to correct it.
 	 */
 	override fun beforeVisitChildNodes(

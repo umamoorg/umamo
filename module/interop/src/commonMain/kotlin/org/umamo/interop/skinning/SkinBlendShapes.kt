@@ -44,9 +44,9 @@ internal fun defaultValuesOf(puppet: PuppetModel): (ParameterId) -> Float {
  * Where a mesh's own keys have its vertices at the default pose, as deltas from its base: the positions a blend shape
  * on the mesh holds when it moves nothing.
  *
- * @param KeyformGrid<MeshDeltaForm>? grid The mesh's keyform grid.
- * @param Int coordinateCount Two per vertex of the mesh.
- * @param Function defaultValue Default value per parameter id.
+ * @param KeyformGrid<MeshDeltaForm>? grid            The mesh's keyform grid.
+ * @param Int                         coordinateCount Two per vertex of the mesh.
+ * @param Function                    defaultValue    Default value per parameter id.
  * @return FloatArray The deltas, all zero for a mesh with no keys or one the default pose is outside of.
  */
 internal fun restingDeltasOf(grid: KeyformGrid<MeshDeltaForm>?, coordinateCount: Int, defaultValue: (ParameterId) -> Float): FloatArray =
@@ -61,9 +61,9 @@ internal fun restingDeltasOf(grid: KeyformGrid<MeshDeltaForm>?, coordinateCount:
  * A shape is seen when a form of it differs from what the drawable shows at the default pose, which is what an
  * evaluation measures a form from.
  *
- * @param Drawable drawable The skinned drawable.
+ * @param Drawable   drawable      The skinned drawable.
  * @param FloatArray restingDeltas Where the segment's keys rest its vertices ([restingDeltasOf]).
- * @param Function defaultValue Default value per parameter id.
+ * @param Function   defaultValue  Default value per parameter id.
  * @return List<BlendShapeBinding<MeshForm>> The shapes, in the drawable's order.
  */
 internal fun seenBlendShapesOf(drawable: Drawable, restingDeltas: FloatArray, defaultValue: (ParameterId) -> Float): List<BlendShapeBinding<MeshForm>> {
@@ -93,8 +93,8 @@ internal fun seenBlendShapesOf(drawable: Drawable, restingDeltas: FloatArray, de
  * Whether a segment's blend shapes are what [seenBlendShapesOf] gives it for a drawable: the same shapes on the same
  * keys, showing the same, and moving none of the segment's vertices.
  *
- * @param Drawable segment The segment.
- * @param Drawable drawable The drawable the segment is a piece of, as it is seen.
+ * @param Drawable segment      The segment.
+ * @param Drawable drawable     The drawable the segment is a piece of, as it is seen.
  * @param Function defaultValue Default value per parameter id.
  * @return Boolean True when they are.
  */
@@ -109,8 +109,8 @@ internal fun carriesTheSeenShapesOf(segment: Drawable, drawable: Drawable, defau
  * Whether a shape a segment holds is the one expected of it.
  *
  * @param BlendShapeBinding<MeshForm> expected The shape expected.
- * @param BlendShapeBinding<MeshForm> held The shape the segment holds.
- * @param FloatArray base The segment's base positions.
+ * @param BlendShapeBinding<MeshForm> held     The shape the segment holds.
+ * @param FloatArray                  base     The segment's base positions.
  * @return Boolean True when the two are keyed alike, show the same, and rest the segment's vertices at one place.
  */
 private fun isTheSameSeenShape(expected: BlendShapeBinding<MeshForm>, held: BlendShapeBinding<MeshForm>, base: FloatArray): Boolean {
@@ -137,8 +137,8 @@ private fun isTheSameSeenShape(expected: BlendShapeBinding<MeshForm>, held: Blen
 /**
  * Whether two sets of deltas put a mesh's vertices at one place, to within [UNMOVED_ULPS].
  *
- * @param FloatArray base The mesh's base positions.
- * @param FloatArray first One set of deltas.
+ * @param FloatArray base   The mesh's base positions.
+ * @param FloatArray first  One set of deltas.
  * @param FloatArray second The other.
  * @return Boolean True when every coordinate agrees.
  */
