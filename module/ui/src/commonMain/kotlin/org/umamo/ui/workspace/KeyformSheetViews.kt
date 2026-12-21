@@ -19,9 +19,9 @@ internal val LocalKeyformSheetViews = staticCompositionLocalOf<KeyformSheetViews
  * stale between edits - the same dispatch-time-only rule as HoveredSurfaceTracker.
  *
  * @property Function selectedTracks The selection resolved against the area's current projection.
- * @property Function hasSelection Whether the area has any selected keys.
- * @property Function frameAll Resets the area's zoom window to the whole domain.
- * @property Function armBoxSelect Arms the area's marquee, so the next drag selects a region of keys.
+ * @property Function hasSelection   Whether the area has any selected keys.
+ * @property Function frameAll       Resets the area's zoom window to the whole domain.
+ * @property Function armBoxSelect   Arms the area's marquee, so the next drag selects a region of keys.
  */
 internal class KeyformSheetSurface(
 	val selectedTracks: () -> List<Triple<KeyformTrackRef, Parameter, Int>>,
@@ -73,7 +73,7 @@ internal class KeyformSheetViews {
 	/**
 	 * Registers [surface] as area [areaId]'s sheet.
 	 *
-	 * @param String areaId The hosting leaf's area id.
+	 * @param String              areaId  The hosting leaf's area id.
 	 * @param KeyformSheetSurface surface The area's command surface.
 	 */
 	fun register(areaId: String, surface: KeyformSheetSurface) {
@@ -84,7 +84,7 @@ internal class KeyformSheetViews {
 	 * Removes [surface] from [areaId], by identity - a replacement registered by a newer composition of
 	 * the same area must not be torn down by the older one's dispose.
 	 *
-	 * @param String areaId The hosting leaf's area id.
+	 * @param String              areaId  The hosting leaf's area id.
 	 * @param KeyformSheetSurface surface The surface the caller registered.
 	 */
 	fun unregister(areaId: String, surface: KeyformSheetSurface) {

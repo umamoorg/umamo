@@ -33,7 +33,7 @@ object MeshTopology {
 	 * what the G / S / R operators transform for an edge or face selection.
 	 *
 	 * @param Set<MeshElement> elements The selected elements (any mix of domains).
-	 * @param ElementTopology topology The owner's topology.
+	 * @param ElementTopology  topology The owner's topology.
 	 * @return Set<Int> The covered vertex indices.
 	 */
 	fun coveredVertexIndices(elements: Set<MeshElement>, topology: ElementTopology): Set<Int> {
@@ -64,9 +64,9 @@ object MeshTopology {
 	 * mesh it captured separately, which can arrive a moment apart (a duplicate or a rip grows the selection before the
 	 * reader sees the larger mesh).
 	 *
-	 * @param Set<MeshElement> elements The selected elements (any mix of domains).
-	 * @param ElementTopology topology The owner's topology.
-	 * @param Int vertexCount How many vertices the reader's copy of the mesh has.
+	 * @param Set<MeshElement> elements    The selected elements (any mix of domains).
+	 * @param ElementTopology  topology    The owner's topology.
+	 * @param Int              vertexCount How many vertices the reader's copy of the mesh has.
 	 * @return Set<Int> The covered vertex indices inside the mesh.
 	 */
 	fun coveredVertexIndicesWithin(elements: Set<MeshElement>, topology: ElementTopology, vertexCount: Int): Set<Int> {
@@ -84,8 +84,8 @@ object MeshTopology {
 	 * The edges whose both endpoints are in the selected vertex set - the vertex-to-edge derive-up rule,
 	 * also used to highlight edges while selecting vertices.
 	 *
-	 * @param ElementTopology topology The owner's topology.
-	 * @param Set<Int> selectedVertexIndices The selected vertex indices.
+	 * @param ElementTopology topology              The owner's topology.
+	 * @param Set<Int>        selectedVertexIndices The selected vertex indices.
 	 * @return Set<MeshElement.Edge> The qualifying edges.
 	 */
 	fun edgesWithBothEndpointsSelected(topology: ElementTopology, selectedVertexIndices: Set<Int>): Set<MeshElement.Edge> =
@@ -97,8 +97,8 @@ object MeshTopology {
 	 * The faces whose every vertex is in the selected vertex set - the vertex-to-face derive-up rule,
 	 * also used to highlight faces while selecting vertices.
 	 *
-	 * @param ElementTopology topology The owner's topology.
-	 * @param Set<Int> selectedVertexIndices The selected vertex indices.
+	 * @param ElementTopology topology              The owner's topology.
+	 * @param Set<Int>        selectedVertexIndices The selected vertex indices.
 	 * @return Set<MeshElement.Face> The qualifying faces.
 	 */
 	fun facesWithAllVerticesSelected(topology: ElementTopology, selectedVertexIndices: Set<Int>): Set<MeshElement.Face> {
@@ -118,7 +118,7 @@ object MeshTopology {
 	 * also used to highlight faces while selecting edges.  Strict per Blender: a face whose vertices are
 	 * merely covered by neighboring faces' selected edges does not qualify.
 	 *
-	 * @param ElementTopology topology The owner's topology.
+	 * @param ElementTopology       topology      The owner's topology.
 	 * @param Set<MeshElement.Edge> selectedEdges The selected (canonical) edges.
 	 * @return Set<MeshElement.Face> The qualifying faces.
 	 */
@@ -138,8 +138,8 @@ object MeshTopology {
 	 * Every vertex connected to [seedVertexIndex] through the mesh's edges, the seed included - the flood
 	 * fill behind Select Linked (Blender's L).  An out-of-range seed yields an empty set.
 	 *
-	 * @param List<IntArray> adjacency The neighbor table ([ElementTopology.adjacency]).
-	 * @param Int seedVertexIndex The vertex to flood from.
+	 * @param List<IntArray> adjacency       The neighbor table ([ElementTopology.adjacency]).
+	 * @param Int            seedVertexIndex The vertex to flood from.
 	 * @return Set<Int> The seed's whole connected component.
 	 */
 	fun connectedVertices(adjacency: List<IntArray>, seedVertexIndex: Int): Set<Int> {
@@ -171,8 +171,8 @@ object MeshTopology {
 	 * the subset).  This is Blender's Individual Origins grouping - each island transforms about its own
 	 * pivot.  Out-of-range indices are dropped; the island order follows the subset's iteration order.
 	 *
-	 * @param List<IntArray> adjacency The neighbor table ([ElementTopology.adjacency]).
-	 * @param Set<Int> vertexIndices The vertex subset to split.
+	 * @param List<IntArray> adjacency     The neighbor table ([ElementTopology.adjacency]).
+	 * @param Set<Int>       vertexIndices The vertex subset to split.
 	 * @return List<Set<Int>> The islands, each a disjoint subset of [vertexIndices].
 	 */
 	fun selectionIslands(adjacency: List<IntArray>, vertexIndices: Set<Int>): List<Set<Int>> {

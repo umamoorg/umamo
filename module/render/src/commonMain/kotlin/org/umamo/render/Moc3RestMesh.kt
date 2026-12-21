@@ -73,8 +73,8 @@ fun restMeshesToCanvasSpace(model: PuppetModel): PuppetModel {
 /**
  * The drawables the raw default pose hides, paired with the clamped pose that rescues them.
  *
- * @property Set<DrawableId>          hiddenIds       Drawables with a mesh but no default-pose geometry.
- * @property Map<ParameterId, Float>  clampedDefaults The pose to evaluate those drawables at.
+ * @property Set<DrawableId>         hiddenIds       Drawables with a mesh but no default-pose geometry.
+ * @property Map<ParameterId, Float> clampedDefaults The pose to evaluate those drawables at.
  */
 private class DefaultPoseFallback(
 	val hiddenIds: Set<DrawableId>,

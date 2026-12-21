@@ -36,10 +36,10 @@ internal val LocalContextMenuItems = compositionLocalOf<() -> List<MenuItem>> { 
  * While [suppressed], a request is still taken - it reaches no enclosing area's menu - but opens nothing: a surface
  * whose right press means something else while a gesture runs elsewhere says so here.
  *
- * @param List items The menu entries (built in composition, so labels can be localized).
- * @param Modifier modifier The layout modifier for the wrapping box.
- * @param Boolean suppressed Whether a request is swallowed without opening the menu.
- * @param Function content The content the context menu is attached to.
+ * @param List     items      The menu entries (built in composition, so labels can be localized).
+ * @param Modifier modifier   The layout modifier for the wrapping box.
+ * @param Boolean  suppressed Whether a request is swallowed without opening the menu.
+ * @param Function content    The content the context menu is attached to.
  */
 @Composable
 fun ContextMenuArea(
@@ -59,9 +59,9 @@ fun ContextMenuArea(
  *
  * @param Function itemsOnOpen Builds the menu entries; called as the menu opens, and by a nested text field's
  *   menu as it opens (see [LocalContextMenuItems]).
- * @param Modifier modifier The layout modifier for the wrapping box.
- * @param Boolean suppressed Whether a request is swallowed without opening the menu.
- * @param Function content The content the context menu is attached to.
+ * @param Modifier modifier    The layout modifier for the wrapping box.
+ * @param Boolean  suppressed  Whether a request is swallowed without opening the menu.
+ * @param Function content     The content the context menu is attached to.
  */
 @Composable
 fun ContextMenuArea(

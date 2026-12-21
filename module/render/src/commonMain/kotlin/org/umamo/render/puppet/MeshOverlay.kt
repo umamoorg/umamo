@@ -113,8 +113,8 @@ sealed interface MeshStyle {
 	 * A warp's lattice in a [MeshOverlayKind.Deformers] overlay: its grid lines and dots in its role's color, or in the
 	 * palette's lattice pending color when it is shaped in Pose mode and not yet keyed.
 	 *
-	 * @property DeformerRole role The lattice's role.
-	 * @property Boolean pending Whether it is an unkeyed Pose-mode lattice.
+	 * @property DeformerRole role    The lattice's role.
+	 * @property Boolean      pending Whether it is an unkeyed Pose-mode lattice.
 	 */
 	data class Lattice(val role: DeformerRole, val pending: Boolean) : MeshStyle
 
@@ -122,8 +122,8 @@ sealed interface MeshStyle {
 	 * A bone in a [MeshOverlayKind.Deformers] overlay: its kite's fill, lines, and dots in its role's color, or in the
 	 * palette's bone pending color when it is posed in Pose mode and not yet keyed.
 	 *
-	 * @property DeformerRole role The bone's role.
-	 * @property Boolean pending Whether it holds an unkeyed Pose-mode pose.
+	 * @property DeformerRole role    The bone's role.
+	 * @property Boolean      pending Whether it holds an unkeyed Pose-mode pose.
 	 */
 	data class Bone(val role: DeformerRole, val pending: Boolean) : MeshStyle
 }
@@ -143,8 +143,8 @@ enum class MeshOverlaySelectMode {
  * way the grid line width already does, so a supersampled frame keeps the same on-screen size.
  *
  * @property Float vertexDotRadiusPx The vertex dot radius.
- * @property Float edgeWidthPx The edge line width.
- * @property Float faceDotRadiusPx The face-centroid dot radius.
+ * @property Float edgeWidthPx       The edge line width.
+ * @property Float faceDotRadiusPx   The face-centroid dot radius.
  */
 data class MeshOverlaySizes(
 	val vertexDotRadiusPx: Float,
@@ -169,26 +169,26 @@ data class MeshOverlaySizes(
  * So a seam vertex's dot sits up to its weld displacement from the art's seam, most of all on a vertex the
  * weld pulls fully onto its partner.
  *
- * @property ElementOwner owner The mesh's owner: a drawable, whose resident a 2D overlay pairs with, or - in a
+ * @property ElementOwner owner               The mesh's owner: a drawable, whose resident a 2D overlay pairs with, or - in a
  *   direct overlay alone - a deformer: a warp's lattice or a bone.
- * @property Int vertexCount The vertex count the data was built against.
- * @property IntArray edgeEndpoints Two local vertex indices per unique edge, low index first, in the
+ * @property Int          vertexCount         The vertex count the data was built against.
+ * @property IntArray     edgeEndpoints       Two local vertex indices per unique edge, low index first, in the
  *   edit module's first-encounter order.
- * @property ByteArray vertexFlags One flag per vertex, or empty when nothing is flagged (the object
+ * @property ByteArray    vertexFlags         One flag per vertex, or empty when nothing is flagged (the object
  *   wireframe, the islands).
- * @property ByteArray edgeFlags One flag per edge, parallel to [edgeEndpoints], or empty.
- * @property ByteArray faceFlags One flag per triangle of the mesh, in triangle order, or empty.
- * @property Int? activeVertex The active vertex, or null; also flagged active in [vertexFlags].
- * @property Int? activeEdge The active edge's ordinal in [edgeEndpoints], or null.
- * @property Int? activeFace The active triangle's ordinal, or null.
- * @property MeshStyle style How the mesh draws beyond its flags, as its overlay's kind reads it.
- * @property IntArray? faceDotCorners Three vertex indices per triangle whose centroid is where that triangle's face
+ * @property ByteArray    edgeFlags           One flag per edge, parallel to [edgeEndpoints], or empty.
+ * @property ByteArray    faceFlags           One flag per triangle of the mesh, in triangle order, or empty.
+ * @property Int?         activeVertex        The active vertex, or null; also flagged active in [vertexFlags].
+ * @property Int?         activeEdge          The active edge's ordinal in [edgeEndpoints], or null.
+ * @property Int?         activeFace          The active triangle's ordinal, or null.
+ * @property MeshStyle    style               How the mesh draws beyond its flags, as its overlay's kind reads it.
+ * @property IntArray?    faceDotCorners      Three vertex indices per triangle whose centroid is where that triangle's face
  *   dot draws, parallel to the mesh's triangle list, in a direct overlay; null draws each dot at its own triangle's
  *   centroid.  A lattice's Edit cage points both triangles of a cell at the cell's appended center vertex, so the
  *   cell, a quad, shows one dot where its center is.
- * @property Int vertexDotCount How many of the vertices, from the first, are the mesh's own and draw a vertex dot;
+ * @property Int          vertexDotCount      How many of the vertices, from the first, are the mesh's own and draw a vertex dot;
  *   the vertices after them are face-dot anchors only.  Every vertex by default.
- * @property Int trianglesPerFaceDot How many triangles in a row, from the first, share one face dot, drawn once at the
+ * @property Int          trianglesPerFaceDot How many triangles in a row, from the first, share one face dot, drawn once at the
  *   first one's [faceDotCorners] entry and with its flag: a lattice cell's two, so a dot drawn at less than full alpha
  *   blends once.  One by default, a dot per triangle; above one only with [faceDotCorners], and the triangle count a
  *   multiple of it.
@@ -244,10 +244,10 @@ internal val MeshOverlayMesh.pairedDrawableId: DrawableId? get() = owner.drawabl
  *
  * The mesh ORDER defines the overlay's position-store layout, the way the glue layout's walk order does.
  *
- * @property MeshOverlayKind kind What the overlay draws.
+ * @property MeshOverlayKind       kind       What the overlay draws.
  * @property MeshOverlaySelectMode selectMode The select mode mirrored (read for [MeshOverlayKind.Edit]).
- * @property List<MeshOverlayMesh> meshes The meshes shown, in layout order.
- * @property MeshOverlaySizes sizes The dot and line sizes in display pixels.
+ * @property List<MeshOverlayMesh> meshes     The meshes shown, in layout order.
+ * @property MeshOverlaySizes      sizes      The dot and line sizes in display pixels.
  */
 class MeshOverlay(
 	val kind: MeshOverlayKind,

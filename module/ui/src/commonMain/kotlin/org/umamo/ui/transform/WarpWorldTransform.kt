@@ -27,11 +27,11 @@ import org.umamo.runtime.model.translationAffine
 /**
  * Resolves the world bounds of warp [id]'s lattice where the viewport shows it - what the Transform rows show.
  *
- * @param PuppetModel model The document model.
+ * @param PuppetModel    model The document model.
  * @param ShownPlacement shown Where the rig is shown: its pose, or the rest pose in Edit mode, with the forms shown
  *   in place of deformers' keys.
- * @param DeformerId id The warp to measure.
- * @param EditorMode mode The editor mode.
+ * @param DeformerId     id    The warp to measure.
+ * @param EditorMode     mode  The editor mode.
  * @return ItemWorldTransform? The bounds and their editability ([writesWholeObjects]), or null when the pose does not
  *   draw the warp.
  */
@@ -47,8 +47,8 @@ internal fun warpWorldTransform(model: PuppetModel, shown: ShownPlacement, id: D
  * One planned whole-warp move: the lattice it was planned against, the moved warp, and the model it lands.
  *
  * @property LatticeWorldGeometry lattice The warp's lattice at rest, as captured.
- * @property Deformer.Warp landed The warp moved.
- * @property PuppetModel moved The model with the warp moved.
+ * @property Deformer.Warp        landed  The warp moved.
+ * @property PuppetModel          moved   The model with the warp moved.
  */
 private class WarpTransformPlan(val lattice: LatticeWorldGeometry, val landed: Deformer.Warp, val moved: PuppetModel)
 
@@ -57,8 +57,8 @@ private class WarpTransformPlan(val lattice: LatticeWorldGeometry, val landed: D
  * the viewport's own gesture shows a moving warp.  So it shows over an unkeyed lattice the warp holds itself, which
  * the move gives up when it lands.
  *
- * @param PuppetModel model The model the move was planned against.
- * @param WarpTransformPlan plan The planned move.
+ * @param PuppetModel       model The model the move was planned against.
+ * @param WarpTransformPlan plan  The planned move.
  * @return DeformerFormOverrides? The lattice, for the warp alone, or null when the rest pose does not draw it.
  */
 private fun scrubPreviewOf(model: PuppetModel, plan: WarpTransformPlan): DeformerFormOverrides? =
@@ -69,11 +69,11 @@ private fun scrubPreviewOf(model: PuppetModel, plan: WarpTransformPlan): Deforme
  * Refuses where the rows may not write ([writesWholeObjects]), on a warp the rest pose does not draw, and when
  * [affineFor] has nothing to move.
  *
- * @param PuppetModel model The document model.
- * @param ShownPlacement shown Where the rig is shown.
- * @param EditorMode mode The editor mode.
- * @param DeformerId id The warp.
- * @param Function affineFor The world affine for the lattice's bounds, or null for no move.
+ * @param PuppetModel    model     The document model.
+ * @param ShownPlacement shown     Where the rig is shown.
+ * @param EditorMode     mode      The editor mode.
+ * @param DeformerId     id        The warp.
+ * @param Function       affineFor The world affine for the lattice's bounds, or null for no move.
  * @return WarpTransformPlan? The plan, or null when the edit is refused or a no-op.
  */
 private fun planWarpTransform(model: PuppetModel, shown: ShownPlacement, mode: EditorMode, id: DeformerId, affineFor: (MeshBounds) -> FloatArray?): WarpTransformPlan? {
@@ -92,9 +92,9 @@ private fun planWarpTransform(model: PuppetModel, shown: ShownPlacement, mode: E
 /**
  * The world affine that moves a box's center to ([centerX], [centerZ]), or null when it is there already.
  *
- * @param MeshBounds bounds The box.
- * @param Float centerX The world x the center should land on.
- * @param Float centerZ The world z (up) the center should land on.
+ * @param MeshBounds bounds  The box.
+ * @param Float      centerX The world x the center should land on.
+ * @param Float      centerZ The world z (up) the center should land on.
  * @return FloatArray? The translation.
  */
 private fun centeringAffine(bounds: MeshBounds, centerX: Float, centerZ: Float): FloatArray? {
@@ -109,8 +109,8 @@ private fun centeringAffine(bounds: MeshBounds, centerX: Float, centerZ: Float):
  * already.  A degenerate axis has no extent to scale and keeps a factor of 1.
  *
  * @param MeshBounds bounds The box.
- * @param Float width The target world x extent.
- * @param Float height The target world z extent.
+ * @param Float      width  The target world x extent.
+ * @param Float      height The target world z extent.
  * @return FloatArray? The scale about the box's center.
  */
 private fun resizingAffine(bounds: MeshBounds, width: Float, height: Float): FloatArray? {
@@ -128,9 +128,9 @@ private fun resizingAffine(bounds: MeshBounds, width: Float, height: Float): Flo
  * panel's Position row - as one undo step.  Both are WORLD coordinates: the row converts its origin-relative value
  * to world before calling this.
  *
- * @param DeformerId id The warp to move.
- * @param Float centerX The world x its bounds center should land on.
- * @param Float centerZ The world z (up) its bounds center should land on.
+ * @param DeformerId id      The warp to move.
+ * @param Float      centerX The world x its bounds center should land on.
+ * @param Float      centerZ The world z (up) its bounds center should land on.
  * @return LatticeWorldGeometry? The lattice the move was planned against, or null when it was refused.
  */
 internal fun EditorSession.setWarpWorldCenter(id: DeformerId, centerX: Float, centerZ: Float): LatticeWorldGeometry? {
@@ -144,9 +144,9 @@ internal fun EditorSession.setWarpWorldCenter(id: DeformerId, centerX: Float, ce
  * What [setWarpWorldCenter] would show for the same arguments, unrecorded - the Position row's scrub preview
  * ([scrubPreviewOf]).
  *
- * @param DeformerId id The warp to move.
- * @param Float centerX The world x its bounds center should land on.
- * @param Float centerZ The world z (up) its bounds center should land on.
+ * @param DeformerId id      The warp to move.
+ * @param Float      centerX The world x its bounds center should land on.
+ * @param Float      centerZ The world z (up) its bounds center should land on.
  * @return DeformerFormOverrides? The moved warp's lattice, or null when the move would record nothing.
  */
 internal fun EditorSession.previewWarpWorldCenter(id: DeformerId, centerX: Float, centerZ: Float): DeformerFormOverrides? {
@@ -160,9 +160,9 @@ internal fun EditorSession.previewWarpWorldCenter(id: DeformerId, centerX: Float
  * the Transform panel's Size row - as one undo step.  The bounds center is the pivot, so resizing leaves the
  * Position row's numbers unchanged.
  *
- * @param DeformerId id The warp to resize.
- * @param Float width The target world x extent.
- * @param Float height The target world z extent.
+ * @param DeformerId id     The warp to resize.
+ * @param Float      width  The target world x extent.
+ * @param Float      height The target world z extent.
  * @return LatticeWorldGeometry? The lattice the resize was planned against, or null when it was refused.
  */
 internal fun EditorSession.setWarpWorldSize(id: DeformerId, width: Float, height: Float): LatticeWorldGeometry? {
@@ -177,9 +177,9 @@ internal fun EditorSession.setWarpWorldSize(id: DeformerId, width: Float, height
  * What [setWarpWorldSize] would show for the same arguments, unrecorded - the Size row's scrub preview
  * ([scrubPreviewOf]).
  *
- * @param DeformerId id The warp to resize.
- * @param Float width The target world x extent.
- * @param Float height The target world z extent.
+ * @param DeformerId id     The warp to resize.
+ * @param Float      width  The target world x extent.
+ * @param Float      height The target world z extent.
  * @return DeformerFormOverrides? The resized warp's lattice, or null when the resize would record nothing.
  */
 internal fun EditorSession.previewWarpWorldSize(id: DeformerId, width: Float, height: Float): DeformerFormOverrides? {

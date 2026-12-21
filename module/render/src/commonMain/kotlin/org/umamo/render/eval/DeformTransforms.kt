@@ -66,8 +66,8 @@ internal fun warpDifferenceJacobian(
  * The cell ordinal along one lattice axis that grid coordinate [grid] falls in: its whole part, a far edge belonging
  * to the last cell.  The one border rule every lattice lookup by cell reads.
  *
- * @param Float grid The coordinate in cells along the axis.
- * @param Int cellCount The axis's cell count.
+ * @param Float grid      The coordinate in cells along the axis.
+ * @param Int   cellCount The axis's cell count.
  * @return Int The cell's ordinal along the axis.
  */
 internal fun cellOrdinal(grid: Float, cellCount: Int): Int = grid.toInt().coerceAtMost(cellCount - 1)

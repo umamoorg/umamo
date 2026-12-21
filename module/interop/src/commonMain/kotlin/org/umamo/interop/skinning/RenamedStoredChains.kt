@@ -19,9 +19,9 @@ import org.umamo.runtime.model.RenderNode
 /**
  * A file's chains with every id the session has given to something else taken off them.
  *
- * @property StoredChains chains The file's chains, under ids the session does not use.
+ * @property StoredChains                chains      The file's chains, under ids the session does not use.
  * @property Map<DrawableId, DrawableId> drawableIds Each segment renamed: the id the file has it under, and its new one.
- * @property Map<PartId, PartId> partIds Each part renamed, likewise.
+ * @property Map<PartId, PartId>         partIds     Each part renamed, likewise.
  */
 internal class RenamedStoredChains(val chains: StoredChains, val drawableIds: Map<DrawableId, DrawableId>, val partIds: Map<PartId, PartId>)
 
@@ -29,8 +29,8 @@ internal class RenamedStoredChains(val chains: StoredChains, val drawableIds: Ma
  * Renames each segment and each taken-out part of the file's chains whose id the session holds for something else,
  * counting up from the id to the next one neither the session nor the file holds.
  *
- * @param PuppetModel session The session's puppet.
- * @param StoredChains stored The file the session's skins were lifted from.
+ * @param PuppetModel  session The session's puppet.
+ * @param StoredChains stored  The file the session's skins were lifted from.
  * @return RenamedStoredChains The file's chains as they are written back onto, and what was renamed; the chains as
  *   given when the session took no id.
  */
@@ -82,7 +82,7 @@ internal fun withTakenIdsRenamed(session: PuppetModel, stored: StoredChains): Re
  * This puppet with drawables and parts under other ids, everywhere they are named.
  *
  * @param Map<DrawableId, DrawableId> drawableIds The drawables to rename, old id to new.
- * @param Map<PartId, PartId> partIds The parts to rename, old id to new.
+ * @param Map<PartId, PartId>         partIds     The parts to rename, old id to new.
  * @return PuppetModel The puppet.
  */
 private fun PuppetModel.withIdsRenamed(drawableIds: Map<DrawableId, DrawableId>, partIds: Map<PartId, PartId>): PuppetModel {

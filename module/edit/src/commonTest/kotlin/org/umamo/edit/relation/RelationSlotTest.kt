@@ -46,9 +46,9 @@ class RelationSlotTest {
 		/**
 		 * A mesh-less drawable.
 		 *
-		 * @param DrawableId id The drawable.
-		 * @param DeformerId? parent Its parent deformer.
-		 * @param List maskedBy Its masks.
+		 * @param DrawableId  id       The drawable.
+		 * @param DeformerId? parent   Its parent deformer.
+		 * @param List        maskedBy Its masks.
 		 * @return Drawable The drawable.
 		 */
 		fun drawable(id: DrawableId, parent: DeformerId?, maskedBy: List<DrawableId> = emptyList()): Drawable =

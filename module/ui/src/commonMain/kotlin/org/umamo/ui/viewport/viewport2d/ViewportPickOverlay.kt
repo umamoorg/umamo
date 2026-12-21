@@ -31,10 +31,10 @@ import org.umamo.ui.workspace.PickKind
  * Mounted ABOVE the Object gizmo - that overlay owns the primary button in Object mode and would otherwise
  * change the selection before the pick ever saw the click.
  *
- * @param String areaId The viewport area this overlay covers.
- * @param PuppetViewportService service The render service (the deformer and art hit tests, and the hover).
- * @param Function onOverlapRequest Opens the overlap picker over an Alt click's stack of two or more targets.
- * @param Modifier modifier The layout modifier.
+ * @param String                areaId           The viewport area this overlay covers.
+ * @param PuppetViewportService service          The render service (the deformer and art hit tests, and the hover).
+ * @param Function              onOverlapRequest Opens the overlap picker over an Alt click's stack of two or more targets.
+ * @param Modifier              modifier         The layout modifier.
  */
 @Composable
 fun ViewportPickOverlay(

@@ -93,25 +93,25 @@ fun rememberDocumentFileFor(document: Document?): DocumentFile? = remember(docum
  * every platform and can sit on the workspace tab row to save vertical space - the Blender-style
  * choice.  The trade-off is deliberate: there is no macOS system menu strip.
  *
- * @param Document? document The open document, or null.
- * @param EditorSession? session The open document's editing session (non-null for a puppet document); drives
+ * @param Document?                     document               The open document, or null.
+ * @param EditorSession?                session                The open document's editing session (non-null for a puppet document); drives
  *   undo/redo, the Edit-menu enabled state, and the saved marker.
- * @param DocumentFile? documentFile Where the document saves (the `.uma` path and the model the next save lays
+ * @param DocumentFile?                 documentFile           Where the document saves (the `.uma` path and the model the next save lays
  *   over), remembered by the host beside the session; null with no document.
- * @param Function onOpen Called with a newly-opened document.
- * @param Function onExit Closes the application; File > Exit runs it through the unsaved-changes guard.
- * @param ExitGuard exitGuard The host's route into the same guard, for the exits the host owns (the window's
+ * @param Function                      onOpen                 Called with a newly-opened document.
+ * @param Function                      onExit                 Closes the application; File > Exit runs it through the unsaved-changes guard.
+ * @param ExitGuard                     exitGuard              The host's route into the same guard, for the exits the host owns (the window's
  *   close button, the OS's quit, Android's back gesture); the shell installs its guard here while composed.
  * @param PuppetViewportServiceFactory? viewportServiceFactory Creates the platform render service, or
  *   null on a platform without a puppet renderer yet (viewport areas render placeholders).
- * @param HostOpenRequests? openRequests Files the operating system asks the running editor to open, or null for
+ * @param HostOpenRequests?             openRequests           Files the operating system asks the running editor to open, or null for
  *   a host that receives none.
- * @param HostHeap? hostHeap The memory limit the host started the editor with, or null for a host that has no
+ * @param HostHeap?                     hostHeap               The memory limit the host started the editor with, or null for a host that has no
  *   say in it; a jar launch with a small one is warned at launch and told how to raise it when an export runs out.
- * @param Function? openLogFolder Hands the session-log folder to the platform's file manager, returning null once it
+ * @param Function?                     openLogFolder          Hands the session-log folder to the platform's file manager, returning null once it
  *   did or the folder's path when it could not; null for a host with no file manager to hand it to, which leaves
  *   Help > Open Log Folder out.
- * @param UpdateTransport? updateTransport The host's HTTP GET for the update check;
+ * @param UpdateTransport?              updateTransport        The host's HTTP GET for the update check;
  *   null for a host that makes no network request, which leaves Help > Check for Updates, the check at launch, and
  *   the setting's row out.
  */

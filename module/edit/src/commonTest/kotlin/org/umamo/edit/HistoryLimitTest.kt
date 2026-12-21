@@ -36,7 +36,7 @@ class HistoryLimitTest {
 	 * Pushes [count] distinguishable steps, numbered from 1 so a step's name identifies its ordinal.
 	 *
 	 * @param History history The stack to push onto.
-	 * @param Int count The number of steps to record.
+	 * @param Int     count   The number of steps to record.
 	 */
 	private fun pushSteps(history: History, count: Int) {
 		for (stepNumber in 1..count) {

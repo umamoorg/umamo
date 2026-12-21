@@ -92,9 +92,9 @@ internal fun ShellCursorOverlayStack(pointerPosition: () -> Offset?) {
  * at open (the pie opens under the hand, Blender-style).  Living above the area tree lets the ring
  * escape area bounds, and being the only instance means no viewport can show a duplicate.
  *
- * @param Offset? pointerPosition The last pointer position in shell-root pixels, or null before any
+ * @param Offset?  pointerPosition The last pointer position in shell-root pixels, or null before any
  *   pointer event (a keyboard-opened pie then centers in the window).
- * @param Modifier modifier The layout modifier (the shell passes a window fill).
+ * @param Modifier modifier        The layout modifier (the shell passes a window fill).
  */
 @Composable
 internal fun ShellPieMenuHost(pointerPosition: Offset?, modifier: Modifier = Modifier) {
@@ -129,9 +129,9 @@ internal fun ShellPieMenuHost(pointerPosition: Offset?, modifier: Modifier = Mod
  * duplicating, escape area bounds, and appear over non-viewport panels too.  Draw-only - installs no
  * pointer input.
  *
- * @param Offset? pointerPosition The last pointer position in shell-root pixels, or null before any
+ * @param Offset?  pointerPosition The last pointer position in shell-root pixels, or null before any
  *   pointer event (the notice then anchors at the window's lower center).
- * @param Modifier modifier The layout modifier (the shell passes a window fill).
+ * @param Modifier modifier        The layout modifier (the shell passes a window fill).
  */
 @Composable
 internal fun ShellNearCursorNotice(pointerPosition: Offset?, modifier: Modifier = Modifier) {
@@ -171,9 +171,9 @@ internal fun ShellNearCursorNotice(pointerPosition: Offset?, modifier: Modifier 
  * Above the area tree for the same reason the pie menu is: the prompt answers a keypress made over a
  * Properties row, and it must not be clipped to that panel's box.
  *
- * @param Offset? pointerPosition The last pointer position in shell-root pixels, or null before any
+ * @param Offset?  pointerPosition The last pointer position in shell-root pixels, or null before any
  *   pointer event (the prompt then opens at the window's center).
- * @param Modifier modifier The layout modifier (the shell passes a window fill).
+ * @param Modifier modifier        The layout modifier (the shell passes a window fill).
  */
 @Composable
 internal fun ShellParameterChoiceMenu(pointerPosition: Offset?, modifier: Modifier = Modifier) {
@@ -214,7 +214,7 @@ internal fun ShellParameterChoiceMenu(pointerPosition: Offset?, modifier: Modifi
  * the relation-pick badge differ only in their gap, not in how they are pinned.
  *
  * @param Offset anchor The pointer position in shell-root pixels.
- * @param Dp gap The offset from the pointer, clearing whatever is drawn at it.
+ * @param Dp     gap    The offset from the pointer, clearing whatever is drawn at it.
  * @return Modifier The positioning modifier.
  */
 private fun Modifier.nearPointer(anchor: Offset, gap: Dp): Modifier =
@@ -238,8 +238,8 @@ private fun Modifier.nearPointer(anchor: Offset, gap: Dp): Modifier =
  * names it, so the badge reads identically whether the pointer is over the viewport or an outliner row.
  * Installs no pointer input, so it never steals a gesture from the surfaces below.
  *
- * @param Offset? pointerPosition The last pointer position in shell-root pixels, or null before any event.
- * @param Modifier modifier The layout modifier (the shell passes a window fill).
+ * @param Offset?  pointerPosition The last pointer position in shell-root pixels, or null before any event.
+ * @param Modifier modifier        The layout modifier (the shell passes a window fill).
  */
 @Composable
 internal fun ShellRelationPickOverlay(pointerPosition: Offset?, modifier: Modifier = Modifier) {

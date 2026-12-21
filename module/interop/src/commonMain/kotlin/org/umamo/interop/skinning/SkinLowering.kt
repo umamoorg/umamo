@@ -49,8 +49,8 @@ private const val SKINNING_PART_NAME_SUFFIX = "(Skinning)"
  *
  * It is worked out from the file whenever it is wanted and saved nowhere.
  *
- * @property PuppetModel stored The file's puppet as it stores it, with its segments and glue.
- * @property PuppetModel lifted The same puppet with its chains lifted, as an import handed it to a session.
+ * @property PuppetModel       stored The file's puppet as it stores it, with its segments and glue.
+ * @property PuppetModel       lifted The same puppet with its chains lifted, as an import handed it to a session.
  * @property List<LiftedChain> chains The record of each lifted chain.
  */
 class StoredChains(val stored: PuppetModel, val lifted: PuppetModel, val chains: List<LiftedChain>) {
@@ -98,13 +98,13 @@ class StoredChains(val stored: PuppetModel, val lifted: PuppetModel, val chains:
 /**
  * The record of one lowered skin: what the skinned drawable was written as.
  *
- * @property DrawableId drawableId The skinned drawable, as the puppet given to the lowering names it.
- * @property DrawableId? originalId The hidden mesh the segments were cut from, or null when the chain has none.
- * @property List<DrawableId> segmentIds The segments, root first: the parent's and then one per deformer in the
+ * @property DrawableId       drawableId      The skinned drawable, as the puppet given to the lowering names it.
+ * @property DrawableId?      originalId      The hidden mesh the segments were cut from, or null when the chain has none.
+ * @property List<DrawableId> segmentIds      The segments, root first: the parent's and then one per deformer in the
  *   skin's order, any whose bone is above another's before it.
- * @property List<IntArray> segmentVertices Per segment: the skinned mesh's vertex that each of its vertices is.
- * @property PartId? partId The part the segments stand in, or null when they stand at the root.
- * @property Int vertexCount The skinned mesh's vertex count.
+ * @property List<IntArray>   segmentVertices Per segment: the skinned mesh's vertex that each of its vertices is.
+ * @property PartId?          partId          The part the segments stand in, or null when they stand at the root.
+ * @property Int              vertexCount     The skinned mesh's vertex count.
  */
 class LoweredChain(
 	val drawableId: DrawableId,
@@ -118,16 +118,16 @@ class LoweredChain(
 /**
  * What lowering a puppet's skins gave.
  *
- * @property PuppetModel puppet The puppet with no skins; the puppet as given when it had none.
- * @property List<LoweredChain> chains The record of each lowered skin.
- * @property List<DrawableId> limitedDrawableIds The skinned drawables whose weights had no exact form in a Cubism
+ * @property PuppetModel                 puppet             The puppet with no skins; the puppet as given when it had none.
+ * @property List<LoweredChain>          chains             The record of each lowered skin.
+ * @property List<DrawableId>            limitedDrawableIds The skinned drawables whose weights had no exact form in a Cubism
  *   file and were written as near as they could be, for an export to report.
- * @property StoredChains? stored The file the skins were written back onto, or null when there was none.  It is the
+ * @property StoredChains?               stored             The file the skins were written back onto, or null when there was none.  It is the
  *   file as given but for the ids in the two maps: an object of a chain whose id the puppet holds for something
  *   else was given another before anything was written onto it.
  * @property Map<DrawableId, DrawableId> renamedDrawableIds Each of the file's segments so renamed: its id in the
  *   file, and the one it is written under.
- * @property Map<PartId, PartId> renamedPartIds Each of the file's parts so renamed, likewise.
+ * @property Map<PartId, PartId>         renamedPartIds     Each of the file's parts so renamed, likewise.
  */
 class LoweredSkins(
 	val puppet: PuppetModel,
@@ -141,12 +141,12 @@ class LoweredSkins(
 /**
  * One chain as its file holds it.
  *
- * @property LiftedChain record The lift's record.
- * @property Drawable lifted The drawable the lift made of the chain.
+ * @property LiftedChain    record   The lift's record.
+ * @property Drawable       lifted   The drawable the lift made of the chain.
  * @property List<Drawable> segments The file's segments, root first.
- * @property Drawable? original The hidden original the lifted drawable is, or null when it is its root segment.
- * @property Part? part The part the lift took out, as the file has it.
- * @property List<Glue> glues The file's glue between the segments.
+ * @property Drawable?      original The hidden original the lifted drawable is, or null when it is its root segment.
+ * @property Part?          part     The part the lift took out, as the file has it.
+ * @property List<Glue>     glues    The file's glue between the segments.
  */
 private class StoredChain(
 	val record: LiftedChain,
@@ -160,11 +160,11 @@ private class StoredChain(
 /**
  * A cut written out by the lowering's rule alone, before anything of a file is put back.
  *
- * @property Drawable? original The hidden mesh, or null when the chain has none.
- * @property List<Drawable> segments One segment per share.
+ * @property Drawable?      original        The hidden mesh, or null when the chain has none.
+ * @property List<Drawable> segments        One segment per share.
  * @property List<IntArray> segmentVertices Per segment: the skinned mesh's vertex of each of its vertices.
- * @property List<Glue> glues One glue per pair of segments that share vertices.
- * @property List<Int> frontToBack Each segment's place in [segments], in the order they stand in their part: the one
+ * @property List<Glue>     glues           One glue per pair of segments that share vertices.
+ * @property List<Int>      frontToBack     Each segment's place in [segments], in the order they stand in their part: the one
  *   drawn over the others first.
  */
 private class GeneratedChain(val original: Drawable?, val segments: List<Drawable>, val segmentVertices: List<IntArray>, val glues: List<Glue>, val frontToBack: List<Int>) {
@@ -175,13 +175,13 @@ private class GeneratedChain(val original: Drawable?, val segments: List<Drawabl
 /**
  * One skinned drawable's lowered objects, before they are put into the puppet's lists.
  *
- * @property Drawable drawable The skinned drawable.
- * @property StoredChain? storedChain The chain as its file holds it, or null for a skin no file holds.
- * @property GeneratedChain objects The lowered objects.
- * @property Part? part The part made or put back to hold the segments, its child list still to be set, or null when
+ * @property Drawable        drawable      The skinned drawable.
+ * @property StoredChain?    storedChain   The chain as its file holds it, or null for a skin no file holds.
+ * @property GeneratedChain  objects       The lowered objects.
+ * @property Part?           part          The part made or put back to hold the segments, its child list still to be set, or null when
  *   the segments stand in a part the puppet already has.
  * @property Set<DrawableId> sessionMasked The lowered drawables whose mask list still names skinned drawables.
- * @property Boolean drawsAsStored Whether the segments draw over each other in the order they did as lifted, so
+ * @property Boolean         drawsAsStored Whether the segments draw over each other in the order they did as lifted, so
  *   the file's own order of them stands; false for a skin no file holds.
  */
 private class PlannedChain(
@@ -215,7 +215,7 @@ private data class ListOwner(val partId: PartId?)
  * written back onto its file's own objects, which first give up any id the puppet has since given to something
  * else.  A drawable whose skin holds no vertex is left as a plain mesh.
  *
- * @param PuppetModel puppet The puppet.
+ * @param PuppetModel   puppet The puppet.
  * @param StoredChains? stored The file the puppet's skins were lifted from, or null when no file holds them.
  * @return LoweredSkins The puppet with no skins, and the record of each lowered one.
  */
@@ -224,7 +224,7 @@ fun lowerSkins(puppet: PuppetModel, stored: StoredChains? = null): LoweredSkins 
 /**
  * Lowers a puppet's skins onto a file's chains whose ids the puppet holds for nothing else.
  *
- * @param PuppetModel puppet The puppet.
+ * @param PuppetModel          puppet  The puppet.
  * @param RenamedStoredChains? renamed The file the puppet's skins were lifted from, its taken ids renamed, or null.
  * @return LoweredSkins The puppet with no skins, and the record of each lowered one.
  */
@@ -296,7 +296,7 @@ private fun lowerSkinsOnto(puppet: PuppetModel, renamed: RenamedStoredChains?): 
  * merged chain named after its part is keyed by a segment only its file holds, and a new segment under that id
  * would be taken for the drawable the art belongs to.
  *
- * @param PuppetModel puppet The puppet being lowered.
+ * @param PuppetModel   puppet The puppet being lowered.
  * @param StoredChains? stored The file its skins were lifted from, if any.
  */
 private class FreeIds(puppet: PuppetModel, stored: StoredChains?) {
@@ -350,7 +350,7 @@ private class FreeIds(puppet: PuppetModel, stored: StoredChains?) {
  * An id with its trailing number counted up to the next one nothing holds, the number's width kept: `ArtMesh111`
  * gives `ArtMesh112`, and `D_HAIR_BACK_00` gives `D_HAIR_BACK_01`.  An id with no number counts from 2.
  *
- * @param String base The id to count up from.
+ * @param String   base    The id to count up from.
  * @param Function isTaken Whether something already holds an id.
  * @return String The free id.
  */
@@ -375,8 +375,8 @@ internal fun nextNumberedId(base: String, isTaken: (String) -> Boolean): String 
 /**
  * The chain a skinned drawable was lifted from, as its file holds it.
  *
- * @param StoredChains stored The file.
- * @param DrawableId drawableId The skinned drawable.
+ * @param StoredChains stored     The file.
+ * @param DrawableId   drawableId The skinned drawable.
  * @return StoredChain? The chain, or null when the file holds none for the drawable, or no longer all of it.
  */
 private fun storedChainOf(stored: StoredChains, drawableId: DrawableId): StoredChain? {
@@ -401,9 +401,9 @@ private fun storedChainOf(stored: StoredChains, drawableId: DrawableId): StoredC
  * object, and the editor's rule otherwise.  One instance names the cut of the session's drawable and the cut of the
  * drawable as lifted, so the two can be set side by side.
  *
- * @property Drawable drawable The skinned drawable.
+ * @property Drawable     drawable    The skinned drawable.
  * @property StoredChain? storedChain The chain as its file holds it, or null.
- * @property FreeIds ids The ids still free.
+ * @property FreeIds      ids         The ids still free.
  */
 private class ChainNames(private val drawable: Drawable, private val storedChain: StoredChain?, private val ids: FreeIds) {
 	private val storedIndexByDeformer: Map<DeformerId?, Int> =
@@ -438,9 +438,9 @@ private class ChainNames(private val drawable: Drawable, private val storedChain
 	/**
 	 * A share's segment's name.
 	 *
-	 * @param Drawable written The skinned drawable the cut is of: the session's, or the one the lift made.
-	 * @param CutShare share The share.
-	 * @param Int shareIndex The share's place in its cut.
+	 * @param Drawable written    The skinned drawable the cut is of: the session's, or the one the lift made.
+	 * @param CutShare share      The share.
+	 * @param Int      shareIndex The share's place in its cut.
 	 * @return String The file's segment's name, or the written drawable's name with the place in brackets.
 	 */
 	fun segmentNameOf(written: Drawable, share: CutShare, shareIndex: Int): String {
@@ -472,10 +472,10 @@ private class ChainNames(private val drawable: Drawable, private val storedChain
 	/**
 	 * The id of the glue between two segments.
 	 *
-	 * @param DrawableId meshA The glue's mesh A.
-	 * @param DrawableId meshB Its mesh B.
-	 * @param Int indexA Mesh A's share's place in its cut.
-	 * @param Int indexB Mesh B's.
+	 * @param DrawableId meshA  The glue's mesh A.
+	 * @param DrawableId meshB  Its mesh B.
+	 * @param Int        indexA Mesh A's share's place in its cut.
+	 * @param Int        indexB Mesh B's.
 	 * @return String? The file's glue's id, or `Glue_<A's place>_<B's place>_` with the editor's counter (CMO3 §3
 	 *   Skinning Chains, "The glue").
 	 */
@@ -499,10 +499,10 @@ private class ChainNames(private val drawable: Drawable, private val storedChain
 	 * The order a glue lists its pairs in: the file's glue's order while it joins the same vertices, and ascending
 	 * otherwise.
 	 *
-	 * @param DrawableId meshA The glue's mesh A.
-	 * @param DrawableId meshB Its mesh B.
-	 * @param IntArray orderA The skinned mesh's vertex of each of mesh A's vertices.
-	 * @param List<Int> shared The skinned mesh's vertices the two segments share, ascending.
+	 * @param DrawableId meshA  The glue's mesh A.
+	 * @param DrawableId meshB  Its mesh B.
+	 * @param IntArray   orderA The skinned mesh's vertex of each of mesh A's vertices.
+	 * @param List<Int>  shared The skinned mesh's vertices the two segments share, ascending.
 	 * @return List<Int> The shared vertices in pair order.
 	 */
 	fun pairOrderOf(meshA: DrawableId, meshB: DrawableId, orderA: IntArray, shared: List<Int>): List<Int> {
@@ -542,9 +542,9 @@ private class ChainNames(private val drawable: Drawable, private val storedChain
 /**
  * Writes a cut out as meshes and glue by the lowering's rule alone.
  *
- * @param Drawable drawable The skinned drawable.
- * @param SkinCut cut Its cut.
- * @param ChainNames names What the chain's objects are called.
+ * @param Drawable   drawable The skinned drawable.
+ * @param SkinCut    cut      Its cut.
+ * @param ChainNames names    What the chain's objects are called.
  * @return GeneratedChain The hidden mesh, the segments, and the glue.
  */
 private fun generatedChain(drawable: Drawable, cut: SkinCut, names: ChainNames): GeneratedChain {
@@ -648,11 +648,11 @@ private fun generatedChain(drawable: Drawable, cut: SkinCut, names: ChainNames):
  * A chain's lowered objects put onto the objects its file holds: each file object takes only the fields in which
  * the cut of the session's drawable differs from the cut of the drawable as lifted.
  *
- * @param Drawable drawable The skinned drawable.
- * @param StoredChain storedChain The chain as its file holds it.
- * @param GeneratedChain expected The cut of the drawable as lifted, written by the rule.
- * @param GeneratedChain actual The cut of the session's drawable, written by the rule.
- * @param Part? part The part made or put back to hold the segments.
+ * @param Drawable       drawable    The skinned drawable.
+ * @param StoredChain    storedChain The chain as its file holds it.
+ * @param GeneratedChain expected    The cut of the drawable as lifted, written by the rule.
+ * @param GeneratedChain actual      The cut of the session's drawable, written by the rule.
+ * @param Part?          part        The part made or put back to hold the segments.
  * @return PlannedChain The chain, its file objects changed only where the session changed them.
  */
 private fun plannedOntoStored(drawable: Drawable, storedChain: StoredChain, expected: GeneratedChain, actual: GeneratedChain, part: Part?): PlannedChain {
@@ -712,7 +712,7 @@ private fun plannedOntoStored(drawable: Drawable, storedChain: StoredChain, expe
  * samples is always the second's, since a reload names the same art by another tile.
  *
  * @param Drawable before The drawable before the session's changes.
- * @param Drawable from The drawable with them.
+ * @param Drawable from   The drawable with them.
  * @return Drawable This drawable with the changes; this very drawable when there are none.
  */
 private fun Drawable.withChangesBetween(before: Drawable, from: Drawable): Drawable {
@@ -766,7 +766,7 @@ private fun Drawable.withChangesBetween(before: Drawable, from: Drawable): Drawa
  * This glue with the given fields taken from another: a file's glue with what a session changed.
  *
  * @param Set<GlueField> fields The fields to take.
- * @param Glue from The glue to take them from.
+ * @param Glue           from   The glue to take them from.
  * @return Glue The glue.
  */
 private fun Glue.taking(fields: Set<GlueField>, from: Glue): Glue =
@@ -785,8 +785,8 @@ private fun Glue.taking(fields: Set<GlueField>, from: Glue): Glue =
  * The puppet with every planned chain in place of its skinned drawable: in the drawable list, in the part tree, in
  * the glue list, in every mask list that named the drawable, and in the render tree.
  *
- * @param PuppetModel puppet The puppet being lowered.
- * @param StoredChains? stored The file its skins were lifted from, if any.
+ * @param PuppetModel        puppet  The puppet being lowered.
+ * @param StoredChains?      stored  The file its skins were lifted from, if any.
  * @param List<PlannedChain> planned The chains.
  * @return PuppetModel The puppet with no skins.
  */
@@ -828,7 +828,7 @@ private fun puppetWith(puppet: PuppetModel, stored: StoredChains?, planned: List
 	 * A mask list of something outside the chains, lowered: the file's own list where the session left the list as the
 	 * lift gave it and the chains it names are as the file has them, and the expanded list otherwise.
 	 *
-	 * @param List<DrawableId> masks The session's list.
+	 * @param List<DrawableId>  masks    The session's list.
 	 * @param List<DrawableId>? asLifted The list as the lift gave it, or null when the file does not hold the owner.
 	 * @param List<DrawableId>? asStored The file's list, or null likewise.
 	 * @return List<DrawableId> The lowered list.
@@ -918,10 +918,10 @@ private fun puppetWith(puppet: PuppetModel, stored: StoredChains?, planned: List
  * drawable was moved, is placed as the Skinning command places one: the hidden mesh where the drawable stands and
  * the part of segments directly after it.
  *
- * @param PlannedChain chain The chain.
- * @param StoredChains? stored The file the puppet's skins were lifted from, if any.
- * @param MutableMap<PartId?, List<OrgChild>> lists Every child list by its part, the root's under null; rewritten.
- * @param MutableMap<PartId, Part> madeParts Takes the part made or put back for the chain.
+ * @param PlannedChain                        chain     The chain.
+ * @param StoredChains?                       stored    The file the puppet's skins were lifted from, if any.
+ * @param MutableMap<PartId?, List<OrgChild>> lists     Every child list by its part, the root's under null; rewritten.
+ * @param MutableMap<PartId, Part>            madeParts Takes the part made or put back for the chain.
  */
 private fun placeInLists(chain: PlannedChain, stored: StoredChains?, lists: MutableMap<PartId?, List<OrgChild>>, madeParts: MutableMap<PartId, Part>) {
 	val entry = OrgChild.Drawable(chain.drawable.id)
@@ -963,7 +963,7 @@ private fun placeInLists(chain: PlannedChain, stored: StoredChains?, lists: Muta
 	/**
 	 * A list put in its file's order.
 	 *
-	 * @param PartId? partId The list's part.
+	 * @param PartId?        partId   The list's part.
 	 * @param List<OrgChild> children The list as the session orders it, the chain's entries in.
 	 * @return List<OrgChild> The list in the file's order.
 	 */
@@ -1027,7 +1027,7 @@ private fun listsOf(puppet: PuppetModel): Map<PartId?, List<OrgChild>> =
  * The child list an entry stands in.
  *
  * @param Map<PartId?, List<OrgChild>> lists Every child list by its part.
- * @param OrgChild entry The entry.
+ * @param OrgChild                     entry The entry.
  * @return ListOwner? The list's owner, or null when no list holds the entry.
  */
 private fun ownerIn(lists: Map<PartId?, List<OrgChild>>, entry: OrgChild): ListOwner? = lists.entries.firstOrNull { (_, children) -> entry in children }?.let { (partId, _) -> ListOwner(partId) }
@@ -1052,10 +1052,10 @@ private enum class ChainObject {
  * no chain, and the chain itself, as one thing, where its objects are placed.  Where the session moved any of
  * those, the file's order no longer says where a chain's objects go, and the session's order stands.
  *
- * @param List<TItem> session The list as the session orders it.
- * @param List<TItem> stored The list as the file orders it.
- * @param Function keyOf An item's key, the same for a session item and its file item.
- * @param Function chainObjectOf How a key stands as an object of the chain, or null for a key of no chain.
+ * @param List<TItem> session       The list as the session orders it.
+ * @param List<TItem> stored        The list as the file orders it.
+ * @param Function    keyOf         An item's key, the same for a session item and its file item.
+ * @param Function    chainObjectOf How a key stands as an object of the chain, or null for a key of no chain.
  * @return List<TItem> The session's items in the restored order.
  */
 private fun <TItem, TKey> restoredOrder(session: List<TItem>, stored: List<TItem>, keyOf: (TItem) -> TKey, chainObjectOf: (TKey) -> ChainObject?): List<TItem> {
@@ -1109,8 +1109,8 @@ private fun <TItem, TKey> restoredOrder(session: List<TItem>, stored: List<TItem
  * A glue list put in its file's order, a glue being told apart by its two meshes and its place among the glues
  * between them.
  *
- * @param List<Glue> session The glues as the lowering lists them.
- * @param List<Glue> stored The file's glues.
+ * @param List<Glue>      session          The glues as the lowering lists them.
+ * @param List<Glue>      stored           The file's glues.
  * @param Set<DrawableId> chainDrawableIds Every drawable of a chain, a glue between two of which is a chain's own.
  * @return List<Glue> The glues in the restored order.
  */
@@ -1158,7 +1158,7 @@ private fun storedGlueByLiftedGlue(stored: StoredChains): Map<Triple<DrawableId,
  * A glue outside the chains, lowered by rule: one that welds a skinned drawable is given to the segments instead,
  * each pair to the segment that carries most of its vertex, the first on a tie.
  *
- * @param Glue glue The glue.
+ * @param Glue               glue    The glue.
  * @param List<PlannedChain> planned The chains.
  * @return List<Glue> The glue as it is when it names no skinned drawable, else one glue per pair of meshes its
  *   pairs go to.
@@ -1174,9 +1174,9 @@ private fun loweredGlue(glue: Glue, planned: List<PlannedChain>): List<Glue> {
 	/**
 	 * Where one side of a pair goes.
 	 *
-	 * @param PlannedChain? chain The chain the side's mesh is, or null when the mesh is not skinned.
-	 * @param DrawableId meshId The side's mesh.
-	 * @param Int vertexIndex The side's vertex.
+	 * @param PlannedChain? chain       The chain the side's mesh is, or null when the mesh is not skinned.
+	 * @param DrawableId    meshId      The side's mesh.
+	 * @param Int           vertexIndex The side's vertex.
 	 * @return Pair<DrawableId, Int>? The mesh and vertex in the lowered puppet, or null when no segment holds the vertex.
 	 */
 	fun sideOf(chain: PlannedChain?, meshId: DrawableId, vertexIndex: Int): Pair<DrawableId, Int>? {
@@ -1207,9 +1207,9 @@ private fun loweredGlue(glue: Glue, planned: List<PlannedChain>): List<Glue> {
 /**
  * How much of a skinned mesh's vertex one of its lowered segments carries, read from the glue between the segments.
  *
- * @param PlannedChain chain The chain.
- * @param Int segmentIndex The segment.
- * @param Int vertexIndex The skinned mesh's vertex.
+ * @param PlannedChain chain        The chain.
+ * @param Int          segmentIndex The segment.
+ * @param Int          vertexIndex  The skinned mesh's vertex.
  * @return Float The weight; 1 for a vertex no glue welds.
  */
 private fun weightIn(chain: PlannedChain, segmentIndex: Int, vertexIndex: Int): Float {
@@ -1234,10 +1234,10 @@ private fun weightIn(chain: PlannedChain, segmentIndex: Int, vertexIndex: Int): 
  * The deformers to put back under a part the lift took out: each one the file keeps there that the session left
  * under the part the lift moved it to, when that part is in the lowered puppet again.
  *
- * @param PuppetModel puppet The puppet being lowered.
- * @param StoredChains? stored The file its skins were lifted from, if any.
+ * @param PuppetModel        puppet  The puppet being lowered.
+ * @param StoredChains?      stored  The file its skins were lifted from, if any.
  * @param List<PlannedChain> planned The chains.
- * @param List<Part> parts The lowered puppet's parts.
+ * @param List<Part>         parts   The lowered puppet's parts.
  * @return Map<DeformerId, Deformer> Each deformer to change, under the part its file has it in.
  */
 private fun refiledDeformers(puppet: PuppetModel, stored: StoredChains?, planned: List<PlannedChain>, parts: List<Part>): Map<DeformerId, Deformer> {
@@ -1271,11 +1271,11 @@ private fun refiledDeformers(puppet: PuppetModel, stored: StoredChains?, planned
  * own again while the session left it as lifted and every chain is as the file has it, and otherwise the session's
  * tree with each skinned drawable's node replaced by its segments' and its hidden mesh's.
  *
- * @param PuppetModel puppet The puppet being lowered.
- * @param StoredChains? stored The file its skins were lifted from, if any.
- * @param List<PlannedChain> planned The chains.
- * @param PuppetModel lowered The lowered puppet, its render tree still the session's.
- * @param Function expanded A mask list in the lowered puppet's terms.
+ * @param PuppetModel        puppet   The puppet being lowered.
+ * @param StoredChains?      stored   The file its skins were lifted from, if any.
+ * @param List<PlannedChain> planned  The chains.
+ * @param PuppetModel        lowered  The lowered puppet, its render tree still the session's.
+ * @param Function           expanded A mask list in the lowered puppet's terms.
  * @return RenderGroup The render tree.
  */
 private fun loweredRenderRoot(puppet: PuppetModel, stored: StoredChains?, planned: List<PlannedChain>, lowered: PuppetModel, expanded: (List<DrawableId>) -> List<DrawableId>): RenderGroup {

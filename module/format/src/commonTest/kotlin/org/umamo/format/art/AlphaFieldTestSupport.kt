@@ -6,9 +6,9 @@ import kotlin.random.Random
 /**
  * A raster whose alpha is 255 where a predicate says opaque and 0 elsewhere.
  *
- * @param Int                       width  The raster width.
- * @param Int                       height The raster height.
- * @param (Int, Int) -> Boolean     opaque Whether pixel (column, row) is opaque.
+ * @param Int                   width  The raster width.
+ * @param Int                   height The raster height.
+ * @param (Int, Int) -> Boolean opaque Whether pixel (column, row) is opaque.
  * @return LayerRaster The raster.
  */
 internal fun rasterOfMask(width: Int, height: Int, opaque: (Int, Int) -> Boolean): LayerRaster {

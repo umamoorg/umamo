@@ -134,12 +134,12 @@ class ObjectBoneTransformExportGateTest {
 	/**
 	 * Moves bone [boneId] as a whole and commits it as one Object-mode step, as a confirmed gesture does.
 	 *
-	 * @param EditorSession session The session.
-	 * @param DeformerId boneId The bone.
-	 * @param FloatArray affine The world affine that places its head.
-	 * @param Float turnDegrees How far it turns, counter-clockwise as the viewport shows it.
-	 * @param Float scaleFactor What its scale is multiplied by.
-	 * @param MeshOperatorKind kind The operator the move files as.
+	 * @param EditorSession    session     The session.
+	 * @param DeformerId       boneId      The bone.
+	 * @param FloatArray       affine      The world affine that places its head.
+	 * @param Float            turnDegrees How far it turns, counter-clockwise as the viewport shows it.
+	 * @param Float            scaleFactor What its scale is multiplied by.
+	 * @param MeshOperatorKind kind        The operator the move files as.
 	 */
 	private fun commit(
 		session: EditorSession,
@@ -159,11 +159,11 @@ class ObjectBoneTransformExportGateTest {
 	 * Asserts [reopened] draws each bone in [boneIds] and the art in [artIds] where [after] does: at rest, and with each
 	 * parameter at its minimum and its maximum.
 	 *
-	 * @param PuppetModel after The session's model.
-	 * @param PuppetModel reopened The reopened model.
-	 * @param List<DeformerId> boneIds The moved bones and the bones on them.
-	 * @param List<DrawableId> artIds The art under them.
-	 * @param String format What was reopened.
+	 * @param PuppetModel      after    The session's model.
+	 * @param PuppetModel      reopened The reopened model.
+	 * @param List<DeformerId> boneIds  The moved bones and the bones on them.
+	 * @param List<DrawableId> artIds   The art under them.
+	 * @param String           format   What was reopened.
 	 */
 	private fun assertSameRig(after: PuppetModel, reopened: PuppetModel, boneIds: List<DeformerId>, artIds: List<DrawableId>, format: String) {
 		val poses = listOf(emptyMap<ParameterId, Float>()) + after.parameters.flatMap { parameter -> listOf(mapOf(parameter.id to parameter.min), mapOf(parameter.id to parameter.max)) }
@@ -196,8 +196,8 @@ class ObjectBoneTransformExportGateTest {
 	 * One bone's stored base angle and first key before and after, for the run's log and the manual check.
 	 *
 	 * @param PuppetModel before The model before the moves.
-	 * @param PuppetModel after The model after them.
-	 * @param DeformerId boneId The bone.
+	 * @param PuppetModel after  The model after them.
+	 * @param DeformerId  boneId The bone.
 	 * @return String The line.
 	 */
 	private fun storedLine(before: PuppetModel, after: PuppetModel, boneId: DeformerId): String {
@@ -222,8 +222,8 @@ class ObjectBoneTransformExportGateTest {
 	/**
 	 * The bones under [boneId] through bones alone: the ones on it, and those on them.
 	 *
-	 * @param PuppetModel model The model.
-	 * @param DeformerId boneId The bone.
+	 * @param PuppetModel model  The model.
+	 * @param DeformerId  boneId The bone.
 	 * @return List<DeformerId> The bones, without [boneId] itself.
 	 */
 	private fun bonesOn(model: PuppetModel, boneId: DeformerId): List<DeformerId> {
@@ -240,8 +240,8 @@ class ObjectBoneTransformExportGateTest {
 	/**
 	 * The meshed drawables under [boneId] through bones alone: its own, and those of every bone on it.
 	 *
-	 * @param PuppetModel model The model.
-	 * @param DeformerId boneId The bone.
+	 * @param PuppetModel model  The model.
+	 * @param DeformerId  boneId The bone.
 	 * @return List<DrawableId> The drawables.
 	 */
 	private fun artUnderBones(model: PuppetModel, boneId: DeformerId): List<DrawableId> {
@@ -253,10 +253,10 @@ class ObjectBoneTransformExportGateTest {
 	/**
 	 * A world affine that turns by [degrees], counter-clockwise with z up, and scales by [factor] about a pivot.
 	 *
-	 * @param Float pivotX The pivot's world x.
-	 * @param Float pivotZ The pivot's world z.
+	 * @param Float pivotX  The pivot's world x.
+	 * @param Float pivotZ  The pivot's world z.
 	 * @param Float degrees The turn.
-	 * @param Float factor The scale.
+	 * @param Float factor  The scale.
 	 * @return FloatArray The affine.
 	 */
 	private fun turnAndGrowAbout(pivotX: Float, pivotZ: Float, degrees: Float, factor: Float): FloatArray {
@@ -270,7 +270,7 @@ class ObjectBoneTransformExportGateTest {
 	/**
 	 * [world] moved by [affine].
 	 *
-	 * @param FloatArray world Interleaved x, z points.
+	 * @param FloatArray world  Interleaved x, z points.
 	 * @param FloatArray affine The affine.
 	 * @return FloatArray The moved points.
 	 */
@@ -285,7 +285,7 @@ class ObjectBoneTransformExportGateTest {
 	/**
 	 * The drawables' world positions at rest.
 	 *
-	 * @param PuppetModel model The model.
+	 * @param PuppetModel      model       The model.
 	 * @param List<DrawableId> drawableIds The drawables.
 	 * @return List<FloatArray> Each one's world positions, in the order given.
 	 */
@@ -294,7 +294,7 @@ class ObjectBoneTransformExportGateTest {
 	/**
 	 * The largest per-component difference between two lists of position arrays.
 	 *
-	 * @param List<FloatArray> first One list.
+	 * @param List<FloatArray> first  One list.
 	 * @param List<FloatArray> second The other, in the same order.
 	 * @return Float The largest difference.
 	 */

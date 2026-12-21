@@ -35,9 +35,9 @@ internal fun KeybindingSearch.isActive(): Boolean =
 /**
  * One command row as the search sees it.
  *
- * @property String commandId The command's id.
- * @property String title The command's localized name.
- * @property List chordLabels The text each of the command's shortcut chips shows, or "Unbound" alone for a command
+ * @property String commandId   The command's id.
+ * @property String title       The command's localized name.
+ * @property List   chordLabels The text each of the command's shortcut chips shows, or "Unbound" alone for a command
  *   with none, so a search for what any of its chips says finds the row.
  */
 internal class KeybindingSearchRow(val commandId: String, val title: String, val chordLabels: List<String>)
@@ -46,10 +46,10 @@ internal class KeybindingSearchRow(val commandId: String, val title: String, val
  * Which rows of one category card a search leaves standing.  Text follows the section search rule (a category
  * title match shows the whole card); a recorded chord keeps only the command it runs, wherever it sits.
  *
- * @param String title The category's localized heading.
- * @param List rows The card's rows, in order.
- * @param KeybindingSearch search The current search.
- * @param String? firingCommandId The command a recorded chord runs (what dispatch resolves it to), or null when it
+ * @param String           title           The category's localized heading.
+ * @param List             rows            The card's rows, in order.
+ * @param KeybindingSearch search          The current search.
+ * @param String?          firingCommandId The command a recorded chord runs (what dispatch resolves it to), or null when it
  *   runs none; read only for a chord search.
  * @return SectionVisibility Whether the card shows and which rows to draw.
  */

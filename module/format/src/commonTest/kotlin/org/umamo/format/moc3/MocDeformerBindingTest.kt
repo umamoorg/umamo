@@ -37,9 +37,9 @@ class MocDeformerBindingTest {
 	/**
 	 * Reads a lowered section back as an [IntArray].
 	 *
-	 * @param Map     sections The lowered section map, keyed by table index.
-	 * @param Section section  The section to read.
-	 * @param MocVersion version The version whose table index applies.
+	 * @param Map        sections The lowered section map, keyed by table index.
+	 * @param Section    section  The section to read.
+	 * @param MocVersion version  The version whose table index applies.
 	 * @return IntArray The decoded values.
 	 */
 	private fun intsOf(sections: Map<Int, ByteArray>, section: Section, version: MocVersion): IntArray {

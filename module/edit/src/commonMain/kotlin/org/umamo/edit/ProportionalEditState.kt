@@ -51,9 +51,9 @@ enum class ProportionalFalloff {
  * the halo never leaps a gap to nearby-but-unconnected geometry).  Transient session state, never part
  * of [EditorSnapshot]; the last configuration is remembered across off/on toggles.
  *
- * @property ProportionalFalloff falloff The falloff curve.
- * @property Float radiusWorld The influence radius, in world units (canvas px).
- * @property Boolean connectedOnly True to measure influence along mesh edges (geodesic) instead of
+ * @property ProportionalFalloff falloff       The falloff curve.
+ * @property Float               radiusWorld   The influence radius, in world units (canvas px).
+ * @property Boolean             connectedOnly True to measure influence along mesh edges (geodesic) instead of
  *   straight-line distance.
  */
 data class ProportionalEditState(

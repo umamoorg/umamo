@@ -51,10 +51,10 @@ internal object PsdRaster {
 	 * Decodes [record]'s channels and assembles them into an RGBA8888 raster sized to the layer's
 	 * bounds (top row first, straight alpha).
 	 *
-	 * @param ByteArray bytes          The complete `.psd` file.
-	 * @param PsdHeaderInfo header      The file header (depth and color mode drive the decode).
-	 * @param ByteArray colorModeData   The Color Mode Data bytes (the indexed palette; empty otherwise).
-	 * @param PsdLayerRecord record      The layer to decode, carrying its channel-data offset.
+	 * @param ByteArray      bytes         The complete `.psd` file.
+	 * @param PsdHeaderInfo  header        The file header (depth and color mode drive the decode).
+	 * @param ByteArray      colorModeData The Color Mode Data bytes (the indexed palette; empty otherwise).
+	 * @param PsdLayerRecord record        The layer to decode, carrying its channel-data offset.
 	 * @return LayerRaster The cropped, straight-alpha RGBA pixels.
 	 */
 	fun decodeLayer(bytes: ByteArray, header: PsdHeaderInfo, colorModeData: ByteArray, record: PsdLayerRecord): LayerRaster {
@@ -152,12 +152,12 @@ internal object PsdRaster {
 	 * Decompresses every channel of [record] into an 8-bit-per-pixel plane: the displayable channels
 	 * keyed by id at the layer's size, and each enabled mask channel at its own mask rectangle's size.
 	 *
-	 * @param ByteArray bytes      The complete `.psd` file.
-	 * @param PsdLayerRecord record The layer whose channels to decode.
-	 * @param Int width            Layer width in pixels.
-	 * @param Int height           Layer height in pixels.
-	 * @param Int depth            Bits per sample (1, 8, or 16).
-	 * @param Int rowBytes         Bytes per decoded channel row for this width and depth.
+	 * @param ByteArray      bytes    The complete `.psd` file.
+	 * @param PsdLayerRecord record   The layer whose channels to decode.
+	 * @param Int            width    Layer width in pixels.
+	 * @param Int            height   Layer height in pixels.
+	 * @param Int            depth    Bits per sample (1, 8, or 16).
+	 * @param Int            rowBytes Bytes per decoded channel row for this width and depth.
 	 * @return DecodedPlanes The color planes and the enabled masks.
 	 */
 	private fun decodePlanes(bytes: ByteArray, record: PsdLayerRecord, width: Int, height: Int, depth: Int, rowBytes: Int): DecodedPlanes {
@@ -205,14 +205,14 @@ internal object PsdRaster {
 	/**
 	 * Decompresses one channel's sample bytes (size height*rowBytes), per its compression code.
 	 *
-	 * @param ByteArray bytes      The complete `.psd` file.
-	 * @param Int dataStart        Offset of the channel's sample data (just past the compression code).
-	 * @param Int blockEnd         One past the last byte of this channel's block.
-	 * @param Int compression      The PSD compression code (0=raw, 1=RLE, 2=ZIP, 3=ZIP+prediction).
-	 * @param Int width            Layer width in pixels.
-	 * @param Int height           Layer height in pixels.
-	 * @param Int depth            Bits per sample (1, 8, or 16).
-	 * @param Int rowBytes         Bytes per decoded row.
+	 * @param ByteArray bytes       The complete `.psd` file.
+	 * @param Int       dataStart   Offset of the channel's sample data (just past the compression code).
+	 * @param Int       blockEnd    One past the last byte of this channel's block.
+	 * @param Int       compression The PSD compression code (0=raw, 1=RLE, 2=ZIP, 3=ZIP+prediction).
+	 * @param Int       width       Layer width in pixels.
+	 * @param Int       height      Layer height in pixels.
+	 * @param Int       depth       Bits per sample (1, 8, or 16).
+	 * @param Int       rowBytes    Bytes per decoded row.
 	 * @return ByteArray The raw, row-major sample bytes for this channel.
 	 */
 	private fun decodeChannel(bytes: ByteArray, dataStart: Int, blockEnd: Int, compression: Int, width: Int, height: Int, depth: Int, rowBytes: Int): ByteArray {
@@ -258,10 +258,10 @@ internal object PsdRaster {
 	 * PSD: for layer channels, the byte counts (one u16 per row, top-to-bottom) directly precede the
 	 * PackBits-encoded rows of this single channel.  Each row decodes to exactly rowBytes.
 	 *
-	 * @param ByteArray bytes   The complete `.psd` file.
-	 * @param Int dataStart     Offset of the row-count table.
-	 * @param Int height        Number of rows.
-	 * @param Int rowBytes      Decoded bytes per row.
+	 * @param ByteArray bytes     The complete `.psd` file.
+	 * @param Int       dataStart Offset of the row-count table.
+	 * @param Int       height    Number of rows.
+	 * @param Int       rowBytes  Decoded bytes per row.
 	 * @return ByteArray The decoded, row-major sample bytes (height*rowBytes).
 	 */
 	private fun decodeRle(bytes: ByteArray, dataStart: Int, height: Int, rowBytes: Int): ByteArray {
@@ -290,12 +290,12 @@ internal object PsdRaster {
 	 * A control byte n: 0..127 copies the next n+1 bytes verbatim; -127..-1 repeats the next byte
 	 * 1-n times; -128 is a no-op.  All reads and writes are bounded so a corrupt run cannot overrun.
 	 *
-	 * @param ByteArray source       The buffer holding the compressed bytes.
-	 * @param Int sourceOffset       Offset of this row's compressed data.
-	 * @param Int sourceLength       Compressed byte count for this row.
-	 * @param ByteArray destination  The decoded-output buffer.
-	 * @param Int destinationOffset  Offset of this row in the output.
-	 * @param Int destinationLength  Decoded bytes expected for this row (rowBytes).
+	 * @param ByteArray source            The buffer holding the compressed bytes.
+	 * @param Int       sourceOffset      Offset of this row's compressed data.
+	 * @param Int       sourceLength      Compressed byte count for this row.
+	 * @param ByteArray destination       The decoded-output buffer.
+	 * @param Int       destinationOffset Offset of this row in the output.
+	 * @param Int       destinationLength Decoded bytes expected for this row (rowBytes).
 	 */
 	private fun unpackBits(source: ByteArray, sourceOffset: Int, sourceLength: Int, destination: ByteArray, destinationOffset: Int, destinationLength: Int) {
 		var sourceIndex = sourceOffset
@@ -339,10 +339,10 @@ internal object PsdRaster {
 	 * decodes them.  A short or malformed stream yields a partially filled (zero-padded) buffer rather
 	 * than throwing, mirroring [org.umamo.format.clip.ClipRaster].
 	 *
-	 * @param ByteArray bytes   The buffer holding the compressed stream.
-	 * @param Int offset        Offset of the zlib stream.
-	 * @param Int length        Compressed byte count.
-	 * @param Int expected      Decompressed byte count (height*rowBytes).
+	 * @param ByteArray bytes    The buffer holding the compressed stream.
+	 * @param Int       offset   Offset of the zlib stream.
+	 * @param Int       length   Compressed byte count.
+	 * @param Int       expected Decompressed byte count (height*rowBytes).
 	 * @return ByteArray The inflated bytes, sized [expected].
 	 */
 	private fun inflate(bytes: ByteArray, offset: Int, length: Int, expected: Int): ByteArray {
@@ -364,11 +364,11 @@ internal object PsdRaster {
 	 * differences along its row (per the TIFF 6.0 predictor, with one sample per pixel for planar
 	 * channels).  Only 8- and 16-bit samples occur with prediction in the supported color modes.
 	 *
-	 * @param ByteArray data    The inflated, differenced sample bytes (modified in place).
-	 * @param Int width         Samples per row.
-	 * @param Int height        Row count.
-	 * @param Int depth         Bits per sample (8 or 16).
-	 * @param Int rowBytes      Bytes per row.
+	 * @param ByteArray data     The inflated, differenced sample bytes (modified in place).
+	 * @param Int       width    Samples per row.
+	 * @param Int       height   Row count.
+	 * @param Int       depth    Bits per sample (8 or 16).
+	 * @param Int       rowBytes Bytes per row.
 	 */
 	private fun horizontalUnpredict(data: ByteArray, width: Int, height: Int, depth: Int, rowBytes: Int) {
 		when (depth) {
@@ -417,11 +417,11 @@ internal object PsdRaster {
 	 * (Bitmap mode) expand to an intensity where a set bit is black (PSD's bitmap convention) - the
 	 * Bitmap assembler reads this plane directly as gray.
 	 *
-	 * @param ByteArray samples The raw, row-major sample bytes.
-	 * @param Int width         Layer width in pixels.
-	 * @param Int height        Layer height in pixels.
-	 * @param Int depth         Bits per sample (1, 8, or 16).
-	 * @param Int rowBytes      Bytes per sample row (gives the 1-bit row stride).
+	 * @param ByteArray samples  The raw, row-major sample bytes.
+	 * @param Int       width    Layer width in pixels.
+	 * @param Int       height   Layer height in pixels.
+	 * @param Int       depth    Bits per sample (1, 8, or 16).
+	 * @param Int       rowBytes Bytes per sample row (gives the 1-bit row stride).
 	 * @return ByteArray A width*height plane of 8-bit values.
 	 */
 	private fun samplesToPlane(samples: ByteArray, width: Int, height: Int, depth: Int, rowBytes: Int): ByteArray {
@@ -471,9 +471,9 @@ internal object PsdRaster {
 	/**
 	 * Interleaves R/G/B planes (and the alpha plane, or opaque if absent) into RGBA8888.
 	 *
-	 * @param Map planes        The decoded channel planes by id.
-	 * @param ByteArray rgba    The destination RGBA buffer.
-	 * @param Int pixelCount    Number of pixels (width*height).
+	 * @param Map       planes     The decoded channel planes by id.
+	 * @param ByteArray rgba       The destination RGBA buffer.
+	 * @param Int       pixelCount Number of pixels (width*height).
 	 */
 	private fun assembleRgb(planes: Map<Int, ByteArray>, rgba: ByteArray, pixelCount: Int) {
 		val red = planes[CHANNEL_RED]
@@ -493,9 +493,9 @@ internal object PsdRaster {
 	/**
 	 * Expands a single gray plane to R=G=B, with the alpha plane (or opaque if absent).
 	 *
-	 * @param Map planes        The decoded channel planes by id.
-	 * @param ByteArray rgba    The destination RGBA buffer.
-	 * @param Int pixelCount    Number of pixels (width*height).
+	 * @param Map       planes     The decoded channel planes by id.
+	 * @param ByteArray rgba       The destination RGBA buffer.
+	 * @param Int       pixelCount Number of pixels (width*height).
 	 */
 	private fun assembleGrayscale(planes: Map<Int, ByteArray>, rgba: ByteArray, pixelCount: Int) {
 		val gray = planes[CHANNEL_RED] // PSD: grayscale's single channel has id 0
@@ -517,10 +517,10 @@ internal object PsdRaster {
 	 * PSD: the indexed palette is non-interleaved - all red bytes, then all green, then all blue -
 	 * with paletteSize = colorModeData.length / 3 entries (typically 256).
 	 *
-	 * @param Map planes              The decoded channel planes by id.
+	 * @param Map       planes        The decoded channel planes by id.
 	 * @param ByteArray colorModeData The palette bytes.
 	 * @param ByteArray rgba          The destination RGBA buffer.
-	 * @param Int pixelCount          Number of pixels (width*height).
+	 * @param Int       pixelCount    Number of pixels (width*height).
 	 */
 	private fun assembleIndexed(planes: Map<Int, ByteArray>, colorModeData: ByteArray, rgba: ByteArray, pixelCount: Int) {
 		val indices = planes[CHANNEL_RED] // PSD: the index channel has id 0
@@ -544,9 +544,9 @@ internal object PsdRaster {
 	/**
 	 * Writes a 1-bit Bitmap plane as opaque gray (the plane already encodes black/white intensity).
 	 *
-	 * @param Map planes        The decoded channel planes by id.
-	 * @param ByteArray rgba    The destination RGBA buffer.
-	 * @param Int pixelCount    Number of pixels (width*height).
+	 * @param Map       planes     The decoded channel planes by id.
+	 * @param ByteArray rgba       The destination RGBA buffer.
+	 * @param Int       pixelCount Number of pixels (width*height).
 	 */
 	private fun assembleBitmap(planes: Map<Int, ByteArray>, rgba: ByteArray, pixelCount: Int) {
 		val value = planes[CHANNEL_RED] // PSD: bitmap's single channel has id 0
@@ -584,7 +584,7 @@ internal object PsdRaster {
 	 * Reads a big-endian unsigned 16-bit integer.
 	 *
 	 * @param ByteArray bytes The buffer.
-	 * @param Int at          Offset of the most-significant byte.
+	 * @param Int       at    Offset of the most-significant byte.
 	 * @return Int The value in 0..65535.
 	 */
 	private fun readU16BE(bytes: ByteArray, at: Int): Int =

@@ -208,7 +208,7 @@ class Moc3WrittenIds internal constructor(
  *
  * @param List<String> modelIds Every id the rig gives this space, claimed if it fits.
  * @property ExportEntityCategory category   The entity category, for the notices it raises.
- * @property Moc3ExportNotices noticeSink Appended to when an id has to be shortened.
+ * @property Moc3ExportNotices    noticeSink Appended to when an id has to be shortened.
  */
 private class Moc3IdSpace(
 	private val category: ExportEntityCategory,

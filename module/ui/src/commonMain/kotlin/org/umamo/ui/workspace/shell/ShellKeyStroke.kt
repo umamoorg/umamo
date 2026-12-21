@@ -24,13 +24,13 @@ import org.umamo.ui.action.pressHoldsPrimary
  * ([pressHoldsPrimary] / [pressHoldsLiteralControl]), so the keymap fallthrough builds its chord straight
  * from these fields rather than decoding the event a second time.
  *
- * @property Key key The key that moved.
- * @property Boolean isDown True on key-down; the ladder's arms that test for a press read this.
+ * @property Key     key             The key that moved.
+ * @property Boolean isDown          True on key-down; the ladder's arms that test for a press read this.
  * @property Boolean primaryModifier True when the primary modifier is held: Command on macOS, Ctrl or
  *   Meta elsewhere.
- * @property Boolean shift True when Shift is held.
- * @property Boolean alt True when Alt / Option is held.
- * @property Boolean controlKey True when a literal Control is held on a host where it is not the primary
+ * @property Boolean shift           True when Shift is held.
+ * @property Boolean alt             True when Alt / Option is held.
+ * @property Boolean controlKey      True when a literal Control is held on a host where it is not the primary
  *   modifier (macOS).
  */
 internal data class ShellKeyStroke(

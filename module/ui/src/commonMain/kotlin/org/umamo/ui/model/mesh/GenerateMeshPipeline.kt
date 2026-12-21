@@ -135,11 +135,11 @@ internal enum class GenerateMeshSkipReason {
  * drawables it covers, the inputs of those that can be regenerated, why the rest cannot, and each
  * shared drawable's own region.  No pixels - see the file comment.
  *
- * @property List<DrawableId>                              drawableIds        Every drawable the run covers, in document order.
- * @property List<RegenerationInput.Ready>                 inputs             The inputs of the drawables that can be meshed, in document order.
- * @property Map<DrawableId, GenerateMeshSkipReason>       skipsBeforeMeshing Why the others cannot.
- * @property Map<DrawableId, TileMeshMask>                 coverageByDrawable The region a drawable on a shared tile meshes.
- * @property Map<DrawableId, PiecewiseLinearGuide>         guidesByDrawable   The guide that keeps a drawable's rig, for those whose rig gives one.
+ * @property List<DrawableId>                        drawableIds        Every drawable the run covers, in document order.
+ * @property List<RegenerationInput.Ready>           inputs             The inputs of the drawables that can be meshed, in document order.
+ * @property Map<DrawableId, GenerateMeshSkipReason> skipsBeforeMeshing Why the others cannot.
+ * @property Map<DrawableId, TileMeshMask>           coverageByDrawable The region a drawable on a shared tile meshes.
+ * @property Map<DrawableId, PiecewiseLinearGuide>   guidesByDrawable   The guide that keeps a drawable's rig, for those whose rig gives one.
  */
 internal class GenerateMeshPlan(
 	val drawableIds: List<DrawableId>,
@@ -187,7 +187,7 @@ internal sealed interface GenerateMeshOutcome {
 	 * @property Map<DrawableId, GenerateMeshSkipReason> skips             Why the others did not.
 	 * @property Set<AtlasTileId>                        packedTileIds     The tiles packed to a new spot.
 	 * @property Map<DrawableId, List<ArtMeshNotice>>    noticesByDrawable What the mesher adjusted for a generated drawable, for those it adjusted anything.
-	 * @property Map<DrawableId, MeshFit>                 fitsByDrawable    How a generated drawable was made to fit when the rows could not fit it, for those that needed it.
+	 * @property Map<DrawableId, MeshFit>                fitsByDrawable    How a generated drawable was made to fit when the rows could not fit it, for those that needed it.
 	 */
 	class Generated(
 		val model: PuppetModel,
@@ -227,7 +227,7 @@ internal sealed interface GenerateMeshOutcome {
  * The drawables a run covers: the targets plus every drawable sharing a tile with one of them, in
  * document order.
  *
- * @param PuppetModel          model   The model.
+ * @param PuppetModel            model   The model.
  * @param Collection<DrawableId> targets The drawables asked for.
  * @return List<DrawableId> The covered drawables.
  */
@@ -252,10 +252,10 @@ internal fun expandedMeshTargets(model: PuppetModel, targets: Collection<Drawabl
  * regeneration input, reads each meshed tile's art once to check it is there and the size the tile
  * records, records the region of every drawable on a shared tile, and builds each drawable's guide.
  *
- * @param PuppetModel          base    The model the run starts on.
+ * @param PuppetModel            base    The model the run starts on.
  * @param Collection<DrawableId> targets The drawables asked for.
- * @param Function             decode  Decodes a tile's art; safe off the UI thread.  The run's [RunTileDecoder], so the meshing does not decode again.
- * @param Boolean              guided  Whether the meshing follows each rig's guide; a quad follows none, so its plan skips the rest-pose evaluation.
+ * @param Function               decode  Decodes a tile's art; safe off the UI thread.  The run's [RunTileDecoder], so the meshing does not decode again.
+ * @param Boolean                guided  Whether the meshing follows each rig's guide; a quad follows none, so its plan skips the rest-pose evaluation.
  * @return GenerateMeshPlan The plan.
  */
 internal fun planMeshGeneration(base: PuppetModel, targets: Collection<DrawableId>, decode: (AtlasTileId) -> DecodedImage?, guided: Boolean = true): GenerateMeshPlan {
@@ -481,11 +481,11 @@ private class MeshingResult(val drawableId: DrawableId, val edit: MeshTopologyEd
  * Meshes one drawable's art by the recipe and carries its rig onto the result.  A guard tripping inside
  * the mesher or the transfer skips this drawable alone; the others in the run still land.
  *
- * @param PuppetModel                       base         The model the run starts on.
- * @param GenerateMeshPlan                  plan         The plan.
- * @param Map<AtlasTileId, DecodedImage?>   rasterByTile The decoded art of the plan's tiles.
- * @param RegenerationInput.Ready           input        The drawable's input.
- * @param MeshRecipe                        recipe       What meshes the art.
+ * @param PuppetModel                     base         The model the run starts on.
+ * @param GenerateMeshPlan                plan         The plan.
+ * @param Map<AtlasTileId, DecodedImage?> rasterByTile The decoded art of the plan's tiles.
+ * @param RegenerationInput.Ready         input        The drawable's input.
+ * @param MeshRecipe                      recipe       What meshes the art.
  * @return MeshingResult The edit or the skip.
  */
 private fun meshOne(
@@ -593,14 +593,14 @@ private class CoveredAlphaChannel(private val tile: AlphaChannel, private val co
  * pinned tile that cannot keeps its old meshes, and the rest are packed again around the art that holds
  * still.
  *
- * @param PuppetModel                             base               The model the run started on.
- * @param PuppetModel                             edited             The base with every new mesh applied.
- * @param Map<DrawableId, MeshTopologyEdit>       edits              The new meshes.
- * @param Map<DrawableId, List<ArtMeshNotice>>    noticesByDrawable  What the mesher adjusted per new mesh.
- * @param Map<DrawableId, MeshFit>                 fitsByDrawable     How a new mesh was made to fit, per mesh that needed it.
- * @param MutableMap<DrawableId, GenerateMeshSkipReason> skips       The skips so far; pinned drawables are added.
- * @param Function                                decode             Decodes any tile's art, each once.
- * @param Boolean                                 premultipliedAlpha The document's texture-convention flag.
+ * @param PuppetModel                                    base               The model the run started on.
+ * @param PuppetModel                                    edited             The base with every new mesh applied.
+ * @param Map<DrawableId, MeshTopologyEdit>              edits              The new meshes.
+ * @param Map<DrawableId, List<ArtMeshNotice>>           noticesByDrawable  What the mesher adjusted per new mesh.
+ * @param Map<DrawableId, MeshFit>                       fitsByDrawable     How a new mesh was made to fit, per mesh that needed it.
+ * @param MutableMap<DrawableId, GenerateMeshSkipReason> skips              The skips so far; pinned drawables are added.
+ * @param Function                                       decode             Decodes any tile's art, each once.
+ * @param Boolean                                        premultipliedAlpha The document's texture-convention flag.
  * @return GenerateMeshOutcome The outcome.
  */
 private fun withAtlasRoom(

@@ -54,12 +54,12 @@ class Glue(
 	 * [id] to a default indistinguishable from a source that carried none.  Hand-written because a
 	 * `data class` would add an equality contract that compares [pairs] and the channel grids by reference.
 	 *
-	 * @param DrawableId     meshA         The first welded mesh.
-	 * @param DrawableId     meshB         The second welded mesh.
-	 * @param List<GluePair> pairs         The welded vertex pairs.
-	 * @param ChannelGrids   channelGrids  The keyed channel tracks.
-	 * @param Float          intensity     The static weld strength.
-	 * @param String?        id            The source's authored identifier.
+	 * @param DrawableId     meshA        The first welded mesh.
+	 * @param DrawableId     meshB        The second welded mesh.
+	 * @param List<GluePair> pairs        The welded vertex pairs.
+	 * @param ChannelGrids   channelGrids The keyed channel tracks.
+	 * @param Float          intensity    The static weld strength.
+	 * @param String?        id           The source's authored identifier.
 	 * @return Glue The rewritten glue.
 	 */
 	fun copy(

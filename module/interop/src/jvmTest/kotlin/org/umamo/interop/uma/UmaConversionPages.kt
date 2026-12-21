@@ -13,8 +13,8 @@ import org.umamo.runtime.model.PuppetModel
  * bytes.  The app falls back to the page the tiles compose before a transparent one; there is no derived
  * page set here, so a model page nothing shows is written transparent.
  *
- * @param PuppetModel puppet  The reopened model.
- * @param List        pageBytes The stored render pages.
+ * @param PuppetModel puppet                 The reopened model.
+ * @param List        pageBytes              The stored render pages.
  * @param Map         renderPageByDrawableId Each drawable's render page.
  * @return ModelOrderPages The pages and the page map.
  */

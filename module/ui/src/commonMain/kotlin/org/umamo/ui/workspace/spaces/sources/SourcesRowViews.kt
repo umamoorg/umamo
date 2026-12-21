@@ -65,17 +65,17 @@ private const val DELETE_ART_COMMAND = "sources.deleteArt"
  * coordinates, and the effect that clears its drag bounds - and reads none of it: the body reads the hover,
  * so resting on a row runs the body alone.
  *
- * @param SourcesRow    row            The row.
- * @param Boolean       expanded       Whether the row's children are shown.
- * @param Boolean       selected       Whether the row's drawable is in the session selection.
- * @param SourcesLabels labels         The space's localized chrome.
- * @param SourcesViewState viewState   The area's view state, which the row folds through.
- * @param Function      onSelect       Selects the given targets.
- * @param Function      onRelink       Rebinds tiles to one layer (null unbinds), retiring the tiles the accepted proposal named.
- * @param RowDragController dragController The space's drag state.
- * @param Function      onDrop         Applies the drop on release.
- * @param Boolean       hoverPreviewsEnabled Whether the space can preview art at all, so a row reports its hover.
- * @param RowHoverPreviewState hoverPreview The space's hover preview state the row reports into.
+ * @param SourcesRow           row                  The row.
+ * @param Boolean              expanded             Whether the row's children are shown.
+ * @param Boolean              selected             Whether the row's drawable is in the session selection.
+ * @param SourcesLabels        labels               The space's localized chrome.
+ * @param SourcesViewState     viewState            The area's view state, which the row folds through.
+ * @param Function             onSelect             Selects the given targets.
+ * @param Function             onRelink             Rebinds tiles to one layer (null unbinds), retiring the tiles the accepted proposal named.
+ * @param RowDragController    dragController       The space's drag state.
+ * @param Function             onDrop               Applies the drop on release.
+ * @param Boolean              hoverPreviewsEnabled Whether the space can preview art at all, so a row reports its hover.
+ * @param RowHoverPreviewState hoverPreview         The space's hover preview state the row reports into.
  */
 @Composable
 internal fun SourcesRowView(
@@ -146,21 +146,21 @@ internal fun SourcesRowView(
  * The row itself, laid out inside whatever wraps it: the one place the row's hover and its part in a
  * drag are read, so either runs this body and nothing above it.
  *
- * @param SourcesRow    row            The row.
- * @param Boolean       expanded       Whether the row's children are shown.
- * @param Boolean       selected       Whether the row's drawable is in the session selection.
- * @param Function      hovered        Whether the pointer is over the row, read here and not by the frame.
- * @param MutableInteractionSource interaction The row's hover source.
- * @param RowCoordinatesHolder     boundsHolder The row's coordinates holder.
- * @param SourcesLabels labels         The space's localized chrome.
- * @param CommandRegistry commands     The registry the row's chips dispatch through.
- * @param Function      onToggle       Folds the row: opens it when closed and closes it when open, and nothing during a search.
- * @param Function      onSelect       Selects the given targets.
- * @param Function      onRelink       Rebinds tiles to one layer (null unbinds), retiring the tiles the accepted proposal named.
- * @param RowDragController dragController The space's drag state.
- * @param Function      onDrop         Applies the drop on release.
- * @param Boolean       hoverPreviewsEnabled Whether the space can preview art at all, so a row reports its hover.
- * @param RowHoverPreviewState hoverPreview The space's hover preview state the row reports into.
+ * @param SourcesRow               row                  The row.
+ * @param Boolean                  expanded             Whether the row's children are shown.
+ * @param Boolean                  selected             Whether the row's drawable is in the session selection.
+ * @param Function                 hovered              Whether the pointer is over the row, read here and not by the frame.
+ * @param MutableInteractionSource interaction          The row's hover source.
+ * @param RowCoordinatesHolder     boundsHolder         The row's coordinates holder.
+ * @param SourcesLabels            labels               The space's localized chrome.
+ * @param CommandRegistry          commands             The registry the row's chips dispatch through.
+ * @param Function                 onToggle             Folds the row: opens it when closed and closes it when open, and nothing during a search.
+ * @param Function                 onSelect             Selects the given targets.
+ * @param Function                 onRelink             Rebinds tiles to one layer (null unbinds), retiring the tiles the accepted proposal named.
+ * @param RowDragController        dragController       The space's drag state.
+ * @param Function                 onDrop               Applies the drop on release.
+ * @param Boolean                  hoverPreviewsEnabled Whether the space can preview art at all, so a row reports its hover.
+ * @param RowHoverPreviewState     hoverPreview         The space's hover preview state the row reports into.
  */
 @Composable
 private fun SourcesRowBody(

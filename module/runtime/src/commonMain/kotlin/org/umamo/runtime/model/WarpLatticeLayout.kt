@@ -13,7 +13,7 @@ package org.umamo.runtime.model
  * triangles exist only for code that needs triangle connectivity (a connected-only proportional halo, face
  * picking), and split each cell along the same diagonal as the evaluator's triangle-split mode.
  *
- * @property Int rows The cell count along v.
+ * @property Int rows    The cell count along v.
  * @property Int columns The cell count along u.
  */
 class WarpLatticeLayout(val rows: Int, val columns: Int) {
@@ -182,7 +182,7 @@ class WarpLatticeLayout(val rows: Int, val columns: Int) {
 	/**
 	 * The index of the control point at ([row], [column]).
 	 *
-	 * @param Int row The point's row, 0 to [rows].
+	 * @param Int row    The point's row, 0 to [rows].
 	 * @param Int column The point's column, 0 to [columns].
 	 * @return Int The point's index into an interleaved control-point array (x at twice it, y right after).
 	 */
@@ -192,7 +192,7 @@ class WarpLatticeLayout(val rows: Int, val columns: Int) {
 	 * The ordinal in [edgeEndpoints] of the grid line between points [first] and [second], in either order, or null
 	 * when they are not neighbors along a row or a column.
 	 *
-	 * @param Int first One endpoint's point index.
+	 * @param Int first  One endpoint's point index.
 	 * @param Int second The other's.
 	 * @return Int? The grid line's ordinal, or null.
 	 */

@@ -37,9 +37,9 @@ internal fun selectToolKind(ownedSelectTool: ActiveSelectTool?): Int =
  * bind them to the element domain.  An overlay holds one per area, so every callback reads the session and
  * [geometries] when it runs.
  *
- * @param EditorSession session The session owning the mesh selection, the armed tool, and the gesture flag.
- * @param Function geometries The shown meshes' gizmo geometry (the stamp and box domain), read per call.
- * @param Function previewStroke Publishes the live stroke after every stamp and null when it ends (each
+ * @param EditorSession session       The session owning the mesh selection, the armed tool, and the gesture flag.
+ * @param Function      geometries    The shown meshes' gizmo geometry (the stamp and box domain), read per call.
+ * @param Function      previewStroke Publishes the live stroke after every stamp and null when it ends (each
  *   surface hands it to the renderer's mesh overlay, which draws it); defaults to nothing.
  * @return MarqueeSelectController<MeshSelection> The marquee.
  */
@@ -74,11 +74,11 @@ internal fun meshMarquee(
  * empty-click clear.  The surfaces differ only in the geometry, the cursor, and the owner bodies they pass; whole
  * drawables, warps, and bones are picked by [ObjectPickController] instead.
  *
- * @param EditorSession session The session owning the mesh selection, the armed tool, and the gesture flag.
- * @param MarqueeSelectController<MeshSelection> marquee The box machinery the flow rubber-bands through.
- * @param Function geometries The shown meshes' gizmo geometry (the hit-test domain), read per press.
- * @param Function placeCursor Places the space's cursor at a Shift+RightClick, given the unprojected point.
- * @param Function bodyUnder The owner whose body a press lands on when it hits none of its elements, with the
+ * @param EditorSession                          session     The session owning the mesh selection, the armed tool, and the gesture flag.
+ * @param MarqueeSelectController<MeshSelection> marquee     The box machinery the flow rubber-bands through.
+ * @param Function                               geometries  The shown meshes' gizmo geometry (the hit-test domain), read per press.
+ * @param Function                               placeCursor Places the space's cursor at a Shift+RightClick, given the unprojected point.
+ * @param Function                               bodyUnder   The owner whose body a press lands on when it hits none of its elements, with the
  *   elements that press takes, or null where no owner has a body to press: a bone's kite, which takes its head and
  *   its tail.  A surface whose owners are picked by their elements alone passes none.
  */
@@ -103,11 +103,11 @@ internal class MeshPickController(
 	 * Handles one pointer event while no transform or circle tool owns the area: the box select, armed or
 	 * not, and the element pick.
 	 *
-	 * @param PointerEvent event The full pointer event (buttons and modifiers).
+	 * @param PointerEvent       event  The full pointer event (buttons and modifiers).
 	 * @param PointerInputChange change The event's first change (position and consumption).
-	 * @param Boolean armed True while Box select is armed in this area.
-	 * @param ViewportCamera camera The area camera.
-	 * @param IntSize size The area size in pixels.
+	 * @param Boolean            armed  True while Box select is armed in this area.
+	 * @param ViewportCamera     camera The area camera.
+	 * @param IntSize            size   The area size in pixels.
 	 */
 	fun handleEvent(event: PointerEvent, change: PointerInputChange, armed: Boolean, camera: ViewportCamera, size: IntSize) {
 		boxFlow.handleEvent(event, change, armed, camera, size)
@@ -125,10 +125,10 @@ internal class MeshPickController(
 	 * Selects the element under an un-armed press, per the select mode, or else the owner whose body the press
 	 * lands on ([bodyUnder]), by the elements that takes.
 	 *
-	 * @param PointerEvent event The press (its modifiers pick toggle or replace).
+	 * @param PointerEvent       event  The press (its modifiers pick toggle or replace).
 	 * @param PointerInputChange change The press's change (its position).
-	 * @param ViewportCamera camera The area camera.
-	 * @param IntSize size The area size in pixels.
+	 * @param ViewportCamera     camera The area camera.
+	 * @param IntSize            size   The area size in pixels.
 	 * @return Boolean True when an element or a body was under the press (then no box starts).
 	 */
 	private fun selectUnderPress(event: PointerEvent, change: PointerInputChange, camera: ViewportCamera, size: IntSize): Boolean {
@@ -164,7 +164,7 @@ internal class MeshPickController(
 /**
  * An owner whose body a press landed on, with the elements that press takes.
  *
- * @property ElementOwner owner The owner.
+ * @property ElementOwner      owner    The owner.
  * @property List<MeshElement> elements The elements the press takes, in the order that ends on the active one.
  */
 internal class OwnerBodyHit(val owner: ElementOwner, val elements: List<MeshElement>)
@@ -175,13 +175,13 @@ internal class OwnerBodyHit(val owner: ElementOwner, val elements: List<MeshElem
  * the UV editor share the flood because UV islands are topology islands: UVs share the vertex index
  * space.
  *
- * @param EditorSession session The session owning the selection.
- * @param List<GizmoMeshGeometry> geometries The shown meshes' gizmo geometry.
- * @param Boolean fromSelection True to flood from every selected element (Ctrl+L); false to flood
+ * @param EditorSession           session       The session owning the selection.
+ * @param List<GizmoMeshGeometry> geometries    The shown meshes' gizmo geometry.
+ * @param Boolean                 fromSelection True to flood from every selected element (Ctrl+L); false to flood
  *   from the element under the pointer (L).
- * @param Offset pointer The pointer in area-local pixels.
- * @param ViewportCamera camera The area camera.
- * @param IntSize size The area size in pixels.
+ * @param Offset                  pointer       The pointer in area-local pixels.
+ * @param ViewportCamera          camera        The area camera.
+ * @param IntSize                 size          The area size in pixels.
  */
 internal fun handleSelectLinkedRequest(
 	session: EditorSession,

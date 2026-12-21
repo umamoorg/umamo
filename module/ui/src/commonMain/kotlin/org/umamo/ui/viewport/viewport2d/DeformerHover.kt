@@ -19,9 +19,9 @@ import org.umamo.ui.viewport.PuppetViewportService
  * switch never strands a highlight.  It publishes only on a change, so a pointer moving along one deformer renders
  * nothing new.
  *
- * @param String areaId The area.
- * @param PuppetViewportService service The render service (the hover).
- * @param Function deformerUnder The deformer a pointer at an area-local point takes, or null for none.
+ * @param String                areaId        The area.
+ * @param PuppetViewportService service       The render service (the hover).
+ * @param Function              deformerUnder The deformer a pointer at an area-local point takes, or null for none.
  */
 internal class DeformerHover(
 	private val areaId: String,
@@ -36,7 +36,7 @@ internal class DeformerHover(
 	 * a click, a drag, or a pan rather than a look; any other event resolves the deformer under the pointer anew, a
 	 * wheel zoom and a release included, since each can change what is under a pointer that has not moved.
 	 *
-	 * @param PointerEvent event The pointer event.
+	 * @param PointerEvent       event  The pointer event.
 	 * @param PointerInputChange change Its first change, the pointer's.
 	 */
 	fun track(event: PointerEvent, change: PointerInputChange) {

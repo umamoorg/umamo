@@ -37,9 +37,9 @@ import org.umamo.runtime.model.isIdentityAffine
  * through the parent's rest lattice.  An affine that changes nothing hands back the warp itself, so a gesture that
  * ends where it began rewrites no form.
  *
- * @param PuppetModel model The model.
- * @param DeformerId warpId The warp.
- * @param FloatArray worldAffine The 2x3 row-major world affine `[a, b, c, d, e, f]`, x right and z up.
+ * @param PuppetModel model       The model.
+ * @param DeformerId  warpId      The warp.
+ * @param FloatArray  worldAffine The 2x3 row-major world affine `[a, b, c, d, e, f]`, x right and z up.
  * @return Deformer.Warp? The moved warp, or null when the model holds no such warp or the rest pose does not draw it.
  */
 internal fun landedWarp(model: PuppetModel, warpId: DeformerId, worldAffine: FloatArray): Deformer.Warp? {
@@ -86,7 +86,7 @@ internal fun PuppetModel.withDeformersReplaced(landedById: Map<DeformerId, Defor
  * with its depth - what the renderer's lattice override stands in for.  Read off the moved warp itself, so the preview
  * is exactly what the confirm commits, a default lying between two keys included.
  *
- * @param PuppetModel model The model the warp moves in.
+ * @param PuppetModel   model  The model the warp moves in.
  * @param Deformer.Warp landed The moved warp.
  * @return WarpLatticeForm? The lattice, or null when the rest pose does not draw it.
  */
@@ -97,9 +97,9 @@ internal fun warpPreviewOf(model: PuppetModel, landed: Deformer.Warp): WarpLatti
  * [points] in a parent's space, moved by [worldAffine] in world space and brought back through [mapping]: how a
  * whole warp's lattice points and a whole bone's pivot origins move.
  *
- * @param FloatArray points Interleaved x, y points in the parent's space.
- * @param ParentSpaceMapping mapping Between the parent's space and world space at rest.
- * @param FloatArray worldAffine The world affine.
+ * @param FloatArray         points      Interleaved x, y points in the parent's space.
+ * @param ParentSpaceMapping mapping     Between the parent's space and world space at rest.
+ * @param FloatArray         worldAffine The world affine.
  * @return FloatArray The moved points in the parent's space (a new array).
  */
 internal fun movedThroughParent(points: FloatArray, mapping: ParentSpaceMapping, worldAffine: FloatArray): FloatArray {
@@ -113,10 +113,10 @@ internal fun movedThroughParent(points: FloatArray, mapping: ParentSpaceMapping,
  * read.  It is the active item's centroid whether or not that item moves on its own: one inside a selected warp
  * follows the warp and is still the pivot.
  *
- * @param PuppetModel model The model.
- * @param Pose pose The pose a drawable is captured at.
- * @param ElementEditStage stage Where a lattice is captured, and whose forms a drawable is captured under.
- * @param SelectionTarget? active The object selection's active item.
+ * @param PuppetModel              model    The model.
+ * @param Pose                     pose     The pose a drawable is captured at.
+ * @param ElementEditStage         stage    Where a lattice is captured, and whose forms a drawable is captured under.
+ * @param SelectionTarget?         active   The object selection's active item.
  * @param List<OwnerWorldGeometry> captured The drawables and lattices the caller captured, which saves capturing one
  *   again.
  * @return Pair<Float, Float>? The centroid, x and z, or null when nothing is active or the active item has no mesh or
@@ -147,11 +147,11 @@ internal fun activeObjectCentroid(
  * affine ([withWarpsTransformed]), and each bone moved whole by its move ([withBonesTransformed]), their art following.
  * What a confirmed G / R / S and a selection snap land through.
  *
- * @param List<DrawableId> drawableIds The drawables the move named.
+ * @param List<DrawableId>                   drawableIds    The drawables the move named.
  * @param Map<DrawableId, MeshRestPositions> restByDrawable Their new rest shapes.
- * @param Map<DeformerId, FloatArray> warpAffines Each moved warp's world affine.
- * @param Map<DeformerId, BoneMove> boneMoves Each moved bone's move, with the bone captured at the default pose.
- * @param MeshOperatorKind kind The operator the move ran as.
+ * @param Map<DeformerId, FloatArray>        warpAffines    Each moved warp's world affine.
+ * @param Map<DeformerId, BoneMove>          boneMoves      Each moved bone's move, with the bone captured at the default pose.
+ * @param MeshOperatorKind                   kind           The operator the move ran as.
  */
 internal fun EditorSession.commitObjectMove(
 	drawableIds: List<DrawableId>,

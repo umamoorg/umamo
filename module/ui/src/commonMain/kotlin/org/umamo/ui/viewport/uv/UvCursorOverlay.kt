@@ -27,12 +27,12 @@ import org.umamo.ui.viewport.gizmo.worldToScreen
  * cursor, the same point on the art wherever it is seen.  The area's overlays control hides only the
  * marker; the pivot and snap commands keep reading the cursor.
  *
- * @param EditorSession session The session whose UV cursor this overlay draws.
- * @param UvEditFrame frame The shown surface's texel size plus its conversion from stored coordinates.
- * @param ViewportCamera? camera The displayed frame's camera; null skips drawing.
- * @param Int widthPx The area width in px.
- * @param Int heightPx The area height in px.
- * @param Modifier modifier The layout modifier (the host passes a stack fill).
+ * @param EditorSession   session  The session whose UV cursor this overlay draws.
+ * @param UvEditFrame     frame    The shown surface's texel size plus its conversion from stored coordinates.
+ * @param ViewportCamera? camera   The displayed frame's camera; null skips drawing.
+ * @param Int             widthPx  The area width in px.
+ * @param Int             heightPx The area height in px.
+ * @param Modifier        modifier The layout modifier (the host passes a stack fill).
  */
 @Composable
 internal fun UvCursorOverlay(
@@ -68,10 +68,10 @@ internal fun UvCursorOverlay(
  * through the surface's frame into the ATLAS coordinates the cursor is stored in.  Both UV gizmo overlays
  * place it this way, over a page and over a source layer alike.
  *
- * @param EditorSession session The session owning the UV cursor.
- * @param UvEditFrame frame The shown surface's frame.
- * @param Float displayX The display x in texels.
- * @param Float displayY The display y in texels.
+ * @param EditorSession session  The session owning the UV cursor.
+ * @param UvEditFrame   frame    The shown surface's frame.
+ * @param Float         displayX The display x in texels.
+ * @param Float         displayY The display y in texels.
  */
 internal fun placeUvCursor(session: EditorSession, frame: UvEditFrame, displayX: Float, displayY: Float) {
 	val (cursorU, cursorV) = frame.storedUvAt(displayX, displayY)
@@ -83,7 +83,7 @@ internal fun placeUvCursor(session: EditorSession, frame: UvEditFrame, displayX:
  * transform about.
  *
  * @param EditorSession session The session owning the UV cursor.
- * @param UvEditFrame frame The shown surface's frame.
+ * @param UvEditFrame   frame   The shown surface's frame.
  * @return Pair<Float, Float>? The cursor's display (x, y), or null when it is unplaced.
  */
 internal fun uvCursorDisplay(session: EditorSession, frame: UvEditFrame): Pair<Float, Float>? =

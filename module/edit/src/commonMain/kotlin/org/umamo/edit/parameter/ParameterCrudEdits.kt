@@ -45,7 +45,7 @@ import org.umamo.runtime.model.withDerivedRenderRoot
  * // CMO3: CParameterSource id idstr - editor-minted sequential parameter identifiers.
  *
  * @param Set<ParameterId> claimed Ids no parameter holds now that are still spoken for, which the mint passes over.
- * @param String base The id the first parameter of its kind takes.
+ * @param String           base    The id the first parameter of its kind takes.
  * @return ParameterId A parameter id present neither in this model nor in [claimed].
  */
 fun PuppetModel.freshParameterId(claimed: Set<ParameterId> = emptySet(), base: String = "Param"): ParameterId {
@@ -71,11 +71,11 @@ fun PuppetModel.freshParameterId(claimed: Set<ParameterId> = emptySet(), base: S
  * parameter made for something else in the model goes.  The default -1..1 range is a neutral starting point that
  * renders as a slider.  Refuses (returns this same instance) a colliding id.
  *
- * @param ParameterId newId The minted id of the new parameter.
- * @param String name The initial display name.
- * @param ParameterKind kind The parameter kind (NORMAL key-form or BLEND_SHAPE); defaults to NORMAL.
- * @param Float reach How far the range runs to either side of 0.
- * @param Boolean atEnd Whether the leaf goes to the end of the root list rather than its top.
+ * @param ParameterId   newId The minted id of the new parameter.
+ * @param String        name  The initial display name.
+ * @param ParameterKind kind  The parameter kind (NORMAL key-form or BLEND_SHAPE); defaults to NORMAL.
+ * @param Float         reach How far the range runs to either side of 0.
+ * @param Boolean       atEnd Whether the leaf goes to the end of the root list rather than its top.
  * @return PuppetModel The model with the parameter added, or this if the id already exists.
  */
 fun PuppetModel.withParameterCreated(
@@ -103,8 +103,8 @@ fun PuppetModel.withParameterCreated(
  * never changes - only the display name.  A blank name is a no-op (returns this same instance), so an empty
  * commit keeps the old label; an unchanged name likewise returns this.
  *
- * @param ParameterId id The parameter to rename.
- * @param String newName The new display name (trimmed; blank is ignored).
+ * @param ParameterId id      The parameter to rename.
+ * @param String      newName The new display name (trimmed; blank is ignored).
  * @return PuppetModel The model with the parameter renamed, or this if unchanged or blank.
  */
 fun PuppetModel.withParameterRenamed(id: ParameterId, newName: String): PuppetModel {
@@ -146,8 +146,8 @@ fun PuppetModel.withParameterDeleted(id: ParameterId): PuppetModel = parameterDe
  * This skin with a parameter's axis collapsed out of every influence's offset grid, each grid keeping its slice
  * at [keepValue], as a drawable's geometry grid does.
  *
- * @param ParameterId id The parameter whose axis goes.
- * @param Float keepValue The key value whose slice is kept.
+ * @param ParameterId id        The parameter whose axis goes.
+ * @param Float       keepValue The key value whose slice is kept.
  * @return SkinBinding The collapsed skin, or this instance when no influence keys on the parameter.
  */
 private fun SkinBinding.withOffsetAxisCollapsed(id: ParameterId, keepValue: Float): SkinBinding {
@@ -421,7 +421,7 @@ private fun CollapsedChannels.withFractionalDrawOrderKept(): CollapsedChannels {
  * This node list with every [ParameterNode.Param] leaf for [id] spliced out, recursing into groups.
  *
  * @param List<ParameterNode> nodes The node list to filter.
- * @param ParameterId id The parameter whose leaves to remove.
+ * @param ParameterId         id    The parameter whose leaves to remove.
  * @return List<ParameterNode> The list without those leaves.
  */
 private fun removeParameterLeaf(nodes: List<ParameterNode>, id: ParameterId): List<ParameterNode> =
@@ -436,7 +436,7 @@ private fun removeParameterLeaf(nodes: List<ParameterNode>, id: ParameterId): Li
  * Creates a new animatable parameter (a freshly minted id, default -1..1 range) named [name] of [kind]
  * and returns its id, so the caller can immediately open inline rename on it.  One undo step.
  *
- * @param String name The initial display name.
+ * @param String        name The initial display name.
  * @param ParameterKind kind The parameter kind (NORMAL key-form or BLEND_SHAPE); defaults to NORMAL.
  * @return ParameterId The id of the created parameter.
  */
@@ -453,8 +453,8 @@ fun EditorSession.createParameter(name: String, kind: ParameterKind = ParameterK
  * Renames parameter [id]'s display name to [newName] (trimmed) as one undo step.  A blank or unchanged
  * name records nothing.
  *
- * @param ParameterId id The parameter to rename.
- * @param String newName The new display name.
+ * @param ParameterId id      The parameter to rename.
+ * @param String      newName The new display name.
  */
 fun EditorSession.renameParameter(id: ParameterId, newName: String) {
 	mutate(ParameterChange.Rename(id, newName.trim())) { model -> model.withParameterRenamed(id, newName) }

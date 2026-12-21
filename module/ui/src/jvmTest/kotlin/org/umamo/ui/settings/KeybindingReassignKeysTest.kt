@@ -101,9 +101,9 @@ class KeybindingReassignKeysTest {
 	 * keymap is the live one over the settings, so an edit shows on the page as it does in the app; the bound command
 	 * starts with Ctrl+S, the other with nothing.
 	 *
-	 * @param ComposeUiTest   test     The running UI test.
+	 * @param ComposeUiTest     test     The running UI test.
 	 * @param ShellOverlayState overlays The shell's overlay state.
-	 * @param MutableList     strokes  Receives each key stroke the root sees, for the failure message.
+	 * @param MutableList       strokes  Receives each key stroke the root sees, for the failure message.
 	 * @return Settings The settings the editor writes its rebinds into.
 	 */
 	private fun mount(test: ComposeUiTest, overlays: ShellOverlayState, strokes: MutableList<String>): Settings {
@@ -304,7 +304,7 @@ class KeybindingReassignKeysTest {
 	 * Presses one key, with no modifier.
 	 *
 	 * @param ComposeUiTest test The running UI test.
-	 * @param Key key The key.
+	 * @param Key           key  The key.
 	 */
 	private fun press(test: ComposeUiTest, key: Key) {
 		test.onNodeWithTag("root").performKeyInput {

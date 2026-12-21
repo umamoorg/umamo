@@ -55,14 +55,14 @@ public data class UmaPuppet(
 /**
  * UMA §4.3: one parameter axis.
  *
- * @property String             id      The format-level identifier, verbatim.
- * @property String             name    The display name.
- * @property Float              min     The lower limit.
- * @property Float              max     The upper limit.
- * @property Float              default The resting value.
- * @property UmaParameterKind?  kind    Absent for a normal parameter.
- * @property Boolean?           repeat  Absent when the axis clamps.
- * @property String?            note    The rigger's note, verbatim; absent when empty.
+ * @property String            id      The format-level identifier, verbatim.
+ * @property String            name    The display name.
+ * @property Float             min     The lower limit.
+ * @property Float             max     The upper limit.
+ * @property Float             default The resting value.
+ * @property UmaParameterKind? kind    Absent for a normal parameter.
+ * @property Boolean?          repeat  Absent when the axis clamps.
+ * @property String?           note    The rigger's note, verbatim; absent when empty.
  */
 @Serializable
 public data class UmaParameter(
@@ -123,17 +123,17 @@ public data class UmaOrgRef(
 /**
  * UMA §4.4: one part of the organizational tree.
  *
- * @property String             id           The part id.
- * @property String             name         The display name.
- * @property List<UmaOrgRef>?   children     The ordered children, absent when none.
- * @property Boolean?           isVisible    Absent when visible.
- * @property Boolean?           isSketch     Absent when not a guide-image part.
- * @property Boolean?           isSelectable Absent when selectable.
- * @property UmaGroupMode?      groupMode    Absent for pass-through.
- * @property Int?               drawOrder    Absent at the neutral 500.
- * @property UmaPartComposite?  composite    Absent when every composite setting is at its default.
- * @property Map?               channels     UMA §4.12: the keyed channels, absent when none.
- * @property List?              blendShapes  UMA §4.13: the blend-shape bindings, absent when none.
+ * @property String            id           The part id.
+ * @property String            name         The display name.
+ * @property List<UmaOrgRef>?  children     The ordered children, absent when none.
+ * @property Boolean?          isVisible    Absent when visible.
+ * @property Boolean?          isSketch     Absent when not a guide-image part.
+ * @property Boolean?          isSelectable Absent when selectable.
+ * @property UmaGroupMode?     groupMode    Absent for pass-through.
+ * @property Int?              drawOrder    Absent at the neutral 500.
+ * @property UmaPartComposite? composite    Absent when every composite setting is at its default.
+ * @property Map?              channels     UMA §4.12: the keyed channels, absent when none.
+ * @property List?             blendShapes  UMA §4.13: the blend-shape bindings, absent when none.
  */
 @Serializable
 public data class UmaPart(

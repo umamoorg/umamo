@@ -56,12 +56,12 @@ internal class OpenPuppet(
  * outlives documents asks for the current one at each call and then works from that single answer, so no
  * operation ever mixes one document's parts with another's.
  *
- * @property Document?          document       The open document, or null.
- * @property EditorSession?     session        The open document's editing session (non-null for a puppet document).
- * @property DocumentFile?      file           Where the document saves, or null with no document.
- * @property SessionAtlasPages? atlasPages     The session's resolved atlas pages, or null with no puppet document.
- * @property AreaViewStates     areaViewStates Every area's view state for this document.
- * @property DocumentViewportSlot viewport     The document's render service while one is live.
+ * @property Document?            document       The open document, or null.
+ * @property EditorSession?       session        The open document's editing session (non-null for a puppet document).
+ * @property DocumentFile?        file           Where the document saves, or null with no document.
+ * @property SessionAtlasPages?   atlasPages     The session's resolved atlas pages, or null with no puppet document.
+ * @property AreaViewStates       areaViewStates Every area's view state for this document.
+ * @property DocumentViewportSlot viewport       The document's render service while one is live.
  */
 internal class OpenDocumentContext(
 	val document: Document?,

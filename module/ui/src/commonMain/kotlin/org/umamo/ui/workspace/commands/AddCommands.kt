@@ -16,9 +16,9 @@ import org.umamo.ui.transform.createWarpAdjustable
  * The Add family, Object mode's way to make a deformer over the selection: Add opens its pie, Add Bone makes a bone
  * that carries the selection from where it rests, and Add Warp Deformer wraps the selection in a new warp.
  *
- * @param EditorSession? editorSession The open document's session, or null (every command then no-ops).
- * @param CommandRouting routing The hovered-area resolver, read at dispatch.
- * @param SessionAvailability availability The shared document-scoped availability tiers.
+ * @param EditorSession?      editorSession The open document's session, or null (every command then no-ops).
+ * @param CommandRouting      routing       The hovered-area resolver, read at dispatch.
+ * @param SessionAvailability availability  The shared document-scoped availability tiers.
  * @return List<Command> The commands to register.
  */
 internal fun addCommands(

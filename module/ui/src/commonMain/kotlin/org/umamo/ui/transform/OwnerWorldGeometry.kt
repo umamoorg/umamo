@@ -48,8 +48,8 @@ internal sealed interface OwnerWorldGeometry {
  * with the mapping between them.  The arrays are the bake's own copies, so a gesture transforms them without freezing
  * them first.
  *
- * @property DeformerId deformerId The warp.
- * @property WarpLattice lattice Its lattice at the stage's pose.
+ * @property DeformerId  deformerId The warp.
+ * @property WarpLattice lattice    Its lattice at the stage's pose.
  */
 internal class LatticeWorldGeometry(
 	val deformerId: DeformerId,
@@ -73,9 +73,9 @@ internal class LatticeWorldGeometry(
 /**
  * Captures warp [deformerId]'s lattice at [stage]: at rest, or at the pose with the pending lattices in place.
  *
- * @param PuppetModel model The model.
- * @param DeformerId deformerId The warp.
- * @param ElementEditStage stage Where to capture it.
+ * @param PuppetModel      model      The model.
+ * @param DeformerId       deformerId The warp.
+ * @param ElementEditStage stage      Where to capture it.
  * @return LatticeWorldGeometry? The capture, or null when the model holds no such warp or the stage's pose does not
  *   draw it.
  */
@@ -89,9 +89,9 @@ internal fun captureLatticeWorld(
  * Captures the lattices of warps [deformerIds] at [stage] in one bake of their deformer chains ([WarpLatticeResolver]),
  * in the given order; a warp the model does not hold, or the stage's pose does not draw, is left out.
  *
- * @param PuppetModel model The model.
+ * @param PuppetModel            model       The model.
  * @param Collection<DeformerId> deformerIds The warps.
- * @param ElementEditStage stage Where to capture them.
+ * @param ElementEditStage       stage       Where to capture them.
  * @return List<LatticeWorldGeometry> The captures.
  */
 internal fun captureLatticeWorlds(
@@ -113,7 +113,7 @@ internal fun captureLatticeWorlds(
  * The array is the capture's own, so a gesture transforms it without freezing it first.
  *
  * @property DeformerId boneId The bone.
- * @property BonePose pose The bone at the stage's pose.
+ * @property BonePose   pose   The bone at the stage's pose.
  */
 internal class BoneWorldGeometry(
 	val boneId: DeformerId,
@@ -136,9 +136,9 @@ internal class BoneWorldGeometry(
  * Captures bones [boneIds] at [stage] in one bake of their deformer chains ([captureBonePoses]), in the given order; a
  * bone the model does not hold, or the stage's pose does not draw, is left out.
  *
- * @param PuppetModel model The model.
+ * @param PuppetModel            model   The model.
  * @param Collection<DeformerId> boneIds The bones.
- * @param ElementEditStage stage Where to capture them.
+ * @param ElementEditStage       stage   Where to capture them.
  * @return List<BoneWorldGeometry> The captures.
  */
 internal fun captureBoneWorlds(

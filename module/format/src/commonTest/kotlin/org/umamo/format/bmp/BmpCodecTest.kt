@@ -20,8 +20,8 @@ class BmpCodecTest {
 	/**
 	 * Builds an uncompressed 24-bit BI_RGB BMP (bottom-up, 4-byte-padded rows) from top-first RGB.
 	 *
-	 * @param Int width            Image width.
-	 * @param Int height           Image height.
+	 * @param Int       width       Image width.
+	 * @param Int       height      Image height.
 	 * @param ByteArray rgbTopFirst Row-major R,G,B samples, top row first (width * height * 3).
 	 * @return ByteArray The complete `.bmp` file.
 	 */

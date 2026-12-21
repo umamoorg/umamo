@@ -54,11 +54,11 @@ import org.umamo.runtime.model.storedToArtAffineForTile
  * A planned reload: the delta, the new tiles' pixels, the reconcile it followed, its notes, and what
  * the matcher proposed but did not apply.
  *
- * @property ArtworkReload   reload       The model delta.
- * @property Map             rasterByTile Each new tile's pixels, by its new id.
- * @property ReconcileReport report       The classification the plan followed (review items included).
- * @property List            notices      What the reload could not carry as drawn, in document order.
- * @property Map             leftovers    Each lost binding's best candidate that fell under the bar, by
+ * @property ArtworkReload   reload        The model delta.
+ * @property Map             rasterByTile  Each new tile's pixels, by its new id.
+ * @property ReconcileReport report        The classification the plan followed (review items included).
+ * @property List            notices       What the reload could not carry as drawn, in document order.
+ * @property Map             leftovers     Each lost binding's best candidate that fell under the bar, by
  *   its lost key - scored before anything was minted, so a candidate the plan then minted a fresh
  *   drawable for is still named; what the caller publishes for the review chips.
  * @property List            pendingBirths The added drawables the Automatic birth mode wants meshed,
@@ -110,22 +110,22 @@ object ArtworkReloadPlanner {
 	 * Null when the file is not one the model lists or when nothing at all changed - not even the
 	 * inventory - so a reload with nothing to do pushes no step.
 	 *
-	 * @param PuppetModel            model       The model the plan applies to.
-	 * @param ArtSourceId            sourceId    The listed file being re-read.
-	 * @param SourceArt              art         The file as just read.
-	 * @param SourceArtImportOptions options     The threshold and margin every re-born quad and added layer use.
-	 * @param Function               oldRasterOf The document's pixels for a tile, or null when it has none.
-	 * @param String?                contentHash The whole-file content hash of the bytes [art] was read from,
+	 * @param PuppetModel            model          The model the plan applies to.
+	 * @param ArtSourceId            sourceId       The listed file being re-read.
+	 * @param SourceArt              art            The file as just read.
+	 * @param SourceArtImportOptions options        The threshold and margin every re-born quad and added layer use.
+	 * @param Function               oldRasterOf    The document's pixels for a tile, or null when it has none.
+	 * @param String?                contentHash    The whole-file content hash of the bytes [art] was read from,
 	 *   recorded on the refreshed source; null keeps the record's.
-	 * @param ArtSourceDescriptor?   replacement The file the record is repointed to (Replace Artwork), every
+	 * @param ArtSourceDescriptor?   replacement    The file the record is repointed to (Replace Artwork), every
 	 *   binding the new art cannot resolve reading as SourceReplaced; null re-reads the record's own file.
-	 * @param List<ArtSourceLayer>  inventory   The inventory of [art], for a caller that already computed it
+	 * @param List<ArtSourceLayer>   inventory      The inventory of [art], for a caller that already computed it
 	 *   (it hashes every layer's pixels, so one read file should pay for it once); computed here by default.
-	 * @param Long?                  lastModified The file's modification time when [art] was read, recorded on
+	 * @param Long?                  lastModified   The file's modification time when [art] was read, recorded on
 	 *   the refreshed source; null keeps the record's.  A replacement records its own descriptor's instead.
 	 * @param Float                  matchThreshold The confidence, 0..1 inclusive, at or above which a lost
 	 *   binding takes its best candidate in this plan.
-	 * @param LayerMatcher           matcher     The matcher that ranks a lost binding's candidates.
+	 * @param LayerMatcher           matcher        The matcher that ranks a lost binding's candidates.
 	 * @return ReloadPlan? The plan, or null when there is nothing to commit.
 	 */
 	fun plan(
@@ -299,16 +299,16 @@ object ArtworkReloadPlanner {
 	 * work ([retirableTiles]), so accepting after a reload merges rather than doubles.  Null when the file
 	 * is unknown or no pair could be applied.
 	 *
-	 * @param PuppetModel            model       The model the plan applies to.
-	 * @param ArtSourceId            sourceId    The file whose layers the tiles move to.
-	 * @param SourceArt              art         The file as just read.
-	 * @param List                   accepted    Each tile and the key of the layer it takes.
-	 * @param SourceArtImportOptions options     The threshold and margin a re-born quad uses.
-	 * @param Function               oldRasterOf The document's pixels for a tile, or null when it has none.
-	 * @param String?                contentHash The whole-file hash of the bytes [art] came from; null keeps the record's.
-	 * @param List<ArtSourceLayer>  inventory   The inventory of [art], for a caller that already computed it; computed here by default.
+	 * @param PuppetModel            model        The model the plan applies to.
+	 * @param ArtSourceId            sourceId     The file whose layers the tiles move to.
+	 * @param SourceArt              art          The file as just read.
+	 * @param List                   accepted     Each tile and the key of the layer it takes.
+	 * @param SourceArtImportOptions options      The threshold and margin a re-born quad uses.
+	 * @param Function               oldRasterOf  The document's pixels for a tile, or null when it has none.
+	 * @param String?                contentHash  The whole-file hash of the bytes [art] came from; null keeps the record's.
+	 * @param List<ArtSourceLayer>   inventory    The inventory of [art], for a caller that already computed it; computed here by default.
 	 * @param Long?                  lastModified The file's modification time when [art] was read; null keeps the record's.
-	 * @param Set<AtlasTileId>       retire      The tiles the caller's proposal named as going with the move.
+	 * @param Set<AtlasTileId>       retire       The tiles the caller's proposal named as going with the move.
 	 * @return ReloadPlan? The plan, or null when nothing could be rebound.
 	 */
 	fun planMatches(
@@ -394,7 +394,7 @@ object ArtworkReloadPlanner {
 	 * @param SourceArt              art         The file [ref] names, as just read.
 	 * @param SourceArtImportOptions options     The threshold and margin a re-born quad uses.
 	 * @param Function               oldRasterOf The document's pixels for a tile, or null when it has none.
-	 * @param List<ArtSourceLayer>  inventory   The inventory of [art], for a caller that already computed it; computed here by default.
+	 * @param List<ArtSourceLayer>   inventory   The inventory of [art], for a caller that already computed it; computed here by default.
 	 * @return ReloadPlan? The plan, or null when there is nothing to pull.
 	 */
 	fun planRelink(

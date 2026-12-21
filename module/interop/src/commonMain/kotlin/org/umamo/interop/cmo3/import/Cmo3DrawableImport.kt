@@ -33,9 +33,9 @@ import org.umamo.runtime.model.storedToArtAffineForTile
 /**
  * Builds the runtime drawables, back to front.
  *
- * @param Cmo3ImportContext context The import's shared reads.
- * @param List<Parameter> parameters The imported parameters, for the default pose the keyform base is taken at.
- * @param Cmo3AtlasIngest atlasIngest The layered-art web, for each drawable's tile.
+ * @param Cmo3ImportContext context       The import's shared reads.
+ * @param List<Parameter>   parameters    The imported parameters, for the default pose the keyform base is taken at.
+ * @param Cmo3AtlasIngest   atlasIngest   The layered-art web, for each drawable's tile.
  * @param Cmo3TextureFrames textureFrames Which image each drawable is shown from and which frame its stored coordinates are in.
  * @return List<Drawable> The drawables; a source with no id keeps an empty one.
  */

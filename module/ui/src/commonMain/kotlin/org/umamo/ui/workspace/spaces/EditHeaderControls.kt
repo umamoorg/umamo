@@ -79,7 +79,7 @@ private const val PROPORTIONAL_SIZE_DECIMALS = 2
  * proportional editing): wherever those are what the session selects, so they leave the header while bones are posed
  * whole and while bones are edited, each of which is two points no halo reaches.
  *
- * @param EditorMode mode The editor mode.
+ * @param EditorMode    mode          The editor mode.
  * @param MeshSelection meshSelection The session's element selection.
  * @return Boolean True where a mesh's or a lattice's elements are what is selected.
  */
@@ -180,7 +180,7 @@ internal fun SnapDropdown(kind: SnapMenuKind) {
 /**
  * A snap command's menu entry: its label and glyph, running [onSelect] when picked.
  *
- * @param Command snap The snap command.
+ * @param Command  snap     The snap command.
  * @param Function onSelect Dispatches the command.
  * @return MenuItem.Action The entry.
  */
@@ -194,9 +194,9 @@ private fun snapMenuItem(snap: Command, onSelect: () -> Unit): MenuItem.Action =
  * surfaces keep different radii: the 2D viewport's is the session's world radius, a UV editor's is the
  * shown texture's own radius in texels.
  *
- * @property Float value The radius the field shows.
- * @property Function onValueChange Takes an edited radius.
- * @property ClosedFloatingPointRange<Float> range The radii the field accepts.
+ * @property Float                           value         The radius the field shows.
+ * @property Function                        onValueChange Takes an edited radius.
+ * @property ClosedFloatingPointRange<Float> range         The radii the field accepts.
  */
 @Immutable
 internal class ProportionalSizeField(
@@ -230,8 +230,8 @@ internal fun sessionProportionalSizeField(): ProportionalSizeField? {
  * The panel reads the session's proportional settings and stays live while the tool is off, so a change made
  * then waits for the next toggle (Blender's rule - a setting never switches the tool on).
  *
- * @param ProportionalSizeField? size The surface's Proportional Size row, or null to leave the row out.
- * @param Function shownIn Whether a mode and element selection show the control: wherever elements are what is
+ * @param ProportionalSizeField? size    The surface's Proportional Size row, or null to leave the row out.
+ * @param Function               shownIn Whether a mode and element selection show the control: wherever elements are what is
  *   selected by default ([showsElementControls]); a surface that edits in fewer modes passes its own.
  */
 @Composable
@@ -340,9 +340,9 @@ private fun ProportionalSizeRow(size: ProportionalSizeField) {
  * command is the one in effect, and dispatches it when picked.  A segment is its glyph, so a member with none drawn
  * has no segment.
  *
- * @param CommandFamily family The family the segments stand for.
+ * @param CommandFamily   family   The family the segments stand for.
  * @param CommandRegistry commands The registry the family is listed from and its segments dispatch through.
- * @param Boolean labeled Whether a segment shows its member's label beside the glyph, as an option list does.
+ * @param Boolean         labeled  Whether a segment shows its member's label beside the glyph, as an option list does.
  * @return List<ButtonGroupItem> The segments.
  */
 @Composable

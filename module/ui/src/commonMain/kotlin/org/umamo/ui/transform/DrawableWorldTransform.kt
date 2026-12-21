@@ -69,10 +69,10 @@ internal class ItemWorldTransform(val bounds: MeshBounds, val editable: Boolean)
  * ([ShownPlacement.posesUnder]), which poses it as a parameter would.  The one gate every row write and its preview
  * read.
  *
- * @param PuppetModel model The document model.
- * @param ShownPlacement shown Where the rig is shown.
- * @param EditorMode mode The editor mode.
- * @param DeformerId? parentId The deformer the item sits under, or null for an item under none.
+ * @param PuppetModel    model    The document model.
+ * @param ShownPlacement shown    Where the rig is shown.
+ * @param EditorMode     mode     The editor mode.
+ * @param DeformerId?    parentId The deformer the item sits under, or null for an item under none.
  * @return Boolean True when the rows may write.
  */
 internal fun writesWholeObjects(model: PuppetModel, shown: ShownPlacement, mode: EditorMode, parentId: DeformerId?): Boolean = writesWholeObjects(model, shown, mode, listOfNotNull(parentId))
@@ -81,9 +81,9 @@ internal fun writesWholeObjects(model: PuppetModel, shown: ShownPlacement, mode:
  * [writesWholeObjects] for an item that sits under several deformers at once: a skinned drawable, which its parent
  * and every deformer its vertices are weighted to carry, so a pose held over any of them poses it.
  *
- * @param PuppetModel model The document model.
- * @param ShownPlacement shown Where the rig is shown.
- * @param EditorMode mode The editor mode.
+ * @param PuppetModel      model    The document model.
+ * @param ShownPlacement   shown    Where the rig is shown.
+ * @param EditorMode       mode     The editor mode.
  * @param List<DeformerId> carriers The deformers the item sits under.
  * @return Boolean True when the rows may write.
  */
@@ -94,11 +94,11 @@ internal fun writesWholeObjects(model: PuppetModel, shown: ShownPlacement, mode:
  * Resolves the world bounds of drawable [id] where the viewport shows it - what the Transform rows show - and
  * whether the rows may write them.
  *
- * @param PuppetModel model The document model.
+ * @param PuppetModel    model The document model.
  * @param ShownPlacement shown Where the rig is shown: its pose, or the rest pose in Edit mode, with the forms shown
  *   in place of deformers' keys.
- * @param DrawableId id The drawable to measure.
- * @param EditorMode mode The editor mode.
+ * @param DrawableId     id    The drawable to measure.
+ * @param EditorMode     mode  The editor mode.
  * @return ItemWorldTransform? The bounds and their editability, or null when the drawable has no mesh.
  */
 internal fun drawableWorldTransform(model: PuppetModel, shown: ShownPlacement, id: DrawableId, mode: EditorMode): ItemWorldTransform? {
@@ -141,7 +141,7 @@ internal fun drawableWorldTransform(model: PuppetModel, shown: ShownPlacement, i
  * One planned world transform: the frozen geometry it was planned against and the rest arrays it lands.
  *
  * @property DrawableWorldGeometry geometry The drawable's world geometry at the shown pose, as captured.
- * @property MeshRestPositions rest The rest arrays that put the drawable where the transform says.
+ * @property MeshRestPositions     rest     The rest arrays that put the drawable where the transform says.
  */
 internal class WorldTransformPlan(val geometry: DrawableWorldGeometry, val rest: MeshRestPositions)
 
@@ -149,11 +149,11 @@ internal class WorldTransformPlan(val geometry: DrawableWorldGeometry, val rest:
  * Plans [transformWorld] on drawable [id]'s world geometry where [shown] has it: the rest arrays that would put
  * the drawable where the transform says, without writing anything.
  *
- * @param PuppetModel model The document model to plan against.
- * @param ShownPlacement shown Where the rig is shown, which the drawable is measured at.
- * @param EditorMode mode The editor mode.
- * @param DrawableId id The drawable to transform.
- * @param Function transformWorld Reshapes the world positions; returning the same instance means no-op.
+ * @param PuppetModel    model          The document model to plan against.
+ * @param ShownPlacement shown          Where the rig is shown, which the drawable is measured at.
+ * @param EditorMode     mode           The editor mode.
+ * @param DrawableId     id             The drawable to transform.
+ * @param Function       transformWorld Reshapes the world positions; returning the same instance means no-op.
  * @return WorldTransformPlan? The plan, or null when the edit is refused or a no-op.
  */
 private fun planWorldTransform(
@@ -186,9 +186,9 @@ private fun planWorldTransform(
  * Applies [transformWorld] to drawable [id]'s world geometry at the shown pose and commits the result as
  * one undo step.  A refused or no-op plan (see [planWorldTransform]) records nothing.
  *
- * @param DrawableId id The drawable to transform.
- * @param MeshChange change The history descriptor for the edit.
- * @param Function transformWorld Reshapes the world positions; returning the same instance means no-op.
+ * @param DrawableId id             The drawable to transform.
+ * @param MeshChange change         The history descriptor for the edit.
+ * @param Function   transformWorld Reshapes the world positions; returning the same instance means no-op.
  * @return DrawableWorldGeometry? The frozen geometry the commit was planned against - what an operation
  *   strip registration reruns through - or null when the plan was refused.  A caller registering on it
  *   still checks that the session's model changed: the fold can land every array where it was.
@@ -209,8 +209,8 @@ private fun EditorSession.commitWorldTransform(
  * it - a field scrub's preview frame, so what the viewport shows mid-drag is exactly what the release
  * commits.
  *
- * @param DrawableId id The drawable to transform.
- * @param Function transformWorld Reshapes the world positions; returning the same instance means no-op.
+ * @param DrawableId id             The drawable to transform.
+ * @param Function   transformWorld Reshapes the world positions; returning the same instance means no-op.
  * @return PuppetModel? The previewed model, or null when the commit would record nothing.
  */
 private fun EditorSession.previewWorldTransform(id: DrawableId, transformWorld: (FloatArray) -> FloatArray): PuppetModel? {
@@ -227,9 +227,9 @@ private fun EditorSession.previewWorldTransform(id: DrawableId, transformWorld: 
  * Position row - as one undo step.  [centerZ] grows upward, like the panel's Z.  Both are WORLD
  * coordinates: the row converts its origin-relative value to world before calling this.
  *
- * @param DrawableId id The drawable to move.
- * @param Float centerX The world x its bounds center should land on.
- * @param Float centerZ The world z (up) its bounds center should land on.
+ * @param DrawableId id      The drawable to move.
+ * @param Float      centerX The world x its bounds center should land on.
+ * @param Float      centerZ The world z (up) its bounds center should land on.
  * @return DrawableWorldGeometry? The geometry the move was planned against, or null when it was refused.
  */
 internal fun EditorSession.setDrawableWorldCenter(id: DrawableId, centerX: Float, centerZ: Float): DrawableWorldGeometry? =
@@ -241,9 +241,9 @@ internal fun EditorSession.setDrawableWorldCenter(id: DrawableId, centerX: Float
  * The model [setDrawableWorldCenter] would record for the same arguments, unrecorded - the Position row's
  * scrub preview.
  *
- * @param DrawableId id The drawable to move.
- * @param Float centerX The world x its bounds center should land on.
- * @param Float centerZ The world z (up) its bounds center should land on.
+ * @param DrawableId id      The drawable to move.
+ * @param Float      centerX The world x its bounds center should land on.
+ * @param Float      centerZ The world z (up) its bounds center should land on.
  * @return PuppetModel? The previewed model, or null when the move would record nothing.
  */
 internal fun EditorSession.previewDrawableWorldCenter(id: DrawableId, centerX: Float, centerZ: Float): PuppetModel? =
@@ -254,9 +254,9 @@ internal fun EditorSession.previewDrawableWorldCenter(id: DrawableId, centerX: F
  * Transform panel's Size row - as one undo step.  The bounds center is the pivot, so resizing leaves the
  * Position row's numbers unchanged.
  *
- * @param DrawableId id The drawable to resize.
- * @param Float width The target world x extent.
- * @param Float height The target world Z (vertical) extent.
+ * @param DrawableId id     The drawable to resize.
+ * @param Float      width  The target world x extent.
+ * @param Float      height The target world Z (vertical) extent.
  * @return DrawableWorldGeometry? The geometry the resize was planned against, or null when it was refused.
  */
 internal fun EditorSession.setDrawableWorldSize(id: DrawableId, width: Float, height: Float): DrawableWorldGeometry? =
@@ -269,9 +269,9 @@ internal fun EditorSession.setDrawableWorldSize(id: DrawableId, width: Float, he
  * The model [setDrawableWorldSize] would record for the same arguments, unrecorded - the Size row's scrub
  * preview.
  *
- * @param DrawableId id The drawable to resize.
- * @param Float width The target world x extent.
- * @param Float height The target world Z (vertical) extent.
+ * @param DrawableId id     The drawable to resize.
+ * @param Float      width  The target world x extent.
+ * @param Float      height The target world Z (vertical) extent.
  * @return PuppetModel? The previewed model, or null when the resize would record nothing.
  */
 internal fun EditorSession.previewDrawableWorldSize(id: DrawableId, width: Float, height: Float): PuppetModel? =

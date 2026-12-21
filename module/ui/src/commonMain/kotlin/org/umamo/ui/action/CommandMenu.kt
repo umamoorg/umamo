@@ -36,8 +36,8 @@ sealed interface CommandMenuRow {
 	 * its rules.  Each row goes by its label in the family, so this belongs where that label reads on its own
 	 * ("Mirror X") or under the family's heading.
 	 *
-	 * @property CommandListing group The family or the section.
-	 * @property Any? argument What every row runs its command with, for a menu opened on one thing among several
+	 * @property CommandListing group    The family or the section.
+	 * @property Any?           argument What every row runs its command with, for a menu opened on one thing among several
 	 *   (a workspace's tab), or null to name none.  A row run with an argument shows no accelerator: the chord runs
 	 *   the command with none, which may not be the same thing.  It holds against the argument a menu is opened with
 	 *   ([rememberCommandMenuFor]), which aims only the rows that name none.
@@ -47,8 +47,8 @@ sealed interface CommandMenuRow {
 	/**
 	 * A family as a submenu: its whole menu, under its heading.  Left out while none of its commands is registered.
 	 *
-	 * @property CommandFamily family The family.
-	 * @property String? openerId The command that opens the family as a pie, whose title then labels the submenu and
+	 * @property CommandFamily family   The family.
+	 * @property String?       openerId The command that opens the family as a pie, whose title then labels the submenu and
 	 *   without which the row is left out; null for a family nothing opens, which goes under its own heading.
 	 */
 	data class Family(val family: CommandFamily, val openerId: String? = null) : CommandMenuRow
@@ -56,8 +56,8 @@ sealed interface CommandMenuRow {
 	/**
 	 * A named run of rows as a submenu.  Left out when none of its rows is there.
 	 *
-	 * @property StringResource label The submenu's label.
-	 * @property List<CommandMenuRow> rows The rows inside it.
+	 * @property StringResource       label The submenu's label.
+	 * @property List<CommandMenuRow> rows  The rows inside it.
 	 */
 	data class Submenu(val label: StringResource, val rows: List<CommandMenuRow>) : CommandMenuRow
 
@@ -70,9 +70,9 @@ private sealed interface ResolvedRow {
 	/**
 	 * A command under its label.
 	 *
-	 * @property Command command The command the row stands for.
-	 * @property String label The resolved label.
-	 * @property Any? argument What the row runs the command with, or null for none.
+	 * @property Command command   The command the row stands for.
+	 * @property String  label     The resolved label.
+	 * @property Any?    argument  What the row runs the command with, or null for none.
 	 * @property Boolean checkList Whether the row sits in a check-list family, and so carries a tick slot.
 	 */
 	data class Of(val command: Command, val label: String, val argument: Any? = null, val checkList: Boolean = false) : ResolvedRow
@@ -80,8 +80,8 @@ private sealed interface ResolvedRow {
 	/**
 	 * A family as a submenu.
 	 *
-	 * @property String label The resolved heading.
-	 * @property List<ResolvedRow> rows The family's own rows.
+	 * @property String            label The resolved heading.
+	 * @property List<ResolvedRow> rows  The family's own rows.
 	 */
 	data class Submenu(val label: String, val rows: List<ResolvedRow>) : ResolvedRow
 
@@ -151,8 +151,8 @@ internal fun rememberCommandMenuFor(rows: List<CommandMenuRow>): (argument: Any?
 /**
  * The resolved rows of an arrangement, with the rules its absent rows left stranded taken out.
  *
- * @param List<CommandMenuRow> rows The arrangement.
- * @param CommandRegistry commands The registry the rows are read from.
+ * @param List<CommandMenuRow> rows     The arrangement.
+ * @param CommandRegistry      commands The registry the rows are read from.
  * @return List<ResolvedRow> The rows, top to bottom.
  */
 @Composable
@@ -162,7 +162,7 @@ private fun arrangedRows(rows: List<CommandMenuRow>, commands: CommandRegistry):
  * What one row of an arrangement resolves to: nothing while what it names is not registered, several rows for a
  * family listed inline.
  *
- * @param CommandMenuRow row The row.
+ * @param CommandMenuRow  row      The row.
  * @param CommandRegistry commands The registry the row is read from.
  * @return List<ResolvedRow> The resolved rows.
  */
@@ -218,8 +218,8 @@ private fun arrangedRow(row: CommandMenuRow, commands: CommandRegistry): List<Re
  * [rows] with every command row, at any depth, that names no argument yet set to run its command with [argument].
  * A row that already names one keeps it: the argument nearest a row is the one it runs with.
  *
- * @param Any? argument The argument, or null to leave every row as it is.
- * @param List<ResolvedRow> rows The rows.
+ * @param Any?              argument The argument, or null to leave every row as it is.
+ * @param List<ResolvedRow> rows     The rows.
  * @return List<ResolvedRow> The rows, each command row carrying an argument where one is named for it.
  */
 private fun aimedAt(argument: Any?, rows: List<ResolvedRow>): List<ResolvedRow> {
@@ -263,7 +263,7 @@ private fun withoutStrayRules(rows: List<ResolvedRow>): List<ResolvedRow> {
 /**
  * The rows of [family]'s menu, block by block, with a rule between two blocks that both hold a row.
  *
- * @param CommandFamily family The family.
+ * @param CommandFamily   family   The family.
  * @param CommandRegistry commands The registry the family's members are listed from.
  * @return List<ResolvedRow> The rows, top to bottom.
  */
@@ -319,7 +319,7 @@ private fun blocksOf(family: CommandFamily): List<List<CommandListing>> {
  * The rows [listing] itself holds: its own commands, each under its row label, then the families that sit inside it
  * as submenus, in the order they are declared.
  *
- * @param CommandListing listing A family with no sections, or a section.
+ * @param CommandListing  listing  A family with no sections, or a section.
  * @param CommandRegistry commands The registry the commands are listed from.
  * @return List<ResolvedRow> The rows; none while nothing under the listing is registered.
  */
@@ -352,9 +352,9 @@ private fun listingRows(listing: CommandListing, commands: CommandRegistry): Lis
 /**
  * The menu entry [row] stands for, with its grayed state as it is now.
  *
- * @param ResolvedRow row The row.
+ * @param ResolvedRow     row      The row.
  * @param CommandRegistry commands The registry the row dispatches through.
- * @param Keymap keymap The keymap the accelerator is read from.
+ * @param Keymap          keymap   The keymap the accelerator is read from.
  * @return MenuItem The entry.
  */
 private fun menuItemOf(
@@ -390,12 +390,12 @@ private fun menuItemOf(
  * the check-list style is a family's, and reaches a row through that family's menu ([rememberFamilyMenu], or a
  * family or section named in an arrangement).
  *
- * @param Command command The command the entry stands for.
- * @param String label The entry's label, already resolved.
+ * @param Command         command  The command the entry stands for.
+ * @param String          label    The entry's label, already resolved.
  * @param CommandRegistry commands The registry the entry dispatches through.
- * @param Keymap keymap The keymap the accelerator is read from.
- * @param Any? argument What the entry runs the command with, or null for none.
- * @param Function around Runs the dispatch it is handed, for a site that has to set something up for the command to
+ * @param Keymap          keymap   The keymap the accelerator is read from.
+ * @param Any?            argument What the entry runs the command with, or null for none.
+ * @param Function        around   Runs the dispatch it is handed, for a site that has to set something up for the command to
  *   read and clear it after: a menu owns the pointer by the time a row is picked, so a command that reads what the
  *   pointer was over needs that published again around its run.
  * @return MenuItem The entry, grayed when the command does not apply as this is called.
@@ -413,13 +413,13 @@ internal fun commandMenuItem(
  * The menu entry for [command], in a check list or out of one.  In a check list the row is a choice row, ticked
  * while its command is the one in effect for the argument it runs with.
  *
- * @param Command command The command the entry stands for.
- * @param String label The entry's label, already resolved.
- * @param CommandRegistry commands The registry the entry dispatches through.
- * @param Keymap keymap The keymap the accelerator is read from.
- * @param Any? argument What the entry runs the command with, or null for none.
- * @param Boolean checkList Whether the entry is a row of a check-list family's menu.
- * @param Function around Runs the dispatch it is handed.
+ * @param Command         command   The command the entry stands for.
+ * @param String          label     The entry's label, already resolved.
+ * @param CommandRegistry commands  The registry the entry dispatches through.
+ * @param Keymap          keymap    The keymap the accelerator is read from.
+ * @param Any?            argument  What the entry runs the command with, or null for none.
+ * @param Boolean         checkList Whether the entry is a row of a check-list family's menu.
+ * @param Function        around    Runs the dispatch it is handed.
  * @return MenuItem The entry, grayed when the command does not apply as this is called.
  */
 private fun menuItemFor(

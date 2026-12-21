@@ -165,10 +165,10 @@ class UvReuploadTest {
 	 * Isolates the art as every pixel that differs from [background] by more than a flat threshold on
 	 * any channel, and returns its mean red / green plus its pixel centroid.
 	 *
-	 * @param ByteBuffer frame The rendered frame's RGBA pixels.
+	 * @param ByteBuffer frame      The rendered frame's RGBA pixels.
 	 * @param ByteBuffer background The art-hidden frame's RGBA pixels.
-	 * @param Int width The frame width in pixels.
-	 * @param Int height The frame height in pixels.
+	 * @param Int        width      The frame width in pixels.
+	 * @param Int        height     The frame height in pixels.
 	 * @return ArtColorStats The art's mass, mean red / green, and centroid.
 	 */
 	private fun artColorStats(frame: ByteBuffer, background: ByteBuffer, width: Int, height: Int): ArtColorStats {

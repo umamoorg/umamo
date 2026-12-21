@@ -156,7 +156,7 @@ class UvEditOverlayProducerTest {
 	/**
 	 * A scene over the rig's page showing the given geometry.
 	 *
-	 * @param PuppetModel model The model the geometry was projected from.
+	 * @param PuppetModel             model      The model the geometry was projected from.
 	 * @param List<GizmoMeshGeometry> geometries The shown geometry.
 	 * @return UvShownScene The scene, a new instance each call.
 	 */

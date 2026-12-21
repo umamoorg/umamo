@@ -61,9 +61,9 @@ private val PALETTE_ICON_LABEL_GAP = 8.dp
  * It is keyboard-first: Up/Down move the highlight, Enter invokes it, and Escape or a scrim click dismisses.
  * The shell yields every non-Escape key to this overlay while it is open.
  *
- * @param List commands The commands to list (already filtered to titled, user-facing ones; registry order).
+ * @param List     commands  The commands to list (already filtered to titled, user-facing ones; registry order).
  * @param Function onDismiss Called to close the palette without invoking.
- * @param Function onInvoke Called with the chosen command.
+ * @param Function onInvoke  Called with the chosen command.
  */
 @Composable
 fun CommandPalette(commands: List<Command>, onDismiss: () -> Unit, onInvoke: (Command) -> Unit) {

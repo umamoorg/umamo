@@ -39,8 +39,8 @@ fun translationAffine(deltaX: Float, deltaY: Float): FloatArray = floatArrayOf(1
 /**
  * The rotation by [radians] about ([pivotX], [pivotY]), turning the first axis toward the second.
  *
- * @param Float pivotX The pivot on the first axis.
- * @param Float pivotY The pivot on the second axis.
+ * @param Float pivotX  The pivot on the first axis.
+ * @param Float pivotY  The pivot on the second axis.
  * @param Float radians The angle.
  * @return FloatArray The affine.
  */
@@ -61,8 +61,8 @@ fun rotationAboutAffine(pivotX: Float, pivotY: Float, radians: Float): FloatArra
 /**
  * The scale by ([factorX], [factorY]) about ([pivotX], [pivotY]), along the space's own axes.
  *
- * @param Float pivotX The pivot on the first axis.
- * @param Float pivotY The pivot on the second axis.
+ * @param Float pivotX  The pivot on the first axis.
+ * @param Float pivotY  The pivot on the second axis.
  * @param Float factorX The factor along the first axis.
  * @param Float factorY The factor along the second axis.
  * @return FloatArray The affine.

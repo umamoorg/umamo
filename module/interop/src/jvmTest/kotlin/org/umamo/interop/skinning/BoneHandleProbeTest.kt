@@ -37,8 +37,8 @@ class BoneHandleProbeTest {
 	 * the canvas.
 	 *
 	 * @property String label The axis as the report names it.
-	 * @property Float stepX The step's x.
-	 * @property Float stepY The step's y.
+	 * @property Float  stepX The step's x.
+	 * @property Float  stepY The step's y.
 	 */
 	private enum class HandleAxis(val label: String, val stepX: Float, val stepY: Float) {
 		Up("up (0, -1)", 0f, -1f),
@@ -50,23 +50,23 @@ class BoneHandleProbeTest {
 	/**
 	 * One bone measured against its one child bone.
 	 *
-	 * @property Boolean inChain Whether the bone carries a segment of a skinning chain.
+	 * @property Boolean                inChain       Whether the bone carries a segment of a skinning chain.
 	 * @property Map<HandleAxis, Float> degreesByAxis The angle between each candidate handle and the direction to the
 	 *   child's pivot, in degrees.
-	 * @property Float lengthRatio The distance to the child's pivot over the handle's length as the rest pose draws it.
+	 * @property Float                  lengthRatio   The distance to the child's pivot over the handle's length as the rest pose draws it.
 	 */
 	private class Measured(val inChain: Boolean, val degreesByAxis: Map<HandleAxis, Float>, val lengthRatio: Float)
 
 	/**
 	 * What one file's rotation deformers came to.
 	 *
-	 * @property String name The file name without its extension.
-	 * @property Int rotations Its rotation deformers.
-	 * @property Int zeroLength Those whose stored handle length is zero.
-	 * @property Int hiddenAtRest Those the rest pose does not draw, which have no handle to measure.
-	 * @property Int oneChild Those with exactly one child rotation deformer.
-	 * @property List<Measured> measured The ones measured.
-	 * @property List<Float> lengths Every stored handle length.
+	 * @property String         name         The file name without its extension.
+	 * @property Int            rotations    Its rotation deformers.
+	 * @property Int            zeroLength   Those whose stored handle length is zero.
+	 * @property Int            hiddenAtRest Those the rest pose does not draw, which have no handle to measure.
+	 * @property Int            oneChild     Those with exactly one child rotation deformer.
+	 * @property List<Measured> measured     The ones measured.
+	 * @property List<Float>    lengths      Every stored handle length.
 	 */
 	private class FileFigures(
 		val name: String,
@@ -118,7 +118,7 @@ class BoneHandleProbeTest {
 	/**
 	 * Surveys one file's rotation deformers.
 	 *
-	 * @param String name The file name without its extension.
+	 * @param String       name The file name without its extension.
 	 * @param CModelSource root The parsed model root.
 	 * @return FileFigures The file's figures.
 	 */
@@ -186,8 +186,8 @@ class BoneHandleProbeTest {
 	/**
 	 * The bones that carry a segment of one of the file's skinning chains: each segment's nearest rotation deformer.
 	 *
-	 * @param CModelSource root The parsed model root.
-	 * @param PuppetModel puppet The imported puppet.
+	 * @param CModelSource root   The parsed model root.
+	 * @param PuppetModel  puppet The imported puppet.
 	 * @return Set<DeformerId> The bones.
 	 */
 	private fun chainBonesOf(root: CModelSource, puppet: PuppetModel): Set<DeformerId> {
@@ -207,7 +207,7 @@ class BoneHandleProbeTest {
 	/**
 	 * One table of how each candidate axis did over [bones].
 	 *
-	 * @param String title The table's heading.
+	 * @param String         title The table's heading.
 	 * @param List<Measured> bones The measured bones.
 	 * @return String The table, or a line saying there were none.
 	 */
@@ -229,7 +229,7 @@ class BoneHandleProbeTest {
 	/**
 	 * One line on how the distance to the next joint compares with the handle's length over [bones].
 	 *
-	 * @param String title What the line covers.
+	 * @param String         title What the line covers.
 	 * @param List<Measured> bones The measured bones.
 	 * @return String The line.
 	 */
@@ -247,8 +247,8 @@ class BoneHandleProbeTest {
 	/**
 	 * The angle between two vectors, in degrees from 0 to 180.
 	 *
-	 * @param Float firstX The first vector's x.
-	 * @param Float firstZ The first vector's z.
+	 * @param Float firstX  The first vector's x.
+	 * @param Float firstZ  The first vector's z.
 	 * @param Float secondX The second vector's x.
 	 * @param Float secondZ The second vector's z.
 	 * @return Float The angle in degrees.

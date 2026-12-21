@@ -15,7 +15,7 @@ import org.umamo.runtime.model.PuppetModel
  * original is numbered.
  *
  * @param SkinningSurvey survey What the detector found in the file.
- * @param PuppetModel puppet The file's imported puppet.
+ * @param PuppetModel    puppet The file's imported puppet.
  * @return List<SegmentChain> One chain per surveyed chain, in the survey's order.
  */
 fun segmentChainsOf(survey: SkinningSurvey, puppet: PuppetModel): List<SegmentChain> =

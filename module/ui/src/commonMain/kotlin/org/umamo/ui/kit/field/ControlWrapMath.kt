@@ -25,10 +25,10 @@ const val WARP_LANDING_HOLD_MILLIS = 100L
 /**
  * One axis of a control's travel, in the control's own pixels.
  *
- * @property Float bandStart The band's low end along the axis: the nearer edge to the axis's origin, whichever end of
+ * @property Float   bandStart The band's low end along the axis: the nearer edge to the axis's origin, whichever end of
  *   the range sits there.
- * @property Float travel The band's length, from one end of the range to the other.
- * @property Boolean wraps Whether the value wraps past the band's ends instead of stopping at them.
+ * @property Float   travel    The band's length, from one end of the range to the other.
+ * @property Boolean wraps     Whether the value wraps past the band's ends instead of stopping at them.
  */
 data class ControlWrapAxis(
 	val bandStart: Float,
@@ -46,11 +46,11 @@ data class ControlWrapAxis(
  * the shift, stays within [detent] of the band, and moved by whole laps of [travel] plus [detent] once it is past an
  * end by more, so the pointer comes back in at the other end with the same slack.  One step covers any number of laps.
  *
- * @param Float shift The lap shift before this pointer position.
- * @param Float virtual The axis's virtual pointer coordinate.
+ * @param Float shift     The lap shift before this pointer position.
+ * @param Float virtual   The axis's virtual pointer coordinate.
  * @param Float bandStart The band's low end.
- * @param Float travel The band's length.
- * @param Float detent How far past an end the pointer pushes before it crosses, in the same pixels.
+ * @param Float travel    The band's length.
+ * @param Float detent    How far past an end the pointer pushes before it crosses, in the same pixels.
  * @return Float The lap shift after it.
  */
 fun controlWrapShiftAfter(shift: Float, virtual: Float, bandStart: Float, travel: Float, detent: Float): Float {
@@ -76,8 +76,8 @@ fun controlWrapShiftAfter(shift: Float, virtual: Float, bandStart: Float, travel
  * landing jumps along it.
  *
  * @param ControlWrapAxis horizontal The control's horizontal axis.
- * @param ControlWrapAxis vertical The control's vertical axis.
- * @param Float detent The detent, in pixels.
+ * @param ControlWrapAxis vertical   The control's vertical axis.
+ * @param Float           detent     The detent, in pixels.
  * @return Float The reach in pixels; unbounded when neither axis wraps, which never warps.
  */
 fun controlWrapReach(horizontal: ControlWrapAxis, vertical: ControlWrapAxis, detent: Float): Float {
@@ -109,12 +109,12 @@ internal class ControlWrapTracker(
 	 * Where the control reads the pointer for one event of the gesture, the press included: the virtual pointer less
 	 * each axis's lap shift.  A crossing warps the cursor there.
 	 *
-	 * @param Offset position The event's pointer position, in the control's pixels.
-	 * @param Long timeMillis The event's time.
-	 * @param ControlWrapAxis horizontal The control's horizontal axis.
-	 * @param ControlWrapAxis vertical The control's vertical axis.
-	 * @param Float detent How far past an end the pointer pushes before it crosses, in pixels.
-	 * @param Function screenOrigin The control's top-left on screen, asked only when warping; null before layout.
+	 * @param Offset          position     The event's pointer position, in the control's pixels.
+	 * @param Long            timeMillis   The event's time.
+	 * @param ControlWrapAxis horizontal   The control's horizontal axis.
+	 * @param ControlWrapAxis vertical     The control's vertical axis.
+	 * @param Float           detent       How far past an end the pointer pushes before it crosses, in pixels.
+	 * @param Function        screenOrigin The control's top-left on screen, asked only when warping; null before layout.
 	 * @return Offset The point the control reads, in its own pixels.
 	 */
 	fun controlPointOf(

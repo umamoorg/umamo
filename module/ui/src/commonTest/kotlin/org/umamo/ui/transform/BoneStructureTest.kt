@@ -23,9 +23,9 @@ class BoneStructureTest {
 	/**
 	 * Re-nests [moved] under [newParent] as an Outliner drop does, and asserts [names] rest where they rested.
 	 *
-	 * @param DeformerId moved The deformer dropped.
-	 * @param DeformerId? newParent The deformer it is dropped into, or null for the root.
-	 * @param List<String> names What must not move.
+	 * @param DeformerId   moved     The deformer dropped.
+	 * @param DeformerId?  newParent The deformer it is dropped into, or null for the root.
+	 * @param List<String> names     What must not move.
 	 */
 	private fun assertDropKeepsInPlace(moved: DeformerId, newParent: DeformerId?, names: List<String>) {
 		val session = sessionSelecting(deformer(moved))

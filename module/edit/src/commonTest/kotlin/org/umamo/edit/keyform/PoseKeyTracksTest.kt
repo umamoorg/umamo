@@ -55,7 +55,7 @@ class PoseKeyTracksTest {
 	/**
 	 * The channel [channel] of [warpId].
 	 *
-	 * @param DeformerId warpId The warp.
+	 * @param DeformerId  warpId  The warp.
 	 * @param FormChannel channel The channel.
 	 * @return KeyableTarget The target.
 	 */
@@ -68,8 +68,8 @@ class PoseKeyTracksTest {
 	 * Holds [opacity] as [warpId]'s unkeyed opacity at the pose.
 	 *
 	 * @param EditorSession session The session.
-	 * @param DeformerId warpId The warp.
-	 * @param Float opacity The value typed.
+	 * @param DeformerId    warpId  The warp.
+	 * @param Float         opacity The value typed.
 	 */
 	private fun holdOpacity(
 		session: EditorSession,
@@ -82,10 +82,10 @@ class PoseKeyTracksTest {
 	/**
 	 * The keys [warpId]'s [channel] track holds on [parameterId], or null when the channel is not keyed on it.
 	 *
-	 * @param EditorSession session The session.
-	 * @param DeformerId warpId The warp.
-	 * @param FormChannel channel The channel.
-	 * @param ParameterId parameterId The parameter.
+	 * @param EditorSession session     The session.
+	 * @param DeformerId    warpId      The warp.
+	 * @param FormChannel   channel     The channel.
+	 * @param ParameterId   parameterId The parameter.
 	 * @return List<Float>? The keys.
 	 */
 	private fun channelKeys(

@@ -141,8 +141,8 @@ class WarpDataRowsTest {
 	/**
 	 * A session over the model showing [target].
 	 *
-	 * @param SelectionTarget target The item to show.
-	 * @param Boolean withBlendShapes False to give no item a blend shape.
+	 * @param SelectionTarget target          The item to show.
+	 * @param Boolean         withBlendShapes False to give no item a blend shape.
 	 * @return EditorSession The session.
 	 */
 	private fun showing(target: SelectionTarget, withBlendShapes: Boolean = true): EditorSession {
@@ -156,7 +156,7 @@ class WarpDataRowsTest {
 	 * Types [typed] into the [index]th field showing [shown].
 	 *
 	 * @param String shown The text the field shows.
-	 * @param Int index Which of the fields showing it.
+	 * @param Int    index Which of the fields showing it.
 	 * @param String typed What to type.
 	 */
 	private fun ComposeUiTest.typeInto(shown: String, index: Int, typed: String) {
@@ -179,7 +179,7 @@ class WarpDataRowsTest {
 	 * Clicks the Rows field and the Quad toggle over [session] in [mode] and asserts neither took.
 	 *
 	 * @param EditorSession session The session, showing warp w.
-	 * @param EditorMode mode The mode the rows are inert in.
+	 * @param EditorMode    mode    The mode the rows are inert in.
 	 */
 	private fun ComposeUiTest.assertRowsInertIn(session: EditorSession, mode: EditorMode) {
 		runOnIdle { session.setMode(mode) }

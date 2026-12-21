@@ -52,7 +52,7 @@ internal object SkinTestRig {
 	/**
 	 * A grid over the turn at -1, 0, and 1.
 	 *
-	 * @param TForm low The form at -1.
+	 * @param TForm low  The form at -1.
 	 * @param TForm rest The form at 0.
 	 * @param TForm high The form at 1.
 	 * @return KeyformGrid<TForm> The grid.
@@ -63,11 +63,11 @@ internal object SkinTestRig {
 	/**
 	 * A bone that swings [swing] degrees either way with the turn about an origin that stays put.
 	 *
-	 * @param DeformerId id The bone.
-	 * @param DeformerId? parent Its parent.
-	 * @param Float originX Its origin's x in its parent's space.
-	 * @param Float originY Its origin's y there.
-	 * @param Float swing How far it swings at each end of the turn, in degrees.
+	 * @param DeformerId  id      The bone.
+	 * @param DeformerId? parent  Its parent.
+	 * @param Float       originX Its origin's x in its parent's space.
+	 * @param Float       originY Its origin's y there.
+	 * @param Float       swing   How far it swings at each end of the turn, in degrees.
 	 * @return Deformer.Rotation The bone.
 	 */
 	private fun bone(id: DeformerId, parent: DeformerId?, originX: Float, originY: Float, swing: Float): Deformer.Rotation =
@@ -85,7 +85,7 @@ internal object SkinTestRig {
 	 * A plain drawable holding one influence's members under that influence's deformer, with the influence's own
 	 * rest positions and keyed offsets.
 	 *
-	 * @param DrawableId id The drawable.
+	 * @param DrawableId    id        The drawable.
 	 * @param SkinInfluence influence The influence.
 	 * @return Drawable The share.
 	 */
@@ -166,9 +166,9 @@ internal object SkinTestRig {
 	/**
 	 * A drawable's world positions at [pose].
 	 *
-	 * @param PuppetModel model The rig.
-	 * @param DrawableId drawableId The drawable.
-	 * @param Map<ParameterId, Float> pose The pose.
+	 * @param PuppetModel             model      The rig.
+	 * @param DrawableId              drawableId The drawable.
+	 * @param Map<ParameterId, Float> pose       The pose.
 	 * @return FloatArray The world positions, interleaved.
 	 */
 	fun worldOf(model: PuppetModel, drawableId: DrawableId, pose: Map<ParameterId, Float>): FloatArray =
@@ -178,8 +178,8 @@ internal object SkinTestRig {
 	 * Where the strip's three shares put it at [pose], summed by the strip's weights: the strip's own world positions
 	 * worked out from drawables with no skin.
 	 *
-	 * @param PuppetModel model The rig, its shares moved as the strip was.
-	 * @param Map<ParameterId, Float> pose The pose.
+	 * @param PuppetModel             model The rig, its shares moved as the strip was.
+	 * @param Map<ParameterId, Float> pose  The pose.
 	 * @return FloatArray The strip's world positions, interleaved.
 	 */
 	fun blendOfShares(model: PuppetModel, pose: Map<ParameterId, Float>): FloatArray {

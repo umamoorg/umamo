@@ -99,7 +99,7 @@ class IconSlotSemanticsTest {
 	/**
 	 * Composes one [DisclosureChevron] and returns the accessible name it published.
 	 *
-	 * @param Boolean expanded         Whether the chevron reads as open.
+	 * @param Boolean expanded           Whether the chevron reads as open.
 	 * @param String? contentDescription An explicit name, or null to take the default.
 	 * @return String The published content description.
 	 */

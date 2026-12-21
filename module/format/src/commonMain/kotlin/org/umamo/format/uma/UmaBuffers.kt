@@ -228,9 +228,9 @@ internal class UmaScratchBuffer {
 /**
  * The result of laying an entry's accessors out into its owned buffer.
  *
- * @property JsonElement tree          The tree with every accessor pointing into the owned buffer.
- * @property ByteArray   buffer        The owned buffer's bytes.
- * @property Boolean     hasAccessors  Whether the tree holds any accessor, so the buffer is referenced.
+ * @property JsonElement tree         The tree with every accessor pointing into the owned buffer.
+ * @property ByteArray   buffer       The owned buffer's bytes.
+ * @property Boolean     hasAccessors Whether the tree holds any accessor, so the buffer is referenced.
  */
 internal class UmaBufferLayout(
 	val tree: JsonElement,

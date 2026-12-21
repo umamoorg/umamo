@@ -169,8 +169,8 @@ class GpuSkinValidationTest {
 	/**
 	 * The box of the strip's vertices in world space where the CPU oracle puts them, glue welds included.
 	 *
-	 * @param PuppetModel source The model.
-	 * @param Map<ParameterId, Float> pose The pose.
+	 * @param PuppetModel             source The model.
+	 * @param Map<ParameterId, Float> pose   The pose.
 	 * @return FloatArray minX, minY, maxX, maxY in the renderer's world space.
 	 */
 	private fun cpuBox(source: PuppetModel, pose: Map<ParameterId, Float>): FloatArray {
@@ -190,7 +190,7 @@ class GpuSkinValidationTest {
 	/**
 	 * How far two boxes sit apart: the largest gap between their matching edges, in world units.
 	 *
-	 * @param FloatArray first One box.
+	 * @param FloatArray first  One box.
 	 * @param FloatArray second The other.
 	 * @return Float The largest edge gap.
 	 */
@@ -199,8 +199,8 @@ class GpuSkinValidationTest {
 	/**
 	 * Asserts the drawn art's pixel box sits on the oracle's within two pixels on every edge.
 	 *
-	 * @param String label The stage, for the failure message.
-	 * @param FloatArray actual The drawn box in pixels: left, bottom, right, top, the far edges exclusive.
+	 * @param String     label    The stage, for the failure message.
+	 * @param FloatArray actual   The drawn box in pixels: left, bottom, right, top, the far edges exclusive.
 	 * @param FloatArray expected The oracle's box in pixels, the same way.
 	 */
 	private fun assertBoxMatches(label: String, actual: FloatArray, expected: FloatArray) {
@@ -217,7 +217,7 @@ class GpuSkinValidationTest {
 	/**
 	 * One renderer over a model behind a camera that frames every box the stage expects, drawing into one target.
 	 *
-	 * @param PuppetModel source The model at load.
+	 * @param PuppetModel      source     The model at load.
 	 * @param List<FloatArray> worldBoxes The world boxes the stage will compare against, which the camera frames.
 	 */
 	private inner class Session(source: PuppetModel, worldBoxes: List<FloatArray>) {
@@ -317,9 +317,9 @@ class GpuSkinValidationTest {
 	/**
 	 * Whether the pixel carries drawn art, not the pure-black backdrop.
 	 *
-	 * @param ByteBuffer frame The frame.
-	 * @param Int column The pixel's column.
-	 * @param Int row The pixel's row.
+	 * @param ByteBuffer frame  The frame.
+	 * @param Int        column The pixel's column.
+	 * @param Int        row    The pixel's row.
 	 * @return Boolean True for art.
 	 */
 	private fun isArt(frame: ByteBuffer, column: Int, row: Int): Boolean {

@@ -121,12 +121,12 @@ internal sealed interface BoneRowValue {
  * Whether a bone's Transform rows write [field] in [mode], with the rig shown at [shown]: the one table of which
  * numbers each mode's gesture owns.
  *
- * @param PuppetModel model The document model.
- * @param ShownPlacement shown Where the rig is shown.
- * @param EditorMode mode The editor mode.
- * @param Deformer.Rotation bone The bone.
- * @param BoneRowField field The number.
- * @param Boolean inEditSession Whether the element session holds the bone, its head and tail the session's points.
+ * @param PuppetModel       model         The document model.
+ * @param ShownPlacement    shown         Where the rig is shown.
+ * @param EditorMode        mode          The editor mode.
+ * @param Deformer.Rotation bone          The bone.
+ * @param BoneRowField      field         The number.
+ * @param Boolean           inEditSession Whether the element session holds the bone, its head and tail the session's points.
  * @return Boolean True when a value typed into the field is written.
  */
 internal fun boneRowWrites(
@@ -167,7 +167,7 @@ internal sealed interface BoneRowPlan {
 	/**
 	 * Pose mode: the bone's pivot at the pose, to hold unkeyed.
 	 *
-	 * @property DeformerFormOverrides forms The pivot, for the bone alone.
+	 * @property DeformerFormOverrides   forms  The pivot, for the bone alone.
 	 * @property DeformerChange.PoseBone change The history descriptor.
 	 */
 	class Pose(val forms: DeformerFormOverrides, val change: DeformerChange.PoseBone) : BoneRowPlan
@@ -175,8 +175,8 @@ internal sealed interface BoneRowPlan {
 	/**
 	 * Edit mode: the bone's rest, with what is under it kept in place.
 	 *
-	 * @property BoneRestEdit edit The edited model.
-	 * @property ElementEditKind kind What the edit did to the bone's points, for the history label.
+	 * @property BoneRestEdit                edit The edited model.
+	 * @property ElementEditKind             kind What the edit did to the bone's points, for the history label.
 	 * @property Map<DeformerId, FloatArray> cage The bone's head, then tail, in world space as the edit rests it,
 	 *   which is all a preview of it shows: the art does not move.
 	 */
@@ -185,11 +185,11 @@ internal sealed interface BoneRowPlan {
 	/**
 	 * Object mode: the whole bone moved or scaled, every key, as the viewport's own G or S lands it.
 	 *
-	 * @property ModalTransformCapture transform The bone captured by its head, as the gesture captures it.
+	 * @property ModalTransformCapture      transform  The bone captured by its head, as the gesture captures it.
 	 * @property TransformGestureParameters parameters The gesture's numbers.
-	 * @property Map<DeformerId, BonePose> poses The bone as the default pose draws it.
-	 * @property Map<DeformerId, BoneMove> moves The bone's move.
-	 * @property DeformerFormOverrides preview The moved bone's pivot at the default pose and its base angle, which a
+	 * @property Map<DeformerId, BonePose>  poses      The bone as the default pose draws it.
+	 * @property Map<DeformerId, BoneMove>  moves      The bone's move.
+	 * @property DeformerFormOverrides      preview    The moved bone's pivot at the default pose and its base angle, which a
 	 *   scrub shows in place of the bone's keys as the viewport's gesture does.  So it shows over an unkeyed pose the
 	 *   bone holds itself, which the move gives up when it lands.
 	 */
@@ -214,8 +214,8 @@ internal sealed interface BoneRowPlan {
  * bone is measured where the session shows it with no gesture running ([shownPlacement]), so a scrub's own preview
  * never moves what its next frame is planned from.
  *
- * @param DeformerId boneId The bone.
- * @param BoneRowValue value The value.
+ * @param DeformerId   boneId The bone.
+ * @param BoneRowValue value  The value.
  * @return BoneRowPlan? The plan, or null when the rows do not write that number here ([boneRowWrites]), the pose does
  *   not draw the bone, or the value changes nothing.
  */
@@ -240,9 +240,9 @@ internal fun EditorSession.planBoneRow(boneId: DeformerId, value: BoneRowValue):
  * Writes [value] into bone [boneId]'s Transform rows as one undo step ([planBoneRow]).  An Object-mode move or scale
  * registers the operation strip in [areaId], as the viewport's G and S do.
  *
- * @param DeformerId boneId The bone.
- * @param BoneRowValue value The value.
- * @param String? areaId The area the strip should show in, or null for nowhere.
+ * @param DeformerId   boneId The bone.
+ * @param BoneRowValue value  The value.
+ * @param String?      areaId The area the strip should show in, or null for nowhere.
  * @return Boolean True when a step was recorded.
  */
 internal fun EditorSession.commitBoneRow(boneId: DeformerId, value: BoneRowValue, areaId: String?): Boolean {
@@ -290,10 +290,10 @@ internal fun EditorSession.commitBoneRow(boneId: DeformerId, value: BoneRowValue
  * ([BonePose.posedAt]).  The Angle and the Scale are the bone's own, which its base angle and its blend shapes add
  * to, so each is landed as the turn or the factor that takes the shown number to the typed one.
  *
- * @param PuppetModel model The document model.
- * @param ShownPlacement shown Where the session shows the rig.
- * @param Deformer.Rotation bone The bone.
- * @param BoneRowValue value The value.
+ * @param PuppetModel       model The document model.
+ * @param ShownPlacement    shown Where the session shows the rig.
+ * @param Deformer.Rotation bone  The bone.
+ * @param BoneRowValue      value The value.
  * @return BoneRowPlan.Pose? The plan, or null when the pose does not draw the bone or nothing changes.
  */
 private fun posedRow(model: PuppetModel, shown: ShownPlacement, bone: Deformer.Rotation, value: BoneRowValue): BoneRowPlan.Pose? {
@@ -347,9 +347,9 @@ private fun posedRow(model: PuppetModel, shown: ShownPlacement, bone: Deformer.R
  * ([boneRestOf]) for the head and the tail, and with the number exactly as typed for the length and the base angle
  * ([boneRestWith]).  What is under the bone rests where it rested either way.
  *
- * @param PuppetModel model The document model.
- * @param Deformer.Rotation bone The bone.
- * @param BoneRowValue value The value.
+ * @param PuppetModel       model The document model.
+ * @param Deformer.Rotation bone  The bone.
+ * @param BoneRowValue      value The value.
  * @return BoneRowPlan.Rest? The plan, or null when the default pose does not draw the bone or nothing changes.
  */
 private fun restRow(model: PuppetModel, bone: Deformer.Rotation, value: BoneRowValue): BoneRowPlan.Rest? {
@@ -396,9 +396,9 @@ private fun restRow(model: PuppetModel, bone: Deformer.Rotation, value: BoneRowV
  * by its head at the default pose, the gesture's numbers, and the drive's own move ([boneMovesOf], [landedBone]).
  * The Length and the Base Angle are numbers the bone stores, set as they are.
  *
- * @param PuppetModel model The document model.
- * @param Deformer.Rotation bone The bone.
- * @param BoneRowValue value The value.
+ * @param PuppetModel       model The document model.
+ * @param Deformer.Rotation bone  The bone.
+ * @param BoneRowValue      value The value.
  * @return BoneRowPlan? The plan, or null when the default pose does not draw the bone or nothing changes.
  */
 private fun objectRow(model: PuppetModel, bone: Deformer.Rotation, value: BoneRowValue): BoneRowPlan? {

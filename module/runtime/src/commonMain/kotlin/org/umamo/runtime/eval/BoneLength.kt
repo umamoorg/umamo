@@ -66,8 +66,8 @@ fun PuppetModel.withDefaultBoneLengths(): PuppetModel {
  * How far a bone's one child bone sits from the bone's pivot at rest, in the bone's own space: the child's pivot is
  * stored in that space, so the distance is the length of its origin at the cell nearest the defaults.
  *
- * @param List<Deformer> children The bone's child deformers.
- * @param Function defaultOf The default value per parameter id.
+ * @param List<Deformer> children  The bone's child deformers.
+ * @param Function       defaultOf The default value per parameter id.
  * @return Float? The distance, or null when the bone has no child bone, has several, or its one child bone is
  *   unkeyed or sits on the pivot.
  */

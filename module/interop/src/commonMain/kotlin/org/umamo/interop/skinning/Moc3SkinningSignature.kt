@@ -18,15 +18,15 @@ import kotlin.math.hypot
 /**
  * The criteria a glue in a MOC3 puppet is tested against, each kept so a miss can say which failed.
  *
- * @property Glue glue The glue.
- * @property Boolean unity Every pair's weights sum to 1.
- * @property Boolean coincident Every pair's copies sit within the tolerance at rest, in canvas space.
- * @property Float largestGap The largest rest distance between a pair's copies.
- * @property Boolean sameUv Every pair's copies have the same UV, bit for bit.
+ * @property Glue    glue           The glue.
+ * @property Boolean unity          Every pair's weights sum to 1.
+ * @property Boolean coincident     Every pair's copies sit within the tolerance at rest, in canvas space.
+ * @property Float   largestGap     The largest rest distance between a pair's copies.
+ * @property Boolean sameUv         Every pair's copies have the same UV, bit for bit.
  * @property Boolean onePairPerCopy No copy is in two of the glue's pairs.
- * @property Boolean sameTexture Both meshes sample one texture page.
- * @property Boolean rootToTip The A mesh's bone is an ancestor of the B mesh's bone.
- * @property Int carrierCopies Copies their own mesh's triangles do not draw.
+ * @property Boolean sameTexture    Both meshes sample one texture page.
+ * @property Boolean rootToTip      The A mesh's bone is an ancestor of the B mesh's bone.
+ * @property Int     carrierCopies  Copies their own mesh's triangles do not draw.
  */
 class MocGlueSignature(
 	val glue: Glue,
@@ -58,17 +58,17 @@ class MocGlueSignature(
 /**
  * A chain the signature finds in a MOC3.
  *
- * @property List<DrawableId> segmentIds The segments, each glue's mesh A before its mesh B: root first.
- * @property List<Glue> glues The glues, each between two of the segments.
- * @property Int mergedVertexCount The vertices once the copies are merged.
+ * @property List<DrawableId> segmentIds        The segments, each glue's mesh A before its mesh B: root first.
+ * @property List<Glue>       glues             The glues, each between two of the segments.
+ * @property Int              mergedVertexCount The vertices once the copies are merged.
  */
 class MocSkinningChain(val segmentIds: List<DrawableId>, val glues: List<Glue>, val mergedVertexCount: Int)
 
 /**
  * Tests every glue of a MOC3 puppet against the signature.
  *
- * @param PuppetModel puppet The puppet, its rest meshes in canvas space.
- * @param Float tolerance How far apart, in canvas pixels, a pair's copies may sit at rest.
+ * @param PuppetModel puppet    The puppet, its rest meshes in canvas space.
+ * @param Float       tolerance How far apart, in canvas pixels, a pair's copies may sit at rest.
  * @return List<MocGlueSignature> One result per glue whose meshes resolve with geometry, in the puppet's order.
  */
 fun mocGlueSignatures(puppet: PuppetModel, tolerance: Float): List<MocGlueSignature> {
@@ -84,11 +84,11 @@ fun mocGlueSignatures(puppet: PuppetModel, tolerance: Float): List<MocGlueSignat
 /**
  * Tests one glue against the signature.
  *
- * @param Glue glue The glue.
- * @param Drawable meshA The A mesh.
- * @param Drawable meshB The B mesh.
- * @param PuppetModel puppet The puppet.
- * @param Float tolerance The rest distance a pair may span.
+ * @param Glue        glue      The glue.
+ * @param Drawable    meshA     The A mesh.
+ * @param Drawable    meshB     The B mesh.
+ * @param PuppetModel puppet    The puppet.
+ * @param Float       tolerance The rest distance a pair may span.
  * @return MocGlueSignature? The result, or null when a mesh has no geometry.
  */
 private fun signatureOf(glue: Glue, meshA: Drawable, meshB: Drawable, puppet: PuppetModel, tolerance: Float): MocGlueSignature? {
@@ -121,7 +121,7 @@ private fun signatureOf(glue: Glue, meshA: Drawable, meshB: Drawable, puppet: Pu
 /**
  * Groups the glues that match the signature into chains, the way the CMO3 detector does.
  *
- * @param PuppetModel puppet The puppet.
+ * @param PuppetModel            puppet     The puppet.
  * @param List<MocGlueSignature> signatures The glue results.
  * @return List<MocSkinningChain> The chains: each group of meshes that matching glue joins.
  */

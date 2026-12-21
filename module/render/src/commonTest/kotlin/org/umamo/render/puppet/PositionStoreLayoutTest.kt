@@ -334,8 +334,8 @@ class PositionStoreLayoutTest {
 	/**
 	 * A drawable with [vertexCount] vertices and a skin weighting its first vertex to one bone.
 	 *
-	 * @param String id The drawable id.
-	 * @param Int vertexCount The vertex count.
+	 * @param String  id            The drawable id.
+	 * @param Int     vertexCount   The vertex count.
 	 * @param Boolean withTriangles Whether the mesh has a triangle to draw.
 	 * @return Drawable The drawable.
 	 */

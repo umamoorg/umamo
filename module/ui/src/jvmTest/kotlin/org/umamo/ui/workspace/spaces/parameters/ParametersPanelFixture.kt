@@ -353,12 +353,12 @@ internal object PanelValues {
 /**
  * The fixture rig.
  *
- * @param RuntimeTarget runtimeTarget The runtime the rig targets, which decides whether a blend-shape
+ * @param RuntimeTarget    runtimeTarget The runtime the rig targets, which decides whether a blend-shape
  *   parameter may be created and whether Repeat is offered.
- * @param Set<ParameterId> repeating The parameters that wrap past their limits; none by default.
- * @param FloatArray bodyXKeys The values the drawable is keyed at on Body X; 0 alone by default.
- * @param FloatArray angleXKeys The values a second drawable is keyed at on Angle X; none by default.
- * @param FloatArray angleYKeys The values that drawable is keyed at on Angle Y; none by default.  With neither, the
+ * @param Set<ParameterId> repeating     The parameters that wrap past their limits; none by default.
+ * @param FloatArray       bodyXKeys     The values the drawable is keyed at on Body X; 0 alone by default.
+ * @param FloatArray       angleXKeys    The values a second drawable is keyed at on Angle X; none by default.
+ * @param FloatArray       angleYKeys    The values that drawable is keyed at on Angle Y; none by default.  With neither, the
  *   rig has no second drawable.
  * @return PuppetModel The rig.
  */
@@ -431,8 +431,8 @@ internal fun panelFixtureModel(
 /**
  * A one-triangle drawable whose geometry is keyed over [axes], with a zero form at every point of their keys' product.
  *
- * @param DrawableId id The drawable's id, which is also its name.
- * @param List axes The axes it is keyed on, in grid order.
+ * @param DrawableId id   The drawable's id, which is also its name.
+ * @param List       axes The axes it is keyed on, in grid order.
  * @return Drawable The drawable.
  */
 private fun keyedTriangle(id: DrawableId, axes: List<KeyformAxis>): Drawable {
@@ -453,80 +453,80 @@ private fun keyedTriangle(id: DrawableId, axes: List<KeyformAxis>): Drawable {
  * The panel's localized chrome, resolved inside the composition so a test finds a node by the same string
  * the panel draws.
  *
- * @property String reset The reset glyph's accessible name.
- * @property String rangeToggle The range chevron's accessible name.
- * @property String link The link glyph's accessible name.
- * @property String unlink The unlink glyph's accessible name.
- * @property String reorderHandle The grip's accessible name.
- * @property String newGroup The New Group entry, which is also the header button's accessible name.
- * @property String defaultGroupName The name a created group starts with.
- * @property String rename The Rename entry.
- * @property String deleteGroup The Delete Group entry.
- * @property String addParameter The header's Add Parameter chip.
- * @property String addKeyFormParameter The Add Key Form Parameter entry.
+ * @property String reset                  The reset glyph's accessible name.
+ * @property String rangeToggle            The range chevron's accessible name.
+ * @property String link                   The link glyph's accessible name.
+ * @property String unlink                 The unlink glyph's accessible name.
+ * @property String reorderHandle          The grip's accessible name.
+ * @property String newGroup               The New Group entry, which is also the header button's accessible name.
+ * @property String defaultGroupName       The name a created group starts with.
+ * @property String rename                 The Rename entry.
+ * @property String deleteGroup            The Delete Group entry.
+ * @property String addParameter           The header's Add Parameter chip.
+ * @property String addKeyFormParameter    The Add Key Form Parameter entry.
  * @property String addBlendShapeParameter The Add Blend Shape Parameter entry.
- * @property String deleteParameter The Delete Parameter entry.
- * @property String defaultParameterName The name a created parameter starts with.
- * @property String resetAll The header's Reset All button.
- * @property String filters The header's filter chip.
- * @property String filterSelected The selected-object filter's checkbox.
- * @property String rangeMinimum The range editor's minimum caption.
- * @property String rangeDefault The range editor's default caption.
- * @property String rangeMaximum The range editor's maximum caption.
- * @property String repeat The range editor's Repeat checkbox.
- * @property String note The caption of the range editor's note field.
- * @property String notePlaceholder The hint an empty note field shows.
- * @property String toggleRepeat The Toggle Repeat entry of a parameter row's menu.
- * @property String control The Control submenu of a parameter row's menu.
- * @property String controlFollow The Control submenu's Follow Settings row, on a slider's menu and a pad's.
- * @property String controlSlider The single Control submenu's Slider row.
- * @property String controlDial The single Control submenu's Dial row.
- * @property String controlPad The pair Control submenu's Pad row.
- * @property String controlDials The pair Control submenu's Two Dials row.
- * @property String more The overflow chip a narrow header collapses into.
- * @property String trackGeometry The keyform sheet's label for a geometry track.
- * @property String keyformInsert The keyform sheet's Insert Key lane entry.
- * @property String keyformDelete The keyform sheet's Delete Key lane entry.
- * @property String selectDrawable The keyform sheet's label entry that selects a drawable.
- * @property String selectPart The keyform sheet's label entry that selects a part.
- * @property String sheetNoTracks The keyform sheet's notice for a parameter nothing is keyed on.
- * @property String sheetAllFiltered The keyform sheet's notice for tracks the filters hide.
- * @property String outlinerRoot The outliner's puppet root row.
- * @property String outlinerDeformers The outliner's deformer-hierarchy row.
- * @property String expand The accessible name of a closed branch's chevron in the outliner.
- * @property String collapse The accessible name of an open branch's chevron in the outliner.
- * @property String selectHierarchy The outliner's Select Hierarchy entry.
- * @property String toggleVisibility The outliner's Toggle Visibility entry, which also names a row's eye.
- * @property String toggleSelectable The outliner's Toggle Selectability entry, which also names a row's pointer.
- * @property String outlinerRename The outliner's Rename entry.
- * @property String outlinerDelete The outliner's Delete entry.
- * @property String deleteHierarchy The outliner's Delete Hierarchy entry.
- * @property String outlinerAddWarp The outliner's Add Warp Deformer entry.
- * @property String sourcesUnboundArt The Sources space's row for art bound to no layer.
- * @property String sourcesFileMenu The accessible name of a file row's actions chip.
- * @property String sourcesFileReplace The Sources space's Replace Artwork entry.
- * @property String sourcesFileReload The Sources space's Reload This File entry.
- * @property String sourcesLayerMenu The accessible name of an unbound layer row's actions chip.
- * @property String sourcesLayerIgnore The Sources space's Ignore Layer entry.
- * @property String sourcesLayerUnignore The Sources space's Stop Ignoring entry.
- * @property String sourcesReview The accessible name of a review row's chip.
- * @property String sourcesAccept The review chip's Accept entry, for the Sources rig's proposal.
- * @property String sourcesAcceptMerge The review chip's Accept entry when accepting retires a fresh drawable.
- * @property String sourcesRelinkByHand The review chip's entry that opens the relink list.
- * @property String sourcesLeave The review chip's entry that leaves the binding as it is.
- * @property String sourcesRelink The accessible name of a tile row's relink chip.
- * @property String sourcesUnbind The relink list's Unbind entry.
- * @property String sourcesDeleteArt The relink list's Delete Art entry.
- * @property String sourcesNoMatches The relink list's line for a search that matches nothing.
- * @property String sourcesPresent The status of a file that is where the document read it.
- * @property String sourcesMissing The status of a file that is gone.
- * @property String sourcesUnknown The status of a file nothing could check.
- * @property String sourcesBound The status of a layer bound by a stable key.
- * @property String sourcesBoundByName The status of a layer bound by its name and place.
- * @property String sourcesUnbound The status of a layer no tile binds.
- * @property String sourcesUnplaced The status of a tile on no page.
- * @property String sourcesNeedsReview The status of a binding whose layer the file lost.
- * @property String sourcesIgnored The status of a layer kept out of the rig.
+ * @property String deleteParameter        The Delete Parameter entry.
+ * @property String defaultParameterName   The name a created parameter starts with.
+ * @property String resetAll               The header's Reset All button.
+ * @property String filters                The header's filter chip.
+ * @property String filterSelected         The selected-object filter's checkbox.
+ * @property String rangeMinimum           The range editor's minimum caption.
+ * @property String rangeDefault           The range editor's default caption.
+ * @property String rangeMaximum           The range editor's maximum caption.
+ * @property String repeat                 The range editor's Repeat checkbox.
+ * @property String note                   The caption of the range editor's note field.
+ * @property String notePlaceholder        The hint an empty note field shows.
+ * @property String toggleRepeat           The Toggle Repeat entry of a parameter row's menu.
+ * @property String control                The Control submenu of a parameter row's menu.
+ * @property String controlFollow          The Control submenu's Follow Settings row, on a slider's menu and a pad's.
+ * @property String controlSlider          The single Control submenu's Slider row.
+ * @property String controlDial            The single Control submenu's Dial row.
+ * @property String controlPad             The pair Control submenu's Pad row.
+ * @property String controlDials           The pair Control submenu's Two Dials row.
+ * @property String more                   The overflow chip a narrow header collapses into.
+ * @property String trackGeometry          The keyform sheet's label for a geometry track.
+ * @property String keyformInsert          The keyform sheet's Insert Key lane entry.
+ * @property String keyformDelete          The keyform sheet's Delete Key lane entry.
+ * @property String selectDrawable         The keyform sheet's label entry that selects a drawable.
+ * @property String selectPart             The keyform sheet's label entry that selects a part.
+ * @property String sheetNoTracks          The keyform sheet's notice for a parameter nothing is keyed on.
+ * @property String sheetAllFiltered       The keyform sheet's notice for tracks the filters hide.
+ * @property String outlinerRoot           The outliner's puppet root row.
+ * @property String outlinerDeformers      The outliner's deformer-hierarchy row.
+ * @property String expand                 The accessible name of a closed branch's chevron in the outliner.
+ * @property String collapse               The accessible name of an open branch's chevron in the outliner.
+ * @property String selectHierarchy        The outliner's Select Hierarchy entry.
+ * @property String toggleVisibility       The outliner's Toggle Visibility entry, which also names a row's eye.
+ * @property String toggleSelectable       The outliner's Toggle Selectability entry, which also names a row's pointer.
+ * @property String outlinerRename         The outliner's Rename entry.
+ * @property String outlinerDelete         The outliner's Delete entry.
+ * @property String deleteHierarchy        The outliner's Delete Hierarchy entry.
+ * @property String outlinerAddWarp        The outliner's Add Warp Deformer entry.
+ * @property String sourcesUnboundArt      The Sources space's row for art bound to no layer.
+ * @property String sourcesFileMenu        The accessible name of a file row's actions chip.
+ * @property String sourcesFileReplace     The Sources space's Replace Artwork entry.
+ * @property String sourcesFileReload      The Sources space's Reload This File entry.
+ * @property String sourcesLayerMenu       The accessible name of an unbound layer row's actions chip.
+ * @property String sourcesLayerIgnore     The Sources space's Ignore Layer entry.
+ * @property String sourcesLayerUnignore   The Sources space's Stop Ignoring entry.
+ * @property String sourcesReview          The accessible name of a review row's chip.
+ * @property String sourcesAccept          The review chip's Accept entry, for the Sources rig's proposal.
+ * @property String sourcesAcceptMerge     The review chip's Accept entry when accepting retires a fresh drawable.
+ * @property String sourcesRelinkByHand    The review chip's entry that opens the relink list.
+ * @property String sourcesLeave           The review chip's entry that leaves the binding as it is.
+ * @property String sourcesRelink          The accessible name of a tile row's relink chip.
+ * @property String sourcesUnbind          The relink list's Unbind entry.
+ * @property String sourcesDeleteArt       The relink list's Delete Art entry.
+ * @property String sourcesNoMatches       The relink list's line for a search that matches nothing.
+ * @property String sourcesPresent         The status of a file that is where the document read it.
+ * @property String sourcesMissing         The status of a file that is gone.
+ * @property String sourcesUnknown         The status of a file nothing could check.
+ * @property String sourcesBound           The status of a layer bound by a stable key.
+ * @property String sourcesBoundByName     The status of a layer bound by its name and place.
+ * @property String sourcesUnbound         The status of a layer no tile binds.
+ * @property String sourcesUnplaced        The status of a tile on no page.
+ * @property String sourcesNeedsReview     The status of a binding whose layer the file lost.
+ * @property String sourcesIgnored         The status of a layer kept out of the rig.
  */
 internal class PanelText(
 	val reset: String,
@@ -625,25 +625,25 @@ internal class ArtworkRequests(
 /**
  * The state one case shares between its composition and its assertions.
  *
- * @property Boolean provideLiveParams Whether the composition gets a live-parameter handle at all.
- * @property Boolean provideSession Whether the composition gets an editing session at all.  A rig with no
+ * @property Boolean                    provideLiveParams     Whether the composition gets a live-parameter handle at all.
+ * @property Boolean                    provideSession        Whether the composition gets an editing session at all.  A rig with no
  *   document gets none whatever this says: a session is its document's, and the app provides the two together.
- * @property Boolean showHeader Whether the panel's header strip is mounted above the body.
- * @property Boolean provideDocument Whether the composition gets an open document at all.
- * @property Boolean showKeyformSheet Whether a keyform sheet is mounted beside the panel, over the same
+ * @property Boolean                    showHeader            Whether the panel's header strip is mounted above the body.
+ * @property Boolean                    provideDocument       Whether the composition gets an open document at all.
+ * @property Boolean                    showKeyformSheet      Whether a keyform sheet is mounted beside the panel, over the same
  *   session and the same pose hand-off.  The sheet gets what the shell gives it: the keyable hover, the
  *   open-sheet registry, and the keyform and select commands, routed as though the pointer were over it.
- * @property Boolean showOutliner Whether an outliner is mounted beside the panel, over the same session.  It
+ * @property Boolean                    showOutliner          Whether an outliner is mounted beside the panel, over the same session.  It
  *   gets what the shell gives it: a relation pick controller, a thumbnail provider, and the object commands.
- * @property DrawableThumbnailProvider? thumbnails The art the outliner previews beside a rested-on row, or null
+ * @property DrawableThumbnailProvider? thumbnails            The art the outliner previews beside a rested-on row, or null
  *   for none, which is what a document without rendered art gives it.
- * @property PuppetModel model The rig the session opens on.
- * @property Boolean showSources Whether a Sources space is mounted beside the panel, over the same session.
+ * @property PuppetModel                model                 The rig the session opens on.
+ * @property Boolean                    showSources           Whether a Sources space is mounted beside the panel, over the same session.
  *   It gets what the app gives it: the file-presence probe, the watcher's state, the published proposals,
  *   and the artwork commands, whose requests are recorded.
- * @property SourceArtRasters? sourceArt The document's source-art pixels, which a Sources tile row previews,
+ * @property SourceArtRasters?          sourceArt             The document's source-art pixels, which a Sources tile row previews,
  *   or null for a document that holds none.
- * @property Function onSourcePresenceAsked Told the path each time the file-presence probe is asked, as it is asked.
+ * @property Function                   onSourcePresenceAsked Told the path each time the file-presence probe is asked, as it is asked.
  */
 internal class ParametersPanelHarness(
 	runtimeTarget: RuntimeTarget = RuntimeTarget.NoTarget,
@@ -1066,9 +1066,9 @@ internal fun ComposeUiTest.mountParametersPanel(harness: ParametersPanelHarness)
 /**
  * Where a control with no semantics sits, in the panel body's own pixels.
  *
- * @property Float left The control's left edge.
- * @property Float top The control's top edge.
- * @property Float right The control's right edge.
+ * @property Float left   The control's left edge.
+ * @property Float top    The control's top edge.
+ * @property Float right  The control's right edge.
  * @property Float bottom The control's bottom edge.
  */
 internal class ControlBox(val left: Float, val top: Float, val right: Float, val bottom: Float) {
@@ -1080,7 +1080,7 @@ internal class ControlBox(val left: Float, val top: Float, val right: Float, val
 	 * A point inside the box, by fraction of each axis.
 	 *
 	 * @param Float across The fraction of the width, 0 at the left edge.
-	 * @param Float down The fraction of the height, 0 at the top edge.
+	 * @param Float down   The fraction of the height, 0 at the top edge.
 	 * @return Offset The point.
 	 */
 	fun at(across: Float, down: Float = 0.5f): Offset = Offset(left + width * across, top + height * down)
@@ -1098,7 +1098,7 @@ internal class ControlBox(val left: Float, val top: Float, val right: Float, val
 	 * A point on a dial in the box, by the part of a lap clockwise from 12 o'clock, which is where the dial's seam is.
 	 *
 	 * @param Float fraction The part of a lap, 0 at the seam and 0.25 at 3 o'clock.
-	 * @param Float reach How far out from the center, as a part of the box's half width.
+	 * @param Float reach    How far out from the center, as a part of the box's half width.
 	 * @return Offset The point.
 	 */
 	fun atClock(fraction: Float, reach: Float = 0.8f): Offset {
@@ -1142,8 +1142,8 @@ internal fun ComposeUiTest.panelBoundsOf(node: SemanticsNodeInteraction): Contro
 /**
  * The bounds of the grip on the row at [rowIndex], counting the rows the list has composed from the top.
  *
- * @param ParametersPanelHarness harness The mounted harness.
- * @param Int rowIndex The row, 0 for the first composed row.
+ * @param ParametersPanelHarness harness  The mounted harness.
+ * @param Int                    rowIndex The row, 0 for the first composed row.
  * @return ControlBox The grip's bounds in the panel body's pixels.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -1159,9 +1159,9 @@ internal fun ComposeUiTest.gripBounds(harness: ParametersPanelHarness, rowIndex:
  * island's 6 dp, so the island ends 30 dp right of the field and the slider 14 dp short of that.  The
  * slider is 18 dp tall and sits directly under the value row.
  *
- * @param ParametersPanelHarness harness The mounted harness.
- * @param Int rowIndex The row, 0 for the first composed row.
- * @param String valueText The text the row's number field shows.
+ * @param ParametersPanelHarness harness   The mounted harness.
+ * @param Int                    rowIndex  The row, 0 for the first composed row.
+ * @param String                 valueText The text the row's number field shows.
  * @return ControlBox The slider's box in the panel body's pixels.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -1219,10 +1219,10 @@ internal fun ComposeUiTest.panelPointOfScreen(screenPoint: Offset): Offset = scr
  * Where a pad row's pad sits, worked out the way [sliderBox] is.  The pad pads itself by 10 dp, keeps a
  * 3 : 2 shape, and sits directly under the two stacked axis rows.
  *
- * @param ParametersPanelHarness harness The mounted harness.
- * @param Int rowIndex The row, 0 for the first composed row.
- * @param String horizontalValueText The text the horizontal axis's number field shows.
- * @param String verticalValueText The text the vertical axis's number field shows.
+ * @param ParametersPanelHarness harness             The mounted harness.
+ * @param Int                    rowIndex            The row, 0 for the first composed row.
+ * @param String                 horizontalValueText The text the horizontal axis's number field shows.
+ * @param String                 verticalValueText   The text the vertical axis's number field shows.
  * @return ControlBox The pad's box in the panel body's pixels.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -1247,9 +1247,9 @@ internal fun ComposeUiTest.padBox(
 /**
  * Where a pad puts a pair of values: across its full width and height, x rising rightward and y upward.
  *
- * @param ControlBox pad The pad's box, from [padBox].
- * @param Float xValue The horizontal axis's value.
- * @param Float yValue The vertical axis's value.
+ * @param ControlBox               pad    The pad's box, from [padBox].
+ * @param Float                    xValue The horizontal axis's value.
+ * @param Float                    yValue The vertical axis's value.
  * @param ClosedFloatingPointRange xRange The horizontal axis's range; the fixture's angle range by default.
  * @param ClosedFloatingPointRange yRange The vertical axis's range; the fixture's angle range by default.
  * @return Offset The point, in the panel body's pixels.
@@ -1272,9 +1272,9 @@ internal fun padPointOf(
  * right of the grip to 24 dp right of the number field, and the dial is centered across it, the dial spacing below
  * the value row.
  *
- * @param ParametersPanelHarness harness The mounted harness.
- * @param Int rowIndex The row, 0 for the first composed row.
- * @param String valueText The text the row's number field shows.
+ * @param ParametersPanelHarness harness   The mounted harness.
+ * @param Int                    rowIndex  The row, 0 for the first composed row.
+ * @param String                 valueText The text the row's number field shows.
  * @return ControlBox The dial's square in the panel body's pixels.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -1292,10 +1292,10 @@ internal fun ComposeUiTest.dialBox(harness: ParametersPanelHarness, rowIndex: In
  * Where a pair row's two dials sit, when the pair shows dials in place of its pad.  The island's
  * content is split in two halves, each dial centered in its own, the dial spacing below the lower axis's value row.
  *
- * @param ParametersPanelHarness harness The mounted harness.
- * @param Int rowIndex The row, 0 for the first composed row.
- * @param String horizontalValueText The text the upper axis's number field shows.
- * @param String verticalValueText The text the lower axis's number field shows.
+ * @param ParametersPanelHarness harness             The mounted harness.
+ * @param Int                    rowIndex            The row, 0 for the first composed row.
+ * @param String                 horizontalValueText The text the upper axis's number field shows.
+ * @param String                 verticalValueText   The text the lower axis's number field shows.
  * @return Pair<ControlBox, ControlBox> The upper axis's dial on the left, then the lower axis's on the right.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -1321,8 +1321,8 @@ internal fun ComposeUiTest.pairDialBoxes(
 /**
  * A dial's square from its center x, its top, and its diameter.
  *
- * @param Float centerX The dial's center x.
- * @param Float top The dial's top edge.
+ * @param Float centerX  The dial's center x.
+ * @param Float top      The dial's top edge.
  * @param Float diameter The dial's diameter.
  * @return ControlBox The square.
  */
@@ -1333,9 +1333,9 @@ private fun dialSquare(centerX: Float, top: Float, diameter: Float): ControlBox 
  * A point on a slider row's island that belongs to no control: inside the island's own padding, at its
  * top left corner.
  *
- * @param ParametersPanelHarness harness The mounted harness.
- * @param Int rowIndex The row, 0 for the first composed row.
- * @param String valueText The text the row's number field shows.
+ * @param ParametersPanelHarness harness   The mounted harness.
+ * @param Int                    rowIndex  The row, 0 for the first composed row.
+ * @param String                 valueText The text the row's number field shows.
  * @return Offset The point, in the panel body's pixels.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -1372,8 +1372,8 @@ internal fun ComposeUiTest.numberFieldBounds(valueText: String): ControlBox {
 /**
  * Presses at [from], moves through [through], and leaves the button held, all in the panel body's pixels.
  *
- * @param Offset from Where the press lands.
- * @param List through The points the pointer then moves through, in order.
+ * @param Offset from    Where the press lands.
+ * @param List   through The points the pointer then moves through, in order.
  */
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.pressAndMove(from: Offset, through: List<Offset>) {
@@ -1421,8 +1421,8 @@ internal fun ComposeUiTest.releasePress() {
 /**
  * A whole drag: press, move, release.
  *
- * @param Offset from Where the press lands.
- * @param List through The points the pointer then moves through, in order.
+ * @param Offset from    Where the press lands.
+ * @param List   through The points the pointer then moves through, in order.
  */
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.drag(from: Offset, through: List<Offset>) {
@@ -1607,7 +1607,7 @@ internal fun ComposeUiTest.popupTextInWindow(label: String): Rect =
  * Clicks the control whose accessible name is [description].
  *
  * @param String description The accessible name.
- * @param Int index Which of the controls carrying that name, in list order.
+ * @param Int    index       Which of the controls carrying that name, in list order.
  */
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.clickDescribed(description: String, index: Int = 0) {
@@ -1671,9 +1671,9 @@ internal fun ComposeUiTest.countOfDescription(description: String): Int =
 /**
  * Asserts two values agree to within what a pixel of pointer travel can resolve.
  *
- * @param Float expected The value the gesture should have produced.
- * @param Float? actual The value it produced.
- * @param String message What the assertion is about.
+ * @param Float  expected The value the gesture should have produced.
+ * @param Float? actual   The value it produced.
+ * @param String message  What the assertion is about.
  */
 internal fun assertNear(expected: Float, actual: Float?, message: String) {
 	assertTrue(actual != null && kotlin.math.abs(actual - expected) <= VALUE_TOLERANCE, "$message: expected about $expected, got $actual")
@@ -1696,7 +1696,7 @@ internal fun rootOrderOf(model: PuppetModel): List<String> =
 /**
  * The parameter ids directly inside a group, in panel order.
  *
- * @param PuppetModel model The model to read.
+ * @param PuppetModel      model   The model to read.
  * @param ParameterGroupId groupId The group.
  * @return List<ParameterId> The group's own parameters.
  */
@@ -1712,7 +1712,7 @@ internal fun membersOf(model: PuppetModel, groupId: ParameterGroupId): List<Para
  * A parameter of the session's current model.
  *
  * @param ParametersPanelHarness harness The mounted harness.
- * @param ParameterId id The parameter.
+ * @param ParameterId            id      The parameter.
  * @return Parameter The parameter as the model holds it now.
  */
 internal fun parameterOf(harness: ParametersPanelHarness, id: ParameterId): Parameter =

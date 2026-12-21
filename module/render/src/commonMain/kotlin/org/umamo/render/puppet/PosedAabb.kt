@@ -44,11 +44,11 @@ internal class PosedAabb(
  * `deformMeshWorldFromCorners` component for component so the bound can never disagree with the
  * rendered geometry.  Returns null when the mesh is empty.
  *
- * @param FloatArray                     base    The mesh's rest positions, interleaved x,y.
- * @param Map<Int, KeyformCell<MeshDeltaForm>> cells  The grid's cells by linear index (precomputed once).
- * @param List<WeightedCell>             corners The pose's active keyform corners and weights.
- * @param DeformerWorld?                 parentWorld The baked parent transform, or null for a direct mesh.
- * @param MeshBlendState?                blend   The pose's resolved blend-shape state, or null.
+ * @param FloatArray                           base        The mesh's rest positions, interleaved x,y.
+ * @param Map<Int, KeyformCell<MeshDeltaForm>> cells       The grid's cells by linear index (precomputed once).
+ * @param List<WeightedCell>                   corners     The pose's active keyform corners and weights.
+ * @param DeformerWorld?                       parentWorld The baked parent transform, or null for a direct mesh.
+ * @param MeshBlendState?                      blend       The pose's resolved blend-shape state, or null.
  * @return PosedAabb? The world bounds, or null when the mesh has no vertices or a vertex deforms to a
  *   non-finite position (an unusable bound the renderer treats as "no bound", keeping the full-viewport path).
  */
@@ -140,9 +140,9 @@ internal fun deformedWorldBounds(
  * sum to 1, so it lies between those positions and inside the union of their bounds.  The union can be larger than
  * the drawn mesh, never smaller.
  *
- * @param SkinBinding binding The skin, as the model holds it now.
- * @param SkinDeformInputs skinInputs The skin's per-pose inputs.
- * @param PosedAabb? parentBounds The drawable's bounds through its parent ([deformedWorldBounds] over its own base),
+ * @param SkinBinding      binding      The skin, as the model holds it now.
+ * @param SkinDeformInputs skinInputs   The skin's per-pose inputs.
+ * @param PosedAabb?       parentBounds The drawable's bounds through its parent ([deformedWorldBounds] over its own base),
  *   read only where the parent keeps weight.
  * @return PosedAabb? The world bounds, or null when a part that places vertices has none: an influence the pose
  *   does not place, or one with a non-finite extent.
@@ -173,7 +173,7 @@ internal fun skinnedWorldBounds(binding: SkinBinding, skinInputs: SkinDeformInpu
 /**
  * The union of two bounds.
  *
- * @param PosedAabb first One bounds.
+ * @param PosedAabb first  One bounds.
  * @param PosedAabb second The other.
  * @return PosedAabb The smallest bounds that hold both.
  */

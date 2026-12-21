@@ -422,8 +422,8 @@ class OverlaysHeaderControlTest {
 	 * Clicks the [index]th popover field showing [shown] in layout order, types [typed] into it when given, and commits
 	 * with Enter.
 	 *
-	 * @param String shown The text the field shows.
-	 * @param Int index Which of the fields showing it, in layout order.
+	 * @param String  shown The text the field shows.
+	 * @param Int     index Which of the fields showing it, in layout order.
 	 * @param String? typed What to type, or null to commit what it shows.
 	 */
 	private fun ComposeUiTest.commitPopupField(shown: String, index: Int, typed: String?) {

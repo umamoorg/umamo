@@ -29,10 +29,10 @@ private const val DEFAULT_COMPRESSION_LEVEL = -1
  * Best-effort by design: a truncated or corrupt stream yields the bytes recovered so far rather than
  * throwing, matching the other readers and letting a partly damaged image still decode.
  *
- * @param ByteArray source  The buffer holding the zlib stream.
- * @param Int sourceOffset  Offset of the stream's first byte.
- * @param Int sourceLength  Compressed byte count.
- * @param Int maximumSize   An upper bound on the output, so a malformed stream cannot inflate without
+ * @param ByteArray source       The buffer holding the zlib stream.
+ * @param Int       sourceOffset Offset of the stream's first byte.
+ * @param Int       sourceLength Compressed byte count.
+ * @param Int       maximumSize  An upper bound on the output, so a malformed stream cannot inflate without
  *                          limit; pass the decompressed size the container states.
  * @return ByteArray The inflated bytes.
  */
@@ -42,10 +42,10 @@ internal fun inflateZlib(source: ByteArray, sourceOffset: Int, sourceLength: Int
 /**
  * Inflates a raw (unwrapped) deflate stream — the payload of a ZIP entry.
  *
- * @param ByteArray source  The buffer holding the deflate stream.
- * @param Int sourceOffset  Offset of the stream's first byte.
- * @param Int sourceLength  Compressed byte count.
- * @param Int maximumSize   An upper bound on the output.
+ * @param ByteArray source       The buffer holding the deflate stream.
+ * @param Int       sourceOffset Offset of the stream's first byte.
+ * @param Int       sourceLength Compressed byte count.
+ * @param Int       maximumSize  An upper bound on the output.
  * @return ByteArray The inflated bytes.
  */
 internal fun inflateRawDeflate(source: ByteArray, sourceOffset: Int, sourceLength: Int, maximumSize: Int): ByteArray =
@@ -63,7 +63,7 @@ internal fun deflateZlib(source: ByteArray): ByteArray = deflate(source, DEFAULT
  * Compresses [source] to a raw (unwrapped) deflate stream, for embedding as a ZIP entry's payload.
  *
  * @param ByteArray source The raw bytes to compress.
- * @param Int level        The DEFLATE level (0..9).
+ * @param Int       level  The DEFLATE level (0..9).
  * @return ByteArray The raw deflate stream.
  */
 internal fun deflateRawDeflate(source: ByteArray, level: Int): ByteArray = deflate(source, level, rawDeflate = true)
@@ -71,11 +71,11 @@ internal fun deflateRawDeflate(source: ByteArray, level: Int): ByteArray = defla
 /**
  * The shared inflate path.
  *
- * @param ByteArray source   The buffer holding the stream.
- * @param Int sourceOffset   Offset of the stream's first byte.
- * @param Int sourceLength   Compressed byte count.
- * @param Int maximumSize    Upper bound on the output.
- * @param Boolean rawDeflate True for an unwrapped stream (windowBits -15), false for zlib framing.
+ * @param ByteArray source       The buffer holding the stream.
+ * @param Int       sourceOffset Offset of the stream's first byte.
+ * @param Int       sourceLength Compressed byte count.
+ * @param Int       maximumSize  Upper bound on the output.
+ * @param Boolean   rawDeflate   True for an unwrapped stream (windowBits -15), false for zlib framing.
  * @return ByteArray The inflated bytes, up to [maximumSize].
  */
 private fun inflate(source: ByteArray, sourceOffset: Int, sourceLength: Int, maximumSize: Int, rawDeflate: Boolean): ByteArray {
@@ -138,8 +138,8 @@ internal class ZlibStreamReader(compressed: Source) {
 	 * stream still holds.
 	 *
 	 * @param ByteArray destination The buffer to fill.
-	 * @param Int offset            Offset of the first byte to write.
-	 * @param Int count             Number of bytes wanted.
+	 * @param Int       offset      Offset of the first byte to write.
+	 * @param Int       count       Number of bytes wanted.
 	 * @return Int The number of bytes written: [count] unless the stream ended or broke first.
 	 */
 	fun readFully(destination: ByteArray, offset: Int, count: Int): Int {
@@ -179,9 +179,9 @@ internal class ZlibStreamReader(compressed: Source) {
 /**
  * The shared deflate path.
  *
- * @param ByteArray source   The raw bytes to compress.
- * @param Int level          The DEFLATE level.
- * @param Boolean rawDeflate True to omit the zlib wrapper.
+ * @param ByteArray source     The raw bytes to compress.
+ * @param Int       level      The DEFLATE level.
+ * @param Boolean   rawDeflate True to omit the zlib wrapper.
  * @return ByteArray The compressed stream.
  */
 private fun deflate(source: ByteArray, level: Int, rawDeflate: Boolean): ByteArray {

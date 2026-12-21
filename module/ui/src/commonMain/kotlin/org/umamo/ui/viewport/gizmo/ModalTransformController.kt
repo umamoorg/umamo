@@ -33,9 +33,9 @@ internal interface ModalTransformTarget {
 	 * on the UI thread, and the preview reaches the renderer when the target's drive worker publishes it
 	 * (ModalDriveWorker), so this returns in microseconds however heavy the drive.
 	 *
-	 * @param Offset virtualPointer The wrap-continuous pointer in screen pixels.
-	 * @param ViewportCamera camera The area camera.
-	 * @param IntSize size The area size in pixels.
+	 * @param Offset         virtualPointer The wrap-continuous pointer in screen pixels.
+	 * @param ViewportCamera camera         The area camera.
+	 * @param IntSize        size           The area size in pixels.
 	 * @return Boolean True when a drive was submitted; false when there is nothing to drive yet (the
 	 *   gesture capture has not landed), which also skips the cursor wrap for the event.
 	 */
@@ -55,10 +55,10 @@ internal interface ModalTransformTarget {
 	 * primary modifier held pushes a depth rotation's pivot along Y; targets without a scroll behavior take the default
 	 * no-op.
 	 *
-	 * @param Float steps The scroll delta in wheel steps (negative is wheel-up).
-	 * @param Boolean primaryHeld True while the primary modifier (Ctrl; Command on macOS) is held.
-	 * @param ViewportCamera camera The area camera.
-	 * @param IntSize size The area size in pixels.
+	 * @param Float          steps       The scroll delta in wheel steps (negative is wheel-up).
+	 * @param Boolean        primaryHeld True while the primary modifier (Ctrl; Command on macOS) is held.
+	 * @param ViewportCamera camera      The area camera.
+	 * @param IntSize        size        The area size in pixels.
 	 */
 	fun onScroll(steps: Float, primaryHeld: Boolean, camera: ViewportCamera, size: IntSize) {}
 
@@ -67,7 +67,7 @@ internal interface ModalTransformTarget {
 	 * radius or depth, T's surface) shows - and confirms - without a pointer move.
 	 *
 	 * @param ViewportCamera camera The area camera.
-	 * @param IntSize size The area size in pixels.
+	 * @param IntSize        size   The area size in pixels.
 	 * @return Boolean True when a drive was submitted; false while no gesture is latched in this area.
 	 */
 	fun redrive(camera: ViewportCamera, size: IntSize): Boolean = drivePreview(gesture.cursorWrap.virtualPointer(gesture.lastPointer), camera, size)
@@ -77,7 +77,7 @@ internal interface ModalTransformTarget {
 	 * the preview at once.
 	 *
 	 * @param ViewportCamera camera The area camera.
-	 * @param IntSize size The area size in pixels.
+	 * @param IntSize        size   The area size in pixels.
 	 */
 	fun onAxisLockChanged(camera: ViewportCamera, size: IntSize) {
 		redrive(camera, size)
@@ -100,12 +100,12 @@ internal class ModalTransformController(
 	 * Feeds one pointer event of an active modal gesture to [target], consuming every event since a
 	 * modal gesture owns the pointer.
 	 *
-	 * @param PointerEvent event The full pointer event (buttons and type).
-	 * @param PointerInputChange change The event's first change (position and consumption).
-	 * @param ModalTransformTarget target The gesture's commit-side seam.
-	 * @param ViewportCamera camera The area camera.
-	 * @param IntSize size The area size in pixels.
-	 * @param Offset? areaScreenOrigin The area's top-left in absolute screen pixels, or null before
+	 * @param PointerEvent         event            The full pointer event (buttons and type).
+	 * @param PointerInputChange   change           The event's first change (position and consumption).
+	 * @param ModalTransformTarget target           The gesture's commit-side seam.
+	 * @param ViewportCamera       camera           The area camera.
+	 * @param IntSize              size             The area size in pixels.
+	 * @param Offset?              areaScreenOrigin The area's top-left in absolute screen pixels, or null before
 	 *   first layout.
 	 * @return Offset The pointer position the overlay should record: the frozen stale landing, the
 	 *   wrap landing, or the event position.
@@ -181,9 +181,9 @@ private fun PointerKeyboardModifiers.holdsPrimary(): Boolean = if (controlIsDist
  * its own operator latch names this area, which is deterministic and also keeps an Edit-mode Enter
  * from confirming through an idle Object overlay.
  *
- * @param EditorSession session The session whose confirm requests to collect.
- * @param Function isGestureActiveHere True while an operator latched to this overlay's area runs.
- * @param Function confirm Commits the in-flight gesture.
+ * @param EditorSession session             The session whose confirm requests to collect.
+ * @param Function      isGestureActiveHere True while an operator latched to this overlay's area runs.
+ * @param Function      confirm             Commits the in-flight gesture.
  */
 internal suspend fun collectModalConfirmRequests(
 	session: EditorSession,
@@ -203,10 +203,10 @@ internal suspend fun collectModalConfirmRequests(
  * The lock is session-wide, so every overlay instance sees each change; the target's own drive refuses a gesture it
  * does not own.  The lock the collector starts on is no change, and is skipped.
  *
- * @param EditorSession session The session whose axis lock to collect.
- * @param ModalTransformTarget target The overlay's modal transform.
- * @param State liveCamera The area camera, read as each change arrives.
- * @param State liveSize The area size in pixels, read as each change arrives.
+ * @param EditorSession        session    The session whose axis lock to collect.
+ * @param ModalTransformTarget target     The overlay's modal transform.
+ * @param State                liveCamera The area camera, read as each change arrives.
+ * @param State                liveSize   The area size in pixels, read as each change arrives.
  */
 internal suspend fun collectAxisLockChanges(
 	session: EditorSession,

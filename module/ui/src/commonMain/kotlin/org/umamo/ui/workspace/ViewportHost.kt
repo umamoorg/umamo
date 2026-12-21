@@ -22,7 +22,7 @@ fun interface ViewportHost {
 	/**
 	 * Renders the 2D GL viewport for the given area.
 	 *
-	 * @param String areaId The hosting area's stable id (used to key the GL surface).
+	 * @param String   areaId   The hosting area's stable id (used to key the GL surface).
 	 * @param Modifier modifier The layout modifier for the viewport (typically fillMaxSize).
 	 */
 	@Composable

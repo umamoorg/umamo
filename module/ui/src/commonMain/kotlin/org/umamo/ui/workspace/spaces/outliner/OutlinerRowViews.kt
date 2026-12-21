@@ -76,27 +76,27 @@ import org.umamo.ui.workspace.spaces.RowHoverPreviewState
  * stays with the space and arrives as callbacks: the selection (which needs the visible rows and the
  * reveal to stand down), the rename state, and the drop.
  *
- * @param OutlinerRow row The node and its depth.
- * @param Function rowIndex The row's place among the visible rows, read while drawing: the ancestry guides'
+ * @param OutlinerRow                        row                  The node and its depth.
+ * @param Function                           rowIndex             The row's place among the visible rows, read while drawing: the ancestry guides'
  *   dash phase follows it, and a row that only moved is drawn again, not composed again.
- * @param Dp rowWidth The fixed width shared by every row.
- * @param Boolean selected Whether the node is in the current selection.
- * @param Boolean ancestorOfSelection Whether this part folder contains the selection.
- * @param Boolean matched Whether the node matches the active search.
- * @param Boolean expanded Whether the node is expanded.
- * @param Boolean renaming Whether this row's label is the inline rename editor.
- * @param Boolean showSelectableColumn Whether the pointer restriction column renders on the rows.
- * @param Boolean showVisibilityColumn Whether the eye restriction column renders on the rows.
- * @param OutlinerLabels labels The outliner's localized chrome.
- * @param OutlinerViewState viewState The area's view state, which the chevron folds through.
- * @param EditorSession? session The session the row's edits dispatch through; null (no document) makes them no-ops.
- * @param Function onSelect Applies a selection gesture for a real node.
- * @param Function onStartRename Opens this row's inline rename.
- * @param Function onRenameEnd Closes this row's inline rename, after a commit or a cancel.
- * @param RowDragController<SelectionTarget> dragController Shared drag state.
- * @param Function onDrop Applies the move when a drag started on this row ends.
- * @param Boolean hoverPreviewsEnabled Whether a hovered drawable / part row reports an art preview.
- * @param RowHoverPreviewState hoverPreview The space's hover preview state the row reports into.
+ * @param Dp                                 rowWidth             The fixed width shared by every row.
+ * @param Boolean                            selected             Whether the node is in the current selection.
+ * @param Boolean                            ancestorOfSelection  Whether this part folder contains the selection.
+ * @param Boolean                            matched              Whether the node matches the active search.
+ * @param Boolean                            expanded             Whether the node is expanded.
+ * @param Boolean                            renaming             Whether this row's label is the inline rename editor.
+ * @param Boolean                            showSelectableColumn Whether the pointer restriction column renders on the rows.
+ * @param Boolean                            showVisibilityColumn Whether the eye restriction column renders on the rows.
+ * @param OutlinerLabels                     labels               The outliner's localized chrome.
+ * @param OutlinerViewState                  viewState            The area's view state, which the chevron folds through.
+ * @param EditorSession?                     session              The session the row's edits dispatch through; null (no document) makes them no-ops.
+ * @param Function                           onSelect             Applies a selection gesture for a real node.
+ * @param Function                           onStartRename        Opens this row's inline rename.
+ * @param Function                           onRenameEnd          Closes this row's inline rename, after a commit or a cancel.
+ * @param RowDragController<SelectionTarget> dragController       Shared drag state.
+ * @param Function                           onDrop               Applies the move when a drag started on this row ends.
+ * @param Boolean                            hoverPreviewsEnabled Whether a hovered drawable / part row reports an art preview.
+ * @param RowHoverPreviewState               hoverPreview         The space's hover preview state the row reports into.
  */
 @Composable
 internal fun OutlinerRowView(
@@ -224,29 +224,29 @@ internal fun OutlinerRowView(
  * the selection / hover / search-match backgrounds span the full width; a name longer than the viewport
  * grows [rowWidth] and is reached by scrolling rather than wrapping.
  *
- * @param OutlinerRow row The node and its depth.
- * @param Function rowIndex The row's place among the visible rows, read while drawing: the ancestry guides'
+ * @param OutlinerRow                        row                  The node and its depth.
+ * @param Function                           rowIndex             The row's place among the visible rows, read while drawing: the ancestry guides'
  *   dash phase follows it, and a row that only moved is drawn again, not composed again.
- * @param Dp rowWidth The fixed width shared by every row (the wider of the viewport and the longest row).
- * @param Boolean selected Whether the node is in the current selection.
- * @param Boolean ancestorOfSelection Whether this part folder contains the selection (tinted to signal it).
- * @param Boolean matched Whether the node's name matches the active search (tinted to stand out).
- * @param Boolean expanded Whether the node is expanded.
- * @param OutlinerLabels labels The outliner's localized chrome, for the slots' accessible names.
- * @param Function onToggle Flips this node's expand state.
- * @param Function onSelect Applies a selection gesture (toggle / extend modifiers) for a real node.
- * @param Boolean renaming Whether this row's label is currently the inline rename editor.
- * @param Function onStartRename Opens this row's inline rename (a double-click on a real node).
- * @param Function onCommitRename Commits the inline rename with the new name.
- * @param Function onCancelRename Abandons the inline rename.
- * @param Function onToggleVisibility Flips this row's entity visibility (the eye click); Shift = subtree.
- * @param Function onToggleSelectable Flips this row's entity selectability (the pointer click); Shift = subtree.
- * @param Boolean showSelectableColumn Whether the pointer restriction column renders (the filter dropdown's toggle).
- * @param Boolean showVisibilityColumn Whether the eye restriction column renders (the filter dropdown's toggle).
- * @param RowDragController<SelectionTarget> dragController Shared drag state; the row reports its bounds and gestures here.
- * @param Function onDrop Applies the move when a drag started on this row ends.
- * @param Boolean hoverPreviewsEnabled Whether a hovered drawable / part row should report an art preview.
- * @param RowHoverPreviewState hoverPreview The space's hover preview state this drawable / part row reports into.
+ * @param Dp                                 rowWidth             The fixed width shared by every row (the wider of the viewport and the longest row).
+ * @param Boolean                            selected             Whether the node is in the current selection.
+ * @param Boolean                            ancestorOfSelection  Whether this part folder contains the selection (tinted to signal it).
+ * @param Boolean                            matched              Whether the node's name matches the active search (tinted to stand out).
+ * @param Boolean                            expanded             Whether the node is expanded.
+ * @param OutlinerLabels                     labels               The outliner's localized chrome, for the slots' accessible names.
+ * @param Function                           onToggle             Flips this node's expand state.
+ * @param Function                           onSelect             Applies a selection gesture (toggle / extend modifiers) for a real node.
+ * @param Boolean                            renaming             Whether this row's label is currently the inline rename editor.
+ * @param Function                           onStartRename        Opens this row's inline rename (a double-click on a real node).
+ * @param Function                           onCommitRename       Commits the inline rename with the new name.
+ * @param Function                           onCancelRename       Abandons the inline rename.
+ * @param Function                           onToggleVisibility   Flips this row's entity visibility (the eye click); Shift = subtree.
+ * @param Function                           onToggleSelectable   Flips this row's entity selectability (the pointer click); Shift = subtree.
+ * @param Boolean                            showSelectableColumn Whether the pointer restriction column renders (the filter dropdown's toggle).
+ * @param Boolean                            showVisibilityColumn Whether the eye restriction column renders (the filter dropdown's toggle).
+ * @param RowDragController<SelectionTarget> dragController       Shared drag state; the row reports its bounds and gestures here.
+ * @param Function                           onDrop               Applies the move when a drag started on this row ends.
+ * @param Boolean                            hoverPreviewsEnabled Whether a hovered drawable / part row should report an art preview.
+ * @param RowHoverPreviewState               hoverPreview         The space's hover preview state this drawable / part row reports into.
  */
 @Composable
 private fun OutlinerRowBody(
@@ -468,9 +468,9 @@ private fun OutlinerRowBody(
  * dash phase is offset by the row's stacked height so the dashes stay continuous from one row to the next
  * instead of resetting every row.  Muted so the lines stay subordinate to the labels in both themes.
  *
- * @param Int depth The row's depth: how many ancestor columns to draw.
+ * @param Int      depth    The row's depth: how many ancestor columns to draw.
  * @param Function rowIndex The row's place among the visible rows, read inside the draw for the dash phase.
- * @param Color color The guide line color.
+ * @param Color    color    The guide line color.
  * @return Modifier This modifier drawing the guides behind the row.
  */
 private fun Modifier.outlinerAncestryGuides(depth: Int, rowIndex: () -> Int, color: Color): Modifier =

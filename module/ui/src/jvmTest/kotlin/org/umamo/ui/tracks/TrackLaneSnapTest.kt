@@ -40,8 +40,8 @@ class TrackLaneSnapTest {
 	/**
 	 * Presses at [from], moves through [through], and releases, all on the sheet.
 	 *
-	 * @param Offset from Where the press lands.
-	 * @param List through The points the pointer moves through, in order.
+	 * @param Offset from    Where the press lands.
+	 * @param List   through The points the pointer moves through, in order.
 	 */
 	private fun ComposeUiTest.dragOnSheet(from: Offset, through: List<Offset>) {
 		onNodeWithTag(SHEET_TAG).performMouseInput {

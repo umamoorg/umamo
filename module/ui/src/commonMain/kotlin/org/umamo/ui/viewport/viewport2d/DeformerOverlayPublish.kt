@@ -55,15 +55,15 @@ internal fun deformerOverlaySizes(density: Density): MeshOverlaySizes =
  * it, so one the field refuses (the owner's own subtree) is neither drawn nor hit and the ones left are the
  * choices.  A selected or active one stays whatever the pick says, so the owner's own keeps its place.
  *
- * @param EditorMode mode The editor mode.
- * @param Selection selection The object selection.
- * @param PuppetModel model The model.
- * @param Set<DeformerId> shownDeformers The deformers shown after the visibility cascade ([visibleDeformerIds]).
- * @param MeshOverlaySizes sizes The dot and line sizes.
- * @param Set<DeformerId> posedIds The warps the Pose-mode session shapes, which its cage draws.
- * @param Set<DeformerId> pendingIds The deformers holding an unkeyed Pose-mode form, a warp's lattice or a bone's
+ * @param EditorMode           mode           The editor mode.
+ * @param Selection            selection      The object selection.
+ * @param PuppetModel          model          The model.
+ * @param Set<DeformerId>      shownDeformers The deformers shown after the visibility cascade ([visibleDeformerIds]).
+ * @param MeshOverlaySizes     sizes          The dot and line sizes.
+ * @param Set<DeformerId>      posedIds       The warps the Pose-mode session shapes, which its cage draws.
+ * @param Set<DeformerId>      pendingIds     The deformers holding an unkeyed Pose-mode form, a warp's lattice or a bone's
  *   pivot.
- * @param RelationPickRequest? pick The armed relation pick, or null for none.
+ * @param RelationPickRequest? pick           The armed relation pick, or null for none.
  * @return DeformerOverlay? The deformers, or null when there is none to draw.
  */
 internal fun deformerOverlayOf(
@@ -118,10 +118,10 @@ internal fun deformerOverlayOf(
  * Publishes the deformer overlay to [service] for as long as it runs, only when the deformers it lists, their
  * roles, their pending marks, or the sizes change, so an edit that moves art or a pose change publishes nothing.
  *
- * @param PuppetViewportService service The render service to publish to.
- * @param EditorSession session The session to derive from.
- * @param Flow<MeshOverlaySizes> sizes The layer's sizes, re-emitted when the density changes.
- * @param Flow<RelationPickRequest?> picks The armed relation pick, re-emitted as one arms or ends.
+ * @param PuppetViewportService      service The render service to publish to.
+ * @param EditorSession              session The session to derive from.
+ * @param Flow<MeshOverlaySizes>     sizes   The layer's sizes, re-emitted when the density changes.
+ * @param Flow<RelationPickRequest?> picks   The armed relation pick, re-emitted as one arms or ends.
  */
 internal suspend fun publishDeformerOverlay(
 	service: PuppetViewportService,
@@ -149,7 +149,7 @@ internal suspend fun publishDeformerOverlay(
  * at the same sizes.
  *
  * @param DeformerOverlay? previous The published value.
- * @param DeformerOverlay? next The new one.
+ * @param DeformerOverlay? next     The new one.
  * @return Boolean True when publishing [next] would change nothing.
  */
 private fun sameDeformerOverlay(previous: DeformerOverlay?, next: DeformerOverlay?): Boolean {

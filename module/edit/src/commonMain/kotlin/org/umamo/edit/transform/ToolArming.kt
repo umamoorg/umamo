@@ -30,9 +30,9 @@ import org.umamo.runtime.eval.poseValueLookup
  * takes no proportional weights, and there is no Vertex Slide, which would have nothing to slide along but the bone
  * itself.
  *
- * @param MeshOperatorKind kind The operator to begin (Grab / Scale / Rotate).
- * @param String areaId The initiating viewport's area id (only its overlay drives the gesture).
- * @param Boolean suppressProportional True to ignore proportional editing for this gesture (the
+ * @param MeshOperatorKind kind                 The operator to begin (Grab / Scale / Rotate).
+ * @param String           areaId               The initiating viewport's area id (only its overlay drives the gesture).
+ * @param Boolean          suppressProportional True to ignore proportional editing for this gesture (the
  *   duplicate / rip auto-grabs; treated like Vertex Slide at every proportional gate).
  */
 fun EditorSession.beginMeshOperator(kind: MeshOperatorKind, areaId: String, suppressProportional: Boolean = false) {
@@ -66,8 +66,8 @@ fun EditorSession.beginMeshOperator(kind: MeshOperatorKind, areaId: String, supp
  * them in never blocks the gesture.  It is refused while the rig is posed, by its parameters or by an unkeyed pose held
  * above an item that would move.  While bones are posed it poses the selected bones.
  *
- * @param MeshOperatorKind kind The operator to begin (Grab / Scale / Rotate).
- * @param String areaId The initiating viewport's area id (only its overlay drives the gesture).
+ * @param MeshOperatorKind kind   The operator to begin (Grab / Scale / Rotate).
+ * @param String           areaId The initiating viewport's area id (only its overlay drives the gesture).
  */
 fun EditorSession.beginObjectOperator(kind: MeshOperatorKind, areaId: String) {
 	if (mode.value == EditorMode.Pose && selectsObjects) {
@@ -125,8 +125,8 @@ fun EditorSession.beginObjectOperator(kind: MeshOperatorKind, areaId: String) {
  * session cannot see, so the overlay drops the latch with its own notice when its surface cannot serve
  * the gesture.
  *
- * @param MeshOperatorKind kind The operator to begin (Grab / Scale / Rotate).
- * @param String areaId The initiating UV editor's area id (only its overlay drives the gesture).
+ * @param MeshOperatorKind kind   The operator to begin (Grab / Scale / Rotate).
+ * @param String           areaId The initiating UV editor's area id (only its overlay drives the gesture).
  */
 fun EditorSession.beginUvOperator(kind: MeshOperatorKind, areaId: String) {
 	// Vertex Slide is rest-geometry math, with no meaning over texture coordinates.

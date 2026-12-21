@@ -46,7 +46,7 @@ private const val DESCRIBED_REFUSAL_REASONS = 4
  * The Skinning command hides the mesh it cut and leaves it in the file.  Where that mesh still holds exactly the
  * vertices its segments do, the lifted drawable is that mesh with its segments' weights added.
  *
- * @property DrawableId drawableId The original.
+ * @property DrawableId     drawableId       The original.
  * @property List<IntArray> vertexInOriginal Per segment, in the chain's order: the original's vertex that each of
  *   the segment's vertices is a copy of.
  */
@@ -55,9 +55,9 @@ class ChainOriginal(val drawableId: DrawableId, val vertexInOriginal: List<IntAr
 /**
  * A skinning chain as the lift reads it, in the imported puppet's own terms.
  *
- * @property List<DrawableId> segmentIds The segments, in any order: the lift lists them root first itself.
- * @property List<Glue> glues The glue between the segments: each welds two of them, and no two weld the same two.
- * @property ChainOriginal? original The hidden original, when the chain's detector found one that matches.
+ * @property List<DrawableId>     segmentIds The segments, in any order: the lift lists them root first itself.
+ * @property List<Glue>           glues      The glue between the segments: each welds two of them, and no two weld the same two.
+ * @property ChainOriginal?       original   The hidden original, when the chain's detector found one that matches.
  * @property List<ChainViolation> violations What the chain's detector found against it; a chain with any is refused.
  */
 class SegmentChain(
@@ -73,16 +73,16 @@ class SegmentChain(
  * An export reads it to find the file's own objects behind a lifted drawable, and a test reads it to set a merged
  * mesh beside its segments.  It is worked out from the file each time it is wanted and stored nowhere.
  *
- * @property DrawableId drawableId The lifted drawable.
- * @property List<DrawableId> segmentIds The segments it was merged from, root first: the one under the original's
+ * @property DrawableId       drawableId         The lifted drawable.
+ * @property List<DrawableId> segmentIds         The segments it was merged from, root first: the one under the original's
  *   own parent, then the others, any whose bone is above another's before it.
- * @property List<IntArray> segmentVertices Per segment: the lifted mesh's vertex that each of the segment's
+ * @property List<IntArray>   segmentVertices    Per segment: the lifted mesh's vertex that each of the segment's
  *   vertices became.
- * @property DrawableId? originalId The hidden original the drawable is, or null when it is its first segment.
- * @property PartId? removedPartId The part taken out because the lift left it holding the drawable alone.
+ * @property DrawableId?      originalId         The hidden original the drawable is, or null when it is its first segment.
+ * @property PartId?          removedPartId      The part taken out because the lift left it holding the drawable alone.
  * @property List<DeformerId> refiledDeformerIds The deformers the imported file keeps under the removed part.  The
  *   lifted puppet has them under the part that held it.
- * @property Set<PartId?> childLists The child lists the chain's objects stood in as read: the segments', the
+ * @property Set<PartId?>     childLists         The child lists the chain's objects stood in as read: the segments', the
  *   original's, and a removed part's.  Null is the root's list.
  */
 class LiftedChain(
@@ -98,7 +98,7 @@ class LiftedChain(
 /**
  * A chain the lift left as segments and glue.
  *
- * @property List<DrawableId> segmentIds The segments, as the chain was handed over.
+ * @property List<DrawableId>     segmentIds The segments, as the chain was handed over.
  * @property List<ChainViolation> violations Why.
  */
 class RefusedChain(val segmentIds: List<DrawableId>, val violations: List<ChainViolation>)
@@ -107,8 +107,8 @@ class RefusedChain(val segmentIds: List<DrawableId>, val violations: List<ChainV
  * What a log says of a chain that was left as its segment meshes and glue: the meshes by name, and what stopped
  * the merge.
  *
- * @param RefusedChain chain The chain.
- * @param PuppetModel puppet The imported puppet, for the segments' names.
+ * @param RefusedChain chain  The chain.
+ * @param PuppetModel  puppet The imported puppet, for the segments' names.
  * @return String The account, in English, as a log line carries it.
  */
 fun describeRefusedChain(chain: RefusedChain, puppet: PuppetModel): String {
@@ -124,8 +124,8 @@ fun describeRefusedChain(chain: RefusedChain, puppet: PuppetModel): String {
 /**
  * What lifting a puppet's chains gave.
  *
- * @property PuppetModel puppet The puppet with each lifted chain merged; the puppet as given when none lifted.
- * @property List<LiftedChain> lifted The chains that lifted.
+ * @property PuppetModel        puppet  The puppet with each lifted chain merged; the puppet as given when none lifted.
+ * @property List<LiftedChain>  lifted  The chains that lifted.
  * @property List<RefusedChain> refused The chains left as they were, each with its reasons.
  */
 class SkinLift(val puppet: PuppetModel, val lifted: List<LiftedChain>, val refused: List<RefusedChain>)
@@ -133,18 +133,18 @@ class SkinLift(val puppet: PuppetModel, val lifted: List<LiftedChain>, val refus
 /**
  * Where each segment's vertices land in the merged mesh, and the weight each gives its segment's deformer.
  *
- * @property List<IntArray> segmentVertices Per segment: the merged vertex of each of its vertices.
- * @property List<FloatArray> segmentWeights Per segment: the weight of each of its vertices.
- * @property Int vertexCount The merged vertex count.
+ * @property List<IntArray>   segmentVertices Per segment: the merged vertex of each of its vertices.
+ * @property List<FloatArray> segmentWeights  Per segment: the weight of each of its vertices.
+ * @property Int              vertexCount     The merged vertex count.
  */
 private class JoinedVertices(val segmentVertices: List<IntArray>, val segmentWeights: List<FloatArray>, val vertexCount: Int)
 
 /**
  * A chain's hidden original, accepted as the lifted drawable.
  *
- * @property Drawable drawable The original.
+ * @property Drawable       drawable        The original.
  * @property List<IntArray> segmentVertices Per segment: the original's vertex of each of its vertices.
- * @property Int parentSegment The segment that hangs from the original's own parent and holds what that parent
+ * @property Int            parentSegment   The segment that hangs from the original's own parent and holds what that parent
  *   keeps of each vertex, or -1 when the chain has none.
  */
 private class MatchedOriginal(val drawable: Drawable, val segmentVertices: List<IntArray>, val parentSegment: Int)
@@ -160,10 +160,10 @@ private class PlacedChain(val puppet: PuppetModel, val record: LiftedChain)
 /**
  * One chain merged, before it is put into the puppet.
  *
- * @property Drawable drawable The lifted drawable.
+ * @property Drawable       drawable        The lifted drawable.
  * @property List<IntArray> segmentVertices Per segment: the lifted mesh's vertex of each of its vertices.
- * @property DrawableId? originalId The hidden original the drawable is, or null.
- * @property Boolean isNamedByPart Whether the drawable took the id its segments' part names, having no original.
+ * @property DrawableId?    originalId      The hidden original the drawable is, or null.
+ * @property Boolean        isNamedByPart   Whether the drawable took the id its segments' part names, having no original.
  */
 private class MergedChain(val drawable: Drawable, val segmentVertices: List<IntArray>, val originalId: DrawableId?, val isNamedByPart: Boolean)
 
@@ -174,9 +174,9 @@ private class MergedChain(val drawable: Drawable, val segmentVertices: List<IntA
  * and otherwise its first segment under no deformer (docs/format/CMO3.md §3 Skinning Chains, "What Umamo's lift
  * takes").
  *
- * @param PuppetModel puppet The imported puppet.
- * @param List<SegmentChain> chains The chains its detector found, sharing no segment.
- * @param Boolean keepsStoredStructure Whether the puppet's parts and render order are stored in its file and named
+ * @param PuppetModel        puppet               The imported puppet.
+ * @param List<SegmentChain> chains               The chains its detector found, sharing no segment.
+ * @param Boolean            keepsStoredStructure Whether the puppet's parts and render order are stored in its file and named
  *   by others, as a MOC3's are: then the stored render tree loses the segments' nodes where a derived one is
  *   derived again, and a part is taken out only for a drawable named after it.
  * @return SkinLift The puppet with the chains that could be merged, the record of each, and the rest with reasons.
@@ -225,8 +225,8 @@ fun liftSkinningChains(puppet: PuppetModel, chains: List<SegmentChain>, keepsSto
  * either, the order they stand in their part.  The part's order alone cannot say, since it is also the order the
  * segments draw in.
  *
- * @param PuppetModel puppet The puppet the chain is in.
- * @param SegmentChain chain The chain as its detector handed it over.
+ * @param PuppetModel  puppet The puppet the chain is in.
+ * @param SegmentChain chain  The chain as its detector handed it over.
  * @return SegmentChain The chain, its segments root first.
  */
 private fun listedRootFirst(puppet: PuppetModel, chain: SegmentChain): SegmentChain {
@@ -276,10 +276,10 @@ private fun listedRootFirst(puppet: PuppetModel, chain: SegmentChain): SegmentCh
 /**
  * Merges one chain's segments into its lifted drawable.
  *
- * @param PuppetModel puppet The puppet the chain is in.
- * @param SegmentChain chain The chain, its segments root first.
- * @param Boolean keepsStoredStructure Whether the render tree is stored, so the segments must stand together in it too.
- * @param MutableList<ChainViolation> violations Takes each reason the chain cannot merge.
+ * @param PuppetModel                 puppet               The puppet the chain is in.
+ * @param SegmentChain                chain                The chain, its segments root first.
+ * @param Boolean                     keepsStoredStructure Whether the render tree is stored, so the segments must stand together in it too.
+ * @param MutableList<ChainViolation> violations           Takes each reason the chain cannot merge.
  * @return MergedChain? The merged chain, or null when a reason was added.
  */
 private fun mergedChainOf(puppet: PuppetModel, chain: SegmentChain, keepsStoredStructure: Boolean, violations: MutableList<ChainViolation>): MergedChain? {
@@ -440,7 +440,7 @@ private fun restsWhereItIsDrawn(segment: Drawable): Boolean {
  *
  * CMO3 §3 Skinning Chains, "The segments": a segment's name is the cut mesh's name and `[k]`, k from 0 at the root.
  *
- * @param Drawable root The chain's first segment.
+ * @param Drawable   root    The chain's first segment.
  * @param DrawableId partsId The id the drawable takes.
  * @return String The new id where the segment was shown by its own, as a bake's are; the name without a closing
  *   `[0]`; or the name as it is, where a rigger gave the segment another.
@@ -454,8 +454,8 @@ private fun nameWithoutSegmentMark(root: Drawable, partsId: DrawableId): String 
  *
  * CMO3 §3 Skinning Chains, "The part": the part's id is the cut mesh's id followed by `_Skinning`.
  *
- * @param PuppetModel puppet The puppet.
- * @param SegmentChain chain The chain.
+ * @param PuppetModel  puppet The puppet.
+ * @param SegmentChain chain  The chain.
  * @return DrawableId? The id, or null when the segments' part is not named that way or the id is held.
  */
 private fun idNamedByPartOf(puppet: PuppetModel, chain: SegmentChain): DrawableId? {
@@ -472,9 +472,9 @@ private fun idNamedByPartOf(puppet: PuppetModel, chain: SegmentChain): DrawableI
 /**
  * The chain's segments as the puppet holds them, each with a mesh whose arrays agree.
  *
- * @param SegmentChain chain The chain.
- * @param Map<DrawableId, Drawable> drawableById The puppet's drawables by id.
- * @param MutableList<ChainViolation> violations Takes a reason per segment that cannot be merged.
+ * @param SegmentChain                chain        The chain.
+ * @param Map<DrawableId, Drawable>   drawableById The puppet's drawables by id.
+ * @param MutableList<ChainViolation> violations   Takes a reason per segment that cannot be merged.
  * @return List<Drawable>? The segments, root first, or null when a reason was added.
  */
 private fun segmentsOf(chain: SegmentChain, drawableById: Map<DrawableId, Drawable>, violations: MutableList<ChainViolation>): List<Drawable>? {
@@ -543,8 +543,8 @@ private fun deformerViolations(segments: List<Drawable>): List<ChainViolation> {
  * two weld the same two; every segment is reached from the first through them; and any other glue on a segment is
  * one the lifted drawable can take in the segment's place.
  *
- * @param PuppetModel puppet The puppet.
- * @param SegmentChain chain The chain, its segments root first.
+ * @param PuppetModel  puppet The puppet.
+ * @param SegmentChain chain  The chain, its segments root first.
  * @return List<ChainViolation> The violations.
  */
 private fun glueViolations(puppet: PuppetModel, chain: SegmentChain): List<ChainViolation> {
@@ -623,8 +623,8 @@ private fun glueViolations(puppet: PuppetModel, chain: SegmentChain): List<Chain
  * The place rule: the segments are consecutive children of one child list, so one drawable can stand where they do
  * without changing what draws over what.
  *
- * @param PuppetModel puppet The puppet.
- * @param SegmentChain chain The chain.
+ * @param PuppetModel  puppet The puppet.
+ * @param SegmentChain chain  The chain.
  * @return List<ChainViolation> The violations.
  */
 private fun placeViolations(puppet: PuppetModel, chain: SegmentChain): List<ChainViolation> {
@@ -647,8 +647,8 @@ private fun placeViolations(puppet: PuppetModel, chain: SegmentChain): List<Chai
  * The place rule for a stored render order: the segments' nodes are consecutive children of one render group, so
  * one node can take their place.
  *
- * @param PuppetModel puppet The puppet.
- * @param SegmentChain chain The chain.
+ * @param PuppetModel  puppet The puppet.
+ * @param SegmentChain chain  The chain.
  * @return List<ChainViolation> The violations.
  */
 private fun storedOrderViolations(puppet: PuppetModel, chain: SegmentChain): List<ChainViolation> {
@@ -670,8 +670,8 @@ private fun storedOrderViolations(puppet: PuppetModel, chain: SegmentChain): Lis
 /**
  * The render group a drawable's node is a child of.
  *
- * @param RenderGroup group The group to search, with the groups under it.
- * @param DrawableId drawableId The drawable.
+ * @param RenderGroup group      The group to search, with the groups under it.
+ * @param DrawableId  drawableId The drawable.
  * @return RenderGroup? The group, or null when the tree does not place the drawable.
  */
 private fun renderGroupHolding(group: RenderGroup, drawableId: DrawableId): RenderGroup? {
@@ -687,10 +687,10 @@ private fun renderGroupHolding(group: RenderGroup, drawableId: DrawableId): Rend
  * other segments' nodes and a matching original's gone, and every composite mask that named the segments naming the
  * drawable.
  *
- * @param RenderGroup group The group, with the groups under it.
+ * @param RenderGroup     group      The group, with the groups under it.
  * @param Set<DrawableId> segmentIds The segments.
- * @param DrawableId? originalId The original the drawable is, or null.
- * @param DrawableId liftedId The lifted drawable.
+ * @param DrawableId?     originalId The original the drawable is, or null.
+ * @param DrawableId      liftedId   The lifted drawable.
  * @return RenderGroup The group, the same instance when nothing under it changed.
  */
 private fun renderGroupWithChainReplaced(group: RenderGroup, segmentIds: Set<DrawableId>, originalId: DrawableId?, liftedId: DrawableId): RenderGroup {
@@ -735,9 +735,9 @@ private fun renderGroupWithChainReplaced(group: RenderGroup, segmentIds: Set<Dra
 /**
  * A mask list with a chain's segments replaced by one entry for the lifted drawable.
  *
- * @param List<DrawableId> masks The mask list.
- * @param Set<DrawableId> segmentIds The segments.
- * @param DrawableId liftedId The lifted drawable.
+ * @param List<DrawableId> masks      The mask list.
+ * @param Set<DrawableId>  segmentIds The segments.
+ * @param DrawableId       liftedId   The lifted drawable.
  * @return List<DrawableId> The list, the same instance when it names no segment.
  */
 private fun renamedMasks(masks: List<DrawableId>, segmentIds: Set<DrawableId>, liftedId: DrawableId): List<DrawableId> =
@@ -746,8 +746,8 @@ private fun renamedMasks(masks: List<DrawableId>, segmentIds: Set<DrawableId>, l
 /**
  * The child list a drawable stands in.
  *
- * @param PuppetModel puppet The puppet.
- * @param DrawableId drawableId The drawable.
+ * @param PuppetModel puppet     The puppet.
+ * @param DrawableId  drawableId The drawable.
  * @return Pair<PartId?, List<OrgChild>>? The owning part (null for the root's list) and its children, or null when
  *   no list holds the drawable.
  */
@@ -765,10 +765,10 @@ private fun childListHolding(puppet: PuppetModel, drawableId: DrawableId): Pair<
  * Joins the segments' vertices through the glue: a pair's two copies become one merged vertex, numbered in the
  * segments' order.
  *
- * @param SegmentChain chain The chain.
- * @param List<Drawable> segments The segments.
- * @param Int numberedLast A segment whose vertices are numbered after every other's, or -1 for none.
- * @param MutableList<ChainViolation> violations Takes a reason when a glue's pairs cannot join its segments.
+ * @param SegmentChain                chain        The chain.
+ * @param List<Drawable>              segments     The segments.
+ * @param Int                         numberedLast A segment whose vertices are numbered after every other's, or -1 for none.
+ * @param MutableList<ChainViolation> violations   Takes a reason when a glue's pairs cannot join its segments.
  * @return JoinedVertices? The merged numbering and each copy's weight, or null when a reason was added.
  */
 private fun joinedVerticesOf(chain: SegmentChain, segments: List<Drawable>, numberedLast: Int, violations: MutableList<ChainViolation>): JoinedVertices? {
@@ -839,11 +839,11 @@ private fun joinedVerticesOf(chain: SegmentChain, segments: List<Drawable>, numb
  * original's own parent has to hold the original's own base, keyforms, and blend shapes at its vertices: the lifted
  * drawable keeps the original's, and they have to place those vertices as the segment did.
  *
- * @param PuppetModel puppet The puppet.
+ * @param PuppetModel               puppet       The puppet.
  * @param Map<DrawableId, Drawable> drawableById The puppet's drawables by id.
- * @param ChainOriginal candidate The original its detector matched.
- * @param List<Drawable> segments The segments, root first.
- * @param JoinedVertices joined The merged numbering.
+ * @param ChainOriginal             candidate    The original its detector matched.
+ * @param List<Drawable>            segments     The segments, root first.
+ * @param JoinedVertices            joined       The merged numbering.
  * @return MatchedOriginal? The original and each segment's vertices in the original's numbering, or null when the
  *   original does not match.
  */
@@ -929,10 +929,10 @@ private fun matchingOriginalOf(
  * Whether a segment places its vertices as the original places them: the original's base positions, keyforms, and
  * blend shapes over the segment's vertices are the segment's own, as an export would judge them.
  *
- * @param Drawable segment The segment under the original's own parent.
- * @param Drawable original The original.
+ * @param Drawable     segment      The segment under the original's own parent.
+ * @param Drawable     original     The original.
  * @param DrawableMesh originalMesh The original's mesh.
- * @param IntArray inOriginal The original's vertex of each of the segment's vertices.
+ * @param IntArray     inOriginal   The original's vertex of each of the segment's vertices.
  * @return Boolean True when they agree.
  */
 private fun placedAsOriginal(segment: Drawable, original: Drawable, originalMesh: DrawableMesh, inOriginal: IntArray): Boolean {
@@ -952,9 +952,9 @@ private fun placedAsOriginal(segment: Drawable, original: Drawable, originalMesh
  * One segment as an influence: its vertices as members in merged order, each with its weight, its rest position in
  * the segment's deformer's space, and its keyed offsets.
  *
- * @param Drawable segment The segment.
- * @param IntArray mergedVertices The merged vertex of each of the segment's vertices.
- * @param FloatArray weights The weight of each of the segment's vertices.
+ * @param Drawable   segment        The segment.
+ * @param IntArray   mergedVertices The merged vertex of each of the segment's vertices.
+ * @param FloatArray weights        The weight of each of the segment's vertices.
  * @return SkinInfluence The influence.
  */
 private fun influenceOf(segment: Drawable, mergedVertices: IntArray, weights: FloatArray): SkinInfluence {
@@ -977,12 +977,12 @@ private fun influenceOf(segment: Drawable, mergedVertices: IntArray, weights: Fl
  * The split rule: each segment's triangles are the ones the weights alone give its deformer, so the split need not
  * be stored for an export to write it back.
  *
- * @param List<Drawable> segments The segments, root first.
- * @param List<IntArray> segmentVertices Per segment: the merged vertex of each of its vertices.
- * @param List<FloatArray> segmentWeights Per segment: the weight of each of its vertices.
- * @param Int vertexCount The merged vertex count.
- * @param IntArray triangles The merged triangles.
- * @param List<Int> triangleSegment The segment each merged triangle came from.
+ * @param List<Drawable>   segments        The segments, root first.
+ * @param List<IntArray>   segmentVertices Per segment: the merged vertex of each of its vertices.
+ * @param List<FloatArray> segmentWeights  Per segment: the weight of each of its vertices.
+ * @param Int              vertexCount     The merged vertex count.
+ * @param IntArray         triangles       The merged triangles.
+ * @param List<Int>        triangleSegment The segment each merged triangle came from.
  * @return List<ChainViolation> One violation per segment whose triangles the weights give elsewhere.
  */
 private fun triangleSplitViolations(
@@ -1020,10 +1020,10 @@ private fun triangleSplitViolations(
  * original's own slot, and the chain's glue gone, and every mask and every other glue that named a segment naming
  * the drawable.
  *
- * @param PuppetModel puppet The puppet.
- * @param SegmentChain chain The chain.
- * @param MergedChain merged The merged chain.
- * @param Boolean keepsStoredStructure Whether the parts are stored in the puppet's file, so the segments' part is
+ * @param PuppetModel  puppet               The puppet.
+ * @param SegmentChain chain                The chain.
+ * @param MergedChain  merged               The merged chain.
+ * @param Boolean      keepsStoredStructure Whether the parts are stored in the puppet's file, so the segments' part is
  *   taken out only when the drawable took the id the part names.
  * @return PlacedChain The puppet with the chain replaced, and the chain's record.
  */
@@ -1166,9 +1166,9 @@ private fun withChainReplaced(puppet: PuppetModel, chain: SegmentChain, merged: 
  * part mask names it, so the drawable can take its slot with no change to what is drawn or kept.  Deformers filed
  * under it do not keep it, since they can be filed under the part that holds it.
  *
- * @param PuppetModel puppet The puppet.
- * @param Part part The part.
- * @param DrawableId liftedId The lifted drawable.
+ * @param PuppetModel puppet   The puppet.
+ * @param Part        part     The part.
+ * @param DrawableId  liftedId The lifted drawable.
  * @return Boolean True when the part can be taken out.
  */
 private fun holdsTheDrawableAlone(puppet: PuppetModel, part: Part, liftedId: DrawableId): Boolean =
@@ -1186,9 +1186,9 @@ private fun holdsTheDrawableAlone(puppet: PuppetModel, part: Part, liftedId: Dra
  * The puppet without a part that held the lifted drawable alone: the drawable stands in the part's slot, and the
  * deformers filed under the part are filed under the part that held it, as they are when a part is ungrouped.
  *
- * @param PuppetModel puppet The puppet.
- * @param Part part The part to take out.
- * @param DrawableId liftedId The lifted drawable.
+ * @param PuppetModel puppet   The puppet.
+ * @param Part        part     The part to take out.
+ * @param DrawableId  liftedId The lifted drawable.
  * @return PuppetModel The puppet without the part.
  */
 private fun withPartTakenOut(puppet: PuppetModel, part: Part, liftedId: DrawableId): PuppetModel {
@@ -1226,7 +1226,7 @@ internal fun Deformer.filedUnder(partId: PartId?): Deformer =
  * The child list a part stands in.
  *
  * @param PuppetModel puppet The puppet.
- * @param PartId partId The part.
+ * @param PartId      partId The part.
  * @return PartId? The owning part, or null for the root's list or a part no list holds.
  */
 private fun childListHoldingPart(puppet: PuppetModel, partId: PartId): PartId? = puppet.parts.firstOrNull { part -> OrgChild.Part(partId) in part.children }?.id
@@ -1234,8 +1234,8 @@ private fun childListHoldingPart(puppet: PuppetModel, partId: PartId): PartId? =
 /**
  * The values of the listed vertices, in list order.
  *
- * @param FloatArray values Per vertex, interleaved x then y.
- * @param List<Int> vertices The vertices to take.
+ * @param FloatArray values   Per vertex, interleaved x then y.
+ * @param List<Int>  vertices The vertices to take.
  * @return FloatArray Their values, interleaved x then y.
  */
 private fun gathered(values: FloatArray, vertices: List<Int>): FloatArray =

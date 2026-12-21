@@ -17,29 +17,29 @@ package org.umamo.runtime.model
  * classify each layer as matched, added, removed, or renamed.  It records identity and layout only,
  * never pixels, so a document with hundreds of layers carries it for free.
  *
- * @property ArtSourceId          id     The document-local identity every [SourceLayerRef] points at.
- * @property String               name   The file's display name (its file name at import).
- * @property String?              path   The advisory external path the file was read from, or null when
+ * @property ArtSourceId          id           The document-local identity every [SourceLayerRef] points at.
+ * @property String               name         The file's display name (its file name at import).
+ * @property String?              path         The advisory external path the file was read from, or null when
  *   unknown or platform-volatile; a missing file only stalls re-import, never the rig.
- * @property String               format The source format's file extension ("psd", "clip", "kra", or a
+ * @property String               format       The source format's file extension ("psd", "clip", "kra", or a
  *   flat raster's), recorded so a listing can say what a file is without re-reading it.
- * @property List<ArtSourceLayer> layers The layer inventory as of the last import, in the file's own
+ * @property List<ArtSourceLayer> layers       The layer inventory as of the last import, in the file's own
  *   draw order (top-most first); empty for a source whose inventory was never walked.
- * @property String?              contentHash The whole-file content hash (SHA-256 hex) of the bytes the
+ * @property String?              contentHash  The whole-file content hash (SHA-256 hex) of the bytes the
  *   document last read for this file, or null when it never read bytes (a CMO3-origin source).  What
  *   the watcher compares a save against, so an unchanged file is never re-read.
  * @property Long?                lastModified The file's modification time (epoch milliseconds) when the
  *   document last read it - or, for a CMO3-origin source, when the official editor did - or null when
  *   neither is known.  The stale-at-open check falls back to it where no hash was recorded, since a
  *   CMO3 keeps the time but not a hash.
- * @property Int                  offsetX How far right of the document canvas's top-left corner the file's
+ * @property Int                  offsetX      How far right of the document canvas's top-left corner the file's
  *   own top-left corner sits, in pixels: the translation from the file's own canvas to the document
  *   canvas, in the viewport's world axes (x right, z up).  Every read of the file is placed by it before
  *   the model sees the art, so the inventory rows, the birth meshes, and the reload's frame comparisons
  *   all live in the document's coordinates.  Zero for a file that set or shares the document's frame (a
  *   rig's first artwork, a CMO3's own layered image); a later file is placed by the import's Align anchor
  *   and Offset rows.
- * @property Int                  offsetZ How far UP from the document canvas's top-left corner the file's
+ * @property Int                  offsetZ      How far UP from the document canvas's top-left corner the file's
  *   top-left corner sits, in pixels; a file placed lower on the canvas carries a negative value, and a
  *   layer's canvas y (down) is its own top minus this.  See [offsetX].
  */
@@ -61,29 +61,29 @@ data class ArtSource(
  * Skipped layers (non-raster, empty) are listed too, so a re-import can tell "this layer was there
  * and unusable" from "this layer is new".
  *
- * @property String  key       The reader's layer key - the same string a [SourceLayerRef] carries.
- * @property String  name      The layer's name at import.
- * @property String  groupPath The slash-joined enclosing-folder path at import ("" at the root).
- * @property Int     left      The layer's position on the DOCUMENT canvas, top-left origin in source
+ * @property String  key         The reader's layer key - the same string a [SourceLayerRef] carries.
+ * @property String  name        The layer's name at import.
+ * @property String  groupPath   The slash-joined enclosing-folder path at import ("" at the root).
+ * @property Int     left        The layer's position on the DOCUMENT canvas, top-left origin in source
  *   pixels: the file's own position plus its source's [ArtSource.offsetX], the frame every drawable's
  *   positions share.
- * @property Int     top       See [left]; y runs down, so it is the file's own top minus [ArtSource.offsetZ].
- * @property Int     width     The layer's raster width in source pixels.
- * @property Int     height    The layer's raster height in source pixels.
- * @property Boolean visible   The layer's own eye toggle at import.
- * @property Boolean present   Whether the file still had this layer at the last read.  False keeps the row
+ * @property Int     top         See [left]; y runs down, so it is the file's own top minus [ArtSource.offsetZ].
+ * @property Int     width       The layer's raster width in source pixels.
+ * @property Int     height      The layer's raster height in source pixels.
+ * @property Boolean visible     The layer's own eye toggle at import.
+ * @property Boolean present     Whether the file still had this layer at the last read.  False keeps the row
  *   for a layer the file lost while a tile still binds it, so the Sources space can name and size it and
  *   the matcher can score candidates against it; such a row leaves the inventory once nothing binds it.
  * @property String? contentHash The content hash (SHA-256 hex) of the layer's pixels at the last read, or
  *   null where the art was never decoded (a CMO3's decomposed tree).  A renamed layer whose pixels did
  *   not change is recognized by it outright.
- * @property Boolean empty     Whether the layer had no pixel with any alpha at the last read - erased to
+ * @property Boolean empty       Whether the layer had no pixel with any alpha at the last read - erased to
  *   nothing rather than deleted.  A tile bound to such a layer keeps its art and reads as needing review,
  *   since the artist may have meant either; false where the art was never decoded.
- * @property Boolean replaced  Meaningful only while [present] is false: the row was lost because Replace
+ * @property Boolean replaced    Meaningful only while [present] is false: the row was lost because Replace
  *   Artwork repointed the file at art that mints other keys, not because the layer left the file - so the
  *   row can say which.  A row lost before the replace keeps false.
- * @property Boolean ignored   Whether a reload leaves this layer out of the rig: a present layer no tile
+ * @property Boolean ignored     Whether a reload leaves this layer out of the rig: a present layer no tile
  *   binds that the rigger keeps in the file but not in the model (a sketch, a reference), marked from its
  *   Sources row or by Delete Art under the import setting, and carried across every refresh until the row
  *   clears it.  Meaningless while a tile binds the key.
@@ -216,15 +216,15 @@ data class ReplacedTile(
  * carries its row flagged not present ([ArtSourceLayer.present]), which is what the Sources space shows
  * as needing review.
  *
- * @property ArtSource         source          The file's record, carrying the inventory as just read.
- * @property List              replacedTiles   The tiles whose art changed, each with its replacement.
- * @property Map               drawableMeshes  The mesh each affected drawable takes, keyed by drawable: an
+ * @property ArtSource         source             The file's record, carrying the inventory as just read.
+ * @property List              replacedTiles      The tiles whose art changed, each with its replacement.
+ * @property Map               drawableMeshes     The mesh each affected drawable takes, keyed by drawable: an
  *   untouched birth quad re-born over the new art, or an edited mesh remapped so every vertex samples the
  *   same canvas pixel as before.  Texture coordinates are in the ART frame of the drawable's new tile,
  *   which the pack that follows converts exactly as it does an import's.
- * @property ArtworkAdditions? additions       The layers the file gained, minted under [source], or null.
- * @property List<DrawableId>  outgrown        Drawables whose kept mesh cuts off art the new pixels added - art it already left out does not count.
- * @property List<AtlasTileId> retiredTiles    Tiles a rebinding made redundant: a lost layer's rig work took
+ * @property ArtworkAdditions? additions          The layers the file gained, minted under [source], or null.
+ * @property List<DrawableId>  outgrown           Drawables whose kept mesh cuts off art the new pixels added - art it already left out does not count.
+ * @property List<AtlasTileId> retiredTiles       Tiles a rebinding made redundant: a lost layer's rig work took
  *   the layer a reload had minted a fresh, untouched drawable for, so that drawable and its tile go (the
  *   pixels stay in the raster store for undo).  Never a replaced tile; a part minted for the drawable stays.
  * @property Map               drawableVisibility The visibility each drawable takes, keyed by drawable, where

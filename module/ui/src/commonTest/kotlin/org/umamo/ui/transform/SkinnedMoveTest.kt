@@ -202,20 +202,20 @@ class SkinnedMoveTest {
 	/**
 	 * A drive's outcome over the strip.
 	 *
-	 * @property PuppetModel model The rig with the strip's new rest shape folded in.
-	 * @property MeshRestPositions rest The strip's new rest shape.
-	 * @property FloatArray world Where the drive put the strip's vertices in world space.
+	 * @property PuppetModel       model The rig with the strip's new rest shape folded in.
+	 * @property MeshRestPositions rest  The strip's new rest shape.
+	 * @property FloatArray        world Where the drive put the strip's vertices in world space.
 	 */
 	private class Driven(val model: PuppetModel, val rest: MeshRestPositions, val world: FloatArray)
 
 	/**
 	 * Runs [operator] over the strip's vertices [moved] at rest, about their middle, as the modal drive does.
 	 *
-	 * @param PuppetModel model The rig.
-	 * @param MeshOperatorKind operator The operator.
+	 * @param PuppetModel                model      The rig.
+	 * @param MeshOperatorKind           operator   The operator.
 	 * @param TransformGestureParameters parameters The gesture.
-	 * @param Set<Int> moved The vertices it moves.
-	 * @param SlideMove? slide The slide, for a Vertex Slide.
+	 * @param Set<Int>                   moved      The vertices it moves.
+	 * @param SlideMove?                 slide      The slide, for a Vertex Slide.
 	 * @return Driven The drive's outcome.
 	 */
 	private fun driven(model: PuppetModel, operator: MeshOperatorKind, parameters: TransformGestureParameters, moved: Set<Int>, slide: SlideMove? = null): Driven {
@@ -233,9 +233,9 @@ class SkinnedMoveTest {
 	 * it once each share took the same move through a plain drawable's write-back.
 	 *
 	 * @param PuppetModel before The rig before the drive.
-	 * @param Driven driven The drive's outcome.
-	 * @param Set<Int> moved The vertices the drive moved.
-	 * @param String label What moved, for the failure message.
+	 * @param Driven      driven The drive's outcome.
+	 * @param Set<Int>    moved  The vertices the drive moved.
+	 * @param String      label  What moved, for the failure message.
 	 */
 	private fun assertMovedLikeItsShares(before: PuppetModel, driven: Driven, moved: Set<Int>, label: String) {
 		val stripWorld = SkinTestRig.worldOf(before, strip, rest)

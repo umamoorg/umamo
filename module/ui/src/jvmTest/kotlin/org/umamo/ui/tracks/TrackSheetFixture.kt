@@ -97,14 +97,14 @@ internal fun trackSheetFixtureRows(): List<TrackRow> =
  * Mounts a sheet over the fixture rows in a [SHEET_WIDTH] x [SHEET_HEIGHT] box, every callback wired to
  * [harness].
  *
- * @param TrackSheetHarness harness Records what the sheet reports.
- * @param List<TrackRow> rows The rows to show.
- * @param TrackAxis axis The domain.
- * @param Float? playhead The playhead value, or null.
- * @param Function? labelMenuItems The label-cell menu builder, or null for no label menus.
- * @param Function? laneMenuItems The lane menu builder, or null for no lane menus.
- * @param Function? formatTick The ruler's tick formatter, or null for the sheet's default.
- * @param Function? snapTargets The values a held-Ctrl drag latches onto, or null for a sheet that never snaps.
+ * @param TrackSheetHarness harness        Records what the sheet reports.
+ * @param List<TrackRow>    rows           The rows to show.
+ * @param TrackAxis         axis           The domain.
+ * @param Float?            playhead       The playhead value, or null.
+ * @param Function?         labelMenuItems The label-cell menu builder, or null for no label menus.
+ * @param Function?         laneMenuItems  The lane menu builder, or null for no lane menus.
+ * @param Function?         formatTick     The ruler's tick formatter, or null for the sheet's default.
+ * @param Function?         snapTargets    The values a held-Ctrl drag latches onto, or null for a sheet that never snaps.
  */
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.mountTrackSheet(
@@ -194,8 +194,8 @@ internal fun laneWidth(sheetWidth: Float = SHEET_WIDTH.value): Float = sheetWidt
 /**
  * The x where a lane draws [value], through the same mapping the marks go through.
  *
- * @param TrackAxis axis The domain.
- * @param Float value The domain value.
+ * @param TrackAxis axis  The domain.
+ * @param Float     value The domain value.
  * @return Float The x in sheet pixels.
  */
 internal fun laneXOf(axis: TrackAxis, value: Float): Float =

@@ -27,10 +27,10 @@ const val BONE_TAIL_VERTEX = 1
  *
  * Immutable; the edges and the adjacency are built on first use, so a query that needs neither pays for neither.
  *
- * @property Int vertexCount How many vertices there are, isolated ones included.
+ * @property Int      vertexCount    How many vertices there are, isolated ones included.
  * @property IntArray faceCorners [cornersPerFace] vertex indices per face, around the face.
- * @property Int cornersPerFace How many corners every face has: 3 for a triangle mesh, 4 for a lattice.
- * @property IntArray looseEdges Two endpoints per edge that is no face's side, low endpoint first: a bone's one edge.
+ * @property Int      cornersPerFace How many corners every face has: 3 for a triangle mesh, 4 for a lattice.
+ * @property IntArray looseEdges     Two endpoints per edge that is no face's side, low endpoint first: a bone's one edge.
  *   Empty for a mesh and a lattice.
  */
 class ElementTopology(
@@ -62,9 +62,9 @@ class ElementTopology(
 	 * face's dot sits and what a face pick measures to.
 	 *
 	 * @param FloatArray positions The interleaved (x, y) positions the corners index into.
-	 * @param Int faceIndex The face.
-	 * @param FloatArray out Where the center goes.
-	 * @param Int outIndex The x slot in [out]; y follows it.
+	 * @param Int        faceIndex The face.
+	 * @param FloatArray out       Where the center goes.
+	 * @param Int        outIndex  The x slot in [out]; y follows it.
 	 */
 	fun faceCenterInto(positions: FloatArray, faceIndex: Int, out: FloatArray, outIndex: Int) {
 		var sumX = 0f
@@ -152,7 +152,7 @@ class ElementTopology(
 		/**
 		 * A triangle mesh's topology: three corners per face.
 		 *
-		 * @param Int vertexCount The vertex count, isolated vertices included.
+		 * @param Int      vertexCount     The vertex count, isolated vertices included.
 		 * @param IntArray triangleIndices Three vertex indices per triangle.
 		 * @return ElementTopology The topology, holding [triangleIndices] itself.
 		 */
@@ -203,8 +203,8 @@ class ElementTopology(
 		/**
 		 * The unique edges of a set of face rings as endpoint pairs, low endpoint first, in first-encounter order.
 		 *
-		 * @param IntArray faceCorners The faces' corners, around each face.
-		 * @param Int cornersPerFace The corners per face.
+		 * @param IntArray faceCorners    The faces' corners, around each face.
+		 * @param Int      cornersPerFace The corners per face.
 		 * @return IntArray Two endpoints per unique edge.
 		 */
 		internal fun ringEdgeEndpoints(faceCorners: IntArray, cornersPerFace: Int): IntArray {
@@ -231,9 +231,9 @@ class ElementTopology(
 		 * Runs [visit] over every face's sides in face order: each pair of consecutive corners, the last back to the
 		 * first.  An edge two faces share is visited once per face.
 		 *
-		 * @param IntArray faceCorners The faces' corners, around each face.
-		 * @param Int cornersPerFace The corners per face.
-		 * @param Function visit Called with each side's two corners, in ring order.
+		 * @param IntArray faceCorners    The faces' corners, around each face.
+		 * @param Int      cornersPerFace The corners per face.
+		 * @param Function visit          Called with each side's two corners, in ring order.
 		 */
 		private inline fun forEachRingEdge(faceCorners: IntArray, cornersPerFace: Int, visit: (Int, Int) -> Unit) {
 			val faceCount = faceCorners.size / cornersPerFace

@@ -95,13 +95,13 @@ internal class Cmo3KeyformLowering(
 	 * CMO3 can decline to write an object's grid over a split state; MOC3 cannot (every object needs a
 	 * keyform), which is why the shared bundler takes the policy as a parameter instead of assuming one.
 	 *
-	 * @param ExportEntityCategory category    The notice category.
-	 * @param String           subject          The owner's id for notices.
-	 * @param KeyformGrid?     geometryGrid     The geometry grid, or null for a channel-only owner.
-	 * @param FormInterpolator geometryBlend    The geometry interpolator (unused when no geometry).
-	 * @param ChannelGrids     channels         The owner's channel tracks.
-	 * @param Map              statics          Fallback value per relevant channel.
-	 * @param Boolean          requireGeometry  Whether a geometry-less bundle is an error (warp/rotation).
+	 * @param ExportEntityCategory category        The notice category.
+	 * @param String               subject         The owner's id for notices.
+	 * @param KeyformGrid?         geometryGrid    The geometry grid, or null for a channel-only owner.
+	 * @param FormInterpolator     geometryBlend   The geometry interpolator (unused when no geometry).
+	 * @param ChannelGrids         channels        The owner's channel tracks.
+	 * @param Map                  statics         Fallback value per relevant channel.
+	 * @param Boolean              requireGeometry Whether a geometry-less bundle is an error (warp/rotation).
 	 * @return KeyformBundle? The bundle, or null when unrepresentable (reported).
 	 */
 	private fun <TGeometry> buildBundle(
@@ -141,7 +141,7 @@ internal class Cmo3KeyformLowering(
 	/**
 	 * A template form of [TFormClass] from [ownForms], falling back to any owner of the same kind.
 	 *
-	 * @param Any? ownForms The owner's own forms pool, as stored.
+	 * @param Any?       ownForms      The owner's own forms pool, as stored.
 	 * @param List<Any?> fallbackPools Other owners' pools to search next.
 	 * @return TFormClass? The first form of the wanted class, or null.
 	 */
@@ -242,10 +242,10 @@ internal class Cmo3KeyformLowering(
 	/**
 	 * Lowers a drawable's keyforms and/or blend shapes.
 	 *
-	 * @param CArtMeshSource source        The drawable's graph source.
+	 * @param CArtMeshSource source         The drawable's graph source.
 	 * @param Drawable       editedDrawable The edited drawable.
-	 * @param Boolean        rebuildGrid   Whether the grid/channel/static state changed.
-	 * @param Boolean        rebuildMorphs Whether the blend shapes changed.
+	 * @param Boolean        rebuildGrid    Whether the grid/channel/static state changed.
+	 * @param Boolean        rebuildMorphs  Whether the blend shapes changed.
 	 */
 	fun lowerDrawable(
 		source: CArtMeshSource,
@@ -296,8 +296,8 @@ internal class Cmo3KeyformLowering(
 		/**
 		 * Writes one grid cell's art-mesh form, onto the existing form or a fresh one built from the template.
 		 *
-		 * @param CArtMeshForm? existing The form already at this cell, or null to create one.
-		 * @param FloatArray? deltas The cell's mesh deltas, or null for none.
+		 * @param CArtMeshForm?                  existing The form already at this cell, or null to create one.
+		 * @param FloatArray?                    deltas   The cell's mesh deltas, or null for none.
 		 * @param Map<FormChannel, ChannelValue> channels The cell's channel values.
 		 * @return CArtMeshForm The written form.
 		 */
@@ -405,10 +405,10 @@ internal class Cmo3KeyformLowering(
 	/**
 	 * Lowers a warp deformer's keyforms and/or blend shapes.
 	 *
-	 * @param CWarpDeformerSource source The warp's graph source.
-	 * @param Deformer.Warp editedWarp The edited warp deformer.
-	 * @param Boolean rebuildGrid Whether to rebuild the keyform grid.
-	 * @param Boolean rebuildMorphs Whether to rebuild the blend shapes.
+	 * @param CWarpDeformerSource source        The warp's graph source.
+	 * @param Deformer.Warp       editedWarp    The edited warp deformer.
+	 * @param Boolean             rebuildGrid   Whether to rebuild the keyform grid.
+	 * @param Boolean             rebuildMorphs Whether to rebuild the blend shapes.
 	 */
 	fun lowerWarp(source: CWarpDeformerSource, editedWarp: Deformer.Warp, rebuildGrid: Boolean, rebuildMorphs: Boolean) {
 		val subject = editedWarp.id.raw
@@ -427,8 +427,8 @@ internal class Cmo3KeyformLowering(
 		/**
 		 * Writes one grid cell's warp form, onto the existing form or a fresh one built from the template.
 		 *
-		 * @param CWarpDeformerForm? existing The form already at this cell, or null to create one.
-		 * @param WarpLatticeForm? payload The cell's lattice, or null to leave the stored control points alone.
+		 * @param CWarpDeformerForm?             existing The form already at this cell, or null to create one.
+		 * @param WarpLatticeForm?               payload  The cell's lattice, or null to leave the stored control points alone.
 		 * @param Map<FormChannel, ChannelValue> channels The cell's channel values.
 		 * @return CWarpDeformerForm The written form.
 		 */
@@ -513,10 +513,10 @@ internal class Cmo3KeyformLowering(
 	/**
 	 * Lowers a rotation deformer's keyforms and/or blend shapes.
 	 *
-	 * @param CRotationDeformerSource source The rotation deformer's graph source.
-	 * @param Deformer.Rotation editedRotation The edited rotation deformer.
-	 * @param Boolean rebuildGrid Whether to rebuild the keyform grid.
-	 * @param Boolean rebuildMorphs Whether to rebuild the blend shapes.
+	 * @param CRotationDeformerSource source         The rotation deformer's graph source.
+	 * @param Deformer.Rotation       editedRotation The edited rotation deformer.
+	 * @param Boolean                 rebuildGrid    Whether to rebuild the keyform grid.
+	 * @param Boolean                 rebuildMorphs  Whether to rebuild the blend shapes.
 	 */
 	fun lowerRotation(source: CRotationDeformerSource, editedRotation: Deformer.Rotation, rebuildGrid: Boolean, rebuildMorphs: Boolean) {
 		val subject = editedRotation.id.raw
@@ -537,8 +537,8 @@ internal class Cmo3KeyformLowering(
 		/**
 		 * Writes one grid cell's rotation form, onto the existing form or a fresh one built from the template.
 		 *
-		 * @param CRotationDeformerForm? existing The form already at this cell, or null to create one.
-		 * @param RotationPivotForm? payload The cell's pivot form, or null to leave the stored pivot alone.
+		 * @param CRotationDeformerForm?         existing The form already at this cell, or null to create one.
+		 * @param RotationPivotForm?             payload  The cell's pivot form, or null to leave the stored pivot alone.
 		 * @param Map<FormChannel, ChannelValue> channels The cell's channel values.
 		 * @return CRotationDeformerForm The written form.
 		 */
@@ -638,8 +638,8 @@ internal class Cmo3KeyformLowering(
 	/**
 	 * Lowers a part's channel tracks (the CPartForm grid).
 	 *
-	 * @param CPartSource source The part's graph source.
-	 * @param Part editedPart The edited part.
+	 * @param CPartSource source     The part's graph source.
+	 * @param Part        editedPart The edited part.
 	 */
 	fun lowerPart(source: CPartSource, editedPart: Part) {
 		val subject = editedPart.id.raw
@@ -751,8 +751,8 @@ internal class Cmo3KeyformLowering(
 	/**
 	 * Lowers a glue's intensity track (the CGlueForm grid) and its static intensity.
 	 *
-	 * @param CGlueSource source The glue's graph source.
-	 * @param Glue editedGlue The edited glue.
+	 * @param CGlueSource source     The glue's graph source.
+	 * @param Glue        editedGlue The edited glue.
 	 */
 	fun lowerGlue(source: CGlueSource, editedGlue: Glue) {
 		val subject = "${editedGlue.meshA.raw}+${editedGlue.meshB.raw}"

@@ -29,7 +29,7 @@ class LiftedSkinMocExportCorpusTest {
 	 * The first byte at which two files differ, for a failure's message.
 	 *
 	 * @param ByteArray expected The file wanted.
-	 * @param ByteArray actual The file written.
+	 * @param ByteArray actual   The file written.
 	 * @return String Their sizes and where they part.
 	 */
 	private fun firstDifference(expected: ByteArray, actual: ByteArray): String {
@@ -44,7 +44,7 @@ class LiftedSkinMocExportCorpusTest {
 	 * its chain was merged into, once.
 	 *
 	 * @param List<ExportNotice> notices The report of the file exported with its chains left alone.
-	 * @param List<LiftedChain> chains The record of each merged chain.
+	 * @param List<LiftedChain>  chains  The record of each merged chain.
 	 * @return List<ExportNotice> The report to expect of the merged puppet.
 	 */
 	private fun saidOfTheSkinnedDrawable(notices: List<ExportNotice>, chains: List<LiftedChain>): List<ExportNotice> {

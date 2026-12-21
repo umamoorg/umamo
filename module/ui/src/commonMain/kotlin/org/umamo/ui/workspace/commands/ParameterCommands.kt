@@ -20,8 +20,8 @@ import org.umamo.ui.resources.*
  * picking one is no undo step and no change to the document.  A pair's control commands run with its horizontal
  * member, the one its row keys on.
  *
- * @param EditorSession? editorSession The open document's session, or null (every command then no-ops).
- * @param SessionAvailability availability The shared document-scoped availability tiers.
+ * @param EditorSession?      editorSession The open document's session, or null (every command then no-ops).
+ * @param SessionAvailability availability  The shared document-scoped availability tiers.
  * @return List<Command> The commands to register.
  */
 internal fun parameterCommands(editorSession: EditorSession?, availability: SessionAvailability): List<Command> {
@@ -74,11 +74,11 @@ internal fun parameterCommands(editorSession: EditorSession?, availability: Sess
 	 *
 	 * Untitled: nothing shows one under a title, only its family's menu under the row label.
 	 *
-	 * @param String id The command's id.
-	 * @param StringResource label The label of the command's row in its family.
-	 * @param CommandFamily family The family it is a member of.
-	 * @param ParameterControl? control The control it sets, or null to follow the preference.
-	 * @param Function targetOf The parameter a row runs it with, or null where it does not apply.
+	 * @param String            id       The command's id.
+	 * @param StringResource    label    The label of the command's row in its family.
+	 * @param CommandFamily     family   The family it is a member of.
+	 * @param ParameterControl? control  The control it sets, or null to follow the preference.
+	 * @param Function          targetOf The parameter a row runs it with, or null where it does not apply.
 	 * @return Command The command.
 	 */
 	fun controlCommand(id: String, label: StringResource, family: CommandFamily, control: ParameterControl?, targetOf: (Any?) -> ParameterId?): Command =

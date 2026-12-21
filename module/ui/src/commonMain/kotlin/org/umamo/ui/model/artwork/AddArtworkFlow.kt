@@ -285,11 +285,11 @@ internal sealed interface PackAroundOutcome {
  * not move for tiles being added; any other refusal leaves its tile unplaced as a note, and the
  * source-layer display still draws it.
  *
- * @param PuppetModel      model              The model carrying the new, unplaced tiles.
- * @param Set              newTileIds         Which tiles are the new ones.
- * @param Function         decode             The pixels of any tile, the new ones included.
- * @param Boolean          premultipliedAlpha The document's texture-convention flag.
- * @param List             notices            The notes gathered so far, carried through.
+ * @param PuppetModel model              The model carrying the new, unplaced tiles.
+ * @param Set         newTileIds         Which tiles are the new ones.
+ * @param Function    decode             The pixels of any tile, the new ones included.
+ * @param Boolean     premultipliedAlpha The document's texture-convention flag.
+ * @param List        notices            The notes gathered so far, carried through.
  * @return PackAroundOutcome The packed model and pages, or the refusal.
  */
 internal fun packNewTilesAround(

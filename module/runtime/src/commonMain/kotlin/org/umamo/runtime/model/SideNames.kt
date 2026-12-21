@@ -51,10 +51,10 @@ enum class SideMarkForm {
 /**
  * The side mark found in a name.
  *
- * @property Side side The side it marks.
- * @property SideMarkForm form How the name marks it.
- * @property Int start Where the mark starts in the name.
- * @property Int length How many characters the mark is.
+ * @property Side         side   The side it marks.
+ * @property SideMarkForm form   How the name marks it.
+ * @property Int          start  Where the mark starts in the name.
+ * @property Int          length How many characters the mark is.
  */
 class SideMark internal constructor(val side: Side, val form: SideMarkForm, internal val start: Int, internal val length: Int)
 
@@ -130,7 +130,7 @@ fun flippedSideName(name: String): String {
  * or ".R" added at the end when it marks none.
  *
  * @param String name A display name.
- * @param Side side The side the name should say.
+ * @param Side   side The side the name should say.
  * @return String The name for that side.
  */
 fun sidedName(name: String, side: Side): String =
@@ -185,7 +185,7 @@ private fun flippedLetter(letter: Char): Char =
  * its second letter is a capital, and capitalized otherwise.
  *
  * @param String marked The side word as the name has it.
- * @param Side side The side to write.
+ * @param Side   side   The side to write.
  * @return String That side's word.
  */
 private fun flippedWord(marked: String, side: Side): String {

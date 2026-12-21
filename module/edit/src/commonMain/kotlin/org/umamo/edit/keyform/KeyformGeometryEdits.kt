@@ -46,8 +46,8 @@ import org.umamo.runtime.model.WarpLatticeForm
 /**
  * Whether [owner] has a geometry track keyed on [parameterId] at all.
  *
- * @param KeyformOwner owner The entity.
- * @param ParameterId parameterId The parameter to look for.
+ * @param KeyformOwner owner       The entity.
+ * @param ParameterId  parameterId The parameter to look for.
  * @return Boolean True when a geometry grid exists and keys on that parameter.
  */
 fun PuppetModel.isGeometryKeyedOn(owner: KeyformOwner, parameterId: ParameterId): Boolean =
@@ -92,10 +92,10 @@ fun PuppetModel.geometryGridOf(owner: KeyformOwner): KeyformGrid<*>? =
  * grid nudges the destination only to keep spans resolvable, so the stored position can differ slightly
  * from the requested one.
  *
- * @param KeyformOwner owner The entity whose geometry track to edit.
- * @param Parameter parameter The parameter whose axis the key sits on.
- * @param Int keyIndex The key's ordinal on that axis.
- * @param Float toValue The requested new position.
+ * @param KeyformOwner owner     The entity whose geometry track to edit.
+ * @param Parameter    parameter The parameter whose axis the key sits on.
+ * @param Int          keyIndex  The key's ordinal on that axis.
+ * @param Float        toValue   The requested new position.
  * @return PuppetModel The model with the key moved, or this on a refusal.
  */
 fun PuppetModel.withGeometryKeyMoved(
@@ -111,9 +111,9 @@ fun PuppetModel.withGeometryKeyMoved(
  * Shape-preserving: the new slice is the blend of its neighbours, the same operation the export refinement
  * performs, so the deformation through the new key is the deformation that was already there.
  *
- * @param KeyformOwner owner The entity whose geometry track to edit.
- * @param Parameter parameter The parameter whose axis to insert on.
- * @param Float position The new key's parameter value.
+ * @param KeyformOwner owner     The entity whose geometry track to edit.
+ * @param Parameter    parameter The parameter whose axis to insert on.
+ * @param Float        position  The new key's parameter value.
  * @return PuppetModel The model with the key inserted, or this on a refusal.
  */
 fun PuppetModel.withGeometryKeyInserted(owner: KeyformOwner, parameter: Parameter, position: Float): PuppetModel =
@@ -126,9 +126,9 @@ fun PuppetModel.withGeometryKeyInserted(owner: KeyformOwner, parameter: Paramete
  * its keyform cells, so an unkeyed deformer and everything under it would vanish.  A drawable has a rest
  * mesh, so the same removal there simply returns it to its rest shape.
  *
- * @param KeyformOwner owner The entity whose geometry track to edit.
- * @param Parameter parameter The parameter whose axis to remove from.
- * @param Int keyIndex The key's ordinal on that axis.
+ * @param KeyformOwner owner     The entity whose geometry track to edit.
+ * @param Parameter    parameter The parameter whose axis to remove from.
+ * @param Int          keyIndex  The key's ordinal on that axis.
  * @return PuppetModel The model with the key removed, or this on a refusal.
  */
 fun PuppetModel.withGeometryKeyRemoved(owner: KeyformOwner, parameter: Parameter, keyIndex: Int): PuppetModel =
@@ -142,7 +142,7 @@ fun PuppetModel.withGeometryKeyRemoved(owner: KeyformOwner, parameter: Parameter
  * to it, with its depth, which is what a capture with nothing pending pins.
  *
  * @param DeformerId warpId The warp.
- * @param Pose pose The pose, by parameter id; a parameter it does not name sits at its default.
+ * @param Pose       pose   The pose, by parameter id; a parameter it does not name sits at its default.
  * @return WarpLatticeForm? The lattice, or null when the model holds no such warp or its grid does not bracket the pose.
  */
 fun PuppetModel.warpGridLatticeAt(warpId: DeformerId, pose: Pose): WarpLatticeForm? {
@@ -158,10 +158,10 @@ fun PuppetModel.warpGridLatticeAt(warpId: DeformerId, pose: Pose): WarpLatticeFo
  * [form] is the grid's own lattice at the pose - the parent-space shape with any blend-shape contribution taken
  * out - which is what a pending Pose-mode lattice holds and what [warpGridLatticeAt] reads.
  *
- * @param DeformerId warpId The warp.
- * @param Parameter parameter The parameter to key on.
- * @param Pose pose The pose the capture lands at.
- * @param WarpLatticeForm form The lattice to store.
+ * @param DeformerId      warpId    The warp.
+ * @param Parameter       parameter The parameter to key on.
+ * @param Pose            pose      The pose the capture lands at.
+ * @param WarpLatticeForm form      The lattice to store.
  * @return PuppetModel The model with the lattice captured, or this when the model holds no such warp or the grid
  *   algebra refused (a degenerate parameter range, a sparse grid, or a pose too close to a key to tell apart).
  */
@@ -184,7 +184,7 @@ fun PuppetModel.withWarpLatticeCaptured(warpId: DeformerId, parameter: Parameter
  * any blend shape adds to them, which is what a capture with nothing pending pins.
  *
  * @param DeformerId boneId The bone.
- * @param Pose pose The pose, by parameter id; a parameter it does not name sits at its default.
+ * @param Pose       pose   The pose, by parameter id; a parameter it does not name sits at its default.
  * @return RotationPivotForm? The pivot, or null when the model holds no such bone or its grid does not bracket the pose.
  */
 fun PuppetModel.rotationGridPivotAt(boneId: DeformerId, pose: Pose): RotationPivotForm? {
@@ -200,10 +200,10 @@ fun PuppetModel.rotationGridPivotAt(boneId: DeformerId, pose: Pose): RotationPiv
  * [form] is the grid's own pivot at the pose - with any blend-shape contribution taken out, and its angle without the
  * bone's base angle - which is what a pending Pose-mode pivot holds and what [rotationGridPivotAt] reads.
  *
- * @param DeformerId boneId The bone.
- * @param Parameter parameter The parameter to key on.
- * @param Pose pose The pose the capture lands at.
- * @param RotationPivotForm form The pivot to store.
+ * @param DeformerId        boneId    The bone.
+ * @param Parameter         parameter The parameter to key on.
+ * @param Pose              pose      The pose the capture lands at.
+ * @param RotationPivotForm form      The pivot to store.
  * @return PuppetModel The model with the pivot captured, or this when the model holds no such bone or the grid
  *   algebra refused (a degenerate parameter range, a sparse grid, or a pose too close to a key to tell apart).
  */
@@ -227,8 +227,8 @@ fun PuppetModel.withRotationPivotCaptured(boneId: DeformerId, parameter: Paramet
  * The generic form, for ops whose expression does not depend on what a cell holds.  Returning the receiver
  * means "no change", matching the algebra's own refusal convention.
  *
- * @param KeyformOwner owner The entity.
- * @param Function rewrite Produces the new grid from the current one.
+ * @param KeyformOwner owner   The entity.
+ * @param Function     rewrite Produces the new grid from the current one.
  * @return PuppetModel The rewritten model, or this.
  */
 private fun PuppetModel.rewriteGeometry(
@@ -242,8 +242,8 @@ private fun PuppetModel.rewriteGeometry(
  * A second overload rather than a parameter on the first, because the interpolator's type is tied to the
  * grid's and only the per-owner dispatch below knows both at once.
  *
- * @param KeyformOwner owner The entity.
- * @param Function rewrite Produces the new grid from the current one and its interpolator.
+ * @param KeyformOwner owner   The entity.
+ * @param Function     rewrite Produces the new grid from the current one and its interpolator.
  * @return PuppetModel The rewritten model, or this.
  */
 private fun PuppetModel.rewriteGeometry(
@@ -275,8 +275,8 @@ private fun PuppetModel.rewriteGeometry(
  * than a silently-ignored owner at three call sites.  A null result drops the grid entirely (the entity
  * becomes unkeyed); returning the receiver leaves the model untouched.
  *
- * @param KeyformOwner owner The entity.
- * @param Function rewrite Produces the new grid, the same grid to refuse, or null to drop it.
+ * @param KeyformOwner owner   The entity.
+ * @param Function     rewrite Produces the new grid, the same grid to refuse, or null to drop it.
  * @return PuppetModel The rewritten model, or this.
  */
 private fun PuppetModel.rewriteGeometryNullable(
@@ -312,8 +312,8 @@ private fun PuppetModel.drawableGeometry(owner: KeyformOwner.Drawable) =
 /**
  * Runs [rewrite] over a drawable's mesh-delta grid and writes the result back.
  *
- * @param KeyformOwner.Drawable owner The drawable.
- * @param Function rewrite Produces the new grid, the same one to refuse, or null to drop it.
+ * @param KeyformOwner.Drawable owner   The drawable.
+ * @param Function              rewrite Produces the new grid, the same one to refuse, or null to drop it.
  * @return PuppetModel The rewritten model, or this.
  */
 private fun <TForm> PuppetModel.replaceDrawableGeometry(
@@ -344,9 +344,9 @@ private fun <TForm> PuppetModel.replaceDrawableGeometry(
 /**
  * Runs the matching rewrite over a deformer's lattice or pivot grid and writes the result back.
  *
- * @param KeyformOwner.Deformer owner The deformer.
- * @param Function onWarp The rewrite for a warp's lattice grid.
- * @param Function onRotation The rewrite for a rotation's pivot grid.
+ * @param KeyformOwner.Deformer owner      The deformer.
+ * @param Function              onWarp     The rewrite for a warp's lattice grid.
+ * @param Function              onRotation The rewrite for a rotation's pivot grid.
  * @return PuppetModel The rewritten model, or this.
  */
 private fun <TForm> PuppetModel.replaceDeformerGeometry(
@@ -425,10 +425,10 @@ private fun <TForm> FormInterpolator<TForm>.asNothing(): FormInterpolator<Nothin
 /**
  * Moves [owner]'s geometry key [keyIndex] to [toValue], as one undo step.
  *
- * @param KeyformOwner owner The entity.
- * @param Parameter parameter The parameter whose axis the key sits on.
- * @param Int keyIndex The key's ordinal on that axis.
- * @param Float toValue The new position.
+ * @param KeyformOwner owner     The entity.
+ * @param Parameter    parameter The parameter whose axis the key sits on.
+ * @param Int          keyIndex  The key's ordinal on that axis.
+ * @param Float        toValue   The new position.
  */
 fun EditorSession.moveGeometryKey(owner: KeyformOwner, parameter: Parameter, keyIndex: Int, toValue: Float) {
 	mutate(KeyformChange.MoveKey(null)) { model -> model.withGeometryKeyMoved(owner, parameter, keyIndex, toValue) }
@@ -437,9 +437,9 @@ fun EditorSession.moveGeometryKey(owner: KeyformOwner, parameter: Parameter, key
 /**
  * Inserts a shape-preserving key at [position] on [owner]'s geometry track, as one undo step.
  *
- * @param KeyformOwner owner The entity.
- * @param Parameter parameter The parameter whose axis to insert on.
- * @param Float position The new key's parameter value.
+ * @param KeyformOwner owner     The entity.
+ * @param Parameter    parameter The parameter whose axis to insert on.
+ * @param Float        position  The new key's parameter value.
  */
 fun EditorSession.insertGeometryKeyAt(owner: KeyformOwner, parameter: Parameter, position: Float) {
 	mutate(KeyformChange.InsertKey(null)) { model -> model.withGeometryKeyInserted(owner, parameter, position) }
@@ -448,9 +448,9 @@ fun EditorSession.insertGeometryKeyAt(owner: KeyformOwner, parameter: Parameter,
 /**
  * Removes [owner]'s geometry key [keyIndex], as one undo step.
  *
- * @param KeyformOwner owner The entity.
- * @param Parameter parameter The parameter whose axis to remove from.
- * @param Int keyIndex The key's ordinal on that axis.
+ * @param KeyformOwner owner     The entity.
+ * @param Parameter    parameter The parameter whose axis to remove from.
+ * @param Int          keyIndex  The key's ordinal on that axis.
  */
 fun EditorSession.removeGeometryKeyAt(owner: KeyformOwner, parameter: Parameter, keyIndex: Int) {
 	mutate(KeyformChange.DeleteKey(null)) { model -> model.withGeometryKeyRemoved(owner, parameter, keyIndex) }

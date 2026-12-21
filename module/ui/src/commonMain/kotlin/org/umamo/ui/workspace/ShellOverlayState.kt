@@ -52,14 +52,14 @@ internal data class AlertRequest(
  * (reset, import-overwrite, export-overwrite) raises one instead of acting immediately; one raised while
  * another is up waits behind it rather than replacing it.
  *
- * @property StringResource      message      The localized prompt shown in the dialog.
- * @property List                arguments    The prompt's format arguments, in placeholder order; empty for
+ * @property StringResource     message      The localized prompt shown in the dialog.
+ * @property List               arguments    The prompt's format arguments, in placeholder order; empty for
  *                                            an argument-free prompt.  Plain values (counts, file names) -
  *                                            document data is never translated.
- * @property StringResource      confirmLabel The confirm button's label, naming the action it takes.
- * @property StringResource      cancelLabel  The cancel button's label.
- * @property DialogAlternative?  alternative  A third choice, or null for a two-button dialog.
- * @property Function            onConfirm    The action to run when confirmed.
+ * @property StringResource     confirmLabel The confirm button's label, naming the action it takes.
+ * @property StringResource     cancelLabel  The cancel button's label.
+ * @property DialogAlternative? alternative  A third choice, or null for a two-button dialog.
+ * @property Function           onConfirm    The action to run when confirmed.
  */
 internal data class ConfirmRequest(
 	val message: StringResource,

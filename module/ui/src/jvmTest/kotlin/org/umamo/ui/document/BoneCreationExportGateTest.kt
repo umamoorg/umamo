@@ -289,10 +289,10 @@ class BoneCreationExportGateTest {
 	 * parameter's extremes.  Nothing bounds that: art put under a bone follows the bone as one piece, where the warp it
 	 * was in bent it.
 	 *
-	 * @param PuppetModel before The model before the edit.
-	 * @param PuppetModel after The model after it.
+	 * @param PuppetModel      before      The model before the edit.
+	 * @param PuppetModel      after       The model after it.
 	 * @param List<DrawableId> drawableIds The art the edit touched.
-	 * @param String edit The edit, for the messages.
+	 * @param String           edit        The edit, for the messages.
 	 */
 	private fun assertStayed(before: PuppetModel, after: PuppetModel, drawableIds: List<DrawableId>, edit: String) {
 		val restDrift = worstDrift(worldsAt(before, emptyMap(), drawableIds), worldsAt(after, emptyMap(), drawableIds))
@@ -306,8 +306,8 @@ class BoneCreationExportGateTest {
 	 * Asserts every bone both models hold rests in [after] with its head and tail where [before] has them.
 	 *
 	 * @param PuppetModel before The model before the edit.
-	 * @param PuppetModel after The model after it.
-	 * @param String edit The edit, for the messages.
+	 * @param PuppetModel after  The model after it.
+	 * @param String      edit   The edit, for the messages.
 	 */
 	private fun assertBonesStayed(before: PuppetModel, after: PuppetModel, edit: String) {
 		val ends = { model: PuppetModel, boneId: DeformerId -> bonePoseAt(model, emptyMap(), boneId)?.let { pose -> floatArrayOf(pose.headWorldX, pose.headWorldZ, pose.tailWorldX, pose.tailWorldZ) } }
@@ -321,12 +321,12 @@ class BoneCreationExportGateTest {
 	 * Asserts [reopened] draws the bones, the warps under them, and the art where [after] does: at rest, and with each
 	 * parameter at its minimum and its maximum.
 	 *
-	 * @param PuppetModel after The session's model.
-	 * @param PuppetModel reopened The reopened model.
-	 * @param List<DeformerId> boneIds The created bones.
-	 * @param List<DeformerId> warpIds The warps they carry.
-	 * @param List<DrawableId> art The art under them.
-	 * @param String format What was reopened.
+	 * @param PuppetModel      after    The session's model.
+	 * @param PuppetModel      reopened The reopened model.
+	 * @param List<DeformerId> boneIds  The created bones.
+	 * @param List<DeformerId> warpIds  The warps they carry.
+	 * @param List<DrawableId> art      The art under them.
+	 * @param String           format   What was reopened.
 	 */
 	private fun assertSameRig(after: PuppetModel, reopened: PuppetModel, boneIds: List<DeformerId>, warpIds: List<DeformerId>, art: List<DrawableId>, format: String) {
 		val poses = listOf(emptyMap<ParameterId, Float>()) + after.parameters.flatMap { parameter -> listOf(mapOf(parameter.id to parameter.min), mapOf(parameter.id to parameter.max)) }
@@ -374,8 +374,8 @@ class BoneCreationExportGateTest {
 	/**
 	 * Every drawable with a mesh under [deformerId], at any depth.
 	 *
-	 * @param PuppetModel model The model.
-	 * @param DeformerId deformerId The deformer.
+	 * @param PuppetModel model      The model.
+	 * @param DeformerId  deformerId The deformer.
 	 * @return List<DrawableId> The drawables.
 	 */
 	private fun subtreeArt(model: PuppetModel, deformerId: DeformerId): List<DrawableId> =
@@ -386,8 +386,8 @@ class BoneCreationExportGateTest {
 	/**
 	 * The drawables' world positions at [pose].
 	 *
-	 * @param PuppetModel model The model.
-	 * @param Map pose The pose.
+	 * @param PuppetModel      model       The model.
+	 * @param Map              pose        The pose.
 	 * @param List<DrawableId> drawableIds The drawables.
 	 * @return List<FloatArray> Each one's world positions, in the order given.
 	 */
@@ -396,7 +396,7 @@ class BoneCreationExportGateTest {
 	/**
 	 * The largest per-component difference between two lists of position arrays.
 	 *
-	 * @param List<FloatArray> first One list.
+	 * @param List<FloatArray> first  One list.
 	 * @param List<FloatArray> second The other, in the same order.
 	 * @return Float The largest difference.
 	 */

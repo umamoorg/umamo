@@ -45,8 +45,8 @@ fun stackPositionOf(index: Int, count: Int): StackPosition =
  * leading end either way.
  *
  * @param CornerBasedShape groupShape The rounding applied to the run's outer corners.
- * @param StackPosition position The item's position role in the run.
- * @param StackAxis axis The run's layout axis.
+ * @param StackPosition    position   The item's position role in the run.
+ * @param StackAxis        axis       The run's layout axis.
  * @return Shape The item's corner shape.
  */
 fun stackedShape(groupShape: CornerBasedShape, position: StackPosition, axis: StackAxis): Shape =

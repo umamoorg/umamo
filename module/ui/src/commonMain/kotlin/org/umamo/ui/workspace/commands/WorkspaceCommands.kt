@@ -24,8 +24,8 @@ import org.umamo.ui.workspace.layout.WorkspaceNames
  * a key.  Under the Workspace heading and on a tab they go by the verb alone.
  *
  * @param WorkspaceLayoutController workspaces The layout state the commands rewrite.
- * @param ShellOverlayState overlays The overlay state the confirms go through.
- * @param Function names Reads the localized chrome workspace names are made from.  Read when a command runs, so a
+ * @param ShellOverlayState         overlays   The overlay state the confirms go through.
+ * @param Function                  names      Reads the localized chrome workspace names are made from.  Read when a command runs, so a
  *   language switch reaches it without re-registering.
  * @return List<Command> The commands to register.
  */

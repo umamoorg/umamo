@@ -299,9 +299,9 @@ class MocSkinLiftTest {
 	/**
 	 * The puppet with one vertex of a drawable's canvas mesh moved along x.
 	 *
-	 * @param DrawableId id The drawable.
-	 * @param Int vertexIndex The vertex.
-	 * @param Float shift How far along x.
+	 * @param DrawableId id          The drawable.
+	 * @param Int        vertexIndex The vertex.
+	 * @param Float      shift       How far along x.
 	 * @return PuppetModel The changed puppet.
 	 */
 	private fun PuppetModel.withVertexShifted(id: DrawableId, vertexIndex: Int, shift: Float): PuppetModel =

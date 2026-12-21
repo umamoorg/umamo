@@ -97,8 +97,8 @@ class WeldedWireframeRenderTest {
 	/**
 	 * The first column of the probe row whose pixel [matches], scanning from the left.
 	 *
-	 * @param RasterImage frame The frame, top row first.
-	 * @param Function matches Whether a pixel counts.
+	 * @param RasterImage frame   The frame, top row first.
+	 * @param Function    matches Whether a pixel counts.
 	 * @return Int? The column, or null when no pixel of the row matches.
 	 */
 	private fun firstColumn(frame: RasterImage, matches: (List<Int>) -> Boolean): Int? =
@@ -125,9 +125,9 @@ class WeldedWireframeRenderTest {
 	/**
 	 * A flat quad over [positions] that rests at them.
 	 *
-	 * @param DrawableId id The drawable.
+	 * @param DrawableId id        The drawable.
 	 * @param FloatArray positions The rest positions.
-	 * @param IntArray indices The triangle indices; empty for a weld anchor.
+	 * @param IntArray   indices   The triangle indices; empty for a weld anchor.
 	 * @return Drawable The drawable.
 	 */
 	private fun quad(id: DrawableId, positions: FloatArray, indices: IntArray): Drawable =
@@ -190,7 +190,7 @@ class WeldedWireframeRenderTest {
 		/**
 		 * Brings the renderer to a model and an overlay, posed at rest.
 		 *
-		 * @param PuppetModel model The model to show.
+		 * @param PuppetModel  model   The model to show.
 		 * @param MeshOverlay? overlay The overlay to draw over it, or null for none.
 		 */
 		fun show(model: PuppetModel, overlay: MeshOverlay?) {

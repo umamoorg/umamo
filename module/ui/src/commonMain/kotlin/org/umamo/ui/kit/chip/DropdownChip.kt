@@ -87,24 +87,24 @@ enum class DropdownChipStyle {
  * prevent.  The dropdown stays a slot because consumers differ (a kit Menu that dismisses per click vs a
  * stay-open Popup).
  *
- * @param Boolean   expanded           Whether the chip's dropdown is open (drives the accent state).
- * @param Function  onExpandRequest    Invoked on click to open the dropdown.  See [popupAnchorClickable].
- * @param String    contentDescription The accessible label (the face may be icon-only).
- * @param Modifier  modifier           The layout modifier.
- * @param UmamoIcon icon               Optional leading 16.dp glyph.
- * @param String    label              Optional labelMedium text between the icon and the chevron.
- * @param Boolean   enabled            When false the content dims to the disabled tint and clicks are inert
+ * @param Boolean           expanded           Whether the chip's dropdown is open (drives the accent state).
+ * @param Function          onExpandRequest    Invoked on click to open the dropdown.  See [popupAnchorClickable].
+ * @param String            contentDescription The accessible label (the face may be icon-only).
+ * @param Modifier          modifier           The layout modifier.
+ * @param UmamoIcon         icon               Optional leading 16.dp glyph.
+ * @param String            label              Optional labelMedium text between the icon and the chevron.
+ * @param Boolean           enabled            When false the content dims to the disabled tint and clicks are inert
  *   (no-document chrome renders its chips this way rather than hiding them).
- * @param DropdownChipStyle style     Which role the chip plays; see [DropdownChipStyle].
- * @param Color?    iconTint           A status color for the glyph at rest, or null for the chip's own content color;
+ * @param DropdownChipStyle style              Which role the chip plays; see [DropdownChipStyle].
+ * @param Color?            iconTint           A status color for the glyph at rest, or null for the chip's own content color;
  *   with a toggle, the toggle half's glyph while unlit.
- * @param ChipToggle? iconToggle       A toggle riding on the glyph: the face splits into the glyph's own lit / unlit
+ * @param ChipToggle?       iconToggle         A toggle riding on the glyph: the face splits into the glyph's own lit / unlit
  *   button and the chevron that opens the dropdown (see [ChipToggle]; needs [icon], Header and Compact only).
- * @param UmamoIcon? valueIcon         A glyph beside the chevron showing the dropdown's current value, or null for none;
+ * @param UmamoIcon?        valueIcon          A glyph beside the chevron showing the dropdown's current value, or null for none;
  *   with a toggle it rides the chevron half, so a click on it opens the dropdown and never flips the toggle.
- * @param Color?    valueIconTint      A status color for the value glyph at rest, or null for the chip's own content
+ * @param Color?            valueIconTint      A status color for the value glyph at rest, or null for the chip's own content
  *   color (a muted tint reads as Blender's inactive setting).
- * @param Function  dropdown           The popup content, rendered while expanded.
+ * @param Function          dropdown           The popup content, rendered while expanded.
  */
 @Composable
 fun DropdownChip(

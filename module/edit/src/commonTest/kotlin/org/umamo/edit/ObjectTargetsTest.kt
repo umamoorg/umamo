@@ -58,9 +58,9 @@ class ObjectTargetsTest {
 	/**
 	 * A 1 x 1 warp keyed at -1 and 1 on one lattice, or with no grid when [keyed] is false.
 	 *
-	 * @param DeformerId id The warp.
+	 * @param DeformerId  id     The warp.
 	 * @param DeformerId? parent Its parent.
-	 * @param Boolean keyed Whether it carries a lattice.
+	 * @param Boolean     keyed  Whether it carries a lattice.
 	 * @return Deformer.Warp The warp.
 	 */
 	private fun warp(id: DeformerId, parent: DeformerId?, keyed: Boolean = true): Deformer.Warp {
@@ -72,7 +72,7 @@ class ObjectTargetsTest {
 	/**
 	 * A quad of art under [parent].
 	 *
-	 * @param DrawableId id The drawable.
+	 * @param DrawableId  id     The drawable.
 	 * @param DeformerId? parent Its parent deformer.
 	 * @return Drawable The drawable.
 	 */
@@ -90,9 +90,9 @@ class ObjectTargetsTest {
 	/**
 	 * A bone under [parent] keyed on two keys holding one pivot.
 	 *
-	 * @param DeformerId id The bone.
+	 * @param DeformerId  id     The bone.
 	 * @param DeformerId? parent Its parent.
-	 * @param FloatArray keys Its two keys; the parameter's default is 0, so keys that do not bracket 0 hide it at rest.
+	 * @param FloatArray  keys   Its two keys; the parameter's default is 0, so keys that do not bracket 0 hide it at rest.
 	 * @return Deformer.Rotation The bone.
 	 */
 	private fun bone(id: DeformerId, parent: DeformerId?, keys: FloatArray = floatArrayOf(-1f, 1f)): Deformer.Rotation =
@@ -147,9 +147,9 @@ class ObjectTargetsTest {
 	 * What [kind] about [pivotMode] moves of [selection] on the rig; a Grab about the Median Point unless a case says
 	 * otherwise.
 	 *
-	 * @param Selection selection The selection.
-	 * @param PuppetModel model The rig.
-	 * @param MeshOperatorKind kind The operator.
+	 * @param Selection          selection The selection.
+	 * @param PuppetModel        model     The rig.
+	 * @param MeshOperatorKind   kind      The operator.
 	 * @param TransformPivotMode pivotMode The pivot mode.
 	 * @return TransformTargets? The targets, or null when nothing is transformable.
 	 */
@@ -334,9 +334,9 @@ class ObjectTargetsTest {
 	/**
 	 * Holds [pivot] on [boneId] as an unkeyed pose.
 	 *
-	 * @param EditorSession session The session.
-	 * @param DeformerId boneId The bone to pose.
-	 * @param RotationPivotForm pivot Its pivot.
+	 * @param EditorSession     session The session.
+	 * @param DeformerId        boneId  The bone to pose.
+	 * @param RotationPivotForm pivot   Its pivot.
 	 */
 	private fun holdPose(session: EditorSession, boneId: DeformerId, pivot: RotationPivotForm = RotationPivotForm(0f, 0f, 90f, 1f)) {
 		session.commitPendingDeformerForms(DeformerChange.PoseBone(listOf(boneId), MeshOperatorKind.Rotate), DeformerFormOverrides(pivots = mapOf(boneId to pivot)))

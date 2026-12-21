@@ -18,11 +18,11 @@ import kotlin.math.sqrt
  *
  * A plain class: it holds arrays.
  *
- * @property FloatArray        points      The guide's vertices in the plane, x0, y0, ...
- * @property IntArray          triangles   Three vertex indices per guide triangle.
- * @property List<FloatArray>  fields      Each field's 2D value per guide vertex, x0, y0, ...
- * @property DoubleArray       fieldScales Each field's units per unit of the plane (positive).
- * @property IntArray          candidates  The guide vertices refinement may insert, ascending.
+ * @property FloatArray       points      The guide's vertices in the plane, x0, y0, ...
+ * @property IntArray         triangles   Three vertex indices per guide triangle.
+ * @property List<FloatArray> fields      Each field's 2D value per guide vertex, x0, y0, ...
+ * @property DoubleArray      fieldScales Each field's units per unit of the plane (positive).
+ * @property IntArray         candidates  The guide vertices refinement may insert, ascending.
  */
 public class PiecewiseLinearGuide(
 	public val points: FloatArray,

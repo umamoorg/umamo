@@ -64,9 +64,9 @@ class EditModalTransformTest {
 	/**
 	 * Latches [kind] in the left area and begins the gesture the way the overlay's effect does.
 	 *
-	 * @param MeshOperatorKind kind The operator.
-	 * @param Offset pointer Where the pointer rests at the latch.
-	 * @param Boolean suppressProportional True for a latch that takes no weights.
+	 * @param MeshOperatorKind kind                 The operator.
+	 * @param Offset           pointer              Where the pointer rests at the latch.
+	 * @param Boolean          suppressProportional True for a latch that takes no weights.
 	 */
 	private fun Rig.latch(kind: MeshOperatorKind, pointer: Offset = gestureStart, suppressProportional: Boolean = false) {
 		session.beginMeshOperator(kind, LEFT_AREA_ID, suppressProportional)
@@ -305,7 +305,7 @@ class EditModalTransformTest {
 	/**
 	 * A drawable's positions in the most recent model the rig pushed.
 	 *
-	 * @param Rig rig The rig.
+	 * @param Rig        rig        The rig.
 	 * @param DrawableId drawableId The drawable to read.
 	 * @return FloatArray The pushed positions.
 	 */

@@ -57,10 +57,10 @@ import kotlin.math.roundToInt
 /**
  * What the importer records about the file the art came from.
  *
- * @property String  name        The file's display name (its file name).
- * @property String? path        The advisory external path, or null when the platform has none (a SAF uri).
- * @property String  format      The source format's file extension ("psd", "clip", "kra", "png", ...).
- * @property String? contentHash The whole-file content hash of the bytes read, or null when unknown.
+ * @property String  name         The file's display name (its file name).
+ * @property String? path         The advisory external path, or null when the platform has none (a SAF uri).
+ * @property String  format       The source format's file extension ("psd", "clip", "kra", "png", ...).
+ * @property String? contentHash  The whole-file content hash of the bytes read, or null when unknown.
  * @property Long?   lastModified The file's modification time (epoch milliseconds) when read, or null when unknown.
  */
 class ArtSourceDescriptor(
@@ -668,11 +668,11 @@ object SourceArtImport {
 	 * before its nearest such sibling below, else at the end.  So a layer added at the top of the file
 	 * lands first, and one added between two layers lands between their drawables.
 	 *
-	 * @property SourceArt   art               The whole file, for the siblings.
-	 * @property PuppetModel existing          The model, for what each container already holds.
-	 * @property ArtSourceId sourceId          The file's record, for the bindings that name existing drawables.
+	 * @property SourceArt   art                The whole file, for the siblings.
+	 * @property PuppetModel existing           The model, for what each container already holds.
+	 * @property ArtSourceId sourceId           The file's record, for the bindings that name existing drawables.
 	 * @property Map         existingPartByPath The part the document keeps per folder path.
-	 * @property List        imported          The layers this delta minted, with their drawables.
+	 * @property List        imported           The layers this delta minted, with their drawables.
 	 */
 	private class InsertionPlacer(
 		private val art: SourceArt,
@@ -1095,7 +1095,7 @@ object SourceArtImport {
 	 * Makes sure every folder along [groupPath] has a node, synthesizing the ones the reader did not
 	 * describe (a reader that flattens without folder metadata still names each layer's path).
 	 *
-	 * @param String groupPath    The slash-joined path to ensure.
+	 * @param String     groupPath    The slash-joined path to ensure.
 	 * @param MutableMap folderByPath The nodes so far, added to.
 	 */
 	private fun ensureFolders(groupPath: String, folderByPath: MutableMap<String, FolderNode>) {
@@ -1118,10 +1118,10 @@ object SourceArtImport {
 	 * Lowers one level of gathered children onto org children, minting a part per folder in pre-order
 	 * so part ids follow the panel order.
 	 *
-	 * @param List    children The gathered children of one folder (or the root).
-	 * @param MutableList parts Every part minted so far, appended to.
-	 * @param IdMinter minter  The id sequences, advanced per part.
-	 * @param MutableList notices The import notices, appended to.
+	 * @param List        children The gathered children of one folder (or the root).
+	 * @param MutableList parts    Every part minted so far, appended to.
+	 * @param IdMinter    minter   The id sequences, advanced per part.
+	 * @param MutableList notices  The import notices, appended to.
 	 * @return List<OrgChild> The org children, top-most first.
 	 */
 	private fun orgChildrenOf(

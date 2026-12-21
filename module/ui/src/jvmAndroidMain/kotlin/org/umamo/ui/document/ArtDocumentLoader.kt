@@ -205,12 +205,12 @@ internal fun artworkOf(codec: FormatCodec<*>, bytes: ByteArray, name: String): S
  * Throws nothing of its own - the byte-level [loadDocument] wraps this call, so a reader result that
  * trips the bridge or the pack surfaces as ParseFailed there.
  *
- * @param SourceArt              art     The parsed source art.
- * @param FileKind               kind    The format it was read from, recorded on the model's source list.
- * @param String                 name    The file name (the failure display name, the source's name).
- * @param String                 path    The stored path or URI string recorded on the document.
- * @param SourceArtImportOptions options     The seed parameters, threshold, and margin the import runs with.
- * @param String?                contentHash The whole-file content hash of the bytes the art was read from, recorded on its source.
+ * @param SourceArt              art          The parsed source art.
+ * @param FileKind               kind         The format it was read from, recorded on the model's source list.
+ * @param String                 name         The file name (the failure display name, the source's name).
+ * @param String                 path         The stored path or URI string recorded on the document.
+ * @param SourceArtImportOptions options      The seed parameters, threshold, and margin the import runs with.
+ * @param String?                contentHash  The whole-file content hash of the bytes the art was read from, recorded on its source.
  * @param Long?                  lastModified The file's modification time when read, recorded on its source; null when unknown.
  * @param ProgressHandle?        progress     Says when the atlas packs, or null.
  * @return DocumentLoad The loaded document, or NoArtLayers when nothing in the file can be rigged.

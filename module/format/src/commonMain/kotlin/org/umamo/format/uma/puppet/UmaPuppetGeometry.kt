@@ -344,12 +344,12 @@ public class UmaGluePairs(
 /**
  * UMA §4.14: a glue affecter, identified by its ordered mesh pair.
  *
- * @property String                                 meshA     The first welded drawable.
- * @property String                                 meshB     The second welded drawable.
- * @property UmaGluePairs                           pairs     The welded vertex pairs.
- * @property Map<UmaFormChannel, UmaChannelGrid>?   channels  The keyed weld strength, absent when static.
- * @property Float?                                 intensity The static weld strength, absent at 1.
- * @property String?                                id        The authored name, absent when none.
+ * @property String                               meshA     The first welded drawable.
+ * @property String                               meshB     The second welded drawable.
+ * @property UmaGluePairs                         pairs     The welded vertex pairs.
+ * @property Map<UmaFormChannel, UmaChannelGrid>? channels  The keyed weld strength, absent when static.
+ * @property Float?                               intensity The static weld strength, absent at 1.
+ * @property String?                              id        The authored name, absent when none.
  */
 @Serializable
 public data class UmaGlue(

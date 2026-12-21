@@ -11,12 +11,12 @@ package org.umamo.format.tiff
  * For planar data this is called with samplesPerPixel = 1.  Sub-byte samples (1/2/4 bit) accumulate
  * within each byte; 8/16-bit samples accumulate per sample using the file's byte order.
  *
- * @param ByteArray row        The decompressed buffer (modified in place).
- * @param Int rowOffset        Byte offset of this row within [row].
- * @param Int columns          Pixels in the row.
- * @param Int samplesPerPixel  Samples per pixel in this plane (1 for planar).
- * @param Int bitsPerSample    Bits per sample (1/2/4/8/16).
- * @param Boolean littleEndian The TIFF byte order, for 16-bit samples.
+ * @param ByteArray row             The decompressed buffer (modified in place).
+ * @param Int       rowOffset       Byte offset of this row within [row].
+ * @param Int       columns         Pixels in the row.
+ * @param Int       samplesPerPixel Samples per pixel in this plane (1 for planar).
+ * @param Int       bitsPerSample   Bits per sample (1/2/4/8/16).
+ * @param Boolean   littleEndian    The TIFF byte order, for 16-bit samples.
  */
 internal fun applyHorizontalPredictor(row: ByteArray, rowOffset: Int, columns: Int, samplesPerPixel: Int, bitsPerSample: Int, littleEndian: Boolean) {
 	when (bitsPerSample) {
@@ -107,9 +107,9 @@ internal fun applyHorizontalPredictor(row: ByteArray, rowOffset: Int, columns: I
 /**
  * Reads a 16-bit unsigned sample from [row] at [at] in the given byte order.
  *
- * @param ByteArray row        The row bytes.
- * @param Int at               Byte offset.
- * @param Boolean littleEndian The byte order.
+ * @param ByteArray row          The row bytes.
+ * @param Int       at           Byte offset.
+ * @param Boolean   littleEndian The byte order.
  * @return Int The value in 0..65535.
  */
 private fun read16(row: ByteArray, at: Int, littleEndian: Boolean): Int {
@@ -126,10 +126,10 @@ private fun read16(row: ByteArray, at: Int, littleEndian: Boolean): Int {
 /**
  * Writes a 16-bit sample [value] into [row] at [at] in the given byte order.
  *
- * @param ByteArray row        The row bytes.
- * @param Int at               Byte offset.
- * @param Int value            The value to write.
- * @param Boolean littleEndian The byte order.
+ * @param ByteArray row          The row bytes.
+ * @param Int       at           Byte offset.
+ * @param Int       value        The value to write.
+ * @param Boolean   littleEndian The byte order.
  */
 private fun write16(row: ByteArray, at: Int, value: Int, littleEndian: Boolean) {
 	if (littleEndian) {

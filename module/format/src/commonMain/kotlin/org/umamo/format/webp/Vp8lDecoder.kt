@@ -13,8 +13,8 @@ internal class Vp8lDecoder(private val reader: WebpLsbBitReader) {
 	 * Decodes the top-level VP8L image into [raster].
 	 *
 	 * @param WebpRaster raster The full-size output (width x height).
-	 * @param Int width         Image width.
-	 * @param Int height        Image height.
+	 * @param Int        width  Image width.
+	 * @param Int        height Image height.
 	 */
 	fun decode(raster: WebpRaster, width: Int, height: Int) {
 		readVP8Lossless(raster, topLevel = true, width = width, height = height)
@@ -24,10 +24,10 @@ internal class Vp8lDecoder(private val reader: WebpLsbBitReader) {
 	 * Reads one (sub-)image: its transforms (top level only), color cache, Huffman codes, and pixels,
 	 * then applies the transforms' inverses.
 	 *
-	 * @param WebpRaster raster The raster to fill (full image, or a transform/meta sub-image).
-	 * @param Boolean topLevel  Whether this is the top-level image (reads transforms + meta codes).
-	 * @param Int width         Raster width.
-	 * @param Int height        Raster height.
+	 * @param WebpRaster raster   The raster to fill (full image, or a transform/meta sub-image).
+	 * @param Boolean    topLevel Whether this is the top-level image (reads transforms + meta codes).
+	 * @param Int        width    Raster width.
+	 * @param Int        height   Raster height.
 	 */
 	private fun readVP8Lossless(raster: WebpRaster, topLevel: Boolean, width: Int, height: Int) {
 		var xSize = width
@@ -60,8 +60,8 @@ internal class Vp8lDecoder(private val reader: WebpLsbBitReader) {
 	 * Reads one transform header (and its sub-image data), prepends the inverse transform to
 	 * [transforms], and returns the possibly-reduced logical width.
 	 *
-	 * @param Int xSize                    The current logical width.
-	 * @param Int ySize                    The image height.
+	 * @param Int                        xSize      The current logical width.
+	 * @param Int                        ySize      The image height.
 	 * @param MutableList<WebpTransform> transforms The transform list (newest inserted at index 0).
 	 * @return Int The logical width after this transform.
 	 */
@@ -126,10 +126,10 @@ internal class Vp8lDecoder(private val reader: WebpLsbBitReader) {
 	/**
 	 * Reads the Huffman code groups (and the optional per-block meta-code raster).
 	 *
-	 * @param Int xSize            The logical width.
-	 * @param Int ySize            The image height.
-	 * @param Int colorCacheBits   The color-cache size in bits (0 if none).
-	 * @param Boolean readMetaCodes Whether to read the meta-code image (top level only).
+	 * @param Int     xSize          The logical width.
+	 * @param Int     ySize          The image height.
+	 * @param Int     colorCacheBits The color-cache size in bits (0 if none).
+	 * @param Boolean readMetaCodes  Whether to read the meta-code image (top level only).
 	 * @return WebpHuffmanInfo The Huffman groups and meta-code selection.
 	 */
 	private fun readHuffmanCodes(xSize: Int, ySize: Int, colorCacheBits: Int, readMetaCodes: Boolean): WebpHuffmanInfo {
@@ -165,7 +165,7 @@ internal class Vp8lDecoder(private val reader: WebpLsbBitReader) {
 	/**
 	 * The LZ77 + literal + color-cache decode loop, filling [raster].
 	 *
-	 * @param WebpRaster raster        The raster to fill.
+	 * @param WebpRaster      raster      The raster to fill.
 	 * @param WebpHuffmanInfo huffmanInfo The Huffman groups.
 	 * @param WebpColorCache? colorCache  The color cache, or null.
 	 */
@@ -216,8 +216,8 @@ internal class Vp8lDecoder(private val reader: WebpLsbBitReader) {
 	 * The meta group index for block containing pixel (x, y).
 	 *
 	 * @param WebpHuffmanInfo huffmanInfo The Huffman info (with the meta raster).
-	 * @param Int x                       Pixel column.
-	 * @param Int y                       Pixel row.
+	 * @param Int             x           Pixel column.
+	 * @param Int             y           Pixel row.
 	 * @return Int The group index.
 	 */
 	private fun metaGroupIndex(huffmanInfo: WebpHuffmanInfo, x: Int, y: Int): Int {
@@ -231,13 +231,13 @@ internal class Vp8lDecoder(private val reader: WebpLsbBitReader) {
 	/**
 	 * Decodes a literal pixel: green is the main code, red/blue/alpha come from their own trees.
 	 *
-	 * @param WebpRaster raster The raster being filled.
-	 * @param WebpColorCache? colorCache The color cache to feed, or null when the image has none.
-	 * @param WebpHuffmanCodeGroup group The Huffman code group for this pixel.
-	 * @param ByteArray rgba A four-byte scratch buffer for the pixel.
-	 * @param Int x The pixel's column.
-	 * @param Int y The pixel's row.
-	 * @param Int green The green value, already decoded.
+	 * @param WebpRaster           raster     The raster being filled.
+	 * @param WebpColorCache?      colorCache The color cache to feed, or null when the image has none.
+	 * @param WebpHuffmanCodeGroup group      The Huffman code group for this pixel.
+	 * @param ByteArray            rgba       A four-byte scratch buffer for the pixel.
+	 * @param Int                  x          The pixel's column.
+	 * @param Int                  y          The pixel's row.
+	 * @param Int                  green      The green value, already decoded.
 	 */
 	private fun decodeLiteral(raster: WebpRaster, colorCache: WebpColorCache?, group: WebpHuffmanCodeGroup, rgba: ByteArray, x: Int, y: Int, green: Int) {
 		val red = group.redCode.readSymbol(reader)
@@ -254,12 +254,12 @@ internal class Vp8lDecoder(private val reader: WebpLsbBitReader) {
 	/**
 	 * Decodes a color-cache reference into pixel (x, y).
 	 *
-	 * @param WebpRaster raster The raster being filled.
+	 * @param WebpRaster     raster     The raster being filled.
 	 * @param WebpColorCache colorCache The color cache to read.
-	 * @param ByteArray rgba A four-byte scratch buffer for the pixel.
-	 * @param Int x The pixel's column.
-	 * @param Int y The pixel's row.
-	 * @param Int code The symbol that names the cache entry.
+	 * @param ByteArray      rgba       A four-byte scratch buffer for the pixel.
+	 * @param Int            x          The pixel's column.
+	 * @param Int            y          The pixel's row.
+	 * @param Int            code       The symbol that names the cache entry.
 	 */
 	private fun decodeCached(raster: WebpRaster, colorCache: WebpColorCache, rgba: ByteArray, x: Int, y: Int, code: Int) {
 		val argb = colorCache.lookup(code - 256 - 24)
@@ -274,14 +274,14 @@ internal class Vp8lDecoder(private val reader: WebpLsbBitReader) {
 	 * Decodes an LZ77 backward reference starting at (x, y), copying `length` pixels from the resolved
 	 * source position, and returns the copied length.
 	 *
-	 * @param WebpRaster raster The raster being filled.
-	 * @param WebpColorCache? colorCache The color cache, or null when the image has none.
-	 * @param Int width The image width in pixels.
-	 * @param WebpHuffmanCodeGroup group The Huffman code group for this pixel.
-	 * @param ByteArray rgba A four-byte scratch buffer for the pixel.
-	 * @param Int code The symbol that carries the length prefix.
-	 * @param Int x The column the copy starts at.
-	 * @param Int y The row the copy starts at.
+	 * @param WebpRaster           raster     The raster being filled.
+	 * @param WebpColorCache?      colorCache The color cache, or null when the image has none.
+	 * @param Int                  width      The image width in pixels.
+	 * @param WebpHuffmanCodeGroup group      The Huffman code group for this pixel.
+	 * @param ByteArray            rgba       A four-byte scratch buffer for the pixel.
+	 * @param Int                  code       The symbol that carries the length prefix.
+	 * @param Int                  x          The column the copy starts at.
+	 * @param Int                  y          The row the copy starts at.
 	 * @return Int The number of pixels copied.
 	 */
 	private fun decodeBackwardReference(raster: WebpRaster, colorCache: WebpColorCache?, width: Int, group: WebpHuffmanCodeGroup, rgba: ByteArray, code: Int, x: Int, y: Int): Int {

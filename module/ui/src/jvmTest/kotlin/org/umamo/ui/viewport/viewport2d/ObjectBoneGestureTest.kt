@@ -86,8 +86,8 @@ class ObjectBoneGestureTest {
 	 * Latches [kind] in the left area and drags it ten world units right from [gestureStart], through a point on the
 	 * way: a Rotate measures its angle from one pointer sample to the next, so it needs two.
 	 *
-	 * @param EditorSession session The session.
-	 * @param MeshOperatorKind kind The operator.
+	 * @param EditorSession    session The session.
+	 * @param MeshOperatorKind kind    The operator.
 	 */
 	private fun ComposeUiTest.dragTenUnitsRight(session: EditorSession, kind: MeshOperatorKind) {
 		moveIn(LEFT_AREA, listOf(gestureStart))
@@ -302,12 +302,12 @@ class ObjectBoneGestureTest {
 	 * Asserts an item went from [before] to [after] as a Scale by one number locked to [axis] takes it: [factor] times
 	 * as wide and as tall, its center out from [pivot] by that factor along the axis and where it was across it.
 	 *
-	 * @param Pair<Float, Float> pivot The pivot's world x and z.
-	 * @param TransformAxisConstraint axis The locked axis.
-	 * @param Float factor The Scale's factor.
-	 * @param MeshBounds before The item's world bounds before.
-	 * @param MeshBounds after Its world bounds after.
-	 * @param String label What is being checked.
+	 * @param Pair<Float, Float>      pivot  The pivot's world x and z.
+	 * @param TransformAxisConstraint axis   The locked axis.
+	 * @param Float                   factor The Scale's factor.
+	 * @param MeshBounds              before The item's world bounds before.
+	 * @param MeshBounds              after  Its world bounds after.
+	 * @param String                  label  What is being checked.
 	 */
 	private fun assertScaledOutFrom(
 		pivot: Pair<Float, Float>,

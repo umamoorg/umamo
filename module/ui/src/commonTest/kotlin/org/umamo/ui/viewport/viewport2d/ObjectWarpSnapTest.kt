@@ -33,8 +33,8 @@ class ObjectWarpSnapTest {
 	/**
 	 * A warp's rest lattice in world space.
 	 *
-	 * @param PuppetModel model The model.
-	 * @param DeformerId warpId The warp.
+	 * @param PuppetModel model  The model.
+	 * @param DeformerId  warpId The warp.
 	 * @return FloatArray The world points.
 	 */
 	private fun restWorld(model: PuppetModel, warpId: DeformerId): FloatArray = assertNotNull(warpLatticeAt(model, emptyMap(), warpId)).world

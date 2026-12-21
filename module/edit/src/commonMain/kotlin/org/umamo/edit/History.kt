@@ -25,11 +25,11 @@ typealias Pose = Map<ParameterId, Float>
  * as it was at each step, not just the document.  Every field is an immutable value, so a snapshot is just
  * a few references - cheap to keep and to restore.
  *
- * @property PuppetModel model The document model at this step.
- * @property Selection selection The object-mode selection at this step.
- * @property Pose pose The live parameter values (scrub position) at this step.
+ * @property PuppetModel   model         The document model at this step.
+ * @property Selection     selection     The object-mode selection at this step.
+ * @property Pose          pose          The live parameter values (scrub position) at this step.
  * @property MeshSelection meshSelection The Edit-mode element selection at this step.
- * @property EditorMode mode The interaction mode (Object / Edit / Pose) at this step.
+ * @property EditorMode    mode          The interaction mode (Object / Edit / Pose) at this step.
  */
 data class EditorSnapshot(
 	val model: PuppetModel,
@@ -75,7 +75,7 @@ data class EditorSnapshot(
  * change is metadata — the snapshot does the undoing — used for the history-panel label and coalescing.
  *
  * @property EditorSnapshot snapshot The state after [change] was applied.
- * @property Change change The change that produced [snapshot], or null for the seed entry.
+ * @property Change         change   The change that produced [snapshot], or null for the seed entry.
  */
 data class HistoryEntry(
 	val snapshot: EditorSnapshot,
@@ -88,8 +88,8 @@ data class HistoryEntry(
  * panel renders it as plain state (clicking a row jumps the session there).  Compose-free, so the label
  * stays a key the UI resolves to a localized string.
  *
- * @property List<HistoryStep> steps The stack oldest-first.
- * @property Int cursor The index of the live step within [steps].
+ * @property List<HistoryStep> steps  The stack oldest-first.
+ * @property Int               cursor The index of the live step within [steps].
  */
 data class HistoryView(
 	val steps: List<HistoryStep>,
@@ -101,7 +101,7 @@ data class HistoryView(
  *
  * @property String? labelKey The label key of the change that produced this step, or null for the seed
  *   (the initial open) entry; the UI maps it to a localized label.
- * @property Boolean saved Whether this exact step is the last-saved baseline (the panel marks it).
+ * @property Boolean saved    Whether this exact step is the last-saved baseline (the panel marks it).
  */
 data class HistoryStep(
 	val labelKey: String?,
@@ -118,8 +118,8 @@ data class HistoryStep(
  * whole prior value.  A future branching "undo tree" can replace the linear backing without touching the
  * session API; v1 is deliberately linear.
  *
- * @param EditorSnapshot initial The seed entry — the state the document opened on.
- * @param Int initialLimit The starting cap; [limit] carries it and may be reassigned later.
+ * @param EditorSnapshot initial      The seed entry — the state the document opened on.
+ * @param Int            initialLimit The starting cap; [limit] carries it and may be reassigned later.
  * @property Int limit The maximum retained entries; the oldest is dropped past this.  Settable at
  *   runtime, since the cap is a user preference.
  */
@@ -165,7 +165,7 @@ class History(
 	 * cursor stays valid.  The seed entry is never dropped below a single retained step.
 	 *
 	 * @param EditorSnapshot snapshot The new live state.
-	 * @param Change change The change that produced it.
+	 * @param Change         change   The change that produced it.
 	 */
 	fun push(snapshot: EditorSnapshot, change: Change) {
 		// Drop the redo branch: everything after the cursor is now an abandoned future.
@@ -187,7 +187,7 @@ class History(
 	 * base itself.
 	 *
 	 * @param EditorSnapshot snapshot The recomputed live state.
-	 * @param Change change The change that produced it (normally the entry's own).
+	 * @param Change         change   The change that produced it (normally the entry's own).
 	 * @return Boolean True when the entry was replaced, false when a redo branch made it refuse.
 	 */
 	fun amendTop(snapshot: EditorSnapshot, change: Change): Boolean {

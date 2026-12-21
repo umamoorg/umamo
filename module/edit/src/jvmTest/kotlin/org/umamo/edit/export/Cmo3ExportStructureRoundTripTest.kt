@@ -81,9 +81,9 @@ class Cmo3ExportStructureRoundTripTest {
 	 * nothing else; the geometry grid and every edited cell must survive - a vanished grid or cell
 	 * is loss, not drift.
 	 *
-	 * @param RoundTrip  result The edited/reimported model pair and export report under test.
+	 * @param RoundTrip  result     The edited/reimported model pair and export report under test.
 	 * @param DrawableId drawableId The one drawable allowed to carry the tolerated residues.
-	 * @param String     label Test-scenario label used in assertion failure messages.
+	 * @param String     label      Test-scenario label used in assertion failure messages.
 	 */
 	private fun assertLosslessExceptDrawableResidue(result: RoundTrip, drawableId: DrawableId, label: String) {
 		assertTrue(

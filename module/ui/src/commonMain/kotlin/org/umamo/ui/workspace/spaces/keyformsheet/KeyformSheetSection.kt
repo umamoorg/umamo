@@ -50,9 +50,9 @@ import org.umamo.ui.workspace.LocalKeyableHover
 /**
  * A parameter section's header: its name and the chevron that folds the section away.
  *
- * @param String name The parameter's display name (user data - never translated).
- * @param Boolean collapsed Whether the section is folded.
- * @param Function onToggle Invoked when the header is clicked.
+ * @param String   name      The parameter's display name (user data - never translated).
+ * @param Boolean  collapsed Whether the section is folded.
+ * @param Function onToggle  Invoked when the header is clicked.
  */
 @Composable
 internal fun SectionHeader(name: String, collapsed: Boolean, onToggle: () -> Unit) {
@@ -81,28 +81,28 @@ internal fun SectionHeader(name: String, collapsed: Boolean, onToggle: () -> Uni
  * Split out from [KeyformSheetSpace] so each section's marks recompose against their own projection and
  * playhead rather than the whole sheet's.
  *
- * @param Parameter parameter The parameter this section's domain comes from.
- * @param KeyformSheetProjection projection Its tracks and their owning targets.
- * @param KeyformSheetLabels labels The sheet's chrome, for the menus.
- * @param Set<TrackKeyRef> selectedKeys The sheet-wide key selection (shared across sections).
- * @param TrackWindow window The visible slice of the parameter's range, shared by every section.
- * @param Dp labelColumnWidth The label column's width, shared by every section.
- * @param Set<String> expandedKeys The open group rows, shared by every section.
- * @param Function onToggleExpanded Publishes a chevron click.
- * @param Function onSelectedKeysChange Publishes a new selection, recording it as its own undo step.
- * @param Function onStageSelectedKeys Publishes a new selection WITHOUT a step of its own, for a gesture
+ * @param Parameter              parameter             The parameter this section's domain comes from.
+ * @param KeyformSheetProjection projection            Its tracks and their owning targets.
+ * @param KeyformSheetLabels     labels                The sheet's chrome, for the menus.
+ * @param Set<TrackKeyRef>       selectedKeys          The sheet-wide key selection (shared across sections).
+ * @param TrackWindow            window                The visible slice of the parameter's range, shared by every section.
+ * @param Dp                     labelColumnWidth      The label column's width, shared by every section.
+ * @param Set<String>            expandedKeys          The open group rows, shared by every section.
+ * @param Function               onToggleExpanded      Publishes a chevron click.
+ * @param Function               onSelectedKeysChange  Publishes a new selection, recording it as its own undo step.
+ * @param Function               onStageSelectedKeys   Publishes a new selection WITHOUT a step of its own, for a gesture
  *   that commits one immediately afterwards (or has just committed one) - see EditorSession.stageKeySelection.
- * @param Function onDragSelectedKeys Previews (commit = false) or applies (commit = true) a drag of the
+ * @param Function               onDragSelectedKeys    Previews (commit = false) or applies (commit = true) a drag of the
  *   WHOLE selection by a fraction of each key's parameter range, with the key under the hand as the anchor
  *   a commit lands exactly.  Only the sheet can do this - the selection spans sections and a section sees
  *   only its own projection.
- * @param Boolean keysEditable Whether the mode lets keys change (EditorMode.editsKeys).  When it does not, a mark
+ * @param Boolean                keysEditable          Whether the mode lets keys change (EditorMode.editsKeys).  When it does not, a mark
  *   only selects - the lane gets no drag handlers, so it leaves its marks in place - and the lane menu's rows
  *   are grayed out.
- * @param Function selectedMarkDragDelta The in-flight group drag in THIS section's domain units, drawn on
+ * @param Function               selectedMarkDragDelta The in-flight group drag in THIS section's domain units, drawn on
  *   its selected marks so they travel with the one under the hand.  A lambda so the per-frame read lands in
  *   the lane's draw scope rather than recomposing the sheet.
- * @param Function onLaneBounds Reports each lane's window bounds, for the box-select marquee.
+ * @param Function               onLaneBounds          Reports each lane's window bounds, for the box-select marquee.
  */
 @Composable
 internal fun KeyformSheetSection(
@@ -323,8 +323,8 @@ internal fun KeyformSheetSection(
  * and not others would read as a missing glyph rather than a category.
  *
  * @param KeyformOwnerKind? ownerKind The owner kind behind a group row, or null for any other row.
- * @param UmamoIcons icons The icon set.
- * @param UmamoColors colors The palette.
+ * @param UmamoIcons        icons     The icon set.
+ * @param UmamoColors       colors    The palette.
  * @return TrackRowDecor The row's decor.
  */
 private fun trackRowDecorOf(ownerKind: KeyformOwnerKind?, icons: UmamoIcons, colors: UmamoColors): TrackRowDecor =
@@ -340,7 +340,7 @@ private fun trackRowDecorOf(ownerKind: KeyformOwnerKind?, icons: UmamoIcons, col
 /**
  * The centered muted notice shown where the sheet, or one section of it, has nothing to draw.
  *
- * @param String message The notice.
+ * @param String   message  The notice.
  * @param Modifier modifier The notice's extent: the whole sheet, or a section's width.
  */
 @Composable

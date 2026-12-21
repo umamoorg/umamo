@@ -41,8 +41,8 @@ class ObjectModalTransformTest {
 	/**
 	 * Latches [kind] in the left area over [session] and begins the gesture the way the overlay's effect does.
 	 *
-	 * @param EditorSession session The session, in Object mode with a selection.
-	 * @param MeshOperatorKind kind The operator.
+	 * @param EditorSession    session The session, in Object mode with a selection.
+	 * @param MeshOperatorKind kind    The operator.
 	 * @return Rig The transform and its pushes.
 	 */
 	private fun latched(session: EditorSession, kind: MeshOperatorKind = MeshOperatorKind.Grab): Rig {

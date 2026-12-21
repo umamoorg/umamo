@@ -45,7 +45,7 @@ import org.umamo.runtime.model.RenderGroup
  * One owner's channel tracks after compaction: the tracks that still vary, and the constants lifted out.
  *
  * @property ChannelGrids channelGrids The surviving tracks.
- * @property Map constants The channels that collapsed, and the value each holds everywhere.
+ * @property Map          constants    The channels that collapsed, and the value each holds everywhere.
  */
 private class CompactedChannels(
 	val channelGrids: ChannelGrids,
@@ -83,8 +83,8 @@ private fun ChannelGrids.compactedTracks(axisSpansRange: (KeyformAxis) -> Boolea
  * A lifted DRAW_ORDER constant resolved against an Int draw-order slot: the integral static to write (or
  * null to keep the owner's), and the channel grids to keep.
  *
- * @property Int? staticDrawOrder The exactly-integral lifted draw order, or null.
- * @property ChannelGrids channelGrids The grids to keep - the compacted set, or the compacted set with
+ * @property Int?         staticDrawOrder The exactly-integral lifted draw order, or null.
+ * @property ChannelGrids channelGrids    The grids to keep - the compacted set, or the compacted set with
  *   [originalGrids]' DRAW_ORDER track restored when the constant was fractional.
  */
 private class LiftedDrawOrder(
@@ -99,9 +99,9 @@ private class LiftedDrawOrder(
  * could reorder two siblings the track kept distinct.  Such a track goes back into the kept grids from
  * [originalGrids] instead - correct, just not free.
  *
- * @param Map constants The lifted constants.
+ * @param Map          constants      The lifted constants.
  * @param ChannelGrids compactedGrids The surviving tracks after compaction.
- * @param ChannelGrids originalGrids The owner's pre-compaction tracks (the fractional track's source).
+ * @param ChannelGrids originalGrids  The owner's pre-compaction tracks (the fractional track's source).
  * @return LiftedDrawOrder The static to write (or null) and the grids to keep.
  */
 private fun liftedDrawOrder(

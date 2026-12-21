@@ -69,11 +69,11 @@ class VerticalTabRailTest {
 	/**
 	 * Mounts a rail whose selection follows its clicks, at density 1, in a box of [boxHeight].
 	 *
-	 * @param List tabs The tabs.
-	 * @param String initialSelection The tab selected at first.
-	 * @param Dp boxHeight The height the rail is given.
-	 * @param Dp maxLabelLength The longest a label runs.
-	 * @param Function onSelect Also called with each selected id.
+	 * @param List     tabs             The tabs.
+	 * @param String   initialSelection The tab selected at first.
+	 * @param Dp       boxHeight        The height the rail is given.
+	 * @param Dp       maxLabelLength   The longest a label runs.
+	 * @param Function onSelect         Also called with each selected id.
 	 */
 	@OptIn(ExperimentalTestApi::class)
 	private fun ComposeUiTest.mountRail(

@@ -67,9 +67,9 @@ class AreaHoverStampTest {
 	 * Composes one leaf of [kind] under a tracker, drives [interact] against it, and returns what the
 	 * tracker ended up holding.
 	 *
-	 * @param SpaceKind kind The space the leaf hosts.
-	 * @param Function read Which stamp to report; the last-touched surface by default.
-	 * @param Function interact The pointer input to drive.
+	 * @param SpaceKind kind     The space the leaf hosts.
+	 * @param Function  read     Which stamp to report; the last-touched surface by default.
+	 * @param Function  interact The pointer input to drive.
 	 * @return HoveredSurface? The stamped surface, or null if nothing stamped.
 	 */
 	@OptIn(ExperimentalTestApi::class)

@@ -638,9 +638,9 @@ internal val PartSection =
 /**
  * One line of a skinned drawable's bone weights.
  *
- * @property DeformerId? deformerId The deformer the vertices are weighted to, or null for the weight they leave
+ * @property DeformerId? deformerId  The deformer the vertices are weighted to, or null for the weight they leave
  *   with the drawable's parent.
- * @property Int vertexCount How many of the drawable's vertices hold weight there.
+ * @property Int         vertexCount How many of the drawable's vertices hold weight there.
  */
 internal data class BoneWeightLine(val deformerId: DeformerId?, val vertexCount: Int)
 
@@ -717,14 +717,14 @@ internal fun dataTabIcon(context: PropertyContext): UmamoIcon =
  * routing is never hand-copied: a row missing it would write a static the track shadows, and the edit would
  * appear to be silently rejected.
  *
- * @param String label The row's field label.
- * @param String description What the channel does, as the label's tooltip.
- * @param KeyformOwner owner The entity the row edits.
- * @param FormChannel channel The color channel the row edits.
- * @param ColorRgb stored The owner's static color.
- * @param EditorSession? session The open document's session, or null.
- * @param Function changeFor The history descriptor for a committed color, whichever branch stores it.
- * @param Function writeStatic Writes the owner's static color (the unkeyed path).
+ * @param String         label       The row's field label.
+ * @param String         description What the channel does, as the label's tooltip.
+ * @param KeyformOwner   owner       The entity the row edits.
+ * @param FormChannel    channel     The color channel the row edits.
+ * @param ColorRgb       stored      The owner's static color.
+ * @param EditorSession? session     The open document's session, or null.
+ * @param Function       changeFor   The history descriptor for a committed color, whichever branch stores it.
+ * @param Function       writeStatic Writes the owner's static color (the unkeyed path).
  */
 @Composable
 private fun KeyableColorChannelRow(
@@ -765,14 +765,14 @@ private fun KeyableColorChannelRow(
  * A flag snaps to the floor cell rather than blending, which is why it is a channel at all rather than a
  * field on the pivot form - but from the row's point of view it keys exactly like the others.
  *
- * @param String label The checkbox's label.
- * @param String description What the channel does, as the label's tooltip.
- * @param KeyformOwner owner The entity the row edits.
- * @param FormChannel channel The flag channel the row edits.
- * @param Boolean stored The owner's static value.
- * @param EditorSession? session The open document's session, or null.
- * @param Function changeFor The history descriptor for a committed value, whichever branch stores it.
- * @param Function writeStatic Writes the owner's static value (the unkeyed path).
+ * @param String         label       The checkbox's label.
+ * @param String         description What the channel does, as the label's tooltip.
+ * @param KeyformOwner   owner       The entity the row edits.
+ * @param FormChannel    channel     The flag channel the row edits.
+ * @param Boolean        stored      The owner's static value.
+ * @param EditorSession? session     The open document's session, or null.
+ * @param Function       changeFor   The history descriptor for a committed value, whichever branch stores it.
+ * @param Function       writeStatic Writes the owner's static value (the unkeyed path).
  */
 @Composable
 private fun KeyableFlagChannelRow(
@@ -806,7 +806,7 @@ private fun KeyableFlagChannelRow(
  * lattice at rest; it is inert in Object mode, and in Pose mode, which shapes the lattice at a pose rather than
  * rewriting every form.
  *
- * @param Deformer.Warp warp The warp the rows describe.
+ * @param Deformer.Warp   warp    The warp the rows describe.
  * @param PropertyContext context The current context.
  */
 @Composable
@@ -833,8 +833,8 @@ private fun WarpLatticeSizeRows(warp: Deformer.Warp, context: PropertyContext) {
  * geometry track on hover and carries the keyframe menu, so insert and delete over it key the lattice at the pose -
  * the pending shape when there is one - as they do over the keyform sheet's geometry row.
  *
- * @param Deformer.Warp warp The warp the row describes.
- * @param PuppetModel puppet The rig, whose parameters name the axes.
+ * @param Deformer.Warp warp   The warp the row describes.
+ * @param PuppetModel   puppet The rig, whose parameters name the axes.
  */
 @Composable
 private fun WarpLatticeKeyRow(
@@ -872,9 +872,9 @@ private fun WarpLatticeKeyRow(
  * the channels a rigger keys sit above the structural fields (lattice dimensions, base angle) that are set
  * once and left alone.
  *
- * @param Deformer deformer The deformer the rows edit.
- * @param EditorSession? session The open document's session, or null.
- * @param RuntimeTarget target The document's runtime-compatibility target, gating the color rows.
+ * @param Deformer       deformer The deformer the rows edit.
+ * @param EditorSession? session  The open document's session, or null.
+ * @param RuntimeTarget  target   The document's runtime-compatibility target, gating the color rows.
  * @return List<PropertyRow> The opacity row, plus each color row the target still supports.
  */
 private fun deformerRenderChannelRows(
@@ -939,17 +939,17 @@ private fun deformerRenderChannelRows(
 /**
  * One keyable SCALAR channel's field row: [KeyableColorChannelRow]'s counterpart for a number field.
  *
- * @param String label The row's field label.
- * @param String description What the channel does, as the label's tooltip.
- * @param KeyformOwner owner The entity the row edits.
- * @param FormChannel channel The scalar channel the row edits.
- * @param Float stored The owner's static value.
- * @param EditorSession? session The open document's session, or null.
- * @param ClosedFloatingPointRange range The field's legal range.
- * @param Int decimals The field's display precision.
- * @param Float step The field's chevron step.
- * @param Function changeFor The history descriptor for a committed value, whichever branch stores it.
- * @param Function writeStatic Writes the owner's static value (the unkeyed path).
+ * @param String                   label       The row's field label.
+ * @param String                   description What the channel does, as the label's tooltip.
+ * @param KeyformOwner             owner       The entity the row edits.
+ * @param FormChannel              channel     The scalar channel the row edits.
+ * @param Float                    stored      The owner's static value.
+ * @param EditorSession?           session     The open document's session, or null.
+ * @param ClosedFloatingPointRange range       The field's legal range.
+ * @param Int                      decimals    The field's display precision.
+ * @param Float                    step        The field's chevron step.
+ * @param Function                 changeFor   The history descriptor for a committed value, whichever branch stores it.
+ * @param Function                 writeStatic Writes the owner's static value (the unkeyed path).
  */
 @Composable
 private fun KeyableScalarChannelRow(

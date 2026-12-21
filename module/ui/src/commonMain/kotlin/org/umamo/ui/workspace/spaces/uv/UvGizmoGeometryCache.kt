@@ -28,11 +28,11 @@ internal class UvGizmoGeometryCache {
 	/**
 	 * One mesh's coordinates recovered into its layer's frame.
 	 *
-	 * @property FloatArray storedUvs The stored coordinates they came from (compared by identity).
-	 * @property DrawableLayerBinding binding The binding they went through.
-	 * @property Int layerWidth The layer's width.
-	 * @property Int layerHeight The layer's height.
-	 * @property FloatArray? recovered The coordinates in the layer's frame, or null when the mapping cannot
+	 * @property FloatArray           storedUvs   The stored coordinates they came from (compared by identity).
+	 * @property DrawableLayerBinding binding     The binding they went through.
+	 * @property Int                  layerWidth  The layer's width.
+	 * @property Int                  layerHeight The layer's height.
+	 * @property FloatArray?          recovered   The coordinates in the layer's frame, or null when the mapping cannot
 	 *   be formed.
 	 */
 	private class RecoveredUvs(
@@ -46,10 +46,10 @@ internal class UvGizmoGeometryCache {
 	/**
 	 * One mesh's display positions.
 	 *
-	 * @property FloatArray surfaceUvs The coordinates they were mapped from (compared by identity).
-	 * @property Int displayWidth The surface width they were mapped at.
-	 * @property Int displayHeight The surface height.
-	 * @property FloatArray positions The display positions.
+	 * @property FloatArray surfaceUvs    The coordinates they were mapped from (compared by identity).
+	 * @property Int        displayWidth  The surface width they were mapped at.
+	 * @property Int        displayHeight The surface height.
+	 * @property FloatArray positions     The display positions.
 	 */
 	private class DisplayPositions(
 		val surfaceUvs: FloatArray,
@@ -68,8 +68,8 @@ internal class UvGizmoGeometryCache {
 	 * coordinates verbatim over a page, the kept recovery over a layer.
 	 *
 	 * @param List<Drawable> shownDrawables The drawables drawn over the shown surface.
-	 * @param PuppetModel model The puppet, for the atlas the layer mapping derives from.
-	 * @param UvEditorLayer? layerView The shown layer, or null when a page is shown.
+	 * @param PuppetModel    model          The puppet, for the atlas the layer mapping derives from.
+	 * @param UvEditorLayer? layerView      The shown layer, or null when a page is shown.
 	 * @return Map<DrawableId, FloatArray> Each drawable's mapping in the shown surface's frame.
 	 */
 	fun surfaceUvs(shownDrawables: List<Drawable>, model: PuppetModel, layerView: UvEditorLayer?): Map<DrawableId, FloatArray> {
@@ -102,10 +102,10 @@ internal class UvGizmoGeometryCache {
 	 * The shown drawables' display-space gizmo geometry (see [uvGizmoGeometries]), each mesh's the previous
 	 * instance when its topology and its mapping are the ones it was built from and the surface kept its size.
 	 *
-	 * @param List<Drawable> shownDrawables The drawables drawn over the shown surface.
-	 * @param Map<DrawableId, FloatArray> uvsById Each drawable's mapping in the shown surface's frame.
-	 * @param Int displayWidth The shown surface's width in texels.
-	 * @param Int displayHeight The shown surface's height in texels.
+	 * @param List<Drawable>              shownDrawables The drawables drawn over the shown surface.
+	 * @param Map<DrawableId, FloatArray> uvsById        Each drawable's mapping in the shown surface's frame.
+	 * @param Int                         displayWidth   The shown surface's width in texels.
+	 * @param Int                         displayHeight  The shown surface's height in texels.
 	 * @return List<GizmoMeshGeometry> One geometry per drawable with a mapping, in shown order.
 	 */
 	fun geometries(
@@ -146,10 +146,10 @@ internal class UvGizmoGeometryCache {
 	 * A mesh's coordinates in its layer's frame, kept while its stored coordinates, its binding, and the
 	 * layer's size are the ones they were recovered from.
 	 *
-	 * @param DrawableId drawableId The drawable.
-	 * @param FloatArray storedUvs Its stored coordinates.
-	 * @param DrawableLayerBinding binding Its binding.
-	 * @param UvEditorLayer layerView The shown layer.
+	 * @param DrawableId           drawableId The drawable.
+	 * @param FloatArray           storedUvs  Its stored coordinates.
+	 * @param DrawableLayerBinding binding    Its binding.
+	 * @param UvEditorLayer        layerView  The shown layer.
 	 * @return FloatArray? The recovered coordinates, or null when the mapping cannot be formed.
 	 */
 	private fun recoveredUvsOf(drawableId: DrawableId, storedUvs: FloatArray, binding: DrawableLayerBinding, layerView: UvEditorLayer): FloatArray? {
@@ -174,10 +174,10 @@ internal class UvGizmoGeometryCache {
 	 * A mesh's display positions, kept while its surface coordinates and the surface's size are the ones
 	 * they were mapped from.
 	 *
-	 * @param DrawableId drawableId The drawable.
-	 * @param FloatArray surfaceUvs Its coordinates in the shown surface's frame.
-	 * @param Int displayWidth The surface width in texels.
-	 * @param Int displayHeight The surface height in texels.
+	 * @param DrawableId drawableId    The drawable.
+	 * @param FloatArray surfaceUvs    Its coordinates in the shown surface's frame.
+	 * @param Int        displayWidth  The surface width in texels.
+	 * @param Int        displayHeight The surface height in texels.
 	 * @return FloatArray The display positions.
 	 */
 	private fun displayPositionsOf(drawableId: DrawableId, surfaceUvs: FloatArray, displayWidth: Int, displayHeight: Int): FloatArray {
@@ -197,8 +197,8 @@ internal class UvGizmoGeometryCache {
 	 * A mesh's topology, kept while its index array and vertex count are the ones it was built from, so its edges
 	 * are walked once per shape.
 	 *
-	 * @param DrawableId drawableId The drawable.
-	 * @param DrawableMesh mesh Its mesh.
+	 * @param DrawableId   drawableId The drawable.
+	 * @param DrawableMesh mesh       Its mesh.
 	 * @return ElementTopology The topology.
 	 */
 	private fun topologyOf(drawableId: DrawableId, mesh: DrawableMesh): ElementTopology {

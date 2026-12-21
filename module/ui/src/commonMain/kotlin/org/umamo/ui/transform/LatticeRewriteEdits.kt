@@ -26,10 +26,10 @@ import org.umamo.runtime.model.PuppetModel
  * resize on the operation strip in [areaId] with its Rows and Columns.  Refused in Pose mode; a size the warp already
  * has records nothing.
  *
- * @param DeformerId warpId The warp to resize.
- * @param Int rows The new cell count along v.
- * @param Int columns The new cell count along u.
- * @param String? areaId The area the strip should show in, or null for nowhere.
+ * @param DeformerId warpId  The warp to resize.
+ * @param Int        rows    The new cell count along v.
+ * @param Int        columns The new cell count along u.
+ * @param String?    areaId  The area the strip should show in, or null for nowhere.
  */
 internal fun EditorSession.setLatticeSizeAdjustable(warpId: DeformerId, rows: Int, columns: Int, areaId: String?) {
 	if (mode.value == EditorMode.Pose) {
@@ -61,10 +61,10 @@ internal fun EditorSession.setLatticeSizeAdjustable(warpId: DeformerId, rows: In
  * its map exactly - and registers the subdivision on the operation strip in [areaId] with its Row and Column Splits.
  * A warp the split would take past the largest lattice is left alone.  Refused in Pose mode.
  *
- * @param List<DeformerId> warpIds The warps to subdivide.
- * @param String? areaId The area the strip should show in, or null for nowhere.
- * @param Int rowSplits The factor every row of cells is split by.
- * @param Int columnSplits The factor every column of cells is split by.
+ * @param List<DeformerId> warpIds      The warps to subdivide.
+ * @param String?          areaId       The area the strip should show in, or null for nowhere.
+ * @param Int              rowSplits    The factor every row of cells is split by.
+ * @param Int              columnSplits The factor every column of cells is split by.
  */
 internal fun EditorSession.subdivideLatticesAdjustable(
 	warpIds: List<DeformerId>,
@@ -99,7 +99,7 @@ internal fun EditorSession.subdivideLatticesAdjustable(
  * place ([quadToggledOf]).  Refused in Pose mode; the warp's own setting records nothing.
  *
  * @param DeformerId warpId The warp.
- * @param Boolean quad The new mapping: true for bilinear.
+ * @param Boolean    quad   The new mapping: true for bilinear.
  */
 internal fun EditorSession.setWarpQuadTransform(warpId: DeformerId, quad: Boolean) {
 	if (mode.value == EditorMode.Pose) {
@@ -137,10 +137,10 @@ internal fun EditorSession.subdivisionTargets(): List<DeformerId> {
 /**
  * Each warp's resolution after splitting its cells by [rowSplits] x [columnSplits].
  *
- * @param PuppetModel model The model the warps are in.
- * @param List<DeformerId> warpIds The warps.
- * @param Int rowSplits The factor along v.
- * @param Int columnSplits The factor along u.
+ * @param PuppetModel      model        The model the warps are in.
+ * @param List<DeformerId> warpIds      The warps.
+ * @param Int              rowSplits    The factor along v.
+ * @param Int              columnSplits The factor along u.
  * @return Map<DeformerId, LatticeSize> Each warp's new size.
  */
 private fun subdividedSizes(

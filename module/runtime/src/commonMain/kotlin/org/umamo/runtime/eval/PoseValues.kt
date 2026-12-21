@@ -51,8 +51,8 @@ fun Parameter.wrapOrClamp(value: Float): Float {
  * Each of [parameters]' values at [pose] through [wrapOrClamp], its default for one the pose does not name, and the
  * pose's own value, else 0, for an id the list lacks.
  *
- * @param List<Parameter> parameters The rig's parameters.
- * @param Map<ParameterId, Float> pose The pose (partial; the rest default).
+ * @param List<Parameter>         parameters The rig's parameters.
+ * @param Map<ParameterId, Float> pose       The pose (partial; the rest default).
  * @return Function The lookup.
  */
 fun poseValueLookup(parameters: List<Parameter>, pose: Map<ParameterId, Float>): (ParameterId) -> Float {
@@ -78,7 +78,7 @@ fun PuppetModel.poseValueLookup(pose: Map<ParameterId, Float>): (ParameterId) ->
  * Whether [deformerId] is a warp whose lattice the pose [valueOf] reads draws ([deformerDrawnAt]).
  *
  * @param DeformerId deformerId The deformer.
- * @param Function valueOf Each parameter's value at the pose.
+ * @param Function   valueOf    Each parameter's value at the pose.
  * @return Boolean True for a warp the pose draws.
  */
 fun PuppetModel.warpDrawnAt(deformerId: DeformerId, valueOf: (ParameterId) -> Float): Boolean = deformerById[deformerId] is Deformer.Warp && deformerDrawnAt(deformerId, valueOf)
@@ -87,7 +87,7 @@ fun PuppetModel.warpDrawnAt(deformerId: DeformerId, valueOf: (ParameterId) -> Fl
  * Whether [deformerId] is a bone, a rotation deformer, the pose [valueOf] reads draws ([deformerDrawnAt]).
  *
  * @param DeformerId deformerId The deformer.
- * @param Function valueOf Each parameter's value at the pose.
+ * @param Function   valueOf    Each parameter's value at the pose.
  * @return Boolean True for a bone the pose draws.
  */
 fun PuppetModel.boneDrawnAt(deformerId: DeformerId, valueOf: (ParameterId) -> Float): Boolean = deformerById[deformerId] is Deformer.Rotation && deformerDrawnAt(deformerId, valueOf)
@@ -98,7 +98,7 @@ fun PuppetModel.boneDrawnAt(deformerId: DeformerId, valueOf: (ParameterId) -> Fl
  * builds it.
  *
  * @param DeformerId deformerId The deformer.
- * @param Function valueOf Each parameter's value at the pose.
+ * @param Function   valueOf    Each parameter's value at the pose.
  * @return Boolean True for a deformer the model holds and the pose draws.
  */
 fun PuppetModel.deformerDrawnAt(deformerId: DeformerId, valueOf: (ParameterId) -> Float): Boolean {

@@ -62,8 +62,8 @@ private val TAB_STRIP_WIDTH = 32.dp
  * Its search, active-tab, and expanded state lives on the area's [PropertiesViewState], shared with
  * [propertiesHeaderControls], so it survives switching the space away and back.
  *
- * @param AreaScope scope The hosting area's scope carrying the shared view state.
- * @param Modifier modifier The layout modifier.
+ * @param AreaScope scope    The hosting area's scope carrying the shared view state.
+ * @param Modifier  modifier The layout modifier.
  */
 @Composable
 fun PropertiesSpace(scope: AreaScope, modifier: Modifier = Modifier) {
@@ -175,9 +175,9 @@ fun PropertiesSpace(scope: AreaScope, modifier: Modifier = Modifier) {
  * (built once so rendering reuses them), and the [visibleRowIndices] to draw - every row when not
  * searching or when the section title matched, else just the matching rows.
  *
- * @property PropertySection section The surviving section.
- * @property List rows The section's rows for the current context, resolved once.
- * @property List visibleRowIndices The indices into [rows] to draw, in order.
+ * @property PropertySection section           The surviving section.
+ * @property List            rows              The section's rows for the current context, resolved once.
+ * @property List            visibleRowIndices The indices into [rows] to draw, in order.
  */
 private class VisibleSection(
 	val section: PropertySection,
@@ -191,9 +191,9 @@ private class VisibleSection(
  * [sectionVisibility] decides the match.  A tab maps to its surviving sections in order (empty when none
  * match), which both the strip filter and the body read.
  *
- * @param List visibleTabs The tabs visible for the context, in strip order.
- * @param PropertyContext context The current context the sections read from.
- * @param String query The trimmed search text.
+ * @param List            visibleTabs The tabs visible for the context, in strip order.
+ * @param PropertyContext context     The current context the sections read from.
+ * @param String          query       The trimmed search text.
  * @return Map The surviving sections per tab id.
  */
 @Composable
@@ -228,10 +228,10 @@ private fun buildVisibilityIndex(
  * outer (left) edge, square on the body-facing (right) edge, so it reads as a tab pulled out of the rail
  * toward its content - the fill is the active cue, in place of an accent glyph.
  *
- * @param PropertyTab tab The tab this button switches to.
+ * @param PropertyTab     tab     The tab this button switches to.
  * @param PropertyContext context The current context (resolves the adaptive Data-tab glyph).
- * @param Boolean active Whether this is the active tab.
- * @param Function onClick Selects this tab.
+ * @param Boolean         active  Whether this is the active tab.
+ * @param Function        onClick Selects this tab.
  */
 @Composable
 private fun PropertyTabButton(tab: PropertyTab, context: PropertyContext, active: Boolean, onClick: () -> Unit) {
@@ -264,10 +264,10 @@ private fun PropertyTabButton(tab: PropertyTab, context: PropertyContext, active
  * it keeps the stored tab only if it still has matches, else falls to the first matching tab.  With no
  * candidate it lands on Document, which is always visible.
  *
- * @param Boolean searching Whether a search is active.
- * @param List stripTabs The tabs shown in the strip (the matching ones while searching).
- * @param List visibleTabs Every visible tab for the context.
- * @param PropertyTabId stored The tab the user last selected.
+ * @param Boolean       searching   Whether a search is active.
+ * @param List          stripTabs   The tabs shown in the strip (the matching ones while searching).
+ * @param List          visibleTabs Every visible tab for the context.
+ * @param PropertyTabId stored      The tab the user last selected.
  * @return PropertyTabId The tab to show.
  */
 private fun resolveActiveTab(

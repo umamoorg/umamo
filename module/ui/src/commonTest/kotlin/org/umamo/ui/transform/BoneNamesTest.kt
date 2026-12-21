@@ -35,10 +35,10 @@ class BoneNamesTest {
 	/**
 	 * A root bone with its head at an x measured from the world origin, pointing straight up unless turned.
 	 *
-	 * @param String id The id.
-	 * @param String name The display name.
-	 * @param Float headX The head's x from the world origin.
-	 * @param Float baseAngle The bone's turn, clockwise on screen.
+	 * @param String id        The id.
+	 * @param String name      The display name.
+	 * @param Float  headX     The head's x from the world origin.
+	 * @param Float  baseAngle The bone's turn, clockwise on screen.
 	 * @return Deformer.Rotation The bone.
 	 */
 	private fun bone(id: String, name: String, headX: Float, baseAngle: Float = 0f): Deformer.Rotation =

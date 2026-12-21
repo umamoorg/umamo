@@ -37,9 +37,9 @@ private const val COPY_SKIPPED_NOTICE = "notice.relation.copySkipped"
  * one it already holds, records nothing.  A parent deformer's binding registers Keep in Place on the operation strip
  * in [areaId].
  *
- * @param RelationSlot slot The relation.
+ * @param RelationSlot     slot   The relation.
  * @param SelectionTarget? target The object to bind, or null to unbind.
- * @param String? areaId The area the strip should show in, or null for nowhere.
+ * @param String?          areaId The area the strip should show in, or null for nowhere.
  */
 internal fun EditorSession.bindRelation(slot: RelationSlot, target: SelectionTarget?, areaId: String? = null) {
 	val current = model.value
@@ -82,8 +82,8 @@ internal fun EditorSession.bindRelation(slot: RelationSlot, target: SelectionTar
  * mask) is skipped, and one notice says how many were.  A parent deformer's copy keeps every object where it rests and
  * registers Keep in Place on the operation strip in [areaId].  A whole mask list copies nothing.
  *
- * @param RelationSlot slot The relation, on the object whose binding is copied.
- * @param String? areaId The area the strip should show in, or null for nowhere.
+ * @param RelationSlot slot   The relation, on the object whose binding is copied.
+ * @param String?      areaId The area the strip should show in, or null for nowhere.
  */
 internal fun EditorSession.copyRelationToSelected(slot: RelationSlot, areaId: String? = null) {
 	if (slot is RelationSlot.Masks) {
@@ -152,8 +152,8 @@ internal fun EditorSession.copyRelationToSelected(slot: RelationSlot, areaId: St
  * Binds [owner] to [partId] through the edit its kind's relation has: a tree move for a drawable or a part, the part
  * field for a deformer.
  *
- * @param SelectionTarget owner The drawable, part, or deformer.
- * @param PartId? partId The part, or null for the top level.
+ * @param SelectionTarget owner  The drawable, part, or deformer.
+ * @param PartId?         partId The part, or null for the top level.
  */
 private fun EditorSession.bindParentPart(owner: SelectionTarget, partId: PartId?) {
 	when (owner) {
@@ -170,9 +170,9 @@ private fun EditorSession.bindParentPart(owner: SelectionTarget, partId: PartId?
 /**
  * Binds [owner] to [deformerId], keeping it where it rests.
  *
- * @param SelectionTarget owner The drawable or deformer.
- * @param DeformerId? deformerId The deformer, or null to unbind.
- * @param String? areaId The area the strip should show in, or null for nowhere.
+ * @param SelectionTarget owner      The drawable or deformer.
+ * @param DeformerId?     deformerId The deformer, or null to unbind.
+ * @param String?         areaId     The area the strip should show in, or null for nowhere.
  */
 private fun EditorSession.bindParentDeformer(owner: SelectionTarget, deformerId: DeformerId?, areaId: String?) {
 	when (owner) {
@@ -192,8 +192,8 @@ private fun EditorSession.bindParentDeformer(owner: SelectionTarget, deformerId:
  * Commits [owner]'s masks as [changed] holds them, through the edit its kind's masks have, so the step carries the
  * same label the field's own edits do.  Nothing is recorded when [changed] is the model as it is.
  *
- * @param SelectionTarget owner The drawable or part.
- * @param PuppetModel changed The model with the masks changed.
+ * @param SelectionTarget owner   The drawable or part.
+ * @param PuppetModel     changed The model with the masks changed.
  */
 private fun EditorSession.writeMasks(owner: SelectionTarget, changed: PuppetModel) {
 	if (changed === model.value) {

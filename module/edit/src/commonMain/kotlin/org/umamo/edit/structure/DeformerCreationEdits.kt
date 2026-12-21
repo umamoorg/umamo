@@ -17,9 +17,9 @@ import org.umamo.runtime.model.PuppetModel
  * Commits a created deformer as ONE undo step with the deformer alone selected and active, as a new object becomes
  * the selection.  A model that changed nothing records nothing.
  *
- * @param Change change The edit descriptor.
- * @param PuppetModel created The model with the deformer created and the wrapped items kept in place under it.
- * @param DeformerId deformerId The new deformer.
+ * @param Change      change     The edit descriptor.
+ * @param PuppetModel created    The model with the deformer created and the wrapped items kept in place under it.
+ * @param DeformerId  deformerId The new deformer.
  * @return Boolean True when a step was recorded.
  */
 fun EditorSession.commitDeformerCreation(change: Change, created: PuppetModel, deformerId: DeformerId): Boolean {

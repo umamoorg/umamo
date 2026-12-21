@@ -92,7 +92,7 @@ class Settings private constructor(
 	/**
 	 * Sets a string value at [key].
 	 *
-	 * @param String key The dotted key.
+	 * @param String key   The dotted key.
 	 * @param String value The string to store.
 	 */
 	fun setString(key: String, value: String) = set(key, JsonPrimitive(value))
@@ -100,7 +100,7 @@ class Settings private constructor(
 	/**
 	 * Sets a boolean value at [key].
 	 *
-	 * @param String key The dotted key.
+	 * @param String  key   The dotted key.
 	 * @param Boolean value The boolean to store.
 	 */
 	fun setBoolean(key: String, value: Boolean) = set(key, JsonPrimitive(value))
@@ -108,15 +108,15 @@ class Settings private constructor(
 	/**
 	 * Sets an integer value at [key].
 	 *
-	 * @param String key The dotted key.
-	 * @param Int value The integer to store.
+	 * @param String key   The dotted key.
+	 * @param Int    value The integer to store.
 	 */
 	fun setInt(key: String, value: Int) = set(key, JsonPrimitive(value))
 
 	/**
 	 * Sets a number value at [key].
 	 *
-	 * @param String key The dotted key.
+	 * @param String key   The dotted key.
 	 * @param Double value The number to store.
 	 */
 	fun setDouble(key: String, value: Double) = set(key, JsonPrimitive(value))
@@ -173,7 +173,7 @@ class Settings private constructor(
 		/**
 		 * Deep-merges [overlay] onto [base]: nested objects merge recursively; any other value is replaced.
 		 *
-		 * @param JsonObject base The object underneath.
+		 * @param JsonObject base    The object underneath.
 		 * @param JsonObject overlay The object whose values win.
 		 * @return JsonObject The merged object.
 		 */
@@ -196,9 +196,9 @@ class Settings private constructor(
 		/**
 		 * Returns a copy of [root] with [value] set at the dotted [path], creating intermediate objects.
 		 *
-		 * @param JsonObject root The object to copy.
-		 * @param List<String> path The key path, one segment per level.
-		 * @param JsonElement value The value to set.
+		 * @param JsonObject   root  The object to copy.
+		 * @param List<String> path  The key path, one segment per level.
+		 * @param JsonElement  value The value to set.
 		 * @return JsonObject The copy with the value set.
 		 */
 		private fun putAtPath(root: JsonObject, path: List<String>, value: JsonElement): JsonObject {

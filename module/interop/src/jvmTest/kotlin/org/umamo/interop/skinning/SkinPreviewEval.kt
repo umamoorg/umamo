@@ -16,7 +16,7 @@ import kotlin.random.Random
  * The parameters that move a set of drawables: every axis of their own grids and blend shapes, and of
  * every deformer above them.
  *
- * @param PuppetModel puppet The puppet.
+ * @param PuppetModel            puppet      The puppet.
  * @param Collection<DrawableId> drawableIds The drawables.
  * @return Map<ParameterId, Set<Float>> Each driving parameter's keys across those grids.
  */
@@ -70,10 +70,10 @@ fun drivingKeys(puppet: PuppetModel, drawableIds: Collection<DrawableId>): Map<P
  * each midpoint between them; and seeded random poses over every driving parameter.  Values are clamped
  * into each parameter's range, so the evaluator reads them as given.
  *
- * @param PuppetModel puppet The puppet.
- * @param Map drivingKeys Each driving parameter's keys.
- * @param Int randomPoseCount The random poses to add.
- * @param Int seed The random seed.
+ * @param PuppetModel puppet          The puppet.
+ * @param Map         drivingKeys     Each driving parameter's keys.
+ * @param Int         randomPoseCount The random poses to add.
+ * @param Int         seed            The random seed.
  * @return List<Map<ParameterId, Float>> The poses, the defaults first.
  */
 fun probePoses(puppet: PuppetModel, drivingKeys: Map<ParameterId, Set<Float>>, randomPoseCount: Int, seed: Int): List<Map<ParameterId, Float>> {

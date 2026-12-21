@@ -66,11 +66,11 @@ class BoneCreationTest {
 	/**
 	 * A drawable over [canvas] with base [local] (the same array when [local] is omitted).
 	 *
-	 * @param String id The id.
+	 * @param String      id     The id.
 	 * @param DeformerId? parent The parent deformer.
-	 * @param FloatArray canvas The canvas mesh.
-	 * @param FloatArray local The base.
-	 * @param Float sweep The delta its keyform at P = 1 moves every coordinate by; 0 for an unkeyed drawable.
+	 * @param FloatArray  canvas The canvas mesh.
+	 * @param FloatArray  local  The base.
+	 * @param Float       sweep  The delta its keyform at P = 1 moves every coordinate by; 0 for an unkeyed drawable.
 	 * @return Drawable The drawable.
 	 */
 	private fun drawable(id: String, parent: DeformerId?, canvas: FloatArray, local: FloatArray = canvas, sweep: Float = 0f): Drawable =
@@ -166,9 +166,9 @@ class BoneCreationTest {
 	/**
 	 * Asserts a bone rests with its head on [head] and its tail [bornLength] straight above it on screen.
 	 *
-	 * @param FloatArray head Where the head should be, in world space.
-	 * @param BonePose pose The bone at rest.
-	 * @param String label The case.
+	 * @param FloatArray head  Where the head should be, in world space.
+	 * @param BonePose   pose  The bone at rest.
+	 * @param String     label The case.
 	 */
 	private fun assertStandsOn(head: FloatArray, pose: BonePose, label: String) {
 		assertSamePlace(head, floatArrayOf(pose.headWorldX, pose.headWorldZ), "$label: the head")

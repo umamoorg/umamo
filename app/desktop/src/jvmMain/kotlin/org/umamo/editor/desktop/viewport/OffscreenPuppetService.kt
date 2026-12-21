@@ -55,9 +55,9 @@ import org.umamo.ui.viewport.UvSceneContent
  * Threading: every method here is called on the UI thread; the engine publishes frames from its render
  * thread via the areas' StateFlows.  Picking is CPU-side and synchronous.
  *
- * @property PuppetModel puppet The rig to render.
- * @property PuppetTextures textures The atlas page(s).
- * @property LiveParams liveParams The shared parameter hand-off (drives re-render on change).
+ * @property PuppetModel    puppet     The rig to render.
+ * @property PuppetTextures textures   The atlas page(s).
+ * @property LiveParams     liveParams The shared parameter hand-off (drives re-render on change).
  */
 class OffscreenPuppetService(
 	puppet: PuppetModel,

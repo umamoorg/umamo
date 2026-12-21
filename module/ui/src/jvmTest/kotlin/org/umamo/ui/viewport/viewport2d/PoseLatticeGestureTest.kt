@@ -91,7 +91,7 @@ class PoseLatticeGestureTest {
 	 * [active] the active one.
 	 *
 	 * @param Set<Int> points The selected points.
-	 * @param Int? active The active point, or null.
+	 * @param Int?     active The active point, or null.
 	 * @return EditorSession The session, in Pose mode.
 	 */
 	private fun poseSession(
@@ -113,8 +113,8 @@ class PoseLatticeGestureTest {
 	/**
 	 * A warp's lattice in world space as the session's pose draws it with its pending lattices.
 	 *
-	 * @param EditorSession session The session.
-	 * @param DeformerId deformerId The warp.
+	 * @param EditorSession session    The session.
+	 * @param DeformerId    deformerId The warp.
 	 * @return FloatArray The world points.
 	 */
 	private fun posedWorld(

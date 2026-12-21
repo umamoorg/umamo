@@ -57,11 +57,11 @@ import org.umamo.ui.viewport.gizmo.reusedOverlay
  * What an element drag is previewing on the lattices or bones it moves: at rest a lattice's moved world points and
  * depths and a bone's moved head and tail, at the pose a lattice's pending forms.
  *
- * @property Map<DeformerId, FloatArray>? world A rest drag's moved world points per lattice, or null.
+ * @property Map<DeformerId, FloatArray>?      world A rest drag's moved world points per lattice, or null.
  * @property Map<DeformerId, WarpLatticeForm>? forms A posed drag's pending forms per lattice, or null.
- * @property Map<DeformerId, LatticeDepth>? depth A drag's depth per moved lattice, or null; a rest drag's cage reads its
+ * @property Map<DeformerId, LatticeDepth>?    depth A drag's depth per moved lattice, or null; a rest drag's cage reads its
  *   back-facing parts at it.
- * @property Map<DeformerId, FloatArray>? bones A rest drag's moved head, then tail, per bone, or null.
+ * @property Map<DeformerId, FloatArray>?      bones A rest drag's moved head, then tail, per bone, or null.
  */
 internal class CageDragPreview(
 	val world: Map<DeformerId, FloatArray>?,
@@ -82,9 +82,9 @@ internal class LatticeCageProducer {
 	/**
 	 * What an evaluated lattice was read off, each compared by identity.
 	 *
-	 * @property PuppetModel model The model.
-	 * @property Map<ParameterId, Float> pose The pose.
-	 * @property DeformerFormOverrides overrides The forms standing in for grid blends: a lattice of the session's, or a
+	 * @property PuppetModel             model     The model.
+	 * @property Map<ParameterId, Float> pose      The pose.
+	 * @property DeformerFormOverrides   overrides The forms standing in for grid blends: a lattice of the session's, or a
 	 *   lattice or a pivot of a deformer above one.
 	 */
 	private class EvaluationSource(
@@ -105,12 +105,12 @@ internal class LatticeCageProducer {
 	 * One lattice's cage positions, the world points and depth they were built from, and the parts that face away
 	 * there.
 	 *
-	 * @property EvaluationSource? source What an evaluated lattice was read off, or null for a drag's points.
-	 * @property FloatArray world The lattice's world points, interleaved x, y.
-	 * @property LatticeDepth depth How deep each point sits.
-	 * @property FloatArray cage The points with the cell centers appended.
+	 * @property EvaluationSource?  source     What an evaluated lattice was read off, or null for a drag's points.
+	 * @property FloatArray         world      The lattice's world points, interleaved x, y.
+	 * @property LatticeDepth       depth      How deep each point sits.
+	 * @property FloatArray         cage       The points with the cell centers appended.
 	 * @property LatticeBackFacing? backFacing The lattice's back-facing parts, or null for none.
-	 * @property Float dotSpacing How far apart the world points sit ([pointSpacing]), which the cage's dots
+	 * @property Float              dotSpacing How far apart the world points sit ([pointSpacing]), which the cage's dots
 	 *   shrink to fit at low zoom.
 	 */
 	private class CagePositions(
@@ -135,13 +135,13 @@ internal class LatticeCageProducer {
 	 * [pose] draws it with [pending] - and a posed drag's forms - standing in for grid blends; null in Object mode, or
 	 * when the session shapes no lattice the pose draws.
 	 *
-	 * @param EditorMode mode The editor mode.
-	 * @param MeshSelection selection The selection to show.
-	 * @param PuppetModel model The model the selection is over.
-	 * @param MeshOverlaySizes sizes The overlay sizes.
-	 * @param CageDragPreview? drag What an element drag previews on its lattices, or null for none.
-	 * @param Map<ParameterId, Float> pose The pose the viewport shows (empty at rest).
-	 * @param DeformerFormOverrides pending The pending lattices and pivots the viewport shows.
+	 * @param EditorMode              mode      The editor mode.
+	 * @param MeshSelection           selection The selection to show.
+	 * @param PuppetModel             model     The model the selection is over.
+	 * @param MeshOverlaySizes        sizes     The overlay sizes.
+	 * @param CageDragPreview?        drag      What an element drag previews on its lattices, or null for none.
+	 * @param Map<ParameterId, Float> pose      The pose the viewport shows (empty at rest).
+	 * @param DeformerFormOverrides   pending   The pending lattices and pivots the viewport shows.
 	 * @return DirectMeshOverlay? The cage, or null for none.
 	 */
 	fun produce(
@@ -209,12 +209,12 @@ internal class LatticeCageProducer {
 	 * The cage over [entries] at [positionsById], or the previous instance when its overlay and every position array
 	 * are the same; null for no entries.
 	 *
-	 * @param MeshOverlaySelectMode selectMode The select mode.
-	 * @param List<MeshOverlayMesh> entries The entries, in layout order.
-	 * @param MeshOverlaySizes sizes The overlay sizes.
-	 * @param Map<ElementOwner, FloatArray> positionsById Each entry's cage positions.
-	 * @param Map<ElementOwner, IntArray> trianglesById Each entry's triangles.
-	 * @param Map<ElementOwner, Float> dotSpacingById How far apart each entry's points sit, measured off the same
+	 * @param MeshOverlaySelectMode         selectMode     The select mode.
+	 * @param List<MeshOverlayMesh>         entries        The entries, in layout order.
+	 * @param MeshOverlaySizes              sizes          The overlay sizes.
+	 * @param Map<ElementOwner, FloatArray> positionsById  Each entry's cage positions.
+	 * @param Map<ElementOwner, IntArray>   trianglesById  Each entry's triangles.
+	 * @param Map<ElementOwner, Float>      dotSpacingById How far apart each entry's points sit, measured off the same
 	 *   world points as its positions.
 	 * @return DirectMeshOverlay? The cage, or null for none.
 	 */
@@ -250,8 +250,8 @@ internal class LatticeCageProducer {
 	/**
 	 * A lattice's cage topology, kept while its grid size is the one it was built for.
 	 *
-	 * @param DeformerId deformerId The warp.
-	 * @param Deformer.Warp warp The warp as the model holds it.
+	 * @param DeformerId    deformerId The warp.
+	 * @param Deformer.Warp warp       The warp as the model holds it.
 	 * @return CageTopology The topology.
 	 */
 	private fun topologyOf(deformerId: DeformerId, warp: Deformer.Warp): CageTopology {
@@ -268,10 +268,10 @@ internal class LatticeCageProducer {
 	 * A lattice's cage positions at a drag's moved points and depth, kept while the drag hands over the same arrays.
 	 * A drag that names no depth for it keeps the depth the lattice was last evaluated at.
 	 *
-	 * @param DeformerId deformerId The warp.
-	 * @param CageTopology topology Its topology.
-	 * @param FloatArray? world The drag's world points for it, or null when the drag has not moved it.
-	 * @param LatticeDepth? depth The drag's depth for it, or null.
+	 * @param DeformerId    deformerId The warp.
+	 * @param CageTopology  topology   Its topology.
+	 * @param FloatArray?   world      The drag's world points for it, or null when the drag has not moved it.
+	 * @param LatticeDepth? depth      The drag's depth for it, or null.
 	 * @return CagePositions? The cage positions, or null when there is no drag for it (or one of another grid size).
 	 */
 	private fun livePositionsOf(deformerId: DeformerId, topology: CageTopology, world: FloatArray?, depth: LatticeDepth?): CagePositions? {
@@ -299,10 +299,10 @@ internal class LatticeCageProducer {
 	 * Edit mode), kept while the source is the same and while the values are, so a commit or a pose change that leaves
 	 * the lattice where it was re-uploads nothing.
 	 *
-	 * @param DeformerId deformerId The warp.
-	 * @param EvaluationSource source The model, pose, and lattices to read it off.
-	 * @param Lazy<WarpLatticeResolver> resolver The source's lattice resolver, baked on first use.
-	 * @param CageTopology topology Its topology.
+	 * @param DeformerId                deformerId The warp.
+	 * @param EvaluationSource          source     The model, pose, and lattices to read it off.
+	 * @param Lazy<WarpLatticeResolver> resolver   The source's lattice resolver, baked on first use.
+	 * @param CageTopology              topology   Its topology.
 	 * @return CagePositions? The cage positions, or null when the pose does not draw the warp.
 	 */
 	private fun evaluatedPositionsOf(deformerId: DeformerId, source: EvaluationSource, resolver: Lazy<WarpLatticeResolver>, topology: CageTopology): CagePositions? {
@@ -340,7 +340,7 @@ internal class LatticeCageProducer {
 	 * Whether two position maps hold the same arrays for the same owners, in the same order.
 	 *
 	 * @param Map<ElementOwner, FloatArray> previous The previous cage's positions.
-	 * @param Map<ElementOwner, FloatArray> next This call's.
+	 * @param Map<ElementOwner, FloatArray> next     This call's.
 	 * @return Boolean True when every array is the same instance.
 	 */
 	private fun samePositions(previous: Map<ElementOwner, FloatArray>, next: Map<ElementOwner, FloatArray>): Boolean =
@@ -352,10 +352,10 @@ internal class LatticeCageProducer {
  * derived value changes by identity, so a commit that leaves every lattice and bone where it was publishes nothing.
  * A session edits one kind of owner, so at most one of the two cages exists at a time.
  *
- * @param PuppetViewportService service The render service to publish to.
- * @param EditorSession session The session to derive from.
- * @param Flow<MeshOverlaySizes> sizes The overlay sizes, re-emitted when the density changes.
- * @param Flow<CageDragPreview?> drag What an element drag previews on its lattices or bones, or null for none.
+ * @param PuppetViewportService         service   The render service to publish to.
+ * @param EditorSession                 session   The session to derive from.
+ * @param Flow<MeshOverlaySizes>        sizes     The overlay sizes, re-emitted when the density changes.
+ * @param Flow<CageDragPreview?>        drag      What an element drag previews on its lattices or bones, or null for none.
  * @param Flow<Map<ParameterId, Float>> shownPose The pose the viewport shows, a scrub's frames included (empty at
  *   rest).
  */
@@ -384,10 +384,10 @@ internal suspend fun publishLatticeCage(
  * One derive's session inputs, taken together so the derive never pairs one emission's selection with another's
  * model by accident of timing.
  *
- * @property EditorMode mode The editor mode.
- * @property MeshSelection selection The selection to show: the brush preview when one is live.
- * @property PuppetModel model The model.
- * @property MeshOverlaySizes sizes The overlay sizes.
+ * @property EditorMode       mode      The editor mode.
+ * @property MeshSelection    selection The selection to show: the brush preview when one is live.
+ * @property PuppetModel      model     The model.
+ * @property MeshOverlaySizes sizes     The overlay sizes.
  */
 private class LatticeCageInputs(
 	val mode: EditorMode,

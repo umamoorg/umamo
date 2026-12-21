@@ -83,10 +83,10 @@ internal val LATTICE_RIG_TEN_UNITS_RIGHT = Offset(240f, 150f)
 /**
  * A 1x1 warp keyed with two keys holding one lattice, so it is shown at every value of the parameter.
  *
- * @param DeformerId id The warp.
+ * @param DeformerId  id     The warp.
  * @param DeformerId? parent Its parent deformer, or null at the root.
- * @param PartId partId Its part.
- * @param FloatArray points Its four control points, in its parent's space.
+ * @param PartId      partId Its part.
+ * @param FloatArray  points Its four control points, in its parent's space.
  * @return Deformer.Warp The warp.
  */
 private fun latticeRigWarp(id: DeformerId, parent: DeformerId?, partId: PartId, points: FloatArray): Deformer.Warp =
@@ -227,8 +227,8 @@ internal fun latticeRigSession(selected: List<SelectionTarget> = emptyList()): E
 /**
  * A warp's rest lattice in world space.
  *
- * @param EditorSession session The session.
- * @param DeformerId deformerId The warp.
+ * @param EditorSession session    The session.
+ * @param DeformerId    deformerId The warp.
  * @return FloatArray The world points.
  */
 internal fun latticeRigRestWorld(session: EditorSession, deformerId: DeformerId): FloatArray = assertNotNull(warpLatticeAt(session.model.value, emptyMap(), deformerId)).world
@@ -237,9 +237,9 @@ internal fun latticeRigRestWorld(session: EditorSession, deformerId: DeformerId)
  * Selects [points] of [owner]'s lattice in the session's element selection, [active] the active one; no points leaves
  * the selection as it is.
  *
- * @param ElementOwner owner The lattice.
- * @param Set<Int> points The points to select.
- * @param Int? active The active point, or null.
+ * @param ElementOwner owner  The lattice.
+ * @param Set<Int>     points The points to select.
+ * @param Int?         active The active point, or null.
  */
 internal fun EditorSession.selectLatticePoints(owner: ElementOwner, points: Set<Int>, active: Int?) {
 	if (points.isEmpty()) {

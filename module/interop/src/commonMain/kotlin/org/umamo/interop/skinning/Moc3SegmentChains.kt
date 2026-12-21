@@ -24,8 +24,8 @@ const val MOC_SKINNING_REST_TOLERANCE: Float = 0.1f
  * to tip.  Each chain also carries what the rest of a CMO3 chain's checks find against it where they can be asked of
  * a bake: every glue welds fully, and the segments agree on what one drawable holds once.
  *
- * @param PuppetModel puppet A MOC3 import whose rest meshes are in canvas space.
- * @param Float restTolerance How far apart, in canvas pixels, a pair's two copies may rest.
+ * @param PuppetModel puppet        A MOC3 import whose rest meshes are in canvas space.
+ * @param Float       restTolerance How far apart, in canvas pixels, a pair's two copies may rest.
  * @return List<SegmentChain> One chain per group of meshes that signature glue joins, none with an original.
  */
 fun mocSegmentChains(puppet: PuppetModel, restTolerance: Float = MOC_SKINNING_REST_TOLERANCE): List<SegmentChain> {
@@ -48,8 +48,8 @@ fun mocSegmentChains(puppet: PuppetModel, restTolerance: Float = MOC_SKINNING_RE
  * lifted drawable is named after (`<id>_Skinning`, docs/format/CMO3.md §3 Skinning Chains), which leaves as it does
  * from a CMO3.
  *
- * @param PuppetModel puppet A MOC3 import whose rest meshes are in canvas space.
- * @param Float restTolerance How far apart, in canvas pixels, a pair's two copies may rest.
+ * @param PuppetModel puppet        A MOC3 import whose rest meshes are in canvas space.
+ * @param Float       restTolerance How far apart, in canvas pixels, a pair's two copies may rest.
  * @return SkinLift The puppet with its chains merged, the record of each, and the chains left alone with reasons.
  */
 fun liftMocSkinning(puppet: PuppetModel, restTolerance: Float = MOC_SKINNING_REST_TOLERANCE): SkinLift =

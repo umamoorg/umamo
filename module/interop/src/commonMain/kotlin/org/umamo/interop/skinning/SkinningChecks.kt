@@ -45,7 +45,7 @@ sealed interface ChainViolation {
 	 * A segment the puppet does not hold, or holds with geometry other than the graph's.
 	 *
 	 * @property DrawableId segment The segment.
-	 * @property String detail What differs.
+	 * @property String     detail  What differs.
 	 */
 	data class SegmentImportMismatch(val segment: DrawableId, val detail: String) : ChainViolation {
 		override val description: String get() = "${segment.raw}: $detail"
@@ -54,7 +54,7 @@ sealed interface ChainViolation {
 	/**
 	 * A vertex in three or more segments.
 	 *
-	 * @property Int uid The vertex UID.
+	 * @property Int uid          The vertex UID.
 	 * @property Int segmentCount The segments holding it.
 	 */
 	data class VertexInManySegments(val uid: Int, val segmentCount: Int) : ChainViolation {
@@ -73,7 +73,7 @@ sealed interface ChainViolation {
 	/**
 	 * Two copies of one vertex that disagree on a stored field.
 	 *
-	 * @property Int uid The vertex UID.
+	 * @property Int    uid       The vertex UID.
 	 * @property String fieldName The field that differs.
 	 */
 	data class CopiesDisagree(val uid: Int, val fieldName: String) : ChainViolation {
@@ -102,7 +102,7 @@ sealed interface ChainViolation {
 	 * A vertex two glued segments share that their glue does not pair.
 	 *
 	 * @property Int glueIndex The glue.
-	 * @property Int uid The vertex UID.
+	 * @property Int uid       The vertex UID.
 	 */
 	data class SharedVertexNotGlued(val glueIndex: Int, val uid: Int) : ChainViolation {
 		override val description: String get() = "glue $glueIndex leaves shared UID $uid unpaired"
@@ -112,7 +112,7 @@ sealed interface ChainViolation {
 	 * A glue pair whose vertex is not in both of the glue's segments.
 	 *
 	 * @property Int glueIndex The glue.
-	 * @property Int uid The vertex UID.
+	 * @property Int uid       The vertex UID.
 	 */
 	data class GluedVertexNotShared(val glueIndex: Int, val uid: Int) : ChainViolation {
 		override val description: String get() = "glue $glueIndex pairs UID $uid, which its segments do not share"
@@ -130,9 +130,9 @@ sealed interface ChainViolation {
 	/**
 	 * A pair whose weights do not sum to 1.
 	 *
-	 * @property Int glueIndex The glue.
-	 * @property Int uid The vertex UID.
-	 * @property Float sum The sum.
+	 * @property Int   glueIndex The glue.
+	 * @property Int   uid       The vertex UID.
+	 * @property Float sum       The sum.
 	 */
 	data class WeightsDoNotSumToOne(val glueIndex: Int, val uid: Int, val sum: Float) : ChainViolation {
 		override val description: String get() = "glue $glueIndex, UID $uid: the weights sum to $sum"
@@ -151,7 +151,7 @@ sealed interface ChainViolation {
 	/**
 	 * A glue that does not weld fully at every keyform.
 	 *
-	 * @property Int glueIndex The glue.
+	 * @property Int           glueIndex The glue.
 	 * @property GlueIntensity intensity What it holds.
 	 */
 	data class GlueIntensityNotOne(val glueIndex: Int, val intensity: GlueIntensity) : ChainViolation {
@@ -161,8 +161,8 @@ sealed interface ChainViolation {
 	/**
 	 * A segment that differs from the first segment in something one drawable holds only once.
 	 *
-	 * @property DrawableId segment The segment.
-	 * @property String fieldName The field.
+	 * @property DrawableId segment   The segment.
+	 * @property String     fieldName The field.
 	 */
 	data class SegmentsDisagree(val segment: DrawableId, val fieldName: String) : ChainViolation {
 		override val description: String get() = "${segment.raw} differs from the first segment in $fieldName"
@@ -235,7 +235,7 @@ sealed interface ChainViolation {
 	/**
 	 * A segment under a deformer that already parents an earlier segment: a skin weights a vertex to a deformer once.
 	 *
-	 * @property DrawableId segment The later segment.
+	 * @property DrawableId segment  The later segment.
 	 * @property DeformerId deformer The shared deformer.
 	 */
 	data class SegmentsShareDeformer(val segment: DrawableId, val deformer: DeformerId) : ChainViolation {
@@ -264,8 +264,8 @@ sealed interface ChainViolation {
 	/**
 	 * A glue whose pairs cannot join its two segments' vertices into one mesh.
 	 *
-	 * @property Int glueIndex The glue.
-	 * @property String detail What is wrong with its pairs.
+	 * @property Int    glueIndex The glue.
+	 * @property String detail    What is wrong with its pairs.
 	 */
 	data class PairsDoNotMerge(val glueIndex: Int, val detail: String) : ChainViolation {
 		override val description: String get() = "glue $glueIndex: $detail"
@@ -275,8 +275,8 @@ sealed interface ChainViolation {
 	 * A segment whose triangles the weights alone would give to another segment, so an export could not write the
 	 * split back as it was read.
 	 *
-	 * @property DrawableId segment The segment.
-	 * @property Int triangleCount How many of its triangles the weights give elsewhere.
+	 * @property DrawableId segment       The segment.
+	 * @property Int        triangleCount How many of its triangles the weights give elsewhere.
 	 */
 	data class TriangleSplitNotByWeight(val segment: DrawableId, val triangleCount: Int) : ChainViolation {
 		override val description: String get() = "$triangleCount triangles of ${segment.raw} would go to another segment by weight"
@@ -297,10 +297,10 @@ sealed interface ChainViolation {
  * does not keep in step with the segments.
  *
  * @property Int missingFromOriginal UIDs the segments have and the original lacks.
- * @property Int extraInOriginal UIDs the original has and no segment holds.
- * @property Int trianglesDiffer Triangles over UIDs both hold that only one side draws.
- * @property Int positionsDiffer Shared UIDs whose canvas positions differ.
- * @property Int uvsDiffer Shared UIDs whose stored UVs differ.
+ * @property Int extraInOriginal     UIDs the original has and no segment holds.
+ * @property Int trianglesDiffer     Triangles over UIDs both hold that only one side draws.
+ * @property Int positionsDiffer     Shared UIDs whose canvas positions differ.
+ * @property Int uvsDiffer           Shared UIDs whose stored UVs differ.
  */
 data class OriginalComparison(
 	val missingFromOriginal: Int,
@@ -316,15 +316,15 @@ data class OriginalComparison(
 /**
  * What a chain's checks found.
  *
- * @property SkinningChain chain The chain.
- * @property List<ChainViolation> violations Every reason the chain cannot lift; empty when it can.
- * @property OriginalComparison? original The comparison with the hidden original, when one was found.
- * @property Int handPlacedGlueTouches Hand-placed glues welding a segment, which then weld the lifted drawable.
- * @property Boolean importedUvsAgree Whether the imported UVs of every shared vertex agree across copies.
- * @property Boolean sharedAtlasTile Whether every segment imports onto the same atlas tile.
- * @property Int comparableDeltaSamples Keyed vertex-cell samples where both copies are keyed on the same grid.
- * @property Int disagreeingDeltaSamples Those samples whose copies' keyed deltas differ by 0.5 px or more.
- * @property Float largestDeltaDisagreement The largest such difference.
+ * @property SkinningChain        chain                    The chain.
+ * @property List<ChainViolation> violations               Every reason the chain cannot lift; empty when it can.
+ * @property OriginalComparison?  original                 The comparison with the hidden original, when one was found.
+ * @property Int                  handPlacedGlueTouches    Hand-placed glues welding a segment, which then weld the lifted drawable.
+ * @property Boolean              importedUvsAgree         Whether the imported UVs of every shared vertex agree across copies.
+ * @property Boolean              sharedAtlasTile          Whether every segment imports onto the same atlas tile.
+ * @property Int                  comparableDeltaSamples   Keyed vertex-cell samples where both copies are keyed on the same grid.
+ * @property Int                  disagreeingDeltaSamples  Those samples whose copies' keyed deltas differ by 0.5 px or more.
+ * @property Float                largestDeltaDisagreement The largest such difference.
  */
 class ChainCheck(
 	val chain: SkinningChain,
@@ -341,9 +341,9 @@ class ChainCheck(
 /**
  * Runs every lift check over one chain.
  *
- * @param SkinningChain chain The chain.
+ * @param SkinningChain  chain  The chain.
  * @param SkinningSurvey survey The file's survey, for the hand-placed glue.
- * @param PuppetModel puppet The file's imported puppet.
+ * @param PuppetModel    puppet The file's imported puppet.
  * @return ChainCheck What the checks found.
  */
 fun checkChain(chain: SkinningChain, survey: SkinningSurvey, puppet: PuppetModel): ChainCheck {
@@ -409,7 +409,7 @@ fun membershipOf(chain: SkinningChain): Map<Int, List<Int>> {
 /**
  * Whether the imported drawable carries the graph's geometry in the graph's vertex order.
  *
- * @param GraphMesh segment The segment as the graph holds it.
+ * @param GraphMesh segment  The segment as the graph holds it.
  * @param Drawable? drawable The imported drawable.
  * @return String? What differs, or null when nothing does.
  */
@@ -428,8 +428,8 @@ private fun importMismatchOf(segment: GraphMesh, drawable: Drawable?): String? {
  * The sharing invariants: every segment samples one image, a vertex sits in at most two segments, two segments that
  * share one are joined by a glue, and its copies agree.
  *
- * @param SkinningChain chain The chain.
- * @param Map membership Each UID's segments.
+ * @param SkinningChain chain      The chain.
+ * @param Map           membership Each UID's segments.
  * @return List<ChainViolation> The violations.
  */
 private fun sharingViolations(chain: SkinningChain, membership: Map<Int, List<Int>>): List<ChainViolation> {
@@ -549,8 +549,8 @@ private fun pairingViolations(chain: SkinningChain): List<ChainViolation> {
 /**
  * The nearest rotation deformer at or above a deformer: the bone a segment hangs from.
  *
- * @param PuppetModel puppet The puppet.
- * @param DeformerId deformerId The segment's parent deformer.
+ * @param PuppetModel puppet     The puppet.
+ * @param DeformerId  deformerId The segment's parent deformer.
  * @return DeformerId? The bone, or null when no rotation deformer is at or above it.
  */
 fun nearestBone(puppet: PuppetModel, deformerId: DeformerId): DeformerId? = puppet.deformerChain(deformerId).firstOrNull { deformer -> deformer is Deformer.Rotation }?.id
@@ -581,7 +581,7 @@ internal fun intensityViolations(glues: List<Glue>): List<ChainViolation> {
  * What one drawable can hold only once: every segment must match the first.
  *
  * @param List<Drawable> segments The segments as imported.
- * @param PuppetModel puppet The puppet.
+ * @param PuppetModel    puppet   The puppet.
  * @return List<ChainViolation> The violations.
  */
 internal fun agreementViolations(segments: List<Drawable>, puppet: PuppetModel): List<ChainViolation> {
@@ -593,7 +593,7 @@ internal fun agreementViolations(segments: List<Drawable>, puppet: PuppetModel):
 	/**
 	 * The parameter range a segment shows over: its keyed span on each axis it keys, the full range elsewhere.
 	 *
-	 * @param Drawable drawable The segment.
+	 * @param Drawable         drawable   The segment.
 	 * @param Set<ParameterId> parameters The parameters any segment keys.
 	 * @return Map<ParameterId, ClosedFloatingPointRange<Float>> The shown range per parameter.
 	 */
@@ -655,7 +655,7 @@ internal fun agreementViolations(segments: List<Drawable>, puppet: PuppetModel):
 /**
  * Whether two drawables key the same channels on the same axes to the same values.
  *
- * @param ChannelGrids left One drawable's channels.
+ * @param ChannelGrids left  One drawable's channels.
  * @param ChannelGrids right The other's.
  * @return Boolean True when they are equal.
  */
@@ -666,7 +666,7 @@ private fun channelGridsEqual(left: ChannelGrids, right: ChannelGrids): Boolean 
 /**
  * Whether two channel grids have the same axes and the same value in every cell.
  *
- * @param KeyformGrid left One grid.
+ * @param KeyformGrid left  One grid.
  * @param KeyformGrid right The other.
  * @return Boolean True when they are equal.
  */
@@ -681,8 +681,8 @@ private fun gridsEqual(left: KeyformGrid<ChannelValue>, right: KeyformGrid<Chann
 /**
  * Compares the merged mesh, built from the segments by UID, with the hidden original.
  *
- * @param SkinningChain chain The chain.
- * @param GraphMesh original The hidden original.
+ * @param SkinningChain chain    The chain.
+ * @param GraphMesh     original The hidden original.
  * @return OriginalComparison The comparison.
  */
 private fun compareWithOriginal(chain: SkinningChain, original: GraphMesh): OriginalComparison {
@@ -722,9 +722,9 @@ private fun compareWithOriginal(chain: SkinningChain, original: GraphMesh): Orig
 /**
  * Whether every shared vertex's copies import with the same UVs, as one merged mesh would need.
  *
- * @param SkinningChain chain The chain.
- * @param List<Drawable> drawables The segments as imported, in the chain's order.
- * @param Map membership Each UID's segments.
+ * @param SkinningChain  chain      The chain.
+ * @param List<Drawable> drawables  The segments as imported, in the chain's order.
+ * @param Map            membership Each UID's segments.
  * @return Boolean True when every pair of copies agrees.
  */
 private fun importedUvsAgree(chain: SkinningChain, drawables: List<Drawable>, membership: Map<Int, List<Int>>): Boolean =
@@ -743,7 +743,7 @@ private fun importedUvsAgree(chain: SkinningChain, drawables: List<Drawable>, me
  * segments key on the same grid.  Deltas are compared in each copy's own parent space, which lines up
  * where the bones are unrotated at rest.
  *
- * @param SkinningChain chain The chain.
+ * @param SkinningChain   chain     The chain.
  * @param List<Drawable?> drawables The segments as imported, in the chain's order.
  * @return List<Float> One difference per comparable vertex-cell sample.
  */
@@ -805,10 +805,10 @@ fun canonicalTriangle(triangle: List<Int>): List<Int> {
 /**
  * Whether one interleaved vertex equals another, bit for bit.
  *
- * @param FloatArray left The first array.
- * @param Int leftIndex The vertex in it.
- * @param FloatArray right The second array.
- * @param Int rightIndex The vertex in it.
+ * @param FloatArray left       The first array.
+ * @param Int        leftIndex  The vertex in it.
+ * @param FloatArray right      The second array.
+ * @param Int        rightIndex The vertex in it.
  * @return Boolean True when both coordinates match.
  */
 fun sameVertex(left: FloatArray, leftIndex: Int, right: FloatArray, rightIndex: Int): Boolean =

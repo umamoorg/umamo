@@ -84,8 +84,8 @@ private fun edgeSide(
  * per-vertex attributes (the UV) at a hit point.  Weights sum to 1; a degenerate (zero-area) triangle
  * returns equal thirds rather than dividing by zero.
  *
- * @param Float pointX The point X.
- * @param Float pointY The point Y.
+ * @param Float pointX  The point X.
+ * @param Float pointY  The point Y.
  * @param Float firstX  First vertex X.
  * @param Float firstY  First vertex Y.
  * @param Float secondX Second vertex X.
@@ -123,14 +123,14 @@ fun barycentricWeights(
  * which is correct where the raw draw-order scalar (ignoring the group hierarchy) is not - and a drawable
  * without a rank is not drawn this frame, so it is skipped.
  *
- * @param Float worldX                               The point X in post-deform world space.
- * @param Float worldZ                               The point Z (up) in post-deform world space.
+ * @param Float                       worldX         The point X in post-deform world space.
+ * @param Float                       worldZ         The point Z (up) in post-deform world space.
  * @param Map<DrawableId, FloatArray> worldPositions Interleaved (x,y) deformed vertices per drawable.
- * @param Map<DrawableId, IntArray> indices          Triangle index triples per drawable.
+ * @param Map<DrawableId, IntArray>   indices        Triangle index triples per drawable.
  * @param Map<DrawableId, FloatArray> meshUvs        Interleaved (u,v) per vertex per drawable.
- * @param Map<DrawableId, Float> frontRank           Front rank per drawn drawable (higher = more front).
- * @param Function sampleAlpha                        (id, u, v) -> texel alpha 0..1 (untextured = 1).
- * @param Float alphaThreshold                        Minimum alpha to count as a hit.
+ * @param Map<DrawableId, Float>      frontRank      Front rank per drawn drawable (higher = more front).
+ * @param Function                    sampleAlpha    (id, u, v) -> texel alpha 0..1 (untextured = 1).
+ * @param Float                       alphaThreshold Minimum alpha to count as a hit.
  * @return DrawableId The front-most opaque hit, or null on a miss.
  */
 fun pickDrawable(
@@ -171,15 +171,15 @@ fun pickDrawable(
  * hit is inside the opaque art) is computed per survivor from its atlas size via [atlasSizeOf]; an
  * untextured drawable (null size) scores full centrality.
  *
- * @param Float worldX                               The point X in post-deform world space.
- * @param Float worldZ                               The point Z (up) in post-deform world space.
+ * @param Float                       worldX         The point X in post-deform world space.
+ * @param Float                       worldZ         The point Z (up) in post-deform world space.
  * @param Map<DrawableId, FloatArray> worldPositions Interleaved (x,y) deformed vertices per drawable.
- * @param Map<DrawableId, IntArray> indices          Triangle index triples per drawable.
+ * @param Map<DrawableId, IntArray>   indices        Triangle index triples per drawable.
  * @param Map<DrawableId, FloatArray> meshUvs        Interleaved (u,v) per vertex per drawable.
- * @param Map<DrawableId, Float> frontRank           Front rank per drawn drawable (higher = more front).
- * @param Function atlasSizeOf                        (id) -> the drawable's atlas (width, height), or null if untextured.
- * @param Function sampleAlpha                        (id, u, v) -> texel alpha 0..1 (untextured = 1).
- * @param Float alphaThreshold                        Minimum alpha to count as a hit.
+ * @param Map<DrawableId, Float>      frontRank      Front rank per drawn drawable (higher = more front).
+ * @param Function                    atlasSizeOf    (id) -> the drawable's atlas (width, height), or null if untextured.
+ * @param Function                    sampleAlpha    (id, u, v) -> texel alpha 0..1 (untextured = 1).
+ * @param Float                       alphaThreshold Minimum alpha to count as a hit.
  * @return List the opaque candidates, front-to-back.
  */
 fun pickAllDrawables(
@@ -225,13 +225,13 @@ fun pickAllDrawables(
  * transparent texel along a fan of rays, normalized by [CENTRALITY_MAX_RADIUS_TEXELS] (1 = deep inside).
  * Ray-sampled, not an exact distance transform, and it cannot tell apart adjacently-packed atlas art.
  *
- * @param DrawableId id          The drawable being scored.
- * @param Float u                The hit U (full-atlas).
- * @param Float v                The hit V (full-atlas).
- * @param Int atlasWidth         The drawable's atlas page width in texels.
- * @param Int atlasHeight        The drawable's atlas page height in texels.
- * @param Function sampleAlpha   (id, u, v) -> texel alpha 0..1.
- * @param Float alphaThreshold   The transparent cutoff.
+ * @param DrawableId id             The drawable being scored.
+ * @param Float      u              The hit U (full-atlas).
+ * @param Float      v              The hit V (full-atlas).
+ * @param Int        atlasWidth     The drawable's atlas page width in texels.
+ * @param Int        atlasHeight    The drawable's atlas page height in texels.
+ * @param Function   sampleAlpha    (id, u, v) -> texel alpha 0..1.
+ * @param Float      alphaThreshold The transparent cutoff.
  * @return Float The centrality, 0..1.
  */
 fun centralityAt(
@@ -279,11 +279,11 @@ fun centralityAt(
  * or null when no triangle does.  Index triples address vertices in the interleaved [positions] and [uvs]
  * arrays (vertex n at index 2n, 2n+1).  Shared by [pickDrawable] and [pickAllDrawables].
  *
- * @param Float worldX             The point X.
- * @param Float worldZ             The point Z (up).
- * @param FloatArray positions     Interleaved (x,y) deformed vertices.
- * @param IntArray triangleIndices Triangle index triples.
- * @param FloatArray uvs           Interleaved (u,v) per vertex.
+ * @param Float      worldX          The point X.
+ * @param Float      worldZ          The point Z (up).
+ * @param FloatArray positions       Interleaved (x,y) deformed vertices.
+ * @param IntArray   triangleIndices Triangle index triples.
+ * @param FloatArray uvs             Interleaved (u,v) per vertex.
  * @return FloatArray (u, v) at the hit, or null.
  */
 private fun hitUv(

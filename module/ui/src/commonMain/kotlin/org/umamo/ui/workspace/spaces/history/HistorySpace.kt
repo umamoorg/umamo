@@ -98,11 +98,11 @@ fun HistorySpace(modifier: Modifier = Modifier) {
  * a step ahead of the cursor is dimmed as a pending redo), with a hover highlight and an optional saved
  * dot.  Clicking jumps the session to this step.
  *
- * @param String label The localized step label.
- * @param Boolean isCurrent Whether this is the live step (the highlighted row).
- * @param Boolean isFuture Whether this step is ahead of the cursor (a dimmed redo step).
- * @param Boolean saved Whether this is the last-saved step (draws the trailing dot).
- * @param Function onClick Jumps the session to this step.
+ * @param String   label     The localized step label.
+ * @param Boolean  isCurrent Whether this is the live step (the highlighted row).
+ * @param Boolean  isFuture  Whether this step is ahead of the cursor (a dimmed redo step).
+ * @param Boolean  saved     Whether this is the last-saved step (draws the trailing dot).
+ * @param Function onClick   Jumps the session to this step.
  */
 @Composable
 private fun HistoryStepRow(

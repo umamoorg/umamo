@@ -107,11 +107,11 @@ internal class PoseDeformInputs(
  * weights per mesh and each mesh's baked deformer-cascade transform - never per-vertex geometry.  Shared
  * verbatim by the CPU ([applyCpuDeform]) and the eventual GPU apply paths.
  *
- * @param PuppetModel model      The rig.
- * @param Map         parameters Parameter id → value (partial; the rest default).
- * @param Map         channelOverrides Pending unkeyed channel edits, which win over the stored value - how
+ * @param PuppetModel           model            The rig.
+ * @param Map                   parameters       Parameter id → value (partial; the rest default).
+ * @param Map                   channelOverrides Pending unkeyed channel edits, which win over the stored value - how
  *   a value the user typed but has not keyed shows in the viewport without entering the document.
- * @param DeformerFormOverrides formOverrides Pending forms by deformer, each standing in for that deformer's grid
+ * @param DeformerFormOverrides formOverrides    Pending forms by deformer, each standing in for that deformer's grid
  *   blend - how a lattice or a bone posed but not yet keyed shows in the viewport without entering the document.
  * @return PoseDeformInputs The backend-neutral per-pose inputs.
  */
@@ -398,7 +398,7 @@ internal fun applyCpuDeform(model: PuppetModel, inputs: PoseDeformInputs): Defor
  * Seam-welds each glue's vertex pairs in place from pre-resolved intensities: `A' = A + (B−A)·wA·i`,
  * `B' = B + (A−B)·wB·i` (the Umamo C++ Runtime's `applyGlue`, on the Y-flipped world buffers).
  *
- * @param List<GlueInputs>            glues          The resolved glue affecters.
+ * @param List<GlueInputs>           glues          The resolved glue affecters.
  * @param Map<DrawableId,FloatArray> worldPositions Per-drawable deformed positions (mutated).
  */
 internal fun applyGluesResolved(glues: List<GlueInputs>, worldPositions: Map<DrawableId, FloatArray>) {

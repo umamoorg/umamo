@@ -31,10 +31,10 @@ class SplitterDragSessionTest {
 	 * The pixel extent of the named leaf inside [node], resolving nested weights against [axisPx]
 	 * exactly the way SplitContainer's weighted Row does.  Null when the leaf is not in the subtree.
 	 *
-	 * @param AreaNode node The subtree to search.
-	 * @param String leafId The leaf whose on-axis extent is wanted.
-	 * @param Float axisPx The subtree's extent along the drag axis, in pixels.
-	 * @param Float splitterPx The divider bar thickness, in pixels.
+	 * @param AreaNode node       The subtree to search.
+	 * @param String   leafId     The leaf whose on-axis extent is wanted.
+	 * @param Float    axisPx     The subtree's extent along the drag axis, in pixels.
+	 * @param Float    splitterPx The divider bar thickness, in pixels.
 	 * @return Float? The leaf's extent, or null when absent.
 	 */
 	private fun leafExtentPx(node: AreaNode, leafId: String, axisPx: Float, splitterPx: Float): Float? =

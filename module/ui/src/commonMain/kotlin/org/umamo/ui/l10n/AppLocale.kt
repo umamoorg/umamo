@@ -151,8 +151,8 @@ expect fun applyAppLocale(languageTag: String)
  * is applied before children compose, and `key(languageTag)` forces the subtree - including Compose's
  * cached resource environment - to recompose on a switch so the new catalog is read.
  *
- * @param String languageTag The BCP-47 language tag to make active.
- * @param Function content The subtree to render under this locale.
+ * @param String   languageTag The BCP-47 language tag to make active.
+ * @param Function content     The subtree to render under this locale.
  */
 @Composable
 fun ProvideAppLocale(languageTag: String, content: @Composable () -> Unit) {

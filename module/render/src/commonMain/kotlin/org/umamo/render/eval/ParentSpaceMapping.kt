@@ -83,9 +83,9 @@ class ParentSpaceMapping internal constructor(
 	 * vertex at its [seedLocal] value.  A warp vertex that cannot converge keeps its best estimate, so it
 	 * sticks rather than jumps.
 	 *
-	 * @param FloatArray world The interleaved world positions to invert.
+	 * @param FloatArray world     The interleaved world positions to invert.
 	 * @param FloatArray seedLocal The local positions to start from (and to keep for untouched vertices).
-	 * @param Set<Int> indices The vertex indices to solve.
+	 * @param Set<Int>   indices   The vertex indices to solve.
 	 * @return FloatArray The interleaved local positions (a new array).
 	 */
 	fun worldToLocal(world: FloatArray, seedLocal: FloatArray, indices: Set<Int>): FloatArray {
@@ -135,9 +135,9 @@ class ParentSpaceMapping internal constructor(
 	 * (unlike [invertWarp]) is what lets a large grab follow instead of pinning / ovalizing; the risk traded
 	 * back is that a strongly non-injective cage can still scatter far outside the lattice.
 	 *
-	 * @param FloatArray world The interleaved transformed world targets to invert.
+	 * @param FloatArray world     The interleaved transformed world targets to invert.
 	 * @param FloatArray seedLocal The rest local coords (per-vertex Newton seed; kept for untouched vertices).
-	 * @param Set<Int> indices The vertex indices to solve.
+	 * @param Set<Int>   indices   The vertex indices to solve.
 	 * @return FloatArray The interleaved local positions (a new array).
 	 */
 	fun worldToLocalLinearized(world: FloatArray, seedLocal: FloatArray, indices: Set<Int>): FloatArray {
@@ -207,8 +207,8 @@ class ParentSpaceMapping internal constructor(
 	 * negation, written row-major into [out]: d(x)/dx, d(x)/dy, d(y)/dx, d(y)/dy.  The negation is left out because
 	 * the ratio of two such Jacobians is what a conversion between spaces reads, and it cancels there.
 	 *
-	 * @param Float x The local x.
-	 * @param Float y The local y.
+	 * @param Float      x   The local x.
+	 * @param Float      y   The local y.
 	 * @param FloatArray out Four slots for the Jacobian.
 	 */
 	internal fun jacobianAt(x: Float, y: Float, out: FloatArray) {
@@ -259,14 +259,14 @@ class ParentSpaceMapping internal constructor(
 	 * `local[coordIndex+1]` and writing the best estimate back.  Allocation-free, with [toleranceSquared] passed
 	 * in because it is constant per lattice, so it stays cheap for a whole-selection Object-mode grab.
 	 *
-	 * @param WarpWorld warp The baked world lattice.
-	 * @param Float targetX The pre-negate world x to invert.
-	 * @param Float targetY The pre-negate world y to invert.
-	 * @param FloatArray local The output array, seeded with the starting UV at [coordIndex].
-	 * @param Int coordIndex Index of the u slot in [local].
-	 * @param Float toleranceSquared The squared convergence tolerance for this lattice.
-	 * @param FloatArray scratch A reusable 2-slot scratch for forward evaluations.
-	 * @param FloatArray jacobian A reusable 4-slot scratch for the Jacobian.
+	 * @param WarpWorld  warp             The baked world lattice.
+	 * @param Float      targetX          The pre-negate world x to invert.
+	 * @param Float      targetY          The pre-negate world y to invert.
+	 * @param FloatArray local            The output array, seeded with the starting UV at [coordIndex].
+	 * @param Int        coordIndex       Index of the u slot in [local].
+	 * @param Float      toleranceSquared The squared convergence tolerance for this lattice.
+	 * @param FloatArray scratch          A reusable 2-slot scratch for forward evaluations.
+	 * @param FloatArray jacobian         A reusable 4-slot scratch for the Jacobian.
 	 */
 	private fun invertWarpUncapped(
 		warp: WarpWorld,
@@ -325,9 +325,9 @@ class ParentSpaceMapping internal constructor(
  * the rest): model space for null, the deformer's normalized lattice or affine frame otherwise.  Null when the
  * deformer is missing or the pose hides it or an ancestor, so it has no world to map through.
  *
- * @param PuppetModel model The rig.
- * @param DeformerId? parentId The parent deformer, or null for the root.
- * @param Map parameters Parameter id -> value (partial; the rest default).
+ * @param PuppetModel model      The rig.
+ * @param DeformerId? parentId   The parent deformer, or null for the root.
+ * @param Map         parameters Parameter id -> value (partial; the rest default).
  * @return ParentSpaceMapping? The mapping, or null when unmappable.
  */
 fun parentSpaceAt(model: PuppetModel, parentId: DeformerId?, parameters: Map<ParameterId, Float> = emptyMap()): ParentSpaceMapping? {
@@ -350,9 +350,9 @@ fun parentSpaceAt(model: PuppetModel, parentId: DeformerId?, parameters: Map<Par
  * One drawable, one bake of the whole deformer chain: for more than one drawable at one pose use a
  * [DrawableSpaceResolver], which bakes the chain once for all of them.
  *
- * @param PuppetModel model The rig.
- * @param Map parameters Parameter id -> value (partial; the rest default).
- * @param DrawableId drawableId The drawable to map.
+ * @param PuppetModel model      The rig.
+ * @param Map         parameters Parameter id -> value (partial; the rest default).
+ * @param DrawableId  drawableId The drawable to map.
  * @return ParentSpaceMapping? The mapping, or null when unmappable.
  */
 fun drawableSpaceMapping(model: PuppetModel, parameters: Map<ParameterId, Float>, drawableId: DrawableId): ParentSpaceMapping? {
@@ -370,7 +370,7 @@ fun drawableSpaceMapping(model: PuppetModel, parameters: Map<ParameterId, Float>
  * The per-drawable half of [drawableSpaceMapping], shared with [DrawableSpaceResolver] so the batch
  * and the single call cannot drift.
  *
- * @param Drawable drawable The drawable to map.
+ * @param Drawable drawable      The drawable to map.
  * @param Function parentWorldOf Resolves a deformer's baked world at the pose, or null when it has none.
  * @return ParentSpaceMapping? The mapping, or null when unmappable.
  */
@@ -387,9 +387,9 @@ internal fun mappingOver(drawable: Drawable, parentWorldOf: (DeformerId) -> Defo
  * a display that projects it through [ParentSpaceMapping.localToWorld] lands exactly on the rendered
  * art at ANY pose (including between keys, where a single cell's deltas would not).
  *
- * @param PuppetModel model The rig.
- * @param Map parameters Parameter id -> value (partial; the rest default).
- * @param DrawableId drawableId The drawable to sample.
+ * @param PuppetModel model      The rig.
+ * @param Map         parameters Parameter id -> value (partial; the rest default).
+ * @param DrawableId  drawableId The drawable to sample.
  * @return FloatArray? The interleaved local posed positions, or null when the drawable or its mesh is
  *   missing or the pose hides it (out of range).
  */
@@ -405,7 +405,7 @@ fun drawableLocalPosed(model: PuppetModel, parameters: Map<ParameterId, Float>, 
  * The per-drawable half of [drawableLocalPosed], shared with [DrawableSpaceResolver] for the same
  * reason as [mappingOver].
  *
- * @param Drawable drawable The drawable to sample.
+ * @param Drawable drawable   The drawable to sample.
  * @param Function paramValue Parameter id -> value at the pose, with the defaults already folded in.
  * @return FloatArray? The interleaved local posed positions, or null when the drawable has no mesh or
  *   the pose hides it (out of range).
@@ -424,11 +424,11 @@ internal fun localPosedOver(drawable: Drawable, paramValue: (ParameterId) -> Flo
  * writing the solved local point to `local[coordIndex]`,`local[coordIndex+1]`.  A near-zero determinant
  * (a zero-scale deformer) keeps the seed untouched.
  *
- * @param RotationWorld rotation The baked world affine.
- * @param Float targetX The pre-negate world x to invert.
- * @param Float targetY The pre-negate world y to invert.
- * @param FloatArray local The output array (seeded; written only on success).
- * @param Int coordIndex Index of the x slot in [local].
+ * @param RotationWorld rotation   The baked world affine.
+ * @param Float         targetX    The pre-negate world x to invert.
+ * @param Float         targetY    The pre-negate world y to invert.
+ * @param FloatArray    local      The output array (seeded; written only on success).
+ * @param Int           coordIndex Index of the x slot in [local].
  */
 private fun invertRotation(rotation: RotationWorld, targetX: Float, targetY: Float, local: FloatArray, coordIndex: Int) {
 	val xform = rotation.xform
@@ -450,13 +450,13 @@ private fun invertRotation(rotation: RotationWorld, targetX: Float, targetY: Flo
  * best estimate found (by residual) back into [local]; the tolerance scales with the lattice's control
  * point extent so convergence means sub-art-pixel accuracy at any canvas size.
  *
- * @param WarpWorld warp The baked world lattice.
- * @param Float targetX The pre-negate world x to invert.
- * @param Float targetY The pre-negate world y to invert.
- * @param FloatArray local The output array, seeded with the starting UV.
- * @param Int coordIndex Index of the u slot in [local].
- * @param FloatArray scratch A reusable 2-slot scratch for forward evaluations.
- * @param FloatArray jacobian A reusable 4-slot scratch for the Jacobian.
+ * @param WarpWorld  warp       The baked world lattice.
+ * @param Float      targetX    The pre-negate world x to invert.
+ * @param Float      targetY    The pre-negate world y to invert.
+ * @param FloatArray local      The output array, seeded with the starting UV.
+ * @param Int        coordIndex Index of the u slot in [local].
+ * @param FloatArray scratch    A reusable 2-slot scratch for forward evaluations.
+ * @param FloatArray jacobian   A reusable 4-slot scratch for the Jacobian.
  */
 private fun invertWarp(warp: WarpWorld, targetX: Float, targetY: Float, local: FloatArray, coordIndex: Int, scratch: FloatArray, jacobian: FloatArray) {
 	val toleranceSquared = warpInverseToleranceSquared(warp.controlPoints)

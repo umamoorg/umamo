@@ -125,10 +125,10 @@ class UvPlacementAdjustTest {
 	 * Runs a gesture to its confirm: evaluates, commits the placements under the operator's label, and
 	 * registers the record.
 	 *
-	 * @param EditorSession session The session.
-	 * @param PlacementGesture gesture The frozen gesture.
+	 * @param EditorSession              session    The session.
+	 * @param PlacementGesture           gesture    The frozen gesture.
 	 * @param PlacementGestureParameters parameters The drag's parameters at confirm.
-	 * @param Function onLanded Receives each adjustment's evaluation.
+	 * @param Function                   onLanded   Receives each adjustment's evaluation.
 	 * @return PlacementDragResult The drag's evaluation.
 	 */
 	private fun confirm(session: EditorSession, gesture: PlacementGesture, parameters: PlacementGestureParameters, onLanded: (PlacementDragResult) -> Unit): PlacementDragResult {

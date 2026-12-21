@@ -42,12 +42,12 @@ private const val BONE_BIRTH_LENGTH_WITHOUT_CANVAS = 100f
 /**
  * A bone created over a selection, lowered onto the model.
  *
- * @property PuppetModel model The model with the bone created and the wrapped items kept in place under it.
- * @property DeformerId boneId The new bone.
+ * @property PuppetModel      model            The model with the bone created and the wrapped items kept in place under it.
+ * @property DeformerId       boneId           The new bone.
  * @property List<DrawableId> wrappedDrawables The drawables re-parented under it.
  * @property List<DeformerId> wrappedDeformers The deformers re-parented under it.
- * @property ChildrenRehomed rehome How the wrapped items were kept in place, and which could not be.
- * @property ParameterId? parameterId The angle parameter made with the bone, or null when it was born unkeyed.
+ * @property ChildrenRehomed  rehome           How the wrapped items were kept in place, and which could not be.
+ * @property ParameterId?     parameterId      The angle parameter made with the bone, or null when it was born unkeyed.
  */
 internal class BoneCreation(
 	val model: PuppetModel,
@@ -65,12 +65,12 @@ internal class BoneCreation(
  * when nothing gives it one.  It is born with one keyform and no parameter axes, or keyed on an angle parameter of its
  * own when [birth] asks for one.
  *
- * @param PuppetModel model The model.
- * @param Collection<SelectionTarget> targets The selection.
- * @param SelectionTarget? active The active item, whose part the bone joins.
- * @param FloatArray cursorWorld The 2D cursor in world space, as [x, z].
- * @param BoneBirth birth How the bone is born.
- * @param Set<ParameterId> claimedParameterIds Parameter ids still spoken for, which a new parameter's id passes over.
+ * @param PuppetModel                 model               The model.
+ * @param Collection<SelectionTarget> targets             The selection.
+ * @param SelectionTarget?            active              The active item, whose part the bone joins.
+ * @param FloatArray                  cursorWorld         The 2D cursor in world space, as [x, z].
+ * @param BoneBirth                   birth               How the bone is born.
+ * @param Set<ParameterId>            claimedParameterIds Parameter ids still spoken for, which a new parameter's id passes over.
  * @return BoneCreation? The created bone, or null when its parent's space cannot place it.
  */
 internal fun boneCreationOf(

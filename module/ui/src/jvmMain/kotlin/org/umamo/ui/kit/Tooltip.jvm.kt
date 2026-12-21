@@ -72,9 +72,9 @@ private class TooltipDwell {
 	 * Takes the pointer resting over the content: the card is placed beside it, and the wait to show the card starts
 	 * unless one runs, the card already shows, or a button is held.
 	 *
-	 * @param Offset position The pointer, relative to the content.
-	 * @param Boolean buttonHeld Whether a pointer button is down, as during a drag across the content.
-	 * @param CoroutineScope scope The composition's scope, which the wait runs in.
+	 * @param Offset         position   The pointer, relative to the content.
+	 * @param Boolean        buttonHeld Whether a pointer button is down, as during a drag across the content.
+	 * @param CoroutineScope scope      The composition's scope, which the wait runs in.
 	 */
 	fun rest(position: Offset, buttonHeld: Boolean, scope: CoroutineScope) {
 		leaving = false

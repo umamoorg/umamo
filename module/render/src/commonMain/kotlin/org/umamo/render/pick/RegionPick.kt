@@ -53,10 +53,10 @@ fun <Key> centroidsOf(worldPositions: Map<Key, FloatArray>): Map<Key, FloatArray
  * is assumed.
  *
  * @param Map<Key, FloatArray> anchors The per-object [x, y] anchors (see [centroidsOf]).
- * @param Float minX The rectangle's low x edge.
- * @param Float minY The rectangle's low y edge.
- * @param Float maxX The rectangle's high x edge.
- * @param Float maxY The rectangle's high y edge.
+ * @param Float                minX    The rectangle's low x edge.
+ * @param Float                minY    The rectangle's low y edge.
+ * @param Float                maxX    The rectangle's high x edge.
+ * @param Float                maxY    The rectangle's high y edge.
  * @return Set<Key> The enclosed objects.
  */
 fun <Key> anchorsInBox(
@@ -82,9 +82,9 @@ fun <Key> anchorsInBox(
  * brush stamp), in the anchors' order.  A point exactly on the circle counts as inside.
  *
  * @param Map<Key, FloatArray> anchors The per-object [x, y] anchors (see [centroidsOf]).
- * @param Float centerX The brush center x in world space.
- * @param Float centerY The brush center y in world space.
- * @param Float radius The brush radius in world units.
+ * @param Float                centerX The brush center x in world space.
+ * @param Float                centerY The brush center y in world space.
+ * @param Float                radius  The brush radius in world units.
  * @return Set<Key> The enclosed objects.
  */
 fun <Key> anchorsInCircle(

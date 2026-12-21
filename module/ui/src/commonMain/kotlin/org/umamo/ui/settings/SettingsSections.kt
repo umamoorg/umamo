@@ -400,11 +400,11 @@ internal fun ImportSection(folds: PreferencesFolds) {
 /**
  * One dropdown row over a setting stored as an enum key.
  *
- * @param StringResource label The row label.
+ * @param StringResource label       The row label.
  * @param StringResource description What the setting does, the label's tooltip.
- * @param String selectedKey The stored key, already resolved to a known one.
- * @param Map labels Every option's key mapped to its localized label, in display order.
- * @param Function onSelect Called with the picked option's key.
+ * @param String         selectedKey The stored key, already resolved to a known one.
+ * @param Map            labels      Every option's key mapped to its localized label, in display order.
+ * @param Function       onSelect    Called with the picked option's key.
  */
 @Composable
 private fun KeyedSelectRow(
@@ -429,7 +429,7 @@ private fun KeyedSelectRow(
  * The state a color row names, its label and tooltip.  The roles are shared by the mesh element groups, the warp
  * lattice, and the bone, so each description reads true for every group the role appears in.
  *
- * @property StringResource label The row label.
+ * @property StringResource label       The row label.
  * @property StringResource description The row's tooltip.
  */
 private enum class ColorRole(val label: StringResource, val description: StringResource) {
@@ -514,9 +514,9 @@ internal fun ColorsSection(folds: PreferencesFolds) {
 /**
  * One color row for a [ColorRole] of an element group.
  *
- * @param ColorRole role The state the row colors.
- * @param String key The dotted settings key the row edits.
- * @param String defaultHex The bundled default used when the key is absent.
+ * @param ColorRole role       The state the row colors.
+ * @param String    key        The dotted settings key the row edits.
+ * @param String    defaultHex The bundled default used when the key is absent.
  */
 @Composable
 private fun ColorRoleRow(role: ColorRole, key: String, defaultHex: String) {
@@ -526,10 +526,10 @@ private fun ColorRoleRow(role: ColorRole, key: String, defaultHex: String) {
 /**
  * One color row: a label bound to a [HexColorField] editing the given settings key write-through.
  *
- * @param StringResource label The row label.
+ * @param StringResource label       The row label.
  * @param StringResource description What the color paints, the label's tooltip.
- * @param String key The dotted settings key the row edits.
- * @param String defaultHex The bundled default used when the key is absent.
+ * @param String         key         The dotted settings key the row edits.
+ * @param String         defaultHex  The bundled default used when the key is absent.
  */
 @Composable
 private fun ColorSettingRow(label: StringResource, description: StringResource, key: String, defaultHex: String) {
@@ -649,14 +649,14 @@ internal fun ViewportSection(folds: PreferencesFolds) {
 /**
  * One grid's scale and subdivisions, butted into a two-field stack as a size pair is in the Properties panel.
  *
- * @param StringResource scaleLabel The scale row's label.
- * @param StringResource scaleDescription The scale row's tooltip.
- * @param Double scale The stored scale.
- * @param Function onScaleChange Called with a committed scale.
- * @param StringResource subdivisionsLabel The subdivisions row's label.
+ * @param StringResource scaleLabel              The scale row's label.
+ * @param StringResource scaleDescription        The scale row's tooltip.
+ * @param Double         scale                   The stored scale.
+ * @param Function       onScaleChange           Called with a committed scale.
+ * @param StringResource subdivisionsLabel       The subdivisions row's label.
  * @param StringResource subdivisionsDescription The subdivisions row's tooltip.
- * @param Int subdivisions The stored subdivision count.
- * @param Function onSubdivisionsChange Called with a committed subdivision count.
+ * @param Int            subdivisions            The stored subdivision count.
+ * @param Function       onSubdivisionsChange    Called with a committed subdivision count.
  */
 @Composable
 private fun GridSettingStack(

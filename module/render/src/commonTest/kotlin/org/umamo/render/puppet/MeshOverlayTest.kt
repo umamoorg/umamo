@@ -68,13 +68,13 @@ class MeshOverlayTest {
 	/**
 	 * A two-triangle quad's overlay entry with every field defaulted to a consistent value.
 	 *
-	 * @param IntArray edgeEndpoints The edge list.
-	 * @param ByteArray vertexFlags The vertex flags.
-	 * @param ByteArray edgeFlags The edge flags.
-	 * @param ByteArray faceFlags The face flags.
-	 * @param Int? activeVertex The active vertex.
-	 * @param Int? activeEdge The active edge.
-	 * @param Int? activeFace The active face.
+	 * @param IntArray  edgeEndpoints The edge list.
+	 * @param ByteArray vertexFlags   The vertex flags.
+	 * @param ByteArray edgeFlags     The edge flags.
+	 * @param ByteArray faceFlags     The face flags.
+	 * @param Int?      activeVertex  The active vertex.
+	 * @param Int?      activeEdge    The active edge.
+	 * @param Int?      activeFace    The active face.
 	 * @return MeshOverlayMesh The entry.
 	 */
 	private fun mesh(

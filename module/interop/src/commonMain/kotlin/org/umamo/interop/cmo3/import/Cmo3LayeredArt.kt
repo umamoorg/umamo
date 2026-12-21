@@ -30,8 +30,8 @@ import org.umamo.runtime.model.ArtSourceId
  * One decomposed layer as a source layer.  The raster decodes on first use - a relink needs one
  * layer's pixels, not the whole file's.
  *
- * @property WalkedCmo3Layer walked      The layer as the walk found it (its key, folder, and order).
- * @property Function        extractPng  The CMO3's PNG lookup for a resource.
+ * @property WalkedCmo3Layer walked     The layer as the walk found it (its key, folder, and order).
+ * @property Function        extractPng The CMO3's PNG lookup for a resource.
  */
 private class Cmo3SourceLayer(
 	private val walked: WalkedCmo3Layer,

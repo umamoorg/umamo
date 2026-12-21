@@ -35,10 +35,10 @@ private class CursorPopupPositionProvider(private val pointerInWindow: () -> Off
 	/**
 	 * Computes the chip's top-left in window coordinates.
 	 *
-	 * @param IntRect anchorBounds The Popup's anchor layout bounds (unused - the pointer is the anchor).
-	 * @param IntSize windowSize The host window size (unused - the chip may run off the window's edge).
-	 * @param LayoutDirection layoutDirection The layout direction (unused; the nudge is the pointer's).
-	 * @param IntSize popupContentSize The measured chip size (unused).
+	 * @param IntRect         anchorBounds     The Popup's anchor layout bounds (unused - the pointer is the anchor).
+	 * @param IntSize         windowSize       The host window size (unused - the chip may run off the window's edge).
+	 * @param LayoutDirection layoutDirection  The layout direction (unused; the nudge is the pointer's).
+	 * @param IntSize         popupContentSize The measured chip size (unused).
 	 * @return IntOffset The chip's top-left.
 	 */
 	override fun calculatePosition(

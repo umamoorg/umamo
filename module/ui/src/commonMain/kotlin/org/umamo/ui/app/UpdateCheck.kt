@@ -261,8 +261,8 @@ private fun gitHubMessage(body: String): String? =
  * Whether the check at launch is due: the rigger has not turned it off, and GitHub last answered a day or more ago.
  * A settings file from before these keys existed reads as due; so does a clock that went backwards.
  *
- * @param Settings settings   The settings holding [CHECK_FOR_UPDATES_KEY] and [LAST_UPDATE_CHECK_KEY].
- * @param Long     nowMillis  The time now, in milliseconds since the epoch.
+ * @param Settings settings  The settings holding [CHECK_FOR_UPDATES_KEY] and [LAST_UPDATE_CHECK_KEY].
+ * @param Long     nowMillis The time now, in milliseconds since the epoch.
  * @return Boolean True when the check should run.
  */
 internal fun updateCheckDue(

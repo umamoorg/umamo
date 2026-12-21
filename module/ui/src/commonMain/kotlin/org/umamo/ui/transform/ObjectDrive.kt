@@ -39,11 +39,11 @@ internal enum class BoneLanding {
 /**
  * One bone's share of a drive: the bone as the gesture found it, and the frame's move of it.
  *
- * @property BonePose pose The bone at the pose the gesture captured it at: the session's pose for a posed bone, the
+ * @property BonePose   pose        The bone at the pose the gesture captured it at: the session's pose for a posed bone, the
  *   default pose for one moved as an object.
- * @property FloatArray affine The frame's world affine about the bone's pivot group, which places its head.
- * @property Float turnDegrees How far the frame turns the bone, counter-clockwise as the viewport shows it.
- * @property Float scaleFactor What the frame multiplies the bone's scale by.
+ * @property FloatArray affine      The frame's world affine about the bone's pivot group, which places its head.
+ * @property Float      turnDegrees How far the frame turns the bone, counter-clockwise as the viewport shows it.
+ * @property Float      scaleFactor What the frame multiplies the bone's scale by.
  */
 internal class BoneMove(
 	val pose: BonePose,
@@ -58,10 +58,10 @@ internal class BoneMove(
 /**
  * One whole-object drive's request.
  *
- * @property MeshDriveRequest mesh The drawables' share, as the mesh drive takes it.
+ * @property MeshDriveRequest            mesh        The drawables' share, as the mesh drive takes it.
  * @property Map<DeformerId, FloatArray> warpAffines Each moving warp's world affine for this frame.
- * @property Map<DeformerId, BoneMove> boneMoves Each moving bone's move for this frame.
- * @property BoneLanding boneLanding What the bone moves land as.
+ * @property Map<DeformerId, BoneMove>   boneMoves   Each moving bone's move for this frame.
+ * @property BoneLanding                 boneLanding What the bone moves land as.
  */
 internal class ObjectDriveRequest(
 	val mesh: MeshDriveRequest,
@@ -73,16 +73,16 @@ internal class ObjectDriveRequest(
 /**
  * One whole-object drive's result.
  *
- * @property MeshDriveResult mesh The drawables' new rest shapes and the folded model.
- * @property Map<DeformerId, Deformer.Warp> landedWarps Each moving warp moved as a whole.
- * @property Map<DeformerId, WarpLatticeForm> previews Each moving warp's grid lattice at the defaults, what the
+ * @property MeshDriveResult                    mesh           The drawables' new rest shapes and the folded model.
+ * @property Map<DeformerId, Deformer.Warp>     landedWarps    Each moving warp moved as a whole.
+ * @property Map<DeformerId, WarpLatticeForm>   previews       Each moving warp's grid lattice at the defaults, what the
  *   renderer's pose preview shows of it.
- * @property Map<DeformerId, RotationPivotForm> bonePivots Each moving bone's pivot as this frame draws it, what the
+ * @property Map<DeformerId, RotationPivotForm> bonePivots     Each moving bone's pivot as this frame draws it, what the
  *   renderer's pose preview shows of it: for a posed bone its pivot at the pose, which a confirm holds pending, and
  *   for a bone moved as an object its pivot at the defaults.
- * @property Map<DeformerId, Float> boneBaseAngles Each bone moved as an object's base angle as it lands, which the
+ * @property Map<DeformerId, Float>             boneBaseAngles Each bone moved as an object's base angle as it lands, which the
  *   renderer's pose preview shows beside its pivot ([bonePreviewOf]); empty when the bones are posed.
- * @property Map<DeformerId, Deformer.Rotation> landedBones Each bone moved as a whole; empty when the bones are posed.
+ * @property Map<DeformerId, Deformer.Rotation> landedBones    Each bone moved as a whole; empty when the bones are posed.
  */
 internal class ObjectDriveResult(
 	val mesh: MeshDriveResult,
@@ -100,8 +100,8 @@ internal class ObjectDriveResult(
  * Each warp entry's world affine under [parameters]: the operator about the entry's pivot group (its own centroid
  * for Individual Origins, the shared anchor otherwise).
  *
- * @param ModalTransformCapture transform The capture.
- * @param MeshOperatorKind operator The operator.
+ * @param ModalTransformCapture      transform  The capture.
+ * @param MeshOperatorKind           operator   The operator.
  * @param TransformGestureParameters parameters The numbers to apply.
  * @return Map<DeformerId, FloatArray> The warps' affines, in capture order.
  */
@@ -123,10 +123,10 @@ internal fun warpAffinesOf(transform: ModalTransformCapture, operator: MeshOpera
  * A bone's scale is one number, so a Scale multiplies it by [TransformGestureParameters.uniformFactor].  The same for
  * a posed bone and for one moved as an object; what differs is how the move lands ([BoneLanding]).
  *
- * @param ModalTransformCapture transform The capture.
- * @param MeshOperatorKind operator The operator.
+ * @param ModalTransformCapture      transform  The capture.
+ * @param MeshOperatorKind           operator   The operator.
  * @param TransformGestureParameters parameters The numbers to apply.
- * @param Map<DeformerId, BonePose> poseById Each captured bone as the gesture found it.
+ * @param Map<DeformerId, BonePose>  poseById   Each captured bone as the gesture found it.
  * @return Map<DeformerId, BoneMove> The bones' moves, in capture order.
  */
 internal fun boneMovesOf(
@@ -163,7 +163,7 @@ internal fun computeObjectDrive(request: ObjectDriveRequest): ObjectDriveResult 
  * request lands them).
  *
  * @param ObjectDriveRequest request The request.
- * @param MeshDriveResult mesh The drawables' result.
+ * @param MeshDriveResult    mesh    The drawables' result.
  * @return ObjectDriveResult The whole result.
  */
 internal fun withDeformers(request: ObjectDriveRequest, mesh: MeshDriveResult): ObjectDriveResult {
@@ -209,7 +209,7 @@ internal fun withDeformers(request: ObjectDriveRequest, mesh: MeshDriveResult): 
  * Moves each warp of [request] as a whole over its base model, beside the drawables' result.
  *
  * @param ObjectDriveRequest request The request.
- * @param MeshDriveResult mesh The drawables' result.
+ * @param MeshDriveResult    mesh    The drawables' result.
  * @return ObjectDriveResult The whole result.
  */
 private fun withWarps(request: ObjectDriveRequest, mesh: MeshDriveResult): ObjectDriveResult {

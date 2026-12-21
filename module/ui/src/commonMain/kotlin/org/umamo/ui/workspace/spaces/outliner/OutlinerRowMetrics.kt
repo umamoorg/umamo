@@ -59,14 +59,14 @@ internal val OUTLINER_TRAILING_GAP = 6.dp
  * all rows to one width is what keeps the selection / hover backgrounds full-width and the horizontal scroll
  * range constant as rows scroll in and out.
  *
- * @param List rows The visible rows.
- * @param TextMeasurer measurer Measures label widths.
- * @param Density density For dp <-> px conversion.
- * @param Dp viewportWidth The available width - the floor for the result.
- * @param TextStyle bodyStyle The label style for non-drawable rows.
- * @param TextStyle drawableStyle The label style for drawable rows.
- * @param Boolean showSelectableColumn Whether the pointer restriction column renders.
- * @param Boolean showVisibilityColumn Whether the eye restriction column renders.
+ * @param List         rows                 The visible rows.
+ * @param TextMeasurer measurer             Measures label widths.
+ * @param Density      density              For dp <-> px conversion.
+ * @param Dp           viewportWidth        The available width - the floor for the result.
+ * @param TextStyle    bodyStyle            The label style for non-drawable rows.
+ * @param TextStyle    drawableStyle        The label style for drawable rows.
+ * @param Boolean      showSelectableColumn Whether the pointer restriction column renders.
+ * @param Boolean      showVisibilityColumn Whether the eye restriction column renders.
  * @return Dp The shared row width.
  */
 internal fun outlinerContentWidth(

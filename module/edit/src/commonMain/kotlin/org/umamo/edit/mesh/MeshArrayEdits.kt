@@ -35,7 +35,7 @@ fun PuppetModel.withMeshPositions(id: DrawableId, rest: MeshRestPositions): Pupp
  *
  * The caller must pass a freshly built array (e.g. from [MeshTransforms]); never the live mesh array.
  *
- * @param DrawableId id The drawable whose texture mapping to retarget.
+ * @param DrawableId id     The drawable whose texture mapping to retarget.
  * @param FloatArray newUvs The new interleaved (u, v) atlas coordinates, same length as the current.
  * @return PuppetModel The model with that mesh's UVs updated, or [this] if nothing changed.
  */
@@ -77,7 +77,7 @@ fun PuppetModel.withMeshPositions(restById: Map<DrawableId, MeshRestPositions>):
  * rest shape puts them.  An entry of another length than the mesh changes nothing, and neither does one that
  * holds the arrays the drawable already has.
  *
- * @param DrawableMesh mesh The drawable's mesh.
+ * @param DrawableMesh      mesh The drawable's mesh.
  * @param MeshRestPositions rest The new rest shape.
  * @return Drawable The moved drawable, or this one when nothing changes.
  */
@@ -116,7 +116,7 @@ fun PuppetModel.withMeshUvs(newUvsById: Map<DrawableId, FloatArray>): PuppetMode
  * it can apply.
  *
  * @param Map<DrawableId, TEntry> entriesById The new values by drawable.
- * @param Function rebuild The drawable carrying the entry, or the drawable itself when the entry changes nothing:
+ * @param Function                rebuild     The drawable carrying the entry, or the drawable itself when the entry changes nothing:
  *   the arrays it already holds, or a length mismatch.
  * @return PuppetModel The edited model, or [this] if nothing changed.
  */
@@ -156,7 +156,7 @@ private inline fun <TEntry> PuppetModel.withMeshEntries(
  * Commits a mesh-vertex edit (a finished modal G / S / R gesture) as ONE undo step: each session
  * drawable's rest shape (canvas mesh and keyform-space base) becomes its entry in [restByDrawable].
  *
- * @param MeshChange change The edit descriptor (a [MeshChange.TransformVertices]).
+ * @param MeshChange                         change         The edit descriptor (a [MeshChange.TransformVertices]).
  * @param Map<DrawableId, MeshRestPositions> restByDrawable Each edited drawable's committed rest shape.
  */
 fun EditorSession.commitMeshPositions(change: MeshChange, restByDrawable: Map<DrawableId, MeshRestPositions>) {
@@ -168,7 +168,7 @@ fun EditorSession.commitMeshPositions(change: MeshChange, restByDrawable: Map<Dr
  * step: each drawable's rest shape (canvas mesh and keyform-space base) becomes its entry in
  * [restByDrawable].
  *
- * @param MeshChange change The edit descriptor (a [MeshChange.TransformObjects]).
+ * @param MeshChange                         change         The edit descriptor (a [MeshChange.TransformObjects]).
  * @param Map<DrawableId, MeshRestPositions> restByDrawable Each moved drawable's committed rest shape.
  */
 fun EditorSession.commitObjectPositions(change: MeshChange, restByDrawable: Map<DrawableId, MeshRestPositions>) {
@@ -180,8 +180,8 @@ fun EditorSession.commitObjectPositions(change: MeshChange, restByDrawable: Map<
  * deformer's new forms come from the evaluator (each one mapped through its parent), which :edit cannot see, so the
  * caller hands over the whole transformed model and this records it.
  *
- * @param MeshChange.TransformObjects change The edit descriptor.
- * @param PuppetModel transformed The model with every moved object in place.
+ * @param MeshChange.TransformObjects change      The edit descriptor.
+ * @param PuppetModel                 transformed The model with every moved object in place.
  */
 fun EditorSession.commitObjectTransform(change: MeshChange.TransformObjects, transformed: PuppetModel) {
 	mutate(change) { transformed }
@@ -191,7 +191,7 @@ fun EditorSession.commitObjectTransform(change: MeshChange.TransformObjects, tra
  * Commits a UV edit (a finished modal G / S / R gesture in the UV editor, or a Mirror command) as
  * ONE undo step: each edited drawable's texture coordinates become its entry in [newUvsByDrawable].
  *
- * @param MeshChange change The edit descriptor (a [MeshChange.TransformUvs] or [MeshChange.MirrorUvs]).
+ * @param MeshChange                  change           The edit descriptor (a [MeshChange.TransformUvs] or [MeshChange.MirrorUvs]).
  * @param Map<DrawableId, FloatArray> newUvsByDrawable Each edited drawable's committed atlas UVs.
  */
 fun EditorSession.commitMeshUvs(change: MeshChange, newUvsByDrawable: Map<DrawableId, FloatArray>) {

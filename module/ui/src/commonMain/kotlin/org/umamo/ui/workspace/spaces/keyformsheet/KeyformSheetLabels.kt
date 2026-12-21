@@ -19,13 +19,13 @@ import org.umamo.ui.resources.*
  * Immutable so Compose compares it by value: a holder built again from the same strings leaves every
  * section that takes it skippable.
  *
- * @param Map channelNames   Each channel's short display label.
- * @param Map ownerKindNames Each owner kind's display label, the subtitle under a group row's name.
- * @param String geometry    The label of a geometry track.
- * @param String blendShape  The label of a blend-shape track.
- * @param String insertKey   The lane menu entry that inserts a key.
- * @param String deleteKey   The lane menu entry that deletes a key.
- * @param Map selectOwner    The group label menu entry that selects the row's owner, per owner kind.
+ * @param Map    channelNames   Each channel's short display label.
+ * @param Map    ownerKindNames Each owner kind's display label, the subtitle under a group row's name.
+ * @param String geometry       The label of a geometry track.
+ * @param String blendShape     The label of a blend-shape track.
+ * @param String insertKey      The lane menu entry that inserts a key.
+ * @param String deleteKey      The lane menu entry that deletes a key.
+ * @param Map    selectOwner    The group label menu entry that selects the row's owner, per owner kind.
  */
 @Immutable
 internal data class KeyformSheetLabels(

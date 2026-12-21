@@ -73,8 +73,8 @@ internal class WorkspaceTabsFixture(names: List<String> = listOf("Alpha", "Bravo
 	 * Mounts the strip under a root that behaves like the shell's: it holds focus, and the modal ladder previews
 	 * every key, so Escape reaches a tab drag the way it does in the app.
 	 *
-	 * @param ComposeUiTest test The running UI test.
-	 * @param Keymap keymap The keymap the tab menu's accelerators are read from; unbound unless a case binds one.
+	 * @param ComposeUiTest test   The running UI test.
+	 * @param Keymap        keymap The keymap the tab menu's accelerators are read from; unbound unless a case binds one.
 	 */
 	@OptIn(ExperimentalTestApi::class)
 	fun mount(test: ComposeUiTest, keymap: Keymap = Keymap(emptyMap())) {
@@ -114,7 +114,7 @@ internal class WorkspaceTabsFixture(names: List<String> = listOf("Alpha", "Bravo
 	 * Presses and releases a key at the focused root, as the shell's window would receive it.
 	 *
 	 * @param ComposeUiTest test The running UI test.
-	 * @param Key key The key.
+	 * @param Key           key  The key.
 	 */
 	@OptIn(ExperimentalTestApi::class)
 	fun pressKey(test: ComposeUiTest, key: Key) {

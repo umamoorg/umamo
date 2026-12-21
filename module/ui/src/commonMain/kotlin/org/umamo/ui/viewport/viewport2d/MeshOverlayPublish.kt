@@ -33,11 +33,11 @@ import org.umamo.ui.viewport.gizmo.EditMeshOverlayProducer
  * The derive runs on [deriveDispatcher], one input at a time with the latest winning (a selection over a
  * whole large rig costs about a tenth of a second), and the publish lands back on the caller's dispatcher.
  *
- * @param PuppetViewportService service The render service to publish to.
- * @param EditorSession session The session to derive from.
- * @param Flow<MeshOverlaySizes> sizes The overlay sizes, re-emitted when the density changes.
- * @param Flow<Boolean> wireframeWanted Whether any 2D area asks for the wireframe.
- * @param CoroutineDispatcher deriveDispatcher Where the derive runs.
+ * @param PuppetViewportService  service          The render service to publish to.
+ * @param EditorSession          session          The session to derive from.
+ * @param Flow<MeshOverlaySizes> sizes            The overlay sizes, re-emitted when the density changes.
+ * @param Flow<Boolean>          wireframeWanted  Whether any 2D area asks for the wireframe.
+ * @param CoroutineDispatcher    deriveDispatcher Where the derive runs.
  */
 internal suspend fun publishMeshOverlay(
 	service: PuppetViewportService,
@@ -78,10 +78,10 @@ private class ShownModel(val model: PuppetModel) {
  * One derive's inputs, taken together so the derive never pairs one emission's selection with another's
  * model by accident of timing.
  *
- * @property EditorMode mode The editor mode.
- * @property MeshSelection selection The selection to show: the brush preview when one is live.
- * @property ShownModel shown The model, with its shown drawables.
- * @property MeshOverlaySizes sizes The overlay sizes.
+ * @property EditorMode       mode      The editor mode.
+ * @property MeshSelection    selection The selection to show: the brush preview when one is live.
+ * @property ShownModel       shown     The model, with its shown drawables.
+ * @property MeshOverlaySizes sizes     The overlay sizes.
  */
 private class MeshOverlayInputs(
 	val mode: EditorMode,

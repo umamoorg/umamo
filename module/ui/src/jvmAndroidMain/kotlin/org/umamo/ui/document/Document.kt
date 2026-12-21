@@ -100,8 +100,8 @@ sealed interface PuppetDocument : Document {
  * A session left over from a previously opened document would export the WRONG puppet if trusted
  * blindly, so a mismatch is also logged as an error.
  *
- * @param PuppetDocument  document The document being exported.
- * @param EditorSession?  session  The shell's current session, if any.
+ * @param PuppetDocument document The document being exported.
+ * @param EditorSession? session  The shell's current session, if any.
  * @return PuppetModel The model to export.
  */
 fun exportedModelFor(document: PuppetDocument, session: EditorSession?): PuppetModel {
@@ -197,10 +197,10 @@ fun loadDocument(
  * [buildArt], or a failure - logged, never thrown, except a cancellation, which propagates.  Inline so a
  * suspending loader can pass a suspending art build.
  *
- * @param ByteArray bytes        The file contents.
- * @param String    name         The file name.
- * @param String    path         The stored path or URI string.
- * @param Function  buildArt     Builds the document from parsed artwork and the format it came in.
+ * @param ByteArray bytes    The file contents.
+ * @param String    name     The file name.
+ * @param String    path     The stored path or URI string.
+ * @param Function  buildArt Builds the document from parsed artwork and the format it came in.
  * @return DocumentLoad The loaded document, or the failure reason.
  */
 private inline fun loadDocumentWith(bytes: ByteArray, name: String, path: String, buildArt: (SourceArt, FileKind) -> DocumentLoad): DocumentLoad =

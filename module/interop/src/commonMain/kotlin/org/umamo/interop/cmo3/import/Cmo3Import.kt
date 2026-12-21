@@ -39,11 +39,11 @@ object Cmo3Import {
 	/**
 	 * Builds a [PuppetModel] from a CMO3 `CModelSource` root (e.g. from `Cmo3.read(file).root`).
 	 *
-	 * @param CModelSource modelSource The parsed model root.
-	 * @param Boolean compactChannels Whether to run the post-import channel compaction (on by default).
+	 * @param CModelSource modelSource     The parsed model root.
+	 * @param Boolean      compactChannels Whether to run the post-import channel compaction (on by default).
 	 *   Off imports the fanned-out tracks verbatim, which is the reference an equivalence test diffs
 	 *   against and the switch to flip when bisecting a suspected compaction fault.
-	 * @param Boolean liftSkinning Whether to merge each skinning chain into one drawable with bone weights; see
+	 * @param Boolean      liftSkinning    Whether to merge each skinning chain into one drawable with bone weights; see
 	 *   [importModelSource].
 	 * @return PuppetModel The concrete runtime puppet.
 	 */
@@ -56,9 +56,9 @@ object Cmo3Import {
 	 * byte supplier).  One walk of the layered-art web serves both, so the model's tile ids and the
 	 * supplier's keys cannot come from two runs that disagree.
 	 *
-	 * @param CModelSource modelSource The parsed model root.
-	 * @param Boolean compactChannels Whether to run the post-import channel compaction; see [fromModelSource].
-	 * @param Boolean liftSkinning Whether to merge each chain the editor's Skinning command left (segment meshes
+	 * @param CModelSource modelSource     The parsed model root.
+	 * @param Boolean      compactChannels Whether to run the post-import channel compaction; see [fromModelSource].
+	 * @param Boolean      liftSkinning    Whether to merge each chain the editor's Skinning command left (segment meshes
 	 *   welded by glue, docs/format/CMO3.md §3 Skinning Chains) into one drawable with bone weights.  Off imports the
 	 *   segments and their glue as the file stores them, which the result holds either way, beside the records of
 	 *   what was merged: an export writes a session's skins back onto them.

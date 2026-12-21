@@ -72,7 +72,7 @@ internal enum class BoneTransformRow {
  * the caller, and only then: a change of the points selected on them does not.
  *
  * @param EditorSession? session The editing session, or null with none.
- * @param DeformerId boneId The bone.
+ * @param DeformerId     boneId  The bone.
  * @return Boolean True when the bone's head and tail are the session's points.
  */
 @Composable
@@ -110,9 +110,9 @@ private fun FieldScrubPreview.previewBoneRow(plan: BoneRowPlan?) {
  * number, stays.  When the pose does not draw the bone there is nothing to show: the Head row shows one note for the
  * run.
  *
- * @param PropertyContext context The row's context (its session supplies what is shown and the mode).
- * @param DeformerId deformerId The shown bone.
- * @param BoneTransformRow row Which row to draw.
+ * @param PropertyContext  context    The row's context (its session supplies what is shown and the mode).
+ * @param DeformerId       deformerId The shown bone.
+ * @param BoneTransformRow row        Which row to draw.
  */
 @Composable
 internal fun BoneTransformRows(context: PropertyContext, deformerId: DeformerId, row: BoneTransformRow) {
@@ -241,7 +241,7 @@ internal fun BoneTransformRows(context: PropertyContext, deformerId: DeformerId,
  * rest of a bone the session edits and holds the art in place; in Pose mode it only shows.
  *
  * @param Deformer.Rotation deformer The deformer the field edits.
- * @param EditorSession? session The editing session, or null with none (the field then edits nothing).
+ * @param EditorSession?    session  The editing session, or null with none (the field then edits nothing).
  */
 @Composable
 internal fun DeformerBaseAngleField(deformer: Deformer.Rotation, session: EditorSession?) {
@@ -271,15 +271,15 @@ internal fun DeformerBaseAngleField(deformer: Deformer.Rotation, session: Editor
 /**
  * One number a bone's rows show in a field of its own.
  *
- * @property StringResource label The field's label.
- * @property StringResource description The field's description.
- * @property Float value The value shown.
- * @property ClosedFloatingPointRange<Float> range What the field accepts.
- * @property Boolean enabled Whether the field writes in the mode; dimmed, it only shows the number.
- * @property Int decimals The decimals shown.
- * @property StringResource? unitSuffix The unit after the value, or null with none.
- * @property KeyedFieldState keyState The keyed state the field wears.
- * @property Function valueOf The row value for a typed number.
+ * @property StringResource                  label       The field's label.
+ * @property StringResource                  description The field's description.
+ * @property Float                           value       The value shown.
+ * @property ClosedFloatingPointRange<Float> range       What the field accepts.
+ * @property Boolean                         enabled     Whether the field writes in the mode; dimmed, it only shows the number.
+ * @property Int                             decimals    The decimals shown.
+ * @property StringResource?                 unitSuffix  The unit after the value, or null with none.
+ * @property KeyedFieldState                 keyState    The keyed state the field wears.
+ * @property Function                        valueOf     The row value for a typed number.
  */
 private class BoneNumberRow(
 	val label: StringResource,
@@ -297,9 +297,9 @@ private class BoneNumberRow(
  * A joined stack of a bone's number fields, each writing through the bone's row writes: a scrub previews each frame
  * and the release commits once.
  *
- * @param EditorSession? session The editing session, or null with none.
- * @param DeformerId deformerId The bone.
- * @param BoneNumberRow rows The fields, top to bottom.
+ * @param EditorSession? session    The editing session, or null with none.
+ * @param DeformerId     deformerId The bone.
+ * @param BoneNumberRow  rows       The fields, top to bottom.
  */
 @Composable
 private fun BoneNumberRows(session: EditorSession?, deformerId: DeformerId, vararg rows: BoneNumberRow) {

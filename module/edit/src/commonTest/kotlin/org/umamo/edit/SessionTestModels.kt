@@ -30,14 +30,14 @@ internal object SessionTestModels {
 	 * A quad-mode warp keyed on [parameter] at [keys], each key's lattice from [formAt]; null keys leave it without a
 	 * lattice.  The one warp builder the lattice tests share.
 	 *
-	 * @param DeformerId id The warp, which is also its name.
-	 * @param Int rows Its cell count along v.
-	 * @param Int columns Its cell count along u.
+	 * @param DeformerId  id        The warp, which is also its name.
+	 * @param Int         rows      Its cell count along v.
+	 * @param Int         columns   Its cell count along u.
 	 * @param ParameterId parameter The parameter it is keyed on.
-	 * @param FloatArray? keys The keys, or null for no lattice.
-	 * @param DeformerId? parent Its parent deformer, or null at the root.
-	 * @param PartId? partId Its part, or null.
-	 * @param Function formAt Each key's control points, by key index.
+	 * @param FloatArray? keys      The keys, or null for no lattice.
+	 * @param DeformerId? parent    Its parent deformer, or null at the root.
+	 * @param PartId?     partId    Its part, or null.
+	 * @param Function    formAt    Each key's control points, by key index.
 	 * @return Deformer.Warp The warp.
 	 */
 	fun keyedWarp(
@@ -162,10 +162,10 @@ internal object SessionTestModels {
 	/**
 	 * A one-parameter model for the pose / range tests: a single ParamAngleX over the given range.
 	 *
-	 * @param Float min     The parameter minimum.
-	 * @param Float max     The parameter maximum.
-	 * @param Float default The parameter default (the initial pose value).
-	 * @param Boolean repeat Whether the axis wraps past its limits.
+	 * @param Float   min     The parameter minimum.
+	 * @param Float   max     The parameter maximum.
+	 * @param Float   default The parameter default (the initial pose value).
+	 * @param Boolean repeat  Whether the axis wraps past its limits.
 	 * @return PuppetModel The fixture model.
 	 */
 	fun paramModel(min: Float = -1f, max: Float = 1f, default: Float = 0f, repeat: Boolean = false): PuppetModel =

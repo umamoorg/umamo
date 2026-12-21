@@ -38,7 +38,7 @@ private const val BONE_ANGLE_PARAMETER_ID_BASE = "ParamAngle"
  * already has is kept at the default, and turned by the key's value at the two ends, so the stored angle rises with
  * the parameter and the bone rests as it did.
  *
- * @param DeformerId boneId The bone.
+ * @param DeformerId       boneId  The bone.
  * @param Set<ParameterId> claimed Ids no parameter holds now that are still spoken for, which the new id passes over.
  * @return Pair<PuppetModel, ParameterId>? The edited model and the new parameter's id, or null when the model holds
  *   no such bone, the bone has no pivot grid, or its grid is sparse and takes no new axis.

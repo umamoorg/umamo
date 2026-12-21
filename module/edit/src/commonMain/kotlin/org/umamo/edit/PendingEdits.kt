@@ -51,7 +51,7 @@ fun EditorMode.shownPending(pending: DeformerFormOverrides): DeformerFormOverrid
  * is posed though every parameter is at its default: the form exists at this pose alone, so a whole-object write
  * through it would land somewhere no key describes.
  *
- * @param PuppetModel model The model.
+ * @param PuppetModel model      The model.
  * @param DeformerId? deformerId The deformer an item sits under, or null for one under none.
  * @return Boolean True when a form poses what is under [deformerId].
  */
@@ -85,9 +85,9 @@ internal fun Deformer.Warp.gridLatticeAt(valueOf: (ParameterId) -> Float): WarpL
  * nothing moved.  Forms are compared number by number: two forms holding one shape are still two forms.
  *
  * @param DeformerFormOverrides forms The forms a finished edit hands over.
- * @param DeformerFormOverrides held The pending forms before the edit.
- * @param PuppetModel model The rig the forms were made on.
- * @param Pose pose The pose they were made at.
+ * @param DeformerFormOverrides held  The pending forms before the edit.
+ * @param PuppetModel           model The rig the forms were made on.
+ * @param Pose                  pose  The pose they were made at.
  * @return DeformerFormOverrides The forms that pose something; [forms] itself when every one does.
  */
 internal fun formsThatPose(forms: DeformerFormOverrides, held: DeformerFormOverrides, model: PuppetModel, pose: Pose): DeformerFormOverrides {
@@ -124,9 +124,9 @@ val EditorSession.shownPendingChannelEdits: Flow<Map<KeyableTarget, ChannelValue
  * edit" - a key aimed anywhere on such a track keys the edit at the pose, and the keyform sheet marks it there, so
  * the mark and the key always agree.
  *
- * @param PuppetModel model The rig the edits were made on.
+ * @param PuppetModel                      model    The rig the edits were made on.
  * @param Map<KeyableTarget, ChannelValue> channels The pending channel values.
- * @param DeformerFormOverrides forms The pending Pose-mode lattices and pivots.
+ * @param DeformerFormOverrides            forms    The pending Pose-mode lattices and pivots.
  * @return Set<KeyformTrackRef> The tracks holding them.
  */
 fun heldTracks(
@@ -148,8 +148,8 @@ val EditorSession.shownHeldTracks: Flow<Set<KeyformTrackRef>>
  * reshape, a key) or re-parents the deformer leaves it describing something that is no longer there.
  *
  * @param DeformerFormOverrides pending The pending forms before the step.
- * @param PuppetModel before The model before the step.
- * @param PuppetModel after The model after the step.
+ * @param PuppetModel           before  The model before the step.
+ * @param PuppetModel           after   The model after the step.
  * @return DeformerFormOverrides The entries the step keeps; [pending] itself when it keeps them all.
  */
 internal fun pendingFormsCarried(pending: DeformerFormOverrides, before: PuppetModel, after: PuppetModel): DeformerFormOverrides {
@@ -167,10 +167,10 @@ internal fun pendingFormsCarried(pending: DeformerFormOverrides, before: PuppetM
  * Whether [deformerId] is a deformer of [Kind] in both models, holding the same geometry grid instance under the same
  * parent in [after] as in [before].
  *
- * @param DeformerId deformerId The deformer.
- * @param PuppetModel before The model before the step.
- * @param PuppetModel after The model after the step.
- * @param Function gridOf Reads the kind's geometry grid.
+ * @param DeformerId  deformerId The deformer.
+ * @param PuppetModel before     The model before the step.
+ * @param PuppetModel after      The model after the step.
+ * @param Function    gridOf     Reads the kind's geometry grid.
  * @return Boolean True when its forms and its parent are the ones a pending form was taken against.
  */
 private inline fun <reified Kind : Deformer> formsKept(

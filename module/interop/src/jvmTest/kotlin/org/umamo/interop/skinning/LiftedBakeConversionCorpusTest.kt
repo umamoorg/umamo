@@ -39,11 +39,11 @@ class LiftedBakeConversionCorpusTest {
 	/**
 	 * One bake with a chain, as imported and as merged.
 	 *
-	 * @property String name The file name without its extension.
-	 * @property PuppetModel stored The bake as it stores its chains, in canvas space.
-	 * @property SkinLift lift The same puppet with its chains merged.
-	 * @property List<Cmo3PageImage> pages The bake's atlas pages, in texture order.
-	 * @property Map<String, Int> pageIndexByDrawableId Each of the bake's art meshes' page.
+	 * @property String              name                  The file name without its extension.
+	 * @property PuppetModel         stored                The bake as it stores its chains, in canvas space.
+	 * @property SkinLift            lift                  The same puppet with its chains merged.
+	 * @property List<Cmo3PageImage> pages                 The bake's atlas pages, in texture order.
+	 * @property Map<String, Int>    pageIndexByDrawableId Each of the bake's art meshes' page.
 	 */
 	private class Bake(val name: String, val stored: PuppetModel, val lift: SkinLift, val pages: List<Cmo3PageImage>, val pageIndexByDrawableId: Map<String, Int>)
 

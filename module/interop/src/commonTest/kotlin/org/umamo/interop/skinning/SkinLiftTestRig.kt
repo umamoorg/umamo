@@ -89,8 +89,8 @@ const val RIG_NEXT_POINT_UID: Int = 16
 /**
  * The values of the listed strip vertices, in list order.
  *
- * @param FloatArray values Per strip vertex, interleaved x then y.
- * @param IntArray vertices The strip vertices to take.
+ * @param FloatArray values   Per strip vertex, interleaved x then y.
+ * @param IntArray   vertices The strip vertices to take.
  * @return FloatArray Their values, interleaved x then y.
  */
 fun rigValues(values: FloatArray, vertices: IntArray): FloatArray = FloatArray(vertices.size * 2) { componentIndex -> values[vertices[componentIndex / 2] * 2 + componentIndex % 2] }
@@ -113,8 +113,8 @@ fun rigUvs(): FloatArray = FloatArray(RIG_CANVAS.size) { componentIndex -> RIG_C
 /**
  * A three-key grid on the rig's parameter whose deltas tell every vertex and every key apart.
  *
- * @param Int vertexCount The mesh's vertex count.
- * @param Float scale What the deltas are multiplied by, so two meshes' grids differ.
+ * @param Int   vertexCount The mesh's vertex count.
+ * @param Float scale       What the deltas are multiplied by, so two meshes' grids differ.
  * @return KeyformGrid<MeshDeltaForm> The grid.
  */
 fun rigGrid(vertexCount: Int, scale: Float): KeyformGrid<MeshDeltaForm> =
@@ -126,9 +126,9 @@ fun rigGrid(vertexCount: Int, scale: Float): KeyformGrid<MeshDeltaForm> =
 /**
  * An unkeyed bone.
  *
- * @param DeformerId id The bone.
+ * @param DeformerId  id     The bone.
  * @param DeformerId? parent The bone it hangs from.
- * @param PartId? partId The part it is filed under.
+ * @param PartId?     partId The part it is filed under.
  * @return Deformer.Rotation The bone.
  */
 fun rigBone(id: DeformerId, parent: DeformerId?, partId: PartId? = RIG_PART): Deformer.Rotation =
@@ -144,13 +144,13 @@ fun rigBone(id: DeformerId, parent: DeformerId?, partId: PartId? = RIG_PART): De
 /**
  * One mesh of the rig over the listed strip vertices.
  *
- * @param DrawableId id The drawable.
- * @param String name Its name.
- * @param DeformerId? parent Its parent deformer.
- * @param IntArray vertices The strip vertex each of its vertices is.
- * @param Float localShift How far along x its base positions sit from the canvas positions.
- * @param IntArray stripTriangles Its triangles, as strip vertices.
- * @param KeyformGrid<MeshDeltaForm>? grid Its keyforms.
+ * @param DrawableId                  id             The drawable.
+ * @param String                      name           Its name.
+ * @param DeformerId?                 parent         Its parent deformer.
+ * @param IntArray                    vertices       The strip vertex each of its vertices is.
+ * @param Float                       localShift     How far along x its base positions sit from the canvas positions.
+ * @param IntArray                    stripTriangles Its triangles, as strip vertices.
+ * @param KeyformGrid<MeshDeltaForm>? grid           Its keyforms.
  * @return Drawable The drawable, shown, at draw order 420 and half opacity.
  */
 fun rigMesh(
@@ -222,8 +222,8 @@ fun stripPuppet(): PuppetModel {
 /**
  * The rig's chain as a detector hands it to the lift, built from the puppet's own glue.
  *
- * @param PuppetModel puppet The rig, or a changed copy of it.
- * @param Boolean withOriginal Whether the detector matched the hidden original.
+ * @param PuppetModel puppet       The rig, or a changed copy of it.
+ * @param Boolean     withOriginal Whether the detector matched the hidden original.
  * @return SegmentChain The chain.
  */
 fun stripChain(puppet: PuppetModel, withOriginal: Boolean = true): SegmentChain =
@@ -244,8 +244,8 @@ fun originalVerticesOf(stripVertices: IntArray): IntArray = IntArray(stripVertic
 /**
  * The puppet with one drawable changed.
  *
- * @param DrawableId id The drawable.
- * @param Function change What it becomes.
+ * @param DrawableId id     The drawable.
+ * @param Function   change What it becomes.
  * @return PuppetModel The changed puppet.
  */
 fun PuppetModel.withDrawable(id: DrawableId, change: (Drawable) -> Drawable): PuppetModel = copy(drawables = drawables.map { drawable -> if (drawable.id == id) change(drawable) else drawable })
@@ -253,7 +253,7 @@ fun PuppetModel.withDrawable(id: DrawableId, change: (Drawable) -> Drawable): Pu
 /**
  * The puppet with one part changed.
  *
- * @param PartId id The part.
+ * @param PartId   id     The part.
  * @param Function change What it becomes.
  * @return PuppetModel The changed puppet.
  */
@@ -286,9 +286,9 @@ fun rigUid(stripVertex: Int): Int = 10 + stripVertex
 /**
  * One of the rig's drawables as a CMO3 graph would store it, each vertex carrying its strip vertex's UID.
  *
- * @param PuppetModel puppet The rig.
- * @param DrawableId id The drawable.
- * @param IntArray stripVertices The strip vertex each of its vertices is.
+ * @param PuppetModel puppet        The rig.
+ * @param DrawableId  id            The drawable.
+ * @param IntArray    stripVertices The strip vertex each of its vertices is.
  * @return GraphMesh The mesh as the graph holds it.
  */
 fun rigGraphMesh(puppet: PuppetModel, id: DrawableId, stripVertices: IntArray): GraphMesh {
@@ -313,10 +313,10 @@ fun rigGraphMesh(puppet: PuppetModel, id: DrawableId, stripVertices: IntArray): 
  * The rig as the detector would survey it: its two segments, their glue with pairs still keyed by UID, and the
  * hidden original.
  *
- * @param PuppetModel puppet The rig, or a changed copy of it.
- * @param IntArray originalVertices The strip vertex each of the original's vertices is, as the graph has it.
- * @param FloatArray weightsA The glue's A weight for v2, then for v3.
- * @param FloatArray weightsB The glue's B weights, what the A weights leave of 1 unless given.
+ * @param PuppetModel puppet           The rig, or a changed copy of it.
+ * @param IntArray    originalVertices The strip vertex each of the original's vertices is, as the graph has it.
+ * @param FloatArray  weightsA         The glue's A weight for v2, then for v3.
+ * @param FloatArray  weightsB         The glue's B weights, what the A weights leave of 1 unless given.
  * @return SkinningSurvey The survey.
  */
 fun stripSurvey(

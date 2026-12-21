@@ -17,8 +17,8 @@ import org.umamo.runtime.model.RuntimeTarget
  * The blend-mode dropdown options under [target]: the full display order when the 5.3 blend-mode
  * family is supported, else the legacy modes plus [current], preserving display-order positions.
  *
- * @param RuntimeTarget target The document's runtime target.
- * @param BlendMode current The control's current value, kept selectable even when unsupported.
+ * @param RuntimeTarget target  The document's runtime target.
+ * @param BlendMode     current The control's current value, kept selectable even when unsupported.
  * @return List The options the dropdown should present.
  */
 fun blendModeOptionsFor(target: RuntimeTarget, current: BlendMode): List<BlendMode> {
@@ -33,7 +33,7 @@ fun blendModeOptionsFor(target: RuntimeTarget, current: BlendMode): List<BlendMo
  * The group-mode dropdown options under [target]: all three kinds when offscreen drawing is
  * supported, else Isolated only while it is [current].
  *
- * @param RuntimeTarget target The document's runtime target.
+ * @param RuntimeTarget     target  The document's runtime target.
  * @param PartGroupModeKind current The control's current value, kept selectable even when unsupported.
  * @return List The options the dropdown should present.
  */
@@ -50,8 +50,8 @@ fun partGroupModeOptionsFor(target: RuntimeTarget, current: PartGroupModeKind): 
  * target supports the 5.3 blend-mode family or [currentAlpha] already holds an out-of-target value the
  * rigger must still be able to see and reset to Over.
  *
- * @param RuntimeTarget target The document's runtime target.
- * @param BlendMode blendMode The owning control's current blend mode.
+ * @param RuntimeTarget  target       The document's runtime target.
+ * @param BlendMode      blendMode    The owning control's current blend mode.
  * @param AlphaBlendMode currentAlpha The control's current alpha mode.
  * @return Boolean True when the alpha row should render.
  */
@@ -64,7 +64,7 @@ fun showsAlphaBlendRow(target: RuntimeTarget, blendMode: BlendMode, currentAlpha
  * family is supported, else Over (the pre-5.3 behavior) plus [current], so an out-of-target stored
  * value stays visible and the only forward move is back to Over.
  *
- * @param RuntimeTarget target The document's runtime target.
+ * @param RuntimeTarget  target  The document's runtime target.
  * @param AlphaBlendMode current The control's current value, kept selectable even when unsupported.
  * @return List The options the dropdown should present.
  */

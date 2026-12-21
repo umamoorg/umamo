@@ -31,9 +31,9 @@ val LocalInlineEditController = staticCompositionLocalOf { InlineEditController(
  * The same seam answers whether the press the host is watching landed on the editor itself: a press
  * anywhere else ends text entry, and only the editor's own node can say that the press was meant for it.
  *
- * @property Function cancel Cancels the open inline editor, or null when none is open.
- * @property Boolean pointerOnEditorControl Whether the pointer rests on a control inside or over a text editor.
- * @property Boolean pressLandedOnTextEditor Whether the press being dispatched hit a text editor.
+ * @property Function cancel                  Cancels the open inline editor, or null when none is open.
+ * @property Boolean  pointerOnEditorControl  Whether the pointer rests on a control inside or over a text editor.
+ * @property Boolean  pressLandedOnTextEditor Whether the press being dispatched hit a text editor.
  */
 class InlineEditController {
 	var cancel: (() -> Unit)? by mutableStateOf(null)

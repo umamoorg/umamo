@@ -224,14 +224,14 @@ class ProportionalRows(
  * the angle, whichever axis it landed about, so a turn can be added after the fact as the halo can.  A Vertex
  * Slide has no rows here (see [slideParameters]).
  *
- * @param MeshOperatorKind           kind         The operator that ran.
- * @param TransformGestureParameters parameters   The numbers it landed with, in the gesture space's units.
- * @param TransformRowSpace          space        The space the rows read in.
- * @param ProportionalRows?          proportional The proportional rows, or null when the gesture took no
+ * @param MeshOperatorKind           kind            The operator that ran.
+ * @param TransformGestureParameters parameters      The numbers it landed with, in the gesture space's units.
+ * @param TransformRowSpace          space           The space the rows read in.
+ * @param ProportionalRows?          proportional    The proportional rows, or null when the gesture took no
  *   weights (Object mode, a suppressed auto-grab).
- * @param Boolean                    rotatesInDepth True when the gesture could rotate in depth (a Pose-mode Rotate);
+ * @param Boolean                    rotatesInDepth  True when the gesture could rotate in depth (a Pose-mode Rotate);
  *   read only for a Rotate.
- * @param Boolean                    movesInDepth True when the gesture moved points that carry depth (a lattice's);
+ * @param Boolean                    movesInDepth    True when the gesture moved points that carry depth (a lattice's);
  *   read only for a Grab.
  * @param Boolean                    scalesUniformly True when the gesture moved a whole bone, whose scale is one
  *   number: the two factors are then one setting shown along both axes, or, when the Scale was locked to an axis, the
@@ -494,8 +494,8 @@ private fun proportionalParameters(proportional: ProportionalRows): List<Operato
 /**
  * A Move row in the gesture space's pixel units.
  *
- * @param String key The row's parameter key.
- * @param Float value The row's value, in pixels.
+ * @param String key   The row's parameter key.
+ * @param Float  value The row's value, in pixels.
  * @return OperatorParameter The row.
  */
 private fun moveRow(key: String, value: Float): OperatorParameter =
@@ -504,9 +504,9 @@ private fun moveRow(key: String, value: Float): OperatorParameter =
 /**
  * A Scale row, naming the row whose ratio it can be locked with when it is the first of the pair.
  *
- * @param String key The row's parameter key.
- * @param Float value The row's scale factor.
- * @param String? ratioPartnerKey The key of the row it locks its ratio with, or null.
+ * @param String  key                The row's parameter key.
+ * @param Float   value              The row's scale factor.
+ * @param String? ratioPartnerKey    The key of the row it locks its ratio with, or null.
  * @param Boolean uniformWithPartner True when the row and its partner are one number.
  * @return OperatorParameter The row.
  */

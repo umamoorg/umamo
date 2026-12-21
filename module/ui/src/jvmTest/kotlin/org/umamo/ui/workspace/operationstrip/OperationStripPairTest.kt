@@ -159,9 +159,9 @@ class OperationStripPairTest {
 	/**
 	 * Types [typed] into one of the fields showing [shown].
 	 *
-	 * @param String shown The text the field shows.
-	 * @param String typed What to type.
-	 * @param Int fieldIndex Which of the fields showing [shown], from the top.
+	 * @param String shown      The text the field shows.
+	 * @param String typed      What to type.
+	 * @param Int    fieldIndex Which of the fields showing [shown], from the top.
 	 */
 	private fun ComposeUiTest.typeInto(shown: String, typed: String, fieldIndex: Int = 0) {
 		onAllNodesWithText(shown)[fieldIndex].performMouseInput {

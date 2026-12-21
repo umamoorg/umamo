@@ -9,10 +9,10 @@ import org.umamo.runtime.model.ElementOwner
  * One direct overlay mesh as its residency holds it: its value, the arrays it was uploaded from, and its draw
  * entry.
  *
- * @property MeshOverlayMesh mesh The mesh's overlay value.
- * @property FloatArray positions The display positions in the store (compared by identity).
- * @property IntArray triangleIndices The triangle indices its buffers were built from (by identity).
- * @property OverlayDrawEntry entry Its buffers, store offset, and resolved actives.
+ * @property MeshOverlayMesh  mesh            The mesh's overlay value.
+ * @property FloatArray       positions       The display positions in the store (compared by identity).
+ * @property IntArray         triangleIndices The triangle indices its buffers were built from (by identity).
+ * @property OverlayDrawEntry entry           Its buffers, store offset, and resolved actives.
  */
 internal class DirectOverlayResident(
 	val mesh: MeshOverlayMesh,

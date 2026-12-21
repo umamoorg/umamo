@@ -18,7 +18,7 @@ import org.umamo.ui.theme.LocalRestingPointerIcon
  * pointer on it whether the editor is being typed in or not.
  *
  * @param InlineEditController controller The text-entry seam the host reads.
- * @param Function content The control.
+ * @param Function             content    The control.
  */
 @Composable
 fun TextEntryControl(controller: InlineEditController = LocalInlineEditController.current, content: @Composable () -> Unit) {

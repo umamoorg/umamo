@@ -34,10 +34,10 @@ class CommandMenuTest {
 	/**
 	 * A command that is a row of [group] under [label].
 	 *
-	 * @param String id The command's id.
-	 * @param CommandListing group The family or section the row sits in.
-	 * @param StringResource label The row's label.
-	 * @param Boolean available Whether the command applies.
+	 * @param String         id        The command's id.
+	 * @param CommandListing group     The family or section the row sits in.
+	 * @param StringResource label     The row's label.
+	 * @param Boolean        available Whether the command applies.
 	 * @return Command The command.
 	 */
 	private fun rowOf(
@@ -243,9 +243,9 @@ class CommandMenuTest {
 	/**
 	 * A command that is in no family, under [title].
 	 *
-	 * @param String id The command's id.
-	 * @param StringResource title The command's title.
-	 * @param Boolean available Whether the command applies.
+	 * @param String         id        The command's id.
+	 * @param StringResource title     The command's title.
+	 * @param Boolean        available Whether the command applies.
 	 * @return Command The command.
 	 */
 	private fun titled(

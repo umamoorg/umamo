@@ -38,8 +38,8 @@ internal class WorkspaceLayoutController(
 	 * Publishes [newLayout]: swaps the live state, notifies the persistence hook, and bumps the
 	 * structural counter when the edit can strand focus.
 	 *
-	 * @param InterfaceLayout newLayout The layout to publish.
-	 * @param Boolean structural Whether the edit may have disposed the focused subtree.
+	 * @param InterfaceLayout newLayout  The layout to publish.
+	 * @param Boolean         structural Whether the edit may have disposed the focused subtree.
 	 */
 	private fun publish(newLayout: InterfaceLayout, structural: Boolean) {
 		layout = newLayout
@@ -105,7 +105,7 @@ internal class WorkspaceLayoutController(
 	/**
 	 * Inserts a copy of [sourceId] (fresh ids via [cloneAreaTree], deduped [suggestedName]) after it.
 	 *
-	 * @param String sourceId The workspace to copy.
+	 * @param String sourceId      The workspace to copy.
 	 * @param String suggestedName The name to dedupe from.
 	 */
 	fun duplicate(sourceId: String, suggestedName: String) {
@@ -143,7 +143,7 @@ internal class WorkspaceLayoutController(
 	 * Moves the workspace at [fromIndex] to [toIndex] in tab order and republishes the layout.
 	 *
 	 * @param Int fromIndex The dragged tab's index.
-	 * @param Int toIndex The destination index.
+	 * @param Int toIndex   The destination index.
 	 */
 	fun reorder(fromIndex: Int, toIndex: Int) {
 		publish(layout.withWorkspacesReordered(fromIndex, toIndex), structural = false)
@@ -169,7 +169,7 @@ internal class WorkspaceLayoutController(
 	 * Sets the display name of [workspaceId] from an inline rename, closes the editor, and republishes the layout.
 	 *
 	 * @param String workspaceId The workspace to rename.
-	 * @param String newName The new display name.
+	 * @param String newName     The new display name.
 	 */
 	fun rename(workspaceId: String, newName: String) {
 		renamingWorkspaceId = null
@@ -193,8 +193,8 @@ internal class WorkspaceLayoutController(
 	/**
 	 * Appends [imported] as a fresh tab (re-minted ids, deduped name) and activates it; the import path.
 	 *
-	 * @param Workspace imported The parsed workspace to append.
-	 * @param String fallbackName The localized base name used when the import carries none.
+	 * @param Workspace imported     The parsed workspace to append.
+	 * @param String    fallbackName The localized base name used when the import carries none.
 	 */
 	fun appendImported(imported: Workspace, fallbackName: String) {
 		val copy =

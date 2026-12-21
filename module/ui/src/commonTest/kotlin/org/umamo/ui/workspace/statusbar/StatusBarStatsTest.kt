@@ -24,8 +24,8 @@ class StatusBarStatsTest {
 	 * A drawable with a mesh of [triangleCount] triangle-fan triangles ([triangleCount] + 2 vertices),
 	 * or no mesh at all when [triangleCount] is null.
 	 *
-	 * @param String id The drawable id (doubles as its name).
-	 * @param Int? triangleCount The triangle count, or null for a meshless drawable.
+	 * @param String id            The drawable id (doubles as its name).
+	 * @param Int?   triangleCount The triangle count, or null for a meshless drawable.
 	 * @return Drawable The fixture drawable.
 	 */
 	private fun drawable(id: String, triangleCount: Int?): Drawable {

@@ -108,7 +108,7 @@ class ParameterCommandsTest {
 	 * The registered command [id] over [session].
 	 *
 	 * @param EditorSession? session The session, or null for no document.
-	 * @param String id The command's id.
+	 * @param String         id      The command's id.
 	 * @return Command The command.
 	 */
 	private fun commandOver(session: EditorSession?, id: String): Command = parameterCommands(session, SessionAvailability(session)).single { command -> command.id == id }

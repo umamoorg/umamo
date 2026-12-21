@@ -45,9 +45,9 @@ fun EditorSession.flipSelectedBoneNames(): Boolean {
  * Renames bones as ONE undo step.  The names of Auto-Name Left/Right come from where each bone rests, which needs
  * the evaluator :edit cannot see, so the caller works them out and this records them.
  *
- * @param Map<DeformerId, String> names Each bone's new name; one equal to the bone's own, or keyed by an id that is
+ * @param Map<DeformerId, String> names  Each bone's new name; one equal to the bone's own, or keyed by an id that is
  *   no bone's, changes nothing.
- * @param Function change Builds the edit descriptor from the bones whose names changed.
+ * @param Function                change Builds the edit descriptor from the bones whose names changed.
  * @return Boolean True when a step was recorded, false when every name was already the bone's own.
  */
 fun EditorSession.commitBoneNames(names: Map<DeformerId, String>, change: (List<DeformerId>) -> DeformerChange): Boolean {

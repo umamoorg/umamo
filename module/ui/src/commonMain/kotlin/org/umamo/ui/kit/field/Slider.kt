@@ -40,7 +40,7 @@ enum class SliderKeyShape {
 /**
  * A parameter key to mark on the slider track: its value and the shape that encodes its kind.
  *
- * @param Float value The parameter value the key sits at.
+ * @param Float          value The parameter value the key sits at.
  * @param SliderKeyShape shape The marker shape (Circle = grid key, Square = blend-shape key).
  */
 data class SliderKeyMark(
@@ -59,18 +59,18 @@ data class SliderKeyMark(
  * than [CONTROL_WRAP_DETENT], the value comes in at the other end, and the cursor is moved to the thumb where the
  * platform allows.  The value it reports stays inside [valueRange], exactly max included.
  *
- * @param Float    value                 The current value.
- * @param Function onValueChange         Called with the new value on the press and each drag frame (the preview).
- * @param Modifier modifier              Layout modifier (supply the width).
- * @param Function onValueChangeFinished Called once when the gesture ends (release or cancel).
- * @param ClosedFloatingPointRange valueRange The min..max range.
- * @param List keyMarks Parameter keys to mark on the track, each with its shape (circle grid key / square
+ * @param Float                    value                 The current value.
+ * @param Function                 onValueChange         Called with the new value on the press and each drag frame (the preview).
+ * @param Modifier                 modifier              Layout modifier (supply the width).
+ * @param Function                 onValueChangeFinished Called once when the gesture ends (release or cancel).
+ * @param ClosedFloatingPointRange valueRange            The min..max range.
+ * @param List                     keyMarks              Parameter keys to mark on the track, each with its shape (circle grid key / square
  *   blend-shape key), so the user can see and scrub onto a key, and the values a held-Ctrl scrub snaps to.
  *   Empty by default.
- * @param SliderKeyShape thumbShape The thumb's shape (Circle for a key-form parameter, Square for a
+ * @param SliderKeyShape           thumbShape            The thumb's shape (Circle for a key-form parameter, Square for a
  *   blend-shape parameter); defaults to Circle.
- * @param Boolean wraps Whether a drag past an end comes in at the other instead of stopping there; false by default.
- * @param Color accentColor The fill's color; the theme's accent when unspecified.
+ * @param Boolean                  wraps                 Whether a drag past an end comes in at the other instead of stopping there; false by default.
+ * @param Color                    accentColor           The fill's color; the theme's accent when unspecified.
  */
 @Composable
 fun Slider(
@@ -187,12 +187,12 @@ internal fun DrawScope.drawSliderShape(shape: SliderKeyShape, color: Color, cent
  * [snapTargets] within [snapRadius] pixels of it, and kept inside [range].  A wrapping slider hands in the point it
  * reads after its wrap, so the same clamp holds the value at an end inside the detent.
  *
- * @param Float x The pointer x within the control.
- * @param Float width The control's full width.
- * @param Float inset The thumb radius the travel band is inset by at each end.
- * @param ClosedFloatingPointRange range The value range to map onto.
- * @param List snapTargets The values to latch onto, empty when Ctrl is not held.
- * @param Float snapRadius How near a target the pointer must be to latch, in pixels.
+ * @param Float                    x           The pointer x within the control.
+ * @param Float                    width       The control's full width.
+ * @param Float                    inset       The thumb radius the travel band is inset by at each end.
+ * @param ClosedFloatingPointRange range       The value range to map onto.
+ * @param List                     snapTargets The values to latch onto, empty when Ctrl is not held.
+ * @param Float                    snapRadius  How near a target the pointer must be to latch, in pixels.
  * @return Float The value at [x], snapped.
  */
 private fun sliderValueAt(
@@ -221,9 +221,9 @@ private fun sliderValueAt(
  * Maps a pointer x onto [range] over the thumb's travel band, which is inset [inset] from each end so the
  * track ends map to the range ends and the whole thumb stays inside the control.  Clamped to that band.
  *
- * @param Float x The pointer x within the control.
- * @param Float width The control's full width.
- * @param Float inset The thumb radius the travel band is inset by at each end.
+ * @param Float                    x     The pointer x within the control.
+ * @param Float                    width The control's full width.
+ * @param Float                    inset The thumb radius the travel band is inset by at each end.
  * @param ClosedFloatingPointRange range The value range to map onto.
  * @return Float The value at [x].
  */

@@ -16,10 +16,10 @@ import org.umamo.runtime.model.deformerSelfAndDescendants
 /**
  * The objects a Set Parent or a Clear Parent re-parents.
  *
- * @property DeformerId? parentId The deformer they go under, or null to clear their parent.
+ * @property DeformerId?      parentId    The deformer they go under, or null to clear their parent.
  * @property List<DrawableId> drawableIds The drawables that move, in model order.
  * @property List<DeformerId> deformerIds The warps and bones that move, in model order.
- * @property Int heldBack How many selected deformers stay where they are because the new parent sits inside them.
+ * @property Int              heldBack    How many selected deformers stay where they are because the new parent sits inside them.
  */
 class ParentingTargets(val parentId: DeformerId?, val drawableIds: List<DrawableId>, val deformerIds: List<DeformerId>, val heldBack: Int) {
 	/** Every object that moves, as selection targets: the drawables, then the deformers. */

@@ -138,7 +138,7 @@ private fun gridGeometryOf(block: JsonObject?): GridConfig? {
 /**
  * A flag as its member value: the value where it deviates from [defaultValue], a JSON null where it does not.
  *
- * @param Boolean value The flag.
+ * @param Boolean value        The flag.
  * @param Boolean defaultValue The flag's default.
  * @return JsonElement The member value.
  */

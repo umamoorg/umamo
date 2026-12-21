@@ -54,9 +54,9 @@ internal class LiveMeshPreview {
 	 * Shows a drive's moved lattices: their world points and depths for the cage, and at the pose the pending forms the
 	 * cage evaluates the posed warps through.  An empty map shows none.
 	 *
-	 * @param Map<DeformerId, FloatArray> world Each moved lattice's world points.
+	 * @param Map<DeformerId, FloatArray>      world Each moved lattice's world points.
 	 * @param Map<DeformerId, WarpLatticeForm> forms Each moved warp's pending form at the pose; empty at rest.
-	 * @param Map<DeformerId, LatticeDepth> depth Each moved lattice's depth.
+	 * @param Map<DeformerId, LatticeDepth>    depth Each moved lattice's depth.
 	 */
 	fun showLattices(world: Map<DeformerId, FloatArray>, forms: Map<DeformerId, WarpLatticeForm>, depth: Map<DeformerId, LatticeDepth>) {
 		latticeWorldByDeformer = world.takeIf { moved -> moved.isNotEmpty() }

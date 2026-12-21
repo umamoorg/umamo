@@ -88,8 +88,8 @@ internal class Cmo3MeshTopologyLowering(
 	 * Writes an editable mesh's vertex ids.
 	 *
 	 * @param GEditableMesh2 editableMesh The editable mesh.
-	 * @param IntArray uids The id of each vertex.
-	 * @param Int nextUid The id counter.
+	 * @param IntArray       uids         The id of each vertex.
+	 * @param Int            nextUid      The id counter.
 	 */
 	private fun writeVertexIds(editableMesh: GEditableMesh2, uids: IntArray, nextUid: Int) {
 		// CMO3: GEditableMesh2 fields pointUid and nextPointUid.
@@ -307,8 +307,8 @@ internal class Cmo3MeshTopologyLowering(
 	 * CMO3: GEditableMesh2 fields pointPriority / edgePriority - byte arrays on every corpus
 	 * mesh, never null (the editor NPEs on a null); points carry 10, triangle edges 30.
 	 *
-	 * @param Any? existing The stored priority array, or null.
-	 * @param Int count The entry count the new array needs.
+	 * @param Any? existing     The stored priority array, or null.
+	 * @param Int  count        The entry count the new array needs.
 	 * @param Byte freshDefault The priority a fresh byte array is filled with.
 	 * @return Any? The new array.
 	 */

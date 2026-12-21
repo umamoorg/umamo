@@ -29,8 +29,8 @@ private const val BONE_POINT_COMPONENTS = 4
 /**
  * An edit of bones' rests lowered onto the model, with the children it could not keep in place.
  *
- * @property List<DeformerId> boneIds The bones whose points moved.
- * @property PuppetModel model The model with every bone's rest edited and every child it could keep in place kept.
+ * @property List<DeformerId> boneIds              The bones whose points moved.
+ * @property PuppetModel      model                The model with every bone's rest edited and every child it could keep in place kept.
  * @property List<DrawableId> unconvertedDrawables The drawables left as they were, direct children and those with
  *   vertices weighted to an edited bone; their art moves.
  * @property List<DeformerId> unconvertedDeformers The direct child deformers left as they were.
@@ -52,7 +52,7 @@ internal class BoneRestEdit(
  * edit left it, so nested edited bones each land where they were dragged.  A bone whose space did not change - its
  * tail pulled straight out or in, which is its length alone - leaves its children's numbers untouched.
  *
- * @param PuppetModel model The model the points are dragged over.
+ * @param PuppetModel                 model           The model the points are dragged over.
  * @param Map<DeformerId, FloatArray> targetWorldById Each edited bone's new head, then tail, in world space,
  *   interleaved x, z.
  * @return BoneRestEdit The edited model and the children it could not keep in place.
@@ -99,11 +99,11 @@ internal fun boneRestOf(model: PuppetModel, targetWorldById: Map<DeformerId, Flo
  * what is under it resting where it rested.  What a typed rest value lands as, where a drag of the head or the tail
  * lands through [boneRestOf]: the same keep-in-place, with the number exactly as typed.
  *
- * @param PuppetModel model The model.
- * @param DeformerId boneId The bone.
- * @param Boolean movesSpace Whether the edit moves the space the bone gives what is under it: true for its base angle
+ * @param PuppetModel model      The model.
+ * @param DeformerId  boneId     The bone.
+ * @param Boolean     movesSpace Whether the edit moves the space the bone gives what is under it: true for its base angle
  *   or its origin, false for its length alone, which rewrites no child.
- * @param Function edited The bone with its rest edited.
+ * @param Function    edited     The bone with its rest edited.
  * @return BoneRestEdit The edited model and the children it could not keep in place; the model itself when the
  *   model holds no such bone or the edit changes nothing.
  */
@@ -125,9 +125,9 @@ internal fun boneRestWith(model: PuppetModel, boneId: DeformerId, movesSpace: Bo
  * rests in that space - what is directly under the bone, and the vertices a skin weights to it - re-expressed so it
  * rests where it rested.
  *
- * @param PuppetModel model The model.
- * @param Deformer.Rotation edited The bone with its rest edited.
- * @param Boolean movesSpace Whether the edit moves the space the bone gives what is under it.
+ * @param PuppetModel       model      The model.
+ * @param Deformer.Rotation edited     The bone with its rest edited.
+ * @param Boolean           movesSpace Whether the edit moves the space the bone gives what is under it.
  * @return ChildrenRehomed The model, and the children that could not be kept in place.
  */
 private fun restLanded(model: PuppetModel, edited: Deformer.Rotation, movesSpace: Boolean): ChildrenRehomed {
@@ -143,7 +143,7 @@ private fun restLanded(model: PuppetModel, edited: Deformer.Rotation, movesSpace
 /**
  * Commits [edit] as one undo step labeled by [kind], with the children it moved reported.
  *
- * @param BoneRestEdit edit The edit.
+ * @param BoneRestEdit    edit The edit.
  * @param ElementEditKind kind What the edit did to the points.
  * @return Boolean True when a step was recorded; an edit that changes nothing records none, and so has no step for
  *   the operation strip to amend.
@@ -160,7 +160,7 @@ internal fun EditorSession.commitBoneRestEdit(edit: BoneRestEdit, kind: ElementE
  * the children it moved reported.
  *
  * @param AdjustableOperation record The record the rerun was given.
- * @param BoneRestEdit edit The recomputed edit.
+ * @param BoneRestEdit        edit   The recomputed edit.
  * @return Boolean True when the step was replaced.
  */
 internal fun EditorSession.amendBoneRestEdit(record: AdjustableOperation, edit: BoneRestEdit): Boolean =

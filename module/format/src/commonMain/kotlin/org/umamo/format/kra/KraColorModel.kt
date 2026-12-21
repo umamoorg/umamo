@@ -24,9 +24,9 @@ internal enum class KraColorDepth {
 /**
  * A resolved per-layer pixel layout plus the logic to convert one source pixel to RGBA8888.
  *
- * @property Int channelCount       Channels in the source pixel (RGBA is 4, GRAYA is 2).
- * @property KraColorDepth depth    Source bit depth.
- * @property Boolean isRgb          True for the RGBA family, false for GRAYA.
+ * @property Int           channelCount Channels in the source pixel (RGBA is 4, GRAYA is 2).
+ * @property KraColorDepth depth        Source bit depth.
+ * @property Boolean       isRgb        True for the RGBA family, false for GRAYA.
  */
 internal class KraPixelFormat(
 	val channelCount: Int,
@@ -48,9 +48,9 @@ internal class KraPixelFormat(
 	 * destinationOffset in destination.
 	 *
 	 * @param ByteArray source            Interleaved native-order pixel bytes (one tile or row).
-	 * @param Int sourceOffset            Byte offset of the source pixel.
+	 * @param Int       sourceOffset      Byte offset of the source pixel.
 	 * @param ByteArray destination       RGBA8888 output buffer.
-	 * @param Int destinationOffset       Byte offset of the destination pixel (4 bytes written).
+	 * @param Int       destinationOffset Byte offset of the destination pixel (4 bytes written).
 	 */
 	fun convertPixel(
 		source: ByteArray,
@@ -118,8 +118,8 @@ internal class KraPixelFormat(
  * Reads a 32-bit little-endian float at offset in source and quantizes it to an 8-bit unorm byte
  * (clamped to 0..1, scaled by 255, rounded).
  *
- * @param ByteArray source   Buffer holding the float.
- * @param Int offset         Byte offset of the 4-byte little-endian float.
+ * @param ByteArray source Buffer holding the float.
+ * @param Int       offset Byte offset of the 4-byte little-endian float.
  * @return Byte the quantized 0..255 channel value (as a signed Byte).
  */
 private fun floatByteToUnorm8(source: ByteArray, offset: Int): Byte {
@@ -142,8 +142,8 @@ private fun floatByteToUnorm8(source: ByteArray, offset: Int): Byte {
  * is unsupported, any 16 means uint16, otherwise uint8) - robust across Krita's historically
  * inconsistent names without enumerating every exact string.
  *
- * @param String colorspaceName     The layer's colorspacename attribute.
- * @param Int tilePixelSize         Bytes per pixel from the tile header (PIXELSIZE).
+ * @param String colorspaceName The layer's colorspacename attribute.
+ * @param Int    tilePixelSize  Bytes per pixel from the tile header (PIXELSIZE).
  * @return KraPixelFormat the resolved layout and converter.
  * @throws IllegalArgumentException on an unsupported model/depth or a size mismatch.
  */

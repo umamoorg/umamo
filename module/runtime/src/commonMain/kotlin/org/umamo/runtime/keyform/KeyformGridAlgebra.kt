@@ -50,8 +50,8 @@ enum class OutOfSpanKeyPolicy {
  * parameter's minimum, default, and maximum, deduplicated - what Cubism seeds, and the only layout that
  * both spans the range and puts a key at the neutral pose.
  *
- * @param Parameter parameter The parameter to bind to; its min / default / max define the seeded keys.
- * @param TForm currentForm The form to hold at every seeded key (the entity's present look).
+ * @param Parameter parameter   The parameter to bind to; its min / default / max define the seeded keys.
+ * @param TForm     currentForm The form to hold at every seeded key (the entity's present look).
  * @return KeyformGrid The grid with the axis appended, the receiver when it already keys [parameter], or
  *   null on a refusal (a sparse receiver, or a range too narrow for two distinct keys).
  */
@@ -99,10 +99,10 @@ fun <TForm> KeyformGrid<TForm>?.withAxisSeeded(parameter: Parameter, currentForm
  * An insert into a dense grid yields a dense grid, so a chain of inserts needs only the one density check
  * its caller made up front.
  *
- * @param ParameterId parameterId The axis to insert into.
- * @param Float keyValue The parameter value of the new key.
- * @param FormInterpolator interpolator Blends the neighboring slices into the new one.
- * @param OutOfSpanKeyPolicy outOfSpan How to treat a key beyond the axis's current ends.
+ * @param ParameterId        parameterId  The axis to insert into.
+ * @param Float              keyValue     The parameter value of the new key.
+ * @param FormInterpolator   interpolator Blends the neighboring slices into the new one.
+ * @param OutOfSpanKeyPolicy outOfSpan    How to treat a key beyond the axis's current ends.
  * @return KeyformGrid The grid with the key inserted, or the receiver when the insert was refused.
  */
 fun <TForm> KeyformGrid<TForm>.withKeyInserted(
@@ -118,11 +118,11 @@ fun <TForm> KeyformGrid<TForm>.withKeyInserted(
  * A key adds a whole hyperplane of cells, each blended from the two neighboring slices with [interpolator]
  * (the same insert the export refinement runs), or copied from the nearest end slice when extending.
  *
- * @param ParameterId parameterId The axis to insert into.
- * @param Float keyValue The parameter value of the new key.
- * @param FormInterpolator interpolator Blends the neighboring slices into the new one.
- * @param OutOfSpanKeyPolicy outOfSpan How to treat a key beyond the axis's current ends.
- * @param Boolean densityKnown Whether the caller has already established that the receiver is dense.
+ * @param ParameterId        parameterId  The axis to insert into.
+ * @param Float              keyValue     The parameter value of the new key.
+ * @param FormInterpolator   interpolator Blends the neighboring slices into the new one.
+ * @param OutOfSpanKeyPolicy outOfSpan    How to treat a key beyond the axis's current ends.
+ * @param Boolean            densityKnown Whether the caller has already established that the receiver is dense.
  * @return KeyformGrid The grid with the key inserted, or the receiver when the insert was refused.
  * @pre When [densityKnown] is true, the receiver is dense.
  */
@@ -234,8 +234,8 @@ private fun <TForm> KeyformGrid<TForm>.withKeyInserted(
  * is a correctness floor, not a spacing preference.
  *
  * @param ParameterId parameterId The axis the key sits on.
- * @param Int keyIndex The key being moved.
- * @param Float newValue The requested destination.
+ * @param Int         keyIndex    The key being moved.
+ * @param Float       newValue    The requested destination.
  * @return Float? The destination it will take, or null when the move cannot apply.
  */
 fun KeyformGrid<*>.keyDestinationFor(parameterId: ParameterId, keyIndex: Int, newValue: Float): Float? {
@@ -300,10 +300,10 @@ fun KeyformGrid<*>.keyDestinationFor(parameterId: ParameterId, keyIndex: Int, ne
  * The nudged-off key is EPS_SPAN away by construction, but `nearest ± EPS_SPAN` rounds in float32, so
  * testing it would reject the very destination just derived.
  *
- * @param FloatArray keys The axis's keys.
- * @param Int keyIndex The key being moved.
- * @param Int nudgedOffIndex The key the destination was pushed away from.
- * @param Float value The candidate destination.
+ * @param FloatArray keys           The axis's keys.
+ * @param Int        keyIndex       The key being moved.
+ * @param Int        nudgedOffIndex The key the destination was pushed away from.
+ * @param Float      value          The candidate destination.
  * @return Boolean True when the destination would be unresolvably close to some third key.
  */
 private fun collidesBeyond(keys: FloatArray, keyIndex: Int, nudgedOffIndex: Int, value: Float): Boolean {
@@ -319,8 +319,8 @@ private fun collidesBeyond(keys: FloatArray, keyIndex: Int, nudgedOffIndex: Int,
 /**
  * The midpoint of every key except [keyIndex] - which half of the axis a colliding destination is in.
  *
- * @param FloatArray keys The axis's keys.
- * @param Int keyIndex The key being moved, excluded from the span.
+ * @param FloatArray keys     The axis's keys.
+ * @param Int        keyIndex The key being moved, excluded from the span.
  * @return Float The midpoint, or the moved key's own value when it is the only one.
  */
 private fun axisMidpointExcluding(keys: FloatArray, keyIndex: Int): Float {
@@ -349,7 +349,7 @@ private fun axisMidpointExcluding(keys: FloatArray, keyIndex: Int): Float {
  * own outcome.
  *
  * @param ParameterId parameterId The axis to insert into.
- * @param Float keyValue The parameter value of the new key.
+ * @param Float       keyValue    The parameter value of the new key.
  * @return Int The new key's ordinal, or -1 when the insert would add none.
  */
 fun KeyformGrid<*>.keyIndexAfterInsert(parameterId: ParameterId, keyValue: Float): Int {
@@ -384,8 +384,8 @@ fun KeyformGrid<*>.keyIndexAfterInsert(parameterId: ParameterId, keyValue: Float
  * tracking that key (the sheet's selection) has to be told where it went.
  *
  * @param ParameterId parameterId The axis the key sits on.
- * @param Int keyIndex The key being moved.
- * @param Float newValue The requested destination.
+ * @param Int         keyIndex    The key being moved.
+ * @param Float       newValue    The requested destination.
  * @return Int The ordinal after the move, or [keyIndex] when the move cannot apply.
  */
 fun KeyformGrid<*>.keyIndexAfterMove(parameterId: ParameterId, keyIndex: Int, newValue: Float): Int {
@@ -419,8 +419,8 @@ fun KeyformGrid<*>.keyIndexAfterMove(parameterId: ParameterId, keyIndex: Int, ne
  * resolvable - see [keyDestinationFor].
  *
  * @param ParameterId parameterId The axis the key sits on.
- * @param Int keyIndex The key to move.
- * @param Float newValue The requested new position.
+ * @param Int         keyIndex    The key to move.
+ * @param Float       newValue    The requested new position.
  * @return KeyformGrid The grid with the key moved, or the receiver when nothing moved.
  */
 fun <TForm> KeyformGrid<TForm>.withKeyMoved(parameterId: ParameterId, keyIndex: Int, newValue: Float): KeyformGrid<TForm> {
@@ -474,9 +474,9 @@ fun <TForm> KeyformGrid<TForm>.withKeyMoved(parameterId: ParameterId, keyIndex: 
  * everywhere else, so "remove the second-to-last key" would otherwise make the entity vanish.  Collapsing
  * the last remaining axis returns null - the entity becomes unkeyed.
  *
- * @param ParameterId parameterId The axis to remove a key from.
- * @param Int keyIndex The key's index on that axis.
- * @param Int collapseBelowKeyCount The key count below which the axis collapses instead; two by default,
+ * @param ParameterId parameterId           The axis to remove a key from.
+ * @param Int         keyIndex              The key's index on that axis.
+ * @param Int         collapseBelowKeyCount The key count below which the axis collapses instead; two by default,
  *   which the exporter can lower when it deliberately wants a degenerate axis.
  * @return KeyformGrid The reduced grid, the receiver when the removal was refused, or null when the entity
  *   is left with no axes at all.
@@ -531,7 +531,7 @@ fun <TForm> KeyformGrid<TForm>.withKeyRemoved(
  * the axes.  A coordinate whose length does not match the axis count is refused.
  *
  * @param IntArray coordinate The target cell's key index per axis.
- * @param TForm form The form to store there.
+ * @param TForm    form       The form to store there.
  * @return KeyformGrid The grid with the cell written, or the receiver when the coordinate does not fit.
  */
 fun <TForm> KeyformGrid<TForm>.withCellWritten(coordinate: IntArray, form: TForm): KeyformGrid<TForm> {
@@ -564,8 +564,8 @@ fun <TForm> KeyformGrid<TForm>.withCellWritten(coordinate: IntArray, form: TForm
  * A key is first inserted on every axis whose pose value sits between keys, so the capture always lands
  * exactly on one cell and is a plain write - there is never a blend to invert.
  *
- * @param Function pose The current value per parameter id.
- * @param TForm form The form to capture.
+ * @param Function         pose         The current value per parameter id.
+ * @param TForm            form         The form to capture.
  * @param FormInterpolator interpolator Fills each newly inserted slice.
  * @return KeyformGrid The grid with the capture written, or the receiver when the grid is sparse or a pose
  *   value cannot be keyed.
@@ -624,9 +624,9 @@ fun <TForm> KeyformGrid<TForm>.withFormCaptured(
  * Refining is the exact inverse of compaction: both go through [interpolator], so a key dropped because it
  * was bit-equal to its interpolated neighbors is restored bit-equal here.
  *
- * @param Map unionKeysByParameter The key positions to refine onto, per parameter.
- * @param Map parameterRanges Each parameter's min..max, used only when appending an axis this grid lacks.
- * @param FormInterpolator interpolator Blends each inserted slice.
+ * @param Map              unionKeysByParameter The key positions to refine onto, per parameter.
+ * @param Map              parameterRanges      Each parameter's min..max, used only when appending an axis this grid lacks.
+ * @param FormInterpolator interpolator         Blends each inserted slice.
  * @return KeyformGrid The refined grid, or the receiver when it is sparse.
  */
 fun <TForm> KeyformGrid<TForm>.refinedToUnion(
@@ -712,9 +712,9 @@ private fun distinctSortedKeys(candidates: FloatArray): FloatArray {
  * A span below EPS_SPAN yields blend fraction 0 in bindBracket, so the lower key holds for the whole span
  * and the upper key becomes unreachable - a grid the evaluator cannot resolve as authored.
  *
- * @param FloatArray existingKeys The axis's current keys, ascending.
- * @param Float keyValue The candidate key value.
- * @param Int insertPosition The index the key would take in the new array.
+ * @param FloatArray existingKeys   The axis's current keys, ascending.
+ * @param Float      keyValue       The candidate key value.
+ * @param Int        insertPosition The index the key would take in the new array.
  * @return Boolean True when both neighboring spans stay at or above EPS_SPAN.
  */
 private fun spansStayResolvable(existingKeys: FloatArray, keyValue: Float, insertPosition: Int): Boolean {

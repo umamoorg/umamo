@@ -38,23 +38,23 @@ private val ASPECT_LOCK_GUTTER = 24.dp
  * A [uniform] pair is one number shown along both axes: its lock shows on and cannot be released, and an edit of
  * either field gives the other the same value.
  *
- * @param String firstLabel The first field's localized label.
- * @param String firstDescription What the first field measures, as its label's tooltip.
- * @param Float firstValue The first field's value.
- * @param String secondLabel The second field's localized label.
- * @param String secondDescription What the second field measures, as its label's tooltip.
- * @param Float secondValue The second field's value.
- * @param ClosedFloatingPointRange range The range both fields clamp to, a locked partner included.
- * @param Int decimals The fractional places both fields show.
- * @param Float step The chevron increment and scrub sensitivity of both fields.
- * @param String? unitSuffix The unit after both numbers, or null with none.
- * @param Boolean enabled Whether the fields and the lock accept input; disabled, they only show the values.
- * @param Boolean uniform Whether the two fields are one number, always equal, with the lock held on.
- * @param Function onCommit Called with the new (first, second) values: a typed value, a chevron step, or a
+ * @param String                   firstLabel        The first field's localized label.
+ * @param String                   firstDescription  What the first field measures, as its label's tooltip.
+ * @param Float                    firstValue        The first field's value.
+ * @param String                   secondLabel       The second field's localized label.
+ * @param String                   secondDescription What the second field measures, as its label's tooltip.
+ * @param Float                    secondValue       The second field's value.
+ * @param ClosedFloatingPointRange range             The range both fields clamp to, a locked partner included.
+ * @param Int                      decimals          The fractional places both fields show.
+ * @param Float                    step              The chevron increment and scrub sensitivity of both fields.
+ * @param String?                  unitSuffix        The unit after both numbers, or null with none.
+ * @param Boolean                  enabled           Whether the fields and the lock accept input; disabled, they only show the values.
+ * @param Boolean                  uniform           Whether the two fields are one number, always equal, with the lock held on.
+ * @param Function                 onCommit          Called with the new (first, second) values: a typed value, a chevron step, or a
  *   scrub's release.  The field not edited passes its value through, or its locked partner value.
- * @param Function? onPreview Called with the (first, second) values on each frame of a scrub, or null when
+ * @param Function?                onPreview         Called with the (first, second) values on each frame of a scrub, or null when
  *   only the fields show the scrub until its release commits.
- * @param Function? onScrubCancel Called when a scrub is cancelled, after both fields fell back to their
+ * @param Function?                onScrubCancel     Called when a scrub is cancelled, after both fields fell back to their
  *   values, or null with nothing to put back.
  */
 @Composable
@@ -167,15 +167,15 @@ fun AspectLockFieldPair(
  * whole number inside [range].  A locked partner rounds the same way, so 6 x 4 locked with the first edited to 9
  * becomes 9 x 6.
  *
- * @param String firstLabel The first field's localized label.
- * @param String firstDescription What the first field measures, as its label's tooltip.
- * @param Int firstValue The first field's value.
- * @param String secondLabel The second field's localized label.
- * @param String secondDescription What the second field measures, as its label's tooltip.
- * @param Int secondValue The second field's value.
- * @param IntRange range The range both fields clamp to, a locked partner included.
- * @param Boolean enabled Whether the fields and the lock accept input; disabled, they only show the values.
- * @param Function onCommit Called with the new (first, second) values once per edit.
+ * @param String   firstLabel        The first field's localized label.
+ * @param String   firstDescription  What the first field measures, as its label's tooltip.
+ * @param Int      firstValue        The first field's value.
+ * @param String   secondLabel       The second field's localized label.
+ * @param String   secondDescription What the second field measures, as its label's tooltip.
+ * @param Int      secondValue       The second field's value.
+ * @param IntRange range             The range both fields clamp to, a locked partner included.
+ * @param Boolean  enabled           Whether the fields and the lock accept input; disabled, they only show the values.
+ * @param Function onCommit          Called with the new (first, second) values once per edit.
  */
 @Composable
 fun AspectLockFieldPair(
@@ -207,7 +207,7 @@ fun AspectLockFieldPair(
 /**
  * [value] rounded to the nearest whole number inside [range]: what an integer [AspectLockFieldPair] hands back.
  *
- * @param Float value The pair's value.
+ * @param Float    value The pair's value.
  * @param IntRange range The range the pair clamps to.
  * @return Int The whole value.
  */
@@ -219,11 +219,11 @@ internal fun wholeValueOf(value: Float, range: IntRange): Int = value.roundToInt
  * Locked, the partner scales by the magnitude of the edited field's factor and keeps its own sign, so each
  * axis keeps its own mirror: a scale pair of (-1, 1) edited to (2, ?) becomes (2, 2), not (2, -2).
  *
- * @param Float editedValue The edited field's new value.
- * @param Float editedCurrent The edited field's value before the edit.
- * @param Float partnerCurrent The partner's value before the edit.
- * @param Boolean locked Whether the aspect lock is on.
- * @param ClosedFloatingPointRange range The range the pair's fields clamp to.
+ * @param Float                    editedValue    The edited field's new value.
+ * @param Float                    editedCurrent  The edited field's value before the edit.
+ * @param Float                    partnerCurrent The partner's value before the edit.
+ * @param Boolean                  locked         Whether the aspect lock is on.
+ * @param ClosedFloatingPointRange range          The range the pair's fields clamp to.
  * @return Float The partner's new value.
  */
 internal fun aspectLockedPartner(
@@ -243,7 +243,7 @@ internal fun aspectLockedPartner(
 /**
  * The two values of an [AspectLockFieldPair], as one edit or scrub frame resolves them.
  *
- * @property Float first The first field's value.
+ * @property Float first  The first field's value.
  * @property Float second The second field's value.
  */
 private class FieldPairValues(val first: Float, val second: Float)

@@ -274,8 +274,8 @@ class MeshOverlayResidencyTest {
 	/**
 	 * A keyed quad at the given origin.
 	 *
-	 * @param DrawableId id The drawable's id.
-	 * @param Float originX Its left edge.
+	 * @param DrawableId id      The drawable's id.
+	 * @param Float      originX Its left edge.
 	 * @return Drawable The drawable.
 	 */
 	private fun quad(id: DrawableId, originX: Float): Drawable {
@@ -325,11 +325,11 @@ class MeshOverlayResidencyTest {
 	/**
 	 * One quad's overlay entry.
 	 *
-	 * @param DrawableId id The drawable.
-	 * @param IntArray edges Its edge list.
-	 * @param ByteArray vertexFlags Its vertex flags.
-	 * @param ByteArray edgeFlags Its edge flags.
-	 * @param Int vertexCount The vertex count it claims.
+	 * @param DrawableId id          The drawable.
+	 * @param IntArray   edges       Its edge list.
+	 * @param ByteArray  vertexFlags Its vertex flags.
+	 * @param ByteArray  edgeFlags   Its edge flags.
+	 * @param Int        vertexCount The vertex count it claims.
 	 * @return MeshOverlayMesh The entry.
 	 */
 	private fun mesh(

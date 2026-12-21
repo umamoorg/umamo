@@ -20,8 +20,8 @@ sealed interface RelationChange : Change {
 	 * Puts several objects under one parent deformer (Set Parent), or under none (Clear Parent), as one step, each
 	 * resting where it rested.
 	 *
-	 * @property DeformerId? parentId The deformer they went under, or null when their parent was cleared.
-	 * @property List<SelectionTarget> targets The objects that were re-parented.
+	 * @property DeformerId?           parentId The deformer they went under, or null when their parent was cleared.
+	 * @property List<SelectionTarget> targets  The objects that were re-parented.
 	 */
 	data class SetParent(val parentId: DeformerId?, val targets: List<SelectionTarget>) : RelationChange {
 		override val undoability: Undoability = Undoability.Undoable

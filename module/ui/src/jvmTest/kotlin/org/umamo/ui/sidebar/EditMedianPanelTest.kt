@@ -76,8 +76,8 @@ class EditMedianPanelTest {
 	/**
 	 * Mounts the rig's two viewport areas over [session] with an open sidebar beside them, on its Item tab.
 	 *
-	 * @param EditorSession session The Edit-mode session.
-	 * @param PuppetRenderSync? renderSync The render sync a scrub previews through, or null for none.
+	 * @param EditorSession         session     The Edit-mode session.
+	 * @param PuppetRenderSync?     renderSync  The render sync a scrub previews through, or null for none.
 	 * @param ScrubCancelController scrubCancel The shell's scrub seam, so a case can cancel the way Escape does.
 	 * @return GizmoOverlayFixture The overlays' fixture.
 	 */
@@ -98,8 +98,8 @@ class EditMedianPanelTest {
 	/**
 	 * Selects [vertices] on the quad, replacing the mesh selection.
 	 *
-	 * @param EditorSession session The session.
-	 * @param List<Int> vertices The quad's vertices to select.
+	 * @param EditorSession session  The session.
+	 * @param List<Int>     vertices The quad's vertices to select.
 	 */
 	private fun ComposeUiTest.selectQuadVertices(session: EditorSession, vertices: List<Int>) {
 		runOnIdle {

@@ -34,9 +34,9 @@ class EditDirectCagePassTest {
 	/**
 	 * The cage of one 1 x 1 lattice whose cell is active, in [selectMode].
 	 *
-	 * @param MeshOverlaySelectMode selectMode The select mode.
-	 * @param Int? activeVertex The active point, or null for none.
-	 * @param Float? dotSpacing How far apart the cage says its points sit, or null for a cage that says nothing.
+	 * @param MeshOverlaySelectMode selectMode   The select mode.
+	 * @param Int?                  activeVertex The active point, or null for none.
+	 * @param Float?                dotSpacing   How far apart the cage says its points sit, or null for a cage that says nothing.
 	 * @return DirectMeshOverlay The cage.
 	 */
 	private fun cage(selectMode: MeshOverlaySelectMode, activeVertex: Int? = null, dotSpacing: Float? = null): DirectMeshOverlay {

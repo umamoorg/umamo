@@ -804,9 +804,9 @@ class ArtMesherTest {
 	 * above the centerline has one below it within 3 px, and every one below one above - a rung's ends
 	 * are interpolated between chords about a working cell apart, so they can lean by a cell.
 	 *
-	 * @param PlanarTriangleMesh             mesh    The mesh.
-	 * @param Double                         centerY The strand's centerline.
-	 * @param ClosedFloatingPointRange<Double> along  The stretch of x checked.
+	 * @param PlanarTriangleMesh               mesh    The mesh.
+	 * @param Double                           centerY The strand's centerline.
+	 * @param ClosedFloatingPointRange<Double> along   The stretch of x checked.
 	 */
 	private fun assertPairedAcross(mesh: PlanarTriangleMesh, centerY: Double, along: ClosedFloatingPointRange<Double>) {
 		val above = verticesWhere(mesh) { x, y -> y < centerY - 4.0 && x in along }.map { (x, _) -> x }

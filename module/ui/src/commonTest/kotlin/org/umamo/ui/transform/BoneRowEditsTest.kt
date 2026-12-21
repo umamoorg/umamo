@@ -44,7 +44,7 @@ class BoneRowEditsTest {
 	 * A session over the bone chain with the root bone selected, in [mode].
 	 *
 	 * @param EditorMode mode The mode to enter.
-	 * @param Map pose The rig's pose.
+	 * @param Map        pose The rig's pose.
 	 * @return EditorSession The session.
 	 */
 	private fun sessionIn(mode: EditorMode, pose: Map<ParameterId, Float> = emptyMap()): EditorSession {

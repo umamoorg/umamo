@@ -264,8 +264,8 @@ class ParametersMenuTest {
 	/**
 	 * Asserts that the open Control submenu ticks [ticked] and no other of [among].
 	 *
-	 * @param String ticked The row that must be the one in effect.
-	 * @param List<String> among Every row of the submenu.
+	 * @param String       ticked The row that must be the one in effect.
+	 * @param List<String> among  Every row of the submenu.
 	 */
 	private fun ComposeUiTest.assertControlTicked(ticked: String, among: List<String>) {
 		for (label in among) {

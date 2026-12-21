@@ -25,8 +25,8 @@ fun PuppetModel.unsupportedFeaturesInUse(target: RuntimeTarget): Set<RuntimeFeat
 /**
  * Whether the document uses [feature] at all, independent of any target.
  *
- * @param RuntimeFeature feature The feature to probe for.
- * @param List activeComposites The isolated parts' composites, precomputed by the caller.
+ * @param RuntimeFeature feature          The feature to probe for.
+ * @param List           activeComposites The isolated parts' composites, precomputed by the caller.
  * @return Boolean True when the feature is present somewhere in the document.
  */
 private fun PuppetModel.usesFeature(feature: RuntimeFeature, activeComposites: List<PartComposite>): Boolean =
@@ -83,8 +83,8 @@ private fun PuppetModel.usesFeature(feature: RuntimeFeature, activeComposites: L
  * or a keyform track holding some non-identity cell.  A track of pure identity cells is not use, so
  * the track side goes through [ChannelGrids.varies] rather than a mere presence check.
  *
- * @param FormChannel channel The color channel (multiply or screen).
- * @param ColorRgb identity That channel's identity color (leaves pixels unchanged).
+ * @param FormChannel channel  The color channel (multiply or screen).
+ * @param ColorRgb    identity That channel's identity color (leaves pixels unchanged).
  * @return Boolean True when the channel is in use somewhere.
  */
 private fun PuppetModel.usesColorChannel(channel: FormChannel, identity: ColorRgb): Boolean {

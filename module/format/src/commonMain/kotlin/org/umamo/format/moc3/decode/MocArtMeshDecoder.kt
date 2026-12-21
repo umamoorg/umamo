@@ -77,11 +77,11 @@ internal class MocArtMeshDecoder(
 	/**
 	 * Builds one art mesh from its already-sliced geometry plus its per-keyform values.
 	 *
-	 * @param Int          drawableIndex   The drawable's index (every per-drawable table's row).
-	 * @param MocDrawable  drawable        The drawable header (id, texture, flags, counts).
-	 * @param FloatArray   uvs             This drawable's slice of the UV table.
-	 * @param ShortArray   triangleIndices This drawable's slice of the index table.
-	 * @param IntArray     maskIndices     This drawable's slice of the mask table.
+	 * @param Int         drawableIndex   The drawable's index (every per-drawable table's row).
+	 * @param MocDrawable drawable        The drawable header (id, texture, flags, counts).
+	 * @param FloatArray  uvs             This drawable's slice of the UV table.
+	 * @param ShortArray  triangleIndices This drawable's slice of the index table.
+	 * @param IntArray    maskIndices     This drawable's slice of the mask table.
 	 * @return ArtMesh The decoded art mesh.
 	 */
 	private fun artMesh(

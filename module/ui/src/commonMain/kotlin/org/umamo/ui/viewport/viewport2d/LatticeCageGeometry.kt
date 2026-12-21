@@ -27,12 +27,12 @@ private const val TRIANGLES_PER_CELL = 2
 /**
  * One lattice's cage topology.
  *
- * @property Int rows The lattice's cell count along v.
- * @property Int columns The lattice's cell count along u.
- * @property ElementTopology elements Its points, grid lines, and cells.
- * @property IntArray triangleIndices Two triangles per cell, cell by cell.
- * @property IntArray faceDotCorners Three anchors per triangle, each the cell's center vertex.
- * @property WarpLatticeLayout layout The lattice's layout, which its back-facing parts are measured in.
+ * @property Int               rows            The lattice's cell count along v.
+ * @property Int               columns         The lattice's cell count along u.
+ * @property ElementTopology   elements        Its points, grid lines, and cells.
+ * @property IntArray          triangleIndices Two triangles per cell, cell by cell.
+ * @property IntArray          faceDotCorners  Three anchors per triangle, each the cell's center vertex.
+ * @property WarpLatticeLayout layout          The lattice's layout, which its back-facing parts are measured in.
  */
 internal class CageTopology(
 	val rows: Int,
@@ -69,7 +69,7 @@ internal fun cageTopologyOf(warp: Deformer.Warp): CageTopology {
 /**
  * A lattice's world points with each cell's center appended ([ElementTopology.faceCenterInto]).
  *
- * @param FloatArray world The world points, interleaved x, z.
+ * @param FloatArray   world    The world points, interleaved x, z.
  * @param CageTopology topology The lattice's topology.
  * @return FloatArray The cage positions.
  */
@@ -89,12 +89,12 @@ internal fun cagePositionsOf(world: FloatArray, topology: CageTopology): FloatAr
  * through the first, the active cell's too.  Each back-facing point, grid line, and cell, and each back-facing cell's center, carries the
  * back-facing bit beside its role.
  *
- * @param ElementOwner owner The lattice's owner.
- * @param CageTopology topology Its topology.
- * @param Set<MeshElement> elements Its selected elements.
- * @param MeshElement? active Its active element, or null.
- * @param MeshSelectMode selectMode The select mode.
- * @param MeshStyle style Its style: marked pending while its warp holds an unkeyed Pose-mode shape.
+ * @param ElementOwner       owner      The lattice's owner.
+ * @param CageTopology       topology   Its topology.
+ * @param Set<MeshElement>   elements   Its selected elements.
+ * @param MeshElement?       active     Its active element, or null.
+ * @param MeshSelectMode     selectMode The select mode.
+ * @param MeshStyle          style      Its style: marked pending while its warp holds an unkeyed Pose-mode shape.
  * @param LatticeBackFacing? backFacing The lattice's back-facing parts, or null for none.
  * @return MeshOverlayMesh The entry.
  */
@@ -161,8 +161,8 @@ internal fun cageEntryOf(
  * [flags] with the back-facing bit ORed onto every back-facing part: the points, each cell's center past them, the
  * grid lines, and the cells.
  *
- * @param EditCageFlags flags The selection's flags, one per point, edge, and cell.
- * @param CageTopology topology The lattice's topology.
+ * @param EditCageFlags     flags      The selection's flags, one per point, edge, and cell.
+ * @param CageTopology      topology   The lattice's topology.
  * @param LatticeBackFacing backFacing Its back-facing parts.
  * @return EditCageFlags The marked flags, the points' grown to the cage's vertices.
  */
@@ -201,8 +201,8 @@ private fun withBackFacing(flags: EditCageFlags, topology: CageTopology, backFac
  * Which of [elements]' edges face away, in its edge order: the topology orders a lattice's grid lines its own way, so
  * each is found in [layout] by its endpoints.
  *
- * @param WarpLatticeLayout layout The lattice's layout, which these back-facing parts are in.
- * @param ElementTopology elements The lattice's element topology.
+ * @param WarpLatticeLayout layout   The lattice's layout, which these back-facing parts are in.
+ * @param ElementTopology   elements The lattice's element topology.
  * @return BooleanArray One per topology edge.
  */
 internal fun LatticeBackFacing.edgesIn(layout: WarpLatticeLayout, elements: ElementTopology): BooleanArray {

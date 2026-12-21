@@ -116,9 +116,9 @@ internal class ToolLatches : SessionToolLatches {
 	 * switches mode, or restores a snapshot funnels through here so the mutual-exclusion story lives in
 	 * one place; a caller about to latch one of the four simply overwrites its own slot right after.
 	 *
-	 * @param Boolean clearZoomRegion True to also disarm the zoom region (the tool-latch sites; a mode
+	 * @param Boolean clearZoomRegion      True to also disarm the zoom region (the tool-latch sites; a mode
 	 *   switch or restore leaves it armed - the gesture is mode-agnostic).
-	 * @param Boolean clearAxisConstraint True to also drop the axis lock (the operator begins and
+	 * @param Boolean clearAxisConstraint  True to also drop the axis lock (the operator begins and
 	 *   restore; an axis lock is meaningless without a live operator).
 	 * @param Boolean clearViewportGesture True to also end the viewport-gesture flag (mode switches and
 	 *   restore, which tear down any in-flight gesture).
@@ -159,11 +159,11 @@ internal class ToolLatches : SessionToolLatches {
 	 * suppression and the depth flag BEFORE the operator itself: the overlay's latch effect keys on the
 	 * operator flow and must read consistent flags when it fires.
 	 *
-	 * @param MeshOperatorKind kind The operator to begin (Grab / Scale / Rotate).
-	 * @param String areaId The initiating viewport's area id (only its overlay drives the gesture).
-	 * @param Boolean suppressProportional True to ignore proportional editing for this gesture.
-	 * @param Boolean rotatesInDepth True when a Rotate may turn about X or Z (Pose mode); ignored for the others.
-	 * @param AwaitedMove? awaits The edit this operator's move finishes, or null when no edit waits on it (see
+	 * @param MeshOperatorKind kind                 The operator to begin (Grab / Scale / Rotate).
+	 * @param String           areaId               The initiating viewport's area id (only its overlay drives the gesture).
+	 * @param Boolean          suppressProportional True to ignore proportional editing for this gesture.
+	 * @param Boolean          rotatesInDepth       True when a Rotate may turn about X or Z (Pose mode); ignored for the others.
+	 * @param AwaitedMove?     awaits               The edit this operator's move finishes, or null when no edit waits on it (see
 	 *   [meshOperatorAwaitsMove]).
 	 */
 	fun latchMeshOperator(
@@ -202,8 +202,8 @@ internal class ToolLatches : SessionToolLatches {
 	 * Latches a modal object operator (the caller has already checked the mode's preconditions), dropping any other
 	 * latched tool first (mutual exclusion).
 	 *
-	 * @param MeshOperatorKind kind The operator to begin (Grab / Scale / Rotate).
-	 * @param String areaId The initiating viewport's area id (only its overlay drives the gesture).
+	 * @param MeshOperatorKind kind   The operator to begin (Grab / Scale / Rotate).
+	 * @param String           areaId The initiating viewport's area id (only its overlay drives the gesture).
 	 */
 	fun latchObjectOperator(kind: MeshOperatorKind, areaId: String) {
 		clearTransient(clearZoomRegion = true, clearAxisConstraint = true)
@@ -220,8 +220,8 @@ internal class ToolLatches : SessionToolLatches {
 	 * Latches a modal UV operator (the caller has already checked the Edit-mode and UV-validity
 	 * preconditions), dropping any other latched tool first (mutual exclusion).
 	 *
-	 * @param MeshOperatorKind kind The operator to begin (Grab / Scale / Rotate).
-	 * @param String areaId The initiating UV editor's area id (only its overlay drives the gesture).
+	 * @param MeshOperatorKind kind   The operator to begin (Grab / Scale / Rotate).
+	 * @param String           areaId The initiating UV editor's area id (only its overlay drives the gesture).
 	 */
 	fun latchUvOperator(kind: MeshOperatorKind, areaId: String) {
 		clearTransient(clearZoomRegion = true, clearAxisConstraint = true)
@@ -481,7 +481,7 @@ internal class ToolLatches : SessionToolLatches {
  * that step back when the operator ends with no move.  An extrude is one: its new bone has no length until the Grab
  * latched with it pulls the tail out.
  *
- * @property Change change The change of the step that began the edit.
+ * @property Change   change   The change of the step that began the edit.
  * @property Function takeBack Takes that step back.
  */
 internal class AwaitedMove(val change: Change, val takeBack: () -> Unit)
