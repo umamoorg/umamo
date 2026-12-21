@@ -1047,6 +1047,9 @@ class EditorSession private constructor(
 			proportionalEnabled = settings.proportionalEdit.value != null,
 			proportionalSettings = settings.proportionalSettings.value,
 			parameterControls = settings.parameterControls.value,
+			vertexGroupWeight = settings.vertexGroupWeight.value,
+			autoNormalize = settings.autoNormalize.value,
+			vertexGroups = settings.vertexGroups.value,
 		)
 
 	/**

@@ -3,14 +3,17 @@ package org.umamo.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.umamo.runtime.model.DeformerId
+import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.ParameterId
 
 /**
  * The tool settings a session carries between gestures and a saved document carries between sessions: the
  * 2D and UV cursors, the transform pivot mode, proportional editing with the configuration it
- * re-enables with, and the control each parameter shows.  Apart from the transient latches ([ToolLatches])
- * because these are what [seed] lays in from a saved [SessionViewState] and what the session's viewState()
- * gathers back; the public face is [SessionToolSettings], which [EditorSession] delegates to this one instance.
+ * re-enables with, the control each parameter shows, and the weight tools' settings.  Apart from the transient
+ * latches ([ToolLatches]) because these are what [seed] lays in from a saved [SessionViewState] and what the
+ * session's viewState() gathers back; the public face is [SessionToolSettings], which [EditorSession] delegates to
+ * this one instance.
  *
  * @param Function notify Emits a transient user notice (the proportional toggles confirm through it).
  */
@@ -62,6 +65,21 @@ internal class ToolSettings(private val notify: (String, NoticePlacement) -> Uni
 
 	/** The control each parameter was set to show (see [SessionToolSettings.parameterControls]). */
 	override val parameterControls: StateFlow<Map<ParameterId, ParameterControl>> = mutableParameterControls.asStateFlow()
+
+	private val mutableVertexGroupWeight = MutableStateFlow(DEFAULT_VERTEX_GROUP_WEIGHT)
+
+	/** The weight Assign gives (see [SessionToolSettings.vertexGroupWeight]). */
+	override val vertexGroupWeight: StateFlow<Float> = mutableVertexGroupWeight.asStateFlow()
+
+	private val mutableAutoNormalize = MutableStateFlow(true)
+
+	/** Whether weight edits keep bone weights summing to 1 (see [SessionToolSettings.autoNormalize]). */
+	override val autoNormalize: StateFlow<Boolean> = mutableAutoNormalize.asStateFlow()
+
+	private val mutableVertexGroups = MutableStateFlow<Map<DrawableId, VertexGroupState>>(emptyMap())
+
+	/** The active and locked vertex groups per drawable (see [SessionToolSettings.vertexGroups]). */
+	override val vertexGroups: StateFlow<Map<DrawableId, VertexGroupState>> = mutableVertexGroups.asStateFlow()
 
 	/**
 	 * Places (or moves) the 2D cursor.
@@ -260,8 +278,64 @@ internal class ToolSettings(private val notify: (String, NoticePlacement) -> Uni
 	}
 
 	/**
+	 * Sets the weight Assign gives, held to 0 through 1.
+	 *
+	 * @param Float weight The weight.
+	 */
+	override fun setVertexGroupWeight(weight: Float) {
+		if (weight.isNaN()) {
+			return
+		}
+
+		mutableVertexGroupWeight.value = weight.coerceIn(0f, 1f)
+	}
+
+	/**
+	 * Turns Auto Normalize on or off.
+	 *
+	 * @param Boolean autoNormalize Whether weight edits keep bone weights summing to 1.
+	 */
+	override fun setAutoNormalize(autoNormalize: Boolean) {
+		mutableAutoNormalize.value = autoNormalize
+	}
+
+	/**
+	 * Makes [group] the active vertex group of [drawableId].
+	 *
+	 * @param DrawableId     drawableId The drawable.
+	 * @param VertexGroupRef group      The group to make active.
+	 */
+	override fun setActiveVertexGroup(drawableId: DrawableId, group: VertexGroupRef) {
+		setVertexGroupState(drawableId) { state -> state.copy(active = group) }
+	}
+
+	/**
+	 * Sets which of [drawableId]'s vertex groups are locked.
+	 *
+	 * @param DrawableId      drawableId The drawable.
+	 * @param Set<DeformerId> locked     The deformers whose groups are locked.
+	 */
+	override fun setLockedVertexGroups(drawableId: DrawableId, locked: Set<DeformerId>) {
+		setVertexGroupState(drawableId) { state -> state.copy(locked = locked) }
+	}
+
+	/**
+	 * Rewrites what is remembered for one drawable's vertex groups.  A rewrite that changes nothing gives a map equal
+	 * to the one held, which the flow drops.
+	 *
+	 * @param DrawableId drawableId The drawable.
+	 * @param Function   rewrite    Gives the new state from the one remembered, or from an empty one.
+	 */
+	private fun setVertexGroupState(drawableId: DrawableId, rewrite: (VertexGroupState) -> VertexGroupState) {
+		val states = mutableVertexGroups.value
+
+		mutableVertexGroups.value = states + (drawableId to rewrite(states[drawableId] ?: VertexGroupState()))
+	}
+
+	/**
 	 * Lays a saved session's tool state in, silently: the cursors, the pivot mode, the depth rotation's pivot depth and
-	 * surface, proportional editing with the configuration it would re-enable with, and the parameters' controls.
+	 * surface, proportional editing with the configuration it would re-enable with, the parameters' controls, and the
+	 * weight tools' settings.
 	 * Called once, as the session is built, so nothing here is a gesture and nothing here posts a notice.
 	 *
 	 * @param SessionViewState viewState The saved state, already fitted to the model.
@@ -277,6 +351,9 @@ internal class ToolSettings(private val notify: (String, NoticePlacement) -> Uni
 		}
 		mutableProportionalEdit.value = mutableProportionalSettings.value.takeIf { viewState.proportionalEnabled }
 		mutableParameterControls.value = viewState.parameterControls
+		setVertexGroupWeight(viewState.vertexGroupWeight)
+		mutableAutoNormalize.value = viewState.autoNormalize
+		mutableVertexGroups.value = viewState.vertexGroups
 	}
 }
 
