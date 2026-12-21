@@ -9,10 +9,7 @@ import org.umamo.format.raster.RasterImage
 import org.umamo.interop.DeformerField
 import org.umamo.interop.DrawableField
 import org.umamo.interop.EntityDiff
-import org.umamo.interop.ExportEntityCategory
 import org.umamo.interop.ExportFormat
-import org.umamo.interop.ExportNotice
-import org.umamo.interop.ExportNoticeReason
 import org.umamo.interop.ExportReport
 import org.umamo.interop.GlueDiff
 import org.umamo.interop.GlueField
@@ -151,7 +148,8 @@ object Cmo3Export {
 		val imported = Cmo3Import.importModelSource(modelSource, liftSkinning = edited.drawables.any { drawable -> drawable.skin != null })
 		val graphChains = imported.storedChains
 		// Another file's chains are a bake's, whose copies of one vertex rest apart: a CMO3's rest at one place.
-		val lowered = lowerSkins(edited, graphChains ?: storedChains?.withSegmentsOnTheMergedMesh())
+		// Whatever is made takes no id the graph holds, or the diff below would set it against the graph's object.
+		val lowered = lowerSkins(edited, graphChains ?: storedChains?.withSegmentsOnTheMergedMesh(), target = imported.stored)
 		// An object of a chain whose id the session gave to something new goes on under another, in the graph as
 		// in the baseline read from it, so the diff below sets the session's item against nothing and makes it.
 		renameChainObjects(modelSource, lowered)
@@ -161,23 +159,22 @@ object Cmo3Export {
 		val written = lowered.puppet
 		val diff = diffPuppetModels(baseline, written)
 		val sessionNameById = edited.drawables.associate { drawable -> drawable.id to drawable.name }
-		// Weights with no exact form in a file are said whatever is written: given up, they can leave a skin as
-		// the file already has it.
-		val reducedWeights =
-			lowered.limitedDrawableIds.takeIf { ids -> ids.isNotEmpty() }?.let { ids ->
-				ExportNotice.UnsupportedChange(ExportEntityCategory.Drawable, null, ExportNoticeReason.SkinWeightsReduced(ids.map { id -> sessionNameById[id] ?: id.raw }))
-			}
+		// What a file cannot hold of a skin exactly is said whatever is written: weights given up can leave a
+		// skin as the file already has it.
+		val inexactSkins = lowered.notices(edited)
 
 		if (diff.isEmpty) {
-			return ExportReport(ExportFormat.Cmo3, listOfNotNull(reducedWeights))
+			return ExportReport(ExportFormat.Cmo3, inexactSkins)
 		}
 
 		// Taken before any pass writes: a reload rewrite rebuilds a model image's cache, and every later
-		// pass must still know which textures were the editor's reduced copies.  The chains' vertex ids are
-		// read from the graph now for the same reason.
+		// pass must still know which textures were the editor's reduced copies.  The chains' vertex ids and
+		// stored texture coordinates are read from the graph now for the same reason.
 		val textureFrames = Cmo3TextureFrames(modelSource)
 		val notices = Cmo3ExportNotices()
-		val chainVertexIds = Cmo3ChainVertexIds.of(Cmo3GraphIndex(modelSource), edited, lowered.stored?.lifted, lowered.stored?.chains.orEmpty(), lowered)
+		val graphAsRead = Cmo3GraphIndex(modelSource)
+		val chainVertexIds = Cmo3ChainVertexIds.of(graphAsRead, edited, lowered.stored?.lifted, lowered.stored?.chains.orEmpty(), lowered)
+		val chainStoredUvs = Cmo3ChainStoredUvs.of(graphAsRead, baseline, lowered)
 		// A notice names what the session shows: the skinned drawable, and never a segment it is written as.
 		val skinnedNameByMesh =
 			buildMap {
@@ -186,9 +183,9 @@ object Cmo3Export {
 					(chain.segmentIds + listOfNotNull(chain.originalId)).forEach { meshId -> put(meshId, name) }
 				}
 			}
-		val context = Cmo3ExportContext(target, modelSource, target.edit(), baseline, written, textureFrames, tileRasters, nowMillis, chainVertexIds, skinnedNameByMesh)
+		val context = Cmo3ExportContext(target, modelSource, target.edit(), baseline, written, textureFrames, tileRasters, nowMillis, chainVertexIds, chainStoredUvs, skinnedNameByMesh)
 
-		reducedWeights?.let(notices::add)
+		inexactSkins.forEach(notices::add)
 
 		// The atlas-web reconcile runs before the graph lowering so the stale-page notices know
 		// whether the stored pages already show the new packing.  Strictly diff-gated by the CALLER:

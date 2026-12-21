@@ -3,11 +3,14 @@ package org.umamo.interop.skinning
 import org.umamo.interop.DrawableField
 import org.umamo.interop.EntityDiff
 import org.umamo.interop.diffPuppetModels
+import org.umamo.runtime.model.BlendShapeBinding
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
+import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.Glue
 import org.umamo.runtime.model.GluePair
+import org.umamo.runtime.model.MeshForm
 import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.SkinBinding
@@ -293,5 +296,90 @@ class SkinRoundTripTest {
 		val back = assertComesBack(session)
 
 		assertEquals(null, back.drawable(RIG_SEGMENT_ROOT).parentDeformerId)
+	}
+
+	/** One bone carries the whole mesh: written with the parent's segment to be glued to, it comes back as it was. */
+	@Test
+	fun aSkinOneBoneCarriesWholeComesBack() {
+		val session = withSkin { SkinBinding(listOf(SkinInfluence(RIG_BONE_ROOT, IntArray(6) { vertexIndex -> vertexIndex }, FloatArray(6) { 1f }, rigShifted(100f)))) }
+		val lowered = lowerSkins(session)
+		val segments = lowered.chains.single().segmentIds.map(lowered.puppet::drawable)
+
+		assertEquals(listOf<DeformerId?>(RIG_HEAD, RIG_BONE_ROOT), segments.map { segment -> segment.parentDeformerId })
+		assertEquals(listOf(0, 12), segments.map { segment -> assertNotNull(segment.mesh).indices.size }, "the parent's segment draws nothing")
+		assertEquals(listOf(1f to 0f, 1f to 0f, 1f to 0f), lowered.puppet.glues.single().pairs.map { pair -> pair.weightA to pair.weightB }, "each copy is welded onto the bone's")
+
+		val back = assertNotNull(assertComesBack(session).drawable(RIG_ORIGINAL).skin)
+
+		assertEquals(listOf(RIG_BONE_ROOT), back.influences.map { influence -> influence.deformerId })
+		assertEquals(false, back.parentKeepsWeight(6))
+	}
+
+	/** Two bones each carry an island of the mesh whole: the copy that joins their segments comes back as a member at no weight, and stays. */
+	@Test
+	fun bonesThatShareNoVertexComeBackJoined() {
+		val session =
+			withSkin {
+				SkinBinding(
+					listOf(
+						SkinInfluence(RIG_BONE_ROOT, intArrayOf(0, 1, 2), FloatArray(3) { 1f }, rigValues(rigShifted(100f), intArrayOf(0, 1, 2))),
+						SkinInfluence(RIG_BONE_TIP, intArrayOf(3, 4, 5), FloatArray(3) { 1f }, rigValues(rigShifted(200f), intArrayOf(3, 4, 5))),
+					),
+				)
+			}.withDrawable(RIG_ORIGINAL) { drawable ->
+				val mesh = checkNotNull(drawable.mesh)
+
+				drawable.copy(mesh = DrawableMesh(mesh.positions, mesh.localPositions, mesh.uvs, intArrayOf(0, 1, 2, 3, 5, 4)))
+			}
+		val back = assertNotNull(assertSettles(session).skin)
+
+		assertEquals(listOf(RIG_BONE_ROOT, RIG_BONE_TIP), back.influences.map { influence -> influence.deformerId })
+		assertContentEquals(intArrayOf(0, 3, 4, 5), back.influences[1].vertices)
+		assertContentEquals(floatArrayOf(0f, 1f, 1f, 1f), back.influences[1].weights)
+	}
+
+	/** Two weights a little short of 1, which the model takes as leaving the parent nothing, are written to sum to 1 and come back. */
+	@Test
+	fun weightsALittleShortOfOneComeBackSummingToOne() {
+		val session = withSkin { skin -> SkinBinding(listOf(weighted(skin.influences[0], vertexOf[2], 0.3333334f), weighted(skin.influences[1], vertexOf[2], 0.6666663f))) }
+		val back = assertNotNull(assertSettles(session).skin)
+		val (root, tip) = back.influences
+
+		assertEquals(1f, root.weights[root.vertices.indexOf(vertexOf[2])] + tip.weights[tip.vertices.indexOf(vertexOf[2])])
+		assertEquals(emptyList(), lowerSkins(session).limitedDrawableIds, "nothing is given up, so nothing is reported")
+	}
+
+	/** A blend shape that fades a skinned drawable is written onto every segment, each fading and none moving, and comes back as the drawable's one shape. */
+	@Test
+	fun aBlendShapeThatFadesTheDrawableComesBack() {
+		val fades = listOf(BlendShapeBinding(RIG_PARAMETER, floatArrayOf(0f, 1f), 0, listOf(null, MeshForm(FloatArray(12), drawOrder = 420f, opacity = 0f))))
+		val session = lifted.withDrawable(RIG_ORIGINAL) { drawable -> drawable.copy(blendShapes = fades) }
+		val lowered = lowerSkins(session)
+
+		for (segmentId in lowered.chains.single().segmentIds) {
+			assertEquals(listOf(0f), lowered.puppet.drawable(segmentId).blendShapes.map { binding -> assertNotNull(binding.forms[1]).opacity }, "${segmentId.raw} fades")
+		}
+
+		assertEquals(fades, assertComesBack(session).drawable(RIG_ORIGINAL).blendShapes)
+	}
+
+	/** Written onto a chain with no hidden mesh, the shape is on the segments alone, the one under no deformer too, and is read back from them. */
+	@Test
+	fun aBlendShapeOnAChainWithNoHiddenMeshComesBack() {
+		val lift = liftSkinningChains(stored, listOf(stripChain(stored, withOriginal = false)))
+		val fades = listOf(BlendShapeBinding(RIG_PARAMETER, floatArrayOf(0f, 1f), 0, listOf(null, MeshForm(FloatArray(12), drawOrder = 420f, opacity = 0f))))
+
+		// With both bones, and with the tip's weight left to no parent, whose segment hangs from no deformer.
+		for (kept in listOf(2, 1)) {
+			val session = lift.puppet.withDrawable(RIG_SEGMENT_ROOT) { drawable -> drawable.copy(blendShapes = fades, skin = SkinBinding(checkNotNull(drawable.skin).influences.take(kept))) }
+			val lowered = lowerSkins(session, StoredChains(stored, lift.puppet, lift.lifted))
+			val relift = liftedAgain(lowered)
+			val diff = diffPuppetModels(session, relift.puppet)
+
+			assertEquals(null, lowered.chains.single().originalId)
+			assertEquals(emptyList(), relift.refused.flatMap { refused -> refused.violations.map { violation -> violation.description } }, "$kept bones")
+			assertTrue(diff.isEmpty, "$kept bones: the puppet came back changed: $diff")
+			assertEquals(listOf(0f), relift.puppet.drawable(RIG_SEGMENT_ROOT).blendShapes.map { binding -> assertNotNull(binding.forms[1]).opacity })
+		}
 	}
 }

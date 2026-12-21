@@ -631,7 +631,9 @@ class LiftedSkinDocumentTest {
 	/**
 	 * A chain with no mesh it was cut from, in a project whose canvas meshes are twice the size its default pose draws
 	 * them at, opens resting where it is drawn.  So a bone deleted from it, whose weight goes back to the drawable's
-	 * parent, leaves the art where it was, and the file still exports untouched as it was read.
+	 * parent, leaves the art where it was, and the file still exports untouched as it was read.  Exported with the bone
+	 * gone, what the parent keeps is a mesh under no deformer resting off its canvas mesh, and the file opens merged
+	 * again, drawn where it was.
 	 */
 	@Test
 	fun aChainWithNoCutMeshRestsWhereItIsDrawn() {
@@ -677,15 +679,58 @@ class LiftedSkinDocumentTest {
 		val after = session.model.value
 		assertTrue(assertNotNull(after.drawables.single { drawable -> drawable.id == skinned.id }.skin).parentKeepsWeight(mesh.vertexCount), "the bone's weight went back to the parent")
 		assertEquals(listOf(2, 14, 4, 10), drawnExtent(after), "and the art is where it was")
+
+		val reopened = assertReopensMerged(document, after, skinned.id)
+
+		assertEquals(listOf(2, 14, 4, 10), drawnExtent(reopened.puppet), "exported and opened again, the art is still where it was")
+	}
+
+	/**
+	 * The same chain with one of its shared vertices carried whole by the bone that stays.  With the other bone gone,
+	 * the parent's mesh holds that vertex at no weight, only so that it can draw its triangles.  Where such a copy
+	 * rests is drawn nowhere, and the loader's move of it is no change for an export to write.
+	 */
+	@Test
+	fun aCopyNoParentHoldsWeightOnIsNoChangeToWrite() {
+		val document = loadCmo3(scaledCanvasChainCmo3(firstPair = GluePair(1, 0, 0f, 1f)), "scaled.cmo3")
+		val skinned = skinnedOf(document.puppet).single()
+		val session = EditorSession(document.puppet, document.liveParams.values)
+
+		session.setSelection(Selection(setOf(SelectionTarget.Deformer(lowerBone)), SelectionTarget.Deformer(lowerBone)))
+		assertTrue(session.deleteSelectionKeepingRest(), "the delete is recorded")
+		assertReopensMerged(document, session.model.value, skinned.id)
+	}
+
+	/**
+	 * Exports a session's model to a CMO3 and opens the export, holding it to one merged chain that is the session's
+	 * drawable, and to exporting again untouched as it was read.
+	 *
+	 * @param PuppetDocument document The document the session was opened from.
+	 * @param PuppetModel edited The session's model.
+	 * @param DrawableId skinnedId The session's skinned drawable.
+	 * @return Cmo3Document The export, opened.
+	 */
+	private fun assertReopensMerged(document: PuppetDocument, edited: PuppetModel, skinnedId: DrawableId): Cmo3Document {
+		val exported = renderCmo3Export(document, edited, document.textures, "gate", nowMillis = 0L, obfuscateKey = 0)
+		val reopened = loadCmo3(exported.bytes, "reopened.cmo3")
+		val asSession = diffPuppetModels(reopened.puppet, edited)
+
+		assertEquals(emptyList(), reopened.refusedChains.map { chain -> chain.violations.map { violation -> violation.description } }, "the chain merges again")
+		assertEquals(listOf(skinnedId), skinnedOf(reopened.puppet).map { drawable -> drawable.id })
+		assertTrue(asSession.isEmpty, "opened again, the file is the session: $asSession")
+		assertContentEquals(mainXmlOf(exported.bytes), mainXmlOf(renderCmo3Export(reopened, reopened.puppet, reopened.textures, "gate", nowMillis = 0L, obfuscateKey = 0).bytes), "and untouched, it is written as read")
+
+		return reopened
 	}
 
 	/**
 	 * A CMO3 of a skinning chain with no mesh it was cut from, whose canvas meshes are twice the size its default pose
 	 * draws them at: two quads sharing an edge, each under a bone of its own.
 	 *
+	 * @param GluePair firstPair The weld of the shared edge's upper vertex, an even share of it to each bone unless given.
 	 * @return ByteArray The file.
 	 */
-	private fun scaledCanvasChainCmo3(): ByteArray {
+	private fun scaledCanvasChainCmo3(firstPair: GluePair = GluePair(1, 0, 0.5f, 0.5f)): ByteArray {
 		/**
 		 * One segment: a quad that rests in its bone's space and is twice as large on the canvas.
 		 *
@@ -740,7 +785,7 @@ class LiftedSkinDocumentTest {
 				rootChildren = listOf(OrgChild.Part(partId)),
 				rootPartId = null,
 				// The left quad's right edge is the right quad's left edge.
-				glues = listOf(Glue(leftId, rightId, listOf(GluePair(1, 0, 0.5f, 0.5f), GluePair(2, 3, 0.5f, 0.5f)))),
+				glues = listOf(Glue(leftId, rightId, listOf(firstPair, GluePair(2, 3, 0.5f, 0.5f)))),
 				canvasWidth = 32f,
 				canvasHeight = 32f,
 				worldOriginX = 16f,

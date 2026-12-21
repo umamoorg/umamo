@@ -15,6 +15,7 @@ import org.umamo.interop.cmo3.elementsOf
 import org.umamo.interop.cmo3.export.Cmo3Export
 import org.umamo.interop.cmo3.import.Cmo3Import
 import org.umamo.interop.diffPuppetModels
+import org.umamo.render.withSkinsRestingAtTheDefaultPose
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
@@ -228,6 +229,55 @@ class LiftedExportCorpusTest {
 		}
 
 		println(report)
+	}
+
+	/**
+	 * A chain with no hidden mesh is opened resting where its skin draws it, which the app's loader sees to and this
+	 * class's other cases do not.  With a bone taken off such a chain, the weight goes to a segment under no deformer
+	 * whose base is that resting place, off the canvas mesh.  The file still reads back merged, as the session once it
+	 * is rested the same way, and exports again untouched.
+	 */
+	@Test
+	fun aBoneTakenOffARestedChainWithNoHiddenMeshIsFoundAgain() {
+		var exported = 0
+
+		for (sample in samples()) {
+			val bare = sample.chains.filter { chain -> chain.originalId == null }
+			val rested = withSkinsRestingAtTheDefaultPose(sample.lifted, bare.map { chain -> chain.drawableId })
+
+			// A file with no such chain, or one whose chain already rests where it is drawn, shows nothing here.
+			if (rested === sample.lifted) {
+				continue
+			}
+
+			val chain = bare.first()
+			val session = rested.withChanged(chain.drawableId) { drawable -> drawable.copy(skin = SkinBinding(assertNotNull(drawable.skin).influences.dropLast(1))) }
+			val target = Cmo3.read(sample.bytes)
+
+			Cmo3Export.apply(session, target)
+			val written = Cmo3.write(target)
+			exportDirectory.mkdirs()
+			File(exportDirectory, "${sample.name}LiftedBoneRemovedRestedExportTest.cmo3").writeBytes(written)
+			val reopened = Cmo3Import.importModelSource(rootOf(Cmo3.read(written)), liftSkinning = true)
+
+			assertEquals(emptyList(), reopened.refusedChains.map { refused -> refused.violations.map { violation -> violation.description } }, "${sample.name}: no chain is refused")
+			assertEquals(sample.chains.map { lifted -> lifted.drawableId }, reopened.liftedChains.map { lifted -> lifted.drawableId }, "${sample.name}: the same chains merge")
+
+			val reopenedRested = withSkinsRestingAtTheDefaultPose(reopened.puppet, reopened.liftedChains.filter { lifted -> lifted.originalId == null }.map { lifted -> lifted.drawableId })
+			val asSession = diffPuppetModels(reopenedRested, session)
+
+			assertTrue(asSession.isEmpty, "${sample.name}: reopened and rested, it is the session: ${describe(asSession)}")
+
+			val again = Cmo3.read(written)
+
+			assertEquals(emptyList(), Cmo3Export.apply(reopenedRested, again).notices, "${sample.name}: untouched, there is nothing to say")
+			assertContentEquals(mainXmlOf(written), mainXmlOf(Cmo3.write(again)), "${sample.name}: and main.xml is written as read")
+			exported++
+		}
+
+		if (exported == 0) {
+			skipTest("cmo3.probe lists no file whose chain with no hidden mesh rests off its canvas mesh; skipping the rested export")
+		}
 	}
 
 	/**

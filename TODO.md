@@ -32,7 +32,6 @@
 2.) Big release!~
 
 ## VERY IMPORTANT
-* Hire translators for localization.
 * Final pass on keyboard shortcuts.
 * Final pass on default settings.
 * Final pass on default workspace layouts.
@@ -41,6 +40,7 @@
 	* Horse is critical.
 * Hire artist to make the DMG background art.
 	* Chibi Tamamo carrying the icon to the application folder.
+* Large sweeping comment clean up pass.
 
 ## Skeleton System
 * Bones

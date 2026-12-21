@@ -159,7 +159,10 @@ class MocSkinLiftTest {
 				"a copy in two pairs" to base.withPairs(listOf(GluePair(2, 1, 0.25f, 0.75f), GluePair(2, 1, 0.5f, 0.5f))),
 				"segments on different pages" to base.withDrawable(RIG_SEGMENT_TIP) { tip -> tip.copy(texturePage = 1) },
 				"a glue running tip to root" to base.copy(glues = listOf(Glue(RIG_SEGMENT_TIP, RIG_SEGMENT_ROOT, listOf(GluePair(1, 2, 0.75f, 0.25f), GluePair(0, 3, 0.5f, 0.5f))))),
-				"a segment under no bone" to base.withDrawable(RIG_SEGMENT_TIP) { tip -> tip.copy(parentDeformerId = null) },
+				"a mesh under no bone, outside a part named for a cut mesh" to base.withDrawable(RIG_SEGMENT_TIP) { tip -> tip.copy(parentDeformerId = null) }.withSegmentsOutsideTheirPart(),
+				"bones side by side, outside a part named for a cut mesh" to base.withBonesSideBySide().withSegmentsOutsideTheirPart(),
+				"bones side by side, one mesh outside the part named for the cut mesh" to
+					base.withBonesSideBySide().withPart(RIG_SKINNING_PART) { part -> part.copy(children = part.children - OrgChild.Drawable(RIG_SEGMENT_TIP)) }.withPart(RIG_PART) { part -> part.copy(children = part.children + OrgChild.Drawable(RIG_SEGMENT_TIP)) },
 				"no pairs" to base.withPairs(emptyList()),
 			)
 
@@ -170,6 +173,65 @@ class MocSkinLiftTest {
 			assertEquals(emptyList(), lift.lifted, label)
 			assertEquals(emptyList(), lift.refused, "$label is not reported: the glue is no skinning chain")
 		}
+	}
+
+	/**
+	 * The puppet with the chain's two segments standing in the part that holds their own, which is then empty: the
+	 * same meshes and glue, in no part named for a cut mesh.
+	 *
+	 * @return PuppetModel The changed puppet.
+	 */
+	private fun PuppetModel.withSegmentsOutsideTheirPart(): PuppetModel =
+		withPart(RIG_SKINNING_PART) { part -> part.copy(children = emptyList()) }
+			.withPart(RIG_PART) { part -> part.copy(children = part.children + listOf(OrgChild.Drawable(RIG_SEGMENT_ROOT), OrgChild.Drawable(RIG_SEGMENT_TIP))) }
+
+	/**
+	 * The puppet with the tip's bone hung from the head beside the root's, so neither is above the other.
+	 *
+	 * @return PuppetModel The changed puppet.
+	 */
+	private fun PuppetModel.withBonesSideBySide(): PuppetModel = copy(deformers = deformers.map { deformer -> if (deformer.id == RIG_BONE_TIP) rigBone(RIG_BONE_TIP, RIG_HEAD) else deformer })
+
+	/**
+	 * An export writes what a skin leaves its drawable's parent as a segment under that parent, which may hang from no
+	 * bone at all.  In the part named for the cut mesh, the glue from it is a skinning glue.
+	 */
+	@Test
+	fun aSegmentUnderNoBoneInTheCutMeshsPartIsWhatTheParentKeeps() {
+		val puppet =
+			bakedWithoutOriginal().withDrawable(RIG_SEGMENT_ROOT) { root ->
+				val mesh = assertNotNull(root.mesh)
+
+				root.copy(parentDeformerId = null, geometryGrid = null, mesh = DrawableMesh.withLocalEqualToCanvas(mesh.positions, mesh.uvs, mesh.indices))
+			}
+		val lift = liftMocSkinning(puppet)
+
+		assertEquals(emptyList(), lift.refused.map { refused -> refused.violations.map { violation -> violation.description } })
+
+		val skin = assertNotNull(lift.puppet.drawable(RIG_ORIGINAL).skin)
+
+		assertEquals(listOf(RIG_BONE_TIP), skin.influences.map { influence -> influence.deformerId })
+		assertTrue(skin.parentKeepsWeight(6), "what the segment under no bone carried is the parent's")
+		assertEquals(emptyList(), lift.puppet.glues)
+	}
+
+	/** Bones that stand side by side run neither way, and in the part named for the cut mesh their segments are one chain. */
+	@Test
+	fun bonesSideBySideInTheCutMeshsPartAreOneChain() {
+		val lift = liftMocSkinning(bakedWithoutOriginal().withBonesSideBySide())
+
+		assertEquals(emptyList(), lift.refused.map { refused -> refused.violations.map { violation -> violation.description } })
+		assertEquals(listOf(RIG_BONE_ROOT, RIG_BONE_TIP), assertNotNull(lift.puppet.drawable(RIG_ORIGINAL).skin).influences.map { influence -> influence.deformerId })
+	}
+
+	/** In the part named for a cut mesh, a mesh under no bone that moves by keys of its own is no parent's share: the chain is read, and refused with its reason. */
+	@Test
+	fun aSegmentUnderNoBoneThatIsNotAParentsShareIsRefused() {
+		val puppet = bakedPuppet().withDrawable(RIG_SEGMENT_TIP) { tip -> tip.copy(parentDeformerId = null, geometryGrid = rigGrid(4, 1f)) }
+		val lift = liftMocSkinning(puppet)
+
+		assertSame(puppet, lift.puppet)
+		assertEquals(listOf<ChainViolation>(ChainViolation.SegmentWithoutDeformer(RIG_SEGMENT_TIP)), lift.refused.single().violations)
 	}
 
 	/** A pair's weights need only sum to 1: a bake of a skin an export wrote holds whatever weights the skin did. */
