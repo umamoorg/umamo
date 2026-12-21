@@ -19,11 +19,9 @@ import org.umamo.runtime.model.DrawableId
  * vertex two bones share duplicated into both segments, and each duplicate pair welded by a glue.  The
  * file marks none of this, so the detector keys on the one signature the corpus never breaks: a skinning
  * glue welds a vertex UID to the same UID between two meshes that share `nextPointUid`.  The shape is written up
- * in docs/format/CMO3.md §3 Skinning Chains.
+ * in docs/format/CMO3.md §3 Skinning Chains.  Every group of meshes such glue joins is a chain, whether or not the
+ * command could have made it: an export writes a skin weighted to a branch of bones the same way.
  */
-
-/** CMO3 §3 Skinning Chains: the id suffix of the part the Skinning command makes for the segments, `<original id>_Skinning`. */
-private const val SKINNING_PART_SUFFIX = "_Skinning"
 
 /**
  * One art mesh as the CMO3 graph stores it, with the per-vertex UIDs the imported puppet drops.
@@ -105,10 +103,11 @@ class GraphGlue(
 }
 
 /**
- * A skinning chain: its segments root to tip, and the glues between neighbors.
+ * A skinning chain: the segments one mesh was cut into, and the glue that welds them.
  *
- * @property List<GraphMesh> segments The segments, root first.
- * @property List<GraphGlue> glues Glue k welds segment k (A) to segment k + 1 (B).
+ * @property List<GraphMesh> segments The segments, each glue's mesh A before its mesh B where the glues allow it:
+ *   root first along a chain the Skinning command made.
+ * @property List<GraphGlue> glues The glues, each between two of the segments.
  * @property GraphMesh? original The hidden original mesh the command left behind, when one is found.
  * @property Boolean originalNamedByPart Whether the segments' part is named after the original (`<id>_Skinning`).
  * @property Boolean originalMatchedByUid Whether the original is the one hidden mesh sharing the chain's UID numbering.
@@ -122,33 +121,23 @@ class SkinningChain(
 	val originalMatchedByUid: Boolean,
 	val skinningPartIdStr: String?,
 ) {
-	/** The segments' drawable ids, root first. */
+	/** The segments' drawable ids, in the segments' order. */
 	val segmentIds: List<DrawableId> get() = segments.map { segment -> segment.drawableId }
 }
-
-/**
- * A group of skinning-shaped glues that does not form a chain.
- *
- * @property List<DrawableId> meshes The meshes the glues connect.
- * @property String reason Why the group is not a chain.
- */
-class RejectedComponent(val meshes: List<DrawableId>, val reason: String)
 
 /**
  * Everything the detector found in one file.
  *
  * @property Map<DrawableId, GraphMesh> meshes Every art mesh with an editable mesh, by id.
  * @property List<GraphGlue> glues Every glue whose meshes and bind data resolve.
- * @property List<SkinningChain> chains The skinning chains.
+ * @property List<SkinningChain> chains The skinning chains: each group of meshes that skinning glue joins.
  * @property List<GraphGlue> handPlacedGlues The glues outside every chain.
- * @property List<RejectedComponent> rejected The skinning-shaped groups that are not chains.
  */
 class SkinningSurvey(
 	val meshes: Map<DrawableId, GraphMesh>,
 	val glues: List<GraphGlue>,
 	val chains: List<SkinningChain>,
 	val handPlacedGlues: List<GraphGlue>,
-	val rejected: List<RejectedComponent>,
 )
 
 /**
@@ -177,28 +166,16 @@ internal fun surveySkinning(context: Cmo3ImportContext): SkinningSurvey {
 			.filterIsInstance<CGlueSource>()
 			.mapNotNull { glue -> graphGlueOf(glue, meshByUuid) }
 	val (skinningShaped, handPlaced) = glues.partition { glue -> isSkinningShaped(glue, meshes) }
-	val chains = ArrayList<SkinningChain>()
-	val rejected = ArrayList<RejectedComponent>()
-
-	for (component in connectedComponents(skinningShaped)) {
-		val ordered = orderedPath(component)
-
-		if (ordered == null) {
-			rejected.add(RejectedComponent(component.flatMap { glue -> listOf(glue.meshA, glue.meshB) }.distinct(), "the glues do not run one way along one path"))
-
-			continue
+	val chains =
+		gluedGroups(skinningShaped) { glue -> glue.meshA to glue.meshB }.map { group ->
+			chainOf(meshesInGlueOrder(group.map { glue -> glue.meshA to glue.meshB }).map(meshes::getValue), group, meshes, partIdStrByUuid)
 		}
-
-		val (segmentIds, chainGlues) = ordered
-		chains.add(chainOf(segmentIds.map(meshes::getValue), chainGlues, meshes, partIdStrByUuid))
-	}
 
 	return SkinningSurvey(
 		meshes = meshes,
 		glues = glues,
 		chains = chains,
 		handPlacedGlues = handPlaced,
-		rejected = rejected,
 	)
 }
 
@@ -292,72 +269,10 @@ private fun isSkinningShaped(glue: GraphGlue, meshes: Map<DrawableId, GraphMesh>
 }
 
 /**
- * Groups glues into the connected components of the graph whose nodes are meshes and whose edges are glues.
- *
- * @param List<GraphGlue> glues The glues.
- * @return List<List<GraphGlue>> Each component's glues, in input order.
- */
-private fun connectedComponents(glues: List<GraphGlue>): List<List<GraphGlue>> {
-	val representative = HashMap<DrawableId, DrawableId>()
-
-	/**
-	 * The representative of a mesh's component.
-	 *
-	 * @param DrawableId mesh The mesh.
-	 * @return DrawableId The representative.
-	 */
-	fun find(mesh: DrawableId): DrawableId {
-		var current = mesh
-
-		while (representative.getOrPut(current) { current } != current) {
-			current = representative.getValue(current)
-		}
-
-		representative[mesh] = current
-
-		return current
-	}
-
-	for (glue in glues) {
-		representative[find(glue.meshA)] = find(glue.meshB)
-	}
-
-	return glues.groupBy { glue -> find(glue.meshA) }.values.toList()
-}
-
-/**
- * Orders one component as a chain: each glue's B is the next glue's A, and every mesh is visited once.
- *
- * @param List<GraphGlue> component The component's glues.
- * @return Pair? The meshes root first and the glues in chain order, or null when the component is not a directed path.
- */
-private fun orderedPath(component: List<GraphGlue>): Pair<List<DrawableId>, List<GraphGlue>>? {
-	val outgoing = component.groupBy { glue -> glue.meshA }
-	val incoming = component.groupBy { glue -> glue.meshB }
-	val nodes = component.flatMap { glue -> listOf(glue.meshA, glue.meshB) }.distinct()
-
-	if (outgoing.values.any { glues -> glues.size > 1 } || incoming.values.any { glues -> glues.size > 1 } || component.size != nodes.size - 1) {
-		return null
-	}
-
-	val root = nodes.singleOrNull { node -> node !in incoming } ?: return null
-	val orderedMeshes = arrayListOf(root)
-	val orderedGlues = ArrayList<GraphGlue>()
-
-	while (true) {
-		val next = outgoing[orderedMeshes.last()]?.single() ?: break
-		orderedGlues.add(next)
-		orderedMeshes.add(next.meshB)
-	}
-
-	return if (orderedMeshes.size == nodes.size) orderedMeshes to orderedGlues else null
-}
-
-/**
  * Builds a chain and finds its hidden original by the two signals the command leaves.
  *
- * @param List<GraphMesh> segments The segments, root first.
- * @param List<GraphGlue> glues The glues in chain order.
+ * @param List<GraphMesh> segments The segments.
+ * @param List<GraphGlue> glues The glues between them.
  * @param Map meshes Every art mesh by id.
  * @param Map partIdStrByUuid Each part's id by guid.
  * @return SkinningChain The chain.
@@ -372,7 +287,7 @@ private fun chainOf(
 	val skinningPartIdStr = segments.mapTo(HashSet()) { segment -> segment.partUuid }.singleOrNull()?.let(partIdStrByUuid::get)
 	// CMO3 §3 Skinning Chains: the segments' part has the id `<original id>_Skinning`, and the original is the
 	// hidden mesh (ACParameterControllableSource field isVisible) that still carries the chain's UIDs and counter.
-	val byPart = skinningPartIdStr?.removeSuffix(SKINNING_PART_SUFFIX)?.takeIf { it != skinningPartIdStr }?.let { idStr -> meshes[DrawableId(idStr)] }
+	val byPart = skinningPartIdStr?.removeSuffix(SKINNING_PART_ID_SUFFIX)?.takeIf { it != skinningPartIdStr }?.let { idStr -> meshes[DrawableId(idStr)] }
 	val chainUids = segments.flatMapTo(HashSet()) { segment -> segment.uids.asList() }
 	val byUid =
 		meshes.values.filter { mesh ->

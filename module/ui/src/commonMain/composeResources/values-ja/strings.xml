@@ -193,8 +193,7 @@
 	     まず両方のエクスポートで共通のもの: -->
 	<string name="export_reason_drawable_has_no_mesh">メッシュのないドローアブルは書き出せません。</string>
 	<string name="export_reason_lattice_depth_flattened">%1$s のワープ格子には Y 軸の奥行きの編集データがあります。このファイル形式は Y 軸の奥行きを扱えないため、奥行きは書き出されません。デフォーマは引き続き 2D 空間で変形します。</string>
-	<string name="export_reason_skin_not_exported">%1$s にはボーンのウェイトがあります。このファイル形式はボーンのウェイトを扱えないため、ウェイトは書き出されません。ドローアブルは親デフォーマの下の通常のメッシュとして書き出されます。</string>
-	<string name="export_reason_lifted_chain_changed">%1$s には、このファイルのグルーでつながったメッシュから読み込んだボーンのウェイトがあります。これらに影響する変更はまだ CMO3 に書き戻せないため、ファイルはインポート時のままエクスポートされました。それ以降の変更は含まれていません。</string>
+	<string name="export_reason_skin_weights_reduced">このファイル形式は %1$s のボーンのウェイトを正確には保持できません。メッシュを書き出せるように最も小さいウェイトを省いたため、ファイルを開き直すとドローアブルの動きがわずかに変わることがあります。</string>
 	<!-- MOC3 エクスポート。%1$s はチャンネル名（channel_*）、キーフォームの行の %1$s は export_bundle_* の文、変換の行の %1$d/%2$d は返された座標数と本来の座標数、
 	     マスクの行の %1$s はマスク元の名前、ID の行の %1$d/%2$s はレコード長（バイト）と実際に書き出した ID。 -->
 	<string name="export_reason_channel_demoted_to_static">%1$s はオブジェクトのグリッドより狭い範囲にしかキーがないため、定数として書き出しました。MOC3 はオブジェクトごとに 1 つのグリッドしか保持できません。</string>

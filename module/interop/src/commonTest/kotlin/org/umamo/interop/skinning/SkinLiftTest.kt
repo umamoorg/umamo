@@ -16,6 +16,7 @@ import org.umamo.runtime.model.Glue
 import org.umamo.runtime.model.GluePair
 import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
+import org.umamo.runtime.model.MeshForm
 import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.PartForm
 import org.umamo.runtime.model.PartGroupMode
@@ -411,11 +412,255 @@ class SkinLiftTest {
 					glues = base.glues + twinGlue,
 				).withPart(RIG_PART) { part -> part.copy(children = part.children + OrgChild.Part(twinPart)) }
 		val lift = liftSkinningChains(puppet, listOf(stripChain(puppet), SegmentChain(listOf(rootTwin, tipTwin), listOf(twinGlue))))
+		// The second chain has no original, and nothing holds the id its part names.
+		val twin = DrawableId("Twin")
 
-		assertEquals(listOf(RIG_ORIGINAL, rootTwin), lift.lifted.map { record -> record.drawableId })
-		assertEquals(listOf(RIG_ORIGINAL), lift.puppet.drawable(rootTwin).maskedBy)
+		assertEquals(listOf(RIG_ORIGINAL, twin), lift.lifted.map { record -> record.drawableId })
+		assertEquals(listOf(RIG_ORIGINAL), lift.puppet.drawable(twin).maskedBy)
 		assertEquals(emptyList(), lift.puppet.glues)
-		assertEquals(listOf(OrgChild.Drawable(RIG_ORIGINAL), OrgChild.Drawable(RIG_OTHER), OrgChild.Drawable(rootTwin)), lift.puppet.part(RIG_PART).children)
+		assertEquals(listOf(OrgChild.Drawable(RIG_ORIGINAL), OrgChild.Drawable(RIG_OTHER), OrgChild.Drawable(twin)), lift.puppet.part(RIG_PART).children)
+	}
+
+	/** A chain with no original takes the id its segments' part names, where no drawable holds it, and otherwise its first segment's. */
+	@Test
+	fun aChainWithNoOriginalTakesTheIdItsPartNames() {
+		val base = stripPuppet()
+		val alone =
+			base
+				.copy(drawables = base.drawables.filterNot { drawable -> drawable.id == RIG_ORIGINAL })
+				.withPart(RIG_PART) { part -> part.copy(children = part.children - OrgChild.Drawable(RIG_ORIGINAL)) }
+		val named = liftSkinningChains(alone, listOf(stripChain(alone, withOriginal = false)))
+		val record = named.lifted.single()
+
+		assertEquals(RIG_ORIGINAL, record.drawableId, "Strip_Skinning names Strip")
+		assertNull(record.originalId)
+		assertEquals("Strip", named.puppet.drawable(RIG_ORIGINAL).name, "the first segment's name, without the mark the command gave it")
+		assertEquals(RIG_SEGMENT_ROOT, named.puppet.drawable(RIG_ORIGINAL).textureSourceId, "the file binds its art to the segment's id")
+		assertEquals(listOf(RIG_ORIGINAL), named.puppet.drawable(RIG_OTHER).maskedBy)
+		assertEquals(listOf(OrgChild.Drawable(RIG_ORIGINAL), OrgChild.Drawable(RIG_OTHER)), named.puppet.part(RIG_PART).children)
+		assertEquals(RIG_SKINNING_PART, record.removedPartId)
+
+		// A segment a bake never named is shown by its id, and so is the drawable under its new one.
+		val unnamed = alone.withDrawable(RIG_SEGMENT_ROOT) { root -> root.copy(name = RIG_SEGMENT_ROOT.raw) }
+		val renamed = alone.withDrawable(RIG_SEGMENT_ROOT) { root -> root.copy(name = "Tail base") }
+
+		assertEquals("Strip", liftSkinningChains(unnamed, listOf(stripChain(unnamed, withOriginal = false))).puppet.drawable(RIG_ORIGINAL).name)
+		assertEquals("Tail base", liftSkinningChains(renamed, listOf(stripChain(renamed, withOriginal = false))).puppet.drawable(RIG_ORIGINAL).name, "a name a rigger gave the segment stays")
+
+		val held = liftSkinningChains(base, listOf(stripChain(base, withOriginal = false)))
+
+		assertEquals(RIG_SEGMENT_ROOT, held.lifted.single().drawableId, "another drawable holds Strip")
+		assertNull(held.puppet.drawable(RIG_SEGMENT_ROOT).textureSourceId)
+
+		val otherPart = PartId("Tail")
+		val inOtherPart =
+			alone
+				.withPart(RIG_SKINNING_PART) { part -> part.copy(id = otherPart) }
+				.withPart(RIG_PART) { part -> part.copy(children = part.children.map { child -> if (child == OrgChild.Part(RIG_SKINNING_PART)) OrgChild.Part(otherPart) else child }) }
+		val unmarked = liftSkinningChains(inOtherPart, listOf(stripChain(inOtherPart, withOriginal = false)))
+
+		assertEquals(RIG_SEGMENT_ROOT, unmarked.lifted.single().drawableId, "a part that names no mesh")
+		assertEquals("Strip[0]", unmarked.puppet.drawable(RIG_SEGMENT_ROOT).name, "and the segment's name stays whole with its id")
+	}
+
+	/** A glue outside the chain that welds a segment welds the lifted drawable instead, each pair on the vertex its copy became. */
+	@Test
+	fun aGlueOutsideTheChainWeldsTheLiftedDrawable() {
+		val base = stripPuppet()
+		// The tip's vertex 2 is v4, and the root's vertex 3 is v3, which the tip holds too.
+		val fromTip = Glue(RIG_SEGMENT_TIP, RIG_OTHER, listOf(GluePair(2, 0, 0.5f, 0.5f)), intensity = 0.5f, id = "Seam")
+		val ontoRoot = Glue(RIG_OTHER, RIG_SEGMENT_ROOT, listOf(GluePair(1, 3, 0.25f, 0.75f)))
+		val puppet = base.copy(glues = listOf(fromTip) + base.glues + ontoRoot)
+		val lift = liftSkinningChains(puppet, listOf(stripChain(puppet)))
+		val glues = lift.puppet.glues
+
+		assertEquals(emptyList(), lift.refused)
+		assertEquals(listOf(RIG_ORIGINAL to RIG_OTHER, RIG_OTHER to RIG_ORIGINAL), glues.map { glue -> glue.meshA to glue.meshB }, "the chain's own glue is gone and the others stay in order")
+		// The lifted mesh is numbered as the original is, in reverse: v4 is its vertex 1 and v3 its vertex 2.
+		assertEquals(listOf(1 to 0), glues[0].pairs.map { pair -> pair.indexA to pair.indexB })
+		assertEquals(listOf(1 to 2), glues[1].pairs.map { pair -> pair.indexA to pair.indexB })
+		assertEquals(listOf(0.25f to 0.75f), glues[1].pairs.map { pair -> pair.weightA to pair.weightB })
+		assertEquals("Seam", glues[0].id)
+		assertEquals(0.5f, glues[0].intensity)
+	}
+
+	/** A segment under the original's own parent, holding the original's base and keyforms, is the weight that parent keeps. */
+	@Test
+	fun aSegmentUnderTheOriginalsParentIsTheParentsShare() {
+		val base = stripPuppet()
+		val original = base.drawable(RIG_ORIGINAL)
+		val inOriginal = originalVerticesOf(RIG_ROOT_VERTICES)
+		val puppet =
+			base.withDrawable(RIG_SEGMENT_ROOT) { root ->
+				val mesh = assertNotNull(root.mesh)
+
+				root.copy(
+					parentDeformerId = RIG_HEAD,
+					mesh = DrawableMesh(mesh.positions, rigValues(rigShifted(300f), RIG_ROOT_VERTICES), mesh.uvs, mesh.indices),
+					geometryGrid = assertNotNull(original.geometryGrid).pickedAt(inOriginal),
+				)
+			}
+		val lift = liftSkinningChains(puppet, listOf(stripChain(puppet)))
+		val lifted = lift.puppet.drawable(RIG_ORIGINAL)
+		val skin = assertNotNull(lifted.skin)
+
+		assertEquals(emptyList(), lift.refused)
+		assertEquals(listOf(RIG_BONE_TIP), skin.influences.map { influence -> influence.deformerId }, "the parent is no influence")
+		assertEquals(RIG_HEAD, lifted.parentDeformerId)
+		// The original numbers the strip in reverse: v5, v4, v3, v2, v1, v0.
+		assertContentEquals(floatArrayOf(0f, 0f, 0.5f, 0.75f, 1f, 1f), assertNotNull(skin.parentWeights(6)), "what the tip's bone leaves of each vertex")
+		assertEquals(listOf(RIG_SEGMENT_ROOT, RIG_SEGMENT_TIP), lift.lifted.single().segmentIds)
+		assertEquals(emptyList(), lifted.skinProblems())
+
+		// The same segment with another base, or other keyforms, is its deformer's hold on the mesh, and the original is not the drawable.
+		val otherwise =
+			mapOf(
+				"its own base and keyforms" to base.withDrawable(RIG_SEGMENT_ROOT) { root -> root.copy(parentDeformerId = RIG_HEAD) },
+				"its own base" to puppet.withDrawable(RIG_SEGMENT_ROOT) { root -> root.copy(mesh = base.drawable(RIG_SEGMENT_ROOT).mesh) },
+				"its own keyforms" to puppet.withDrawable(RIG_SEGMENT_ROOT) { root -> root.copy(geometryGrid = rigGrid(4, 1f)) },
+				"no keyforms" to puppet.withDrawable(RIG_SEGMENT_ROOT) { root -> root.copy(geometryGrid = null) },
+			)
+
+		for ((label, changed) in otherwise) {
+			val asSegment = liftSkinningChains(changed, listOf(stripChain(changed)))
+
+			assertNull(asSegment.lifted.single().originalId, label)
+			assertEquals(listOf(RIG_HEAD, RIG_BONE_TIP), assertNotNull(asSegment.puppet.drawable(RIG_SEGMENT_ROOT).skin).influences.map { influence -> influence.deformerId }, label)
+		}
+
+		// Blend shapes move what the parent places, so the parent's segment holds the original's, and no other can hold any.
+		val shapes = listOf(BlendShapeBinding(RIG_PARAMETER, floatArrayOf(0f, 1f), 0, listOf(null, MeshForm(FloatArray(12) { component -> component.toFloat() }))))
+		val shaped = puppet.withDrawable(RIG_ORIGINAL) { drawable -> drawable.copy(blendShapes = shapes) }.withDrawable(RIG_SEGMENT_ROOT) { root -> root.copy(blendShapes = shapes.pickedAt(inOriginal)) }
+		val unlike = puppet.withDrawable(RIG_SEGMENT_ROOT) { root -> root.copy(blendShapes = shapes.pickedAt(inOriginal)) }
+
+		assertSame(shapes, liftSkinningChains(shaped, listOf(stripChain(shaped))).puppet.drawable(RIG_ORIGINAL).blendShapes)
+		assertEquals(listOf<ChainViolation>(ChainViolation.SegmentBlendShapes(RIG_SEGMENT_ROOT)), liftSkinningChains(unlike, listOf(stripChain(unlike))).refused.single().violations, "blend shapes the original does not have")
+	}
+
+	/** Two segments that no bone and no glue orders are listed as they stand in their part, whatever order the chain was handed over in. */
+	@Test
+	fun segmentsNothingElseOrdersAreListedAsTheyStandInTheirPart() {
+		val base = stripPuppet()
+		val branch = DrawableId("Strip2")
+		val branchBone = DeformerId("Branch")
+		// The branch holds v0 and v1 under a bone beside the tip's, welded to the root alone.
+		val withBranch =
+			base
+				.copy(
+					drawables = base.drawables + rigMesh(branch, "Strip[2]", branchBone, intArrayOf(0, 1), 400f, IntArray(0), null),
+					glues = base.glues + Glue(RIG_SEGMENT_ROOT, branch, listOf(GluePair(0, 0, 0.25f, 0.75f), GluePair(1, 1, 0.5f, 0.5f))),
+					deformers = base.deformers + rigBone(branchBone, RIG_BONE_ROOT),
+				).withDrawable(RIG_OTHER) { other -> other.copy(maskedBy = other.maskedBy + branch) }
+		val tipFirst = withBranch.withPart(RIG_SKINNING_PART) { part -> part.copy(children = part.children + OrgChild.Drawable(branch)) }
+		val branchFirst = withBranch.withPart(RIG_SKINNING_PART) { part -> part.copy(children = listOf(OrgChild.Drawable(branch)) + part.children) }
+
+		for (handedOver in listOf(listOf(RIG_SEGMENT_ROOT, RIG_SEGMENT_TIP, branch), listOf(branch, RIG_SEGMENT_TIP, RIG_SEGMENT_ROOT))) {
+			assertEquals(listOf(RIG_SEGMENT_ROOT, RIG_SEGMENT_TIP, branch), liftSkinningChains(tipFirst, listOf(SegmentChain(handedOver, tipFirst.glues))).lifted.single().segmentIds)
+			assertEquals(listOf(RIG_SEGMENT_ROOT, branch, RIG_SEGMENT_TIP), liftSkinningChains(branchFirst, listOf(SegmentChain(handedOver, branchFirst.glues))).lifted.single().segmentIds, "the root still comes first: its bone is above both")
+		}
+	}
+
+	/** Under no deformer the parent's segment is under no bone, and it is still listed first, so a glue that runs into it is the wrong way round. */
+	@Test
+	fun theParentsSegmentIsListedFirstWhereNoBoneDecides() {
+		val base = stripPuppet()
+		val inOriginal = originalVerticesOf(RIG_ROOT_VERTICES)
+		val unparented =
+			base
+				.withDrawable(RIG_ORIGINAL) { original -> original.copy(parentDeformerId = null) }
+				.withDrawable(RIG_SEGMENT_ROOT) { root ->
+					val mesh = assertNotNull(root.mesh)
+
+					root.copy(
+						parentDeformerId = null,
+						mesh = DrawableMesh(mesh.positions, rigValues(rigShifted(300f), RIG_ROOT_VERTICES), mesh.uvs, mesh.indices),
+						geometryGrid = assertNotNull(base.drawable(RIG_ORIGINAL).geometryGrid).pickedAt(inOriginal),
+					)
+				}
+		val lift = liftSkinningChains(unparented, listOf(stripChain(unparented)))
+
+		assertEquals(listOf(RIG_BONE_TIP), assertNotNull(lift.puppet.drawable(RIG_ORIGINAL).skin).influences.map { influence -> influence.deformerId })
+		assertNull(lift.puppet.drawable(RIG_ORIGINAL).parentDeformerId)
+
+		val own = unparented.glues.single()
+		val turned = unparented.copy(glues = listOf(Glue(RIG_SEGMENT_TIP, RIG_SEGMENT_ROOT, own.pairs.map { pair -> GluePair(pair.indexB, pair.indexA, pair.weightB, pair.weightA) })))
+		val turnedChain = stripChain(turned).let { chain -> SegmentChain(chain.segmentIds, turned.glues, chain.original) }
+
+		assertEquals(listOf<ChainViolation>(ChainViolation.GlueWrongWayRound(0)), liftSkinningChains(turned, listOf(turnedChain)).refused.single().violations, "an export writes this glue from the parent's segment")
+	}
+
+	/** With no original the drawable hangs from no deformer, and a segment under none that rests where it is drawn is what no deformer takes. */
+	@Test
+	fun aChainWithNoOriginalKeepsWeightOnNoParent() {
+		val base = stripPuppet()
+		val puppet =
+			base.withDrawable(RIG_SEGMENT_ROOT) { root ->
+				val mesh = assertNotNull(root.mesh)
+
+				root.copy(parentDeformerId = null, mesh = DrawableMesh(mesh.positions, mesh.positions.copyOf(), mesh.uvs, mesh.indices), geometryGrid = null)
+			}
+		val lift = liftSkinningChains(puppet, listOf(stripChain(puppet, withOriginal = false)))
+		val lifted = lift.puppet.drawable(RIG_SEGMENT_TIP)
+		val skin = assertNotNull(lifted.skin)
+
+		assertEquals(emptyList(), lift.refused.map { refused -> refused.violations.map { violation -> violation.description } })
+		assertEquals(RIG_SEGMENT_TIP, lift.lifted.single().drawableId, "the drawable is the first segment a deformer holds")
+		assertEquals(listOf(RIG_BONE_TIP), skin.influences.map { influence -> influence.deformerId })
+		assertNull(lifted.parentDeformerId)
+		// The bone's segment numbers the mesh first, v3, v2, v4, v5 as it holds them, and what no deformer takes follows: v0, v1.
+		assertContentEquals(floatArrayOf(0.5f, 0.75f, 0f, 0f, 1f, 1f), assertNotNull(skin.parentWeights(6)))
+		assertEquals(listOf(RIG_SEGMENT_ROOT, RIG_SEGMENT_TIP), lift.lifted.single().segmentIds)
+
+		// Under a deformer it is that deformer's hold on the mesh, wherever it rests.
+		val held = puppet.withDrawable(RIG_SEGMENT_ROOT) { root -> root.copy(parentDeformerId = RIG_BONE_ROOT) }
+
+		assertEquals(listOf(RIG_BONE_ROOT, RIG_BONE_TIP), assertNotNull(liftSkinningChains(held, listOf(stripChain(held, withOriginal = false))).puppet.drawable(RIG_SEGMENT_ROOT).skin).influences.map { influence -> influence.deformerId })
+
+		// Keyed, or resting anywhere else, it would need a deformer to say where.
+		val keyed = puppet.withDrawable(RIG_SEGMENT_ROOT) { root -> root.copy(geometryGrid = rigGrid(4, 1f)) }
+
+		assertEquals(listOf<ChainViolation>(ChainViolation.SegmentWithoutDeformer(RIG_SEGMENT_ROOT)), liftSkinningChains(keyed, listOf(stripChain(keyed, withOriginal = false))).refused.single().violations)
+	}
+
+	/** A segment that no glue of the chain joins to the others refuses it: its vertices would be weighted to nothing shared. */
+	@Test
+	fun aSegmentNoGlueReachesRefusesTheChain() {
+		val base = stripPuppet()
+		val end = DrawableId("Strip2")
+		val puppet =
+			base
+				.copy(drawables = base.drawables + rigMesh(end, "Strip[2]", RIG_BONE_END, intArrayOf(4, 5), 400f, IntArray(0), null))
+				.withPart(RIG_SKINNING_PART) { part -> part.copy(children = part.children + OrgChild.Drawable(end)) }
+		val lift = liftSkinningChains(puppet, listOf(SegmentChain(listOf(RIG_SEGMENT_ROOT, RIG_SEGMENT_TIP, end), puppet.glues)))
+
+		assertSame(puppet, lift.puppet)
+		assertEquals(listOf<ChainViolation>(ChainViolation.SegmentNotGlued(end)), lift.refused.single().violations)
+	}
+
+	/** The segments are listed root first whatever order the chain was handed over in or stands in its part, and between two that neither is, the glue's mesh A first. */
+	@Test
+	fun theSegmentsAreListedRootFirst() {
+		val puppet = stripPuppet()
+		val chain = stripChain(puppet)
+		val reversed = SegmentChain(chain.segmentIds.reversed(), chain.glues, assertNotNull(chain.original).let { original -> ChainOriginal(original.drawableId, original.vertexInOriginal.reversed()) })
+		val record = liftSkinningChains(puppet, listOf(reversed)).lifted.single()
+
+		assertEquals(listOf(RIG_SEGMENT_ROOT, RIG_SEGMENT_TIP), record.segmentIds)
+		assertContentEquals(originalVerticesOf(RIG_ROOT_VERTICES), record.segmentVertices[0])
+
+		val restacked = puppet.withPart(RIG_SKINNING_PART) { part -> part.copy(children = part.children.reversed()) }
+
+		assertEquals(listOf(RIG_SEGMENT_ROOT, RIG_SEGMENT_TIP), liftSkinningChains(restacked, listOf(stripChain(restacked))).lifted.single().segmentIds, "the part's order is the order they draw in, and says nothing of the bones")
+
+		// Side by side under one bone, neither is nearer the root, and the glue's mesh A is listed first.
+		val siblings = restacked.copy(deformers = puppet.deformers.map { deformer -> if (deformer.id == RIG_BONE_TIP) rigBone(RIG_BONE_TIP, RIG_HEAD) else deformer })
+		val own = siblings.glues.single()
+		val turned = siblings.copy(glues = listOf(Glue(RIG_SEGMENT_TIP, RIG_SEGMENT_ROOT, own.pairs.map { pair -> GluePair(pair.indexB, pair.indexA, pair.weightB, pair.weightA) })))
+		val turnedChain = stripChain(turned).let { chain -> SegmentChain(chain.segmentIds, turned.glues, chain.original) }
+
+		assertEquals(listOf(RIG_SEGMENT_ROOT, RIG_SEGMENT_TIP), liftSkinningChains(siblings, listOf(stripChain(siblings))).lifted.single().segmentIds)
+		assertEquals(listOf(RIG_SEGMENT_TIP, RIG_SEGMENT_ROOT), liftSkinningChains(turned, listOf(turnedChain)).lifted.single().segmentIds)
+		assertEquals(listOf(RIG_BONE_TIP, RIG_BONE_ROOT), assertNotNull(liftSkinningChains(turned, listOf(turnedChain)).puppet.drawable(RIG_ORIGINAL).skin).influences.map { influence -> influence.deformerId })
 	}
 
 	/** A chain its detector found something against is not lifted, and the puppet comes back as it was given. */
@@ -423,7 +668,7 @@ class SkinLiftTest {
 	fun aChainItsDetectorRefusedIsLeftAsItIs() {
 		val puppet = stripPuppet()
 		val chain = stripChain(puppet)
-		val found = ChainViolation.NotRootToTip(0)
+		val found = ChainViolation.GlueWrongWayRound(0)
 		val lift = liftSkinningChains(puppet, listOf(SegmentChain(chain.segmentIds, chain.glues, chain.original, listOf(found))))
 
 		assertSame(puppet, lift.puppet)
@@ -436,7 +681,7 @@ class SkinLiftTest {
 	@Test
 	fun eachReasonAChainCannotMergeIsNamed() {
 		val base = stripPuppet()
-		val strayGlue = Glue(RIG_SEGMENT_TIP, RIG_OTHER, listOf(GluePair(0, 0, 0.5f, 0.5f)))
+		val strayGlue = Glue(RIG_SEGMENT_TIP, RIG_SEGMENT_ROOT, listOf(GluePair(0, 3, 0.5f, 0.5f)))
 		val cases: List<Triple<String, PuppetModel, ChainViolation>> =
 			listOf(
 				Triple("a segment with no mesh", base.withDrawable(RIG_SEGMENT_TIP) { tip -> tip.copy(mesh = null) }, ChainViolation.SegmentWithoutMesh(RIG_SEGMENT_TIP)),
@@ -460,11 +705,21 @@ class SkinLiftTest {
 						.withPart(RIG_PART) { part -> part.copy(children = part.children + OrgChild.Drawable(RIG_SEGMENT_TIP)) },
 					ChainViolation.SegmentsApart(RIG_SEGMENT_TIP),
 				),
-				Triple("a glue outside the chain on a segment", base.copy(glues = base.glues + strayGlue), ChainViolation.OtherGlueOnSegment(RIG_SEGMENT_TIP)),
+				Triple("a second glue between the segments, the other way round", base.copy(glues = base.glues + strayGlue), ChainViolation.OtherGlueOnSegment(RIG_SEGMENT_TIP)),
 				Triple(
-					"a glue outside the chain onto a segment",
-					base.copy(glues = base.glues + Glue(RIG_OTHER, RIG_SEGMENT_ROOT, listOf(GluePair(0, 0, 0.5f, 0.5f)))),
+					"a glue outside the chain on a vertex its segment lacks",
+					base.copy(glues = base.glues + Glue(RIG_OTHER, RIG_SEGMENT_ROOT, listOf(GluePair(0, 9, 0.5f, 0.5f)))),
 					ChainViolation.OtherGlueOnSegment(RIG_SEGMENT_ROOT),
+				),
+				Triple(
+					"a glue outside the chain from a vertex its segment lacks",
+					base.copy(glues = base.glues + Glue(RIG_SEGMENT_TIP, RIG_OTHER, listOf(GluePair(9, 0, 0.5f, 0.5f)))),
+					ChainViolation.OtherGlueOnSegment(RIG_SEGMENT_TIP),
+				),
+				Triple(
+					"a segment with blend shapes",
+					base.withDrawable(RIG_SEGMENT_TIP) { tip -> tip.copy(blendShapes = listOf(BlendShapeBinding(RIG_PARAMETER, floatArrayOf(0f, 1f), 0, listOf(null, MeshForm(FloatArray(8)))))) },
+					ChainViolation.SegmentBlendShapes(RIG_SEGMENT_TIP),
 				),
 				Triple(
 					"UVs for another mesh",
@@ -526,10 +781,10 @@ class SkinLiftTest {
 			return lift.refused.single().violations.single()
 		}
 
-		assertEquals(ChainViolation.GlueNotBetweenNeighbors(0), violationWith(listOf(Glue(RIG_SEGMENT_TIP, RIG_SEGMENT_ROOT, own.pairs))), "a glue running tip to root")
+		assertEquals(ChainViolation.GlueWrongWayRound(0), violationWith(listOf(Glue(RIG_SEGMENT_TIP, RIG_SEGMENT_ROOT, own.pairs))), "a glue running tip to root")
 		assertEquals(ChainViolation.GlueNotBetweenNeighbors(0), violationWith(listOf(Glue(RIG_SEGMENT_ROOT, RIG_SEGMENT_TIP, own.pairs)), held = emptyList()), "a glue the puppet does not hold")
 		assertEquals(ChainViolation.GlueNotBetweenNeighbors(0), violationWith(emptyList()), "no glue for two segments")
-		assertEquals(ChainViolation.GlueNotBetweenNeighbors(2), violationWith(listOf(own, own)), "two glues for two segments")
+		assertEquals(ChainViolation.GlueNotBetweenNeighbors(1), violationWith(listOf(own, own)), "two glues for two segments")
 		assertEquals(
 			ChainViolation.PairsDoNotMerge(0, "the two copies of a vertex have different UVs"),
 			violationWith(listOf(Glue(RIG_SEGMENT_ROOT, RIG_SEGMENT_TIP, listOf(GluePair(2, 0, 0.5f, 0.5f))))),
@@ -549,9 +804,9 @@ class SkinLiftTest {
 		)
 	}
 
-	/** A vertex welded to the segment before and the one after would sit in three segments, which refuses the chain. */
+	/** A vertex welded to two other segments would sit in three, which refuses the chain. */
 	@Test
-	fun aVertexWeldedToBothNeighborsRefusesTheChain() {
+	fun aVertexWeldedToTwoOtherSegmentsRefusesTheChain() {
 		val base = stripPuppet()
 		val end = DrawableId("Strip2")
 		val endSegment = rigMesh(end, "Strip[2]", RIG_BONE_END, intArrayOf(2, 4, 5), 400f, IntArray(0), null)
@@ -564,7 +819,7 @@ class SkinLiftTest {
 		val lift = liftSkinningChains(puppet, listOf(SegmentChain(listOf(RIG_SEGMENT_ROOT, RIG_SEGMENT_TIP, end), puppet.glues)))
 
 		assertSame(puppet, lift.puppet)
-		assertEquals(listOf<ChainViolation>(ChainViolation.PairsDoNotMerge(1, "a vertex is welded to both of its segment's neighbors")), lift.refused.single().violations)
+		assertEquals(listOf<ChainViolation>(ChainViolation.PairsDoNotMerge(1, "a vertex is welded to two other segments")), lift.refused.single().violations)
 	}
 
 	/** A segment that draws a triangle the weights give to its neighbor refuses the chain, since the split could not be written back from the weights. */
@@ -609,6 +864,37 @@ class SkinLiftTest {
 		assertEquals(setOf<PartId?>(RIG_SKINNING_PART, null, RIG_PART), lift.lifted.single().childLists, "the segments' part, the root's list for the original, and the list the part stood in")
 		assertEquals(listOf<OrgChild>(OrgChild.Part(RIG_PART)), lift.puppet.rootChildren, "the original's slot at the root goes")
 		assertEquals(listOf(OrgChild.Drawable(RIG_ORIGINAL), OrgChild.Drawable(RIG_OTHER)), lift.puppet.part(RIG_PART).children)
+	}
+
+	/** A refused chain's log account names its meshes as the rigger sees them, by id where the puppet has none, and every reason. */
+	@Test
+	fun aRefusedChainIsDescribedByItsMeshesAndItsReasons() {
+		val gone = DrawableId("Gone")
+		val refused = RefusedChain(listOf(RIG_SEGMENT_ROOT, RIG_SEGMENT_TIP, gone), listOf(ChainViolation.SegmentBlendShapes(RIG_SEGMENT_ROOT), ChainViolation.GlueWrongWayRound(0)))
+
+		assertEquals(
+			"the glued meshes Strip[0], Strip[1], Gone were not merged into one mesh with bone weights: Strip0 has mesh blend shapes; glue 0 has its two meshes the wrong way round",
+			describeRefusedChain(refused, stripPuppet()),
+		)
+	}
+
+	/** A chain can break one rule per vertex, so its account spells out the first four reasons and counts the rest. */
+	@Test
+	fun aRefusedChainsAccountSpellsOutItsFirstFourReasons() {
+		val reasons = (0 until 6).map { uid -> ChainViolation.CopyInTwoPairs(uid) }
+		val spelledOut = "UID 0 is in more than one pair; UID 1 is in more than one pair; UID 2 is in more than one pair; UID 3 is in more than one pair"
+
+		/**
+		 * The account of a chain with the first reasons of [reasons], from its colon on.
+		 *
+		 * @param Int reasonCount How many reasons the chain has.
+		 * @return String The reasons as the account lists them.
+		 */
+		fun reasonsOf(reasonCount: Int): String = describeRefusedChain(RefusedChain(listOf(RIG_SEGMENT_ROOT), reasons.take(reasonCount)), stripPuppet()).substringAfter("bone weights: ")
+
+		assertEquals(spelledOut, reasonsOf(4), "four reasons are all spelled out")
+		assertEquals("$spelledOut; and 1 more", reasonsOf(5))
+		assertEquals("$spelledOut; and 2 more", reasonsOf(6))
 	}
 
 	/**

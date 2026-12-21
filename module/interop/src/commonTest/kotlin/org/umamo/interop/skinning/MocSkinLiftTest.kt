@@ -47,9 +47,58 @@ class MocSkinLiftTest {
 	 */
 	private fun PuppetModel.withPairs(pairs: List<GluePair>): PuppetModel = copy(glues = listOf(Glue(RIG_SEGMENT_ROOT, RIG_SEGMENT_TIP, pairs)))
 
-	/** A baked chain lifts as its root segment, under no deformer, with the file's part left in place. */
+	/**
+	 * The rig as a bake that dropped the hidden original, which is what a bake usually holds.
+	 *
+	 * @return PuppetModel The rig with a stored render tree and no original.
+	 */
+	private fun bakedWithoutOriginal(): PuppetModel {
+		val base = stripPuppet()
+
+		return base
+			.copy(
+				drawables = base.drawables.filterNot { drawable -> drawable.id == RIG_ORIGINAL },
+				renderRoot = RenderGroup(null, 500, listOf(RenderDrawable(RIG_OTHER), RenderDrawable(RIG_SEGMENT_TIP), RenderDrawable(RIG_SEGMENT_ROOT))),
+			).withPart(RIG_PART) { part -> part.copy(children = part.children - OrgChild.Drawable(RIG_ORIGINAL)) }
+	}
+
+	/** A baked chain takes the id its part names and stands in the part's place, as it does lifted from its project. */
 	@Test
-	fun aBakedChainLiftsAsItsRootSegmentAndKeepsItsPart() {
+	fun aBakedChainTakesItsPartsNameAndPlace() {
+		val base = bakedWithoutOriginal()
+		val puppet = base.copy(deformers = base.deformers.map { deformer -> if (deformer.id == RIG_BONE_TIP) rigBone(RIG_BONE_TIP, RIG_BONE_ROOT, RIG_SKINNING_PART) else deformer })
+		val lift = liftMocSkinning(puppet)
+		val record = lift.lifted.single()
+		val lifted = lift.puppet.drawable(RIG_ORIGINAL)
+
+		assertEquals(emptyList(), lift.refused)
+		assertEquals(RIG_ORIGINAL, record.drawableId, "Strip_Skinning names Strip")
+		assertNull(record.originalId)
+		assertNull(lifted.parentDeformerId)
+		assertEquals(listOf(RIG_BONE_ROOT, RIG_BONE_TIP), assertNotNull(lifted.skin).influences.map { influence -> influence.deformerId })
+		assertEquals(RIG_SKINNING_PART, record.removedPartId)
+		assertEquals(listOf(RIG_PART), lift.puppet.parts.map { part -> part.id })
+		assertEquals(listOf(OrgChild.Drawable(RIG_ORIGINAL), OrgChild.Drawable(RIG_OTHER)), lift.puppet.part(RIG_PART).children, "the drawable stands where its part stood")
+		assertEquals(listOf(RIG_BONE_TIP), record.refiledDeformerIds)
+		assertEquals(RIG_PART, lift.puppet.deformers.first { deformer -> deformer.id == RIG_BONE_TIP }.partId, "a deformer filed under the part goes to the part that held it")
+		assertEquals(listOf(RenderDrawable(RIG_OTHER), RenderDrawable(RIG_ORIGINAL)), lift.puppet.renderRoot.children, "the stored order keeps the drawable where its segments drew")
+		assertEquals(listOf(RIG_ORIGINAL), lift.puppet.drawable(RIG_OTHER).maskedBy)
+	}
+
+	/** A part that does more than hold the segments stays, and the drawable still takes the id it names. */
+	@Test
+	fun aPartThatDoesMoreThanHoldTheSegmentsStays() {
+		val puppet = bakedWithoutOriginal().withPart(RIG_SKINNING_PART) { part -> part.copy(isVisible = false) }
+		val lift = liftMocSkinning(puppet)
+
+		assertEquals(RIG_ORIGINAL, lift.lifted.single().drawableId)
+		assertNull(lift.lifted.single().removedPartId)
+		assertEquals(listOf(OrgChild.Drawable(RIG_ORIGINAL)), lift.puppet.part(RIG_SKINNING_PART).children)
+	}
+
+	/** A bake that still holds the hidden original lifts as its root segment, under no deformer, with the file's part left in place. */
+	@Test
+	fun aBakedChainBesideItsOriginalLiftsAsItsRootSegmentAndKeepsItsPart() {
 		val puppet = bakedPuppet()
 		val lift = liftMocSkinning(puppet)
 		val lifted = lift.puppet.drawable(RIG_SEGMENT_ROOT)
@@ -101,7 +150,6 @@ class MocSkinLiftTest {
 		val cases =
 			mapOf(
 				"weights that do not sum to 1" to base.withPairs(listOf(GluePair(2, 1, 0.25f, 0.5f), GluePair(3, 0, 0.5f, 0.5f))),
-				"a weight off the 1/24 grid" to base.withPairs(listOf(GluePair(2, 1, 0.3f, 0.7f), GluePair(3, 0, 0.5f, 0.5f))),
 				"copies with different UVs" to
 					base.withDrawable(RIG_SEGMENT_TIP) { tip ->
 						val mesh = assertNotNull(tip.mesh)
@@ -124,9 +172,49 @@ class MocSkinLiftTest {
 		}
 	}
 
-	/** Signature glues that fork are no chain: a segment welded to two others is left as it is. */
+	/** A pair's weights need only sum to 1: a bake of a skin an export wrote holds whatever weights the skin did. */
 	@Test
-	fun aForkOfSignatureGluesIsNoChain() {
+	fun weightsOffTheEditorsGridAreTaken() {
+		val puppet = bakedPuppet().withPairs(listOf(GluePair(2, 1, 0.3f, 0.7f), GluePair(3, 0, 0.5f, 0.5f)))
+		val skin = assertNotNull(liftMocSkinning(puppet).puppet.drawable(RIG_SEGMENT_ROOT).skin)
+
+		assertContentEquals(floatArrayOf(1f, 1f, 0.7f, 0.5f), skin.influences[0].weights)
+		assertContentEquals(floatArrayOf(0.3f, 0.5f, 1f, 1f), skin.influences[1].weights)
+	}
+
+	/** A segment welded to two others is one chain with them: the bones need not run in one line. */
+	@Test
+	fun aSegmentWeldedToTwoOthersIsOneChain() {
+		val base = bakedPuppet()
+		val branch = DrawableId("Strip2")
+		// The branch holds v0 and v1, the root's first two vertices, under the bone below the tip's.
+		val branchSegment = rigMesh(branch, "Strip[2]", RIG_BONE_END, intArrayOf(0, 1), 400f, IntArray(0), null)
+		val toBranch = Glue(RIG_SEGMENT_ROOT, branch, listOf(GluePair(0, 0, 0.25f, 0.75f), GluePair(1, 1, 0.5f, 0.5f)))
+		val puppet =
+			base
+				.copy(
+					drawables = base.drawables + branchSegment,
+					glues = base.glues + toBranch,
+					renderRoot = RenderGroup(null, 500, listOf(RenderDrawable(RIG_OTHER), RenderDrawable(branch), RenderDrawable(RIG_SEGMENT_TIP), RenderDrawable(RIG_SEGMENT_ROOT), RenderDrawable(RIG_ORIGINAL))),
+				).withPart(RIG_SKINNING_PART) { part -> part.copy(children = part.children + OrgChild.Drawable(branch)) }
+				.withDrawable(RIG_OTHER) { other -> other.copy(maskedBy = other.maskedBy + branch) }
+		val lift = liftMocSkinning(puppet)
+
+		assertEquals(emptyList(), lift.refused.map { refused -> refused.violations.map { violation -> violation.description } })
+
+		val skin = assertNotNull(lift.puppet.drawable(RIG_SEGMENT_ROOT).skin)
+
+		assertEquals(listOf(RIG_SEGMENT_ROOT, RIG_SEGMENT_TIP, branch), lift.lifted.single().segmentIds)
+		assertEquals(listOf(RIG_BONE_ROOT, RIG_BONE_TIP, RIG_BONE_END), skin.influences.map { influence -> influence.deformerId })
+		assertContentEquals(floatArrayOf(0.75f, 0.5f, 0.75f, 0.5f), skin.influences[0].weights, "the root gives part of every vertex to one branch or the other")
+		assertContentEquals(intArrayOf(0, 1), skin.influences[2].vertices)
+		assertContentEquals(floatArrayOf(0.25f, 0.5f), skin.influences[2].weights)
+		assertEquals(emptyList(), lift.puppet.glues)
+	}
+
+	/** Signature glue that joins meshes one drawable cannot be made of is reported with its reason, and left alone. */
+	@Test
+	fun gluedMeshesThatCannotMergeAreRefused() {
 		val base = bakedPuppet()
 		val twin = DrawableId("Strip1b")
 		val puppet =
@@ -134,30 +222,14 @@ class MocSkinLiftTest {
 				.copy(
 					drawables = base.drawables + base.drawable(RIG_SEGMENT_TIP).copy(id = twin),
 					glues = base.glues + Glue(RIG_SEGMENT_ROOT, twin, base.glues.single().pairs),
+					renderRoot = RenderGroup(null, 500, listOf(RenderDrawable(RIG_OTHER), RenderDrawable(twin), RenderDrawable(RIG_SEGMENT_TIP), RenderDrawable(RIG_SEGMENT_ROOT), RenderDrawable(RIG_ORIGINAL))),
 				).withPart(RIG_SKINNING_PART) { part -> part.copy(children = part.children + OrgChild.Drawable(twin)) }
+				.withDrawable(RIG_OTHER) { other -> other.copy(maskedBy = other.maskedBy + twin) }
 		val lift = liftMocSkinning(puppet)
 
 		assertSame(puppet, lift.puppet)
 		assertEquals(emptyList(), lift.lifted)
-		assertEquals(emptyList(), lift.refused)
-	}
-
-	/** Two signature glues into one segment are no chain either: a segment hangs from one segment nearer the root. */
-	@Test
-	fun twoSignatureGluesIntoOneSegmentAreNoChain() {
-		val base = bakedPuppet()
-		val twin = DrawableId("Strip0b")
-		val puppet =
-			base
-				.copy(
-					drawables = base.drawables + base.drawable(RIG_SEGMENT_ROOT).copy(id = twin),
-					glues = base.glues + Glue(twin, RIG_SEGMENT_TIP, base.glues.single().pairs),
-				).withPart(RIG_SKINNING_PART) { part -> part.copy(children = listOf(OrgChild.Drawable(twin)) + part.children) }
-		val lift = liftMocSkinning(puppet)
-
-		assertSame(puppet, lift.puppet)
-		assertEquals(emptyList(), lift.lifted)
-		assertEquals(emptyList(), lift.refused)
+		assertEquals(listOf<ChainViolation>(ChainViolation.SegmentsShareDeformer(twin, RIG_BONE_TIP)), lift.refused.single().violations)
 	}
 
 	/** A chain the signature finds and the other checks fault is reported and left alone. */
@@ -213,7 +285,7 @@ class MocSkinLiftTest {
 
 		assertEquals(RIG_SKINNING_PART, derived.lifted.single().removedPartId)
 		assertTrue(derived.puppet.parts.none { part -> part.id == RIG_SKINNING_PART })
-		assertNull(stored.lifted.single().removedPartId)
+		assertNull(stored.lifted.single().removedPartId, "a stored part stays while the drawable is not named after it")
 		assertTrue(stored.puppet.parts.any { part -> part.id == RIG_SKINNING_PART })
 		assertEquals(listOf(RenderDrawable(RIG_OTHER), RenderDrawable(RIG_SEGMENT_ROOT), RenderDrawable(RIG_ORIGINAL)), stored.puppet.renderRoot.children)
 

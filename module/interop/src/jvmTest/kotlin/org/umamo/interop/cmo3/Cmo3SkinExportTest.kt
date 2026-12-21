@@ -13,6 +13,14 @@ import org.umamo.interop.cmo3.export.Cmo3Conversion
 import org.umamo.interop.cmo3.export.Cmo3Export
 import org.umamo.interop.cmo3.export.Cmo3PageImage
 import org.umamo.interop.cmo3.import.Cmo3Import
+import org.umamo.interop.diffPuppetModels
+import org.umamo.interop.skinning.SegmentChain
+import org.umamo.interop.skinning.StoredChains
+import org.umamo.interop.skinning.asAFileHolds
+import org.umamo.interop.skinning.chainArtFault
+import org.umamo.interop.skinning.liftSkinningChains
+import org.umamo.interop.skinning.lowerSkins
+import org.umamo.interop.skinning.surveySkinning
 import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
@@ -37,9 +45,12 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * A drawable's bone weights through the CMO3 export: CMO3 has no weights, so the export writes the drawable as its
- * plain mesh and says so in one notice naming it, whether the skin was added on a retained graph or the drawable was
- * created by a fresh conversion.  Both exports are kept under build/skin for the shape gate.
+ * A drawable's bone weights through the CMO3 export, for a skin no file holds: the export writes it as the Skinning
+ * command would have (docs/format/CMO3.md §3 Skinning Chains), the drawable hidden beside a part of segment meshes
+ * welded by glue, whether the skin was added on a retained graph or the drawable was created by a fresh conversion.
+ * Read again with its chains merged, the file gives the skin back.  A skin merged from another file's chain, as a
+ * bake's is, goes onto a fresh graph as that chain.  Every mesh of a chain names the one piece of art.  The exports
+ * are kept under build/skin for the shape gate and the official editor.
  */
 class Cmo3SkinExportTest {
 	private val exportDirectory = File("build/skin")
@@ -51,9 +62,6 @@ class Cmo3SkinExportTest {
 
 	/** Two of the quad's corners weighted to the bone. */
 	private val skin = SkinBinding(listOf(SkinInfluence(boneId, intArrayOf(2, 3), floatArrayOf(1f, 0.5f), floatArrayOf(3f, 3f, -3f, 3f))))
-
-	/** The one notice a CMO3 export of the skinned drawable raises. */
-	private val skinNotice: ExportNotice = ExportNotice.UnsupportedChange(ExportEntityCategory.Drawable, null, ExportNoticeReason.SkinNotExported(listOf("Tail")))
 
 	private fun puppet(drawableSkin: SkinBinding?): PuppetModel =
 		PuppetModel(
@@ -93,31 +101,80 @@ class Cmo3SkinExportTest {
 			runtimeTarget = RuntimeTarget.Cubism53,
 		)
 
-	private fun converted(model: PuppetModel): Cmo3Conversion.Result {
+	private fun converted(model: PuppetModel, pagedIds: List<DrawableId> = listOf(drawableId), storedChains: StoredChains? = null): Cmo3Conversion.Result {
 		val page = PngCodec.write(RasterImage(8, 8, ByteArray(8 * 8 * 4) { index -> if (index % 4 == 3) 0xFF.toByte() else 0x40 }))
 
 		return Cmo3Conversion.freshCmo3(
 			puppet = model,
 			pages = listOf(Cmo3PageImage(page, 8, 8)),
-			pageIndexByDrawableId = mapOf(drawableId.raw to 0),
+			pageIndexByDrawableId = pagedIds.associate { id -> id.raw to 0 },
 			modelName = "skin",
 			nowMillis = 0L,
 			obfuscateKey = 0,
+			storedChains = storedChains,
 		)
 	}
 
 	private fun mainXmlLines(cmo3Bytes: ByteArray): List<String> = CaffCodec.read(cmo3Bytes).firstByTag(CaffArchive.TAG_MAIN_XML)!!.content.decodeToString().lines()
 
-	private fun importOf(cmo3Bytes: ByteArray): PuppetModel = Cmo3Import.fromModelSource(assertIs<CModelSource>(Cmo3.read(cmo3Bytes).root))
+	private fun rootOf(cmo3Bytes: ByteArray): CModelSource = assertIs<CModelSource>(Cmo3.read(cmo3Bytes).root)
 
 	private fun keep(cmo3Bytes: ByteArray, name: String) {
 		exportDirectory.mkdirs()
 		File(exportDirectory, "${name}ExportTest.cmo3").writeBytes(cmo3Bytes)
 	}
 
-	/** A skin added on a retained graph raises the one notice and writes main.xml exactly as it was read. */
+	/**
+	 * Holds a written file to the chain the skin is written as, and to giving the skin back.
+	 *
+	 * @param ByteArray written The exported file.
+	 */
+	private fun assertWrittenAsAChain(written: ByteArray) {
+		val asStored = Cmo3Import.fromModelSource(rootOf(written))
+		val part = asStored.parts.single { part -> part.id.raw == "ArtMesh1_Skinning" }
+		val segments = part.children.map { child -> asStored.drawables.single { drawable -> drawable.id == (child as OrgChild.Drawable).id } }
+		val glue = asStored.glues.single()
+
+		// The corners the bone leaves weight on are the parent's, whose segment comes first and draws both triangles.
+		assertEquals(listOf<DeformerId?>(null, boneId), segments.map { segment -> segment.parentDeformerId })
+		assertEquals(listOf("Tail[0]", "Tail[1]"), segments.map { segment -> segment.name })
+		assertEquals(listOf(6, 0), segments.map { segment -> assertNotNull(segment.mesh).indices.size })
+		assertEquals("Tail(Skinning)", part.name)
+		assertEquals(false, asStored.drawables.single { drawable -> drawable.id == drawableId }.isVisible, "the drawable is the hidden mesh its segments were cut from")
+		assertEquals(segments.map { segment -> segment.id }, listOf(glue.meshA, glue.meshB))
+		assertEquals("Glue_0_1_", glue.id)
+		assertTrue(glue.pairs.all { pair -> pair.weightA + pair.weightB == 1f })
+
+		// A chain is one piece of art: the hidden mesh and each segment name the one model image.
+		assertNull(chainArtFault(rootOf(written), listOf(listOf(drawableId) + segments.map { segment -> segment.id })))
+
+		// The chain is found again by the vertex ids its meshes share: every mesh carries the skinned mesh's numbers.
+		val chain = surveySkinning(rootOf(written)).chains.single()
+		val original = assertNotNull(chain.original)
+
+		assertTrue(chain.originalNamedByPart && chain.originalMatchedByUid)
+		assertContentEquals(intArrayOf(0, 1, 2, 3), original.uids)
+		assertEquals(listOf(4, 4, 4), (chain.segments + original).map { mesh -> mesh.nextPointUid }, "one counter over the chain")
+		assertContentEquals(intArrayOf(2, 3), chain.segments[1].uids.sortedArray(), "the bone's segment holds the two corners it is weighted to")
+		assertTrue(chain.glues.single().uidsA.contentEquals(chain.glues.single().uidsB))
+
+		val merged = Cmo3Import.importModelSource(rootOf(written), liftSkinning = true)
+		val lifted = merged.puppet.drawables.single { drawable -> drawable.id == drawableId }
+		val influence = assertNotNull(lifted.skin).influences.single()
+
+		assertEquals(emptyList(), merged.refusedChains.map { chain -> chain.violations.map { violation -> violation.description } })
+		assertEquals(listOf(drawableId), merged.puppet.drawables.map { drawable -> drawable.id }, "merged again, the file holds the one drawable")
+		assertEquals(boneId, influence.deformerId)
+		assertContentEquals(skin.influences.single().vertices, influence.vertices)
+		assertContentEquals(skin.influences.single().weights, influence.weights)
+		assertContentEquals(skin.influences.single().restPositions, influence.restPositions)
+		assertContentEquals(base, assertNotNull(lifted.mesh).positions)
+		assertTrue(lifted.isVisible)
+	}
+
+	/** A skin added on a retained graph is written as a chain beside the drawable's own source, with nothing to report. */
 	@Test
-	fun aSkinAddedOnARetainedGraphRaisesOneNoticeAndLeavesTheGraph() {
+	fun aSkinAddedOnARetainedGraphIsWrittenAsAChain() {
 		val sourceBytes = Cmo3.write(converted(puppet(null)).model)
 		val cmo3 = Cmo3.read(sourceBytes)
 		val imported = Cmo3Import.fromModelSource(assertIs<CModelSource>(cmo3.root))
@@ -127,29 +184,98 @@ class Cmo3SkinExportTest {
 		val written = Cmo3.write(cmo3)
 		keep(written, "SkinOnRetainedGraph")
 
-		assertEquals(listOf(skinNotice), report.notices)
-		assertEquals(mainXmlLines(sourceBytes), mainXmlLines(written), "a skin writes nothing into the graph")
+		assertEquals(emptyList(), report.notices)
+		assertWrittenAsAChain(written)
+		assertTrue(diffPuppetModels(Cmo3Import.importModelSource(rootOf(written), liftSkinning = true).puppet, edited).isEmpty, "merged again, the file is the session")
 	}
 
-	/** A fresh conversion writes the skinned drawable as its unskinned twin's mesh and raises the same one notice. */
+	/** A fresh conversion writes a skinned drawable as a chain too, and reports nothing its unskinned twin does not. */
 	@Test
-	fun aFreshConversionOfASkinnedDrawableWritesItsPlainMeshAndRaisesTheNotice() {
+	fun aFreshConversionOfASkinnedDrawableWritesAChain() {
 		val plain = converted(puppet(null))
 		val skinned = converted(puppet(skin))
 		val skinnedBytes = Cmo3.write(skinned.model)
 		keep(skinnedBytes, "SkinFreshConversion")
-		val reopenedPlain = importOf(Cmo3.write(plain.model)).drawables.single { drawable -> drawable.id == drawableId }
-		val reopened = importOf(skinnedBytes).drawables.single { drawable -> drawable.id == drawableId }
-		val reopenedMesh = assertNotNull(reopened.mesh)
-		val plainMesh = assertNotNull(reopenedPlain.mesh)
 
-		assertTrue(skinNotice !in plain.report.notices, "an unskinned drawable raises none")
-		assertEquals(plain.report.notices + skinNotice, skinned.report.notices, "the skin adds its one notice and no other")
-		// Two conversions mint their own guids, so the twins are compared as they reopen.
-		assertContentEquals(base, reopenedMesh.positions, "the drawable keeps its mesh")
-		assertContentEquals(plainMesh.localPositions, reopenedMesh.localPositions)
-		assertContentEquals(plainMesh.indices, reopenedMesh.indices)
-		assertEquals(reopenedPlain.parentDeformerId, reopened.parentDeformerId, "under the parent its unskinned twin has")
-		assertNull(reopened.skin, "and reopens with no skin")
+		assertEquals(plain.report.notices, skinned.report.notices, "the skin adds no notice")
+		assertWrittenAsAChain(skinnedBytes)
+	}
+
+	/**
+	 * A skin merged from a bake's chain goes onto a fresh graph as that chain.  The bake holds no mesh the segments
+	 * were cut from, so none is written.  Its segments keep the names the bake gives them.  The drawable is named
+	 * after the segments' part, so the page set knows it only by a segment, and it finds its art through that one.
+	 * And each copy of a shared vertex is written at the one place the merged mesh rests, where a bake has its copies
+	 * a little apart, so the chain is found again.
+	 */
+	@Test
+	fun aSkinMergedFromABakesChainIsWrittenAsThatChain() {
+		val lowered = lowerSkins(puppet(skin))
+		val segmentIds = lowered.chains.single().segmentIds
+		val held = asAFileHolds(lowered)
+		val file =
+			held.copy(
+				drawables =
+					held.drawables.filter { drawable -> drawable.id != drawableId }.map { drawable ->
+						val mesh = assertNotNull(drawable.mesh)
+
+						when (drawable.id) {
+							// The segment under no deformer rests on its canvas mesh, a little off the bone's copies.
+							segmentIds[0] -> drawable.copy(name = "Tail root", mesh = DrawableMesh.withLocalEqualToCanvas(FloatArray(mesh.positions.size) { componentIndex -> mesh.positions[componentIndex] + 0.03f }, mesh.uvs, mesh.indices))
+
+							else -> drawable.copy(name = "Tail tip")
+						}
+					},
+				rootChildren = held.rootChildren.filter { child -> child != OrgChild.Drawable(drawableId) },
+			)
+		val lift = liftSkinningChains(file, listOf(SegmentChain(segmentIds, file.glues)))
+		val lifted = lift.puppet.drawables.single()
+
+		assertEquals(emptyList(), lift.refused.map { chain -> chain.violations.map { violation -> violation.description } })
+		assertEquals(drawableId, lifted.id, "the drawable takes the id its part names")
+		assertTrue(lifted.textureSourceId in segmentIds, "and samples through a segment only the bake holds")
+
+		val result = converted(lift.puppet, pagedIds = segmentIds, storedChains = StoredChains(file, lift.puppet, lift.lifted))
+		val written = Cmo3.write(result.model)
+		keep(written, "SkinFromABake")
+		val asStored = Cmo3Import.fromModelSource(rootOf(written))
+		val merged = Cmo3Import.importModelSource(rootOf(written), liftSkinning = true)
+
+		assertEquals(converted(file, pagedIds = segmentIds).report.notices, result.report.notices, "nothing is reported that the bake's own conversion does not report")
+		assertEquals(segmentIds.toSet(), asStored.drawables.mapTo(HashSet()) { drawable -> drawable.id }, "the file holds the segments and no mesh they were cut from")
+		assertEquals(listOf("Tail root", "Tail tip"), segmentIds.map { id -> asStored.drawables.single { drawable -> drawable.id == id }.name })
+		assertEquals(listOf("ArtMesh1_Skinning"), asStored.parts.map { part -> part.id.raw })
+		assertEquals(emptyList(), merged.refusedChains.map { chain -> chain.violations.map { violation -> violation.description } }, "the copies rest at one place, so the chain is found again")
+		assertTrue(diffPuppetModels(merged.puppet, result.puppet).isEmpty, "merged again, the file is the session: ${diffPuppetModels(merged.puppet, result.puppet)}")
+
+		assertNull(chainArtFault(rootOf(written), listOf(segmentIds)))
+	}
+
+	/**
+	 * The same puppet with no bake at hand, as when it was saved as a document of its own: the skin is written as the
+	 * Skinning command writes one, with the drawable as the hidden mesh, and every mesh still finds the art.
+	 */
+	@Test
+	fun aSkinMergedFromABakeConvertsWithNoBakeAtHand() {
+		val lowered = lowerSkins(puppet(skin))
+		val segmentIds = lowered.chains.single().segmentIds
+		val held = asAFileHolds(lowered)
+		val file = held.copy(drawables = held.drawables.filter { drawable -> drawable.id != drawableId }, rootChildren = held.rootChildren.filter { child -> child != OrgChild.Drawable(drawableId) })
+		val lift = liftSkinningChains(file, listOf(SegmentChain(segmentIds, file.glues)))
+		val keyedBy = assertNotNull(lift.puppet.drawables.single().textureSourceId)
+
+		val result = converted(lift.puppet, pagedIds = segmentIds)
+		val written = Cmo3.write(result.model)
+		val asStored = Cmo3Import.fromModelSource(rootOf(written))
+		val merged = Cmo3Import.importModelSource(rootOf(written), liftSkinning = true)
+		val chain = merged.liftedChains.single()
+
+		assertEquals(converted(file, pagedIds = segmentIds).report.notices, result.report.notices, "nothing is reported that the bake's own conversion does not report")
+		assertEquals(false, asStored.drawables.single { drawable -> drawable.id == drawableId }.isVisible, "the drawable is the hidden mesh")
+		assertEquals(drawableId, chain.originalId)
+		assertTrue(keyedBy !in chain.segmentIds, "no new segment takes the id the art is keyed by: ${chain.segmentIds}")
+		assertEquals(emptyList(), merged.refusedChains.map { refused -> refused.violations.map { violation -> violation.description } })
+
+		assertNull(chainArtFault(rootOf(written), listOf(listOf(drawableId) + chain.segmentIds)))
 	}
 }

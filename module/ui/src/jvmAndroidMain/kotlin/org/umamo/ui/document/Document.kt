@@ -12,6 +12,7 @@ import org.umamo.format.binary.contentHashOf
 import org.umamo.format.cmo3.Cmo3Model
 import org.umamo.interop.art.SourceArtImportOptions
 import org.umamo.interop.skinning.RefusedChain
+import org.umamo.interop.skinning.StoredChains
 import org.umamo.render.PuppetTextures
 import org.umamo.render.SourceArtRasters
 import org.umamo.runtime.model.PuppetModel
@@ -22,9 +23,6 @@ import kotlin.coroutines.cancellation.CancellationException
 
 /** What a document with no file is called wherever a plain string is needed (the log, an export's name). */
 const val UNTITLED_DOCUMENT_NAME = "Untitled"
-
-/** How many of a refused skinning chain's reasons one log line spells out; a broken chain can break one rule per vertex. */
-private const val REFUSED_CHAIN_LOGGED_REASONS = 4
 
 /**
  * An open editor document - a parsed source file the viewport renders.  Lives in jvmAndroidMain (not
@@ -82,11 +80,17 @@ sealed interface PuppetDocument : Document {
 	val liveParams: LiveParams
 
 	/**
-	 * The skinning chains the import was asked to merge and left as segment meshes and glue, each with its
-	 * reasons - already logged, kept so the shell can say once that some were left.  Only an import of a CMO3 or
-	 * a MOC3 has any.
+	 * The skinning chains the import left as segment meshes and glue, each with its reasons - already logged,
+	 * kept so the shell can say once that some were left.  Only an import of a CMO3 or a MOC3 has any.
 	 */
 	val refusedChains: List<RefusedChain> get() = emptyList()
+
+	/**
+	 * The file the puppet's skinning chains were merged from: the puppet as that file stores it, and the record
+	 * of each merged chain.  An export writes each skin back onto it, under the file's own ids.  Held for the
+	 * document's life and never saved, and null for a document whose file held no chain or that has no such file.
+	 */
+	val storedChains: StoredChains? get() = null
 }
 
 /**
@@ -134,15 +138,12 @@ sealed interface DocumentLoad {
  *   the model formats.
  * @param ProgressHandle?        progress      The open's task on the status bar, told when an artwork's atlas
  *   packs; or null.
- * @param Boolean                liftSkinning  Whether a CMO3 or MOC3 import merges each skinning chain into one
- *   drawable with bone weights; ignored by the other formats.
  * @return DocumentLoad The loaded document, or the failure reason (missing, unrecognized, or failed to parse).
  */
 suspend fun loadDocument(
 	file: PlatformFile,
 	importOptions: SourceArtImportOptions = artworkImportOptions(),
 	progress: ProgressHandle? = null,
-	liftSkinning: Boolean = false,
 ): DocumentLoad {
 	val bytes =
 		runCatching { file.readBytes() }.getOrElse { failure ->
@@ -157,13 +158,13 @@ suspend fun loadDocument(
 		}
 
 	if (FormatRegistry.detect(bytes, file.name)?.kind == FileKind.Moc3) {
-		return loadMoc3Document(file, bytes, liftSkinning)
+		return loadMoc3Document(file, bytes)
 	}
 
 	val path = file.absolutePath()
 
 	// Artwork meshes its layers in parallel here, which the byte-level loader below cannot: it is not suspending.
-	return loadDocumentWith(bytes, file.name, path, liftSkinning) { artwork, kind ->
+	return loadDocumentWith(bytes, file.name, path) { artwork, kind ->
 		buildArtDocumentConcurrently(artwork, kind, file.name, path, importOptions, contentHashOf(bytes), fileModifiedAtMillis(path), progress)
 	}
 }
@@ -178,8 +179,6 @@ suspend fun loadDocument(
  * @param String                 path          The stored path or URI string recorded on the document.
  * @param SourceArtImportOptions importOptions What an artwork import seeds and trims with.
  * @param ProgressHandle?        progress      Told when an artwork's atlas packs, or null.
- * @param Boolean                liftSkinning  Whether a CMO3 import merges each skinning chain into one drawable
- *   with bone weights; ignored by the other formats.
  * @return DocumentLoad The loaded document, or the failure reason.
  */
 fun loadDocument(
@@ -188,9 +187,8 @@ fun loadDocument(
 	path: String,
 	importOptions: SourceArtImportOptions = artworkImportOptions(),
 	progress: ProgressHandle? = null,
-	liftSkinning: Boolean = false,
 ): DocumentLoad =
-	loadDocumentWith(bytes, name, path, liftSkinning) { artwork, kind ->
+	loadDocumentWith(bytes, name, path) { artwork, kind ->
 		buildArtDocument(artwork, kind, name, path, importOptions, contentHashOf(bytes), fileModifiedAtMillis(path), progress)
 	}
 
@@ -202,11 +200,10 @@ fun loadDocument(
  * @param ByteArray bytes        The file contents.
  * @param String    name         The file name.
  * @param String    path         The stored path or URI string.
- * @param Boolean   liftSkinning Whether a CMO3 import merges its skinning chains.
  * @param Function  buildArt     Builds the document from parsed artwork and the format it came in.
  * @return DocumentLoad The loaded document, or the failure reason.
  */
-private inline fun loadDocumentWith(bytes: ByteArray, name: String, path: String, liftSkinning: Boolean, buildArt: (SourceArt, FileKind) -> DocumentLoad): DocumentLoad =
+private inline fun loadDocumentWith(bytes: ByteArray, name: String, path: String, buildArt: (SourceArt, FileKind) -> DocumentLoad): DocumentLoad =
 	runCatching {
 		val codec = FormatRegistry.detect(bytes, name)
 
@@ -224,7 +221,7 @@ private inline fun loadDocumentWith(bytes: ByteArray, name: String, path: String
 		if (codec.kind == FileKind.Cmo3) {
 			// detect returns a star-projected FormatCodec<*>; each kind's read result is cast to the model
 			// type that kind's codec is known to produce.
-			return@runCatching buildCmo3Document(codec.read(bytes) as Cmo3Model, name, path, liftSkinning)
+			return@runCatching buildCmo3Document(codec.read(bytes) as Cmo3Model, name, path)
 		}
 
 		val artwork = artworkOf(codec, bytes, name)
@@ -244,27 +241,3 @@ private inline fun loadDocumentWith(bytes: ByteArray, name: String, path: String
 		UmamoLog.error("failed to open $path", failure)
 		DocumentLoad.Failed(DocumentOpenFailure(DocumentOpenError.ParseFailed, name))
 	}
-
-/**
- * Logs each skinning chain an import was asked to merge and left as its segment meshes and glue, with what stopped
- * it.  The shell only says that some were left, so the reasons are read here.
- *
- * @param String             path          The imported file.
- * @param PuppetModel        puppet        The imported puppet, for the segments' names.
- * @param List<RefusedChain> refusedChains The chains left as they are.
- */
-internal fun logRefusedChains(path: String, puppet: PuppetModel, refusedChains: List<RefusedChain>) {
-	if (refusedChains.isEmpty()) {
-		return
-	}
-
-	val nameById = puppet.drawables.associate { drawable -> drawable.id to drawable.name }
-
-	for (chain in refusedChains) {
-		val names = chain.segmentIds.joinToString { segmentId -> nameById[segmentId] ?: segmentId.raw }
-		val reasons = chain.violations.take(REFUSED_CHAIN_LOGGED_REASONS).joinToString("; ") { violation -> violation.description }
-		val unlisted = chain.violations.size - REFUSED_CHAIN_LOGGED_REASONS
-		val tail = if (unlisted > 0) "; and $unlisted more" else ""
-		UmamoLog.warn("import: $path: the glued meshes $names were not merged into one mesh with bone weights: $reasons$tail")
-	}
-}

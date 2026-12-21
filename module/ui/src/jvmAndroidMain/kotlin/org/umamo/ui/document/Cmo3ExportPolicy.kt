@@ -87,7 +87,6 @@ fun prepareCmo3Export(
 					tileRasters = { tileId -> document.artRasters.decodeRaster(tileId)?.let { decoded -> RasterImage(decoded.width, decoded.height, decoded.rgba) } },
 					nowMillis = nowMillis,
 					modelThumbnail = modelThumbnail,
-					liftSkinning = document.liftsSkinning,
 				)
 			PreparedCmo3Export(workingCopy, report)
 		}
@@ -133,7 +132,8 @@ fun prepareCmo3Export(
 		}
 
 		// A MOC3-origin document has no retained graph: synthesize a fresh one from the blank skeleton
-		// + the retained atlas pages, then reconcile onto it.
+		// + the retained atlas pages, then reconcile onto it.  Its skins go back as the bake's own segments,
+		// glue, and parts, under the bake's ids.
 		is Moc3Document -> {
 			val result =
 				Cmo3Conversion.freshCmo3(
@@ -144,6 +144,7 @@ fun prepareCmo3Export(
 					nowMillis = nowMillis,
 					obfuscateKey = obfuscateKey,
 					modelThumbnail = modelThumbnail,
+					storedChains = document.storedChains,
 				)
 			PreparedCmo3Export(result.model, result.report)
 		}

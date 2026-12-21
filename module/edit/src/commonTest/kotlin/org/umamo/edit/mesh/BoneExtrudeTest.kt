@@ -83,7 +83,7 @@ class BoneExtrudeTest {
 
 		assertTrue(session.extrudeBones(area))
 
-		val newId = DeformerId("spine.001")
+		val newId = DeformerId("spine_001")
 		val born = boneOf(session, newId)
 		assertEquals(spine, born.parent, "a child of the bone it came from")
 		assertEquals("spine.001", born.name)
@@ -115,7 +115,7 @@ class BoneExtrudeTest {
 
 		assertTrue(session.extrudeBones(area))
 
-		assertEquals(spine, boneOf(session, DeformerId("spine.001")).parent)
+		assertEquals(spine, boneOf(session, DeformerId("spine_001")).parent)
 	}
 
 	@Test
@@ -124,7 +124,7 @@ class BoneExtrudeTest {
 
 		assertTrue(session.extrudeBones(area))
 
-		val born = boneOf(session, DeformerId("tip.001"))
+		val born = boneOf(session, DeformerId("tip_001"))
 		assertEquals(spine, born.parent, "under the parent its source has")
 		val pivot = assertNotNull(born.geometryGrid).cells.single().form
 		assertEquals(listOf(10f, 20f), listOf(pivot.originX, pivot.originY), "starting on its source's head, in the parent they share")
@@ -149,13 +149,13 @@ class BoneExtrudeTest {
 
 		assertTrue(session.extrudeBones(area))
 
-		assertEquals(listOf(DeformerId("spine.001")), session.meshSelection.value.owners.drop(2).map { owner -> (owner as ElementOwner.Bone).id }, "one new bone, from the tail")
+		assertEquals(listOf(DeformerId("spine_001")), session.meshSelection.value.owners.drop(2).map { owner -> (owner as ElementOwner.Bone).id }, "one new bone, from the tail")
 
 		// Apart from the joint, the head grows its own.
 		val apart = editing(listOf(spine, tip), mapOf(spine to listOf(tail), tip to listOf(head)))
 		assertTrue(apart.extrudeBones(area))
-		assertEquals(listOf(DeformerId("spine.001"), DeformerId("tip.001")), apart.meshSelection.value.owners.drop(2).map { owner -> (owner as ElementOwner.Bone).id })
-		assertEquals(ElementOwner.Bone(DeformerId("tip.001")), apart.meshSelection.value.activeOwner, "the last one is active")
+		assertEquals(listOf(DeformerId("spine_001"), DeformerId("tip_001")), apart.meshSelection.value.owners.drop(2).map { owner -> (owner as ElementOwner.Bone).id })
+		assertEquals(ElementOwner.Bone(DeformerId("tip_001")), apart.meshSelection.value.activeOwner, "the last one is active")
 	}
 
 	/** A chain extruded bone after bone counts up from the first bone's name, where suffixing each name would grow it. */
@@ -163,13 +163,13 @@ class BoneExtrudeTest {
 	fun aChainCountsUpFromTheNameItStartedWith() {
 		val session = editing(listOf(spine), mapOf(spine to listOf(tail)))
 		assertTrue(session.extrudeBones(area))
-		session.commitBoneRest(DeformerChange.ReshapeBone(listOf(DeformerId("spine.001")), ElementEditKind.Grab), session.model.value.copy(deformers = session.model.value.deformers.map { deformer -> if (deformer is Deformer.Rotation && deformer.id == DeformerId("spine.001")) deformer.copy(length = 25f) else deformer }), 0)
+		session.commitBoneRest(DeformerChange.ReshapeBone(listOf(DeformerId("spine_001")), ElementEditKind.Grab), session.model.value.copy(deformers = session.model.value.deformers.map { deformer -> if (deformer is Deformer.Rotation && deformer.id == DeformerId("spine_001")) deformer.copy(length = 25f) else deformer }), 0)
 		session.clearMeshOperator()
 
 		assertTrue(session.extrudeBones(area), "the new tail is still selected")
 
-		val second = boneOf(session, DeformerId("spine.002"))
-		assertEquals(DeformerId("spine.001"), second.parent)
+		val second = boneOf(session, DeformerId("spine_002"))
+		assertEquals(DeformerId("spine_001"), second.parent)
 		assertEquals("spine.002", second.name)
 		assertEquals(-25f, assertNotNull(second.geometryGrid).cells.single().form.originY, "on the tail of the bone before it, as long as that bone was dragged")
 	}
@@ -212,7 +212,7 @@ class BoneExtrudeTest {
 		val session = editing(listOf(spine), mapOf(spine to listOf(tail)))
 		val stepsBefore = steps(session)
 		assertTrue(session.extrudeBones(area))
-		val newId = DeformerId("spine.001")
+		val newId = DeformerId("spine_001")
 		val extrudeLabel = session.historyView.value.steps.last().labelKey
 
 		session.commitBoneRest(DeformerChange.ReshapeBone(listOf(newId), ElementEditKind.Grab), pulledTo(session.model.value, newId, 30f), 0)
@@ -233,7 +233,7 @@ class BoneExtrudeTest {
 		val session = editing(listOf(spine), mapOf(spine to listOf(tail)))
 		val stepsBefore = steps(session)
 		assertTrue(session.extrudeBones(area))
-		val newId = DeformerId("spine.001")
+		val newId = DeformerId("spine_001")
 		session.commitBoneRest(DeformerChange.ReshapeBone(listOf(newId), ElementEditKind.Grab), pulledTo(session.model.value, newId, 30f), 0)
 
 		val record = assertNotNull(session.registerAdjustableOperation(session.model.value, area, emptyList()) { adjusted -> session.amendLastCommit(adjusted, pulledTo(adjusted.baseSnapshot.model, newId, 45f)) })
@@ -262,7 +262,7 @@ class BoneExtrudeTest {
 		}
 
 		session.beginMeshOperator(MeshOperatorKind.Grab, area)
-		assertNotNull(session.model.value.deformerById[DeformerId("spine.001")], "the bone is still there")
+		assertNotNull(session.model.value.deformerById[DeformerId("spine_001")], "the bone is still there")
 		session.clearMeshOperator()
 		assertSame(before, session.model.value, "and is taken back when the Grab ends with nothing recorded")
 	}
@@ -337,7 +337,7 @@ class BoneExtrudeTest {
 	fun aStepRecordedMidMoveLeavesTheBoneToTheHistory() {
 		val session = editing(listOf(spine), mapOf(spine to listOf(tail)))
 		assertTrue(session.extrudeBones(area))
-		val newId = DeformerId("spine.001")
+		val newId = DeformerId("spine_001")
 
 		session.setMeshSelection(session.meshSelection.value.copy(elementsByOwner = mapOf(ElementOwner.Bone(newId) to setOf(head, tail))))
 		session.clearMeshOperator()

@@ -1,36 +1,38 @@
 package org.umamo.interop.skinning
 
-import org.umamo.render.eval.CpuDeformationEvaluator
 import org.umamo.runtime.model.skinProblems
 import org.umamo.testkit.skipTest
-import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Pins preview parity for lifted skins.  At the rest pose and at keyed poses, the skin eval
- * ([evaluateSkin], which reads only the lifted skin) lands every vertex where the evaluator's result over
- * the segments and glue does, within bounded ULP; and the puppet rebuilt over the lowered chains evaluates
- * bit for bit like the original, so an eval that runs a skin as virtual per-influence copies is exact.  The
- * evaluator's own skin deform is held to the same bound, over the file imported with its chains lifted.
+ * Pins preview parity for skins, against both forms a Cubism file gives them.  At the rest pose and at keyed poses,
+ * the evaluator's skin deform over a file imported with its chains lifted lands every vertex where its result over
+ * the file's own segments and glue does, within bounded ULP.  And it lands every vertex where its result over the
+ * segments and glue the lowering writes for the same skins does, which is what makes a lowered export the skin it
+ * was made from.
  *
  * Corpus-gated: skips when `cmo3.probe` lists no skinned sample.
  */
 class SkinningPreviewParityProbeTest {
+	/**
+	 * The lowering's own segments and glue, made with no file at hand, move as the skin does.  Each skin is lowered by
+	 * the rule alone, as a `.uma` saved from the document is, and the evaluator's result over the lowered puppet is
+	 * set beside its result over the skins, copy by copy.
+	 */
 	@Test
-	fun theSkinEvalMatchesTheSegmentsAndGlue() {
+	fun theSkinDeformMatchesItsLoweredSegmentsAndGlue() {
 		val files = SkinningCorpus.skinnedFiles
 
 		if (files.isEmpty()) {
-			skipTest("cmo3.probe lists no skinned sample; skipping the skinning preview parity probe")
+			skipTest("cmo3.probe lists no skinned sample; skipping the lowering's parity probe")
 		}
 
-		val evaluator = CpuDeformationEvaluator()
 		val report =
 			StringBuilder(
-				"## Skinning chains, preview parity\n\n" +
-					"| File | Poses | Copies compared | Worst ULP, pre-weld scale | Worst ULP, welded scale | Worst px | Over the bound | Shown on one side only | Lowered form, bit mismatches |\n" +
+				"## Skins against their lowered segments and glue\n\n" +
+					"| File | Chains | Poses | Copies compared | Worst ULP, pre-weld scale | Worst px | Over the bound | One-bone vertices off by a bit | Shown on one side only |\n" +
 					"| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n",
 			)
 		val failures = ArrayList<String>()
@@ -38,116 +40,30 @@ class SkinningPreviewParityProbeTest {
 
 		for (file in files) {
 			val puppet = file.puppet ?: continue
-			val chains = file.survey.chains
-			val skins = chains.map { chain -> liftChain(checkChain(chain, file.survey, puppet), puppet) }
+			val lift = file.lifted ?: continue
+			val lowered = lowerSkins(lift.puppet)
+			// The record a comparison reads, made from the lowering's: each segment's vertices in the skinned mesh.
+			val records = lowered.chains.map { chain -> LiftedChain(chain.drawableId, chain.segmentIds, chain.segmentVertices, chain.originalId, null, emptyList(), emptySet()) }
+			val poses = probePoses(puppet, drivingKeys(puppet, file.survey.chains.flatMap { chain -> chain.segmentIds }), RANDOM_POSES, RANDOM_SEED)
+			val parity = skinParityOf(lowered.puppet, lift.puppet, records, poses, PARITY_ULPS)
+			overallWorstUlp = maxOf(overallWorstUlp, parity.worstUlp)
+			report.append(
+				"| ${file.name} | ${lowered.chains.size} | ${poses.size} | ${parity.compared} | ${"%.2f".format(parity.worstUlp)} | ${parity.worstPixels} | ${parity.overBound} | ${parity.oneBoneBitMismatches} | ${parity.oneSided} |\n",
+			)
 
-			if (skins.any { outcome -> outcome is LiftOutcome.Failed }) {
-				failures.add("${file.name}: a chain does not lift")
-
-				continue
+			if (parity.overBound > 0 || parity.oneBoneBitMismatches > 0 || parity.oneSided > 0) {
+				failures.add("${file.name}: ${parity.overBound} coordinates over $PARITY_ULPS ULP, ${parity.oneBoneBitMismatches} one-bone coordinates off by a bit, ${parity.oneSided} copies shown on one side only")
 			}
 
-			val lifted = skins.map { outcome -> (outcome as LiftOutcome.Lifted).skin }
-			val lowered = lifted.map { skin -> lowerSkin(skin, TriangleAssignment.STORED) }
-			val scratch = chains.indices.fold(puppet) { model, chainIndex -> withLoweredChain(model, chains[chainIndex], lowered[chainIndex]) }
-			val unglued = puppet.copy(glues = emptyList())
-			val poses = probePoses(puppet, drivingKeys(puppet, chains.flatMap { chain -> chain.segmentIds }), RANDOM_POSES, RANDOM_SEED)
-			var compared = 0
-			var overBound = 0
-			var oneSided = 0
-			var loweredMismatches = 0
-			var worstUlp = 0.0
-			var worstWeldedUlp = 0.0
-			var worstPixels = 0f
-
-			for (pose in poses) {
-				val original = evaluator.evaluate(puppet, pose).worldPositions
-				val rebuilt = evaluator.evaluate(scratch, pose).worldPositions
-				val preWeld = evaluator.evaluate(unglued, pose).worldPositions
-
-				for ((chainIndex, chain) in chains.withIndex()) {
-					val skin = lifted[chainIndex]
-					val skinWorld = evaluateSkin(skin, puppet, pose)
-					val mergedIndexOf = skin.uids.withIndex().associate { (vertexIndex, uid) -> uid to vertexIndex }
-					// Per merged vertex, the largest coordinate across its copies before the weld: the scale the
-					// weld and the blend both round at.  A blend of copies far apart can land near zero, where the
-					// result's own ULP is far finer than the rounding that produced it.
-					val magnitude = FloatArray(skin.vertexCount * 2)
-					val weldedMagnitude = FloatArray(skin.vertexCount * 2)
-
-					for (segment in chain.segments) {
-						val positions = preWeld[segment.drawableId] ?: continue
-						val welded = original[segment.drawableId] ?: continue
-
-						for ((vertexIndex, uid) in segment.uids.withIndex()) {
-							val mergedIndex = mergedIndexOf.getValue(uid)
-
-							for (axis in 0..1) {
-								magnitude[mergedIndex * 2 + axis] = maxOf(magnitude[mergedIndex * 2 + axis], abs(positions[vertexIndex * 2 + axis]))
-								weldedMagnitude[mergedIndex * 2 + axis] = maxOf(weldedMagnitude[mergedIndex * 2 + axis], abs(welded[vertexIndex * 2 + axis]))
-							}
-						}
-					}
-
-					for ((segmentIndex, segment) in chain.segments.withIndex()) {
-						val positions = original[segment.drawableId]
-						val rebuiltPositions = rebuilt[segment.drawableId]
-						val loweredIndexOf = lowered[chainIndex].segments[segmentIndex].uids.withIndex().associate { (localIndex, uid) -> uid to localIndex }
-
-						for ((vertexIndex, uid) in segment.uids.withIndex()) {
-							val mergedIndex = mergedIndexOf.getValue(uid)
-							val skinShown = !skinWorld[mergedIndex * 2].isNaN()
-
-							if ((positions != null) != skinShown || (positions != null) != (rebuiltPositions != null)) {
-								oneSided++
-
-								continue
-							}
-
-							if (positions == null || rebuiltPositions == null) {
-								continue
-							}
-
-							compared++
-							val localIndex = loweredIndexOf.getValue(uid)
-
-							for (axis in 0..1) {
-								val copy = positions[vertexIndex * 2 + axis]
-								val difference = abs(skinWorld[mergedIndex * 2 + axis] - copy)
-								val ulps = difference / Math.ulp(magnitude[mergedIndex * 2 + axis]).toDouble()
-								worstUlp = maxOf(worstUlp, ulps)
-								worstWeldedUlp = maxOf(worstWeldedUlp, difference / Math.ulp(weldedMagnitude[mergedIndex * 2 + axis]).toDouble())
-								worstPixels = maxOf(worstPixels, difference)
-
-								if (ulps > PARITY_ULPS) {
-									overBound++
-								}
-
-								if (rebuiltPositions[localIndex * 2 + axis].toRawBits() != copy.toRawBits()) {
-									loweredMismatches++
-								}
-							}
-						}
-					}
-				}
-			}
-
-			overallWorstUlp = maxOf(overallWorstUlp, worstUlp)
-			report.append("| ${file.name} | ${poses.size} | $compared | ${"%.2f".format(worstUlp)} | ${"%.2f".format(worstWeldedUlp)} | $worstPixels | $overBound | $oneSided | $loweredMismatches |\n")
-
-			if (overBound > 0 || oneSided > 0 || loweredMismatches > 0) {
-				failures.add("${file.name}: $overBound coordinates over $PARITY_ULPS ULP, $oneSided copies shown on one side only, $loweredMismatches lowered-form mismatches")
-			}
-
-			if (compared == 0) {
+			if (parity.compared == 0) {
 				failures.add("${file.name}: no copy was compared")
 			}
 		}
 
 		println(report)
-		println("## Skinning chains, worst parity\n\n- ${"%.2f".format(overallWorstUlp)} ULP against a bound of $PARITY_ULPS")
+		println("## Skins against their lowered segments and glue, worst parity\n\n- ${"%.2f".format(overallWorstUlp)} ULP against a bound of $PARITY_ULPS")
 
-		assertTrue(failures.isEmpty(), "preview parity:\n" + failures.joinToString("\n"))
+		assertTrue(failures.isEmpty(), "the lowered segments and glue:\n" + failures.joinToString("\n"))
 		assertEquals(true, overallWorstUlp <= PARITY_ULPS, "worst parity in ULP")
 	}
 

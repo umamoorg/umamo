@@ -21,7 +21,6 @@ import org.umamo.ui.progress.ProgressHandle
 import org.umamo.ui.progress.ProgressLabels
 import org.umamo.ui.resources.Res
 import org.umamo.ui.resources.alert_document_read_only
-import org.umamo.ui.settings.IMPORT_LIFT_SKINNING_KEY
 import org.umamo.ui.workspace.AlertRequest
 import org.umamo.ui.workspace.commands.DirtyDocumentPrompt
 import java.io.File
@@ -243,23 +242,17 @@ class DocumentOpenControllerTest {
 		@Volatile
 		var thread: Thread? = null
 
-		/** Whether the last load was asked to merge skinning chains. */
-		@Volatile
-		var liftSkinning: Boolean? = null
-
 		/**
 		 * One load: recorded, held, then answered.
 		 *
-		 * @param PlatformFile           file         The file.
-		 * @param SourceArtImportOptions options      The import options.
-		 * @param ProgressHandle?        progress     The load's task.
-		 * @param Boolean                liftSkinning Whether to merge skinning chains.
+		 * @param PlatformFile           file     The file.
+		 * @param SourceArtImportOptions options  The import options.
+		 * @param ProgressHandle?        progress The load's task.
 		 * @return DocumentLoad The result.
 		 */
-		suspend fun load(file: PlatformFile, options: SourceArtImportOptions, progress: ProgressHandle?, liftSkinning: Boolean): DocumentLoad {
+		suspend fun load(file: PlatformFile, options: SourceArtImportOptions, progress: ProgressHandle?): DocumentLoad {
 			calls.incrementAndGet()
 			thread = Thread.currentThread()
-			this.liftSkinning = liftSkinning
 			entered.complete(progress)
 			release.await()
 
@@ -303,27 +296,6 @@ class DocumentOpenControllerTest {
 			assertSame(loaded.document, fixture.opened.single())
 			assertTrue(fixture.services.progress.tasks.value.isEmpty(), "the task ends with the open")
 			assertFalse(open.isOpening)
-		}
-
-	/** The skinning merge is off unless the settings turn it on, and each open reads the setting as it stands. */
-	@Test
-	fun anOpenHandsTheLoaderTheSkinningMergeSetting() =
-		runTest {
-			val fixture = AppControllerFixture(this)
-			val loaded = assertIs<DocumentLoad.Loaded>(loadDocument(emptyDocumentBytes(), "rig.uma", "/rigs/rig.uma"))
-
-			for (configured in listOf(null, true, false)) {
-				configured?.let { value -> fixture.settings.setBoolean(IMPORT_LIFT_SKINNING_KEY, value) }
-				val loader = HeldLoader(loaded)
-				val open = controllerOver(fixture, loader)
-				open.openStoredPath("/rigs/rig.uma")
-				runCurrent()
-				loader.entered.await()
-
-				assertEquals(configured == true, loader.liftSkinning, "with the key at $configured")
-				loader.release.complete(Unit)
-				fixture.settle()
-			}
 		}
 
 	@Test

@@ -23,8 +23,8 @@ fun segmentChainsOf(survey: SkinningSurvey, puppet: PuppetModel): List<SegmentCh
 		val check = checkChain(chain, survey, puppet)
 		val violations = ArrayList(check.violations)
 		val glues =
-			chain.glues.indices.mapNotNull { glueIndex ->
-				val between = puppet.glues.filter { glue -> glue.meshA == chain.segmentIds[glueIndex] && glue.meshB == chain.segmentIds[glueIndex + 1] }
+			chain.glues.withIndex().mapNotNull { (glueIndex, graphGlue) ->
+				val between = puppet.glues.filter { glue -> glue.meshA == graphGlue.meshA && glue.meshB == graphGlue.meshB }
 
 				if (between.size != 1) {
 					violations.add(ChainViolation.GlueNotBetweenNeighbors(glueIndex))

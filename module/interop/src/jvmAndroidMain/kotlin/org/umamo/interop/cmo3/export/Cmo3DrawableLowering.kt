@@ -11,7 +11,6 @@ import org.umamo.interop.alphaCompositionOf
 import org.umamo.interop.cmo3.Cmo3TextureFrames
 import org.umamo.interop.cmo3.editableMeshOf
 import org.umamo.interop.colorCompositionOf
-import org.umamo.interop.skinNotExportedNotice
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.storedToArtAffineForTile
@@ -35,11 +34,13 @@ internal class Cmo3DrawableLowering(
 	private val editedDrawableById = context.editedDrawableById
 	private val baselineDrawableById = context.baselineDrawableById
 
-	/** Drawables whose canvas mesh or UVs diverged from the imported weld - one aggregated notice. */
-	private val weldDivergedDrawableNames = ArrayList<String>()
+	private val skinnedNameByMesh = context.skinnedNameByMesh
 
-	/** Drawables whose skin differs from the baseline's - one aggregated notice, raised after the pass. */
-	private val skinnedDrawables = ArrayList<Drawable>()
+	/**
+	 * Drawables whose canvas mesh or UVs diverged from the imported weld - one aggregated notice.  A skinned
+	 * drawable is named once, however many of its segments were written.
+	 */
+	private val weldDivergedDrawableNames = LinkedHashSet<String>()
 
 	/**
 	 * Lowers each changed drawable's fields onto its graph source.
@@ -148,7 +149,7 @@ internal class Cmo3DrawableLowering(
 								val hadBaseline = baselineDrawableById[diff.id] != null
 
 								if (topology.lowerMeshTopology(source, editedDrawable) && hadBaseline) {
-									weldDivergedDrawableNames.add(editedDrawable.name)
+									weldDivergedDrawableNames.add(skinnedNameByMesh[diff.id] ?: editedDrawable.name)
 								}
 							}
 
@@ -159,7 +160,7 @@ internal class Cmo3DrawableLowering(
 								lowerMeshPositions(source, diff.id, editedDrawable)
 
 								if (baselineDrawableById[diff.id] != null) {
-									weldDivergedDrawableNames.add(editedDrawable.name)
+									weldDivergedDrawableNames.add(skinnedNameByMesh[diff.id] ?: editedDrawable.name)
 								}
 							}
 
@@ -167,7 +168,7 @@ internal class Cmo3DrawableLowering(
 								lowerMeshUvs(source, diff.id, editedDrawable)
 
 								if (baselineDrawableById[diff.id] != null) {
-									weldDivergedDrawableNames.add(editedDrawable.name)
+									weldDivergedDrawableNames.add(skinnedNameByMesh[diff.id] ?: editedDrawable.name)
 								}
 							}
 
@@ -178,11 +179,8 @@ internal class Cmo3DrawableLowering(
 							DrawableField.BLEND_SHAPES,
 							-> {}
 
-							// Nothing to write: CMO3 has no weights, and the drawable is written as its plain mesh.
-							// Reported once, after the pass.
-							DrawableField.SKIN -> {
-								skinnedDrawables.add(editedDrawable)
-							}
+							// Nothing to write: a skin reaches the export already written out as segments and glue.
+							DrawableField.SKIN -> {}
 						}
 					}
 
@@ -206,7 +204,6 @@ internal class Cmo3DrawableLowering(
 		}
 
 		topology.settleTopologyRewrites()
-		skinNotExportedNotice(skinnedDrawables)?.let { notice -> notices.add(notice) }
 	}
 
 	/**

@@ -64,6 +64,8 @@ internal data class OracleDump(
 	val partIds: List<String> = emptyList(),
 	/** Drawable ids in file-index order, from the `D` lines. */
 	val drawableIds: List<String> = emptyList(),
+	/** Each drawable's deformed vertices in model units, x then y, from the `VP` lines; empty unless asked for. */
+	val positions: Map<String, FloatArray> = emptyMap(),
 )
 
 /**
@@ -96,9 +98,10 @@ private fun consistencyVerdict(output: String, moc3: File): Boolean =
  * @param File runtimeLib .so to dlopen - Must be compatible with the official Cubism API.
  * @param File moc3       The model to dump.
  * @param Map  pose       Parameter id -> value written before csmUpdateModel.
+ * @param Boolean withPositions Whether to read every drawable's deformed vertices too, for a per-vertex comparison.
  * @return OracleDump The parsed dump.
  */
-internal fun runOracleDump(dumpModel: File, runtimeLib: File, moc3: File, pose: Map<String, Float>): OracleDump {
+internal fun runOracleDump(dumpModel: File, runtimeLib: File, moc3: File, pose: Map<String, Float>, withPositions: Boolean = false): OracleDump {
 	val command = ArrayList<String>()
 	command.add(dumpModel.absolutePath)
 	command.add(runtimeLib.absolutePath)
@@ -108,6 +111,10 @@ internal fun runOracleDump(dumpModel: File, runtimeLib: File, moc3: File, pose: 
 	// alternative is two dump invocations for tests that want geometry AND color.
 	command.add("--channels")
 	command.add("--check-consistency")
+
+	if (withPositions) {
+		command.add("--positions")
+	}
 
 	for ((parameterId, value) in pose) {
 		command.add("--param")
@@ -141,6 +148,7 @@ internal fun runOracleDump(dumpModel: File, runtimeLib: File, moc3: File, pose: 
 	val offscreenRegex =
 		Regex("""O \d+ owner=(-?\d+) blend=(-?\d+) cflag=0x([0-9a-fA-F]+) masks=\d+:(\S*) op=(\S+) mul=(\S+) scr=(\S+)""")
 	val entries = HashMap<String, OracleEntry>()
+	val positions = HashMap<String, FloatArray>()
 	val offscreens = ArrayList<OracleOffscreen>()
 	val partIds = ArrayList<String>()
 	val drawableIds = ArrayList<String>()
@@ -167,6 +175,14 @@ internal fun runOracleDump(dumpModel: File, runtimeLib: File, moc3: File, pose: 
 					screenRgba = match.groupValues[7].split(',').map { it.toFloat() },
 				),
 			)
+
+			continue
+		}
+
+		// VP <drawableId> <x0> <y0> <x1> <y1> ...
+		if (line.startsWith("VP ")) {
+			val fields = line.split(' ')
+			positions[fields[1]] = FloatArray(fields.size - 2) { componentIndex -> fields[componentIndex + 2].toFloatOrNull() ?: Float.NaN }
 
 			continue
 		}
@@ -207,7 +223,28 @@ internal fun runOracleDump(dumpModel: File, runtimeLib: File, moc3: File, pose: 
 		offscreens = offscreens,
 		partIds = partIds,
 		drawableIds = drawableIds,
+		positions = positions,
 	)
+}
+
+/**
+ * A dumped drawable's deformed vertices in canvas pixels, the space our eval's world positions are in.
+ *
+ * @param OracleDump dump A dump read with its positions.
+ * @param String drawableId The drawable.
+ * @return FloatArray? The vertices, x then y, or null when the dump holds none for it or the runtime never
+ *   evaluated it.
+ */
+internal fun oracleCanvasPositions(dump: OracleDump, drawableId: String): FloatArray? {
+	val entry = dump.entries[drawableId] ?: return null
+	val model = dump.positions[drawableId] ?: return null
+
+	if (oracleNeverEvaluated(entry)) {
+		return null
+	}
+
+	// The inverse of the mapping oracleTransformedHash hashes our positions through.
+	return FloatArray(model.size) { componentIndex -> if (componentIndex % 2 == 0) model[componentIndex] * dump.pixelsPerUnit + dump.originX else model[componentIndex] * dump.pixelsPerUnit - dump.originY }
 }
 
 /**

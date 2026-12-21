@@ -8,6 +8,7 @@ import org.umamo.interop.cmo3.Cmo3TextureFrames
 import org.umamo.interop.runtimeTargetOfCmo3Target
 import org.umamo.interop.skinning.LiftedChain
 import org.umamo.interop.skinning.RefusedChain
+import org.umamo.interop.skinning.StoredChains
 import org.umamo.interop.skinning.liftSkinningChains
 import org.umamo.interop.skinning.segmentChainsOf
 import org.umamo.interop.skinning.surveySkinning
@@ -59,8 +60,8 @@ object Cmo3Import {
 	 * @param Boolean compactChannels Whether to run the post-import channel compaction; see [fromModelSource].
 	 * @param Boolean liftSkinning Whether to merge each chain the editor's Skinning command left (segment meshes
 	 *   welded by glue, docs/format/CMO3.md §3 Skinning Chains) into one drawable with bone weights.  Off imports the
-	 *   segments and their glue as the file stores them.  An export's baseline has to be imported the way its
-	 *   session's puppet was, or every chain reads as deleted or created.
+	 *   segments and their glue as the file stores them, which the result holds either way, beside the records of
+	 *   what was merged: an export writes a session's skins back onto them.
 	 * @return Cmo3ImportedDocument The puppet plus the atlas ingest it carries, and what the lift did when asked.
 	 */
 	fun importModelSource(modelSource: CModelSource, compactChannels: Boolean = true, liftSkinning: Boolean = false): Cmo3ImportedDocument {
@@ -140,7 +141,7 @@ object Cmo3Import {
 		// channels included, and the survey finds the chains in the graph through this import's own reads.
 		val lift = liftSkinningChains(puppet, segmentChainsOf(surveySkinning(context), puppet))
 
-		return Cmo3ImportedDocument(lift.puppet, atlasIngest, lift.lifted, lift.refused)
+		return Cmo3ImportedDocument(lift.puppet, atlasIngest, lift.lifted, lift.refused, stored = puppet)
 	}
 }
 
@@ -154,10 +155,16 @@ object Cmo3Import {
  *                                            import was not asked to lift, or the file holds none.
  * @property List<RefusedChain> refusedChains The skinning chains left as segments and glue, each with its reasons;
  *                                            empty when the import was not asked to lift.
+ * @property PuppetModel        stored        The puppet as the file stores it, before any chain was lifted; the
+ *                                            same instance as [puppet] when none was.
  */
 class Cmo3ImportedDocument(
 	val puppet: PuppetModel,
 	val atlasIngest: Cmo3AtlasIngest,
 	val liftedChains: List<LiftedChain> = emptyList(),
 	val refusedChains: List<RefusedChain> = emptyList(),
-)
+	val stored: PuppetModel = puppet,
+) {
+	/** The file's own chains for a lowering to write the puppet's skins back onto, or null when none was lifted. */
+	val storedChains: StoredChains? get() = if (liftedChains.isEmpty()) null else StoredChains(stored, puppet, liftedChains)
+}

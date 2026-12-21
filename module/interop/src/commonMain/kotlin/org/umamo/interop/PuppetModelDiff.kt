@@ -98,7 +98,14 @@ enum class DrawableField {
 }
 
 /** The changed aspects of a [Glue]. */
-enum class GlueField { PAIRS, CHANNELS, INTENSITY }
+enum class GlueField {
+	PAIRS,
+	CHANNELS,
+	INTENSITY,
+
+	/** The glue's name (Glue.id): the edited glue carries one the baseline's does not have. */
+	ID,
+}
 
 /** The changed aspects of an [AtlasTile]. */
 enum class AtlasTileField {
@@ -148,7 +155,7 @@ sealed interface EntityDiff<out TId, out TField> {
 }
 
 /**
- * One glue's difference.  A glue has no id (CGlueSource carries none), so it is keyed by its
+ * One glue's difference.  Nothing refers to a glue and its id is only a name, so it is keyed by its
  * ordered mesh pair plus an ordinal among glues sharing that pair.
  */
 sealed interface GlueDiff {
@@ -556,7 +563,7 @@ private fun atlasTileFields(baseline: AtlasTile, edited: AtlasTile): Set<AtlasTi
  * @param Drawable edited The drawable after it.
  * @return Set<DrawableField> The changed fields, empty when nothing differs.
  */
-private fun drawableFields(baseline: Drawable, edited: Drawable): Set<DrawableField> =
+internal fun drawableFields(baseline: Drawable, edited: Drawable): Set<DrawableField> =
 	buildSet {
 		if (baseline.name != edited.name) {
 			add(DrawableField.NAME)
@@ -688,7 +695,7 @@ private fun diffGlues(baselineGlues: List<Glue>, editedGlues: List<Glue>): List<
 		return emptyList()
 	}
 
-	// A glue has no id: key by the ordered mesh pair, with an ordinal among same-pair glues.
+	// A glue's id is only a name: key by the ordered mesh pair, with an ordinal among same-pair glues.
 	val baselineByPair = baselineGlues.groupBy { glue -> glue.meshA to glue.meshB }
 	val editedByPair = editedGlues.groupBy { glue -> glue.meshA to glue.meshB }
 	val diffs = ArrayList<GlueDiff>()
@@ -731,7 +738,7 @@ private fun diffGlues(baselineGlues: List<Glue>, editedGlues: List<Glue>): List<
  * @param Glue edited The glue after it.
  * @return Set<GlueField> The changed fields, empty when nothing differs.
  */
-private fun glueFields(baseline: Glue, edited: Glue): Set<GlueField> {
+internal fun glueFields(baseline: Glue, edited: Glue): Set<GlueField> {
 	if (baseline === edited) {
 		return emptySet()
 	}
@@ -758,6 +765,11 @@ private fun glueFields(baseline: Glue, edited: Glue): Set<GlueField> {
 
 		if (!floatEq(baseline.intensity, edited.intensity)) {
 			add(GlueField.INTENSITY)
+		}
+
+		// A glue with no id asks for no name of its own, so it keeps whichever one the file gives it.
+		if (edited.id != null && edited.id != baseline.id) {
+			add(GlueField.ID)
 		}
 	}
 }

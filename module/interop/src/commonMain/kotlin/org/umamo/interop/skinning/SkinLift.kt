@@ -1,11 +1,14 @@
 package org.umamo.interop.skinning
 
+import org.umamo.interop.DrawableField
+import org.umamo.interop.drawableFields
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.Glue
+import org.umamo.runtime.model.GluePair
 import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.MeshDeltaForm
@@ -22,13 +25,19 @@ import org.umamo.runtime.model.SkinInfluence
 import org.umamo.runtime.model.skinProblems
 import org.umamo.runtime.model.withDerivedRenderRoot
 
+/** CMO3 §3 Skinning Chains, "The segments": what follows the cut mesh's name in the name of its first segment. */
+private const val FIRST_SEGMENT_MARK = "[0]"
+
+/** How many of a refused chain's reasons its description spells out; a broken chain can break one rule per vertex. */
+private const val DESCRIBED_REFUSAL_REASONS = 4
+
 /*
  * The lift: a skinning chain's segments and glue merged into one drawable whose vertices are weighted to the
  * segments' deformers.  It reads only the imported puppet, so a CMO3's chains (found by vertex UID) and a MOC3's
  * (found by signature) merge through the same code.
  *
  * The weld a skinning glue makes is the weight: with a pair's two weights summing to 1, both copies land on
- * `wB · A + wA · B`, so segment k's deformer takes the glue's B weight and segment k + 1's takes its A weight.
+ * `wB · A + wA · B`, so mesh A's deformer takes the glue's B weight and mesh B's takes its A weight.
  */
 
 /**
@@ -38,16 +47,16 @@ import org.umamo.runtime.model.withDerivedRenderRoot
  * vertices its segments do, the lifted drawable is that mesh with its segments' weights added.
  *
  * @property DrawableId drawableId The original.
- * @property List<IntArray> vertexInOriginal Per segment, root first: the original's vertex that each of the
- *   segment's vertices is a copy of.
+ * @property List<IntArray> vertexInOriginal Per segment, in the chain's order: the original's vertex that each of
+ *   the segment's vertices is a copy of.
  */
 class ChainOriginal(val drawableId: DrawableId, val vertexInOriginal: List<IntArray>)
 
 /**
  * A skinning chain as the lift reads it, in the imported puppet's own terms.
  *
- * @property List<DrawableId> segmentIds The segments, root first.
- * @property List<Glue> glues Glue k welds segment k, its mesh A, to segment k + 1, its mesh B.
+ * @property List<DrawableId> segmentIds The segments, in any order: the lift lists them root first itself.
+ * @property List<Glue> glues The glue between the segments: each welds two of them, and no two weld the same two.
  * @property ChainOriginal? original The hidden original, when the chain's detector found one that matches.
  * @property List<ChainViolation> violations What the chain's detector found against it; a chain with any is refused.
  */
@@ -65,10 +74,11 @@ class SegmentChain(
  * mesh beside its segments.  It is worked out from the file each time it is wanted and stored nowhere.
  *
  * @property DrawableId drawableId The lifted drawable.
- * @property List<DrawableId> segmentIds The segments it was merged from, root first.
+ * @property List<DrawableId> segmentIds The segments it was merged from, root first: the one under the original's
+ *   own parent, then the others, any whose bone is above another's before it.
  * @property List<IntArray> segmentVertices Per segment: the lifted mesh's vertex that each of the segment's
  *   vertices became.
- * @property DrawableId? originalId The hidden original the drawable is, or null when it is its root segment.
+ * @property DrawableId? originalId The hidden original the drawable is, or null when it is its first segment.
  * @property PartId? removedPartId The part taken out because the lift left it holding the drawable alone.
  * @property List<DeformerId> refiledDeformerIds The deformers the imported file keeps under the removed part.  The
  *   lifted puppet has them under the part that held it.
@@ -88,10 +98,28 @@ class LiftedChain(
 /**
  * A chain the lift left as segments and glue.
  *
- * @property List<DrawableId> segmentIds The segments, root first.
+ * @property List<DrawableId> segmentIds The segments, as the chain was handed over.
  * @property List<ChainViolation> violations Why.
  */
 class RefusedChain(val segmentIds: List<DrawableId>, val violations: List<ChainViolation>)
+
+/**
+ * What a log says of a chain that was left as its segment meshes and glue: the meshes by name, and what stopped
+ * the merge.
+ *
+ * @param RefusedChain chain The chain.
+ * @param PuppetModel puppet The imported puppet, for the segments' names.
+ * @return String The account, in English, as a log line carries it.
+ */
+fun describeRefusedChain(chain: RefusedChain, puppet: PuppetModel): String {
+	val nameById = puppet.drawables.filter { drawable -> drawable.id in chain.segmentIds }.associate { drawable -> drawable.id to drawable.name }
+	val names = chain.segmentIds.joinToString { segmentId -> nameById[segmentId] ?: segmentId.raw }
+	val reasons = chain.violations.take(DESCRIBED_REFUSAL_REASONS).joinToString("; ") { violation -> violation.description }
+	val unlisted = chain.violations.size - DESCRIBED_REFUSAL_REASONS
+	val tail = if (unlisted > 0) "; and $unlisted more" else ""
+
+	return "the glued meshes $names were not merged into one mesh with bone weights: $reasons$tail"
+}
 
 /**
  * What lifting a puppet's chains gave.
@@ -116,8 +144,10 @@ private class JoinedVertices(val segmentVertices: List<IntArray>, val segmentWei
  *
  * @property Drawable drawable The original.
  * @property List<IntArray> segmentVertices Per segment: the original's vertex of each of its vertices.
+ * @property Int parentSegment The segment that hangs from the original's own parent and holds what that parent
+ *   keeps of each vertex, or -1 when the chain has none.
  */
-private class MatchedOriginal(val drawable: Drawable, val segmentVertices: List<IntArray>)
+private class MatchedOriginal(val drawable: Drawable, val segmentVertices: List<IntArray>, val parentSegment: Int)
 
 /**
  * A puppet with one chain replaced by its lifted drawable.
@@ -133,22 +163,25 @@ private class PlacedChain(val puppet: PuppetModel, val record: LiftedChain)
  * @property Drawable drawable The lifted drawable.
  * @property List<IntArray> segmentVertices Per segment: the lifted mesh's vertex of each of its vertices.
  * @property DrawableId? originalId The hidden original the drawable is, or null.
+ * @property Boolean isNamedByPart Whether the drawable took the id its segments' part names, having no original.
  */
-private class MergedChain(val drawable: Drawable, val segmentVertices: List<IntArray>, val originalId: DrawableId?)
+private class MergedChain(val drawable: Drawable, val segmentVertices: List<IntArray>, val originalId: DrawableId?, val isNamedByPart: Boolean)
 
 /**
  * Merges each chain into one skinned drawable, or leaves it as it is and says why.
  *
  * A lifted drawable stands where its segments stood.  With a matching original it is that original: its id, name,
- * parent deformer, base positions, own keyforms, and blend shapes, drawn as its segments were.  Without one it is
- * its root segment, under no deformer, resting on its canvas positions.  The chain's glue leaves with its segments,
- * a mask that named every segment names the drawable, and a part left holding the drawable alone is taken out.
+ * parent deformer, base positions, own keyforms, and blend shapes, drawn as its segments were, and a segment under
+ * the original's own parent is the weight that parent keeps.  Without one it is the first segment a deformer
+ * holds, under no deformer, resting on its canvas positions, under the id its segments' part names where nothing
+ * else holds that id, and a segment under no deformer that rests the same way is the weight no deformer takes.  The chain's glue leaves with its segments, any other glue on a segment welds the drawable instead, a mask
+ * that named every segment names the drawable, and a part left holding the drawable alone is taken out.
  *
  * @param PuppetModel puppet The imported puppet.
  * @param List<SegmentChain> chains The chains its detector found, sharing no segment.
  * @param Boolean keepsStoredStructure Whether the puppet's parts and render order are stored in its file and named
- *   by others, as a MOC3's are: then no part is taken out, and the stored render tree loses the segments' nodes
- *   where a derived one is derived again.
+ *   by others, as a MOC3's are: then the stored render tree loses the segments' nodes where a derived one is
+ *   derived again, and a part is taken out only for a drawable named after it.
  * @return SkinLift The puppet with the chains that could be merged, the record of each, and the rest with reasons.
  */
 fun liftSkinningChains(puppet: PuppetModel, chains: List<SegmentChain>, keepsStoredStructure: Boolean = false): SkinLift {
@@ -156,12 +189,20 @@ fun liftSkinningChains(puppet: PuppetModel, chains: List<SegmentChain>, keepsSto
 	val lifted = ArrayList<LiftedChain>()
 	val refused = ArrayList<RefusedChain>()
 
-	for (chain in chains) {
-		val violations = ArrayList<ChainViolation>(chain.violations)
-		val merged = if (violations.isEmpty()) mergedChainOf(model, chain, keepsStoredStructure, violations) else null
+	for (found in chains) {
+		val violations = ArrayList<ChainViolation>(found.violations)
+
+		if (violations.isNotEmpty()) {
+			refused.add(RefusedChain(found.segmentIds, violations))
+
+			continue
+		}
+
+		val chain = listedRootFirst(model, found)
+		val merged = mergedChainOf(model, chain, keepsStoredStructure, violations)
 
 		if (merged == null) {
-			refused.add(RefusedChain(chain.segmentIds, violations))
+			refused.add(RefusedChain(found.segmentIds, violations))
 
 			continue
 		}
@@ -179,10 +220,67 @@ fun liftSkinningChains(puppet: PuppetModel, chains: List<SegmentChain>, keepsSto
 }
 
 /**
+ * A chain with its segments listed as a lowering lists a skin's shares ([rootFirst]): the segment under the
+ * original's own parent, then the others, any whose bone is above another's before it.  Listed the same way on both
+ * sides, a chain's glue and its triangles can be held to the lowering's own rule.
+ *
+ * Where no bone decides between two segments, a glue between them does, its mesh A first, and where none does
+ * either, the order they stand in their part.  The part's order alone cannot say, since it is also the order the
+ * segments draw in.
+ *
+ * @param PuppetModel puppet The puppet the chain is in.
+ * @param SegmentChain chain The chain as its detector handed it over.
+ * @return SegmentChain The chain, its segments root first.
+ */
+private fun listedRootFirst(puppet: PuppetModel, chain: SegmentChain): SegmentChain {
+	val drawableById = puppet.drawables.associateBy { drawable -> drawable.id }
+	val placeInPanel = HashMap<DrawableId, Int>()
+
+	for (children in listOf(puppet.rootChildren) + puppet.parts.map { part -> part.children }) {
+		children.forEachIndexed { childIndex, child -> (child as? OrgChild.Drawable)?.let { entry -> placeInPanel[entry.id] = childIndex } }
+	}
+
+	val original = chain.original?.takeIf { candidate -> candidate.vertexInOriginal.size == chain.segmentIds.size }
+	val originalDrawable = original?.let { candidate -> drawableById[candidate.drawableId] }
+
+	/**
+	 * Whether a segment is what the lifted drawable's own parent keeps of the mesh, so it is listed before the rest:
+	 * the one under the original's parent, or with no original, when the drawable hangs from no deformer, the one
+	 * under none that rests where it is drawn.
+	 *
+	 * @param Int segmentIndex The segment's place in the chain as handed over.
+	 * @return Boolean True when it does.
+	 */
+	fun hangsFromTheParent(segmentIndex: Int): Boolean =
+		drawableById[chain.segmentIds[segmentIndex]]?.let { segment -> if (originalDrawable == null) restsWhereItIsDrawn(segment) else segment.parentDeformerId == originalDrawable.parentDeformerId } == true
+
+	/**
+	 * The deformer a segment hangs from.
+	 *
+	 * @param Int segmentIndex The segment's place in the chain as handed over.
+	 * @return DeformerId? The deformer, or null for none.
+	 */
+	fun deformerOf(segmentIndex: Int): DeformerId? = drawableById[chain.segmentIds[segmentIndex]]?.parentDeformerId
+
+	val inPanel = chain.segmentIds.indices.sortedBy { segmentIndex -> placeInPanel[chain.segmentIds[segmentIndex]] ?: Int.MAX_VALUE }
+	val byGlue = rootFirst(puppet, inPanel, ::deformerOf) { before, after -> chain.glues.any { glue -> glue.meshA == chain.segmentIds[before] && glue.meshB == chain.segmentIds[after] } }
+	// A lowering lists the parent's share first and knows no glue yet, so a glue it would write the other way round
+	// is found by listing the segments as it will.
+	val order = rootFirst(puppet, byGlue.sortedBy { segmentIndex -> !hangsFromTheParent(segmentIndex) }, ::deformerOf)
+
+	return SegmentChain(
+		segmentIds = order.map { segmentIndex -> chain.segmentIds[segmentIndex] },
+		glues = chain.glues,
+		original = original?.let { candidate -> ChainOriginal(candidate.drawableId, order.map { segmentIndex -> candidate.vertexInOriginal[segmentIndex] }) },
+		violations = chain.violations,
+	)
+}
+
+/**
  * Merges one chain's segments into its lifted drawable.
  *
  * @param PuppetModel puppet The puppet the chain is in.
- * @param SegmentChain chain The chain.
+ * @param SegmentChain chain The chain, its segments root first.
  * @param Boolean keepsStoredStructure Whether the render tree is stored, so the segments must stand together in it too.
  * @param MutableList<ChainViolation> violations Takes each reason the chain cannot merge.
  * @return MergedChain? The merged chain, or null when a reason was added.
@@ -202,8 +300,33 @@ private fun mergedChainOf(puppet: PuppetModel, chain: SegmentChain, keepsStoredS
 		return null
 	}
 
-	val joined = joinedVerticesOf(chain, segments, violations) ?: return null
+	// With no original the drawable hangs from no deformer, and a segment that rests where it is drawn is what no
+	// deformer takes of the mesh.  Its vertices are numbered after the others', so the numbers a deformer's
+	// segments give the mesh do not move when weight is left to no parent, or taken back.
+	val restingSegment = segments.indexOfFirst(::restsWhereItIsDrawn)
+	val joined = joinedVerticesOf(chain, segments, restingSegment, violations) ?: return null
 	val original = chain.original?.let { candidate -> matchingOriginalOf(puppet, drawableById, candidate, segments, joined) }
+	// The segment under the original's own parent is that parent's share of the mesh, and every other an influence.
+	val parentSegment = original?.parentSegment ?: restingSegment
+	val influenceSegments = segments.indices.filter { segmentIndex -> segmentIndex != parentSegment }
+
+	for (segmentIndex in influenceSegments) {
+		val segment = segments[segmentIndex]
+
+		if (segment.parentDeformerId == null) {
+			violations.add(ChainViolation.SegmentWithoutDeformer(segment.id))
+		}
+
+		// An influence holds where its deformer puts each vertex at each key, and no blend shape.
+		if (segment.blendShapes.isNotEmpty()) {
+			violations.add(ChainViolation.SegmentBlendShapes(segment.id))
+		}
+	}
+
+	if (violations.isNotEmpty()) {
+		return null
+	}
+
 	// A matching original keeps its own vertex order, so its base positions and keyforms apply as they stand.
 	val segmentVertices = original?.segmentVertices ?: joined.segmentVertices
 	val vertexCount = joined.vertexCount
@@ -211,7 +334,7 @@ private fun mergedChainOf(puppet: PuppetModel, chain: SegmentChain, keepsStoredS
 	val uvs = FloatArray(vertexCount * 2)
 	val isPlaced = BooleanArray(vertexCount)
 
-	// The root-most copy of a shared vertex gives the merged vertex its canvas position and UV.
+	// The first-listed copy of a shared vertex gives the merged vertex its canvas position and UV.
 	for ((segmentIndex, segment) in segments.withIndex()) {
 		val mesh = checkNotNull(segment.mesh)
 
@@ -246,13 +369,18 @@ private fun mergedChainOf(puppet: PuppetModel, chain: SegmentChain, keepsStoredS
 	}
 
 	val triangleArray = triangles.toIntArray()
-	val binding = SkinBinding(segments.indices.map { segmentIndex -> influenceOf(segments[segmentIndex], segmentVertices[segmentIndex], joined.segmentWeights[segmentIndex]) })
+	val binding = SkinBinding(influenceSegments.map { segmentIndex -> influenceOf(segments[segmentIndex], segmentVertices[segmentIndex], joined.segmentWeights[segmentIndex]) })
 	violations.addAll(triangleSplitViolations(segments, segmentVertices, joined.segmentWeights, vertexCount, triangleArray, triangleSegment))
 
-	val root = segments.first()
+	val root = segments[influenceSegments.first()]
+	val partsId = if (original == null) idNamedByPartOf(puppet, chain) else null
 	val drawable =
 		if (original == null) {
 			root.copy(
+				id = partsId ?: root.id,
+				name = if (partsId == null) root.name else nameWithoutSegmentMark(root, partsId),
+				// The file binds its art to the segment's id, which is no longer the drawable's.
+				textureSourceId = if (partsId == null) root.textureSourceId else root.textureSourceId ?: root.id,
 				parentDeformerId = null,
 				mesh = DrawableMesh.withLocalEqualToCanvas(canvasPositions, uvs, triangleArray),
 				geometryGrid = null,
@@ -284,7 +412,64 @@ private fun mergedChainOf(puppet: PuppetModel, chain: SegmentChain, keepsStoredS
 
 	violations.addAll(drawable.skinProblems().map { problem -> ChainViolation.SkinNotSound(problem) })
 
-	return if (violations.isEmpty()) MergedChain(drawable, segmentVertices, original?.drawable?.id) else null
+	return if (violations.isEmpty()) MergedChain(drawable, segmentVertices, original?.drawable?.id, partsId != null) else null
+}
+
+/**
+ * Whether a segment under no deformer places its vertices as a lifted drawable with no original places its own: at
+ * their canvas positions, with no keyform and no blend shape.  Such a segment is what the drawable's parent, which
+ * is no deformer, keeps of the mesh.
+ *
+ * @param Drawable segment The segment.
+ * @return Boolean True when it does.
+ */
+private fun restsWhereItIsDrawn(segment: Drawable): Boolean {
+	val mesh = segment.mesh
+
+	if (segment.parentDeformerId != null || mesh == null) {
+		return false
+	}
+
+	// Judged as an export would judge it, so a segment a file gave one unkeyed form is the same as one with none.
+	val drawnInPlace = segment.copy(mesh = DrawableMesh(mesh.positions, mesh.positions.copyOf(), mesh.uvs, mesh.indices), geometryGrid = null, blendShapes = emptyList())
+	val differing = drawableFields(drawnInPlace, segment)
+
+	return DrawableField.GEOMETRY !in differing && DrawableField.BLEND_SHAPES !in differing
+}
+
+/**
+ * The name of a drawable that took its part's id in place of its first segment's: the segment's name as the cut mesh
+ * had it.
+ *
+ * CMO3 §3 Skinning Chains, "The segments": a segment's name is the cut mesh's name and `[k]`, k from 0 at the root.
+ *
+ * @param Drawable root The chain's first segment.
+ * @param DrawableId partsId The id the drawable takes.
+ * @return String The new id where the segment was shown by its own, as a bake's are; the name without a closing
+ *   `[0]`; or the name as it is, where a rigger gave the segment another.
+ */
+private fun nameWithoutSegmentMark(root: Drawable, partsId: DrawableId): String =
+	if (root.name == root.id.raw) partsId.raw else root.name.removeSuffix(FIRST_SEGMENT_MARK).ifEmpty { root.name }
+
+/**
+ * The id a chain's part names, for a chain with no original to be: the part's id without the suffix the Skinning
+ * command gives it, when no drawable holds that id.
+ *
+ * CMO3 §3 Skinning Chains, "The part": the part's id is the cut mesh's id followed by `_Skinning`.
+ *
+ * @param PuppetModel puppet The puppet.
+ * @param SegmentChain chain The chain.
+ * @return DrawableId? The id, or null when the segments' part is not named that way or the id is held.
+ */
+private fun idNamedByPartOf(puppet: PuppetModel, chain: SegmentChain): DrawableId? {
+	val partId = childListHolding(puppet, chain.segmentIds.first())?.first ?: return null
+	val named = partId.raw.removeSuffix(SKINNING_PART_ID_SUFFIX)
+
+	if (named == partId.raw || named.isEmpty()) {
+		return null
+	}
+
+	return DrawableId(named).takeIf { id -> puppet.drawables.none { drawable -> drawable.id == id } }
 }
 
 /**
@@ -337,21 +522,19 @@ private fun segmentsOf(chain: SegmentChain, drawableById: Map<DrawableId, Drawab
 }
 
 /**
- * The deformer rules: every segment hangs from a deformer, and no two from the same one, since each becomes one
- * influence.
+ * The deformer rule: no two segments hang from the same deformer, or from none, since each stands for one deformer's
+ * hold on the mesh.
  *
- * @param List<Drawable> segments The segments, root first.
+ * @param List<Drawable> segments The segments.
  * @return List<ChainViolation> The violations.
  */
 private fun deformerViolations(segments: List<Drawable>): List<ChainViolation> {
 	val violations = ArrayList<ChainViolation>()
-	val seen = HashSet<DeformerId>()
+	val seen = HashSet<DeformerId?>()
 
 	for ((id, _, deformerId) in segments) {
-		if (deformerId == null) {
-			violations.add(ChainViolation.SegmentWithoutDeformer(id))
-		} else if (!seen.add(deformerId)) {
-			violations.add(ChainViolation.SegmentsShareDeformer(id, deformerId))
+		if (!seen.add(deformerId)) {
+			violations.add(if (deformerId == null) ChainViolation.SegmentWithoutDeformer(id) else ChainViolation.SegmentsShareDeformer(id, deformerId))
 		}
 	}
 
@@ -359,46 +542,82 @@ private fun deformerViolations(segments: List<Drawable>): List<ChainViolation> {
 }
 
 /**
- * The glue rules: glue k is the one glue the puppet holds between segment k and segment k + 1, and no other glue
- * welds a segment.
+ * The glue rules: each glue is one the puppet holds between two of the segments, its mesh A the one listed first; no
+ * two weld the same two; every segment is reached from the first through them; and any other glue on a segment is
+ * one the lifted drawable can take in the segment's place.
  *
  * @param PuppetModel puppet The puppet.
- * @param SegmentChain chain The chain.
+ * @param SegmentChain chain The chain, its segments root first.
  * @return List<ChainViolation> The violations.
  */
 private fun glueViolations(puppet: PuppetModel, chain: SegmentChain): List<ChainViolation> {
 	val violations = ArrayList<ChainViolation>()
+	val segmentIndexOf = chain.segmentIds.withIndex().associate { (segmentIndex, segmentId) -> segmentId to segmentIndex }
 
-	if (chain.segmentIds.size < 2 || chain.glues.size != chain.segmentIds.size - 1) {
+	if (chain.segmentIds.size < 2 || chain.glues.isEmpty()) {
 		return listOf(ChainViolation.GlueNotBetweenNeighbors(chain.glues.size))
 	}
 
-	for ((glueIndex, glue) in chain.glues.withIndex()) {
-		val isBetweenNeighbors = glue.meshA == chain.segmentIds[glueIndex] && glue.meshB == chain.segmentIds[glueIndex + 1]
+	val welded = HashSet<Pair<Int, Int>>()
+	// Each segment's group once the glue so far has joined them, by the lowest segment in it.
+	val group = IntArray(chain.segmentIds.size) { segmentIndex -> segmentIndex }
 
-		if (!isBetweenNeighbors || puppet.glues.none { candidate -> candidate === glue }) {
+	for ((glueIndex, glue) in chain.glues.withIndex()) {
+		val segmentA = segmentIndexOf[glue.meshA]
+		val segmentB = segmentIndexOf[glue.meshB]
+		val joinsTwoSegments = segmentA != null && segmentB != null && segmentA != segmentB && puppet.glues.any { candidate -> candidate === glue }
+
+		if (!joinsTwoSegments || !welded.add(minOf(segmentA, segmentB) to maxOf(segmentA, segmentB))) {
 			violations.add(ChainViolation.GlueNotBetweenNeighbors(glueIndex))
+
+			continue
+		}
+
+		// CMO3 §3 Skinning Chains, "The glue": mesh A is the segment nearer the root, which is the one listed first.
+		if (segmentA > segmentB) {
+			violations.add(ChainViolation.GlueWrongWayRound(glueIndex))
+		}
+
+		val joined = group[segmentB]
+		val into = group[segmentA]
+
+		for (segmentIndex in group.indices) {
+			if (group[segmentIndex] == joined) {
+				group[segmentIndex] = into
+			}
 		}
 	}
 
-	val segmentIds = chain.segmentIds.toSet()
-	val welded = LinkedHashSet<DrawableId>()
+	if (violations.isEmpty()) {
+		chain.segmentIds.indices.filter { segmentIndex -> group[segmentIndex] != group[0] }.mapTo(violations) { segmentIndex -> ChainViolation.SegmentNotGlued(chain.segmentIds[segmentIndex]) }
+	}
+
+	val vertexCountOf = puppet.drawables.associate { drawable -> drawable.id to (drawable.mesh?.vertexCount ?: 0) }
+	val strays = LinkedHashSet<DrawableId>()
 
 	for (glue in puppet.glues) {
 		if (chain.glues.any { own -> own === glue }) {
 			continue
 		}
 
-		if (glue.meshA in segmentIds) {
-			welded.add(glue.meshA)
+		// A glue between two segments that is not the chain's own would weld the lifted drawable to itself.
+		if (glue.meshA in segmentIndexOf && glue.meshB in segmentIndexOf) {
+			strays.add(glue.meshA)
+
+			continue
 		}
 
-		if (glue.meshB in segmentIds) {
-			welded.add(glue.meshB)
+		// A pair has to name a vertex its segment holds to name one of the lifted mesh.
+		if (glue.meshA in segmentIndexOf && glue.pairs.any { pair -> pair.indexA !in 0 until vertexCountOf.getValue(glue.meshA) }) {
+			strays.add(glue.meshA)
+		}
+
+		if (glue.meshB in segmentIndexOf && glue.pairs.any { pair -> pair.indexB !in 0 until vertexCountOf.getValue(glue.meshB) }) {
+			strays.add(glue.meshB)
 		}
 	}
 
-	welded.mapTo(violations) { segmentId -> ChainViolation.OtherGlueOnSegment(segmentId) }
+	strays.mapTo(violations) { segmentId -> ChainViolation.OtherGlueOnSegment(segmentId) }
 
 	return violations
 }
@@ -546,68 +765,71 @@ private fun childListHolding(puppet: PuppetModel, drawableId: DrawableId): Pair<
 }
 
 /**
- * Joins the segments' vertices through the glue: a pair's two copies become one merged vertex, numbered root first.
+ * Joins the segments' vertices through the glue: a pair's two copies become one merged vertex, numbered in the
+ * segments' order.
  *
  * @param SegmentChain chain The chain.
- * @param List<Drawable> segments The segments, root first.
+ * @param List<Drawable> segments The segments.
+ * @param Int numberedLast A segment whose vertices are numbered after every other's, or -1 for none.
  * @param MutableList<ChainViolation> violations Takes a reason when a glue's pairs cannot join its segments.
  * @return JoinedVertices? The merged numbering and each copy's weight, or null when a reason was added.
  */
-private fun joinedVerticesOf(chain: SegmentChain, segments: List<Drawable>, violations: MutableList<ChainViolation>): JoinedVertices? {
-	val segmentVertices = ArrayList<IntArray>()
-	val segmentWeights = segments.map { segment -> FloatArray(checkNotNull(segment.mesh).vertexCount) { 1f } }
-	var isWeldedToPrevious = BooleanArray(0)
-	var vertexCount = 0
+private fun joinedVerticesOf(chain: SegmentChain, segments: List<Drawable>, numberedLast: Int, violations: MutableList<ChainViolation>): JoinedVertices? {
+	val segmentIndexOf = chain.segmentIds.withIndex().associate { (segmentIndex, segmentId) -> segmentId to segmentIndex }
+	val vertexCounts = segments.map { segment -> checkNotNull(segment.mesh).vertexCount }
+	val segmentWeights = vertexCounts.map { vertexCount -> FloatArray(vertexCount) { 1f } }
+	// Each copy's other copy: the segment that holds it and its vertex there, or -1 for a vertex one segment holds.
+	val partnerSegment = vertexCounts.map { vertexCount -> IntArray(vertexCount) { -1 } }
+	val partnerVertex = vertexCounts.map { vertexCount -> IntArray(vertexCount) { -1 } }
 
-	for ((segmentIndex, segment) in segments.withIndex()) {
-		val segmentVertexCount = checkNotNull(segment.mesh).vertexCount
-		val merged = IntArray(segmentVertexCount) { -1 }
+	for ((glueIndex, glue) in chain.glues.withIndex()) {
+		val segmentA = segmentIndexOf.getValue(glue.meshA)
+		val segmentB = segmentIndexOf.getValue(glue.meshB)
 
-		if (segmentIndex > 0) {
-			val glueIndex = segmentIndex - 1
-			val previous = segmentVertices[glueIndex]
-			val isPaired = BooleanArray(previous.size)
+		for (pair in glue.pairs) {
+			val detail =
+				when {
+					pair.indexA !in 0 until vertexCounts[segmentA] || pair.indexB !in 0 until vertexCounts[segmentB] -> "a pair names a vertex outside its mesh"
 
-			for (pair in chain.glues[glueIndex].pairs) {
-				val detail =
-					when {
-						pair.indexA !in previous.indices || pair.indexB !in 0 until segmentVertexCount -> "a pair names a vertex outside its mesh"
+					partnerSegment[segmentA][pair.indexA] == segmentB || partnerSegment[segmentB][pair.indexB] == segmentA -> "a vertex is in two pairs"
 
-						isPaired[pair.indexA] || merged[pair.indexB] >= 0 -> "a vertex is in two pairs"
+					// A vertex welded to two other segments would sit in three, which two-way welds do not blend to
+					// one point.
+					partnerSegment[segmentA][pair.indexA] >= 0 || partnerSegment[segmentB][pair.indexB] >= 0 -> "a vertex is welded to two other segments"
 
-						// A vertex welded to the segment before and the one after would sit in three segments, which
-						// two-way welds do not blend to one point.
-						isWeldedToPrevious.getOrElse(pair.indexA) { false } -> "a vertex is welded to both of its segment's neighbors"
+					// One merged vertex samples one point of the art.
+					!sameVertex(checkNotNull(segments[segmentA].mesh).uvs, pair.indexA, checkNotNull(segments[segmentB].mesh).uvs, pair.indexB) -> "the two copies of a vertex have different UVs"
 
-						// One merged vertex samples one point of the art.
-						!sameVertex(checkNotNull(segments[glueIndex].mesh).uvs, pair.indexA, checkNotNull(segment.mesh).uvs, pair.indexB) -> "the two copies of a vertex have different UVs"
-
-						else -> null
-					}
-
-				if (detail != null) {
-					violations.add(ChainViolation.PairsDoNotMerge(glueIndex, detail))
-
-					return null
+					else -> null
 				}
 
-				isPaired[pair.indexA] = true
-				merged[pair.indexB] = previous[pair.indexA]
-				// Both copies land on `wB · A + wA · B`: the A segment's deformer carries wB of the vertex.
-				segmentWeights[glueIndex][pair.indexA] = pair.weightB
-				segmentWeights[segmentIndex][pair.indexB] = pair.weightA
+			if (detail != null) {
+				violations.add(ChainViolation.PairsDoNotMerge(glueIndex, detail))
+
+				return null
 			}
+
+			partnerSegment[segmentA][pair.indexA] = segmentB
+			partnerVertex[segmentA][pair.indexA] = pair.indexB
+			partnerSegment[segmentB][pair.indexB] = segmentA
+			partnerVertex[segmentB][pair.indexB] = pair.indexA
+			// Both copies land on `wB · A + wA · B`: mesh A's deformer carries wB of the vertex.
+			segmentWeights[segmentA][pair.indexA] = pair.weightB
+			segmentWeights[segmentB][pair.indexB] = pair.weightA
 		}
+	}
 
-		isWeldedToPrevious = BooleanArray(segmentVertexCount) { vertexIndex -> merged[vertexIndex] >= 0 }
+	val segmentVertices = vertexCounts.map { vertexCount -> IntArray(vertexCount) { -1 } }
+	var vertexCount = 0
 
-		for (vertexIndex in 0 until segmentVertexCount) {
-			if (merged[vertexIndex] < 0) {
-				merged[vertexIndex] = vertexCount++
-			}
+	for (segmentIndex in segments.indices.sortedBy { segmentIndex -> segmentIndex == numberedLast }) {
+		for (vertexIndex in 0 until vertexCounts[segmentIndex]) {
+			val other = partnerSegment[segmentIndex][vertexIndex]
+			// The number its other copy was given, when that copy's segment has been numbered.
+			val given = if (other < 0) -1 else segmentVertices[other][partnerVertex[segmentIndex][vertexIndex]]
+
+			segmentVertices[segmentIndex][vertexIndex] = if (given >= 0) given else vertexCount++
 		}
-
-		segmentVertices.add(merged)
 	}
 
 	return JoinedVertices(segmentVertices, segmentWeights, vertexCount)
@@ -616,7 +838,9 @@ private fun joinedVerticesOf(chain: SegmentChain, segments: List<Drawable>, viol
 /**
  * The chain's hidden original and the segments' vertices in its numbering, when the original can be the lifted
  * drawable: hidden, holding exactly the merged vertices at the same canvas positions and UVs, on the segments' art,
- * masked as they are, and named by nothing that would then see a shown, skinned mesh.
+ * masked as they are, and named by nothing that would then see a shown, skinned mesh.  A segment under the
+ * original's own parent has to hold the original's own base, keyforms, and blend shapes at its vertices: the lifted
+ * drawable keeps the original's, and they have to place those vertices as the segment did.
  *
  * @param PuppetModel puppet The puppet.
  * @param Map<DrawableId, Drawable> drawableById The puppet's drawables by id.
@@ -636,7 +860,7 @@ private fun matchingOriginalOf(
 	val original = drawableById[candidate.drawableId] ?: return null
 	val originalMesh = original.mesh ?: return null
 	val root = segments.first()
-	val influenceDeformers = segments.mapTo(HashSet()) { segment -> segment.parentDeformerId }
+	val parentSegment = segments.indexOfFirst { segment -> segment.parentDeformerId == original.parentDeformerId }
 	val isNamedElsewhere =
 		puppet.drawables.any { drawable -> original.id in drawable.maskedBy } ||
 			puppet.parts.any { part -> original.id in part.composite.maskedBy } ||
@@ -649,8 +873,7 @@ private fun matchingOriginalOf(
 			original.texturePage != root.texturePage ||
 			original.textureSourceId != root.textureSourceId ||
 			original.maskedBy != root.maskedBy ||
-			original.invertMask != root.invertMask ||
-			original.parentDeformerId in influenceDeformers
+			original.invertMask != root.invertMask
 
 	if (
 		isNamedElsewhere ||
@@ -698,7 +921,34 @@ private fun matchingOriginalOf(
 		}
 	}
 
-	return MatchedOriginal(original, joined.segmentVertices.map { vertices -> IntArray(vertices.size) { vertexIndex -> originalOfMerged[vertices[vertexIndex]] } })
+	if (parentSegment >= 0 && !placedAsOriginal(segments[parentSegment], original, originalMesh, candidate.vertexInOriginal[parentSegment])) {
+		return null
+	}
+
+	return MatchedOriginal(original, joined.segmentVertices.map { vertices -> IntArray(vertices.size) { vertexIndex -> originalOfMerged[vertices[vertexIndex]] } }, parentSegment)
+}
+
+/**
+ * Whether a segment places its vertices as the original places them: the original's base positions, keyforms, and
+ * blend shapes over the segment's vertices are the segment's own, as an export would judge them.
+ *
+ * @param Drawable segment The segment under the original's own parent.
+ * @param Drawable original The original.
+ * @param DrawableMesh originalMesh The original's mesh.
+ * @param IntArray inOriginal The original's vertex of each of the segment's vertices.
+ * @return Boolean True when they agree.
+ */
+private fun placedAsOriginal(segment: Drawable, original: Drawable, originalMesh: DrawableMesh, inOriginal: IntArray): Boolean {
+	val mesh = checkNotNull(segment.mesh)
+	val asOriginal =
+		segment.copy(
+			mesh = DrawableMesh(mesh.positions, pairsAt(originalMesh.localPositions, inOriginal), mesh.uvs, mesh.indices),
+			geometryGrid = original.geometryGrid?.pickedAt(inOriginal),
+			blendShapes = original.blendShapes.pickedAt(inOriginal),
+		)
+	val differing = drawableFields(asOriginal, segment)
+
+	return DrawableField.GEOMETRY !in differing && DrawableField.BLEND_SHAPES !in differing
 }
 
 /**
@@ -770,17 +1020,20 @@ private fun triangleSplitViolations(
 
 /**
  * Puts a merged chain into the puppet: the lifted drawable where its segments stood, the segments, a matching
- * original's own slot, and the chain's glue gone, and every mask that named the segments naming the drawable.
+ * original's own slot, and the chain's glue gone, and every mask and every other glue that named a segment naming
+ * the drawable.
  *
  * @param PuppetModel puppet The puppet.
  * @param SegmentChain chain The chain.
  * @param MergedChain merged The merged chain.
- * @param Boolean keepsStoredStructure Whether the parts are stored in the puppet's file, so none is taken out.
+ * @param Boolean keepsStoredStructure Whether the parts are stored in the puppet's file, so the segments' part is
+ *   taken out only when the drawable took the id the part names.
  * @return PlacedChain The puppet with the chain replaced, and the chain's record.
  */
 private fun withChainReplaced(puppet: PuppetModel, chain: SegmentChain, merged: MergedChain, keepsStoredStructure: Boolean): PlacedChain {
 	val liftedId = merged.drawable.id
 	val segmentIds = chain.segmentIds.toSet()
+	val segmentIndexOf = chain.segmentIds.withIndex().associate { (segmentIndex, segmentId) -> segmentId to segmentIndex }
 	val leaving = if (merged.originalId == null) segmentIds else segmentIds + merged.originalId
 	val segmentList = checkNotNull(childListHolding(puppet, chain.segmentIds.first())).first
 	val originalList = merged.originalId?.let { originalId -> childListHolding(puppet, originalId)?.first }
@@ -821,6 +1074,38 @@ private fun withChainReplaced(puppet: PuppetModel, chain: SegmentChain, merged: 
 		return kept
 	}
 
+	/**
+	 * A glue outside the chain with each side on a segment moved onto the lifted mesh.
+	 *
+	 * @param Glue glue The glue.
+	 * @return Glue The glue, the same instance when it names no segment.
+	 */
+	fun rewelded(glue: Glue): Glue {
+		val segmentA = segmentIndexOf[glue.meshA]
+		val segmentB = segmentIndexOf[glue.meshB]
+
+		if (segmentA == null && segmentB == null) {
+			return glue
+		}
+
+		return Glue(
+			meshA = if (segmentA == null) glue.meshA else liftedId,
+			meshB = if (segmentB == null) glue.meshB else liftedId,
+			pairs =
+				glue.pairs.map { pair ->
+					GluePair(
+						indexA = if (segmentA == null) pair.indexA else merged.segmentVertices[segmentA][pair.indexA],
+						indexB = if (segmentB == null) pair.indexB else merged.segmentVertices[segmentB][pair.indexB],
+						weightA = pair.weightA,
+						weightB = pair.weightB,
+					)
+				},
+			channelGrids = glue.channelGrids,
+			intensity = glue.intensity,
+			id = glue.id,
+		)
+	}
+
 	val drawables = ArrayList<Drawable>(puppet.drawables.size)
 	var isListed = false
 
@@ -851,11 +1136,12 @@ private fun withChainReplaced(puppet: PuppetModel, chain: SegmentChain, merged: 
 			drawables = drawables,
 			parts = parts,
 			rootChildren = replaced(puppet.rootChildren),
-			glues = puppet.glues.filterNot { glue -> chain.glues.any { own -> own === glue } },
+			glues = puppet.glues.filterNot { glue -> chain.glues.any { own -> own === glue } }.map(::rewelded),
 			renderRoot = renderGroupWithChainReplaced(puppet.renderRoot, segmentIds, merged.originalId, liftedId),
 		)
+	// A part others name by its stored id stays, but for the one the drawable is named after: the two are one item.
 	val emptiedPart =
-		if (keepsStoredStructure) {
+		if (keepsStoredStructure && !merged.isNamedByPart) {
 			null
 		} else {
 			segmentList?.let { partId -> replacedModel.parts.firstOrNull { part -> part.id == partId } }?.takeIf { part -> holdsTheDrawableAlone(replacedModel, part, liftedId) }
@@ -933,7 +1219,7 @@ private fun withPartTakenOut(puppet: PuppetModel, part: Part, liftedId: Drawable
  * @param PartId? partId The part, or null for no part.
  * @return Deformer The deformer, filed there.
  */
-private fun Deformer.filedUnder(partId: PartId?): Deformer =
+internal fun Deformer.filedUnder(partId: PartId?): Deformer =
 	when (this) {
 		is Deformer.Warp -> copy(partId = partId)
 		is Deformer.Rotation -> copy(partId = partId)

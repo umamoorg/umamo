@@ -110,8 +110,12 @@ class GeneratedMeshCmo3ExportGateTest {
 					generateMeshOutcome(base, plan, options, decode, document.textures.premultipliedAlpha)
 				}
 			val generated = assertIs<GenerateMeshOutcome.Generated>(outcome, "the atlas refused nothing")
-			val allowedSkips = setOf(GenerateMeshSkipReason.OverBudget, GenerateMeshSkipReason.NothingOpaque, GenerateMeshSkipReason.DegenerateOldMesh, GenerateMeshSkipReason.GluedThroughout)
+			val allowedSkips = setOf(GenerateMeshSkipReason.OverBudget, GenerateMeshSkipReason.NothingOpaque, GenerateMeshSkipReason.DegenerateOldMesh, GenerateMeshSkipReason.GluedThroughout, GenerateMeshSkipReason.Skinned)
 			assertTrue(generated.skips.values.all { reason -> reason in allowedSkips }, "only skips a rigger can act on: ${generated.skips}")
+			// The sample's two tails open as skinned drawables, whose bone weights a generated mesh would not keep.
+			val skinnedIds = base.drawables.filter { drawable -> drawable.skin != null }.mapTo(HashSet()) { drawable -> drawable.id }
+			assertTrue(skinnedIds.isNotEmpty(), "the sample holds a skinned drawable")
+			assertEquals(skinnedIds, generated.skips.filterValues { reason -> reason == GenerateMeshSkipReason.Skinned }.keys, "each skinned drawable is left as it is, and nothing else for that reason")
 
 			val host = GenerateMeshHost(session, document.artRasters, sessionAtlasPages, document.textures.premultipliedAlpha, this) { _ -> }
 			assertTrue(runGenerateMesh(host, targets, options, null), "the flow lands")

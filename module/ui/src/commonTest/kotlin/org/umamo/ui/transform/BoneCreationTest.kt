@@ -280,7 +280,7 @@ class BoneCreationTest {
 		val first = assertNotNull(boneCreationOf(model(), setOf(SelectionTarget.Drawable(DrawableId("left"))), null, cursor, BoneBirth()))
 		val second = assertNotNull(boneCreationOf(first.model, setOf(SelectionTarget.Drawable(DrawableId("right"))), null, cursor, BoneBirth()))
 
-		assertEquals(DeformerId("Bone.001"), second.boneId)
+		assertEquals(DeformerId("Bone_001"), second.boneId)
 		assertEquals("Bone.001", boneOf(second.model, second.boneId).name)
 	}
 
@@ -355,7 +355,7 @@ class BoneCreationTest {
 		session.setCursor2d(50f, -60f)
 		session.createBoneAdjustable("area")
 
-		val nextId = DeformerId("Bone.001")
+		val nextId = DeformerId("Bone_001")
 		assertStandsOn(floatArrayOf(50f, -60f), boneAt(session.model.value, nextId), "the next bone, on the cursor")
 		assertTrue(session.model.value.parameters.any { parameter -> parameter.id == ParameterId("ParamAngleBone001") }, "with a parameter of its own")
 
