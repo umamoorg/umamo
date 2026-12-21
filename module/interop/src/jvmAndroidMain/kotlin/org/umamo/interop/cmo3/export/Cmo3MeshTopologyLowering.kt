@@ -17,7 +17,8 @@ import org.umamo.runtime.model.storedToArtAffineForTile
  * The mesh-topology half of the CMO3 export reconcile.  A drawable whose triangulation changed gets a
  * new GEditableMesh2 identity surface (point mirror, fresh vertex uids, the triangle edge set), which
  * the rest of the document hangs off, and its glues are re-bound to the new vertex ids.  A mesh of a
- * skinning chain takes its vertex uids from its chain's table instead, so the chain's meshes still share them.
+ * skinning chain takes its vertex uids from its chain's table instead, so the chain's meshes still share them,
+ * and the texture coordinates its chain already stores for a vertex, so its copies of a vertex still agree.
  *
  * The drawables pass runs on one instance from start to end: it names the drawables it is about to
  * rewrite, rewrites them, then settles, so a glue between two rewritten drawables is bound once both
@@ -32,6 +33,7 @@ internal class Cmo3MeshTopologyLowering(
 	private val edited = context.edited
 	private val textureFrames = context.textureFrames
 	private val chainVertexIds = context.chainVertexIds
+	private val chainStoredUvs = context.chainStoredUvs
 
 	/** Drawables whose topology pass this export has still to run; see [expectTopologyRewrites]. */
 	private val pendingTopology = HashSet<DrawableId>()
@@ -312,7 +314,7 @@ internal class Cmo3MeshTopologyLowering(
 	 * @param Byte freshDefault The priority a fresh byte array is filled with.
 	 * @return Any? The new array.
 	 */
-	private fun resizedPriorityArray(existing: Any?, count: Int, freshDefault: Byte): Any? =
+	private fun resizedPriorityArray(existing: Any?, count: Int, freshDefault: Byte): Any =
 		when (existing) {
 			is IntArray -> IntArray(count)
 			is ShortArray -> ShortArray(count)
@@ -325,11 +327,18 @@ internal class Cmo3MeshTopologyLowering(
 	 * The UVs as CMO3 stores them, in the frame the drawable stores ([Cmo3TextureFrames.storedUvsOf]), off
 	 * its tile's page through the edited placement when the tile has one.
 	 *
+	 * A mesh of a skinning chain keeps the pair its chain stores for a coordinate, where that pair still reads back
+	 * as the coordinate from this mesh's own frame and placement, so it stores what its chain's other meshes do.
+	 *
 	 * @param CArtMeshSource source         The drawable's graph source.
 	 * @param FloatArray     uvs            The model-frame UVs.
 	 * @param Drawable       editedDrawable The edited drawable, whose tile the UVs address.
 	 * @return FloatArray The stored-frame UVs.
 	 */
-	private fun storedUvsFor(source: CArtMeshSource, uvs: FloatArray, editedDrawable: Drawable): FloatArray =
-		textureFrames.storedUvsOf(source, uvs, editedDrawable.atlasTileId?.let { tileId -> edited.atlas.storedToArtAffineForTile(tileId) })
+	private fun storedUvsFor(source: CArtMeshSource, uvs: FloatArray, editedDrawable: Drawable): FloatArray {
+		val storedToArt = editedDrawable.atlasTileId?.let { tileId -> edited.atlas.storedToArtAffineForTile(tileId) }
+		val heldByChain = chainStoredUvs.heldFor(editedDrawable.id, uvs)
+
+		return textureFrames.storedUvsOf(source, uvs, storedToArt, heldByChain, heldByChain?.let { held -> textureFrames.modelUvsOf(source, held, storedToArt) })
+	}
 }

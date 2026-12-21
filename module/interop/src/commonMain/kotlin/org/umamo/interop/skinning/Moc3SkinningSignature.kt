@@ -3,8 +3,10 @@ package org.umamo.interop.skinning
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.Glue
+import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.deformerChain
+import org.umamo.runtime.model.partByDrawable
 import kotlin.math.abs
 import kotlin.math.hypot
 
@@ -13,6 +15,11 @@ import kotlin.math.hypot
  * to 100).  A skinning glue is found in one by what the bake does keep of the Skinning command's shape
  * (docs/format/CMO3.md §3 Skinning Chains): copies at one rest position with one UV, weights that sum to 1,
  * and bones that run root to tip.
+ *
+ * An export also writes glue the command never does: from a mesh under the cut mesh's own parent, which may hang
+ * from no bone, and between meshes under bones that stand side by side.  Such a glue is told from hand-placed glue
+ * by the part its two meshes stand in, which the command names after the mesh it cut, and it is taken unless its
+ * bones run tip to root.
  */
 
 /**
@@ -26,6 +33,9 @@ import kotlin.math.hypot
  * @property Boolean onePairPerCopy No copy is in two of the glue's pairs.
  * @property Boolean sameTexture    Both meshes sample one texture page.
  * @property Boolean rootToTip      The A mesh's bone is an ancestor of the B mesh's bone.
+ * @property Boolean tipToRoot      The B mesh's bone is an ancestor of the A mesh's bone.
+ * @property Boolean inSkinningPart Both meshes stand in one part named as the Skinning command names the part of
+ *   a cut mesh's segments (CMO3 §3 Skinning Chains, "The part").
  * @property Int     carrierCopies  Copies their own mesh's triangles do not draw.
  */
 class MocGlueSignature(
@@ -37,10 +47,15 @@ class MocGlueSignature(
 	val onePairPerCopy: Boolean,
 	val sameTexture: Boolean,
 	val rootToTip: Boolean,
+	val tipToRoot: Boolean,
+	val inSkinningPart: Boolean,
 	val carrierCopies: Int,
 ) {
+	/** Whether the glue runs as a skinning glue does: root to tip, or any way but tip to root between meshes of one cut. */
+	val runsFromTheRoot: Boolean get() = rootToTip || (inSkinningPart && !tipToRoot)
+
 	/** Whether the glue has the whole signature. */
-	val matches: Boolean get() = unity && coincident && sameUv && onePairPerCopy && sameTexture && rootToTip
+	val matches: Boolean get() = unity && coincident && sameUv && onePairPerCopy && sameTexture && runsFromTheRoot
 
 	/** The criteria the glue fails, by name. */
 	val failedCriteria: List<String>
@@ -51,7 +66,7 @@ class MocGlueSignature(
 				"same UV".takeIf { !sameUv },
 				"one pair per copy".takeIf { !onePairPerCopy },
 				"same texture".takeIf { !sameTexture },
-				"root to tip".takeIf { !rootToTip },
+				"root to tip".takeIf { !runsFromTheRoot },
 			)
 }
 
@@ -73,25 +88,27 @@ class MocSkinningChain(val segmentIds: List<DrawableId>, val glues: List<Glue>, 
  */
 fun mocGlueSignatures(puppet: PuppetModel, tolerance: Float): List<MocGlueSignature> {
 	val drawableById = puppet.drawables.associateBy { drawable -> drawable.id }
+	val partOf = puppet.partByDrawable()
 
 	return puppet.glues.mapNotNull { glue ->
 		val meshA = drawableById[glue.meshA] ?: return@mapNotNull null
 		val meshB = drawableById[glue.meshB] ?: return@mapNotNull null
-		signatureOf(glue, meshA, meshB, puppet, tolerance)
+		signatureOf(glue, meshA, meshB, puppet, partOf, tolerance)
 	}
 }
 
 /**
  * Tests one glue against the signature.
  *
- * @param Glue        glue      The glue.
- * @param Drawable    meshA     The A mesh.
- * @param Drawable    meshB     The B mesh.
- * @param PuppetModel puppet    The puppet.
- * @param Float       tolerance The rest distance a pair may span.
+ * @param Glue                     glue      The glue.
+ * @param Drawable                 meshA     The A mesh.
+ * @param Drawable                 meshB     The B mesh.
+ * @param PuppetModel              puppet    The puppet.
+ * @param Map<DrawableId, PartId?> partOf    The part each drawable stands in.
+ * @param Float                    tolerance The rest distance a pair may span.
  * @return MocGlueSignature? The result, or null when a mesh has no geometry.
  */
-private fun signatureOf(glue: Glue, meshA: Drawable, meshB: Drawable, puppet: PuppetModel, tolerance: Float): MocGlueSignature? {
+private fun signatureOf(glue: Glue, meshA: Drawable, meshB: Drawable, puppet: PuppetModel, partOf: Map<DrawableId, PartId?>, tolerance: Float): MocGlueSignature? {
 	val geometryA = meshA.mesh ?: return null
 	val geometryB = meshB.mesh ?: return null
 	val positionsA = geometryA.positions
@@ -104,6 +121,7 @@ private fun signatureOf(glue: Glue, meshA: Drawable, meshB: Drawable, puppet: Pu
 	val drawnB = geometryB.indices.toSet()
 	val boneA = meshA.parentDeformerId?.let { parentId -> nearestBone(puppet, parentId) }
 	val boneB = meshB.parentDeformerId?.let { parentId -> nearestBone(puppet, parentId) }
+	val partA = partOf[meshA.id]
 
 	return MocGlueSignature(
 		glue = glue,
@@ -114,6 +132,9 @@ private fun signatureOf(glue: Glue, meshA: Drawable, meshB: Drawable, puppet: Pu
 		onePairPerCopy = pairs.distinctBy { pair -> pair.indexA }.size == pairs.size && pairs.distinctBy { pair -> pair.indexB }.size == pairs.size,
 		sameTexture = meshA.texturePage == meshB.texturePage,
 		rootToTip = boneA != null && boneB != null && puppet.deformerChain(boneB).drop(1).any { ancestor -> ancestor.id == boneA },
+		tipToRoot = boneA != null && boneB != null && puppet.deformerChain(boneA).drop(1).any { ancestor -> ancestor.id == boneB },
+		// CMO3 §3 Skinning Chains, "The part": the part's id is the cut mesh's id followed by `_Skinning`.
+		inSkinningPart = partA != null && partA == partOf[meshB.id] && partA.raw.endsWith(SKINNING_PART_ID_SUFFIX) && partA.raw != SKINNING_PART_ID_SUFFIX,
 		carrierCopies = pairs.count { pair -> pair.indexA !in drawnA } + pairs.count { pair -> pair.indexB !in drawnB },
 	)
 }

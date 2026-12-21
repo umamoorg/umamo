@@ -19,6 +19,8 @@ import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
+import org.umamo.runtime.model.Glue
+import org.umamo.runtime.model.GluePair
 import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.OrgChild
@@ -160,6 +162,33 @@ class Moc3SkinExportTest {
 		val reduced: ExportNotice = ExportNotice.UnsupportedChange(ExportEntityCategory.Drawable, null, ExportNoticeReason.SkinWeightsReduced(listOf("Tail")))
 
 		assertEquals(listOf(reduced) + plain.report.notices, skinned.report.notices)
+	}
+
+	/** A glue on a vertex the bone and the parent carry between them is written onto one of its two copies, and the report says so, by name. */
+	@Test
+	fun aGlueOnAVertexTwoDeformersCarryIsReported() {
+		/**
+		 * The rig with a second triangle glued to the skinned one at one of its corners.
+		 *
+		 * @param Int corner The skinned triangle's corner.
+		 * @return PuppetModel The rig.
+		 */
+		fun glued(corner: Int): PuppetModel {
+			val base = puppet(skin)
+			val other = base.drawables.single().copy(id = DrawableId("ArtMesh9"), name = "Cuff", skin = null)
+
+			return base.copy(
+				drawables = base.drawables + other,
+				parts = base.parts.map { part -> part.copy(children = part.children + OrgChild.Drawable(other.id)) },
+				glues = listOf(Glue(other.id, DrawableId("ArtMesh1"), listOf(GluePair(corner, corner, 0.5f, 0.5f)))),
+			)
+		}
+
+		val weakened: ExportNotice = ExportNotice.UnsupportedChange(ExportEntityCategory.Drawable, null, ExportNoticeReason.SkinGlueWeakened(listOf("Tail")))
+
+		// The bone carries half of corner 2 and the parent the rest; corner 0 is the parent's alone.
+		assertTrue(weakened in Moc3Export.toMocDocument(glued(2), MocVersion.V50).report.notices)
+		assertTrue(weakened !in Moc3Export.toMocDocument(glued(0), MocVersion.V50).report.notices)
 	}
 
 	/**

@@ -169,7 +169,9 @@ sealed interface ChainViolation {
 	}
 
 	/**
-	 * A segment with mesh blend shapes that is not the one under its original's own parent, holding the original's.
+	 * A segment with mesh blend shapes one drawable cannot hold for it: ones that move its vertices where it is not
+	 * the segment under its original's own parent holding the original's, or ones that show it otherwise than the
+	 * chain's other segments are shown.
 	 *
 	 * @property DrawableId segment The segment.
 	 */

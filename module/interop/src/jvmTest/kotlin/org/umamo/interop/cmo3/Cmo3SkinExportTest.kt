@@ -22,6 +22,7 @@ import org.umamo.interop.skinning.liftSkinningChains
 import org.umamo.interop.skinning.lowerSkins
 import org.umamo.interop.skinning.surveySkinning
 import org.umamo.runtime.model.BlendMode
+import org.umamo.runtime.model.BlendShapeBinding
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
@@ -29,7 +30,11 @@ import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
+import org.umamo.runtime.model.MeshForm
 import org.umamo.runtime.model.OrgChild
+import org.umamo.runtime.model.Parameter
+import org.umamo.runtime.model.ParameterId
+import org.umamo.runtime.model.ParameterKind
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.runtime.model.RuntimeTarget
@@ -277,5 +282,87 @@ class Cmo3SkinExportTest {
 		assertEquals(emptyList(), merged.refusedChains.map { refused -> refused.violations.map { violation -> violation.description } })
 
 		assertNull(chainArtFault(rootOf(written), listOf(listOf(drawableId) + chain.segmentIds)))
+	}
+
+	/**
+	 * A file still holds what a session deleted until the export takes it out, and an export finds the object to write
+	 * by its id.  A new segment counted up into a deleted drawable's id would be written onto that drawable's object,
+	 * art and all, so it takes the next id the file does not hold.
+	 */
+	@Test
+	fun aNewSegmentDoesNotTakeTheIdOfADrawableTheSessionDeleted() {
+		val cuffId = DrawableId("ArtMesh2")
+		val base = puppet(null)
+		val withCuff = base.copy(drawables = base.drawables + base.drawables.single().copy(id = cuffId, name = "Cuff"), rootChildren = base.rootChildren + OrgChild.Drawable(cuffId))
+		val cmo3 = Cmo3.read(Cmo3.write(converted(withCuff, pagedIds = listOf(drawableId, cuffId)).model))
+		val imported = Cmo3Import.fromModelSource(assertIs<CModelSource>(cmo3.root))
+		val edited =
+			imported.copy(
+				drawables = imported.drawables.filter { drawable -> drawable.id != cuffId }.map { drawable -> if (drawable.id == drawableId) drawable.copy(skin = skin) else drawable },
+				rootChildren = imported.rootChildren.filter { child -> child != OrgChild.Drawable(cuffId) },
+			)
+
+		Cmo3Export.apply(edited, cmo3)
+		val written = Cmo3.write(cmo3)
+		keep(written, "SkinBesideADeletedDrawable")
+		val asStored = Cmo3Import.fromModelSource(rootOf(written))
+		val merged = Cmo3Import.importModelSource(rootOf(written), liftSkinning = true)
+
+		assertEquals(setOf("ArtMesh1", "ArtMesh3", "ArtMesh4"), asStored.drawables.mapTo(HashSet()) { drawable -> drawable.id.raw }, "the segments pass over the deleted drawable's id")
+		assertEquals(emptyList(), merged.refusedChains.map { chain -> chain.violations.map { violation -> violation.description } })
+		assertEquals(listOf(drawableId), merged.puppet.drawables.map { drawable -> drawable.id })
+		assertNull(chainArtFault(rootOf(written), listOf(listOf(drawableId, DrawableId("ArtMesh3"), DrawableId("ArtMesh4")))), "and every mesh of the chain samples the skinned drawable's art")
+	}
+
+	/**
+	 * A skin one bone carries whole has one segment, which no glue would reach, and a file marks a chain by nothing
+	 * but its glue.  So the drawable's parent is given a segment of the first triangle's corners at no weight, welded
+	 * onto the bone's copies, and the file reads back as the one skinned drawable.
+	 */
+	@Test
+	fun aSkinOneBoneCarriesWholeIsFoundAgain() {
+		val whole = SkinBinding(listOf(SkinInfluence(boneId, intArrayOf(0, 1, 2, 3), floatArrayOf(1f, 1f, 1f, 1f), floatArrayOf(-3f, -3f, 3f, -3f, 3f, 3f, -3f, 3f))))
+		val result = converted(puppet(whole))
+		val written = Cmo3.write(result.model)
+		keep(written, "SkinOnOneBone")
+		val asStored = Cmo3Import.fromModelSource(rootOf(written))
+		val segments = asStored.parts.single { part -> part.id.raw == "ArtMesh1_Skinning" }.children.map { child -> asStored.drawables.single { drawable -> drawable.id == (child as OrgChild.Drawable).id } }
+		val merged = Cmo3Import.importModelSource(rootOf(written), liftSkinning = true)
+		val lifted = merged.puppet.drawables.single()
+
+		assertEquals(listOf<DeformerId?>(null, boneId), segments.map { segment -> segment.parentDeformerId })
+		assertEquals(listOf(3 to 0, 4 to 6), segments.map { segment -> assertNotNull(segment.mesh).let { mesh -> mesh.vertexCount to mesh.indices.size } }, "the parent's segment is three points and draws nothing")
+		assertEquals(listOf(1f to 0f, 1f to 0f, 1f to 0f), asStored.glues.single().pairs.map { pair -> pair.weightA to pair.weightB })
+		assertEquals(emptyList(), merged.refusedChains.map { chain -> chain.violations.map { violation -> violation.description } })
+		assertEquals(drawableId, merged.liftedChains.single().originalId)
+		assertEquals(listOf(boneId), assertNotNull(lifted.skin).influences.map { influence -> influence.deformerId })
+		assertEquals(false, assertNotNull(lifted.skin).parentKeepsWeight(4), "and the parent keeps none of the mesh")
+		assertTrue(diffPuppetModels(merged.puppet, result.puppet).isEmpty, "merged again, the file is the session: ${diffPuppetModels(merged.puppet, result.puppet)}")
+	}
+
+	/**
+	 * A blend shape that fades a skinned drawable has to fade every mesh that draws a piece of it, so each segment is
+	 * written with the shape as what it shows, moving nothing, and the file reads back as the drawable with its shape.
+	 */
+	@Test
+	fun aBlendShapeThatFadesASkinnedDrawableIsOnEverySegment() {
+		val fade = ParameterId("ParamFade")
+		val fades = listOf(BlendShapeBinding(fade, floatArrayOf(0f, 1f), 0, listOf(null, MeshForm(FloatArray(8), opacity = 0f))))
+		val base = puppet(skin)
+		val session = base.copy(parameters = listOf(Parameter(fade, "Fade", 0f, 1f, 0f, ParameterKind.BLEND_SHAPE)), drawables = base.drawables.map { drawable -> drawable.copy(blendShapes = fades) })
+		val result = converted(session)
+		val written = Cmo3.write(result.model)
+		keep(written, "SkinWithAFade")
+		val asStored = Cmo3Import.fromModelSource(rootOf(written))
+		val merged = Cmo3Import.importModelSource(rootOf(written), liftSkinning = true)
+
+		for (drawable in asStored.drawables) {
+			assertEquals(listOf(0f), drawable.blendShapes.map { binding -> assertNotNull(binding.forms.last()).opacity }, "${drawable.id.raw} fades")
+		}
+
+		assertEquals(emptyList(), merged.refusedChains.map { chain -> chain.violations.map { violation -> violation.description } })
+		assertEquals(drawableId, merged.liftedChains.single().originalId, "the hidden mesh is the drawable, with the shape its segments show")
+		assertEquals(listOf(0f), merged.puppet.drawables.single().blendShapes.map { binding -> assertNotNull(binding.forms.last()).opacity })
+		assertTrue(diffPuppetModels(merged.puppet, result.puppet).isEmpty, "merged again, the file is the session: ${diffPuppetModels(merged.puppet, result.puppet)}")
 	}
 }

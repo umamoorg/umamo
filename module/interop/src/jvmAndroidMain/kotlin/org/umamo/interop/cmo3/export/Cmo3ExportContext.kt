@@ -36,6 +36,8 @@ import org.umamo.runtime.model.PuppetModel
  *                                           none.
  * @property Long                    nowMillis         The timestamp a layer minted into the graph records.
  * @property Cmo3ChainVertexIds      chainVertexIds    The vertex ids each mesh of a skinning chain is written with.
+ * @property Cmo3ChainStoredUvs      chainStoredUvs    The stored texture coordinates each skinning chain's meshes held
+ *                                           before the export changed the graph.
  * @property Map<DrawableId, String> skinnedNameByMesh The name of the session's skinned drawable behind each
  *                                           segment and hidden mesh it is written as, for a notice to name.
  */
@@ -49,6 +51,7 @@ internal class Cmo3ExportContext(
 	val tileRasters: (AtlasTileId) -> RasterImage?,
 	val nowMillis: Long,
 	val chainVertexIds: Cmo3ChainVertexIds = Cmo3ChainVertexIds.None,
+	val chainStoredUvs: Cmo3ChainStoredUvs = Cmo3ChainStoredUvs.None,
 	val skinnedNameByMesh: Map<DrawableId, String> = emptyMap(),
 ) {
 	/** The edited model's parameters by id. */

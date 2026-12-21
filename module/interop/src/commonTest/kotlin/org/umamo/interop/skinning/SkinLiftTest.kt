@@ -528,8 +528,9 @@ class SkinLiftTest {
 			assertEquals(listOf(RIG_HEAD, RIG_BONE_TIP), assertNotNull(asSegment.puppet.drawable(RIG_SEGMENT_ROOT).skin).influences.map { influence -> influence.deformerId }, label)
 		}
 
-		// Blend shapes move what the parent places, so the parent's segment holds the original's, and no other can hold any.
-		val shapes = listOf(BlendShapeBinding(RIG_PARAMETER, floatArrayOf(0f, 1f), 0, listOf(null, MeshForm(FloatArray(12) { component -> component.toFloat() }))))
+		// Blend shapes move what the parent places, so the parent's segment holds the original's, and no other can hold one
+		// that moves it.  This shape shows the strip as it is at rest, at the rig's draw order and opacity, and only moves it.
+		val shapes = listOf(BlendShapeBinding(RIG_PARAMETER, floatArrayOf(0f, 1f), 0, listOf(null, MeshForm(FloatArray(12) { component -> component.toFloat() }, drawOrder = 420f, opacity = 0.5f))))
 		val shaped = puppet.withDrawable(RIG_ORIGINAL) { drawable -> drawable.copy(blendShapes = shapes) }.withDrawable(RIG_SEGMENT_ROOT) { root -> root.copy(blendShapes = shapes.pickedAt(inOriginal)) }
 		val unlike = puppet.withDrawable(RIG_SEGMENT_ROOT) { root -> root.copy(blendShapes = shapes.pickedAt(inOriginal)) }
 
@@ -589,7 +590,7 @@ class SkinLiftTest {
 		assertEquals(listOf<ChainViolation>(ChainViolation.GlueWrongWayRound(0)), liftSkinningChains(turned, listOf(turnedChain)).refused.single().violations, "an export writes this glue from the parent's segment")
 	}
 
-	/** With no original the drawable hangs from no deformer, and a segment under none that rests where it is drawn is what no deformer takes. */
+	/** With no original the drawable hangs from no deformer, and a segment under none that nothing but its base places is what no deformer takes. */
 	@Test
 	fun aChainWithNoOriginalKeepsWeightOnNoParent() {
 		val base = stripPuppet()
@@ -616,10 +617,27 @@ class SkinLiftTest {
 
 		assertEquals(listOf(RIG_BONE_ROOT, RIG_BONE_TIP), assertNotNull(liftSkinningChains(held, listOf(stripChain(held, withOriginal = false))).puppet.drawable(RIG_SEGMENT_ROOT).skin).influences.map { influence -> influence.deformerId })
 
-		// Keyed, or resting anywhere else, it would need a deformer to say where.
+		// Keyed, it would need a deformer to say where.
 		val keyed = puppet.withDrawable(RIG_SEGMENT_ROOT) { root -> root.copy(geometryGrid = rigGrid(4, 1f)) }
 
 		assertEquals(listOf<ChainViolation>(ChainViolation.SegmentWithoutDeformer(RIG_SEGMENT_ROOT)), liftSkinningChains(keyed, listOf(stripChain(keyed, withOriginal = false))).refused.single().violations)
+
+		// Its base need not be its canvas mesh, which a project's default pose does not always draw a mesh on.  The
+		// merged drawable rests where the segment does at the segment's vertices, and on its canvas mesh at the others.
+		val apart =
+			puppet.withDrawable(RIG_SEGMENT_ROOT) { root ->
+				val mesh = assertNotNull(root.mesh)
+
+				root.copy(mesh = DrawableMesh(mesh.positions, rigValues(rigShifted(0.5f), RIG_ROOT_VERTICES), mesh.uvs, mesh.indices))
+			}
+		val apartLift = liftSkinningChains(apart, listOf(stripChain(apart, withOriginal = false)))
+		val apartMesh = assertNotNull(apartLift.puppet.drawable(RIG_SEGMENT_TIP).mesh)
+
+		assertEquals(emptyList(), apartLift.refused.map { refused -> refused.violations.map { violation -> violation.description } })
+		assertContentEquals(assertNotNull(skin.parentWeights(6)), assertNotNull(assertNotNull(apartLift.puppet.drawable(RIG_SEGMENT_TIP).skin).parentWeights(6)), "the parent keeps what it kept")
+		// v3 and v2 are the parent's in part, v4 and v5 the bone's alone, and v0 and v1 the parent's whole.
+		assertContentEquals(floatArrayOf(0.5f, 0.5f, 0f, 0f, 0.5f, 0.5f), FloatArray(6) { vertexIndex -> apartMesh.localPositions[vertexIndex * 2] - apartMesh.positions[vertexIndex * 2] }, "how far along x each vertex rests from its canvas position")
+		assertContentEquals(lifted.mesh?.positions, apartMesh.positions, "and the canvas mesh is the file's")
 	}
 
 	/** A segment that no glue of the chain joins to the others refuses it: its vertices would be weighted to nothing shared. */
@@ -685,7 +703,9 @@ class SkinLiftTest {
 		val cases: List<Triple<String, PuppetModel, ChainViolation>> =
 			listOf(
 				Triple("a segment with no mesh", base.withDrawable(RIG_SEGMENT_TIP) { tip -> tip.copy(mesh = null) }, ChainViolation.SegmentWithoutMesh(RIG_SEGMENT_TIP)),
-				Triple("a segment with no deformer", base.withDrawable(RIG_SEGMENT_TIP) { tip -> tip.copy(parentDeformerId = null) }, ChainViolation.SegmentWithoutDeformer(RIG_SEGMENT_TIP)),
+				Triple("a keyed segment with no deformer", base.withDrawable(RIG_SEGMENT_TIP) { tip -> tip.copy(parentDeformerId = null, geometryGrid = rigGrid(4, 1f)) }, ChainViolation.SegmentWithoutDeformer(RIG_SEGMENT_TIP)),
+				// With no keys it is what a parent under no deformer keeps, which an export writes as its glue's mesh A.
+				Triple("an unkeyed segment with no deformer as its glue's mesh B", base.withDrawable(RIG_SEGMENT_TIP) { tip -> tip.copy(parentDeformerId = null) }, ChainViolation.GlueWrongWayRound(0)),
 				Triple(
 					"two segments under one deformer",
 					base.withDrawable(RIG_SEGMENT_TIP) { tip -> tip.copy(parentDeformerId = RIG_BONE_ROOT) },
@@ -957,5 +977,83 @@ class SkinLiftTest {
 		collect(renderRoot)
 
 		return placed
+	}
+
+	/**
+	 * A file's chain whose segments each carry what the hidden mesh's blend shape shows, as a lowering writes them.
+	 *
+	 * @param Float opacity The opacity the shape fades the strip to.
+	 * @return PuppetModel The file's puppet, each segment bound to its own art as a file binds it.
+	 */
+	private fun fadingChain(opacity: Float = 0f): PuppetModel {
+		val base = stripPuppet()
+		val fades = listOf(BlendShapeBinding(RIG_PARAMETER, floatArrayOf(0f, 1f), 0, listOf(null, MeshForm(FloatArray(12), drawOrder = 420f, opacity = opacity))))
+		val lift = liftSkinningChains(base, listOf(stripChain(base)))
+		val session = lift.puppet.withDrawable(RIG_ORIGINAL) { drawable -> drawable.copy(blendShapes = fades) }
+
+		return asAFileHolds(lowerSkins(session, StoredChains(base, lift.puppet, lift.lifted)))
+	}
+
+	/**
+	 * A segment's one blend shape with its keyed form's first coordinate moved.
+	 *
+	 * @param PuppetModel puppet    The file's puppet.
+	 * @param DrawableId  segmentId The segment.
+	 * @param Function    moved     The coordinate it becomes.
+	 * @return PuppetModel The changed puppet.
+	 */
+	private fun withShapeMoved(puppet: PuppetModel, segmentId: DrawableId, moved: (Float) -> Float): PuppetModel =
+		puppet.withDrawable(segmentId) { segment ->
+			segment.copy(
+				blendShapes =
+					segment.blendShapes.map { binding ->
+						binding.copy(forms = binding.forms.map { form -> form?.let { held -> MeshForm(held.positionDeltas.copyOf().also { deltas -> deltas[0] = moved(deltas[0]) }, held.drawOrder, held.opacity, held.multiplyColor, held.screenColor) } })
+					},
+			)
+		}
+
+	/** Segments that each show what the hidden mesh's blend shape shows, and move nothing, are that mesh cut by weight: the shape is the lifted drawable's. */
+	@Test
+	fun segmentsThatShowWhatTheOriginalsBlendShapeShowsLiftAsTheOriginal() {
+		val file = fadingChain()
+		val lift = liftSkinningChains(file, listOf(stripChain(file)))
+
+		assertEquals(emptyList(), lift.refused.map { refused -> refused.violations.map { violation -> violation.description } })
+		assertEquals(RIG_ORIGINAL, lift.lifted.single().originalId)
+		assertEquals(listOf(0f), lift.puppet.drawable(RIG_ORIGINAL).blendShapes.map { binding -> assertNotNull(binding.forms[1]).opacity })
+		// The root bone's segment is keyed, so its shape rests its vertices where its keys do, which is not its base.
+		assertTrue(assertNotNull(file.drawable(RIG_SEGMENT_ROOT).blendShapes.single().forms[1]).positionDeltas.any { delta -> delta != 0f })
+
+		// A file holds a form's positions whole, and a delta read back from one can be float steps off the one written.
+		// The vertex rests at x = 200, and two steps of that from it is still the vertex at rest.
+		val stepsOff = withShapeMoved(file, RIG_SEGMENT_ROOT) { delta -> delta + (Float.fromBits(200f.toRawBits() + 2) - 200f) }
+
+		assertEquals(200f, assertNotNull(file.drawable(RIG_SEGMENT_ROOT).mesh).localPositions[0] + assertNotNull(file.drawable(RIG_SEGMENT_ROOT).blendShapes.single().forms[1]).positionDeltas[0])
+		assertEquals(RIG_ORIGINAL, liftSkinningChains(stepsOff, listOf(stripChain(stepsOff))).lifted.single().originalId)
+	}
+
+	/** What the hidden mesh's blend shape shows and its segments do not is not what the file draws, so the hidden mesh is not the drawable. */
+	@Test
+	fun anOriginalWhoseBlendShapeItsSegmentsDoNotShowIsNotTheDrawable() {
+		val file = fadingChain()
+		val bare = listOf(RIG_SEGMENT_ROOT, RIG_SEGMENT_TIP).fold(file) { puppet, segmentId -> puppet.withDrawable(segmentId) { segment -> segment.copy(blendShapes = emptyList()) } }
+		val lift = liftSkinningChains(bare, listOf(stripChain(bare)))
+
+		assertEquals(emptyList(), lift.refused.map { refused -> refused.violations.map { violation -> violation.description } })
+		assertNull(lift.lifted.single().originalId, "the chain is its segments, which do not fade")
+		assertEquals(emptyList(), lift.puppet.drawable(RIG_SEGMENT_ROOT).blendShapes)
+
+		// Shown otherwise by one segment than by the other, the chain is no one drawable.
+		val unlike = file.withDrawable(RIG_SEGMENT_TIP) { tip -> tip.copy(blendShapes = fadingChain(opacity = 0.25f).drawable(RIG_SEGMENT_TIP).blendShapes) }
+
+		assertEquals(listOf<ChainViolation>(ChainViolation.SegmentBlendShapes(RIG_SEGMENT_TIP)), liftSkinningChains(unlike, listOf(stripChain(unlike))).refused.single().violations)
+	}
+
+	/** A blend shape that moves a bone's segment is a deformation no weight gives, whatever it shows. */
+	@Test
+	fun aSegmentsBlendShapeThatMovesItIsRefused() {
+		val moved = withShapeMoved(fadingChain(), RIG_SEGMENT_ROOT) { delta -> delta + 2f }
+
+		assertEquals(listOf<ChainViolation>(ChainViolation.SegmentBlendShapes(RIG_SEGMENT_ROOT)), liftSkinningChains(moved, listOf(stripChain(moved))).refused.single().violations)
 	}
 }
