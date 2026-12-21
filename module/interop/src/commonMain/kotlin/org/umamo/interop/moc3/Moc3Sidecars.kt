@@ -18,6 +18,7 @@ import org.umamo.interop.ExportReport
 import org.umamo.interop.moc3.export.Moc3Export
 import org.umamo.interop.moc3.export.Moc3WrittenIds
 import org.umamo.interop.mocVersion
+import org.umamo.interop.skinning.StoredChains
 import org.umamo.runtime.model.ParameterNode
 import org.umamo.runtime.model.PuppetModel
 
@@ -159,6 +160,8 @@ object Moc3Sidecars {
 	 * @param Model3Json? source   The imported manifest, whose non-file sections carry through.
 	 * @param Moc3ExportOptions options What the rigger chose to include; the default is the
 	 *   options-less behavior.
+	 * @param StoredChains? storedChains The file [puppet]'s skins were merged from, so the bake holds each
+	 *   as that file does, or null; see [Moc3Export.toMocDocument].
 	 * @return Bundle The files to write, which of them is the moc, and the report.
 	 */
 	fun bundle(
@@ -169,10 +172,11 @@ object Moc3Sidecars {
 		sidecars: List<PassThroughSidecar> = emptyList(),
 		source: Model3Json? = null,
 		options: Moc3ExportOptions = Moc3ExportOptions.Default,
+		storedChains: StoredChains? = null,
 	): Bundle {
 		// Lowered rather than written outright, because the cdi3 below has to name the objects by the ids
 		// the MOC actually got: an id the record width forced short is not the id the model carries.
-		val lowered = Moc3Export.toMocDocument(puppet, version, options)
+		val lowered = Moc3Export.toMocDocument(puppet, version, options, storedChains)
 		val mocBytes = Moc3.write(lowered.document)
 		val report = lowered.report
 		val mocFileName = "$basename$MOC3_EXTENSION"
@@ -184,7 +188,8 @@ object Moc3Sidecars {
 
 		if (displayInfoName != null) {
 			files.add(
-				BundleFile(displayInfoName, Moc3.writeCdi3(displayInfo(puppet, lowered.writtenIds)).encodeToByteArray()),
+				// The rig as written: a skin is in the file as its segments and their part, which this lists.
+				BundleFile(displayInfoName, Moc3.writeCdi3(displayInfo(lowered.puppet, lowered.writtenIds)).encodeToByteArray()),
 			)
 		}
 

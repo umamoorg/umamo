@@ -95,10 +95,6 @@ fun exportNoticeReasonPhrase(reason: ExportNoticeReason): ExportNoticePhrase =
 			ExportNoticePhrase(Res.string.export_reason_lattice_depth_flattened, listOf(ExportNoticeArgument.Literal(reason.warpNames.joinToString())))
 		}
 
-		is ExportNoticeReason.SkinNotExported -> {
-			ExportNoticePhrase(Res.string.export_reason_skin_not_exported, listOf(ExportNoticeArgument.Literal(reason.drawableNames.joinToString())))
-		}
-
 		is ExportNoticeReason.SkinWeightsReduced -> {
 			ExportNoticePhrase(Res.string.export_reason_skin_weights_reduced, listOf(ExportNoticeArgument.Literal(reason.drawableNames.joinToString())))
 		}

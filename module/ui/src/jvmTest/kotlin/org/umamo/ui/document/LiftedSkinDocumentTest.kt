@@ -400,6 +400,64 @@ class LiftedSkinDocumentTest {
 	}
 
 	/**
+	 * A merged bake exports to a MOC3 family as the app exports it, with the export dialog's own choices: each skin
+	 * is in the bake as segments and glue again, in the part named after it, on the page it draws from, and the
+	 * family reads back with every chain merged under its id.  The report says nothing that the bake's own export,
+	 * its chains left alone, does not say.
+	 */
+	@Test
+	fun aMergedMoc3ExportsItsSkinsToAMoc3() {
+		val mocFile = requireSample("moc3.skinnedSample")
+		val directory = mocFile.parentFile
+
+		fun load(liftSkinning: Boolean): Moc3Document =
+			assertIs<Moc3Document>(assertIs<DocumentLoad.Loaded>(buildMoc3Document(mocFile.path, mocFile.name, mocFile.readBytes(), liftSkinning) { reference -> directory.resolve(reference).takeIf { file -> file.isFile }?.readBytes() }).document)
+
+		val document = load(liftSkinning = true)
+		val stored = load(liftSkinning = false)
+		val session = EditorSession(document.puppet, document.liveParams.values)
+		val options = moc3ExportDialogDefaults()
+		val bundle = prepareMoc3Export(document, exportedModelFor(document, session), document.textures, "gate", options)
+		val storedBundle = prepareMoc3Export(stored, stored.puppet, stored.textures, "gate", options)
+		val files = bundle.files.associate { file -> file.name to file.bytes }
+		val reloaded = assertIs<Moc3Document>(assertIs<DocumentLoad.Loaded>(buildMoc3Document("/rigs/gate.moc3", "gate.moc3", files.getValue(bundle.mocFileName), liftSkinning = true) { reference -> files[reference] }).document)
+		val skinned = skinnedOf(document.puppet)
+
+		/**
+		 * The page a document draws a drawable from.
+		 *
+		 * @param Moc3Document of The document.
+		 * @param Drawable drawable The drawable.
+		 * @return Int? The page's index, or null when the document's page set does not know the drawable.
+		 */
+		fun pageOf(of: Moc3Document, drawable: Drawable): Int? = of.textures.atlasIndexByDrawableId[(drawable.textureSourceId ?: drawable.id).raw]
+
+		assertTrue(skinned.any { drawable -> drawable.textureSourceId != null }, "the sample's bake holds a chain that takes its part's id")
+		assertEquals(storedBundle.report.notices, bundle.report.notices)
+		assertEquals(storedBundle.files.map { file -> file.name }, bundle.files.map { file -> file.name })
+		assertEquals(emptyList(), reloaded.refusedChains.map { chain -> chain.violations.map { violation -> violation.description } }, "every chain merges again")
+		assertEquals(skinned.mapTo(HashSet()) { drawable -> drawable.id }, skinnedOf(reloaded.puppet).mapTo(HashSet()) { drawable -> drawable.id })
+		assertEquals(stored.puppet.parts.map { part -> part.id }.toSet(), loadedAsStored(files, bundle.mocFileName).puppet.parts.map { part -> part.id }.toSet(), "the parts are the bake's, each chain's own among them")
+
+		for (drawable in skinned) {
+			val again = skinnedOf(reloaded.puppet).first { candidate -> candidate.id == drawable.id }
+
+			assertNotNull(pageOf(document, drawable), "${drawable.id.raw} draws from a page")
+			assertEquals(pageOf(document, drawable), pageOf(reloaded, again), "${drawable.id.raw} is written on the page it draws from")
+		}
+	}
+
+	/**
+	 * A written family's bake read as it is stored.
+	 *
+	 * @param Map<String, ByteArray> files The family's files, by name.
+	 * @param String mocFileName The bake's name among them.
+	 * @return Moc3Document The document.
+	 */
+	private fun loadedAsStored(files: Map<String, ByteArray>, mocFileName: String): Moc3Document =
+		assertIs<Moc3Document>(assertIs<DocumentLoad.Loaded>(buildMoc3Document("/rigs/gate.moc3", "gate.moc3", files.getValue(mocFileName), liftSkinning = false) { reference -> files[reference] }).document)
+
+	/**
 	 * A glue Umamo wrote onto fresh vertex-id tables looks like a skinning glue when its two meshes have equal vertex
 	 * counts and every pair joins equal indices.  The two meshes are not copies of one, so the chain does not merge:
 	 * the puppet loads as stored, and the document holds the chain for the shell's notice.
