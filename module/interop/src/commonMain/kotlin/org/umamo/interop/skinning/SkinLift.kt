@@ -13,6 +13,7 @@ import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.MeshDeltaForm
 import org.umamo.runtime.model.OrgChild
+import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.Part
 import org.umamo.runtime.model.PartGroupMode
 import org.umamo.runtime.model.PartId
@@ -26,7 +27,7 @@ import org.umamo.runtime.model.skinProblems
 import org.umamo.runtime.model.withDerivedRenderRoot
 
 /** CMO3 §3 Skinning Chains, "The segments": what follows the cut mesh's name in the name of its first segment. */
-private const val FIRST_SEGMENT_MARK = "[0]"
+internal const val FIRST_SEGMENT_MARK = "[0]"
 
 /** How many of a refused chain's reasons its description spells out; a broken chain can break one rule per vertex. */
 private const val DESCRIBED_REFUSAL_REASONS = 4
@@ -170,12 +171,9 @@ private class MergedChain(val drawable: Drawable, val segmentVertices: List<IntA
 /**
  * Merges each chain into one skinned drawable, or leaves it as it is and says why.
  *
- * A lifted drawable stands where its segments stood.  With a matching original it is that original: its id, name,
- * parent deformer, base positions, own keyforms, and blend shapes, drawn as its segments were, and a segment under
- * the original's own parent is the weight that parent keeps.  Without one it is the first segment a deformer
- * holds, under no deformer, resting on its canvas positions, under the id its segments' part names where nothing
- * else holds that id, and a segment under no deformer that rests the same way is the weight no deformer takes.  The chain's glue leaves with its segments, any other glue on a segment welds the drawable instead, a mask
- * that named every segment names the drawable, and a part left holding the drawable alone is taken out.
+ * A lifted drawable stands where its segments stood.  It is the chain's matching original where the chain has one,
+ * and otherwise its first segment under no deformer (docs/format/CMO3.md §3 Skinning Chains, "What Umamo's lift
+ * takes").
  *
  * @param PuppetModel puppet The imported puppet.
  * @param List<SegmentChain> chains The chains its detector found, sharing no segment.
@@ -246,13 +244,13 @@ private fun listedRootFirst(puppet: PuppetModel, chain: SegmentChain): SegmentCh
 	/**
 	 * Whether a segment is what the lifted drawable's own parent keeps of the mesh, so it is listed before the rest:
 	 * the one under the original's parent, or with no original, when the drawable hangs from no deformer, the one
-	 * under none that rests where it is drawn.
+	 * under none that nothing but its base places.
 	 *
 	 * @param Int segmentIndex The segment's place in the chain as handed over.
 	 * @return Boolean True when it does.
 	 */
 	fun hangsFromTheParent(segmentIndex: Int): Boolean =
-		drawableById[chain.segmentIds[segmentIndex]]?.let { segment -> if (originalDrawable == null) restsWhereItIsDrawn(segment) else segment.parentDeformerId == originalDrawable.parentDeformerId } == true
+		drawableById[chain.segmentIds[segmentIndex]]?.let { segment -> if (originalDrawable == null) restsOnItsBaseAlone(segment) else segment.parentDeformerId == originalDrawable.parentDeformerId } == true
 
 	/**
 	 * The deformer a segment hangs from.
@@ -300,15 +298,17 @@ private fun mergedChainOf(puppet: PuppetModel, chain: SegmentChain, keepsStoredS
 		return null
 	}
 
-	// With no original the drawable hangs from no deformer, and a segment that rests where it is drawn is what no
+	// With no original the drawable hangs from no deformer, and a segment under none that nothing keys is what no
 	// deformer takes of the mesh.  Its vertices are numbered after the others', so the numbers a deformer's
 	// segments give the mesh do not move when weight is left to no parent, or taken back.
-	val restingSegment = segments.indexOfFirst(::restsWhereItIsDrawn)
+	val restingSegment = segments.indexOfFirst(::restsOnItsBaseAlone)
 	val joined = joinedVerticesOf(chain, segments, restingSegment, violations) ?: return null
-	val original = chain.original?.let { candidate -> matchingOriginalOf(puppet, drawableById, candidate, segments, joined) }
+	val defaultValue = defaultValuesOf(puppet)
+	val original = chain.original?.let { candidate -> matchingOriginalOf(puppet, drawableById, candidate, segments, joined, defaultValue) }
 	// The segment under the original's own parent is that parent's share of the mesh, and every other an influence.
 	val parentSegment = original?.parentSegment ?: restingSegment
 	val influenceSegments = segments.indices.filter { segmentIndex -> segmentIndex != parentSegment }
+	val root = segments[influenceSegments.first()]
 
 	for (segmentIndex in influenceSegments) {
 		val segment = segments[segmentIndex]
@@ -316,11 +316,13 @@ private fun mergedChainOf(puppet: PuppetModel, chain: SegmentChain, keepsStoredS
 		if (segment.parentDeformerId == null) {
 			violations.add(ChainViolation.SegmentWithoutDeformer(segment.id))
 		}
+	}
 
-		// An influence holds where its deformer puts each vertex at each key, and no blend shape.
-		if (segment.blendShapes.isNotEmpty()) {
-			violations.add(ChainViolation.SegmentBlendShapes(segment.id))
-		}
+	// With no original, what the drawable's blend shapes are is read from its first segment, so every segment has
+	// to carry those, moving nothing: an influence holds where its deformer puts each vertex at each key, and a
+	// shape of the drawable's can only change how it is seen.  A matching original was held to the same.
+	if (original == null) {
+		segments.filterNot { segment -> carriesTheSeenShapesOf(segment, root, defaultValue) }.mapTo(violations) { segment -> ChainViolation.SegmentBlendShapes(segment.id) }
 	}
 
 	if (violations.isNotEmpty()) {
@@ -372,7 +374,6 @@ private fun mergedChainOf(puppet: PuppetModel, chain: SegmentChain, keepsStoredS
 	val binding = SkinBinding(influenceSegments.map { segmentIndex -> influenceOf(segments[segmentIndex], segmentVertices[segmentIndex], joined.segmentWeights[segmentIndex]) })
 	violations.addAll(triangleSplitViolations(segments, segmentVertices, joined.segmentWeights, vertexCount, triangleArray, triangleSegment))
 
-	val root = segments[influenceSegments.first()]
 	val partsId = if (original == null) idNamedByPartOf(puppet, chain) else null
 	val drawable =
 		if (original == null) {
@@ -382,9 +383,10 @@ private fun mergedChainOf(puppet: PuppetModel, chain: SegmentChain, keepsStoredS
 				// The file binds its art to the segment's id, which is no longer the drawable's.
 				textureSourceId = if (partsId == null) root.textureSourceId else root.textureSourceId ?: root.id,
 				parentDeformerId = null,
-				mesh = DrawableMesh.withLocalEqualToCanvas(canvasPositions, uvs, triangleArray),
+				mesh = DrawableMesh(canvasPositions, baseWithNoOriginal(canvasPositions, segments.getOrNull(parentSegment), segmentVertices.getOrNull(parentSegment)), uvs, triangleArray),
 				geometryGrid = null,
-				blendShapes = emptyList(),
+				// What its segments' shapes show, over the whole mesh, which has no keys of its own to rest on.
+				blendShapes = seenBlendShapesOf(root, FloatArray(canvasPositions.size), defaultValue),
 				skin = binding,
 			)
 		} else {
@@ -416,25 +418,51 @@ private fun mergedChainOf(puppet: PuppetModel, chain: SegmentChain, keepsStoredS
 }
 
 /**
- * Whether a segment under no deformer places its vertices as a lifted drawable with no original places its own: at
- * their canvas positions, with no keyform and no blend shape.  Such a segment is what the drawable's parent, which
- * is no deformer, keeps of the mesh.
+ * Whether a segment under no deformer places its vertices as a lifted drawable with no original places its own: by
+ * its base alone, with no keyform and no blend shape that moves them.  Such a segment is what the drawable's
+ * parent, which is no deformer, keeps of the mesh, and its base is where that parent puts each vertex it holds.
+ *
+ * The base need not be the canvas mesh.  A project's canvas meshes are not always where its default pose draws
+ * them, and a drawable opened from such a chain rests where it is drawn (SkinRest), so weight left to no parent is
+ * written at that place.
  *
  * @param Drawable segment The segment.
  * @return Boolean True when it does.
  */
-private fun restsWhereItIsDrawn(segment: Drawable): Boolean {
-	val mesh = segment.mesh
-
-	if (segment.parentDeformerId != null || mesh == null) {
+private fun restsOnItsBaseAlone(segment: Drawable): Boolean {
+	if (segment.parentDeformerId != null || segment.mesh == null) {
 		return false
 	}
 
 	// Judged as an export would judge it, so a segment a file gave one unkeyed form is the same as one with none.
-	val drawnInPlace = segment.copy(mesh = DrawableMesh(mesh.positions, mesh.positions.copyOf(), mesh.uvs, mesh.indices), geometryGrid = null, blendShapes = emptyList())
-	val differing = drawableFields(drawnInPlace, segment)
+	val unkeyed = segment.copy(geometryGrid = null, blendShapes = segment.blendShapes.movingNothing())
+	val differing = drawableFields(unkeyed, segment)
 
 	return DrawableField.GEOMETRY !in differing && DrawableField.BLEND_SHAPES !in differing
+}
+
+/**
+ * The base of a lifted drawable with no original: its canvas mesh, but for the vertices a segment under no deformer
+ * holds, which rest where that segment has them.
+ *
+ * @param FloatArray canvasPositions The merged mesh's canvas positions.
+ * @param Drawable? resting The segment under no deformer, or null when the chain has none.
+ * @param IntArray? restingVertices The merged vertex of each of that segment's vertices.
+ * @return FloatArray The base, x then y per merged vertex.
+ */
+private fun baseWithNoOriginal(canvasPositions: FloatArray, resting: Drawable?, restingVertices: IntArray?): FloatArray {
+	val base = canvasPositions.copyOf()
+	val held = resting?.mesh?.localPositions
+
+	if (held == null || restingVertices == null) {
+		return base
+	}
+
+	for ((vertexIndex, mergedIndex) in restingVertices.withIndex()) {
+		held.copyInto(base, mergedIndex * 2, vertexIndex * 2, vertexIndex * 2 + 2)
+	}
+
+	return base
 }
 
 /**
@@ -840,13 +868,16 @@ private fun joinedVerticesOf(chain: SegmentChain, segments: List<Drawable>, numb
  * drawable: hidden, holding exactly the merged vertices at the same canvas positions and UVs, on the segments' art,
  * masked as they are, and named by nothing that would then see a shown, skinned mesh.  A segment under the
  * original's own parent has to hold the original's own base, keyforms, and blend shapes at its vertices: the lifted
- * drawable keeps the original's, and they have to place those vertices as the segment did.
+ * drawable keeps the original's, and they have to place those vertices as the segment did.  Every other segment has
+ * to hold what the original's blend shapes do to how the drawable is seen, and no shape besides
+ * ([seenBlendShapesOf]): the lifted drawable shows what the original's shapes show, over all of it.
  *
  * @param PuppetModel puppet The puppet.
  * @param Map<DrawableId, Drawable> drawableById The puppet's drawables by id.
  * @param ChainOriginal candidate The original its detector matched.
  * @param List<Drawable> segments The segments, root first.
  * @param JoinedVertices joined The merged numbering.
+ * @param Function defaultValue Default value per parameter id.
  * @return MatchedOriginal? The original and each segment's vertices in the original's numbering, or null when the
  *   original does not match.
  */
@@ -856,6 +887,7 @@ private fun matchingOriginalOf(
 	candidate: ChainOriginal,
 	segments: List<Drawable>,
 	joined: JoinedVertices,
+	defaultValue: (ParameterId) -> Float,
 ): MatchedOriginal? {
 	val original = drawableById[candidate.drawableId] ?: return null
 	val originalMesh = original.mesh ?: return null
@@ -922,6 +954,13 @@ private fun matchingOriginalOf(
 	}
 
 	if (parentSegment >= 0 && !placedAsOriginal(segments[parentSegment], original, originalMesh, candidate.vertexInOriginal[parentSegment])) {
+		return null
+	}
+
+	// The original as the lifted drawable is seen: with what its segments show at rest.
+	val seen = original.copy(channelGrids = root.channelGrids, drawOrder = root.drawOrder, opacity = root.opacity, multiplyColor = root.multiplyColor, screenColor = root.screenColor)
+
+	if (segments.indices.any { segmentIndex -> segmentIndex != parentSegment && !carriesTheSeenShapesOf(segments[segmentIndex], seen, defaultValue) }) {
 		return null
 	}
 

@@ -52,6 +52,16 @@ sealed interface ExportNoticeReason {
 	 */
 	data class SkinWeightsReduced(val drawableNames: List<String>) : ExportNoticeReason
 
+	/**
+	 * A glue welds these drawables to another mesh at a vertex two deformers carry between them.  A Cubism file holds
+	 * such a vertex once in each deformer's mesh and welds the two copies with a glue of its own, so the glue could
+	 * be written onto one copy alone, the one whose deformer carries more of the vertex, and it pulls the vertex less
+	 * than it does in Umamo.  Raised once per export, as a document-level finding.
+	 *
+	 * @property List<String> drawableNames The drawables' display names, in document order.
+	 */
+	data class SkinGlueWeakened(val drawableNames: List<String>) : ExportNoticeReason
+
 	// MOC3 lowering.
 
 	/**

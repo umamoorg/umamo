@@ -326,7 +326,7 @@ data class Drawable(
 	 * A skin adds to the parent and never replaces it: [mesh], [geometryGrid], and [blendShapes] keep describing the
 	 * drawable under its parent, and they move each vertex by the weight its influences leave the parent
 	 * ([SkinBinding.parentWeightAt]).  UMA persists it (docs/format/UMA.md §4.15); no Cubism format holds weights, so
-	 * an export reports a skin it cannot write.
+	 * an export writes the drawable as segment meshes welded by glue (docs/format/CMO3.md §3 Skinning Chains).
 	 */
 	val skin: SkinBinding? = null,
 )

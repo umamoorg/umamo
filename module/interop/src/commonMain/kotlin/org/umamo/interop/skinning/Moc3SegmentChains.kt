@@ -21,8 +21,9 @@ const val MOC_SKINNING_REST_TOLERANCE: Float = 0.1f
  * The puppet's skinning chains as the lift reads them, found by the signature.
  *
  * The signature has already held each glue to unit weights, copies at one place with one UV, and bones that run root
- * to tip.  Each chain also carries what the rest of a CMO3 chain's checks find against it where they can be asked of
- * a bake: every glue welds fully, and the segments agree on what one drawable holds once.
+ * to tip, or any way but tip to root in a part named for a cut mesh.  Each chain also carries what the rest of a CMO3
+ * chain's checks find against it where they can be asked of a bake: every glue welds fully, and the segments agree on
+ * what one drawable holds once.
  *
  * @param PuppetModel puppet A MOC3 import whose rest meshes are in canvas space.
  * @param Float restTolerance How far apart, in canvas pixels, a pair's two copies may rest.

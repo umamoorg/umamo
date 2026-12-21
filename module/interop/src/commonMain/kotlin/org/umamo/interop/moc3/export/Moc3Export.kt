@@ -96,7 +96,7 @@ object Moc3Export {
 		val downgraded = Moc3VersionDowngrade.strip(puppet, version)
 		noticeSink.addStripNotices(downgraded.notices)
 		val lowered = lowerSkins(downgraded.puppet, storedChains)
-		reducedWeightsNotice(downgraded.puppet, lowered)?.let(noticeSink::add)
+		lowered.notices(downgraded.puppet).forEach(noticeSink::add)
 		val eligibility = resolveExportEligibility(lowered.puppet, options)
 		// Everything below works on the STRIPPED and LOWERED rig, never the parameter.  The two are the
 		// same object whenever the target carries every feature the rig uses and the rig holds no skin,
@@ -176,24 +176,6 @@ object Moc3Export {
 			)
 
 		return Lowered(document, inSessionTerms(noticeSink.report(), lowered), ids.writtenIds(), writtenPuppet)
-	}
-
-	/**
-	 * The one finding for the drawables whose bone weights had no exact form in a file, or null when every skin
-	 * was written exactly.
-	 *
-	 * @param PuppetModel  session The rig as stripped, its skins not yet lowered.
-	 * @param LoweredSkins lowered What lowering its skins gave.
-	 * @return ExportNotice? The finding, naming the drawables by their display names.
-	 */
-	private fun reducedWeightsNotice(session: PuppetModel, lowered: LoweredSkins): ExportNotice? {
-		if (lowered.limitedDrawableIds.isEmpty()) {
-			return null
-		}
-
-		val nameById = session.drawables.associate { drawable -> drawable.id to drawable.name }
-
-		return ExportNotice.UnsupportedChange(ExportEntityCategory.Drawable, null, ExportNoticeReason.SkinWeightsReduced(lowered.limitedDrawableIds.map { id -> nameById[id] ?: id.raw }))
 	}
 
 	/**

@@ -21,6 +21,7 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 /**
  * A bake opened with its skinning chains merged, converted to a CMO3 on a fresh graph: with the bake at hand, each
@@ -176,6 +177,41 @@ class LiftedBakeConversionCorpusTest {
 
 		println(report)
 		assertEquals(emptyList(), failures, "merged bakes converted to CMO3")
+	}
+
+	/**
+	 * A merged drawable a session renamed converts under its new name.  A bake's chain usually has no mesh it was cut
+	 * from, and then the name is written onto its first segment, where the merge reads it from.
+	 */
+	@Test
+	fun aRenamedMergedBakeDrawableConvertsUnderItsNewName() {
+		val bakes = bakes()
+
+		if (bakes.isEmpty()) {
+			skipTest("moc3.samples holds no bake with a chain and its pages on disk; skipping the lifted bake conversion")
+		}
+
+		val failures = ArrayList<String>()
+		var withNoHiddenMesh = 0
+
+		for (bake in bakes) {
+			val skinnedIds = bake.lift.lifted.mapTo(HashSet()) { chain -> chain.drawableId }
+			val session = bake.lift.puppet.copy(drawables = bake.lift.puppet.drawables.map { drawable -> if (drawable.id in skinnedIds) drawable.copy(name = "${drawable.name} (edited)") else drawable })
+			val storedChains = StoredChains(bake.stored, bake.lift.puppet, bake.lift.lifted)
+			val converted = Cmo3Conversion.freshCmo3(session, bake.pages, bake.pageIndexByDrawableId, bake.name, nowMillis = 0L, obfuscateKey = 0, storedChains = storedChains)
+			val merged = Cmo3Import.importModelSource(rootOf(Cmo3.write(converted.model)), liftSkinning = true)
+			val nameById = merged.puppet.drawables.associate { drawable -> drawable.id to drawable.name }
+			withNoHiddenMesh += bake.lift.lifted.count { chain -> chain.originalId == null }
+
+			for (drawable in session.drawables) {
+				if (drawable.id in skinnedIds && nameById[drawable.id] != drawable.name) {
+					failures.add("${bake.name}: ${drawable.id.raw} reads back as ${nameById[drawable.id]} where the session named it ${drawable.name}")
+				}
+			}
+		}
+
+		assertEquals(emptyList(), failures, "renamed merged drawables, converted")
+		assertTrue(withNoHiddenMesh > 0, "the corpus holds a chain with no mesh it was cut from")
 	}
 
 	/**

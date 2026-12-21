@@ -1,9 +1,18 @@
 package org.umamo.interop.skinning
 
+import org.umamo.runtime.model.BlendShapeBinding
+import org.umamo.runtime.model.ChannelGrids
+import org.umamo.runtime.model.ChannelValue
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
+import org.umamo.runtime.model.FormChannel
+import org.umamo.runtime.model.KeyformAxis
+import org.umamo.runtime.model.KeyformCell
+import org.umamo.runtime.model.KeyformGrid
+import org.umamo.runtime.model.MeshForm
 import org.umamo.runtime.model.SkinBinding
 import org.umamo.runtime.model.SkinInfluence
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -290,5 +299,171 @@ class SkinCutTest {
 
 		assertContentEquals(intArrayOf(0, 1, 2, 3, 4), cut.shares[0].vertices)
 		assertContentEquals(floatArrayOf(2f * RIG_CANVAS[8] + 5f, 2f * RIG_CANVAS[9] + 7f), cut.shares[0].restPositions.copyOfRange(8, 10))
+	}
+
+	/** Two weights the model takes to sum to 1, since what they leave is too little for the parent to keep, are written to sum to 1. */
+	@Test
+	fun weightsTheModelTakesToSumToOneAreWrittenToSumToOne() {
+		val cut =
+			assertNotNull(
+				cutOf(
+					strip(
+						influence(RIG_BONE_ROOT, intArrayOf(0, 1, 2, 3), floatArrayOf(1f, 1f, 0.3333334f, 0.5f), 100f),
+						influence(RIG_BONE_TIP, intArrayOf(2, 3, 4, 5), floatArrayOf(0.6666663f, 0.5f, 0.999995f, 1f), 200f),
+					),
+				),
+			)
+		val (root, tip) = cut.shares
+
+		assertFalse(cut.shares.any { share -> share.isParent }, "the parent keeps none of any vertex")
+		assertTrue(abs(0.3333334f + 0.6666663f - 1f) > WEIGHT_SUM_SLACK, "as given, the pair is further from 1 than a reader lets one be")
+		assertTrue(abs(root.weights[2] + tip.weights[0] - 1f) <= WEIGHT_SUM_SLACK, "v2's two weights sum to 1: ${root.weights[2]} + ${tip.weights[0]}")
+		assertEquals(1f / 3f, root.weights[2], 1e-6f)
+		assertEquals(1f, tip.weights[2], "v4 is the tip's alone, and whole")
+		assertContentEquals(floatArrayOf(0.5f, 0.5f), floatArrayOf(root.weights[3], tip.weights[1]), "a pair that sums to 1 is left as it is")
+		assertFalse(cut.isLimited, "nothing is given up")
+	}
+
+	/** One bone carries the whole mesh, so its share has no other to be glued to: the parent takes the first triangle's corners at no weight. */
+	@Test
+	fun aShareThatStandsAloneIsJoinedToTheParent() {
+		val cut = assertNotNull(cutOf(strip(influence(RIG_BONE_ROOT, intArrayOf(0, 1, 2, 3, 4, 5), FloatArray(6) { 1f }, 100f))))
+
+		assertEquals(listOf(true, false), cut.shares.map { share -> share.isParent })
+		assertContentEquals(intArrayOf(0, 1, 2), cut.shares[0].vertices)
+		assertContentEquals(floatArrayOf(0f, 0f, 0f), cut.shares[0].weights)
+		assertContentEquals(rigValues(rigShifted(300f), intArrayOf(0, 1, 2)), cut.shares[0].restPositions, "on the drawable's own base")
+		assertContentEquals(intArrayOf(1, 1, 1, 1), cut.triangleOwner, "the bone's share still draws every triangle")
+		assertFalse(cut.isLimited)
+	}
+
+	/**
+	 * The strip's vertices as two triangles that share no vertex.
+	 *
+	 * @param DeformerId parent The drawable's parent.
+	 * @param SkinInfluence influences The skin's influences.
+	 * @return Drawable The skinned drawable.
+	 */
+	private fun islands(parent: DeformerId, vararg influences: SkinInfluence): Drawable =
+		rigMesh(RIG_ORIGINAL, "Strip", parent, intArrayOf(0, 1, 2, 3, 4, 5), 300f, intArrayOf(0, 1, 2, 3, 5, 4), rigGrid(6, 7f)).copy(skin = SkinBinding(influences.toList()))
+
+	/** Two bones each carry an island whole, so their shares hold no vertex in common until the one further from the root takes a copy. */
+	@Test
+	fun sharesWithNoVertexInCommonAreJoinedByACopyAtNoWeight() {
+		val cut =
+			assertNotNull(
+				cutOf(
+					islands(
+						RIG_HEAD,
+						influence(RIG_BONE_ROOT, intArrayOf(0, 1, 2), floatArrayOf(1f, 1f, 1f), 100f),
+						influence(RIG_BONE_TIP, intArrayOf(3, 4, 5), floatArrayOf(1f, 1f, 1f), 200f),
+					),
+				),
+			)
+
+		assertEquals(listOf<DeformerId?>(RIG_BONE_ROOT, RIG_BONE_TIP), cut.shares.map { share -> share.deformerId })
+		assertContentEquals(intArrayOf(0, 1, 2), cut.shares[0].vertices)
+		assertContentEquals(intArrayOf(0, 3, 4, 5), cut.shares[1].vertices, "the tip takes a copy of the root's first vertex")
+		assertContentEquals(floatArrayOf(0f, 1f, 1f, 1f), cut.shares[1].weights)
+		assertContentEquals(intArrayOf(0, 1), cut.triangleOwner, "and draws no more than it did")
+		assertFalse(cut.isLimited)
+	}
+
+	/** Where the parent is one of two shares with no vertex in common, it is the parent that takes the copy. */
+	@Test
+	fun theParentTakesTheCopyThatJoinsItToAShare() {
+		val cut = assertNotNull(cutOf(islands(RIG_HEAD, influence(RIG_BONE_TIP, intArrayOf(3, 4, 5), floatArrayOf(1f, 1f, 1f), 200f))))
+
+		assertEquals(listOf(true, false), cut.shares.map { share -> share.isParent })
+		assertContentEquals(intArrayOf(0, 1, 2, 3), cut.shares[0].vertices)
+		assertContentEquals(floatArrayOf(1f, 1f, 1f, 0f), cut.shares[0].weights)
+		assertContentEquals(intArrayOf(3, 4, 5), cut.shares[1].vertices, "the bone's share is as its influence has it")
+
+		// Under the tip bone, the parent's share stands after the root bone's, and it is still the parent that takes the copy.
+		val below = assertNotNull(cutOf(islands(RIG_BONE_TIP, influence(RIG_BONE_ROOT, intArrayOf(0, 1, 2), floatArrayOf(1f, 1f, 1f), 100f))))
+
+		assertEquals(listOf(false, true), below.shares.map { share -> share.isParent })
+		assertContentEquals(intArrayOf(0, 1, 2), below.shares[0].vertices)
+		assertContentEquals(intArrayOf(0, 3, 4, 5), below.shares[1].vertices)
+		assertContentEquals(floatArrayOf(0f, 1f, 1f, 1f), below.shares[1].weights)
+	}
+
+	/** The parent takes the copy even where another share of its group stands before it: the tip bone and the parent carry one island between them. */
+	@Test
+	fun theParentTakesTheCopyFromBehindAnotherShareOfItsGroup() {
+		val cut =
+			assertNotNull(
+				cutOf(
+					islands(
+						RIG_BONE_END,
+						influence(RIG_BONE_ROOT, intArrayOf(0, 1, 2), floatArrayOf(1f, 1f, 1f), 100f),
+						influence(RIG_BONE_TIP, intArrayOf(3, 4, 5), floatArrayOf(0.5f, 0.5f, 0.5f), 200f),
+					),
+				),
+			)
+
+		assertEquals(listOf<DeformerId?>(RIG_BONE_ROOT, RIG_BONE_TIP, RIG_BONE_END), cut.shares.map { share -> share.deformerId })
+		assertContentEquals(intArrayOf(3, 4, 5), cut.shares[1].vertices, "the tip's share is as its influence has it")
+		assertContentEquals(intArrayOf(0, 3, 4, 5), cut.shares[2].vertices)
+		assertContentEquals(floatArrayOf(0f, 0.5f, 0.5f, 0.5f), cut.shares[2].weights)
+	}
+
+	/** A copy is taken of a vertex one share holds, since a vertex two already hold has no room for a third. */
+	@Test
+	fun theCopyThatJoinsSharesIsOfAVertexWithRoom() {
+		val cut =
+			assertNotNull(
+				cutOf(
+					islands(
+						RIG_HEAD,
+						influence(RIG_BONE_ROOT, intArrayOf(0, 1, 2), floatArrayOf(0.5f, 1f, 1f), 100f),
+						influence(RIG_BONE_TIP, intArrayOf(0), floatArrayOf(0.5f), 200f),
+						influence(RIG_BONE_END, intArrayOf(3, 4, 5), floatArrayOf(1f, 1f, 1f), 400f),
+					),
+				),
+			)
+
+		assertEquals(listOf<DeformerId?>(RIG_BONE_ROOT, RIG_BONE_TIP, RIG_BONE_END), cut.shares.map { share -> share.deformerId })
+		assertContentEquals(intArrayOf(1, 3, 4, 5), cut.shares[2].vertices, "v0 is the root's and the tip's already, so the copy is of v1")
+		assertFalse(cut.isLimited)
+	}
+
+	/**
+	 * A blend shape moves what the parent places, so the parent's share holds it whole.  One that also fades the
+	 * drawable has to fade every piece of it, so a bone's share holds that one too, as what it shows, over the
+	 * positions the bone's own keys rest its vertices at, where the shape moves nothing.  A shape that only moves is
+	 * not a bone's to hold.
+	 */
+	@Test
+	fun aBlendShapeThatChangesHowTheDrawableIsSeenGoesToEveryShare() {
+		val moves = BlendShapeBinding(RIG_PARAMETER, floatArrayOf(0f, 1f), 0, listOf(null, MeshForm(FloatArray(12) { 1f }, drawOrder = 420f, opacity = 0.5f)))
+		val fades = BlendShapeBinding(RIG_PARAMETER, floatArrayOf(0f, 1f), 0, listOf(null, MeshForm(FloatArray(12) { component -> component.toFloat() }, drawOrder = 420f, opacity = 0f)))
+		val cut = assertNotNull(cutOf(strip(chained[0]).copy(blendShapes = listOf(moves, fades))))
+		val (parent, root) = cut.shares
+
+		assertEquals(listOf(true, false), cut.shares.map { share -> share.isParent })
+		assertEquals(2, parent.blendShapes.size, "the parent's share holds both")
+		assertContentEquals(rigValues(FloatArray(12) { component -> component.toFloat() }, intArrayOf(2, 3, 4, 5)), assertNotNull(parent.blendShapes[1].forms[1]).positionDeltas, "over its own vertices")
+
+		val seen = assertNotNull(root.blendShapes.single().forms[1])
+
+		assertEquals(0f, seen.opacity, "the bone's share holds the one that fades")
+		assertEquals(420f, seen.drawOrder)
+		assertNull(root.blendShapes.single().forms[0], "keyed as the drawable's is")
+		// The root bone's keys rest its four vertices at their middle key, where the rig's parameter is by default.
+		assertContentEquals(assertNotNull(root.offsetGrid).cells[1].form.positionDeltas, seen.positionDeltas, "over the positions its keys rest its vertices at")
+		assertTrue(seen.positionDeltas.any { delta -> delta != 0f }, "which are not its base")
+	}
+
+	/** A drawable shown at rest as a key of its own shows it, not as its statics say, measures a shape from that key. */
+	@Test
+	fun aShapeIsSeenAgainstWhatTheDrawableShowsAtTheDefaultPose() {
+		val keyed = ChannelGrids(mapOf(FormChannel.OPACITY to KeyformGrid(listOf(KeyformAxis(RIG_PARAMETER, floatArrayOf(-1f, 0f, 1f))), listOf(1f, 0.25f, 1f).mapIndexed { keyIndex, opacity -> KeyformCell(intArrayOf(keyIndex), ChannelValue.Scalar(opacity)) })))
+		val atRest = BlendShapeBinding(RIG_PARAMETER, floatArrayOf(0f, 1f), 0, listOf(null, MeshForm(FloatArray(12), drawOrder = 420f, opacity = 0.25f)))
+		val asStatic = BlendShapeBinding(RIG_PARAMETER, floatArrayOf(0f, 1f), 0, listOf(null, MeshForm(FloatArray(12), drawOrder = 420f, opacity = 0.5f)))
+		val cut = assertNotNull(cutOf(strip(*chained).copy(channelGrids = keyed, blendShapes = listOf(atRest, asStatic))))
+
+		// The key at the default pose shows the strip at a quarter, so the shape at a quarter changes nothing and the one at its static half does.
+		assertEquals(listOf(listOf(0.5f), listOf(0.5f)), cut.shares.map { share -> share.blendShapes.map { binding -> assertNotNull(binding.forms[1]).opacity } })
 	}
 }
