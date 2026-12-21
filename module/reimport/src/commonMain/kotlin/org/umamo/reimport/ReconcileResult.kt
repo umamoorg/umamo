@@ -6,7 +6,7 @@ import org.umamo.runtime.model.SourceLayerRef
  * The reconcile's vocabulary.  The binding itself is model state - `AtlasTile.source`, a
  * SourceLayerRef naming the artwork file and the layer key the reader minted - so this module adds
  * no identity type of its own: one key representation, minted by the readers, persisted on the tile,
- * and diffed here.  See CLAUDE.md "Source-art binding".
+ * and diffed here.  See AGENTS.md "Re-import".
  */
 
 /** Why a binding needs a person's decision rather than an automatic update. */
@@ -23,7 +23,7 @@ enum class ReviewReason {
 
 /**
  * Outcome of reconciling one tile's binding against re-read art.  Removals and renames are flagged,
- * never silently applied - re-import must never destroy rig work (CLAUDE.md hard rule).
+ * never silently applied - re-import must never destroy rig work (AGENTS.md hard rule).
  */
 sealed interface ReconcileResult {
 	/**

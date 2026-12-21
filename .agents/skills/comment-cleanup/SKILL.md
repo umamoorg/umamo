@@ -1,11 +1,11 @@
 ---
+name: comment-cleanup
 description: Sweep a branch's changed files against a base ref and fix comments/docblocks that no longer describe current code — stale claims, leftover planning/phase language, bug-narrative diary comments, irrelevant comparisons to unrelated tools/projects, wrong CMO3/MOC3 field citations, incomplete docblocks, and bloated docblocks that narrate a function's whole body instead of stating its purpose. Batches large branches across parallel background agents. Use when asked to "clean up comments," "fix comments on this branch," or before merging a branch that accumulated debugging-session comment cruft.
-argument-hint: [base-ref]
 ---
 
 # Comment cleanup
 
-Reviews every comment and docblock touched by a branch (compared against `$1`, default `master`)
+Reviews every comment and docblock touched by a branch (compared against the requested base ref, default `master`)
 and fixes the ones that no longer tell the truth about the code below them. This is a text-only
 pass: never change code logic. Suspected actual code bugs get flagged for the user, not silently
 fixed — this skill's job is the comments, not the implementation, except where explicitly asked
@@ -29,14 +29,13 @@ targeted diff, and re-reviewing already-clean content wastes the pass.
 
 ## 2. Decide solo vs. delegated
 
-- **Under ~30 changed files**: review directly, file by file, using `Read` and `git diff <base>...HEAD -- <path>`
-  per file. Keep a `TodoWrite` list per file cluster so progress survives context compaction.
+- **Under ~30 changed files**: review directly, file by file, reading each file and running `git diff <base>...HEAD -- <path>`
+  per file. Keep a checklist per file cluster so progress survives context compaction.
 - **Larger** (a big feature branch, a multi-week history sweep): batch by **module/directory
   boundary**, not by commit range — a file's *final* state is what matters, not which commit last
-  touched it. Dispatch each batch as a background `Agent` (`subagent_type: general-purpose`,
-  `run_in_background: true`) so batches run in parallel. Aim for batches of roughly 5–20 files or
-  ~1000–2000 diff lines; split a single very large file (500+ lines) into its own batch if it's
-  dense.
+  touched it. If your environment supports subagents, dispatch each batch as a parallel background
+  subagent. Aim for batches of roughly 5–20 files or ~1000–2000 diff lines; split a single very
+  large file (500+ lines) into its own batch if it's dense.
 - Before delegating, personally read and fix ONE representative example yourself first (see §5) —
   it gives you a concrete before/after to paste into every agent prompt, which is what keeps
   agent output consistent instead of six different interpretations of "stale."
@@ -135,7 +134,7 @@ leaving a bare, now-shorter claim. Example fix applied in this project:
 **Do not touch a comparison that names an actual compatibility or fidelity target** — "matches the
 official Cubism Editor's export ordering," "unlike the CMO3 v3 schema, v4 adds a blend-shape
 table" — those name a concrete constraint the code is built to satisfy (per the Fidelity contract
-in CLAUDE.md), not a rhetorical aside about an unrelated project. The test is whether the named
+in `AGENTS.md`), not a rhetorical aside about an unrelated project. The test is whether the named
 project is the thing this code interoperates with or is bounded by (Cubism/CMO3/MOC3 for this
 codebase), not whether a proper noun appears in the sentence.
 
@@ -178,7 +177,7 @@ listing the behaviors it pins, or the dated "KNOWN GAP" notes protected under (C
   exception above).
 - Don't touch files outside the assigned scope/batch.
 - Don't touch a project's own scratch/notes file above whatever heading marks it off-limits, if the
-  project's memory or CLAUDE.md says so (this repo: `TODO.md` above `# Claude Notes` is Alexia's
+  project's memory or `AGENTS.md` says so (this repo: `TODO.md` above `# Claude Notes` is Alexia's
   personal pad).
 
 ## 5. Calibrate before delegating

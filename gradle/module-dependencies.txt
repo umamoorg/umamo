@@ -5,7 +5,7 @@
 # modules gets noticed: it has to be added here too, as a change to the module graph that a reviewer
 # reads.  A test-only dependency is not listed, which is what keeps one from sliding into shipping code.
 #
-# The edges CLAUDE.md rules out are absent on purpose: :geometry and :runtime depend on no module, :edit
+# The edges AGENTS.md rules out are absent on purpose: :geometry and :runtime depend on no module, :edit
 # and :render do not see each other, :cli sees neither :ui nor :edit, and nothing depends on :testkit.
 
 :android -> :edit, :render, :runtime, :settings, :storage, :ui

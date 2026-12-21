@@ -1,17 +1,17 @@
 ---
+name: translate-catalog
 description: Bring one non-EN/JA string catalog up to the current English catalog as an AI draft for human proofreading — key diff, EN-reworded detection, glossary-first review, chunked drafting, validation, and the PR description. Use when asked to update, sync, or fill in a locale in bulk. Never use it for EN or JA, which are written by hand with each feature.
-argument-hint: <locale-tag>
 ---
 
 # Translate catalog
 
-Updates one locale's `strings.xml` (`$1`: `ko`, `fr`, `zh-CN`, `zh-TW`, or `id`) against the current
+Updates one locale's `strings.xml` (for the requested locale tag: `ko`, `fr`, `zh-CN`, `zh-TW`, or `id`) against the current
 English catalog.  The output is an AI draft: a human proofreads and edits it before the PR merges, and
 the PR says so.  One locale per PR, and the PR carries nothing else.  Never commit; Alexia does.
 
 Directory per tag: `ko` is `values-ko`, `fr` is `values-fr`, `zh-CN` is `values-zh-rCN`, `zh-TW` is
 `values-zh-rTW`, and `id` is `values-id`, all under `module/ui/src/commonMain/composeResources/`.  The
-rules in CLAUDE.md (Localization) bind every step here.
+rules in `AGENTS.md` (Localization) bind every step here.
 
 ## 1. Scope the locale
 
@@ -48,9 +48,9 @@ drafting chunk carries it.
 ## 4. Draft
 
 - Under about 100 strings, draft directly.  Otherwise split into contiguous EN-order chunks of roughly
-  150 to 200 and draft each in a background `general-purpose` agent.  One chunk per agent, written to a
-  scratchpad fragment, not the repo.
-- Every agent prompt carries the header glossary and style rules, the EN Terminology block, the rules
+  150 to 200 and draft each in a parallel background subagent (if your environment supports delegation).
+  One chunk per subagent, written to a scratchpad fragment, not the repo.
+- Every subagent prompt carries the header glossary and style rules, the EN Terminology block, the rules
   below, and the chunk as `key | preceding comment | EN | existing translation | status`.  It returns the
   fragment plus its low-confidence keys with a one-line reason each, in under 300 words.
 - Rules for every string:

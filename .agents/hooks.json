@@ -1,0 +1,25 @@
+{
+	"block-mnt": {
+		"PreToolUse": [
+			{
+				"matcher": "read_file|write_file|edit_file|run_command",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "./hooks/block-mnt-agy.sh",
+						"timeout": 10
+					}
+				]
+			}
+		]
+	},
+	"lint-changed": {
+		"Stop": [
+			{
+				"type": "command",
+				"command": "./hooks/lint-changed-agy.sh",
+				"timeout": 180
+			}
+		]
+	}
+}
