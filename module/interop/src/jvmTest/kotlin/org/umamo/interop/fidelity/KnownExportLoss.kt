@@ -46,16 +46,6 @@ internal enum class KnownExportLoss(val gates: Set<FidelityGate>, val removedWhe
 		},
 	),
 
-	/** A glue id, which the CMO3 import leaves unset and the MOC3 export then synthesizes. */
-	GLUE_IDS(
-		setOf(FidelityGate.CMO3_TO_MOC3_VS_EDITOR, FidelityGate.MOC3_CMO3_MOC3_LOOP),
-		"a glue keeps its authored id and a new one is named after its meshes",
-		{ divergence ->
-			val aspect = divergence.aspect
-			divergence.kind == MocObjectKind.GLUE && aspect is DivergenceAspect.Attribute && aspect.name == MocAttribute.ID
-		},
-	),
-
 	/** All-zero multiply and screen color delta rows, written into a target whose bakes carry none. */
 	ZERO_COLOR_ROWS(
 		setOf(FidelityGate.MOC3_ROUND_TRIP, FidelityGate.MOC3_CMO3_MOC3_LOOP),

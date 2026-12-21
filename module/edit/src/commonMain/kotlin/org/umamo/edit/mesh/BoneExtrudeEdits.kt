@@ -25,6 +25,7 @@ import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.runtime.model.unsuffixed
+import org.umamo.runtime.model.unsuffixedId
 import kotlin.math.abs
 import kotlin.math.max
 
@@ -75,7 +76,7 @@ internal fun PuppetModel.withBonesExtruded(selection: MeshSelection): BoneExtrus
 		// A selected tail, alone or with its head, grows a child that starts where its parent's own space puts the tail.
 		// A head selected alone grows a sibling that starts on the head, in the parent they share.
 		val origin = if (fromTail) boneTailLocal(source.length) else floatArrayOf(restPivot!!.originX, restPivot.originY)
-		val newId = extruded.freshDeformerId(unsuffixed(source.id.raw))
+		val newId = extruded.freshDeformerId(unsuffixedId(source.id.raw))
 		val bone =
 			Deformer.Rotation(
 				id = newId,

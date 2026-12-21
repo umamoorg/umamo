@@ -4,6 +4,7 @@ import org.umamo.format.cmo3.Cmo3
 import org.umamo.format.cmo3.model.custom.CModelSource
 import org.umamo.format.moc3.Moc3
 import org.umamo.interop.cmo3.import.Cmo3Import
+import org.umamo.interop.cmo3.import.Cmo3ImportedDocument
 import org.umamo.interop.moc3.import.Moc3Import
 import org.umamo.render.restMeshesToCanvasSpace
 import org.umamo.runtime.model.PuppetModel
@@ -19,9 +20,10 @@ import java.io.File
  *
  * @property String name The file name without its extension.
  * @property SkinningSurvey survey What the detector found.
- * @property PuppetModel? puppet The imported puppet, kept only for a file that holds a chain.
+ * @property PuppetModel? puppet The puppet imported as the file stores it, kept only for a file that holds a chain.
+ * @property Cmo3ImportedDocument? lifted The same file imported with its chains lifted, for a file that holds one.
  */
-class SkinningCorpusFile(val name: String, val survey: SkinningSurvey, val puppet: PuppetModel?)
+class SkinningCorpusFile(val name: String, val survey: SkinningSurvey, val puppet: PuppetModel?, val lifted: Cmo3ImportedDocument?)
 
 /**
  * One MOC3 of the corpus, imported with its rest meshes in canvas space.
@@ -51,7 +53,8 @@ object SkinningCorpus {
 			val root = Cmo3.read(file).root as? CModelSource ?: return@mapNotNull null
 			val survey = surveySkinning(root)
 			val puppet = if (survey.chains.isNotEmpty()) Cmo3Import.fromModelSource(root) else null
-			SkinningCorpusFile(file.nameWithoutExtension, survey, puppet)
+			val lifted = if (survey.chains.isNotEmpty()) Cmo3Import.importModelSource(root, liftSkinning = true) else null
+			SkinningCorpusFile(file.nameWithoutExtension, survey, puppet, lifted)
 		}
 	}
 

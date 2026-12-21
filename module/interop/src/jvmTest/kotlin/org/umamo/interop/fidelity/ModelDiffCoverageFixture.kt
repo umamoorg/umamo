@@ -38,6 +38,8 @@ import org.umamo.runtime.model.PuppetAtlas
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationForm
 import org.umamo.runtime.model.RotationPivotForm
+import org.umamo.runtime.model.SkinBinding
+import org.umamo.runtime.model.SkinInfluence
 import org.umamo.runtime.model.SourceLayerRef
 import org.umamo.runtime.model.WarpForm
 import org.umamo.runtime.model.WarpLatticeForm
@@ -178,6 +180,20 @@ internal object CoverageFixture {
 				channelGrids = opacityTrack,
 				atlasTileId = tileId,
 				blendShapes = listOf(blendShape(MeshForm(floatArrayOf(0f, 1f, 0f, 0f, 0f, 0f)))),
+				// Two vertices weighted to the warp above the mesh's own parent, with a keyed offset, so every
+				// property of a skin has a value the diff reads.
+				skin =
+					SkinBinding(
+						listOf(
+							SkinInfluence(
+								deformerId = warpId,
+								vertices = intArrayOf(0, 1),
+								weights = floatArrayOf(0.5f, 0.25f),
+								restPositions = floatArrayOf(0.1f, 0.1f, 0.2f, 0.1f),
+								offsetGrid = twoKeyGrid(MeshDeltaForm(FloatArray(4)), MeshDeltaForm(floatArrayOf(0.1f, 0f, 0f, 0f))),
+							),
+						),
+					),
 			)
 		val plainMesh =
 			Drawable(
@@ -253,6 +269,8 @@ internal object CoverageFixture {
 	val warpLatticeFormRoute = warpRoute.into({ warp -> checkNotNull(warp.geometryGrid) }, { warp, grid -> warp.copy(geometryGrid = grid) }).keyedForm()
 	val rotationPivotFormRoute = rotationRoute.into({ rotation -> checkNotNull(rotation.geometryGrid) }, { rotation, grid -> rotation.copy(geometryGrid = grid) }).keyedForm()
 	val meshBlendShapeRoute = drawableRoute.into({ drawable -> drawable.blendShapes[0] }, { drawable, binding -> drawable.copy(blendShapes = drawable.blendShapes.replacingAt(0, binding)) })
+	val skinRoute = drawableRoute.into({ drawable -> checkNotNull(drawable.skin) }, { drawable, skin -> drawable.copy(skin = skin) })
+	val skinInfluenceRoute = skinRoute.into({ skin -> skin.influences[0] }, { skin, influence -> SkinBinding(skin.influences.replacingAt(0, influence)) })
 	val meshFormRoute = meshBlendShapeRoute.authoredForm()
 	val warpFormRoute = warpRoute.into({ warp -> warp.blendShapes[0] }, { warp, binding -> warp.copy(blendShapes = warp.blendShapes.replacingAt(0, binding)) }).authoredForm()
 	val rotationFormRoute = rotationRoute.into({ rotation -> rotation.blendShapes[0] }, { rotation, binding -> rotation.copy(blendShapes = rotation.blendShapes.replacingAt(0, binding)) }).authoredForm()

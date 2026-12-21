@@ -34,8 +34,13 @@ internal class Cmo3DrawableLowering(
 	private val editedDrawableById = context.editedDrawableById
 	private val baselineDrawableById = context.baselineDrawableById
 
-	/** Drawables whose canvas mesh or UVs diverged from the imported weld - one aggregated notice. */
-	private val weldDivergedDrawableNames = ArrayList<String>()
+	private val skinnedNameByMesh = context.skinnedNameByMesh
+
+	/**
+	 * Drawables whose canvas mesh or UVs diverged from the imported weld - one aggregated notice.  A skinned
+	 * drawable is named once, however many of its segments were written.
+	 */
+	private val weldDivergedDrawableNames = LinkedHashSet<String>()
 
 	/**
 	 * Lowers each changed drawable's fields onto its graph source.
@@ -144,7 +149,7 @@ internal class Cmo3DrawableLowering(
 								val hadBaseline = baselineDrawableById[diff.id] != null
 
 								if (topology.lowerMeshTopology(source, editedDrawable) && hadBaseline) {
-									weldDivergedDrawableNames.add(editedDrawable.name)
+									weldDivergedDrawableNames.add(skinnedNameByMesh[diff.id] ?: editedDrawable.name)
 								}
 							}
 
@@ -155,7 +160,7 @@ internal class Cmo3DrawableLowering(
 								lowerMeshPositions(source, diff.id, editedDrawable)
 
 								if (baselineDrawableById[diff.id] != null) {
-									weldDivergedDrawableNames.add(editedDrawable.name)
+									weldDivergedDrawableNames.add(skinnedNameByMesh[diff.id] ?: editedDrawable.name)
 								}
 							}
 
@@ -163,7 +168,7 @@ internal class Cmo3DrawableLowering(
 								lowerMeshUvs(source, diff.id, editedDrawable)
 
 								if (baselineDrawableById[diff.id] != null) {
-									weldDivergedDrawableNames.add(editedDrawable.name)
+									weldDivergedDrawableNames.add(skinnedNameByMesh[diff.id] ?: editedDrawable.name)
 								}
 							}
 
@@ -173,6 +178,9 @@ internal class Cmo3DrawableLowering(
 							DrawableField.STATICS,
 							DrawableField.BLEND_SHAPES,
 							-> {}
+
+							// Nothing to write: a skin reaches the export already written out as segments and glue.
+							DrawableField.SKIN -> {}
 						}
 					}
 

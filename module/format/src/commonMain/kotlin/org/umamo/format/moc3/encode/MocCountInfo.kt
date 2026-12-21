@@ -8,7 +8,8 @@ import org.umamo.format.moc3.model.BlendShapeKeyform
  * Synthesizes the CountInfo block (section 0) from [context]: the per-object-kind counts and the
  * cumulative totals the runtime allocates its working buffers from.  The per-kind keyform
  * totals (6-10, 14) INCLUDE the blend-shape delta rows (MOC3 §5.6: CountInfo counts the full
- * shared tables, base plus delta), and fields 23-36 carry the blend-shape and offscreen totals.
+ * shared tables, base plus delta), fields 23/24 the color tables' row count, and fields 25-36
+ * the blend-shape and offscreen totals.
  *
  * The totals of derived tables (the binding table width, the key-position extent) are taken from the
  * shared context rather than recomputed, because CountInfo declares the extent of tables the other
@@ -104,22 +105,10 @@ internal fun countInfoSection(context: MocLoweringContext): ByteArray {
 		}
 	}
 	val offscreenKeyformTotal = doc.offscreens.sumOf { it.keyforms.size }
-	// 23/24: the color tables' actual row count - the moc-6 offscreen keyform prefix, the base
-	// keyform rows, and the blend delta rows only when the bake carries the delta region.  A
-	// 4.2-era bake counts base + prefix here even though fields 7-9 still include the delta
-	// rows for the geometry/opacity tables (corpus: Azxiana.moc3, ci23 13957 vs ci7+8+9 13997).
-	val colorRowTotal =
-		if (blendLayout != null && !context.hasColorDeltaRows) {
-			warps.sumOf { it.keyforms.size } + rotations.sumOf { it.keyforms.size } +
-				doc.artMeshes.sumOf { it.keyforms.size } + offscreenKeyformTotal
-		} else {
-			countInfo[7] + countInfo[8] + countInfo[9] + offscreenKeyformTotal
-		}
-
-	if (blendLayout != null || doc.offscreens.isNotEmpty()) {
-		putField(23, colorRowTotal)
-		putField(24, colorRowTotal)
-	}
+	// 23/24: the color tables' row count, on every document that writes them, with or without blend
+	// shapes and offscreens.  The runtime's consistency check rejects a file whose tables outrun it.
+	putField(23, context.colorRowCount)
+	putField(24, context.colorRowCount)
 
 	if (blendLayout != null) {
 		putField(25, blendLayout.bindingKeys.size)

@@ -5,6 +5,7 @@ import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.BlendShapeBinding
 import org.umamo.runtime.model.ChannelGrids
 import org.umamo.runtime.model.ChannelValue
+import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.FormChannel
@@ -20,9 +21,13 @@ import org.umamo.runtime.model.MeshForm
 import org.umamo.runtime.model.Parameter
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.SkinBinding
+import org.umamo.ui.tracks.TrackKeyShape
 import org.umamo.ui.tracks.TrackMarkSelection
 import org.umamo.ui.tracks.TrackRow
+import org.umamo.ui.tracks.TrackRowTone
 import org.umamo.ui.tracks.summarizedMarks
+import org.umamo.ui.transform.SkinTestRig
 import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_BODY
 import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_HEAD
 import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_PARAMETER
@@ -35,8 +40,9 @@ import kotlin.test.assertTrue
 
 /**
  * Pins the sheet projection's row identities and mark flags: glue rows are keyed by the mesh PAIR (the
- * stable identity KeyformOwner.Glue itself encodes), and blend-shape marks are not editable (they have
- * no track ref, so none of the sheet's ops can apply to them).
+ * stable identity KeyformOwner.Glue itself encodes), blend-shape marks are not editable (they have
+ * no track ref, so none of the sheet's ops can apply to them), and neither are the keys of the rows a
+ * skinned drawable lists for the deformers it is weighted to.
  */
 class KeyformSheetRowsTest {
 	private val angleX = ParameterId("ParamAngleX")
@@ -384,5 +390,78 @@ class KeyformSheetRowsTest {
 		assertTrue(projection.rows.isEmpty())
 		assertTrue(projection.hiddenByFilter)
 		assertTrue(projection.heldGroupRowKeys.isEmpty())
+	}
+
+	/**
+	 * The skin rig's strip with its lower bone's offsets keyed on [parameterId] alone and no keyforms of its own, so
+	 * the only thing the strip keys on that parameter is a weighted deformer's offsets.
+	 *
+	 * @param ParameterId parameterId The parameter.
+	 * @return PuppetModel The rig with the strip changed.
+	 */
+	private fun rigKeyedOnlyThroughAWeight(parameterId: ParameterId): PuppetModel {
+		val rig = SkinTestRig.model()
+		val offsets = KeyformGrid(listOf(KeyformAxis(parameterId, floatArrayOf(0f, 1f))), listOf(KeyformCell(intArrayOf(0), MeshDeltaForm(FloatArray(6))), KeyformCell(intArrayOf(1), MeshDeltaForm(FloatArray(6)))))
+
+		return rig.copy(
+			drawables =
+				rig.drawables.map { drawable ->
+					val skin = drawable.skin ?: return@map drawable
+					drawable.copy(geometryGrid = null, skin = SkinBinding(listOf(skin.influences[0], skin.influences[1].copy(offsetGrid = offsets))))
+				},
+		)
+	}
+
+	/**
+	 * A skinned drawable lists, beside its own geometry track, one row for each deformer it is weighted to whose
+	 * offsets key the parameter.  The row is named for the deformer, its marks are keys that cannot be edited, no
+	 * track stands behind it, and the folded drawable's summary does not count it.
+	 */
+	@Test
+	fun aSkinnedDrawableListsEachWeightedDeformersKeyedOffsets() {
+		// The lower bone under a name of its own, so the row's label is seen to be the name and its key the id.
+		val rig = SkinTestRig.model().let { model -> model.copy(deformers = model.deformers.map { deformer -> if (deformer is Deformer.Rotation && deformer.id == SkinTestRig.lower) deformer.copy(name = "Lower Arm") else deformer }) }
+		val projection = keyformSheetRows(rig, SkinTestRig.turn, labels())
+		val strip = projection.rows.single { row -> row.key == "drawable:strip" }
+		val weightRow = strip.children.last()
+
+		assertEquals(listOf("drawable:strip/geometry", "drawable:strip/weight:lower"), strip.children.map { child -> child.key }, "the upper bone keys no offsets, so it has no row")
+		assertEquals("Lower Arm", weightRow.label, "the deformer's own name")
+		assertEquals(TrackRowTone.Alternate, weightRow.tone)
+		assertEquals(listOf(-1f, 0f, 1f), weightRow.marks.map { mark -> mark.position })
+		assertTrue(weightRow.marks.all { mark -> mark.shape == TrackKeyShape.Circle && !mark.editable }, "keys of a keyform grid, and not editable")
+		assertNull(projection.tracksByRowKey[weightRow.key], "no track stands behind the row")
+		assertEquals(KeyformTrackRef.Geometry(KeyformOwner.Drawable(SkinTestRig.strip)), projection.tracksByRowKey["drawable:strip/geometry"], "the drawable's own track is still its own")
+		assertTrue(projection.summaryMembersByRowKey.getValue("drawable:strip").flatten().all { key -> key.rowKey == "drawable:strip/geometry" }, "the summary stands for the editable keys alone")
+		assertEquals(3, summarizedMarks(strip).size)
+	}
+
+	/** A drawable that keys the parameter only through a weighted deformer still lists, and only on that parameter. */
+	@Test
+	fun aDrawableKeyedOnlyThroughAWeightedDeformerStillLists() {
+		val sway = ParameterId("Sway")
+		val rig = rigKeyedOnlyThroughAWeight(sway)
+		val projection = keyformSheetRows(rig, sway, labels())
+		val strip = projection.rows.single()
+
+		assertEquals("drawable:strip", strip.key, "nothing else in the rig keys the parameter")
+		assertEquals(listOf("drawable:strip/weight:lower"), strip.children.map { child -> child.key })
+		assertEquals(listOf(0f, 1f), strip.children.single().marks.map { mark -> mark.position })
+		assertEquals(emptyList(), summarizedMarks(strip), "a row of keys that cannot be edited gives the folded drawable no summary")
+		assertTrue(allRows(keyformSheetRows(rig, SkinTestRig.turn, labels()).rows).none { row -> row.key.startsWith("drawable:strip") }, "on a parameter the offsets do not key, the strip has no row")
+	}
+
+	/** The weight rows are deformation keys: the Geometry filter hides them, and the other two leave them. */
+	@Test
+	fun theWeightRowsFollowTheGeometryFilter() {
+		val sway = ParameterId("Sway")
+		val rig = rigKeyedOnlyThroughAWeight(sway)
+		val withoutGeometry = keyformSheetRows(rig, sway, labels(), KeyformTrackFilter(geometry = false))
+		val geometryAlone = keyformSheetRows(rig, sway, labels(), KeyformTrackFilter(channels = false, blendShapes = false))
+
+		assertEquals(emptyList(), withoutGeometry.rows)
+		assertTrue(withoutGeometry.hiddenByFilter, "and the empty sheet can say a filter hid them")
+		assertEquals(listOf("drawable:strip/weight:lower"), geometryAlone.rows.single().children.map { child -> child.key })
+		assertFalse(geometryAlone.hiddenByFilter)
 	}
 }

@@ -12,8 +12,8 @@ import org.umamo.render.puppet.GlueVertexAttributes
 public interface GpuTexture
 
 /**
- * One mesh's vertex + index residency: rest positions, UVs, indices, and - for a glue mesh - the
- * per-vertex weld attributes.  Whatever the backend needs to issue one indexed draw of it.
+ * One mesh's vertex + index residency: rest positions, UVs, indices, and - for a mesh drawn from the
+ * position store - the per-vertex weld attributes.  Whatever the backend needs to issue one indexed draw of it.
  */
 public interface GpuMesh
 
@@ -35,9 +35,9 @@ public interface RenderTarget {
 }
 
 /**
- * A store of deformed world positions: the shared glue store pass 1 fills, addressed by GLOBAL vertex
- * index across every glue-involved mesh (see `org.umamo.render.puppet.planGlueLayout`), or a mesh
- * overlay's, which its draws read by each mesh's store offset.
+ * A store of deformed world positions: the puppet's, which glued and skinned meshes draw from, addressed
+ * by GLOBAL vertex index across every mesh in it (see `org.umamo.render.puppet.planPositionStoreLayout`),
+ * or a mesh overlay's, which its draws read by each mesh's store offset.
  *
  * How the GPU actually holds it is the backend's business - a texture buffer on desktop GL today, and a
  * 2D texture once the GLES 3.0 path lands, since texture buffers are 3.2 there.  The renderer only ever
@@ -94,11 +94,14 @@ public enum class TextureWrap {
  * lacking one.
  */
 public enum class PipelinePurpose {
-	/** A non-glue art mesh: deform in the vertex stage, project, sample the atlas. */
+	/** An art mesh that deforms in its own draw: deform in the vertex stage, project, sample the atlas. */
 	PuppetDeformDraw,
 
-	/** A glue art mesh: read pass-1 own/partner positions, weld, project, sample the atlas. */
-	PuppetGlueDraw,
+	/**
+	 * An art mesh drawn from the position store, glued or skinned: read its own and its weld partner's
+	 * positions there, weld, project, sample the atlas.
+	 */
+	PuppetStoreDraw,
 
 	/**
 	 * A UV scene's image quad - an atlas page or source-layer underlay, or the placement drag's crops and
@@ -198,7 +201,8 @@ public data class RenderTargetSpec(
  * @property FloatArray            uvs            Atlas UVs, interleaved u,v.
  * @property IntArray              indices        Triangle indices.  EMPTY IS LEGAL: a zero-triangle glue
  *   anchor draws nothing and exists only so its deformed positions can be a weld partner.
- * @property GlueVertexAttributes? glueAttributes Per-vertex weld attributes, or null for a non-glue mesh.
+ * @property GlueVertexAttributes? glueAttributes Per-vertex weld attributes, or null for a mesh that deforms
+ *   in its own draw.  A mesh drawn from the position store carries them whether or not a glue names it.
  */
 public class MeshSpec(
 	val restPositions: FloatArray,

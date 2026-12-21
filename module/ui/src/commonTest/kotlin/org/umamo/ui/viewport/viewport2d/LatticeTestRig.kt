@@ -206,7 +206,7 @@ internal fun latticeRigModelWithBodyDepth(): PuppetModel {
 			rig.deformers.map { deformer ->
 				val grid = (deformer as? Deformer.Warp)?.takeIf { warp -> warp.id == LATTICE_RIG_BODY }?.geometryGrid ?: return@map deformer
 				val cells = grid.cells.mapIndexed { keyIndex, cell -> KeyformCell(cell.coordinate, WarpLatticeForm(cell.form.controlPoints.copyOf(), LatticeDepth.PerPoint(depths[keyIndex].copyOf()))) }
-				(deformer as Deformer.Warp).copy(geometryGrid = KeyformGrid(grid.axes, cells))
+				deformer.copy(geometryGrid = KeyformGrid(grid.axes, cells))
 			},
 	)
 }

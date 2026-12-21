@@ -44,6 +44,7 @@ fun PuppetModel.tileCarriesNoRigWork(tileId: AtlasTileId): Boolean {
 			drawable.maskedBy.isEmpty() &&
 			drawable.geometryGrid == null &&
 			drawable.channelGrids.isEmpty &&
-			drawable.blendShapes.isEmpty()
+			drawable.blendShapes.isEmpty() &&
+			drawable.skin == null
 	}
 }

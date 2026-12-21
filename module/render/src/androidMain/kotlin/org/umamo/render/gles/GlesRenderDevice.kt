@@ -29,7 +29,7 @@ import org.umamo.render.device.TextureWrap
  * binding style - LWJGL statics returning values vs `android.opengl.GLES30`'s out-parameter form
  * (`glGenTextures(1, ids, 0)` instead of `glGenTextures()`).
  *
- * The ONE real divergence is [createDeformedPositionStore].  The desktop device backs the glue store
+ * The ONE real divergence is [createDeformedPositionStore].  The desktop device backs the position store
  * with a texture buffer object, and TBOs are GLES 3.2 - the baseline here is 3.0.  The 3.0-clean
  * route:
  *  - Store: a regular RG32F 2D texture, indexed `(index % width, index / width)` via texelFetch.
@@ -37,7 +37,7 @@ import org.umamo.render.device.TextureWrap
  *    TF into a buffer, then buffer → texture via a GL_PIXEL_UNPACK_BUFFER bind + glTexSubImage2D
  *    (both core 3.0).  Do NOT reach for the point-scatter alternative here: rendering INTO an RG32F
  *    target needs EXT_color_buffer_float, which is not core until 3.2 either.
- *  - Shader: `glueVertexShader(Es300)` still emits `samplerBuffer` and must gain the 2D-texelFetch
+ *  - Shader: `puppetStoreVertexShader(Es300)` still emits `samplerBuffer` and must gain the 2D-texelFetch
  *    variant as part of this port - its `@warning` says so.
  *
  * Everything else - pipelines keyed by `PipelinePurpose`, the pass encoders, `barrier` as glFinish,
@@ -48,7 +48,7 @@ import org.umamo.render.device.TextureWrap
  * The mesh overlay (the Edit-mode wireframe, dots, and fills) is four more pipelines, instanced over a
  * deformed-position store of its own: on this backend the per-instance index and flag buffers go through
  * glVertexAttribDivisor and glDrawArraysInstanced (core in ES 3.0), and its `samplerBuffer` read needs the
- * same 2D-texelFetch variant as the glue draw.
+ * same 2D-texelFetch variant as the art's draw from the store.
  */
 class GlesRenderDevice : RenderDevice {
 	override fun createTexture(

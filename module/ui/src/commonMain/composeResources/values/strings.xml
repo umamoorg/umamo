@@ -44,6 +44,9 @@
 
 	Deformers: A collection of warp deformers and bones.
 
+	Weight: How far a vertex of a drawable follows a bone, from 0 to 1.  A drawable's weights together
+	are its bone weights.
+
 	Key: A single entry on a keyform parameter.  Not a keyboard key, and not the layer key a reload
 	matches by, which is a layer's identifier.
 
@@ -285,6 +288,7 @@
 	     format, so a reason never repeats it.  Shared by both export paths: -->
 	<string name="export_reason_drawable_has_no_mesh">A drawable with no mesh cannot be written.</string>
 	<string name="export_reason_lattice_depth_flattened">The warp lattices of %1$s have Y depth editing data.  This file format does not handle Y depth so it is not exported.  The deformer(s) will still warp in 2D space.</string>
+	<string name="export_reason_skin_weights_reduced">This file format cannot hold the bone weights of %1$s exactly.  The smallest weights were left out so the mesh could be written, and the drawable(s) may move slightly differently when the file is opened again.</string>
 	<!-- MOC3 lowering.  %1$s in the two channel lines is a channel_* label; %1$s in the keyforms line is an
 	     export_bundle_* sentence; %1$d/%2$d in the conversion line
 	     are the returned and expected coordinate counts; %1$s in the mask line is the mask drawable
@@ -873,6 +877,7 @@
 	<string name="notice_mesh_pinned_without_room">Generated %1$d mesh(es); %2$d skipped because pinned art has no room to grow.  Unpin the art or lower the margin.</string>
 	<string name="notice_mesh_over_budget">Generated %1$d mesh(es); %2$d skipped because they need more than 4096 vertices even with holes filled.  Raise the Alpha Threshold or lower the Minimum Outline Points.</string>
 	<string name="notice_mesh_glued_throughout">Generated %1$d mesh(es); %2$d skipped because most of their vertices are glued to other meshes, and regenerating would change how they follow them.</string>
+	<string name="notice_mesh_skinned">Generated %1$d mesh(es); %2$d skipped because they have bone weights, which a generated mesh would discard.</string>
 	<string name="notice_mesh_none_generated">No mesh was generated.</string>
 	<string name="notice_mesh_pack_refused">Nothing was generated: The atlas has no room for the larger meshes.</string>
 	<string name="notice_mesh_superseded">The puppet changed while the meshes were being generated, so none were applied.</string>
@@ -887,6 +892,7 @@
 	<string name="notice_display_source_artwork_unavailable">All drawables do not have source artwork layers and are displaying from the atlas.</string>
 	<string name="notice_atlas_repacked">Atlas repacked.</string>
 	<string name="notice_import_artwork_notes">Artwork imported with notes.</string>
+	<string name="notice_import_skinning_kept">%1$d set(s) of glued meshes could not be read as bone weights.  See the log.</string>
 	<string name="notice_import_artwork_added">Artwork added.</string>
 	<string name="notice_document_saving">Saving…</string>
 	<string name="notice_document_saved">Saved %1$s.</string>
@@ -948,6 +954,7 @@
 	<string name="notice_edit_bone_has_no_pivot">This bone has no pivot to edit.</string>
 	<string name="notice_edit_bone_hidden_at_rest">This bone is not drawn at the default pose, so it cannot be edited.</string>
 	<string name="notice_edit_bone_duplicate_needs_whole">Select a bone's head and tail to duplicate it.</string>
+	<string name="notice_edit_skin_weights_differ">Can't do that here: The vertices are weighted to different bones.  Merge at the first or last vertex or give them weights on the same bones first.</string>
 	<string name="notice_edit_bone_children_moved">%1$d object(s) under the edited bone could not be kept in place, so their art has moved.</string>
 	<string name="notice_edit_warp_has_no_lattice">This warp deformer has no lattice to edit.</string>
 	<string name="notice_edit_warp_hidden_at_rest">This warp deformer is not drawn at the default pose, so its lattice cannot be edited.</string>
@@ -1138,6 +1145,9 @@
 	<string name="properties_section_deformer">Deformer</string>
 	<string name="properties_section_blend_shapes">Blend Shapes</string>
 	<string name="properties_blend_shape_binding">%1$s: %2$d key(s)</string>
+	<string name="properties_section_bone_weights">Bone Weights</string>
+	<string name="properties_bone_weight_deformer">%1$s: %2$d vertex(es)</string>
+	<string name="properties_bone_weight_parent">Parent: %1$d vertex(es)</string>
 	<string name="properties_field_lattice_rows">Rows</string>
 	<string name="properties_field_lattice_rows_description">How many cells the lattice has from top to bottom.  Changing it resamples the mesh keyforms, so motion may change slightly.</string>
 	<string name="properties_field_lattice_columns">Columns</string>

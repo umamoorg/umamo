@@ -86,7 +86,7 @@ class ObjectWarpTransformExportGateTest {
 			val duplicatedArt = session.model.value.drawables.filter { drawable -> drawable.parentDeformerId == duplicated.id && drawable.mesh != null }.map { drawable -> drawable.id }
 			session.setSelection(Selection((duplicatedArt.map { id -> SelectionTarget.Drawable(id) } + SelectionTarget.Deformer(duplicated.id)).toSet(), SelectionTarget.Deformer(duplicated.id)))
 			session.duplicateSelectedObjects()
-			val copyId = DeformerId("${duplicated.id.raw}.001")
+			val copyId = DeformerId("${duplicated.id.raw}_001")
 			commit(session, copyId, floatArrayOf(1f, 0f, 60f, 0f, 1f, -40f), MeshOperatorKind.Grab)
 			val copyArt = session.model.value.drawables.filter { drawable -> drawable.parentDeformerId == copyId }.map { drawable -> drawable.id }
 			assertEquals(duplicatedArt.size, copyArt.size, "every selected drawable was copied inside the copy")

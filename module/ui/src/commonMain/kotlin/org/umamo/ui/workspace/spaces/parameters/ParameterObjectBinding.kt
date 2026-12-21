@@ -20,7 +20,8 @@ import org.umamo.runtime.model.PuppetModel
  * parameter affects an object when it is an axis of a keyform grid that deforms it.  Because a drawable is
  * usually deformed by its parent deformer chain rather than keyed directly, the EFFECTIVE set unions the
  * object's own axes with every ancestor deformer's axes (and, for a part, its member drawables' effective
- * sets).  Compose-free so it can be unit-tested; every axis references one parameter by KeyformAxis.parameterId.
+ * sets; for a skinned drawable, also the deformers its skin weights it to).  Compose-free so it can be
+ * unit-tested; every axis references one parameter by KeyformAxis.parameterId.
  */
 
 /**
@@ -63,8 +64,9 @@ internal fun effectiveParameterIds(puppet: PuppetModel, selection: Selection): S
 
 	/**
 	 * A drawable's effective set: its own mesh keyform axes and blend-shape drivers, its whole parent
-	 * deformer chain's axes, and the intensity tracks of every glue welding it - a weld visibly moves
-	 * the drawable's vertices, so its driving parameter affects the drawable.
+	 * deformer chain's axes, the chain and the keyed offsets of every deformer its skin weights it to, and
+	 * the intensity tracks of every glue welding it - a weld visibly moves the drawable's vertices, so its
+	 * driving parameter affects the drawable.
 	 *
 	 * @param Drawable drawable The drawable.
 	 */
@@ -77,6 +79,10 @@ internal fun effectiveParameterIds(puppet: PuppetModel, selection: Selection): S
 			glue.channelGrids.allAxes().forEach { axis -> result.add(axis.parameterId) }
 		}
 		addDeformerChainAxes(drawable.parentDeformerId)
+		drawable.skin?.influences?.forEach { influence ->
+			influence.offsetGrid?.axes?.forEach { axis -> result.add(axis.parameterId) }
+			addDeformerChainAxes(influence.deformerId)
+		}
 	}
 
 	for (target in selection.targets) {
@@ -170,6 +176,7 @@ internal fun PuppetModel.parameterKeyMarks(): Map<ParameterId, ParameterKeyMarks
 		drawable.geometryGrid?.axes?.forEach { axis -> addGridKeys(axis.parameterId, axis.keys) }
 		drawable.channelGrids.allAxes().forEach { axis -> addGridKeys(axis.parameterId, axis.keys) }
 		drawable.blendShapes.forEach { binding -> addBlendKeys(binding.parameterId, binding.keys) }
+		drawable.skin?.influences?.forEach { influence -> influence.offsetGrid?.axes?.forEach { axis -> addGridKeys(axis.parameterId, axis.keys) } }
 	}
 
 	for (deformer in deformers) {

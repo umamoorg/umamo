@@ -31,7 +31,8 @@
   Bone: ボーン, with ヘッド for its head and テール for its tail, Blender's own renderings.  回転デフォーマ
   stays only where an export notice names the Cubism Editor's own object.  Deformers: デフォーマ, for
   warp deformers (ワープデフォーマ) and bones together.  アーマチュア is kept for a structure of bones
-  alone, which no string names yet.
+  alone, which no string names yet.  Weight: ウェイト, Blender's own rendering, and ボーンのウェイト for a
+  drawable's bone weights.
 
   Key: キー.  Keyform: キーフォーム.  Keyframe: キーフレーム, reserved for a future dopesheet and never
   used for a keyform parameter.
@@ -192,6 +193,7 @@
 	     まず両方のエクスポートで共通のもの: -->
 	<string name="export_reason_drawable_has_no_mesh">メッシュのないドローアブルは書き出せません。</string>
 	<string name="export_reason_lattice_depth_flattened">%1$s のワープ格子には Y 軸の奥行きの編集データがあります。このファイル形式は Y 軸の奥行きを扱えないため、奥行きは書き出されません。デフォーマは引き続き 2D 空間で変形します。</string>
+	<string name="export_reason_skin_weights_reduced">このファイル形式は %1$s のボーンのウェイトを正確には保持できません。メッシュを書き出せるように最も小さいウェイトを省いたため、ファイルを開き直すとドローアブルの動きがわずかに変わることがあります。</string>
 	<!-- MOC3 エクスポート。%1$s はチャンネル名（channel_*）、キーフォームの行の %1$s は export_bundle_* の文、変換の行の %1$d/%2$d は返された座標数と本来の座標数、
 	     マスクの行の %1$s はマスク元の名前、ID の行の %1$d/%2$s はレコード長（バイト）と実際に書き出した ID。 -->
 	<string name="export_reason_channel_demoted_to_static">%1$s はオブジェクトのグリッドより狭い範囲にしかキーがないため、定数として書き出しました。MOC3 はオブジェクトごとに 1 つのグリッドしか保持できません。</string>
@@ -744,6 +746,7 @@
 	<string name="notice_mesh_pinned_without_room">%1$d 個のメッシュを生成しました。ピン留めされたアートに広がる余地がないため %2$d 個をスキップしました。ピン留めを解除するか、余白を小さくしてください。</string>
 	<string name="notice_mesh_over_budget">%1$d 個のメッシュを生成しました。穴を埋めても 4096 頂点を超えるため %2$d 個をスキップしました。アルファしきい値を上げるか、輪郭の最小点数を下げてください。</string>
 	<string name="notice_mesh_glued_throughout">%1$d 個のメッシュを生成しました。頂点の大半が他のメッシュにグルーで固定されているため %2$d 個をスキップしました。再生成すると、それらへの追従が変わってしまいます。</string>
+	<string name="notice_mesh_skinned">%1$d 個のメッシュを生成しました。ボーンのウェイトを持つ %2$d 個をスキップしました。生成したメッシュではウェイトを保てません。</string>
 	<string name="notice_mesh_none_generated">メッシュは生成されませんでした。</string>
 	<string name="notice_mesh_pack_refused">アトラスに大きくなったメッシュの余地がないため、何も生成しませんでした。</string>
 	<string name="notice_mesh_superseded">メッシュの生成中に人形が変更されたため、何も適用しませんでした。</string>
@@ -758,6 +761,7 @@
 	<string name="notice_display_source_artwork_unavailable">どのドローアブルにもソースアートワークのレイヤーがないため、アトラスから表示しています。</string>
 	<string name="notice_atlas_repacked">アトラスを再パックしました。</string>
 	<string name="notice_import_artwork_notes">注記付きでアートワークをインポートしました。</string>
+	<string name="notice_import_skinning_kept">グルーでつながったメッシュ %1$d 組を、ボーンのウェイトとして読み込めませんでした。詳細はログに記録されています。</string>
 	<string name="notice_import_artwork_added">アートワークを追加しました。</string>
 	<string name="notice_document_saving">保存中…</string>
 	<string name="notice_document_saved">%1$s を保存しました。</string>
@@ -819,6 +823,7 @@
 	<string name="notice_edit_bone_has_no_pivot">このボーンには編集できる基準点がありません。</string>
 	<string name="notice_edit_bone_hidden_at_rest">このボーンはデフォルトのポーズで描画されないため、編集できません。</string>
 	<string name="notice_edit_bone_duplicate_needs_whole">ボーンを複製するには、ヘッドとテールの両方を選択してください。</string>
+	<string name="notice_edit_skin_weights_differ">ここでは実行できません。頂点のウェイトが異なるボーンに付いています。最初か最後の頂点にマージするか、先に同じボーンへウェイトを付けてください。</string>
 	<string name="notice_edit_bone_children_moved">編集したボーンの配下にある %1$d 個のオブジェクトをその場に保てなかったため、それらのアートが動きました。</string>
 	<string name="notice_edit_warp_has_no_lattice">このワープデフォーマには編集できる格子がありません。</string>
 	<string name="notice_edit_warp_hidden_at_rest">このワープデフォーマはデフォルトのポーズで描画されないため、格子を編集できません。</string>
@@ -992,6 +997,9 @@
 	<string name="properties_section_deformer">デフォーマ</string>
 	<string name="properties_section_blend_shapes">ブレンドシェイプ</string>
 	<string name="properties_blend_shape_binding">%1$s: キー %2$d 個</string>
+	<string name="properties_section_bone_weights">ボーンのウェイト</string>
+	<string name="properties_bone_weight_deformer">%1$s: 頂点 %2$d 個</string>
+	<string name="properties_bone_weight_parent">親: 頂点 %1$d 個</string>
 	<string name="properties_field_lattice_rows">行数</string>
 	<string name="properties_field_lattice_rows_description">格子の縦方向のセル数。変更するとメッシュのキーフォームが再サンプリングされるため、動きがわずかに変わる場合があります。</string>
 	<string name="properties_field_lattice_columns">列数</string>

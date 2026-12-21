@@ -22,6 +22,8 @@ import org.umamo.runtime.model.Part
 import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationPivotForm
+import org.umamo.runtime.model.SkinBinding
+import org.umamo.runtime.model.SkinInfluence
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -33,9 +35,9 @@ import kotlin.test.assertTrue
 /**
  * Pins what an Object-mode transform and Shift+D act on once warps and bones are objects: a meshed drawable, a warp
  * with a rest lattice, and a bone the default pose draws transform, everything else is skipped, an item inside a
- * moving warp or under a moving bone follows it rather than moving twice, a Scale takes an axis lock whether or not it
- * moves a bone, nothing is moved from under an unkeyed pose, and a duplicate copies warps and bones too, its copies
- * keeping the hierarchy among themselves.
+ * moving warp or under or weighted to a moving bone follows it rather than moving twice, a Scale takes an axis
+ * lock whether or not it moves a bone, nothing is moved from under an unkeyed pose, and a duplicate copies warps
+ * and bones too, its copies keeping the hierarchy among themselves.
  */
 class ObjectTargetsTest {
 	private val parameter = ParameterId("P")
@@ -51,6 +53,7 @@ class ObjectTargetsTest {
 	private val caged = DeformerId("caged")
 	private val hidden = DeformerId("hidden")
 	private val held = DrawableId("held")
+	private val bound = DrawableId("bound")
 
 	/**
 	 * A 1 x 1 warp keyed at -1 and 1 on one lattice, or with no grid when [keyed] is false.
@@ -210,6 +213,57 @@ class ObjectTargetsTest {
 		assertTrue(insideCage.boneIds.isEmpty(), "a bone inside a moving warp follows the warp")
 	}
 
+	/**
+	 * The rig with one more quad at the root, its first two vertices weighted to the tip bone.
+	 *
+	 * @return PuppetModel The model.
+	 */
+	private fun modelWithSkinnedArt(): PuppetModel {
+		val rig = model()
+		val skin = SkinBinding(listOf(SkinInfluence(tip, intArrayOf(0, 1), floatArrayOf(1f, 0.5f), FloatArray(4))))
+
+		return rig.copy(
+			parts = rig.parts.map { existing -> existing.copy(children = existing.children + OrgChild.Drawable(bound)) },
+			drawables = rig.drawables + quad(bound, null).copy(skin = skin),
+		)
+	}
+
+	@Test
+	fun aSkinnedDrawableMovesOnceWithABoneItIsWeightedTo() {
+		val rig = modelWithSkinnedArt()
+
+		val withItsBone = assertNotNull(targetsOf(selecting(SelectionTarget.Drawable(bound), SelectionTarget.Deformer(tip)), rig))
+		assertTrue(withItsBone.drawableIds.isEmpty(), "the art weighted to the bone follows it")
+		assertEquals(listOf(tip), withItsBone.boneIds)
+
+		val withTheBoneAbove = assertNotNull(targetsOf(selecting(SelectionTarget.Drawable(bound), SelectionTarget.Deformer(turn)), rig))
+		assertTrue(withTheBoneAbove.drawableIds.isEmpty(), "and follows the bone that bone is on")
+
+		val alone = assertNotNull(targetsOf(selecting(SelectionTarget.Drawable(bound)), rig))
+		assertEquals(listOf(bound), alone.drawableIds, "without a bone of its own moving, it moves on its own")
+
+		val besideAnother = assertNotNull(targetsOf(selecting(SelectionTarget.Drawable(bound), SelectionTarget.Deformer(cage)), rig))
+		assertEquals(listOf(bound), besideAnother.drawableIds, "a deformer it is not weighted to does not carry it")
+	}
+
+	@Test
+	fun aSkinnedDrawableIsNotMovedFromUnderAPoseHeldOnABoneItIsWeightedTo() {
+		val rig = modelWithSkinnedArt()
+		val alone = assertNotNull(targetsOf(selecting(SelectionTarget.Drawable(bound)), rig))
+
+		assertTrue(alone.sitUnderHeldPose(rig, DeformerFormOverrides(pivots = mapOf(tip to RotationPivotForm(0f, 0f, 90f, 1f)))), "a pose held on its bone")
+		assertTrue(alone.sitUnderHeldPose(rig, DeformerFormOverrides(pivots = mapOf(turn to RotationPivotForm(0f, 0f, 90f, 1f)))), "and one held above its bone")
+		assertFalse(alone.sitUnderHeldPose(rig, DeformerFormOverrides(pivots = mapOf(caged to RotationPivotForm(0f, 0f, 90f, 1f)))), "a pose on a bone it is not weighted to")
+
+		val session = EditorSession(rig)
+		holdPose(session, turn)
+		session.setSelection(selecting(SelectionTarget.Drawable(bound)))
+		session.beginObjectOperator(MeshOperatorKind.Grab, "area")
+
+		assertNull(session.activeObjectOperator.value, "the gesture is refused")
+		assertEquals("notice.transform.underUnkeyedPose", session.notice.value?.messageKey)
+	}
+
 	@Test
 	fun aRotateAboutIndividualOriginsTurnsEverySelectedBone() {
 		val chain = selecting(SelectionTarget.Drawable(held), SelectionTarget.Deformer(tip), SelectionTarget.Deformer(sleeve), SelectionTarget.Deformer(caged), SelectionTarget.Deformer(cage), SelectionTarget.Deformer(turn))
@@ -357,8 +411,8 @@ class ObjectTargetsTest {
 		val copies = session.duplicateSelectedObjects()
 
 		val model = session.model.value
-		val cageCopy = DeformerId("cage.001")
-		val innerCopy = DrawableId("inner.001")
+		val cageCopy = DeformerId("cage_001")
+		val innerCopy = DrawableId("inner_001")
 		assertEquals(listOf<SelectionTarget>(SelectionTarget.Drawable(innerCopy), SelectionTarget.Deformer(cageCopy)), copies)
 		assertEquals(stepsBefore + 1, session.historyView.value.steps.size, "one undo step")
 		assertEquals("change.object.duplicate", session.historyView.value.steps.last().labelKey)
@@ -369,7 +423,7 @@ class ObjectTargetsTest {
 		assertEquals(cageCopy, model.drawables.single { drawable -> drawable.id == innerCopy }.parentDeformerId, "the art copy goes inside the cage copy")
 		assertEquals(cage, model.drawables.single { drawable -> drawable.id == inner }.parentDeformerId, "the original stays inside the original")
 		assertEquals(cage, model.deformers.single { deformer -> deformer.id == child }.parent, "an unselected child stays with the original, uncopied")
-		assertTrue(model.deformers.none { deformer -> deformer.id == DeformerId("child.001") })
+		assertTrue(model.deformers.none { deformer -> deformer.id == DeformerId("child_001") })
 		assertEquals(SelectionTarget.Deformer(cageCopy), session.selection.value.active, "the active original's copy is active")
 
 		session.undo()
@@ -384,7 +438,7 @@ class ObjectTargetsTest {
 		session.duplicateSelectedObjects()
 
 		val model = session.model.value
-		assertEquals(DeformerId("cage.001"), model.deformers.single { deformer -> deformer.id == DeformerId("child.001") }.parent)
+		assertEquals(DeformerId("cage_001"), model.deformers.single { deformer -> deformer.id == DeformerId("child_001") }.parent)
 	}
 
 	@Test
@@ -397,7 +451,7 @@ class ObjectTargetsTest {
 		val copies = session.duplicateSelectedObjects()
 
 		val model = session.model.value
-		val turnCopy = DeformerId("turn.001")
+		val turnCopy = DeformerId("turn_001")
 		assertEquals(listOf<SelectionTarget>(SelectionTarget.Deformer(turnCopy)), copies)
 		assertEquals("change.object.duplicate", session.historyView.value.steps.last().labelKey)
 		val source = model.deformers.single { deformer -> deformer.id == turn } as Deformer.Rotation
@@ -412,7 +466,7 @@ class ObjectTargetsTest {
 		assertTrue(sourceGrid.cells.indices.all { cellIndex -> copyGrid.cells[cellIndex] !== sourceGrid.cells[cellIndex] }, "in cells of its own")
 		assertTrue(sourceGrid.cells.indices.all { cellIndex -> copyGrid.cells[cellIndex].form === sourceGrid.cells[cellIndex].form }, "holding the same forms")
 		assertEquals(turn, model.deformers.single { deformer -> deformer.id == tip }.parent, "what is under the bone stays with the original, uncopied")
-		assertTrue(model.deformers.none { deformer -> deformer.id == DeformerId("tip.001") })
+		assertTrue(model.deformers.none { deformer -> deformer.id == DeformerId("tip_001") })
 		assertEquals(turn, model.drawables.single { drawable -> drawable.id == held }.parentDeformerId)
 		assertEquals(SelectionTarget.Deformer(turnCopy), session.selection.value.active, "the copy is what is selected")
 
@@ -435,11 +489,11 @@ class ObjectTargetsTest {
 			val second = session.duplicateSelectedObjects()
 			val third = session.duplicateSelectedObjects()
 
-			assertEquals(listOf<SelectionTarget>(SelectionTarget.Deformer(DeformerId("${sourceId.raw}.001"))), first)
-			assertEquals(listOf<SelectionTarget>(SelectionTarget.Deformer(DeformerId("${sourceId.raw}.002"))), second, "the copy of the copy counts up")
-			assertEquals(listOf<SelectionTarget>(SelectionTarget.Deformer(DeformerId("${sourceId.raw}.003"))), third)
+			assertEquals(listOf<SelectionTarget>(SelectionTarget.Deformer(DeformerId("${sourceId.raw}_001"))), first)
+			assertEquals(listOf<SelectionTarget>(SelectionTarget.Deformer(DeformerId("${sourceId.raw}_002"))), second, "the copy of the copy counts up")
+			assertEquals(listOf<SelectionTarget>(SelectionTarget.Deformer(DeformerId("${sourceId.raw}_003"))), third)
 			val nameOf = { id: String -> session.model.value.deformers.single { deformer -> deformer.id == DeformerId(id) }.name }
-			assertEquals(listOf("$sourceName.001", "$sourceName.002", "$sourceName.003"), listOf(1, 2, 3).map { number -> nameOf("${sourceId.raw}.00$number") }, "and so do the names")
+			assertEquals(listOf("$sourceName.001", "$sourceName.002", "$sourceName.003"), listOf(1, 2, 3).map { number -> nameOf("${sourceId.raw}_00$number") }, "and so do the names")
 		}
 	}
 
@@ -451,8 +505,8 @@ class ObjectTargetsTest {
 		session.duplicateSelectedObjects()
 
 		val model = session.model.value
-		assertEquals(DeformerId("turn.001"), model.deformers.single { deformer -> deformer.id == DeformerId("tip.001") }.parent, "the lower copy goes under the upper copy")
-		assertNull(model.deformers.single { deformer -> deformer.id == DeformerId("turn.001") }.parent)
+		assertEquals(DeformerId("turn_001"), model.deformers.single { deformer -> deformer.id == DeformerId("tip_001") }.parent, "the lower copy goes under the upper copy")
+		assertNull(model.deformers.single { deformer -> deformer.id == DeformerId("turn_001") }.parent)
 		assertEquals(turn, model.deformers.single { deformer -> deformer.id == tip }.parent, "the originals stay as they were")
 	}
 
@@ -464,9 +518,9 @@ class ObjectTargetsTest {
 		session.duplicateSelectedObjects()
 
 		val model = session.model.value
-		val turnCopy = DeformerId("turn.001")
-		assertEquals(turnCopy, model.drawables.single { drawable -> drawable.id == DrawableId("held.001") }.parentDeformerId, "the art copy")
-		assertEquals(turnCopy, model.deformers.single { deformer -> deformer.id == DeformerId("sleeve.001") }.parent, "the warp copy")
+		val turnCopy = DeformerId("turn_001")
+		assertEquals(turnCopy, model.drawables.single { drawable -> drawable.id == DrawableId("held_001") }.parentDeformerId, "the art copy")
+		assertEquals(turnCopy, model.deformers.single { deformer -> deformer.id == DeformerId("sleeve_001") }.parent, "the warp copy")
 		assertEquals(turn, model.drawables.single { drawable -> drawable.id == held }.parentDeformerId)
 	}
 
@@ -477,6 +531,6 @@ class ObjectTargetsTest {
 
 		session.duplicateSelectedObjects()
 
-		assertEquals(DeformerId("cage.001"), session.model.value.deformers.single { deformer -> deformer.id == DeformerId("caged.001") }.parent)
+		assertEquals(DeformerId("cage_001"), session.model.value.deformers.single { deformer -> deformer.id == DeformerId("caged_001") }.parent)
 	}
 }

@@ -51,16 +51,16 @@
 		* Inferred local rotation calculations and display?
 	* Create the 3D bone look from Blender's design.  I want to change it up to have a marker to determine which is the local rotation front side.
 	* What is the point of base angle if it changes angle in synchronization with it?
+	* Subdivide Bone
 
 ## Bugs
-* Gate generate mesh when editing deformers.
+* Gate generate mesh commands when editing deformers.
+
+## Performance
+* Investigate wireframe overlay performance and see if it can be improved.
 
 ## Inconsistencies
 * Lattice is in the pose key pie menu instead of warp deformer.  I need to decide how to standardize this terminology.
-
-## Warp Deformers and Probably Drawables and Parts Too
-* Store the rotation information.  This can be used for depth features.  Also, when rotating it is changing the size since the size is based on straight up rectangle around the item.  This means that when adjusting the size of a rotated warp deformer it changes it in a dimension that is not along the original axis.
-	* Might have to introduce scale in addition to size.
 
 ## Refactoring
 * Commands
@@ -73,9 +73,6 @@
 
 ## Outliner and Other Areas
 * When right clicking on a row that will take the action, it should highlight it.  For example, if I right click on a drawable that is not the current selection, it should become temporarily highlighted so that it is obvious that I'm adding a bone to that drawable.
-
-## ktlint
-* New Rule: Properties should be at the top of the file.(private val, public val, etc.)
 
 ## Colors
 * Change viewport.deformer.latticePending to not be so close to the selection orange.
@@ -136,6 +133,15 @@
 	* Add main menu to the right of Select with the existing context menu add commands.
 * Toolbar - Needs a pull tab.
 
+# Minting/Birth Certificate
+
+## All Objects
+* Mint origin position and rotation on import and creation.
+
+## Warp Deformers and Probably Drawables and Parts Too
+* Store the rotation information.  This can be used for depth features.  Also, when rotating it is changing the size since the size is based on straight up rectangle around the item.  This means that when adjusting the size of a rotated warp deformer it changes it in a dimension that is not along the original axis.
+	* Might have to introduce scale in addition to size.
+
 ## Mesh and Lattice
 * Mint a default form on creation/generation.
 	* Command to set the current form as the default.  For meshes, possibily an additional option to reset to the UV shape.
@@ -151,8 +157,7 @@
 * When entering pose or edit mode with both a mesh and deformer selected it shows only the type of the active selection.  Having the other types show as a wireframe by default would be useful for visual inspection.
 	* Investigate making the wireframe overlay scoped to selected in the overlay options.  This might not be the best way to implemented and/or over complicated.
 * Improvements
-	* Objects:
-		* Rotation Deformers, separate from Warp Deformers.  Might end up being called bones, skeleton, or something else. (Deferred until rotation deformers are built.)
+	* Make bones on by default.
 
 ## Object and Mesh Editing
 * Improvements

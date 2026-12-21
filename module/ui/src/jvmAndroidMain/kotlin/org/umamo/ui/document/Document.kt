@@ -11,6 +11,8 @@ import org.umamo.format.art.SourceArt
 import org.umamo.format.binary.contentHashOf
 import org.umamo.format.cmo3.Cmo3Model
 import org.umamo.interop.art.SourceArtImportOptions
+import org.umamo.interop.skinning.RefusedChain
+import org.umamo.interop.skinning.StoredChains
 import org.umamo.render.PuppetTextures
 import org.umamo.render.SourceArtRasters
 import org.umamo.runtime.model.PuppetModel
@@ -76,6 +78,19 @@ sealed interface PuppetDocument : Document {
 
 	/** The live parameter values driving the preview pose. */
 	val liveParams: LiveParams
+
+	/**
+	 * The skinning chains the import left as segment meshes and glue, each with its reasons - already logged,
+	 * kept so the shell can say once that some were left.  Only an import of a CMO3 or a MOC3 has any.
+	 */
+	val refusedChains: List<RefusedChain> get() = emptyList()
+
+	/**
+	 * The file the puppet's skinning chains were merged from: the puppet as that file stores it, and the record
+	 * of each merged chain.  An export writes each skin back onto it, under the file's own ids.  Held for the
+	 * document's life and never saved, and null for a document whose file held no chain or that has no such file.
+	 */
+	val storedChains: StoredChains? get() = null
 }
 
 /**
@@ -125,7 +140,11 @@ sealed interface DocumentLoad {
  *   packs; or null.
  * @return DocumentLoad The loaded document, or the failure reason (missing, unrecognized, or failed to parse).
  */
-suspend fun loadDocument(file: PlatformFile, importOptions: SourceArtImportOptions = artworkImportOptions(), progress: ProgressHandle? = null): DocumentLoad {
+suspend fun loadDocument(
+	file: PlatformFile,
+	importOptions: SourceArtImportOptions = artworkImportOptions(),
+	progress: ProgressHandle? = null,
+): DocumentLoad {
 	val bytes =
 		runCatching { file.readBytes() }.getOrElse { failure ->
 			// A cancelled read is the caller going away, not a file that would not read.
@@ -178,10 +197,10 @@ fun loadDocument(
  * [buildArt], or a failure - logged, never thrown, except a cancellation, which propagates.  Inline so a
  * suspending loader can pass a suspending art build.
  *
- * @param ByteArray bytes    The file contents.
- * @param String    name     The file name.
- * @param String    path     The stored path or URI string.
- * @param Function  buildArt Builds the document from parsed artwork and the format it came in.
+ * @param ByteArray bytes        The file contents.
+ * @param String    name         The file name.
+ * @param String    path         The stored path or URI string.
+ * @param Function  buildArt     Builds the document from parsed artwork and the format it came in.
  * @return DocumentLoad The loaded document, or the failure reason.
  */
 private inline fun loadDocumentWith(bytes: ByteArray, name: String, path: String, buildArt: (SourceArt, FileKind) -> DocumentLoad): DocumentLoad =

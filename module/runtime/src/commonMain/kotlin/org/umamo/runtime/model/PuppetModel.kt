@@ -240,7 +240,7 @@ data class Drawable(
 	val id: DrawableId,
 	/** The user-facing display name (CMO3 localName), e.g. "ArtMesh1"; the id when unnamed. */
 	val name: String,
-	/** The innermost deformer that deforms this drawable, or null if it is undeformed. */
+	/** The innermost deformer that deforms this drawable, or null if it has none; a [skin] moves it beside this parent. */
 	val parentDeformerId: DeformerId?,
 	val blendMode: BlendMode,
 	/** Drawables whose alpha clips this one (Cubism clipping masks). */
@@ -320,6 +320,15 @@ data class Drawable(
 	 * result; empty when the drawable has none.  (CMO3 keyformMorphTargetSet.)
 	 */
 	val blendShapes: List<BlendShapeBinding<MeshForm>> = emptyList(),
+	/**
+	 * The drawable's bone weights, or null when [parentDeformerId] alone moves it.
+	 *
+	 * A skin adds to the parent and never replaces it: [mesh], [geometryGrid], and [blendShapes] keep describing the
+	 * drawable under its parent, and they move each vertex by the weight its influences leave the parent
+	 * ([SkinBinding.parentWeightAt]).  UMA persists it (docs/format/UMA.md §4.15); no Cubism format holds weights, so
+	 * an export reports a skin it cannot write.
+	 */
+	val skin: SkinBinding? = null,
 )
 
 /**
