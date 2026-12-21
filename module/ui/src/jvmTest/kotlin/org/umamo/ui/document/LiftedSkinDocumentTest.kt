@@ -23,6 +23,7 @@ import org.umamo.format.atlas.AtlasPackOptions
 import org.umamo.format.cmo3.Cmo3
 import org.umamo.format.cmo3.caff.CaffArchive
 import org.umamo.format.cmo3.caff.CaffCodec
+import org.umamo.format.cmo3.model.custom.CModelSource
 import org.umamo.format.png.PngCodec
 import org.umamo.format.raster.RasterImage
 import org.umamo.interop.ExportEntityCategory
@@ -30,7 +31,15 @@ import org.umamo.interop.ExportNotice
 import org.umamo.interop.ExportNoticeReason
 import org.umamo.interop.cmo3.export.Cmo3Conversion
 import org.umamo.interop.cmo3.export.Cmo3PageImage
+import org.umamo.interop.cmo3.import.Cmo3Import
 import org.umamo.interop.diffPuppetModels
+import org.umamo.interop.moc3.Moc3Sidecars
+import org.umamo.interop.skinning.ChainViolation
+import org.umamo.interop.skinning.SegmentChain
+import org.umamo.interop.skinning.StoredChains
+import org.umamo.interop.skinning.describeRefusedChain
+import org.umamo.interop.skinning.liftSkinningChains
+import org.umamo.render.eval.CpuDeformationEvaluator
 import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
@@ -42,9 +51,13 @@ import org.umamo.runtime.model.GluePair
 import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.OrgChild
+import org.umamo.runtime.model.Part
+import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.runtime.model.RuntimeTarget
+import org.umamo.storage.LogLevel
+import org.umamo.storage.UmamoLog
 import org.umamo.testkit.requireSample
 import org.umamo.ui.model.SessionAtlasPages
 import org.umamo.ui.model.repack.AtlasRepackHost
@@ -53,12 +66,15 @@ import org.umamo.ui.model.repack.repackPageSizeOf
 import org.umamo.ui.model.repack.runAtlasRepack
 import org.umamo.ui.transform.deleteSelectionKeepingRest
 import java.io.File
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
@@ -87,10 +103,49 @@ class LiftedSkinDocumentTest {
 
 	private fun mainXmlOf(cmo3Bytes: ByteArray): ByteArray = assertNotNull(CaffCodec.read(cmo3Bytes).firstByTag(CaffArchive.TAG_MAIN_XML)).content
 
-	private fun loadCmo3(bytes: ByteArray, name: String, liftSkinning: Boolean): Cmo3Document =
-		assertIs<Cmo3Document>(assertIs<DocumentLoad.Loaded>(loadDocument(bytes, name, "/rigs/$name", liftSkinning = liftSkinning)).document)
+	private fun loadCmo3(bytes: ByteArray, name: String): Cmo3Document = assertIs<Cmo3Document>(assertIs<DocumentLoad.Loaded>(loadDocument(bytes, name, "/rigs/$name")).document)
+
+	/**
+	 * A document's puppet as its file stores it, with every skinning chain as its segments and glue.
+	 *
+	 * @param PuppetDocument document The document.
+	 * @return PuppetModel The puppet as stored; the document's own when its file held no chain.
+	 */
+	private fun storedOf(document: PuppetDocument): PuppetModel = document.storedChains?.stored ?: document.puppet
+
+	/**
+	 * A bake and its family read into a document.
+	 *
+	 * @param File mocFile The bake, its sidecars beside it.
+	 * @return Moc3Document The document.
+	 */
+	private fun loadMoc3(mocFile: File): Moc3Document {
+		val directory = mocFile.parentFile
+
+		return assertIs<Moc3Document>(assertIs<DocumentLoad.Loaded>(buildMoc3Document(mocFile.path, mocFile.name, mocFile.readBytes()) { reference -> directory.resolve(reference).takeIf { file -> file.isFile }?.readBytes() }).document)
+	}
+
+	/**
+	 * A written MOC3 family read into a document.
+	 *
+	 * @param Moc3Sidecars.Bundle bundle The family.
+	 * @return Moc3Document The document.
+	 */
+	private fun loadFamily(bundle: Moc3Sidecars.Bundle): Moc3Document {
+		val files = bundle.files.associate { file -> file.name to file.bytes }
+
+		return assertIs<Moc3Document>(assertIs<DocumentLoad.Loaded>(buildMoc3Document("/rigs/gate.moc3", "gate.moc3", files.getValue(bundle.mocFileName)) { reference -> files[reference] }).document)
+	}
 
 	private fun skinnedOf(puppet: PuppetModel): List<Drawable> = puppet.drawables.filter { drawable -> drawable.skin != null }
+
+	/**
+	 * The last warning the log holds about an imported file.
+	 *
+	 * @param String path The file, as its loader was handed it.
+	 * @return String? The warning, or null when the log has none about the file.
+	 */
+	private fun lastWarningOf(path: String): String? = UmamoLog.entries.value.lastOrNull { entry -> entry.level == LogLevel.Warn && entry.message.startsWith("import: $path: ") }?.message
 
 	/**
 	 * The puppet with each skinned drawable's triangles in one fixed order, and no drawable of [created] sampling
@@ -118,33 +173,31 @@ class LiftedSkinDocumentTest {
 		)
 
 	@Test
-	fun aCmo3LoadsAsStoredUnlessAskedToMerge() {
+	fun aCmo3LoadsWithItsChainsMerged() {
 		val file = requireSample("cmo3.sample")
-		val bytes = file.readBytes()
-		val stored = loadCmo3(bytes, file.name, liftSkinning = false)
-		val merged = loadCmo3(bytes, file.name, liftSkinning = true)
-		val skinned = skinnedOf(merged.puppet)
+		val document = loadCmo3(file.readBytes(), file.name)
+		val stored = storedOf(document)
+		val skinned = skinnedOf(document.puppet)
 
-		assertEquals(emptyList(), skinnedOf(stored.puppet), "as stored, nothing is skinned")
-		assertEquals(false, stored.liftsSkinning)
-		assertEquals(true, merged.liftsSkinning, "the document remembers how it was imported")
 		assertTrue(skinned.isNotEmpty(), "the sample holds a skinning chain")
-		assertTrue(merged.puppet.drawables.size < stored.puppet.drawables.size, "each chain's segments are one drawable")
-		assertEquals(emptyList(), merged.refusedChains, "every chain of the sample merges")
-		assertTrue(skinned.all { drawable -> drawable.id.raw in merged.textures.atlasIndexByDrawableId }, "a merged drawable draws from the file's pages")
+		assertEquals(emptyList(), skinnedOf(stored), "as stored, nothing is skinned")
+		assertTrue(document.puppet.drawables.size < stored.drawables.size, "each chain's segments are one drawable")
+		assertSame(document.puppet, assertNotNull(document.storedChains).lifted, "the document's puppet is the one its file's chains were merged into")
+		assertEquals(skinned.map { drawable -> drawable.id }.toSet(), assertNotNull(document.storedChains).chains.map { chain -> chain.drawableId }.toSet())
+		assertEquals(emptyList(), document.refusedChains, "every chain of the sample merges")
+		assertTrue(skinned.all { drawable -> drawable.id.raw in document.textures.atlasIndexByDrawableId }, "a merged drawable draws from the file's pages")
 	}
 
-	/** The loader a picked file goes through takes the same switch, for a CMO3 and for a MOC3 with its family. */
+	/** The loader a picked file goes through merges too, for a CMO3 and for a MOC3 with its family. */
 	@Test
-	fun aPickedFileLoadsMergedWhenAsked() =
+	fun aPickedFileLoadsMerged() =
 		runBlocking {
 			for (property in listOf("cmo3.sample", "moc3.skinnedSample")) {
 				val file = requireSample(property)
-				val stored = assertIs<PuppetDocument>(assertIs<DocumentLoad.Loaded>(loadDocument(PlatformFile(file))).document)
-				val merged = assertIs<PuppetDocument>(assertIs<DocumentLoad.Loaded>(loadDocument(PlatformFile(file), liftSkinning = true)).document)
+				val document = assertIs<PuppetDocument>(assertIs<DocumentLoad.Loaded>(loadDocument(PlatformFile(file))).document)
 
-				assertEquals(emptyList(), skinnedOf(stored.puppet), "${file.name}: as stored, nothing is skinned")
-				assertTrue(skinnedOf(merged.puppet).isNotEmpty(), "${file.name}: asked, its chains are skinned drawables")
+				assertTrue(skinnedOf(document.puppet).isNotEmpty(), "${file.name}: its chains are skinned drawables")
+				assertEquals(emptyList(), skinnedOf(storedOf(document)), "${file.name}: the document keeps the file as stored beside them")
 			}
 		}
 
@@ -152,7 +205,7 @@ class LiftedSkinDocumentTest {
 	fun aMergedCmo3ExportsUntouchedAndWithAChangeBesideItsChains() {
 		val file = requireSample("cmo3.sample")
 		val bytes = file.readBytes()
-		val document = loadCmo3(bytes, file.name, liftSkinning = true)
+		val document = loadCmo3(bytes, file.name)
 		val session = EditorSession(document.puppet, document.liveParams.values)
 		val untouched = renderCmo3Export(document, exportedModelFor(document, session), document.textures, "gate", nowMillis = 0L, obfuscateKey = 0)
 
@@ -170,13 +223,13 @@ class LiftedSkinDocumentTest {
 		File(exportDirectory, "${file.nameWithoutExtension}LiftedUnrelatedEditExportTest.cmo3").writeBytes(edited.bytes)
 
 		assertEquals(emptyList(), edited.report.notices, "both changes are written")
-		val reopened = loadCmo3(edited.bytes, "gate.cmo3", liftSkinning = true)
+		val reopened = loadCmo3(edited.bytes, "gate.cmo3")
 		val difference = diffPuppetModels(reopened.puppet, session.model.value)
 		assertTrue(difference.isEmpty, "the export reopens as the session has it: drawables ${difference.drawables.take(4)}, deformers ${difference.deformers.take(4)}, parts ${difference.parts.take(4)}")
 		assertEquals(skinned.map { drawable -> drawable.id }, skinnedOf(reopened.puppet).map { drawable -> drawable.id }, "with the same chains merged")
 		// As stored, the two renames are all that differs, so the chains' own meshes and glue are as the file had them.
-		val storedBefore = loadCmo3(bytes, file.name, liftSkinning = false).puppet
-		val storedAfter = loadCmo3(edited.bytes, "gate.cmo3", liftSkinning = false).puppet
+		val storedBefore = storedOf(loadCmo3(bytes, file.name))
+		val storedAfter = storedOf(loadCmo3(edited.bytes, "gate.cmo3"))
 		val storedDifference = diffPuppetModels(storedBefore, storedAfter)
 		assertEquals(listOf(beside.id), storedDifference.drawables.map { entry -> entry.id }, "as stored, one drawable differs")
 		assertEquals(listOf(bone), storedDifference.deformers.map { entry -> entry.id }, "and one deformer")
@@ -191,7 +244,7 @@ class LiftedSkinDocumentTest {
 	fun aMergedCmo3ExportsWhatASessionDidToAChain() {
 		val file = requireSample("cmo3.sample")
 		val bytes = file.readBytes()
-		val document = loadCmo3(bytes, file.name, liftSkinning = true)
+		val document = loadCmo3(bytes, file.name)
 		val lifted = skinnedOf(document.puppet).first()
 		val liftedTarget = SelectionTarget.Drawable(lifted.id)
 		val mesh = assertNotNull(lifted.mesh)
@@ -246,7 +299,7 @@ class LiftedSkinDocumentTest {
 			val exported = renderCmo3Export(document, model, document.textures, "gate", nowMillis = 0L, obfuscateKey = 0)
 			exportDirectory.mkdirs()
 			File(exportDirectory, "${file.nameWithoutExtension}Lifted${label}ExportTest.cmo3").writeBytes(exported.bytes)
-			val reopened = loadCmo3(exported.bytes, "gate.cmo3", liftSkinning = true)
+			val reopened = loadCmo3(exported.bytes, "gate.cmo3")
 			val created = model.drawables.map { drawable -> drawable.id }.toSet() - document.puppet.drawables.map { drawable -> drawable.id }.toSet()
 			val difference = diffPuppetModels(asAFileGivesIt(reopened.puppet), asAFileGivesIt(model, created))
 			// A mesh the session moved or redrew is named once in the report.  A display mode with no art to show, and a
@@ -286,9 +339,9 @@ class LiftedSkinDocumentTest {
 			}
 
 			if (label == "Deleted") {
-				val stored = loadCmo3(exported.bytes, "gate.cmo3", liftSkinning = false).puppet
+				val stored = storedOf(loadCmo3(exported.bytes, "gate.cmo3"))
 
-				if (stored.parts.any { part -> part.id.raw == "${lifted.id.raw}_Skinning" } || stored.glues.size != loadCmo3(bytes, file.name, liftSkinning = false).puppet.glues.size - (skin.influences.size - 1)) {
+				if (stored.parts.any { part -> part.id.raw == "${lifted.id.raw}_Skinning" } || stored.glues.size != storedOf(loadCmo3(bytes, file.name)).glues.size - (skin.influences.size - 1)) {
 					failures.add("$label: as stored, the chain's part or its glue is still in the file")
 				}
 			}
@@ -303,7 +356,7 @@ class LiftedSkinDocumentTest {
 		runBlocking {
 			val file = requireSample("cmo3.sample")
 			val bytes = file.readBytes()
-			val document = loadCmo3(bytes, file.name, liftSkinning = true)
+			val document = loadCmo3(bytes, file.name)
 			val session = EditorSession(document.puppet, document.liveParams.values)
 			val sessionAtlasPages = SessionAtlasPages(session, document.puppet.atlas, document.textures, document.artRasters)
 			val follower = launch { sessionAtlasPages.follow() }
@@ -331,7 +384,7 @@ class LiftedSkinDocumentTest {
 			val written = Cmo3.write(prepared.model)
 			exportDirectory.mkdirs()
 			File(exportDirectory, "${file.nameWithoutExtension}LiftedRepackedExportTest.cmo3").writeBytes(written)
-			val reopened = loadCmo3(written, "gate.cmo3", liftSkinning = true)
+			val reopened = loadCmo3(written, "gate.cmo3")
 			val skinned = skinnedOf(repacked)
 
 			assertEquals(emptyList(), reopened.refusedChains, "every chain merges again")
@@ -347,49 +400,40 @@ class LiftedSkinDocumentTest {
 		}
 
 	@Test
-	fun aMoc3LoadsItsChainsMergedWhenAsked() {
-		val mocFile = requireSample("moc3.skinnedSample")
-		val directory = mocFile.parentFile
-		val bytes = mocFile.readBytes()
+	fun aMoc3LoadsWithItsChainsMerged() {
+		val document = loadMoc3(requireSample("moc3.skinnedSample"))
+		val stored = storedOf(document)
+		val skinned = skinnedOf(document.puppet)
 
-		fun load(liftSkinning: Boolean): Moc3Document {
-			val load = buildMoc3Document(mocFile.path, mocFile.name, bytes, liftSkinning) { reference -> directory.resolve(reference).takeIf { file -> file.isFile }?.readBytes() }
-
-			return assertIs<Moc3Document>(assertIs<DocumentLoad.Loaded>(load).document)
-		}
-
-		val stored = load(liftSkinning = false)
-		val merged = load(liftSkinning = true)
-		val skinned = skinnedOf(merged.puppet)
-
-		assertEquals(emptyList(), skinnedOf(stored.puppet), "as stored, nothing is skinned")
 		assertTrue(skinned.isNotEmpty(), "the sample's bake holds a skinning chain")
-		assertTrue(merged.puppet.drawables.size < stored.puppet.drawables.size, "each chain's segments are one drawable")
-		assertTrue(merged.puppet.glues.size < stored.puppet.glues.size, "and their glue is gone")
-		assertEquals(emptyList(), merged.refusedChains, "every chain of the sample merges")
+		assertEquals(emptyList(), skinnedOf(stored), "as stored, nothing is skinned")
+		assertTrue(document.puppet.drawables.size < stored.drawables.size, "each chain's segments are one drawable")
+		assertTrue(document.puppet.glues.size < stored.glues.size, "and their glue is gone")
+		assertSame(document.puppet, assertNotNull(document.storedChains).lifted)
+		assertEquals(emptyList(), document.refusedChains, "every chain of the sample merges")
 		// A merged drawable named after its part samples through the segment the bake binds the art to.
-		assertTrue(skinned.all { drawable -> (drawable.textureSourceId ?: drawable.id).raw in merged.textures.atlasIndexByDrawableId }, "a merged drawable draws from the bake's pages")
+		assertTrue(skinned.all { drawable -> (drawable.textureSourceId ?: drawable.id).raw in document.textures.atlasIndexByDrawableId }, "a merged drawable draws from the bake's pages")
 		assertTrue(skinned.any { drawable -> drawable.textureSourceId != null }, "the sample's bake holds a chain that takes its part's id")
 	}
 
 	/**
-	 * A merged bake exports to a CMO3 as the app exports it, onto a graph made for the export: every drawable finds
-	 * its art, a merged one named after its part through the segment the bake keys it by, and the file reads back
-	 * with every chain merged again.
+	 * A merged bake exports to a CMO3 as the app exports it, onto a graph made for the export: each skin goes back
+	 * as the bake's own segments, under the bake's ids and with no mesh they were cut from, every drawable finds its
+	 * art, and the file reads back with every chain merged again.
 	 */
 	@Test
 	fun aMergedMoc3ExportsItsSkinsToACmo3() {
 		val mocFile = requireSample("moc3.skinnedSample")
-		val directory = mocFile.parentFile
-		val load = buildMoc3Document(mocFile.path, mocFile.name, mocFile.readBytes(), liftSkinning = true) { reference -> directory.resolve(reference).takeIf { file -> file.isFile }?.readBytes() }
-		val document = assertIs<Moc3Document>(assertIs<DocumentLoad.Loaded>(load).document)
+		val document = loadMoc3(mocFile)
 		val session = EditorSession(document.puppet, document.liveParams.values)
 		val exported = renderCmo3Export(document, exportedModelFor(document, session), document.textures, "gate", nowMillis = 0L, obfuscateKey = 0)
 		exportDirectory.mkdirs()
 		File(exportDirectory, "${mocFile.nameWithoutExtension}MergedBakeExportTest.cmo3").writeBytes(exported.bytes)
-		val reopened = loadCmo3(exported.bytes, "gate.cmo3", liftSkinning = true)
+		val reopened = loadCmo3(exported.bytes, "gate.cmo3")
 		val leftOut = exported.report.notices.filter { notice -> notice is ExportNotice.UnsupportedChange && notice.reason == ExportNoticeReason.CreatedDrawableHasNoTextureSource }
 		val writtenIds = idAttribute.findAll(mainXmlOf(exported.bytes).decodeToString()).map { match -> match.groupValues[1] }.toSet()
+		val chains = assertNotNull(document.storedChains).chains
+		val storedIds = storedOf(reopened).drawables.mapTo(HashSet()) { drawable -> drawable.id }
 
 		assertTrue(skinnedOf(document.puppet).any { drawable -> drawable.textureSourceId != null }, "the sample's bake holds a chain that takes its part's id")
 		assertEquals(emptyList(), leftOut, "no drawable is left out for want of its art")
@@ -397,30 +441,25 @@ class LiftedSkinDocumentTest {
 		assertEquals(skinnedOf(document.puppet).mapTo(HashSet()) { drawable -> drawable.id }, skinnedOf(reopened.puppet).mapTo(HashSet()) { drawable -> drawable.id })
 		assertEquals(skinnedOf(reopened.puppet).size, skinnedOf(reopened.puppet).mapNotNullTo(HashSet()) { drawable -> drawable.atlasTileId }.size, "each over a piece of art of its own")
 		assertEquals(emptyList(), writtenIds.filterNot(editorId::matches), "and every id is one the official editor takes")
+		// As stored, the file holds the bake's own segments, and no mesh under a drawable's id that the bake has none for.
+		assertTrue(chains.all { chain -> storedIds.containsAll(chain.segmentIds) }, "the segments are the bake's, under its ids")
+		assertEquals(emptyList(), chains.filter { chain -> chain.drawableId !in chain.segmentIds && chain.drawableId in storedIds }.map { chain -> chain.drawableId.raw }, "with no mesh the bake does not hold")
 	}
 
 	/**
-	 * A merged bake exports to a MOC3 family as the app exports it, with the export dialog's own choices: each skin
-	 * is in the bake as segments and glue again, in the part named after it, on the page it draws from, and the
-	 * family reads back with every chain merged under its id.  The report says nothing that the bake's own export,
-	 * its chains left alone, does not say.
+	 * A merged bake exports to a MOC3 family as the app exports it, with the export dialog's own choices: the bake is
+	 * byte for byte the one its file gives with its chains left alone, on the same pages, with the same sidecars
+	 * and the same report, and the family reads back with every chain merged under its id.
 	 */
 	@Test
 	fun aMergedMoc3ExportsItsSkinsToAMoc3() {
-		val mocFile = requireSample("moc3.skinnedSample")
-		val directory = mocFile.parentFile
-
-		fun load(liftSkinning: Boolean): Moc3Document =
-			assertIs<Moc3Document>(assertIs<DocumentLoad.Loaded>(buildMoc3Document(mocFile.path, mocFile.name, mocFile.readBytes(), liftSkinning) { reference -> directory.resolve(reference).takeIf { file -> file.isFile }?.readBytes() }).document)
-
-		val document = load(liftSkinning = true)
-		val stored = load(liftSkinning = false)
+		val document = loadMoc3(requireSample("moc3.skinnedSample"))
 		val session = EditorSession(document.puppet, document.liveParams.values)
 		val options = moc3ExportDialogDefaults()
 		val bundle = prepareMoc3Export(document, exportedModelFor(document, session), document.textures, "gate", options)
-		val storedBundle = prepareMoc3Export(stored, stored.puppet, stored.textures, "gate", options)
-		val files = bundle.files.associate { file -> file.name to file.bytes }
-		val reloaded = assertIs<Moc3Document>(assertIs<DocumentLoad.Loaded>(buildMoc3Document("/rigs/gate.moc3", "gate.moc3", files.getValue(bundle.mocFileName), liftSkinning = true) { reference -> files[reference] }).document)
+		// The bake with its chains left alone: the puppet as the file stores it, through the same export.
+		val storedBundle = prepareMoc3Export(document, storedOf(document), document.textures, "gate", options)
+		val reloaded = loadFamily(bundle)
 		val skinned = skinnedOf(document.puppet)
 
 		/**
@@ -433,11 +472,15 @@ class LiftedSkinDocumentTest {
 		fun pageOf(of: Moc3Document, drawable: Drawable): Int? = of.textures.atlasIndexByDrawableId[(drawable.textureSourceId ?: drawable.id).raw]
 
 		assertTrue(skinned.any { drawable -> drawable.textureSourceId != null }, "the sample's bake holds a chain that takes its part's id")
-		assertEquals(storedBundle.report.notices, bundle.report.notices)
 		assertEquals(storedBundle.files.map { file -> file.name }, bundle.files.map { file -> file.name })
+
+		for ((written, expected) in bundle.files.zip(storedBundle.files)) {
+			assertContentEquals(expected.bytes, written.bytes, "${written.name} is the one the bake's own export writes")
+		}
+
+		assertEquals(storedBundle.report.notices, bundle.report.notices)
 		assertEquals(emptyList(), reloaded.refusedChains.map { chain -> chain.violations.map { violation -> violation.description } }, "every chain merges again")
 		assertEquals(skinned.mapTo(HashSet()) { drawable -> drawable.id }, skinnedOf(reloaded.puppet).mapTo(HashSet()) { drawable -> drawable.id })
-		assertEquals(stored.puppet.parts.map { part -> part.id }.toSet(), loadedAsStored(files, bundle.mocFileName).puppet.parts.map { part -> part.id }.toSet(), "the parts are the bake's, each chain's own among them")
 
 		for (drawable in skinned) {
 			val again = skinnedOf(reloaded.puppet).first { candidate -> candidate.id == drawable.id }
@@ -448,33 +491,253 @@ class LiftedSkinDocumentTest {
 	}
 
 	/**
-	 * A written family's bake read as it is stored.
-	 *
-	 * @param Map<String, ByteArray> files The family's files, by name.
-	 * @param String mocFileName The bake's name among them.
-	 * @return Moc3Document The document.
+	 * What a session's own operations do to a chain of a CMO3 goes into a bake too, as the app exports one with the
+	 * export dialog's own choices: the family reads back with the session's skinned drawables, each on its page.
+	 * A skin that now leaves its parent weight is the exception: its chain holds a segment no bone carries, which a
+	 * bake's chains are not found by (docs/format/MOC3.md §5.6), so it reads back as its segments and glue.
 	 */
-	private fun loadedAsStored(files: Map<String, ByteArray>, mocFileName: String): Moc3Document =
-		assertIs<Moc3Document>(assertIs<DocumentLoad.Loaded>(buildMoc3Document("/rigs/gate.moc3", "gate.moc3", files.getValue(mocFileName), liftSkinning = false) { reference -> files[reference] }).document)
+	@Test
+	fun aMergedCmo3ExportsWhatASessionDidToAChainToAMoc3() {
+		val file = requireSample("cmo3.sample")
+		val document = loadCmo3(file.readBytes(), file.name)
+		val lifted = skinnedOf(document.puppet).first()
+		val liftedTarget = SelectionTarget.Drawable(lifted.id)
+		val mesh = assertNotNull(lifted.mesh)
+		val lastDeformer = assertNotNull(lifted.skin).influences.last().deformerId
+		val cases: List<Pair<String, (EditorSession) -> Unit>> =
+			listOf(
+				"Untouched" to { },
+				"Renamed" to { session -> session.rename(liftedTarget, "Renamed") },
+				"Deleted" to { session ->
+					session.setSelection(Selection(setOf(liftedTarget), liftedTarget))
+					assertTrue(session.deleteSelectionKeepingRest(), "the delete is recorded")
+				},
+				"VertexMoved" to { session ->
+					val moved = mesh.positions.copyOf().also { positions -> positions[0] += 4f }
+
+					session.commitMeshPositions(MeshChange.TransformVertices(mapOf(lifted.id to listOf(0)), ElementEditKind.Grab), mapOf(lifted.id to MeshRestPositions(moved, mesh.localPositions)))
+				},
+				"BoneDeleted" to { session ->
+					session.setSelection(Selection(setOf(SelectionTarget.Deformer(lastDeformer)), SelectionTarget.Deformer(lastDeformer)))
+					assertTrue(session.deleteSelectionKeepingRest(), "the delete is recorded")
+				},
+				"Duplicated" to { session ->
+					session.setSelection(Selection(setOf(liftedTarget), liftedTarget))
+					assertTrue(session.duplicateSelectedObjects().isNotEmpty(), "the duplicate is recorded")
+				},
+			)
+		val failures = ArrayList<String>()
+
+		for ((label, operation) in cases) {
+			val session = EditorSession(document.puppet, document.liveParams.values)
+			operation(session)
+			val model = exportedModelFor(document, session)
+			val bundle = prepareMoc3Export(document, model, document.textures, "gate", moc3ExportDialogDefaults())
+			val reloaded = loadFamily(bundle)
+			val skinnedIds = skinnedOf(model).mapTo(HashSet()) { drawable -> drawable.id }
+			// The skins that still leave their parent no weight, which a bake's chains are found for.
+			val foundAgain = skinnedOf(model).filter { drawable -> !assertNotNull(drawable.skin).parentKeepsWeight(assertNotNull(drawable.mesh).vertexCount) }.mapTo(HashSet()) { drawable -> drawable.id }
+			val aboutSkins = bundle.report.notices.filter { notice -> notice is ExportNotice.UnsupportedChange && (notice.reason is ExportNoticeReason.SkinWeightsReduced || (notice.reason == ExportNoticeReason.HiddenDrawableOmittedByExportOption && notice.subject in skinnedIds.map { id -> id.raw })) }
+
+			if (aboutSkins.isNotEmpty()) {
+				failures.add("$label: the report says of a skin ${aboutSkins.take(3)}")
+			}
+
+			if (label == "BoneDeleted" && foundAgain == skinnedIds) {
+				failures.add("$label: every skin still leaves its parent no weight, so the case shows nothing")
+			}
+
+			if (!skinnedOf(reloaded.puppet).mapTo(HashSet()) { drawable -> drawable.id }.containsAll(foundAgain)) {
+				failures.add("$label: read back, ${skinnedOf(reloaded.puppet).map { drawable -> drawable.id.raw }} are skinned where the session has ${foundAgain.map { id -> id.raw }}")
+			}
+
+			val unbound = skinnedOf(reloaded.puppet).filter { drawable -> (drawable.textureSourceId ?: drawable.id).raw !in reloaded.textures.atlasIndexByDrawableId }
+
+			if (unbound.isNotEmpty()) {
+				failures.add("$label: read back, ${unbound.map { drawable -> drawable.id.raw }} draw from no page")
+			}
+		}
+
+		assertEquals(emptyList(), failures, "what a session did to a chain is not what the bake holds")
+	}
 
 	/**
 	 * A glue Umamo wrote onto fresh vertex-id tables looks like a skinning glue when its two meshes have equal vertex
 	 * counts and every pair joins equal indices.  The two meshes are not copies of one, so the chain does not merge:
-	 * the puppet loads as stored, and the document holds the chain for the shell's notice.
+	 * the puppet loads as stored, the document holds the chain for the shell's notice, and the log has its reasons.
 	 */
 	@Test
 	fun aChainThatDoesNotMergeStaysOnTheDocumentForTheShellToReport() {
 		val bytes = lookAlikeGlueCmo3()
 		exportDirectory.mkdirs()
 		File(exportDirectory, "LookAlikeGlue.cmo3").writeBytes(bytes)
-		val unasked = loadCmo3(bytes, "glued.cmo3", liftSkinning = false)
-		val asked = loadCmo3(bytes, "glued.cmo3", liftSkinning = true)
+		val document = loadCmo3(bytes, "glued.cmo3")
+		val asStored = Cmo3Import.fromModelSource(assertIs<CModelSource>(Cmo3.read(bytes).root))
 
-		assertEquals(emptyList(), unasked.refusedChains, "nothing is reported unless the import is asked to merge")
-		assertEquals(listOf(listOf(leftId, rightId)), asked.refusedChains.map { chain -> chain.segmentIds })
-		assertTrue(asked.refusedChains.single().violations.isNotEmpty(), "with its reasons")
-		assertTrue(diffPuppetModels(unasked.puppet, asked.puppet).isEmpty, "the puppet loads as stored")
-		assertEquals(emptyList(), skinnedOf(asked.puppet))
+		assertEquals(listOf(listOf(leftId, rightId)), document.refusedChains.map { chain -> chain.segmentIds })
+		assertTrue(document.refusedChains.single().violations.isNotEmpty(), "with its reasons")
+		assertTrue(diffPuppetModels(asStored, document.puppet).isEmpty, "the puppet loads as stored")
+		assertEquals(emptyList(), skinnedOf(document.puppet))
+		assertNull(document.storedChains, "and the document holds no chain to write back")
+		assertEquals("import: /rigs/glued.cmo3: ${describeRefusedChain(document.refusedChains.single(), document.puppet)}", lastWarningOf("/rigs/glued.cmo3"))
+	}
+
+	/**
+	 * A bake's chain that its glue marks and the other checks fault stays as its segments and glue: the document
+	 * holds it for the shell's notice, the log has its reasons, and the bake's other chains still merge.
+	 */
+	@Test
+	fun aBakesChainThatDoesNotMergeStaysOnTheDocumentForTheShellToReport() {
+		val document = loadMoc3(requireSample("moc3.skinnedSample"))
+		val stored = storedOf(document)
+		val chain = assertNotNull(document.storedChains).chains.first()
+		val weakened = stored.glues.first { glue -> glue.meshA in chain.segmentIds && glue.meshB in chain.segmentIds }
+		// A skinning glue welds fully; one that welds by half is a rigger's own, and its meshes are not one drawable.
+		val changed = stored.copy(glues = stored.glues.map { glue -> if (glue === weakened) glue.copy(intensity = 0.5f) else glue })
+		val reloaded = loadFamily(prepareMoc3Export(document, changed, document.textures, "gate", moc3ExportDialogDefaults()))
+		val refused = reloaded.refusedChains.single()
+
+		assertEquals(chain.segmentIds.toSet(), refused.segmentIds.toSet())
+		assertTrue(refused.violations.any { violation -> violation is ChainViolation.GlueIntensityNotOne }, "${refused.violations.map { violation -> violation.description }}")
+		assertEquals(skinnedOf(document.puppet).size - 1, skinnedOf(reloaded.puppet).size, "the bake's other chains merge")
+		assertTrue(reloaded.puppet.drawables.map { drawable -> drawable.id }.containsAll(chain.segmentIds), "the chain's segments stay")
+		assertEquals("import: /rigs/gate.moc3: ${describeRefusedChain(refused, reloaded.puppet)}", lastWarningOf("/rigs/gate.moc3"))
+	}
+
+	/**
+	 * A chain with no mesh it was cut from, in a project whose canvas meshes are twice the size its default pose draws
+	 * them at, opens resting where it is drawn.  So a bone deleted from it, whose weight goes back to the drawable's
+	 * parent, leaves the art where it was, and the file still exports untouched as it was read.
+	 */
+	@Test
+	fun aChainWithNoCutMeshRestsWhereItIsDrawn() {
+		val bytes = scaledCanvasChainCmo3()
+		val document = loadCmo3(bytes, "scaled.cmo3")
+		val skinned = skinnedOf(document.puppet).single()
+		val mesh = assertNotNull(skinned.mesh)
+
+		/**
+		 * The smallest and largest x and y of a mesh's vertices, rounded to the pixel.
+		 *
+		 * @param FloatArray positions The vertices, x then y; y may be negated.
+		 * @return List<Int> Left, right, top, and bottom.
+		 */
+		fun extent(positions: FloatArray): List<Int> {
+			val xs = positions.filterIndexed { componentIndex, _ -> componentIndex % 2 == 0 }
+			val ys = positions.filterIndexed { componentIndex, _ -> componentIndex % 2 == 1 }.map { y -> abs(y) }
+
+			return listOf(xs.min(), xs.max(), ys.min(), ys.max()).map { edge -> edge.roundToInt() }
+		}
+
+		/**
+		 * Where a puppet's default pose draws the chain's drawable.
+		 *
+		 * @param PuppetModel puppet The puppet.
+		 * @return List<Int> The drawn mesh's extent.
+		 */
+		fun drawnExtent(puppet: PuppetModel): List<Int> = extent(assertNotNull(CpuDeformationEvaluator().evaluate(puppet, emptyMap()).worldPositions[skinned.id]))
+
+		assertEquals(emptyList(), document.refusedChains.map { chain -> chain.violations.map { violation -> violation.description } })
+		assertNull(skinned.parentDeformerId, "the chain has no mesh to hang from a deformer")
+		assertEquals(listOf(4, 28, 8, 20), extent(mesh.positions), "the canvas mesh is the file's, twice the drawn size")
+		assertEquals(listOf(2, 14, 4, 10), extent(mesh.localPositions), "and the base its parent would read is where the skin draws it")
+		assertEquals(listOf(2, 14, 4, 10), drawnExtent(document.puppet))
+		assertSame(document.puppet, assertNotNull(document.storedChains).lifted)
+
+		val untouched = renderCmo3Export(document, document.puppet, document.textures, "gate", nowMillis = 0L, obfuscateKey = 0)
+		assertContentEquals(mainXmlOf(bytes), mainXmlOf(untouched.bytes), "untouched, the file is written as read")
+
+		val session = EditorSession(document.puppet, document.liveParams.values)
+		session.setSelection(Selection(setOf(SelectionTarget.Deformer(lowerBone)), SelectionTarget.Deformer(lowerBone)))
+		assertTrue(session.deleteSelectionKeepingRest(), "the delete is recorded")
+		val after = session.model.value
+		assertTrue(assertNotNull(after.drawables.single { drawable -> drawable.id == skinned.id }.skin).parentKeepsWeight(mesh.vertexCount), "the bone's weight went back to the parent")
+		assertEquals(listOf(2, 14, 4, 10), drawnExtent(after), "and the art is where it was")
+	}
+
+	/**
+	 * A CMO3 of a skinning chain with no mesh it was cut from, whose canvas meshes are twice the size its default pose
+	 * draws them at: two quads sharing an edge, each under a bone of its own.
+	 *
+	 * @return ByteArray The file.
+	 */
+	private fun scaledCanvasChainCmo3(): ByteArray {
+		/**
+		 * One segment: a quad that rests in its bone's space and is twice as large on the canvas.
+		 *
+		 * @param DrawableId id The segment.
+		 * @param DeformerId boneId Its bone.
+		 * @param Float pivotX The bone's pivot on the canvas.
+		 * @param FloatArray drawn The quad where the default pose draws it.
+		 * @return Drawable The segment.
+		 */
+		fun segment(id: DrawableId, boneId: DeformerId, pivotX: Float, drawn: FloatArray): Drawable =
+			Drawable(
+				id = id,
+				name = id.raw,
+				parentDeformerId = boneId,
+				blendMode = BlendMode.Normal,
+				maskedBy = emptyList(),
+				mesh =
+					DrawableMesh(
+						positions = FloatArray(drawn.size) { componentIndex -> drawn[componentIndex] * 2f },
+						localPositions = FloatArray(drawn.size) { componentIndex -> drawn[componentIndex] - if (componentIndex % 2 == 0) pivotX else 7f },
+						uvs = FloatArray(drawn.size) { componentIndex -> drawn[componentIndex] / 32f },
+						indices = intArrayOf(0, 1, 2, 0, 2, 3),
+					),
+				geometryGrid = null,
+			)
+
+		/**
+		 * An unkeyed bone under no deformer.
+		 *
+		 * @param DeformerId id The bone.
+		 * @param Float pivotX Its pivot on the canvas.
+		 * @return Deformer.Rotation The bone.
+		 */
+		fun rootBone(id: DeformerId, pivotX: Float): Deformer.Rotation =
+			Deformer.Rotation(
+				id = id,
+				name = id.raw,
+				parent = null,
+				partId = null,
+				baseAngle = 0f,
+				geometryGrid = KeyformGrid(emptyList(), listOf(KeyformCell(IntArray(0), RotationPivotForm(pivotX, 7f, 0f, 1f)))),
+				length = 4f,
+			)
+
+		val partId = PartId("ArtMesh9_Skinning")
+		val stored =
+			PuppetModel(
+				parameters = emptyList(),
+				parts = listOf(Part(id = partId, name = "Tail(Skinning)", children = listOf(OrgChild.Drawable(leftId), OrgChild.Drawable(rightId)))),
+				deformers = listOf(rootBone(upperBone, 5f), rootBone(lowerBone, 11f)),
+				drawables = listOf(segment(rightId, lowerBone, 11f, floatArrayOf(8f, 4f, 14f, 4f, 14f, 10f, 8f, 10f)), segment(leftId, upperBone, 5f, floatArrayOf(2f, 4f, 8f, 4f, 8f, 10f, 2f, 10f))),
+				rootChildren = listOf(OrgChild.Part(partId)),
+				rootPartId = null,
+				// The left quad's right edge is the right quad's left edge.
+				glues = listOf(Glue(leftId, rightId, listOf(GluePair(1, 0, 0.5f, 0.5f), GluePair(2, 3, 0.5f, 0.5f)))),
+				canvasWidth = 32f,
+				canvasHeight = 32f,
+				worldOriginX = 16f,
+				worldOriginZ = -16f,
+				runtimeTarget = RuntimeTarget.Cubism53,
+			)
+		val lift = liftSkinningChains(stored, listOf(SegmentChain(listOf(leftId, rightId), stored.glues)))
+		assertEquals(emptyList(), lift.refused.map { chain -> chain.violations.map { violation -> violation.description } })
+		val page = PngCodec.write(RasterImage(32, 32, ByteArray(32 * 32 * 4) { index -> if (index % 4 == 3) 0xFF.toByte() else 0x40 }))
+		val converted =
+			Cmo3Conversion.freshCmo3(
+				puppet = lift.puppet,
+				pages = listOf(Cmo3PageImage(page, 32, 32)),
+				pageIndexByDrawableId = mapOf(leftId.raw to 0, rightId.raw to 0),
+				modelName = "scaled",
+				nowMillis = 0L,
+				obfuscateKey = 0,
+				storedChains = StoredChains(stored, lift.puppet, lift.lifted),
+			)
+
+		return Cmo3.write(converted.model)
 	}
 
 	/**

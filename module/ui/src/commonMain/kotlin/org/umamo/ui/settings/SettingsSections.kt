@@ -148,13 +148,6 @@ internal const val IMPORT_LAYER_POSITIONS_FROM_WORLD_AXES_KEY = "import.layerPos
 internal const val IMPORT_BIRTH_MESH_KEY = "import.birthMesh"
 
 /**
- * The settings key for whether a CMO3 or MOC3 import merges each skinning chain into one drawable with bone
- * weights.  It has no Preferences row: a merged chain cannot be written back to a CMO3 yet, so it is off unless
- * set by hand.
- */
-internal const val IMPORT_LIFT_SKINNING_KEY = "import.liftSkinning"
-
-/**
  * The settings key for the preset meshes are generated at: an import's generated meshes, and the first
  * Generate Mesh from Art run of a session.  The values are ArtMeshPreset keys.
  */

@@ -75,8 +75,7 @@
 		"watchMode": "auto",
 		"deleteArtIgnoresLayer": false,
 		"layerPositionsFromWorldAxes": false,
-		"birthMesh": "automatic",
-		"liftSkinning": false
+		"birthMesh": "automatic"
 	},
 	"meshGeneration": {
 		"preset": "standard"
