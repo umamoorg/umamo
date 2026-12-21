@@ -15,6 +15,7 @@ A change that trades away source-format compatibility or the refresh workflow fo
 
 - **Re-import never destroys rig work.**  Removals and renames are flagged and reviewable, never silently applied.
 - **CMO3 round trip must pass before any format-write change merges:** open, re-save, reopen in the official editor, no semantic loss.
+- **People commit, agents don't.**  A person writes every commit message and runs every `git commit`, `git push`, `gh pr create`, `gh pr merge`, and `gh release create`.
 - **Export never drops silently.**  Anything a target format cannot represent surfaces as an `ExportNotice`.
 - **Fidelity tiers:** semantic validity for CMO3, bounded ULP for geometry, byte-exact only for the MOC3 binary.  Never relax format correctness; never chase bit-identical geometry.
 - **Binary formats implement `FormatCodec`** and register in `FormatRegistry`.  No bespoke per-format read/write facade.
