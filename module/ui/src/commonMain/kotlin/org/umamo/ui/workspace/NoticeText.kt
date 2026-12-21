@@ -71,6 +71,7 @@ fun noticeText(messageKey: String, arguments: List<String> = emptyList()): Strin
 		"notice.display.sourceArtworkUnavailable" -> stringResource(Res.string.notice_display_source_artwork_unavailable)
 		"notice.atlas.repacked" -> stringResource(Res.string.notice_atlas_repacked)
 		"notice.import.artworkNotes" -> stringResource(Res.string.notice_import_artwork_notes)
+		"notice.import.skinningKept" -> stringResource(Res.string.notice_import_skinning_kept, *countArguments(arguments, 1))
 		"notice.import.artworkAdded" -> stringResource(Res.string.notice_import_artwork_added)
 		"notice.document.saving" -> stringResource(Res.string.notice_document_saving)
 		"notice.document.saved" -> stringResource(Res.string.notice_document_saved, arguments.firstOrNull().orEmpty())

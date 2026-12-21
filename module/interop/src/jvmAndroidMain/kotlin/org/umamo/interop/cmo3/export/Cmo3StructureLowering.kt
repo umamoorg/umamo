@@ -47,6 +47,8 @@ import org.umamo.interop.cmo3.elementsOf
 import org.umamo.interop.cmo3.idStrOf
 import org.umamo.interop.cmo3.mutableGraphListOf
 import org.umamo.interop.cmo3.uuidOf
+import org.umamo.interop.glueNameOf
+import org.umamo.interop.writtenGlueIds
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
@@ -83,6 +85,9 @@ internal class Cmo3StructureLowering(
 	var deletedAnything: Boolean = false
 		private set
 
+	/** The drawable shells this pass has made, by id: the index was read before them. */
+	private val synthesizedDrawables = HashMap<String, CArtMeshSource>()
+
 	/**
 	 * The shared CoordType every fresh editable mesh gets.
 	 *
@@ -91,6 +96,16 @@ internal class Cmo3StructureLowering(
 	 */
 	private val basicCoordType: CoordType by lazy {
 		CoordType().apply { coordName = "Basic Coord" }
+	}
+
+	/**
+	 * The name each glue of the edited model is written under, by instance: its own, or one made from its two
+	 * meshes that no glue of the model or of the graph holds.
+	 */
+	private val writtenGlueIdByGlue: Map<Glue, String> by lazy {
+		val heldIds = index.glueSources.mapNotNull { glueSource -> idStrOf(glueSource.id) }
+
+		edited.glues.zip(writtenGlueIds(edited.glues, heldIds)).toMap()
 	}
 
 	/**
@@ -280,10 +295,10 @@ internal class Cmo3StructureLowering(
 	}
 
 	/**
-	 * Synthesizes the identity shell for a session-created drawable (an Object-mode duplicate):
-	 * fresh guid/id and editable mesh, the texture binding SHARED with its texture source (the
-	 * atlas slot both render from; no new CAFF entry).  Geometry, keyforms, and every flat field
-	 * flow through the ordinary Changed lowering afterwards.
+	 * Synthesizes the identity shell for a session-created drawable (an Object-mode duplicate, or a
+	 * segment a skin is newly cut into): fresh guid/id and editable mesh, the texture binding SHARED
+	 * with its texture source (the atlas slot both render from; no new CAFF entry).  Geometry,
+	 * keyforms, and every flat field flow through the ordinary Changed lowering afterwards.
 	 *
 	 * @param Drawable editedDrawable The created drawable.
 	 * @return Boolean True on success.
@@ -298,7 +313,7 @@ internal class Cmo3StructureLowering(
 			return false
 		}
 
-		val textureSource = editedDrawable.textureSourceId?.let { index.drawableByIdStr[it.raw] }
+		val textureSource = editedDrawable.textureSourceId?.let { index.drawableByIdStr[it.raw] ?: synthesizedDrawables[it.raw] }
 		val binding = drawableBindings[subject]
 
 		if (textureSource == null && binding == null) {
@@ -379,6 +394,7 @@ internal class Cmo3StructureLowering(
 				}
 		}
 		editor.appendToGraphList(sourceSet, "CDrawableSourceSet", "_sources", sourceSet._sources, fresh, GraphListKind.CArrayList) { sourceSet._sources = it }
+		synthesizedDrawables[subject] = fresh
 
 		return true
 	}
@@ -605,6 +621,7 @@ internal class Cmo3StructureLowering(
 		val ownerPartId = edited.partByDrawable()[editedGlue.meshA]
 		val ownerPart = ownerPartId?.let { index.partByIdStr[it.raw] } ?: index.rootPartSource
 		val ownerGuid = ownerPart?.guid
+		val glueId = writtenGlueIdByGlue.getValue(editedGlue)
 		val fresh = CGlueSource()
 		val glueGuid = freshGuidLike(template?.guid as? Guid, "CAffecterGuid")
 		val formGuid = freshGuidLike(null, "CFormGuid")
@@ -620,7 +637,10 @@ internal class Cmo3StructureLowering(
 				intensity = 1f
 			}
 		fresh.apply {
-			localName = ""
+			// CMO3: ACParameterControllableSource field localName - the text of the tab the editor draws for
+			// the glue beside the canvas, which is blank for an empty name.  The model holds no name for a
+			// glue, so it is labeled from its id.
+			localName = glueNameOf(glueId)
 			isVisible = true
 			// CMO3: ACParameterControllableSource field parentGuid - the owning part, like the
 			// glued drawables' own panel parent (corpus glues always sit under a part).
@@ -647,9 +667,9 @@ internal class Cmo3StructureLowering(
 			_extensions = CArrayList<Any?>()
 			labelColor = undefinedLabelColor()
 			guid = glueGuid
-			// The model keys glues by mesh pair + ordinal (they carry no id of their own), so the
-			// minted idstr only needs uniqueness within the document.
-			id = freshIdLike(template?.id as? Id, "CAffecterId", "Glue_${editedGlue.meshA.raw}_${editedGlue.meshB.raw}_$ordinal")
+			// CMO3: ACAffecterSource field id (CAffecterId) - the glue's own name, or the form the editor
+			// gives a glue placed by hand, numbered where the document already holds it.
+			id = freshIdLike(template?.id as? Id, "CAffecterId", glueId)
 			// CMO3: ACAffecterSource field targetDeformerGuid - the editor's fixed root-deformer
 			// sentinel (uuid identical in every corpus file; the editor writes it even for glues
 			// whose meshes have real deformer parents).

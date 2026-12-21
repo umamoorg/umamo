@@ -51,6 +51,8 @@ fun prepareMoc3Export(
 		sidecars = exportedSidecarsFor(passThroughSidecars(moc3Document), options),
 		source = moc3Document?.manifest,
 		options = options,
+		// The file the document's skins were merged from, so the bake holds each as that file does.
+		storedChains = document.storedChains,
 	)
 }
 

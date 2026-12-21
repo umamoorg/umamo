@@ -29,7 +29,7 @@ import kotlin.test.assertTrue
  * stay as they were.
  */
 class BoneAngleParameterTest {
-	private val born = DeformerId("Bone.001")
+	private val born = DeformerId("Bone_001")
 
 	/**
 	 * The bone rig with one more bone as Add Bone bears it: one keyform, no parameter axes.

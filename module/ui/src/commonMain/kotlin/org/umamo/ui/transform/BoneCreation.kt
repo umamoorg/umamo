@@ -33,7 +33,7 @@ import org.umamo.runtime.model.RotationPivotForm
  * landing and the keep-in-place are :render's, which is why this sits in :ui beside the other transform lowerings.
  */
 
-/** The display name and id base a created bone takes, suffixed ".001", ".002", ... when taken. */
+/** The display name and id base a created bone takes, numbered when taken: the name ".001", the id "_001". */
 private const val BONE_BASE_NAME = "Bone"
 
 /** The length a bone is born with on a canvas that has no size to take a share of, in world units. */

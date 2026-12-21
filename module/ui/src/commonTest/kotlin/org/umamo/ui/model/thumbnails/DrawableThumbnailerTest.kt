@@ -131,16 +131,16 @@ class DrawableThumbnailerTest {
 		// textureSourceId = mesh, with its own UVs over the right (green) half.
 		val source = drawable("mesh", floatArrayOf(0f, 0f, 0.5f, 0f, 0.5f, 1f, 0f, 1f))
 		val copy =
-			drawable("mesh.001", floatArrayOf(0.5f, 0f, 1f, 0f, 1f, 1f, 0.5f, 1f))
+			drawable("mesh_001", floatArrayOf(0.5f, 0f, 1f, 0f, 1f, 1f, 0.5f, 1f))
 				.copy(textureSourceId = DrawableId("mesh"))
 		val textures = PuppetTextures(listOf(atlasLeftRedRightGreen()), mapOf("mesh" to 0), premultipliedAlpha = false)
 		val thumbnailer = DrawableThumbnailer(flatModel(listOf(source)), textures)
 
 		// Before the refresh the id is unknown - the session has not pushed the duplicating edit yet.
-		assertNull(thumbnailer.thumbnailFor(DrawableId("mesh.001")))
+		assertNull(thumbnailer.thumbnailFor(DrawableId("mesh_001")))
 
 		thumbnailer.updateModel(flatModel(listOf(source, copy)))
-		val thumbnail = thumbnailer.thumbnailFor(DrawableId("mesh.001"))
+		val thumbnail = thumbnailer.thumbnailFor(DrawableId("mesh_001"))
 		assertNotNull(thumbnail, "a session-created duplicate previews through its source's atlas page")
 		val pixels = thumbnail.toPixelMap()
 		assertEquals(Color.Green.toArgb(), pixels[0, 0].toArgb(), "the crop follows the COPY's own UVs (the green half)")

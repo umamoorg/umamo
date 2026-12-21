@@ -421,6 +421,23 @@ class PuppetModelDiffTest {
 		assertEquals(setOf(GlueField.PAIRS), fieldsAfter(Glue(meshA, meshB, listOf(GluePair(0, 0, 0.9f, 0.5f)))))
 		assertEquals(setOf(GlueField.INTENSITY), fieldsAfter(Glue(meshA, meshB, weld.pairs, intensity = 0.5f)))
 		assertEquals(setOf(GlueField.CHANNELS), fieldsAfter(Glue(meshA, meshB, weld.pairs, channelGrids = opacityTrack(0.5f))))
+		assertEquals(setOf(GlueField.ID), fieldsAfter(Glue(meshA, meshB, weld.pairs, id = "Seam")))
+	}
+
+	/** A glue's id is a name the edited glue asks for: one with none asks for nothing, whatever the baseline's is. */
+	@Test
+	fun aGlueWithNoIdAsksForNoRename() {
+		val meshA = DrawableId("a")
+		val meshB = DrawableId("b")
+		val named = Glue(meshA, meshB, listOf(GluePair(0, 0, 0.5f, 0.5f)), id = "Seam")
+		val drawables = listOf(drawable("a"), drawable("b"))
+		val baseline = puppet(drawables = drawables, glues = listOf(named))
+
+		assertEquals(emptyList(), diffPuppetModels(baseline, puppet(drawables = drawables, glues = listOf(named.copy(id = null)))).glues)
+		assertEquals(
+			listOf(GlueDiff.Changed(meshA, meshB, 0, setOf(GlueField.ID))),
+			diffPuppetModels(baseline, puppet(drawables = drawables, glues = listOf(named.copy(id = "Hem")))).glues,
+		)
 	}
 
 	/** Document-level edits flag their own field and nothing else. */

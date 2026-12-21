@@ -5,10 +5,10 @@ import org.umamo.format.moc3.model.ArtMesh
 import org.umamo.format.moc3.model.ArtMeshKeyform
 import org.umamo.interop.ExportEntityCategory
 import org.umamo.interop.ExportNoticeReason
+import org.umamo.interop.exactLegacyBlendFlagOf
 import org.umamo.interop.legacyBlendFlagOf
 import org.umamo.interop.moc3.convertPointsToMoc
 import org.umamo.interop.packedBlendOf
-import org.umamo.interop.skinNotExportedNotice
 import org.umamo.runtime.keyform.MeshDeltaInterpolator
 import org.umamo.runtime.model.ChannelValue
 import org.umamo.runtime.model.Drawable
@@ -21,8 +21,7 @@ import org.umamo.runtime.model.MeshDeltaForm
  * @param Moc3ExportContext context    The export's derived state.
  * @param Moc3KeyformPool   pool       Interned into: every art mesh claims a binding index here.
  * @param Moc3ExportIds     ids        Claimed from: each drawable's written id.
- * @param Moc3ExportNotices noticeSink Appended to: keyform losses, unbound atlas pages, unresolvable masks, and the
- *   one notice for the drawables whose bone weights the file cannot hold.
+ * @param Moc3ExportNotices noticeSink Appended to: keyform losses, unbound atlas pages, and unresolvable masks.
  * @return List<ArtMesh> The records, in plan order.
  */
 internal fun lowerArtMeshes(
@@ -32,8 +31,6 @@ internal fun lowerArtMeshes(
 	noticeSink: Moc3ExportNotices,
 ): List<ArtMesh> {
 	val plan = context.plan
-	// MOC3 has no weights: the records below carry each drawable as its plain mesh under its parent.
-	skinNotExportedNotice(plan.drawables)?.let { notice -> noticeSink.add(notice) }
 
 	return plan.drawables.map { drawable ->
 		val mesh = drawable.mesh!!
@@ -149,15 +146,16 @@ internal fun lowerArtMeshes(
  *
  * @param Drawable drawable             The drawable.
  * @param Boolean  extendedBlendEnabled Whether the target version carries the 5.3 extended-blend
- *                                      section, which then states the blend mode instead of the
- *                                      legacy bits.
+ *                                      section, which then states the blend mode and leaves the
+ *                                      legacy bits an exact echo.
  * @return Int The flag bits.
  */
 private fun constantFlagsOf(drawable: Drawable, extendedBlendEnabled: Boolean): Int {
-	// On moc 6 the extended-blend section is authoritative and the editor leaves the legacy 2-bit pair
-	// CLEAR even for an additive or multiply mesh - writing both would state the mode twice, and the
-	// legacy pair cannot express the other sixteen modes anyway.
-	var flags = if (extendedBlendEnabled) 0 else legacyBlendFlagOf(drawable.blendMode)
+	// MOC3 §5.6 (153): on moc 6 the extended-blend section is authoritative, and the legacy 2-bit pair
+	// echoes it only for the two legacy modes themselves - the editor's v6 bake of modelC sets it beside
+	// 153 = 1 / 2, while modelA's 5.3 Multiply drawables (153 = 6) leave it clear.  Below moc 6 the pair
+	// is the only record, so a 5.3 mode degrades to its nearest legacy mode.
+	var flags = if (extendedBlendEnabled) exactLegacyBlendFlagOf(drawable.blendMode) else legacyBlendFlagOf(drawable.blendMode)
 
 	if (!drawable.culling) {
 		flags = flags or ConstantFlag.IS_DOUBLE_SIDED

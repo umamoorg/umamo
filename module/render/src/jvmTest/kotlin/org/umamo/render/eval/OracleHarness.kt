@@ -64,19 +64,44 @@ internal data class OracleDump(
 	val partIds: List<String> = emptyList(),
 	/** Drawable ids in file-index order, from the `D` lines. */
 	val drawableIds: List<String> = emptyList(),
+	/** Each drawable's deformed vertices in model units, x then y, from the `VP` lines; empty unless asked for. */
+	val positions: Map<String, FloatArray> = emptyMap(),
 )
+
+/**
+ * Reads the `# consistency=` verdict dump_model prints under `--check-consistency`.
+ *
+ * @param String output The dump's combined output.
+ * @param File   moc3   The dumped model, for the failure message.
+ * @return Boolean True when the runtime's consistency check accepted the file.
+ */
+private fun consistencyVerdict(output: String, moc3: File): Boolean =
+	when {
+		output.contains("# consistency=1") -> true
+
+		output.contains("# consistency=0") -> false
+
+		// A dump_model built before the flag ignores it, and a gate that cannot see the verdict must not
+		// read as one that passed.
+		else -> error("dump_model printed no consistency verdict for ${moc3.path}: rebuild it (make -C test/relive build/dump_model)")
+	}
 
 /**
  * Runs dump_model against [runtimeLib] and [moc3] at [pose] (empty = default pose) and parses the
  * canvas header plus the `T` (part), `O` (offscreen), and `D` (drawable) lines.
  *
+ * Fails unless the runtime's consistency check accepts the file, so every oracle gate that dumps an
+ * export also gates its consistency: a runtime that checks before loading refuses every file the
+ * check rejects, and some of them still load without it.
+ *
  * @param File dumpModel  The dump_model binary.
  * @param File runtimeLib .so to dlopen - Must be compatible with the official Cubism API.
  * @param File moc3       The model to dump.
  * @param Map  pose       Parameter id -> value written before csmUpdateModel.
+ * @param Boolean withPositions Whether to read every drawable's deformed vertices too, for a per-vertex comparison.
  * @return OracleDump The parsed dump.
  */
-internal fun runOracleDump(dumpModel: File, runtimeLib: File, moc3: File, pose: Map<String, Float>): OracleDump {
+internal fun runOracleDump(dumpModel: File, runtimeLib: File, moc3: File, pose: Map<String, Float>, withPositions: Boolean = false): OracleDump {
 	val command = ArrayList<String>()
 	command.add(dumpModel.absolutePath)
 	command.add(runtimeLib.absolutePath)
@@ -85,6 +110,11 @@ internal fun runOracleDump(dumpModel: File, runtimeLib: File, moc3: File, pose: 
 	// Adds mul=/scr= to each D line.  Always on: the extra columns cost nothing to parse and the
 	// alternative is two dump invocations for tests that want geometry AND color.
 	command.add("--channels")
+	command.add("--check-consistency")
+
+	if (withPositions) {
+		command.add("--positions")
+	}
 
 	for ((parameterId, value) in pose) {
 		command.add("--param")
@@ -94,6 +124,9 @@ internal fun runOracleDump(dumpModel: File, runtimeLib: File, moc3: File, pose: 
 	val process = ProcessBuilder(command).redirectErrorStream(true).start()
 	val output = process.inputStream.bufferedReader().readText()
 	val exit = process.waitFor()
+
+	check(consistencyVerdict(output, moc3)) { "the runtime's consistency check rejected ${moc3.path}" }
+
 	// The file is named because a non-zero exit IS the "does it even load" gate: without it a rejected
 	// export reads as an unattributable crash in whichever model happened to be next.
 	check(exit == 0) { "dump_model failed on ${moc3.path} (exit $exit): ${output.take(300)}" }
@@ -115,6 +148,7 @@ internal fun runOracleDump(dumpModel: File, runtimeLib: File, moc3: File, pose: 
 	val offscreenRegex =
 		Regex("""O \d+ owner=(-?\d+) blend=(-?\d+) cflag=0x([0-9a-fA-F]+) masks=\d+:(\S*) op=(\S+) mul=(\S+) scr=(\S+)""")
 	val entries = HashMap<String, OracleEntry>()
+	val positions = HashMap<String, FloatArray>()
 	val offscreens = ArrayList<OracleOffscreen>()
 	val partIds = ArrayList<String>()
 	val drawableIds = ArrayList<String>()
@@ -141,6 +175,14 @@ internal fun runOracleDump(dumpModel: File, runtimeLib: File, moc3: File, pose: 
 					screenRgba = match.groupValues[7].split(',').map { it.toFloat() },
 				),
 			)
+
+			continue
+		}
+
+		// VP <drawableId> <x0> <y0> <x1> <y1> ...
+		if (line.startsWith("VP ")) {
+			val fields = line.split(' ')
+			positions[fields[1]] = FloatArray(fields.size - 2) { componentIndex -> fields[componentIndex + 2].toFloatOrNull() ?: Float.NaN }
 
 			continue
 		}
@@ -181,8 +223,74 @@ internal fun runOracleDump(dumpModel: File, runtimeLib: File, moc3: File, pose: 
 		offscreens = offscreens,
 		partIds = partIds,
 		drawableIds = drawableIds,
+		positions = positions,
 	)
 }
+
+/**
+ * A dumped drawable's deformed vertices in canvas pixels, the space our eval's world positions are in.
+ *
+ * @param OracleDump dump A dump read with its positions.
+ * @param String drawableId The drawable.
+ * @return FloatArray? The vertices, x then y, or null when the dump holds none for it or the runtime never
+ *   evaluated it.
+ */
+internal fun oracleCanvasPositions(dump: OracleDump, drawableId: String): FloatArray? {
+	val entry = dump.entries[drawableId] ?: return null
+	val model = dump.positions[drawableId] ?: return null
+
+	if (oracleNeverEvaluated(entry)) {
+		return null
+	}
+
+	// The inverse of the mapping oracleTransformedHash hashes our positions through.
+	return FloatArray(model.size) { componentIndex -> if (componentIndex % 2 == 0) model[componentIndex] * dump.pixelsPerUnit + dump.originX else model[componentIndex] * dump.pixelsPerUnit - dump.originY }
+}
+
+/**
+ * The corpus's CMO3 projects that have a MOC3 bake, joined by base name: `cmo3.probe`'s files against the mocs under
+ * `moc3.samples`, outside any `work/` directory.
+ *
+ * @return List<Triple<String, File, File>> Each (base name, cmo3, moc3) triple, by name; empty when either
+ *   property is unset.
+ */
+internal fun corpusTwins(): List<Triple<String, File, File>> {
+	val cmo3Files =
+		System.getProperty("cmo3.probe")
+			?.split(',')
+			?.map { path -> File(path.trim()) }
+			?.filter { file -> file.isFile }
+			?.associateBy { file -> file.nameWithoutExtension }
+			.orEmpty()
+	val moc3Files =
+		System.getProperty("moc3.samples")
+			?.let(::File)
+			?.takeIf { directory -> directory.isDirectory }
+			?.walkTopDown()
+			?.filter { file -> file.isFile && file.extension == "moc3" && file.parentFile?.name != "work" }
+			?.associateBy { file -> file.nameWithoutExtension }
+			.orEmpty()
+
+	return cmo3Files.keys
+		.intersect(moc3Files.keys)
+		.sorted()
+		.map { name -> Triple(name, cmo3Files.getValue(name), moc3Files.getValue(name)) }
+}
+
+/**
+ * The corpus's MOC3 files: every moc under `moc3.samples`, outside any `work/` directory, by name.
+ *
+ * @return List<File> The files; empty when the property is unset.
+ */
+internal fun corpusMocs(): List<File> =
+	System.getProperty("moc3.samples")
+		?.let(::File)
+		?.takeIf { directory -> directory.isDirectory }
+		?.walkTopDown()
+		?.filter { file -> file.isFile && file.extension == "moc3" && file.parentFile?.name != "work" }
+		?.sortedBy { file -> file.nameWithoutExtension }
+		?.toList()
+		.orEmpty()
 
 /** The oracle's rolling hash, `hp = hp*1.0000001 + v`, over canvas->model transformed vertices. */
 internal fun oracleTransformedHash(world: FloatArray, offsetX: Float, offsetY: Float, scale: Float): Double {
@@ -203,6 +311,39 @@ internal fun oracleCloseEnough(first: Double, second: Double): Boolean {
 	val scale = maxOf(1.0, abs(first), abs(second))
 
 	return abs(first - second) <= 1e-5 * scale
+}
+
+/**
+ * Compares one RGBA channel row, recording a mismatch per differing component.
+ *
+ * @param ArrayList mismatches The shared collector.
+ * @param String    fileName   The model being compared.
+ * @param String    subject    The drawable id or offscreen being compared.
+ * @param String    channel    The channel name for the message.
+ * @param List      expected   The source file's row.
+ * @param List      actual     The exported file's row.
+ */
+internal fun compareOracleChannel(
+	mismatches: ArrayList<String>,
+	fileName: String,
+	subject: String,
+	channel: String,
+	expected: List<Float>,
+	actual: List<Float>,
+) {
+	if (expected.size != actual.size) {
+		mismatches.add("$fileName $subject $channel arity: ${expected.size} vs ${actual.size}")
+
+		return
+	}
+
+	for (component in expected.indices) {
+		if (!oracleCloseEnough(expected[component].toDouble(), actual[component].toDouble())) {
+			mismatches.add("$fileName $subject $channel[$component]: ${expected[component]} vs ${actual[component]}")
+
+			return
+		}
+	}
 }
 
 /**

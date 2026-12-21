@@ -193,7 +193,7 @@
 	     まず両方のエクスポートで共通のもの: -->
 	<string name="export_reason_drawable_has_no_mesh">メッシュのないドローアブルは書き出せません。</string>
 	<string name="export_reason_lattice_depth_flattened">%1$s のワープ格子には Y 軸の奥行きの編集データがあります。このファイル形式は Y 軸の奥行きを扱えないため、奥行きは書き出されません。デフォーマは引き続き 2D 空間で変形します。</string>
-	<string name="export_reason_skin_not_exported">%1$s にはボーンのウェイトがあります。このファイル形式はボーンのウェイトを扱えないため、ウェイトは書き出されません。ドローアブルは親デフォーマの下の通常のメッシュとして書き出されます。</string>
+	<string name="export_reason_skin_weights_reduced">このファイル形式は %1$s のボーンのウェイトを正確には保持できません。メッシュを書き出せるように最も小さいウェイトを省いたため、ファイルを開き直すとドローアブルの動きがわずかに変わることがあります。</string>
 	<!-- MOC3 エクスポート。%1$s はチャンネル名（channel_*）、キーフォームの行の %1$s は export_bundle_* の文、変換の行の %1$d/%2$d は返された座標数と本来の座標数、
 	     マスクの行の %1$s はマスク元の名前、ID の行の %1$d/%2$s はレコード長（バイト）と実際に書き出した ID。 -->
 	<string name="export_reason_channel_demoted_to_static">%1$s はオブジェクトのグリッドより狭い範囲にしかキーがないため、定数として書き出しました。MOC3 はオブジェクトごとに 1 つのグリッドしか保持できません。</string>
@@ -761,6 +761,7 @@
 	<string name="notice_display_source_artwork_unavailable">どのドローアブルにもソースアートワークのレイヤーがないため、アトラスから表示しています。</string>
 	<string name="notice_atlas_repacked">アトラスを再パックしました。</string>
 	<string name="notice_import_artwork_notes">注記付きでアートワークをインポートしました。</string>
+	<string name="notice_import_skinning_kept">グルーでつながったメッシュ %1$d 組を、ボーンのウェイトとして読み込めませんでした。詳細はログに記録されています。</string>
 	<string name="notice_import_artwork_added">アートワークを追加しました。</string>
 	<string name="notice_document_saving">保存中…</string>
 	<string name="notice_document_saved">%1$s を保存しました。</string>
@@ -996,6 +997,9 @@
 	<string name="properties_section_deformer">デフォーマ</string>
 	<string name="properties_section_blend_shapes">ブレンドシェイプ</string>
 	<string name="properties_blend_shape_binding">%1$s: キー %2$d 個</string>
+	<string name="properties_section_bone_weights">ボーンのウェイト</string>
+	<string name="properties_bone_weight_deformer">%1$s: 頂点 %2$d 個</string>
+	<string name="properties_bone_weight_parent">親: 頂点 %1$d 個</string>
 	<string name="properties_field_lattice_rows">行数</string>
 	<string name="properties_field_lattice_rows_description">格子の縦方向のセル数。変更するとメッシュのキーフォームが再サンプリングされるため、動きがわずかに変わる場合があります。</string>
 	<string name="properties_field_lattice_columns">列数</string>

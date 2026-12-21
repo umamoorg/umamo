@@ -66,7 +66,7 @@ class EditBoneDuplicateTest {
 
 		assertTrue(session.duplicateSelectedElements())
 
-		val copyId = DeformerId("spine.001")
+		val copyId = DeformerId("spine_001")
 		val source = boneOf(session, spine)
 		val copy = boneOf(session, copyId)
 		assertEquals(source.parent, copy.parent)
@@ -93,9 +93,9 @@ class EditBoneDuplicateTest {
 
 		assertTrue(session.duplicateSelectedElements())
 
-		assertEquals(DeformerId("spine.001"), boneOf(session, DeformerId("tip.001")).parent, "the lower copy goes under the upper copy")
+		assertEquals(DeformerId("spine_001"), boneOf(session, DeformerId("tip_001")).parent, "the lower copy goes under the upper copy")
 		assertEquals(spine, boneOf(session, tip).parent, "the originals stay as they were")
-		assertEquals(ElementOwner.Bone(DeformerId("tip.001")), session.meshSelection.value.activeOwner, "the active bone's copy is active")
+		assertEquals(ElementOwner.Bone(DeformerId("tip_001")), session.meshSelection.value.activeOwner, "the active bone's copy is active")
 	}
 
 	@Test
@@ -104,8 +104,8 @@ class EditBoneDuplicateTest {
 
 		assertTrue(session.duplicateSelectedElements())
 
-		assertNull(session.model.value.deformerById[DeformerId("spine.001")], "half a bone is not copied")
-		assertEquals(spine, boneOf(session, DeformerId("tip.001")).parent, "the copy stays under the parent its source has")
+		assertNull(session.model.value.deformerById[DeformerId("spine_001")], "half a bone is not copied")
+		assertEquals(spine, boneOf(session, DeformerId("tip_001")).parent, "the copy stays under the parent its source has")
 	}
 
 	@Test

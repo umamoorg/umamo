@@ -56,7 +56,7 @@ class DrawableThumbnailer(
 	}
 
 	// Drawable id -> drawable, over the CURRENT model - refreshed by [updateModel] so a session-created
-	// drawable (a duplicate's fresh ".001" id) resolves for crops and bounds.
+	// drawable (a duplicate's fresh "_001" id) resolves for crops and bounds.
 	private var drawableById = puppet.drawables.associateBy { it.id }
 
 	// Per-drawable UVs (full-atlas [0,1]), over every drawable carrying mesh UVs - the hover preview should

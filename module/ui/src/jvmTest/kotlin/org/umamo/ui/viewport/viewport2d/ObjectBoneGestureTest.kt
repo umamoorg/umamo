@@ -177,7 +177,7 @@ class ObjectBoneGestureTest {
 			val headBefore = atRest(session, LATTICE_RIG_TURN).headWorldX
 			val tipBefore = atRest(session, LATTICE_RIG_TIP).headWorldX
 			val artBefore = heldArtAtRest(session)
-			val copyId = DeformerId("${LATTICE_RIG_TURN.raw}.001")
+			val copyId = DeformerId("${LATTICE_RIG_TURN.raw}_001")
 
 			assertEquals(listOf<SelectionTarget>(SelectionTarget.Deformer(copyId)), session.duplicateSelectedObjects())
 			dragTenUnitsRight(session, MeshOperatorKind.Grab)

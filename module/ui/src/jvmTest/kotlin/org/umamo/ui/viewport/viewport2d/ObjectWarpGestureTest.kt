@@ -157,7 +157,7 @@ class ObjectWarpGestureTest {
 			grabTenUnitsRight(session)
 			clickIn(LEFT_AREA, tenUnitsRight)
 
-			assertEquals(10f, latticeRigRestWorld(session, DeformerId("body.001"))[0], 1e-3f, "the copy moved")
+			assertEquals(10f, latticeRigRestWorld(session, DeformerId("body_001"))[0], 1e-3f, "the copy moved")
 			assertEquals(0f, latticeRigRestWorld(session, LATTICE_RIG_BODY)[0], 1e-3f, "the original stayed")
 		}
 
