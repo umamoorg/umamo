@@ -13,6 +13,20 @@
 			}
 		]
 	},
+	"block-agent-commit": {
+		"PreToolUse": [
+			{
+				"matcher": "run_command",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "./hooks/block-agent-commit-agy.sh",
+						"timeout": 10
+					}
+				]
+			}
+		]
+	},
 	"lint-changed": {
 		"Stop": [
 			{
