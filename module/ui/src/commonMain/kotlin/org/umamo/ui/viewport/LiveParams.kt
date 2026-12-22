@@ -4,10 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.merge
 import org.umamo.edit.EditorSession
 import org.umamo.edit.change.ParameterChange
-import org.umamo.edit.pinsPose
 import org.umamo.edit.shownPending
 import org.umamo.edit.shownPendingChannelEdits
 import org.umamo.runtime.eval.wrapOrClamp
@@ -51,6 +50,13 @@ class LiveParams(
 
 	/** The same pose, read as Compose state - a read inside a composition recomposes when it moves. */
 	val observed: Map<ParameterId, Float> get() = observedValues.value
+
+	/**
+	 * What the running gestures preview over the session's pose, by parameter: part of [values] already, and kept apart
+	 * so that one gesture's commit, or an undo, leaves alone what another is still moving.  A knob and a slider can both
+	 * be moving at once.  The render thread never reads it.
+	 */
+	internal var previews: Map<ParameterId, Float> = emptyMap()
 
 	/**
 	 * Pending unkeyed channel edits, published the same way as [values].
@@ -110,8 +116,8 @@ class LiveParams(
  * Mirrors what the session shows into [liveParams], the hand-off the renderer and every display reader take the
  * pose from: its pose, so an undo, a redo, or a committed scrub re-poses them, and its pending unkeyed channel
  * edits, which are session state and so can never reach the renderer inside the model.  A scrub's own frames take
- * the direct path (LiveParamsAdapter.preview), so this fires at gesture boundaries and on undo, not per frame, and a
- * commit re-publishes the identical map.
+ * the direct path (LiveParamsAdapter.preview), so this fires at gesture boundaries and on undo, not per frame, and
+ * leaves alone what a running gesture previews.
  *
  * While Edit mode pins the pose it publishes an empty one, which every reader resolves to each parameter's default,
  * and no channel edits: Edit mode edits the neutral state, so the whole puppet shows at rest for its duration.  The
@@ -125,14 +131,49 @@ class LiveParams(
 @Composable
 fun MirrorSessionIntoLiveParams(liveParams: LiveParams, session: EditorSession) {
 	LaunchedEffect(liveParams, session) {
-		combine(session.pose, session.mode) { pose, mode ->
-			if (mode.pinsPose) emptyMap() else pose
-		}.collect { effectivePose -> liveParams.values = effectivePose }
+		// The steps as well as the pose: a commit undone before this next runs leaves the pose equal to the one last
+		// collected, which a state flow never reports, while the hand-off still holds what was undone.
+		merge(session.pose, session.mode, session.changes).collect { liveParams.followSession(session) }
 	}
 	LaunchedEffect(liveParams, session) {
 		session.shownPendingChannelEdits.collect { effectiveOverrides -> liveParams.channelOverrides = effectiveOverrides }
 	}
 }
+
+/**
+ * Brings the hand-off to the session's pose as it stands, with what running gestures preview still laid over it.  While
+ * the pose is pinned it is the empty pose, and the previews are dropped: nothing will commit them.
+ *
+ * @param EditorSession session The document's session.
+ */
+internal fun LiveParams.followSession(session: EditorSession) {
+	previews =
+		if (session.posePinned) {
+			emptyMap()
+		} else {
+			previews.filter { (id, value) ->
+				val committed = committedValueOf(session, id)
+
+				committed != null && committed != value
+			}
+		}
+
+	val shown = if (session.posePinned) emptyMap() else session.pose.value + previews
+
+	if (values != shown) {
+		values = shown
+	}
+}
+
+/**
+ * The value a parameter has in the session's committed pose: the one the pose names, else the parameter's default, as
+ * the renderer reads it.
+ *
+ * @param EditorSession session The document's session.
+ * @param ParameterId   id      The parameter.
+ * @return Float? The value, or null for a parameter the document does not hold.
+ */
+private fun committedValueOf(session: EditorSession, id: ParameterId): Float? = session.pose.value[id] ?: session.model.value.parameters.firstOrNull { parameter -> parameter.id == id }?.default
 
 /**
  * Writes the session's pending forms, as [mode][EditorSession.mode] shows them, to [service] now - what a pose
@@ -180,7 +221,7 @@ fun initialLiveParams(puppet: PuppetModel, savedPose: Map<ParameterId, Float> = 
  * Adapts the [LiveParams] volatile hand-off to the platform-neutral [LiveParamsHandle] the common
  * Parameters panel writes through: [preview] is the fast per-frame scrub path that touches no undo, and
  * [commit] records a whole drag as one undo step.  The host mirrors the session's pose back into the same
- * hand-off, so an undo / redo re-poses the viewport.
+ * hand-off ([followSession]), so an undo / redo re-poses the viewport.
  *
  * Both are refused while the session's pose is pinned (Edit mode).  This is the one way a pose write
  * reaches the renderer, so refusing here holds for every control that scrubs, with none of them having
@@ -214,6 +255,9 @@ class LiveParamsAdapter(private val liveParams: LiveParams, private val session:
 			return
 		}
 
+		// A value back at the committed one previews nothing, which is how a cancelled scrub ends.
+		liveParams.previews = if (committedValueOf(session, id) == value) liveParams.previews - id else liveParams.previews + (id to value)
+
 		val current = liveParams.values
 
 		if (current[id] == value) {
@@ -225,9 +269,9 @@ class LiveParamsAdapter(private val liveParams: LiveParams, private val session:
 	}
 
 	/**
-	 * Records the current live pose as one undo step, ending a scrub gesture.
+	 * Records the live values of the parameters a scrub gesture moved as one undo step, ending it.
 	 *
-	 * @param Set<ParameterId> changedIds The parameters this gesture moved (for the history-panel label).
+	 * @param Set<ParameterId> changedIds The parameters this gesture moved.
 	 */
 	override fun commit(changedIds: Set<ParameterId>) {
 		// The session would refuse this too; it stops here because while pinned the hand-off's pose is not the rig's.
@@ -235,6 +279,10 @@ class LiveParamsAdapter(private val liveParams: LiveParams, private val session:
 			return
 		}
 
-		session.commitPose(ParameterChange.SetValue(changedIds.toList()), liveParams.values)
+		// Only this gesture's parameters: the live pose also holds what any other gesture is part way through, and
+		// recording that would leave a step at a value nobody chose.
+		val settled = changedIds.mapNotNull { id -> liveParams.values[id]?.let { value -> id to value } }
+		liveParams.previews -= changedIds
+		session.commitPose(ParameterChange.SetValue(changedIds.toList()), session.pose.value + settled)
 	}
 }

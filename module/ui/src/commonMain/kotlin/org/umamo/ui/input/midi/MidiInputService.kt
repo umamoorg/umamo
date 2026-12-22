@@ -23,10 +23,18 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 /** How often the ports are listed again, which is how a device plugged in or pulled out is noticed. */
 internal val MIDI_PORT_POLL_INTERVAL = 2.seconds
+
+/**
+ * How long past the last listing the next one may come before the computer is taken to have slept: far longer than a
+ * busy machine holds a listing up.
+ */
+internal val MIDI_SLEEP_GAP = 10.seconds
 
 /** How many events wait for a slow collector before the oldest are dropped: a knob sends hundreds a second. */
 private const val EVENT_BUFFER = 256
@@ -46,7 +54,7 @@ enum class MidiPortState {
 /**
  * One input port as the MIDI preferences list it.
  *
- * @property String        name  The port's name as the operating system gives it, which is what an unticked port is
+ * @property String        name  The port's name as the platform's access gives it, which is what an unticked port is
  *   stored by.
  * @property MidiPortState state How it stands.
  */
@@ -70,17 +78,23 @@ private data class MidiInputConfig(val enabled: Boolean, val disabledPorts: Set<
  * and the platform's MIDI is not touched at all unless the port list is on screen.  Listing and opening run on
  * [pollContext], since a platform may block in either.
  *
+ * A port the platform still lists can have gone dead under the editor, and no platform says so, so the open ports are
+ * opened anew wherever that is likely: every one of them after the computer has slept, and the ports of one name when
+ * their number changes, since nothing then tells which of them left.
+ *
  * Every message an open port delivers is decoded on the platform's own MIDI thread and published from there:
  * [events] to whoever collects it at the time, nothing kept for a later one, and [lastEvent] for the monitor.
  *
  * @param Function         accessFactory Makes the platform's MIDI access, the first time the ports are listed.
  * @param CoroutineScope   scope         The caller's scope, which the polling runs in.
  * @param CoroutineContext pollContext   Where listing and opening the ports runs.
+ * @param Clock            clock         The wall clock, which runs on while the computer sleeps, as a monotonic one may not.
  */
 internal class MidiInputService(
 	private val accessFactory: () -> MidiAccess,
 	scope: CoroutineScope,
 	pollContext: CoroutineContext = Dispatchers.Default,
+	private val clock: Clock = Clock.System,
 ) {
 	private val lock = SynchronizedObject()
 
@@ -92,6 +106,12 @@ internal class MidiInputService(
 
 	/** The platform's access, made on the first poll and touched only by the poll loop. */
 	private var access: MidiAccess? = null
+
+	/** How many ports of each name the last listing found.  Touched only by the poll loop. */
+	private var listedCounts: Map<String, Int> = emptyMap()
+
+	/** When the last poll ended, or null before the first.  Touched only by the poll loop. */
+	private var lastPolledAt: Instant? = null
 
 	private val config = MutableStateFlow(MidiInputConfig(enabled = false, disabledPorts = emptySet(), listing = false))
 	private val mutablePorts = MutableStateFlow<List<MidiPortStatus>>(emptyList())
@@ -164,8 +184,8 @@ internal class MidiInputService(
 	}
 
 	/**
-	 * Lists the ports, closes each open one that left or is no longer wanted, opens each wanted one that is not open
-	 * yet, and publishes how every port stands.
+	 * Lists the ports, closes each open one that left, is no longer wanted, or may have gone dead, opens each wanted one
+	 * that is not open, and publishes how every port stands.
 	 *
 	 * @param MidiInputConfig current What the service is asked to do.
 	 */
@@ -173,11 +193,20 @@ internal class MidiInputService(
 		val midiAccess = access ?: makeAccess() ?: return
 		val listed = listPorts(midiAccess)
 		val wanted = if (current.enabled) listed.filter { port -> nameOf(port) !in current.disabledPorts }.map { port -> port.id }.toSet() else emptySet()
-		val unwanted =
+		val counts = listed.groupingBy { port -> nameOf(port) }.eachCount()
+		val slept = lastPolledAt?.let { polledAt -> clock.now() - polledAt > MIDI_SLEEP_GAP } == true
+		val toClose =
 			synchronized(lock) {
-				openInputs.keys.filter { portId -> portId !in wanted }.mapNotNull { portId -> openInputs.remove(portId) }
+				openInputs
+					.filter { (portId, input) ->
+						val name = nameOf(input.details)
+
+						portId !in wanted || slept || counts[name] != listedCounts[name]
+					}.keys
+					.mapNotNull { portId -> openInputs.remove(portId) }
 			}
-		unwanted.forEach { input -> closeQuietly(input) }
+		toClose.forEach { input -> closeQuietly(input) }
+		listedCounts = counts
 
 		mutablePorts.value =
 			listed.map { port ->
@@ -191,6 +220,7 @@ internal class MidiInputService(
 
 				MidiPortStatus(nameOf(port), state)
 			}
+		lastPolledAt = clock.now()
 	}
 
 	/**

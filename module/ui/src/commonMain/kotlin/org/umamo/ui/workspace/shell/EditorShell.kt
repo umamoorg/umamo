@@ -167,7 +167,7 @@ fun EditorShell(
 	val editorSession = LocalEditorSession.current
 	val selection = LocalSelection.current
 	// A MIDI button press runs its bound command under the same modal precedence a key press does.
-	MidiCommandDispatch { controllers.modalState(editorSession, selection, commandRegistry, keymap) }
+	val midiDispatch = rememberMidiDispatch(commandRegistry) { controllers.modalState(editorSession, selection, commandRegistry, keymap) }
 	// Whether a tracked operation has run past the grace, read as a flip so a task's steps recompose nothing here.
 	val busyPointer = collectBusyPointerAsState(LocalProgressTracker.current)
 	// The window-wide cursor: hidden under an armed relation pick (the shell draws the eyedropper
@@ -210,8 +210,10 @@ fun EditorShell(
 				.pointerHoverIcon(claimedPointerIcon, overrideDescendants = cursorClaim.overridesDescendants)
 				// The window-space pointer tracker for the shell cursor overlays.  The root surface inside
 				// fills this box from its origin, so the observer and the overlays agree on positions.
-				.pointerInput(Unit) {
-					observeWindowPointer { position -> shellPointerPosition = position }
+				// It also ends a knob's turn at a press, before the control or the viewport under the pointer
+				// reads the pose the turn left.
+				.pointerInput(midiDispatch) {
+					observeWindowPointer(onPress = { midiDispatch?.endTurns() }) { position -> shellPointerPosition = position }
 				}
 				// The press that ends text entry (ShellTextEntry.kt).
 				.releaseTextEntryOnPress(controllers.inlineEditController, controllers.overlays, controllers.focusRequester)

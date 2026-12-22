@@ -37,7 +37,7 @@ kotlinxDatetime = "0.8.0"
 # FileKit — multiplatform native file pickers (desktop + Android one API). Replaces the AWT FileDialog
 # in :storage so the picker is OS-native everywhere and Android SAF comes for free. See module/storage.
 filekit = "0.14.2"
-# JNA — desktop-only FFI for small Win32 calls (e.g. the DWM title-bar tint via dwmapi.dll). Already on
+# JNA — desktop-only FFI for small OS calls (e.g. the DWM title-bar tint via dwmapi.dll, or CoreMIDI on macOS). Already on
 # the desktop runtime classpath transitively (FileKit's native dialogs use it); pinned to FileKit's
 # version and declared explicitly so :desktop can compile against it without a resolution bump.
 jna = "5.19.1"
@@ -95,7 +95,7 @@ kotlinxCoroutinesTest = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-tes
 # FileKit dialogs — open/save pickers (FileKit.openFilePicker/openFileSaver) plus the PlatformFile type
 # the FilePicker contract returns. Pulls filekit-core transitively; multiplatform (jvm + android).
 filekitDialogs = { module = "io.github.vinceglb:filekit-dialogs", version.ref = "filekit" }
-# JNA — small Win32 FFI from :desktop (DWM caption-color tinting). See the version note above.
+# JNA — small OS calls from :desktop (Windows caption tint, macOS app delegate and MIDI). See the version note above.
 jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
 # ktmidi — MIDI device access; see the version note above.
 ktmidi = { module = "dev.atsushieno:ktmidi", version.ref = "ktmidi" }

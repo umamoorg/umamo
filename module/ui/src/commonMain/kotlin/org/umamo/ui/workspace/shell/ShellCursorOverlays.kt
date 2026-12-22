@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
@@ -43,6 +44,7 @@ import org.umamo.ui.workspace.commands.pieMenuEntriesFor
 import org.umamo.ui.workspace.commands.pieMenuTitleFor
 import org.umamo.ui.workspace.noticeText
 import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
 
 /** How long (ms) a near-cursor notice stays visible before it auto-dismisses. */
 private const val SHELL_NOTICE_VISIBLE_MS = 3000L
@@ -57,13 +59,18 @@ private val SHELL_POINTER_GAP = 14.dp
  * Initial-pass ancestor, so this keeps tracking even while an open pie swallows input.  The reported
  * positions anchor the shell-level cursor overlays (the pie menu and near-cursor notices).
  *
+ * @param Function onPress   Called at each press, before whatever is under the pointer sees it.
  * @param Function onPointer Receives each event's latest position in shell-root pixels.
  */
-internal suspend fun PointerInputScope.observeWindowPointer(onPointer: (Offset) -> Unit) {
+internal suspend fun PointerInputScope.observeWindowPointer(onPress: () -> Unit, onPointer: (Offset) -> Unit) {
 	awaitPointerEventScope {
 		while (true) {
 			val event = awaitPointerEvent(PointerEventPass.Initial)
 			event.changes.lastOrNull()?.let { change -> onPointer(change.position) }
+
+			if (event.type == PointerEventType.Press) {
+				onPress()
+			}
 		}
 	}
 }
@@ -146,7 +153,7 @@ internal fun ShellNearCursorNotice(pointerPosition: Offset?, modifier: Modifier 
 	// Auto-dismiss after the visible window; keyed on the serial so a repeated notice restarts the
 	// timer, and clearNotice only clears if a newer notice has not replaced this one meanwhile.
 	LaunchedEffect(current.serial) {
-		delay(SHELL_NOTICE_VISIBLE_MS)
+		delay(SHELL_NOTICE_VISIBLE_MS.milliseconds)
 		session.clearNotice(current.serial)
 	}
 	BoxWithConstraints(modifier = modifier.fillMaxSize()) {

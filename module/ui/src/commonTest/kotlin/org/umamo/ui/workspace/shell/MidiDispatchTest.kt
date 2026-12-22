@@ -5,6 +5,8 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.umamo.edit.EditorSession
+import org.umamo.runtime.model.PuppetModel
 import org.umamo.ui.action.Command
 import org.umamo.ui.action.CommandInput
 import org.umamo.ui.action.CommandRegistry
@@ -15,6 +17,7 @@ import org.umamo.ui.input.midi.MidiControlSettings
 import org.umamo.ui.input.midi.MidiEncoding
 import org.umamo.ui.input.midi.MidiEvent
 import org.umamo.ui.input.midi.decodeMidi1
+import org.umamo.ui.kit.field.ScrubCancelController
 import org.umamo.ui.resources.Res
 import org.umamo.ui.resources.cmd_controller_slot
 import org.umamo.ui.resources.cmd_mesh_grab
@@ -38,13 +41,29 @@ class MidiDispatchTest {
 	private val controls = MidiControlSettings(encodings = mapOf(encoder to MidiEncoding.TwosComplement, relativeButton to MidiEncoding.TwosComplement), stepFraction = 0.01f)
 	private val ran = mutableListOf<String>()
 	private val driven = mutableListOf<Pair<String, ControllerInput>>()
+
+	/** Everything that ran, in order: a press's command by its id, a slot's end as "slot end". */
+	private val order = mutableListOf<String>()
 	private val registry =
 		CommandRegistry().apply {
-			register(Command("pad.command", title = Res.string.cmd_mesh_grab) { ran.add("pad.command") })
+			register(
+				Command("pad.command", title = Res.string.cmd_mesh_grab) {
+					ran.add("pad.command")
+					order.add("pad.command")
+				},
+			)
 			register(Command("button.command", title = Res.string.cmd_mesh_grab) { ran.add("button.command") })
 
 			for (slot in listOf("slot.knob", "slot.fader", "slot.encoder")) {
-				register(Command(slot, title = Res.string.cmd_controller_slot, needsArgument = true, input = CommandInput.Value) { argument -> driven.add(slot to argument as ControllerInput) })
+				register(
+					Command(slot, title = Res.string.cmd_controller_slot, needsArgument = true, input = CommandInput.Value) { argument ->
+						driven.add(slot to argument as ControllerInput)
+
+						if (argument == ControllerInput.End) {
+							order.add("$slot end")
+						}
+					},
+				)
 			}
 		}
 	private val overlays = ShellOverlayState()
@@ -189,6 +208,76 @@ class MidiDispatchTest {
 			runCurrent()
 
 			assertEquals("slot.knob" to ControllerInput.End, driven.last())
+		}
+
+	/** A command reads the pose the moment it runs, so a turn still short of its rest is committed ahead of it, once. */
+	@Test
+	fun aCommandRunByAPressEndsTheTurnsFirst() =
+		runTest {
+			val dispatch = dispatch()
+			endTurnsOnCommand(registry, dispatch)
+			send(dispatch, event(0xB0, 21, 100), event(0xE0, 0x00, 0x40), event(0x99, 36, 100))
+
+			assertEquals(listOf("slot.knob end", "slot.fader end", "pad.command"), order)
+
+			advanceTimeBy(CONTROLLER_REST_DELAY * 2)
+			runCurrent()
+
+			assertEquals(listOf("slot.knob end", "slot.fader end", "pad.command"), order, "and the rest it was ended ahead of never comes")
+		}
+
+	/** Two knobs turned together are two turns: one's moves never cut the other's short. */
+	@Test
+	fun anotherControlsMovesEndNoTurn() =
+		runTest {
+			val dispatch = dispatch()
+			endTurnsOnCommand(registry, dispatch)
+			send(dispatch, event(0xB0, 21, 30), event(0xE0, 0x00, 0x40), event(0xB0, 21, 40), event(0xE0, 0x00, 0x50))
+
+			assertEquals(emptyList(), order)
+		}
+
+	/** The rest closes a turn already let in, so nothing that a command ends - an armed relation pick - ends with it. */
+	@Test
+	fun theRestIsNoCommandToAnObserver() =
+		runTest {
+			val dispatch = dispatch()
+			send(dispatch, event(0xB0, 21, 100))
+			val heard = mutableListOf<String>()
+			registry.observeDispatch { command -> heard += command.id }
+			advanceTimeBy(CONTROLLER_REST_DELAY * 2)
+			runCurrent()
+
+			assertEquals("slot.knob" to ControllerInput.End, driven.last(), "the turn ended")
+			assertEquals(emptyList(), heard)
+		}
+
+	/** A gesture takes the pose as it begins, so no knob moves the pose under one; a press still runs its command. */
+	@Test
+	fun aKnobDrivesNothingWhileAGestureHoldsThePose() =
+		runTest {
+			val model = PuppetModel(parameters = emptyList(), parts = emptyList(), deformers = emptyList(), drawables = emptyList(), rootChildren = emptyList(), rootPartId = null)
+			val session = EditorSession(model)
+			val scrub = ScrubCancelController()
+			val gestured = ShellModalState(editorSession = session, scrubCancel = scrub, commandRegistry = registry, keymap = state.keymap)
+			val dispatch = MidiDispatch(backgroundScope, { gestured }, { controls })
+
+			session.setViewportGestureActive(true)
+			send(dispatch, event(0xB0, 21, 100), event(0xB0, 22, 1), event(0x99, 36, 100))
+
+			assertEquals(emptyList(), driven, "a select drag holds the pose")
+			assertEquals(listOf("pad.command"), ran)
+
+			session.setViewportGestureActive(false)
+			scrub.cancel = {}
+			send(dispatch, event(0xB0, 21, 101))
+
+			assertEquals(emptyList(), driven, "so does a number field's scrub")
+
+			scrub.cancel = null
+			send(dispatch, event(0xB0, 21, 102))
+
+			assertEquals(1, driven.size, "and the knob drives again once they end")
 		}
 
 	/** An encoder turns its slot by its clicks times the step, sends nothing for a zero count, and rests once. */

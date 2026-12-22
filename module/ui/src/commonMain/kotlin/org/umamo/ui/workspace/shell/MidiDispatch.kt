@@ -1,14 +1,18 @@
 package org.umamo.ui.workspace.shell
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.umamo.ui.action.CommandInput
+import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.action.ControllerInput
 import org.umamo.ui.input.midi.LocalMidiInput
 import org.umamo.ui.input.midi.MidiControl
@@ -31,27 +35,53 @@ internal val CONTROLLER_REST_DELAY = 300.milliseconds
  * Runs what each MIDI event drives, as a key press runs its chord's: through the registry, and only while no modal
  * holds input ([shellHoldsInput]).  The command finds its area from the pointer, as a key's does.
  *
- * @param Function modalState Reads everything the precedence consults, afresh for each event.
+ * @param CommandRegistry commandRegistry The registry the commands run through, whose every press ends the turns first.
+ * @param Function        modalState      Reads everything the precedence consults, afresh for each event.
+ * @return MidiDispatch? The dispatch, so the shell can end the turns at a pointer press too, or null on a platform with
+ *   no MIDI input.
  */
 @Composable
-internal fun MidiCommandDispatch(modalState: () -> ShellModalState) {
-	val midiInput = LocalMidiInput.current ?: return
+internal fun rememberMidiDispatch(commandRegistry: CommandRegistry, modalState: () -> ShellModalState): MidiDispatch? {
+	val midiInput = LocalMidiInput.current ?: return null
 	val currentModalState by rememberUpdatedState(modalState)
 	val controlSettings by rememberMidiControlSettings()
+	val scope = rememberCoroutineScope()
+	val dispatch = remember(midiInput, scope) { MidiDispatch(scope, { currentModalState() }, { controlSettings }) }
 
-	LaunchedEffect(midiInput) {
-		val dispatch = MidiDispatch(this, { currentModalState() }, { controlSettings })
-
+	LaunchedEffect(midiInput, dispatch) {
 		midiInput.events.collect { event -> dispatch.dispatch(event) }
 	}
+	DisposableEffect(commandRegistry, dispatch) {
+		val stopObserving = endTurnsOnCommand(commandRegistry, dispatch)
+		onDispose { stopObserving() }
+	}
+
+	return dispatch
 }
+
+/**
+ * Ends every turn [dispatch] is following when a command run by a press is asked for, so the command acts on the pose on
+ * screen rather than on the one before the turn, and Undo takes back the turn even as the first step there is.  Another
+ * control's moves end nothing: two knobs turned together are two turns.
+ *
+ * @param CommandRegistry commandRegistry The registry whose commands end the turns.
+ * @param MidiDispatch    dispatch        The dispatch following them.
+ * @return Function The cleanup that stops it.
+ */
+internal fun endTurnsOnCommand(commandRegistry: CommandRegistry, dispatch: MidiDispatch): () -> Unit =
+	commandRegistry.observeRequest { command ->
+		if (command.input == CommandInput.Press) {
+			dispatch.endTurns()
+		}
+	}
 
 /**
  * The shell's reading of one stream of MIDI events.  A control bound to a command that runs on a press runs it at each
  * press ([MidiPresses]).  A continuous control bound to a command a control drives ([CommandInput.Value]) runs it with
  * every position it reports, or every turn for a knob marked as a relative encoder, then once with
- * [ControllerInput.End] after it has rested for [CONTROLLER_REST_DELAY].  A relative knob has no up or down, so it
- * never presses.
+ * [ControllerInput.End] after it has rested for [CONTROLLER_REST_DELAY], or sooner where something else begins
+ * ([endTurns]).  It drives nothing while a gesture that took the pose runs ([gestureHoldsPose]).  A relative knob has no
+ * up or down, so it never presses.
  *
  * @param CoroutineScope scope           Where the rest timers run: the caller's scope, so they stop with it.
  * @param Function       modalState      Reads everything the precedence consults, with the keymap and the registry.
@@ -93,10 +123,26 @@ internal class MidiDispatch(
 
 			CommandInput.Value -> {
 				when {
+					gestureHoldsPose(state) -> false
 					clicks != null -> clicks != 0 && drive(commandId, ControllerInput.Nudge(clicks * controls.stepFraction))
 					else -> event.control.isContinuous && drive(commandId, ControllerInput.Move(event.position))
 				}
 			}
+		}
+	}
+
+	/**
+	 * Ends every turn under way now instead of at its rest, committing what it previewed.  Called as anything else begins
+	 * that reads or moves the pose: a command, or a press of the pointer, which may start a gesture.  A worn slider that
+	 * never stops sending would otherwise never rest at all.
+	 */
+	fun endTurns() {
+		val turning = restTimers.toMap()
+		restTimers.clear()
+
+		for ((commandId, restTimer) in turning) {
+			restTimer.cancel()
+			modalState().commandRegistry.endControllerGesture(commandId)
 		}
 	}
 
@@ -119,7 +165,7 @@ internal class MidiDispatch(
 				restTimers.remove(commandId)
 				// The rest is never held back by a modal: it closes a gesture already begun, so what the moves
 				// previewed is committed rather than left hanging.
-				modalState().commandRegistry.invoke(commandId, ControllerInput.End)
+				modalState().commandRegistry.endControllerGesture(commandId)
 			}
 
 		return true

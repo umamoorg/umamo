@@ -55,7 +55,7 @@ val packageBaseName =
 // of the release.  It reaches only the installer tasks, never packageVersion, so the app image is the same one.
 val installerVersion = providers.gradleProperty("umamo.installerVersionOverride").orNull ?: umamoVersionNumeric
 
-// The JDK whose jlink and jpackage build the app image, when it is not the Gradle daemon's (D14): only JDK 27's
+// The JDK whose jlink and jpackage build the app image, when it is not the Gradle daemon's: only JDK 27's
 // jpackage accepts a macOS version starting with 0, so the macOS arm64 release leg passes a JDK 27 here while
 // everything else, development included, stays on 21.  application.javaHome also drives `:desktop:run`, which
 // is why it is set only when asked for.  A path that is not a JDK fails now rather than as a jpackage error later.
@@ -100,9 +100,9 @@ kotlin {
 				// The headless self-check converts an empty puppet to a CMO3 and back (SelfCheck.kt).
 				implementation(project(":interop"))
 
-				// JNA: a tiny Win32 FFI for desktop window chrome (the DWM title-bar caption tint).
-				// Already on the runtime classpath via FileKit; declared here so jvmMain compiles
-				// against com.sun.jna.* directly.  No-op off Windows — the call is OS-guarded.
+				// JNA: small OS calls - the DWM title-bar caption tint on Windows, and the application delegate and
+				// CoreMIDI's device list on macOS.  Already on the runtime classpath via FileKit; declared here so
+				// jvmMain compiles against com.sun.jna.* directly.  Every call is OS-guarded.
 				implementation(libs.jna)
 
 				// MIDI input: JavaSoundMidiAccess implements ktmidi's MidiAccess over the JDK's javax.sound.midi,
@@ -170,7 +170,7 @@ compose.desktop {
 			// keeps the full ProjectInfo string (below).
 			packageVersion = umamoVersionNumeric
 
-			// The installer the plugin builds: the DMG (D3), on macOS only.  The MSI, DEB, and RPM are built by
+			// The installer the plugin builds: the DMG, on macOS only.  The MSI, DEB, and RPM are built by
 			// packageWindowsMsi, packageLinuxDeb, and packageLinuxRpm below instead - the plugin's own tasks cannot take
 			// the WiX template, desktop entry, and RPM spec the project needs.  The plugin checks every listed format's
 			// version rules while it configures, on every OS, and the numeric packageVersion meets them.
@@ -313,9 +313,9 @@ tasks.matching { task -> task.name == "createDistributable" }
 // MSI, DEB, and RPM tasks run ITS jpackage, because jpackage refuses an app image another jpackage version built.
 val imageJavaHome = compose.desktop.application.javaHome
 
-// The Windows installer (D2): a per-user MSI, built by jpackage over createDistributable's image - the very image the
+// The Windows installer: a per-user MSI, built by jpackage over createDistributable's image - the very image the
 // Windows zip ships - so what the smoke test launches, what the zip carries, and what the installer installs are one set
-// of files, and Phase 3b can sign the exe in the image before the MSI takes it.  It is built here rather than by the
+// of files, and the exe in the image can be signed before the MSI takes it.  It is built here rather than by the
 // plugin's packageMsi because the project needs a WiX template of its own (packaging/windows/main.wxs), and the plugin
 // fixes jpackage's resource directory and empties it on every run.  The install folder is %LOCALAPPDATA%\Programs\umamo,
 // Windows' place for per-user programs (FOLDERID_UserProgramFiles), and a per-user MSI must remove every folder it
@@ -399,7 +399,7 @@ run {
 	}
 }
 
-// The Linux installers (D4): a .deb and an .rpm, built by jpackage over createDistributable's image rather than by
+// The Linux installers: a .deb and an .rpm, built by jpackage over createDistributable's image rather than by
 // the plugin's packageDeb / packageRpm.  The plugin fixes jpackage's resource directory and empties it on every run,
 // and the project needs files of its own there (packaging/linux, assembled with the desktop entry by
 // linuxInstallerResources):

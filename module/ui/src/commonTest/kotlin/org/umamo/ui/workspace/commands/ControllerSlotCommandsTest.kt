@@ -18,6 +18,7 @@ import org.umamo.ui.action.ControllerInput
 import org.umamo.ui.action.bindableCommands
 import org.umamo.ui.viewport.LiveParams
 import org.umamo.ui.viewport.LiveParamsAdapter
+import org.umamo.ui.viewport.followSession
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -100,6 +101,50 @@ class ControllerSlotCommandsTest {
 		assertEquals(stepsBefore + 1, session.historyView.value.steps.size, "a rest with nothing moved records nothing")
 	}
 
+	/**
+	 * Two knobs turned together are two steps, and the one that rests first records nothing of the other: undoing the
+	 * second leaves its parameter where it started, never at a value it was passing through.
+	 */
+	@Test
+	fun aRestCommitsItsOwnSlotAloneAndLeavesTheOtherTurning() {
+		session.setControllerSlot(angleX, 3)
+		session.setControllerSlot(mouth, 4)
+
+		turn(1f)
+		registry.invoke("controller.slot.4", ControllerInput.Move(0.5f))
+		registry.endControllerGesture("controller.slot.3")
+		liveParams.followSession(session)
+
+		assertEquals(30f, session.pose.value[angleX])
+		assertEquals(0f, session.pose.value[mouth], "a value the other knob is passing through is no step's")
+		assertEquals(0.5f, liveParams.values[mouth], "and the viewport still shows it")
+
+		registry.endControllerGesture("controller.slot.4")
+		liveParams.followSession(session)
+
+		assertEquals(0.5f, session.pose.value[mouth], "the other knob's own rest commits it, with no further move")
+
+		session.undo()
+		liveParams.followSession(session)
+
+		assertEquals(mapOf(angleX to 30f, mouth to 0f), liveParams.values.filterKeys { id -> id != bodyX })
+	}
+
+	/** In Edit mode a slot is no command at all, so a knob nudged there ends nothing a command ends: a bone being extruded. */
+	@Test
+	fun editModeRunsNoSlot() {
+		session.setControllerSlot(angleX, 3)
+		val face = SelectionTarget.Drawable(DrawableId("face"))
+		session.setSelection(Selection(setOf(face), face))
+		session.setMode(EditorMode.Edit)
+		val heard = mutableListOf<String>()
+		registry.observeDispatch { command -> heard += command.id }
+
+		assertFalse(registry.invoke("controller.slot.3", ControllerInput.Move(1f)))
+		assertFalse(registry.invoke("controller.slot.3", ControllerInput.Nudge(0.1f)))
+		assertEquals(emptyList(), heard)
+	}
+
 	/** Edit mode shows the rig at rest and pins the pose, so a knob moves nothing at all, posed rig or not. */
 	@Test
 	fun editModeMovesNothing() {
@@ -114,8 +159,8 @@ class ControllerSlotCommandsTest {
 
 		assertTrue(session.posePinned, "fixture: Edit mode pins the pose")
 
-		turn(1f)
-		registry.invoke("controller.slot.3", ControllerInput.End)
+		registry.invoke("controller.slot.3", ControllerInput.Move(1f))
+		registry.endControllerGesture("controller.slot.3")
 
 		assertEquals(posedBefore, session.pose.value, "the rig's whole pose is as it was")
 		assertEquals(liveBefore, liveParams.values, "and so is what the viewport is handed")
@@ -156,7 +201,7 @@ class ControllerSlotCommandsTest {
 		registry.invoke("controller.slot.3", ControllerInput.End)
 		session.undo()
 		// What the host's MirrorSessionIntoLiveParams does after every pose change: hand the session's pose to the viewport.
-		liveParams.values = session.pose.value
+		liveParams.followSession(session)
 
 		assertEquals(12f, liveParams.values.getValue(angleX), 1e-4f, "fixture: the undo restored the first turn's value")
 
@@ -176,8 +221,8 @@ class ControllerSlotCommandsTest {
 		session.setSelection(Selection(setOf(face), face))
 		session.setMode(EditorMode.Edit)
 
-		spin(0.5f)
-		registry.invoke("controller.slot.3", ControllerInput.End)
+		registry.invoke("controller.slot.3", ControllerInput.Nudge(0.5f))
+		registry.endControllerGesture("controller.slot.3")
 
 		assertEquals(posedBefore, session.pose.value, "the rig's whole pose is as it was")
 	}

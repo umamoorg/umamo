@@ -285,7 +285,6 @@ See format planning document: docs/plan/uma-format.md
 * History playback for proof of work.  The history system is there, but that is a lot of track over a long session.  So capture a snapshot every time period or number of snapshots.
 * A proper bone skeleton system with bendy bones.
 * Parameter Frame by Frame animation: A quick setup to select multiple drawables and define them as a frame by frame animation.(Instant on/off opacity.)
-* MIDI Protocol Support
 * Multiple Monitor Support
 
 ## Rights Management

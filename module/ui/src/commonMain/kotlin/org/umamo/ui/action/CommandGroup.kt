@@ -114,7 +114,8 @@ enum class CommandTable(val keymapCategory: KeymapCategory) : CommandGroup {
 				// The window, the view, and what a viewport shows: nothing of the document.
 				Chrome, Log, Overlay, Sidebar, Update, View, ViewportChrome, Workspace -> true
 
-				// A knob moving the pose is an edit like a key's, so it ends an extrude the same way.
+				// Every other table edits the document.  A controller slot does by moving the pose, though it never ends an
+				// extrude: that runs in Edit mode, where the pose is pinned and no slot applies.
 				Add, Atlas, Bone, ControllerSlot, Display, Document, File, Keyform, Lattice, MeshGeneration, Mode, Object, Parameter, Proportional, Relation, Select, Snap, Structure, Topology, Uv -> false
 			}
 }

@@ -18,8 +18,8 @@ import org.umamo.ui.resources.cmd_controller_slot
  * The controller slots, a command apiece: what a knob or slider bound to a slot on the keybindings page drives.  Each
  * move previews every parameter on the slot at the value the control's position gives it ([controllerValueOf]), each
  * turn of an endless encoder previews them from where they are ([nudgedValueOf]), and the control coming to rest
- * commits the parameters it moved as one undo step, as a slider's drag does.  The previews and the commit all go through
- * the pose seam, so Edit mode, which pins the pose, refuses them.
+ * commits the parameters it moved as one undo step, as a slider's drag does.  None applies while Edit mode pins the pose,
+ * so there a knob is no command at all and ends nothing that a command would, such as a bone being extruded.
  *
  * @param EditorSession?      editorSession The open document's session, or null (every command then no-ops).
  * @param LiveParamsHandle?   liveParams    The pose seam, or null with no posable document.
@@ -91,7 +91,7 @@ internal fun controllerSlotCommands(editorSession: EditorSession?, liveParams: L
 			"controller.slot.$slot",
 			title = Res.string.cmd_controller_slot,
 			labelArguments = listOf(slot),
-			availability = availability.hasDocument,
+			availability = availability.poseUnpinned,
 			availableFor = { argument -> argument is ControllerInput },
 			needsArgument = true,
 			input = CommandInput.Value,

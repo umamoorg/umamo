@@ -361,6 +361,19 @@ internal fun shellHoldsInput(state: ShellModalState): Boolean =
 	}
 
 /**
+ * Whether a gesture that took the pose as it began is running: A modal transform, a select drag, or a number field's
+ * scrub.  A knob must not move the pose under one, or what the gesture works out lands at a pose it never saw.  Apart
+ * from [shellHoldsInput], because a press still runs its command during one, as a key does.
+ *
+ * @param ShellModalState state Everything the precedence consults.
+ * @return Boolean True while such a gesture runs.
+ */
+internal fun gestureHoldsPose(state: ShellModalState): Boolean =
+	state.scrubCancel.cancel != null ||
+		state.editorSession?.activeOperator != null ||
+		state.editorSession?.viewportGestureActive?.value == true
+
+/**
  * Translates a key press into a [KeyChord] and, if the keymap binds it, invokes the bound command
  * through the registry - the live keybinding-lookup path.  The position→name mapping is the shared
  * [keyName] table, the same one the rebindings editor captures with, so any chord a user can bind there

@@ -17,6 +17,9 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
 
 /** Which ports the MIDI input opens and closes as the preferences and the plugged-in devices change. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -99,6 +102,9 @@ class MidiInputServiceTest {
 	private val access = FakeAccess().apply { plugged.addAll(listOf(FakePortDetails("a", "Pad"), FakePortDetails("b", "Keys"))) }
 	private var accessesMade = 0
 
+	/** The wall clock, which the test moves on where the computer sleeps: the virtual clock then stands still. */
+	private var wallTime = Instant.fromEpochSeconds(1_000_000)
+
 	/**
 	 * Starts a service over [access] whose polling runs on the running test's virtual clock.
 	 *
@@ -112,6 +118,10 @@ class MidiInputServiceTest {
 			},
 			scope = backgroundScope,
 			pollContext = StandardTestDispatcher(testScheduler),
+			clock =
+				object : Clock {
+					override fun now(): Instant = wallTime
+				},
 		)
 
 	/**
@@ -200,6 +210,49 @@ class MidiInputServiceTest {
 
 			assertEquals(listOf("Pad", "Faders"), access.openNames())
 			assertEquals(listOf("Pad", "Faders"), service.ports.value.map { port -> port.name })
+		}
+
+	/**
+	 * Two controllers of one name are told apart by their place in the listing alone.  With the first pulled out the
+	 * second is listed in its place, under the id whose open port is the dead one, so that id has to be opened anew.
+	 */
+	@Test
+	fun pullingOutOneOfTwoOfANameOpensTheOtherAnew() =
+		runTest {
+			access.plugged.add(FakePortDetails("a2", "Pad"))
+			val service = startService()
+			service.configure(enabled = true, disabledPorts = emptySet())
+			runCurrent()
+			val openedFirst = access.opened.toList()
+			access.plugged.removeAll { port -> port.id == "a2" }
+			advanceTimeBy(MIDI_PORT_POLL_INTERVAL)
+			runCurrent()
+
+			assertEquals(listOf("a", "a2"), openedFirst.filter { input -> input.closed }.map { input -> input.details.id }, "both of the name are closed")
+			assertEquals(listOf("Keys", "Pad"), access.openNames(), "the one listed is opened again, and the other name was left alone")
+			assertEquals(MidiPortState.Listening, statesOf(service)["Pad"])
+		}
+
+	/** A sleeping computer cuts its USB ports off and lists them again on waking, with every handle opened before it dead. */
+	@Test
+	fun everyPortIsOpenedAnewAfterTheComputerSlept() =
+		runTest {
+			val service = startService()
+			service.configure(enabled = true, disabledPorts = emptySet())
+			runCurrent()
+			val openedFirst = access.opened.toList()
+			wallTime += 1.hours
+			advanceTimeBy(MIDI_PORT_POLL_INTERVAL)
+			runCurrent()
+
+			assertTrue(openedFirst.all { input -> input.closed })
+			assertEquals(listOf("Pad", "Keys"), access.openNames())
+
+			wallTime += MIDI_PORT_POLL_INTERVAL
+			advanceTimeBy(MIDI_PORT_POLL_INTERVAL)
+			runCurrent()
+
+			assertEquals(4, access.opened.size, "and an ordinary poll opens nothing twice")
 		}
 
 	@Test

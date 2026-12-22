@@ -15,16 +15,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.v2.runComposeUiTest
-import dev.atsushieno.ktmidi.MidiAccess
-import dev.atsushieno.ktmidi.MidiInput
-import dev.atsushieno.ktmidi.MidiOutput
-import dev.atsushieno.ktmidi.MidiPortConnectionState
-import dev.atsushieno.ktmidi.MidiPortDetails
-import dev.atsushieno.ktmidi.OnMidiReceivedEventListener
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import okio.Path.Companion.toPath
 import okio.fakefilesystem.FakeFileSystem
 import org.jetbrains.compose.resources.stringResource
@@ -45,7 +35,7 @@ import org.umamo.ui.action.rememberLiveKeymap
 import org.umamo.ui.input.midi.LocalMidiInput
 import org.umamo.ui.input.midi.MidiControl
 import org.umamo.ui.input.midi.MidiEncoding
-import org.umamo.ui.input.midi.MidiInputService
+import org.umamo.ui.input.midi.OnePortMidi
 import org.umamo.ui.input.midi.midiEncodingsOf
 import org.umamo.ui.input.midi.setMidiEncoding
 import org.umamo.ui.kit.textentry.KeyCaptureController
@@ -77,9 +67,7 @@ class KeybindingMidiCaptureTest {
 	private val defaultJson = """{"input":{"keybinding":{"preset":"default","overrides":{},"midi":{}}}}"""
 	private val pad = MidiControl.Note(channel = 9, number = 36)
 	private val overlays = ShellOverlayState().apply { settingsVisible = true }
-	private val port = FakeInput()
-	private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-	private val midiInput = MidiInputService(accessFactory = { OnePortAccess(port) }, scope = serviceScope)
+	private val port = OnePortMidi()
 
 	/** What an unbound command's chip reads, as the running locale renders it. */
 	private var unboundLabel = ""
@@ -98,58 +86,6 @@ class KeybindingMidiCaptureTest {
 
 	/** The two's complement mode's name, as the running locale renders it. */
 	private var twosComplementLabel = ""
-
-	/** The one port the fake platform lists, which the test plays a controller through. */
-	private class FakeInput : MidiInput {
-		@Volatile
-		var listener: OnMidiReceivedEventListener? = null
-
-		override val details: MidiPortDetails =
-			object : MidiPortDetails {
-				override val id: String = "pad"
-				override val name: String = "Pad"
-				override val manufacturer: String? = null
-				override val version: String? = null
-				override val midiTransportProtocol: Int = 1
-			}
-
-		override val connectionState: MidiPortConnectionState = MidiPortConnectionState.OPEN
-
-		override fun setMessageReceivedListener(listener: OnMidiReceivedEventListener) {
-			this.listener = listener
-		}
-
-		override fun close() {}
-
-		/**
-		 * Delivers bytes as the controller sending them.
-		 *
-		 * @param Int bytes The bytes, each 0 to 255.
-		 */
-		fun send(vararg bytes: Int) {
-			val data = ByteArray(bytes.size) { byteIndex -> bytes[byteIndex].toByte() }
-			listener?.onEventReceived(data, 0, data.size, 0)
-		}
-	}
-
-	/**
-	 * A platform with the one port.
-	 *
-	 * @property FakeInput port The port.
-	 */
-	private class OnePortAccess(private val port: FakeInput) : MidiAccess() {
-		override val name: String = "fake"
-
-		override val inputs: Iterable<MidiPortDetails>
-			get() = listOf(port.details)
-
-		override val outputs: Iterable<MidiPortDetails>
-			get() = emptyList()
-
-		override suspend fun openInput(portId: String): MidiInput = port
-
-		override suspend fun openOutput(portId: String): MidiOutput = throw UnsupportedOperationException()
-	}
 
 	/**
 	 * Mounts the editor inside Preferences with MIDI input listening to the fake port.  The bound command starts with
@@ -173,14 +109,7 @@ class KeybindingMidiCaptureTest {
 		)
 		addCommandBind(settings, "test.bound", checkNotNull(parseKeyChord("primary+KeyS")))
 		addMidiBind(settings, "test.slot", MidiControl.ControlChange(channel = 0, number = 1))
-		midiInput.configure(enabled = true, disabledPorts = emptySet())
-		val deadline = System.currentTimeMillis() + 5_000
-
-		while (port.listener == null && System.currentTimeMillis() < deadline) {
-			Thread.sleep(10)
-		}
-
-		checkNotNull(port.listener) { "the fake port opens" }
+		port.listen()
 		test.setContent {
 			unboundLabel = stringResource(Res.string.settings_keybindings_unbound)
 			pressShortcutLabel = stringResource(Res.string.settings_keybindings_press_shortcut)
@@ -195,7 +124,7 @@ class KeybindingMidiCaptureTest {
 					LocalCommands provides registry,
 					LocalKeymap provides keymap,
 					LocalKeyCapture provides KeyCaptureController(),
-					LocalMidiInput provides midiInput,
+					LocalMidiInput provides port.service,
 				) {
 					Box(modifier = Modifier.fillMaxSize().testTag("root")) {
 						KeybindingsEditor(rememberPreferencesFolds())
@@ -217,8 +146,7 @@ class KeybindingMidiCaptureTest {
 		try {
 			runComposeUiTest { body(mount(this)) }
 		} finally {
-			midiInput.close()
-			serviceScope.cancel()
+			port.close()
 		}
 	}
 
