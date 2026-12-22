@@ -120,7 +120,7 @@ import org.umamo.ui.theme.LocalUmamoTypography
 import org.umamo.ui.theme.UmamoIcon
 import org.umamo.ui.workspace.ConfirmRequest
 
-/** The box of each button beside a chord chip, and of the empty slot that keeps the chips one width without one. */
+/** The box of each button beside a bind chip, and of the empty slot that keeps the chips one width without one. */
 private val BIND_BUTTON_SIZE = 20.dp
 
 /** The width of a controller slot row's encoding dropdown, and of the room left for it beside a chip with none. */
@@ -143,9 +143,7 @@ private val BIND_GLYPH_SIZE = 14.dp
  */
 private data class KeybindingConflict(val commandId: String, val replacing: CommandBind?, val bind: CommandBind, val existingCommandId: String)
 
-/**
- * What on the page is waiting for a key press or a MIDI button press.  One at a time: arming one disarms the other.
- */
+/** What on the page is waiting for a key chord or a MIDI control.  One at a time: arming one disarms the other. */
 private sealed interface KeybindingCapture {
 	/**
 	 * One of a command's chips, capturing the chord or control to put in its place, or the command's add, capturing
@@ -208,9 +206,9 @@ internal fun KeymapPresetSettingRow(onSelect: () -> Unit = {}, quick: Boolean = 
 
 /**
  * The keybindings editor: pick a preset, then find and rebind individual commands under their categories.  The
- * preset dropdown and every rebind write through settings (input.keybinding.preset / .overrides) and the shell
- * re-resolves the live [LocalKeymap] reactively, so a change takes effect across menus, the palette, and dispatch
- * immediately.  Only the commands a chord can run appear, under their titles ([bindableCommands]).
+ * preset dropdown and every rebind write through settings (input.keybinding.preset / .overrides / .midi) and the
+ * shell re-resolves the live [LocalKeymap] reactively, so a change takes effect across menus, the palette, and
+ * dispatch immediately.  Only the commands a bind can run appear, under their titles ([bindableCommands]).
  *
  * @param PreferencesFolds folds The window's fold state, which each category card persists into.
  */
@@ -415,10 +413,8 @@ private fun ResetOverridesRow(onReset: () -> Unit) {
 }
 
 /**
- * Binds a captured chord or control to its command: in the place of [replacing], or after the command's others of its
- * kind when there is nothing to replace.  A chord captured over a control, or a control over a chord, takes the old
- * one's place by removing it, since the two kinds are listed apart.  Whatever held the captured bind loses it, so a
- * conflict is confirmed before this runs.  A bind the command already holds changes nothing.
+ * Binds a captured chord or control to its command, in the place of [replacing] or after the command's others of its
+ * kind.  Whatever held the captured bind loses it, so a conflict is confirmed before this runs.
  *
  * @param Settings     settings  The settings store to write to.
  * @param String       commandId The command the bind is for.
@@ -440,6 +436,7 @@ private fun bindCaptured(settings: Settings, commandId: String, replacing: Comma
 			replaceMidiBind(settings, commandId, replacing.control, bind.control)
 		}
 
+		// Chords and controls are listed apart, so one captured over the other kind takes its place by removing it.
 		else -> {
 			replacing?.let { replaced -> removeBind(settings, commandId, replaced) }
 
@@ -529,13 +526,13 @@ private fun MidiCaptureEffect(kind: MidiCaptureKind?, onCaptured: (CommandBind) 
 }
 
 /**
- * The page's search: a text field matched against names and shown shortcuts, with a keyboard button that looks a
- * pressed chord up instead.  While it records, an armed chip face covers the whole field, so the field cannot be
- * mistaken for the place to type the shortcut; the search underneath is untouched until a chord lands, so a
- * cancelled recording leaves the list as it was.
+ * The page's search: a text field matched against names and what the chips show, with a keyboard button that looks
+ * a pressed chord or a touched MIDI control up instead.  While it records, an armed chip face covers the whole
+ * field, so the field cannot be mistaken for the place to type the shortcut; the search underneath is untouched
+ * until a chord or control lands, so a cancelled recording leaves the list as it was.
  *
  * @param KeybindingSearch search           The current search.
- * @param Boolean          recording        Whether the page is recording a chord to look up.
+ * @param Boolean          recording        Whether the page is recording a chord or control to look up.
  * @param Function         onSearchChange   Receives the typed text as a text search.
  * @param Function         onStartRecording Arms the recording.
  */
@@ -554,7 +551,7 @@ private fun KeybindingSearchField(
 	Box(modifier = Modifier.fillMaxWidth()) {
 		SearchField(
 			value = shownText,
-			// Editing the field always makes a text search, a recorded chord's label included.
+			// Editing the field always makes a text search, a recorded chord's or control's label included.
 			onValueChange = { typed -> onSearchChange(KeybindingSearch.Text(typed)) },
 			modifier = Modifier.fillMaxWidth(),
 			width = Dp.Unspecified,
@@ -596,8 +593,8 @@ private fun NoMatchesLine(boundSearch: KeybindingSearch.Bound?, firingCommandId:
 
 /**
  * A command's rows on the keybindings page: one per chord, then one per MIDI control, under the command's name, with
- * the buttons that remove, add, and reorder its chords, so the rigger also chooses which chord comes first, the one
- * menus show.  The controls are never shown there, so they keep the order they were bound in.
+ * the buttons that remove and add them and reorder the chords, so the rigger also chooses which chord comes first,
+ * the one menus show.  No menu shows a control, so the controls keep the order they were bound in.
  *
  * @param String                  title           The command's localized display name.
  * @param List                    binds           The command's chords then its controls, each in order.
@@ -637,7 +634,7 @@ private fun KeybindingBindRows(
 			onStartCapture = { onArm(null) },
 			removeEnabled = false,
 			onRemove = {},
-			// Dimmed: the "Unbound" chip takes the first chord itself.
+			// Dimmed: the "Unbound" chip takes the first chord or control itself.
 			trailing = { BindRowButton(icon = LocalUmamoIcons.plus, label = addLabel, enabled = false, onClick = {}) },
 		)
 	} else {
@@ -666,7 +663,7 @@ private fun KeybindingBindRows(
 			}
 		}
 
-		// An armed add stands as one more armed chip under the last chord until a press fills it; its remove button,
+		// An armed add stands as one more armed chip under the last bind until a capture fills it; its remove button,
 		// like Escape, cancels it.
 		if (adding) {
 			key(PENDING_BIND_KEY) {
@@ -762,7 +759,7 @@ private fun EncodingColumn(bind: CommandBind?, controlSettings: MidiControlSetti
 }
 
 /**
- * One of the buttons beside a chord chip (remove, add, Move Up), all one size so every chip in a card ends on the
+ * One of the buttons beside a bind chip (remove, add, Move Up), all one size so every chip in a card ends on the
  * same line.
  *
  * @param UmamoIcon icon    The button's glyph.
@@ -868,11 +865,11 @@ private fun BindChip(
 }
 
 /**
- * The face a chord chip and the search's recording cover share: a bordered label that turns to the accent while
+ * The face a bind chip and the search's recording cover share: a bordered label that turns to the accent while
  * armed.  It takes every press that lands on it, clickable or not, so nothing beneath an armed face is reached.
  *
  * @param String    label    The text the face shows.
- * @param Boolean   armed    Whether it is waiting for a key press.
+ * @param Boolean   armed    Whether it is waiting for a chord or a MIDI control.
  * @param Modifier  modifier Layout modifier for the face.
  * @param Function? onClick  What a click does, or null for a face that only swallows the press.
  */

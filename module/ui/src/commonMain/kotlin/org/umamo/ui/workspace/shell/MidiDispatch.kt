@@ -28,7 +28,7 @@ import kotlin.time.Duration.Companion.milliseconds
 internal val CONTROLLER_REST_DELAY = 300.milliseconds
 
 /**
- * Runs what each MIDI event drives, as a key press runs its chord's: Through the registry, and only while no modal
+ * Runs what each MIDI event drives, as a key press runs its chord's: through the registry, and only while no modal
  * holds input ([shellHoldsInput]).  The command finds its area from the pointer, as a key's does.
  *
  * @param Function modalState Reads everything the precedence consults, afresh for each event.

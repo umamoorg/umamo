@@ -117,8 +117,8 @@ fun rememberDocumentFileFor(document: Document?): DocumentFile? = remember(docum
  * @param UpdateTransport?              updateTransport        The host's HTTP GET for the update check;
  *   null for a host that makes no network request, which leaves Help > Check for Updates, the check at launch, and
  *   the setting's row out.
- * @param Function?                     midiAccess             Makes the platform's MIDI access the editor listens to controllers
- *   through, or null for a host with no MIDI, whose MIDI preferences then say so.
+ * @param Function?                     midiAccess             Makes the platform's MIDI access the editor listens to
+ *   controllers through, or null for a host with no MIDI, whose MIDI preferences then say so.
  */
 @Composable
 fun EditorApp(

@@ -148,7 +148,10 @@ internal class MidiInputService(
 		config.update { current -> current.copy(listing = listing) }
 	}
 
-	/** Stops listening for good: closes every port, which hands each back to the other applications, and stops the polling. */
+	/**
+	 * Stops listening for good: closes every port, which hands each back to the other applications, and stops the
+	 * polling.
+	 */
 	fun close() {
 		val toClose =
 			synchronized(lock) {

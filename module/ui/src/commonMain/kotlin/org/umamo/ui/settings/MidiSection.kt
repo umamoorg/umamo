@@ -58,7 +58,8 @@ import org.umamo.ui.theme.LocalUmamoTypography
 
 /**
  * The MIDI page: whether the editor listens to MIDI devices, which of them, and the last control one sent, then the
- * MIDI binds as a whole.  Each bind is made on the Keybindings page, beside the command's key shortcuts.
+ * encoder step and the MIDI binds as a whole.  Each bind is made on the Keybindings page, beside the command's key
+ * shortcuts.
  *
  * @param PreferencesFolds folds The window's fold state.
  */

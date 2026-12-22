@@ -7,7 +7,8 @@ import org.umamo.ui.kit.container.sectionVisibility
 /** What the keybindings page is searching for: typed text, or a chord or MIDI button the rigger pressed to look up. */
 internal sealed interface KeybindingSearch {
 	/**
-	 * A typed query, matched against each command's name and its shown shortcut; blank when not searching.
+	 * A typed query, matched against each command's name and what its chord and MIDI chips show; blank when not
+	 * searching.
 	 *
 	 * @property String query The text in the search field.
 	 */

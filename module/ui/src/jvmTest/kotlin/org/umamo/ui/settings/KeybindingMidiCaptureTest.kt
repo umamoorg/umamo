@@ -68,7 +68,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-/** The keybindings page binds a MIDI button the way it binds a key: arm a chip, then press the button. */
+/**
+ * The keybindings page binds a MIDI control the way it binds a key: arm a chip, then press the button or move the
+ * knob.
+ */
 @OptIn(ExperimentalTestApi::class)
 class KeybindingMidiCaptureTest {
 	private val defaultJson = """{"input":{"keybinding":{"preset":"default","overrides":{},"midi":{}}}}"""

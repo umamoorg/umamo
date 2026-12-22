@@ -7,8 +7,8 @@ enum class CommandInput {
 
 	/**
 	 * A knob or a slider drives it: it runs with each position or turn the control reports and once more when the
-	 * control comes to rest ([ControllerInput]).  Only a continuous MIDI control binds to it, and the keybindings page lists it
-	 * for that, though it needs its argument.
+	 * control comes to rest ([ControllerInput]).  Only a continuous MIDI control binds to it, and the keybindings page
+	 * lists it for that, though it needs its argument.
 	 */
 	Value,
 }

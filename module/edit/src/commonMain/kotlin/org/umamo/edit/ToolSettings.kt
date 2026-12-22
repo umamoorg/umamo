@@ -289,8 +289,8 @@ internal class ToolSettings(private val notify: (String, NoticePlacement) -> Uni
 	/**
 	 * Lays a saved session's tool state in, silently: the cursors, the pivot mode, the depth rotation's pivot depth and
 	 * surface, proportional editing with the configuration it would re-enable with, the parameters' controls, and their
-	 * controller slots.
-	 * Called once, as the session is built, so nothing here is a gesture and nothing here posts a notice.
+	 * controller slots.  Called once, as the session is built, so nothing here is a gesture and nothing here posts a
+	 * notice.
 	 *
 	 * @param SessionViewState viewState The saved state, already fitted to the model.
 	 */

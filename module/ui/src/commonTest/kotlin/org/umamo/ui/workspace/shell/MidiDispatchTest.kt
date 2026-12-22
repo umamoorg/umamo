@@ -25,7 +25,7 @@ import kotlin.test.assertEquals
 
 /**
  * A MIDI event runs what it is bound to through the registry, under the same modal precedence as a key: a button its
- * command at each press, a knob its slot with every position and once more when it rests.
+ * command at each press, a knob its slot with every position or turn and once more when it rests.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MidiDispatchTest {
