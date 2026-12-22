@@ -131,6 +131,20 @@ class ParameterCrudEditsTest {
 		assertTrue(session.model.value.drawables.all { it.blendShapes.isEmpty() }, "a fresh blend parameter keys nothing yet")
 	}
 
+	/** A controller slot waits out its parameter's deletion as a control pick does, so its id is passed over too. */
+	@Test
+	fun anIdThatHoldsAControllerSlotIsNeverMintedAgain() {
+		val session = EditorSession(model(listOf(parameter(angleX))))
+		val first = session.createParameter("First")
+		session.setControllerSlot(first, 2)
+		session.deleteParameter(first)
+
+		val second = session.createParameter("Second")
+
+		assertEquals(ParameterId("Param2"), second, "the id that holds the deleted parameter's slot is passed over")
+		assertNull(session.controllerSlots.value[second], "the new parameter follows no slot")
+	}
+
 	/**
 	 * A control pick belongs to the parameter it was made on: it waits out that parameter's deletion, so an undo finds
 	 * it, and an id that still holds one is never minted again, so no new parameter takes the pick up by any path

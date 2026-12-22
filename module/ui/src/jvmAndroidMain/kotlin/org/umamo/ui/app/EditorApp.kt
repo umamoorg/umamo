@@ -10,6 +10,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalUriHandler
+import dev.atsushieno.ktmidi.MidiAccess
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.JsonObject
 import org.jetbrains.compose.resources.stringResource
@@ -28,6 +29,8 @@ import org.umamo.ui.document.UmaDocument
 import org.umamo.ui.document.openDroppedFiles
 import org.umamo.ui.document.recentFiles
 import org.umamo.ui.help.openLinkQuietly
+import org.umamo.ui.input.midi.LocalMidiInput
+import org.umamo.ui.input.midi.rememberMidiInput
 import org.umamo.ui.kit.FileDropTarget
 import org.umamo.ui.menu.APP_MENU_BAR
 import org.umamo.ui.model.SessionAtlasPages
@@ -114,6 +117,8 @@ fun rememberDocumentFileFor(document: Document?): DocumentFile? = remember(docum
  * @param UpdateTransport?              updateTransport        The host's HTTP GET for the update check;
  *   null for a host that makes no network request, which leaves Help > Check for Updates, the check at launch, and
  *   the setting's row out.
+ * @param Function?                     midiAccess             Makes the platform's MIDI access the editor listens to
+ *   controllers through, or null for a host with no MIDI, whose MIDI preferences then say so.
  */
 @Composable
 fun EditorApp(
@@ -128,6 +133,7 @@ fun EditorApp(
 	hostHeap: HostHeap? = null,
 	openLogFolder: (() -> String?)? = null,
 	updateTransport: UpdateTransport? = null,
+	midiAccess: (() -> MidiAccess)? = null,
 ) {
 	val settings = LocalSettings.current
 	val scope = rememberCoroutineScope()
@@ -136,6 +142,8 @@ fun EditorApp(
 	// The sidebar's tabs and panels, held per window like the commands so a document swap keeps every
 	// registration (and a contributor's) in place.
 	val sidebarRegistry = rememberSidebarRegistry()
+	// Held per window like the registries: the ports stay open across a document swap.
+	val midiInput = rememberMidiInput(midiAccess)
 	// The MOC3 export dialog's session memory: sticky for the application's life, never persisted.
 	// Held here rather than in the shell because it must survive document swaps (nothing in this
 	// remember block is keyed on the document), which is also why it outlives the export controller.
@@ -338,6 +346,7 @@ fun EditorApp(
 			LocalAppAlerts provides appAlerts,
 			LocalUpdateChecks provides (updateTransport != null),
 			LocalProgressTracker provides progress,
+			LocalMidiInput provides midiInput,
 		) {
 			DocumentViewport(
 				document = document,

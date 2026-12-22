@@ -239,10 +239,10 @@ interface LiveParamsHandle {
 	fun preview(id: ParameterId, value: Float)
 
 	/**
-	 * Records the current pose as one undo step, ending a scrub gesture.  The values previewed since the
-	 * gesture began are captured as a single step labelled by which parameters [changedIds] moved.
+	 * Records the current values of [changedIds] as one undo step, ending a scrub gesture.  The step is labelled by
+	 * them and holds nothing else: what another gesture is previewing stays a preview until that one commits.
 	 *
-	 * @param Set<ParameterId> changedIds The parameters this gesture moved (for the history-panel label).
+	 * @param Set<ParameterId> changedIds The parameters this gesture moved.
 	 */
 	fun commit(changedIds: Set<ParameterId>)
 }

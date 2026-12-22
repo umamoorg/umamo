@@ -186,7 +186,7 @@ internal fun KeyformSheetSection(
 				// the key the pose ALREADY sits on moves nothing - the pose commit would short-circuit and the
 				// selection would never reach history at all.
 				liveParams.preview(parameter.id, mark.position)
-				session.selectKeysAtPose(clicked, liveParams.values)
+				session.selectKeysAtPose(clicked, session.pose.value + (parameter.id to mark.position))
 			} else {
 				onSelectedKeysChange(clicked)
 			}

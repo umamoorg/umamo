@@ -28,6 +28,8 @@ import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.action.CommandSection
 import org.umamo.ui.action.LocalCommands
 import org.umamo.ui.action.ObserveForCommands
+import org.umamo.ui.action.rowLabelText
+import org.umamo.ui.action.titleText
 import org.umamo.ui.kit.BelowAnchorPositionProvider
 import org.umamo.ui.kit.StackAxis
 import org.umamo.ui.kit.Tooltip
@@ -186,7 +188,7 @@ internal fun SnapDropdown(kind: SnapMenuKind) {
  */
 @Composable
 private fun snapMenuItem(snap: Command, onSelect: () -> Unit): MenuItem.Action =
-	MenuItem.Action(label = snap.rowLabel?.let { label -> stringResource(label) } ?: snap.id, onSelect = onSelect, icon = snap.icon)
+	MenuItem.Action(label = snap.rowLabelText() ?: snap.id, onSelect = onSelect, icon = snap.icon)
 
 /**
  * The Proportional Size row of the proportional panel: the radius a surface's proportional editing reaches,
@@ -271,7 +273,7 @@ internal fun ProportionalEditControls(
 				ChipToggle(
 					active = enabled,
 					onToggle = { commands.invoke(command.id) },
-					contentDescription = command.title?.let { title -> stringResource(title) } ?: command.id,
+					contentDescription = command.titleText() ?: command.id,
 				)
 			},
 		valueIcon = curves.firstOrNull { curve -> curve.selected }?.icon,
@@ -353,7 +355,7 @@ private fun familyButtons(
 ): List<ButtonGroupItem> =
 	commands.inGroup(family).mapNotNull { member ->
 		member.icon?.let { icon ->
-			val label = member.rowLabel?.let { resource -> stringResource(resource) } ?: member.id
+			val label = member.rowLabelText() ?: member.id
 
 			ButtonGroupItem(
 				icon = icon,

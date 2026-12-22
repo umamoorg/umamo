@@ -42,6 +42,7 @@ import org.umamo.ui.resources.settings_category_colors
 import org.umamo.ui.resources.settings_category_import
 import org.umamo.ui.resources.settings_category_interface
 import org.umamo.ui.resources.settings_category_keybindings
+import org.umamo.ui.resources.settings_category_midi
 import org.umamo.ui.resources.settings_category_pen
 import org.umamo.ui.resources.settings_category_viewport
 import org.umamo.ui.resources.settings_close
@@ -76,6 +77,7 @@ internal enum class SettingsCategory(val label: StringResource) {
 	Viewport(Res.string.settings_category_viewport),
 	Import(Res.string.settings_category_import),
 	Keybindings(Res.string.settings_category_keybindings),
+	Midi(Res.string.settings_category_midi),
 	Pen(Res.string.settings_category_pen),
 }
 
@@ -141,6 +143,7 @@ fun SettingsWindow(onDismiss: () -> Unit) {
 							SettingsCategory.Viewport -> SettingsCardPage { ViewportSection(folds) }
 							SettingsCategory.Import -> SettingsCardPage { ImportSection(folds) }
 							SettingsCategory.Keybindings -> KeybindingsSection(folds)
+							SettingsCategory.Midi -> SettingsCardPage { MidiSection(folds) }
 							SettingsCategory.Pen -> Box(modifier = Modifier.padding(PLAIN_PAGE_PADDING)) { PenSection() }
 						}
 					}

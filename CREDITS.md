@@ -150,3 +150,4 @@ The decoder is distributed as part of Umamo under GPLv3.
 
 ## Bundled Libraries
 FileKit - https://github.com/vinceglb/FileKit/blob/main/LICENSE
+ktmidi - https://github.com/atsushieno/ktmidi/blob/main/LICENSE

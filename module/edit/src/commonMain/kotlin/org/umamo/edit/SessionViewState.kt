@@ -37,6 +37,8 @@ import org.umamo.runtime.model.visibleDeformerIds
  *   while proportional editing is off, since a toggle brings them back - or null for the defaults.
  * @property Map<ParameterId, ParameterControl> parameterControls    The control each parameter, or each pair by its
  *   horizontal member, was set to show in the Parameters panel; one that is absent follows the preference.
+ * @property Map<ParameterId, Int>              controllerSlots      The controller slot each parameter follows, 1 to
+ *   [CONTROLLER_SLOT_COUNT]; one that is absent follows none.
  */
 data class SessionViewState(
 	val selection: Selection = Selection(),
@@ -51,13 +53,14 @@ data class SessionViewState(
 	val proportionalEnabled: Boolean = false,
 	val proportionalSettings: ProportionalEditState? = null,
 	val parameterControls: Map<ParameterId, ParameterControl> = emptyMap(),
+	val controllerSlots: Map<ParameterId, Int> = emptyMap(),
 )
 
 /**
- * This state with every reference [model] cannot satisfy taken out: a selected target, or a parameter's control,
- * the model lacks is dropped, and an active that did not survive falls to one that did.  A saved file can name an
- * object deleted by another writer or by a hand edit, and a selection holding a ghost would hand every command a
- * target that is not there.
+ * This state with every reference [model] cannot satisfy taken out: a selected target, or a parameter's control or
+ * controller slot, the model lacks is dropped, as is a slot outside 1 to [CONTROLLER_SLOT_COUNT], and an active that
+ * did not survive falls to one that did.  A saved file can name an object deleted by another writer or by a hand edit,
+ * and a selection holding a ghost would hand every command a target that is not there.
  *
  * @param PuppetModel model The model the session opens on.
  * @return SessionViewState The state that fits the model.
@@ -85,6 +88,7 @@ internal fun SessionViewState.fittedTo(model: PuppetModel): SessionViewState {
 				parameterSelection.active?.takeIf { active -> active in targetedParameters } ?: targetedParameters.lastOrNull(),
 			),
 		parameterControls = parameterControls.filterKeys { parameterId -> parameterId in parameterIds },
+		controllerSlots = controllerSlots.filter { (parameterId, slot) -> parameterId in parameterIds && slot in 1..CONTROLLER_SLOT_COUNT },
 	)
 }
 
