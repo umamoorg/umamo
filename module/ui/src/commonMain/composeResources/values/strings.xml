@@ -47,6 +47,8 @@
 	Weight: How far a vertex of a drawable follows a bone, from 0 to 1.  A drawable's weights together
 	are its bone weights.
 
+	Vertex Group: The vertices of a drawable that are weighted to one bone or warp deformer.
+
 	Key: A single entry on a keyform parameter.  Not a keyboard key, and not the layer key a reload
 	matches by, which is a layer's identifier.
 
@@ -225,6 +227,7 @@
 	<string name="menu_select">Select</string>
 	<string name="menu_parent">Parent</string>
 	<string name="menu_bone_names">Bone Names</string>
+	<string name="menu_weights">Weights</string>
 	<string name="menu_select_all_of_type">Select All of Type</string>
 	<string name="menu_invert_selection_of_type">Invert Selection of Type</string>
 	<string name="menu_select_kind_parts">Parts</string>
@@ -612,6 +615,13 @@
 	<string name="history_bone_extrude">Extrude Bone</string>
 	<string name="history_bone_flip_names">Flip Bone Names</string>
 	<string name="history_bone_auto_name_sides">Auto-Name Bones Left/Right</string>
+	<string name="history_weight_add_group">Add Vertex Group</string>
+	<string name="history_weight_remove_group">Remove Vertex Group</string>
+	<string name="history_weight_assign">Assign Weights</string>
+	<string name="history_weight_remove_from_group">Remove from Vertex Group</string>
+	<string name="history_weight_remove_from_all_groups">Remove from All Vertex Groups</string>
+	<string name="history_weight_normalize_all">Normalize All Weights</string>
+	<string name="history_weight_limit_total">Limit Total Weights</string>
 	<string name="history_lattice_subdivide">Subdivide Lattice</string>
 	<string name="history_deformer_add_warp">Add Warp Deformer</string>
 	<string name="history_deformer_add_bone">Add Bone</string>
@@ -786,6 +796,7 @@
 	<string name="notice_bone_angle_parameter_skipped">Could not create an angle parameter for %1$d of the selected bones.</string>
 	<string name="notice_bone_no_side_to_flip">No selected bone has a left or right in its name to flip.</string>
 	<string name="notice_bone_sides_already_named">No bone was renamed: Each is already named for its side or rests on the center line.</string>
+	<string name="notice_weights_group_not_drawn">No vertex joined %1$s: It is not drawn at the default pose.</string>
 	<string name="notice_transform_deformed">Can't transform while parameters are away from their defaults.  Reset all parameters first.</string>
 	<string name="notice_transform_under_unkeyed_pose">Can't transform under a deformer that holds an unkeyed pose.  Insert a key or clear the pose edits first.</string>
 	<string name="notice_unknown">Action unavailable.</string>
@@ -858,6 +869,27 @@
 	<string name="cmd_bone_flip_names_row">Flip Left/Right</string>
 	<string name="cmd_bone_auto_name_sides">Auto-Name Bones Left/Right</string>
 	<string name="cmd_bone_auto_name_sides_row">Auto-Name Left/Right</string>
+	<string name="cmd_vertex_group_pie">Vertex Groups</string>
+	<string name="cmd_vertex_group_assign">Assign to Vertex Group</string>
+	<string name="cmd_vertex_group_assign_row">Assign</string>
+	<string name="cmd_vertex_group_remove_from">Remove from Vertex Group</string>
+	<string name="cmd_vertex_group_remove_from_row">Remove</string>
+	<string name="cmd_vertex_group_select">Select Vertex Group</string>
+	<string name="cmd_vertex_group_select_row">Select</string>
+	<string name="cmd_vertex_group_deselect">Deselect Vertex Group</string>
+	<string name="cmd_vertex_group_deselect_row">Deselect</string>
+	<string name="cmd_vertex_group_remove_from_all">Remove from All Vertex Groups</string>
+	<string name="cmd_vertex_group_remove_from_all_row">Remove from All</string>
+	<string name="cmd_weights_normalize_all">Normalize All Weights</string>
+	<string name="cmd_weights_normalize_all_row">Normalize All</string>
+	<string name="cmd_weights_limit_total">Limit Total Weights</string>
+	<string name="cmd_weights_limit_total_row">Limit Total</string>
+	<string name="cmd_vertex_group_lock_all">Lock All Vertex Groups</string>
+	<string name="cmd_vertex_group_lock_all_row">Lock All</string>
+	<string name="cmd_vertex_group_unlock_all">Unlock All Vertex Groups</string>
+	<string name="cmd_vertex_group_unlock_all_row">Unlock All</string>
+	<string name="cmd_vertex_group_invert_locks">Invert Vertex Group Locks</string>
+	<string name="cmd_vertex_group_invert_locks_row">Invert Locks</string>
 	<string name="cmd_mesh_merge_at_center">Merge at Center</string>
 	<string name="cmd_mesh_merge_at_first">Merge at First</string>
 	<string name="cmd_mesh_merge_at_last">Merge at Last</string>
@@ -1063,6 +1095,7 @@
 	<string name="pie_title_uv_snap">UV Snap</string>
 	<string name="pie_title_merge">Merge</string>
 	<string name="pie_title_add">Add</string>
+	<string name="pie_title_vertex_groups">Vertex Groups</string>
 	<string name="pie_title_insert_key">Insert Key</string>
 	<string name="pie_insert_key_lattice">Lattice</string>
 	<string name="pie_insert_key_bone">Bone</string>
@@ -1259,6 +1292,9 @@
 	<string name="transform_depth_surface_sphere">Sphere</string>
 	<!-- The Merge row of the operation settings strip and its choices. -->
 	<string name="merge_options_target">Merge At</string>
+	<string name="weights_options_weight">Weight</string>
+	<string name="weights_options_limit">Limit</string>
+	<string name="weights_options_lock_active">Lock Active</string>
 	<string name="to_shape_options_shape">Shape</string>
 	<string name="to_shape_options_degrees">Degrees</string>
 	<string name="lattice_options_rows">Rows</string>
@@ -1404,6 +1440,9 @@
 	<string name="transform_options_pivot_depth_description">How far forwards or backwards along the Y axis the pivot is moved.</string>
 	<string name="transform_options_depth_surface_description">The shape of the 3D surface applied to the lattice.</string>
 	<string name="merge_options_target_description">The position where the merged vertices will end up at.</string>
+	<string name="weights_options_weight_description">The weight the selected vertices are given in the active vertex group, from 0 to 1.</string>
+	<string name="weights_options_limit_description">The most deformers one vertex stays weighted to, its parent included.  A CMO3 or MOC3 holds two.</string>
+	<string name="weights_options_lock_active_description">Keeps the active vertex group's weights and scales the others to fill what they leave.</string>
 	<string name="to_shape_options_shape_description">The surface the selected points wrap onto, seen from the front.</string>
 	<string name="to_shape_options_axis_description">The axis the cylinder runs along.  The sphere does not use it.</string>
 	<string name="to_shape_options_degrees_description">How far round the shape the selection wraps: 180 covers the front half, 360 goes all the way round, and 0 leaves it flat.</string>

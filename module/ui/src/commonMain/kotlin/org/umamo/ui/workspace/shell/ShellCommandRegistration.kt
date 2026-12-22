@@ -56,6 +56,7 @@ import org.umamo.ui.workspace.commands.structureCommands
 import org.umamo.ui.workspace.commands.topologyCommands
 import org.umamo.ui.workspace.commands.transformCommands
 import org.umamo.ui.workspace.commands.uvCommands
+import org.umamo.ui.workspace.commands.vertexGroupCommands
 import org.umamo.ui.workspace.commands.viewCommands
 import org.umamo.ui.workspace.commands.viewportChromeCommands
 import org.umamo.ui.workspace.commands.workspaceCommands
@@ -245,6 +246,7 @@ internal fun RegisterShellCommands(
 					addAll(addCommands(editorSession, routing, availability))
 					addAll(boneCommands(editorSession))
 					addAll(structureCommands(editorSession, routing))
+					addAll(vertexGroupCommands(editorSession, routing))
 					addAll(proportionalCommands(editorSession, availability))
 					addAll(displayCommands(editorSession, availability))
 					addAll(atlasCommands(availability, routing, repackAtlas))

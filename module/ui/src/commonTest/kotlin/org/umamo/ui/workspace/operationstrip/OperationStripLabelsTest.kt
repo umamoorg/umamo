@@ -17,6 +17,9 @@ import org.umamo.edit.transform.TransformRowSpace
 import org.umamo.edit.transform.slideParameters
 import org.umamo.edit.transform.toShapeParameters
 import org.umamo.edit.transform.transformParameters
+import org.umamo.edit.weight.assignParameters
+import org.umamo.edit.weight.limitTotalParameters
+import org.umamo.edit.weight.normalizeAllParameters
 import org.umamo.format.atlas.AtlasPackOptions
 import org.umamo.interop.art.SourceArtImportOptions
 import org.umamo.interop.art.mesh.ArtMeshPreset
@@ -46,7 +49,8 @@ class OperationStripLabelsTest {
 	 * Every row every adjustable operation registers: the repack, the three placement gestures, adding and
 	 * matching artwork, each modal transform in both of its spaces with the proportional rows on, the
 	 * vertex slide, To Shape, the merge, the lattice resize and subdivision, a re-parent's Keep in Place, Create
-	 * Warp Deformer, Generate Mesh from Art, and Generate Quad Mesh.
+	 * Warp Deformer, Generate Mesh from Art, Generate Quad Mesh, and the weight tools: Assign, Limit Total, and Normalize
+	 * All.
 	 */
 	private val everyRow: List<OperatorParameter> =
 		buildList {
@@ -71,6 +75,9 @@ class OperationStripLabelsTest {
 			addAll(warpCreationParameters(5, 5, 10f, quad = true))
 			addAll(meshGenerationParameters(MeshGenerationOptions.of(ArtMeshPreset.Standard), minimumAlphaThreshold = 1))
 			addAll(QuadMeshOptions().rows(minimumAlphaThreshold = 1))
+			addAll(assignParameters(1f))
+			addAll(limitTotalParameters(2))
+			addAll(normalizeAllParameters(lockActive = true))
 		}
 
 	/** The distinct label keys of [everyRow], the unit a description is looked up by. */

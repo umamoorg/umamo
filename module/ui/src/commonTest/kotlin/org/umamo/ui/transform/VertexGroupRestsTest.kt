@@ -1,0 +1,232 @@
+package org.umamo.ui.transform
+
+import org.umamo.edit.EditorMode
+import org.umamo.edit.EditorSession
+import org.umamo.edit.MeshElement
+import org.umamo.edit.MeshSelection
+import org.umamo.edit.NoticePlacement
+import org.umamo.edit.VertexGroupRef
+import org.umamo.edit.weight.addVertexGroup
+import org.umamo.edit.weight.weightEditDrawableId
+import org.umamo.render.eval.parentSpaceAt
+import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerId
+import org.umamo.runtime.model.ElementOwner
+import org.umamo.runtime.model.OrgChild
+import org.umamo.runtime.model.ParameterId
+import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.WeightEditRules
+import org.umamo.runtime.model.skinProblems
+import org.umamo.runtime.model.weightsAt
+import org.umamo.runtime.model.withGroup
+import org.umamo.runtime.model.withGroupWeights
+import kotlin.math.abs
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+
+/**
+ * Where a vertex rests when it joins a vertex group, on the skin rig: the strip's last vertex is the lower bone's
+ * whole and no member of the upper bone's group, so assigning it there makes it join.  It has to stand still at the
+ * default pose and, once the rig turns, land on the weighted sum of where each of its bones puts it.
+ */
+class VertexGroupRestsTest {
+	private val tolerance = 2e-3f
+	private val lastVertex = 3
+
+	/**
+	 * A session in Edit mode over the rig's strip with the given vertices selected.
+	 *
+	 * @param PuppetModel model    The rig.
+	 * @param Int         vertices The strip's vertices to select.
+	 * @return EditorSession The session.
+	 */
+	private fun editing(model: PuppetModel, vararg vertices: Int): EditorSession {
+		val session = EditorSession(model.copy(rootChildren = model.drawables.map { drawable -> OrgChild.Drawable(drawable.id) }))
+		val owner = ElementOwner.Drawable(SkinTestRig.strip)
+		session.setMode(EditorMode.Edit)
+		session.setMeshSelection(MeshSelection(owners = listOf(owner), activeOwner = owner, elementsByOwner = mapOf(owner to vertices.mapTo(LinkedHashSet<MeshElement>()) { vertexIndex -> MeshElement.Vertex(vertexIndex) })))
+		assertEquals(SkinTestRig.strip, session.weightEditDrawableId(), "the session edits the strip")
+
+		return session
+	}
+
+	/**
+	 * Asserts two interleaved position arrays agree at one vertex.
+	 *
+	 * @param FloatArray expected    The expected positions.
+	 * @param FloatArray actual      The positions to check.
+	 * @param Int        vertexIndex The vertex.
+	 * @param String     label       What is being compared.
+	 */
+	private fun assertSamePlace(expected: FloatArray, actual: FloatArray, vertexIndex: Int, label: String) {
+		for (component in 0..1) {
+			val index = vertexIndex * 2 + component
+
+			assertTrue(abs(expected[index] - actual[index]) <= tolerance, "$label, vertex $vertexIndex component $component: expected ${expected[index]} and was ${actual[index]}")
+		}
+	}
+
+	/** Every vertex's rest under a deformer is the place the default pose draws it, read back through that deformer. */
+	@Test
+	fun aRestUnderADeformerIsWhereTheDefaultPoseDrawsTheVertex() {
+		val model = SkinTestRig.model()
+		val drawn = SkinTestRig.worldOf(model, SkinTestRig.strip, emptyMap())
+
+		for (deformerId in listOf(SkinTestRig.upper, SkinTestRig.lower, SkinTestRig.cage)) {
+			val rests = assertNotNull(vertexGroupRestsOf(model, SkinTestRig.strip, deformerId), "$deformerId is drawn at the default pose")
+			val throughTheDeformer = assertNotNull(parentSpaceAt(model, deformerId)).localToWorld(rests)
+
+			for (vertexIndex in 0..3) {
+				assertSamePlace(drawn, throughTheDeformer, vertexIndex, "through $deformerId")
+			}
+		}
+
+		assertNull(vertexGroupRestsOf(model, SkinTestRig.strip, DeformerId("absent")))
+	}
+
+	/** The joined vertex stands still at the default pose and follows both of its bones by their weights at every other. */
+	@Test
+	fun aVertexThatJoinsStandsStillAtRestAndFollowsItsBonesWhenTheyTurn() {
+		val model = SkinTestRig.model()
+		val session = editing(model, lastVertex)
+		session.setActiveVertexGroup(SkinTestRig.strip, VertexGroupRef.OfDeformer(SkinTestRig.upper))
+		session.setVertexGroupWeight(0.25f)
+		val joinRest = assertNotNull(vertexGroupRestsOf(model, SkinTestRig.strip, SkinTestRig.upper)).copyOfRange(lastVertex * 2, lastVertex * 2 + 2)
+
+		session.assignSelectedToVertexGroup("area")
+
+		val edited = session.model.value
+		val strip = edited.drawables.single { drawable -> drawable.id == SkinTestRig.strip }
+		val weights = assertNotNull(strip.skin).weightsAt(lastVertex).associate { entry -> entry.deformerId to entry.weight }
+
+		assertEquals(mapOf(SkinTestRig.upper to 0.25f, SkinTestRig.lower to 0.75f), weights, "Auto Normalize has the lower bone fill what the upper one leaves")
+		assertEquals(emptyList(), strip.skinProblems())
+		assertEquals("area", session.adjustableOperation.value?.areaId, "the Assign is on the strip where it was asked to show")
+
+		for (pose in SkinTestRig.poses) {
+			val before = SkinTestRig.worldOf(model, SkinTestRig.strip, pose)
+			val after = SkinTestRig.worldOf(edited, SkinTestRig.strip, pose)
+
+			for (vertexIndex in 0 until lastVertex) {
+				assertSamePlace(before, after, vertexIndex, "a vertex that was not assigned, at $pose")
+			}
+
+			// The lower bone's share of the vertex is the lower share drawable's last vertex, as it ever was.
+			val underLower = SkinTestRig.worldOf(model, SkinTestRig.lowerShare, pose).copyOfRange(4, 6)
+			val underUpper = assertNotNull(parentSpaceAt(edited, SkinTestRig.upper, pose)).localToWorld(joinRest)
+			val expected = after.copyOf()
+			expected[lastVertex * 2] = 0.25f * underUpper[0] + 0.75f * underLower[0]
+			expected[lastVertex * 2 + 1] = 0.25f * underUpper[1] + 0.75f * underLower[1]
+
+			assertSamePlace(expected, after, lastVertex, "the joined vertex at $pose")
+		}
+
+		assertSamePlace(SkinTestRig.worldOf(model, SkinTestRig.strip, emptyMap()), SkinTestRig.worldOf(edited, SkinTestRig.strip, emptyMap()), lastVertex, "the joined vertex at the default pose")
+		assertTrue(SkinTestRig.poses.any { pose -> movedApart(model, edited, pose) }, "and some pose shows the upper bone's pull, or the test proves nothing")
+	}
+
+	/**
+	 * Whether the strip's last vertex is drawn somewhere else at [pose] after the edit than before it.
+	 *
+	 * @param PuppetModel             before The rig before the edit.
+	 * @param PuppetModel             after  The rig after it.
+	 * @param Map<ParameterId, Float> pose   The pose.
+	 * @return Boolean True when the vertex moved by more than the tolerance.
+	 */
+	private fun movedApart(before: PuppetModel, after: PuppetModel, pose: Map<ParameterId, Float>): Boolean {
+		val was = SkinTestRig.worldOf(before, SkinTestRig.strip, pose)
+		val now = SkinTestRig.worldOf(after, SkinTestRig.strip, pose)
+
+		return abs(was[lastVertex * 2] - now[lastVertex * 2]) > tolerance * 10 || abs(was[lastVertex * 2 + 1] - now[lastVertex * 2 + 1]) > tolerance * 10
+	}
+
+	/** A deformer the default pose does not draw has no space to read a rest back through, so no vertex joins its group. */
+	@Test
+	fun noVertexJoinsAGroupWhoseDeformerIsNotDrawn() {
+		val unshaped = DeformerId("unshaped")
+		val rig = SkinTestRig.model()
+		val model = rig.copy(deformers = rig.deformers + Deformer.Warp(id = unshaped, name = "Unshaped Warp", parent = null, partId = null, rows = 1, columns = 1, isQuadTransform = true, geometryGrid = null))
+
+		assertNull(vertexGroupRestsOf(model, SkinTestRig.strip, unshaped))
+
+		val session = editing(model, lastVertex)
+		assertTrue(session.addVertexGroup(SkinTestRig.strip, unshaped))
+		val withGroup = session.model.value
+
+		session.assignSelectedToVertexGroup(null)
+
+		assertSame(withGroup, session.model.value, "nothing was assigned")
+		assertEquals("notice.weights.groupNotDrawn", session.notice.value?.messageKey)
+		assertEquals(listOf("Unshaped Warp"), session.notice.value?.arguments, "the notice names the deformer")
+		assertEquals(NoticePlacement.NearCursor, session.notice.value?.placement)
+	}
+
+	/** A weight set on vertices that are all in the group already needs no rest, and says nothing. */
+	@Test
+	fun assigningToMembersAloneNeedsNoRest() {
+		val session = editing(SkinTestRig.model(), 1, 2)
+		session.setActiveVertexGroup(SkinTestRig.strip, VertexGroupRef.OfDeformer(SkinTestRig.lower))
+		session.setVertexGroupWeight(1f)
+
+		session.assignSelectedToVertexGroup(null)
+
+		val skin = assertNotNull(session.model.value.drawables.single { drawable -> drawable.id == SkinTestRig.strip }.skin)
+
+		for (vertexIndex in 1..2) {
+			assertEquals(mapOf(SkinTestRig.upper to 0f, SkinTestRig.lower to 1f), skin.weightsAt(vertexIndex).associate { entry -> entry.deformerId to entry.weight })
+		}
+
+		assertNull(session.notice.value)
+	}
+
+	/** A member of a group whose deformer is not drawn still takes a weight, and the notice is for a vertex that cannot join. */
+	@Test
+	fun aMemberOfAGroupThatIsNotDrawnStillTakesAWeight() {
+		val unshaped = DeformerId("unshaped")
+		val rig = SkinTestRig.model()
+		val strip = rig.drawables.single { drawable -> drawable.id == SkinTestRig.strip }
+		val vertexCount = assertNotNull(strip.mesh).vertexCount
+		val skin = assertNotNull(strip.skin).withGroup(unshaped).withGroupWeights(unshaped, intArrayOf(lastVertex), vertexCount, WeightEditRules(autoNormalize = false), FloatArray(vertexCount * 2)) { _, _ -> 0.25f }
+		val model =
+			rig.copy(
+				deformers = rig.deformers + Deformer.Warp(id = unshaped, name = "Unshaped Warp", parent = null, partId = null, rows = 1, columns = 1, isQuadTransform = true, geometryGrid = null),
+				drawables = rig.drawables.map { drawable -> if (drawable.id == SkinTestRig.strip) drawable.copy(skin = skin) else drawable },
+			)
+		val memberAlone = editing(model, lastVertex)
+		memberAlone.setActiveVertexGroup(SkinTestRig.strip, VertexGroupRef.OfDeformer(unshaped))
+		memberAlone.setVertexGroupWeight(0.5f)
+
+		memberAlone.assignSelectedToVertexGroup(null)
+
+		assertEquals(0.5f, weightIn(memberAlone, unshaped, lastVertex))
+		assertNull(memberAlone.notice.value, "every selected vertex was in the group already")
+
+		val withAnOutsider = editing(model, 0, lastVertex)
+		withAnOutsider.setActiveVertexGroup(SkinTestRig.strip, VertexGroupRef.OfDeformer(unshaped))
+		withAnOutsider.setVertexGroupWeight(0.75f)
+
+		withAnOutsider.assignSelectedToVertexGroup(null)
+
+		assertEquals(0.75f, weightIn(withAnOutsider, unshaped, lastVertex), "the member still takes the weight")
+		assertNull(weightIn(withAnOutsider, unshaped, 0), "the outsider has no rest to join at")
+		assertEquals("notice.weights.groupNotDrawn", withAnOutsider.notice.value?.messageKey)
+	}
+
+	/**
+	 * The weight one of the strip's vertices has in a deformer's group.
+	 *
+	 * @param EditorSession session     The session.
+	 * @param DeformerId    deformerId  The group's deformer.
+	 * @param Int           vertexIndex The vertex.
+	 * @return Float? The weight, or null where the vertex is not in the group.
+	 */
+	private fun weightIn(session: EditorSession, deformerId: DeformerId, vertexIndex: Int): Float? {
+		val skin = assertNotNull(session.model.value.drawables.single { drawable -> drawable.id == SkinTestRig.strip }.skin)
+
+		return skin.weightsAt(vertexIndex).firstOrNull { entry -> entry.deformerId == deformerId }?.weight
+	}
+}

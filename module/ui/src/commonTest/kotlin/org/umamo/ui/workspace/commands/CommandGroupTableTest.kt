@@ -92,6 +92,7 @@ class CommandGroupTableTest {
 				CommandFamily.Snap to listOf(CommandSection.SnapCursor, CommandSection.SnapSelection),
 				CommandFamily.UvSnap to listOf(CommandSection.UvSnapSelection, CommandSection.UvSnapCursor),
 				CommandFamily.Relation to listOf(CommandSection.RelationSelect, CommandSection.RelationBind, CommandSection.RelationRemove, CommandSection.RelationCopy),
+				CommandFamily.Weights to listOf(CommandSection.WeightTools, CommandSection.WeightLocks),
 			)
 		assertEquals(CommandSection.entries.map { section -> section.parent }.toSet(), sectioned.keys, "every sectioned family is pinned here")
 
@@ -349,6 +350,7 @@ class CommandGroupTableTest {
 
 		assertEquals(KeymapCategory.Select, categoryById["select.clear"], "registered by the mode table")
 		assertEquals(KeymapCategory.Transform, categoryById["transform.pivot.cursor"], "registered by the snap table")
+		assertEquals(KeymapCategory.Mesh, categoryById["vertexGroup.assign"], "registered by the vertex group table")
 		assertEquals(KeymapCategory.Artwork, categoryById["file.importArtwork"], "registered by the file table")
 		assertEquals(KeymapCategory.Edit, categoryById["edit.preferences"], "registered by the chrome table")
 		assertEquals(KeymapCategory.Edit, categoryById["palette.toggle"], "registered by the chrome table")

@@ -8,6 +8,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import org.umamo.edit.Cursor2d
 import org.umamo.edit.DEFAULT_PROPORTIONAL_EDIT_STATE
+import org.umamo.edit.DEFAULT_VERTEX_GROUP_WEIGHT
 import org.umamo.edit.DepthSurface
 import org.umamo.edit.EditorMode
 import org.umamo.edit.MeshSelectMode
@@ -21,7 +22,10 @@ import org.umamo.edit.SelectionTarget
 import org.umamo.edit.SessionViewState
 import org.umamo.edit.TransformPivotMode
 import org.umamo.edit.UvCursor
+import org.umamo.edit.VertexGroupRef
+import org.umamo.edit.VertexGroupState
 import org.umamo.runtime.model.DeformerId
+import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PartId
@@ -36,6 +40,9 @@ import org.umamo.runtime.model.PuppetModel
 
 /** The root member holding the session block (UMA §7.2). */
 const val EDITOR_STATE_SESSION: String = "session"
+
+/** The name an active vertex group has in the session block when it is the parent's share (UMA §7.4). */
+private const val PARENT_SHARE_WIRE_NAME: String = "parent"
 
 /** The proportional configuration a session starts with, which a save leaves out while proportional editing is off. */
 private val DEFAULT_PROPORTIONAL_SETTINGS: ProportionalEditState = DEFAULT_PROPORTIONAL_EDIT_STATE
@@ -121,7 +128,55 @@ fun sessionStateJson(viewState: SessionViewState, pose: Pose, model: PuppetModel
 				}
 			}
 		put("parameterControls", if (controlled.isEmpty()) JsonNull else JsonArray(controlled))
+		// UMA §7.4: `weights` - the weight tools' settings, left out at the defaults.  `groups` lists each drawable with
+		// an active group or a lock that names a group it has, in the model's drawable order.
+		val groups = model.drawables.mapNotNull { drawable -> vertexGroupsJsonOrNull(drawable, viewState.vertexGroups[drawable.id]) }
+		put(
+			"weights",
+			if (viewState.vertexGroupWeight == DEFAULT_VERTEX_GROUP_WEIGHT && viewState.autoNormalize && groups.isEmpty()) {
+				JsonNull
+			} else {
+				buildJsonObject {
+					put("weight", if (viewState.vertexGroupWeight == DEFAULT_VERTEX_GROUP_WEIGHT) JsonNull else JsonPrimitive(viewState.vertexGroupWeight))
+					put("autoNormalize", if (viewState.autoNormalize) JsonNull else JsonPrimitive(false))
+					put("groups", if (groups.isEmpty()) JsonNull else JsonArray(groups))
+				}
+			},
+		)
 	}
+
+/**
+ * One drawable's entry in the session block's `weights.groups` (UMA §7.4), or null when nothing remembered for it
+ * names a group it has: an active group it lacks and a lock of one it lacks are left out.
+ *
+ * @param Drawable          drawable The drawable.
+ * @param VertexGroupState? state    What the weight tools remember for it, or null for nothing.
+ * @return JsonObject? The entry, or null.
+ */
+private fun vertexGroupsJsonOrNull(drawable: Drawable, state: VertexGroupState?): JsonObject? {
+	if (state == null) {
+		return null
+	}
+
+	val groupDeformers = drawable.skin?.influences.orEmpty().map { influence -> influence.deformerId }
+	val active =
+		when (val group = state.active) {
+			null -> null
+			VertexGroupRef.ParentShare -> PARENT_SHARE_WIRE_NAME
+			is VertexGroupRef.OfDeformer -> group.deformerId.takeIf { deformerId -> deformerId in groupDeformers }?.let { deformerId -> objectReferenceOf(SelectionTarget.Deformer(deformerId)) }
+		}
+	val locked = groupDeformers.filter { deformerId -> deformerId in state.locked }
+
+	if (active == null && locked.isEmpty()) {
+		return null
+	}
+
+	return buildJsonObject {
+		put("drawable", JsonPrimitive(drawable.id.raw))
+		put("active", JsonPrimitive(active))
+		put("locked", if (locked.isEmpty()) JsonNull else JsonArray(locked.map { deformerId -> JsonPrimitive(deformerId.raw) }))
+	}
+}
 
 /**
  * The session state a document was saved with, or null when it saved none.
@@ -140,6 +195,7 @@ fun sessionViewStateOf(tree: JsonObject?): SessionViewState? {
 	val parameterIds = parameterSelection?.let { block -> stringListOf(block, "ids") }.orEmpty().mapTo(LinkedHashSet(), ::ParameterId)
 	val proportional = tree["proportional"] as? JsonObject
 	val depthRotation = tree["depthRotation"] as? JsonObject
+	val weights = tree["weights"] as? JsonObject
 
 	return SessionViewState(
 		selection = Selection(targets, selection?.let { block -> stringOf(block, "active") }?.let(::selectionTargetOf)),
@@ -163,7 +219,38 @@ fun sessionViewStateOf(tree: JsonObject?): SessionViewState? {
 				)
 			},
 		parameterControls = parameterControlsOf(tree),
+		vertexGroupWeight = weights?.let { block -> finiteFloatOf(block["weight"]) } ?: DEFAULT_VERTEX_GROUP_WEIGHT,
+		autoNormalize = weights?.let { block -> booleanOf(block, "autoNormalize") } ?: true,
+		vertexGroups = weights?.let(::vertexGroupsOf).orEmpty(),
 	)
+}
+
+/**
+ * What the weight tools remembered per drawable, from the session block's `weights.groups` (UMA §7.4): an entry that
+ * is not an object or names no drawable is skipped (UMA §7.1), an active group of no known form reads as none chosen,
+ * and a later entry for the same drawable wins.
+ *
+ * @param JsonObject weights The `weights` member as the file held it.
+ * @return Map The remembered groups, empty when the file saved none.
+ */
+private fun vertexGroupsOf(weights: JsonObject): Map<DrawableId, VertexGroupState> {
+	val entries = weights["groups"] as? JsonArray ?: return emptyMap()
+	val states = LinkedHashMap<DrawableId, VertexGroupState>()
+
+	for (entry in entries) {
+		val block = entry as? JsonObject ?: continue
+		val drawableId = stringOf(block, "drawable") ?: continue
+		val reference = stringOf(block, "active")
+		val active =
+			if (reference == PARENT_SHARE_WIRE_NAME) {
+				VertexGroupRef.ParentShare
+			} else {
+				(reference?.let(::selectionTargetOf) as? SelectionTarget.Deformer)?.let { target -> VertexGroupRef.OfDeformer(target.id) }
+			}
+		states[DrawableId(drawableId)] = VertexGroupState(active, stringListOf(block, "locked").orEmpty().mapTo(LinkedHashSet(), ::DeformerId))
+	}
+
+	return states
 }
 
 /**

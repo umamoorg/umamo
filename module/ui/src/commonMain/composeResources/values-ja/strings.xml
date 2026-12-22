@@ -34,6 +34,8 @@
   alone, which no string names yet.  Weight: ウェイト, Blender's own rendering, and ボーンのウェイト for a
   drawable's bone weights.
 
+  Vertex Group: 頂点グループ
+
   Key: キー.  Keyform: キーフォーム.  Keyframe: キーフレーム, reserved for a future dopesheet and never
   used for a keyform parameter.
 
@@ -136,6 +138,7 @@
 	<string name="menu_select">選択</string>
 	<string name="menu_parent">親</string>
 	<string name="menu_bone_names">ボーン名</string>
+	<string name="menu_weights">ウェイト</string>
 	<string name="menu_select_all_of_type">種類ですべて選択</string>
 	<string name="menu_invert_selection_of_type">種類で選択を反転</string>
 	<string name="menu_select_kind_parts">パーツ</string>
@@ -492,6 +495,13 @@
 	<string name="history_bone_extrude">ボーンを押し出し</string>
 	<string name="history_bone_flip_names">ボーン名を左右反転</string>
 	<string name="history_bone_auto_name_sides">ボーン名に左右を自動設定</string>
+	<string name="history_weight_add_group">頂点グループを追加</string>
+	<string name="history_weight_remove_group">頂点グループを削除</string>
+	<string name="history_weight_assign">ウェイトを割り当て</string>
+	<string name="history_weight_remove_from_group">頂点グループから削除</string>
+	<string name="history_weight_remove_from_all_groups">すべての頂点グループから削除</string>
+	<string name="history_weight_normalize_all">すべてのウェイトを正規化</string>
+	<string name="history_weight_limit_total">ウェイトの合計数を制限</string>
 	<string name="history_lattice_subdivide">格子を細分化</string>
 	<string name="history_deformer_add_warp">ワープデフォーマを追加</string>
 	<string name="history_deformer_add_bone">ボーンを追加</string>
@@ -662,6 +672,7 @@
 	<string name="notice_bone_angle_parameter_skipped">選択したボーンのうち%1$d個には角度パラメータを追加できませんでした。</string>
 	<string name="notice_bone_no_side_to_flip">選択したボーンの名前に、反転できる左右の指定がありません。</string>
 	<string name="notice_bone_sides_already_named">名前を変更したボーンはありません：すでに左右に合った名前か、中心線上にあります。</string>
+	<string name="notice_weights_group_not_drawn">%1$s に頂点を追加できませんでした：デフォルトのポーズで描画されていません。</string>
 	<string name="notice_transform_deformed">パラメータがデフォルト値から動いている間は変形操作できません。先にパラメータをすべてリセットしてください。</string>
 	<string name="notice_transform_under_unkeyed_pose">キー未設定のポーズを持つデフォーマの下では変形操作できません。先にキーを挿入するか、ポーズの編集をクリアしてください。</string>
 	<string name="notice_unknown">この操作は実行できません。</string>
@@ -728,6 +739,27 @@
 	<string name="cmd_bone_flip_names_row">左右を反転</string>
 	<string name="cmd_bone_auto_name_sides">ボーン名に左右を自動設定</string>
 	<string name="cmd_bone_auto_name_sides_row">左右を自動設定</string>
+	<string name="cmd_vertex_group_pie">頂点グループ</string>
+	<string name="cmd_vertex_group_assign">頂点グループに割り当て</string>
+	<string name="cmd_vertex_group_assign_row">割り当て</string>
+	<string name="cmd_vertex_group_remove_from">頂点グループから削除</string>
+	<string name="cmd_vertex_group_remove_from_row">削除</string>
+	<string name="cmd_vertex_group_select">頂点グループを選択</string>
+	<string name="cmd_vertex_group_select_row">選択</string>
+	<string name="cmd_vertex_group_deselect">頂点グループの選択を解除</string>
+	<string name="cmd_vertex_group_deselect_row">選択解除</string>
+	<string name="cmd_vertex_group_remove_from_all">すべての頂点グループから削除</string>
+	<string name="cmd_vertex_group_remove_from_all_row">すべてから削除</string>
+	<string name="cmd_weights_normalize_all">すべてのウェイトを正規化</string>
+	<string name="cmd_weights_normalize_all_row">すべて正規化</string>
+	<string name="cmd_weights_limit_total">ウェイトの合計数を制限</string>
+	<string name="cmd_weights_limit_total_row">合計数を制限</string>
+	<string name="cmd_vertex_group_lock_all">すべての頂点グループをロック</string>
+	<string name="cmd_vertex_group_lock_all_row">すべてロック</string>
+	<string name="cmd_vertex_group_unlock_all">すべての頂点グループのロックを解除</string>
+	<string name="cmd_vertex_group_unlock_all_row">すべてロック解除</string>
+	<string name="cmd_vertex_group_invert_locks">頂点グループのロックを反転</string>
+	<string name="cmd_vertex_group_invert_locks_row">ロックを反転</string>
 	<string name="cmd_mesh_merge_at_center">中心にマージ</string>
 	<string name="cmd_mesh_merge_at_first">最初の頂点にマージ</string>
 	<string name="cmd_mesh_merge_at_last">最後の頂点にマージ</string>
@@ -922,6 +954,7 @@
 	<string name="pie_title_uv_snap">UV スナップ</string>
 	<string name="pie_title_merge">マージ</string>
 	<string name="pie_title_add">追加</string>
+	<string name="pie_title_vertex_groups">頂点グループ</string>
 	<string name="pie_title_insert_key">キー挿入</string>
 	<string name="pie_insert_key_lattice">格子</string>
 	<string name="pie_insert_key_bone">ボーン</string>
@@ -1108,6 +1141,9 @@
 	<string name="transform_depth_surface_sphere">球面</string>
 	<!-- The Merge row of the operation settings strip and its choices. -->
 	<string name="merge_options_target">マージ位置</string>
+	<string name="weights_options_weight">ウェイト</string>
+	<string name="weights_options_limit">上限</string>
+	<string name="weights_options_lock_active">アクティブをロック</string>
 	<string name="to_shape_options_shape">形状</string>
 	<string name="to_shape_options_degrees">角度</string>
 	<string name="lattice_options_rows">行数</string>
@@ -1249,6 +1285,9 @@
 	<string name="transform_options_pivot_depth_description">ピボットを Y 軸に沿って前方または後方へ動かした距離。</string>
 	<string name="transform_options_depth_surface_description">格子に適用する 3D 面の形状。</string>
 	<string name="merge_options_target_description">マージした頂点が最終的に移る位置。</string>
+	<string name="weights_options_weight_description">選択した頂点にアクティブな頂点グループで与えるウェイト。0 から 1 まで。</string>
+	<string name="weights_options_limit_description">1 つの頂点にウェイトを残すデフォーマの最大数。親も数に含む。CMO3 と MOC3 が持てるのは 2 つまで。</string>
+	<string name="weights_options_lock_active_description">アクティブな頂点グループのウェイトを保ち、残りをほかのグループに配分します。</string>
 	<string name="to_shape_options_shape_description">選択した点を巻き付ける面（正面から見た形）。</string>
 	<string name="to_shape_options_axis_description">円柱が沿う軸。球面では使いません。</string>
 	<string name="to_shape_options_degrees_description">選択が形状に巻き付く角度。180 で前半分、360 で一周、0 で平らなままです。</string>

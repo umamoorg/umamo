@@ -404,6 +404,114 @@ fun EditorSession.weightEditDrawableId(): DrawableId? {
 }
 
 /**
+ * The drawable whose vertex groups a panel lists and the group commands with no vertex to act on read, such as the
+ * locks: the Edit session's active mesh, else the object selection's active drawable where it has a mesh.
+ *
+ * @return DrawableId? The drawable, or null when neither names one.
+ */
+fun EditorSession.vertexGroupDrawableId(): DrawableId? =
+	weightEditDrawableId() ?: (selection.value.active as? SelectionTarget.Drawable)?.id?.takeIf { drawableId -> model.value.drawableOf(drawableId)?.mesh != null }
+
+/**
+ * One mesh and the group of it that Assign, Remove, Select, and Deselect act on.
+ *
+ * @property DrawableId     drawableId The mesh.
+ * @property VertexGroupRef group      Its active group.
+ */
+class VertexGroupTarget(val drawableId: DrawableId, val group: VertexGroupRef)
+
+/**
+ * What Assign, Remove, Select, and Deselect act on where the session stands: the Edit session's active mesh and that
+ * mesh's active group.  The one place that says so, for the commands and for whatever shows them.
+ *
+ * @return VertexGroupTarget? The mesh and its group, or null outside an Edit session over meshes.
+ */
+fun EditorSession.vertexGroupTarget(): VertexGroupTarget? {
+	val drawableId = weightEditDrawableId() ?: return null
+	val group = activeVertexGroupOf(drawableId) ?: return null
+
+	return VertexGroupTarget(drawableId, group)
+}
+
+/**
+ * Whether Assign has a group to set a weight in: A deformer's group that is not locked, or the parent's share of a
+ * mesh that has a group for its bones to give way in.
+ *
+ * @return Boolean True when Assign applies.
+ */
+fun EditorSession.canAssignToVertexGroup(): Boolean {
+	val target = vertexGroupTarget() ?: return false
+
+	return when (val group = target.group) {
+		VertexGroupRef.ParentShare -> model.value.drawableOf(target.drawableId)?.skin != null
+		is VertexGroupRef.OfDeformer -> group.deformerId !in lockedVertexGroupsOf(target.drawableId)
+	}
+}
+
+/**
+ * Whether Remove has a group to take vertices out of: A deformer's group that is not locked.  The parent's share is
+ * what is left, and has no members to take out.
+ *
+ * @return Boolean True when Remove applies.
+ */
+fun EditorSession.canRemoveFromVertexGroup(): Boolean {
+	val target = vertexGroupTarget() ?: return false
+	val group = target.group as? VertexGroupRef.OfDeformer ?: return false
+
+	return group.deformerId !in lockedVertexGroupsOf(target.drawableId)
+}
+
+/**
+ * Takes the active mesh's selected vertices out of its active group (Remove).
+ */
+fun EditorSession.removeSelectedFromVertexGroup() {
+	val target = vertexGroupTarget() ?: return
+	val group = target.group as? VertexGroupRef.OfDeformer ?: return
+
+	removeVerticesFromGroup(target.drawableId, group.deformerId, selectedVerticesOf(target.drawableId))
+}
+
+/**
+ * Adds the vertices in the active mesh's active group to the selection (Select).
+ */
+fun EditorSession.selectActiveVertexGroup() {
+	vertexGroupTarget()?.let { target -> selectVertexGroup(target.drawableId, target.group) }
+}
+
+/**
+ * Takes the vertices in the active mesh's active group out of the selection (Deselect).
+ */
+fun EditorSession.deselectActiveVertexGroup() {
+	vertexGroupTarget()?.let { target -> deselectVertexGroup(target.drawableId, target.group) }
+}
+
+/**
+ * Whether [drawableId] has a vertex group for a lock to hold.
+ *
+ * @param DrawableId drawableId The drawable.
+ * @return Boolean True when it has at least one group.
+ */
+fun EditorSession.hasVertexGroups(drawableId: DrawableId): Boolean = model.value.drawableOf(drawableId)?.skin?.influences?.isNotEmpty() == true
+
+/**
+ * Whether the tools over all of a vertex's weights have a skinned drawable to act on where the session stands: a
+ * skinned mesh in an Edit session, or a selected skinned drawable in Object mode.  It does not ask whether a vertex is
+ * selected, so a menu can answer it without gathering any.
+ *
+ * @return Boolean True when [weightTargets] could name a drawable.
+ */
+fun EditorSession.hasWeightTargets(): Boolean {
+	val current = model.value
+	val elementSelection = meshSelection.value
+
+	return when {
+		elementSelection.editsMeshes -> elementSelection.drawableIds.any { drawableId -> current.drawableOf(drawableId)?.skin != null }
+		mode.value == EditorMode.Object -> selection.value.targets.any { target -> target is SelectionTarget.Drawable && current.drawableOf(target.id)?.skin != null }
+		else -> false
+	}
+}
+
+/**
  * The vertices of [drawableId] the Edit session's selection covers, whichever select mode it is in: a selected edge
  * covers its ends and a selected face its corners.
  *

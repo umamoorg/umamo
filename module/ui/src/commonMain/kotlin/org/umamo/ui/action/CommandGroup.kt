@@ -90,6 +90,7 @@ enum class CommandTable(val keymapCategory: KeymapCategory) : CommandGroup {
 	Transform(KeymapCategory.Transform),
 	Update(KeymapCategory.Help),
 	Uv(KeymapCategory.Uv),
+	VertexGroups(KeymapCategory.Mesh),
 	View(KeymapCategory.View),
 	ViewportChrome(KeymapCategory.View),
 	Workspace(KeymapCategory.Workspace),
@@ -113,7 +114,7 @@ enum class CommandTable(val keymapCategory: KeymapCategory) : CommandGroup {
 				// The window, the view, and what a viewport shows: nothing of the document.
 				Chrome, Log, Overlay, Sidebar, Update, View, ViewportChrome, Workspace -> true
 
-				Add, Atlas, Bone, Display, Document, File, Keyform, Lattice, MeshGeneration, Mode, Object, Parameter, Proportional, Relation, Select, Snap, Structure, Topology, Uv -> false
+				Add, Atlas, Bone, Display, Document, File, Keyform, Lattice, MeshGeneration, Mode, Object, Parameter, Proportional, Relation, Select, Snap, Structure, Topology, Uv, VertexGroups -> false
 			}
 }
 
@@ -193,6 +194,12 @@ enum class CommandFamily(
 
 	/** Renaming the selected bones by side: flipping each name's left or right, or naming each for the side it rests on. */
 	BoneNames(Res.string.menu_bone_names),
+
+	/** What a mesh's active vertex group does with the selected vertices: their weight in it, then picking its own. */
+	VertexGroups(Res.string.pie_title_vertex_groups),
+
+	/** The tools over all of a vertex's weights, then the locks that hold a group's weights against them. */
+	Weights(Res.string.menu_weights),
 
 	/** Inserting and deleting the key under the pointer: the pair every keyable row and lane offers. */
 	KeyformKey(Res.string.group_keyform_key),
@@ -321,4 +328,10 @@ enum class CommandSection(override val parent: CommandFamily, val ruled: Boolean
 
 	/** Giving the selection the binding a relation holds. */
 	RelationCopy(CommandFamily.Relation),
+
+	/** The tools that rewrite vertices' weights across their groups. */
+	WeightTools(CommandFamily.Weights),
+
+	/** Locking and unlocking a drawable's vertex groups. */
+	WeightLocks(CommandFamily.Weights),
 }
