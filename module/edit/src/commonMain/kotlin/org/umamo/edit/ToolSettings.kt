@@ -63,6 +63,15 @@ internal class ToolSettings(private val notify: (String, NoticePlacement) -> Uni
 	/** The control each parameter was set to show (see [SessionToolSettings.parameterControls]). */
 	override val parameterControls: StateFlow<Map<ParameterId, ParameterControl>> = mutableParameterControls.asStateFlow()
 
+	private val mutableControllerSlots = MutableStateFlow<Map<ParameterId, Int>>(emptyMap())
+
+	/** The controller slot each parameter follows (see [SessionToolSettings.controllerSlots]). */
+	override val controllerSlots: StateFlow<Map<ParameterId, Int>> = mutableControllerSlots.asStateFlow()
+
+	/** Every id a control pick or a controller slot holds (see [SessionToolSettings.claimedParameterIds]). */
+	override val claimedParameterIds: Set<ParameterId>
+		get() = mutableParameterControls.value.keys + mutableControllerSlots.value.keys
+
 	/**
 	 * Places (or moves) the 2D cursor.
 	 *
@@ -260,9 +269,28 @@ internal class ToolSettings(private val notify: (String, NoticePlacement) -> Uni
 	}
 
 	/**
+	 * Puts [parameterId] on a controller slot, or takes it off; a write that changes nothing publishes nothing.
+	 *
+	 * @param ParameterId parameterId The parameter.
+	 * @param Int?        slot        The slot, 1 to [CONTROLLER_SLOT_COUNT], or null for none.
+	 */
+	override fun setControllerSlot(parameterId: ParameterId, slot: Int?) {
+		require(slot == null || slot in 1..CONTROLLER_SLOT_COUNT) { "No controller slot $slot" }
+
+		val slots = mutableControllerSlots.value
+
+		if (slots[parameterId] == slot) {
+			return
+		}
+
+		mutableControllerSlots.value = if (slot == null) slots - parameterId else slots + (parameterId to slot)
+	}
+
+	/**
 	 * Lays a saved session's tool state in, silently: the cursors, the pivot mode, the depth rotation's pivot depth and
-	 * surface, proportional editing with the configuration it would re-enable with, and the parameters' controls.
-	 * Called once, as the session is built, so nothing here is a gesture and nothing here posts a notice.
+	 * surface, proportional editing with the configuration it would re-enable with, the parameters' controls, and their
+	 * controller slots.  Called once, as the session is built, so nothing here is a gesture and nothing here posts a
+	 * notice.
 	 *
 	 * @param SessionViewState viewState The saved state, already fitted to the model.
 	 */
@@ -277,6 +305,7 @@ internal class ToolSettings(private val notify: (String, NoticePlacement) -> Uni
 		}
 		mutableProportionalEdit.value = mutableProportionalSettings.value.takeIf { viewState.proportionalEnabled }
 		mutableParameterControls.value = viewState.parameterControls
+		mutableControllerSlots.value = viewState.controllerSlots
 	}
 }
 

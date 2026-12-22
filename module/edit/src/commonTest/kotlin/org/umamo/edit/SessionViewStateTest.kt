@@ -15,6 +15,7 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.withDerivedRenderRoot
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -143,6 +144,45 @@ class SessionViewStateTest {
 		assertTrue(session.parameterControls.value.isEmpty(), "following the preference again leaves no entry")
 		assertFalse(session.canUndo.value, "a pick is no undo step")
 		assertFalse(session.dirty.value, "and no change to the document")
+	}
+
+	/** A saved slot reopens with the session, and one the model or the slot range lacks is dropped. */
+	@Test
+	fun savedControllerSlotsReopenFittedToTheModel() {
+		val saved = SessionViewState(controllerSlots = mapOf(ParameterId("ParamAngleX") to 3, ParameterId("ParamGone") to 4))
+
+		val session = EditorSession(meshedModel, initialViewState = saved)
+
+		assertEquals(mapOf(ParameterId("ParamAngleX") to 3), session.controllerSlots.value, "the slot of a parameter the model lacks is dropped")
+		assertEquals(mapOf(ParameterId("ParamAngleX") to 3), session.viewState().controllerSlots, "a save gathers it")
+		assertFalse(session.canUndo.value, "the restore is no undo step")
+
+		for (outOfRange in listOf(0, CONTROLLER_SLOT_COUNT + 1)) {
+			val reopened = EditorSession(meshedModel, initialViewState = SessionViewState(controllerSlots = mapOf(ParameterId("ParamAngleX") to outOfRange)))
+
+			assertTrue(reopened.controllerSlots.value.isEmpty(), "slot $outOfRange is no slot")
+		}
+	}
+
+	/** Putting a parameter on a slot is no undo step and no change to the document, and None takes it off. */
+	@Test
+	fun aControllerSlotIsNeitherAStepNorAChange() {
+		val session = EditorSession(meshedModel)
+		val angleX = ParameterId("ParamAngleX")
+		val published = session.controllerSlots.value
+
+		session.setControllerSlot(angleX, null)
+		assertSame(published, session.controllerSlots.value, "taking a parameter off no slot publishes nothing")
+
+		session.setControllerSlot(angleX, CONTROLLER_SLOT_COUNT)
+		assertEquals(mapOf(angleX to CONTROLLER_SLOT_COUNT), session.controllerSlots.value)
+		assertEquals(setOf(angleX), session.claimedParameterIds, "its id is spoken for")
+
+		session.setControllerSlot(angleX, null)
+		assertTrue(session.controllerSlots.value.isEmpty(), "None leaves no entry")
+		assertFalse(session.canUndo.value, "a slot is no undo step")
+		assertFalse(session.dirty.value, "and no change to the document")
+		assertFailsWith<IllegalArgumentException>("a slot past the last is refused") { session.setControllerSlot(angleX, CONTROLLER_SLOT_COUNT + 1) }
 	}
 
 	/** A saved Edit mode opens the session in Edit over the restored selection, with the saved select mode. */

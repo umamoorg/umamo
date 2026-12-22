@@ -47,7 +47,7 @@ internal class ParameterPoseWriter(
 	}
 
 	/**
-	 * Commits the current pose as one undo step, ending a scrub gesture.
+	 * Commits the current values of [ids] as one undo step, ending a scrub gesture.
 	 *
 	 * @param Set<ParameterId> ids The parameters the gesture moved.
 	 */

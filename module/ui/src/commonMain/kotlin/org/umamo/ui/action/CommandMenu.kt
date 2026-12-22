@@ -170,7 +170,7 @@ private fun arrangedRows(rows: List<CommandMenuRow>, commands: CommandRegistry):
 private fun arrangedRow(row: CommandMenuRow, commands: CommandRegistry): List<ResolvedRow> =
 	when (row) {
 		is CommandMenuRow.Single -> {
-			listOfNotNull(commands[row.commandId]?.let { command -> ResolvedRow.Of(command, command.title?.let { title -> stringResource(title) } ?: command.id) })
+			listOfNotNull(commands[row.commandId]?.let { command -> ResolvedRow.Of(command, command.titleText() ?: command.id) })
 		}
 
 		is CommandMenuRow.Members -> {
@@ -188,7 +188,7 @@ private fun arrangedRow(row: CommandMenuRow, commands: CommandRegistry): List<Re
 				if (row.openerId == null) {
 					stringResource(row.family.heading)
 				} else {
-					commands[row.openerId]?.let { opener -> opener.title?.let { title -> stringResource(title) } ?: opener.id }
+					commands[row.openerId]?.let { opener -> opener.titleText() ?: opener.id }
 				}
 			val familyRows = familyRows(row.family, commands)
 
@@ -333,7 +333,7 @@ private fun listingRows(listing: CommandListing, commands: CommandRegistry): Lis
 		}
 	val own =
 		commands.membersOf(listing).map { command ->
-			ResolvedRow.Of(command, command.rowLabel?.let { label -> stringResource(label) } ?: command.id, checkList = checkList)
+			ResolvedRow.Of(command, command.rowLabelText() ?: command.id, checkList = checkList)
 		}
 	val submenus =
 		CommandFamily.entries.filter { nested -> nested.parent == listing }.mapNotNull { nested ->

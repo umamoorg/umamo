@@ -441,9 +441,8 @@ private fun removeParameterLeaf(nodes: List<ParameterNode>, id: ParameterId): Li
  * @return ParameterId The id of the created parameter.
  */
 fun EditorSession.createParameter(name: String, kind: ParameterKind = ParameterKind.NORMAL): ParameterId {
-	// An id that holds a control pick is spoken for: the pick is no part of the history, so it waits under its id
-	// for an undo of the delete that removed its parameter, and a new parameter on that id would take it up.
-	val id = model.value.freshParameterId(claimed = parameterControls.value.keys)
+	// An id that holds a control pick or a controller slot is spoken for (claimedParameterIds says why).
+	val id = model.value.freshParameterId(claimed = claimedParameterIds)
 	mutate(ParameterChange.Create(id)) { model -> model.withParameterCreated(id, name, kind) }
 
 	return id

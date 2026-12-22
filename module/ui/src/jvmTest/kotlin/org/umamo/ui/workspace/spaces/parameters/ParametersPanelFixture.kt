@@ -483,6 +483,9 @@ private fun keyedTriangle(id: DrawableId, axes: List<KeyformAxis>): Drawable {
  * @property String controlDial            The single Control submenu's Dial row.
  * @property String controlPad             The pair Control submenu's Pad row.
  * @property String controlDials           The pair Control submenu's Two Dials row.
+ * @property String controllerSlot         The Controller Slot submenu of a parameter row's menu.
+ * @property String slotNone               The Controller Slot submenu's None row.
+ * @property String slotThree              The Controller Slot submenu's Slot 3 row.
  * @property String more                   The overflow chip a narrow header collapses into.
  * @property String trackGeometry          The keyform sheet's label for a geometry track.
  * @property String keyformInsert          The keyform sheet's Insert Key lane entry.
@@ -559,6 +562,9 @@ internal class PanelText(
 	val controlDial: String,
 	val controlPad: String,
 	val controlDials: String,
+	val controllerSlot: String,
+	val slotNone: String,
+	val slotThree: String,
 	val more: String,
 	val trackGeometry: String,
 	val keyformInsert: String,
@@ -903,6 +909,9 @@ internal fun ComposeUiTest.mountParametersPanel(harness: ParametersPanelHarness)
 				controlDial = stringResource(Res.string.menu_parameter_control_dial),
 				controlPad = stringResource(Res.string.menu_parameter_pair_control_pad),
 				controlDials = stringResource(Res.string.menu_parameter_pair_control_dials),
+				controllerSlot = stringResource(Res.string.group_controller_slot),
+				slotNone = stringResource(Res.string.menu_controller_slot_none),
+				slotThree = stringResource(Res.string.menu_controller_slot, 3),
 				more = stringResource(Res.string.header_more),
 				trackGeometry = stringResource(Res.string.track_geometry),
 				keyformInsert = stringResource(Res.string.cmd_keyform_insert),

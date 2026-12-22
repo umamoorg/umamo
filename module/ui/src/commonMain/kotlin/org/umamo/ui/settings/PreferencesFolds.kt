@@ -27,6 +27,8 @@ import org.umamo.ui.resources.settings_section_display
 import org.umamo.ui.resources.settings_section_editing
 import org.umamo.ui.resources.settings_section_grids
 import org.umamo.ui.resources.settings_section_meshes
+import org.umamo.ui.resources.settings_section_midi_bindings
+import org.umamo.ui.resources.settings_section_midi_devices
 import org.umamo.ui.resources.settings_section_navigation
 import org.umamo.ui.resources.settings_section_new_models
 import org.umamo.ui.resources.settings_section_quality
@@ -60,6 +62,8 @@ internal enum class PreferencesSection(val id: String, val title: StringResource
 	ImportMeshes("import.meshes", Res.string.settings_section_meshes),
 	ImportArtworkFiles("import.artworkFiles", Res.string.settings_section_artwork_files),
 	ImportSources("import.sources", Res.string.settings_section_sources),
+	MidiDevices("midi.devices", Res.string.settings_section_midi_devices),
+	MidiBindings("midi.bindings", Res.string.settings_section_midi_bindings),
 }
 
 /**

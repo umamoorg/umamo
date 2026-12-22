@@ -1548,4 +1548,55 @@ class ModalKeyLadderTest {
 			assertNull(session.notice.value, "and nothing is refused")
 		}
 	}
+
+	// ---------------------------------------------------------------------------------------------
+	// The MIDI input gate: a MIDI press reaches no ladder, so its dispatch asks shellHoldsInput.
+	// ---------------------------------------------------------------------------------------------
+
+	/**
+	 * Every modal that keeps an ordinary key from the keymap closes the MIDI gate too, and a state that lets the key
+	 * through leaves the gate open, so a MIDI press and a key press run their binds under the same modals.
+	 */
+	@Test
+	fun theMidiGateHoldsExactlyWhereAnOrdinaryKeyNeverReachesTheKeymap() {
+		val keymap = Keymap(mapOf(KeyChord("KeyG") to "bound.command"))
+		val holding =
+			listOf<Pair<String, (CommandRegistry) -> ShellModalState>>(
+				"a confirm" to { registry -> ShellModalState(overlays = ShellOverlayState().apply { pendingConfirm = ConfirmRequest(Res.string.cmd_mesh_grab) {} }, commandRegistry = registry, keymap = keymap) },
+				"an open failure" to { registry -> ShellModalState(overlays = ShellOverlayState().apply { openFailure = DocumentOpenFailure(DocumentOpenError.ReadFailed, "model.cmo3") }, commandRegistry = registry, keymap = keymap) },
+				"an alert" to { registry -> ShellModalState(overlays = ShellOverlayState().apply { pendingAlert = AlertRequest(Res.string.cmd_mesh_grab) }, commandRegistry = registry, keymap = keymap) },
+				"an export report" to { registry -> ShellModalState(overlays = ShellOverlayState().apply { exportReport = ExportReport(ExportFormat.Cmo3, emptyList()) }, commandRegistry = registry, keymap = keymap) },
+				"a repack report" to { registry -> ShellModalState(overlays = ShellOverlayState().apply { repackReport = AtlasRepackReport(emptyList()) }, commandRegistry = registry, keymap = keymap) },
+				"an open menu" to { registry -> ShellModalState(menuBarController = MenuBarController().apply { closeOpenMenu = {} }, commandRegistry = registry, keymap = keymap) },
+				"a key capture" to { registry -> ShellModalState(keyCapture = KeyCaptureController().apply { begin() }, commandRegistry = registry, keymap = keymap) },
+				"Preferences" to { registry -> ShellModalState(overlays = ShellOverlayState().apply { settingsVisible = true }, commandRegistry = registry, keymap = keymap) },
+				"the palette" to { registry -> ShellModalState(overlays = ShellOverlayState().apply { paletteVisible = true }, commandRegistry = registry, keymap = keymap) },
+				"an inline edit" to { registry -> ShellModalState(inlineEditController = InlineEditController().apply { cancel = {} }, commandRegistry = registry, keymap = keymap) },
+				"an open pie" to { registry -> ShellModalState(editorSession = session().apply { openPieMenu(PieMenuKind.PivotMode) }, commandRegistry = registry, keymap = keymap) },
+				"an armed relation pick" to { registry -> ShellModalState(relationPick = RelationPickController().apply { arm(accepts = emptySet()) {} }, commandRegistry = registry, keymap = keymap) },
+			)
+		val open =
+			listOf<Pair<String, (CommandRegistry) -> ShellModalState>>(
+				"nothing" to { registry -> ShellModalState(commandRegistry = registry, keymap = keymap) },
+				"a latched operator" to { registry -> ShellModalState(editorSession = latchedOperatorFamilies().first().second, commandRegistry = registry, keymap = keymap) },
+			)
+
+		for ((label, stateOf) in holding) {
+			val recording = RecordingRegistry("bound.command")
+			val state = stateOf(recording.registry)
+
+			assertTrue(shellHoldsInput(state), "$label holds MIDI input")
+			press(Key.G, state)
+			assertFalse(recording.invoked, "$label keeps G from the keymap")
+		}
+
+		for ((label, stateOf) in open) {
+			val recording = RecordingRegistry("bound.command")
+			val state = stateOf(recording.registry)
+
+			assertFalse(shellHoldsInput(state), "$label leaves MIDI input to the keymap")
+			press(Key.G, state)
+			assertTrue(recording.invoked, "$label lets G reach the keymap")
+		}
+	}
 }

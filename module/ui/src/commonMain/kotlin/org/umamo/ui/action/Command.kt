@@ -142,6 +142,9 @@ data class CommandChoice(val label: String, val argument: Any?)
  *   members from whichever tables hold them.
  * @property StringResource?              groupLabel     The label of the command's row under its family's heading, where the heading
  *   already says what the family does ("Parts" under "Select All of Type"), or null to show the [title] there too.
+ * @property List<Any>                    labelArguments What the [title] and the [groupLabel] are formatted with, in placeholder
+ *   order, for a run of commands that differ by a number ("Slot %1$d"); none for labels with no placeholder.  Read
+ *   through [titleText] and [rowLabelText], never by resolving a label resource directly.
  * @property KeymapCategory?              keymapCategory The category the keybindings page lists the command under, where it is not
  *   its table's, or null to follow the table ([CommandTable.keymapCategory]).  Like [group], a listing only: dispatch
  *   never reads it.
@@ -154,6 +157,8 @@ data class CommandChoice(val label: String, val argument: Any?)
  *   with, in place of [state], or null for a command whose state does not depend on its argument.
  * @property CommandChoices?              choices        The arguments the command is offered with, a row apiece, or null for a command
  *   that is one row.  Never read by dispatch: the handler takes whatever argument it is run with.
+ * @property CommandInput                 input          What drives the command: a press, or a knob or slider's position.  A
+ *   [CommandInput.Value] command needs its argument, which the control supplies ([ControllerInput]).
  * @property CommandHandler               handler        The work to perform when invoked.
  */
 data class Command(
@@ -167,11 +172,13 @@ data class Command(
 	val table: CommandTable? = null,
 	val group: CommandListing? = null,
 	val groupLabel: StringResource? = null,
+	val labelArguments: List<Any> = emptyList(),
 	val keymapCategory: KeymapCategory? = null,
 	val icon: UmamoIcon? = null,
 	val state: CommandState? = null,
 	val stateFor: CommandArgumentState? = null,
 	val choices: CommandChoices? = null,
+	val input: CommandInput = CommandInput.Press,
 	val handler: CommandHandler,
 ) {
 	init {
@@ -179,6 +186,8 @@ data class Command(
 		// A command no family shows may go unlabeled (the palette hides it); a family is a list of rows.
 		require(group == null || rowLabel != null) { "Command $id is a member of $group with no label for its row" }
 		require(state == null || stateFor == null) { "Command $id reports its state both with and without an argument" }
+		// A position is an argument, so a command a control drives is never run with none.
+		require(input == CommandInput.Press || needsArgument) { "Command $id is driven by a control and runs with no argument" }
 	}
 
 	/** The label of the command's row in a listing of its group: its [groupLabel], else its [title]. */

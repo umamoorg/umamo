@@ -76,12 +76,14 @@ private val PIE_ICON_PLACEHOLDER = Color(0xFFFF2BD6)
  * guardrail - the pie never hardcodes a handler), so a rebind or palette invocation of the same
  * command behaves identically.
  *
- * @property String         commandId The command to invoke when picked.
- * @property StringResource label     The entry's localized label.
- * @property Any?           argument  Optional argument forwarded to the command handler.
- * @property Boolean        enabled   False renders the entry dimmed and refuses the pick.
- * @property UmamoIcon?     icon      The entry's leading icon; null renders the bright-pink placeholder
+ * @property String         commandId      The command to invoke when picked.
+ * @property StringResource label          The entry's localized label.
+ * @property Any?           argument       Optional argument forwarded to the command handler.
+ * @property Boolean        enabled        False renders the entry dimmed and refuses the pick.
+ * @property UmamoIcon?     icon           The entry's leading icon; null renders the bright-pink placeholder
  *   square, a deliberately loud reminder that the entry still needs an authored icon.
+ * @property List<Any>      labelArguments What [label] is formatted with, in placeholder order; none for a label with no
+ *   placeholder.
  */
 data class PieMenuEntry(
 	val commandId: String,
@@ -89,6 +91,7 @@ data class PieMenuEntry(
 	val argument: Any? = null,
 	val enabled: Boolean = true,
 	val icon: UmamoIcon? = null,
+	val labelArguments: List<Any> = emptyList(),
 )
 
 /**
@@ -325,7 +328,7 @@ fun PieMenuOverlay(
 							}
 							Spacer(modifier = Modifier.width(6.dp))
 							Text(
-								text = stringResource(entry.label),
+								text = stringResource(entry.label, *entry.labelArguments.toTypedArray()),
 								style = LocalUmamoTypography.current.labelMedium,
 								color = if (slotIndex == hoveredSlot && entry.enabled) colors.text else colors.textMuted,
 							)

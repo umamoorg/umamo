@@ -1047,6 +1047,7 @@ class EditorSession private constructor(
 			proportionalEnabled = settings.proportionalEdit.value != null,
 			proportionalSettings = settings.proportionalSettings.value,
 			parameterControls = settings.parameterControls.value,
+			controllerSlots = settings.controllerSlots.value,
 		)
 
 	/**
