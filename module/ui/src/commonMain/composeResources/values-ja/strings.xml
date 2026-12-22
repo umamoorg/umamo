@@ -377,6 +377,8 @@
 	<string name="group_keyform_key">キー</string>
 	<string name="group_relation">リレーション</string>
 	<string name="group_parameter_control">操作</string>
+	<string name="group_controller_slot">コントローラースロット</string>
+	<string name="cmd_controller_slot">コントローラースロット %1$d</string>
 	<string name="group_viewport_tools">ツール</string>
 	<string name="cmd_mesh_grab">頂点を移動</string>
 	<string name="cmd_mesh_scale">頂点を拡縮</string>
@@ -712,6 +714,8 @@
 	<string name="menu_parameter_control_dial">ダイヤル</string>
 	<string name="menu_parameter_pair_control_pad">パッド</string>
 	<string name="menu_parameter_pair_control_dials">2つのダイヤル</string>
+	<string name="menu_controller_slot_none">なし</string>
+	<string name="menu_controller_slot">スロット %1$d</string>
 	<string name="outliner_menu_select_hierarchy">階層を選択</string>
 
 	<string name="cmd_mesh_duplicate">複製</string>
@@ -1383,6 +1387,7 @@
 	<string name="settings_keymap_preset_blender">Blender</string>
 	<string name="settings_keybindings_reset">プリセットに戻す</string>
 	<string name="settings_keybindings_press_shortcut">ショートカットを押してください…</string>
+	<string name="settings_keybindings_move_control">ノブかスライダーを動かしてください…</string>
 	<string name="settings_keybindings_unbound">未割り当て</string>
 	<string name="settings_keybindings_remove">ショートカットを削除</string>
 	<string name="settings_keybindings_add">ショートカットを追加</string>
@@ -1406,6 +1411,7 @@
 	<string name="settings_keybindings_category_mesh">メッシュ</string>
 	<string name="settings_keybindings_category_deformers">デフォーマ</string>
 	<string name="settings_keybindings_category_keyforms">キーフォーム</string>
+	<string name="settings_keybindings_category_controller_slots">コントローラースロット</string>
 	<string name="settings_keybindings_category_relations">リレーション</string>
 	<string name="settings_keybindings_category_object">オブジェクト</string>
 	<string name="settings_keybindings_category_uv">UV</string>
@@ -1416,6 +1422,42 @@
 	<string name="settings_keybindings_category_other">その他</string>
 	<!-- プレースホルダ（ペンバックエンド実装で本実装に差し替え）。 -->
 	<string name="settings_pen_coming_soon">ペンの設定は近日対応予定です。</string>
+	<!-- MIDI ページ。「MIDI」「CC」「Ch」はそのまま表記する。 -->
+	<string name="settings_category_midi">MIDI</string>
+	<string name="settings_section_midi_devices">デバイス</string>
+	<string name="settings_midi_input_heading">MIDI 入力</string>
+	<string name="settings_midi_enabled">有効</string>
+	<string name="settings_midi_enabled_description">下でチェックした MIDI デバイスの入力を受け取ります。Windows では MIDI デバイスを同時に使えるアプリケーションは 1 つだけなので、Umamo が受け取っているデバイスは、これをオフにするかチェックを外すまで他のアプリケーションから使えません。</string>
+	<string name="settings_midi_devices">デバイス</string>
+	<string name="settings_midi_device_description">MIDI 入力が有効なとき、Umamo がこのデバイスの入力を受け取るかどうか。</string>
+	<string name="settings_midi_device_listening">%1$s（受信中）</string>
+	<string name="settings_midi_device_busy">%1$s（他のアプリケーションが使用中）</string>
+	<string name="settings_midi_no_devices">見つかりません</string>
+	<string name="settings_midi_last_received">最後の受信</string>
+	<string name="settings_midi_last_received_description">受信中のデバイスから最後に届いたコントロール。ノブを回すかボタンを押すと、どのコントロールかがわかります。</string>
+	<string name="settings_midi_last_received_value">%1$s · %2$d</string>
+	<string name="settings_midi_last_received_clicks">%1$s · %2$s</string>
+	<string name="settings_midi_nothing_received">まだありません</string>
+	<string name="settings_midi_unavailable">このプラットフォームでは、MIDI 入力はまだ使用できません。</string>
+	<string name="settings_section_midi_bindings">割り当て</string>
+	<string name="settings_midi_encoder_step">エンコーダーのステップ</string>
+	<string name="settings_midi_encoder_step_description">相対エンコーダーの 1 クリックでパラメータが動く量を、パラメータの範囲に対する割合で指定します。速く回すと、一度に複数のクリックが送られます。</string>
+	<string name="settings_midi_clear_bindings">MIDI の割り当てをすべて解除</string>
+	<string name="settings_midi_clear_bindings_description">すべてのコマンドから MIDI コントロールの割り当てを解除します。キーボードのショートカットはそのままです。MIDI ボタンを割り当てるには、キーバインドページでコマンドのショートカットをクリックしてから、そのボタンを押します。</string>
+	<string name="midi_control_cc">CC %1$d · Ch %2$d</string>
+	<string name="midi_control_note">ノート %1$d · Ch %2$d</string>
+	<string name="midi_control_pitch_bend">ピッチベンド · Ch %1$d</string>
+	<!-- 相対モードは 1 クリックで送る値で呼ぶ。「Signed Bit」の呼び名はマニュアルごとに向きが逆なので使わない。 -->
+	<string name="midi_encoding_absolute">絶対</string>
+	<string name="midi_encoding_absolute_description">ノブは位置を 0 から 127 で送ります。エンドレスエンコーダーには相対モードを選んでください。</string>
+	<string name="midi_encoding_offset64">相対 (65 / 63)</string>
+	<string name="midi_encoding_offset64_description">バイナリオフセット：右に 1 クリックで 65、左に 1 クリックで 63 を送ります。</string>
+	<string name="midi_encoding_twos_complement">相対 (1 / 127)</string>
+	<string name="midi_encoding_twos_complement_description">2 の補数：右に 1 クリックで 1、左に 1 クリックで 127 を送ります。</string>
+	<string name="midi_encoding_sign_bit_right">相対 (65 / 1)</string>
+	<string name="midi_encoding_sign_bit_right_description">符号ビット：右に 1 クリックで 65、左に 1 クリックで 1 を送ります。パラメータが逆に動く場合は「%1$s」を選んでください。</string>
+	<string name="midi_encoding_sign_bit_left">相対 (1 / 65)</string>
+	<string name="midi_encoding_sign_bit_left_description">符号ビット：右に 1 クリックで 1、左に 1 クリックで 65 を送ります。パラメータが逆に動く場合は「%1$s」を選んでください。</string>
 	<string name="settings_import_parameter_template">パラメータテンプレート</string>
 	<string name="settings_import_parameter_template_description">インポートしたアートワークから新しい人形を作るときに、最初に使う既定のパラメータテンプレート。</string>
 	<string name="settings_import_alignment">追加アートワークの基準位置</string>

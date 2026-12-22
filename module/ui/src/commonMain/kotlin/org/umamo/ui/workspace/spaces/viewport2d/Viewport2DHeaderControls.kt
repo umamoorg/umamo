@@ -11,6 +11,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.umamo.ui.action.CommandFamily
 import org.umamo.ui.action.LocalCommands
 import org.umamo.ui.action.rememberFamilyMenu
+import org.umamo.ui.action.rowLabelText
 import org.umamo.ui.kit.BelowAnchorPositionProvider
 import org.umamo.ui.kit.chip.DropdownChip
 import org.umamo.ui.kit.container.OverflowRowScope
@@ -66,7 +67,7 @@ private fun EditorModeDropdown() {
 	val current = modes.firstOrNull { mode -> mode.isOn() }
 	// Resolved in composition because the chip's semantics lambda is not composable.  A chip with no mode to show
 	// is named by the family.
-	val currentLabel = stringResource(current?.rowLabel ?: CommandFamily.EditorMode.heading)
+	val currentLabel = current?.rowLabelText() ?: stringResource(CommandFamily.EditorMode.heading)
 	var expanded by remember { mutableStateOf(false) }
 	// The family's own menu: one row per mode, each its command's, in whatever style the family declares.
 	val modeMenu = rememberFamilyMenu(CommandFamily.EditorMode)

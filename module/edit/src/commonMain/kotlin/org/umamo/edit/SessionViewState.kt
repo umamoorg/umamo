@@ -41,6 +41,8 @@ import org.umamo.runtime.model.visibleDeformerIds
  * @property Boolean                            autoNormalize        Whether a weight edit keeps a vertex's bone weights summing to 1.
  * @property Map<DrawableId, VertexGroupState>  vertexGroups         The active and the locked vertex groups of each drawable that
  *   has either remembered.
+ * @property Map<ParameterId, Int>              controllerSlots      The controller slot each parameter follows, 1 to
+ *   [CONTROLLER_SLOT_COUNT]; one that is absent follows none.
  */
 data class SessionViewState(
 	val selection: Selection = Selection(),
@@ -58,14 +60,14 @@ data class SessionViewState(
 	val vertexGroupWeight: Float = DEFAULT_VERTEX_GROUP_WEIGHT,
 	val autoNormalize: Boolean = true,
 	val vertexGroups: Map<DrawableId, VertexGroupState> = emptyMap(),
+	val controllerSlots: Map<ParameterId, Int> = emptyMap(),
 )
 
 /**
- * This state with every reference [model] cannot satisfy taken out: a selected target, or a parameter's control,
- * the model lacks is dropped, an active that did not survive falls to one that did, and a drawable's vertex groups
- * keep only what names a group the drawable has.  A saved file can name an
- * object deleted by another writer or by a hand edit, and a selection holding a ghost would hand every command a
- * target that is not there.
+ * This state with every reference [model] cannot satisfy taken out: a selected target, or a parameter's control or
+ * controller slot, the model lacks is dropped, as is a slot outside 1 to [CONTROLLER_SLOT_COUNT], and an active that
+ * did not survive falls to one that did.  A saved file can name an object deleted by another writer or by a hand edit,
+ * and a selection holding a ghost would hand every command a target that is not there.
  *
  * @param PuppetModel model The model the session opens on.
  * @return SessionViewState The state that fits the model.
@@ -94,6 +96,7 @@ internal fun SessionViewState.fittedTo(model: PuppetModel): SessionViewState {
 			),
 		parameterControls = parameterControls.filterKeys { parameterId -> parameterId in parameterIds },
 		vertexGroups = vertexGroupsFittedTo(model),
+		controllerSlots = controllerSlots.filter { (parameterId, slot) -> parameterId in parameterIds && slot in 1..CONTROLLER_SLOT_COUNT },
 	)
 }
 

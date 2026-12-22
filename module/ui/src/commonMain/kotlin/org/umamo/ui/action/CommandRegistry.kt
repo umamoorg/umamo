@@ -33,6 +33,9 @@ class CommandRegistry {
 	/** Told of each command about to run; see [observeDispatch]. */
 	private val dispatchObservers = mutableListOf<(Command) -> Unit>()
 
+	/** Told of each command asked for, whether or not it then runs; see [observeRequest]. */
+	private val requestObservers = mutableListOf<(Command) -> Unit>()
+
 	/**
 	 * Counts every change to the table, as snapshot state - what a composable listing [all] reads so that
 	 * it recomposes when the table changes.
@@ -152,15 +155,30 @@ class CommandRegistry {
 	fun invoke(id: String, argument: Any? = null): Boolean {
 		val command = commandsById[id] ?: return false
 
+		// A copy each time, so an observer that stops observing as it is told cannot disturb the walk.
+		requestObservers.toList().forEach { observer -> observer(command) }
+
 		if (!command.isAvailable(argument)) {
 			return false
 		}
 
-		// A copy, so an observer that stops observing as it is told cannot disturb the walk.
 		dispatchObservers.toList().forEach { observer -> observer(command) }
 		command.handler.run(argument)
 
 		return true
+	}
+
+	/**
+	 * Ends the gesture a control made with the [CommandInput.Value] command bound to [id], by running it with
+	 * [ControllerInput.End].
+	 *
+	 * Unlike [invoke] it asks no availability and tells no observer: the gesture was let in when it began, so its end is
+	 * neither refused nor taken for a new command by whatever a command ends.
+	 *
+	 * @param String id The command the control drove.
+	 */
+	fun endControllerGesture(id: String) {
+		commandsById[id]?.handler?.run(ControllerInput.End)
 	}
 
 	/**
@@ -174,6 +192,20 @@ class CommandRegistry {
 		dispatchObservers += observer
 
 		return { dispatchObservers -= observer }
+	}
+
+	/**
+	 * Tells [observer] of every command this registry is asked to run, before its availability is read, until the
+	 * returned cleanup is called: The seam for work whose outcome the availability depends on, such as a step still to
+	 * be recorded that Undo would take back.
+	 *
+	 * @param Function observer Receives the command asked for, which may yet be refused.
+	 * @return Function The cleanup that stops the observer.
+	 */
+	fun observeRequest(observer: (Command) -> Unit): () -> Unit {
+		requestObservers += observer
+
+		return { requestObservers -= observer }
 	}
 
 	private companion object {

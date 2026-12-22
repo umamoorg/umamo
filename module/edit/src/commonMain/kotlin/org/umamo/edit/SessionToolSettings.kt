@@ -259,4 +259,26 @@ interface SessionToolSettings {
 	 * @param Set<DeformerId> locked     The deformers whose groups are locked.
 	 */
 	fun setLockedVertexGroups(drawableId: DrawableId, locked: Set<DeformerId>)
+
+	/**
+	 * The controller slot each parameter follows, numbered 1 to [CONTROLLER_SLOT_COUNT]; a parameter that is absent
+	 * follows none.  Kept the way [parameterControls] is: an entry outlives its parameter's deletion so an undo finds
+	 * it, and choosing a slot is no undo step and never marks the document dirty.
+	 */
+	val controllerSlots: StateFlow<Map<ParameterId, Int>>
+
+	/**
+	 * Puts [parameterId] on a controller slot, or takes it off the one it follows.
+	 *
+	 * @param ParameterId parameterId The parameter.
+	 * @param Int?        slot        The slot, 1 to [CONTROLLER_SLOT_COUNT], or null for none.
+	 */
+	fun setControllerSlot(parameterId: ParameterId, slot: Int?)
+
+	/**
+	 * The ids a new parameter must not be given: each one that holds a control pick or a controller slot.  Neither is
+	 * part of the history, so an entry waits under its id for an undo of the delete that removed its parameter, and a
+	 * new parameter on that id would take it up.
+	 */
+	val claimedParameterIds: Set<ParameterId>
 }

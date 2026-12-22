@@ -79,8 +79,9 @@ fun PuppetModel.withBoneAngleParameter(boneId: DeformerId, claimed: Set<Paramete
  * @return List<ParameterId> The new parameters' ids, in the order of the bones that took one.
  */
 fun EditorSession.addBoneAngleParameters(boneIds: List<DeformerId>): List<ParameterId> {
-	// An id that holds a control pick is spoken for, as it is for a parameter created from the Parameters area.
-	val claimed = parameterControls.value.keys
+	// An id that holds a control pick or a controller slot is spoken for, as it is for a parameter created from the
+	// Parameters area.
+	val claimed = claimedParameterIds
 	var edited = model.value
 	val created = ArrayList<ParameterId>()
 	val keyedBones = ArrayList<DeformerId>()

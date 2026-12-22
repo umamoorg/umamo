@@ -355,4 +355,23 @@ class CommandRegistryTest {
 
 		assertEquals(listOf("test.run", "handler", "handler"), heard, "the cleanup stops the observer")
 	}
+
+	/** What a request's observer does can be what makes the command available, as a step it records does for Undo. */
+	@Test
+	fun aRequestObserverIsToldBeforeAvailabilityIsRead() {
+		val registry = CommandRegistry()
+		var available = false
+		var runs = 0
+		registry.register(Command("test.gated", title = null, availability = { available }, handler = { runs++ }))
+		val stopObserving = registry.observeRequest { available = true }
+
+		assertTrue(registry.invoke("test.gated"))
+		assertEquals(1, runs)
+
+		stopObserving()
+		available = false
+
+		assertFalse(registry.invoke("test.gated"), "the cleanup stops the observer")
+		assertEquals(1, runs)
+	}
 }
