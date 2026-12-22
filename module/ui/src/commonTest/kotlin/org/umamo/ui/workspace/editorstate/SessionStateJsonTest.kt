@@ -202,6 +202,7 @@ class SessionStateJsonTest {
 				proportionalEnabled = true,
 				proportionalSettings = ProportionalEditState(ProportionalFalloff.Linear, 64f, connectedOnly = true),
 				parameterControls = mapOf(angleX to ParameterControl.Dial, angleY to ParameterControl.Slider),
+				controllerSlots = mapOf(angleX to 1, angleY to 20),
 			)
 
 		val reopened = sessionViewStateOf(sessionStateJson(saved, defaultPose, model))
@@ -321,6 +322,64 @@ class SessionStateJsonTest {
 			tree["parameterControls"],
 		)
 		assertEquals(mapOf(angleX to ParameterControl.Dial, angleY to ParameterControl.Slider), sessionViewStateOf(tree)?.parameterControls)
+	}
+
+	/** The slots list in the model's parameter order, and one whose parameter is gone is not written. */
+	@Test
+	fun theControllerSlotsListInModelOrderAndDropAGhost() {
+		val saved = SessionViewState(controllerSlots = mapOf(ParameterId("ParamGone") to 4, angleY to 7, angleX to 2))
+
+		val tree = sessionStateJson(saved, defaultPose, model)
+
+		assertEquals(
+			buildJsonArray {
+				add(
+					buildJsonObject {
+						put("parameter", "ParamAngleX")
+						put("slot", 2)
+					},
+				)
+				add(
+					buildJsonObject {
+						put("parameter", "ParamAngleY")
+						put("slot", 7)
+					},
+				)
+			},
+			tree["controllerSlots"],
+		)
+	}
+
+	/** An entry naming no slot from 1 to 20 is skipped, and the rest still read (UMA §7.1). */
+	@Test
+	fun aSlotThatIsNoWholeNumberFromOneTo20IsSkipped() {
+		val tree =
+			buildJsonObject {
+				put(
+					"controllerSlots",
+					buildJsonArray {
+						add(
+							buildJsonObject {
+								put("parameter", "ParamAngleX")
+								put("slot", 3)
+							},
+						)
+
+						for (wrong in listOf(JsonPrimitive(0), JsonPrimitive(21), JsonPrimitive(2.5), JsonPrimitive("4"))) {
+							add(
+								buildJsonObject {
+									put("parameter", "ParamAngleY")
+									put("slot", wrong)
+								},
+							)
+						}
+
+						add(JsonPrimitive("not an entry"))
+					},
+				)
+			}
+
+		assertEquals(mapOf(angleX to 3), sessionViewStateOf(tree)?.controllerSlots)
 	}
 
 	/** A saved value outside a repeating axis's range wraps back into it at open, as the evaluator reads it. */

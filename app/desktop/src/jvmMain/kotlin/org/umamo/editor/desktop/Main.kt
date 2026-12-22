@@ -15,6 +15,7 @@ import io.github.vinceglb.filekit.FileKit
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import org.umamo.editor.desktop.midi.JavaSoundMidiAccess
 import org.umamo.editor.desktop.viewport.DUMP_PNG_VARIABLE
 import org.umamo.editor.desktop.viewport.OffscreenPuppetService
 import org.umamo.format.FileRole
@@ -306,12 +307,10 @@ fun main(args: Array<String>) {
 				snapshotFlow { documentFile?.umaPath }.collect { path -> savedPath = path }
 			}
 			LaunchedEffect(session) {
-				val activeSession = session
-
-				if (activeSession == null) {
+				if (session == null) {
 					dirty = false
 				} else {
-					activeSession.dirty.collect { dirty = it }
+					session.dirty.collect { dirty = it }
 				}
 			}
 			CompositionLocalProvider(LocalSettings provides settings) {
@@ -339,6 +338,7 @@ fun main(args: Array<String>) {
 							hostHeap = hostHeap,
 							openLogFolder = { openLogFolder(storage) },
 							updateTransport = HttpUpdateTransport(System.getProperty(UPDATE_CHECK_URL_PROPERTY)),
+							midiAccess = { JavaSoundMidiAccess() },
 						)
 					}
 				}

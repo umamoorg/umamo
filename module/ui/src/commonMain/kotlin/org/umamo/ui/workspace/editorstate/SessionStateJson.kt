@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import org.umamo.edit.CONTROLLER_SLOT_COUNT
 import org.umamo.edit.Cursor2d
 import org.umamo.edit.DEFAULT_PROPORTIONAL_EDIT_STATE
 import org.umamo.edit.DEFAULT_VERTEX_GROUP_WEIGHT
@@ -143,6 +144,17 @@ fun sessionStateJson(viewState: SessionViewState, pose: Pose, model: PuppetModel
 				}
 			},
 		)
+		// UMA §7.4: `controllerSlots` lists each parameter on a controller slot, in the model's parameter order, so an
+		// entry whose parameter was deleted is not written.
+		val slotted =
+			model.parameters.mapNotNull { parameter ->
+				val slot = viewState.controllerSlots[parameter.id] ?: return@mapNotNull null
+				buildJsonObject {
+					put("parameter", JsonPrimitive(parameter.id.raw))
+					put("slot", JsonPrimitive(slot))
+				}
+			}
+		put("controllerSlots", if (slotted.isEmpty()) JsonNull else JsonArray(slotted))
 	}
 
 /**
@@ -222,6 +234,7 @@ fun sessionViewStateOf(tree: JsonObject?): SessionViewState? {
 		vertexGroupWeight = weights?.let { block -> finiteFloatOf(block["weight"]) } ?: DEFAULT_VERTEX_GROUP_WEIGHT,
 		autoNormalize = weights?.let { block -> booleanOf(block, "autoNormalize") } ?: true,
 		vertexGroups = weights?.let(::vertexGroupsOf).orEmpty(),
+		controllerSlots = controllerSlotsOf(tree),
 	)
 }
 
@@ -273,6 +286,29 @@ private fun parameterControlsOf(tree: JsonObject): Map<ParameterId, ParameterCon
 	}
 
 	return controls
+}
+
+/**
+ * The controller slot each of a document's parameters follows, by parameter id: an entry that is not an object, names
+ * no parameter, or holds no whole slot number from 1 to [CONTROLLER_SLOT_COUNT] is skipped (UMA §7.1), and a later
+ * entry for the same id wins.
+ *
+ * @param JsonObject tree The session block as the file held it.
+ * @return Map The slots, empty when the file saved none.
+ */
+private fun controllerSlotsOf(tree: JsonObject): Map<ParameterId, Int> {
+	val entries = tree["controllerSlots"] as? JsonArray ?: return emptyMap()
+	val slots = LinkedHashMap<ParameterId, Int>()
+
+	for (entry in entries) {
+		val block = entry as? JsonObject ?: continue
+		val parameterId = stringOf(block, "parameter") ?: continue
+		// UMA §7.4: `controllerSlots[].slot`, an integer from 1 to 20.
+		val slot = intOf(block["slot"])?.takeIf { number -> number in 1..CONTROLLER_SLOT_COUNT } ?: continue
+		slots[ParameterId(parameterId)] = slot
+	}
+
+	return slots
 }
 
 /**

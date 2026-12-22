@@ -24,6 +24,7 @@ import org.umamo.ui.action.LocalCommands
 import org.umamo.ui.action.LocalKeymap
 import org.umamo.ui.action.commandMenuItem
 import org.umamo.ui.action.rememberCommandMenuFor
+import org.umamo.ui.action.titleText
 import org.umamo.ui.kit.menu.MenuItem
 
 /*
@@ -47,6 +48,12 @@ private val SINGLE_CONTROL_ROWS = listOf(CommandMenuRow.Family(CommandFamily.Par
 
 /** A pad row's Control submenu, to be run with the pair's horizontal member. */
 private val PAIR_CONTROL_ROWS = listOf(CommandMenuRow.Family(CommandFamily.PairControl))
+
+/** A slider row's Controller Slot submenu, to be run with the row's parameter. */
+private val SINGLE_SLOT_ROWS = listOf(CommandMenuRow.Family(CommandFamily.ControllerSlot))
+
+/** One pad axis's Controller Slot rows, inline, to be run with that axis's parameter. */
+private val AXIS_SLOT_ROWS = listOf(CommandMenuRow.Members(CommandFamily.ControllerSlot))
 
 /**
  * What a parameter menu builds its Toggle Repeat rows from: the command and its title, resolved in composition,
@@ -83,14 +90,15 @@ private fun toggleRepeatEntry(): ToggleRepeatEntry? {
 	val commands = LocalCommands.current
 	val keymap = LocalKeymap.current
 	val command = commands[TOGGLE_REPEAT_COMMAND] ?: return null
-	val title = command.title?.let { resource -> stringResource(resource) } ?: command.id
+	val title = command.titleText() ?: command.id
 
 	return remember(command, title, commands, keymap) { ToggleRepeatEntry(command, title, commands, keymap) }
 }
 
 /**
  * What every parameter row's menu reads from the command registry, resolved once for the panel: the Toggle Repeat
- * entry, and the Control submenu of a slider's row and of a pad's.  A row supplies only the parameter each runs with.
+ * entry, the Control submenu of a slider's row and of a pad's, and the Controller Slot rows.  A row supplies only the
+ * parameter each runs with.
  *
  * Immutable so Compose compares it by value, and every member is the same object while the registry resolves the
  * same, so a row handed this again skips.
@@ -98,26 +106,38 @@ private fun toggleRepeatEntry(): ToggleRepeatEntry? {
  * @property ToggleRepeatEntry? toggleRepeat  The Toggle Repeat entry, or null while the command is not registered.
  * @property Function           singleControl A slider row's Control submenu, run with the parameter the menu opens on.
  * @property Function           pairControl   A pad row's Control submenu, run with the pair's horizontal member.
+ * @property Function           singleSlot    A slider row's Controller Slot submenu, run with the parameter the menu
+ *   opens on.
+ * @property Function           axisSlot      One pad axis's Controller Slot rows, inline, run with that axis.
+ * @property String             slotHeading   The Controller Slot family's heading, for a pad's submenu of axes.
  */
 @Immutable
 internal data class ParameterRowMenus(
 	val toggleRepeat: ToggleRepeatEntry?,
 	val singleControl: (ParameterId) -> List<MenuItem>,
 	val pairControl: (ParameterId) -> List<MenuItem>,
+	val singleSlot: (ParameterId) -> List<MenuItem>,
+	val axisSlot: (ParameterId) -> List<MenuItem>,
+	val slotHeading: String,
 )
 
 /**
  * The rows' share of the command registry as this composition resolves it.
  *
- * @return ParameterRowMenus The entry and the two submenu builders.
+ * @return ParameterRowMenus The entry, the submenu builders, and the slot rows.
  */
 @Composable
 internal fun rememberParameterRowMenus(): ParameterRowMenus {
 	val toggleRepeat = toggleRepeatEntry()
 	val singleControl = rememberCommandMenuFor(SINGLE_CONTROL_ROWS)
 	val pairControl = rememberCommandMenuFor(PAIR_CONTROL_ROWS)
+	val singleSlot = rememberCommandMenuFor(SINGLE_SLOT_ROWS)
+	val axisSlot = rememberCommandMenuFor(AXIS_SLOT_ROWS)
+	val slotHeading = stringResource(CommandFamily.ControllerSlot.heading)
 
-	return remember(toggleRepeat, singleControl, pairControl) { ParameterRowMenus(toggleRepeat, singleControl, pairControl) }
+	return remember(toggleRepeat, singleControl, pairControl, singleSlot, axisSlot, slotHeading) {
+		ParameterRowMenus(toggleRepeat, singleControl, pairControl, singleSlot, axisSlot, slotHeading)
+	}
 }
 
 /**
@@ -234,8 +254,8 @@ internal fun parameterGroupMenuItems(
 	)
 
 /**
- * A slider row's context menu: Rename, Toggle Repeat, the Control submenu, and Delete Parameter, then the entries that
- * create.
+ * A slider row's context menu: Rename, Toggle Repeat, the Control and Controller Slot submenus, and Delete Parameter,
+ * then the entries that create.
  *
  * @param Parameter           parameter       The parameter the menu acts on.
  * @param ParameterLabels     labels          The panel's localized chrome.
@@ -269,6 +289,7 @@ internal fun parameterSliderMenuItems(
 				),
 			)
 			addAll(rowMenus.singleControl(parameterId))
+			addAll(rowMenus.singleSlot(parameterId))
 			addAll(
 				listOf(
 					MenuItem.Action(
@@ -287,7 +308,8 @@ internal fun parameterSliderMenuItems(
 /**
  * A pad row's context menu.  A pad holds two axes, so Rename, Toggle Repeat, and Delete Parameter each open a
  * submenu that asks which one; the axis names in it are user data, never localized.  The Control submenu between
- * them is the pair's, run with its horizontal member.
+ * them is the pair's, run with its horizontal member.  Each axis follows a controller slot of its own, so the
+ * Controller Slot submenu asks which axis too, and each axis opens the slots as a check list.
  *
  * @param Parameter           horizontal      The pad's X-axis parameter.
  * @param Parameter           vertical        The pad's Y-axis parameter.
@@ -340,6 +362,7 @@ internal fun parameterPadMenuItems(
 				),
 			)
 			addAll(rowMenus.pairControl(horizontalId))
+			addAll(pairSlotMenu(horizontal, vertical, rowMenus))
 			addAll(
 				listOf(
 					MenuItem.Submenu(
@@ -365,4 +388,29 @@ internal fun parameterPadMenuItems(
 			addAll(createMenuItems)
 		}
 	}
+}
+
+/**
+ * A pad's Controller Slot submenu: one submenu per axis, under the axis's name, holding that axis's slot check list.
+ *
+ * @param Parameter         horizontal The pad's X-axis parameter.
+ * @param Parameter         vertical   The pad's Y-axis parameter.
+ * @param ParameterRowMenus rowMenus   What the menu reads from the command registry, resolved by the panel.
+ * @return List<MenuItem> The submenu, or nothing while the slot commands are not registered.
+ */
+private fun pairSlotMenu(horizontal: Parameter, vertical: Parameter, rowMenus: ParameterRowMenus): List<MenuItem> {
+	val axes =
+		listOf(horizontal, vertical).mapNotNull { axis ->
+			val rows = rowMenus.axisSlot(axis.id)
+
+			rows.takeIf { slotRows -> slotRows.isNotEmpty() }?.let { slotRows ->
+				MenuItem.Submenu(label = axis.name, items = slotRows, enabled = slotRows.any { row -> (row as? MenuItem.Action)?.enabled == true })
+			}
+		}
+
+	if (axes.isEmpty()) {
+		return emptyList()
+	}
+
+	return listOf(MenuItem.Submenu(label = rowMenus.slotHeading, items = axes, enabled = axes.any { axis -> axis.enabled }))
 }

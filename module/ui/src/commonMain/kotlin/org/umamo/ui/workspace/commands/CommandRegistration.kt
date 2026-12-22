@@ -74,6 +74,9 @@ internal class SessionAvailability(private val session: EditorSession?) {
 	/** Applies whenever a document is open - the tier most session commands sit in. */
 	val hasDocument = CommandAvailability { session != null }
 
+	/** Applies while the pose can be moved, which is outside Edit mode: That shows the rig at rest and pins the pose. */
+	val poseUnpinned = CommandAvailability { session != null && !session.posePinned }
+
 	/** Applies only in Edit mode, where the rest geometry - topology, UVs - is the domain. */
 	val inEditMode = CommandAvailability { session?.mode?.value == EditorMode.Edit }
 

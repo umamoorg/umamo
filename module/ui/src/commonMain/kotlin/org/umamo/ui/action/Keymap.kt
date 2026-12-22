@@ -1,6 +1,7 @@
 package org.umamo.ui.action
 
 import androidx.compose.runtime.staticCompositionLocalOf
+import org.umamo.ui.input.midi.MidiControl
 
 /**
  * The ids of the built-in keymap presets, in display order.  [keymapPresetSpecs] resolves each to its
@@ -417,19 +418,24 @@ fun chordToSpec(chord: KeyChord): String =
 	}.joinToString(separator = "+")
 
 /**
- * A resolved set of key-chord → command-id bindings, plus the lookups the input layer and the keybindings editor
- * use.  A chord runs one command at most, while one command may keep several chords in order, the first being the
- * one menus, the palette, and the status bar show.  The keymap holds only ids - it never references [Command]
- * objects - so it stays decoupled from registration order and from whether a command currently exists.
+ * A resolved set of key-chord → command-id bindings and MIDI-control → command-id bindings, plus the lookups the
+ * input layer and the keybindings editor use.  A chord or a control runs one command at most, while one command may
+ * keep several of each in order.  The first chord is the one menus, the palette, and the status bar show; a MIDI
+ * control is never shown there.  The keymap holds only ids - it never references [Command] objects - so it stays
+ * decoupled from registration order and from whether a command currently exists.
+ *
+ * @property Map commandIdByChord Each bound chord's command.
+ * @property Map commandIdByMidi  Each bound MIDI control's command.
  */
-class Keymap(private val commandIdByChord: Map<KeyChord, String>) {
+class Keymap(
+	private val commandIdByChord: Map<KeyChord, String>,
+	private val commandIdByMidi: Map<MidiControl, String> = emptyMap(),
+) {
 	/** Each command's chords in the map's order, which is the order the command's own list resolved in. */
-	private val chordsByCommandId: Map<String, List<KeyChord>> =
-		LinkedHashMap<String, MutableList<KeyChord>>().also { index ->
-			for ((chord, commandId) in commandIdByChord) {
-				index.getOrPut(commandId) { ArrayList() }.add(chord)
-			}
-		}
+	private val chordsByCommandId: Map<String, List<KeyChord>> = groupedByCommand(commandIdByChord)
+
+	/** Each command's MIDI controls in the map's order. */
+	private val midiControlsByCommandId: Map<String, List<MidiControl>> = groupedByCommand(commandIdByMidi)
 
 	/**
 	 * The command id bound to [chord], or null if the chord is unbound.
@@ -464,6 +470,42 @@ class Keymap(private val commandIdByChord: Map<KeyChord, String>) {
 	 * @return KeyChord? The first bound chord, or null.
 	 */
 	fun chordFor(commandId: String): KeyChord? = chordsFor(commandId).firstOrNull()
+
+	/**
+	 * The command a press of [control] runs, or null if the control is unbound.
+	 *
+	 * @param MidiControl control The pressed control.
+	 * @return String? The bound command id, or null.
+	 */
+	fun commandForMidi(control: MidiControl): String? = commandIdByMidi[control]
+
+	/**
+	 * Every MIDI control bound to [commandId], in the order the rigger bound them.
+	 *
+	 * @param String commandId The command id.
+	 * @return List<MidiControl> Its controls, empty when it has none.
+	 */
+	fun midiControlsFor(commandId: String): List<MidiControl> = midiControlsByCommandId[commandId].orEmpty()
+
+	/**
+	 * Every input bound to [commandId]: its chords in order, then its MIDI controls in order.
+	 *
+	 * @param String commandId The command id.
+	 * @return List<CommandBind> Its binds, empty when it is unbound.
+	 */
+	fun bindsFor(commandId: String): List<CommandBind> = chordsFor(commandId).map { chord -> CommandBind.Key(chord) } + midiControlsFor(commandId).map { control -> CommandBind.Midi(control) }
+
+	/**
+	 * The command [bind] runs, or null when it runs none.
+	 *
+	 * @param CommandBind bind The chord or control.
+	 * @return String? The bound command id, or null.
+	 */
+	fun commandFor(bind: CommandBind): String? =
+		when (bind) {
+			is CommandBind.Key -> commandFor(bind.chord)
+			is CommandBind.Midi -> commandForMidi(bind.control)
+		}
 
 	/**
 	 * The number of bindings - handy for tests.
@@ -551,6 +593,22 @@ internal fun keymapPresetBinds(presetId: String): Map<String, List<KeyChord>> {
 	}
 
 	return binds
+}
+
+/**
+ * Lists each command's inputs from an input → command map, each command's in the map's order.
+ *
+ * @param Map commandIdByInput Each bound input's command.
+ * @return Map Each command's inputs.
+ */
+private fun <Input> groupedByCommand(commandIdByInput: Map<Input, String>): Map<String, List<Input>> {
+	val index = LinkedHashMap<String, MutableList<Input>>()
+
+	for ((input, commandId) in commandIdByInput) {
+		index.getOrPut(commandId) { ArrayList() }.add(input)
+	}
+
+	return index
 }
 
 /**

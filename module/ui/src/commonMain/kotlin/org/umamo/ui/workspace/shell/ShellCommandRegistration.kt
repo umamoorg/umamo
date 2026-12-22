@@ -14,6 +14,7 @@ import org.umamo.ui.action.CommandTable
 import org.umamo.ui.help.openLinkQuietly
 import org.umamo.ui.model.LocalEditorMode
 import org.umamo.ui.model.LocalEditorSession
+import org.umamo.ui.model.LocalLiveParams
 import org.umamo.ui.model.LocalPuppetTextures
 import org.umamo.ui.model.LocalPuppetViewportService
 import org.umamo.ui.model.LocalSelection
@@ -33,6 +34,7 @@ import org.umamo.ui.workspace.commands.addCommands
 import org.umamo.ui.workspace.commands.atlasCommands
 import org.umamo.ui.workspace.commands.boneCommands
 import org.umamo.ui.workspace.commands.chromeCommands
+import org.umamo.ui.workspace.commands.controllerSlotCommands
 import org.umamo.ui.workspace.commands.displayCommands
 import org.umamo.ui.workspace.commands.documentCommands
 import org.umamo.ui.workspace.commands.fileArtworkCommands
@@ -254,6 +256,12 @@ internal fun RegisterShellCommands(
 					addAll(fileImageExportCommands(routing) { currentExportImage })
 				},
 			)
+		onDispose { cleanup() }
+	}
+	// The controller slots close over the pose seam as well as the session: a knob previews the pose and commits it.
+	val liveParams = LocalLiveParams.current
+	DisposableEffect(commandRegistry, editorSession, liveParams) {
+		val cleanup = commandRegistry.registerAll(controllerSlotCommands(editorSession, liveParams, availability))
 		onDispose { cleanup() }
 	}
 	// The keyform-authoring group, its own table because it closes over the hovered KEYABLE rather than

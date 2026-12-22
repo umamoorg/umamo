@@ -263,6 +263,7 @@ private fun shellCommandTableFunctions(session: EditorSession? = null): List<Lis
 		atlasCommands(availability, routing, null),
 		fileArtworkCommands(routing) { null },
 		fileImageExportCommands(routing) { null },
+		controllerSlotCommands(session, null, availability),
 		keyformCommands(session, { null }, routing, sheets, availability),
 	)
 }

@@ -1050,6 +1050,7 @@ class EditorSession private constructor(
 			vertexGroupWeight = settings.vertexGroupWeight.value,
 			autoNormalize = settings.autoNormalize.value,
 			vertexGroups = settings.vertexGroups.value,
+			controllerSlots = settings.controllerSlots.value,
 		)
 
 	/**
