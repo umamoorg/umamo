@@ -25,6 +25,7 @@ enum class KeymapCategory(val id: String, val heading: StringResource) {
 	Mesh("mesh", Res.string.settings_keybindings_category_mesh),
 	Deformers("deformers", Res.string.settings_keybindings_category_deformers),
 	Keyforms("keyforms", Res.string.settings_keybindings_category_keyforms),
+	ControllerSlots("controllerSlots", Res.string.settings_keybindings_category_controller_slots),
 	Relations("relations", Res.string.settings_keybindings_category_relations),
 	Object("object", Res.string.settings_keybindings_category_object),
 	Uv("uv", Res.string.settings_keybindings_category_uv),

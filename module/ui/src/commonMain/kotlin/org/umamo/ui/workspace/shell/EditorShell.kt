@@ -166,6 +166,8 @@ fun EditorShell(
 	// The open document the key ladder hands its arms, read afresh for each key event.
 	val editorSession = LocalEditorSession.current
 	val selection = LocalSelection.current
+	// A MIDI button press runs its bound command under the same modal precedence a key press does.
+	MidiCommandDispatch { controllers.modalState(editorSession, selection, commandRegistry, keymap) }
 	// Whether a tracked operation has run past the grace, read as a flip so a task's steps recompose nothing here.
 	val busyPointer = collectBusyPointerAsState(LocalProgressTracker.current)
 	// The window-wide cursor: hidden under an armed relation pick (the shell draws the eyedropper

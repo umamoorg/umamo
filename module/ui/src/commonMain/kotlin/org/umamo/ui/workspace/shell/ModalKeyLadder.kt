@@ -342,6 +342,27 @@ internal fun handleModalKeyLadder(stroke: ShellKeyStroke, state: ShellModalState
 	}
 
 /**
+ * Whether a modal holds input away from the keymap, so a press bound to a command runs nothing now.  These are the
+ * states the ladder above gives every ordinary key to before the keymap: a confirm or an alert, an open menu, a key
+ * capture, a self-focused overlay (Preferences, the palette, Help, the export options), an inline edit, an open pie,
+ * and an armed relation pick.  A MIDI press reaches no ladder, so its dispatch asks this instead;
+ * ModalKeyLadderTest holds the two to the same list.
+ *
+ * @param ShellModalState state Everything the precedence consults.
+ * @return Boolean True while a modal holds input.
+ */
+internal fun shellHoldsInput(state: ShellModalState): Boolean =
+	with(state) {
+		overlays.topmostModalAlert != null ||
+			menuBarController.closeOpenMenu != null ||
+			keyCapture.active ||
+			overlays.selfFocusedOverlayOpen ||
+			inlineEditController.cancel != null ||
+			editorSession?.activePieMenu?.value != null ||
+			relationPick.request != null
+	}
+
+/**
  * Translates a key press into a [KeyChord] and, if the keymap binds it, invokes the bound command
  * through the registry - the live keybinding-lookup path.  The position→name mapping is the shared
  * [keyName] table, the same one the rebindings editor captures with, so any chord a user can bind there

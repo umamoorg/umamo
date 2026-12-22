@@ -137,8 +137,9 @@ internal fun EditorSession.createBoneAdjustable(areaId: String?) {
 	val birth = boneBirth.value
 	val chosen = selection.value
 	val cursorWorld = cursor2dOrWorldOrigin().let { cursor -> floatArrayOf(cursor.worldX, cursor.worldZ) }
-	// An id that holds a control pick is spoken for, as it is for a parameter created from the Parameters area.
-	val claimed = parameterControls.value.keys
+	// An id that holds a control pick or a controller slot is spoken for, as it is for a parameter created from the
+	// Parameters area.
+	val claimed = claimedParameterIds
 	val before = model.value
 	val creation = boneCreationOf(before, chosen.targets, chosen.active, cursorWorld, birth, claimed) ?: return
 

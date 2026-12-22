@@ -68,6 +68,7 @@ enum class CommandTable(val keymapCategory: KeymapCategory) : CommandGroup {
 	Atlas(KeymapCategory.Artwork),
 	Bone(KeymapCategory.Deformers),
 	Chrome(KeymapCategory.Help),
+	ControllerSlot(KeymapCategory.ControllerSlots),
 	Display(KeymapCategory.Artwork),
 	Document(KeymapCategory.File),
 	File(KeymapCategory.File),
@@ -113,7 +114,8 @@ enum class CommandTable(val keymapCategory: KeymapCategory) : CommandGroup {
 				// The window, the view, and what a viewport shows: nothing of the document.
 				Chrome, Log, Overlay, Sidebar, Update, View, ViewportChrome, Workspace -> true
 
-				Add, Atlas, Bone, Display, Document, File, Keyform, Lattice, MeshGeneration, Mode, Object, Parameter, Proportional, Relation, Select, Snap, Structure, Topology, Uv -> false
+				// A knob moving the pose is an edit like a key's, so it ends an extrude the same way.
+				Add, Atlas, Bone, ControllerSlot, Display, Document, File, Keyform, Lattice, MeshGeneration, Mode, Object, Parameter, Proportional, Relation, Select, Snap, Structure, Topology, Uv -> false
 			}
 }
 
@@ -217,6 +219,9 @@ enum class CommandFamily(
 
 	/** The control a linked pair's row shows: following the preference, then one member per control.  A check list. */
 	PairControl(Res.string.group_parameter_control, checkList = true),
+
+	/** The controller slot a parameter follows: none, then one member per slot.  A check list. */
+	ControllerSlot(Res.string.group_controller_slot, checkList = true),
 	;
 
 	override val parent: CommandListing? get() = parentOf()

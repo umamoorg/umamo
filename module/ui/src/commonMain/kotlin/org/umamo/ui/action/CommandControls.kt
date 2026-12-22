@@ -8,7 +8,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import org.jetbrains.compose.resources.stringResource
 import org.umamo.ui.kit.button.Button
 import org.umamo.ui.kit.button.IconButton
 import org.umamo.ui.kit.button.IconButtonAppearance
@@ -53,7 +52,7 @@ internal fun CommandButton(commandId: String, modifier: Modifier = Modifier) {
 	val commands = LocalCommands.current
 	val command = commands[commandId] ?: return
 	Button(
-		label = command.title?.let { title -> stringResource(title) } ?: command.id,
+		label = command.titleText() ?: command.id,
 		onClick = { commands.invoke(command.id) },
 		modifier = modifier,
 		primary = false,
@@ -126,7 +125,7 @@ internal fun CommandIconButton(
 	IconButton(
 		icon = glyph,
 		onClick = { around { commands.invoke(command.id) } },
-		contentDescription = description ?: command.title?.let { title -> stringResource(title) } ?: command.id,
+		contentDescription = description ?: command.titleText() ?: command.id,
 		// A command that can be the one in effect says so to assistive technology as well as by its fill.
 		modifier = if (state != null) modifier.semantics { selected = lit } else modifier,
 		appearance = appearance,

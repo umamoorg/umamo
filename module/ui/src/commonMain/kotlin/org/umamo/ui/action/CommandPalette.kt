@@ -82,7 +82,7 @@ fun CommandPalette(commands: List<Command>, onDismiss: () -> Unit, onInvoke: (Co
 	// list is a few hundred short labels at most, so resolving every one each recomposition is cheap.
 	val labeled =
 		commands.map { command ->
-			command to (command.title?.let { title -> stringResource(title) } ?: command.id)
+			command to (command.titleText() ?: command.id)
 		}
 	val filtered =
 		if (query.isBlank()) {

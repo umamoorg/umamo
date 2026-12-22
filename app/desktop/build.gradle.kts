@@ -105,6 +105,10 @@ kotlin {
 				// against com.sun.jna.* directly.  No-op off Windows — the call is OS-guarded.
 				implementation(libs.jna)
 
+				// MIDI input: JavaSoundMidiAccess implements ktmidi's MidiAccess over the JDK's javax.sound.midi,
+				// which ships in java.desktop.
+				implementation(libs.ktmidi)
+
 				// LWJGL GL for the offscreen viewport renderer; BOM keeps module versions aligned.
 				implementation(project.dependencies.platform(libs.lwjgl.bom))
 				implementation(libs.lwjgl.core)

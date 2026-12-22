@@ -5,7 +5,14 @@
 	"input": {
 		"keybinding": {
 			"preset": "default",
-			"overrides": {}
+			"overrides": {},
+			"midi": {}
+		},
+		"midi": {
+			"enabled": false,
+			"disabledPorts": [],
+			"encodings": {},
+			"encoderStepPercent": 1.0
 		},
 		"pen": {
 			"backend": "auto"

@@ -1,10 +1,10 @@
 package org.umamo.ui.settings
 
-import org.umamo.ui.action.KeyChord
+import org.umamo.ui.action.CommandBind
 import org.umamo.ui.kit.container.SectionVisibility
 import org.umamo.ui.kit.container.sectionVisibility
 
-/** What the keybindings page is searching for: typed text, or a chord the rigger pressed to look up. */
+/** What the keybindings page is searching for: typed text, or a chord or MIDI button the rigger pressed to look up. */
 internal sealed interface KeybindingSearch {
 	/**
 	 * A typed query, matched against each command's name and its shown shortcut; blank when not searching.
@@ -16,9 +16,9 @@ internal sealed interface KeybindingSearch {
 	/**
 	 * A recorded press: the page narrows to the command that press runs.
 	 *
-	 * @property KeyChord chord The chord the rigger pressed.
+	 * @property CommandBind bind The chord or MIDI control the rigger pressed.
 	 */
-	data class Chord(val chord: KeyChord) : KeybindingSearch
+	data class Bound(val bind: CommandBind) : KeybindingSearch
 }
 
 /**
@@ -29,37 +29,37 @@ internal sealed interface KeybindingSearch {
 internal fun KeybindingSearch.isActive(): Boolean =
 	when (this) {
 		is KeybindingSearch.Text -> query.isNotBlank()
-		is KeybindingSearch.Chord -> true
+		is KeybindingSearch.Bound -> true
 	}
 
 /**
  * One command row as the search sees it.
  *
- * @property String commandId   The command's id.
- * @property String title       The command's localized name.
- * @property List   chordLabels The text each of the command's shortcut chips shows, or "Unbound" alone for a command
- *   with none, so a search for what any of its chips says finds the row.
+ * @property String commandId  The command's id.
+ * @property String title      The command's localized name.
+ * @property List   bindLabels The text each of the command's chips shows, its chords' and its MIDI controls', or
+ *   "Unbound" alone for a command with none, so a search for what any of its chips says finds the row.
  */
-internal class KeybindingSearchRow(val commandId: String, val title: String, val chordLabels: List<String>)
+internal class KeybindingSearchRow(val commandId: String, val title: String, val bindLabels: List<String>)
 
 /**
  * Which rows of one category card a search leaves standing.  Text follows the section search rule (a category
- * title match shows the whole card); a recorded chord keeps only the command it runs, wherever it sits.
+ * title match shows the whole card); a recorded chord or MIDI control keeps only the command it runs, wherever it sits.
  *
  * @param String           title           The category's localized heading.
  * @param List             rows            The card's rows, in order.
  * @param KeybindingSearch search          The current search.
- * @param String?          firingCommandId The command a recorded chord runs (what dispatch resolves it to), or null when it
- *   runs none; read only for a chord search.
+ * @param String?          firingCommandId The command a recorded press runs (what dispatch resolves it to), or null when it
+ *   runs none; read only for a recorded search.
  * @return SectionVisibility Whether the card shows and which rows to draw.
  */
 internal fun keybindingCardVisibility(title: String, rows: List<KeybindingSearchRow>, search: KeybindingSearch, firingCommandId: String?): SectionVisibility =
 	when (search) {
 		is KeybindingSearch.Text -> {
-			sectionVisibility(title, rows.map { row -> listOf(row.title) + row.chordLabels }, search.query)
+			sectionVisibility(title, rows.map { row -> listOf(row.title) + row.bindLabels }, search.query)
 		}
 
-		is KeybindingSearch.Chord -> {
+		is KeybindingSearch.Bound -> {
 			val firing = rows.indices.filter { rowIndex -> rows[rowIndex].commandId == firingCommandId }
 
 			SectionVisibility(firing.isNotEmpty(), firing)

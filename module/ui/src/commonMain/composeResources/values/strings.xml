@@ -488,6 +488,10 @@
 	<string name="group_keyform_key">Key</string>
 	<string name="group_relation">Relation</string>
 	<string name="group_parameter_control">Control</string>
+	<!-- The controller slot a parameter follows: a MIDI knob or slider bound to a slot on the Keybindings page moves every parameter on it. -->
+	<string name="group_controller_slot">Controller Slot</string>
+	<!-- A slot's entry on the Keybindings page, where a knob or slider is bound to it.  %1$d is the slot's number, 1 to 20. -->
+	<string name="cmd_controller_slot">Controller Slot %1$d</string>
 	<string name="group_viewport_tools">Tools</string>
 	<string name="cmd_mesh_grab">Grab Vertices</string>
 	<string name="cmd_mesh_scale">Scale Vertices</string>
@@ -841,6 +845,9 @@
 	<string name="menu_parameter_control_dial">Dial</string>
 	<string name="menu_parameter_pair_control_pad">Pad</string>
 	<string name="menu_parameter_pair_control_dials">Two Dials</string>
+	<string name="menu_controller_slot_none">None</string>
+	<!-- %1$d is the slot's number, 1 to 20. -->
+	<string name="menu_controller_slot">Slot %1$d</string>
 	<string name="outliner_menu_select_hierarchy">Select Hierarchy</string>
 
 	<!-- Topology operators (Shift+D / M / V / J), their history labels, and their refusal notices. -->
@@ -1546,6 +1553,8 @@
 	<string name="settings_keymap_preset_blender">Blender</string>
 	<string name="settings_keybindings_reset">Reset to Preset</string>
 	<string name="settings_keybindings_press_shortcut">Press a shortcut…</string>
+	<!-- What an armed chip asks for on a controller slot's row, which only a MIDI knob or slider binds to. -->
+	<string name="settings_keybindings_move_control">Move a knob or slider…</string>
 	<string name="settings_keybindings_unbound">Unbound</string>
 	<string name="settings_keybindings_remove">Remove Shortcut</string>
 	<string name="settings_keybindings_add">Add Shortcut</string>
@@ -1572,6 +1581,7 @@
 	<string name="settings_keybindings_category_mesh">Mesh</string>
 	<string name="settings_keybindings_category_deformers">Deformers</string>
 	<string name="settings_keybindings_category_keyforms">Keyforms</string>
+	<string name="settings_keybindings_category_controller_slots">Controller Slots</string>
 	<string name="settings_keybindings_category_relations">Relations</string>
 	<string name="settings_keybindings_category_object">Object</string>
 	<string name="settings_keybindings_category_uv">UV</string>
@@ -1582,6 +1592,50 @@
 	<string name="settings_keybindings_category_other">Other</string>
 	<!-- Placeholder section (the real editor lands with the pen backend). -->
 	<string name="settings_pen_coming_soon">Pen configuration is coming soon.</string>
+	<!-- The MIDI page: whether Umamo listens to MIDI devices, and which.  "MIDI" stays verbatim in every locale. -->
+	<string name="settings_category_midi">MIDI</string>
+	<string name="settings_section_midi_devices">Devices</string>
+	<string name="settings_midi_input_heading">MIDI Input</string>
+	<string name="settings_midi_enabled">Enabled</string>
+	<string name="settings_midi_enabled_description">Listen to the MIDI devices ticked below.  On Windows only one application at a time can use a MIDI device, so a device Umamo listens to is unavailable to other applications until this is turned off or the device is unticked.</string>
+	<string name="settings_midi_devices">Devices</string>
+	<string name="settings_midi_device_description">Whether Umamo listens to this device while MIDI input is enabled.</string>
+	<!-- %1$s is the device's name. -->
+	<string name="settings_midi_device_listening">%1$s (Listening)</string>
+	<!-- %1$s is the device's name. -->
+	<string name="settings_midi_device_busy">%1$s (In use by another application)</string>
+	<string name="settings_midi_no_devices">None found</string>
+	<string name="settings_midi_last_received">Last Received</string>
+	<string name="settings_midi_last_received_description">The last control a listened device sent.  Turn a knob or press a button to see which one it is.</string>
+	<!-- %1$s is the control, such as "CC 21 · Ch 1"; %2$d is the value it sent. -->
+	<string name="settings_midi_last_received_value">%1$s · %2$d</string>
+	<!-- What a knob marked as a relative encoder last sent: %1$s is the control, such as "CC 21 · Ch 1"; %2$s is the clicks it turned, signed, such as "+1" or "-3". -->
+	<string name="settings_midi_last_received_clicks">%1$s · %2$s</string>
+	<string name="settings_midi_nothing_received">Nothing yet</string>
+	<string name="settings_midi_unavailable">MIDI input is not available on this platform yet.</string>
+	<string name="settings_section_midi_bindings">Bindings</string>
+	<string name="settings_midi_encoder_step">Encoder Step</string>
+	<string name="settings_midi_encoder_step_description">How far one click of a relative encoder moves a parameter, as a percent of the parameter's range.  A fast turn sends several clicks at once.</string>
+	<string name="settings_midi_clear_bindings">Clear MIDI Bindings</string>
+	<string name="settings_midi_clear_bindings_description">Unbind every MIDI control from every command.  Shortcut keys are left as they are.  To bind a MIDI button, click a command's shortcut on the Keybindings page and press the button.</string>
+	<!-- A MIDI control as the interface names it.  "CC" and "Ch" (channel) stay verbatim in every locale.  %1$d is the controller or note number, %2$d the channel from 1 to 16. -->
+	<string name="midi_control_cc">CC %1$d · Ch %2$d</string>
+	<string name="midi_control_note">Note %1$d · Ch %2$d</string>
+	<!-- %1$d is the channel from 1 to 16. -->
+	<string name="midi_control_pitch_bend">Pitch Bend · Ch %1$d</string>
+	<!-- How a knob reports itself.  A relative mode is named by what one click right and one click left send, never by its usual name, since manuals disagree on which "Signed Bit" is which.  The numbers stay as they are in every locale. -->
+	<string name="midi_encoding_absolute">Absolute</string>
+	<string name="midi_encoding_absolute_description">The knob sends where it stands, from 0 to 127.  Pick a relative mode for an endless encoder.</string>
+	<string name="midi_encoding_offset64">Relative (65 / 63)</string>
+	<string name="midi_encoding_offset64_description">Binary offset: one click right sends 65 and one click left sends 63.</string>
+	<string name="midi_encoding_twos_complement">Relative (1 / 127)</string>
+	<string name="midi_encoding_twos_complement_description">Two's complement: one click right sends 1 and one click left sends 127.</string>
+	<string name="midi_encoding_sign_bit_right">Relative (65 / 1)</string>
+	<!-- %1$s is the other sign-bit mode's name, "Relative (1 / 65)". -->
+	<string name="midi_encoding_sign_bit_right_description">Signed bit: one click right sends 65 and one click left sends 1.  If the parameter turns the wrong way, pick %1$s.</string>
+	<string name="midi_encoding_sign_bit_left">Relative (1 / 65)</string>
+	<!-- %1$s is the other sign-bit mode's name, "Relative (65 / 1)". -->
+	<string name="midi_encoding_sign_bit_left_description">Signed bit: one click right sends 1 and one click left sends 65.  If the parameter turns the wrong way, pick %1$s.</string>
 	<string name="settings_import_parameter_template">Parameter Template</string>
 	<string name="settings_import_parameter_template_description">The default parameter template that new puppets created from imported artwork will start with.</string>
 	<string name="settings_import_alignment">Align Added Artwork</string>

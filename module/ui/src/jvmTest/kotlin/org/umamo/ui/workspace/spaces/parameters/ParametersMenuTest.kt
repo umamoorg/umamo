@@ -43,6 +43,7 @@ class ParametersMenuTest {
 			harness.text.rename,
 			harness.text.toggleRepeat,
 			harness.text.control,
+			harness.text.controllerSlot,
 			harness.text.deleteParameter,
 			harness.text.deleteGroup,
 			harness.text.addKeyFormParameter,
@@ -50,7 +51,7 @@ class ParametersMenuTest {
 			harness.text.newGroup,
 		)
 
-	/** A slider row offers its own four entries, then the entries every menu ends with. */
+	/** A slider row offers its own five entries, then the entries every menu ends with. */
 	@Test
 	fun aSliderRowsMenu() =
 		runComposeUiTest {
@@ -64,6 +65,7 @@ class ParametersMenuTest {
 					harness.text.rename,
 					harness.text.toggleRepeat,
 					harness.text.control,
+					harness.text.controllerSlot,
 					harness.text.deleteParameter,
 					harness.text.addKeyFormParameter,
 					harness.text.addBlendShapeParameter,
@@ -133,7 +135,10 @@ class ParametersMenuTest {
 			assertFalse(parameterOf(harness, PanelIds.angleX).repeat)
 		}
 
-	/** A pad's menu holds the pair's Control submenu between Toggle Repeat and Delete Parameter, as a slider's does. */
+	/**
+	 * A pad's menu holds the pair's Control submenu and the Controller Slot submenu between Toggle Repeat and Delete
+	 * Parameter, as a slider's does.
+	 */
 	@Test
 	fun aPadRowsMenuHoldsThePairsControl() =
 		runComposeUiTest {
@@ -143,8 +148,8 @@ class ParametersMenuTest {
 			secondaryClickAt(panelBoundsOfText(PanelNames.ANGLE_X).center)
 
 			assertEquals(
-				listOf(harness.text.rename, harness.text.toggleRepeat, harness.text.control, harness.text.deleteParameter),
-				shownInOrder(everyEntry(harness)).take(4),
+				listOf(harness.text.rename, harness.text.toggleRepeat, harness.text.control, harness.text.controllerSlot, harness.text.deleteParameter),
+				shownInOrder(everyEntry(harness)).take(5),
 			)
 
 			hoverMenuEntry(harness.text.control)
@@ -222,6 +227,44 @@ class ParametersMenuTest {
 
 			clickAt(padPointOf(padBox(harness, PanelRows.ANGLE_PAD, PanelValues.ANGLE_X, PanelValues.ANGLE_Y), 12f, -6f))
 			assertNear(12f, harness.committed(PanelIds.angleX), "the pad is back")
+		}
+
+	/** A slider's Controller Slot ticks None until a slot is picked, and the pick is no History step. */
+	@Test
+	fun aSlidersControllerSlotPicksASlot() =
+		runComposeUiTest {
+			val harness = ParametersPanelHarness()
+			mountParametersPanel(harness)
+			val cursorBefore = harness.historyCursor
+
+			secondaryClickAt(panelBoundsOfText(PanelNames.BODY_X).center)
+			hoverMenuEntry(harness.text.controllerSlot)
+			assertControlTicked(harness.text.slotNone, among = listOf(harness.text.slotNone, harness.text.slotThree))
+			clickMenuEntry(harness.text.slotThree)
+
+			assertEquals(mapOf(PanelIds.bodyX to 3), harness.session.controllerSlots.value)
+			assertEquals(cursorBefore, harness.historyCursor, "a pick is no History step")
+			assertFalse(harness.session.dirty.value, "and no change to the document")
+
+			secondaryClickAt(panelBoundsOfText(PanelNames.BODY_X).center)
+			hoverMenuEntry(harness.text.controllerSlot)
+			assertControlTicked(harness.text.slotThree, among = listOf(harness.text.slotNone, harness.text.slotThree))
+		}
+
+	/** A pad's Controller Slot asks which axis, and puts that one alone on the slot. */
+	@Test
+	fun aPadsControllerSlotAsksWhichAxis() =
+		runComposeUiTest {
+			val harness = ParametersPanelHarness()
+			mountParametersPanel(harness)
+
+			secondaryClickAt(panelBoundsOfText(PanelNames.ANGLE_X).center)
+			hoverMenuEntry(harness.text.controllerSlot)
+			assertTrue(popupShows(PanelNames.ANGLE_X), "the flyout has to list both axes by name")
+			hoverMenuEntry(PanelNames.ANGLE_Y)
+			clickMenuEntry(harness.text.slotThree)
+
+			assertEquals(mapOf(PanelIds.angleY to 3), harness.session.controllerSlots.value)
 		}
 
 	/**

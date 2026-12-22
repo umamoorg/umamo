@@ -43,6 +43,11 @@ filekit = "0.14.2"
 jna = "5.19.1"
 # SQLDelight — typed access to the embedded SQLite layer table in a .clip file.
 sqldelight = "2.3.2"
+# ktmidi — multiplatform MIDI device access (MIT): the common MidiAccess / MidiInput seam the editor's MIDI
+# input listens through, with Android (AndroidMidiAccess) and Apple (CoreMidiAccess) backends of its own.  The
+# core artifact only.  ktmidi-jvm-desktop is left out: its libremidi binding needs JVM 22 and java.lang.foreign,
+# and its other backends ship native libraries; :desktop implements MidiAccess over the JDK's javax.sound.midi.
+ktmidi = "0.12.0"
 
 # Android SDK levels (referenced from each android target).
 android-compileSdk = "37"
@@ -92,6 +97,8 @@ kotlinxCoroutinesTest = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-tes
 filekitDialogs = { module = "io.github.vinceglb:filekit-dialogs", version.ref = "filekit" }
 # JNA — small Win32 FFI from :desktop (DWM caption-color tinting). See the version note above.
 jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
+# ktmidi — MIDI device access; see the version note above.
+ktmidi = { module = "dev.atsushieno:ktmidi", version.ref = "ktmidi" }
 # SQLDelight SQLite drivers: JVM JdbcSqliteDriver
 sqldelightSqliteDriver = { module = "app.cash.sqldelight:sqlite-driver", version.ref = "sqldelight" }
 sqldelightAndroidDriver = { module = "app.cash.sqldelight:android-driver", version.ref = "sqldelight" }
