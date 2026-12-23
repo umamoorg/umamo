@@ -44,6 +44,8 @@ import org.umamo.render.glsl.overlayDotVertexShader
 import org.umamo.render.glsl.overlayEdgeVertexShader
 import org.umamo.render.glsl.overlayFaceFillVertexShader
 import org.umamo.render.glsl.overlayFragmentShader
+import org.umamo.render.glsl.overlayWeightFillVertexShader
+import org.umamo.render.glsl.overlayWeightFragmentShader
 import org.umamo.render.glsl.puppetFragmentShader
 import org.umamo.render.glsl.puppetStoreVertexShader
 import org.umamo.render.glsl.puppetVertexShader
@@ -431,6 +433,28 @@ class GlRenderDevice : RenderDevice {
 		}
 	}
 
+	override fun updateOverlayMeshWeights(buffers: OverlayMeshBuffers, cornerWeights: FloatArray) {
+		val glBuffers = buffers as GlOverlayMeshBuffers
+		check(cornerWeights.size == glBuffers.faceCount * 3) { "three weights per triangle: ${cornerWeights.size} for ${glBuffers.faceCount} triangles" }
+
+		if (glBuffers.faceVao == 0) {
+			return
+		}
+
+		if (glBuffers.faceWeightVbo != 0) {
+			subDataArrayBuffer(glBuffers.faceWeightVbo, cornerWeights)
+			return
+		}
+
+		// The face fill and the face dots draw from this array too and declare no such attribute, so they ignore it.
+		GL30.glBindVertexArray(glBuffers.faceVao)
+		glBuffers.faceWeightVbo = uploadArrayBuffer(cornerWeights, GL15.GL_DYNAMIC_DRAW)
+		GL20.glEnableVertexAttribArray(2)
+		GL20.glVertexAttribPointer(2, 3, GL11.GL_FLOAT, false, 3 * Float.SIZE_BYTES, 0L)
+		GL33.glVertexAttribDivisor(2, 1)
+		GL30.glBindVertexArray(0)
+	}
+
 	override fun destroyOverlayMeshBuffers(buffers: OverlayMeshBuffers) {
 		val glBuffers = buffers as GlOverlayMeshBuffers
 
@@ -440,7 +464,7 @@ class GlRenderDevice : RenderDevice {
 			}
 		}
 
-		for (vbo in intArrayOf(glBuffers.edgeVbo, glBuffers.edgeFlagVbo, glBuffers.faceVbo, glBuffers.faceFlagVbo, glBuffers.faceDotVbo, glBuffers.vertexFlagVbo)) {
+		for (vbo in intArrayOf(glBuffers.edgeVbo, glBuffers.edgeFlagVbo, glBuffers.faceVbo, glBuffers.faceFlagVbo, glBuffers.faceWeightVbo, glBuffers.faceDotVbo, glBuffers.vertexFlagVbo)) {
 			if (vbo != 0) {
 				GL15.glDeleteBuffers(vbo)
 			}
@@ -688,6 +712,7 @@ class GlRenderDevice : RenderDevice {
 			PipelinePurpose.WorldAxisLine -> axisVertexShader(DIALECT) to axisFragmentShader(DIALECT)
 			PipelinePurpose.Composite -> compositeVertexShader(DIALECT) to compositeFragmentShader(DIALECT)
 			PipelinePurpose.OverlayFaceFill -> overlayFaceFillVertexShader(DIALECT) to overlayFragmentShader(DIALECT, OverlayShape.Fill)
+			PipelinePurpose.OverlayWeightFill -> overlayWeightFillVertexShader(DIALECT) to overlayWeightFragmentShader(DIALECT)
 			PipelinePurpose.OverlayEdge -> overlayEdgeVertexShader(DIALECT) to overlayFragmentShader(DIALECT, OverlayShape.Band)
 			PipelinePurpose.OverlayVertexDot -> overlayDotVertexShader(DIALECT, fromFaceCentroid = false) to overlayFragmentShader(DIALECT, OverlayShape.Round)
 			PipelinePurpose.OverlayFaceDot -> overlayDotVertexShader(DIALECT, fromFaceCentroid = true) to overlayFragmentShader(DIALECT, OverlayShape.Round)

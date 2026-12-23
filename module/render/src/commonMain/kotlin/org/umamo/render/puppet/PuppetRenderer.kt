@@ -739,8 +739,8 @@ class PuppetRenderer(
 	 * @param MeshOverlay?    overlay        The mesh overlay drawn over the art, or null for none; its
 	 *   device objects must already reflect it (the viewport applies before each frame, a capture passes null).
 	 * @param FrameOverlays   overlays       What the frame draws beyond the backdrop: the grid lines and axes
-	 *   with a grid backdrop, whether and how opaque the overlay's wireframe meshes draw, and the deformer layer's
-	 *   drawn roles, hovered deformer, and opacity.
+	 *   with a grid backdrop, whether and how opaque the overlay's wireframe meshes and its cage's weights draw, and
+	 *   the deformer layer's drawn roles, hovered deformer, and opacity.
 	 * @param Boolean         cullWireframe  Whether the frame writes the draw order first and culls the
 	 *   wireframe by it (a capture never does).
 	 * @param Boolean         drawDeformers  Whether the deformer layer draws over the art and the mesh overlay; its
@@ -843,7 +843,7 @@ class PuppetRenderer(
 			}
 
 			if (overlay != null) {
-				overlayEncoder.encodeDraws(pass, inputs)
+				overlayEncoder.encodeDraws(pass, inputs, overlays)
 			}
 
 			if (drawEditDirect) {

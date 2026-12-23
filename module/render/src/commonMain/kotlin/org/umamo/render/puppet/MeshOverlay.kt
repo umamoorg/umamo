@@ -21,6 +21,12 @@ const val OVERLAY_FLAG_ACTIVE: Byte = 2
 const val OVERLAY_FLAG_BACK: Byte = 4
 
 /**
+ * The weight of a vertex no group of its mesh holds any weight on, in [MeshOverlayMesh.vertexWeights].  Under 0, so the
+ * weight fill can tell it from a vertex the shown group alone leaves at 0.
+ */
+const val OVERLAY_WEIGHT_UNHELD: Float = -1f
+
+/**
  * Whether [flag] carries [OVERLAY_FLAG_BACK].
  *
  * @param Byte flag The flag.
@@ -192,6 +198,10 @@ data class MeshOverlaySizes(
  *   first one's [faceDotCorners] entry and with its flag: a lattice cell's two, so a dot drawn at less than full alpha
  *   blends once.  One by default, a dot per triangle; above one only with [faceDotCorners], and the triangle count a
  *   multiple of it.
+ * @property FloatArray?  vertexWeights       The weight each vertex has in the vertex group shown, 0 to 1, or
+ *   [OVERLAY_WEIGHT_UNHELD] where no group of the mesh holds the vertex; null when no weights are shown.  An Edit
+ *   overlay's cage mesh draws them as a color ramp under its cage, in a frame that asks
+ *   ([org.umamo.render.FrameOverlays.weights]).  Compared by identity, as the flag arrays are.
  */
 class MeshOverlayMesh(
 	val owner: ElementOwner,
@@ -207,6 +217,7 @@ class MeshOverlayMesh(
 	val faceDotCorners: IntArray? = null,
 	val vertexDotCount: Int = vertexCount,
 	val trianglesPerFaceDot: Int = 1,
+	val vertexWeights: FloatArray? = null,
 ) {
 	/** How many unique edges the mesh carries. */
 	val edgeCount: Int get() = edgeEndpoints.size / 2
@@ -226,6 +237,7 @@ class MeshOverlayMesh(
 		require(vertexDotCount in 0..vertexCount) { "$vertexDotCount vertex dots are more than the $vertexCount vertices of $owner" }
 		require(faceDotCorners == null || faceDotCorners.all { corner -> corner in 0 until vertexCount }) { "a face dot corner is outside the vertices of $owner" }
 		require(trianglesPerFaceDot == 1 || (trianglesPerFaceDot > 1 && faceDotCorners != null)) { "$trianglesPerFaceDot triangles per face dot needs face-dot corners for $owner" }
+		require(vertexWeights == null || vertexWeights.size == vertexCount) { "vertex weights must be one per vertex for $owner" }
 	}
 }
 

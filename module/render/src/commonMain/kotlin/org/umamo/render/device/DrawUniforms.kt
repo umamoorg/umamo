@@ -240,6 +240,9 @@ public data class AxisLineUniforms(
  * with a cull order at or above zero reads the frame's draw-order texture and leaves out every fragment
  * under a drawable drawn in front of its own; -1 culls nothing, the other domains never read it.  A batched primitive
  * whose flag carries the back-facing bit draws at its color's alpha times the back alpha; 1 draws it as the others.
+ *
+ * The last three belong to the weight fill: its alpha, the color a marked vertex of weight 0 draws in, and the weight
+ * at or under which a vertex is marked, so a value under every weight marks none.
  */
 public class OverlayDrawUniforms {
 	var baseOffset: Int = 0
@@ -256,4 +259,7 @@ public class OverlayDrawUniforms {
 	var activeIndexC: Int = -1
 	var cullOrder: Int = -1
 	var backAlpha: Float = 1f
+	var weightOpacity: Float = 1f
+	val zeroWeightColor: FloatArray = FloatArray(4)
+	var zeroWeightCeiling: Float = 0f
 }

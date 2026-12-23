@@ -170,7 +170,8 @@ internal fun rememberViewportOverlayColors(): ViewportOverlayColors =
 
 /**
  * The nine Edit-mode element colors, the two placement colors, the five lattice colors, and the five bone colors
- * as the renderer's mesh overlay palette, straight alpha, each channel the color's own 0..1 component.
+ * as the renderer's mesh overlay palette, straight alpha, each channel the color's own 0..1 component.  The weight
+ * fill's zero color has no setting and takes the palette's own default.
  *
  * @return MeshOverlayPalette The palette.
  */
@@ -197,6 +198,7 @@ internal fun ViewportOverlayColors.toMeshOverlayPalette(): MeshOverlayPalette =
 		boneActive = boneActive.toOverlayColor(),
 		bonePending = bonePending.toOverlayColor(),
 		boneHover = boneHover.toOverlayColor(),
+		weightZero = MeshOverlayPalette.Classic.weightZero,
 	)
 
 /**

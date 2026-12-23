@@ -197,6 +197,15 @@ public interface RenderDevice {
 	fun updateOverlayMeshFlags(buffers: OverlayMeshBuffers, vertexFlags: ByteArray, edgeFlags: ByteArray, faceFlags: ByteArray)
 
 	/**
+	 * Gives [buffers] the weights its weight fill draws, or replaces the ones it has.  They are a buffer of their own,
+	 * allocated by the first call, so a mesh that never shows weights carries none.
+	 *
+	 * @param OverlayMeshBuffers buffers       The resident buffers.
+	 * @param FloatArray         cornerWeights Three per triangle, one for each of its corners, in triangle order.
+	 */
+	fun updateOverlayMeshWeights(buffers: OverlayMeshBuffers, cornerWeights: FloatArray)
+
+	/**
 	 * Frees [buffers].
 	 *
 	 * @param OverlayMeshBuffers buffers The resident buffers to free.
@@ -613,6 +622,17 @@ public interface RenderPassEncoder {
 	 * @param OverlayDrawUniforms   uniforms The draw's inputs.
 	 */
 	fun drawOverlayFaceFill(buffers: OverlayMeshBuffers, store: DeformedPositionStore, uniforms: OverlayDrawUniforms)
+
+	/**
+	 * Draws the mesh overlay's weight fill of one mesh, as [drawOverlayFaceFill] draws its face fills: every triangle in
+	 * the weight ramp's colors, by the weights [RenderDevice.updateOverlayMeshWeights] gave its corners.  The bound
+	 * pipeline must be [PipelinePurpose.OverlayWeightFill].
+	 *
+	 * @param OverlayMeshBuffers    buffers  The mesh's resident overlay buffers, which hold weights.
+	 * @param DeformedPositionStore store    The overlay's deformed positions.
+	 * @param OverlayDrawUniforms   uniforms The draw's inputs.
+	 */
+	fun drawOverlayWeightFill(buffers: OverlayMeshBuffers, store: DeformedPositionStore, uniforms: OverlayDrawUniforms)
 
 	/**
 	 * Draws the mesh overlay's edges of one mesh, as [drawOverlayFaceFill] draws its fills, or the one
