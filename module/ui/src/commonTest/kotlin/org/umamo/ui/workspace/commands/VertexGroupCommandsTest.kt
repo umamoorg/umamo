@@ -230,6 +230,23 @@ class VertexGroupCommandsTest {
 		assertEquals("change.weight.removeFromAllGroups", removed.historyView.value.steps.last().labelKey)
 	}
 
+	/** A tool that finds nothing to change still shows its row where the pointer is, and records no step for it. */
+	@Test
+	fun aToolThatChangesNothingStillShowsItsStrip() {
+		val session = editing(0)
+		val steps = session.historyView.value.steps.size
+
+		commands(session).run("weights.limitTotal")
+
+		assertEquals(mapOf(upper to 1f), weights(session, 0), "the first vertex is the upper bone's whole, within any limit")
+		assertEquals(steps, session.historyView.value.steps.size, "so there is nothing to undo")
+
+		val shown = assertNotNull(session.adjustableOperation.value, "and the Limit row shows all the same")
+
+		assertEquals(viewportArea, shown.areaId)
+		assertEquals("change.weight.limitTotal", shown.change.labelKey)
+	}
+
 	/** In Object mode the tools take every vertex of the selected drawable. */
 	@Test
 	fun inObjectModeTheWeightToolsTakeTheWholeDrawable() {

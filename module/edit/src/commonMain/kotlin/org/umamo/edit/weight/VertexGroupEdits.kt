@@ -1,5 +1,6 @@
 package org.umamo.edit.weight
 
+import org.umamo.edit.AdjustableOperation
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshElement
@@ -240,7 +241,7 @@ private fun weightAssigned(model: PuppetModel, drawableId: DrawableId, group: Ve
  * Weight row.  A changed row runs the edit again from where it started and becomes the weight the next Assign gives.
  *
  * Assigning to the parent's share scales the vertex's bone weights to what the parent leaves.  An edit that changes
- * nothing records nothing.
+ * nothing records nothing, and still shows its Weight row.
  *
  * @param DrawableId     drawableId The drawable.
  * @param VertexGroupRef group      The group to set the weight in.
@@ -252,23 +253,15 @@ private fun weightAssigned(model: PuppetModel, drawableId: DrawableId, group: Ve
  * @return Boolean True when a step was recorded.
  */
 fun EditorSession.assignVertexWeights(drawableId: DrawableId, group: VertexGroupRef, vertices: IntArray, weight: Float, joinRests: FloatArray?, areaId: String? = null): Boolean {
-	val before = model.value
 	val rules = weightEditRulesOf(drawableId)
-	mutate(WeightChange.Assign(drawableId, group)) { model -> weightAssigned(model, drawableId, group, vertices, weight, joinRests, rules) }
 
-	if (model.value === before) {
-		return false
-	}
-
-	registerAdjustableOperation(model.value, areaId, assignParameters(weight)) { record ->
-		val adjusted = assignedWeightOf(record.parameters, weight)
-
-		if (amendLastCommit(record, weightAssigned(record.baseSnapshot.model, drawableId, group, vertices, adjusted, joinRests, rules))) {
-			setVertexGroupWeight(adjusted)
-		}
-	}
-
-	return true
+	return commitAdjustable(
+		WeightChange.Assign(drawableId, group),
+		areaId,
+		assignParameters(weight),
+		{ model -> weightAssigned(model, drawableId, group, vertices, weight, joinRests, rules) },
+		{ parameters -> setVertexGroupWeight(assignedWeightOf(parameters, weight)) },
+	) { model, parameters -> weightAssigned(model, drawableId, group, vertices, assignedWeightOf(parameters, weight), joinRests, rules) }
 }
 
 /**
@@ -327,7 +320,7 @@ fun EditorSession.normalizeAllWeights(targets: List<WeightTarget>, lockActive: B
 			edited.withSkinEdited(target.drawableId) { _, skin, vertexCount -> skin.normalizedAll(target.vertices, vertexCount, locked) }
 		}
 
-	return commitAdjustable(WeightChange.NormalizeAll(targets.map { target -> target.drawableId }), areaId, normalizeAllParameters(lockActive), { model -> normalized(model, lockActive) }) { model, parameters ->
+	return commitAdjustable(WeightChange.NormalizeAll(targets.map { target -> target.drawableId }), areaId, normalizeAllParameters(lockActive), { model -> normalized(model, lockActive) }, {}) { model, parameters ->
 		normalized(model, lockActiveOf(parameters, lockActive))
 	}
 }
@@ -356,19 +349,21 @@ fun EditorSession.limitTotalWeights(targets: List<WeightTarget>, limit: Int = WE
 			edited.withSkinEdited(target.drawableId) { drawable, _, _ -> edited.skinLimitedTo(drawable, target.vertices, most) }
 		}
 
-	return commitAdjustable(WeightChange.LimitTotal(targets.map { target -> target.drawableId }), areaId, limitTotalParameters(limit), { model -> limited(model, limit) }) { model, parameters ->
+	return commitAdjustable(WeightChange.LimitTotal(targets.map { target -> target.drawableId }), areaId, limitTotalParameters(limit), { model -> limited(model, limit) }, {}) { model, parameters ->
 		limited(model, weightLimitOf(parameters, limit))
 	}
 }
 
 /**
  * Commits a weight tool's edit as one undo step and puts it on the operation strip, where a changed row runs the tool
- * again from the model it started on.  An edit that changes nothing records nothing and registers nothing.
+ * again from the model it started on.  An edit that changes nothing records nothing, and its rows show all the same:
+ * the rigger sees that the tool ran, and a changed row that does change something records the step then.
  *
  * @param WeightChange change     The edit descriptor.
  * @param String?      areaId     The area the strip shows in, or null.
  * @param List         parameters The strip's rows as the tool first ran.
  * @param Function     run        The tool as it first ran, over the model.
+ * @param Function     adjusted   Called with the rows once a changed row has landed, for a tool that remembers one.
  * @param Function     rerun      The tool under changed rows, over the model it started on.
  * @return Boolean True when a step was recorded.
  */
@@ -377,18 +372,31 @@ private fun EditorSession.commitAdjustable(
 	areaId: String?,
 	parameters: List<OperatorParameter>,
 	run: (PuppetModel) -> PuppetModel,
+	adjusted: (List<OperatorParameter>) -> Unit,
 	rerun: (PuppetModel, List<OperatorParameter>) -> PuppetModel,
 ): Boolean {
 	val before = model.value
 	mutate(change, run)
+	val recorded = model.value !== before
 
-	if (model.value === before) {
-		return false
+	/**
+	 * Runs the tool again under a record's rows and lands it.
+	 *
+	 * @param AdjustableOperation record The record with the rows the rigger set.
+	 */
+	fun adjust(record: AdjustableOperation) {
+		if (amendLastCommit(record, rerun(record.baseSnapshot.model, record.parameters))) {
+			adjusted(record.parameters)
+		}
 	}
 
-	registerAdjustableOperation(model.value, areaId, parameters) { record -> amendLastCommit(record, rerun(record.baseSnapshot.model, record.parameters)) }
+	if (recorded) {
+		registerAdjustableOperation(model.value, areaId, parameters, ::adjust)
+	} else {
+		registerAdjustableOperationWithNoStep(change, areaId, parameters, ::adjust)
+	}
 
-	return true
+	return recorded
 }
 
 /**

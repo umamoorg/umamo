@@ -422,15 +422,35 @@ class VertexGroupEditsTest {
 	}
 
 	@Test
-	fun anAssignThatChangesNothingIsNoStepAndPutsNothingOnTheStrip() {
+	fun anAssignThatChangesNothingIsNoStepAndStillShowsItsWeightRow() {
 		val session = EditorSession(rig)
 		val before = steps(session)
 
-		assertFalse(session.assignVertexWeights(strip, VertexGroupRef.OfDeformer(upper), intArrayOf(0), 1f, null), "v0 already gives the upper bone everything")
 		assertFalse(session.assignVertexWeights(plain, VertexGroupRef.ParentShare, everyVertex, 0.5f, null), "a mesh with no group has no weight to set")
+		assertFalse(session.assignVertexWeights(strip, VertexGroupRef.OfDeformer(upper), intArrayOf(0), 1f, null, "area"), "v0 already gives the upper bone everything")
 		assertEquals(before, steps(session))
-		assertNull(session.adjustableOperation.value)
 		assertSame(rig, session.model.value)
+
+		val shown = assertNotNull(session.adjustableOperation.value, "the rigger still sees that Assign ran")
+
+		assertEquals("change.weight.assign", shown.change.labelKey)
+		assertEquals("area", shown.areaId)
+		assertEquals(assignParameters(1f), shown.parameters)
+
+		session.adjustLastOperation(assignParameters(0.5f))
+
+		assertEquals(0.5f, weight(session, strip, upper, 0), "a Weight that does change something lands")
+		assertEquals(before + 1, steps(session), "as the step Assign had not recorded")
+		assertEquals("change.weight.assign", session.historyView.value.steps.last().labelKey)
+		assertEquals(0.5f, session.vertexGroupWeight.value, "and is the weight the next Assign gives")
+
+		session.adjustLastOperation(assignParameters(0.25f))
+
+		assertEquals(0.25f, weight(session, strip, upper, 0))
+		assertEquals(before + 1, steps(session), "a second change rewrites that step")
+		assertSound(session)
+		session.undo()
+		assertSame(rig, session.model.value, "one undo takes it all back")
 	}
 
 	/** The strip's Weight row runs the Assign again from where it started, so two adjustments do not add up. */
@@ -519,7 +539,8 @@ class VertexGroupEditsTest {
 		val alreadyWhole = EditorSession(rig)
 
 		assertFalse(alreadyWhole.normalizeAllWeights(listOf(WeightTarget(strip, everyVertex)), lockActive = false), "the strip's bones already carry their vertices whole")
-		assertNull(alreadyWhole.adjustableOperation.value)
+		assertEquals(1, steps(alreadyWhole), "so nothing is recorded")
+		assertEquals(normalizeAllParameters(false), assertNotNull(alreadyWhole.adjustableOperation.value, "and the Lock Active row shows all the same").parameters)
 	}
 
 	@Test
@@ -545,6 +566,30 @@ class VertexGroupEditsTest {
 		assertEquals(1f, weight(session, strip, upper, 1), "and the strip's seam goes to the bone nearer the root")
 		assertNull(weight(session, strip, lower, 1))
 		assertEquals(before, steps(session))
+		assertSound(session)
+	}
+
+	/** A skin already within the limit is left as it is, and the Limit row still shows so the limit can be lowered. */
+	@Test
+	fun limitTotalShowsItsRowOverASkinAlreadyWithinTheLimit() {
+		val session = EditorSession(rig)
+		val before = steps(session)
+
+		assertFalse(session.limitTotalWeights(listOf(WeightTarget(strip, everyVertex)), areaId = "area"), "no vertex of the strip is under more than two")
+		assertEquals(before, steps(session))
+		assertEquals(limitTotalParameters(2), assertNotNull(session.adjustableOperation.value).parameters)
+
+		session.adjustLastOperation(limitTotalParameters(1))
+
+		assertEquals(1f, weight(session, strip, upper, 1), "at one, the seam goes to the bone nearer the root")
+		assertNull(weight(session, strip, lower, 1))
+		assertEquals(before + 1, steps(session), "which is the step the first run had not recorded")
+		assertEquals("change.weight.limitTotal", session.historyView.value.steps.last().labelKey)
+
+		session.adjustLastOperation(limitTotalParameters(2))
+
+		assertSame(stripSkin, skinOf(session, strip), "back at two the skin is as it was")
+		assertEquals(before + 1, steps(session))
 		assertSound(session)
 	}
 

@@ -40,6 +40,9 @@ import org.umamo.runtime.model.PuppetModel
  *                                           before the export changed the graph.
  * @property Map<DrawableId, String> skinnedNameByMesh The name of the session's skinned drawable behind each
  *                                           segment and hidden mesh it is written as, for a notice to name.
+ * @property Set<DrawableId>         weldKeptMeshIds   The segments of each skinned drawable whose own mesh is as the
+ *                                           file's: however they are redrawn, every vertex keeps the place and
+ *                                           texture coordinates the file welded.
  */
 internal class Cmo3ExportContext(
 	val target: Cmo3Model,
@@ -53,6 +56,7 @@ internal class Cmo3ExportContext(
 	val chainVertexIds: Cmo3ChainVertexIds = Cmo3ChainVertexIds.None,
 	val chainStoredUvs: Cmo3ChainStoredUvs = Cmo3ChainStoredUvs.None,
 	val skinnedNameByMesh: Map<DrawableId, String> = emptyMap(),
+	val weldKeptMeshIds: Set<DrawableId> = emptySet(),
 ) {
 	/** The edited model's parameters by id. */
 	val editedParameterById: Map<ParameterId, Parameter> by lazy { edited.parameters.associateBy(Parameter::id) }

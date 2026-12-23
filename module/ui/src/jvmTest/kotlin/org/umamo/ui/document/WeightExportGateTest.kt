@@ -115,7 +115,6 @@ class WeightExportGateTest {
 					}
 				},
 			)
-		val redrawsAMesh = setOf("Joined", "RemovedFromGroup")
 		val failures = ArrayList<String>()
 
 		for ((label, edit) in cases) {
@@ -132,11 +131,9 @@ class WeightExportGateTest {
 			val reopened = loadCmo3(exported.bytes, "gate.cmo3")
 			val difference = diffPuppetModels(asAFileGivesIt(reopened.puppet), asAFileGivesIt(model))
 
-			// A vertex that joins or leaves a group is a vertex more or less in that group's mesh in the file, which the
-			// export reports as it reports any mesh of the file it redrew.  A weight alone redraws none.
-			val expectedNotices = if (label in redrawsAMesh) listOf<ExportNotice>(ExportNotice.WeldDivergence(listOf(chain.name))) else emptyList()
-
-			if (exported.report.notices != expectedNotices) {
+			// A vertex that joins or leaves a group is a vertex more or less in that group's mesh in the file.  The
+			// export draws that mesh anew and reports nothing: the chain's own mesh is as the file has it.
+			if (exported.report.notices.isNotEmpty()) {
 				failures.add("$label: the export reported ${exported.report.notices.take(3)}")
 			}
 
