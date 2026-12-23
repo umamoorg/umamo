@@ -833,6 +833,10 @@ class EditorSession private constructor(
 	 * misclick that clears the selection is recoverable.  A no-op (selecting the already-current
 	 * selection) records nothing.
 	 *
+	 * An item made active that an Edit or Pose session holds, as a click on its Outliner row makes it, becomes the
+	 * session's active owner in the same step, as Blender keeps Edit mode and makes the clicked mesh the active
+	 * object.  What acts on the session's active mesh then acts on the item the panels show.
+	 *
 	 * @param Selection selection The new selection.
 	 */
 	fun setSelection(selection: Selection) {
@@ -840,8 +844,9 @@ class EditorSession private constructor(
 			return
 		}
 
-		elementMemory.rememberActiveOwnerOf(mutableModel.value, selection)
-		commitStep(EditorStateChange.SelectionChanged, selection = selection)
+		val model = mutableModel.value
+		elementMemory.rememberActiveOwnerOf(model, selection)
+		commitStep(EditorStateChange.SelectionChanged, selection = selection, meshSelection = mutableMeshSelection.value.withActiveOwner(model.editOwnerOf(selection.active)))
 	}
 
 	/**
@@ -989,6 +994,11 @@ class EditorSession private constructor(
 	 * (selecting the already-current selection) records nothing.  Not a document edit — leaves dirty
 	 * untouched.
 	 *
+	 * The session's active owner, the one a click last landed on, is made the object selection's active item in the
+	 * same step, as Blender makes a mesh clicked in Edit mode the active object, so the panels that show the active
+	 * item show the mesh, lattice, or bone being worked on.  An owner the object selection has lost since the
+	 * session opened is selected again with it.
+	 *
 	 * @param MeshSelection meshSelection The new element selection.
 	 */
 	fun setMeshSelection(meshSelection: MeshSelection) {
@@ -996,7 +1006,10 @@ class EditorSession private constructor(
 			return
 		}
 
-		commitStep(EditorStateChange.MeshSelectionChanged, meshSelection = meshSelection)
+		val worked = meshSelection.activeOwner
+		val selection = worked?.let { owner -> SelectionOps.add(mutableSelection.value, owner.toSelectionTarget()) } ?: mutableSelection.value
+		worked?.let { owner -> elementMemory.lastActiveOwner = owner }
+		commitStep(EditorStateChange.MeshSelectionChanged, selection = selection, meshSelection = meshSelection)
 	}
 
 	/**

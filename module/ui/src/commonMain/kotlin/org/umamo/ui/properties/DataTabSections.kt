@@ -332,31 +332,6 @@ internal val BlendShapesSection =
 	)
 
 /**
- * The active drawable's bone weights, read-only: one line per deformer its vertices are weighted to, with how many
- * vertices hold weight on it, and a line for the weight left with its parent.  Hidden for a drawable with no skin.
- */
-internal val BoneWeightsSection =
-	PropertySection(
-		id = "data.boneWeights",
-		title = Res.string.properties_section_bone_weights,
-		rows = { context ->
-			context.activeDrawable()?.let(::boneWeightLines).orEmpty().map { line ->
-				PropertyRow(terms = listOf(Res.string.properties_section_bone_weights)) { rowContext ->
-					val deformerId = line.deformerId
-
-					if (deformerId == null) {
-						PropertyLine(stringResource(Res.string.properties_bone_weight_parent, line.vertexCount))
-					} else {
-						// The deformer's name is the rig's own data, shown as authored.
-						val deformerName = rowContext.puppet.deformerById[deformerId]?.name ?: deformerId.raw
-						PropertyLine(stringResource(Res.string.properties_bone_weight_deformer, deformerName, line.vertexCount))
-					}
-				}
-			}
-		},
-	)
-
-/**
  * Data (deformer): opacity and tint colors, plus the warp's lattice key state, its Rows / Columns, and its
  * quad-transform flag, or the bone's base angle and flip flags.
  */
@@ -636,40 +611,8 @@ internal val PartSection =
 	)
 
 /**
- * One line of a skinned drawable's bone weights.
- *
- * @property DeformerId? deformerId  The deformer the vertices are weighted to, or null for the weight they leave
- *   with the drawable's parent.
- * @property Int         vertexCount How many of the drawable's vertices hold weight there.
- */
-internal data class BoneWeightLine(val deformerId: DeformerId?, val vertexCount: Int)
-
-/**
- * A drawable's bone weights as lines: one per deformer it is weighted to, in the skin's own order, then one for
- * its parent when any vertex leaves weight there.
- *
- * @param Drawable drawable The drawable.
- * @return List<BoneWeightLine> The lines, empty for a drawable with no skin.
- */
-internal fun boneWeightLines(drawable: Drawable): List<BoneWeightLine> {
-	val skin = drawable.skin ?: return emptyList()
-	val vertexCount = drawable.mesh?.vertexCount ?: 0
-	val parentVertices = (0 until vertexCount).count { vertexIndex -> skin.parentWeightAt(vertexIndex) > 0f }
-
-	return buildList {
-		for (influence in skin.influences) {
-			add(BoneWeightLine(influence.deformerId, influence.weights.count { weight -> weight > 0f }))
-		}
-
-		if (parentVertices > 0) {
-			add(BoneWeightLine(null, parentVertices))
-		}
-	}
-}
-
-/**
- * The Data tab's sections for the active item's type: mesh / texture / blend and the read-only blend shapes
- * and bone weights for a drawable, the lattice or bone fields for a deformer, the part fields for a part, and
+ * The Data tab's sections for the active item's type: mesh / texture / blend, the read-only blend shapes, and
+ * the vertex groups for a drawable, the lattice or bone fields for a deformer, the part fields for a part, and
  * none when nothing is active.
  *
  * @param PropertyContext context The current context.
@@ -677,7 +620,7 @@ internal fun boneWeightLines(drawable: Drawable): List<BoneWeightLine> {
  */
 internal fun dataTabSections(context: PropertyContext): List<PropertySection> =
 	when (context.activeTarget) {
-		is SelectionTarget.Drawable -> listOf(MeshSection, TextureSection, BlendSection, BlendShapesSection, BoneWeightsSection)
+		is SelectionTarget.Drawable -> listOf(MeshSection, TextureSection, BlendSection, BlendShapesSection, VertexGroupsSection)
 		is SelectionTarget.Deformer -> listOf(DeformerSection, BlendShapesSection)
 		is SelectionTarget.Part -> listOf(PartSection)
 		null -> emptyList()

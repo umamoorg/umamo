@@ -1186,9 +1186,12 @@
 	<string name="properties_section_deformer">Deformer</string>
 	<string name="properties_section_blend_shapes">Blend Shapes</string>
 	<string name="properties_blend_shape_binding">%1$s: %2$d key(s)</string>
-	<string name="properties_section_bone_weights">Bone Weights</string>
-	<string name="properties_bone_weight_deformer">%1$s: %2$d vertex(es)</string>
-	<string name="properties_bone_weight_parent">Parent: %1$d vertex(es)</string>
+	<string name="properties_section_vertex_groups">Vertex Groups</string>
+	<string name="properties_vertex_group_parent">Parent</string>
+	<string name="properties_vertex_group_add">Add Vertex Group…</string>
+	<string name="properties_vertex_group_remove">Remove Vertex Group</string>
+	<string name="properties_vertex_group_lock">Lock Vertex Group</string>
+	<string name="properties_vertex_groups_empty">No vertex groups</string>
 	<string name="properties_field_lattice_rows">Rows</string>
 	<string name="properties_field_lattice_rows_description">How many cells the lattice has from top to bottom.  Changing it resamples the mesh keyforms, so motion may change slightly.</string>
 	<string name="properties_field_lattice_columns">Columns</string>
@@ -1233,6 +1236,7 @@
 	<string name="properties_field_alpha_mode">Alpha</string>
 	<string name="properties_field_culling">Cull Back Faces</string>
 	<string name="properties_field_invert_mask">Invert Mask</string>
+	<string name="properties_field_auto_normalize">Auto Normalize</string>
 	<string name="properties_field_flip_x">Flip X</string>
 	<string name="properties_field_flip_y">Flip Y</string>
 	<string name="properties_field_head_x">Head X</string>
@@ -1394,6 +1398,7 @@
 	<string name="properties_field_culling_description">Hides any part of the mesh that a deformation flips over, instead of drawing it mirrored.</string>
 	<string name="properties_field_masked_by_description">Clips this drawable to the drawables listed here, so it shows only where they have art.</string>
 	<string name="properties_field_invert_mask_description">Shows the drawable only where its masks have no art, instead of only where they do.</string>
+	<string name="properties_field_auto_normalize_description">Keeps each vertex's bone weights summing to 1.  A weight you set scales the vertex's other unlocked weights to fill the rest.</string>
 	<string name="properties_field_opacity_deformer_description">Scales the opacity of everything this deformer moves, nested deformers included, from 0 (invisible) to 1 (unchanged).</string>
 	<string name="properties_field_multiply_color_deformer_description">Multiplies the colors of everything this deformer moves by this color.  White leaves them unchanged.</string>
 	<string name="properties_field_screen_color_deformer_description">Screens this color over everything this deformer moves.  Black leaves it unchanged.</string>
