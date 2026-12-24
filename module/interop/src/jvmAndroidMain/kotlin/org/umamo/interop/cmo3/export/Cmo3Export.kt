@@ -20,6 +20,7 @@ import org.umamo.interop.PuppetDiff
 import org.umamo.interop.cmo3.Cmo3TextureFrames
 import org.umamo.interop.cmo3.import.Cmo3Import
 import org.umamo.interop.diffPuppetModels
+import org.umamo.interop.sameCanvasMesh
 import org.umamo.interop.skinning.LoweredSkins
 import org.umamo.interop.skinning.StoredChains
 import org.umamo.interop.skinning.lowerSkins
@@ -183,7 +184,21 @@ object Cmo3Export {
 					(chain.segmentIds + listOfNotNull(chain.originalId)).forEach { meshId -> put(meshId, name) }
 				}
 			}
-		val context = Cmo3ExportContext(target, modelSource, target.edit(), baseline, written, textureFrames, tileRasters, nowMillis, chainVertexIds, chainStoredUvs, skinnedNameByMesh)
+		// The weld is the skinned drawable's own mesh's.  A vertex that changes groups has its segments drawn anew,
+		// each vertex where the file had it and with the texture coordinates the file gave it.
+		val liftedDrawableById = lowered.stored?.lifted?.drawables?.associateBy { drawable -> drawable.id }.orEmpty()
+		val sessionDrawableById = edited.drawables.associateBy { drawable -> drawable.id }
+		val weldKeptMeshIds =
+			buildSet {
+				for (chain in lowered.chains) {
+					val asLifted = liftedDrawableById[chain.drawableId] ?: continue
+
+					if (sameCanvasMesh(asLifted.mesh, sessionDrawableById[chain.drawableId]?.mesh)) {
+						addAll(chain.segmentIds)
+					}
+				}
+			}
+		val context = Cmo3ExportContext(target, modelSource, target.edit(), baseline, written, textureFrames, tileRasters, nowMillis, chainVertexIds, chainStoredUvs, skinnedNameByMesh, weldKeptMeshIds)
 
 		inexactSkins.forEach(notices::add)
 

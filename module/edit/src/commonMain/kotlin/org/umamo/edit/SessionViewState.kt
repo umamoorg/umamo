@@ -37,6 +37,10 @@ import org.umamo.runtime.model.visibleDeformerIds
  *   while proportional editing is off, since a toggle brings them back - or null for the defaults.
  * @property Map<ParameterId, ParameterControl> parameterControls    The control each parameter, or each pair by its
  *   horizontal member, was set to show in the Parameters panel; one that is absent follows the preference.
+ * @property Float                              vertexGroupWeight    The weight Assign gives, from 0 to 1.
+ * @property Boolean                            autoNormalize        Whether a weight edit keeps a vertex's bone weights summing to 1.
+ * @property Map<DrawableId, VertexGroupState>  vertexGroups         The active and the locked vertex groups of each drawable that
+ *   has either remembered.
  * @property Map<ParameterId, Int>              controllerSlots      The controller slot each parameter follows, 1 to
  *   [CONTROLLER_SLOT_COUNT]; one that is absent follows none.
  */
@@ -53,6 +57,9 @@ data class SessionViewState(
 	val proportionalEnabled: Boolean = false,
 	val proportionalSettings: ProportionalEditState? = null,
 	val parameterControls: Map<ParameterId, ParameterControl> = emptyMap(),
+	val vertexGroupWeight: Float = DEFAULT_VERTEX_GROUP_WEIGHT,
+	val autoNormalize: Boolean = true,
+	val vertexGroups: Map<DrawableId, VertexGroupState> = emptyMap(),
 	val controllerSlots: Map<ParameterId, Int> = emptyMap(),
 )
 
@@ -88,8 +95,37 @@ internal fun SessionViewState.fittedTo(model: PuppetModel): SessionViewState {
 				parameterSelection.active?.takeIf { active -> active in targetedParameters } ?: targetedParameters.lastOrNull(),
 			),
 		parameterControls = parameterControls.filterKeys { parameterId -> parameterId in parameterIds },
+		vertexGroups = vertexGroupsFittedTo(model),
 		controllerSlots = controllerSlots.filter { (parameterId, slot) -> parameterId in parameterIds && slot in 1..CONTROLLER_SLOT_COUNT },
 	)
+}
+
+/**
+ * This state's vertex groups with what [model] cannot satisfy taken out: a drawable the model lacks, an active group
+ * or a lock of a deformer the drawable has no group of, and a drawable left with nothing remembered.
+ *
+ * @param PuppetModel model The model the session opens on.
+ * @return Map<DrawableId, VertexGroupState> The states that fit the model.
+ */
+private fun SessionViewState.vertexGroupsFittedTo(model: PuppetModel): Map<DrawableId, VertexGroupState> {
+	if (vertexGroups.isEmpty()) {
+		return vertexGroups
+	}
+
+	val fitted = LinkedHashMap<DrawableId, VertexGroupState>()
+
+	for (drawable in model.drawables) {
+		val state = vertexGroups[drawable.id] ?: continue
+		val groupDeformers = drawable.skin?.influences.orEmpty().mapTo(HashSet()) { influence -> influence.deformerId }
+		val active = state.active?.takeIf { group -> group !is VertexGroupRef.OfDeformer || group.deformerId in groupDeformers }
+		val kept = VertexGroupState(active, state.locked.filterTo(LinkedHashSet()) { deformerId -> deformerId in groupDeformers })
+
+		if (kept != VertexGroupState()) {
+			fitted[drawable.id] = kept
+		}
+	}
+
+	return fitted
 }
 
 /**

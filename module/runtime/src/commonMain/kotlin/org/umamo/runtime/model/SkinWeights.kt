@@ -212,7 +212,9 @@ private fun SkinInfluence.withMembersOf(weightByVertex: FloatArray, joinRests: F
 
 			if (before >= 0) {
 				pairs.copyInto(carriedPairs, memberIndex * 2, before * 2, before * 2 + 2)
-			} else joined?.copyInto(carriedPairs, memberIndex * 2, vertexIndex * 2, vertexIndex * 2 + 2)
+			} else {
+				joined?.copyInto(carriedPairs, memberIndex * 2, vertexIndex * 2, vertexIndex * 2 + 2)
+			}
 		}
 
 		return carriedPairs

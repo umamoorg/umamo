@@ -80,14 +80,22 @@ class LiftedExportCorpusTest {
 	 *
 	 * @property String          label          What the session did, as a file name's part.
 	 * @property PuppetModel     session        The session's model.
-	 * @property Boolean         movesItsMesh   Whether the session moved or redrew the merged drawable's mesh, which an export
-	 *   says in one notice naming it.
+	 * @property Boolean         movesItsMesh   Whether the session moved or redrew the merged drawable's own mesh, which an
+	 *   export says in one notice naming it.  Weights alone never do, however the file's segments are drawn for them.
 	 * @property Boolean         reducesWeights Whether the session's weights have no exact form in a file, so the export
 	 *   says which drawable was written as near as it could be, and the file is then not the session's model.
 	 * @property Set<DrawableId> created        The drawables the session made, which sample another's art until they are
 	 *   written and their own from then on.
+	 * @property DrawableId?     chainId        The merged drawable the session changed, where it is not the file's first.
 	 */
-	private class ChainCase(val label: String, val session: PuppetModel, val movesItsMesh: Boolean = false, val reducesWeights: Boolean = false, val created: Set<DrawableId> = emptySet())
+	private class ChainCase(
+		val label: String,
+		val session: PuppetModel,
+		val movesItsMesh: Boolean = false,
+		val reducesWeights: Boolean = false,
+		val created: Set<DrawableId> = emptySet(),
+		val chainId: DrawableId? = null,
+	)
 
 	/**
 	 * A session's changes to what stands beside the chains, named by ids both imports of a file hold.
@@ -403,6 +411,19 @@ class LiftedExportCorpusTest {
 			// A chain with no hidden mesh is under no deformer, and so is what its last bone leaves behind.
 			sample.chains.firstOrNull { other -> other.originalId == null }?.let { bare ->
 				add(ChainCase("BoneRemovedWithNoHiddenMesh", lifted.withChanged(bare.drawableId) { drawable -> drawable.copy(skin = SkinBinding(assertNotNull(drawable.skin).influences.dropLast(1))) }))
+				// With no hidden mesh to show the move, the segments alone say the session moved the mesh.
+				add(
+					ChainCase(
+						"VertexMovedWithNoHiddenMesh",
+						lifted.withChanged(bare.drawableId) { drawable ->
+							val own = assertNotNull(drawable.mesh)
+
+							drawable.copy(mesh = DrawableMesh(own.positions.copyOf().also { positions -> positions[0] += 3f }, own.localPositions.copyOf().also { positions -> positions[0] += 3f }, own.uvs, own.indices))
+						},
+						movesItsMesh = true,
+						chainId = bare.drawableId,
+					),
+				)
 			}
 
 			// Two triangles of one segment drawn the other way round: the mesh is redrawn, and its other segments are
@@ -505,22 +526,15 @@ class LiftedExportCorpusTest {
 				val skinned = case.session.drawables.filter { drawable -> drawable.skin != null }.map { drawable -> drawable.id }
 				// A display mode a drawable has no texture input for is reported for any drawable, skinned or not.
 				val notices = exported.notices.filterNot { notice -> notice is ExportNotice.UnsupportedChange && notice.reason == ExportNoticeReason.NoTextureInputForDisplayMode }
-				// Weights can move a triangle to another segment, and then those segments are drawn anew.
-				val storedIdOf = lowered.renamedDrawableIds.entries.associate { (storedId, writtenId) -> writtenId to storedId }
-				val redrawn =
-					lowered.chains.firstOrNull { chain -> chain.drawableId == sample.chains.first().drawableId }?.segmentIds.orEmpty().any { segmentId ->
-						val storedSegment = sample.stored.drawables.firstOrNull { stored -> stored.id == (storedIdOf[segmentId] ?: segmentId) && stored.id in sample.chains.first().segmentIds }
-
-						storedSegment != null && !assertNotNull(lowered.puppet.drawables.first { drawable -> drawable.id == segmentId }.mesh).indices.contentEquals(storedSegment.mesh?.indices)
-					}
-				val liftedName = sample.lifted.drawables.first { drawable -> drawable.id == sample.chains.first().drawableId }.name
+				val liftedName = sample.lifted.drawables.first { drawable -> drawable.id == (case.chainId ?: sample.chains.first().drawableId) }.name
 				val liftedMesh = assertNotNull(sample.lifted.drawables.first { drawable -> drawable.id == sample.chains.first().drawableId }.mesh)
-				// Weights with no exact form are said first.  A mesh the session moved, or whose triangles went to other
-				// segments, is named once, as the session names it.
+				// Weights with no exact form are said first.  A mesh the session moved or redrew is named once, as the
+				// session names it.  Weights that send a triangle to another segment have those segments drawn anew, which
+				// is no edit of the mesh and is not said.
 				val expectedNotices =
 					listOfNotNull<ExportNotice>(
 						ExportNotice.UnsupportedChange(ExportEntityCategory.Drawable, null, ExportNoticeReason.SkinWeightsReduced(listOf(liftedName))).takeIf { case.reducesWeights },
-						ExportNotice.WeldDivergence(listOf(liftedName)).takeIf { case.movesItsMesh || redrawn },
+						ExportNotice.WeldDivergence(listOf(liftedName)).takeIf { case.movesItsMesh },
 					)
 				val label = "${sample.name}, ${case.label}"
 				report.append(

@@ -43,16 +43,20 @@ internal fun ObserveForCommands(vararg values: Any?) {
  * so the chord, the palette, and this button run the same thing over the same selection.  Draws nothing while the
  * command is not registered.
  *
- * @param String   commandId The command.
- * @param Modifier modifier  The layout modifier.
+ * A button that stands under its family's heading, as a row of a menu does, wears the label the command goes by
+ * there ([rowLabelText]): "Assign" under Vertex Groups, where the title says the whole of it again.
+ *
+ * @param String   commandId    The command.
+ * @param Modifier modifier     The layout modifier.
+ * @param Boolean  underHeading Whether the button stands under its family's heading.
  */
 @Composable
 @NonSkippableComposable
-internal fun CommandButton(commandId: String, modifier: Modifier = Modifier) {
+internal fun CommandButton(commandId: String, modifier: Modifier = Modifier, underHeading: Boolean = false) {
 	val commands = LocalCommands.current
 	val command = commands[commandId] ?: return
 	Button(
-		label = command.titleText() ?: command.id,
+		label = (if (underHeading) command.rowLabelText() else command.titleText()) ?: command.id,
 		onClick = { commands.invoke(command.id) },
 		modifier = modifier,
 		primary = false,

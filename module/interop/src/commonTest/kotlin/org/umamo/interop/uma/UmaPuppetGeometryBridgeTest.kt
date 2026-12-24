@@ -233,7 +233,7 @@ class UmaPuppetGeometryBridgeTest {
 
 	/**
 	 * A skin survives a save bit for bit, the comparer sees a flipped bit in each of its arrays, and a drawable with no
-	 * skin writes no key while a skin with no influences reads back as one.
+	 * skin writes no key while a skin with no influences reads back as one, and so does an influence with no member.
 	 */
 	@Test
 	fun aSkinRoundTripsAndNoSkinWritesNone() {
@@ -274,6 +274,13 @@ class UmaPuppetGeometryBridgeTest {
 		val empty = model.copy(drawables = listOf(skinned.copy(skin = SkinBinding(emptyList()))) + model.drawables.drop(1))
 
 		assertEquals(emptyList(), assertNotNull(roundTrip(empty).drawables[0].skin).influences, "a skin with no influences reads back as one, not as none")
+
+		val memberless = SkinBinding(listOf(SkinInfluence(first.deformerId, IntArray(0), FloatArray(0), FloatArray(0))))
+		val reopenedGroup = assertNotNull(roundTrip(model.copy(drawables = listOf(skinned.copy(skin = memberless)) + model.drawables.drop(1))).drawables[0].skin).influences.single()
+
+		assertEquals(first.deformerId, reopenedGroup.deformerId, "an influence with no member survives a save")
+		assertEquals(0, reopenedGroup.memberCount)
+		assertEquals(0, reopenedGroup.weights.size + reopenedGroup.restPositions.size)
 	}
 
 	/**

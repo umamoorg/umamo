@@ -104,8 +104,6 @@ class LiftedSkinDocumentTest {
 
 	private fun mainXmlOf(cmo3Bytes: ByteArray): ByteArray = assertNotNull(CaffCodec.read(cmo3Bytes).firstByTag(CaffArchive.TAG_MAIN_XML)).content
 
-	private fun loadCmo3(bytes: ByteArray, name: String): Cmo3Document = assertIs<Cmo3Document>(assertIs<DocumentLoad.Loaded>(loadDocument(bytes, name, "/rigs/$name")).document)
-
 	/**
 	 * A document's puppet as its file stores it, with every skinning chain as its segments and glue.
 	 *
@@ -138,8 +136,6 @@ class LiftedSkinDocumentTest {
 		return assertIs<Moc3Document>(assertIs<DocumentLoad.Loaded>(buildMoc3Document("/rigs/gate.moc3", "gate.moc3", files.getValue(bundle.mocFileName)) { reference -> files[reference] }).document)
 	}
 
-	private fun skinnedOf(puppet: PuppetModel): List<Drawable> = puppet.drawables.filter { drawable -> drawable.skin != null }
-
 	/**
 	 * The last warning the log holds about an imported file.
 	 *
@@ -147,31 +143,6 @@ class LiftedSkinDocumentTest {
 	 * @return String? The warning, or null when the log has none about the file.
 	 */
 	private fun lastWarningOf(path: String): String? = UmamoLog.entries.value.lastOrNull { entry -> entry.level == LogLevel.Warn && entry.message.startsWith("import: $path: ") }?.message
-
-	/**
-	 * The puppet with each skinned drawable's triangles in one fixed order, and no drawable of [created] sampling
-	 * through another.  A file draws a skinned mesh segment by segment and binds each drawable's art to the drawable.
-	 *
-	 * @param PuppetModel     puppet  The puppet.
-	 * @param Set<DrawableId> created The drawables a session made.
-	 * @return PuppetModel The puppet as it compares with one read from a file.
-	 */
-	private fun asAFileGivesIt(puppet: PuppetModel, created: Set<DrawableId> = emptySet()): PuppetModel =
-		puppet.copy(
-			drawables =
-				puppet.drawables.map { drawable ->
-					val mesh = drawable.mesh
-					val bound = if (drawable.id in created) drawable.copy(textureSourceId = null) else drawable
-
-					if (drawable.skin == null || mesh == null) {
-						bound
-					} else {
-						val sorted = mesh.indices.asList().chunked(3).sortedWith(compareBy({ triangle -> triangle[0] }, { triangle -> triangle[1] }, { triangle -> triangle[2] })).flatten().toIntArray()
-
-						bound.copy(mesh = DrawableMesh(mesh.positions, mesh.localPositions, mesh.uvs, sorted))
-					}
-				},
-		)
 
 	@Test
 	fun aCmo3LoadsWithItsChainsMerged() {

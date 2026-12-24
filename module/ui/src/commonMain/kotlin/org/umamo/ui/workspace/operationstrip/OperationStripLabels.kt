@@ -23,6 +23,7 @@ import org.umamo.edit.transform.cylinderAxisOf
 import org.umamo.edit.transform.depthSurfaceOf
 import org.umamo.edit.transform.rotationAxisOf
 import org.umamo.edit.transform.targetShapeOf
+import org.umamo.edit.weight.WeightParameterKeys
 import org.umamo.interop.art.ArtworkAnchor
 import org.umamo.interop.art.mesh.ArtMeshPreset
 import org.umamo.ui.model.artwork.ImportParameterKeys
@@ -123,6 +124,12 @@ internal fun operatorParameterLabel(labelKey: String): String =
 		TransformParameterKeys.DEPTH_SURFACE -> stringResource(Res.string.transform_options_depth_surface)
 
 		MergeParameterKeys.TARGET -> stringResource(Res.string.merge_options_target)
+
+		WeightParameterKeys.WEIGHT -> stringResource(Res.string.weights_options_weight)
+
+		WeightParameterKeys.LIMIT -> stringResource(Res.string.weights_options_limit)
+
+		WeightParameterKeys.LOCK_ACTIVE -> stringResource(Res.string.weights_options_lock_active)
 
 		// To Shape's Axis and Factor read as the depth rotation's Axis and the slide's Factor do.
 		ToShapeParameterKeys.SHAPE -> stringResource(Res.string.to_shape_options_shape)
@@ -241,6 +248,9 @@ internal fun operatorParameterDescriptionRes(labelKey: String): StringResource? 
 		TransformParameterKeys.PIVOT_DEPTH -> Res.string.transform_options_pivot_depth_description
 		TransformParameterKeys.DEPTH_SURFACE -> Res.string.transform_options_depth_surface_description
 		MergeParameterKeys.TARGET -> Res.string.merge_options_target_description
+		WeightParameterKeys.WEIGHT -> Res.string.weights_options_weight_description
+		WeightParameterKeys.LIMIT -> Res.string.weights_options_limit_description
+		WeightParameterKeys.LOCK_ACTIVE -> Res.string.weights_options_lock_active_description
 		ToShapeParameterKeys.SHAPE -> Res.string.to_shape_options_shape_description
 		ToShapeParameterKeys.AXIS -> Res.string.to_shape_options_axis_description
 		ToShapeParameterKeys.DEGREES -> Res.string.to_shape_options_degrees_description

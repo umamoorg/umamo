@@ -1,11 +1,14 @@
 package org.umamo.edit
 
 import kotlinx.coroutines.flow.StateFlow
+import org.umamo.runtime.model.DeformerId
+import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.ParameterId
 
 /**
  * The tool settings a session carries between gestures and a saved document carries between sessions:
- * the 2D and UV cursors, the transform pivot mode, proportional editing, and the control each parameter shows.
+ * the 2D and UV cursors, the transform pivot mode, proportional editing, the control each parameter shows, and the
+ * weight tools' settings.
  * Unlike [SessionToolLatches] these survive mode switches and are laid in from [SessionViewState] at open; like
  * them they are never snapshotted and never enter the change bus.  [EditorSession] exposes this surface by
  * delegation.
@@ -203,6 +206,59 @@ interface SessionToolSettings {
 	 * @param ParameterControl? control     The control to show, or null to follow the preference.
 	 */
 	fun setParameterControl(parameterId: ParameterId, control: ParameterControl?)
+
+	/**
+	 * The weight Assign gives the selected vertices in the active vertex group, from 0 to 1.  Session state like the
+	 * proportional settings: the Vertex Groups panel's Weight field shows it, and the operation strip's Weight row
+	 * writes an adjusted Assign back, so the next one starts from it.
+	 */
+	val vertexGroupWeight: StateFlow<Float>
+
+	/**
+	 * Sets the weight Assign gives, held to 0 through 1.  A value that is not a number is ignored.
+	 *
+	 * @param Float weight The weight.
+	 */
+	fun setVertexGroupWeight(weight: Float)
+
+	/**
+	 * Whether a weight edit keeps a vertex's bone weights summing to 1: its other unlocked weights are scaled to fill
+	 * what the edited one leaves.  Off, they are scaled only where the sum would pass 1, and the parent takes or gives
+	 * the difference.  On when a session opens with nothing saved.
+	 */
+	val autoNormalize: StateFlow<Boolean>
+
+	/**
+	 * Turns Auto Normalize on or off, silently.
+	 *
+	 * @param Boolean autoNormalize Whether weight edits keep bone weights summing to 1.
+	 */
+	fun setAutoNormalize(autoNormalize: Boolean)
+
+	/**
+	 * What the weight tools remember per drawable: its active vertex group and its locked ones (see
+	 * [VertexGroupState]).  A drawable that is absent has nothing remembered.  Never snapshotted, so making a group
+	 * active or locking one is no undo step and never marks the document dirty.
+	 */
+	val vertexGroups: StateFlow<Map<DrawableId, VertexGroupState>>
+
+	/**
+	 * Makes [group] the vertex group the weight tools act on for [drawableId]; a write that changes nothing publishes
+	 * nothing.
+	 *
+	 * @param DrawableId     drawableId The drawable.
+	 * @param VertexGroupRef group      The group to make active.
+	 */
+	fun setActiveVertexGroup(drawableId: DrawableId, group: VertexGroupRef)
+
+	/**
+	 * Sets which of [drawableId]'s vertex groups are locked, by their deformers; a write that changes nothing
+	 * publishes nothing.
+	 *
+	 * @param DrawableId      drawableId The drawable.
+	 * @param Set<DeformerId> locked     The deformers whose groups are locked.
+	 */
+	fun setLockedVertexGroups(drawableId: DrawableId, locked: Set<DeformerId>)
 
 	/**
 	 * The controller slot each parameter follows, numbered 1 to [CONTROLLER_SLOT_COUNT]; a parameter that is absent

@@ -349,6 +349,20 @@ class KeymapTest {
 		}
 	}
 
+	/** The Vertex Groups pie is on Ctrl+G in every preset; what it offers, and the weight tools, have no chord of their own. */
+	@Test
+	fun vertexGroupsAreOnCtrlGInEveryPresetAndWhatTheyOfferShipsUnbound() {
+		for (presetId in listOf("default", "blender", "cubism")) {
+			val keymap = Keymap.fromSpecs(keymapPresetSpecs(presetId))
+
+			assertEquals(KeyChord(keyName = "KeyG", primaryModifier = true), keymap.chordFor("vertexGroup.pie"), "Ctrl+G in $presetId")
+
+			for (commandId in listOf("vertexGroup.assign", "vertexGroup.removeFrom", "weights.normalizeAll", "weights.limitTotal", "vertexGroup.lockAll")) {
+				assertNull(keymap.chordFor(commandId), "$commandId is unbound in $presetId")
+			}
+		}
+	}
+
 	/** Extrude is on E, Delete on X, and Duplicate on Shift+D in every preset. */
 	@Test
 	fun extrudeDeleteAndDuplicateAreBoundInEveryPreset() {
