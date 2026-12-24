@@ -50,6 +50,101 @@ class SelectionEditsTest {
 	}
 
 	/**
+	 * In an Edit session over two meshes, a click on the other mesh makes it the object selection's active item in
+	 * the click's own undo step, so the panels that show the active item show the mesh being worked on.  A click
+	 * on the mesh that is active already changes the element selection alone, and the mesh last clicked is the one
+	 * the next session falls back on.
+	 */
+	@Test
+	fun aClickOnAnotherMeshOfTheSessionMakesItTheActiveItem() {
+		val session = EditorSession(twoMeshModel())
+		val first = SelectionTarget.Drawable(DrawableId("a"))
+		val second = SelectionTarget.Drawable(DrawableId("b"))
+		session.setSelection(Selection(setOf(first, second), first))
+		session.setMode(EditorMode.Edit)
+
+		assertEquals(DrawableId("a"), session.meshSelection.value.activeDrawableId, "the session opens on the active item")
+
+		val stepsBefore = session.historyView.value.steps.size
+		session.setMeshSelection(MeshSelectionOps.replace(session.meshSelection.value, DrawableId("b"), MeshElement.Vertex(0)))
+
+		assertEquals(second, session.selection.value.active, "the clicked mesh is the active item")
+		assertEquals(setOf<SelectionTarget>(first, second), session.selection.value.targets, "and both stay selected")
+		assertEquals(stepsBefore + 1, session.historyView.value.steps.size, "in the click's own step")
+
+		val followed = session.selection.value
+		session.setMeshSelection(MeshSelectionOps.add(session.meshSelection.value, DrawableId("b"), MeshElement.Vertex(1)))
+
+		assertTrue(session.selection.value === followed, "a click on the active mesh leaves the object selection as it is")
+
+		session.undo()
+		session.undo()
+
+		assertEquals(first, session.selection.value.active, "undoing the click takes the active item back with it")
+		assertEquals(DrawableId("a"), session.meshSelection.value.activeDrawableId)
+
+		// An item made active from outside the session gives way at the next gesture on the session's mesh.
+		session.redo()
+		session.setSelection(Selection(setOf(first, second), first))
+		session.setMeshSelection(MeshSelectionOps.add(session.meshSelection.value, DrawableId("b"), MeshElement.Vertex(2)))
+
+		assertEquals(second, session.selection.value.active)
+
+		// So does a selection that lost the mesh, as a click on another row of the Outliner leaves it.
+		session.setSelection(SelectionOps.replace(first))
+		session.setMeshSelection(MeshSelectionOps.replace(session.meshSelection.value, DrawableId("b"), MeshElement.Vertex(0)))
+
+		assertEquals(Selection(setOf(first, second), second), session.selection.value, "the mesh is selected again, and active")
+
+		// Leaving the mode keeps the mesh last clicked as the active item, and with nothing selected the next session
+		// opens on it.
+		session.toggleEditMode()
+
+		assertEquals(EditorMode.Object, session.mode.value)
+		assertEquals(second, session.selection.value.active)
+
+		session.setSelection(SelectionOps.clear())
+		session.setMode(EditorMode.Edit)
+
+		assertEquals(DrawableId("b"), session.meshSelection.value.activeDrawableId)
+	}
+
+	/**
+	 * An item made active from outside the viewport, as a click on its Outliner row makes it, becomes the session's
+	 * active mesh in the same undo step when the session holds it.  One the session does not hold changes what is
+	 * selected and nothing of the session.
+	 */
+	@Test
+	fun anItemMadeActiveOutsideTheViewportBecomesTheSessionsActiveMesh() {
+		val session = EditorSession(twoMeshModel())
+		val first = SelectionTarget.Drawable(DrawableId("a"))
+		val second = SelectionTarget.Drawable(DrawableId("b"))
+		session.setSelection(Selection(setOf(first, second), first))
+		session.setMode(EditorMode.Edit)
+		val stepsBefore = session.historyView.value.steps.size
+
+		session.setSelection(SelectionOps.replace(second))
+
+		assertEquals(DrawableId("b"), session.meshSelection.value.activeDrawableId, "the session works on the row that was clicked")
+		assertEquals(listOf(DrawableId("a"), DrawableId("b")), session.meshSelection.value.drawableIds, "and still holds both meshes")
+		assertEquals(stepsBefore + 1, session.historyView.value.steps.size, "in the click's own step")
+
+		session.undo()
+
+		assertEquals(DrawableId("a"), session.meshSelection.value.activeDrawableId, "undo takes the session's active mesh back with the selection")
+		assertEquals(first, session.selection.value.active)
+
+		val alone = EditorSession(twoMeshModel())
+		alone.setSelection(SelectionOps.replace(first))
+		alone.setMode(EditorMode.Edit)
+		alone.setSelection(SelectionOps.replace(second))
+
+		assertEquals(second, alone.selection.value.active)
+		assertEquals(DrawableId("a"), alone.meshSelection.value.activeDrawableId, "a mesh the session does not hold is not its active one")
+		assertEquals(listOf(DrawableId("a")), alone.meshSelection.value.drawableIds)
+	}
+
+	/**
 	 * A select-mode switch converts the selection (Blender's derive-up / flush-down), is one undo step
 	 * labeled "change.mesh.selectMode", and no-ops outside Edit mode or when already in the requested mode.
 	 */

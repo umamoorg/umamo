@@ -1035,9 +1035,12 @@
 	<string name="properties_section_deformer">デフォーマ</string>
 	<string name="properties_section_blend_shapes">ブレンドシェイプ</string>
 	<string name="properties_blend_shape_binding">%1$s: キー %2$d 個</string>
-	<string name="properties_section_bone_weights">ボーンのウェイト</string>
-	<string name="properties_bone_weight_deformer">%1$s: 頂点 %2$d 個</string>
-	<string name="properties_bone_weight_parent">親: 頂点 %1$d 個</string>
+	<string name="properties_section_vertex_groups">頂点グループ</string>
+	<string name="properties_vertex_group_parent">親</string>
+	<string name="properties_vertex_group_add">頂点グループを追加…</string>
+	<string name="properties_vertex_group_remove">頂点グループを削除</string>
+	<string name="properties_vertex_group_lock">頂点グループをロック</string>
+	<string name="properties_vertex_groups_empty">頂点グループなし</string>
 	<string name="properties_field_lattice_rows">行数</string>
 	<string name="properties_field_lattice_rows_description">格子の縦方向のセル数。変更するとメッシュのキーフォームが再サンプリングされるため、動きがわずかに変わる場合があります。</string>
 	<string name="properties_field_lattice_columns">列数</string>
@@ -1082,6 +1085,7 @@
 	<string name="properties_field_alpha_mode">アルファ</string>
 	<string name="properties_field_culling">裏面をカリング</string>
 	<string name="properties_field_invert_mask">マスクを反転</string>
+	<string name="properties_field_auto_normalize">自動正規化</string>
 	<string name="properties_field_flip_x">左右反転</string>
 	<string name="properties_field_flip_y">上下反転</string>
 	<string name="properties_field_head_x">ヘッド X</string>
@@ -1236,6 +1240,7 @@
 	<string name="properties_field_culling_description">変形で裏返った部分を、反転して描画せずに非表示にします。</string>
 	<string name="properties_field_masked_by_description">ここに挙げたドローアブルでこのドローアブルをクリッピングし、それらのアートがある部分にだけ表示します。</string>
 	<string name="properties_field_invert_mask_description">マスクのアートがある部分ではなく、ない部分にだけドローアブルを表示します。</string>
+	<string name="properties_field_auto_normalize_description">各頂点のボーンのウェイトの合計を 1 に保ちます。ウェイトを設定すると、その頂点のロックされていないほかのウェイトが残りを埋めるように調整されます。</string>
 	<string name="properties_field_opacity_deformer_description">このデフォーマが動かすすべてのもの（入れ子のデフォーマを含む）の不透明度に掛かります。0 で透明、1 で変化しません。</string>
 	<string name="properties_field_multiply_color_deformer_description">このデフォーマが動かすすべてのものの色に、この色を乗算します。白では変化しません。</string>
 	<string name="properties_field_screen_color_deformer_description">このデフォーマが動かすすべてのものに、この色をスクリーン合成します。黒では変化しません。</string>
