@@ -55,6 +55,7 @@
 
 ## Bugs
 * Gate generate mesh commands when editing deformers.
+* Saving an UMA while in edit mode with multiple selections will resulting in only the active selection being selected when reopening.
 
 ## Performance
 * Investigate wireframe overlay performance and see if it can be improved.

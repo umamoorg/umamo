@@ -42,6 +42,12 @@ class ViewportSettingsTest {
 		assertEquals(8, settings.getInt(ViewportSettings.UV_GRID_SUBDIVISIONS_KEY))
 	}
 
+	/** The zero weight color resolves out of defaultSettings.json to the constant the code falls back on. */
+	@Test
+	fun theBundledZeroWeightColorMatchesTheFallback() {
+		assertEquals(ViewportColorSettings.WEIGHT_ZERO_DEFAULT, bundledSettings().getString(ViewportColorSettings.WEIGHT_ZERO_KEY))
+	}
+
 	/** Each deformer color resolves out of defaultSettings.json to the constant the code falls back on. */
 	@Test
 	fun theBundledDeformerColorsMatchTheFallbacks() {

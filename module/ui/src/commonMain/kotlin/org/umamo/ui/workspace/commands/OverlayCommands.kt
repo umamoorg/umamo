@@ -137,6 +137,15 @@ internal fun overlayCommands(areaOverlays: AreaOverlayHub, routing: CommandRouti
 		) {
 			hovered2DOverlays()?.let { state -> state.cullHiddenWireframe = !state.cullHiddenWireframe }
 		},
+		// The vertex group weights are the 2D viewport's alone: they draw over the art's own faces.
+		Command(
+			"view.overlay.weights",
+			title = Res.string.cmd_view_overlay_weights,
+			availability = hasViewport,
+			spaces = SpaceScope.Viewport2D,
+		) {
+			hovered2DOverlays()?.let { state -> state.showWeights = !state.showWeights }
+		},
 		// The lattice cage's back-facing dimming is the 2D viewport's alone: a UV editor edits no lattice.
 		Command(
 			"view.overlay.dimBackFacing",

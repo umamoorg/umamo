@@ -1051,6 +1051,13 @@
 	<string name="overlay_row_cull_hidden">Cull Hidden</string>
 	<string name="overlay_wireframe_opacity">Opacity</string>
 	<string name="overlay_deformer_opacity">Opacity</string>
+	<string name="overlay_section_weight">Weight</string>
+	<string name="overlay_row_weights">Vertex Group Weights</string>
+	<string name="overlay_weight_opacity">Opacity</string>
+	<string name="overlay_zero_weights">Zero Weights</string>
+	<string name="overlay_zero_weights_none">None</string>
+	<string name="overlay_zero_weights_active">Active</string>
+	<string name="overlay_zero_weights_all">All</string>
 	<string name="overlay_section_lattice">Lattice</string>
 	<string name="overlay_back_facing_opacity">Back-Facing Opacity</string>
 	<!-- The popover's descriptions, each heading's, row's, and field's hover tooltip; named after its label key like
@@ -1073,6 +1080,10 @@
 	<string name="overlay_row_cull_hidden_description">Hides parts of the wireframe that are covered by other drawables.</string>
 	<string name="overlay_wireframe_opacity_description">The opacity of the wireframe drawn in the viewport.</string>
 	<string name="overlay_deformer_opacity_description">The opacity of the warp lattices and bones drawn in the viewport.</string>
+	<string name="overlay_section_weight_description">The visual helpers for displaying vertex weights.</string>
+	<string name="overlay_row_weights_description">Colors the mesh being edited by its weights in the active vertex group, from blue at 0 to red at 1.</string>
+	<string name="overlay_weight_opacity_description">The opacity of the weight colors drawn in the viewport.</string>
+	<string name="overlay_zero_weights_description">Which vertices with no weight are shown in a color of their own.  Active shows the ones with no weight in the active vertex group, All only the ones with no weight in any vertex group.</string>
 	<string name="overlay_section_lattice_description">The visual helpers for editing a warp lattice.</string>
 	<string name="overlay_back_facing_opacity_description">The opacity of the dimmed back sides of a warp lattice.  At 0 they are hidden and cannot be selected.</string>
 	<string name="cmd_mesh_proportional_connected">Toggle Proportional Connected Only</string>
@@ -1124,6 +1135,7 @@
 	<string name="cmd_view_overlay_bones">Toggle Bones Overlay</string>
 	<string name="cmd_view_overlay_wireframe">Toggle Wireframe Overlay</string>
 	<string name="cmd_view_overlay_wireframe_culling">Toggle Wireframe Cull Hidden</string>
+	<string name="cmd_view_overlay_weights">Toggle Vertex Group Weights Overlay</string>
 	<string name="cmd_view_overlay_dim_back_facing">Toggle Dim Back-Facing</string>
 	<!-- The viewport sidebar: its tabs, its built-in panels, and the commands that step through its tabs. -->
 	<string name="sidebar_tab_item">Item</string>
@@ -1742,6 +1754,9 @@
 	<string name="settings_colors_group_vertex">Vertex</string>
 	<string name="settings_colors_group_edge">Edge</string>
 	<string name="settings_colors_group_face">Face</string>
+	<string name="settings_colors_group_weight">Weight</string>
+	<string name="settings_colors_weight_zero">Zero Weights</string>
+	<string name="settings_colors_weight_zero_description">Color shown on the vertices with no weight that Zero Weights in the viewport overlays shows.</string>
 	<string name="settings_colors_deformers">Deformers</string>
 	<string name="settings_colors_group_lattice">Lattice</string>
 	<string name="settings_colors_group_bone">Bone</string>

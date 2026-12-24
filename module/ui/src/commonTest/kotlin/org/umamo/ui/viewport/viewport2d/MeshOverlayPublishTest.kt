@@ -15,13 +15,16 @@ import org.umamo.edit.MeshElement
 import org.umamo.edit.MeshSelectionOps
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.VertexGroupRef
 import org.umamo.edit.change.MeshChange
 import org.umamo.edit.mesh.MeshRestPositions
 import org.umamo.edit.mesh.commitMeshPositions
+import org.umamo.edit.weight.assignVertexWeights
 import org.umamo.render.puppet.MeshOverlay
 import org.umamo.render.puppet.MeshOverlayKind
 import org.umamo.render.puppet.MeshOverlaySizes
 import org.umamo.render.puppet.MeshStyle
+import org.umamo.render.puppet.OVERLAY_WEIGHT_UNHELD
 import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.Part
 import org.umamo.runtime.model.PartId
@@ -39,9 +42,10 @@ import kotlin.test.assertTrue
  * Pins what the binding publishes to the render service as the session changes: the cage follows the mode
  * in and out, a Grab's confirm publishes nothing (it commits positions, which the overlay does not carry),
  * a selection change publishes once, the brush stroke's preview shows before its commit and the commit
- * settles without another publish, a size change republishes the same meshes, and the wireframe follows
+ * settles without another publish, a size change republishes the same meshes, the wireframe follows
  * the areas' demand - over every shown drawable in Object mode, over those outside the edit under the cage
- * in Edit mode, and not at all while no area asks.
+ * in Edit mode, and not at all while no area shows it - and the weights follow theirs, the active group, and
+ * each weight edit.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MeshOverlayPublishTest {
@@ -127,7 +131,7 @@ class MeshOverlayPublishTest {
 			val session = gizmoEditSession(elements = listOf(MeshElement.Vertex(0)))
 			val sizeFlow = MutableStateFlow(sizes)
 			val service = StubPuppetViewportService()
-			backgroundScope.launch { publishMeshOverlay(service, session, sizeFlow, MutableStateFlow(false), StandardTestDispatcher(testScheduler)) }
+			backgroundScope.launch { publishMeshOverlay(service, session, sizeFlow, MutableStateFlow(false), MutableStateFlow(false), StandardTestDispatcher(testScheduler)) }
 			runCurrent()
 			val before = assertNotNull(service.pushedOverlays.last())
 
@@ -219,16 +223,102 @@ class MeshOverlayPublishTest {
 			assertEquals(listOf(RIG_QUAD, RIG_HIDDEN), assertNotNull(service.pushedOverlays.last()).meshes.map { mesh -> mesh.drawableOwnerId })
 		}
 
+	/** The cage carries the active group's weights while some area shows them, and choosing a group publishes nothing while none does. */
+	@Test
+	fun theWeightsFollowTheAreasDemandAndTheActiveGroup() =
+		runTest {
+			val session = gizmoEditSession(model = skinnedGizmoRigModel())
+			val weightsWanted = MutableStateFlow(false)
+			val service = publishing(session, weightsWanted = weightsWanted)
+			assertNull(assertNotNull(service.pushedOverlays.last()).meshes.single().vertexWeights, "no area shows them")
+
+			session.setActiveVertexGroup(RIG_QUAD, VertexGroupRef.OfDeformer(RIG_LOWER_BONE))
+			runCurrent()
+			assertEquals(1, service.pushedOverlays.size, "so the active group changes nothing")
+
+			weightsWanted.value = true
+			runCurrent()
+			assertEquals(listOf(0f, 0.25f, 1f, OVERLAY_WEIGHT_UNHELD), shownWeights(service), "an area showing them brings the active group's")
+
+			session.setActiveVertexGroup(RIG_QUAD, VertexGroupRef.ParentShare)
+			runCurrent()
+			assertEquals(listOf(0f, 0.25f, 0f, 1f), shownWeights(service), "another group brings its own")
+
+			val published = service.pushedOverlays.size
+			session.setLockedVertexGroups(RIG_QUAD, setOf(RIG_UPPER_BONE))
+			runCurrent()
+			assertEquals(published, service.pushedOverlays.size, "a lock shows nothing here")
+
+			weightsWanted.value = false
+			runCurrent()
+			assertNull(assertNotNull(service.pushedOverlays.last()).meshes.single().vertexWeights, "and they leave with the last area showing them")
+		}
+
+	/** An Assign, its undo, and its redo each publish the weights as they then stand, over the flags the cage had. */
+	@Test
+	fun aWeightEditPublishesTheNewWeights() =
+		runTest {
+			val session = gizmoEditSession(elements = listOf(MeshElement.Vertex(1)), model = skinnedGizmoRigModel())
+			val service = publishing(session, weightsWanted = MutableStateFlow(true))
+			assertEquals(listOf(1f, 0.5f, 0f, OVERLAY_WEIGHT_UNHELD), shownWeights(service))
+			val flags = assertNotNull(service.pushedOverlays.last()).meshes.single().vertexFlags
+
+			assertTrue(session.assignVertexWeights(RIG_QUAD, VertexGroupRef.OfDeformer(RIG_UPPER_BONE), intArrayOf(1), 0.8f, null))
+			runCurrent()
+			assertEquals(listOf(1f, 0.8f, 0f, OVERLAY_WEIGHT_UNHELD), shownWeights(service))
+			assertSame(flags, assertNotNull(service.pushedOverlays.last()).meshes.single().vertexFlags, "with the flags as they were")
+
+			session.undo()
+			runCurrent()
+			assertEquals(listOf(1f, 0.5f, 0f, OVERLAY_WEIGHT_UNHELD), shownWeights(service))
+
+			session.redo()
+			runCurrent()
+			assertEquals(listOf(1f, 0.8f, 0f, OVERLAY_WEIGHT_UNHELD), shownWeights(service))
+		}
+
+	/** A move of a skinned mesh commits a new skin with the weights it had, so the shown weights publish nothing. */
+	@Test
+	fun aGrabConfirmPublishesNothingWithTheWeightsShown() =
+		runTest {
+			val session = gizmoEditSession(elements = listOf(MeshElement.Vertex(0)), model = skinnedGizmoRigModel())
+			val service = publishing(session, weightsWanted = MutableStateFlow(true))
+			val published = service.pushedOverlays.size
+			val skinBefore = session.model.value.drawables.first().skin
+
+			session.commitMeshPositions(
+				MeshChange.TransformVertices(mapOf(RIG_QUAD to listOf(0)), ElementEditKind.Grab),
+				mapOf(RIG_QUAD to MeshRestPositions.shared(floatArrayOf(5f, 5f, 20f, 0f, 20f, 20f, 0f, 20f), listOf(floatArrayOf(5f, 5f, 20f, 0f), floatArrayOf(20f, 0f, 20f, 20f)))),
+			)
+			runCurrent()
+
+			assertNotSame(skinBefore, session.model.value.drawables.first().skin, "the confirm committed a new skin")
+			assertEquals(published, service.pushedOverlays.size, "and published no overlay")
+		}
+
+	/**
+	 * The weights the last publish carries for its one mesh.
+	 *
+	 * @param StubPuppetViewportService service The stub recording the publishes.
+	 * @return List<Float>? One value per vertex, or null for none.
+	 */
+	private fun shownWeights(service: StubPuppetViewportService): List<Float>? = assertNotNull(service.pushedOverlays.last()).meshes.single().vertexWeights?.toList()
+
 	/**
 	 * Starts the publish over [session] into a fresh stub, on the test's scheduler, and lets it settle.
 	 *
-	 * @param EditorSession             session The session.
-	 * @param MutableStateFlow<Boolean> wanted  Whether any area asks for the wireframe; none by default.
+	 * @param EditorSession             session       The session.
+	 * @param MutableStateFlow<Boolean> wanted        Whether any area shows the wireframe; none by default.
+	 * @param MutableStateFlow<Boolean> weightsWanted Whether any area shows the weights; none by default.
 	 * @return StubPuppetViewportService The stub recording the publishes.
 	 */
-	private fun TestScope.publishing(session: EditorSession, wanted: MutableStateFlow<Boolean> = MutableStateFlow(false)): StubPuppetViewportService {
+	private fun TestScope.publishing(
+		session: EditorSession,
+		wanted: MutableStateFlow<Boolean> = MutableStateFlow(false),
+		weightsWanted: MutableStateFlow<Boolean> = MutableStateFlow(false),
+	): StubPuppetViewportService {
 		val service = StubPuppetViewportService()
-		backgroundScope.launch { publishMeshOverlay(service, session, flowOf(sizes), wanted, StandardTestDispatcher(testScheduler)) }
+		backgroundScope.launch { publishMeshOverlay(service, session, flowOf(sizes), wanted, weightsWanted, StandardTestDispatcher(testScheduler)) }
 		runCurrent()
 
 		return service

@@ -52,6 +52,8 @@ import org.umamo.ui.resources.settings_colors_selection_highlight
 import org.umamo.ui.resources.settings_colors_selection_highlight_description
 import org.umamo.ui.resources.settings_colors_warning
 import org.umamo.ui.resources.settings_colors_warning_description
+import org.umamo.ui.resources.settings_colors_weight_zero
+import org.umamo.ui.resources.settings_colors_weight_zero_description
 import org.umamo.ui.resources.settings_import_alignment
 import org.umamo.ui.resources.settings_import_alignment_description
 import org.umamo.ui.resources.settings_import_also_ignore_layer
@@ -442,9 +444,10 @@ private enum class ColorRole(val label: StringResource, val description: StringR
 
 /**
  * The Colors page: the viewport selection highlights and overlay colors (the collision warning, the pinned-placement
- * highlight), the Edit-mode gizmo palette (viewport.meshEdit.*) as one sub-panel per element, and the deformers
- * (viewport.deformer.*) as one sub-panel for the warp lattice and one for the bone, each by role.  Every row is a
- * [HexColorField] bound write-through to its settings key, so an edit re-colors the viewport live as it is typed.
+ * highlight), the Edit-mode gizmo palette (viewport.meshEdit.*) as one sub-panel per element and one for the vertex
+ * weights, and the deformers (viewport.deformer.*) as one sub-panel for the warp lattice and one for the bone, each by
+ * role.  Every row is a [HexColorField] bound write-through to its settings key, so an edit re-colors the viewport live
+ * as it is typed.
  *
  * @param PreferencesFolds folds The window's fold state.
  */
@@ -491,6 +494,14 @@ internal fun ColorsSection(folds: PreferencesFolds) {
 			ColorRoleRow(ColorRole.Idle, ViewportColorSettings.FACE_IDLE_KEY, ViewportColorSettings.FACE_IDLE_DEFAULT)
 			ColorRoleRow(ColorRole.Selected, ViewportColorSettings.FACE_SELECTED_KEY, ViewportColorSettings.FACE_SELECTED_DEFAULT)
 			ColorRoleRow(ColorRole.Active, ViewportColorSettings.FACE_ACTIVE_KEY, ViewportColorSettings.FACE_ACTIVE_DEFAULT)
+		}
+		SettingsSubsection(folds, PreferencesSection.ColorsMeshEditingWeight) {
+			ColorSettingRow(
+				Res.string.settings_colors_weight_zero,
+				Res.string.settings_colors_weight_zero_description,
+				ViewportColorSettings.WEIGHT_ZERO_KEY,
+				ViewportColorSettings.WEIGHT_ZERO_DEFAULT,
+			)
 		}
 	}
 	SettingsCard(folds, PreferencesSection.ColorsDeformers) {

@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.map
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshSelection
+import org.umamo.edit.VertexGroupState
 import org.umamo.render.puppet.MeshOverlaySizes
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
@@ -20,9 +21,9 @@ import org.umamo.ui.viewport.gizmo.EditMeshOverlayProducer
 
 /*
  * The 2D viewport's mesh overlay: the session's derive (gizmo/EditMeshOverlayProducer.kt) published to the
- * render service, which draws it over the art from the art's own deformed positions - the Edit cage, and
- * the wireframe of the shown meshes (those outside the edit, or every one in Object mode) while some 2D
- * area asks for it.
+ * render service, which draws it over the art from the art's own deformed positions - the Edit cage, the
+ * weights of its meshes' active vertex groups while some 2D area shows them, and the wireframe of the shown
+ * meshes (those outside the edit, or every one in Object mode) while some 2D area shows that.
  */
 
 /**
@@ -36,7 +37,8 @@ import org.umamo.ui.viewport.gizmo.EditMeshOverlayProducer
  * @param PuppetViewportService  service          The render service to publish to.
  * @param EditorSession          session          The session to derive from.
  * @param Flow<MeshOverlaySizes> sizes            The overlay sizes, re-emitted when the density changes.
- * @param Flow<Boolean>          wireframeWanted  Whether any 2D area asks for the wireframe.
+ * @param Flow<Boolean>          wireframeWanted  Whether any 2D area shows the wireframe.
+ * @param Flow<Boolean>          weightsWanted    Whether any 2D area shows the vertex group weights.
  * @param CoroutineDispatcher    deriveDispatcher Where the derive runs.
  */
 internal suspend fun publishMeshOverlay(
@@ -44,17 +46,28 @@ internal suspend fun publishMeshOverlay(
 	session: EditorSession,
 	sizes: Flow<MeshOverlaySizes>,
 	wireframeWanted: Flow<Boolean>,
+	weightsWanted: Flow<Boolean>,
 	deriveDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) {
 	val producer = EditMeshOverlayProducer()
 	val shownModels = session.model.map { model -> ShownModel(model) }
+	// While no area shows the weights the groups are left out, so changing the active group then derives nothing.
+	val shownGroups = combine(weightsWanted, session.vertexGroups) { wanted, vertexGroups -> if (wanted) vertexGroups else null }.distinctUntilChanged()
+	val optionalParts = combine(wireframeWanted, shownGroups) { wireframe, vertexGroups -> OptionalOverlayParts(wireframe, vertexGroups) }
 	combine(session.mode, session.meshSelection, session.meshPreviewSelection, shownModels, sizes) { mode, committed, preview, shown, overlaySizes ->
 		MeshOverlayInputs(mode, preview ?: committed, shown, overlaySizes)
 	}
-		.combine(wireframeWanted) { inputs, wanted -> inputs to wanted }
+		.combine(optionalParts) { inputs, parts -> inputs to parts }
 		.conflate()
-		.map { (inputs, wanted) ->
-			producer.produce(inputs.mode, inputs.selection, inputs.shown.model, inputs.sizes, wireframeOver = if (wanted) inputs.shown.shownIds else null)
+		.map { (inputs, parts) ->
+			producer.produce(
+				inputs.mode,
+				inputs.selection,
+				inputs.shown.model,
+				inputs.sizes,
+				wireframeOver = if (parts.wireframe) inputs.shown.shownIds else null,
+				vertexGroups = parts.vertexGroups,
+			)
 		}
 		.flowOn(deriveDispatcher)
 		.conflate()
@@ -73,6 +86,17 @@ private class ShownModel(val model: PuppetModel) {
 	/** The drawables the renderer is handed to draw, which the wireframe covers. */
 	val shownIds: Set<DrawableId> by lazy(LazyThreadSafetyMode.NONE) { model.visibleDrawableIds() }
 }
+
+/**
+ * The parts of the overlay that are derived only while some area shows them.
+ *
+ * @property Boolean                            wireframe    Whether the wireframe is shown.
+ * @property Map<DrawableId, VertexGroupState>? vertexGroups The session's vertex group states while the weights are shown, or null.
+ */
+private class OptionalOverlayParts(
+	val wireframe: Boolean,
+	val vertexGroups: Map<DrawableId, VertexGroupState>?,
+)
 
 /**
  * One derive's inputs, taken together so the derive never pairs one emission's selection with another's

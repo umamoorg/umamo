@@ -78,6 +78,7 @@ import org.umamo.ui.viewport.OverlapState
 import org.umamo.ui.viewport.PuppetViewportService
 import org.umamo.ui.viewport.PuppetViewportServiceFactory
 import org.umamo.ui.viewport.ViewportColorSettings
+import org.umamo.ui.viewport.ViewportOverlayState
 import org.umamo.ui.viewport.ViewportRegionOverlay
 import org.umamo.ui.viewport.ViewportSettings
 import org.umamo.ui.viewport.gizmo.editMeshOverlaySizes
@@ -294,16 +295,18 @@ fun rememberPuppetViewportHost(
 			service.setShownDrawables(model.visibleDrawableIds())
 		}
 	}
-	// The mesh overlay the renderer draws over the art in every 2D area - the Edit cage, and the wireframe of
-	// the shown meshes while some area asks for it: derived off the UI thread from the mode, the mesh selection
-	// (or a live brush stroke), the model, and the areas' demand, and published only when what it shows
-	// changes - a Grab's preview pushes and its confirm move positions, which the overlay does not carry.  The
-	// sizes reach the running derive as a flow rather than as an effect key, so a density change never
-	// restarts it mid-derive; the demand is keyed on the service, as the areas that fill it are.
+	// The mesh overlay the renderer draws over the art in every 2D area - the Edit cage, with the weights of the
+	// active vertex groups and the wireframe of the shown meshes while some area shows each: derived off the UI
+	// thread from the mode, the mesh selection (or a live brush stroke), the model, the active vertex groups, and
+	// the areas' demand, and published only when what it shows changes - a Grab's preview pushes and its confirm move
+	// positions, which the overlay does not carry.  The sizes reach the running derive as a flow rather than as an
+	// effect key, so a density change never restarts it mid-derive; the demands are keyed on the service, as the areas
+	// that fill them are.
 	val meshOverlaySizes = rememberUpdatedState(editMeshOverlaySizes(LocalDensity.current))
-	val wireframeDemand = remember(service) { WireframeDemand() }
+	val wireframeDemand = remember(service) { OverlayDemand() }
+	val weightsDemand = remember(service) { OverlayDemand() }
 	LaunchedEffect(service, session) {
-		publishMeshOverlay(service, session, snapshotFlow { meshOverlaySizes.value }, wireframeDemand.wanted)
+		publishMeshOverlay(service, session, snapshotFlow { meshOverlaySizes.value }, wireframeDemand.wanted, weightsDemand.wanted)
 	}
 	// The deformers every 2D area draws over the art in Object and Pose mode: which warps' lattices and which bones,
 	// in which role.  The renderer reads their shapes off the pose it draws, so only a mode, selection, model, or
@@ -490,10 +493,12 @@ fun rememberPuppetViewportHost(
 					val imageFlow = remember(areaId, service) { service.register(areaId) }
 					// The area's render options - its grid geometry and which overlays its frames draw - follow
 					// the overlay state the body provides through the local; a standalone shell provides none.
-					// The same state says whether this area asks for the wireframe the document's overlay carries.
+					// The same state says whether this area shows the wireframe and the weights the document's overlay
+					// carries.
 					val overlayState = LocalAreaOverlays.current
 					AreaOverlaysPublisher(service, areaId, overlayState)
-					WireframeDemandPublisher(wireframeDemand, areaId, overlayState)
+					OverlayDemandPublisher(wireframeDemand, areaId, overlayState, ViewportOverlayState::effectiveWireframe)
+					OverlayDemandPublisher(weightsDemand, areaId, overlayState, ViewportOverlayState::effectiveWeights)
 					val livePreview = LocalLiveMeshPreview.current
 					val relationPick = LocalRelationPick.current
 					SideEffect {

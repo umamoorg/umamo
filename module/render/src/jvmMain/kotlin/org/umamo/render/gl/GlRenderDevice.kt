@@ -443,6 +443,7 @@ class GlRenderDevice : RenderDevice {
 
 		if (glBuffers.faceWeightVbo != 0) {
 			subDataArrayBuffer(glBuffers.faceWeightVbo, cornerWeights)
+
 			return
 		}
 

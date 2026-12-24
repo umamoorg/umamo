@@ -142,6 +142,7 @@ class CommandTableOrderTest {
 				"view.overlay.bones",
 				"view.overlay.wireframe",
 				"view.overlay.wireframeCulling",
+				"view.overlay.weights",
 				"view.overlay.dimBackFacing",
 			),
 			overlayCommands(AreaOverlayHub(), routing(), viewportPresent = false).map { command -> command.id },
