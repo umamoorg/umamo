@@ -28,7 +28,7 @@ import org.umamo.ui.resources.menu_select
 
 /**
  * Object mode's rows: whole-object operations, the Select menu, the snaps, the art meshes, the deformers made over
- * the selection, and the selected bones' angle parameters and names.
+ * the selection, the selected bones' angle parameters and names, and the weight tools.
  */
 private val OBJECT_ROWS =
 	listOf(
@@ -51,10 +51,12 @@ private val OBJECT_ROWS =
 		CommandMenuRow.Single("bone.addAngleParameter"),
 		CommandMenuRow.Family(CommandFamily.BoneNames),
 		CommandMenuRow.Separator,
+		CommandMenuRow.Family(CommandFamily.Weights),
+		CommandMenuRow.Separator,
 		CommandMenuRow.Single("view.frameSelected"),
 	)
 
-/** Edit mode's rows: the topology operations, the element selection, the snaps, the art meshes, and the lattice resolution. */
+// Edit mode's menu entries.
 private val EDIT_ROWS =
 	listOf(
 		CommandMenuRow.Family(CommandFamily.MergeTarget, openerId = "mesh.merge"),
@@ -65,6 +67,9 @@ private val EDIT_ROWS =
 		selectSubmenu(listOf(CommandMenuRow.Single("mesh.selectLinked"))),
 		CommandMenuRow.Separator,
 		CommandMenuRow.Family(CommandFamily.Snap, openerId = "snap.pie"),
+		CommandMenuRow.Separator,
+		CommandMenuRow.Family(CommandFamily.VertexGroups, openerId = "vertexGroup.pie"),
+		CommandMenuRow.Family(CommandFamily.Weights),
 		CommandMenuRow.Separator,
 		CommandMenuRow.Single("mesh.generateFromArt"),
 		CommandMenuRow.Single("mesh.generateQuad"),

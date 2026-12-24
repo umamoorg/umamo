@@ -1,6 +1,7 @@
 package org.umamo.edit
 
 import org.umamo.edit.change.PartChange
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.Part
 import org.umamo.runtime.model.PartId
@@ -17,7 +18,9 @@ import kotlin.test.assertTrue
  * Pins the session half of adjusting the last operation: a registration captures the base and the
  * committed change, an adjustment re-runs from that base and rewrites the operation's own step, any
  * other push or a restore clears the record, a stale amend after a clear is refused, an amended step
- * dirties a saved document, and a registration against the wrong model or without a push is refused.
+ * dirties a saved document, and a registration against the wrong model or without a push is refused.  An
+ * operation that ran and changed nothing shows its rows with no step, and records its step the first time an
+ * adjustment changes the model.
  */
 class AdjustableOperationTest {
 	private val partId = PartId("a")
@@ -171,5 +174,94 @@ class AdjustableOperationTest {
 		assertNull(session.registerAdjustableOperation(model("elsewhere"), null, parameters(1)) {}, "the live model is not the one claimed")
 		assertNotNull(session.registerAdjustableOperation(session.model.value, null, parameters(1)) {}, "the right model registers")
 		assertNull(session.registerAdjustableOperation(session.model.value, null, parameters(1)) {}, "a second registration for the same push is refused")
+	}
+
+	/**
+	 * Runs the stand-in operation at width 0, where it leaves the part's name as it is: the commit records nothing,
+	 * and the operation goes on the strip with no step.  Its rerun renames from the base at any other width.
+	 *
+	 * @param EditorSession session The session to run in.
+	 * @return AdjustableOperation The live record.
+	 */
+	private fun runOperationThatChangesNothing(session: EditorSession): AdjustableOperation {
+		val change = PartChange.Rename(partId, "w0")
+		session.mutate(change) { current -> current }
+
+		return session.registerAdjustableOperationWithNoStep(change, areaId = "area-1", parameters = parameters(0)) { record ->
+			val newWidth = record.parameters.intValue(widthKey, -1)
+			val base = record.baseSnapshot.model
+			session.amendLastCommit(record, if (newWidth == 0) base else base.renamed("w$newWidth"))
+		}
+	}
+
+	@Test
+	fun anOperationThatChangedNothingShowsItsRowsWithNoStep() {
+		val session = EditorSession(model("seed"))
+
+		val record = runOperationThatChangesNothing(session)
+
+		assertSame(record, session.adjustableOperation.value)
+		assertEquals("change.part.rename", record.change.labelKey, "the strip is titled as the operation")
+		assertEquals("area-1", record.areaId)
+		assertEquals("seed", record.baseSnapshot.model.parts.first().name)
+		assertEquals(1, session.historyView.value.steps.size, "nothing was recorded")
+		assertFalse(session.canUndo.value)
+		assertFalse(session.dirty.value)
+
+		session.adjustLastOperation(parameters(0))
+
+		assertEquals(1, session.historyView.value.steps.size, "an adjustment that still changes nothing records nothing")
+		assertNotNull(session.adjustableOperation.value, "and the rows stay")
+	}
+
+	@Test
+	fun theFirstAdjustmentThatChangesTheModelRecordsTheStepAndLaterOnesRewriteIt() {
+		val session = EditorSession(model("seed"))
+		runOperationThatChangesNothing(session)
+
+		session.adjustLastOperation(parameters(4))
+
+		assertEquals("w4", liveName(session))
+		assertEquals(2, session.historyView.value.steps.size, "the operation's step is recorded now")
+		assertEquals("change.part.rename", session.historyView.value.steps.last().labelKey)
+		assertEquals(parameters(4), assertNotNull(session.adjustableOperation.value).parameters, "and its record stays on the strip")
+		assertTrue(session.dirty.value)
+		assertNull(session.registerAdjustableOperation(session.model.value, null, parameters(1)) {}, "the step is that operation's, and nothing else registers against it")
+
+		session.adjustLastOperation(parameters(6))
+
+		assertEquals("w6", liveName(session))
+		assertEquals(2, session.historyView.value.steps.size, "a later adjustment rewrites that step")
+		assertEquals(parameters(6), assertNotNull(session.adjustableOperation.value).parameters)
+		session.undo()
+		assertEquals("seed", liveName(session), "one undo takes the whole operation back")
+		assertNull(session.adjustableOperation.value)
+	}
+
+	@Test
+	fun aRecordWithNoStepEndsAsAnyOtherAndNeverRewritesAnotherStep() {
+		val session = EditorSession(model("seed"))
+		session.mutate(PartChange.Rename(partId, "earlier")) { current -> current.renamed("earlier") }
+		val record = runOperationThatChangesNothing(session)
+
+		assertNull(session.registerAdjustableOperation(session.model.value, null, parameters(1)) {}, "the earlier step can no longer take the strip")
+		assertSame(record, session.adjustableOperation.value)
+		assertFalse(session.amendLastPendingDeformerForms(record, DeformerFormOverrides.Empty), "it has no step of its own to rewrite")
+		assertEquals(2, session.historyView.value.steps.size)
+		assertEquals("earlier", liveName(session))
+
+		session.mutate(PartChange.Rename(partId, "other")) { current -> current.renamed("other") }
+
+		assertNull(session.adjustableOperation.value, "another commit ends it")
+		assertFalse(session.amendLastCommit(record, model("stale")), "and a rerun completing after that is dropped")
+		assertEquals("other", liveName(session))
+
+		val undone = EditorSession(model("seed"))
+		undone.mutate(PartChange.Rename(partId, "earlier")) { current -> current.renamed("earlier") }
+		runOperationThatChangesNothing(undone)
+		undone.undo()
+
+		assertNull(undone.adjustableOperation.value, "undo ends it too")
+		assertEquals("seed", liveName(undone), "and takes back the step before it, the newest there is")
 	}
 }

@@ -207,6 +207,8 @@ fun List<OperatorParameter>.choiceValue(key: String, fallback: String): String =
  * @property String?        adjustedKey  The key of the setting the latest adjustment set - even to the value
  *   it already had, which is how a rerun tells "choose this preset again" from no change - or null before
  *   any adjustment or when the adjustment did not say.
+ * @property Boolean        hasStep      Whether the operation has a history step of its own.  False for one that
+ *   has changed nothing so far: Its first adjustment that changes the model records the step.
  */
 class AdjustableOperation internal constructor(
 	val change: Change,
@@ -216,6 +218,7 @@ class AdjustableOperation internal constructor(
 	val rerun: (AdjustableOperation) -> Unit,
 	internal val identity: Any,
 	val adjustedKey: String? = null,
+	internal val hasStep: Boolean = true,
 ) {
 	/**
 	 * This record with new settings, keeping everything else including the identity.
@@ -225,5 +228,12 @@ class AdjustableOperation internal constructor(
 	 * @return AdjustableOperation The updated record.
 	 */
 	fun withParameters(parameters: List<OperatorParameter>, adjustedKey: String? = this.adjustedKey): AdjustableOperation =
-		AdjustableOperation(change, areaId, parameters, baseSnapshot, rerun, identity, adjustedKey)
+		AdjustableOperation(change, areaId, parameters, baseSnapshot, rerun, identity, adjustedKey, hasStep)
+
+	/**
+	 * This record once its operation's step is recorded, keeping everything else including the identity.
+	 *
+	 * @return AdjustableOperation The record of an operation that has its step.
+	 */
+	internal fun withItsStep(): AdjustableOperation = AdjustableOperation(change, areaId, parameters, baseSnapshot, rerun, identity, adjustedKey, hasStep = true)
 }

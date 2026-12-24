@@ -118,9 +118,10 @@ class EditorSession private constructor(
 
 	/**
 	 * The one operation that may still be adjusted (Blender's redo strip), or null.  Set by
-	 * [registerAdjustableOperation] right after an operation commits; cleared by any other history
-	 * push, selection pushes included, and by every undo / redo / jump - the strip belongs to the newest
-	 * step only.
+	 * [registerAdjustableOperation] right after an operation commits, or by
+	 * [registerAdjustableOperationWithNoStep] for one that ran and changed nothing; cleared by any other
+	 * history push, selection pushes included, and by every undo / redo / jump - the strip belongs to the
+	 * newest operation only.
 	 */
 	val adjustableOperation: StateFlow<AdjustableOperation?> = mutableAdjustableOperation.asStateFlow()
 
@@ -275,13 +276,17 @@ class EditorSession private constructor(
 	 * cannot outlive the step it belongs to and the base of the next registration is always the step
 	 * being left.
 	 *
-	 * @param EditorSnapshot snapshot The new live state.
-	 * @param Change         change   The change that produced it.
+	 * The one record a push leaves on the strip is [ownRecord]: the step is then the first an operation already on
+	 * the strip records, and the record holds its own base, so nothing else may register against this step.
+	 *
+	 * @param EditorSnapshot       snapshot  The new live state.
+	 * @param Change               change    The change that produced it.
+	 * @param AdjustableOperation? ownRecord The record of the operation this step belongs to, or null.
 	 */
-	private fun pushStep(snapshot: EditorSnapshot, change: Change) {
+	private fun pushStep(snapshot: EditorSnapshot, change: Change, ownRecord: AdjustableOperation? = null) {
 		recordBeforeLastPush = mutableAdjustableOperation.value
-		mutableAdjustableOperation.value = null
-		lastBaseSnapshot = history.current
+		mutableAdjustableOperation.value = ownRecord
+		lastBaseSnapshot = if (ownRecord == null) history.current else null
 		history.push(snapshot, change)
 		latches.stepRecorded()
 	}
@@ -367,6 +372,7 @@ class EditorSession private constructor(
 	 * @param Map<KeyableTarget, ChannelValue> pendingChannelEdits  The unkeyed channel edits after the step.
 	 * @param Set<TrackKeyRef>                 keySelection         The keyform-sheet key selection after the step.
 	 * @param DeformerFormOverrides            pendingDeformerForms The unkeyed Pose-mode lattices and pivots after the step.
+	 * @param AdjustableOperation?             ownRecord            The record that stays on the strip because the step is its operation's own, or null.
 	 */
 	internal fun commitStep(
 		change: Change,
@@ -379,9 +385,10 @@ class EditorSession private constructor(
 		pendingChannelEdits: Map<KeyableTarget, ChannelValue> = if (pose == mutablePose.value) mutablePendingChannelEdits.value else emptyMap(),
 		keySelection: Set<TrackKeyRef> = mutableKeySelection.value,
 		pendingDeformerForms: DeformerFormOverrides = if (pose == mutablePose.value) pendingFormsCarried(mutablePendingDeformerForms.value, mutableModel.value, model) else DeformerFormOverrides.Empty,
+		ownRecord: AdjustableOperation? = null,
 	) {
 		val snapshot = EditorSnapshot(model, selection, pose, meshSelection, mode, parameterSelection, pendingChannelEdits, keySelection, pendingDeformerForms)
-		pushStep(snapshot, change)
+		pushStep(snapshot, change, ownRecord)
 		publish(snapshot)
 		refreshFlags()
 		mutableChanges.tryEmit(change)
@@ -412,7 +419,8 @@ class EditorSession private constructor(
 	 * record's base and lands through [amendLastCommit].
 	 *
 	 * Call it right after the operation's own commit; a client that committed nothing (a no-op edit) is
-	 * refused, so it never registers against some other step's base.
+	 * refused, so it never registers against some other step's base.  One that should show its settings all
+	 * the same registers through [registerAdjustableOperationWithNoStep].
 	 *
 	 * @param PuppetModel committedModel The model the operation's commit published.
 	 * @param String?     areaId         The area the operation ran in, or null.
@@ -435,6 +443,31 @@ class EditorSession private constructor(
 
 		lastBaseSnapshot = null
 		val record = AdjustableOperation(change, areaId, parameters, base, rerun, identity = Any())
+		mutableAdjustableOperation.value = record
+
+		return record
+	}
+
+	/**
+	 * Puts an operation that ran and changed nothing on the strip.  It has no history step, since there is nothing
+	 * to undo, yet its [parameters] show, so the rigger can see that it ran and try another setting.  The first
+	 * adjustment whose [rerun] lands a changed model through [amendLastCommit] records the operation's step, and
+	 * later ones rewrite that step.  Until then the record ends as any other does: at the next push, undo, or redo.
+	 *
+	 * @param Change   change     The change the operation would commit; its label titles the strip.
+	 * @param String?  areaId     The area the operation ran in, or null.
+	 * @param List     parameters The operation's settings as it ran.
+	 * @param Function rerun      Runs the operation again under the record it is given.
+	 * @return AdjustableOperation The record now live.
+	 */
+	fun registerAdjustableOperationWithNoStep(
+		change: Change,
+		areaId: String?,
+		parameters: List<OperatorParameter>,
+		rerun: (AdjustableOperation) -> Unit,
+	): AdjustableOperation {
+		val record = AdjustableOperation(change, areaId, parameters, snapshot(), rerun, identity = Any(), hasStep = false)
+		lastBaseSnapshot = null
 		mutableAdjustableOperation.value = record
 
 		return record
@@ -478,11 +511,28 @@ class EditorSession private constructor(
 	 * and publishes it, keeping the record live for the next adjustment.  A rerun whose record is no longer live
 	 * is dropped, never committed over whatever the rigger did meanwhile.
 	 *
+	 * An operation that has changed nothing so far has no step to rewrite ([registerAdjustableOperationWithNoStep]).
+	 * Its adjustment lands as nothing while [model] is still the live model, and records the operation's step the
+	 * first time it is not.
+	 *
 	 * @param AdjustableOperation operation The record the rerun was given.
 	 * @param PuppetModel         model     The recomputed document model.
-	 * @return Boolean True when the step was replaced and published.
+	 * @return Boolean True when the adjustment landed; false when the record is no longer live or the stack refuses
+	 *   the amend.
 	 */
-	fun amendLastCommit(operation: AdjustableOperation, model: PuppetModel): Boolean = amendLiveStep(operation, { snapshot(model = model) }) { mutableModel.value = model }
+	fun amendLastCommit(operation: AdjustableOperation, model: PuppetModel): Boolean {
+		val live = liveRecordOf(operation) ?: return false
+
+		if (live.hasStep) {
+			return amendLiveStep(operation, { snapshot(model = model) }) { mutableModel.value = model }
+		}
+
+		if (model !== mutableModel.value) {
+			commitStep(live.change, model = model, ownRecord = live.withItsStep())
+		}
+
+		return true
+	}
 
 	/**
 	 * Lands an adjustment of a pending-form step - [amendLastCommit]'s counterpart for an operation that changed no
@@ -517,11 +567,11 @@ class EditorSession private constructor(
 	 * @param AdjustableOperation operation The record the rerun was given.
 	 * @param Function            amended   Builds the step's new snapshot.
 	 * @param Function            publish   Writes the amended state to its flow.
-	 * @return Boolean True when the step was replaced and published; false when the record is not live or the stack
-	 *   refuses the amend.
+	 * @return Boolean True when the step was replaced and published; false when the record is not live, its
+	 *   operation has no step of its own, or the stack refuses the amend.
 	 */
 	private fun amendLiveStep(operation: AdjustableOperation, amended: () -> EditorSnapshot, publish: () -> Unit): Boolean {
-		if (liveRecordOf(operation) == null || !history.amendTop(amended(), operation.change)) {
+		if (liveRecordOf(operation)?.hasStep != true || !history.amendTop(amended(), operation.change)) {
 			return false
 		}
 
@@ -783,6 +833,10 @@ class EditorSession private constructor(
 	 * misclick that clears the selection is recoverable.  A no-op (selecting the already-current
 	 * selection) records nothing.
 	 *
+	 * An item made active that an Edit or Pose session holds, as a click on its Outliner row makes it, becomes the
+	 * session's active owner in the same step, as Blender keeps Edit mode and makes the clicked mesh the active
+	 * object.  What acts on the session's active mesh then acts on the item the panels show.
+	 *
 	 * @param Selection selection The new selection.
 	 */
 	fun setSelection(selection: Selection) {
@@ -790,8 +844,9 @@ class EditorSession private constructor(
 			return
 		}
 
-		elementMemory.rememberActiveOwnerOf(mutableModel.value, selection)
-		commitStep(EditorStateChange.SelectionChanged, selection = selection)
+		val model = mutableModel.value
+		elementMemory.rememberActiveOwnerOf(model, selection)
+		commitStep(EditorStateChange.SelectionChanged, selection = selection, meshSelection = mutableMeshSelection.value.withActiveOwner(model.editOwnerOf(selection.active)))
 	}
 
 	/**
@@ -939,6 +994,11 @@ class EditorSession private constructor(
 	 * (selecting the already-current selection) records nothing.  Not a document edit — leaves dirty
 	 * untouched.
 	 *
+	 * The session's active owner, the one a click last landed on, is made the object selection's active item in the
+	 * same step, as Blender makes a mesh clicked in Edit mode the active object, so the panels that show the active
+	 * item show the mesh, lattice, or bone being worked on.  An owner the object selection has lost since the
+	 * session opened is selected again with it.
+	 *
 	 * @param MeshSelection meshSelection The new element selection.
 	 */
 	fun setMeshSelection(meshSelection: MeshSelection) {
@@ -946,7 +1006,10 @@ class EditorSession private constructor(
 			return
 		}
 
-		commitStep(EditorStateChange.MeshSelectionChanged, meshSelection = meshSelection)
+		val worked = meshSelection.activeOwner
+		val selection = worked?.let { owner -> SelectionOps.add(mutableSelection.value, owner.toSelectionTarget()) } ?: mutableSelection.value
+		worked?.let { owner -> elementMemory.lastActiveOwner = owner }
+		commitStep(EditorStateChange.MeshSelectionChanged, selection = selection, meshSelection = meshSelection)
 	}
 
 	/**

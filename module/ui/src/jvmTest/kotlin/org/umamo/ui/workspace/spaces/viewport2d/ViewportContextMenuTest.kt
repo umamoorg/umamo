@@ -50,8 +50,12 @@ import org.umamo.ui.resources.cmd_bone_flip_names_row
 import org.umamo.ui.resources.cmd_object_clear_parent
 import org.umamo.ui.resources.cmd_object_delete
 import org.umamo.ui.resources.cmd_object_set_parent
+import org.umamo.ui.resources.cmd_vertex_group_assign_row
+import org.umamo.ui.resources.cmd_vertex_group_deselect_row
+import org.umamo.ui.resources.cmd_vertex_group_pie
 import org.umamo.ui.resources.menu_bone_names
 import org.umamo.ui.resources.menu_parent
+import org.umamo.ui.resources.menu_weights
 import org.umamo.ui.resources.owner_kind_rotation_deformer
 import org.umamo.ui.resources.pie_title_add
 import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_BODY
@@ -464,6 +468,55 @@ class ViewportContextMenuTest {
 
 			assertEquals("arm.R", session.model.value.deformerById[made.id]?.name, "the pick flipped the bone's name")
 			assertEquals(0, popups(), "and closed the menu")
+		}
+
+	/**
+	 * Edit mode's menu lists the Vertex Groups family under the title of the command that opens its pie, and the
+	 * Weights family beside it.  The fixture's mesh has no group: Assign has nothing to set a weight in, Deselect can
+	 * still take the parent's vertices out of the selection, and with no weight to work on the Weights row is grayed.
+	 */
+	@Test
+	fun editModeOffersTheVertexGroupsAndTheWeightTools() =
+		runComposeUiTest {
+			var vertexGroups = ""
+			var assign = ""
+			var deselect = ""
+			var weights = ""
+			mount(commandFixtureSession(EditorMode.Edit)) {
+				vertexGroups = stringResource(Res.string.cmd_vertex_group_pie)
+				assign = stringResource(Res.string.cmd_vertex_group_assign_row)
+				deselect = stringResource(Res.string.cmd_vertex_group_deselect_row)
+				weights = stringResource(Res.string.menu_weights)
+			}
+
+			rightClickTheSurface()
+
+			assertEquals(1, menuRowsReading(vertexGroups, pickable = true), "the family, under its opener's title")
+			assertEquals(1, menuRowsReading(weights), "the weight tools are listed")
+			assertEquals(0, menuRowsReading(weights, pickable = true), "and grayed over a mesh with no group")
+
+			hoverMenuRow(vertexGroups)
+
+			assertEquals(1, menuRowsReading(assign), "the rows read their short labels")
+			assertEquals(0, menuRowsReading(assign, pickable = true), "a mesh with no group has no weight to set")
+			assertEquals(1, menuRowsReading(deselect, pickable = true))
+		}
+
+	/** Object mode lists the weight tools too, which there take a whole drawable, and leaves the group's own commands to Edit mode. */
+	@Test
+	fun objectModeOffersTheWeightToolsAlone() =
+		runComposeUiTest {
+			var vertexGroups = ""
+			var weights = ""
+			mount(commandFixtureSession(EditorMode.Object)) {
+				vertexGroups = stringResource(Res.string.cmd_vertex_group_pie)
+				weights = stringResource(Res.string.menu_weights)
+			}
+
+			rightClickTheSurface()
+
+			assertEquals(1, menuRowsReading(weights), "the weight tools are listed")
+			assertEquals(0, menuRowsReading(vertexGroups), "a group's own commands need a vertex to act on")
 		}
 
 	@Test

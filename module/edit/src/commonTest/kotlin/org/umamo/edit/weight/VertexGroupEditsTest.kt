@@ -422,15 +422,35 @@ class VertexGroupEditsTest {
 	}
 
 	@Test
-	fun anAssignThatChangesNothingIsNoStepAndPutsNothingOnTheStrip() {
+	fun anAssignThatChangesNothingIsNoStepAndStillShowsItsWeightRow() {
 		val session = EditorSession(rig)
 		val before = steps(session)
 
-		assertFalse(session.assignVertexWeights(strip, VertexGroupRef.OfDeformer(upper), intArrayOf(0), 1f, null), "v0 already gives the upper bone everything")
 		assertFalse(session.assignVertexWeights(plain, VertexGroupRef.ParentShare, everyVertex, 0.5f, null), "a mesh with no group has no weight to set")
+		assertFalse(session.assignVertexWeights(strip, VertexGroupRef.OfDeformer(upper), intArrayOf(0), 1f, null, "area"), "v0 already gives the upper bone everything")
 		assertEquals(before, steps(session))
-		assertNull(session.adjustableOperation.value)
 		assertSame(rig, session.model.value)
+
+		val shown = assertNotNull(session.adjustableOperation.value, "the rigger still sees that Assign ran")
+
+		assertEquals("change.weight.assign", shown.change.labelKey)
+		assertEquals("area", shown.areaId)
+		assertEquals(assignParameters(1f), shown.parameters)
+
+		session.adjustLastOperation(assignParameters(0.5f))
+
+		assertEquals(0.5f, weight(session, strip, upper, 0), "a Weight that does change something lands")
+		assertEquals(before + 1, steps(session), "as the step Assign had not recorded")
+		assertEquals("change.weight.assign", session.historyView.value.steps.last().labelKey)
+		assertEquals(0.5f, session.vertexGroupWeight.value, "and is the weight the next Assign gives")
+
+		session.adjustLastOperation(assignParameters(0.25f))
+
+		assertEquals(0.25f, weight(session, strip, upper, 0))
+		assertEquals(before + 1, steps(session), "a second change rewrites that step")
+		assertSound(session)
+		session.undo()
+		assertSame(rig, session.model.value, "one undo takes it all back")
 	}
 
 	/** The strip's Weight row runs the Assign again from where it started, so two adjustments do not add up. */
@@ -519,7 +539,8 @@ class VertexGroupEditsTest {
 		val alreadyWhole = EditorSession(rig)
 
 		assertFalse(alreadyWhole.normalizeAllWeights(listOf(WeightTarget(strip, everyVertex)), lockActive = false), "the strip's bones already carry their vertices whole")
-		assertNull(alreadyWhole.adjustableOperation.value)
+		assertEquals(1, steps(alreadyWhole), "so nothing is recorded")
+		assertEquals(normalizeAllParameters(false), assertNotNull(alreadyWhole.adjustableOperation.value, "and the Lock Active row shows all the same").parameters)
 	}
 
 	@Test
@@ -545,6 +566,30 @@ class VertexGroupEditsTest {
 		assertEquals(1f, weight(session, strip, upper, 1), "and the strip's seam goes to the bone nearer the root")
 		assertNull(weight(session, strip, lower, 1))
 		assertEquals(before, steps(session))
+		assertSound(session)
+	}
+
+	/** A skin already within the limit is left as it is, and the Limit row still shows so the limit can be lowered. */
+	@Test
+	fun limitTotalShowsItsRowOverASkinAlreadyWithinTheLimit() {
+		val session = EditorSession(rig)
+		val before = steps(session)
+
+		assertFalse(session.limitTotalWeights(listOf(WeightTarget(strip, everyVertex)), areaId = "area"), "no vertex of the strip is under more than two")
+		assertEquals(before, steps(session))
+		assertEquals(limitTotalParameters(2), assertNotNull(session.adjustableOperation.value).parameters)
+
+		session.adjustLastOperation(limitTotalParameters(1))
+
+		assertEquals(1f, weight(session, strip, upper, 1), "at one, the seam goes to the bone nearer the root")
+		assertNull(weight(session, strip, lower, 1))
+		assertEquals(before + 1, steps(session), "which is the step the first run had not recorded")
+		assertEquals("change.weight.limitTotal", session.historyView.value.steps.last().labelKey)
+
+		session.adjustLastOperation(limitTotalParameters(2))
+
+		assertSame(stripSkin, skinOf(session, strip), "back at two the skin is as it was")
+		assertEquals(before + 1, steps(session))
 		assertSound(session)
 	}
 
@@ -640,6 +685,95 @@ class VertexGroupEditsTest {
 		faces.selectVertexGroup(strip, VertexGroupRef.OfDeformer(upper))
 
 		assertEquals(setOf<MeshElement>(MeshElement.Face(0)), faces.meshSelection.value.elementsByOwner[owner], "v0, v1, and v2 are all in the group now")
+	}
+
+	/** Assign, Remove, Select, and Deselect read one place for the mesh and the group they act on. */
+	@Test
+	fun theGroupCommandsActOnTheEditSessionsActiveMeshAndItsActiveGroup() {
+		val idle = EditorSession(rig)
+
+		assertNull(idle.vertexGroupTarget(), "outside an Edit session there is no mesh to act on")
+		assertFalse(idle.canAssignToVertexGroup())
+		assertFalse(idle.canRemoveFromVertexGroup())
+
+		val session = editing(listOf(strip, sleeve))
+		val target = assertNotNull(session.vertexGroupTarget())
+
+		assertEquals(strip, target.drawableId)
+		assertEquals(VertexGroupRef.OfDeformer(upper), target.group)
+		assertTrue(session.canAssignToVertexGroup())
+		assertTrue(session.canRemoveFromVertexGroup())
+
+		select(session, strip, 1)
+		session.setActiveVertexGroup(strip, VertexGroupRef.OfDeformer(lower))
+		session.removeSelectedFromVertexGroup()
+
+		assertNull(weight(session, strip, lower, 1), "the selected vertex left the active group")
+		assertEquals(1f, weight(session, strip, upper, 1))
+
+		session.selectActiveVertexGroup()
+
+		assertEquals(setOf<MeshElement>(MeshElement.Vertex(1), MeshElement.Vertex(3)), session.meshSelection.value.elementsByOwner[ElementOwner.Drawable(strip)])
+
+		session.deselectActiveVertexGroup()
+
+		assertEquals(setOf<MeshElement>(MeshElement.Vertex(1)), session.meshSelection.value.elementsByOwner[ElementOwner.Drawable(strip)])
+
+		session.setVertexGroupLocked(strip, lower, true)
+
+		assertFalse(session.canAssignToVertexGroup(), "a locked group is not assigned to")
+		assertFalse(session.canRemoveFromVertexGroup(), "nor taken from")
+
+		session.setActiveVertexGroup(strip, VertexGroupRef.ParentShare)
+
+		assertTrue(session.canAssignToVertexGroup(), "the parent's share of a mesh with groups can be set")
+		assertFalse(session.canRemoveFromVertexGroup(), "the parent's share has no member to take out")
+
+		val before = steps(session)
+		session.removeSelectedFromVertexGroup()
+
+		assertEquals(before, steps(session))
+		assertFalse(editing(listOf(plain)).canAssignToVertexGroup(), "a mesh with no group has no weight to set")
+	}
+
+	@Test
+	fun theLocksAndThePanelReadTheActiveMeshOrElseTheActiveSelectedDrawable() {
+		val session = EditorSession(rig)
+
+		assertNull(session.vertexGroupDrawableId(), "nothing is selected")
+
+		session.setSelection(Selection(setOf(SelectionTarget.Drawable(sleeve), SelectionTarget.Drawable(plain)), SelectionTarget.Drawable(plain)))
+
+		assertEquals(plain, session.vertexGroupDrawableId())
+		assertFalse(session.hasVertexGroups(plain))
+		assertTrue(session.hasVertexGroups(sleeve))
+		assertTrue(session.hasWeightTargets(), "a selected skinned drawable is enough, whichever is active")
+
+		session.setSelection(Selection(setOf(SelectionTarget.Drawable(bare)), SelectionTarget.Drawable(bare)))
+
+		assertNull(session.vertexGroupDrawableId(), "a drawable with no mesh has no groups to list")
+		assertFalse(session.hasWeightTargets())
+
+		session.setSelection(Selection(setOf(SelectionTarget.Drawable(sleeve)), SelectionTarget.Drawable(sleeve)))
+		session.setMode(EditorMode.Pose)
+
+		assertFalse(session.hasWeightTargets(), "posing is not weighting: the tools are Object mode's and an Edit session's")
+		assertEquals(emptyList(), session.weightTargets())
+
+		session.setMode(EditorMode.Object)
+
+		assertTrue(session.hasWeightTargets())
+		assertEquals(listOf(sleeve), session.weightTargets().map { target -> target.drawableId })
+
+		session.setSelection(Selection(setOf(SelectionTarget.Deformer(upper)), SelectionTarget.Deformer(upper)))
+
+		assertNull(session.vertexGroupDrawableId())
+
+		val edit = editing(listOf(plain, strip))
+
+		assertEquals(plain, edit.vertexGroupDrawableId(), "in Edit mode it is the session's active mesh")
+		assertTrue(edit.hasWeightTargets(), "one skinned mesh in the session is enough")
+		assertFalse(editing(listOf(plain)).hasWeightTargets())
 	}
 
 	@Test

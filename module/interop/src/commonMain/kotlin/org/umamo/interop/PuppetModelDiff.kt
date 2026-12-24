@@ -684,6 +684,16 @@ private fun meshFields(baseline: DrawableMesh?, edited: DrawableMesh?): Set<Draw
 }
 
 /**
+ * Whether two drawables hold one canvas mesh: the same vertices at the same places, with the same texture
+ * coordinates and the same triangles in the same order.
+ *
+ * @param DrawableMesh? baseline One mesh.
+ * @param DrawableMesh? edited   The other.
+ * @return Boolean True when no mesh field differs between them.
+ */
+internal fun sameCanvasMesh(baseline: DrawableMesh?, edited: DrawableMesh?): Boolean = meshFields(baseline, edited).isEmpty()
+
+/**
  * Diffs the glue lists, keying each glue by its ordered mesh pair and its ordinal among the glues of that pair.
  *
  * @param List<Glue> baselineGlues The glues before the edit.

@@ -1,5 +1,6 @@
 package org.umamo.edit.weight
 
+import org.umamo.edit.AdjustableOperation
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshElement
@@ -240,7 +241,7 @@ private fun weightAssigned(model: PuppetModel, drawableId: DrawableId, group: Ve
  * Weight row.  A changed row runs the edit again from where it started and becomes the weight the next Assign gives.
  *
  * Assigning to the parent's share scales the vertex's bone weights to what the parent leaves.  An edit that changes
- * nothing records nothing.
+ * nothing records nothing, and still shows its Weight row.
  *
  * @param DrawableId     drawableId The drawable.
  * @param VertexGroupRef group      The group to set the weight in.
@@ -252,23 +253,15 @@ private fun weightAssigned(model: PuppetModel, drawableId: DrawableId, group: Ve
  * @return Boolean True when a step was recorded.
  */
 fun EditorSession.assignVertexWeights(drawableId: DrawableId, group: VertexGroupRef, vertices: IntArray, weight: Float, joinRests: FloatArray?, areaId: String? = null): Boolean {
-	val before = model.value
 	val rules = weightEditRulesOf(drawableId)
-	mutate(WeightChange.Assign(drawableId, group)) { model -> weightAssigned(model, drawableId, group, vertices, weight, joinRests, rules) }
 
-	if (model.value === before) {
-		return false
-	}
-
-	registerAdjustableOperation(model.value, areaId, assignParameters(weight)) { record ->
-		val adjusted = assignedWeightOf(record.parameters, weight)
-
-		if (amendLastCommit(record, weightAssigned(record.baseSnapshot.model, drawableId, group, vertices, adjusted, joinRests, rules))) {
-			setVertexGroupWeight(adjusted)
-		}
-	}
-
-	return true
+	return commitAdjustable(
+		WeightChange.Assign(drawableId, group),
+		areaId,
+		assignParameters(weight),
+		{ model -> weightAssigned(model, drawableId, group, vertices, weight, joinRests, rules) },
+		{ parameters -> setVertexGroupWeight(assignedWeightOf(parameters, weight)) },
+	) { model, parameters -> weightAssigned(model, drawableId, group, vertices, assignedWeightOf(parameters, weight), joinRests, rules) }
 }
 
 /**
@@ -327,7 +320,7 @@ fun EditorSession.normalizeAllWeights(targets: List<WeightTarget>, lockActive: B
 			edited.withSkinEdited(target.drawableId) { _, skin, vertexCount -> skin.normalizedAll(target.vertices, vertexCount, locked) }
 		}
 
-	return commitAdjustable(WeightChange.NormalizeAll(targets.map { target -> target.drawableId }), areaId, normalizeAllParameters(lockActive), { model -> normalized(model, lockActive) }) { model, parameters ->
+	return commitAdjustable(WeightChange.NormalizeAll(targets.map { target -> target.drawableId }), areaId, normalizeAllParameters(lockActive), { model -> normalized(model, lockActive) }, {}) { model, parameters ->
 		normalized(model, lockActiveOf(parameters, lockActive))
 	}
 }
@@ -356,19 +349,21 @@ fun EditorSession.limitTotalWeights(targets: List<WeightTarget>, limit: Int = WE
 			edited.withSkinEdited(target.drawableId) { drawable, _, _ -> edited.skinLimitedTo(drawable, target.vertices, most) }
 		}
 
-	return commitAdjustable(WeightChange.LimitTotal(targets.map { target -> target.drawableId }), areaId, limitTotalParameters(limit), { model -> limited(model, limit) }) { model, parameters ->
+	return commitAdjustable(WeightChange.LimitTotal(targets.map { target -> target.drawableId }), areaId, limitTotalParameters(limit), { model -> limited(model, limit) }, {}) { model, parameters ->
 		limited(model, weightLimitOf(parameters, limit))
 	}
 }
 
 /**
  * Commits a weight tool's edit as one undo step and puts it on the operation strip, where a changed row runs the tool
- * again from the model it started on.  An edit that changes nothing records nothing and registers nothing.
+ * again from the model it started on.  An edit that changes nothing records nothing, and its rows show all the same:
+ * the rigger sees that the tool ran, and a changed row that does change something records the step then.
  *
  * @param WeightChange change     The edit descriptor.
  * @param String?      areaId     The area the strip shows in, or null.
  * @param List         parameters The strip's rows as the tool first ran.
  * @param Function     run        The tool as it first ran, over the model.
+ * @param Function     adjusted   Called with the rows once a changed row has landed, for a tool that remembers one.
  * @param Function     rerun      The tool under changed rows, over the model it started on.
  * @return Boolean True when a step was recorded.
  */
@@ -377,18 +372,31 @@ private fun EditorSession.commitAdjustable(
 	areaId: String?,
 	parameters: List<OperatorParameter>,
 	run: (PuppetModel) -> PuppetModel,
+	adjusted: (List<OperatorParameter>) -> Unit,
 	rerun: (PuppetModel, List<OperatorParameter>) -> PuppetModel,
 ): Boolean {
 	val before = model.value
 	mutate(change, run)
+	val recorded = model.value !== before
 
-	if (model.value === before) {
-		return false
+	/**
+	 * Runs the tool again under a record's rows and lands it.
+	 *
+	 * @param AdjustableOperation record The record with the rows the rigger set.
+	 */
+	fun adjust(record: AdjustableOperation) {
+		if (amendLastCommit(record, rerun(record.baseSnapshot.model, record.parameters))) {
+			adjusted(record.parameters)
+		}
 	}
 
-	registerAdjustableOperation(model.value, areaId, parameters) { record -> amendLastCommit(record, rerun(record.baseSnapshot.model, record.parameters)) }
+	if (recorded) {
+		registerAdjustableOperation(model.value, areaId, parameters, ::adjust)
+	} else {
+		registerAdjustableOperationWithNoStep(change, areaId, parameters, ::adjust)
+	}
 
-	return true
+	return recorded
 }
 
 /**
@@ -401,6 +409,114 @@ fun EditorSession.weightEditDrawableId(): DrawableId? {
 	val selection = meshSelection.value
 
 	return if (selection.editsMeshes) selection.activeDrawableId else null
+}
+
+/**
+ * The drawable whose vertex groups a panel lists and the group commands with no vertex to act on read, such as the
+ * locks: the Edit session's active mesh, else the object selection's active drawable where it has a mesh.
+ *
+ * @return DrawableId? The drawable, or null when neither names one.
+ */
+fun EditorSession.vertexGroupDrawableId(): DrawableId? =
+	weightEditDrawableId() ?: (selection.value.active as? SelectionTarget.Drawable)?.id?.takeIf { drawableId -> model.value.drawableOf(drawableId)?.mesh != null }
+
+/**
+ * One mesh and the group of it that Assign, Remove, Select, and Deselect act on.
+ *
+ * @property DrawableId     drawableId The mesh.
+ * @property VertexGroupRef group      Its active group.
+ */
+class VertexGroupTarget(val drawableId: DrawableId, val group: VertexGroupRef)
+
+/**
+ * What Assign, Remove, Select, and Deselect act on where the session stands: the Edit session's active mesh and that
+ * mesh's active group.  The one place that says so, for the commands and for whatever shows them.
+ *
+ * @return VertexGroupTarget? The mesh and its group, or null outside an Edit session over meshes.
+ */
+fun EditorSession.vertexGroupTarget(): VertexGroupTarget? {
+	val drawableId = weightEditDrawableId() ?: return null
+	val group = activeVertexGroupOf(drawableId) ?: return null
+
+	return VertexGroupTarget(drawableId, group)
+}
+
+/**
+ * Whether Assign has a group to set a weight in: A deformer's group that is not locked, or the parent's share of a
+ * mesh that has a group for its bones to give way in.
+ *
+ * @return Boolean True when Assign applies.
+ */
+fun EditorSession.canAssignToVertexGroup(): Boolean {
+	val target = vertexGroupTarget() ?: return false
+
+	return when (val group = target.group) {
+		VertexGroupRef.ParentShare -> model.value.drawableOf(target.drawableId)?.skin != null
+		is VertexGroupRef.OfDeformer -> group.deformerId !in lockedVertexGroupsOf(target.drawableId)
+	}
+}
+
+/**
+ * Whether Remove has a group to take vertices out of: A deformer's group that is not locked.  The parent's share is
+ * what is left, and has no members to take out.
+ *
+ * @return Boolean True when Remove applies.
+ */
+fun EditorSession.canRemoveFromVertexGroup(): Boolean {
+	val target = vertexGroupTarget() ?: return false
+	val group = target.group as? VertexGroupRef.OfDeformer ?: return false
+
+	return group.deformerId !in lockedVertexGroupsOf(target.drawableId)
+}
+
+/**
+ * Takes the active mesh's selected vertices out of its active group (Remove).
+ */
+fun EditorSession.removeSelectedFromVertexGroup() {
+	val target = vertexGroupTarget() ?: return
+	val group = target.group as? VertexGroupRef.OfDeformer ?: return
+
+	removeVerticesFromGroup(target.drawableId, group.deformerId, selectedVerticesOf(target.drawableId))
+}
+
+/**
+ * Adds the vertices in the active mesh's active group to the selection (Select).
+ */
+fun EditorSession.selectActiveVertexGroup() {
+	vertexGroupTarget()?.let { target -> selectVertexGroup(target.drawableId, target.group) }
+}
+
+/**
+ * Takes the vertices in the active mesh's active group out of the selection (Deselect).
+ */
+fun EditorSession.deselectActiveVertexGroup() {
+	vertexGroupTarget()?.let { target -> deselectVertexGroup(target.drawableId, target.group) }
+}
+
+/**
+ * Whether [drawableId] has a vertex group for a lock to hold.
+ *
+ * @param DrawableId drawableId The drawable.
+ * @return Boolean True when it has at least one group.
+ */
+fun EditorSession.hasVertexGroups(drawableId: DrawableId): Boolean = model.value.drawableOf(drawableId)?.skin?.influences?.isNotEmpty() == true
+
+/**
+ * Whether the tools over all of a vertex's weights have a skinned drawable to act on where the session stands: a
+ * skinned mesh in an Edit session, or a selected skinned drawable in Object mode.  It does not ask whether a vertex is
+ * selected, so a menu can answer it without gathering any.
+ *
+ * @return Boolean True when [weightTargets] could name a drawable.
+ */
+fun EditorSession.hasWeightTargets(): Boolean {
+	val current = model.value
+	val elementSelection = meshSelection.value
+
+	return when {
+		elementSelection.editsMeshes -> elementSelection.drawableIds.any { drawableId -> current.drawableOf(drawableId)?.skin != null }
+		mode.value == EditorMode.Object -> selection.value.targets.any { target -> target is SelectionTarget.Drawable && current.drawableOf(target.id)?.skin != null }
+		else -> false
+	}
 }
 
 /**
