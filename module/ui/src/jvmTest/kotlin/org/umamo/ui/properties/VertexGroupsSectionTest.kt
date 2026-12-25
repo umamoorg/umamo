@@ -328,7 +328,8 @@ class VertexGroupsSectionTest {
 
 	/**
 	 * In an Edit session over two meshes the panel shows the mesh last clicked, in the viewport or in the Outliner,
-	 * and that is the mesh the buttons act on.  Over a drawable the session does not hold they are left out.
+	 * and that is the mesh the buttons and the Weights menu act on.  Over a drawable the session does not hold they are
+	 * left out.
 	 */
 	@Test
 	fun thePanelFollowsTheMeshLastClickedAndTheButtonsStandOnlyOverAMeshOfTheSession() =
@@ -338,9 +339,11 @@ class VertexGroupsSectionTest {
 			session.setMode(EditorMode.Edit)
 			mount(session)
 			val assign = getString(Res.string.cmd_vertex_group_assign_row)
+			val weightsMenu = getString(Res.string.menu_weights)
 
 			onNodeWithText(UPPER_NAME).assertExists()
 			onNodeWithText(assign).assertExists()
+			onNodeWithText(weightsMenu).assertExists()
 
 			session.setMeshSelection(MeshSelectionOps.replace(session.meshSelection.value, other, MeshElement.Vertex(0)))
 			waitForIdle()
@@ -363,6 +366,7 @@ class VertexGroupsSectionTest {
 
 			onNodeWithText(getString(Res.string.properties_vertex_groups_empty)).assertExists()
 			onAllNodesWithText(assign).assertCountEquals(0)
+			onAllNodesWithText(weightsMenu).assertCountEquals(0)
 			assertEquals(strip, session.weightEditDrawableId(), "the session still works on its own mesh")
 		}
 }

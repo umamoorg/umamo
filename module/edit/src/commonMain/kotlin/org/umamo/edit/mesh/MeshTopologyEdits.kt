@@ -101,7 +101,7 @@ class MeshTopologyEdit(
  * @param DrawableId       id          The drawable whose mesh the edit replaces.
  * @param MeshTopologyEdit edit        The edit to apply.
  * @param Function         joinRestsOf Where each of the old mesh's vertices would rest in a deformer's space were it to join
- *   that deformer's vertex group, x then y, or null when that is not known.
+ *   that deformer's vertex group, x then y, NaN for a vertex the deformer cannot reach, or null when that is not known.
  * @return PuppetModel The edited model, or this instance on a no-op.
  */
 fun PuppetModel.withMeshTopologyEdit(id: DrawableId, edit: MeshTopologyEdit, joinRestsOf: (DeformerId) -> FloatArray? = { null }): PuppetModel {
@@ -469,12 +469,12 @@ fun EditorSession.mergeSelectedVertices(target: MergeTarget, areaId: String? = n
 	}
 
 	// The element set is insertion-ordered (a LinkedHashSet built by the gestures), so "first" is
-	// the earliest-selected vertex; "last" prefers the active element (the most recent touch).
+	// the earliest-selected vertex; "last" prefers this mesh's active element (the most recent touch).
 	val orderedVertices = selection.elementsOf(drawableId).filterIsInstance<MeshElement.Vertex>().map { vertex -> vertex.index }.toMutableList()
-	(selection.activeElement?.element as? MeshElement.Vertex)?.let { activeVertex ->
-		if (orderedVertices.remove(activeVertex.index)) {
-			orderedVertices.add(activeVertex.index)
-		}
+	val activeVertex = selection.activeElement?.takeIf { active -> active.owner == selection.activeOwner }?.element as? MeshElement.Vertex
+
+	if (activeVertex != null && orderedVertices.remove(activeVertex.index)) {
+		orderedVertices.add(activeVertex.index)
 	}
 
 	if (orderedVertices.size < 2) {

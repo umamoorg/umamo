@@ -1,5 +1,6 @@
 package org.umamo.edit.mesh
 
+import org.umamo.edit.weight.hasRestFor
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
@@ -24,8 +25,8 @@ import org.umamo.runtime.model.SkinInfluence
  *
  * @param List<VertexSource> vertexSources  One source per new vertex.
  * @param Int                oldVertexCount The old mesh's vertex count.
- * @param Function           joinRestsOf    Where each old vertex would rest in a deformer's space, x then y, or null when
- *   that cannot be measured; asked only for a deformer some new vertex half joins.
+ * @param Function           joinRestsOf    Where each old vertex would rest in a deformer's space, x then y, NaN for one
+ *   it cannot reach, or null when that cannot be measured; asked only for a deformer some new vertex half joins.
  * @return SkinBinding? The carried skin, or null when a new vertex draws on both members and vertices that are not,
  *   and where those would rest is not known.
  */
@@ -45,8 +46,8 @@ internal fun SkinBinding.throughTopologyEdit(vertexSources: List<VertexSource>, 
  *
  * @param List<VertexSource> vertexSources  One source per new vertex.
  * @param Int                oldVertexCount The old mesh's vertex count.
- * @param Function           joinRestsOf    Where each old vertex would rest in a deformer's space, or null when that cannot
- *   be measured.
+ * @param Function           joinRestsOf    Where each old vertex would rest in a deformer's space, NaN for one it cannot
+ *   reach, or null when that cannot be measured.
  * @return SkinInfluence? The carried influence, or null when a new vertex draws on both members and vertices
  *   that are not, and where those would rest is not known.
  */
@@ -102,7 +103,7 @@ private fun SkinInfluence.throughTopologyEdit(vertexSources: List<VertexSource>,
 		if (joiningEntryOf.isEmpty()) {
 			FloatArray(0)
 		} else {
-			val everyRest = joinRestsOf(deformerId)?.takeIf { rests -> rests.size == oldVertexCount * 2 } ?: return null
+			val everyRest = joinRestsOf(deformerId)?.takeIf { rests -> joiningEntryOf.keys.all { oldVertex -> rests.hasRestFor(oldVertex, oldVertexCount) } } ?: return null
 
 			remapPerVertex(everyRest, joiningEntryOf.keys.map { oldVertex -> VertexSource.FromOld(oldVertex) }, oldVertexCount)
 		}

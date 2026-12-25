@@ -683,6 +683,7 @@
 	<string name="notice_bone_no_side_to_flip">選択したボーンの名前に、反転できる左右の指定がありません。</string>
 	<string name="notice_bone_sides_already_named">名前を変更したボーンはありません：すでに左右に合った名前か、中心線上にあります。</string>
 	<string name="notice_weights_group_not_drawn">%1$s に頂点を追加できませんでした：デフォルトのポーズで描画されていません。</string>
+	<string name="notice_weights_group_out_of_reach">%1$s に追加できない頂点があります：デフォルトのポーズでは描画位置に届きません。</string>
 	<string name="notice_transform_deformed">パラメータがデフォルト値から動いている間は変形操作できません。先にパラメータをすべてリセットしてください。</string>
 	<string name="notice_transform_under_unkeyed_pose">キー未設定のポーズを持つデフォーマの下では変形操作できません。先にキーを挿入するか、ポーズの編集をクリアしてください。</string>
 	<string name="notice_unknown">この操作は実行できません。</string>
@@ -884,7 +885,7 @@
 	<string name="notice_edit_bone_has_no_pivot">このボーンには編集できる基準点がありません。</string>
 	<string name="notice_edit_bone_hidden_at_rest">このボーンはデフォルトのポーズで描画されないため、編集できません。</string>
 	<string name="notice_edit_bone_duplicate_needs_whole">ボーンを複製するには、ヘッドとテールの両方を選択してください。</string>
-	<string name="notice_edit_skin_weights_differ">ここでは実行できません。頂点のウェイトが異なるボーンに付いていて、メッシュがデフォルトのポーズで描画されていません。最初か最後の頂点へのマージは実行できます。</string>
+	<string name="notice_edit_skin_weights_differ">ここでは実行できません。頂点のウェイトが異なるボーンに付いていて、デフォルトのポーズではメッシュが描画されていないか、ボーンが届きません。最初か最後の頂点へのマージは実行できます。</string>
 	<string name="notice_edit_bone_children_moved">編集したボーンの配下にある %1$d 個のオブジェクトをその場に保てなかったため、それらのアートが動きました。</string>
 	<string name="notice_edit_warp_has_no_lattice">このワープデフォーマには編集できる格子がありません。</string>
 	<string name="notice_edit_warp_hidden_at_rest">このワープデフォーマはデフォルトのポーズで描画されないため、格子を編集できません。</string>

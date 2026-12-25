@@ -200,7 +200,12 @@ class MeshTopologySkinTest {
 			assertFalse(source.skinFollowsTopologyEdit(drawableId, edit), label)
 			assertSame(source, source.withMeshTopologyEdit(drawableId, edit), "$label changes nothing")
 			assertSame(source, source.withMeshTopologyEdit(drawableId, edit) { FloatArray(6) }, "$label changes nothing with places for some other mesh")
+			assertSame(source, source.withMeshTopologyEdit(drawableId, edit) { FloatArray(8) { Float.NaN } }, "$label changes nothing where the bone cannot reach the vertices")
 		}
+
+		val farVertexOutOfReach = floatArrayOf(100f, 8f, 110f, 8f, 120f, 8f, Float.NaN, Float.NaN)
+
+		assertTrue(source.skinFollowsTopologyEdit(drawableId, overBoneA) { farVertexOutOfReach }, "only the vertex that is blended in needs a place")
 
 		assertTrue(source.skinFollowsTopologyEdit(drawableId, editOf(VertexSource.FromOld(0), VertexSource.FromOld(2), VertexSource.AverageOf(listOf(1, 3)))), "v1 and v3 are on the same bones")
 		assertTrue(model(skin = null).skinFollowsTopologyEdit(drawableId, overBoneA), "a mesh with no skin follows any edit")

@@ -232,6 +232,17 @@ private fun SkinInfluence.withWeightsOf(weightByVertex: FloatArray): SkinInfluen
 }
 
 /**
+ * Whether these rests have a place for a vertex to join a deformer's influence at.  Rests hold one place per mesh
+ * vertex, x then y, and NaN for a vertex the deformer cannot reach, which must never be stored as where it rests.
+ *
+ * @param Int vertexIndex The vertex.
+ * @param Int vertexCount The mesh's vertex count.
+ * @return Boolean False with no rests, with rests for a mesh of another size, and for a vertex with no place.
+ */
+fun FloatArray?.hasRestFor(vertexIndex: Int, vertexCount: Int): Boolean =
+	this != null && size == vertexCount * 2 && !this[vertexIndex * 2].isNaN() && !this[vertexIndex * 2 + 1].isNaN()
+
+/**
  * This influence with its members read from a per-vertex layout: a vertex that left has its weight, its rest
  * position, and its keyed offsets taken out, and a vertex that joined rests where [joinRests] has it, with no offset
  * on any key.
@@ -334,7 +345,7 @@ fun SkinBinding.withoutGroup(deformerId: DeformerId): SkinBinding = if (influenc
  * The weight is held to what the vertex's locked weights leave.  With [WeightEditRules.autoNormalize] the vertex's
  * other unlocked bone weights are then scaled to fill the rest, and where none holds any, the parent takes it.
  * Without it they are scaled only where the sum would pass 1.  A vertex that is not a member joins, resting where
- * [joinRests] has it.
+ * [joinRests] has it, and one it has no place for ([hasRestFor]) stays out.
  *
  * @param DeformerId      deformerId  The deformer whose weight is set.
  * @param IntArray        vertices    The vertices to set it on.
@@ -363,7 +374,6 @@ fun SkinBinding.withGroupWeights(
 
 	val table = WeightTable(this, vertexCount)
 	val edited = listOf(groupIndex)
-	val canJoin = joinRests != null && joinRests.size == vertexCount * 2
 
 	for (vertexIndex in vertices) {
 		if (vertexIndex !in 0 until vertexCount) {
@@ -372,7 +382,7 @@ fun SkinBinding.withGroupWeights(
 
 		val current = table.weightAt(groupIndex, vertexIndex)
 
-		if (current.isNaN() && !canJoin) {
+		if (current.isNaN() && !joinRests.hasRestFor(vertexIndex, vertexCount)) {
 			continue
 		}
 
@@ -431,7 +441,8 @@ fun SkinBinding.withParentWeights(vertices: IntArray, vertexCount: Int, locked: 
 /**
  * This skin with some vertices taken out of one deformer's influence.  With [WeightEditRules.autoNormalize] each
  * such vertex's other unlocked bone weights are scaled to fill what the locked ones leave; without it the parent
- * takes what the vertex gave the deformer.
+ * takes what the vertex gave the deformer.  A vertex the deformer had at weight 0 gave it nothing, so its other
+ * weights stay as they are either way.
  *
  * @param DeformerId      deformerId  The deformer.
  * @param IntArray        vertices    The vertices to take out.
@@ -450,13 +461,19 @@ fun SkinBinding.withoutMembers(deformerId: DeformerId, vertices: IntArray, verte
 	val table = WeightTable(this, vertexCount)
 
 	for (vertexIndex in vertices) {
-		if (vertexIndex !in 0 until vertexCount || table.weightAt(groupIndex, vertexIndex).isNaN()) {
+		if (vertexIndex !in 0 until vertexCount) {
+			continue
+		}
+
+		val given = table.weightAt(groupIndex, vertexIndex)
+
+		if (given.isNaN()) {
 			continue
 		}
 
 		table.put(groupIndex, vertexIndex, Float.NaN)
 
-		if (rules.autoNormalize) {
+		if (rules.autoNormalize && given > 0f) {
 			val others = table.othersOf(vertexIndex, listOf(groupIndex), rules.locked)
 			table.scaleTo(others.unlocked, vertexIndex, (1f - others.lockedSum).coerceAtLeast(0f))
 		}
@@ -552,7 +569,7 @@ fun SkinBinding.withWeightsCopied(fromVertex: Int, vertices: IntArray, vertexCou
 			copied.any { influenceIndex ->
 				val joins = !table.weightAt(influenceIndex, fromVertex).isNaN() && table.weightAt(influenceIndex, vertexIndex).isNaN()
 
-				joins && joinRests[influences[influenceIndex].deformerId]?.size != vertexCount * 2
+				joins && !joinRests[influences[influenceIndex].deformerId].hasRestFor(vertexIndex, vertexCount)
 			}
 
 		if (cannotJoin) {

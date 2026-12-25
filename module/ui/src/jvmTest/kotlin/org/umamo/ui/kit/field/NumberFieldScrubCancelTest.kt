@@ -138,6 +138,28 @@ class NumberFieldScrubCancelTest {
 			assertEquals(1, harness.cancels, "and it reports no cancel")
 		}
 
+	/** A scrub let go where it began is no edit: what it previewed is put back, and nothing commits. */
+	@Test
+	fun aScrubLetGoWhereItBeganCommitsNothing() =
+		runComposeUiTest {
+			val harness = Harness()
+			mount(this, harness)
+
+			pressAndScrub(this)
+			assertTrue(harness.previewed.last() > START_VALUE, "precondition: the scrub left its value")
+			scrubBackToTheStart(this, harness)
+			assertEquals(START_VALUE, harness.previewed.last(), "precondition: and came back to it")
+			release(this)
+
+			assertTrue(harness.committed.isEmpty())
+			assertEquals(1, harness.cancels, "the field's owner puts back what the scrub previewed")
+			assertNull(harness.scrubCancel.cancel)
+
+			pressAndScrub(this)
+			release(this)
+			assertEquals(1, harness.committed.size, "and the next scrub commits")
+		}
+
 	/** With no scrub in flight, Escape is the shell's as before: here, the clear-selection arm. */
 	@Test
 	fun escapeWithNoScrubFallsThrough() =
@@ -320,6 +342,27 @@ class NumberFieldScrubCancelTest {
 			}
 		}
 		test.waitForIdle()
+	}
+
+	/**
+	 * Drags back left a pixel at a time, the button still held, until the field previews the value it started from.  The
+	 * drag slop keeps that from being where the press landed.
+	 *
+	 * @param ComposeUiTest test    The running UI test.
+	 * @param Harness       harness The recorder.
+	 */
+	private fun scrubBackToTheStart(test: ComposeUiTest, harness: Harness) {
+		val field = test.onNodeWithTag(FIELD_TAG).fetchSemanticsNode().boundsInRoot
+		var offsetPx = SCRUB_PIXELS
+
+		while (harness.previewed.last() != START_VALUE && offsetPx > -SCRUB_PIXELS) {
+			offsetPx -= 1f
+			test.onNodeWithTag(ROOT_TAG).performMouseInput {
+				advanceEventTime(GESTURE_STEP_MILLIS)
+				moveTo(field.center + Offset(offsetPx, 0f))
+			}
+			test.waitForIdle()
+		}
 	}
 
 	/**

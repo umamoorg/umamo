@@ -51,7 +51,6 @@ import org.umamo.ui.kit.button.IconButton
 import org.umamo.ui.kit.button.IconButtonAppearance
 import org.umamo.ui.kit.field.FIELD_CONTROL_HEIGHT
 import org.umamo.ui.kit.field.NumberField
-import org.umamo.ui.kit.field.roundToDecimals
 import org.umamo.ui.kit.stackedShape
 import org.umamo.ui.model.LocalPuppetRenderSync
 import org.umamo.ui.properties.WEIGHT_FIELD_STEP
@@ -138,7 +137,6 @@ internal fun VertexWeightsPanel(context: SidebarContext) {
 				vertex = vertex,
 				deformerId = deformerId1,
 				name = context.puppet.deformerById[deformerId1]?.name?.takeIf { name -> name.isNotBlank() } ?: deformerId1.raw,
-				committedWeight = weight,
 				shownWeight = shownWeights[deformerId1] ?: weight,
 				active = activeGroup == VertexGroupRef.OfDeformer(deformerId1),
 				locked = deformerId1 in locked,
@@ -161,15 +159,14 @@ internal fun VertexWeightsPanel(context: SidebarContext) {
  * The active vertex's row for one vertex group: the group's name, the weight, and the two buttons that act on it.  A
  * locked group's row only shows, with the lock where the remove button was.
  *
- * @param EditorSession session         The session.
- * @param WeightVertex  vertex          The active vertex.
- * @param DeformerId    deformerId      The deformer the group is of.
- * @param String        name            The deformer's display name.
- * @param Float         committedWeight The vertex's weight in the group.
- * @param Float         shownWeight     The weight to show, which a scrub of any row moves before it lands.
- * @param Boolean       active          Whether this is the drawable's active group.
- * @param Boolean       locked          Whether the group is locked.
- * @param Boolean       canCopy         Whether another vertex is selected for the weight to be copied to.
+ * @param EditorSession session     The session.
+ * @param WeightVertex  vertex      The active vertex.
+ * @param DeformerId    deformerId  The deformer the group is of.
+ * @param String        name        The deformer's display name.
+ * @param Float         shownWeight The weight to show, which a scrub of any row moves before it lands.
+ * @param Boolean       active      Whether this is the drawable's active group.
+ * @param Boolean       locked      Whether the group is locked.
+ * @param Boolean       canCopy     Whether another vertex is selected for the weight to be copied to.
  */
 @Composable
 private fun GroupWeightRow(
@@ -177,7 +174,6 @@ private fun GroupWeightRow(
 	vertex: WeightVertex,
 	deformerId: DeformerId,
 	name: String,
-	committedWeight: Float,
 	shownWeight: Float,
 	active: Boolean,
 	locked: Boolean,
@@ -189,14 +185,7 @@ private fun GroupWeightRow(
 	WeightRow(name = name, active = active, onActivate = { session.setActiveVertexGroup(vertex.drawableId, VertexGroupRef.OfDeformer(deformerId)) }) {
 		NumberField(
 			value = shownWeight,
-			onValueChange = { weight ->
-				scrub.commit {
-					// A field left as it was still hands back the rounded number it shows, which is not an edit.
-					if (weight != roundToDecimals(committedWeight, VERTEX_WEIGHT_DECIMALS)) {
-						session.setVertexWeight(vertex, deformerId, weight)
-					}
-				}
-			},
+			onValueChange = { weight -> scrub.commit { session.setVertexWeight(vertex, deformerId, weight) } },
 			onPreview = { weight -> scrub.preview(session.previewVertexWeight(vertex, deformerId, weight)) },
 			onScrubCancel = { scrub.end() },
 			range = 0f..1f,

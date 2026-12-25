@@ -1,5 +1,6 @@
 package org.umamo.edit.mesh
 
+import org.umamo.edit.AdjustableOperation
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshSelectionOps
 import org.umamo.edit.NoticePlacement
@@ -59,6 +60,41 @@ fun EditorSession.commitLatticeRewrite(
 	val owners = renumbered.mapTo(HashSet()) { deformerId -> ElementOwner.Deformer(deformerId) }
 	commitStep(change, model = rewritten, meshSelection = MeshSelectionOps.clearElementsOf(meshSelection.value, owners))
 	elementMemory.forget(owners)
+	reportLatticeRewrite(unconvertedCount, approximate)
+
+	return true
+}
+
+/**
+ * Lands an operation strip adjustment of a lattice rewrite, [commitLatticeRewrite]'s counterpart: the rewritten model
+ * goes over the rewrite's own step, or becomes it when nothing had changed before, and the renumbered warps lose their
+ * element selection and their remembered elements with it.
+ *
+ * @param AdjustableOperation    record           The record the rerun was given.
+ * @param PuppetModel            rewritten        The model with the lattices rewritten and their children kept in place.
+ * @param Collection<DeformerId> renumbered       The warps whose lattice points the rewrite renumbered.
+ * @param Int                    unconvertedCount How many direct children could not be kept in place.
+ * @param Boolean                approximate      Whether a resample only approximated a warp's old map.
+ * @return Boolean True when the adjustment landed.
+ */
+fun EditorSession.amendLatticeRewrite(
+	record: AdjustableOperation,
+	rewritten: PuppetModel,
+	renumbered: Collection<DeformerId>,
+	unconvertedCount: Int,
+	approximate: Boolean,
+): Boolean {
+	val before = model.value
+	val owners = renumbered.mapTo(HashSet()) { deformerId -> ElementOwner.Deformer(deformerId) }
+
+	if (!amendLastCommit(record, rewritten, MeshSelectionOps.clearElementsOf(meshSelection.value, owners))) {
+		return false
+	}
+
+	if (model.value !== before) {
+		elementMemory.forget(owners)
+	}
+
 	reportLatticeRewrite(unconvertedCount, approximate)
 
 	return true

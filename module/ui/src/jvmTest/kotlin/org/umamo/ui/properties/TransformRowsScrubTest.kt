@@ -482,6 +482,36 @@ class TransformRowsScrubTest {
 			assertEquals(0, renderSync.resyncs)
 		}
 
+	/** A bone's Scale past what the field takes shows as it is, and opening the field and leaving it sets nothing. */
+	@Test
+	fun openingABonesScaleFieldAndLeavingItChangesNothing() =
+		runComposeUiTest {
+			val rig = model()
+			val large =
+				rig.copy(
+					deformers =
+						rig.deformers.map { deformer ->
+							if (deformer is Deformer.Rotation && deformer.id == spineId) {
+								deformer.copy(geometryGrid = KeyformGrid(emptyList(), listOf(KeyformCell(IntArray(0), RotationPivotForm(300f, 300f, 20f, 200f)))))
+							} else {
+								deformer
+							}
+						},
+				)
+			val session = sessionSelecting(spineTarget, rig = large)
+			mountTransformRows(session, spineTarget, RecordingPuppetRenderSync())
+			val before = session.model.value
+			val steps = session.historyView.value.steps.size
+
+			clickAt(pointOfText(formatDecimals(200f, 2)))
+			onNode(hasSetTextAction() and isFocused()).performKeyInput { pressKey(Key.Enter) }
+			waitForIdle()
+
+			assertSame(before, session.model.value)
+			assertTrue(session.pendingDeformerForms.value.pivots.isEmpty())
+			assertEquals(steps, session.historyView.value.steps.size)
+		}
+
 	/** A posed bone's Angle scrub shows the pivot at the pose with each frame, and holds it unkeyed once on release. */
 	@Test
 	fun aPosedBonesAngleScrubPreviewsThePivotAndHoldsItOnce() =

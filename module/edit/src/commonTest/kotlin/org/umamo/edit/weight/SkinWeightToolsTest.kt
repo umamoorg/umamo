@@ -345,6 +345,16 @@ class SkinWeightToolsTest {
 		assertWeights(listOf(null, null, 0.25f, null, null, null), inverted, label = "the members are inverted, and no vertex joined")
 	}
 
+	/** A vertex whose place is not a number stays out of the group, and a tool puts the others in. */
+	@Test
+	fun aVertexWithNoPlaceToRestDoesNotJoin() {
+		val outOfReach = joinRests.copyOf().also { rests -> rests[8] = Float.NaN }
+		val inverted = oneBone().withWeightTool(WeightTool.Invert(), upperAlone, everyVertex, WEIGHT_RIG_VERTEX_COUNT, inARow, plain) { outOfReach }
+
+		assertWeights(listOf(0.5f, 0.75f, 0.9f, 1f, null, 1f), inverted, label = "vertex 4 has no place to rest at")
+		assertEquals(emptyList(), weightRigStrip(inverted).skinProblems())
+	}
+
 	@Test
 	fun theToolsWorkOnWhatTheParentKeepsByScalingTheBones() {
 		val skin =

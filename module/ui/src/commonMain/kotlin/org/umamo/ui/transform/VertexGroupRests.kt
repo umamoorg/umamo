@@ -6,11 +6,13 @@ import org.umamo.edit.VertexGroupRef
 import org.umamo.edit.WeightTool
 import org.umamo.edit.operationKind
 import org.umamo.edit.weight.WeightSubset
+import org.umamo.edit.weight.WeightTarget
 import org.umamo.edit.weight.WeightVertex
 import org.umamo.edit.weight.activeWeightVertex
 import org.umamo.edit.weight.assignVertexWeights
 import org.umamo.edit.weight.copyVertexWeight
 import org.umamo.edit.weight.copyVertexWeights
+import org.umamo.edit.weight.hasRestFor
 import org.umamo.edit.weight.otherSelectedVerticesOf
 import org.umamo.edit.weight.runWeightTool
 import org.umamo.edit.weight.selectedVerticesOf
@@ -20,6 +22,7 @@ import org.umamo.edit.weight.weightTargets
 import org.umamo.edit.weight.weightToolOf
 import org.umamo.edit.weight.weightsAt
 import org.umamo.render.eval.parentSpaceAt
+import org.umamo.render.pointsHeld
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
@@ -42,8 +45,8 @@ import org.umamo.runtime.model.PuppetModel
  * @param PuppetModel model      The model.
  * @param DrawableId  drawableId The drawable.
  * @param DeformerId  deformerId The group's deformer.
- * @return FloatArray? One rest per mesh vertex, x then y, or null when the default pose does not draw the drawable or
- *   the deformer, so there is no place to read.
+ * @return FloatArray? One rest per mesh vertex, x then y, NaN for a vertex the deformer cannot reach there, or null when
+ *   the default pose does not draw the drawable or the deformer, so there is no place to read.
  */
 internal fun vertexGroupRestsOf(model: PuppetModel, drawableId: DrawableId, deformerId: DeformerId): FloatArray? {
 	val world = captureDrawableWorld(model, emptyMap(), drawableId)?.world ?: return null
@@ -57,18 +60,58 @@ internal fun vertexGroupRestsOf(model: PuppetModel, drawableId: DrawableId, defo
  * @param PuppetModel model      The model.
  * @param DeformerId  deformerId The deformer.
  * @param FloatArray  world      The places, interleaved x, z.
- * @return FloatArray? The places in the deformer's space, x then y, or null when the default pose does not draw it.
+ * @return FloatArray? The places in the deformer's space, x then y, NaN for a place it cannot reach, or null when the
+ *   default pose does not draw it.
  */
-private fun restsUnder(model: PuppetModel, deformerId: DeformerId, world: FloatArray): FloatArray? = parentSpaceAt(model, deformerId)?.let { deformerSpace -> worldPointsIntoParent(deformerSpace, world) }
+private fun restsUnder(model: PuppetModel, deformerId: DeformerId, world: FloatArray): FloatArray? {
+	val deformerSpace = parentSpaceAt(model, deformerId) ?: return null
+	val rests = worldPointsIntoParent(deformerSpace, world)
+
+	// A bone scaled to nothing, or a warp folded short of a vertex, has no place for it.  What the inverse hands back
+	// there is a guess, and the vertex would jump to it.
+	for ((vertexIndex, held) in deformerSpace.pointsHeld(rests, world).withIndex()) {
+		if (!held) {
+			rests[vertexIndex * 2] = Float.NaN
+			rests[vertexIndex * 2 + 1] = Float.NaN
+		}
+	}
+
+	return rests
+}
 
 /**
- * Tells the rigger that no vertex can join a group, since the default pose does not draw its deformer.
+ * Those of a drawable's [vertices] that are not in a deformer's group.
+ *
+ * @param PuppetModel model      The model.
+ * @param DrawableId  drawableId The drawable.
+ * @param DeformerId  deformerId The group's deformer.
+ * @param IntArray    vertices   The vertices.
+ * @return List<Int> The ones that would have to join.
+ */
+private fun verticesOutsideGroup(model: PuppetModel, drawableId: DrawableId, deformerId: DeformerId, vertices: IntArray): List<Int> {
+	val members = model.drawables.firstOrNull { drawable -> drawable.id == drawableId }?.skin?.influenceOf(deformerId)?.vertices?.toHashSet().orEmpty()
+
+	return vertices.filter { vertexIndex -> vertexIndex !in members }
+}
+
+/**
+ * Tells the rigger when vertices cannot join a group, and which way: the default pose does not draw its deformer, so
+ * none can, or the deformer does not reach where some of them are drawn.  Says nothing when all of them can.
  *
  * @param PuppetModel model      The model the deformer is in.
  * @param DeformerId  deformerId The group's deformer, which the notice names.
+ * @param FloatArray? rests      One rest per mesh vertex under the deformer, as [vertexGroupRestsOf] has it.
+ * @param List<Int>   joining    The vertices that are to join.
  */
-private fun EditorSession.emitGroupNotDrawn(model: PuppetModel, deformerId: DeformerId) {
-	emitNotice("notice.weights.groupNotDrawn", NoticePlacement.NearCursor, listOf(model.deformerById[deformerId]?.name ?: deformerId.raw))
+private fun EditorSession.reportVerticesThatCannotJoin(model: PuppetModel, deformerId: DeformerId, rests: FloatArray?, joining: List<Int>) {
+	val messageKey =
+		when {
+			rests == null -> "notice.weights.groupNotDrawn"
+			joining.any { vertexIndex -> !rests.hasRestFor(vertexIndex, rests.size / 2) } -> "notice.weights.groupOutOfReach"
+			else -> return
+		}
+
+	emitNotice(messageKey, NoticePlacement.NearCursor, listOf(model.deformerById[deformerId]?.name ?: deformerId.raw))
 }
 
 /**
@@ -88,27 +131,24 @@ internal fun EditorSession.activeMeshGroupRests(): (DeformerId) -> FloatArray? {
 
 /**
  * Where a drawable's vertices would rest in a group they are being put in, where some of [vertices] have yet to join
- * it.  A group whose deformer the default pose does not draw takes none, and a notice names it.
+ * it.  A notice names a group that cannot take them all ([reportVerticesThatCannotJoin]).
  *
  * @param DrawableId drawableId The drawable.
  * @param DeformerId deformerId The group's deformer.
  * @param IntArray   vertices   The vertices the group is to hold.
- * @return FloatArray? One rest per mesh vertex, x then y, or null when every one of [vertices] is in the group already
- *   or none can join it.
+ * @return FloatArray? One rest per mesh vertex, x then y, as [vertexGroupRestsOf] has it, or null when every one of
+ *   [vertices] is in the group already or none can join it.
  */
 private fun EditorSession.joinRestsOrNotice(drawableId: DrawableId, deformerId: DeformerId, vertices: IntArray): FloatArray? {
 	val current = model.value
-	val members = current.drawables.firstOrNull { drawable -> drawable.id == drawableId }?.skin?.influenceOf(deformerId)?.vertices?.toHashSet().orEmpty()
+	val joining = verticesOutsideGroup(current, drawableId, deformerId, vertices)
 
-	if (vertices.all { vertexIndex -> vertexIndex in members }) {
+	if (joining.isEmpty()) {
 		return null
 	}
 
 	val rests = vertexGroupRestsOf(current, drawableId, deformerId)
-
-	if (rests == null) {
-		emitGroupNotDrawn(current, deformerId)
-	}
+	reportVerticesThatCannotJoin(current, deformerId, rests, joining)
 
 	return rests
 }
@@ -117,12 +157,14 @@ private fun EditorSession.joinRestsOrNotice(drawableId: DrawableId, deformerId: 
  * Where the vertices of any drawable would rest in any group, as [vertexGroupRestsOf] has it: what a weight tool needs
  * to put more vertices in the groups it works on.  The model is the one at the call, so a changed strip row reads the
  * drawables as they were; each drawable's places and each group's rests are measured once, when first asked for.  A
- * group whose deformer the default pose does not draw takes no vertex, and a notice names it that once.
+ * notice names a group that cannot take every vertex the tool acts on, that once ([reportVerticesThatCannotJoin]).
  *
+ * @param List<WeightTarget> targets The drawables the tool acts on and their vertices.
  * @return Function The rests by drawable and by the group's deformer, null for a group no vertex can join.
  */
-private fun EditorSession.joinRestsOfAnyGroup(): (DrawableId, DeformerId) -> FloatArray? {
+private fun EditorSession.joinRestsOfAnyGroup(targets: List<WeightTarget>): (DrawableId, DeformerId) -> FloatArray? {
 	val current = model.value
+	val verticesByDrawable = targets.associate { target -> target.drawableId to target.vertices }
 	val worldByDrawable = HashMap<DrawableId, FloatArray?>()
 	val restsByGroup = HashMap<Pair<DrawableId, DeformerId>, FloatArray?>()
 
@@ -136,10 +178,7 @@ private fun EditorSession.joinRestsOfAnyGroup(): (DrawableId, DeformerId) -> Flo
 
 			val rests = worldByDrawable[drawableId]?.let { world -> restsUnder(current, deformerId, world) }
 			restsByGroup[group] = rests
-
-			if (rests == null) {
-				emitGroupNotDrawn(current, deformerId)
-			}
+			reportVerticesThatCannotJoin(current, deformerId, rests, verticesOutsideGroup(current, drawableId, deformerId, verticesByDrawable[drawableId] ?: IntArray(0)))
 		}
 
 		restsByGroup[group]
@@ -155,8 +194,9 @@ private fun EditorSession.joinRestsOfAnyGroup(): (DrawableId, DeformerId) -> Flo
  */
 internal fun EditorSession.runWeightToolOnSelection(tool: WeightTool, areaId: String?) {
 	val rows = adjustedRows(tool.operationKind)
+	val targets = weightTargets()
 
-	runWeightTool(weightTargets(), weightToolOf(rows, tool), weightSubsetOf(rows, WeightSubset.ActiveGroup), areaId, joinRestsOfAnyGroup())
+	runWeightTool(targets, weightToolOf(rows, tool), weightSubsetOf(rows, WeightSubset.ActiveGroup), areaId, joinRestsOfAnyGroup(targets))
 }
 
 /**
