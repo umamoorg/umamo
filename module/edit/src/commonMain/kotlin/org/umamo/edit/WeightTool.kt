@@ -1,9 +1,9 @@
 package org.umamo.edit
 
 /**
- * A weight tool with its settings.  The defaults are the ones each starts from.  A history step records the tool that ran
- * (WeightChange.Rework), so the type sits beside the session's own; what each does to a weight is in
- * weight/SkinWeightTools.kt.
+ * A weight tool with its settings.  The defaults are the ones each starts from until the rigger sets others on the
+ * strip.  A history step records the tool that ran (WeightChange.Rework), so the type sits beside the session's own;
+ * what each does to a weight is in weight/SkinWeightTools.kt.
  */
 sealed interface WeightTool {
 	/** Scales a deformer's weights so that the largest of them becomes 1. */
@@ -51,3 +51,15 @@ sealed interface WeightTool {
 	 */
 	data class Smooth(val factor: Float = 0.5f, val iterations: Int = 1, val expand: Float = 0f) : WeightTool
 }
+
+/** The operation this tool runs as on the operation strip. */
+val WeightTool.operationKind: AdjustableOperationKind
+	get() =
+		when (this) {
+			WeightTool.Normalize -> AdjustableOperationKind.NormalizeWeights
+			is WeightTool.Invert -> AdjustableOperationKind.InvertWeights
+			is WeightTool.Clean -> AdjustableOperationKind.CleanWeights
+			is WeightTool.Quantize -> AdjustableOperationKind.QuantizeWeights
+			is WeightTool.Levels -> AdjustableOperationKind.LevelsWeights
+			is WeightTool.Smooth -> AdjustableOperationKind.SmoothWeights
+		}

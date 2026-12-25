@@ -4,6 +4,8 @@ import org.umamo.edit.EditorSession
 import org.umamo.edit.NoticePlacement
 import org.umamo.edit.VertexGroupRef
 import org.umamo.edit.WeightTool
+import org.umamo.edit.operationKind
+import org.umamo.edit.weight.WeightSubset
 import org.umamo.edit.weight.WeightVertex
 import org.umamo.edit.weight.activeWeightVertex
 import org.umamo.edit.weight.assignVertexWeights
@@ -13,7 +15,9 @@ import org.umamo.edit.weight.otherSelectedVerticesOf
 import org.umamo.edit.weight.runWeightTool
 import org.umamo.edit.weight.selectedVerticesOf
 import org.umamo.edit.weight.vertexGroupTarget
+import org.umamo.edit.weight.weightSubsetOf
 import org.umamo.edit.weight.weightTargets
+import org.umamo.edit.weight.weightToolOf
 import org.umamo.edit.weight.weightsAt
 import org.umamo.render.eval.parentSpaceAt
 import org.umamo.runtime.model.DeformerId
@@ -143,14 +147,16 @@ private fun EditorSession.joinRestsOfAnyGroup(): (DrawableId, DeformerId) -> Flo
 }
 
 /**
- * Runs a weight tool over the active group of each skinned drawable the session's selection is on, as [weightTargets]
- * has it.
+ * Runs a weight tool over each skinned drawable the session's selection is on, as [weightTargets] has it, with the
+ * settings and the groups the rigger last ran it with.
  *
- * @param WeightTool tool   The tool with its settings.
+ * @param WeightTool tool   The tool, with what each setting is before the rigger sets it.
  * @param String?    areaId The area the operation strip shows in, or null.
  */
 internal fun EditorSession.runWeightToolOnSelection(tool: WeightTool, areaId: String?) {
-	runWeightTool(weightTargets(), tool, areaId = areaId, joinRestsOf = joinRestsOfAnyGroup())
+	val rows = adjustedRows(tool.operationKind)
+
+	runWeightTool(weightTargets(), weightToolOf(rows, tool), weightSubsetOf(rows, WeightSubset.ActiveGroup), areaId, joinRestsOfAnyGroup())
 }
 
 /**

@@ -4,6 +4,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.umamo.edit.AdjustableOperation
+import org.umamo.edit.AdjustableOperationKind
 import org.umamo.edit.NoticePlacement
 import org.umamo.edit.OperatorParameter
 import org.umamo.edit.ParameterUnit
@@ -522,7 +523,7 @@ suspend fun runMatchArtwork(host: AtlasRepackHost, request: MatchArtworkRequest,
 	val applied = outcome as MatchOutcome.Applied
 	val change = applied.change as DocumentChange.MatchArtwork
 	session.emitNotice(if (applied.outgrown.isEmpty()) "notice.match.done" else "notice.match.outgrown", NoticePlacement.StatusBar, listOf(change.matchedCount.toString(), change.remainingCount.toString()))
-	session.registerAdjustableOperation(session.model.value, areaId, matchArtworkParameters(request.threshold, request.options)) { record ->
+	session.registerAdjustableOperation(AdjustableOperationKind.MatchArtwork, session.model.value, areaId, matchArtworkParameters(request.threshold, request.options)) { record ->
 		host.scope.launch { adjustMatchArtwork(host, record, request, publish) }
 	}
 
@@ -631,7 +632,7 @@ suspend fun runReplaceArtwork(host: AtlasRepackHost, request: ReplaceArtworkRequ
 		NoticePlacement.StatusBar,
 		listOf(change.matchedCount.toString(), change.reboundCount.toString(), change.missingCount.toString()),
 	)
-	session.registerAdjustableOperation(session.model.value, areaId, matchArtworkParameters(request.threshold, request.options)) { record ->
+	session.registerAdjustableOperation(AdjustableOperationKind.ReplaceArtwork, session.model.value, areaId, matchArtworkParameters(request.threshold, request.options)) { record ->
 		host.scope.launch { adjustReplaceArtwork(host, record, request, publish) }
 	}
 

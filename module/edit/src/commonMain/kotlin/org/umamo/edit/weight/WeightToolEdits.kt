@@ -5,6 +5,7 @@ import org.umamo.edit.ElementTopology
 import org.umamo.edit.VertexGroupRef
 import org.umamo.edit.WeightTool
 import org.umamo.edit.change.WeightChange
+import org.umamo.edit.operationKind
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
@@ -72,10 +73,10 @@ fun EditorSession.runWeightTool(
 		}
 
 	return commitAdjustable(
+		tool.operationKind,
 		WeightChange.Rework(targets.map { target -> target.drawableId }, tool),
 		areaId,
 		weightToolParameters(tool, subset),
 		{ model -> reworked(model, tool, subset) },
-		{},
 	) { model, parameters -> reworked(model, weightToolOf(parameters, tool), weightSubsetOf(parameters, subset)) }
 }

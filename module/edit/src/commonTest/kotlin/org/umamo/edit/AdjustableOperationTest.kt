@@ -20,7 +20,8 @@ import kotlin.test.assertTrue
  * other push or a restore clears the record, a stale amend after a clear is refused, an amended step
  * dirties a saved document, and a registration against the wrong model or without a push is refused.  An
  * operation that ran and changed nothing shows its rows with no step, and records its step the first time an
- * adjustment changes the model.
+ * adjustment changes the model.  The rows the rigger sets are kept for the next run where the operation's kind says the
+ * session keeps them.
  */
 class AdjustableOperationTest {
 	private val partId = PartId("a")
@@ -55,7 +56,7 @@ class AdjustableOperationTest {
 		val committed = session.model.value
 
 		return assertNotNull(
-			session.registerAdjustableOperation(committed, areaId = "area-1", parameters = parameters(width)) { record ->
+			session.registerAdjustableOperation(AdjustableOperationKind.MergeVertices, committed, areaId = "area-1", parameters = parameters(width)) { record ->
 				val newWidth = record.parameters.intValue(widthKey, -1)
 				session.amendLastCommit(record, record.baseSnapshot.model.renamed("w$newWidth"))
 			},
@@ -135,7 +136,7 @@ class AdjustableOperationTest {
 		val session = EditorSession(model("seed"))
 		val seen = ArrayList<String?>()
 		session.mutate(PartChange.Rename(partId, "w1")) { current -> current.renamed("w1") }
-		val record = assertNotNull(session.registerAdjustableOperation(session.model.value, null, parameters(1)) { rerunWith -> seen.add(rerunWith.adjustedKey) })
+		val record = assertNotNull(session.registerAdjustableOperation(AdjustableOperationKind.MergeVertices, session.model.value, null, parameters(1)) { rerunWith -> seen.add(rerunWith.adjustedKey) })
 		assertNull(record.adjustedKey, "a fresh record names no setting")
 
 		session.adjustLastOperation(parameters(1), adjustedKey = widthKey)
@@ -152,7 +153,7 @@ class AdjustableOperationTest {
 		val session = EditorSession(model("seed"))
 		var reruns = 0
 		session.mutate(PartChange.Rename(partId, "w1")) { current -> current.renamed("w1") }
-		val record = assertNotNull(session.registerAdjustableOperation(session.model.value, null, parameters(1)) { reruns++ })
+		val record = assertNotNull(session.registerAdjustableOperation(AdjustableOperationKind.MergeVertices, session.model.value, null, parameters(1)) { reruns++ })
 
 		val revised = assertNotNull(session.reviseAdjustableParameters(record, parameters(7)))
 
@@ -167,13 +168,13 @@ class AdjustableOperationTest {
 	@Test
 	fun aRegistrationIsRefusedWithoutACommitOrAgainstAnotherModel() {
 		val fresh = EditorSession(model("seed"))
-		assertNull(fresh.registerAdjustableOperation(fresh.model.value, null, parameters(1)) {}, "nothing was pushed")
+		assertNull(fresh.registerAdjustableOperation(AdjustableOperationKind.MergeVertices, fresh.model.value, null, parameters(1)) {}, "nothing was pushed")
 
 		val session = EditorSession(model("seed"))
 		session.mutate(PartChange.Rename(partId, "w1")) { current -> current.renamed("w1") }
-		assertNull(session.registerAdjustableOperation(model("elsewhere"), null, parameters(1)) {}, "the live model is not the one claimed")
-		assertNotNull(session.registerAdjustableOperation(session.model.value, null, parameters(1)) {}, "the right model registers")
-		assertNull(session.registerAdjustableOperation(session.model.value, null, parameters(1)) {}, "a second registration for the same push is refused")
+		assertNull(session.registerAdjustableOperation(AdjustableOperationKind.MergeVertices, model("elsewhere"), null, parameters(1)) {}, "the live model is not the one claimed")
+		assertNotNull(session.registerAdjustableOperation(AdjustableOperationKind.MergeVertices, session.model.value, null, parameters(1)) {}, "the right model registers")
+		assertNull(session.registerAdjustableOperation(AdjustableOperationKind.MergeVertices, session.model.value, null, parameters(1)) {}, "a second registration for the same push is refused")
 	}
 
 	/**
@@ -187,7 +188,7 @@ class AdjustableOperationTest {
 		val change = PartChange.Rename(partId, "w0")
 		session.mutate(change) { current -> current }
 
-		return session.registerAdjustableOperationWithNoStep(change, areaId = "area-1", parameters = parameters(0)) { record ->
+		return session.registerAdjustableOperationWithNoStep(AdjustableOperationKind.MergeVertices, change, areaId = "area-1", parameters = parameters(0)) { record ->
 			val newWidth = record.parameters.intValue(widthKey, -1)
 			val base = record.baseSnapshot.model
 			session.amendLastCommit(record, if (newWidth == 0) base else base.renamed("w$newWidth"))
@@ -226,7 +227,7 @@ class AdjustableOperationTest {
 		assertEquals("change.part.rename", session.historyView.value.steps.last().labelKey)
 		assertEquals(parameters(4), assertNotNull(session.adjustableOperation.value).parameters, "and its record stays on the strip")
 		assertTrue(session.dirty.value)
-		assertNull(session.registerAdjustableOperation(session.model.value, null, parameters(1)) {}, "the step is that operation's, and nothing else registers against it")
+		assertNull(session.registerAdjustableOperation(AdjustableOperationKind.MergeVertices, session.model.value, null, parameters(1)) {}, "the step is that operation's, and nothing else registers against it")
 
 		session.adjustLastOperation(parameters(6))
 
@@ -244,7 +245,7 @@ class AdjustableOperationTest {
 		session.mutate(PartChange.Rename(partId, "earlier")) { current -> current.renamed("earlier") }
 		val record = runOperationThatChangesNothing(session)
 
-		assertNull(session.registerAdjustableOperation(session.model.value, null, parameters(1)) {}, "the earlier step can no longer take the strip")
+		assertNull(session.registerAdjustableOperation(AdjustableOperationKind.MergeVertices, session.model.value, null, parameters(1)) {}, "the earlier step can no longer take the strip")
 		assertSame(record, session.adjustableOperation.value)
 		assertFalse(session.amendLastPendingDeformerForms(record, DeformerFormOverrides.Empty), "it has no step of its own to rewrite")
 		assertEquals(2, session.historyView.value.steps.size)
@@ -263,5 +264,97 @@ class AdjustableOperationTest {
 
 		assertNull(undone.adjustableOperation.value, "undo ends it too")
 		assertEquals("seed", liveName(undone), "and takes back the step before it, the newest there is")
+	}
+
+	private val heightKey = "height"
+
+	/**
+	 * Two settings, the second worked out by the operation until the rigger sets it.
+	 *
+	 * @param Int width  The first.
+	 * @param Int height The second.
+	 * @return List<OperatorParameter> The rows.
+	 */
+	private fun sizeRows(width: Int, height: Int): List<OperatorParameter> = parameters(width) + OperatorParameter.IntParameter(heightKey, "op.height", height, 0, 100)
+
+	/**
+	 * Runs an operation with two settings, one that a height of 0 refuses.
+	 *
+	 * @param EditorSession           session The session to run in.
+	 * @param AdjustableOperationKind kind    The operation it runs as.
+	 */
+	private fun runSizedOperation(session: EditorSession, kind: AdjustableOperationKind) {
+		session.mutate(PartChange.Rename(partId, "1x5")) { current -> current.renamed("1x5") }
+		session.registerAdjustableOperation(kind, session.model.value, areaId = null, parameters = sizeRows(1, 5)) { record ->
+			val height = record.parameters.intValue(heightKey, -1)
+
+			if (height > 0) {
+				session.amendLastCommit(record, record.baseSnapshot.model.renamed("${record.parameters.intValue(widthKey, -1)}x$height"))
+			}
+		}
+	}
+
+	@Test
+	fun theSessionKeepsTheRowsTheRiggerSetAndNoOthers() {
+		val session = EditorSession(model("seed"))
+		runSizedOperation(session, AdjustableOperationKind.AddWarp)
+		assertEquals(emptyList(), session.adjustedRows(AdjustableOperationKind.AddWarp), "running it sets nothing")
+
+		session.adjustLastOperation(sizeRows(7, 5), adjustedKey = widthKey)
+		assertEquals(parameters(7), session.adjustedRows(AdjustableOperationKind.AddWarp), "the height was the operation's own, and it works out the next one afresh")
+
+		session.adjustLastOperation(sizeRows(1, 5), adjustedKey = widthKey)
+		assertEquals(parameters(1), session.adjustedRows(AdjustableOperationKind.AddWarp), "a row set back to where it started was still set")
+
+		session.undo()
+		assertEquals(parameters(1), session.adjustedRows(AdjustableOperationKind.AddWarp), "undo takes the operation back, not how the rigger set it")
+
+		runSizedOperation(session, AdjustableOperationKind.AddWarp)
+		session.adjustLastOperation(sizeRows(1, 9), adjustedKey = heightKey)
+		assertEquals(sizeRows(1, 9), session.adjustedRows(AdjustableOperationKind.AddWarp), "a row set in a later run joins the ones kept")
+		assertEquals(emptyList(), session.adjustedRows(AdjustableOperationKind.AddBone), "each operation has its own")
+	}
+
+	@Test
+	fun anAdjustmentThatDoesNotLandIsNotKept() {
+		val session = EditorSession(model("seed"))
+		runSizedOperation(session, AdjustableOperationKind.AddWarp)
+
+		session.adjustLastOperation(sizeRows(1, 0), adjustedKey = heightKey)
+
+		assertEquals("1x5", liveName(session), "the operation refuses it")
+		assertEquals(emptyList(), session.adjustedRows(AdjustableOperationKind.AddWarp))
+	}
+
+	@Test
+	fun theSessionKeepsNothingForAnOperationThatKeepsItsOwnRowsOrNone() {
+		for (kind in AdjustableOperationKind.entries.filter { kind -> kind.memory != RowMemory.Session }) {
+			val session = EditorSession(model("seed"))
+			runSizedOperation(session, kind)
+
+			session.adjustLastOperation(sizeRows(7, 5), adjustedKey = widthKey)
+
+			assertEquals("7x5", liveName(session))
+			assertEquals(emptyList(), session.adjustedRows(kind), "$kind")
+		}
+	}
+
+	@Test
+	fun anOperationWithNoStepKeepsItsRowsToo() {
+		val session = EditorSession(model("seed"))
+		val change = PartChange.Rename(partId, "w0")
+		session.registerAdjustableOperationWithNoStep(AdjustableOperationKind.LevelsWeights, change, areaId = null, parameters = parameters(0)) { record ->
+			val base = record.baseSnapshot.model
+			val width = record.parameters.intValue(widthKey, -1)
+			session.amendLastCommit(record, if (width < 5) base else base.renamed("w$width"))
+		}
+
+		session.adjustLastOperation(parameters(3), adjustedKey = widthKey)
+		assertEquals("seed", liveName(session), "it still changes nothing")
+		assertEquals(parameters(3), session.adjustedRows(AdjustableOperationKind.LevelsWeights))
+
+		session.adjustLastOperation(parameters(6), adjustedKey = widthKey)
+		assertEquals("w6", liveName(session), "it records its step")
+		assertEquals(parameters(6), session.adjustedRows(AdjustableOperationKind.LevelsWeights))
 	}
 }

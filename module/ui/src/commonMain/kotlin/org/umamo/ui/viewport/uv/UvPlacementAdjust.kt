@@ -1,6 +1,7 @@
 package org.umamo.ui.viewport.uv
 
 import org.umamo.edit.AdjustableOperation
+import org.umamo.edit.AdjustableOperationKind
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.OperatorParameter
@@ -185,7 +186,7 @@ internal fun registerPlacementAdjustment(
 		return null
 	}
 
-	return session.registerAdjustableOperation(session.model.value, areaId, parameters) { record ->
+	return session.registerAdjustableOperation(AdjustableOperationKind.PlaceTiles, session.model.value, areaId, parameters) { record ->
 		val adjusted =
 			evaluatePlacementDrag(
 				operatorKind = kind,

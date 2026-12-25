@@ -54,8 +54,8 @@ internal fun vertexGroupCommands(
 	val hasGroupsToLock = CommandAvailability { editorSession?.let { session -> session.vertexGroupDrawableId()?.let(session::hasVertexGroups) } == true }
 
 	/**
-	 * The command of a tool that reworks a group's weights.  It starts on the active group at the tool's own defaults, and
-	 * the operation strip holds the rest.
+	 * The command of a tool that reworks a group's weights.  It first runs on the active group at the tool's own defaults,
+	 * and after that as the rigger last set it on the operation strip.
 	 *
 	 * @param String         id    The command's id.
 	 * @param StringResource title The command's title.
@@ -142,7 +142,7 @@ internal fun vertexGroupCommands(
 			group = CommandSection.WeightTools,
 			groupLabel = Res.string.cmd_weights_normalize_all_row,
 		) {
-			editorSession?.let { session -> session.normalizeAllWeights(session.weightTargets(), lockActive = true, areaId = routing.operationStripArea()) }
+			editorSession?.let { session -> session.normalizeAllWeights(session.weightTargets(), areaId = routing.operationStripArea()) }
 		},
 		weightTool("weights.normalize", Res.string.cmd_weights_normalize, Res.string.cmd_weights_normalize_row, WeightTool.Normalize),
 		weightTool("weights.invert", Res.string.cmd_weights_invert, Res.string.cmd_weights_invert_row, WeightTool.Invert()),
