@@ -20,6 +20,7 @@ import org.umamo.ui.resources.settings_colors_group_edge
 import org.umamo.ui.resources.settings_colors_group_face
 import org.umamo.ui.resources.settings_colors_group_lattice
 import org.umamo.ui.resources.settings_colors_group_vertex
+import org.umamo.ui.resources.settings_colors_group_weight
 import org.umamo.ui.resources.settings_colors_mesh_edit
 import org.umamo.ui.resources.settings_colors_viewport
 import org.umamo.ui.resources.settings_section_artwork_files
@@ -51,6 +52,7 @@ internal enum class PreferencesSection(val id: String, val title: StringResource
 	ColorsMeshEditingVertex("colors.meshEditing.vertex", Res.string.settings_colors_group_vertex),
 	ColorsMeshEditingEdge("colors.meshEditing.edge", Res.string.settings_colors_group_edge),
 	ColorsMeshEditingFace("colors.meshEditing.face", Res.string.settings_colors_group_face),
+	ColorsMeshEditingWeight("colors.meshEditing.weight", Res.string.settings_colors_group_weight),
 	ColorsDeformers("colors.deformers", Res.string.settings_colors_deformers),
 	ColorsDeformersLattice("colors.deformers.lattice", Res.string.settings_colors_group_lattice),
 	ColorsDeformersBone("colors.deformers.bone", Res.string.settings_colors_group_bone),

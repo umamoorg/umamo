@@ -15,7 +15,7 @@ import org.umamo.edit.structure.freshDeformerId
 import org.umamo.edit.structure.freshDeformerName
 import org.umamo.render.ChildrenRehomed
 import org.umamo.render.eval.parentSpaceAt
-import org.umamo.runtime.eval.defaultBoneLengthOf
+import org.umamo.runtime.eval.loneBoneLengthOnCanvas
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
@@ -105,8 +105,8 @@ internal fun boneCreationOf(
 			geometryGrid = KeyformGrid(emptyList(), listOf(KeyformCell(IntArray(0), RotationPivotForm(origin[0], origin[1], 0f, 1f)))),
 		)
 	val listed = model.withDeformerBeforeWrapped(unlanded, deformers)
-	// Nothing is under the bone yet, so this is the length of a bone with no child bone to reach.
-	val length = listed.defaultBoneLengthOf(boneId).takeIf { share -> share > 0f } ?: BONE_BIRTH_LENGTH_WITHOUT_CANVAS
+	// Nothing is under the bone yet, so it has no child bone to reach.  Its tail is placed in the world, as its head is.
+	val length = model.loneBoneLengthOnCanvas().takeIf { share -> share > 0f } ?: BONE_BIRTH_LENGTH_WITHOUT_CANVAS
 	val landed = boneRestOf(listed, mapOf(boneId to floatArrayOf(head[0], head[1], head[0], head[1] + length))).model
 	val bone = landed.deformerById[boneId] as? Deformer.Rotation
 

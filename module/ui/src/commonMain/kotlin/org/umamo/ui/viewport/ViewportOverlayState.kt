@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import org.umamo.render.FrameOverlays
+import org.umamo.render.ZeroWeights
 import org.umamo.ui.rememberDoubleSetting
 import org.umamo.ui.rememberIntSetting
 
@@ -33,9 +34,9 @@ enum class OverlaySurface {
 }
 
 /**
- * One area's overlay visibility and grid: the Show Overlays master plus one flag per overlay, the wireframe's
- * opacity, and the grid geometry the area draws and snaps to.  The master gates every overlay's EFFECT while
- * leaving each flag as the rigger set it, so switching it back on restores the set they had (Blender's
+ * One area's overlay visibility and grid: the Show Overlays master plus one flag per overlay, the opacities and the
+ * choice some of them draw by, and the grid geometry the area draws and snaps to.  The master gates every overlay's
+ * EFFECT while leaving each flag as the rigger set it, so switching it back on restores the set they had (Blender's
  * overlays toggle).  Consumers read the effective values, never the raw flags, so nothing downstream has to
  * know a master exists.  The grid is the area's own once edited, else the application's, resolved through
  * [grid].
@@ -85,6 +86,24 @@ class ViewportOverlayState(val surface: OverlaySurface) {
 	 * only), so a posed model shows which mesh parts are covered; on by default.  The Edit cage is never culled.
 	 */
 	var cullHiddenWireframe by mutableStateOf(true)
+
+	/**
+	 * The weights of the active vertex group over the faces of the meshes being edited (the 2D viewport only), a color
+	 * ramp under the cage; off by default, as in Blender.
+	 */
+	var showWeights by mutableStateOf(false)
+
+	/**
+	 * The opacity, 0 to 1, the weights draw at while [showWeights] is on (the 2D viewport only).  At 0 none of them
+	 * draws while the row stays as set.  Saved as the `weightOpacity` key.
+	 */
+	var weightOpacity by mutableStateOf(FrameOverlays.DEFAULT_WEIGHT_OPACITY)
+
+	/**
+	 * Which vertices of weight 0 the weights draw in the zero weight color, apart from the ramp (the 2D viewport only).
+	 * Saved as the `zeroWeights` key.
+	 */
+	var zeroWeights by mutableStateOf(ZeroWeights.Active)
 
 	/**
 	 * Whether the cage of a lattice being edited dims the parts that face away from the viewer, a wrap's back half (the
@@ -172,6 +191,10 @@ class ViewportOverlayState(val surface: OverlaySurface) {
 	val effectiveCullHiddenWireframe: Boolean
 		get() = showOverlays && cullHiddenWireframe
 
+	/** Whether the active vertex group's weights draw: the flag under the master. */
+	val effectiveWeights: Boolean
+		get() = showOverlays && showWeights
+
 	/** Whether the cage dims what faces away: the flag under the master, like the cage it qualifies. */
 	val effectiveDimBackFacing: Boolean
 		get() = showOverlays && dimBackFacing
@@ -183,6 +206,7 @@ class ViewportOverlayState(val surface: OverlaySurface) {
 	val isAtDefaults: Boolean
 		get() =
 			showOverlays && showGrid && showAxes && showCursor && showInfo && !showWireframe && showSelectionTint && !showWarps && !showBones && cullHiddenWireframe &&
+				!showWeights && weightOpacity == FrameOverlays.DEFAULT_WEIGHT_OPACITY && zeroWeights == ZeroWeights.Active &&
 				dimBackFacing && backFacingOpacity == FrameOverlays.DEFAULT_BACK_FACING_OPACITY && wireframeOpacity == 1f && deformerOpacity == 1f &&
 				gridGeometry == null
 
@@ -209,6 +233,9 @@ class ViewportOverlayState(val surface: OverlaySurface) {
 		showWarps = false
 		showBones = false
 		cullHiddenWireframe = true
+		showWeights = false
+		weightOpacity = FrameOverlays.DEFAULT_WEIGHT_OPACITY
+		zeroWeights = ZeroWeights.Active
 		dimBackFacing = true
 		backFacingOpacity = FrameOverlays.DEFAULT_BACK_FACING_OPACITY
 		wireframeOpacity = 1f

@@ -28,8 +28,10 @@ import org.umamo.ui.resources.settings_category_colors
 import org.umamo.ui.resources.settings_category_viewport
 import org.umamo.ui.resources.settings_colors_group_bone
 import org.umamo.ui.resources.settings_colors_group_lattice
+import org.umamo.ui.resources.settings_colors_group_weight
 import org.umamo.ui.resources.settings_colors_role_hovered
 import org.umamo.ui.resources.settings_colors_role_unkeyed
+import org.umamo.ui.resources.settings_colors_weight_zero
 import org.umamo.ui.resources.settings_interface_theme
 import org.umamo.ui.resources.settings_section_display
 import org.umamo.ui.resources.settings_viewport_show_by_default
@@ -179,6 +181,39 @@ class SettingsWindowFoldTest {
 			assertEquals(1, onAllNodesWithText(labels.getValue("hovered"), useUnmergedTree = true).fetchSemanticsNodes().size, "the bone's rows fold away and the lattice's stay")
 			assertEquals(1, onAllNodesWithText(labels.getValue("unkeyed"), useUnmergedTree = true).fetchSemanticsNodes().size)
 			assertEquals(setOf(PreferencesSection.ColorsDeformersBone.id), collapsedSectionIdsOf(settings))
+		}
+
+	/** The Colors page's Mesh Editing card holds a Weight sub-panel whose one row shows and writes the zero weight color. */
+	@Test
+	fun theMeshEditingCardHoldsTheZeroWeightColor() =
+		runComposeUiTest {
+			val settings = bundledSettings()
+			settings.set(ViewportColorSettings.WEIGHT_ZERO_KEY, JsonPrimitive("#FF010203"))
+			val labels = mutableMapOf<String, String>()
+			setContent {
+				labels["colors"] = stringResource(Res.string.settings_category_colors)
+				labels["weight"] = stringResource(Res.string.settings_colors_group_weight)
+				labels["zero"] = stringResource(Res.string.settings_colors_weight_zero)
+				UmamoTheme {
+					CompositionLocalProvider(LocalSettings provides settings) {
+						Box(modifier = Modifier.size(width = 1000.dp, height = 800.dp)) {
+							SettingsWindow(onDismiss = {})
+						}
+					}
+				}
+			}
+			waitForIdle()
+			onNodeWithText(labels.getValue("colors"), useUnmergedTree = true).performClick()
+			waitForIdle()
+
+			onNodeWithText(labels.getValue("zero"), useUnmergedTree = true).assertExists()
+			assertEquals(1, onAllNodesWithText("#FF010203", useUnmergedTree = true).fetchSemanticsNodes().size, "the row shows the setting's color")
+
+			onNodeWithText(labels.getValue("weight"), useUnmergedTree = true).performScrollTo().performClick()
+			waitForIdle()
+
+			onNodeWithText(labels.getValue("zero"), useUnmergedTree = true).assertDoesNotExist()
+			assertEquals(setOf(PreferencesSection.ColorsMeshEditingWeight.id), collapsedSectionIdsOf(settings))
 		}
 
 	/**

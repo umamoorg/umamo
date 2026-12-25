@@ -3,13 +3,19 @@ package org.umamo.ui.transform
 import org.umamo.edit.EditorSession
 import org.umamo.edit.NoticePlacement
 import org.umamo.edit.VertexGroupRef
+import org.umamo.edit.weight.WeightVertex
+import org.umamo.edit.weight.activeWeightVertex
 import org.umamo.edit.weight.assignVertexWeights
+import org.umamo.edit.weight.copyVertexWeight
+import org.umamo.edit.weight.copyVertexWeights
+import org.umamo.edit.weight.otherSelectedVerticesOf
 import org.umamo.edit.weight.selectedVerticesOf
 import org.umamo.edit.weight.vertexGroupTarget
 import org.umamo.render.eval.parentSpaceAt
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.weightsAt
 
 /*
  * Where a vertex rests when it joins a vertex group.
@@ -17,7 +23,8 @@ import org.umamo.runtime.model.PuppetModel
  * A group's deformer places each member from a rest position in the deformer's own space.  A vertex that joins takes
  * the place it is drawn at now, at the default pose, read back through the deformer: so joining moves nothing at rest,
  * and from there the vertex follows the deformer by its weight.  Reading a place back through a deformer takes the
- * evaluator, which is why this half of Assign lives here and hands :edit plain numbers.
+ * evaluator, which is why this half of Assign, and of copying a vertex's weights to others, lives here and hands :edit
+ * plain numbers.
  */
 
 /**
@@ -38,6 +45,33 @@ internal fun vertexGroupRestsOf(model: PuppetModel, drawableId: DrawableId, defo
 }
 
 /**
+ * Where a drawable's vertices would rest in a group they are being put in, where some of [vertices] have yet to join
+ * it.  A group whose deformer the default pose does not draw takes none, and a notice names it.
+ *
+ * @param DrawableId drawableId The drawable.
+ * @param DeformerId deformerId The group's deformer.
+ * @param IntArray   vertices   The vertices the group is to hold.
+ * @return FloatArray? One rest per mesh vertex, x then y, or null when every one of [vertices] is in the group already
+ *   or none can join it.
+ */
+private fun EditorSession.joinRestsOrNotice(drawableId: DrawableId, deformerId: DeformerId, vertices: IntArray): FloatArray? {
+	val current = model.value
+	val members = current.drawables.firstOrNull { drawable -> drawable.id == drawableId }?.skin?.influenceOf(deformerId)?.vertices?.toHashSet().orEmpty()
+
+	if (vertices.all { vertexIndex -> vertexIndex in members }) {
+		return null
+	}
+
+	val rests = vertexGroupRestsOf(current, drawableId, deformerId)
+
+	if (rests == null) {
+		emitNotice("notice.weights.groupNotDrawn", NoticePlacement.NearCursor, listOf(current.deformerById[deformerId]?.name ?: deformerId.raw))
+	}
+
+	return rests
+}
+
+/**
  * Gives the active mesh's selected vertices the session's Assign weight in the mesh's active group (Assign).
  *
  * @param String? areaId The area the operation strip shows in, or null.
@@ -45,17 +79,36 @@ internal fun vertexGroupRestsOf(model: PuppetModel, drawableId: DrawableId, defo
 internal fun EditorSession.assignSelectedToVertexGroup(areaId: String?) {
 	val target = vertexGroupTarget() ?: return
 	val vertices = selectedVerticesOf(target.drawableId)
-	val current = model.value
-	val deformerId = (target.group as? VertexGroupRef.OfDeformer)?.deformerId
-	val joinRests = deformerId?.let { groupDeformerId -> vertexGroupRestsOf(current, target.drawableId, groupDeformerId) }
-
-	if (deformerId != null && joinRests == null) {
-		val members = current.drawables.firstOrNull { drawable -> drawable.id == target.drawableId }?.skin?.influenceOf(deformerId)?.vertices
-
-		if (vertices.any { vertexIndex -> members?.contains(vertexIndex) != true }) {
-			emitNotice("notice.weights.groupNotDrawn", NoticePlacement.NearCursor, listOf(current.deformerById[deformerId]?.name ?: deformerId.raw))
-		}
-	}
+	val joinRests = (target.group as? VertexGroupRef.OfDeformer)?.let { group -> joinRestsOrNotice(target.drawableId, group.deformerId, vertices) }
 
 	assignVertexWeights(target.drawableId, target.group, vertices, vertexGroupWeight.value, joinRests, areaId)
+}
+
+/**
+ * Gives the other selected vertices of a vertex's drawable the weight it has in one group.
+ *
+ * @param WeightVertex vertex     The vertex the weight is read from.
+ * @param DeformerId   deformerId The group's deformer.
+ */
+internal fun EditorSession.copyVertexWeightToSelected(vertex: WeightVertex, deformerId: DeformerId) {
+	val others = otherSelectedVerticesOf(vertex)
+
+	copyVertexWeight(vertex, deformerId, others, joinRestsOrNotice(vertex.drawableId, deformerId, others))
+}
+
+/**
+ * Gives the other selected vertices of the active vertex's drawable all of its weights.
+ */
+internal fun EditorSession.copyActiveVertexWeightsToSelected() {
+	val vertex = activeWeightVertex() ?: return
+	val others = otherSelectedVerticesOf(vertex)
+	val held = model.value.drawables.firstOrNull { drawable -> drawable.id == vertex.drawableId }?.skin?.weightsAt(vertex.vertexIndex).orEmpty()
+	val joinRests =
+		buildMap {
+			for ((deformerId, _) in held) {
+				joinRestsOrNotice(vertex.drawableId, deformerId, others)?.let { rests -> put(deformerId, rests) }
+			}
+		}
+
+	copyVertexWeights(vertex, others, joinRests)
 }

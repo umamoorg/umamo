@@ -465,6 +465,90 @@ class SkinWeightsTest {
 		assertSame(removed, removed.withoutGroup(WEIGHT_RIG_UPPER))
 	}
 
+	/** Rests for the bones a copied vertex may join, each bone's its own. */
+	private val restsByBone =
+		mapOf(
+			WEIGHT_RIG_UPPER to joinRests,
+			WEIGHT_RIG_LOWER to FloatArray(WEIGHT_RIG_VERTEX_COUNT * 2) { componentIndex -> weightRigRest(componentIndex / 2, 700f)[componentIndex % 2] },
+		)
+
+	/**
+	 * Each bone's weight on a vertex.
+	 *
+	 * @param SkinBinding skin        The skin.
+	 * @param Int         vertexIndex The vertex.
+	 * @return Map<DeformerId, Float> The weights by bone.
+	 */
+	private fun weightsOf(skin: SkinBinding, vertexIndex: Int): Map<DeformerId, Float> = skin.weightsAt(vertexIndex).associate { held -> held.deformerId to held.weight }
+
+	/** A copy leaves each vertex as the one it was copied from: joined where that one is a member, and out of the rest. */
+	@Test
+	fun copiedWeightsMatchTheVertexTheyCameFrom() {
+		val skin = seam()
+		val spread = skin.withWeightsCopied(2, intArrayOf(0, 2, 3), WEIGHT_RIG_VERTEX_COUNT, emptySet(), restsByBone)
+
+		for (vertexIndex in listOf(0, 2, 3)) {
+			assertEquals(mapOf(WEIGHT_RIG_UPPER to 0.75f, WEIGHT_RIG_LOWER to 0.25f), weightsOf(spread, vertexIndex), "vertex $vertexIndex")
+		}
+
+		assertEquals(mapOf(WEIGHT_RIG_UPPER to 1f), weightsOf(spread, 1), "a vertex that was not named keeps its own")
+		assertContentEquals(weightRigRest(0, 500f) + weightRigRest(1, 100f) + weightRigRest(2, 100f) + weightRigRest(3, 500f), spread.influences[0].restPositions, "each bone's rests are its own")
+		assertContentEquals(weightRigRest(0, 700f) + weightRigRest(2, 200f) + weightRigRest(3, 200f), spread.influences[1].restPositions)
+		assertSound(spread)
+
+		val narrowed = skin.withWeightsCopied(1, intArrayOf(2, 3), WEIGHT_RIG_VERTEX_COUNT, emptySet(), restsByBone)
+
+		assertEquals(mapOf(WEIGHT_RIG_UPPER to 1f), weightsOf(narrowed, 2), "out of the lower bone's group, not in it at 0")
+		assertContentEquals(IntArray(0), narrowed.influences[1].vertices)
+		assertSound(narrowed)
+
+		val released = skin.withWeightsCopied(5, intArrayOf(2), WEIGHT_RIG_VERTEX_COUNT, emptySet(), emptyMap())
+
+		assertEquals(1f, released.parentWeightAt(2), "a vertex in no group hands on that it is its parent's")
+		assertSound(released)
+	}
+
+	/** The parent's share comes along: what the source leaves its parent, the copy does. */
+	@Test
+	fun aCopyLeavesTheParentWhatTheSourceDoes() {
+		val loose = SkinBinding(listOf(weightRigInfluence(WEIGHT_RIG_UPPER, intArrayOf(1), floatArrayOf(0.25f)), weightRigInfluence(WEIGHT_RIG_LOWER, intArrayOf(1, 2), floatArrayOf(0.25f, 1f))))
+		val copied = loose.withWeightsCopied(1, intArrayOf(2), WEIGHT_RIG_VERTEX_COUNT, emptySet(), restsByBone)
+
+		assertEquals(mapOf(WEIGHT_RIG_UPPER to 0.25f, WEIGHT_RIG_LOWER to 0.25f), weightsOf(copied, 2))
+		assertEquals(0.5f, copied.parentWeightAt(2))
+	}
+
+	/** A locked bone keeps its weight on every vertex, and what is copied beside it comes down to the room that is left. */
+	@Test
+	fun aCopyLeavesALockedWeightAndFitsBesideIt() {
+		val copied = seam().withWeightsCopied(1, intArrayOf(2, 3), WEIGHT_RIG_VERTEX_COUNT, setOf(WEIGHT_RIG_LOWER), restsByBone)
+
+		assertEquals(mapOf(WEIGHT_RIG_UPPER to 0.75f, WEIGHT_RIG_LOWER to 0.25f), weightsOf(copied, 2))
+		assertEquals(mapOf(WEIGHT_RIG_UPPER to 0f, WEIGHT_RIG_LOWER to 1f), weightsOf(copied, 3), "there is no room beside a whole weight")
+		assertSound(copied)
+	}
+
+	/** A vertex that would have to join a bone with no rest at hand keeps every weight it had, rather than taking some of them. */
+	@Test
+	fun aCopyThatCannotJoinAGroupLeavesTheVertexWhole() {
+		val skin = seam()
+		val copied = skin.withWeightsCopied(2, intArrayOf(1, 3), WEIGHT_RIG_VERTEX_COUNT, emptySet(), mapOf(WEIGHT_RIG_UPPER to joinRests))
+
+		assertEquals(mapOf(WEIGHT_RIG_UPPER to 1f), weightsOf(copied, 1), "it would have to join the lower bone")
+		assertEquals(mapOf(WEIGHT_RIG_UPPER to 0.75f, WEIGHT_RIG_LOWER to 0.25f), weightsOf(copied, 3), "and this one only the upper")
+		assertSame(skin, skin.withWeightsCopied(2, intArrayOf(1), WEIGHT_RIG_VERTEX_COUNT, emptySet(), emptyMap()))
+	}
+
+	@Test
+	fun aCopyThatChangesNothingGivesTheSameSkin() {
+		val skin = seam()
+
+		assertSame(skin, skin.withWeightsCopied(2, intArrayOf(2), WEIGHT_RIG_VERTEX_COUNT, emptySet(), restsByBone), "a vertex to itself")
+		assertSame(skin, skin.withWeightsCopied(2, IntArray(0), WEIGHT_RIG_VERTEX_COUNT, emptySet(), restsByBone))
+		assertSame(skin, skin.withWeightsCopied(WEIGHT_RIG_VERTEX_COUNT, intArrayOf(2), WEIGHT_RIG_VERTEX_COUNT, emptySet(), restsByBone), "a vertex the mesh has not got")
+		assertSame(skin, skin.withWeightsCopied(4, intArrayOf(5, WEIGHT_RIG_VERTEX_COUNT), WEIGHT_RIG_VERTEX_COUNT, emptySet(), restsByBone))
+	}
+
 	@Test
 	fun aVertexsWeightsAndAGroupsWeightsAreReadOut() {
 		val skin = seam()
@@ -498,6 +582,7 @@ class SkinWeightsTest {
 				assertSound(skin.normalizedAll(intArrayOf(0, 1, 2, 3, 4, 5), WEIGHT_RIG_VERTEX_COUNT, rules.locked))
 				assertSound(limited(skin, 2, 0, 1, 2, 3, 4, 5))
 				assertSound(skin.withParentWeights(intArrayOf(0, 1, 2, 3, 4, 5), WEIGHT_RIG_VERTEX_COUNT, rules.locked) { _, _ -> weight })
+				assertSound(skin.withWeightsCopied(step % WEIGHT_RIG_VERTEX_COUNT, intArrayOf(0, 1, 2, 3, 4, 5), WEIGHT_RIG_VERTEX_COUNT, rules.locked, deformers.associateWith { joinRests }))
 			}
 		}
 	}

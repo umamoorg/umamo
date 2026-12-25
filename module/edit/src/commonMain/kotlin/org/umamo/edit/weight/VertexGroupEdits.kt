@@ -55,7 +55,7 @@ class WeightTarget(val drawableId: DrawableId, val vertices: IntArray)
  * @param DrawableId drawableId The drawable.
  * @return Drawable? The drawable.
  */
-private fun PuppetModel.drawableOf(drawableId: DrawableId): Drawable? = drawables.firstOrNull { drawable -> drawable.id == drawableId }
+internal fun PuppetModel.drawableOf(drawableId: DrawableId): Drawable? = drawables.firstOrNull { drawable -> drawable.id == drawableId }
 
 /**
  * This model with one drawable's skin replaced.  A skin left with no group is no skin: the drawable is its parent's
@@ -86,7 +86,7 @@ private fun PuppetModel.withSkin(drawableId: DrawableId, skin: SkinBinding?): Pu
  * @param Function   edit       Gives the edited skin from the drawable, its skin, and its mesh's vertex count.
  * @return PuppetModel The model, or this one when the drawable has no skin or no mesh, or the edit changes nothing.
  */
-private fun PuppetModel.withSkinEdited(drawableId: DrawableId, edit: (drawable: Drawable, skin: SkinBinding, vertexCount: Int) -> SkinBinding?): PuppetModel {
+internal fun PuppetModel.withSkinEdited(drawableId: DrawableId, edit: (drawable: Drawable, skin: SkinBinding, vertexCount: Int) -> SkinBinding?): PuppetModel {
 	val drawable = drawableOf(drawableId) ?: return this
 	val skin = drawable.skin ?: return this
 	val vertexCount = drawable.mesh?.vertexCount ?: return this
@@ -227,7 +227,7 @@ fun EditorSession.removeVertexGroup(drawableId: DrawableId, deformerId: Deformer
  * @param WeightEditRules rules      How each vertex's other weights are treated.
  * @return PuppetModel The edited model, or [model] when nothing changes.
  */
-private fun weightAssigned(model: PuppetModel, drawableId: DrawableId, group: VertexGroupRef, vertices: IntArray, weight: Float, joinRests: FloatArray?, rules: WeightEditRules): PuppetModel =
+internal fun weightAssigned(model: PuppetModel, drawableId: DrawableId, group: VertexGroupRef, vertices: IntArray, weight: Float, joinRests: FloatArray?, rules: WeightEditRules): PuppetModel =
 	model.withSkinEdited(drawableId) { _, skin, vertexCount ->
 		when (group) {
 			VertexGroupRef.ParentShare -> skin.withParentWeights(vertices, vertexCount, rules.locked) { _, _ -> weight }

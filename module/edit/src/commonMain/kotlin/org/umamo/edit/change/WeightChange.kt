@@ -71,6 +71,28 @@ sealed interface WeightChange : Change {
 	}
 
 	/**
+	 * Brings one vertex's bone weights to sum to 1.
+	 *
+	 * @property DrawableId drawableId  The drawable.
+	 * @property Int        vertexIndex The vertex, as an index into its mesh.
+	 */
+	data class NormalizeVertex(val drawableId: DrawableId, val vertexIndex: Int) : WeightChange {
+		override val undoability: Undoability = Undoability.Undoable
+		override val labelKey: String = "change.weight.normalizeVertex"
+	}
+
+	/**
+	 * Gives one vertex's weights to other vertices of its drawable.
+	 *
+	 * @property DrawableId  drawableId The drawable.
+	 * @property DeformerId? deformerId The deformer whose weight was copied, or null when every one was.
+	 */
+	data class CopyFromVertex(val drawableId: DrawableId, val deformerId: DeformerId?) : WeightChange {
+		override val undoability: Undoability = Undoability.Undoable
+		override val labelKey: String = "change.weight.copyFromVertex"
+	}
+
+	/**
 	 * Holds vertices to so many deformers each, as one step over several drawables.
 	 *
 	 * @property List<DrawableId> drawableIds The drawables whose weights were limited.

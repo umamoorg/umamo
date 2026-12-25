@@ -239,6 +239,15 @@ class MeshOverlayMesh(
 		require(trianglesPerFaceDot == 1 || (trianglesPerFaceDot > 1 && faceDotCorners != null)) { "$trianglesPerFaceDot triangles per face dot needs face-dot corners for $owner" }
 		require(vertexWeights == null || vertexWeights.size == vertexCount) { "vertex weights must be one per vertex for $owner" }
 	}
+
+	/**
+	 * This mesh showing [weights], every other array the same instance, so the renderer uploads the weights alone.
+	 *
+	 * @param FloatArray weights The weight per vertex ([vertexWeights]).
+	 * @return MeshOverlayMesh The mesh with the weights.
+	 */
+	fun withVertexWeights(weights: FloatArray): MeshOverlayMesh =
+		MeshOverlayMesh(owner, vertexCount, edgeEndpoints, vertexFlags, edgeFlags, faceFlags, activeVertex, activeEdge, activeFace, style, faceDotCorners, vertexDotCount, trianglesPerFaceDot, weights)
 }
 
 /**

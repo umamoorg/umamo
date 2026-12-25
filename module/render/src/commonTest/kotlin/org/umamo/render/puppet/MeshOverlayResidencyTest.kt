@@ -130,7 +130,7 @@ class MeshOverlayResidencyTest {
 		device.clearLog()
 		residency.storeStale = false
 		val weights = floatArrayOf(0f, 0.25f, 0.5f, OVERLAY_WEIGHT_UNHELD)
-		val weighted = value.meshes[1].withWeights(weights)
+		val weighted = value.meshes[1].withVertexWeights(weights)
 
 		residency.apply(overlay(value.meshes[0], weighted), residents, model)
 
@@ -146,7 +146,7 @@ class MeshOverlayResidencyTest {
 		assertEquals(1, device.eventsOf<OverlayFlagsUpdated>().size)
 		device.clearLog()
 
-		residency.apply(overlay(value.meshes[0], weighted.withWeights(weights.copyOf())), residents, model)
+		residency.apply(overlay(value.meshes[0], weighted.withVertexWeights(weights.copyOf())), residents, model)
 		assertEquals(1, device.eventsOf<OverlayWeightsUpdated>().size, "another array is, whatever it holds")
 		device.clearLog()
 
@@ -401,14 +401,6 @@ class MeshOverlayResidencyTest {
 		vertexCount: Int = 4,
 		weights: FloatArray? = null,
 	): MeshOverlayMesh = MeshOverlayMesh(ElementOwner.Drawable(id), vertexCount, edges, vertexFlags, edgeFlags, ByteArray(2), null, null, null, vertexWeights = weights)
-
-	/**
-	 * This entry with the given vertex weights, over the same edge and flag arrays.
-	 *
-	 * @param FloatArray weights One weight per vertex.
-	 * @return MeshOverlayMesh The entry.
-	 */
-	private fun MeshOverlayMesh.withWeights(weights: FloatArray): MeshOverlayMesh = MeshOverlayMesh(owner, vertexCount, edgeEndpoints, vertexFlags, edgeFlags, faceFlags, null, null, null, vertexWeights = weights)
 
 	/**
 	 * An Edit overlay in vertex mode over the given meshes.

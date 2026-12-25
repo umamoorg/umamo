@@ -48,6 +48,7 @@ class CommandSpacesTableTest {
 				"view.overlay.bones" to viewport,
 				"view.overlay.wireframe" to viewport,
 				"view.overlay.wireframeCulling" to viewport,
+				"view.overlay.weights" to viewport,
 				"view.overlay.dimBackFacing" to viewport,
 				"frame.all" to workSurfacesAndSheet,
 				"mesh.grab" to workSurfaces,
