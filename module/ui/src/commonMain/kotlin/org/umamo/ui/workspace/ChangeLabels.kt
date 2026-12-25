@@ -85,6 +85,8 @@ internal fun changeLabel(labelKey: String?): String =
 		"change.weight.removeFromGroup" -> stringResource(Res.string.history_weight_remove_from_group)
 		"change.weight.removeFromAllGroups" -> stringResource(Res.string.history_weight_remove_from_all_groups)
 		"change.weight.normalizeAll" -> stringResource(Res.string.history_weight_normalize_all)
+		"change.weight.normalizeVertex" -> stringResource(Res.string.history_weight_normalize_vertex)
+		"change.weight.copyFromVertex" -> stringResource(Res.string.history_weight_copy_from_vertex)
 		"change.weight.limitTotal" -> stringResource(Res.string.history_weight_limit_total)
 		"change.bone.autoNameSides" -> stringResource(Res.string.history_bone_auto_name_sides)
 		"change.pose.bone.move" -> stringResource(Res.string.history_pose_bone_move)

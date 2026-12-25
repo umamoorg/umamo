@@ -503,6 +503,8 @@
 	<string name="history_weight_remove_from_group">頂点グループから削除</string>
 	<string name="history_weight_remove_from_all_groups">すべての頂点グループから削除</string>
 	<string name="history_weight_normalize_all">すべてのウェイトを正規化</string>
+	<string name="history_weight_normalize_vertex">頂点のウェイトを正規化</string>
+	<string name="history_weight_copy_from_vertex">頂点のウェイトをコピー</string>
 	<string name="history_weight_limit_total">ウェイトの合計数を制限</string>
 	<string name="history_lattice_subdivide">格子を細分化</string>
 	<string name="history_deformer_add_warp">ワープデフォーマを追加</string>
@@ -764,6 +766,10 @@
 	<string name="cmd_vertex_group_unlock_all_row">すべてロック解除</string>
 	<string name="cmd_vertex_group_invert_locks">頂点グループのロックを反転</string>
 	<string name="cmd_vertex_group_invert_locks_row">ロックを反転</string>
+	<string name="cmd_weights_normalize_vertex">頂点のウェイトを正規化</string>
+	<string name="cmd_weights_normalize_vertex_row">正規化</string>
+	<string name="cmd_weights_copy_vertex">頂点のウェイトを選択した頂点にコピー</string>
+	<string name="cmd_weights_copy_vertex_row">コピー</string>
 	<string name="cmd_mesh_merge_at_center">中心にマージ</string>
 	<string name="cmd_mesh_merge_at_first">最初の頂点にマージ</string>
 	<string name="cmd_mesh_merge_at_last">最後の頂点にマージ</string>
@@ -995,6 +1001,7 @@
 	<string name="sidebar_tab_tool">ツール</string>
 	<string name="sidebar_tab_view">ビュー</string>
 	<string name="sidebar_panel_active_tool">アクティブツール</string>
+	<string name="sidebar_panel_vertex_weights">頂点ウェイト</string>
 	<string name="sidebar_tool_settings_hint">ツールの設定はここに表示されます。</string>
 	<string name="sidebar_item_nothing_selected">何も選択されていません。</string>
 	<string name="sidebar_cursor_x_description">2Dカーソルの水平方向の位置（ワールド軸からの距離）。</string>
@@ -1004,6 +1011,9 @@
 	<string name="sidebar_median_x_description">選択した頂点の水平方向の位置（複数のときはその中点、ワールド軸からの距離）。</string>
 	<string name="sidebar_median_z_description">選択した頂点の垂直方向の位置（複数のときはその中点、ワールド軸から上が正）。</string>
 	<string name="sidebar_median_depth_description">選択した格子の点の奥行き（複数のときはその平均、アートの面からのピクセル数）。</string>
+	<string name="sidebar_vertex_weight_copy">ウェイトを選択した頂点にコピー</string>
+	<string name="sidebar_vertex_weight_remove">頂点をグループから削除</string>
+	<string name="sidebar_vertex_weight_locked">頂点グループはロックされています</string>
 	<string name="sidebar_uv_cursor_x_description">表示中のページまたはアートワーク上のUVカーソルの水平方向の位置（左端からのピクセル数）。</string>
 	<string name="sidebar_uv_cursor_y_description">表示中のページまたはアートワーク上のUVカーソルの垂直方向の位置（上端から下へのピクセル数）。</string>
 	<string name="sidebar_uv_median_x_description">選択したテクスチャ座標の水平方向の位置（複数のときはその中点、表示中のページまたはアートワークの左端からのピクセル数）。</string>

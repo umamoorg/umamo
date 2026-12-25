@@ -625,6 +625,8 @@
 	<string name="history_weight_remove_from_group">Remove from Vertex Group</string>
 	<string name="history_weight_remove_from_all_groups">Remove from All Vertex Groups</string>
 	<string name="history_weight_normalize_all">Normalize All Weights</string>
+	<string name="history_weight_normalize_vertex">Normalize Vertex Weights</string>
+	<string name="history_weight_copy_from_vertex">Copy Vertex Weights</string>
 	<string name="history_weight_limit_total">Limit Total Weights</string>
 	<string name="history_lattice_subdivide">Subdivide Lattice</string>
 	<string name="history_deformer_add_warp">Add Warp Deformer</string>
@@ -897,6 +899,10 @@
 	<string name="cmd_vertex_group_unlock_all_row">Unlock All</string>
 	<string name="cmd_vertex_group_invert_locks">Invert Vertex Group Locks</string>
 	<string name="cmd_vertex_group_invert_locks_row">Invert Locks</string>
+	<string name="cmd_weights_normalize_vertex">Normalize Vertex Weights</string>
+	<string name="cmd_weights_normalize_vertex_row">Normalize</string>
+	<string name="cmd_weights_copy_vertex">Copy Vertex Weights to Selected</string>
+	<string name="cmd_weights_copy_vertex_row">Copy</string>
 	<string name="cmd_mesh_merge_at_center">Merge at Center</string>
 	<string name="cmd_mesh_merge_at_first">Merge at First</string>
 	<string name="cmd_mesh_merge_at_last">Merge at Last</string>
@@ -1142,6 +1148,7 @@
 	<string name="sidebar_tab_tool">Tool</string>
 	<string name="sidebar_tab_view">View</string>
 	<string name="sidebar_panel_active_tool">Active Tool</string>
+	<string name="sidebar_panel_vertex_weights">Vertex Weights</string>
 	<string name="sidebar_tool_settings_hint">Tool settings will appear here.</string>
 	<string name="sidebar_item_nothing_selected">Nothing selected.</string>
 	<string name="sidebar_cursor_x_description">The 2D cursor's horizontal position, measured from the world axes.</string>
@@ -1151,6 +1158,9 @@
 	<string name="sidebar_median_x_description">The horizontal position of the selected vertices(their median if several), measured from the world axes.</string>
 	<string name="sidebar_median_z_description">The vertical position of the selected vertices(their median if several), measured up from the world axes.</string>
 	<string name="sidebar_median_depth_description">The depth of the selected lattice points(their mean if several), in pixels from the art plane.</string>
+	<string name="sidebar_vertex_weight_copy">Copy Weight to Selected</string>
+	<string name="sidebar_vertex_weight_remove">Remove Vertex from Group</string>
+	<string name="sidebar_vertex_weight_locked">Vertex Group Is Locked</string>
 	<string name="sidebar_uv_cursor_x_description">The UV cursor's horizontal position on the shown page or artwork, in pixels from its left edge.</string>
 	<string name="sidebar_uv_cursor_y_description">The UV cursor's vertical position on the shown page or artwork, in pixels down from its top edge.</string>
 	<string name="sidebar_uv_median_x_description">The horizontal position of the selected texture coordinates(their median if several), in pixels from the left edge of the shown page or artwork.</string>

@@ -568,8 +568,6 @@ internal class Cmo3StructureLowering(
 						// the editor writes (docs/format/CMO3.md, Created-Entity Conventions); no runtime consumes it.
 						useBoneUi_testImpl = true
 						keyforms = CArrayList<Any?>()
-						// CMO3: CRotationDeformerSource field handleLengthOnCanvas - the bone's length.
-						handleLengthOnCanvas = editedDeformer.length
 						// CMO3: CRotationDeformerSource field circleRadiusOnCanvas - the size the editor draws
 						// the pivot's ring at, which the model does not hold: cloned from a sibling when one
 						// exists, else a nominal default (no runtime consumes it).

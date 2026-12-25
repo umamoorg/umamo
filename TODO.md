@@ -14,18 +14,21 @@
 ## 0.7.0 Goals - January
 1.) Rotation Deformer Gizmos and Editing
 2.) Proper Bone and Skeleton System
-3.) Glue Gizmos and Editing (If needed at all.  Bone weighting may not require this.)
-4.) Modifiers - Generate -> Mirror - This will also seed being able to mirror things along with other potential modifiers.
-5.) Copy Paste System
 
-### 0.8.0 Goals - February
-1.) (Tentative) Brush/Tool Backend Machinery.  See: https://github.com/umamoorg/umamo/pull/376
-2.) Physics
+### 0.7.1 Goals - February
+1.) Modifiers - Generate -> Mirror - This will also seed being able to mirror things along with other potential modifiers.
+2.) Copy Paste System
+3.) Brush/Tool Backend Machinery.  See: https://github.com/umamoorg/umamo/pull/376
+
+### 0.8.0 Goals - March
+1.) Glue Editing - Anything that is not bones, leftover from 0.7.0 work.
+2.) 3D Bones, Bones Part 2 (skeleton-system-2.md)
 3.) Automatic File Backup
-4.) Pen Input Work
 
-### 0.9.0 Goals - March
+### 0.9.0 Goals - April
 1.) Android Tablet Work - I expect that this will take up a good portion of time since it needs the build system, render layer, UI adjustments, and pen input work.
+2.) Pen Input Work
+3.) Physics
 
 ### 1.0.0 Goals - June/July
 1.) Polish UMA.md format document and publish it.

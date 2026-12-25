@@ -4,6 +4,7 @@ import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshElement
 import org.umamo.edit.MeshSelection
+import org.umamo.edit.MeshSelectionOps
 import org.umamo.edit.PieMenuKind
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
@@ -40,6 +41,7 @@ class VertexGroupCommandsTest {
 	private val groupCommands = listOf("vertexGroup.pie", "vertexGroup.assign", "vertexGroup.removeFrom", "vertexGroup.select", "vertexGroup.deselect")
 	private val weightTools = listOf("vertexGroup.removeFromAll", "weights.normalizeAll", "weights.limitTotal")
 	private val lockCommands = listOf("vertexGroup.lockAll", "vertexGroup.unlockAll", "vertexGroup.invertLocks")
+	private val vertexCommands = setOf("weights.normalizeVertex", "weights.copyVertex")
 
 	/**
 	 * A session on the rig with the strip selected.
@@ -245,6 +247,53 @@ class VertexGroupCommandsTest {
 
 		assertEquals(viewportArea, shown.areaId)
 		assertEquals("change.weight.limitTotal", shown.change.labelKey)
+	}
+
+	/** The commands over the active vertex need one: an active vertex, and to copy, another selected beside it and none of its groups locked. */
+	@Test
+	fun theActiveVertexsCommandsFollowTheActiveVertexAndItsLocks() {
+		val session = editing(1)
+		val table = commands(session)
+
+		assertEquals(emptySet(), table.available().intersect(vertexCommands), "vertices are selected and none is active")
+
+		session.setMeshSelection(MeshSelectionOps.replace(session.meshSelection.value, strip, MeshElement.Vertex(1)))
+
+		assertEquals(setOf("weights.normalizeVertex"), table.available().intersect(vertexCommands), "one vertex has no other to copy to")
+
+		session.setMeshSelection(MeshSelectionOps.add(session.meshSelection.value, strip, MeshElement.Vertex(0)))
+
+		assertEquals(vertexCommands, table.available().intersect(vertexCommands), "the first vertex is active beside the second")
+
+		session.setLockedVertexGroups(strip, setOf(lower))
+
+		assertEquals(vertexCommands, table.available().intersect(vertexCommands), "it is not in the locked group")
+
+		session.setLockedVertexGroups(strip, setOf(upper))
+
+		assertEquals(setOf("weights.normalizeVertex"), table.available().intersect(vertexCommands), "and now it is, so the copies could not match it")
+	}
+
+	@Test
+	fun normalizeAndCopyActOnTheActiveVertex() {
+		val session = editing()
+		session.setMeshSelection(MeshSelectionOps.replace(session.meshSelection.value, strip, MeshElement.Vertex(3)))
+		session.setMeshSelection(MeshSelectionOps.add(session.meshSelection.value, strip, MeshElement.Vertex(1)))
+		val table = commands(session)
+
+		table.run("weights.normalizeVertex")
+
+		assertEquals(mapOf(upper to 0.5f / 0.75f, lower to 1f - 0.5f / 0.75f), weights(session, 1), "each bone keeps its share of the three quarters they had")
+		assertEquals(mapOf(lower to 1f), weights(session, 3))
+		assertEquals("change.weight.normalizeVertex", session.historyView.value.steps.last().labelKey)
+		assertNull(session.adjustableOperation.value, "the weights are on the panel to set again, so no strip")
+
+		table.run("weights.copyVertex")
+
+		assertEquals(weights(session, 1), weights(session, 3), "the vertex joined the upper bone's group")
+		assertEquals(mapOf(upper to 0.25f, lower to 0.5f), weights(session, 2), "a vertex that was not selected keeps its weights")
+		assertEquals("change.weight.copyFromVertex", session.historyView.value.steps.last().labelKey)
+		assertEquals(emptyList(), session.model.value.drawables.single { drawable -> drawable.id == strip }.skinProblems())
 	}
 
 	/** In Object mode the tools take every vertex of the selected drawable. */

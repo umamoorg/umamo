@@ -1,6 +1,7 @@
 package org.umamo.ui.viewport.viewport2d
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -19,7 +20,10 @@ import org.umamo.edit.VertexGroupRef
 import org.umamo.edit.change.MeshChange
 import org.umamo.edit.mesh.MeshRestPositions
 import org.umamo.edit.mesh.commitMeshPositions
+import org.umamo.edit.weight.WeightVertex
 import org.umamo.edit.weight.assignVertexWeights
+import org.umamo.edit.weight.previewVertexWeight
+import org.umamo.edit.weight.setVertexWeight
 import org.umamo.render.puppet.MeshOverlay
 import org.umamo.render.puppet.MeshOverlayKind
 import org.umamo.render.puppet.MeshOverlaySizes
@@ -28,6 +32,7 @@ import org.umamo.render.puppet.OVERLAY_WEIGHT_UNHELD
 import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.Part
 import org.umamo.runtime.model.PartId
+import org.umamo.runtime.model.PuppetModel
 import org.umamo.ui.viewport.StubPuppetViewportService
 import org.umamo.ui.viewport.drawableOwnerId
 import kotlin.test.Test
@@ -131,7 +136,7 @@ class MeshOverlayPublishTest {
 			val session = gizmoEditSession(elements = listOf(MeshElement.Vertex(0)))
 			val sizeFlow = MutableStateFlow(sizes)
 			val service = StubPuppetViewportService()
-			backgroundScope.launch { publishMeshOverlay(service, session, sizeFlow, MutableStateFlow(false), MutableStateFlow(false), StandardTestDispatcher(testScheduler)) }
+			backgroundScope.launch { publishMeshOverlay(service, session, sizeFlow, MutableStateFlow(false), MutableStateFlow(false), deriveDispatcher = StandardTestDispatcher(testScheduler)) }
 			runCurrent()
 			val before = assertNotNull(service.pushedOverlays.last())
 
@@ -277,6 +282,51 @@ class MeshOverlayPublishTest {
 			assertEquals(listOf(1f, 0.8f, 0f, OVERLAY_WEIGHT_UNHELD), shownWeights(service))
 		}
 
+	/** While an edit is previewed its weights show in place of the committed ones, and go when the preview does. */
+	@Test
+	fun thePreviewedWeightsShowBeforeTheyLand() =
+		runTest {
+			val session = gizmoEditSession(elements = listOf(MeshElement.Vertex(1)), model = skinnedGizmoRigModel())
+			val previewed = MutableStateFlow<PuppetModel?>(null)
+			val service = publishing(session, weightsWanted = MutableStateFlow(true), previewed = previewed)
+			val vertex = WeightVertex(RIG_QUAD, 1)
+			val committed = session.model.value
+
+			previewed.value = assertNotNull(session.previewVertexWeight(vertex, RIG_UPPER_BONE, 0.75f))
+			runCurrent()
+			assertEquals(listOf(1f, 0.75f, 0f, OVERLAY_WEIGHT_UNHELD), shownWeights(service))
+			assertSame(committed, session.model.value, "nothing is committed yet")
+
+			previewed.value = null
+			runCurrent()
+			assertEquals(listOf(1f, 0.5f, 0f, OVERLAY_WEIGHT_UNHELD), shownWeights(service), "a dropped preview puts the committed weights back")
+
+			// A scrub's release commits the frame it last previewed, then drops the preview.
+			previewed.value = session.previewVertexWeight(vertex, RIG_UPPER_BONE, 0.75f)
+			runCurrent()
+			val published = service.pushedOverlays.size
+			session.setVertexWeight(vertex, RIG_UPPER_BONE, 0.75f)
+			previewed.value = null
+			runCurrent()
+			assertEquals(listOf(1f, 0.75f, 0f, OVERLAY_WEIGHT_UNHELD), shownWeights(service))
+			assertEquals(published, service.pushedOverlays.size, "so the weights it lands on are already on screen")
+		}
+
+	/** While no area shows the weights, a preview reaches the overlay not at all. */
+	@Test
+	fun aPreviewPublishesNothingWhileNoAreaShowsTheWeights() =
+		runTest {
+			val session = gizmoEditSession(elements = listOf(MeshElement.Vertex(1)), model = skinnedGizmoRigModel())
+			val previewed = MutableStateFlow<PuppetModel?>(null)
+			val service = publishing(session, previewed = previewed)
+			val published = service.pushedOverlays.size
+
+			previewed.value = assertNotNull(session.previewVertexWeight(WeightVertex(RIG_QUAD, 1), RIG_UPPER_BONE, 0.75f))
+			runCurrent()
+
+			assertEquals(published, service.pushedOverlays.size)
+		}
+
 	/** A move of a skinned mesh commits a new skin with the weights it had, so the shown weights publish nothing. */
 	@Test
 	fun aGrabConfirmPublishesNothingWithTheWeightsShown() =
@@ -310,15 +360,17 @@ class MeshOverlayPublishTest {
 	 * @param EditorSession             session       The session.
 	 * @param MutableStateFlow<Boolean> wanted        Whether any area shows the wireframe; none by default.
 	 * @param MutableStateFlow<Boolean> weightsWanted Whether any area shows the weights; none by default.
+	 * @param Flow<PuppetModel?>        previewed     The model an edit in flight is previewing; none by default.
 	 * @return StubPuppetViewportService The stub recording the publishes.
 	 */
 	private fun TestScope.publishing(
 		session: EditorSession,
 		wanted: MutableStateFlow<Boolean> = MutableStateFlow(false),
 		weightsWanted: MutableStateFlow<Boolean> = MutableStateFlow(false),
+		previewed: Flow<PuppetModel?> = flowOf(null),
 	): StubPuppetViewportService {
 		val service = StubPuppetViewportService()
-		backgroundScope.launch { publishMeshOverlay(service, session, flowOf(sizes), wanted, weightsWanted, StandardTestDispatcher(testScheduler)) }
+		backgroundScope.launch { publishMeshOverlay(service, session, flowOf(sizes), wanted, weightsWanted, previewed, StandardTestDispatcher(testScheduler)) }
 		runCurrent()
 
 		return service

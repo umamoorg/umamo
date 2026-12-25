@@ -280,6 +280,8 @@ class CommandTableOrderTest {
 				"vertexGroup.lockAll",
 				"vertexGroup.unlockAll",
 				"vertexGroup.invertLocks",
+				"weights.normalizeVertex",
+				"weights.copyVertex",
 				"mesh.proportional.toggle",
 				"mesh.proportional.connectedToggle",
 				"mesh.proportional.falloff.smooth",

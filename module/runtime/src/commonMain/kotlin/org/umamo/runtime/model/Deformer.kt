@@ -144,7 +144,7 @@ sealed interface Deformer {
 		 * The bone's length in its own space, the space its children are placed in: the tail sits this far from the
 		 * pivot along the bone's axis (see boneTailLocal), so it turns, scales, and moves with the bone at every pose.
 		 * Zero is a bone with no body, shown as its head alone.  Editing data only: no deformation reads it.
-		 * (CMO3 CRotationDeformerSource.handleLengthOnCanvas; MOC3 holds none.)
+		 * (CMO3 holds how long the canvas shows it at rest, CRotationDeformerSource.handleLengthOnCanvas; MOC3 holds none.)
 		 */
 		val length: Float = 0f,
 	) : Deformer

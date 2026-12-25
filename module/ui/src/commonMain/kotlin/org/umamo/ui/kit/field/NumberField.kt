@@ -104,7 +104,7 @@ private val NUMBER_FIELD_HEIGHT = FIELD_CONTROL_HEIGHT
  * @param Boolean                  showFill       Whether to draw the magnitude fill when the range is bounded (off for wide sanity clamps).
  * @param Boolean                  plain          When true, renders a bare type-in box only (no scrub, chevrons, or fill) - the simple field.
  * @param Boolean                  enabled        When false the value still shows but dimmed, and every edit path is inert.
- * @param StackPosition            stackPosition  This field's position in a vertical stack (corner rounding + seam).
+ * @param StackPosition            stackPosition  This field's position in a stack along [stackAxis] (corner rounding + seam).
  * @param KeyedFieldState          keyState       The keyform state to tint the field's background fill with.
  * @param Function?                onPreview      Called with each in-flight value while the field is being drag-scrubbed.
  * @param Function?                onScrubCancel  Called when a drag-scrub is cancelled (Escape, or the gesture dropped), so
@@ -113,6 +113,8 @@ private val NUMBER_FIELD_HEIGHT = FIELD_CONTROL_HEIGHT
  *   to clamp it to the nearer end.  A value whose ends meet wraps instead.
  * @param Dp?                      scrubTravel    The drag that scrubs the field from one end of [range] to the other, or null to scrub one
  *   [step] per notch.  A range that is not a finite span scrubs by the notch either way.
+ * @param StackAxis                stackAxis      The axis the stack [stackPosition] is read along: a column of fields, or a row the field
+ *   shares with its buttons.
  */
 @Composable
 fun NumberField(
@@ -132,6 +134,7 @@ fun NumberField(
 	onScrubCancel: (() -> Unit)? = null,
 	bringIntoRange: ((Float) -> Float)? = null,
 	scrubTravel: Dp? = null,
+	stackAxis: StackAxis = StackAxis.Vertical,
 ) {
 	val bounded = showFill && range.start.isFinite() && range.endInclusive.isFinite() && range.endInclusive > range.start
 	NumberFieldCore(
@@ -155,6 +158,7 @@ fun NumberField(
 		plain = plain,
 		enabled = enabled,
 		stackPosition = stackPosition,
+		stackAxis = stackAxis,
 	)
 }
 
@@ -238,7 +242,8 @@ fun NumberField(
  * @param String?                  unitSuffix     The idle trailing unit, or null.
  * @param Boolean                  plain          Whether to render the bare type-in box only.
  * @param Boolean                  enabled        Whether the field accepts edits at all.
- * @param StackPosition            stackPosition  The field's position in a vertical stack.
+ * @param StackPosition            stackPosition  The field's position in a stack along [stackAxis].
+ * @param StackAxis                stackAxis      The axis that stack runs along.
  * @param KeyedFieldState          keyState       The keyform state to tint the field's background fill with.
  * @param Function?                onPreview      Called with each in-flight value while the field is being drag-scrubbed.
  * @param Function?                onScrubCancel  Called once when an in-flight scrub is cancelled, after the field dropped its draft.
@@ -259,12 +264,13 @@ private fun NumberFieldCore(
 	plain: Boolean,
 	enabled: Boolean,
 	stackPosition: StackPosition,
+	stackAxis: StackAxis = StackAxis.Vertical,
 	keyState: KeyedFieldState = KeyedFieldState.None,
 	onPreview: ((Float) -> Unit)? = null,
 	onScrubCancel: (() -> Unit)? = null,
 ) {
 	val shapes = LocalUmamoShapes.current
-	val shape = stackedShape(shapes.small, stackPosition, StackAxis.Vertical)
+	val shape = stackedShape(shapes.small, stackPosition, stackAxis)
 	val density = LocalDensity.current
 	// Parses typed text, brings it into the range, and commits; an unparseable entry does nothing.
 	val commitTyped: (String) -> Unit = { typed ->
@@ -343,7 +349,7 @@ private fun NumberFieldCore(
 		dragValue = null
 	}
 
-	if (editing && enabled) {
+	if (editing) {
 		NumberEntryField(
 			display = format(value),
 			shape = shape,
@@ -714,20 +720,24 @@ private fun NumberEntryField(
 						}
 						.onKeyEvent { event ->
 							// Hardware Enter confirms by clearing focus, so the commit runs once on the focus-loss path.
-							if (event.type == KeyEventType.KeyDown && (event.key == Key.Enter || event.key == Key.NumPadEnter)) {
-								focusManager.clearFocus()
-								true
-							} else if (event.type == KeyEventType.KeyDown && event.key == Key.Escape) {
-								// In the main window the shell's key ladder previews Escape and routes it to the cancel
-								// hook parked above, so this never runs there.  A field inside a popup is on the popup's
-								// own key path, where nothing previews it: without this the popup's dismiss would take
-								// the key, and the focus loss of the closing popup would COMMIT the typed text.  Discard
-								// here and consume, so the popup stays open; a second Escape closes it.
-								discarding = true
-								focusManager.clearFocus()
-								true
-							} else {
-								false
+							when {
+								event.type == KeyEventType.KeyDown && (event.key == Key.Enter || event.key == Key.NumPadEnter) -> {
+									focusManager.clearFocus()
+									true
+								}
+								event.type == KeyEventType.KeyDown && event.key == Key.Escape -> {
+									// In the main window the shell's key ladder previews Escape and routes it to the cancel
+									// hook parked above, so this never runs there.  A field inside a popup is on the popup's
+									// own key path, where nothing previews it: without this the popup's dismiss would take
+									// the key, and the focus loss of the closing popup would COMMIT the typed text.  Discard
+									// here and consume, so the popup stays open; a second Escape closes it.
+									discarding = true
+									focusManager.clearFocus()
+									true
+								}
+								else -> {
+									false
+								}
 							}
 						},
 			)
