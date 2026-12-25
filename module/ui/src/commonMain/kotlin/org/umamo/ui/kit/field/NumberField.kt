@@ -47,7 +47,6 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextRange
@@ -89,9 +88,6 @@ internal val NUMBER_FIELD_SCRUB_NOTCH: Dp = 6.dp
  * glyph.
  */
 private val NUMBER_FIELD_HEIGHT = FIELD_CONTROL_HEIGHT
-
-/** The width of the step chevron at each end of a hovered field. */
-private val STEP_CHEVRON_WIDTH = 16.dp
 
 /**
  * A compact numeric field for a scalar [value], clamped to [range], in Blender's style: click to type, drag
@@ -353,7 +349,7 @@ private fun NumberFieldCore(
 		dragValue = null
 	}
 
-	if (editing && enabled) {
+	if (editing) {
 		NumberEntryField(
 			display = format(value),
 			shape = shape,
@@ -431,20 +427,8 @@ private class ScrubGesture {
 }
 
 /**
- * The widths an idle field was last laid out at, in pixels.  Not snapshot state: they are read once as a
- * hover begins, so a number that changes length under a scrub never makes the chevrons come and go.
- *
- * @property Int fieldWidth   The field's whole width.
- * @property Int contentWidth The width of the number and its unit.
- */
-private class IdleFieldWidths {
-	var fieldWidth = 0
-	var contentWidth = 0
-}
-
-/**
  * The idle display face of a [NumberField]: [text] over a left-to-right accent magnitude fill, with step
- * chevrons that appear on hover where the field is wide enough to show them beside the number.  Callbacks are read through [rememberUpdatedState] so a reused row slot
+ * chevrons that appear on hover.  Callbacks are read through [rememberUpdatedState] so a reused row slot
  * always drives the current field.
  *
  * @param String          text          The formatted value to show.
@@ -489,15 +473,10 @@ private fun NumberFieldDisplay(
 	val currentScrubEnd by rememberUpdatedState(onScrubEnd)
 	val currentScrubCancel by rememberUpdatedState(onScrubCancel)
 	val fillColor = colors.accent.copy(alpha = NUMBER_FIELD_FILL_ALPHA)
-	val widths = remember { IdleFieldWidths() }
-	val chevronWidth = with(LocalDensity.current) { STEP_CHEVRON_WIDTH.roundToPx() }
-	// A chevron paints over whatever it lands on, and a scrub is when the number most needs reading.
-	val showChevrons = remember(hovered, enabled) { hovered && enabled && widths.contentWidth <= widths.fieldWidth - chevronWidth * 2 }
 	Box(
 		modifier =
 			modifier
 				.height(NUMBER_FIELD_HEIGHT)
-				.onSizeChanged { size -> widths.fieldWidth = size.width }
 				.clip(shape)
 				.background(if (hovered && enabled) colors.controlBackgroundHover else colors.controlBackground)
 				// The keyed tint layers OVER the fill rather than replacing it, which is what keeps hover
@@ -554,7 +533,7 @@ private fun NumberFieldDisplay(
 		Row(
 			// No vertical padding: the fixed-height box centers the single text line, so it is never clipped
 			// by an inner content height that would exceed the box (the cause of a padded row overflowing).
-			modifier = Modifier.padding(horizontal = 4.dp).onSizeChanged { size -> widths.contentWidth = size.width },
+			modifier = Modifier.padding(horizontal = 4.dp),
 			verticalAlignment = Alignment.CenterVertically,
 		) {
 			val textColor = if (enabled) colors.text else colors.textDisabled
@@ -566,7 +545,7 @@ private fun NumberFieldDisplay(
 			}
 		}
 
-		if (showChevrons) {
+		if (hovered && enabled) {
 			StepChevron(
 				icon = LocalUmamoIcons.chevronLeft,
 				onClick = { onStep(-1) },
@@ -603,7 +582,7 @@ private fun StepChevron(icon: UmamoIcon, onClick: () -> Unit, modifier: Modifier
 		modifier =
 			modifier
 				.fillMaxHeight()
-				.width(STEP_CHEVRON_WIDTH)
+				.width(16.dp)
 				// Takes back the resting pointer from the field's scrub cursor: this edge is a click target,
 				// not a drag zone, and the innermost hover icon wins.
 				.pointerHoverIcon(LocalRestingPointerIcon.current)
@@ -741,20 +720,24 @@ private fun NumberEntryField(
 						}
 						.onKeyEvent { event ->
 							// Hardware Enter confirms by clearing focus, so the commit runs once on the focus-loss path.
-							if (event.type == KeyEventType.KeyDown && (event.key == Key.Enter || event.key == Key.NumPadEnter)) {
-								focusManager.clearFocus()
-								true
-							} else if (event.type == KeyEventType.KeyDown && event.key == Key.Escape) {
-								// In the main window the shell's key ladder previews Escape and routes it to the cancel
-								// hook parked above, so this never runs there.  A field inside a popup is on the popup's
-								// own key path, where nothing previews it: without this the popup's dismiss would take
-								// the key, and the focus loss of the closing popup would COMMIT the typed text.  Discard
-								// here and consume, so the popup stays open; a second Escape closes it.
-								discarding = true
-								focusManager.clearFocus()
-								true
-							} else {
-								false
+							when {
+								event.type == KeyEventType.KeyDown && (event.key == Key.Enter || event.key == Key.NumPadEnter) -> {
+									focusManager.clearFocus()
+									true
+								}
+								event.type == KeyEventType.KeyDown && event.key == Key.Escape -> {
+									// In the main window the shell's key ladder previews Escape and routes it to the cancel
+									// hook parked above, so this never runs there.  A field inside a popup is on the popup's
+									// own key path, where nothing previews it: without this the popup's dismiss would take
+									// the key, and the focus loss of the closing popup would COMMIT the typed text.  Discard
+									// here and consume, so the popup stays open; a second Escape closes it.
+									discarding = true
+									focusManager.clearFocus()
+									true
+								}
+								else -> {
+									false
+								}
 							}
 						},
 			)

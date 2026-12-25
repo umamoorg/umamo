@@ -36,6 +36,7 @@ import org.umamo.interop.moc3.Moc3Sidecars
 import org.umamo.interop.moc3.export.Moc3Export
 import org.umamo.interop.moc3.import.Moc3Import
 import org.umamo.render.restMeshesToCanvasSpace
+import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.testkit.skipTest
 import java.io.File
@@ -52,7 +53,8 @@ import kotlin.test.assertTrue
  * display names, parameter groups, and linked pairs included, with only the documented residues -
  * WORLD_ORIGIN (the moc stores a real origin; CMO3 import derives the canvas center) and
  * bounded-ULP drift on keyform deltas (fresh absolutes are base + delta and the re-import
- * subtracts, which is not an IEEE identity).  The canvas editable mesh is written to
+ * subtracts, which is not an IEEE identity) and on a scaled bone's length (its handle is the length times the scale it
+ * rests at, and the re-import divides).  The canvas editable mesh is written to
  * CArtMeshSource.positions and read back from it as it is, so a MESH_POSITIONS residue fails.
  *
  * The re-import then makes the trip back to MOC3, and the file it writes is compared with the source
@@ -238,7 +240,7 @@ class Cmo3ConversionRoundTripTest {
 			return
 		}
 
-		// Allowed residues: WORLD_ORIGIN plus bounded-ULP GEOMETRY/BLEND_SHAPES drift.
+		// Allowed residues: WORLD_ORIGIN plus bounded-ULP GEOMETRY/BLEND_SHAPES/LENGTH drift.
 		(residual.document - setOf(DocumentField.WORLD_ORIGIN)).forEach { field ->
 			failures.add("$label: unexpected document residue $field")
 		}
@@ -256,8 +258,18 @@ class Cmo3ConversionRoundTripTest {
 		residual.glues.forEach { failures.add("$label: glue residue $it") }
 
 		for (entityDiff in residual.deformers) {
-			if (entityDiff !is EntityDiff.Changed || entityDiff.fields.any { field -> field.name !in setOf("GEOMETRY", "BLEND_SHAPES") }) {
+			if (entityDiff !is EntityDiff.Changed || entityDiff.fields.any { field -> field.name !in setOf("GEOMETRY", "BLEND_SHAPES", "LENGTH") }) {
 				failures.add("$label: deformer residue $entityDiff")
+
+				continue
+			}
+
+			val encodedLength = (encoded.deformerById[entityDiff.id] as? Deformer.Rotation)?.length ?: 0f
+			val reimportedLength = (reimported.deformerById[entityDiff.id] as? Deformer.Rotation)?.length ?: 0f
+
+			// Both are positive, so their raw bits count the floats between them.
+			if (abs(encodedLength.toRawBits() - reimportedLength.toRawBits()) > 1) {
+				failures.add("$label: deformer ${entityDiff.id.raw} length came back as $reimportedLength, not $encodedLength")
 			}
 		}
 
