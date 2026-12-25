@@ -34,10 +34,10 @@ import org.umamo.runtime.model.drawableId
  * overlays take this record, so a new editor space reuses them by constructing one - never by
  * re-implementing the hit / box / circle rules.
  *
- * @property ElementOwner owner What the elements belong to (the selection key): a drawable's mesh, or a warp's
+ * @property ElementOwner        owner      What the elements belong to (the selection key): a drawable's mesh, or a warp's
  *   lattice.
- * @property ElementTopology topology The vertices, edges, and faces.
- * @property FloatArray positions The interleaved (x, y) vertex positions in the hosting space's
+ * @property ElementTopology     topology   The vertices, edges, and faces.
+ * @property FloatArray          positions  The interleaved (x, y) vertex positions in the hosting space's
  *   world units (what the area camera projects).
  * @property BackFacingElements? backFacing The elements that face away from the viewer, which a click passes over
  *   for any other within reach (and a hidden back for good), or null when none do or the surface does not prefer the
@@ -60,9 +60,9 @@ internal class GizmoMeshGeometry(
  * The elements of a mesh that face away from the viewer, each indexed as its [GizmoMeshGeometry.topology] orders them.
  *
  * @property BooleanArray vertices One per vertex.
- * @property BooleanArray edges One per edge, in the topology's edge order.
- * @property BooleanArray faces One per face.
- * @property Boolean hidden Whether the area draws them at no opacity: then nothing picks them, even with no other
+ * @property BooleanArray edges    One per edge, in the topology's edge order.
+ * @property BooleanArray faces    One per face.
+ * @property Boolean      hidden   Whether the area draws them at no opacity: then nothing picks them, even with no other
  *   element within reach, and a box or a brush leaves them out, since what does not show cannot be aimed at.
  */
 internal class BackFacingElements(
@@ -98,7 +98,7 @@ private fun GizmoMeshGeometry.hiddenIn(selectMode: MeshSelectMode): BooleanArray
  * The active element's own covered median: the median of the vertices the active element covers, in the
  * geometry's space - what the Active Element pivot anchors on and the "to Active" snaps aim at.
  *
- * @param MeshSelection selection The mesh selection.
+ * @param MeshSelection           selection  The mesh selection.
  * @param List<GizmoMeshGeometry> geometries The shown meshes' gizmo geometry.
  * @return Pair<Float, Float>? The median, or null when nothing is active, the active mesh is not shown,
  *   or its element covers no vertex.
@@ -122,11 +122,11 @@ internal fun activeElementMedian(selection: MeshSelection, geometries: List<Gizm
  * does not, in its own mesh and across meshes, so a click over a folded lattice takes its front; one the area hides
  * is never hit.
  *
- * @param MeshSelectMode selectMode The element domain to pick in.
+ * @param MeshSelectMode          selectMode The element domain to pick in.
  * @param List<GizmoMeshGeometry> geometries The meshes' gizmo geometry.
- * @param Offset pointer The cursor in screen pixels.
- * @param ViewportCamera camera The area camera.
- * @param IntSize size The area size in pixels.
+ * @param Offset                  pointer    The cursor in screen pixels.
+ * @param ViewportCamera          camera     The area camera.
+ * @param IntSize                 size       The area size in pixels.
  * @return ActiveMeshElement? The hit element with its mesh, or null.
  */
 internal fun hitTestMeshes(
@@ -164,21 +164,21 @@ internal fun hitTestMeshes(
  * One mesh's nearest element under the pointer, its domain's screen-space metric, and whether it faces away.
  *
  * @property MeshElement element The element.
- * @property Float metric Its distance from the pointer by its domain's metric, in screen pixels.
- * @property Boolean back Whether it faces away.
+ * @property Float       metric  Its distance from the pointer by its domain's metric, in screen pixels.
+ * @property Boolean     back    Whether it faces away.
  */
 private class ElementHit(val element: MeshElement, val metric: Float, val back: Boolean)
 
 /**
  * The nearest element of [selectMode]'s domain in one mesh under the pointer, leaving out [excluded].
  *
- * @param MeshSelectMode selectMode The element domain to pick in.
- * @param GizmoMeshGeometry geometry The mesh.
- * @param Offset pointer The cursor in screen pixels.
- * @param ViewportCamera camera The area camera.
- * @param IntSize size The area size in pixels.
- * @param BooleanArray? excluded The domain's elements that cannot be hit, or null for none.
- * @param Boolean back Whether a hit here counts as facing away.
+ * @param MeshSelectMode    selectMode The element domain to pick in.
+ * @param GizmoMeshGeometry geometry   The mesh.
+ * @param Offset            pointer    The cursor in screen pixels.
+ * @param ViewportCamera    camera     The area camera.
+ * @param IntSize           size       The area size in pixels.
+ * @param BooleanArray?     excluded   The domain's elements that cannot be hit, or null for none.
+ * @param Boolean           back       Whether a hit here counts as facing away.
  * @return ElementHit? The hit, or null.
  */
 private fun elementHitIn(
@@ -217,10 +217,10 @@ private fun elementHitIn(
  * One face's centroid on screen: its world center ([ElementTopology.faceCenterInto]) projected - the projection is
  * affine, so this is the mean of its corners' projections.
  *
- * @param GizmoMeshGeometry geometry The mesh's gizmo geometry.
- * @param Int faceIndex The face.
- * @param ViewportCamera camera The area camera.
- * @param IntSize size The area size in pixels.
+ * @param GizmoMeshGeometry geometry  The mesh's gizmo geometry.
+ * @param Int               faceIndex The face.
+ * @param ViewportCamera    camera    The area camera.
+ * @param IntSize           size      The area size in pixels.
  * @return Offset The centroid in screen pixels.
  */
 private fun faceCentroidOnScreen(geometry: GizmoMeshGeometry, faceIndex: Int, camera: ViewportCamera, size: IntSize): Offset {
@@ -234,12 +234,12 @@ private fun faceCentroidOnScreen(geometry: GizmoMeshGeometry, faceIndex: Int, ca
  * The elements of one mesh enclosed by a rubber-band box, in the given domain (vertex inside, edge
  * both-endpoints, face centroid - the shared Blender rules), less the back-facing ones the area hides.
  *
- * @param MeshSelectMode selectMode The element domain to enclose.
- * @param GizmoMeshGeometry geometry The mesh's gizmo geometry.
- * @param Offset cornerA One box corner in screen pixels.
- * @param Offset cornerB The opposite box corner.
- * @param ViewportCamera camera The area camera.
- * @param IntSize size The area size in pixels.
+ * @param MeshSelectMode    selectMode The element domain to enclose.
+ * @param GizmoMeshGeometry geometry   The mesh's gizmo geometry.
+ * @param Offset            cornerA    One box corner in screen pixels.
+ * @param Offset            cornerB    The opposite box corner.
+ * @param ViewportCamera    camera     The area camera.
+ * @param IntSize           size       The area size in pixels.
  * @return Set<MeshElement> The enclosed elements.
  */
 internal fun elementsInBox(
@@ -271,13 +271,13 @@ internal fun elementsInBox(
  * within [radiusPx] of [center] (screen space) on EVERY mesh, less the back-facing ones the area hides, and either
  * add them (a paint stroke) or remove them (an erase stroke).
  *
- * @param MeshSelection working The stroke's accumulating selection (seeded from the committed selection).
- * @param Boolean erasing True to remove the enclosed elements, false to add them.
- * @param Offset center The brush center in screen pixels.
- * @param Float radiusPx The brush radius in screen pixels.
+ * @param MeshSelection           working    The stroke's accumulating selection (seeded from the committed selection).
+ * @param Boolean                 erasing    True to remove the enclosed elements, false to add them.
+ * @param Offset                  center     The brush center in screen pixels.
+ * @param Float                   radiusPx   The brush radius in screen pixels.
  * @param List<GizmoMeshGeometry> geometries The meshes' gizmo geometry.
- * @param ViewportCamera camera The area camera.
- * @param IntSize size The area size in pixels.
+ * @param ViewportCamera          camera     The area camera.
+ * @param IntSize                 size       The area size in pixels.
  * @return MeshSelection The updated working selection.
  */
 internal fun circleSelection(
@@ -324,12 +324,12 @@ internal fun circleSelection(
  * the others are derived with Blender's display rules (an edge from both endpoints, a face from all of
  * its own vertices or edges, a face's edges flushing down in face mode).
  *
- * @property Set<Int> selectedVertexIndices Vertices drawn selected (vertex mode only).
- * @property Set<MeshElement.Edge> selectedEdges Edges drawn selected (stored or derived).
- * @property Set<Int> selectedFaceIndices Face ordinals drawn filled (stored or derived).
- * @property Int? activeVertexIndex The active vertex (vertex mode), or null.
- * @property MeshElement.Edge? activeEdge The active edge (edge mode), or null.
- * @property Int? activeFaceIndex The active face's ordinal (face mode), or null.
+ * @property Set<Int>              selectedVertexIndices Vertices drawn selected (vertex mode only).
+ * @property Set<MeshElement.Edge> selectedEdges         Edges drawn selected (stored or derived).
+ * @property Set<Int>              selectedFaceIndices   Face ordinals drawn filled (stored or derived).
+ * @property Int?                  activeVertexIndex     The active vertex (vertex mode), or null.
+ * @property MeshElement.Edge?     activeEdge            The active edge (edge mode), or null.
+ * @property Int?                  activeFaceIndex       The active face's ordinal (face mode), or null.
  */
 internal class MeshHighlightSets(
 	val selectedVertexIndices: Set<Int>,
@@ -344,10 +344,10 @@ internal class MeshHighlightSets(
  * Projects the stored selection into per-domain highlight sets for the wireframe draw, by the display
  * rules [MeshHighlightSets] describes.
  *
- * @param Set<MeshElement> elements One mesh's stored elements (the current select mode's domain).
- * @param MeshElement? active The active element when it lives on this mesh, or null.
- * @param MeshSelectMode selectMode The current select mode.
- * @param ElementTopology topology The mesh's topology.
+ * @param Set<MeshElement> elements   One mesh's stored elements (the current select mode's domain).
+ * @param MeshElement?     active     The active element when it lives on this mesh, or null.
+ * @param MeshSelectMode   selectMode The current select mode.
+ * @param ElementTopology  topology   The mesh's topology.
  * @return MeshHighlightSets The projected highlight state for this mesh.
  */
 internal fun buildHighlightSets(

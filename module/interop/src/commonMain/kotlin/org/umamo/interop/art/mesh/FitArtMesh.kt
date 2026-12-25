@@ -25,12 +25,12 @@ public class FittedArtMesh(public val result: ArtMeshResult, public val fit: Mes
  * under a raised budget and then with holes filled, so art the settings cannot fit (lace and webs whose
  * every hole is a ring of its own, layers of many specks) is meshed however it fits rather than skipped.
  *
- * @param AlphaChannel    alpha           The art's alpha.
- * @param ArtMeshSettings settings        The settings asked for.
- * @param DoubleArray     pins            The pins.
- * @param DoubleArray     pinSurroundings The pins' old triangles.
- * @param Int             budgetCap       The highest budget to raise to.
- * @param PiecewiseLinearGuide? guide     The old mesh's guide, kept through every refit, or null.
+ * @param AlphaChannel          alpha           The art's alpha.
+ * @param ArtMeshSettings       settings        The settings asked for.
+ * @param DoubleArray           pins            The pins.
+ * @param DoubleArray           pinSurroundings The pins' old triangles.
+ * @param Int                   budgetCap       The highest budget to raise to.
+ * @param PiecewiseLinearGuide? guide           The old mesh's guide, kept through every refit, or null.
  * @return FittedArtMesh The last answer and how it was fitted.
  */
 public fun fitArtMesh(

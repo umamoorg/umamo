@@ -11,6 +11,8 @@ import org.umamo.format.art.SourceArt
 import org.umamo.format.binary.contentHashOf
 import org.umamo.format.cmo3.Cmo3Model
 import org.umamo.interop.art.SourceArtImportOptions
+import org.umamo.interop.skinning.RefusedChain
+import org.umamo.interop.skinning.StoredChains
 import org.umamo.render.PuppetTextures
 import org.umamo.render.SourceArtRasters
 import org.umamo.runtime.model.PuppetModel
@@ -18,6 +20,9 @@ import org.umamo.storage.UmamoLog
 import org.umamo.ui.progress.ProgressHandle
 import org.umamo.ui.viewport.LiveParams
 import kotlin.coroutines.cancellation.CancellationException
+
+/** What a document with no file is called wherever a plain string is needed (the log, an export's name). */
+const val UNTITLED_DOCUMENT_NAME = "Untitled"
 
 /**
  * An open editor document - a parsed source file the viewport renders.  Lives in jvmAndroidMain (not
@@ -42,9 +47,6 @@ sealed interface Document {
 	 */
 	val displayName: String get() = path?.let(::fileDisplayName) ?: UNTITLED_DOCUMENT_NAME
 }
-
-/** What a document with no file is called wherever a plain string is needed (the log, an export's name). */
-const val UNTITLED_DOCUMENT_NAME = "Untitled"
 
 /**
  * A document the editor shell runs a full puppet session over - the shared face of every format that
@@ -76,6 +78,19 @@ sealed interface PuppetDocument : Document {
 
 	/** The live parameter values driving the preview pose. */
 	val liveParams: LiveParams
+
+	/**
+	 * The skinning chains the import left as segment meshes and glue, each with its reasons - already logged,
+	 * kept so the shell can say once that some were left.  Only an import of a CMO3 or a MOC3 has any.
+	 */
+	val refusedChains: List<RefusedChain> get() = emptyList()
+
+	/**
+	 * The file the puppet's skinning chains were merged from: the puppet as that file stores it, and the record
+	 * of each merged chain.  An export writes each skin back onto it, under the file's own ids.  Held for the
+	 * document's life and never saved, and null for a document whose file held no chain or that has no such file.
+	 */
+	val storedChains: StoredChains? get() = null
 }
 
 /**
@@ -85,8 +100,8 @@ sealed interface PuppetDocument : Document {
  * A session left over from a previously opened document would export the WRONG puppet if trusted
  * blindly, so a mismatch is also logged as an error.
  *
- * @param PuppetDocument  document The document being exported.
- * @param EditorSession?  session  The shell's current session, if any.
+ * @param PuppetDocument document The document being exported.
+ * @param EditorSession? session  The shell's current session, if any.
  * @return PuppetModel The model to export.
  */
 fun exportedModelFor(document: PuppetDocument, session: EditorSession?): PuppetModel {
@@ -125,7 +140,11 @@ sealed interface DocumentLoad {
  *   packs; or null.
  * @return DocumentLoad The loaded document, or the failure reason (missing, unrecognized, or failed to parse).
  */
-suspend fun loadDocument(file: PlatformFile, importOptions: SourceArtImportOptions = artworkImportOptions(), progress: ProgressHandle? = null): DocumentLoad {
+suspend fun loadDocument(
+	file: PlatformFile,
+	importOptions: SourceArtImportOptions = artworkImportOptions(),
+	progress: ProgressHandle? = null,
+): DocumentLoad {
 	val bytes =
 		runCatching { file.readBytes() }.getOrElse { failure ->
 			// A cancelled read is the caller going away, not a file that would not read.

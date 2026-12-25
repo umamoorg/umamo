@@ -8,6 +8,7 @@ import org.umamo.runtime.eval.scalarOrNull
 import org.umamo.runtime.model.ChannelValue
 import org.umamo.runtime.model.ColorRgb
 import org.umamo.runtime.model.DEFAULT_DRAW_ORDER
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.FormChannel
@@ -18,7 +19,15 @@ import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RenderGroup
-import org.umamo.runtime.model.WarpLatticeForm
+
+/**
+ * The corner set of an entity with no keyform grid: one full-weight corner into a cell map that holds
+ * nothing, so every blend contributes zero and the entity evaluates at its rest state.
+ *
+ * Shared rather than rebuilt per drawable per frame, and deliberately NOT an empty list - an empty corner
+ * set would make the weights sum to zero, which is a different thing entirely.
+ */
+internal val REST_CORNERS: List<WeightedCell> = listOf(WeightedCell(0, 1f))
 
 /**
  * Backend-neutral per-pose deform inputs for one drawable - the cheap output of [preparePose]: which
@@ -27,6 +36,9 @@ import org.umamo.runtime.model.WarpLatticeForm
  * null means the mesh is hidden at this pose; [isParented] with a null [parentWorld] means a hidden
  * ancestor deformer (also hidden).  Nothing here is per-vertex - the CPU finishes it in [applyCpuDeform],
  * and the GPU path uploads the same corners (→ weight uniforms) + baked transform instead.
+ *
+ * A skinned drawable carries [skin] beside these: the same inputs for each of its influences.  Whether the pose
+ * hides it is then [producesGeometry]'s to say, not [corners]' alone.
  */
 internal class DrawableDeformInputs(
 	val drawableId: DrawableId,
@@ -38,16 +50,24 @@ internal class DrawableDeformInputs(
 	val multiplyColor: ColorRgb = ColorRgb.MultiplyIdentity,
 	val screenColor: ColorRgb = ColorRgb.ScreenIdentity,
 	val blend: MeshBlendState? = null,
-)
+	val skin: SkinDeformInputs? = null,
+) {
+	/**
+	 * Whether the pose gives the drawable geometry: the one rule for what a pose hides.
+	 *
+	 * The drawable's own grid and its parent's chain decide for a drawable with no skin.  Under a skin they decide
+	 * only while the parent keeps weight on some vertex, and every influence with members needs its deformer shown
+	 * and its offsets in range too: a mesh cannot hide vertex by vertex, so one hidden deformer that moves any of
+	 * it hides it whole.
+	 */
+	val producesGeometry: Boolean
+		get() {
+			val ownPartIsPosed = corners != null && !(isParented && parentWorld == null)
+			val skinInputs = skin ?: return ownPartIsPosed
 
-/**
- * The corner set of an entity with no keyform grid: one full-weight corner into a cell map that holds
- * nothing, so every blend contributes zero and the entity evaluates at its rest state.
- *
- * Shared rather than rebuilt per drawable per frame, and deliberately NOT an empty list - an empty corner
- * set would make the weights sum to zero, which is a different thing entirely.
- */
-private val REST_CORNERS: List<WeightedCell> = listOf(WeightedCell(0, 1f))
+			return (ownPartIsPosed || !skinInputs.parentKeepsWeight) && skinInputs.influencesArePosed
+		}
+}
 
 /** A glue affecter with its pose-blended weld [intensity] already resolved, so the apply pass is param-free. */
 internal class GlueInputs(
@@ -87,19 +107,19 @@ internal class PoseDeformInputs(
  * weights per mesh and each mesh's baked deformer-cascade transform - never per-vertex geometry.  Shared
  * verbatim by the CPU ([applyCpuDeform]) and the eventual GPU apply paths.
  *
- * @param PuppetModel model      The rig.
- * @param Map         parameters Parameter id → value (partial; the rest default).
- * @param Map         channelOverrides Pending unkeyed channel edits, which win over the stored value - how
+ * @param PuppetModel           model            The rig.
+ * @param Map                   parameters       Parameter id → value (partial; the rest default).
+ * @param Map                   channelOverrides Pending unkeyed channel edits, which win over the stored value - how
  *   a value the user typed but has not keyed shows in the viewport without entering the document.
- * @param Map         latticeOverrides Pending lattices by warp, each standing in for that warp's grid blend -
- *   how a lattice posed but not yet keyed shows in the viewport without entering the document.
+ * @param DeformerFormOverrides formOverrides    Pending forms by deformer, each standing in for that deformer's grid
+ *   blend - how a lattice or a bone posed but not yet keyed shows in the viewport without entering the document.
  * @return PoseDeformInputs The backend-neutral per-pose inputs.
  */
 internal fun preparePose(
 	model: PuppetModel,
 	parameters: Map<ParameterId, Float>,
 	channelOverrides: Map<KeyableTarget, ChannelValue> = emptyMap(),
-	latticeOverrides: Map<DeformerId, WarpLatticeForm> = emptyMap(),
+	formOverrides: DeformerFormOverrides = DeformerFormOverrides.Empty,
 ): PoseDeformInputs {
 	val pose = PoseParameters(model, parameters)
 	val paramValue = pose.paramValue
@@ -108,25 +128,25 @@ internal fun preparePose(
 	// constructing its KeyableTarget key - the per-frame path otherwise allocated a handful of key
 	// objects per entity purely to probe an empty map.
 	val overrides = channelOverrides.takeIf { pending -> pending.isNotEmpty() }
-	val deformerWorlds = buildDeformerWorlds(model.deformers, paramValue, defaultValue, channelOverrides, latticeOverrides)
+	val deformerWorlds = buildDeformerWorlds(model.deformers, paramValue, defaultValue, channelOverrides, formOverrides)
 	val drawables = ArrayList<DrawableDeformInputs>(model.drawables.size)
 
 	for (drawable in model.drawables) {
-		if (drawable.mesh?.localPositions == null) {
-			continue
-		}
+		val mesh = drawable.mesh ?: continue
 
 		// An UNKEYED drawable renders at its rest mesh rather than vanishing: one full-weight corner into
 		// an empty cell map contributes no deltas, and every blend site already treats a missing cell as a
-		// zero contribution.  Null corners keep meaning HIDDEN (a pose outside a keyed grid's range), so
-		// "no grid" and "out of range" stay distinguishable - they are opposite outcomes.
+		// zero contribution.  Null corners keep meaning a pose outside a keyed grid's range, which hides the drawable
+		// unless a skin places it instead (DrawableDeformInputs.producesGeometry), so "no grid" and
+		// "out of range" stay distinguishable - they are opposite outcomes.
 		val grid = drawable.geometryGrid
 		val corners = if (grid != null) gridCorners(grid, paramValue) else REST_CORNERS
 		val parentDeformerId = drawable.parentDeformerId
 		val parentWorld = parentDeformerId?.let { deformerWorlds[it] }
 		val blend = meshBlendState(drawable, paramValue, defaultValue)
+		val skin = drawable.skin?.let { binding -> skinDeformInputs(binding, mesh.vertexCount, deformerWorlds, paramValue) }
 		// Each channel resolves against its own track and falls back to the drawable's static; a channel
-		// out of range never hides, which is the geometry grid's decision alone (corners == null above).
+		// out of range never hides, which is the geometry grid's and a skin's decision alone (producesGeometry).
 		val drawableOwner = KeyformOwner.Drawable(drawable.id)
 		var drawOrder =
 			drawable.channelGrids.scalarAt(
@@ -219,6 +239,7 @@ internal fun preparePose(
 				multiplyColor = multiplyColor,
 				screenColor = screenColor,
 				blend = blend,
+				skin = skin,
 			),
 		)
 	}
@@ -323,8 +344,9 @@ internal fun preparePose(
 
 /**
  * Finishes [inputs] on the CPU: per drawable, blends the active corners into local positions, pushes them
- * through the baked parent transform, negates Y, then welds the glue pairs in place.  Output is identical
- * to evaluating the model in one pass.
+ * through the baked parent transform, negates Y, then welds the glue pairs in place.  A skinned drawable sums
+ * that result with each influence's by weight first ([deformSkinnedMeshWorld]).  Output is identical to
+ * evaluating the model in one pass.
  *
  * @param PuppetModel      model  The rig (for each drawable's keyform-space base + grid).
  * @param PoseDeformInputs inputs The prepared per-pose inputs.
@@ -337,19 +359,32 @@ internal fun applyCpuDeform(model: PuppetModel, inputs: PoseDeformInputs): Defor
 	val opacities = HashMap<DrawableId, Float>(inputs.drawables.size)
 
 	for (drawableInputs in inputs.drawables) {
-		val corners = drawableInputs.corners ?: continue
-
-		// A parented mesh whose ancestor deformer is hidden produces no geometry (the cascade omitted it).
-		if (drawableInputs.isParented && drawableInputs.parentWorld == null) {
+		// Hidden at this pose: a grid out of range, or a hidden deformer among those that move the mesh.
+		if (!drawableInputs.producesGeometry) {
 			continue
 		}
 
 		val drawable = drawableById[drawableInputs.drawableId] ?: continue
-		// The keyform-space base: the deltas are measured from it, and the parent chain maps it (DrawableMesh).
-		val base = drawable.mesh?.localPositions ?: continue
-		// A null grid is an unkeyed drawable, which deforms to its rest mesh - see preparePose.
+		val mesh = drawable.mesh ?: continue
+		val corners = drawableInputs.corners
+		val skinInputs = drawableInputs.skin
+		val binding = drawable.skin
 		worldPositions[drawableInputs.drawableId] =
-			deformMeshWorldFromCorners(drawable.geometryGrid, base, corners, drawableInputs.parentWorld, drawableInputs.blend)
+			when {
+				skinInputs != null && binding != null -> {
+					deformSkinnedMeshWorld(drawable, mesh, binding, corners, drawableInputs.parentWorld, drawableInputs.blend, skinInputs)
+				}
+
+				// The keyform-space base: the deltas are measured from it, and the parent chain maps it (DrawableMesh).
+				// A null grid is an unkeyed drawable, which deforms to its rest mesh - see preparePose.
+				corners != null -> {
+					deformMeshWorldFromCorners(drawable.geometryGrid, mesh.localPositions, corners, drawableInputs.parentWorld, drawableInputs.blend)
+				}
+
+				else -> {
+					continue
+				}
+			}
 		drawOrders[drawableInputs.drawableId] = drawableInputs.drawOrder
 		opacities[drawableInputs.drawableId] = drawableInputs.opacity
 	}
@@ -363,7 +398,7 @@ internal fun applyCpuDeform(model: PuppetModel, inputs: PoseDeformInputs): Defor
  * Seam-welds each glue's vertex pairs in place from pre-resolved intensities: `A' = A + (B−A)·wA·i`,
  * `B' = B + (A−B)·wB·i` (the Umamo C++ Runtime's `applyGlue`, on the Y-flipped world buffers).
  *
- * @param List<GlueInputs>            glues          The resolved glue affecters.
+ * @param List<GlueInputs>           glues          The resolved glue affecters.
  * @param Map<DrawableId,FloatArray> worldPositions Per-drawable deformed positions (mutated).
  */
 internal fun applyGluesResolved(glues: List<GlueInputs>, worldPositions: Map<DrawableId, FloatArray>) {

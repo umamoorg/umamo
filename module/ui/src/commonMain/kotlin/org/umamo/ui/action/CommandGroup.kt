@@ -64,8 +64,11 @@ internal fun CommandListing.sectionIn(family: CommandFamily): CommandSection? {
  *   a command names its own.
  */
 enum class CommandTable(val keymapCategory: KeymapCategory) : CommandGroup {
+	Add(KeymapCategory.Deformers),
 	Atlas(KeymapCategory.Artwork),
+	Bone(KeymapCategory.Deformers),
 	Chrome(KeymapCategory.Help),
+	ControllerSlot(KeymapCategory.ControllerSlots),
 	Display(KeymapCategory.Artwork),
 	Document(KeymapCategory.File),
 	File(KeymapCategory.File),
@@ -83,16 +86,37 @@ enum class CommandTable(val keymapCategory: KeymapCategory) : CommandGroup {
 	Select(KeymapCategory.Select),
 	Sidebar(KeymapCategory.View),
 	Snap(KeymapCategory.Snap),
+	Structure(KeymapCategory.Object),
 	Topology(KeymapCategory.Mesh),
 	Transform(KeymapCategory.Transform),
 	Update(KeymapCategory.Help),
 	Uv(KeymapCategory.Uv),
+	VertexGroups(KeymapCategory.Mesh),
 	View(KeymapCategory.View),
 	ViewportChrome(KeymapCategory.View),
 	Workspace(KeymapCategory.Workspace),
 	;
 
 	override val parent: CommandGroup? get() = null
+
+	/**
+	 * Whether the table's commands leave alone an edit that is still waiting on the move that finishes it: a bone being
+	 * extruded, which has no length until its tail is pulled out.  A command of any other table ends that edit first,
+	 * with nothing left of it, so no step is ever recorded over a bone with no length.
+	 *
+	 * Every table is placed here by name, so a new one has to be.
+	 */
+	val leavesAwaitedMove: Boolean
+		get() =
+			when (this) {
+				// The move itself, and the commands that end it their own way.
+				Transform, History -> true
+
+				// The window, the view, and what a viewport shows: nothing of the document.
+				Chrome, Log, Overlay, Sidebar, Update, View, ViewportChrome, Workspace -> true
+
+				Add, Atlas, Bone, ControllerSlot, Display, Document, File, Keyform, Lattice, MeshGeneration, Mode, Object, Parameter, Proportional, Relation, Select, Snap, Structure, Topology, Uv, VertexGroups -> false
+			}
 }
 
 /**
@@ -105,11 +129,11 @@ enum class CommandTable(val keymapCategory: KeymapCategory) : CommandGroup {
  * A family's own commands - the ones that name it, or one section of it - are registered by one table function and
  * listed in that function's order.  What spans tables is the family as a whole, section by section.
  *
- * @property StringResource heading The label over the family wherever it is shown: a menu's name, a submenu's row, a
+ * @property StringResource heading   The label over the family wherever it is shown: a menu's name, a submenu's row, a
  *   pie's title.
- * @property Function parentOf Names the listing the family sits inside.  Read on first use and never while the entries
+ * @property Function       parentOf  Names the listing the family sits inside.  Read on first use and never while the entries
  *   are built, since a section names its family and a family may name a section.
- * @property Boolean checkList Whether the family's menu is a check list: its rows carry a tick slot, ticked on the
+ * @property Boolean        checkList Whether the family's menu is a check list: its rows carry a tick slot, ticked on the
  *   member in effect.  A family opts in; any other family's menu shows its rows' glyphs and no tick, whatever state
  *   its members report.
  */
@@ -160,8 +184,26 @@ enum class CommandFamily(
 	/** Where a merge collapses the selected vertices to. */
 	MergeTarget(Res.string.pie_title_merge),
 
-	/** Which of the posed warps' tracks an insert keys. */
+	/** Which of the posed deformers' tracks an insert keys: a lattice's or a bone's own first, then what either holds. */
 	InsertKey(Res.string.pie_title_insert_key),
+
+	/** What Object mode adds over the selection: a bone, then a warp deformer. */
+	Add(Res.string.pie_title_add),
+
+	/** What Object mode does to the selection's parent deformer: set it to the active deformer, or clear it. */
+	Parent(Res.string.menu_parent),
+
+	/** Renaming the selected bones by side: flipping each name's left or right, or naming each for the side it rests on. */
+	BoneNames(Res.string.menu_bone_names),
+
+	/** What a mesh's active vertex group does with the selected vertices: their weight in it, then picking its own. */
+	VertexGroups(Res.string.pie_title_vertex_groups),
+
+	/** The tools over all of a vertex's weights, then the locks that hold a group's weights against them. */
+	Weights(Res.string.menu_weights),
+
+	/** What is done to all of the active vertex's weights at once: normalizing them, or copying them to the other selected vertices. */
+	VertexWeights(Res.string.sidebar_panel_vertex_weights),
 
 	/** Inserting and deleting the key under the pointer: the pair every keyable row and lane offers. */
 	KeyformKey(Res.string.group_keyform_key),
@@ -186,6 +228,9 @@ enum class CommandFamily(
 
 	/** The control a linked pair's row shows: following the preference, then one member per control.  A check list. */
 	PairControl(Res.string.group_parameter_control, checkList = true),
+
+	/** The controller slot a parameter follows: none, then one member per slot.  A check list. */
+	ControllerSlot(Res.string.group_controller_slot, checkList = true),
 	;
 
 	override val parent: CommandListing? get() = parentOf()
@@ -200,7 +245,7 @@ enum class CommandFamily(
  * family itself.
  *
  * @property CommandFamily parent The family the section is a slice of.
- * @property Boolean ruled Whether a menu puts a rule before the section.  False joins it to the block before it, which
+ * @property Boolean       ruled  Whether a menu puts a rule before the section.  False joins it to the block before it, which
  *   is how one block draws from more than one table function and still has a declared order.
  */
 enum class CommandSection(override val parent: CommandFamily, val ruled: Boolean = true) : CommandListing {
@@ -290,4 +335,10 @@ enum class CommandSection(override val parent: CommandFamily, val ruled: Boolean
 
 	/** Giving the selection the binding a relation holds. */
 	RelationCopy(CommandFamily.Relation),
+
+	/** The tools that rewrite vertices' weights across their groups. */
+	WeightTools(CommandFamily.Weights),
+
+	/** Locking and unlocking a drawable's vertex groups. */
+	WeightLocks(CommandFamily.Weights),
 }

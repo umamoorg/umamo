@@ -225,7 +225,7 @@ class Moc3Cmo3ParityTest {
 	 * Draw order and opacity are channel tracks of their own, apart from the geometry cells, and the parity
 	 * claim is the same: both paths must land on the same values.
 	 *
-	 * @param DrawableId drawableId The drawable under comparison (for failure messages).
+	 * @param DrawableId   drawableId   The drawable under comparison (for failure messages).
 	 * @param ChannelGrids cmo3Channels The CMO3 import's tracks.
 	 * @param ChannelGrids moc3Channels The MOC3 import's tracks.
 	 */

@@ -3,6 +3,7 @@ package org.umamo.edit
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.ElementOwner
+import org.umamo.runtime.model.boneId
 import org.umamo.runtime.model.deformerId
 import org.umamo.runtime.model.drawableId
 
@@ -20,8 +21,8 @@ enum class MeshSelectMode {
 
 /**
  * One selectable mesh element: a vertex, an undirected edge, or a face.  Element identity is LOCAL to
- * its owner - a drawable's mesh or a warp's lattice (a vertex index means nothing without knowing whose), which
- * is why [MeshSelection] stores elements per owner and the active element carries its owner alongside.
+ * its owner - a drawable's mesh, a warp's lattice, or a bone (a vertex index means nothing without knowing whose),
+ * which is why [MeshSelection] stores elements per owner and the active element carries its owner alongside.
  * A gesture replaces only positions, so vertex indices, canonical (low, high) edge pairs, and face
  * ordinals are stable identities across it; a topology edit commits a selection re-derived against the
  * new mesh in the same step.
@@ -37,7 +38,7 @@ sealed interface MeshElement {
 	/**
 	 * An undirected mesh edge, canonicalized so (a, b) and (b, a) are one identity.  Construct via [of].
 	 *
-	 * @property Int endpointLow The smaller endpoint vertex index.
+	 * @property Int endpointLow  The smaller endpoint vertex index.
 	 * @property Int endpointHigh The larger endpoint vertex index.
 	 */
 	data class Edge(val endpointLow: Int, val endpointHigh: Int) : MeshElement {
@@ -72,34 +73,34 @@ sealed interface MeshElement {
  * mesh or lattice it lives in - element indices are local to their owner, so the pair is the element's full
  * identity.
  *
- * @property ElementOwner owner The drawable or warp whose elements hold the element.
- * @property MeshElement element The last-touched element.
+ * @property ElementOwner owner   The drawable, warp, or bone whose elements hold the element.
+ * @property MeshElement  element The last-touched element.
  */
 data class ActiveMeshElement(val owner: ElementOwner, val element: MeshElement) {
-	/** The drawable the element lives on, or null when it lives on a lattice. */
+	/** The drawable the element lives on, or null when it lives on a lattice or a bone. */
 	val drawableId: DrawableId? get() = owner.drawableId
 }
 
 /**
- * An immutable Edit-mode sub-object selection over one or more owners' elements - drawables' meshes, or
- * warps' lattices: the element analog of [Selection], and what lets a rigger edit several meshes at once.  A
- * session edits one kind of owner, the active item's (Blender's rule), so its owners are all drawables or all
- * warps; this type does not enforce it.
+ * An immutable Edit-mode sub-object selection over one or more owners' elements - drawables' meshes, warps'
+ * lattices, or bones: the element analog of [Selection], and what lets a rigger edit several meshes at once.  A
+ * session edits one kind of owner, the active item's (Blender's rule), so its owners are all drawables, all warps,
+ * or all bones; this type does not enforce it.
  *
  * Only the current [selectMode]'s domain is ever stored in [elementsByOwner]; cross-domain highlights are
  * derived for display via [MeshTopology], never stored.  [owners] is empty when the session is inert (a Pose
- * mode with no warp the pose draws), and [activeElement] is always a member of its owner's element set, or
- * null when nothing is selected.
+ * mode with no warp the pose draws, or one posing bones whole), and [activeElement] is always a member of its owner's
+ * element set, or null when nothing is selected.
  *
- * @property List<ElementOwner> owners The owners in the edit session, in selection order.
- * @property ElementOwner? activeOwner The session's active owner - the one a click last landed on - or null
+ * @property List<ElementOwner>                  owners          The owners in the edit session, in selection order.
+ * @property ElementOwner?                       activeOwner     The session's active owner - the one a click last landed on - or null
  *   when the session is inert.
- * @property MeshSelectMode selectMode The element domain clicks select (vertex / edge / face).  Session-wide: it is
+ * @property MeshSelectMode                      selectMode      The element domain clicks select (vertex / edge / face).  Session-wide: it is
  *   carried across owner switches and mode switches, and held by the empty session of Object mode so the next Edit or
  *   Pose entry selects in it.
  * @property Map<ElementOwner, Set<MeshElement>> elementsByOwner The selected elements per owner, all of
  *   the current mode's domain; an owner with no selection may be absent.
- * @property ActiveMeshElement? activeElement The primary element (last touched), or null when none.
+ * @property ActiveMeshElement?                  activeElement   The primary element (last touched), or null when none.
  */
 data class MeshSelection(
 	val owners: List<ElementOwner> = emptyList(),
@@ -120,11 +121,71 @@ data class MeshSelection(
 	/** The session's warps, in session order: its owners that are lattices. */
 	val deformerIds: List<DeformerId> get() = owners.mapNotNull { owner -> owner.deformerId }
 
+	/** The session's bones, in session order: its owners that are bones. */
+	val boneIds: List<DeformerId> get() = owners.mapNotNull { owner -> owner.boneId }
+
+	/** Whether the session edits meshes alone: it holds owners, and every one is a drawable's mesh. */
+	val editsMeshes: Boolean get() = owners.isNotEmpty() && owners.all { owner -> owner is ElementOwner.Drawable }
+
 	/** Whether the session edits lattices alone: it holds owners, and every one is a warp's lattice. */
 	val editsLattices: Boolean get() = owners.isNotEmpty() && owners.all { owner -> owner is ElementOwner.Deformer }
 
-	/** The active owner when it is a drawable, or null when the session is inert or edits lattices. */
+	/** Whether the session edits bones alone: it holds owners, and every one is a bone, each a head and a tail. */
+	val editsBones: Boolean get() = owners.isNotEmpty() && owners.all { owner -> owner is ElementOwner.Bone }
+
+	/**
+	 * Whether a session over these owners allows [edit], which is what makes the edit's command available.  A session
+	 * with no owner allows none.
+	 *
+	 * @param TopologyEdit edit The edit.
+	 * @return Boolean True when the session's kind of owner allows it.
+	 */
+	fun allows(edit: TopologyEdit): Boolean =
+		when (edit) {
+			TopologyEdit.Merge, TopologyEdit.Rip, TopologyEdit.Connect -> editsMeshes
+
+			TopologyEdit.VertexSlide -> editsMeshes || editsLattices
+
+			// A bone is copied whole.  Which of the session's bones are selected whole is the duplicate's own check.
+			TopologyEdit.Duplicate -> editsMeshes || editsBones
+
+			TopologyEdit.Extrude -> editsBones
+
+			TopologyEdit.SubdivideLattice -> editsLattices
+		}
+
+	/**
+	 * The select mode a session over these owners selects in when [current] is the mode in hand: a bone is two
+	 * points, so a session of bones selects points.
+	 *
+	 * @param MeshSelectMode current The select mode the session would otherwise keep.
+	 * @return MeshSelectMode The select mode.
+	 */
+	fun selectModeFor(current: MeshSelectMode): MeshSelectMode = if (editsBones) MeshSelectMode.Vertex else current
+
+	/** The active owner when it is a drawable, or null when the session is inert or edits lattices or bones. */
 	val activeDrawableId: DrawableId? get() = activeOwner?.drawableId
+
+	/**
+	 * Returns this selection with [owner] active when [owner] belongs to the session, reconciling [activeElement] to
+	 * an element selected on [owner] (or null).
+	 *
+	 * @param ElementOwner? owner The owner to make active, or null for none.
+	 * @return MeshSelection The selection with that owner active, or this instance if [owner] is absent.
+	 */
+	fun withActiveOwner(owner: ElementOwner?): MeshSelection {
+		if (owner == null || owner !in owners) {
+			return this
+		}
+
+		val settled =
+			activeElement?.let { active ->
+				active.takeIf { active.owner == owner && contains(owner, active.element) }
+					?: elementsOf(owner).lastOrNull()?.let { element -> ActiveMeshElement(owner, element) }
+			}
+
+		return copy(activeOwner = owner, activeElement = settled)
+	}
 
 	/**
 	 * The selected elements of one owner (empty when it has no selection or is not in the session).
@@ -145,8 +206,8 @@ data class MeshSelection(
 	/**
 	 * Reports whether the given element is selected on the given owner.
 	 *
-	 * @param ElementOwner owner The owner the element lives on.
-	 * @param MeshElement element The element to test.
+	 * @param ElementOwner owner   The owner the element lives on.
+	 * @param MeshElement  element The element to test.
 	 * @return Boolean True when selected.
 	 */
 	fun contains(owner: ElementOwner, element: MeshElement): Boolean = element in elementsOf(owner)
@@ -155,8 +216,8 @@ data class MeshSelection(
 		/**
 		 * An empty Edit session over the given owners: nothing selected, the first (or given) owner active.
 		 *
-		 * @param List<ElementOwner> owners The session owners, in selection order.
-		 * @param ElementOwner? activeOwner The active owner; defaults to the first.
+		 * @param List<ElementOwner> owners      The session owners, in selection order.
+		 * @param ElementOwner?      activeOwner The active owner; defaults to the first.
 		 * @return MeshSelection The seeded session selection.
 		 */
 		fun editing(owners: List<ElementOwner>, activeOwner: ElementOwner? = owners.firstOrNull()): MeshSelection =
@@ -165,8 +226,8 @@ data class MeshSelection(
 		/**
 		 * An empty Edit session over the given drawables' meshes: [editing] over their owners.
 		 *
-		 * @param List<DrawableId> drawableIds The session meshes, in selection order.
-		 * @param DrawableId? activeDrawableId The active mesh; defaults to the first.
+		 * @param List<DrawableId> drawableIds      The session meshes, in selection order.
+		 * @param DrawableId?      activeDrawableId The active mesh; defaults to the first.
 		 * @return MeshSelection The seeded session selection.
 		 */
 		fun editingDrawables(drawableIds: List<DrawableId>, activeDrawableId: DrawableId? = drawableIds.firstOrNull()): MeshSelection =
@@ -188,9 +249,9 @@ object MeshSelectionOps {
 	 * Rebuilds the per-owner element map with one owner's set replaced, dropping empty sets so the
 	 * map never accumulates stale keys.
 	 *
-	 * @param MeshSelection selection The selection whose map to rebuild.
-	 * @param ElementOwner owner The owner whose set changes.
-	 * @param Set<MeshElement> elements That owner's new element set.
+	 * @param MeshSelection    selection The selection whose map to rebuild.
+	 * @param ElementOwner     owner     The owner whose set changes.
+	 * @param Set<MeshElement> elements  That owner's new element set.
 	 * @return Map<ElementOwner, Set<MeshElement>> The rebuilt map.
 	 */
 	private fun withElements(
@@ -209,8 +270,8 @@ object MeshSelectionOps {
 	 * only [element] on [owner] remains, active, with its mesh becoming the session's active mesh.
 	 *
 	 * @param MeshSelection selection The selection to modify.
-	 * @param ElementOwner owner The owner the click landed on.
-	 * @param MeshElement element The sole element to select.
+	 * @param ElementOwner  owner     The owner the click landed on.
+	 * @param MeshElement   element   The sole element to select.
 	 * @return MeshSelection A selection holding only [element], with it active.
 	 */
 	fun replace(selection: MeshSelection, owner: ElementOwner, element: MeshElement): MeshSelection =
@@ -223,24 +284,19 @@ object MeshSelectionOps {
 	/**
 	 * Toggles an element's membership on its mesh (a Shift or Ctrl / Cmd click, Blender-style): removes
 	 * it when present, adds it otherwise.  When added it becomes active (and its mesh the active mesh);
-	 * when removed the active element falls back to another member of the same mesh, or null.
+	 * when removed its mesh becomes active too, and the active element is one still selected there
+	 * ([MeshSelection.withActiveOwner]).
 	 *
 	 * @param MeshSelection selection The selection to modify.
-	 * @param ElementOwner owner The owner the click landed on.
-	 * @param MeshElement element The element to toggle.
+	 * @param ElementOwner  owner     The owner the click landed on.
+	 * @param MeshElement   element   The element to toggle.
 	 * @return MeshSelection The resulting selection.
 	 */
 	fun toggle(selection: MeshSelection, owner: ElementOwner, element: MeshElement): MeshSelection {
 		val current = selection.elementsOf(owner)
 
 		return if (element in current) {
-			val remaining = current - element
-			val fallback = remaining.lastOrNull()?.let { survivor -> ActiveMeshElement(owner, survivor) }
-			selection.copy(
-				activeOwner = owner,
-				elementsByOwner = withElements(selection, owner, remaining),
-				activeElement = if (selection.activeElement?.owner == owner && selection.activeElement.element == element) fallback else selection.activeElement,
-			)
+			selection.copy(elementsByOwner = withElements(selection, owner, current - element)).withActiveOwner(owner)
 		} else {
 			selection.copy(
 				activeOwner = owner,
@@ -251,12 +307,53 @@ object MeshSelectionOps {
 	}
 
 	/**
+	 * Replaces the whole selection with [elements] of one owner (a plain click on the owner's body: a bone's kite
+	 * takes its head and its tail): every session owner clears and only they remain, the last of them active, with
+	 * their owner becoming the session's active owner.
+	 *
+	 * @param MeshSelection     selection The selection to modify.
+	 * @param ElementOwner      owner     The owner the click landed on.
+	 * @param List<MeshElement> elements  The elements to select, in the order that ends on the active one.
+	 * @return MeshSelection A selection holding only [elements], with the last active.
+	 */
+	fun replaceAll(selection: MeshSelection, owner: ElementOwner, elements: List<MeshElement>): MeshSelection =
+		selection.copy(
+			activeOwner = owner,
+			elementsByOwner = withElements(selection.copy(elementsByOwner = emptyMap()), owner, elements.toSet()),
+			activeElement = elements.lastOrNull()?.let { element -> ActiveMeshElement(owner, element) },
+		)
+
+	/**
+	 * Toggles [elements] of one owner as one (a Shift or Ctrl / Cmd click on the owner's body): removes them when
+	 * every one is selected, as [toggle] removes one, and otherwise adds the ones that are missing, the last of them
+	 * active.
+	 *
+	 * @param MeshSelection     selection The selection to modify.
+	 * @param ElementOwner      owner     The owner the click landed on.
+	 * @param List<MeshElement> elements  The elements to toggle, in the order that ends on the active one.
+	 * @return MeshSelection The resulting selection.
+	 */
+	fun toggleAll(selection: MeshSelection, owner: ElementOwner, elements: List<MeshElement>): MeshSelection {
+		val current = selection.elementsOf(owner)
+
+		if (current.containsAll(elements)) {
+			return selection.copy(elementsByOwner = withElements(selection, owner, current - elements.toSet())).withActiveOwner(owner)
+		}
+
+		return selection.copy(
+			activeOwner = owner,
+			elementsByOwner = withElements(selection, owner, current + elements),
+			activeElement = elements.lastOrNull()?.let { element -> ActiveMeshElement(owner, element) },
+		)
+	}
+
+	/**
 	 * Adds an element without removing anything (an additive gesture), making it active and its mesh the
 	 * session's active mesh.
 	 *
 	 * @param MeshSelection selection The selection to extend.
-	 * @param ElementOwner owner The owner the element lives on.
-	 * @param MeshElement element The element to add.
+	 * @param ElementOwner  owner     The owner the element lives on.
+	 * @param MeshElement   element   The element to add.
 	 * @return MeshSelection The extended selection.
 	 */
 	fun add(selection: MeshSelection, owner: ElementOwner, element: MeshElement): MeshSelection =
@@ -269,9 +366,9 @@ object MeshSelectionOps {
 	/**
 	 * [replace] on a drawable's mesh.
 	 *
-	 * @param MeshSelection selection The selection to modify.
-	 * @param DrawableId drawableId The mesh the click landed on.
-	 * @param MeshElement element The sole element to select.
+	 * @param MeshSelection selection  The selection to modify.
+	 * @param DrawableId    drawableId The mesh the click landed on.
+	 * @param MeshElement   element    The sole element to select.
 	 * @return MeshSelection A selection holding only [element], with it active.
 	 */
 	fun replace(selection: MeshSelection, drawableId: DrawableId, element: MeshElement): MeshSelection = replace(selection, ElementOwner.Drawable(drawableId), element)
@@ -279,9 +376,9 @@ object MeshSelectionOps {
 	/**
 	 * [toggle] on a drawable's mesh.
 	 *
-	 * @param MeshSelection selection The selection to modify.
-	 * @param DrawableId drawableId The mesh the click landed on.
-	 * @param MeshElement element The element to toggle.
+	 * @param MeshSelection selection  The selection to modify.
+	 * @param DrawableId    drawableId The mesh the click landed on.
+	 * @param MeshElement   element    The element to toggle.
 	 * @return MeshSelection The resulting selection.
 	 */
 	fun toggle(selection: MeshSelection, drawableId: DrawableId, element: MeshElement): MeshSelection = toggle(selection, ElementOwner.Drawable(drawableId), element)
@@ -289,9 +386,9 @@ object MeshSelectionOps {
 	/**
 	 * [add] on a drawable's mesh.
 	 *
-	 * @param MeshSelection selection The selection to extend.
-	 * @param DrawableId drawableId The mesh the element lives in.
-	 * @param MeshElement element The element to add.
+	 * @param MeshSelection selection  The selection to extend.
+	 * @param DrawableId    drawableId The mesh the element lives in.
+	 * @param MeshElement   element    The element to add.
 	 * @return MeshSelection The extended selection.
 	 */
 	fun add(selection: MeshSelection, drawableId: DrawableId, element: MeshElement): MeshSelection = add(selection, ElementOwner.Drawable(drawableId), element)
@@ -302,9 +399,9 @@ object MeshSelectionOps {
 	 * nothing to a mesh keeps that mesh's set instance, so a consumer keyed on the set's identity (the GPU
 	 * mesh overlay) sees the mesh as untouched; a brush stroke passes every session mesh on every stamp.
 	 *
-	 * @param MeshSelection selection The selection to modify.
+	 * @param MeshSelection                       selection       The selection to modify.
 	 * @param Map<ElementOwner, Set<MeshElement>> elementsByOwner The enclosed elements per session owner.
-	 * @param Boolean additive True to union with the current sets (Shift box), false to replace them.
+	 * @param Boolean                             additive        True to union with the current sets (Shift box), false to replace them.
 	 * @return MeshSelection The resulting selection.
 	 */
 	fun box(selection: MeshSelection, elementsByOwner: Map<ElementOwner, Set<MeshElement>>, additive: Boolean): MeshSelection {
@@ -338,7 +435,7 @@ object MeshSelectionOps {
 	 * only when it survives.  The mirror of [box]'s additive union, and like it, a mesh that loses nothing
 	 * keeps its set instance.
 	 *
-	 * @param MeshSelection selection The selection to shrink.
+	 * @param MeshSelection                       selection       The selection to shrink.
 	 * @param Map<ElementOwner, Set<MeshElement>> elementsByOwner The elements to deselect per owner.
 	 * @return MeshSelection The selection with those elements removed.
 	 */
@@ -378,8 +475,8 @@ object MeshSelectionOps {
 	 * Clears the elements of some owners only, keeping the session owners, the active owner, the
 	 * select mode, and every other mesh's elements.  The active element goes when it lies on one of them.
 	 *
-	 * @param MeshSelection selection The selection to clear from.
-	 * @param Set<ElementOwner> owners The owners whose elements to clear.
+	 * @param MeshSelection     selection The selection to clear from.
+	 * @param Set<ElementOwner> owners    The owners whose elements to clear.
 	 * @return MeshSelection The selection without those owners' elements.
 	 */
 	fun clearElementsOf(selection: MeshSelection, owners: Set<ElementOwner>): MeshSelection {
@@ -395,9 +492,9 @@ object MeshSelectionOps {
 	 * or edges (from edge mode).  The active element drops, since no single "last touched" element survives a
 	 * domain change.
 	 *
-	 * @param MeshSelection selection The selection to convert.
-	 * @param MeshSelectMode newMode The target select mode.
-	 * @param Function topologyOf Resolves a session owner's topology, or null when absent.
+	 * @param MeshSelection  selection  The selection to convert.
+	 * @param MeshSelectMode newMode    The target select mode.
+	 * @param Function       topologyOf Resolves a session owner's topology, or null when absent.
 	 * @return MeshSelection The selection in [newMode] with the converted element sets.
 	 */
 	fun changeSelectMode(
@@ -428,9 +525,9 @@ object MeshSelectionOps {
 	 * [changeSelectMode]; see its docblock for the flush / derive rules).
 	 *
 	 * @param Set<MeshElement> elements The stored elements, all of [fromMode]'s domain.
-	 * @param MeshSelectMode fromMode The current domain.
-	 * @param MeshSelectMode newMode The target domain.
-	 * @param ElementTopology topology The owner's topology.
+	 * @param MeshSelectMode   fromMode The current domain.
+	 * @param MeshSelectMode   newMode  The target domain.
+	 * @param ElementTopology  topology The owner's topology.
 	 * @return Set<MeshElement> The converted set in [newMode]'s domain.
 	 */
 	private fun convertElements(
@@ -499,7 +596,7 @@ object MeshSelectionOps {
 	 * topology because an isolated vertex (one on no face) is still a valid element that the faces alone
 	 * would miss.
 	 *
-	 * @param MeshSelectMode mode The domain to enumerate.
+	 * @param MeshSelectMode  mode     The domain to enumerate.
 	 * @param ElementTopology topology The topology whose domain to enumerate.
 	 * @return Set<MeshElement> Every element of [mode]'s domain.
 	 */
@@ -515,8 +612,8 @@ object MeshSelectionOps {
 	 * All).  The active element is kept (it is necessarily still selected); from an empty selection it
 	 * stays null.  A session mesh the provider cannot resolve contributes nothing.
 	 *
-	 * @param MeshSelection selection The selection to fill.
-	 * @param Function topologyOf Resolves a session owner's topology, or null when absent.
+	 * @param MeshSelection selection  The selection to fill.
+	 * @param Function      topologyOf Resolves a session owner's topology, or null when absent.
 	 * @return MeshSelection The selection holding every element of its domain on every session mesh.
 	 */
 	fun selectAll(selection: MeshSelection, topologyOf: (ElementOwner) -> ElementTopology?): MeshSelection {
@@ -541,8 +638,8 @@ object MeshSelectionOps {
 	 * Ctrl+I): every element not currently selected becomes selected and vice versa.  The active element
 	 * drops unless it happens to remain selected (in practice it drops - it was selected before).
 	 *
-	 * @param MeshSelection selection The selection to invert.
-	 * @param Function topologyOf Resolves a session owner's topology, or null when absent.
+	 * @param MeshSelection selection  The selection to invert.
+	 * @param Function      topologyOf Resolves a session owner's topology, or null when absent.
 	 * @return MeshSelection The inverted selection.
 	 */
 	fun invert(selection: MeshSelection, topologyOf: (ElementOwner) -> ElementTopology?): MeshSelection {
@@ -567,10 +664,10 @@ object MeshSelectionOps {
 	 * domain - Blender's Select Linked (L).  Additive by design, so repeated L grows the selection island by
 	 * island.
 	 *
-	 * @param MeshSelection selection The selection to extend.
-	 * @param ElementOwner owner The owner the island lives on.
-	 * @param Set<Int> islandVertices The island's vertex indices (a [MeshTopology.connectedVertices] result).
-	 * @param ElementTopology topology The owner's topology.
+	 * @param MeshSelection   selection      The selection to extend.
+	 * @param ElementOwner    owner          The owner the island lives on.
+	 * @param Set<Int>        islandVertices The island's vertex indices (a [MeshTopology.connectedVertices] result).
+	 * @param ElementTopology topology       The owner's topology.
 	 * @return MeshSelection The selection with the island's elements added.
 	 */
 	fun selectLinked(
@@ -600,8 +697,8 @@ object MeshSelectionOps {
 	 * may be restored after the meshes may have changed underneath it.  A session mesh the provider cannot
 	 * resolve fails the check.
 	 *
-	 * @param MeshSelection selection The selection to validate.
-	 * @param Function topologyOf Resolves a session owner's topology, or null when absent.
+	 * @param MeshSelection selection  The selection to validate.
+	 * @param Function      topologyOf Resolves a session owner's topology, or null when absent.
 	 * @return Boolean True when every element still fits its mesh.
 	 */
 	fun fitsWithinMeshes(selection: MeshSelection, topologyOf: (ElementOwner) -> ElementTopology?): Boolean {

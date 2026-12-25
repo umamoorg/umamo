@@ -186,10 +186,10 @@ internal class TriangleQueue {
 	/**
 	 * Whether one entry pops before another.
 	 *
-	 * @param Double value          The first entry's value.
-	 * @param Long   triangle       The first entry's triple.
-	 * @param Double otherValue     The second entry's value.
-	 * @param Long   otherTriangle  The second entry's triple.
+	 * @param Double value         The first entry's value.
+	 * @param Long   triangle      The first entry's triple.
+	 * @param Double otherValue    The second entry's value.
+	 * @param Long   otherTriangle The second entry's triple.
 	 * @return Boolean True when the first is strictly ahead.
 	 */
 	private fun precedes(value: Double, triangle: Long, otherValue: Double, otherTriangle: Long): Boolean = value < otherValue || (value == otherValue && triangle < otherTriangle)

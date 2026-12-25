@@ -38,7 +38,7 @@ class DeleteEditsTest {
 	/**
 	 * A drawable at the root of nothing, just enough for the org tree to name.
 	 *
-	 * @param DrawableId id The drawable's id.
+	 * @param DrawableId  id              The drawable's id.
 	 * @param DrawableId? textureSourceId The drawable whose atlas binding it shares, or null.
 	 * @return Drawable The drawable.
 	 */

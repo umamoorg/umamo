@@ -37,7 +37,7 @@ internal class KraLayerTiles(
  * Parses a layer data file into its decoded tiles (each tile's pixels are interleaved, native
  * channel order - color conversion happens later, once the layer's KraPixelFormat is known).
  *
- * @param ByteArray data   The complete layer data file bytes.
+ * @param ByteArray data The complete layer data file bytes.
  * @return KraLayerTiles the geometry and decoded tiles.
  * @throws IllegalArgumentException on an unexpected version, header, or a tile that fails to decode.
  */
@@ -87,11 +87,11 @@ internal fun parseKraLayerTiles(data: ByteArray): KraLayerTiles {
  * the pixels verbatim; KRA_COMPRESSED_DATA_FLAG means an LZF stream that inflates to a planar
  * buffer, which is then de-interleaved with delinearizeColors.
  *
- * @param ByteArray data           Buffer holding the tile payload.
- * @param Int payloadOffset        Offset of the flag byte.
- * @param Int dataSize             Total payload length (flag byte plus data).
- * @param Int tileDataSize         Expected decoded size (pixelSize * tileWidth * tileHeight).
- * @param Int pixelSize            Bytes per pixel (needed to de-interleave).
+ * @param ByteArray data          Buffer holding the tile payload.
+ * @param Int       payloadOffset Offset of the flag byte.
+ * @param Int       dataSize      Total payload length (flag byte plus data).
+ * @param Int       tileDataSize  Expected decoded size (pixelSize * tileWidth * tileHeight).
+ * @param Int       pixelSize     Bytes per pixel (needed to de-interleave).
  * @return ByteArray the decoded, interleaved tile pixels (tileDataSize bytes).
  */
 private fun decodeTilePayload(
@@ -152,7 +152,7 @@ private fun headerValue(line: String, expectedKey: String): Int {
  * A tiny forward cursor that reads newline-terminated ASCII lines out of a mixed text/binary
  * buffer, then hands off raw byte offsets for the binary tile payloads that follow each header line.
  *
- * @property ByteArray data   The backing buffer.
+ * @property ByteArray data The backing buffer.
  */
 private class AsciiLineCursor(private val data: ByteArray) {
 	var position: Int = 0

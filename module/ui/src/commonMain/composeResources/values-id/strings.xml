@@ -480,7 +480,7 @@
 	<string name="history_lattice_to_shape">Titik Lattice ke Bentuk</string>
 	<string name="history_lattice_resize">Resolusi Lattice</string>
 	<string name="history_lattice_subdivide">Subdivisi Lattice</string>
-	<string name="history_deformer_create">Buat Deformer Warp</string>
+	<string name="history_deformer_add_warp">Buat Deformer Warp</string>
 	<string name="history_pose_move">Pose: Pindahkan Titik Lattice</string>
 	<string name="history_pose_scale">Pose: Skala Titik Lattice</string>
 	<string name="history_pose_rotate">Pose: Putar Titik Lattice</string>
@@ -545,7 +545,6 @@
 	<string name="history_document_runtime_target">Atur Target Runtime</string>
 
 	<string name="outliner_root">Puppet</string>
-	<string name="outliner_armature">Armature</string>
 	<string name="outliner_filter_parts">Bagian</string>
 	<string name="outliner_filter_deformers">Deformer</string>
 	<string name="sources_reload">Muat Ulang Berkas Artwork</string>
@@ -690,7 +689,7 @@
 	<string name="cmd_mesh_generate_from_art">Buat Mesh dari Art</string>
 	<string name="cmd_mesh_generate_quad">Buat Mesh Segi Empat</string>
 	<string name="cmd_lattice_subdivide">Subdivisi Lattice</string>
-	<string name="cmd_deformer_create_warp">Buat Deformer Warp</string>
+	<string name="cmd_deformer_add_warp">Buat Deformer Warp</string>
 	<string name="cmd_mesh_merge_at_center">Gabungkan di Tengah</string>
 	<string name="cmd_mesh_merge_at_first">Gabungkan di Vertex Pertama</string>
 	<string name="cmd_mesh_merge_at_last">Gabungkan di Vertex Terakhir</string>
@@ -782,10 +781,8 @@
 	<string name="notice_uv_placement_off_page">Penempatan melewati tepi halaman. Bagian yang menjorok keluar dipotong.</string>
 	<string name="notice_uv_placement_pinned">Tile terpilih disematkan. Lepas sematan tile untuk mentransformasinya.</string>
 	<string name="notice_edit_no_editable_geometry">Tidak ada yang dapat diedit: setiap drawable terpilih disembunyikan oleh induknya.</string>
-	<string name="notice_edit_rotation_not_editable">Deformer rotasi belum dapat diedit.</string>
 	<string name="notice_edit_warp_has_no_lattice">Deformer warp ini tidak memiliki lattice untuk diedit.</string>
 	<string name="notice_edit_warp_hidden_at_rest">Deformer warp ini tidak digambar pada pose bawaan, sehingga lattice tidak dapat diedit.</string>
-	<string name="notice_edit_lattice_topology_fixed">Titik lattice dapat dipindahkan, tetapi tidak dapat ditambah, digabungkan, atau dihubungkan. Ubah jumlah baris dan kolomnya sebagai gantinya.</string>
 	<string name="notice_edit_lattice_children_moved">Lattice yang dibentuk ulang terlipat atau runtuh pada %1$d objek di bawahnya, sehingga art objek tersebut berpindah.</string>
 	<string name="notice_lattice_resampled">Lattice dibangun ulang dengan bentuk yang sangat mendekati aslinya, sehingga gerakannya mungkin sedikit berbeda. Periksa dan sesuaikan bila perlu.</string>
 	<string name="notice_lattice_resampled_children_moved">Lattice dibangun ulang dengan bentuk yang sangat mendekati aslinya, sehingga gerakannya mungkin sedikit berbeda. %1$d objek di bawahnya tidak dapat mempertahankan posisinya, sehingga art objek tersebut berpindah.</string>
@@ -828,7 +825,6 @@
 	<string name="overlay_section_objects">Objek</string>
 	<string name="overlay_row_selection_tint">Rona Pilihan</string>
 	<string name="overlay_row_dim_back_facing">Redupkan Sisi Belakang</string>
-	<string name="overlay_row_deformers">Deformer</string>
 	<string name="overlay_row_cull_hidden">Sembunyikan yang Tertutup</string>
 	<string name="overlay_wireframe_opacity">Opasitas</string>
 	<string name="overlay_deformer_opacity">Opasitas</string>
@@ -847,7 +843,6 @@
 	<string name="overlay_section_objects_description">Alat bantu visual untuk drawable terpilih dan aktif.</string>
 	<string name="overlay_row_selection_tint_description">Memberi rona pada drawable terpilih dan aktif agar lebih menonjol.</string>
 	<string name="overlay_row_dim_back_facing_description">Sisi belakang lattice warp diredupkan agar lebih mudah dikenali.</string>
-	<string name="overlay_row_deformers_description">Menampilkan lattice setiap deformer warp, bukan hanya yang terpilih, sehingga Anda dapat memilih salah satunya di viewport.</string>
 	<string name="overlay_row_cull_hidden_description">Menyembunyikan bagian wireframe yang tertutup oleh drawable lain.</string>
 	<string name="overlay_wireframe_opacity_description">Opasitas wireframe yang digambar di viewport.</string>
 	<string name="overlay_deformer_opacity_description">Opasitas lattice warp yang digambar di viewport.</string>
@@ -889,7 +884,6 @@
 	<string name="cmd_view_overlay_cursor">Alihkan Overlay Kursor 2D</string>
 	<string name="cmd_view_overlay_info">Alihkan Overlay Informasi Umum</string>
 	<string name="cmd_view_overlay_selection_tint">Alihkan Overlay Rona Pilihan</string>
-	<string name="cmd_view_overlay_deformers">Alihkan Overlay Deformer</string>
 	<string name="cmd_view_overlay_wireframe">Alihkan Overlay Wireframe</string>
 	<string name="cmd_view_overlay_wireframe_culling">Alihkan Penyembunyian Wireframe Tertutup</string>
 	<string name="cmd_view_overlay_dim_back_facing">Alihkan Peredupan Sisi Belakang</string>
@@ -1109,8 +1103,6 @@
 	<string name="properties_warp_position_z_description">Pusat vertikal lattice di viewport, diukur ke atas dari sumbu dunia. Mengeditnya memindahkan deformer beserta art yang digerakkannya. Tersedia di Mode Objek pada pose bawaan.</string>
 	<string name="properties_warp_size_x_description">Lebar lattice di viewport. Mengeditnya mengubah skala deformer beserta art yang digerakkannya terhadap pusat lattice. Tersedia di Mode Objek pada pose bawaan.</string>
 	<string name="properties_warp_size_z_description">Tinggi lattice di viewport. Mengeditnya mengubah skala deformer beserta art yang digerakkannya terhadap pusat lattice. Tersedia di Mode Objek pada pose bawaan.</string>
-	<string name="properties_rotation_pivot_x_description">Posisi horizontal pivot deformer seperti yang tampak di viewport, diukur dari sumbu dunia. Saat ini hanya-baca.</string>
-	<string name="properties_rotation_pivot_z_description">Posisi vertikal pivot deformer seperti yang tampak di viewport, diukur ke atas dari sumbu dunia. Saat ini hanya-baca.</string>
 	<string name="properties_field_angle_description">Sudut deformer pada pose saat ini, dalam derajat: Sudut Dasar ditambah tambahan apa pun dari keyform dan blend shape deformer tersebut. Saat ini hanya-baca.</string>
 	<string name="properties_field_scale_description">Skala deformer pada pose saat ini, berdasarkan keyform dan blend shape deformer tersebut. Saat ini hanya-baca.</string>
 	<string name="properties_part_ref_description">Bagian tempat item ini berada. Mengosongkannya mengeluarkan item dari semua bagian.</string>

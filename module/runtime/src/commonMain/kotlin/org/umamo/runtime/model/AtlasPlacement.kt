@@ -135,8 +135,8 @@ fun placementAffine(placement: AtlasPlacement): FloatArray {
  * The atlas-page pixel a layer pixel packs to (the forward transform).
  *
  * @param AtlasPlacement placement The packing transform.
- * @param Float layerX The layer-local x in pixels.
- * @param Float layerY The layer-local y in pixels.
+ * @param Float          layerX    The layer-local x in pixels.
+ * @param Float          layerY    The layer-local y in pixels.
  * @return FloatArray The (x, y) page pixel.
  */
 fun atlasPixelOf(placement: AtlasPlacement, layerX: Float, layerY: Float): FloatArray {
@@ -156,8 +156,8 @@ fun atlasPixelOf(placement: AtlasPlacement, layerX: Float, layerY: Float): Float
  * The layer pixel an atlas-page pixel came from (the inverse transform).
  *
  * @param AtlasPlacement placement The packing transform.
- * @param Float atlasX The page x in pixels.
- * @param Float atlasY The page y in pixels.
+ * @param Float          atlasX    The page x in pixels.
+ * @param Float          atlasY    The page y in pixels.
  * @return FloatArray? The (x, y) layer pixel, or null when the placement is degenerate.
  */
 fun layerPixelOf(placement: AtlasPlacement, atlasX: Float, atlasY: Float): FloatArray? {
@@ -177,9 +177,9 @@ fun layerPixelOf(placement: AtlasPlacement, atlasX: Float, atlasY: Float): Float
  * size - all affine, so it folds into a single matrix that any consumer can apply in either direction
  * (see [invertAffine]).  A binding with no placement maps by the identity (see [DrawableLayerBinding]).
  *
- * @param DrawableLayerBinding binding The drawable's binding.
- * @param Int layerWidth The source tile's width in pixels.
- * @param Int layerHeight The source tile's height in pixels.
+ * @param DrawableLayerBinding binding     The drawable's binding.
+ * @param Int                  layerWidth  The source tile's width in pixels.
+ * @param Int                  layerHeight The source tile's height in pixels.
  * @return FloatArray? The atlas-uv to layer-uv affine, or null when it cannot be formed.
  */
 fun layerUvAffineOf(binding: DrawableLayerBinding, layerWidth: Int, layerHeight: Int): FloatArray? {
@@ -205,10 +205,10 @@ fun layerUvAffineOf(binding: DrawableLayerBinding, layerWidth: Int, layerHeight:
  * Maps a drawable's stored texture coordinates into its source tile's own [0,1] frame - the mapping a
  * layer view draws.
  *
- * @param FloatArray atlasUvs The drawable's stored texture coordinates, interleaved (u, v).
- * @param DrawableLayerBinding binding The drawable's binding.
- * @param Int layerWidth The source tile's width in pixels.
- * @param Int layerHeight The source tile's height in pixels.
+ * @param FloatArray           atlasUvs    The drawable's stored texture coordinates, interleaved (u, v).
+ * @param DrawableLayerBinding binding     The drawable's binding.
+ * @param Int                  layerWidth  The source tile's width in pixels.
+ * @param Int                  layerHeight The source tile's height in pixels.
  * @return FloatArray? The layer-frame uvs, or null when the mapping cannot be formed.
  */
 fun layerUvsFromAtlasUvs(

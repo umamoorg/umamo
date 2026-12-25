@@ -43,10 +43,10 @@ import org.umamo.ui.theme.LocalUmamoTypography
  * pasted arrives as a space.  Like [NumberField], it lends its cancel hook to [LocalInlineEditController]
  * while focused, so the editor shell routes Escape here and yields every other key to the field.
  *
- * @param String value The committed text, which the field shows while it is not being edited.
- * @param Function onCommit Called with the edited text when an edit ends with a change.
- * @param Modifier modifier Layout modifier (the caller supplies the width).
- * @param String? placeholder Optional dimmed hint shown while the field is empty.
+ * @param String   value       The committed text, which the field shows while it is not being edited.
+ * @param Function onCommit    Called with the edited text when an edit ends with a change.
+ * @param Modifier modifier    Layout modifier (the caller supplies the width).
+ * @param String?  placeholder Optional dimmed hint shown while the field is empty.
  */
 @Composable
 fun CommitTextField(

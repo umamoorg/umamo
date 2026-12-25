@@ -32,14 +32,14 @@ import kotlin.math.abs
  * loop.  The hover loop holds no stroke, so it still keys on the axis.  A plain class rather than a data
  * class: lambda equality is meaningless, and the holder is rebuilt every recomposition anyway.
  *
- * @property Function? onMarkClick Invoked when a click lands on a mark, with whether Shift was held.
- * @property Function? onTrackScrub Invoked as an empty-track drag moves, with the gesture's Shift state.
+ * @property Function? onMarkClick     Invoked when a click lands on a mark, with whether Shift was held.
+ * @property Function? onTrackScrub    Invoked as an empty-track drag moves, with the gesture's Shift state.
  * @property Function? onTrackScrubEnd Invoked when an empty-track drag is released.
- * @property Function? onMarkDrag Invoked on every move of a mark drag.
- * @property Function? onMarkDragEnd Invoked when a mark drag is released; null leaves the marks in place, so a
+ * @property Function? onMarkDrag      Invoked on every move of a mark drag.
+ * @property Function? onMarkDragEnd   Invoked when a mark drag is released; null leaves the marks in place, so a
  *   press on one is a click however far the pointer travels.
- * @property Function? onLaneHover Reports the live hit under the pointer, or null on exit.
- * @property Function? snapTargets The domain values a held-Ctrl drag latches onto, asked at most once per press,
+ * @property Function? onLaneHover     Reports the live hit under the pointer, or null on exit.
+ * @property Function? snapTargets     The domain values a held-Ctrl drag latches onto, asked at most once per press,
  *   when Ctrl is first held, with the mark under it (null for empty track); null never snaps.
  */
 internal class TrackLaneCallbacks(
@@ -73,11 +73,11 @@ internal class TrackLaneDragFeedback {
  * sits is the whole point: an owner's command aimed at a lane means "here", and a row-level hover could
  * only say "somewhere on this row".
  *
- * @param TrackRow row The lane's row.
- * @param TrackAxis axis The domain.
- * @param Float markRadiusPx Half-extent of a mark and the lane's end inset, in pixels.
+ * @param TrackRow                  row           The lane's row.
+ * @param TrackAxis                 axis          The domain.
+ * @param Float                     markRadiusPx  Half-extent of a mark and the lane's end inset, in pixels.
  * @param State<List<TrackKeyMark>> editableMarks The marks a hit may resolve to, read per event.
- * @param State<TrackLaneCallbacks> callbacks The owner's callbacks, read per event.
+ * @param State<TrackLaneCallbacks> callbacks     The owner's callbacks, read per event.
  */
 internal suspend fun PointerInputScope.trackLaneHoverLoop(
 	row: TrackRow,
@@ -115,13 +115,13 @@ internal suspend fun PointerInputScope.trackLaneHoverLoop(
  * move past the slop, and at the release.  A lane with no mark-drag release handler never drags a mark: the press
  * stays a click, rather than drawing a drag at the pointer that can land nowhere and snaps back.
  *
- * @param TrackRow row The lane's row.
- * @param State<TrackAxis> axis The domain, read per event so a zoom or pan mid-stroke does not end it.
- * @param Float markRadiusPx Half-extent of a mark and the lane's end inset, in pixels.
- * @param Float touchSlop How far a press must travel before it is a drag rather than a click.
+ * @param TrackRow                  row           The lane's row.
+ * @param State<TrackAxis>          axis          The domain, read per event so a zoom or pan mid-stroke does not end it.
+ * @param Float                     markRadiusPx  Half-extent of a mark and the lane's end inset, in pixels.
+ * @param Float                     touchSlop     How far a press must travel before it is a drag rather than a click.
  * @param State<List<TrackKeyMark>> editableMarks The marks a press may land on, read at the press.
- * @param State<TrackLaneCallbacks> callbacks The owner's callbacks, read at each use.
- * @param TrackLaneDragFeedback drag The drag feedback the lane draws, written as a mark drag moves.
+ * @param State<TrackLaneCallbacks> callbacks     The owner's callbacks, read at each use.
+ * @param TrackLaneDragFeedback     drag          The drag feedback the lane draws, written as a mark drag moves.
  */
 internal suspend fun PointerInputScope.trackLaneGestureLoop(
 	row: TrackRow,
@@ -273,11 +273,11 @@ internal suspend fun PointerInputScope.trackLaneGestureLoop(
  * [value] latched onto the nearest of [targets] inside [bounds] within [reach] while Ctrl is held, else
  * unchanged.  The targets are only resolved under Ctrl.
  *
- * @param Float value The pointer's domain value.
- * @param Lazy targets The press's snap targets.
- * @param Float reach The snap tolerance, in domain units.
- * @param ClosedFloatingPointRange bounds The visible window the value is then clamped to.
- * @param Boolean ctrlHeld Whether Ctrl is held on the event being handled.
+ * @param Float                    value    The pointer's domain value.
+ * @param Lazy                     targets  The press's snap targets.
+ * @param Float                    reach    The snap tolerance, in domain units.
+ * @param ClosedFloatingPointRange bounds   The visible window the value is then clamped to.
+ * @param Boolean                  ctrlHeld Whether Ctrl is held on the event being handled.
  * @return Float The value to use.
  */
 private fun snapped(

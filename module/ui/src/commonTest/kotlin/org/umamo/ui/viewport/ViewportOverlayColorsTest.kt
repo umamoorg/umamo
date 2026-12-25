@@ -67,6 +67,17 @@ class ViewportOverlayColorsTest {
 		assertEquals(OverlayColor(colors.pinnedPlacement.red, colors.pinnedPlacement.green, colors.pinnedPlacement.blue, colors.pinnedPlacement.alpha), palette.pinnedPlacement)
 	}
 
+	/** The zero weight color reaches the palette, alpha and all. */
+	@Test
+	fun thePaletteCarriesTheZeroWeightColor() {
+		val colors = defaultColors().copy(weightZero = Color(0.2f, 0.7f, 0.4f, 0.6f))
+
+		val palette = colors.toMeshOverlayPalette()
+
+		assertEquals(OverlayColor(colors.weightZero.red, colors.weightZero.green, colors.weightZero.blue, colors.weightZero.alpha), palette.weightZero)
+		assertEquals(MeshOverlayPalette.Classic, palette.copy(weightZero = MeshOverlayPalette.Classic.weightZero), "and no other color moves")
+	}
+
 	/** The lattice colors reach the palette, each in its own role, and the unkeyed and hover colors beside them. */
 	@Test
 	fun thePaletteCarriesTheLatticeColors() {
@@ -88,6 +99,28 @@ class ViewportOverlayColorsTest {
 		assertEquals(OverlayColor(colors.latticeHover.red, colors.latticeHover.green, colors.latticeHover.blue, 1f), palette.latticeHover)
 	}
 
+	/** The bone colors reach the palette, each in its own role, and the hover color beside them. */
+	@Test
+	fun thePaletteCarriesTheBoneColors() {
+		val colors =
+			defaultColors().copy(
+				boneIdle = Color(0.1f, 0.3f, 0.2f, 0.6f),
+				boneSelected = Color(0.6f, 0.5f, 0.7f, 1f),
+				boneActive = Color(0.9f, 0.8f, 0f, 1f),
+				bonePending = Color(0.8f, 0.4f, 0.1f, 1f),
+				boneHover = Color(0f, 1f, 0.9f, 0.7f),
+			)
+
+		val palette = colors.toMeshOverlayPalette()
+
+		assertEquals(OverlayColor(colors.boneIdle.red, colors.boneIdle.green, colors.boneIdle.blue, colors.boneIdle.alpha), palette.boneIdle)
+		assertEquals(OverlayColor(colors.boneSelected.red, colors.boneSelected.green, colors.boneSelected.blue, 1f), palette.boneSelected)
+		assertEquals(OverlayColor(colors.boneActive.red, colors.boneActive.green, colors.boneActive.blue, 1f), palette.boneActive)
+		assertEquals(OverlayColor(colors.bonePending.red, colors.bonePending.green, colors.bonePending.blue, 1f), palette.bonePending)
+		assertEquals(OverlayColor(colors.boneHover.red, colors.boneHover.green, colors.boneHover.blue, colors.boneHover.alpha), palette.boneHover)
+		assertEquals(defaultColors().toMeshOverlayPalette().latticeIdle, palette.latticeIdle, "and the lattice colors are left as they were")
+	}
+
 	/**
 	 * The bundled default colors.
 	 *
@@ -104,6 +137,7 @@ class ViewportOverlayColorsTest {
 			faceIdle = parseHexColor(ViewportColorSettings.FACE_IDLE_DEFAULT)!!,
 			faceSelected = parseHexColor(ViewportColorSettings.FACE_SELECTED_DEFAULT)!!,
 			faceActive = parseHexColor(ViewportColorSettings.FACE_ACTIVE_DEFAULT)!!,
+			weightZero = parseHexColor(ViewportColorSettings.WEIGHT_ZERO_DEFAULT)!!,
 			warning = parseHexColor(ViewportColorSettings.WARNING_COLOR_DEFAULT)!!,
 			pinnedPlacement = parseHexColor(ViewportColorSettings.PINNED_PLACEMENT_COLOR_DEFAULT)!!,
 			selectionHighlight = parseHexColor(ViewportColorSettings.SELECTION_HIGHLIGHT_DEFAULT)!!,
@@ -113,5 +147,10 @@ class ViewportOverlayColorsTest {
 			latticeActive = parseHexColor(ViewportColorSettings.LATTICE_ACTIVE_DEFAULT)!!,
 			latticePending = parseHexColor(ViewportColorSettings.LATTICE_PENDING_DEFAULT)!!,
 			latticeHover = parseHexColor(ViewportColorSettings.LATTICE_HOVER_DEFAULT)!!,
+			boneIdle = parseHexColor(ViewportColorSettings.BONE_IDLE_DEFAULT)!!,
+			boneSelected = parseHexColor(ViewportColorSettings.BONE_SELECTED_DEFAULT)!!,
+			boneActive = parseHexColor(ViewportColorSettings.BONE_ACTIVE_DEFAULT)!!,
+			bonePending = parseHexColor(ViewportColorSettings.BONE_PENDING_DEFAULT)!!,
+			boneHover = parseHexColor(ViewportColorSettings.BONE_HOVER_DEFAULT)!!,
 		)
 }

@@ -31,7 +31,7 @@ internal class WriteContext(
 	/**
 	 * Records [value]'s element on first write (subsequent calls are no-ops, matching the editor).
 	 *
-	 * @param Any value The object that was written.
+	 * @param Any     value   The object that was written.
 	 * @param Element element The element it was written as.
 	 */
 	fun setWritten(value: Any, element: Element) {
@@ -45,8 +45,8 @@ internal class WriteContext(
 	 * When non-null it is replayed verbatim (order, presence and unknown children all preserved), so a
 	 * round-trip reproduces the source exactly - independent of schema version.
 	 *
-	 * @param Any owner The object the record is kept for.
-	 * @param String tag The class level of the owner, by tag.
+	 * @param Any    owner The object the record is kept for.
+	 * @param String tag   The class level of the owner, by tag.
 	 * @return List<ChildSlot>? The recorded child sequence, or null.
 	 */
 	fun childOrderFor(owner: Any, tag: String): List<ChildSlot>? = preservedChildOrder?.get(owner)?.get(tag)
@@ -54,8 +54,8 @@ internal class WriteContext(
 	/**
 	 * The attributes present when [owner] was read at the [tag] level, or null for a fresh object.
 	 *
-	 * @param Any owner The object the record is kept for.
-	 * @param String tag The class level of the owner, by tag.
+	 * @param Any    owner The object the record is kept for.
+	 * @param String tag   The class level of the owner, by tag.
 	 * @return Set<String>? The recorded attribute names, or null.
 	 */
 	fun presentAttrsFor(owner: Any, tag: String): Set<String>? = preservedPresentAttrs?.get(owner)?.get(tag)

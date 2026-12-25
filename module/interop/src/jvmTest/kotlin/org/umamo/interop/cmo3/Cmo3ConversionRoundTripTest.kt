@@ -36,6 +36,7 @@ import org.umamo.interop.moc3.Moc3Sidecars
 import org.umamo.interop.moc3.export.Moc3Export
 import org.umamo.interop.moc3.import.Moc3Import
 import org.umamo.render.restMeshesToCanvasSpace
+import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.testkit.skipTest
 import java.io.File
@@ -52,7 +53,8 @@ import kotlin.test.assertTrue
  * display names, parameter groups, and linked pairs included, with only the documented residues -
  * WORLD_ORIGIN (the moc stores a real origin; CMO3 import derives the canvas center) and
  * bounded-ULP drift on keyform deltas (fresh absolutes are base + delta and the re-import
- * subtracts, which is not an IEEE identity).  The canvas editable mesh is written to
+ * subtracts, which is not an IEEE identity) and on a scaled bone's length (its handle is the length times the scale it
+ * rests at, and the re-import divides).  The canvas editable mesh is written to
  * CArtMeshSource.positions and read back from it as it is, so a MESH_POSITIONS residue fails.
  *
  * The re-import then makes the trip back to MOC3, and the file it writes is compared with the source
@@ -95,9 +97,9 @@ class Cmo3ConversionRoundTripTest {
 	/**
 	 * Converts one corpus moc and validates the self round trip.
 	 *
-	 * @param File mocFile The .moc3 file (sidecars beside it).
-	 * @param FidelityLedger ledger The loop's divergences, sorted against the known losses.
-	 * @param ArrayList failures The shared violation collector.
+	 * @param File           mocFile  The .moc3 file (sidecars beside it).
+	 * @param FidelityLedger ledger   The loop's divergences, sorted against the known losses.
+	 * @param ArrayList      failures The shared violation collector.
 	 * @return Boolean Whether the model was converted, which it is not when its atlas pages are absent.
 	 */
 	private fun roundTripOne(mocFile: File, ledger: FidelityLedger, failures: ArrayList<String>): Boolean {
@@ -238,7 +240,7 @@ class Cmo3ConversionRoundTripTest {
 			return
 		}
 
-		// Allowed residues: WORLD_ORIGIN plus bounded-ULP GEOMETRY/BLEND_SHAPES drift.
+		// Allowed residues: WORLD_ORIGIN plus bounded-ULP GEOMETRY/BLEND_SHAPES/LENGTH drift.
 		(residual.document - setOf(DocumentField.WORLD_ORIGIN)).forEach { field ->
 			failures.add("$label: unexpected document residue $field")
 		}
@@ -256,8 +258,18 @@ class Cmo3ConversionRoundTripTest {
 		residual.glues.forEach { failures.add("$label: glue residue $it") }
 
 		for (entityDiff in residual.deformers) {
-			if (entityDiff !is EntityDiff.Changed || entityDiff.fields.any { field -> field.name !in setOf("GEOMETRY", "BLEND_SHAPES") }) {
+			if (entityDiff !is EntityDiff.Changed || entityDiff.fields.any { field -> field.name !in setOf("GEOMETRY", "BLEND_SHAPES", "LENGTH") }) {
 				failures.add("$label: deformer residue $entityDiff")
+
+				continue
+			}
+
+			val encodedLength = (encoded.deformerById[entityDiff.id] as? Deformer.Rotation)?.length ?: 0f
+			val reimportedLength = (reimported.deformerById[entityDiff.id] as? Deformer.Rotation)?.length ?: 0f
+
+			// Both are positive, so their raw bits count the floats between them.
+			if (abs(encodedLength.toRawBits() - reimportedLength.toRawBits()) > 1) {
+				failures.add("$label: deformer ${entityDiff.id.raw} length came back as $reimportedLength, not $encodedLength")
 			}
 		}
 
@@ -360,9 +372,9 @@ class Cmo3ConversionRoundTripTest {
 	 * inverse that maps its mesh onto its source layer.  Nothing in the model diff sees that - the
 	 * uvs themselves round-trip fine - so it needs its own check.
 	 *
-	 * @param String      label      The corpus model name, for failure text.
-	 * @param CModelSource source    The re-read model root.
-	 * @param ArrayList    failures  The shared violation collector.
+	 * @param String       label    The corpus model name, for failure text.
+	 * @param CModelSource source   The re-read model root.
+	 * @param ArrayList    failures The shared violation collector.
 	 */
 	private fun checkDrawablesSampleTheAtlasPages(label: String, source: CModelSource, failures: ArrayList<String>) {
 		// CMO3: CTextureManager field _textureAtlases -> CTextureAtlas field cachedAtlasImage.
@@ -407,8 +419,8 @@ class Cmo3ConversionRoundTripTest {
 	 * re-imported deltas shift by exactly the base difference.  The blended geometry - base plus delta
 	 * - is the semantic invariant (grids sum to one, so the base cancels out of every rendered pose).
 	 *
-	 * @param PuppetModel source     The conversion source.
-	 * @param PuppetModel reimported The re-imported model.
+	 * @param PuppetModel source        The conversion source.
+	 * @param PuppetModel reimported    The re-imported model.
 	 * @param String      drawableIdRaw The drawable to compare.
 	 * @return Float The maximum absolute component difference (0 when either grid is absent).
 	 */

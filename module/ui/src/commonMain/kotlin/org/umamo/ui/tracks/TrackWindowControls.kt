@@ -53,10 +53,10 @@ private const val PAN_STEP: Float = 0.15f
  * PLAIN wheel is deliberately left alone: the sheet scrolls vertically through hundreds of tracks, and
  * taking the unmodified wheel for zoom would cost the more common gesture to serve the rarer one.
  *
- * @param TrackWindow window The current window.
- * @param Function onWindowChange Receives the new window.
- * @param Dp labelColumnWidth The label column's width, so a gesture over the labels is ignored.
- * @param Function onPanningChange Reports whether a pan is in flight, so the caller can hold the cursor.
+ * @param TrackWindow window           The current window.
+ * @param Function    onWindowChange   Receives the new window.
+ * @param Dp          labelColumnWidth The label column's width, so a gesture over the labels is ignored.
+ * @param Function    onPanningChange  Reports whether a pan is in flight, so the caller can hold the cursor.
  * @return Modifier The modifier carrying both gestures.
  */
 @Composable
@@ -189,10 +189,10 @@ fun Modifier.trackWindowGestures(
  * window directly and reports a new one.  Hidden when the whole domain is framed, since a full-width thumb
  * says nothing.
  *
- * @param TrackWindow window The current window.
- * @param Function onWindowChange Receives the new window as the thumb is dragged.
- * @param Dp labelColumnWidth The label column's width, so the track starts under the tracks.
- * @param Modifier modifier The layout modifier.
+ * @param TrackWindow window           The current window.
+ * @param Function    onWindowChange   Receives the new window as the thumb is dragged.
+ * @param Dp          labelColumnWidth The label column's width, so the track starts under the tracks.
+ * @param Modifier    modifier         The layout modifier.
  */
 @Composable
 fun TrackWindowScrollbar(

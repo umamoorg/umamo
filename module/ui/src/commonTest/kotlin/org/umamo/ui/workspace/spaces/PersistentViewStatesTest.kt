@@ -9,6 +9,7 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.umamo.render.FrameOverlays
+import org.umamo.render.ZeroWeights
 import org.umamo.runtime.model.ParameterGroupId
 import org.umamo.runtime.model.ParameterId
 import org.umamo.ui.l10n.UiText
@@ -183,20 +184,22 @@ class PersistentViewStatesTest {
 		assertTrue(writesOnlyNulls(saved), "an untouched viewport has nothing to save")
 		saved.overlays.showOverlays = false
 		saved.overlays.showCursor = false
-		saved.overlays.showDeformers = true
+		saved.overlays.showWarps = true
+		saved.overlays.showBones = true
 
 		val tree = saved.toJson()
 		val overlays = tree["overlays"] as JsonObject
 		assertEquals(
-			listOf("all", "grid", "axes", "cursor", "info", "wireframe", "selectionTint", "deformers", "wireframeCulling", "dimBackFacing", "backFacingOpacity", "deformerOpacity", "wireframeOpacity", "gridGeometry"),
+			listOf("all", "grid", "axes", "cursor", "info", "wireframe", "selectionTint", "warps", "bones", "wireframeCulling", "weights", "weightOpacity", "zeroWeights", "dimBackFacing", "backFacingOpacity", "deformerOpacity", "wireframeOpacity", "gridGeometry"),
 			overlays.keys.toList(),
 			"every key is named, so a merge can take a deviation back out",
 		)
 		assertEquals(JsonPrimitive(false), overlays["all"])
 		assertEquals(JsonPrimitive(false), overlays["cursor"])
-		assertEquals(JsonPrimitive(true), overlays["deformers"])
+		assertEquals(JsonPrimitive(true), overlays["warps"])
+		assertEquals(JsonPrimitive(true), overlays["bones"])
 		assertTrue(
-			listOf("grid", "axes", "info", "wireframe", "selectionTint", "wireframeCulling", "dimBackFacing", "backFacingOpacity", "deformerOpacity", "wireframeOpacity", "gridGeometry").all { key -> overlays[key] is JsonNull },
+			listOf("grid", "axes", "info", "wireframe", "selectionTint", "wireframeCulling", "weights", "weightOpacity", "zeroWeights", "dimBackFacing", "backFacingOpacity", "deformerOpacity", "wireframeOpacity", "gridGeometry").all { key -> overlays[key] is JsonNull },
 			"a flag at its default, an opacity that is whole, and a grid that follows, is a null",
 		)
 
@@ -205,8 +208,29 @@ class PersistentViewStatesTest {
 		assertFalse(reopened.overlays.showCursor)
 		assertTrue(reopened.overlays.showGrid && reopened.overlays.showAxes && reopened.overlays.showInfo)
 		assertFalse(reopened.overlays.showWireframe)
-		assertTrue(reopened.overlays.showDeformers)
+		assertTrue(reopened.overlays.showWarps)
+		assertTrue(reopened.overlays.showBones)
 		assertEquals(tree, reopened.toJson(), "and the restored state writes the same member")
+	}
+
+	/** The warps' flag and the bones' flag are saved under their own keys, so neither reopens as the other. */
+	@Test
+	fun theWarpsAndBonesFlagsSaveUnderTheirOwnKeys() {
+		val warpsOnly = Viewport2DViewState().also { state -> state.overlays.showWarps = true }
+		val warpsOverlays = warpsOnly.toJson()["overlays"] as JsonObject
+		assertEquals(JsonPrimitive(true), warpsOverlays["warps"])
+		assertTrue(warpsOverlays["bones"] is JsonNull, "the bones' key stays at its default")
+		val reopenedWarps = Viewport2DViewState().also { state -> state.restore(warpsOnly.toJson()) }
+		assertTrue(reopenedWarps.overlays.showWarps)
+		assertFalse(reopenedWarps.overlays.showBones)
+
+		val bonesOnly = Viewport2DViewState().also { state -> state.overlays.showBones = true }
+		val bonesOverlays = bonesOnly.toJson()["overlays"] as JsonObject
+		assertEquals(JsonPrimitive(true), bonesOverlays["bones"])
+		assertTrue(bonesOverlays["warps"] is JsonNull, "the warps' key stays at its default")
+		val reopenedBones = Viewport2DViewState().also { state -> state.restore(bonesOnly.toJson()) }
+		assertTrue(reopenedBones.overlays.showBones)
+		assertFalse(reopenedBones.overlays.showWarps)
 	}
 
 	/** Flags set and unset again are back at their defaults: the member is a null, which the merge turns into a removal. */
@@ -437,6 +461,60 @@ class PersistentViewStatesTest {
 		}
 	}
 
+	/** The weights row, its opacity, and each Zero Weights choice round-trip on a 2D viewport; a UV editor neither writes nor reads them. */
+	@Test
+	fun theWeightsRoundTrip() {
+		val saved = Viewport2DViewState()
+		saved.overlays.showWeights = true
+		saved.overlays.weightOpacity = 0f
+		saved.overlays.zeroWeights = ZeroWeights.All
+
+		val tree = saved.toJson()
+		val overlays = tree["overlays"] as JsonObject
+		assertEquals(JsonPrimitive(true), overlays["weights"])
+		assertEquals(JsonPrimitive(0f), overlays["weightOpacity"], "zero is a value, not a default")
+		assertEquals(JsonPrimitive("all"), overlays["zeroWeights"])
+		val reopened = Viewport2DViewState().also { state -> state.restore(tree) }
+		assertTrue(reopened.overlays.showWeights)
+		assertEquals(0f, reopened.overlays.weightOpacity)
+		assertEquals(ZeroWeights.All, reopened.overlays.zeroWeights)
+		assertEquals(tree, reopened.toJson(), "and the restored state writes the same member")
+
+		saved.overlays.zeroWeights = ZeroWeights.None
+		assertEquals(JsonPrimitive("none"), (saved.toJson()["overlays"] as JsonObject)["zeroWeights"])
+		assertEquals(ZeroWeights.None, Viewport2DViewState().also { state -> state.restore(saved.toJson()) }.overlays.zeroWeights)
+		saved.overlays.reset()
+		assertEquals(JsonNull, saved.toJson()["overlays"], "back at their defaults the member is a null")
+
+		val uvReopened = UvEditorViewState().also { state -> state.restore(tree) }
+		assertFalse(uvReopened.overlays.showWeights, "a UV editor has no weights to show")
+		assertEquals(FrameOverlays.DEFAULT_WEIGHT_OPACITY, uvReopened.overlays.weightOpacity)
+		assertEquals(ZeroWeights.Active, uvReopened.overlays.zeroWeights)
+		uvReopened.overlays.showGrid = false
+		assertTrue((uvReopened.toJson()["overlays"] as JsonObject).keys.none { key -> key in setOf("weights", "weightOpacity", "zeroWeights") }, "and writes none of their keys")
+	}
+
+	/** A weightOpacity outside 0 to 1 and a zeroWeights that names no choice, or either of the wrong type, read as their defaults. */
+	@Test
+	fun brokenWeightsFieldsReadAsTheirDefaults() {
+		for (planted in listOf<JsonElement>(JsonPrimitive(1.5f), JsonPrimitive(-0.1f), JsonPrimitive("no"), JsonPrimitive(true))) {
+			val tree =
+				buildJsonObject {
+					put(
+						"overlays",
+						buildJsonObject {
+							put("weightOpacity", planted)
+							put("zeroWeights", planted)
+						},
+					)
+				}
+			val reopened = Viewport2DViewState().also { state -> state.restore(tree) }
+			assertEquals(FrameOverlays.DEFAULT_WEIGHT_OPACITY, reopened.overlays.weightOpacity, "$planted reads as the default")
+			assertEquals(ZeroWeights.Active, reopened.overlays.zeroWeights, "$planted reads as the default")
+			assertTrue(writesOnlyNulls(reopened), "and nothing is written back")
+		}
+	}
+
 	/** A backFacingOpacity outside 0 to 1, or not a number, reads as its default; zero is a value it keeps. */
 	@Test
 	fun aBrokenBackFacingOpacityReadsAsItsDefault() {
@@ -514,7 +592,8 @@ class PersistentViewStatesTest {
 						put("wireframe", true)
 						put("selectionTint", false)
 						put("wireframeCulling", false)
-						put("deformers", true)
+						put("warps", true)
+						put("bones", true)
 						put("deformerOpacity", 0.4f)
 					},
 				)
@@ -526,7 +605,8 @@ class PersistentViewStatesTest {
 		assertFalse(reopened.overlays.showWireframe, "a UV editor's wireframe flag stays at its default")
 		assertTrue(reopened.overlays.showSelectionTint, "and so does its tint flag")
 		assertTrue(reopened.overlays.cullHiddenWireframe, "and its culling flag")
-		assertFalse(reopened.overlays.showDeformers, "and its deformers flag")
+		assertFalse(reopened.overlays.showWarps, "and its warps flag")
+		assertFalse(reopened.overlays.showBones, "and its bones flag")
 		assertEquals(1f, reopened.overlays.deformerOpacity, "and the deformers' opacity")
 		assertTrue(writesOnlyNulls(reopened), "and nothing is written back")
 	}

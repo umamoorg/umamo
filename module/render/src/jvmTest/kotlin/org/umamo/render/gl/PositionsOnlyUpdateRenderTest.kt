@@ -76,7 +76,7 @@ class PositionsOnlyUpdateRenderTest {
 	/**
 	 * A renderer over [source], uploaded, framed 1:1 at the origin, and posed at rest.
 	 *
-	 * @param PuppetModel source The model.
+	 * @param PuppetModel    source The model.
 	 * @param GlRenderDevice device The device to render through.
 	 * @return PuppetRenderer The renderer.
 	 */
@@ -92,9 +92,9 @@ class PositionsOnlyUpdateRenderTest {
 	/**
 	 * Renders one frame at the given square size and reads it back.
 	 *
-	 * @param GlRenderDevice device The device.
+	 * @param GlRenderDevice device   The device.
 	 * @param PuppetRenderer renderer The renderer.
-	 * @param Int size The square viewport extent in pixels.
+	 * @param Int            size     The square viewport extent in pixels.
 	 * @return RasterImage The frame, top row first.
 	 */
 	private fun renderAt(device: GlRenderDevice, renderer: PuppetRenderer, size: Int): RasterImage {
@@ -109,8 +109,8 @@ class PositionsOnlyUpdateRenderTest {
 	/**
 	 * The mean world x of one drawable's current pick geometry.
 	 *
-	 * @param PuppetRenderer renderer The renderer.
-	 * @param DrawableId drawableId The drawable.
+	 * @param PuppetRenderer renderer   The renderer.
+	 * @param DrawableId     drawableId The drawable.
 	 * @return Float The mean x, or NaN before any pose.
 	 */
 	private fun pickCentroidX(renderer: PuppetRenderer, drawableId: DrawableId): Float {
@@ -143,9 +143,9 @@ class PositionsOnlyUpdateRenderTest {
 	/**
 	 * A quad drawable; an empty index array makes a triangle-less weld anchor.
 	 *
-	 * @param DrawableId id The drawable's id.
-	 * @param FloatArray positions Its rest positions.
-	 * @param IntArray indices Its triangle indices.
+	 * @param DrawableId  id               The drawable's id.
+	 * @param FloatArray  positions        Its rest positions.
+	 * @param IntArray    indices          Its triangle indices.
 	 * @param DeformerId? parentDeformerId Its parent deformer, or null for a direct drawable.
 	 * @return Drawable The drawable.
 	 */

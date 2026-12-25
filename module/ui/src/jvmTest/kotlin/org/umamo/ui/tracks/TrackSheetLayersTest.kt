@@ -89,9 +89,9 @@ class TrackSheetLayersTest {
 	/**
 	 * Drags horizontally from [startX] through the given x positions at [y], primary button held.
 	 *
-	 * @param Float startX Where the press lands.
+	 * @param Float       startX  Where the press lands.
 	 * @param List<Float> through The x positions moved through, in order.
-	 * @param Float y The y of the whole drag.
+	 * @param Float       y       The y of the whole drag.
 	 */
 	private fun ComposeUiTest.dragAcross(startX: Float, through: List<Float>, y: Float) {
 		onNodeWithTag(SHEET_TAG).performMouseInput {

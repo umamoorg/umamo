@@ -9,19 +9,12 @@ import org.umamo.runtime.model.PuppetModel
  */
 
 /**
- * [after] with warp [warpId]'s direct children re-expressed so each rests where it rested in [before].
+ * [after] with what rests in warp [warpId]'s space - its direct children, and the vertices a skin weights to it -
+ * re-expressed so each rests where it rested in [before].
  *
  * @param PuppetModel before The model before the reshape.
- * @param PuppetModel after The model with the warp reshaped and its children as they were.
- * @param DeformerId warpId The reshaped warp.
+ * @param PuppetModel after  The model with the warp reshaped and its children as they were.
+ * @param DeformerId  warpId The reshaped warp.
  * @return ChildrenRehomed The model with its children kept in place, and those that could not be.
  */
-fun warpChildrenKeptInPlace(before: PuppetModel, after: PuppetModel, warpId: DeformerId): ChildrenRehomed =
-	childrenRehomed(
-		before,
-		after,
-		RehomedChildren(
-			drawables = after.drawables.filter { drawable -> drawable.parentDeformerId == warpId && drawable.mesh != null }.map { drawable -> drawable.id },
-			deformers = after.deformers.filter { deformer -> deformer.parent == warpId }.map { deformer -> deformer.id },
-		),
-	)
+fun warpChildrenKeptInPlace(before: PuppetModel, after: PuppetModel, warpId: DeformerId): ChildrenRehomed = childrenRehomed(before, after, RehomedChildren.directlyUnder(after, warpId))

@@ -61,9 +61,9 @@ internal class Crc32 {
 	 * Folds [length] bytes of [bytes] starting at [offset] into the running checksum, so a caller can
 	 * checksum a slice of a larger buffer without copying it out.
 	 *
-	 * @param ByteArray bytes The buffer holding the bytes.
-	 * @param Int offset      Offset of the first byte to accumulate.
-	 * @param Int length      Number of bytes to accumulate.
+	 * @param ByteArray bytes  The buffer holding the bytes.
+	 * @param Int       offset Offset of the first byte to accumulate.
+	 * @param Int       length Number of bytes to accumulate.
 	 */
 	fun update(bytes: ByteArray, offset: Int, length: Int) {
 		val tables = CRC32_SLICE_TABLES

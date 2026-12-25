@@ -1,23 +1,13 @@
 package org.umamo.render.glsl
 
-/**
- * The coverage rule an overlay fragment shader applies: a flat fill, a band around a line, or a round
- * dot.  One fragment builder serves every overlay pipeline, specialised by this.
- */
-internal enum class OverlayShape {
-	Fill,
-	Band,
-	Round,
-}
-
 /*
- * The mesh overlay's shaders: the Edit-mode wireframe, dots, and face fills drawn over the art, and the
- * UV editor's islands.
+ * The mesh overlay's shaders: the Edit-mode wireframe, dots, face fills, and weight fill drawn over the art, and
+ * the UV editor's islands.
  *
  * Every overlay draw is INSTANCED over a deformed-position store: one instance per primitive, with the
  * primitive's vertex indices (and its flag) as per-instance attributes, and the quad or triangle corner
  * taken from gl_VertexID.  No vertex buffer carries positions; the vertex stage fetches each endpoint from
- * the store by `baseOffset + localIndex`, exactly as the glue draw reads its own store, so in the 2D
+ * the store by `baseOffset + localIndex`, exactly as an art mesh's draw reads the puppet's store, so in the 2D
  * viewport the overlay sits on the very positions the art was deformed to (a UV scene fills its store with
  * the shown positions directly).  Lines and dots are expanded in framebuffer pixels, so
  * their on-screen size is constant at any zoom (the grid line does the same), and their edges fade over
@@ -47,6 +37,16 @@ private const val CLIP_INSTANCE_GLSL =
 		"		vLocal = vec2(0.0);\n" +
 		"		gl_Position = vec4(0.0, 0.0, 2.0, 1.0);\n" +
 		"		return;\n"
+
+/**
+ * The coverage rule an overlay fragment shader applies: a flat fill, a band around a line, or a round
+ * dot.  One fragment builder serves every overlay pipeline, specialised by this.
+ */
+internal enum class OverlayShape {
+	Fill,
+	Band,
+	Round,
+}
 
 /**
  * The uniforms, varyings, and helpers every overlay vertex shader shares: the store read and the
@@ -83,7 +83,7 @@ private fun overlayVertexPrologue(): String =
  * @param GlslDialect dialect The target flavor.
  * @return String The ready-to-compile source.
  * @warning The [GlslDialect.Es300] output is NOT compilable as-is: `samplerBuffer` is GLES 3.2, so it
- *   needs the same 2D-texture store read as the glue draw - see [glueVertexShader]'s warning.
+ *   needs the same 2D-texture store read as the art's draw from the store - see [puppetStoreVertexShader]'s warning.
  */
 internal fun overlayFaceFillVertexShader(dialect: GlslDialect): String =
 	glslHeader(dialect) +
@@ -100,6 +100,60 @@ internal fun overlayFaceFillVertexShader(dialect: GlslDialect): String =
 		"	vFlag = role == 2 ? (1 | (inFlag & 4)) : inFlag;\n" +
 		"	vLocal = vec2(0.0);\n" +
 		"	gl_Position = fromScreen(toScreen(localIndex));\n" +
+		"}\n"
+
+/**
+ * The weight-fill vertex shader: one instance per triangle, as [overlayFaceFillVertexShader] draws its fills, with the
+ * weight of each corner as a per-instance vec3.  It passes on the weight and, apart from it, whether the corner is
+ * marked as a zero: interpolated together, a corner marked by a weight under 0 would pull the ramp down across the
+ * whole triangle.
+ *
+ * @param GlslDialect dialect The target flavor.
+ * @return String The ready-to-compile source.
+ * @warning See [overlayFaceFillVertexShader] for the Es300 caveat.
+ */
+internal fun overlayWeightFillVertexShader(dialect: GlslDialect): String =
+	glslHeader(dialect) +
+		"layout(location = 0) in ivec3 inCorners;\n" +
+		"layout(location = 2) in vec3 inWeights;\n" +
+		"uniform float zeroWeightCeiling;\n" + // a weight at or under this is marked as a zero
+		"out vec2 vWeight;\n" + // the weight, then how far the zero color covers it
+		overlayVertexPrologue() +
+		"void main() {\n" +
+		"	int localIndex = gl_VertexID == 0 ? inCorners.x : (gl_VertexID == 1 ? inCorners.y : inCorners.z);\n" +
+		"	float weight = gl_VertexID == 0 ? inWeights.x : (gl_VertexID == 1 ? inWeights.y : inWeights.z);\n" +
+		"	vFlag = 0;\n" +
+		"	vLocal = vec2(0.0);\n" +
+		"	vWeight = vec2(clamp(weight, 0.0, 1.0), weight <= zeroWeightCeiling ? 1.0 : 0.0);\n" +
+		"	gl_Position = fromScreen(toScreen(localIndex));\n" +
+		"}\n"
+
+/**
+ * The weight-fill fragment shader: the weight ramp, blended toward the zero color where a marked corner reaches.
+ *
+ * The ramp is Blender's: the hue runs from blue at 0 through green at a half to red at 1, at full saturation, and
+ * the brightness from a half to full.  Each channel is raised to 1 / 1.5, which widens the yellow and cyan bands
+ * against the three primaries.  The zero color comes in by the square of the mark, so it stays near the vertices it
+ * marks rather than darkening the triangles around them.
+ *
+ * @param GlslDialect dialect The target flavor.
+ * @return String The ready-to-compile source.
+ */
+internal fun overlayWeightFragmentShader(dialect: GlslDialect): String =
+	glslHeader(dialect) +
+		"in vec2 vWeight;\n" +
+		"uniform float weightOpacity;\n" +
+		"uniform vec4 zeroWeightColor;\n" +
+		"out vec4 fragColor;\n" +
+		"vec3 weightRamp(float weight) {\n" +
+		"	float hue = (1.0 - weight) * 2.0 / 3.0;\n" +
+		"	vec3 channels = clamp(abs(fract(hue + vec3(0.0, 2.0, 1.0) / 3.0) * 6.0 - 3.0) - 1.0, 0.0, 1.0);\n" +
+		"	return pow(channels, vec3(1.0 / 1.5)) * (0.5 + 0.5 * weight);\n" +
+		"}\n" +
+		"void main() {\n" +
+		"	vec4 color = mix(vec4(weightRamp(vWeight.x), 1.0), zeroWeightColor, vWeight.y * vWeight.y);\n" +
+		"	float alpha = color.a * weightOpacity;\n" +
+		"	fragColor = vec4(color.rgb * alpha, alpha);\n" +
 		"}\n"
 
 /**
@@ -140,8 +194,8 @@ internal fun overlayEdgeVertexShader(dialect: GlslDialect): String =
  * radius `sizePx` plus one pixel of fade.  A batched instance flagged active is clipped and drawn
  * again on top by its own draw, as the edges are.
  *
- * @param GlslDialect dialect The target flavor.
- * @param Boolean fromFaceCentroid True for the face-centroid dots, false for the vertex dots.
+ * @param GlslDialect dialect          The target flavor.
+ * @param Boolean     fromFaceCentroid True for the face-centroid dots, false for the vertex dots.
  * @return String The ready-to-compile source.
  * @warning See [overlayFaceFillVertexShader] for the Es300 caveat.
  */
@@ -180,8 +234,8 @@ internal fun overlayDotVertexShader(dialect: GlslDialect, fromFaceCentroid: Bool
  * drawn at its pixel.  A texel fetch, not a filtered sample, since the target is created filtering and an
  * order is not a color to blend.
  *
- * @param GlslDialect dialect The target flavor.
- * @param OverlayShape shape The coverage rule.
+ * @param GlslDialect  dialect The target flavor.
+ * @param OverlayShape shape   The coverage rule.
  * @return String The ready-to-compile source.
  */
 internal fun overlayFragmentShader(dialect: GlslDialect, shape: OverlayShape): String =

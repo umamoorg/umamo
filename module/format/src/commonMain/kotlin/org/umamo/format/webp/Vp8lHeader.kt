@@ -5,14 +5,14 @@ package org.umamo.format.webp
 
 import org.umamo.format.binary.ByteReader
 
+// VP8L bitstream signature byte, per the WebP container spec.
+private const val VP8L_SIGNATURE = 0x2f
+
 /**
  * The parsed VP8L header: image dimensions and the byte offset where the LSB-first VP8L bit stream
  * begins (just past the 1-byte signature and 4-byte packed dimensions).
  */
 internal class Vp8lHeader(val width: Int, val height: Int, val bitStreamStart: Int)
-
-// VP8L bitstream signature byte, per the WebP container spec.
-private const val VP8L_SIGNATURE = 0x2f
 
 /**
  * Locates the VP8L chunk (directly, or inside a VP8X extended container) and parses its header.
@@ -59,8 +59,8 @@ internal fun parseVp8lHeader(bytes: ByteArray): Vp8lHeader {
 /**
  * Reads the VP8L signature and packed 14+14+1+3-bit dimensions at [dataStart].
  *
- * @param ByteReader reader The little-endian file reader.
- * @param Int dataStart     Offset of the VP8L chunk data (the signature byte).
+ * @param ByteReader reader    The little-endian file reader.
+ * @param Int        dataStart Offset of the VP8L chunk data (the signature byte).
  * @return Vp8lHeader The dimensions and bit-stream start.
  */
 private fun readVp8lHeader(reader: ByteReader, dataStart: Int): Vp8lHeader {
@@ -78,7 +78,7 @@ private fun readVp8lHeader(reader: ByteReader, dataStart: Int): Vp8lHeader {
  * Reads a 4-character chunk tag at [at].
  *
  * @param ByteArray bytes The buffer.
- * @param Int at          Offset.
+ * @param Int       at    Offset.
  * @return String The 4 ASCII characters.
  */
 private fun fourCC(bytes: ByteArray, at: Int): String =

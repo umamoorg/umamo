@@ -143,7 +143,7 @@ public object Cmo3Author {
 	 * Collects every element name in the subtree into [into].
 	 *
 	 * @param Element element The subtree root.
-	 * @param HashSet into The tag collector.
+	 * @param HashSet into    The tag collector.
 	 */
 	private fun collectTags(element: Element, into: HashSet<String>) {
 		into.add(element.name)

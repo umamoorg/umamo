@@ -73,11 +73,11 @@ class KeybindingsSearchUiTest {
 	/**
 	 * The page's text as the running locale renders it.
 	 *
-	 * @property String grab The bound command's title.
-	 * @property String settings The unbound command's title.
-	 * @property String editHeading The heading of the unbound command's card.
-	 * @property String unbound What an unbound command's chip reads.
-	 * @property String record The record button's label.
+	 * @property String grab          The bound command's title.
+	 * @property String settings      The unbound command's title.
+	 * @property String editHeading   The heading of the unbound command's card.
+	 * @property String unbound       What an unbound command's chip reads.
+	 * @property String record        The record button's label.
 	 * @property String pressShortcut What an armed chip, and the cover over a recording search, reads.
 	 */
 	private class PageLabels(
@@ -92,10 +92,10 @@ class KeybindingsSearchUiTest {
 	/**
 	 * Mounts the page under a root that routes keys through the modal ladder, with Preferences marked open.
 	 *
-	 * @param ComposeUiTest     test      The running UI test.
-	 * @param ShellOverlayState overlays  The shell's overlay state.
-	 * @param KeyCaptureController keyCapture The capture controller the ladder and the page share.
-	 * @param Function          beforeMount Prepares the settings before the page reads them (a fold, say).
+	 * @param ComposeUiTest        test        The running UI test.
+	 * @param ShellOverlayState    overlays    The shell's overlay state.
+	 * @param KeyCaptureController keyCapture  The capture controller the ladder and the page share.
+	 * @param Function             beforeMount Prepares the settings before the page reads them (a fold, say).
 	 * @return PageLabels The page's text, for the lookups.
 	 */
 	private fun mount(

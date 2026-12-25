@@ -24,6 +24,7 @@ import org.umamo.ui.action.LocalCommands
 import org.umamo.ui.action.LocalKeymap
 import org.umamo.ui.action.commandMenuItem
 import org.umamo.ui.action.rememberCommandMenuFor
+import org.umamo.ui.action.titleText
 import org.umamo.ui.kit.menu.MenuItem
 
 /*
@@ -48,14 +49,20 @@ private val SINGLE_CONTROL_ROWS = listOf(CommandMenuRow.Family(CommandFamily.Par
 /** A pad row's Control submenu, to be run with the pair's horizontal member. */
 private val PAIR_CONTROL_ROWS = listOf(CommandMenuRow.Family(CommandFamily.PairControl))
 
+/** A slider row's Controller Slot submenu, to be run with the row's parameter. */
+private val SINGLE_SLOT_ROWS = listOf(CommandMenuRow.Family(CommandFamily.ControllerSlot))
+
+/** One pad axis's Controller Slot rows, inline, to be run with that axis's parameter. */
+private val AXIS_SLOT_ROWS = listOf(CommandMenuRow.Members(CommandFamily.ControllerSlot))
+
 /**
  * What a parameter menu builds its Toggle Repeat rows from: the command and its title, resolved in composition,
  * and the registry and keymap a row dispatches through.
  *
- * @property Command command The registered Toggle Repeat command.
- * @property String title The command's resolved title.
+ * @property Command         command  The registered Toggle Repeat command.
+ * @property String          title    The command's resolved title.
  * @property CommandRegistry commands The registry a row dispatches through.
- * @property Keymap keymap The keymap a row's accelerator is read from.
+ * @property Keymap          keymap   The keymap a row's accelerator is read from.
  */
 internal class ToggleRepeatEntry(
 	val command: Command,
@@ -67,7 +74,7 @@ internal class ToggleRepeatEntry(
 	 * The command's row run on [parameterId], grayed as the command is for it when this is called.
 	 *
 	 * @param ParameterId parameterId The parameter the row toggles.
-	 * @param String label The row's label: the title, or an axis name in a pad's submenu.
+	 * @param String      label       The row's label: the title, or an axis name in a pad's submenu.
 	 * @return MenuItem The row.
 	 */
 	fun rowFor(parameterId: ParameterId, label: String = title): MenuItem = commandMenuItem(command, label, commands, keymap, argument = parameterId)
@@ -83,50 +90,63 @@ private fun toggleRepeatEntry(): ToggleRepeatEntry? {
 	val commands = LocalCommands.current
 	val keymap = LocalKeymap.current
 	val command = commands[TOGGLE_REPEAT_COMMAND] ?: return null
-	val title = command.title?.let { resource -> stringResource(resource) } ?: command.id
+	val title = command.titleText() ?: command.id
 
 	return remember(command, title, commands, keymap) { ToggleRepeatEntry(command, title, commands, keymap) }
 }
 
 /**
  * What every parameter row's menu reads from the command registry, resolved once for the panel: the Toggle Repeat
- * entry, and the Control submenu of a slider's row and of a pad's.  A row supplies only the parameter each runs with.
+ * entry, the Control submenu of a slider's row and of a pad's, and the Controller Slot rows.  A row supplies only the
+ * parameter each runs with.
  *
  * Immutable so Compose compares it by value, and every member is the same object while the registry resolves the
  * same, so a row handed this again skips.
  *
- * @property ToggleRepeatEntry? toggleRepeat The Toggle Repeat entry, or null while the command is not registered.
- * @property Function singleControl A slider row's Control submenu, run with the parameter the menu opens on.
- * @property Function pairControl A pad row's Control submenu, run with the pair's horizontal member.
+ * @property ToggleRepeatEntry? toggleRepeat  The Toggle Repeat entry, or null while the command is not registered.
+ * @property Function           singleControl A slider row's Control submenu, run with the parameter the menu opens on.
+ * @property Function           pairControl   A pad row's Control submenu, run with the pair's horizontal member.
+ * @property Function           singleSlot    A slider row's Controller Slot submenu, run with the parameter the menu
+ *   opens on.
+ * @property Function           axisSlot      One pad axis's Controller Slot rows, inline, run with that axis.
+ * @property String             slotHeading   The Controller Slot family's heading, for a pad's submenu of axes.
  */
 @Immutable
 internal data class ParameterRowMenus(
 	val toggleRepeat: ToggleRepeatEntry?,
 	val singleControl: (ParameterId) -> List<MenuItem>,
 	val pairControl: (ParameterId) -> List<MenuItem>,
+	val singleSlot: (ParameterId) -> List<MenuItem>,
+	val axisSlot: (ParameterId) -> List<MenuItem>,
+	val slotHeading: String,
 )
 
 /**
  * The rows' share of the command registry as this composition resolves it.
  *
- * @return ParameterRowMenus The entry and the two submenu builders.
+ * @return ParameterRowMenus The entry, the submenu builders, and the slot rows.
  */
 @Composable
 internal fun rememberParameterRowMenus(): ParameterRowMenus {
 	val toggleRepeat = toggleRepeatEntry()
 	val singleControl = rememberCommandMenuFor(SINGLE_CONTROL_ROWS)
 	val pairControl = rememberCommandMenuFor(PAIR_CONTROL_ROWS)
+	val singleSlot = rememberCommandMenuFor(SINGLE_SLOT_ROWS)
+	val axisSlot = rememberCommandMenuFor(AXIS_SLOT_ROWS)
+	val slotHeading = stringResource(CommandFamily.ControllerSlot.heading)
 
-	return remember(toggleRepeat, singleControl, pairControl) { ParameterRowMenus(toggleRepeat, singleControl, pairControl) }
+	return remember(toggleRepeat, singleControl, pairControl, singleSlot, axisSlot, slotHeading) {
+		ParameterRowMenus(toggleRepeat, singleControl, pairControl, singleSlot, axisSlot, slotHeading)
+	}
 }
 
 /**
  * Creates a parameter and opens its name for inline rename.
  *
- * @param EditorSession? session The editing session, or null with none, which creates nothing.
- * @param ParametersViewState viewState The panel's view state, which holds the rename target.
- * @param String defaultName The name the parameter starts with.
- * @param ParameterKind kind Whether it is a key-form or a blend-shape parameter.
+ * @param EditorSession?      session     The editing session, or null with none, which creates nothing.
+ * @param ParametersViewState viewState   The panel's view state, which holds the rename target.
+ * @param String              defaultName The name the parameter starts with.
+ * @param ParameterKind       kind        Whether it is a key-form or a blend-shape parameter.
  */
 internal fun createParameterForRename(
 	session: EditorSession?,
@@ -140,9 +160,9 @@ internal fun createParameterForRename(
 /**
  * Creates an empty parameter group and opens its name for inline rename.
  *
- * @param EditorSession? session The editing session, or null with none, which creates nothing.
- * @param ParametersViewState viewState The panel's view state, which holds the rename target.
- * @param String defaultName The name the group starts with.
+ * @param EditorSession?      session     The editing session, or null with none, which creates nothing.
+ * @param ParametersViewState viewState   The panel's view state, which holds the rename target.
+ * @param String              defaultName The name the group starts with.
  */
 internal fun createParameterGroupForRename(session: EditorSession?, viewState: ParametersViewState, defaultName: String) {
 	session?.let { viewState.renamingGroupId = it.createParameterGroup(defaultName) }
@@ -156,10 +176,10 @@ internal fun createParameterGroupForRename(session: EditorSession?, viewState: P
  * under an older runtime target the entry disappears, while the blend-shape parameters a document
  * already holds keep working and rendering.
  *
- * @param ParameterLabels labels The panel's localized chrome.
- * @param RuntimeTarget runtimeTarget The document's runtime target, which decides what may be created.
- * @param EditorSession? session The editing session, or null with none, which disables the entries.
- * @param ParametersViewState viewState The panel's view state, which holds the rename target.
+ * @param ParameterLabels     labels        The panel's localized chrome.
+ * @param RuntimeTarget       runtimeTarget The document's runtime target, which decides what may be created.
+ * @param EditorSession?      session       The editing session, or null with none, which disables the entries.
+ * @param ParametersViewState viewState     The panel's view state, which holds the rename target.
  * @return List<MenuItem> The entries, in menu order.
  */
 @Composable
@@ -189,8 +209,8 @@ internal fun createParameterMenuItems(
 /**
  * The New Group entry.
  *
- * @param ParameterLabels labels The panel's localized chrome.
- * @param EditorSession? session The editing session, or null with none, which disables the entry.
+ * @param ParameterLabels     labels    The panel's localized chrome.
+ * @param EditorSession?      session   The editing session, or null with none, which disables the entry.
  * @param ParametersViewState viewState The panel's view state, which holds the rename target.
  * @return MenuItem The entry.
  */
@@ -205,9 +225,9 @@ internal fun newParameterGroupMenuItem(labels: ParameterLabels, session: EditorS
 /**
  * A group header's context menu: New Group, Rename, and Delete Group.
  *
- * @param ParameterGroupId groupId The group the menu acts on.
- * @param ParameterLabels labels The panel's localized chrome.
- * @param EditorSession? session The editing session, or null with none, which disables the entries.
+ * @param ParameterGroupId    groupId   The group the menu acts on.
+ * @param ParameterLabels     labels    The panel's localized chrome.
+ * @param EditorSession?      session   The editing session, or null with none, which disables the entries.
  * @param ParametersViewState viewState The panel's view state, which holds the rename target.
  * @return List<MenuItem> The entries, in menu order.
  */
@@ -234,15 +254,15 @@ internal fun parameterGroupMenuItems(
 	)
 
 /**
- * A slider row's context menu: Rename, Toggle Repeat, the Control submenu, and Delete Parameter, then the entries that
- * create.
+ * A slider row's context menu: Rename, Toggle Repeat, the Control and Controller Slot submenus, and Delete Parameter,
+ * then the entries that create.
  *
- * @param Parameter parameter The parameter the menu acts on.
- * @param ParameterLabels labels The panel's localized chrome.
- * @param EditorSession? session The editing session, or null with none, which disables the entries.
- * @param ParametersViewState viewState The panel's view state, which holds the rename target.
- * @param List<MenuItem> createMenuItems The entries that create, which every parameter menu ends with.
- * @param ParameterRowMenus rowMenus What the menu reads from the command registry, resolved by the panel.
+ * @param Parameter           parameter       The parameter the menu acts on.
+ * @param ParameterLabels     labels          The panel's localized chrome.
+ * @param EditorSession?      session         The editing session, or null with none, which disables the entries.
+ * @param ParametersViewState viewState       The panel's view state, which holds the rename target.
+ * @param List<MenuItem>      createMenuItems The entries that create, which every parameter menu ends with.
+ * @param ParameterRowMenus   rowMenus        What the menu reads from the command registry, resolved by the panel.
  * @return Function The builder the menu calls as it opens: the entries, in menu order.
  */
 @Composable
@@ -269,6 +289,7 @@ internal fun parameterSliderMenuItems(
 				),
 			)
 			addAll(rowMenus.singleControl(parameterId))
+			addAll(rowMenus.singleSlot(parameterId))
 			addAll(
 				listOf(
 					MenuItem.Action(
@@ -287,15 +308,16 @@ internal fun parameterSliderMenuItems(
 /**
  * A pad row's context menu.  A pad holds two axes, so Rename, Toggle Repeat, and Delete Parameter each open a
  * submenu that asks which one; the axis names in it are user data, never localized.  The Control submenu between
- * them is the pair's, run with its horizontal member.
+ * them is the pair's, run with its horizontal member.  Each axis follows a controller slot of its own, so the
+ * Controller Slot submenu asks which axis too, and each axis opens the slots as a check list.
  *
- * @param Parameter horizontal The pad's X-axis parameter.
- * @param Parameter vertical The pad's Y-axis parameter.
- * @param ParameterLabels labels The panel's localized chrome.
- * @param EditorSession? session The editing session, or null with none, which disables the entries.
- * @param ParametersViewState viewState The panel's view state, which holds the rename target.
- * @param List<MenuItem> createMenuItems The entries that create, which every parameter menu ends with.
- * @param ParameterRowMenus rowMenus What the menu reads from the command registry, resolved by the panel.
+ * @param Parameter           horizontal      The pad's X-axis parameter.
+ * @param Parameter           vertical        The pad's Y-axis parameter.
+ * @param ParameterLabels     labels          The panel's localized chrome.
+ * @param EditorSession?      session         The editing session, or null with none, which disables the entries.
+ * @param ParametersViewState viewState       The panel's view state, which holds the rename target.
+ * @param List<MenuItem>      createMenuItems The entries that create, which every parameter menu ends with.
+ * @param ParameterRowMenus   rowMenus        What the menu reads from the command registry, resolved by the panel.
  * @return Function The builder the menu calls as it opens: the entries, in menu order.
  */
 @Composable
@@ -340,6 +362,7 @@ internal fun parameterPadMenuItems(
 				),
 			)
 			addAll(rowMenus.pairControl(horizontalId))
+			addAll(pairSlotMenu(horizontal, vertical, rowMenus))
 			addAll(
 				listOf(
 					MenuItem.Submenu(
@@ -365,4 +388,29 @@ internal fun parameterPadMenuItems(
 			addAll(createMenuItems)
 		}
 	}
+}
+
+/**
+ * A pad's Controller Slot submenu: one submenu per axis, under the axis's name, holding that axis's slot check list.
+ *
+ * @param Parameter         horizontal The pad's X-axis parameter.
+ * @param Parameter         vertical   The pad's Y-axis parameter.
+ * @param ParameterRowMenus rowMenus   What the menu reads from the command registry, resolved by the panel.
+ * @return List<MenuItem> The submenu, or nothing while the slot commands are not registered.
+ */
+private fun pairSlotMenu(horizontal: Parameter, vertical: Parameter, rowMenus: ParameterRowMenus): List<MenuItem> {
+	val axes =
+		listOf(horizontal, vertical).mapNotNull { axis ->
+			val rows = rowMenus.axisSlot(axis.id)
+
+			rows.takeIf { slotRows -> slotRows.isNotEmpty() }?.let { slotRows ->
+				MenuItem.Submenu(label = axis.name, items = slotRows, enabled = slotRows.any { row -> (row as? MenuItem.Action)?.enabled == true })
+			}
+		}
+
+	if (axes.isEmpty()) {
+		return emptyList()
+	}
+
+	return listOf(MenuItem.Submenu(label = rowMenus.slotHeading, items = axes, enabled = axes.any { axis -> axis.enabled }))
 }

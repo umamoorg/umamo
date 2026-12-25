@@ -133,7 +133,7 @@ class OutlinerGestureTest {
 	fun anEyePressOnADeformerHidesItAlone() =
 		runComposeUiTest {
 			val harness = mountOutliner()
-			clickAt(slotPoint(harness.text.expand, harness.text.outlinerArmature))
+			clickAt(slotPoint(harness.text.expand, harness.text.outlinerDeformers))
 			val cursorBefore = harness.historyCursor
 
 			clickAt(slotPoint(harness.text.toggleVisibility, OutlinerNames.ROOT_WARP))
@@ -149,7 +149,7 @@ class OutlinerGestureTest {
 	fun aShiftEyePressOnADeformerSetsItsNestedDeformers() =
 		runComposeUiTest {
 			val harness = mountOutliner()
-			clickAt(slotPoint(harness.text.expand, harness.text.outlinerArmature))
+			clickAt(slotPoint(harness.text.expand, harness.text.outlinerDeformers))
 
 			shiftClickAt(slotPoint(harness.text.toggleVisibility, OutlinerNames.ROOT_WARP))
 

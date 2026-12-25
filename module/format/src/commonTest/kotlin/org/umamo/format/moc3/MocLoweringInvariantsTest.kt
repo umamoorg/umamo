@@ -66,11 +66,11 @@ class MocLoweringInvariantsTest {
 	/**
 	 * Builds a document around [keyformBindings], with no deformers or blend records.
 	 *
-	 * @param Map<Int, KeyformBinding>  keyformBindings   The binding map, sparse or dense.
-	 * @param List<MocParameter>        parameters        The parameter list.
-	 * @param List<RenderOrderGroup>    renderOrderGroups The render-order groups, empty by default.
-	 * @param List<Part>                parts             The parts, one static root by default.
-	 * @param List<ArtMesh>             artMeshes         The art meshes, empty by default.
+	 * @param Map<Int, KeyformBinding> keyformBindings   The binding map, sparse or dense.
+	 * @param List<MocParameter>       parameters        The parameter list.
+	 * @param List<RenderOrderGroup>   renderOrderGroups The render-order groups, empty by default.
+	 * @param List<Part>               parts             The parts, one static root by default.
+	 * @param List<ArtMesh>            artMeshes         The art meshes, empty by default.
 	 * @return MocDocument The document.
 	 */
 	private fun documentWith(

@@ -30,7 +30,7 @@ public class NoCommandTableExportRule :
 	/**
 	 * Reports each property a command table file declares at its top level and does not keep private.
 	 *
-	 * @param ASTNode node The node being visited; only the FILE node is examined.
+	 * @param ASTNode   node The node being visited; only the FILE node is examined.
 	 * @param Function3 emit Reports a violation and answers whether to correct it.
 	 */
 	override fun beforeVisitChildNodes(

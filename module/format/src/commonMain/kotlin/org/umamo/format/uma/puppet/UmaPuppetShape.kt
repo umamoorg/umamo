@@ -28,7 +28,7 @@ internal val UmaFormChannel.valueKind: UmaChannelValueKind
 		}
 
 /**
- * The puppet entry's shape rules the schema classes cannot enforce on their own (docs/format/UMA.md §4.8, §4.10-4.14):
+ * The puppet entry's shape rules the schema classes cannot enforce on their own (docs/format/UMA.md §4.8, §4.10-4.15):
  * the fields that belong to one kind of object and not another, the arrays that must agree in size, and the indices
  * and keys that must stay in range and in order.
  *
@@ -175,7 +175,7 @@ internal object UmaPuppetShape {
 
 		when (deformer.kind) {
 			UmaDeformerKind.Warp -> {
-				if (deformer.baseAngle != null || deformer.flipX != null || deformer.flipY != null) {
+				if (deformer.baseAngle != null || deformer.length != null || deformer.flipX != null || deformer.flipY != null) {
 					problem("$path is a warp but carries rotation fields")
 				}
 
@@ -242,6 +242,12 @@ internal object UmaPuppetShape {
 					problem("$path is a rotation without baseAngle")
 				}
 
+				val length = deformer.length ?: problem("$path is a rotation without length")
+
+				if (!length.isFinite() || length < 0f) {
+					problem("$path has a length of $length, which is not a length")
+				}
+
 				deformer.geometry?.let { grid ->
 					checkGrid(grid.axes, grid.cells.map { cell -> cell.coordinate }, "$path.geometry")
 					grid.cells.forEachIndexed { cellIndex, cell ->
@@ -305,6 +311,53 @@ internal object UmaPuppetShape {
 					checkDeltas(form.positionDeltas, mesh, "$formPath.positionDeltas")
 					checkColor(form.multiplyColor, "$formPath.multiplyColor")
 					checkColor(form.screenColor, "$formPath.screenColor")
+				}
+			}
+		}
+		drawable.skin?.let { skin -> checkSkin(skin, mesh, "$path.skin") }
+	}
+
+	/**
+	 * UMA §4.15: a skin's influences, each one's arrays sized by its own members and its members naming vertices of the
+	 * drawable's mesh, in ascending order.
+	 *
+	 * @param UmaSkin  skin The skin.
+	 * @param UmaMesh? mesh The drawable's mesh, if any.
+	 * @param String   path The skin's position.
+	 */
+	private fun checkSkin(skin: UmaSkin, mesh: UmaMesh?, path: String) {
+		if (mesh == null) {
+			problem("$path weights a drawable that has no mesh")
+		}
+
+		val vertexCount = mesh.canvasPositions.size / 2
+
+		skin.influences.forEachIndexed { influenceIndex, influence ->
+			val influencePath = "$path.influences[$influenceIndex]"
+			val memberCount = influence.vertices.size
+
+			if (influence.weights.size != memberCount) {
+				problem("$influencePath.weights holds ${influence.weights.size} floats against $memberCount vertices")
+			}
+
+			if (influence.restPositions.size != memberCount * 2) {
+				problem("$influencePath.restPositions holds ${influence.restPositions.size} floats against $memberCount vertices")
+			}
+
+			checkIndices(influence.vertices, vertexCount, "$influencePath.vertices")
+
+			for (memberIndex in 1 until memberCount) {
+				if (influence.vertices[memberIndex] <= influence.vertices[memberIndex - 1]) {
+					problem("$influencePath.vertices[$memberIndex] is ${influence.vertices[memberIndex]}, not above the ${influence.vertices[memberIndex - 1]} before it")
+				}
+			}
+
+			influence.offsets?.let { grid ->
+				checkGrid(grid.axes, grid.cells.map { cell -> cell.coordinate }, "$influencePath.offsets")
+				grid.cells.forEachIndexed { cellIndex, cell ->
+					if (cell.positionDeltas.size != memberCount * 2) {
+						problem("$influencePath.offsets.cells[$cellIndex].positionDeltas holds ${cell.positionDeltas.size} floats against $memberCount vertices")
+					}
 				}
 			}
 		}

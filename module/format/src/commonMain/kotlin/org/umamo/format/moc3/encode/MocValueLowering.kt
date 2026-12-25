@@ -5,11 +5,9 @@ import org.umamo.format.moc3.moc.Section
 import org.umamo.format.moc3.model.BlendShapeKeyform
 
 /**
- * Synthesizes the keyform value tables from [context], keyed by section-table index.  Their packing
- * is deterministic, so they reconstruct byte-for-byte; the keyform-binding grid is not synthesized
- * here.
+ * Builds the keyform value tables from [context], keyed by section-table index.
  *
- * @param MocLoweringContext context The shared lowering derivations.
+ * @param MocLoweringContext context The shared lowering state.
  * @return Map Section index → element-region bytes.
  */
 internal fun valueTableSections(context: MocLoweringContext): Map<Int, ByteArray> {
@@ -19,8 +17,8 @@ internal fun valueTableSections(context: MocLoweringContext): Map<Int, ByteArray
 	val warps = context.warps
 	val rotations = context.rotations
 
-	// POS_VALUES: warp control-point keyform blocks first, then art-mesh vertex keyform blocks,
-	// each padded to a 16-float (64-byte) boundary.  Index tables record each block's float offset.
+	// KEYFORM_POSITION_VALUES: warp control-point blocks followed by art-mesh vertex blocks, each
+	// padded to a 16-float (64-byte) boundary.  Index tables store each block's float offset.
 	val positionValues = LittleEndianWriter(64 * 1024)
 	val warpPositionIndex = ArrayList<Int>()
 	val warpKeyformBase = IntArray(warps.size)
@@ -54,10 +52,8 @@ internal fun valueTableSections(context: MocLoweringContext): Map<Int, ByteArray
 		}
 	}
 
-	// Blend-shape delta rows append AFTER the base keyforms in the same tables (MOC3 §5.6):
-	// POS_VALUES gains warp-record then mesh-record delta blocks (16-float padded like the base
-	// blocks), the per-kind index/scalar tables gain one row per (record, key) in global record
-	// order, so the per-object bases above stay pure base-prefix indices.
+	// MOC3 §5.6: blend-shape delta rows append after base keyforms in the same tables (warps then
+	// meshes, 16-float padded), keeping per-object bases pointing to the base prefix.
 	val blendLayout = context.blendLayout.takeIf { context.hasBlendShapes }
 
 	if (blendLayout != null) {
@@ -86,7 +82,7 @@ internal fun valueTableSections(context: MocLoweringContext): Map<Int, ByteArray
 	sink.putInts(Section.WARP_KEYFORM_BASE, warpKeyformBase.toList())
 	sink.putInts(Section.ARTMESH_KEYFORM_BASE, meshKeyformBase.toList())
 
-	// rotation deformers: per-keyform affine tables, base = cumulative rotation keyforms.
+	// Rotation deformers: per-keyform affine tables with cumulative base offsets.
 	val rotationKeyformBase = IntArray(rotations.size)
 	val rotationAngle = ArrayList<Float>()
 	val rotationOriginX = ArrayList<Float>()
@@ -115,7 +111,7 @@ internal fun valueTableSections(context: MocLoweringContext): Map<Int, ByteArray
 	sink.putInts(Section.ROTATION_KEYFORM_BASE, rotationKeyformBase.toList())
 
 	if (blendLayout != null) {
-		// MOC3 §5.6: rotation delta rows sit directly in the affine tables 61-67 after the base rows.
+		// MOC3 §5.6: rotation delta rows append to affine tables 61-67 after the base rows.
 		for (record in blendLayout.rotationRecords) {
 			for (keyform in record.keyforms) {
 				val rotationDelta = (keyform as? BlendShapeKeyform.Rotation)?.form ?: continue
@@ -144,8 +140,8 @@ internal fun valueTableSections(context: MocLoweringContext): Map<Int, ByteArray
 	sink.putInts(Section.ROTATION_REFLECT_Y, rotationReflectY)
 	sink.putFloats(Section.ROTATION_OPACITY, rotationOpacity)
 
-	// parts: per-part draw-order keyform table + cumulative base (a static part has a single value).
-	// MOC3 v5+ §5.6: part-owned blend-shape records append draw-order delta rows to section 58.
+	// Parts: draw-order keyforms with cumulative bases (static parts have one entry).
+	// MOC3 v5+ §5.6: part blend-shape delta rows append to section 58.
 	val partDrawOrder = ArrayList<Float>()
 	val partKeyformBase = IntArray(doc.parts.size)
 
@@ -173,7 +169,7 @@ internal fun valueTableSections(context: MocLoweringContext): Map<Int, ByteArray
  * Zero-pads [writer] so a block of [count] floats reaches the next 16-float (64-byte) boundary.
  *
  * @param LittleEndianWriter writer The value-table writer to pad.
- * @param Int                count  The number of floats just written in this block.
+ * @param Int                count  The number of floats written for this block.
  */
 private fun padTo16Floats(writer: LittleEndianWriter, count: Int) {
 	val padCount = ((count + 15) / 16 * 16) - count

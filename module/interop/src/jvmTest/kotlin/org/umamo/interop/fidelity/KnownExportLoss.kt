@@ -20,9 +20,9 @@ internal enum class FidelityGate(val label: String) {
  * The list only shrinks: an entry that none of its gates sees any more fails them, so the change that
  * removed the loss also removes the entry.  An entry describes a kind of divergence, never a corpus rig.
  *
- * @property Set gates The gates the loss is seen on.
- * @property String removedWhen The change that retires the entry.
- * @property Function matcher Whether a divergence is this loss.
+ * @property Set      gates       The gates the loss is seen on.
+ * @property String   removedWhen The change that retires the entry.
+ * @property Function matcher     Whether a divergence is this loss.
  */
 internal enum class KnownExportLoss(val gates: Set<FidelityGate>, val removedWhen: String, private val matcher: (MocDivergence) -> Boolean) {
 	/** A blend shape on a part, which the CMO3 import does not ingest and no CMO3 lowering writes. */
@@ -43,16 +43,6 @@ internal enum class KnownExportLoss(val gates: Set<FidelityGate>, val removedWhe
 		{ divergence ->
 			val aspect = divergence.aspect
 			divergence.kind == MocObjectKind.CANVAS && aspect is DivergenceAspect.Attribute && aspect.name == MocAttribute.PIXELS_PER_UNIT
-		},
-	),
-
-	/** A glue id, which the CMO3 import leaves unset and the MOC3 export then synthesizes. */
-	GLUE_IDS(
-		setOf(FidelityGate.CMO3_TO_MOC3_VS_EDITOR, FidelityGate.MOC3_CMO3_MOC3_LOOP),
-		"a glue keeps its authored id and a new one is named after its meshes",
-		{ divergence ->
-			val aspect = divergence.aspect
-			divergence.kind == MocObjectKind.GLUE && aspect is DivergenceAspect.Attribute && aspect.name == MocAttribute.ID
 		},
 	),
 
@@ -99,8 +89,8 @@ internal class FidelityLedger(private val gate: FidelityGate) {
 	 * How often one known loss was seen.
 	 *
 	 * @property Int divergences The divergences it excused.
-	 * @property Set objects The objects they were on, by rig.
-	 * @property Set rigs The rigs they were in.
+	 * @property Set objects     The objects they were on, by rig.
+	 * @property Set rigs        The rigs they were in.
 	 */
 	private class Tally(var divergences: Int = 0, val objects: MutableSet<String> = HashSet(), val rigs: MutableSet<String> = HashSet())
 
@@ -111,8 +101,8 @@ internal class FidelityLedger(private val gate: FidelityGate) {
 	/**
 	 * Records one rig's divergences against the known losses.
 	 *
-	 * @param String rig The corpus file the divergences came from.
-	 * @param List divergences Everything the comparison found on it.
+	 * @param String rig         The corpus file the divergences came from.
+	 * @param List   divergences Everything the comparison found on it.
 	 */
 	fun record(rig: String, divergences: List<MocDivergence>) {
 		recordedRigs++

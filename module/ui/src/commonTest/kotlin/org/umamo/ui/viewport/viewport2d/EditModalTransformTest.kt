@@ -9,7 +9,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ElementEditKind
-import org.umamo.edit.MeshChange
 import org.umamo.edit.MeshElement
 import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.MeshSelectMode
@@ -17,6 +16,7 @@ import org.umamo.edit.MeshSelectionOps
 import org.umamo.edit.PROPORTIONAL_RADIUS_STEP_FACTOR
 import org.umamo.edit.ProportionalEditState
 import org.umamo.edit.ProportionalFalloff
+import org.umamo.edit.change.MeshChange
 import org.umamo.edit.floatValue
 import org.umamo.edit.mesh.MeshRestPositions
 import org.umamo.edit.mesh.commitMeshPositions
@@ -64,9 +64,9 @@ class EditModalTransformTest {
 	/**
 	 * Latches [kind] in the left area and begins the gesture the way the overlay's effect does.
 	 *
-	 * @param MeshOperatorKind kind The operator.
-	 * @param Offset pointer Where the pointer rests at the latch.
-	 * @param Boolean suppressProportional True for a latch that takes no weights.
+	 * @param MeshOperatorKind kind                 The operator.
+	 * @param Offset           pointer              Where the pointer rests at the latch.
+	 * @param Boolean          suppressProportional True for a latch that takes no weights.
 	 */
 	private fun Rig.latch(kind: MeshOperatorKind, pointer: Offset = gestureStart, suppressProportional: Boolean = false) {
 		session.beginMeshOperator(kind, LEFT_AREA_ID, suppressProportional)
@@ -305,7 +305,7 @@ class EditModalTransformTest {
 	/**
 	 * A drawable's positions in the most recent model the rig pushed.
 	 *
-	 * @param Rig rig The rig.
+	 * @param Rig        rig        The rig.
 	 * @param DrawableId drawableId The drawable to read.
 	 * @return FloatArray The pushed positions.
 	 */

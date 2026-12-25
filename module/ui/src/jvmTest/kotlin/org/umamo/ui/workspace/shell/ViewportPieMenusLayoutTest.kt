@@ -89,7 +89,7 @@ class ViewportPieMenusLayoutTest {
 	/**
 	 * The smallest rectangle holding both [first] and [second].
 	 *
-	 * @param Rect first One rectangle.
+	 * @param Rect first  One rectangle.
 	 * @param Rect second The other rectangle.
 	 * @return Rect Their bounding rectangle.
 	 */

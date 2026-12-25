@@ -1,6 +1,12 @@
 package org.umamo.ui.kit.container
 
 /**
+ * Sentinel [OverflowSlotSpec.minWidthPx] and measure bound meaning "no limit" - a slot that is measured at
+ * whatever width it asks for, and collapses whole rather than compressing.
+ */
+internal const val OVERFLOW_WIDTH_UNBOUNDED = Int.MAX_VALUE
+
+/**
  * What one declared slot is, from the packer's point of view.  The composable content is deliberately
  * absent - this file decides geometry only, so it stays a pure function the layout tests can drive
  * without a composition.
@@ -15,12 +21,6 @@ internal enum class OverflowSlotKind {
 	/** A weighted gap that absorbs leftover width; never collapses and never carries spacing. */
 	Flexible,
 }
-
-/**
- * Sentinel [OverflowSlotSpec.minWidthPx] and measure bound meaning "no limit" - a slot that is measured at
- * whatever width it asks for, and collapses whole rather than compressing.
- */
-internal const val OVERFLOW_WIDTH_UNBOUNDED = Int.MAX_VALUE
 
 /**
  * One declared slot, stripped of its content.
@@ -74,17 +74,17 @@ internal data class OverflowRowPacking(
  * Collapsible slot past the collapse point is measured at all.  A slot measuring zero is dropped
  * entirely - no spacing, not collapsed, absent from the dropdown.
  *
- * @param List     slots                 The declared slots, in declaration order.
- * @param Int      availableWidthPx      The strip's width; ignored for collapsing when [boundedWidth] is false.
- * @param Boolean  boundedWidth          Whether the strip has a real width.  When false nothing collapses and
+ * @param List     slots                   The declared slots, in declaration order.
+ * @param Int      availableWidthPx        The strip's width; ignored for collapsing when [boundedWidth] is false.
+ * @param Boolean  boundedWidth            Whether the strip has a real width.  When false nothing collapses and
  *   every flexible gap sits at its floor, since there is no leftover to share out.
- * @param Int      spacingPx             The gap between two adjacent placed slots.
- * @param Int      overflowButtonWidthPx The measured width of the trailing overflow chip.
+ * @param Int      spacingPx               The gap between two adjacent placed slots.
+ * @param Int      overflowButtonWidthPx   The measured width of the trailing overflow chip.
  * @param Set      preCollapsedSlotIndices Collapsible slots an earlier pass already ruled out, collapsed
  *   again without being measured.  Deciding the FIRST slot that does not fit costs one measurement, so
  *   that slot is composed; feeding the verdict back lets the caller drop it on the next pass instead of
  *   leaving it composed-but-unplaced.  Empty re-evaluates every slot from scratch.
- * @param Function slotWidthPx           Reports one slot's width at a given maximum, on demand.  A slot
+ * @param Function slotWidthPx             Reports one slot's width at a given maximum, on demand.  A slot
  *   declaring [OverflowSlotSpec.minWidthPx] can be asked twice with different bounds (once per walk) and
  *   again when a tail is costed, so the answer must be repeatable and side-effect free - an intrinsic
  *   width, never a measure(), which Compose allows once per slot per pass.
@@ -370,10 +370,10 @@ private fun collapsibleTailWidthPx(
  * results back into [placedWidths].  Largest-remainder rather than plain rounding, so the parts sum to
  * exactly the leftover and the strip's right edge lands where the caller expects it to.
  *
- * @param List slots        The declared slots, for their kinds and weights.
- * @param List placedIndices The slot index behind each entry of [placedWidths].
- * @param MutableList placedWidths The resolved widths, mutated in place.
- * @param Int  leftoverPx   The width to share out.
+ * @param List        slots         The declared slots, for their kinds and weights.
+ * @param List        placedIndices The slot index behind each entry of [placedWidths].
+ * @param MutableList placedWidths  The resolved widths, mutated in place.
+ * @param Int         leftoverPx    The width to share out.
  */
 private fun distributeFlexibleWidths(
 	slots: List<OverflowSlotSpec>,

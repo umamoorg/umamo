@@ -47,6 +47,8 @@ import org.umamo.runtime.model.RenderGroup
 import org.umamo.runtime.model.RotationForm
 import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.runtime.model.RuntimeTarget
+import org.umamo.runtime.model.SkinBinding
+import org.umamo.runtime.model.SkinInfluence
 import org.umamo.runtime.model.WarpForm
 import org.umamo.runtime.model.WarpLatticeForm
 
@@ -75,14 +77,14 @@ private fun opacityTrack(): ChannelGrids =
  * A deformer with the properties [Deformer] declares replaced, whichever kind it is.  Exhaustive over the sealed
  * type, so a new deformer kind fails to compile here until it has a table.
  *
- * @param DeformerId id The id.
- * @param String name The name.
- * @param DeformerId? parent The parent deformer.
- * @param PartId? partId The owning part.
+ * @param DeformerId   id           The id.
+ * @param String       name         The name.
+ * @param DeformerId?  parent       The parent deformer.
+ * @param PartId?      partId       The owning part.
  * @param ChannelGrids channelGrids The channel tracks.
- * @param Boolean isSelectable The selectable toggle.
- * @param Boolean isVisible The eye toggle.
- * @param Boolean isEnabled The MOC3 enabled flag.
+ * @param Boolean      isSelectable The selectable toggle.
+ * @param Boolean      isVisible    The eye toggle.
+ * @param Boolean      isEnabled    The MOC3 enabled flag.
  * @return TDeformer The edited deformer.
  */
 @Suppress("UNCHECKED_CAST")
@@ -197,6 +199,7 @@ internal object ModelDiffCoverageTables {
 		coverageOf(Deformer.Rotation::class.java, CoverageFixture.rotationRoute) {
 			deformerEntries()
 			compared("baseAngle", DeformerField.BASE_ANGLE) { copy(baseAngle = baseAngle + 15f) }
+			compared("length", DeformerField.LENGTH) { copy(length = length + 10f) }
 			compared("geometryGrid", DeformerField.GEOMETRY) { copy(geometryGrid = null) }
 			compared("opacity", DeformerField.STATICS) { copy(opacity = 0.5f) }
 			compared("multiplyColor", DeformerField.STATICS) { copy(multiplyColor = ColorRgb(0.5f, 1f, 1f)) }
@@ -232,6 +235,24 @@ internal object ModelDiffCoverageTables {
 			) { copy(texturePage = 1) }
 			compared("atlasTileId", DrawableField.ATLAS_TILE) { copy(atlasTileId = AtlasTileId("TileElsewhere")) }
 			compared("blendShapes", DrawableField.BLEND_SHAPES) { copy(blendShapes = emptyList()) }
+			compared("skin", DrawableField.SKIN) { copy(skin = null) }
+		}
+
+	val skinBinding =
+		coverageOf(SkinBinding::class.java, CoverageFixture.skinRoute) {
+			compared("influences", DrawableField.SKIN) { SkinBinding(emptyList()) }
+			derived("influenceWeightSums\$delegate", "a cache of each vertex's summed weight over influences")
+			derived("coveredVerticesLeaveTheParentNone\$delegate", "a cache over influenceWeightSums")
+		}
+
+	val skinInfluence =
+		coverageOf(SkinInfluence::class.java, CoverageFixture.skinInfluenceRoute) {
+			compared("deformerId", DrawableField.SKIN) { copy(deformerId = DeformerId("DeformerElsewhere")) }
+			compared("vertices", DrawableField.SKIN) { copy(vertices = intArrayOf(0, 2)) }
+			compared("weights", DrawableField.SKIN) { copy(weights = moved(weights)) }
+			// The rest positions are the base the offsets are measured from, so moving them moves every keyed position.
+			compared("restPositions", DrawableField.SKIN) { copy(restPositions = moved(restPositions)) }
+			compared("offsetGrid", DrawableField.SKIN) { copy(offsetGrid = null) }
 		}
 
 	val glue =
@@ -241,7 +262,7 @@ internal object ModelDiffCoverageTables {
 			compared("pairs", GlueField.PAIRS) { copy(pairs = emptyList()) }
 			compared("channelGrids", GlueField.CHANNELS) { copy(channelGrids = opacityTrack()) }
 			compared("intensity", GlueField.INTENSITY) { copy(intensity = 0.5f) }
-			notCarried("id", "the CMO3 import leaves a glue's id unset and no CMO3 lowering writes one", KnownExportLoss.GLUE_IDS) { copy(id = "Glue_0_1_") }
+			compared("id", GlueField.ID) { copy(id = "Glue_0_1_") }
 		}
 
 	val drawableMesh =
@@ -375,6 +396,8 @@ internal object ModelDiffCoverageTables {
 			warp,
 			rotation,
 			drawable,
+			skinBinding,
+			skinInfluence,
 			glue,
 			drawableMesh,
 			keyformGrid,

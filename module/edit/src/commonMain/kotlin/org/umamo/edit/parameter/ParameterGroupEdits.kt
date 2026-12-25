@@ -1,7 +1,7 @@
 package org.umamo.edit.parameter
 
 import org.umamo.edit.EditorSession
-import org.umamo.edit.ParameterChange
+import org.umamo.edit.change.ParameterChange
 import org.umamo.runtime.model.ParameterGroupId
 import org.umamo.runtime.model.ParameterNode
 import org.umamo.runtime.model.PuppetModel
@@ -45,7 +45,7 @@ fun PuppetModel.freshParameterGroupId(): ParameterGroupId {
  * screen rather than below the fold.
  *
  * @param ParameterGroupId newGroupId The minted id of the new group.
- * @param String name The initial display name.
+ * @param String           name       The initial display name.
  * @return PuppetModel The model with the group added, or this if the id already exists.
  */
 fun PuppetModel.withParameterGroupCreated(newGroupId: ParameterGroupId, name: String): PuppetModel {
@@ -95,7 +95,7 @@ fun PuppetModel.withParameterGroupDeleted(groupId: ParameterGroupId): PuppetMode
  * localized - and are not unique; identity is the group id, so only the matching node changes.
  *
  * @param ParameterGroupId groupId The group to rename.
- * @param String newName The new display name (trimmed; blank is ignored).
+ * @param String           newName The new display name (trimmed; blank is ignored).
  * @return PuppetModel The model with the group renamed, or this if unchanged or blank.
  */
 fun PuppetModel.withParameterGroupRenamed(groupId: ParameterGroupId, newName: String): PuppetModel {
@@ -156,8 +156,8 @@ fun EditorSession.deleteParameterGroup(id: ParameterGroupId) {
  * Renames parameter group [id] to [newName] (trimmed) as one undo step.  A blank or unchanged name
  * records nothing.
  *
- * @param ParameterGroupId id The group to rename.
- * @param String newName The new display name.
+ * @param ParameterGroupId id      The group to rename.
+ * @param String           newName The new display name.
  */
 fun EditorSession.renameParameterGroup(id: ParameterGroupId, newName: String) {
 	mutate(ParameterChange.RenameGroup(id, newName.trim())) { model -> model.withParameterGroupRenamed(id, newName) }

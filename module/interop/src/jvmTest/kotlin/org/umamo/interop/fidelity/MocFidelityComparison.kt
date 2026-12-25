@@ -24,6 +24,9 @@ internal const val FIDELITY_RELATIVE_TOLERANCE = 1e-5f
  */
 private const val MAX_SAMPLE_POINTS = 60_000L
 
+/** The [MocObjectKind.PART_TREE] id of the sub-parts no part owns. */
+internal const val ROOT_PART_TREE = "root"
+
 /** The kinds of object a fidelity comparison walks, plus the three document-level records. */
 internal enum class MocObjectKind {
 	PARAMETER,
@@ -40,9 +43,6 @@ internal enum class MocObjectKind {
 	/** A parent's sub-parts in part-table order, keyed `part:` and the parent part's id, or [ROOT_PART_TREE]. */
 	PART_TREE,
 }
-
-/** The [MocObjectKind.PART_TREE] id of the sub-parts no part owns. */
-internal const val ROOT_PART_TREE = "root"
 
 /** The attribute names a comparison reports, shared with the matchers in [KnownExportLoss]. */
 internal object MocAttribute {
@@ -132,10 +132,10 @@ internal sealed interface DivergenceAspect {
 /**
  * One difference between two documents, on one object.
  *
- * @property MocObjectKind kind The object's kind.
- * @property String id The object's identity, the same in both documents.
+ * @property MocObjectKind    kind   The object's kind.
+ * @property String           id     The object's identity, the same in both documents.
  * @property DivergenceAspect aspect What differs.
- * @property String detail A human-readable account for a failure message.
+ * @property String           detail A human-readable account for a failure message.
  */
 internal data class MocDivergence(val kind: MocObjectKind, val id: String, val aspect: DivergenceAspect, val detail: String = "") {
 	/**
@@ -165,9 +165,9 @@ internal data class MocDivergence(val kind: MocObjectKind, val id: String, val a
 /**
  * The identity a blend shape record is compared under: its target's kind and id and its parameter's id.
  *
- * @param BlendShapeTarget target The record's target kind.
- * @param String? targetId The target object's id.
- * @param String? parameterId The record's parameter id.
+ * @param BlendShapeTarget target      The record's target kind.
+ * @param String?          targetId    The target object's id.
+ * @param String?          parameterId The record's parameter id.
  * @return String The comparison identity, before any ordinal for a repeated record.
  */
 internal fun blendShapeObjectId(target: BlendShapeTarget, targetId: String?, parameterId: String?): String = "$target:$targetId:$parameterId"
@@ -185,9 +185,9 @@ internal fun blendShapeObjectId(target: BlendShapeTarget, targetId: String?, par
  * between them too.  The canvas is compared exactly, and the render tree on the
  * objects both documents carry, since a missing or extra object is reported once already.
  *
- * @param MocDocument reference The document the candidate should reproduce.
- * @param MocDocument candidate The document under test.
- * @param Set ignoredAttributes Attribute names not to compare, for a path that cannot carry them.
+ * @param MocDocument reference         The document the candidate should reproduce.
+ * @param MocDocument candidate         The document under test.
+ * @param Set         ignoredAttributes Attribute names not to compare, for a path that cannot carry them.
  * @return List The divergences, in reference object order, then the extras.
  */
 internal fun compareMocDocuments(reference: MocDocument, candidate: MocDocument, ignoredAttributes: Set<String> = emptySet()): List<MocDivergence> {
@@ -238,20 +238,20 @@ internal fun compareMocDocuments(reference: MocDocument, candidate: MocDocument,
 /**
  * A keyform grid in comparable form: its axes by parameter id, and each cell's channels by name.
  *
- * @property List parameterIds Each axis's parameter id, first axis fastest.
- * @property List keys Each axis's key positions.
- * @property List cells Each cell's channel values, in binding order.
- * @property Boolean malformed Whether the keyforms failed to fill the binding's grid.
+ * @property List    parameterIds Each axis's parameter id, first axis fastest.
+ * @property List    keys         Each axis's key positions.
+ * @property List    cells        Each cell's channel values, in binding order.
+ * @property Boolean malformed    Whether the keyforms failed to fill the binding's grid.
  */
 private class FidelityGrid(val parameterIds: List<String>, val keys: List<FloatArray>, val cells: List<Map<String, FloatArray>>, val malformed: Boolean)
 
 /**
  * One object in comparable form.
  *
- * @property MocObjectKind kind The object's kind.
- * @property String id Its identity across documents.
- * @property Map attributes Its non-keyform attributes, by name.
- * @property FidelityGrid? grid Its keyforms, or null for an object that has none.
+ * @property MocObjectKind kind       The object's kind.
+ * @property String        id         Its identity across documents.
+ * @property Map           attributes Its non-keyform attributes, by name.
+ * @property FidelityGrid? grid       Its keyforms, or null for an object that has none.
  */
 private class FidelityObject(val kind: MocObjectKind, val id: String, val attributes: Map<String, Any?>, val grid: FidelityGrid?) {
 	val key: String get() = "$kind\u0001$id"

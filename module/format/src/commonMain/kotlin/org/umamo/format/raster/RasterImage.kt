@@ -28,7 +28,7 @@ public class RasterImage(
  * full contract; this extension lives here rather than in the art package to preserve the
  * one-way raster -> art dependency direction.
  *
- * @param Int alphaThreshold Minimum alpha byte value (1..255) for a pixel to count as opaque.
+ * @param Int   alphaThreshold Minimum alpha byte value (1..255) for a pixel to count as opaque.
  * @param Float contourEpsilon Douglas-Peucker tolerance in pixels; 0 keeps the exact lattice rings.
  * @return AlphaAnalysis The opaque-region description, or null when nothing meets the threshold.
  */

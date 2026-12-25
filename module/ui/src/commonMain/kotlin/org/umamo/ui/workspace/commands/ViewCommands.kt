@@ -18,9 +18,9 @@ import org.umamo.ui.workspace.SpaceScope
  * document open on a platform with a renderer); without one they hide from the palette instead of
  * registering as no-ops.
  *
- * @param AreaCameraHub cameras The camera-bearing areas' per-area controller registry.
- * @param CommandRouting routing Resolves which area the pointer means at dispatch time.
- * @param Boolean viewportPresent Whether a viewport / render service exists (gates availability).
+ * @param AreaCameraHub  cameras         The camera-bearing areas' per-area controller registry.
+ * @param CommandRouting routing         Resolves which area the pointer means at dispatch time.
+ * @param Boolean        viewportPresent Whether a viewport / render service exists (gates availability).
  * @return List<Command> The commands to register.
  */
 internal fun viewCommands(cameras: AreaCameraHub, routing: CommandRouting, viewportPresent: Boolean): List<Command> {
@@ -121,7 +121,7 @@ internal fun viewCommands(cameras: AreaCameraHub, routing: CommandRouting, viewp
  * would kill Home over a sheet on a platform with no render service.
  *
  * @param CommandRegistry commandRegistry The registry the resolved command is invoked through.
- * @param CommandRouting routing Resolves which editor the pointer means at dispatch time.
+ * @param CommandRouting  routing         Resolves which editor the pointer means at dispatch time.
  * @return List<Command> The commands to register.
  */
 internal fun frameCommands(commandRegistry: CommandRegistry, routing: CommandRouting): List<Command> =

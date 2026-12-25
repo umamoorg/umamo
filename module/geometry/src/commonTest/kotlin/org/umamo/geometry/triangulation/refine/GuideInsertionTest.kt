@@ -338,11 +338,11 @@ class GuideInsertionTest {
 	 * The largest distance, over a grid of sample points, between a guide and a refined mesh's
 	 * interpolation of the guide's values at the mesh's vertices.
 	 *
-	 * @param PiecewiseLinearGuide                guide  The guide.
-	 * @param RefinedTriangulation                result The refined mesh.
-	 * @param ClosedFloatingPointRange<Double>    xRange The sampled x range.
-	 * @param ClosedFloatingPointRange<Double>    yRange The sampled y range.
-	 * @param Double                              step   The spacing between samples.
+	 * @param PiecewiseLinearGuide             guide  The guide.
+	 * @param RefinedTriangulation             result The refined mesh.
+	 * @param ClosedFloatingPointRange<Double> xRange The sampled x range.
+	 * @param ClosedFloatingPointRange<Double> yRange The sampled y range.
+	 * @param Double                           step   The spacing between samples.
 	 * @return Double The largest distance, over the first field.
 	 */
 	private fun largestDeviation(guide: PiecewiseLinearGuide, result: RefinedTriangulation, xRange: ClosedFloatingPointRange<Double>, yRange: ClosedFloatingPointRange<Double>, step: Double): Double {

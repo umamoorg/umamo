@@ -1,5 +1,7 @@
 package org.umamo.interop.cmo3.export
 
+import org.umamo.format.cmo3.model.gen.CGlueSource
+import org.umamo.format.cmo3.model.identity.Id
 import org.umamo.interop.ExportEntityCategory
 import org.umamo.interop.ExportNoticeReason
 import org.umamo.interop.GlueDiff
@@ -7,7 +9,7 @@ import org.umamo.interop.GlueField
 import org.umamo.interop.cmo3.uuidOf
 
 /**
- * The field pass for glues: each changed glue's vertex pairs, re-bound by the topology
+ * The field pass for glues: each changed glue's name, its vertex pairs, re-bound by the topology
  * lowering, and its keyed channels, handed to the keyform lowering.
  */
 internal class Cmo3GlueLowering(
@@ -18,6 +20,7 @@ internal class Cmo3GlueLowering(
 	private val topology: Cmo3MeshTopologyLowering,
 ) {
 	private val edited = context.edited
+	private val editor = context.editor
 
 	/**
 	 * Lowers each changed glue onto its graph source, resolved by mesh pair and ordinal.
@@ -29,8 +32,8 @@ internal class Cmo3GlueLowering(
 			return
 		}
 
-		// A glue has no id: resolve the graph source and the edited glue by ordered mesh pair plus
-		// ordinal, the same keying the diff used.
+		// A glue's id is only a name: resolve the graph source and the edited glue by ordered mesh pair
+		// plus ordinal, the same keying the diff used.
 		val sourcesByPair =
 			index.glueSources.groupBy { glueSource ->
 				val meshA = index.drawableIdStrByUuid[uuidOf(glueSource.targetArtMeshA_guid)]
@@ -60,6 +63,10 @@ internal class Cmo3GlueLowering(
 						continue
 					}
 
+					if (GlueField.ID in diff.fields) {
+						editedGlue.id?.let { glueId -> lowerGlueId(glueSource, glueId) }
+					}
+
 					if (GlueField.PAIRS in diff.fields) {
 						topology.lowerGluePairsFor(editedGlue)
 					}
@@ -70,5 +77,26 @@ internal class Cmo3GlueLowering(
 				}
 			}
 		}
+	}
+
+	/**
+	 * Writes a glue's name onto its source.
+	 *
+	 * @param CGlueSource glueSource The glue's graph source.
+	 * @param String      glueId     The name.
+	 */
+	private fun lowerGlueId(glueSource: CGlueSource, glueId: String) {
+		// CMO3: ACAffecterSource field id (CAffecterId).  Nothing refers to a glue by it, so the id object the
+		// source holds is renamed where it stands.
+		val held = glueSource.id as? Id
+
+		if (held != null) {
+			held.idstr = glueId
+
+			return
+		}
+
+		glueSource.id = freshIdLike(null, "CAffecterId", glueId)
+		editor.ensureChildSlot(glueSource, "ACAffecterSource", "id", "targetDeformerGuid")
 	}
 }

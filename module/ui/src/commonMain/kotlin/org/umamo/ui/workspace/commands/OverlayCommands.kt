@@ -19,9 +19,9 @@ import org.umamo.ui.workspace.SpaceScope
  *
  * The popover rows write the same state directly; these are the palette's and the keymap's path onto it.
  *
- * @param AreaOverlayHub areaOverlays The work surfaces' per-area overlay state registry.
- * @param CommandRouting routing Resolves which area the pointer means at dispatch time.
- * @param Boolean viewportPresent Whether a viewport / render service exists (gates availability).
+ * @param AreaOverlayHub areaOverlays    The work surfaces' per-area overlay state registry.
+ * @param CommandRouting routing         Resolves which area the pointer means at dispatch time.
+ * @param Boolean        viewportPresent Whether a viewport / render service exists (gates availability).
  * @return List<Command> The commands to register.
  */
 internal fun overlayCommands(areaOverlays: AreaOverlayHub, routing: CommandRouting, viewportPresent: Boolean): List<Command> {
@@ -100,14 +100,23 @@ internal fun overlayCommands(areaOverlays: AreaOverlayHub, routing: CommandRouti
 		) {
 			hovered2DOverlays()?.let { state -> state.showSelectionTint = !state.showSelectionTint }
 		},
-		// The deformer lattices are the 2D viewport's alone, like the selection tint: a UV editor shows no deformer.
+		// The warp lattices and the bones are the 2D viewport's alone, like the selection tint: a UV editor shows no
+		// deformer.
 		Command(
-			"view.overlay.deformers",
-			title = Res.string.cmd_view_overlay_deformers,
+			"view.overlay.warps",
+			title = Res.string.cmd_view_overlay_warps,
 			availability = hasViewport,
 			spaces = SpaceScope.Viewport2D,
 		) {
-			hovered2DOverlays()?.let { state -> state.showDeformers = !state.showDeformers }
+			hovered2DOverlays()?.let { state -> state.showWarps = !state.showWarps }
+		},
+		Command(
+			"view.overlay.bones",
+			title = Res.string.cmd_view_overlay_bones,
+			availability = hasViewport,
+			spaces = SpaceScope.Viewport2D,
+		) {
+			hovered2DOverlays()?.let { state -> state.showBones = !state.showBones }
 		},
 		// The wireframe is the 2D viewport's alone, like the axes: a UV editor's islands are its click targets
 		// and it offers no row for it, so this too flips only a hovered 2D viewport's flag.
@@ -127,6 +136,15 @@ internal fun overlayCommands(areaOverlays: AreaOverlayHub, routing: CommandRouti
 			spaces = SpaceScope.Viewport2D,
 		) {
 			hovered2DOverlays()?.let { state -> state.cullHiddenWireframe = !state.cullHiddenWireframe }
+		},
+		// The vertex group weights are the 2D viewport's alone: they draw over the art's own faces.
+		Command(
+			"view.overlay.weights",
+			title = Res.string.cmd_view_overlay_weights,
+			availability = hasViewport,
+			spaces = SpaceScope.Viewport2D,
+		) {
+			hovered2DOverlays()?.let { state -> state.showWeights = !state.showWeights }
 		},
 		// The lattice cage's back-facing dimming is the 2D viewport's alone: a UV editor edits no lattice.
 		Command(

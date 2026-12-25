@@ -1,5 +1,6 @@
 package org.umamo.edit
 
+import org.umamo.edit.change.ParameterChange
 import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
@@ -59,9 +60,9 @@ internal object PoseLatticeTestRig {
 	/**
 	 * A 2 x 2 warp keyed on P at [keys], each key holding the square at [originX] shifted by 5 units per unit of P.
 	 *
-	 * @param DeformerId id The warp.
-	 * @param Float originX The square's left edge at P = 0.
-	 * @param FloatArray keys The keys.
+	 * @param DeformerId id      The warp.
+	 * @param Float      originX The square's left edge at P = 0.
+	 * @param FloatArray keys    The keys.
 	 * @return Deformer.Warp The warp.
 	 */
 	private fun warp(
@@ -117,8 +118,8 @@ internal object PoseLatticeTestRig {
 	 * A session over the rig posed at [pose] with [selected] selected, the last active, and Pose mode entered.
 	 *
 	 * @param List<SelectionTarget> selected The targets to select.
-	 * @param Pose pose The pose to scrub to before entering.
-	 * @param PuppetModel rig The rig to open, the plain one unless a test varies it.
+	 * @param Pose                  pose     The pose to scrub to before entering.
+	 * @param PuppetModel           rig      The rig to open, the plain one unless a test varies it.
 	 * @return EditorSession The session.
 	 */
 	fun posing(

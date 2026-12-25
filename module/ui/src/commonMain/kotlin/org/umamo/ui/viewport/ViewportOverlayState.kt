@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import org.umamo.render.FrameOverlays
+import org.umamo.render.ZeroWeights
 import org.umamo.ui.rememberDoubleSetting
 import org.umamo.ui.rememberIntSetting
 
@@ -19,6 +20,13 @@ import org.umamo.ui.rememberIntSetting
  * (docs/format/UMA.md § 7.3), and read by the overlays themselves through LocalAreaOverlays.
  */
 
+/**
+ * The hosting area's overlay state, provided by the space body around its overlay stack; null outside an
+ * area (a standalone shell, previews, tests), where every overlay shows.  Static: the instance is the
+ * area's for its life and is never swapped, and its flags are Compose state, so a flip recomposes its readers.
+ */
+val LocalAreaOverlays = staticCompositionLocalOf<ViewportOverlayState?> { null }
+
 /** Which work surface an overlay state belongs to; decides which overlays exist for it (a UV editor has no world axes). */
 enum class OverlaySurface {
 	Viewport2D,
@@ -26,9 +34,9 @@ enum class OverlaySurface {
 }
 
 /**
- * One area's overlay visibility and grid: the Show Overlays master plus one flag per overlay, the wireframe's
- * opacity, and the grid geometry the area draws and snaps to.  The master gates every overlay's EFFECT while
- * leaving each flag as the rigger set it, so switching it back on restores the set they had (Blender's
+ * One area's overlay visibility and grid: the Show Overlays master plus one flag per overlay, the opacities and
+ * zero-weight display mode, and the grid geometry the area draws and snaps to.  The master gates every overlay's
+ * EFFECT while leaving each flag as the rigger set it, so switching it back on restores the set they had (Blender's
  * overlays toggle).  Consumers read the effective values, never the raw flags, so nothing downstream has to
  * know a master exists.  The grid is the area's own once edited, else the application's, resolved through
  * [grid].
@@ -62,16 +70,40 @@ class ViewportOverlayState(val surface: OverlaySurface) {
 
 	/**
 	 * Every warp deformer's lattice, not only the selected ones' (the 2D viewport only), each where a click can
-	 * select it; off by default, so the art stays clear until the rigger asks for its deformers.  The selected
+	 * select it; off by default, so the art stays clear until the rigger asks for its warps.  The selected
 	 * warps' lattices draw in Object and Pose mode either way.
 	 */
-	var showDeformers by mutableStateOf(false)
+	var showWarps by mutableStateOf(false)
+
+	/**
+	 * Every bone, not only the selected ones (the 2D viewport only), each where a click can select it; off by
+	 * default, like the warps.  The selected bones draw in Object and Pose mode either way.
+	 */
+	var showBones by mutableStateOf(false)
 
 	/**
 	 * Whether the wireframe leaves out its wires under art drawn in front of their own drawable (the 2D viewport
 	 * only), so a posed model shows which mesh parts are covered; on by default.  The Edit cage is never culled.
 	 */
 	var cullHiddenWireframe by mutableStateOf(true)
+
+	/**
+	 * The weights of the active vertex group over the faces of the meshes being edited (the 2D viewport only), a color
+	 * ramp under the cage; off by default, as in Blender.
+	 */
+	var showWeights by mutableStateOf(false)
+
+	/**
+	 * The opacity, 0 to 1, the weights draw at while [showWeights] is on (the 2D viewport only).  At 0 none of them
+	 * draws while the row stays as set.  Saved as the `weightOpacity` key.
+	 */
+	var weightOpacity by mutableStateOf(FrameOverlays.DEFAULT_WEIGHT_OPACITY)
+
+	/**
+	 * Which vertices of weight 0 the weights draw in the zero weight color, apart from the ramp (the 2D viewport only).
+	 * Saved as the `zeroWeights` key.
+	 */
+	var zeroWeights by mutableStateOf(ZeroWeights.Active)
 
 	/**
 	 * Whether the cage of a lattice being edited dims the parts that face away from the viewer, a wrap's back half (the
@@ -94,10 +126,10 @@ class ViewportOverlayState(val surface: OverlaySurface) {
 	var wireframeOpacity by mutableStateOf(1f)
 
 	/**
-	 * The opacity, 0 to 1, of the warp lattices drawn over the art (the 2D viewport only): the idle, selected, and
-	 * active lattices each drawn at their palette alpha times this.  The hovered lattice keeps its hover color whole,
-	 * and the cage being edited keeps the palette.  At 0 no lattice draws or picks while the Deformers row stays as
-	 * set.  Saved as the `deformerOpacity` key.
+	 * The opacity, 0 to 1, of the warp lattices and the bones drawn over the art (the 2D viewport only): the idle,
+	 * selected, and active ones each drawn at their palette alpha times this.  The one under the pointer keeps its
+	 * hover color whole, and the cage being edited keeps the palette.  At 0 none of them draws or picks while the
+	 * Warp Deformers and Bones rows stay as set.  Saved as the `deformerOpacity` key.
 	 */
 	var deformerOpacity by mutableStateOf(1f)
 
@@ -148,12 +180,20 @@ class ViewportOverlayState(val surface: OverlaySurface) {
 		get() = showOverlays && showSelectionTint
 
 	/** Whether every warp's lattice draws: the flag under the master. */
-	val effectiveDeformers: Boolean
-		get() = showOverlays && showDeformers
+	val effectiveWarps: Boolean
+		get() = showOverlays && showWarps
+
+	/** Whether every bone draws: the flag under the master. */
+	val effectiveBones: Boolean
+		get() = showOverlays && showBones
 
 	/** Whether the wireframe culls: the flag under the master, like the wireframe it qualifies. */
 	val effectiveCullHiddenWireframe: Boolean
 		get() = showOverlays && cullHiddenWireframe
+
+	/** Whether the active vertex group's weights draw: the flag under the master. */
+	val effectiveWeights: Boolean
+		get() = showOverlays && showWeights
 
 	/** Whether the cage dims what faces away: the flag under the master, like the cage it qualifies. */
 	val effectiveDimBackFacing: Boolean
@@ -165,7 +205,8 @@ class ViewportOverlayState(val surface: OverlaySurface) {
 	 */
 	val isAtDefaults: Boolean
 		get() =
-			showOverlays && showGrid && showAxes && showCursor && showInfo && !showWireframe && showSelectionTint && !showDeformers && cullHiddenWireframe &&
+			showOverlays && showGrid && showAxes && showCursor && showInfo && !showWireframe && showSelectionTint && !showWarps && !showBones && cullHiddenWireframe &&
+				!showWeights && weightOpacity == FrameOverlays.DEFAULT_WEIGHT_OPACITY && zeroWeights == ZeroWeights.Active &&
 				dimBackFacing && backFacingOpacity == FrameOverlays.DEFAULT_BACK_FACING_OPACITY && wireframeOpacity == 1f && deformerOpacity == 1f &&
 				gridGeometry == null
 
@@ -189,8 +230,12 @@ class ViewportOverlayState(val surface: OverlaySurface) {
 		showInfo = true
 		showWireframe = false
 		showSelectionTint = true
-		showDeformers = false
+		showWarps = false
+		showBones = false
 		cullHiddenWireframe = true
+		showWeights = false
+		weightOpacity = FrameOverlays.DEFAULT_WEIGHT_OPACITY
+		zeroWeights = ZeroWeights.Active
 		dimBackFacing = true
 		backFacingOpacity = FrameOverlays.DEFAULT_BACK_FACING_OPACITY
 		wireframeOpacity = 1f
@@ -234,10 +279,3 @@ fun ApplicationGridMirror(state: ViewportOverlayState) {
 		}
 	}
 }
-
-/**
- * The hosting area's overlay state, provided by the space body around its overlay stack; null outside an
- * area (a standalone shell, previews, tests), where every overlay shows.  Static: the instance is the
- * area's for its life and is never swapped, and its flags are Compose state, so a flip recomposes its readers.
- */
-val LocalAreaOverlays = staticCompositionLocalOf<ViewportOverlayState?> { null }

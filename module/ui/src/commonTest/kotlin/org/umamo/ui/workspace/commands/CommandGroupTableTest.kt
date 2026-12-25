@@ -12,6 +12,7 @@ import org.umamo.edit.transform.beginObjectOperator
 import org.umamo.edit.transform.choiceKey
 import org.umamo.ui.action.Command
 import org.umamo.ui.action.CommandFamily
+import org.umamo.ui.action.CommandInput
 import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.action.CommandSection
 import org.umamo.ui.action.CommandTable
@@ -92,6 +93,7 @@ class CommandGroupTableTest {
 				CommandFamily.Snap to listOf(CommandSection.SnapCursor, CommandSection.SnapSelection),
 				CommandFamily.UvSnap to listOf(CommandSection.UvSnapSelection, CommandSection.UvSnapCursor),
 				CommandFamily.Relation to listOf(CommandSection.RelationSelect, CommandSection.RelationBind, CommandSection.RelationRemove, CommandSection.RelationCopy),
+				CommandFamily.Weights to listOf(CommandSection.WeightTools, CommandSection.WeightLocks),
 			)
 		assertEquals(CommandSection.entries.map { section -> section.parent }.toSet(), sectioned.keys, "every sectioned family is pinned here")
 
@@ -296,16 +298,18 @@ class CommandGroupTableTest {
 	}
 
 	/**
-	 * The keybindings list offers every titled command a chord can run: an untitled one has nothing to be listed
-	 * under, and one that needs an argument could never fire from a chord, which runs it with none.
+	 * The keybindings list offers every titled command a bind can run: an untitled one has nothing to be listed
+	 * under, and one that needs an argument could never fire from a chord, which runs it with none, unless a knob or
+	 * slider drives it and supplies the argument itself.
 	 */
 	@Test
-	fun theKeybindingsListHoldsTheTitledCommandsAChordCanRun() {
+	fun theKeybindingsListHoldsTheTitledCommandsABindCanRun() {
 		val commands = everyCommandTable()
 		val listed = bindableCommands(commands).map { command -> command.id }
 
-		assertEquals(commands.filter { command -> command.title != null && !command.needsArgument }.map { command -> command.id }, listed)
+		assertEquals(commands.filter { command -> command.title != null && (!command.needsArgument || command.input == CommandInput.Value) }.map { command -> command.id }, listed)
 		assertTrue("file.save" in listed)
+		assertTrue("controller.slot.1" in listed, "a slot needs its position, which the knob bound to it supplies")
 		assertFalse("file.openPath" in listed, "untitled")
 		assertFalse("parameter.toggleRepeat" in listed, "titled, and only ever run with a parameter")
 
@@ -349,6 +353,7 @@ class CommandGroupTableTest {
 
 		assertEquals(KeymapCategory.Select, categoryById["select.clear"], "registered by the mode table")
 		assertEquals(KeymapCategory.Transform, categoryById["transform.pivot.cursor"], "registered by the snap table")
+		assertEquals(KeymapCategory.Mesh, categoryById["vertexGroup.assign"], "registered by the vertex group table")
 		assertEquals(KeymapCategory.Artwork, categoryById["file.importArtwork"], "registered by the file table")
 		assertEquals(KeymapCategory.Edit, categoryById["edit.preferences"], "registered by the chrome table")
 		assertEquals(KeymapCategory.Edit, categoryById["palette.toggle"], "registered by the chrome table")

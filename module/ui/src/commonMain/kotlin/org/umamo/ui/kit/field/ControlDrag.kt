@@ -36,13 +36,13 @@ internal class ControlPlacement {
  * a press jumps the value to the pointer and a drag follows it, each axis read through its wrap (see
  * [ControlWrapTracker]).
  *
- * @param Function horizontalAxisOf The control's horizontal axis at a given size.
- * @param Function verticalAxisOf The control's vertical axis at a given size.
- * @param Function warp The cursor warp the gesture uses, read as the gesture starts.
- * @param ControlPlacement placement Where the control sits on screen.
- * @param Function onDrag Called with the point the control reads and whether Ctrl is held, on the press and each
+ * @param Function         horizontalAxisOf The control's horizontal axis at a given size.
+ * @param Function         verticalAxisOf   The control's vertical axis at a given size.
+ * @param Function         warp             The cursor warp the gesture uses, read as the gesture starts.
+ * @param ControlPlacement placement        Where the control sits on screen.
+ * @param Function         onDrag           Called with the point the control reads and whether Ctrl is held, on the press and each
  *   drag frame.
- * @param Function onFinished Called once when the gesture ends, on release or on the cancellation that ends a control
+ * @param Function         onFinished       Called once when the gesture ends, on release or on the cancellation that ends a control
  *   torn down mid-drag.
  */
 internal suspend fun PointerInputScope.trackControlDrags(

@@ -38,8 +38,8 @@ class Glue(
 	val channelGrids: ChannelGrids = ChannelGrids.Empty,
 	val intensity: Float = 1f,
 	/**
-	 * The source's authored identifier (MOC3 §5.6 s90, e.g. "Glue__ArtMesh48__ArtMesh49"), or null
-	 * when the source carried none.
+	 * The source's authored identifier (MOC3 §5.6 s90 and CMO3's CAffecterId, e.g.
+	 * "Glue__ArtMesh48__ArtMesh49"), or null when the source carried none.
 	 *
 	 * A plain string rather than a typed id because nothing REFERENCES a glue - it is addressed only by
 	 * list position, so there is no lookup for an id type to make safe.  It is carried purely so a
@@ -54,12 +54,12 @@ class Glue(
 	 * [id] to a default indistinguishable from a source that carried none.  Hand-written because a
 	 * `data class` would add an equality contract that compares [pairs] and the channel grids by reference.
 	 *
-	 * @param DrawableId     meshA         The first welded mesh.
-	 * @param DrawableId     meshB         The second welded mesh.
-	 * @param List<GluePair> pairs         The welded vertex pairs.
-	 * @param ChannelGrids   channelGrids  The keyed channel tracks.
-	 * @param Float          intensity     The static weld strength.
-	 * @param String?        id            The source's authored identifier.
+	 * @param DrawableId     meshA        The first welded mesh.
+	 * @param DrawableId     meshB        The second welded mesh.
+	 * @param List<GluePair> pairs        The welded vertex pairs.
+	 * @param ChannelGrids   channelGrids The keyed channel tracks.
+	 * @param Float          intensity    The static weld strength.
+	 * @param String?        id           The source's authored identifier.
 	 * @return Glue The rewritten glue.
 	 */
 	fun copy(

@@ -60,8 +60,8 @@ internal class ProportionalConnectedRequest(val connectedOnly: Boolean)
  * connected toggle flips Connected Only, neither switching the tool on or off.  The Edit overlay reads the state when an operator latches and the wheel resizes
  * the radius mid-gesture, so nothing here needs to know which area the gesture will run in.
  *
- * @param EditorSession? editorSession The open document's session, or null (every command then no-ops).
- * @param SessionAvailability availability The shared document-scoped availability tiers.
+ * @param EditorSession?      editorSession The open document's session, or null (every command then no-ops).
+ * @param SessionAvailability availability  The shared document-scoped availability tiers.
  * @return List<Command> The commands to register.
  */
 internal fun proportionalCommands(editorSession: EditorSession?, availability: SessionAvailability): List<Command> {
@@ -73,7 +73,7 @@ internal fun proportionalCommands(editorSession: EditorSession?, availability: S
 			Command(
 				"mesh.proportional.falloff.${falloff.choiceKey}",
 				title = FALLOFF_TITLES.getValue(falloff),
-				availability = availability.inElementMode,
+				availability = availability.editingMeshesOrLattices,
 				group = CommandFamily.ProportionalFalloff,
 				groupLabel = falloffLabelResource(falloff),
 				icon = falloffIcon(falloff),
@@ -87,7 +87,7 @@ internal fun proportionalCommands(editorSession: EditorSession?, availability: S
 		Command(
 			"mesh.proportional.toggle",
 			title = Res.string.cmd_mesh_proportional_toggle,
-			availability = availability.inElementMode,
+			availability = availability.editingMeshesOrLattices,
 			icon = LocalUmamoIcons.proportionalOn,
 			state = CommandState { editorSession?.proportionalEdit?.value != null },
 		) {
@@ -96,7 +96,7 @@ internal fun proportionalCommands(editorSession: EditorSession?, availability: S
 		Command(
 			"mesh.proportional.connectedToggle",
 			title = Res.string.cmd_mesh_proportional_connected,
-			availability = availability.inElementMode,
+			availability = availability.editingMeshesOrLattices,
 		) { argument ->
 			if (argument is ProportionalConnectedRequest) {
 				editorSession?.setProportionalConnected(argument.connectedOnly)

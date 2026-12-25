@@ -33,11 +33,11 @@ internal fun keyformCellCount(grid: KeyformGrid<MeshDeltaForm>?): Int = maxOf(1,
  * (an RG32F 2D texture on the GL family; whatever Metal prefers).  Emitting a backend's buffer type here
  * would put a texture-upload decision in shared code.
  *
- * @param KeyformGrid? grid       The mesh's keyform grid, or null when the drawable is unkeyed (which
+ * @param KeyformGrid? grid        The mesh's keyform grid, or null when the drawable is unkeyed (which
  *   yields an all-zero single column - the rest mesh).
- * @param Int         vertexCount The mesh's vertex count (the texture height).
- * @param Int         cellCount   The grid's linear cell extent from [keyformCellCount] (the width).
- * @param Map         cells       The grid's cells by linear index; defaults to [cellsByLinearIndex] of
+ * @param Int          vertexCount The mesh's vertex count (the texture height).
+ * @param Int          cellCount   The grid's linear cell extent from [keyformCellCount] (the width).
+ * @param Map          cells       The grid's cells by linear index; defaults to [cellsByLinearIndex] of
  *   [grid], but a caller that already built the map (the drawable upload also needs it for the composite
  *   bounds walk) can pass it in to avoid rebuilding it.
  * @return FloatArray The texels, row-major, length `vertexCount * cellCount * 2`.
@@ -97,7 +97,7 @@ internal class BlendColumnLayout(
 		 * Packs a (binding, key) pair into one map key.
 		 *
 		 * @param Int bindingIndex The binding's index.
-		 * @param Int keyIndex The key's index on that binding.
+		 * @param Int keyIndex     The key's index on that binding.
 		 * @return Long The binding in the high word, the key in the low.
 		 */
 		internal fun packKey(bindingIndex: Int, keyIndex: Int): Long = bindingIndex.toLong() shl 32 or keyIndex.toLong()

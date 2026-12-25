@@ -4,6 +4,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.umamo.edit.AdjustableOperation
+import org.umamo.edit.AdjustableOperationKind
 import org.umamo.edit.EditorSession
 import org.umamo.edit.NoticePlacement
 import org.umamo.edit.OperatorParameter
@@ -62,6 +63,12 @@ import org.umamo.ui.progress.track
  * (SourceFilePresence.kt, SourceSuggestionState.kt, SourceWatchState.kt).
  */
 
+/** The widest birth-mesh margin the strip offers, in source pixels. */
+internal const val IMPORT_MAX_MARGIN = 64
+
+/** How far the Offset rows reach either way, in source pixels: past any page the pack can hold. */
+internal const val IMPORT_MAX_OFFSET = 8192
+
 /** The parameter keys the add-artwork rows carry (the strip maps their label keys to strings). */
 internal object ImportParameterKeys {
 	const val ALIGN = "import.align"
@@ -73,12 +80,6 @@ internal object ImportParameterKeys {
 	/** The prefix an Align entry's label key carries in front of its [ArtworkAnchor.key]. */
 	const val ANCHOR_CHOICE_PREFIX = "import.anchor."
 }
-
-/** The widest birth-mesh margin the strip offers, in source pixels. */
-internal const val IMPORT_MAX_MARGIN = 64
-
-/** How far the Offset rows reach either way, in source pixels: past any page the pack can hold. */
-internal const val IMPORT_MAX_OFFSET = 8192
 
 /**
  * One artwork file to add to the open document, as read from disk.
@@ -285,11 +286,11 @@ internal sealed interface PackAroundOutcome {
  * not move for tiles being added; any other refusal leaves its tile unplaced as a note, and the
  * source-layer display still draws it.
  *
- * @param PuppetModel      model              The model carrying the new, unplaced tiles.
- * @param Set              newTileIds         Which tiles are the new ones.
- * @param Function         decode             The pixels of any tile, the new ones included.
- * @param Boolean          premultipliedAlpha The document's texture-convention flag.
- * @param List             notices            The notes gathered so far, carried through.
+ * @param PuppetModel model              The model carrying the new, unplaced tiles.
+ * @param Set         newTileIds         Which tiles are the new ones.
+ * @param Function    decode             The pixels of any tile, the new ones included.
+ * @param Boolean     premultipliedAlpha The document's texture-convention flag.
+ * @param List        notices            The notes gathered so far, carried through.
  * @return PackAroundOutcome The packed model and pages, or the refusal.
  */
 internal fun packNewTilesAround(
@@ -446,7 +447,7 @@ suspend fun runAddArtwork(host: AtlasRepackHost, request: AddArtworkRequest, are
 	host.sessionAtlasPages?.prewarm(committed.atlas, outcome.textures)
 	reportAddArtwork(request, outcome, committed)
 	session.emitNotice(if (outcome.notices.isEmpty()) "notice.import.artworkAdded" else "notice.import.artworkNotes", NoticePlacement.StatusBar)
-	session.registerAdjustableOperation(committed, areaId, addArtworkParameters(request.options, placed = !SourceArtImport.isFirstArtwork(modelAtStart))) { record ->
+	session.registerAdjustableOperation(AdjustableOperationKind.AddArtwork, committed, areaId, addArtworkParameters(request.options, placed = !SourceArtImport.isFirstArtwork(modelAtStart))) { record ->
 		host.scope.launch { adjustAddArtwork(host, record, request) }
 	}
 

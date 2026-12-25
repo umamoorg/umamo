@@ -44,6 +44,12 @@ class MeshOverlayTest {
 	}
 
 	@Test
+	fun aWeightArrayThatIsNotOnePerVertexIsRejected() {
+		assertFailsWith<IllegalArgumentException> { mesh(vertexWeights = FloatArray(3)) }
+		mesh(vertexWeights = FloatArray(4))
+	}
+
+	@Test
 	fun anActiveOrdinalOutsideItsDomainIsRejected() {
 		assertFailsWith<IllegalArgumentException> { mesh(activeVertex = 4) }
 		assertFailsWith<IllegalArgumentException> { mesh(activeEdge = 5) }
@@ -68,13 +74,14 @@ class MeshOverlayTest {
 	/**
 	 * A two-triangle quad's overlay entry with every field defaulted to a consistent value.
 	 *
-	 * @param IntArray edgeEndpoints The edge list.
-	 * @param ByteArray vertexFlags The vertex flags.
-	 * @param ByteArray edgeFlags The edge flags.
-	 * @param ByteArray faceFlags The face flags.
-	 * @param Int? activeVertex The active vertex.
-	 * @param Int? activeEdge The active edge.
-	 * @param Int? activeFace The active face.
+	 * @param IntArray    edgeEndpoints The edge list.
+	 * @param ByteArray   vertexFlags   The vertex flags.
+	 * @param ByteArray   edgeFlags     The edge flags.
+	 * @param ByteArray   faceFlags     The face flags.
+	 * @param Int?        activeVertex  The active vertex.
+	 * @param Int?        activeEdge    The active edge.
+	 * @param Int?        activeFace    The active face.
+	 * @param FloatArray? vertexWeights The vertex weights.
 	 * @return MeshOverlayMesh The entry.
 	 */
 	private fun mesh(
@@ -85,5 +92,6 @@ class MeshOverlayTest {
 		activeVertex: Int? = null,
 		activeEdge: Int? = null,
 		activeFace: Int? = null,
-	): MeshOverlayMesh = MeshOverlayMesh(ElementOwner.Drawable(drawableId), 4, edgeEndpoints, vertexFlags, edgeFlags, faceFlags, activeVertex, activeEdge, activeFace)
+		vertexWeights: FloatArray? = null,
+	): MeshOverlayMesh = MeshOverlayMesh(ElementOwner.Drawable(drawableId), 4, edgeEndpoints, vertexFlags, edgeFlags, faceFlags, activeVertex, activeEdge, activeFace, vertexWeights = vertexWeights)
 }

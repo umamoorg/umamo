@@ -42,7 +42,7 @@ class CommandArgumentWrappingRuleTest {
 	/**
 	 * Formats a snippet with the given engine.
 	 *
-	 * @param String code Kotlin source.
+	 * @param String           code      Kotlin source.
 	 * @param KtLintRuleEngine formatter The engine to format with.
 	 * @return String The formatted source.
 	 */
@@ -52,7 +52,7 @@ class CommandArgumentWrappingRuleTest {
 	/**
 	 * Lints a snippet with the given engine and reduces each violation to where it is.
 	 *
-	 * @param String code Kotlin source.
+	 * @param String           code   Kotlin source.
 	 * @param KtLintRuleEngine linter The engine to lint with.
 	 * @return List<String> One "line:column" per violation, with its rule id.
 	 */
@@ -76,8 +76,8 @@ class CommandArgumentWrappingRuleTest {
 	/**
 	 * Asserts the given engine rewrites a snippet to the expected source, and that the result is stable.
 	 *
-	 * @param String code Kotlin source holding a command not written one argument per line.
-	 * @param String expected The source with every command wrapped.
+	 * @param String           code      Kotlin source holding a command not written one argument per line.
+	 * @param String           expected  The source with every command wrapped.
 	 * @param KtLintRuleEngine formatter The engine to format with.
 	 */
 	private fun assertWrapped(code: String, expected: String, formatter: KtLintRuleEngine = engine) {

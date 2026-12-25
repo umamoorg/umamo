@@ -34,8 +34,14 @@ internal class Cmo3DrawableLowering(
 	private val editedDrawableById = context.editedDrawableById
 	private val baselineDrawableById = context.baselineDrawableById
 
-	/** Drawables whose canvas mesh or UVs diverged from the imported weld - one aggregated notice. */
-	private val weldDivergedDrawableNames = ArrayList<String>()
+	private val skinnedNameByMesh = context.skinnedNameByMesh
+	private val weldKeptMeshIds = context.weldKeptMeshIds
+
+	/**
+	 * Drawables whose canvas mesh or UVs diverged from the imported weld - one aggregated notice.  A skinned
+	 * drawable is named once, however many of its segments were written.
+	 */
+	private val weldDivergedDrawableNames = LinkedHashSet<String>()
 
 	/**
 	 * Lowers each changed drawable's fields onto its graph source.
@@ -139,12 +145,8 @@ internal class Cmo3DrawableLowering(
 							}
 
 							DrawableField.MESH_TOPOLOGY -> {
-								// The weld notice means "the canvas mesh left the IMPORTED weld" - a drawable
-								// with no baseline was never welded, so synthesis stays notice-free.
-								val hadBaseline = baselineDrawableById[diff.id] != null
-
-								if (topology.lowerMeshTopology(source, editedDrawable) && hadBaseline) {
-									weldDivergedDrawableNames.add(editedDrawable.name)
+								if (topology.lowerMeshTopology(source, editedDrawable)) {
+									noteWeldDivergence(diff.id, editedDrawable)
 								}
 							}
 
@@ -153,18 +155,12 @@ internal class Cmo3DrawableLowering(
 								// keyform-space base, so a move of that base surfaces as GEOMETRY and BLEND_SHAPES
 								// and is written by the keyform rebuild below.
 								lowerMeshPositions(source, diff.id, editedDrawable)
-
-								if (baselineDrawableById[diff.id] != null) {
-									weldDivergedDrawableNames.add(editedDrawable.name)
-								}
+								noteWeldDivergence(diff.id, editedDrawable)
 							}
 
 							DrawableField.MESH_UVS -> {
 								lowerMeshUvs(source, diff.id, editedDrawable)
-
-								if (baselineDrawableById[diff.id] != null) {
-									weldDivergedDrawableNames.add(editedDrawable.name)
-								}
+								noteWeldDivergence(diff.id, editedDrawable)
 							}
 
 							// Handled once per drawable by the keyform rebuild below.
@@ -173,6 +169,9 @@ internal class Cmo3DrawableLowering(
 							DrawableField.STATICS,
 							DrawableField.BLEND_SHAPES,
 							-> {}
+
+							// Nothing to write: a skin reaches the export already written out as segments and glue.
+							DrawableField.SKIN -> {}
 						}
 					}
 
@@ -196,6 +195,22 @@ internal class Cmo3DrawableLowering(
 		}
 
 		topology.settleTopologyRewrites()
+	}
+
+	/**
+	 * Records a drawable whose written mesh diverged from its imported weld, for the aggregated notice.
+	 *
+	 * Synthesized drawables (no baseline) and segments whose skinned drawable's own mesh matches the file are skipped.
+	 *
+	 * @param DrawableId drawableId     The written mesh.
+	 * @param Drawable   editedDrawable The mesh as it is written.
+	 */
+	private fun noteWeldDivergence(drawableId: DrawableId, editedDrawable: Drawable) {
+		if (baselineDrawableById[drawableId] == null || drawableId in weldKeptMeshIds) {
+			return
+		}
+
+		weldDivergedDrawableNames.add(skinnedNameByMesh[drawableId] ?: editedDrawable.name)
 	}
 
 	/**

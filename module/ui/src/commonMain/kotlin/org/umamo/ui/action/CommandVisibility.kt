@@ -17,17 +17,19 @@ internal fun Command.isOfferedIn(kind: SpaceKind?): Boolean = spaces.appliesIn(k
  * belonging to that space.  The rest are hidden rather than dimmed: the keybindings editor still lists
  * every command a chord can run ([bindableCommands]).
  *
- * @param List<Command> commands The registered commands, in registration order.
- * @param SpaceKind? hoveredKind The space the pointer last touched, or null before it touched any.
+ * @param List<Command> commands    The registered commands, in registration order.
+ * @param SpaceKind?    hoveredKind The space the pointer last touched, or null before it touched any.
  * @return List<Command> The commands to list, in the order given.
  */
 internal fun paletteCommands(commands: List<Command>, hoveredKind: SpaceKind?): List<Command> =
 	commands.filter { command -> command.title != null && command.isOfferedIn(hoveredKind) }
 
 /**
- * Command that can be bound to a key.
+ * The commands the keybindings page lists: each titled command a bind can run, which is one that runs with no
+ * argument, or one a knob or slider drives, whose argument the control supplies.
  *
  * @param List<Command> commands The registered commands, in registration order.
  * @return List<Command> The commands to list, in the order given.
  */
-internal fun bindableCommands(commands: List<Command>): List<Command> = commands.filter { command -> command.title != null && !command.needsArgument }
+internal fun bindableCommands(commands: List<Command>): List<Command> =
+	commands.filter { command -> command.title != null && (!command.needsArgument || command.input == CommandInput.Value) }

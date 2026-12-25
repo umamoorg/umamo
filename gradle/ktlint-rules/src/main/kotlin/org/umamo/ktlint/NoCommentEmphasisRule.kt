@@ -30,7 +30,7 @@ public class NoCommentEmphasisRule :
 	/**
 	 * Reports, and on approval strips, each run of Markdown emphasis in a comment.
 	 *
-	 * @param ASTNode node The node being visited; only a comment or a docblock is examined.
+	 * @param ASTNode   node The node being visited; only a comment or a docblock is examined.
 	 * @param Function3 emit Reports a violation and answers whether to correct it.
 	 */
 	override fun beforeVisitChildNodes(
@@ -133,8 +133,8 @@ public class NoCommentEmphasisRule :
 	/**
 	 * Overwrites a range of a line with spaces.
 	 *
-	 * @param StringBuilder line The line being masked.
-	 * @param IntRange range The characters to blank.
+	 * @param StringBuilder line  The line being masked.
+	 * @param IntRange      range The characters to blank.
 	 */
 	private fun blank(line: StringBuilder, range: IntRange) {
 		for (index in range) {
@@ -145,7 +145,7 @@ public class NoCommentEmphasisRule :
 	/**
 	 * Deletes emphasis markers from the comment's tree.
 	 *
-	 * @param ASTNode comment The comment or docblock node.
+	 * @param ASTNode        comment The comment or docblock node.
 	 * @param List<IntRange> markers Each marker's offsets into the comment's text.
 	 */
 	private fun removeMarkers(comment: ASTNode, markers: List<IntRange>) {

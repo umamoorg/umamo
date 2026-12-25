@@ -18,9 +18,9 @@ import kotlin.math.floor
  * The caller must draw the list flush at the area's top edge with no leading vertical inset (row index 0
  * at y = 0) and rows of uniform [rowHeight]; otherwise the bands and rows drift apart.
  *
- * @param LazyListState listState  The list whose scroll position anchors the stripe grid.
- * @param Dp           rowHeight   The uniform row height, which is also the stripe band height.
- * @param Color        stripeColor The fill for the odd (striped) bands.
+ * @param LazyListState listState   The list whose scroll position anchors the stripe grid.
+ * @param Dp            rowHeight   The uniform row height, which is also the stripe band height.
+ * @param Color         stripeColor The fill for the odd (striped) bands.
  * @return Modifier The modifier drawing the zebra fill behind its content.
  */
 internal fun Modifier.zebraFill(listState: LazyListState, rowHeight: Dp, stripeColor: Color): Modifier =

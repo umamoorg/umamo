@@ -9,7 +9,7 @@ import org.umamo.runtime.model.PuppetModel
  * geometry and the mesh that geometry was captured from.
  *
  * @property DrawableWorldGeometry geometry The mesh's rest arrays, displayed shape, world projection, and mapping.
- * @property DrawableMesh mesh The drawable's live mesh (positions, localPositions, uvs, indices).
+ * @property DrawableMesh          mesh     The drawable's live mesh (positions, localPositions, uvs, indices).
  */
 internal class EditModeMesh(val geometry: DrawableWorldGeometry, val mesh: DrawableMesh)
 
@@ -19,7 +19,7 @@ internal class EditModeMesh(val geometry: DrawableWorldGeometry, val mesh: Drawa
  * shapes.  The capture is one batch, so the deformer chain bakes once rather than once per mesh, and a mesh
  * whose mapping cannot be built (a hidden ancestor) is skipped: it cannot be drawn, so it cannot be edited.
  *
- * @param PuppetModel model The committed model.
+ * @param PuppetModel      model       The committed model.
  * @param List<DrawableId> drawableIds The session's meshes.
  * @return List<EditModeMesh> The captured meshes in request order, skipping what cannot be projected.
  */

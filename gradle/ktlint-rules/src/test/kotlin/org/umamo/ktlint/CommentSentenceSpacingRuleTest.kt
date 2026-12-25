@@ -50,7 +50,7 @@ class CommentSentenceSpacingRuleTest {
 	/**
 	 * Asserts the rule rewrites a snippet to the expected source, and that the result is clean and stable.
 	 *
-	 * @param String code Kotlin source with a single space after a sentence.
+	 * @param String code     Kotlin source with a single space after a sentence.
 	 * @param String expected The source with each such gap widened.
 	 */
 	private fun assertWidened(code: String, expected: String) {

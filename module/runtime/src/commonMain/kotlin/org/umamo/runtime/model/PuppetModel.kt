@@ -1,6 +1,16 @@
 package org.umamo.runtime.model
 
 /**
+ * Cubism's neutral draw order: the midpoint of the 0-1000 scale a part's slot and an art mesh's stacking
+ * both sort on, and what the official editor's Inspector shows for an untouched object.
+ *
+ * One constant for both, because it is one number in the format - a drawable's order is merely carried as a
+ * (keyable, therefore fractional) Float, so the Float sites read it .toFloat() rather than keeping a second
+ * copy that can drift.
+ */
+const val DEFAULT_DRAW_ORDER = 500
+
+/**
  * The whole rig as a concrete, in-memory puppet: what `:runtime` evaluates and the editor renders.
  * A parsed `.cmo3` / `.moc3` maps into this; the deformation core depends only on this model, never
  * on the format's serialization quirks (that mapping lives in `:interop`).
@@ -132,16 +142,6 @@ data class PuppetModel(
 }
 
 /**
- * Cubism's neutral draw order: the midpoint of the 0-1000 scale a part's slot and an art mesh's stacking
- * both sort on, and what the official editor's Inspector shows for an untouched object.
- *
- * One constant for both, because it is one number in the format - a drawable's order is merely carried as a
- * (keyable, therefore fractional) Float, so the Float sites read it .toFloat() rather than keeping a second
- * copy that can drift.
- */
-const val DEFAULT_DRAW_ORDER = 500
-
-/**
  * One ordered child of the organizational tree: a sub-part or a drawable.  Cubism's parts panel keeps
  * sub-parts and drawables in one interleaved sibling order per level (a loose mesh can sit between two
  * folders), and that order is also the draw-order tiebreak.  This sealed type is how [Part.children] and
@@ -240,7 +240,7 @@ data class Drawable(
 	val id: DrawableId,
 	/** The user-facing display name (CMO3 localName), e.g. "ArtMesh1"; the id when unnamed. */
 	val name: String,
-	/** The innermost deformer that deforms this drawable, or null if it is undeformed. */
+	/** The innermost deformer that deforms this drawable, or null if it has none; a [skin] moves it beside this parent. */
 	val parentDeformerId: DeformerId?,
 	val blendMode: BlendMode,
 	/** Drawables whose alpha clips this one (Cubism clipping masks). */
@@ -320,6 +320,15 @@ data class Drawable(
 	 * result; empty when the drawable has none.  (CMO3 keyformMorphTargetSet.)
 	 */
 	val blendShapes: List<BlendShapeBinding<MeshForm>> = emptyList(),
+	/**
+	 * The drawable's bone weights, or null when [parentDeformerId] alone moves it.
+	 *
+	 * A skin adds to the parent and never replaces it: [mesh], [geometryGrid], and [blendShapes] keep describing the
+	 * drawable under its parent, and they move each vertex by the weight its influences leave the parent
+	 * ([SkinBinding.parentWeightAt]).  UMA persists it (docs/format/UMA.md §4.15); no Cubism format holds weights, so
+	 * an export writes the drawable as segment meshes welded by glue (docs/format/CMO3.md §3 Skinning Chains).
+	 */
+	val skin: SkinBinding? = null,
 )
 
 /**
@@ -356,8 +365,8 @@ private fun PuppetModel.walkOrgTree(visit: (OrgChild, Boolean) -> Unit) {
 	/**
 	 * Visits [children] and everything below them.
 	 *
-	 * @param List<OrgChild> children The children to walk.
-	 * @param Boolean ancestorsVisible Whether every part above them is visible.
+	 * @param List<OrgChild> children         The children to walk.
+	 * @param Boolean        ancestorsVisible Whether every part above them is visible.
 	 */
 	fun walk(children: List<OrgChild>, ancestorsVisible: Boolean) {
 		for (child in children) {
@@ -460,7 +469,7 @@ fun PuppetModel.partByDrawable(): Map<DrawableId, PartId?> {
 	 * Records the owning part of every drawable in a child list and under its parts.
 	 *
 	 * @param List<OrgChild> children The child list to walk.
-	 * @param PartId? parent The part that owns the list, or null at the root.
+	 * @param PartId?        parent   The part that owns the list, or null at the root.
 	 */
 	fun walk(children: List<OrgChild>, parent: PartId?) {
 		for (child in children) {
@@ -489,8 +498,8 @@ fun PuppetModel.firstEditableDrawableInPanelOrder(): DrawableId? {
 	/**
 	 * Finds the first visible drawable with a mesh in a child list, in panel order, descending into parts.
 	 *
-	 * @param List<OrgChild> children The child list to search.
-	 * @param Boolean ancestorsVisible Whether every part above the list is visible.
+	 * @param List<OrgChild> children         The child list to search.
+	 * @param Boolean        ancestorsVisible Whether every part above the list is visible.
 	 * @return DrawableId? The drawable, or null when the list holds none.
 	 */
 	fun walk(children: List<OrgChild>, ancestorsVisible: Boolean): DrawableId? {

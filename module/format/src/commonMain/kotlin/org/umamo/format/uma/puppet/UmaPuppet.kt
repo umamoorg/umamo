@@ -55,14 +55,14 @@ public data class UmaPuppet(
 /**
  * UMA §4.3: one parameter axis.
  *
- * @property String             id      The format-level identifier, verbatim.
- * @property String             name    The display name.
- * @property Float              min     The lower limit.
- * @property Float              max     The upper limit.
- * @property Float              default The resting value.
- * @property UmaParameterKind?  kind    Absent for a normal parameter.
- * @property Boolean?           repeat  Absent when the axis clamps.
- * @property String?            note    The rigger's note, verbatim; absent when empty.
+ * @property String            id      The format-level identifier, verbatim.
+ * @property String            name    The display name.
+ * @property Float             min     The lower limit.
+ * @property Float             max     The upper limit.
+ * @property Float             default The resting value.
+ * @property UmaParameterKind? kind    Absent for a normal parameter.
+ * @property Boolean?          repeat  Absent when the axis clamps.
+ * @property String?           note    The rigger's note, verbatim; absent when empty.
  */
 @Serializable
 public data class UmaParameter(
@@ -123,17 +123,17 @@ public data class UmaOrgRef(
 /**
  * UMA §4.4: one part of the organizational tree.
  *
- * @property String             id           The part id.
- * @property String             name         The display name.
- * @property List<UmaOrgRef>?   children     The ordered children, absent when none.
- * @property Boolean?           isVisible    Absent when visible.
- * @property Boolean?           isSketch     Absent when not a guide-image part.
- * @property Boolean?           isSelectable Absent when selectable.
- * @property UmaGroupMode?      groupMode    Absent for pass-through.
- * @property Int?               drawOrder    Absent at the neutral 500.
- * @property UmaPartComposite?  composite    Absent when every composite setting is at its default.
- * @property Map?               channels     UMA §4.12: the keyed channels, absent when none.
- * @property List?              blendShapes  UMA §4.13: the blend-shape bindings, absent when none.
+ * @property String            id           The part id.
+ * @property String            name         The display name.
+ * @property List<UmaOrgRef>?  children     The ordered children, absent when none.
+ * @property Boolean?          isVisible    Absent when visible.
+ * @property Boolean?          isSketch     Absent when not a guide-image part.
+ * @property Boolean?          isSelectable Absent when selectable.
+ * @property UmaGroupMode?     groupMode    Absent for pass-through.
+ * @property Int?              drawOrder    Absent at the neutral 500.
+ * @property UmaPartComposite? composite    Absent when every composite setting is at its default.
+ * @property Map?              channels     UMA §4.12: the keyed channels, absent when none.
+ * @property List?             blendShapes  UMA §4.13: the blend-shape bindings, absent when none.
  */
 @Serializable
 public data class UmaPart(
@@ -177,7 +177,7 @@ public data class UmaPartComposite(
 /**
  * UMA §4.5: one deformer.  [kind] decides which of the kind-specific properties are required and which
  * are not allowed: a warp carries [rows], [columns], and [isQuadTransform]; a rotation carries
- * [baseAngle] and may carry [flipX] and [flipY].
+ * [baseAngle] and [length] and may carry [flipX] and [flipY].
  *
  * @property String           id              The deformer id.
  * @property UmaDeformerKind  kind            Warp or rotation.
@@ -194,6 +194,7 @@ public data class UmaPartComposite(
  * @property Int?             columns         A warp's lattice columns.
  * @property Boolean?         isQuadTransform A warp's interpolation mode.
  * @property Float?           baseAngle       A rotation's reference angle.
+ * @property Float?           length          A rotation's length as a bone, in its own space.
  * @property Boolean?         flipX           A rotation's static horizontal reflection, absent when false.
  * @property Boolean?         flipY           A rotation's static vertical reflection, absent when false.
  * @property UmaDeformerGrid? geometry        UMA §4.11: the geometry keyform grid, absent when unkeyed.
@@ -217,6 +218,7 @@ public data class UmaDeformer(
 	val columns: Int? = null,
 	val isQuadTransform: Boolean? = null,
 	val baseAngle: Float? = null,
+	val length: Float? = null,
 	val flipX: Boolean? = null,
 	val flipY: Boolean? = null,
 	val geometry: UmaDeformerGrid? = null,
@@ -225,8 +227,8 @@ public data class UmaDeformer(
 )
 
 /**
- * UMA §4.6: one drawable.  Its mesh, keyforms, and blend shapes are the geometry half of the schema
- * (§4.10-§4.13).
+ * UMA §4.6: one drawable.  Its mesh, keyforms, blend shapes, and skin are the geometry half of the schema
+ * (§4.10-§4.13, §4.15).
  *
  * @property String             id             The drawable id.
  * @property String             name           The display name.
@@ -249,6 +251,7 @@ public data class UmaDeformer(
  * @property UmaMeshGrid?       geometry       UMA §4.11: the geometry keyform grid, absent when unkeyed.
  * @property Map?               channels       UMA §4.12: the keyed channels, absent when none.
  * @property List?              blendShapes    UMA §4.13: the blend-shape bindings, absent when none.
+ * @property UmaSkin?           skin           UMA §4.15: the bone weights, absent when the parent alone moves it.
  */
 @Serializable
 public data class UmaDrawable(
@@ -273,4 +276,5 @@ public data class UmaDrawable(
 	val geometry: UmaMeshGrid? = null,
 	val channels: Map<UmaFormChannel, UmaChannelGrid>? = null,
 	val blendShapes: List<UmaMeshBlendShape>? = null,
+	val skin: UmaSkin? = null,
 )

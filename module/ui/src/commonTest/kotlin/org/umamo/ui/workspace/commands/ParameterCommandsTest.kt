@@ -1,5 +1,6 @@
 package org.umamo.ui.workspace.commands
 
+import org.umamo.edit.CONTROLLER_SLOT_COUNT
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ParameterControl
 import org.umamo.runtime.model.Parameter
@@ -8,6 +9,7 @@ import org.umamo.runtime.model.ParameterLink
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RuntimeTarget
 import org.umamo.ui.action.Command
+import org.umamo.ui.action.CommandFamily
 import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.action.bindableCommands
 import kotlin.test.Test
@@ -108,7 +110,7 @@ class ParameterCommandsTest {
 	 * The registered command [id] over [session].
 	 *
 	 * @param EditorSession? session The session, or null for no document.
-	 * @param String id The command's id.
+	 * @param String         id      The command's id.
 	 * @return Command The command.
 	 */
 	private fun commandOver(session: EditorSession?, id: String): Command = parameterCommands(session, SessionAvailability(session)).single { command -> command.id == id }
@@ -182,7 +184,7 @@ class ParameterCommandsTest {
 		val session = EditorSession(pairedRig())
 		val commands = parameterCommands(session, SessionAvailability(session))
 
-		assertEquals(7, commands.size)
+		assertEquals(7 + 1 + CONTROLLER_SLOT_COUNT, commands.size, "Toggle Repeat, six controls, None, and one command per slot")
 
 		for (command in commands) {
 			assertTrue(command.needsArgument, "${command.id} does not say it needs an argument")
@@ -226,5 +228,41 @@ class ParameterCommandsTest {
 		assertTrue(follow.isOn(angle), "following again puts the preference back")
 		assertFalse(session.canUndo.value, "no pick is an undo step")
 		assertFalse(session.dirty.value, "and none is a change to the document")
+	}
+
+	/** None is the one in effect until a slot is picked, each axis of a pair follows its own, and none is a step. */
+	@Test
+	fun aSlotPickMovesTheCurrentSlotAndRecordsNothing() {
+		val session = EditorSession(pairedRig())
+		val registry = CommandRegistry().also { registry -> registry.registerAll(parameterCommands(session, SessionAvailability(session))) }
+		val none = commandOver(session, "parameter.controllerSlot.none")
+		val third = commandOver(session, "parameter.controllerSlot.3")
+
+		assertTrue(none.isOn(angle), "a parameter follows no slot until one is picked")
+
+		assertTrue(registry.invoke("parameter.controllerSlot.3", angle))
+		assertEquals(mapOf(angle to 3), session.controllerSlots.value)
+		assertTrue(third.isOn(angle), "the pick is the one in effect")
+		assertFalse(none.isOn(angle))
+
+		assertTrue(registry.invoke("parameter.controllerSlot.3", eyeY), "a pair's vertical member takes a slot of its own")
+		assertTrue(registry.invoke("parameter.controllerSlot.20", eyeX))
+		assertEquals(mapOf(angle to 3, eyeY to 3, eyeX to 20), session.controllerSlots.value)
+
+		assertFalse(registry.invoke("parameter.controllerSlot.3", ParameterId("ParamGone")), "the gate holds at dispatch")
+
+		assertTrue(registry.invoke("parameter.controllerSlot.none", angle))
+		assertTrue(none.isOn(angle), "None takes it off its slot")
+		assertFalse(session.canUndo.value, "no pick is an undo step")
+		assertFalse(session.dirty.value, "and none is a change to the document")
+	}
+
+	/** One member per slot after None, each labelled with its own number. */
+	@Test
+	fun theSlotFamilyIsNoneThenEverySlotInOrder() {
+		val slots = parameterCommands(null, SessionAvailability(null)).filter { command -> command.group == CommandFamily.ControllerSlot }
+
+		assertEquals(listOf("parameter.controllerSlot.none") + (1..CONTROLLER_SLOT_COUNT).map { slot -> "parameter.controllerSlot.$slot" }, slots.map { command -> command.id })
+		assertEquals(listOf(emptyList<Any>()) + (1..CONTROLLER_SLOT_COUNT).map { slot -> listOf(slot) }, slots.map { command -> command.labelArguments })
 	}
 }

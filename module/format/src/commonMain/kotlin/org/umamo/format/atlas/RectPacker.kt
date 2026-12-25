@@ -244,12 +244,12 @@ private class MaxRectsPage(private val pageSize: Int) {
 	/**
 	 * Splits one free rectangle around the placed footprint, appending the surviving strips.
 	 *
-	 * @param FreeRect freeRect The free rectangle to split.
-	 * @param Int placedX       The footprint's left edge.
-	 * @param Int placedY       The footprint's top edge.
-	 * @param Int placedWidth   The footprint's width.
-	 * @param Int placedHeight  The footprint's height.
-	 * @param MutableList out   Receives the strips left over after the split.
+	 * @param FreeRect    freeRect     The free rectangle to split.
+	 * @param Int         placedX      The footprint's left edge.
+	 * @param Int         placedY      The footprint's top edge.
+	 * @param Int         placedWidth  The footprint's width.
+	 * @param Int         placedHeight The footprint's height.
+	 * @param MutableList out          Receives the strips left over after the split.
 	 * @return Boolean True when the footprint overlapped and the rectangle was consumed.
 	 */
 	private fun splitFreeRect(

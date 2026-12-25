@@ -15,6 +15,9 @@ import org.umamo.ui.resources.dialog_confirm
 import org.umamo.ui.settings.QuickSetupState
 import org.umamo.ui.workspace.export.ExportOptionsRequest
 
+/** The app's [AppAlertQueues], or null where no app provides them (the standalone shell, tests). */
+internal val LocalAppAlerts = staticCompositionLocalOf<AppAlertQueues?> { null }
+
 /**
  * A dialog's extra choice beside its own buttons - "Don't Save" beside a confirmation's "Save", "Don't Show
  * Again" beside an alert's OK.
@@ -49,14 +52,14 @@ internal data class AlertRequest(
  * (reset, import-overwrite, export-overwrite) raises one instead of acting immediately; one raised while
  * another is up waits behind it rather than replacing it.
  *
- * @property StringResource      message      The localized prompt shown in the dialog.
- * @property List                arguments    The prompt's format arguments, in placeholder order; empty for
+ * @property StringResource     message      The localized prompt shown in the dialog.
+ * @property List               arguments    The prompt's format arguments, in placeholder order; empty for
  *                                            an argument-free prompt.  Plain values (counts, file names) -
  *                                            document data is never translated.
- * @property StringResource      confirmLabel The confirm button's label, naming the action it takes.
- * @property StringResource      cancelLabel  The cancel button's label.
- * @property DialogAlternative?  alternative  A third choice, or null for a two-button dialog.
- * @property Function            onConfirm    The action to run when confirmed.
+ * @property StringResource     confirmLabel The confirm button's label, naming the action it takes.
+ * @property StringResource     cancelLabel  The cancel button's label.
+ * @property DialogAlternative? alternative  A third choice, or null for a two-button dialog.
+ * @property Function           onConfirm    The action to run when confirmed.
  */
 internal data class ConfirmRequest(
 	val message: StringResource,
@@ -143,9 +146,6 @@ internal class AppAlertQueues {
 	/** The export reports (document.exportReport). */
 	val exportReports = ModalQueue<ExportReport>()
 }
-
-/** The app's [AppAlertQueues], or null where no app provides them (the standalone shell, tests). */
-internal val LocalAppAlerts = staticCompositionLocalOf<AppAlertQueues?> { null }
 
 /**
  * The shell's transient overlay state in one place: which modal chrome is currently up.  The command

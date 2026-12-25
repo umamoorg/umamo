@@ -8,6 +8,12 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 /**
+ * The most recent log lines kept in memory.  A whole session's diagnostics fit comfortably; the log is
+ * low-traffic (startup, GL init, file-IO outcomes), so this is generous headroom, not a tight ring.
+ */
+private const val MAX_LOG_ENTRIES = 2000
+
+/**
  * The severity of a logged line.  The stdout transport prints every level identically; the in-app console
  * colors Warn and Error distinctly, and a file sink tags each line with it.
  */
@@ -21,8 +27,8 @@ enum class LogLevel {
  * One retained log line: its severity and its already-composed message (for an Error with a cause the
  * message is the same "message: cause" text the terminal prints, so nothing is lost off the console).
  *
- * @property LogLevel level The severity the call site named.
- * @property String message The final, fully-composed message text.
+ * @property LogLevel level   The severity the call site named.
+ * @property String   message The final, fully-composed message text.
  */
 data class LogEntry(val level: LogLevel, val message: String)
 
@@ -117,8 +123,8 @@ object UmamoLog {
 	/**
 	 * Logs a failure worth investigating, with the throwable's message appended when present.
 	 *
-	 * @param String message The already-formatted message.
-	 * @param Throwable? cause The originating failure, or null when there is none.
+	 * @param String     message The already-formatted message.
+	 * @param Throwable? cause   The originating failure, or null when there is none.
 	 */
 	fun error(message: String, cause: Throwable? = null) {
 		// Compose once so the terminal and the retained buffer show the cause identically.
@@ -174,9 +180,3 @@ object UmamoLog {
 		mutableEntries.value = emptyList()
 	}
 }
-
-/**
- * The most recent log lines kept in memory.  A whole session's diagnostics fit comfortably; the log is
- * low-traffic (startup, GL init, file-IO outcomes), so this is generous headroom, not a tight ring.
- */
-private const val MAX_LOG_ENTRIES = 2000

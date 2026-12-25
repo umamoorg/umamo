@@ -3,17 +3,20 @@ package org.umamo.edit.mesh
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ElementEditKind
-import org.umamo.edit.MeshChange
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.SessionTestModels.drawable
 import org.umamo.edit.SessionTestModels.meshModel
 import org.umamo.edit.SessionTestModels.model
+import org.umamo.edit.change.MeshChange
 import org.umamo.runtime.model.BlendMode
+import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.SkinBinding
+import org.umamo.runtime.model.SkinInfluence
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -26,7 +29,8 @@ import kotlin.test.assertTrue
  * Pins the batch mesh folds against the per-drawable ones they replace in the commits and the modal drive:
  * the same model content as folding entry by entry, every untouched drawable shared, the same instance back
  * on every no-op (which is how a session tells a no-op commit from an edit), and only the first drawable of
- * a duplicated id touched, as the per-drawable fold's first-match lookup does.
+ * a duplicated id touched, as the per-drawable fold's first-match lookup does.  A rest shape that carries a
+ * skin's member rests moves them with the mesh.
  */
 class MeshArrayEditsTest {
 	private val first = DrawableId("first")
@@ -84,6 +88,36 @@ class MeshArrayEditsTest {
 	}
 
 	@Test
+	fun aRestShapeMovesWhereASkinsMembersRest() {
+		val upper = SkinInfluence(DeformerId("upper"), intArrayOf(0, 1), floatArrayOf(1f, 0.5f), floatArrayOf(1f, 1f, 2f, 2f))
+		val lower = SkinInfluence(DeformerId("lower"), intArrayOf(2), floatArrayOf(1f), floatArrayOf(3f, 3f))
+		val skin = SkinBinding(listOf(upper, lower))
+		val source = model()
+		val model = source.copy(drawables = source.drawables.map { drawable -> if (drawable.id == first) drawable.copy(skin = skin) else drawable })
+		val held = model.drawables[0].mesh!!
+		val movedMembers = floatArrayOf(5f, 5f, 6f, 6f)
+
+		val membersAlone = model.withMeshPositions(mapOf(first to MeshRestPositions(held.positions, held.localPositions, listOf(movedMembers, lower.restPositions))))
+
+		val rested = membersAlone.drawables[0]
+		assertSame(held, rested.mesh, "the mesh whose arrays did not move is kept")
+		assertSame(movedMembers, rested.skin!!.influences[0].restPositions, "the moved members rest at the array given")
+		assertSame(lower, rested.skin!!.influences[1], "an influence given the array it holds is kept")
+		assertSame(upper.weights, rested.skin!!.influences[0].weights)
+
+		val moved = triangle(9f)
+		val both = model.withMeshPositions(mapOf(first to MeshRestPositions.shared(moved, listOf(movedMembers, lower.restPositions))))
+		assertSame(moved, both.drawables[0].mesh!!.localPositions, "the mesh moves")
+		assertSame(movedMembers, both.drawables[0].skin!!.influences[0].restPositions, "and the members with it")
+
+		assertSame(skin, model.withMeshPositions(mapOf(first to MeshRestPositions.shared(moved))).drawables[0].skin, "a rest shape that carries no members leaves the skin as it is")
+		assertSame(model, model.withMeshPositions(mapOf(first to MeshRestPositions(held.positions, held.localPositions, listOf(upper.restPositions, lower.restPositions)))), "the arrays it holds change nothing")
+		assertSame(model, model.withMeshPositions(mapOf(first to MeshRestPositions(held.positions, held.localPositions, listOf(movedMembers)))), "members for another count of influences change nothing")
+		assertSame(model, model.withMeshPositions(mapOf(first to MeshRestPositions(FloatArray(4), FloatArray(4), listOf(movedMembers, lower.restPositions)))), "a mesh of the wrong length takes nothing, its members included")
+		assertSame(source, source.withMeshPositions(mapOf(first to MeshRestPositions(source.drawables[0].mesh!!.positions, source.drawables[0].mesh!!.localPositions, listOf(movedMembers)))), "a drawable with no skin has no members to move")
+	}
+
+	@Test
 	fun aNoOpBesideAnEditIsSkipped() {
 		val model = model()
 		val moved = triangle(9f)
@@ -126,7 +160,7 @@ class MeshArrayEditsTest {
 	/**
 	 * One drawable over [positions], with its own uvs, or none when [positions] is null.
 	 *
-	 * @param String id The drawable id.
+	 * @param String      id        The drawable id.
 	 * @param FloatArray? positions The rest positions, or null for no mesh.
 	 * @return Drawable The drawable.
 	 */

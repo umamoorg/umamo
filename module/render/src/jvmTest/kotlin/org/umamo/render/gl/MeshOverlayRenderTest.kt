@@ -5,6 +5,7 @@ import org.umamo.render.FrameOverlays
 import org.umamo.render.GridColors
 import org.umamo.render.PuppetTextures
 import org.umamo.render.ViewportCamera
+import org.umamo.render.ZeroWeights
 import org.umamo.render.device.RenderTarget
 import org.umamo.render.device.RenderTargetSpec
 import org.umamo.render.device.TextureFormat
@@ -14,6 +15,7 @@ import org.umamo.render.puppet.MeshOverlayMesh
 import org.umamo.render.puppet.MeshOverlayPalette
 import org.umamo.render.puppet.MeshOverlaySelectMode
 import org.umamo.render.puppet.MeshOverlaySizes
+import org.umamo.render.puppet.OVERLAY_WEIGHT_UNHELD
 import org.umamo.render.puppet.OverlayColor
 import org.umamo.render.puppet.PuppetRenderer
 import org.umamo.runtime.model.BlendMode
@@ -30,6 +32,7 @@ import org.umamo.runtime.model.Parameter
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
 import kotlin.math.abs
+import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -75,6 +78,7 @@ class MeshOverlayRenderTest {
 			faceIdle = halfGray,
 			faceSelected = halfYellow,
 			faceActive = blue,
+			weightZero = halfYellow,
 		)
 
 	@Test
@@ -107,6 +111,169 @@ class MeshOverlayRenderTest {
 		assertClose(listOf(128, 128, 128, 255), frame.at(26, 47), 2, "triangle 0's centroid dot is the idle color made opaque")
 		assertEquals(listOf(0, 0, 255, 255), frame.at(37, 54), "triangle 1's centroid dot is the active color")
 	}
+
+	/**
+	 * A weight fills in its color of the ramp: dark blue at 0, green at a half, red at 1, and between them the cyan and the
+	 * yellow, at the frame's opacity over the art.
+	 */
+	@Test
+	fun aWeightFillsInItsColorOfTheRamp() {
+		requireHeadlessGl("[overlay-render]")
+		val live = LiveOverlayRenderer()
+		val reference = live.render()
+		val ramp =
+			listOf(
+				0f to OverlayColor(0f, 0f, 0.5f, 1f),
+				0.25f to OverlayColor(0f, 0.625f, 0.625f, 1f),
+				0.5f to OverlayColor(0f, 0.75f, 0f, 1f),
+				0.75f to OverlayColor(0.875f, 0.875f, 0f, 1f),
+				1f to OverlayColor(1f, 0f, 0f, 1f),
+			)
+
+		for ((weight, color) in ramp) {
+			live.renderer.setMeshOverlay(overlay(MeshOverlaySelectMode.Vertex, vertexWeights = FloatArray(4) { weight }))
+
+			val opaque = live.render(overlays = FrameOverlays(weightOpacity = 1f, zeroWeights = ZeroWeights.None))
+			val faded = live.render(overlays = FrameOverlays(weightOpacity = 0.25f, zeroWeights = ZeroWeights.None))
+
+			assertClose(blend(reference.at(22, 44), color), opaque.at(22, 44), 2, "triangle 0 at weight $weight")
+			assertClose(blend(reference.at(42, 58), color), opaque.at(42, 58), 2, "triangle 1 at weight $weight")
+			assertClose(blend(reference.at(22, 44), color.copy(alpha = 0.25f)), faded.at(22, 44), 2, "weight $weight at a quarter of the opacity")
+		}
+
+		live.renderer.setMeshOverlay(overlay(MeshOverlaySelectMode.Vertex))
+		assertEquals(reference.at(22, 44), live.render().at(22, 44), "a mesh that shows no weights keeps its art")
+	}
+
+	/** Each corner of each triangle takes its own vertex's weight, and the ramp is read at the weight between them. */
+	@Test
+	fun theWeightRunsBetweenTheVertices() {
+		requireHeadlessGl("[overlay-render]")
+		val live = LiveOverlayRenderer()
+		val unmarked = FrameOverlays(weightOpacity = 1f, zeroWeights = ZeroWeights.None)
+
+		live.renderer.setMeshOverlay(overlay(MeshOverlaySelectMode.Vertex, vertexWeights = floatArrayOf(0f, 1f, 0f, 1f)))
+		val across = live.render(overlays = unmarked)
+		live.renderer.setMeshOverlay(overlay(MeshOverlaySelectMode.Vertex, vertexWeights = floatArrayOf(0f, 0f, 1f, 1f)))
+		val down = live.render(overlays = unmarked)
+
+		for ((column, row) in listOf(22 to 44, 42 to 58)) {
+			assertClose(channelsOf(rampAt(weightAcross(column))), across.at(column, row), 3, "the weight grows to the right at ($column, $row)")
+			assertClose(channelsOf(rampAt((row + 0.5f - 40f) / 22f)), down.at(column, row), 3, "the weight grows downward at ($column, $row)")
+		}
+	}
+
+	/**
+	 * A marked zero draws in the palette's zero color at that color's own alpha, and the choice of zeros decides which
+	 * vertices are marked: none, every one at 0, or only the ones no group holds.
+	 */
+	@Test
+	fun theZeroColorMarksTheZerosTheFrameAsksFor() {
+		requireHeadlessGl("[overlay-render]")
+		val live = LiveOverlayRenderer()
+		val reference = live.render()
+		val lowest = blend(reference.at(22, 44), OverlayColor(0f, 0f, 0.5f, 0.5f))
+		val zeroColor = blend(reference.at(22, 44), halfYellow.copy(alpha = 0.25f))
+		val expected =
+			listOf(
+				Triple(0f, ZeroWeights.None, lowest),
+				Triple(0f, ZeroWeights.Active, zeroColor),
+				Triple(0f, ZeroWeights.All, lowest),
+				Triple(OVERLAY_WEIGHT_UNHELD, ZeroWeights.None, lowest),
+				Triple(OVERLAY_WEIGHT_UNHELD, ZeroWeights.Active, zeroColor),
+				Triple(OVERLAY_WEIGHT_UNHELD, ZeroWeights.All, zeroColor),
+			)
+
+		for ((weight, zeroWeights, pixel) in expected) {
+			live.renderer.setMeshOverlay(overlay(MeshOverlaySelectMode.Vertex, vertexWeights = FloatArray(4) { weight }))
+			val frame = live.render(overlays = FrameOverlays(weightOpacity = 0.5f, zeroWeights = zeroWeights))
+			assertClose(pixel, frame.at(22, 44), 2, "a weight of $weight with $zeroWeights marked")
+		}
+	}
+
+	/**
+	 * Between a marked vertex and one that holds weight, the zero color fades by the square of how near the marked one is,
+	 * over the ramp of a weight that runs from 0: a vertex no group holds does not pull the weight beside it under 0.
+	 */
+	@Test
+	fun theZeroColorFadesIntoTheRamp() {
+		requireHeadlessGl("[overlay-render]")
+		val live = LiveOverlayRenderer()
+		val reference = live.render()
+
+		for (leftWeight in listOf(0f, OVERLAY_WEIGHT_UNHELD)) {
+			live.renderer.setMeshOverlay(overlay(MeshOverlaySelectMode.Vertex, vertexWeights = floatArrayOf(leftWeight, 1f, leftWeight, 1f)))
+			val frame = live.render(overlays = FrameOverlays(weightOpacity = 1f, zeroWeights = ZeroWeights.Active))
+
+			for ((column, row) in listOf(22 to 44, 42 to 58)) {
+				val weight = weightAcross(column)
+				val share = (1f - weight) * (1f - weight)
+				val ramp = rampAt(weight)
+				val color =
+					OverlayColor(
+						ramp.red + (halfYellow.red - ramp.red) * share,
+						ramp.green + (halfYellow.green - ramp.green) * share,
+						ramp.blue + (halfYellow.blue - ramp.blue) * share,
+						1f + (halfYellow.alpha - 1f) * share,
+					)
+				assertClose(blend(reference.at(column, row), color), frame.at(column, row), 3, "$leftWeight on the left, at ($column, $row)")
+			}
+		}
+	}
+
+	/** The cage reads over the fill: a selected face's fill blends over the ramp, and the edges and dots cover it. */
+	@Test
+	fun theCageDrawsOverTheWeights() {
+		requireHeadlessGl("[overlay-render]")
+		val live = LiveOverlayRenderer()
+		live.renderer.setMeshOverlay(overlay(MeshOverlaySelectMode.Vertex, faceFlags = byteArrayOf(1, 0), vertexWeights = FloatArray(4) { 0.5f }))
+
+		val frame = live.render(overlays = FrameOverlays(weightOpacity = 1f))
+
+		assertClose(blend(listOf(0, 191, 0, 255), halfYellow), frame.at(22, 44), 2, "the selected face fills over the ramp's green")
+		assertClose(listOf(0, 191, 0, 255), frame.at(42, 58), 2, "the other shows the ramp alone")
+		assertEquals(listOf(255, 0, 0, 255), frame.at(16, 40), "a dot covers it")
+		assertEquals(listOf(255, 0, 255, 255), frame.at(32, 40), "and an edge")
+	}
+
+	/**
+	 * The weight at a column's middle when the band's left corners weigh 0 and its right ones 1.
+	 *
+	 * @param Int column The column, from 16 to 48.
+	 * @return Float The weight.
+	 */
+	private fun weightAcross(column: Int): Float = (column + 0.5f - 16f) / 32f
+
+	/**
+	 * The ramp's color at a weight, straight from its definition: the hue from blue down to red, full saturation, and the
+	 * brightness from a half to full raised to 1.5, with each channel then raised to 1 / 1.5.
+	 *
+	 * @param Float weight The weight, above 0 and up to 1.
+	 * @return OverlayColor The opaque color.
+	 */
+	private fun rampAt(weight: Float): OverlayColor {
+		val sixths = (1f - weight) * 4f
+		val value = (0.5f + 0.5f * weight).pow(1.5f)
+		val rising = value * (sixths % 1f)
+		val falling = value - rising
+		val (red, green, blue) =
+			when (sixths.toInt()) {
+				0 -> Triple(value, rising, 0f)
+				1 -> Triple(falling, value, 0f)
+				2 -> Triple(0f, value, rising)
+				else -> Triple(0f, falling, value)
+			}
+
+		return OverlayColor(red.pow(1f / 1.5f), green.pow(1f / 1.5f), blue.pow(1f / 1.5f), 1f)
+	}
+
+	/**
+	 * An opaque color as a frame pixel.
+	 *
+	 * @param OverlayColor color The color.
+	 * @return List<Int> Its channels in 0..255.
+	 */
+	private fun channelsOf(color: OverlayColor): List<Int> = blend(listOf(0, 0, 0, 255), color)
 
 	/**
 	 * An Object-mode wireframe's edge band draws in the opaque edge color at full opacity, at half alpha
@@ -165,12 +332,13 @@ class MeshOverlayRenderTest {
 	/**
 	 * An Edit overlay over the quad with the given flags and actives.
 	 *
-	 * @param MeshOverlaySelectMode selectMode The select mode.
-	 * @param ByteArray vertexFlags The vertex flags.
-	 * @param ByteArray faceFlags The face flags.
-	 * @param Int? activeVertex The active vertex, or null.
-	 * @param Int? activeFace The active triangle, or null.
-	 * @param MeshOverlayKind kind The overlay kind; the Edit cage by default.
+	 * @param MeshOverlaySelectMode selectMode    The select mode.
+	 * @param ByteArray             vertexFlags   The vertex flags.
+	 * @param ByteArray             faceFlags     The face flags.
+	 * @param Int?                  activeVertex  The active vertex, or null.
+	 * @param Int?                  activeFace    The active triangle, or null.
+	 * @param MeshOverlayKind       kind          The overlay kind; the Edit cage by default.
+	 * @param FloatArray?           vertexWeights The vertex weights the quad shows, or null for none.
 	 * @return MeshOverlay The overlay.
 	 */
 	private fun overlay(
@@ -180,11 +348,12 @@ class MeshOverlayRenderTest {
 		activeVertex: Int? = null,
 		activeFace: Int? = null,
 		kind: MeshOverlayKind = MeshOverlayKind.Edit,
+		vertexWeights: FloatArray? = null,
 	): MeshOverlay =
 		MeshOverlay(
 			kind,
 			selectMode,
-			listOf(MeshOverlayMesh(ElementOwner.Drawable(quadId), 4, quadEdges, vertexFlags, ByteArray(5), faceFlags, activeVertex, null, activeFace)),
+			listOf(MeshOverlayMesh(ElementOwner.Drawable(quadId), 4, quadEdges, vertexFlags, ByteArray(5), faceFlags, activeVertex, null, activeFace, vertexWeights = vertexWeights)),
 			sizes,
 		)
 
@@ -192,8 +361,8 @@ class MeshOverlayRenderTest {
 	 * One pixel's channels, top row first.
 	 *
 	 * @param Int column The column.
-	 * @param Int row The row from the top.
-	 * @param Int width The frame width in pixels.
+	 * @param Int row    The row from the top.
+	 * @param Int width  The frame width in pixels.
 	 * @return List<Int> Red, green, blue, alpha in 0..255.
 	 */
 	private fun RasterImage.at(column: Int, row: Int, width: Int = viewportSize): List<Int> {
@@ -206,7 +375,7 @@ class MeshOverlayRenderTest {
 	 * The premultiplied frame pixel a straight-alpha color leaves over [under]: ONE / ONE_MINUS_SRC_ALPHA
 	 * with the color premultiplied in the shader.
 	 *
-	 * @param List<Int> under The frame pixel beneath, as read back.
+	 * @param List<Int>    under The frame pixel beneath, as read back.
 	 * @param OverlayColor color The straight-alpha color drawn over it.
 	 * @return List<Int> The expected pixel.
 	 */
@@ -224,10 +393,10 @@ class MeshOverlayRenderTest {
 	/**
 	 * Asserts every channel of [actual] is within [tolerance] of [expected].
 	 *
-	 * @param List<Int> expected The expected channels.
-	 * @param List<Int> actual The channels read back.
-	 * @param Int tolerance The largest channel difference allowed.
-	 * @param String label What the pixel is, for the failure message.
+	 * @param List<Int> expected  The expected channels.
+	 * @param List<Int> actual    The channels read back.
+	 * @param Int       tolerance The largest channel difference allowed.
+	 * @param String    label     What the pixel is, for the failure message.
 	 */
 	private fun assertClose(expected: List<Int>, actual: List<Int>, tolerance: Int, label: String) {
 		val worst = expected.zip(actual).maxOf { (want, got) -> abs(want - got) }
@@ -255,7 +424,7 @@ class MeshOverlayRenderTest {
 		/**
 		 * Renders one frame at the given square size and reads it back.
 		 *
-		 * @param Int size The frame's edge in pixels.
+		 * @param Int           size     The frame's edge in pixels.
 		 * @param FrameOverlays overlays What the frame draws beyond the backdrop; everything by default.
 		 * @return RasterImage The frame, top row first.
 		 */

@@ -34,6 +34,13 @@ import org.umamo.ui.theme.LocalUmamoShapes
 import org.umamo.ui.theme.LocalUmamoTypography
 
 /**
+ * Supplies the [MenuBarController] a host shares with its [MenuBar].  Defaults to a standalone instance
+ * so a bar used without a coordinating host still works: it falls back to its own focus-based Escape
+ * handling and to pointer dismissal (outside click / selection).
+ */
+val LocalMenuBarController = staticCompositionLocalOf { MenuBarController() }
+
+/**
  * A tiny coordination seam between a [MenuBar] and a host that runs its own keyboard dispatch.  While a
  * menu-bar menu is open the bar parks a close callback here; a host whose key handler would otherwise
  * claim Escape first (the editor shell's root onPreviewKeyEvent, where Escape is bound to a command)
@@ -47,13 +54,6 @@ class MenuBarController {
 }
 
 /**
- * Supplies the [MenuBarController] a host shares with its [MenuBar].  Defaults to a standalone instance
- * so a bar used without a coordinating host still works: it falls back to its own focus-based Escape
- * handling and to pointer dismissal (outside click / selection).
- */
-val LocalMenuBarController = staticCompositionLocalOf { MenuBarController() }
-
-/**
  * A horizontal strip of top-level menu labels (File, Help, …), each opening its [TopLevelMenu] as a
  * [Menu] dropped beneath it.  While any menu is open, hovering a different label switches to it, so a
  * user can sweep across the bar without re-clicking.  Built from kit [Menu]s - an in-window bar rather
@@ -63,7 +63,7 @@ val LocalMenuBarController = staticCompositionLocalOf { MenuBarController() }
  * keyboard dismiss to the bar itself; a host with its own key dispatch coordinates through
  * [LocalMenuBarController] instead.
  *
- * @param List menus The top-level menus in bar order.
+ * @param List     menus    The top-level menus in bar order.
  * @param Modifier modifier The layout modifier.
  */
 @Composable
@@ -123,12 +123,12 @@ fun MenuBar(menus: List<TopLevelMenu>, modifier: Modifier = Modifier) {
  * hands the label's bounds to the below-anchor position provider and the menu drops under the label with
  * no manual coordinate capture.
  *
- * @param TopLevelMenu menu The menu this label opens.
- * @param Boolean menuOpen Whether this label's menu is currently open.
- * @param Boolean anyMenuOpen Whether some label on the bar is open (enables hover-to-switch).
- * @param Function onToggle Toggles this label's menu open/closed on click.  See [popupAnchorClickable].
- * @param Function onHoverSwitch Switches the open menu to this label (on hover while another is open).
- * @param Function onDismiss Closes the open menu (outside click / Esc / selection).
+ * @param TopLevelMenu menu          The menu this label opens.
+ * @param Boolean      menuOpen      Whether this label's menu is currently open.
+ * @param Boolean      anyMenuOpen   Whether some label on the bar is open (enables hover-to-switch).
+ * @param Function     onToggle      Toggles this label's menu open/closed on click.  See [popupAnchorClickable].
+ * @param Function     onHoverSwitch Switches the open menu to this label (on hover while another is open).
+ * @param Function     onDismiss     Closes the open menu (outside click / Esc / selection).
  */
 @Composable
 private fun MenuBarLabel(

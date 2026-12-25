@@ -8,11 +8,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isSelected
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -36,7 +38,7 @@ class CommandControlsTest {
 	 * Mounts [content] over [commands].
 	 *
 	 * @param CommandRegistry commands The registry the buttons read and dispatch through.
-	 * @param Function content The buttons under test.
+	 * @param Function        content  The buttons under test.
 	 */
 	private fun ComposeUiTest.mount(commands: CommandRegistry, content: @Composable () -> Unit) {
 		setContent {
@@ -65,6 +67,24 @@ class CommandControlsTest {
 			mount(commands) { CommandButton("test.save") }
 
 			onNodeWithText("Save").assertIsEnabled().performClick()
+			waitForIdle()
+
+			assertEquals(1, runCount)
+		}
+
+	/** Under its family's heading a button wears the label the command goes by there, and runs the same command. */
+	@Test
+	fun aButtonUnderItsFamilysHeadingWearsTheCommandsRowLabel() =
+		runComposeUiTest {
+			var runCount = 0
+			val commands =
+				CommandRegistry().also { registry ->
+					registry.register(Command("test.save", title = Res.string.menu_file_save, group = CommandFamily.File, groupLabel = Res.string.menu_file_new, handler = { runCount++ }))
+				}
+			mount(commands) { CommandButton("test.save", underHeading = true) }
+
+			onAllNodesWithText("Save").assertCountEquals(0)
+			onNodeWithText("New").assertIsEnabled().performClick()
 			waitForIdle()
 
 			assertEquals(1, runCount)

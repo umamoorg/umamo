@@ -1,5 +1,6 @@
 package org.umamo.ui.transform
 
+import org.umamo.edit.AdjustableOperationKind
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.OperatorParameter
@@ -41,7 +42,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins Create Warp Deformer: the warp is born around the selection's world box plus a margin, with one keyform,
+ * Pins Add Warp Deformer: the warp is born around the selection's world box plus a margin, with one keyform,
  * under the selection's nearest common ancestor, named "Warp" (suffixed when taken); the wrapped items - the outermost
  * selected drawables and deformers, a part standing for its subtree's drawables - rest where they rested with their
  * keyed motion; under a keyed warp it is born as fine as that warp; the commit is one step that selects the new warp,
@@ -63,9 +64,9 @@ class WarpCreationTest {
 	/**
 	 * A one-cell warp over [corners], keyed on P at both ends with the same lattice, so it shows at every value of P.
 	 *
-	 * @param DeformerId id      The id.
-	 * @param DeformerId? parent The parent deformer.
-	 * @param FloatArray corners The four corners, row-major, u across.
+	 * @param DeformerId  id      The id.
+	 * @param DeformerId? parent  The parent deformer.
+	 * @param FloatArray  corners The four corners, row-major, u across.
 	 * @return Deformer.Warp The warp.
 	 */
 	private fun warp(id: DeformerId, parent: DeformerId?, corners: FloatArray): Deformer.Warp =
@@ -187,8 +188,8 @@ class WarpCreationTest {
 	/**
 	 * The world box of [shapes] grown by [marginPercent] of its larger side: its top-left and bottom-right corners.
 	 *
-	 * @param List<FloatArray> shapes The world shapes, interleaved x, z.
-	 * @param Float marginPercent The margin.
+	 * @param List<FloatArray> shapes        The world shapes, interleaved x, z.
+	 * @param Float            marginPercent The margin.
 	 * @return FloatArray The corners, left, top, right, bottom.
 	 */
 	private fun grownBox(shapes: List<FloatArray>, marginPercent: Float): FloatArray {
@@ -227,7 +228,7 @@ class WarpCreationTest {
 	/**
 	 * A session over [model] with [targets] selected, the last one active.
 	 *
-	 * @param PuppetModel model The model.
+	 * @param PuppetModel           model   The model.
 	 * @param List<SelectionTarget> targets The selection.
 	 * @return EditorSession The session.
 	 */
@@ -329,7 +330,7 @@ class WarpCreationTest {
 		val first = assertNotNull(warpCreationOf(model(), setOf(SelectionTarget.Drawable(DrawableId("left"))), null, WarpBirth()))
 		val second = assertNotNull(warpCreationOf(first.model, setOf(SelectionTarget.Drawable(DrawableId("right"))), null, WarpBirth()))
 
-		assertEquals(DeformerId("Warp.001"), second.warpId)
+		assertEquals(DeformerId("Warp_001"), second.warpId)
 		assertEquals("Warp.001", warpOf(second.model, second.warpId).name)
 	}
 
@@ -342,7 +343,7 @@ class WarpCreationTest {
 		session.createWarpAdjustable("area")
 
 		assertEquals(stepsBefore + 1, session.historyView.value.steps.size)
-		assertEquals("change.deformer.create", session.historyView.value.steps.last().labelKey)
+		assertEquals("change.deformer.addWarp", session.historyView.value.steps.last().labelKey)
 		assertEquals(Selection(setOf(SelectionTarget.Deformer(createdId)), SelectionTarget.Deformer(createdId)), session.selection.value, "the new warp alone is selected")
 		val record = assertNotNull(session.adjustableOperation.value)
 		assertEquals("area", record.areaId)
@@ -452,6 +453,33 @@ class WarpCreationTest {
 		assertEquals(12, warpOf(session.model.value).columns)
 	}
 
+	/** The size the rigger last set is the birth size, which a keyed warp makes finer and never coarser. */
+	@Test
+	fun theSizeLastSetIsTheNextBirthSize() {
+		val session = sessionSelecting(fineModel(keyed = true), SelectionTarget.Drawable(DrawableId("inside")))
+		session.createWarpAdjustable("area")
+		val record = assertNotNull(session.adjustableOperation.value)
+		val margin = record.parameters.first { parameter -> parameter.key == WarpCreationParameterKeys.MARGIN } as OperatorParameter.FloatParameter
+		session.adjustLastOperation(record.parameters.withParameter(margin.key, margin.copy(value = 0f)), adjustedKey = margin.key)
+
+		assertEquals(listOf(margin.copy(value = 0f)), session.adjustedRows(AdjustableOperationKind.AddWarp), "the 12 x 12 came from the parent, so it is not kept")
+
+		val rows = record.parameters.first { parameter -> parameter.key == WarpCreationParameterKeys.ROWS } as OperatorParameter.IntParameter
+		val columns = record.parameters.first { parameter -> parameter.key == WarpCreationParameterKeys.COLUMNS } as OperatorParameter.IntParameter
+		session.keepAdjustedRows(AdjustableOperationKind.AddWarp, listOf(margin, rows.copy(value = 3), columns.copy(value = 15)))
+		session.undo()
+		session.createWarpAdjustable("area")
+
+		val born = warpOf(session.model.value)
+		assertEquals(LatticeSize(12, 15), LatticeSize(born.rows, born.columns), "3 rows would smooth the parent's motion away, and 15 columns do not")
+
+		val apart = sessionSelecting(fineModel(keyed = false), SelectionTarget.Drawable(DrawableId("inside")))
+		apart.keepAdjustedRows(AdjustableOperationKind.AddWarp, listOf(rows.copy(value = 3)))
+		apart.createWarpAdjustable("area")
+
+		assertEquals(LatticeSize(3, 5), warpOf(apart.model.value).let { warp -> LatticeSize(warp.rows, warp.columns) }, "with no motion to follow it is born as set")
+	}
+
 	/** An unkeyed parent warp leaves the birth at five cells each way. */
 	@Test
 	fun underAnUnkeyedWarpTheBirthStaysAtFive() {
@@ -462,10 +490,10 @@ class WarpCreationTest {
 
 	@Test
 	fun theBirthSizeIsClampedAndRoundsUpPastFloatNoise() {
-		assertEquals(LatticeSize(12, 12), birthDivisionsUnder(floatArrayOf(0.2f, 0.2f, 0.8f, 0.8f), 20, 20), "0.6 of 20 cells is 12, not 13")
-		assertEquals(LatticeSize(5, 5), birthDivisionsUnder(floatArrayOf(0.5f, 0.5f, 0.51f, 0.51f), 20, 20), "at least five")
-		assertEquals(LatticeSize(100, 100), birthDivisionsUnder(floatArrayOf(-1f, -1f, 2f, 2f), 50, 50), "at most a hundred")
-		assertEquals(LatticeSize(9, 5), birthDivisionsUnder(floatArrayOf(0f, 0f, 0.25f, 0.45f), 20, 20), "rows follow v, columns u")
+		assertEquals(LatticeSize(12, 12), birthDivisionsUnder(floatArrayOf(0.2f, 0.2f, 0.8f, 0.8f), 20, 20, LatticeSize(5, 5)), "0.6 of 20 cells is 12, not 13")
+		assertEquals(LatticeSize(5, 5), birthDivisionsUnder(floatArrayOf(0.5f, 0.5f, 0.51f, 0.51f), 20, 20, LatticeSize(5, 5)), "at least five")
+		assertEquals(LatticeSize(100, 100), birthDivisionsUnder(floatArrayOf(-1f, -1f, 2f, 2f), 50, 50, LatticeSize(5, 5)), "at most a hundred")
+		assertEquals(LatticeSize(9, 5), birthDivisionsUnder(floatArrayOf(0f, 0f, 0.25f, 0.45f), 20, 20, LatticeSize(5, 5)), "rows follow v, columns u")
 	}
 
 	/** The fine fixture's warp. */

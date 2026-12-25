@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import kotlinx.coroutines.flow.StateFlow
 import org.umamo.render.DecodedImage
+import org.umamo.render.FrameOverlays
 import org.umamo.render.PuppetTextures
 import org.umamo.render.puppet.MeshOverlay
 import org.umamo.render.puppet.MeshOverlayKind
@@ -30,6 +31,8 @@ import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetAtlas
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.testkit.skipTest
+import org.umamo.ui.viewport.AreaOverlays
+import org.umamo.ui.viewport.GridConfig
 import org.umamo.ui.viewport.LiveParams
 import org.umamo.ui.viewport.RenderedFrame
 import kotlin.test.Test
@@ -54,6 +57,7 @@ class MeshOverlayLiveEngineTest {
 	private val quadPositions = floatArrayOf(-60f, -60f, 60f, -60f, -60f, 60f, 60f, 60f)
 	private val quadUvs = floatArrayOf(0.3f, 0.7f, 0.7f, 0.7f, 0.3f, 0.3f, 0.7f, 0.3f)
 	private val quadIndices = intArrayOf(0, 1, 2, 1, 3, 2)
+	private val cageSizes = MeshOverlaySizes(3.5f, 1f, 2.5f)
 
 	@Test
 	fun anOverlayAndItsPaletteReachTheFrameAndLeaveIt() {
@@ -96,6 +100,59 @@ class MeshOverlayLiveEngineTest {
 	}
 
 	/**
+	 * One overlay with weights serves every area, and each draws them or not by its own options: the area that shows them
+	 * fills in the ramp's color, a new array of weights recolors it, a zero weight takes the palette's zero color, and
+	 * the area that does not show them keeps the plain art throughout.
+	 */
+	@Test
+	fun theWeightsReachOnlyTheAreaThatShowsThem() {
+		val model = probeModel()
+		val textures = PuppetTextures(listOf(solidBlueImage()), mapOf(probeId.raw to 0), false)
+		val service = OffscreenPuppetService(model, textures, LiveParams(emptyMap()))
+		service.start()
+
+		try {
+			val shownFrames = service.register("shown")
+			val hiddenFrames = service.register("hidden")
+			val plain = FrameOverlays(gridLines = false, axes = false, weights = false)
+			service.setAreaOverlays("shown", AreaOverlays(GridConfig(), plain))
+			service.setAreaOverlays("hidden", AreaOverlays(GridConfig(), plain))
+			service.resize("shown", 100, 100)
+			service.resize("hidden", 100, 100)
+
+			if (!awaitFrame(shownFrames) { sample -> isArtBlue(sample) } || !awaitFrame(hiddenFrames) { sample -> isArtBlue(sample) }) {
+				skipTest("[overlay-live] no GL frame arrived; skipping (context unavailable, or the art never rendered)")
+			}
+
+			val cage = nothingSelected()
+			service.setMeshOverlay(MeshOverlay(MeshOverlayKind.Edit, MeshOverlaySelectMode.Edge, listOf(cage.withVertexWeights(floatArrayOf(1f, 1f, 1f, 1f))), cageSizes))
+			service.setAreaOverlays("shown", AreaOverlays(GridConfig(), plain.copy(weights = true, weightOpacity = 1f)))
+			assertTrue(awaitFrame(shownFrames) { sample -> sample.red > 0.9f && sample.green < 0.1f && sample.blue < 0.1f }, "a weight of 1 fills red")
+
+			service.setMeshOverlay(MeshOverlay(MeshOverlayKind.Edit, MeshOverlaySelectMode.Edge, listOf(cage.withVertexWeights(floatArrayOf(0.5f, 0.5f, 0.5f, 0.5f))), cageSizes))
+			assertTrue(awaitFrame(shownFrames) { sample -> sample.green > 0.6f && sample.red < 0.1f && sample.blue < 0.1f }, "other weights recolor it, a half in the ramp's green")
+
+			service.setMeshOverlayPalette(MeshOverlayPalette.Classic.copy(weightZero = OverlayColor(1f, 0f, 1f, 1f)))
+			service.setMeshOverlay(MeshOverlay(MeshOverlayKind.Edit, MeshOverlaySelectMode.Edge, listOf(cage.withVertexWeights(FloatArray(4))), cageSizes))
+			assertTrue(awaitFrame(shownFrames) { sample -> sample.red > 0.9f && sample.green < 0.1f && sample.blue > 0.9f }, "and none at all fills in the zero color")
+			assertTrue(awaitFrame(hiddenFrames) { sample -> isArtBlue(sample) }, "while the other area draws none of it")
+
+			service.setAreaOverlays("shown", AreaOverlays(GridConfig(), plain))
+			assertTrue(awaitFrame(shownFrames) { sample -> isArtBlue(sample) }, "and the area that stops showing them returns to the art")
+		} finally {
+			service.dispose()
+		}
+	}
+
+	/**
+	 * The probe's cage with nothing flagged.
+	 *
+	 * @return MeshOverlayMesh The cage.
+	 */
+	private fun nothingSelected(): MeshOverlayMesh =
+		MeshOverlayMesh(ElementOwner.Drawable(probeId), 4, intArrayOf(0, 1, 1, 2, 0, 2, 1, 3, 2, 3), ByteArray(0), ByteArray(0), ByteArray(0), null, null, null)
+
+	/**
 	 * The Edit overlay over the probe in Edge mode with both triangles selected and nothing else flagged.
 	 *
 	 * @return MeshOverlay The overlay.
@@ -117,7 +174,7 @@ class MeshOverlayLiveEngineTest {
 					activeFace = null,
 				),
 			),
-			MeshOverlaySizes(3.5f, 1f, 2.5f),
+			cageSizes,
 		)
 
 	/**
@@ -132,7 +189,7 @@ class MeshOverlayLiveEngineTest {
 	 * Waits until the area publishes a frame whose sample pixel satisfies [accept].
 	 *
 	 * @param StateFlow<RenderedFrame?> frames The area's frame flow.
-	 * @param Function accept The test on the sample pixel.
+	 * @param Function                  accept The test on the sample pixel.
 	 * @return Boolean True when such a frame arrived before the deadline.
 	 */
 	private fun awaitFrame(frames: StateFlow<RenderedFrame?>, accept: (Color) -> Boolean): Boolean {

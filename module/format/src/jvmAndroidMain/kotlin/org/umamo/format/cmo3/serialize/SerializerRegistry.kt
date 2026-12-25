@@ -107,7 +107,7 @@ internal class SerializerRegistry {
 	/**
 	 * Registers a class with a hand-written (e.g. attribute-based) serializer, e.g. value-types.
 	 *
-	 * @param KClass<*> kClass The class to register.
+	 * @param KClass<*>     kClass     The class to register.
 	 * @param XmlSerializer serializer The serializer that reads and writes it.
 	 */
 	fun registerCustom(kClass: KClass<*>, serializer: XmlSerializer) {
@@ -121,8 +121,8 @@ internal class SerializerRegistry {
 	 * many tags (e.g. a single Guid type carrying its kind for all *Guid tags); the serializer must
 	 * derive the element tag from the value on write.
 	 *
-	 * @param String       tag        The element tag to handle.
-	 * @param KClass       kClass     The backing model class (shared across tags).
+	 * @param String        tag        The element tag to handle.
+	 * @param KClass        kClass     The backing model class (shared across tags).
 	 * @param XmlSerializer serializer The hand-written serializer.
 	 */
 	fun registerCustomTag(tag: String, kClass: KClass<*>, serializer: XmlSerializer) {
@@ -354,8 +354,8 @@ internal class SerializerRegistry {
 	/**
 	 * Serializer for the serializable superclass of [kClass], or null.  Never instantiated directly.
 	 *
-	 * @param KClass<*> kClass The class whose superclass to look up.
-	 * @param Boolean suppress True to report no superclass at all.
+	 * @param KClass<*> kClass   The class whose superclass to look up.
+	 * @param Boolean   suppress True to report no superclass at all.
 	 * @return ReflectiveClassSerializer? The superclass's serializer, or null.
 	 */
 	fun superSerializerOf(kClass: KClass<*>, suppress: Boolean): ReflectiveClassSerializer? {

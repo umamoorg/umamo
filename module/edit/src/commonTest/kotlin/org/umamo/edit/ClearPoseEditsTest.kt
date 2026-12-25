@@ -4,7 +4,9 @@ import org.umamo.edit.PoseLatticeTestRig.cage
 import org.umamo.edit.PoseLatticeTestRig.parameterP
 import org.umamo.edit.PoseLatticeTestRig.posing
 import org.umamo.edit.PoseLatticeTestRig.shaped
+import org.umamo.edit.change.DeformerChange
 import org.umamo.runtime.model.ChannelValue
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.FormChannel
 import org.umamo.runtime.model.KeyableTarget
 import org.umamo.runtime.model.KeyformOwner
@@ -30,7 +32,7 @@ class ClearPoseEditsTest {
 	private fun holding(): EditorSession {
 		val session = posing(listOf(SelectionTarget.Deformer(cage)), mapOf(parameterP to 0.5f))
 		session.commitPendingChannelEdit(opacity, ChannelValue.Scalar(0.25f), DeformerChange.SetOpacity(cage, 0.25f))
-		session.commitPendingLatticeEdits(DeformerChange.PoseLattice(listOf(cage), ElementEditKind.Grab), mapOf(cage to shaped(1f, 2f)))
+		session.commitPendingDeformerForms(DeformerChange.PoseLattice(listOf(cage), ElementEditKind.Grab), DeformerFormOverrides(lattices = mapOf(cage to shaped(1f, 2f))))
 
 		return session
 	}
@@ -45,7 +47,7 @@ class ClearPoseEditsTest {
 		session.clearPoseEdits()
 
 		assertTrue(session.pendingChannelEdits.value.isEmpty())
-		assertTrue(session.pendingLatticeEdits.value.isEmpty())
+		assertTrue(session.pendingDeformerForms.value.lattices.isEmpty())
 		assertSame(modelBefore, session.model.value)
 		assertEquals(poseBefore, session.pose.value)
 		assertFalse(session.dirty.value, "not a document edit")
@@ -61,7 +63,7 @@ class ClearPoseEditsTest {
 		session.undo()
 
 		assertEquals(setOf(opacity), session.pendingChannelEdits.value.keys)
-		assertEquals(setOf(cage), session.pendingLatticeEdits.value.keys)
+		assertEquals(setOf(cage), session.pendingDeformerForms.value.lattices.keys)
 	}
 
 	@Test
@@ -83,6 +85,6 @@ class ClearPoseEditsTest {
 		session.clearPoseEdits()
 
 		assertEquals(stepsBefore, session.historyView.value.steps.size)
-		assertEquals(setOf(cage), session.pendingLatticeEdits.value.keys, "held for when the pose shows again")
+		assertEquals(setOf(cage), session.pendingDeformerForms.value.lattices.keys, "held for when the pose shows again")
 	}
 }

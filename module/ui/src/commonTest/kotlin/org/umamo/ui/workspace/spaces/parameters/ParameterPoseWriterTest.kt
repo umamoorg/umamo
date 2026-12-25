@@ -1,5 +1,7 @@
 package org.umamo.ui.workspace.spaces.parameters
 
+import org.umamo.runtime.model.DeformerFormOverrides
+import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.Parameter
 import org.umamo.runtime.model.ParameterId
 import org.umamo.ui.model.LiveParamsHandle
@@ -26,12 +28,14 @@ private sealed interface PoseCall {
 private class RecordingLiveParams(private val calls: MutableList<PoseCall>) : LiveParamsHandle {
 	override val values: Map<ParameterId, Float> = emptyMap()
 	override val observedValues: Map<ParameterId, Float> = emptyMap()
+	override val observedFormPreview: DeformerFormOverrides = DeformerFormOverrides.Empty
+	override val observedDrawablePreview: Map<DrawableId, FloatArray> = emptyMap()
 
 	/**
 	 * Records a preview.
 	 *
-	 * @param ParameterId id The parameter previewed.
-	 * @param Float value The value previewed.
+	 * @param ParameterId id    The parameter previewed.
+	 * @param Float       value The value previewed.
 	 */
 	override fun preview(id: ParameterId, value: Float) {
 		calls += PoseCall.Preview(id, value)
@@ -59,8 +63,8 @@ private class CountingValues(private val backing: MutableMap<ParameterId, Float>
 	/**
 	 * Writes an entry and counts it.
 	 *
-	 * @param ParameterId key The parameter.
-	 * @param Float value The value.
+	 * @param ParameterId key   The parameter.
+	 * @param Float       value The value.
 	 * @return Float? The value the entry held before.
 	 */
 	override fun put(key: ParameterId, value: Float): Float? {

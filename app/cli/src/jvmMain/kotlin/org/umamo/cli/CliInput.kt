@@ -26,6 +26,9 @@ import java.util.Locale
  * model3.json manifest.
  */
 
+/** Canvas pixels past which a preview image is skipped rather than allocated. */
+internal const val PREVIEW_PIXEL_CAP = 128_000_000
+
 /** A loaded input file, branched by detected format. */
 internal sealed interface LoadedInput {
 	/** A CMO3 editor document. */
@@ -46,11 +49,11 @@ internal sealed interface LoadedInput {
  * The MOC3 family files discovered around a moc: the manifest (when present), the display-info
  * sidecar, the texture files the manifest references, and the pass-through sidecar texts.
  *
- * @property File       mocFile      The .moc3 file itself.
- * @property Model3Json? manifest    The parsed model3.json, or null when none was found.
- * @property Cdi3Json?  displayInfo  The parsed cdi3.json, or null when absent.
- * @property List       textureFiles The manifest's texture files, resolved against its directory.
- * @property List       sidecars     Physics/pose/userdata texts, carried through verbatim.
+ * @property File        mocFile      The .moc3 file itself.
+ * @property Model3Json? manifest     The parsed model3.json, or null when none was found.
+ * @property Cdi3Json?   displayInfo  The parsed cdi3.json, or null when absent.
+ * @property List        textureFiles The manifest's texture files, resolved against its directory.
+ * @property List        sidecars     Physics/pose/userdata texts, carried through verbatim.
  */
 internal class Moc3Family(
 	val mocFile: File,
@@ -107,8 +110,8 @@ internal fun loadInput(path: String): LoadedInput {
  * `<basename>.model3.json` is tried first, then any manifest in the directory whose moc reference
  * names this file.
  *
- * @param File mocFile             The .moc3 file.
- * @param File? manifestFile       The manifest file, when the caller already has it.
+ * @param File        mocFile      The .moc3 file.
+ * @param File?       manifestFile The manifest file, when the caller already has it.
  * @param Model3Json? manifest     The parsed manifest, when the caller already has it.
  * @return LoadedInput The moc3 input with its family.
  */
@@ -146,8 +149,8 @@ private fun loadMoc3(mocFile: File, manifestFile: File?, manifest: Model3Json?):
 			/**
 			 * Adds a sidecar the manifest names to the list, when its file exists.
 			 *
-			 * @param Moc3Sidecars.SidecarKind kind The sidecar's kind.
-			 * @param String? reference The manifest's path to it, or null when the manifest names none.
+			 * @param Moc3Sidecars.SidecarKind kind      The sidecar's kind.
+			 * @param String?                  reference The manifest's path to it, or null when the manifest names none.
 			 */
 			fun passThrough(kind: Moc3Sidecars.SidecarKind, reference: String?) {
 				val file = reference?.let { relative -> File(familyDirectory, relative) } ?: return
@@ -202,8 +205,8 @@ internal fun importPuppet(loaded: LoadedInput): PuppetModel =
  * One command line split into positionals, boolean flags, and valued options.
  *
  * @property List positionals The non-flag arguments, in order.
- * @property Set flags        The boolean flags present, with their leading dashes.
- * @property Map options      The `--key=value` options, keyed with their leading dashes.
+ * @property Set  flags       The boolean flags present, with their leading dashes.
+ * @property Map  options     The `--key=value` options, keyed with their leading dashes.
  */
 internal class CliArguments(
 	val positionals: List<String>,
@@ -213,8 +216,8 @@ internal class CliArguments(
 	/**
 	 * Reads one valued option as an integer.
 	 *
-	 * @param String name        The option name, with its leading dashes.
-	 * @param Int defaultValue   The value to use when the option is absent.
+	 * @param String name         The option name, with its leading dashes.
+	 * @param Int    defaultValue The value to use when the option is absent.
 	 * @return Int The parsed value.
 	 */
 	fun intOption(name: String, defaultValue: Int): Int {
@@ -236,9 +239,6 @@ internal class CliArguments(
 		return raw.toDoubleOrNull() ?: throw CliUsageException("$name expects a number, got '$raw'")
 	}
 }
-
-/** Canvas pixels past which a preview image is skipped rather than allocated. */
-internal const val PREVIEW_PIXEL_CAP = 128_000_000
 
 /**
  * Resolves a command's output subdirectory, named after the input file.
@@ -265,9 +265,9 @@ internal fun resolveOutputDirectory(inputFile: File, parentDirectory: String?, s
  * Unknown flags are a usage error rather than being ignored, so a mistyped option cannot silently
  * produce output the operator believes was generated some other way.
  *
- * @param List arguments   The subcommand's raw arguments.
- * @param Set knownFlags   The boolean flags this subcommand accepts, with leading dashes.
- * @param Set knownOptions The `--key=value` options this subcommand accepts, with leading dashes.
+ * @param List arguments    The subcommand's raw arguments.
+ * @param Set  knownFlags   The boolean flags this subcommand accepts, with leading dashes.
+ * @param Set  knownOptions The `--key=value` options this subcommand accepts, with leading dashes.
  * @return CliArguments The split command line.
  */
 internal fun parseArguments(arguments: List<String>, knownFlags: Set<String>, knownOptions: Set<String>): CliArguments {

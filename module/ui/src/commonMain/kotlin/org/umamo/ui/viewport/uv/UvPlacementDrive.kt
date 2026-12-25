@@ -15,9 +15,9 @@ import org.umamo.runtime.model.applyAffine
  * One placement drive's request, resolved on the UI thread: resolving the parameters
  * advances the rotation tracker, which must see every pointer event.
  *
- * @property MeshOperatorKind operator The operator.
+ * @property MeshOperatorKind           operator   The operator.
  * @property PlacementGestureParameters parameters The display-space parameters the pointer frame yielded.
- * @property PlacementGesture gesture The frozen capture.
+ * @property PlacementGesture           gesture    The frozen capture.
  */
 internal class PlacementDriveRequest(
 	val operator: MeshOperatorKind,
@@ -28,8 +28,8 @@ internal class PlacementDriveRequest(
 /**
  * One placement drive's result.
  *
- * @property PlacementDragResult evaluation The placements, affines, readout, and collisions.
- * @property Map<DrawableId, FloatArray> preview Each moving island's display positions.
+ * @property PlacementDragResult         evaluation The placements, affines, readout, and collisions.
+ * @property Map<DrawableId, FloatArray> preview    Each moving island's display positions.
  */
 internal class PlacementDriveResult(
 	val evaluation: PlacementDragResult,

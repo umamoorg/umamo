@@ -105,9 +105,9 @@ class EditGrabRenderPerfProbeTest {
 	 * only when the update was structural, the frame, and the read-back.
 	 *
 	 * @param PuppetRenderer renderer The posed renderer.
-	 * @param GlRenderDevice device The device.
-	 * @param RenderTarget target The frame target.
-	 * @param PuppetModel start The model the renderer holds.
+	 * @param GlRenderDevice device   The device.
+	 * @param RenderTarget   target   The frame target.
+	 * @param PuppetModel    start    The model the renderer holds.
 	 * @return PuppetModel The last model pushed.
 	 */
 	private fun probeEnginePath(renderer: PuppetRenderer, device: GlRenderDevice, target: RenderTarget, start: PuppetModel): PuppetModel {
@@ -162,7 +162,7 @@ class EditGrabRenderPerfProbeTest {
 	 * state is untouched).
 	 *
 	 * @param PuppetRenderer renderer The posed renderer.
-	 * @param PuppetModel start The model the renderer holds.
+	 * @param PuppetModel    start    The model the renderer holds.
 	 */
 	private fun probeForcedRebake(renderer: PuppetRenderer, start: PuppetModel) {
 		val forcedTimes = ArrayList<Long>(forcedRounds)
@@ -198,8 +198,8 @@ class EditGrabRenderPerfProbeTest {
 	 * alone; a frame after a preview push pays the re-capture and the draws.
 	 *
 	 * @param PuppetRenderer renderer The posed renderer.
-	 * @param RenderTarget target The frame target.
-	 * @param PuppetModel start The model the renderer holds.
+	 * @param RenderTarget   target   The frame target.
+	 * @param PuppetModel    start    The model the renderer holds.
 	 */
 	private fun probeOverlayFrames(renderer: PuppetRenderer, target: RenderTarget, start: PuppetModel) {
 		val buildStart = System.nanoTime()
@@ -246,8 +246,8 @@ class EditGrabRenderPerfProbeTest {
 	 * frame after a preview push (re-capture + order + draws).
 	 *
 	 * @param PuppetRenderer renderer The renderer.
-	 * @param RenderTarget target The frame target.
-	 * @param PuppetModel start The model the renderer holds.
+	 * @param RenderTarget   target   The frame target.
+	 * @param PuppetModel    start    The model the renderer holds.
 	 */
 	private fun probeWireframeFrames(renderer: PuppetRenderer, target: RenderTarget, start: PuppetModel) {
 		val edit = selectAllOverlay(start)
@@ -308,8 +308,8 @@ class EditGrabRenderPerfProbeTest {
 	 * one after a selection change.
 	 *
 	 * @param PuppetRenderer renderer The renderer.
-	 * @param RenderTarget target The frame target.
-	 * @param PuppetModel model The model whose texture coordinates the overlay shows.
+	 * @param RenderTarget   target   The frame target.
+	 * @param PuppetModel    model    The model whose texture coordinates the overlay shows.
 	 */
 	private fun probeUvSceneFrames(renderer: PuppetRenderer, target: RenderTarget, model: PuppetModel) {
 		val side = 4096
@@ -406,9 +406,9 @@ class EditGrabRenderPerfProbeTest {
 	 * Texture coordinates as UV display positions over a square surface (u times the side, and one minus v
 	 * times the side, y up), moved by [delta] texels on both axes, in a new array.
 	 *
-	 * @param FloatArray uvs The coordinates.
-	 * @param Int side The surface's side in texels.
-	 * @param Float delta The offset in texels.
+	 * @param FloatArray uvs   The coordinates.
+	 * @param Int        side  The surface's side in texels.
+	 * @param Float      delta The offset in texels.
 	 * @return FloatArray The positions.
 	 */
 	private fun displayPositionsOf(uvs: FloatArray, side: Int, delta: Float): FloatArray =
@@ -491,7 +491,7 @@ class EditGrabRenderPerfProbeTest {
 	 * hands it (positions changed, uvs and indices shared).
 	 *
 	 * @param PuppetModel model The model to translate.
-	 * @param Float delta The offset added to every coordinate.
+	 * @param Float       delta The offset added to every coordinate.
 	 * @return PuppetModel The translated copy.
 	 */
 	private fun translateEveryMesh(model: PuppetModel, delta: Float): PuppetModel =
@@ -515,7 +515,7 @@ class EditGrabRenderPerfProbeTest {
 	/**
 	 * Prints one row: the label with the min, median, and max over [nanos]; an empty list prints n=0.
 	 *
-	 * @param String label The row label.
+	 * @param String     label The row label.
 	 * @param List<Long> nanos The timed runs in nanoseconds.
 	 */
 	private fun stats(label: String, nanos: List<Long>) {

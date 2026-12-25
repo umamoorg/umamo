@@ -65,13 +65,13 @@ private val SEGMENT_ICON_LABEL_GAP = 6.dp
  * group must know each segment's position to shape its corners, so callers hand over a list and one renderer
  * draws it.
  *
- * @property UmamoIcon icon The segment's glyph.
- * @property Boolean selected Whether the segment is lit (the caller owns the toggle state).
- * @property Function onClick Invoked on tap; the caller flips its own state.
- * @property String contentDescription The accessible name, and the segment's hover label whenever it says
+ * @property UmamoIcon icon               The segment's glyph.
+ * @property Boolean   selected           Whether the segment is lit (the caller owns the toggle state).
+ * @property Function  onClick            Invoked on tap; the caller flips its own state.
+ * @property String    contentDescription The accessible name, and the segment's hover label whenever it says
  *   something the face does not.  Required: an icon-only segment's face is only a glyph, so an absent name
  *   would leave it nameless to a screen reader and silent on hover at once.
- * @property String? label Text drawn beside the glyph, or null for an icon-only segment.  A label equal to
+ * @property String?   label              Text drawn beside the glyph, or null for an icon-only segment.  A label equal to
  *   [contentDescription] makes the hover label redundant, so the segment shows none.
  */
 data class ButtonGroupItem(
@@ -89,9 +89,9 @@ data class ButtonGroupItem(
  * group serves both independent toggles and radio-style sets - the caller decides the semantics in its
  * onClick handlers.  A vertical group is an expanded option list, Blender's enum laid out in a panel.
  *
- * @param List items The segments, in display order.
- * @param Modifier modifier The layout modifier.
- * @param StackAxis axis Whether the segments run in a row or a column.
+ * @param List      items    The segments, in display order.
+ * @param Modifier  modifier The layout modifier.
+ * @param StackAxis axis     Whether the segments run in a row or a column.
  */
 @Composable
 fun ButtonGroup(items: List<ButtonGroupItem>, modifier: Modifier = Modifier, axis: StackAxis = StackAxis.Horizontal) {
@@ -137,10 +137,10 @@ fun ButtonGroup(items: List<ButtonGroupItem>, modifier: Modifier = Modifier, axi
 /**
  * Shapes one segment by its position in the group through the shared [stackedShape].
  *
- * @param CornerBasedShape groupShape The rounding applied to the group's outer corners.
- * @param Int segmentIndex This segment's position.
- * @param Int segmentCount The number of segments in the group.
- * @param StackAxis axis The direction the group runs in.
+ * @param CornerBasedShape groupShape   The rounding applied to the group's outer corners.
+ * @param Int              segmentIndex This segment's position.
+ * @param Int              segmentCount The number of segments in the group.
+ * @param StackAxis        axis         The direction the group runs in.
  * @return Shape The segment's corner shape.
  */
 private fun segmentShape(groupShape: CornerBasedShape, segmentIndex: Int, segmentCount: Int, axis: StackAxis): Shape =
@@ -151,9 +151,9 @@ private fun segmentShape(groupShape: CornerBasedShape, segmentIndex: Int, segmen
  * one.  The fill and the content share [accentControlFill] / [accentControlGlyph] with the filled
  * [IconButton], so header controls and segments read as one family.
  *
- * @param ButtonGroupItem item The segment to draw.
- * @param Shape shape The position-dependent corner shape from [segmentShape].
- * @param StackAxis axis The direction the group runs in: a column's segments fill its width.
+ * @param ButtonGroupItem item  The segment to draw.
+ * @param Shape           shape The position-dependent corner shape from [segmentShape].
+ * @param StackAxis       axis  The direction the group runs in: a column's segments fill its width.
  */
 @Composable
 private fun ButtonGroupSegment(item: ButtonGroupItem, shape: Shape, axis: StackAxis) {

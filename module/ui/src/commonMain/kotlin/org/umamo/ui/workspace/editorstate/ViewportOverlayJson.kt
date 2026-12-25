@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import org.umamo.render.FrameOverlays
+import org.umamo.render.ZeroWeights
 import org.umamo.ui.viewport.GridConfig
 import org.umamo.ui.viewport.OverlaySurface
 import org.umamo.ui.viewport.ViewportOverlayState
@@ -27,8 +28,9 @@ internal const val OVERLAYS_MEMBER = "overlays"
  * it deviates, a JSON null where it does not, and the area's own grid under `gridGeometry` or a null while it
  * follows.  Naming every key is what lets a flag go back to its default in the file: the entry is saved as a
  * merge patch (UMA § 7.5), which keeps a member the writer does not name.  Keys the surface has no overlay for
- * (the axes, the wireframe, its culling, the selection tint, the deformers and their opacity, and the back-facing
- * dimming and its opacity under a UV editor) are never written; the area's own grid is written whole on both surfaces, a UV editor's scale in texels.
+ * (the axes, the wireframe, its culling, the selection tint, the warps, the bones, their opacity, the weights with
+ * their opacity and zero weights, and the back-facing dimming and its opacity under a UV editor) are never written;
+ * the area's own grid is written whole on both surfaces, a UV editor's scale in texels.
  *
  * @return JsonElement The member value.
  */
@@ -40,7 +42,8 @@ internal fun ViewportOverlayState.overlaysJsonOrNull(): JsonElement {
 	val carriesViewportOnlyKeys = surface == OverlaySurface.Viewport2D
 
 	return buildJsonObject {
-		// UMA § 7.3 `overlays`: every key's default is true except the wireframe's and the deformers'.
+		// UMA § 7.3 `overlays`: every flag's default is true except the wireframe's, the warps', the bones', and the
+		// weights'.
 		put("all", flagOrNull(showOverlays, defaultValue = true))
 		put("grid", flagOrNull(showGrid, defaultValue = true))
 
@@ -54,12 +57,18 @@ internal fun ViewportOverlayState.overlaysJsonOrNull(): JsonElement {
 		if (carriesViewportOnlyKeys) {
 			put("wireframe", flagOrNull(showWireframe, defaultValue = false))
 			put("selectionTint", flagOrNull(showSelectionTint, defaultValue = true))
-			put("deformers", flagOrNull(showDeformers, defaultValue = false))
+			put("warps", flagOrNull(showWarps, defaultValue = false))
+			put("bones", flagOrNull(showBones, defaultValue = false))
 			put("wireframeCulling", flagOrNull(cullHiddenWireframe, defaultValue = true))
+			put("weights", flagOrNull(showWeights, defaultValue = false))
+			// UMA § 7.3 `weightOpacity`: the weights' alpha, 0 to 1 (`viewport` only).
+			put("weightOpacity", if (weightOpacity == FrameOverlays.DEFAULT_WEIGHT_OPACITY) JsonNull else JsonPrimitive(weightOpacity))
+			// UMA § 7.3 `zeroWeights`: which vertices of weight 0 are marked, "none", "active", or "all" (`viewport` only).
+			put("zeroWeights", if (zeroWeights == ZeroWeights.Active) JsonNull else JsonPrimitive(zeroWeightsWireName(zeroWeights)))
 			put("dimBackFacing", flagOrNull(dimBackFacing, defaultValue = true))
 			// UMA § 7.3 `backFacingOpacity`: the dimmed back-facing parts' alpha scale, 0 to 1 (`viewport` only).
 			put("backFacingOpacity", if (backFacingOpacity == FrameOverlays.DEFAULT_BACK_FACING_OPACITY) JsonNull else JsonPrimitive(backFacingOpacity))
-			// UMA § 7.3 `deformerOpacity`: the warp lattices' alpha scale, 0 to 1 (`viewport` only).
+			// UMA § 7.3 `deformerOpacity`: the warp lattices' and the bones' alpha scale, 0 to 1 (`viewport` only).
 			put("deformerOpacity", if (deformerOpacity == 1f) JsonNull else JsonPrimitive(deformerOpacity))
 		}
 
@@ -81,8 +90,9 @@ internal fun ViewportOverlayState.overlaysJsonOrNull(): JsonElement {
 /**
  * Takes the `overlays` member a document was saved with, resetting every flag first so an absent key means
  * its default (UMA § 7.1).  A key of the wrong type is skipped, a key the surface has no overlay for is
- * ignored, a `wireframeOpacity` or `deformerOpacity` outside 0 to 1 reads as 1, a `backFacingOpacity` outside it as its
- * default, and a `gridGeometry` that fails its checks leaves the area following the application's grid.
+ * ignored, a `wireframeOpacity` or `deformerOpacity` outside 0 to 1 reads as 1, a `backFacingOpacity` or
+ * `weightOpacity` outside it and an unknown `zeroWeights` as their defaults, and a `gridGeometry` that fails its checks
+ * leaves the area following the application's grid.
  *
  * @param JsonObject? tree The member as the file held it, or null when the block has none.
  */
@@ -102,8 +112,12 @@ internal fun ViewportOverlayState.restoreOverlays(tree: JsonObject?) {
 		showAxes = booleanOf(tree, "axes") ?: true
 		showWireframe = booleanOf(tree, "wireframe") ?: false
 		showSelectionTint = booleanOf(tree, "selectionTint") ?: true
-		showDeformers = booleanOf(tree, "deformers") ?: false
+		showWarps = booleanOf(tree, "warps") ?: false
+		showBones = booleanOf(tree, "bones") ?: false
 		cullHiddenWireframe = booleanOf(tree, "wireframeCulling") ?: true
+		showWeights = booleanOf(tree, "weights") ?: false
+		weightOpacity = finiteFloatOf(tree["weightOpacity"])?.takeIf { value -> value in 0f..1f } ?: FrameOverlays.DEFAULT_WEIGHT_OPACITY
+		zeroWeights = stringOf(tree, "zeroWeights")?.let { wireName -> ZeroWeights.entries.firstOrNull { choice -> zeroWeightsWireName(choice) == wireName } } ?: ZeroWeights.Active
 		dimBackFacing = booleanOf(tree, "dimBackFacing") ?: true
 		backFacingOpacity = finiteFloatOf(tree["backFacingOpacity"])?.takeIf { value -> value in 0f..1f } ?: FrameOverlays.DEFAULT_BACK_FACING_OPACITY
 		deformerOpacity = finiteFloatOf(tree["deformerOpacity"])?.takeIf { value -> value in 0f..1f } ?: 1f
@@ -133,9 +147,22 @@ private fun gridGeometryOf(block: JsonObject?): GridConfig? {
 }
 
 /**
+ * The name a Zero Weights choice is saved under (UMA § 7.3 `zeroWeights`).
+ *
+ * @param ZeroWeights choice The choice.
+ * @return String Its name in the file.
+ */
+private fun zeroWeightsWireName(choice: ZeroWeights): String =
+	when (choice) {
+		ZeroWeights.None -> "none"
+		ZeroWeights.Active -> "active"
+		ZeroWeights.All -> "all"
+	}
+
+/**
  * A flag as its member value: the value where it deviates from [defaultValue], a JSON null where it does not.
  *
- * @param Boolean value The flag.
+ * @param Boolean value        The flag.
  * @param Boolean defaultValue The flag's default.
  * @return JsonElement The member value.
  */

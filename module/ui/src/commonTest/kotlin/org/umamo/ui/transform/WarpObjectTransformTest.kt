@@ -1,9 +1,12 @@
 package org.umamo.ui.transform
 
+import org.umamo.edit.SelectionTarget
+import org.umamo.edit.transform.MeshTransforms
 import org.umamo.render.eval.warpLatticeAt
 import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.BlendShapeBinding
 import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
@@ -26,6 +29,7 @@ import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -56,9 +60,9 @@ class WarpObjectTransformTest {
 	/**
 	 * A 1 x 1 square lattice of [size] at ([left], [top]) in its parent's space, nudged right by [shift].
 	 *
-	 * @param Float left The square's left edge.
-	 * @param Float top The square's top edge.
-	 * @param Float size Its side.
+	 * @param Float left  The square's left edge.
+	 * @param Float top   The square's top edge.
+	 * @param Float size  Its side.
 	 * @param Float shift A rightward shift of every point.
 	 * @return FloatArray The four points, row by row.
 	 */
@@ -68,10 +72,10 @@ class WarpObjectTransformTest {
 	/**
 	 * A 1 x 1 warp keyed on the angle parameter at -1 and 1.
 	 *
-	 * @param DeformerId id The warp.
-	 * @param DeformerId? parent Its parent.
-	 * @param FloatArray low Its lattice at -1.
-	 * @param FloatArray high Its lattice at 1.
+	 * @param DeformerId                        id          The warp.
+	 * @param DeformerId?                       parent      Its parent.
+	 * @param FloatArray                        low         Its lattice at -1.
+	 * @param FloatArray                        high        Its lattice at 1.
 	 * @param List<BlendShapeBinding<WarpForm>> blendShapes Its blend shapes.
 	 * @return Deformer.Warp The warp.
 	 */
@@ -150,7 +154,7 @@ class WarpObjectTransformTest {
 	/**
 	 * [world] moved by [affine].
 	 *
-	 * @param FloatArray world Interleaved x, z points.
+	 * @param FloatArray world  Interleaved x, z points.
 	 * @param FloatArray affine The 2x3 affine.
 	 * @return FloatArray The moved points.
 	 */
@@ -218,9 +222,29 @@ class WarpObjectTransformTest {
 		for (warpId in listOf(root, nested, spun)) {
 			val landed = assertNotNull(landedWarp(before, warpId, turn))
 			val preview = assertNotNull(warpPreviewOf(before, landed))
-			val previewed = assertNotNull(warpLatticeAt(before, emptyMap(), warpId, latticeOverrides = mapOf(warpId to preview))).world
-			val committed = assertNotNull(warpLatticeAt(before.withWarpsReplaced(mapOf(warpId to landed)), emptyMap(), warpId)).world
+			val previewed = assertNotNull(warpLatticeAt(before, emptyMap(), warpId, formOverrides = DeformerFormOverrides(lattices = mapOf(warpId to preview)))).world
+			val committed = assertNotNull(warpLatticeAt(before.withDeformersReplaced(mapOf(warpId to landed)), emptyMap(), warpId)).world
 			assertArrayNear(committed, previewed, 0f, "$warpId: the override draws the landed lattice")
 		}
+	}
+
+	/**
+	 * The Active Element pivot reads the active item itself, so an item the gesture did not capture - one that
+	 * follows a selected warp - still gives its own centroid.
+	 */
+	@Test
+	fun theActivePivotReadsAnItemTheGestureDidNotCapture() {
+		val model = model()
+		val art = captureDrawableWorlds(model, emptyMap(), listOf(inner)).single()
+		val lattice = assertNotNull(captureLatticeWorld(model, nested))
+
+		val artPivot = assertNotNull(activeObjectCentroid(model, emptyMap(), ElementEditStage.Rest, SelectionTarget.Drawable(inner), captured = emptyList()), "art inside a warp")
+		val warpPivot = assertNotNull(activeObjectCentroid(model, emptyMap(), ElementEditStage.Rest, SelectionTarget.Deformer(nested), captured = emptyList()), "a warp inside a warp")
+
+		assertEquals(MeshTransforms.medianPivot(art.world, art.allIndices), artPivot)
+		assertEquals(MeshTransforms.medianPivot(lattice.world, lattice.allIndices), warpPivot)
+		assertEquals(artPivot, activeObjectCentroid(model, emptyMap(), ElementEditStage.Rest, SelectionTarget.Drawable(inner), captured = listOf(art)), "a captured item reads the same")
+		assertNull(activeObjectCentroid(model, emptyMap(), ElementEditStage.Rest, SelectionTarget.Deformer(pivot), captured = emptyList()), "a bone has no lattice: its head is read elsewhere")
+		assertNull(activeObjectCentroid(model, emptyMap(), ElementEditStage.Rest, active = null, captured = emptyList()))
 	}
 }

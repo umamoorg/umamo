@@ -61,22 +61,25 @@ import org.umamo.ui.workspace.spaces.uv.rememberUvProportionalRadius
  * as well as Move, and a move within WRAP_MARGIN_PX of an edge would warp the real cursor.
  */
 
+/** The rig's source layer as an area shows it: the quad alone, since only the quad is bound to it. */
+internal val UV_RIG_LAYER_SURFACE = UvRigSurface(layer = true, shown = listOf(UV_RIG_QUAD))
+
+/** How long a case waits for a placement capture to land before it fails. */
+private const val PLACEMENT_CAPTURE_TIMEOUT_MILLIS = 5000L
+
 /**
  * What one fixture area shows.
  *
- * @property Boolean layer True for the rig's source layer, false for its atlas page.
- * @property List<DrawableId> shown The drawables drawn over the surface; empty for a surface with none of
+ * @property Boolean          layer      True for the rig's source layer, false for its atlas page.
+ * @property List<DrawableId> shown      The drawables drawn over the surface; empty for a surface with none of
  *   the edit's meshes.
- * @property Boolean cameraLost True while the area has no frame camera, as before its first frame.
+ * @property Boolean          cameraLost True while the area has no frame camera, as before its first frame.
  */
 internal data class UvRigSurface(
 	val layer: Boolean = false,
 	val shown: List<DrawableId> = listOf(UV_RIG_QUAD, UV_RIG_OTHER),
 	val cameraLost: Boolean = false,
 )
-
-/** The rig's source layer as an area shows it: the quad alone, since only the quad is bound to it. */
-internal val UV_RIG_LAYER_SURFACE = UvRigSurface(layer = true, shown = listOf(UV_RIG_QUAD))
 
 /** What the fixture holds for a case to inspect. */
 internal class UvGizmoOverlayFixture(
@@ -136,7 +139,7 @@ internal class UvGizmoOverlayFixture(
 	/**
 	 * Shows a surface in an area.
 	 *
-	 * @param String areaId The area.
+	 * @param String       areaId  The area.
 	 * @param UvRigSurface surface What it shows from now on.
 	 */
 	fun show(areaId: String, surface: UvRigSurface) {
@@ -179,7 +182,7 @@ internal class UvGizmoOverlayFixture(
 /**
  * Mounts the UV editor's Object and Edit gizmo overlays in the two areas over [session].
  *
- * @param EditorSession session The session to run the overlays over.
+ * @param EditorSession       session          The session to run the overlays over.
  * @param UvPlacementSurface? placementSurface What an area showing the page hands its Object overlay, as
  *   the host does over a page when the document retains its art; an area showing the layer hands nothing.
  * @return UvGizmoOverlayFixture What the case inspects.
@@ -286,8 +289,8 @@ internal fun ComposeUiTest.mountUvGizmoOverlays(session: EditorSession, placemen
  * nudges move nothing.  The gesture's origin is wherever the pointer was when the capture landed.
  *
  * @param UvGizmoOverlayFixture fixture The mounted fixture.
- * @param String areaId The area the gesture latched in.
- * @param Offset at Where the pointer rests while it waits.
+ * @param String                areaId  The area the gesture latched in.
+ * @param Offset                at      Where the pointer rests while it waits.
  */
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.awaitPlacementCapture(fixture: UvGizmoOverlayFixture, areaId: String, at: Offset) {
@@ -300,6 +303,3 @@ internal fun ComposeUiTest.awaitPlacementCapture(fixture: UvGizmoOverlayFixture,
 		moveIn(areaId, listOf(if (nudged) at + Offset(1f, 0f) else at))
 	}
 }
-
-/** How long a case waits for a placement capture to land before it fails. */
-private const val PLACEMENT_CAPTURE_TIMEOUT_MILLIS = 5000L

@@ -75,8 +75,8 @@ class GlueSeamGapProbeTest {
 	/**
 	 * Prints one rig's rows.
 	 *
-	 * @param String rigName The rig's name.
-	 * @param PuppetModel model The rig, its glues included.
+	 * @param String      rigName The rig's name.
+	 * @param PuppetModel model   The rig, its glues included.
 	 */
 	private fun measure(rigName: String, model: PuppetModel) {
 		val unwelded = model.copy(glues = emptyList())
@@ -136,7 +136,7 @@ class GlueSeamGapProbeTest {
 	 * One percentile row: max, p50, p90, p99 of sorted values, scaled.
 	 *
 	 * @param List<Double> sorted The values, ascending.
-	 * @param Double scale What to multiply each by.
+	 * @param Double       scale  What to multiply each by.
 	 * @return String The row.
 	 */
 	private fun percentileRow(sorted: List<Double>, scale: Double): String {
@@ -154,10 +154,10 @@ class GlueSeamGapProbeTest {
 	/**
 	 * The distance between one vertex of each of two position arrays.
 	 *
-	 * @param FloatArray first The first array, interleaved x and y.
-	 * @param FloatArray second The second array.
-	 * @param Int firstIndex The vertex in the first.
-	 * @param Int secondIndex The vertex in the second.
+	 * @param FloatArray first       The first array, interleaved x and y.
+	 * @param FloatArray second      The second array.
+	 * @param Int        firstIndex  The vertex in the first.
+	 * @param Int        secondIndex The vertex in the second.
 	 * @return Double The distance.
 	 */
 	private fun distance(first: FloatArray, second: FloatArray, firstIndex: Int, secondIndex: Int): Double =
@@ -196,7 +196,7 @@ class GlueSeamGapProbeTest {
 	/**
 	 * One corpus rig and how to load it.
 	 *
-	 * @property String name The rig's file name.
+	 * @property String   name The rig's file name.
 	 * @property Function load Reads it into a model.
 	 */
 	private class CorpusRig(val name: String, val load: () -> PuppetModel)

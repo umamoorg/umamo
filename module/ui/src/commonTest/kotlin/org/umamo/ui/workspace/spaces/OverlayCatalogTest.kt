@@ -1,6 +1,7 @@
 package org.umamo.ui.workspace.spaces
 
 import org.umamo.render.FrameOverlays
+import org.umamo.render.ZeroWeights
 import org.umamo.ui.viewport.GridConfig
 import org.umamo.ui.viewport.OverlaySurface
 import org.umamo.ui.viewport.ViewportOverlayState
@@ -17,9 +18,9 @@ import kotlin.test.assertTrue
 class OverlayCatalogTest {
 	/**
 	 * The 2D viewport offers every row; the UV editor every row but the axes, the selection tint, the deformers,
-	 * and the wireframe, which its surface has none of.  Both offer the wireframe's Opacity field, the UV editor's
-	 * under a Geometry heading with no row of its own; the deformers' Opacity sits under the 2D viewport's Objects
-	 * rows alone, and the Back-Facing Opacity under its Lattice row.
+	 * the wireframe, and the weights, which its surface has none of.  Both offer the wireframe's Opacity field, the UV
+	 * editor's under a Geometry heading with no row of its own; the deformers' Opacity sits under the 2D viewport's
+	 * Objects rows alone, the weights' two fields under its Weight row, and the Back-Facing Opacity under its Lattice row.
 	 */
 	@Test
 	fun eachSurfaceOffersItsRowsAndFieldsInSectionOrder() {
@@ -30,9 +31,11 @@ class OverlayCatalogTest {
 				OverlayToggle.Cursor,
 				OverlayToggle.Info,
 				OverlayToggle.SelectionTint,
-				OverlayToggle.Deformers,
+				OverlayToggle.Warps,
+				OverlayToggle.Bones,
 				OverlayToggle.Wireframe,
 				OverlayToggle.CullHidden,
+				OverlayToggle.Weights,
 				OverlayToggle.DimBackFacing,
 			),
 			overlayRowsFor(OverlaySurface.Viewport2D),
@@ -43,16 +46,68 @@ class OverlayCatalogTest {
 		assertEquals(OverlaySection.Guides, OverlayToggle.Cursor.section)
 		assertEquals(OverlaySection.Text, OverlayToggle.Info.section)
 		assertEquals(OverlaySection.Objects, OverlayToggle.SelectionTint.section)
-		assertEquals(OverlaySection.Objects, OverlayToggle.Deformers.section)
+		assertEquals(OverlaySection.Objects, OverlayToggle.Warps.section)
+		assertEquals(OverlaySection.Objects, OverlayToggle.Bones.section)
 		assertEquals(OverlaySection.Geometry, OverlayToggle.Wireframe.section)
 		assertEquals(OverlaySection.Geometry, OverlayToggle.CullHidden.section)
+		assertEquals(OverlaySection.Weight, OverlayToggle.Weights.section)
 		assertEquals(OverlaySection.Lattice, OverlayToggle.DimBackFacing.section)
-		assertEquals(listOf(OverlaySection.Guides, OverlaySection.Text, OverlaySection.Objects, OverlaySection.Geometry, OverlaySection.Lattice), OverlaySection.entries)
-		assertEquals(listOf(OverlayField.WireframeOpacity, OverlayField.DeformerOpacity, OverlayField.BackFacingOpacity), overlayFieldsFor(OverlaySurface.Viewport2D))
+		assertEquals(
+			listOf(OverlaySection.Guides, OverlaySection.Text, OverlaySection.Objects, OverlaySection.Geometry, OverlaySection.Weight, OverlaySection.Lattice),
+			OverlaySection.entries,
+		)
+		assertEquals(
+			listOf(OverlayField.WireframeOpacity, OverlayField.DeformerOpacity, OverlayField.WeightOpacity, OverlayField.ZeroWeights, OverlayField.BackFacingOpacity),
+			overlayFieldsFor(OverlaySurface.Viewport2D),
+		)
 		assertEquals(listOf(OverlayField.WireframeOpacity), overlayFieldsFor(OverlaySurface.UvEditor), "the UV editor's islands fade by the same field, and it draws no lattice")
 		assertEquals(OverlaySection.Geometry, OverlayField.WireframeOpacity.section)
 		assertEquals(OverlaySection.Objects, OverlayField.DeformerOpacity.section, "under the Deformers row")
+		assertEquals(OverlaySection.Weight, OverlayField.WeightOpacity.section, "under the Vertex Group Weights row")
+		assertEquals(OverlaySection.Weight, OverlayField.ZeroWeights.section)
 		assertEquals(OverlaySection.Lattice, OverlayField.BackFacingOpacity.section, "under the Dim Back-Facing row")
+	}
+
+	/** The Vertex Group Weights row starts off, reads and writes its flag and no other, and the master gates its effect. */
+	@Test
+	fun theWeightsRowReadsAndWritesItsFlagUnderTheMaster() {
+		val state = ViewportOverlayState(OverlaySurface.Viewport2D)
+		assertFalse(OverlayToggle.Weights.isOn(state), "the weights start hidden")
+
+		OverlayToggle.Weights.set(state, true)
+
+		assertTrue(state.showWeights && OverlayToggle.Weights.isOn(state))
+		assertTrue(state.effectiveWeights)
+		assertFalse(state.isAtDefaults, "showing them is a deviation the area saves")
+		assertFalse(state.showWireframe || state.showBones || state.showWarps, "and flips nothing else")
+		assertTrue(state.dimBackFacing && state.cullHiddenWireframe)
+		state.showOverlays = false
+		assertFalse(state.effectiveWeights, "the master hides them")
+		assertTrue(state.showWeights, "and keeps their flag")
+
+		state.reset()
+		assertFalse(state.showWeights, "a reset turns them back off")
+	}
+
+	/** The weights' opacity and Zero Weights are the area's own: off its default, each is a deviation, and a reset returns it. */
+	@Test
+	fun theWeightsFieldsAreDeviationsAResetReturns() {
+		val state = ViewportOverlayState(OverlaySurface.Viewport2D)
+		assertEquals(FrameOverlays.DEFAULT_WEIGHT_OPACITY, state.weightOpacity, "it starts at the default")
+		assertEquals(ZeroWeights.Active, state.zeroWeights)
+		assertTrue(state.isAtDefaults)
+
+		state.weightOpacity = 1f
+		assertFalse(state.isAtDefaults, "a whole opacity is a deviation here")
+		state.reset()
+		assertEquals(FrameOverlays.DEFAULT_WEIGHT_OPACITY, state.weightOpacity)
+		assertTrue(state.isAtDefaults)
+
+		state.zeroWeights = ZeroWeights.None
+		assertFalse(state.isAtDefaults)
+		state.reset()
+		assertEquals(ZeroWeights.Active, state.zeroWeights)
+		assertTrue(state.isAtDefaults)
 	}
 
 	/** The Dim Back-Facing row reads and writes its flag, and the master gates its effect. */
@@ -110,21 +165,39 @@ class OverlayCatalogTest {
 		assertFalse(state.showWireframe, "and flips nothing else")
 	}
 
-	/** The deformers row starts off and reads and writes its flag and no other. */
+	/** The warp deformers row starts off and reads and writes its flag and no other. */
 	@Test
-	fun theDeformersRowReadsAndWritesItsFlag() {
+	fun theWarpsRowReadsAndWritesItsFlag() {
 		val state = ViewportOverlayState(OverlaySurface.Viewport2D)
-		assertFalse(OverlayToggle.Deformers.isOn(state), "every deformer starts hidden")
+		assertFalse(OverlayToggle.Warps.isOn(state), "every warp starts hidden")
 
-		OverlayToggle.Deformers.set(state, true)
+		OverlayToggle.Warps.set(state, true)
 
-		assertTrue(state.showDeformers && OverlayToggle.Deformers.isOn(state))
-		assertTrue(state.effectiveDeformers)
-		assertFalse(state.showWireframe, "and flips nothing else")
+		assertTrue(state.showWarps && OverlayToggle.Warps.isOn(state))
+		assertTrue(state.effectiveWarps)
+		assertFalse(state.showBones, "and flips nothing else, the bones' row included")
+		assertFalse(state.showWireframe)
 		assertTrue(state.showSelectionTint)
 		state.showOverlays = false
-		assertFalse(state.effectiveDeformers, "the master hides it")
-		assertTrue(state.showDeformers, "and keeps its flag")
+		assertFalse(state.effectiveWarps, "the master hides it")
+		assertTrue(state.showWarps, "and keeps its flag")
+	}
+
+	/** The bones row starts off and reads and writes its flag and no other. */
+	@Test
+	fun theBonesRowReadsAndWritesItsFlag() {
+		val state = ViewportOverlayState(OverlaySurface.Viewport2D)
+		assertFalse(OverlayToggle.Bones.isOn(state), "every bone starts hidden")
+
+		OverlayToggle.Bones.set(state, true)
+
+		assertTrue(state.showBones && OverlayToggle.Bones.isOn(state))
+		assertTrue(state.effectiveBones)
+		assertFalse(state.showWarps, "and flips nothing else, the warps' row included")
+		assertFalse(state.showWireframe)
+		state.showOverlays = false
+		assertFalse(state.effectiveBones, "the master hides it")
+		assertTrue(state.showBones, "and keeps its flag")
 	}
 
 	/** The grid, axis, and wireframe rows read and write their own flags. */
@@ -200,11 +273,17 @@ class OverlayCatalogTest {
 		assertEquals(1f, state.wireframeOpacity)
 		assertTrue(state.showSelectionTint && state.cullHiddenWireframe)
 
-		assertFalse(state.showDeformers, "every deformer is hidden by default")
-		state.showDeformers = true
-		assertFalse(state.isAtDefaults, "showing every deformer is a deviation")
+		assertFalse(state.showWarps, "every warp is hidden by default")
+		state.showWarps = true
+		assertFalse(state.isAtDefaults, "showing every warp is a deviation")
 		state.reset()
-		assertFalse(state.showDeformers, "which a reset returns")
+		assertFalse(state.showWarps, "which a reset returns")
+
+		assertFalse(state.showBones, "every bone is hidden by default")
+		state.showBones = true
+		assertFalse(state.isAtDefaults, "showing every bone is a deviation")
+		state.reset()
+		assertFalse(state.showBones, "which a reset returns")
 
 		assertEquals(1f, state.deformerOpacity, "the lattices draw whole by default")
 		state.deformerOpacity = 0.4f

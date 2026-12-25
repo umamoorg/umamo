@@ -3,8 +3,10 @@ package org.umamo.ui.transform
 import org.umamo.edit.ElementTopology
 import org.umamo.edit.transform.ModalCaptureSource
 import org.umamo.edit.transform.allPointIndices
+import org.umamo.render.eval.BonePose
 import org.umamo.render.eval.WarpLattice
 import org.umamo.render.eval.WarpLatticeResolver
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.LatticeDepth
@@ -12,10 +14,11 @@ import org.umamo.runtime.model.PuppetModel
 
 /**
  * One owner an element transform moves, captured in world space at the pose it edits at: a drawable's mesh
- * ([DrawableWorldGeometry]) at rest, or a warp's lattice ([LatticeWorldGeometry]) at rest or at the pose.
+ * ([DrawableWorldGeometry]) at rest, a warp's lattice ([LatticeWorldGeometry]) at rest or at the pose, or a bone's
+ * head and tail ([BoneWorldGeometry]) at rest.
  */
 internal sealed interface OwnerWorldGeometry {
-	/** The owner: the drawable or the warp. */
+	/** The owner: the drawable, the warp, or the bone. */
 	val owner: ElementOwner
 
 	/** Its vertices in world space, interleaved x, z (up). */
@@ -45,8 +48,8 @@ internal sealed interface OwnerWorldGeometry {
  * with the mapping between them.  The arrays are the bake's own copies, so a gesture transforms them without freezing
  * them first.
  *
- * @property DeformerId deformerId The warp.
- * @property WarpLattice lattice Its lattice at the stage's pose.
+ * @property DeformerId  deformerId The warp.
+ * @property WarpLattice lattice    Its lattice at the stage's pose.
  */
 internal class LatticeWorldGeometry(
 	val deformerId: DeformerId,
@@ -70,9 +73,9 @@ internal class LatticeWorldGeometry(
 /**
  * Captures warp [deformerId]'s lattice at [stage]: at rest, or at the pose with the pending lattices in place.
  *
- * @param PuppetModel model The model.
- * @param DeformerId deformerId The warp.
- * @param ElementEditStage stage Where to capture it.
+ * @param PuppetModel      model      The model.
+ * @param DeformerId       deformerId The warp.
+ * @param ElementEditStage stage      Where to capture it.
  * @return LatticeWorldGeometry? The capture, or null when the model holds no such warp or the stage's pose does not
  *   draw it.
  */
@@ -86,9 +89,9 @@ internal fun captureLatticeWorld(
  * Captures the lattices of warps [deformerIds] at [stage] in one bake of their deformer chains ([WarpLatticeResolver]),
  * in the given order; a warp the model does not hold, or the stage's pose does not draw, is left out.
  *
- * @param PuppetModel model The model.
+ * @param PuppetModel            model       The model.
  * @param Collection<DeformerId> deformerIds The warps.
- * @param ElementEditStage stage Where to capture them.
+ * @param ElementEditStage       stage       Where to capture them.
  * @return List<LatticeWorldGeometry> The captures.
  */
 internal fun captureLatticeWorlds(
@@ -100,7 +103,46 @@ internal fun captureLatticeWorlds(
 		return emptyList()
 	}
 
-	val resolver = WarpLatticeResolver(model, stage.pose, stage.latticeOverrides, deformerIds)
+	val resolver = WarpLatticeResolver(model, stage.pose, stage.formOverrides, deformerIds)
 
 	return deformerIds.mapNotNull { deformerId -> resolver.lattice(deformerId)?.let { lattice -> LatticeWorldGeometry(deformerId, lattice) } }
 }
+
+/**
+ * One bone captured at a stage: its head and its tail where that pose draws them, the two points Edit mode moves.
+ * The array is the capture's own, so a gesture transforms it without freezing it first.
+ *
+ * @property DeformerId boneId The bone.
+ * @property BonePose   pose   The bone at the stage's pose.
+ */
+internal class BoneWorldGeometry(
+	val boneId: DeformerId,
+	val pose: BonePose,
+) : OwnerWorldGeometry {
+	override val owner: ElementOwner = ElementOwner.Bone(boneId)
+
+	/** The head, then the tail: the order of a bone's topology. */
+	override val world: FloatArray = floatArrayOf(pose.headWorldX, pose.headWorldZ, pose.tailWorldX, pose.tailWorldZ)
+
+	/**
+	 * This capture itself: its array is already its own.
+	 *
+	 * @return OwnerWorldGeometry This capture.
+	 */
+	override fun frozen(): OwnerWorldGeometry = this
+}
+
+/**
+ * Captures bones [boneIds] at [stage] in one bake of their deformer chains ([captureBonePoses]), in the given order; a
+ * bone the model does not hold, or the stage's pose does not draw, is left out.
+ *
+ * @param PuppetModel            model   The model.
+ * @param Collection<DeformerId> boneIds The bones.
+ * @param ElementEditStage       stage   Where to capture them.
+ * @return List<BoneWorldGeometry> The captures.
+ */
+internal fun captureBoneWorlds(
+	model: PuppetModel,
+	boneIds: Collection<DeformerId>,
+	stage: ElementEditStage = ElementEditStage.Rest,
+): List<BoneWorldGeometry> = captureBonePoses(model, boneIds, stage).map { (boneId, pose) -> BoneWorldGeometry(boneId, pose) }

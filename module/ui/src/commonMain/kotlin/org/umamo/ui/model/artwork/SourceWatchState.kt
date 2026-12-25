@@ -4,6 +4,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import kotlinx.coroutines.flow.StateFlow
 import org.umamo.runtime.model.ArtSourceId
 
+/** The open document's watch state, or null when nothing is watching (no document, or outside the app). */
+val LocalSourceWatch = staticCompositionLocalOf<SourceWatchState?> { null }
+
 /**
  * What the open document's artwork watcher tells the Sources space: which files changed on disk and
  * await a reload (the header's alert glyph), and a serial that moves whenever a file's presence did
@@ -16,6 +19,3 @@ class SourceWatchState(
 	val pending: StateFlow<Set<ArtSourceId>>,
 	val serial: StateFlow<Int>,
 )
-
-/** The open document's watch state, or null when nothing is watching (no document, or outside the app). */
-val LocalSourceWatch = staticCompositionLocalOf<SourceWatchState?> { null }

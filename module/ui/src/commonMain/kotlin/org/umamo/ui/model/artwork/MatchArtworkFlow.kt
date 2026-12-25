@@ -4,13 +4,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.umamo.edit.AdjustableOperation
-import org.umamo.edit.DocumentChange
+import org.umamo.edit.AdjustableOperationKind
 import org.umamo.edit.NoticePlacement
 import org.umamo.edit.OperatorParameter
 import org.umamo.edit.ParameterUnit
 import org.umamo.edit.atlas.commitArtworkMatched
 import org.umamo.edit.atlas.commitArtworkReplaced
 import org.umamo.edit.atlas.withArtworkReloaded
+import org.umamo.edit.change.DocumentChange
 import org.umamo.edit.floatValue
 import org.umamo.format.art.LayerRaster
 import org.umamo.format.art.SourceArt
@@ -202,11 +203,11 @@ private fun tileRasterLookup(artRasters: SourceArtRasters): (AtlasTileId) -> Lay
  * read art (so a file never reloaded still scores), the tiles' pixels and the art's layers handed
  * to the matcher - the one scorer the reload planner runs before it mints.
  *
- * @param PuppetModel           model      The model as it stands.
- * @param ArtSourceId           sourceId   The file.
- * @param SourceArt             art        The file as read.
- * @param List<ArtSourceLayer>  inventory  The inventory of [art], computed once by the read.
- * @param Function              tileRaster The document's pixels for a tile.
+ * @param PuppetModel          model      The model as it stands.
+ * @param ArtSourceId          sourceId   The file.
+ * @param SourceArt            art        The file as read.
+ * @param List<ArtSourceLayer> inventory  The inventory of [art], computed once by the read.
+ * @param Function             tileRaster The document's pixels for a tile.
  * @return Map<String, LayerMatch> Each unresolved binding's best candidate, by its lost key.
  */
 private fun scoreSource(
@@ -522,7 +523,7 @@ suspend fun runMatchArtwork(host: AtlasRepackHost, request: MatchArtworkRequest,
 	val applied = outcome as MatchOutcome.Applied
 	val change = applied.change as DocumentChange.MatchArtwork
 	session.emitNotice(if (applied.outgrown.isEmpty()) "notice.match.done" else "notice.match.outgrown", NoticePlacement.StatusBar, listOf(change.matchedCount.toString(), change.remainingCount.toString()))
-	session.registerAdjustableOperation(session.model.value, areaId, matchArtworkParameters(request.threshold, request.options)) { record ->
+	session.registerAdjustableOperation(AdjustableOperationKind.MatchArtwork, session.model.value, areaId, matchArtworkParameters(request.threshold, request.options)) { record ->
 		host.scope.launch { adjustMatchArtwork(host, record, request, publish) }
 	}
 
@@ -631,7 +632,7 @@ suspend fun runReplaceArtwork(host: AtlasRepackHost, request: ReplaceArtworkRequ
 		NoticePlacement.StatusBar,
 		listOf(change.matchedCount.toString(), change.reboundCount.toString(), change.missingCount.toString()),
 	)
-	session.registerAdjustableOperation(session.model.value, areaId, matchArtworkParameters(request.threshold, request.options)) { record ->
+	session.registerAdjustableOperation(AdjustableOperationKind.ReplaceArtwork, session.model.value, areaId, matchArtworkParameters(request.threshold, request.options)) { record ->
 		host.scope.launch { adjustReplaceArtwork(host, record, request, publish) }
 	}
 

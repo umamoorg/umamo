@@ -8,7 +8,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import org.jetbrains.compose.resources.stringResource
 import org.umamo.ui.kit.button.Button
 import org.umamo.ui.kit.button.IconButton
 import org.umamo.ui.kit.button.IconButtonAppearance
@@ -44,16 +43,20 @@ internal fun ObserveForCommands(vararg values: Any?) {
  * so the chord, the palette, and this button run the same thing over the same selection.  Draws nothing while the
  * command is not registered.
  *
- * @param String commandId The command.
- * @param Modifier modifier The layout modifier.
+ * When [underHeading] is true, the button uses [rowLabelText] instead of [titleText], matching a menu row under
+ * the same family heading.
+ *
+ * @param String   commandId    The command.
+ * @param Modifier modifier     The layout modifier.
+ * @param Boolean  underHeading Whether the button uses the short row label.
  */
 @Composable
 @NonSkippableComposable
-internal fun CommandButton(commandId: String, modifier: Modifier = Modifier) {
+internal fun CommandButton(commandId: String, modifier: Modifier = Modifier, underHeading: Boolean = false) {
 	val commands = LocalCommands.current
 	val command = commands[commandId] ?: return
 	Button(
-		label = command.title?.let { title -> stringResource(title) } ?: command.id,
+		label = (if (underHeading) command.rowLabelText() else command.titleText()) ?: command.id,
 		onClick = { commands.invoke(command.id) },
 		modifier = modifier,
 		primary = false,
@@ -64,16 +67,16 @@ internal fun CommandButton(commandId: String, modifier: Modifier = Modifier) {
 /**
  * An icon button that runs one command, by id.  Draws nothing while the command is not registered.
  *
- * @param String commandId The command.
- * @param Modifier modifier The layout modifier.
- * @param IconButtonAppearance appearance Flat glyph, or a filled chip.
- * @param DpSize size The button's box.
- * @param Dp glyphSize The drawn glyph size.
- * @param UmamoIcon? icon The glyph to wear in place of the command's, for a button whose face also says something
+ * @param String               commandId   The command.
+ * @param Modifier             modifier    The layout modifier.
+ * @param IconButtonAppearance appearance  Flat glyph, or a filled chip.
+ * @param DpSize               size        The button's box.
+ * @param Dp                   glyphSize   The drawn glyph size.
+ * @param UmamoIcon?           icon        The glyph to wear in place of the command's, for a button whose face also says something
  *   the command does not know; null for the command's own.
- * @param String? description The accessible label and hover text in place of the command's title, for a button
+ * @param String?              description The accessible label and hover text in place of the command's title, for a button
  *   whose hover text explains more than a title can; null for the title.
- * @param Function around Runs the dispatch it is handed, for a button that has to do something of its own around it.
+ * @param Function             around      Runs the dispatch it is handed, for a button that has to do something of its own around it.
  */
 @Composable
 @NonSkippableComposable
@@ -97,14 +100,14 @@ internal fun CommandIconButton(
  * goes by under its family's heading: a button stands with no heading over it.  Draws nothing for a command with no
  * glyph to wear.
  *
- * @param Command command The command.
- * @param Modifier modifier The layout modifier.
- * @param IconButtonAppearance appearance Flat glyph, or a filled chip.
- * @param DpSize size The button's box.
- * @param Dp glyphSize The drawn glyph size.
- * @param UmamoIcon? icon The glyph to wear in place of the command's; null for the command's own.
- * @param String? description The accessible label and hover text in place of the command's title; null for the title.
- * @param Function around Runs the dispatch it is handed, for a button that has to do something of its own around it.
+ * @param Command              command     The command.
+ * @param Modifier             modifier    The layout modifier.
+ * @param IconButtonAppearance appearance  Flat glyph, or a filled chip.
+ * @param DpSize               size        The button's box.
+ * @param Dp                   glyphSize   The drawn glyph size.
+ * @param UmamoIcon?           icon        The glyph to wear in place of the command's; null for the command's own.
+ * @param String?              description The accessible label and hover text in place of the command's title; null for the title.
+ * @param Function             around      Runs the dispatch it is handed, for a button that has to do something of its own around it.
  */
 @Composable
 @NonSkippableComposable
@@ -126,7 +129,7 @@ internal fun CommandIconButton(
 	IconButton(
 		icon = glyph,
 		onClick = { around { commands.invoke(command.id) } },
-		contentDescription = description ?: command.title?.let { title -> stringResource(title) } ?: command.id,
+		contentDescription = description ?: command.titleText() ?: command.id,
 		// A command that can be the one in effect says so to assistive technology as well as by its fill.
 		modifier = if (state != null) modifier.semantics { selected = lit } else modifier,
 		appearance = appearance,

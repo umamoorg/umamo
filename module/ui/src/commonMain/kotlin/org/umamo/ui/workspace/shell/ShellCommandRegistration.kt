@@ -7,11 +7,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalUriHandler
+import org.umamo.edit.EditorSession
 import org.umamo.ui.LocalSettings
 import org.umamo.ui.action.CommandRegistry
+import org.umamo.ui.action.CommandTable
 import org.umamo.ui.help.openLinkQuietly
 import org.umamo.ui.model.LocalEditorMode
 import org.umamo.ui.model.LocalEditorSession
+import org.umamo.ui.model.LocalLiveParams
 import org.umamo.ui.model.LocalPuppetTextures
 import org.umamo.ui.model.LocalPuppetViewportService
 import org.umamo.ui.model.LocalSelection
@@ -27,8 +30,11 @@ import org.umamo.ui.workspace.LocalViewportChrome
 import org.umamo.ui.workspace.RelationPickController
 import org.umamo.ui.workspace.commands.ArtworkOperations
 import org.umamo.ui.workspace.commands.SessionAvailability
+import org.umamo.ui.workspace.commands.addCommands
 import org.umamo.ui.workspace.commands.atlasCommands
+import org.umamo.ui.workspace.commands.boneCommands
 import org.umamo.ui.workspace.commands.chromeCommands
+import org.umamo.ui.workspace.commands.controllerSlotCommands
 import org.umamo.ui.workspace.commands.displayCommands
 import org.umamo.ui.workspace.commands.documentCommands
 import org.umamo.ui.workspace.commands.fileArtworkCommands
@@ -48,9 +54,11 @@ import org.umamo.ui.workspace.commands.relationCommands
 import org.umamo.ui.workspace.commands.selectCommands
 import org.umamo.ui.workspace.commands.sidebarCommands
 import org.umamo.ui.workspace.commands.snapCommands
+import org.umamo.ui.workspace.commands.structureCommands
 import org.umamo.ui.workspace.commands.topologyCommands
 import org.umamo.ui.workspace.commands.transformCommands
 import org.umamo.ui.workspace.commands.uvCommands
+import org.umamo.ui.workspace.commands.vertexGroupCommands
 import org.umamo.ui.workspace.commands.viewCommands
 import org.umamo.ui.workspace.commands.viewportChromeCommands
 import org.umamo.ui.workspace.commands.workspaceCommands
@@ -237,6 +245,10 @@ internal fun RegisterShellCommands(
 					addAll(topologyCommands(editorSession, routing, availability))
 					addAll(meshGenerationCommands(availability, routing, generateMesh, generateQuadMesh))
 					addAll(latticeCommands(editorSession, routing, availability))
+					addAll(addCommands(editorSession, routing, availability))
+					addAll(boneCommands(editorSession))
+					addAll(structureCommands(editorSession, routing))
+					addAll(vertexGroupCommands(editorSession, routing))
 					addAll(proportionalCommands(editorSession, availability))
 					addAll(displayCommands(editorSession, availability))
 					addAll(atlasCommands(availability, routing, repackAtlas))
@@ -244,6 +256,12 @@ internal fun RegisterShellCommands(
 					addAll(fileImageExportCommands(routing) { currentExportImage })
 				},
 			)
+		onDispose { cleanup() }
+	}
+	// The controller slots close over the pose seam as well as the session: a knob previews the pose and commits it.
+	val liveParams = LocalLiveParams.current
+	DisposableEffect(commandRegistry, editorSession, liveParams) {
+		val cleanup = commandRegistry.registerAll(controllerSlotCommands(editorSession, liveParams, availability))
 		onDispose { cleanup() }
 	}
 	// The keyform-authoring group, its own table because it closes over the hovered KEYABLE rather than
@@ -261,13 +279,44 @@ internal fun RegisterShellCommands(
 /**
  * Ends an armed relation pick whenever a command runs, for as long as the shell is composed.
  *
- * @param CommandRegistry commandRegistry The registry whose dispatches end the pick.
- * @param RelationPickController relationPick The shell's relation-pick slot.
+ * @param CommandRegistry        commandRegistry The registry whose dispatches end the pick.
+ * @param RelationPickController relationPick    The shell's relation-pick slot.
  */
 @Composable
 internal fun EndRelationPickOnCommand(commandRegistry: CommandRegistry, relationPick: RelationPickController) {
 	DisposableEffect(commandRegistry, relationPick) {
 		val stopObserving = commandRegistry.observeDispatch { relationPick.cancel() }
+		onDispose { stopObserving() }
+	}
+}
+
+/**
+ * Ends an edit of [session] that is still waiting on the move that finishes it, a bone being extruded, before any
+ * command that could record a step over it runs ([CommandTable.leavesAwaitedMove]).  The command then runs on the
+ * document as it was before that edit.
+ *
+ * @param CommandRegistry commandRegistry The registry whose dispatches end the edit.
+ * @param EditorSession?  session         The open document's session, or null.
+ * @return Function The cleanup that stops it.
+ */
+internal fun endAwaitedMoveOnCommand(commandRegistry: CommandRegistry, session: EditorSession?): () -> Unit =
+	commandRegistry.observeDispatch { command ->
+		// A command no table registered is not known to be harmless, so it ends the edit too.
+		if (command.table?.leavesAwaitedMove != true) {
+			session?.endUnmovedMeshOperator()
+		}
+	}
+
+/**
+ * Keeps [endAwaitedMoveOnCommand] in force for as long as the shell is composed over [session].
+ *
+ * @param CommandRegistry commandRegistry The registry whose dispatches end the edit.
+ * @param EditorSession?  session         The open document's session, or null.
+ */
+@Composable
+internal fun EndAwaitedMoveOnCommand(commandRegistry: CommandRegistry, session: EditorSession?) {
+	DisposableEffect(commandRegistry, session) {
+		val stopObserving = endAwaitedMoveOnCommand(commandRegistry, session)
 		onDispose { stopObserving() }
 	}
 }

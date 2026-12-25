@@ -78,7 +78,8 @@ public interface RenderDevice {
 	/**
 	 * Uploads a mesh's static residency.
 	 *
-	 * @param MeshSpec spec The mesh's rest geometry and, for a glue mesh, its weld attributes.
+	 * @param MeshSpec spec The mesh's rest geometry and, for a mesh drawn from the position store, its weld
+	 *   attributes.
 	 * @return GpuMesh The resident mesh.
 	 */
 	fun createMesh(spec: MeshSpec): GpuMesh
@@ -108,9 +109,10 @@ public interface RenderDevice {
 	fun createRenderTarget(spec: RenderTargetSpec): RenderTarget
 
 	/**
-	 * Allocates a deformed-position store of [vertexCapacity] vertices: the glue store pass 1 fills, the
-	 * 2D mesh overlay's, or a UV scene's, which [updateDeformedPositions] fills directly.  Sized by its
-	 * caller and freed by [destroyDeformedPositionStore].
+	 * Allocates a deformed-position store of [vertexCapacity] vertices: the puppet's or the 2D mesh overlay's,
+	 * where pass 1 captures the meshes that deform on their own and [updateDeformedPositions] writes the regions
+	 * the CPU supplies, or a UV scene's, which [updateDeformedPositions] fills whole.  Sized by its caller and
+	 * freed by [destroyDeformedPositionStore].
 	 *
 	 * @param Int vertexCapacity The total vertex count the store must hold.
 	 * @return DeformedPositionStore The store.
@@ -155,12 +157,13 @@ public interface RenderDevice {
 
 	/**
 	 * Writes [positions] (x then y per vertex) into [store] from vertex [vertexOffset] on: the direct fill
-	 * a UV scene's overlay uses, where nothing deforms and every vertex already sits where it is shown.  A
+	 * for positions the CPU already has.  A UV scene's overlay uses it, where nothing deforms and every vertex
+	 * sits where it is shown, and so does a skinned mesh, whose positions are a sum over its deformers.  A
 	 * resource operation between frames, like [updateMeshPositions]; a draw in a later frame reads it.
 	 *
-	 * @param DeformedPositionStore store The store to write.
-	 * @param Int vertexOffset The first vertex written.
-	 * @param FloatArray positions The positions, two floats per vertex.
+	 * @param DeformedPositionStore store        The store to write.
+	 * @param Int                   vertexOffset The first vertex written.
+	 * @param FloatArray            positions    The positions, two floats per vertex.
 	 */
 	fun updateDeformedPositions(store: DeformedPositionStore, vertexOffset: Int, positions: FloatArray)
 
@@ -186,12 +189,21 @@ public interface RenderDevice {
 	 * Replaces the three flag arrays of [buffers] in place, at the sizes they were created with: the
 	 * selection-change path, which uploads flags and nothing else.
 	 *
-	 * @param OverlayMeshBuffers buffers The resident buffers.
-	 * @param ByteArray vertexFlags One flag per vertex.
-	 * @param ByteArray edgeFlags One flag per edge.
-	 * @param ByteArray faceFlags One flag per triangle.
+	 * @param OverlayMeshBuffers buffers     The resident buffers.
+	 * @param ByteArray          vertexFlags One flag per vertex.
+	 * @param ByteArray          edgeFlags   One flag per edge.
+	 * @param ByteArray          faceFlags   One flag per triangle.
 	 */
 	fun updateOverlayMeshFlags(buffers: OverlayMeshBuffers, vertexFlags: ByteArray, edgeFlags: ByteArray, faceFlags: ByteArray)
+
+	/**
+	 * Gives [buffers] the weights its weight fill draws, or replaces the ones it has.  They are a buffer of their own,
+	 * allocated by the first call, so a mesh that never shows weights carries none.
+	 *
+	 * @param OverlayMeshBuffers buffers       The resident buffers.
+	 * @param FloatArray         cornerWeights Three per triangle, one for each of its corners, in triangle order.
+	 */
+	fun updateOverlayMeshWeights(buffers: OverlayMeshBuffers, cornerWeights: FloatArray)
 
 	/**
 	 * Frees [buffers].
@@ -239,13 +251,13 @@ public interface RenderDevice {
 	 * its targets are allocated at a high-water capacity and only the used region holds pixels, so a
 	 * full-allocation copy would read garbage and a full-allocation scale would misplace the content.
 	 *
-	 * @param RenderTarget source The surface to read.
-	 * @param Int sourceUsedWidth The rendered extent of [source] along x, in pixels.
-	 * @param Int sourceUsedHeight The rendered extent of [source] along y, in pixels.
-	 * @param RenderTarget destination The surface to fill.
-	 * @param Int destinationUsedWidth The rendered extent of [destination] along x, in pixels.
-	 * @param Int destinationUsedHeight The rendered extent of [destination] along y, in pixels.
-	 * @param ScissorRect? region The sub-rectangle to copy (same top-left-origin coordinates in both
+	 * @param RenderTarget source                The surface to read.
+	 * @param Int          sourceUsedWidth       The rendered extent of [source] along x, in pixels.
+	 * @param Int          sourceUsedHeight      The rendered extent of [source] along y, in pixels.
+	 * @param RenderTarget destination           The surface to fill.
+	 * @param Int          destinationUsedWidth  The rendered extent of [destination] along x, in pixels.
+	 * @param Int          destinationUsedHeight The rendered extent of [destination] along y, in pixels.
+	 * @param ScissorRect? region                The sub-rectangle to copy (same top-left-origin coordinates in both
 	 *   used regions, flipped against the USED height on a bottom-up backend), or null to scale the
 	 *   whole source used region onto the destination used region (filtered - the supersample
 	 *   resolve).  Only valid when the used sizes are equal, exactly like [resolve]'s same-size rule.
@@ -283,9 +295,9 @@ public interface RenderDevice {
 	 * [beginReadback] restricted to the target's USED region (see [resolveUsed] for the anchoring
 	 * contract).  The delivered image is usedWidth x usedHeight, top row first as always.
 	 *
-	 * @param RenderTarget target The target to read.
-	 * @param Int usedWidth The rendered extent along x, in pixels.
-	 * @param Int usedHeight The rendered extent along y, in pixels.
+	 * @param RenderTarget target     The target to read.
+	 * @param Int          usedWidth  The rendered extent along x, in pixels.
+	 * @param Int          usedHeight The rendered extent along y, in pixels.
 	 * @return ReadbackTicket The claim ticket to poll.
 	 */
 	fun beginReadback(target: RenderTarget, usedWidth: Int, usedHeight: Int): ReadbackTicket
@@ -333,9 +345,9 @@ public interface RenderDevice {
 	 * [readPixels] restricted to the target's USED region (see [resolveUsed] for the anchoring
 	 * contract).  The returned image is usedWidth x usedHeight, top row first.
 	 *
-	 * @param RenderTarget target The target to read.
-	 * @param Int usedWidth The rendered extent along x, in pixels.
-	 * @param Int usedHeight The rendered extent along y, in pixels.
+	 * @param RenderTarget target     The target to read.
+	 * @param Int          usedWidth  The rendered extent along x, in pixels.
+	 * @param Int          usedHeight The rendered extent along y, in pixels.
 	 * @return RasterImage The pixels, top row first.
 	 */
 	fun readPixels(target: RenderTarget, usedWidth: Int, usedHeight: Int): RasterImage
@@ -391,7 +403,7 @@ public interface FrameEncoder {
 	fun beginRenderPass(spec: RenderPassSpec): RenderPassEncoder
 
 	/**
-	 * Begins the deform-capture pass (glue pass 1).
+	 * Begins the deform-capture pass (pass 1).
 	 *
 	 * @param DeformCapturePipeline pipeline The capture pipeline.
 	 * @param DeformedPositionStore store    Where the deformed positions land.
@@ -475,22 +487,22 @@ public data class ScissorRect(
  * no bound-framebuffer concept - and because, even on GL, discovering it from ambient state would hide a
  * coupling between the renderer and whoever bound the framebuffer first.
  *
- * @property RenderTarget colorTarget    The surface this pass writes.
- * @property LoadAction   loadAction     What to do with its existing contents on entry.
- * @property StoreAction  storeAction    Whether to keep the results.
- * @property Float        clearRed       Clear red;   read only when [loadAction] is [LoadAction.Clear].
- * @property Float        clearGreen     Clear green; read only when [loadAction] is [LoadAction.Clear].
- * @property Float        clearBlue      Clear blue;  read only when [loadAction] is [LoadAction.Clear].
- * @property Float        clearAlpha     Clear alpha; read only when [loadAction] is [LoadAction.Clear].
- * @property Int          viewportWidth  The viewport width in pixels.
- * @property Int          viewportHeight The viewport height in pixels.
- * @property ScissorRect? scissor        Restricts every write of the pass - the clear included - to the
+ * @property RenderTarget  colorTarget     The surface this pass writes.
+ * @property LoadAction    loadAction      What to do with its existing contents on entry.
+ * @property StoreAction   storeAction     Whether to keep the results.
+ * @property Float         clearRed        Clear red;   read only when [loadAction] is [LoadAction.Clear].
+ * @property Float         clearGreen      Clear green; read only when [loadAction] is [LoadAction.Clear].
+ * @property Float         clearBlue       Clear blue;  read only when [loadAction] is [LoadAction.Clear].
+ * @property Float         clearAlpha      Clear alpha; read only when [loadAction] is [LoadAction.Clear].
+ * @property Int           viewportWidth   The viewport width in pixels.
+ * @property Int           viewportHeight  The viewport height in pixels.
+ * @property ScissorRect?  scissor         Restricts every write of the pass - the clear included - to the
  *   rectangle, for the whole pass (per-pass fixed state, like the target).  Null writes everywhere.
  *   The composite path uses this to confine a layer's clear + composite to the subtree's bounds.
  * @property RenderTarget? drawOrderTarget The draw-order target the pass's art draws write as a second
  *   draw buffer, each covering fragment its drawable's back-to-front index, or null for a pass that writes
  *   none; only the art pipelines write it, every other draw in the pass writes the color target alone.
- * @property Boolean        clearDrawOrder  Whether the pass clears the draw-order target to nothing first
+ * @property Boolean       clearDrawOrder  Whether the pass clears the draw-order target to nothing first
  *   (the frame's first art pass); a resumed pass keeps what was written.
  */
 public data class RenderPassSpec(
@@ -534,24 +546,24 @@ public interface RenderPassEncoder {
 	/**
 	 * Draws one deforming art mesh.
 	 *
-	 * @param GpuMesh          mesh      The mesh.
-	 * @param DeformUniforms   deform    Its per-pose deform inputs (marshal, do not retain).
-	 * @param FragmentUniforms fragment  Its appearance (marshal, do not retain).
-	 * @param DrawTextures     textures  The textures it samples.
+	 * @param GpuMesh          mesh     The mesh.
+	 * @param DeformUniforms   deform   Its per-pose deform inputs (marshal, do not retain).
+	 * @param FragmentUniforms fragment Its appearance (marshal, do not retain).
+	 * @param DrawTextures     textures The textures it samples.
 	 */
 	fun drawPuppetMesh(mesh: GpuMesh, deform: DeformUniforms, fragment: FragmentUniforms, textures: DrawTextures)
 
 	/**
-	 * Draws one glue art mesh, welding against pass-1's positions.
+	 * Draws one art mesh from the position store, welding it against its glue partners' positions there.
 	 *
-	 * @param GpuMesh                mesh             The mesh.
-	 * @param DeformedPositionStore  store            The shared pass-1 positions.
-	 * @param Int                    baseVertexOffset This mesh's first vertex index in the store.
-	 * @param FloatArray             glueIntensities  Per-glue weld intensity, by glue index.
-	 * @param FragmentUniforms       fragment         Its appearance (marshal, do not retain).
-	 * @param DrawTextures           textures         The textures it samples.
+	 * @param GpuMesh               mesh             The mesh.
+	 * @param DeformedPositionStore store            The puppet's position store, already written for the pose.
+	 * @param Int                   baseVertexOffset This mesh's first vertex index in the store.
+	 * @param FloatArray            glueIntensities  Per-glue weld intensity, by glue index.
+	 * @param FragmentUniforms      fragment         Its appearance (marshal, do not retain).
+	 * @param DrawTextures          textures         The textures it samples.
 	 */
-	fun drawGlueMesh(
+	fun drawPuppetMeshFromStore(
 		mesh: GpuMesh,
 		store: DeformedPositionStore,
 		baseVertexOffset: Int,
@@ -586,7 +598,7 @@ public interface RenderPassEncoder {
 	 * computes the whole blend from the layer and the destination snapshot).
 	 *
 	 * @param CompositeUniforms composite The blend modes, channels, and mask flags (marshal, do not retain).
-	 * @param DrawTextures      textures  [DrawTextures.compositeLayer] + [DrawTextures.destinationSnapshot],
+	 * @param DrawTextures      textures [DrawTextures.compositeLayer] + [DrawTextures.destinationSnapshot],
 	 *   plus [DrawTextures.maskCoverage] when the composite is clipped.
 	 */
 	fun drawComposite(composite: CompositeUniforms, textures: DrawTextures)
@@ -602,13 +614,25 @@ public interface RenderPassEncoder {
 	 * Draws the mesh overlay's face fills of one mesh: every triangle in [buffers] as one instance,
 	 * positions fetched from [store].  There is no active fill (the active face fills as selected), so a
 	 * fill draw is never an active draw.  The bound pipeline must be [PipelinePurpose.OverlayFaceFill] -
-	 * never a glue pipeline, whose encoder latches the glue store on the position unit.
+	 * never a [PipelinePurpose.PuppetStoreDraw] pipeline, whose encoder latches the puppet's store on the
+	 * position unit.
 	 *
-	 * @param OverlayMeshBuffers buffers The mesh's resident overlay buffers.
-	 * @param DeformedPositionStore store The overlay's deformed positions.
-	 * @param OverlayDrawUniforms uniforms The draw's inputs.
+	 * @param OverlayMeshBuffers    buffers  The mesh's resident overlay buffers.
+	 * @param DeformedPositionStore store    The overlay's deformed positions.
+	 * @param OverlayDrawUniforms   uniforms The draw's inputs.
 	 */
 	fun drawOverlayFaceFill(buffers: OverlayMeshBuffers, store: DeformedPositionStore, uniforms: OverlayDrawUniforms)
+
+	/**
+	 * Draws the mesh overlay's weight fill of one mesh, as [drawOverlayFaceFill] draws its face fills: every triangle in
+	 * the weight ramp's colors, by the weights [RenderDevice.updateOverlayMeshWeights] gave its corners.  The bound
+	 * pipeline must be [PipelinePurpose.OverlayWeightFill].
+	 *
+	 * @param OverlayMeshBuffers    buffers  The mesh's resident overlay buffers, which hold weights.
+	 * @param DeformedPositionStore store    The overlay's deformed positions.
+	 * @param OverlayDrawUniforms   uniforms The draw's inputs.
+	 */
+	fun drawOverlayWeightFill(buffers: OverlayMeshBuffers, store: DeformedPositionStore, uniforms: OverlayDrawUniforms)
 
 	/**
 	 * Draws the mesh overlay's edges of one mesh, as [drawOverlayFaceFill] draws its fills, or the one
@@ -616,10 +640,10 @@ public interface RenderPassEncoder {
 	 * a cull order in the uniforms the draw samples [orderTexture], the frame's draw-order target, at its
 	 * own framebuffer pixel and leaves out the edge where a drawable in front of the mesh's own was drawn.
 	 *
-	 * @param OverlayMeshBuffers buffers The mesh's resident overlay buffers.
-	 * @param DeformedPositionStore store The overlay's deformed positions.
-	 * @param OverlayDrawUniforms uniforms The draw's inputs.
-	 * @param GpuTexture? orderTexture The draw-order texture a culling draw reads, or null for none.
+	 * @param OverlayMeshBuffers    buffers      The mesh's resident overlay buffers.
+	 * @param DeformedPositionStore store        The overlay's deformed positions.
+	 * @param OverlayDrawUniforms   uniforms     The draw's inputs.
+	 * @param GpuTexture?           orderTexture The draw-order texture a culling draw reads, or null for none.
 	 */
 	fun drawOverlayEdges(buffers: OverlayMeshBuffers, store: DeformedPositionStore, uniforms: OverlayDrawUniforms, orderTexture: GpuTexture? = null)
 
@@ -628,9 +652,9 @@ public interface RenderPassEncoder {
 	 * [OverlayMeshSpec.vertexDotCount]), the instance index being the vertex index; the bound pipeline must be
 	 * [PipelinePurpose.OverlayVertexDot].
 	 *
-	 * @param OverlayMeshBuffers buffers The mesh's resident overlay buffers.
-	 * @param DeformedPositionStore store The overlay's deformed positions.
-	 * @param OverlayDrawUniforms uniforms The draw's inputs.
+	 * @param OverlayMeshBuffers    buffers  The mesh's resident overlay buffers.
+	 * @param DeformedPositionStore store    The overlay's deformed positions.
+	 * @param OverlayDrawUniforms   uniforms The draw's inputs.
 	 */
 	fun drawOverlayVertexDots(buffers: OverlayMeshBuffers, store: DeformedPositionStore, uniforms: OverlayDrawUniforms)
 
@@ -640,9 +664,9 @@ public interface RenderPassEncoder {
 	 * entry when the mesh has them, else of its own corners, with that triangle's flag; the bound pipeline must be
 	 * [PipelinePurpose.OverlayFaceDot].
 	 *
-	 * @param OverlayMeshBuffers buffers The mesh's resident overlay buffers.
-	 * @param DeformedPositionStore store The overlay's deformed positions.
-	 * @param OverlayDrawUniforms uniforms The draw's inputs.
+	 * @param OverlayMeshBuffers    buffers  The mesh's resident overlay buffers.
+	 * @param DeformedPositionStore store    The overlay's deformed positions.
+	 * @param OverlayDrawUniforms   uniforms The draw's inputs.
 	 */
 	fun drawOverlayFaceDots(buffers: OverlayMeshBuffers, store: DeformedPositionStore, uniforms: OverlayDrawUniforms)
 
@@ -661,11 +685,11 @@ public interface DeformCapturePassEncoder {
 	 * copied into a 2D-texture store, since a texture cannot be a feedback target); Metal has no transform
 	 * feedback at all and would use a compute kernel.  None of that reaches here.
 	 *
-	 * @param GpuMesh         mesh                   The mesh to deform.
-	 * @param DeformUniforms  deform                 Its per-pose deform inputs (marshal, do not retain).
-	 * @param DrawTextures    textures               Its delta and warp control-point textures.
-	 * @param Int             destinationVertexOffset This mesh's base index in the store.
-	 * @param Int             vertexCount            How many vertices to capture.
+	 * @param GpuMesh        mesh                    The mesh to deform.
+	 * @param DeformUniforms deform                  Its per-pose deform inputs (marshal, do not retain).
+	 * @param DrawTextures   textures                Its delta and warp control-point textures.
+	 * @param Int            destinationVertexOffset This mesh's base index in the store.
+	 * @param Int            vertexCount             How many vertices to capture.
 	 */
 	fun captureDeformedPositions(
 		mesh: GpuMesh,

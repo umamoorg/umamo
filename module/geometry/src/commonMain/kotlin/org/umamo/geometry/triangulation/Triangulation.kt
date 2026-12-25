@@ -139,10 +139,10 @@ private fun edgeCountOf(polyline: IntArray, kind: ConstraintKind): Int = if (kin
 /**
  * Inserts every non-degenerate edge of every polyline, collecting the rejected ones.
  *
- * @param List<IntArray>                 polylines The polylines.
- * @param ConstraintKind                 kind      Their kind.
- * @param IntArray                       canonical The duplicate aliasing.
- * @param ConstraintInserter             inserter  The inserter over the triangulation.
+ * @param List<IntArray>                  polylines The polylines.
+ * @param ConstraintKind                  kind      Their kind.
+ * @param IntArray                        canonical The duplicate aliasing.
+ * @param ConstraintInserter              inserter  The inserter over the triangulation.
  * @param MutableList<RejectedConstraint> rejected  Receives the rejections.
  */
 private fun insertPolylines(polylines: List<IntArray>, kind: ConstraintKind, canonical: IntArray, inserter: ConstraintInserter, rejected: MutableList<RejectedConstraint>) {
@@ -165,9 +165,9 @@ private fun insertPolylines(polylines: List<IntArray>, kind: ConstraintKind, can
 /**
  * Reports every non-degenerate polyline edge as untriangulable.
  *
- * @param List<IntArray>                 polylines The polylines.
- * @param ConstraintKind                 kind      Their kind.
- * @param IntArray                       canonical The duplicate aliasing.
+ * @param List<IntArray>                  polylines The polylines.
+ * @param ConstraintKind                  kind      Their kind.
+ * @param IntArray                        canonical The duplicate aliasing.
  * @param MutableList<RejectedConstraint> rejected  Receives the rejections.
  */
 private fun reportUntriangulated(polylines: List<IntArray>, kind: ConstraintKind, canonical: IntArray, rejected: MutableList<RejectedConstraint>) {

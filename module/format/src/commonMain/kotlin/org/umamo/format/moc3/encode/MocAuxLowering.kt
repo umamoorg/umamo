@@ -1,13 +1,13 @@
 package org.umamo.format.moc3.encode
 
 import org.umamo.format.moc3.moc.Section
+import org.umamo.format.moc3.model.BlendShapeKeyform
 import org.umamo.format.moc3.model.RenderOrderChild
 
 /**
- * Synthesizes the glue, render-order, and offscreen tables - the object kinds whose packing is
- * deterministic but which own no keyform value tables of their own.
+ * Builds the glue, render-order, and offscreen sections (MOC3 §5.6).
  *
- * @param MocLoweringContext context The shared lowering derivations.
+ * @param MocLoweringContext context The shared lowering state.
  * @return Map Section index → element-region bytes.
  * @see <a href="https://docs.umamo.org/format/MOC3.md">MOC3.md §5.6</a>
  */
@@ -15,7 +15,7 @@ internal fun auxiliarySections(context: MocLoweringContext): Map<Int, ByteArray>
 	val doc = context.doc
 	val sink = SectionSink(doc.version)
 
-	// glue value tables
+	// Glue value tables.
 	if (doc.glues.isNotEmpty()) {
 		val vertexStart = ArrayList<Int>()
 		val glueVertexCount = ArrayList<Int>()
@@ -50,7 +50,7 @@ internal fun auxiliarySections(context: MocLoweringContext): Map<Int, ByteArray>
 		sink.putShorts(Section.GLUE_VERTEX_INDICES, indices)
 	}
 
-	// render-order group tree
+	// Render-order group tree.
 	if (doc.renderOrderGroups.isNotEmpty()) {
 		val groups = doc.renderOrderGroups
 		val childCount = ArrayList<Int>()
@@ -73,18 +73,19 @@ internal fun auxiliarySections(context: MocLoweringContext): Map<Int, ByteArray>
 		sink.putInts(Section.RENDER_ORDER_CHILD_INDEX, childIndex)
 		sink.putInts(Section.RENDER_ORDER_GROUP_INDEX, childGroupIndex)
 
-		// Per-group render count (83) and child draw-order extent (84/85), which the runtime reads.  A kind-0 child's draw order is its
-		// mesh's; a kind-1 child's is its sub-group part's; the render count recurses into sub-groups and
-		// counts an extra slot for a sub-group part that owns an offscreen.  Draw order = floor(0.001+value).
+		// Sections 83-85: per-group recursive render count and draw-order extent across every
+		// keyform of every child.  Draw order is floor(0.001 + value); kind-0 children read their
+		// mesh's keyforms and kind-1 children read their sub-group part's.  Sub-group parts that
+		// own an offscreen occupy one extra render slot.
 		//
-		// MOC3 §5.6: the extent spans every keyform of every child, so it covers each draw order the
-		// keyform grid can blend to.  The runtime shares render orders between drawables, or fails its
-		// update outright, once a posed child leaves the stored extent (DrawOrderExtentOracleTest).
+		// MOC3 §5.6: if a posed child's draw order falls outside [min, max], the runtime shares
+		// render orders or rejects the update (DrawOrderExtentOracleTest).
 		val ownerParts = doc.offscreens.map { it.ownerPartIndex }.toHashSet()
 		val renderCountMemo = HashMap<Int, Int>()
 
 		/**
-		 * Total render-index count of group [groupIndex] (recursive, with offscreen-owner slots).
+		 * Returns the recursive render-index count for [groupIndex], counting an extra slot for
+		 * each sub-group part that owns an offscreen.
 		 *
 		 * @param Int groupIndex The render-order group index.
 		 * @return Int The recursive render count.
@@ -101,10 +102,10 @@ internal fun auxiliarySections(context: MocLoweringContext): Map<Int, ByteArray>
 			}
 
 		/**
-		 * The integer draw orders one render-order [child] holds across its keyforms (its mesh's, or its sub-group part's).
+		 * Returns the floored draw orders (`floor(0.001 + value)`) across all keyforms of [child].
 		 *
 		 * @param RenderOrderChild child A render-order child.
-		 * @return List<Int> The floored draw order (`floor(0.001 + value)`) of each keyform.
+		 * @return List<Int> The floored draw order for each keyform.
 		 */
 		fun childDrawOrders(child: RenderOrderChild): List<Int> {
 			val drawOrderValues =
@@ -124,8 +125,8 @@ internal fun auxiliarySections(context: MocLoweringContext): Map<Int, ByteArray>
 		for (groupIndex in groups.indices) {
 			renderCounts.add(renderCount(groupIndex))
 			val childOrders = groups[groupIndex].children.flatMap(::childDrawOrders)
-			// MOC3 §5.6: an EMPTY group stores the max/min fold identities (-INT_MAX / INT_MAX),
-			// not a 500 default - probed on the ModelWithOffscreen family's childless groups.
+			// MOC3 §5.6: empty groups store the max/min fold identities (-Int.MAX_VALUE /
+			// Int.MAX_VALUE) rather than a default draw order.
 			maxDraw.add(childOrders.maxOrNull() ?: -Int.MAX_VALUE)
 			minDraw.add(childOrders.minOrNull() ?: Int.MAX_VALUE)
 		}
@@ -135,33 +136,57 @@ internal fun auxiliarySections(context: MocLoweringContext): Map<Int, ByteArray>
 		sink.putInts(Section.RENDER_ORDER_GROUP_MIN_DRAW_ORDER, minDraw)
 	}
 
-	// offscreens: per-object scalar sections + keyform tables
+	// MOC3 v6 §5.6: sections 152 and 160 are required on every v6 file even when it has no
+	// offscreens (filled with -1); the runtime's consistency check rejects files without them.
+	//
+	// Section 152 (OFFSCREEN_BY_PART): inverse of OFFSCREEN_OWNER_PART, or -1 if unowned.
+	val offscreenByPart = IntArray(doc.parts.size) { -1 }
+
+	for ((offscreenIndex, offscreen) in doc.offscreens.withIndex()) {
+		if (offscreen.ownerPartIndex in offscreenByPart.indices) {
+			offscreenByPart[offscreen.ownerPartIndex] = offscreenIndex
+		}
+	}
+
+	sink.putInts(Section.OFFSCREEN_BY_PART, offscreenByPart.toList())
+	// Section 160 (MOC3 v6 §5.6): maps each part keyform (in section 58 order) to the offscreen
+	// keyform row it drives.  Offscreen keyforms share their owner part's grid, so owner forms
+	// map 1:1 to offscreen rows.  Non-owner forms and trailing part blend-shape delta rows map to -1.
+	val offscreenRowBase = IntArray(doc.offscreens.size)
+	var offscreenRowCursor = 0
+
+	for ((offscreenIndex, offscreen) in doc.offscreens.withIndex()) {
+		offscreenRowBase[offscreenIndex] = offscreenRowCursor
+		offscreenRowCursor += offscreen.keyforms.size
+	}
+
+	val partKeyformOffscreenRows = ArrayList<Int>()
+
+	for ((partIndex, part) in doc.parts.withIndex()) {
+		val offscreenIndex = offscreenByPart[partIndex]
+		val offscreenKeyformCount = if (offscreenIndex >= 0) doc.offscreens[offscreenIndex].keyforms.size else 0
+
+		for (keyformIndex in part.drawOrderKeyforms.indices) {
+			partKeyformOffscreenRows.add(
+				if (keyformIndex < offscreenKeyformCount) offscreenRowBase[offscreenIndex] + keyformIndex else -1,
+			)
+		}
+	}
+
+	for (record in context.blendLayout.partRecords) {
+		repeat(record.keyforms.count { it is BlendShapeKeyform.Part }) { partKeyformOffscreenRows.add(-1) }
+	}
+
+	sink.putInts(Section.PART_KEYFORM_OFFSCREEN_ROW, partKeyformOffscreenRows)
+
+	// Offscreens: per-object scalars and keyform tables (MOC3 v6 §5.6).
 	if (doc.offscreens.isNotEmpty()) {
 		sink.putInts(Section.OFFSCREEN_OWNER_PART, doc.offscreens.map { it.ownerPartIndex })
 		sink.putBytes(Section.OFFSCREEN_CONSTANT_FLAGS, ByteArray(doc.offscreens.size) { doc.offscreens[it].constantFlags.toByte() })
 		sink.putInts(Section.OFFSCREEN_BLEND_MODE, doc.offscreens.map { it.blendMode })
 		sink.putInts(Section.OFFSCREEN_MASK_COUNT, doc.offscreens.map { it.maskCount })
-		// 152: the per-part inverse of OFFSCREEN_OWNER_PART (-1 for offscreen-less parts).
-		val offscreenByPart = IntArray(doc.parts.size) { -1 }
-
-		for ((offscreenIndex, offscreen) in doc.offscreens.withIndex()) {
-			if (offscreen.ownerPartIndex in offscreenByPart.indices) {
-				offscreenByPart[offscreen.ownerPartIndex] = offscreenIndex
-			}
-		}
-
-		sink.putInts(Section.OFFSCREEN_BY_PART, offscreenByPart.toList())
-		// 160 gets the SAME inverse map, and it must be written: the runtime reads it as a per-part
-		// offscreen index, so leaving it empty makes it read the neighbouring section's bytes as part
-		// indices and take the core down (not a rejected file - a segfault inside it).
-		//
-		// The two columns are byte-identical in every corpus file but modelA, where 152 is the exact
-		// inverse of the offscreen owner column (155) and 160 names a different, larger set of parts
-		// that matches no owner.  Which makes 152 the reconstructible one and 160 an editor-internal
-		// artifact, in the same class as the keyform-binding numbering: we write the consistent
-		// inverse in both rather than reproduce a divergence we cannot derive.
-		sink.putInts(Section.OFFSCREEN_BY_PART_ALIAS, offscreenByPart.toList())
-		// 158: cumulative mask base (the scan of 159; MOC3 §5.6, OffscreenKeyformProbeTest).
+		// Section 158: cumulative mask base into the offscreen prefix of section 80
+		// (MOC3 v6 §5.6, OffscreenKeyformProbeTest).
 		val maskBases = ArrayList<Int>()
 		var maskBaseCursor = 0
 
@@ -172,12 +197,12 @@ internal fun auxiliarySections(context: MocLoweringContext): Map<Int, ByteArray>
 
 		sink.putInts(Section.OFFSCREEN_MASK_BASE, maskBases)
 
-		// Keyform tables only when the typed extraction populated them (else carried).
+		// Emit keyform tables only when every offscreen has populated keyforms.
 		if (doc.offscreens.all { it.keyforms.isNotEmpty() }) {
 			val offscreenOpacities = doc.offscreens.flatMap { offscreen -> offscreen.keyforms.map { it.opacity } }
 			sink.putFloats(Section.OFFSCREEN_OPACITY, offscreenOpacities)
-			// 162/163: keyform → color-prefix row maps; identity because the offscreen keyform
-			// rows ARE the color tables' prefix, in offscreen order.
+			// Sections 162/163: keyform-to-color-row maps.  Identity because offscreen keyforms
+			// occupy the color tables' leading prefix in offscreen order.
 			val identityRows = (0 until offscreenOpacities.size).toList()
 			sink.putInts(Section.OFFSCREEN_KEYFORM_MULTIPLY_ROW, identityRows)
 			sink.putInts(Section.OFFSCREEN_KEYFORM_SCREEN_ROW, identityRows)

@@ -31,9 +31,9 @@ class KeyformSheetSnapTest {
 	 * The snap reach on the row keyed [rowKey], in [parameterId]'s units: the snap radius over the lane's
 	 * travel band, the same mapping the lane draws with.
 	 *
-	 * @param ParametersPanelHarness harness The mounted harness.
-	 * @param String rowKey The row.
-	 * @param ParameterId parameterId The parameter of the row's section.
+	 * @param ParametersPanelHarness harness     The mounted harness.
+	 * @param String                 rowKey      The row.
+	 * @param ParameterId            parameterId The parameter of the row's section.
 	 * @return Float The reach.
 	 */
 	private fun ComposeUiTest.snapReach(harness: ParametersPanelHarness, rowKey: String, parameterId: ParameterId): Float {

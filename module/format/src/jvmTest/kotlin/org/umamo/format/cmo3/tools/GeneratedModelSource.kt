@@ -18,6 +18,12 @@ import java.io.File
  * `class X : Y()` form used for an empty one.
  */
 
+private val SERIAL_TAG = Regex("""^@SerialTag\("([^"]+)"\)$""")
+private val ENUM_DECLARATION = Regex("""^public enum class \w+ \{([^}]*)}$""")
+private val CLASS_DECLARATION = Regex("""^public (?:open )?class \w+""")
+private val PROPERTY_DECLARATION = Regex("""^\tpublic (?:open )?var `([^`]+)`:""")
+private val SERIAL_NAME = Regex("""^\t@SerialName\("([^"]+)"\)$""")
+
 /** One serialized field of a generated class, kept verbatim so re-emission is faithful. */
 internal class ModelField(
 	/** The on-disk `xs.n` name, which is what sample inference matches against. */
@@ -44,12 +50,6 @@ internal class GeneratedModelSource(
 	val enums: MutableMap<String, MutableSet<String>> = linkedMapOf(),
 	val classes: MutableMap<String, ModelClass> = linkedMapOf(),
 )
-
-private val SERIAL_TAG = Regex("""^@SerialTag\("([^"]+)"\)$""")
-private val ENUM_DECLARATION = Regex("""^public enum class \w+ \{([^}]*)}$""")
-private val CLASS_DECLARATION = Regex("""^public (?:open )?class \w+""")
-private val PROPERTY_DECLARATION = Regex("""^\tpublic (?:open )?var `([^`]+)`:""")
-private val SERIAL_NAME = Regex("""^\t@SerialName\("([^"]+)"\)$""")
 
 /**
  * Parses a previously generated model file, or returns an empty model when it does not exist.

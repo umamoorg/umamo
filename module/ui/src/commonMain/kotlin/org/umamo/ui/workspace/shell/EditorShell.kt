@@ -101,28 +101,28 @@ import org.umamo.ui.workspace.statusbar.StatusBar
  * GL [viewportHost], override specific spaces, share a pre-populated [commandRegistry] (e.g. with File
  * commands), drive the [languageTag] from settings, and persist via [onLayoutChange].
  *
- * @param InterfaceLayout initialLayout The starting layout (defaults to the seeded built-in layout).
- * @param ViewportHost? viewportHost What draws a 2D viewport area, or null with no render service to draw with.
- * @param Map spaceOverrides Per-kind space descriptors layered over the base registry.
- * @param List propertyTabOverrides Property tabs layered over the base tab set (a vendor extension seam).
- * @param CommandRegistry commandRegistry The action registry (the app may pre-register commands).
- * @param SidebarRegistry sidebarRegistry The tabs and panels every work-surface sidebar draws from; the app
+ * @param InterfaceLayout    initialLayout        The starting layout (defaults to the seeded built-in layout).
+ * @param ViewportHost?      viewportHost         What draws a 2D viewport area, or null with no render service to draw with.
+ * @param Map                spaceOverrides       Per-kind space descriptors layered over the base registry.
+ * @param List               propertyTabOverrides Property tabs layered over the base tab set (a vendor extension seam).
+ * @param CommandRegistry    commandRegistry      The action registry (the app may pre-register commands).
+ * @param SidebarRegistry    sidebarRegistry      The tabs and panels every work-surface sidebar draws from; the app
  *   holds one per window, so it outlives a document swap.
- * @param List appMenu The application menu bar, one command family per menu, shown to the left of the workspace
+ * @param List               appMenu              The application menu bar, one command family per menu, shown to the left of the workspace
  *   tabs; empty (the default) renders no bar.  The shell builds each menu from the registry, inside its own
  *   locale and keymap, so the app names the menus and holds none of their rows.
- * @param String languageTag The active UI language (BCP-47).
- * @param Keymap keymap The active keymap (defaults to the built-in default preset; the persistent wrapper
+ * @param String             languageTag          The active UI language (BCP-47).
+ * @param Keymap             keymap               The active keymap (defaults to the built-in default preset; the persistent wrapper
  *   injects the settings-resolved keymap so a preset change or a rebind takes effect everywhere at once).
- * @param Function onLayoutChange Called with every new layout, for persistence.
- * @param Function onLayoutDragChange Called with true when a splitter drag begins and false when it
+ * @param Function           onLayoutChange       Called with every new layout, for persistence.
+ * @param Function           onLayoutDragChange   Called with true when a splitter drag begins and false when it
  *   ends; the persistence wrapper holds the debounced write while the drag is live and commits
  *   immediately at its end.  The signal carries no layout and publishes nothing, so it bypasses
  *   [WorkspaceLayoutController] on purpose - a controller pass-through would add API for no state.
- * @param ArtworkOperations? artwork The app's artwork orchestrations over the area the command fires in,
+ * @param ArtworkOperations? artwork              The app's artwork orchestrations over the area the command fires in,
  *   or null (the default) when no open document can take artwork.  The shell registers the commands
  *   itself so the operation strip lands in the hovered work surface.
- * @param Function? exportImage Export Image, handed the 2D viewport area it should frame (or null when the
+ * @param Function?          exportImage          Export Image, handed the 2D viewport area it should frame (or null when the
  *   pointer last touched none), or null (the default) when nothing can be captured.  The shell registers the
  *   command itself because only its routing knows which viewport the rigger means.
  */
@@ -160,11 +160,14 @@ fun EditorShell(
 	// restart.  Registration comes first, so the palette lists the shell's groups in the order declared there.
 	RegisterShellCommands(commandRegistry, controllers, artwork, exportImage)
 	EndRelationPickOnCommand(commandRegistry, controllers.relationPick)
+	EndAwaitedMoveOnCommand(commandRegistry, LocalEditorSession.current)
 	ReclaimShellFocus(controllers, languageTag)
 
 	// The open document the key ladder hands its arms, read afresh for each key event.
 	val editorSession = LocalEditorSession.current
 	val selection = LocalSelection.current
+	// A MIDI button press runs its bound command under the same modal precedence a key press does.
+	val midiDispatch = rememberMidiDispatch(commandRegistry) { controllers.modalState(editorSession, selection, commandRegistry, keymap) }
 	// Whether a tracked operation has run past the grace, read as a flip so a task's steps recompose nothing here.
 	val busyPointer = collectBusyPointerAsState(LocalProgressTracker.current)
 	// The window-wide cursor: hidden under an armed relation pick (the shell draws the eyedropper
@@ -207,8 +210,10 @@ fun EditorShell(
 				.pointerHoverIcon(claimedPointerIcon, overrideDescendants = cursorClaim.overridesDescendants)
 				// The window-space pointer tracker for the shell cursor overlays.  The root surface inside
 				// fills this box from its origin, so the observer and the overlays agree on positions.
-				.pointerInput(Unit) {
-					observeWindowPointer { position -> shellPointerPosition = position }
+				// It also ends a knob's turn at a press, before the control or the viewport under the pointer
+				// reads the pose the turn left.
+				.pointerInput(midiDispatch) {
+					observeWindowPointer(onPress = { midiDispatch?.endTurns() }) { position -> shellPointerPosition = position }
 				}
 				// The press that ends text entry (ShellTextEntry.kt).
 				.releaseTextEntryOnPress(controllers.inlineEditController, controllers.overlays, controllers.focusRequester)

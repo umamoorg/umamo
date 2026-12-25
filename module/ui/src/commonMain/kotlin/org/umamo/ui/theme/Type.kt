@@ -23,6 +23,9 @@ import org.umamo.ui.resources.noto_sans_cjk_tc_regular
  * Latin, a Noto Sans CJK cut chosen by UI language for CJK; Regular only (heavier weights synthesize).
  */
 
+/** The active type scale (defaults to the system family; [UmamoTheme] provides the Inter/Noto scale). */
+val LocalUmamoTypography = staticCompositionLocalOf { umamoTypographyWith(FontFamily.Default) }
+
 /**
  * The UI font family: Inter first, then the Noto Sans CJK cut for the active UI language.  Pairing them
  * in one family lets the layout fall back to Noto for any glyph Inter lacks, so CJK renders from the
@@ -115,8 +118,8 @@ fun umamoTypographyWith(family: FontFamily): UmamoTypography {
 	/**
 	 * Builds one text style of the scale, in the given family.
 	 *
-	 * @param Int sizeSp The font size, in sp.
-	 * @param Int lineSp The line height, in sp.
+	 * @param Int        sizeSp The font size, in sp.
+	 * @param Int        lineSp The line height, in sp.
 	 * @param FontWeight weight The font weight.
 	 * @return TextStyle The style.
 	 */
@@ -149,6 +152,3 @@ fun umamoTypographyWith(family: FontFamily): UmamoTypography {
  */
 @Composable
 fun umamoTypography(): UmamoTypography = umamoTypographyWith(rememberUiFontFamily())
-
-/** The active type scale (defaults to the system family; [UmamoTheme] provides the Inter/Noto scale). */
-val LocalUmamoTypography = staticCompositionLocalOf { umamoTypographyWith(FontFamily.Default) }

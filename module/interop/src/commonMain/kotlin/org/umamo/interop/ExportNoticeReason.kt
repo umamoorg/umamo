@@ -41,6 +41,27 @@ sealed interface ExportNoticeReason {
 	 */
 	data class LatticeDepthFlattened(val warpNames: List<String>) : ExportNoticeReason
 
+	/**
+	 * These drawables' bone weights have no exact form in a Cubism file, which welds a vertex between two meshes at
+	 * most and draws a triangle from one: a vertex was weighted to more than two deformers, or a triangle's corners to
+	 * deformers of which none held all three.  Each was written as near as the format allows, with the smallest
+	 * weights given up, so it moves a little differently when the file is reopened.  Raised once per export, as a
+	 * document-level finding.
+	 *
+	 * @property List<String> drawableNames The drawables' display names, in document order.
+	 */
+	data class SkinWeightsReduced(val drawableNames: List<String>) : ExportNoticeReason
+
+	/**
+	 * A glue welds these drawables to another mesh at a vertex two deformers carry between them.  A Cubism file holds
+	 * such a vertex once in each deformer's mesh and welds the two copies with a glue of its own, so the glue could
+	 * be written onto one copy alone, the one whose deformer carries more of the vertex, and it pulls the vertex less
+	 * than it does in Umamo.  Raised once per export, as a document-level finding.
+	 *
+	 * @property List<String> drawableNames The drawables' display names, in document order.
+	 */
+	data class SkinGlueWeakened(val drawableNames: List<String>) : ExportNoticeReason
+
 	// MOC3 lowering.
 
 	/**

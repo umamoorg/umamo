@@ -1,12 +1,14 @@
 package org.umamo.ui.transform
 
 import org.umamo.edit.AdjustableOperation
+import org.umamo.edit.AdjustableOperationKind
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ElementEditKind
 import org.umamo.edit.ElementTopology
 import org.umamo.edit.NoticePlacement
 import org.umamo.edit.TargetShape
+import org.umamo.edit.change.DeformerChange
 import org.umamo.edit.transform.DepthRotationSetup
 import org.umamo.edit.transform.ModalCaptureSource
 import org.umamo.edit.transform.PointsInDepth
@@ -40,10 +42,10 @@ import org.umamo.runtime.model.valuesFor
  * pieces they bend in, and where they were captured.  The strip's reruns replay it, so it never reads the live model.
  *
  * @property Map<ElementOwner, OwnerWorldGeometry> geometryByOwner Each covered owner's frozen geometry, in capture order.
- * @property Map<ElementOwner, Set<Int>> coveredByOwner Each covered owner's covered points.
- * @property List<ShapePiece> pieces The pieces of the selection, each bent about its own pivot.
- * @property ShapePiece depthPiece The piece whose radius the depth rotation takes: the active owner's, else the first.
- * @property ElementEditStage stage Where the geometry was captured, and so how a moved lattice lands.
+ * @property Map<ElementOwner, Set<Int>>           coveredByOwner  Each covered owner's covered points.
+ * @property List<ShapePiece>                      pieces          The pieces of the selection, each bent about its own pivot.
+ * @property ShapePiece                            depthPiece      The piece whose radius the depth rotation takes: the active owner's, else the first.
+ * @property ElementEditStage                      stage           Where the geometry was captured, and so how a moved lattice lands.
  */
 internal class ToShapeCapture(
 	val geometryByOwner: Map<ElementOwner, OwnerWorldGeometry>,
@@ -73,6 +75,11 @@ internal class ToShapeCapture(
 					!shapedOwnerPositions(owner, geometry.world, pieces, settings).contentEquals(geometry.world)
 				}
 
+				// A bone is two points on a line, with no surface to wrap.
+				is BoneWorldGeometry -> {
+					false
+				}
+
 				is LatticeWorldGeometry -> {
 					val original = pointsOf(geometry)
 					val shaped = shapedOwnerPoints(owner, original, pieces, settings)
@@ -80,6 +87,13 @@ internal class ToShapeCapture(
 				}
 			}
 		}
+
+	/**
+	 * Whether any strip setting can move a point, tested with a full-turn sphere since it moves any point off the pivot.
+	 *
+	 * @return Boolean False for a selection with no reach, which no shape bends.
+	 */
+	fun canBend(): Boolean = moves(ToShapeSettings(shape = TargetShape.Sphere))
 
 	/**
 	 * A lattice's captured points with their depths, one per point.
@@ -92,9 +106,9 @@ internal class ToShapeCapture(
 	/**
 	 * One owner bent onto [settings]' shape: a mesh's new rest shape, or a lattice's points with their new depths.
 	 *
-	 * @param ElementOwner owner The owner.
+	 * @param ElementOwner       owner    The owner.
 	 * @param OwnerWorldGeometry geometry Its frozen geometry.
-	 * @param ToShapeSettings settings The shape to wrap onto.
+	 * @param ToShapeSettings    settings The shape to wrap onto.
 	 * @return MeshJobOutcome The outcome.
 	 */
 	private fun shapedOutcome(
@@ -113,6 +127,10 @@ internal class ToShapeCapture(
 				val shaped = shapedOwnerPoints(owner, pointsOf(geometry), pieces, settings)
 				geometry.outcomeOf(shaped.positions, covered, latticeDepthOf(shaped.depths))
 			}
+
+			is BoneWorldGeometry -> {
+				geometry.outcomeOf(geometry.world, covered)
+			}
 		}
 	}
 
@@ -120,8 +138,8 @@ internal class ToShapeCapture(
 	 * Bends the capture onto [settings]' shape and folds it onto [baseModel]: each mesh's new rest shape, and each
 	 * lattice's points with their pending forms at the pose.
 	 *
-	 * @param ToShapeSettings settings The shape to wrap onto.
-	 * @param PuppetModel baseModel The model the moved rest shapes fold onto.
+	 * @param ToShapeSettings settings  The shape to wrap onto.
+	 * @param PuppetModel     baseModel The model the moved rest shapes fold onto.
 	 * @return MeshDriveResult The drive, landed by [commitDrive] or [amendDrive].
 	 */
 	fun drive(settings: ToShapeSettings, baseModel: PuppetModel): MeshDriveResult {
@@ -132,7 +150,7 @@ internal class ToShapeCapture(
 			outcomes.add(shapedOutcome(owner, geometry, settings))
 
 			when (geometry) {
-				is DrawableWorldGeometry -> {}
+				is DrawableWorldGeometry, is BoneWorldGeometry -> {}
 
 				is LatticeWorldGeometry -> {
 					latticeMoved[geometry.deformerId] = coveredByOwner[owner].orEmpty()
@@ -148,11 +166,11 @@ internal class ToShapeCapture(
  * Captures the points the session's selection covers across [geometries] for a To Shape, wrapped in pieces by the
  * session's pivot mode as a Rotate would turn them.
  *
- * @param EditorSession session The session: its selection, pivot mode, and 2D cursor.
- * @param List<OwnerWorldGeometry> geometries Every owner in the edit, as captured from the committed model.
+ * @param EditorSession                      session         The session: its selection, pivot mode, and 2D cursor.
+ * @param List<OwnerWorldGeometry>           geometries      Every owner in the edit, as captured from the committed model.
  * @param Map<ElementOwner, ElementTopology> topologyByOwner Each owner's vertices, edges, and faces.
- * @param Pair<Float, Float>? activeAnchor The active element's own median, world (x, z), or null with nothing active.
- * @param ElementEditStage stage Where they were captured.
+ * @param Pair<Float, Float>?                activeAnchor    The active element's own median, world (x, z), or null with nothing active.
+ * @param ElementEditStage                   stage           Where they were captured.
  * @return ToShapeCapture? The capture, or null when nothing is covered.
  */
 internal fun toShapeCaptureOf(
@@ -194,15 +212,16 @@ internal fun toShapeCaptureOf(
  * Runs a To Shape over the selected points as one undo step, registered on the operation strip in [areaId] with its
  * Shape, Axis, Degrees, and Factor rows, and hands the depth rotation the depth of the shape's center over the
  * Unchanged surface.  It runs in Pose mode alone, never while a modal operator holds the session; a selection that
- * covers nothing or would not move posts a near-cursor notice and records nothing.
+ * covers nothing or that no shape would bend posts a near-cursor notice and records nothing.  If the retained strip
+ * settings bend nothing, the run opens the strip without recording an undo step.
  *
- * @param EditorSession session The session owning the selection and the commits.
- * @param List<OwnerWorldGeometry> geometries The session owners' live world geometry.
+ * @param EditorSession                      session         The session owning the selection and the commits.
+ * @param List<OwnerWorldGeometry>           geometries      The session owners' live world geometry.
  * @param Map<ElementOwner, ElementTopology> topologyByOwner Each owner's vertices, edges, and faces.
- * @param Pair<Float, Float>? activeAnchor The active element's own median, world (x, z), or null with nothing active.
- * @param ElementEditStage stage Where [geometries] were captured.
- * @param TargetShape shape The surface the command named.
- * @param String areaId The viewport that executes, where the strip shows.
+ * @param Pair<Float, Float>?                activeAnchor    The active element's own median, world (x, z), or null with nothing active.
+ * @param ElementEditStage                   stage           Where [geometries] were captured.
+ * @param TargetShape                        shape           The surface the command named.
+ * @param String                             areaId          The viewport that executes, where the strip shows.
  * @return AdjustableOperation? The registered record, or null when nothing was recorded.
  */
 internal fun runToShape(
@@ -218,8 +237,8 @@ internal fun runToShape(
 		return null
 	}
 
-	val settings = ToShapeSettings(shape)
-	val capture = toShapeCaptureOf(session, geometries, topologyByOwner, activeAnchor, stage)?.takeIf { captured -> captured.moves(settings) }
+	val settings = toShapeSettingsOf(session.adjustedRows(AdjustableOperationKind.ToShape)).copy(shape = shape)
+	val capture = toShapeCaptureOf(session, geometries, topologyByOwner, activeAnchor, stage)?.takeIf { captured -> captured.canBend() }
 
 	if (capture == null) {
 		session.emitNotice("notice.toShape.nothing", NoticePlacement.NearCursor)
@@ -228,27 +247,28 @@ internal fun runToShape(
 	}
 
 	val depthRotationBefore = session.depthRotationSetup
+	val landed = capture.moves(settings) && session.commitDrive(capture.drive(settings, session.model.value), capture.stage, ElementEditKind.ToShape, capture.movedIndicesByDrawable)
 
-	if (!session.commitDrive(capture.drive(settings, session.model.value), capture.stage, ElementEditKind.ToShape, capture.movedIndicesByDrawable)) {
-		return null
+	if (landed) {
+		session.handDepthRotationTheShape(capture.depthPiece, settings, depthRotationBefore)
 	}
 
-	session.handDepthRotationTheShape(capture.depthPiece, settings, depthRotationBefore)
-
-	return registerToShapeAdjustment(session, areaId, capture, settings, depthRotationBefore)
+	return registerToShapeAdjustment(session, areaId, capture, settings, depthRotationBefore, landed)
 }
 
 /**
- * Registers the To Shape that just committed as the session's adjustable operation: its rows start at [settings],
- * and each adjustment rebends the RETAINED [capture] over the record's base, landing over the same step and handing the
- * depth rotation the adjusted shape.
+ * Registers the To Shape that just ran as the session's adjustable operation: its rows start at [settings], and each
+ * adjustment rebends the RETAINED [capture] over the record's base, landing over the same step and handing the depth
+ * rotation the adjusted shape.
  *
- * @param EditorSession session The session the To Shape committed into.
- * @param String areaId The viewport it ran in (where the strip shows).
- * @param ToShapeCapture capture The frozen capture.
- * @param ToShapeSettings settings The shape it landed with.
+ * @param EditorSession      session             The session the To Shape ran in.
+ * @param String             areaId              The viewport it ran in (where the strip shows).
+ * @param ToShapeCapture     capture             The frozen capture.
+ * @param ToShapeSettings    settings            The shape it landed with.
  * @param DepthRotationSetup depthRotationBefore The depth rotation's setup before the To Shape ran, which an adjustment
  *   that bends nothing puts back.
+ * @param Boolean            landed              Whether the To Shape recorded an undo step; if false, the first non-empty
+ *   adjustment creates one.
  * @return AdjustableOperation? The record, or null when the session refused the registration.
  */
 internal fun registerToShapeAdjustment(
@@ -257,11 +277,28 @@ internal fun registerToShapeAdjustment(
 	capture: ToShapeCapture,
 	settings: ToShapeSettings,
 	depthRotationBefore: DepthRotationSetup,
-): AdjustableOperation? =
-	session.registerAdjustableOperation(session.model.value, areaId, toShapeParameters(settings)) { record ->
+	landed: Boolean,
+): AdjustableOperation? {
+	val parameters = toShapeParameters(settings)
+
+	/**
+	 * Bends the captured points again by the record's rows.
+	 *
+	 * @param AdjustableOperation record The record with the rows the rigger set.
+	 */
+	fun bendAgain(record: AdjustableOperation) {
 		val adjusted = toShapeSettingsOf(record.parameters)
 
 		if (session.amendDrive(record, capture.drive(adjusted, record.baseSnapshot.model), capture.stage)) {
 			session.handDepthRotationTheShape(capture.depthPiece, adjusted, depthRotationBefore)
 		}
 	}
+
+	if (landed) {
+		return session.registerAdjustableOperation(AdjustableOperationKind.ToShape, session.model.value, areaId, parameters, ::bendAgain)
+	}
+
+	val change = DeformerChange.PoseLattice(capture.geometryByOwner.keys.filterIsInstance<ElementOwner.Deformer>().map { owner -> owner.id }, ElementEditKind.ToShape)
+
+	return session.registerAdjustableOperationWithNoStep(AdjustableOperationKind.ToShape, change, areaId, parameters, ::bendAgain)
+}

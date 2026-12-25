@@ -138,9 +138,11 @@ class CommandTableOrderTest {
 				"view.overlay.cursor",
 				"view.overlay.info",
 				"view.overlay.selectionTint",
-				"view.overlay.deformers",
+				"view.overlay.warps",
+				"view.overlay.bones",
 				"view.overlay.wireframe",
 				"view.overlay.wireframeCulling",
+				"view.overlay.weights",
 				"view.overlay.dimBackFacing",
 			),
 			overlayCommands(AreaOverlayHub(), routing(), viewportPresent = false).map { command -> command.id },
@@ -176,6 +178,10 @@ class CommandTableOrderTest {
 				topologyCommands(null, routing, availability) +
 				meshGenerationCommands(availability, routing, null, null) +
 				latticeCommands(null, routing, availability) +
+				addCommands(null, routing, availability) +
+				boneCommands(null) +
+				structureCommands(null, routing) +
+				vertexGroupCommands(null, routing) +
 				proportionalCommands(null, availability) +
 				displayCommands(null, availability) +
 				atlasCommands(availability, routing, null)
@@ -243,6 +249,7 @@ class CommandTableOrderTest {
 				"uv.pinPlacement",
 				"uv.unpinPlacement",
 				"mesh.duplicate",
+				"mesh.extrude",
 				"mesh.merge",
 				"mesh.merge.atCenter",
 				"mesh.merge.atFirst",
@@ -253,7 +260,34 @@ class CommandTableOrderTest {
 				"mesh.generateFromArt",
 				"mesh.generateQuad",
 				"lattice.subdivide",
-				"deformer.createWarp",
+				"object.add",
+				"deformer.addBone",
+				"deformer.addWarp",
+				"bone.addAngleParameter",
+				"bone.flipNames",
+				"bone.autoNameSides",
+				"object.delete",
+				"object.setParent",
+				"object.clearParent",
+				"vertexGroup.pie",
+				"vertexGroup.assign",
+				"vertexGroup.removeFrom",
+				"vertexGroup.select",
+				"vertexGroup.deselect",
+				"vertexGroup.removeFromAll",
+				"weights.normalizeAll",
+				"weights.normalize",
+				"weights.invert",
+				"weights.clean",
+				"weights.quantize",
+				"weights.levels",
+				"weights.smooth",
+				"weights.limitTotal",
+				"vertexGroup.lockAll",
+				"vertexGroup.unlockAll",
+				"vertexGroup.invertLocks",
+				"weights.normalizeVertex",
+				"weights.copyVertex",
 				"mesh.proportional.toggle",
 				"mesh.proportional.connectedToggle",
 				"mesh.proportional.falloff.smooth",
@@ -580,6 +614,7 @@ class CommandTableOrderTest {
 				"keyform.delete",
 				"keyform.insertPie",
 				"keyform.insert.lattice",
+				"keyform.insert.bone",
 				"keyform.insert.opacity",
 				"keyform.insert.colors",
 				"keyform.insert.all",

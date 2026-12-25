@@ -15,9 +15,12 @@ import org.umamo.ui.LocalSettings
 import org.umamo.ui.action.KeymapCategory
 import org.umamo.ui.resources.Res
 import org.umamo.ui.resources.settings_colors_deformers
+import org.umamo.ui.resources.settings_colors_group_bone
 import org.umamo.ui.resources.settings_colors_group_edge
 import org.umamo.ui.resources.settings_colors_group_face
+import org.umamo.ui.resources.settings_colors_group_lattice
 import org.umamo.ui.resources.settings_colors_group_vertex
+import org.umamo.ui.resources.settings_colors_group_weight
 import org.umamo.ui.resources.settings_colors_mesh_edit
 import org.umamo.ui.resources.settings_colors_viewport
 import org.umamo.ui.resources.settings_section_artwork_files
@@ -25,6 +28,8 @@ import org.umamo.ui.resources.settings_section_display
 import org.umamo.ui.resources.settings_section_editing
 import org.umamo.ui.resources.settings_section_grids
 import org.umamo.ui.resources.settings_section_meshes
+import org.umamo.ui.resources.settings_section_midi_bindings
+import org.umamo.ui.resources.settings_section_midi_devices
 import org.umamo.ui.resources.settings_section_navigation
 import org.umamo.ui.resources.settings_section_new_models
 import org.umamo.ui.resources.settings_section_quality
@@ -35,7 +40,7 @@ import org.umamo.ui.resources.settings_section_updates
  * Every collapsible card and sub-panel the preferences pages draw.  The [id] is what the fold state persists, so it
  * never changes once shipped; a renamed card keeps its id.
  *
- * @property String id The stable id written to [PreferencesSettings.COLLAPSED_SECTIONS_KEY].
+ * @property String         id    The stable id written to [PreferencesSettings.COLLAPSED_SECTIONS_KEY].
  * @property StringResource title The card's heading.
  */
 internal enum class PreferencesSection(val id: String, val title: StringResource) {
@@ -47,7 +52,10 @@ internal enum class PreferencesSection(val id: String, val title: StringResource
 	ColorsMeshEditingVertex("colors.meshEditing.vertex", Res.string.settings_colors_group_vertex),
 	ColorsMeshEditingEdge("colors.meshEditing.edge", Res.string.settings_colors_group_edge),
 	ColorsMeshEditingFace("colors.meshEditing.face", Res.string.settings_colors_group_face),
+	ColorsMeshEditingWeight("colors.meshEditing.weight", Res.string.settings_colors_group_weight),
 	ColorsDeformers("colors.deformers", Res.string.settings_colors_deformers),
+	ColorsDeformersLattice("colors.deformers.lattice", Res.string.settings_colors_group_lattice),
+	ColorsDeformersBone("colors.deformers.bone", Res.string.settings_colors_group_bone),
 	ViewportNavigation("viewport.navigation", Res.string.settings_section_navigation),
 	ViewportGrids("viewport.grids", Res.string.settings_section_grids),
 	ViewportQuality("viewport.quality", Res.string.settings_section_quality),
@@ -56,6 +64,8 @@ internal enum class PreferencesSection(val id: String, val title: StringResource
 	ImportMeshes("import.meshes", Res.string.settings_section_meshes),
 	ImportArtworkFiles("import.artworkFiles", Res.string.settings_section_artwork_files),
 	ImportSources("import.sources", Res.string.settings_section_sources),
+	MidiDevices("midi.devices", Res.string.settings_section_midi_devices),
+	MidiBindings("midi.bindings", Res.string.settings_section_midi_bindings),
 }
 
 /**
@@ -155,8 +165,8 @@ internal fun collapsedSectionIdsOf(settings: Settings): Set<String> {
 /**
  * The folded ids after a click on [sectionId]'s header: removed when it was folded, added when it was open.
  *
- * @param Set collapsedIds The folded ids before the click.
- * @param String sectionId The id of the clicked card or sub-panel.
+ * @param Set    collapsedIds The folded ids before the click.
+ * @param String sectionId    The id of the clicked card or sub-panel.
  * @return Set The folded ids after it.
  */
 internal fun toggledSectionIds(collapsedIds: Set<String>, sectionId: String): Set<String> =

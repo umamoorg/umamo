@@ -38,6 +38,18 @@ import kotlin.math.floor
  */
 
 /**
+ * How far a mesh bound may sit from a whole art pixel and still count as on it, in art pixels.  Stored
+ * coordinates are float32 page fractions re-derived whenever a placement moves, so a mesh edge exactly on a
+ * pixel edge comes back a few ULPs to either side of it; floored or ceiled raw, that noise would widen the
+ * reserve by a whole pixel, and a tile's footprint and origin would shift each time it moved.  Far below
+ * any reach a mesh really has past a pixel edge.
+ */
+private const val RESERVE_EDGE_TOLERANCE = 1e-3f
+
+/** The side of one occupancy block, in page pixels. */
+private const val OCCUPANCY_BLOCK_SIDE = 8
+
+/**
  * Per tile, the union of its bound drawables' mesh reach in the tile's own art frame, rounded out to
  * whole pixels - what a pack must keep clear BEYOND the opaque pixels.
  *
@@ -137,15 +149,6 @@ private fun reserveOfBounds(bounds: FloatArray): AtlasPackReserve =
 	)
 
 /**
- * How far a mesh bound may sit from a whole art pixel and still count as on it, in art pixels.  Stored
- * coordinates are float32 page fractions re-derived whenever a placement moves, so a mesh edge exactly on a
- * pixel edge comes back a few ULPs to either side of it; floored or ceiled raw, that noise would widen the
- * reserve by a whole pixel, and a tile's footprint and origin would shift each time it moved.  Far below
- * any reach a mesh really has past a pixel edge.
- */
-private const val RESERVE_EDGE_TOLERANCE = 1e-3f
-
-/**
  * A placement's axis-aligned extent on its page, in continuous page pixels: the bounds of the
  * tile-local rectangle (the trim, widened by the mesh reserve) through the placement.
  *
@@ -231,9 +234,6 @@ fun placementFootprint(placement: AtlasPlacement, trim: LayerBounds, reserve: At
 
 	return PlacementFootprint(left, top, right, bottom)
 }
-
-/** The side of one occupancy block, in page pixels. */
-private const val OCCUPANCY_BLOCK_SIDE = 8
 
 /**
  * A tile's opaque texels within its trim, one bit each, trim-local - a mover's painted region.
@@ -519,7 +519,7 @@ class TileMeshMask private constructor(
 			 * Sets a cell's bit in the mask; a cell outside the mask is ignored.
 			 *
 			 * @param Int column The cell's column.
-			 * @param Int row The cell's row.
+			 * @param Int row    The cell's row.
 			 */
 			fun mark(column: Int, row: Int) {
 				if (column < 0 || row < 0 || column >= width || row >= height) {
@@ -613,7 +613,7 @@ class TileMeshMask private constructor(
  * The triangles of every drawable bound to [tileId], in the tile's own pixel frame - the same
  * uv-to-art conversion [meshReserveByTile] measures with.
  *
- * @param PuppetModel model The model.
+ * @param PuppetModel model  The model.
  * @param AtlasTileId tileId The tile.
  * @return List<FloatArray> The triangles, six floats each; empty when nothing measurable is bound.
  */
@@ -657,11 +657,11 @@ fun drawableMeshTrianglesOf(model: PuppetModel, drawableId: DrawableId): List<Fl
 /**
  * Appends a mesh's triangles in its tile's art pixels; a triangle naming a vertex past the UVs is skipped.
  *
- * @param DrawableMesh          mesh        The mesh.
- * @param FloatArray            storedToArt Maps its stored UVs to the art frame.
- * @param Int                   tileWidth   The tile's width in pixels.
- * @param Int                   tileHeight  The tile's height in pixels.
- * @param MutableList<FloatArray> triangles The list to append to, six floats per triangle.
+ * @param DrawableMesh            mesh        The mesh.
+ * @param FloatArray              storedToArt Maps its stored UVs to the art frame.
+ * @param Int                     tileWidth   The tile's width in pixels.
+ * @param Int                     tileHeight  The tile's height in pixels.
+ * @param MutableList<FloatArray> triangles   The list to append to, six floats per triangle.
  */
 private fun addArtTriangles(mesh: DrawableMesh, storedToArt: FloatArray, tileWidth: Int, tileHeight: Int, triangles: MutableList<FloatArray>) {
 	if (mesh.uvs.size < 2 || mesh.indices.size < 3) {
@@ -698,7 +698,7 @@ private fun addArtTriangles(mesh: DrawableMesh, storedToArt: FloatArray, tileWid
 /**
  * The coverage mask of every mesh bound to [tileId], or null when the tile has no measurable mesh.
  *
- * @param PuppetModel model The model.
+ * @param PuppetModel model  The model.
  * @param AtlasTileId tileId The tile.
  * @return TileMeshMask? The mask.
  */

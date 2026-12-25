@@ -46,9 +46,9 @@ private val AXIS_LOCK_Z_COLOR =
  * axis, in the matching world-axis color (red X / blue Z), so the constrained direction reads at a
  * glance.  Draws nothing when unconstrained.
  *
- * @param TransformAxisConstraint? constraint The active axis lock, or null.
- * @param Offset anchorScreen The gesture anchor in screen pixels.
- * @param Size viewport The viewport size in pixels.
+ * @param TransformAxisConstraint? constraint   The active axis lock, or null.
+ * @param Offset                   anchorScreen The gesture anchor in screen pixels.
+ * @param Size                     viewport     The viewport size in pixels.
  */
 internal fun DrawScope.drawAxisConstraintLine(constraint: TransformAxisConstraint?, anchorScreen: Offset, viewport: Size) {
 	when (constraint) {
@@ -69,14 +69,14 @@ internal fun DrawScope.drawAxisConstraintLine(constraint: TransformAxisConstrain
  * camera.  Nothing past [owned] and [pivotWorld] is read unless both hold, so a change to the axis
  * constraint or the ring radius while no gesture runs redraws nothing.
  *
- * @param Boolean owned Whether the caller's gate says this area draws the HUD.
- * @param Pair<Float, Float>? pivotWorld The capture's pivot, or null when no capture has landed.
- * @param ModalGestureState<*, *> gesture The area's modal gesture state.
- * @param State axisConstraint The session's axis constraint.
- * @param ViewportCamera camera The camera the pivot projects through.
- * @param IntSize size The area size in pixels.
- * @param Color lineColor The HUD's line color.
- * @param Function proportionalRadiusPx The proportional ring's radius in pixels, or null for none; read
+ * @param Boolean                 owned                Whether the caller's gate says this area draws the HUD.
+ * @param Pair<Float, Float>?     pivotWorld           The capture's pivot, or null when no capture has landed.
+ * @param ModalGestureState<*, *> gesture              The area's modal gesture state.
+ * @param State                   axisConstraint       The session's axis constraint.
+ * @param ViewportCamera          camera               The camera the pivot projects through.
+ * @param IntSize                 size                 The area size in pixels.
+ * @param Color                   lineColor            The HUD's line color.
+ * @param Function                proportionalRadiusPx The proportional ring's radius in pixels, or null for none; read
  *   only when the HUD draws.
  */
 internal fun DrawScope.drawOwnedModalTransformHud(
@@ -110,14 +110,14 @@ internal fun DrawScope.drawOwnedModalTransformHud(
  * line ends at the virtual pointer rather than the real one, so it keeps pointing the way a cursor wrap
  * went and swings round the pivot only when the drag reverses.
  *
- * @param TransformAxisConstraint? axisConstraint The active axis lock, or null.
- * @param Offset pivotScreen The gesture anchor in screen pixels (the dashed line's origin).
- * @param Offset virtualPointer The wrap-continuous pointer in screen pixels (the dashed line's end).
- * @param Offset realPointer The physical pointer in screen pixels (where the drawn cursor lands).
- * @param Size viewport The viewport size in pixels.
- * @param Color lineColor The dashed-line (and default ring) color, from the theme marquee.
- * @param UmamoCursor pointerCursor The drawn stand-in for the hidden OS cursor (the double-arrow).
- * @param Float? proportionalRadiusPx The proportional influence ring's radius in screen pixels, or
+ * @param TransformAxisConstraint? axisConstraint       The active axis lock, or null.
+ * @param Offset                   pivotScreen          The gesture anchor in screen pixels (the dashed line's origin).
+ * @param Offset                   virtualPointer       The wrap-continuous pointer in screen pixels (the dashed line's end).
+ * @param Offset                   realPointer          The physical pointer in screen pixels (where the drawn cursor lands).
+ * @param Size                     viewport             The viewport size in pixels.
+ * @param Color                    lineColor            The dashed-line (and default ring) color, from the theme marquee.
+ * @param UmamoCursor              pointerCursor        The drawn stand-in for the hidden OS cursor (the double-arrow).
+ * @param Float?                   proportionalRadiusPx The proportional influence ring's radius in screen pixels, or
  *   null to draw no ring (Object mode, Vertex Slide, or proportional editing off).
  */
 internal fun DrawScope.drawModalTransformHud(
@@ -150,13 +150,13 @@ internal fun DrawScope.drawModalTransformHud(
  * Draws the armed select-tool affordances (Blender B / C) shared by the gizmo overlays, including the
  * drawn crosshair that stands in for the OS cursor hidden while a select tool is armed.
  *
- * @param ActiveSelectTool? tool The armed select tool, or null.
- * @param Offset pointer The pointer position in area-local pixels.
- * @param Boolean boxDragInFlight True while a box rubber-band is being dragged (the crosshair guides
+ * @param ActiveSelectTool?     tool            The armed select tool, or null.
+ * @param Offset                pointer         The pointer position in area-local pixels.
+ * @param Boolean               boxDragInFlight True while a box rubber-band is being dragged (the crosshair guides
  *   hide during the drag - the rubber-band itself is the affordance).
- * @param Size viewport The viewport size in pixels.
- * @param SelectionOverlayStyle style The shared two-tone marching-ants style.
- * @param UmamoCursor crosshairCursor The drawn stand-in for the hidden OS cursor.
+ * @param Size                  viewport        The viewport size in pixels.
+ * @param SelectionOverlayStyle style           The shared two-tone marching-ants style.
+ * @param UmamoCursor           crosshairCursor The drawn stand-in for the hidden OS cursor.
  */
 internal fun DrawScope.drawSelectToolAffordances(
 	tool: ActiveSelectTool?,
@@ -189,7 +189,7 @@ internal fun DrawScope.drawSelectToolAffordances(
  * screen-constant size - shared by the 2D viewport's cursor overlay and the UV editor's.
  *
  * @param Offset center The marker's center in area-local pixels.
- * @param Color tint The icon tint.
+ * @param Color  tint   The icon tint.
  */
 internal fun DrawScope.drawCursorMarker(center: Offset, tint: Color) {
 	val iconSizePx = 36.dp.toPx()

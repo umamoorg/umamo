@@ -10,12 +10,15 @@ import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.render.ViewportCamera
 import org.umamo.runtime.model.BlendMode
+import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.SkinBinding
+import org.umamo.runtime.model.SkinInfluence
 import org.umamo.ui.viewport.gizmo.worldToScreen
 import kotlin.test.assertEquals
 
@@ -40,6 +43,12 @@ internal val RIG_OTHER = DrawableId("other")
 /** The triangle no overlay can project. */
 internal val RIG_HIDDEN = DrawableId("hidden")
 
+/** The bone that holds the skinned quad's first two vertices. */
+internal val RIG_UPPER_BONE = DeformerId("upper")
+
+/** The bone that holds the skinned quad's second and third vertices. */
+internal val RIG_LOWER_BONE = DeformerId("lower")
+
 /** The rig's area width in pixels. */
 internal const val RIG_AREA_WIDTH = 400
 
@@ -55,9 +64,9 @@ internal val RIG_CAMERA = ViewportCamera(centerX = 10f, centerY = -10f, zoom = 4
 /**
  * One rig drawable with no deformer channels.
  *
- * @param DrawableId id The drawable.
- * @param FloatArray positions The local positions.
- * @param IntArray indices The triangle indices.
+ * @param DrawableId  id               The drawable.
+ * @param FloatArray  positions        The local positions.
+ * @param IntArray    indices          The triangle indices.
  * @param DeformerId? parentDeformerId The parent deformer, or null for the root.
  * @return Drawable The drawable.
  */
@@ -93,15 +102,37 @@ internal fun gizmoRigModel(): PuppetModel =
 	)
 
 /**
+ * The rig's model with the quad weighted to two bones: vertex 0 wholly on the upper bone, vertex 1 split
+ * (0.5 upper, 0.25 lower, 0.25 parent), vertex 2 wholly on the lower bone, and vertex 3 unweighted.
+ * The other two drawables have no vertex groups.
+ *
+ * @return PuppetModel The model.
+ */
+internal fun skinnedGizmoRigModel(): PuppetModel {
+	val rig = gizmoRigModel()
+	val bones = listOf(RIG_UPPER_BONE, RIG_LOWER_BONE).map { boneId -> Deformer.Rotation(id = boneId, name = boneId.raw, parent = null, partId = null, baseAngle = 0f, geometryGrid = null) }
+	val skin =
+		SkinBinding(
+			listOf(
+				SkinInfluence(RIG_UPPER_BONE, intArrayOf(0, 1), floatArrayOf(1f, 0.5f), floatArrayOf(0f, 0f, 20f, 0f)),
+				SkinInfluence(RIG_LOWER_BONE, intArrayOf(1, 2), floatArrayOf(0.25f, 1f), floatArrayOf(20f, 0f, 20f, 20f)),
+			),
+		)
+
+	return rig.copy(deformers = bones, drawables = rig.drawables.map { drawable -> if (drawable.id == RIG_QUAD) drawable.copy(skin = skin) else drawable })
+}
+
+/**
  * An Edit-mode session over the rig with the given drawables in the edit and the given elements of the
  * first one selected; the last element given is the active one.
  *
- * @param List<DrawableId> editing The drawables the Edit session spans, the first active.
+ * @param List<DrawableId>  editing  The drawables the Edit session spans, the first active.
  * @param List<MeshElement> elements The elements to select on the first drawable, in order.
+ * @param PuppetModel       model    The model, the rig's own by default.
  * @return EditorSession The session, asserted to be in Edit mode.
  */
-internal fun gizmoEditSession(editing: List<DrawableId> = listOf(RIG_QUAD), elements: List<MeshElement> = emptyList()): EditorSession {
-	val session = EditorSession(gizmoRigModel())
+internal fun gizmoEditSession(editing: List<DrawableId> = listOf(RIG_QUAD), elements: List<MeshElement> = emptyList(), model: PuppetModel = gizmoRigModel()): EditorSession {
+	val session = EditorSession(model)
 	val targets = editing.map { drawableId -> SelectionTarget.Drawable(drawableId) }
 	session.setSelection(Selection(targets.toSet(), targets.first()))
 	session.setMode(EditorMode.Edit)
@@ -146,8 +177,8 @@ internal fun rigScreenOf(worldX: Float, worldZ: Float): Offset = worldToScreen(w
 /**
  * The local positions of one drawable in the session's committed model.
  *
- * @param EditorSession session The session.
- * @param DrawableId drawableId The drawable.
+ * @param EditorSession session    The session.
+ * @param DrawableId    drawableId The drawable.
  * @return List<Float> Its positions, as a list for a readable comparison.
  */
 internal fun rigPositionsOf(session: EditorSession, drawableId: DrawableId): List<Float> =

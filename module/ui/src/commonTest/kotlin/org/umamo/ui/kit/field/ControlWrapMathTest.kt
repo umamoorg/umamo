@@ -81,7 +81,7 @@ class ControlWrapMathTest {
 	/**
 	 * The shift after the pointer reaches [virtual] on the test band.
 	 *
-	 * @param Float shift The shift before.
+	 * @param Float shift   The shift before.
 	 * @param Float virtual The pointer's virtual coordinate.
 	 * @return Float The shift after.
 	 */

@@ -4,10 +4,16 @@ import org.umamo.format.moc3.Moc3
 import org.umamo.format.moc3.MocDocument
 import org.umamo.format.moc3.moc.CanvasInfo
 import org.umamo.format.moc3.moc.MocVersion
+import org.umamo.interop.ExportEntityCategory
 import org.umamo.interop.ExportNotice
+import org.umamo.interop.ExportNoticeReason
 import org.umamo.interop.ExportReport
 import org.umamo.interop.moc3.Moc3ExportOptions
 import org.umamo.interop.mocVersion
+import org.umamo.interop.skinning.LoweredSkins
+import org.umamo.interop.skinning.StoredChains
+import org.umamo.interop.skinning.lowerSkins
+import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
 
 /**
@@ -29,6 +35,10 @@ import org.umamo.runtime.model.PuppetModel
  * An export ALWAYS writes: anything it cannot express becomes an [ExportNotice] rather than a silent
  * drop, and hidden objects are CARRIED with their flag clear unless [Moc3ExportOptions] says otherwise.
  *
+ * A MOC3 holds no weights, so a drawable with bone weights is written as the Skinning command's bake holds
+ * one: a segment mesh per deformer, welded by glue, in a part of their own ([lowerSkins]).  Every producer
+ * works on that lowered rig, and the report still names the drawable the rigger sees.
+ *
  * This object is only the orchestrator.  The work sits in per-concern producers beside it -
  * [resolveExportEligibility] for what gets written at all, then [lowerParameters], [lowerRenderOrder],
  * [lowerParts], [lowerDeformers], [lowerArtMeshes], [lowerGlues], [lowerOffscreens], and
@@ -43,15 +53,19 @@ object Moc3Export {
 	/**
 	 * The lowered document plus whatever the lowering could not express.
 	 *
-	 * @property MocDocument     document   The document to bake.
-	 * @property ExportReport    report     The advisory findings; empty for a fully-lowered export.
-	 * @property Moc3WrittenIds  writtenIds What each object's id was written as, for the sidecars that
+	 * @property MocDocument    document   The document to bake.
+	 * @property ExportReport   report     The advisory findings; empty for a fully-lowered export.
+	 * @property Moc3WrittenIds writtenIds What each object's id was written as, for the sidecars that
 	 *                                      have to name the same objects (see [Moc3WrittenIds]).
+	 * @property PuppetModel    puppet     The rig as written: stripped to the target version, each skin as
+	 *                                      its segments, glue, and part.  A sidecar that lists the file's
+	 *                                      objects is built from this one.
 	 */
 	class Lowered(
 		val document: MocDocument,
 		val report: ExportReport,
 		val writtenIds: Moc3WrittenIds,
+		val puppet: PuppetModel,
 	)
 
 	/**
@@ -61,37 +75,45 @@ object Moc3Export {
 	 * the target version can express completely - and the loss is reported against entities the rigger
 	 * recognizes rather than against section indices.
 	 *
-	 * @param PuppetModel puppet  The rig to export.
-	 * @param MocVersion  version The moc version to target; the document's own runtime target by default.
-	 * @param Moc3ExportOptions options What the rigger chose to include; the default is the
+	 * @param PuppetModel       puppet       The rig to export.
+	 * @param MocVersion        version      The moc version to target; the document's own runtime target by default.
+	 * @param Moc3ExportOptions options      What the rigger chose to include; the default is the
 	 *   options-less behavior.
+	 * @param StoredChains?     storedChains The file [puppet]'s skins were merged from, so each is written back
+	 *   as the segments, glue, and part that file holds, under their ids; null writes each skin as the
+	 *   Skinning command would.
 	 * @return Lowered The document and its notices.
 	 */
 	fun toMocDocument(
 		puppet: PuppetModel,
 		version: MocVersion = puppet.runtimeTarget.mocVersion(),
 		options: Moc3ExportOptions = Moc3ExportOptions.Default,
+		storedChains: StoredChains? = null,
 	): Lowered {
 		val noticeSink = Moc3ExportNotices()
+		// The strip comes before the cut, so what it takes out is reported against the drawable the rigger
+		// sees and is gone from every mesh the drawable is cut into.
 		val downgraded = Moc3VersionDowngrade.strip(puppet, version)
 		noticeSink.addStripNotices(downgraded.notices)
-		// Everything below works on the STRIPPED rig, never the parameter.  The two are the same object
-		// whenever the target carries every feature the rig uses, which is every corpus export and every
-		// re-target upward - so reading the parameter by mistake is invisible on all of them.  Naming
-		// them apart is what makes the mistake say so.
-		val downgradedPuppet = downgraded.puppet
-		val eligibility = resolveExportEligibility(downgradedPuppet, options)
-		val plan = Moc3IndexPlan.of(downgradedPuppet, eligibility.drawables, eligibility.parts)
-		val context = Moc3ExportContext(downgradedPuppet, version, eligibility, plan, options)
+		val lowered = lowerSkins(downgraded.puppet, storedChains)
+		lowered.notices(downgraded.puppet).forEach(noticeSink::add)
+		val eligibility = resolveExportEligibility(lowered.puppet, options)
+		// Everything below works on the STRIPPED and LOWERED rig, never the parameter.  The two are the
+		// same object whenever the target carries every feature the rig uses and the rig holds no skin,
+		// which is most corpus exports - so reading the parameter by mistake is invisible on all of them.
+		// Naming them apart is what makes the mistake say so.
+		val writtenPuppet = withoutGlueOfUnwrittenSegments(lowered, eligibility)
+		val plan = Moc3IndexPlan.of(writtenPuppet, eligibility.drawables, eligibility.parts)
+		val context = Moc3ExportContext(writtenPuppet, version, eligibility, plan, options)
 		val pool = Moc3KeyformPool { parameterId -> plan.parameterIndex(parameterId) }
 		// Built from the plan, so every id the file will contain is claimed before the first record is
 		// written and an id too wide for the record can only be shortened INTO a free name.
-		val ids = Moc3ExportIds(plan, downgradedPuppet.glues, noticeSink)
+		val ids = Moc3ExportIds(plan, writtenPuppet.glues, noticeSink)
 
 		// Neither of these two interns: a parameter is an axis objects bind TO, and the render-order tree
 		// addresses objects that already exist.
 		val parameters = lowerParameters(context, ids)
-		val renderOrderGroups = lowerRenderOrder(downgradedPuppet, plan)
+		val renderOrderGroups = lowerRenderOrder(writtenPuppet, plan)
 
 		// The four producers below intern into the shared pool IN THIS ORDER, and that order is the
 		// file's binding numbering.  Reordering them is semantically harmless - the numbering is a
@@ -102,11 +124,11 @@ object Moc3Export {
 		val parts = loweredParts.records
 		val deformers = lowerDeformers(context, pool, ids, noticeSink)
 		val artMeshes = lowerArtMeshes(context, pool, ids, noticeSink)
-		val glues = lowerGlues(downgradedPuppet, context, pool, ids, noticeSink)
+		val glues = lowerGlues(writtenPuppet, context, pool, ids, noticeSink)
 
 		// LAST, so drop notices trail the per-object findings rather than leading them.  The eligibility
 		// pass runs first, but a rigger reads its findings better after the rest.
-		noticeSink.reportDroppedDrawables(eligibility.droppedDrawables)
+		noticeSink.reportDroppedDrawables(withoutCutMeshesOfWrittenChains(eligibility, lowered))
 
 		val document =
 			MocDocument(
@@ -118,8 +140,8 @@ object Moc3Export {
 						// position went through, so the record and the geometry share one origin.
 						originX = context.canvas.originX,
 						originY = context.canvas.originY,
-						width = downgradedPuppet.canvasWidth,
-						height = downgradedPuppet.canvasHeight,
+						width = writtenPuppet.canvasWidth,
+						height = writtenPuppet.canvasHeight,
 					),
 				parameters = parameters,
 				keyformBindings = pool.bindings().associateBy { binding -> binding.index },
@@ -130,7 +152,7 @@ object Moc3Export {
 				renderOrderGroups = renderOrderGroups,
 				offscreens =
 					if (context.offscreensEnabled) {
-						lowerOffscreens(downgradedPuppet, plan, loweredParts.keyformsByPartId, context.colorsEnabled, noticeSink)
+						lowerOffscreens(writtenPuppet, plan, loweredParts.keyformsByPartId, context.colorsEnabled, noticeSink)
 					} else {
 						emptyList()
 					},
@@ -153,24 +175,102 @@ object Moc3Export {
 					},
 			)
 
-		return Lowered(document, noticeSink.report(), ids.writtenIds())
+		return Lowered(document, inSessionTerms(noticeSink.report(), lowered), ids.writtenIds(), writtenPuppet)
+	}
+
+	/**
+	 * The lowered rig less the glue between two segments of one skin when either is left out.
+	 *
+	 * That glue is how the skinned drawable is written, and the document holds no such glue.  A drawable left out
+	 * is reported as the drawable, so its glue goes with it and is not reported as a glue naming a mesh the file
+	 * lacks.
+	 *
+	 * @param LoweredSkins          lowered     The rig's skins as they are written.
+	 * @param Moc3ExportEligibility eligibility What the export writes and leaves out.
+	 * @return PuppetModel The rig to write; the lowered rig itself when every such glue stays.
+	 */
+	private fun withoutGlueOfUnwrittenSegments(lowered: LoweredSkins, eligibility: Moc3ExportEligibility): PuppetModel {
+		val writtenIds = eligibility.drawables.mapTo(HashSet()) { drawable -> drawable.id }
+		val skinnedBySegment = HashMap<DrawableId, DrawableId>()
+
+		for (chain in lowered.chains) {
+			chain.segmentIds.forEach { segmentId -> skinnedBySegment[segmentId] = chain.drawableId }
+		}
+
+		val kept =
+			lowered.puppet.glues.filterNot { glue ->
+				val skinned = skinnedBySegment[glue.meshA]
+
+				skinned != null && skinned == skinnedBySegment[glue.meshB] && (glue.meshA !in writtenIds || glue.meshB !in writtenIds)
+			}
+
+		return if (kept.size == lowered.puppet.glues.size) lowered.puppet else lowered.puppet.copy(glues = kept)
+	}
+
+	/**
+	 * The dropped drawables with the reason to report for each, less the mesh a written chain was cut from.
+	 *
+	 * That mesh is hidden by construction and stands for the skinned drawable, which is written as its segments,
+	 * so leaving it out as the hidden mesh it is says nothing about the drawable.
+	 *
+	 * @param Moc3ExportEligibility eligibility What the export writes and leaves out.
+	 * @param LoweredSkins          lowered     The rig's skins as they are written.
+	 * @return Map<DrawableId, ExportNoticeReason> Each omitted drawable to report, and why.
+	 */
+	private fun withoutCutMeshesOfWrittenChains(eligibility: Moc3ExportEligibility, lowered: LoweredSkins): Map<DrawableId, ExportNoticeReason> {
+		val writtenIds = eligibility.drawables.mapTo(HashSet()) { drawable -> drawable.id }
+		val cutMeshes = lowered.chains.filter { chain -> chain.segmentIds.any { segmentId -> segmentId in writtenIds } }.mapNotNullTo(HashSet()) { chain -> chain.originalId }
+
+		return eligibility.droppedDrawables.filterNot { (drawableId, reason) -> drawableId in cutMeshes && reason == ExportNoticeReason.HiddenDrawableOmittedByExportOption }
+	}
+
+	/**
+	 * A report with each finding about a segment said of the skinned drawable it is cut from, once.
+	 *
+	 * A segment's id is the file's, or one made for the export, and the rigger's document shows neither.
+	 *
+	 * @param ExportReport report  The report the producers gave.
+	 * @param LoweredSkins lowered The rig's skins as they are written.
+	 * @return ExportReport The report, in the document's own terms.
+	 */
+	private fun inSessionTerms(report: ExportReport, lowered: LoweredSkins): ExportReport {
+		if (lowered.chains.isEmpty()) {
+			return report
+		}
+
+		val skinnedBySegment = HashMap<String, String>()
+
+		for (chain in lowered.chains) {
+			chain.segmentIds.forEach { segmentId -> skinnedBySegment[segmentId.raw] = chain.drawableId.raw }
+		}
+
+		val notices =
+			report.notices.map { notice ->
+				val skinnedId = (notice as? ExportNotice.UnsupportedChange)?.takeIf { finding -> finding.category == ExportEntityCategory.Drawable }?.subject?.let(skinnedBySegment::get)
+
+				if (skinnedId == null) notice else (notice as ExportNotice.UnsupportedChange).copy(subject = skinnedId)
+			}
+
+		return report.copy(notices = notices.distinct())
 	}
 
 	/**
 	 * Lowers [puppet] and bakes it to `.moc3` bytes.
 	 *
-	 * @param PuppetModel puppet  The rig to export.
-	 * @param MocVersion  version The moc version to target; the document's own runtime target by default.
-	 * @param Moc3ExportOptions options What the rigger chose to include; the default is the
+	 * @param PuppetModel       puppet       The rig to export.
+	 * @param MocVersion        version      The moc version to target; the document's own runtime target by default.
+	 * @param Moc3ExportOptions options      What the rigger chose to include; the default is the
 	 *   options-less behavior.
+	 * @param StoredChains?     storedChains The file [puppet]'s skins were merged from, or null; see [toMocDocument].
 	 * @return Pair The bytes and the advisory report.
 	 */
 	fun write(
 		puppet: PuppetModel,
 		version: MocVersion = puppet.runtimeTarget.mocVersion(),
 		options: Moc3ExportOptions = Moc3ExportOptions.Default,
+		storedChains: StoredChains? = null,
 	): Pair<ByteArray, ExportReport> {
-		val lowered = toMocDocument(puppet, version, options)
+		val lowered = toMocDocument(puppet, version, options, storedChains)
 
 		return Moc3.write(lowered.document) to lowered.report
 	}

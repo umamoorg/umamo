@@ -32,7 +32,7 @@ public class SessionExtensionPlacementRule :
 	/**
 	 * Reports a function whose receiver is the editor session, in a package that may not hold one.
 	 *
-	 * @param ASTNode node The node being visited.
+	 * @param ASTNode   node The node being visited.
 	 * @param Function3 emit Reports a violation and answers whether to correct it.
 	 */
 	override fun beforeVisitChildNodes(

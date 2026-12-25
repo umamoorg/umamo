@@ -19,10 +19,10 @@ internal const val FILTER_PAETH = 4
  * The bytes of the first pixel have no left neighbor (PNG spec §9.2 treats it as zero), so each
  * filter handles them in a loop of their own and the main loop runs without a per-byte bounds test.
  *
- * @param Int filterType     The filter byte (0=None, 1=Sub, 2=Up, 3=Average, 4=Paeth).
- * @param ByteArray current   The filtered bytes of this scanline; overwritten with the reconstruction.
- * @param ByteArray previous  The already-reconstructed previous scanline (all zero for the first row).
- * @param Int bytesPerPixel   The filter stride: bytes per complete pixel, rounded up to at least 1.
+ * @param Int       filterType    The filter byte (0=None, 1=Sub, 2=Up, 3=Average, 4=Paeth).
+ * @param ByteArray current       The filtered bytes of this scanline; overwritten with the reconstruction.
+ * @param ByteArray previous      The already-reconstructed previous scanline (all zero for the first row).
+ * @param Int       bytesPerPixel The filter stride: bytes per complete pixel, rounded up to at least 1.
  */
 internal fun unfilterScanline(filterType: Int, current: ByteArray, previous: ByteArray, bytesPerPixel: Int) {
 	val length = current.size
@@ -85,9 +85,9 @@ internal fun unfilterScanline(filterType: Int, current: ByteArray, previous: Byt
  * The Paeth predictor (PNG spec §9.4): picks the neighbour (left, above, or above-left) closest to
  * the linear estimate left + above - aboveLeft.
  *
- * @param Int left       The reconstructed byte to the left (a in the spec).
- * @param Int above      The reconstructed byte above (b in the spec).
- * @param Int aboveLeft  The reconstructed byte above-left (c in the spec).
+ * @param Int left      The reconstructed byte to the left (a in the spec).
+ * @param Int above     The reconstructed byte above (b in the spec).
+ * @param Int aboveLeft The reconstructed byte above-left (c in the spec).
  * @return Int The predicted byte value (0..255).
  */
 internal fun paethPredictor(left: Int, above: Int, aboveLeft: Int): Int {

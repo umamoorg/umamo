@@ -21,9 +21,9 @@ import org.umamo.ui.model.LiveParamsHandle
  * and is replaced when the mode changes, so a callback holding a writer can never act on a lock that has
  * since flipped.
  *
- * @param LiveParamsHandle? liveParams The pose seam the writes go through, or null with no posable document.
- * @param Boolean locked Whether every write is refused.
- * @param Function recordLocalValue Called with each previewed (id, value) ahead of the seam, so a panel
+ * @param LiveParamsHandle? liveParams       The pose seam the writes go through, or null with no posable document.
+ * @param Boolean           locked           Whether every write is refused.
+ * @param Function          recordLocalValue Called with each previewed (id, value) ahead of the seam, so a panel
  *   showing the value moves with its own write.  Does nothing by default.
  */
 internal class ParameterPoseWriter(
@@ -34,8 +34,8 @@ internal class ParameterPoseWriter(
 	/**
 	 * Previews a value: records it locally and streams it to the renderer, recording no undo step.
 	 *
-	 * @param ParameterId id The parameter to move.
-	 * @param Float newValue The value to show.
+	 * @param ParameterId id       The parameter to move.
+	 * @param Float       newValue The value to show.
 	 */
 	fun preview(id: ParameterId, newValue: Float) {
 		if (locked) {
@@ -47,7 +47,7 @@ internal class ParameterPoseWriter(
 	}
 
 	/**
-	 * Commits the current pose as one undo step, ending a scrub gesture.
+	 * Commits the current values of [ids] as one undo step, ending a scrub gesture.
 	 *
 	 * @param Set<ParameterId> ids The parameters the gesture moved.
 	 */
@@ -62,8 +62,8 @@ internal class ParameterPoseWriter(
 	/**
 	 * A discrete value edit (a typed field, a reset): previews it, then commits it as one step.
 	 *
-	 * @param ParameterId id The parameter to set.
-	 * @param Float newValue The value to set it to.
+	 * @param ParameterId id       The parameter to set.
+	 * @param Float       newValue The value to set it to.
 	 */
 	fun commitValue(id: ParameterId, newValue: Float) {
 		preview(id, newValue)
@@ -90,7 +90,7 @@ internal class ParameterPoseWriter(
  * invalidated.  A parameter the pose does not name keeps the value it has.
  *
  * @param MutableMap<ParameterId, Float> values The displayed values, written in place.
- * @param Map<ParameterId, Float> pose The pose to follow.
+ * @param Map<ParameterId, Float>        pose   The pose to follow.
  */
 internal fun followPose(values: MutableMap<ParameterId, Float>, pose: Map<ParameterId, Float>) {
 	pose.forEach { (id, value) ->

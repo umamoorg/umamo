@@ -37,7 +37,7 @@ public class NoFullyQualifiedNameRule :
 	/**
 	 * Reports a package-qualified name in an expression, a type, or a docblock tag.
 	 *
-	 * @param ASTNode node The node being visited.
+	 * @param ASTNode   node The node being visited.
 	 * @param Function3 emit Reports a violation and answers whether to correct it.
 	 */
 	override fun beforeVisitChildNodes(
@@ -66,8 +66,8 @@ public class NoFullyQualifiedNameRule :
 	/**
 	 * Reports a qualified expression whose receiver is a package and whose name is capitalized.
 	 *
-	 * @param ASTNode expression A DOT_QUALIFIED_EXPRESSION node.
-	 * @param Function3 emit Reports a violation.
+	 * @param ASTNode   expression A DOT_QUALIFIED_EXPRESSION node.
+	 * @param Function3 emit       Reports a violation.
 	 */
 	private fun checkExpression(expression: ASTNode, emit: (offset: Int, errorMessage: String, canBeAutoCorrected: Boolean) -> AutocorrectDecision) {
 		if (isInsideDirective(expression)) {
@@ -89,7 +89,7 @@ public class NoFullyQualifiedNameRule :
 	/**
 	 * Reports a qualified type whose qualifier is a package and whose name is capitalized.
 	 *
-	 * @param ASTNode type A USER_TYPE node.
+	 * @param ASTNode   type A USER_TYPE node.
 	 * @param Function3 emit Reports a violation.
 	 */
 	private fun checkType(type: ASTNode, emit: (offset: Int, errorMessage: String, canBeAutoCorrected: Boolean) -> AutocorrectDecision) {
@@ -103,10 +103,10 @@ public class NoFullyQualifiedNameRule :
 	/**
 	 * Reports a package path and name when the name is capitalized and the path starts at a known root.
 	 *
-	 * @param ASTNode node The qualified expression or type.
-	 * @param String packagePath The lowercase dotted path before the name.
-	 * @param String name The name after it.
-	 * @param Function3 emit Reports a violation.
+	 * @param ASTNode   node        The qualified expression or type.
+	 * @param String    packagePath The lowercase dotted path before the name.
+	 * @param String    name        The name after it.
+	 * @param Function3 emit        Reports a violation.
 	 */
 	private fun report(
 		node: ASTNode,
@@ -188,8 +188,8 @@ public class NoFullyQualifiedNameRule :
 	/**
 	 * Reports the type word of a docblock tag when it is written with its package.
 	 *
-	 * @param ASTNode docblock The KDOC node.
-	 * @param Function3 emit Reports a violation.
+	 * @param ASTNode   docblock The KDOC node.
+	 * @param Function3 emit     Reports a violation.
 	 */
 	private fun checkTagTypes(docblock: ASTNode, emit: (offset: Int, errorMessage: String, canBeAutoCorrected: Boolean) -> AutocorrectDecision) {
 		for (tag in TAG_TYPE.findAll(docblock.text)) {
@@ -205,7 +205,7 @@ public class NoFullyQualifiedNameRule :
 	 * Words the violation for one qualified name.
 	 *
 	 * @param String qualifiedName The name as written, package included.
-	 * @param String name The name alone.
+	 * @param String name          The name alone.
 	 * @return String The message.
 	 */
 	private fun message(qualifiedName: String, name: String): String = "`$qualifiedName` is written out in full; import it and write `$name`"

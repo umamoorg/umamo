@@ -8,6 +8,18 @@ import org.jetbrains.compose.resources.StringResource
 import org.umamo.ui.kit.container.OverflowRowScope
 import org.umamo.ui.theme.UmamoIcon
 
+/** An area block's members in the order a writer lays them down (UMA §7.3, §7.5). */
+internal val AREA_BLOCK_MEMBER_ORDER: List<String> = listOf("cameras", "viewport", "outliner", "sources", "parameters", "keyformSheet", "properties", "uv")
+
+/**
+ * The active [SpaceRegistry] for the composition.  `static` - the registry is stable for the shell's
+ * lifetime; areas read `LocalSpaceRegistry.current` to render and to build their dropdown.
+ */
+val LocalSpaceRegistry =
+	staticCompositionLocalOf<SpaceRegistry> {
+		error("LocalSpaceRegistry not provided — wrap the shell in a SpaceRegistry provider")
+	}
+
 /**
  * A space's view state that a saved document carries (docs/format/UMA.md §7.3): it writes itself as one member of
  * its area's block and takes that member back when the document reopens.
@@ -32,9 +44,6 @@ interface PersistentSpaceState {
 	 */
 	fun restore(tree: JsonObject)
 }
-
-/** An area block's members in the order a writer lays them down (UMA §7.3, §7.5). */
-internal val AREA_BLOCK_MEMBER_ORDER: List<String> = listOf("cameras", "viewport", "outliner", "sources", "parameters", "keyformSheet", "properties", "uv")
 
 /**
  * The per-area context handed to a space's content factory and its header slot.  Carries the hosting
@@ -62,8 +71,8 @@ class AreaScope(
 	 * A [PersistentSpaceState] takes the document's saved member the moment it is created, before any
 	 * composable reads it, so a space never renders its defaults first and the restored state second.
 	 *
-	 * @param String stateKey The space-unique key naming the parked state.
-	 * @param Function factory Creates the state on first request.
+	 * @param String   stateKey The space-unique key naming the parked state.
+	 * @param Function factory  Creates the state on first request.
 	 * @return StateT The one instance for this area.
 	 */
 	@Suppress("UNCHECKED_CAST")
@@ -107,11 +116,11 @@ class AreaScope(
  * nothing.  Because the builder is not itself composable, a CompositionLocal may only be read inside an
  * item's body - see [org.umamo.ui.kit.container.OverflowRowScope].
  *
- * @property SpaceKind kind The space type this describes.
- * @property StringResource title The localized dropdown label.
- * @property UmamoIcon icon The glyph shown in the area header and the dropdown rows.
- * @property Function? headerContent Optional space-specific header controls, or null for none.
- * @property Function content The composable that renders the space body.
+ * @property SpaceKind      kind          The space type this describes.
+ * @property StringResource title         The localized dropdown label.
+ * @property UmamoIcon      icon          The glyph shown in the area header and the dropdown rows.
+ * @property Function?      headerContent Optional space-specific header controls, or null for none.
+ * @property Function       content       The composable that renders the space body.
  */
 class SpaceDescriptor(
 	val kind: SpaceKind,
@@ -150,12 +159,3 @@ class SpaceRegistry(private val descriptorsByKind: Map<SpaceKind, SpaceDescripto
 	 */
 	fun withOverrides(extra: Map<SpaceKind, SpaceDescriptor>): SpaceRegistry = SpaceRegistry(descriptorsByKind + extra)
 }
-
-/**
- * The active [SpaceRegistry] for the composition.  `static` - the registry is stable for the shell's
- * lifetime; areas read `LocalSpaceRegistry.current` to render and to build their dropdown.
- */
-val LocalSpaceRegistry =
-	staticCompositionLocalOf<SpaceRegistry> {
-		error("LocalSpaceRegistry not provided — wrap the shell in a SpaceRegistry provider")
-	}

@@ -101,10 +101,10 @@ class CoveredVerticesTest {
 	/**
 	 * One triangle drawable.
 	 *
-	 * @param DrawableId id The drawable's id.
-	 * @param DeformerId? parent Its parent deformer, or null for a direct drawable.
-	 * @param FloatArray positions Its rest positions.
-	 * @param KeyformGrid? grid Its keyform grid, or null for an unkeyed drawable.
+	 * @param DrawableId   id        The drawable's id.
+	 * @param DeformerId?  parent    Its parent deformer, or null for a direct drawable.
+	 * @param FloatArray   positions Its rest positions.
+	 * @param KeyformGrid? grid      Its keyform grid, or null for an unkeyed drawable.
 	 * @return Drawable The drawable.
 	 */
 	private fun drawable(id: DrawableId, parent: DeformerId?, positions: FloatArray, grid: KeyformGrid<MeshDeltaForm>?): Drawable =
@@ -127,7 +127,7 @@ class CoveredVerticesTest {
 	/**
 	 * The covered vertices of [selection] over a fresh capture of [model] at the neutral pose.
 	 *
-	 * @param PuppetModel model The model.
+	 * @param PuppetModel   model     The model.
 	 * @param MeshSelection selection The selection.
 	 * @return List<CoveredVertices> The covered vertices.
 	 */

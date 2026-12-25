@@ -216,12 +216,12 @@ internal object GenerateMeshFlowFixtures {
 	 * A quad drawable over an art rectangle of a tile (UVs in the art frame), its canvas the art moved by
 	 * the origin, as a birth quad is.
 	 *
-	 * @param DrawableId   id      The drawable.
-	 * @param AtlasTileId? tileId  The tile, or null.
-	 * @param Float        left    The left edge, art pixels.
-	 * @param Float        top     The top edge.
-	 * @param Float        right   The right edge.
-	 * @param Float        bottom  The bottom edge.
+	 * @param DrawableId   id         The drawable.
+	 * @param AtlasTileId? tileId     The tile, or null.
+	 * @param Float        left       The left edge, art pixels.
+	 * @param Float        top        The top edge.
+	 * @param Float        right      The right edge.
+	 * @param Float        bottom     The bottom edge.
 	 * @param Float        originX    The canvas x of the art's left edge.
 	 * @param Float        tileHeight The tile's height in pixels (every tile here is 64 wide).
 	 * @return Drawable The drawable.

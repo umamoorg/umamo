@@ -42,6 +42,16 @@ import org.umamo.render.glsl.UNIT_POSITION
 import java.nio.FloatBuffer
 import java.nio.IntBuffer
 
+// The two-buffer draw list of an order pass's art draws, and the order a clear writes: nothing.
+private val BOTH_DRAW_BUFFERS: IntBuffer = BufferUtils.createIntBuffer(2).put(GL30.GL_COLOR_ATTACHMENT0).put(GL30.GL_COLOR_ATTACHMENT1).flip()
+private val ZERO_ORDER: FloatBuffer = BufferUtils.createFloatBuffer(4).put(0f).put(0f).put(0f).put(0f).flip()
+
+/** The vertices one instanced face-fill instance draws: its triangle. */
+private const val FACE_VERTICES = 3
+
+/** The vertices one instanced band or dot instance draws: a quad as two triangles. */
+private const val QUAD_VERTICES = 6
+
 /**
  * The GL implementation of one frame's recorded work.
  *
@@ -130,10 +140,10 @@ internal class GlFrameEncoder(private val emptyVao: Int) : FrameEncoder {
 /**
  * Records draws into one GL render pass.
  *
- * @param Int emptyVao A bound VAO for the attribute-less draws.
- * @param GlRenderTarget target The target the pass draws into, whose framebuffer's draw-buffer list the
+ * @param Int            emptyVao     A bound VAO for the attribute-less draws.
+ * @param GlRenderTarget target       The target the pass draws into, whose framebuffer's draw-buffer list the
  *   pipeline binds keep in step with what each program writes.
- * @param Boolean hasDrawOrder Whether the pass carries a draw-order target as its second draw buffer, which
+ * @param Boolean        hasDrawOrder Whether the pass carries a draw-order target as its second draw buffer, which
  *   the art pipelines write and every other pipeline leaves out of its draw-buffer list.
  */
 internal class GlRenderPassEncoder(private val emptyVao: Int, private val target: GlRenderTarget, private val hasDrawOrder: Boolean = false) : RenderPassEncoder {
@@ -141,14 +151,14 @@ internal class GlRenderPassEncoder(private val emptyVao: Int, private val target
 	private val current: GlRenderPipeline get() = pipeline ?: error("setPipeline before drawing")
 
 	// Per-program state is re-established only when the program actually switches.  A uniform keeps its value
-	// on the program object across binds, and the renderer passes the same camera / glue state for a whole
+	// on the program object across binds, and the renderer passes the same camera / store state for a whole
 	// pass, so re-sending them per draw is wasted work: a run of same-blend drawables would otherwise churn
 	// glUseProgram + blend + samplers + camera every draw.
 	private var cameraApplied = false
-	private var glueStateApplied = false
+	private var storeStateApplied = false
 
 	// The deformed-position store the overlay draws currently sample: re-bound only when a draw hands in
-	// a different one, since the overlay's own store differs from the glue store on the same unit.
+	// a different one, since the overlay's own store differs from the puppet's store on the same unit.
 	private var overlayStoreBound: GlDeformedPositionStore? = null
 
 	// Scratch for the three overlay colors, reused across draws.
@@ -167,7 +177,7 @@ internal class GlRenderPassEncoder(private val emptyVao: Int, private val target
 
 		this.pipeline = glPipeline
 		cameraApplied = false
-		glueStateApplied = false
+		storeStateApplied = false
 		overlayStoreBound = null
 		GL20.glUseProgram(glPipeline.program)
 		applyBlend(glPipeline.blend)
@@ -207,7 +217,7 @@ internal class GlRenderPassEncoder(private val emptyVao: Int, private val target
 		GL11.glDrawElements(GL11.GL_TRIANGLES, glMesh.indexCount, GL11.GL_UNSIGNED_INT, 0L)
 	}
 
-	override fun drawGlueMesh(
+	override fun drawPuppetMeshFromStore(
 		mesh: GpuMesh,
 		store: DeformedPositionStore,
 		baseVertexOffset: Int,
@@ -218,9 +228,9 @@ internal class GlRenderPassEncoder(private val emptyVao: Int, private val target
 		val locations = current.locations
 
 		// The weld intensities and the position texture buffer are constant across the pass, so bind them
-		// once per glue-program bind, not per glue draw.
-		if (!glueStateApplied) {
-			glueStateApplied = true
+		// once per bind of the store-draw program, not per draw.
+		if (!storeStateApplied) {
+			storeStateApplied = true
 			GL20.glUniform1fv(locations.glueIntensity, glueIntensities)
 			GL13.glActiveTexture(GL13.GL_TEXTURE0 + UNIT_POSITION)
 			GL11.glBindTexture(GL31.GL_TEXTURE_BUFFER, (store as GlDeformedPositionStore).textureBuffer)
@@ -303,6 +313,14 @@ internal class GlRenderPassEncoder(private val emptyVao: Int, private val target
 		drawOverlay(glBuffers.faceVao, glBuffers.faceCount, FACE_VERTICES, store, uniforms)
 	}
 
+	override fun drawOverlayWeightFill(buffers: OverlayMeshBuffers, store: DeformedPositionStore, uniforms: OverlayDrawUniforms) {
+		val glBuffers = buffers as GlOverlayMeshBuffers
+
+		if (glBuffers.faceWeightVbo != 0) {
+			drawOverlay(glBuffers.faceVao, glBuffers.faceCount, FACE_VERTICES, store, uniforms)
+		}
+	}
+
 	override fun drawOverlayEdges(buffers: OverlayMeshBuffers, store: DeformedPositionStore, uniforms: OverlayDrawUniforms, orderTexture: GpuTexture?) {
 		val glBuffers = buffers as GlOverlayMeshBuffers
 		drawOverlay(glBuffers.edgeVao, glBuffers.edgeCount, QUAD_VERTICES, store, uniforms, orderTexture)
@@ -330,12 +348,12 @@ internal class GlRenderPassEncoder(private val emptyVao: Int, private val target
 	 * domain's VAO - or, for an active draw, one un-instanced primitive whose instance-0 attributes the
 	 * shader reads and ignores.  A domain the mesh lacks (VAO 0) draws nothing.
 	 *
-	 * @param Int vao The domain's VAO, or 0.
-	 * @param Int instanceCount The domain's primitive count.
-	 * @param Int verticesPerInstance Three for a fill, six for a band or a dot quad.
-	 * @param DeformedPositionStore store The overlay's deformed positions.
-	 * @param OverlayDrawUniforms uniforms The draw's inputs.
-	 * @param GpuTexture? orderTexture The draw-order texture a culling edge draw reads, or null.
+	 * @param Int                   vao                 The domain's VAO, or 0.
+	 * @param Int                   instanceCount       The domain's primitive count.
+	 * @param Int                   verticesPerInstance Three for a fill, six for a band or a dot quad.
+	 * @param DeformedPositionStore store               The overlay's deformed positions.
+	 * @param OverlayDrawUniforms   uniforms            The draw's inputs.
+	 * @param GpuTexture?           orderTexture        The draw-order texture a culling edge draw reads, or null.
 	 */
 	private fun drawOverlay(vao: Int, instanceCount: Int, verticesPerInstance: Int, store: DeformedPositionStore, uniforms: OverlayDrawUniforms, orderTexture: GpuTexture? = null) {
 		if (vao == 0) {
@@ -361,8 +379,11 @@ internal class GlRenderPassEncoder(private val emptyVao: Int, private val target
 		setOverlayColor(locations.selectedColor, uniforms.selectedColor)
 		setOverlayColor(locations.activeColor, uniforms.activeColor)
 		GL20.glUniform1f(locations.backAlpha, uniforms.backAlpha)
-		// The edge program alone declares these; the others resolve -1, a no-op.
+		// The edge program alone declares the first of these and the weight fill's the rest; the others resolve -1, a no-op.
 		GL20.glUniform1i(locations.cullOrder, uniforms.cullOrder)
+		GL20.glUniform1f(locations.weightOpacity, uniforms.weightOpacity)
+		setOverlayColor(locations.zeroWeightColor, uniforms.zeroWeightColor)
+		GL20.glUniform1f(locations.zeroWeightCeiling, uniforms.zeroWeightCeiling)
 
 		if (orderTexture != null) {
 			bindTexture2D(UNIT_DRAW_ORDER, orderTexture)
@@ -380,8 +401,8 @@ internal class GlRenderPassEncoder(private val emptyVao: Int, private val target
 	/**
 	 * Sets one straight-RGBA overlay color uniform.
 	 *
-	 * @param Int location The uniform location.
-	 * @param FloatArray color The four components.
+	 * @param Int        location The uniform location.
+	 * @param FloatArray color    The four components.
 	 */
 	private fun setOverlayColor(location: Int, color: FloatArray) {
 		overlayColorScratch.clear()
@@ -403,7 +424,7 @@ internal class GlRenderPassEncoder(private val emptyVao: Int, private val target
 	 *
 	 * @param GlRenderPipeline pipeline The bound pipeline, whose uniform locations are used.
 	 * @param FragmentUniforms fragment The draw's fragment uniform values.
-	 * @param DrawTextures textures The draw's atlas and mask textures.
+	 * @param DrawTextures     textures The draw's atlas and mask textures.
 	 */
 	private fun setFragmentUniforms(pipeline: GlRenderPipeline, fragment: FragmentUniforms, textures: DrawTextures) {
 		val locations = pipeline.locations
@@ -445,7 +466,7 @@ internal class GlRenderPassEncoder(private val emptyVao: Int, private val target
  *
  * One transform-feedback session serves every capture that continues where the last one ended: the store
  * is laid out contiguously in capture order, so the draws append under one begin / end pair, and a capture
- * at any other offset (a mesh the walk skipped, a glue mesh placed elsewhere) closes the session and opens
+ * at any other offset (a mesh the walk skipped, a mesh placed elsewhere) closes the session and opens
  * one at its offset.  Beginning and ending feedback per mesh drains the pipeline on the desktop drivers, so
  * a rig of a thousand meshes pays that drain once per gap instead of once per mesh.
  */
@@ -510,10 +531,10 @@ internal class GlDeformCapturePassEncoder(
  * same deform inputs to the exact same DEFORM_GLSL, which is what lets GpuDeformValidationTest's pin on the
  * draw path also stand for the capture path.  Both pass their own reused scratch buffers.
  *
- * @param GlUniformLocations locations         The bound program's uniform locations.
- * @param DeformUniforms     deform            The per-pose deform inputs.
- * @param DrawTextures       textures          The delta and (warp) control-point textures to bind.
- * @param IntBuffer          cornerCellScratch Reused scratch for the corner-cell uniform array.
+ * @param GlUniformLocations locations           The bound program's uniform locations.
+ * @param DeformUniforms     deform              The per-pose deform inputs.
+ * @param DrawTextures       textures            The delta and (warp) control-point textures to bind.
+ * @param IntBuffer          cornerCellScratch   Reused scratch for the corner-cell uniform array.
  * @param FloatBuffer        cornerWeightScratch Reused scratch for the corner-weight uniform array.
  */
 private fun marshalDeformUniforms(
@@ -566,7 +587,7 @@ private fun marshalDeformUniforms(
  * validate the framebuffer again.  [target]'s framebuffer must be the one bound.
  *
  * @param GlRenderTarget target The bound target, which records the list it is left with.
- * @param Boolean both True for both attachments, false for the color target alone.
+ * @param Boolean        both   True for both attachments, false for the color target alone.
  */
 private fun listDrawBuffers(target: GlRenderTarget, both: Boolean) {
 	if (both == target.listsBothDrawBuffers) {
@@ -582,14 +603,10 @@ private fun listDrawBuffers(target: GlRenderTarget, both: Boolean) {
 	}
 }
 
-// The two-buffer draw list of an order pass's art draws, and the order a clear writes: nothing.
-private val BOTH_DRAW_BUFFERS: IntBuffer = BufferUtils.createIntBuffer(2).put(GL30.GL_COLOR_ATTACHMENT0).put(GL30.GL_COLOR_ATTACHMENT1).flip()
-private val ZERO_ORDER: FloatBuffer = BufferUtils.createFloatBuffer(4).put(0f).put(0f).put(0f).put(0f).flip()
-
 /**
  * Binds [texture] to the given texture unit as a 2D texture.
  *
- * @param Int unit The texture unit, counted from zero.
+ * @param Int        unit    The texture unit, counted from zero.
  * @param GpuTexture texture The texture to bind.
  */
 private fun bindTexture2D(unit: Int, texture: GpuTexture) {
@@ -644,9 +661,3 @@ private fun applyBlend(blend: PipelineBlend) {
 		}
 	}
 }
-
-/** The vertices one instanced face-fill instance draws: its triangle. */
-private const val FACE_VERTICES = 3
-
-/** The vertices one instanced band or dot instance draws: a quad as two triangles. */
-private const val QUAD_VERTICES = 6

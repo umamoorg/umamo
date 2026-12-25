@@ -1,8 +1,8 @@
 package org.umamo.edit.keyform
 
 import org.umamo.edit.EditorSession
-import org.umamo.edit.KeyformChange
 import org.umamo.edit.Pose
+import org.umamo.edit.change.KeyformChange
 import org.umamo.runtime.eval.colorAt
 import org.umamo.runtime.eval.flagAt
 import org.umamo.runtime.eval.poseValueLookup
@@ -48,8 +48,8 @@ import org.umamo.runtime.model.withDerivedRenderRoot
  * The seed value for a first bind: binding replicates the entity's present look across the new axis, so
  * that binding alone never changes the render, only the capture that follows does.
  *
- * @param KeyformOwner owner The entity to read.
- * @param FormChannel channel The channel to read.
+ * @param KeyformOwner owner   The entity to read.
+ * @param FormChannel  channel The channel to read.
  * @return ChannelValue? The static value, or null when the owner is unknown or has no such channel.
  */
 private fun PuppetModel.staticValueOf(owner: KeyformOwner, channel: FormChannel): ChannelValue? =
@@ -117,7 +117,7 @@ private fun PuppetModel.staticValueOf(owner: KeyformOwner, channel: FormChannel)
  * A part edit re-derives the render root, because the render tree carries its own copy of each part's
  * tracks and would otherwise keep evaluating the pre-edit ones.
  *
- * @param KeyformOwner owner The entity whose tracks to replace.
+ * @param KeyformOwner owner        The entity whose tracks to replace.
  * @param ChannelGrids channelGrids The replacement channel tracks.
  * @return PuppetModel The model with the tracks replaced.
  */
@@ -177,10 +177,10 @@ private fun FormChannel.accepts(value: ChannelValue): Boolean = valueKind == val
  * alone never changes the render.  The capture then lands on a key at the pose, so the write is a plain
  * assignment with no blend to invert.
  *
- * @param KeyableTarget target The entity and channel to key.
- * @param Parameter parameter The parameter to key on.
- * @param Pose pose The current pose; the capture lands at its value on [parameter].
- * @param ChannelValue value The value to store.
+ * @param KeyableTarget target    The entity and channel to key.
+ * @param Parameter     parameter The parameter to key on.
+ * @param Pose          pose      The current pose; the capture lands at its value on [parameter].
+ * @param ChannelValue  value     The value to store.
  * @return PuppetModel The model with the key captured, or this on a refusal.
  */
 fun PuppetModel.withChannelKeyCaptured(
@@ -221,9 +221,9 @@ fun PuppetModel.withChannelKeyCaptured(
  *
  * A pose between keys removes nothing, since "the nearest key" would be a guess, not an instruction.
  *
- * @param KeyableTarget target The entity and channel.
- * @param Parameter parameter The parameter whose axis to remove from.
- * @param Pose pose The current pose; the key at its value is the one removed.
+ * @param KeyableTarget target    The entity and channel.
+ * @param Parameter     parameter The parameter whose axis to remove from.
+ * @param Pose          pose      The current pose; the key at its value is the one removed.
  * @return PuppetModel The model with the key removed, or this on a refusal.
  */
 fun PuppetModel.withChannelKeyRemoved(target: KeyableTarget, parameter: Parameter, pose: Pose): PuppetModel {
@@ -248,7 +248,7 @@ fun PuppetModel.withChannelKeyRemoved(target: KeyableTarget, parameter: Paramete
  * displayed.
  *
  * @param KeyableTarget target The entity and channel.
- * @param Pose pose The pose to sample at.
+ * @param Pose          pose   The pose to sample at.
  * @return ChannelValue? The current value, or null when the target does not resolve.
  */
 fun PuppetModel.channelValueAt(target: KeyableTarget, pose: Pose): ChannelValue? {
@@ -272,10 +272,10 @@ fun PuppetModel.channelValueAt(target: KeyableTarget, pose: Pose): ChannelValue?
  * applies.  Identified by ORDINAL, not by its current value - keys a hair apart are legal, and resolving a
  * value back to a key picks whichever is nearer, which silently moves the wrong one.
  *
- * @param KeyableTarget target The entity and channel.
- * @param Parameter parameter The parameter whose axis the key sits on.
- * @param Int keyIndex The key's ordinal on that axis.
- * @param Float toValue The requested new position.
+ * @param KeyableTarget target    The entity and channel.
+ * @param Parameter     parameter The parameter whose axis the key sits on.
+ * @param Int           keyIndex  The key's ordinal on that axis.
+ * @param Float         toValue   The requested new position.
  * @return PuppetModel The model with the key moved, or this on a refusal.
  */
 fun PuppetModel.withChannelKeyMoved(
@@ -301,9 +301,9 @@ fun PuppetModel.withChannelKeyMoved(
  * By ordinal, for the same reason [withChannelKeyMoved] is: the sheet knows exactly which mark was
  * clicked and must not re-derive it from a value two keys could answer to.
  *
- * @param KeyableTarget target The entity and channel.
- * @param Parameter parameter The parameter whose axis to remove from.
- * @param Int keyIndex The key's ordinal on that axis.
+ * @param KeyableTarget target    The entity and channel.
+ * @param Parameter     parameter The parameter whose axis to remove from.
+ * @param Int           keyIndex  The key's ordinal on that axis.
  * @return PuppetModel The model with the key removed, or this on a refusal.
  */
 fun PuppetModel.withChannelKeyRemovedAt(target: KeyableTarget, parameter: Parameter, keyIndex: Int): PuppetModel {
@@ -329,8 +329,8 @@ fun PuppetModel.withChannelKeyRemovedAt(target: KeyableTarget, parameter: Parame
  * Whether [target]'s channel is keyed on [parameter] at all - what the properties panel's keyed indicator
  * and the `I` / `Alt+I` availability read.
  *
- * @param KeyableTarget target The entity and channel.
- * @param ParameterId parameterId The parameter to look for.
+ * @param KeyableTarget target      The entity and channel.
+ * @param ParameterId   parameterId The parameter to look for.
  * @return Boolean True when a track exists and keys on that parameter.
  */
 fun PuppetModel.isChannelKeyedOn(target: KeyableTarget, parameterId: ParameterId): Boolean {
@@ -343,8 +343,8 @@ fun PuppetModel.isChannelKeyedOn(target: KeyableTarget, parameterId: ParameterId
  * Removes the key at the pose the editor shows ([EditorSession.shownPose]) from [target]'s channel on
  * [parameter], as one undo step.
  *
- * @param KeyableTarget target The entity and channel.
- * @param Parameter parameter The parameter whose axis to remove from.
+ * @param KeyableTarget target    The entity and channel.
+ * @param Parameter     parameter The parameter whose axis to remove from.
  */
 fun EditorSession.removeChannelKey(target: KeyableTarget, parameter: Parameter) {
 	mutate(KeyformChange.DeleteKey(target.channel)) { model ->

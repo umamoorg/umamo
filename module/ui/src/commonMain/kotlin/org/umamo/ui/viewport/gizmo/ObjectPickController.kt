@@ -24,10 +24,10 @@ import org.umamo.ui.viewport.ObjectPickCandidate
  * (Blender-style, so a second modified click deselects), a plain hit replaces, a modified click on
  * empty canvas keeps the selection, and a plain one clears it.
  *
- * @param Selection current The committed object selection.
- * @param SelectionTarget? target The selectable target under the cursor (a drawable's art, or a warp's lattice),
+ * @param Selection        current          The committed object selection.
+ * @param SelectionTarget? target           The selectable target under the cursor (a drawable's art, or a warp's lattice),
  *   or null on empty canvas.
- * @param Boolean toggleMembership True when a membership modifier (Shift / Ctrl / Meta) is held.
+ * @param Boolean          toggleMembership True when a membership modifier (Shift / Ctrl / Meta) is held.
  * @return Selection The selection the click produces.
  */
 internal fun resolveObjectClickSelection(
@@ -71,9 +71,9 @@ internal fun resolveAltOverlapPick(candidates: List<ObjectPickCandidate>): AltPi
  * Resolves a finished box drag against the object selection, additive (Shift) or replacing: the one rule
  * for every surface that boxes whole objects.
  *
- * @param Selection current The committed object selection.
+ * @param Selection             current  The committed object selection.
  * @param List<SelectionTarget> enclosed The enclosed, selectable targets in enclosure order.
- * @param Boolean additive True when Shift extends the selection.
+ * @param Boolean               additive True when Shift extends the selection.
  * @return Selection The selection the box produces.
  */
 internal fun resolveObjectBoxSelection(
@@ -91,8 +91,8 @@ internal fun resolveObjectBoxSelection(
  * The selectable drawables among [ids], as selection targets in the same order: a region selection
  * passes over what cannot be selected, the way a click passes through it.
  *
- * @param Iterable<DrawableId> ids The drawables a region enclosed.
- * @param PuppetModel model The model the selectable flags live in.
+ * @param Iterable<DrawableId> ids   The drawables a region enclosed.
+ * @param PuppetModel          model The model the selectable flags live in.
  * @return List<SelectionTarget.Drawable> The selectable ones, in the order given.
  */
 internal fun selectableDrawableTargets(ids: Iterable<DrawableId>, model: PuppetModel): List<SelectionTarget.Drawable> =
@@ -102,8 +102,8 @@ internal fun selectableDrawableTargets(ids: Iterable<DrawableId>, model: PuppetM
  * The selectable warps among [ids], as selection targets in the same order: a locked warp is passed over by a
  * region and a click alike.
  *
- * @param Iterable<DeformerId> ids The warps a region enclosed or a click hit.
- * @param PuppetModel model The model the selectable flags live in.
+ * @param Iterable<DeformerId> ids   The warps a region enclosed or a click hit.
+ * @param PuppetModel          model The model the selectable flags live in.
  * @return List<SelectionTarget.Deformer> The selectable ones, in the order given.
  */
 internal fun selectableDeformerTargets(ids: Iterable<DeformerId>, model: PuppetModel): List<SelectionTarget.Deformer> =
@@ -115,11 +115,11 @@ internal fun selectableDeformerTargets(ids: Iterable<DeformerId>, model: PuppetM
  * surface's circle tool into a no-op - and the preview never defaults to the session's tint, which only the
  * viewport publishes.
  *
- * @param EditorSession session The session owning the object selection and the armed tool.
- * @param Function stampStroke Applies one brush stamp (working, erasing, center, radiusPx, camera, size).
- * @param Function applyBox Applies a finished box drag (start, end, additive, camera, size).
- * @param Function onStrokeBegin Runs before the first stamp of a stroke; defaults to nothing.
- * @param Function previewStroke Publishes the live stroke, and null when it ends; defaults to nothing.
+ * @param EditorSession session       The session owning the object selection and the armed tool.
+ * @param Function      stampStroke   Applies one brush stamp (working, erasing, center, radiusPx, camera, size).
+ * @param Function      applyBox      Applies a finished box drag (start, end, additive, camera, size).
+ * @param Function      onStrokeBegin Runs before the first stamp of a stroke; defaults to nothing.
+ * @param Function      previewStroke Publishes the live stroke, and null when it ends; defaults to nothing.
  * @return MarqueeSelectController<Selection> The marquee.
  */
 internal fun objectMarquee(
@@ -147,14 +147,14 @@ internal fun objectMarquee(
  * picks on the release of a sub-threshold click.  Each surface's pickers and cursor pass in as constructor
  * callbacks over the same session selection, the [MarqueeSelectController] pattern.
  *
- * @param EditorSession session The session owning the model, the object selection, and the gesture-active flag.
- * @param MarqueeSelectController<Selection> marquee The box machinery this flow rubber-bands through.
- * @param Function pickTopmost What a plain click at an area-local point takes, or null: the surface's own
+ * @param EditorSession                      session          The session owning the model, the object selection, and the gesture-active flag.
+ * @param MarqueeSelectController<Selection> marquee          The box machinery this flow rubber-bands through.
+ * @param Function                           pickTopmost      What a plain click at an area-local point takes, or null: the surface's own
  *   priority (a lattice before art in the 2D viewport), selectable-unfiltered.
- * @param Function pickStack The full candidate stack at an area-local point, in priority order, unfiltered.
- * @param Function onOverlapRequest Opens the overlap picker for an Alt click with 2+ candidates.
- * @param Function placeCursor Places the space's cursor at a Shift+RightClick, given the unprojected point.
- * @param Function onBoxBegin Runs at the press that starts the rubber-band (the viewport refreshes its
+ * @param Function                           pickStack        The full candidate stack at an area-local point, in priority order, unfiltered.
+ * @param Function                           onOverlapRequest Opens the overlap picker for an Alt click with 2+ candidates.
+ * @param Function                           placeCursor      Places the space's cursor at a Shift+RightClick, given the unprojected point.
+ * @param Function                           onBoxBegin       Runs at the press that starts the rubber-band (the viewport refreshes its
  *   selection anchors here, the [MarqueeSelectController] onStrokeBegin precedent); defaults to nothing.
  */
 internal class ObjectPickController(
@@ -187,11 +187,11 @@ internal class ObjectPickController(
 	 * Handles one pointer event while no transform or circle tool owns the area: the box select, armed or
 	 * not, and the click pick.
 	 *
-	 * @param PointerEvent event The full pointer event (buttons and modifiers).
+	 * @param PointerEvent       event  The full pointer event (buttons and modifiers).
 	 * @param PointerInputChange change The event's first change (position and consumption).
-	 * @param Boolean armed True while Box select is armed in this area.
-	 * @param ViewportCamera camera The area camera.
-	 * @param IntSize size The area size in pixels.
+	 * @param Boolean            armed  True while Box select is armed in this area.
+	 * @param ViewportCamera     camera The area camera.
+	 * @param IntSize            size   The area size in pixels.
 	 */
 	fun handleEvent(event: PointerEvent, change: PointerInputChange, armed: Boolean, camera: ViewportCamera, size: IntSize) {
 		boxFlow.handleEvent(event, change, armed, camera, size)
@@ -210,9 +210,9 @@ internal class ObjectPickController(
 	 * Applies the sub-threshold click, an Alt click resolving the candidate stack and a plain one what the
 	 * surface puts first; unselectable targets are excluded from both.
 	 *
-	 * @param Offset position The click position in area-local pixels.
+	 * @param Offset  position         The click position in area-local pixels.
 	 * @param Boolean toggleMembership True when a membership modifier (Shift / Ctrl / Meta) is held.
-	 * @param Boolean alt True when Alt is held (the disambiguate gesture).
+	 * @param Boolean alt              True when Alt is held (the disambiguate gesture).
 	 */
 	private fun applyClickPick(position: Offset, toggleMembership: Boolean, alt: Boolean) {
 		val model = session.model.value

@@ -107,6 +107,31 @@ class MergeAdjustTest {
 		assertNull(session.adjustableOperation.value)
 	}
 
+	/** "Last" is the vertex of the mesh being merged that was touched last, whatever is active on another mesh. */
+	@Test
+	fun anActiveVertexOfAnotherMeshDoesNotChooseTheLastVertex() {
+		val otherId = DrawableId("b")
+		val owner = ElementOwner.Drawable(drawableId)
+		val other = ElementOwner.Drawable(otherId)
+		val twoMeshes = model().let { base -> base.copy(drawables = base.drawables + base.drawables.single().copy(id = otherId, name = "b")) }
+		val session = EditorSession(twoMeshes)
+		session.setMode(EditorMode.Edit)
+		session.setMeshSelection(
+			MeshSelection(
+				owners = listOf(owner, other),
+				activeOwner = owner,
+				selectMode = MeshSelectMode.Vertex,
+				elementsByOwner = mapOf(owner to linkedSetOf(MeshElement.Vertex(0), MeshElement.Vertex(1)), other to setOf(MeshElement.Vertex(0))),
+				activeElement = ActiveMeshElement(other, MeshElement.Vertex(0)),
+			),
+		)
+
+		session.mergeSelectedVertices(MergeTarget.AtLast)
+
+		val positions = assertNotNull(session.model.value.drawables.first { drawable -> drawable.id == drawableId }.mesh).positions
+		assertEquals(10f to 0f, positions[4] to positions[5], "v1, the last one selected on this mesh")
+	}
+
 	@Test
 	fun anUnknownChoiceFallsBackToTheTargetTheMergeRanWith() {
 		assertEquals(MergeTarget.AtLast, mergeTargetOf(listOf(targetRow("elsewhere")), MergeTarget.AtLast))

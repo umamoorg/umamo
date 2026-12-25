@@ -16,6 +16,12 @@ import org.umamo.format.atlas.AtlasPackOptions
  * the strip.
  */
 
+/** The maximum page sizes the strip offers; the document's own size joins the list when it is none of these. */
+internal val REPACK_PAGE_SIZE_CHOICES: List<Int> = listOf(1024, 2048, 4096, 8192, 16384)
+
+/** The widest gutter the strip offers, in pixels. */
+internal const val REPACK_MAX_GUTTER = 64
+
 /** The parameter keys the repack's rows carry (the strip maps their label keys to strings). */
 internal object RepackParameterKeys {
 	const val PAGE_SIZE = "repack.pageSize"
@@ -28,12 +34,6 @@ internal object RepackParameterKeys {
 	const val SHRINK_PAGES = "repack.shrinkPages"
 	const val ALPHA_THRESHOLD = "repack.alphaThreshold"
 }
-
-/** The maximum page sizes the strip offers; the document's own size joins the list when it is none of these. */
-internal val REPACK_PAGE_SIZE_CHOICES: List<Int> = listOf(1024, 2048, 4096, 8192, 16384)
-
-/** The widest gutter the strip offers, in pixels. */
-internal const val REPACK_MAX_GUTTER = 64
 
 /**
  * The strip's rows for [options], in display order.

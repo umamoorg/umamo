@@ -1,6 +1,234 @@
 package org.umamo.ui.action
 
 import androidx.compose.runtime.staticCompositionLocalOf
+import org.umamo.ui.input.midi.MidiControl
+
+/**
+ * The ids of the built-in keymap presets, in display order.  [keymapPresetSpecs] resolves each to its
+ * bindings; the persisted choice lives in settings input.keybinding.preset and user overrides layer on top.
+ */
+val KEYMAP_PRESET_IDS: List<String> = listOf("default", "cubism", "blender")
+
+/**
+ * The "default" preset: a small, neutral starter set.  Bindings are by key position with the logical
+ * primary modifier, so they hold across OSes and layouts.
+ */
+private val DEFAULT_KEYMAP_SPECS: Map<String, String> =
+	presetSpecs(
+		"Space" to "palette.toggle",
+		"Tab" to "mode.toggleEdit",
+		// A literal Control, so macOS gets Ctrl+Tab rather than Cmd+Tab, which the OS takes for switching apps.
+		"ctrl+Tab" to "mode.togglePose",
+		"primary+PageUp" to "workspace.prev",
+		"primary+PageDown" to "workspace.next",
+		// The document's own chords: Open, Save, Save As, and Quit on the keys every application uses for them.
+		// Import CMO3 has no chord - an import is not an open - and the File menu and the palette reach it.
+		"primary+KeyN" to "file.new",
+		"primary+KeyO" to "file.open",
+		"primary+KeyS" to "file.save",
+		"primary+shift+KeyS" to "file.saveAs",
+		"primary+shift+KeyO" to "file.importArtwork",
+		"primary+KeyQ" to "file.exit",
+		"primary+KeyZ" to "edit.undo",
+		"primary+shift+KeyZ" to "edit.redo",
+		"F9" to "edit.adjustLastOperation",
+		"KeyP" to "uv.pinPlacement",
+		"alt+KeyP" to "uv.unpinPlacement",
+		"KeyH" to "object.toggleVisibility",
+		"shift+KeyH" to "object.hideUnselected",
+		"alt+KeyH" to "object.unhideAll",
+		"KeyG" to "mesh.grab",
+		"KeyS" to "mesh.scale",
+		"KeyR" to "mesh.rotate",
+		"Digit1" to "mesh.selectMode.vertex",
+		"Digit2" to "mesh.selectMode.edge",
+		"Digit3" to "mesh.selectMode.face",
+		"KeyA" to "select.all",
+		"primary+KeyI" to "select.invert",
+		"KeyI" to "keyform.insert",
+		"alt+KeyI" to "keyform.delete",
+		"KeyK" to "keyform.insertPie",
+		"Delete" to "keyform.deleteSelectedKeys",
+		"ArrowLeft" to "keyform.nudgeKeyLeft",
+		"ArrowRight" to "keyform.nudgeKeyRight",
+		// Context-aware, Blender's Home semantics: frames the hovered editor (keyform sheet → the keys,
+		// anything else → the viewport).
+		"Home" to "frame.all",
+		"KeyB" to "mesh.boxSelect",
+		"KeyC" to "mesh.circleSelect",
+		"shift+KeyB" to "view.zoomRegion",
+		"NumpadAdd" to "mesh.circleSelect.grow",
+		"NumpadSubtract" to "mesh.circleSelect.shrink",
+		"Period" to "transform.pivotPie",
+		"shift+KeyS" to "snap.pie",
+		"KeyL" to "mesh.selectLinkedAtCursor",
+		"primary+KeyL" to "mesh.selectLinked",
+		"alt+KeyQ" to "edit.switchObjectUnderCursor",
+		"NumpadDecimal" to "view.frameSelected",
+		"shift+KeyA" to "object.add",
+		"shift+KeyD" to "mesh.duplicate",
+		"primary+KeyG" to "vertexGroup.pie",
+		"primary+KeyP" to "object.setParent",
+		"KeyX" to "object.delete",
+		"KeyE" to "mesh.extrude",
+		"KeyM" to "mesh.merge",
+		"shift+KeyM" to "mesh.generateFromArt",
+		"KeyV" to "mesh.rip",
+		"KeyJ" to "mesh.connect",
+		"shift+KeyV" to "mesh.vertexSlide",
+		"KeyO" to "mesh.proportional.toggle",
+		"alt+KeyO" to "mesh.proportional.connectedToggle",
+		"KeyT" to "view.toggleToolbar",
+		"KeyN" to "view.toggleSidebar",
+		"shift+alt+KeyZ" to "view.overlay.all",
+		"primary+Comma" to "edit.preferences",
+		"primary+Digit0" to "view.fit",
+		"primary+Digit1" to "view.zoomActualSize",
+		"primary+Equals" to "view.zoomIn",
+		"primary+shift+Equals" to "view.zoomInCoarse",
+		"primary+Minus" to "view.zoomOut",
+		"primary+shift+Minus" to "view.zoomOutCoarse",
+	)
+
+/**
+ * The "Cubism-like" preset for migrants from the official Cubism Editor.  A starting point keyed to Cubism
+ * muscle memory (the command palette on the primary modifier, no bare Space - Cubism reserves Space for
+ * canvas panning); fully rebindable in the keybindings editor.
+ */
+private val CUBISM_KEYMAP_SPECS: Map<String, String> =
+	presetSpecs(
+		"primary+KeyP" to "palette.toggle",
+		// A literal Control, so macOS gets Ctrl+Tab rather than Cmd+Tab, which the OS takes for switching apps.
+		"ctrl+Tab" to "mode.togglePose",
+		"primary+PageUp" to "workspace.prev",
+		"primary+PageDown" to "workspace.next",
+		// The document's own chords: Open, Save, Save As, and Quit on the keys every application uses for them.
+		// Import CMO3 has no chord - an import is not an open - and the File menu and the palette reach it.
+		"primary+KeyN" to "file.new",
+		"primary+KeyO" to "file.open",
+		"primary+KeyS" to "file.save",
+		"primary+shift+KeyS" to "file.saveAs",
+		"primary+shift+KeyO" to "file.importArtwork",
+		"primary+KeyQ" to "file.exit",
+		// Undo / redo: Ctrl+Z plus both redo conventions Cubism migrants carry (Ctrl+Shift+Z and Ctrl+Y).
+		"primary+KeyZ" to "edit.undo",
+		"primary+shift+KeyZ" to "edit.redo",
+		"F9" to "edit.adjustLastOperation",
+		"KeyP" to "uv.pinPlacement",
+		"alt+KeyP" to "uv.unpinPlacement",
+		"primary+KeyY" to "edit.redo",
+		// Keying keeps the default preset's keys: Insert, Delete, and the key-type pie.
+		"KeyI" to "keyform.insert",
+		"alt+KeyI" to "keyform.delete",
+		"KeyK" to "keyform.insertPie",
+		"KeyX" to "object.delete",
+		"KeyE" to "mesh.extrude",
+		"primary+Comma" to "edit.preferences",
+		"primary+Digit0" to "view.fit",
+		// Frame Selected joins the Ctrl+0 fit family (Cubism has no numpad-framing convention).
+		"primary+shift+Digit0" to "view.frameSelected",
+		"shift+KeyA" to "object.add",
+		"shift+KeyD" to "mesh.duplicate",
+		"primary+KeyG" to "vertexGroup.pie",
+		"primary+Digit1" to "view.zoomActualSize",
+		"primary+Equals" to "view.zoomIn",
+		"primary+shift+Equals" to "view.zoomInCoarse",
+		"primary+Minus" to "view.zoomOut",
+		"primary+shift+Minus" to "view.zoomOutCoarse",
+	)
+
+/**
+ * The "Blender-like" preset for migrants from Blender (whose editing model Umamo borrows).  A starting
+ * point keyed to Blender muscle memory (operator search on F3, Frame All on Home - context-aware per
+ * hovered editor, exactly as in Blender); fully rebindable in the keybindings editor.
+ */
+private val BLENDER_KEYMAP_SPECS: Map<String, String> =
+	presetSpecs(
+		"F3" to "palette.toggle",
+		"Tab" to "mode.toggleEdit",
+		// A literal Control, so macOS gets Ctrl+Tab rather than Cmd+Tab, which the OS takes for switching apps.
+		"ctrl+Tab" to "mode.togglePose",
+		"primary+PageUp" to "workspace.prev",
+		"primary+PageDown" to "workspace.next",
+		// The document's own chords: Open, Save, Save As, and Quit on the keys every application uses for them.
+		// Import CMO3 has no chord - an import is not an open - and the File menu and the palette reach it.
+		"primary+KeyN" to "file.new",
+		"primary+KeyO" to "file.open",
+		"primary+KeyS" to "file.save",
+		"primary+shift+KeyS" to "file.saveAs",
+		"primary+shift+KeyO" to "file.importArtwork",
+		"primary+KeyQ" to "file.exit",
+		"primary+KeyZ" to "edit.undo",
+		"primary+shift+KeyZ" to "edit.redo",
+		"F9" to "edit.adjustLastOperation",
+		"KeyP" to "uv.pinPlacement",
+		"alt+KeyP" to "uv.unpinPlacement",
+		"KeyH" to "object.toggleVisibility",
+		"shift+KeyH" to "object.hideUnselected",
+		"alt+KeyH" to "object.unhideAll",
+		"KeyG" to "mesh.grab",
+		"KeyS" to "mesh.scale",
+		"KeyR" to "mesh.rotate",
+		"Digit1" to "mesh.selectMode.vertex",
+		"Digit2" to "mesh.selectMode.edge",
+		"Digit3" to "mesh.selectMode.face",
+		"KeyA" to "select.all",
+		"primary+KeyI" to "select.invert",
+		"KeyI" to "keyform.insert",
+		"alt+KeyI" to "keyform.delete",
+		"KeyK" to "keyform.insertPie",
+		"Delete" to "keyform.deleteSelectedKeys",
+		"ArrowLeft" to "keyform.nudgeKeyLeft",
+		"ArrowRight" to "keyform.nudgeKeyRight",
+		"KeyB" to "mesh.boxSelect",
+		"KeyC" to "mesh.circleSelect",
+		"shift+KeyB" to "view.zoomRegion",
+		"NumpadAdd" to "mesh.circleSelect.grow",
+		"NumpadSubtract" to "mesh.circleSelect.shrink",
+		"Period" to "transform.pivotPie",
+		"shift+KeyS" to "snap.pie",
+		"KeyL" to "mesh.selectLinkedAtCursor",
+		"primary+KeyL" to "mesh.selectLinked",
+		"alt+KeyQ" to "edit.switchObjectUnderCursor",
+		"NumpadDecimal" to "view.frameSelected",
+		"shift+KeyA" to "object.add",
+		"shift+KeyD" to "mesh.duplicate",
+		"primary+KeyG" to "vertexGroup.pie",
+		"KeyX" to "object.delete",
+		"primary+KeyP" to "object.setParent",
+		"KeyE" to "mesh.extrude",
+		"KeyM" to "mesh.merge",
+		"shift+KeyM" to "mesh.generateFromArt",
+		"KeyV" to "mesh.rip",
+		"KeyJ" to "mesh.connect",
+		"shift+KeyV" to "mesh.vertexSlide",
+		"KeyO" to "mesh.proportional.toggle",
+		"alt+KeyO" to "mesh.proportional.connectedToggle",
+		"KeyT" to "view.toggleToolbar",
+		"KeyN" to "view.toggleSidebar",
+		"shift+alt+KeyZ" to "view.overlay.all",
+		"primary+Comma" to "edit.preferences",
+		// Blender's Home is Frame All in WHICHEVER editor the pointer is over, so a single context-aware
+		// binding covers both cases; two separate Home entries would be a duplicate chord presetSpecs refuses.
+		"Home" to "frame.all",
+		"primary+Digit1" to "view.zoomActualSize",
+		"Equals" to "view.zoomIn",
+		"shift+Equals" to "view.zoomInCoarse",
+		"Minus" to "view.zoomOut",
+		"shift+Minus" to "view.zoomOutCoarse",
+	)
+
+/**
+ * The active [Keymap] for the composition.  `static` because the keymap instance only changes when the
+ * settings-resolved preset/overrides change (see [org.umamo.ui.action.loadKeymap]), so a menu rendered
+ * deep in the tree can resolve a command's accelerator (via [Keymap.chordFor]) without prop-drilling
+ * the keymap through every intervening composable.  The default errors loudly so a missing provider is
+ * caught at first use rather than silently showing no accelerators.
+ */
+val LocalKeymap =
+	staticCompositionLocalOf<Keymap> {
+		error("LocalKeymap not provided — wrap the editor in an EditorShell")
+	}
 
 /**
  * One key combination, stored logically rather than as a literal character.  [primaryModifier] is the
@@ -10,11 +238,11 @@ import androidx.compose.runtime.staticCompositionLocalOf
  * Control chord IS a primary chord and never carries this flag.  [keyName] names the physical key by
  * position ("KeyP", "KeyK"), not the produced character, so a chord survives non-QWERTY layouts.
  *
- * @property String keyName The position-based key token (e.g. "KeyP"), layout-independent.
+ * @property String  keyName         The position-based key token (e.g. "KeyP"), layout-independent.
  * @property Boolean primaryModifier Whether the platform primary accelerator (Cmd/Ctrl) is held.
- * @property Boolean shift Whether Shift is held.
- * @property Boolean alt Whether Alt/Option is held.
- * @property Boolean controlKey Whether the literal Control key is held, on a host where it is not the
+ * @property Boolean shift           Whether Shift is held.
+ * @property Boolean alt             Whether Alt/Option is held.
+ * @property Boolean controlKey      Whether the literal Control key is held, on a host where it is not the
  *   primary modifier.
  */
 data class KeyChord(
@@ -33,8 +261,8 @@ data class KeyChord(
  * the other.  The shell's dispatch and the keybindings editor's capture both read it, so a chord the editor
  * captures is exactly the chord dispatch looks up.
  *
- * @param Boolean controlPressed Whether the Control key is held.
- * @param Boolean metaPressed Whether the Meta (Command / Windows) key is held.
+ * @param Boolean controlPressed    Whether the Control key is held.
+ * @param Boolean metaPressed       Whether the Meta (Command / Windows) key is held.
  * @param Boolean controlIsDistinct Whether Control is a modifier of its own on this host.
  * @return Boolean True when the press holds the primary modifier.
  */
@@ -47,7 +275,7 @@ fun pressHoldsPrimary(
 /**
  * Whether a press holds the literal Control modifier: only on a host where Control is not the primary one.
  *
- * @param Boolean controlPressed Whether the Control key is held.
+ * @param Boolean controlPressed    Whether the Control key is held.
  * @param Boolean controlIsDistinct Whether Control is a modifier of its own on this host.
  * @return Boolean True when the press holds a literal Control.
  */
@@ -59,11 +287,11 @@ fun pressHoldsLiteralControl(
 /**
  * The chord a key press makes, its modifiers decoded by [pressHoldsPrimary] and [pressHoldsLiteralControl].
  *
- * @param String keyName The position-based key token.
- * @param Boolean controlPressed Whether the Control key is held.
- * @param Boolean metaPressed Whether the Meta (Command / Windows) key is held.
- * @param Boolean shiftPressed Whether Shift is held.
- * @param Boolean altPressed Whether Alt / Option is held.
+ * @param String  keyName           The position-based key token.
+ * @param Boolean controlPressed    Whether the Control key is held.
+ * @param Boolean metaPressed       Whether the Meta (Command / Windows) key is held.
+ * @param Boolean shiftPressed      Whether Shift is held.
+ * @param Boolean altPressed        Whether Alt / Option is held.
  * @param Boolean controlIsDistinct Whether Control is a modifier of its own on this host.
  * @return KeyChord The chord.
  */
@@ -107,7 +335,7 @@ fun KeyChord.dispatchCandidates(): List<KeyChord> =
  * "ctrl" parses as primary where Control is not a modifier of its own, so "ctrl+Tab" and "primary+Tab" are
  * one chord there and can never conflict or double-bind.
  *
- * @param String spec The chord spec, modifiers and key joined by '+'.
+ * @param String  spec              The chord spec, modifiers and key joined by '+'.
  * @param Boolean controlIsDistinct Whether Control is a modifier of its own on this host.
  * @return KeyChord? The parsed chord, or null if the spec is malformed.
  */
@@ -190,19 +418,24 @@ fun chordToSpec(chord: KeyChord): String =
 	}.joinToString(separator = "+")
 
 /**
- * A resolved set of key-chord → command-id bindings, plus the lookups the input layer and the keybindings editor
- * use.  A chord runs one command at most, while one command may keep several chords in order, the first being the
- * one menus, the palette, and the status bar show.  The keymap holds only ids - it never references [Command]
- * objects - so it stays decoupled from registration order and from whether a command currently exists.
+ * A resolved set of key-chord → command-id bindings and MIDI-control → command-id bindings, plus the lookups the
+ * input layer and the keybindings editor use.  A chord or a control runs one command at most, while one command may
+ * keep several of each in order.  The first chord is the one menus, the palette, and the status bar show; a MIDI
+ * control is never shown there.  The keymap holds only ids - it never references [Command] objects - so it stays
+ * decoupled from registration order and from whether a command currently exists.
+ *
+ * @property Map commandIdByChord Each bound chord's command.
+ * @property Map commandIdByMidi  Each bound MIDI control's command.
  */
-class Keymap(private val commandIdByChord: Map<KeyChord, String>) {
+class Keymap(
+	private val commandIdByChord: Map<KeyChord, String>,
+	private val commandIdByMidi: Map<MidiControl, String> = emptyMap(),
+) {
 	/** Each command's chords in the map's order, which is the order the command's own list resolved in. */
-	private val chordsByCommandId: Map<String, List<KeyChord>> =
-		LinkedHashMap<String, MutableList<KeyChord>>().also { index ->
-			for ((chord, commandId) in commandIdByChord) {
-				index.getOrPut(commandId) { ArrayList() }.add(chord)
-			}
-		}
+	private val chordsByCommandId: Map<String, List<KeyChord>> = groupedByCommand(commandIdByChord)
+
+	/** Each command's MIDI controls in the map's order. */
+	private val midiControlsByCommandId: Map<String, List<MidiControl>> = groupedByCommand(commandIdByMidi)
 
 	/**
 	 * The command id bound to [chord], or null if the chord is unbound.
@@ -231,12 +464,48 @@ class Keymap(private val commandIdByChord: Map<KeyChord, String>) {
 
 	/**
 	 * The first chord bound to [commandId], or null if none is: the accelerator a menu row, the palette, and the
-	 * status bar show.  palette.toggle has both primary+KeyP and Space, and shows primary+KeyP, its first.
+	 * status bar show.
 	 *
 	 * @param String commandId The command id to find an accelerator for.
 	 * @return KeyChord? The first bound chord, or null.
 	 */
 	fun chordFor(commandId: String): KeyChord? = chordsFor(commandId).firstOrNull()
+
+	/**
+	 * The command a press of [control] runs, or null if the control is unbound.
+	 *
+	 * @param MidiControl control The pressed control.
+	 * @return String? The bound command id, or null.
+	 */
+	fun commandForMidi(control: MidiControl): String? = commandIdByMidi[control]
+
+	/**
+	 * Every MIDI control bound to [commandId], in the order the rigger bound them.
+	 *
+	 * @param String commandId The command id.
+	 * @return List<MidiControl> Its controls, empty when it has none.
+	 */
+	fun midiControlsFor(commandId: String): List<MidiControl> = midiControlsByCommandId[commandId].orEmpty()
+
+	/**
+	 * Every input bound to [commandId]: its chords in order, then its MIDI controls in order.
+	 *
+	 * @param String commandId The command id.
+	 * @return List<CommandBind> Its binds, empty when it is unbound.
+	 */
+	fun bindsFor(commandId: String): List<CommandBind> = chordsFor(commandId).map { chord -> CommandBind.Key(chord) } + midiControlsFor(commandId).map { control -> CommandBind.Midi(control) }
+
+	/**
+	 * The command [bind] runs, or null when it runs none.
+	 *
+	 * @param CommandBind bind The chord or control.
+	 * @return String? The bound command id, or null.
+	 */
+	fun commandFor(bind: CommandBind): String? =
+		when (bind) {
+			is CommandBind.Key -> commandFor(bind.chord)
+			is CommandBind.Midi -> commandForMidi(bind.control)
+		}
 
 	/**
 	 * The number of bindings - handy for tests.
@@ -266,207 +535,6 @@ class Keymap(private val commandIdByChord: Map<KeyChord, String>) {
 		}
 	}
 }
-
-/**
- * The ids of the built-in keymap presets, in display order.  [keymapPresetSpecs] resolves each to its
- * bindings; the persisted choice lives in settings input.keybinding.preset and user overrides layer on top.
- */
-val KEYMAP_PRESET_IDS: List<String> = listOf("default", "cubism", "blender")
-
-/**
- * The "default" preset: a small, neutral starter set.  Bindings are by key position with the logical
- * primary modifier, so they hold across OSes and layouts.
- */
-private val DEFAULT_KEYMAP_SPECS: Map<String, String> =
-	presetSpecs(
-		"primary+KeyP" to "palette.toggle",
-		"Space" to "palette.toggle",
-		"Tab" to "mode.toggleEdit",
-		// A literal Control, so macOS gets Ctrl+Tab rather than Cmd+Tab, which the OS takes for switching apps.
-		"ctrl+Tab" to "mode.togglePose",
-		"primary+PageUp" to "workspace.prev",
-		"primary+PageDown" to "workspace.next",
-		// The document's own chords: Open, Save, Save As, and Quit on the keys every application uses for them.
-		// Import CMO3 has no chord - an import is not an open - and the File menu and the palette reach it.
-		"primary+KeyN" to "file.new",
-		"primary+KeyO" to "file.open",
-		"primary+KeyS" to "file.save",
-		"primary+shift+KeyS" to "file.saveAs",
-		"primary+shift+KeyO" to "file.importArtwork",
-		"primary+KeyQ" to "file.exit",
-		"primary+KeyZ" to "edit.undo",
-		"primary+shift+KeyZ" to "edit.redo",
-		"F9" to "edit.adjustLastOperation",
-		"KeyP" to "uv.pinPlacement",
-		"alt+KeyP" to "uv.unpinPlacement",
-		"KeyH" to "object.toggleVisibility",
-		"shift+KeyH" to "object.hideUnselected",
-		"alt+KeyH" to "object.unhideAll",
-		"KeyG" to "mesh.grab",
-		"KeyS" to "mesh.scale",
-		"KeyR" to "mesh.rotate",
-		"Digit1" to "mesh.selectMode.vertex",
-		"Digit2" to "mesh.selectMode.edge",
-		"Digit3" to "mesh.selectMode.face",
-		"KeyA" to "select.all",
-		"primary+KeyI" to "select.invert",
-		"KeyI" to "keyform.insert",
-		"alt+KeyI" to "keyform.delete",
-		"KeyK" to "keyform.insertPie",
-		"Delete" to "keyform.deleteSelectedKeys",
-		"ArrowLeft" to "keyform.nudgeKeyLeft",
-		"ArrowRight" to "keyform.nudgeKeyRight",
-		// Context-aware, Blender's Home semantics: frames the hovered editor (keyform sheet → the keys,
-		// anything else → the viewport).
-		"Home" to "frame.all",
-		"KeyB" to "mesh.boxSelect",
-		"KeyC" to "mesh.circleSelect",
-		"shift+KeyB" to "view.zoomRegion",
-		"NumpadAdd" to "mesh.circleSelect.grow",
-		"NumpadSubtract" to "mesh.circleSelect.shrink",
-		"Period" to "transform.pivotPie",
-		"shift+KeyS" to "snap.pie",
-		"KeyL" to "mesh.selectLinkedAtCursor",
-		"primary+KeyL" to "mesh.selectLinked",
-		"alt+KeyQ" to "edit.switchObjectUnderCursor",
-		"NumpadDecimal" to "view.frameSelected",
-		"shift+KeyD" to "mesh.duplicate",
-		"KeyM" to "mesh.merge",
-		"shift+KeyM" to "mesh.generateFromArt",
-		"KeyV" to "mesh.rip",
-		"KeyJ" to "mesh.connect",
-		"shift+KeyV" to "mesh.vertexSlide",
-		"KeyO" to "mesh.proportional.toggle",
-		"alt+KeyO" to "mesh.proportional.connectedToggle",
-		"KeyT" to "view.toggleToolbar",
-		"KeyN" to "view.toggleSidebar",
-		"shift+alt+KeyZ" to "view.overlay.all",
-		"primary+Comma" to "edit.preferences",
-		"primary+Digit0" to "view.fit",
-		"primary+Digit1" to "view.zoomActualSize",
-		"primary+Equals" to "view.zoomIn",
-		"primary+shift+Equals" to "view.zoomInCoarse",
-		"primary+Minus" to "view.zoomOut",
-		"primary+shift+Minus" to "view.zoomOutCoarse",
-	)
-
-/**
- * The "Cubism-like" preset for migrants from the official Cubism Editor.  A starting point keyed to Cubism
- * muscle memory (the command palette on the primary modifier, no bare Space - Cubism reserves Space for
- * canvas panning); fully rebindable in the keybindings editor.
- */
-private val CUBISM_KEYMAP_SPECS: Map<String, String> =
-	presetSpecs(
-		"primary+KeyP" to "palette.toggle",
-		// A literal Control, so macOS gets Ctrl+Tab rather than Cmd+Tab, which the OS takes for switching apps.
-		"ctrl+Tab" to "mode.togglePose",
-		"primary+PageUp" to "workspace.prev",
-		"primary+PageDown" to "workspace.next",
-		// The document's own chords: Open, Save, Save As, and Quit on the keys every application uses for them.
-		// Import CMO3 has no chord - an import is not an open - and the File menu and the palette reach it.
-		"primary+KeyN" to "file.new",
-		"primary+KeyO" to "file.open",
-		"primary+KeyS" to "file.save",
-		"primary+shift+KeyS" to "file.saveAs",
-		"primary+shift+KeyO" to "file.importArtwork",
-		"primary+KeyQ" to "file.exit",
-		// Undo / redo: Ctrl+Z plus both redo conventions Cubism migrants carry (Ctrl+Shift+Z and Ctrl+Y).
-		"primary+KeyZ" to "edit.undo",
-		"primary+shift+KeyZ" to "edit.redo",
-		"F9" to "edit.adjustLastOperation",
-		"KeyP" to "uv.pinPlacement",
-		"alt+KeyP" to "uv.unpinPlacement",
-		"primary+KeyY" to "edit.redo",
-		// Keying keeps the default preset's keys: Insert, Delete, and the key-type pie.
-		"KeyI" to "keyform.insert",
-		"alt+KeyI" to "keyform.delete",
-		"KeyK" to "keyform.insertPie",
-		"primary+Comma" to "edit.preferences",
-		"primary+Digit0" to "view.fit",
-		// Frame Selected joins the Ctrl+0 fit family (Cubism has no numpad-framing convention).
-		"primary+shift+Digit0" to "view.frameSelected",
-		"primary+Digit1" to "view.zoomActualSize",
-		"primary+Equals" to "view.zoomIn",
-		"primary+shift+Equals" to "view.zoomInCoarse",
-		"primary+Minus" to "view.zoomOut",
-		"primary+shift+Minus" to "view.zoomOutCoarse",
-	)
-
-/**
- * The "Blender-like" preset for migrants from Blender (whose editing model Umamo borrows).  A starting
- * point keyed to Blender muscle memory (operator search on F3, Frame All on Home - context-aware per
- * hovered editor, exactly as in Blender); fully rebindable in the keybindings editor.
- */
-private val BLENDER_KEYMAP_SPECS: Map<String, String> =
-	presetSpecs(
-		"F3" to "palette.toggle",
-		"Tab" to "mode.toggleEdit",
-		// A literal Control, so macOS gets Ctrl+Tab rather than Cmd+Tab, which the OS takes for switching apps.
-		"ctrl+Tab" to "mode.togglePose",
-		"primary+PageUp" to "workspace.prev",
-		"primary+PageDown" to "workspace.next",
-		// The document's own chords: Open, Save, Save As, and Quit on the keys every application uses for them.
-		// Import CMO3 has no chord - an import is not an open - and the File menu and the palette reach it.
-		"primary+KeyN" to "file.new",
-		"primary+KeyO" to "file.open",
-		"primary+KeyS" to "file.save",
-		"primary+shift+KeyS" to "file.saveAs",
-		"primary+shift+KeyO" to "file.importArtwork",
-		"primary+KeyQ" to "file.exit",
-		"primary+KeyZ" to "edit.undo",
-		"primary+shift+KeyZ" to "edit.redo",
-		"F9" to "edit.adjustLastOperation",
-		"KeyP" to "uv.pinPlacement",
-		"alt+KeyP" to "uv.unpinPlacement",
-		"KeyH" to "object.toggleVisibility",
-		"shift+KeyH" to "object.hideUnselected",
-		"alt+KeyH" to "object.unhideAll",
-		"KeyG" to "mesh.grab",
-		"KeyS" to "mesh.scale",
-		"KeyR" to "mesh.rotate",
-		"Digit1" to "mesh.selectMode.vertex",
-		"Digit2" to "mesh.selectMode.edge",
-		"Digit3" to "mesh.selectMode.face",
-		"KeyA" to "select.all",
-		"primary+KeyI" to "select.invert",
-		"KeyI" to "keyform.insert",
-		"alt+KeyI" to "keyform.delete",
-		"KeyK" to "keyform.insertPie",
-		"Delete" to "keyform.deleteSelectedKeys",
-		"ArrowLeft" to "keyform.nudgeKeyLeft",
-		"ArrowRight" to "keyform.nudgeKeyRight",
-		"KeyB" to "mesh.boxSelect",
-		"KeyC" to "mesh.circleSelect",
-		"shift+KeyB" to "view.zoomRegion",
-		"NumpadAdd" to "mesh.circleSelect.grow",
-		"NumpadSubtract" to "mesh.circleSelect.shrink",
-		"Period" to "transform.pivotPie",
-		"shift+KeyS" to "snap.pie",
-		"KeyL" to "mesh.selectLinkedAtCursor",
-		"primary+KeyL" to "mesh.selectLinked",
-		"alt+KeyQ" to "edit.switchObjectUnderCursor",
-		"NumpadDecimal" to "view.frameSelected",
-		"shift+KeyD" to "mesh.duplicate",
-		"KeyM" to "mesh.merge",
-		"shift+KeyM" to "mesh.generateFromArt",
-		"KeyV" to "mesh.rip",
-		"KeyJ" to "mesh.connect",
-		"shift+KeyV" to "mesh.vertexSlide",
-		"KeyO" to "mesh.proportional.toggle",
-		"alt+KeyO" to "mesh.proportional.connectedToggle",
-		"KeyT" to "view.toggleToolbar",
-		"KeyN" to "view.toggleSidebar",
-		"shift+alt+KeyZ" to "view.overlay.all",
-		"primary+Comma" to "edit.preferences",
-		// Blender's Home is Frame All in WHICHEVER editor the pointer is over, so a single context-aware
-		// binding covers both cases; two separate Home entries would be a duplicate chord presetSpecs refuses.
-		"Home" to "frame.all",
-		"primary+Digit1" to "view.zoomActualSize",
-		"Equals" to "view.zoomIn",
-		"shift+Equals" to "view.zoomInCoarse",
-		"Minus" to "view.zoomOut",
-		"shift+Minus" to "view.zoomOutCoarse",
-	)
 
 /**
  * Builds a preset's chord-spec table, refusing duplicate chords.
@@ -528,6 +596,22 @@ internal fun keymapPresetBinds(presetId: String): Map<String, List<KeyChord>> {
 }
 
 /**
+ * Lists each command's inputs from an input → command map, each command's in the map's order.
+ *
+ * @param Map commandIdByInput Each bound input's command.
+ * @return Map Each command's inputs.
+ */
+private fun <Input> groupedByCommand(commandIdByInput: Map<Input, String>): Map<String, List<Input>> {
+	val index = LinkedHashMap<String, MutableList<Input>>()
+
+	for ((input, commandId) in commandIdByInput) {
+		index.getOrPut(commandId) { ArrayList() }.add(input)
+	}
+
+	return index
+}
+
+/**
  * The built-in "default" keymap preset as a resolved [Keymap].  Used directly by tests, and as
  * [org.umamo.ui.workspace.shell.EditorShell]'s default parameter when no settings-backed keymap
  * ([org.umamo.ui.action.loadKeymap]) is supplied by the caller.
@@ -535,15 +619,3 @@ internal fun keymapPresetBinds(presetId: String): Map<String, List<KeyChord>> {
  * @return Keymap the default preset.
  */
 fun defaultKeymap(): Keymap = Keymap.fromSpecs(DEFAULT_KEYMAP_SPECS)
-
-/**
- * The active [Keymap] for the composition.  `static` because the keymap instance only changes when the
- * settings-resolved preset/overrides change (see [org.umamo.ui.action.loadKeymap]), so a menu rendered
- * deep in the tree can resolve a command's accelerator (via [Keymap.chordFor]) without prop-drilling
- * the keymap through every intervening composable.  The default errors loudly so a missing provider is
- * caught at first use rather than silently showing no accelerators.
- */
-val LocalKeymap =
-	staticCompositionLocalOf<Keymap> {
-		error("LocalKeymap not provided — wrap the editor in an EditorShell")
-	}

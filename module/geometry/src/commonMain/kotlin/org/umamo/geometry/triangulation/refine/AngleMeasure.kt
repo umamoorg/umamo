@@ -68,13 +68,13 @@ internal fun lensCosineSquared(halfArcSineSquared: Double): Double {
  * Whether a point lies strictly inside a segment's diametral lens: it sees the segment under an angle
  * wider than the lens angle (at least 90 degrees, so the angle is obtuse and its cosine negative).
  *
- * @param Double startX             The segment's start x.
- * @param Double startY             The segment's start y.
- * @param Double endX               The segment's end x.
- * @param Double endY               The segment's end y.
- * @param Double pointX             The point's x.
- * @param Double pointY             The point's y.
- * @param Double lensCosineSquared  cos^2 of the lens angle (see [lensCosineSquared]).
+ * @param Double startX            The segment's start x.
+ * @param Double startY            The segment's start y.
+ * @param Double endX              The segment's end x.
+ * @param Double endY              The segment's end y.
+ * @param Double pointX            The point's x.
+ * @param Double pointY            The point's y.
+ * @param Double lensCosineSquared cos^2 of the lens angle (see [lensCosineSquared]).
  * @return Boolean True when the point encroaches the segment.
  */
 internal fun liesInLens(startX: Double, startY: Double, endX: Double, endY: Double, pointX: Double, pointY: Double, lensCosineSquared: Double): Boolean {

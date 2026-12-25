@@ -33,23 +33,23 @@ import org.umamo.ui.theme.LocalUmamoColors
 /**
  * One row's track lane: its marks positioned along the axis, over the playhead.
  *
- * @param TrackRow row The row the lane belongs to.
- * @param List<TrackKeyMark> marks The marks to draw (a collapsed group draws its subtree's).
- * @param TrackAxis axis The domain.
- * @param Float? playhead The playhead's domain value, or null.
- * @param Color background The row's tone fill.
- * @param Modifier modifier The layout modifier.
- * @param Function? onMarkClick Invoked when a click lands on a mark, with whether Shift was held.
- * @param Function? onTrackScrub Invoked as an empty-track drag moves, with the gesture's Shift state.
- * @param Function? onTrackScrubEnd Invoked when an empty-track drag is released.
- * @param Function? onMarkDrag Invoked on every move of a mark drag.
- * @param Function? onMarkDragEnd Invoked when a mark drag is released; null leaves the marks in place.
- * @param Function selectedMarkDragDelta The in-flight group-drag offset drawn on selected marks; null for none.
- * @param Function? laneMenuItems Builds the lane's context-menu items.
- * @param Function? onLaneHover Reports the live hit under the pointer, or null on exit.
- * @param Function? onLaneBounds Reports the lane's window bounds.
- * @param Function? snapTargets The domain values a held-Ctrl drag latches onto, asked at most once per press.
- * @param Dp markRadius Half-extent of a drawn mark, and the track region's end inset.
+ * @param TrackRow           row                   The row the lane belongs to.
+ * @param List<TrackKeyMark> marks                 The marks to draw (a collapsed group draws its subtree's).
+ * @param TrackAxis          axis                  The domain.
+ * @param Float?             playhead              The playhead's domain value, or null.
+ * @param Color              background            The row's tone fill.
+ * @param Modifier           modifier              The layout modifier.
+ * @param Function?          onMarkClick           Invoked when a click lands on a mark, with whether Shift was held.
+ * @param Function?          onTrackScrub          Invoked as an empty-track drag moves, with the gesture's Shift state.
+ * @param Function?          onTrackScrubEnd       Invoked when an empty-track drag is released.
+ * @param Function?          onMarkDrag            Invoked on every move of a mark drag.
+ * @param Function?          onMarkDragEnd         Invoked when a mark drag is released; null leaves the marks in place.
+ * @param Function           selectedMarkDragDelta The in-flight group-drag offset drawn on selected marks; null for none.
+ * @param Function?          laneMenuItems         Builds the lane's context-menu items.
+ * @param Function?          onLaneHover           Reports the live hit under the pointer, or null on exit.
+ * @param Function?          onLaneBounds          Reports the lane's window bounds.
+ * @param Function?          snapTargets           The domain values a held-Ctrl drag latches onto, asked at most once per press.
+ * @param Dp                 markRadius            Half-extent of a drawn mark, and the track region's end inset.
  */
 @Composable
 internal fun TrackLane(

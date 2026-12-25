@@ -19,6 +19,8 @@ fun pieFamilyOf(kind: PieMenuKind): CommandFamily =
 		PieMenuKind.UvSnap -> CommandFamily.UvSnap
 		PieMenuKind.MergeTarget -> CommandFamily.MergeTarget
 		PieMenuKind.InsertKey -> CommandFamily.InsertKey
+		PieMenuKind.Add -> CommandFamily.Add
+		PieMenuKind.VertexGroups -> CommandFamily.VertexGroups
 	}
 
 /**
@@ -28,7 +30,7 @@ fun pieFamilyOf(kind: PieMenuKind): CommandFamily =
  * drawn number; the 2D viewport's context menu lists the same family, so a grayed chip is a grayed row.  A member
  * with no icon renders the placeholder square.
  *
- * @param PieMenuKind kind The open pie.
+ * @param PieMenuKind     kind     The open pie.
  * @param CommandRegistry commands The registry the family is listed from and the entries dispatch through.
  * @return List<PieMenuEntry> The pie's entries; none while its family is not registered.
  */
@@ -37,7 +39,7 @@ fun pieMenuEntriesFor(
 	commands: CommandRegistry,
 ): List<PieMenuEntry> =
 	commands.inGroup(pieFamilyOf(kind)).mapNotNull { member ->
-		member.rowLabel?.let { label -> PieMenuEntry(member.id, label, enabled = member.isAvailable(), icon = member.icon) }
+		member.rowLabel?.let { label -> PieMenuEntry(member.id, label, enabled = member.isAvailable(), icon = member.icon, labelArguments = member.labelArguments) }
 	}
 
 /**

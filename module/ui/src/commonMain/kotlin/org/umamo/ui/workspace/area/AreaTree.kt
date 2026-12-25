@@ -41,10 +41,10 @@ import org.umamo.ui.workspace.layout.SplitOrientation
  * stable area id rather than its position: an area that takes another's place starts fresh instead of
  * inheriting the other's remembered state.
  *
- * @param AreaNode node The node to render.
- * @param Function onNodeChange Receives a rewritten replacement for this node (ratio edits).
- * @param Function onCommand Sink for structural edits from the areas.
- * @param Modifier modifier The layout modifier.
+ * @param AreaNode node                 The node to render.
+ * @param Function onNodeChange         Receives a rewritten replacement for this node (ratio edits).
+ * @param Function onCommand            Sink for structural edits from the areas.
+ * @param Modifier modifier             The layout modifier.
  * @param Function onSplitterDragChange Receives true when a splitter drag begins anywhere in this
  *        subtree and false when it ends; the persistence layer paces layout saves on it.
  */
@@ -82,11 +82,11 @@ fun AreaTree(
  * whole subtree through a [SplitterDragSession]; the ancestor onNodeChange chain (node.copy(first = ...))
  * stays value-correct under its publishes because a ratio drag never changes any ancestor's other fields.
  *
- * @param SplitNode node The split to lay out.
- * @param Function onNodeChange Receives the rewritten split.
- * @param Function onCommand Sink for structural edits.
- * @param Modifier modifier The layout modifier.
- * @param Function onSplitterDragChange Receives this split's (and its children's) drag start/end.
+ * @param SplitNode node                 The split to lay out.
+ * @param Function  onNodeChange         Receives the rewritten split.
+ * @param Function  onCommand            Sink for structural edits.
+ * @param Modifier  modifier             The layout modifier.
+ * @param Function  onSplitterDragChange Receives this split's (and its children's) drag start/end.
  */
 @Composable
 private fun SplitContainer(

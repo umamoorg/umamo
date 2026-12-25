@@ -35,8 +35,8 @@ sealed interface KeyformOwner {
  * This is what a keyform insert aims at, and what the properties panel and the keyform sheet both resolve
  * a hover or a click into.
  *
- * @property KeyformOwner owner The entity.
- * @property FormChannel channel The channel on it.
+ * @property KeyformOwner owner   The entity.
+ * @property FormChannel  channel The channel on it.
  */
 data class KeyableTarget(
 	val owner: KeyformOwner,

@@ -19,7 +19,7 @@ import org.umamo.runtime.model.valuesFor
 
 /*
  * The structural comparer the UMA round-trip tests share: every field the puppet entry carries - structure,
- * meshes, keyform grids, channel tracks, blend shapes, glue - and the derived render root, compared exactly:
+ * meshes, keyform grids, channel tracks, blend shapes, glue, skins - and the derived render root, compared exactly:
  * floats by their bits, since a shortest-round-trip decimal and a buffer both give back the same bits and
  * anything less is a bug.
  */
@@ -337,6 +337,7 @@ internal fun puppetStructureDifferences(expected: PuppetModel, actual: PuppetMod
 
 				left is Deformer.Rotation && right is Deformer.Rotation -> {
 					bits("$path.baseAngle", left.baseAngle, right.baseAngle)
+					bits("$path.length", left.length, right.length)
 					same("$path.flipX", left.flipX, right.flipX)
 					same("$path.flipY", left.flipY, right.flipY)
 					bits("$path.opacity", left.opacity, right.opacity)
@@ -381,6 +382,20 @@ internal fun puppetStructureDifferences(expected: PuppetModel, actual: PuppetMod
 			grid("$path.geometry", left.geometryGrid, right.geometryGrid) { formPath, leftForm, rightForm -> floats("$formPath.positionDeltas", leftForm.positionDeltas, rightForm.positionDeltas) }
 			channels(path, left.channelGrids, right.channelGrids)
 			blendShapes(path, left.blendShapes, right.blendShapes) { formPath, leftForm: MeshForm, rightForm -> meshForm(formPath, leftForm, rightForm) }
+			val leftSkin = left.skin
+			val rightSkin = right.skin
+
+			if (leftSkin == null || rightSkin == null) {
+				same("$path.skin", leftSkin == null, rightSkin == null)
+			} else {
+				each("$path.skin.influences", leftSkin.influences, rightSkin.influences) { influencePath, leftInfluence, rightInfluence ->
+					same("$influencePath.deformerId", leftInfluence.deformerId, rightInfluence.deformerId)
+					ints("$influencePath.vertices", leftInfluence.vertices, rightInfluence.vertices)
+					floats("$influencePath.weights", leftInfluence.weights, rightInfluence.weights)
+					floats("$influencePath.restPositions", leftInfluence.restPositions, rightInfluence.restPositions)
+					grid("$influencePath.offsets", leftInfluence.offsetGrid, rightInfluence.offsetGrid) { formPath, leftForm, rightForm -> floats("$formPath.positionDeltas", leftForm.positionDeltas, rightForm.positionDeltas) }
+				}
+			}
 		}
 
 		each("glues", expected.glues, actual.glues) { path, left, right ->

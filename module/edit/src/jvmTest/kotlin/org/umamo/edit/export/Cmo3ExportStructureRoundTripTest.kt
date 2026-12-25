@@ -7,6 +7,7 @@ import org.umamo.edit.parameter.withParameterCreated
 import org.umamo.edit.parameter.withParameterDeleted
 import org.umamo.edit.parameter.withParameterGroupCreated
 import org.umamo.edit.structure.withDeformerDeleted
+import org.umamo.edit.structure.withDeformerDuplicated
 import org.umamo.edit.structure.withDrawableDeleted
 import org.umamo.edit.structure.withDrawableDuplicated
 import org.umamo.edit.structure.withPartDeleted
@@ -23,6 +24,8 @@ import org.umamo.interop.ExportReport
 import org.umamo.interop.cmo3.export.Cmo3Export
 import org.umamo.interop.cmo3.import.Cmo3Import
 import org.umamo.interop.diffPuppetModels
+import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.ParameterGroupId
@@ -33,6 +36,7 @@ import java.io.File
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
@@ -77,9 +81,9 @@ class Cmo3ExportStructureRoundTripTest {
 	 * nothing else; the geometry grid and every edited cell must survive - a vanished grid or cell
 	 * is loss, not drift.
 	 *
-	 * @param RoundTrip  result The edited/reimported model pair and export report under test.
+	 * @param RoundTrip  result     The edited/reimported model pair and export report under test.
 	 * @param DrawableId drawableId The one drawable allowed to carry the tolerated residues.
-	 * @param String     label Test-scenario label used in assertion failure messages.
+	 * @param String     label      Test-scenario label used in assertion failure messages.
 	 */
 	private fun assertLosslessExceptDrawableResidue(result: RoundTrip, drawableId: DrawableId, label: String) {
 		assertTrue(
@@ -206,6 +210,30 @@ class Cmo3ExportStructureRoundTripTest {
 				duplicated
 			}
 		assertLosslessExceptDrawableResidue(result, duplicateId!!, "drawable duplicate")
+	}
+
+	@Test
+	fun boneDuplicateSurvivesRoundTrip() {
+		val file = sampleOrSkip()
+		var sourceId: DeformerId? = null
+		var copyId: DeformerId? = null
+		val result =
+			roundTrip(file) { puppet ->
+				// A keyed bone, so the copy carries a grid of its own onto the retained graph.
+				val source =
+					puppet.deformers.filterIsInstance<Deformer.Rotation>().firstOrNull { rotation -> rotation.geometryGrid?.axes?.isNotEmpty() == true }
+						?: skipTest("${file.name} holds no keyed bone; skipping the bone duplicate round trip")
+				val (duplicated, newId) = puppet.withDeformerDuplicated(source.id) ?: error("duplicate refused")
+				sourceId = source.id
+				copyId = newId
+				duplicated
+			}
+		assertLossless(result, "bone duplicate")
+		val source = result.reimported.deformers.single { deformer -> deformer.id == sourceId } as Deformer.Rotation
+		val copy = result.reimported.deformers.single { deformer -> deformer.id == copyId } as Deformer.Rotation
+		assertEquals(source.parent, copy.parent, "the copy reopens under its source's parent")
+		assertEquals(source.length, copy.length, "with its source's length")
+		assertEquals(source.geometryGrid!!.cells.map { cell -> cell.form.angle }, copy.geometryGrid!!.cells.map { cell -> cell.form.angle }, "and its source's keyed angles")
 	}
 
 	@Test

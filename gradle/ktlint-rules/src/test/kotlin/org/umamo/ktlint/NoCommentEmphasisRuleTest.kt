@@ -50,7 +50,7 @@ class NoCommentEmphasisRuleTest {
 	/**
 	 * Asserts the rule rewrites a snippet to the expected source, and that the result is clean.
 	 *
-	 * @param String code Kotlin source holding emphasis in a comment.
+	 * @param String code     Kotlin source holding emphasis in a comment.
 	 * @param String expected The source with the markers gone.
 	 */
 	private fun assertStripped(code: String, expected: String) {

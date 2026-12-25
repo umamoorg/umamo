@@ -21,6 +21,16 @@ import kotlin.math.abs
 /** The drag distance a corner must travel inside its own area before a split is armed and its axis locked. */
 internal val SPLIT_ARM_DISTANCE = 24.dp
 
+/** The docked strip's fraction of the axis when the source's own size cannot be measured. */
+private const val DEFAULT_DOCK_FRACTION = 0.4f
+
+/**
+ * The active [AreaDragController] for the shell, or null where no shell provides one (e.g. an isolated
+ * preview).  staticCompositionLocalOf - like [org.umamo.ui.workspace.LocalViewportHost] / [org.umamo.ui.workspace.LocalSpaceRegistry] - so the
+ * recursive area tree need not thread the controller through its parameter list.
+ */
+val LocalAreaDragController = staticCompositionLocalOf<AreaDragController?> { null }
+
 /** Which corner of a leaf area a drag was started from. */
 enum class AreaCorner {
 	TopLeft,
@@ -38,18 +48,18 @@ enum class AreaCorner {
  * valid DOCK (over a different non-aligned leaf - the source relocates to a workspace edge), a valid SPLIT
  * (back inside the source area, dragged past the arm distance, axis locked), or none (a no-op on release).
  *
- * @property String sourceId The leaf the drag started from (the survivor on a join, the docked/split leaf).
- * @property AreaCorner startCorner The corner grabbed.
- * @property Offset startPointer Where the drag began, content-local (for the split arm distance and axis).
- * @property Offset pointer The current pointer position, content-local.
- * @property String? targetId The leaf currently under the pointer, or null if over none.
- * @property Boolean validJoin True when releasing now would perform a valid aligned-sibling join.
- * @property Boolean validDock True when releasing now would dock the source to a workspace edge (non-aligned).
- * @property DockEdge? dockEdge The workspace edge the source would dock to (from the cursor's zone in the target).
- * @property Float dockRatio The docked strip's fraction of the perpendicular axis (keeps the source's size).
+ * @property String            sourceId         The leaf the drag started from (the survivor on a join, the docked/split leaf).
+ * @property AreaCorner        startCorner      The corner grabbed.
+ * @property Offset            startPointer     Where the drag began, content-local (for the split arm distance and axis).
+ * @property Offset            pointer          The current pointer position, content-local.
+ * @property String?           targetId         The leaf currently under the pointer, or null if over none.
+ * @property Boolean           validJoin        True when releasing now would perform a valid aligned-sibling join.
+ * @property Boolean           validDock        True when releasing now would dock the source to a workspace edge (non-aligned).
+ * @property DockEdge?         dockEdge         The workspace edge the source would dock to (from the cursor's zone in the target).
+ * @property Float             dockRatio        The docked strip's fraction of the perpendicular axis (keeps the source's size).
  * @property SplitOrientation? splitOrientation The locked split axis once armed (persists for the drag), else null.
- * @property Float splitRatio The divider fraction (original side) when splitting, following the cursor.
- * @property Boolean validSplit True when releasing now would split the source area.
+ * @property Float             splitRatio       The divider fraction (original side) when splitting, following the cursor.
+ * @property Boolean           validSplit       True when releasing now would split the source area.
  */
 data class AreaDragState(
 	val sourceId: String,
@@ -65,9 +75,6 @@ data class AreaDragState(
 	val splitRatio: Float,
 	val validSplit: Boolean,
 )
-
-/** The docked strip's fraction of the axis when the source's own size cannot be measured. */
-private const val DEFAULT_DOCK_FRACTION = 0.4f
 
 /**
  * Shared, cross-area state for the corner-drag area gesture, held once per shell and exposed through
@@ -104,7 +111,7 @@ class AreaDragController {
 	 * Records (or clears) a leaf's content-local rectangle.  Called from each leaf's layout callback.
 	 *
 	 * @param String areaId The leaf id.
-	 * @param Rect rect The leaf's bounds in content-local space.
+	 * @param Rect   rect   The leaf's bounds in content-local space.
 	 */
 	fun putBounds(areaId: String, rect: Rect) {
 		bounds[areaId] = rect
@@ -131,9 +138,9 @@ class AreaDragController {
 	/**
 	 * Begins a corner drag from [sourceId]'s [corner] at the content-local [pointer].
 	 *
-	 * @param String sourceId The leaf the drag starts from.
-	 * @param AreaCorner corner The grabbed corner.
-	 * @param Offset pointer The starting pointer position, content-local.
+	 * @param String     sourceId The leaf the drag starts from.
+	 * @param AreaCorner corner   The grabbed corner.
+	 * @param Offset     pointer  The starting pointer position, content-local.
 	 */
 	fun beginDrag(sourceId: String, corner: AreaCorner, pointer: Offset) {
 		// startPointer == pointer and no locked axis yet, so a split cannot arm until the pointer travels.
@@ -195,10 +202,10 @@ class AreaDragController {
 	 * Builds a drag state for a pointer position: hit-tests the leaf rectangles, then decides whether the
 	 * drag is a valid join, dock, or split.
 	 *
-	 * @param String sourceId The drag's source leaf.
-	 * @param AreaCorner corner The grabbed corner.
-	 * @param Offset startPointer Where the drag began, content-local.
-	 * @param Offset pointer The current pointer position, content-local.
+	 * @param String            sourceId          The drag's source leaf.
+	 * @param AreaCorner        corner            The grabbed corner.
+	 * @param Offset            startPointer      Where the drag began, content-local.
+	 * @param Offset            pointer           The current pointer position, content-local.
 	 * @param SplitOrientation? lockedOrientation The split axis already locked this drag, or null.
 	 * @return AreaDragState The recomputed state.
 	 */
@@ -281,7 +288,7 @@ class AreaDragController {
 	 * The workspace edge a dock targets, from where [pointer] sits within the target [rect]: the rect is
 	 * cut into four triangles by its diagonals, and the pointer's triangle names the nearest edge.
 	 *
-	 * @param Rect rect The target leaf's rectangle, content-local.
+	 * @param Rect   rect    The target leaf's rectangle, content-local.
 	 * @param Offset pointer The pointer position, content-local.
 	 * @return DockEdge The nearest edge of the target.
 	 */
@@ -302,8 +309,8 @@ class AreaDragController {
 	 * The docked strip's fraction of the perpendicular axis, taken from the source leaf's current size so
 	 * the docked area keeps roughly its dimensions.  Falls back to [DEFAULT_DOCK_FRACTION] if unmeasured.
 	 *
-	 * @param String sourceId The leaf being docked.
-	 * @param DockEdge edge The edge it docks to (selects which axis the strip spans).
+	 * @param String   sourceId The leaf being docked.
+	 * @param DockEdge edge     The edge it docks to (selects which axis the strip spans).
 	 * @return Float The clamped strip fraction.
 	 */
 	private fun dockStripFractionOf(sourceId: String, edge: DockEdge): Float {
@@ -332,8 +339,8 @@ class AreaDragController {
 	 * The divider fraction (original side) for a split at [pointer] within [rect] along [orientation],
 	 * clamped so neither side falls below [MIN_RATIO].
 	 *
-	 * @param Rect rect The source area rectangle, content-local.
-	 * @param Offset pointer The pointer position, content-local.
+	 * @param Rect             rect        The source area rectangle, content-local.
+	 * @param Offset           pointer     The pointer position, content-local.
 	 * @param SplitOrientation orientation The split axis.
 	 * @return Float The clamped divider fraction.
 	 */
@@ -352,10 +359,3 @@ class AreaDragController {
 		return fraction.coerceIn(MIN_RATIO, 1f - MIN_RATIO)
 	}
 }
-
-/**
- * The active [AreaDragController] for the shell, or null where no shell provides one (e.g. an isolated
- * preview).  staticCompositionLocalOf - like [org.umamo.ui.workspace.LocalViewportHost] / [org.umamo.ui.workspace.LocalSpaceRegistry] - so the
- * recursive area tree need not thread the controller through its parameter list.
- */
-val LocalAreaDragController = staticCompositionLocalOf<AreaDragController?> { null }

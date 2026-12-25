@@ -1,8 +1,8 @@
 package org.umamo.edit.keyform
 
 import org.umamo.edit.EditorSession
-import org.umamo.edit.KeyformChange
 import org.umamo.edit.Pose
+import org.umamo.edit.change.KeyformChange
 import org.umamo.runtime.keyform.keyDestinationFor
 import org.umamo.runtime.keyform.keyIndexAfterInsert
 import org.umamo.runtime.keyform.keyIndexAfterMove
@@ -25,10 +25,10 @@ import org.umamo.runtime.model.channelTrackOf
 /**
  * This model with [track]'s key [keyIndex] moved to [toValue] on [parameter]'s axis.
  *
- * @param KeyformTrackRef track The track to edit.
- * @param Parameter parameter The parameter whose axis the key sits on.
- * @param Int keyIndex The key's ordinal on that axis.
- * @param Float toValue The requested new position.
+ * @param KeyformTrackRef track     The track to edit.
+ * @param Parameter       parameter The parameter whose axis the key sits on.
+ * @param Int             keyIndex  The key's ordinal on that axis.
+ * @param Float           toValue   The requested new position.
  * @return PuppetModel The model with the key moved, or this on a refusal.
  */
 fun PuppetModel.withTrackKeyMoved(
@@ -45,10 +45,10 @@ fun PuppetModel.withTrackKeyMoved(
 /**
  * This model with a shape-preserving key inserted at [position] on [track]'s axis for [parameter].
  *
- * @param KeyformTrackRef track The track to edit.
- * @param Parameter parameter The parameter whose axis to insert on.
- * @param Float position The new key's parameter value.
- * @param Pose pose The current pose, which fixes the cell on every OTHER axis of a multi-keyed track.
+ * @param KeyformTrackRef track     The track to edit.
+ * @param Parameter       parameter The parameter whose axis to insert on.
+ * @param Float           position  The new key's parameter value.
+ * @param Pose            pose      The current pose, which fixes the cell on every OTHER axis of a multi-keyed track.
  * @return PuppetModel The model with the key inserted, or this on a refusal.
  */
 fun PuppetModel.withTrackKeyInserted(
@@ -72,9 +72,9 @@ fun PuppetModel.withTrackKeyInserted(
 /**
  * This model with [track]'s key [keyIndex] removed from [parameter]'s axis.
  *
- * @param KeyformTrackRef track The track to edit.
- * @param Parameter parameter The parameter whose axis to remove from.
- * @param Int keyIndex The key's ordinal on that axis.
+ * @param KeyformTrackRef track     The track to edit.
+ * @param Parameter       parameter The parameter whose axis to remove from.
+ * @param Int             keyIndex  The key's ordinal on that axis.
  * @return PuppetModel The model with the key removed, or this on a refusal.
  */
 fun PuppetModel.withTrackKeyRemoved(track: KeyformTrackRef, parameter: Parameter, keyIndex: Int): PuppetModel =
@@ -101,7 +101,7 @@ private fun channelOf(track: KeyformTrackRef) =
  * Centralized HERE rather than at each call site, so a pointer drag, a keyboard nudge, and a lane-edge
  * insert cannot disagree about where the ends are.
  *
- * @param Float value The requested parameter value.
+ * @param Float     value     The requested parameter value.
  * @param Parameter parameter The parameter whose range bounds it.
  * @return Float The clamped value.
  */
@@ -111,10 +111,10 @@ private fun clampToParameterRange(value: Float, parameter: Parameter): Float =
 /**
  * Moves [track]'s key [keyIndex] to [toValue], as one undo step.
  *
- * @param KeyformTrackRef track The track to edit.
- * @param Parameter parameter The parameter whose axis the key sits on.
- * @param Int keyIndex The key's ordinal on that axis.
- * @param Float toValue The new position.
+ * @param KeyformTrackRef track     The track to edit.
+ * @param Parameter       parameter The parameter whose axis the key sits on.
+ * @param Int             keyIndex  The key's ordinal on that axis.
+ * @param Float           toValue   The new position.
  * @return Int The ordinal the key holds AFTER the move, which a crossing changes.
  */
 fun EditorSession.moveTrackKey(
@@ -144,9 +144,9 @@ fun EditorSession.moveTrackKey(
  * Clamps [position] exactly as [insertTrackKeysAt] does, so the query cannot answer for a destination the
  * insert would never use.
  *
- * @param KeyformTrackRef track The track to insert into.
- * @param Parameter parameter The parameter whose axis the key goes on.
- * @param Float position The new key's requested parameter value.
+ * @param KeyformTrackRef track     The track to insert into.
+ * @param Parameter       parameter The parameter whose axis the key goes on.
+ * @param Float           position  The new key's requested parameter value.
  * @return Int The new key's ordinal, or -1 when the track does not resolve or a key already sits there.
  */
 fun PuppetModel.trackKeyIndexAfterInsert(track: KeyformTrackRef, parameter: Parameter, position: Float): Int =
@@ -160,10 +160,10 @@ fun PuppetModel.trackKeyIndexAfterInsert(track: KeyformTrackRef, parameter: Para
  * reimplementing the crossing rule.  Clamps [toValue] exactly as [moveTrackKey] does, so the answer
  * matches the move it describes.
  *
- * @param KeyformTrackRef track The track the key sits on.
- * @param Parameter parameter The parameter whose axis the key sits on.
- * @param Int keyIndex The key's current ordinal on that axis.
- * @param Float toValue The requested destination.
+ * @param KeyformTrackRef track     The track the key sits on.
+ * @param Parameter       parameter The parameter whose axis the key sits on.
+ * @param Int             keyIndex  The key's current ordinal on that axis.
+ * @param Float           toValue   The requested destination.
  * @return Int The ordinal after the move, or [keyIndex] when the track no longer resolves.
  */
 fun PuppetModel.trackKeyIndexAfterMove(
@@ -182,9 +182,9 @@ fun PuppetModel.trackKeyIndexAfterMove(
  * Shape-preserving means each new key holds whatever its track already evaluates to there, so the insert is
  * a handle to edit from rather than an edit in itself.
  *
- * @param List<KeyformTrackRef> tracks The tracks to edit.
- * @param Parameter parameter The parameter whose axis to insert on.
- * @param Float position The new key's parameter value.
+ * @param List<KeyformTrackRef> tracks    The tracks to edit.
+ * @param Parameter             parameter The parameter whose axis to insert on.
+ * @param Float                 position  The new key's parameter value.
  */
 fun EditorSession.insertTrackKeysAt(tracks: List<KeyformTrackRef>, parameter: Parameter, position: Float) {
 	// Clamped like a move: the lane's edge inset extrapolates a hit past the domain ends, and an unclamped
@@ -202,7 +202,7 @@ fun EditorSession.insertTrackKeysAt(tracks: List<KeyformTrackRef>, parameter: Pa
  * value and stay stacked; a key nudged off a collision on its own track drifts by at most EPS_SPAN, far
  * below anything the sheet can draw.
  *
- * @param List keys The (track, parameter, key ordinal) triples to move.
+ * @param List  keys    The (track, parameter, key ordinal) triples to move.
  * @param Float toValue The destination, in the parameter's units.
  */
 fun EditorSession.moveTrackKeys(keys: List<Triple<KeyformTrackRef, Parameter, Int>>, toValue: Float) {
@@ -223,7 +223,7 @@ fun EditorSession.moveTrackKeys(keys: List<Triple<KeyformTrackRef, Parameter, In
  * Public so the sheet's preview of a group drag stops at the same wall the commit will, rather than
  * drawing the marks past it and snapping back.
  *
- * @param List keys The (track, parameter, key ordinal) triples being dragged.
+ * @param List  keys     The (track, parameter, key ordinal) triples being dragged.
  * @param Float fraction The requested drag as a signed fraction of each parameter's range.
  * @return Float The fraction the whole group can take - same sign, or zero when it cannot move.
  */
@@ -252,8 +252,8 @@ private fun PuppetModel.keyDragsOf(keys: List<Triple<KeyformTrackRef, Parameter,
  * beside another track's key it was snapped onto rather than stacked with it.
  *
  * @property ParameterId parameterId The parameter whose axis the hand's key sits on.
- * @property Float from The hand's key's position before the drag.
- * @property Float to Where the hand let it go.
+ * @property Float       from        The hand's key's position before the drag.
+ * @property Float       to          Where the hand let it go.
  */
 data class TrackKeyDragAnchor(val parameterId: ParameterId, val from: Float, val to: Float)
 
@@ -266,9 +266,9 @@ data class TrackKeyDragAnchor(val parameterId: ParameterId, val from: Float, val
  * stops at its most constrained member's wall, so keys near an end never pile up and destroy the spacing
  * the rigger authored.
  *
- * @param List keys The (track, parameter, key ordinal) triples to drag.
- * @param Float fraction The drag as a signed fraction of each parameter's range.
- * @param TrackKeyDragAnchor? anchor The hand's key, which lands exactly where it was let go; null for a drag
+ * @param List                keys     The (track, parameter, key ordinal) triples to drag.
+ * @param Float               fraction The drag as a signed fraction of each parameter's range.
+ * @param TrackKeyDragAnchor? anchor   The hand's key, which lands exactly where it was let go; null for a drag
  *   with no hand, such as a nudge.
  * @return List<Int> Each key's ordinal AFTER the drag, in the order given, since crossings renumber the axis.
  */
@@ -293,9 +293,9 @@ fun EditorSession.dragTrackKeys(
  * The query half of [dragTrackKeys], public for the reason [trackKeyIndexAfterMove] gives; both call the
  * same planner, so the answer cannot drift from the drag it describes.
  *
- * @param List keys The (track, parameter, key ordinal) triples being dragged.
- * @param Float fraction The drag as a signed fraction of each parameter's range.
- * @param TrackKeyDragAnchor? anchor The hand's key, as [dragTrackKeys] takes it.
+ * @param List                keys     The (track, parameter, key ordinal) triples being dragged.
+ * @param Float               fraction The drag as a signed fraction of each parameter's range.
+ * @param TrackKeyDragAnchor? anchor   The hand's key, as [dragTrackKeys] takes it.
  * @return List<Int> Each key's ordinal after the drag, in the order given - the starting ordinals when the
  *   drag would move nothing.
  */
@@ -308,8 +308,8 @@ fun PuppetModel.trackKeyDragLandings(
 /**
  * A planned group drag: the model it would produce, and the ordinal each key would hold in it.
  *
- * @property PuppetModel model The model with every drag applied.
- * @property List<Int> landedOrdinals Each key's post-drag ordinal, aligned with the keys as given.
+ * @property PuppetModel model          The model with every drag applied.
+ * @property List<Int>   landedOrdinals Each key's post-drag ordinal, aligned with the keys as given.
  */
 private class KeyDragPlan(val model: PuppetModel, val landedOrdinals: List<Int>)
 
@@ -319,9 +319,9 @@ private class KeyDragPlan(val model: PuppetModel, val landedOrdinals: List<Int>)
  * Pure over this model, which is what lets the sheet ask for the landings and then commit the same drag.
  * Null rather than a plan whose model is this one, so a caller cannot mistake "refused" for "applied".
  *
- * @param List keys The (track, parameter, key ordinal) triples to drag.
- * @param Float fraction The drag as a signed fraction of each parameter's range.
- * @param TrackKeyDragAnchor? anchor The hand's key, as [dragTrackKeys] takes it.
+ * @param List                keys     The (track, parameter, key ordinal) triples to drag.
+ * @param Float               fraction The drag as a signed fraction of each parameter's range.
+ * @param TrackKeyDragAnchor? anchor   The hand's key, as [dragTrackKeys] takes it.
  * @return KeyDragPlan? The plan, or null when the drag is empty, unresolvable, or clamped to nothing.
  */
 private fun PuppetModel.planTrackKeyDrag(
@@ -373,8 +373,8 @@ private fun PuppetModel.planTrackKeyDrag(
  * nudged aside, and one that cannot be nudged anywhere resolvable does not move at all - so the only
  * description of a key that survives its own move is the value it truly holds afterwards.
  *
- * @property PuppetModel model The model with every drag applied.
- * @property Map landedValueByMove Each drag's true landing value.
+ * @property PuppetModel model             The model with every drag applied.
+ * @property Map         landedValueByMove Each drag's true landing value.
  */
 private class KeyDragOutcome(val model: PuppetModel, val landedValueByMove: Map<KeyDrag, Float>)
 
@@ -383,8 +383,8 @@ private class KeyDragOutcome(val model: PuppetModel, val landedValueByMove: Map<
  *
  * Pure, and applied in the given order because each move reshapes the axis the next one is found on.
  *
- * @param List ordered The drags, already sorted into the direction of travel.
- * @param Map destinations Each drag's requested destination.
+ * @param List ordered      The drags, already sorted into the direction of travel.
+ * @param Map  destinations Each drag's requested destination.
  * @return KeyDragOutcome The new model plus each drag's true landing value.
  */
 private fun PuppetModel.withKeyDragsApplied(ordered: List<KeyDrag>, destinations: Map<KeyDrag, Float>): KeyDragOutcome {
@@ -413,10 +413,10 @@ private fun PuppetModel.withKeyDragsApplied(ordered: List<KeyDrag>, destinations
 /**
  * Where [track]'s key at [keyIndex] would land if moved toward [requested] - the collision nudge applied.
  *
- * @param KeyformTrackRef track The track to read.
- * @param Parameter parameter The parameter whose axis the key sits on.
- * @param Int keyIndex The key's ordinal on that axis.
- * @param Float requested The requested destination.
+ * @param KeyformTrackRef track     The track to read.
+ * @param Parameter       parameter The parameter whose axis the key sits on.
+ * @param Int             keyIndex  The key's ordinal on that axis.
+ * @param Float           requested The requested destination.
  * @return Float? The value it would take, or null when the move cannot apply.
  */
 private fun PuppetModel.trackKeyDestination(
@@ -429,9 +429,9 @@ private fun PuppetModel.trackKeyDestination(
 /**
  * One key's in-flight drag: where it is now, and what bounds how far it may go.
  *
- * @property KeyformTrackRef track The track it sits on.
- * @property Parameter parameter The parameter whose axis it sits on.
- * @property Float fromValue Its position before the drag.
+ * @property KeyformTrackRef track     The track it sits on.
+ * @property Parameter       parameter The parameter whose axis it sits on.
+ * @property Float           fromValue Its position before the drag.
  */
 private class KeyDrag(val track: KeyformTrackRef, val parameter: Parameter, val fromValue: Float) {
 	/** The parameter's span, floored so a degenerate (min == max) parameter cannot divide by zero. */
@@ -460,8 +460,8 @@ private class KeyDrag(val track: KeyformTrackRef, val parameter: Parameter, val 
 	 * A key that starts where the [hand]'s key did lands where the hand let go, so every key stacked under the
 	 * hand stays stacked on the exact value it was dropped on.
 	 *
-	 * @param Float fraction The (already limited) drag.
-	 * @param TrackKeyDragAnchor? hand The hand's key, or null when the drag has none or a wall limited it.
+	 * @param Float               fraction The (already limited) drag.
+	 * @param TrackKeyDragAnchor? hand     The hand's key, or null when the drag has none or a wall limited it.
 	 * @return Float The destination, clamped defensively to the range.
 	 */
 	fun destinationAt(fraction: Float, hand: TrackKeyDragAnchor?): Float {
@@ -475,9 +475,9 @@ private class KeyDrag(val track: KeyformTrackRef, val parameter: Parameter, val 
 /**
  * The parameter value key [keyIndex] currently sits at on [track], or null when there is no such key.
  *
- * @param KeyformTrackRef track The track to read.
- * @param Parameter parameter The parameter whose axis to read.
- * @param Int keyIndex The key's ordinal on that axis.
+ * @param KeyformTrackRef track     The track to read.
+ * @param Parameter       parameter The parameter whose axis to read.
+ * @param Int             keyIndex  The key's ordinal on that axis.
  * @return Float? Its current position, or null.
  */
 fun PuppetModel.trackKeyValue(track: KeyformTrackRef, parameter: Parameter, keyIndex: Int): Float? {
@@ -496,9 +496,9 @@ fun PuppetModel.trackKeyValue(track: KeyformTrackRef, parameter: Parameter, keyI
  * means to the evaluator, and the field tint, the shortcut, and the rendered result cannot disagree about
  * whether the pose is sitting on a key.
  *
- * @param KeyformTrackRef track The track to read.
- * @param Parameter parameter The parameter whose axis to read.
- * @param Pose pose The pose to resolve against.
+ * @param KeyformTrackRef track     The track to read.
+ * @param Parameter       parameter The parameter whose axis to read.
+ * @param Pose            pose      The pose to resolve against.
  * @return Int The key's ordinal, or -1.
  */
 fun PuppetModel.trackKeyIndexAtPose(track: KeyformTrackRef, parameter: Parameter, pose: Pose): Int {
@@ -514,9 +514,9 @@ fun PuppetModel.trackKeyIndexAtPose(track: KeyformTrackRef, parameter: Parameter
  * means everywhere else.  The value-addressed sibling of [trackKeyIndexAtPose], for the one case where an
  * ordinal cannot be trusted: after a move that may have crossed a neighbour and renumbered the axis.
  *
- * @param KeyformTrackRef track The track to read.
- * @param Parameter parameter The parameter whose axis to read.
- * @param Float value The parameter value to look at.
+ * @param KeyformTrackRef track     The track to read.
+ * @param Parameter       parameter The parameter whose axis to read.
+ * @param Float           value     The parameter value to look at.
  * @return Int The key's ordinal, or -1.
  */
 fun PuppetModel.trackKeyIndexAt(track: KeyformTrackRef, parameter: Parameter, value: Float): Int =
@@ -525,8 +525,8 @@ fun PuppetModel.trackKeyIndexAt(track: KeyformTrackRef, parameter: Parameter, va
 /**
  * The grid behind [track] - its owner's channel track or its geometry - or null when there is none.
  *
- * @param PuppetModel puppet The model to read.
- * @param KeyformTrackRef track The track to resolve.
+ * @param PuppetModel     puppet The model to read.
+ * @param KeyformTrackRef track  The track to resolve.
  * @return KeyformGrid<*>? The track's grid, or null.
  */
 private fun trackGridOf(puppet: PuppetModel, track: KeyformTrackRef): KeyformGrid<*>? =

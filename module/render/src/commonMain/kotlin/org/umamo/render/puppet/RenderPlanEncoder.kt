@@ -24,8 +24,8 @@ import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PartId
 
 /**
- * Records a pose's render plan as passes: the glue capture, the drawables, the mask coverage, and the
- * layer composites.
+ * Records a pose's render plan as passes: the position store's capture, the drawables, the mask coverage,
+ * and the layer composites.
  *
  * Passes never nest - a frame is a flat sequence of them - so a draw that needs a side target (mask
  * coverage, a composite layer) ends the pass it is in, renders the side target, and resumes.  This class
@@ -34,7 +34,7 @@ import org.umamo.runtime.model.PartId
  * caller.
  *
  * It holds the per-draw uniform scratch.  One instance of each struct is refilled per draw rather than
- * allocated, and the glue capture and the draws share the same deform and texture instances.
+ * allocated, and the store's capture and the draws share the same deform and texture instances.
  *
  * Render thread only.  Constructing it touches no device; every other call must run with the device's
  * context current.
@@ -42,7 +42,7 @@ import org.umamo.runtime.model.PartId
  * @property RenderDevice      device      The backend to record through.
  * @property DrawPipelines     pipelines   The capture, composite, and art-mesh draw pipelines.
  * @property SideTargetPool    sideTargets The mask coverage, destination snapshot, and layer targets.
- * @property DrawableResidency residency   The resident drawables and the glue store they weld through.
+ * @property DrawableResidency residency   The resident drawables and the position store they draw from.
  */
 internal class RenderPlanEncoder(
 	private val device: RenderDevice,
@@ -57,40 +57,47 @@ internal class RenderPlanEncoder(
 	private val compositeScratch = CompositeUniforms()
 
 	/**
-	 * Records pass 1 when the glue store is behind the pose, and nothing otherwise.
+	 * Records pass 1 when the position store is behind the pose, and nothing otherwise.
 	 *
 	 * @param FrameEncoder frame The frame being recorded.
+	 * @pre The skinned residents' regions are already filled ([DrawableResidency.fillSkinnedPositions]): this
+	 *   clears the store's stale flag for the whole store.
 	 */
-	fun encodeGlueCapture(frame: FrameEncoder) {
-		// Pass 1: capture every glue mesh's deformed positions into the shared store.  Only when the pose
-		// changed - a static pose leaves the store (and pass 2's reads of it) unchanged.
+	fun encodeStoreCapture(frame: FrameEncoder) {
+		// Pass 1: capture the deformed positions of every mesh the store holds that deforms on its own.  Only
+		// when the pose changed - a static pose leaves the store (and pass 2's reads of it) unchanged.
 		val activeStore = residency.positionStore
 
-		if (activeStore != null && residency.glueStoreStale) {
-			val capture = frame.beginDeformCapturePass(pipelines.capture, activeStore)
+		if (activeStore != null && residency.positionStoreStale) {
+			// A store of skinned meshes alone was filled before the frame began, with nothing to capture or
+			// to order a read after.
+			if (residency.capturedResidents.isNotEmpty()) {
+				val capture = frame.beginDeformCapturePass(pipelines.capture, activeStore)
 
-			for (gpuDrawable in residency.glueDeformList) {
-				if (gpuDrawable.corners == null) {
-					continue
+				for (gpuDrawable in residency.capturedResidents) {
+					if (gpuDrawable.corners == null) {
+						continue
+					}
+
+					fillDeform(deformScratch, gpuDrawable)
+					texturesScratch.atlas = null
+					texturesScratch.maskCoverage = null
+					texturesScratch.deltaTexture = gpuDrawable.deltaTexture
+					texturesScratch.warpControlPoints = gpuDrawable.cpTexture
+					capture.captureDeformedPositions(
+						gpuDrawable.mesh,
+						deformScratch,
+						texturesScratch,
+						gpuDrawable.storeBaseOffset,
+						gpuDrawable.vertexCount,
+					)
 				}
 
-				fillDeform(deformScratch, gpuDrawable)
-				texturesScratch.atlas = null
-				texturesScratch.maskCoverage = null
-				texturesScratch.deltaTexture = gpuDrawable.deltaTexture
-				texturesScratch.warpControlPoints = gpuDrawable.cpTexture
-				capture.captureDeformedPositions(
-					gpuDrawable.mesh,
-					deformScratch,
-					texturesScratch,
-					gpuDrawable.glueBaseOffset,
-					gpuDrawable.vertexCount,
-				)
+				capture.end()
+				frame.barrier(activeStore)
 			}
 
-			capture.end()
-			frame.barrier(activeStore)
-			residency.glueStoreStale = false
+			residency.positionStoreStale = false
 		}
 	}
 
@@ -119,16 +126,16 @@ internal class RenderPlanEncoder(
 	 * travels through as the return value.  A plan with no composite nodes and no extended-blend
 	 * drawables costs zero extra passes and zero resolves.
 	 *
-	 * @param FrameEncoder         frame     The frame being recorded.
-	 * @param List<RenderPlanNode> nodes     The span to draw, back-to-front.
-	 * @param RenderTarget         target    The surface this span draws into.
-	 * @param Int                  depth     The composite nesting depth (0 = the real target).
-	 * @param FrameInputs          inputs    The frame's inputs.
-	 * @param RenderPassEncoder    startPass The open pass on [target].
-	 * @param ScissorRect?         scissor   [target]'s own pass scissor (a composite layer's
+	 * @param FrameEncoder         frame        The frame being recorded.
+	 * @param List<RenderPlanNode> nodes        The span to draw, back-to-front.
+	 * @param RenderTarget         target       The surface this span draws into.
+	 * @param Int                  depth        The composite nesting depth (0 = the real target).
+	 * @param FrameInputs          inputs       The frame's inputs.
+	 * @param RenderPassEncoder    startPass    The open pass on [target].
+	 * @param ScissorRect?         scissor [target]'s own pass scissor (a composite layer's
 	 *   bounds rect when this span IS an isolated subtree), re-applied whenever the span resumes a
 	 *   pass on [target]; null at the top level.
-	 * @param RenderTarget?        orderTarget The draw-order target every pass the span opens on [target]
+	 * @param RenderTarget?        orderTarget  The draw-order target every pass the span opens on [target]
 	 *   carries, re-attached whenever the span resumes: the frame's at the top level and inside a composite
 	 *   that covers, null inside one that tints (and in a frame that culls nothing), so nothing under a
 	 *   tinting composite writes the order at any depth.
@@ -325,15 +332,15 @@ internal class RenderPlanEncoder(
 	 * its own opacity and clip mask) into the depth's layer target, composited back with its color
 	 * and alpha modes at identity channels.  Returns the fresh open pass on [target].
 	 *
-	 * @param FrameEncoder frame         The frame being recorded.
-	 * @param GpuDrawable  gpuDrawable   The extended-blend drawable to composite.
-	 * @param RenderTarget target        The surface the layer composites back into.
-	 * @param Int          depth         The composite nesting depth (its layer target's pool slot).
-	 * @param FrameInputs  inputs        The frame's inputs.
-	 * @param ScissorRect? layerRect     The drawable's bounds - confines the layer clear + draw, null
+	 * @param FrameEncoder  frame         The frame being recorded.
+	 * @param GpuDrawable   gpuDrawable   The extended-blend drawable to composite.
+	 * @param RenderTarget  target        The surface the layer composites back into.
+	 * @param Int           depth         The composite nesting depth (its layer target's pool slot).
+	 * @param FrameInputs   inputs        The frame's inputs.
+	 * @param ScissorRect?  layerRect     The drawable's bounds - confines the layer clear + draw, null
 	 *   for a full-viewport layer (Out alpha or uncomputable bounds).
-	 * @param ScissorRect? parentScissor [target]'s own scissor, null at the top level.
-	 * @param RenderTarget? parentOrder  The draw-order target the enclosing span's passes carry, which the
+	 * @param ScissorRect?  parentScissor [target]'s own scissor, null at the top level.
+	 * @param RenderTarget? parentOrder   The draw-order target the enclosing span's passes carry, which the
 	 *   pass after the composite carries again; the drawable's own layer pass writes none.
 	 * @return RenderPassEncoder The fresh open pass on [target] after the composite.
 	 */
@@ -395,13 +402,13 @@ internal class RenderPlanEncoder(
 	 * The composite reads and writes the same fragments, so [compositeScissor] bounds BOTH the
 	 * destination snapshot copy and the composite draw - the whole target when null.
 	 *
-	 * @param FrameEncoder frame               The frame being recorded.
-	 * @param RenderTarget layerTarget         The pooled layer holding the subtree/drawable to composite.
-	 * @param RenderTarget target              The surface the layer composites back into.
-	 * @param FrameInputs  inputs              The frame's inputs.
-	 * @param ScissorRect? compositeScissor    The rect the snapshot + composite are confined to, or null.
-	 * @param ScissorRect? continuationScissor The scissor the returned pass carries, or null.
-	 * @param RenderTarget? continuationOrder The draw-order target the returned pass carries: the enclosing
+	 * @param FrameEncoder  frame               The frame being recorded.
+	 * @param RenderTarget  layerTarget         The pooled layer holding the subtree/drawable to composite.
+	 * @param RenderTarget  target              The surface the layer composites back into.
+	 * @param FrameInputs   inputs              The frame's inputs.
+	 * @param ScissorRect?  compositeScissor    The rect the snapshot + composite are confined to, or null.
+	 * @param ScissorRect?  continuationScissor The scissor the returned pass carries, or null.
+	 * @param RenderTarget? continuationOrder   The draw-order target the returned pass carries: the enclosing
 	 *   span's, so a span under a tinting composite stays without one past a nested composite.
 	 * @return RenderPassEncoder A fresh open pass on [target] under [continuationScissor].
 	 */
@@ -520,20 +527,20 @@ internal class RenderPlanEncoder(
 		drawOrder: Int = 0,
 		orderOpacity: Float = 1f,
 	) {
-		pass.setPipeline(pipelines.drawPipelineFor(gpuDrawable.isGlueMesh, blendMode, gpuDrawable.culling))
+		pass.setPipeline(pipelines.drawPipelineFor(gpuDrawable.drawsFromStore, blendMode, gpuDrawable.culling))
 		pass.setCamera(inputs.affine, sideTargets.capacityWidth, sideTargets.capacityHeight)
 		fillFragment(fragmentScratch, gpuDrawable, opacity, highlight, if (isActive) inputs.activeHighlightColor else inputs.highlightColor, masked)
 		fragmentScratch.drawOrder = drawOrder
 		fragmentScratch.orderOpacity = orderOpacity
 		// Reused per draw rather than allocating a bundle per drawable per frame, matching the deform /
-		// fragment scratch.  A glue draw does not deform, so it needs no delta / control-point textures.
+		// fragment scratch.  A draw from the store does not deform, so it needs no delta / control-point textures.
 		texturesScratch.atlas = gpuDrawable.activeTexture()
 		texturesScratch.maskCoverage = maskCoverage
 
-		if (gpuDrawable.isGlueMesh) {
+		if (gpuDrawable.drawsFromStore) {
 			texturesScratch.deltaTexture = null
 			texturesScratch.warpControlPoints = null
-			pass.drawGlueMesh(gpuDrawable.mesh, residency.positionStore!!, gpuDrawable.glueBaseOffset, residency.glueIntensities, fragmentScratch, texturesScratch)
+			pass.drawPuppetMeshFromStore(gpuDrawable.mesh, residency.positionStore!!, gpuDrawable.storeBaseOffset, residency.glueIntensities, fragmentScratch, texturesScratch)
 		} else {
 			texturesScratch.deltaTexture = gpuDrawable.deltaTexture
 			texturesScratch.warpControlPoints = gpuDrawable.cpTexture
@@ -598,17 +605,17 @@ internal class FrameInputs(
 /**
  * A render-pass spec for [target] at [load], with an optional clear color and pass scissor.
  *
- * @param RenderTarget target         The surface the pass writes.
- * @param LoadAction   load           What the pass does with the target's existing contents.
- * @param Int          viewportWidth  The viewport width in pixels.
- * @param Int          viewportHeight The viewport height in pixels.
- * @param Float        clearAlpha     Clear alpha; read only when [load] clears.
- * @param ScissorRect? scissor        The rectangle every write of the pass is confined to, or null.
- * @param Float        clearRed       Clear red; read only when [load] clears.
- * @param Float        clearGreen     Clear green; read only when [load] clears.
- * @param Float        clearBlue      Clear blue; read only when [load] clears.
- * @param RenderTarget? drawOrder     The draw-order target the pass's art draws write, or null.
- * @param Boolean      clearDrawOrder Whether the pass clears that target to nothing first.
+ * @param RenderTarget  target         The surface the pass writes.
+ * @param LoadAction    load           What the pass does with the target's existing contents.
+ * @param Int           viewportWidth  The viewport width in pixels.
+ * @param Int           viewportHeight The viewport height in pixels.
+ * @param Float         clearAlpha     Clear alpha; read only when [load] clears.
+ * @param ScissorRect?  scissor        The rectangle every write of the pass is confined to, or null.
+ * @param Float         clearRed       Clear red; read only when [load] clears.
+ * @param Float         clearGreen     Clear green; read only when [load] clears.
+ * @param Float         clearBlue      Clear blue; read only when [load] clears.
+ * @param RenderTarget? drawOrder      The draw-order target the pass's art draws write, or null.
+ * @param Boolean       clearDrawOrder Whether the pass clears that target to nothing first.
  * @return RenderPassSpec The spec.
  */
 internal fun passSpec(

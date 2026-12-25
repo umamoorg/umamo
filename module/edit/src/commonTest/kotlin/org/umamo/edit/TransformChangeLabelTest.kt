@@ -1,5 +1,8 @@
 package org.umamo.edit
 
+import org.umamo.edit.change.DeformerChange
+import org.umamo.edit.change.MeshChange
+import org.umamo.edit.change.Undoability
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import kotlin.test.Test

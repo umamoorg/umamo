@@ -29,11 +29,11 @@ class StatusHintsTest {
 	/**
 	 * A hinted command that does nothing.
 	 *
-	 * @param String id The command id.
-	 * @param StringResource? hint The status label, or null for a command that is never suggested.
-	 * @param SpaceScope spaces The spaces it belongs to.
-	 * @param Boolean available Whether it currently applies.
-	 * @param Boolean suggested Whether its hint is worth suggesting right now, on top of being available.
+	 * @param String          id        The command id.
+	 * @param StringResource? hint      The status label, or null for a command that is never suggested.
+	 * @param SpaceScope      spaces    The spaces it belongs to.
+	 * @param Boolean         available Whether it currently applies.
+	 * @param Boolean         suggested Whether its hint is worth suggesting right now, on top of being available.
 	 * @return Command The command.
 	 */
 	private fun command(

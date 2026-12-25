@@ -22,11 +22,11 @@ class ParametersRowDragTest {
 	/**
 	 * A point over a slider row, by how far down the row it sits.
 	 *
-	 * @param ComposeUiTest test The running UI test.
-	 * @param ParametersPanelHarness harness The mounted harness.
-	 * @param Int rowIndex The row, 0 for the first composed row.
-	 * @param String valueText The text the row's number field shows.
-	 * @param Float down The fraction of the row's height, 0 at its top edge.
+	 * @param ComposeUiTest          test      The running UI test.
+	 * @param ParametersPanelHarness harness   The mounted harness.
+	 * @param Int                    rowIndex  The row, 0 for the first composed row.
+	 * @param String                 valueText The text the row's number field shows.
+	 * @param Float                  down      The fraction of the row's height, 0 at its top edge.
 	 * @return Offset The point, in the panel body's pixels.
 	 */
 	private fun overSliderRow(
@@ -49,10 +49,10 @@ class ParametersRowDragTest {
 	/**
 	 * A point over a group header row, by how far down the row it sits.
 	 *
-	 * @param ComposeUiTest test The running UI test.
-	 * @param ParametersPanelHarness harness The mounted harness.
-	 * @param Int rowIndex The row, 0 for the first composed row.
-	 * @param Float down The fraction of the row's height, 0 at its top edge.
+	 * @param ComposeUiTest          test     The running UI test.
+	 * @param ParametersPanelHarness harness  The mounted harness.
+	 * @param Int                    rowIndex The row, 0 for the first composed row.
+	 * @param Float                  down     The fraction of the row's height, 0 at its top edge.
 	 * @return Offset The point, in the panel body's pixels.
 	 */
 	private fun overGroupRow(test: ComposeUiTest, harness: ParametersPanelHarness, rowIndex: Int, down: Float): Offset {
@@ -65,7 +65,7 @@ class ParametersRowDragTest {
 	 * The points a drag moves through on its way to [target]: one just past the touch slop, so the drag
 	 * has started before it arrives, then the target itself.
 	 *
-	 * @param Offset from Where the drag was pressed.
+	 * @param Offset from   Where the drag was pressed.
 	 * @param Offset target Where it is going.
 	 * @return List<Offset> The points to move through.
 	 */

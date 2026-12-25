@@ -20,7 +20,7 @@ internal fun freshGuid(kind: String): Guid = freshGuidLike(template = null, fall
 /**
  * A fresh guid of the template's kind, or of a fallback kind when there is no template.
  *
- * @param Guid? template The guid whose kind and note to copy, or null.
+ * @param Guid?  template     The guid whose kind and note to copy, or null.
  * @param String fallbackKind The kind to use without a template.
  * @return Guid The new guid.
  */
@@ -33,9 +33,9 @@ internal fun freshGuidLike(template: Guid?, fallbackKind: String): Guid =
 /**
  * A fresh id of the template's kind, carrying a given id string.
  *
- * @param Id? template The id whose kind to copy, or null.
+ * @param Id?    template     The id whose kind to copy, or null.
  * @param String fallbackKind The kind to use without a template.
- * @param String idStr The id string.
+ * @param String idStr        The id string.
  * @return Id The new id.
  */
 internal fun freshIdLike(template: Id?, fallbackKind: String, idStr: String): Id =

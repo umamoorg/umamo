@@ -18,9 +18,9 @@ internal const val VIEWPORT2D_FIXTURE_FUNCTION = "mountGizmoOverlays"
  * Runs [body] with one package's composable runs counted, and takes the counter off again whatever
  * happens: the tracer is one per process.
  *
- * @param String packagePrefix The package whose composables are counted, with its trailing dot.
- * @param String fixtureFunction The fixture function whose own body and lambdas are not counted.
- * @param Function body The case, handed the counter.
+ * @param String   packagePrefix   The package whose composables are counted, with its trailing dot.
+ * @param String   fixtureFunction The fixture function whose own body and lambdas are not counted.
+ * @param Function body            The case, handed the counter.
  */
 @OptIn(ExperimentalTestApi::class, InternalComposeTracingApi::class)
 internal fun countingGizmoRuns(
@@ -42,7 +42,7 @@ internal fun countingGizmoRuns(
  * Asserts nothing of the counted package ran since the counter was last reset.
  *
  * @param ComposableRunCounter counter The counter.
- * @param String what What the case did, for the message.
+ * @param String               what    What the case did, for the message.
  */
 internal fun assertNothingRan(counter: ComposableRunCounter, what: String) {
 	assertEquals(emptyMap(), counter.namedRuns(), "$what ran no composable")

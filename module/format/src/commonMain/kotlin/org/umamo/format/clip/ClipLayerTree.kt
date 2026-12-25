@@ -9,6 +9,30 @@ import org.umamo.format.art.SourceGroup
 import org.umamo.format.art.SourceLayer
 import org.umamo.format.art.SourceLayerKind
 
+// CLIP: Layer.LayerFolder bit 0x10 marks a folder/group node.
+private const val LAYER_FOLDER_BIT = 0x10L
+
+// CLIP: Layer.LayerOpacity is a 0..256 fixed-point scale (256 == fully opaque), not 0..255.
+private const val OPACITY_FULL = 256f
+
+// CLIP: Layer.LayerVisibility is a bitfield; bit 0 is "shown" (values 1 and 3 are visible, 2 hidden -
+// verified by several samples).  The other bit is an unrelated sub-flag.
+private const val VISIBILITY_SHOWN_BIT = 1L
+
+// CLIP: Layer.LayerComposite == 30 is the folder "Through" (pass-through, non-isolating) mode - the
+// default for a new folder.  Only meaningful on folder rows; observed in several samples.
+private const val COMPOSITE_THROUGH = 30L
+
+// CLIP: Layer.LayerType - verified across the corpus (see docs/format/CLIP.md §4b).  1 and 3 are raster
+// layers (pixels persist); 0 is an object layer (vector/text, distinguished by TextLayerType); 1584
+// is the Paper/fill layer; 4098 is a procedural adjustment/correction layer.  None of 0/1584/4098
+// carry a persisted raster.
+private const val LAYER_TYPE_RASTER_PLAIN = 1L
+private const val LAYER_TYPE_RASTER_VARIANT = 3L
+private const val LAYER_TYPE_OBJECT = 0L
+private const val LAYER_TYPE_FILL = 1584L
+private const val LAYER_TYPE_ADJUSTMENT = 4098L
+
 /**
  * Document geometry plus the id of the root folder the layer walk descends from.
  *
@@ -44,35 +68,11 @@ internal data class ClipLayerRow(
 	val renderOffscrY: Long,
 )
 
-// CLIP: Layer.LayerFolder bit 0x10 marks a folder/group node.
-private const val LAYER_FOLDER_BIT = 0x10L
-
-// CLIP: Layer.LayerOpacity is a 0..256 fixed-point scale (256 == fully opaque), not 0..255.
-private const val OPACITY_FULL = 256f
-
-// CLIP: Layer.LayerVisibility is a bitfield; bit 0 is "shown" (values 1 and 3 are visible, 2 hidden -
-// verified by several samples).  The other bit is an unrelated sub-flag.
-private const val VISIBILITY_SHOWN_BIT = 1L
-
-// CLIP: Layer.LayerComposite == 30 is the folder "Through" (pass-through, non-isolating) mode - the
-// default for a new folder.  Only meaningful on folder rows; observed in several samples.
-private const val COMPOSITE_THROUGH = 30L
-
-// CLIP: Layer.LayerType - verified across the corpus (see docs/format/CLIP.md §4b).  1 and 3 are raster
-// layers (pixels persist); 0 is an object layer (vector/text, distinguished by TextLayerType); 1584
-// is the Paper/fill layer; 4098 is a procedural adjustment/correction layer.  None of 0/1584/4098
-// carry a persisted raster.
-private const val LAYER_TYPE_RASTER_PLAIN = 1L
-private const val LAYER_TYPE_RASTER_VARIANT = 3L
-private const val LAYER_TYPE_OBJECT = 0L
-private const val LAYER_TYPE_FILL = 1584L
-private const val LAYER_TYPE_ADJUSTMENT = 4098L
-
 /**
  * Classifies a leaf layer row into a neutral [SourceLayerKind].
  *
- * @param ClipLayerRow row        The leaf layer row.
- * @param Set textLayerIds        MainIds of text object layers (empty on schemas without TextLayerType).
+ * @param ClipLayerRow row          The leaf layer row.
+ * @param Set          textLayerIds MainIds of text object layers (empty on schemas without TextLayerType).
  * @return SourceLayerKind The layer kind (Raster unless it is an object/fill/adjustment layer).
  */
 private fun layerKindOf(row: ClipLayerRow, textLayerIds: Set<Long>): SourceLayerKind =
@@ -100,10 +100,10 @@ private fun layerKindOf(row: ClipLayerRow, textLayerIds: Set<Long>): SourceLayer
  * bottom-to-top - the painter's-algorithm order the compositor expects, matching the KRA reader.
  * Folders contribute only their name to the slash-joined groupPath; only leaf layers are emitted.
  *
- * @param ClipCanvas canvas        The document geometry and root-folder id.
- * @param List rows                All layer rows (in any order; indexed internally by MainId).
- * @param Map rastersByMainId      Decoded rasters keyed by layer MainId; absent => placeholder.
- * @param Set textLayerIds         MainIds of text object layers (for kind classification).
+ * @param ClipCanvas canvas          The document geometry and root-folder id.
+ * @param List       rows            All layer rows (in any order; indexed internally by MainId).
+ * @param Map        rastersByMainId Decoded rasters keyed by layer MainId; absent => placeholder.
+ * @param Set        textLayerIds    MainIds of text object layers (for kind classification).
  * @return ClipTree The leaf layers (bottom-to-top, order = top-most-first) and the folder groups.
  */
 internal fun buildSourceTree(
@@ -149,12 +149,12 @@ private class ClipLeaf(val row: ClipLayerRow, val groupPath: String)
  * Walks a sibling chain starting at [startMainId], descending into folders.  Leaf layers are
  * appended to [outLeaves] in document (bottom-to-top) order; each folder is recorded in [outGroups].
  *
- * @param Long startMainId            MainId of the first sibling (0 terminates immediately).
- * @param Map rowsByMainId            All rows indexed by MainId.
- * @param String parentPath           Slash-joined names of the enclosing folders (empty at root).
- * @param MutableSet visited          Guards against a malformed cyclic link list.
- * @param MutableList outLeaves       Accumulates leaves in walk order.
- * @param MutableList outGroups       Accumulates folder groups.
+ * @param Long        startMainId  MainId of the first sibling (0 terminates immediately).
+ * @param Map         rowsByMainId All rows indexed by MainId.
+ * @param String      parentPath   Slash-joined names of the enclosing folders (empty at root).
+ * @param MutableSet  visited      Guards against a malformed cyclic link list.
+ * @param MutableList outLeaves    Accumulates leaves in walk order.
+ * @param MutableList outGroups    Accumulates folder groups.
  */
 private fun collectTree(
 	startMainId: Long,
@@ -192,8 +192,8 @@ private fun collectTree(
 /**
  * Converts one folder row into a neutral [SourceGroup].
  *
- * @param ClipLayerRow row    The folder layer row.
- * @param String path         The slash-joined folder path (including this folder's name).
+ * @param ClipLayerRow row  The folder layer row.
+ * @param String       path The slash-joined folder path (including this folder's name).
  * @return SourceGroup The neutral folder descriptor.
  */
 private fun toSourceGroup(row: ClipLayerRow, path: String): SourceGroup =
@@ -212,11 +212,11 @@ private fun toSourceGroup(row: ClipLayerRow, path: String): SourceGroup =
  * Converts one leaf CLIP layer into a neutral [SourceLayer], using its decoded raster when present
  * and a transparent 1x1 placeholder otherwise (adjustment/procedural layers carry no own pixels).
  *
- * @param ClipLayerRow row            The leaf layer row.
- * @param String groupPath            The slash-joined enclosing-folder path.
- * @param Int order                   Draw order, top-most == 0.
- * @param ClipDecodedRaster? raster   The decoded raster, or null for a transparent placeholder.
- * @param Set textLayerIds            MainIds of text object layers (for kind classification).
+ * @param ClipLayerRow       row          The leaf layer row.
+ * @param String             groupPath    The slash-joined enclosing-folder path.
+ * @param Int                order        Draw order, top-most == 0.
+ * @param ClipDecodedRaster? raster       The decoded raster, or null for a transparent placeholder.
+ * @param Set                textLayerIds MainIds of text object layers (for kind classification).
  * @return SourceLayer The neutral layer.
  */
 private fun toSourceLayer(row: ClipLayerRow, groupPath: String, order: Int, raster: ClipDecodedRaster?, textLayerIds: Set<Long>): SourceLayer {

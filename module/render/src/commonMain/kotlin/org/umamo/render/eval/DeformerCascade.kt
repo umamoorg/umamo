@@ -10,6 +10,7 @@ import org.umamo.runtime.eval.warpDepthOver
 import org.umamo.runtime.model.ChannelValue
 import org.umamo.runtime.model.ColorRgb
 import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.FormChannel
 import org.umamo.runtime.model.KeyableTarget
@@ -18,6 +19,7 @@ import org.umamo.runtime.model.KeyformOwner
 import org.umamo.runtime.model.LatticeDepth
 import org.umamo.runtime.model.MeshDeltaForm
 import org.umamo.runtime.model.ParameterId
+import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.runtime.model.WarpLatticeForm
 import org.umamo.runtime.model.latticeLayout
 import kotlin.math.atan2
@@ -125,7 +127,7 @@ internal fun screenCompose(a: Float, b: Float): Float = a + b - a * b
  * shader's lattice uniforms - the same baked data the CPU `apply` walks via [warpApply].
  */
 internal class WarpWorld(
-	internal val cp: FloatArray,
+	internal val controlPoints: FloatArray,
 	internal val cols: Int,
 	internal val rows: Int,
 	internal val bilinear: Boolean,
@@ -143,7 +145,7 @@ internal class WarpWorld(
 	 * @param Int        outIndex Index of the x slot.
 	 */
 	override fun apply(x: Float, y: Float, out: FloatArray, outIndex: Int) {
-		warpApply(cp, cols, rows, bilinear, x, y, out, outIndex)
+		warpApply(controlPoints, cols, rows, bilinear, x, y, out, outIndex)
 	}
 
 	/**
@@ -152,7 +154,10 @@ internal class WarpWorld(
 	 *
 	 * @return FloatArray The points, interleaved x, z (a fresh array).
 	 */
-	internal fun worldControlPoints(): FloatArray = FloatArray(cp.size) { componentIndex -> if (componentIndex % 2 == 0) cp[componentIndex] else -cp[componentIndex] }
+	internal fun worldControlPoints(): FloatArray =
+		FloatArray(controlPoints.size) { componentIndex ->
+			if (componentIndex % 2 == 0) controlPoints[componentIndex] else -controlPoints[componentIndex]
+		}
 }
 
 /**
@@ -190,13 +195,14 @@ internal class RotationWorld(
  * Hidden deformers - one with no keyform grid, or one posed outside its keyed range on any axis - and any
  * whose ancestor is hidden, are omitted from the result.
  *
- * @param List     deformers        The deformers to build: the whole rig, or a set holding every ancestor the model
+ * @param List                  deformers        The deformers to build: the whole rig, or a set holding every ancestor the model
  *                                  has of each ([ancestorChain]), since a parent outside the list counts as the root.
- * @param Function paramValue       Current value for a given parameter id.
- * @param Function defaultValue     Default value for a given parameter id (the blend-shape delta reference pose).
- * @param Map      channelOverrides Pending unkeyed channel edits, which win over a deformer's stored channel value.
- * @param Map      latticeOverrides Pending lattices by warp, each standing in for that warp's grid blend
- *                                  ([warpGridLattice]); blend shapes still add on top.
+ * @param Function              paramValue       Current value for a given parameter id.
+ * @param Function              defaultValue     Default value for a given parameter id (the blend-shape delta reference pose).
+ * @param Map                   channelOverrides Pending unkeyed channel edits, which win over a deformer's stored channel value.
+ * @param DeformerFormOverrides formOverrides    Pending forms by deformer, each standing in for that deformer's grid
+ *                                  blend: a warp's lattice ([warpGridLattice]) or a bone's pivot; blend shapes still
+ *                                  add on top.
  * @return Map<DeformerId, DeformerWorld> The built world transforms, keyed by deformer id.
  */
 internal fun buildDeformerWorlds(
@@ -204,7 +210,7 @@ internal fun buildDeformerWorlds(
 	paramValue: (ParameterId) -> Float,
 	defaultValue: (ParameterId) -> Float = paramValue,
 	channelOverrides: Map<KeyableTarget, ChannelValue> = emptyMap(),
-	latticeOverrides: Map<DeformerId, WarpLatticeForm> = emptyMap(),
+	formOverrides: DeformerFormOverrides = DeformerFormOverrides.Empty,
 ): Map<DeformerId, DeformerWorld> {
 	val worlds = HashMap<DeformerId, DeformerWorld>(deformers.size)
 	val ids = deformers.mapTo(HashSet()) { it.id }
@@ -227,7 +233,7 @@ internal fun buildDeformerWorlds(
 			}
 
 			val parentWorld = parentId?.let { worlds[it] }
-			val world = buildDeformerWorld(deformer, paramValue, defaultValue, parentWorld, channelOverrides, latticeOverrides)
+			val world = buildDeformerWorld(deformer, paramValue, defaultValue, parentWorld, channelOverrides, formOverrides)
 
 			if (world != null) {
 				worlds[deformer.id] = world
@@ -248,12 +254,12 @@ internal fun buildDeformerWorlds(
 /**
  * Builds one deformer's world transform given its parent's (or null at the root).
  *
- * @param Deformer       deformer         The deformer.
- * @param Function       paramValue       Current value for a given parameter id.
- * @param Function       defaultValue     Default value for a given parameter id (the blend-shape delta reference pose).
- * @param DeformerWorld? parentWorld      The parent's world transform, or null.
- * @param Map            channelOverrides Pending unkeyed channel edits, which win over a deformer's stored channel value.
- * @param Map            latticeOverrides Pending lattices by warp, each standing in for that warp's grid blend.
+ * @param Deformer              deformer         The deformer.
+ * @param Function              paramValue       Current value for a given parameter id.
+ * @param Function              defaultValue     Default value for a given parameter id (the blend-shape delta reference pose).
+ * @param DeformerWorld?        parentWorld      The parent's world transform, or null.
+ * @param Map                   channelOverrides Pending unkeyed channel edits, which win over a deformer's stored channel value.
+ * @param DeformerFormOverrides formOverrides    Pending forms by deformer, each standing in for that deformer's grid blend.
  * @return DeformerWorld? The world transform, or null when hidden.
  */
 private fun buildDeformerWorld(
@@ -262,11 +268,16 @@ private fun buildDeformerWorld(
 	defaultValue: (ParameterId) -> Float,
 	parentWorld: DeformerWorld?,
 	channelOverrides: Map<KeyableTarget, ChannelValue>,
-	latticeOverrides: Map<DeformerId, WarpLatticeForm>,
+	formOverrides: DeformerFormOverrides,
 ): DeformerWorld? =
 	when (deformer) {
-		is Deformer.Warp -> buildWarpWorld(deformer, paramValue, defaultValue, parentWorld, channelOverrides, latticeOverrides[deformer.id])
-		is Deformer.Rotation -> buildRotationWorld(deformer, paramValue, defaultValue, parentWorld, channelOverrides)
+		is Deformer.Warp -> {
+			buildWarpWorld(deformer, paramValue, defaultValue, parentWorld, channelOverrides, formOverrides.lattices[deformer.id])
+		}
+
+		is Deformer.Rotation -> {
+			buildRotationWorld(deformer, paramValue, defaultValue, parentWorld, channelOverrides, formOverrides.pivots[deformer.id], formOverrides.baseAngles[deformer.id])
+		}
 	}
 
 /**
@@ -278,9 +289,9 @@ private fun buildDeformerWorld(
  * The override replaces the grid blend alone, so blend shapes still add on top of it ([addWarpBlendDeltas]):
  * it is exactly the form a capture at this pose would write into the grid.
  *
- * @param Deformer.Warp     warp       The warp deformer.
- * @param Function          paramValue Current value for a given parameter id.
- * @param WarpLatticeForm?  override   A pending lattice standing in for the grid blend, or null.
+ * @param Deformer.Warp    warp       The warp deformer.
+ * @param Function         paramValue Current value for a given parameter id.
+ * @param WarpLatticeForm? override   A pending lattice standing in for the grid blend, or null.
  * @return FloatArray? The interleaved control points, `(rows + 1) * (columns + 1)` pairs, or null when hidden.
  */
 internal fun warpGridLattice(warp: Deformer.Warp, paramValue: (ParameterId) -> Float, override: WarpLatticeForm?): FloatArray? {
@@ -294,9 +305,9 @@ internal fun warpGridLattice(warp: Deformer.Warp, paramValue: (ParameterId) -> F
  * [warpGridLattice] with how deep each point sits, from one walk of the pose's corners: [override]'s depth, or the
  * cells' depths blended with the points' own weights.
  *
- * @param Deformer.Warp     warp       The warp deformer.
- * @param Function          paramValue Current value for a given parameter id.
- * @param WarpLatticeForm?  override   A pending lattice standing in for the grid blend, or null.
+ * @param Deformer.Warp    warp       The warp deformer.
+ * @param Function         paramValue Current value for a given parameter id.
+ * @param WarpLatticeForm? override   A pending lattice standing in for the grid blend, or null.
  * @return WarpLatticeForm? The control points and their depth, or null when hidden.
  */
 internal fun warpGridForm(warp: Deformer.Warp, paramValue: (ParameterId) -> Float, override: WarpLatticeForm?): WarpLatticeForm? {
@@ -322,43 +333,43 @@ private fun blendedWarpGrid(
 	corners: List<WeightedCell>,
 	override: WarpLatticeForm?,
 ): FloatArray {
-	val cp = FloatArray(warp.latticeLayout.pointCount * 2)
+	val blendedPoints = FloatArray(warp.latticeLayout.pointCount * 2)
 
 	if (override != null) {
-		override.controlPoints.copyInto(cp, endIndex = minOf(cp.size, override.controlPoints.size))
+		override.controlPoints.copyInto(blendedPoints, endIndex = minOf(blendedPoints.size, override.controlPoints.size))
 
-		return cp
+		return blendedPoints
 	}
 
 	val cells = cellsByLinearIndex(grid)
 
-	for (corner in corners) {
-		val controlPoints = cells[corner.linearIndex]?.form?.controlPoints ?: continue
-		val count = minOf(cp.size, controlPoints.size)
+	for ((linearIndex, weight) in corners) {
+		val cellPoints = cells[linearIndex]?.form?.controlPoints ?: continue
+		val count = minOf(blendedPoints.size, cellPoints.size)
 
 		for (coordIndex in 0 until count) {
-			cp[coordIndex] += corner.weight * controlPoints[coordIndex]
+			blendedPoints[coordIndex] += weight * cellPoints[coordIndex]
 		}
 	}
 
-	return cp
+	return blendedPoints
 }
 
 /**
- * Adds a warp's blend-shape deltas at a pose onto its grid-blended lattice [cp], in place: the additive
+ * Adds a warp's blend-shape deltas at a pose onto its grid-blended lattice [lattice], in place: the additive
  * control-point deltas the renderer applies before the parent transform.
  *
  * @param Deformer.Warp warp         The warp deformer.
  * @param Function      paramValue   Current value for a given parameter id.
  * @param Function      defaultValue Default value for a given parameter id (the blend-shape delta reference pose).
- * @param FloatArray    cp           The grid-blended lattice ([warpGridLattice]), updated in place.
+ * @param FloatArray    lattice      The grid-blended lattice ([warpGridLattice]), updated in place.
  */
-internal fun addWarpBlendDeltas(warp: Deformer.Warp, paramValue: (ParameterId) -> Float, defaultValue: (ParameterId) -> Float, cp: FloatArray) {
+internal fun addWarpBlendDeltas(warp: Deformer.Warp, paramValue: (ParameterId) -> Float, defaultValue: (ParameterId) -> Float, lattice: FloatArray) {
 	warpBlendDeltas(warp, paramValue, defaultValue)?.let { deltas ->
-		val count = minOf(cp.size, deltas.size)
+		val count = minOf(lattice.size, deltas.size)
 
 		for (coordIndex in 0 until count) {
-			cp[coordIndex] += deltas[coordIndex]
+			lattice[coordIndex] += deltas[coordIndex]
 		}
 	}
 }
@@ -367,12 +378,12 @@ internal fun addWarpBlendDeltas(warp: Deformer.Warp, paramValue: (ParameterId) -
  * Builds a warp's world transform: blend its keyform control points, then push each through the parent
  * (warps inherit the parent's accY; they add no scale of their own).
  *
- * @param Deformer.Warp     warp             The warp deformer.
- * @param Function          paramValue       Current value for a given parameter id.
- * @param Function          defaultValue     Default value for a given parameter id (the blend-shape delta reference pose).
- * @param DeformerWorld?    parentWorld      The parent's world transform, or null.
- * @param Map               channelOverrides Pending unkeyed channel edits, which win over the warp's stored channel value.
- * @param WarpLatticeForm?  latticeOverride  A pending lattice standing in for the warp's grid blend, or null.
+ * @param Deformer.Warp    warp             The warp deformer.
+ * @param Function         paramValue       Current value for a given parameter id.
+ * @param Function         defaultValue     Default value for a given parameter id (the blend-shape delta reference pose).
+ * @param DeformerWorld?   parentWorld      The parent's world transform, or null.
+ * @param Map              channelOverrides Pending unkeyed channel edits, which win over the warp's stored channel value.
+ * @param WarpLatticeForm? latticeOverride  A pending lattice standing in for the warp's grid blend, or null.
  * @return DeformerWorld? The world transform, or null when hidden.
  */
 private fun buildWarpWorld(
@@ -383,9 +394,9 @@ private fun buildWarpWorld(
 	channelOverrides: Map<KeyableTarget, ChannelValue>,
 	latticeOverride: WarpLatticeForm?,
 ): DeformerWorld? {
-	val cp = warpGridLattice(warp, paramValue, latticeOverride) ?: return null
-	addWarpBlendDeltas(warp, paramValue, defaultValue, cp)
-	val pointCount = cp.size / 2
+	val controlPoints = warpGridLattice(warp, paramValue, latticeOverride) ?: return null
+	addWarpBlendDeltas(warp, paramValue, defaultValue, controlPoints)
+	val pointCount = controlPoints.size / 2
 	// The render channels are blended, never snapped to the nearest key, or they step instead of fading
 	// at mid-parameter values.  Each track resolves its own corners; pre-compaction those are the same
 	// corners in the same order as the control points', so the sums are unchanged.
@@ -431,12 +442,12 @@ private fun buildWarpWorld(
 
 	if (parentWorld != null) {
 		for (pointIndex in 0 until pointCount) {
-			parentWorld.apply(cp[pointIndex * 2], cp[pointIndex * 2 + 1], cp, pointIndex * 2)
+			parentWorld.apply(controlPoints[pointIndex * 2], controlPoints[pointIndex * 2 + 1], controlPoints, pointIndex * 2)
 		}
 	}
 
 	return WarpWorld(
-		cp,
+		controlPoints,
 		warp.columns,
 		warp.rows,
 		warp.isQuadTransform,
@@ -452,11 +463,18 @@ private fun buildWarpWorld(
  * corner), compose scale with the parent's accY, and - for a non-root - derive the inherited angle by
  * numerically probing the parent transform.
  *
- * @param Deformer.Rotation rotation         The rotation deformer.
- * @param Function          paramValue       Current value for a given parameter id.
- * @param Function          defaultValue     Default value for a given parameter id (the blend-shape delta reference pose).
- * @param DeformerWorld?    parentWorld      The parent's world transform, or null.
- * @param Map               channelOverrides Pending unkeyed channel edits, which win over the rotation's stored channel value.
+ * [pivotOverride] replaces the grid blend alone, so blend shapes still add on top of it: it is exactly the pivot a
+ * capture at this pose would write into the grid.  It does not change whether the pose hides the rotation - a
+ * pending pivot is only ever authored at a pose the rotation is visible at.  [baseAngleOverride] stands in for the
+ * rotation's own base angle, which every pivot's angle is added to.
+ *
+ * @param Deformer.Rotation  rotation          The rotation deformer.
+ * @param Function           paramValue        Current value for a given parameter id.
+ * @param Function           defaultValue      Default value for a given parameter id (the blend-shape delta reference pose).
+ * @param DeformerWorld?     parentWorld       The parent's world transform, or null.
+ * @param Map                channelOverrides  Pending unkeyed channel edits, which win over the rotation's stored channel value.
+ * @param RotationPivotForm? pivotOverride     A pending pivot standing in for the grid blend, or null.
+ * @param Float?             baseAngleOverride A base angle standing in for the rotation's own, or null.
  * @return DeformerWorld? The world transform, or null when hidden.
  */
 private fun buildRotationWorld(
@@ -465,21 +483,31 @@ private fun buildRotationWorld(
 	defaultValue: (ParameterId) -> Float,
 	parentWorld: DeformerWorld?,
 	channelOverrides: Map<KeyableTarget, ChannelValue>,
+	pivotOverride: RotationPivotForm?,
+	baseAngleOverride: Float?,
 ): DeformerWorld? {
 	val grid = rotation.geometryGrid ?: return null
 	val corners = gridCorners(grid, paramValue) ?: return null
-	val cells = cellsByLinearIndex(grid)
 	var originX = 0f
 	var originY = 0f
 	var scaleAccum = 0f
 	var angleAccum = 0f
 
-	for (corner in corners) {
-		val form = cells[corner.linearIndex]?.form ?: continue
-		originX += corner.weight * form.originX
-		originY += corner.weight * form.originY
-		scaleAccum += corner.weight * form.scale
-		angleAccum += corner.weight * form.angle
+	if (pivotOverride != null) {
+		originX = pivotOverride.originX
+		originY = pivotOverride.originY
+		scaleAccum = pivotOverride.scale
+		angleAccum = pivotOverride.angle
+	} else {
+		val cells = cellsByLinearIndex(grid)
+
+		for ((linearIndex, weight) in corners) {
+			val form = cells[linearIndex]?.form ?: continue
+			originX += weight * form.originX
+			originY += weight * form.originY
+			scaleAccum += weight * form.scale
+			angleAccum += weight * form.angle
+		}
 	}
 
 	// The render channels blend, never snap to the nearest key (unlike the flip flags below, which are
@@ -536,7 +564,7 @@ private fun buildRotationWorld(
 	// Reflections snap to the floor cell (corner 0 is the all-lower-key corner), which is what flagAt does.
 	val flipX = rotation.channelGrids.flagAt(FormChannel.FLIP_X, rotation.flipX, paramValue, rotationOverride(FormChannel.FLIP_X))
 	val flipY = rotation.channelGrids.flagAt(FormChannel.FLIP_Y, rotation.flipY, paramValue, rotationOverride(FormChannel.FLIP_Y))
-	val angleDegrees = rotation.baseAngle + angleAccum
+	val angleDegrees = (baseAngleOverride ?: rotation.baseAngle) + angleAccum
 	val parentAccY = parentWorld?.accY ?: 1f
 	val scale = parentAccY * scaleAccum
 	val worldPivotX: Float
@@ -627,10 +655,10 @@ internal fun inheritedAngleRadians(
  * Deforms a deformer-parented mesh: blend its local vertices, push each through the parent deformer's
  * world transform, then negate Y (reverse-coordinate).  Returns null when the mesh is hidden.
  *
- * @param KeyformGrid    grid       The mesh's keyform grid.
- * @param FloatArray     base       The mesh's rest-pose positions (interleaved x,y).
- * @param DeformerWorld  parent     The mesh's parent deformer's world transform.
- * @param Function       paramValue Current value for a given parameter id.
+ * @param KeyformGrid   grid       The mesh's keyform grid.
+ * @param FloatArray    base       The mesh's rest-pose positions (interleaved x,y).
+ * @param DeformerWorld parent     The mesh's parent deformer's world transform.
+ * @param Function      paramValue Current value for a given parameter id.
  * @return FloatArray? World positions (interleaved x,y), or null when hidden.
  */
 internal fun deformMeshThroughParent(grid: KeyformGrid<MeshDeltaForm>, base: FloatArray, parent: DeformerWorld, paramValue: (ParameterId) -> Float): FloatArray? {

@@ -55,7 +55,7 @@ class LatticeEditGestureTest {
 	 * The lattice rig in Edit mode on the body warp, with [points] selected and [active] the active one.
 	 *
 	 * @param Set<Int> points The selected points.
-	 * @param Int? active The active point, or null.
+	 * @param Int?     active The active point, or null.
 	 * @return EditorSession The session.
 	 */
 	private fun latticeEditSession(points: Set<Int> = emptySet(), active: Int? = null): EditorSession {
@@ -180,7 +180,7 @@ class LatticeEditGestureTest {
 			waitForIdle()
 
 			assertSame(before, session.model.value, "the lattice keeps its grid")
-			assertEquals("notice.edit.latticeTopologyFixed", session.notice.value?.messageKey)
+			assertNull(session.notice.value, "with no notice: Rip is unavailable over a lattice")
 			assertNull(session.activeMeshOperator.value, "and no grab follows")
 		}
 

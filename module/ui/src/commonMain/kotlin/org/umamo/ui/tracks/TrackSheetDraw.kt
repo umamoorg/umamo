@@ -11,13 +11,19 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import org.umamo.ui.theme.UmamoColors
 
+/** How much wider than a mark the pending ring is drawn, in pixels, so it rings a key at the same place. */
+private const val PENDING_RING_GROWTH_PX = 1.5f
+
+/** The pending ring's stroke width, in pixels. */
+private const val PENDING_RING_WIDTH_PX = 1.5f
+
 /**
  * Draws the playhead as a full-height vertical line at [value]'s position.
  *
- * @param Float value The playhead's value on the axis.
- * @param TrackAxis axis The axis that maps a value to a position.
- * @param Color color The line color.
- * @param Float inset The lane's horizontal inset, in pixels.
+ * @param Float     value The playhead's value on the axis.
+ * @param TrackAxis axis  The axis that maps a value to a position.
+ * @param Color     color The line color.
+ * @param Float     inset The lane's horizontal inset, in pixels.
  */
 internal fun DrawScope.drawPlayhead(value: Float, axis: TrackAxis, color: Color, inset: Float) {
 	val x = laneX(axis.fractionOf(value), size.width, inset)
@@ -30,12 +36,12 @@ internal fun DrawScope.drawPlayhead(value: Float, axis: TrackAxis, color: Color,
  * Every shape is filled then outlined in the panel color, so marks that land on top of each other (two
  * channels keyed at the same value) stay countable instead of merging into one blob.
  *
- * @param TrackKeyShape shape The mark's shape.
- * @param Offset center The mark's center.
- * @param Float radius The mark's radius, in pixels.
- * @param Color fill The fill color.
- * @param Color outline The outline color.
- * @param Color? splitFill The top-left half's fill, or null for none.
+ * @param TrackKeyShape shape     The mark's shape.
+ * @param Offset        center    The mark's center.
+ * @param Float         radius    The mark's radius, in pixels.
+ * @param Color         fill      The fill color.
+ * @param Color         outline   The outline color.
+ * @param Color?        splitFill The top-left half's fill, or null for none.
  */
 private fun DrawScope.drawMark(shape: TrackKeyShape, center: Offset, radius: Float, fill: Color, outline: Color, splitFill: Color? = null) {
 	drawMarkShape(shape, center, radius, fill, Fill)
@@ -59,11 +65,11 @@ private fun DrawScope.drawMark(shape: TrackKeyShape, center: Offset, radius: Flo
 /**
  * Draws [shape] centered on [center] in one color, filled or stroked.
  *
- * @param TrackKeyShape shape The mark's shape.
- * @param Offset center The mark's center.
- * @param Float radius The mark's radius, in pixels.
- * @param Color color The color.
- * @param DrawStyle style The fill or the stroke.
+ * @param TrackKeyShape shape  The mark's shape.
+ * @param Offset        center The mark's center.
+ * @param Float         radius The mark's radius, in pixels.
+ * @param Color         color  The color.
+ * @param DrawStyle     style  The fill or the stroke.
  */
 private fun DrawScope.drawMarkShape(shape: TrackKeyShape, center: Offset, radius: Float, color: Color, style: DrawStyle) {
 	when (shape) {
@@ -92,11 +98,11 @@ private fun DrawScope.drawMarkShape(shape: TrackKeyShape, center: Offset, radius
 /**
  * Draws [mark] at [position] in the colors its state calls for.
  *
- * @param TrackKeyMark mark The mark.
- * @param Float position Where to draw it, in domain units.
- * @param TrackAxis axis The domain.
- * @param Float markRadiusPx Half-extent of a mark and the lane's end inset, in pixels.
- * @param UmamoColors colors The theme's colors.
+ * @param TrackKeyMark mark         The mark.
+ * @param Float        position     Where to draw it, in domain units.
+ * @param TrackAxis    axis         The domain.
+ * @param Float        markRadiusPx Half-extent of a mark and the lane's end inset, in pixels.
+ * @param UmamoColors  colors       The theme's colors.
  */
 private fun DrawScope.drawLaneMark(mark: TrackKeyMark, position: Float, axis: TrackAxis, markRadiusPx: Float, colors: UmamoColors) {
 	val x = laneX(axis.fractionOf(position), size.width, markRadiusPx)
@@ -118,16 +124,16 @@ private fun DrawScope.drawLaneMark(mark: TrackKeyMark, position: Float, axis: Tr
  * were read: all three change every pointer frame of a drag, and a draw-phase read redraws the lane
  * without recomposing the sheet above it.
  *
- * @param List<TrackKeyMark> marks The marks to draw.
- * @param TrackAxis axis The domain.
- * @param Float? playhead The playhead's domain value, or null.
- * @param Float markRadiusPx Half-extent of a mark and the lane's end inset, in pixels.
- * @param UmamoColors colors The theme's colors.
- * @param TrackKeyMark? draggedMark The mark under the hand, or null when no mark drag is in flight.
- * @param Float draggedValue Where the dragged mark is drawn, in domain units.
- * @param Float? groupDelta The in-flight group-drag offset on every selected mark and on the selected part of
+ * @param List<TrackKeyMark> marks        The marks to draw.
+ * @param TrackAxis          axis         The domain.
+ * @param Float?             playhead     The playhead's domain value, or null.
+ * @param Float              markRadiusPx Half-extent of a mark and the lane's end inset, in pixels.
+ * @param UmamoColors        colors       The theme's colors.
+ * @param TrackKeyMark?      draggedMark  The mark under the hand, or null when no mark drag is in flight.
+ * @param Float              draggedValue Where the dragged mark is drawn, in domain units.
+ * @param Float?             groupDelta   The in-flight group-drag offset on every selected mark and on the selected part of
  *   every partly-selected one, or null for none.
- * @param Float? pendingAt Where the row holds an edit not yet keyed, or null for none.
+ * @param Float?             pendingAt    Where the row holds an edit not yet keyed, or null for none.
  */
 internal fun DrawScope.drawTrackLane(
 	marks: List<TrackKeyMark>,
@@ -180,9 +186,3 @@ internal fun DrawScope.drawTrackLane(
 		drawCircle(colors.keyedModified, markRadiusPx + PENDING_RING_GROWTH_PX, center, style = Stroke(width = PENDING_RING_WIDTH_PX))
 	}
 }
-
-/** How much wider than a mark the pending ring is drawn, in pixels, so it rings a key at the same place. */
-private const val PENDING_RING_GROWTH_PX = 1.5f
-
-/** The pending ring's stroke width, in pixels. */
-private const val PENDING_RING_WIDTH_PX = 1.5f

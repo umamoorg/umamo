@@ -1,12 +1,12 @@
 package org.umamo.edit.parameter
 
 import org.umamo.edit.EditorSession
-import org.umamo.edit.ParameterChange
 import org.umamo.edit.SessionTestModels.angleX
 import org.umamo.edit.SessionTestModels.angleY
 import org.umamo.edit.SessionTestModels.angleZ
 import org.umamo.edit.SessionTestModels.linkModel
 import org.umamo.edit.SessionTestModels.paramModel
+import org.umamo.edit.change.ParameterChange
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.ParameterLink
 import kotlin.test.Test

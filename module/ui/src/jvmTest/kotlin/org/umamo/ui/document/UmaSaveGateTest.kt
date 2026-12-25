@@ -14,13 +14,13 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.umamo.edit.Cursor2d
 import org.umamo.edit.EditorSession
-import org.umamo.edit.ParameterChange
 import org.umamo.edit.ParameterControl
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionOps
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.TransformPivotMode
-import org.umamo.edit.VisibilityChange
+import org.umamo.edit.change.ParameterChange
+import org.umamo.edit.change.VisibilityChange
 import org.umamo.edit.structure.withPartVisibility
 import org.umamo.format.atlas.AtlasPackOptions
 import org.umamo.format.png.PngCodec
@@ -98,11 +98,11 @@ class UmaSaveGateTest {
 	/**
 	 * Saves [document]'s session to a `.uma` in [directory] and reopens it.
 	 *
-	 * @param PuppetDocument   document  The open document.
-	 * @param EditorSession    session   Its session.
-	 * @param AtlasPageBinding binding   Its atlas pages.
-	 * @param UmaModel         base      The document the save lays over.
-	 * @param File             directory Where to write.
+	 * @param PuppetDocument   document    The open document.
+	 * @param EditorSession    session     Its session.
+	 * @param AtlasPageBinding binding     Its atlas pages.
+	 * @param UmaModel         base        The document the save lays over.
+	 * @param File             directory   Where to write.
 	 * @param String           name        The file name.
 	 * @param JsonObject       editorState The editor entry's merge patch; empty for a save with no UI behind it.
 	 * @return Triple The written model, the file, and the reopened document.

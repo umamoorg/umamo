@@ -31,8 +31,8 @@ internal fun importedPathOf(directive: ASTNode): String = directive.text.removeP
 /**
  * Finds the name a file knows a class by: its own name, or the alias the file imports it under.
  *
- * @param ASTNode file The FILE node.
- * @param String qualifiedName The class's package and name.
+ * @param ASTNode file          The FILE node.
+ * @param String  qualifiedName The class's package and name.
  * @return String? The name, or null when the file neither imports the class nor shares its package.
  */
 internal fun localNameOf(file: ASTNode, qualifiedName: String): String? {
@@ -58,7 +58,7 @@ internal fun localNameOf(file: ASTNode, qualifiedName: String): String? {
  * Tells whether a package is another package or lies under it.
  *
  * @param String packageName The package to test.
- * @param String ancestor The package it may be, or be under.
+ * @param String ancestor    The package it may be, or be under.
  * @return Boolean True for `a.b` and `a.b.c` against `a.b`, false for `a.bc`.
  */
 internal fun isInPackage(packageName: String, ancestor: String): Boolean = packageName == ancestor || packageName.startsWith("$ancestor.")

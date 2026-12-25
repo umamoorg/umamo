@@ -30,6 +30,8 @@ internal const val SKIPPED_UPDATE_VERSION_KEY = "app.skippedUpdateVersion"
 /** How long the check at launch waits after an answer before asking GitHub again: once a day. */
 internal const val UPDATE_CHECK_INTERVAL_MILLIS = 24L * 60 * 60 * 1000
 
+private val releaseJson = Json { ignoreUnknownKeys = true }
+
 /**
  * One HTTP GET, performed by the host: the update check's only contact with the network, so everything else about
  * it - the answer's reading, the comparison, what the rigger is shown - is shared and tested without one.  The
@@ -171,8 +173,6 @@ private class LatestReleaseJson(
 	val prerelease: Boolean = false,
 )
 
-private val releaseJson = Json { ignoreUnknownKeys = true }
-
 /**
  * The request headers: GitHub's JSON media type and API version, and the User-Agent GitHub requires, naming the app
  * and its version.
@@ -261,8 +261,8 @@ private fun gitHubMessage(body: String): String? =
  * Whether the check at launch is due: the rigger has not turned it off, and GitHub last answered a day or more ago.
  * A settings file from before these keys existed reads as due; so does a clock that went backwards.
  *
- * @param Settings settings   The settings holding [CHECK_FOR_UPDATES_KEY] and [LAST_UPDATE_CHECK_KEY].
- * @param Long     nowMillis  The time now, in milliseconds since the epoch.
+ * @param Settings settings  The settings holding [CHECK_FOR_UPDATES_KEY] and [LAST_UPDATE_CHECK_KEY].
+ * @param Long     nowMillis The time now, in milliseconds since the epoch.
  * @return Boolean True when the check should run.
  */
 internal fun updateCheckDue(

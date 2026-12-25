@@ -15,6 +15,9 @@ import kotlin.math.sqrt
  * Every position, pivot, distance, and radius here is in the caller's space, as in MeshTransforms: world space in the
  * 2D viewport (x right, y world Z, up), display texels in the UV editor (x right, y up). */
 
+/** The span the Random falloff's 24 hash bits divide by: 2^24, so the value stays below 1. */
+private const val RANDOM_FALLOFF_SAMPLE_SPAN = 16_777_216f
+
 /**
  * The falloff weight at a normalized distance: 1 at the selection, 0 at and beyond the radius edge, shaped
  * in between by the curve, whose formulas match Blender's proportional falloffs over fade = 1 - distance.
@@ -22,10 +25,10 @@ import kotlin.math.sqrt
  * is re-derived mid-gesture (a wheel resize, an operation-strip adjust) and a fresh draw would reshuffle the
  * halo under the rigger.
  *
- * @param ProportionalFalloff falloff The falloff curve.
- * @param Float normalizedDistance The vertex's distance to the nearest selected vertex, divided by the
+ * @param ProportionalFalloff falloff            The falloff curve.
+ * @param Float               normalizedDistance The vertex's distance to the nearest selected vertex, divided by the
  *   influence radius (values below 0 clamp to full weight).
- * @param Int vertexIndex The vertex the weight is for; only Random reads it.
+ * @param Int                 vertexIndex        The vertex the weight is for; only Random reads it.
  * @return Float The weight in [0, 1].
  */
 fun proportionalWeight(falloff: ProportionalFalloff, normalizedDistance: Float, vertexIndex: Int): Float {
@@ -70,9 +73,6 @@ internal fun randomFalloffSample(vertexIndex: Int): Float {
 	return (hash ushr 8) / RANDOM_FALLOFF_SAMPLE_SPAN
 }
 
-/** The span the Random falloff's 24 hash bits divide by: 2^24, so the value stays below 1. */
-private const val RANDOM_FALLOFF_SAMPLE_SPAN = 16_777_216f
-
 /**
  * One influenced vertex's proportional-editing sample: its falloff weight and the pivot it scales and turns
  * about - the pivot of the group that OWNS the covered vertex its distance was measured against.  With
@@ -95,8 +95,8 @@ data class ProportionalInfluence(
  * shares, and the pivot groups its covered vertices turn about.  The groups are the halo's sources and the
  * vertices it leaves out; a mesh with nothing selected has none, so only another mesh's halo reaches it.
  *
- * @property FloatArray positions The interleaved (x, y) vertex positions, in the shared space.
- * @property List<TransformPivotGroup> groups The pivot groups covering the mesh's selected vertices, pivots in that space.
+ * @property FloatArray                positions The interleaved (x, y) vertex positions, in the shared space.
+ * @property List<TransformPivotGroup> groups    The pivot groups covering the mesh's selected vertices, pivots in that space.
  */
 class ProportionalMesh(
 	val positions: FloatArray,
@@ -110,9 +110,9 @@ class ProportionalMesh(
  * covered vertex, a tie going to the covered vertex listed first.  Measuring across the meshes lets the halo
  * reach nearby geometry with nothing selected (Blender's multi-object proportional editing).
  *
- * @param List<ProportionalMesh> meshes The meshes, their positions in one shared space.
- * @param Float radius The influence radius, in the positions' units (world px in the 2D viewport, texels in the UV editor).
- * @param ProportionalFalloff falloff The falloff curve shaping the weights.
+ * @param List<ProportionalMesh> meshes  The meshes, their positions in one shared space.
+ * @param Float                  radius  The influence radius, in the positions' units (world px in the 2D viewport, texels in the UV editor).
+ * @param ProportionalFalloff    falloff The falloff curve shaping the weights.
  * @return List<Map<Int, ProportionalInfluence>> Per mesh, vertex index to influence for every influenced
  *   vertex, parallel to [meshes].
  */
@@ -210,7 +210,7 @@ fun proportionalInfluences(
  *
  * @param FloatArray coveredX The covered vertices' x, by slot, in the positions' space.
  * @param FloatArray coveredY The covered vertices' y, by slot, in the positions' space.
- * @param Float radius The halo's radius, greater than zero.
+ * @param Float      radius   The halo's radius, greater than zero.
  */
 private class CoveredVertexGrid(
 	private val coveredX: FloatArray,
@@ -367,13 +367,13 @@ private class CoveredVertexGrid(
  * influence never leaps a gap to nearby-but-unconnected geometry, in this mesh or another (Blender's
  * Connected Only).  Each influenced vertex takes the pivot of the group its shortest path started from.
  *
- * @param FloatArray positions The interleaved (x, y) vertex positions, in the caller's space (edge lengths measured here).
- * @param List<TransformPivotGroup> groups The pivot groups covering the selected vertices (the geodesic
+ * @param FloatArray                positions The interleaved (x, y) vertex positions, in the caller's space (edge lengths measured here).
+ * @param List<TransformPivotGroup> groups    The pivot groups covering the selected vertices (the geodesic
  *   sources); a covered vertex in two groups belongs to the first.
- * @param Float radius The influence radius, along edges, in the positions' units (world px in the 2D viewport, texels in
+ * @param Float                     radius    The influence radius, along edges, in the positions' units (world px in the 2D viewport, texels in
  *   the UV editor).
- * @param ProportionalFalloff falloff The falloff curve shaping the weights.
- * @param ElementTopology topology The mesh's topology (the edge graph), sized to [positions].
+ * @param ProportionalFalloff       falloff   The falloff curve shaping the weights.
+ * @param ElementTopology           topology  The mesh's topology (the edge graph), sized to [positions].
  * @return Map<Int, ProportionalInfluence> Vertex index to influence, for every reachable vertex.
  */
 fun proportionalInfluencesConnected(

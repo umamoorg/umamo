@@ -26,11 +26,11 @@ import org.umamo.ui.model.LiveParamsHandle
  * Stable, so a row handed the same state skips.  The values are snapshot state read one key at a time,
  * which is what keeps a scrub to the rows whose value moved.
  *
- * @param SnapshotStateMap<ParameterId, Float> values The pose the panel holds, one value per parameter.
- * @param ParameterPoseWriter writer The lock-gated writes, which echo into [values].
- * @param Boolean showsRest Whether every control shows its parameter's default: the pose is pinned, and
+ * @param SnapshotStateMap<ParameterId, Float> values        The pose the panel holds, one value per parameter.
+ * @param ParameterPoseWriter                  writer        The lock-gated writes, which echo into [values].
+ * @param Boolean                              showsRest     Whether every control shows its parameter's default: the pose is pinned, and
  *   the editor shows the rig at rest.  [values] keeps the pinned pose, which shows again once unpinned.
- * @param Function committedPose Reads the session's committed pose as it stands, which a cancelled preview
+ * @param Function                             committedPose Reads the session's committed pose as it stands, which a cancelled preview
  *   goes back to.  Empty with no session.
  */
 @Stable
@@ -72,8 +72,8 @@ internal class ParameterPoseState(
 	/**
 	 * Previews a value, recording no undo step.
 	 *
-	 * @param ParameterId id The parameter to move.
-	 * @param Float newValue The value to show.
+	 * @param ParameterId id       The parameter to move.
+	 * @param Float       newValue The value to show.
 	 */
 	fun preview(id: ParameterId, newValue: Float) {
 		writer.preview(id, newValue)
@@ -92,7 +92,7 @@ internal class ParameterPoseState(
 	}
 
 	/**
-	 * Commits the current pose as one undo step, ending a scrub gesture.
+	 * Commits the current values of [ids] as one undo step, ending a scrub gesture.
 	 *
 	 * @param Set<ParameterId> ids The parameters the gesture moved.
 	 */
@@ -103,8 +103,8 @@ internal class ParameterPoseState(
 	/**
 	 * A discrete value edit, committed as one step.
 	 *
-	 * @param ParameterId id The parameter to set.
-	 * @param Float newValue The value to set it to.
+	 * @param ParameterId id       The parameter to set.
+	 * @param Float       newValue The value to set it to.
 	 */
 	fun commitValue(id: ParameterId, newValue: Float) {
 		writer.commitValue(id, newValue)
@@ -129,7 +129,7 @@ internal fun rememberParametersLocked(session: EditorSession?): Boolean {
  * A pose writer for a control that shows no values of its own, rebuilt when the lock changes.
  *
  * @param LiveParamsHandle? liveParams The pose seam, or null with no posable document.
- * @param EditorSession? session The editing session whose mode sets the lock, or null with none.
+ * @param EditorSession?    session    The editing session whose mode sets the lock, or null with none.
  * @return ParameterPoseWriter The writer for the lock as it stands.
  */
 @Composable
@@ -143,9 +143,9 @@ internal fun rememberParameterPoseWriter(liveParams: LiveParamsHandle?, session:
  * The panel body's pose: the displayed values seeded from the live pose (or the defaults), the two
  * effects that keep them following it, and the writes gated on the lock.
  *
- * @param PuppetModel puppet The open document.
+ * @param PuppetModel       puppet     The open document.
  * @param LiveParamsHandle? liveParams The pose seam, or null with no posable document.
- * @param EditorSession? session The editing session, or null with none.
+ * @param EditorSession?    session    The editing session, or null with none.
  * @return ParameterPoseState The pose state, replaced when the parameter set, the seam, or the lock changes.
  */
 @Composable

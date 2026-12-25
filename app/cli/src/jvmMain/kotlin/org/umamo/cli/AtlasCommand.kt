@@ -111,8 +111,8 @@ internal fun runAtlas(arguments: List<String>): Int {
 /**
  * Encodes and writes every packed page.
  *
- * @param AtlasPackResult result The packing outcome.
- * @param File outputDirectory   The directory to write into.
+ * @param AtlasPackResult result          The packing outcome.
+ * @param File            outputDirectory The directory to write into.
  */
 private fun writePages(result: AtlasPackResult, outputDirectory: File) {
 	for ((pageIndex, page) in result.pages.withIndex()) {

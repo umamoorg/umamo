@@ -39,8 +39,8 @@ sealed interface ActiveSelectTool {
 	 * selection, a middle or Shift+primary drag erases, the wheel and numpad +/- resize it, and Esc / RMB /
 	 * Enter leave the tool.
 	 *
-	 * @property Float radiusPx The brush radius in viewport pixels.
-	 * @property String areaId The arming viewport's area id.
+	 * @property Float  radiusPx The brush radius in viewport pixels.
+	 * @property String areaId   The arming viewport's area id.
 	 */
 	data class Circle(val radiusPx: Float, override val areaId: String) : ActiveSelectTool
 }

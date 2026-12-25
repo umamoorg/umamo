@@ -18,6 +18,13 @@ import org.umamo.runtime.model.partByDrawable
 import org.umamo.ui.transform.bindRelation
 
 /**
+ * Supplies the [RelationPickController] the shell shares with the picking fields and the surfaces that
+ * resolve them.  Defaults to a standalone instance so a panel hosted without the shell still composes (its
+ * eyedropper simply never resolves).
+ */
+val LocalRelationPick = staticCompositionLocalOf { RelationPickController() }
+
+/**
  * The kinds of rig entity a relation pick will accept, mirroring [SelectionTarget]'s taxonomy without
  * carrying an id.  A request names the kinds its field can bind, so the viewport overlay and the outliner
  * both know which clicks to honour and which to ignore.
@@ -80,11 +87,11 @@ enum class PickClickOutcome {
  * kinds it admits, an [owner] key identifying the field that armed it, and the callback that receives the
  * chosen entity.  [onPicked] is invoked at most once - the resolving surface clears the request as it fires.
  *
- * @property Set accepts The entity kinds this pick will honour; a click on anything else is ignored.
- * @property Any? owner The arming field's identity, so only that field lights its eyedropper.
- * @property Function admits Whether an entity of an accepted kind may be bound: the field's own exclusions (a
+ * @property Set      accepts  The entity kinds this pick will honour; a click on anything else is ignored.
+ * @property Any?     owner    The arming field's identity, so only that field lights its eyedropper.
+ * @property Function admits   Whether an entity of an accepted kind may be bound: the field's own exclusions (a
  *   deformer cannot parent itself), so the eyedropper refuses what the field's list leaves out.
- * @property Function model The document the pick binds in, read as a target resolves, so a drawable can stand for
+ * @property Function model    The document the pick binds in, read as a target resolves, so a drawable can stand for
  *   its part or its parent deformer ([targetFor]); null when there is none, and a drawable then stands only for
  *   itself.
  * @property Function onPicked Receives the picked entity.
@@ -203,10 +210,10 @@ class RelationPickController {
 	/**
 	 * Arms a pick, replacing any already in flight.
 	 *
-	 * @param Set accepts The entity kinds to honour.
-	 * @param Any? owner The arming field's identity, so only it lights its eyedropper.
-	 * @param Function admits Whether an entity of an accepted kind may be bound; every one by default.
-	 * @param Function model The document the pick binds in, so a drawable can stand for its part or its parent
+	 * @param Set      accepts  The entity kinds to honour.
+	 * @param Any?     owner    The arming field's identity, so only it lights its eyedropper.
+	 * @param Function admits   Whether an entity of an accepted kind may be bound; every one by default.
+	 * @param Function model    The document the pick binds in, so a drawable can stand for its part or its parent
 	 *   deformer; none by default.
 	 * @param Function onPicked Receives the picked entity.
 	 */
@@ -228,9 +235,9 @@ class RelationPickController {
 	 * button and the menu's Pick arm the same pick.  A drawable stands for its part or its parent deformer in the
 	 * session's model.
 	 *
-	 * @param RelationSlot slot The relation.
-	 * @param EditorSession session The session the binding is made in.
-	 * @param Function stripArea The area the operation strip shows in, asked as the pick lands.
+	 * @param RelationSlot  slot      The relation.
+	 * @param EditorSession session   The session the binding is made in.
+	 * @param Function      stripArea The area the operation strip shows in, asked as the pick lands.
 	 */
 	fun armFor(slot: RelationSlot, session: EditorSession, stripArea: () -> String?) {
 		// The admitter is built once per model, not per test: an armed deformer pick filters every lattice the viewport
@@ -340,13 +347,6 @@ class RelationPickController {
 		return true
 	}
 }
-
-/**
- * Supplies the [RelationPickController] the shell shares with the picking fields and the surfaces that
- * resolve them.  Defaults to a standalone instance so a panel hosted without the shell still composes (its
- * eyedropper simply never resolves).
- */
-val LocalRelationPick = staticCompositionLocalOf { RelationPickController() }
 
 /**
  * Whether a pick armed by [owner] is in flight, AND the guarantee that it is cancelled if that field

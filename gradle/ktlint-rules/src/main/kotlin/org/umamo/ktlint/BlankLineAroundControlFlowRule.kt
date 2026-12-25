@@ -49,7 +49,7 @@ public class BlankLineAroundControlFlowRule :
 	/**
 	 * Checks each pair of neighboring statements in a block.
 	 *
-	 * @param ASTNode node The node being visited; only a BLOCK is examined.
+	 * @param ASTNode   node The node being visited; only a BLOCK is examined.
 	 * @param Function3 emit Reports a violation and answers whether to correct it.
 	 */
 	override fun beforeVisitChildNodes(
@@ -79,9 +79,9 @@ public class BlankLineAroundControlFlowRule :
 	/**
 	 * Reports, and on approval corrects, a missing blank line between two neighboring statements.
 	 *
-	 * @param ASTNode previousStatement The statement above.
-	 * @param ASTNode statement The statement below it.
-	 * @param Function3 emit Reports a violation and answers whether to correct it.
+	 * @param ASTNode   previousStatement The statement above.
+	 * @param ASTNode   statement         The statement below it.
+	 * @param Function3 emit              Reports a violation and answers whether to correct it.
 	 */
 	private fun checkGap(
 		previousStatement: ASTNode,
@@ -119,7 +119,7 @@ public class BlankLineAroundControlFlowRule :
 	 * Says why two neighboring statements need a blank line between them.
 	 *
 	 * @param ASTNode previousStatement The statement above.
-	 * @param ASTNode statement The statement below it.
+	 * @param ASTNode statement         The statement below it.
 	 * @return String? The violation message, or null when the two may sit on adjacent lines.
 	 */
 	private fun blankLineReason(previousStatement: ASTNode, statement: ASTNode): String? {

@@ -3,19 +3,20 @@ package org.umamo.ui.document
 import io.github.vinceglb.filekit.PlatformFile
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
-import org.umamo.edit.DeformerChange
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ElementEditKind
 import org.umamo.edit.KeyformAim
-import org.umamo.edit.ParameterChange
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.change.DeformerChange
+import org.umamo.edit.change.ParameterChange
 import org.umamo.edit.keyform.captureKeysOnTracks
 import org.umamo.format.cmo3.Cmo3
 import org.umamo.format.uma.UmaModel
 import org.umamo.render.eval.warpLatticeAt
 import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.KeyformOwner
@@ -84,15 +85,15 @@ class PoseKeyedLatticeExportGateTest {
 			val outerMoved = (0 until outerWorld.size / 2).filter { pointIndex -> pointIndex % 2 == 0 }.toSet()
 			val outerTarget = shifted(outerWorld, outerMoved, 8f, -5f)
 			shape(session, outer.id, outerTarget, outerMoved)
-			val innerWorld = assertNotNull(warpLatticeAt(session.model.value, shownPose, inner.id, session.pendingLatticeEdits.value)).world
+			val innerWorld = assertNotNull(warpLatticeAt(session.model.value, shownPose, inner.id, session.pendingDeformerForms.value)).world
 			val innerTarget = shifted(innerWorld, setOf(0), -4f, 3f)
 			shape(session, inner.id, innerTarget, setOf(0))
-			assertEquals(setOf(outer.id, inner.id), session.pendingLatticeEdits.value.keys)
+			assertEquals(setOf(outer.id, inner.id), session.pendingDeformerForms.value.lattices.keys)
 
 			// Key: the outer lattice on its own parameter, the inner one on the parameter it gains.
 			session.captureKeysOnTracks(listOf(KeyformTrackRef.Geometry(KeyformOwner.Deformer(outer.id))), outerAxis.parameterId, KeyformAim.Pose)
 			session.captureKeysOnTracks(listOf(KeyformTrackRef.Geometry(KeyformOwner.Deformer(inner.id))), seeded.id, KeyformAim.Pose)
-			assertTrue(session.pendingLatticeEdits.value.isEmpty(), "the keys consumed both shapes")
+			assertTrue(session.pendingDeformerForms.value.lattices.isEmpty(), "the keys consumed both shapes")
 			val after = session.model.value
 			val keyedOuter = after.deformers.first { deformer -> deformer.id == outer.id } as Deformer.Warp
 			val keyedInner = after.deformers.first { deformer -> deformer.id == inner.id } as Deformer.Warp
@@ -133,9 +134,9 @@ class PoseKeyedLatticeExportGateTest {
 	 * finished Pose-mode Grab does.
 	 *
 	 * @param EditorSession session The session, in Pose mode.
-	 * @param DeformerId warpId The warp.
-	 * @param FloatArray target Its points in world space, the moved ones at their targets.
-	 * @param Set<Int> moved The moved points.
+	 * @param DeformerId    warpId  The warp.
+	 * @param FloatArray    target  Its points in world space, the moved ones at their targets.
+	 * @param Set<Int>      moved   The moved points.
 	 */
 	private fun shape(
 		session: EditorSession,
@@ -143,21 +144,21 @@ class PoseKeyedLatticeExportGateTest {
 		target: FloatArray,
 		moved: Set<Int>,
 	) {
-		val stage = ElementEditStage.Posed(session.pose.value, session.pendingLatticeEdits.value)
+		val stage = ElementEditStage.Posed(session.pose.value, session.pendingDeformerForms.value)
 		val forms = posedLatticeForms(session.model.value, stage, mapOf(warpId to target), mapOf(warpId to moved))
 		assertTrue(warpId in forms, "${warpId.raw} lowered")
-		session.commitPendingLatticeEdits(DeformerChange.PoseLattice(listOf(warpId), ElementEditKind.Grab), forms)
+		session.commitPendingDeformerForms(DeformerChange.PoseLattice(listOf(warpId), ElementEditKind.Grab), DeformerFormOverrides(lattices = forms))
 	}
 
 	/**
 	 * Asserts [reopened] draws each warp in [warpIds] and the art in [artIds] where [after] does at every pose in [poses].
 	 *
-	 * @param PuppetModel after The session's model.
-	 * @param PuppetModel reopened The reopened model.
-	 * @param List<DeformerId> warpIds The keyed warps.
-	 * @param List<DrawableId> artIds The art under them.
-	 * @param List<Map<ParameterId, Float>> poses The poses to compare at.
-	 * @param String format What was reopened.
+	 * @param PuppetModel                   after    The session's model.
+	 * @param PuppetModel                   reopened The reopened model.
+	 * @param List<DeformerId>              warpIds  The keyed warps.
+	 * @param List<DrawableId>              artIds   The art under them.
+	 * @param List<Map<ParameterId, Float>> poses    The poses to compare at.
+	 * @param String                        format   What was reopened.
 	 */
 	private fun assertSameRig(
 		after: PuppetModel,
@@ -192,8 +193,8 @@ class PoseKeyedLatticeExportGateTest {
 	/**
 	 * The meshed drawables under [warpId] through warps alone: its own, and those of every warp nested in it.
 	 *
-	 * @param PuppetModel model The model.
-	 * @param DeformerId warpId The warp.
+	 * @param PuppetModel model  The model.
+	 * @param DeformerId  warpId The warp.
 	 * @return List<DrawableId> The drawables.
 	 */
 	private fun artUnderWarps(
@@ -214,9 +215,9 @@ class PoseKeyedLatticeExportGateTest {
 	 * [world] with each point in [moved] shifted by [dx], [dz].
 	 *
 	 * @param FloatArray world The points.
-	 * @param Set<Int> moved The points to shift.
-	 * @param Float dx The x shift.
-	 * @param Float dz The z shift.
+	 * @param Set<Int>   moved The points to shift.
+	 * @param Float      dx    The x shift.
+	 * @param Float      dz    The z shift.
 	 * @return FloatArray The shifted points (a new array).
 	 */
 	private fun shifted(
@@ -236,7 +237,7 @@ class PoseKeyedLatticeExportGateTest {
 	/**
 	 * The largest per-component difference between two lists of position arrays.
 	 *
-	 * @param List<FloatArray> first One list.
+	 * @param List<FloatArray> first  One list.
 	 * @param List<FloatArray> second The other, in the same order.
 	 * @return Float The largest difference.
 	 */

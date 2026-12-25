@@ -311,11 +311,11 @@ private fun select(left: ByteArray, top: ByteArray, topLeft: ByteArray): ByteArr
 /**
  * The Manhattan distance from a pixel to the predicted A/R/G/B estimate.
  *
- * @param ByteArray rgba The pixel to measure.
- * @param Int predictedAlpha The estimate's alpha.
- * @param Int predictedRed   The estimate's red.
- * @param Int predictedGreen The estimate's green.
- * @param Int predictedBlue  The estimate's blue.
+ * @param ByteArray rgba           The pixel to measure.
+ * @param Int       predictedAlpha The estimate's alpha.
+ * @param Int       predictedRed   The estimate's red.
+ * @param Int       predictedGreen The estimate's green.
+ * @param Int       predictedBlue  The estimate's blue.
  * @return Int The summed absolute per-component difference.
  */
 private fun manhattanDistance(rgba: ByteArray, predictedAlpha: Int, predictedRed: Int, predictedGreen: Int, predictedBlue: Int): Int =

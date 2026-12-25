@@ -12,11 +12,12 @@ import org.umamo.render.LayerRasterBatch
 import org.umamo.render.PuppetTextures
 import org.umamo.render.ViewportCamera
 import org.umamo.render.pick.PickCandidate
+import org.umamo.render.puppet.DeformerOverlay
 import org.umamo.render.puppet.DirectMeshOverlay
-import org.umamo.render.puppet.LatticeOverlay
 import org.umamo.render.puppet.MeshOverlay
 import org.umamo.render.puppet.MeshOverlayPalette
 import org.umamo.render.puppet.PlacementPreview
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetAtlas
@@ -39,7 +40,7 @@ typealias PuppetViewportServiceFactory = (PuppetModel, PuppetTextures, LiveParam
  * it, and the mesh overlay is drawn into the pixels themselves.  Bundling both in one immutable value keeps
  * the publish atomic, so the bitmap and its camera can never tear apart across the frame flow.
  *
- * @property ImageBitmap bitmap The area's rendered pixels (already downscaled to the area size).
+ * @property ImageBitmap    bitmap The area's rendered pixels (already downscaled to the area size).
  * @property ViewportCamera camera The camera the pixels were rendered with.
  */
 data class RenderedFrame(val bitmap: ImageBitmap, val camera: ViewportCamera)
@@ -65,9 +66,9 @@ sealed interface UvSceneContent {
 	/**
 	 * One of the document's packed atlas pages.
 	 *
-	 * @property Int? pageIndex The page to draw, or null for none (grid only).
-	 * @property DirectMeshOverlay? overlay The mesh overlay drawn over it, or null for none.
-	 * @property PlacementPreview? placement The placement drag's preview drawn between the page and the
+	 * @property Int?               pageIndex The page to draw, or null for none (grid only).
+	 * @property DirectMeshOverlay? overlay   The mesh overlay drawn over it, or null for none.
+	 * @property PlacementPreview?  placement The placement drag's preview drawn between the page and the
 	 *   overlay, or null for none.
 	 */
 	data class AtlasPage(
@@ -255,35 +256,35 @@ interface PuppetViewportService {
 	 * Reports [areaId]'s current size in pixels; the engine re-renders at the new size.
 	 *
 	 * @param String areaId The resized area.
-	 * @param Int width The new width in pixels.
-	 * @param Int height The new height in pixels.
+	 * @param Int    width  The new width in pixels.
+	 * @param Int    height The new height in pixels.
 	 */
 	fun resize(areaId: String, width: Int, height: Int)
 
 	/**
 	 * Pans [areaId]'s camera by a pointer delta in viewport pixels.
 	 *
-	 * @param String areaId The panned area.
-	 * @param Float deltaXpx The horizontal delta in pixels.
-	 * @param Float deltaYpx The vertical delta in pixels.
+	 * @param String areaId   The panned area.
+	 * @param Float  deltaXpx The horizontal delta in pixels.
+	 * @param Float  deltaYpx The vertical delta in pixels.
 	 */
 	fun pan(areaId: String, deltaXpx: Float, deltaYpx: Float)
 
 	/**
 	 * Zooms [areaId] one step toward/away from the cursor position (the wheel gesture).
 	 *
-	 * @param String areaId The zoomed area.
-	 * @param Boolean zoomIn True to zoom in, false to zoom out.
-	 * @param Boolean coarse True for the coarse (Shift) step.
-	 * @param Float cursorXpx The cursor x in viewport pixels (the zoom anchor).
-	 * @param Float cursorYpx The cursor y in viewport pixels (the zoom anchor).
+	 * @param String  areaId    The zoomed area.
+	 * @param Boolean zoomIn    True to zoom in, false to zoom out.
+	 * @param Boolean coarse    True for the coarse (Shift) step.
+	 * @param Float   cursorXpx The cursor x in viewport pixels (the zoom anchor).
+	 * @param Float   cursorYpx The cursor y in viewport pixels (the zoom anchor).
 	 */
 	fun zoomAtCursor(areaId: String, zoomIn: Boolean, coarse: Boolean, cursorXpx: Float, cursorYpx: Float)
 
 	/**
 	 * Zooms [areaId] one step about its center (the keyboard/menu gesture).
 	 *
-	 * @param String areaId The zoomed area.
+	 * @param String  areaId The zoomed area.
 	 * @param Boolean zoomIn True to zoom in, false to zoom out.
 	 * @param Boolean coarse True for the coarse (Shift) step.
 	 */
@@ -293,11 +294,11 @@ interface PuppetViewportService {
 	 * Frames a screen-pixel rectangle in [areaId], filling the viewport with the dragged box (the Zoom
 	 * Region / Shift+B gesture).  Mode-agnostic - the camera does not distinguish Object from Edit mode.
 	 *
-	 * @param String areaId The zoomed area.
-	 * @param Float leftPx One horizontal box edge in viewport pixels.
-	 * @param Float topPx One vertical box edge in viewport pixels.
-	 * @param Float rightPx The other horizontal box edge in viewport pixels.
-	 * @param Float bottomPx The other vertical box edge in viewport pixels.
+	 * @param String areaId   The zoomed area.
+	 * @param Float  leftPx   One horizontal box edge in viewport pixels.
+	 * @param Float  topPx    One vertical box edge in viewport pixels.
+	 * @param Float  rightPx  The other horizontal box edge in viewport pixels.
+	 * @param Float  bottomPx The other vertical box edge in viewport pixels.
 	 */
 	fun zoomToRegion(areaId: String, leftPx: Float, topPx: Float, rightPx: Float, bottomPx: Float)
 
@@ -321,10 +322,10 @@ interface PuppetViewportService {
 	 * caller computes the selection's world bounds; this only frames them).
 	 *
 	 * @param String areaId The area to frame in.
-	 * @param Float minX The rectangle's minimum world x.
-	 * @param Float minZ The rectangle's minimum world z (up).
-	 * @param Float maxX The rectangle's maximum world x.
-	 * @param Float maxZ The rectangle's maximum world z (up).
+	 * @param Float  minX   The rectangle's minimum world x.
+	 * @param Float  minZ   The rectangle's minimum world z (up).
+	 * @param Float  maxX   The rectangle's maximum world x.
+	 * @param Float  maxZ   The rectangle's maximum world z (up).
 	 */
 	fun fitWorldRect(areaId: String, minX: Float, minZ: Float, maxX: Float, maxZ: Float)
 
@@ -398,9 +399,9 @@ interface PuppetViewportService {
 	/**
 	 * Sets the color selected drawables are tinted toward (0..1 sRGB components, from settings).
 	 *
-	 * @param Float red The red component.
+	 * @param Float red   The red component.
 	 * @param Float green The green component.
-	 * @param Float blue The blue component.
+	 * @param Float blue  The blue component.
 	 */
 	fun setSelectionHighlightColor(red: Float, green: Float, blue: Float)
 
@@ -408,9 +409,9 @@ interface PuppetViewportService {
 	 * Sets the color the active drawable is tinted toward (0..1 sRGB components, from settings), distinct
 	 * from the shared selection highlight so the active target of a multi-selection reads apart.
 	 *
-	 * @param Float red The red component.
+	 * @param Float red   The red component.
 	 * @param Float green The green component.
-	 * @param Float blue The blue component.
+	 * @param Float blue  The blue component.
 	 */
 	fun setActiveSelectionHighlightColor(red: Float, green: Float, blue: Float)
 
@@ -433,101 +434,109 @@ interface PuppetViewportService {
 	fun setMeshOverlayPalette(palette: MeshOverlayPalette)
 
 	/**
-	 * Sets which warps' lattices every 2D area draws over the art, and in which role, or null for none.  The value
-	 * holds no positions (the renderer reads each lattice off the pose it draws), so a pose change leaves it as it
-	 * is; a new value replaces the old by identity.  An area draws the idle lattices only while it shows every
-	 * deformer, and none of them while it hides its overlays.
+	 * Sets which deformers every 2D area draws over the art, and in which role, or null for none: a warp as its
+	 * lattice, a rotation as a bone.  The value holds no positions (the renderer reads each shape off the pose it
+	 * draws), so a pose change leaves it as it is; a new value replaces the old by identity.  An area draws the idle
+	 * ones of a kind only while it shows every deformer of that kind, and none of them while it hides its overlays.
 	 *
-	 * @param LatticeOverlay? overlay The lattices, or null.
+	 * @param DeformerOverlay? overlay The deformers, or null.
 	 */
-	fun setLatticeOverlay(overlay: LatticeOverlay?)
+	fun setDeformerOverlay(overlay: DeformerOverlay?)
 
 	/**
-	 * Sets the warp whose lattice [areaId] draws in the hover color because the pointer is over it there, or null
-	 * for none.  The area's frames carry it ([org.umamo.render.FrameOverlays.hoveredLattice]), so only that area
-	 * re-renders, and the other areas showing the same warp keep its role's color.  Transient view state: never
-	 * saved, and carried over every later [setAreaOverlays] of the area until it is set again.  A no-op for an
+	 * Sets the deformer [areaId] draws in the hover color because the pointer is over its lattice or bone there, or
+	 * null for none.  The area's frames carry it ([org.umamo.render.FrameOverlays.hoveredDeformer]), so only that
+	 * area re-renders, and the other areas showing the same deformer keep its role's color.  Transient view state:
+	 * never saved, and carried over every later [setAreaOverlays] of the area until it is set again.  A no-op for an
 	 * unregistered area.
 	 *
-	 * @param String areaId The area the pointer is in.
-	 * @param DeformerId? deformerId The hovered warp, or null for none.
+	 * @param String      areaId     The area the pointer is in.
+	 * @param DeformerId? deformerId The hovered deformer, or null for none.
 	 */
-	fun setLatticeHover(areaId: String, deformerId: DeformerId?)
+	fun setDeformerHover(areaId: String, deformerId: DeformerId?)
 
 	/**
-	 * Sets the lattice cage every 2D area draws over the art from positions of its own, or null for none: the
-	 * cage of each warp an Edit- or Pose-mode session shapes.  Drawn under the Show Overlays master like the
-	 * mesh overlay; a new value replaces the old by identity, and a drag frame re-uploads only the position
-	 * arrays it replaced.
+	 * Sets the cage every 2D area draws over the art from positions of its own, or null for none: the cage of each
+	 * warp an Edit- or Pose-mode session shapes, or of each bone an Edit-mode session edits.  Drawn under the Show
+	 * Overlays master like the mesh overlay; a new value replaces the old by identity, and a drag frame re-uploads
+	 * only the position arrays it replaced.
 	 *
 	 * @param DirectMeshOverlay? overlay The cage, or null.
 	 */
 	fun setEditDirectOverlay(overlay: DirectMeshOverlay?)
 
 	/**
-	 * Previews warps at new lattices in every 2D area without a model push: each entry stands in for that warp's
-	 * grid blend at the pose (its blend shapes still add on top), so the warp's art and everything nested under it
-	 * follow, and the lattice layer and the picks read the moved lattice.  An Object-mode warp drag or a Pose-mode
-	 * lattice drag publishes one per frame; a model push that changes a deformer's forms re-poses the whole rig
-	 * and rebuilds the picker, which a drag cannot afford.  An empty map clears the preview; the same instance
+	 * Previews deformers at new forms in every 2D area without a model push: each entry, a warp's lattice or a bone's
+	 * pivot, stands in for that deformer's grid blend at the pose (its blend shapes still add on top), so its art and
+	 * everything nested under it follow, and the deformer layer and the picks read the moved deformer.  An Object-mode
+	 * warp drag, a Pose-mode lattice drag, or a move of a bone publishes one per frame; a model push that
+	 * changes a deformer's forms re-poses the whole rig and rebuilds the picker, which a drag cannot afford.
+	 * [DeformerFormOverrides.Empty] clears the preview; the same instance again is a no-op.
+	 *
+	 * @param DeformerFormOverrides forms Each previewed deformer's form in its parent's space, before blend shapes.
+	 */
+	fun setPosePreview(forms: DeformerFormOverrides)
+
+	/**
+	 * Tells the panels where a running Object-mode gesture has each drawable it moves whole.  The art itself is
+	 * previewed by a model push ([setModel]), which goes to the renderer alone, so without this a moved drawable's
+	 * Transform rows would hold still until the gesture landed.  An empty map clears it.
+	 *
+	 * @param Map<DrawableId, FloatArray> world Each moving drawable's points in world space, interleaved x, z.
+	 */
+	fun setDrawablePreview(world: Map<DrawableId, FloatArray>)
+
+	/**
+	 * Poses deformers at the session's pending Pose-mode forms in every 2D area, each standing in for that deformer's
+	 * grid blend at the pose; a [setPosePreview] entry for the same deformer wins while a gesture runs.  The viewport
+	 * binding keeps it in step with the session, and a pose gesture's end writes it first, so the frame after the
+	 * preview clears already shows what was committed.  [DeformerFormOverrides.Empty] clears it; the same instance
 	 * again is a no-op.
 	 *
-	 * @param Map<DeformerId, WarpLatticeForm> overrides Each previewed warp's lattice in its parent's space, before
-	 *   blend shapes.
+	 * @param DeformerFormOverrides forms Each pending deformer's form in its parent's space, before blend shapes.
 	 */
-	fun setLatticePreview(overrides: Map<DeformerId, WarpLatticeForm>)
+	fun setPoseOverrides(forms: DeformerFormOverrides)
 
 	/**
-	 * Poses warps at the session's pending Pose-mode lattices in every 2D area, each standing in for that warp's grid
-	 * blend at the pose; a [setLatticePreview] entry for the same warp wins while a gesture runs.  The viewport binding
-	 * keeps it in step with the session, and a lattice gesture's end writes it first, so the frame after the preview
-	 * clears already shows what was committed.  An empty map clears it; the same instance again is a no-op.
+	 * The deformers whose drawn lattice or bone lies under the cursor in [areaId], best first: a dotted point within
+	 * [pointRadiusPx] ahead of a line within [lineRadiusPx], and that ahead of the inside of a bone's body, nearer
+	 * first, and a tie to the deformer later in the model.  Only what the area draws can be hit: nothing while it
+	 * hides its overlays, and the idle ones of a kind only while it shows every deformer of that kind.
 	 *
-	 * @param Map<DeformerId, WarpLatticeForm> overrides Each pending warp's lattice in its parent's space, before
-	 *   blend shapes.
+	 * @param String areaId        The clicked area.
+	 * @param Float  cursorXpx     The cursor x in viewport pixels.
+	 * @param Float  cursorYpx     The cursor y in viewport pixels.
+	 * @param Float  pointRadiusPx How near a dotted point must be, in viewport pixels.
+	 * @param Float  lineRadiusPx  How near a line must be, in viewport pixels.
+	 * @return List<DeformerId> The hit deformers, best first.
 	 */
-	fun setLatticeOverrides(overrides: Map<DeformerId, WarpLatticeForm>)
+	fun deformerPicksAt(areaId: String, cursorXpx: Float, cursorYpx: Float, pointRadiusPx: Float, lineRadiusPx: Float): List<DeformerId>
 
 	/**
-	 * The warps whose drawn lattice lies under the cursor in [areaId], best first: a control point within
-	 * [pointRadiusPx] ahead of a grid line within [lineRadiusPx], nearer first, and a tie to the warp later in the
-	 * model.  Only the lattices the area draws can be hit: none while it hides its overlays, and the idle ones only
-	 * while it shows every deformer.
-	 *
-	 * @param String areaId The clicked area.
-	 * @param Float cursorXpx The cursor x in viewport pixels.
-	 * @param Float cursorYpx The cursor y in viewport pixels.
-	 * @param Float pointRadiusPx How near a control point must be, in viewport pixels.
-	 * @param Float lineRadiusPx How near a grid line must be, in viewport pixels.
-	 * @return List<DeformerId> The hit warps, best first.
-	 */
-	fun latticePicksAt(areaId: String, cursorXpx: Float, cursorYpx: Float, pointRadiusPx: Float, lineRadiusPx: Float): List<DeformerId>
-
-	/**
-	 * The world-space center of every lattice [areaId] draws at the current pose - the mean of its control points,
-	 * as [x, y] - what box and circle select test a warp by, as [drawableWorldCentroids] is for art.  Empty when
-	 * the area draws none.
+	 * The world-space center of every deformer [areaId] draws at the current pose, as [x, y]: the mean of a
+	 * lattice's control points, the middle of a bone's length.  What box and circle select test a deformer by, as
+	 * [drawableWorldCentroids] is for art.  Empty when the area draws none.
 	 *
 	 * @param String areaId The area.
-	 * @return Map<DeformerId, FloatArray> Per-warp [x, y] world center, in model order.
+	 * @return Map<DeformerId, FloatArray> Per-deformer [x, y] world center, in model order.
 	 */
-	fun latticeWorldCenters(areaId: String): Map<DeformerId, FloatArray>
+	fun deformerWorldCenters(areaId: String): Map<DeformerId, FloatArray>
 
 	/**
-	 * The world-space extent of the given warps' lattices at the current pose, whether or not any area draws them:
-	 * what Frame Selected fits a selected warp to.  CPU-side, on the calling thread.
+	 * The world-space extent of the given deformers' lattices and bones at the current pose, whether or not any area
+	 * draws them: what Frame Selected fits a selected warp or bone to.  CPU-side, on the calling thread.
 	 *
-	 * @param Set<DeformerId> ids The warps.
+	 * @param Set<DeformerId> ids The deformers.
 	 * @return ContentBounds? The extent, or null when none of them is drawn at this pose.
 	 */
-	fun latticeWorldExtent(ids: Set<DeformerId>): ContentBounds?
+	fun deformerWorldExtent(ids: Set<DeformerId>): ContentBounds?
 
 	/**
 	 * Hit-tests the front-most opaque drawable under the cursor, or null on empty canvas.
 	 *
-	 * @param String areaId The clicked area.
-	 * @param Float cursorXpx The cursor x in viewport pixels.
-	 * @param Float cursorYpx The cursor y in viewport pixels.
+	 * @param String areaId    The clicked area.
+	 * @param Float  cursorXpx The cursor x in viewport pixels.
+	 * @param Float  cursorYpx The cursor y in viewport pixels.
 	 * @return DrawableId? The hit drawable, or null.
 	 */
 	fun pickAt(areaId: String, cursorXpx: Float, cursorYpx: Float): DrawableId?
@@ -535,9 +544,9 @@ interface PuppetViewportService {
 	/**
 	 * Hit-tests every opaque drawable under the cursor, front-to-back (the overlap picker's rows).
 	 *
-	 * @param String areaId The clicked area.
-	 * @param Float cursorXpx The cursor x in viewport pixels.
-	 * @param Float cursorYpx The cursor y in viewport pixels.
+	 * @param String areaId    The clicked area.
+	 * @param Float  cursorXpx The cursor x in viewport pixels.
+	 * @param Float  cursorYpx The cursor y in viewport pixels.
 	 * @return List<PickCandidate> The candidates, front-to-back.
 	 */
 	fun pickAllAt(areaId: String, cursorXpx: Float, cursorYpx: Float): List<PickCandidate>

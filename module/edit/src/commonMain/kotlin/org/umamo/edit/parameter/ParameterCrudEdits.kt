@@ -1,7 +1,7 @@
 package org.umamo.edit.parameter
 
 import org.umamo.edit.EditorSession
-import org.umamo.edit.ParameterChange
+import org.umamo.edit.change.ParameterChange
 import org.umamo.runtime.eval.defaultValueLookup
 import org.umamo.runtime.keyform.CollapsedChannels
 import org.umamo.runtime.keyform.colorOr
@@ -22,6 +22,8 @@ import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.ParameterKind
 import org.umamo.runtime.model.ParameterNode
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.SkinBinding
+import org.umamo.runtime.model.SkinInfluence
 import org.umamo.runtime.model.materializedParameterTree
 import org.umamo.runtime.model.withDerivedRenderRoot
 
@@ -36,57 +38,63 @@ import org.umamo.runtime.model.withDerivedRenderRoot
  */
 
 /**
- * A fresh CParameterSource-style idstr ("Param", then "Param2", "Param3", ...) that collides with no
- * existing parameter id and with none in [claimed].  Deterministic from the model and that set alone - no
- * clock, no random - and an undo or a redo restores the id it minted rather than minting again.
+ * A fresh CParameterSource-style idstr ([base], then [base] with 2, 3, ... appended: "Param", "Param2", "Param3")
+ * that collides with no existing parameter id and with none in [claimed].  Deterministic from the model and that set
+ * alone - no clock, no random - and an undo or a redo restores the id it minted rather than minting again.
  *
  * // CMO3: CParameterSource id idstr - editor-minted sequential parameter identifiers.
  *
  * @param Set<ParameterId> claimed Ids no parameter holds now that are still spoken for, which the mint passes over.
+ * @param String           base    The id the first parameter of its kind takes.
  * @return ParameterId A parameter id present neither in this model nor in [claimed].
  */
-fun PuppetModel.freshParameterId(claimed: Set<ParameterId> = emptySet()): ParameterId {
+fun PuppetModel.freshParameterId(claimed: Set<ParameterId> = emptySet(), base: String = "Param"): ParameterId {
 	val taken = parameters.mapTo(HashSet(claimed)) { parameter -> parameter.id }
 
-	if (ParameterId("Param") !in taken) {
-		return ParameterId("Param")
+	if (ParameterId(base) !in taken) {
+		return ParameterId(base)
 	}
 
 	var suffix = 2
 
-	while (ParameterId("Param$suffix") in taken) {
+	while (ParameterId("$base$suffix") in taken) {
 		suffix++
 	}
 
-	return ParameterId("Param$suffix")
+	return ParameterId("$base$suffix")
 }
 
 /**
  * A copy of this model with a new animatable parameter [newId] named [name] of [kind] appended to the axis
- * list and its leaf prepended at the root top of the panel tree, so it lands on-screen for the immediate
- * inline rename.  The -1..1 range with default 0 is a neutral starting point that renders as a slider.
- * Refuses (returns this same instance) a colliding id.
+ * list, running from -[reach] to [reach] with default 0.  Its leaf is prepended at the root top of the panel tree,
+ * so it lands on-screen for the immediate inline rename, or appended at the root's end when [atEnd], where a
+ * parameter made for something else in the model goes.  The default -1..1 range is a neutral starting point that
+ * renders as a slider.  Refuses (returns this same instance) a colliding id.
  *
- * @param ParameterId newId The minted id of the new parameter.
- * @param String name The initial display name.
- * @param ParameterKind kind The parameter kind (NORMAL key-form or BLEND_SHAPE); defaults to NORMAL.
+ * @param ParameterId   newId The minted id of the new parameter.
+ * @param String        name  The initial display name.
+ * @param ParameterKind kind  The parameter kind (NORMAL key-form or BLEND_SHAPE); defaults to NORMAL.
+ * @param Float         reach How far the range runs to either side of 0.
+ * @param Boolean       atEnd Whether the leaf goes to the end of the root list rather than its top.
  * @return PuppetModel The model with the parameter added, or this if the id already exists.
  */
 fun PuppetModel.withParameterCreated(
 	newId: ParameterId,
 	name: String,
 	kind: ParameterKind = ParameterKind.NORMAL,
+	reach: Float = 1f,
+	atEnd: Boolean = false,
 ): PuppetModel {
 	if (parameters.any { parameter -> parameter.id == newId }) {
 		return this
 	}
 
-	val newParameter = Parameter(newId, name, min = -1f, max = 1f, default = 0f, kind = kind)
+	val newParameter = Parameter(newId, name, min = -reach, max = reach, default = 0f, kind = kind)
 	val newLeaf = ParameterNode.Param(newId)
 
 	return copy(
 		parameters = parameters + newParameter,
-		parameterTree = listOf(newLeaf) + materializedParameterTree(),
+		parameterTree = if (atEnd) materializedParameterTree() + newLeaf else listOf(newLeaf) + materializedParameterTree(),
 	)
 }
 
@@ -95,8 +103,8 @@ fun PuppetModel.withParameterCreated(
  * never changes - only the display name.  A blank name is a no-op (returns this same instance), so an empty
  * commit keeps the old label; an unchanged name likewise returns this.
  *
- * @param ParameterId id The parameter to rename.
- * @param String newName The new display name (trimmed; blank is ignored).
+ * @param ParameterId id      The parameter to rename.
+ * @param String      newName The new display name (trimmed; blank is ignored).
  * @return PuppetModel The model with the parameter renamed, or this if unchanged or blank.
  */
 fun PuppetModel.withParameterRenamed(id: ParameterId, newName: String): PuppetModel {
@@ -135,6 +143,31 @@ fun PuppetModel.withParameterRenamed(id: ParameterId, newName: String): PuppetMo
 fun PuppetModel.withParameterDeleted(id: ParameterId): PuppetModel = parameterDeletionOf(id)?.model ?: this
 
 /**
+ * This skin with a parameter's axis collapsed out of every influence's offset grid, each grid keeping its slice
+ * at [keepValue], as a drawable's geometry grid does.
+ *
+ * @param ParameterId id        The parameter whose axis goes.
+ * @param Float       keepValue The key value whose slice is kept.
+ * @return SkinBinding The collapsed skin, or this instance when no influence keys on the parameter.
+ */
+private fun SkinBinding.withOffsetAxisCollapsed(id: ParameterId, keepValue: Float): SkinBinding {
+	var changed = false
+	val collapsed =
+		influences.map { influence ->
+			val grid = influence.offsetGrid?.withAxisCollapsedKeepingCell(id, keepValue)
+
+			if (grid === influence.offsetGrid) {
+				influence
+			} else {
+				changed = true
+				SkinInfluence(influence.deformerId, influence.vertices, influence.weights, influence.restPositions, grid)
+			}
+		}
+
+	return if (changed) SkinBinding(collapsed) else this
+}
+
+/**
  * What deleting a parameter produces: the model without it ([withParameterDeleted]), and the owners whose look
  * at the default pose the delete moved - a grid or track keyed on it with its default on none of its keys (the
  * collapse keeps the nearest key's slice rather than the look at the default), a sole-axis track or deformer
@@ -164,22 +197,27 @@ fun PuppetModel.parameterDeletionOf(id: ParameterId): ParameterDeletion? {
 	val deformerMoves = BooleanArray(deformers.size)
 	val partMoves = BooleanArray(parts.size)
 	val glueMoves = BooleanArray(glues.size)
-	// Both halves of a drawable key on parameters: the geometry grid and every channel track.  A sparse
-	// geometry grid losing its absent kept cell moves nothing: zero deltas and no grid both draw the base mesh.
+	// Every keyed half of a drawable keys on parameters: the geometry grid, every channel track, and each
+	// offset grid of its skin.  A sparse geometry or offset grid losing its absent kept cell moves nothing: zero
+	// deltas and no grid both draw the base mesh, or rest the members where their influence holds them.
 	val newDrawables =
 		drawables.mapIndexed { drawableIndex, drawable ->
+			val skin = drawable.skin
 			drawableMoves[drawableIndex] =
 				collapseMovesRest(drawable.geometryGrid, id, keepValue, missingKeptCellMoves = false) ||
-				collapseMovesRest(drawable.channelGrids, id, keepValue)
+				collapseMovesRest(drawable.channelGrids, id, keepValue) ||
+				skin?.influences?.any { influence -> collapseMovesRest(influence.offsetGrid, id, keepValue, missingKeptCellMoves = false) } == true
 			val collapsed = drawable.geometryGrid?.withAxisCollapsedKeepingCell(id, keepValue)
 			val scrubbed = drawable.channelGrids.withAxisCollapsedLifting(id, keepValue)
+			val collapsedSkin = skin?.withOffsetAxisCollapsed(id, keepValue)
 
-			if (collapsed === drawable.geometryGrid && scrubbed.channelGrids === drawable.channelGrids) {
+			if (collapsed === drawable.geometryGrid && scrubbed.channelGrids === drawable.channelGrids && collapsedSkin === skin) {
 				drawable
 			} else {
 				drawable.copy(
 					geometryGrid = collapsed,
 					channelGrids = scrubbed.channelGrids,
+					skin = collapsedSkin,
 					drawOrder = scrubbed.lifted.scalarOr(FormChannel.DRAW_ORDER, drawable.drawOrder),
 					opacity = scrubbed.lifted.scalarOr(FormChannel.OPACITY, drawable.opacity),
 					multiplyColor = scrubbed.lifted.colorOr(FormChannel.MULTIPLY_COLOR, drawable.multiplyColor),
@@ -383,7 +421,7 @@ private fun CollapsedChannels.withFractionalDrawOrderKept(): CollapsedChannels {
  * This node list with every [ParameterNode.Param] leaf for [id] spliced out, recursing into groups.
  *
  * @param List<ParameterNode> nodes The node list to filter.
- * @param ParameterId id The parameter whose leaves to remove.
+ * @param ParameterId         id    The parameter whose leaves to remove.
  * @return List<ParameterNode> The list without those leaves.
  */
 private fun removeParameterLeaf(nodes: List<ParameterNode>, id: ParameterId): List<ParameterNode> =
@@ -398,14 +436,13 @@ private fun removeParameterLeaf(nodes: List<ParameterNode>, id: ParameterId): Li
  * Creates a new animatable parameter (a freshly minted id, default -1..1 range) named [name] of [kind]
  * and returns its id, so the caller can immediately open inline rename on it.  One undo step.
  *
- * @param String name The initial display name.
+ * @param String        name The initial display name.
  * @param ParameterKind kind The parameter kind (NORMAL key-form or BLEND_SHAPE); defaults to NORMAL.
  * @return ParameterId The id of the created parameter.
  */
 fun EditorSession.createParameter(name: String, kind: ParameterKind = ParameterKind.NORMAL): ParameterId {
-	// An id that holds a control pick is spoken for: the pick is no part of the history, so it waits under its id
-	// for an undo of the delete that removed its parameter, and a new parameter on that id would take it up.
-	val id = model.value.freshParameterId(claimed = parameterControls.value.keys)
+	// An id that holds a control pick or a controller slot is spoken for (claimedParameterIds says why).
+	val id = model.value.freshParameterId(claimed = claimedParameterIds)
 	mutate(ParameterChange.Create(id)) { model -> model.withParameterCreated(id, name, kind) }
 
 	return id
@@ -415,8 +452,8 @@ fun EditorSession.createParameter(name: String, kind: ParameterKind = ParameterK
  * Renames parameter [id]'s display name to [newName] (trimmed) as one undo step.  A blank or unchanged
  * name records nothing.
  *
- * @param ParameterId id The parameter to rename.
- * @param String newName The new display name.
+ * @param ParameterId id      The parameter to rename.
+ * @param String      newName The new display name.
  */
 fun EditorSession.renameParameter(id: ParameterId, newName: String) {
 	mutate(ParameterChange.Rename(id, newName.trim())) { model -> model.withParameterRenamed(id, newName) }

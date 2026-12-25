@@ -25,7 +25,7 @@ import org.umamo.runtime.model.PuppetModel
  * `BlendMath.compositeReference`, not by this field.  See docs/format/CMO3.md, "Premultiplied vs
  * straight alpha".
  *
- * @property List<DecodedImage> atlases               The distinct decoded atlas pages.
+ * @property List<DecodedImage> atlases                The distinct decoded atlas pages.
  * @property Map<String,Int>    atlasIndexByDrawableId Drawable id (`ArtMesh…`) → index into [atlases].
  * @property Boolean            premultipliedAlpha     Aggregated `GTexture2D.isPremultiplied`; unconsumed
  *                                                     (see the note above) - do not drive rendering off it.
@@ -149,6 +149,10 @@ fun encodeAtlasPng(atlas: DecodedImage): ByteArray =
  * pointing a multi-page rig at one atlas.  The decoded texture set is what knows the answer either
  * way, so it is the one asked.
  *
+ * The set knows a drawable by the id its file gave it.  One the set does not know is asked for through the
+ * drawable it samples its art through: a duplicate through its source, and a merged skinning chain named after
+ * its part through the segment its file binds the art to.
+ *
  * @param PuppetModel    puppet   The rig being exported.
  * @param PuppetTextures textures The document's decoded atlas set.
  * @return PuppetModel The rig with its page bindings resolved, or [puppet] when none moved.
@@ -157,7 +161,7 @@ fun withTexturePagesFrom(puppet: PuppetModel, textures: PuppetTextures): PuppetM
 	var moved = false
 	val drawables =
 		puppet.drawables.map { drawable ->
-			val page = textures.atlasIndexByDrawableId[drawable.id.raw] ?: return@map drawable
+			val page = textures.atlasIndexByDrawableId[drawable.id.raw] ?: drawable.textureSourceId?.let { sourceId -> textures.atlasIndexByDrawableId[sourceId.raw] } ?: return@map drawable
 
 			if (page == drawable.texturePage) {
 				drawable

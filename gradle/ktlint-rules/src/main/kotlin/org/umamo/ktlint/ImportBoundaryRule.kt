@@ -28,7 +28,7 @@ public class ImportBoundaryRule :
 	/**
 	 * Reports each import of a file that a boundary on the file's package forbids.
 	 *
-	 * @param ASTNode node The node being visited; only the FILE node is examined.
+	 * @param ASTNode   node The node being visited; only the FILE node is examined.
 	 * @param Function3 emit Reports a violation and answers whether to correct it.
 	 */
 	override fun beforeVisitChildNodes(
@@ -57,14 +57,14 @@ public class ImportBoundaryRule :
 	/**
 	 * One boundary.
 	 *
-	 * @property Regex packages Matches, whole, the package names the boundary binds.
-	 * @property Regex forbiddenImports Matches, from its start, an imported path those packages may not name.
-	 * @property String reason Why, as the violation states it.
+	 * @property Regex  packages         Matches, whole, the package names the boundary binds.
+	 * @property Regex  forbiddenImports Matches, from its start, an imported path those packages may not name.
+	 * @property String reason           Why, as the violation states it.
 	 */
 	private class Boundary(val packages: Regex, val forbiddenImports: Regex, val reason: String)
 
 	private companion object {
-		/** The boundaries, each one a rule CLAUDE.md states and no module dependency can enforce. */
+		/** The boundaries, each one a rule AGENTS.md states and no module dependency can enforce. */
 		val BOUNDARIES: List<Boundary> =
 			listOf(
 				Boundary(
@@ -74,7 +74,9 @@ public class ImportBoundaryRule :
 				),
 				Boundary(
 					packages = Regex("""org\.umamo\.edit"""),
-					forbiddenImports = Regex("""^org\.umamo\.edit\.[a-z][a-z0-9_]*\."""),
+					// `change` holds the Change types the session core commits and records, so it is not a
+					// domain subpackage and the root imports it.
+					forbiddenImports = Regex("""^org\.umamo\.edit\.(?!change\.)[a-z][a-z0-9_]*\."""),
 					reason = "inside :edit a domain subpackage imports the root package, never the reverse",
 				),
 				Boundary(

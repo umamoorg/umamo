@@ -79,8 +79,8 @@ class ToShapeEditTest {
 	 * A 4 x 4 root warp whose lattice starts at canvas x [originX], keyed with two keys holding one form so every pose
 	 * shows it.
 	 *
-	 * @param DeformerId id The warp.
-	 * @param Float originX Its left edge in canvas px.
+	 * @param DeformerId id      The warp.
+	 * @param Float      originX Its left edge in canvas px.
 	 * @return Deformer.Warp The warp.
 	 */
 	private fun warp(id: DeformerId, originX: Float): Deformer.Warp {
@@ -128,7 +128,7 @@ class ToShapeEditTest {
 	/**
 	 * A session over the rig with [warps] selected (the last active) in [mode], every lattice point of each selected.
 	 *
-	 * @param EditorMode mode The mode to work in.
+	 * @param EditorMode       mode  The mode to work in.
 	 * @param List<DeformerId> warps The warps to select.
 	 * @return EditorSession The session.
 	 */
@@ -150,9 +150,9 @@ class ToShapeEditTest {
 	/**
 	 * Runs a To Shape over the session's selection, captured as the overlay would capture it.
 	 *
-	 * @param EditorSession session The session.
-	 * @param TargetShape shape The surface to wrap onto.
-	 * @param List<ElementOwner> owners The lattices to offer, the session's own by default.
+	 * @param EditorSession      session The session.
+	 * @param TargetShape        shape   The surface to wrap onto.
+	 * @param List<ElementOwner> owners  The lattices to offer, the session's own by default.
 	 * @return AdjustableOperation? The registered record, or null when nothing was recorded.
 	 */
 	private fun toShape(session: EditorSession, shape: TargetShape, owners: List<ElementOwner> = session.meshSelection.value.owners): AdjustableOperation? =
@@ -162,13 +162,13 @@ class ToShapeEditTest {
 	 * The point at [row] and [column] of a warp's pending lattice, in canvas px.
 	 *
 	 * @param EditorSession session The session.
-	 * @param DeformerId warp The warp.
-	 * @param Int row The row, top first in canvas space.
-	 * @param Int column The column, left first.
+	 * @param DeformerId    warp    The warp.
+	 * @param Int           row     The row, top first in canvas space.
+	 * @param Int           column  The column, left first.
 	 * @return Pair<Float, Float> The point's canvas x and y.
 	 */
 	private fun pendingPoint(session: EditorSession, warp: DeformerId, row: Int, column: Int): Pair<Float, Float> {
-		val points = assertNotNull(session.pendingLatticeEdits.value[warp], "$warp is held pending").controlPoints
+		val points = assertNotNull(session.pendingDeformerForms.value.lattices[warp], "$warp is held pending").controlPoints
 		val pointIndex = row * (SHAPE_DIVISIONS + 1) + column
 
 		return points[pointIndex * 2] to points[pointIndex * 2 + 1]
@@ -178,20 +178,20 @@ class ToShapeEditTest {
 	 * How deep the point at [row] and [column] of a warp's pending lattice sits.
 	 *
 	 * @param EditorSession session The session.
-	 * @param DeformerId warp The warp.
-	 * @param Int row The row, top first in canvas space.
-	 * @param Int column The column, left first.
+	 * @param DeformerId    warp    The warp.
+	 * @param Int           row     The row, top first in canvas space.
+	 * @param Int           column  The column, left first.
 	 * @return Float The point's depth in world px.
 	 */
 	private fun pendingDepth(session: EditorSession, warp: DeformerId, row: Int, column: Int): Float =
-		assertNotNull(session.pendingLatticeEdits.value[warp], "$warp is held pending").depth.depthAt(row * (SHAPE_DIVISIONS + 1) + column)
+		assertNotNull(session.pendingDeformerForms.value.lattices[warp], "$warp is held pending").depth.depthAt(row * (SHAPE_DIVISIONS + 1) + column)
 
 	/**
 	 * Sets one of the live strip record's rows, as the strip does.
 	 *
 	 * @param EditorSession session The session.
-	 * @param String key The row.
-	 * @param Function updated The row's new state from its current one.
+	 * @param String        key     The row.
+	 * @param Function      updated The row's new state from its current one.
 	 */
 	private fun adjust(session: EditorSession, key: String, updated: (OperatorParameter) -> OperatorParameter) {
 		val record = assertNotNull(session.adjustableOperation.value)
@@ -203,8 +203,8 @@ class ToShapeEditTest {
 	 * Picks one choice on a choice row of the live strip record.
 	 *
 	 * @param EditorSession session The session.
-	 * @param String key The row.
-	 * @param String choice The choice's key.
+	 * @param String        key     The row.
+	 * @param String        choice  The choice's key.
 	 */
 	private fun choose(session: EditorSession, key: String, choice: String) = adjust(session, key) { row -> (row as OperatorParameter.ChoiceParameter).copy(value = choice) }
 
@@ -285,7 +285,7 @@ class ToShapeEditTest {
 		assertEquals(stepsAfterCommit, session.historyView.value.steps.size, "every adjustment amends the one step")
 
 		session.undo()
-		assertTrue(session.pendingLatticeEdits.value.isEmpty(), "undo drops the shaped lattice")
+		assertTrue(session.pendingDeformerForms.value.lattices.isEmpty(), "undo drops the shaped lattice")
 	}
 
 	/** Edit and Object mode refuse To Shape: no step, no pending lattice, the model untouched. */
@@ -300,7 +300,7 @@ class ToShapeEditTest {
 			assertNull(session.notice.value, "$mode refuses before looking at the selection")
 			assertSame(modelBefore, session.model.value)
 			assertEquals(stepsBefore, session.historyView.value.steps.size)
-			assertTrue(session.pendingLatticeEdits.value.isEmpty())
+			assertTrue(session.pendingDeformerForms.value.lattices.isEmpty())
 			assertEquals(0f, session.pivotDepth.value, "the depth rotation is left alone")
 		}
 	}
@@ -315,7 +315,91 @@ class ToShapeEditTest {
 		assertNull(toShape(session, TargetShape.Sphere))
 		assertEquals("notice.toShape.nothing", assertNotNull(session.notice.value).messageKey)
 		assertEquals(stepsBefore, session.historyView.value.steps.size)
-		assertTrue(session.pendingLatticeEdits.value.isEmpty())
+		assertTrue(session.pendingDeformerForms.value.lattices.isEmpty())
+	}
+
+	/** A Factor or a Degrees of 0 kept from the last run bends nothing, and stays on the strip to be turned up again. */
+	@Test
+	fun rowsKeptAtZeroCanBeTurnedUpAgain() {
+		for ((key, full) in listOf(ToShapeParameterKeys.FACTOR to 1f, ToShapeParameterKeys.DEGREES to 360f)) {
+			val session = session()
+			session.setPivotDepth(7f)
+			assertNotNull(toShape(session, TargetShape.Cylinder))
+			adjust(session, key) { row -> (row as OperatorParameter.FloatParameter).copy(value = 0f) }
+			val steps = session.historyView.value.steps.size
+			val held = session.pendingDeformerForms.value
+
+			val record = assertNotNull(toShape(session, TargetShape.Cylinder), "$key at 0 still shows the run")
+
+			assertNull(session.notice.value, "the selection has something to bend")
+			assertEquals(0f, record.parameters.filterIsInstance<OperatorParameter.FloatParameter>().single { row -> row.key == key }.value)
+			assertEquals(STRIP_AREA, record.areaId)
+			assertEquals(steps, session.historyView.value.steps.size, "and it changed nothing, so there is no step")
+			assertSame(held, session.pendingDeformerForms.value)
+
+			choose(session, ToShapeParameterKeys.AXIS, "x")
+			choose(session, ToShapeParameterKeys.AXIS, "z")
+			assertEquals(steps, session.historyView.value.steps.size, "nor does another row that still bends nothing")
+			assertEquals(7f, session.pivotDepth.value)
+
+			adjust(session, key) { row -> (row as OperatorParameter.FloatParameter).copy(value = full) }
+
+			assertEquals(steps + 1, session.historyView.value.steps.size, "$key turned up lands the step")
+			assertEquals("change.pose.toShape", session.historyView.value.steps.last().labelKey)
+			assertEquals(40f + SHAPE_WHOLE_TURN_RADIUS, pendingPoint(session, SHAPE_FACE, 2, 3).first, 1e-3f)
+			assertEquals(SHAPE_WHOLE_TURN_RADIUS, session.pivotDepth.value, 1e-3f)
+
+			choose(session, ToShapeParameterKeys.SHAPE, "sphere")
+			assertEquals(steps + 1, session.historyView.value.steps.size, "and a later row rewrites that step")
+
+			session.undo()
+			assertEquals(60f, pendingPoint(session, SHAPE_FACE, 2, 3).first, 1e-3f, "one undo takes the run back")
+		}
+	}
+
+	/** A run whose first step comes from the strip leaves what another warp holds pending as it was. */
+	@Test
+	fun aStepMadeOnTheStripKeepsAnotherWarpsPendingPoints() {
+		val session = session(warps = listOf(SHAPE_FACE, SHAPE_HAIR))
+		val face = listOf(ElementOwner.Deformer(SHAPE_FACE))
+		assertNotNull(toShape(session, TargetShape.Cylinder, listOf(ElementOwner.Deformer(SHAPE_HAIR))))
+		val hair = pendingPoint(session, SHAPE_HAIR, 2, 3)
+		assertNotNull(toShape(session, TargetShape.Cylinder, face))
+		adjust(session, ToShapeParameterKeys.FACTOR) { row -> (row as OperatorParameter.FloatParameter).copy(value = 0f) }
+		val steps = session.historyView.value.steps.size
+		assertNotNull(toShape(session, TargetShape.Cylinder, face))
+		assertEquals(steps, session.historyView.value.steps.size, "precondition: the run has no step")
+
+		adjust(session, ToShapeParameterKeys.FACTOR) { row -> (row as OperatorParameter.FloatParameter).copy(value = 1f) }
+
+		assertEquals(steps + 1, session.historyView.value.steps.size)
+		assertEquals(hair, pendingPoint(session, SHAPE_HAIR, 2, 3))
+	}
+
+	/** A line of points has no reach across a cylinder lying along it, and the strip is there to turn the axis. */
+	@Test
+	fun anAxisKeptFromBeforeThatBendsNothingCanBeTurned() {
+		val side = SHAPE_DIVISIONS + 1
+
+		for ((alongTheLine, acrossTheLine) in listOf("x" to "z", "z" to "x")) {
+			val session = session()
+			assertNotNull(toShape(session, TargetShape.Cylinder))
+			choose(session, ToShapeParameterKeys.AXIS, alongTheLine)
+			session.undo()
+			val line = (0..SHAPE_DIVISIONS).map { step -> if (alongTheLine == "x") 2 * side + step else step * side + 2 }.toSet()
+			session.selectLatticePoints(ElementOwner.Deformer(SHAPE_FACE), line, active = line.last())
+			val steps = session.historyView.value.steps.size
+
+			assertNotNull(toShape(session, TargetShape.Cylinder), "a line along $alongTheLine still shows the run")
+			assertNull(session.notice.value)
+			assertEquals(steps, session.historyView.value.steps.size)
+
+			choose(session, ToShapeParameterKeys.AXIS, acrossTheLine)
+
+			assertEquals(steps + 1, session.historyView.value.steps.size)
+			val pastTheMiddle = if (alongTheLine == "x") pendingPoint(session, SHAPE_FACE, 2, 3).first else pendingPoint(session, SHAPE_FACE, 3, 2).second
+			assertEquals(40f + SHAPE_WHOLE_TURN_RADIUS, pastTheMiddle, 1e-3f)
+		}
 	}
 
 	/** Under Individual Origins each selected warp bends round its own center, its own edges on its own rim. */

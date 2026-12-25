@@ -241,7 +241,7 @@ class PuppetModelDiffTest {
 		)
 	}
 
-	/** Deformer diffs: warp lattice/geometry/statics fields, and a kind swap reports only KIND. */
+	/** Deformer diffs: warp lattice/geometry/statics fields, a kind swap reports only KIND, and a bone's length is its own field. */
 	@Test
 	fun deformerChangesAndKindSwap() {
 		val warp =
@@ -273,6 +273,9 @@ class PuppetModelDiffTest {
 				geometryGrid = null,
 			)
 		assertEquals(setOf(DeformerField.KIND), fieldsAfter(rotationUnderSameId), "a kind swap short-circuits the field walk")
+		val bone = rotationUnderSameId.copy(length = 40f)
+		val lengthened = diffPuppetModels(puppet(deformers = listOf(bone)), puppet(deformers = listOf(bone.copy(length = 60f))))
+		assertEquals(setOf(DeformerField.LENGTH), onlyChangedFields(lengthened.deformers), "a bone's length is its own field")
 	}
 
 	/** Drawable diffs: geometry grid, channel tracks, and the topology-vs-positions mesh split. */
@@ -418,6 +421,23 @@ class PuppetModelDiffTest {
 		assertEquals(setOf(GlueField.PAIRS), fieldsAfter(Glue(meshA, meshB, listOf(GluePair(0, 0, 0.9f, 0.5f)))))
 		assertEquals(setOf(GlueField.INTENSITY), fieldsAfter(Glue(meshA, meshB, weld.pairs, intensity = 0.5f)))
 		assertEquals(setOf(GlueField.CHANNELS), fieldsAfter(Glue(meshA, meshB, weld.pairs, channelGrids = opacityTrack(0.5f))))
+		assertEquals(setOf(GlueField.ID), fieldsAfter(Glue(meshA, meshB, weld.pairs, id = "Seam")))
+	}
+
+	/** A glue's id is a name the edited glue asks for: one with none asks for nothing, whatever the baseline's is. */
+	@Test
+	fun aGlueWithNoIdAsksForNoRename() {
+		val meshA = DrawableId("a")
+		val meshB = DrawableId("b")
+		val named = Glue(meshA, meshB, listOf(GluePair(0, 0, 0.5f, 0.5f)), id = "Seam")
+		val drawables = listOf(drawable("a"), drawable("b"))
+		val baseline = puppet(drawables = drawables, glues = listOf(named))
+
+		assertEquals(emptyList(), diffPuppetModels(baseline, puppet(drawables = drawables, glues = listOf(named.copy(id = null)))).glues)
+		assertEquals(
+			listOf(GlueDiff.Changed(meshA, meshB, 0, setOf(GlueField.ID))),
+			diffPuppetModels(baseline, puppet(drawables = drawables, glues = listOf(named.copy(id = "Hem")))).glues,
+		)
 	}
 
 	/** Document-level edits flag their own field and nothing else. */

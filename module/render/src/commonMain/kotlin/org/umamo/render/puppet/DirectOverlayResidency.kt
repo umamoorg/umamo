@@ -9,10 +9,10 @@ import org.umamo.runtime.model.ElementOwner
  * One direct overlay mesh as its residency holds it: its value, the arrays it was uploaded from, and its draw
  * entry.
  *
- * @property MeshOverlayMesh mesh The mesh's overlay value.
- * @property FloatArray positions The display positions in the store (compared by identity).
- * @property IntArray triangleIndices The triangle indices its buffers were built from (by identity).
- * @property OverlayDrawEntry entry Its buffers, store offset, and resolved actives.
+ * @property MeshOverlayMesh  mesh            The mesh's overlay value.
+ * @property FloatArray       positions       The display positions in the store (compared by identity).
+ * @property IntArray         triangleIndices The triangle indices its buffers were built from (by identity).
+ * @property OverlayDrawEntry entry           Its buffers, store offset, and resolved actives.
  */
 internal class DirectOverlayResident(
 	val mesh: MeshOverlayMesh,
@@ -23,7 +23,7 @@ internal class DirectOverlayResident(
 
 /**
  * The device objects a direct overlay keeps between renders: the store its meshes' own positions are uploaded
- * into and one buffer set per mesh.  A UV area's scene keeps one; the 2D viewport's lattice layer and its direct
+ * into and one buffer set per mesh.  A UV area's scene keeps one; the 2D viewport's deformer layer and its direct
  * Edit cage keep one each.  Each overlay keeps its own, so two overlays showing different meshes never re-upload
  * each other's.
  *
@@ -90,7 +90,8 @@ internal class DirectOverlayResidency(
 			}
 
 			placedOwners.add(mesh.owner)
-			next.add(DirectOverlayResident(mesh, placement.positions, placement.triangleIndices, overlayDrawEntry(mesh, buffers, placement.baseOffset, placement.triangleIndices)))
+			val entry = overlayDrawEntry(mesh, buffers, placement.baseOffset, placement.triangleIndices, direct.dotSpacingByOwner[mesh.owner])
+			next.add(DirectOverlayResident(mesh, placement.positions, placement.triangleIndices, entry))
 		}
 
 		freeBuffers(residents.filter { resident -> resident.mesh.owner !in placedOwners })

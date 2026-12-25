@@ -27,10 +27,10 @@ import org.umamo.runtime.model.ParameterId
  * MorphTargetJoinProbeTest).  The editBaseParameterMap field is ignored: it is null in every
  * corpus instance, its semantics unresolved.
  *
- * @param Any?     morphTargetSet    The source's `keyformMorphTargetSet`.
- * @param Any?     forms             The source's `keyforms` collection (the form objects).
- * @param Map      paramIdByUuid     uuid → ParameterId, from pass 1.
- * @param Function formPayload       Builds the typed form payload from a raw form object.
+ * @param Any?     morphTargetSet The source's `keyformMorphTargetSet`.
+ * @param Any?     forms          The source's `keyforms` collection (the form objects).
+ * @param Map      paramIdByUuid  uuid → ParameterId, from pass 1.
+ * @param Function formPayload    Builds the typed form payload from a raw form object.
  * @return List The bindings (empty when the source carries no morph targets).
  */
 internal fun <TForm : Any> blendShapeBindingsOf(
@@ -84,9 +84,9 @@ internal fun <TForm : Any> blendShapeBindingsOf(
  * constraintParameterValue, blendWeight); one curve point per record, grouped by the
  * constraint parameter, sorted by its value.
  *
- * @param List collection    The set's constraint records.
+ * @param List   collection               The set's constraint records.
  * @param String morphTargetParameterUuid The driving parameter whose limits are wanted.
- * @param Map  paramIdByUuid uuid → ParameterId, from pass 1.
+ * @param Map    paramIdByUuid            uuid → ParameterId, from pass 1.
  * @return List The limit curves (empty when the set has none for this parameter).
  */
 private fun blendWeightLimitsOf(

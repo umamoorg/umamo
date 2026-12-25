@@ -4,11 +4,13 @@ import org.umamo.render.FrameBackdrop
 import org.umamo.render.FrameOverlays
 import org.umamo.render.PuppetTextures
 import org.umamo.render.ViewportCamera
+import org.umamo.render.ZeroWeights
 import org.umamo.render.device.FloatTextureUpdated
 import org.umamo.render.device.LoadAction
 import org.umamo.render.device.OverlayBuffersCreated
 import org.umamo.render.device.OverlayBuffersDestroyed
 import org.umamo.render.device.OverlayFlagsUpdated
+import org.umamo.render.device.OverlayWeightsUpdated
 import org.umamo.render.device.PipelineBlend
 import org.umamo.render.device.PipelinePurpose
 import org.umamo.render.device.RecordedAxisDraw
@@ -553,7 +555,7 @@ class RenderPassStructureTest {
 		)
 		val weldedDraws = device.meshDrawsOf(weldedPositions)
 		assertEquals(2, weldedDraws.size, "the welded mesh draws in both renders")
-		assertTrue(weldedDraws.all { draw -> draw.isGlue }, "a glue mesh draws through the glue pipeline")
+		assertTrue(weldedDraws.all { draw -> draw.fromStore }, "a glue mesh draws through the glue pipeline")
 		assertTrue(device.meshDrawsOf(anchorPositions).isEmpty(), "the triangle-less anchor draws nothing")
 
 		renderer.setPose(emptyMap())
@@ -889,6 +891,49 @@ class RenderPassStructureTest {
 		assertFalse(edgeDraws[0].fillIdle, "Edge mode draws no dots and fills only the selected faces")
 	}
 
+	/**
+	 * The band quad's vertices sit 22 apart at their nearest.  Close up its dots draw at the overlay's radii.  Far out
+	 * the vertex dots, the active one with them, shrink to a share of that on screen, and the face dots to the same
+	 * share of the nearer gap between two triangles' centroids.  Where a dot would be under a pixel none draws, though
+	 * the edges still do.
+	 */
+	@Test
+	fun aCageMeshesDotsShrinkToFitItsVertexSpacingOnScreen() {
+		val source =
+			model(
+				drawables = listOf(drawable("art", bandQuad())),
+				backToFront = listOf(OrgChild.Drawable(DrawableId("art"))),
+			)
+		val device = RecordingRenderDevice()
+		val renderer = posedRenderer(source, device)
+		val target = mainTarget(device)
+		val dotRadiiAt = { selectMode: MeshOverlaySelectMode, purpose: PipelinePurpose, zoom: Float ->
+			renderer.setCamera(ViewportCamera(0f, 0f, zoom))
+			val draws = overlayDrawsFor(renderer, device, target, overlayOver(MeshOverlayKind.Edit, selectMode, listOf("art"), activeVertex = 3))
+			assertTrue(draws.any { draw -> draw.purpose == PipelinePurpose.OverlayEdge }, "the edges draw at every zoom")
+			draws.filter { draw -> draw.purpose == purpose }.map { draw -> draw.sizePx }
+		}
+		val farZoom = 0.4f
+		val vertexFitted = 22f * farZoom * OVERLAY_DOT_SPACING_SHARE
+		val faceFitted = vertexFitted * TRIANGLE_CENTROID_GAP_SHARE
+		assertTrue(vertexFitted < 3.5f && faceFitted < 2.5f && faceFitted > OVERLAY_DOT_MIN_RADIUS_PX, "the case is shrunken dots that still draw")
+
+		assertEquals(listOf(3.5f, 3.5f), dotRadiiAt(MeshOverlaySelectMode.Vertex, PipelinePurpose.OverlayVertexDot, 1f), "close up, the vertices and the active vertex at the dot radius")
+		assertEquals(listOf(2.5f), dotRadiiAt(MeshOverlaySelectMode.Face, PipelinePurpose.OverlayFaceDot, 1f), "and the face dots at theirs")
+
+		val farVertices = dotRadiiAt(MeshOverlaySelectMode.Vertex, PipelinePurpose.OverlayVertexDot, farZoom)
+		assertEquals(2, farVertices.size, "far out, the vertices and the active vertex still dot")
+
+		for (radius in farVertices) {
+			assertEquals(vertexFitted, radius, 1e-4f, "at a share of the spacing on screen")
+		}
+
+		assertEquals(faceFitted, dotRadiiAt(MeshOverlaySelectMode.Face, PipelinePurpose.OverlayFaceDot, farZoom).single(), 1e-4f, "the face dots smaller still, as their centroids sit nearer")
+
+		assertTrue(dotRadiiAt(MeshOverlaySelectMode.Vertex, PipelinePurpose.OverlayVertexDot, 0.05f).isEmpty(), "a dot under a pixel is left out, the active vertex's too")
+		assertTrue(dotRadiiAt(MeshOverlaySelectMode.Face, PipelinePurpose.OverlayFaceDot, 0.05f).isEmpty(), "and the face dots")
+	}
+
 	/** Grid lines off is the grid pass with its lines in the background color: the same opaque fill, still what clears the frame. */
 	@Test
 	fun gridLinesOffPaintsAFlatBackdropInTheSamePass() {
@@ -1043,6 +1088,97 @@ class RenderPassStructureTest {
 		)
 		assertTrue(device.resourceEvents.filterIsInstance<OverlayBuffersCreated>().isEmpty(), "over the buffers it kept")
 	}
+
+	/**
+	 * The weights an Edit cage's mesh carries fill it under everything else of the cage, whatever the select mode, and a
+	 * cage mesh without weights, a plain wireframe mesh, and an Object-mode wireframe fill none.
+	 */
+	@Test
+	fun theWeightFillDrawsUnderTheCageOfTheMeshesThatCarryWeights() {
+		val source =
+			model(
+				drawables = listOf(drawable("other", fullQuad()), drawable("plain", fullQuad()), drawable("art", bandQuad())),
+				backToFront = listOf(OrgChild.Drawable(DrawableId("other")), OrgChild.Drawable(DrawableId("plain")), OrgChild.Drawable(DrawableId("art"))),
+			)
+		val device = RecordingRenderDevice()
+		val renderer = posedRenderer(source, device)
+		val target = mainTarget(device)
+		val weights = mapOf("other" to FloatArray(4), "art" to FloatArray(4))
+
+		val vertexDraws = overlayDrawsFor(renderer, device, target, overlayOver(MeshOverlayKind.Edit, MeshOverlaySelectMode.Vertex, listOf("other", "plain", "art"), wireframeOnly = setOf("other"), weights = weights))
+		assertEquals(
+			listOf(
+				PipelinePurpose.OverlayWeightFill to 8,
+				PipelinePurpose.OverlayFaceFill to 4,
+				PipelinePurpose.OverlayFaceFill to 8,
+				PipelinePurpose.OverlayEdge to 0,
+				PipelinePurpose.OverlayEdge to 4,
+				PipelinePurpose.OverlayEdge to 8,
+				PipelinePurpose.OverlayVertexDot to 4,
+				PipelinePurpose.OverlayVertexDot to 8,
+			),
+			vertexDraws.map { draw -> draw.purpose to draw.baseOffset },
+			"the one weighted cage mesh fills first",
+		)
+
+		for (selectMode in listOf(MeshOverlaySelectMode.Edge, MeshOverlaySelectMode.Face)) {
+			val draws = overlayDrawsFor(renderer, device, target, overlayOver(MeshOverlayKind.Edit, selectMode, listOf("art"), weights = weights))
+			assertEquals(listOf(PipelinePurpose.OverlayWeightFill, PipelinePurpose.OverlayFaceFill), draws.take(2).map { draw -> draw.purpose }, "$selectMode mode fills the weights under its faces")
+		}
+
+		val objectDraws = overlayDrawsFor(renderer, device, target, overlayOver(MeshOverlayKind.ObjectWireframe, MeshOverlaySelectMode.Vertex, listOf("art"), weights = weights))
+		assertEquals(listOf(PipelinePurpose.OverlayEdge), objectDraws.map { draw -> draw.purpose }, "Object mode's wireframe draws its edges alone")
+	}
+
+	/**
+	 * The frame says whether the weights fill, how opaque, and which zeros take the palette's zero color.  A frame that
+	 * fills none keeps the uploaded weights, so the next one to ask has nothing to upload.
+	 */
+	@Test
+	fun theFrameDecidesTheWeightFill() {
+		val source =
+			model(
+				drawables = listOf(drawable("art", bandQuad())),
+				backToFront = listOf(OrgChild.Drawable(DrawableId("art"))),
+			)
+		val device = RecordingRenderDevice()
+		val renderer = posedRenderer(source, device)
+		val target = mainTarget(device)
+		renderer.setMeshOverlayPalette(MeshOverlayPalette.Classic.copy(weightZero = OverlayColor(0.25f, 0.5f, 0.75f, 0.5f)))
+		val overlay = overlayOver(MeshOverlayKind.Edit, MeshOverlaySelectMode.Vertex, listOf("art"), weights = mapOf("art" to FloatArray(4)))
+
+		val fill = weightFillOf(overlayDrawsFor(renderer, device, target, overlay))
+		assertEquals(FrameOverlays.DEFAULT_WEIGHT_OPACITY, fill?.weightOpacity, "a frame that says nothing fills at the default opacity")
+		assertEquals(listOf(0.25f, 0.5f, 0.75f, 0.5f), fill?.zeroWeightColor, "with the palette's zero color, its own alpha kept")
+
+		// Which of a weight of 0 and an unheld vertex the frame's choice marks.
+		val marked =
+			ZeroWeights.entries.associateWith { zeroWeights ->
+				val ceiling = assertNotNull(weightFillOf(overlayDrawsFor(renderer, device, target, overlay, FrameOverlays(zeroWeights = zeroWeights)))).zeroWeightCeiling
+				listOf(0f, OVERLAY_WEIGHT_UNHELD).filter { weight -> weight <= ceiling }
+			}
+		assertEquals(
+			mapOf(ZeroWeights.None to emptyList(), ZeroWeights.Active to listOf(0f, OVERLAY_WEIGHT_UNHELD), ZeroWeights.All to listOf(OVERLAY_WEIGHT_UNHELD)),
+			marked,
+		)
+
+		assertEquals(0.25f, weightFillOf(overlayDrawsFor(renderer, device, target, overlay, FrameOverlays(weightOpacity = 0.25f)))?.weightOpacity)
+		assertEquals(1f, weightFillOf(overlayDrawsFor(renderer, device, target, overlay, FrameOverlays(weightOpacity = 4f)))?.weightOpacity, "an opacity past 1 is 1")
+		assertNull(weightFillOf(overlayDrawsFor(renderer, device, target, overlay, FrameOverlays(weightOpacity = 0f))), "at opacity 0 nothing fills")
+		assertNull(weightFillOf(overlayDrawsFor(renderer, device, target, overlay, FrameOverlays(weights = false))), "nor in a frame that hides the weights")
+		assertEquals(3, device.overlayDraws().size, "which still draws the cage")
+
+		assertNotNull(weightFillOf(overlayDrawsFor(renderer, device, target, overlay)), "and the next frame to ask fills")
+		assertTrue(device.resourceEvents.none { event -> event is OverlayWeightsUpdated }, "with the weights already there")
+	}
+
+	/**
+	 * The weight fill among a frame's overlay draws.
+	 *
+	 * @param List<RecordedOverlayDraw> draws The overlay draws.
+	 * @return RecordedOverlayDraw? The one weight fill, or null when the frame drew none.
+	 */
+	private fun weightFillOf(draws: List<RecordedOverlayDraw>): RecordedOverlayDraw? = draws.singleOrNull { draw -> draw.purpose == PipelinePurpose.OverlayWeightFill }
 
 	/**
 	 * An Edit overlay's plain wireframe meshes (those outside the edit) contribute their edges alone, ahead of
@@ -1453,13 +1589,14 @@ class RenderPassStructureTest {
 	/**
 	 * An overlay over the fixture's quads, every flag idle except the given actives.
 	 *
-	 * @param MeshOverlayKind kind The overlay kind.
-	 * @param MeshOverlaySelectMode selectMode The select mode.
-	 * @param List<String> ids The quads, in layout order.
-	 * @param Int vertexCount The vertex count each entry claims; 4 pairs with a quad.
-	 * @param Int? activeVertex The active vertex on every entry, or null.
-	 * @param Int? activeEdge The active edge ordinal on every entry, or null.
-	 * @param Set<String> wireframeOnly The quads styled [MeshStyle.Wireframe]; every other entry is [MeshStyle.Plain].
+	 * @param MeshOverlayKind         kind          The overlay kind.
+	 * @param MeshOverlaySelectMode   selectMode    The select mode.
+	 * @param List<String>            ids           The quads, in layout order.
+	 * @param Int                     vertexCount   The vertex count each entry claims; 4 pairs with a quad.
+	 * @param Int?                    activeVertex  The active vertex on every entry, or null.
+	 * @param Int?                    activeEdge    The active edge ordinal on every entry, or null.
+	 * @param Set<String>             wireframeOnly The quads styled [MeshStyle.Wireframe]; every other entry is [MeshStyle.Plain].
+	 * @param Map<String, FloatArray> weights       The vertex weights each quad carries, for the quads that carry some.
 	 * @return MeshOverlay The overlay.
 	 */
 	private fun overlayOver(
@@ -1470,6 +1607,7 @@ class RenderPassStructureTest {
 		activeVertex: Int? = null,
 		activeEdge: Int? = null,
 		wireframeOnly: Set<String> = emptySet(),
+		weights: Map<String, FloatArray> = emptyMap(),
 	): MeshOverlay =
 		MeshOverlay(
 			kind,
@@ -1487,7 +1625,7 @@ class RenderPassStructureTest {
 					edgeFlags[activeEdge] = OVERLAY_FLAG_ACTIVE
 				}
 
-				MeshOverlayMesh(ElementOwner.Drawable(DrawableId(id)), vertexCount, quadEdges, vertexFlags, edgeFlags, ByteArray(2), activeVertex, activeEdge, null, style = if (id in wireframeOnly) MeshStyle.Wireframe else MeshStyle.Plain)
+				MeshOverlayMesh(ElementOwner.Drawable(DrawableId(id)), vertexCount, quadEdges, vertexFlags, edgeFlags, ByteArray(2), activeVertex, activeEdge, null, style = if (id in wireframeOnly) MeshStyle.Wireframe else MeshStyle.Plain, vertexWeights = weights[id])
 			},
 			MeshOverlaySizes(3.5f, 1f, 2.5f),
 		)
@@ -1528,7 +1666,7 @@ class RenderPassStructureTest {
 	/**
 	 * A two-key zero-delta grid over A from [low] to [high], so a quad is posed exactly while A is in range.
 	 *
-	 * @param Float low The lower key.
+	 * @param Float low  The lower key.
 	 * @param Float high The upper key.
 	 * @return KeyformGrid<MeshDeltaForm> The grid.
 	 */
@@ -1544,11 +1682,11 @@ class RenderPassStructureTest {
 	/**
 	 * The overlay draws one frame records for [overlay].
 	 *
-	 * @param PuppetRenderer renderer The posed renderer.
-	 * @param RecordingRenderDevice device Its device.
-	 * @param RecordedTarget target The frame target.
-	 * @param MeshOverlay overlay The overlay to draw.
-	 * @param FrameOverlays overlays What the frame draws beyond the backdrop; everything by default.
+	 * @param PuppetRenderer        renderer The posed renderer.
+	 * @param RecordingRenderDevice device   Its device.
+	 * @param RecordedTarget        target   The frame target.
+	 * @param MeshOverlay           overlay  The overlay to draw.
+	 * @param FrameOverlays         overlays What the frame draws beyond the backdrop; everything by default.
 	 * @return List<RecordedOverlayDraw> The overlay draws, in issue order.
 	 */
 	private fun overlayDrawsFor(

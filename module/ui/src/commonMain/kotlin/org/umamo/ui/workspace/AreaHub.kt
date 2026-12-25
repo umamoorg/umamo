@@ -17,7 +17,7 @@ internal class AreaHub<T : Any> {
 	 * Registers one area's value (replacing any prior registration for the id).
 	 *
 	 * @param String areaId The leaf's area id.
-	 * @param T value The area's live value.
+	 * @param T      value  The area's live value.
 	 */
 	fun register(areaId: String, value: T) {
 		valuesByArea[areaId] = value

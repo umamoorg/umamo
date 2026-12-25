@@ -8,7 +8,8 @@ import kotlin.test.assertEquals
 
 /**
  * Which notice a generation reports: the skips a rigger can act on lead, then drawables glue holds
- * throughout, then any other skip, and a run that needed a raised budget or filled holes says so.
+ * throughout, then drawables with bone weights, then any other skip, and a run that needed a raised budget
+ * or filled holes says so.
  */
 class GenerateMeshNoticeTest {
 	@Test
@@ -28,6 +29,27 @@ class GenerateMeshNoticeTest {
 		assertEquals(
 			GenerateMeshNotice("notice.mesh.gluedThroughout", listOf("0", "1")),
 			generateMeshNoticeOf(GenerateMeshOutcome.NothingGenerated(mapOf(glued to GenerateMeshSkipReason.GluedThroughout, missing to GenerateMeshSkipReason.NoRaster))),
+		)
+	}
+
+	@Test
+	fun drawablesWithBoneWeightsAreNamedAfterTheGluedOnes() {
+		val skinned = DrawableId("skinned")
+		val glued = DrawableId("glued")
+		val missing = DrawableId("missing")
+
+		assertEquals(
+			GenerateMeshNotice("notice.mesh.skinned", listOf("0", "1")),
+			generateMeshNoticeOf(GenerateMeshOutcome.NothingGenerated(mapOf(skinned to GenerateMeshSkipReason.Skinned))),
+		)
+		assertEquals(
+			GenerateMeshNotice("notice.mesh.skinned", listOf("0", "1")),
+			generateMeshNoticeOf(GenerateMeshOutcome.NothingGenerated(mapOf(skinned to GenerateMeshSkipReason.Skinned, missing to GenerateMeshSkipReason.NoRaster))),
+			"a skip the rigger can do nothing about does not hide the one they can read",
+		)
+		assertEquals(
+			GenerateMeshNotice("notice.mesh.gluedThroughout", listOf("0", "1")),
+			generateMeshNoticeOf(GenerateMeshOutcome.NothingGenerated(mapOf(skinned to GenerateMeshSkipReason.Skinned, glued to GenerateMeshSkipReason.GluedThroughout))),
 		)
 	}
 
