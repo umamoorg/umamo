@@ -6,22 +6,29 @@ import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshElement
 import org.umamo.edit.MeshSelection
 import org.umamo.edit.NoticePlacement
+import org.umamo.edit.Selection
+import org.umamo.edit.SelectionTarget
 import org.umamo.edit.VertexGroupRef
+import org.umamo.edit.WeightTool
+import org.umamo.edit.weight.WeightEditRules
+import org.umamo.edit.weight.WeightSubset
 import org.umamo.edit.weight.WeightVertex
 import org.umamo.edit.weight.addVertexGroup
 import org.umamo.edit.weight.weightEditDrawableId
+import org.umamo.edit.weight.weightToolParameters
+import org.umamo.edit.weight.weightsAt
+import org.umamo.edit.weight.withGroup
+import org.umamo.edit.weight.withGroupWeights
 import org.umamo.render.eval.parentSpaceAt
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
+import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
-import org.umamo.runtime.model.WeightEditRules
+import org.umamo.runtime.model.SkinBinding
 import org.umamo.runtime.model.skinProblems
-import org.umamo.runtime.model.weightsAt
-import org.umamo.runtime.model.withGroup
-import org.umamo.runtime.model.withGroupWeights
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -277,6 +284,64 @@ class VertexGroupRestsTest {
 		assertEquals(1f, weightIn(session, SkinTestRig.lower, lastVertex))
 		assertEquals("notice.weights.groupNotDrawn", session.notice.value?.messageKey)
 		assertEquals(listOf("Unshaped Warp"), session.notice.value?.arguments)
+	}
+
+	/**
+	 * A smoothing spreads the upper bone's group to each drawable's last vertex, which joins where that drawable draws it.
+	 * The second strip is the first with its lower bone's members resting elsewhere, so one drawable's places would not do
+	 * for the other.
+	 */
+	@Test
+	fun aVertexAToolPutsInAGroupStandsStillAtRestInEachDrawable() {
+		val other = DrawableId("otherStrip")
+		val rig = SkinTestRig.model()
+		val strip = rig.drawables.single { drawable -> drawable.id == SkinTestRig.strip }
+		val skin = assertNotNull(strip.skin)
+		val shifted = SkinBinding(listOf(skin.influences[0], skin.influences[1].let { influence -> influence.copy(restPositions = FloatArray(influence.restPositions.size) { componentIndex -> influence.restPositions[componentIndex] + 7f }) }))
+		val model = rig.copy(drawables = rig.drawables + strip.copy(id = other, name = other.raw, skin = shifted))
+		val session = EditorSession(model.copy(rootChildren = model.drawables.map { drawable -> OrgChild.Drawable(drawable.id) }))
+		session.setSelection(Selection(setOf(SelectionTarget.Drawable(SkinTestRig.strip), SelectionTarget.Drawable(other)), SelectionTarget.Drawable(other)))
+
+		session.runWeightToolOnSelection(WeightTool.Smooth(), "area")
+
+		for (drawableId in listOf(SkinTestRig.strip, other)) {
+			val smoothed = session.model.value.drawables.single { drawable -> drawable.id == drawableId }
+
+			assertEquals(setOf(SkinTestRig.upper, SkinTestRig.lower), assertNotNull(smoothed.skin).weightsAt(lastVertex).map { entry -> entry.deformerId }.toSet(), "$drawableId's last vertex joined the upper bone's group")
+			assertEquals(emptyList(), smoothed.skinProblems())
+			assertSamePlace(SkinTestRig.worldOf(model, drawableId, emptyMap()), SkinTestRig.worldOf(session.model.value, drawableId, emptyMap()), lastVertex, "$drawableId's last vertex at the default pose")
+		}
+
+		assertEquals("change.weight.smooth", session.historyView.value.steps.last().labelKey)
+		assertEquals("area", session.adjustableOperation.value?.areaId)
+		assertNull(session.notice.value, "every group is drawn")
+	}
+
+	/** A tool that would put vertices in a group the default pose does not draw says so once, and not again for each changed row. */
+	@Test
+	fun aToolOverAGroupThatIsNotDrawnSaysSoOnce() {
+		val unshaped = DeformerId("unshaped")
+		val rig = SkinTestRig.model()
+		val session = editing(rig.copy(deformers = rig.deformers + Deformer.Warp(id = unshaped, name = "Unshaped Warp", parent = null, partId = null, rows = 1, columns = 1, isQuadTransform = true, geometryGrid = null)), 1, lastVertex)
+		session.addVertexGroup(SkinTestRig.strip, unshaped)
+		val withGroup = session.model.value
+
+		session.runWeightToolOnSelection(WeightTool.Smooth(), null)
+
+		assertNull(session.notice.value, "there is no weight in the group to spread")
+
+		session.runWeightToolOnSelection(WeightTool.Invert(), null)
+
+		assertSame(withGroup, session.model.value, "no vertex could join")
+
+		val notice = assertNotNull(session.notice.value)
+
+		assertEquals("notice.weights.groupNotDrawn", notice.messageKey)
+		assertEquals(listOf("Unshaped Warp"), notice.arguments)
+
+		session.adjustLastOperation(weightToolParameters(WeightTool.Invert(removeWeights = false), WeightSubset.ActiveGroup))
+
+		assertEquals(notice.serial, session.notice.value?.serial, "the rerun knows it already")
 	}
 
 	/**

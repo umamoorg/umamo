@@ -26,7 +26,6 @@ import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.runtime.model.SkinBinding
 import org.umamo.runtime.model.SkinInfluence
 import org.umamo.runtime.model.skinProblems
-import org.umamo.runtime.model.weightsAt
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals

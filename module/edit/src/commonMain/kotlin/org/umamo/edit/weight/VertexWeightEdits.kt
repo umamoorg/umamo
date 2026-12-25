@@ -8,15 +8,12 @@ import org.umamo.edit.change.WeightChange
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
-import org.umamo.runtime.model.normalizedAll
-import org.umamo.runtime.model.weightsAt
-import org.umamo.runtime.model.withWeightsCopied
 
 /*
  * The active vertex's own weights, edited one at a time through the session: a weight set in one group, that weight or
  * all of them given to the other selected vertices, and the whole brought to sum to 1.
  *
- * Like Assign, each goes through the model's weight rules with the drawable's locks and is one history step.  None
+ * Like Assign, each goes through the weight rules (SkinWeights.kt) with the drawable's locks and is one history step.  None
  * puts a row on the operation strip, since the vertex's weights stay on screen to be set again.
  */
 

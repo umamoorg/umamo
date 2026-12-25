@@ -37,13 +37,13 @@ import org.umamo.edit.SelectionTarget
 import org.umamo.edit.VertexGroupRef
 import org.umamo.edit.setMeshSelectMode
 import org.umamo.edit.weight.activeVertexGroupOf
+import org.umamo.edit.weight.weightsAt
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.SkinBinding
-import org.umamo.runtime.model.weightsAt
 import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.action.LocalCommands
 import org.umamo.ui.kit.field.LocalScrubCancel

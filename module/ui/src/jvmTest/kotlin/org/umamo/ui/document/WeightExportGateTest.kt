@@ -8,12 +8,12 @@ import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.VertexGroupRef
 import org.umamo.edit.weight.weightEditDrawableId
+import org.umamo.edit.weight.weightsAt
 import org.umamo.interop.ExportNotice
 import org.umamo.interop.diffPuppetModels
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.skinProblems
-import org.umamo.runtime.model.weightsAt
 import org.umamo.testkit.requireSample
 import org.umamo.ui.workspace.HoveredSurface
 import org.umamo.ui.workspace.SpaceKind

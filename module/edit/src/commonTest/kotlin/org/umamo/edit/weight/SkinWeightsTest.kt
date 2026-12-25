@@ -1,5 +1,8 @@
-package org.umamo.runtime.model
+package org.umamo.edit.weight
 
+import org.umamo.runtime.model.DeformerId
+import org.umamo.runtime.model.SkinBinding
+import org.umamo.runtime.model.skinProblems
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals

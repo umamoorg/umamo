@@ -1,5 +1,6 @@
 package org.umamo.ui.transform
 
+import org.umamo.edit.AdjustableOperationKind
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.OperatorParameter
@@ -452,6 +453,33 @@ class WarpCreationTest {
 		assertEquals(12, warpOf(session.model.value).columns)
 	}
 
+	/** The size the rigger last set is the birth size, which a keyed warp makes finer and never coarser. */
+	@Test
+	fun theSizeLastSetIsTheNextBirthSize() {
+		val session = sessionSelecting(fineModel(keyed = true), SelectionTarget.Drawable(DrawableId("inside")))
+		session.createWarpAdjustable("area")
+		val record = assertNotNull(session.adjustableOperation.value)
+		val margin = record.parameters.first { parameter -> parameter.key == WarpCreationParameterKeys.MARGIN } as OperatorParameter.FloatParameter
+		session.adjustLastOperation(record.parameters.withParameter(margin.key, margin.copy(value = 0f)), adjustedKey = margin.key)
+
+		assertEquals(listOf(margin.copy(value = 0f)), session.adjustedRows(AdjustableOperationKind.AddWarp), "the 12 x 12 came from the parent, so it is not kept")
+
+		val rows = record.parameters.first { parameter -> parameter.key == WarpCreationParameterKeys.ROWS } as OperatorParameter.IntParameter
+		val columns = record.parameters.first { parameter -> parameter.key == WarpCreationParameterKeys.COLUMNS } as OperatorParameter.IntParameter
+		session.keepAdjustedRows(AdjustableOperationKind.AddWarp, listOf(margin, rows.copy(value = 3), columns.copy(value = 15)))
+		session.undo()
+		session.createWarpAdjustable("area")
+
+		val born = warpOf(session.model.value)
+		assertEquals(LatticeSize(12, 15), LatticeSize(born.rows, born.columns), "3 rows would smooth the parent's motion away, and 15 columns do not")
+
+		val apart = sessionSelecting(fineModel(keyed = false), SelectionTarget.Drawable(DrawableId("inside")))
+		apart.keepAdjustedRows(AdjustableOperationKind.AddWarp, listOf(rows.copy(value = 3)))
+		apart.createWarpAdjustable("area")
+
+		assertEquals(LatticeSize(3, 5), warpOf(apart.model.value).let { warp -> LatticeSize(warp.rows, warp.columns) }, "with no motion to follow it is born as set")
+	}
+
 	/** An unkeyed parent warp leaves the birth at five cells each way. */
 	@Test
 	fun underAnUnkeyedWarpTheBirthStaysAtFive() {
@@ -462,10 +490,10 @@ class WarpCreationTest {
 
 	@Test
 	fun theBirthSizeIsClampedAndRoundsUpPastFloatNoise() {
-		assertEquals(LatticeSize(12, 12), birthDivisionsUnder(floatArrayOf(0.2f, 0.2f, 0.8f, 0.8f), 20, 20), "0.6 of 20 cells is 12, not 13")
-		assertEquals(LatticeSize(5, 5), birthDivisionsUnder(floatArrayOf(0.5f, 0.5f, 0.51f, 0.51f), 20, 20), "at least five")
-		assertEquals(LatticeSize(100, 100), birthDivisionsUnder(floatArrayOf(-1f, -1f, 2f, 2f), 50, 50), "at most a hundred")
-		assertEquals(LatticeSize(9, 5), birthDivisionsUnder(floatArrayOf(0f, 0f, 0.25f, 0.45f), 20, 20), "rows follow v, columns u")
+		assertEquals(LatticeSize(12, 12), birthDivisionsUnder(floatArrayOf(0.2f, 0.2f, 0.8f, 0.8f), 20, 20, LatticeSize(5, 5)), "0.6 of 20 cells is 12, not 13")
+		assertEquals(LatticeSize(5, 5), birthDivisionsUnder(floatArrayOf(0.5f, 0.5f, 0.51f, 0.51f), 20, 20, LatticeSize(5, 5)), "at least five")
+		assertEquals(LatticeSize(100, 100), birthDivisionsUnder(floatArrayOf(-1f, -1f, 2f, 2f), 50, 50, LatticeSize(5, 5)), "at most a hundred")
+		assertEquals(LatticeSize(9, 5), birthDivisionsUnder(floatArrayOf(0f, 0f, 0.25f, 0.45f), 20, 20, LatticeSize(5, 5)), "rows follow v, columns u")
 	}
 
 	/** The fine fixture's warp. */

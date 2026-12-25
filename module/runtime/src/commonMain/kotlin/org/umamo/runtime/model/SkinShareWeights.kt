@@ -57,7 +57,7 @@ fun skinShareWeightsOf(puppet: PuppetModel, drawable: Drawable): SkinShareWeight
  * @param Int           vertexCount The mesh's vertex count.
  * @return FloatArray One weight per vertex, NaN where the vertex is not a member.
  */
-internal fun memberWeightsByVertex(influence: SkinInfluence, vertexCount: Int): FloatArray {
+fun memberWeightsByVertex(influence: SkinInfluence, vertexCount: Int): FloatArray {
 	val weights = FloatArray(vertexCount) { Float.NaN }
 	val memberCount = minOf(influence.vertices.size, influence.weights.size)
 

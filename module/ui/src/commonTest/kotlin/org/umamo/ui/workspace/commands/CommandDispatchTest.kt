@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.runTest
 import org.umamo.edit.ActiveMeshElement
 import org.umamo.edit.ActiveOperator
 import org.umamo.edit.ActiveSelectTool
+import org.umamo.edit.AdjustableOperationKind
 import org.umamo.edit.BONE_TAIL_VERTEX
 import org.umamo.edit.BoneBirth
 import org.umamo.edit.BoneHeadAt
@@ -23,6 +24,7 @@ import org.umamo.edit.SnapRequest
 import org.umamo.edit.UvMirrorRequest
 import org.umamo.edit.mesh.extrudeBones
 import org.umamo.edit.selectAllMeshElements
+import org.umamo.edit.structure.boneCreationParameters
 import org.umamo.edit.structure.toggleVisibility
 import org.umamo.edit.transform.beginMeshOperator
 import org.umamo.runtime.model.BlendMode
@@ -759,7 +761,7 @@ class CommandDispatchTest {
 
 		// The bone is born on the 2D cursor, put well to +X of the origin so the bone has a side.
 		session.setCursor2d(40f, 0f)
-		session.setBoneBirth(BoneBirth(BoneHeadAt.Cursor))
+		session.keepAdjustedRows(AdjustableOperationKind.AddBone, boneCreationParameters(BoneBirth(BoneHeadAt.Cursor)))
 		addCommands(session, routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D)), SessionAvailability(session)).run("deformer.addBone")
 		assertEquals("Bone", nameOfBone(), "the fixture's bone, selected")
 		assertTrue(names.all { command -> command.isAvailable() })

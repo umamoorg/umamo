@@ -90,18 +90,22 @@ interface SessionToolSettings {
 	fun setPivotDepth(depthWorld: Float)
 
 	/**
-	 * How Add Bone bears its next bone: the operation strip's rows write it back, so the next bone is born as the
-	 * last one was set.  Session state, like the proportional settings; a new session starts from [BoneBirth]'s own
-	 * defaults.
+	 * The rows the rigger has set on the strip for an operation whose rows the session keeps ([RowMemory.Session]), for
+	 * its next run to start from.  A row never set is absent, so the operation's own default stands.  Never saved with
+	 * the document.
+	 *
+	 * @param AdjustableOperationKind kind The operation.
+	 * @return List<OperatorParameter> The rows, empty before the first is set.
 	 */
-	val boneBirth: StateFlow<BoneBirth>
+	fun adjustedRows(kind: AdjustableOperationKind): List<OperatorParameter>
 
 	/**
-	 * Sets how the next bone is born, silently.
+	 * Keeps rows for an operation's next run, over the ones already kept.  The session calls it as an adjustment lands.
 	 *
-	 * @param BoneBirth birth The birth settings.
+	 * @param AdjustableOperationKind kind The operation.
+	 * @param List<OperatorParameter> rows The rows.
 	 */
-	fun setBoneBirth(birth: BoneBirth)
+	fun keepAdjustedRows(kind: AdjustableOperationKind, rows: List<OperatorParameter>)
 
 	/**
 	 * How deep the points sit before a rotation about X or Z (see [DepthSurface]): T cycles it

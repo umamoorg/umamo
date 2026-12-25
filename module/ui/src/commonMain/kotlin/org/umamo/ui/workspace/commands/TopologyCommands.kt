@@ -49,7 +49,6 @@ internal fun topologyCommands(
 			// Whole objects are copied outside Edit mode; inside it, what the session edits decides.
 			availability = CommandAvailability { editorSession?.let { live -> live.mode.value != EditorMode.Edit || live.meshSelection.value.allows(TopologyEdit.Duplicate) } == true },
 		) {
-
 			if (editorSession != null) {
 				// The duplicate itself needs no area - it is a model edit - so it runs wherever the pointer
 				// is.  Only the auto-grab needs a viewport, and it simply does not happen when the pointer

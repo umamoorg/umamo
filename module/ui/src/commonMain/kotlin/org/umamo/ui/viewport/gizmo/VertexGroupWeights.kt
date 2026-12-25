@@ -1,9 +1,9 @@
 package org.umamo.ui.viewport.gizmo
 
 import org.umamo.edit.VertexGroupRef
+import org.umamo.edit.weight.groupWeights
 import org.umamo.render.puppet.OVERLAY_WEIGHT_UNHELD
 import org.umamo.runtime.model.SkinBinding
-import org.umamo.runtime.model.groupWeights
 
 /**
  * Each vertex's weight in [group], for the mesh overlay to color the mesh by.  A vertex the group gives no weight is

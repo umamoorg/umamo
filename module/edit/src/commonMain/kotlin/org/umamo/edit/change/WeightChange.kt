@@ -1,6 +1,7 @@
 package org.umamo.edit.change
 
 import org.umamo.edit.VertexGroupRef
+import org.umamo.edit.WeightTool
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 
@@ -90,6 +91,25 @@ sealed interface WeightChange : Change {
 	data class CopyFromVertex(val drawableId: DrawableId, val deformerId: DeformerId?) : WeightChange {
 		override val undoability: Undoability = Undoability.Undoable
 		override val labelKey: String = "change.weight.copyFromVertex"
+	}
+
+	/**
+	 * Reworks the weights of vertex groups with one of the weight tools, as one step over several drawables.
+	 *
+	 * @property List<DrawableId> drawableIds The drawables whose weights were reworked.
+	 * @property WeightTool       tool        The tool, at the settings it first ran with.
+	 */
+	data class Rework(val drawableIds: List<DrawableId>, val tool: WeightTool) : WeightChange {
+		override val undoability: Undoability = Undoability.Undoable
+		override val labelKey: String =
+			when (tool) {
+				WeightTool.Normalize -> "change.weight.normalize"
+				is WeightTool.Invert -> "change.weight.invert"
+				is WeightTool.Clean -> "change.weight.clean"
+				is WeightTool.Quantize -> "change.weight.quantize"
+				is WeightTool.Levels -> "change.weight.levels"
+				is WeightTool.Smooth -> "change.weight.smooth"
+			}
 	}
 
 	/**

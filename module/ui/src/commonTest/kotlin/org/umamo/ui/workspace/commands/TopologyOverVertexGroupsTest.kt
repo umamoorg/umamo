@@ -6,6 +6,11 @@ import org.umamo.edit.MeshElement
 import org.umamo.edit.MeshSelection
 import org.umamo.edit.mesh.MergeTarget
 import org.umamo.edit.mesh.mergeParameters
+import org.umamo.edit.weight.WeightEditRules
+import org.umamo.edit.weight.weightsAt
+import org.umamo.edit.weight.withGroup
+import org.umamo.edit.weight.withGroupWeights
+import org.umamo.edit.weight.withoutMembers
 import org.umamo.render.eval.parentSpaceAt
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
@@ -14,12 +19,7 @@ import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
-import org.umamo.runtime.model.WeightEditRules
 import org.umamo.runtime.model.skinProblems
-import org.umamo.runtime.model.weightsAt
-import org.umamo.runtime.model.withGroup
-import org.umamo.runtime.model.withGroupWeights
-import org.umamo.runtime.model.withoutMembers
 import org.umamo.ui.transform.SkinTestRig
 import org.umamo.ui.transform.vertexGroupRestsOf
 import org.umamo.ui.workspace.HoveredSurface

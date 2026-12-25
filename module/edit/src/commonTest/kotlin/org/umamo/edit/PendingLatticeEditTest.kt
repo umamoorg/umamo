@@ -156,7 +156,7 @@ class PendingLatticeEditTest {
 		val held = shaped(3f, 4f)
 		session.commitPendingDeformerForms(DeformerChange.PoseLattice(listOf(second), ElementEditKind.Grab), DeformerFormOverrides(lattices = mapOf(second to held)))
 		session.commitPendingDeformerForms(DeformerChange.PoseLattice(listOf(cage), ElementEditKind.Grab), DeformerFormOverrides(lattices = mapOf(cage to shaped(1f, 2f))))
-		val operation = assertNotNull(session.registerAdjustableOperation(session.model.value, "area", listOf(OperatorParameter.IntParameter("x", "op.x", 1, 0, 2))) {})
+		val operation = assertNotNull(session.registerAdjustableOperation(AdjustableOperationKind.MergeVertices, session.model.value, "area", listOf(OperatorParameter.IntParameter("x", "op.x", 1, 0, 2))) {})
 		val stepsBefore = session.historyView.value.steps.size
 		val amended = shaped(5f, 6f)
 

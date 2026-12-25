@@ -422,13 +422,15 @@ class EditorSession private constructor(
 	 * refused, so it never registers against some other step's base.  One that should show its settings all
 	 * the same registers through [registerAdjustableOperationWithNoStep].
 	 *
-	 * @param PuppetModel committedModel The model the operation's commit published.
-	 * @param String?     areaId         The area the operation ran in, or null.
-	 * @param List        parameters     The operation's settings as it ran.
-	 * @param Function    rerun          Runs the operation again under the record it is given.
+	 * @param AdjustableOperationKind kind           Which operation it is, which says where the rows the rigger sets are kept.
+	 * @param PuppetModel             committedModel The model the operation's commit published.
+	 * @param String?                 areaId         The area the operation ran in, or null.
+	 * @param List                    parameters     The operation's settings as it ran.
+	 * @param Function                rerun          Runs the operation again under the record it is given.
 	 * @return AdjustableOperation? The record now live, or null when the registration was refused.
 	 */
 	fun registerAdjustableOperation(
+		kind: AdjustableOperationKind,
 		committedModel: PuppetModel,
 		areaId: String?,
 		parameters: List<OperatorParameter>,
@@ -442,7 +444,7 @@ class EditorSession private constructor(
 		}
 
 		lastBaseSnapshot = null
-		val record = AdjustableOperation(change, areaId, parameters, base, rerun, identity = Any())
+		val record = AdjustableOperation(kind, change, areaId, parameters, base, rerun, identity = Any())
 		mutableAdjustableOperation.value = record
 
 		return record
@@ -454,19 +456,21 @@ class EditorSession private constructor(
 	 * adjustment whose [rerun] lands a changed model through [amendLastCommit] records the operation's step, and
 	 * later ones rewrite that step.  Until then the record ends as any other does: at the next push, undo, or redo.
 	 *
-	 * @param Change   change     The change the operation would commit; its label titles the strip.
-	 * @param String?  areaId     The area the operation ran in, or null.
-	 * @param List     parameters The operation's settings as it ran.
-	 * @param Function rerun      Runs the operation again under the record it is given.
+	 * @param AdjustableOperationKind kind       Which operation it is, which says where the rows the rigger sets are kept.
+	 * @param Change                  change     The change the operation would commit; its label titles the strip.
+	 * @param String?                 areaId     The area the operation ran in, or null.
+	 * @param List                    parameters The operation's settings as it ran.
+	 * @param Function                rerun      Runs the operation again under the record it is given.
 	 * @return AdjustableOperation The record now live.
 	 */
 	fun registerAdjustableOperationWithNoStep(
+		kind: AdjustableOperationKind,
 		change: Change,
 		areaId: String?,
 		parameters: List<OperatorParameter>,
 		rerun: (AdjustableOperation) -> Unit,
 	): AdjustableOperation {
-		val record = AdjustableOperation(change, areaId, parameters, snapshot(), rerun, identity = Any(), hasStep = false)
+		val record = AdjustableOperation(kind, change, areaId, parameters, snapshot(), rerun, identity = Any(), hasStep = false)
 		lastBaseSnapshot = null
 		mutableAdjustableOperation.value = record
 
@@ -483,7 +487,7 @@ class EditorSession private constructor(
 	 */
 	fun adjustLastOperation(parameters: List<OperatorParameter>, adjustedKey: String? = null) {
 		val current = mutableAdjustableOperation.value ?: return
-		val updated = current.withParameters(parameters, adjustedKey)
+		val updated = current.adjustedTo(parameters, adjustedKey)
 		mutableAdjustableOperation.value = updated
 		updated.rerun(updated)
 	}
@@ -530,6 +534,8 @@ class EditorSession private constructor(
 		if (model !== mutableModel.value) {
 			commitStep(live.change, model = model, ownRecord = live.withItsStep())
 		}
+
+		keepRowsOf(operation)
 
 		return true
 	}
@@ -578,8 +584,21 @@ class EditorSession private constructor(
 		publish()
 		refreshFlags()
 		mutableChanges.tryEmit(operation.change)
+		keepRowsOf(operation)
 
 		return true
+	}
+
+	/**
+	 * Keeps the rows the rigger has set on [operation] for its next run, where the session is what keeps them
+	 * ([RowMemory.Session]).  The rows left alone are not kept, so the next run works them out afresh.
+	 *
+	 * @param AdjustableOperation operation The record whose adjustment landed.
+	 */
+	private fun keepRowsOf(operation: AdjustableOperation) {
+		if (operation.kind.memory == RowMemory.Session) {
+			settings.keepAdjustedRows(operation.kind, operation.adjustedParameters)
+		}
 	}
 
 	/**

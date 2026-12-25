@@ -24,48 +24,18 @@ val WEIGHT_RIG_SIDE = DeformerId("side")
 /** A warp under the lower bone. */
 val WEIGHT_RIG_WARP = DeformerId("warp")
 
-/** The parameter the rig's keyed offsets are on. */
-val WEIGHT_RIG_PARAMETER = ParameterId("swing")
-
 /** The strip. */
 val WEIGHT_RIG_STRIP = DrawableId("strip")
 
 /**
- * Where vertex [vertexIndex] rests under a deformer in this rig: a pair no two vertices or deformers share, so a
- * carried rest position can be told from any other.
- *
- * @param Int   vertexIndex The vertex.
- * @param Float base        The deformer's own number.
- * @return FloatArray The x and y.
- */
-fun weightRigRest(vertexIndex: Int, base: Float): FloatArray = floatArrayOf(base + vertexIndex, base + vertexIndex + 0.5f)
-
-/**
- * An influence over [vertices], each member resting at [weightRigRest] of [base].
+ * An influence over [vertices], every member resting at the deformer's origin.
  *
  * @param DeformerId deformerId The deformer.
  * @param IntArray   vertices   The member vertices, ascending.
  * @param FloatArray weights    One weight per member.
- * @param Float      base       The deformer's own number.
- * @param Boolean    keyed      Whether the members have keyed offsets, two keys of them.
  * @return SkinInfluence The influence.
  */
-fun weightRigInfluence(deformerId: DeformerId, vertices: IntArray, weights: FloatArray, base: Float = 100f, keyed: Boolean = false): SkinInfluence =
-	SkinInfluence(
-		deformerId = deformerId,
-		vertices = vertices,
-		weights = weights,
-		restPositions = FloatArray(vertices.size * 2) { componentIndex -> weightRigRest(vertices[componentIndex / 2], base)[componentIndex % 2] },
-		offsetGrid =
-			if (keyed) {
-				KeyformGrid(
-					listOf(KeyformAxis(WEIGHT_RIG_PARAMETER, floatArrayOf(0f, 1f))),
-					List(2) { keyIndex -> KeyformCell(intArrayOf(keyIndex), MeshDeltaForm(FloatArray(vertices.size * 2) { componentIndex -> (keyIndex + 1) * 1000f + vertices[componentIndex / 2] * 10f + componentIndex % 2 })) },
-				)
-			} else {
-				null
-			},
-	)
+fun weightRigInfluence(deformerId: DeformerId, vertices: IntArray, weights: FloatArray): SkinInfluence = SkinInfluence(deformerId, vertices, weights, restPositions = FloatArray(vertices.size * 2))
 
 /**
  * The strip under the head bone with the given skin.

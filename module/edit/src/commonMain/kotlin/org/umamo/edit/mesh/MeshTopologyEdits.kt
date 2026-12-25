@@ -1,6 +1,7 @@
 package org.umamo.edit.mesh
 
 import org.umamo.edit.ActiveMeshElement
+import org.umamo.edit.AdjustableOperationKind
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ElementTopology
@@ -492,7 +493,7 @@ fun EditorSession.mergeSelectedVertices(target: MergeTarget, areaId: String? = n
 	val mergedVertices = orderedVertices.toList()
 	// Every target keeps the survivor at the same index, so the selection this step carries stays valid
 	// when a rerun re-merges the same vertices from the record's base.
-	registerAdjustableOperation(model.value, areaId, mergeParameters(target)) { record ->
+	registerAdjustableOperation(AdjustableOperationKind.MergeVertices, model.value, areaId, mergeParameters(target)) { record ->
 		val adjustedTarget = mergeTargetOf(record.parameters, target)
 		val baseModel = record.baseSnapshot.model
 		val baseMesh = baseModel.meshOf(drawableId) ?: return@registerAdjustableOperation
