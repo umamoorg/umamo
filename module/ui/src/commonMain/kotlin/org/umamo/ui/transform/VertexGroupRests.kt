@@ -24,7 +24,8 @@ import org.umamo.runtime.model.weightsAt
  * the place it is drawn at now, at the default pose, read back through the deformer: so joining moves nothing at rest,
  * and from there the vertex follows the deformer by its weight.  Reading a place back through a deformer takes the
  * evaluator, which is why this half of Assign, and of copying a vertex's weights to others, lives here and hands :edit
- * plain numbers.
+ * plain numbers.  A merge or a cut across a group's edge reads the same places: the vertex it makes is part of one that
+ * never rested in the group.
  */
 
 /**
@@ -39,9 +40,33 @@ import org.umamo.runtime.model.weightsAt
  */
 internal fun vertexGroupRestsOf(model: PuppetModel, drawableId: DrawableId, deformerId: DeformerId): FloatArray? {
 	val world = captureDrawableWorld(model, emptyMap(), drawableId)?.world ?: return null
-	val deformerSpace = parentSpaceAt(model, deformerId) ?: return null
 
-	return worldPointsIntoParent(deformerSpace, world)
+	return restsUnder(model, deformerId, world)
+}
+
+/**
+ * World places at the default pose, read back through a deformer's chain into its space.
+ *
+ * @param PuppetModel model      The model.
+ * @param DeformerId  deformerId The deformer.
+ * @param FloatArray  world      The places, interleaved x, z.
+ * @return FloatArray? The places in the deformer's space, x then y, or null when the default pose does not draw it.
+ */
+private fun restsUnder(model: PuppetModel, deformerId: DeformerId, world: FloatArray): FloatArray? = parentSpaceAt(model, deformerId)?.let { deformerSpace -> worldPointsIntoParent(deformerSpace, world) }
+
+/**
+ * Where the active mesh's vertices would rest in any group, as [vertexGroupRestsOf] has it: what a merge or a cut
+ * needs to make a vertex from one in the group and one that is not.  The mesh and the model are the ones at the call,
+ * so a rerun that asks later still reads the mesh as it was; nothing is measured until a group is asked for.
+ *
+ * @return Function The rests by the group's deformer, null for one that cannot be measured.
+ */
+internal fun EditorSession.activeMeshGroupRests(): (DeformerId) -> FloatArray? {
+	val current = model.value
+	val drawableId = meshSelection.value.activeDrawableId ?: return { null }
+	val world by lazy(LazyThreadSafetyMode.NONE) { captureDrawableWorld(current, emptyMap(), drawableId)?.world }
+
+	return { deformerId -> world?.let { places -> restsUnder(current, deformerId, places) } }
 }
 
 /**

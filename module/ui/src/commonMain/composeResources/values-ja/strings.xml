@@ -866,7 +866,7 @@
 	<string name="notice_edit_bone_has_no_pivot">このボーンには編集できる基準点がありません。</string>
 	<string name="notice_edit_bone_hidden_at_rest">このボーンはデフォルトのポーズで描画されないため、編集できません。</string>
 	<string name="notice_edit_bone_duplicate_needs_whole">ボーンを複製するには、ヘッドとテールの両方を選択してください。</string>
-	<string name="notice_edit_skin_weights_differ">ここでは実行できません。頂点のウェイトが異なるボーンに付いています。最初か最後の頂点にマージするか、先に同じボーンへウェイトを付けてください。</string>
+	<string name="notice_edit_skin_weights_differ">ここでは実行できません。頂点のウェイトが異なるボーンに付いていて、メッシュがデフォルトのポーズで描画されていません。最初か最後の頂点へのマージは実行できます。</string>
 	<string name="notice_edit_bone_children_moved">編集したボーンの配下にある %1$d 個のオブジェクトをその場に保てなかったため、それらのアートが動きました。</string>
 	<string name="notice_edit_warp_has_no_lattice">このワープデフォーマには編集できる格子がありません。</string>
 	<string name="notice_edit_warp_hidden_at_rest">このワープデフォーマはデフォルトのポーズで描画されないため、格子を編集できません。</string>

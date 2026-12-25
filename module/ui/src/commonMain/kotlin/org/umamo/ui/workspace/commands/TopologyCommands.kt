@@ -22,6 +22,7 @@ import org.umamo.ui.action.CommandFamily
 import org.umamo.ui.action.CommandHint
 import org.umamo.ui.action.CommandTable
 import org.umamo.ui.resources.*
+import org.umamo.ui.transform.activeMeshGroupRests
 import org.umamo.ui.workspace.SpaceScope
 
 /**
@@ -48,26 +49,25 @@ internal fun topologyCommands(
 			// Whole objects are copied outside Edit mode; inside it, what the session edits decides.
 			availability = CommandAvailability { editorSession?.let { live -> live.mode.value != EditorMode.Edit || live.meshSelection.value.allows(TopologyEdit.Duplicate) } == true },
 		) {
-			val live = editorSession
 
-			if (live != null) {
+			if (editorSession != null) {
 				// The duplicate itself needs no area - it is a model edit - so it runs wherever the pointer
 				// is.  Only the auto-grab needs a viewport, and it simply does not happen when the pointer
 				// is on a UV editor or a panel: starting a grab in an area the user is not pointing at is
 				// worse than leaving the copies where they landed for an explicit one.  Both modes read the
 				// same rule from viewportArea(), which is null off a viewport.
-				if (live.mode.value == EditorMode.Edit) {
+				if (editorSession.mode.value == EditorMode.Edit) {
 					// Only copies are grabbed: a duplicate that made none (half a bone's points) would otherwise drag the
 					// points it was asked to copy.
-					if (live.duplicateSelectedElements()) {
+					if (editorSession.duplicateSelectedElements()) {
 						// Proportional weights would drag the ORIGINAL vertices along with the fresh copies, so
 						// the auto-grab latch opts out of them (Blender parity).
 						routing.viewportArea()?.let { areaId ->
-							live.beginMeshOperator(MeshOperatorKind.Grab, areaId, suppressProportional = true)
+							editorSession.beginMeshOperator(MeshOperatorKind.Grab, areaId, suppressProportional = true)
 						}
 					}
-				} else if (live.duplicateSelectedObjects().isNotEmpty()) {
-					routing.viewportArea()?.let { areaId -> live.beginObjectOperator(MeshOperatorKind.Grab, areaId) }
+				} else if (editorSession.duplicateSelectedObjects().isNotEmpty()) {
+					routing.viewportArea()?.let { areaId -> editorSession.beginObjectOperator(MeshOperatorKind.Grab, areaId) }
 				}
 			}
 		},
@@ -98,7 +98,7 @@ internal fun topologyCommands(
 			availability = availability.editAllows(TopologyEdit.Merge),
 			group = CommandFamily.MergeTarget,
 		) {
-			editorSession?.mergeSelectedVertices(MergeTarget.AtCenter, routing.operationStripArea())
+			editorSession?.mergeSelectedVertices(MergeTarget.AtCenter, routing.operationStripArea(), editorSession.activeMeshGroupRests())
 			editorSession?.closePieMenu()
 		},
 		Command(
@@ -107,7 +107,7 @@ internal fun topologyCommands(
 			availability = availability.editAllows(TopologyEdit.Merge),
 			group = CommandFamily.MergeTarget,
 		) {
-			editorSession?.mergeSelectedVertices(MergeTarget.AtFirst, routing.operationStripArea())
+			editorSession?.mergeSelectedVertices(MergeTarget.AtFirst, routing.operationStripArea(), editorSession.activeMeshGroupRests())
 			editorSession?.closePieMenu()
 		},
 		Command(
@@ -116,7 +116,7 @@ internal fun topologyCommands(
 			availability = availability.editAllows(TopologyEdit.Merge),
 			group = CommandFamily.MergeTarget,
 		) {
-			editorSession?.mergeSelectedVertices(MergeTarget.AtLast, routing.operationStripArea())
+			editorSession?.mergeSelectedVertices(MergeTarget.AtLast, routing.operationStripArea(), editorSession.activeMeshGroupRests())
 			editorSession?.closePieMenu()
 		},
 		Command(
@@ -134,7 +134,7 @@ internal fun topologyCommands(
 			title = Res.string.cmd_mesh_connect,
 			availability = availability.editAllows(TopologyEdit.Connect),
 		) {
-			editorSession?.connectSelectedVertices()
+			editorSession?.connectSelectedVertices(editorSession.activeMeshGroupRests())
 		},
 		Command(
 			"mesh.vertexSlide",
