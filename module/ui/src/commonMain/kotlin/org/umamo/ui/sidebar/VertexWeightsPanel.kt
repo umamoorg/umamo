@@ -37,8 +37,8 @@ import org.umamo.edit.weight.hasOtherSelectedVertices
 import org.umamo.edit.weight.previewVertexWeight
 import org.umamo.edit.weight.removeVerticesFromGroup
 import org.umamo.edit.weight.setVertexWeight
+import org.umamo.edit.weight.weightsAt
 import org.umamo.runtime.model.DeformerId
-import org.umamo.runtime.model.weightsAt
 import org.umamo.ui.action.CommandButton
 import org.umamo.ui.action.CommandFamily
 import org.umamo.ui.action.LocalCommands

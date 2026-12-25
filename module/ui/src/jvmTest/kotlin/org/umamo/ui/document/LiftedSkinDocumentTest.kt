@@ -19,6 +19,7 @@ import org.umamo.edit.parameter.deleteParameter
 import org.umamo.edit.property.setSourceLayerDisplay
 import org.umamo.edit.structure.duplicateSelectedObjects
 import org.umamo.edit.structure.rename
+import org.umamo.edit.weight.weightsAt
 import org.umamo.format.atlas.AtlasPackOptions
 import org.umamo.format.cmo3.Cmo3
 import org.umamo.format.cmo3.caff.CaffArchive
@@ -56,7 +57,6 @@ import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.runtime.model.RuntimeTarget
-import org.umamo.runtime.model.weightsAt
 import org.umamo.storage.LogLevel
 import org.umamo.storage.UmamoLog
 import org.umamo.testkit.requireSample

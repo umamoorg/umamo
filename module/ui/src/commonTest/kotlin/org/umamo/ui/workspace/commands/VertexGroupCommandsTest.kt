@@ -9,14 +9,16 @@ import org.umamo.edit.PieMenuKind
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.VertexGroupRef
+import org.umamo.edit.weight.WeightSubset
 import org.umamo.edit.weight.lockedVertexGroupsOf
 import org.umamo.edit.weight.weightEditDrawableId
+import org.umamo.edit.weight.weightSubsetOf
+import org.umamo.edit.weight.weightsAt
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.SkinBinding
 import org.umamo.runtime.model.skinProblems
-import org.umamo.runtime.model.weightsAt
 import org.umamo.ui.action.Command
 import org.umamo.ui.transform.SkinTestRig
 import org.umamo.ui.workspace.HoveredSurface
@@ -39,7 +41,8 @@ class VertexGroupCommandsTest {
 	private val upper = SkinTestRig.upper
 	private val lower = SkinTestRig.lower
 	private val groupCommands = listOf("vertexGroup.pie", "vertexGroup.assign", "vertexGroup.removeFrom", "vertexGroup.select", "vertexGroup.deselect")
-	private val weightTools = listOf("vertexGroup.removeFromAll", "weights.normalizeAll", "weights.limitTotal")
+	private val reworkingTools = listOf("weights.normalize", "weights.invert", "weights.clean", "weights.quantize", "weights.levels", "weights.smooth")
+	private val weightTools = listOf("vertexGroup.removeFromAll", "weights.normalizeAll", "weights.limitTotal") + reworkingTools
 	private val lockCommands = listOf("vertexGroup.lockAll", "vertexGroup.unlockAll", "vertexGroup.invertLocks")
 	private val vertexCommands = setOf("weights.normalizeVertex", "weights.copyVertex")
 
@@ -247,6 +250,42 @@ class VertexGroupCommandsTest {
 
 		assertEquals(viewportArea, shown.areaId)
 		assertEquals("change.weight.limitTotal", shown.change.labelKey)
+	}
+
+	/** Each tool that reworks a group's weights starts on the active group alone, at settings its strip shows. */
+	@Test
+	fun theReworkingToolsStartOnTheActiveGroupAndShowTheirSettings() {
+		// Vertices 1 and 2 have a half and a quarter under the upper bone, the active group's, and vertex 3 has none.
+		val expected =
+			mapOf(
+				"weights.normalize" to listOf(1f, 0.5f, null),
+				"weights.invert" to listOf(0.5f, 0.75f, 1f),
+				"weights.clean" to listOf(0.5f, 0.25f, null),
+				"weights.quantize" to listOf(0.5f, 0.25f, null),
+				"weights.levels" to listOf(0.5f, 0.25f, null),
+				// Vertex 1 has 1, a quarter, and nothing beside it, vertex 2 has 1, a half, and nothing, and vertex 3 those two.
+				"weights.smooth" to listOf(0.25f + 0.5f * 1.25f / 3f, 0.125f + 0.5f * 1.5f / 3f, 0.5f * 0.75f / 2f),
+			)
+
+		assertEquals(reworkingTools, expected.keys.toList())
+
+		for ((commandId, weights) in expected) {
+			val session = editing(1, 2, 3)
+			commands(session).run(commandId)
+
+			val shown = assertNotNull(session.adjustableOperation.value, "$commandId shows its settings, though some change nothing at first")
+
+			assertEquals(viewportArea, shown.areaId)
+			assertEquals("change.weight." + commandId.removePrefix("weights."), shown.change.labelKey)
+			assertEquals(WeightSubset.ActiveGroup, weightSubsetOf(shown.parameters, WeightSubset.AllGroups))
+
+			for ((position, weight) in weights.withIndex()) {
+				val held = weights(session, position + 1)[upper]
+
+				assertEquals(weight == null, held == null, "$commandId: vertex ${position + 1} is held at $held")
+				assertEquals(weight ?: 0f, held ?: 0f, 1e-6f, "$commandId: vertex ${position + 1}")
+			}
+		}
 	}
 
 	/** The commands over the active vertex need one: an active vertex, and to copy, another selected beside it and none of its groups locked. */

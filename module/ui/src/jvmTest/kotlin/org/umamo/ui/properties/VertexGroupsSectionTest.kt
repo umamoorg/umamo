@@ -33,11 +33,11 @@ import org.umamo.edit.VertexGroupRef
 import org.umamo.edit.weight.activeVertexGroupOf
 import org.umamo.edit.weight.lockedVertexGroupsOf
 import org.umamo.edit.weight.weightEditDrawableId
+import org.umamo.edit.weight.weightsAt
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.OrgChild
-import org.umamo.runtime.model.weightsAt
 import org.umamo.ui.LocalSettings
 import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.action.LocalCommands
@@ -47,6 +47,7 @@ import org.umamo.ui.resources.cmd_vertex_group_remove_from_all
 import org.umamo.ui.resources.cmd_vertex_group_select_row
 import org.umamo.ui.resources.cmd_weights_limit_total_row
 import org.umamo.ui.resources.cmd_weights_normalize_all_row
+import org.umamo.ui.resources.cmd_weights_smooth_row
 import org.umamo.ui.resources.menu_weights
 import org.umamo.ui.resources.properties_field_auto_normalize
 import org.umamo.ui.resources.properties_section_vertex_groups
@@ -321,6 +322,7 @@ class VertexGroupsSectionTest {
 
 			onNodeWithText(getString(Res.string.cmd_vertex_group_remove_from_all)).assertExists()
 			onNodeWithText(getString(Res.string.cmd_weights_normalize_all_row)).assertExists()
+			onNodeWithText(getString(Res.string.cmd_weights_smooth_row)).assertExists()
 			onNodeWithText(getString(Res.string.cmd_weights_limit_total_row)).assertExists()
 		}
 

@@ -21,24 +21,16 @@ import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.SkinBinding
-import org.umamo.runtime.model.WeightEditRules
-import org.umamo.runtime.model.normalizedAll
-import org.umamo.runtime.model.skinLimitedTo
-import org.umamo.runtime.model.withGroup
-import org.umamo.runtime.model.withGroupWeights
-import org.umamo.runtime.model.withParentWeights
-import org.umamo.runtime.model.withoutGroup
-import org.umamo.runtime.model.withoutMembers
-import org.umamo.runtime.model.withoutMembersOfAnyGroup
 
 /*
  * A drawable's vertex groups, edited through the session: groups added and removed, weights assigned and taken away,
  * the tools over all of a vertex's weights, and a group's members selected.
  *
- * The weight rules themselves are the model's (SkinWeights.kt).  What is here is which drawable, which group, which
+ * The weight rules themselves are in SkinWeights.kt.  What is here is which drawable, which group, which
  * vertices, and which locks an edit runs with, the one history step it records, and its row on the operation strip.
  * Where a vertex joins a group it needs a place to rest in the group's deformer's space, which takes the evaluator
- * this module cannot see, so an edit that can add members is handed those rests by its caller.
+ * this module cannot see, so an edit that can add members is handed those rests by its caller.  The tools that rework
+ * a group's weights are in WeightTools.kt.
  */
 
 /**
@@ -367,7 +359,7 @@ fun EditorSession.limitTotalWeights(targets: List<WeightTarget>, limit: Int = WE
  * @param Function     rerun      The tool under changed rows, over the model it started on.
  * @return Boolean True when a step was recorded.
  */
-private fun EditorSession.commitAdjustable(
+internal fun EditorSession.commitAdjustable(
 	change: WeightChange,
 	areaId: String?,
 	parameters: List<OperatorParameter>,

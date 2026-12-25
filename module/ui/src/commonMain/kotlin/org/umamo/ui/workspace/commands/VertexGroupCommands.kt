@@ -1,7 +1,9 @@
 package org.umamo.ui.workspace.commands
 
+import org.jetbrains.compose.resources.StringResource
 import org.umamo.edit.EditorSession
 import org.umamo.edit.PieMenuKind
+import org.umamo.edit.WeightTool
 import org.umamo.edit.weight.activeWeightVertex
 import org.umamo.edit.weight.canAssignToVertexGroup
 import org.umamo.edit.weight.canCopyActiveVertexWeights
@@ -29,13 +31,15 @@ import org.umamo.ui.action.CommandTable
 import org.umamo.ui.resources.*
 import org.umamo.ui.transform.assignSelectedToVertexGroup
 import org.umamo.ui.transform.copyActiveVertexWeightsToSelected
+import org.umamo.ui.transform.runWeightToolOnSelection
 
 /**
  * The vertex group commands.  The Vertex Groups family is what a mesh's active group does with the selected vertices
  * in Edit mode: Assign and Remove set and take away their weight in it, Select and Deselect pick its vertices, and
- * Remove from All takes the selected vertices out of every group.  The Weights family is the tools over all of a
- * vertex's weights, Normalize All and Limit Total, and the locks that hold a group's weights against them.  The Vertex
- * Weights family is the active vertex's alone: its weights normalized, or copied to the other selected vertices.
+ * Remove from All takes the selected vertices out of every group.  The Weights family is the tools that rewrite
+ * weights already given, some over all of a vertex's weights and some over a group's, and the locks that hold a group's
+ * weights against them.  The Vertex Weights family is the active vertex's alone: its weights normalized, or copied to
+ * the other selected vertices.
  *
  * @param EditorSession? editorSession The open document's session, or null (every command then no-ops).
  * @param CommandRouting routing       The hovered-area resolver, read at dispatch for the area a strip shows in.
@@ -48,6 +52,27 @@ internal fun vertexGroupCommands(
 	val inMeshEditSession = CommandAvailability { editorSession?.vertexGroupTarget() != null }
 	val hasWeightTargets = CommandAvailability { editorSession?.hasWeightTargets() == true }
 	val hasGroupsToLock = CommandAvailability { editorSession?.let { session -> session.vertexGroupDrawableId()?.let(session::hasVertexGroups) } == true }
+
+	/**
+	 * The command of a tool that reworks a group's weights.  It starts on the active group at the tool's own defaults, and
+	 * the operation strip holds the rest.
+	 *
+	 * @param String         id    The command's id.
+	 * @param StringResource title The command's title.
+	 * @param StringResource row   Its label among the family's rows.
+	 * @param WeightTool     tool  The tool.
+	 * @return Command The command.
+	 */
+	fun weightTool(id: String, title: StringResource, row: StringResource, tool: WeightTool): Command =
+		Command(
+			id,
+			title = title,
+			availability = hasWeightTargets,
+			group = CommandSection.WeightTools,
+			groupLabel = row,
+		) {
+			editorSession?.runWeightToolOnSelection(tool, routing.operationStripArea())
+		}
 
 	return commandTable(
 		CommandTable.VertexGroups,
@@ -119,6 +144,12 @@ internal fun vertexGroupCommands(
 		) {
 			editorSession?.let { session -> session.normalizeAllWeights(session.weightTargets(), lockActive = true, areaId = routing.operationStripArea()) }
 		},
+		weightTool("weights.normalize", Res.string.cmd_weights_normalize, Res.string.cmd_weights_normalize_row, WeightTool.Normalize),
+		weightTool("weights.invert", Res.string.cmd_weights_invert, Res.string.cmd_weights_invert_row, WeightTool.Invert()),
+		weightTool("weights.clean", Res.string.cmd_weights_clean, Res.string.cmd_weights_clean_row, WeightTool.Clean()),
+		weightTool("weights.quantize", Res.string.cmd_weights_quantize, Res.string.cmd_weights_quantize_row, WeightTool.Quantize()),
+		weightTool("weights.levels", Res.string.cmd_weights_levels, Res.string.cmd_weights_levels_row, WeightTool.Levels()),
+		weightTool("weights.smooth", Res.string.cmd_weights_smooth, Res.string.cmd_weights_smooth_row, WeightTool.Smooth()),
 		Command(
 			"weights.limitTotal",
 			title = Res.string.cmd_weights_limit_total,

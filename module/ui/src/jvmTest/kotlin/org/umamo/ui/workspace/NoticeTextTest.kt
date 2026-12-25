@@ -3,9 +3,13 @@ package org.umamo.ui.workspace
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runComposeUiTest
 import org.jetbrains.compose.resources.stringResource
+import org.umamo.edit.OperatorParameter
 import org.umamo.edit.VertexGroupRef
+import org.umamo.edit.WeightTool
 import org.umamo.edit.change.WeightChange
 import org.umamo.edit.weight.WeightParameterKeys
+import org.umamo.edit.weight.WeightSubset
+import org.umamo.edit.weight.weightToolParameters
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.ui.resources.Res
@@ -22,6 +26,7 @@ import org.umamo.ui.workspace.operationstrip.operatorParameterLabel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
@@ -70,6 +75,7 @@ class NoticeTextTest {
 		runComposeUiTest {
 			val drawableId = DrawableId("strip")
 			val deformerId = DeformerId("bone")
+			val weightTools = listOf(WeightTool.Normalize, WeightTool.Invert(), WeightTool.Clean(), WeightTool.Quantize(), WeightTool.Levels(), WeightTool.Smooth())
 			val changes =
 				listOf(
 					WeightChange.AddGroup(drawableId, deformerId),
@@ -79,7 +85,9 @@ class NoticeTextTest {
 					WeightChange.RemoveFromAllGroups(listOf(drawableId)),
 					WeightChange.NormalizeAll(listOf(drawableId)),
 					WeightChange.LimitTotal(listOf(drawableId)),
-				)
+				) + weightTools.map { tool -> WeightChange.Rework(listOf(drawableId), tool) }
+			val toolRows = weightTools.flatMap { tool -> weightToolParameters(tool, WeightSubset.ActiveGroup) }.distinctBy { row -> row.key }
+			val subsetKeys = toolRows.filterIsInstance<OperatorParameter.ChoiceParameter>().single().choices.map { choice -> assertNotNull(choice.labelKey) }
 			var notDrawn = ""
 			var notDrawnMessage = ""
 			var notDrawnOther = ""
@@ -87,6 +95,8 @@ class NoticeTextTest {
 			var labels = emptyList<String>()
 			var rowLabels = emptyList<String>()
 			var rowTexts = emptyList<String>()
+			var toolRowLabels = emptyMap<String, String>()
+			var subsetLabels = emptyList<String>()
 
 			setContent {
 				notDrawn = noticeText("notice.weights.groupNotDrawn", listOf("Tail Warp"))
@@ -95,6 +105,8 @@ class NoticeTextTest {
 				unknownLabel = stringResource(Res.string.history_unknown)
 				labels = changes.map { change -> changeLabel(change.labelKey) }
 				rowLabels = listOf(WeightParameterKeys.WEIGHT, WeightParameterKeys.LIMIT, WeightParameterKeys.LOCK_ACTIVE).map { labelKey -> operatorParameterLabel(labelKey) }
+				toolRowLabels = toolRows.associate { row -> row.key to operatorParameterLabel(row.labelKey) }
+				subsetLabels = subsetKeys.map { labelKey -> operatorParameterLabel(labelKey) }
 				rowTexts = listOf(stringResource(Res.string.weights_options_weight), stringResource(Res.string.weights_options_limit), stringResource(Res.string.weights_options_lock_active))
 			}
 
@@ -108,5 +120,8 @@ class NoticeTextTest {
 			assertEquals(labels.size, labels.distinct().size, "and no two share one: $labels")
 			assertEquals(rowTexts, rowLabels, "Weight, Limit, and Lock Active each read their own label")
 			assertEquals(rowLabels.size, rowLabels.distinct().size, "and no two share one: $rowLabels")
+			assertTrue(toolRowLabels.none { (key, label) -> label == key || label.isEmpty() }, "every row of a tool has a label: $toolRowLabels")
+			assertEquals(toolRowLabels.size, toolRowLabels.values.distinct().size, "and no two share one: $toolRowLabels")
+			assertTrue(subsetLabels.none { label -> label in subsetKeys } && subsetLabels.distinct().size == 2, "as has each choice of groups: $subsetLabels")
 		}
 }

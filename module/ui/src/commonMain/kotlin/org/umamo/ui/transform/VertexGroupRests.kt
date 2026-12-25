@@ -3,19 +3,22 @@ package org.umamo.ui.transform
 import org.umamo.edit.EditorSession
 import org.umamo.edit.NoticePlacement
 import org.umamo.edit.VertexGroupRef
+import org.umamo.edit.WeightTool
 import org.umamo.edit.weight.WeightVertex
 import org.umamo.edit.weight.activeWeightVertex
 import org.umamo.edit.weight.assignVertexWeights
 import org.umamo.edit.weight.copyVertexWeight
 import org.umamo.edit.weight.copyVertexWeights
 import org.umamo.edit.weight.otherSelectedVerticesOf
+import org.umamo.edit.weight.runWeightTool
 import org.umamo.edit.weight.selectedVerticesOf
 import org.umamo.edit.weight.vertexGroupTarget
+import org.umamo.edit.weight.weightTargets
+import org.umamo.edit.weight.weightsAt
 import org.umamo.render.eval.parentSpaceAt
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
-import org.umamo.runtime.model.weightsAt
 
 /*
  * Where a vertex rests when it joins a vertex group.
@@ -23,8 +26,8 @@ import org.umamo.runtime.model.weightsAt
  * A group's deformer places each member from a rest position in the deformer's own space.  A vertex that joins takes
  * the place it is drawn at now, at the default pose, read back through the deformer: so joining moves nothing at rest,
  * and from there the vertex follows the deformer by its weight.  Reading a place back through a deformer takes the
- * evaluator, which is why this half of Assign, and of copying a vertex's weights to others, lives here and hands :edit
- * plain numbers.  A merge or a cut across a group's edge reads the same places: the vertex it makes is part of one that
+ * evaluator, which is why this half of Assign, of copying a vertex's weights to others, and of the weight tools that
+ * spread a group to more vertices, lives here and hands :edit plain numbers.  A merge or a cut across a group's edge reads the same places: the vertex it makes is part of one that
  * never rested in the group.
  */
 
@@ -53,6 +56,16 @@ internal fun vertexGroupRestsOf(model: PuppetModel, drawableId: DrawableId, defo
  * @return FloatArray? The places in the deformer's space, x then y, or null when the default pose does not draw it.
  */
 private fun restsUnder(model: PuppetModel, deformerId: DeformerId, world: FloatArray): FloatArray? = parentSpaceAt(model, deformerId)?.let { deformerSpace -> worldPointsIntoParent(deformerSpace, world) }
+
+/**
+ * Tells the rigger that no vertex can join a group, since the default pose does not draw its deformer.
+ *
+ * @param PuppetModel model      The model the deformer is in.
+ * @param DeformerId  deformerId The group's deformer, which the notice names.
+ */
+private fun EditorSession.emitGroupNotDrawn(model: PuppetModel, deformerId: DeformerId) {
+	emitNotice("notice.weights.groupNotDrawn", NoticePlacement.NearCursor, listOf(model.deformerById[deformerId]?.name ?: deformerId.raw))
+}
 
 /**
  * Where the active mesh's vertices would rest in any group, as [vertexGroupRestsOf] has it: what a merge or a cut
@@ -90,10 +103,54 @@ private fun EditorSession.joinRestsOrNotice(drawableId: DrawableId, deformerId: 
 	val rests = vertexGroupRestsOf(current, drawableId, deformerId)
 
 	if (rests == null) {
-		emitNotice("notice.weights.groupNotDrawn", NoticePlacement.NearCursor, listOf(current.deformerById[deformerId]?.name ?: deformerId.raw))
+		emitGroupNotDrawn(current, deformerId)
 	}
 
 	return rests
+}
+
+/**
+ * Where the vertices of any drawable would rest in any group, as [vertexGroupRestsOf] has it: what a weight tool needs
+ * to put more vertices in the groups it works on.  The model is the one at the call, so a changed strip row reads the
+ * drawables as they were; each drawable's places and each group's rests are measured once, when first asked for.  A
+ * group whose deformer the default pose does not draw takes no vertex, and a notice names it that once.
+ *
+ * @return Function The rests by drawable and by the group's deformer, null for a group no vertex can join.
+ */
+private fun EditorSession.joinRestsOfAnyGroup(): (DrawableId, DeformerId) -> FloatArray? {
+	val current = model.value
+	val worldByDrawable = HashMap<DrawableId, FloatArray?>()
+	val restsByGroup = HashMap<Pair<DrawableId, DeformerId>, FloatArray?>()
+
+	return { drawableId, deformerId ->
+		val group = drawableId to deformerId
+
+		if (group !in restsByGroup) {
+			if (drawableId !in worldByDrawable) {
+				worldByDrawable[drawableId] = captureDrawableWorld(current, emptyMap(), drawableId)?.world
+			}
+
+			val rests = worldByDrawable[drawableId]?.let { world -> restsUnder(current, deformerId, world) }
+			restsByGroup[group] = rests
+
+			if (rests == null) {
+				emitGroupNotDrawn(current, deformerId)
+			}
+		}
+
+		restsByGroup[group]
+	}
+}
+
+/**
+ * Runs a weight tool over the active group of each skinned drawable the session's selection is on, as [weightTargets]
+ * has it.
+ *
+ * @param WeightTool tool   The tool with its settings.
+ * @param String?    areaId The area the operation strip shows in, or null.
+ */
+internal fun EditorSession.runWeightToolOnSelection(tool: WeightTool, areaId: String?) {
+	runWeightTool(weightTargets(), tool, areaId = areaId, joinRestsOf = joinRestsOfAnyGroup())
 }
 
 /**
