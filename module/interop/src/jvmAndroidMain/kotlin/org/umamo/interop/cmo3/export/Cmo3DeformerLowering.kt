@@ -195,9 +195,8 @@ internal class Cmo3DeformerLowering(
 	}
 
 	/**
-	 * Writes the handle of every bone the canvas shows at another length than the file has it: one with a new length,
-	 * and one whose scale at rest changed, its own or a bone's above it.  A handle left as it was there would come
-	 * back as another length, since an import reads it against the scale the bone stands at.
+	 * Writes handleLengthOnCanvas for every bone whose canvas length changed, including from a rest-scale change on the
+	 * bone or an ancestor.  Leaving the stored handle alone would alter the bone's length on re-import.
 	 */
 	private fun lowerHandleLengths() {
 		val storedLengths = context.baseline.boneLengthsOnCanvas()

@@ -167,12 +167,11 @@ data class MeshSelection(
 	val activeDrawableId: DrawableId? get() = activeOwner?.drawableId
 
 	/**
-	 * This session with [owner] as its active owner, when [owner] is one of the session's owners.  The active element
-	 * goes with it: one that is not selected there gives way to the last element that is, or to none, so an edit that
-	 * reads both never takes one owner's index for another's.  A session with no active element is given none.
+	 * Returns this selection with [owner] active when [owner] belongs to the session, reconciling [activeElement] to
+	 * an element selected on [owner] (or null).
 	 *
 	 * @param ElementOwner? owner The owner to make active, or null for none.
-	 * @return MeshSelection The session with that owner active, or this one for an owner it does not hold.
+	 * @return MeshSelection The selection with that owner active, or this instance if [owner] is absent.
 	 */
 	fun withActiveOwner(owner: ElementOwner?): MeshSelection {
 		if (owner == null || owner !in owners) {

@@ -89,8 +89,7 @@ internal class ToShapeCapture(
 		}
 
 	/**
-	 * Whether any setting of the strip's rows would move a point.  A sphere bends whatever reaches from its pivot in any
-	 * direction, where a cylinder needs reach across its axis, so a whole turn onto one answers for them all.
+	 * Whether any strip setting can move a point, tested with a full-turn sphere since it moves any point off the pivot.
 	 *
 	 * @return Boolean False for a selection with no reach, which no shape bends.
 	 */
@@ -213,9 +212,8 @@ internal fun toShapeCaptureOf(
  * Runs a To Shape over the selected points as one undo step, registered on the operation strip in [areaId] with its
  * Shape, Axis, Degrees, and Factor rows, and hands the depth rotation the depth of the shape's center over the
  * Unchanged surface.  It runs in Pose mode alone, never while a modal operator holds the session; a selection that
- * covers nothing or that no shape would bend posts a near-cursor notice and records nothing.  Where it is the rows kept
- * from the last run that bend nothing, a Factor of 0 or an axis the points lie along, the run records no step and shows on
- * the strip all the same, where they can be changed.
+ * covers nothing or that no shape would bend posts a near-cursor notice and records nothing.  If the retained strip
+ * settings bend nothing, the run opens the strip without recording an undo step.
  *
  * @param EditorSession                      session         The session owning the selection and the commits.
  * @param List<OwnerWorldGeometry>           geometries      The session owners' live world geometry.
@@ -269,8 +267,8 @@ internal fun runToShape(
  * @param ToShapeSettings    settings            The shape it landed with.
  * @param DepthRotationSetup depthRotationBefore The depth rotation's setup before the To Shape ran, which an adjustment
  *   that bends nothing puts back.
- * @param Boolean            landed              Whether the To Shape recorded a step; one that did not gets its step from the
- *   first adjustment that bends something.
+ * @param Boolean            landed              Whether the To Shape recorded an undo step; if false, the first non-empty
+ *   adjustment creates one.
  * @return AdjustableOperation? The record, or null when the session refused the registration.
  */
 internal fun registerToShapeAdjustment(

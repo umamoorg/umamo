@@ -43,12 +43,12 @@ internal fun ObserveForCommands(vararg values: Any?) {
  * so the chord, the palette, and this button run the same thing over the same selection.  Draws nothing while the
  * command is not registered.
  *
- * A button that stands under its family's heading, as a row of a menu does, wears the label the command goes by
- * there ([rowLabelText]): "Assign" under Vertex Groups, where the title says the whole of it again.
+ * When [underHeading] is true, the button uses [rowLabelText] instead of [titleText], matching a menu row under
+ * the same family heading.
  *
  * @param String   commandId    The command.
  * @param Modifier modifier     The layout modifier.
- * @param Boolean  underHeading Whether the button stands under its family's heading.
+ * @param Boolean  underHeading Whether the button uses the short row label.
  */
 @Composable
 @NonSkippableComposable

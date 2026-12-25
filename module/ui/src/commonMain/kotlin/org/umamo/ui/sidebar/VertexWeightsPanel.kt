@@ -156,8 +156,8 @@ internal fun VertexWeightsPanel(context: SidebarContext) {
 }
 
 /**
- * The active vertex's row for one vertex group: the group's name, the weight, and the two buttons that act on it.  A
- * locked group's row only shows, with the lock where the remove button was.
+ * Row for one vertex group on the active vertex: name, weight field, copy, and remove (or a read-only lock when
+ * locked).
  *
  * @param EditorSession session     The session.
  * @param WeightVertex  vertex      The active vertex.
@@ -218,7 +218,7 @@ private fun GroupWeightRow(
 }
 
 /**
- * One row of the panel: a name that makes its group the active one, filled while it is, then the weight's controls.
+ * One panel row: a clickable group name followed by its weight controls.
  *
  * @param String   name       The group's name.
  * @param Boolean  active     Whether this is the drawable's active group.

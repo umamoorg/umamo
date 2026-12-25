@@ -4,7 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** Pins the demand register's one fact, whether any area shows its part of the overlay, as areas show it, hide it, and leave. */
+/** Tests that [OverlayDemand.wanted] tracks whether any area currently shows its overlay. */
 class OverlayDemandTest {
 	@Test
 	fun anyAreaShowingIsWanted() {

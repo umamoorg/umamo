@@ -34,11 +34,9 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * The merge and connect commands on the skin rig's strip, where the vertices they make a new one from are not all in
- * the same vertex groups.  At every pose the new vertex has to be drawn at the blend of its sources' shares: each
- * deformer carries it by the mean of their weights, from the mean of where that deformer carries each of them, and
- * one that was not in the deformer's group is carried from where the default pose draws it.  The shares come from
- * the rig's plain drawables, so nothing of the skin's own carry is used to check it.
+ * Tests merge and connect commands on the skin rig's strip across vertices with different vertex group memberships.
+ * At every pose the new vertex must match the blend of its sources' shares, using the rig's plain share drawables
+ * as an independent reference.
  */
 class TopologyOverVertexGroupsTest {
 	private val tolerance = 2e-3f

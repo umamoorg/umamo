@@ -4,42 +4,40 @@ import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 
 /*
- * A drawable's vertex groups as the weight tools hold them between edits: which group is the active one, and which
- * are locked.  The session's tool settings remember both per drawable, so the types sit beside them; the edits are in
+ * Per-drawable vertex group state (active group and locks) stored in session tool settings.  Edits live in
  * weight/VertexGroupEdits.kt.
  */
 
-/** The weight Assign sets until a rigger changes it: the whole vertex. */
+/** Default weight used by Assign. */
 const val DEFAULT_VERTEX_GROUP_WEIGHT: Float = 1f
 
 /** One of a drawable's vertex groups. */
 sealed interface VertexGroupRef {
-	/** What the drawable's own parent keeps of each vertex: the weight no deformer's group takes. */
+	/** The drawable parent's residual share (weight not assigned to any deformer group). */
 	data object ParentShare : VertexGroupRef
 
 	/**
-	 * The group of one deformer: the vertices weighted to it.
+	 * The vertex group for one deformer (bone or warp).
 	 *
-	 * @property DeformerId deformerId The deformer, a bone or a warp.
+	 * @property DeformerId deformerId The deformer.
 	 */
 	data class OfDeformer(val deformerId: DeformerId) : VertexGroupRef
 }
 
 /**
- * What the weight tools remember about one drawable's groups.  An entry outlives the group it names, so an undo that
- * brings the group back finds it; what reads an entry fits it to the drawable as it stands ([activeVertexGroup],
- * [lockedVertexGroups]).
+ * Remembered active and locked vertex groups for one drawable.  Entries outlive removed groups so undo restores them;
+ * readers filter against the live drawable ([activeVertexGroup], [lockedVertexGroups]).
  *
- * @property VertexGroupRef? active The group the tools act on, or null before one is chosen.
- * @property Set<DeformerId> locked The deformers whose groups the tools leave as they are.
+ * @property VertexGroupRef? active The active group, or null before one is chosen.
+ * @property Set<DeformerId> locked The deformers whose groups are locked.
  */
 data class VertexGroupState(val active: VertexGroupRef? = null, val locked: Set<DeformerId> = emptySet())
 
 /**
- * The group the weight tools act on for this drawable: the remembered one while the drawable has it, else the
- * drawable's first group, else the parent's share.
+ * Returns the active vertex group for this drawable: the remembered group if still present, otherwise the first
+ * influence, otherwise [VertexGroupRef.ParentShare].
  *
- * @param VertexGroupState? state What is remembered for the drawable, or null for nothing.
+ * @param VertexGroupState? state The remembered state for the drawable, or null.
  * @return VertexGroupRef The active group.
  */
 fun Drawable.activeVertexGroup(state: VertexGroupState?): VertexGroupRef {
@@ -60,9 +58,9 @@ fun Drawable.activeVertexGroup(state: VertexGroupState?): VertexGroupRef {
 }
 
 /**
- * The deformers whose groups on this drawable are locked: the remembered ones the drawable has a group of.
+ * Returns the subset of remembered locked deformers that currently have a group on this drawable.
  *
- * @param VertexGroupState? state What is remembered for the drawable, or null for nothing.
+ * @param VertexGroupState? state The remembered state for the drawable, or null.
  * @return Set<DeformerId> The locked deformers.
  */
 fun Drawable.lockedVertexGroups(state: VertexGroupState?): Set<DeformerId> {

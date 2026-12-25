@@ -31,9 +31,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The vertex group commands on the skin rig's strip, whose first vertex is the upper bone's, last the lower bone's,
- * and two between on both: where each command applies, what Assign and the rest do to the selected vertices, the pie
- * Ctrl+G opens, and the locks.
+ * Tests the vertex group commands on the skin rig's strip: availability, vertex assignment and weight tools,
+ * the Ctrl+G pie menu, and group locks.
  */
 class VertexGroupCommandsTest {
 	private val viewportArea = "viewport-1"

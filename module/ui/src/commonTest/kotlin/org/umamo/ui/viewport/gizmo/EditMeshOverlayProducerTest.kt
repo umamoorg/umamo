@@ -324,9 +324,8 @@ class EditMeshOverlayProducerTest {
 	}
 
 	/**
-	 * What the renderer compares by identity stays the same instance while it says the same: the whole overlay for
-	 * unchanged input and for a move of the skinned mesh, whose new skin holds equal weights; the weights through a
-	 * selection change; and the flags through a weight change.
+	 * Buffers compared by identity by the renderer keep their instances when unchanged: the overlay for equal input
+	 * or a position-only move, the weights across a selection change, and the flags across a weight change.
 	 */
 	@Test
 	fun theWeightsAndTheFlagsAreKeptApart() {

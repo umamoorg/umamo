@@ -312,7 +312,7 @@ class MeshTopologySkinTest {
 		assertEquals(listOf(false, false), skin.influences.map { influence -> 2 in influence.vertices }, "v2 itself joins neither")
 	}
 
-	/** With no place known to join at, a connect whose cut crosses such an edge is refused, and one that does not lands. */
+	/** With no place known to join at, a connect whose cut crosses an edge between vertices on different bones is refused, and one that does not lands. */
 	@Test
 	fun connectAcrossAnEdgeBetweenDifferentBonesWithNoRestIsRefused() {
 		val source = model()

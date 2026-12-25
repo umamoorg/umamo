@@ -6,15 +6,14 @@ import org.umamo.render.puppet.OVERLAY_WEIGHT_UNHELD
 import org.umamo.runtime.model.SkinBinding
 
 /**
- * Each vertex's weight in [group], for the mesh overlay to color the mesh by.  A vertex the group gives no weight is
- * told apart from one that no group of the mesh gives any ([OVERLAY_WEIGHT_UNHELD]), since a frame can mark the two
- * separately.  The parent's share has a value on every vertex of a drawable that has groups; a drawable with no group
- * has no weights to show, so all of it is unheld.
+ * Returns each vertex's weight in [group] for the mesh overlay.  Vertices with no weight in any group yield
+ * [OVERLAY_WEIGHT_UNHELD] so the renderer can distinguish them from explicit zero weights; a drawable with no groups
+ * is entirely unheld.
  *
- * @param SkinBinding?   skin        The drawable's skin, or null for none.
- * @param VertexGroupRef group       The group to show.
+ * @param SkinBinding?   skin        The drawable's skin, or null if none.
+ * @param VertexGroupRef group       The group to evaluate.
  * @param Int            vertexCount The mesh's vertex count.
- * @return FloatArray One value per vertex, 0 to 1 or [OVERLAY_WEIGHT_UNHELD].
+ * @return FloatArray One weight per vertex in 0..1, or [OVERLAY_WEIGHT_UNHELD].
  */
 internal fun shownVertexWeights(skin: SkinBinding?, group: VertexGroupRef, vertexCount: Int): FloatArray {
 	if (skin == null || skin.influences.isEmpty()) {

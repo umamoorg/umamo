@@ -9,11 +9,10 @@ import org.umamo.ui.viewport.OverlaySurface
 import org.umamo.ui.viewport.ViewportOverlayState
 
 /**
- * Which 2D viewport areas of one document show one optional part of the mesh overlay - the wireframe, or the vertex
- * group weights - reduced to the one fact the overlay publish needs: whether any does.  The mesh overlay is one value
- * for every area, so that part is derived and uploaded while at least one area shows it and not at all otherwise;
- * each area then draws it or not per frame through its own render options.  Written from the UI thread by
- * [OverlayDemandPublisher], read by the publish coroutine through [wanted].
+ * Tracks whether any 2D viewport area of a document shows an optional mesh overlay part (wireframe or vertex group
+ * weights), so the shared overlay only derives and uploads it while at least one area needs it.  Each area still
+ * controls whether it draws the part per frame via its own render options.  Updated on the UI thread by
+ * [OverlayDemandPublisher] and read by the publish coroutine through [wanted].
  */
 internal class OverlayDemand {
 	private val wantingAreas = HashSet<String>()
@@ -49,15 +48,13 @@ internal class OverlayDemand {
 }
 
 /**
- * Keeps [demand] told whether this area shows its part of the mesh overlay: the effective flag [isShown] reads off
- * the area's overlay state (the row under the Show Overlays master), re-sent on a flip, and withdrawn as the area
- * leaves.  Only a 2D viewport counts, as only it draws these; a null state (a standalone shell) shows neither, both
- * rows' default being off.
+ * Registers whether this 2D viewport area shows the overlay part selected by [isShown], withdrawing it on dispose.
+ * Non-2D areas and null states never report demand.
  *
- * @param OverlayDemand         demand  The document's demand register for the part.
- * @param String                areaId  The area.
+ * @param OverlayDemand         demand  The document's demand tracker for this overlay part.
+ * @param String                areaId  The area id.
  * @param ViewportOverlayState? state   The area's overlay state, or null for none.
- * @param Function              isShown Whether a state shows the part.
+ * @param Function              isShown Returns whether [state] shows the part.
  */
 @Composable
 internal fun OverlayDemandPublisher(demand: OverlayDemand, areaId: String, state: ViewportOverlayState?, isShown: (ViewportOverlayState) -> Boolean) {

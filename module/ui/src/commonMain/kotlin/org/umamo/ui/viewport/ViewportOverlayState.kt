@@ -34,8 +34,8 @@ enum class OverlaySurface {
 }
 
 /**
- * One area's overlay visibility and grid: the Show Overlays master plus one flag per overlay, the opacities and the
- * choice some of them draw by, and the grid geometry the area draws and snaps to.  The master gates every overlay's
+ * One area's overlay visibility and grid: the Show Overlays master plus one flag per overlay, the opacities and
+ * zero-weight display mode, and the grid geometry the area draws and snaps to.  The master gates every overlay's
  * EFFECT while leaving each flag as the rigger set it, so switching it back on restores the set they had (Blender's
  * overlays toggle).  Consumers read the effective values, never the raw flags, so nothing downstream has to
  * know a master exists.  The grid is the area's own once edited, else the application's, resolved through

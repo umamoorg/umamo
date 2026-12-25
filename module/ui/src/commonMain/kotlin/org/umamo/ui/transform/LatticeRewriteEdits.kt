@@ -59,9 +59,8 @@ internal fun EditorSession.setLatticeSizeAdjustable(warpId: DeformerId, rows: In
 /**
  * Splits every cell of [warpIds]' lattices by [rowSplits] x [columnSplits] as one undo step - a quad-mode warp keeps
  * its map exactly - and registers the subdivision on the operation strip in [areaId] with its Row and Column Splits.
- * A warp the split would take past the largest lattice is left alone.  Refused in Pose mode.  Each factor is the one the
- * rigger last set on the strip, and 2 before that; factors that split nothing record no step and show on the strip all
- * the same, where they can be changed.
+ * A warp the split would take past the largest lattice is left alone.  Refused in Pose mode.  Factors default to
+ * the last values set on the strip (2 initially); no-op factors still open the strip without recording an undo step.
  *
  * @param List<DeformerId> warpIds      The warps to subdivide.
  * @param String?          areaId       The area the strip should show in, or null for nowhere.

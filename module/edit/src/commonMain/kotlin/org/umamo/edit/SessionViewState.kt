@@ -101,11 +101,11 @@ internal fun SessionViewState.fittedTo(model: PuppetModel): SessionViewState {
 }
 
 /**
- * This state's vertex groups with what [model] cannot satisfy taken out: a drawable the model lacks, an active group
- * or a lock of a deformer the drawable has no group of, and a drawable left with nothing remembered.
+ * Filters [vertexGroups] to entries valid for [model], dropping absent drawables, groups no longer on the drawable,
+ * and empty entries.
  *
  * @param PuppetModel model The model the session opens on.
- * @return Map<DrawableId, VertexGroupState> The states that fit the model.
+ * @return Map<DrawableId, VertexGroupState> The filtered states.
  */
 private fun SessionViewState.vertexGroupsFittedTo(model: PuppetModel): Map<DrawableId, VertexGroupState> {
 	if (vertexGroups.isEmpty()) {

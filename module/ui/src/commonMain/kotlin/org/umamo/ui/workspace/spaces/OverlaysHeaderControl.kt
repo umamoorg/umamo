@@ -154,7 +154,7 @@ private fun OpacityPercentField(field: OverlayField, opacity: Float, onCommit: (
 }
 
 /**
- * The Zero Weights field: Which vertices of weight 0 the area's weights mark.  It ends where the other fields do.
+ * Dropdown for choosing which zero-weight vertices the overlay marks, aligned with the other popover fields.
  *
  * @param OverlayField         field The field's catalog entry, for its label and description.
  * @param ViewportOverlayState state The area's overlay state.

@@ -102,9 +102,9 @@ internal fun gizmoRigModel(): PuppetModel =
 	)
 
 /**
- * The rig's model with the quad weighted to two bones: the upper bone holds vertex 0 whole and half of vertex 1, the
- * lower bone a quarter of vertex 1 and the whole of vertex 2, so vertex 1 leaves the parent a quarter, and no bone holds
- * vertex 3.  The other two drawables have no group.
+ * The rig's model with the quad weighted to two bones: vertex 0 wholly on the upper bone, vertex 1 split
+ * (0.5 upper, 0.25 lower, 0.25 parent), vertex 2 wholly on the lower bone, and vertex 3 unweighted.
+ * The other two drawables have no vertex groups.
  *
  * @return PuppetModel The model.
  */

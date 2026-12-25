@@ -30,23 +30,18 @@ import org.umamo.runtime.model.PuppetModel
 /*
  * Where a vertex rests when it joins a vertex group.
  *
- * A group's deformer places each member from a rest position in the deformer's own space.  A vertex that joins takes
- * the place it is drawn at now, at the default pose, read back through the deformer: so joining moves nothing at rest,
- * and from there the vertex follows the deformer by its weight.  Reading a place back through a deformer takes the
- * evaluator, which is why this half of Assign, of copying a vertex's weights to others, and of the weight tools that
- * spread a group to more vertices, lives here and hands :edit plain numbers.  A merge or a cut across a group's edge
- * reads the same places: the vertex it makes is part of one that never rested in the group.
+ * A joining vertex takes its current default-pose position mapped back into the deformer's space so joining moves
+ * nothing at rest.  That inverse lives here because it needs the evaluator; :edit receives plain arrays.  Merges and
+ * cuts across a group boundary use the same rests for newly created vertices.
  */
 
 /**
- * Where every vertex of a drawable would rest in a deformer's space, were it to join that deformer's group: the place
- * the default pose draws it, through the deformer's own chain.
+ * Rest positions for every vertex of [drawableId] in [deformerId]'s space at the default pose.
  *
  * @param PuppetModel model      The model.
  * @param DrawableId  drawableId The drawable.
  * @param DeformerId  deformerId The group's deformer.
- * @return FloatArray? One rest per mesh vertex, x then y, NaN for a vertex the deformer cannot reach there, or null when
- *   the default pose does not draw the drawable or the deformer, so there is no place to read.
+ * @return FloatArray? Interleaved x, y rests (NaN where unreachable), or null if the drawable or deformer is not drawn.
  */
 internal fun vertexGroupRestsOf(model: PuppetModel, drawableId: DrawableId, deformerId: DeformerId): FloatArray? {
 	val world = captureDrawableWorld(model, emptyMap(), drawableId)?.world ?: return null
@@ -80,7 +75,7 @@ private fun restsUnder(model: PuppetModel, deformerId: DeformerId, world: FloatA
 }
 
 /**
- * Those of a drawable's [vertices] that are not in a deformer's group.
+ * Subset of [vertices] not yet in [deformerId]'s group.
  *
  * @param PuppetModel model      The model.
  * @param DrawableId  drawableId The drawable.
@@ -95,8 +90,7 @@ private fun verticesOutsideGroup(model: PuppetModel, drawableId: DrawableId, def
 }
 
 /**
- * Tells the rigger when vertices cannot join a group, and which way: the default pose does not draw its deformer, so
- * none can, or the deformer does not reach where some of them are drawn.  Says nothing when all of them can.
+ * Emits a notice when [joining] cannot enter [deformerId]'s group (not drawn at rest, or out of reach).
  *
  * @param PuppetModel model      The model the deformer is in.
  * @param DeformerId  deformerId The group's deformer, which the notice names.
@@ -115,9 +109,8 @@ private fun EditorSession.reportVerticesThatCannotJoin(model: PuppetModel, defor
 }
 
 /**
- * Where the active mesh's vertices would rest in any group, as [vertexGroupRestsOf] has it: what a merge or a cut
- * needs to make a vertex from one in the group and one that is not.  The mesh and the model are the ones at the call,
- * so a rerun that asks later still reads the mesh as it was; nothing is measured until a group is asked for.
+ * Lazily computes rests for the active mesh in any group, capturing the current model and mesh so later reruns
+ * read the original state.
  *
  * @return Function The rests by the group's deformer, null for one that cannot be measured.
  */
@@ -130,8 +123,7 @@ internal fun EditorSession.activeMeshGroupRests(): (DeformerId) -> FloatArray? {
 }
 
 /**
- * Where a drawable's vertices would rest in a group they are being put in, where some of [vertices] have yet to join
- * it.  A notice names a group that cannot take them all ([reportVerticesThatCannotJoin]).
+ * Rest positions for [vertices] joining [deformerId]'s group, emitting a notice if any cannot join.
  *
  * @param DrawableId drawableId The drawable.
  * @param DeformerId deformerId The group's deformer.
@@ -154,10 +146,7 @@ private fun EditorSession.joinRestsOrNotice(drawableId: DrawableId, deformerId: 
 }
 
 /**
- * Where the vertices of any drawable would rest in any group, as [vertexGroupRestsOf] has it: what a weight tool needs
- * to put more vertices in the groups it works on.  The model is the one at the call, so a changed strip row reads the
- * drawables as they were; each drawable's places and each group's rests are measured once, when first asked for.  A
- * notice names a group that cannot take every vertex the tool acts on, that once ([reportVerticesThatCannotJoin]).
+ * Lazily computes and caches rests across [targets] against the current model, reporting each unreachable group once.
  *
  * @param List<WeightTarget> targets The drawables the tool acts on and their vertices.
  * @return Function The rests by drawable and by the group's deformer, null for a group no vertex can join.
@@ -200,7 +189,7 @@ internal fun EditorSession.runWeightToolOnSelection(tool: WeightTool, areaId: St
 }
 
 /**
- * Gives the active mesh's selected vertices the session's Assign weight in the mesh's active group (Assign).
+ * Gives the active mesh's selected vertices the session's Assign weight in the active group.
  *
  * @param String? areaId The area the operation strip shows in, or null.
  */

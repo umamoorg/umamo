@@ -1,53 +1,51 @@
 package org.umamo.edit
 
 /**
- * A weight tool with its settings.  The defaults are the ones each starts from until the rigger sets others on the
- * strip.  A history step records the tool that ran (WeightChange.Rework), so the type sits beside the session's own;
- * what each does to a weight is in weight/SkinWeightTools.kt.
+ * A weight tool and its default settings.  History records the tool via WeightChange.Rework; weight math lives in
+ * weight/SkinWeightTools.kt.
  */
 sealed interface WeightTool {
 	/** Scales a deformer's weights so that the largest of them becomes 1. */
 	data object Normalize : WeightTool
 
 	/**
-	 * Turns each weight into 1 less itself.
+	 * Replaces each weight with `1 - weight`.
 	 *
-	 * @property Boolean addWeights    Whether a vertex the deformer does not hold counts as one at 0, and so joins it at 1.
-	 * @property Boolean removeWeights Whether a vertex left at 0 leaves the deformer.
+	 * @property Boolean addWeights    Whether non-member vertices count as weight 0 and join at weight 1.
+	 * @property Boolean removeWeights Whether vertices reduced to weight 0 are removed from the deformer.
 	 */
 	data class Invert(val addWeights: Boolean = true, val removeWeights: Boolean = true) : WeightTool
 
 	/**
-	 * Takes the vertices with little weight out of a deformer.
+	 * Removes vertices with low weight from a deformer.
 	 *
-	 * @property Float   limit      The largest weight that is taken out.
-	 * @property Boolean keepSingle Whether a vertex that would leave every deformer stays in the one it has most weight in.
+	 * @property Float   limit      Maximum weight threshold to remove.
+	 * @property Boolean keepSingle Whether a vertex that would be removed from all deformers stays in its highest-weighted one.
 	 */
 	data class Clean(val limit: Float = 0f, val keepSingle: Boolean = false) : WeightTool
 
 	/**
-	 * Rounds each weight to the nearest of so many even steps.
+	 * Rounds each weight to the nearest of [steps] equal intervals between 0 and 1.
 	 *
-	 * @property Int steps How many steps there are from 0 to 1.
+	 * @property Int steps Number of intervals from 0 to 1.
 	 */
 	data class Quantize(val steps: Int = 4) : WeightTool
 
 	/**
-	 * Adds to each weight, then multiplies it.
+	 * Applies `(weight + offset) * gain` to each weight.
 	 *
-	 * @property Float offset What is added.
-	 * @property Float gain   What the sum is multiplied by.
+	 * @property Float offset Amount added before multiplying.
+	 * @property Float gain   Multiplier applied after adding [offset].
 	 */
 	data class Levels(val offset: Float = 0f, val gain: Float = 1f) : WeightTool
 
 	/**
-	 * Blends each weight with the ones of the vertices an edge joins its vertex to.  A vertex the deformer does not hold
-	 * counts as one at 0, so the weights spread past the deformer's edge.
+	 * Blends each weight toward the mean of its edge-connected neighbors (treating non-members as 0).
 	 *
-	 * @property Float factor     How far a weight moves toward the others' mean each time.
-	 * @property Int   iterations How many times it does.
-	 * @property Float expand     Above 0, how far the smaller weights around a vertex are left out, so the weights grow;
-	 *   below 0, how far the larger ones are, so they shrink.
+	 * @property Float factor     Blend factor toward the neighbor mean per iteration.
+	 * @property Int   iterations Number of smoothing passes.
+	 * @property Float expand     Positive values reduce the weight of lower neighbors (growing weights); negative values
+	 *   reduce higher neighbors (shrinking weights).
 	 */
 	data class Smooth(val factor: Float = 0.5f, val iterations: Int = 1, val expand: Float = 0f) : WeightTool
 }

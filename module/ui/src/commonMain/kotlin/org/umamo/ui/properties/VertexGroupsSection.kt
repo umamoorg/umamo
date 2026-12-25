@@ -137,9 +137,8 @@ private fun vertexGroupEntriesOf(drawable: Drawable, context: PropertyContext, p
 }
 
 /**
- * The list of [drawable]'s vertex groups over the field that adds one.  A click on a row makes it the active group,
- * a group's lock holds its weights against the weight tools, and its remove button takes the group off the drawable.
- * The parent's share can be the active group, and can be neither locked nor removed.
+ * The list of [drawable]'s vertex groups and the field to add one.  Rows can be activated, locked, or removed
+ * (except the parent share).
  *
  * @param Drawable        drawable The shown drawable.
  * @param PropertyContext context  The context supplying the model and the session.
@@ -187,12 +186,8 @@ private fun VertexGroupList(drawable: Drawable, context: PropertyContext) {
 }
 
 /**
- * Whether the vertex group and weight commands would act on the shown drawable, read so that the caller recomposes when
- * the answer or a command's availability changes.
- *
- * In an Edit session they act on the session's meshes, and the shown drawable is the active one of them whenever the
- * session holds it.  Under the list of a drawable it does not hold, a command would read as acting on that drawable's
- * groups.
+ * Whether vertex group and weight commands target [drawable], observing the state that drives their availability.
+ * In Edit mode, commands act on the session's active mesh, so controls are hidden under any other drawable's list.
  *
  * @param Drawable        drawable The shown drawable.
  * @param PropertyContext context  The context supplying the model and the session.
@@ -210,8 +205,7 @@ private fun weightCommandsActOn(drawable: Drawable, context: PropertyContext): B
 }
 
 /**
- * Two of the active group's commands side by side, each under the label it goes by in the Vertex Groups family.  Left
- * out where they would act on another mesh than the shown one ([weightCommandsActOn]).
+ * Two Vertex Groups commands side by side, hidden when they would target another mesh ([weightCommandsActOn]).
  *
  * @param Drawable        drawable The shown drawable.
  * @param PropertyContext context  The context supplying the model and the session.
@@ -270,8 +264,8 @@ private fun AutoNormalizeRow(context: PropertyContext) {
 }
 
 /**
- * The section's menu, under the Weights family's own heading: Remove from All, the weight tools, and the locks.  Left
- * out where they would act on another mesh than the shown one ([weightCommandsActOn]).
+ * The Weights dropdown menu (Remove from All, weight tools, and locks), hidden when it would target another mesh
+ * ([weightCommandsActOn]).
  *
  * @param Drawable        drawable The shown drawable.
  * @param PropertyContext context  The context supplying the model and the session.

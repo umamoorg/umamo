@@ -9,16 +9,16 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Pins the weights the mesh overlay colors a mesh by: the shown group's own on its members, 0 where only another group
- * holds the vertex, unheld where none gives it any weight, and what the bones leave for the parent's share.
+ * Tests the weights shown by the mesh overlay: the active group's weight on its members, 0 where only another
+ * group holds the vertex, unheld where no group weights it, and the remaining share for the parent.
  */
 class VertexGroupWeightsTest {
 	private val upper = DeformerId("upper")
 	private val lower = DeformerId("lower")
 
 	/**
-	 * Five vertices: 0 is the upper bone's whole, 1 on both and a quarter left over, 2 the lower bone's whole, 3 a
-	 * member of the upper bone at 0, and 4 in no group.
+	 * Five vertices: 0 is wholly on the upper bone, 1 is on both with a quarter left over, 2 is wholly on the lower
+	 * bone, 3 is a member of the upper bone with weight 0, and 4 is in no group.
 	 */
 	private val skin =
 		SkinBinding(
