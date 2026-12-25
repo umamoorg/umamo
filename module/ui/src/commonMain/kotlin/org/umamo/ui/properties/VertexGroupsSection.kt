@@ -55,8 +55,8 @@ import org.umamo.ui.theme.UmamoIcon
 /** The Vertex Groups list's name in the editor entry's `listHeights` (UMA §7.3). */
 private const val VERTEX_GROUPS_LIST_NAME = "vertexGroups"
 
-/** The step of the Weight field's chevrons and scrub, the one Assign's own row on the operation strip takes. */
-private const val WEIGHT_FIELD_STEP = 0.01f
+/** The step of a weight field's chevrons and scrub, the one Assign's own row on the operation strip takes. */
+internal const val WEIGHT_FIELD_STEP = 0.01f
 
 /** The section's menu: Remove from All, then the tools over all of a vertex's weights and the locks. */
 private val VERTEX_GROUP_MENU_ROWS = listOf(CommandMenuRow.Single("vertexGroup.removeFromAll"), CommandMenuRow.Separator, CommandMenuRow.Members(CommandFamily.Weights))

@@ -12,6 +12,7 @@ import org.umamo.interop.skinning.StoredChains
 import org.umamo.interop.skinning.liftSkinningChains
 import org.umamo.interop.skinning.segmentChainsOf
 import org.umamo.interop.skinning.surveySkinning
+import org.umamo.runtime.eval.withBoneLengthsFromCanvas
 import org.umamo.runtime.keyform.withChannelsCompacted
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.canvasCenterWorldOriginX
@@ -130,7 +131,10 @@ object Cmo3Import {
 				atlas = atlasIngest.atlas,
 				sources = atlasIngest.sources,
 			)
-		val withRenderRoot = model.copy(renderRoot = model.deriveRenderRoot())
+		// The editor draws a handle at its stored length whatever scale its deformer stands at (docs/format/CMO3.md §3,
+		// Rotation Deformer Handle), while a bone's length is in the bone's own space and is scaled with it.
+		val withBoneLengths = model.withBoneLengthsFromCanvas()
+		val withRenderRoot = withBoneLengths.copy(renderRoot = withBoneLengths.deriveRenderRoot())
 		val puppet = if (compactChannels) withRenderRoot.withChannelsCompacted() else withRenderRoot
 
 		if (!liftSkinning) {

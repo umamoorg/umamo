@@ -1,6 +1,7 @@
 package org.umamo.render.puppet
 
 import org.umamo.render.FrameOverlays
+import org.umamo.render.ZeroWeights
 import org.umamo.render.device.DeformUniforms
 import org.umamo.render.device.DeformedPositionStore
 import org.umamo.render.device.DrawTextures
@@ -54,6 +55,9 @@ internal const val OVERLAY_DOT_MIN_RADIUS_PX = 1f
  *   the frame's back-facing opacity where the area dims them ([org.umamo.render.FrameOverlays.backFacingOpacity]),
  *   else 1.
  * @property Set<DeformerRole>    boneRoles        The roles a deformer overlay draws bones in this frame ([boneRolesDrawnIn]).
+ * @property Float                weightOpacity    The alpha, 0 to 1, of the weight fill under an Edit overlay's cage
+ *   ([org.umamo.render.FrameOverlays.weightOpacity]); 0 in a frame that draws none.
+ * @property ZeroWeights          zeroWeights      Which vertices of weight 0 that fill marks.
  */
 internal class OverlayFrame(
 	val affine: WorldToNdc,
@@ -72,6 +76,8 @@ internal class OverlayFrame(
 	val deformerOpacity: Float = 1f,
 	val backAlpha: Float = 1f,
 	val boneRoles: Set<DeformerRole> = EVERY_DEFORMER_ROLE,
+	val weightOpacity: Float = 0f,
+	val zeroWeights: ZeroWeights = ZeroWeights.None,
 )
 
 /**
@@ -156,14 +162,17 @@ internal class MeshOverlayEncoder(
 	 * Records the 2D overlay draws into the open pass over the finished art, per the frame's overlay value
 	 * and palette; nothing when the frame carries no overlay or nothing of it is posed.
 	 *
-	 * @param RenderPassEncoder pass   The open, unscissored pass on the frame's target.
-	 * @param FrameInputs       inputs The frame's inputs.
+	 * @param RenderPassEncoder pass     The open, unscissored pass on the frame's target.
+	 * @param FrameInputs       inputs   The frame's inputs.
+	 * @param FrameOverlays     overlays The frame's overlay options: whether the cage's weights fill, how opaque, and which
+	 *   zeros they mark.
 	 */
-	fun encodeDraws(pass: RenderPassEncoder, inputs: FrameInputs) {
+	fun encodeDraws(pass: RenderPassEncoder, inputs: FrameInputs, overlays: FrameOverlays) {
 		val overlay = inputs.overlay ?: return
 		val store = overlayResidency.store ?: return
 		val entries = overlayResidency.entries.filter { resident -> resident.gpuDrawable.visible }.map { resident -> resident.entry }
-		drawEntries(pass, overlay, entries, store, overlayFrameOf(inputs))
+		val weightOpacity = if (overlays.weights) overlays.weightOpacity.coerceIn(0f, 1f) else 0f
+		drawEntries(pass, overlay, entries, store, overlayFrameOf(inputs, weightOpacity = weightOpacity, zeroWeights = overlays.zeroWeights))
 	}
 
 	/**
@@ -206,6 +215,8 @@ internal class MeshOverlayEncoder(
 	 * @param Float             deformerOpacity The alpha scale of a deformer layer's role colors.
 	 * @param Float             backAlpha       The alpha scale of a back-facing primitive.
 	 * @param Set<DeformerRole> boneRoles       The roles a deformer layer draws bones in.
+	 * @param Float             weightOpacity   The alpha of the cage's weight fill, 0 for none.
+	 * @param ZeroWeights       zeroWeights     Which vertices of weight 0 that fill marks.
 	 * @return OverlayFrame The frame.
 	 */
 	private fun overlayFrameOf(
@@ -215,6 +226,8 @@ internal class MeshOverlayEncoder(
 		deformerOpacity: Float = 1f,
 		backAlpha: Float = 1f,
 		boneRoles: Set<DeformerRole> = EVERY_DEFORMER_ROLE,
+		weightOpacity: Float = 0f,
+		zeroWeights: ZeroWeights = ZeroWeights.None,
 	): OverlayFrame =
 		OverlayFrame(
 			inputs.affine,
@@ -233,6 +246,8 @@ internal class MeshOverlayEncoder(
 			deformerOpacity,
 			backAlpha,
 			boneRoles,
+			weightOpacity,
+			zeroWeights,
 		)
 
 	/**
@@ -251,8 +266,8 @@ internal class MeshOverlayEncoder(
 	}
 
 	/**
-	 * Records an overlay's draws, domain-major: every entry's face fills, then its edges, then the active
-	 * edges, then the dots and the active dots, each domain binding its pipeline once.  An Edit overlay's
+	 * Records an overlay's draws, domain-major: every entry's weight fill, its face fills, then its edges, then the
+	 * active edges, then the dots and the active dots, each domain binding its pipeline once.  An Edit overlay's
 	 * plain wireframe meshes sit ahead of the cage in store order and contribute their edges alone, so the
 	 * cage's edges land on top.
 	 *
@@ -289,6 +304,11 @@ internal class MeshOverlayEncoder(
 		val wireframeHidden = !frame.drawWireframe || frame.wireframeOpacity <= 0f
 		uniformsScratch.viewportWidth = frame.viewportWidth.toFloat()
 		uniformsScratch.viewportHeight = frame.viewportHeight.toFloat()
+
+		// Under the rest of the cage, so a selected face, the edges, and the dots read over the ramp.
+		if (editing && frame.weightOpacity > 0f) {
+			drawWeights(pass, entries, store, frame)
+		}
 
 		if (editing) {
 			// Face fills: every face in Face mode, only the selected ones otherwise; the active face fills
@@ -373,6 +393,46 @@ internal class MeshOverlayEncoder(
 			}
 		}
 	}
+
+	/**
+	 * Records the weight fill of every cage entry that carries weights; nothing, and no pipeline bound, when no mesh of
+	 * the overlay does.
+	 *
+	 * @param RenderPassEncoder      pass    The open pass.
+	 * @param List<OverlayDrawEntry> entries The overlay's entries, in store order.
+	 * @param DeformedPositionStore  store   The store the entries' positions are in.
+	 * @param OverlayFrame           frame   The pass's camera, viewport, palette, weight opacity, and marked zeros.
+	 */
+	private fun drawWeights(pass: RenderPassEncoder, entries: List<OverlayDrawEntry>, store: DeformedPositionStore, frame: OverlayFrame) {
+		if (entries.none { entry -> entry.weighted }) {
+			return
+		}
+
+		bind(pass, pipelines.overlayWeightFill, frame)
+		uniformsScratch.weightOpacity = frame.weightOpacity
+		uniformsScratch.zeroWeightCeiling = zeroWeightCeilingOf(frame.zeroWeights)
+		writeColor(uniformsScratch.zeroWeightColor, frame.palette.weightZero, opaque = false, alphaScale = 1f)
+		forEachCageEntry(entries) { entry ->
+			if (entry.weighted) {
+				batch(entry)
+				pass.drawOverlayWeightFill(entry.buffers, store, uniformsScratch)
+			}
+		}
+	}
+
+	/**
+	 * The weight at or under which the weight fill marks a vertex as a zero.
+	 *
+	 * @param ZeroWeights zeroWeights The zeros the frame marks.
+	 * @return Float 0 for every vertex the shown group gives no weight, [OVERLAY_WEIGHT_UNHELD] for the ones no group holds,
+	 *   or a value under both for none: a finite one, since GLSL promises nothing of how an infinity compares.
+	 */
+	private fun zeroWeightCeilingOf(zeroWeights: ZeroWeights): Float =
+		when (zeroWeights) {
+			ZeroWeights.None -> OVERLAY_WEIGHT_UNHELD - 1f
+			ZeroWeights.Active -> 0f
+			ZeroWeights.All -> OVERLAY_WEIGHT_UNHELD
+		}
 
 	/**
 	 * Runs [draw] over an Edit overlay's cage entries - every entry but its plain wireframe meshes - in store

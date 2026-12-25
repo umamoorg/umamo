@@ -1,8 +1,8 @@
 package org.umamo.render.glsl
 
 /*
- * The mesh overlay's shaders: the Edit-mode wireframe, dots, and face fills drawn over the art, and the
- * UV editor's islands.
+ * The mesh overlay's shaders: the Edit-mode wireframe, dots, face fills, and weight fill drawn over the art, and
+ * the UV editor's islands.
  *
  * Every overlay draw is INSTANCED over a deformed-position store: one instance per primitive, with the
  * primitive's vertex indices (and its flag) as per-instance attributes, and the quad or triangle corner
@@ -100,6 +100,60 @@ internal fun overlayFaceFillVertexShader(dialect: GlslDialect): String =
 		"	vFlag = role == 2 ? (1 | (inFlag & 4)) : inFlag;\n" +
 		"	vLocal = vec2(0.0);\n" +
 		"	gl_Position = fromScreen(toScreen(localIndex));\n" +
+		"}\n"
+
+/**
+ * The weight-fill vertex shader: one instance per triangle, as [overlayFaceFillVertexShader] draws its fills, with the
+ * weight of each corner as a per-instance vec3.  It passes on the weight and, apart from it, whether the corner is
+ * marked as a zero: interpolated together, a corner marked by a weight under 0 would pull the ramp down across the
+ * whole triangle.
+ *
+ * @param GlslDialect dialect The target flavor.
+ * @return String The ready-to-compile source.
+ * @warning See [overlayFaceFillVertexShader] for the Es300 caveat.
+ */
+internal fun overlayWeightFillVertexShader(dialect: GlslDialect): String =
+	glslHeader(dialect) +
+		"layout(location = 0) in ivec3 inCorners;\n" +
+		"layout(location = 2) in vec3 inWeights;\n" +
+		"uniform float zeroWeightCeiling;\n" + // a weight at or under this is marked as a zero
+		"out vec2 vWeight;\n" + // the weight, then how far the zero color covers it
+		overlayVertexPrologue() +
+		"void main() {\n" +
+		"	int localIndex = gl_VertexID == 0 ? inCorners.x : (gl_VertexID == 1 ? inCorners.y : inCorners.z);\n" +
+		"	float weight = gl_VertexID == 0 ? inWeights.x : (gl_VertexID == 1 ? inWeights.y : inWeights.z);\n" +
+		"	vFlag = 0;\n" +
+		"	vLocal = vec2(0.0);\n" +
+		"	vWeight = vec2(clamp(weight, 0.0, 1.0), weight <= zeroWeightCeiling ? 1.0 : 0.0);\n" +
+		"	gl_Position = fromScreen(toScreen(localIndex));\n" +
+		"}\n"
+
+/**
+ * The weight-fill fragment shader: the weight ramp, blended toward the zero color where a marked corner reaches.
+ *
+ * The ramp is Blender's: the hue runs from blue at 0 through green at a half to red at 1, at full saturation, and
+ * the brightness from a half to full.  Each channel is raised to 1 / 1.5, which widens the yellow and cyan bands
+ * against the three primaries.  The zero color comes in by the square of the mark, so it stays near the vertices it
+ * marks rather than darkening the triangles around them.
+ *
+ * @param GlslDialect dialect The target flavor.
+ * @return String The ready-to-compile source.
+ */
+internal fun overlayWeightFragmentShader(dialect: GlslDialect): String =
+	glslHeader(dialect) +
+		"in vec2 vWeight;\n" +
+		"uniform float weightOpacity;\n" +
+		"uniform vec4 zeroWeightColor;\n" +
+		"out vec4 fragColor;\n" +
+		"vec3 weightRamp(float weight) {\n" +
+		"	float hue = (1.0 - weight) * 2.0 / 3.0;\n" +
+		"	vec3 channels = clamp(abs(fract(hue + vec3(0.0, 2.0, 1.0) / 3.0) * 6.0 - 3.0) - 1.0, 0.0, 1.0);\n" +
+		"	return pow(channels, vec3(1.0 / 1.5)) * (0.5 + 0.5 * weight);\n" +
+		"}\n" +
+		"void main() {\n" +
+		"	vec4 color = mix(vec4(weightRamp(vWeight.x), 1.0), zeroWeightColor, vWeight.y * vWeight.y);\n" +
+		"	float alpha = color.a * weightOpacity;\n" +
+		"	fragColor = vec4(color.rgb * alpha, alpha);\n" +
 		"}\n"
 
 /**

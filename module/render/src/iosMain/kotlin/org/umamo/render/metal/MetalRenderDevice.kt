@@ -56,8 +56,8 @@ import org.umamo.render.device.TextureWrap
  *    draw: marshal every field before returning (`setVertexBytes` copies, so that is natural) and
  *    never retain the instance.
  *
- * The mesh overlay (the Edit-mode wireframe, dots, and fills) is four more pipelines, instanced over a
- * deformed-position store of its own: on this backend the per-instance index and flag buffers go through
+ * The mesh overlay (the Edit-mode wireframe, dots, and fills) is five more pipelines, instanced over a
+ * deformed-position store of its own: on this backend the per-instance index, flag, and weight buffers go through
  * per-instance buffers (stepFunction perInstance), the corner from [[vertex_id]] and the primitive from
  * [[instance_id]].
  */
@@ -116,6 +116,9 @@ class MetalRenderDevice : RenderDevice {
 
 	override fun updateOverlayMeshFlags(buffers: OverlayMeshBuffers, vertexFlags: ByteArray, edgeFlags: ByteArray, faceFlags: ByteArray): Unit =
 		TODO("Metal port: copy the three flag arrays into their buffers")
+
+	override fun updateOverlayMeshWeights(buffers: OverlayMeshBuffers, cornerWeights: FloatArray): Unit =
+		TODO("Metal port: a per-instance MTLBuffer of three floats per triangle, allocated on the first call")
 
 	override fun destroyOverlayMeshBuffers(buffers: OverlayMeshBuffers): Unit = TODO("Metal port: release the overlay buffers")
 

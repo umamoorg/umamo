@@ -1,6 +1,7 @@
 package org.umamo.ui.viewport
 
 import org.umamo.render.FrameOverlays
+import org.umamo.render.ZeroWeights
 import org.umamo.runtime.model.DeformerId
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -18,10 +19,10 @@ class AreaOverlaysTest {
 	/** The application's grid the tests hand the area. */
 	private val applicationGrid = GridConfig(100f, 10)
 
-	/** What a default 2D area asks for: everything but the wireframe and every deformer, whose rows are off by default. */
-	private val viewportDefaults = FrameOverlays(gridLines = true, axes = true, meshOverlay = true, wireframe = false, allLattices = false, allBones = false)
+	/** What a default 2D area asks for: everything but the wireframe, the weights, and every deformer, whose rows are off by default. */
+	private val viewportDefaults = FrameOverlays(gridLines = true, axes = true, meshOverlay = true, wireframe = false, allLattices = false, allBones = false, weights = false)
 
-	/** A default 2D state asks for everything but the wireframe and every deformer, on the application's grid. */
+	/** A default 2D state asks for everything but the wireframe, the weights, and every deformer, on the application's grid. */
 	@Test
 	fun aDefaultViewportStateAsksForEverythingButTheWireframe() {
 		assertEquals(AreaOverlays(applicationGrid, viewportDefaults), areaOverlaysFor(ViewportOverlayState(OverlaySurface.Viewport2D), applicationGrid))
@@ -63,6 +64,15 @@ class AreaOverlaysTest {
 		state.dimBackFacing = true
 		state.backFacingOpacity = 0.55f
 		assertEquals(viewportDefaults.copy(backFacingOpacity = 0.55f), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
+		state.backFacingOpacity = FrameOverlays.DEFAULT_BACK_FACING_OPACITY
+		state.showWeights = true
+		assertEquals(viewportDefaults.copy(weights = true), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
+		state.showWeights = false
+		state.weightOpacity = 0.2f
+		assertEquals(viewportDefaults.copy(weightOpacity = 0.2f), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
+		state.weightOpacity = FrameOverlays.DEFAULT_WEIGHT_OPACITY
+		state.zeroWeights = ZeroWeights.All
+		assertEquals(viewportDefaults.copy(zeroWeights = ZeroWeights.All), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
 	}
 
 	/** An area with a grid of its own asks for that grid, whatever the application's is. */
@@ -84,6 +94,8 @@ class AreaOverlaysTest {
 		state.showWireframe = true
 		state.showWarps = true
 		state.showBones = true
+		state.showWeights = true
+		state.weightOpacity = 0.2f
 		state.wireframeOpacity = 0.5f
 		state.showOverlays = false
 		assertEquals(
@@ -100,6 +112,8 @@ class AreaOverlaysTest {
 					allLattices = false,
 					dimBackFacing = false,
 					allBones = false,
+					weights = false,
+					weightOpacity = 0.2f,
 				),
 			),
 			areaOverlaysFor(state, GridConfig(25f, 5)),
@@ -107,8 +121,8 @@ class AreaOverlaysTest {
 	}
 
 	/**
-	 * A UV editor never asks for the world axes, the wireframe, every deformer, the tint off, or the lattices faded,
-	 * whatever its flags say; its wireframe opacity rides along.
+	 * A UV editor never asks for the world axes, the wireframe, the weights, every deformer, the tint off, or the
+	 * lattices faded, whatever its flags say; its wireframe opacity rides along.
 	 */
 	@Test
 	fun aUvEditorNeverAsksForAxesOrTheWireframe() {
@@ -121,6 +135,9 @@ class AreaOverlaysTest {
 		state.wireframeOpacity = 0.3f
 		state.deformerOpacity = 0.4f
 		state.backFacingOpacity = 0.55f
+		state.showWeights = true
+		state.weightOpacity = 0.2f
+		state.zeroWeights = ZeroWeights.None
 		assertEquals(
 			FrameOverlays(
 				gridLines = true,
@@ -133,6 +150,7 @@ class AreaOverlaysTest {
 				allLattices = false,
 				dimBackFacing = false,
 				allBones = false,
+				weights = false,
 			),
 			areaOverlaysFor(state, applicationGrid).frame,
 			"its own opacity rides along, while the lattices it never draws stay whole",

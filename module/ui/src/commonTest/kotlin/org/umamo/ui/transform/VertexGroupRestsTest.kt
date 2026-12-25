@@ -1,11 +1,13 @@
 package org.umamo.ui.transform
 
+import org.umamo.edit.ActiveMeshElement
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshElement
 import org.umamo.edit.MeshSelection
 import org.umamo.edit.NoticePlacement
 import org.umamo.edit.VertexGroupRef
+import org.umamo.edit.weight.WeightVertex
 import org.umamo.edit.weight.addVertexGroup
 import org.umamo.edit.weight.weightEditDrawableId
 import org.umamo.render.eval.parentSpaceAt
@@ -214,6 +216,67 @@ class VertexGroupRestsTest {
 		assertEquals(0.75f, weightIn(withAnOutsider, unshaped, lastVertex), "the member still takes the weight")
 		assertNull(weightIn(withAnOutsider, unshaped, 0), "the outsider has no rest to join at")
 		assertEquals("notice.weights.groupNotDrawn", withAnOutsider.notice.value?.messageKey)
+	}
+
+	/** A vertex given another's weights stands still at the default pose, in every group it joined, and in no group it left. */
+	@Test
+	fun aVertexGivenAnothersWeightsStandsStillAtRest() {
+		val model = SkinTestRig.model()
+		val session = editing(model, 0, lastVertex)
+		val owner = ElementOwner.Drawable(SkinTestRig.strip)
+		session.setMeshSelection(session.meshSelection.value.copy(elementsByOwner = mapOf(owner to setOf(MeshElement.Vertex(0), MeshElement.Vertex(1), MeshElement.Vertex(lastVertex))), activeElement = ActiveMeshElement(owner, MeshElement.Vertex(1))))
+
+		session.copyActiveVertexWeightsToSelected()
+
+		for (vertexIndex in listOf(0, lastVertex)) {
+			assertEquals(0.5f, weightIn(session, SkinTestRig.upper, vertexIndex), "vertex $vertexIndex")
+			assertEquals(0.25f, weightIn(session, SkinTestRig.lower, vertexIndex), "vertex $vertexIndex")
+			assertSamePlace(SkinTestRig.worldOf(model, SkinTestRig.strip, emptyMap()), SkinTestRig.worldOf(session.model.value, SkinTestRig.strip, emptyMap()), vertexIndex, "at the default pose")
+		}
+
+		assertNull(session.notice.value)
+
+		session.undo()
+		assertSame(model.drawables.first().skin, session.model.value.drawables.first().skin, "one step")
+	}
+
+	/** One group's weight copied puts a vertex in that group alone, and its others give way as they do to Assign. */
+	@Test
+	fun oneGroupsWeightCopiedJoinsThatGroupAlone() {
+		val model = SkinTestRig.model()
+		val session = editing(model, 1, lastVertex)
+
+		session.copyVertexWeightToSelected(WeightVertex(SkinTestRig.strip, 1), SkinTestRig.upper)
+
+		assertEquals(0.5f, weightIn(session, SkinTestRig.upper, lastVertex))
+		assertEquals(0.5f, weightIn(session, SkinTestRig.lower, lastVertex), "Auto Normalize has the lower bone fill the rest")
+		assertEquals(0.25f, weightIn(session, SkinTestRig.lower, 1), "the vertex it was copied from is as it was")
+		assertSamePlace(SkinTestRig.worldOf(model, SkinTestRig.strip, emptyMap()), SkinTestRig.worldOf(session.model.value, SkinTestRig.strip, emptyMap()), lastVertex, "at the default pose")
+	}
+
+	/** Weights in a group whose deformer the default pose does not draw reach the vertices in it and no other, with a notice. */
+	@Test
+	fun aCopyIntoAGroupThatIsNotDrawnSaysSo() {
+		val unshaped = DeformerId("unshaped")
+		val rig = SkinTestRig.model()
+		val strip = rig.drawables.single { drawable -> drawable.id == SkinTestRig.strip }
+		val skin = assertNotNull(strip.skin).withGroup(unshaped).withGroupWeights(unshaped, intArrayOf(1, 2), 4, WeightEditRules(autoNormalize = false), FloatArray(8)) { vertexIndex, _ -> if (vertexIndex == 1) 0.25f else 0.125f }
+		val model =
+			rig.copy(
+				deformers = rig.deformers + Deformer.Warp(id = unshaped, name = "Unshaped Warp", parent = null, partId = null, rows = 1, columns = 1, isQuadTransform = true, geometryGrid = null),
+				drawables = rig.drawables.map { drawable -> if (drawable.id == SkinTestRig.strip) drawable.copy(skin = skin) else drawable },
+			)
+		val session = editing(model, 1, 2, lastVertex)
+		session.setMeshSelection(session.meshSelection.value.copy(activeElement = ActiveMeshElement(ElementOwner.Drawable(SkinTestRig.strip), MeshElement.Vertex(1))))
+
+		session.copyActiveVertexWeightsToSelected()
+
+		assertEquals(0.25f, weightIn(session, unshaped, 2), "a vertex in all three groups takes the copy")
+		assertNull(weightIn(session, unshaped, lastVertex))
+		assertNull(weightIn(session, SkinTestRig.upper, lastVertex), "and one that cannot join them all is left whole")
+		assertEquals(1f, weightIn(session, SkinTestRig.lower, lastVertex))
+		assertEquals("notice.weights.groupNotDrawn", session.notice.value?.messageKey)
+		assertEquals(listOf("Unshaped Warp"), session.notice.value?.arguments)
 	}
 
 	/**

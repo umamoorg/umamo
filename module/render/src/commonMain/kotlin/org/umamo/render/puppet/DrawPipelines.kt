@@ -32,9 +32,10 @@ internal class DrawPipelines(
 	private var compositePipeline: RenderPipeline? = null
 	private var capturePipeline: DeformCapturePipeline? = null
 
-	// The mesh overlay's four pipelines are created on the first overlay frame, not in create(), so a
+	// The mesh overlay's pipelines are created on the first overlay frame, not in create(), so a
 	// renderer that never shows an overlay links nothing for it.
 	private var overlayFaceFillPipeline: RenderPipeline? = null
+	private var overlayWeightFillPipeline: RenderPipeline? = null
 	private var overlayEdgePipeline: RenderPipeline? = null
 	private var overlayVertexDotPipeline: RenderPipeline? = null
 	private var overlayFaceDotPipeline: RenderPipeline? = null
@@ -57,6 +58,10 @@ internal class DrawPipelines(
 	/** The overlay's face-fill pipeline, created on first use. */
 	val overlayFaceFill: RenderPipeline
 		get() = overlayFaceFillPipeline ?: overlayPipeline(PipelinePurpose.OverlayFaceFill).also { created -> overlayFaceFillPipeline = created }
+
+	/** The overlay's weight-fill pipeline, created on first use. */
+	val overlayWeightFill: RenderPipeline
+		get() = overlayWeightFillPipeline ?: overlayPipeline(PipelinePurpose.OverlayWeightFill).also { created -> overlayWeightFillPipeline = created }
 
 	/** The overlay's edge pipeline, created on first use. */
 	val overlayEdge: RenderPipeline

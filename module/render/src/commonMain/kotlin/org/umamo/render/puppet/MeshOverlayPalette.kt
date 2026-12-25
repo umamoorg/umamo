@@ -69,6 +69,8 @@ data class OverlayColor(
  * @property OverlayColor bonePending     A bone posed in Pose mode and not yet keyed, whatever its role.
  * @property OverlayColor boneHover       The bone the pointer is over, whatever its role or mark, drawn at this color's own
  *   alpha whatever the area's deformer opacity.
+ * @property OverlayColor weightZero      The weight fill of a vertex of weight 0 the frame marks
+ *   ([org.umamo.render.FrameOverlays.zeroWeights]), outside the ramp's own colors.
  */
 data class MeshOverlayPalette(
 	val vertexIdle: OverlayColor,
@@ -92,6 +94,7 @@ data class MeshOverlayPalette(
 	val boneActive: OverlayColor,
 	val bonePending: OverlayColor,
 	val boneHover: OverlayColor,
+	val weightZero: OverlayColor,
 ) {
 	companion object {
 		/** The settings defaults, so a renderer draws something sensible before the UI pushes a palette. */
@@ -118,6 +121,7 @@ data class MeshOverlayPalette(
 				boneActive = OverlayColor.fromArgb(0xFF7DE400L),
 				bonePending = OverlayColor.fromArgb(0xFFDF8431L),
 				boneHover = OverlayColor.fromArgb(0xFFFF00ECL),
+				weightZero = OverlayColor.fromArgb(0xFF000000L),
 			)
 	}
 }

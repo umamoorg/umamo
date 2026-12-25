@@ -148,17 +148,17 @@ private class WeightTable(private val binding: SkinBinding, private val vertexCo
 	/**
 	 * The skin with the table's weights.
 	 *
-	 * @param FloatArray? joinRests Where each mesh vertex rests in the space of the deformer whose influence gained
-	 *   members, x then y, or null when none did.
+	 * @param Function joinRestsOf Where each mesh vertex rests in the space of a deformer whose influence gained members,
+	 *   x then y; asked for none when no influence did.
 	 * @return SkinBinding The edited skin, or the one the table was made from when nothing in it differs.
 	 */
-	fun rebuilt(joinRests: FloatArray?): SkinBinding {
+	fun rebuilt(joinRestsOf: (DeformerId) -> FloatArray? = { null }): SkinBinding {
 		var changed = false
 		val influences =
 			binding.influences.mapIndexed { influenceIndex, influence ->
 				val edited =
 					when {
-						membersChanged[influenceIndex] -> influence.withMembersOf(rows[influenceIndex], joinRests)
+						membersChanged[influenceIndex] -> influence.withMembersOf(rows[influenceIndex], joinRestsOf(influence.deformerId))
 						weightsChanged[influenceIndex] -> influence.withWeightsOf(rows[influenceIndex])
 						else -> influence
 					}
@@ -340,7 +340,7 @@ fun SkinBinding.withGroupWeights(
 		table.put(groupIndex, vertexIndex, held)
 	}
 
-	return table.rebuilt(joinRests)
+	return table.rebuilt { joinRests }
 }
 
 /**
@@ -379,7 +379,7 @@ fun SkinBinding.withParentWeights(vertices: IntArray, vertexCount: Int, locked: 
 		table.scaleTo(bones.unlocked, vertexIndex, available - wanted.coerceIn(0f, available))
 	}
 
-	return table.rebuilt(null)
+	return table.rebuilt()
 }
 
 /**
@@ -416,7 +416,7 @@ fun SkinBinding.withoutMembers(deformerId: DeformerId, vertices: IntArray, verte
 		}
 	}
 
-	return table.rebuilt(null)
+	return table.rebuilt()
 }
 
 /**
@@ -441,7 +441,7 @@ fun SkinBinding.withoutMembersOfAnyGroup(vertices: IntArray, vertexCount: Int, l
 		}
 	}
 
-	return table.rebuilt(null)
+	return table.rebuilt()
 }
 
 /**
@@ -470,7 +470,62 @@ fun SkinBinding.normalizedAll(vertices: IntArray, vertexCount: Int, locked: Set<
 		}
 	}
 
-	return table.rebuilt(null)
+	return table.rebuilt()
+}
+
+/**
+ * This skin with one vertex's weights given to others: each of [vertices] ends in the groups [fromVertex] is in, at
+ * its weights, and out of the ones it is not, so its parent keeps what [fromVertex]'s does.
+ *
+ * A locked influence keeps its weights on every vertex, and what is copied beside it comes down to the room it leaves.
+ * A vertex that would have to join an influence with no rest at hand is left as it is, rather than given part of the
+ * weights.
+ *
+ * @param Int                         fromVertex  The vertex the weights are read from.
+ * @param IntArray                    vertices    The vertices to give them to; [fromVertex] among them is passed over.
+ * @param Int                         vertexCount The mesh's vertex count.
+ * @param Set<DeformerId>             locked      The deformers whose weights stay as they are.
+ * @param Map<DeformerId, FloatArray> joinRests   Where each mesh vertex rests in a deformer's space, x then y, for each
+ *   deformer a vertex may have to join.
+ * @return SkinBinding The edited skin, or this one when nothing changes.
+ */
+fun SkinBinding.withWeightsCopied(fromVertex: Int, vertices: IntArray, vertexCount: Int, locked: Set<DeformerId>, joinRests: Map<DeformerId, FloatArray>): SkinBinding {
+	if (fromVertex !in 0 until vertexCount) {
+		return this
+	}
+
+	val table = WeightTable(this, vertexCount)
+	val copied = influences.indices.filter { influenceIndex -> influences[influenceIndex].deformerId !in locked }
+
+	for (vertexIndex in vertices) {
+		if (vertexIndex !in 0 until vertexCount || vertexIndex == fromVertex) {
+			continue
+		}
+
+		val cannotJoin =
+			copied.any { influenceIndex ->
+				val joins = !table.weightAt(influenceIndex, fromVertex).isNaN() && table.weightAt(influenceIndex, vertexIndex).isNaN()
+
+				joins && joinRests[influences[influenceIndex].deformerId]?.size != vertexCount * 2
+			}
+
+		if (cannotJoin) {
+			continue
+		}
+
+		for (influenceIndex in copied) {
+			table.put(influenceIndex, vertexIndex, table.weightAt(influenceIndex, fromVertex))
+		}
+
+		val bones = table.othersOf(vertexIndex, -1, locked)
+		val room = (1f - bones.lockedSum).coerceAtLeast(0f)
+
+		if (bones.unlockedSum > room + WEIGHT_SUM_STEP) {
+			table.scaleTo(bones.unlocked, vertexIndex, room)
+		}
+	}
+
+	return table.rebuilt { deformerId -> joinRests[deformerId] }
 }
 
 /**
@@ -506,5 +561,5 @@ fun PuppetModel.skinLimitedTo(drawable: Drawable, vertices: IntArray, limit: Int
 		}
 	}
 
-	return table.rebuilt(null)
+	return table.rebuilt()
 }

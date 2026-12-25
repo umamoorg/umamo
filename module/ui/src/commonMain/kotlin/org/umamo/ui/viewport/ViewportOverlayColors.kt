@@ -19,7 +19,7 @@ import org.umamo.ui.rememberStringSetting
 
 /**
  * The settings keys and bundled defaults for the viewport overlay colors, one #AARRGGBB hex string
- * each: the Edit-mode element palette (vertex / edge / face by idle / selected / active),
+ * each: the Edit-mode element palette (vertex / edge / face by idle / selected / active), the zero weight color,
  * the placement state colors, the selection highlights, the warp lattice by role, while unkeyed, and
  * under the pointer, and the bone by role, while unkeyed, and under the pointer.  A lattice's and a bone's selected
  * and active defaults are the selection highlights', so a selected deformer reads as selected art does.  The
@@ -37,6 +37,7 @@ internal object ViewportColorSettings {
 	const val FACE_IDLE_KEY = "viewport.meshEdit.faceIdle"
 	const val FACE_SELECTED_KEY = "viewport.meshEdit.faceSelected"
 	const val FACE_ACTIVE_KEY = "viewport.meshEdit.faceActive"
+	const val WEIGHT_ZERO_KEY = "viewport.meshEdit.weightZero"
 	const val WARNING_COLOR_KEY = "viewport.warningColor"
 	const val PINNED_PLACEMENT_COLOR_KEY = "viewport.pinnedPlacementColor"
 	const val SELECTION_HIGHLIGHT_KEY = "viewport.selectionHighlightColor"
@@ -61,6 +62,7 @@ internal object ViewportColorSettings {
 	const val FACE_IDLE_DEFAULT = "#22000000"
 	const val FACE_SELECTED_DEFAULT = "#66FF7A00"
 	const val FACE_ACTIVE_DEFAULT = "#FF7DE400"
+	const val WEIGHT_ZERO_DEFAULT = "#FF000000"
 	const val WARNING_COLOR_DEFAULT = "#FFFF5A5A"
 	const val PINNED_PLACEMENT_COLOR_DEFAULT = "#FFB266FF"
 	const val SELECTION_HIGHLIGHT_DEFAULT = "#FF338CFF"
@@ -91,6 +93,7 @@ internal object ViewportColorSettings {
  * @property Color faceIdle                 Unselected face fills (face mode only).
  * @property Color faceSelected             Selected (or derived-selected) face fills.
  * @property Color faceActive               The active face's centroid dot (never a fill - it would blank the art).
+ * @property Color weightZero               The vertices of weight 0 that the vertex group weights mark, in place of their color ramp.
  * @property Color warning                  The stroke of a placement warning affordance - a tile overlapping a neighbor
  *   or spilling off its page - on every edge role while the warning stands.
  * @property Color pinnedPlacement          The edges of a pinned tile's islands in the UV editor, on every edge role.
@@ -117,6 +120,7 @@ internal data class ViewportOverlayColors(
 	val faceIdle: Color,
 	val faceSelected: Color,
 	val faceActive: Color,
+	val weightZero: Color,
 	val warning: Color,
 	val pinnedPlacement: Color,
 	val selectionHighlight: Color,
@@ -152,6 +156,7 @@ internal fun rememberViewportOverlayColors(): ViewportOverlayColors =
 		faceIdle = settingColor(ViewportColorSettings.FACE_IDLE_KEY, ViewportColorSettings.FACE_IDLE_DEFAULT),
 		faceSelected = settingColor(ViewportColorSettings.FACE_SELECTED_KEY, ViewportColorSettings.FACE_SELECTED_DEFAULT),
 		faceActive = settingColor(ViewportColorSettings.FACE_ACTIVE_KEY, ViewportColorSettings.FACE_ACTIVE_DEFAULT),
+		weightZero = settingColor(ViewportColorSettings.WEIGHT_ZERO_KEY, ViewportColorSettings.WEIGHT_ZERO_DEFAULT),
 		warning = settingColor(ViewportColorSettings.WARNING_COLOR_KEY, ViewportColorSettings.WARNING_COLOR_DEFAULT),
 		pinnedPlacement = settingColor(ViewportColorSettings.PINNED_PLACEMENT_COLOR_KEY, ViewportColorSettings.PINNED_PLACEMENT_COLOR_DEFAULT),
 		selectionHighlight = settingColor(ViewportColorSettings.SELECTION_HIGHLIGHT_KEY, ViewportColorSettings.SELECTION_HIGHLIGHT_DEFAULT),
@@ -169,8 +174,8 @@ internal fun rememberViewportOverlayColors(): ViewportOverlayColors =
 	)
 
 /**
- * The nine Edit-mode element colors, the two placement colors, the five lattice colors, and the five bone colors
- * as the renderer's mesh overlay palette, straight alpha, each channel the color's own 0..1 component.
+ * The nine Edit-mode element colors, the zero weight color, the two placement colors, the five lattice colors, and the
+ * five bone colors as the renderer's mesh overlay palette, straight alpha, each channel the color's own 0..1 component.
  *
  * @return MeshOverlayPalette The palette.
  */
@@ -197,6 +202,7 @@ internal fun ViewportOverlayColors.toMeshOverlayPalette(): MeshOverlayPalette =
 		boneActive = boneActive.toOverlayColor(),
 		bonePending = bonePending.toOverlayColor(),
 		boneHover = boneHover.toOverlayColor(),
+		weightZero = weightZero.toOverlayColor(),
 	)
 
 /**

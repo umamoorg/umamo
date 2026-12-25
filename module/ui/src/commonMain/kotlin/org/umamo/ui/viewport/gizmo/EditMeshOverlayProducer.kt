@@ -7,6 +7,9 @@ import org.umamo.edit.ElementTopology
 import org.umamo.edit.MeshElement
 import org.umamo.edit.MeshSelectMode
 import org.umamo.edit.MeshSelection
+import org.umamo.edit.VertexGroupRef
+import org.umamo.edit.VertexGroupState
+import org.umamo.edit.activeVertexGroup
 import org.umamo.render.puppet.MeshOverlay
 import org.umamo.render.puppet.MeshOverlayKind
 import org.umamo.render.puppet.MeshOverlayMesh
@@ -15,20 +18,22 @@ import org.umamo.render.puppet.MeshOverlaySizes
 import org.umamo.render.puppet.MeshStyle
 import org.umamo.render.puppet.OVERLAY_FLAG_ACTIVE
 import org.umamo.render.puppet.OVERLAY_FLAG_SELECTED
+import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.LatticeBackFacing
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.SkinBinding
 
 /*
  * The mesh overlay's derive, shared by both work surfaces: the Edit cage - the session meshes' edges and the
- * flags of their vertices, edges, and faces, as the renderer draws them - and the wireframe of the shown
- * meshes outside it (every shown mesh in Object mode), which only the 2D viewport asks for.  The 2D viewport
- * publishes the overlay alone and the renderer draws it from the art's deformed positions
- * (viewport2d/MeshOverlayPublish.kt); a UV area pairs the cage with its meshes' display positions
- * (uv/UvSceneOverlay.kt).  Nothing here draws; the flags come from buildHighlightSets, the same derive-up
- * and flush-down rules the selection gestures use, so what lights up cannot drift from what a click selects.
+ * flags of their vertices, edges, and faces, as the renderer draws them - with the weights of each one's active
+ * vertex group, and the wireframe of the shown meshes outside it (every shown mesh in Object mode); only the 2D
+ * viewport asks for the weights and the wireframe.  The 2D viewport publishes the overlay alone and the renderer draws
+ * it from the art's deformed positions (viewport2d/MeshOverlayPublish.kt); a UV area pairs the cage with its meshes'
+ * display positions (uv/UvSceneOverlay.kt).  Nothing here draws; the flags come from buildHighlightSets, the same
+ * derive-up and flush-down rules the selection gestures use, so what lights up cannot drift from what a click selects.
  */
 
 /** The flags of a mesh with nothing selected and no active element: the renderer reads empty as all idle. */
@@ -89,9 +94,27 @@ internal class EditMeshOverlayProducer {
 		val entry: MeshOverlayMesh,
 	)
 
+	/**
+	 * One session mesh's cage entry with its weights, and what the weights were read from.
+	 *
+	 * @property SkinBinding?    skin    The skin they were read from (compared by identity).
+	 * @property VertexGroupRef  group   The group they show.
+	 * @property FloatArray      weights The weights.
+	 * @property MeshOverlayMesh cage    The cage entry they were added to (compared by identity).
+	 * @property MeshOverlayMesh entry   The entry with both.
+	 */
+	private class WeightedEntry(
+		val skin: SkinBinding?,
+		val group: VertexGroupRef,
+		val weights: FloatArray,
+		val cage: MeshOverlayMesh,
+		val entry: MeshOverlayMesh,
+	)
+
 	private val topologyById = HashMap<DrawableId, Topology>()
 	private val cageEntries = EditCageEntries<Topology>()
 	private val wireframeEntryById = HashMap<DrawableId, WireframeEntry>()
+	private val weightedEntryById = HashMap<DrawableId, WeightedEntry>()
 	private var lastOverlay: MeshOverlay? = null
 
 	/** The model the topology cache was last trimmed to the drawables of, by identity. */
@@ -103,12 +126,16 @@ internal class EditMeshOverlayProducer {
 	 * the object wireframe alone.  A session's lattices are not listed, since their cage carries positions of
 	 * its own (viewport2d/LatticeCagePublish.kt).
 	 *
-	 * @param EditorMode       mode          The editor mode.
-	 * @param MeshSelection    selection     The selection to show.
-	 * @param PuppetModel      model         The model the selection is over.
-	 * @param MeshOverlaySizes sizes         The overlay sizes.
-	 * @param Set<DrawableId>? shownIds      The session meshes the surface shows, or null for all of them.
-	 * @param Set<DrawableId>? wireframeOver The shown drawables to wireframe, or null for no wireframe.
+	 * @param EditorMode                         mode          The editor mode.
+	 * @param MeshSelection                      selection     The selection to show.
+	 * @param PuppetModel                        model         The model the selection is over.
+	 * @param MeshOverlaySizes                   sizes         The overlay sizes.
+	 * @param Set<DrawableId>?                   shownIds      The session meshes the surface shows, or null for all of them.
+	 * @param Set<DrawableId>?                   wireframeOver The shown drawables to wireframe, or null for no wireframe.
+	 * @param Map<DrawableId, VertexGroupState>? vertexGroups  The session's vertex group states, whose active groups' weights the
+	 *   session meshes carry, or null for no weights.
+	 * @param PuppetModel?                       previewed     The model an edit in flight is previewing, which the weights are
+	 *   read from in place of [model], or null for none.
 	 * @return MeshOverlay? The overlay, or null for none.
 	 */
 	fun produce(
@@ -118,6 +145,8 @@ internal class EditMeshOverlayProducer {
 		sizes: MeshOverlaySizes,
 		shownIds: Set<DrawableId>? = null,
 		wireframeOver: Set<DrawableId>? = null,
+		vertexGroups: Map<DrawableId, VertexGroupState>? = null,
+		previewed: PuppetModel? = null,
 	): MeshOverlay? {
 		val editing = mode == EditorMode.Edit
 		val sessionIds = if (editing) selection.drawableIds.toSet() else emptySet()
@@ -132,14 +161,14 @@ internal class EditMeshOverlayProducer {
 			trimmedToModel = model
 		}
 
-		val meshById = HashMap<DrawableId, DrawableMesh>(sessionIds.size)
+		val sessionDrawableById = HashMap<DrawableId, Drawable>(sessionIds.size)
 		val wireframeEntries = ArrayList<MeshOverlayMesh>()
 
 		for (drawable in model.drawables) {
 			val mesh = drawable.mesh ?: continue
 
 			if (drawable.id in sessionIds) {
-				meshById[drawable.id] = mesh
+				sessionDrawableById[drawable.id] = drawable
 			} else if (drawable.id in wireframeIds && mesh.indices.isNotEmpty()) {
 				val topology = topologyOf(drawable.id, mesh)
 
@@ -156,6 +185,7 @@ internal class EditMeshOverlayProducer {
 		}
 
 		cageEntries.retainOnly(sessionIds.mapTo(HashSet(sessionIds.size)) { drawableId -> ElementOwner.Drawable(drawableId) })
+		weightedEntryById.keys.retainAll(if (vertexGroups == null) emptySet() else sessionIds)
 		val entries = ArrayList<MeshOverlayMesh>(wireframeEntries.size + selection.drawableIds.size)
 		entries.addAll(wireframeEntries)
 
@@ -164,11 +194,19 @@ internal class EditMeshOverlayProducer {
 				continue
 			}
 
-			val mesh = meshById[drawableId] ?: continue
+			val drawable = sessionDrawableById[drawableId] ?: continue
+			val mesh = drawable.mesh ?: continue
 			val topology = topologyOf(drawableId, mesh)
 
 			if (topology.wellFormed) {
-				entries.add(entryOf(drawableId, topology, selection))
+				val cage = entryOf(drawableId, topology, selection)
+
+				if (vertexGroups == null) {
+					entries.add(cage)
+				} else {
+					val weighted = previewed?.drawables?.firstOrNull { candidate -> candidate.id == drawableId } ?: drawable
+					entries.add(weightedEntryOf(weighted, vertexGroups[drawableId], cage))
+				}
 			}
 		}
 
@@ -251,6 +289,34 @@ internal class EditMeshOverlayProducer {
 		cageEntries.entryOf(ElementOwner.Drawable(drawableId), topology, selection, MeshStyle.Plain) { elements, active, selectMode ->
 			buildEntry(drawableId, topology, elements, active, selectMode)
 		}
+
+	/**
+	 * [cage] with the weights of the drawable's active vertex group.  Kept apart from the cage's own reuse, so a weight
+	 * edit re-derives no flag and a selection change uploads no weights.
+	 *
+	 * @param Drawable          drawable The mesh's drawable.
+	 * @param VertexGroupState? state    What the session remembers of its groups, or null for nothing.
+	 * @param MeshOverlayMesh   cage     Its cage entry.
+	 * @return MeshOverlayMesh The entry with the weights.
+	 */
+	private fun weightedEntryOf(drawable: Drawable, state: VertexGroupState?, cage: MeshOverlayMesh): MeshOverlayMesh {
+		val cached = weightedEntryById[drawable.id]
+		val skin = drawable.skin
+		val group = drawable.activeVertexGroup(state)
+		val weights =
+			if (cached != null && cached.skin === skin && cached.group == group && cached.weights.size == cage.vertexCount) {
+				cached.weights
+			} else {
+				// A move of a skinned mesh makes a new skin with the weights it had, so equal weights keep their array.
+				val current = shownVertexWeights(skin, group, cage.vertexCount)
+				cached?.weights?.takeIf { previous -> previous.contentEquals(current) } ?: current
+			}
+
+		val entry = if (cached != null && cached.cage === cage && cached.weights === weights) cached.entry else cage.withVertexWeights(weights)
+		weightedEntryById[drawable.id] = WeightedEntry(skin, group, weights, cage, entry)
+
+		return entry
+	}
 
 	/**
 	 * Builds one mesh's entry over the flags its selection lights ([editCageFlagsOf]).

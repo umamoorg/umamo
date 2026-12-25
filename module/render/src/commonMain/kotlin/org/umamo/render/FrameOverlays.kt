@@ -53,6 +53,12 @@ import org.umamo.runtime.model.DeformerId
  * @property Boolean     allBones          Whether the idle bones draw this frame: every bone the renderer's deformer overlay lists
  *   beyond the selected and active ones, which draw whenever [meshOverlay] does.  The 2D viewport's bones toggle,
  *   and true by default for the reason [allLattices] is.
+ * @property Boolean     weights           Whether the Edit cage's meshes fill in the color ramp of the vertex weights they
+ *   carry ([org.umamo.render.puppet.MeshOverlayMesh.vertexWeights]), under the cage.  A mesh that carries none draws
+ *   none.  True by default for the reason [allLattices] is.
+ * @property Float       weightOpacity     The alpha of that fill, 0 to 1.  At 0 it draws nothing.
+ * @property ZeroWeights zeroWeights       Which vertices of weight 0 the fill draws in the palette's zero color in place of the
+ *   ramp's lowest.
  */
 data class FrameOverlays(
 	val gridLines: Boolean = true,
@@ -68,9 +74,30 @@ data class FrameOverlays(
 	val dimBackFacing: Boolean = true,
 	val backFacingOpacity: Float = DEFAULT_BACK_FACING_OPACITY,
 	val allBones: Boolean = true,
+	val weights: Boolean = true,
+	val weightOpacity: Float = DEFAULT_WEIGHT_OPACITY,
+	val zeroWeights: ZeroWeights = ZeroWeights.Active,
 ) {
 	companion object {
 		/** The back-facing opacity an area starts at, and a headless render draws at. */
 		const val DEFAULT_BACK_FACING_OPACITY: Float = 0.3f
+
+		/** The weight fill's opacity an area starts at, and a headless render draws at: the art shows through it. */
+		const val DEFAULT_WEIGHT_OPACITY: Float = 0.75f
 	}
+}
+
+/**
+ * Which vertices of weight 0 the weight fill draws in the palette's zero color.  The ramp's lowest color is close to
+ * that of a very small weight, so a vertex a group does not move is told apart by a color outside the ramp.
+ */
+enum class ZeroWeights {
+	/** None of them: a weight of 0 draws in the ramp's lowest color. */
+	None,
+
+	/** Every vertex the shown group gives no weight, whatever the mesh's other groups give it. */
+	Active,
+
+	/** Only the vertices no group of the mesh holds any weight on. */
+	All,
 }

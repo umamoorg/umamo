@@ -313,6 +313,14 @@ internal class GlRenderPassEncoder(private val emptyVao: Int, private val target
 		drawOverlay(glBuffers.faceVao, glBuffers.faceCount, FACE_VERTICES, store, uniforms)
 	}
 
+	override fun drawOverlayWeightFill(buffers: OverlayMeshBuffers, store: DeformedPositionStore, uniforms: OverlayDrawUniforms) {
+		val glBuffers = buffers as GlOverlayMeshBuffers
+
+		if (glBuffers.faceWeightVbo != 0) {
+			drawOverlay(glBuffers.faceVao, glBuffers.faceCount, FACE_VERTICES, store, uniforms)
+		}
+	}
+
 	override fun drawOverlayEdges(buffers: OverlayMeshBuffers, store: DeformedPositionStore, uniforms: OverlayDrawUniforms, orderTexture: GpuTexture?) {
 		val glBuffers = buffers as GlOverlayMeshBuffers
 		drawOverlay(glBuffers.edgeVao, glBuffers.edgeCount, QUAD_VERTICES, store, uniforms, orderTexture)
@@ -371,8 +379,11 @@ internal class GlRenderPassEncoder(private val emptyVao: Int, private val target
 		setOverlayColor(locations.selectedColor, uniforms.selectedColor)
 		setOverlayColor(locations.activeColor, uniforms.activeColor)
 		GL20.glUniform1f(locations.backAlpha, uniforms.backAlpha)
-		// The edge program alone declares these; the others resolve -1, a no-op.
+		// The edge program alone declares the first of these and the weight fill's the rest; the others resolve -1, a no-op.
 		GL20.glUniform1i(locations.cullOrder, uniforms.cullOrder)
+		GL20.glUniform1f(locations.weightOpacity, uniforms.weightOpacity)
+		setOverlayColor(locations.zeroWeightColor, uniforms.zeroWeightColor)
+		GL20.glUniform1f(locations.zeroWeightCeiling, uniforms.zeroWeightCeiling)
 
 		if (orderTexture != null) {
 			bindTexture2D(UNIT_DRAW_ORDER, orderTexture)

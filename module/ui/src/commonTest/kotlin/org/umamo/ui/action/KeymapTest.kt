@@ -357,7 +357,7 @@ class KeymapTest {
 
 			assertEquals(KeyChord(keyName = "KeyG", primaryModifier = true), keymap.chordFor("vertexGroup.pie"), "Ctrl+G in $presetId")
 
-			for (commandId in listOf("vertexGroup.assign", "vertexGroup.removeFrom", "weights.normalizeAll", "weights.limitTotal", "vertexGroup.lockAll")) {
+			for (commandId in listOf("vertexGroup.assign", "vertexGroup.removeFrom", "weights.normalizeAll", "weights.limitTotal", "vertexGroup.lockAll", "weights.normalizeVertex", "weights.copyVertex")) {
 				assertNull(keymap.chordFor(commandId), "$commandId is unbound in $presetId")
 			}
 		}

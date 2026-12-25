@@ -37,6 +37,7 @@ internal const val TRIANGLE_CENTROID_GAP_SHARE = 0.577f
  * @property Float?             dotSpacing       How far apart its dotted points sit, in world units, when its dots shrink at low zoom to
  *   stay apart ([pointSpacing]); null draws them at the overlay's sizes at every zoom.
  * @property Float?             faceDotSpacing   How far apart its face dots sit, read the same way.
+ * @property Boolean            weighted         Whether its buffers hold the vertex weights the weight fill draws.
  */
 internal class OverlayDrawEntry(
 	val buffers: OverlayMeshBuffers,
@@ -54,6 +55,7 @@ internal class OverlayDrawEntry(
 	val activeFaceBack: Boolean = false,
 	val dotSpacing: Float? = null,
 	val faceDotSpacing: Float? = null,
+	val weighted: Boolean = false,
 )
 
 /**
@@ -131,6 +133,7 @@ internal fun overlayDrawEntry(mesh: MeshOverlayMesh, buffers: OverlayMeshBuffers
 		// A dot the mesh places itself, a lattice cell's, sits a whole point gap from the next; a triangle's own
 		// centroid sits nearer its neighbors'.
 		faceDotSpacing = dotSpacing?.let { spacing -> if (mesh.faceDotCorners == null) spacing * TRIANGLE_CENTROID_GAP_SHARE else spacing },
+		weighted = mesh.vertexWeights != null,
 	)
 }
 
@@ -169,10 +172,21 @@ internal fun overlayFlagsOrZeros(flags: ByteArray, count: Int): ByteArray =
 internal fun overlayFlagsDiffer(previous: ByteArray, next: ByteArray): Boolean = previous !== next && !(previous.isEmpty() && next.isEmpty())
 
 /**
+ * The weights of a mesh's triangle corners, three per triangle, which a fill needs side by side: an instanced triangle
+ * has no vertex attributes to read them from.
+ *
+ * @param FloatArray vertexWeights One weight per vertex.
+ * @param IntArray   faceCorners   The mesh's triangle indices.
+ * @return FloatArray One weight per entry of [faceCorners].
+ */
+internal fun overlayCornerWeights(vertexWeights: FloatArray, faceCorners: IntArray): FloatArray = FloatArray(faceCorners.size) { cornerIndex -> vertexWeights[faceCorners[cornerIndex]] }
+
+/**
  * One overlay mesh's buffer set on this device: [previousBuffers] while the mesh keeps the topology they were built
  * from - the same edge and face-dot arrays, as many dotted vertices and triangles per face dot, and the caller's own source ([sameSource]: the
- * resident it pairs with, or the triangle indices it was given) - with only its flags updated in place when they
- * changed by identity; else a fresh set, freeing the previous one.  The one reuse rule every overlay residency keeps.
+ * resident it pairs with, or the triangle indices it was given) - with only its flags and its weights updated in place,
+ * each when it changed by identity; else a fresh set, freeing the previous one.  The one reuse rule every overlay
+ * residency keeps.
  *
  * @param MeshOverlayMesh     mesh            The mesh's overlay value.
  * @param IntArray            faceCorners     Its triangle indices.
@@ -208,12 +222,30 @@ internal fun RenderDevice.overlayBuffersFor(
 			updateOverlayMeshFlags(previousBuffers, vertexFlags, edgeFlags, faceFlags)
 		}
 
+		if (previousMesh.vertexWeights !== mesh.vertexWeights) {
+			uploadWeights(mesh, faceCorners, previousBuffers)
+		}
+
 		return previousBuffers
 	}
 
 	previousBuffers?.let { stale -> destroyOverlayMeshBuffers(stale) }
+	val fresh = createOverlayMeshBuffers(OverlayMeshSpec(mesh.edgeEndpoints, faceCorners, vertexFlags, edgeFlags, faceFlags, mesh.faceDotCorners, mesh.vertexDotCount, mesh.trianglesPerFaceDot))
+	uploadWeights(mesh, faceCorners, fresh)
 
-	return createOverlayMeshBuffers(OverlayMeshSpec(mesh.edgeEndpoints, faceCorners, vertexFlags, edgeFlags, faceFlags, mesh.faceDotCorners, mesh.vertexDotCount, mesh.trianglesPerFaceDot))
+	return fresh
+}
+
+/**
+ * Uploads the weights an overlay mesh carries into its buffers; nothing for a mesh that carries none, whose buffers keep
+ * whatever weights they had, undrawn, until it carries some again.
+ *
+ * @param MeshOverlayMesh    mesh        The mesh's overlay value.
+ * @param IntArray           faceCorners Its triangle indices.
+ * @param OverlayMeshBuffers buffers     Its buffers.
+ */
+private fun RenderDevice.uploadWeights(mesh: MeshOverlayMesh, faceCorners: IntArray, buffers: OverlayMeshBuffers) {
+	mesh.vertexWeights?.let { weights -> updateOverlayMeshWeights(buffers, overlayCornerWeights(weights, faceCorners)) }
 }
 
 /**
@@ -264,9 +296,9 @@ internal class GrowingPositionStore(
  *
  * What costs what, by design: a preview push costs nothing here (the store is re-captured or refilled, the
  * buffers stand); a selection change costs one flag upload per mesh whose flag arrays changed by IDENTITY and
- * nothing else; a topology change or a new session mesh set re-creates only the meshes concerned; a new
- * value that reorders the meshes re-uploads nothing, since the buffers hold local indices and the draw
- * adds each mesh's store offset.  The store is sized to the overlay's total vertex count and only ever
+ * nothing else; a weight change costs the same, one weight upload per mesh whose array changed; a topology
+ * change or a new session mesh set re-creates only the meshes concerned; a new value that reorders the meshes
+ * re-uploads nothing, since the buffers hold local indices and the draw adds each mesh's store offset.  The store is sized to the overlay's total vertex count and only ever
  * grows: a larger overlay replaces it, a smaller one keeps it, and [dispose] frees it.
  *
  * @param RenderDevice device The backend the buffers and the store live on.
