@@ -31,8 +31,8 @@ import org.umamo.runtime.model.PuppetModel
  * the place it is drawn at now, at the default pose, read back through the deformer: so joining moves nothing at rest,
  * and from there the vertex follows the deformer by its weight.  Reading a place back through a deformer takes the
  * evaluator, which is why this half of Assign, of copying a vertex's weights to others, and of the weight tools that
- * spread a group to more vertices, lives here and hands :edit plain numbers.  A merge or a cut across a group's edge reads the same places: the vertex it makes is part of one that
- * never rested in the group.
+ * spread a group to more vertices, lives here and hands :edit plain numbers.  A merge or a cut across a group's edge
+ * reads the same places: the vertex it makes is part of one that never rested in the group.
  */
 
 /**

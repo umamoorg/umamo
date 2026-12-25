@@ -576,9 +576,9 @@ fun SkinBinding.withWeightsCopied(fromVertex: Int, vertices: IntArray, vertexCou
 
 /**
  * A drawable's skin with some vertices held to [limit] deformers each, its own parent counted where the vertex leaves
- * it weight: the rule a Cubism export holds every vertex to at [CUBISM_INFLUENCE_LIMIT] ([limitVertexShares]), so a
- * skin limited to that is written as it stands.  A vertex over the limit keeps its largest weights, scaled to sum to
- * 1, and leaves the other influences.  Locks are not read: the limit is the format's.
+ * it weight: the rule a Cubism export holds every vertex to at [CUBISM_INFLUENCE_LIMIT] ([limitVertexShares]).  A
+ * vertex over the limit keeps its largest weights, scaled to sum to 1, and leaves the other influences.  Locks are not
+ * read: the limit is the format's.
  *
  * @param Drawable drawable The skinned drawable, one of this puppet's.
  * @param IntArray vertices The vertices to limit.

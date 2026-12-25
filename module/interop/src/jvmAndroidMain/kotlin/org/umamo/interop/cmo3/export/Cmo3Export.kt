@@ -495,13 +495,33 @@ object Cmo3Export {
 				promoteSynthesized(diff.deformers, structure.deformers) { id ->
 					if (context.editedDeformerById[id] is Deformer.Warp) ALL_WARP_FIELDS else ALL_ROTATION_FIELDS
 				},
-			drawables = promoteSynthesized(diff.drawables, structure.drawables) { ALL_DRAWABLE_FIELDS },
+			drawables = promoteSynthesized(diff.drawables, structure.drawables) { ALL_DRAWABLE_FIELDS }.map { entityDiff -> withTradedVerticesRedrawn(context, entityDiff) },
 			glues = promoteSynthesizedGlues(diff.glues, structure.glues),
 			// Tiles have no structural pass: art arrives and leaves with an import, never with a pack,
 			// so a created or deleted tile forwards as-is and takes its notice in the lowering.
 			atlasTiles = diff.atlasTiles,
 			document = diff.document,
 		)
+
+	/**
+	 * A drawable's diff with its mesh as a redrawn one where it is a chain's segment that holds other vertices than the
+	 * file gives it.  With as many vertices and the same triangles as before, a diff reads that as vertices that moved.
+	 * Moved vertices have their texture coordinates converted anew, where a redrawn segment keeps the ones its chain
+	 * stores ([Cmo3ChainStoredUvs]), and a chain is known by its meshes storing them alike.
+	 *
+	 * @param Cmo3ExportContext                     context    The export's context.
+	 * @param EntityDiff<DrawableId, DrawableField> entityDiff The drawable's diff.
+	 * @return EntityDiff<DrawableId, DrawableField> The diff for the field pass.
+	 */
+	private fun withTradedVerticesRedrawn(context: Cmo3ExportContext, entityDiff: EntityDiff<DrawableId, DrawableField>): EntityDiff<DrawableId, DrawableField> {
+		val movesVertices = entityDiff is EntityDiff.Changed && (DrawableField.MESH_POSITIONS in entityDiff.fields || DrawableField.MESH_UVS in entityDiff.fields)
+
+		if (!movesVertices || entityDiff.id !in context.chainVertexIds.renumbered) {
+			return entityDiff
+		}
+
+		return EntityDiff.Changed(entityDiff.id, entityDiff.fields - DrawableField.MESH_POSITIONS - DrawableField.MESH_UVS + DrawableField.MESH_TOPOLOGY)
+	}
 
 	/**
 	 * One category's diffs for the field pass: a synthesized creation as a change of [fieldsOf] its id,

@@ -1,12 +1,14 @@
 package org.umamo.interop.skinning
 
 import org.umamo.format.cmo3.Cmo3
+import org.umamo.format.cmo3.Cmo3Model
 import org.umamo.format.cmo3.model.custom.CModelSource
 import org.umamo.interop.cmo3.Cmo3TextureFrames
 import org.umamo.interop.cmo3.export.Cmo3Export
 import org.umamo.interop.cmo3.export.Cmo3GraphIndex
 import org.umamo.interop.cmo3.import.Cmo3Import
 import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.KeyformCell
@@ -42,11 +44,12 @@ class SkinOffPageArtExportCorpusTest {
 	/**
 	 * A file and one of its drawables whose stored texture coordinates do not come back bit for bit from the model's.
 	 *
-	 * @property File        file     The file.
-	 * @property PuppetModel puppet   The file's puppet as stored.
-	 * @property Drawable    drawable The drawable.
+	 * @property File        file            The file.
+	 * @property PuppetModel puppet          The file's puppet as stored.
+	 * @property Drawable    drawable        The drawable.
+	 * @property Int         convertedVertex A vertex of it whose coordinates a plain conversion does not give back.
 	 */
-	private class Sample(val file: File, val puppet: PuppetModel, val drawable: Drawable)
+	private class Sample(val file: File, val puppet: PuppetModel, val drawable: Drawable, val convertedVertex: Int)
 
 	/**
 	 * The first corpus file that holds no chain of its own and a drawable, with a mesh of some size, whose stored
@@ -65,23 +68,27 @@ class SkinOffPageArtExportCorpusTest {
 			val puppet = Cmo3Import.fromModelSource(root)
 			val frames = Cmo3TextureFrames(root)
 			val sourceById = Cmo3GraphIndex(root).drawableByIdStr
-			val drawable =
-				puppet.drawables.firstOrNull { drawable ->
-					val mesh = drawable.mesh
-					val source = sourceById[drawable.id.raw]
-					val stored = source?.uvs as? FloatArray
 
-					if (mesh == null || source == null || stored == null || mesh.vertexCount < 8 || !drawable.isVisible) {
-						return@firstOrNull false
-					}
+			for (drawable in puppet.drawables) {
+				val mesh = drawable.mesh
+				val source = sourceById[drawable.id.raw]
+				val stored = source?.uvs as? FloatArray
 
-					val converted = frames.storedUvsOf(source, mesh.uvs, drawable.atlasTileId?.let { tileId -> puppet.atlas.storedToArtAffineForTile(tileId) })
-
-					converted.size == stored.size && converted.indices.any { componentIndex -> converted[componentIndex].toRawBits() != stored[componentIndex].toRawBits() }
+				if (mesh == null || source == null || stored == null || mesh.vertexCount < 8 || !drawable.isVisible) {
+					continue
 				}
 
-			if (drawable != null) {
-				return Sample(file, puppet, drawable)
+				val converted = frames.storedUvsOf(source, mesh.uvs, drawable.atlasTileId?.let { tileId -> puppet.atlas.storedToArtAffineForTile(tileId) })
+
+				if (converted.size != stored.size) {
+					continue
+				}
+
+				val differing = converted.indices.firstOrNull { componentIndex -> converted[componentIndex].toRawBits() != stored[componentIndex].toRawBits() }
+
+				if (differing != null) {
+					return Sample(file, puppet, drawable, differing / 2)
+				}
 			}
 		}
 
@@ -89,37 +96,51 @@ class SkinOffPageArtExportCorpusTest {
 	}
 
 	/**
-	 * The sample's puppet with its drawable bound to two bones that do not carry it yet, each given half of every
-	 * vertex of the given mesh.
+	 * The sample's puppet with its drawable bound to two bones that do not carry it yet.
 	 *
 	 * @param Sample       sample The file and the drawable.
 	 * @param DrawableMesh mesh   The mesh the session's drawable has.
+	 * @param IntArray     shared The vertices each bone carries half of, ascending; the first carries the others whole.
 	 * @return PuppetModel The session's puppet.
 	 */
-	private fun boundToTwoBones(sample: Sample, mesh: DrawableMesh): PuppetModel {
+	private fun boundToTwoBones(sample: Sample, mesh: DrawableMesh, shared: IntArray = IntArray(mesh.vertexCount) { vertexIndex -> vertexIndex }): PuppetModel {
 		val bones = sample.puppet.deformers.filterIsInstance<Deformer.Rotation>().filter { bone -> bone.id !in sample.drawable.carryingDeformers() }.take(2)
 
 		if (bones.size < 2) {
 			skipTest("${sample.file.name} has no two bones to bind ${sample.drawable.id.raw} to; skipping the off-page skin export")
 		}
 
-		val everyVertex = IntArray(mesh.vertexCount) { vertexIndex -> vertexIndex }
-		val skin = SkinBinding(bones.map { bone -> SkinInfluence(bone.id, everyVertex, FloatArray(mesh.vertexCount) { 0.5f }, FloatArray(mesh.vertexCount * 2)) })
+		val skin = skinOver(bones.map { bone -> bone.id }, mesh.vertexCount, shared)
 
 		return sample.puppet.copy(drawables = sample.puppet.drawables.map { held -> if (held.id == sample.drawable.id) held.copy(mesh = mesh, skin = skin) else held })
 	}
 
 	/**
-	 * A session's puppet exported onto the sample's file, kept, and read again.
+	 * A skin of two bones, the first holding every vertex of a mesh.
 	 *
-	 * @param Sample      sample  The file.
+	 * @param List<DeformerId> boneIds     The two bones.
+	 * @param Int              vertexCount The mesh's vertex count.
+	 * @param IntArray         shared      The vertices each bone carries half of, ascending; the first carries the others whole.
+	 * @return SkinBinding The skin.
+	 */
+	private fun skinOver(boneIds: List<DeformerId>, vertexCount: Int, shared: IntArray): SkinBinding =
+		SkinBinding(
+			listOf(
+				SkinInfluence(boneIds[0], IntArray(vertexCount) { vertexIndex -> vertexIndex }, FloatArray(vertexCount) { vertexIndex -> if (vertexIndex in shared) 0.5f else 1f }, FloatArray(vertexCount * 2)),
+				SkinInfluence(boneIds[1], shared, FloatArray(shared.size) { 0.5f }, FloatArray(shared.size * 2)),
+			),
+		)
+
+	/**
+	 * A session's puppet exported onto a file, kept, and read again.
+	 *
+	 * @param Sample      sample  The sample, whose file names the kept one.
 	 * @param PuppetModel session The session's puppet.
 	 * @param String      label   What the session did, as a part of the kept file's name.
+	 * @param Cmo3Model   target  The file to write onto, the sample's unless given.
 	 * @return CModelSource The written file's graph.
 	 */
-	private fun exported(sample: Sample, session: PuppetModel, label: String): CModelSource {
-		val target = Cmo3.read(sample.file)
-
+	private fun exported(sample: Sample, session: PuppetModel, label: String, target: Cmo3Model = Cmo3.read(sample.file)): CModelSource {
 		Cmo3Export.apply(session, target)
 		val written = Cmo3.write(target)
 		exportDirectory.mkdirs()
@@ -197,5 +218,34 @@ class SkinOffPageArtExportCorpusTest {
 		assertTrue(storedBefore.contentEquals(original.uvs.copyOf(storedBefore.size)), "each vertex the file had is stored as the file stored it")
 		assertTrue((chain.segments + original).all { segment -> segment.uvs.all { coordinate -> coordinate.isFinite() } }, "and the new one is stored as a coordinate")
 		assertEquals(emptyList(), checkChain(chain, survey, Cmo3Import.fromModelSource(reopened)).violations.map { violation -> violation.description })
+	}
+
+	/**
+	 * The second bone lets one vertex go and takes another in one edit, so its segment has as many vertices as before
+	 * and draws the same triangles, none.  The vertex it takes is one whose coordinates a conversion does not give back,
+	 * and the segment has to store it with the bits the rest of its chain does.
+	 */
+	@Test
+	fun aVertexTradedForAnotherIsStoredWithTheCoordinatesItsChainHolds() {
+		val sample = sample() ?: skipTest("cmo3.probe lists no file with a drawable stored off its atlas page's frame; skipping the off-page skin export")
+		val mesh = assertNotNull(sample.drawable.mesh)
+		val (kept, given) = (0 until mesh.vertexCount).filter { vertexIndex -> vertexIndex != sample.convertedVertex }
+		val firstWrite = Cmo3.read(sample.file)
+
+		Cmo3Export.apply(boundToTwoBones(sample, mesh, intArrayOf(kept, given)), firstWrite)
+
+		val opened = Cmo3.read(Cmo3.write(firstWrite))
+		val merged = Cmo3Import.importModelSource(assertIs<CModelSource>(opened.root), liftSkinning = true).puppet
+		val boneIds = assertNotNull(merged.drawables.single { held -> held.id == sample.drawable.id }.skin).influences.map { influence -> influence.deformerId }
+		val traded = skinOver(boneIds, mesh.vertexCount, intArrayOf(kept, sample.convertedVertex).sortedArray())
+		val session = merged.copy(drawables = merged.drawables.map { held -> if (held.id == sample.drawable.id) held.copy(skin = traded) else held })
+		val reopened = exported(sample, session, "SkinOffPageArtVertexTraded", opened)
+		val survey = surveySkinning(reopened)
+		val chain = survey.chains.single()
+		val check = checkChain(chain, survey, Cmo3Import.fromModelSource(reopened))
+
+		assertEquals(sample.drawable.id, chain.original?.drawableId, "the chain's hidden mesh is the drawable")
+		assertEquals(emptyList(), check.violations.map { violation -> violation.description }, "every copy of a vertex holds the coordinates its other copy does")
+		assertEquals(0, assertNotNull(check.original).uvsDiffer, "and the ones the hidden mesh does")
 	}
 }
