@@ -202,6 +202,9 @@ enum class CommandFamily(
 	/** The tools over all of a vertex's weights, then the locks that hold a group's weights against them. */
 	Weights(Res.string.menu_weights),
 
+	/** What is done to all of the active vertex's weights at once: normalizing them, or copying them to the other selected vertices. */
+	VertexWeights(Res.string.sidebar_panel_vertex_weights),
+
 	/** Inserting and deleting the key under the pointer: the pair every keyable row and lane offers. */
 	KeyformKey(Res.string.group_keyform_key),
 

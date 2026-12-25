@@ -74,6 +74,9 @@ class NumberFieldScrubCancelTest {
 
 		/** Whether the field is in the composition; flipping it unmounts the field mid-drag. */
 		var fieldMounted by mutableStateOf(true)
+
+		/** The field's width. */
+		var fieldWidth = FIELD_WIDTH
 	}
 
 	/** A selection handle over a mutable slot, non-empty to start, so the clear-selection arm's effect shows. */
@@ -220,6 +223,32 @@ class NumberFieldScrubCancelTest {
 			assertTrue(harness.rootFocused, "the keyboard root still holds focus")
 		}
 
+	/** A field too narrow for its number and both chevrons keeps the number: its edge steps nothing. */
+	@Test
+	fun aFieldTooNarrowForItsChevronsKeepsItsNumberUncovered() =
+		runComposeUiTest {
+			val harness = Harness()
+			harness.fieldWidth = NARROW_FIELD_WIDTH
+			mount(this, harness)
+			val field = onNodeWithTag(FIELD_TAG).fetchSemanticsNode().boundsInRoot
+
+			onNodeWithTag(ROOT_TAG).performMouseInput {
+				advanceEventTime(GESTURE_GAP_MILLIS)
+				moveTo(Offset(field.right - CHEVRON_INSET_PX, field.center.y))
+			}
+			waitForIdle()
+			onNodeWithTag(ROOT_TAG).performMouseInput {
+				advanceEventTime(GESTURE_STEP_MILLIS)
+				press()
+				advanceEventTime(GESTURE_STEP_MILLIS)
+				release()
+			}
+			waitForIdle()
+
+			assertTrue(harness.committed.isEmpty(), "no chevron was under the press")
+			assertFalse(harness.rootFocused, "the press opened the field to type in, as anywhere on it does")
+		}
+
 	/**
 	 * Mounts a scrubbable field under a root that behaves like the shell's keyboard root: focused, carrying
 	 * the real modal ladder over the harness's state.
@@ -278,7 +307,7 @@ class NumberFieldScrubCancelTest {
 			value = START_VALUE,
 			onValueChange = { committed -> harness.committed.add(committed) },
 			range = 0f..1000f,
-			modifier = Modifier.width(FIELD_WIDTH).testTag(FIELD_TAG),
+			modifier = Modifier.width(harness.fieldWidth).testTag(FIELD_TAG),
 			decimals = 1,
 			showFill = false,
 			onPreview = { previewed -> harness.previewed.add(previewed) },
@@ -354,6 +383,9 @@ class NumberFieldScrubCancelTest {
 		const val START_VALUE = 10f
 		const val START_TEXT = "10.0"
 		val FIELD_WIDTH = 120.dp
+
+		/** Wide enough for the number, and not for a chevron at each end of it. */
+		val NARROW_FIELD_WIDTH = 48.dp
 
 		/** Far enough past the drag slop to move the value by several steps. */
 		const val SCRUB_PIXELS = 90f

@@ -305,8 +305,11 @@ fun rememberPuppetViewportHost(
 	val meshOverlaySizes = rememberUpdatedState(editMeshOverlaySizes(LocalDensity.current))
 	val wireframeDemand = remember(service) { OverlayDemand() }
 	val weightsDemand = remember(service) { OverlayDemand() }
+	// The model a gesture or a field's scrub is previewing.  The render sync below writes it and hands it to the
+	// composition, where a UV area and the sidebar's weights follow it; the weights drawn over the art follow it here.
+	val previewedModel = remember(service, session) { mutableStateOf<PuppetModel?>(null) }
 	LaunchedEffect(service, session) {
-		publishMeshOverlay(service, session, snapshotFlow { meshOverlaySizes.value }, wireframeDemand.wanted, weightsDemand.wanted)
+		publishMeshOverlay(service, session, snapshotFlow { meshOverlaySizes.value }, wireframeDemand.wanted, weightsDemand.wanted, snapshotFlow { previewedModel.value })
 	}
 	// The deformers every 2D area draws over the art in Object and Pose mode: which warps' lattices and which bones,
 	// in which role.  The renderer reads their shapes off the pose it draws, so only a mode, selection, model, or
@@ -678,12 +681,10 @@ fun rememberPuppetViewportHost(
 			object : PuppetRenderSync {
 				// Published to the composition as well as the render thread, so a UV area that is not the
 				// one being dragged in follows the gesture instead of waiting for the commit.
-				private val previewState = mutableStateOf<PuppetModel?>(null)
-
-				override val preview: State<PuppetModel?> get() = previewState
+				override val preview: State<PuppetModel?> get() = previewedModel
 
 				override fun previewModel(model: PuppetModel) {
-					previewState.value = model
+					previewedModel.value = model
 					service.setModel(model)
 				}
 
@@ -694,7 +695,7 @@ fun rememberPuppetViewportHost(
 				override fun resync() {
 					// Cleared before the renderer is restored: a surface reading the preview must never be
 					// left holding one the renderer has already dropped.
-					previewState.value = null
+					previewedModel.value = null
 					service.resyncAfterElementGesture(session)
 				}
 			}

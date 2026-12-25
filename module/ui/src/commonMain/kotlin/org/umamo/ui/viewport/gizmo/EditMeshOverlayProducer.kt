@@ -134,6 +134,8 @@ internal class EditMeshOverlayProducer {
 	 * @param Set<DrawableId>?                   wireframeOver The shown drawables to wireframe, or null for no wireframe.
 	 * @param Map<DrawableId, VertexGroupState>? vertexGroups  The session's vertex group states, whose active groups' weights the
 	 *   session meshes carry, or null for no weights.
+	 * @param PuppetModel?                       previewed     The model an edit in flight is previewing, which the weights are
+	 *   read from in place of [model], or null for none.
 	 * @return MeshOverlay? The overlay, or null for none.
 	 */
 	fun produce(
@@ -144,6 +146,7 @@ internal class EditMeshOverlayProducer {
 		shownIds: Set<DrawableId>? = null,
 		wireframeOver: Set<DrawableId>? = null,
 		vertexGroups: Map<DrawableId, VertexGroupState>? = null,
+		previewed: PuppetModel? = null,
 	): MeshOverlay? {
 		val editing = mode == EditorMode.Edit
 		val sessionIds = if (editing) selection.drawableIds.toSet() else emptySet()
@@ -197,7 +200,13 @@ internal class EditMeshOverlayProducer {
 
 			if (topology.wellFormed) {
 				val cage = entryOf(drawableId, topology, selection)
-				entries.add(if (vertexGroups == null) cage else weightedEntryOf(drawable, vertexGroups[drawableId], cage))
+
+				if (vertexGroups == null) {
+					entries.add(cage)
+				} else {
+					val weighted = previewed?.drawables?.firstOrNull { candidate -> candidate.id == drawableId } ?: drawable
+					entries.add(weightedEntryOf(weighted, vertexGroups[drawableId], cage))
+				}
 			}
 		}
 

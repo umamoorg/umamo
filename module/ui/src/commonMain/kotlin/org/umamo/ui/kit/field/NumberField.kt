@@ -47,6 +47,7 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextRange
@@ -89,6 +90,9 @@ internal val NUMBER_FIELD_SCRUB_NOTCH: Dp = 6.dp
  */
 private val NUMBER_FIELD_HEIGHT = FIELD_CONTROL_HEIGHT
 
+/** The width of the step chevron at each end of a hovered field. */
+private val STEP_CHEVRON_WIDTH = 16.dp
+
 /**
  * A compact numeric field for a scalar [value], clamped to [range], in Blender's style: click to type, drag
  * to scrub, hover for step chevrons, and a magnitude fill over a finite range.  Each commit fires
@@ -104,7 +108,7 @@ private val NUMBER_FIELD_HEIGHT = FIELD_CONTROL_HEIGHT
  * @param Boolean                  showFill       Whether to draw the magnitude fill when the range is bounded (off for wide sanity clamps).
  * @param Boolean                  plain          When true, renders a bare type-in box only (no scrub, chevrons, or fill) - the simple field.
  * @param Boolean                  enabled        When false the value still shows but dimmed, and every edit path is inert.
- * @param StackPosition            stackPosition  This field's position in a vertical stack (corner rounding + seam).
+ * @param StackPosition            stackPosition  This field's position in a stack along [stackAxis] (corner rounding + seam).
  * @param KeyedFieldState          keyState       The keyform state to tint the field's background fill with.
  * @param Function?                onPreview      Called with each in-flight value while the field is being drag-scrubbed.
  * @param Function?                onScrubCancel  Called when a drag-scrub is cancelled (Escape, or the gesture dropped), so
@@ -113,6 +117,8 @@ private val NUMBER_FIELD_HEIGHT = FIELD_CONTROL_HEIGHT
  *   to clamp it to the nearer end.  A value whose ends meet wraps instead.
  * @param Dp?                      scrubTravel    The drag that scrubs the field from one end of [range] to the other, or null to scrub one
  *   [step] per notch.  A range that is not a finite span scrubs by the notch either way.
+ * @param StackAxis                stackAxis      The axis the stack [stackPosition] is read along: a column of fields, or a row the field
+ *   shares with its buttons.
  */
 @Composable
 fun NumberField(
@@ -132,6 +138,7 @@ fun NumberField(
 	onScrubCancel: (() -> Unit)? = null,
 	bringIntoRange: ((Float) -> Float)? = null,
 	scrubTravel: Dp? = null,
+	stackAxis: StackAxis = StackAxis.Vertical,
 ) {
 	val bounded = showFill && range.start.isFinite() && range.endInclusive.isFinite() && range.endInclusive > range.start
 	NumberFieldCore(
@@ -155,6 +162,7 @@ fun NumberField(
 		plain = plain,
 		enabled = enabled,
 		stackPosition = stackPosition,
+		stackAxis = stackAxis,
 	)
 }
 
@@ -238,7 +246,8 @@ fun NumberField(
  * @param String?                  unitSuffix     The idle trailing unit, or null.
  * @param Boolean                  plain          Whether to render the bare type-in box only.
  * @param Boolean                  enabled        Whether the field accepts edits at all.
- * @param StackPosition            stackPosition  The field's position in a vertical stack.
+ * @param StackPosition            stackPosition  The field's position in a stack along [stackAxis].
+ * @param StackAxis                stackAxis      The axis that stack runs along.
  * @param KeyedFieldState          keyState       The keyform state to tint the field's background fill with.
  * @param Function?                onPreview      Called with each in-flight value while the field is being drag-scrubbed.
  * @param Function?                onScrubCancel  Called once when an in-flight scrub is cancelled, after the field dropped its draft.
@@ -259,12 +268,13 @@ private fun NumberFieldCore(
 	plain: Boolean,
 	enabled: Boolean,
 	stackPosition: StackPosition,
+	stackAxis: StackAxis = StackAxis.Vertical,
 	keyState: KeyedFieldState = KeyedFieldState.None,
 	onPreview: ((Float) -> Unit)? = null,
 	onScrubCancel: (() -> Unit)? = null,
 ) {
 	val shapes = LocalUmamoShapes.current
-	val shape = stackedShape(shapes.small, stackPosition, StackAxis.Vertical)
+	val shape = stackedShape(shapes.small, stackPosition, stackAxis)
 	val density = LocalDensity.current
 	// Parses typed text, brings it into the range, and commits; an unparseable entry does nothing.
 	val commitTyped: (String) -> Unit = { typed ->
@@ -421,8 +431,20 @@ private class ScrubGesture {
 }
 
 /**
+ * The widths an idle field was last laid out at, in pixels.  Not snapshot state: they are read once as a
+ * hover begins, so a number that changes length under a scrub never makes the chevrons come and go.
+ *
+ * @property Int fieldWidth   The field's whole width.
+ * @property Int contentWidth The width of the number and its unit.
+ */
+private class IdleFieldWidths {
+	var fieldWidth = 0
+	var contentWidth = 0
+}
+
+/**
  * The idle display face of a [NumberField]: [text] over a left-to-right accent magnitude fill, with step
- * chevrons that appear on hover.  Callbacks are read through [rememberUpdatedState] so a reused row slot
+ * chevrons that appear on hover where the field is wide enough to show them beside the number.  Callbacks are read through [rememberUpdatedState] so a reused row slot
  * always drives the current field.
  *
  * @param String          text          The formatted value to show.
@@ -467,10 +489,15 @@ private fun NumberFieldDisplay(
 	val currentScrubEnd by rememberUpdatedState(onScrubEnd)
 	val currentScrubCancel by rememberUpdatedState(onScrubCancel)
 	val fillColor = colors.accent.copy(alpha = NUMBER_FIELD_FILL_ALPHA)
+	val widths = remember { IdleFieldWidths() }
+	val chevronWidth = with(LocalDensity.current) { STEP_CHEVRON_WIDTH.roundToPx() }
+	// A chevron paints over whatever it lands on, and a scrub is when the number most needs reading.
+	val showChevrons = remember(hovered, enabled) { hovered && enabled && widths.contentWidth <= widths.fieldWidth - chevronWidth * 2 }
 	Box(
 		modifier =
 			modifier
 				.height(NUMBER_FIELD_HEIGHT)
+				.onSizeChanged { size -> widths.fieldWidth = size.width }
 				.clip(shape)
 				.background(if (hovered && enabled) colors.controlBackgroundHover else colors.controlBackground)
 				// The keyed tint layers OVER the fill rather than replacing it, which is what keeps hover
@@ -527,7 +554,7 @@ private fun NumberFieldDisplay(
 		Row(
 			// No vertical padding: the fixed-height box centers the single text line, so it is never clipped
 			// by an inner content height that would exceed the box (the cause of a padded row overflowing).
-			modifier = Modifier.padding(horizontal = 4.dp),
+			modifier = Modifier.padding(horizontal = 4.dp).onSizeChanged { size -> widths.contentWidth = size.width },
 			verticalAlignment = Alignment.CenterVertically,
 		) {
 			val textColor = if (enabled) colors.text else colors.textDisabled
@@ -539,7 +566,7 @@ private fun NumberFieldDisplay(
 			}
 		}
 
-		if (hovered && enabled) {
+		if (showChevrons) {
 			StepChevron(
 				icon = LocalUmamoIcons.chevronLeft,
 				onClick = { onStep(-1) },
@@ -576,7 +603,7 @@ private fun StepChevron(icon: UmamoIcon, onClick: () -> Unit, modifier: Modifier
 		modifier =
 			modifier
 				.fillMaxHeight()
-				.width(16.dp)
+				.width(STEP_CHEVRON_WIDTH)
 				// Takes back the resting pointer from the field's scrub cursor: this edge is a click target,
 				// not a drag zone, and the innermost hover icon wins.
 				.pointerHoverIcon(LocalRestingPointerIcon.current)

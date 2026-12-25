@@ -10,7 +10,6 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -19,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -135,9 +135,9 @@ sealed interface IconButtonAppearance {
 	 * fill brightening on hover and switching to the accent while active.  This is the treatment that lets
 	 * any icon button read as a raised button at rest.
 	 *
-	 * @property CornerBasedShape shape The corner rounding of the elevation fill.
+	 * @property Shape shape The elevation fill's outline: rounded, or squared where the button butts against a neighbor.
 	 */
-	data class Filled(val shape: CornerBasedShape) : IconButtonAppearance
+	data class Filled(val shape: Shape) : IconButtonAppearance
 }
 
 /**
