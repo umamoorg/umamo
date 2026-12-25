@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.umamo.edit.AdjustableOperation
+import org.umamo.edit.AdjustableOperationKind
 import org.umamo.edit.EditorSession
 import org.umamo.edit.NoticePlacement
 import org.umamo.edit.atlas.commitAtlasRepack
@@ -507,7 +508,7 @@ suspend fun runAtlasRepack(
 
 	// The decoded input is what an adjustment keeps: a re-pack costs the pack alone.  The record's
 	// base is the model this pack ran on, so the reserves the input was spaced by are its reserves.
-	session.registerAdjustableOperation(committed, areaId, repackParameters(options, keepPinned)) { record ->
+	session.registerAdjustableOperation(AdjustableOperationKind.RepackAtlas, committed, areaId, repackParameters(options, keepPinned)) { record ->
 		host.scope.launch { adjustAtlasRepack(host, record, packInput) }
 	}
 }

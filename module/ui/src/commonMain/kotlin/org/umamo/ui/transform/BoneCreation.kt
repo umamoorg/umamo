@@ -1,5 +1,6 @@
 package org.umamo.ui.transform
 
+import org.umamo.edit.AdjustableOperationKind
 import org.umamo.edit.BoneBirth
 import org.umamo.edit.BoneHeadAt
 import org.umamo.edit.EditorMode
@@ -15,7 +16,7 @@ import org.umamo.edit.structure.freshDeformerId
 import org.umamo.edit.structure.freshDeformerName
 import org.umamo.render.ChildrenRehomed
 import org.umamo.render.eval.parentSpaceAt
-import org.umamo.runtime.eval.defaultBoneLengthOf
+import org.umamo.runtime.eval.loneBoneLengthOnCanvas
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
@@ -105,8 +106,8 @@ internal fun boneCreationOf(
 			geometryGrid = KeyformGrid(emptyList(), listOf(KeyformCell(IntArray(0), RotationPivotForm(origin[0], origin[1], 0f, 1f)))),
 		)
 	val listed = model.withDeformerBeforeWrapped(unlanded, deformers)
-	// Nothing is under the bone yet, so this is the length of a bone with no child bone to reach.
-	val length = listed.defaultBoneLengthOf(boneId).takeIf { share -> share > 0f } ?: BONE_BIRTH_LENGTH_WITHOUT_CANVAS
+	// Nothing is under the bone yet, so it has no child bone to reach.  Its tail is placed in the world, as its head is.
+	val length = model.loneBoneLengthOnCanvas().takeIf { share -> share > 0f } ?: BONE_BIRTH_LENGTH_WITHOUT_CANVAS
 	val landed = boneRestOf(listed, mapOf(boneId to floatArrayOf(head[0], head[1], head[0], head[1] + length))).model
 	val bone = landed.deformerById[boneId] as? Deformer.Rotation
 
@@ -122,10 +123,9 @@ internal fun boneCreationOf(
 }
 
 /**
- * Creates a bone over the session's selection as one undo step ([boneCreationOf]), born as the session's last bone was
- * set ([EditorSession.boneBirth]), selects it, and registers it on the operation strip in [areaId].  A rerun rebuilds
- * it from the step's base with the adjusted rows, around the 2D cursor as it stood when the bone was created, and the
- * rows become how the next bone is born.
+ * Creates a bone over the session's selection as one undo step ([boneCreationOf]), born as the rigger last set one on the
+ * strip, selects it, and registers it on the operation strip in [areaId].  A rerun rebuilds it from the step's base with
+ * the adjusted rows, around the 2D cursor as it stood when the bone was created.
  *
  * @param String? areaId The area the strip should show in, or null for nowhere.
  */
@@ -134,7 +134,7 @@ internal fun EditorSession.createBoneAdjustable(areaId: String?) {
 		return
 	}
 
-	val birth = boneBirth.value
+	val birth = adjustedRows(AdjustableOperationKind.AddBone).boneBirth(BoneBirth())
 	val chosen = selection.value
 	val cursorWorld = cursor2dOrWorldOrigin().let { cursor -> floatArrayOf(cursor.worldX, cursor.worldZ) }
 	// An id that holds a control pick or a controller slot is spoken for, as it is for a parameter created from the
@@ -148,11 +148,10 @@ internal fun EditorSession.createBoneAdjustable(areaId: String?) {
 	}
 
 	reportRehome(before, creation.rehome, "created ${creation.boneId.raw}")
-	registerAdjustableOperation(model.value, areaId, boneCreationParameters(birth)) { record ->
+	registerAdjustableOperation(AdjustableOperationKind.AddBone, model.value, areaId, boneCreationParameters(birth)) { record ->
 		val base = record.baseSnapshot.model
 		val baseSelection: Selection = record.baseSnapshot.selection
 		val rerunBirth = record.parameters.boneBirth(birth)
-		setBoneBirth(rerunBirth)
 		val rerun = boneCreationOf(base, baseSelection.targets, baseSelection.active, cursorWorld, rerunBirth, claimed) ?: return@registerAdjustableOperation
 
 		if (amendLastCommit(record, rerun.model)) {

@@ -142,6 +142,7 @@ class CommandTableOrderTest {
 				"view.overlay.bones",
 				"view.overlay.wireframe",
 				"view.overlay.wireframeCulling",
+				"view.overlay.weights",
 				"view.overlay.dimBackFacing",
 			),
 			overlayCommands(AreaOverlayHub(), routing(), viewportPresent = false).map { command -> command.id },
@@ -180,6 +181,7 @@ class CommandTableOrderTest {
 				addCommands(null, routing, availability) +
 				boneCommands(null) +
 				structureCommands(null, routing) +
+				vertexGroupCommands(null, routing) +
 				proportionalCommands(null, availability) +
 				displayCommands(null, availability) +
 				atlasCommands(availability, routing, null)
@@ -267,6 +269,25 @@ class CommandTableOrderTest {
 				"object.delete",
 				"object.setParent",
 				"object.clearParent",
+				"vertexGroup.pie",
+				"vertexGroup.assign",
+				"vertexGroup.removeFrom",
+				"vertexGroup.select",
+				"vertexGroup.deselect",
+				"vertexGroup.removeFromAll",
+				"weights.normalizeAll",
+				"weights.normalize",
+				"weights.invert",
+				"weights.clean",
+				"weights.quantize",
+				"weights.levels",
+				"weights.smooth",
+				"weights.limitTotal",
+				"vertexGroup.lockAll",
+				"vertexGroup.unlockAll",
+				"vertexGroup.invertLocks",
+				"weights.normalizeVertex",
+				"weights.copyVertex",
 				"mesh.proportional.toggle",
 				"mesh.proportional.connectedToggle",
 				"mesh.proportional.falloff.smooth",

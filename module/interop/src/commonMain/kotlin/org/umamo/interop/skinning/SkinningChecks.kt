@@ -2,7 +2,6 @@ package org.umamo.interop.skinning
 
 import org.umamo.runtime.model.ChannelGrids
 import org.umamo.runtime.model.ChannelValue
-import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
@@ -13,7 +12,6 @@ import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.SkinProblem
-import org.umamo.runtime.model.deformerChain
 import org.umamo.runtime.model.partByDrawable
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -547,15 +545,6 @@ private fun pairingViolations(chain: SkinningChain): List<ChainViolation> {
 
 	return violations
 }
-
-/**
- * The nearest rotation deformer at or above a deformer: the bone a segment hangs from.
- *
- * @param PuppetModel puppet     The puppet.
- * @param DeformerId  deformerId The segment's parent deformer.
- * @return DeformerId? The bone, or null when no rotation deformer is at or above it.
- */
-fun nearestBone(puppet: PuppetModel, deformerId: DeformerId): DeformerId? = puppet.deformerChain(deformerId).firstOrNull { deformer -> deformer is Deformer.Rotation }?.id
 
 /**
  * The weld invariant, read from the imported glue: every glue welds fully at every key, so its two weights alone say

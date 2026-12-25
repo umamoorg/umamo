@@ -36,10 +36,11 @@ import kotlin.test.assertTrue
  * segment's vertices rest where its own deformer puts them, and the puppet with no weights at all, where each
  * drawable's rest where its parent does.
  *
- * Three legs over every corpus file with a chain, a bake merged by the signature and a project merged by vertex
- * UID.  With no file at hand every object of a chain is made by the lowering's rule alone.  Then two changes to a
- * skin, written back onto the file's own chain: its last deformer taken out, whose weight goes back to the parent,
- * and a weight moved between the two deformers that share a vertex.
+ * Four legs over every corpus file with a chain, a bake merged by the signature and a project merged by vertex
+ * UID.  With no file at hand every object of a chain is made by the lowering's rule alone.  Then three changes to a
+ * skin, written back onto the file's own chain: its last deformer taken out, whose weight goes back to the parent, a
+ * weight moved between the two deformers that share a vertex, and every weight of the skin changed, with some of what
+ * the first deformer carries alone left to the parent.
  *
  * Every pose is handed to both sides: the default, and each parameter that drives a skin at both ends of its keys
  * and between them, where the weights decide where a shared vertex lands.
@@ -136,6 +137,13 @@ class LoweredSkinOracleTest {
 		}
 	}
 
+	@Test
+	fun aSkinReweightedThroughoutPosesAsTheSkinDoes() {
+		compareEach("Skins with every weight changed, written onto their file, against the runtime") { source ->
+			Case("reweighted throughout", source.merged.withSkins(source.chains, ::reweightedThroughout), source.storedChains, changesItsSkins = true)
+		}
+	}
+
 	/**
 	 * The puppet with each merged chain's skin changed.
 	 *
@@ -168,6 +176,36 @@ class LoweredSkinOracleTest {
 					taker -> influence.copy(weights = influence.weights.copyOf().also { weights -> weights[influence.vertices.indexOf(shared)] += moved })
 					else -> influence
 				}
+			},
+		)
+	}
+
+	/**
+	 * A skin with every weight that can move moved, and no vertex under more than two deformers: what two deformers share
+	 * goes halfway to an even split, and what the first deformer carries alone keeps three quarters of its weight, the
+	 * rest going to the parent.
+	 *
+	 * @param SkinBinding skin The skin.
+	 * @return SkinBinding The changed skin.
+	 */
+	private fun reweightedThroughout(skin: SkinBinding): SkinBinding {
+		val holderCount = HashMap<Int, Int>()
+		skin.influences.forEach { influence -> influence.vertices.forEach { vertexIndex -> holderCount.merge(vertexIndex, 1, Int::plus) } }
+
+		return SkinBinding(
+			skin.influences.mapIndexed { influenceIndex, influence ->
+				influence.copy(
+					weights =
+						FloatArray(influence.memberCount) { memberIndex ->
+							val weight = influence.weights[memberIndex]
+
+							when {
+								holderCount.getValue(influence.vertices[memberIndex]) == 2 -> weight * 0.5f + 0.25f
+								influenceIndex == 0 -> weight * 0.75f
+								else -> weight
+							}
+						},
+				)
 			},
 		)
 	}

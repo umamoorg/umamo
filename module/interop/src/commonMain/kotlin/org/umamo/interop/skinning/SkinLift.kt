@@ -23,6 +23,7 @@ import org.umamo.runtime.model.RenderGroup
 import org.umamo.runtime.model.RenderNode
 import org.umamo.runtime.model.SkinBinding
 import org.umamo.runtime.model.SkinInfluence
+import org.umamo.runtime.model.rootFirst
 import org.umamo.runtime.model.skinProblems
 import org.umamo.runtime.model.withDerivedRenderRoot
 

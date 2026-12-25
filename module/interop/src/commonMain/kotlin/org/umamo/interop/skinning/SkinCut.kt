@@ -13,7 +13,11 @@ import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.SKIN_WEIGHT_TOLERANCE
 import org.umamo.runtime.model.SkinInfluence
-import org.umamo.runtime.model.deformerChain
+import org.umamo.runtime.model.limitVertexShares
+import org.umamo.runtime.model.memberIndexByVertex
+import org.umamo.runtime.model.rescaleVertexShares
+import org.umamo.runtime.model.rootFirst
+import org.umamo.runtime.model.skinShareWeightsOf
 import kotlin.math.abs
 import kotlin.math.sqrt
 
@@ -86,45 +90,36 @@ private class ShareSource(val deformerId: DeformerId?, val influence: SkinInflue
  *   nothing to cut.
  */
 internal fun skinCutOf(puppet: PuppetModel, drawable: Drawable): SkinCut? {
-	val skin = drawable.skin ?: return null
 	val mesh = drawable.mesh ?: return null
 	val vertexCount = mesh.vertexCount
-	val influences = skin.influences.filter { influence -> influence.memberCount > 0 }
+	val shareWeights = skinShareWeightsOf(puppet, drawable) ?: return null
 
-	if (influences.isEmpty()) {
+	// With no influence that holds a vertex, the parent's share is the only one.
+	if (shareWeights.shares.size == 1) {
 		return null
 	}
 
-	val parentWeights = skin.parentWeights(vertexCount)
 	// The parent is listed even where it keeps no weight: it holds nothing then, and is left out below unless a
 	// lone share needs it to be glued to.
-	val parentSource = ShareSource(drawable.parentDeformerId, null, IntArray(0))
-	val listed =
-		buildList {
-			add(parentSource)
-
-			for (influence in influences) {
-				val memberOf = IntArray(vertexCount) { -1 }
-
-				for (memberIndex in 0 until influence.memberCount) {
-					val vertexIndex = influence.vertices[memberIndex]
-
-					if (vertexIndex in 0 until vertexCount) {
-						memberOf[vertexIndex] = memberIndex
-					}
-				}
-
-				add(ShareSource(influence.deformerId, influence, memberOf))
+	val sources =
+		shareWeights.shares.map { influence ->
+			if (influence == null) {
+				ShareSource(drawable.parentDeformerId, null, IntArray(0))
+			} else {
+				ShareSource(influence.deformerId, influence, memberIndexByVertex(influence, vertexCount))
 			}
 		}
-	val sources = rootFirst(puppet, listed, { source -> source.deformerId })
-	// A share's weight per mesh vertex, NaN where it does not hold the vertex.
-	val weights = sources.map { source -> FloatArray(vertexCount) { vertexIndex -> weightIn(source, vertexIndex, parentWeights) } }
+	val weights = shareWeights.weights
 	settleWeightSums(weights, vertexCount)
-	var isLimited = limitVertices(weights, vertexCount)
+	var isLimited = false
+
+	for (vertexIndex in 0 until vertexCount) {
+		isLimited = limitVertexShares(weights, vertexIndex, CUBISM_INFLUENCE_LIMIT) || isLimited
+	}
+
 	val owners = placedTriangles(mesh.indices, weights, vertexCount)
 	isLimited = isLimited || owners.gaveWeightUp
-	joinShares(weights, sources.indexOf(parentSource), mesh.indices, vertexCount)
+	joinShares(weights, shareWeights.parentShare, mesh.indices, vertexCount)
 	val kept = sources.indices.filter { shareIndex -> weights[shareIndex].any { weight -> !weight.isNaN() } }
 	val keptIndexOf = IntArray(sources.size) { -1 }
 	kept.forEachIndexed { keptIndex, shareIndex -> keptIndexOf[shareIndex] = keptIndex }
@@ -135,63 +130,6 @@ internal fun skinCutOf(puppet: PuppetModel, drawable: Drawable): SkinCut? {
 		triangleOwner = IntArray(owners.owner.size) { triangleIndex -> keptIndexOf[owners.owner[triangleIndex]] },
 		isLimited = isLimited,
 	)
-}
-
-/**
- * A chain's items listed root first: an item whose bone is above another's stands before it, and the items keep the
- * order they were given in wherever that leaves a choice.  An item's bone is the nearest rotation deformer at or
- * above its deformer.
- *
- * The cut lists a skin's shares this way and the lift a chain's segments, so the share listed first of two is the
- * one nearer the root wherever one is: it is the glue's mesh A (CMO3 §3 Skinning Chains, "The glue"), and it takes
- * a triangle the two weigh the same in.
- *
- * @param PuppetModel puppet       The puppet the deformers are in.
- * @param List<TItem> items        The items, in the order to keep where nothing else decides.
- * @param Function    deformerOf   The deformer an item hangs from, or null for none.
- * @param Function    standsBefore Whether the first item has to stand before the second for a reason other than its
- *   bone; nothing does unless given.
- * @return List<TItem> The items, root first.  Where the reasons given run in a ring, the items of the ring keep the
- *   order they were given in.
- */
-internal fun <TItem> rootFirst(puppet: PuppetModel, items: List<TItem>, deformerOf: (TItem) -> DeformerId?, standsBefore: (TItem, TItem) -> Boolean = { _, _ -> false }): List<TItem> {
-	val bones = items.map { item -> deformerOf(item)?.let { deformerId -> nearestBone(puppet, deformerId) } }
-	val bonesAbove = bones.map { bone -> if (bone == null) emptySet() else puppet.deformerChain(bone).drop(1).mapTo(HashSet()) { deformer -> deformer.id } }
-	val waiting = items.indices.toMutableList()
-	val ordered = ArrayList<TItem>(items.size)
-
-	while (waiting.isNotEmpty()) {
-		// The first item that nothing still waiting has to stand before.
-		val next =
-			waiting.firstOrNull { candidate -> waiting.none { other -> other != candidate && (bones[other] in bonesAbove[candidate] || standsBefore(items[other], items[candidate])) } }
-				?: waiting.first()
-		waiting.remove(next)
-		ordered.add(items[next])
-	}
-
-	return ordered
-}
-
-/**
- * The weight a share's source gives a vertex before anything is limited.
- *
- * @param ShareSource source        The share's source.
- * @param Int         vertexIndex   The vertex.
- * @param FloatArray? parentWeights The parent's weight per vertex, or null when it keeps none.
- * @return Float The weight, or NaN when the source does not hold the vertex.
- */
-private fun weightIn(source: ShareSource, vertexIndex: Int, parentWeights: FloatArray?): Float {
-	val influence = source.influence
-
-	if (influence == null) {
-		val weight = parentWeights?.get(vertexIndex) ?: 0f
-
-		return if (weight > 0f) weight else Float.NaN
-	}
-
-	val memberIndex = source.memberOf[vertexIndex]
-
-	return if (memberIndex < 0) Float.NaN else influence.weights[memberIndex]
 }
 
 /**
@@ -216,7 +154,7 @@ private fun settleWeightSums(weights: List<FloatArray>, vertexCount: Int) {
 		holders.forEach { shareIndex -> sum += weights[shareIndex][vertexIndex] }
 
 		if (abs(sum - 1f) > WEIGHT_SUM_SLACK) {
-			rescale(weights, holders, vertexIndex)
+			rescaleVertexShares(weights, holders, vertexIndex)
 		}
 	}
 }
@@ -319,68 +257,6 @@ private fun joinShares(weights: List<FloatArray>, parentShare: Int, triangles: I
 }
 
 /**
- * Holds every vertex to the most deformers a Cubism file can weld it between: a vertex held by more keeps its
- * largest weights, the earlier share winning a tie, scaled to sum to 1.
- *
- * @param List<FloatArray> weights     Per share, its weight per vertex, NaN where it does not hold the vertex; rewritten.
- * @param Int              vertexCount The mesh's vertex count.
- * @return Boolean True when a vertex gave a weight up.
- */
-private fun limitVertices(weights: List<FloatArray>, vertexCount: Int): Boolean {
-	var isLimited = false
-
-	for (vertexIndex in 0 until vertexCount) {
-		val holders = weights.indices.filter { shareIndex -> !weights[shareIndex][vertexIndex].isNaN() }
-
-		if (holders.size <= CUBISM_INFLUENCE_LIMIT) {
-			continue
-		}
-
-		isLimited = true
-		val keepers = holders.sortedByDescending { shareIndex -> weights[shareIndex][vertexIndex] }.take(CUBISM_INFLUENCE_LIMIT)
-
-		for (shareIndex in holders) {
-			if (shareIndex !in keepers) {
-				weights[shareIndex][vertexIndex] = Float.NaN
-			}
-		}
-
-		rescale(weights, keepers.sorted(), vertexIndex)
-	}
-
-	return isLimited
-}
-
-/**
- * Scales the weights a vertex's holders give it to sum to 1, the last one taking what the others leave so the sum
- * is exact.
- *
- * @param List<FloatArray> weights     Per share, its weight per vertex; rewritten.
- * @param List<Int>        holders     The shares that hold the vertex.
- * @param Int              vertexIndex The vertex.
- */
-private fun rescale(weights: List<FloatArray>, holders: List<Int>, vertexIndex: Int) {
-	val total = holders.sumOf { shareIndex -> weights[shareIndex][vertexIndex].toDouble() }
-	var given = 0f
-
-	for ((holderIndex, shareIndex) in holders.withIndex()) {
-		val isLast = holderIndex == holders.lastIndex
-		// With nothing to scale by, the first holder takes the vertex whole.
-		val share =
-			if (total > 0.0) {
-				(weights[shareIndex][vertexIndex] / total).toFloat()
-			} else if (holderIndex == 0) {
-				1f
-			} else {
-				0f
-			}
-		val weight = if (isLast) 1f - given else share
-		weights[shareIndex][vertexIndex] = weight
-		given += weight
-	}
-}
-
-/**
  * Each triangle's share, and whether placing them cost a weight.
  *
  * @property IntArray owner        The share each triangle goes to.
@@ -472,12 +348,17 @@ private fun placeTriangle(triangles: IntArray, triangleIndex: Int, weights: List
 			// The smallest weight goes, the later share on a tie, and what is left carries the vertex whole.
 			val dropped = holders.sortedWith(compareBy<Int> { shareIndex -> weights[shareIndex][vertexIndex] }.thenByDescending { shareIndex -> shareIndex }).take(holders.size - CUBISM_INFLUENCE_LIMIT + 1)
 
+			// A share that held the corner at weight 0 lets go with nothing lost, and what is left stands as it was.
+			val losesWeight = dropped.any { shareIndex -> weights[shareIndex][vertexIndex] > 0f }
+
 			for (shareIndex in dropped) {
 				weights[shareIndex][vertexIndex] = Float.NaN
 			}
 
-			rescale(weights, holders - dropped.toSet(), vertexIndex)
-			gaveWeightUp = true
+			if (losesWeight) {
+				rescaleVertexShares(weights, holders - dropped.toSet(), vertexIndex)
+				gaveWeightUp = true
+			}
 		}
 
 		weights[taker][vertexIndex] = 0f

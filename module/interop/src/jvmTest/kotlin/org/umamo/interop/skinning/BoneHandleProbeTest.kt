@@ -53,7 +53,7 @@ class BoneHandleProbeTest {
 	 * @property Boolean                inChain       Whether the bone carries a segment of a skinning chain.
 	 * @property Map<HandleAxis, Float> degreesByAxis The angle between each candidate handle and the direction to the
 	 *   child's pivot, in degrees.
-	 * @property Float                  lengthRatio   The distance to the child's pivot over the handle's length as the rest pose draws it.
+	 * @property Float                  lengthRatio   The distance to the child's pivot over the handle's length, both on the canvas.
 	 */
 	private class Measured(val inChain: Boolean, val degreesByAxis: Map<HandleAxis, Float>, val lengthRatio: Float)
 
@@ -176,8 +176,7 @@ class BoneHandleProbeTest {
 				HandleAxis.entries.associateWith { axis ->
 					degreesBetween(world[2 + axis.ordinal * 2] - world[0], world[3 + axis.ordinal * 2] - world[1], towardChildX, towardChildZ)
 				}
-			val drawnLength = hypot(world[2] - world[0], world[3] - world[1])
-			measured.add(Measured(rotation.id in chainBones, degreesByAxis, distance / drawnLength))
+			measured.add(Measured(rotation.id in chainBones, degreesByAxis, distance / length))
 		}
 
 		return FileFigures(name, rotations.size, lengthById.values.count { length -> length == 0f }, hiddenAtRest, oneChild, measured, lengthById.values.toList())

@@ -59,7 +59,8 @@
 			"edgeActive": "#FF7DE400",
 			"faceIdle": "#22000000",
 			"faceSelected": "#66FF7A00",
-			"faceActive": "#FF7DE400"
+			"faceActive": "#FF7DE400",
+			"weightZero": "#FF000000"
 		},
 		"deformer": {
 			"latticeIdle": "#80FFFFFF",

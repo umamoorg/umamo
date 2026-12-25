@@ -3,14 +3,17 @@ package org.umamo.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.umamo.runtime.model.DeformerId
+import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.ParameterId
 
 /**
  * The tool settings a session carries between gestures and a saved document carries between sessions: the
  * 2D and UV cursors, the transform pivot mode, proportional editing with the configuration it
- * re-enables with, and the control each parameter shows.  Apart from the transient latches ([ToolLatches])
- * because these are what [seed] lays in from a saved [SessionViewState] and what the session's viewState()
- * gathers back; the public face is [SessionToolSettings], which [EditorSession] delegates to this one instance.
+ * re-enables with, the control each parameter shows, and the weight tools' settings.  Apart from the transient
+ * latches ([ToolLatches]) because these are what [seed] lays in from a saved [SessionViewState] and what the
+ * session's viewState() gathers back; the public face is [SessionToolSettings], which [EditorSession] delegates to
+ * this one instance.
  *
  * @param Function notify Emits a transient user notice (the proportional toggles confirm through it).
  */
@@ -35,10 +38,8 @@ internal class ToolSettings(private val notify: (String, NoticePlacement) -> Uni
 	/** The depth rotation's pivot depth along world Y (see [SessionToolSettings.pivotDepth]). */
 	override val pivotDepth: StateFlow<Float> = mutablePivotDepth.asStateFlow()
 
-	private val mutableBoneBirth = MutableStateFlow(BoneBirth())
-
-	/** How Add Bone bears its next bone (see [SessionToolSettings.boneBirth]). */
-	override val boneBirth: StateFlow<BoneBirth> = mutableBoneBirth.asStateFlow()
+	// The rows each operation's next run starts from, by row key.  A plain map, since only a run reads it.
+	private val adjustedRowsByKind = HashMap<AdjustableOperationKind, Map<String, OperatorParameter>>()
 
 	private val mutableDepthSurface = MutableStateFlow(DepthSurface.Unchanged)
 
@@ -62,6 +63,21 @@ internal class ToolSettings(private val notify: (String, NoticePlacement) -> Uni
 
 	/** The control each parameter was set to show (see [SessionToolSettings.parameterControls]). */
 	override val parameterControls: StateFlow<Map<ParameterId, ParameterControl>> = mutableParameterControls.asStateFlow()
+
+	private val mutableVertexGroupWeight = MutableStateFlow(DEFAULT_VERTEX_GROUP_WEIGHT)
+
+	/** The weight Assign gives (see [SessionToolSettings.vertexGroupWeight]). */
+	override val vertexGroupWeight: StateFlow<Float> = mutableVertexGroupWeight.asStateFlow()
+
+	private val mutableAutoNormalize = MutableStateFlow(true)
+
+	/** Whether weight edits keep bone weights summing to 1 (see [SessionToolSettings.autoNormalize]). */
+	override val autoNormalize: StateFlow<Boolean> = mutableAutoNormalize.asStateFlow()
+
+	private val mutableVertexGroups = MutableStateFlow<Map<DrawableId, VertexGroupState>>(emptyMap())
+
+	/** The active and locked vertex groups per drawable (see [SessionToolSettings.vertexGroups]). */
+	override val vertexGroups: StateFlow<Map<DrawableId, VertexGroupState>> = mutableVertexGroups.asStateFlow()
 
 	private val mutableControllerSlots = MutableStateFlow<Map<ParameterId, Int>>(emptyMap())
 
@@ -125,12 +141,21 @@ internal class ToolSettings(private val notify: (String, NoticePlacement) -> Uni
 	}
 
 	/**
-	 * Sets how the next bone is born (see [SessionToolSettings.setBoneBirth]).
+	 * The rows kept for an operation's next run (see [SessionToolSettings.adjustedRows]).
 	 *
-	 * @param BoneBirth birth The birth settings.
+	 * @param AdjustableOperationKind kind The operation.
+	 * @return List<OperatorParameter> The rows.
 	 */
-	override fun setBoneBirth(birth: BoneBirth) {
-		mutableBoneBirth.value = birth
+	override fun adjustedRows(kind: AdjustableOperationKind): List<OperatorParameter> = adjustedRowsByKind[kind]?.values?.toList().orEmpty()
+
+	/**
+	 * Keeps rows for an operation's next run (see [SessionToolSettings.keepAdjustedRows]).
+	 *
+	 * @param AdjustableOperationKind kind The operation.
+	 * @param List<OperatorParameter> rows The rows.
+	 */
+	override fun keepAdjustedRows(kind: AdjustableOperationKind, rows: List<OperatorParameter>) {
+		adjustedRowsByKind[kind] = adjustedRowsByKind[kind].orEmpty() + rows.associateBy { row -> row.key }
 	}
 
 	/**
@@ -269,6 +294,61 @@ internal class ToolSettings(private val notify: (String, NoticePlacement) -> Uni
 	}
 
 	/**
+	 * Sets the weight Assign gives, held to 0 through 1.
+	 *
+	 * @param Float weight The weight.
+	 */
+	override fun setVertexGroupWeight(weight: Float) {
+		if (weight.isNaN()) {
+			return
+		}
+
+		mutableVertexGroupWeight.value = weight.coerceIn(0f, 1f)
+	}
+
+	/**
+	 * Turns Auto Normalize on or off.
+	 *
+	 * @param Boolean autoNormalize Whether weight edits keep bone weights summing to 1.
+	 */
+	override fun setAutoNormalize(autoNormalize: Boolean) {
+		mutableAutoNormalize.value = autoNormalize
+	}
+
+	/**
+	 * Makes [group] the active vertex group of [drawableId].
+	 *
+	 * @param DrawableId     drawableId The drawable.
+	 * @param VertexGroupRef group      The group to make active.
+	 */
+	override fun setActiveVertexGroup(drawableId: DrawableId, group: VertexGroupRef) {
+		setVertexGroupState(drawableId) { state -> state.copy(active = group) }
+	}
+
+	/**
+	 * Sets which of [drawableId]'s vertex groups are locked.
+	 *
+	 * @param DrawableId      drawableId The drawable.
+	 * @param Set<DeformerId> locked     The deformers whose groups are locked.
+	 */
+	override fun setLockedVertexGroups(drawableId: DrawableId, locked: Set<DeformerId>) {
+		setVertexGroupState(drawableId) { state -> state.copy(locked = locked) }
+	}
+
+	/**
+	 * Updates the stored [VertexGroupState] for [drawableId].  No-op updates produce an equal map and are dropped by
+	 * the flow.
+	 *
+	 * @param DrawableId drawableId The drawable.
+	 * @param Function   rewrite    Computes the new state from the current or empty state.
+	 */
+	private fun setVertexGroupState(drawableId: DrawableId, rewrite: (VertexGroupState) -> VertexGroupState) {
+		val states = mutableVertexGroups.value
+
+		mutableVertexGroups.value = states + (drawableId to rewrite(states[drawableId] ?: VertexGroupState()))
+	}
+
+	/**
 	 * Puts [parameterId] on a controller slot, or takes it off; a write that changes nothing publishes nothing.
 	 *
 	 * @param ParameterId parameterId The parameter.
@@ -288,9 +368,9 @@ internal class ToolSettings(private val notify: (String, NoticePlacement) -> Uni
 
 	/**
 	 * Lays a saved session's tool state in, silently: the cursors, the pivot mode, the depth rotation's pivot depth and
-	 * surface, proportional editing with the configuration it would re-enable with, the parameters' controls, and their
-	 * controller slots.  Called once, as the session is built, so nothing here is a gesture and nothing here posts a
-	 * notice.
+	 * surface, proportional editing with the configuration it would re-enable with, the parameters' controls and
+	 * controller slots, and the weight tools' settings.  Called once, as the session is built, so nothing here is a
+	 * gesture and nothing here posts a notice.
 	 *
 	 * @param SessionViewState viewState The saved state, already fitted to the model.
 	 */
@@ -305,6 +385,9 @@ internal class ToolSettings(private val notify: (String, NoticePlacement) -> Uni
 		}
 		mutableProportionalEdit.value = mutableProportionalSettings.value.takeIf { viewState.proportionalEnabled }
 		mutableParameterControls.value = viewState.parameterControls
+		setVertexGroupWeight(viewState.vertexGroupWeight)
+		mutableAutoNormalize.value = viewState.autoNormalize
+		mutableVertexGroups.value = viewState.vertexGroups
 		mutableControllerSlots.value = viewState.controllerSlots
 	}
 }

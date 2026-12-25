@@ -97,7 +97,8 @@ internal class RecordedStore(
 
 /**
  * One mesh's overlay instance buffers the recorder handed out.  The flag arrays are held by reference and
- * replaced by an in-place update, the way [RecordedMesh.restPositions] is.
+ * replaced by an in-place update, the way [RecordedMesh.restPositions] is; the corner weights are null until the
+ * first upload of some.
  *
  * @property Int             serial The creation ordinal, for a failure message.
  * @property OverlayMeshSpec spec   The spec it was created from.
@@ -109,6 +110,7 @@ internal class RecordedOverlayBuffers(
 	var vertexFlags: ByteArray = spec.vertexFlags
 	var edgeFlags: ByteArray = spec.edgeFlags
 	var faceFlags: ByteArray = spec.faceFlags
+	var cornerWeights: FloatArray? = null
 	var destroyed: Boolean = false
 }
 
@@ -340,23 +342,26 @@ internal class RecordedQuadDraw(
  * One mesh-overlay draw with the values its uniform struct held at call time, copied out as a backend
  * marshals them.
  *
- * @property RenderPipelineSpec     pipeline       The pipeline bound.
- * @property PipelinePurpose        purpose        Which overlay domain drew.
- * @property RecordedOverlayBuffers buffers        The mesh's overlay buffers.
- * @property RecordedStore          store          The store the positions came from.
- * @property Int                    baseOffset     The mesh's first vertex in the store.
- * @property Float                  viewportWidth  The pass viewport width the sizes expand in.
- * @property Float                  viewportHeight The pass viewport height.
- * @property Float                  sizePx         The half-width or radius in framebuffer pixels.
- * @property Boolean                fillIdle       Whether idle faces fill.
- * @property Boolean                activeDraw     Whether this drew the one active primitive.
- * @property List<Int>              activeIndices  The active primitive's local indices.
- * @property List<Float>            idleColor      The idle color, straight RGBA.
- * @property List<Float>            selectedColor  The selected color.
- * @property List<Float>            activeColor    The active color.
- * @property Int                    cullOrder      The edge draw's own draw order it culls by, or -1 for no culling.
- * @property RecordedTexture?       orderTexture   The draw-order texture a culling edge draw reads, or null.
- * @property Float                  backAlpha      What a back-facing primitive's alpha is multiplied by.
+ * @property RenderPipelineSpec     pipeline          The pipeline bound.
+ * @property PipelinePurpose        purpose           Which overlay domain drew.
+ * @property RecordedOverlayBuffers buffers           The mesh's overlay buffers.
+ * @property RecordedStore          store             The store the positions came from.
+ * @property Int                    baseOffset        The mesh's first vertex in the store.
+ * @property Float                  viewportWidth     The pass viewport width the sizes expand in.
+ * @property Float                  viewportHeight    The pass viewport height.
+ * @property Float                  sizePx            The half-width or radius in framebuffer pixels.
+ * @property Boolean                fillIdle          Whether idle faces fill.
+ * @property Boolean                activeDraw        Whether this drew the one active primitive.
+ * @property List<Int>              activeIndices     The active primitive's local indices.
+ * @property List<Float>            idleColor         The idle color, straight RGBA.
+ * @property List<Float>            selectedColor     The selected color.
+ * @property List<Float>            activeColor       The active color.
+ * @property Int                    cullOrder         The edge draw's own draw order it culls by, or -1 for no culling.
+ * @property RecordedTexture?       orderTexture      The draw-order texture a culling edge draw reads, or null.
+ * @property Float                  backAlpha         What a back-facing primitive's alpha is multiplied by.
+ * @property Float                  weightOpacity     The weight fill's alpha.
+ * @property List<Float>            zeroWeightColor   The color of a marked zero.
+ * @property Float                  zeroWeightCeiling The weight at or under which a vertex is marked as a zero.
  */
 internal class RecordedOverlayDraw(
 	override val pipeline: RenderPipelineSpec,
@@ -376,6 +381,9 @@ internal class RecordedOverlayDraw(
 	val cullOrder: Int = -1,
 	val orderTexture: RecordedTexture? = null,
 	val backAlpha: Float = 1f,
+	val weightOpacity: Float = 1f,
+	val zeroWeightColor: List<Float> = emptyList(),
+	val zeroWeightCeiling: Float = 0f,
 ) : RecordedDraw
 
 /** One resource operation, in the order the renderer issued it. */
@@ -415,6 +423,12 @@ internal class OverlayFlagsUpdated(
 	val vertexFlags: ByteArray,
 	val edgeFlags: ByteArray,
 	val faceFlags: ByteArray,
+) : ResourceEvent
+
+/** A mesh's overlay weights were uploaded, for the first time or in place of the ones it had. */
+internal class OverlayWeightsUpdated(
+	val buffers: RecordedOverlayBuffers,
+	val cornerWeights: FloatArray,
 ) : ResourceEvent
 
 /** A mesh's overlay instance buffers were freed. */
@@ -727,6 +741,13 @@ internal class RecordingRenderDevice(private val maxTextureEdge: Int = RECORDED_
 		recorded.edgeFlags = edgeFlags
 		recorded.faceFlags = faceFlags
 		recordedResourceEvents.add(OverlayFlagsUpdated(recorded, vertexFlags, edgeFlags, faceFlags))
+	}
+
+	override fun updateOverlayMeshWeights(buffers: OverlayMeshBuffers, cornerWeights: FloatArray) {
+		val recorded = liveOverlayBuffers(buffers, "updateOverlayMeshWeights")
+		check(cornerWeights.size == recorded.spec.faceCorners.size) { "one overlay weight per triangle corner of overlay buffers #${recorded.serial}" }
+		recorded.cornerWeights = cornerWeights
+		recordedResourceEvents.add(OverlayWeightsUpdated(recorded, cornerWeights))
 	}
 
 	override fun destroyOverlayMeshBuffers(buffers: OverlayMeshBuffers) {
@@ -1116,6 +1137,11 @@ internal class RecordingRenderDevice(private val maxTextureEdge: Int = RECORDED_
 			recordOverlayDraw(PipelinePurpose.OverlayFaceFill, "drawOverlayFaceFill", buffers, store, uniforms)
 		}
 
+		override fun drawOverlayWeightFill(buffers: OverlayMeshBuffers, store: DeformedPositionStore, uniforms: OverlayDrawUniforms) {
+			check(liveOverlayBuffers(buffers, "drawOverlayWeightFill").cornerWeights != null) { "drawOverlayWeightFill over overlay buffers that hold no weights" }
+			recordOverlayDraw(PipelinePurpose.OverlayWeightFill, "drawOverlayWeightFill", buffers, store, uniforms)
+		}
+
 		override fun drawOverlayEdges(buffers: OverlayMeshBuffers, store: DeformedPositionStore, uniforms: OverlayDrawUniforms, orderTexture: GpuTexture?) {
 			recordOverlayDraw(PipelinePurpose.OverlayEdge, "drawOverlayEdges", buffers, store, uniforms, orderTexture)
 		}
@@ -1167,6 +1193,9 @@ internal class RecordingRenderDevice(private val maxTextureEdge: Int = RECORDED_
 					cullOrder = uniforms.cullOrder,
 					orderTexture = sampledTexture(orderTexture, pass, operation),
 					backAlpha = uniforms.backAlpha,
+					weightOpacity = uniforms.weightOpacity,
+					zeroWeightColor = uniforms.zeroWeightColor.toList(),
+					zeroWeightCeiling = uniforms.zeroWeightCeiling,
 				),
 			)
 		}

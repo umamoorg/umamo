@@ -167,6 +167,27 @@ data class MeshSelection(
 	val activeDrawableId: DrawableId? get() = activeOwner?.drawableId
 
 	/**
+	 * Returns this selection with [owner] active when [owner] belongs to the session, reconciling [activeElement] to
+	 * an element selected on [owner] (or null).
+	 *
+	 * @param ElementOwner? owner The owner to make active, or null for none.
+	 * @return MeshSelection The selection with that owner active, or this instance if [owner] is absent.
+	 */
+	fun withActiveOwner(owner: ElementOwner?): MeshSelection {
+		if (owner == null || owner !in owners) {
+			return this
+		}
+
+		val settled =
+			activeElement?.let { active ->
+				active.takeIf { active.owner == owner && contains(owner, active.element) }
+					?: elementsOf(owner).lastOrNull()?.let { element -> ActiveMeshElement(owner, element) }
+			}
+
+		return copy(activeOwner = owner, activeElement = settled)
+	}
+
+	/**
 	 * The selected elements of one owner (empty when it has no selection or is not in the session).
 	 *
 	 * @param ElementOwner owner The owner to read.
@@ -263,7 +284,8 @@ object MeshSelectionOps {
 	/**
 	 * Toggles an element's membership on its mesh (a Shift or Ctrl / Cmd click, Blender-style): removes
 	 * it when present, adds it otherwise.  When added it becomes active (and its mesh the active mesh);
-	 * when removed the active element falls back to another member of the same mesh, or null.
+	 * when removed its mesh becomes active too, and the active element is one still selected there
+	 * ([MeshSelection.withActiveOwner]).
 	 *
 	 * @param MeshSelection selection The selection to modify.
 	 * @param ElementOwner  owner     The owner the click landed on.
@@ -274,13 +296,7 @@ object MeshSelectionOps {
 		val current = selection.elementsOf(owner)
 
 		return if (element in current) {
-			val remaining = current - element
-			val fallback = remaining.lastOrNull()?.let { survivor -> ActiveMeshElement(owner, survivor) }
-			selection.copy(
-				activeOwner = owner,
-				elementsByOwner = withElements(selection, owner, remaining),
-				activeElement = if (selection.activeElement?.owner == owner && selection.activeElement.element == element) fallback else selection.activeElement,
-			)
+			selection.copy(elementsByOwner = withElements(selection, owner, current - element)).withActiveOwner(owner)
 		} else {
 			selection.copy(
 				activeOwner = owner,
@@ -309,7 +325,8 @@ object MeshSelectionOps {
 
 	/**
 	 * Toggles [elements] of one owner as one (a Shift or Ctrl / Cmd click on the owner's body): removes them when
-	 * every one is selected, and otherwise adds the ones that are missing, the last of them active.
+	 * every one is selected, as [toggle] removes one, and otherwise adds the ones that are missing, the last of them
+	 * active.
 	 *
 	 * @param MeshSelection     selection The selection to modify.
 	 * @param ElementOwner      owner     The owner the click landed on.
@@ -320,7 +337,7 @@ object MeshSelectionOps {
 		val current = selection.elementsOf(owner)
 
 		if (current.containsAll(elements)) {
-			return remove(selection, mapOf(owner to elements.toSet())).copy(activeOwner = owner)
+			return selection.copy(elementsByOwner = withElements(selection, owner, current - elements.toSet())).withActiveOwner(owner)
 		}
 
 		return selection.copy(

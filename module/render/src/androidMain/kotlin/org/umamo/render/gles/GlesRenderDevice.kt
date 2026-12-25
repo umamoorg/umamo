@@ -45,8 +45,8 @@ import org.umamo.render.device.TextureWrap
  * Validate against the same oracles the desktop device passes: `GpuDeformValidationTest` and
  * `GpuGlueValidationTest` are the correctness bar, run on-device or on an emulator.
  *
- * The mesh overlay (the Edit-mode wireframe, dots, and fills) is four more pipelines, instanced over a
- * deformed-position store of its own: on this backend the per-instance index and flag buffers go through
+ * The mesh overlay (the Edit-mode wireframe, dots, and fills) is five more pipelines, instanced over a
+ * deformed-position store of its own: on this backend the per-instance index, flag, and weight buffers go through
  * glVertexAttribDivisor and glDrawArraysInstanced (core in ES 3.0), and its `samplerBuffer` read needs the
  * same 2D-texelFetch variant as the art's draw from the store.
  */
@@ -103,6 +103,9 @@ class GlesRenderDevice : RenderDevice {
 
 	override fun updateOverlayMeshFlags(buffers: OverlayMeshBuffers, vertexFlags: ByteArray, edgeFlags: ByteArray, faceFlags: ByteArray): Unit =
 		TODO("GLES port: glBufferSubData on the three flag buffers")
+
+	override fun updateOverlayMeshWeights(buffers: OverlayMeshBuffers, cornerWeights: FloatArray): Unit =
+		TODO("GLES port: transliterate GlRenderDevice.updateOverlayMeshWeights (a float attribute at divisor 1 on the face array)")
 
 	override fun destroyOverlayMeshBuffers(buffers: OverlayMeshBuffers): Unit = TODO("GLES port: delete the overlay VAOs and buffers")
 

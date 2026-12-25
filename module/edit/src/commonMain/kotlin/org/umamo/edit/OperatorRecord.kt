@@ -193,22 +193,27 @@ fun List<OperatorParameter>.choiceValue(key: String, fallback: String): String =
  * [EditorSession.amendLastCommit]).  The [baseSnapshot] is held here rather than looked up in the
  * history because a cap of one drops it from the stack the moment the operation pushes.
  *
- * @property Change         change       The change the operation committed; its label titles the strip.
- * @property String?        areaId       The area the operation ran in, or null for one that ran nowhere in
+ * @property AdjustableOperationKind kind         Which operation it is.
+ * @property Change                  change       The change the operation committed; its label titles the strip.
+ * @property String?                 areaId       The area the operation ran in, or null for one that ran nowhere in
  *   particular (the strip then shows nowhere; the record stays adjustable through the F9 command).
- * @property List           parameters   The current settings, in display order.
- * @property EditorSnapshot baseSnapshot The state the operation ran from.
- * @property Function       rerun        Runs the operation again from [baseSnapshot] under the record it is
+ * @property List                    parameters   The current settings, in display order.
+ * @property EditorSnapshot          baseSnapshot The state the operation ran from.
+ * @property Function                rerun        Runs the operation again from [baseSnapshot] under the record it is
  *   given (whose [parameters] are the new values) and lands through [EditorSession.amendLastCommit].  The
  *   client's closure, which owns whatever expensive inputs it retained and launches its own coroutine if
  *   it needs one.
- * @property Any            identity     Shared by every value of one registration, so a stale value can be
+ * @property Any                     identity     Shared by every value of one registration, so a stale value can be
  *   told from a cleared record.
- * @property String?        adjustedKey  The key of the setting the latest adjustment set - even to the value
+ * @property String?                 adjustedKey  The key of the setting the latest adjustment set - even to the value
  *   it already had, which is how a rerun tells "choose this preset again" from no change - or null before
  *   any adjustment or when the adjustment did not say.
+ * @property Boolean                 hasStep      Whether the operation has a history step.  False for a no-op until an
+ *   adjustment changes the model.
+ * @property Set<String>             adjustedKeys Keys of settings modified by an adjustment since the operation ran.
  */
 class AdjustableOperation internal constructor(
+	val kind: AdjustableOperationKind,
 	val change: Change,
 	val areaId: String?,
 	val parameters: List<OperatorParameter>,
@@ -216,7 +221,12 @@ class AdjustableOperation internal constructor(
 	val rerun: (AdjustableOperation) -> Unit,
 	internal val identity: Any,
 	val adjustedKey: String? = null,
+	internal val hasStep: Boolean = true,
+	private val adjustedKeys: Set<String> = emptySet(),
 ) {
+	/** Settings modified since the operation ran, at their current values. */
+	internal val adjustedParameters: List<OperatorParameter> get() = parameters.filter { parameter -> parameter.key in adjustedKeys }
+
 	/**
 	 * This record with new settings, keeping everything else including the identity.
 	 *
@@ -225,5 +235,26 @@ class AdjustableOperation internal constructor(
 	 * @return AdjustableOperation The updated record.
 	 */
 	fun withParameters(parameters: List<OperatorParameter>, adjustedKey: String? = this.adjustedKey): AdjustableOperation =
-		AdjustableOperation(change, areaId, parameters, baseSnapshot, rerun, identity, adjustedKey)
+		AdjustableOperation(kind, change, areaId, parameters, baseSnapshot, rerun, identity, adjustedKey, hasStep, adjustedKeys)
+
+	/**
+	 * Returns this record with [parameters], recording any changed keys in [adjustedParameters].
+	 *
+	 * @param List    parameters  The new settings.
+	 * @param String? adjustedKey The setting the adjustment set, or null.
+	 * @return AdjustableOperation The updated record.
+	 */
+	internal fun adjustedTo(parameters: List<OperatorParameter>, adjustedKey: String?): AdjustableOperation {
+		val changedKeys = parameters.filter { parameter -> parameter !in this.parameters }.map { parameter -> parameter.key }
+
+		return AdjustableOperation(kind, change, areaId, parameters, baseSnapshot, rerun, identity, adjustedKey, hasStep, adjustedKeys + changedKeys)
+	}
+
+	/**
+	 * Returns this record marked as having a history step, keeping everything else including the identity.
+	 *
+	 * @return AdjustableOperation The record with [hasStep] set to true.
+	 */
+	internal fun withItsStep(): AdjustableOperation =
+		AdjustableOperation(kind, change, areaId, parameters, baseSnapshot, rerun, identity, adjustedKey, hasStep = true, adjustedKeys)
 }

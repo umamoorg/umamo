@@ -184,6 +184,9 @@ internal class GlUniformLocations(program: Int) {
 	val orderTexture = GL20.glGetUniformLocation(program, "orderTexture")
 	val cullOrder = GL20.glGetUniformLocation(program, "cullOrder")
 	val backAlpha = GL20.glGetUniformLocation(program, "backAlpha")
+	val weightOpacity = GL20.glGetUniformLocation(program, "weightOpacity")
+	val zeroWeightColor = GL20.glGetUniformLocation(program, "zeroWeightColor")
+	val zeroWeightCeiling = GL20.glGetUniformLocation(program, "zeroWeightCeiling")
 }
 
 /**
@@ -193,7 +196,8 @@ internal class GlUniformLocations(program: Int) {
  * face dots point elsewhere than their triangles' corners (a lattice cell's center) has its own face-dot VAO over
  * those corners, sharing the face flags; otherwise its face dots draw from the face VAO, and [faceDotVao] is 0.  The
  * face-dot VAO steps over the triangles that share a dot, so it draws [faceDotCount] instances.  [vertexDotCount] of
- * the vertices, from the first, draw vertex dots.
+ * the vertices, from the first, draw vertex dots.  [faceWeightVbo], the weights of the triangles' corners on the face
+ * VAO, is 0 until the mesh is first given weights, and it draws no weight fill until then.
  */
 internal class GlOverlayMeshBuffers(
 	val edgeVao: Int,
@@ -211,6 +215,7 @@ internal class GlOverlayMeshBuffers(
 	val faceDotVbo: Int = 0,
 	val vertexDotCount: Int = vertexCount,
 	val faceDotCount: Int = faceCount,
+	var faceWeightVbo: Int = 0,
 ) : OverlayMeshBuffers
 
 /** A linked draw program with its blend, cull state, and resolved uniform locations. */

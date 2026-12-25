@@ -593,6 +593,26 @@ class EditorSessionTest {
 		assertTrue(session.meshSelection.value.isEmpty, "a different drawable starts empty")
 	}
 
+	/** A click on another mesh of the session in the Outliner makes it the active mesh, active element and all. */
+	@Test
+	fun selectingAnotherSessionMeshMovesTheActiveElementToIt() {
+		val model =
+			meshModel().let { base ->
+				base.copy(drawables = base.drawables + base.drawables.first().copy(id = DrawableId("d2"), name = "d2"))
+			}
+		val session = EditorSession(model)
+		session.setSelection(Selection(setOf(SelectionTarget.Drawable(DrawableId("d")), SelectionTarget.Drawable(DrawableId("d2"))), SelectionTarget.Drawable(DrawableId("d"))))
+		session.setMode(EditorMode.Edit)
+		session.setMeshSelection(MeshSelectionOps.replace(session.meshSelection.value, DrawableId("d2"), MeshElement.Vertex(2)))
+		session.setMeshSelection(MeshSelectionOps.add(session.meshSelection.value, DrawableId("d"), MeshElement.Vertex(0)))
+
+		session.setSelection(SelectionOps.replace(SelectionTarget.Drawable(DrawableId("d2"))))
+
+		assertEquals(DrawableId("d2"), session.meshSelection.value.activeDrawableId)
+		assertEquals(ActiveMeshElement(ElementOwner.Drawable(DrawableId("d2")), MeshElement.Vertex(2)), session.meshSelection.value.activeElement)
+		assertEquals(setOf<MeshElement>(MeshElement.Vertex(0)), session.meshSelection.value.elementsOf(DrawableId("d")), "the other mesh keeps its elements")
+	}
+
 	/** Helper so the bounds test can assert the session's undo is a no-op without exposing internals. */
 	private object EditorSnapshotProbe {
 		fun undoResult(session: EditorSession): Unit? {

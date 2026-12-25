@@ -9,6 +9,7 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.umamo.render.FrameOverlays
+import org.umamo.render.ZeroWeights
 import org.umamo.runtime.model.ParameterGroupId
 import org.umamo.runtime.model.ParameterId
 import org.umamo.ui.l10n.UiText
@@ -189,7 +190,7 @@ class PersistentViewStatesTest {
 		val tree = saved.toJson()
 		val overlays = tree["overlays"] as JsonObject
 		assertEquals(
-			listOf("all", "grid", "axes", "cursor", "info", "wireframe", "selectionTint", "warps", "bones", "wireframeCulling", "dimBackFacing", "backFacingOpacity", "deformerOpacity", "wireframeOpacity", "gridGeometry"),
+			listOf("all", "grid", "axes", "cursor", "info", "wireframe", "selectionTint", "warps", "bones", "wireframeCulling", "weights", "weightOpacity", "zeroWeights", "dimBackFacing", "backFacingOpacity", "deformerOpacity", "wireframeOpacity", "gridGeometry"),
 			overlays.keys.toList(),
 			"every key is named, so a merge can take a deviation back out",
 		)
@@ -198,7 +199,7 @@ class PersistentViewStatesTest {
 		assertEquals(JsonPrimitive(true), overlays["warps"])
 		assertEquals(JsonPrimitive(true), overlays["bones"])
 		assertTrue(
-			listOf("grid", "axes", "info", "wireframe", "selectionTint", "wireframeCulling", "dimBackFacing", "backFacingOpacity", "deformerOpacity", "wireframeOpacity", "gridGeometry").all { key -> overlays[key] is JsonNull },
+			listOf("grid", "axes", "info", "wireframe", "selectionTint", "wireframeCulling", "weights", "weightOpacity", "zeroWeights", "dimBackFacing", "backFacingOpacity", "deformerOpacity", "wireframeOpacity", "gridGeometry").all { key -> overlays[key] is JsonNull },
 			"a flag at its default, an opacity that is whole, and a grid that follows, is a null",
 		)
 
@@ -456,6 +457,60 @@ class PersistentViewStatesTest {
 			val tree = buildJsonObject { put("overlays", buildJsonObject { put("deformerOpacity", planted) }) }
 			val reopened = Viewport2DViewState().also { state -> state.restore(tree) }
 			assertEquals(1f, reopened.overlays.deformerOpacity, "$planted reads as whole")
+			assertTrue(writesOnlyNulls(reopened), "and nothing is written back")
+		}
+	}
+
+	/** The weights row, its opacity, and each Zero Weights choice round-trip on a 2D viewport; a UV editor neither writes nor reads them. */
+	@Test
+	fun theWeightsRoundTrip() {
+		val saved = Viewport2DViewState()
+		saved.overlays.showWeights = true
+		saved.overlays.weightOpacity = 0f
+		saved.overlays.zeroWeights = ZeroWeights.All
+
+		val tree = saved.toJson()
+		val overlays = tree["overlays"] as JsonObject
+		assertEquals(JsonPrimitive(true), overlays["weights"])
+		assertEquals(JsonPrimitive(0f), overlays["weightOpacity"], "zero is a value, not a default")
+		assertEquals(JsonPrimitive("all"), overlays["zeroWeights"])
+		val reopened = Viewport2DViewState().also { state -> state.restore(tree) }
+		assertTrue(reopened.overlays.showWeights)
+		assertEquals(0f, reopened.overlays.weightOpacity)
+		assertEquals(ZeroWeights.All, reopened.overlays.zeroWeights)
+		assertEquals(tree, reopened.toJson(), "and the restored state writes the same member")
+
+		saved.overlays.zeroWeights = ZeroWeights.None
+		assertEquals(JsonPrimitive("none"), (saved.toJson()["overlays"] as JsonObject)["zeroWeights"])
+		assertEquals(ZeroWeights.None, Viewport2DViewState().also { state -> state.restore(saved.toJson()) }.overlays.zeroWeights)
+		saved.overlays.reset()
+		assertEquals(JsonNull, saved.toJson()["overlays"], "back at their defaults the member is a null")
+
+		val uvReopened = UvEditorViewState().also { state -> state.restore(tree) }
+		assertFalse(uvReopened.overlays.showWeights, "a UV editor has no weights to show")
+		assertEquals(FrameOverlays.DEFAULT_WEIGHT_OPACITY, uvReopened.overlays.weightOpacity)
+		assertEquals(ZeroWeights.Active, uvReopened.overlays.zeroWeights)
+		uvReopened.overlays.showGrid = false
+		assertTrue((uvReopened.toJson()["overlays"] as JsonObject).keys.none { key -> key in setOf("weights", "weightOpacity", "zeroWeights") }, "and writes none of their keys")
+	}
+
+	/** A weightOpacity outside 0 to 1 and a zeroWeights that names no choice, or either of the wrong type, read as their defaults. */
+	@Test
+	fun brokenWeightsFieldsReadAsTheirDefaults() {
+		for (planted in listOf<JsonElement>(JsonPrimitive(1.5f), JsonPrimitive(-0.1f), JsonPrimitive("no"), JsonPrimitive(true))) {
+			val tree =
+				buildJsonObject {
+					put(
+						"overlays",
+						buildJsonObject {
+							put("weightOpacity", planted)
+							put("zeroWeights", planted)
+						},
+					)
+				}
+			val reopened = Viewport2DViewState().also { state -> state.restore(tree) }
+			assertEquals(FrameOverlays.DEFAULT_WEIGHT_OPACITY, reopened.overlays.weightOpacity, "$planted reads as the default")
+			assertEquals(ZeroWeights.Active, reopened.overlays.zeroWeights, "$planted reads as the default")
 			assertTrue(writesOnlyNulls(reopened), "and nothing is written back")
 		}
 	}

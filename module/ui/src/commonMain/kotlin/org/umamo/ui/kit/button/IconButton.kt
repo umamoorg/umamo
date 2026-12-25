@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -44,11 +45,11 @@ import org.umamo.ui.theme.drawIcon
  * @param Function             onClick            Click callback.
  * @param String               contentDescription The accessible label (the face is only a glyph).
  * @param Modifier             modifier           Layout modifier.
- * @param IconButtonAppearance appearance         Flat glyph, or a Filled elevation chip (background plus corners).
+ * @param IconButtonAppearance appearance         Flat glyph, a Filled elevation chip (background plus corners), or a Segment of a butted run.
  * @param DpSize               size               The button's box, square by default; 26x20 for header controls.
  * @param Dp                   glyphSize          The drawn glyph size, honored even when it exceeds [size]
  *   (the glyph then overhangs its box rather than being capped).
- * @param Boolean              active             A lit toggle state (accent glyph when Flat, accent fill when Filled).
+ * @param Boolean              active             A lit toggle state (accent glyph when Flat, accent fill otherwise).
  * @param Boolean              enabled            When false the glyph dims to the disabled tint and clicks are inert
  *   (no-document chrome renders its controls this way rather than hiding them).
  * @param Boolean              suppressFocus      When true the click never pulls keyboard focus off the shell root.
@@ -76,20 +77,31 @@ fun IconButton(
 	val glyphColor =
 		when {
 			!enabled -> colors.textDisabled
-			appearance is IconButtonAppearance.Filled -> accentControlGlyph(colors, active)
+			appearance !is IconButtonAppearance.Flat -> accentControlGlyph(colors, active)
 			active -> colors.accent
 			hovered -> colors.text
 			else -> colors.textMuted
 		}
+	val fillShape =
+		when (appearance) {
+			IconButtonAppearance.Flat -> null
+			is IconButtonAppearance.Filled -> appearance.shape
+			is IconButtonAppearance.Segment -> appearance.shape
+		}
 	var faceModifier = Modifier.size(size)
 
-	if (appearance is IconButtonAppearance.Filled) {
+	if (fillShape != null) {
 		// Elevation is the inline clip + background idiom, not kit Surface: the fill must ramp on hover,
 		// which a Surface's static color cannot do.
 		faceModifier =
 			faceModifier
-				.clip(appearance.shape)
+				.clip(fillShape)
 				.background(accentControlFill(colors, active && enabled, hovered, pressed))
+	}
+
+	if (appearance is IconButtonAppearance.Filled) {
+		faceModifier =
+			faceModifier
 				.border(
 					width = 1.dp,
 					color =
@@ -124,7 +136,7 @@ fun IconButton(
 }
 
 /**
- * How an [IconButton]'s face is painted: a bare glyph, or a filled elevation chip.
+ * How an [IconButton]'s face is painted: a bare glyph, a filled elevation chip, or a segment of a butted run.
  */
 sealed interface IconButtonAppearance {
 	/** Flat: no fill; the glyph itself carries hover and active feedback. */
@@ -138,6 +150,13 @@ sealed interface IconButtonAppearance {
 	 * @property CornerBasedShape shape The corner rounding of the elevation fill.
 	 */
 	data class Filled(val shape: CornerBasedShape) : IconButtonAppearance
+
+	/**
+	 * Segment: a filled chip without an outline, for buttons joined along a seam like [ButtonGroup]'s segments.
+	 *
+	 * @property Shape shape The fill's shape, squared on the shared sides (see stackedShape).
+	 */
+	data class Segment(val shape: Shape) : IconButtonAppearance
 }
 
 /**

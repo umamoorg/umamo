@@ -20,6 +20,7 @@ import org.umamo.interop.PuppetDiff
 import org.umamo.interop.cmo3.Cmo3TextureFrames
 import org.umamo.interop.cmo3.import.Cmo3Import
 import org.umamo.interop.diffPuppetModels
+import org.umamo.interop.sameCanvasMesh
 import org.umamo.interop.skinning.LoweredSkins
 import org.umamo.interop.skinning.StoredChains
 import org.umamo.interop.skinning.lowerSkins
@@ -183,7 +184,21 @@ object Cmo3Export {
 					(chain.segmentIds + listOfNotNull(chain.originalId)).forEach { meshId -> put(meshId, name) }
 				}
 			}
-		val context = Cmo3ExportContext(target, modelSource, target.edit(), baseline, written, textureFrames, tileRasters, nowMillis, chainVertexIds, chainStoredUvs, skinnedNameByMesh)
+		// The weld is the skinned drawable's own mesh's.  A vertex that changes groups has its segments drawn anew,
+		// each vertex where the file had it and with the texture coordinates the file gave it.
+		val liftedDrawableById = lowered.stored?.lifted?.drawables?.associateBy { drawable -> drawable.id }.orEmpty()
+		val sessionDrawableById = edited.drawables.associateBy { drawable -> drawable.id }
+		val weldKeptMeshIds =
+			buildSet {
+				for (chain in lowered.chains) {
+					val asLifted = liftedDrawableById[chain.drawableId] ?: continue
+
+					if (sameCanvasMesh(asLifted.mesh, sessionDrawableById[chain.drawableId]?.mesh)) {
+						addAll(chain.segmentIds)
+					}
+				}
+			}
+		val context = Cmo3ExportContext(target, modelSource, target.edit(), baseline, written, textureFrames, tileRasters, nowMillis, chainVertexIds, chainStoredUvs, skinnedNameByMesh, weldKeptMeshIds)
 
 		inexactSkins.forEach(notices::add)
 
@@ -480,13 +495,32 @@ object Cmo3Export {
 				promoteSynthesized(diff.deformers, structure.deformers) { id ->
 					if (context.editedDeformerById[id] is Deformer.Warp) ALL_WARP_FIELDS else ALL_ROTATION_FIELDS
 				},
-			drawables = promoteSynthesized(diff.drawables, structure.drawables) { ALL_DRAWABLE_FIELDS },
+			drawables = promoteSynthesized(diff.drawables, structure.drawables) { ALL_DRAWABLE_FIELDS }.map { entityDiff -> withTradedVerticesRedrawn(context, entityDiff) },
 			glues = promoteSynthesizedGlues(diff.glues, structure.glues),
 			// Tiles have no structural pass: art arrives and leaves with an import, never with a pack,
 			// so a created or deleted tile forwards as-is and takes its notice in the lowering.
 			atlasTiles = diff.atlasTiles,
 			document = diff.document,
 		)
+
+	/**
+	 * Rewrites a renumbered chain segment's vertex-move diff as a topology rebuild.  A vertex swap that keeps count
+	 * and triangles otherwise looks like moved vertices, whose texture coordinates are reconverted instead of preserving
+	 * the chain's stored ones ([Cmo3ChainStoredUvs]).
+	 *
+	 * @param Cmo3ExportContext                     context    The export's context.
+	 * @param EntityDiff<DrawableId, DrawableField> entityDiff The drawable's diff.
+	 * @return EntityDiff<DrawableId, DrawableField> The diff for the field pass.
+	 */
+	private fun withTradedVerticesRedrawn(context: Cmo3ExportContext, entityDiff: EntityDiff<DrawableId, DrawableField>): EntityDiff<DrawableId, DrawableField> {
+		val movesVertices = entityDiff is EntityDiff.Changed && (DrawableField.MESH_POSITIONS in entityDiff.fields || DrawableField.MESH_UVS in entityDiff.fields)
+
+		if (!movesVertices || entityDiff.id !in context.chainVertexIds.renumbered) {
+			return entityDiff
+		}
+
+		return EntityDiff.Changed(entityDiff.id, entityDiff.fields - DrawableField.MESH_POSITIONS - DrawableField.MESH_UVS + DrawableField.MESH_TOPOLOGY)
+	}
 
 	/**
 	 * One category's diffs for the field pass: a synthesized creation as a change of [fieldsOf] its id,

@@ -17,10 +17,17 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.getString
+import org.umamo.render.ZeroWeights
 import org.umamo.ui.resources.Res
 import org.umamo.ui.resources.overlay_back_facing_opacity
 import org.umamo.ui.resources.overlay_row_dim_back_facing
+import org.umamo.ui.resources.overlay_row_weights
 import org.umamo.ui.resources.overlay_section_lattice
+import org.umamo.ui.resources.overlay_section_weight
+import org.umamo.ui.resources.overlay_zero_weights
+import org.umamo.ui.resources.overlay_zero_weights_active
+import org.umamo.ui.resources.overlay_zero_weights_all
+import org.umamo.ui.resources.overlay_zero_weights_none
 import org.umamo.ui.viewport.GridConfig
 import org.umamo.ui.workspace.AreaScope
 import org.umamo.ui.workspace.SpaceKind
@@ -104,6 +111,8 @@ class OverlaysHeaderControlTest {
 			assertFalse(overlays.cullHiddenWireframe, "the cull hidden row starts on and switches off")
 			clickMenuEntry(getString(Res.string.overlay_row_dim_back_facing))
 			assertFalse(overlays.dimBackFacing, "the dim back-facing row starts on and switches off")
+			clickMenuEntry(getString(Res.string.overlay_row_weights))
+			assertTrue(overlays.showWeights, "the vertex group weights row starts off and switches on")
 		}
 
 	/** The UV editor's popover offers the grid row but no axis row and no Geometry section, since its surface has neither. */
@@ -120,6 +129,7 @@ class OverlaysHeaderControlTest {
 			assertFalse(popupShows(AXES_ROW), "the axis row is not")
 			assertFalse(popupShows(OBJECTS) || popupShows(SELECTION_TINT_ROW), "nor the Objects section with its tint row")
 			assertFalse(popupShows(WIREFRAME_ROW) || popupShows(CULL_HIDDEN_ROW), "nor the wireframe row and its culling")
+			assertFalse(popupShows(getString(Res.string.overlay_section_weight)) || popupShows(getString(Res.string.overlay_row_weights)), "nor the Weight section with its weights row")
 			assertTrue(popupShows(GEOMETRY) && popupShows(OPACITY_FIELD), "the Geometry section stays for the Opacity field, which fades the islands")
 			assertTrue(popupShows(SCALE_FIELD) && popupShows(SUBDIVISIONS_FIELD), "the grid fields are both: the scale is read in texels")
 			assertTrue(popupShows(UV_SCALE_SHOWN) && popupShows(UV_SUBDIVISIONS_SHOWN), "following the application, the fields show the UV grid's own defaults")
@@ -379,7 +389,7 @@ class OverlaysHeaderControlTest {
 			clickDescribed(VIEWPORT_OVERLAYS)
 
 			val opacityTops = popupTextTops(OPACITY_FIELD)
-			assertEquals(2, opacityTops.size, "a 2D viewport has two Opacity fields")
+			assertEquals(3, opacityTops.size, "a 2D viewport has three Opacity fields")
 			assertTrue(popupTextTops(BONES_ROW).single() < opacityTops[DEFORMER_OPACITY_INDEX], "the deformers' sits under the Warp Deformers and Bones rows")
 			assertTrue(opacityTops[DEFORMER_OPACITY_INDEX] < popupTextTops(GEOMETRY).single(), "and above the Geometry heading")
 
@@ -416,6 +426,47 @@ class OverlaysHeaderControlTest {
 			commitPopupField("55", 0, typed = "0")
 			assertEquals(0f, overlays.backFacingOpacity, "zero is allowed: the back vanishes while the row stays as set")
 			assertTrue(overlays.dimBackFacing)
+		}
+
+	/**
+	 * A 2D viewport's Weight section, between Geometry and Lattice, holds the Vertex Group Weights row with its Opacity
+	 * and Zero Weights under it: a typed percent writes the weights' opacity alone, and a choice picked from the Zero
+	 * Weights list lands with the popover still open.
+	 */
+	@Test
+	fun theWeightsFieldsSitUnderTheirRowAndWriteTheAreasState() =
+		runComposeUiTest {
+			val scope = AreaScope(HEADER_TEST_AREA_ID)
+			setAreaHeader(kind = SpaceKind.Viewport2D, headerWidth = 900.dp, puppet = mutableStateOf(emptyHeaderPuppet()), scope = scope)
+			val overlays = scope.spaceState(VIEWPORT_VIEW_STATE_KEY) { Viewport2DViewState() }.overlays
+			val zeroWeights = getString(Res.string.overlay_zero_weights)
+			val active = getString(Res.string.overlay_zero_weights_active)
+			val all = getString(Res.string.overlay_zero_weights_all)
+			clickDescribed(VIEWPORT_OVERLAYS)
+
+			val tops =
+				listOf(
+					popupTextTops(GEOMETRY).single(),
+					popupTextTops(getString(Res.string.overlay_section_weight)).single(),
+					popupTextTops(getString(Res.string.overlay_row_weights)).single(),
+					popupTextTops(OPACITY_FIELD)[WEIGHT_OPACITY_INDEX],
+					popupTextTops(zeroWeights).single(),
+					popupTextTops(getString(Res.string.overlay_section_lattice)).single(),
+				)
+			assertEquals(tops.sorted(), tops, "the heading, the row, and its two fields run in order between Geometry and Lattice")
+			assertEquals(tops.size, tops.toSet().size)
+
+			commitPopupField(WEIGHT_OPACITY_SHOWN, 0, typed = "40")
+			assertEquals(0.4f, overlays.weightOpacity, "the typed percent is the weights' opacity")
+			assertEquals(1f, overlays.wireframeOpacity, "and the wireframe's is left alone")
+			assertEquals(1f, overlays.deformerOpacity, "and so is the deformers'")
+
+			clickMenuEntry(active)
+			assertTrue(popupShows(all) && popupShows(getString(Res.string.overlay_zero_weights_none)), "the field opens its three choices")
+			clickMenuEntry(all)
+			assertEquals(ZeroWeights.All, overlays.zeroWeights)
+			assertTrue(popupShows(zeroWeights) && popupShows(all), "the popover stays open and shows the choice")
+			assertFalse(popupShows(active), "with the list closed")
 		}
 
 	/**
@@ -517,9 +568,13 @@ class OverlaysHeaderControlTest {
 		/** What the Back-Facing Opacity field shows at the area's default. */
 		const val BACK_FACING_OPACITY_SHOWN = "30"
 
-		/** On a 2D viewport, the Opacity fields in layout order: the deformers' (Objects), then the wireframe's (Geometry). */
+		/** What the weights' Opacity field shows at the area's default. */
+		const val WEIGHT_OPACITY_SHOWN = "75"
+
+		/** On a 2D viewport, the Opacity fields in layout order: the deformers' (Objects), the wireframe's (Geometry), then the weights' (Mesh). */
 		const val DEFORMER_OPACITY_INDEX = 0
 		const val WIREFRAME_OPACITY_INDEX = 1
+		const val WEIGHT_OPACITY_INDEX = 2
 
 		/** The overflow chip's English name. */
 		const val MORE = "More"

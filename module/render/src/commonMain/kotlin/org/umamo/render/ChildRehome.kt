@@ -62,6 +62,39 @@ internal const val LANDING_TOLERANCE_PX = 0.1f
 private const val LATTICE_MIDDLE = 0.5f
 
 /**
+ * Whether a space holds one point where it is meant to be: it lands within [LANDING_TOLERANCE_PX] of its world point,
+ * and the space is not singular there, as a bone scaled to nothing is everywhere, its own pivot included.
+ *
+ * @param FloatArray landed     Where the space puts the points, interleaved.
+ * @param FloatArray world      Where the points are meant to be, interleaved.
+ * @param Int        pointIndex The point.
+ * @param FloatArray jacobian   The space's Jacobian at the point, row-major.
+ * @return Boolean True when the point holds.
+ */
+private fun holdsPoint(landed: FloatArray, world: FloatArray, pointIndex: Int, jacobian: FloatArray): Boolean =
+	abs(landed[pointIndex * 2] - world[pointIndex * 2]) <= LANDING_TOLERANCE_PX &&
+		abs(landed[pointIndex * 2 + 1] - world[pointIndex * 2 + 1]) <= LANDING_TOLERANCE_PX &&
+		abs(jacobian[0] * jacobian[3] - jacobian[1] * jacobian[2]) >= SINGULAR_DETERMINANT
+
+/**
+ * Which of the points this space's inverse gave for some world points are places to rest at.  The inverse hands back its
+ * best guess for a point it cannot reach, and a guess stored as a rest would move the art.
+ *
+ * @param FloatArray local The points in this space, interleaved, as the inverse gave them.
+ * @param FloatArray world The world points they were asked for, interleaved.
+ * @return BooleanArray One answer per point: true where the space puts the point at its world point.
+ */
+fun ParentSpaceMapping.pointsHeld(local: FloatArray, world: FloatArray): BooleanArray {
+	val landed = localToWorld(local)
+	val jacobian = FloatArray(4)
+
+	return BooleanArray(local.size / 2) { pointIndex ->
+		jacobianAt(local[pointIndex * 2], local[pointIndex * 2 + 1], jacobian)
+		holdsPoint(landed, world, pointIndex, jacobian)
+	}
+}
+
+/**
  * One influence a rehome re-expresses: the members of a skinned drawable weighted to a deformer whose own space
  * changes.
  *
@@ -402,8 +435,8 @@ private class ParentChange(private val oldSpace: ParentSpaceMapping, private val
 
 	/**
 	 * How [restPoints] move: each to where the new space reaches the world point the old one put it at, with the
-	 * per-point linear map that carries an offset from the old space to the new one.  Null when any point cannot be
-	 * reached within [LANDING_TOLERANCE_PX] or the new space is singular there.
+	 * per-point linear map that carries an offset from the old space to the new one.  Null when the new space does not
+	 * hold every point ([holdsPoint]).
 	 *
 	 * @param FloatArray restPoints Interleaved points in the old space's coordinates.
 	 * @return PointMoves? The moves, or null.
@@ -422,18 +455,14 @@ private class ParentChange(private val oldSpace: ParentSpaceMapping, private val
 		val newJacobian = FloatArray(4)
 
 		for (pointIndex in 0 until pointCount) {
-			if (abs(landed[pointIndex * 2] - world[pointIndex * 2]) > LANDING_TOLERANCE_PX || abs(landed[pointIndex * 2 + 1] - world[pointIndex * 2 + 1]) > LANDING_TOLERANCE_PX) {
+			newSpace.jacobianAt(moved[pointIndex * 2], moved[pointIndex * 2 + 1], newJacobian)
+
+			if (!holdsPoint(landed, world, pointIndex, newJacobian)) {
 				return null
 			}
 
 			oldSpace.jacobianAt(restPoints[pointIndex * 2], restPoints[pointIndex * 2 + 1], oldJacobian)
-			newSpace.jacobianAt(moved[pointIndex * 2], moved[pointIndex * 2 + 1], newJacobian)
 			val determinant = newJacobian[0] * newJacobian[3] - newJacobian[1] * newJacobian[2]
-
-			if (abs(determinant) < SINGULAR_DETERMINANT) {
-				return null
-			}
-
 			// The new Jacobian's inverse times the old one: an offset in the old space's coordinates to the offset in
 			// the new one's that covers the same world distance.
 			val inverse00 = newJacobian[3] / determinant

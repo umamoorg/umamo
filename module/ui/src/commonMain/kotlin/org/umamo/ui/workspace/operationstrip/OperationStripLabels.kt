@@ -23,6 +23,8 @@ import org.umamo.edit.transform.cylinderAxisOf
 import org.umamo.edit.transform.depthSurfaceOf
 import org.umamo.edit.transform.rotationAxisOf
 import org.umamo.edit.transform.targetShapeOf
+import org.umamo.edit.weight.WeightParameterKeys
+import org.umamo.edit.weight.WeightSubset
 import org.umamo.interop.art.ArtworkAnchor
 import org.umamo.interop.art.mesh.ArtMeshPreset
 import org.umamo.ui.model.artwork.ImportParameterKeys
@@ -36,10 +38,9 @@ import org.umamo.ui.viewport.falloffLabel
 import org.umamo.ui.viewport.uv.PlacementParameterKeys
 
 /**
- * Maps an [org.umamo.edit.OperatorParameter.labelKey] to its localized row label.  The keys are the
- * ones each adjustable operation's parameter list declares (a choice's entries carry prefixed keys,
- * resolved by [choiceLabel]); an unmapped key renders verbatim so a newly added parameter never
- * renders blank.
+ * Maps an [org.umamo.edit.OperatorParameter.labelKey] to its localized row label.  Choice entry keys are
+ * prefixed and resolved via [choiceLabel]; unmapped keys are returned verbatim so a newly added parameter
+ * never renders blank.
  *
  * @param String labelKey The parameter's stable label key.
  * @return String The localized label.
@@ -124,7 +125,36 @@ internal fun operatorParameterLabel(labelKey: String): String =
 
 		MergeParameterKeys.TARGET -> stringResource(Res.string.merge_options_target)
 
-		// To Shape's Axis and Factor read as the depth rotation's Axis and the slide's Factor do.
+		WeightParameterKeys.WEIGHT -> stringResource(Res.string.weights_options_weight)
+
+		WeightParameterKeys.LIMIT -> stringResource(Res.string.weights_options_limit)
+
+		WeightParameterKeys.LOCK_ACTIVE -> stringResource(Res.string.weights_options_lock_active)
+
+		WeightParameterKeys.SUBSET -> stringResource(Res.string.weights_options_subset)
+
+		WeightParameterKeys.ADD_WEIGHTS -> stringResource(Res.string.weights_options_add_weights)
+
+		WeightParameterKeys.REMOVE_WEIGHTS -> stringResource(Res.string.weights_options_remove_weights)
+
+		// Clean's Limit and Smooth's Factor reuse the existing Limit and Factor labels.
+		WeightParameterKeys.CLEAN_LIMIT -> stringResource(Res.string.weights_options_limit)
+
+		WeightParameterKeys.KEEP_SINGLE -> stringResource(Res.string.weights_options_keep_single)
+
+		WeightParameterKeys.STEPS -> stringResource(Res.string.weights_options_steps)
+
+		WeightParameterKeys.OFFSET -> stringResource(Res.string.weights_options_offset)
+
+		WeightParameterKeys.GAIN -> stringResource(Res.string.weights_options_gain)
+
+		WeightParameterKeys.FACTOR -> stringResource(Res.string.transform_options_slide_factor)
+
+		WeightParameterKeys.ITERATIONS -> stringResource(Res.string.weights_options_iterations)
+
+		WeightParameterKeys.EXPAND -> stringResource(Res.string.weights_options_expand)
+
+		// To Shape's Axis and Factor reuse the existing Axis and Factor labels.
 		ToShapeParameterKeys.SHAPE -> stringResource(Res.string.to_shape_options_shape)
 
 		ToShapeParameterKeys.AXIS -> stringResource(Res.string.transform_options_axis)
@@ -191,16 +221,14 @@ internal fun operatorParameterLabel(labelKey: String): String =
 	}
 
 /**
- * Maps an [org.umamo.edit.OperatorParameter.labelKey] to the description its row shows as a tooltip over
- * the label: what the parameter did to the operation it adjusts.
+ * Maps an [org.umamo.edit.OperatorParameter.labelKey] to the tooltip description shown on its row label.
  *
- * Keyed by the parameter rather than by its label, because two operations may share a label and still mean
- * different things by it: a placement's Move Y is page pixels running down the page, while a viewport
- * transform's vertical move is Move Z running up.  Not composable, so a test can pin that every key the
- * strip can show has one.
+ * Keyed by parameter rather than display label, because two operations can share a label while meaning
+ * different things (for example, Move Y in texture space vs. Move Z in viewport space).  Kept non-composable
+ * so tests can verify that every parameter key has a description.
  *
  * @param String labelKey The parameter's stable label key.
- * @return StringResource? The description, or null for a choice entry's key or a key with none.
+ * @return StringResource? The description resource, or null for choice entries or unmapped keys.
  */
 internal fun operatorParameterDescriptionRes(labelKey: String): StringResource? =
 	when (labelKey) {
@@ -241,6 +269,20 @@ internal fun operatorParameterDescriptionRes(labelKey: String): StringResource? 
 		TransformParameterKeys.PIVOT_DEPTH -> Res.string.transform_options_pivot_depth_description
 		TransformParameterKeys.DEPTH_SURFACE -> Res.string.transform_options_depth_surface_description
 		MergeParameterKeys.TARGET -> Res.string.merge_options_target_description
+		WeightParameterKeys.WEIGHT -> Res.string.weights_options_weight_description
+		WeightParameterKeys.LIMIT -> Res.string.weights_options_limit_description
+		WeightParameterKeys.LOCK_ACTIVE -> Res.string.weights_options_lock_active_description
+		WeightParameterKeys.SUBSET -> Res.string.weights_options_subset_description
+		WeightParameterKeys.ADD_WEIGHTS -> Res.string.weights_options_add_weights_description
+		WeightParameterKeys.REMOVE_WEIGHTS -> Res.string.weights_options_remove_weights_description
+		WeightParameterKeys.CLEAN_LIMIT -> Res.string.weights_options_clean_limit_description
+		WeightParameterKeys.KEEP_SINGLE -> Res.string.weights_options_keep_single_description
+		WeightParameterKeys.STEPS -> Res.string.weights_options_steps_description
+		WeightParameterKeys.OFFSET -> Res.string.weights_options_offset_description
+		WeightParameterKeys.GAIN -> Res.string.weights_options_gain_description
+		WeightParameterKeys.FACTOR -> Res.string.weights_options_factor_description
+		WeightParameterKeys.ITERATIONS -> Res.string.weights_options_iterations_description
+		WeightParameterKeys.EXPAND -> Res.string.weights_options_expand_description
 		ToShapeParameterKeys.SHAPE -> Res.string.to_shape_options_shape_description
 		ToShapeParameterKeys.AXIS -> Res.string.to_shape_options_axis_description
 		ToShapeParameterKeys.DEGREES -> Res.string.to_shape_options_degrees_description
@@ -276,20 +318,20 @@ internal fun operatorParameterDescriptionRes(labelKey: String): StringResource? 
 	}
 
 /**
- * The localized description of a parameter's row, or blank when it has none (which attaches no tooltip).
+ * Returns the localized tooltip description for a parameter row, or an empty string when none is defined.
  *
  * @param String labelKey The parameter's stable label key.
- * @return String The description, or an empty string.
+ * @return String The localized description, or an empty string.
  */
 @Composable
 internal fun operatorParameterDescription(labelKey: String): String = operatorParameterDescriptionRes(labelKey)?.let { resource -> stringResource(resource) } ?: ""
 
 /**
- * The localized label of a choice entry's prefixed key: a falloff curve's, a rotation axis's, a depth
- * surface's, a To Shape surface's or cylinder axis's, a merge target's, an import anchor's, or a mesh preset's.
+ * Resolves the localized label for a prefixed choice entry key (falloff curve, rotation axis, depth surface,
+ * To Shape target or cylinder axis, merge target, weight group subset, import anchor, or mesh preset).
  *
  * @param String labelKey The entry's label key.
- * @return String? The label, or null when the key carries none of the prefixes.
+ * @return String? The localized label, or null if the key does not match a known prefix.
  */
 @Composable
 private fun choiceLabel(labelKey: String): String? {
@@ -326,7 +368,7 @@ private fun choiceLabel(labelKey: String): String? {
 		}
 	}
 
-	// To Shape's surfaces and axes are named as the depth rotation's are (Cylinder, Sphere, X, Z).
+	// To Shape reuses the depth rotation labels (Cylinder, Sphere, X, Z).
 	if (labelKey.startsWith(ToShapeParameterKeys.SHAPE_CHOICE_PREFIX)) {
 		val key = labelKey.removePrefix(ToShapeParameterKeys.SHAPE_CHOICE_PREFIX)
 
@@ -364,6 +406,16 @@ private fun choiceLabel(labelKey: String): String? {
 		}
 	}
 
+	if (labelKey.startsWith(WeightParameterKeys.SUBSET_CHOICE_PREFIX)) {
+		val key = labelKey.removePrefix(WeightParameterKeys.SUBSET_CHOICE_PREFIX)
+
+		return when (WeightSubset.entries.firstOrNull { subset -> subset.parameterKey == key }) {
+			WeightSubset.ActiveGroup -> stringResource(Res.string.weights_subset_active_group)
+			WeightSubset.AllGroups -> stringResource(Res.string.weights_subset_all_groups)
+			null -> null
+		}
+	}
+
 	if (labelKey.startsWith(MeshGenerationParameterKeys.PRESET_CHOICE_PREFIX)) {
 		val key = labelKey.removePrefix(MeshGenerationParameterKeys.PRESET_CHOICE_PREFIX)
 
@@ -379,11 +431,11 @@ private fun choiceLabel(labelKey: String): String? {
 }
 
 /**
- * The localized name of an import anchor, shared by the strip's Align row and the Import settings
- * row that seeds it.
+ * Returns the localized name of an import anchor, shared between the operation strip's Align row and
+ * the Import settings row.
  *
- * @param ArtworkAnchor anchor The anchor.
- * @return String The label.
+ * @param ArtworkAnchor anchor The anchor position.
+ * @return String The localized label.
  */
 @Composable
 internal fun artworkAnchorLabel(anchor: ArtworkAnchor): String =
@@ -400,10 +452,10 @@ internal fun artworkAnchorLabel(anchor: ArtworkAnchor): String =
 	}
 
 /**
- * The suffix a numeric row shows after its value for [unit], or null for a unitless one.
+ * Returns the localized suffix displayed after a numeric parameter's value for [unit], or null if unitless.
  *
  * @param ParameterUnit unit The parameter's display unit.
- * @return String? The localized unit suffix.
+ * @return String? The localized unit suffix, or null.
  */
 @Composable
 internal fun parameterUnitSuffix(unit: ParameterUnit): String? =

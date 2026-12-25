@@ -1,5 +1,6 @@
 package org.umamo.ui.transform
 
+import org.umamo.edit.AdjustableOperationKind
 import org.umamo.edit.BoneBirth
 import org.umamo.edit.BoneHeadAt
 import org.umamo.edit.EditorMode
@@ -8,6 +9,7 @@ import org.umamo.edit.OperatorParameter
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.structure.BoneCreationParameterKeys
+import org.umamo.edit.structure.boneBirth
 import org.umamo.edit.withParameter
 import org.umamo.render.eval.BonePose
 import org.umamo.render.eval.bonePoseAt
@@ -135,6 +137,9 @@ class BoneCreationTest {
 	}
 
 	private fun worldAt(model: PuppetModel, id: String, pose: Map<ParameterId, Float> = emptyMap()): FloatArray = assertNotNull(captureDrawableWorld(model, pose, DrawableId(id))).world
+
+	/** How the session's next bone is born. */
+	private fun EditorSession.nextBoneBirth(): BoneBirth = adjustedRows(AdjustableOperationKind.AddBone).boneBirth(BoneBirth())
 
 	private fun boneAt(model: PuppetModel, id: DeformerId = createdId, pose: Map<ParameterId, Float> = emptyMap()): BonePose = assertNotNull(bonePoseAt(model, pose, id), "the bone $id is drawn")
 
@@ -337,7 +342,7 @@ class BoneCreationTest {
 		assertStandsOn(cursor, boneAt(session.model.value), "the rerun puts the head on the cursor as it stood")
 		assertEquals(stepsBefore + 1, session.historyView.value.steps.size, "the rerun replaces the step")
 		assertEquals(SelectionTarget.Deformer(createdId), session.selection.value.active, "and the same bone stays selected")
-		assertEquals(BoneHeadAt.Cursor, session.boneBirth.value.headAt, "the row is how the next bone is born")
+		assertEquals(BoneBirth(BoneHeadAt.Cursor), session.nextBoneBirth(), "the row is how the next bone is born")
 		val headed = assertNotNull(session.adjustableOperation.value)
 		val withParameter = headed.parameters.first { parameter -> parameter.key == BoneCreationParameterKeys.ADD_PARAMETER } as OperatorParameter.BooleanParameter
 
@@ -348,7 +353,7 @@ class BoneCreationTest {
 		assertEquals(listOf(angleId), assertNotNull(boneOf(session.model.value).geometryGrid).axes.map { axis -> axis.parameterId })
 		assertStandsOn(cursor, boneAt(session.model.value), "an earlier adjustment holds")
 		assertSamePlace(worldAt(before, "right", swung), worldAt(session.model.value, "right", swung), "every rerun keeps the art in place")
-		assertEquals(BoneBirth(BoneHeadAt.Cursor, createParameter = true), session.boneBirth.value)
+		assertEquals(BoneBirth(BoneHeadAt.Cursor, createParameter = true), session.nextBoneBirth())
 
 		// The next bone is born as the last one was set.
 		session.setSelection(Selection(emptySet(), null))

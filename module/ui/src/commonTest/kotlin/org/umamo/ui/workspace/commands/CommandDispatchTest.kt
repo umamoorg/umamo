@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.runTest
 import org.umamo.edit.ActiveMeshElement
 import org.umamo.edit.ActiveOperator
 import org.umamo.edit.ActiveSelectTool
+import org.umamo.edit.AdjustableOperationKind
 import org.umamo.edit.BONE_TAIL_VERTEX
 import org.umamo.edit.BoneBirth
 import org.umamo.edit.BoneHeadAt
@@ -23,6 +24,7 @@ import org.umamo.edit.SnapRequest
 import org.umamo.edit.UvMirrorRequest
 import org.umamo.edit.mesh.extrudeBones
 import org.umamo.edit.selectAllMeshElements
+import org.umamo.edit.structure.boneCreationParameters
 import org.umamo.edit.structure.toggleVisibility
 import org.umamo.edit.transform.beginMeshOperator
 import org.umamo.runtime.model.BlendMode
@@ -759,7 +761,7 @@ class CommandDispatchTest {
 
 		// The bone is born on the 2D cursor, put well to +X of the origin so the bone has a side.
 		session.setCursor2d(40f, 0f)
-		session.setBoneBirth(BoneBirth(BoneHeadAt.Cursor))
+		session.keepAdjustedRows(AdjustableOperationKind.AddBone, boneCreationParameters(BoneBirth(BoneHeadAt.Cursor)))
 		addCommands(session, routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D)), SessionAvailability(session)).run("deformer.addBone")
 		assertEquals("Bone", nameOfBone(), "the fixture's bone, selected")
 		assertTrue(names.all { command -> command.isAvailable() })
@@ -996,17 +998,22 @@ class CommandDispatchTest {
 		overUv.run("view.overlay.dimBackFacing")
 		assertTrue(uvOverlays.dimBackFacing, "nor a lattice cage to dim")
 		assertTrue(viewportOverlays.dimBackFacing, "the 2D area's dimming stays on")
+		overUv.run("view.overlay.weights")
+		assertFalse(uvOverlays.showWeights, "nor any weights")
+		assertFalse(viewportOverlays.showWeights, "the 2D area's weights stay off")
 		val overViewport = overlayCommands(hub, routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D)), viewportPresent = true)
 		overViewport.run("view.overlay.axes")
 		overViewport.run("view.overlay.wireframe")
 		overViewport.run("view.overlay.selectionTint")
 		overViewport.run("view.overlay.wireframeCulling")
 		overViewport.run("view.overlay.dimBackFacing")
+		overViewport.run("view.overlay.weights")
 		assertFalse(viewportOverlays.showAxes, "over the 2D viewport the axes flip")
 		assertTrue(viewportOverlays.showWireframe, "and so does the wireframe")
 		assertFalse(viewportOverlays.showSelectionTint, "and the selection tint")
 		assertFalse(viewportOverlays.cullHiddenWireframe, "and the wireframe's culling")
 		assertFalse(viewportOverlays.dimBackFacing, "and the lattice cage's back-facing dimming")
+		assertTrue(viewportOverlays.showWeights, "and the vertex group weights")
 
 		overlayCommands(hub, routing(null), viewportPresent = true).run("view.overlay.all")
 

@@ -47,6 +47,8 @@
 	Weight: How far a vertex of a drawable follows a bone, from 0 to 1.  A drawable's weights together
 	are its bone weights.
 
+	Vertex Group: The vertices of a drawable that are weighted to one bone or warp deformer.
+
 	Key: A single entry on a keyform parameter.  Not a keyboard key, and not the layer key a reload
 	matches by, which is a layer's identifier.
 
@@ -225,6 +227,7 @@
 	<string name="menu_select">Select</string>
 	<string name="menu_parent">Parent</string>
 	<string name="menu_bone_names">Bone Names</string>
+	<string name="menu_weights">Weights</string>
 	<string name="menu_select_all_of_type">Select All of Type</string>
 	<string name="menu_invert_selection_of_type">Invert Selection of Type</string>
 	<string name="menu_select_kind_parts">Parts</string>
@@ -616,6 +619,21 @@
 	<string name="history_bone_extrude">Extrude Bone</string>
 	<string name="history_bone_flip_names">Flip Bone Names</string>
 	<string name="history_bone_auto_name_sides">Auto-Name Bones Left/Right</string>
+	<string name="history_weight_add_group">Add Vertex Group</string>
+	<string name="history_weight_remove_group">Remove Vertex Group</string>
+	<string name="history_weight_assign">Assign Weights</string>
+	<string name="history_weight_remove_from_group">Remove from Vertex Group</string>
+	<string name="history_weight_remove_from_all_groups">Remove from All Vertex Groups</string>
+	<string name="history_weight_normalize_all">Normalize All Weights</string>
+	<string name="history_weight_normalize">Normalize Vertex Group</string>
+	<string name="history_weight_invert">Invert Weights</string>
+	<string name="history_weight_clean">Clean Weights</string>
+	<string name="history_weight_quantize">Quantize Weights</string>
+	<string name="history_weight_levels">Adjust Weight Levels</string>
+	<string name="history_weight_smooth">Smooth Weights</string>
+	<string name="history_weight_normalize_vertex">Normalize Vertex Weights</string>
+	<string name="history_weight_copy_from_vertex">Copy Vertex Weights</string>
+	<string name="history_weight_limit_total">Limit Total Weights</string>
 	<string name="history_lattice_subdivide">Subdivide Lattice</string>
 	<string name="history_deformer_add_warp">Add Warp Deformer</string>
 	<string name="history_deformer_add_bone">Add Bone</string>
@@ -790,6 +808,8 @@
 	<string name="notice_bone_angle_parameter_skipped">Could not create an angle parameter for %1$d of the selected bones.</string>
 	<string name="notice_bone_no_side_to_flip">No selected bone has a left or right in its name to flip.</string>
 	<string name="notice_bone_sides_already_named">No bone was renamed: Each is already named for its side or rests on the center line.</string>
+	<string name="notice_weights_group_not_drawn">No vertex joined %1$s: It is not drawn at the default pose.</string>
+	<string name="notice_weights_group_out_of_reach">Some vertices can't join %1$s: At the default pose it does not reach where they are drawn.</string>
 	<string name="notice_transform_deformed">Can't transform while parameters are away from their defaults.  Reset all parameters first.</string>
 	<string name="notice_transform_under_unkeyed_pose">Can't transform under a deformer that holds an unkeyed pose.  Insert a key or clear the pose edits first.</string>
 	<string name="notice_unknown">Action unavailable.</string>
@@ -865,6 +885,43 @@
 	<string name="cmd_bone_flip_names_row">Flip Left/Right</string>
 	<string name="cmd_bone_auto_name_sides">Auto-Name Bones Left/Right</string>
 	<string name="cmd_bone_auto_name_sides_row">Auto-Name Left/Right</string>
+	<string name="cmd_vertex_group_pie">Vertex Groups</string>
+	<string name="cmd_vertex_group_assign">Assign to Vertex Group</string>
+	<string name="cmd_vertex_group_assign_row">Assign</string>
+	<string name="cmd_vertex_group_remove_from">Remove from Vertex Group</string>
+	<string name="cmd_vertex_group_remove_from_row">Remove</string>
+	<string name="cmd_vertex_group_select">Select Vertex Group</string>
+	<string name="cmd_vertex_group_select_row">Select</string>
+	<string name="cmd_vertex_group_deselect">Deselect Vertex Group</string>
+	<string name="cmd_vertex_group_deselect_row">Deselect</string>
+	<string name="cmd_vertex_group_remove_from_all">Remove from All Vertex Groups</string>
+	<string name="cmd_vertex_group_remove_from_all_row">Remove from All</string>
+	<string name="cmd_weights_normalize_all">Normalize All Weights</string>
+	<string name="cmd_weights_normalize_all_row">Normalize All</string>
+	<string name="cmd_weights_normalize">Normalize Vertex Group</string>
+	<string name="cmd_weights_normalize_row">Normalize</string>
+	<string name="cmd_weights_invert">Invert Weights</string>
+	<string name="cmd_weights_invert_row">Invert</string>
+	<string name="cmd_weights_clean">Clean Weights</string>
+	<string name="cmd_weights_clean_row">Clean</string>
+	<string name="cmd_weights_quantize">Quantize Weights</string>
+	<string name="cmd_weights_quantize_row">Quantize</string>
+	<string name="cmd_weights_levels">Adjust Weight Levels</string>
+	<string name="cmd_weights_levels_row">Levels</string>
+	<string name="cmd_weights_smooth">Smooth Weights</string>
+	<string name="cmd_weights_smooth_row">Smooth</string>
+	<string name="cmd_weights_limit_total">Limit Total Weights</string>
+	<string name="cmd_weights_limit_total_row">Limit Total</string>
+	<string name="cmd_vertex_group_lock_all">Lock All Vertex Groups</string>
+	<string name="cmd_vertex_group_lock_all_row">Lock All</string>
+	<string name="cmd_vertex_group_unlock_all">Unlock All Vertex Groups</string>
+	<string name="cmd_vertex_group_unlock_all_row">Unlock All</string>
+	<string name="cmd_vertex_group_invert_locks">Invert Vertex Group Locks</string>
+	<string name="cmd_vertex_group_invert_locks_row">Invert Locks</string>
+	<string name="cmd_weights_normalize_vertex">Normalize Vertex Weights</string>
+	<string name="cmd_weights_normalize_vertex_row">Normalize</string>
+	<string name="cmd_weights_copy_vertex">Copy Vertex Weights to Selected</string>
+	<string name="cmd_weights_copy_vertex_row">Copy</string>
 	<string name="cmd_mesh_merge_at_center">Merge at Center</string>
 	<string name="cmd_mesh_merge_at_first">Merge at First</string>
 	<string name="cmd_mesh_merge_at_last">Merge at Last</string>
@@ -962,7 +1019,7 @@
 	<string name="notice_edit_bone_has_no_pivot">This bone has no pivot to edit.</string>
 	<string name="notice_edit_bone_hidden_at_rest">This bone is not drawn at the default pose, so it cannot be edited.</string>
 	<string name="notice_edit_bone_duplicate_needs_whole">Select a bone's head and tail to duplicate it.</string>
-	<string name="notice_edit_skin_weights_differ">Can't do that here: The vertices are weighted to different bones.  Merge at the first or last vertex or give them weights on the same bones first.</string>
+	<string name="notice_edit_skin_weights_differ">Can't do that here: The vertices are weighted to different bones, and at the default pose the mesh is not drawn or a bone does not reach it.  Merging at the first or last vertex still works.</string>
 	<string name="notice_edit_bone_children_moved">%1$d object(s) under the edited bone could not be kept in place, so their art has moved.</string>
 	<string name="notice_edit_warp_has_no_lattice">This warp deformer has no lattice to edit.</string>
 	<string name="notice_edit_warp_hidden_at_rest">This warp deformer is not drawn at the default pose, so its lattice cannot be edited.</string>
@@ -1019,6 +1076,13 @@
 	<string name="overlay_row_cull_hidden">Cull Hidden</string>
 	<string name="overlay_wireframe_opacity">Opacity</string>
 	<string name="overlay_deformer_opacity">Opacity</string>
+	<string name="overlay_section_weight">Weight</string>
+	<string name="overlay_row_weights">Vertex Group Weights</string>
+	<string name="overlay_weight_opacity">Opacity</string>
+	<string name="overlay_zero_weights">Zero Weights</string>
+	<string name="overlay_zero_weights_none">None</string>
+	<string name="overlay_zero_weights_active">Active</string>
+	<string name="overlay_zero_weights_all">All</string>
 	<string name="overlay_section_lattice">Lattice</string>
 	<string name="overlay_back_facing_opacity">Back-Facing Opacity</string>
 	<!-- The popover's descriptions, each heading's, row's, and field's hover tooltip; named after its label key like
@@ -1041,6 +1105,10 @@
 	<string name="overlay_row_cull_hidden_description">Hides parts of the wireframe that are covered by other drawables.</string>
 	<string name="overlay_wireframe_opacity_description">The opacity of the wireframe drawn in the viewport.</string>
 	<string name="overlay_deformer_opacity_description">The opacity of the warp lattices and bones drawn in the viewport.</string>
+	<string name="overlay_section_weight_description">The visual helpers for displaying vertex weights.</string>
+	<string name="overlay_row_weights_description">Colors the mesh being edited by its weights in the active vertex group, from blue at 0 to red at 1.</string>
+	<string name="overlay_weight_opacity_description">The opacity of the weight colors drawn in the viewport.</string>
+	<string name="overlay_zero_weights_description">Which vertices with no weight are shown in a color of their own.  Active shows the ones with no weight in the active vertex group, All only the ones with no weight in any vertex group.</string>
 	<string name="overlay_section_lattice_description">The visual helpers for editing a warp lattice.</string>
 	<string name="overlay_back_facing_opacity_description">The opacity of the dimmed back sides of a warp lattice.  At 0 they are hidden and cannot be selected.</string>
 	<string name="cmd_mesh_proportional_connected">Toggle Proportional Connected Only</string>
@@ -1070,6 +1138,7 @@
 	<string name="pie_title_uv_snap">UV Snap</string>
 	<string name="pie_title_merge">Merge</string>
 	<string name="pie_title_add">Add</string>
+	<string name="pie_title_vertex_groups">Vertex Groups</string>
 	<string name="pie_title_insert_key">Insert Key</string>
 	<string name="pie_insert_key_lattice">Lattice</string>
 	<string name="pie_insert_key_bone">Bone</string>
@@ -1091,12 +1160,14 @@
 	<string name="cmd_view_overlay_bones">Toggle Bones Overlay</string>
 	<string name="cmd_view_overlay_wireframe">Toggle Wireframe Overlay</string>
 	<string name="cmd_view_overlay_wireframe_culling">Toggle Wireframe Cull Hidden</string>
+	<string name="cmd_view_overlay_weights">Toggle Vertex Group Weights Overlay</string>
 	<string name="cmd_view_overlay_dim_back_facing">Toggle Dim Back-Facing</string>
 	<!-- The viewport sidebar: its tabs, its built-in panels, and the commands that step through its tabs. -->
 	<string name="sidebar_tab_item">Item</string>
 	<string name="sidebar_tab_tool">Tool</string>
 	<string name="sidebar_tab_view">View</string>
 	<string name="sidebar_panel_active_tool">Active Tool</string>
+	<string name="sidebar_panel_vertex_weights">Vertex Weights</string>
 	<string name="sidebar_tool_settings_hint">Tool settings will appear here.</string>
 	<string name="sidebar_item_nothing_selected">Nothing selected.</string>
 	<string name="sidebar_cursor_x_description">The 2D cursor's horizontal position, measured from the world axes.</string>
@@ -1106,6 +1177,9 @@
 	<string name="sidebar_median_x_description">The horizontal position of the selected vertices(their median if several), measured from the world axes.</string>
 	<string name="sidebar_median_z_description">The vertical position of the selected vertices(their median if several), measured up from the world axes.</string>
 	<string name="sidebar_median_depth_description">The depth of the selected lattice points(their mean if several), in pixels from the art plane.</string>
+	<string name="sidebar_vertex_weight_copy">Copy Weight to Selected</string>
+	<string name="sidebar_vertex_weight_remove">Remove Vertex from Group</string>
+	<string name="sidebar_vertex_weight_locked">Vertex Group Is Locked</string>
 	<string name="sidebar_uv_cursor_x_description">The UV cursor's horizontal position on the shown page or artwork, in pixels from its left edge.</string>
 	<string name="sidebar_uv_cursor_y_description">The UV cursor's vertical position on the shown page or artwork, in pixels down from its top edge.</string>
 	<string name="sidebar_uv_median_x_description">The horizontal position of the selected texture coordinates(their median if several), in pixels from the left edge of the shown page or artwork.</string>
@@ -1153,9 +1227,12 @@
 	<string name="properties_section_deformer">Deformer</string>
 	<string name="properties_section_blend_shapes">Blend Shapes</string>
 	<string name="properties_blend_shape_binding">%1$s: %2$d key(s)</string>
-	<string name="properties_section_bone_weights">Bone Weights</string>
-	<string name="properties_bone_weight_deformer">%1$s: %2$d vertex(es)</string>
-	<string name="properties_bone_weight_parent">Parent: %1$d vertex(es)</string>
+	<string name="properties_section_vertex_groups">Vertex Groups</string>
+	<string name="properties_vertex_group_parent">Parent</string>
+	<string name="properties_vertex_group_add">Add Vertex Group…</string>
+	<string name="properties_vertex_group_remove">Remove Vertex Group</string>
+	<string name="properties_vertex_group_lock">Lock Vertex Group</string>
+	<string name="properties_vertex_groups_empty">No vertex groups</string>
 	<string name="properties_field_lattice_rows">Rows</string>
 	<string name="properties_field_lattice_rows_description">How many cells the lattice has from top to bottom.  Changing it resamples the mesh keyforms, so motion may change slightly.</string>
 	<string name="properties_field_lattice_columns">Columns</string>
@@ -1200,6 +1277,7 @@
 	<string name="properties_field_alpha_mode">Alpha</string>
 	<string name="properties_field_culling">Cull Back Faces</string>
 	<string name="properties_field_invert_mask">Invert Mask</string>
+	<string name="properties_field_auto_normalize">Auto Normalize</string>
 	<string name="properties_field_flip_x">Flip X</string>
 	<string name="properties_field_flip_y">Flip Y</string>
 	<string name="properties_field_head_x">Head X</string>
@@ -1266,6 +1344,20 @@
 	<string name="transform_depth_surface_sphere">Sphere</string>
 	<!-- The Merge row of the operation settings strip and its choices. -->
 	<string name="merge_options_target">Merge At</string>
+	<string name="weights_options_weight">Weight</string>
+	<string name="weights_options_limit">Limit</string>
+	<string name="weights_options_lock_active">Lock Active</string>
+	<string name="weights_options_subset">Subset</string>
+	<string name="weights_subset_active_group">Active Group</string>
+	<string name="weights_subset_all_groups">All Groups</string>
+	<string name="weights_options_add_weights">Add Weights</string>
+	<string name="weights_options_remove_weights">Remove Weights</string>
+	<string name="weights_options_keep_single">Keep Single</string>
+	<string name="weights_options_steps">Steps</string>
+	<string name="weights_options_offset">Offset</string>
+	<string name="weights_options_gain">Gain</string>
+	<string name="weights_options_iterations">Iterations</string>
+	<string name="weights_options_expand">Expand</string>
 	<string name="to_shape_options_shape">Shape</string>
 	<string name="to_shape_options_degrees">Degrees</string>
 	<string name="lattice_options_rows">Rows</string>
@@ -1358,6 +1450,7 @@
 	<string name="properties_field_culling_description">Hides any part of the mesh that a deformation flips over, instead of drawing it mirrored.</string>
 	<string name="properties_field_masked_by_description">Clips this drawable to the drawables listed here, so it shows only where they have art.</string>
 	<string name="properties_field_invert_mask_description">Shows the drawable only where its masks have no art, instead of only where they do.</string>
+	<string name="properties_field_auto_normalize_description">Keeps each vertex's bone weights summing to 1.  A weight you set scales the vertex's other unlocked weights to fill the rest.</string>
 	<string name="properties_field_opacity_deformer_description">Scales the opacity of everything this deformer moves, nested deformers included, from 0 (invisible) to 1 (unchanged).</string>
 	<string name="properties_field_multiply_color_deformer_description">Multiplies the colors of everything this deformer moves by this color.  White leaves them unchanged.</string>
 	<string name="properties_field_screen_color_deformer_description">Screens this color over everything this deformer moves.  Black leaves it unchanged.</string>
@@ -1411,6 +1504,20 @@
 	<string name="transform_options_pivot_depth_description">How far forwards or backwards along the Y axis the pivot is moved.</string>
 	<string name="transform_options_depth_surface_description">The shape of the 3D surface applied to the lattice.</string>
 	<string name="merge_options_target_description">The position where the merged vertices will end up at.</string>
+	<string name="weights_options_weight_description">The weight the selected vertices are given in the active vertex group, from 0 to 1.</string>
+	<string name="weights_options_limit_description">The most deformers one vertex stays weighted to, its parent included.  A CMO3 or MOC3 holds two.</string>
+	<string name="weights_options_lock_active_description">Keeps the active vertex group's weights and scales the others to fill what they leave.</string>
+	<string name="weights_options_subset_description">Which vertex groups to modify: The active group only or all unlocked groups.</string>
+	<string name="weights_options_add_weights_description">Adds unassigned vertices to the vertex group with a weight of 1.</string>
+	<string name="weights_options_remove_weights_description">Removes vertices whose weight becomes 0 from the vertex group.</string>
+	<string name="weights_options_clean_limit_description">Removes vertices with a weight at or below this threshold from the vertex group.</string>
+	<string name="weights_options_keep_single_description">Prevents a vertex from being removed from all vertex groups by keeping it in its highest-weighted group.</string>
+	<string name="weights_options_steps_description">The number of equal intervals between 0 and 1 to round weights to.</string>
+	<string name="weights_options_offset_description">The amount added to each weight before applying Gain.</string>
+	<string name="weights_options_gain_description">The multiplier applied to each weight after adding Offset.</string>
+	<string name="weights_options_factor_description">How strongly each weight blends toward the average weight of neighboring vertices.</string>
+	<string name="weights_options_iterations_description">The number of smoothing passes to run.</string>
+	<string name="weights_options_expand_description">Biases smoothing to expand the weighted area when positive or shrink it when negative.</string>
 	<string name="to_shape_options_shape_description">The surface the selected points wrap onto, seen from the front.</string>
 	<string name="to_shape_options_axis_description">The axis the cylinder runs along.  The sphere does not use it.</string>
 	<string name="to_shape_options_degrees_description">How far round the shape the selection wraps: 180 covers the front half, 360 goes all the way round, and 0 leaves it flat.</string>
@@ -1698,6 +1805,9 @@
 	<string name="settings_colors_group_vertex">Vertex</string>
 	<string name="settings_colors_group_edge">Edge</string>
 	<string name="settings_colors_group_face">Face</string>
+	<string name="settings_colors_group_weight">Weight</string>
+	<string name="settings_colors_weight_zero">Zero Weights</string>
+	<string name="settings_colors_weight_zero_description">Color shown on the vertices with no weight that Zero Weights in the viewport overlays shows.</string>
 	<string name="settings_colors_deformers">Deformers</string>
 	<string name="settings_colors_group_lattice">Lattice</string>
 	<string name="settings_colors_group_bone">Bone</string>

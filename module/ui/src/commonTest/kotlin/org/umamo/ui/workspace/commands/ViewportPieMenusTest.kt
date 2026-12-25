@@ -20,6 +20,7 @@ import org.umamo.ui.resources.pie_title_merge
 import org.umamo.ui.resources.pie_title_pivot
 import org.umamo.ui.resources.pie_title_snap
 import org.umamo.ui.resources.pie_title_uv_snap
+import org.umamo.ui.resources.pie_title_vertex_groups
 import org.umamo.ui.theme.LocalUmamoIcons
 import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_TURN
 import org.umamo.ui.viewport.viewport2d.latticeRigModelWithBoneChain
@@ -77,6 +78,7 @@ class ViewportPieMenusTest {
 				PieMenuKind.MergeTarget to listOf("mesh.merge.atCenter", "mesh.merge.atFirst", "mesh.merge.atLast"),
 				PieMenuKind.InsertKey to listOf("keyform.insert.lattice", "keyform.insert.bone", "keyform.insert.opacity", "keyform.insert.colors", "keyform.insert.all"),
 				PieMenuKind.Add to listOf("deformer.addBone", "deformer.addWarp"),
+				PieMenuKind.VertexGroups to listOf("vertexGroup.assign", "vertexGroup.removeFrom", "vertexGroup.select", "vertexGroup.deselect", "vertexGroup.removeFromAll"),
 			)
 		assertEquals(PieMenuKind.entries.toSet(), rings.keys, "every pie's ring is pinned here")
 
@@ -111,6 +113,7 @@ class ViewportPieMenusTest {
 		assertEquals(Res.string.pie_title_merge, pieMenuTitleFor(PieMenuKind.MergeTarget))
 		assertEquals(Res.string.pie_title_insert_key, pieMenuTitleFor(PieMenuKind.InsertKey))
 		assertEquals(Res.string.pie_title_add, pieMenuTitleFor(PieMenuKind.Add))
+		assertEquals(Res.string.pie_title_vertex_groups, pieMenuTitleFor(PieMenuKind.VertexGroups))
 	}
 
 	@Test

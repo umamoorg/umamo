@@ -1,5 +1,6 @@
 package org.umamo.ui.transform
 
+import org.umamo.edit.AdjustableOperationKind
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.Selection
@@ -52,16 +53,18 @@ private const val DENSITY_ROUNDING_SLACK = 1e-3f
 /**
  * How a warp is born.
  *
- * @property Int?    rows          The cells along v, or null for the birth size.
- * @property Int?    columns       The cells along u, or null for the birth size.
- * @property Float   marginPercent The margin around the selection, in percent of its larger side.
- * @property Boolean quad          Whether it maps bilinearly rather than by triangle split.
+ * @property Int?        rows          The cells along v, or null for the birth size.
+ * @property Int?        columns       The cells along u, or null for the birth size.
+ * @property Float       marginPercent The margin around the selection, in percent of its larger side.
+ * @property Boolean     quad          Whether it maps bilinearly rather than by triangle split.
+ * @property LatticeSize birthSize     The birth size, which a keyed warp it sits under can make finer but never coarser.
  */
 internal data class WarpBirth(
 	val rows: Int? = null,
 	val columns: Int? = null,
 	val marginPercent: Float = WARP_BIRTH_MARGIN_PERCENT,
 	val quad: Boolean = true,
+	val birthSize: LatticeSize = LatticeSize(WARP_BIRTH_DIVISIONS, WARP_BIRTH_DIVISIONS),
 )
 
 /**
@@ -110,12 +113,12 @@ internal fun warpCreationOf(model: PuppetModel, targets: Collection<SelectionTar
 	}
 
 	val parentSpace = parentSpaceAt(model, parentId) ?: return null
-	val provisionalRows = (birth.rows ?: WARP_BIRTH_DIVISIONS).coerceIn(1, LATTICE_DIVISION_MAX)
-	val provisionalColumns = (birth.columns ?: WARP_BIRTH_DIVISIONS).coerceIn(1, LATTICE_DIVISION_MAX)
+	val provisionalRows = (birth.rows ?: birth.birthSize.rows).coerceIn(1, LATTICE_DIVISION_MAX)
+	val provisionalColumns = (birth.columns ?: birth.birthSize.columns).coerceIn(1, LATTICE_DIVISION_MAX)
 	val provisional = worldPointsIntoParent(parentSpace, boxLattice(world, provisionalRows, provisionalColumns, birth.marginPercent))
 	// A warp's control points are where its parent's motion reaches what it carries, so under a warp the pose moves it
 	// is born as fine as that warp: fewer points would smooth the motion away.
-	val density = keyedWarpOf(model, parentId)?.let { parent -> birthDivisionsUnder(provisional, parent.rows, parent.columns) }
+	val density = keyedWarpOf(model, parentId)?.let { parent -> birthDivisionsUnder(provisional, parent.rows, parent.columns, birth.birthSize) }
 	val rows = birth.rows?.coerceIn(1, LATTICE_DIVISION_MAX) ?: density?.rows ?: provisionalRows
 	val columns = birth.columns?.coerceIn(1, LATTICE_DIVISION_MAX) ?: density?.columns ?: provisionalColumns
 	val latticeLocal =
@@ -142,8 +145,9 @@ internal fun warpCreationOf(model: PuppetModel, targets: Collection<SelectionTar
 }
 
 /**
- * Creates a warp around the session's selection as one undo step ([warpCreationOf]), selects it, and registers it on
- * the operation strip in [areaId] so a rerun can rebuild it from the step's base with adjusted birth settings.
+ * Creates a warp around the session's selection as one undo step ([warpCreationOf]), born as the rigger last set one on
+ * the strip, selects it, and registers it on the operation strip in [areaId] so a rerun can rebuild it from the step's
+ * base with adjusted birth settings.
  *
  * @param String? areaId The area the strip should show in, or null for nowhere.
  */
@@ -153,7 +157,17 @@ internal fun EditorSession.createWarpAdjustable(areaId: String?) {
 	}
 
 	val quadAllowed = model.value.runtimeTarget.supports(RuntimeFeature.WarpQuadTransform)
-	val birth = WarpBirth(quad = quadAllowed)
+	val lastSet = adjustedRows(AdjustableOperationKind.AddWarp)
+	val birth =
+		WarpBirth(
+			marginPercent = lastSet.floatValue(WarpCreationParameterKeys.MARGIN, WARP_BIRTH_MARGIN_PERCENT),
+			quad = quadAllowed && lastSet.booleanValue(WarpCreationParameterKeys.QUAD, true),
+			birthSize =
+				LatticeSize(
+					rows = lastSet.intValue(WarpCreationParameterKeys.ROWS, WARP_BIRTH_DIVISIONS),
+					columns = lastSet.intValue(WarpCreationParameterKeys.COLUMNS, WARP_BIRTH_DIVISIONS),
+				),
+		)
 	val chosen = selection.value
 	val creation = warpCreationOf(model.value, chosen.targets, chosen.active, birth) ?: return
 	val before = model.value
@@ -163,7 +177,7 @@ internal fun EditorSession.createWarpAdjustable(areaId: String?) {
 	}
 
 	reportRehome(before, creation.rehome, "created ${creation.warpId.raw}")
-	registerAdjustableOperation(model.value, areaId, warpCreationParameters(creation.size.rows, creation.size.columns, birth.marginPercent, if (quadAllowed) birth.quad else null)) { record ->
+	registerAdjustableOperation(AdjustableOperationKind.AddWarp, model.value, areaId, warpCreationParameters(creation.size.rows, creation.size.columns, birth.marginPercent, if (quadAllowed) birth.quad else null)) { record ->
 		val base = record.baseSnapshot.model
 		val baseSelection: Selection = record.baseSnapshot.selection
 		val rerunBirth =
@@ -232,12 +246,13 @@ private fun boxLattice(world: FloatArray, rows: Int, columns: Int, marginPercent
  * The cells a warp is born with under a parent warp of [parentRows] x [parentColumns] cells, so its cells are no larger
  * than the parent's.
  *
- * @param FloatArray latticeLocal  The new warp's lattice in the parent's normalized space, interleaved.
- * @param Int        parentRows    The parent's cells along v.
- * @param Int        parentColumns The parent's cells along u.
+ * @param FloatArray  latticeLocal  The new warp's lattice in the parent's normalized space, interleaved.
+ * @param Int         parentRows    The parent's cells along v.
+ * @param Int         parentColumns The parent's cells along u.
+ * @param LatticeSize fewest        The fewest cells it is born with.
  * @return LatticeSize The birth size.
  */
-internal fun birthDivisionsUnder(latticeLocal: FloatArray, parentRows: Int, parentColumns: Int): LatticeSize {
+internal fun birthDivisionsUnder(latticeLocal: FloatArray, parentRows: Int, parentColumns: Int, fewest: LatticeSize): LatticeSize {
 	var minU = Float.POSITIVE_INFINITY
 	var maxU = Float.NEGATIVE_INFINITY
 	var minV = Float.POSITIVE_INFINITY
@@ -250,9 +265,9 @@ internal fun birthDivisionsUnder(latticeLocal: FloatArray, parentRows: Int, pare
 		maxV = maxOf(maxV, latticeLocal[pointIndex * 2 + 1])
 	}
 
-	val cellsOver = { extent: Float, cells: Int -> ceil(extent * cells - DENSITY_ROUNDING_SLACK).toInt().coerceIn(WARP_BIRTH_DIVISIONS, LATTICE_DIVISION_MAX) }
+	val cellsOver = { extent: Float, cells: Int, atLeast: Int -> ceil(extent * cells - DENSITY_ROUNDING_SLACK).toInt().coerceIn(atLeast, LATTICE_DIVISION_MAX) }
 
-	return LatticeSize(rows = cellsOver(maxV - minV, parentRows), columns = cellsOver(maxU - minU, parentColumns))
+	return LatticeSize(rows = cellsOver(maxV - minV, parentRows, fewest.rows), columns = cellsOver(maxU - minU, parentColumns, fewest.columns))
 }
 
 /**

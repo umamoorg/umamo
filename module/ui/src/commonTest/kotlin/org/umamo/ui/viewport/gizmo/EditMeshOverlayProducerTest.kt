@@ -6,21 +6,28 @@ import org.umamo.edit.MeshElement
 import org.umamo.edit.MeshSelectMode
 import org.umamo.edit.MeshSelection
 import org.umamo.edit.MeshSelectionOps
+import org.umamo.edit.VertexGroupRef
+import org.umamo.edit.VertexGroupState
 import org.umamo.render.puppet.MeshOverlay
 import org.umamo.render.puppet.MeshOverlayKind
 import org.umamo.render.puppet.MeshOverlayMesh
 import org.umamo.render.puppet.MeshOverlaySelectMode
 import org.umamo.render.puppet.MeshOverlaySizes
 import org.umamo.render.puppet.MeshStyle
+import org.umamo.render.puppet.OVERLAY_WEIGHT_UNHELD
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.SkinBinding
 import org.umamo.ui.viewport.drawableOwnerId
 import org.umamo.ui.viewport.viewport2d.RIG_HIDDEN
+import org.umamo.ui.viewport.viewport2d.RIG_LOWER_BONE
 import org.umamo.ui.viewport.viewport2d.RIG_OTHER
 import org.umamo.ui.viewport.viewport2d.RIG_QUAD
+import org.umamo.ui.viewport.viewport2d.RIG_UPPER_BONE
 import org.umamo.ui.viewport.viewport2d.gizmoRigModel
+import org.umamo.ui.viewport.viewport2d.skinnedGizmoRigModel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -282,6 +289,87 @@ class EditMeshOverlayProducerTest {
 		assertSame(before.meshes[1], after.meshes[1], "and so did the other's")
 	}
 
+	/** Each session mesh carries its own active group's weights, the first group's before one is chosen, and none without the group states. */
+	@Test
+	fun eachSessionMeshCarriesItsActiveGroupsWeights() {
+		val producer = EditMeshOverlayProducer()
+		val model = skinnedGizmoRigModel()
+		val selection = MeshSelection.editingDrawables(listOf(RIG_QUAD, RIG_OTHER))
+
+		val chosen = mapOf(RIG_QUAD to VertexGroupState(active = VertexGroupRef.OfDeformer(RIG_LOWER_BONE)))
+		val overlay = assertNotNull(producer.produce(EditorMode.Edit, selection, model, sizes, vertexGroups = chosen))
+		assertEquals(listOf(0f, 0.25f, 1f, OVERLAY_WEIGHT_UNHELD), overlay.meshes[0].vertexWeights?.toList(), "the chosen group's")
+		assertEquals(List(3) { OVERLAY_WEIGHT_UNHELD }, overlay.meshes[1].vertexWeights?.toList(), "and a mesh with no group is held by none")
+
+		val unchosen = assertNotNull(producer.produce(EditorMode.Edit, selection, model, sizes, vertexGroups = emptyMap()))
+		assertEquals(listOf(1f, 0.5f, 0f, OVERLAY_WEIGHT_UNHELD), unchosen.meshes[0].vertexWeights?.toList(), "the first group's before one is chosen")
+
+		val plain = assertNotNull(producer.produce(EditorMode.Edit, selection, model, sizes))
+		assertTrue(plain.meshes.all { mesh -> mesh.vertexWeights == null }, "no group states, no weights")
+	}
+
+	/** The weights are the cage's alone: a mesh outside the edit carries none, and neither does an object wireframe. */
+	@Test
+	fun onlyTheCageCarriesWeights() {
+		val producer = EditMeshOverlayProducer()
+		val model = skinnedGizmoRigModel()
+		val everyMesh = setOf(RIG_QUAD, RIG_OTHER, RIG_HIDDEN)
+
+		val outside = assertNotNull(producer.produce(EditorMode.Edit, MeshSelection.editingDrawables(listOf(RIG_OTHER)), model, sizes, wireframeOver = everyMesh, vertexGroups = emptyMap()))
+		assertEquals(listOf(RIG_QUAD, RIG_HIDDEN, RIG_OTHER), outside.meshes.map { mesh -> mesh.drawableOwnerId })
+		assertEquals(listOf(false, false, true), outside.meshes.map { mesh -> mesh.vertexWeights != null })
+
+		val wireframe = assertNotNull(producer.produce(EditorMode.Object, MeshSelection.editingDrawables(listOf(RIG_QUAD)), model, sizes, wireframeOver = everyMesh, vertexGroups = emptyMap()))
+		assertTrue(wireframe.meshes.all { mesh -> mesh.vertexWeights == null })
+	}
+
+	/**
+	 * Buffers compared by identity by the renderer keep their instances when unchanged: the overlay for equal input
+	 * or a position-only move, the weights across a selection change, and the flags across a weight change.
+	 */
+	@Test
+	fun theWeightsAndTheFlagsAreKeptApart() {
+		val producer = EditMeshOverlayProducer()
+		val model = skinnedGizmoRigModel()
+		val selection = selectionOf(MeshSelectMode.Vertex, listOf(MeshElement.Vertex(0)))
+		val first = assertNotNull(producer.produce(EditorMode.Edit, selection, model, sizes, vertexGroups = emptyMap()))
+		assertSame(first, producer.produce(EditorMode.Edit, selection, model, sizes, vertexGroups = emptyMap()), "unchanged input")
+
+		val moved =
+			withQuadSkin(model) { skin -> SkinBinding(skin.influences.map { influence -> influence.copy(restPositions = FloatArray(influence.restPositions.size) { coordinate -> influence.restPositions[coordinate] + 5f }) }) }
+		assertSame(first, producer.produce(EditorMode.Edit, selection, moved, sizes, vertexGroups = emptyMap()), "a move keeps every weight")
+
+		val reselected = assertNotNull(producer.produce(EditorMode.Edit, selectionOf(MeshSelectMode.Vertex, listOf(MeshElement.Vertex(2))), moved, sizes, vertexGroups = emptyMap()))
+		assertNotSame(first.meshes.single().vertexFlags, reselected.meshes.single().vertexFlags)
+		assertSame(first.meshes.single().vertexWeights, reselected.meshes.single().vertexWeights, "a selection change keeps the weights")
+
+		val lower = mapOf(RIG_QUAD to VertexGroupState(active = VertexGroupRef.OfDeformer(RIG_LOWER_BONE)))
+		val switched = assertNotNull(producer.produce(EditorMode.Edit, selectionOf(MeshSelectMode.Vertex, listOf(MeshElement.Vertex(2))), moved, sizes, vertexGroups = lower))
+		assertNotSame(reselected.meshes.single().vertexWeights, switched.meshes.single().vertexWeights, "another group is other weights")
+		assertEquals(1, switched.meshes.size)
+	}
+
+	/** A weight edit reaches the entry over the flags it had, and taking the weights away gives the plain cage back. */
+	@Test
+	fun aWeightEditKeepsTheFlags() {
+		val producer = EditMeshOverlayProducer()
+		val model = skinnedGizmoRigModel()
+		val selection = selectionOf(MeshSelectMode.Vertex, listOf(MeshElement.Vertex(0)))
+		val plain = assertNotNull(producer.produce(EditorMode.Edit, selection, model, sizes))
+		val before = assertNotNull(producer.produce(EditorMode.Edit, selection, model, sizes, vertexGroups = emptyMap()))
+		assertSame(plain.meshes.single().vertexFlags, before.meshes.single().vertexFlags, "weights join the cage as it is")
+
+		val edited =
+			withQuadSkin(model) { skin ->
+				SkinBinding(skin.influences.map { influence -> if (influence.deformerId == RIG_UPPER_BONE) influence.copy(weights = floatArrayOf(1f, 0.75f)) else influence })
+			}
+		val after = assertNotNull(producer.produce(EditorMode.Edit, selection, edited, sizes, vertexGroups = emptyMap()))
+		assertEquals(listOf(1f, 0.75f, 0f, OVERLAY_WEIGHT_UNHELD), after.meshes.single().vertexWeights?.toList())
+		assertSame(before.meshes.single().vertexFlags, after.meshes.single().vertexFlags, "and an edit re-flags nothing")
+
+		assertSame(plain.meshes.single(), assertNotNull(producer.produce(EditorMode.Edit, selection, edited, sizes)).meshes.single(), "without the weights it is the cage again")
+	}
+
 	/**
 	 * One fresh derive in Edit mode.
 	 *
@@ -346,6 +434,16 @@ class EditMeshOverlayProducerTest {
 	 * @return List<Int> The positions holding 2.
 	 */
 	private fun activePositions(flags: ByteArray): List<Int> = flags.indices.filter { position -> flags[position].toInt() == 2 }
+
+	/**
+	 * The model with the quad's skin replaced.
+	 *
+	 * @param PuppetModel model   The model.
+	 * @param Function    replace The quad's new skin from its old one.
+	 * @return PuppetModel The edited model.
+	 */
+	private fun withQuadSkin(model: PuppetModel, replace: (SkinBinding) -> SkinBinding): PuppetModel =
+		model.copy(drawables = model.drawables.map { drawable -> if (drawable.id == RIG_QUAD) drawable.copy(skin = replace(drawable.skin!!)) else drawable })
 
 	/**
 	 * The model with the quad's mesh replaced.

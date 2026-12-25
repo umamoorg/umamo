@@ -61,6 +61,8 @@ fun noticeText(messageKey: String, arguments: List<String> = emptyList()): Strin
 		"notice.edit.boneHiddenAtRest" -> stringResource(Res.string.notice_edit_bone_hidden_at_rest)
 		"notice.edit.boneDuplicateNeedsWhole" -> stringResource(Res.string.notice_edit_bone_duplicate_needs_whole)
 		"notice.edit.skinWeightsDiffer" -> stringResource(Res.string.notice_edit_skin_weights_differ)
+		"notice.weights.groupNotDrawn" -> stringResource(Res.string.notice_weights_group_not_drawn, arguments.firstOrNull().orEmpty())
+		"notice.weights.groupOutOfReach" -> stringResource(Res.string.notice_weights_group_out_of_reach, arguments.firstOrNull().orEmpty())
 		"notice.edit.boneChildrenMoved" -> stringResource(Res.string.notice_edit_bone_children_moved, *countArguments(arguments, 1))
 		"notice.edit.warpHasNoLattice" -> stringResource(Res.string.notice_edit_warp_has_no_lattice)
 		"notice.edit.warpHiddenAtRest" -> stringResource(Res.string.notice_edit_warp_hidden_at_rest)

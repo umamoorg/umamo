@@ -3,6 +3,7 @@ package org.umamo.render.puppet
 import org.umamo.render.device.OverlayBuffersCreated
 import org.umamo.render.device.OverlayBuffersDestroyed
 import org.umamo.render.device.OverlayFlagsUpdated
+import org.umamo.render.device.OverlayWeightsUpdated
 import org.umamo.render.device.RecordingRenderDevice
 import org.umamo.render.device.ResourceEvent
 import org.umamo.render.device.StoreCreated
@@ -30,7 +31,8 @@ import kotlin.test.assertTrue
 
 /**
  * Pins what the overlay residency asks the device for on each kind of change: a first value uploads
- * everything, a flags-only value uploads flags and nothing else (by array identity), a repeated value
+ * everything, a flags-only value uploads flags and nothing else (by array identity), a weights-only value
+ * the weights and nothing else, a repeated value
  * nothing, a new edge list or a replaced resident re-creates that mesh alone, a reorder re-uploads
  * nothing, the store grows but never shrinks, and null frees the buffers but keeps the store.
  */
@@ -109,6 +111,64 @@ class MeshOverlayResidencyTest {
 		device.clearLog()
 		residency.apply(overlay(mesh(first, vertexFlags = byteArrayOf(1, 0, 0, 0)), value.meshes[1]), residents, model)
 		assertEquals(1, device.eventsOf<OverlayFlagsUpdated>().size, "a new array instance is an upload")
+	}
+
+	/**
+	 * A mesh's weights go up as one weight per triangle corner, for that mesh alone, and again only when its array is
+	 * another one: a selection change beside the same weights uploads the flags and no weight.
+	 */
+	@Test
+	fun aWeightsOnlyValueUploadsWeightsAndNothingElse() {
+		val model = model()
+		val (device, residents) = residentsOver(model)
+		val residency = MeshOverlayResidency(device)
+		val value = overlay(mesh(first), mesh(second))
+		residency.apply(value, residents, model)
+		assertTrue(device.eventsOf<OverlayWeightsUpdated>().isEmpty(), "a mesh that shows no weights uploads none")
+		assertEquals(listOf(false, false), residency.entries.map { resident -> resident.entry.weighted })
+		val secondBuffers = device.eventsOf<OverlayBuffersCreated>()[1].buffers
+		device.clearLog()
+		residency.storeStale = false
+		val weights = floatArrayOf(0f, 0.25f, 0.5f, OVERLAY_WEIGHT_UNHELD)
+		val weighted = value.meshes[1].withVertexWeights(weights)
+
+		residency.apply(overlay(value.meshes[0], weighted), residents, model)
+
+		val update = assertNotNull(device.resourceEvents.singleOrNull() as? OverlayWeightsUpdated, "exactly one weight upload, got ${device.resourceEvents.map { event -> event::class.simpleName }}")
+		assertSame(secondBuffers, update.buffers, "the weights land on the mesh that carries them")
+		assertEquals(listOf(0f, 0.25f, 0.5f, 0.25f, OVERLAY_WEIGHT_UNHELD, 0.5f), update.cornerWeights.toList(), "one weight per corner of the triangles 0 1 2 and 1 3 2")
+		assertEquals(listOf(false, true), residency.entries.map { resident -> resident.entry.weighted })
+		assertFalse(residency.storeStale, "a weight moves no position here")
+		device.clearLog()
+
+		residency.apply(overlay(value.meshes[0], mesh(second, vertexFlags = byteArrayOf(1, 0, 0, 0), weights = weights)), residents, model)
+		assertTrue(device.eventsOf<OverlayWeightsUpdated>().isEmpty(), "the same array beside new flags is not uploaded again")
+		assertEquals(1, device.eventsOf<OverlayFlagsUpdated>().size)
+		device.clearLog()
+
+		residency.apply(overlay(value.meshes[0], weighted.withVertexWeights(weights.copyOf())), residents, model)
+		assertEquals(1, device.eventsOf<OverlayWeightsUpdated>().size, "another array is, whatever it holds")
+		device.clearLog()
+
+		residency.apply(overlay(value.meshes[0], value.meshes[1]), residents, model)
+		assertTrue(device.eventsOf<OverlayWeightsUpdated>().isEmpty(), "a mesh that stops showing weights uploads nothing")
+		assertEquals(listOf(false, false), residency.entries.map { resident -> resident.entry.weighted }, "and is drawn without them")
+	}
+
+	/** Buffers created anew start without weights, so a mesh that shows some gives them to every fresh set. */
+	@Test
+	fun freshBuffersGetTheirWeightsWithTheSameArray() {
+		val model = model()
+		val (device, residents) = residentsOver(model)
+		val residency = MeshOverlayResidency(device)
+		val weights = floatArrayOf(0f, 0.25f, 0.5f, 1f)
+
+		residency.apply(overlay(mesh(first, weights = weights)), residents, model)
+		assertSame(device.eventsOf<OverlayBuffersCreated>().single().buffers, device.eventsOf<OverlayWeightsUpdated>().single().buffers, "the first value uploads them with the buffers")
+		device.clearLog()
+
+		residency.apply(overlay(mesh(first, edges = quadEdges.copyOf(), weights = weights)), residents, model)
+		assertSame(device.eventsOf<OverlayBuffersCreated>().single().buffers, device.eventsOf<OverlayWeightsUpdated>().single().buffers, "and a new edge list, whose buffers are new, uploads them again")
 	}
 
 	@Test
@@ -325,11 +385,12 @@ class MeshOverlayResidencyTest {
 	/**
 	 * One quad's overlay entry.
 	 *
-	 * @param DrawableId id          The drawable.
-	 * @param IntArray   edges       Its edge list.
-	 * @param ByteArray  vertexFlags Its vertex flags.
-	 * @param ByteArray  edgeFlags   Its edge flags.
-	 * @param Int        vertexCount The vertex count it claims.
+	 * @param DrawableId  id          The drawable.
+	 * @param IntArray    edges       Its edge list.
+	 * @param ByteArray   vertexFlags Its vertex flags.
+	 * @param ByteArray   edgeFlags   Its edge flags.
+	 * @param Int         vertexCount The vertex count it claims.
+	 * @param FloatArray? weights     The vertex weights it shows, or null.
 	 * @return MeshOverlayMesh The entry.
 	 */
 	private fun mesh(
@@ -338,7 +399,8 @@ class MeshOverlayResidencyTest {
 		vertexFlags: ByteArray = ByteArray(4),
 		edgeFlags: ByteArray = ByteArray(edges.size / 2),
 		vertexCount: Int = 4,
-	): MeshOverlayMesh = MeshOverlayMesh(ElementOwner.Drawable(id), vertexCount, edges, vertexFlags, edgeFlags, ByteArray(2), null, null, null)
+		weights: FloatArray? = null,
+	): MeshOverlayMesh = MeshOverlayMesh(ElementOwner.Drawable(id), vertexCount, edges, vertexFlags, edgeFlags, ByteArray(2), null, null, null, vertexWeights = weights)
 
 	/**
 	 * An Edit overlay in vertex mode over the given meshes.

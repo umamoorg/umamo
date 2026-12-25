@@ -34,9 +34,9 @@ import kotlin.test.assertTrue
 /**
  * Pins what a topology edit does to a skinned mesh: a new vertex that is one old vertex takes that vertex's
  * weight, rest position, and offsets under every deformer it was weighted to; one made from several old vertices
- * takes their mean or blend when they are weighted to the same deformers; and an edit that would mix a member
- * with a vertex that is not one is refused whole, with a notice from the session.  Generate Mesh refuses a skinned
- * drawable outright.
+ * takes their mean or blend, one that is not weighted to a deformer counting at weight 0 from where it would join;
+ * and an edit that needs such a place where none is known is refused whole, with a notice from the session.  Generate
+ * Mesh refuses a skinned drawable outright.
  *
  * The fixture is the two-triangle strip of the topology tests, v0 (0,0), v1 (2,0), v2 (0,2), v3 (2,2), with bone A
  * over v0, v1, and v3, bone B over v1 and v3, and v2 left to its parent.
@@ -126,9 +126,71 @@ class MeshTopologySkinTest {
 		assertNull(carriedB.offsetGrid, "an unkeyed influence stays unkeyed")
 	}
 
-	/** A new vertex made from a member and a vertex that is not one refuses the whole edit. */
+	/**
+	 * Where the strip's vertices would join each bone: bone A at x = 100 + 10 per vertex index and y = 8, bone B at
+	 * x = 200 + 10 per vertex index and y = 9, so a member read from here in place of its own rest shows.
+	 *
+	 * @param MutableList<DeformerId> asked Takes each deformer the rests are asked for.
+	 * @return Function The rests by deformer.
+	 */
+	private fun joinRests(asked: MutableList<DeformerId> = ArrayList()): (DeformerId) -> FloatArray? =
+		{ deformerId ->
+			asked.add(deformerId)
+
+			FloatArray(8) { component -> if (component % 2 == 0) (if (deformerId == boneA) 100f else 200f) + 10f * (component / 2) else (if (deformerId == boneA) 8f else 9f) }
+		}
+
+	/** A vertex that is not a member counts at weight 0, with no offset, from the place it would join at, and stays out itself. */
 	@Test
-	fun aNewVertexOverAMemberAndAStrangerRefusesTheEdit() {
+	fun aNewVertexOverAMemberAndAStrangerCountsTheStrangerAtWeightZero() {
+		val edit =
+			editOf(
+				VertexSource.FromOld(1),
+				VertexSource.AverageOf(listOf(0, 2)),
+				VertexSource.LerpOf(0, 1, 0.25f),
+				VertexSource.Weighted(intArrayOf(1, 2, 3), floatArrayOf(0.5f, 0.25f, 0.25f)),
+				VertexSource.FromOld(2),
+				VertexSource.FromOld(0),
+			)
+		val source = model()
+
+		assertTrue(source.skinFollowsTopologyEdit(drawableId, edit, joinRests()))
+		val skin = skinOf(source.withMeshTopologyEdit(drawableId, edit, joinRests()))
+		val carriedA = skin.influences[0]
+		val carriedB = skin.influences[1]
+
+		assertContentEquals(intArrayOf(0, 1, 2, 3, 5), carriedA.vertices, "v2's copy stays out of bone A, though v2 was blended with its members")
+		assertContentEquals(floatArrayOf(0.5f, 0.5f, 0.875f, 0.3125f, 1f), carriedA.weights)
+		assertContentEquals(floatArrayOf(110f, 0f, 110f, 4f, 102.5f, 0f, 117.5f, 2f, 100f, 0f), carriedA.restPositions)
+		assertContentEquals(floatArrayOf(2f, 0f, 0.5f, 0f, 1.25f, 0f, 2f, 0f, 1f, 0f), assertNotNull(carriedA.offsetGrid).cells.single().form.positionDeltas)
+		assertContentEquals(intArrayOf(0, 2, 3), carriedB.vertices, "v0's copy stays out of bone B, and so does a vertex made from none of its members")
+		assertContentEquals(floatArrayOf(0.5f, 0.125f, 0.4375f), carriedB.weights)
+		assertContentEquals(floatArrayOf(210f, 5f, 202.5f, 8f, 217.5f, 6f), carriedB.restPositions)
+		assertNull(carriedB.offsetGrid)
+	}
+
+	/** The places are asked for only where a new vertex is part member and part not, and has weight to take. */
+	@Test
+	fun joinRestsAreAskedOnlyForAGroupsEdge() {
+		val asked = ArrayList<DeformerId>()
+		val source = model()
+
+		source.withMeshTopologyEdit(drawableId, editOf(VertexSource.FromOld(0), VertexSource.FromOld(2), VertexSource.AverageOf(listOf(1, 3))), joinRests(asked))
+		assertEquals(emptyList<DeformerId>(), asked, "v1 and v3 are on the same bones")
+
+		source.withMeshTopologyEdit(drawableId, editOf(VertexSource.FromOld(2), VertexSource.FromOld(3), VertexSource.LerpOf(0, 1, 0.5f)), joinRests(asked))
+		assertEquals(listOf(boneB), asked, "v0 and v1 are both on bone A")
+
+		asked.clear()
+		val weightless = model(SkinBinding(listOf(SkinInfluence(boneA, intArrayOf(0, 1), floatArrayOf(0f, 1f), floatArrayOf(100f, 0f, 110f, 0f)))))
+		val skin = skinOf(weightless.withMeshTopologyEdit(drawableId, editOf(VertexSource.FromOld(1), VertexSource.FromOld(3), VertexSource.AverageOf(listOf(0, 2))), joinRests(asked)))
+		assertEquals(emptyList<DeformerId>(), asked, "v0 is on bone A at weight 0")
+		assertContentEquals(intArrayOf(0), skin.influences.single().vertices, "so what it is merged into takes nothing from it")
+	}
+
+	/** A new vertex made from a member and a vertex that is not one refuses the whole edit where no place to join at is known. */
+	@Test
+	fun aNewVertexOverAMemberAndAStrangerWithNoRestRefusesTheEdit() {
 		val source = model()
 		val overBoneA = editOf(VertexSource.FromOld(1), VertexSource.FromOld(3), VertexSource.AverageOf(listOf(0, 2)))
 		val overBoneB = editOf(VertexSource.FromOld(2), VertexSource.FromOld(3), VertexSource.LerpOf(0, 1, 0.5f))
@@ -137,7 +199,13 @@ class MeshTopologySkinTest {
 		for ((label, edit) in listOf("a merge of v0 and v2" to overBoneA, "a cut between v0 and v1" to overBoneB, "a blend of v1, v2, and v3" to blended)) {
 			assertFalse(source.skinFollowsTopologyEdit(drawableId, edit), label)
 			assertSame(source, source.withMeshTopologyEdit(drawableId, edit), "$label changes nothing")
+			assertSame(source, source.withMeshTopologyEdit(drawableId, edit) { FloatArray(6) }, "$label changes nothing with places for some other mesh")
+			assertSame(source, source.withMeshTopologyEdit(drawableId, edit) { FloatArray(8) { Float.NaN } }, "$label changes nothing where the bone cannot reach the vertices")
 		}
+
+		val farVertexOutOfReach = floatArrayOf(100f, 8f, 110f, 8f, 120f, 8f, Float.NaN, Float.NaN)
+
+		assertTrue(source.skinFollowsTopologyEdit(drawableId, overBoneA) { farVertexOutOfReach }, "only the vertex that is blended in needs a place")
 
 		assertTrue(source.skinFollowsTopologyEdit(drawableId, editOf(VertexSource.FromOld(0), VertexSource.FromOld(2), VertexSource.AverageOf(listOf(1, 3)))), "v1 and v3 are on the same bones")
 		assertTrue(model(skin = null).skinFollowsTopologyEdit(drawableId, overBoneA), "a mesh with no skin follows any edit")
@@ -169,13 +237,40 @@ class MeshTopologySkinTest {
 		assertSame(influenceA, skinOf(session.model.value).influences[0], "undo brings the skin back as it was")
 	}
 
+	/** A merge at the center of vertices on different bones lands as one step, and the strip moves it to the first and back. */
+	@Test
+	fun mergeAtCenterOverDifferentBonesLandsAndReruns() {
+		val source = model()
+		val session = sessionOver(source, 0, 1)
+		val stepsBefore = session.historyView.value.steps.size
+
+		session.mergeSelectedVertices(MergeTarget.AtCenter, joinRestsOf = joinRests())
+
+		val landed = skinOf(session.model.value).influences[1]
+		assertNull(session.notice.value)
+		assertEquals(stepsBefore + 1, session.historyView.value.steps.size)
+		assertContentEquals(intArrayOf(1, 2), landed.vertices, "v3, and the survivor")
+		assertContentEquals(floatArrayOf(0.75f, 0.25f), landed.weights, "which takes the mean of v0's nothing and v1's half")
+		assertContentEquals(floatArrayOf(230f, 5f, 205f, 7f), landed.restPositions)
+
+		session.adjustLastOperation(mergeParameters(MergeTarget.AtFirst))
+		assertContentEquals(intArrayOf(1), skinOf(session.model.value).influences[1].vertices, "at v0 the survivor is not on bone B")
+
+		session.adjustLastOperation(mergeParameters(MergeTarget.AtCenter))
+		val rerun = skinOf(session.model.value).influences[1]
+		assertContentEquals(landed.weights, rerun.weights)
+		assertContentEquals(landed.restPositions, rerun.restPositions)
+		assertEquals(stepsBefore + 1, session.historyView.value.steps.size, "still the one step")
+		assertNull(session.notice.value)
+	}
+
 	/**
-	 * A merge at the center of vertices on different bones changes nothing and says why; at the first vertex it
-	 * lands, the survivor taking that vertex's weights; and moving it to the center from the operation settings strip
-	 * is refused the same way, leaving the step as it landed.
+	 * With no place known to join at, a merge at the center of vertices on different bones changes nothing and says
+	 * why; at the first vertex it lands, the survivor taking that vertex's weights; and moving it to the center from
+	 * the operation settings strip is refused the same way, leaving the step as it landed.
 	 */
 	@Test
-	fun mergeAtCenterOverDifferentBonesIsRefusedAndAtFirstLands() {
+	fun mergeAtCenterOverDifferentBonesWithNoRestIsRefusedAndAtFirstLands() {
 		val source = model()
 		val session = sessionOver(source, 0, 1)
 		val stepsBefore = session.historyView.value.steps.size
@@ -204,9 +299,22 @@ class MeshTopologySkinTest {
 		assertEquals("notice.edit.skinWeightsDiffer", session.notice.value?.messageKey)
 	}
 
-	/** A connect whose cut crosses an edge between vertices on different bones is refused, and one that does not lands. */
+	/** A connect whose cut crosses an edge between vertices on different bones puts the new vertex on each at the ends' mean. */
 	@Test
-	fun connectAcrossAnEdgeBetweenDifferentBonesIsRefused() {
+	fun connectAcrossAnEdgeBetweenDifferentBonesBlendsItsEnds() {
+		val session = sessionOver(model(), 0, 3)
+
+		session.connectSelectedVertices(joinRests())
+
+		val skin = skinOf(session.model.value)
+		assertNull(session.notice.value)
+		assertEquals(listOf(0.25f, 0.25f), skin.influences.map { influence -> influence.weights[influence.vertices.indexOf(4)] }, "halfway from v1, at half on both bones, to v2, on neither")
+		assertEquals(listOf(false, false), skin.influences.map { influence -> 2 in influence.vertices }, "v2 itself joins neither")
+	}
+
+	/** With no place known to join at, a connect whose cut crosses an edge between vertices on different bones is refused, and one that does not lands. */
+	@Test
+	fun connectAcrossAnEdgeBetweenDifferentBonesWithNoRestIsRefused() {
 		val source = model()
 		val session = sessionOver(source, 0, 3)
 

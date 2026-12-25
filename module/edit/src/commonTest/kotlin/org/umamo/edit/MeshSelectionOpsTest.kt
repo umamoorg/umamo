@@ -148,6 +148,43 @@ class MeshSelectionOpsTest {
 		assertNull(emptied.activeElement, "active clears when the set empties")
 	}
 
+	/** Taking an element off one mesh makes that mesh active, and the active element follows it there. */
+	@Test
+	fun removingOnAnotherMeshBringsTheActiveElementAlong() {
+		val onE = MeshSelectionOps.add(MeshSelectionOps.add(dual, drawableE, MeshElement.Vertex(1)), drawableE, MeshElement.Vertex(2))
+		val spread = MeshSelectionOps.add(onE, drawableD, MeshElement.Vertex(5))
+
+		val toggled = MeshSelectionOps.toggle(spread, drawableE, MeshElement.Vertex(2))
+		assertEquals(drawableE, toggled.activeOwner)
+		assertEquals(ActiveMeshElement(drawableE, MeshElement.Vertex(1)), toggled.activeElement, "an element still selected on the mesh clicked")
+		assertEquals(vertices(5), toggled.elementsOf(drawableD), "the other mesh keeps its elements")
+
+		val emptied = MeshSelectionOps.toggle(toggled, drawableE, MeshElement.Vertex(1))
+		assertEquals(drawableE, emptied.activeOwner)
+		assertNull(emptied.activeElement, "nothing is selected on the mesh clicked")
+
+		val toggledAll = MeshSelectionOps.toggleAll(spread, drawableE, listOf(MeshElement.Vertex(1)))
+		assertEquals(drawableE, toggledAll.activeOwner)
+		assertEquals(ActiveMeshElement(drawableE, MeshElement.Vertex(2)), toggledAll.activeElement)
+	}
+
+	/** Making another owner active keeps an active element that is on it, replaces one that is not, and invents none. */
+	@Test
+	fun withActiveOwnerSettlesTheActiveElement() {
+		val spread = MeshSelectionOps.add(MeshSelectionOps.add(dual, drawableE, MeshElement.Vertex(2)), drawableD, MeshElement.Vertex(5))
+
+		assertEquals(spread, spread.withActiveOwner(drawableD), "it is there already")
+		assertEquals(spread, spread.withActiveOwner(null))
+		assertEquals(spread, spread.withActiveOwner(ElementOwner.Drawable(DrawableId("elsewhere"))), "an owner the session does not hold")
+
+		val moved = spread.withActiveOwner(drawableE)
+		assertEquals(drawableE, moved.activeOwner)
+		assertEquals(ActiveMeshElement(drawableE, MeshElement.Vertex(2)), moved.activeElement)
+
+		val boxed = MeshSelectionOps.box(dual, mapOf(drawableD to vertices(0), drawableE to vertices(1, 2)), additive = false)
+		assertNull(boxed.withActiveOwner(drawableE).activeElement, "a box leaves no active element, and none is picked for it")
+	}
+
 	/** add extends the set and promotes the added element to active. */
 	@Test
 	fun addExtendsAndActivates() {

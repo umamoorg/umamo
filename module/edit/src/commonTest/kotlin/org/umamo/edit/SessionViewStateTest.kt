@@ -12,6 +12,8 @@ import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.Part
 import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.SkinBinding
+import org.umamo.runtime.model.SkinInfluence
 import org.umamo.runtime.model.withDerivedRenderRoot
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -144,6 +146,79 @@ class SessionViewStateTest {
 		assertTrue(session.parameterControls.value.isEmpty(), "following the preference again leaves no entry")
 		assertFalse(session.canUndo.value, "a pick is no undo step")
 		assertFalse(session.dirty.value, "and no change to the document")
+	}
+
+	/**
+	 * The weight tools' state opens as saved, fitted to the groups each drawable has, and is gathered back for the next
+	 * save.  Drawable a has a group of the bone; drawable b has none.
+	 */
+	@Test
+	fun theWeightToolsStateOpensAsSavedFittedToTheGroupsThereAre() {
+		val bone = DeformerId("bone")
+		val ghost = DeformerId("ghost")
+		val grouped = drawable("a", meshed = true).copy(skin = SkinBinding(listOf(SkinInfluence(bone, IntArray(0), FloatArray(0), FloatArray(0)))))
+		val groupedModel = model(listOf(grouped, drawable("b", meshed = true)))
+		val saved =
+			SessionViewState(
+				vertexGroupWeight = 0.25f,
+				autoNormalize = false,
+				vertexGroups =
+					mapOf(
+						DrawableId("a") to VertexGroupState(VertexGroupRef.OfDeformer(bone), setOf(bone, ghost)),
+						DrawableId("b") to VertexGroupState(VertexGroupRef.ParentShare, setOf(bone)),
+						DrawableId("gone") to VertexGroupState(VertexGroupRef.ParentShare),
+					),
+			)
+
+		val session = EditorSession(groupedModel, initialViewState = saved)
+		val fitted =
+			mapOf(
+				DrawableId("a") to VertexGroupState(VertexGroupRef.OfDeformer(bone), setOf(bone)),
+				DrawableId("b") to VertexGroupState(VertexGroupRef.ParentShare),
+			)
+
+		assertEquals(0.25f, session.vertexGroupWeight.value)
+		assertFalse(session.autoNormalize.value)
+		assertEquals(fitted, session.vertexGroups.value, "a lock of a deformer with no group, and a drawable the model lacks, are dropped")
+		assertEquals(saved.copy(vertexGroups = fitted, proportionalSettings = DEFAULT_PROPORTIONAL_EDIT_STATE), session.viewState(), "what the session gathers is what it opened with")
+		assertFalse(session.canUndo.value)
+		assertFalse(session.dirty.value)
+
+		val ungrouped = EditorSession(groupedModel, initialViewState = SessionViewState(vertexGroupWeight = 7f, vertexGroups = mapOf(DrawableId("b") to VertexGroupState(VertexGroupRef.OfDeformer(bone), setOf(bone)))))
+
+		assertEquals(1f, ungrouped.vertexGroupWeight.value, "a saved weight is held to 0 through 1")
+		assertTrue(ungrouped.vertexGroups.value.isEmpty(), "a drawable left with nothing remembered has no entry")
+	}
+
+	/** The weight tools' settings are neither undo steps nor changes to the document, and a write of what is held publishes nothing. */
+	@Test
+	fun aWeightToolSettingIsNeitherAStepNorAChange() {
+		val session = EditorSession(meshedModel)
+		val drawableId = DrawableId("a")
+
+		assertEquals(DEFAULT_VERTEX_GROUP_WEIGHT, session.vertexGroupWeight.value)
+		assertTrue(session.autoNormalize.value, "Auto Normalize is on until it is turned off")
+
+		session.setVertexGroupWeight(0.5f)
+		session.setVertexGroupWeight(Float.NaN)
+		assertEquals(0.5f, session.vertexGroupWeight.value, "a weight that is not a number is ignored")
+		session.setVertexGroupWeight(-3f)
+		assertEquals(0f, session.vertexGroupWeight.value)
+		session.setAutoNormalize(false)
+		session.setActiveVertexGroup(drawableId, VertexGroupRef.ParentShare)
+		session.setLockedVertexGroups(drawableId, setOf(DeformerId("bone")))
+
+		val held = session.vertexGroups.value
+
+		assertEquals(mapOf(drawableId to VertexGroupState(VertexGroupRef.ParentShare, setOf(DeformerId("bone")))), held)
+
+		session.setActiveVertexGroup(drawableId, VertexGroupRef.ParentShare)
+		session.setLockedVertexGroups(drawableId, setOf(DeformerId("bone")))
+
+		assertSame(held, session.vertexGroups.value, "writing what is held publishes nothing")
+		assertEquals(SessionViewState(proportionalSettings = DEFAULT_PROPORTIONAL_EDIT_STATE, vertexGroupWeight = 0f, autoNormalize = false, vertexGroups = held), session.viewState(), "a save gathers them")
+		assertFalse(session.canUndo.value, "none of it is an undo step")
+		assertFalse(session.dirty.value, "and none of it is a change to the document")
 	}
 
 	/** A saved slot reopens with the session, and one the model or the slot range lacks is dropped. */

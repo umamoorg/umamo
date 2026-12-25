@@ -1,5 +1,7 @@
 package org.umamo.edit.mesh
 
+import org.umamo.edit.weight.hasRestFor
+import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.MeshDeltaForm
@@ -10,11 +12,10 @@ import org.umamo.runtime.model.SkinInfluence
  * A skin carried through a topology edit.
  *
  * An influence holds, per member vertex, a weight, a rest position in its deformer's space, and keyed offsets.
- * A new vertex that is one old vertex, kept or copied, takes that vertex's entries as they are.  A new vertex
- * made from several old ones (a merge at the center, a cut across an edge) takes their mean or blend, by the
- * recipe the mesh's own deltas follow, when every one of them is a member.  When some are members and some are
- * not, the new vertex would need a rest position under a deformer part of it never rested under, and making one
- * takes the deformers' spaces, which this module does not have.  The edit is refused instead.
+ * A new vertex copied from one old vertex inherits its entries directly; a blended vertex takes the mean or blend.
+ * When blending member and non-member vertices, non-members count as weight 0 with zero offset at their rest position
+ * in the deformer's space.  Because computing those rest positions requires the evaluator, the caller supplies them;
+ * without them, the edit is refused.
  */
 
 /**
@@ -23,14 +24,15 @@ import org.umamo.runtime.model.SkinInfluence
  *
  * @param List<VertexSource> vertexSources  One source per new vertex.
  * @param Int                oldVertexCount The old mesh's vertex count.
- * @return SkinBinding? The carried skin, or null when a new vertex draws on old vertices that are not weighted to
- *   the same deformers.
+ * @param Function           joinRestsOf    Rest positions in a deformer's space for old vertices (x, y pairs; NaN if
+ *   unreachable), or null if unavailable; queried only for deformers with partially-joining vertices.
+ * @return SkinBinding? The carried skin, or null if joining rest positions are required and unavailable.
  */
-internal fun SkinBinding.throughTopologyEdit(vertexSources: List<VertexSource>, oldVertexCount: Int): SkinBinding? {
+internal fun SkinBinding.throughTopologyEdit(vertexSources: List<VertexSource>, oldVertexCount: Int, joinRestsOf: (DeformerId) -> FloatArray?): SkinBinding? {
 	val carried = ArrayList<SkinInfluence>(influences.size)
 
 	for (influence in influences) {
-		carried.add(influence.throughTopologyEdit(vertexSources, oldVertexCount) ?: return null)
+		carried.add(influence.throughTopologyEdit(vertexSources, oldVertexCount, joinRestsOf) ?: return null)
 	}
 
 	return SkinBinding(carried)
@@ -42,10 +44,11 @@ internal fun SkinBinding.throughTopologyEdit(vertexSources: List<VertexSource>, 
  *
  * @param List<VertexSource> vertexSources  One source per new vertex.
  * @param Int                oldVertexCount The old mesh's vertex count.
- * @return SkinInfluence? The carried influence, or null when a new vertex draws on both members and vertices
- *   that are not.
+ * @param Function           joinRestsOf    Rest positions in a deformer's space for old vertices (NaN if unreachable),
+ *   or null if unavailable.
+ * @return SkinInfluence? The carried influence, or null if joining rest positions are required and unavailable.
  */
-private fun SkinInfluence.throughTopologyEdit(vertexSources: List<VertexSource>, oldVertexCount: Int): SkinInfluence? {
+private fun SkinInfluence.throughTopologyEdit(vertexSources: List<VertexSource>, oldVertexCount: Int, joinRestsOf: (DeformerId) -> FloatArray?): SkinInfluence? {
 	val memberOfOldVertex = IntArray(oldVertexCount) { -1 }
 
 	for (memberIndex in 0 until memberCount) {
@@ -57,6 +60,8 @@ private fun SkinInfluence.throughTopologyEdit(vertexSources: List<VertexSource>,
 	val newMembers = ArrayList<Int>()
 	// Each new member's source again, naming old members where the edit's source names old vertices.
 	val memberSources = ArrayList<VertexSource>()
+	// The old vertices that are not members but are blended with one, each with the entry it takes after the members'.
+	val joiningEntryOf = LinkedHashMap<Int, Int>()
 
 	for ((newVertex, source) in vertexSources.withIndex()) {
 		val oldVertices = oldVerticesOf(source)
@@ -68,7 +73,16 @@ private fun SkinInfluence.throughTopologyEdit(vertexSources: List<VertexSource>,
 		}
 
 		if (memberTerms < oldMembers.size) {
-			return null
+			// Members at weight 0 have no weight to pass on, so the new vertex stays out of the group.
+			if (oldMembers.none { memberIndex -> memberIndex >= 0 && weights[memberIndex] > 0f }) {
+				continue
+			}
+
+			for (term in oldMembers.indices) {
+				if (oldMembers[term] < 0) {
+					oldMembers[term] = joiningEntryOf.getOrPut(oldVertices[term]) { memberCount + joiningEntryOf.size }
+				}
+			}
 		}
 
 		newMembers.add(newVertex)
@@ -82,18 +96,28 @@ private fun SkinInfluence.throughTopologyEdit(vertexSources: List<VertexSource>,
 		)
 	}
 
-	// The weights ride the per-vertex recipe as the first component of a pair.
+	val joinRests =
+		if (joiningEntryOf.isEmpty()) {
+			FloatArray(0)
+		} else {
+			val everyRest = joinRestsOf(deformerId)?.takeIf { rests -> joiningEntryOf.keys.all { oldVertex -> rests.hasRestFor(oldVertex, oldVertexCount) } } ?: return null
+
+			remapPerVertex(everyRest, joiningEntryOf.keys.map { oldVertex -> VertexSource.FromOld(oldVertex) }, oldVertexCount)
+		}
+	val entryCount = memberCount + joiningEntryOf.size
+	// The weights ride the per-vertex recipe as the first component of a pair.  A joining vertex's weight and offsets
+	// lie past the end of the members' arrays, which the recipe reads as zero.
 	val weightPairs = FloatArray(memberCount * 2) { component -> if (component % 2 == 0) weights[component / 2] else 0f }
-	val carriedWeightPairs = remapPerVertex(weightPairs, memberSources, memberCount)
+	val carriedWeightPairs = remapPerVertex(weightPairs, memberSources, entryCount)
 
 	return SkinInfluence(
 		deformerId = deformerId,
 		vertices = newMembers.toIntArray(),
 		weights = FloatArray(newMembers.size) { memberIndex -> carriedWeightPairs[memberIndex * 2] },
-		restPositions = remapPerVertex(restPositions, memberSources, memberCount),
+		restPositions = remapPerVertex(restPositions + joinRests, memberSources, entryCount),
 		offsetGrid =
 			offsetGrid?.let { grid ->
-				KeyformGrid(grid.axes, grid.cells.map { cell -> KeyformCell(cell.coordinate, MeshDeltaForm(remapPerVertex(cell.form.positionDeltas, memberSources, memberCount))) })
+				KeyformGrid(grid.axes, grid.cells.map { cell -> KeyformCell(cell.coordinate, MeshDeltaForm(remapPerVertex(cell.form.positionDeltas, memberSources, entryCount))) })
 			},
 	)
 }

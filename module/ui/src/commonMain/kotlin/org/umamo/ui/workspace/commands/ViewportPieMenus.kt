@@ -20,6 +20,7 @@ fun pieFamilyOf(kind: PieMenuKind): CommandFamily =
 		PieMenuKind.MergeTarget -> CommandFamily.MergeTarget
 		PieMenuKind.InsertKey -> CommandFamily.InsertKey
 		PieMenuKind.Add -> CommandFamily.Add
+		PieMenuKind.VertexGroups -> CommandFamily.VertexGroups
 	}
 
 /**

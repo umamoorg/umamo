@@ -1,6 +1,7 @@
 package org.umamo.edit.transform
 
 import org.umamo.edit.AdjustableOperation
+import org.umamo.edit.AdjustableOperationKind
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ProportionalEditState
 import org.umamo.edit.SessionToolSettings
@@ -50,7 +51,7 @@ fun registerUvTransformAdjustment(
 		return null
 	}
 
-	return session.registerAdjustableOperation(session.model.value, areaId, rows) { record ->
+	return session.registerAdjustableOperation(AdjustableOperationKind.TransformUvs, session.model.value, areaId, rows) { record ->
 		val adjusted = transformGestureParametersOf(kind, TransformRowSpace.UvDisplay, record.parameters)
 		val proportionalRows = rederiveProportionalHalos(transform, record.parameters)
 		val baseModel = record.baseSnapshot.model

@@ -12,6 +12,7 @@ import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.MeshForm
 import org.umamo.runtime.model.SkinBinding
 import org.umamo.runtime.model.SkinInfluence
+import org.umamo.runtime.model.rootFirst
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -226,6 +227,55 @@ class SkinCutTest {
 		// v1 keeps the end bone whole and takes its copy under the root at no weight; its twin's quarter is gone.
 		assertEquals(listOf<DeformerId?>(RIG_BONE_ROOT, RIG_BONE_TIP, RIG_BONE_END), cut.shares.map { share -> share.deformerId })
 		assertContentEquals(intArrayOf(0, 1, 2), cut.shares[0].vertices)
+		assertContentEquals(floatArrayOf(0.5f, 0f, 1f), cut.shares[0].weights)
+		assertContentEquals(floatArrayOf(1f), cut.shares[2].weights)
+	}
+
+	/** A deformer that holds a vertex at weight 0 carries nothing of it, so over the two it lets go and nothing is given up. */
+	@Test
+	fun aThirdDeformerAtNoWeightIsLetGoWithNothingGivenUp() {
+		val third = 1f / 3f
+		val cut =
+			assertNotNull(
+				cutOf(
+					strip(
+						influence(RIG_BONE_ROOT, intArrayOf(0, 1, 2, 3), floatArrayOf(1f, 1f, third, 0.5f), 100f),
+						influence(RIG_BONE_TIP, intArrayOf(2, 3, 4, 5), floatArrayOf(1f - third, 0.5f, 1f, 1f), 200f),
+						influence(RIG_BONE_END, intArrayOf(2), floatArrayOf(0f), 250f),
+					),
+				),
+			)
+
+		assertFalse(cut.isLimited, "a weight of 0 is no weight given up")
+		assertEquals(listOf<DeformerId?>(RIG_BONE_ROOT, RIG_BONE_TIP), cut.shares.map { share -> share.deformerId })
+		assertEquals(third, cut.shares[0].weights[2], "what is kept is not scaled")
+		assertEquals(1f - third, cut.shares[1].weights[0])
+	}
+
+	/**
+	 * The triangle of [aTriangleWithNoRoomGivesAWeightUp] with v1's smaller hold at weight 0: v1 lets go of it for its
+	 * copy under the root, and the end bone still carries v1 whole, so nothing is given up.
+	 */
+	@Test
+	fun aCornerWithNoRoomLetsGoOfAHoldAtNoWeight() {
+		val twin = DeformerId("Twin")
+		val drawable =
+			rigMesh(RIG_ORIGINAL, "Strip", RIG_HEAD, intArrayOf(0, 1, 2), 300f, intArrayOf(0, 1, 2), null).copy(
+				skin =
+					SkinBinding(
+						listOf(
+							influence(RIG_BONE_ROOT, intArrayOf(0, 2), floatArrayOf(0.5f, 1f), 100f),
+							influence(RIG_BONE_TIP, intArrayOf(0), floatArrayOf(0.5f), 200f),
+							influence(RIG_BONE_END, intArrayOf(1), floatArrayOf(1f), 250f),
+							influence(twin, intArrayOf(1), floatArrayOf(0f), 260f),
+						),
+					),
+			)
+		val cut = assertNotNull(cutOf(drawable))
+
+		assertFalse(cut.isLimited, "a weight of 0 is no weight given up")
+		assertContentEquals(intArrayOf(0), cut.triangleOwner)
+		assertEquals(listOf<DeformerId?>(RIG_BONE_ROOT, RIG_BONE_TIP, RIG_BONE_END), cut.shares.map { share -> share.deformerId })
 		assertContentEquals(floatArrayOf(0.5f, 0f, 1f), cut.shares[0].weights)
 		assertContentEquals(floatArrayOf(1f), cut.shares[2].weights)
 	}

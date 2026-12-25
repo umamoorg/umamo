@@ -128,6 +128,12 @@ public enum class PipelinePurpose {
 	 */
 	OverlayFaceFill,
 
+	/**
+	 * The mesh overlay's weight fill: one instance per triangle, as [OverlayFaceFill], with the weight of each of its
+	 * corners, which the fragment stage turns into a color of the weight ramp.
+	 */
+	OverlayWeightFill,
+
 	/** The mesh overlay's edges: one instance per edge, expanded to a screen-space six-vertex band. */
 	OverlayEdge,
 

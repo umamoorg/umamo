@@ -67,6 +67,17 @@ class ViewportOverlayColorsTest {
 		assertEquals(OverlayColor(colors.pinnedPlacement.red, colors.pinnedPlacement.green, colors.pinnedPlacement.blue, colors.pinnedPlacement.alpha), palette.pinnedPlacement)
 	}
 
+	/** The zero weight color reaches the palette, alpha and all. */
+	@Test
+	fun thePaletteCarriesTheZeroWeightColor() {
+		val colors = defaultColors().copy(weightZero = Color(0.2f, 0.7f, 0.4f, 0.6f))
+
+		val palette = colors.toMeshOverlayPalette()
+
+		assertEquals(OverlayColor(colors.weightZero.red, colors.weightZero.green, colors.weightZero.blue, colors.weightZero.alpha), palette.weightZero)
+		assertEquals(MeshOverlayPalette.Classic, palette.copy(weightZero = MeshOverlayPalette.Classic.weightZero), "and no other color moves")
+	}
+
 	/** The lattice colors reach the palette, each in its own role, and the unkeyed and hover colors beside them. */
 	@Test
 	fun thePaletteCarriesTheLatticeColors() {
@@ -126,6 +137,7 @@ class ViewportOverlayColorsTest {
 			faceIdle = parseHexColor(ViewportColorSettings.FACE_IDLE_DEFAULT)!!,
 			faceSelected = parseHexColor(ViewportColorSettings.FACE_SELECTED_DEFAULT)!!,
 			faceActive = parseHexColor(ViewportColorSettings.FACE_ACTIVE_DEFAULT)!!,
+			weightZero = parseHexColor(ViewportColorSettings.WEIGHT_ZERO_DEFAULT)!!,
 			warning = parseHexColor(ViewportColorSettings.WARNING_COLOR_DEFAULT)!!,
 			pinnedPlacement = parseHexColor(ViewportColorSettings.PINNED_PLACEMENT_COLOR_DEFAULT)!!,
 			selectionHighlight = parseHexColor(ViewportColorSettings.SELECTION_HIGHLIGHT_DEFAULT)!!,

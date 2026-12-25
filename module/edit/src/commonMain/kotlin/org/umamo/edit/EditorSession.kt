@@ -118,9 +118,10 @@ class EditorSession private constructor(
 
 	/**
 	 * The one operation that may still be adjusted (Blender's redo strip), or null.  Set by
-	 * [registerAdjustableOperation] right after an operation commits; cleared by any other history
-	 * push, selection pushes included, and by every undo / redo / jump - the strip belongs to the newest
-	 * step only.
+	 * [registerAdjustableOperation] right after an operation commits, or by
+	 * [registerAdjustableOperationWithNoStep] for one that ran and changed nothing; cleared by any other
+	 * history push, selection pushes included, and by every undo / redo / jump - the strip belongs to the
+	 * newest operation only.
 	 */
 	val adjustableOperation: StateFlow<AdjustableOperation?> = mutableAdjustableOperation.asStateFlow()
 
@@ -275,13 +276,17 @@ class EditorSession private constructor(
 	 * cannot outlive the step it belongs to and the base of the next registration is always the step
 	 * being left.
 	 *
-	 * @param EditorSnapshot snapshot The new live state.
-	 * @param Change         change   The change that produced it.
+	 * When [ownRecord] is non-null, the step belongs to an operation already on the strip, so [ownRecord] stays live
+	 * and no other registration may reuse this step's base.
+	 *
+	 * @param EditorSnapshot       snapshot  The new live state.
+	 * @param Change               change    The change that produced it.
+	 * @param AdjustableOperation? ownRecord The record of the operation this step belongs to, or null.
 	 */
-	private fun pushStep(snapshot: EditorSnapshot, change: Change) {
+	private fun pushStep(snapshot: EditorSnapshot, change: Change, ownRecord: AdjustableOperation? = null) {
 		recordBeforeLastPush = mutableAdjustableOperation.value
-		mutableAdjustableOperation.value = null
-		lastBaseSnapshot = history.current
+		mutableAdjustableOperation.value = ownRecord
+		lastBaseSnapshot = if (ownRecord == null) history.current else null
 		history.push(snapshot, change)
 		latches.stepRecorded()
 	}
@@ -367,6 +372,7 @@ class EditorSession private constructor(
 	 * @param Map<KeyableTarget, ChannelValue> pendingChannelEdits  The unkeyed channel edits after the step.
 	 * @param Set<TrackKeyRef>                 keySelection         The keyform-sheet key selection after the step.
 	 * @param DeformerFormOverrides            pendingDeformerForms The unkeyed Pose-mode lattices and pivots after the step.
+	 * @param AdjustableOperation?             ownRecord            The record that stays on the strip because the step is its operation's own, or null.
 	 */
 	internal fun commitStep(
 		change: Change,
@@ -379,9 +385,10 @@ class EditorSession private constructor(
 		pendingChannelEdits: Map<KeyableTarget, ChannelValue> = if (pose == mutablePose.value) mutablePendingChannelEdits.value else emptyMap(),
 		keySelection: Set<TrackKeyRef> = mutableKeySelection.value,
 		pendingDeformerForms: DeformerFormOverrides = if (pose == mutablePose.value) pendingFormsCarried(mutablePendingDeformerForms.value, mutableModel.value, model) else DeformerFormOverrides.Empty,
+		ownRecord: AdjustableOperation? = null,
 	) {
 		val snapshot = EditorSnapshot(model, selection, pose, meshSelection, mode, parameterSelection, pendingChannelEdits, keySelection, pendingDeformerForms)
-		pushStep(snapshot, change)
+		pushStep(snapshot, change, ownRecord)
 		publish(snapshot)
 		refreshFlags()
 		mutableChanges.tryEmit(change)
@@ -412,15 +419,18 @@ class EditorSession private constructor(
 	 * record's base and lands through [amendLastCommit].
 	 *
 	 * Call it right after the operation's own commit; a client that committed nothing (a no-op edit) is
-	 * refused, so it never registers against some other step's base.
+	 * refused, so it never registers against some other step's base.  One that should show its settings all
+	 * the same registers through [registerAdjustableOperationWithNoStep].
 	 *
-	 * @param PuppetModel committedModel The model the operation's commit published.
-	 * @param String?     areaId         The area the operation ran in, or null.
-	 * @param List        parameters     The operation's settings as it ran.
-	 * @param Function    rerun          Runs the operation again under the record it is given.
+	 * @param AdjustableOperationKind kind           The operation kind, determining where adjusted row values are stored.
+	 * @param PuppetModel             committedModel The model the operation's commit published.
+	 * @param String?                 areaId         The area the operation ran in, or null.
+	 * @param List                    parameters     The operation's settings as it ran.
+	 * @param Function                rerun          Runs the operation again under the record it is given.
 	 * @return AdjustableOperation? The record now live, or null when the registration was refused.
 	 */
 	fun registerAdjustableOperation(
+		kind: AdjustableOperationKind,
 		committedModel: PuppetModel,
 		areaId: String?,
 		parameters: List<OperatorParameter>,
@@ -434,7 +444,32 @@ class EditorSession private constructor(
 		}
 
 		lastBaseSnapshot = null
-		val record = AdjustableOperation(change, areaId, parameters, base, rerun, identity = Any())
+		val record = AdjustableOperation(kind, change, areaId, parameters, base, rerun, identity = Any())
+		mutableAdjustableOperation.value = record
+
+		return record
+	}
+
+	/**
+	 * Puts an operation that ran and changed nothing on the redo strip without recording a history step.
+	 * The first adjustment that changes the model records its step; later adjustments rewrite that step.
+	 *
+	 * @param AdjustableOperationKind kind       Which operation it is, determining where its row settings are kept.
+	 * @param Change                  change     The change the operation would commit; its label titles the strip.
+	 * @param String?                 areaId     The area the operation ran in, or null.
+	 * @param List                    parameters The operation's settings as it ran.
+	 * @param Function                rerun      Runs the operation again under the record it is given.
+	 * @return AdjustableOperation The record now live.
+	 */
+	fun registerAdjustableOperationWithNoStep(
+		kind: AdjustableOperationKind,
+		change: Change,
+		areaId: String?,
+		parameters: List<OperatorParameter>,
+		rerun: (AdjustableOperation) -> Unit,
+	): AdjustableOperation {
+		val record = AdjustableOperation(kind, change, areaId, parameters, snapshot(), rerun, identity = Any(), hasStep = false)
+		lastBaseSnapshot = null
 		mutableAdjustableOperation.value = record
 
 		return record
@@ -450,7 +485,7 @@ class EditorSession private constructor(
 	 */
 	fun adjustLastOperation(parameters: List<OperatorParameter>, adjustedKey: String? = null) {
 		val current = mutableAdjustableOperation.value ?: return
-		val updated = current.withParameters(parameters, adjustedKey)
+		val updated = current.adjustedTo(parameters, adjustedKey)
 		mutableAdjustableOperation.value = updated
 		updated.rerun(updated)
 	}
@@ -478,24 +513,63 @@ class EditorSession private constructor(
 	 * and publishes it, keeping the record live for the next adjustment.  A rerun whose record is no longer live
 	 * is dropped, never committed over whatever the rigger did meanwhile.
 	 *
-	 * @param AdjustableOperation operation The record the rerun was given.
-	 * @param PuppetModel         model     The recomputed document model.
-	 * @return Boolean True when the step was replaced and published.
+	 * For a no-step operation ([registerAdjustableOperationWithNoStep]), records the first step once [model] differs
+	 * from the live model.
+	 *
+	 * @param AdjustableOperation operation     The record the rerun was given.
+	 * @param PuppetModel         model         The recomputed document model.
+	 * @param MeshSelection       meshSelection The Edit-mode element selection to land with it, for a rerun that changes
+	 *   which elements the indices name.
+	 * @return Boolean True when the adjustment landed; false when the record is no longer live or the stack refuses
+	 *   the amend.
 	 */
-	fun amendLastCommit(operation: AdjustableOperation, model: PuppetModel): Boolean = amendLiveStep(operation, { snapshot(model = model) }) { mutableModel.value = model }
+	fun amendLastCommit(operation: AdjustableOperation, model: PuppetModel, meshSelection: MeshSelection = mutableMeshSelection.value): Boolean {
+		val live = liveRecordOf(operation) ?: return false
+
+		if (live.hasStep) {
+			return amendLiveStep(operation, { snapshot(model = model, meshSelection = meshSelection) }) {
+				mutableModel.value = model
+				mutableMeshSelection.value = meshSelection
+			}
+		}
+
+		if (model !== mutableModel.value) {
+			commitStep(live.change, model = model, meshSelection = meshSelection, ownRecord = live.withItsStep())
+		}
+
+		keepRowsOf(operation)
+
+		return true
+	}
 
 	/**
 	 * Lands an adjustment of a pending-form step - [amendLastCommit]'s counterpart for an operation that changed no
 	 * model: the step is rewritten in place with [forms] laid over the pending forms it started from, and published.
 	 *
-	 * Refuses as [amendLastCommit] does: when [operation] is not the live record, or the stack refuses the amend.
+	 * For a no-step operation, records the first step once [forms] pose something ([formsThatPose]).  Refuses when
+	 * [operation] is not the live record or the stack rejects the amend.
 	 *
 	 * @param AdjustableOperation   operation The record the rerun was given.
 	 * @param DeformerFormOverrides forms     The recomputed forms of the deformers the operation posed.
-	 * @return Boolean True when the step was replaced and published.
+	 * @return Boolean True when the adjustment landed.
 	 */
 	fun amendLastPendingDeformerForms(operation: AdjustableOperation, forms: DeformerFormOverrides): Boolean {
-		val pending = operation.baseSnapshot.pendingDeformerForms + forms
+		val live = liveRecordOf(operation) ?: return false
+		val base = operation.baseSnapshot
+
+		if (!live.hasStep) {
+			val posing = formsThatPose(forms, base.pendingDeformerForms, base.model, base.pose)
+
+			if (!posing.isEmpty) {
+				commitStep(live.change, pendingDeformerForms = base.pendingDeformerForms + posing, ownRecord = live.withItsStep())
+			}
+
+			keepRowsOf(operation)
+
+			return true
+		}
+
+		val pending = base.pendingDeformerForms + forms
 
 		return amendLiveStep(operation, { snapshot(pendingDeformerForms = pending) }) { mutablePendingDeformerForms.value = pending }
 	}
@@ -517,19 +591,31 @@ class EditorSession private constructor(
 	 * @param AdjustableOperation operation The record the rerun was given.
 	 * @param Function            amended   Builds the step's new snapshot.
 	 * @param Function            publish   Writes the amended state to its flow.
-	 * @return Boolean True when the step was replaced and published; false when the record is not live or the stack
-	 *   refuses the amend.
+	 * @return Boolean True when the step was replaced and published; false when the record is not live, its
+	 *   operation has no step of its own, or the stack refuses the amend.
 	 */
 	private fun amendLiveStep(operation: AdjustableOperation, amended: () -> EditorSnapshot, publish: () -> Unit): Boolean {
-		if (liveRecordOf(operation) == null || !history.amendTop(amended(), operation.change)) {
+		if (liveRecordOf(operation)?.hasStep != true || !history.amendTop(amended(), operation.change)) {
 			return false
 		}
 
 		publish()
 		refreshFlags()
 		mutableChanges.tryEmit(operation.change)
+		keepRowsOf(operation)
 
 		return true
+	}
+
+	/**
+	 * Stores rows adjusted on [operation] for its next run when its [RowMemory] is [RowMemory.Session].
+	 *
+	 * @param AdjustableOperation operation The record whose adjustment landed.
+	 */
+	private fun keepRowsOf(operation: AdjustableOperation) {
+		if (operation.kind.memory == RowMemory.Session) {
+			settings.keepAdjustedRows(operation.kind, operation.adjustedParameters)
+		}
 	}
 
 	/**
@@ -783,6 +869,9 @@ class EditorSession private constructor(
 	 * misclick that clears the selection is recoverable.  A no-op (selecting the already-current
 	 * selection) records nothing.
 	 *
+	 * If the newly active item belongs to the active Edit or Pose session, it also becomes the active owner in the
+	 * same step (matching Blender's active-object sync).
+	 *
 	 * @param Selection selection The new selection.
 	 */
 	fun setSelection(selection: Selection) {
@@ -790,8 +879,9 @@ class EditorSession private constructor(
 			return
 		}
 
-		elementMemory.rememberActiveOwnerOf(mutableModel.value, selection)
-		commitStep(EditorStateChange.SelectionChanged, selection = selection)
+		val model = mutableModel.value
+		elementMemory.rememberActiveOwnerOf(model, selection)
+		commitStep(EditorStateChange.SelectionChanged, selection = selection, meshSelection = mutableMeshSelection.value.withActiveOwner(model.editOwnerOf(selection.active)))
 	}
 
 	/**
@@ -939,6 +1029,9 @@ class EditorSession private constructor(
 	 * (selecting the already-current selection) records nothing.  Not a document edit — leaves dirty
 	 * untouched.
 	 *
+	 * Also makes the session's active owner the active object selection item in the same step (re-selecting it if
+	 * needed), matching Blender's active-object sync.
+	 *
 	 * @param MeshSelection meshSelection The new element selection.
 	 */
 	fun setMeshSelection(meshSelection: MeshSelection) {
@@ -946,7 +1039,10 @@ class EditorSession private constructor(
 			return
 		}
 
-		commitStep(EditorStateChange.MeshSelectionChanged, meshSelection = meshSelection)
+		val worked = meshSelection.activeOwner
+		val selection = worked?.let { owner -> SelectionOps.add(mutableSelection.value, owner.toSelectionTarget()) } ?: mutableSelection.value
+		worked?.let { owner -> elementMemory.lastActiveOwner = owner }
+		commitStep(EditorStateChange.MeshSelectionChanged, selection = selection, meshSelection = meshSelection)
 	}
 
 	/**
@@ -1047,6 +1143,9 @@ class EditorSession private constructor(
 			proportionalEnabled = settings.proportionalEdit.value != null,
 			proportionalSettings = settings.proportionalSettings.value,
 			parameterControls = settings.parameterControls.value,
+			vertexGroupWeight = settings.vertexGroupWeight.value,
+			autoNormalize = settings.autoNormalize.value,
+			vertexGroups = settings.vertexGroups.value,
 			controllerSlots = settings.controllerSlots.value,
 		)
 

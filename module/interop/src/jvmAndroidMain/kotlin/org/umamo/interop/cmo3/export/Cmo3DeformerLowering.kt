@@ -13,6 +13,7 @@ import org.umamo.interop.ExportNoticeReason
 import org.umamo.interop.cmo3.mutableGraphListOf
 import org.umamo.interop.cmo3.uuidOf
 import org.umamo.interop.latticeDepthFlattenedNotice
+import org.umamo.runtime.eval.boneLengthsOnCanvas
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.PartId
@@ -23,7 +24,7 @@ import org.umamo.runtime.model.PartId
  * keyform lowering.
  */
 internal class Cmo3DeformerLowering(
-	context: Cmo3ExportContext,
+	private val context: Cmo3ExportContext,
 	private val index: Cmo3GraphIndex,
 	private val notices: Cmo3ExportNotices,
 	private val keyforms: Cmo3KeyformLowering,
@@ -120,15 +121,9 @@ internal class Cmo3DeformerLowering(
 							}
 
 							DeformerField.LENGTH -> {
-								val rotationSource = source as? CRotationDeformerSource
-
-								if (rotationSource == null) {
+								// Written by lowerHandleLengths, with the bones a scale edit reaches.
+								if (source !is CRotationDeformerSource) {
 									notices.unsupported(ExportEntityCategory.Deformer, diff.id.raw, ExportNoticeReason.DeformerEditNeedsRotationSource)
-								} else {
-									// CMO3: CRotationDeformerSource field handleLengthOnCanvas - the handle the editor
-									// draws from the pivot along the deformer's angle, which is the bone's length.
-									rotationSource.handleLengthOnCanvas = (editedDeformer as Deformer.Rotation).length
-									editor.ensureChildSlot(rotationSource, "CRotationDeformerSource", "handleLengthOnCanvas", "circleRadiusOnCanvas")
 								}
 							}
 
@@ -196,6 +191,27 @@ internal class Cmo3DeformerLowering(
 		}
 
 		latticeDepthFlattenedNotice(warpsWithDepth)?.let { notice -> notices.add(notice) }
+		lowerHandleLengths()
+	}
+
+	/**
+	 * Writes handleLengthOnCanvas for every bone whose canvas length changed, including from a rest-scale change on the
+	 * bone or an ancestor.  Leaving the stored handle alone would alter the bone's length on re-import.
+	 */
+	private fun lowerHandleLengths() {
+		val storedLengths = context.baseline.boneLengthsOnCanvas()
+
+		for ((boneId, length) in context.edited.boneLengthsOnCanvas()) {
+			if (storedLengths[boneId] == length) {
+				continue
+			}
+
+			val rotationSource = index.deformerByIdStr[boneId.raw] as? CRotationDeformerSource ?: continue
+			// CMO3: CRotationDeformerSource field handleLengthOnCanvas - the handle the editor draws from the pivot
+			// along the deformer's angle, at this length on the canvas whatever scale the deformer stands at.
+			rotationSource.handleLengthOnCanvas = length
+			editor.ensureChildSlot(rotationSource, "CRotationDeformerSource", "handleLengthOnCanvas", "circleRadiusOnCanvas")
+		}
 	}
 
 	/**

@@ -6,6 +6,7 @@ import org.umamo.runtime.model.Glue
 import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.deformerChain
+import org.umamo.runtime.model.nearestBone
 import org.umamo.runtime.model.partByDrawable
 import kotlin.math.abs
 import kotlin.math.hypot

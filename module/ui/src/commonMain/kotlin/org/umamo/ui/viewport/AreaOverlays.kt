@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import org.umamo.render.FrameOverlays
+import org.umamo.render.ZeroWeights
 import org.umamo.runtime.model.DeformerId
 import org.umamo.ui.workspace.LocalRelationPick
 import org.umamo.ui.workspace.PickKind
@@ -12,7 +13,7 @@ import org.umamo.ui.workspace.PickKind
 /*
  * The per-area render options the editor hands the render service: each work-surface area's grid geometry
  * (its own, else the application's setting) and its frame's overlays (grid lines, axes, mesh overlay,
- * wireframe and its opacity, selection tint), derived from the area's ViewportOverlayState, pushed as the
+ * wireframe and its opacity, weights, selection tint), derived from the area's ViewportOverlayState, pushed as the
  * area registers and again whenever the value changes.  The engine keeps the value on the area's slot and
  * compares it by value for freshness, so a flip or a grid edit re-renders that area alone and the other areas
  * of the document never notice.
@@ -23,7 +24,7 @@ import org.umamo.ui.workspace.PickKind
  *
  * @property GridConfig    grid  The grid's major spacing and subdivisions.
  * @property FrameOverlays frame Whether the frame draws the grid lines, the world axes, the mesh overlay, the
- *   wireframe and the selection tint, and how opaque the wireframe draws.
+ *   wireframe, the vertex group weights and the selection tint, and how opaque the wireframe and the weights draw.
  */
 data class AreaOverlays(
 	val grid: GridConfig,
@@ -86,6 +87,9 @@ fun areaOverlaysFor(state: ViewportOverlayState?, applicationGrid: GridConfig): 
 			allLattices = state == null || (state.surface == OverlaySurface.Viewport2D && state.effectiveWarps),
 			allBones = state == null || (state.surface == OverlaySurface.Viewport2D && state.effectiveBones),
 			deformerOpacity = if (state == null || state.surface != OverlaySurface.Viewport2D) 1f else state.deformerOpacity,
+			weights = state == null || (state.surface == OverlaySurface.Viewport2D && state.effectiveWeights),
+			weightOpacity = if (state == null || state.surface != OverlaySurface.Viewport2D) FrameOverlays.DEFAULT_WEIGHT_OPACITY else state.weightOpacity,
+			zeroWeights = if (state == null || state.surface != OverlaySurface.Viewport2D) ZeroWeights.Active else state.zeroWeights,
 			dimBackFacing = state == null || (state.surface == OverlaySurface.Viewport2D && state.effectiveDimBackFacing),
 			backFacingOpacity = if (state == null || state.surface != OverlaySurface.Viewport2D) FrameOverlays.DEFAULT_BACK_FACING_OPACITY else state.backFacingOpacity,
 		),
