@@ -336,11 +336,11 @@ internal class ToolSettings(private val notify: (String, NoticePlacement) -> Uni
 	}
 
 	/**
-	 * Rewrites what is remembered for one drawable's vertex groups.  A rewrite that changes nothing gives a map equal
-	 * to the one held, which the flow drops.
+	 * Updates the stored [VertexGroupState] for [drawableId].  No-op updates produce an equal map and are dropped by
+	 * the flow.
 	 *
 	 * @param DrawableId drawableId The drawable.
-	 * @param Function   rewrite    Gives the new state from the one remembered, or from an empty one.
+	 * @param Function   rewrite    Computes the new state from the current or empty state.
 	 */
 	private fun setVertexGroupState(drawableId: DrawableId, rewrite: (VertexGroupState) -> VertexGroupState) {
 		val states = mutableVertexGroups.value

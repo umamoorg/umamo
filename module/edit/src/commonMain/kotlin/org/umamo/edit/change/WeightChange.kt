@@ -8,10 +8,10 @@ import org.umamo.runtime.model.DrawableId
 /** Changes to a drawable's vertex groups and to the weights its vertices give them. */
 sealed interface WeightChange : Change {
 	/**
-	 * Gives a drawable a vertex group of a deformer, with no vertex in it yet.
+	 * Adds an empty deformer vertex group to a drawable.
 	 *
 	 * @property DrawableId drawableId The drawable.
-	 * @property DeformerId deformerId The deformer the group is of.
+	 * @property DeformerId deformerId The deformer.
 	 */
 	data class AddGroup(val drawableId: DrawableId, val deformerId: DeformerId) : WeightChange {
 		override val undoability: Undoability = Undoability.Undoable
@@ -19,10 +19,10 @@ sealed interface WeightChange : Change {
 	}
 
 	/**
-	 * Takes a deformer's vertex group off a drawable, its members' weights going back to the parent.
+	 * Removes a deformer vertex group from a drawable, returning its weight to the parent.
 	 *
 	 * @property DrawableId drawableId The drawable.
-	 * @property DeformerId deformerId The deformer the group was of.
+	 * @property DeformerId deformerId The deformer.
 	 */
 	data class RemoveGroup(val drawableId: DrawableId, val deformerId: DeformerId) : WeightChange {
 		override val undoability: Undoability = Undoability.Undoable
@@ -30,10 +30,10 @@ sealed interface WeightChange : Change {
 	}
 
 	/**
-	 * Sets the weight some of a drawable's vertices give one of its groups.
+	 * Sets the weight of selected vertices in a vertex group.
 	 *
 	 * @property DrawableId     drawableId The drawable.
-	 * @property VertexGroupRef group      The group the weight was set in.
+	 * @property VertexGroupRef group      The target group.
 	 */
 	data class Assign(val drawableId: DrawableId, val group: VertexGroupRef) : WeightChange {
 		override val undoability: Undoability = Undoability.Undoable
@@ -41,10 +41,10 @@ sealed interface WeightChange : Change {
 	}
 
 	/**
-	 * Takes some of a drawable's vertices out of one deformer's group.
+	 * Removes vertices from one deformer's vertex group.
 	 *
 	 * @property DrawableId drawableId The drawable.
-	 * @property DeformerId deformerId The deformer the group is of.
+	 * @property DeformerId deformerId The deformer.
 	 */
 	data class RemoveFromGroup(val drawableId: DrawableId, val deformerId: DeformerId) : WeightChange {
 		override val undoability: Undoability = Undoability.Undoable
@@ -52,9 +52,9 @@ sealed interface WeightChange : Change {
 	}
 
 	/**
-	 * Takes vertices out of every group that is not locked, as one step over several drawables.
+	 * Removes vertices from all unlocked vertex groups across one or more drawables.
 	 *
-	 * @property List<DrawableId> drawableIds The drawables whose vertices left their groups.
+	 * @property List<DrawableId> drawableIds The affected drawables.
 	 */
 	data class RemoveFromAllGroups(val drawableIds: List<DrawableId>) : WeightChange {
 		override val undoability: Undoability = Undoability.Undoable
@@ -62,9 +62,9 @@ sealed interface WeightChange : Change {
 	}
 
 	/**
-	 * Brings vertices' bone weights to sum to 1, as one step over several drawables.
+	 * Normalizes vertex bone weights to sum to 1 across one or more drawables.
 	 *
-	 * @property List<DrawableId> drawableIds The drawables whose weights were normalized.
+	 * @property List<DrawableId> drawableIds The affected drawables.
 	 */
 	data class NormalizeAll(val drawableIds: List<DrawableId>) : WeightChange {
 		override val undoability: Undoability = Undoability.Undoable
@@ -72,10 +72,10 @@ sealed interface WeightChange : Change {
 	}
 
 	/**
-	 * Brings one vertex's bone weights to sum to 1.
+	 * Normalizes one vertex's bone weights to sum to 1.
 	 *
 	 * @property DrawableId drawableId  The drawable.
-	 * @property Int        vertexIndex The vertex, as an index into its mesh.
+	 * @property Int        vertexIndex The vertex index in the mesh.
 	 */
 	data class NormalizeVertex(val drawableId: DrawableId, val vertexIndex: Int) : WeightChange {
 		override val undoability: Undoability = Undoability.Undoable
@@ -83,10 +83,10 @@ sealed interface WeightChange : Change {
 	}
 
 	/**
-	 * Gives one vertex's weights to other vertices of its drawable.
+	 * Copies one vertex's weight (or all weights) to other vertices of its drawable.
 	 *
 	 * @property DrawableId  drawableId The drawable.
-	 * @property DeformerId? deformerId The deformer whose weight was copied, or null when every one was.
+	 * @property DeformerId? deformerId The deformer whose weight was copied, or null for all weights.
 	 */
 	data class CopyFromVertex(val drawableId: DrawableId, val deformerId: DeformerId?) : WeightChange {
 		override val undoability: Undoability = Undoability.Undoable
@@ -94,10 +94,10 @@ sealed interface WeightChange : Change {
 	}
 
 	/**
-	 * Reworks the weights of vertex groups with one of the weight tools, as one step over several drawables.
+	 * Applies a weight tool to vertex groups across one or more drawables.
 	 *
-	 * @property List<DrawableId> drawableIds The drawables whose weights were reworked.
-	 * @property WeightTool       tool        The tool, at the settings it first ran with.
+	 * @property List<DrawableId> drawableIds The affected drawables.
+	 * @property WeightTool       tool        The tool and its initial settings.
 	 */
 	data class Rework(val drawableIds: List<DrawableId>, val tool: WeightTool) : WeightChange {
 		override val undoability: Undoability = Undoability.Undoable
@@ -113,9 +113,9 @@ sealed interface WeightChange : Change {
 	}
 
 	/**
-	 * Holds vertices to so many deformers each, as one step over several drawables.
+	 * Limits the number of deformers influencing each vertex across one or more drawables.
 	 *
-	 * @property List<DrawableId> drawableIds The drawables whose weights were limited.
+	 * @property List<DrawableId> drawableIds The affected drawables.
 	 */
 	data class LimitTotal(val drawableIds: List<DrawableId>) : WeightChange {
 		override val undoability: Undoability = Undoability.Undoable

@@ -42,9 +42,9 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Where a vertex rests when it joins a vertex group, on the skin rig: the strip's last vertex is the lower bone's
- * whole and no member of the upper bone's group, so assigning it there makes it join.  It has to stand still at the
- * default pose and, once the rig turns, land on the weighted sum of where each of its bones puts it.
+ * Tests rest positions when a vertex joins a vertex group on the skin rig: the strip's last vertex belongs only
+ * to the lower bone, so assigning it to the upper bone makes it join.  It must stay put at the default pose and
+ * follow the weighted sum of its bones when posed.
  */
 class VertexGroupRestsTest {
 	private val tolerance = 2e-3f
@@ -180,8 +180,7 @@ class VertexGroupRestsTest {
 	}
 
 	/**
-	 * The skin rig with a bone more, scaled to nothing at the default pose, its pivot on the strip's last vertex: the one
-	 * place it puts anything.
+	 * The skin rig with an extra zero-scaled bone whose pivot sits on the strip's last vertex.
 	 *
 	 * @return PuppetModel The rig.
 	 */
@@ -418,9 +417,8 @@ class VertexGroupRestsTest {
 	}
 
 	/**
-	 * A smoothing spreads the upper bone's group to each drawable's last vertex, which joins where that drawable draws it.
-	 * The second strip is the first with its lower bone's members resting elsewhere, so one drawable's places would not do
-	 * for the other.
+	 * Smoothing spreads the upper bone's group to each drawable's last vertex, which joins at that drawable's own pose.
+	 * The second strip shifts its lower bone's rest positions so each drawable needs distinct rest positions.
 	 */
 	@Test
 	fun aVertexAToolPutsInAGroupStandsStillAtRestInEachDrawable() {

@@ -66,9 +66,8 @@ fun EditorSession.commitLatticeRewrite(
 }
 
 /**
- * Lands an operation strip adjustment of a lattice rewrite, [commitLatticeRewrite]'s counterpart: the rewritten model
- * goes over the rewrite's own step, or becomes it when nothing had changed before, and the renumbered warps lose their
- * element selection and their remembered elements with it.
+ * Lands an operation strip adjustment of a lattice rewrite, clearing element selection and remembered elements for
+ * renumbered warps.
  *
  * @param AdjustableOperation    record           The record the rerun was given.
  * @param PuppetModel            rewritten        The model with the lattices rewritten and their children kept in place.

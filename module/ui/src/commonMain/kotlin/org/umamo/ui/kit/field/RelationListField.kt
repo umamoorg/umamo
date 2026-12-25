@@ -85,9 +85,8 @@ val RELATION_ROW_BUTTON_SIZE = DpSize(16.dp, 16.dp)
  * The bound list is a set, not a sequence - for clip masks the order does not affect coverage - so rows are
  * not reorderable.
  *
- * A list may have one of its rows active: the one its owner's other controls act on.  A click on a row then makes
- * it the active one, and the list scrolls its rows to keep the active one in view.  A list may also hold rows that
- * cannot be removed, and give each row a control of its own before the remove button.
+ * Optionally tracks an active row (scrolling it into view), marks rows non-removable, and places a per-row
+ * control before the remove button.
  *
  * @param T The bound entity type.
  * @param List      entries           The currently bound entities, in display order.
@@ -113,9 +112,8 @@ val RELATION_ROW_BUTTON_SIZE = DpSize(16.dp, 16.dp)
  * @param Function? entryMenu         A bound row's context menu, as the builder to call when it opens, or null for rows with
  *   none.
  * @param Any?      activeKey         The [keyOf] of the active row, or null for none.
- * @param Function? onActivate        Makes a clicked row the active one, or null for a list whose rows a click does nothing to.
- * @param Function  removable         Whether a row can be removed.  One that cannot keeps the remove button's room, so the rows
- *   still line up.
+ * @param Function? onActivate        Makes a clicked row active, or null to disable row activation.
+ * @param Function  removable         Whether a row can be removed; non-removable rows reserve the button's space for alignment.
  * @param Function? entryControl      A control of the row's own, drawn before its remove button, or null for none.
  */
 @Composable
@@ -153,12 +151,11 @@ fun <T> RelationListField(
 	var activeRowSpan by remember { mutableStateOf<IntRange?>(null) }
 	val listPadding = with(LocalDensity.current) { RELATION_LIST_PADDING.roundToPx() }
 
-	// A row made active out of view is scrolled to: one added as the active row lands at the end, below the rows a
-	// short list shows.
+	// Scroll a newly activated row into view.
 	LaunchedEffect(activeKey, activeRowSpan) {
 		val span = activeRowSpan ?: return@LaunchedEffect
 
-		// The row comes to rest with the list's own padding beyond it, as the first and last rows sit.
+		// Keep the list's padding around the scrolled-to row.
 		if (span.first - listPadding < scrollState.value) {
 			scrollState.scrollTo(span.first - listPadding)
 		} else if (viewportHeight > 0 && span.last + listPadding > scrollState.value + viewportHeight) {
@@ -215,7 +212,6 @@ fun <T> RelationListField(
 									control = entryControl?.let { control -> { control(entry) } },
 								)
 							}
-							// The active row reports where it sits among the rows.
 							val placed =
 								if (active) {
 									Modifier.onGloballyPositioned { coordinates ->
@@ -269,14 +265,14 @@ fun <T> RelationListField(
 
 /**
  * One bound row inside a [RelationListField]: the entity's type glyph and name, then the row's own control and its
- * remove button.  The active row is filled as a selected row is, and a row that can be made active takes the click.
+ * remove button.  When [onActivate] is set, clicking activates the row and highlights the active one.
  *
  * @param String    label             The entity's display name.
  * @param UmamoIcon icon              The entity's type glyph.
  * @param String    removeDescription The accessible label of the remove button.
  * @param Function? onRemove          Unbinds this entity, or null for a row that cannot be removed.
  * @param Boolean   active            Whether this is the list's active row.
- * @param Function? onActivate        Makes this row the active one, or null for a row a click does nothing to.
+ * @param Function? onActivate        Makes this row active, or null when row clicking is disabled.
  * @param Function? control           The row's own control, drawn before the remove button, or null for none.
  */
 @Composable

@@ -208,9 +208,9 @@ fun List<OperatorParameter>.choiceValue(key: String, fallback: String): String =
  * @property String?                 adjustedKey  The key of the setting the latest adjustment set - even to the value
  *   it already had, which is how a rerun tells "choose this preset again" from no change - or null before
  *   any adjustment or when the adjustment did not say.
- * @property Boolean                 hasStep      Whether the operation has a history step of its own.  False for one that
- *   has changed nothing so far: Its first adjustment that changes the model records the step.
- * @property Set<String>             adjustedKeys The keys of the settings that an adjustment has changed since the operation ran.
+ * @property Boolean                 hasStep      Whether the operation has a history step.  False for a no-op until an
+ *   adjustment changes the model.
+ * @property Set<String>             adjustedKeys Keys of settings modified by an adjustment since the operation ran.
  */
 class AdjustableOperation internal constructor(
 	val kind: AdjustableOperationKind,
@@ -224,7 +224,7 @@ class AdjustableOperation internal constructor(
 	internal val hasStep: Boolean = true,
 	private val adjustedKeys: Set<String> = emptySet(),
 ) {
-	/** The settings the rigger has changed since the operation ran, at the values they have now. */
+	/** Settings modified since the operation ran, at their current values. */
 	internal val adjustedParameters: List<OperatorParameter> get() = parameters.filter { parameter -> parameter.key in adjustedKeys }
 
 	/**
@@ -238,7 +238,7 @@ class AdjustableOperation internal constructor(
 		AdjustableOperation(kind, change, areaId, parameters, baseSnapshot, rerun, identity, adjustedKey, hasStep, adjustedKeys)
 
 	/**
-	 * This record as the rigger adjusted it: with new settings, the changed ones added to [adjustedParameters].
+	 * Returns this record with [parameters], recording any changed keys in [adjustedParameters].
 	 *
 	 * @param List    parameters  The new settings.
 	 * @param String? adjustedKey The setting the adjustment set, or null.
@@ -251,9 +251,9 @@ class AdjustableOperation internal constructor(
 	}
 
 	/**
-	 * This record once its operation's step is recorded, keeping everything else including the identity.
+	 * Returns this record marked as having a history step, keeping everything else including the identity.
 	 *
-	 * @return AdjustableOperation The record of an operation that has its step.
+	 * @return AdjustableOperation The record with [hasStep] set to true.
 	 */
 	internal fun withItsStep(): AdjustableOperation =
 		AdjustableOperation(kind, change, areaId, parameters, baseSnapshot, rerun, identity, adjustedKey, hasStep = true, adjustedKeys)

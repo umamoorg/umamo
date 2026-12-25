@@ -13,10 +13,9 @@ enum class RowMemory {
 }
 
 /**
- * The operations that show their settings on the operation strip.  Registering one names it here, so an operation
- * cannot reach the strip without saying where the rows a rigger sets are kept.
+ * Operations that expose settings on the operation strip.  Each declares where its adjusted row values are stored.
  *
- * @property RowMemory memory Where they are kept.
+ * @property RowMemory memory Where adjusted row values are stored.
  */
 enum class AdjustableOperationKind(val memory: RowMemory) {
 	/** Add Warp Deformer. */
@@ -55,7 +54,7 @@ enum class AdjustableOperationKind(val memory: RowMemory) {
 	/** The Smooth weight tool. */
 	SmoothWeights(RowMemory.Session),
 
-	/** Assign, whose weight the Vertex Groups section shows too ([SessionToolSettings.vertexGroupWeight]). */
+	/** Assign weight; shares its weight value with the Vertex Groups section ([SessionToolSettings.vertexGroupWeight]). */
 	AssignWeight(RowMemory.OwnStore),
 
 	/** Repack Atlas, whose options carry over to the next document. */
@@ -95,8 +94,7 @@ enum class AdjustableOperationKind(val memory: RowMemory) {
 	MergeVertices(RowMemory.None),
 
 	/**
-	 * A re-parent.  Each one starts with Keep in Place on: with it off the art moves, which a drag in the Outliner must
-	 * not do because an earlier re-parent did.
+	 * Re-parent.  Always starts with Keep in Place on so an earlier run never causes an Outliner drag to move the art.
 	 */
 	Reparent(RowMemory.None),
 
@@ -104,8 +102,8 @@ enum class AdjustableOperationKind(val memory: RowMemory) {
 	AddArtwork(RowMemory.None),
 
 	/**
-	 * A reload of artwork.  It can run by itself when a file changes, so each one starts from the standard match
-	 * threshold: a lower one kept from an earlier run would rebind layers nobody has looked at.
+	 * Reload Artwork.  Always starts from the default match threshold because automatic reloads must not reuse a lower
+	 * threshold from an earlier run.
 	 */
 	ReloadArtwork(RowMemory.None),
 

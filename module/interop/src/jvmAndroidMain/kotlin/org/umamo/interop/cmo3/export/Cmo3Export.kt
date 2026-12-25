@@ -504,10 +504,9 @@ object Cmo3Export {
 		)
 
 	/**
-	 * A drawable's diff with its mesh as a redrawn one where it is a chain's segment that holds other vertices than the
-	 * file gives it.  With as many vertices and the same triangles as before, a diff reads that as vertices that moved.
-	 * Moved vertices have their texture coordinates converted anew, where a redrawn segment keeps the ones its chain
-	 * stores ([Cmo3ChainStoredUvs]), and a chain is known by its meshes storing them alike.
+	 * Rewrites a renumbered chain segment's vertex-move diff as a topology rebuild.  A vertex swap that keeps count
+	 * and triangles otherwise looks like moved vertices, whose texture coordinates are reconverted instead of preserving
+	 * the chain's stored ones ([Cmo3ChainStoredUvs]).
 	 *
 	 * @param Cmo3ExportContext                     context    The export's context.
 	 * @param EntityDiff<DrawableId, DrawableField> entityDiff The drawable's diff.

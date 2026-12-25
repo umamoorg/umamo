@@ -53,12 +53,10 @@ import org.umamo.runtime.model.DeformerId
  * @property Boolean     allBones          Whether the idle bones draw this frame: every bone the renderer's deformer overlay lists
  *   beyond the selected and active ones, which draw whenever [meshOverlay] does.  The 2D viewport's bones toggle,
  *   and true by default for the reason [allLattices] is.
- * @property Boolean     weights           Whether the Edit cage's meshes fill in the color ramp of the vertex weights they
- *   carry ([org.umamo.render.puppet.MeshOverlayMesh.vertexWeights]), under the cage.  A mesh that carries none draws
- *   none.  True by default for the reason [allLattices] is.
- * @property Float       weightOpacity     The alpha of that fill, 0 to 1.  At 0 it draws nothing.
- * @property ZeroWeights zeroWeights       Which vertices of weight 0 the fill draws in the palette's zero color in place of the
- *   ramp's lowest.
+ * @property Boolean     weights           Whether the Edit cage fills each mesh's vertex weight ramp under the cage.
+ *   A mesh with no weights draws none; true by default for headless renders.
+ * @property Float       weightOpacity     The alpha of the weight fill, 0 to 1.
+ * @property ZeroWeights zeroWeights       Which weight-0 vertices use the palette's zero color instead of the ramp's lowest.
  */
 data class FrameOverlays(
 	val gridLines: Boolean = true,

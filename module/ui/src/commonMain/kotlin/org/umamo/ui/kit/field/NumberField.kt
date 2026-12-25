@@ -398,9 +398,8 @@ private fun NumberFieldCore(
 				val finalValue = dragValue
 
 				if (finalValue == null || format(finalValue) == format(scrubStartValue)) {
-					// Let go on the number it began at, the scrub changed nothing: it ends as a cancel, so whatever it
-					// previewed is put back.  Compared as shown, since a commit rounds to that and a drag rarely comes back
-					// to the exact value.  One cancelled already has nothing left to drop.
+					// Releasing on the starting value changed nothing, so end as a cancel to restore previews.  Compared
+					// after formatting, since commits round to display precision.
 					scrubGesture.cancel()
 				} else {
 					onCommit(finalValue)
@@ -644,8 +643,8 @@ private fun NumberEntryField(
 	// True between an Escape (which clears focus to discard) and the resulting focus-loss, so that path
 	// discards instead of committing.  Plain commit paths (Enter, click-away) leave it false.
 	var discarding by remember { mutableStateOf(false) }
-	// Whether the text was changed since the field took focus.  The text it opens on is the value rounded for show and
-	// may lie outside the range, so committing it untouched would be an edit nobody made.
+	// Tracks whether the text changed while focused; the initial rounded text may differ from the stored value
+	// or lie outside the range, so committing it untouched would record an unintended edit.
 	var edited by remember { mutableStateOf(false) }
 
 	/**

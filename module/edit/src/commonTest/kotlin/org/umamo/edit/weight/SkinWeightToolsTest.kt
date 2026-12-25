@@ -133,7 +133,7 @@ class SkinWeightToolsTest {
 		assertSame(skin, ran(skin, WeightTool.Clean()), "a skin with no weight of nothing is left as it is")
 	}
 
-	/** Keep Single keeps the group a vertex has most weight in, whichever comes first, and only where no other holds it. */
+	/** Keep Single keeps the group a vertex has most weight in (the first on a tie), and only where no other holds it. */
 	@Test
 	fun keepSingleKeepsTheLargestWeightOfAVertexThatWouldLeaveEveryGroup() {
 		val skin =

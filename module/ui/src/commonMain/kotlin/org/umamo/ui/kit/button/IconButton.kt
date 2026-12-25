@@ -152,10 +152,9 @@ sealed interface IconButtonAppearance {
 	data class Filled(val shape: CornerBasedShape) : IconButtonAppearance
 
 	/**
-	 * Segment: the filled chip's fill with no outline, for a button butted against a neighbor.  The seam is what
-	 * parts the two, as it is between a [ButtonGroup]'s segments, which draw no outline either.
+	 * Segment: a filled chip without an outline, for buttons joined along a seam like [ButtonGroup]'s segments.
 	 *
-	 * @property Shape shape The fill's shape, squared on the sides it shares (see [org.umamo.ui.kit.stackedShape]).
+	 * @property Shape shape The fill's shape, squared on the shared sides (see stackedShape).
 	 */
 	data class Segment(val shape: Shape) : IconButtonAppearance
 }

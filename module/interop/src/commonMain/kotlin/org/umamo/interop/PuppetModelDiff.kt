@@ -684,8 +684,7 @@ private fun meshFields(baseline: DrawableMesh?, edited: DrawableMesh?): Set<Draw
 }
 
 /**
- * Whether two drawables hold one canvas mesh: the same vertices at the same places, with the same texture
- * coordinates and the same triangles in the same order.
+ * Whether two meshes match in vertex positions, texture coordinates, and triangle indices.
  *
  * @param DrawableMesh? baseline One mesh.
  * @param DrawableMesh? edited   The other.

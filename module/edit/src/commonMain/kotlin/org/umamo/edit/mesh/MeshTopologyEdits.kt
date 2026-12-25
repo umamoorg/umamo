@@ -100,8 +100,8 @@ class MeshTopologyEdit(
  *
  * @param DrawableId       id          The drawable whose mesh the edit replaces.
  * @param MeshTopologyEdit edit        The edit to apply.
- * @param Function         joinRestsOf Where each of the old mesh's vertices would rest in a deformer's space were it to join
- *   that deformer's vertex group, x then y, NaN for a vertex the deformer cannot reach, or null when that is not known.
+ * @param Function         joinRestsOf Rest positions in a deformer's space for old mesh vertices that may join that
+ *   deformer's group (x, y pairs; NaN if unreachable), or null if unavailable.
  * @return PuppetModel The edited model, or this instance on a no-op.
  */
 fun PuppetModel.withMeshTopologyEdit(id: DrawableId, edit: MeshTopologyEdit, joinRestsOf: (DeformerId) -> FloatArray? = { null }): PuppetModel {
@@ -207,14 +207,12 @@ fun PuppetModel.withMeshTopologyEdit(id: DrawableId, edit: MeshTopologyEdit, joi
 }
 
 /**
- * Whether a drawable's skin can follow a topology edit: every new vertex made from several old ones draws on
- * old vertices weighted to the same deformers, or it is known where the ones that are not would rest.  A drawable
- * with no skin follows any edit.
+ * Whether a drawable's skin can follow a topology edit: blended old vertices share deformers, or rest positions for
+ * joining vertices are available.  Unskinned drawables always pass.
  *
  * @param DrawableId       id          The drawable whose mesh the edit replaces.
  * @param MeshTopologyEdit edit        The edit.
- * @param Function         joinRestsOf Where the old mesh's vertices would rest in a deformer's space, as [withMeshTopologyEdit]
- *   takes it.
+ * @param Function         joinRestsOf Rest positions for old mesh vertices as in [withMeshTopologyEdit].
  * @return Boolean False when [withMeshTopologyEdit] would refuse the edit for the skin's sake.
  */
 fun PuppetModel.skinFollowsTopologyEdit(id: DrawableId, edit: MeshTopologyEdit, joinRestsOf: (DeformerId) -> FloatArray? = { null }): Boolean {
@@ -343,8 +341,8 @@ internal fun remapPerVertex(values: FloatArray, vertexSources: List<VertexSource
  * @param String           labelKey    The operation's history label key (change.mesh.duplicate / merge / rip / connect).
  * @param DrawableId       drawableId  The edited mesh.
  * @param TopologyOpResult result      The op builder's outcome.
- * @param Function         joinRestsOf Where the mesh's vertices would rest in a deformer's space, as [withMeshTopologyEdit]
- *   takes it.  An operation whose every new vertex is a copy of an old one needs none.
+ * @param Function         joinRestsOf Rest positions for old mesh vertices as in [withMeshTopologyEdit]; unneeded when
+ *   every new vertex copies a single old vertex.
  * @return Boolean True when a step was recorded; false for a no-op edit or one the drawable's skin cannot
  *   follow, after which a caller must not register the operation as adjustable (there is no step of its
  *   own to amend).
@@ -450,8 +448,8 @@ fun EditorSession.duplicateSelectedElements(): Boolean {
  *
  * @param MergeTarget target      Where the survivor lands (center / first / last).
  * @param String?     areaId      The area the strip shows in (opaque here, like the operator latches), or null.
- * @param Function    joinRestsOf Where the mesh's vertices would rest in a deformer's space, as [withMeshTopologyEdit] takes
- *   it, measured on the model as it is before the merge: a rerun starts from that model again.
+ * @param Function    joinRestsOf Rest positions for old mesh vertices as in [withMeshTopologyEdit], sampled on the
+ *   pre-merge model.
  */
 fun EditorSession.mergeSelectedVertices(target: MergeTarget, areaId: String? = null, joinRestsOf: (DeformerId) -> FloatArray? = { null }) {
 	if (mode.value != EditorMode.Edit) {
@@ -517,7 +515,7 @@ fun EditorSession.mergeSelectedVertices(target: MergeTarget, areaId: String? = n
  * step, leaving the cut path selected.  Exactly two selected vertices in vertex mode; a refusal
  * (already connected, nothing crossed, degenerate geometry) explains itself with a notice.
  *
- * @param Function joinRestsOf Where the mesh's vertices would rest in a deformer's space, as [withMeshTopologyEdit] takes it.
+ * @param Function joinRestsOf Rest positions for old mesh vertices as in [withMeshTopologyEdit].
  */
 fun EditorSession.connectSelectedVertices(joinRestsOf: (DeformerId) -> FloatArray? = { null }) {
 	if (mode.value != EditorMode.Edit) {

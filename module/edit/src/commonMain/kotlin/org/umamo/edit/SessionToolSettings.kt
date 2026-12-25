@@ -90,17 +90,16 @@ interface SessionToolSettings {
 	fun setPivotDepth(depthWorld: Float)
 
 	/**
-	 * The rows the rigger has set on the strip for an operation whose rows the session keeps ([RowMemory.Session]), for
-	 * its next run to start from.  A row never set is absent, so the operation's own default stands.  Never saved with
-	 * the document.
+	 * Adjusted strip rows stored for [kind] when its [RowMemory] is [RowMemory.Session].  Absent rows fall back to
+	 * the operation's default.  Not saved with the document.
 	 *
 	 * @param AdjustableOperationKind kind The operation.
-	 * @return List<OperatorParameter> The rows, empty before the first is set.
+	 * @return List<OperatorParameter> The stored rows, empty before the first adjustment.
 	 */
 	fun adjustedRows(kind: AdjustableOperationKind): List<OperatorParameter>
 
 	/**
-	 * Keeps rows for an operation's next run, over the ones already kept.  The session calls it as an adjustment lands.
+	 * Merges [rows] into the stored adjusted rows for [kind].
 	 *
 	 * @param AdjustableOperationKind kind The operation.
 	 * @param List<OperatorParameter> rows The rows.
@@ -212,9 +211,7 @@ interface SessionToolSettings {
 	fun setParameterControl(parameterId: ParameterId, control: ParameterControl?)
 
 	/**
-	 * The weight Assign gives the selected vertices in the active vertex group, from 0 to 1.  Session state like the
-	 * proportional settings: the Vertex Groups panel's Weight field shows it, and the operation strip's Weight row
-	 * writes an adjusted Assign back, so the next one starts from it.
+	 * Weight given by Assign (0 to 1), shared between the Vertex Groups panel and the operation strip.
 	 */
 	val vertexGroupWeight: StateFlow<Float>
 
@@ -226,9 +223,8 @@ interface SessionToolSettings {
 	fun setVertexGroupWeight(weight: Float)
 
 	/**
-	 * Whether a weight edit keeps a vertex's bone weights summing to 1: its other unlocked weights are scaled to fill
-	 * what the edited one leaves.  Off, they are scaled only where the sum would pass 1, and the parent takes or gives
-	 * the difference.  On when a session opens with nothing saved.
+	 * Whether weight edits scale other unlocked bone weights to sum to 1 (defaults to true).  When false, weights are
+	 * only scaled down if the sum would exceed 1, and the parent absorbs the difference.
 	 */
 	val autoNormalize: StateFlow<Boolean>
 
@@ -240,9 +236,7 @@ interface SessionToolSettings {
 	fun setAutoNormalize(autoNormalize: Boolean)
 
 	/**
-	 * What the weight tools remember per drawable: its active vertex group and its locked ones (see
-	 * [VertexGroupState]).  A drawable that is absent has nothing remembered.  Never snapshotted, so making a group
-	 * active or locking one is no undo step and never marks the document dirty.
+	 * Per-drawable active and locked vertex groups (see [VertexGroupState]).  Not snapshotted or marked dirty.
 	 */
 	val vertexGroups: StateFlow<Map<DrawableId, VertexGroupState>>
 

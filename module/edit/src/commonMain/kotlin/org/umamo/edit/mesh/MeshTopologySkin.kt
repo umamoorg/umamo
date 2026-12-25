@@ -12,11 +12,10 @@ import org.umamo.runtime.model.SkinInfluence
  * A skin carried through a topology edit.
  *
  * An influence holds, per member vertex, a weight, a rest position in its deformer's space, and keyed offsets.
- * A new vertex that is one old vertex, kept or copied, takes that vertex's entries as they are.  A new vertex
- * made from several old ones (a merge at the center, a cut across an edge) takes their mean or blend, by the
- * recipe the mesh's own deltas follow.  Where some of them are members and some are not, one that is not counts at
- * weight 0, with no offset, resting where it would were it to join.  Measuring that place takes the deformers'
- * spaces, which this module does not have, so the caller hands it over; without it the edit is refused.
+ * A new vertex copied from one old vertex inherits its entries directly; a blended vertex takes the mean or blend.
+ * When blending member and non-member vertices, non-members count as weight 0 with zero offset at their rest position
+ * in the deformer's space.  Because computing those rest positions requires the evaluator, the caller supplies them;
+ * without them, the edit is refused.
  */
 
 /**
@@ -25,10 +24,9 @@ import org.umamo.runtime.model.SkinInfluence
  *
  * @param List<VertexSource> vertexSources  One source per new vertex.
  * @param Int                oldVertexCount The old mesh's vertex count.
- * @param Function           joinRestsOf    Where each old vertex would rest in a deformer's space, x then y, NaN for one
- *   it cannot reach, or null when that cannot be measured; asked only for a deformer some new vertex half joins.
- * @return SkinBinding? The carried skin, or null when a new vertex draws on both members and vertices that are not,
- *   and where those would rest is not known.
+ * @param Function           joinRestsOf    Rest positions in a deformer's space for old vertices (x, y pairs; NaN if
+ *   unreachable), or null if unavailable; queried only for deformers with partially-joining vertices.
+ * @return SkinBinding? The carried skin, or null if joining rest positions are required and unavailable.
  */
 internal fun SkinBinding.throughTopologyEdit(vertexSources: List<VertexSource>, oldVertexCount: Int, joinRestsOf: (DeformerId) -> FloatArray?): SkinBinding? {
 	val carried = ArrayList<SkinInfluence>(influences.size)
@@ -46,10 +44,9 @@ internal fun SkinBinding.throughTopologyEdit(vertexSources: List<VertexSource>, 
  *
  * @param List<VertexSource> vertexSources  One source per new vertex.
  * @param Int                oldVertexCount The old mesh's vertex count.
- * @param Function           joinRestsOf    Where each old vertex would rest in a deformer's space, NaN for one it cannot
- *   reach, or null when that cannot be measured.
- * @return SkinInfluence? The carried influence, or null when a new vertex draws on both members and vertices
- *   that are not, and where those would rest is not known.
+ * @param Function           joinRestsOf    Rest positions in a deformer's space for old vertices (NaN if unreachable),
+ *   or null if unavailable.
+ * @return SkinInfluence? The carried influence, or null if joining rest positions are required and unavailable.
  */
 private fun SkinInfluence.throughTopologyEdit(vertexSources: List<VertexSource>, oldVertexCount: Int, joinRestsOf: (DeformerId) -> FloatArray?): SkinInfluence? {
 	val memberOfOldVertex = IntArray(oldVertexCount) { -1 }

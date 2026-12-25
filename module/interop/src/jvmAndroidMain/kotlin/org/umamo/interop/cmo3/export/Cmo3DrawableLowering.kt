@@ -198,11 +198,9 @@ internal class Cmo3DrawableLowering(
 	}
 
 	/**
-	 * Names a drawable whose written mesh left the weld the file was imported with, for the one aggregated notice.
+	 * Records a drawable whose written mesh diverged from its imported weld, for the aggregated notice.
 	 *
-	 * A drawable with no baseline was never welded, so synthesis stays notice-free.  A segment of a skinned drawable
-	 * is redrawn whenever a vertex changes groups, and that is no divergence while the skinned drawable's own mesh
-	 * is as the file's.
+	 * Synthesized drawables (no baseline) and segments whose skinned drawable's own mesh matches the file are skipped.
 	 *
 	 * @param DrawableId drawableId     The written mesh.
 	 * @param Drawable   editedDrawable The mesh as it is written.

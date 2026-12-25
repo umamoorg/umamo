@@ -34,15 +34,10 @@ import org.umamo.ui.transform.copyActiveVertexWeightsToSelected
 import org.umamo.ui.transform.runWeightToolOnSelection
 
 /**
- * The vertex group commands.  The Vertex Groups family is what a mesh's active group does with the selected vertices
- * in Edit mode: Assign and Remove set and take away their weight in it, Select and Deselect pick its vertices, and
- * Remove from All takes the selected vertices out of every group.  The Weights family is the tools that rewrite
- * weights already given, some over all of a vertex's weights and some over a group's, and the locks that hold a group's
- * weights against them.  The Vertex Weights family is the active vertex's alone: its weights normalized, or copied to
- * the other selected vertices.
+ * Builds the vertex group, weight tool, lock, and active-vertex weight commands.
  *
- * @param EditorSession? editorSession The open document's session, or null (every command then no-ops).
- * @param CommandRouting routing       The hovered-area resolver, read at dispatch for the area a strip shows in.
+ * @param EditorSession? editorSession The open document's session, or null if none (commands no-op).
+ * @param CommandRouting routing       The hovered-area resolver used for operation strip placement.
  * @return List<Command> The commands to register.
  */
 internal fun vertexGroupCommands(
@@ -54,8 +49,7 @@ internal fun vertexGroupCommands(
 	val hasGroupsToLock = CommandAvailability { editorSession?.let { session -> session.vertexGroupDrawableId()?.let(session::hasVertexGroups) } == true }
 
 	/**
-	 * The command of a tool that reworks a group's weights.  It first runs on the active group at the tool's own defaults,
-	 * and after that as the rigger last set it on the operation strip.
+	 * Creates a command that runs [tool] on the selected vertices, reusing the last strip settings after the first run.
 	 *
 	 * @param String         id    The command's id.
 	 * @param StringResource title The command's title.

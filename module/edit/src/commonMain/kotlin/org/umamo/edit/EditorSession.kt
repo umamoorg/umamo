@@ -276,8 +276,8 @@ class EditorSession private constructor(
 	 * cannot outlive the step it belongs to and the base of the next registration is always the step
 	 * being left.
 	 *
-	 * The one record a push leaves on the strip is [ownRecord]: the step is then the first an operation already on
-	 * the strip records, and the record holds its own base, so nothing else may register against this step.
+	 * When [ownRecord] is non-null, the step belongs to an operation already on the strip, so [ownRecord] stays live
+	 * and no other registration may reuse this step's base.
 	 *
 	 * @param EditorSnapshot       snapshot  The new live state.
 	 * @param Change               change    The change that produced it.
@@ -422,7 +422,7 @@ class EditorSession private constructor(
 	 * refused, so it never registers against some other step's base.  One that should show its settings all
 	 * the same registers through [registerAdjustableOperationWithNoStep].
 	 *
-	 * @param AdjustableOperationKind kind           Which operation it is, which says where the rows the rigger sets are kept.
+	 * @param AdjustableOperationKind kind           The operation kind, determining where adjusted row values are stored.
 	 * @param PuppetModel             committedModel The model the operation's commit published.
 	 * @param String?                 areaId         The area the operation ran in, or null.
 	 * @param List                    parameters     The operation's settings as it ran.
@@ -451,12 +451,10 @@ class EditorSession private constructor(
 	}
 
 	/**
-	 * Puts an operation that ran and changed nothing on the strip.  It has no history step, since there is nothing
-	 * to undo, yet its [parameters] show, so the rigger can see that it ran and try another setting.  The first
-	 * adjustment whose [rerun] lands a changed model through [amendLastCommit] records the operation's step, and
-	 * later ones rewrite that step.  Until then the record ends as any other does: at the next push, undo, or redo.
+	 * Puts an operation that ran and changed nothing on the redo strip without recording a history step.
+	 * The first adjustment that changes the model records its step; later adjustments rewrite that step.
 	 *
-	 * @param AdjustableOperationKind kind       Which operation it is, which says where the rows the rigger sets are kept.
+	 * @param AdjustableOperationKind kind       Which operation it is, determining where its row settings are kept.
 	 * @param Change                  change     The change the operation would commit; its label titles the strip.
 	 * @param String?                 areaId     The area the operation ran in, or null.
 	 * @param List                    parameters The operation's settings as it ran.
@@ -515,9 +513,8 @@ class EditorSession private constructor(
 	 * and publishes it, keeping the record live for the next adjustment.  A rerun whose record is no longer live
 	 * is dropped, never committed over whatever the rigger did meanwhile.
 	 *
-	 * An operation that has changed nothing so far has no step to rewrite ([registerAdjustableOperationWithNoStep]).
-	 * Its adjustment lands as nothing while [model] is still the live model, and records the operation's step the
-	 * first time it is not.
+	 * For a no-step operation ([registerAdjustableOperationWithNoStep]), records the first step once [model] differs
+	 * from the live model.
 	 *
 	 * @param AdjustableOperation operation     The record the rerun was given.
 	 * @param PuppetModel         model         The recomputed document model.
@@ -549,9 +546,8 @@ class EditorSession private constructor(
 	 * Lands an adjustment of a pending-form step - [amendLastCommit]'s counterpart for an operation that changed no
 	 * model: the step is rewritten in place with [forms] laid over the pending forms it started from, and published.
 	 *
-	 * An operation with no step yet lands as [amendLastCommit] has it: as nothing while [forms] pose nothing
-	 * ([formsThatPose]), and as the operation's step the first time they do.  Refuses as that does: when [operation] is
-	 * not the live record, or the stack refuses the amend.
+	 * For a no-step operation, records the first step once [forms] pose something ([formsThatPose]).  Refuses when
+	 * [operation] is not the live record or the stack rejects the amend.
 	 *
 	 * @param AdjustableOperation   operation The record the rerun was given.
 	 * @param DeformerFormOverrides forms     The recomputed forms of the deformers the operation posed.
@@ -612,8 +608,7 @@ class EditorSession private constructor(
 	}
 
 	/**
-	 * Keeps the rows the rigger has set on [operation] for its next run, where the session is what keeps them
-	 * ([RowMemory.Session]).  The rows left alone are not kept, so the next run works them out afresh.
+	 * Stores rows adjusted on [operation] for its next run when its [RowMemory] is [RowMemory.Session].
 	 *
 	 * @param AdjustableOperation operation The record whose adjustment landed.
 	 */
@@ -874,9 +869,8 @@ class EditorSession private constructor(
 	 * misclick that clears the selection is recoverable.  A no-op (selecting the already-current
 	 * selection) records nothing.
 	 *
-	 * An item made active that an Edit or Pose session holds, as a click on its Outliner row makes it, becomes the
-	 * session's active owner in the same step, as Blender keeps Edit mode and makes the clicked mesh the active
-	 * object.  What acts on the session's active mesh then acts on the item the panels show.
+	 * If the newly active item belongs to the active Edit or Pose session, it also becomes the active owner in the
+	 * same step (matching Blender's active-object sync).
 	 *
 	 * @param Selection selection The new selection.
 	 */
@@ -1035,10 +1029,8 @@ class EditorSession private constructor(
 	 * (selecting the already-current selection) records nothing.  Not a document edit — leaves dirty
 	 * untouched.
 	 *
-	 * The session's active owner, the one a click last landed on, is made the object selection's active item in the
-	 * same step, as Blender makes a mesh clicked in Edit mode the active object, so the panels that show the active
-	 * item show the mesh, lattice, or bone being worked on.  An owner the object selection has lost since the
-	 * session opened is selected again with it.
+	 * Also makes the session's active owner the active object selection item in the same step (re-selecting it if
+	 * needed), matching Blender's active-object sync.
 	 *
 	 * @param MeshSelection meshSelection The new element selection.
 	 */
