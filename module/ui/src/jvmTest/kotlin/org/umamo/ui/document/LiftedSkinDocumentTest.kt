@@ -19,6 +19,7 @@ import org.umamo.edit.parameter.deleteParameter
 import org.umamo.edit.property.setSourceLayerDisplay
 import org.umamo.edit.structure.duplicateSelectedObjects
 import org.umamo.edit.structure.rename
+import org.umamo.edit.weight.weightsAt
 import org.umamo.format.atlas.AtlasPackOptions
 import org.umamo.format.cmo3.Cmo3
 import org.umamo.format.cmo3.caff.CaffArchive
@@ -65,6 +66,7 @@ import org.umamo.ui.model.repack.AtlasRepackReport
 import org.umamo.ui.model.repack.repackPageSizeOf
 import org.umamo.ui.model.repack.runAtlasRepack
 import org.umamo.ui.transform.deleteSelectionKeepingRest
+import org.umamo.ui.transform.vertexGroupRestsOf
 import java.io.File
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -225,6 +227,14 @@ class LiftedSkinDocumentTest {
 		// Two corners of one triangle that the same deformers hold, so a merge of them has weights to give the survivor.
 		val holdersOf = (0 until mesh.vertexCount).map { vertexIndex -> skin.influences.filter { influence -> vertexIndex in influence.vertices }.map { influence -> influence.deformerId } }
 		val mergeable = mesh.indices.asList().chunked(3).firstNotNullOf { triangle -> listOf(triangle[0] to triangle[1], triangle[1] to triangle[2]).firstOrNull { (first, second) -> holdersOf[first] == holdersOf[second] } }
+		// And two that are weighted to different deformers, two in all, so the survivor joins a group one of them is not in.
+		val weightedTo = (0 until mesh.vertexCount).map { vertexIndex -> skin.weightsAt(vertexIndex).filter { entry -> entry.weight > 0f }.map { entry -> entry.deformerId }.toSet() }
+		val acrossAnEdge =
+			mesh.indices.asList().chunked(3).firstNotNullOf { triangle ->
+				listOf(triangle[0] to triangle[1], triangle[1] to triangle[2]).firstOrNull { (first, second) ->
+					holdersOf[first] != holdersOf[second] && weightedTo[first] != weightedTo[second] && (weightedTo[first] + weightedTo[second]).size == 2
+				}
+			}
 		// A parameter one of the chain's deformers is keyed on.
 		val keyedOn =
 			skin.influences.firstNotNullOf { influence ->
@@ -249,6 +259,11 @@ class LiftedSkinDocumentTest {
 					val merge = assertNotNull(MeshTopologyOps.mergeVertices(mesh, listOf(mergeable.first, mergeable.second), MergeTarget.AtCenter))
 
 					assertTrue(session.commitMeshTopology("change.mesh.merge", lifted.id, merge), "the skin follows the merge")
+				},
+				"VerticesMergedAcrossAGroup" to { session ->
+					val merge = assertNotNull(MeshTopologyOps.mergeVertices(mesh, listOf(acrossAnEdge.first, acrossAnEdge.second), MergeTarget.AtCenter))
+
+					assertTrue(session.commitMeshTopology("change.mesh.merge", lifted.id, merge) { deformerId -> vertexGroupRestsOf(session.model.value, lifted.id, deformerId) }, "the skin follows the merge")
 				},
 				"BoneDeleted" to { session ->
 					session.setSelection(Selection(setOf(SelectionTarget.Deformer(lastDeformer)), SelectionTarget.Deformer(lastDeformer)))

@@ -6,6 +6,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.umamo.edit.AdjustableOperation
+import org.umamo.edit.AdjustableOperationKind
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.NoticePlacement
@@ -202,7 +203,12 @@ private fun registerGenerateMesh(
 	val session = host.session
 	var seeded = options
 	var adjustmentJob: Job? = null
-	session.registerAdjustableOperation(committed, areaId, options.rows(minimumAlphaThreshold)) { record ->
+	val operationKind =
+		when (options.kind) {
+			MeshGenerationKind.FromArt -> AdjustableOperationKind.GenerateMesh
+			MeshGenerationKind.Quad -> AdjustableOperationKind.GenerateQuadMesh
+		}
+	session.registerAdjustableOperation(operationKind, committed, areaId, options.rows(minimumAlphaThreshold)) { record ->
 		var current = record
 		val reseeded = seeded.reseededRows(record, minimumAlphaThreshold)
 

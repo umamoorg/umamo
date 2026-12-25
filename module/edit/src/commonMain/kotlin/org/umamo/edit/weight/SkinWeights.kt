@@ -1,5 +1,18 @@
-package org.umamo.runtime.model
+package org.umamo.edit.weight
 
+import org.umamo.runtime.model.CUBISM_INFLUENCE_LIMIT
+import org.umamo.runtime.model.DeformerId
+import org.umamo.runtime.model.Drawable
+import org.umamo.runtime.model.KeyformCell
+import org.umamo.runtime.model.KeyformGrid
+import org.umamo.runtime.model.MeshDeltaForm
+import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.SkinBinding
+import org.umamo.runtime.model.SkinInfluence
+import org.umamo.runtime.model.limitVertexShares
+import org.umamo.runtime.model.memberIndexByVertex
+import org.umamo.runtime.model.memberWeightsByVertex
+import org.umamo.runtime.model.skinShareWeightsOf
 import kotlin.math.abs
 
 /*
@@ -13,13 +26,15 @@ import kotlin.math.abs
  *
  * A weight an edit brings to 0 stays a member at 0: the deformer still places the vertex.  Only an edit that takes
  * vertices out of a group ends a membership.
+ *
+ * The tools that rework weights a deformer already gives, such as Levels and Smooth, are in SkinWeightTools.kt.
  */
 
 /**
  * One float step at 1: as far as rounding alone puts a vertex's summed weights from where they stand on paper.  Sums
  * that near are taken as equal, so an edit that asks for what a vertex already has changes nothing.
  */
-private const val WEIGHT_SUM_STEP = 1.1920929e-7f
+internal const val WEIGHT_SUM_STEP = 1.1920929e-7f
 
 /**
  * How an edit of one deformer's weight on a vertex treats the vertex's other weights.
@@ -46,7 +61,7 @@ data class VertexWeight(val deformerId: DeformerId, val weight: Float)
  * @property Float     unlockedSum What the unlocked ones give it together.
  * @property List<Int> unlocked    The unlocked influences that hold the vertex, by index.
  */
-private class OtherWeights(val lockedSum: Float, val unlockedSum: Float, val unlocked: List<Int>)
+internal class OtherWeights(val lockedSum: Float, val unlockedSum: Float, val unlocked: List<Int>)
 
 /**
  * A skin's weights laid out for editing: per influence one weight per mesh vertex, NaN where the vertex is not a
@@ -55,7 +70,7 @@ private class OtherWeights(val lockedSum: Float, val unlockedSum: Float, val unl
  * @property SkinBinding binding     The skin being edited.
  * @property Int         vertexCount The mesh's vertex count.
  */
-private class WeightTable(private val binding: SkinBinding, private val vertexCount: Int) {
+internal class WeightTable(private val binding: SkinBinding, private val vertexCount: Int) {
 	private val rows: List<FloatArray> = binding.influences.map { influence -> memberWeightsByVertex(influence, vertexCount) }
 	private val weightsChanged = BooleanArray(rows.size)
 	private val membersChanged = BooleanArray(rows.size)
@@ -94,14 +109,14 @@ private class WeightTable(private val binding: SkinBinding, private val vertexCo
 	}
 
 	/**
-	 * What every influence but one gives a vertex.
+	 * What every influence but the ones being set gives a vertex.
 	 *
 	 * @param Int             vertexIndex The vertex.
-	 * @param Int             exceptIndex The influence left out, or -1 to read them all.
+	 * @param List<Int>       except      The influences left out, or none to read them all.
 	 * @param Set<DeformerId> locked      The locked deformers.
 	 * @return OtherWeights The sums, and the unlocked influences that hold the vertex.
 	 */
-	fun othersOf(vertexIndex: Int, exceptIndex: Int, locked: Set<DeformerId>): OtherWeights {
+	fun othersOf(vertexIndex: Int, except: List<Int>, locked: Set<DeformerId>): OtherWeights {
 		var lockedSum = 0f
 		var unlockedSum = 0f
 		val unlocked = ArrayList<Int>()
@@ -109,7 +124,7 @@ private class WeightTable(private val binding: SkinBinding, private val vertexCo
 		for (influenceIndex in rows.indices) {
 			val weight = rows[influenceIndex][vertexIndex]
 
-			if (influenceIndex == exceptIndex || weight.isNaN()) {
+			if (weight.isNaN() || influenceIndex in except) {
 				continue
 			}
 
@@ -142,6 +157,40 @@ private class WeightTable(private val binding: SkinBinding, private val vertexCo
 			val scaled = if (influenceIndex == lastAboveZero) (target - given).coerceAtLeast(0f) else (weight / sum * target).toFloat()
 			put(influenceIndex, vertexIndex, scaled)
 			given += scaled
+		}
+	}
+
+	/**
+	 * Fits a vertex's weights together once an edit has set the ones it is about.  Those are held to what the locked
+	 * weights leave, scaled down together where they ask for more.  The vertex's other unlocked weights then fill the
+	 * rest with [WeightEditRules.autoNormalize], and without it come down only where the sum would pass 1.  Whatever no
+	 * influence takes is the parent's.
+	 *
+	 * @param Int             vertexIndex The vertex.
+	 * @param List<Int>       edited      The influences the edit set, none of them locked.
+	 * @param WeightEditRules rules       How the other weights are treated.
+	 */
+	fun settle(vertexIndex: Int, edited: List<Int>, rules: WeightEditRules) {
+		val others = othersOf(vertexIndex, edited, rules.locked)
+		val available = (1f - others.lockedSum).coerceAtLeast(0f)
+		val holding = edited.filter { influenceIndex -> !rows[influenceIndex][vertexIndex].isNaN() }
+		var taken = 0f
+
+		for (influenceIndex in holding) {
+			taken += rows[influenceIndex][vertexIndex]
+		}
+
+		if (taken > available) {
+			scaleTo(holding, vertexIndex, available)
+			taken = available
+		}
+
+		val room = (1f - taken - others.lockedSum).coerceAtLeast(0f)
+		// The others fill the room when they are kept to the whole, and otherwise only come down to fit it.
+		val othersScale = if (rules.autoNormalize) others.unlockedSum > 0f && abs(others.unlockedSum - room) > WEIGHT_SUM_STEP else others.unlockedSum > room + WEIGHT_SUM_STEP
+
+		if (othersScale) {
+			scaleTo(others.unlocked, vertexIndex, room)
 		}
 	}
 
@@ -195,6 +244,11 @@ private fun SkinInfluence.withWeightsOf(weightByVertex: FloatArray): SkinInfluen
 private fun SkinInfluence.withMembersOf(weightByVertex: FloatArray, joinRests: FloatArray?): SkinInfluence {
 	val memberBefore = memberIndexByVertex(this, weightByVertex.size)
 	val members = weightByVertex.indices.filter { vertexIndex -> !weightByVertex[vertexIndex].isNaN() }
+
+	// A vertex an edit put in and took out again leaves the members as they were.
+	if (members.toIntArray().contentEquals(vertices)) {
+		return withWeightsOf(weightByVertex)
+	}
 
 	/**
 	 * A per-member array of pairs carried over to the new members: a kept member's pair as it was, and a joined
@@ -308,6 +362,7 @@ fun SkinBinding.withGroupWeights(
 	}
 
 	val table = WeightTable(this, vertexCount)
+	val edited = listOf(groupIndex)
 	val canJoin = joinRests != null && joinRests.size == vertexCount * 2
 
 	for (vertexIndex in vertices) {
@@ -327,17 +382,8 @@ fun SkinBinding.withGroupWeights(
 			continue
 		}
 
-		val others = table.othersOf(vertexIndex, groupIndex, rules.locked)
-		val held = wanted.coerceIn(0f, (1f - others.lockedSum).coerceAtLeast(0f))
-		val room = (1f - held - others.lockedSum).coerceAtLeast(0f)
-		// The others fill the room when they are kept to the whole, and otherwise only come down to fit it.
-		val othersScale = if (rules.autoNormalize) others.unlockedSum > 0f && abs(others.unlockedSum - room) > WEIGHT_SUM_STEP else others.unlockedSum > room + WEIGHT_SUM_STEP
-
-		if (othersScale) {
-			table.scaleTo(others.unlocked, vertexIndex, room)
-		}
-
-		table.put(groupIndex, vertexIndex, held)
+		table.put(groupIndex, vertexIndex, wanted.coerceIn(0f, 1f))
+		table.settle(vertexIndex, edited, rules)
 	}
 
 	return table.rebuilt { joinRests }
@@ -363,7 +409,7 @@ fun SkinBinding.withParentWeights(vertices: IntArray, vertexCount: Int, locked: 
 			continue
 		}
 
-		val bones = table.othersOf(vertexIndex, -1, locked)
+		val bones = table.othersOf(vertexIndex, emptyList(), locked)
 
 		if (bones.unlockedSum <= 0f) {
 			continue
@@ -411,7 +457,7 @@ fun SkinBinding.withoutMembers(deformerId: DeformerId, vertices: IntArray, verte
 		table.put(groupIndex, vertexIndex, Float.NaN)
 
 		if (rules.autoNormalize) {
-			val others = table.othersOf(vertexIndex, groupIndex, rules.locked)
+			val others = table.othersOf(vertexIndex, listOf(groupIndex), rules.locked)
 			table.scaleTo(others.unlocked, vertexIndex, (1f - others.lockedSum).coerceAtLeast(0f))
 		}
 	}
@@ -436,7 +482,7 @@ fun SkinBinding.withoutMembersOfAnyGroup(vertices: IntArray, vertexCount: Int, l
 			continue
 		}
 
-		for (influenceIndex in table.othersOf(vertexIndex, -1, locked).unlocked) {
+		for (influenceIndex in table.othersOf(vertexIndex, emptyList(), locked).unlocked) {
 			table.put(influenceIndex, vertexIndex, Float.NaN)
 		}
 	}
@@ -462,7 +508,7 @@ fun SkinBinding.normalizedAll(vertices: IntArray, vertexCount: Int, locked: Set<
 			continue
 		}
 
-		val bones = table.othersOf(vertexIndex, -1, locked)
+		val bones = table.othersOf(vertexIndex, emptyList(), locked)
 		val target = (1f - bones.lockedSum).coerceAtLeast(0f)
 
 		if (bones.unlockedSum > 0f && abs(bones.unlockedSum - target) > WEIGHT_SUM_STEP) {
@@ -517,7 +563,7 @@ fun SkinBinding.withWeightsCopied(fromVertex: Int, vertices: IntArray, vertexCou
 			table.put(influenceIndex, vertexIndex, table.weightAt(influenceIndex, fromVertex))
 		}
 
-		val bones = table.othersOf(vertexIndex, -1, locked)
+		val bones = table.othersOf(vertexIndex, emptyList(), locked)
 		val room = (1f - bones.lockedSum).coerceAtLeast(0f)
 
 		if (bones.unlockedSum > room + WEIGHT_SUM_STEP) {

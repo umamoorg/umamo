@@ -1,6 +1,7 @@
 package org.umamo.ui.transform
 
 import org.umamo.edit.AdjustableOperation
+import org.umamo.edit.AdjustableOperationKind
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.ProportionalEditState
@@ -76,7 +77,7 @@ internal fun registerMeshTransformAdjustment(
 		return null
 	}
 
-	return session.registerAdjustableOperation(session.model.value, areaId, rows) { record ->
+	return session.registerAdjustableOperation(AdjustableOperationKind.TransformElements, session.model.value, areaId, rows) { record ->
 		val adjusted = transformGestureParametersOf(kind, TransformRowSpace.World, record.parameters)
 		val proportionalRows = rederiveProportionalHalos(transform, record.parameters)
 		// The drive's own compute and landing, so a replay and the gesture it replays cannot drift apart.
@@ -125,7 +126,7 @@ internal fun registerSlideAdjustment(
 	neighborIndex: Int,
 	factor: Float,
 ): AdjustableOperation? =
-	session.registerAdjustableOperation(session.model.value, areaId, slideParameters(factor)) { record ->
+	session.registerAdjustableOperation(AdjustableOperationKind.SlideVertex, session.model.value, areaId, slideParameters(factor)) { record ->
 		val adjustedFactor = record.parameters.floatValue(TransformParameterKeys.SLIDE_FACTOR, factor)
 		val jobs = meshDriveJobs(transform, geometryByOwner, wholeMeshes = false).filter { job -> job.owner == owner }
 		val slide = SlideMove(owner, vertexIndex, SlideLanding(neighborIndex, adjustedFactor))
@@ -166,7 +167,7 @@ internal fun registerObjectTransformAdjustment(
 		return null
 	}
 
-	return session.registerAdjustableOperation(session.model.value, areaId, rows) { record ->
+	return session.registerAdjustableOperation(AdjustableOperationKind.TransformObjects, session.model.value, areaId, rows) { record ->
 		val adjusted = transformGestureParametersOf(kind, TransformRowSpace.World, record.parameters)
 		val jobs = meshDriveJobs(transform, geometryByOwner, wholeMeshes = true)
 		val request =
@@ -208,7 +209,7 @@ internal fun registerBonePoseAdjustment(
 		return null
 	}
 
-	return session.registerAdjustableOperation(session.model.value, areaId, rows) { record ->
+	return session.registerAdjustableOperation(AdjustableOperationKind.PoseBones, session.model.value, areaId, rows) { record ->
 		val adjusted = transformGestureParametersOf(kind, TransformRowSpace.World, record.parameters)
 		val request = ObjectDriveRequest(MeshDriveRequest(kind, adjusted, emptyList(), null, record.baseSnapshot.model), emptyMap(), boneMovesOf(transform, kind, adjusted, poseById), BoneLanding.Pose)
 		session.amendLastPendingDeformerForms(record, DeformerFormOverrides(pivots = computeObjectDrive(request).bonePivots))

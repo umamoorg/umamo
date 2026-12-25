@@ -1,6 +1,7 @@
 package org.umamo.ui.transform
 
 import org.umamo.edit.AdjustableOperation
+import org.umamo.edit.AdjustableOperationKind
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ElementEditKind
@@ -227,7 +228,7 @@ internal fun runToShape(
 		return null
 	}
 
-	val settings = ToShapeSettings(shape)
+	val settings = toShapeSettingsOf(session.adjustedRows(AdjustableOperationKind.ToShape)).copy(shape = shape)
 	val capture = toShapeCaptureOf(session, geometries, topologyByOwner, activeAnchor, stage)?.takeIf { captured -> captured.moves(settings) }
 
 	if (capture == null) {
@@ -267,7 +268,7 @@ internal fun registerToShapeAdjustment(
 	settings: ToShapeSettings,
 	depthRotationBefore: DepthRotationSetup,
 ): AdjustableOperation? =
-	session.registerAdjustableOperation(session.model.value, areaId, toShapeParameters(settings)) { record ->
+	session.registerAdjustableOperation(AdjustableOperationKind.ToShape, session.model.value, areaId, toShapeParameters(settings)) { record ->
 		val adjusted = toShapeSettingsOf(record.parameters)
 
 		if (session.amendDrive(record, capture.drive(adjusted, record.baseSnapshot.model), capture.stage)) {

@@ -725,6 +725,7 @@ private fun NumberEntryField(
 									focusManager.clearFocus()
 									true
 								}
+
 								event.type == KeyEventType.KeyDown && event.key == Key.Escape -> {
 									// In the main window the shell's key ladder previews Escape and routes it to the cancel
 									// hook parked above, so this never runs there.  A field inside a popup is on the popup's
@@ -735,6 +736,7 @@ private fun NumberEntryField(
 									focusManager.clearFocus()
 									true
 								}
+
 								else -> {
 									false
 								}

@@ -165,7 +165,7 @@ class PendingBonePoseTest {
 		val held = pivot(3f)
 		session.poseBone(tip, held)
 		session.poseBone(spine, pivot(1f))
-		val operation = assertNotNull(session.registerAdjustableOperation(session.model.value, "area", listOf(OperatorParameter.IntParameter("x", "op.x", 1, 0, 2))) {})
+		val operation = assertNotNull(session.registerAdjustableOperation(AdjustableOperationKind.MergeVertices, session.model.value, "area", listOf(OperatorParameter.IntParameter("x", "op.x", 1, 0, 2))) {})
 		val stepsBefore = session.historyView.value.steps.size
 		val amended = pivot(5f)
 

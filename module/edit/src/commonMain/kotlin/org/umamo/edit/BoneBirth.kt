@@ -1,8 +1,7 @@
 package org.umamo.edit
 
 /*
- * How Add Bone bears a bone.  The session's tool settings remember the last birth, so the types sit beside them;
- * the operation's strip rows are in structure/BoneCreationEdits.kt.
+ * How Add Bone bears a bone.  The operation's strip rows are in structure/BoneCreationEdits.kt.
  */
 
 /**
