@@ -1,5 +1,6 @@
 package org.umamo.ui.transform
 
+import org.umamo.edit.AdjustableOperationKind
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.SelectionTarget
@@ -42,7 +43,7 @@ internal fun EditorSession.setLatticeSizeAdjustable(warpId: DeformerId, rows: In
 		return
 	}
 
-	registerAdjustableOperation(model.value, areaId, latticeSizeParameters(rows, columns)) { record ->
+	registerAdjustableOperation(AdjustableOperationKind.ResizeLattice, model.value, areaId, latticeSizeParameters(rows, columns)) { record ->
 		val size =
 			LatticeSize(
 				record.parameters.intValue(LatticeResizeParameterKeys.ROWS, rows),
@@ -59,7 +60,8 @@ internal fun EditorSession.setLatticeSizeAdjustable(warpId: DeformerId, rows: In
 /**
  * Splits every cell of [warpIds]' lattices by [rowSplits] x [columnSplits] as one undo step - a quad-mode warp keeps
  * its map exactly - and registers the subdivision on the operation strip in [areaId] with its Row and Column Splits.
- * A warp the split would take past the largest lattice is left alone.  Refused in Pose mode.
+ * A warp the split would take past the largest lattice is left alone.  Refused in Pose mode.  Each factor is the one the
+ * rigger last set on the strip, and 2 before that.
  *
  * @param List<DeformerId> warpIds      The warps to subdivide.
  * @param String?          areaId       The area the strip should show in, or null for nowhere.
@@ -69,8 +71,8 @@ internal fun EditorSession.setLatticeSizeAdjustable(warpId: DeformerId, rows: In
 internal fun EditorSession.subdivideLatticesAdjustable(
 	warpIds: List<DeformerId>,
 	areaId: String?,
-	rowSplits: Int = 2,
-	columnSplits: Int = 2,
+	rowSplits: Int = adjustedRows(AdjustableOperationKind.SubdivideLattice).intValue(LatticeResizeParameterKeys.ROW_SPLITS, 2),
+	columnSplits: Int = adjustedRows(AdjustableOperationKind.SubdivideLattice).intValue(LatticeResizeParameterKeys.COLUMN_SPLITS, 2),
 ) {
 	if (mode.value == EditorMode.Pose || warpIds.isEmpty()) {
 		return
@@ -82,7 +84,7 @@ internal fun EditorSession.subdivideLatticesAdjustable(
 		return
 	}
 
-	registerAdjustableOperation(model.value, areaId, latticeSplitParameters(rowSplits, columnSplits)) { record ->
+	registerAdjustableOperation(AdjustableOperationKind.SubdivideLattice, model.value, areaId, latticeSplitParameters(rowSplits, columnSplits)) { record ->
 		val base = record.baseSnapshot.model
 		val splitRows = record.parameters.intValue(LatticeResizeParameterKeys.ROW_SPLITS, rowSplits)
 		val splitColumns = record.parameters.intValue(LatticeResizeParameterKeys.COLUMN_SPLITS, columnSplits)

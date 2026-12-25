@@ -4,6 +4,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.umamo.edit.AdjustableOperation
+import org.umamo.edit.AdjustableOperationKind
 import org.umamo.edit.NoticePlacement
 import org.umamo.edit.atlas.commitArtworkRelinked
 import org.umamo.edit.atlas.commitArtworkReloaded
@@ -496,7 +497,7 @@ suspend fun runReloadArtwork(host: AtlasRepackHost, request: ReloadArtworkReques
 		// "Updated" counts the tiles that took new art and the drawables that had their visibility changed.
 		listOf((change.replacedCount + change.visibilityCount).toString(), change.addedCount.toString(), change.matchedCount.toString(), change.missingCount.toString()),
 	)
-	session.registerAdjustableOperation(committed, areaId, matchArtworkParameters(request.matchThreshold, request.options)) { record ->
+	session.registerAdjustableOperation(AdjustableOperationKind.ReloadArtwork, committed, areaId, matchArtworkParameters(request.matchThreshold, request.options)) { record ->
 		host.scope.launch { adjustReloadArtwork(host, record, request, publish) }
 	}
 
@@ -638,7 +639,7 @@ suspend fun runRelinkArtwork(host: AtlasRepackHost, request: RelinkArtworkReques
 		return false
 	}
 
-	session.registerAdjustableOperation(session.model.value, areaId, addArtworkParameters(request.options, placed = false)) { record ->
+	session.registerAdjustableOperation(AdjustableOperationKind.RelinkArtwork, session.model.value, areaId, addArtworkParameters(request.options, placed = false)) { record ->
 		host.scope.launch { adjustRelinkArtwork(host, record, request) }
 	}
 

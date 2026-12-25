@@ -1,6 +1,7 @@
 package org.umamo.edit.mesh
 
 import org.umamo.edit.ActiveMeshElement
+import org.umamo.edit.AdjustableOperationKind
 import org.umamo.edit.BONE_HEAD_VERTEX
 import org.umamo.edit.BONE_TAIL_VERTEX
 import org.umamo.edit.EditorMode
@@ -236,7 +237,7 @@ class BoneExtrudeTest {
 		val newId = DeformerId("spine_001")
 		session.commitBoneRest(DeformerChange.ReshapeBone(listOf(newId), ElementEditKind.Grab), pulledTo(session.model.value, newId, 30f), 0)
 
-		val record = assertNotNull(session.registerAdjustableOperation(session.model.value, area, emptyList()) { adjusted -> session.amendLastCommit(adjusted, pulledTo(adjusted.baseSnapshot.model, newId, 45f)) })
+		val record = assertNotNull(session.registerAdjustableOperation(AdjustableOperationKind.MergeVertices, session.model.value, area, emptyList()) { adjusted -> session.amendLastCommit(adjusted, pulledTo(adjusted.baseSnapshot.model, newId, 45f)) })
 		assertEquals(0f, (record.baseSnapshot.model.deformerById[newId] as Deformer.Rotation).length, "a rerun starts from the bone as it was born")
 		// The confirm registers the strip and then ends the gesture.
 		session.clearMeshOperator()
@@ -272,7 +273,7 @@ class BoneExtrudeTest {
 	fun aCancelledExtrudeGivesTheStepBeforeItItsStripBack() {
 		val session = editing(listOf(spine), mapOf(spine to listOf(tail)))
 		session.commitBoneRest(DeformerChange.ReshapeBone(listOf(spine), ElementEditKind.Grab), pulledTo(session.model.value, spine, boneOf(session, spine).length + 5f), 0)
-		val record = assertNotNull(session.registerAdjustableOperation(session.model.value, area, emptyList()) {})
+		val record = assertNotNull(session.registerAdjustableOperation(AdjustableOperationKind.MergeVertices, session.model.value, area, emptyList()) {})
 		assertTrue(session.extrudeBones(area))
 		assertNull(session.adjustableOperation.value, "the extrude's step takes the strip")
 

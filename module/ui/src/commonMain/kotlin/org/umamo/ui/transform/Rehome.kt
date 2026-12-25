@@ -1,5 +1,6 @@
 package org.umamo.ui.transform
 
+import org.umamo.edit.AdjustableOperationKind
 import org.umamo.edit.EditorSession
 import org.umamo.edit.NoticePlacement
 import org.umamo.edit.SelectionTarget
@@ -240,7 +241,7 @@ private fun EditorSession.rehomeAdjustable(change: Change, children: RehomedChil
 	val rehome = childrenRehomed(before, unconverted, children)
 	mutate(change) { rehome.model }
 	reportRehome(before, rehome, "re-parented")
-	registerAdjustableOperation(model.value, areaId, rehomeParameters(keepInPlace = true)) { record ->
+	registerAdjustableOperation(AdjustableOperationKind.Reparent, model.value, areaId, rehomeParameters(keepInPlace = true)) { record ->
 		val base = record.baseSnapshot.model
 		val rerunMoved = moved(base)
 		val landed =

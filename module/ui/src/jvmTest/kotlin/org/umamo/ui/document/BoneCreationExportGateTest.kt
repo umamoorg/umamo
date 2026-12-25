@@ -4,6 +4,7 @@ import io.github.vinceglb.filekit.PlatformFile
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import org.umamo.edit.ActiveMeshElement
+import org.umamo.edit.AdjustableOperationKind
 import org.umamo.edit.BONE_TAIL_VERTEX
 import org.umamo.edit.BoneBirth
 import org.umamo.edit.BoneHeadAt
@@ -16,6 +17,7 @@ import org.umamo.edit.SelectionTarget
 import org.umamo.edit.keyform.addBoneAngleParameters
 import org.umamo.edit.keyform.angleParameterBones
 import org.umamo.edit.mesh.extrudeBones
+import org.umamo.edit.structure.boneCreationParameters
 import org.umamo.edit.structure.clearParentTargets
 import org.umamo.edit.structure.duplicateSelectedObjects
 import org.umamo.edit.structure.flipSelectedBoneNames
@@ -108,7 +110,7 @@ class BoneCreationExportGateTest {
 			// A bone with its angle parameter, over the selection.
 			val wrapped = wrappedDrawables.map { drawableId -> SelectionTarget.Drawable(drawableId) } + SelectionTarget.Deformer(wrappedWarp.id)
 			session.setSelection(Selection(wrapped.toSet(), wrapped.first()))
-			session.setBoneBirth(BoneBirth(BoneHeadAt.SelectionCenter, createParameter = true))
+			session.keepAdjustedRows(AdjustableOperationKind.AddBone, boneCreationParameters(BoneBirth(BoneHeadAt.SelectionCenter, createParameter = true)))
 			session.createBoneAdjustable(null)
 			val keyedId = assertIs<SelectionTarget.Deformer>(session.selection.value.active, "the created bone is selected").id
 			val keyed = assertIs<Deformer.Rotation>(session.model.value.deformerById[keyedId])
@@ -126,7 +128,7 @@ class BoneCreationExportGateTest {
 			// A bone with its one keyform, on the cursor with nothing selected.
 			val beforeLone = session.model.value
 			session.setSelection(Selection(emptySet(), null))
-			session.setBoneBirth(BoneBirth(BoneHeadAt.SelectionCenter, createParameter = false))
+			session.keepAdjustedRows(AdjustableOperationKind.AddBone, boneCreationParameters(BoneBirth(BoneHeadAt.SelectionCenter, createParameter = false)))
 			session.setCursor2d(base.worldOriginX + 120f, base.worldOriginZ + 340f)
 			session.createBoneAdjustable(null)
 			val loneId = assertIs<SelectionTarget.Deformer>(session.selection.value.active, "the second bone is selected").id

@@ -1,6 +1,7 @@
 package org.umamo.edit.weight
 
 import org.umamo.edit.AdjustableOperation
+import org.umamo.edit.AdjustableOperationKind
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshElement
@@ -8,6 +9,7 @@ import org.umamo.edit.MeshSelectMode
 import org.umamo.edit.MeshSelectionOps
 import org.umamo.edit.MeshTopology
 import org.umamo.edit.OperatorParameter
+import org.umamo.edit.RowMemory
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.VertexGroupRef
 import org.umamo.edit.activeVertexGroup
@@ -248,6 +250,7 @@ fun EditorSession.assignVertexWeights(drawableId: DrawableId, group: VertexGroup
 	val rules = weightEditRulesOf(drawableId)
 
 	return commitAdjustable(
+		AdjustableOperationKind.AssignWeight,
 		WeightChange.Assign(drawableId, group),
 		areaId,
 		assignParameters(weight),
@@ -290,11 +293,16 @@ fun EditorSession.removeVerticesFromAllGroups(targets: List<WeightTarget>) {
  * with [lockActive] so do each drawable's active group's.
  *
  * @param List<WeightTarget> targets    The drawables and their vertices.
- * @param Boolean            lockActive Whether each drawable's active group is held as a locked one is.
+ * @param Boolean            lockActive Whether each drawable's active group is held as a locked one is; by default as the
+ *   rigger last set the row, and on before that.
  * @param String?            areaId     The area the strip shows in, or null.
  * @return Boolean True when a step was recorded.
  */
-fun EditorSession.normalizeAllWeights(targets: List<WeightTarget>, lockActive: Boolean, areaId: String? = null): Boolean {
+fun EditorSession.normalizeAllWeights(
+	targets: List<WeightTarget>,
+	lockActive: Boolean = lockActiveOf(adjustedRows(AdjustableOperationKind.NormalizeAllWeights), fallback = true),
+	areaId: String? = null,
+): Boolean {
 	val lockedByDrawable = targets.associate { target -> target.drawableId to lockedVertexGroupsOf(target.drawableId) }
 	val activeByDrawable = targets.associate { target -> target.drawableId to (activeVertexGroupOf(target.drawableId) as? VertexGroupRef.OfDeformer)?.deformerId }
 
@@ -312,9 +320,13 @@ fun EditorSession.normalizeAllWeights(targets: List<WeightTarget>, lockActive: B
 			edited.withSkinEdited(target.drawableId) { _, skin, vertexCount -> skin.normalizedAll(target.vertices, vertexCount, locked) }
 		}
 
-	return commitAdjustable(WeightChange.NormalizeAll(targets.map { target -> target.drawableId }), areaId, normalizeAllParameters(lockActive), { model -> normalized(model, lockActive) }, {}) { model, parameters ->
-		normalized(model, lockActiveOf(parameters, lockActive))
-	}
+	return commitAdjustable(
+		AdjustableOperationKind.NormalizeAllWeights,
+		WeightChange.NormalizeAll(targets.map { target -> target.drawableId }),
+		areaId,
+		normalizeAllParameters(lockActive),
+		{ model -> normalized(model, lockActive) },
+	) { model, parameters -> normalized(model, lockActiveOf(parameters, lockActive)) }
 }
 
 /**
@@ -324,11 +336,16 @@ fun EditorSession.normalizeAllWeights(targets: List<WeightTarget>, lockActive: B
  * vertex to, this is what the export would write.
  *
  * @param List<WeightTarget> targets The drawables and their vertices.
- * @param Int                limit   The most deformers a vertex is left weighted to.
+ * @param Int                limit   The most deformers a vertex is left weighted to; by default as the rigger last set the
+ *   row, and what a Cubism export holds a vertex to before that.
  * @param String?            areaId  The area the strip shows in, or null.
  * @return Boolean True when a step was recorded.
  */
-fun EditorSession.limitTotalWeights(targets: List<WeightTarget>, limit: Int = WEIGHT_LIMIT_DEFAULT, areaId: String? = null): Boolean {
+fun EditorSession.limitTotalWeights(
+	targets: List<WeightTarget>,
+	limit: Int = weightLimitOf(adjustedRows(AdjustableOperationKind.LimitTotalWeights), fallback = WEIGHT_LIMIT_DEFAULT),
+	areaId: String? = null,
+): Boolean {
 	/**
 	 * The model with the targets limited.
 	 *
@@ -341,9 +358,13 @@ fun EditorSession.limitTotalWeights(targets: List<WeightTarget>, limit: Int = WE
 			edited.withSkinEdited(target.drawableId) { drawable, _, _ -> edited.skinLimitedTo(drawable, target.vertices, most) }
 		}
 
-	return commitAdjustable(WeightChange.LimitTotal(targets.map { target -> target.drawableId }), areaId, limitTotalParameters(limit), { model -> limited(model, limit) }, {}) { model, parameters ->
-		limited(model, weightLimitOf(parameters, limit))
-	}
+	return commitAdjustable(
+		AdjustableOperationKind.LimitTotalWeights,
+		WeightChange.LimitTotal(targets.map { target -> target.drawableId }),
+		areaId,
+		limitTotalParameters(limit),
+		{ model -> limited(model, limit) },
+	) { model, parameters -> limited(model, weightLimitOf(parameters, limit)) }
 }
 
 /**
@@ -351,20 +372,23 @@ fun EditorSession.limitTotalWeights(targets: List<WeightTarget>, limit: Int = WE
  * again from the model it started on.  An edit that changes nothing records nothing, and its rows show all the same:
  * the rigger sees that the tool ran, and a changed row that does change something records the step then.
  *
- * @param WeightChange change     The edit descriptor.
- * @param String?      areaId     The area the strip shows in, or null.
- * @param List         parameters The strip's rows as the tool first ran.
- * @param Function     run        The tool as it first ran, over the model.
- * @param Function     adjusted   Called with the rows once a changed row has landed, for a tool that remembers one.
- * @param Function     rerun      The tool under changed rows, over the model it started on.
+ * @param AdjustableOperationKind kind       Which tool it is.
+ * @param WeightChange            change     The edit descriptor.
+ * @param String?                 areaId     The area the strip shows in, or null.
+ * @param List                    parameters The strip's rows as the tool first ran.
+ * @param Function                run        The tool as it first ran, over the model.
+ * @param Function                adjusted   Called with the rows once a changed row has landed, for a tool that keeps one itself
+ *   ([RowMemory.OwnStore]).
+ * @param Function                rerun      The tool under changed rows, over the model it started on.
  * @return Boolean True when a step was recorded.
  */
 internal fun EditorSession.commitAdjustable(
+	kind: AdjustableOperationKind,
 	change: WeightChange,
 	areaId: String?,
 	parameters: List<OperatorParameter>,
 	run: (PuppetModel) -> PuppetModel,
-	adjusted: (List<OperatorParameter>) -> Unit,
+	adjusted: (List<OperatorParameter>) -> Unit = {},
 	rerun: (PuppetModel, List<OperatorParameter>) -> PuppetModel,
 ): Boolean {
 	val before = model.value
@@ -383,9 +407,9 @@ internal fun EditorSession.commitAdjustable(
 	}
 
 	if (recorded) {
-		registerAdjustableOperation(model.value, areaId, parameters, ::adjust)
+		registerAdjustableOperation(kind, model.value, areaId, parameters, ::adjust)
 	} else {
-		registerAdjustableOperationWithNoStep(change, areaId, parameters, ::adjust)
+		registerAdjustableOperationWithNoStep(kind, change, areaId, parameters, ::adjust)
 	}
 
 	return recorded

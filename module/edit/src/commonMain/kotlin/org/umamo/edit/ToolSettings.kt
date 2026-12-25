@@ -38,10 +38,8 @@ internal class ToolSettings(private val notify: (String, NoticePlacement) -> Uni
 	/** The depth rotation's pivot depth along world Y (see [SessionToolSettings.pivotDepth]). */
 	override val pivotDepth: StateFlow<Float> = mutablePivotDepth.asStateFlow()
 
-	private val mutableBoneBirth = MutableStateFlow(BoneBirth())
-
-	/** How Add Bone bears its next bone (see [SessionToolSettings.boneBirth]). */
-	override val boneBirth: StateFlow<BoneBirth> = mutableBoneBirth.asStateFlow()
+	// The rows each operation's next run starts from, by row key.  A plain map, since only a run reads it.
+	private val adjustedRowsByKind = HashMap<AdjustableOperationKind, Map<String, OperatorParameter>>()
 
 	private val mutableDepthSurface = MutableStateFlow(DepthSurface.Unchanged)
 
@@ -143,12 +141,21 @@ internal class ToolSettings(private val notify: (String, NoticePlacement) -> Uni
 	}
 
 	/**
-	 * Sets how the next bone is born (see [SessionToolSettings.setBoneBirth]).
+	 * The rows kept for an operation's next run (see [SessionToolSettings.adjustedRows]).
 	 *
-	 * @param BoneBirth birth The birth settings.
+	 * @param AdjustableOperationKind kind The operation.
+	 * @return List<OperatorParameter> The rows.
 	 */
-	override fun setBoneBirth(birth: BoneBirth) {
-		mutableBoneBirth.value = birth
+	override fun adjustedRows(kind: AdjustableOperationKind): List<OperatorParameter> = adjustedRowsByKind[kind]?.values?.toList().orEmpty()
+
+	/**
+	 * Keeps rows for an operation's next run (see [SessionToolSettings.keepAdjustedRows]).
+	 *
+	 * @param AdjustableOperationKind kind The operation.
+	 * @param List<OperatorParameter> rows The rows.
+	 */
+	override fun keepAdjustedRows(kind: AdjustableOperationKind, rows: List<OperatorParameter>) {
+		adjustedRowsByKind[kind] = adjustedRowsByKind[kind].orEmpty() + rows.associateBy { row -> row.key }
 	}
 
 	/**
