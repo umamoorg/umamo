@@ -24,10 +24,14 @@ import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.ElementOwner
+import org.umamo.runtime.model.KeyformCell
+import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.runtime.model.SkinBinding
+import org.umamo.runtime.model.WarpLatticeForm
 import org.umamo.runtime.model.skinProblems
 import kotlin.math.abs
 import kotlin.test.Test
@@ -45,6 +49,7 @@ import kotlin.test.assertTrue
 class VertexGroupRestsTest {
 	private val tolerance = 2e-3f
 	private val lastVertex = 3
+	private val flat = DeformerId("flat")
 
 	/**
 	 * A session in Edit mode over the rig's strip with the given vertices selected.
@@ -172,6 +177,132 @@ class VertexGroupRestsTest {
 		assertEquals("notice.weights.groupNotDrawn", session.notice.value?.messageKey)
 		assertEquals(listOf("Unshaped Warp"), session.notice.value?.arguments, "the notice names the deformer")
 		assertEquals(NoticePlacement.NearCursor, session.notice.value?.placement)
+	}
+
+	/**
+	 * The skin rig with a bone more, scaled to nothing at the default pose, its pivot on the strip's last vertex: the one
+	 * place it puts anything.
+	 *
+	 * @return PuppetModel The rig.
+	 */
+	private fun withFlatBone(): PuppetModel {
+		val rig = SkinTestRig.model()
+		val bone = Deformer.Rotation(id = flat, name = "Flat Bone", parent = null, partId = null, baseAngle = 0f, geometryGrid = KeyformGrid(emptyList(), listOf(KeyformCell(IntArray(0), RotationPivotForm(190f, 110f, 0f, 0f)))), length = 60f)
+
+		return rig.copy(deformers = rig.deformers + bone)
+	}
+
+	/** A bone scaled to nothing reaches no vertex, the one on its pivot included, so none joins its group, and a notice says why. */
+	@Test
+	fun noVertexJoinsABoneScaledToNothing() {
+		val model = withFlatBone()
+		val rests = assertNotNull(vertexGroupRestsOf(model, SkinTestRig.strip, flat), "the default pose draws the bone")
+
+		assertTrue(rests.all { coordinate -> coordinate.isNaN() }, "no vertex has a place under it: ${rests.toList()}")
+
+		val session = editing(model, 0, lastVertex)
+		assertTrue(session.addVertexGroup(SkinTestRig.strip, flat))
+		val withGroup = session.model.value
+
+		session.assignSelectedToVertexGroup(null)
+
+		assertSame(withGroup, session.model.value, "nothing was assigned")
+		assertEquals("notice.weights.groupOutOfReach", session.notice.value?.messageKey)
+		assertEquals(listOf("Flat Bone"), session.notice.value?.arguments, "the notice names the deformer")
+		assertEquals(NoticePlacement.NearCursor, session.notice.value?.placement)
+	}
+
+	/** A tool that would put vertices in a group whose bone cannot reach them leaves them out and says so once. */
+	@Test
+	fun aToolOverABoneScaledToNothingSaysSoOnce() {
+		val session = editing(withFlatBone(), 0, lastVertex)
+		assertTrue(session.addVertexGroup(SkinTestRig.strip, flat))
+		val withGroup = session.model.value
+
+		session.runWeightToolOnSelection(WeightTool.Invert(), null)
+
+		assertSame(withGroup, session.model.value, "no vertex could join")
+		val notice = assertNotNull(session.notice.value)
+		assertEquals("notice.weights.groupOutOfReach", notice.messageKey)
+
+		session.adjustLastOperation(weightToolParameters(WeightTool.Invert(removeWeights = false), WeightSubset.ActiveGroup))
+
+		assertEquals(notice.serial, session.notice.value?.serial, "the rerun knows it already")
+	}
+
+	/** A copy into a group whose bone cannot reach the vertex leaves the vertex as it was and says so. */
+	@Test
+	fun aCopyIntoABoneScaledToNothingSaysSo() {
+		val rig = withFlatBone()
+		val strip = rig.drawables.single { drawable -> drawable.id == SkinTestRig.strip }
+		val skin = assertNotNull(strip.skin).withGroup(flat).withGroupWeights(flat, intArrayOf(1), 4, WeightEditRules(autoNormalize = false), FloatArray(8)) { _, _ -> 0.25f }
+		val session = editing(rig.copy(drawables = rig.drawables.map { drawable -> if (drawable.id == SkinTestRig.strip) drawable.copy(skin = skin) else drawable }), 1, lastVertex)
+
+		session.copyVertexWeightToSelected(WeightVertex(SkinTestRig.strip, 1), flat)
+
+		assertNull(weightIn(session, flat, lastVertex))
+		assertEquals("notice.weights.groupOutOfReach", session.notice.value?.messageKey)
+	}
+
+	/**
+	 * The strip's rig with a warp beside it whose lattice folds back over itself.
+	 *
+	 * @param DeformerId folded  The warp's id.
+	 * @param Int        rows    The lattice's rows.
+	 * @param Int        columns The lattice's columns.
+	 * @param FloatArray lattice The lattice's points on the canvas, x then y.
+	 * @return PuppetModel The rig with the warp.
+	 */
+	private fun withFoldedWarp(folded: DeformerId, rows: Int, columns: Int, lattice: FloatArray): PuppetModel {
+		val rig = SkinTestRig.model()
+		val warp = Deformer.Warp(id = folded, name = "Folded Warp", parent = null, partId = null, rows = rows, columns = columns, isQuadTransform = true, geometryGrid = KeyformGrid(emptyList(), listOf(KeyformCell(IntArray(0), WarpLatticeForm(lattice)))))
+
+		return rig.copy(deformers = rig.deformers + warp)
+	}
+
+	/** Which of the strip's four vertices have no place in a deformer's space. */
+	private fun unreached(model: PuppetModel, deformerId: DeformerId): List<Boolean> {
+		val rests = assertNotNull(vertexGroupRestsOf(model, SkinTestRig.strip, deformerId))
+
+		return (0..3).map { vertexIndex -> rests[vertexIndex * 2].isNaN() && rests[vertexIndex * 2 + 1].isNaN() }
+	}
+
+	/** A miss up or down the canvas counts as one across it does: the lattice runs down to 100 and back up to 50. */
+	@Test
+	fun aVertexBelowAFoldedWarpsReachHasNoPlaceInIt() {
+		val folded = DeformerId("folded")
+		val model = withFoldedWarp(folded, rows = 2, columns = 1, lattice = floatArrayOf(0f, 0f, 200f, 0f, 0f, 100f, 200f, 100f, 0f, 50f, 200f, 50f))
+
+		assertEquals(listOf(false, true, false, true), unreached(model, folded))
+	}
+
+	/** A warp folded back short of the strip's far end takes the vertices it reaches, which stand still, and leaves out the others. */
+	@Test
+	fun aVertexOutOfAFoldedWarpsReachStaysOutAlone() {
+		val folded = DeformerId("folded")
+		// The lattice runs right to 150 and back to 100, so the strip's vertices at 160 and 190 lie past its fold.
+		val model = withFoldedWarp(folded, rows = 1, columns = 2, lattice = floatArrayOf(0f, 0f, 150f, 0f, 100f, 0f, 0f, 200f, 150f, 200f, 100f, 200f))
+
+		assertEquals(listOf(false, false, true, true), unreached(model, folded))
+
+		val session = editing(model, 0, lastVertex)
+		assertTrue(session.addVertexGroup(SkinTestRig.strip, folded))
+		session.setVertexGroupWeight(0.25f)
+
+		session.assignSelectedToVertexGroup(null)
+
+		assertEquals(0.25f, weightIn(session, folded, 0))
+		assertSamePlace(SkinTestRig.worldOf(model, SkinTestRig.strip, emptyMap()), SkinTestRig.worldOf(session.model.value, SkinTestRig.strip, emptyMap()), 0, "the vertex that joined, at the default pose")
+		assertNull(weightIn(session, folded, lastVertex))
+		assertEquals("notice.weights.groupOutOfReach", session.notice.value?.messageKey)
+		assertEquals(listOf("Folded Warp"), session.notice.value?.arguments)
+
+		val withinReach = editing(model, 0, 1)
+		assertTrue(withinReach.addVertexGroup(SkinTestRig.strip, folded))
+		withinReach.assignSelectedToVertexGroup(null)
+
+		assertNotNull(weightIn(withinReach, folded, 1))
+		assertNull(withinReach.notice.value, "a vertex that was not to join is not reported")
 	}
 
 	/** A weight set on vertices that are all in the group already needs no rest, and says nothing. */

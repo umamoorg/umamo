@@ -85,7 +85,7 @@ internal val VertexGroupsSection =
 					},
 					PropertyRow(terms = listOf(Res.string.weights_options_weight)) { rowContext -> WeightRow(rowContext) },
 					PropertyRow(terms = listOf(Res.string.properties_field_auto_normalize)) { rowContext -> AutoNormalizeRow(rowContext) },
-					PropertyRow(terms = listOf(Res.string.menu_weights)) { rowContext -> WeightsMenuRow(rowContext) },
+					PropertyRow(terms = listOf(Res.string.menu_weights)) { rowContext -> WeightsMenuRow(drawable, rowContext) },
 				)
 			}
 		},
@@ -187,11 +187,31 @@ private fun VertexGroupList(drawable: Drawable, context: PropertyContext) {
 }
 
 /**
- * Two of the active group's commands side by side, each under the label it goes by in the Vertex Groups family.
+ * Whether the vertex group and weight commands would act on the shown drawable, read so that the caller recomposes when
+ * the answer or a command's availability changes.
  *
- * The commands act on the Edit session's active mesh, which is the shown drawable whenever the session holds it.
- * Over a drawable the session does not hold, the buttons are left out: under its list they would read as acting on
- * its groups.
+ * In an Edit session they act on the session's meshes, and the shown drawable is the active one of them whenever the
+ * session holds it.  Under the list of a drawable it does not hold, a command would read as acting on that drawable's
+ * groups.
+ *
+ * @param Drawable        drawable The shown drawable.
+ * @param PropertyContext context  The context supplying the model and the session.
+ * @return Boolean False in an Edit session over other meshes than the shown one.
+ */
+@Composable
+private fun weightCommandsActOn(drawable: Drawable, context: PropertyContext): Boolean {
+	val session = context.session
+	// What the commands read to say whether they apply: the mode, the session's meshes and selected vertices, the
+	// active group and the locks, and the model.
+	ObserveForCommands(session?.mode?.collectAsState()?.value, session?.meshSelection?.collectAsState()?.value, session?.vertexGroups?.collectAsState()?.value, context.puppet)
+	val editedMesh = session?.vertexGroupTarget()?.drawableId
+
+	return editedMesh == null || editedMesh == drawable.id
+}
+
+/**
+ * Two of the active group's commands side by side, each under the label it goes by in the Vertex Groups family.  Left
+ * out where they would act on another mesh than the shown one ([weightCommandsActOn]).
  *
  * @param Drawable        drawable The shown drawable.
  * @param PropertyContext context  The context supplying the model and the session.
@@ -200,13 +220,7 @@ private fun VertexGroupList(drawable: Drawable, context: PropertyContext) {
  */
 @Composable
 private fun VertexGroupButtons(drawable: Drawable, context: PropertyContext, first: String, second: String) {
-	val session = context.session
-	// What the commands read to say whether they apply: the mode, the session's meshes and selected vertices, the
-	// active group and the locks, and the model.
-	ObserveForCommands(session?.mode?.collectAsState()?.value, session?.meshSelection?.collectAsState()?.value, session?.vertexGroups?.collectAsState()?.value, context.puppet)
-	val editedMesh = session?.vertexGroupTarget()?.drawableId
-
-	if (editedMesh != null && editedMesh != drawable.id) {
+	if (!weightCommandsActOn(drawable, context)) {
 		return
 	}
 
@@ -256,12 +270,18 @@ private fun AutoNormalizeRow(context: PropertyContext) {
 }
 
 /**
- * The section's menu, under the Weights family's own heading: Remove from All, the weight tools, and the locks.
+ * The section's menu, under the Weights family's own heading: Remove from All, the weight tools, and the locks.  Left
+ * out where they would act on another mesh than the shown one ([weightCommandsActOn]).
  *
- * @param PropertyContext context The context supplying the session.
+ * @param Drawable        drawable The shown drawable.
+ * @param PropertyContext context  The context supplying the model and the session.
  */
 @Composable
-private fun WeightsMenuRow(context: PropertyContext) {
+private fun WeightsMenuRow(drawable: Drawable, context: PropertyContext) {
+	if (!weightCommandsActOn(drawable, context)) {
+		return
+	}
+
 	var expanded by remember { mutableStateOf(false) }
 	val menu = rememberCommandMenu(VERTEX_GROUP_MENU_ROWS)
 	val heading = stringResource(CommandFamily.Weights.heading)

@@ -2,6 +2,7 @@ package org.umamo.edit
 
 import org.umamo.edit.change.PartChange
 import org.umamo.runtime.model.DeformerFormOverrides
+import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.Part
 import org.umamo.runtime.model.PartId
@@ -239,6 +240,27 @@ class AdjustableOperationTest {
 		assertNull(session.adjustableOperation.value)
 	}
 
+	/** An element selection handed over with the model lands in the operation's step, whether or not it had one before. */
+	@Test
+	fun anAdjustmentLandsTheElementSelectionItIsGiven() {
+		val renumbered = MeshSelection.editingDrawables(listOf(DrawableId("mesh")))
+
+		for (startedWithAStep in listOf(true, false)) {
+			val session = EditorSession(model("seed"))
+			val record = if (startedWithAStep) runOperation(session, 1) else runOperationThatChangesNothing(session)
+			val before = session.meshSelection.value
+
+			assertTrue(session.amendLastCommit(record, record.baseSnapshot.model.renamed("w9"), renumbered))
+
+			assertEquals("w9", liveName(session))
+			assertEquals(renumbered, session.meshSelection.value, "started with a step: $startedWithAStep")
+			session.undo()
+			assertEquals(before, session.meshSelection.value)
+			session.redo()
+			assertEquals(renumbered, session.meshSelection.value, "and the step holds it")
+		}
+	}
+
 	@Test
 	fun aRecordWithNoStepEndsAsAnyOtherAndNeverRewritesAnotherStep() {
 		val session = EditorSession(model("seed"))
@@ -247,7 +269,7 @@ class AdjustableOperationTest {
 
 		assertNull(session.registerAdjustableOperation(AdjustableOperationKind.MergeVertices, session.model.value, null, parameters(1)) {}, "the earlier step can no longer take the strip")
 		assertSame(record, session.adjustableOperation.value)
-		assertFalse(session.amendLastPendingDeformerForms(record, DeformerFormOverrides.Empty), "it has no step of its own to rewrite")
+		assertTrue(session.amendLastPendingDeformerForms(record, DeformerFormOverrides.Empty), "forms that pose nothing land as nothing")
 		assertEquals(2, session.historyView.value.steps.size)
 		assertEquals("earlier", liveName(session))
 

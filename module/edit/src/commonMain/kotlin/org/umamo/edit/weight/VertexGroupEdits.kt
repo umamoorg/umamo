@@ -32,7 +32,7 @@ import org.umamo.runtime.model.SkinBinding
  * vertices, and which locks an edit runs with, the one history step it records, and its row on the operation strip.
  * Where a vertex joins a group it needs a place to rest in the group's deformer's space, which takes the evaluator
  * this module cannot see, so an edit that can add members is handed those rests by its caller.  The tools that rework
- * a group's weights are in WeightTools.kt.
+ * a group's weights are in WeightToolEdits.kt.
  */
 
 /**

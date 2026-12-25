@@ -1,5 +1,6 @@
 package org.umamo.ui.transform
 
+import org.umamo.edit.AdjustableOperation
 import org.umamo.edit.AdjustableOperationKind
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
@@ -7,10 +8,10 @@ import org.umamo.edit.SelectionTarget
 import org.umamo.edit.change.DeformerChange
 import org.umamo.edit.intValue
 import org.umamo.edit.mesh.LatticeResizeParameterKeys
+import org.umamo.edit.mesh.amendLatticeRewrite
 import org.umamo.edit.mesh.commitLatticeRewrite
 import org.umamo.edit.mesh.latticeSizeParameters
 import org.umamo.edit.mesh.latticeSplitParameters
-import org.umamo.edit.mesh.reportLatticeRewrite
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.PuppetModel
@@ -51,9 +52,7 @@ internal fun EditorSession.setLatticeSizeAdjustable(warpId: DeformerId, rows: In
 			)
 		val rerun = latticeResizeOf(record.baseSnapshot.model, mapOf(warpId to size))
 
-		if (amendLastCommit(record, rerun.model)) {
-			reportLatticeRewrite(rerun.unconvertedCount, rerun.approximate)
-		}
+		amendLatticeRewrite(record, rerun.model, listOf(warpId), rerun.unconvertedCount, rerun.approximate)
 	}
 }
 
@@ -61,7 +60,8 @@ internal fun EditorSession.setLatticeSizeAdjustable(warpId: DeformerId, rows: In
  * Splits every cell of [warpIds]' lattices by [rowSplits] x [columnSplits] as one undo step - a quad-mode warp keeps
  * its map exactly - and registers the subdivision on the operation strip in [areaId] with its Row and Column Splits.
  * A warp the split would take past the largest lattice is left alone.  Refused in Pose mode.  Each factor is the one the
- * rigger last set on the strip, and 2 before that.
+ * rigger last set on the strip, and 2 before that; factors that split nothing record no step and show on the strip all
+ * the same, where they can be changed.
  *
  * @param List<DeformerId> warpIds      The warps to subdivide.
  * @param String?          areaId       The area the strip should show in, or null for nowhere.
@@ -78,21 +78,28 @@ internal fun EditorSession.subdivideLatticesAdjustable(
 		return
 	}
 
-	val rewrite = latticeResizeOf(model.value, subdividedSizes(model.value, warpIds, rowSplits, columnSplits))
+	val change = DeformerChange.SubdivideLattice(warpIds)
+	val parameters = latticeSplitParameters(rowSplits, columnSplits)
 
-	if (!commitLatticeRewrite(DeformerChange.SubdivideLattice(warpIds), rewrite.model, warpIds, rewrite.unconvertedCount, rewrite.approximate)) {
-		return
-	}
-
-	registerAdjustableOperation(AdjustableOperationKind.SubdivideLattice, model.value, areaId, latticeSplitParameters(rowSplits, columnSplits)) { record ->
+	/**
+	 * Splits the lattices again as they were before the subdivision, by the record's factors.
+	 *
+	 * @param AdjustableOperation record The record with the rows the rigger set.
+	 */
+	fun splitAgain(record: AdjustableOperation) {
 		val base = record.baseSnapshot.model
 		val splitRows = record.parameters.intValue(LatticeResizeParameterKeys.ROW_SPLITS, rowSplits)
 		val splitColumns = record.parameters.intValue(LatticeResizeParameterKeys.COLUMN_SPLITS, columnSplits)
 		val rerun = latticeResizeOf(base, subdividedSizes(base, warpIds, splitRows, splitColumns))
+		amendLatticeRewrite(record, rerun.model, warpIds, rerun.unconvertedCount, rerun.approximate)
+	}
 
-		if (amendLastCommit(record, rerun.model)) {
-			reportLatticeRewrite(rerun.unconvertedCount, rerun.approximate)
-		}
+	val rewrite = latticeResizeOf(model.value, subdividedSizes(model.value, warpIds, rowSplits, columnSplits))
+
+	if (commitLatticeRewrite(change, rewrite.model, warpIds, rewrite.unconvertedCount, rewrite.approximate)) {
+		registerAdjustableOperation(AdjustableOperationKind.SubdivideLattice, model.value, areaId, parameters, ::splitAgain)
+	} else {
+		registerAdjustableOperationWithNoStep(AdjustableOperationKind.SubdivideLattice, change, areaId, parameters, ::splitAgain)
 	}
 }
 

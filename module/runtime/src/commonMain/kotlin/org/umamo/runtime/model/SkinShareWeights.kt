@@ -5,7 +5,9 @@ package org.umamo.runtime.model
  *
  * A Cubism file welds a vertex between two meshes at most (CMO3 §3 Skinning Chains), so an export holds every vertex
  * to two shares, and the weight tools hold a vertex to as many as they are asked to by the same steps.  Both read the
- * shares, their order, and the limit from here, so a skin a tool has limited is one the export writes as it stands.
+ * shares, their order, and the limit from here, so the export finds no vertex over the limit in a skin a tool has
+ * limited.  A triangle can still cost a weight there: a file draws it from one mesh, and three corners that are each
+ * within the limit may have no share in common.
  */
 
 /**

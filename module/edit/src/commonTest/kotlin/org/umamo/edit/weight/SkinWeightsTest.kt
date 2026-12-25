@@ -293,12 +293,37 @@ class SkinWeightsTest {
 		assertEquals(1f, weightOf(filled, WEIGHT_RIG_UPPER, 2), "with it the other bone fills what the vertex gave")
 		assertSound(filled)
 
-		val withSide = SkinBinding(skin.influences + weightRigInfluence(WEIGHT_RIG_SIDE, intArrayOf(2), floatArrayOf(0f), base = 300f))
+		val withSide =
+			SkinBinding(
+				listOf(
+					weightRigInfluence(WEIGHT_RIG_UPPER, intArrayOf(2), floatArrayOf(0.5f), base = 100f),
+					weightRigInfluence(WEIGHT_RIG_LOWER, intArrayOf(2), floatArrayOf(0.25f), base = 200f),
+					weightRigInfluence(WEIGHT_RIG_SIDE, intArrayOf(2), floatArrayOf(0.25f), base = 300f),
+				),
+			)
 		val aroundALock = withSide.withoutMembers(WEIGHT_RIG_SIDE, intArrayOf(2), WEIGHT_RIG_VERTEX_COUNT, normalizing.copy(locked = setOf(WEIGHT_RIG_LOWER)))
 
 		assertEquals(0.25f, weightOf(aroundALock, WEIGHT_RIG_LOWER, 2), "a locked weight stays")
 		assertEquals(0.75f, weightOf(aroundALock, WEIGHT_RIG_UPPER, 2), "and the other bone fills only what it leaves")
 		assertSound(aroundALock)
+	}
+
+	/** A vertex at weight 0 gives nothing up when it leaves, so what the parent holds of it stays the parent's. */
+	@Test
+	fun aVertexTakenOutAtNoWeightLeavesItsOtherWeightsAlone() {
+		val skin =
+			SkinBinding(
+				listOf(
+					weightRigInfluence(WEIGHT_RIG_UPPER, intArrayOf(2), floatArrayOf(0.5f), base = 100f),
+					weightRigInfluence(WEIGHT_RIG_SIDE, intArrayOf(2), floatArrayOf(0f), base = 300f),
+				),
+			)
+		val taken = skin.withoutMembers(WEIGHT_RIG_SIDE, intArrayOf(2), WEIGHT_RIG_VERTEX_COUNT, normalizing)
+
+		assertNull(weightOf(taken, WEIGHT_RIG_SIDE, 2), "the vertex left the group")
+		assertEquals(0.5f, weightOf(taken, WEIGHT_RIG_UPPER, 2), "and the other bone is left as it was")
+		assertEquals(0.5f, taken.parentWeightAt(2))
+		assertSound(taken)
 	}
 
 	@Test
@@ -540,6 +565,25 @@ class SkinWeightsTest {
 		assertEquals(mapOf(WEIGHT_RIG_UPPER to 1f), weightsOf(copied, 1), "it would have to join the lower bone")
 		assertEquals(mapOf(WEIGHT_RIG_UPPER to 0.75f, WEIGHT_RIG_LOWER to 0.25f), weightsOf(copied, 3), "and this one only the upper")
 		assertSame(skin, skin.withWeightsCopied(2, intArrayOf(1), WEIGHT_RIG_VERTEX_COUNT, emptySet(), emptyMap()))
+	}
+
+	/** A place that is not a number is one the deformer cannot reach: that vertex stays out, and the others still join. */
+	@Test
+	fun aVertexWithNoPlaceToRestStaysOutAlone() {
+		val outOfReach = joinRests.copyOf().also { rests -> rests[1] = Float.NaN }.also { rests -> rests[4] = Float.NaN }
+		val skin = seam()
+		val assigned = skin.withGroupWeights(WEIGHT_RIG_LOWER, intArrayOf(0, 2, 5), WEIGHT_RIG_VERTEX_COUNT, plain, outOfReach) { _, _ -> 0.125f }
+
+		assertContentEquals(intArrayOf(2, 3, 5), assigned.influences[1].vertices, "vertex 0 has no place to rest at")
+		assertEquals(0.125f, weightOf(assigned, WEIGHT_RIG_LOWER, 2), "a member needs none")
+		assertContentEquals(weightRigRest(2, 200f) + weightRigRest(3, 200f) + weightRigRest(5, 500f), assigned.influences[1].restPositions)
+		assertSound(assigned)
+
+		val copied = skin.withWeightsCopied(1, intArrayOf(0, 3), WEIGHT_RIG_VERTEX_COUNT, emptySet(), mapOf(WEIGHT_RIG_UPPER to outOfReach))
+
+		assertEquals(emptyMap(), weightsOf(copied, 0), "it cannot join the upper bone")
+		assertEquals(mapOf(WEIGHT_RIG_UPPER to 1f), weightsOf(copied, 3))
+		assertSound(copied)
 	}
 
 	@Test

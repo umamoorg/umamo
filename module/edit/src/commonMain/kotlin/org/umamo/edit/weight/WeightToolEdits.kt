@@ -29,8 +29,8 @@ import org.umamo.runtime.model.PuppetModel
  * @param WeightSubset       subset      Which of each drawable's groups it works on.
  * @param String?            areaId      The area the strip shows in, or null.
  * @param Function           joinRestsOf Where each mesh vertex of a drawable rests in the space of a deformer whose group
- *   a vertex is to join, x then y, or null when none can; asked again when a changed row runs the tool again, which may be
- *   after the model has moved on.
+ *   a vertex is to join, x then y, NaN for a vertex that cannot, or null when none can; asked again when a changed row
+ *   runs the tool again, which may be after the model has moved on.
  * @return Boolean True when a step was recorded.
  */
 fun EditorSession.runWeightTool(

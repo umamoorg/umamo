@@ -19,6 +19,7 @@ import org.umamo.ui.resources.notice_import_skinning_kept
 import org.umamo.ui.resources.notice_mesh_skinned
 import org.umamo.ui.resources.notice_unknown
 import org.umamo.ui.resources.notice_weights_group_not_drawn
+import org.umamo.ui.resources.notice_weights_group_out_of_reach
 import org.umamo.ui.resources.weights_options_limit
 import org.umamo.ui.resources.weights_options_lock_active
 import org.umamo.ui.resources.weights_options_weight
@@ -91,6 +92,8 @@ class NoticeTextTest {
 			var notDrawn = ""
 			var notDrawnMessage = ""
 			var notDrawnOther = ""
+			var outOfReach = ""
+			var outOfReachMessage = ""
 			var unknownLabel = ""
 			var labels = emptyList<String>()
 			var rowLabels = emptyList<String>()
@@ -102,6 +105,8 @@ class NoticeTextTest {
 				notDrawn = noticeText("notice.weights.groupNotDrawn", listOf("Tail Warp"))
 				notDrawnMessage = stringResource(Res.string.notice_weights_group_not_drawn, "Tail Warp")
 				notDrawnOther = noticeText("notice.weights.groupNotDrawn", listOf("Another"))
+				outOfReach = noticeText("notice.weights.groupOutOfReach", listOf("Tail Warp"))
+				outOfReachMessage = stringResource(Res.string.notice_weights_group_out_of_reach, "Tail Warp")
 				unknownLabel = stringResource(Res.string.history_unknown)
 				labels = changes.map { change -> changeLabel(change.labelKey) }
 				rowLabels = listOf(WeightParameterKeys.WEIGHT, WeightParameterKeys.LIMIT, WeightParameterKeys.LOCK_ACTIVE).map { labelKey -> operatorParameterLabel(labelKey) }
@@ -115,6 +120,8 @@ class NoticeTextTest {
 			assertEquals(notDrawnMessage, notDrawn)
 			assertTrue("Tail Warp" in notDrawn, "the notice names the deformer")
 			assertNotEquals(notDrawn, notDrawnOther, "and names whichever it is handed")
+			assertEquals(outOfReachMessage, outOfReach)
+			assertTrue("Tail Warp" in outOfReach)
 			assertEquals(changes.size, labels.size)
 			assertTrue(labels.none { label -> label == unknownLabel || label.isEmpty() }, "every weight edit has a label: $labels")
 			assertEquals(labels.size, labels.distinct().size, "and no two share one: $labels")

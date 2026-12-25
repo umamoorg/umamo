@@ -144,7 +144,7 @@ private fun WeightTool.Smooth.smoothed(weights: FloatArray, vertices: List<Int>,
  * @param List<IntArray>  neighbors   Each mesh vertex's neighbors, for a Smooth; another tool may be given none.
  * @param WeightEditRules rules       How the other weights are treated.
  * @param Function        joinRestsOf Where each mesh vertex rests in the space of a deformer a vertex is to join, x then y,
- *   or null when none can join it.  Asked once for each such deformer, and for no other.
+ *   NaN for a vertex that cannot join it, or null when none can.  Asked once for each such deformer, and for no other.
  * @return SkinBinding The edited skin, or this one when nothing changes.
  */
 fun SkinBinding.withWeightTool(
@@ -174,15 +174,16 @@ fun SkinBinding.withWeightTool(
 	/**
 	 * Whether a vertex can join an influence, asking for the influence's rests the first time one is to.
 	 *
-	 * @param DeformerId deformerId The influence's deformer.
-	 * @return Boolean True when there are rests for it to join at.
+	 * @param DeformerId deformerId  The influence's deformer.
+	 * @param Int        vertexIndex The vertex.
+	 * @return Boolean True when there is a place for it to join at.
 	 */
-	fun canJoin(deformerId: DeformerId): Boolean {
+	fun canJoin(deformerId: DeformerId, vertexIndex: Int): Boolean {
 		if (deformerId !in restsAsked) {
 			restsAsked[deformerId] = joinRestsOf(deformerId)
 		}
 
-		return restsAsked[deformerId]?.size == vertexCount * 2
+		return restsAsked[deformerId].hasRestFor(vertexIndex, vertexCount)
 	}
 
 	for (vertexIndex in actedOn) {
@@ -193,7 +194,7 @@ fun SkinBinding.withWeightTool(
 			val next = wanted[position][vertexIndex].let { weight -> if (weight == 0f && tool.takesOutAtZero) Float.NaN else weight }
 			val moves = abs((if (next.isNaN()) 0f else next) - (if (current.isNaN()) 0f else current)) > WEIGHT_SUM_STEP
 
-			if (current.isNaN() && (next.isNaN() || !canJoin(influences[influenceIndex].deformerId))) {
+			if (current.isNaN() && (next.isNaN() || !canJoin(influences[influenceIndex].deformerId, vertexIndex))) {
 				continue
 			}
 

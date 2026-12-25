@@ -32,7 +32,9 @@ internal class Cmo3VertexIdTable(val uids: IntArray, val nextUid: Int)
  * vertices, and then every mesh of it has to carry the new numbers, the ones nothing else changed included.
  *
  * @property Map<DrawableId, Cmo3VertexIdTable> tableByDrawable The table of each chain mesh, by its drawable.
- * @property Set<DrawableId>                    renumbered      The meshes of chains numbered anew.
+ * @property Set<DrawableId>                    renumbered      The meshes the file numbers otherwise than they are written:
+ *   every mesh of a chain numbered anew, and a segment that holds other vertices than the file gives it.  A weight edit
+ *   can trade a segment's vertices one for one, which its vertex count and its triangles do not show.
  */
 internal class Cmo3ChainVertexIds(private val tableByDrawable: Map<DrawableId, Cmo3VertexIdTable>, val renumbered: Set<DrawableId>) {
 	/**
@@ -83,8 +85,15 @@ internal class Cmo3ChainVertexIds(private val tableByDrawable: Map<DrawableId, C
 
 				chain.segmentIds.forEachIndexed { segmentIndex, segmentId ->
 					val vertices = chain.segmentVertices[segmentIndex]
+					val table = Cmo3VertexIdTable(IntArray(vertices.size) { place -> merged.uids[vertices[place]] }, merged.nextUid)
+					// CMO3: GEditableMesh2 field pointUid.
+					val storedUids = index.drawableByIdStr[segmentId.raw]?.let(::editableMeshOf)?.pointUid as? IntArray
 
-					tables[segmentId] = Cmo3VertexIdTable(IntArray(vertices.size) { place -> merged.uids[vertices[place]] }, merged.nextUid)
+					tables[segmentId] = table
+
+					if (storedUids != null && !storedUids.contentEquals(table.uids)) {
+						renumbered.add(segmentId)
+					}
 				}
 
 				chain.originalId?.let { originalId -> tables[originalId] = merged }

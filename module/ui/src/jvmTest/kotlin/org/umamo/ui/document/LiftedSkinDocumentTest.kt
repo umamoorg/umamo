@@ -34,7 +34,6 @@ import org.umamo.interop.cmo3.export.Cmo3Conversion
 import org.umamo.interop.cmo3.export.Cmo3PageImage
 import org.umamo.interop.cmo3.import.Cmo3Import
 import org.umamo.interop.diffPuppetModels
-import org.umamo.interop.moc3.Moc3Sidecars
 import org.umamo.interop.skinning.ChainViolation
 import org.umamo.interop.skinning.SegmentChain
 import org.umamo.interop.skinning.StoredChains
@@ -124,18 +123,6 @@ class LiftedSkinDocumentTest {
 		val directory = mocFile.parentFile
 
 		return assertIs<Moc3Document>(assertIs<DocumentLoad.Loaded>(buildMoc3Document(mocFile.path, mocFile.name, mocFile.readBytes()) { reference -> directory.resolve(reference).takeIf { file -> file.isFile }?.readBytes() }).document)
-	}
-
-	/**
-	 * A written MOC3 family read into a document.
-	 *
-	 * @param Moc3Sidecars.Bundle bundle The family.
-	 * @return Moc3Document The document.
-	 */
-	private fun loadFamily(bundle: Moc3Sidecars.Bundle): Moc3Document {
-		val files = bundle.files.associate { file -> file.name to file.bytes }
-
-		return assertIs<Moc3Document>(assertIs<DocumentLoad.Loaded>(buildMoc3Document("/rigs/gate.moc3", "gate.moc3", files.getValue(bundle.mocFileName)) { reference -> files[reference] }).document)
 	}
 
 	/**
@@ -469,7 +456,7 @@ class LiftedSkinDocumentTest {
 		val bundle = prepareMoc3Export(document, exportedModelFor(document, session), document.textures, "gate", options)
 		// The bake with its chains left alone: the puppet as the file stores it, through the same export.
 		val storedBundle = prepareMoc3Export(document, storedOf(document), document.textures, "gate", options)
-		val reloaded = loadFamily(bundle)
+		val reloaded = loadMoc3Family(bundle)
 		val skinned = skinnedOf(document.puppet)
 
 		/**
@@ -543,7 +530,7 @@ class LiftedSkinDocumentTest {
 			operation(session)
 			val model = exportedModelFor(document, session)
 			val bundle = prepareMoc3Export(document, model, document.textures, "gate", moc3ExportDialogDefaults())
-			val reloaded = loadFamily(bundle)
+			val reloaded = loadMoc3Family(bundle)
 			val skinnedIds = skinnedOf(model).mapTo(HashSet()) { drawable -> drawable.id }
 			// The skins that still leave their parent no weight, which a bake's chains are found for.
 			val foundAgain = skinnedOf(model).filter { drawable -> !assertNotNull(drawable.skin).parentKeepsWeight(assertNotNull(drawable.mesh).vertexCount) }.mapTo(HashSet()) { drawable -> drawable.id }
@@ -604,7 +591,7 @@ class LiftedSkinDocumentTest {
 		val weakened = stored.glues.first { glue -> glue.meshA in chain.segmentIds && glue.meshB in chain.segmentIds }
 		// A skinning glue welds fully; one that welds by half is a rigger's own, and its meshes are not one drawable.
 		val changed = stored.copy(glues = stored.glues.map { glue -> if (glue === weakened) glue.copy(intensity = 0.5f) else glue })
-		val reloaded = loadFamily(prepareMoc3Export(document, changed, document.textures, "gate", moc3ExportDialogDefaults()))
+		val reloaded = loadMoc3Family(prepareMoc3Export(document, changed, document.textures, "gate", moc3ExportDialogDefaults()))
 		val refused = reloaded.refusedChains.single()
 
 		assertEquals(chain.segmentIds.toSet(), refused.segmentIds.toSet())

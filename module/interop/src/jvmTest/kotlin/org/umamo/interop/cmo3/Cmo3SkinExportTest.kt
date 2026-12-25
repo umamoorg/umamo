@@ -194,6 +194,34 @@ class Cmo3SkinExportTest {
 		assertTrue(diffPuppetModels(Cmo3Import.importModelSource(rootOf(written), liftSkinning = true).puppet, edited).isEmpty, "merged again, the file is the session")
 	}
 
+	/**
+	 * A bone that takes one vertex as it lets another go keeps a segment of as many vertices, which draws the same
+	 * triangles, none.  The segment's vertex ids still have to change with its vertices, or its glue would pair two
+	 * different vertices and the file would read back with the segment as a mesh of its own.
+	 */
+	@Test
+	fun aSegmentThatTradesOneVertexForAnotherIsStillFoundInItsChain() {
+		val cmo3 = Cmo3.read(Cmo3.write(converted(puppet(skin)).model))
+		val merged = Cmo3Import.importModelSource(assertIs<CModelSource>(cmo3.root), liftSkinning = true).puppet
+		val traded = SkinBinding(listOf(SkinInfluence(boneId, intArrayOf(1, 2), floatArrayOf(0.5f, 1f), floatArrayOf(3f, -3f, 3f, 3f))))
+		val edited = merged.copy(drawables = merged.drawables.map { drawable -> drawable.copy(skin = traded) })
+		val segmentBefore = assertNotNull(Cmo3Import.fromModelSource(assertIs<CModelSource>(cmo3.root)).drawables.single { drawable -> drawable.parentDeformerId == boneId }.mesh)
+
+		val report = Cmo3Export.apply(edited, cmo3)
+		val written = Cmo3.write(cmo3)
+		keep(written, "SkinWithAVertexTraded")
+		val asStored = Cmo3Import.fromModelSource(rootOf(written))
+		val segment = asStored.drawables.single { drawable -> drawable.parentDeformerId == boneId }
+		val mesh = assertNotNull(segment.mesh)
+		val reopened = Cmo3Import.importModelSource(rootOf(written), liftSkinning = true)
+
+		assertEquals(listOf(2 to 0, 2 to 0), listOf(segmentBefore, mesh).map { held -> held.vertexCount to held.indices.size }, "the bone's segment holds two vertices and no triangle before and after")
+		assertEquals(emptyList(), report.notices)
+		assertContentEquals(intArrayOf(1, 2), assertNotNull(surveySkinning(rootOf(written)).meshes[segment.id]).uids.sortedArray(), "under the ids of the vertices it holds")
+		assertEquals(emptyList(), reopened.refusedChains.map { chain -> chain.violations.map { violation -> violation.description } })
+		assertTrue(diffPuppetModels(reopened.puppet, edited).isEmpty, "merged again, the file is the session: ${diffPuppetModels(reopened.puppet, edited)}")
+	}
+
 	/** A fresh conversion writes a skinned drawable as a chain too, and reports nothing its unskinned twin does not. */
 	@Test
 	fun aFreshConversionOfASkinnedDrawableWritesAChain() {

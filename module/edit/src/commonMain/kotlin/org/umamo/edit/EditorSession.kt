@@ -519,20 +519,25 @@ class EditorSession private constructor(
 	 * Its adjustment lands as nothing while [model] is still the live model, and records the operation's step the
 	 * first time it is not.
 	 *
-	 * @param AdjustableOperation operation The record the rerun was given.
-	 * @param PuppetModel         model     The recomputed document model.
+	 * @param AdjustableOperation operation     The record the rerun was given.
+	 * @param PuppetModel         model         The recomputed document model.
+	 * @param MeshSelection       meshSelection The Edit-mode element selection to land with it, for a rerun that changes
+	 *   which elements the indices name.
 	 * @return Boolean True when the adjustment landed; false when the record is no longer live or the stack refuses
 	 *   the amend.
 	 */
-	fun amendLastCommit(operation: AdjustableOperation, model: PuppetModel): Boolean {
+	fun amendLastCommit(operation: AdjustableOperation, model: PuppetModel, meshSelection: MeshSelection = mutableMeshSelection.value): Boolean {
 		val live = liveRecordOf(operation) ?: return false
 
 		if (live.hasStep) {
-			return amendLiveStep(operation, { snapshot(model = model) }) { mutableModel.value = model }
+			return amendLiveStep(operation, { snapshot(model = model, meshSelection = meshSelection) }) {
+				mutableModel.value = model
+				mutableMeshSelection.value = meshSelection
+			}
 		}
 
 		if (model !== mutableModel.value) {
-			commitStep(live.change, model = model, ownRecord = live.withItsStep())
+			commitStep(live.change, model = model, meshSelection = meshSelection, ownRecord = live.withItsStep())
 		}
 
 		keepRowsOf(operation)
@@ -544,14 +549,31 @@ class EditorSession private constructor(
 	 * Lands an adjustment of a pending-form step - [amendLastCommit]'s counterpart for an operation that changed no
 	 * model: the step is rewritten in place with [forms] laid over the pending forms it started from, and published.
 	 *
-	 * Refuses as [amendLastCommit] does: when [operation] is not the live record, or the stack refuses the amend.
+	 * An operation with no step yet lands as [amendLastCommit] has it: as nothing while [forms] pose nothing
+	 * ([formsThatPose]), and as the operation's step the first time they do.  Refuses as that does: when [operation] is
+	 * not the live record, or the stack refuses the amend.
 	 *
 	 * @param AdjustableOperation   operation The record the rerun was given.
 	 * @param DeformerFormOverrides forms     The recomputed forms of the deformers the operation posed.
-	 * @return Boolean True when the step was replaced and published.
+	 * @return Boolean True when the adjustment landed.
 	 */
 	fun amendLastPendingDeformerForms(operation: AdjustableOperation, forms: DeformerFormOverrides): Boolean {
-		val pending = operation.baseSnapshot.pendingDeformerForms + forms
+		val live = liveRecordOf(operation) ?: return false
+		val base = operation.baseSnapshot
+
+		if (!live.hasStep) {
+			val posing = formsThatPose(forms, base.pendingDeformerForms, base.model, base.pose)
+
+			if (!posing.isEmpty) {
+				commitStep(live.change, pendingDeformerForms = base.pendingDeformerForms + posing, ownRecord = live.withItsStep())
+			}
+
+			keepRowsOf(operation)
+
+			return true
+		}
+
+		val pending = base.pendingDeformerForms + forms
 
 		return amendLiveStep(operation, { snapshot(pendingDeformerForms = pending) }) { mutablePendingDeformerForms.value = pending }
 	}

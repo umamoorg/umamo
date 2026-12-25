@@ -58,8 +58,8 @@ internal class Cmo3MeshTopologyLowering(
 	 * Re-binds every glue still left to a partner whose topology pass never ran, against the tables the
 	 * graph holds now - the binding it would have had without the wait, notice included.
 	 *
-	 * Before that, a mesh of a chain numbered anew whose own topology pass never ran is given the chain's new
-	 * vertex ids, and its glues are bound to them: nothing else of it changed, and the ids alone tie it to its chain.
+	 * Before that, a chain's mesh whose vertex ids change and whose own topology pass never ran is given its new ids,
+	 * and its glues are bound to them: nothing else of it changed, and the ids alone tie it to its chain.
 	 */
 	fun settleTopologyRewrites() {
 		pendingTopology.clear()

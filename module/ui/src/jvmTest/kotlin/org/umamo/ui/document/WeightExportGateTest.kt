@@ -1,35 +1,74 @@
 package org.umamo.ui.document
 
+import org.umamo.edit.ActiveMeshElement
+import org.umamo.edit.AdjustableOperationKind
+import org.umamo.edit.BONE_TAIL_VERTEX
+import org.umamo.edit.BoneBirth
+import org.umamo.edit.BoneHeadAt
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
+import org.umamo.edit.ElementEditKind
 import org.umamo.edit.MeshElement
 import org.umamo.edit.MeshSelection
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.VertexGroupRef
+import org.umamo.edit.WeightTool
+import org.umamo.edit.keyform.addBoneAngleParameters
+import org.umamo.edit.keyform.angleParameterBones
+import org.umamo.edit.mesh.extrudeBones
+import org.umamo.edit.operationKind
+import org.umamo.edit.structure.boneCreationParameters
+import org.umamo.edit.weight.WeightSubset
+import org.umamo.edit.weight.addVertexGroup
 import org.umamo.edit.weight.weightEditDrawableId
+import org.umamo.edit.weight.weightToolParameters
 import org.umamo.edit.weight.weightsAt
+import org.umamo.format.FileKind
+import org.umamo.format.art.LayerBounds
+import org.umamo.interop.ExportEntityCategory
 import org.umamo.interop.ExportNotice
+import org.umamo.interop.ExportNoticeReason
+import org.umamo.interop.art.BirthMeshMode
+import org.umamo.interop.art.SourceArtImportOptions
+import org.umamo.interop.art.mesh.ArtMeshPreset
 import org.umamo.interop.diffPuppetModels
+import org.umamo.render.eval.CpuDeformationEvaluator
+import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
+import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.ElementOwner
+import org.umamo.runtime.model.ParameterId
+import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.SkinBinding
+import org.umamo.runtime.model.boneId
 import org.umamo.runtime.model.skinProblems
 import org.umamo.testkit.requireSample
+import org.umamo.ui.transform.boneRestOf
+import org.umamo.ui.transform.commitBoneRestEdit
+import org.umamo.ui.transform.createBoneAdjustable
 import org.umamo.ui.workspace.HoveredSurface
 import org.umamo.ui.workspace.SpaceKind
 import org.umamo.ui.workspace.commands.CommandRouting
 import org.umamo.ui.workspace.commands.vertexGroupCommands
 import java.io.File
+import kotlin.math.hypot
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+
+/** How far a vertex of a reopened MOC3 may be drawn from where the session draws it, in pixels: the bake rounds each piece in its own deformer's space. */
+private const val BAKE_SLACK = 0.05f
 
 /**
  * The weight commands through a real file and back.  A skinning chain's weights are edited by the commands a rigger
  * runs, the puppet is exported as a CMO3 onto the file it came from, and the file reopens merged and equal to what the
  * session held: the weight a vertex was assigned, a vertex that joined a group resting where the session put it, a
- * vertex taken out of a group, and a vertex's weight left with the chain's parent.
+ * vertex taken out of a group, a vertex's weight left with the chain's parent, and a whole chain a weight tool went
+ * over.  A vertex under three deformers is reported and Limit Total clears the report, and a skin made by hand over
+ * fresh art exports to a CMO3 and to a MOC3.
  *
  * The exports are kept under build/weights for the shape gate and the official editor.
  */
@@ -46,14 +85,25 @@ class WeightExportGateTest {
 	 */
 	private fun editing(document: Cmo3Document, drawable: Drawable, vertexIndex: Int): EditorSession {
 		val session = EditorSession(document.puppet, document.liveParams.values)
-		val target = SelectionTarget.Drawable(drawable.id)
-		val owner = ElementOwner.Drawable(drawable.id)
-		session.setSelection(Selection(setOf(target), target))
-		session.setMode(EditorMode.Edit)
-		session.setMeshSelection(MeshSelection(owners = listOf(owner), activeOwner = owner, elementsByOwner = mapOf(owner to setOf<MeshElement>(MeshElement.Vertex(vertexIndex)))))
-		assertEquals(drawable.id, session.weightEditDrawableId(), "the session edits the chain's mesh")
+		session.selectVertices(drawable.id, setOf(vertexIndex))
 
 		return session
+	}
+
+	/**
+	 * Puts the session in Edit mode over a mesh with the given vertices selected.
+	 *
+	 * @param DrawableId drawableId The mesh to edit.
+	 * @param Set<Int>   vertices   The vertices to select.
+	 */
+	private fun EditorSession.selectVertices(drawableId: DrawableId, vertices: Set<Int>) {
+		val target = SelectionTarget.Drawable(drawableId)
+		val owner = ElementOwner.Drawable(drawableId)
+		setMode(EditorMode.Object)
+		setSelection(Selection(setOf(target), target))
+		setMode(EditorMode.Edit)
+		setMeshSelection(MeshSelection(owners = listOf(owner), activeOwner = owner, elementsByOwner = mapOf(owner to vertices.mapTo(LinkedHashSet<MeshElement>()) { vertexIndex -> MeshElement.Vertex(vertexIndex) })))
+		assertEquals(drawableId, weightEditDrawableId(), "the session edits the mesh")
 	}
 
 	/**
@@ -69,6 +119,103 @@ class WeightExportGateTest {
 		command.handler.run(null)
 	}
 
+	/**
+	 * Runs a weight tool over every group of the selected drawable, with the given settings.
+	 *
+	 * @param EditorSession session   The session, in Object mode.
+	 * @param String        commandId The tool's command.
+	 * @param WeightTool    tool      The tool with its settings.
+	 */
+	private fun runTool(session: EditorSession, commandId: String, tool: WeightTool) {
+		session.keepAdjustedRows(tool.operationKind, weightToolParameters(tool, WeightSubset.AllGroups))
+		run(session, commandId)
+	}
+
+	/**
+	 * Gives the selected vertices a weight in a group, as Assign does.
+	 *
+	 * @param EditorSession session    The session, in Edit mode.
+	 * @param DrawableId    drawableId The mesh.
+	 * @param DeformerId    deformerId The group's deformer.
+	 * @param Float         weight     The weight.
+	 */
+	private fun assign(session: EditorSession, drawableId: DrawableId, deformerId: DeformerId, weight: Float) {
+		session.setActiveVertexGroup(drawableId, VertexGroupRef.OfDeformer(deformerId))
+		session.setVertexGroupWeight(weight)
+		run(session, "vertexGroup.assign")
+	}
+
+	/**
+	 * A puppet without the groups no vertex is in.  A file holds a group as the mesh of the group's vertices, so it holds
+	 * nothing of one that has none.
+	 *
+	 * @param PuppetModel puppet The puppet.
+	 * @return PuppetModel The puppet with the groups a file can hold.
+	 */
+	private fun withoutEmptyGroups(puppet: PuppetModel): PuppetModel =
+		puppet.copy(
+			drawables =
+				puppet.drawables.map { drawable ->
+					drawable.copy(skin = drawable.skin?.let { skin -> SkinBinding(skin.influences.filter { influence -> influence.memberCount > 0 }) })
+				},
+		)
+
+	/**
+	 * A puppet over the art of a file it was written to on a fresh graph, where each piece of art has an id of the
+	 * file's own.
+	 *
+	 * @param PuppetModel puppet   The puppet.
+	 * @param PuppetModel reopened The file's.
+	 * @return PuppetModel The puppet with the file's atlas, each drawable on the tile the file has it on.
+	 */
+	private fun overTheArtOf(puppet: PuppetModel, reopened: PuppetModel): PuppetModel {
+		val tileOf = reopened.drawables.associate { drawable -> drawable.id to drawable.atlasTileId }
+
+		return puppet.copy(atlas = reopened.atlas, sources = reopened.sources, drawables = puppet.drawables.map { drawable -> drawable.copy(atlasTileId = tileOf[drawable.id]) })
+	}
+
+	/**
+	 * Exports a session to a CMO3, keeps the file, and says how it differs from the session once opened again.
+	 *
+	 * @param PuppetDocument document The document the session is on.
+	 * @param EditorSession  session  The session.
+	 * @param String         name     The kept file's name, without the ending every kept export takes.
+	 * @return List<String> What is not as the session has it, empty when the file is the session.
+	 */
+	private fun faultsOfCmo3Export(document: PuppetDocument, session: EditorSession, name: String): List<String> {
+		val model = exportedModelFor(document, session)
+		val exported = renderCmo3Export(document, model, document.textures, "gate", nowMillis = 0L, obfuscateKey = 0)
+		exportDirectory.mkdirs()
+		File(exportDirectory, "${name}ExportTest.cmo3").writeBytes(exported.bytes)
+		val reopened = loadCmo3(exported.bytes, "gate.cmo3")
+		val expected = if (document is Cmo3Document) model else overTheArtOf(model, reopened.puppet)
+		val difference = diffPuppetModels(asAFileGivesIt(reopened.puppet), asAFileGivesIt(withoutEmptyGroups(expected)))
+
+		return buildList {
+			// A vertex that joins or leaves a group is a vertex more or less in that group's mesh in the file.  The
+			// export draws that mesh anew and reports nothing: the chain's own mesh is as the file has it.
+			if (exported.report.notices.isNotEmpty()) {
+				add("$name: the export reported ${exported.report.notices.take(3)}")
+			}
+
+			if (reopened.refusedChains.isNotEmpty()) {
+				add("$name: ${reopened.refusedChains.first().violations.take(3).map { violation -> violation.description }}")
+			}
+
+			if (!difference.isEmpty) {
+				add("$name: reopened, the file is not the session: drawables ${difference.drawables.take(4)}, deformers ${difference.deformers.take(4)}, parts ${difference.parts.take(4)}, glues ${difference.glues.take(4)}, parameters ${difference.parameters.take(4)}, art ${difference.atlasTiles.take(4)}, document ${difference.document}")
+			}
+		}
+	}
+
+	/**
+	 * What an export's report says of weights it had to give up.
+	 *
+	 * @param List<ExportNotice> notices The report's notices.
+	 * @return List<ExportNotice> The notices about reduced weights.
+	 */
+	private fun reducedWeightsIn(notices: List<ExportNotice>): List<ExportNotice> = notices.filter { notice -> notice is ExportNotice.UnsupportedChange && notice.reason is ExportNoticeReason.SkinWeightsReduced }
+
 	@Test
 	fun aChainTheCommandsReweightedExportsAndReopensAsTheSessionLeftIt() {
 		val file = requireSample("cmo3.sample")
@@ -80,38 +227,24 @@ class WeightExportGateTest {
 		val shape = "${chain.id.raw}: ${skin.influences.map { influence -> "${influence.deformerId.raw} holds ${influence.memberCount}" }}, vertices by group count ${groupsOf.groupingBy { entries -> entries.size }.eachCount()}"
 		// A vertex two groups share with weight on both, and a vertex one group holds alone.
 		val seam = assertNotNull((0 until vertexCount).firstOrNull { vertexIndex -> groupsOf[vertexIndex].size == 2 && groupsOf[vertexIndex].all { entry -> entry.weight > 0f } }, "no vertex between two groups in $shape")
-		val seamGroup = VertexGroupRef.OfDeformer(groupsOf[seam].first().deformerId)
+		val seamGroup = groupsOf[seam].first().deformerId
 		val single = assertNotNull((0 until vertexCount).firstOrNull { vertexIndex -> groupsOf[vertexIndex].size == 1 }, "no vertex one group holds alone in $shape")
-		val singleGroup = VertexGroupRef.OfDeformer(groupsOf[single].single().deformerId)
-		val otherGroup = VertexGroupRef.OfDeformer(skin.influences.first { influence -> influence.deformerId != singleGroup.deformerId }.deformerId)
+		val singleGroup = groupsOf[single].single().deformerId
+		val otherGroup = skin.influences.first { influence -> influence.deformerId != singleGroup }.deformerId
 		val cases: List<Pair<String, () -> EditorSession>> =
 			listOf(
-				"Reweighted" to {
-					editing(document, chain, seam).also { session ->
-						session.setActiveVertexGroup(chain.id, seamGroup)
-						session.setVertexGroupWeight(0.25f)
-						run(session, "vertexGroup.assign")
-					}
-				},
-				"Joined" to {
-					editing(document, chain, single).also { session ->
-						session.setActiveVertexGroup(chain.id, otherGroup)
-						session.setVertexGroupWeight(0.5f)
-						run(session, "vertexGroup.assign")
-					}
-				},
+				"Reweighted" to { editing(document, chain, seam).also { session -> assign(session, chain.id, seamGroup, 0.25f) } },
+				"Joined" to { editing(document, chain, single).also { session -> assign(session, chain.id, otherGroup, 0.5f) } },
 				"RemovedFromGroup" to {
 					editing(document, chain, seam).also { session ->
-						session.setActiveVertexGroup(chain.id, seamGroup)
+						session.setActiveVertexGroup(chain.id, VertexGroupRef.OfDeformer(seamGroup))
 						run(session, "vertexGroup.removeFrom")
 					}
 				},
 				"LeftToTheParent" to {
 					editing(document, chain, single).also { session ->
-						session.setActiveVertexGroup(chain.id, singleGroup)
 						session.setAutoNormalize(false)
-						session.setVertexGroupWeight(0.5f)
-						run(session, "vertexGroup.assign")
+						assign(session, chain.id, singleGroup, 0.5f)
 					}
 				},
 			)
@@ -119,33 +252,221 @@ class WeightExportGateTest {
 
 		for ((label, edit) in cases) {
 			val session = edit()
-			val model = exportedModelFor(document, session)
-			val edited = model.drawables.first { drawable -> drawable.id == chain.id }
+			val edited = session.model.value.drawables.first { drawable -> drawable.id == chain.id }
 
 			assertTrue(assertNotNull(edited.skin) !== skin, "$label changed the chain's weights")
 			assertEquals(emptyList(), edited.skinProblems(), label)
-
-			val exported = renderCmo3Export(document, model, document.textures, "gate", nowMillis = 0L, obfuscateKey = 0)
-			exportDirectory.mkdirs()
-			File(exportDirectory, "${file.nameWithoutExtension}Weights${label}ExportTest.cmo3").writeBytes(exported.bytes)
-			val reopened = loadCmo3(exported.bytes, "gate.cmo3")
-			val difference = diffPuppetModels(asAFileGivesIt(reopened.puppet), asAFileGivesIt(model))
-
-			// A vertex that joins or leaves a group is a vertex more or less in that group's mesh in the file.  The
-			// export draws that mesh anew and reports nothing: the chain's own mesh is as the file has it.
-			if (exported.report.notices.isNotEmpty()) {
-				failures.add("$label: the export reported ${exported.report.notices.take(3)}")
-			}
-
-			if (reopened.refusedChains.isNotEmpty()) {
-				failures.add("$label: ${reopened.refusedChains.first().violations.take(3).map { violation -> violation.description }}")
-			}
-
-			if (!difference.isEmpty) {
-				failures.add("$label: reopened, the file is not the session: drawables ${difference.drawables.take(4)}, deformers ${difference.deformers.take(4)}, parts ${difference.parts.take(4)}, glues ${difference.glues.take(4)}")
-			}
+			failures.addAll(faultsOfCmo3Export(document, session, "${file.nameWithoutExtension}Weights$label"))
 		}
 
 		assertEquals(emptyList(), failures, "what the weight commands did to a chain is not what the file holds")
+	}
+
+	/**
+	 * Weight tools over every group of every chain, in Object mode.  Smooth spreads a group past its edge, and Levels
+	 * leaves the parent some of a vertex two groups share, so each is followed by Limit Total, as a rigger exporting to
+	 * Cubism runs it.  At five passes of Smooth one of the sample's groups ends on as many vertices as it began with and
+	 * not the same ones, and Clean takes the last vertex out of that one.
+	 */
+	@Test
+	fun aChainTheWeightToolsWentOverExportsAndReopensAsTheSessionLeftIt() {
+		val file = requireSample("cmo3.sample")
+		val document = loadCmo3(file.readBytes(), file.name)
+		val cases: List<Pair<String, (EditorSession) -> Unit>> =
+			listOf(
+				"Smoothed" to { session ->
+					runTool(session, "weights.smooth", WeightTool.Smooth(iterations = 5))
+					run(session, "weights.limitTotal")
+				},
+				"Quantized" to { session -> runTool(session, "weights.quantize", WeightTool.Quantize(steps = 10)) },
+				"Cleaned" to { session -> runTool(session, "weights.clean", WeightTool.Clean(limit = 0.1f)) },
+				"Leveled" to { session ->
+					runTool(session, "weights.levels", WeightTool.Levels(offset = -0.05f))
+					run(session, "weights.limitTotal")
+				},
+			)
+		val chains = skinnedOf(document.puppet)
+		val targets = chains.mapTo(LinkedHashSet<SelectionTarget>()) { chain -> SelectionTarget.Drawable(chain.id) }
+		val failures = ArrayList<String>()
+
+		for ((label, edit) in cases) {
+			val session = EditorSession(document.puppet, document.liveParams.values)
+			session.setSelection(Selection(targets, targets.first()))
+			edit(session)
+
+			for (chain in chains) {
+				val edited = session.model.value.drawables.first { drawable -> drawable.id == chain.id }
+
+				assertTrue(edited.skin !== chain.skin, "$label changed ${chain.id.raw}'s weights")
+				assertEquals(emptyList(), edited.skinProblems(), "$label, ${chain.id.raw}")
+			}
+
+			failures.addAll(faultsOfCmo3Export(document, session, "${file.nameWithoutExtension}Weights$label"))
+		}
+
+		assertEquals(emptyList(), failures, "what a weight tool did to a chain is not what the file holds")
+	}
+
+	/**
+	 * A file welds a vertex between two meshes at most.  A vertex put in a third group is reported by both exports, by
+	 * the drawable's name, and Limit Total leaves nothing to report.
+	 */
+	@Test
+	fun aVertexUnderThreeDeformersIsReportedUntilLimitTotalClearsIt() {
+		val file = requireSample("cmo3.sample")
+		val document = loadCmo3(file.readBytes(), file.name)
+		val chain = skinnedOf(document.puppet).first()
+		val skin = assertNotNull(chain.skin)
+		val weightedTo = { vertexIndex: Int -> skin.weightsAt(vertexIndex).filter { entry -> entry.weight > 0f }.map { entry -> entry.deformerId } }
+		val seam = (0 until assertNotNull(chain.mesh).vertexCount).first { vertexIndex -> weightedTo(vertexIndex).size == 2 }
+		val third = skin.influences.first { influence -> influence.deformerId !in weightedTo(seam) }.deformerId
+		val session = editing(document, chain, seam)
+		val reduced = listOf<ExportNotice>(ExportNotice.UnsupportedChange(ExportEntityCategory.Drawable, null, ExportNoticeReason.SkinWeightsReduced(listOf(chain.name))))
+		val cmo3Notices = { renderCmo3Export(document, exportedModelFor(document, session), document.textures, "gate", nowMillis = 0L, obfuscateKey = 0).report.notices }
+		val moc3Notices = { reducedWeightsIn(prepareMoc3Export(document, exportedModelFor(document, session), document.textures, "gate", moc3ExportDialogDefaults()).report.notices) }
+
+		assertEquals(emptyList(), moc3Notices(), "as read, the chain has nothing to give up")
+		assign(session, chain.id, third, 0.4f)
+		assertEquals(3, session.model.value.drawables.first { drawable -> drawable.id == chain.id }.skin?.weightsAt(seam)?.count { entry -> entry.weight > 0f }, "the vertex is under three deformers")
+		assertEquals(reduced, cmo3Notices(), "the CMO3 export says so")
+		assertEquals(reduced, moc3Notices(), "and so does the MOC3 export")
+
+		run(session, "weights.limitTotal")
+		assertEquals(emptyList(), moc3Notices(), "limited, the MOC3 export has nothing to give up")
+		assertEquals(emptyList(), faultsOfCmo3Export(document, session, "${file.nameWithoutExtension}WeightsLimited"), "and the CMO3 is the session")
+	}
+
+	/**
+	 * Where a drawable's vertices are drawn.
+	 *
+	 * @param PuppetModel puppet     The puppet.
+	 * @param Map         pose       The parameter values.
+	 * @param DrawableId  drawableId The drawable.
+	 * @return FloatArray The vertices' places, x then y.
+	 */
+	private fun drawnAt(puppet: PuppetModel, pose: Map<ParameterId, Float>, drawableId: DrawableId): FloatArray = assertNotNull(CpuDeformationEvaluator().evaluate(puppet, pose).worldPositions[drawableId], "${drawableId.raw} is drawn")
+
+	/**
+	 * How far a reopened drawable is drawn from the session's at a pose, each of its vertices held against the one of
+	 * the session's it rests on.
+	 *
+	 * @param PuppetModel session    The session's puppet.
+	 * @param PuppetModel reopened   The file's.
+	 * @param Map         pose       The parameter values.
+	 * @param DrawableId  drawableId The drawable, under one id in both.
+	 * @return Float The farthest a vertex is off, in pixels.
+	 */
+	private fun strayAt(session: PuppetModel, reopened: PuppetModel, pose: Map<ParameterId, Float>, drawableId: DrawableId): Float {
+		val restHeld = drawnAt(session, emptyMap(), drawableId)
+		val restRead = drawnAt(reopened, emptyMap(), drawableId)
+		val held = drawnAt(session, pose, drawableId)
+		val read = drawnAt(reopened, pose, drawableId)
+
+		return (0 until restRead.size / 2).maxOf { vertexIndex ->
+			val matching = (0 until restHeld.size / 2).minBy { candidate -> hypot(restHeld[candidate * 2] - restRead[vertexIndex * 2], restHeld[candidate * 2 + 1] - restRead[vertexIndex * 2 + 1]) }
+
+			hypot(held[matching * 2] - read[vertexIndex * 2], held[matching * 2 + 1] - read[vertexIndex * 2 + 1])
+		}
+	}
+
+	/**
+	 * A tail drawn as one tall strip and rigged from nothing: a trunk bone at its foot that the art hangs from, two
+	 * bones above it extruded one from the other, an angle parameter on each, and the art weighted to the upper two by
+	 * hand.  The foot of the strip is left with the trunk, so the skin has a parent's share.
+	 *
+	 * It goes to a CMO3 that reopens as the session has it, with nothing reported, and to a MOC3 that draws the tail
+	 * where the session does with every bone swung.
+	 */
+	@Test
+	fun aSkinMadeByHandOnFreshArtExportsToACmo3AndAMoc3() {
+		val strip = InMemoryLayer("lyid:1", "Tail", 0, LayerBounds(100, 60, 40, 480), solidRaster(40, 480, 120))
+		val options = SourceArtImportOptions(birthMesh = BirthMeshMode.Automatic(ArtMeshPreset.Standard.settings))
+		val document = assertIs<ArtDocument>(assertIs<DocumentLoad.Loaded>(buildArtDocument(InMemoryArt(listOf(strip), widthPx = 240, heightPx = 640), FileKind.Psd, "tail.psd", "/art/tail.psd", options)).document)
+		val session = EditorSession(document.puppet, document.liveParams.values)
+		val artId = session.model.value.drawables.single().id
+		val artTarget = SelectionTarget.Drawable(artId)
+
+		// The trunk, made over the art with its head at the strip's foot, so the art goes under it.
+		session.setSelection(Selection(setOf(artTarget), artTarget))
+		session.keepAdjustedRows(AdjustableOperationKind.AddBone, boneCreationParameters(BoneBirth(BoneHeadAt.Cursor, createParameter = true)))
+		session.setCursor2d(120f, -540f)
+		session.createBoneAdjustable(null)
+		val trunkId = assertIs<SelectionTarget.Deformer>(session.selection.value.active, "the new bone is selected").id
+		assertEquals(trunkId, session.model.value.drawables.single().parentDeformerId, "the art hangs from the trunk")
+
+		// The two bones above it, each pulled out of the tail below.
+		session.setMode(EditorMode.Edit)
+		session.commitBoneRestEdit(boneRestOf(session.model.value, mapOf(trunkId to floatArrayOf(120f, -540f, 120f, -400f))), ElementEditKind.Grab)
+		val tail = MeshElement.Vertex(BONE_TAIL_VERTEX)
+		session.setMeshSelection(session.meshSelection.value.copy(elementsByOwner = mapOf(ElementOwner.Bone(trunkId) to setOf<MeshElement>(tail)), activeElement = ActiveMeshElement(ElementOwner.Bone(trunkId), tail)))
+		val upperBones =
+			listOf(-400f to -240f, -240f to -80f).map { (headZ, tailZ) ->
+				assertTrue(session.extrudeBones("gate"), "the selected tail extrudes")
+				val bornId = assertNotNull(session.meshSelection.value.activeOwner?.boneId, "the new bone is the session's active one")
+				assertTrue(session.commitBoneRestEdit(boneRestOf(session.model.value, mapOf(bornId to floatArrayOf(120f, headZ, 120f, tailZ))), ElementEditKind.Grab), "the pull lands")
+				session.clearMeshOperator()
+				bornId
+			}
+		val (middleId, tipId) = upperBones
+		session.setMode(EditorMode.Object)
+		session.setSelection(Selection(upperBones.mapTo(LinkedHashSet<SelectionTarget>()) { boneId -> SelectionTarget.Deformer(boneId) }, SelectionTarget.Deformer(tipId)))
+		assertEquals(2, session.addBoneAngleParameters(session.angleParameterBones()).size, "each upper bone takes an angle parameter")
+
+		// The weights: each upper bone takes the art beside it, then the edges between them are smoothed.
+		val mesh = assertNotNull(session.model.value.drawables.single().mesh)
+		val beside = { fromY: Float, toY: Float -> (0 until mesh.vertexCount).filterTo(LinkedHashSet()) { vertexIndex -> mesh.positions[vertexIndex * 2 + 1] in fromY..<toY } }
+
+		for ((boneId, vertices) in listOf(middleId to beside(240f, 400f), tipId to beside(0f, 240f))) {
+			assertTrue(session.addVertexGroup(artId, boneId), "the bone becomes a group")
+			session.selectVertices(artId, vertices)
+			assign(session, artId, boneId, 1f)
+		}
+
+		session.setMode(EditorMode.Object)
+		runTool(session, "weights.smooth", WeightTool.Smooth(iterations = 4))
+		run(session, "weights.limitTotal")
+		val model = session.model.value
+		val made = model.drawables.single()
+		val sharesOf = (0 until mesh.vertexCount).map { vertexIndex -> assertNotNull(made.skin).weightsAt(vertexIndex).filter { entry -> entry.weight > 0f } }
+
+		assertEquals(emptyList(), made.skinProblems())
+		assertTrue(sharesOf.any { shares -> shares.isEmpty() }, "the trunk carries the strip's foot alone")
+		assertTrue(sharesOf.any { shares -> shares.size == 1 && shares.single().weight < 1f }, "and shares the vertices above it")
+		assertTrue(sharesOf.any { shares -> shares.size == 2 }, "and the two bones share the ones between them")
+		assertEquals(emptyList(), faultsOfCmo3Export(document, session, "HandMadeSkin"), "the CMO3 is the session")
+
+		val bundle = prepareMoc3Export(document, exportedModelFor(document, session), document.textures, "gate", moc3ExportDialogDefaults())
+		val bakeDirectory = File(exportDirectory, "HandMadeSkinBake").also { directory -> directory.mkdirs() }
+
+		for (written in bundle.files) {
+			File(bakeDirectory, written.name).also { file -> file.parentFile.mkdirs() }.writeBytes(written.bytes)
+		}
+
+		val reloaded = loadMoc3Family(bundle)
+		val swings =
+			buildList<Map<ParameterId, Float>> {
+				model.parameters.forEach { parameter -> addAll(listOf(mapOf(parameter.id to parameter.min), mapOf(parameter.id to parameter.max))) }
+				add(model.parameters.associate { parameter -> parameter.id to parameter.max * 0.6f })
+			}
+
+		assertEquals(emptyList(), reducedWeightsIn(bundle.report.notices), "the bake gives no weight up")
+		assertEquals(emptyList(), reloaded.refusedChains.map { chain -> chain.violations.map { violation -> violation.description } }, "the bake's chain merges")
+		assertEquals(listOf(artId), skinnedOf(reloaded.puppet).map { drawable -> drawable.id })
+
+		assertEquals(3, model.parameters.size, "each bone swings on a parameter of its own")
+
+		for (pose in listOf(emptyMap<ParameterId, Float>()) + swings) {
+			val stray = strayAt(model, reloaded.puppet, pose, artId)
+
+			assertTrue(stray <= BAKE_SLACK, "the bake draws the tail where the session does at $pose, off by $stray px")
+		}
+
+		val rest = drawnAt(model, emptyMap(), artId)
+
+		for (pose in swings) {
+			val swung = drawnAt(model, pose, artId)
+
+			assertTrue((0 until mesh.vertexCount).maxOf { vertexIndex -> hypot(swung[vertexIndex * 2] - rest[vertexIndex * 2], swung[vertexIndex * 2 + 1] - rest[vertexIndex * 2 + 1]) } > 100f, "and $pose swings it")
+		}
 	}
 }

@@ -318,6 +318,90 @@ class ToShapeEditTest {
 		assertTrue(session.pendingDeformerForms.value.lattices.isEmpty())
 	}
 
+	/** A Factor or a Degrees of 0 kept from the last run bends nothing, and stays on the strip to be turned up again. */
+	@Test
+	fun rowsKeptAtZeroCanBeTurnedUpAgain() {
+		for ((key, full) in listOf(ToShapeParameterKeys.FACTOR to 1f, ToShapeParameterKeys.DEGREES to 360f)) {
+			val session = session()
+			session.setPivotDepth(7f)
+			assertNotNull(toShape(session, TargetShape.Cylinder))
+			adjust(session, key) { row -> (row as OperatorParameter.FloatParameter).copy(value = 0f) }
+			val steps = session.historyView.value.steps.size
+			val held = session.pendingDeformerForms.value
+
+			val record = assertNotNull(toShape(session, TargetShape.Cylinder), "$key at 0 still shows the run")
+
+			assertNull(session.notice.value, "the selection has something to bend")
+			assertEquals(0f, record.parameters.filterIsInstance<OperatorParameter.FloatParameter>().single { row -> row.key == key }.value)
+			assertEquals(STRIP_AREA, record.areaId)
+			assertEquals(steps, session.historyView.value.steps.size, "and it changed nothing, so there is no step")
+			assertSame(held, session.pendingDeformerForms.value)
+
+			choose(session, ToShapeParameterKeys.AXIS, "x")
+			choose(session, ToShapeParameterKeys.AXIS, "z")
+			assertEquals(steps, session.historyView.value.steps.size, "nor does another row that still bends nothing")
+			assertEquals(7f, session.pivotDepth.value)
+
+			adjust(session, key) { row -> (row as OperatorParameter.FloatParameter).copy(value = full) }
+
+			assertEquals(steps + 1, session.historyView.value.steps.size, "$key turned up lands the step")
+			assertEquals("change.pose.toShape", session.historyView.value.steps.last().labelKey)
+			assertEquals(40f + SHAPE_WHOLE_TURN_RADIUS, pendingPoint(session, SHAPE_FACE, 2, 3).first, 1e-3f)
+			assertEquals(SHAPE_WHOLE_TURN_RADIUS, session.pivotDepth.value, 1e-3f)
+
+			choose(session, ToShapeParameterKeys.SHAPE, "sphere")
+			assertEquals(steps + 1, session.historyView.value.steps.size, "and a later row rewrites that step")
+
+			session.undo()
+			assertEquals(60f, pendingPoint(session, SHAPE_FACE, 2, 3).first, 1e-3f, "one undo takes the run back")
+		}
+	}
+
+	/** A run whose first step comes from the strip leaves what another warp holds pending as it was. */
+	@Test
+	fun aStepMadeOnTheStripKeepsAnotherWarpsPendingPoints() {
+		val session = session(warps = listOf(SHAPE_FACE, SHAPE_HAIR))
+		val face = listOf(ElementOwner.Deformer(SHAPE_FACE))
+		assertNotNull(toShape(session, TargetShape.Cylinder, listOf(ElementOwner.Deformer(SHAPE_HAIR))))
+		val hair = pendingPoint(session, SHAPE_HAIR, 2, 3)
+		assertNotNull(toShape(session, TargetShape.Cylinder, face))
+		adjust(session, ToShapeParameterKeys.FACTOR) { row -> (row as OperatorParameter.FloatParameter).copy(value = 0f) }
+		val steps = session.historyView.value.steps.size
+		assertNotNull(toShape(session, TargetShape.Cylinder, face))
+		assertEquals(steps, session.historyView.value.steps.size, "precondition: the run has no step")
+
+		adjust(session, ToShapeParameterKeys.FACTOR) { row -> (row as OperatorParameter.FloatParameter).copy(value = 1f) }
+
+		assertEquals(steps + 1, session.historyView.value.steps.size)
+		assertEquals(hair, pendingPoint(session, SHAPE_HAIR, 2, 3))
+	}
+
+	/** A line of points has no reach across a cylinder lying along it, and the strip is there to turn the axis. */
+	@Test
+	fun anAxisKeptFromBeforeThatBendsNothingCanBeTurned() {
+		val side = SHAPE_DIVISIONS + 1
+
+		for ((alongTheLine, acrossTheLine) in listOf("x" to "z", "z" to "x")) {
+			val session = session()
+			assertNotNull(toShape(session, TargetShape.Cylinder))
+			choose(session, ToShapeParameterKeys.AXIS, alongTheLine)
+			session.undo()
+			val line = (0..SHAPE_DIVISIONS).map { step -> if (alongTheLine == "x") 2 * side + step else step * side + 2 }.toSet()
+			session.selectLatticePoints(ElementOwner.Deformer(SHAPE_FACE), line, active = line.last())
+			val steps = session.historyView.value.steps.size
+
+			assertNotNull(toShape(session, TargetShape.Cylinder), "a line along $alongTheLine still shows the run")
+			assertNull(session.notice.value)
+			assertEquals(steps, session.historyView.value.steps.size)
+
+			choose(session, ToShapeParameterKeys.AXIS, acrossTheLine)
+
+			assertEquals(steps + 1, session.historyView.value.steps.size)
+			val pastTheMiddle = if (alongTheLine == "x") pendingPoint(session, SHAPE_FACE, 2, 3).first else pendingPoint(session, SHAPE_FACE, 3, 2).second
+			assertEquals(40f + SHAPE_WHOLE_TURN_RADIUS, pastTheMiddle, 1e-3f)
+		}
+	}
+
 	/** Under Individual Origins each selected warp bends round its own center, its own edges on its own rim. */
 	@Test
 	fun individualOriginsShapesEachWarpRoundItsOwnCenter() {
