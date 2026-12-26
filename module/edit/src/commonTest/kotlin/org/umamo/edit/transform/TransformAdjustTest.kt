@@ -154,6 +154,24 @@ class TransformAdjustTest {
 		assertEquals(0.25f, slideParameters(0.25f).float(TransformParameterKeys.SLIDE_FACTOR))
 	}
 
+	/** The scale of an envelope is one factor in every space, which may be none, and reads back as an even pair. */
+	@Test
+	fun theScaleOfAnEnvelopeIsOneFactorRow() {
+		for (kind in listOf(MeshOperatorKind.EnvelopeRadius, MeshOperatorKind.EnvelopeFalloff)) {
+			for (space in TransformRowSpace.entries) {
+				val rows = transformParameters(kind, parameters(factorX = 1.5f, factorY = 1.5f), space, proportional = null)
+				val row = rows.single() as OperatorParameter.FloatParameter
+				assertEquals(TransformParameterKeys.ENVELOPE_FACTOR, row.key)
+				assertEquals(1.5f, row.value)
+				assertEquals(0f, row.min, "down to none")
+
+				val back = transformGestureParametersOf(kind, space, rows)
+				assertEquals(1.5f, back.uniformFactor, "$kind in $space")
+				assertNull(back.scaleLockAxis, "with no axis")
+			}
+		}
+	}
+
 	/** A Scale that moved a whole bone is one number: its pair says so, and only its pair. */
 	@Test
 	fun aUniformScaleMarksItsPairAsOneNumber() {

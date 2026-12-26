@@ -1,26 +1,33 @@
 package org.umamo.ui.workspace.commands
 
 import org.umamo.edit.EditorSession
+import org.umamo.edit.MeshOperatorKind
+import org.umamo.edit.TopologyEdit
 import org.umamo.edit.keyform.addBoneAngleParameters
 import org.umamo.edit.keyform.angleParameterBones
 import org.umamo.edit.structure.flipSelectedBoneNames
 import org.umamo.edit.structure.selectedBones
+import org.umamo.edit.transform.beginMeshOperator
 import org.umamo.ui.action.Command
 import org.umamo.ui.action.CommandAvailability
 import org.umamo.ui.action.CommandFamily
+import org.umamo.ui.action.CommandHint
 import org.umamo.ui.action.CommandTable
 import org.umamo.ui.resources.*
 import org.umamo.ui.transform.autoNameSelectedBoneSides
+import org.umamo.ui.workspace.SpaceScope
 
 /**
- * The bone commands: Add Angle Parameter, which gives each selected bone a parameter of its own that turns it, and the
+ * The bone commands: Add Angle Parameter, which gives each selected bone a parameter of its own that turns it, the
  * Bone Names family, which flips the left or right in each selected bone's name or names each for the side it rests
- * on.
+ * on, and the two that begin a drag of a bone's envelope in the viewport under the pointer.
  *
- * @param EditorSession? editorSession The open document's session, or null (the command then no-ops).
+ * @param EditorSession?      editorSession The open document's session, or null (the command then no-ops).
+ * @param CommandRouting      routing       Resolves which area the pointer means at dispatch time.
+ * @param SessionAvailability availability  The shared document-scoped availability tiers.
  * @return List<Command> The commands to register.
  */
-internal fun boneCommands(editorSession: EditorSession?): List<Command> =
+internal fun boneCommands(editorSession: EditorSession?, routing: CommandRouting, availability: SessionAvailability): List<Command> =
 	commandTable(
 		CommandTable.Bone,
 		Command(
@@ -48,5 +55,23 @@ internal fun boneCommands(editorSession: EditorSession?): List<Command> =
 			groupLabel = Res.string.cmd_bone_auto_name_sides_row,
 		) {
 			editorSession?.autoNameSelectedBoneSides()
+		},
+		Command(
+			"bone.envelopeRadius",
+			title = Res.string.cmd_bone_envelope_radius,
+			availability = availability.editAllows(TopologyEdit.ScaleEnvelope),
+			spaces = SpaceScope.Viewport2D,
+			hint = CommandHint(Res.string.status_bind_envelope_radius),
+		) {
+			routing.viewportArea()?.let { areaId -> editorSession?.beginMeshOperator(MeshOperatorKind.EnvelopeRadius, areaId) }
+		},
+		Command(
+			"bone.envelopeFalloff",
+			title = Res.string.cmd_bone_envelope_falloff,
+			availability = availability.editAllows(TopologyEdit.ScaleEnvelope),
+			spaces = SpaceScope.Viewport2D,
+			hint = CommandHint(Res.string.status_bind_envelope_falloff),
+		) {
+			routing.viewportArea()?.let { areaId -> editorSession?.beginMeshOperator(MeshOperatorKind.EnvelopeFalloff, areaId) }
 		},
 	)

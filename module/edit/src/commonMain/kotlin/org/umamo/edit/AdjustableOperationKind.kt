@@ -73,8 +73,8 @@ enum class AdjustableOperationKind(val memory: RowMemory) {
 	GenerateQuadMesh(RowMemory.OwnStore),
 
 	/**
-	 * A modal transform of mesh, lattice, or bone points.  The gesture sets its numbers; its proportional and depth rows
-	 * are tool settings, which it writes back itself.
+	 * A modal transform of mesh, lattice, or bone points, or the scale of bones' envelopes.  The gesture sets its numbers;
+	 * its proportional and depth rows are tool settings, which it writes back itself.
 	 */
 	TransformElements(RowMemory.None),
 

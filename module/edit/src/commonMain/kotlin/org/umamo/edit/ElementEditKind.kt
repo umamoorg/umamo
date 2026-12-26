@@ -13,12 +13,15 @@ enum class ElementEditKind {
 	ToShape,
 }
 
-/** The edit kind a finished modal operator files its step under. */
+/**
+ * The edit kind a finished modal operator files its step under.  The two that scale an envelope reshape no points, so
+ * their steps are named for the envelope instead, and here they read as the Scale they are.
+ */
 val MeshOperatorKind.editKind: ElementEditKind
 	get() =
 		when (this) {
 			MeshOperatorKind.Grab -> ElementEditKind.Grab
-			MeshOperatorKind.Scale -> ElementEditKind.Scale
+			MeshOperatorKind.Scale, MeshOperatorKind.EnvelopeRadius, MeshOperatorKind.EnvelopeFalloff -> ElementEditKind.Scale
 			MeshOperatorKind.Rotate -> ElementEditKind.Rotate
 			MeshOperatorKind.VertexSlide -> ElementEditKind.VertexSlide
 		}

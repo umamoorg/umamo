@@ -56,6 +56,8 @@ class CommandSpacesTableTest {
 				"mesh.grab" to workSurfaces,
 				"mesh.scale" to workSurfaces,
 				"mesh.rotate" to workSurfaces,
+				"bone.envelopeRadius" to viewport,
+				"bone.envelopeFalloff" to viewport,
 				"mesh.toShape.cylinder" to viewport,
 				"mesh.toShape.sphere" to viewport,
 				"mesh.boxSelect" to workSurfacesAndSheet,

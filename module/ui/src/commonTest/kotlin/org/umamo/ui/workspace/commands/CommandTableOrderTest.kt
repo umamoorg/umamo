@@ -181,7 +181,7 @@ class CommandTableOrderTest {
 				meshGenerationCommands(availability, routing, null, null) +
 				latticeCommands(null, routing, availability) +
 				addCommands(null, routing, availability) +
-				boneCommands(null) +
+				boneCommands(null, routing, availability) +
 				structureCommands(null, routing) +
 				vertexGroupCommands(null, routing) +
 				proportionalCommands(null, availability) +
@@ -268,6 +268,8 @@ class CommandTableOrderTest {
 				"bone.addAngleParameter",
 				"bone.flipNames",
 				"bone.autoNameSides",
+				"bone.envelopeRadius",
+				"bone.envelopeFalloff",
 				"object.delete",
 				"object.parent",
 				"object.setParent",

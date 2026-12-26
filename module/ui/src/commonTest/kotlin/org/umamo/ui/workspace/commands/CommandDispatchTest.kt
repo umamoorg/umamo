@@ -570,6 +570,48 @@ class CommandDispatchTest {
 	}
 
 	/**
+	 * The envelope commands latch their own operator over a viewport in a bone Edit session, and apply nowhere else: a
+	 * mesh session has no envelope, and off a viewport nothing could drive the drag.
+	 */
+	@Test
+	fun theEnvelopeCommandsLatchOverBonesInAViewport() {
+		val overViewport = routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D))
+		val turn = SelectionTarget.Deformer(LATTICE_RIG_TURN)
+		val session = EditorSession(latticeRigModelWithBoneChain())
+		session.setSelection(Selection(setOf(turn), turn))
+		val commands = boneCommands(session, overViewport, SessionAvailability(session))
+		val operatorById = mapOf("bone.envelopeRadius" to MeshOperatorKind.EnvelopeRadius, "bone.envelopeFalloff" to MeshOperatorKind.EnvelopeFalloff)
+
+		for (id in operatorById.keys) {
+			assertFalse(commands.first { command -> command.id == id }.isAvailable(), "$id in Object mode")
+		}
+
+		session.setMode(EditorMode.Edit)
+		session.selectAllMeshElements()
+
+		for ((id, kind) in operatorById) {
+			assertTrue(commands.first { command -> command.id == id }.isAvailable(), "$id over bones")
+			boneCommands(session, routing(HoveredSurface(uvArea, SpaceKind.UvEditor)), SessionAvailability(session)).run(id)
+			assertNull(session.activeOperator, "$id off a viewport")
+
+			commands.run(id)
+			assertEquals(kind, session.activeMeshOperator.value?.kind, id)
+			assertEquals(viewportArea, session.activeMeshOperator.value?.areaId)
+			session.clearMeshOperator()
+		}
+
+		val onAMesh = session(EditorMode.Edit)
+		onAMesh.selectAllMeshElements()
+		val meshCommands = boneCommands(onAMesh, overViewport, SessionAvailability(onAMesh))
+
+		for (id in operatorById.keys) {
+			assertFalse(meshCommands.first { command -> command.id == id }.isAvailable(), "$id over a mesh")
+			meshCommands.run(id)
+			assertNull(onAMesh.activeMeshOperator.value, "$id over a mesh latches nothing")
+		}
+	}
+
+	/**
 	 * G with the pointer on a PANEL latches nothing at all.
 	 *
 	 * The routing has one resolver, the hovered surface, and no "last viewport touched" fallback: with
@@ -723,7 +765,7 @@ class CommandDispatchTest {
 		val session = session(EditorMode.Object)
 		val overViewport = routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D))
 		val add = addCommands(session, overViewport, SessionAvailability(session))
-		val bones = boneCommands(session)
+		val bones = boneCommands(session, overViewport, SessionAvailability(session))
 		val angle = bones.first { command -> command.id == "bone.addAngleParameter" }
 
 		assertFalse(angle.isAvailable(), "a drawable takes no angle parameter")
@@ -756,7 +798,7 @@ class CommandDispatchTest {
 	@Test
 	fun theBoneNameCommandsRenameTheSelectedBones() {
 		val session = session(EditorMode.Object)
-		val bones = boneCommands(session)
+		val bones = boneCommands(session, routing(null), SessionAvailability(session))
 		val names = bones.filter { command -> command.id == "bone.flipNames" || command.id == "bone.autoNameSides" }
 		val nameOfBone = { session.model.value.deformers.single { deformer -> deformer is Deformer.Rotation }.name }
 

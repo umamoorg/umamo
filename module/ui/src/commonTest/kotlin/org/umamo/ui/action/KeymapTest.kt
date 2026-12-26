@@ -373,6 +373,17 @@ class KeymapTest {
 		}
 	}
 
+	/** The two sizes of a bone's envelope are on S with Alt in every preset: the radius alone, the falloff with Ctrl too. */
+	@Test
+	fun theEnvelopeSizesAreOnAltSInEveryPreset() {
+		for (presetId in listOf("default", "blender", "cubism")) {
+			val keymap = Keymap.fromSpecs(keymapPresetSpecs(presetId))
+
+			assertEquals(KeyChord(keyName = "KeyS", alt = true), keymap.chordFor("bone.envelopeRadius"), "Alt+S in $presetId")
+			assertEquals(KeyChord(keyName = "KeyS", primaryModifier = true, alt = true), keymap.chordFor("bone.envelopeFalloff"), "Ctrl+Alt+S in $presetId")
+		}
+	}
+
 	/**
 	 * Parent is on Ctrl+P in the default and blender presets, where that chord is free: the cubism preset opens the
 	 * palette with it.  What its pie offers and Clear Parent have no chord of their own.

@@ -6,7 +6,7 @@ import org.umamo.edit.ElementEditKind
 import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.TransformPivotMode
 import org.umamo.edit.change.DeformerChange
-import org.umamo.edit.property.setBoneEnvelope
+import org.umamo.edit.property.setBoneEnvelopes
 import org.umamo.edit.property.setBoneLength
 import org.umamo.edit.property.setDeformerBaseAngle
 import org.umamo.edit.property.withBoneLength
@@ -308,7 +308,7 @@ internal fun EditorSession.commitBoneRow(boneId: DeformerId, value: BoneRowValue
 		}
 
 		is BoneRowPlan.Envelope -> {
-			setBoneEnvelope(boneId, plan.sizes)
+			setBoneEnvelopes(mapOf(boneId to plan.sizes))
 		}
 	}
 

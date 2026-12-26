@@ -329,7 +329,7 @@ internal fun placementGestureParameters(
 			PlacementGestureParameters(0f, 0f, 1f, 1f, gestureRotationRadians(frame, rotationTracker))
 		}
 
-		MeshOperatorKind.VertexSlide -> {
+		MeshOperatorKind.VertexSlide, MeshOperatorKind.EnvelopeRadius, MeshOperatorKind.EnvelopeFalloff -> {
 			PlacementGestureParameters(0f, 0f, 1f, 1f, 0f)
 		}
 	}
@@ -394,7 +394,7 @@ internal fun evaluatePlacementDrag(
 					}
 				}
 
-				MeshOperatorKind.VertexSlide -> {
+				MeshOperatorKind.VertexSlide, MeshOperatorKind.EnvelopeRadius, MeshOperatorKind.EnvelopeFalloff -> {
 					translationAffine(0f, 0f)
 				}
 			}

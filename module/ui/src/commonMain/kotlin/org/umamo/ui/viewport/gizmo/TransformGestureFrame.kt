@@ -43,8 +43,8 @@ internal class TransformGestureFrame(
 )
 
 /**
- * Resolves [frame] into the parameters [operator] applies: a Grab's translation, a Scale's factors,
- * or a Rotate's accumulated angle, the rest at identity.  A Rotate whose frame holds an axis lock turns in
+ * Resolves [frame] into the parameters [operator] applies: a Grab's translation, a Scale's factors, of points or of an
+ * envelope alike, or a Rotate's accumulated angle, the rest at identity.  A Rotate whose frame holds an axis lock turns in
  * depth about that axis instead, by [depthRotationRadians], at the frame's pivot depth and surface.  Call it once
  * per pointer frame, before the per-mesh loop - the Rotate branch advances [rotationTracker] (locked or not,
  * so releasing a lock picks the in-plane angle up where the pointer is), and one advance per frame is what
@@ -66,7 +66,7 @@ internal fun gestureParameters(
 			TransformGestureParameters(deltaX, deltaY, 1f, 1f, 0f)
 		}
 
-		MeshOperatorKind.Scale -> {
+		MeshOperatorKind.Scale, MeshOperatorKind.EnvelopeRadius, MeshOperatorKind.EnvelopeFalloff -> {
 			val (factorX, factorY) = gestureScaleFactors(frame)
 			TransformGestureParameters(0f, 0f, factorX, factorY, 0f)
 		}

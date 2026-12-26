@@ -201,9 +201,9 @@ sealed interface DeformerChange : Change {
 		override val undoability: Undoability = Undoability.Undoable
 		override val labelKey: String =
 			when (kind) {
-				// A whole bone has no edge to slide along, so a slide can only arrive through a future caller, where
-				// reading as a plain move is the honest label.
-				MeshOperatorKind.Grab, MeshOperatorKind.VertexSlide -> "change.pose.bone.move"
+				// A whole bone has no edge to slide along, and a pose changes no envelope, so either can only arrive through
+				// a future caller, where reading as a plain move is the honest label.
+				MeshOperatorKind.Grab, MeshOperatorKind.VertexSlide, MeshOperatorKind.EnvelopeRadius, MeshOperatorKind.EnvelopeFalloff -> "change.pose.bone.move"
 
 				MeshOperatorKind.Scale -> "change.pose.bone.scale"
 
@@ -320,13 +320,12 @@ sealed interface DeformerChange : Change {
 	}
 
 	/**
-	 * Sets the sizes of a bone's envelope, the area a bind by envelope gives weight to.  It moves no art and changes no
-	 * weight that is already bound.
+	 * Sets the sizes of one or more bones' envelopes, the area a bind by envelope gives weight to.  It moves no art and
+	 * changes no weight that is already bound.
 	 *
-	 * @property DeformerId   id       The bone.
-	 * @property BoneEnvelope envelope The new sizes.
+	 * @property Map<DeformerId, BoneEnvelope> envelopeByBone The new sizes per bone.
 	 */
-	data class SetBoneEnvelope(val id: DeformerId, val envelope: BoneEnvelope) : DeformerChange {
+	data class SetBoneEnvelopes(val envelopeByBone: Map<DeformerId, BoneEnvelope>) : DeformerChange {
 		override val undoability: Undoability = Undoability.Undoable
 		override val labelKey: String = "change.deformer.boneEnvelope"
 	}
