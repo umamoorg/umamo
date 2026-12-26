@@ -511,22 +511,26 @@ fun Deformer.Rotation.withLength(length: Float): Deformer.Rotation {
 }
 
 /**
- * This model with the sizes of bone [id]'s envelope set to [envelope].  A bone whose envelope already has those sizes,
- * by its own or by default, is left as it is, so a bone keeps the default until a size really changes.
+ * This model with the sizes of bones' envelopes set.  A bone whose envelope already has its sizes, by its own or by
+ * default, is left as it is, so a bone keeps the default until a size really changes.
  *
- * @param DeformerId   id       The bone to change.
- * @param BoneEnvelope envelope The new sizes, in the bone's own space; a negative one is taken as none.
- * @return PuppetModel The model with the envelope, or this one when nothing changed or [id] is no bone.
+ * @param Map<DeformerId, BoneEnvelope> envelopeByBone The new sizes per bone, in the bone's own space; a negative one is
+ *   taken as none, and an id that names no bone is passed over.
+ * @return PuppetModel The model with the envelopes, or this one when nothing changed.
  */
-fun PuppetModel.withBoneEnvelope(id: DeformerId, envelope: BoneEnvelope): PuppetModel {
-	val bone = deformerById[id] as? Deformer.Rotation ?: return this
-	val clamped = BoneEnvelope(envelope.headRadius.coerceAtLeast(0f), envelope.tailRadius.coerceAtLeast(0f), envelope.falloff.coerceAtLeast(0f))
+fun PuppetModel.withBoneEnvelopes(envelopeByBone: Map<DeformerId, BoneEnvelope>): PuppetModel {
+	val resized = LinkedHashMap<DeformerId, Deformer.Rotation>()
 
-	if (clamped == bone.envelopeOrDefault) {
-		return this
+	for ((boneId, envelope) in envelopeByBone) {
+		val bone = deformerById[boneId] as? Deformer.Rotation ?: continue
+		val clamped = BoneEnvelope(envelope.headRadius.coerceAtLeast(0f), envelope.tailRadius.coerceAtLeast(0f), envelope.falloff.coerceAtLeast(0f))
+
+		if (clamped != bone.envelopeOrDefault) {
+			resized[boneId] = bone.copy(envelope = clamped)
+		}
 	}
 
-	return copy(deformers = deformers.map { deformer -> if (deformer.id == id) bone.copy(envelope = clamped) else deformer })
+	return if (resized.isEmpty()) this else copy(deformers = deformers.map { deformer -> resized[deformer.id] ?: deformer })
 }
 
 /**

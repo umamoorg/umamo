@@ -99,7 +99,7 @@ private fun placementBadgeDetail(status: PlacementDragStatus): String {
 				}
 			}
 
-			MeshOperatorKind.VertexSlide -> {
+			MeshOperatorKind.VertexSlide, MeshOperatorKind.EnvelopeRadius, MeshOperatorKind.EnvelopeFalloff -> {
 				""
 			}
 		}

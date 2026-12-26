@@ -85,7 +85,7 @@ internal fun placementParameters(status: PlacementDragStatus, pageWidth: Int, pa
 			)
 		}
 
-		MeshOperatorKind.VertexSlide -> {
+		MeshOperatorKind.VertexSlide, MeshOperatorKind.EnvelopeRadius, MeshOperatorKind.EnvelopeFalloff -> {
 			emptyList()
 		}
 	}
@@ -131,7 +131,7 @@ internal fun placementGestureParametersOf(kind: MeshOperatorKind, parameters: Li
 			)
 		}
 
-		MeshOperatorKind.VertexSlide -> {
+		MeshOperatorKind.VertexSlide, MeshOperatorKind.EnvelopeRadius, MeshOperatorKind.EnvelopeFalloff -> {
 			PlacementGestureParameters(0f, 0f, 1f, 1f, 0f)
 		}
 	}

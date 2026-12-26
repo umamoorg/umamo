@@ -218,13 +218,12 @@ fun EditorSession.setBoneLength(id: DeformerId, length: Float) {
 }
 
 /**
- * Sets the sizes of bone [id]'s envelope as one undo step.  Records nothing when the bone already has them.
+ * Sets the sizes of bones' envelopes as one undo step.  Records nothing when every bone already has its sizes.
  *
- * @param DeformerId   id       The bone to change.
- * @param BoneEnvelope envelope The new sizes, in the bone's own space.
+ * @param Map<DeformerId, BoneEnvelope> envelopeByBone The new sizes per bone, in the bone's own space.
  */
-fun EditorSession.setBoneEnvelope(id: DeformerId, envelope: BoneEnvelope) {
-	mutate(DeformerChange.SetBoneEnvelope(id, envelope)) { model -> model.withBoneEnvelope(id, envelope) }
+fun EditorSession.setBoneEnvelopes(envelopeByBone: Map<DeformerId, BoneEnvelope>) {
+	mutate(DeformerChange.SetBoneEnvelopes(envelopeByBone)) { model -> model.withBoneEnvelopes(envelopeByBone) }
 }
 
 /**

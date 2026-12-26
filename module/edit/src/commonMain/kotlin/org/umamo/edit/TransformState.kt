@@ -118,7 +118,7 @@ enum class PieMenuKind {
  * the initiating area, so a gesture latched in one split viewport can never be driven or committed
  * from another.  Both fields publish atomically in one flow emission - a paired flow could tear.
  *
- * @property MeshOperatorKind kind   The latched operator (Grab / Scale / Rotate / VertexSlide).
+ * @property MeshOperatorKind kind   The latched operator.
  * @property String           areaId The initiating viewport's area id.
  */
 data class ActiveOperator(

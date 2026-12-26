@@ -149,7 +149,7 @@ data class MeshSelection(
 			// A bone is copied whole.  Which of the session's bones are selected whole is the duplicate's own check.
 			TopologyEdit.Duplicate -> editsMeshes || editsBones
 
-			TopologyEdit.Extrude -> editsBones
+			TopologyEdit.Extrude, TopologyEdit.ScaleEnvelope -> editsBones
 
 			TopologyEdit.SubdivideLattice -> editsLattices
 		}

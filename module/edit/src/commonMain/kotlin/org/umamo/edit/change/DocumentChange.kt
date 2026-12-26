@@ -75,8 +75,8 @@ sealed interface DocumentChange : Change {
 
 				MeshOperatorKind.Scale -> "change.document.atlasPlacement.scale"
 
-				// A placement has no slide; one arriving under that kind can only have moved.
-				MeshOperatorKind.Grab, MeshOperatorKind.VertexSlide, null -> "change.document.atlasPlacement"
+				// A placement has no slide and no envelope; one arriving under such a kind can only have moved.
+				MeshOperatorKind.Grab, MeshOperatorKind.VertexSlide, MeshOperatorKind.EnvelopeRadius, MeshOperatorKind.EnvelopeFalloff, null -> "change.document.atlasPlacement"
 			}
 	}
 

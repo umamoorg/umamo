@@ -19,7 +19,7 @@ class TopologyEditTest {
 
 		assertEquals(setOf(TopologyEdit.Duplicate, TopologyEdit.Merge, TopologyEdit.Rip, TopologyEdit.Connect, TopologyEdit.VertexSlide), allowedBy(mesh))
 		assertEquals(setOf(TopologyEdit.VertexSlide, TopologyEdit.SubdivideLattice), allowedBy(lattice))
-		assertEquals(setOf(TopologyEdit.Duplicate, TopologyEdit.Extrude), allowedBy(bone))
+		assertEquals(setOf(TopologyEdit.Duplicate, TopologyEdit.Extrude, TopologyEdit.ScaleEnvelope), allowedBy(bone))
 	}
 
 	/** The inert session of Object mode, and of Pose mode over whole bones, has no elements to edit. */

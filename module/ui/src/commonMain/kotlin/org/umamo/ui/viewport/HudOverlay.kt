@@ -177,6 +177,8 @@ internal fun MeshOperatorKind.labelResource(): StringResource =
 		MeshOperatorKind.Scale -> Res.string.status_bind_scale
 		MeshOperatorKind.Rotate -> Res.string.status_bind_rotate
 		MeshOperatorKind.VertexSlide -> Res.string.cmd_mesh_vertex_slide
+		MeshOperatorKind.EnvelopeRadius -> Res.string.status_bind_envelope_radius
+		MeshOperatorKind.EnvelopeFalloff -> Res.string.status_bind_envelope_falloff
 	}
 
 /**

@@ -118,6 +118,8 @@ internal fun operatorParameterLabel(labelKey: String): String =
 
 		TransformParameterKeys.SLIDE_FACTOR -> stringResource(Res.string.transform_options_slide_factor)
 
+		TransformParameterKeys.ENVELOPE_FACTOR -> stringResource(Res.string.transform_options_slide_factor)
+
 		TransformParameterKeys.AXIS -> stringResource(Res.string.transform_options_axis)
 
 		TransformParameterKeys.PIVOT_DEPTH -> stringResource(Res.string.transform_options_pivot_depth)
@@ -268,6 +270,7 @@ internal fun operatorParameterDescriptionRes(labelKey: String): StringResource? 
 		TransformParameterKeys.PROPORTIONAL_SIZE -> Res.string.transform_options_proportional_size_description
 		TransformParameterKeys.CONNECTED_ONLY -> Res.string.transform_options_connected_description
 		TransformParameterKeys.SLIDE_FACTOR -> Res.string.transform_options_slide_factor_description
+		TransformParameterKeys.ENVELOPE_FACTOR -> Res.string.transform_options_envelope_factor_description
 		TransformParameterKeys.AXIS -> Res.string.transform_options_axis_description
 		TransformParameterKeys.PIVOT_DEPTH -> Res.string.transform_options_pivot_depth_description
 		TransformParameterKeys.DEPTH_SURFACE -> Res.string.transform_options_depth_surface_description

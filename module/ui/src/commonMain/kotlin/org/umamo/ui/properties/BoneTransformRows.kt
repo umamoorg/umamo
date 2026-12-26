@@ -3,6 +3,8 @@ package org.umamo.ui.properties
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -13,6 +15,7 @@ import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.render.eval.DeformerPlacement
 import org.umamo.render.eval.deformerPlacement
+import org.umamo.runtime.model.BoneEnvelope
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.KeyformOwner
@@ -33,6 +36,7 @@ import org.umamo.ui.transform.boneRowWrites
 import org.umamo.ui.transform.commitBoneRow
 import org.umamo.ui.transform.moved
 import org.umamo.ui.transform.planBoneRow
+import org.umamo.ui.viewport.LocalLiveMeshPreview
 import org.umamo.ui.workspace.operationstrip.LocalOperationStripArea
 
 /*
@@ -267,7 +271,8 @@ internal fun DeformerBaseAngleField(deformer: Deformer.Rotation, session: Editor
 
 /**
  * A bone's Head Radius, Tail Radius, and Falloff fields.  In Object mode, and in Edit mode for a bone the session
- * edits, they set the sizes; elsewhere they only show them.  The viewport draws the envelope while one is scrubbed.
+ * edits, they set the sizes; elsewhere they only show them.  The viewport draws the envelope while one is scrubbed,
+ * and the fields follow one that is dragged there.
  *
  * @param Deformer.Rotation bone    The bone the fields edit.
  * @param EditorSession?    session The editing session, or null with none (the fields then edit nothing).
@@ -275,7 +280,7 @@ internal fun DeformerBaseAngleField(deformer: Deformer.Rotation, session: Editor
 @Composable
 internal fun BoneEnvelopeFields(bone: Deformer.Rotation, session: EditorSession?) {
 	val enabled = rememberBoneRowWrites(bone, session, BoneRowField.Envelope)
-	val sizes = bone.envelopeOrDefault
+	val sizes = rememberShownEnvelope(bone)
 
 	BoneNumberRows(
 		session,
@@ -290,6 +295,21 @@ internal fun BoneEnvelopeFields(bone: Deformer.Rotation, session: EditorSession?
 			BoneRowValue.Envelope(sizes.copy(falloff = falloff))
 		},
 	)
+}
+
+/**
+ * The sizes the viewport shows [bone]'s envelope at: the ones a drag or a scrub is previewing, else the bone's own.
+ * A preview of another bone's does not recompose the caller.
+ *
+ * @param Deformer.Rotation bone The bone.
+ * @return BoneEnvelope The sizes, in the bone's own space.
+ */
+@Composable
+private fun rememberShownEnvelope(bone: Deformer.Rotation): BoneEnvelope {
+	val livePreview = LocalLiveMeshPreview.current
+	val previewed by remember(livePreview, bone.id) { derivedStateOf { livePreview?.envelopeByBone?.get(bone.id) } }
+
+	return previewed ?: bone.envelopeOrDefault
 }
 
 /**

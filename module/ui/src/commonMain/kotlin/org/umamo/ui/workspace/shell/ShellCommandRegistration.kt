@@ -246,7 +246,7 @@ internal fun RegisterShellCommands(
 					addAll(meshGenerationCommands(availability, routing, generateMesh, generateQuadMesh))
 					addAll(latticeCommands(editorSession, routing, availability))
 					addAll(addCommands(editorSession, routing, availability))
-					addAll(boneCommands(editorSession))
+					addAll(boneCommands(editorSession, routing, availability))
 					addAll(structureCommands(editorSession, routing))
 					addAll(vertexGroupCommands(editorSession, routing))
 					addAll(proportionalCommands(editorSession, availability))

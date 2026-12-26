@@ -721,6 +721,24 @@ class TransformRowsScrubTest {
 			assertSame(before, session.model.value)
 		}
 
+	/** The Envelope rows show the sizes a drag in the viewport is previewing, and what is committed once it ends. */
+	@Test
+	fun theEnvelopeRowsFollowADragInTheViewport() =
+		runComposeUiTest {
+			val livePreview = LiveMeshPreview()
+			mountTransformRows(sessionSelecting(spineTarget), spineTarget, RecordingPuppetRenderSync(), livePreview = livePreview, section = BoneEnvelopeSection)
+			onNodeWithText("7.3").assertDoesNotExist()
+
+			runOnIdle { livePreview.envelopeByBone = mapOf(spineId to BoneEnvelope(7.3f, 2.5f, 12.5f)) }
+			waitForIdle()
+			onNodeWithText("7.3").assertExists()
+
+			runOnIdle { livePreview.envelopeByBone = mapOf(DeformerId("another") to BoneEnvelope(7.3f, 2.5f, 12.5f)) }
+			waitForIdle()
+			onNodeWithText("7.3").assertDoesNotExist()
+			onNodeWithText(SPINE_HEAD_RADIUS).assertExists()
+		}
+
 	/** In Pose mode, and in Edit mode for a bone the session does not edit, the Envelope rows only show. */
 	@Test
 	fun theEnvelopeRowsAreInertWhereTheLengthIs() =

@@ -674,6 +674,8 @@
 	<string name="status_bind_grab">移動</string>
 	<string name="status_bind_scale">拡大縮小</string>
 	<string name="status_bind_extrude">押し出し</string>
+	<string name="status_bind_envelope_radius">エンベロープの半径</string>
+	<string name="status_bind_envelope_falloff">エンベロープの減衰</string>
 	<string name="status_bind_rotate">回転</string>
 	<string name="status_bind_insert_key">キー挿入</string>
 	<string name="status_bind_delete_key">キー削除</string>
@@ -769,6 +771,8 @@
 	<string name="cmd_deformer_add_bone">ボーンを追加</string>
 	<string name="cmd_object_add">追加</string>
 	<string name="cmd_bone_add_angle_parameter">角度パラメータを追加</string>
+	<string name="cmd_bone_envelope_radius">エンベロープの半径を拡縮</string>
+	<string name="cmd_bone_envelope_falloff">エンベロープの減衰を拡縮</string>
 	<string name="cmd_bone_flip_names">ボーン名を左右反転</string>
 	<string name="cmd_bone_flip_names_row">左右を反転</string>
 	<string name="cmd_bone_auto_name_sides">ボーン名に左右を自動設定</string>
@@ -1389,6 +1393,7 @@
 	<string name="transform_options_proportional_size_description">プロポーショナル編集の影響が選択から届く距離（ピクセル）。</string>
 	<string name="transform_options_connected_description">プロポーショナル編集の影響を、選択したメッシュにだけつながっている頂点に限ります。</string>
 	<string name="transform_options_slide_factor_description">頂点が辺に沿ってどこに位置するかを、距離のパーセントで表した値。</string>
+	<string name="transform_options_envelope_factor_description">エンベロープの半径または減衰を拡大縮小した倍率。1 では変化しません。</string>
 	<string name="transform_options_axis_description">選択がピボットを中心に回転する軸。</string>
 	<string name="transform_options_pivot_depth_description">ピボットを Y 軸に沿って前方または後方へ動かした距離。</string>
 	<string name="transform_options_depth_surface_description">格子に適用する 3D 面の形状。</string>
