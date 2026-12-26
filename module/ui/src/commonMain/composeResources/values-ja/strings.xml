@@ -507,6 +507,7 @@
 	<string name="history_bone_auto_name_sides">ボーン名に左右を自動設定</string>
 	<string name="history_weight_add_group">頂点グループを追加</string>
 	<string name="history_weight_remove_group">頂点グループを削除</string>
+	<string name="history_weight_remove_all_groups">すべての頂点グループを削除</string>
 	<string name="history_weight_assign">ウェイトを割り当て</string>
 	<string name="history_weight_remove_from_group">頂点グループから削除</string>
 	<string name="history_weight_remove_from_all_groups">すべての頂点グループから削除</string>
@@ -521,6 +522,7 @@
 	<string name="history_weight_copy_from_vertex">頂点のウェイトをコピー</string>
 	<string name="history_weight_limit_total">ウェイトの合計数を制限</string>
 	<string name="history_weight_bind">ボーンに紐付け</string>
+	<string name="history_weight_automatic">ボーンから自動ウェイトを設定</string>
 	<string name="history_lattice_subdivide">格子を細分化</string>
 	<string name="history_deformer_add_warp">ワープデフォーマを追加</string>
 	<string name="history_deformer_add_bone">ボーンを追加</string>
@@ -694,11 +696,11 @@
 	<string name="notice_weights_group_not_drawn">%1$s に頂点を追加できませんでした：デフォルトのポーズで描画されていません。</string>
 	<string name="notice_weights_group_out_of_reach">%1$s に追加できない頂点があります：デフォルトのポーズでは描画位置に届きません。</string>
 	<string name="notice_bind_no_mesh">ドローアブル %1$d 個を紐付けできませんでした：メッシュがありません。</string>
-	<string name="notice_bind_not_drawn">ドローアブル %1$d 個を紐付けできませんでした：デフォルトのポーズで描画されていません。</string>
+	<string name="notice_bind_not_drawn">ドローアブル %1$d 個をスキップしました：デフォルトのポーズで描画されていません。</string>
 	<string name="notice_bind_bones_left_out">ボーン %1$d 個をスキップしました：デフォルトのポーズで描画されていないか、ウェイトを計算できませんでした。</string>
-	<string name="notice_bind_warps_with_no_bone">ワープデフォーマ %1$d 個にウェイトを付けられませんでした：上の階層にボーンがないか、ほかのワープデフォーマがそのボーンのウェイトを受け取っています。</string>
+	<string name="notice_bind_warps_with_no_bone">ワープデフォーマ %1$d 個に新しいウェイトを付けられませんでした：上の階層にボーンがないか、ほかのワープデフォーマがそのボーンのウェイトを受け取っています。</string>
 	<string name="notice_bind_blend_shapes">紐付けたドローアブルのうち %1$d 個にブレンドシェイプがあります：ボーンにウェイトがある頂点は、ブレンドシェイプでは動かなくなります。</string>
-	<string name="notice_bind_notes">一部を指定どおりに紐付けできませんでした。詳細はログに記録されています。</string>
+	<string name="notice_bind_notes">一部のウェイトを指定どおりに設定できませんでした。詳細はログに記録されています。</string>
 	<string name="notice_transform_deformed">パラメータがデフォルト値から動いている間は変形操作できません。先にパラメータをすべてリセットしてください。</string>
 	<string name="notice_transform_under_unkeyed_pose">キー未設定のポーズを持つデフォーマの下では変形操作できません。先にキーを挿入するか、ポーズの編集をクリアしてください。</string>
 	<string name="notice_unknown">この操作は実行できません。</string>
@@ -778,6 +780,8 @@
 	<string name="cmd_vertex_group_deselect_row">選択解除</string>
 	<string name="cmd_vertex_group_remove_from_all">すべての頂点グループから削除</string>
 	<string name="cmd_vertex_group_remove_from_all_row">すべてから削除</string>
+	<string name="cmd_weights_automatic">ボーンから自動ウェイトを設定</string>
+	<string name="cmd_weights_automatic_row">ボーンから自動設定</string>
 	<string name="cmd_weights_normalize_all">すべてのウェイトを正規化</string>
 	<string name="cmd_weights_normalize_all_row">すべて正規化</string>
 	<string name="cmd_weights_normalize">頂点グループを正規化</string>
@@ -800,6 +804,8 @@
 	<string name="cmd_vertex_group_unlock_all_row">すべてロック解除</string>
 	<string name="cmd_vertex_group_invert_locks">頂点グループのロックを反転</string>
 	<string name="cmd_vertex_group_invert_locks_row">ロックを反転</string>
+	<string name="cmd_vertex_group_remove_all">すべての頂点グループを削除</string>
+	<string name="cmd_vertex_group_remove_all_row">すべてのグループを削除</string>
 	<string name="cmd_weights_normalize_vertex">頂点のウェイトを正規化</string>
 	<string name="cmd_weights_normalize_vertex_row">正規化</string>
 	<string name="cmd_weights_copy_vertex">頂点のウェイトを選択した頂点にコピー</string>

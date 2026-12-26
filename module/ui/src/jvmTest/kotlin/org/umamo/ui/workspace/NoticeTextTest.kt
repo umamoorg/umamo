@@ -117,6 +117,8 @@ class NoticeTextTest {
 					WeightChange.NormalizeAll(listOf(drawableId)),
 					WeightChange.LimitTotal(listOf(drawableId)),
 					WeightChange.Bind(listOf(drawableId)),
+					WeightChange.Automatic(listOf(drawableId)),
+					WeightChange.RemoveAllGroups(listOf(drawableId)),
 				) + weightTools.map { tool -> WeightChange.Rework(listOf(drawableId), tool) }
 			val toolRows = weightTools.flatMap { tool -> weightToolParameters(tool, WeightSubset.ActiveGroup) }.distinctBy { row -> row.key }
 			val subsetKeys = toolRows.filterIsInstance<OperatorParameter.ChoiceParameter>().single().choices.map { choice -> assertNotNull(choice.labelKey) }

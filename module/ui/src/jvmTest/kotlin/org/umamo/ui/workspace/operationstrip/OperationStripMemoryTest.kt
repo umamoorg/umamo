@@ -173,6 +173,10 @@ class OperationStripMemoryTest {
 				}
 			}
 
+			AdjustableOperationKind.AutomaticWeights -> {
+				weightCase("weights.automatic")
+			}
+
 			AdjustableOperationKind.NormalizeWeights -> {
 				weightCase("weights.normalize")
 			}

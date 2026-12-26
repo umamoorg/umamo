@@ -209,6 +209,16 @@ fun EditorSession.removeVertexGroup(drawableId: DrawableId, deformerId: Deformer
 }
 
 /**
+ * Takes every vertex group off some drawables as one undo step, so that each is its parent's alone again.  As with
+ * [removeVertexGroup], a lock does not hold a group.
+ *
+ * @param List<DrawableId> drawableIds The drawables.
+ */
+fun EditorSession.removeAllVertexGroups(drawableIds: List<DrawableId>) {
+	mutate(WeightChange.RemoveAllGroups(drawableIds)) { model -> drawableIds.fold(model) { edited, drawableId -> edited.withSkin(drawableId, null) } }
+}
+
+/**
  * A model with the weight some vertices of a drawable give one of its groups set.
  *
  * @param PuppetModel     model      The model.
@@ -523,22 +533,30 @@ fun EditorSession.deselectActiveVertexGroup() {
 fun EditorSession.hasVertexGroups(drawableId: DrawableId): Boolean = model.value.drawableOf(drawableId)?.skin?.influences?.isNotEmpty() == true
 
 /**
- * Whether the tools over all of a vertex's weights have a skinned drawable to act on where the session stands: a
- * skinned mesh in an Edit session, or a selected skinned drawable in Object mode.  It does not ask whether a vertex is
- * selected, so a menu can answer it without gathering any.
+ * The skinned drawables the session stands on: an Edit session's skinned meshes, or the selected skinned drawables in
+ * Object mode.
+ *
+ * @return List<Drawable> The drawables, in the model's order.
+ */
+fun EditorSession.selectedSkinnedDrawables(): List<Drawable> {
+	val elementSelection = meshSelection.value
+	val chosen: Set<DrawableId> =
+		when {
+			elementSelection.editsMeshes -> elementSelection.drawableIds.toSet()
+			mode.value == EditorMode.Object -> selection.value.targets.mapNotNullTo(HashSet()) { target -> (target as? SelectionTarget.Drawable)?.id }
+			else -> emptySet()
+		}
+
+	return if (chosen.isEmpty()) emptyList() else model.value.drawables.filter { drawable -> drawable.skin != null && drawable.id in chosen }
+}
+
+/**
+ * Whether the tools over all of a vertex's weights have a skinned drawable to act on where the session stands.  It does
+ * not ask whether a vertex is selected, so a menu can answer it without gathering any.
  *
  * @return Boolean True when [weightTargets] could name a drawable.
  */
-fun EditorSession.hasWeightTargets(): Boolean {
-	val current = model.value
-	val elementSelection = meshSelection.value
-
-	return when {
-		elementSelection.editsMeshes -> elementSelection.drawableIds.any { drawableId -> current.drawableOf(drawableId)?.skin != null }
-		mode.value == EditorMode.Object -> selection.value.targets.any { target -> target is SelectionTarget.Drawable && current.drawableOf(target.id)?.skin != null }
-		else -> false
-	}
-}
+fun EditorSession.hasWeightTargets(): Boolean = selectedSkinnedDrawables().isNotEmpty()
 
 /**
  * The vertices of [drawableId] the Edit session's selection covers, whichever select mode it is in: a selected edge
@@ -563,28 +581,11 @@ fun EditorSession.selectedVerticesOf(drawableId: DrawableId): IntArray {
  * @return List<WeightTarget> The targets, in the model's order.
  */
 fun EditorSession.weightTargets(): List<WeightTarget> {
-	val current = model.value
-	val elementSelection = meshSelection.value
+	val editsVertices = meshSelection.value.editsMeshes
 
-	return when {
-		elementSelection.editsMeshes -> {
-			val editing = elementSelection.drawableIds.toSet()
-
-			current.drawables.filter { drawable -> drawable.id in editing && drawable.skin != null }.map { drawable -> WeightTarget(drawable.id, selectedVerticesOf(drawable.id)) }
-		}
-
-		mode.value == EditorMode.Object -> {
-			val selected = selection.value.targets
-
-			current.drawables
-				.filter { drawable -> drawable.skin != null && SelectionTarget.Drawable(drawable.id) in selected }
-				.map { drawable -> WeightTarget(drawable.id, IntArray(drawable.mesh?.vertexCount ?: 0) { vertexIndex -> vertexIndex }) }
-		}
-
-		else -> {
-			emptyList()
-		}
-	}.filter { target -> target.vertices.isNotEmpty() }
+	return selectedSkinnedDrawables()
+		.map { drawable -> WeightTarget(drawable.id, if (editsVertices) selectedVerticesOf(drawable.id) else IntArray(drawable.mesh?.vertexCount ?: 0) { vertexIndex -> vertexIndex }) }
+		.filter { target -> target.vertices.isNotEmpty() }
 }
 
 /**

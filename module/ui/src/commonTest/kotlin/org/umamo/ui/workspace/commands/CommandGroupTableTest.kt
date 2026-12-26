@@ -94,7 +94,7 @@ class CommandGroupTableTest {
 				CommandFamily.UvSnap to listOf(CommandSection.UvSnapSelection, CommandSection.UvSnapCursor),
 				CommandFamily.Parent to listOf(CommandSection.ParentSet, CommandSection.ParentClear),
 				CommandFamily.Relation to listOf(CommandSection.RelationSelect, CommandSection.RelationBind, CommandSection.RelationRemove, CommandSection.RelationCopy),
-				CommandFamily.Weights to listOf(CommandSection.WeightTools, CommandSection.WeightLocks),
+				CommandFamily.Weights to listOf(CommandSection.WeightTools, CommandSection.WeightLocks, CommandSection.WeightGroups),
 			)
 		assertEquals(CommandSection.entries.map { section -> section.parent }.toSet(), sectioned.keys, "every sectioned family is pinned here")
 

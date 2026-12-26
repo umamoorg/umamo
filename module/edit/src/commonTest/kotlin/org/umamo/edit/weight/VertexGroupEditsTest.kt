@@ -507,6 +507,28 @@ class VertexGroupEditsTest {
 	}
 
 	@Test
+	fun everyGroupIsTakenOffInOneStepLockedOrNot() {
+		val session = EditorSession(rig)
+		session.setVertexGroupLocked(sleeve, side, true)
+		val before = steps(session)
+		session.removeAllVertexGroups(listOf(strip, sleeve))
+
+		assertNull(skinOf(session, strip))
+		assertNull(skinOf(session, sleeve))
+		assertEquals(before + 1, steps(session), "both drawables in one step")
+		assertEquals("change.weight.removeAllGroups", session.historyView.value.steps.last().labelKey)
+
+		session.removeAllVertexGroups(listOf(strip))
+
+		assertEquals(before + 1, steps(session), "with no group there is nothing to record")
+
+		session.undo()
+
+		assertSame(rig, session.model.value)
+		assertEquals(setOf(side), session.lockedVertexGroupsOf(sleeve), "and a group that comes back is locked as it was")
+	}
+
+	@Test
 	fun normalizeAllHoldsTheActiveGroupUnlessItsRowSaysOtherwise() {
 		val session = EditorSession(rig)
 		val targets = listOf(WeightTarget(sleeve, everyVertex), WeightTarget(strip, everyVertex))

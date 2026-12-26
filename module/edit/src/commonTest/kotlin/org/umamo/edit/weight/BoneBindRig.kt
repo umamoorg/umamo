@@ -150,11 +150,12 @@ fun limbPlaces(deformerId: DeformerId, keyed: Boolean = false): BindPlaces =
 /**
  * The limb as the default pose draws it.
  *
- * @param Boolean  keyed    Whether it brings keyed shapes.
- * @param Function placesOf Where its vertices go when they join a deformer's group.
+ * @param Boolean   keyed    Whether it brings keyed shapes.
+ * @param IntArray? vertices The vertices to weight, or null for all of them.
+ * @param Function  placesOf Where its vertices go when they join a deformer's group.
  * @return BindDrawable The limb to bind.
  */
-fun limbToBind(keyed: Boolean = false, placesOf: (DeformerId) -> BindPlaces? = { deformerId -> limbPlaces(deformerId, keyed) }): BindDrawable = BindDrawable(LIMB, LIMB_POSITIONS, placesOf)
+fun limbToBind(keyed: Boolean = false, vertices: IntArray? = null, placesOf: (DeformerId) -> BindPlaces? = { deformerId -> limbPlaces(deformerId, keyed) }): BindDrawable = BindDrawable(LIMB, LIMB_POSITIONS, vertices, placesOf)
 
 /**
  * A puppet with the limb on its bones.

@@ -58,7 +58,7 @@ private const val VERTEX_GROUPS_LIST_NAME = "vertexGroups"
 /** The step of a weight field's chevrons and scrub, the one Assign's own row on the operation strip takes. */
 internal const val WEIGHT_FIELD_STEP = 0.01f
 
-/** The section's menu: Remove from All, then the tools over all of a vertex's weights and the locks. */
+/** The section's menu: Remove from All, then the tools over all of a vertex's weights, the locks, and Remove All Groups. */
 private val VERTEX_GROUP_MENU_ROWS = listOf(CommandMenuRow.Single("vertexGroup.removeFromAll"), CommandMenuRow.Separator, CommandMenuRow.Members(CommandFamily.Weights))
 
 /**
@@ -264,7 +264,7 @@ private fun AutoNormalizeRow(context: PropertyContext) {
 }
 
 /**
- * The Weights dropdown menu (Remove from All, weight tools, and locks), hidden when it would target another mesh
+ * The Weights dropdown menu ([VERTEX_GROUP_MENU_ROWS]), hidden when it would target another mesh
  * ([weightCommandsActOn]).
  *
  * @param Drawable        drawable The shown drawable.

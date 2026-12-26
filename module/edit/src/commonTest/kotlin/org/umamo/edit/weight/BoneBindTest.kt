@@ -29,13 +29,15 @@ class BoneBindTest {
 	/**
 	 * A bind of the limb's.
 	 *
-	 * @param Set            deformerIds The chosen deformers.
-	 * @param BindMethod     method      How the weights are worked out.
-	 * @param Int            limit       The most deformers a vertex is left on.
-	 * @param SkinShareRule? rule        What the skin is held to beside the limit.
+	 * @param Set            deformerIds     The chosen deformers.
+	 * @param BindMethod     method          How the weights are worked out.
+	 * @param Int            limit           The most deformers a vertex is left on.
+	 * @param SkinShareRule? rule            What the skin is held to beside the limit.
+	 * @param Boolean        parentTakesPart Whether the parent takes part where it is not chosen.
 	 * @return BoneBind The bind.
 	 */
-	private fun bind(deformerIds: Set<DeformerId>, method: BindMethod = BindMethod.Automatic, limit: Int = 2, rule: SkinShareRule? = null): BoneBind = BoneBind(deformerIds, method, limit, ::limbEnvelope, rule)
+	private fun bind(deformerIds: Set<DeformerId>, method: BindMethod = BindMethod.Automatic, limit: Int = 2, rule: SkinShareRule? = null, parentTakesPart: Boolean = false): BoneBind =
+		BoneBind(deformerIds, method, limit, ::limbEnvelope, rule, parentTakesPart)
 
 	/**
 	 * Binds the limb in a puppet and holds the skin to the rules every skin keeps.
@@ -279,6 +281,69 @@ class BoneBindTest {
 		assertEquals(before.weight(LIMB_THIRD, limbVertex(10)), skin.weight(LIMB_THIRD, limbVertex(10)), 1e-6f)
 
 		assertTrue(bound(limbPuppet(), bind(setOf(LIMB_HEAD))).skin.influences.isEmpty(), "with no group there is nothing to share out")
+	}
+
+	@Test
+	fun aParentThatTakesPartGetsWhatAChosenOneWould() {
+		val before = SkinBinding(listOf(group(LIMB_FIRST, LIMB_VERTICES.associateWith { 0.25f }), group(LIMB_SECOND, LIMB_VERTICES.associateWith { 0.25f })))
+		val chosen = setOf(LIMB_FIRST, LIMB_SECOND)
+		val alongside = bound(limbPuppet(before), bind(chosen, parentTakesPart = true)).skin
+		val asked = bound(limbPuppet(before), bind(chosen + LIMB_HEAD)).skin
+
+		assertTrue(alongside.parentWeightAt(limbVertex(1, row = 2)) > 0.5f, "by the head's own line the head is nearest")
+		assertEquals(0f, bound(limbPuppet(before), bind(chosen)).skin.parentWeightAt(limbVertex(1, row = 2)), "and without it the groups take the vertex whole")
+		LIMB_VERTICES.forEach { vertexIndex -> assertEquals(asked.weightsAt(vertexIndex), alongside.weightsAt(vertexIndex), "vertex $vertexIndex") }
+	}
+
+	/** The parent keeps vertices from the chosen bone, and has no claim of its own on the ones that bone has nothing to do with. */
+	@Test
+	fun aParentThatTakesPartLeavesTheVerticesTheChosenBonesNeitherHoldNorGet() {
+		val before = SkinBinding(listOf(group(LIMB_FIRST, LIMB_VERTICES.associateWith { 1f }), group(LIMB_THIRD, emptyMap())))
+		val nearTheHead = limbVertex(1, row = 2)
+		val puppet = limbPuppet(before)
+
+		assertEquals(1f, bound(puppet, bind(setOf(LIMB_THIRD), parentTakesPart = true)).skin.weight(LIMB_FIRST, nearTheHead))
+		assertTrue(bound(puppet, bind(setOf(LIMB_THIRD, LIMB_HEAD))).skin.weight(LIMB_FIRST, nearTheHead) < 0.5f, "where a chosen parent takes it")
+		assertTrue(bound(puppet, bind(setOf(LIMB_THIRD), parentTakesPart = true)).skin.weight(LIMB_THIRD, limbVertex(10)) > 0.9f, "the chosen bone gets its end all the same")
+	}
+
+	/** The parent works nothing out on its own account: with the chosen groups locked not even the limit is applied. */
+	@Test
+	fun aParentThatTakesPartDoesNothingWithNoBoneToWorkOut() {
+		val overTheLimit = SkinBinding(listOf(group(LIMB_FIRST, LIMB_VERTICES.associateWith { 0.5f }), group(LIMB_SECOND, LIMB_VERTICES.associateWith { 0.5f }), group(LIMB_THIRD, emptyMap())))
+
+		assertSame(overTheLimit, bound(limbPuppet(overTheLimit), bind(setOf(LIMB_THIRD), limit = 1, parentTakesPart = true), locked = setOf(LIMB_THIRD)).skin)
+	}
+
+	@Test
+	fun aParentThatFollowsAChosenBoneOrAGroupsBoneGivesWayToIt() {
+		val start = SkinBinding(listOf(group(LIMB_FIRST, LIMB_VERTICES.associateWith { 0.25f }), group(LIMB_SECOND, LIMB_VERTICES.associateWith { 0.25f })))
+		val puppet = limbPuppet(start, parentId = LIMB_WARP)
+
+		for (chosen in listOf(setOf(LIMB_FIRST, LIMB_SECOND), setOf(LIMB_FIRST))) {
+			val alongside = bound(puppet, bind(chosen, parentTakesPart = true)).skin
+			val without = bound(puppet, bind(chosen)).skin
+
+			LIMB_VERTICES.forEach { vertexIndex -> assertEquals(without.weightsAt(vertexIndex), alongside.weightsAt(vertexIndex), "$chosen, vertex $vertexIndex") }
+			assertTrue(alongside.weight(LIMB_SECOND, limbVertex(6)) > 0.9f, "the warp's own bone keeps its middle")
+		}
+	}
+
+	@Test
+	fun onlyTheVerticesToWeightAreWeighted() {
+		val before = SkinBinding(listOf(group(LIMB_FIRST, LIMB_VERTICES.associateWith { 0.25f }, keyed = true), group(LIMB_THIRD, LIMB_VERTICES.associateWith { 0.25f })))
+		val vertices = intArrayOf(limbVertex(10), limbVertex(1), limbVertex(6))
+		val asked = ArrayList<IntArray>()
+		val rule = SkinShareRule { _, _, given, _, _ -> asked.add(given) }
+		val whole = bound(limbPuppet(before), bind(chain, limit = 1)).skin
+		val some = bound(limbPuppet(before), bind(chain, limit = 1, rule = rule), limbToBind(keyed = true, vertices = vertices)).skin
+
+		for (vertexIndex in LIMB_VERTICES) {
+			assertEquals((if (vertexIndex in vertices) whole else before).weightsAt(vertexIndex), some.weightsAt(vertexIndex), "vertex $vertexIndex")
+		}
+
+		assertContentEquals(intArrayOf(limbVertex(6)), some.influenceOf(LIMB_SECOND)?.vertices, "the weights are the ones the whole mesh gives, and only those vertices join")
+		assertEquals(vertices.toSet(), asked.single().toSet(), "nor is the rule given any other")
 	}
 
 	@Test
@@ -529,7 +594,8 @@ class BoneBindTest {
 			val limit = 1 + random.nextInt(3)
 			val chosen = everyDeformer.filter { random.nextBoolean() }.toSet()
 			val method = BindMethod.entries.random(random)
-			val skin = bound(limbPuppet(before, parentId), bind(chosen, method, limit), limbToBind(keyed = random.nextBoolean()), locked).skin
+			val vertices = if (random.nextBoolean()) LIMB_VERTICES.filter { random.nextBoolean() }.toIntArray() else null
+			val skin = bound(limbPuppet(before, parentId), bind(chosen, method, limit, parentTakesPart = random.nextBoolean()), limbToBind(keyed = random.nextBoolean(), vertices = vertices), locked).skin
 
 			locked.forEach { deformerId -> assertSame(before.influenceOf(deformerId), skin.influenceOf(deformerId), "round $round, ${deformerId.raw}") }
 
@@ -537,7 +603,11 @@ class BoneBindTest {
 				val heldVertices = (locked + LIMB_LOOSE_WARP).flatMapTo(HashSet()) { deformerId -> skin.influenceOf(deformerId)?.vertices?.toList().orEmpty() }
 				val over = skin.verticesOverInfluenceLimit(LIMB_VERTEX_COUNT, limit) - heldVertices
 
-				assertEquals(emptyList(), over, "round $round")
+				assertEquals(emptyList(), over.filter { vertexIndex -> vertices == null || vertexIndex in vertices }, "round $round")
+			}
+
+			for (vertexIndex in LIMB_VERTICES.filter { vertexIndex -> vertices != null && vertexIndex !in vertices }) {
+				assertEquals(before.weightsAt(vertexIndex), skin.weightsAt(vertexIndex), "round $round, vertex $vertexIndex is not one to weight")
 			}
 		}
 	}

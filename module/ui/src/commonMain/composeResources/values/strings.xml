@@ -629,6 +629,7 @@
 	<string name="history_bone_auto_name_sides">Auto-Name Bones Left/Right</string>
 	<string name="history_weight_add_group">Add Vertex Group</string>
 	<string name="history_weight_remove_group">Remove Vertex Group</string>
+	<string name="history_weight_remove_all_groups">Remove All Vertex Groups</string>
 	<string name="history_weight_assign">Assign Weights</string>
 	<string name="history_weight_remove_from_group">Remove from Vertex Group</string>
 	<string name="history_weight_remove_from_all_groups">Remove from All Vertex Groups</string>
@@ -643,6 +644,7 @@
 	<string name="history_weight_copy_from_vertex">Copy Vertex Weights</string>
 	<string name="history_weight_limit_total">Limit Total Weights</string>
 	<string name="history_weight_bind">Bind to Bones</string>
+	<string name="history_weight_automatic">Automatic Weights from Bones</string>
 	<string name="history_lattice_subdivide">Subdivide Lattice</string>
 	<string name="history_deformer_add_warp">Add Warp Deformer</string>
 	<string name="history_deformer_add_bone">Add Bone</string>
@@ -820,11 +822,11 @@
 	<string name="notice_weights_group_not_drawn">No vertex joined %1$s: It is not drawn at the default pose.</string>
 	<string name="notice_weights_group_out_of_reach">Some vertices can't join %1$s: At the default pose it does not reach where they are drawn.</string>
 	<string name="notice_bind_no_mesh">%1$d drawable(s) were not bound: They have no mesh.</string>
-	<string name="notice_bind_not_drawn">%1$d drawable(s) were not bound: They are not drawn at the default pose.</string>
+	<string name="notice_bind_not_drawn">%1$d drawable(s) were skipped: They are not drawn at the default pose.</string>
 	<string name="notice_bind_bones_left_out">%1$d bone(s) were skipped: They are not drawn at the default pose, or no weights could be worked out from them.</string>
-	<string name="notice_bind_warps_with_no_bone">%1$d warp deformer(s) got no weights: They have no bone above them to take weights from, or another warp deformer took them.</string>
+	<string name="notice_bind_warps_with_no_bone">%1$d warp deformer(s) received no new weights: They have no bone above them to take weights from  or another warp deformer took them.</string>
 	<string name="notice_bind_blend_shapes">%1$d bound drawable(s) have blend shapes: These no longer move the vertices weighted to a bone.</string>
-	<string name="notice_bind_notes">Not everything could be bound as asked.  See the log.</string>
+	<string name="notice_bind_notes">Not everything could be weighted as asked.  See the log.</string>
 	<string name="notice_transform_deformed">Can't transform while parameters are away from their defaults.  Reset all parameters first.</string>
 	<string name="notice_transform_under_unkeyed_pose">Can't transform under a deformer that holds an unkeyed pose.  Insert a key or clear the pose edits first.</string>
 	<string name="notice_unknown">Action unavailable.</string>
@@ -911,6 +913,8 @@
 	<string name="cmd_vertex_group_deselect_row">Deselect</string>
 	<string name="cmd_vertex_group_remove_from_all">Remove from All Vertex Groups</string>
 	<string name="cmd_vertex_group_remove_from_all_row">Remove from All</string>
+	<string name="cmd_weights_automatic">Automatic Weights from Bones</string>
+	<string name="cmd_weights_automatic_row">Automatic from Bones</string>
 	<string name="cmd_weights_normalize_all">Normalize All Weights</string>
 	<string name="cmd_weights_normalize_all_row">Normalize All</string>
 	<string name="cmd_weights_normalize">Normalize Vertex Group</string>
@@ -933,6 +937,8 @@
 	<string name="cmd_vertex_group_unlock_all_row">Unlock All</string>
 	<string name="cmd_vertex_group_invert_locks">Invert Vertex Group Locks</string>
 	<string name="cmd_vertex_group_invert_locks_row">Invert Locks</string>
+	<string name="cmd_vertex_group_remove_all">Remove All Vertex Groups</string>
+	<string name="cmd_vertex_group_remove_all_row">Remove All Groups</string>
 	<string name="cmd_weights_normalize_vertex">Normalize Vertex Weights</string>
 	<string name="cmd_weights_normalize_vertex_row">Normalize</string>
 	<string name="cmd_weights_copy_vertex">Copy Vertex Weights to Selected</string>

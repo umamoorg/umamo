@@ -45,7 +45,7 @@ object WeightParameterKeys {
 	/** Label-key prefix for the Bind choices; followed by [BindMethod.parameterKey]. */
 	const val BIND_METHOD_CHOICE_PREFIX = "weights.bindMethod."
 
-	/** Limit Total and Bind: maximum number of deformers a vertex may remain weighted to. */
+	/** Limit Total, Bind, and Automatic Weights: maximum number of deformers a vertex may remain weighted to. */
 	const val LIMIT = "weights.limit"
 
 	/** Normalize All: whether the active group's weights stay fixed while others are scaled. */
@@ -139,6 +139,19 @@ fun bindParameters(method: BindMethod, limit: Int): List<OperatorParameter> =
 	}
 
 /**
+ * Builds the operation strip rows for Automatic Weights: Which groups to work out, and the limit.
+ *
+ * @param WeightSubset subset Which vertex groups to work out.
+ * @param Int          limit  The maximum number of deformers allowed per vertex.
+ * @return List The parameter list.
+ */
+fun automaticWeightsParameters(subset: WeightSubset, limit: Int): List<OperatorParameter> =
+	buildList {
+		add(subsetParameter(subset))
+		addAll(limitTotalParameters(limit))
+	}
+
+/**
  * Reads how a bind works out weights from [parameters], or returns [fallback] if absent or unrecognized.
  *
  * @param List       parameters The operation strip parameters.
@@ -186,6 +199,20 @@ fun normalizeAllParameters(lockActive: Boolean): List<OperatorParameter> = listO
 fun lockActiveOf(parameters: List<OperatorParameter>, fallback: Boolean): Boolean = parameters.booleanValue(WeightParameterKeys.LOCK_ACTIVE, fallback)
 
 /**
+ * Builds the shared Subset row.
+ *
+ * @param WeightSubset subset The selected subset.
+ * @return OperatorParameter The row.
+ */
+private fun subsetParameter(subset: WeightSubset): OperatorParameter =
+	OperatorParameter.ChoiceParameter(
+		WeightParameterKeys.SUBSET,
+		WeightParameterKeys.SUBSET,
+		subset.parameterKey,
+		WeightSubset.entries.map { candidate -> ParameterChoice(candidate.parameterKey, WeightParameterKeys.SUBSET_CHOICE_PREFIX + candidate.parameterKey) },
+	)
+
+/**
  * Builds the operation strip rows for [tool]: the Subset selector followed by the tool's own parameters.
  *
  * @param WeightTool   tool   The weight tool and its current settings.
@@ -194,14 +221,7 @@ fun lockActiveOf(parameters: List<OperatorParameter>, fallback: Boolean): Boolea
  */
 fun weightToolParameters(tool: WeightTool, subset: WeightSubset): List<OperatorParameter> =
 	buildList {
-		add(
-			OperatorParameter.ChoiceParameter(
-				WeightParameterKeys.SUBSET,
-				WeightParameterKeys.SUBSET,
-				subset.parameterKey,
-				WeightSubset.entries.map { candidate -> ParameterChoice(candidate.parameterKey, WeightParameterKeys.SUBSET_CHOICE_PREFIX + candidate.parameterKey) },
-			),
-		)
+		add(subsetParameter(subset))
 
 		when (tool) {
 			WeightTool.Normalize -> {}
