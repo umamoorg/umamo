@@ -49,6 +49,9 @@
 
 	Vertex Group: The vertices of a drawable that are weighted to one bone or warp deformer.
 
+	Envelope: The area around a bone that binding with envelope weights gives weight to.  Its sizes are
+	the Head Radius, the Tail Radius, and the Falloff.
+
 	Key: A single entry on a keyform parameter.  Not a keyboard key, and not the layer key a reload
 	matches by, which is a layer's identifier.
 
@@ -694,6 +697,7 @@
 	<string name="history_deformer_part">Set Part</string>
 	<string name="history_deformer_base_angle">Set Base Angle</string>
 	<string name="history_deformer_bone_length">Set Bone Length</string>
+	<string name="history_deformer_bone_envelope">Set Bone Envelope</string>
 	<string name="history_deformer_quad_transform">Toggle Bilinear Warp</string>
 	<string name="history_document_canvas_size">Set Canvas Size</string>
 	<string name="history_document_world_origin">Set World Origin</string>
@@ -1097,6 +1101,7 @@
 	<string name="overlay_row_dim_back_facing">Dim Back-Facing</string>
 	<string name="overlay_row_warps">Warp Deformers</string>
 	<string name="overlay_row_bones">Bones</string>
+	<string name="overlay_row_bone_envelopes">Bone Envelopes</string>
 	<string name="overlay_row_cull_hidden">Cull Hidden</string>
 	<string name="overlay_wireframe_opacity">Opacity</string>
 	<string name="overlay_deformer_opacity">Opacity</string>
@@ -1127,9 +1132,10 @@
 	<string name="overlay_row_dim_back_facing_description">The back sides of a warp lattice will be dimmed making them easier to identify.</string>
 	<string name="overlay_row_warps_description">Shows the lattice of every warp deformer, not only the selected ones, so you can select any of them in the viewport.</string>
 	<string name="overlay_row_bones_description">Shows every bone, not only the selected ones, so you can select any of them in the viewport.</string>
+	<string name="overlay_row_bone_envelopes_description">Shows the envelope of each selected bone.  Bind with Envelope Weights gives full weight inside the filled area while fading to none at the outer line.</string>
 	<string name="overlay_row_cull_hidden_description">Hides parts of the wireframe that are covered by other drawables.</string>
 	<string name="overlay_wireframe_opacity_description">The opacity of the wireframe drawn in the viewport.</string>
-	<string name="overlay_deformer_opacity_description">The opacity of the warp lattices and bones drawn in the viewport.</string>
+	<string name="overlay_deformer_opacity_description">The opacity of the warp lattices, bones, and bone envelopes drawn in the viewport.</string>
 	<string name="overlay_section_weight_description">The visual helpers for displaying vertex weights.</string>
 	<string name="overlay_row_weights_description">Colors the mesh being edited by its weights in the active vertex group, from blue at 0 to red at 1.</string>
 	<string name="overlay_row_weight_warnings_description">Marks the vertices and triangles of the mesh being edited that would lose weight in an export to CMO3 or MOC3.</string>
@@ -1184,6 +1190,7 @@
 	<string name="cmd_view_overlay_selection_tint">Toggle Selection Tint Overlay</string>
 	<string name="cmd_view_overlay_warps">Toggle Warp Deformers Overlay</string>
 	<string name="cmd_view_overlay_bones">Toggle Bones Overlay</string>
+	<string name="cmd_view_overlay_bone_envelopes">Toggle Bone Envelopes Overlay</string>
 	<string name="cmd_view_overlay_wireframe">Toggle Wireframe Overlay</string>
 	<string name="cmd_view_overlay_wireframe_culling">Toggle Wireframe Cull Hidden</string>
 	<string name="cmd_view_overlay_weights">Toggle Vertex Group Weights Overlay</string>
@@ -1252,6 +1259,7 @@
 	<string name="properties_section_texture">Texture</string>
 	<string name="properties_section_blend">Blend</string>
 	<string name="properties_section_deformer">Deformer</string>
+	<string name="properties_section_envelope">Envelope</string>
 	<string name="properties_section_blend_shapes">Blend Shapes</string>
 	<string name="properties_blend_shape_binding">%1$s: %2$d key(s)</string>
 	<string name="properties_section_vertex_groups">Vertex Groups</string>
@@ -1315,6 +1323,9 @@
 	<string name="properties_field_tail_z">Tail Z</string>
 	<string name="properties_field_length">Length</string>
 	<string name="properties_field_base_angle">Base Angle</string>
+	<string name="properties_field_head_radius">Head Radius</string>
+	<string name="properties_field_tail_radius">Tail Radius</string>
+	<string name="properties_field_falloff">Falloff</string>
 	<string name="properties_field_angle">Angle</string>
 	<string name="properties_field_scale">Scale</string>
 	<string name="properties_field_quad_transform">Bilinear (Quad)</string>
@@ -1469,6 +1480,9 @@
 	<string name="properties_bone_tail_x_description">The horizontal position of the bone's tail, its other end, as it appears in the viewport, measured from the world axes.</string>
 	<string name="properties_bone_tail_z_description">The vertical position of the bone's tail as it appears in the viewport, measured up from the world axes.</string>
 	<string name="properties_bone_length_description">How long the bone is from head to tail, before its scale.</string>
+	<string name="properties_bone_head_radius_description">How far around the bone's head its envelope gives full weight, before the bone's scale.</string>
+	<string name="properties_bone_tail_radius_description">How far around the bone's tail its envelope gives full weight, before the bone's scale.</string>
+	<string name="properties_bone_falloff_description">How far past the radius the envelope's weight fades to none, before the bone's scale.</string>
 	<string name="properties_field_angle_description">The bone's angle at the current pose, in degrees: its Base Angle plus whatever its keyforms and blend shapes add.</string>
 	<string name="properties_field_scale_description">The bone's scale at the current pose, from its keyforms and blend shapes.</string>
 	<string name="properties_part_ref_description">The part this item belongs to.  Clearing it moves the item out of every part.</string>
@@ -1857,6 +1871,8 @@
 	<string name="settings_colors_role_unkeyed_description">Color shown on a lattice or a bone that has been posed, but is unkeyed.</string>
 	<string name="settings_colors_role_hovered">Hovered</string>
 	<string name="settings_colors_role_hovered_description">Color shown on the lattice or bone under the pointer.</string>
+	<string name="settings_colors_bone_envelope">Envelope</string>
+	<string name="settings_colors_bone_envelope_description">Color of the envelope drawn around a bone.</string>
 	<!-- Relation pick (a Properties eyedropper): the near-cursor badge naming what a click would bind. -->
 	<string name="pick_hover_drawable">Drawable: %1$s</string>
 	<string name="pick_hover_part">Part: %1$s</string>

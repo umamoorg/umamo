@@ -74,6 +74,9 @@ internal class OverlayFrame(
 
 	/** The roles a deformer overlay draws bones in this frame. */
 	val boneRoles: Set<DeformerRole> = boneRolesDrawnIn(overlays)
+
+	/** The envelopes this frame draws. */
+	val envelopeRoles: Set<BoneEnvelopeRole> = envelopeRolesDrawnIn(overlays)
 }
 
 /**
@@ -170,7 +173,8 @@ internal class MeshOverlayEncoder(
 
 	/**
 	 * Records an overlay that carries its own positions into the open pass over the finished art and the mesh overlay,
-	 * from the positions its residency uploaded: the deformer layer, or the direct Edit cage of a lattice or a bone.
+	 * from the positions its residency uploaded: the deformer layer, the bones' envelopes, or the direct Edit cage of a
+	 * lattice or a bone.
 	 * Nothing when it holds nothing.
 	 *
 	 * @param RenderPassEncoder      pass      The open, unscissored pass on the frame's target.
@@ -244,6 +248,12 @@ internal class MeshOverlayEncoder(
 
 		if (overlay.kind == MeshOverlayKind.Deformers) {
 			drawDeformers(pass, overlay, entries, store, frame)
+
+			return
+		}
+
+		if (overlay.kind == MeshOverlayKind.BoneEnvelopes) {
+			drawEnvelopes(pass, overlay, entries, store, frame)
 
 			return
 		}
@@ -798,6 +808,54 @@ internal class MeshOverlayEncoder(
 				setColors(entryColor, entryColor, entryColor, opaque = false, alphaScale = alphaScale)
 				batch(entry)
 				pass.drawOverlayVertexDots(entry.buffers, store, uniformsScratch)
+			}
+		}
+	}
+
+	/**
+	 * Records the envelopes the frame draws: every one's area at [ENVELOPE_FILL_ALPHA_SHARE] of the envelope color's alpha,
+	 * then every one's outline.
+	 *
+	 * @param RenderPassEncoder      pass    The open pass.
+	 * @param MeshOverlay            overlay The envelope overlay (its sizes).
+	 * @param List<OverlayDrawEntry> entries The envelopes, in store order.
+	 * @param DeformedPositionStore  store   The store the envelopes' positions are in.
+	 * @param OverlayFrame           frame   The pass's camera, viewport, scale, palette, drawn envelopes, and deformer opacity.
+	 */
+	private fun drawEnvelopes(pass: RenderPassEncoder, overlay: MeshOverlay, entries: List<OverlayDrawEntry>, store: DeformedPositionStore, frame: OverlayFrame) {
+		uniformsScratch.viewportWidth = frame.viewportWidth.toFloat()
+		uniformsScratch.viewportHeight = frame.viewportHeight.toFloat()
+		uniformsScratch.fillIdle = true
+		uniformsScratch.cullOrder = -1
+
+		bind(pass, pipelines.overlayFaceFill, frame)
+		uniformsScratch.sizePx = 0f
+		forEachDrawnEnvelope(entries, frame, alphaShare = ENVELOPE_FILL_ALPHA_SHARE) { entry -> pass.drawOverlayFaceFill(entry.buffers, store, uniformsScratch) }
+
+		bind(pass, pipelines.overlayEdge, frame)
+		uniformsScratch.sizePx = overlay.sizes.edgeWidthPx * frame.pixelScale / 2f
+		forEachDrawnEnvelope(entries, frame, alphaShare = 1f) { entry -> pass.drawOverlayEdges(entry.buffers, store, uniformsScratch) }
+	}
+
+	/**
+	 * Runs [draw] over the envelopes the frame draws, with the scratch uniforms set to each one and its color.
+	 *
+	 * @param List<OverlayDrawEntry> entries    The envelopes, in store order.
+	 * @param OverlayFrame           frame      The pass's palette, drawn envelopes, and deformer opacity.
+	 * @param Float                  alphaShare What the draw takes of the color's alpha.
+	 * @param Function               draw       What to record for one envelope.
+	 */
+	private inline fun forEachDrawnEnvelope(entries: List<OverlayDrawEntry>, frame: OverlayFrame, alphaShare: Float, draw: (OverlayDrawEntry) -> Unit) {
+		val color = frame.palette.boneEnvelope
+
+		for (entry in entries) {
+			val role = (entry.style as? MeshStyle.Envelope)?.role
+
+			if (role != null && role in frame.envelopeRoles) {
+				val fade = if (role == BoneEnvelopeRole.Shown) frame.overlays.deformerOpacity else 1f
+				setColors(color, color, color, opaque = false, alphaScale = fade * alphaShare)
+				batch(entry)
+				draw(entry)
 			}
 		}
 	}

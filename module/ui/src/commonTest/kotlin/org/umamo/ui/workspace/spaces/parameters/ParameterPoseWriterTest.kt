@@ -178,14 +178,14 @@ class ParameterPoseWriterTest {
 		assertEquals(mapOf(bodyX to 2f, breath to 0.75f), values.toMap())
 	}
 
-	/** A pose that names nothing, as Edit mode's does, writes nothing. */
+	/** A follow drops the value of a parameter the pose does not name, which is at its default, and writes nothing else. */
 	@Test
-	fun aFollowOfAnEmptyPoseWritesNothing() {
+	fun aFollowDropsWhatThePoseDoesNotName() {
 		val values = CountingValues(mutableMapOf(bodyX to 2f, breath to 0.25f))
 
-		followPose(values, emptyMap())
+		followPose(values, mapOf(bodyX to 2f))
 
 		assertEquals(0, values.writes)
-		assertEquals(mapOf(bodyX to 2f, breath to 0.25f), values.toMap())
+		assertEquals(mapOf(bodyX to 2f), values.toMap())
 	}
 }

@@ -6,6 +6,7 @@ import org.umamo.edit.ElementEditKind
 import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.TransformPivotMode
 import org.umamo.edit.change.DeformerChange
+import org.umamo.edit.property.setBoneEnvelope
 import org.umamo.edit.property.setBoneLength
 import org.umamo.edit.property.setDeformerBaseAngle
 import org.umamo.edit.property.withBoneLength
@@ -20,6 +21,7 @@ import org.umamo.render.eval.DeformerPlacement
 import org.umamo.render.eval.bonePoseAt
 import org.umamo.render.eval.deformerPlacement
 import org.umamo.runtime.eval.defaultValueLookup
+import org.umamo.runtime.model.BoneEnvelope
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
@@ -30,6 +32,7 @@ import org.umamo.runtime.model.PuppetModel
  * mode the bone's pivot at the pose, held unkeyed until a key stores it; in Edit mode the rest of a bone the session
  * edits, with what is under the bone kept in place; in Object mode the whole bone, every key, its art following.
  * Each write goes through the landing the viewport's own gesture uses, so a typed value and a drag cannot disagree.
+ * The bone's Envelope rows write through here too, in the modes that set its length: they are numbers the bone stores.
  *
  * Lives in :ui for the reason the landings do: every one of them maps through the bone's parent, which needs
  * :render's evaluator.
@@ -54,9 +57,12 @@ internal enum class BoneRowField {
 
 	/** The bone's base angle. */
 	BaseAngle,
+
+	/** The sizes of the bone's envelope, in its own space. */
+	Envelope,
 }
 
-/** One value typed or scrubbed into a bone's Transform rows. */
+/** One value typed or scrubbed into a bone's Transform or Envelope rows. */
 internal sealed interface BoneRowValue {
 	/** The number the value is for. */
 	val field: BoneRowField
@@ -116,6 +122,15 @@ internal sealed interface BoneRowValue {
 	class BaseAngle(val degrees: Float) : BoneRowValue {
 		override val field: BoneRowField = BoneRowField.BaseAngle
 	}
+
+	/**
+	 * The bone's envelope, with the one size a row changes changed.
+	 *
+	 * @property BoneEnvelope sizes The sizes, in the bone's own space.
+	 */
+	class Envelope(val sizes: BoneEnvelope) : BoneRowValue {
+		override val field: BoneRowField = BoneRowField.Envelope
+	}
 }
 
 /**
@@ -147,13 +162,13 @@ internal fun boneRowWrites(
 		// The rest, of a bone the session edits: those are the bones Edit mode's gestures move and its cage draws, each
 		// one drawn at the default pose.  Any other bone has no rest on screen for a write to show on.
 		EditorMode.Edit -> {
-			inEditSession && (field == BoneRowField.Head || field == BoneRowField.Tail || field == BoneRowField.Length || field == BoneRowField.BaseAngle)
+			inEditSession && field != BoneRowField.Angle && field != BoneRowField.Scale
 		}
 
 		EditorMode.Object -> {
 			when (field) {
 				// Numbers the bone stores, set as they are at any pose.
-				BoneRowField.Length, BoneRowField.BaseAngle -> true
+				BoneRowField.Length, BoneRowField.BaseAngle, BoneRowField.Envelope -> true
 
 				// Every key moves through the bone's parent at rest, so these write where a whole-object transform does.
 				BoneRowField.Head, BoneRowField.Scale -> writesWholeObjects(model, shown, mode, bone.parent)
@@ -208,12 +223,22 @@ internal sealed interface BoneRowPlan {
 	 * @property PuppetModel landed The model with the number set.
 	 */
 	class Stored(val landed: PuppetModel) : BoneRowPlan
+
+	/**
+	 * Object or Edit mode: the sizes of the bone's envelope, which move no art.
+	 *
+	 * @property DeformerId   boneId The bone.
+	 * @property BoneEnvelope sizes  The sizes.
+	 */
+	class Envelope(val boneId: DeformerId, val sizes: BoneEnvelope) : BoneRowPlan
 }
 
 /**
  * Plans writing [value] into bone [boneId]'s Transform rows in the session's mode, without writing anything.  The
  * bone is measured where the session shows it with no gesture running ([shownPlacement]), so a scrub's own preview
  * never moves what its next frame is planned from.
+ *
+ * An envelope is planned even at the sizes it has, so its outline stays in view as a scrub passes them.
  *
  * @param DeformerId   boneId The bone.
  * @param BoneRowValue value  The value.
@@ -278,8 +303,12 @@ internal fun EditorSession.commitBoneRow(boneId: DeformerId, value: BoneRowValue
 					setDeformerBaseAngle(boneId, value.degrees)
 				}
 
-				is BoneRowValue.Head, is BoneRowValue.Tail, is BoneRowValue.Angle, is BoneRowValue.Scale -> {}
+				is BoneRowValue.Head, is BoneRowValue.Tail, is BoneRowValue.Angle, is BoneRowValue.Scale, is BoneRowValue.Envelope -> {}
 			}
+		}
+
+		is BoneRowPlan.Envelope -> {
+			setBoneEnvelope(boneId, plan.sizes)
 		}
 	}
 
@@ -327,7 +356,7 @@ private fun posedRow(model: PuppetModel, shown: ShownPlacement, bone: Deformer.R
 				pose.posedAt(headX, headZ, 0f, value.scale / placement.scale)
 			}
 
-			is BoneRowValue.Tail, is BoneRowValue.Length, is BoneRowValue.BaseAngle -> {
+			is BoneRowValue.Tail, is BoneRowValue.Length, is BoneRowValue.BaseAngle, is BoneRowValue.Envelope -> {
 				return null
 			}
 		}
@@ -346,14 +375,14 @@ private fun posedRow(model: PuppetModel, shown: ShownPlacement, bone: Deformer.R
 /**
  * An Edit-mode write: [bone]'s rest with [value], through the landing an Edit-mode drag of its points uses
  * ([boneRestOf]) for the head and the tail, and with the number exactly as typed for the length and the base angle
- * ([boneRestWith]).  What is under the bone rests where it rested either way.
+ * ([boneRestWith]).  What is under the bone rests where it rested either way.  An envelope is set as it is.
  *
  * @param PuppetModel       model The document model.
  * @param Deformer.Rotation bone  The bone.
  * @param BoneRowValue      value The value.
- * @return BoneRowPlan.Rest? The plan, or null when the default pose does not draw the bone or nothing changes.
+ * @return BoneRowPlan? The plan, or null when the default pose does not draw the bone or nothing changes.
  */
-private fun restRow(model: PuppetModel, bone: Deformer.Rotation, value: BoneRowValue): BoneRowPlan.Rest? {
+private fun restRow(model: PuppetModel, bone: Deformer.Rotation, value: BoneRowValue): BoneRowPlan? {
 	val rest = bonePoseAt(model, emptyMap(), bone.id) ?: return null
 	val kind: ElementEditKind
 	val edit =
@@ -378,6 +407,10 @@ private fun restRow(model: PuppetModel, bone: Deformer.Rotation, value: BoneRowV
 				boneRestWith(model, bone.id, movesSpace = true) { held -> held.copy(baseAngle = value.degrees) }
 			}
 
+			is BoneRowValue.Envelope -> {
+				return BoneRowPlan.Envelope(bone.id, value.sizes)
+			}
+
 			is BoneRowValue.Angle, is BoneRowValue.Scale -> {
 				return null
 			}
@@ -395,7 +428,7 @@ private fun restRow(model: PuppetModel, bone: Deformer.Rotation, value: BoneRowV
 /**
  * An Object-mode write.  The Head and the Scale move the whole [bone] as the viewport's G and S do: the bone captured
  * by its head at the default pose, the gesture's numbers, and the drive's own move ([boneMovesOf], [landedBone]).
- * The Length and the Base Angle are numbers the bone stores, set as they are.
+ * The Length, the Base Angle, and the envelope are numbers the bone stores, set as they are.
  *
  * @param PuppetModel       model The document model.
  * @param Deformer.Rotation bone  The bone.
@@ -428,6 +461,10 @@ private fun objectRow(model: PuppetModel, bone: Deformer.Rotation, value: BoneRo
 				// A scale of none has no factor that reaches another.
 				if (scale == null || scale == 0f) null else TransformGestureParameters(0f, 0f, value.scale / scale, value.scale / scale, 0f)
 			}
+		}
+
+		is BoneRowValue.Envelope -> {
+			return BoneRowPlan.Envelope(bone.id, value.sizes)
 		}
 
 		is BoneRowValue.Tail, is BoneRowValue.Angle -> {

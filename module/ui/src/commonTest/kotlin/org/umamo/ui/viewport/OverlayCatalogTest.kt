@@ -32,6 +32,7 @@ class OverlayCatalogTest {
 				OverlayToggle.SelectionTint,
 				OverlayToggle.Warps,
 				OverlayToggle.Bones,
+				OverlayToggle.BoneEnvelopes,
 				OverlayToggle.Wireframe,
 				OverlayToggle.CullHidden,
 				OverlayToggle.Weights,
@@ -59,7 +60,7 @@ class OverlayCatalogTest {
 			listOf(
 				OverlaySection.Guides to listOf(OverlayToggle.Grid, OverlayToggle.Axes, OverlayToggle.Cursor),
 				OverlaySection.Text to listOf(OverlayToggle.Info),
-				OverlaySection.Objects to listOf(OverlayToggle.SelectionTint, OverlayToggle.Warps, OverlayToggle.Bones, OverlayOpacity.Deformers),
+				OverlaySection.Objects to listOf(OverlayToggle.SelectionTint, OverlayToggle.Warps, OverlayToggle.Bones, OverlayToggle.BoneEnvelopes, OverlayOpacity.Deformers),
 				OverlaySection.Geometry to listOf(OverlayToggle.Wireframe, OverlayToggle.CullHidden, OverlayOpacity.Wireframe),
 				OverlaySection.Weight to listOf(OverlayToggle.Weights, OverlayToggle.WeightWarnings, OverlayOpacity.Weights, OverlayZeroWeights),
 				OverlaySection.Lattice to listOf(OverlayToggle.DimBackFacing, OverlayOpacity.BackFacing),
@@ -68,13 +69,13 @@ class OverlayCatalogTest {
 		)
 	}
 
-	/** Every overlay starts shown but the wireframe, the weights, and the two kinds of deformer. */
+	/** Every overlay starts shown but the wireframe, the weights, the two kinds of deformer, and the bone envelopes. */
 	@Test
 	fun theDefaultsAreTheOnesAFreshAreaShows() {
 		val state = ViewportOverlayState(OverlaySurface.Viewport2D)
 
 		assertEquals(
-			setOf(OverlayToggle.Wireframe, OverlayToggle.Warps, OverlayToggle.Bones, OverlayToggle.Weights),
+			setOf(OverlayToggle.Wireframe, OverlayToggle.Warps, OverlayToggle.Bones, OverlayToggle.BoneEnvelopes, OverlayToggle.Weights),
 			OverlayToggle.entries.filterNot { toggle -> state[toggle] }.toSet(),
 		)
 		assertEquals(1f, state[OverlayOpacity.Deformers])

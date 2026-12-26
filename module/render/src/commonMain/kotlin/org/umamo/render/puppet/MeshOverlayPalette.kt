@@ -3,6 +3,9 @@ package org.umamo.render.puppet
 /** What a bone's fill takes of its color's alpha, so the art shows through the kite its lines outline. */
 const val BONE_FILL_ALPHA_SHARE: Float = 0.25f
 
+/** What the area an envelope gives full weight takes of its color's alpha, so the art and the bone read over it. */
+const val ENVELOPE_FILL_ALPHA_SHARE: Float = 0.2f
+
 /**
  * One overlay color as STRAIGHT (non-premultiplied) sRGB components in 0..1.  Plain floats so this
  * module stays UI-free, the GridColors reason; the overlay fragment shader premultiplies, since the
@@ -70,6 +73,8 @@ data class OverlayColor(
  * @property OverlayColor bonePending     A bone posed in Pose mode and not yet keyed, whatever its role.
  * @property OverlayColor boneHover       The bone the pointer is over, whatever its role or mark, drawn at this color's own
  *   alpha whatever the area's deformer opacity.
+ * @property OverlayColor boneEnvelope    A bone's envelope: the outline of its falloff, and the area of full weight at
+ *   [ENVELOPE_FILL_ALPHA_SHARE] of this alpha.
  * @property OverlayColor weightZero      The weight fill of a vertex of weight 0 the frame marks
  *   ([org.umamo.render.FrameOverlays.zeroWeights]), outside the ramp's own colors.
  */
@@ -95,6 +100,7 @@ data class MeshOverlayPalette(
 	val boneActive: OverlayColor,
 	val bonePending: OverlayColor,
 	val boneHover: OverlayColor,
+	val boneEnvelope: OverlayColor,
 	val weightZero: OverlayColor,
 ) {
 	companion object {
@@ -122,6 +128,7 @@ data class MeshOverlayPalette(
 				boneActive = OverlayColor.fromArgb(0xFF7DE400L),
 				bonePending = OverlayColor.fromArgb(0xFFDF8431L),
 				boneHover = OverlayColor.fromArgb(0xFFFF00ECL),
+				boneEnvelope = OverlayColor.fromArgb(0xFF2DD4BFL),
 				weightZero = OverlayColor.fromArgb(0xFF000000L),
 			)
 	}

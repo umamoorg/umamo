@@ -93,6 +93,7 @@ fun areaOverlaysFor(state: ViewportOverlayState?, applicationGrid: GridConfig): 
 			dimBackFacing = state.shows(OverlayToggle.DimBackFacing),
 			backFacingOpacity = state[OverlayOpacity.BackFacing],
 			allBones = state.shows(OverlayToggle.Bones),
+			boneEnvelopes = state.shows(OverlayToggle.BoneEnvelopes),
 			weights = state.shows(OverlayToggle.Weights),
 			weightOpacity = state[OverlayOpacity.Weights],
 			zeroWeights = state[OverlayZeroWeights],

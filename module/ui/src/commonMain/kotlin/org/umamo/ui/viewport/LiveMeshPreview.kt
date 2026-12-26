@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import org.umamo.edit.mesh.MeshRestPositions
+import org.umamo.runtime.model.BoneEnvelope
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.LatticeDepth
@@ -91,4 +92,10 @@ internal class LiveMeshPreview {
 	fun clearBones() {
 		boneWorldByDeformer = null
 	}
+
+	/**
+	 * The envelope sizes per bone whose envelope is being changed, or null while none is.  An envelope moves no art, so
+	 * this is the only place a change of one shows before it lands.
+	 */
+	var envelopeByBone: Map<DeformerId, BoneEnvelope>? by mutableStateOf(null)
 }

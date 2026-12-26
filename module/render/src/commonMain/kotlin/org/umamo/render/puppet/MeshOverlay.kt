@@ -52,15 +52,17 @@ fun overlayFlagIsWarning(flag: Byte): Boolean = flag.toInt() and OVERLAY_FLAG_WA
  * What a mesh overlay is for, which decides what it draws: the Edit-mode wireframe with its per-element
  * flags; the plain object wireframe of every listed mesh's edges in the idle color, with no fills and no
  * dots; a UV area's Object-mode islands, each mesh filled and outlined whole in the colors of its own
- * [IslandStyle], island by island in the overlay's order (back to front), with no dots; or the 2D viewport's
+ * [IslandStyle], island by island in the overlay's order (back to front), with no dots; the 2D viewport's
  * deformers, each in the color of its own [DeformerRole]: a warp's lattice as grid lines and control-point dots
- * with no fills, a bone as a filled kite with a dot on its head and its tail.
+ * with no fills, a bone as a filled kite with a dot on its head and its tail; or bones' envelopes, each a filled area
+ * inside an outline.
  */
 enum class MeshOverlayKind {
 	Edit,
 	ObjectWireframe,
 	Islands,
 	Deformers,
+	BoneEnvelopes,
 }
 
 /**
@@ -146,6 +148,13 @@ sealed interface MeshStyle {
 	 * @property Boolean      pending Whether it holds an unkeyed Pose-mode pose.
 	 */
 	data class Bone(val role: DeformerRole, val pending: Boolean) : MeshStyle
+
+	/**
+	 * A bone's envelope in a [MeshOverlayKind.BoneEnvelopes] overlay, in the palette's envelope color.
+	 *
+	 * @property BoneEnvelopeRole role Which frames draw it.
+	 */
+	data class Envelope(val role: BoneEnvelopeRole) : MeshStyle
 }
 
 /**

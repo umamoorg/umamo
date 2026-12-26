@@ -26,7 +26,7 @@ import org.umamo.ui.model.LiveParamsHandle
  * Stable, so a row handed the same state skips.  The values are snapshot state read one key at a time,
  * which is what keeps a scrub to the rows whose value moved.
  *
- * @param SnapshotStateMap<ParameterId, Float> values        The pose the panel holds, one value per parameter.
+ * @param SnapshotStateMap<ParameterId, Float> values        The pose the panel holds, one value per parameter the pose names.
  * @param ParameterPoseWriter                  writer        The lock-gated writes, which echo into [values].
  * @param Boolean                              showsRest     Whether every control shows its parameter's default: the pose is pinned, and
  *   the editor shows the rig at rest.  [values] keeps the pinned pose, which shows again once unpinned.
@@ -140,8 +140,8 @@ internal fun rememberParameterPoseWriter(liveParams: LiveParamsHandle?, session:
 }
 
 /**
- * The panel body's pose: the displayed values seeded from the live pose (or the defaults), the two
- * effects that keep them following it, and the writes gated on the lock.
+ * The panel body's pose: the displayed values seeded from the live pose, the effect that keeps them
+ * following it, and the writes gated on the lock.
  *
  * @param PuppetModel       puppet     The open document.
  * @param LiveParamsHandle? liveParams The pose seam, or null with no posable document.
@@ -159,42 +159,32 @@ internal fun rememberParameterPoseState(puppet: PuppetModel, liveParams: LivePar
 	val parameterIds = remember(puppet) { puppet.parameters.map { parameter -> parameter.id } }
 	val values =
 		remember(parameterIds) {
-			mutableStateMapOf<ParameterId, Float>().apply {
-				puppet.parameters.forEach { parameter ->
-					put(parameter.id, liveParams?.values?.get(parameter.id) ?: parameter.default)
+			// Only what the pose names.  A new parameter has no value of its own until it is first posed, and shows its
+			// default as the model has it then.
+			mutableStateMapOf<ParameterId, Float>().apply { putAll(liveParams?.values.orEmpty()) }
+		}
+	val parametersLocked = rememberParametersLocked(session)
+	// The panel follows one source at a time.  The live hand-off is the session's pose with whatever any gesture is
+	// previewing laid over it, so it brings an undo, a redo, and a scrub made elsewhere (the keyform sheet's track
+	// region, a controller's knob).  Following the session's pose beside it would put a parameter another gesture is
+	// still moving back on its committed value at every commit.
+	//
+	// The session's pose is the source where the hand-off is not the rig's: with none to follow, and while the lock is
+	// on, when Edit mode publishes the rest pose it shows.  Following it then also drops a scrub still held when the
+	// lock engages, whose release the writer refuses, so the way out shows the committed pose.
+	LaunchedEffect(values, liveParams, session, parametersLocked) {
+		if (liveParams == null || parametersLocked) {
+			session?.pose?.collect { pose -> followPose(values, pose) }
+		} else {
+			// Through snapshotFlow rather than a composition read: the scrub path writes on every pointer move, and
+			// reading it in composition would recompose the whole panel per frame instead of only the sliders whose
+			// value actually moved.
+			snapshotFlow { liveParams.observedValues }.collect { livePose ->
+				// Edit mode's rest pose can arrive before this effect restarts on the lock.
+				if (session?.posePinned != true) {
+					followPose(values, livePose)
 				}
 			}
-		}
-	// Reseed the sliders from the session pose when it changes out from under us - an undo / redo restores
-	// a prior pose, and these controls must follow it.  Mid-drag previews update [values] directly (the
-	// session pose does not move until commit), so this never fights a live scrub; the guard skips
-	// unchanged entries so a commit (pose == values already) triggers no writes.  An empty fallback flow
-	// keeps the collect unconditional when no session is present.
-	val pose by remember(session) { session?.pose ?: MutableStateFlow(emptyMap<ParameterId, Float>()) }.collectAsState()
-	LaunchedEffect(pose, values) {
-		followPose(values, pose)
-	}
-	// And follow PREVIEWS made from elsewhere - the keyform sheet scrubs the same pose by dragging its
-	// track region.  A preview deliberately never touches session.pose (that is what keeps a whole drag to
-	// one undo step), so the effect above catches up only on release.
-	//
-	// Through snapshotFlow rather than a composition read: the scrub path writes on every pointer move, and
-	// reading it in composition would recompose the whole panel per frame instead of only the sliders
-	// whose value actually moved.  Edit mode publishes an EMPTY pose, which writes nothing and so cannot
-	// disturb the locked panel's displayed values.
-	LaunchedEffect(liveParams, values) {
-		snapshotFlow { liveParams?.observedValues.orEmpty() }.collect { livePose ->
-			followPose(values, livePose)
-		}
-	}
-	val parametersLocked = rememberParametersLocked(session)
-	// A scrub still held when the lock engages has previewed a value nothing will commit: the writer it
-	// reaches from here on refuses the rest of the drag and its release.  Drop the preview, so the panel
-	// shows the committed pose once unlocked and not a value the rig never took.  The renderer needs no
-	// such care, since Edit mode hands it a pose of its own.
-	LaunchedEffect(parametersLocked, values) {
-		if (parametersLocked) {
-			followPose(values, pose)
 		}
 	}
 

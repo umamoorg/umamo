@@ -171,6 +171,40 @@ class PropertyScalarEditsTest {
 		assertEquals(model().deformers.first { deformer -> deformer.id == rotationId }.let { deformer -> (deformer as Deformer.Rotation).length }, (session.model.value.deformers.first { deformer -> deformer.id == rotationId } as Deformer.Rotation).length)
 	}
 
+	/** An envelope is stored once a size really changes: a bone keeps following the default until then. */
+	@Test
+	fun aBonesEnvelopeIsStoredOnceASizeChanges() {
+		val rotation = model().deformers.first { deformer -> deformer.id == rotationId } as Deformer.Rotation
+		val base = model().copy(deformers = listOf(rotation.copy(length = 40f), model().deformers.first { deformer -> deformer.id == warpId }))
+
+		assertSame(base, base.withBoneEnvelope(rotationId, BoneEnvelope(4f, 2f, 10f)), "the sizes a bone 40 long has by default")
+		assertSame(base, base.withBoneEnvelope(warpId, BoneEnvelope(4f, 2f, 11f)), "a warp has none")
+		assertSame(base, base.withBoneEnvelope(DeformerId("absent"), BoneEnvelope(4f, 2f, 11f)))
+
+		val sized = base.withBoneEnvelope(rotationId, BoneEnvelope(4f, 2f, 11f))
+		assertEquals(BoneEnvelope(4f, 2f, 11f), (sized.deformerNamed(rotationId) as Deformer.Rotation).envelope)
+		assertSame(base.deformerNamed(warpId), sized.deformerNamed(warpId))
+		assertSame(sized, sized.withBoneEnvelope(rotationId, BoneEnvelope(4f, 2f, 11f)))
+		assertEquals(BoneEnvelope(4f, 2f, 10f), (sized.withBoneEnvelope(rotationId, BoneEnvelope(4f, 2f, 10f)).deformerNamed(rotationId) as Deformer.Rotation).envelope, "sizes typed back are the bone's own")
+		assertEquals(BoneEnvelope(0f, 2f, 0f), (sized.withBoneEnvelope(rotationId, BoneEnvelope(-1f, 2f, -5f)).deformerNamed(rotationId) as Deformer.Rotation).envelope, "a size below none is none")
+	}
+
+	/** An envelope change is one undo step named for it, and the same sizes again record nothing. */
+	@Test
+	fun settingABonesEnvelopeIsOneNamedStep() {
+		val session = EditorSession(model())
+
+		session.setBoneEnvelope(rotationId, BoneEnvelope(4f, 2f, 11f))
+
+		assertEquals(BoneEnvelope(4f, 2f, 11f), (session.model.value.deformerNamed(rotationId) as Deformer.Rotation).envelope)
+		assertEquals("change.deformer.boneEnvelope", session.historyView.value.steps.last().labelKey)
+		val steps = session.historyView.value.steps.size
+		session.setBoneEnvelope(rotationId, BoneEnvelope(4f, 2f, 11f))
+		assertEquals(steps, session.historyView.value.steps.size)
+		session.undo()
+		assertNull((session.model.value.deformerNamed(rotationId) as Deformer.Rotation).envelope)
+	}
+
 	@Test
 	fun deformerQuadTransformOnlyAffectsWarp() {
 		val base = model()

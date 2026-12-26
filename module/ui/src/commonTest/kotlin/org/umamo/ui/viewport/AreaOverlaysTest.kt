@@ -19,10 +19,14 @@ class AreaOverlaysTest {
 	/** The application's grid the tests hand the area. */
 	private val applicationGrid = GridConfig(100f, 10)
 
-	/** What a default 2D area asks for: everything but the wireframe, the weights, and every deformer, whose rows are off by default. */
-	private val viewportDefaults = FrameOverlays(gridLines = true, axes = true, meshOverlay = true, wireframe = false, allLattices = false, allBones = false, weights = false)
+	/**
+	 * What a default 2D area asks for: everything but the wireframe, the weights, the bone envelopes, and every deformer,
+	 * whose rows are off by default.
+	 */
+	private val viewportDefaults =
+		FrameOverlays(gridLines = true, axes = true, meshOverlay = true, wireframe = false, allLattices = false, allBones = false, boneEnvelopes = false, weights = false)
 
-	/** A default 2D state asks for everything but the wireframe, the weights, and every deformer, on the application's grid. */
+	/** A default 2D state asks for everything but the rows that start off, on the application's grid. */
 	@Test
 	fun aDefaultViewportStateAsksForEverythingButTheWireframe() {
 		assertEquals(AreaOverlays(applicationGrid, viewportDefaults), areaOverlaysFor(ViewportOverlayState(OverlaySurface.Viewport2D), applicationGrid))
@@ -50,6 +54,9 @@ class AreaOverlaysTest {
 		state[OverlayToggle.Bones] = true
 		assertEquals(viewportDefaults.copy(allBones = true), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
 		state[OverlayToggle.Bones] = false
+		state[OverlayToggle.BoneEnvelopes] = true
+		assertEquals(viewportDefaults.copy(boneEnvelopes = true), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
+		state[OverlayToggle.BoneEnvelopes] = false
 		state[OverlayOpacity.Wireframe] = 0.3f
 		assertEquals(viewportDefaults.copy(wireframeOpacity = 0.3f), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
 		state[OverlayOpacity.Wireframe] = 1f
@@ -97,6 +104,7 @@ class AreaOverlaysTest {
 		state[OverlayToggle.Wireframe] = true
 		state[OverlayToggle.Warps] = true
 		state[OverlayToggle.Bones] = true
+		state[OverlayToggle.BoneEnvelopes] = true
 		state[OverlayToggle.Weights] = true
 		state[OverlayOpacity.Weights] = 0.2f
 		state[OverlayOpacity.Wireframe] = 0.5f
@@ -115,6 +123,7 @@ class AreaOverlaysTest {
 					allLattices = false,
 					dimBackFacing = false,
 					allBones = false,
+					boneEnvelopes = false,
 					weights = false,
 					weightOpacity = 0.2f,
 					weightWarnings = false,
@@ -158,6 +167,7 @@ class AreaOverlaysTest {
 				allLattices = false,
 				dimBackFacing = false,
 				allBones = false,
+				boneEnvelopes = false,
 				weights = false,
 				weightWarnings = false,
 			),

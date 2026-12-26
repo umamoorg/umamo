@@ -309,26 +309,36 @@ fun rememberPuppetViewportHost(
 	LaunchedEffect(service, session) {
 		publishMeshOverlay(service, session, snapshotFlow { meshOverlaySizes.value }, overlayDemand, snapshotFlow { previewedModel.value })
 	}
+	// What an edit in flight previews on the lattices and bones it changes, off the window's live mesh preview.  The
+	// shell provides that to what it composes and the host is built outside the shell, so the host learns it through its
+	// areas.
+	val livePreviewLink = remember(service) { mutableStateOf<LiveMeshPreview?>(null) }
+	val cageDrags =
+		remember(livePreviewLink) {
+			snapshotFlow {
+				livePreviewLink.value?.let { preview ->
+					CageDragPreview(preview.latticeWorldByDeformer, preview.latticeFormsByDeformer, preview.latticeDepthByDeformer, preview.boneWorldByDeformer, preview.envelopeByBone)
+				}
+			}
+		}
 	// The deformers every 2D area draws over the art in Object and Pose mode: which warps' lattices and which bones,
-	// in which role.  The renderer reads their shapes off the pose it draws, so only a mode, selection, model, or
-	// armed-pick change publishes.
+	// in which role, and the bones' envelopes while some area shows them or one is being changed.  The renderer reads
+	// their shapes off the pose it draws, so only a mode, selection, model, or armed-pick change publishes.
 	val deformerSizes = rememberUpdatedState(deformerOverlaySizes(LocalDensity.current))
 	val relationPickLink = remember(service) { mutableStateOf<RelationPickController?>(null) }
 	LaunchedEffect(service, session) {
-		publishDeformerOverlay(service, session, snapshotFlow { deformerSizes.value }, snapshotFlow { relationPickLink.value?.request })
+		publishDeformerOverlay(service, session, snapshotFlow { deformerSizes.value }, snapshotFlow { relationPickLink.value?.request }, overlayDemand, cageDrags)
 	}
 	// The cage of the warps an Edit or Pose session shapes, or of the bones an Edit session edits, drawn from
 	// positions of its own: the lattice or bone as the shown pose draws it, or the points a rest drag has moved (the
-	// art stays put) or the forms a posed drag previews (the art follows).  The window's live mesh preview carries the drag; the shell provides it to what it composes and the
-	// host is built outside the shell, so the host learns it through its areas.  The pose is the hand-off's, so a
-	// scrub carries the cage along frame by frame.
-	val livePreviewLink = remember(service) { mutableStateOf<LiveMeshPreview?>(null) }
+	// art stays put) or the forms a posed drag previews (the art follows).  The pose is the hand-off's, so a scrub
+	// carries the cage along frame by frame.
 	LaunchedEffect(service, session) {
 		publishLatticeCage(
 			service,
 			session,
 			snapshotFlow { meshOverlaySizes.value },
-			snapshotFlow { livePreviewLink.value?.let { preview -> CageDragPreview(preview.latticeWorldByDeformer, preview.latticeFormsByDeformer, preview.latticeDepthByDeformer, preview.boneWorldByDeformer) } },
+			cageDrags,
 			snapshotFlow { liveParams.observed },
 		)
 	}

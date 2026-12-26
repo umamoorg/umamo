@@ -46,6 +46,7 @@ class CommandSpacesTableTest {
 				"view.overlay.selectionTint" to viewport,
 				"view.overlay.warps" to viewport,
 				"view.overlay.bones" to viewport,
+				"view.overlay.boneEnvelopes" to viewport,
 				"view.overlay.wireframe" to viewport,
 				"view.overlay.wireframeCulling" to viewport,
 				"view.overlay.weights" to viewport,
