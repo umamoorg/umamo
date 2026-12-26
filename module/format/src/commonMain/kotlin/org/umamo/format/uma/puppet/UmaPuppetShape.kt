@@ -175,7 +175,7 @@ internal object UmaPuppetShape {
 
 		when (deformer.kind) {
 			UmaDeformerKind.Warp -> {
-				if (deformer.baseAngle != null || deformer.length != null || deformer.flipX != null || deformer.flipY != null) {
+				if (deformer.baseAngle != null || deformer.length != null || deformer.envelope != null || deformer.flipX != null || deformer.flipY != null) {
 					problem("$path is a warp but carries rotation fields")
 				}
 
@@ -246,6 +246,14 @@ internal object UmaPuppetShape {
 
 				if (!length.isFinite() || length < 0f) {
 					problem("$path has a length of $length, which is not a length")
+				}
+
+				deformer.envelope?.let { envelope ->
+					for ((key, size) in listOf("headRadius" to envelope.headRadius, "tailRadius" to envelope.tailRadius, "falloff" to envelope.falloff)) {
+						if (!size.isFinite() || size < 0f) {
+							problem("$path.envelope.$key is $size, which is not a size")
+						}
+					}
 				}
 
 				deformer.geometry?.let { grid ->

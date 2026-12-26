@@ -147,6 +147,11 @@ sealed interface Deformer {
 		 * (CMO3 holds how long the canvas shows it at rest, CRotationDeformerSource.handleLengthOnCanvas; MOC3 holds none.)
 		 */
 		val length: Float = 0f,
+		/**
+		 * The bone's own envelope, or null for the default one of its length ([envelopeOrDefault]).  Editing data only: a
+		 * bind reads it to work out weights, and no deformation does.  (CMO3 and MOC3 hold none.)
+		 */
+		val envelope: BoneEnvelope? = null,
 	) : Deformer
 }
 

@@ -9,6 +9,7 @@ import org.umamo.runtime.model.AtlasPlacement
 import org.umamo.runtime.model.AtlasTile
 import org.umamo.runtime.model.AtlasTileId
 import org.umamo.runtime.model.BlendMode
+import org.umamo.runtime.model.BoneEnvelope
 import org.umamo.runtime.model.ColorRgb
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
@@ -130,6 +131,28 @@ class PropertyScalarEditsTest {
 		// A warp has no length, and an unchanged length is a no-op.
 		assertSame(base, base.withBoneLength(warpId, 45f))
 		assertSame(edited, edited.withBoneLength(rotationId, 45f))
+	}
+
+	/** An envelope keeps its shape around a bone of another length.  A bone that loses its length, or gains its first, has the default one. */
+	@Test
+	fun aLengthScalesABonesOwnEnvelope() {
+		val bone = rotation.copy(length = 40f, envelope = BoneEnvelope(headRadius = 4f, tailRadius = 6f, falloff = 0f))
+
+		assertEquals(BoneEnvelope(10f, 15f, 0f), bone.withLength(100f).envelope)
+		assertEquals(BoneEnvelope(1f, 1.5f, 0f), bone.withLength(10f).envelope)
+		assertEquals(100f, bone.withLength(100f).length)
+		assertSame(bone, bone.withLength(40f), "the length it has changes nothing")
+		assertNull(rotation.copy(length = 40f).withLength(100f).envelope, "a bone at the default stays at it")
+
+		assertNull(bone.withLength(0f).envelope)
+		assertNull(bone.withLength(-5f).envelope)
+		assertNull(bone.copy(length = 0f).withLength(100f).envelope, "there is no length to scale it by")
+
+		val session = EditorSession(model().copy(deformers = listOf(bone, warp)))
+		session.setBoneLength(rotationId, 100f)
+		assertEquals(BoneEnvelope(10f, 15f, 0f), (session.model.value.deformerById.getValue(rotationId) as Deformer.Rotation).envelope)
+		session.undo()
+		assertEquals(bone.envelope, (session.model.value.deformerById.getValue(rotationId) as Deformer.Rotation).envelope)
 	}
 
 	/** A typed length is one undo step named for it, and the same length again records nothing. */

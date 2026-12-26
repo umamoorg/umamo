@@ -2,6 +2,7 @@ package org.umamo.edit.property
 
 import org.umamo.runtime.model.AlphaBlendMode
 import org.umamo.runtime.model.BlendMode
+import org.umamo.runtime.model.BoneEnvelope
 import org.umamo.runtime.model.ColorRgb
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
@@ -471,17 +472,41 @@ fun PuppetModel.withBoneLength(id: DeformerId, length: Float): PuppetModel {
 		return this
 	}
 
-	val deformer = deformers[index]
-	val clamped = length.coerceAtLeast(0f)
+	val deformer = deformers[index] as? Deformer.Rotation ?: return this
+	val lengthened = deformer.withLength(length)
 
-	if (deformer !is Deformer.Rotation || deformer.length == clamped) {
+	if (lengthened === deformer) {
 		return this
 	}
 
 	val updated = deformers.toMutableList()
-	updated[index] = deformer.copy(length = clamped)
+	updated[index] = lengthened
 
 	return copy(deformers = updated)
+}
+
+/**
+ * This bone at a new length, with an envelope of its own scaled by as much, so that it keeps its shape around the bone.
+ * A bone that shrinks to no length, or grows from none, has no shape to keep and goes back to the default envelope.
+ *
+ * @param Float length The new length, in the bone's own space; a negative one is taken as none.
+ * @return Deformer.Rotation The bone, or this one when the length is the one it has.
+ */
+fun Deformer.Rotation.withLength(length: Float): Deformer.Rotation {
+	val clamped = length.coerceAtLeast(0f)
+
+	if (clamped == this.length) {
+		return this
+	}
+
+	// From no length the factor is infinite.
+	val factor = clamped / this.length
+	val scaled =
+		envelope?.takeIf { factor > 0f && factor.isFinite() }?.let { own ->
+			BoneEnvelope(own.headRadius * factor, own.tailRadius * factor, own.falloff * factor)
+		}
+
+	return copy(length = clamped, envelope = scaled)
 }
 
 /**

@@ -8,6 +8,7 @@ import org.umamo.format.uma.UmaWriteException
 import org.umamo.format.uma.puppet.UmaAxis
 import org.umamo.format.uma.puppet.UmaBlendLimit
 import org.umamo.format.uma.puppet.UmaBlendLimitPoint
+import org.umamo.format.uma.puppet.UmaBoneEnvelope
 import org.umamo.format.uma.puppet.UmaChannelCell
 import org.umamo.format.uma.puppet.UmaChannelGrid
 import org.umamo.format.uma.puppet.UmaDeformer
@@ -40,6 +41,7 @@ import org.umamo.runtime.model.AlphaBlendMode
 import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.BlendShapeBinding
 import org.umamo.runtime.model.BlendWeightLimit
+import org.umamo.runtime.model.BoneEnvelope
 import org.umamo.runtime.model.ChannelGrids
 import org.umamo.runtime.model.ChannelValue
 import org.umamo.runtime.model.ColorRgb
@@ -258,6 +260,7 @@ object UmaPuppetExport {
 					screenColor = optionalColor(deformer.screenColor, ColorRgb.ScreenIdentity, "$path.screenColor"),
 					baseAngle = finite(deformer.baseAngle, "$path.baseAngle"),
 					length = finite(deformer.length, "$path.length"),
+					envelope = deformer.envelope?.let { envelope -> boneEnvelopeOf(envelope, "$path.envelope") },
 					flipX = optionalBoolean(deformer.flipX, false),
 					flipY = optionalBoolean(deformer.flipY, false),
 					geometry = deformer.geometryGrid?.let { grid -> rotationGridOf(grid, "$path.geometry") },
@@ -267,6 +270,20 @@ object UmaPuppetExport {
 			}
 		}
 	}
+
+	/**
+	 * UMA §4.5: a bone's own envelope.
+	 *
+	 * @param BoneEnvelope envelope The envelope.
+	 * @param String       path     Where it sits, for a failure.
+	 * @return UmaBoneEnvelope The record.
+	 */
+	private fun boneEnvelopeOf(envelope: BoneEnvelope, path: String): UmaBoneEnvelope =
+		UmaBoneEnvelope(
+			headRadius = finite(envelope.headRadius, "$path.headRadius"),
+			tailRadius = finite(envelope.tailRadius, "$path.tailRadius"),
+			falloff = finite(envelope.falloff, "$path.falloff"),
+		)
 
 	/**
 	 * UMA §4.6: one drawable's structure.

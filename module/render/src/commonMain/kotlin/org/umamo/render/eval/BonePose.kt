@@ -60,6 +60,9 @@ class BonePose internal constructor(
 	private val axisWorldX: Float,
 	private val axisWorldZ: Float,
 ) {
+	/** How long one unit of the bone's own space is drawn in the world. */
+	val drawnScale: Float get() = hypot(axisWorldX, axisWorldZ)
+
 	/** The rendered origin in the parent's space: the grid pivot's with the blend shapes added. */
 	private val renderedOriginX: Float get() = gridPivot.originX + (blend?.originX ?: 0f)
 
@@ -130,7 +133,7 @@ class BonePose internal constructor(
 		// A bone moved with its head-to-tail vector as it was keeps its angle and its length exactly.
 		val keepsAxis = abs(drawnX - (tailWorldX - headWorldX)) <= UNMOVED_TOLERANCE && abs(drawnZ - (tailWorldZ - headWorldZ)) <= UNMOVED_TOLERANCE
 		val drawnLength = hypot(drawnX, drawnZ)
-		val axisLength = hypot(axisWorldX, axisWorldZ)
+		val axisLength = drawnScale
 		val acrossAxis = axisWorldX * drawnZ - axisWorldZ * drawnX
 		val alongAxis = axisWorldX * drawnX + axisWorldZ * drawnZ
 		// The new tail still on the line the bone runs along, on the tail's side of the head: a longer or a shorter

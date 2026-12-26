@@ -14,6 +14,7 @@ import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.BlendShapeBinding
 import org.umamo.runtime.model.BlendWeightLimit
 import org.umamo.runtime.model.BlendWeightLimitPoint
+import org.umamo.runtime.model.BoneEnvelope
 import org.umamo.runtime.model.ChannelGrids
 import org.umamo.runtime.model.ChannelValue
 import org.umamo.runtime.model.ColorRgb
@@ -200,6 +201,7 @@ internal object ModelDiffCoverageTables {
 			deformerEntries()
 			compared("baseAngle", DeformerField.BASE_ANGLE) { copy(baseAngle = baseAngle + 15f) }
 			compared("length", DeformerField.LENGTH) { copy(length = length + 10f) }
+			compared("envelope", DeformerField.ENVELOPE) { copy(envelope = BoneEnvelope(4f, 2f, 10f)) }
 			compared("geometryGrid", DeformerField.GEOMETRY) { copy(geometryGrid = null) }
 			compared("opacity", DeformerField.STATICS) { copy(opacity = 0.5f) }
 			compared("multiplyColor", DeformerField.STATICS) { copy(multiplyColor = ColorRgb(0.5f, 1f, 1f)) }

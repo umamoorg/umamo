@@ -13,6 +13,7 @@ import org.umamo.edit.weight.BindMethod
 import org.umamo.edit.weight.bindParameters
 import org.umamo.edit.weight.weightsAt
 import org.umamo.runtime.model.BlendShapeBinding
+import org.umamo.runtime.model.BoneEnvelope
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
@@ -33,7 +34,9 @@ import org.umamo.runtime.model.SkinBinding
 import org.umamo.runtime.model.SkinInfluence
 import org.umamo.runtime.model.WarpLatticeForm
 import org.umamo.runtime.model.skinProblems
+import org.umamo.ui.assertArrayNear
 import kotlin.math.abs
+import kotlin.math.hypot
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -171,6 +174,34 @@ class BoneBindCaptureTest {
 
 			assertTrue(strayAt(model, bound, mapOf(SkinTestRig.turn to 1f)) > 5f, "$method: and the strip goes with the bones once they turn")
 		}
+	}
+
+	/**
+	 * A bone's own envelope is in the bone's own space, so a bone drawn at twice its size gives weight twice as far out.
+	 * The expected weights are worked out here from where the strip and the bone are drawn: the head on (100, -100), and
+	 * the tail straight above it.
+	 */
+	@Test
+	fun aBindByEnvelopeReadsTheBonesOwnEnvelope() {
+		val doubled = KeyformGrid(emptyList(), listOf(KeyformCell(IntArray(0), RotationPivotForm(100f, 100f, 0f, 2f))))
+		val model = rig().let { base -> base.copy(deformers = base.deformers.map { deformer -> if (deformer is Deformer.Rotation && deformer.id == SkinTestRig.upper) deformer.copy(geometryGrid = doubled, envelope = BoneEnvelope(headRadius = 15f, tailRadius = 5f, falloff = 30f)) else deformer }) }
+		val drawn = SkinTestRig.worldOf(model, SkinTestRig.strip, emptyMap())
+		val expected =
+			List(drawn.size / 2) { vertexIndex ->
+				val along = ((drawn[vertexIndex * 2 + 1] + 100f) / 120f).coerceIn(0f, 1f)
+				val beyond = hypot(drawn[vertexIndex * 2] - 100f, drawn[vertexIndex * 2 + 1] + 100f - along * 120f) - (30f - along * 20f)
+
+				if (beyond <= 0f) 1f else (1f - (beyond / 60f) * (beyond / 60f)).coerceAtLeast(0f)
+			}
+		val session = selecting(model, strip, upper)
+
+		session.bindSelectionToBones(BindMethod.Envelope, null)
+
+		val group = assertNotNull(stripIn(session).skin).influences.single()
+		val weights = List(expected.size) { vertexIndex -> group.vertices.indexOf(vertexIndex).let { member -> if (member < 0) 0f else group.weights[member] } }
+
+		assertTrue(expected.count { weight -> weight in 0.1f..0.99f } >= 2, "the case must reach into the falloff: $expected")
+		assertArrayNear(expected.toFloatArray(), weights.toFloatArray(), 1e-3f, "the strip's weights")
 	}
 
 	/** A skin rests at the default pose, so that is where the art and the bones are measured, whatever pose is held. */

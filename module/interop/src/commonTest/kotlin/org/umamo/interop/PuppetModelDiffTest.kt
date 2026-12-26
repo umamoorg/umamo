@@ -9,6 +9,7 @@ import org.umamo.runtime.model.AtlasTile
 import org.umamo.runtime.model.AtlasTileId
 import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.BlendShapeBinding
+import org.umamo.runtime.model.BoneEnvelope
 import org.umamo.runtime.model.ChannelGrids
 import org.umamo.runtime.model.ChannelValue
 import org.umamo.runtime.model.Deformer
@@ -276,6 +277,8 @@ class PuppetModelDiffTest {
 		val bone = rotationUnderSameId.copy(length = 40f)
 		val lengthened = diffPuppetModels(puppet(deformers = listOf(bone)), puppet(deformers = listOf(bone.copy(length = 60f))))
 		assertEquals(setOf(DeformerField.LENGTH), onlyChangedFields(lengthened.deformers), "a bone's length is its own field")
+		val enveloped = diffPuppetModels(puppet(deformers = listOf(bone)), puppet(deformers = listOf(bone.copy(envelope = BoneEnvelope(4f, 2f, 10f)))))
+		assertEquals(setOf(DeformerField.ENVELOPE), onlyChangedFields(enveloped.deformers), "and so is its envelope")
 	}
 
 	/** Drawable diffs: geometry grid, channel tracks, and the topology-vs-positions mesh split. */

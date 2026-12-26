@@ -292,6 +292,7 @@
 	     format, so a reason never repeats it.  Shared by both export paths: -->
 	<string name="export_reason_drawable_has_no_mesh">A drawable with no mesh cannot be written.</string>
 	<string name="export_reason_lattice_depth_flattened">The warp lattices of %1$s have Y depth editing data.  This file format does not handle Y depth so it is not exported.  The deformer(s) will still warp in 2D space.</string>
+	<string name="export_reason_bone_envelopes_dropped">This file format cannot hold bone envelopes, so the ones set on %1$s were left out.  Weights that were already bound are not affected.</string>
 	<string name="export_reason_skin_weights_reduced">This file format cannot hold the bone weights of %1$s exactly.  The smallest weights were left out so the mesh could be written, and the drawable(s) may move slightly differently when the file is opened again.</string>
 	<string name="export_reason_skin_glue_weakened">A glue on %1$s joins vertices that are weighted to two bones.  This file format holds such a vertex once for each bone, so the glue was written onto one of the two and may pull the drawable(s) slightly less when the file is opened again.</string>
 	<!-- MOC3 lowering.  %1$s in the two channel lines is a channel_* label; %1$s in the keyforms line is an

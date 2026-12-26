@@ -6,6 +6,7 @@ import org.umamo.edit.ElementEditKind
 import org.umamo.edit.change.DeformerChange
 import org.umamo.edit.mesh.commitBoneRest
 import org.umamo.edit.mesh.reportBoneChildrenMoved
+import org.umamo.edit.property.withLength
 import org.umamo.render.ChildrenRehomed
 import org.umamo.render.RehomedChildren
 import org.umamo.render.childrenRehomed
@@ -83,7 +84,7 @@ internal fun boneRestOf(model: PuppetModel, targetWorldById: Map<DeformerId, Flo
 				continue
 			}
 
-			val edited = bone.withPivotsShifted(landing.originDeltaX, landing.originDeltaY).copy(baseAngle = bone.baseAngle + landing.baseAngleDelta, length = landing.length)
+			val edited = bone.withPivotsShifted(landing.originDeltaX, landing.originDeltaY).copy(baseAngle = bone.baseAngle + landing.baseAngleDelta).withLength(landing.length)
 			val kept = restLanded(current, edited, movesSpace)
 			unconvertedDrawables.addAll(kept.unconvertedDrawables)
 			unconvertedDeformers.addAll(kept.unconvertedDeformers)

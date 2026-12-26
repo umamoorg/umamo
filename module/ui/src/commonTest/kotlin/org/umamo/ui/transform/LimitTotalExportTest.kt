@@ -11,7 +11,7 @@ import org.umamo.edit.weight.BindMethod
 import org.umamo.edit.weight.BindPlaces
 import org.umamo.edit.weight.WEIGHT_LIMIT_DEFAULT
 import org.umamo.edit.weight.bindToBones
-import org.umamo.edit.weight.defaultEnvelopeAround
+import org.umamo.geometry.weight.WeightEnvelope
 import org.umamo.geometry.weight.WeightSegment
 import org.umamo.interop.skinning.CUBISM_INFLUENCE_LIMIT
 import org.umamo.interop.skinning.fitToCubism
@@ -187,7 +187,7 @@ class LimitTotalExportTest {
 			val before = if (random.nextBoolean()) randomSkin(random, bones) else SkinBinding(emptyList())
 			val session = EditorSession(rigWith(before))
 			val canvas = assertNotNull(session.model.value.drawables.single().mesh).positions
-			val drawn = bones.associateWith { defaultEnvelopeAround(WeightSegment(100.0 + random.nextInt(60), 100.0 + random.nextInt(60), 100.0 + random.nextInt(60), 100.0 + random.nextInt(60))) }
+			val drawn = bones.associateWith { WeightEnvelope(WeightSegment(100.0 + random.nextInt(60), 100.0 + random.nextInt(60), 100.0 + random.nextInt(60), 100.0 + random.nextInt(60)), startRadius = 4.0, endRadius = 2.0, falloff = 10.0) }
 			val chosen = (bones.filter { random.nextBoolean() } + bones.random(random)).toSet()
 			val method = if (random.nextInt(3) == 0) BindMethod.Envelope else BindMethod.Automatic
 

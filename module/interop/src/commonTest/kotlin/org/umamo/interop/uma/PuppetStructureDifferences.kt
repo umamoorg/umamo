@@ -338,6 +338,7 @@ internal fun puppetStructureDifferences(expected: PuppetModel, actual: PuppetMod
 				left is Deformer.Rotation && right is Deformer.Rotation -> {
 					bits("$path.baseAngle", left.baseAngle, right.baseAngle)
 					bits("$path.length", left.length, right.length)
+					same("$path.envelope", left.envelope, right.envelope)
 					same("$path.flipX", left.flipX, right.flipX)
 					same("$path.flipY", left.flipY, right.flipY)
 					bits("$path.opacity", left.opacity, right.opacity)

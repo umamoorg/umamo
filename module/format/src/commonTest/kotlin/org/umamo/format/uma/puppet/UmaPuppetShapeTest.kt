@@ -62,7 +62,7 @@ class UmaPuppetShapeTest {
 				deformers =
 					listOf(
 						warp.copy(geometry = UmaDeformerGrid(listOf(axis), listOf(UmaDeformerCell(listOf(0), controlPoints = FloatArray(8))))),
-						rotation.copy(geometry = UmaDeformerGrid(listOf(axis), listOf(UmaDeformerCell(listOf(1), originX = 0f, originY = 0f, angle = 0f, scale = 1f)))),
+						rotation.copy(envelope = UmaBoneEnvelope(0f, 0f, 0f), geometry = UmaDeformerGrid(listOf(axis), listOf(UmaDeformerCell(listOf(1), originX = 0f, originY = 0f, angle = 0f, scale = 1f)))),
 					),
 				drawables =
 					listOf(
@@ -100,6 +100,10 @@ class UmaPuppetShapeTest {
 		assertRefused(UmaPuppet(deformers = listOf(rotation.copy(length = -1f))), "deformers[R] has a length of -1.0")
 		assertRefused(UmaPuppet(deformers = listOf(rotation.copy(length = Float.NaN))), "deformers[R] has a length of NaN")
 		assertRefused(UmaPuppet(deformers = listOf(rotation.copy(rows = 2))), "deformers[R] is a rotation but carries warp fields")
+		assertRefused(UmaPuppet(deformers = listOf(warp.copy(envelope = UmaBoneEnvelope(1f, 1f, 1f)))), "deformers[W] is a warp but carries rotation fields")
+		assertRefused(UmaPuppet(deformers = listOf(rotation.copy(envelope = UmaBoneEnvelope(-1f, 1f, 1f)))), "deformers[R].envelope.headRadius is -1.0")
+		assertRefused(UmaPuppet(deformers = listOf(rotation.copy(envelope = UmaBoneEnvelope(1f, Float.NaN, 1f)))), "deformers[R].envelope.tailRadius is NaN")
+		assertRefused(UmaPuppet(deformers = listOf(rotation.copy(envelope = UmaBoneEnvelope(1f, 1f, -0.5f)))), "deformers[R].envelope.falloff is -0.5")
 		assertRefused(withDrawable(UmaDrawable("D", "D", multiplyColor = listOf(1f, 1f))), "drawables[D].multiplyColor")
 		assertRefused(UmaPuppet(parts = listOf(UmaPart("P", "P", composite = UmaPartComposite(screenColor = listOf(0f))))), "parts[P].composite.screenColor")
 	}
