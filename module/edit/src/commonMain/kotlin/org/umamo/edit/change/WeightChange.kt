@@ -113,6 +113,16 @@ sealed interface WeightChange : Change {
 	}
 
 	/**
+	 * Weights one or more drawables to bones, their vertex groups worked out from where the bones lie.
+	 *
+	 * @property List<DrawableId> drawableIds The affected drawables.
+	 */
+	data class Bind(val drawableIds: List<DrawableId>) : WeightChange {
+		override val undoability: Undoability = Undoability.Undoable
+		override val labelKey: String = "change.weight.bind"
+	}
+
+	/**
 	 * Limits the number of deformers influencing each vertex across one or more drawables.
 	 *
 	 * @property List<DrawableId> drawableIds The affected drawables.

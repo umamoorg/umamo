@@ -198,17 +198,19 @@ internal class WeightTable(private val binding: SkinBinding, private val vertexC
 	/**
 	 * The skin with the table's weights.
 	 *
-	 * @param Function joinRestsOf Where each mesh vertex rests in the space of a deformer whose influence gained members,
+	 * @param Function joinOffsetsOf The keyed offsets a vertex brings to a deformer whose influence it joins, two floats per
+	 *   mesh vertex in each cell, or null for none.
+	 * @param Function joinRestsOf   Where each mesh vertex rests in the space of a deformer whose influence gained members,
 	 *   x then y; asked for none when no influence did.
 	 * @return SkinBinding The edited skin, or the one the table was made from when nothing in it differs.
 	 */
-	fun rebuilt(joinRestsOf: (DeformerId) -> FloatArray? = { null }): SkinBinding {
+	fun rebuilt(joinOffsetsOf: (DeformerId) -> KeyformGrid<MeshDeltaForm>? = { null }, joinRestsOf: (DeformerId) -> FloatArray? = { null }): SkinBinding {
 		var changed = false
 		val influences =
 			binding.influences.mapIndexed { influenceIndex, influence ->
 				val edited =
 					when {
-						membersChanged[influenceIndex] -> influence.withMembersOf(rows[influenceIndex], joinRestsOf(influence.deformerId))
+						membersChanged[influenceIndex] -> influence.withMembersOf(rows[influenceIndex], joinRestsOf(influence.deformerId), joinOffsetsOf(influence.deformerId))
 						weightsChanged[influenceIndex] -> influence.withWeightsOf(rows[influenceIndex])
 						else -> influence
 					}
@@ -244,16 +246,30 @@ fun FloatArray?.hasRestFor(vertexIndex: Int, vertexCount: Int): Boolean =
 	this != null && size == vertexCount * 2 && !this[vertexIndex * 2].isNaN() && !this[vertexIndex * 2 + 1].isNaN()
 
 /**
- * This influence with its members read from a per-vertex layout: a vertex that left has its weight, its rest
- * position, and its keyed offsets taken out, and a vertex that joined rests where [joinRests] has it, with no offset
- * on any key.
+ * Whether two keyform grids have the same keys: the same parameters in the same order, each keyed at the same values.
  *
- * @param FloatArray  weightByVertex One weight per mesh vertex, NaN where the vertex is not a member.
- * @param FloatArray? joinRests      Where each mesh vertex rests in the deformer's space, x then y, or null when no
+ * @param KeyformGrid<*> other The other grid.
+ * @return Boolean True when a cell of one stands where the same cell of the other does.
+ */
+private fun KeyformGrid<*>.hasKeysOf(other: KeyformGrid<*>): Boolean =
+	axes.size == other.axes.size && axes.indices.all { axisIndex -> axes[axisIndex].parameterId == other.axes[axisIndex].parameterId && axes[axisIndex].keys.contentEquals(other.axes[axisIndex].keys) }
+
+/**
+ * This influence with its members read from a per-vertex layout: a vertex that left has its weight, its rest
+ * position, and its keyed offsets taken out, and a vertex that joined rests where [joinRests] has it.
+ *
+ * A joined vertex moves on the influence's keys as [joinOffsets] has it, where those are on the same keys.  An influence
+ * that keeps none of the members it had takes [joinOffsets]' keys for its own.  Otherwise the vertex has no offset on
+ * any key.
+ *
+ * @param FloatArray                  weightByVertex One weight per mesh vertex, NaN where the vertex is not a member.
+ * @param FloatArray?                 joinRests      Where each mesh vertex rests in the deformer's space, x then y, or null when no
  *   vertex joined.
+ * @param KeyformGrid<MeshDeltaForm>? joinOffsets    The keyed offsets a joined vertex brings, two floats per mesh vertex
+ *   in each cell, or null for none.
  * @return SkinInfluence The influence over the new members.
  */
-private fun SkinInfluence.withMembersOf(weightByVertex: FloatArray, joinRests: FloatArray?): SkinInfluence {
+private fun SkinInfluence.withMembersOf(weightByVertex: FloatArray, joinRests: FloatArray?, joinOffsets: KeyformGrid<MeshDeltaForm>?): SkinInfluence {
 	val memberBefore = memberIndexByVertex(this, weightByVertex.size)
 	val members = weightByVertex.indices.filter { vertexIndex -> !weightByVertex[vertexIndex].isNaN() }
 
@@ -286,12 +302,29 @@ private fun SkinInfluence.withMembersOf(weightByVertex: FloatArray, joinRests: F
 		return carriedPairs
 	}
 
+	val joinsAnEmptyInfluence = members.isNotEmpty() && members.none { vertexIndex -> memberBefore[vertexIndex] >= 0 }
+	val broughtOffsets = joinOffsets?.takeIf { brought -> joinsAnEmptyInfluence || offsetGrid?.hasKeysOf(brought) == true }
+	// With nothing kept from before, there is no offset of the influence's own to carry over beside the brought ones.
+	val keptGrid = if (joinsAnEmptyInfluence && broughtOffsets != null) broughtOffsets else offsetGrid
+	val nothingKept = FloatArray(vertices.size * 2)
+
 	return SkinInfluence(
 		deformerId = deformerId,
 		vertices = members.toIntArray(),
 		weights = FloatArray(members.size) { memberIndex -> weightByVertex[members[memberIndex]] },
 		restPositions = carried(restPositions, joinRests),
-		offsetGrid = offsetGrid?.let { grid -> KeyformGrid(grid.axes, grid.cells.map { cell -> KeyformCell(cell.coordinate, MeshDeltaForm(carried(cell.form.positionDeltas, null))) }) },
+		offsetGrid =
+			keptGrid?.let { grid ->
+				KeyformGrid(
+					grid.axes,
+					grid.cells.map { cell ->
+						val kept = if (grid === broughtOffsets) nothingKept else cell.form.positionDeltas
+						val brought = broughtOffsets?.cellsByLinearIndex?.get(grid.linearIndexOf(cell.coordinate))?.form?.positionDeltas
+
+						KeyformCell(cell.coordinate, MeshDeltaForm(carried(kept, brought)))
+					},
+				)
+			},
 	)
 }
 
@@ -611,34 +644,83 @@ fun interface SkinShareRule {
 }
 
 /**
+ * Holds one vertex to [limit] shares, some of them locked.  The locked ones keep their weights, and of the rest the
+ * largest stay for as many places as are left, taking the weight of the ones that go.  At least one stays where the
+ * locked ones leave weight, over the limit or not, since something has to carry it.
+ *
+ * @param List<FloatArray> weights      Per share, its weight per vertex, NaN where it does not hold the vertex; rewritten.
+ * @param Int              vertexIndex  The vertex.
+ * @param Int              limit        The most shares that may hold the vertex.
+ * @param List<Int>        lockedShares The shares that keep what they give.
+ */
+private fun limitVertexAroundLocks(weights: List<FloatArray>, vertexIndex: Int, limit: Int, lockedShares: List<Int>) {
+	val holders = weights.indices.filter { shareIndex -> !weights[shareIndex][vertexIndex].isNaN() }
+	val unlocked = holders.filter { shareIndex -> shareIndex !in lockedShares }
+
+	if (holders.size <= limit || unlocked.isEmpty()) {
+		return
+	}
+
+	val carried = unlocked.sumOf { shareIndex -> weights[shareIndex][vertexIndex].toDouble() }
+	val places = maxOf(limit - (holders.size - unlocked.size), if (carried > 0.0) 1 else 0)
+	val keepers = unlocked.sortedByDescending { shareIndex -> weights[shareIndex][vertexIndex] }.take(places)
+	val kept = keepers.sumOf { shareIndex -> weights[shareIndex][vertexIndex].toDouble() }
+
+	for (shareIndex in unlocked) {
+		if (shareIndex !in keepers) {
+			weights[shareIndex][vertexIndex] = Float.NaN
+		} else if (kept > 0.0) {
+			weights[shareIndex][vertexIndex] = (weights[shareIndex][vertexIndex] / kept * carried).toFloat()
+		}
+	}
+}
+
+/**
  * A drawable's skin with some vertices held to [limit] deformers each, its own parent counted where the vertex leaves
  * it weight ([limitVertexShares]).  A vertex over the limit keeps its largest weights, scaled to sum to 1, and leaves
- * the other influences.  Locks are not read.
+ * the other influences.
+ *
+ * A [locked] group keeps its members and their weights.  A vertex it holds is limited around it, which may leave the
+ * vertex over the limit, and [rule] is not given that vertex.
  *
  * @param Drawable       drawable    The skinned drawable, one of this puppet's.
  * @param IntArray       vertices    The vertices to limit.
  * @param Int            limit       The most deformers a vertex may be weighted to, at least 1.
  * @param SkinShareRule? rule        What the limited skin is held to as well, or null for the limit alone.
+ * @param Set            locked      The deformers whose groups stay as they are; none unless given.
  * @param Function       joinRestsOf Where each mesh vertex rests in the space of a deformer whose group the rule has a
  *   vertex join, x then y, NaN for a vertex that cannot, or null when none can.
  * @return SkinBinding? The limited skin, the drawable's own when nothing in it changes, or null for a drawable with no
  *   skin.
  */
-fun PuppetModel.skinLimitedTo(drawable: Drawable, vertices: IntArray, limit: Int, rule: SkinShareRule? = null, joinRestsOf: (DeformerId) -> FloatArray? = { null }): SkinBinding? {
+fun PuppetModel.skinLimitedTo(
+	drawable: Drawable,
+	vertices: IntArray,
+	limit: Int,
+	rule: SkinShareRule? = null,
+	locked: Set<DeformerId> = emptySet(),
+	joinRestsOf: (DeformerId) -> FloatArray? = { null },
+): SkinBinding? {
 	val binding = drawable.skin ?: return null
 	val mesh = drawable.mesh ?: return binding
 	val shareWeights = skinShareWeightsOf(this, drawable) ?: return binding
 	val most = limit.coerceAtLeast(1)
-	val limited = vertices.filter { vertexIndex -> vertexIndex in 0 until mesh.vertexCount }.toIntArray()
+	val limited = vertices.filter { vertexIndex -> vertexIndex in 0 until mesh.vertexCount }
+	val lockedShares = shareWeights.shares.indices.filter { shareIndex -> shareWeights.shares[shareIndex]?.let { influence -> influence.deformerId in locked } == true }
+	val (aroundLocks, free) = limited.partition { vertexIndex -> lockedShares.any { shareIndex -> !shareWeights.weights[shareIndex][vertexIndex].isNaN() } }
 
-	for (vertexIndex in limited) {
+	for (vertexIndex in free) {
 		limitVertexShares(shareWeights.weights, vertexIndex, most)
 	}
 
-	rule?.apply(mesh, shareWeights, limited, most) { shareIndex, vertexIndex ->
+	for (vertexIndex in aroundLocks) {
+		limitVertexAroundLocks(shareWeights.weights, vertexIndex, most, lockedShares)
+	}
+
+	rule?.apply(mesh, shareWeights, free.toIntArray(), most) { shareIndex, vertexIndex ->
 		// The parent's base holds every vertex.
 		val influence = shareWeights.shares[shareIndex]
-		influence == null || joinRestsOf(influence.deformerId).hasRestFor(vertexIndex, mesh.vertexCount)
+		influence == null || (influence.deformerId !in locked && joinRestsOf(influence.deformerId).hasRestFor(vertexIndex, mesh.vertexCount))
 	}
 
 	val table = WeightTable(binding, mesh.vertexCount)
@@ -651,5 +733,5 @@ fun PuppetModel.skinLimitedTo(drawable: Drawable, vertices: IntArray, limit: Int
 		}
 	}
 
-	return table.rebuilt(joinRestsOf)
+	return table.rebuilt(joinRestsOf = joinRestsOf)
 }

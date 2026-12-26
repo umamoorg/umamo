@@ -42,7 +42,7 @@ import org.umamo.runtime.model.PuppetModel
  * What an export asks of a skin beyond the limit on each vertex: it draws a triangle from one deformer's piece of the
  * mesh, so the three corners need a deformer in common.
  */
-private val exportedTriangles =
+internal val exportedTriangles =
 	SkinShareRule { mesh, shareWeights, vertices, limit, carriesWeight -> shareWeights.fitTrianglesBetween(mesh.indices, vertices, limit, carriesWeight) }
 
 /**

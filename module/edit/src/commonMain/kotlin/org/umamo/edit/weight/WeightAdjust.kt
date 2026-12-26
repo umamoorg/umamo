@@ -39,7 +39,13 @@ object WeightParameterKeys {
 	/** Assign: weight given to the selected vertices. */
 	const val WEIGHT = "weights.weight"
 
-	/** Limit Total: maximum number of deformers a vertex may remain weighted to. */
+	/** Bind: how the weights are worked out. */
+	const val BIND_METHOD = "weights.bindMethod"
+
+	/** Label-key prefix for the Bind choices; followed by [BindMethod.parameterKey]. */
+	const val BIND_METHOD_CHOICE_PREFIX = "weights.bindMethod."
+
+	/** Limit Total and Bind: maximum number of deformers a vertex may remain weighted to. */
 	const val LIMIT = "weights.limit"
 
 	/** Normalize All: whether the active group's weights stay fixed while others are scaled. */
@@ -111,6 +117,39 @@ fun assignParameters(weight: Float): List<OperatorParameter> = listOf(OperatorPa
  * @return Float The weight to assign.
  */
 fun assignedWeightOf(parameters: List<OperatorParameter>, fallback: Float): Float = parameters.floatValue(WeightParameterKeys.WEIGHT, fallback)
+
+/**
+ * Builds the operation strip rows for a bind: how the weights are worked out, and the limit.
+ *
+ * @param BindMethod method How the weights are worked out.
+ * @param Int        limit  The maximum number of deformers allowed per vertex.
+ * @return List The parameter list.
+ */
+fun bindParameters(method: BindMethod, limit: Int): List<OperatorParameter> =
+	buildList {
+		add(
+			OperatorParameter.ChoiceParameter(
+				WeightParameterKeys.BIND_METHOD,
+				WeightParameterKeys.BIND_METHOD,
+				method.parameterKey,
+				BindMethod.entries.map { candidate -> ParameterChoice(candidate.parameterKey, WeightParameterKeys.BIND_METHOD_CHOICE_PREFIX + candidate.parameterKey) },
+			),
+		)
+		addAll(limitTotalParameters(limit))
+	}
+
+/**
+ * Reads how a bind works out weights from [parameters], or returns [fallback] if absent or unrecognized.
+ *
+ * @param List       parameters The operation strip parameters.
+ * @param BindMethod fallback   The method the command named.
+ * @return BindMethod The method.
+ */
+fun bindMethodOf(parameters: List<OperatorParameter>, fallback: BindMethod): BindMethod {
+	val key = parameters.choiceValue(WeightParameterKeys.BIND_METHOD, fallback.parameterKey)
+
+	return BindMethod.entries.firstOrNull { candidate -> candidate.parameterKey == key } ?: fallback
+}
 
 /**
  * Builds the operation strip row for Limit Total.
