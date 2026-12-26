@@ -175,6 +175,8 @@ class BoneBindEditsTest {
 		assertEquals(listOf(LIMB, sleeve), both.drawableIds)
 		assertEquals(listOf(LIMB_FIRST, LIMB_SECOND, LIMB_WARP), both.deformerIds.toList())
 		assertEquals(listOf(bare), both.withoutMesh)
+		assertTrue(both.hasBone, "a bone is among them")
+		assertFalse(assertNotNull(targetsOf(limb, SelectionTarget.Deformer(LIMB_WARP))).hasBone, "a warp is no bone")
 
 		val nothingToWeight = assertNotNull(targetsOf(SelectionTarget.Drawable(bare), second))
 

@@ -4,6 +4,7 @@ import org.umamo.render.eval.DrawableSpaceResolver
 import org.umamo.render.eval.PoseParameters
 import org.umamo.render.eval.RotationWorld
 import org.umamo.render.eval.buildDeformerWorlds
+import org.umamo.render.eval.parentSpaceAt
 import org.umamo.render.eval.warpLatticeAt
 import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.Deformer
@@ -27,6 +28,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -159,6 +161,116 @@ class ChildRehomeTest {
 		assertEquals(listOf(innerId, pivotId), rested.deformers.toList())
 		assertEquals(listOf(skinnedId to turnerId), rested.influences.map { influence -> influence.drawableId to influence.deformerId })
 		assertTrue(RehomedChildren.directlyUnder(model, cageId).influences.isEmpty(), "no skin is weighted to the cage")
+	}
+
+	/**
+	 * [model]'s drawable [keyedId] weighted whole to [deformerId], each vertex resting where the default pose draws it
+	 * and bringing the drawable's keyed shape along ([keyedOffsetsUnder]).
+	 *
+	 * @param PuppetModel model      The rig.
+	 * @param DeformerId  deformerId The deformer.
+	 * @return PuppetModel The rig with the drawable's skin.
+	 */
+	private fun weightedWithItsShape(model: PuppetModel, deformerId: DeformerId): PuppetModel {
+		val drawable = model.drawables.single { candidate -> candidate.id == keyedId }
+		val spaces = DrawableSpaceResolver(model, emptyMap())
+		val parentSpace = assertNotNull(spaces.mapping(keyedId))
+		val posed = assertNotNull(spaces.localPosed(keyedId))
+		val deformerSpace = assertNotNull(parentSpaceAt(model, deformerId))
+		val rests = deformerSpace.worldToLocalLinearized(parentSpace.localToWorld(posed), FloatArray(posed.size) { 0.5f }, (0 until posed.size / 2).toSet())
+		val offsets = assertNotNull(keyedOffsetsUnder(model, drawable, parentSpace, posed, deformerSpace, rests), "the keys move the drawable")
+		val influence = SkinInfluence(deformerId, IntArray(posed.size / 2) { vertexIndex -> vertexIndex }, FloatArray(posed.size / 2) { 1f }, rests, offsets)
+
+		return model.copy(drawables = model.drawables.map { candidate -> if (candidate.id == keyedId) candidate.copy(skin = SkinBinding(listOf(influence))) else candidate })
+	}
+
+	/**
+	 * A drawable weighted to a deformer that stands still plays its keyed shape as it did under its parent: on the same
+	 * places at every key, whatever the two spaces, and between keys too where both are affine.  Through a bent warp a
+	 * vertex goes from key to key on a curve on one side and on a straight line on the other, so there it is held to a
+	 * fraction of its ten-pixel move.
+	 */
+	@Test
+	fun aKeyedShapeCarriedIntoAnInfluencePlaysAsItDidUnderTheParent() {
+		// The default pose off the keys' own positions, where no cell is the shape the vertices rest in.
+		val betweenKeys = model().let { rig -> rig.copy(parameters = rig.parameters.map { parameter -> parameter.copy(default = 0.4f) }) }
+		val compared = ArrayList<String>()
+
+		for ((label, rig) in listOf("at a key" to model(), "between keys" to betweenKeys)) {
+			for (parentId in listOf(null, cageId, bentId, turnerId)) {
+				val before = rehomed(rig, parentId)
+
+				for (deformerId in listOf(cageId, bentId, turnerId) - setOfNotNull(parentId)) {
+					val after = weightedWithItsShape(before, deformerId)
+					val throughABend = bentId == parentId || bentId == deformerId
+
+					for (swayAt in listOf(null, 0f, 0.7f, 1f)) {
+						val pose = if (swayAt == null) emptyMap() else mapOf(sway to swayAt)
+						val expected = assertNotNull(DrawableSpaceResolver(before, pose).worldPosed(keyedId))
+						val actual = assertNotNull(DrawableSpaceResolver(after, pose).worldPosed(keyedId))
+						val offTheKeys = swayAt == 0.7f || (rig === betweenKeys && swayAt == null)
+
+						assertClose(expected, actual, if (throughABend && offTheKeys) 1f else 2e-3f, "the default $label, from $parentId to $deformerId at $swayAt")
+						compared.add("$label $parentId $deformerId $swayAt")
+					}
+				}
+			}
+		}
+
+		assertEquals(2 * 9 * 4, compared.distinct().size)
+	}
+
+	/** Each key's offset is from the default pose, so a vertex rests in one place whether or not it brings the shape. */
+	@Test
+	fun theCarriedOffsetsAreNothingAtTheDefaultPose() {
+		val influence = assertNotNull(weightedWithItsShape(model(), turnerId).drawables.single { drawable -> drawable.id == keyedId }.skin).influences.single()
+		val cells = assertNotNull(influence.offsetGrid).cells
+
+		assertEquals(listOf(0f, 0f, 0f, 0f, 0f, 0f), cells.first().form.positionDeltas.toList())
+		assertTrue(cells.last().form.positionDeltas.any { component -> abs(component) > 1f })
+	}
+
+	/**
+	 * A vertex may rest under a deformer away from where its parent draws it, as one with a skin already can.  Its shape
+	 * is then as far as the parent moves it, from where it rests.
+	 */
+	@Test
+	fun aShapeCarriedFromAnotherPlaceMovesAsFarAsTheParentMovesIt() {
+		val rig = rehomed(model(), cageId)
+		val keyed = rig.drawables.single { drawable -> drawable.id == keyedId }
+		val parentSpace = assertNotNull(DrawableSpaceResolver(rig, emptyMap()).mapping(keyedId))
+		val posed = assertNotNull(DrawableSpaceResolver(rig, emptyMap()).localPosed(keyedId))
+		val turnerSpace = assertNotNull(parentSpaceAt(rig, turnerId))
+		val rests = floatArrayOf(3f, -4f, 0f, 12f, -7f, 5f)
+		val offsets = assertNotNull(keyedOffsetsUnder(rig, keyed, parentSpace, posed, turnerSpace, rests)).cells.last().form.positionDeltas
+		val restWorld = turnerSpace.localToWorld(rests)
+		val movedWorld = turnerSpace.localToWorld(FloatArray(6) { componentIndex -> rests[componentIndex] + offsets[componentIndex] })
+		val parentRest = assertNotNull(DrawableSpaceResolver(rig, emptyMap()).worldPosed(keyedId))
+		val parentMoved = assertNotNull(DrawableSpaceResolver(rig, swayed).worldPosed(keyedId))
+
+		assertClose(FloatArray(6) { componentIndex -> parentMoved[componentIndex] - parentRest[componentIndex] }, FloatArray(6) { componentIndex -> movedWorld[componentIndex] - restWorld[componentIndex] }, 2e-3f, "how far the shape moves each vertex")
+	}
+
+	/** A vertex the deformer cannot reach gets no offset and does not spoil the others', and keys that never move a vertex carry nothing. */
+	@Test
+	fun aShapeIsCarriedPerVertexAndOnlyWhenItMovesOne() {
+		val rig = model()
+		val keyed = rig.drawables.single { drawable -> drawable.id == keyedId }
+		val mesh = assertNotNull(keyed.mesh)
+		val rootSpace = assertNotNull(DrawableSpaceResolver(rig, emptyMap()).mapping(keyedId))
+		val turnerSpace = assertNotNull(parentSpaceAt(rig, turnerId))
+		val rests = turnerSpace.worldToLocalLinearized(rootSpace.localToWorld(mesh.localPositions), FloatArray(6) { 0.5f }, setOf(0, 1, 2))
+		val whole = assertNotNull(keyedOffsetsUnder(rig, keyed, rootSpace, mesh.localPositions, turnerSpace, rests))
+		val oneOutOfReach = assertNotNull(keyedOffsetsUnder(rig, keyed, rootSpace, mesh.localPositions, turnerSpace, rests.copyOf().also { places -> places.fill(Float.NaN, 2, 4) }))
+		val expected = whole.cells.last().form.positionDeltas.copyOf().also { deltas -> deltas.fill(0f, 2, 4) }
+
+		assertEquals(expected.toList(), oneOutOfReach.cells.last().form.positionDeltas.toList())
+
+		val still = MeshDeltaForm(FloatArray(6) { 3f })
+		val carries = { drawable: Drawable -> keyedOffsetsUnder(rig, drawable, rootSpace, mesh.localPositions, turnerSpace, rests) }
+
+		assertNull(carries(keyed.copy(geometryGrid = null)), "no keys")
+		assertNull(carries(keyed.copy(geometryGrid = swayGrid(still, still))), "one shape at every key")
 	}
 
 	/**

@@ -283,11 +283,12 @@ private fun PuppetModel.bindRolesOf(skin: SkinBinding, chosen: List<Deformer>, l
 		}
 	}
 
-	val workedOut = buildSet {
-		addAll(open.map(Deformer::id).toSet())
-		removeAll(leftOut.toSet())
-		removeAll(warpsWithNoBone.toSet())
-	}
+	val workedOut =
+		buildSet {
+			addAll(open.map(Deformer::id).toSet())
+			removeAll(leftOut.toSet())
+			removeAll(warpsWithNoBone.toSet())
+		}
 	val competingBones = LinkedHashSet<DeformerId>()
 	val held = HashSet(locked)
 
