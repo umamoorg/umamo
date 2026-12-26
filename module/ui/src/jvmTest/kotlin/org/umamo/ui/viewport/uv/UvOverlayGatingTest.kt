@@ -12,6 +12,7 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.ui.theme.UmamoTheme
 import org.umamo.ui.viewport.LocalAreaOverlays
 import org.umamo.ui.viewport.OverlaySurface
+import org.umamo.ui.viewport.OverlayToggle
 import org.umamo.ui.viewport.ViewportOverlayState
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -28,7 +29,7 @@ class UvOverlayGatingTest {
 		runComposeUiTest {
 			val session = emptySession()
 			val shown = ViewportOverlayState(OverlaySurface.UvEditor)
-			val infoOff = ViewportOverlayState(OverlaySurface.UvEditor).also { state -> state.showInfo = false }
+			val infoOff = ViewportOverlayState(OverlaySurface.UvEditor).also { state -> state[OverlayToggle.Info] = false }
 			val masterOff = ViewportOverlayState(OverlaySurface.UvEditor).also { state -> state.showOverlays = false }
 			setContent {
 				UmamoTheme {
@@ -54,7 +55,7 @@ class UvOverlayGatingTest {
 			session.setUvCursor(0.5f, 0.5f)
 			val frame = atlasPageEditFrame(256, 256)
 			val shown = ViewportOverlayState(OverlaySurface.UvEditor)
-			val cursorOff = ViewportOverlayState(OverlaySurface.UvEditor).also { state -> state.showCursor = false }
+			val cursorOff = ViewportOverlayState(OverlaySurface.UvEditor).also { state -> state[OverlayToggle.Cursor] = false }
 			val masterOff = ViewportOverlayState(OverlaySurface.UvEditor).also { state -> state.showOverlays = false }
 			setContent {
 				UmamoTheme {
@@ -71,7 +72,7 @@ class UvOverlayGatingTest {
 
 			assertEquals(2, onAllNodesWithContentDescription(CURSOR_LABEL, useUnmergedTree = true).fetchSemanticsNodes().size)
 
-			shown.showCursor = false
+			shown[OverlayToggle.Cursor] = false
 			waitForIdle()
 			assertEquals(1, onAllNodesWithContentDescription(CURSOR_LABEL, useUnmergedTree = true).fetchSemanticsNodes().size, "a flip hides that area's marker alone")
 		}

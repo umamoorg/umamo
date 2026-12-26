@@ -17,6 +17,7 @@ import org.umamo.render.puppet.MeshOverlaySizes
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.visibleDrawableIds
+import org.umamo.ui.viewport.OverlayToggle
 import org.umamo.ui.viewport.PuppetViewportService
 import org.umamo.ui.viewport.gizmo.EditMeshOverlayProducer
 
@@ -38,8 +39,7 @@ import org.umamo.ui.viewport.gizmo.EditMeshOverlayProducer
  * @param PuppetViewportService  service          The render service to publish to.
  * @param EditorSession          session          The session to derive from.
  * @param Flow<MeshOverlaySizes> sizes            The overlay sizes, re-emitted when the density changes.
- * @param Flow<Boolean>          wireframeWanted  Whether any 2D area shows the wireframe.
- * @param Flow<Boolean>          weightsWanted    Whether any 2D area shows the vertex group weights.
+ * @param OverlayDemand          demand           Which overlays any 2D area shows.
  * @param Flow<PuppetModel?>     previewedModel   The model an edit in flight is previewing, whose weights show before the
  *   edit lands, or null while there is none.
  * @param CoroutineDispatcher    deriveDispatcher Where the derive runs.
@@ -48,8 +48,7 @@ internal suspend fun publishMeshOverlay(
 	service: PuppetViewportService,
 	session: EditorSession,
 	sizes: Flow<MeshOverlaySizes>,
-	wireframeWanted: Flow<Boolean>,
-	weightsWanted: Flow<Boolean>,
+	demand: OverlayDemand,
 	previewedModel: Flow<PuppetModel?> = flowOf(null),
 	deriveDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) {
@@ -57,9 +56,9 @@ internal suspend fun publishMeshOverlay(
 	val shownModels = session.model.map { model -> ShownModel(model) }
 	// While no area shows the weights the groups are left out, so changing the active group then derives nothing.
 	val shownWeights =
-		combine(weightsWanted, session.vertexGroups, previewedModel) { wanted, vertexGroups, previewed -> if (wanted) ShownWeights(vertexGroups, previewed) else null }
+		combine(demand.wanted(OverlayToggle.Weights), session.vertexGroups, previewedModel) { wanted, vertexGroups, previewed -> if (wanted) ShownWeights(vertexGroups, previewed) else null }
 			.distinctUntilChanged { previous, next -> previous?.vertexGroups == next?.vertexGroups && previous?.previewed === next?.previewed }
-	val optionalParts = combine(wireframeWanted, shownWeights) { wireframe, weights -> OptionalOverlayParts(wireframe, weights) }
+	val optionalParts = combine(demand.wanted(OverlayToggle.Wireframe), shownWeights) { wireframe, weights -> OptionalOverlayParts(wireframe, weights) }
 	combine(session.mode, session.meshSelection, session.meshPreviewSelection, shownModels, sizes) { mode, committed, preview, shown, overlaySizes ->
 		MeshOverlayInputs(mode, preview ?: committed, shown, overlaySizes)
 	}

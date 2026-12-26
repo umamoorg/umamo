@@ -55,11 +55,12 @@ class LimitTotalExportTest {
 		val strip: Drawable = rig.drawables.first { drawable -> drawable.id == SkinTestRig.strip }.copy(mesh = mesh, geometryGrid = null, skin = skin)
 
 		return rig.copy(
-			deformers = buildList {
-				addAll(rig.deformers)
-				add(upper.copy(id = this@LimitTotalExportTest.side, name = this@LimitTotalExportTest.side.raw))
-				add(Deformer.Warp(id = this@LimitTotalExportTest.unshaped, name = this@LimitTotalExportTest.unshaped.raw, parent = null, partId = null, rows = 1, columns = 1, isQuadTransform = true, geometryGrid = null))
-			},
+			deformers =
+				buildList {
+					addAll(rig.deformers)
+					add(upper.copy(id = this@LimitTotalExportTest.side, name = this@LimitTotalExportTest.side.raw))
+					add(Deformer.Warp(id = this@LimitTotalExportTest.unshaped, name = this@LimitTotalExportTest.unshaped.raw, parent = null, partId = null, rows = 1, columns = 1, isQuadTransform = true, geometryGrid = null))
+				},
 			drawables = listOf(strip),
 			rootChildren = listOf(OrgChild.Drawable(strip.id)),
 		)

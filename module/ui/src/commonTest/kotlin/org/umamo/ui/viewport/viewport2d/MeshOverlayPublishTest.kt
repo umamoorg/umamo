@@ -33,6 +33,7 @@ import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.Part
 import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.ui.viewport.OverlayToggle
 import org.umamo.ui.viewport.StubPuppetViewportService
 import org.umamo.ui.viewport.drawableOwnerId
 import kotlin.test.Test
@@ -136,7 +137,7 @@ class MeshOverlayPublishTest {
 			val session = gizmoEditSession(elements = listOf(MeshElement.Vertex(0)))
 			val sizeFlow = MutableStateFlow(sizes)
 			val service = StubPuppetViewportService()
-			backgroundScope.launch { publishMeshOverlay(service, session, sizeFlow, MutableStateFlow(false), MutableStateFlow(false), deriveDispatcher = StandardTestDispatcher(testScheduler)) }
+			backgroundScope.launch { publishMeshOverlay(service, session, sizeFlow, OverlayDemand(), deriveDispatcher = StandardTestDispatcher(testScheduler)) }
 			runCurrent()
 			val before = assertNotNull(service.pushedOverlays.last())
 
@@ -153,18 +154,18 @@ class MeshOverlayPublishTest {
 	fun theWireframeFollowsTheAreasDemand() =
 		runTest {
 			val session = gizmoObjectSession()
-			val wanted = MutableStateFlow(false)
-			val service = publishing(session, wanted)
+			val demand = OverlayDemand()
+			val service = publishing(session, demand)
 			assertEquals(listOf<MeshOverlay?>(null), service.pushedOverlays, "Object mode with no area asking publishes no overlay")
 
-			wanted.value = true
+			demand.set("area", setOf(OverlayToggle.Wireframe))
 			runCurrent()
 			val wireframe = assertNotNull(service.pushedOverlays.last(), "an area asking publishes the wireframe")
 			assertEquals(MeshOverlayKind.ObjectWireframe, wireframe.kind)
 			assertEquals(listOf(RIG_QUAD, RIG_OTHER, RIG_HIDDEN), wireframe.meshes.map { mesh -> mesh.drawableOwnerId }, "over every shown drawable, in the model's order")
 			assertTrue(wireframe.meshes.all { mesh -> mesh.style == MeshStyle.Wireframe && mesh.vertexFlags.isEmpty() }, "each a plain wireframe")
 
-			wanted.value = false
+			demand.set("area", emptySet())
 			runCurrent()
 			assertEquals(3, service.pushedOverlays.size, "the last area no longer asking publishes once more")
 			assertNull(service.pushedOverlays.last(), "and takes the wireframe down")
@@ -175,8 +176,8 @@ class MeshOverlayPublishTest {
 	fun inEditModeTheWireframeCoversWhatIsOutsideTheEditUnderTheCage() =
 		runTest {
 			val session = gizmoObjectSession()
-			val wanted = MutableStateFlow(true)
-			val service = publishing(session, wanted)
+			val demand = demandFor(OverlayToggle.Wireframe)
+			val service = publishing(session, demand)
 			assertEquals(MeshOverlayKind.ObjectWireframe, assertNotNull(service.pushedOverlays.last()).kind)
 
 			session.setMode(EditorMode.Edit)
@@ -186,11 +187,11 @@ class MeshOverlayPublishTest {
 			assertEquals(listOf(RIG_OTHER, RIG_HIDDEN, RIG_QUAD), edit.meshes.map { mesh -> mesh.drawableOwnerId }, "with the wireframe of what is outside the edit ahead of it")
 			assertEquals(listOf(true, true, false), edit.meshes.map { mesh -> mesh.style == MeshStyle.Wireframe }, "the cage alone carries flags")
 
-			wanted.value = false
+			demand.set("area", emptySet())
 			runCurrent()
 			assertEquals(listOf(RIG_QUAD), assertNotNull(service.pushedOverlays.last()).meshes.map { mesh -> mesh.drawableOwnerId }, "no area asking leaves the cage alone")
 
-			wanted.value = true
+			demand.set("area", setOf(OverlayToggle.Wireframe))
 			session.setMode(EditorMode.Object)
 			runCurrent()
 			assertEquals(MeshOverlayKind.ObjectWireframe, assertNotNull(service.pushedOverlays.last()).kind, "leaving Edit brings the wireframe back")
@@ -201,7 +202,7 @@ class MeshOverlayPublishTest {
 	fun anObjectSelectionChangePublishesNoNewWireframe() =
 		runTest {
 			val session = gizmoObjectSession()
-			val service = publishing(session, MutableStateFlow(true))
+			val service = publishing(session, demandFor(OverlayToggle.Wireframe))
 			val published = service.pushedOverlays.size
 			val wireframe = assertNotNull(service.pushedOverlays.last())
 
@@ -223,7 +224,7 @@ class MeshOverlayPublishTest {
 					parts = listOf(Part(id = folder, name = "folder", children = listOf(OrgChild.Drawable(RIG_OTHER)), isVisible = false)),
 					rootChildren = listOf(OrgChild.Drawable(RIG_QUAD), OrgChild.Part(folder), OrgChild.Drawable(RIG_HIDDEN)),
 				)
-			val service = publishing(EditorSession(model), MutableStateFlow(true))
+			val service = publishing(EditorSession(model), demandFor(OverlayToggle.Wireframe))
 
 			assertEquals(listOf(RIG_QUAD, RIG_HIDDEN), assertNotNull(service.pushedOverlays.last()).meshes.map { mesh -> mesh.drawableOwnerId })
 		}
@@ -233,15 +234,15 @@ class MeshOverlayPublishTest {
 	fun theWeightsFollowTheAreasDemandAndTheActiveGroup() =
 		runTest {
 			val session = gizmoEditSession(model = skinnedGizmoRigModel())
-			val weightsWanted = MutableStateFlow(false)
-			val service = publishing(session, weightsWanted = weightsWanted)
+			val demand = OverlayDemand()
+			val service = publishing(session, demand)
 			assertNull(assertNotNull(service.pushedOverlays.last()).meshes.single().vertexWeights, "no area shows them")
 
 			session.setActiveVertexGroup(RIG_QUAD, VertexGroupRef.OfDeformer(RIG_LOWER_BONE))
 			runCurrent()
 			assertEquals(1, service.pushedOverlays.size, "so the active group changes nothing")
 
-			weightsWanted.value = true
+			demand.set("area", setOf(OverlayToggle.Weights))
 			runCurrent()
 			assertEquals(listOf(0f, 0.25f, 1f, OVERLAY_WEIGHT_UNHELD), shownWeights(service), "an area showing them brings the active group's")
 
@@ -254,7 +255,7 @@ class MeshOverlayPublishTest {
 			runCurrent()
 			assertEquals(published, service.pushedOverlays.size, "a lock shows nothing here")
 
-			weightsWanted.value = false
+			demand.set("area", emptySet())
 			runCurrent()
 			assertNull(assertNotNull(service.pushedOverlays.last()).meshes.single().vertexWeights, "and they leave with the last area showing them")
 		}
@@ -264,7 +265,7 @@ class MeshOverlayPublishTest {
 	fun aWeightEditPublishesTheNewWeights() =
 		runTest {
 			val session = gizmoEditSession(elements = listOf(MeshElement.Vertex(1)), model = skinnedGizmoRigModel())
-			val service = publishing(session, weightsWanted = MutableStateFlow(true))
+			val service = publishing(session, demandFor(OverlayToggle.Weights))
 			assertEquals(listOf(1f, 0.5f, 0f, OVERLAY_WEIGHT_UNHELD), shownWeights(service))
 			val flags = assertNotNull(service.pushedOverlays.last()).meshes.single().vertexFlags
 
@@ -288,7 +289,7 @@ class MeshOverlayPublishTest {
 		runTest {
 			val session = gizmoEditSession(elements = listOf(MeshElement.Vertex(1)), model = skinnedGizmoRigModel())
 			val previewed = MutableStateFlow<PuppetModel?>(null)
-			val service = publishing(session, weightsWanted = MutableStateFlow(true), previewed = previewed)
+			val service = publishing(session, demandFor(OverlayToggle.Weights), previewed)
 			val vertex = WeightVertex(RIG_QUAD, 1)
 			val committed = session.model.value
 
@@ -332,7 +333,7 @@ class MeshOverlayPublishTest {
 	fun aGrabConfirmPublishesNothingWithTheWeightsShown() =
 		runTest {
 			val session = gizmoEditSession(elements = listOf(MeshElement.Vertex(0)), model = skinnedGizmoRigModel())
-			val service = publishing(session, weightsWanted = MutableStateFlow(true))
+			val service = publishing(session, demandFor(OverlayToggle.Weights))
 			val published = service.pushedOverlays.size
 			val skinBefore = session.model.value.drawables.first().skin
 
@@ -355,22 +356,28 @@ class MeshOverlayPublishTest {
 	private fun shownWeights(service: StubPuppetViewportService): List<Float>? = assertNotNull(service.pushedOverlays.last()).meshes.single().vertexWeights?.toList()
 
 	/**
+	 * The demand of one area that shows one overlay.
+	 *
+	 * @param OverlayToggle shown The overlay it shows.
+	 * @return OverlayDemand The demand.
+	 */
+	private fun demandFor(shown: OverlayToggle): OverlayDemand = OverlayDemand().also { demand -> demand.set("area", setOf(shown)) }
+
+	/**
 	 * Starts the publish over [session] into a fresh stub, on the test's scheduler, and lets it settle.
 	 *
-	 * @param EditorSession             session       The session.
-	 * @param MutableStateFlow<Boolean> wanted        Whether any area shows the wireframe; none by default.
-	 * @param MutableStateFlow<Boolean> weightsWanted Whether any area shows the weights; none by default.
-	 * @param Flow<PuppetModel?>        previewed     The model an edit in flight is previewing; none by default.
+	 * @param EditorSession      session   The session.
+	 * @param OverlayDemand      demand    Which overlays any area shows; none by default.
+	 * @param Flow<PuppetModel?> previewed The model an edit in flight is previewing; none by default.
 	 * @return StubPuppetViewportService The stub recording the publishes.
 	 */
 	private fun TestScope.publishing(
 		session: EditorSession,
-		wanted: MutableStateFlow<Boolean> = MutableStateFlow(false),
-		weightsWanted: MutableStateFlow<Boolean> = MutableStateFlow(false),
+		demand: OverlayDemand = OverlayDemand(),
 		previewed: Flow<PuppetModel?> = flowOf(null),
 	): StubPuppetViewportService {
 		val service = StubPuppetViewportService()
-		backgroundScope.launch { publishMeshOverlay(service, session, flowOf(sizes), wanted, weightsWanted, previewed, StandardTestDispatcher(testScheduler)) }
+		backgroundScope.launch { publishMeshOverlay(service, session, flowOf(sizes), demand, previewed, StandardTestDispatcher(testScheduler)) }
 		runCurrent()
 
 		return service
