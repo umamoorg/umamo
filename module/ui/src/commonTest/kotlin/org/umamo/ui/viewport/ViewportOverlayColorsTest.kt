@@ -73,6 +73,7 @@ class ViewportOverlayColorsTest {
 				ViewportColorSetting.BoneActive to { palette -> palette.boneActive },
 				ViewportColorSetting.BonePending to { palette -> palette.bonePending },
 				ViewportColorSetting.BoneHover to { palette -> palette.boneHover },
+				ViewportColorSetting.BoneEnvelope to { palette -> palette.boneEnvelope },
 			)
 		assertEquals(
 			setOf(ViewportColorSetting.SelectionHighlight, ViewportColorSetting.ActiveSelectionHighlight),

@@ -2,6 +2,7 @@ package org.umamo.edit.change
 
 import org.umamo.edit.ElementEditKind
 import org.umamo.edit.MeshOperatorKind
+import org.umamo.runtime.model.BoneEnvelope
 import org.umamo.runtime.model.ColorRgb
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
@@ -316,6 +317,18 @@ sealed interface DeformerChange : Change {
 	data class SetBoneLength(val id: DeformerId, val length: Float) : DeformerChange {
 		override val undoability: Undoability = Undoability.Undoable
 		override val labelKey: String = "change.deformer.boneLength"
+	}
+
+	/**
+	 * Sets the sizes of a bone's envelope, the area a bind by envelope gives weight to.  It moves no art and changes no
+	 * weight that is already bound.
+	 *
+	 * @property DeformerId   id       The bone.
+	 * @property BoneEnvelope envelope The new sizes.
+	 */
+	data class SetBoneEnvelope(val id: DeformerId, val envelope: BoneEnvelope) : DeformerChange {
+		override val undoability: Undoability = Undoability.Undoable
+		override val labelKey: String = "change.deformer.boneEnvelope"
 	}
 
 	/**

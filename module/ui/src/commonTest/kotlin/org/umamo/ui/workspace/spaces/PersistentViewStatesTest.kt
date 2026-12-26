@@ -208,6 +208,7 @@ class PersistentViewStatesTest {
 				"selectionTint",
 				"warps",
 				"bones",
+				"boneEnvelopes",
 				"wireframe",
 				"wireframeCulling",
 				"weights",
@@ -228,7 +229,7 @@ class PersistentViewStatesTest {
 		assertEquals(JsonPrimitive(true), overlays["warps"])
 		assertEquals(JsonPrimitive(true), overlays["bones"])
 		assertTrue(
-			listOf("grid", "axes", "info", "wireframe", "selectionTint", "wireframeCulling", "weights", "weightWarnings", "weightOpacity", "zeroWeights", "dimBackFacing", "backFacingOpacity", "deformerOpacity", "wireframeOpacity", "gridGeometry").all { key -> overlays[key] is JsonNull },
+			listOf("grid", "axes", "info", "wireframe", "selectionTint", "boneEnvelopes", "wireframeCulling", "weights", "weightWarnings", "weightOpacity", "zeroWeights", "dimBackFacing", "backFacingOpacity", "deformerOpacity", "wireframeOpacity", "gridGeometry").all { key -> overlays[key] is JsonNull },
 			"a flag at its default, an opacity that is whole, and a grid that follows, is a null",
 		)
 

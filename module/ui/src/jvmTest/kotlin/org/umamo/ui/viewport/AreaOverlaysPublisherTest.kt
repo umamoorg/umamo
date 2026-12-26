@@ -22,8 +22,12 @@ import kotlin.test.assertTrue
  */
 @OptIn(ExperimentalTestApi::class)
 class AreaOverlaysPublisherTest {
-	/** What a default 2D area asks for: everything but the wireframe, the weights, and every deformer, whose rows are off by default. */
-	private val viewportDefaults = FrameOverlays(gridLines = true, axes = true, meshOverlay = true, wireframe = false, allLattices = false, allBones = false, weights = false)
+	/**
+	 * What a default 2D area asks for: everything but the wireframe, the weights, the bone envelopes, and every deformer,
+	 * whose rows are off by default.
+	 */
+	private val viewportDefaults =
+		FrameOverlays(gridLines = true, axes = true, meshOverlay = true, wireframe = false, allLattices = false, allBones = false, boneEnvelopes = false, weights = false)
 
 	/** The first push lands as the area mounts, carrying the state's flags over the setting's geometry. */
 	@Test
@@ -127,6 +131,7 @@ class AreaOverlaysPublisherTest {
 					allLattices = false,
 					dimBackFacing = false,
 					allBones = false,
+					boneEnvelopes = false,
 					weights = false,
 					weightOpacity = 0.5f,
 					zeroWeights = ZeroWeights.All,
@@ -235,6 +240,7 @@ class AreaOverlaysPublisherTest {
 					allLattices = false,
 					dimBackFacing = false,
 					allBones = false,
+					boneEnvelopes = false,
 					weights = false,
 					weightWarnings = false,
 				),

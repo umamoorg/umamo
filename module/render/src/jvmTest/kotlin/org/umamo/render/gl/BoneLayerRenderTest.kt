@@ -14,6 +14,8 @@ import org.umamo.render.pick.worldToScreenY
 import org.umamo.render.puppet.BONE_RIG_SPINE
 import org.umamo.render.puppet.BONE_RIG_STUB
 import org.umamo.render.puppet.BONE_RIG_TURN
+import org.umamo.render.puppet.BoneEnvelopeRole
+import org.umamo.render.puppet.BoneEnvelopeView
 import org.umamo.render.puppet.DeformerOverlay
 import org.umamo.render.puppet.DeformerRole
 import org.umamo.render.puppet.MeshOverlayPalette
@@ -22,6 +24,7 @@ import org.umamo.render.puppet.OverlayColor
 import org.umamo.render.puppet.PuppetRenderer
 import org.umamo.render.puppet.boneRigModel
 import org.umamo.render.puppet.deformerShapesDrawnIn
+import org.umamo.runtime.model.BoneEnvelope
 import org.umamo.runtime.model.DeformerId
 import kotlin.math.abs
 import kotlin.test.Test
@@ -33,7 +36,8 @@ import kotlin.test.assertTrue
  * Pins a bone on the pixels: its kite lands where the bone is in world space, its lines and its head and tail dots
  * in its role's color and its body filled at a share of it, an idle bone only in a frame that shows every bone, the
  * hovered one in the hover color, all faded by the frame's deformer opacity, and a pose moves it with no new overlay.
- * The pick reads the same shape, so the pixel a bone colors is the pixel that picks it.
+ * The pick reads the same shape, so the pixel a bone colors is the pixel that picks it.  Its envelope fills the area of
+ * full weight and lines the end of the falloff.
  *
  * The bone rig's spine at rest behind a 2:1 camera centered on the middle of its length, in a 128-pixel frame: its
  * head lands at column 64, row 114, its tail at column 64, row 14, and its shoulders at columns 54 and 74, row 104.
@@ -46,6 +50,7 @@ class BoneLayerRenderTest {
 	private val green = OverlayColor(0f, 1f, 0f, 1f)
 	private val blue = OverlayColor(0f, 0f, 1f, 1f)
 	private val white = OverlayColor(1f, 1f, 1f, 1f)
+	private val cyan = OverlayColor(0f, 1f, 1f, 1f)
 	private val sizes = MeshOverlaySizes(vertexDotRadiusPx = 4f, edgeWidthPx = 2f, faceDotRadiusPx = 3f)
 	private val spineCamera = ViewportCamera(100f, -175f, 2f)
 
@@ -154,6 +159,29 @@ class BoneLayerRenderTest {
 		assertEquals(listOf(BONE_RIG_STUB), pickAt(live, overlay, 65f, 65f))
 	}
 
+	@Test
+	fun anEnvelopeFillsItsFullWeightAndLinesItsFalloff() {
+		requireHeadlessGl("[bone-render]")
+		val live = LiveBoneRenderer(spineCamera)
+		val bare = live.render()
+		// Ten units at both ends and five past them: 20 and 30 pixels either side of column 64.
+		val view = BoneEnvelopeView(BoneEnvelopeRole.Shown, BoneEnvelope(10f, 10f, 5f))
+		live.renderer.setDeformerOverlay(DeformerOverlay(emptyMap(), sizes, envelopes = mapOf(BONE_RIG_SPINE to view)))
+
+		val frame = live.render()
+
+		for (column in listOf(64, 48, 80)) {
+			val inside = frame.at(column, 64)
+			assertTrue(inside[0] == 0 && inside[1] in 42..60 && inside[2] in 42..60, "column $column fills at a fifth of the color, got $inside")
+		}
+
+		assertEquals(bare.at(90, 64), frame.at(90, 64), "the falloff itself is left clear")
+		assertTrue((92..96).any { column -> frame.at(column, 64) == listOf(0, 255, 255, 255) }, "and its end is lined on one side")
+		assertTrue((32..36).any { column -> frame.at(column, 64) == listOf(0, 255, 255, 255) }, "and the other")
+		assertEquals(bare.at(110, 64), frame.at(110, 64), "with nothing past it")
+		assertEquals(bare.at(64, 64), live.render(FrameOverlays(boneEnvelopes = false)).at(64, 64), "and none in a frame that shows no envelopes")
+	}
+
 	/**
 	 * The deformers a click at a pixel picks, over the shapes the frame draws ([deformerShapesDrawnIn]) at the test's
 	 * sizes.
@@ -204,7 +232,7 @@ class BoneLayerRenderTest {
 			renderer.initGl()
 			renderer.setGrid(blackGrid, 100f, 10)
 			renderer.setCamera(camera)
-			renderer.setMeshOverlayPalette(MeshOverlayPalette.Classic.copy(boneIdle = red, boneSelected = green, boneActive = blue, boneHover = white))
+			renderer.setMeshOverlayPalette(MeshOverlayPalette.Classic.copy(boneIdle = red, boneSelected = green, boneActive = blue, boneHover = white, boneEnvelope = cyan))
 			renderer.setPose(emptyMap())
 			target = device.createRenderTarget(RenderTargetSpec(viewportSize, viewportSize, TextureFormat.Rgba8, sampled = true))
 		}

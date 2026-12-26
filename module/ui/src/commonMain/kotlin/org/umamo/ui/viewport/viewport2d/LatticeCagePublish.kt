@@ -21,6 +21,7 @@ import org.umamo.render.puppet.MeshOverlaySelectMode
 import org.umamo.render.puppet.MeshOverlaySizes
 import org.umamo.render.puppet.MeshStyle
 import org.umamo.render.puppet.pointSpacing
+import org.umamo.runtime.model.BoneEnvelope
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
@@ -54,20 +55,22 @@ import org.umamo.ui.viewport.gizmo.reusedOverlay
  */
 
 /**
- * What an element drag is previewing on the lattices or bones it moves: at rest a lattice's moved world points and
- * depths and a bone's moved head and tail, at the pose a lattice's pending forms.
+ * What an edit in flight is previewing on the lattices or bones it changes: at rest a lattice's moved world points and
+ * depths and a bone's moved head and tail, at the pose a lattice's pending forms, and in either a bone's envelope.
  *
- * @property Map<DeformerId, FloatArray>?      world A rest drag's moved world points per lattice, or null.
- * @property Map<DeformerId, WarpLatticeForm>? forms A posed drag's pending forms per lattice, or null.
- * @property Map<DeformerId, LatticeDepth>?    depth A drag's depth per moved lattice, or null; a rest drag's cage reads its
+ * @property Map<DeformerId, FloatArray>?      world     A rest drag's moved world points per lattice, or null.
+ * @property Map<DeformerId, WarpLatticeForm>? forms     A posed drag's pending forms per lattice, or null.
+ * @property Map<DeformerId, LatticeDepth>?    depth     A drag's depth per moved lattice, or null; a rest drag's cage reads its
  *   back-facing parts at it.
- * @property Map<DeformerId, FloatArray>?      bones A rest drag's moved head, then tail, per bone, or null.
+ * @property Map<DeformerId, FloatArray>?      bones     A rest drag's moved head, then tail, per bone, or null.
+ * @property Map<DeformerId, BoneEnvelope>?    envelopes The sizes per bone whose envelope is being changed, or null.
  */
 internal class CageDragPreview(
 	val world: Map<DeformerId, FloatArray>?,
 	val forms: Map<DeformerId, WarpLatticeForm>?,
 	val depth: Map<DeformerId, LatticeDepth>? = null,
 	val bones: Map<DeformerId, FloatArray>? = null,
+	val envelopes: Map<DeformerId, BoneEnvelope>? = null,
 )
 
 /**

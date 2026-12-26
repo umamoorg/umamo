@@ -109,6 +109,20 @@ internal enum class OverlayToggle(
 	Bones("bones", false, OverlaySection.Objects, VIEWPORT_ONLY, Res.string.overlay_row_bones, Res.string.overlay_row_bones_description, Res.string.cmd_view_overlay_bones),
 
 	/**
+	 * The envelope of every selected bone, and in Edit mode of the bones being edited.  Off by default; one whose sizes
+	 * are being changed draws either way.
+	 */
+	BoneEnvelopes(
+		"boneEnvelopes",
+		false,
+		OverlaySection.Objects,
+		VIEWPORT_ONLY,
+		Res.string.overlay_row_bone_envelopes,
+		Res.string.overlay_row_bone_envelopes_description,
+		Res.string.cmd_view_overlay_bone_envelopes,
+	),
+
+	/**
 	 * The wireframe of every shown mesh: all of them in Object mode, and those outside the edit in Edit mode, under the
 	 * cage.  A UV editor offers no row for its islands, since they are what a click there selects.
 	 */
@@ -181,8 +195,8 @@ internal enum class OverlayOpacity(
 	override val description: StringResource,
 ) : OverlaySetting<Float> {
 	/**
-	 * The warp lattices and the bones drawn over the art.  The one under the pointer keeps its hover color whole, and
-	 * the cage being edited keeps the palette.  At 0 none of them picks either.
+	 * The warp lattices and the bones drawn over the art, with the bones' envelopes.  The one under the pointer keeps its
+	 * hover color whole, and what is being edited keeps the palette.  At 0 none of them picks either.
 	 */
 	Deformers("deformerOpacity", 1f, OverlaySection.Objects, VIEWPORT_ONLY, Res.string.overlay_deformer_opacity, Res.string.overlay_deformer_opacity_description),
 

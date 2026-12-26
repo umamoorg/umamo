@@ -140,6 +140,7 @@ class SettingsWindowFoldTest {
 					ViewportColorSetting.BoneActive.key to "#FF070809",
 					ViewportColorSetting.BonePending.key to "#FF0D0E0F",
 					ViewportColorSetting.BoneHover.key to "#FF0A0B0C",
+					ViewportColorSetting.BoneEnvelope.key to "#FF101112",
 				)
 
 			for ((key, hex) in boneColors) {

@@ -140,6 +140,7 @@ class CommandTableOrderTest {
 				"view.overlay.selectionTint",
 				"view.overlay.warps",
 				"view.overlay.bones",
+				"view.overlay.boneEnvelopes",
 				"view.overlay.wireframe",
 				"view.overlay.wireframeCulling",
 				"view.overlay.weights",

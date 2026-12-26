@@ -88,7 +88,8 @@ private const val MINIMUM_DRAWN_OPACITY = 0.5f / 255f
  *    capture, and the overlay draws of every scene.
  *  - [UvSceneResidency]: each UV area's overlay store and buffers, and its placement crops.
  *  - The deformer layer ([DeformerOverlay], [deformerLayerOf]): the warps' lattices and the bones drawn over the
- *    2D art, read from the pose being drawn, in a [DirectOverlayResidency] of its own.
+ *    2D art, read from the pose being drawn, in a [DirectOverlayResidency] of its own.  The envelopes of its bones
+ *    ([boneEnvelopeLayerOf]) are drawn the same way, under everything else drawn over the art.
  *
  * What stays here is what ties those to one model and one pose: the current model, the pose's resolved
  * plan, the view the host set, and what is published to the UI thread for picking.
@@ -210,6 +211,8 @@ class PuppetRenderer(
 	private var deformerOverlay: DeformerOverlay? = null
 	private var deformerLayer: DirectMeshOverlay? = null
 	private val deformerResidency = DirectOverlayResidency(device)
+	private var envelopeLayer: DirectMeshOverlay? = null
+	private val envelopeResidency = DirectOverlayResidency(device)
 
 	// The 2D viewport's direct Edit cage: the Edit-mode cage of whatever carries its own positions - a warp's lattice,
 	// whose drag moves the cage and not the art - swapped whole by the host and read once per frame like the mesh
@@ -323,6 +326,8 @@ class PuppetRenderer(
 		uvScenes.clear()
 		deformerLayer = null
 		deformerResidency.dispose()
+		envelopeLayer = null
+		envelopeResidency.dispose()
 		editDirectResidency.dispose()
 		overlayResidency.dispose()
 		residency.dispose()
@@ -698,6 +703,10 @@ class PuppetRenderer(
 		val deformers = deformerOverlay
 		deformerLayer = deformers?.let { held -> deformerLayerOf(held, deformerWorldPoints(), deformerLayer) }
 		deformerResidency.applyOverlay(deformerLayer)
+		val envelopes = deformers?.let { held -> boneEnvelopeLayerOf(held, currentModel, lastPoseInputs?.deformerWorlds ?: emptyMap(), envelopeLayer) }
+		envelopeLayer = envelopes
+		envelopeResidency.applyOverlay(envelopes)
+		val drawnEnvelopeRoles = envelopeRolesDrawnIn(overlays)
 		val editDirect = editDirectOverlay
 		editDirectResidency.applyOverlay(editDirect)
 		val drawn = overlay?.takeIf { held -> overlays.meshOverlay && (held.kind != MeshOverlayKind.ObjectWireframe || overlays.drawsWireframe) }
@@ -720,6 +729,7 @@ class PuppetRenderer(
 			cullsWireframe,
 			drawDeformers = deformerLayer != null && (latticeRolesDrawnIn(overlays).isNotEmpty() || boneRolesDrawnIn(overlays).isNotEmpty()),
 			drawEditDirect = editDirect != null && overlays.meshOverlay,
+			drawEnvelopes = envelopes != null && envelopes.overlay.meshes.any { mesh -> (mesh.style as? MeshStyle.Envelope)?.role in drawnEnvelopeRoles },
 		)
 	}
 
@@ -746,6 +756,8 @@ class PuppetRenderer(
 	 *   device objects must already reflect it (a capture never draws it).
 	 * @param Boolean         drawEditDirect Whether the direct Edit cage draws over the art and the mesh overlay; its
 	 *   device objects must already reflect it (a capture never draws it).
+	 * @param Boolean         drawEnvelopes  Whether the bones' envelopes draw over the art, under the other overlays; their
+	 *   device objects must already reflect them (a capture never draws them).
 	 */
 	private fun renderFrame(
 		target: RenderTarget,
@@ -761,6 +773,7 @@ class PuppetRenderer(
 		cullWireframe: Boolean = false,
 		drawDeformers: Boolean = false,
 		drawEditDirect: Boolean = false,
+		drawEnvelopes: Boolean = false,
 	) {
 		sideTargets.ensure(viewportWidth, viewportHeight)
 		// Positions the CPU supplies upload between frames, so they go in before this one begins: the puppet's
@@ -833,11 +846,16 @@ class PuppetRenderer(
 			}
 		pass = planEncoder.encodePlan(frame, inputs, currentPlan, target, pass)
 
-		if (overlay != null || drawDeformers || drawEditDirect) {
+		if (overlay != null || drawDeformers || drawEditDirect || drawEnvelopes) {
 			if (orderTarget != null) {
 				// The edges sample the order, so they draw in a pass that no longer has it attached.
 				pass.end()
 				pass = frame.beginRenderPass(passSpec(target, LoadAction.Load, viewportWidth, viewportHeight))
+			}
+
+			// Under the mesh overlay and the deformers, whose lines and dots are what a click lands on.
+			if (drawEnvelopes) {
+				overlayEncoder.encodeDirectDraws(pass, envelopeResidency, inputs)
 			}
 
 			if (overlay != null) {

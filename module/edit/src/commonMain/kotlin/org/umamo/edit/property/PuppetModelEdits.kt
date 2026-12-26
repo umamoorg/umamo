@@ -15,6 +15,7 @@ import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RuntimeTarget
 import org.umamo.runtime.model.SkinBinding
+import org.umamo.runtime.model.envelopeOrDefault
 import org.umamo.runtime.model.multiplyColor
 import org.umamo.runtime.model.opacity
 import org.umamo.runtime.model.screenColor
@@ -507,6 +508,25 @@ fun Deformer.Rotation.withLength(length: Float): Deformer.Rotation {
 		}
 
 	return copy(length = clamped, envelope = scaled)
+}
+
+/**
+ * This model with the sizes of bone [id]'s envelope set to [envelope].  A bone whose envelope already has those sizes,
+ * by its own or by default, is left as it is, so a bone keeps the default until a size really changes.
+ *
+ * @param DeformerId   id       The bone to change.
+ * @param BoneEnvelope envelope The new sizes, in the bone's own space; a negative one is taken as none.
+ * @return PuppetModel The model with the envelope, or this one when nothing changed or [id] is no bone.
+ */
+fun PuppetModel.withBoneEnvelope(id: DeformerId, envelope: BoneEnvelope): PuppetModel {
+	val bone = deformerById[id] as? Deformer.Rotation ?: return this
+	val clamped = BoneEnvelope(envelope.headRadius.coerceAtLeast(0f), envelope.tailRadius.coerceAtLeast(0f), envelope.falloff.coerceAtLeast(0f))
+
+	if (clamped == bone.envelopeOrDefault) {
+		return this
+	}
+
+	return copy(deformers = deformers.map { deformer -> if (deformer.id == id) bone.copy(envelope = clamped) else deformer })
 }
 
 /**

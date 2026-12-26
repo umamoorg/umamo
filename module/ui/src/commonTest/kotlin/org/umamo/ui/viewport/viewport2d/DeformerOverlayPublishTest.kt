@@ -1,7 +1,9 @@
 package org.umamo.ui.viewport.viewport2d
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -12,16 +14,26 @@ import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.change.DeformerChange
+import org.umamo.edit.property.withLength
 import org.umamo.edit.relation.RelationSlot
 import org.umamo.edit.structure.rename
 import org.umamo.edit.structure.toggleVisibility
 import org.umamo.edit.structure.withDeformerVisibility
+import org.umamo.render.puppet.BoneEnvelopeRole
+import org.umamo.render.puppet.BoneEnvelopeView
 import org.umamo.render.puppet.DeformerOverlay
 import org.umamo.render.puppet.DeformerRole
 import org.umamo.render.puppet.MeshOverlaySizes
+import org.umamo.runtime.model.BoneEnvelope
+import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerFormOverrides
+import org.umamo.runtime.model.DeformerId
+import org.umamo.runtime.model.KeyformCell
+import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.RotationPivotForm
+import org.umamo.runtime.model.envelopeOrDefault
 import org.umamo.runtime.model.visibleDeformerIds
+import org.umamo.ui.viewport.OverlayToggle
 import org.umamo.ui.viewport.StubPuppetViewportService
 import org.umamo.ui.workspace.PickKind
 import org.umamo.ui.workspace.RelationPickController
@@ -30,13 +42,15 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 
 /**
  * Pins which deformers the 2D viewport is told to draw, a warp as its lattice and a rotation as a bone, and in which
  * role: every shown one in Object and Pose mode, the active one active and the other selected ones selected, none
  * in Edit mode, nothing for a hidden deformer or one in a hidden part, a posed warp left to the session's cage, and
  * none an armed deformer pick would refuse unless it is selected; and a publish only when that answer changes, so an
- * edit that leaves the roles as they were publishes nothing.
+ * edit that leaves the roles as they were publishes nothing.  Beside them, whose envelope it draws: the selected bones'
+ * over the art and the edited bones' in Edit mode while some area shows envelopes, and one being changed always.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DeformerOverlayPublishTest {
@@ -174,7 +188,7 @@ class DeformerOverlayPublishTest {
 			val session = latticeRigSession()
 			val sizeFlow = MutableStateFlow(sizes)
 			val service = StubPuppetViewportService()
-			backgroundScope.launch { publishDeformerOverlay(service, session, sizeFlow, MutableStateFlow(null)) }
+			backgroundScope.launch { publishDeformerOverlay(service, session, sizeFlow, MutableStateFlow(null), OverlayDemand(), flowOf(null)) }
 			runCurrent()
 
 			sizeFlow.value = sizes.copy(vertexDotRadiusPx = 5f)
@@ -216,7 +230,7 @@ class DeformerOverlayPublishTest {
 			val session = latticeRigSession()
 			val picks = MutableStateFlow<RelationPickRequest?>(null)
 			val service = StubPuppetViewportService()
-			backgroundScope.launch { publishDeformerOverlay(service, session, MutableStateFlow(sizes), picks) }
+			backgroundScope.launch { publishDeformerOverlay(service, session, MutableStateFlow(sizes), picks, OverlayDemand(), flowOf(null)) }
 			runCurrent()
 			val head = SelectionTarget.Deformer(LATTICE_RIG_HEAD)
 			picks.value = RelationPickRequest(setOf(PickKind.Deformer), owner = null, admits = { target -> target != head }, onPicked = {})
@@ -276,15 +290,145 @@ class DeformerOverlayPublishTest {
 			assertEquals(DeformerRole.Idle, assertNotNull(service.pushedDeformerOverlays.last()).roles[LATTICE_RIG_TURN], "the committed selection again once the stroke ends")
 		}
 
+	@Test
+	fun theSelectedBonesEnvelopesArePublishedWhileAnAreaShowsThem() =
+		runTest {
+			val turn = SelectionTarget.Deformer(LATTICE_RIG_TURN)
+			val body = SelectionTarget.Deformer(LATTICE_RIG_BODY)
+			val session = boneChainSession(listOf(body, turn))
+			val demand = OverlayDemand()
+			val service = publishing(session, demand)
+			assertEquals(emptyMap(), envelopesOf(service), "no area shows them")
+
+			demand.set("area", setOf(OverlayToggle.BoneEnvelopes))
+			runCurrent()
+			assertEquals(mapOf(LATTICE_RIG_TURN to BoneEnvelopeView(BoneEnvelopeRole.Shown)), envelopesOf(service), "the selected bone's, and none for the warp or the idle bone")
+			val published = service.pushedDeformerOverlays.size
+
+			session.rename(turn, "renamed bone")
+			runCurrent()
+			assertEquals(published, service.pushedDeformerOverlays.size, "an edit that changes no envelope's bone publishes nothing: the renderer reads the sizes itself")
+
+			session.setMode(EditorMode.Pose)
+			runCurrent()
+			assertEquals(setOf(LATTICE_RIG_TURN), envelopesOf(service).keys, "Pose mode shows them over the posed art")
+
+			session.setSelection(Selection(setOf(turn, SelectionTarget.Deformer(LATTICE_RIG_TIP)), turn))
+			runCurrent()
+			assertEquals(setOf(LATTICE_RIG_TURN, LATTICE_RIG_TIP), envelopesOf(service).keys, "one for each selected bone")
+
+			demand.remove("area")
+			runCurrent()
+			assertEquals(emptyMap(), envelopesOf(service), "and none once no area shows them")
+		}
+
+	@Test
+	fun editModePublishesTheEditedBonesEnvelopesAndNoDeformer() =
+		runTest {
+			val session = boneChainSession(listOf(SelectionTarget.Deformer(LATTICE_RIG_TIP), SelectionTarget.Deformer(LATTICE_RIG_TURN)))
+			session.setMode(EditorMode.Edit)
+			assertEquals(setOf(LATTICE_RIG_TURN, LATTICE_RIG_TIP), session.meshSelection.value.boneIds.toSet(), "precondition: the session edits both bones")
+			val demand = OverlayDemand()
+			val service = publishing(session, demand)
+			assertNull(service.pushedDeformerOverlays.last(), "with none shown there is nothing to draw in Edit mode")
+
+			demand.set("area", setOf(OverlayToggle.BoneEnvelopes))
+			runCurrent()
+
+			assertEquals(emptyMap(), assertNotNull(service.pushedDeformerOverlays.last()).roles, "the cage draws the bones themselves")
+			assertEquals(listOf(LATTICE_RIG_TURN, LATTICE_RIG_TIP).associateWith { BoneEnvelopeView(BoneEnvelopeRole.Edited) }, envelopesOf(service))
+		}
+
+	@Test
+	fun anEnvelopeBeingChangedIsPublishedWhateverTheAreasShow() =
+		runTest {
+			for (mode in listOf(EditorMode.Object, EditorMode.Edit)) {
+				val session = boneChainSession(listOf(SelectionTarget.Deformer(LATTICE_RIG_TIP), SelectionTarget.Deformer(LATTICE_RIG_TURN)))
+				session.setMode(mode)
+				val drag = MutableStateFlow<CageDragPreview?>(null)
+				val service = publishing(session, drag = drag)
+				assertEquals(emptyMap(), envelopesOf(service))
+
+				val wide = BoneEnvelope(9f, 1f, 5f)
+				drag.value = CageDragPreview(null, null, envelopes = mapOf(LATTICE_RIG_TURN to wide))
+				runCurrent()
+				assertEquals(mapOf(LATTICE_RIG_TURN to BoneEnvelopeView(BoneEnvelopeRole.Dragged, wide)), envelopesOf(service), "$mode: at the sizes the drag has, with the other selected bone's left hidden")
+
+				val published = service.pushedDeformerOverlays.size
+				drag.value = CageDragPreview(mapOf(LATTICE_RIG_BODY to FloatArray(8)), null, envelopes = assertNotNull(drag.value).envelopes)
+				runCurrent()
+				assertEquals(published, service.pushedDeformerOverlays.size, "$mode: a lattice's drag publishes nothing here")
+
+				drag.value = null
+				runCurrent()
+				assertEquals(emptyMap(), envelopesOf(service), "$mode: and it goes with the drag")
+			}
+		}
+
+	/**
+	 * A rest drag of a bone's points holds the envelope to what the bone lands with: at the points, at the sizes its
+	 * new length gives, whether by default or scaled from its own.  A length is the bone's own, so its rest scale is
+	 * taken out of the world distance.
+	 */
+	@Test
+	fun aRestDragCarriesTheEnvelopeAtTheLengthItLandsWith() =
+		runTest {
+			val ends = floatArrayOf(0f, 0f, 0f, 80f)
+
+			for ((held, scale, landed) in listOf(Triple(null, 1f, BoneEnvelope(8f, 4f, 20f)), Triple(BoneEnvelope(2f, 3f, 1f), 1f, BoneEnvelope(8f, 12f, 4f)), Triple(BoneEnvelope(2f, 3f, 1f), 2f, BoneEnvelope(4f, 6f, 2f)))) {
+				val session = boneChainSession(listOf(SelectionTarget.Deformer(LATTICE_RIG_TURN)), held, scale)
+				session.setMode(EditorMode.Edit)
+				val demand = OverlayDemand().also { shown -> shown.set("area", setOf(OverlayToggle.BoneEnvelopes)) }
+				val service = publishing(session, demand, MutableStateFlow(CageDragPreview(null, null, bones = mapOf(LATTICE_RIG_TURN to ends))))
+
+				val view = envelopesOf(service).getValue(LATTICE_RIG_TURN)
+				assertSame(ends, view.ends, "at the dragged points")
+				assertEquals(BoneEnvelopeRole.Edited, view.role)
+				assertEquals(landed, view.envelope, "$held at a scale of $scale, dragged from 20 long to 80 in the world")
+
+				val typed = session.model.value.let { model -> (model.deformerById.getValue(LATTICE_RIG_TURN) as Deformer.Rotation).withLength(80f / scale).envelopeOrDefault }
+				assertEquals(typed, view.envelope, "the sizes the landed bone has")
+			}
+		}
+
+	/**
+	 * The envelopes last published.
+	 *
+	 * @param StubPuppetViewportService service The service.
+	 * @return Map<DeformerId, BoneEnvelopeView> The envelopes, empty when nothing is drawn.
+	 */
+	private fun envelopesOf(service: StubPuppetViewportService): Map<DeformerId, BoneEnvelopeView> = service.pushedDeformerOverlays.last()?.envelopes.orEmpty()
+
+	/**
+	 * A session over the rig's two bones, twenty and ten long.
+	 *
+	 * @param List<SelectionTarget> targets  What to select, the last active.
+	 * @param BoneEnvelope?         envelope The root bone's own envelope, or null for the default.
+	 * @param Float                 scale    The scale every key of the root bone holds.
+	 * @return EditorSession The session, in Object mode.
+	 */
+	private fun boneChainSession(targets: List<SelectionTarget>, envelope: BoneEnvelope? = null, scale: Float = 1f): EditorSession {
+		val rig = latticeRigModelWithBoneChain()
+		val root = rig.deformerById.getValue(LATTICE_RIG_TURN) as Deformer.Rotation
+		val grid = assertNotNull(root.geometryGrid)
+		val sized = root.copy(envelope = envelope, geometryGrid = KeyformGrid(grid.axes, grid.cells.map { cell -> KeyformCell(cell.coordinate, RotationPivotForm(0f, 0f, 0f, scale)) }))
+		val session = EditorSession(rig.copy(deformers = rig.deformers.map { deformer -> if (deformer.id == LATTICE_RIG_TURN) sized else deformer }))
+		session.setSelection(Selection(targets.toSet(), targets.last()))
+
+		return session
+	}
+
 	/**
 	 * A stub service with the deformer publish running over [session] at the test's sizes, with no pick armed.
 	 *
-	 * @param EditorSession session The session.
+	 * @param EditorSession          session The session.
+	 * @param OverlayDemand          demand  Which overlays some area shows; none by default.
+	 * @param Flow<CageDragPreview?> drag    What an edit in flight previews on the bones; none by default.
 	 * @return StubPuppetViewportService The service it publishes to.
 	 */
-	private fun TestScope.publishing(session: EditorSession): StubPuppetViewportService {
+	private fun TestScope.publishing(session: EditorSession, demand: OverlayDemand = OverlayDemand(), drag: Flow<CageDragPreview?> = flowOf(null)): StubPuppetViewportService {
 		val service = StubPuppetViewportService()
-		backgroundScope.launch { publishDeformerOverlay(service, session, MutableStateFlow(sizes), MutableStateFlow(null)) }
+		backgroundScope.launch { publishDeformerOverlay(service, session, MutableStateFlow(sizes), MutableStateFlow(null), demand, drag) }
 		runCurrent()
 
 		return service

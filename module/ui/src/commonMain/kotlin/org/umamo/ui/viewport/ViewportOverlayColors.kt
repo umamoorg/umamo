@@ -170,6 +170,15 @@ internal enum class ViewportColorSetting(
 
 	/** The bone under the pointer, whatever its role: what a click there takes. */
 	BoneHover("viewport.deformer.boneHover", MeshOverlayPalette.Classic.boneHover, ViewportColorGroup.Bone, ColorRole.Hovered),
+
+	/** The envelope around a bone, one color whatever the bone's role. */
+	BoneEnvelope(
+		"viewport.deformer.boneEnvelope",
+		MeshOverlayPalette.Classic.boneEnvelope,
+		ViewportColorGroup.Bone,
+		Res.string.settings_colors_bone_envelope,
+		Res.string.settings_colors_bone_envelope_description,
+	),
 	;
 
 	/** The bundled default. */
@@ -258,6 +267,7 @@ internal inline fun meshOverlayPaletteOf(colorOf: (ViewportColorSetting) -> Colo
 		boneActive = colorOf(ViewportColorSetting.BoneActive).toOverlayColor(),
 		bonePending = colorOf(ViewportColorSetting.BonePending).toOverlayColor(),
 		boneHover = colorOf(ViewportColorSetting.BoneHover).toOverlayColor(),
+		boneEnvelope = colorOf(ViewportColorSetting.BoneEnvelope).toOverlayColor(),
 		weightZero = colorOf(ViewportColorSetting.WeightZero).toOverlayColor(),
 	)
 

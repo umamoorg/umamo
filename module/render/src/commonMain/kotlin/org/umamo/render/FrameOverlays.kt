@@ -53,6 +53,8 @@ import org.umamo.runtime.model.DeformerId
  * @property Boolean     allBones          Whether the idle bones draw this frame: every bone the renderer's deformer overlay lists
  *   beyond the selected and active ones, which draw whenever [meshOverlay] does.  The 2D viewport's bones toggle,
  *   and true by default for the reason [allLattices] is.
+ * @property Boolean     boneEnvelopes     Whether the envelopes the renderer's deformer overlay lists draw this frame, those of
+ *   bones over the art faded by [deformerOpacity].  One whose sizes are being changed draws either way.
  * @property Boolean     weights           Whether the Edit cage fills each mesh's vertex weight ramp under the cage.
  *   A mesh with no weights draws none; true by default for headless renders.
  * @property Float       weightOpacity     The alpha of the weight fill, 0 to 1.
@@ -74,6 +76,7 @@ data class FrameOverlays(
 	val dimBackFacing: Boolean = true,
 	val backFacingOpacity: Float = DEFAULT_BACK_FACING_OPACITY,
 	val allBones: Boolean = true,
+	val boneEnvelopes: Boolean = true,
 	val weights: Boolean = true,
 	val weightOpacity: Float = DEFAULT_WEIGHT_OPACITY,
 	val zeroWeights: ZeroWeights = ZeroWeights.Active,
