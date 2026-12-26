@@ -379,13 +379,14 @@ internal class GlRenderPassEncoder(private val emptyVao: Int, private val target
 		setOverlayColor(locations.selectedColor, uniforms.selectedColor)
 		setOverlayColor(locations.activeColor, uniforms.activeColor)
 		GL20.glUniform1f(locations.backAlpha, uniforms.backAlpha)
-		// The edge program alone declares the first of these, the weight fill's the next three, and the face fill's and
-		// the dots' the last; the others resolve -1, a no-op.
+		// The edge program alone declares the first of these, the weight fill's the next three, the face fill's and the
+		// dots' the one after, and the dots' the last; the others resolve -1, a no-op.
 		GL20.glUniform1i(locations.cullOrder, uniforms.cullOrder)
 		GL20.glUniform1f(locations.weightOpacity, uniforms.weightOpacity)
 		setOverlayColor(locations.zeroWeightColor, uniforms.zeroWeightColor)
 		GL20.glUniform1f(locations.zeroWeightCeiling, uniforms.zeroWeightCeiling)
 		GL20.glUniform1i(locations.warningDraw, if (uniforms.warningDraw) 1 else 0)
+		GL20.glUniform1f(locations.holeRadiusPx, uniforms.holeRadiusPx)
 
 		if (orderTexture != null) {
 			bindTexture2D(UNIT_DRAW_ORDER, orderTexture)

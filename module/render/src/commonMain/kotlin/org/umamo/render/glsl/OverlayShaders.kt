@@ -44,7 +44,7 @@ private const val CLIP_INSTANCE_GLSL =
 
 /**
  * The coverage rule an overlay fragment shader applies: a flat fill, a band around a line, or a round
- * dot.  One fragment builder serves every overlay pipeline, specialised by this.
+ * dot, which a hole makes a ring.  One fragment builder serves every overlay pipeline, specialised by this.
  */
 internal enum class OverlayShape {
 	Fill,
@@ -254,6 +254,7 @@ internal fun overlayFragmentShader(dialect: GlslDialect, shape: OverlayShape): S
 		"uniform vec4 activeColor;\n" +
 		"uniform float backAlpha;\n" +
 		(if (shape == OverlayShape.Band) "uniform sampler2D orderTexture;\nuniform int cullOrder;\n" else "") +
+		(if (shape == OverlayShape.Round) "uniform float holeRadiusPx;\n" else "") + // above 0, the dot is a ring around a hole of this radius, in framebuffer pixels
 		"out vec4 fragColor;\n" +
 		"void main() {\n" +
 		(
@@ -273,9 +274,21 @@ internal fun overlayFragmentShader(dialect: GlslDialect, shape: OverlayShape): S
 		"	vec4 color = role == 0 ? idleColor : (role == 1 ? selectedColor : activeColor);\n" +
 		(
 			when (shape) {
-				OverlayShape.Fill -> "	float coverage = 1.0;\n"
-				OverlayShape.Band -> "	float coverage = clamp(sizePx - abs(vLocal.y) + 0.5, 0.0, 1.0);\n"
-				OverlayShape.Round -> "	float coverage = clamp(sizePx - length(vLocal) + 0.5, 0.0, 1.0);\n"
+				OverlayShape.Fill -> {
+					"	float coverage = 1.0;\n"
+				}
+
+				OverlayShape.Band -> {
+					"	float coverage = clamp(sizePx - abs(vLocal.y) + 0.5, 0.0, 1.0);\n"
+				}
+
+				OverlayShape.Round -> {
+					"	float reach = length(vLocal);\n" +
+						"	float coverage = clamp(sizePx - reach + 0.5, 0.0, 1.0);\n" +
+						"	if (holeRadiusPx > 0.0) {\n" +
+						"		coverage = min(coverage, clamp(reach - holeRadiusPx + 0.5, 0.0, 1.0));\n" +
+						"	}\n"
+				}
 			}
 		) +
 		"	float alpha = color.a * coverage * ((vFlag & 4) != 0 ? backAlpha : 1.0);\n" +

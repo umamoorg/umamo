@@ -15,6 +15,7 @@ import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.deformerId
 import org.umamo.runtime.model.drawableId
 import kotlin.math.abs
+import kotlin.math.max
 import kotlin.math.min
 
 /**
@@ -29,8 +30,15 @@ internal const val OVERLAY_DOT_MIN_RADIUS_PX = 1f
 /** The share of the warning color's alpha a triangle marked with a warning fills at, so the art and the weights show through it. */
 internal const val WARNING_FILL_ALPHA_SHARE = 0.75f
 
-/** How much larger than a vertex dot a warning's dot is, so it shows as a ring around the vertex dot drawn over it. */
-internal const val WARNING_DOT_SCALE = 1.8f
+/**
+ * How wide a warning's ring is, as a share of the radius of the vertex dot it goes around, and how wide the gap between
+ * the two.  The gap is what sets them apart, since a vertex color can be close to the warning color.  With
+ * [OVERLAY_DOT_SPACING_SHARE] this keeps a ring off the dots beside it.
+ */
+internal const val WARNING_RING_WIDTH_SHARE = 0.6f
+
+/** The least the ring and its gap narrow to, in display pixels, where the mesh's dots shrink. */
+internal const val WARNING_RING_MIN_WIDTH_PX = 1f
 
 /**
  * What an overlay draw needs from the frame it lands in, whichever scene that is.
@@ -209,8 +217,9 @@ internal class MeshOverlayEncoder(
 	}
 
 	/**
-	 * Records an overlay's draws, domain-major: every entry's weight fill, its warnings, its face fills, then its edges,
-	 * then the active edges, then the dots and the active dots, each domain binding its pipeline once.  An Edit overlay's
+	 * Records an overlay's draws, domain-major: every entry's weight fill, its marked triangles, its face fills, then its edges,
+	 * then the active edges, then the rings of its marked vertices, then the dots and the active dots, each domain binding
+	 * its pipeline once.  An Edit overlay's
 	 * plain wireframe meshes sit ahead of the cage in store order and contribute their edges alone, so the
 	 * cage's edges land on top.
 	 *
@@ -254,7 +263,7 @@ internal class MeshOverlayEncoder(
 		}
 
 		if (editing && frame.overlays.weightWarnings) {
-			drawWarnings(pass, sizes, entries, store, frame)
+			drawWarningFills(pass, entries, store, frame)
 		}
 
 		if (editing) {
@@ -305,6 +314,11 @@ internal class MeshOverlayEncoder(
 					pass.drawOverlayEdges(entry.buffers, store, uniformsScratch)
 				}
 			}
+		}
+
+		// Over the edges, which would cut a ring this thin into pieces, and under the dots.
+		if (editing && frame.overlays.weightWarnings) {
+			drawWarningRings(pass, sizes, entries, store, frame)
 		}
 
 		if (editing && overlay.selectMode == MeshOverlaySelectMode.Vertex) {
@@ -368,17 +382,14 @@ internal class MeshOverlayEncoder(
 	}
 
 	/**
-	 * Records the warnings of every cage entry that marks any: its marked triangles filled, then a dot on each marked
-	 * vertex, in every select mode.  The dots keep their size at any zoom, where the cage's own shrink and drop out, since
-	 * a warning is looked for over the whole mesh.
+	 * Records a fill in the warning color over the marked triangles of every cage entry, in every select mode.
 	 *
 	 * @param RenderPassEncoder      pass    The open pass.
-	 * @param MeshOverlaySizes       sizes   The overlay's sizes in display pixels.
 	 * @param List<OverlayDrawEntry> entries The overlay's entries, in store order.
 	 * @param DeformedPositionStore  store   The store the entries' positions are in.
 	 * @param OverlayFrame           frame   The pass's camera, viewport, scale, and palette.
 	 */
-	private fun drawWarnings(pass: RenderPassEncoder, sizes: MeshOverlaySizes, entries: List<OverlayDrawEntry>, store: DeformedPositionStore, frame: OverlayFrame) {
+	private fun drawWarningFills(pass: RenderPassEncoder, entries: List<OverlayDrawEntry>, store: DeformedPositionStore, frame: OverlayFrame) {
 		if (entries.none { entry -> entry.warned }) {
 			return
 		}
@@ -396,16 +407,43 @@ internal class MeshOverlayEncoder(
 			}
 		}
 
+		uniformsScratch.warningDraw = false
+	}
+
+	/**
+	 * Records a ring in the warning color around each marked vertex of every cage entry, in every select mode, with a gap
+	 * between it and the vertex dot.  The ring and the gap narrow with the entry's dots, so that on a dense mesh a ring
+	 * stays off its neighbors' dots.  Where the dots drop out the rings still draw, since a warning is looked for over the
+	 * whole mesh.
+	 *
+	 * @param RenderPassEncoder      pass    The open pass.
+	 * @param MeshOverlaySizes       sizes   The overlay's sizes in display pixels.
+	 * @param List<OverlayDrawEntry> entries The overlay's entries, in store order.
+	 * @param DeformedPositionStore  store   The store the entries' positions are in.
+	 * @param OverlayFrame           frame   The pass's camera, viewport, scale, and palette.
+	 */
+	private fun drawWarningRings(pass: RenderPassEncoder, sizes: MeshOverlaySizes, entries: List<OverlayDrawEntry>, store: DeformedPositionStore, frame: OverlayFrame) {
+		if (entries.none { entry -> entry.warned }) {
+			return
+		}
+
+		val color = frame.palette.warning
+		uniformsScratch.warningDraw = true
+
 		bind(pass, pipelines.overlayVertexDot, frame)
 		setColors(color, color, color, opaque = false)
-		uniformsScratch.sizePx = sizes.vertexDotRadiusPx * frame.pixelScale * WARNING_DOT_SCALE
 		forEachCageEntry(entries) { entry ->
 			if (entry.warned) {
+				val dotRadius = max(fittedDotRadiusOf(entry.dotSpacing, sizes.vertexDotRadiusPx, frame), OVERLAY_DOT_MIN_RADIUS_PX * frame.pixelScale)
+				val ringWidth = max(dotRadius * WARNING_RING_WIDTH_SHARE, WARNING_RING_MIN_WIDTH_PX * frame.pixelScale)
+				uniformsScratch.holeRadiusPx = dotRadius + ringWidth
+				uniformsScratch.sizePx = uniformsScratch.holeRadiusPx + ringWidth
 				batch(entry)
 				pass.drawOverlayVertexDots(entry.buffers, store, uniformsScratch)
 			}
 		}
 
+		uniformsScratch.holeRadiusPx = 0f
 		uniformsScratch.warningDraw = false
 	}
 
@@ -471,6 +509,20 @@ internal class MeshOverlayEncoder(
 	 * @return Float The radius, or 0 for no dots.
 	 */
 	private fun dotRadiusOf(spacing: Float?, radiusPx: Float, frame: OverlayFrame): Float {
+		val fitted = fittedDotRadiusOf(spacing, radiusPx, frame)
+
+		return if (fitted < radiusPx * frame.pixelScale && fitted < OVERLAY_DOT_MIN_RADIUS_PX * frame.pixelScale) 0f else fitted
+	}
+
+	/**
+	 * The radius [dotRadiusOf] gives, before dots grown too small are left out.
+	 *
+	 * @param Float?       spacing  How far apart the entry's dots sit, in world units, or null for dots that keep their size.
+	 * @param Float        radiusPx The overlay's dot radius, in display pixels.
+	 * @param OverlayFrame frame    The pass's camera, viewport, and scale.
+	 * @return Float The radius, in framebuffer pixels.
+	 */
+	private fun fittedDotRadiusOf(spacing: Float?, radiusPx: Float, frame: OverlayFrame): Float {
 		val radius = radiusPx * frame.pixelScale
 
 		if (spacing == null) {
@@ -480,9 +532,8 @@ internal class MeshOverlayEncoder(
 		// NDC spans two units across the viewport's width, so the affine's x scale times half the width is the
 		// framebuffer pixels one world unit covers.
 		val pixelsPerWorldUnit = abs(frame.affine.scaleX) * frame.viewportWidth / 2f
-		val fitted = min(radius, spacing * pixelsPerWorldUnit * OVERLAY_DOT_SPACING_SHARE)
 
-		return if (fitted < radius && fitted < OVERLAY_DOT_MIN_RADIUS_PX * frame.pixelScale) 0f else fitted
+		return min(radius, spacing * pixelsPerWorldUnit * OVERLAY_DOT_SPACING_SHARE)
 	}
 
 	/**

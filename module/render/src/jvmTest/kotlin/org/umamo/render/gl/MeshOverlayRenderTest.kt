@@ -239,7 +239,8 @@ class MeshOverlayRenderTest {
 
 	/**
 	 * A marked triangle fills and a marked vertex is ringed in the warning color, whatever either one's own role and in
-	 * every select mode, and the ones that are not marked draw as they did.
+	 * every select mode, and the ones that are not marked draw as they did.  Between a vertex dot and its ring the frame is
+	 * what it is with no mark, and the ring covers the edges it crosses.
 	 */
 	@Test
 	fun theMarkedVerticesAndTrianglesDrawInTheWarningColor() {
@@ -254,16 +255,21 @@ class MeshOverlayRenderTest {
 				val marked = MeshOverlay(unmarked.kind, unmarked.selectMode, listOf(unmarked.meshes.single().withWarnings(intArrayOf(0), intArrayOf(0), faceCount = 2)), unmarked.sizes)
 				live.renderer.setMeshOverlay(marked)
 				val frame = live.render()
+				live.renderer.setMeshOverlay(unmarked)
+				val plain = live.render()
 
-				// To the left of the art's corner, five and a half pixels out: past the vertex dot and inside the ring.
-				assertClose(channelsOf(warning), frame.at(10, 40), 2, "$selectMode: the ring around a marked vertex of role $role")
-				assertEquals(reference.at(53, 61), frame.at(53, 61), "$selectMode: no ring around the last vertex")
-				assertClose(blend(reference.at(22, 44), warning.copy(alpha = warning.alpha * WARNING_FILL_ALPHA_SHARE)), frame.at(22, 44), 2, "$selectMode: the marked triangle")
+				// Left of the art's corner: the dot reaches 4 pixels out, and the ring goes from 6.4 to 8.8.
+				assertEquals(plain.at(13, 40), frame.at(13, 40), "$selectMode: a marked vertex of role $role keeps its dot")
+				assertEquals(reference.at(10, 40), frame.at(10, 40), "$selectMode: the gap around it shows what is behind")
+				assertClose(channelsOf(warning), frame.at(8, 40), 2, "$selectMode: the ring around the gap")
+				assertClose(channelsOf(warning), frame.at(23, 40), 2, "$selectMode: the ring over the edge it crosses")
+				assertEquals(reference.at(55, 61), frame.at(55, 61), "$selectMode: no ring around the last vertex")
+				assertClose(blend(reference.at(24, 48), warning.copy(alpha = warning.alpha * WARNING_FILL_ALPHA_SHARE)), frame.at(24, 48), 2, "$selectMode: the marked triangle")
 				assertEquals(reference.at(42, 58), frame.at(42, 58), "$selectMode: the other keeps its art")
 
+				live.renderer.setMeshOverlay(marked)
 				val hidden = live.render(overlays = FrameOverlays(weightWarnings = false))
-				live.renderer.setMeshOverlay(unmarked)
-				assertContentEquals(live.render().rgba, hidden.rgba, "$selectMode: a frame that does not ask is the one with no marks")
+				assertContentEquals(plain.rgba, hidden.rgba, "$selectMode: a frame that does not ask is the one with no marks")
 			}
 		}
 	}

@@ -1539,7 +1539,7 @@
 	<string name="merge_options_target_description">The position where the merged vertices will end up at.</string>
 	<string name="weights_options_weight_description">The weight the selected vertices are given in the active vertex group, from 0 to 1.</string>
 	<string name="weights_options_bind_method_description">How weights are worked out: Automatic spreads them over the mesh from the nearest bones, Envelope gives them by distance from each bone, and Empty Groups only adds the vertex groups.</string>
-	<string name="weights_options_limit_description">The most deformers one vertex stays weighted to, its parent included.  A CMO3 or MOC3 holds two.</string>
+	<string name="weights_options_limit_description">The most deformers one vertex stays weighted to including its parent.  For Cubism, keep this no more than 2.</string>
 	<string name="weights_options_lock_active_description">Keeps the active vertex group's weights and scales the others to fill what they leave.</string>
 	<string name="weights_options_subset_description">Which vertex groups to modify: The active group only or all unlocked groups.</string>
 	<string name="weights_options_add_weights_description">Adds unassigned vertices to the vertex group with a weight of 1.</string>
