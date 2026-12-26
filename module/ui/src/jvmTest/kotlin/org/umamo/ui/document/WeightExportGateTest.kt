@@ -337,6 +337,41 @@ class WeightExportGateTest {
 	}
 
 	/**
+	 * A file draws a triangle from one mesh.  Three corners each under two deformers with none in common are reported by
+	 * both exports, and Limit Total leaves nothing to report.
+	 */
+	@Test
+	fun aTriangleWithNoDeformerInCommonIsReportedUntilLimitTotalClearsIt() {
+		val file = requireSample("cmo3.sample")
+		val document = loadCmo3(file.readBytes(), file.name)
+		val chain = skinnedOf(document.puppet).first { drawable -> assertNotNull(drawable.skin).influences.size >= 3 }
+		val (first, second, third) = assertNotNull(chain.skin).influences.map { influence -> influence.deformerId }
+		val corners = assertNotNull(chain.mesh).indices.take(3)
+		val session = editing(document, chain, corners.first())
+
+		// Each corner is given one group whole and then shares it with the next, so no group has all three.
+		for ((vertexIndex, groups) in corners.zip(listOf(first to second, second to third, third to first))) {
+			session.selectVertices(chain.id, setOf(vertexIndex))
+			assign(session, chain.id, groups.first, 1f)
+			assign(session, chain.id, groups.second, 0.4f)
+		}
+
+		val reduced = listOf<ExportNotice>(ExportNotice.UnsupportedChange(ExportEntityCategory.Drawable, null, ExportNoticeReason.SkinWeightsReduced(listOf(chain.name))))
+		val cmo3Notices = { reducedWeightsIn(renderCmo3Export(document, exportedModelFor(document, session), document.textures, "gate", nowMillis = 0L, obfuscateKey = 0).report.notices) }
+		val moc3Notices = { reducedWeightsIn(prepareMoc3Export(document, exportedModelFor(document, session), document.textures, "gate", moc3ExportDialogDefaults()).report.notices) }
+
+		assertEquals(reduced, cmo3Notices(), "the CMO3 export says so")
+		assertEquals(reduced, moc3Notices(), "and so does the MOC3 export")
+
+		session.setMode(EditorMode.Object)
+		run(session, "weights.limitTotal")
+
+		assertEquals(emptyList(), session.model.value.drawables.first { drawable -> drawable.id == chain.id }.skinProblems())
+		assertEquals(emptyList(), moc3Notices(), "limited, the MOC3 export has nothing to give up")
+		assertEquals(emptyList(), faultsOfCmo3Export(document, session, "${file.nameWithoutExtension}WeightsShared"), "and the CMO3 is the session")
+	}
+
+	/**
 	 * Where a drawable's vertices are drawn.
 	 *
 	 * @param PuppetModel puppet     The puppet.

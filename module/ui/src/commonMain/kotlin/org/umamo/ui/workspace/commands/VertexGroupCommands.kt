@@ -12,7 +12,6 @@ import org.umamo.edit.weight.deselectActiveVertexGroup
 import org.umamo.edit.weight.hasVertexGroups
 import org.umamo.edit.weight.hasWeightTargets
 import org.umamo.edit.weight.invertVertexGroupLocks
-import org.umamo.edit.weight.limitTotalWeights
 import org.umamo.edit.weight.lockAllVertexGroups
 import org.umamo.edit.weight.normalizeAllWeights
 import org.umamo.edit.weight.normalizeVertexWeights
@@ -31,6 +30,7 @@ import org.umamo.ui.action.CommandTable
 import org.umamo.ui.resources.*
 import org.umamo.ui.transform.assignSelectedToVertexGroup
 import org.umamo.ui.transform.copyActiveVertexWeightsToSelected
+import org.umamo.ui.transform.limitTotalOnSelection
 import org.umamo.ui.transform.runWeightToolOnSelection
 
 /**
@@ -151,7 +151,7 @@ internal fun vertexGroupCommands(
 			group = CommandSection.WeightTools,
 			groupLabel = Res.string.cmd_weights_limit_total_row,
 		) {
-			editorSession?.let { session -> session.limitTotalWeights(session.weightTargets(), areaId = routing.operationStripArea()) }
+			editorSession?.limitTotalOnSelection(routing.operationStripArea())
 		},
 		Command(
 			"vertexGroup.lockAll",

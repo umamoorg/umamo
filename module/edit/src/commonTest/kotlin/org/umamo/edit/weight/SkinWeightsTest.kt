@@ -1,7 +1,9 @@
 package org.umamo.edit.weight
 
 import org.umamo.runtime.model.DeformerId
+import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.SkinBinding
+import org.umamo.runtime.model.SkinShareWeights
 import org.umamo.runtime.model.skinProblems
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -474,6 +476,56 @@ class SkinWeightsTest {
 		assertEquals(1f, weightOf(one, WEIGHT_RIG_UPPER, 2))
 		assertNull(weightOf(one, WEIGHT_RIG_LOWER, 2))
 		assertSound(one)
+	}
+
+	/**
+	 * A rule that gives the upper bone whatever the parent keeps of a vertex, where that bone can carry it, and notes the
+	 * vertices and the limit it was handed.
+	 */
+	private class UpperTakesTheParentsShare : SkinShareRule {
+		val handed = ArrayList<Pair<List<Int>, Int>>()
+
+		override fun apply(mesh: DrawableMesh, shareWeights: SkinShareWeights, vertices: IntArray, limit: Int, carriesWeight: (Int, Int) -> Boolean) {
+			handed.add(vertices.toList() to limit)
+			val parent = shareWeights.parentShare
+			val upper = shareWeights.shares.indexOfFirst { influence -> influence?.deformerId == WEIGHT_RIG_UPPER }
+			assertTrue(vertices.all { vertexIndex -> carriesWeight(parent, vertexIndex) }, "the parent's base holds every vertex")
+
+			for (vertexIndex in vertices.filter { vertexIndex -> !shareWeights.weights[parent][vertexIndex].isNaN() && carriesWeight(upper, vertexIndex) }) {
+				shareWeights.weights[upper][vertexIndex] = shareWeights.weights[parent][vertexIndex]
+				shareWeights.weights[parent][vertexIndex] = Float.NaN
+			}
+		}
+	}
+
+	/** The side bone holds v1, v2, and v3 at three quarters, and the upper bone holds v0 alone and is keyed. */
+	private fun besideTheParent(): SkinBinding =
+		SkinBinding(listOf(weightRigInfluence(WEIGHT_RIG_UPPER, intArrayOf(0), floatArrayOf(1f), base = 100f, keyed = true), weightRigInfluence(WEIGHT_RIG_SIDE, intArrayOf(1, 2, 3), floatArrayOf(0.75f, 0.75f, 0.75f), base = 300f)))
+
+	/** The rule reads the skin once it is limited, and a vertex it has join a group rests where it was measured to. */
+	@Test
+	fun aRuleReworksTheLimitedSkinAndAVertexJoinsWhereItRests() {
+		val strip = weightRigStrip(besideTheParent())
+		val rule = UpperTakesTheParentsShare()
+		val rests = joinRests.copyOf().also { places -> places[2 * 2] = Float.NaN }
+		val reworked = assertNotNull(weightRigPuppet(strip).skinLimitedTo(strip, intArrayOf(1, 2, 99), 2, rule) { rests })
+
+		assertEquals(listOf(listOf(1, 2) to 2), rule.handed, "a vertex the mesh does not have is not handed over")
+		assertEquals(0.25f, weightOf(reworked, WEIGHT_RIG_UPPER, 1))
+		assertEquals(0f, reworked.parentWeightAt(1))
+		assertContentEquals(weightRigRest(1, 500f), reworked.influences[0].restPositions.copyOfRange(2, 4))
+		assertContentEquals(floatArrayOf(0f, 0f), assertNotNull(reworked.influences[0].offsetGrid).cells[1].form.positionDeltas.copyOfRange(2, 4), "with no offset on any key")
+		assertNull(weightOf(reworked, WEIGHT_RIG_UPPER, 2), "the bone has no place for v2")
+		assertNull(weightOf(reworked, WEIGHT_RIG_UPPER, 3), "a vertex that was not asked for is left alone")
+		assertSame(strip.skin?.influences?.get(1), reworked.influences[1], "a group nothing joined or left is the same group")
+		assertSound(reworked)
+	}
+
+	@Test
+	fun withNoRestsNoVertexJoinsAGroup() {
+		val strip = weightRigStrip(besideTheParent())
+
+		assertSame(strip.skin, weightRigPuppet(strip).skinLimitedTo(strip, intArrayOf(1, 2, 3), 2, UpperTakesTheParentsShare()))
 	}
 
 	@Test

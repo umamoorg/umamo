@@ -30,6 +30,10 @@
 2.) Pen Input Work
 3.) Physics
 
+### 0.10.0 Goals - May
+1.) Automatic mesh rework.
+2.) Mesh editing tools.  Add vertices and so on.
+
 ### 1.0.0 Goals - June/July
 1.) Polish UMA.md format document and publish it.
 2.) Big release!~
