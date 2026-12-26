@@ -59,7 +59,7 @@ internal fun PuppetModel.drawableOf(drawableId: DrawableId): Drawable? = drawabl
  * @param SkinBinding? skin       Its new skin.
  * @return PuppetModel The model, or this one when the drawable is absent or already holds that skin.
  */
-private fun PuppetModel.withSkin(drawableId: DrawableId, skin: SkinBinding?): PuppetModel {
+internal fun PuppetModel.withSkin(drawableId: DrawableId, skin: SkinBinding?): PuppetModel {
 	val index = drawables.indexOfFirst { drawable -> drawable.id == drawableId }
 	val settled = skin?.takeIf { binding -> binding.influences.isNotEmpty() }
 

@@ -3,28 +3,40 @@ package org.umamo.ui.workspace.commands
 import org.jetbrains.compose.resources.StringResource
 import org.umamo.edit.PieMenuKind
 import org.umamo.ui.action.CommandFamily
+import org.umamo.ui.action.CommandListing
 import org.umamo.ui.action.CommandRegistry
+import org.umamo.ui.action.CommandSection
 import org.umamo.ui.kit.menu.PieMenuEntry
 
 /**
- * The command family one pie kind draws: its members are the pie's choices and its heading is the pie's title.
+ * What one pie kind draws: a command family, or one section of one.  Its members are the pie's choices, and the
+ * family's heading is the pie's title.
  *
  * @param PieMenuKind kind The pie.
- * @return CommandFamily The pie's family.
+ * @return CommandListing The pie's family or section.
  */
-fun pieFamilyOf(kind: PieMenuKind): CommandFamily =
+fun pieListingOf(kind: PieMenuKind): CommandListing =
 	when (kind) {
 		PieMenuKind.PivotMode -> CommandFamily.PivotMode
+
 		PieMenuKind.Snap -> CommandFamily.Snap
+
 		PieMenuKind.UvSnap -> CommandFamily.UvSnap
+
 		PieMenuKind.MergeTarget -> CommandFamily.MergeTarget
+
 		PieMenuKind.InsertKey -> CommandFamily.InsertKey
+
 		PieMenuKind.Add -> CommandFamily.Add
+
+		// Clear Parent is the family's too, and no answer to what Ctrl+P asks.
+		PieMenuKind.Parent -> CommandSection.ParentSet
+
 		PieMenuKind.VertexGroups -> CommandFamily.VertexGroups
 	}
 
 /**
- * The entry ring for one pie kind: its family's registered members in the family's order, which the ring lays out
+ * The entry ring for one pie kind: its listing's registered members in the listing's order, which the ring lays out
  * clockwise from West, each enabled exactly when its command is available.  Shared by the shell-level pie host's
  * rendering (ShellCursorOverlays.kt) and the shell's 1..N digit shortcuts, so the picked ordinal always matches the
  * drawn number; the 2D viewport's context menu lists the same family, so a grayed chip is a grayed row.  A member
@@ -38,7 +50,7 @@ fun pieMenuEntriesFor(
 	kind: PieMenuKind,
 	commands: CommandRegistry,
 ): List<PieMenuEntry> =
-	commands.inGroup(pieFamilyOf(kind)).mapNotNull { member ->
+	commands.inGroup(pieListingOf(kind)).mapNotNull { member ->
 		member.rowLabel?.let { label -> PieMenuEntry(member.id, label, enabled = member.isAvailable(), icon = member.icon, labelArguments = member.labelArguments) }
 	}
 
@@ -48,4 +60,8 @@ fun pieMenuEntriesFor(
  * @param PieMenuKind kind The open pie.
  * @return StringResource The localized title.
  */
-fun pieMenuTitleFor(kind: PieMenuKind): StringResource = pieFamilyOf(kind).heading
+fun pieMenuTitleFor(kind: PieMenuKind): StringResource =
+	when (val listing = pieListingOf(kind)) {
+		is CommandFamily -> listing.heading
+		is CommandSection -> listing.parent.heading
+	}

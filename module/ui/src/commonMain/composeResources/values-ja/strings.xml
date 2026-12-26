@@ -45,7 +45,8 @@
   余白, which is Margin.  Extrude: 縁の延長 for a tile's edge color.  The Edit mode command that pulls
   a new bone out of a bone's ヘッド or テール is 押し出し, Blender's own rendering.
 
-  Bind: 紐付け, as in 紐付け済み, 未紐付け, 再紐付け, and 紐付けを解除.  リンク is only for pairing two
+  Bind: 紐付け, as in 紐付け済み, 未紐付け, 再紐付け, and 紐付けを解除.  Binding art to bones is
+  紐付け too, as in ボーンに紐付け.  リンク is only for pairing two
   parameters.  A glue that is re-bound is 再結合, a separate sense.
 
   Glue: グルー.  Blend Shape: ブレンドシェイプ, apart from the Blend Mode field, ブレンド.  Group Mode:
@@ -425,7 +426,14 @@
 	<string name="cmd_toggle_visibility">表示の切り替え</string>
 	<string name="cmd_hide_unselected">選択以外を非表示</string>
 	<string name="cmd_object_delete">削除</string>
+	<string name="cmd_object_parent">親</string>
 	<string name="cmd_object_set_parent">親を設定</string>
+	<string name="cmd_object_bind_automatic">自動ウェイトで紐付け</string>
+	<string name="cmd_object_bind_automatic_row">自動ウェイトで紐付け</string>
+	<string name="cmd_object_bind_envelope">エンベロープウェイトで紐付け</string>
+	<string name="cmd_object_bind_envelope_row">エンベロープウェイトで紐付け</string>
+	<string name="cmd_object_bind_empty">空のグループで紐付け</string>
+	<string name="cmd_object_bind_empty_row">空のグループで紐付け</string>
 	<string name="cmd_object_clear_parent">親を解除</string>
 	<string name="cmd_unhide_all">すべて再表示</string>
 
@@ -512,6 +520,7 @@
 	<string name="history_weight_normalize_vertex">頂点のウェイトを正規化</string>
 	<string name="history_weight_copy_from_vertex">頂点のウェイトをコピー</string>
 	<string name="history_weight_limit_total">ウェイトの合計数を制限</string>
+	<string name="history_weight_bind">ボーンに紐付け</string>
 	<string name="history_lattice_subdivide">格子を細分化</string>
 	<string name="history_deformer_add_warp">ワープデフォーマを追加</string>
 	<string name="history_deformer_add_bone">ボーンを追加</string>
@@ -684,6 +693,12 @@
 	<string name="notice_bone_sides_already_named">名前を変更したボーンはありません：すでに左右に合った名前か、中心線上にあります。</string>
 	<string name="notice_weights_group_not_drawn">%1$s に頂点を追加できませんでした：デフォルトのポーズで描画されていません。</string>
 	<string name="notice_weights_group_out_of_reach">%1$s に追加できない頂点があります：デフォルトのポーズでは描画位置に届きません。</string>
+	<string name="notice_bind_no_mesh">ドローアブル %1$d 個を紐付けできませんでした：メッシュがありません。</string>
+	<string name="notice_bind_not_drawn">ドローアブル %1$d 個を紐付けできませんでした：デフォルトのポーズで描画されていません。</string>
+	<string name="notice_bind_bones_left_out">ボーン %1$d 個をスキップしました：デフォルトのポーズで描画されていないか、ウェイトを計算できませんでした。</string>
+	<string name="notice_bind_warps_with_no_bone">ワープデフォーマ %1$d 個にウェイトを付けられませんでした：上の階層にボーンがないか、ほかのワープデフォーマがそのボーンのウェイトを受け取っています。</string>
+	<string name="notice_bind_blend_shapes">紐付けたドローアブルのうち %1$d 個にブレンドシェイプがあります：ボーンにウェイトがある頂点は、ブレンドシェイプでは動かなくなります。</string>
+	<string name="notice_bind_notes">一部を指定どおりに紐付けできませんでした。詳細はログに記録されています。</string>
 	<string name="notice_transform_deformed">パラメータがデフォルト値から動いている間は変形操作できません。先にパラメータをすべてリセットしてください。</string>
 	<string name="notice_transform_under_unkeyed_pose">キー未設定のポーズを持つデフォーマの下では変形操作できません。先にキーを挿入するか、ポーズの編集をクリアしてください。</string>
 	<string name="notice_unknown">この操作は実行できません。</string>
@@ -1196,6 +1211,10 @@
 	<string name="weights_options_subset">対象</string>
 	<string name="weights_subset_active_group">アクティブなグループ</string>
 	<string name="weights_subset_all_groups">すべてのグループ</string>
+	<string name="weights_options_bind_method">ウェイト</string>
+	<string name="weights_bind_method_automatic">自動</string>
+	<string name="weights_bind_method_envelope">エンベロープ</string>
+	<string name="weights_bind_method_empty">空のグループ</string>
 	<string name="weights_options_add_weights">ウェイトを追加</string>
 	<string name="weights_options_remove_weights">ウェイトを削除</string>
 	<string name="weights_options_keep_single">最後の 1 つを残す</string>
@@ -1347,6 +1366,7 @@
 	<string name="transform_options_depth_surface_description">格子に適用する 3D 面の形状。</string>
 	<string name="merge_options_target_description">マージした頂点が最終的に移る位置。</string>
 	<string name="weights_options_weight_description">選択した頂点にアクティブな頂点グループで与えるウェイト。0 から 1 まで。</string>
+	<string name="weights_options_bind_method_description">ウェイトの決め方。「自動」は最も近いボーンからメッシュに沿って広げ、「エンベロープ」は各ボーンからの距離で決め、「空のグループ」は頂点グループの追加だけを行います。</string>
 	<string name="weights_options_limit_description">1 つの頂点にウェイトを残すデフォーマの最大数。親も数に含む。CMO3 と MOC3 が持てるのは 2 つまで。</string>
 	<string name="weights_options_lock_active_description">アクティブな頂点グループのウェイトを保ち、残りをほかのグループに配分します。</string>
 	<string name="weights_options_subset_description">変更する頂点グループ。アクティブなグループだけか、ロックされていないすべてのグループ。</string>

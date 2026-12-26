@@ -16,7 +16,14 @@ import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.TargetShape
 import org.umamo.edit.transform.ToShapeParameterKeys
+import org.umamo.edit.weight.BindDrawable
+import org.umamo.edit.weight.BindMethod
+import org.umamo.edit.weight.BindPlaces
+import org.umamo.edit.weight.WeightParameterKeys
+import org.umamo.edit.weight.bindToBones
+import org.umamo.edit.weight.defaultEnvelopeAround
 import org.umamo.edit.withParameter
+import org.umamo.geometry.weight.WeightSegment
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.OrgChild
 import org.umamo.ui.model.mesh.GenerateMeshFlowFixtures
@@ -154,6 +161,16 @@ class OperationStripMemoryTest {
 
 			AdjustableOperationKind.LimitTotalWeights -> {
 				weightCase("weights.limitTotal")
+			}
+
+			AdjustableOperationKind.BindToBones -> {
+				val session = rigSession(SelectionTarget.Drawable(SkinTestRig.strip))
+				val vertexCount = checkNotNull(session.model.value.drawables.first { drawable -> drawable.id == SkinTestRig.strip }.mesh).vertexCount
+				val strip = BindDrawable(SkinTestRig.strip, FloatArray(vertexCount * 2) { component -> (component * component).toFloat() }) { BindPlaces(FloatArray(vertexCount * 2)) }
+
+				StripCase(session, setByTheCommand = setOf(WeightParameterKeys.BIND_METHOD)) {
+					session.bindToBones(listOf(strip), setOf(SkinTestRig.upper), BindMethod.Automatic, { defaultEnvelopeAround(WeightSegment(0.0, 0.0, 1.0, 0.0)) }, areaId = "area")
+				}
 			}
 
 			AdjustableOperationKind.NormalizeWeights -> {

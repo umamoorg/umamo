@@ -14,6 +14,7 @@ import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.VertexGroupRef
 import org.umamo.edit.WeightTool
+import org.umamo.edit.change.ParameterChange
 import org.umamo.edit.keyform.addBoneAngleParameters
 import org.umamo.edit.keyform.angleParameterBones
 import org.umamo.edit.mesh.extrudeBones
@@ -38,9 +39,15 @@ import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.ElementOwner
+import org.umamo.runtime.model.KeyformAxis
+import org.umamo.runtime.model.KeyformCell
+import org.umamo.runtime.model.KeyformGrid
+import org.umamo.runtime.model.MeshDeltaForm
+import org.umamo.runtime.model.Parameter
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.SkinBinding
+import org.umamo.runtime.model.SkinInfluence
 import org.umamo.runtime.model.boneId
 import org.umamo.runtime.model.skinProblems
 import org.umamo.testkit.requireSample
@@ -50,13 +57,17 @@ import org.umamo.ui.transform.createBoneAdjustable
 import org.umamo.ui.workspace.HoveredSurface
 import org.umamo.ui.workspace.SpaceKind
 import org.umamo.ui.workspace.commands.CommandRouting
+import org.umamo.ui.workspace.commands.structureCommands
 import org.umamo.ui.workspace.commands.vertexGroupCommands
 import java.io.File
+import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /** How far a vertex of a reopened MOC3 may be drawn from where the session draws it, in pixels: the bake rounds each piece in its own deformer's space. */
@@ -67,8 +78,8 @@ private const val BAKE_SLACK = 0.05f
  * runs, the puppet is exported as a CMO3 onto the file it came from, and the file reopens merged and equal to what the
  * session held: the weight a vertex was assigned, a vertex that joined a group resting where the session put it, a
  * vertex taken out of a group, a vertex's weight left with the chain's parent, and a whole chain a weight tool went
- * over.  A vertex under three deformers is reported and Limit Total clears the report, and a skin made by hand over
- * fresh art exports to a CMO3 and to a MOC3.
+ * over.  A vertex under three deformers is reported and Limit Total clears the report, and a skin made over fresh art, by
+ * hand or by a bind, exports to a CMO3 and to a MOC3.
  *
  * The exports are kept under build/weights for the shape gate and the official editor.
  */
@@ -107,13 +118,14 @@ class WeightExportGateTest {
 	}
 
 	/**
-	 * Runs one of the vertex group commands on a session, as the palette would.
+	 * Runs one of the vertex group or structure commands on a session, as the palette would.
 	 *
 	 * @param EditorSession session   The session.
 	 * @param String        commandId The command.
 	 */
 	private fun run(session: EditorSession, commandId: String) {
-		val command = vertexGroupCommands(session, CommandRouting { HoveredSurface("viewport-1", SpaceKind.Viewport2D) }).first { candidate -> candidate.id == commandId }
+		val routing = CommandRouting { HoveredSurface("viewport-1", SpaceKind.Viewport2D) }
+		val command = (vertexGroupCommands(session, routing) + structureCommands(session, routing)).first { candidate -> candidate.id == commandId }
 
 		assertTrue(command.isAvailable(), "$commandId applies")
 		command.handler.run(null)
@@ -161,6 +173,36 @@ class WeightExportGateTest {
 		)
 
 	/**
+	 * A puppet without the members a group holds at weight 0.  A file draws a triangle from one group's mesh, so a corner
+	 * with room for another group is put in one at weight 0 where the three have none in common (docs/format/CMO3.md §6,
+	 * "Skins: The Lowering").  Nothing moves by it, and it reads back as such a member.
+	 *
+	 * @param PuppetModel puppet The puppet.
+	 * @return PuppetModel The puppet with the members that carry weight.
+	 */
+	private fun withoutWeightlessMembers(puppet: PuppetModel): PuppetModel {
+		/**
+		 * The members of a group that carry weight.
+		 *
+		 * @param SkinInfluence influence The group.
+		 * @return SkinInfluence The group with them alone.
+		 */
+		fun carrying(influence: SkinInfluence): SkinInfluence {
+			val members = influence.weights.indices.filter { memberIndex -> influence.weights[memberIndex] > 0f }
+			val pointsOf = { points: FloatArray -> FloatArray(members.size * 2) { componentIndex -> points[members[componentIndex / 2] * 2 + componentIndex % 2] } }
+
+			return influence.copy(
+				vertices = IntArray(members.size) { index -> influence.vertices[members[index]] },
+				weights = FloatArray(members.size) { index -> influence.weights[members[index]] },
+				restPositions = pointsOf(influence.restPositions),
+				offsetGrid = influence.offsetGrid?.let { grid -> KeyformGrid(grid.axes, grid.cells.map { cell -> KeyformCell(cell.coordinate, MeshDeltaForm(pointsOf(cell.form.positionDeltas))) }) },
+			)
+		}
+
+		return puppet.copy(drawables = puppet.drawables.map { drawable -> drawable.copy(skin = drawable.skin?.let { skin -> SkinBinding(skin.influences.map(::carrying)) }) })
+	}
+
+	/**
 	 * A puppet over the art of a file it was written to on a fresh graph, where each piece of art has an id of the
 	 * file's own.
 	 *
@@ -184,12 +226,15 @@ class WeightExportGateTest {
 	 */
 	private fun faultsOfCmo3Export(document: PuppetDocument, session: EditorSession, name: String): List<String> {
 		val model = exportedModelFor(document, session)
+		assertSame(session.model.value, model, "$name: what is exported is the session")
 		val exported = renderCmo3Export(document, model, document.textures, "gate", nowMillis = 0L, obfuscateKey = 0)
 		exportDirectory.mkdirs()
 		File(exportDirectory, "${name}ExportTest.cmo3").writeBytes(exported.bytes)
 		val reopened = loadCmo3(exported.bytes, "gate.cmo3")
 		val expected = if (document is Cmo3Document) model else overTheArtOf(model, reopened.puppet)
-		val difference = diffPuppetModels(asAFileGivesIt(reopened.puppet), asAFileGivesIt(withoutEmptyGroups(expected)))
+		// Onto the file a chain came from its meshes are the file's own, so there every member is compared.
+		val read = if (document is Cmo3Document) reopened.puppet else withoutWeightlessMembers(reopened.puppet)
+		val difference = diffPuppetModels(asAFileGivesIt(read), asAFileGivesIt(withoutEmptyGroups(expected)))
 
 		return buildList {
 			// A vertex that joins or leaves a group is a vertex more or less in that group's mesh in the file.  The
@@ -406,18 +451,33 @@ class WeightExportGateTest {
 
 	/**
 	 * A tail drawn as one tall strip and rigged from nothing: a trunk bone at its foot that the art hangs from, two
-	 * bones above it extruded one from the other, an angle parameter on each, and the art weighted to the upper two by
-	 * hand.  The foot of the strip is left with the trunk, so the skin has a parent's share.
+	 * bones above it extruded one from the other, and an angle parameter on each.
 	 *
-	 * It goes to a CMO3 that reopens as the session has it, with nothing reported, and to a MOC3 that draws the tail
-	 * where the session does with every bone swung.
+	 * @property ArtDocument   document The document, as the art was imported.
+	 * @property EditorSession session  The session on it, in Object mode.
+	 * @property DrawableId    artId    The strip.
+	 * @property DeformerId    trunkId  The bone the strip hangs from.
+	 * @property DeformerId    middleId The bone above it.
+	 * @property DeformerId    tipId    The bone above that.
 	 */
-	@Test
-	fun aSkinMadeByHandOnFreshArtExportsToACmo3AndAMoc3() {
+	private class RiggedTail(val document: ArtDocument, val session: EditorSession, val artId: DrawableId, val trunkId: DeformerId, val middleId: DeformerId, val tipId: DeformerId)
+
+	/**
+	 * Imports the tail and rigs it.
+	 *
+	 * @param ParameterId? wave A parameter to key a wave of the art on before any bone is made, or null for art with no keys.
+	 * @return RiggedTail The tail.
+	 */
+	private fun riggedTail(wave: ParameterId? = null): RiggedTail {
 		val strip = InMemoryLayer("lyid:1", "Tail", 0, LayerBounds(100, 60, 40, 480), solidRaster(40, 480, 120))
 		val options = SourceArtImportOptions(birthMesh = BirthMeshMode.Automatic(ArtMeshPreset.Standard.settings))
 		val document = assertIs<ArtDocument>(assertIs<DocumentLoad.Loaded>(buildArtDocument(InMemoryArt(listOf(strip), widthPx = 240, heightPx = 640), FileKind.Psd, "tail.psd", "/art/tail.psd", options)).document)
 		val session = EditorSession(document.puppet, document.liveParams.values)
+
+		if (wave != null) {
+			session.mutate(ParameterChange.SetValue(listOf(wave))) { puppet -> puppet.withAWave(wave) }
+		}
+
 		val artId = session.model.value.drawables.single().id
 		val artTarget = SelectionTarget.Drawable(artId)
 
@@ -447,31 +507,22 @@ class WeightExportGateTest {
 		session.setSelection(Selection(upperBones.mapTo(LinkedHashSet<SelectionTarget>()) { boneId -> SelectionTarget.Deformer(boneId) }, SelectionTarget.Deformer(tipId)))
 		assertEquals(2, session.addBoneAngleParameters(session.angleParameterBones()).size, "each upper bone takes an angle parameter")
 
-		// The weights: each upper bone takes the art beside it, then the edges between them are smoothed.
-		val mesh = assertNotNull(session.model.value.drawables.single().mesh)
-		val beside = { fromY: Float, toY: Float -> (0 until mesh.vertexCount).filterTo(LinkedHashSet()) { vertexIndex -> mesh.positions[vertexIndex * 2 + 1] in fromY..<toY } }
+		return RiggedTail(document, session, artId, trunkId, middleId, tipId)
+	}
 
-		for ((boneId, vertices) in listOf(middleId to beside(240f, 400f), tipId to beside(0f, 240f))) {
-			assertTrue(session.addVertexGroup(artId, boneId), "the bone becomes a group")
-			session.selectVertices(artId, vertices)
-			assign(session, artId, boneId, 1f)
-		}
-
-		session.setMode(EditorMode.Object)
-		runTool(session, "weights.smooth", WeightTool.Smooth(iterations = 4))
-		run(session, "weights.limitTotal")
-		val model = session.model.value
-		val made = model.drawables.single()
-		val sharesOf = (0 until mesh.vertexCount).map { vertexIndex -> assertNotNull(made.skin).weightsAt(vertexIndex).filter { entry -> entry.weight > 0f } }
-
-		assertEquals(emptyList(), made.skinProblems())
-		assertTrue(sharesOf.any { shares -> shares.isEmpty() }, "the trunk carries the strip's foot alone")
-		assertTrue(sharesOf.any { shares -> shares.size == 1 && shares.single().weight < 1f }, "and shares the vertices above it")
-		assertTrue(sharesOf.any { shares -> shares.size == 2 }, "and the two bones share the ones between them")
-		assertEquals(emptyList(), faultsOfCmo3Export(document, session, "HandMadeSkin"), "the CMO3 is the session")
-
-		val bundle = prepareMoc3Export(document, exportedModelFor(document, session), document.textures, "gate", moc3ExportDialogDefaults())
-		val bakeDirectory = File(exportDirectory, "HandMadeSkinBake").also { directory -> directory.mkdirs() }
+	/**
+	 * Bakes the tail to a MOC3, keeps the files, and holds what the bake draws against the session: at rest, with every
+	 * parameter at either end alone, and with all of them on at once.
+	 *
+	 * @param RiggedTail tail  The tail, with its skin.
+	 * @param String     name  The kept folder's name, without the ending every kept bake takes.
+	 * @param Float      moves How far each of those poses must move some vertex, so that it shows something.
+	 */
+	private fun assertTheBakeDrawsTheTail(tail: RiggedTail, name: String, moves: Float) {
+		val model = tail.session.model.value
+		assertSame(model, exportedModelFor(tail.document, tail.session), "$name: what is baked is the session")
+		val bundle = prepareMoc3Export(tail.document, model, tail.document.textures, "gate", moc3ExportDialogDefaults())
+		val bakeDirectory = File(exportDirectory, "${name}Bake").also { directory -> directory.mkdirs() }
 
 		for (written in bundle.files) {
 			File(bakeDirectory, written.name).also { file -> file.parentFile.mkdirs() }.writeBytes(written.bytes)
@@ -484,24 +535,118 @@ class WeightExportGateTest {
 				add(model.parameters.associate { parameter -> parameter.id to parameter.max * 0.6f })
 			}
 
-		assertEquals(emptyList(), reducedWeightsIn(bundle.report.notices), "the bake gives no weight up")
-		assertEquals(emptyList(), reloaded.refusedChains.map { chain -> chain.violations.map { violation -> violation.description } }, "the bake's chain merges")
-		assertEquals(listOf(artId), skinnedOf(reloaded.puppet).map { drawable -> drawable.id })
+		assertEquals(emptyList(), reducedWeightsIn(bundle.report.notices), "$name: the bake gives no weight up")
+		assertEquals(emptyList(), reloaded.refusedChains.map { chain -> chain.violations.map { violation -> violation.description } }, "$name: the bake's chain merges")
+		assertEquals(listOf(tail.artId), skinnedOf(reloaded.puppet).map { drawable -> drawable.id }, name)
 
-		assertEquals(3, model.parameters.size, "each bone swings on a parameter of its own")
+		val rest = drawnAt(model, emptyMap(), tail.artId)
 
 		for (pose in listOf(emptyMap<ParameterId, Float>()) + swings) {
-			val stray = strayAt(model, reloaded.puppet, pose, artId)
+			val stray = strayAt(model, reloaded.puppet, pose, tail.artId)
 
-			assertTrue(stray <= BAKE_SLACK, "the bake draws the tail where the session does at $pose, off by $stray px")
+			assertTrue(stray <= BAKE_SLACK, "$name: the bake draws the tail where the session does at $pose, off by $stray px")
 		}
-
-		val rest = drawnAt(model, emptyMap(), artId)
 
 		for (pose in swings) {
-			val swung = drawnAt(model, pose, artId)
+			val swung = drawnAt(model, pose, tail.artId)
 
-			assertTrue((0 until mesh.vertexCount).maxOf { vertexIndex -> hypot(swung[vertexIndex * 2] - rest[vertexIndex * 2], swung[vertexIndex * 2 + 1] - rest[vertexIndex * 2 + 1]) } > 100f, "and $pose swings it")
+			assertTrue((0 until rest.size / 2).maxOf { vertexIndex -> hypot(swung[vertexIndex * 2] - rest[vertexIndex * 2], swung[vertexIndex * 2 + 1] - rest[vertexIndex * 2 + 1]) } > moves, "$name: and $pose moves it")
 		}
+	}
+
+	/**
+	 * The tail weighted to its upper two bones by hand.  The foot of the strip is left with the trunk, so the skin has a
+	 * parent's share.
+	 *
+	 * It goes to a CMO3 that reopens as the session has it, with nothing reported, and to a MOC3 that draws the tail
+	 * where the session does with every bone swung.
+	 */
+	@Test
+	fun aSkinMadeByHandOnFreshArtExportsToACmo3AndAMoc3() {
+		val tail = riggedTail()
+		val session = tail.session
+
+		// Each upper bone takes the art beside it, then the edges between them are smoothed.
+		val mesh = assertNotNull(session.model.value.drawables.single().mesh)
+		val beside = { fromY: Float, toY: Float -> (0 until mesh.vertexCount).filterTo(LinkedHashSet()) { vertexIndex -> mesh.positions[vertexIndex * 2 + 1] in fromY..<toY } }
+
+		for ((boneId, vertices) in listOf(tail.middleId to beside(240f, 400f), tail.tipId to beside(0f, 240f))) {
+			assertTrue(session.addVertexGroup(tail.artId, boneId), "the bone becomes a group")
+			session.selectVertices(tail.artId, vertices)
+			assign(session, tail.artId, boneId, 1f)
+		}
+
+		session.setMode(EditorMode.Object)
+		runTool(session, "weights.smooth", WeightTool.Smooth(iterations = 4))
+		run(session, "weights.limitTotal")
+		val made = session.model.value.drawables.single()
+		val sharesOf = (0 until mesh.vertexCount).map { vertexIndex -> assertNotNull(made.skin).weightsAt(vertexIndex).filter { entry -> entry.weight > 0f } }
+
+		assertEquals(emptyList(), made.skinProblems())
+		assertTrue(sharesOf.any { shares -> shares.isEmpty() }, "the trunk carries the strip's foot alone")
+		assertTrue(sharesOf.any { shares -> shares.size == 1 && shares.single().weight < 1f }, "and shares the vertices above it")
+		assertTrue(sharesOf.any { shares -> shares.size == 2 }, "and the two bones share the ones between them")
+		assertEquals(3, session.model.value.parameters.size, "each bone swings on a parameter of its own")
+		assertEquals(emptyList(), faultsOfCmo3Export(tail.document, session, "HandMadeSkin"), "the CMO3 is the session")
+		assertTheBakeDrawsTheTail(tail, "HandMadeSkin", moves = 100f)
+	}
+
+	/**
+	 * The tail bound to its three bones from the selection alone, by heat and by envelope, with a wave of its own keyed on
+	 * the art before there is a bone.  Nothing moves at rest, the wave plays as it did, and with no other tool run the
+	 * CMO3 reopens as the session has it with nothing reported and the MOC3 draws the tail where the session does.
+	 */
+	@Test
+	fun aBindOnFreshArtExportsToACmo3AndAMoc3() {
+		val wave = ParameterId("ParamWave")
+
+		for ((commandId, name) in listOf("object.bindAutomatic" to "BoundAutomatic", "object.bindEnvelope" to "BoundEnvelope")) {
+			val tail = riggedTail(wave)
+			val session = tail.session
+			val unbound = session.model.value
+			val targets = listOf(tail.trunkId, tail.middleId, tail.tipId).mapTo(LinkedHashSet<SelectionTarget>()) { boneId -> SelectionTarget.Deformer(boneId) } + SelectionTarget.Drawable(tail.artId)
+			session.setSelection(Selection(targets, targets.last()))
+
+			run(session, commandId)
+
+			val bound = session.model.value
+			val art = bound.drawables.single()
+			val skin = assertNotNull(art.skin, name)
+			val sharesOf = (0 until assertNotNull(art.mesh).vertexCount).map { vertexIndex -> skin.weightsAt(vertexIndex).filter { entry -> entry.weight > 0f } }
+
+			assertNull(session.notice.value, "$name: all of it could be done")
+			assertEquals(emptyList(), art.skinProblems(), name)
+			assertEquals(setOf(tail.middleId, tail.tipId), skin.influences.filter { influence -> influence.memberCount > 0 }.map { influence -> influence.deformerId }.toSet(), "$name: the trunk is the art's parent, so its share is what the others leave")
+			assertTrue(sharesOf.any { shares -> shares.isEmpty() }, "$name: which is all of the foot")
+			assertTrue(sharesOf.any { shares -> shares.size == 2 }, "$name: and the upper bones share the vertices between them")
+
+			for (pose in listOf(emptyMap(), mapOf(wave to -1f), mapOf(wave to 0.5f), mapOf(wave to 1f))) {
+				val was = drawnAt(unbound, pose, tail.artId)
+				val now = drawnAt(bound, pose, tail.artId)
+
+				assertTrue(was.indices.all { componentIndex -> abs(was[componentIndex] - now[componentIndex]) < 0.01f }, "$name: the bind moves the art at $pose")
+			}
+
+			assertEquals(emptyList(), faultsOfCmo3Export(tail.document, session, name), "$name: the CMO3 is the session")
+			assertTheBakeDrawsTheTail(tail, name, moves = 10f)
+		}
+	}
+
+	/**
+	 * A puppet of one drawable with a sideways wave keyed on it: the art bends one way and the other, the more the higher
+	 * up it is.
+	 *
+	 * @param ParameterId wave The parameter to key it on, which the puppet lacks.
+	 * @return PuppetModel The puppet.
+	 */
+	private fun PuppetModel.withAWave(wave: ParameterId): PuppetModel {
+		val positions = assertNotNull(drawables.single().mesh).positions
+		val keys = floatArrayOf(-1f, 0f, 1f)
+		val cells =
+			keys.mapIndexed { keyIndex, key ->
+				KeyformCell(intArrayOf(keyIndex), MeshDeltaForm(FloatArray(positions.size) { componentIndex -> if (componentIndex % 2 == 0) key * 30f * (1f - positions[componentIndex + 1] / 540f) else 0f }))
+			}
+
+		return copy(parameters = parameters + Parameter(wave, "Wave", -1f, 1f, 0f), drawables = drawables.map { drawable -> drawable.copy(geometryGrid = KeyformGrid(listOf(KeyformAxis(wave, keys)), cells)) })
 	}
 }

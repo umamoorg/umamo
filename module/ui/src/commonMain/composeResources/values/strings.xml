@@ -79,8 +79,9 @@
 	tail.
 
 	Bind: Art is bound to the layer of an artwork it came from, so it is bound or unbound, and Rebind
-	points it at another layer.  Link is reserved for pairing two parameters.  A glue that an export
-	notice calls re-bound was rebuilt, which is a separate sense.
+	points it at another layer.  Art is also bound to bones, which works out its bone weights.  Link is
+	reserved for pairing two parameters.  A glue that an export notice calls re-bound was rebuilt,
+	which is a separate sense.
 
 	Object: Any drawable, part, or deformer; the generic word for what is selected and transformed.
 	An element is one vertex, edge, or face of a mesh.
@@ -539,7 +540,14 @@
 	<string name="cmd_toggle_visibility">Toggle Visibility</string>
 	<string name="cmd_hide_unselected">Hide Unselected</string>
 	<string name="cmd_object_delete">Delete</string>
+	<string name="cmd_object_parent">Parent</string>
 	<string name="cmd_object_set_parent">Set Parent</string>
+	<string name="cmd_object_bind_automatic">Bind with Automatic Weights</string>
+	<string name="cmd_object_bind_automatic_row">With Automatic Weights</string>
+	<string name="cmd_object_bind_envelope">Bind with Envelope Weights</string>
+	<string name="cmd_object_bind_envelope_row">With Envelope Weights</string>
+	<string name="cmd_object_bind_empty">Bind with Empty Groups</string>
+	<string name="cmd_object_bind_empty_row">With Empty Groups</string>
 	<string name="cmd_object_clear_parent">Clear Parent</string>
 	<string name="cmd_unhide_all">Unhide All</string>
 
@@ -634,6 +642,7 @@
 	<string name="history_weight_normalize_vertex">Normalize Vertex Weights</string>
 	<string name="history_weight_copy_from_vertex">Copy Vertex Weights</string>
 	<string name="history_weight_limit_total">Limit Total Weights</string>
+	<string name="history_weight_bind">Bind to Bones</string>
 	<string name="history_lattice_subdivide">Subdivide Lattice</string>
 	<string name="history_deformer_add_warp">Add Warp Deformer</string>
 	<string name="history_deformer_add_bone">Add Bone</string>
@@ -810,6 +819,12 @@
 	<string name="notice_bone_sides_already_named">No bone was renamed: Each is already named for its side or rests on the center line.</string>
 	<string name="notice_weights_group_not_drawn">No vertex joined %1$s: It is not drawn at the default pose.</string>
 	<string name="notice_weights_group_out_of_reach">Some vertices can't join %1$s: At the default pose it does not reach where they are drawn.</string>
+	<string name="notice_bind_no_mesh">%1$d drawable(s) were not bound: They have no mesh.</string>
+	<string name="notice_bind_not_drawn">%1$d drawable(s) were not bound: They are not drawn at the default pose.</string>
+	<string name="notice_bind_bones_left_out">%1$d bone(s) were skipped: They are not drawn at the default pose, or no weights could be worked out from them.</string>
+	<string name="notice_bind_warps_with_no_bone">%1$d warp deformer(s) got no weights: They have no bone above them to take weights from, or another warp deformer took them.</string>
+	<string name="notice_bind_blend_shapes">%1$d bound drawable(s) have blend shapes: These no longer move the vertices weighted to a bone.</string>
+	<string name="notice_bind_notes">Not everything could be bound as asked.  See the log.</string>
 	<string name="notice_transform_deformed">Can't transform while parameters are away from their defaults.  Reset all parameters first.</string>
 	<string name="notice_transform_under_unkeyed_pose">Can't transform under a deformer that holds an unkeyed pose.  Insert a key or clear the pose edits first.</string>
 	<string name="notice_unknown">Action unavailable.</string>
@@ -1350,6 +1365,10 @@
 	<string name="weights_options_subset">Subset</string>
 	<string name="weights_subset_active_group">Active Group</string>
 	<string name="weights_subset_all_groups">All Groups</string>
+	<string name="weights_options_bind_method">Weights</string>
+	<string name="weights_bind_method_automatic">Automatic</string>
+	<string name="weights_bind_method_envelope">Envelope</string>
+	<string name="weights_bind_method_empty">Empty Groups</string>
 	<string name="weights_options_add_weights">Add Weights</string>
 	<string name="weights_options_remove_weights">Remove Weights</string>
 	<string name="weights_options_keep_single">Keep Single</string>
@@ -1505,6 +1524,7 @@
 	<string name="transform_options_depth_surface_description">The shape of the 3D surface applied to the lattice.</string>
 	<string name="merge_options_target_description">The position where the merged vertices will end up at.</string>
 	<string name="weights_options_weight_description">The weight the selected vertices are given in the active vertex group, from 0 to 1.</string>
+	<string name="weights_options_bind_method_description">How weights are worked out: Automatic spreads them over the mesh from the nearest bones, Envelope gives them by distance from each bone, and Empty Groups only adds the vertex groups.</string>
 	<string name="weights_options_limit_description">The most deformers one vertex stays weighted to, its parent included.  A CMO3 or MOC3 holds two.</string>
 	<string name="weights_options_lock_active_description">Keeps the active vertex group's weights and scales the others to fill what they leave.</string>
 	<string name="weights_options_subset_description">Which vertex groups to modify: The active group only or all unlocked groups.</string>

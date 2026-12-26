@@ -24,6 +24,7 @@ import org.umamo.edit.weight.weightTargets
 import org.umamo.edit.weight.weightToolOf
 import org.umamo.edit.weight.weightsAt
 import org.umamo.interop.skinning.fitTrianglesBetween
+import org.umamo.render.eval.ParentSpaceMapping
 import org.umamo.render.eval.parentSpaceAt
 import org.umamo.render.pointsHeld
 import org.umamo.runtime.model.DeformerId
@@ -42,7 +43,7 @@ import org.umamo.runtime.model.PuppetModel
  * What an export asks of a skin beyond the limit on each vertex: it draws a triangle from one deformer's piece of the
  * mesh, so the three corners need a deformer in common.
  */
-private val exportedTriangles =
+internal val exportedTriangles =
 	SkinShareRule { mesh, shareWeights, vertices, limit, carriesWeight -> shareWeights.fitTrianglesBetween(mesh.indices, vertices, limit, carriesWeight) }
 
 /**
@@ -68,8 +69,16 @@ internal fun vertexGroupRestsOf(model: PuppetModel, drawableId: DrawableId, defo
  * @return FloatArray? The places in the deformer's space, x then y, NaN for a place it cannot reach, or null when the
  *   default pose does not draw it.
  */
-private fun restsUnder(model: PuppetModel, deformerId: DeformerId, world: FloatArray): FloatArray? {
-	val deformerSpace = parentSpaceAt(model, deformerId) ?: return null
+private fun restsUnder(model: PuppetModel, deformerId: DeformerId, world: FloatArray): FloatArray? = parentSpaceAt(model, deformerId)?.let { deformerSpace -> restsIn(deformerSpace, world) }
+
+/**
+ * World places at the default pose, read back into a deformer's space.
+ *
+ * @param ParentSpaceMapping deformerSpace The space of the deformer at the default pose.
+ * @param FloatArray         world         The places, interleaved x, z.
+ * @return FloatArray The places in the deformer's space, x then y, NaN for a place it cannot reach.
+ */
+internal fun restsIn(deformerSpace: ParentSpaceMapping, world: FloatArray): FloatArray {
 	val rests = worldPointsIntoParent(deformerSpace, world)
 
 	// A bone scaled to nothing, or a warp folded short of a vertex, has no place for it.  What the inverse hands back

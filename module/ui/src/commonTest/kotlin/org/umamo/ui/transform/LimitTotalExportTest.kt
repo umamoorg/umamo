@@ -3,7 +3,13 @@ package org.umamo.ui.transform
 import org.umamo.edit.EditorSession
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.weight.BindDrawable
+import org.umamo.edit.weight.BindMethod
+import org.umamo.edit.weight.BindPlaces
 import org.umamo.edit.weight.WEIGHT_LIMIT_DEFAULT
+import org.umamo.edit.weight.bindToBones
+import org.umamo.edit.weight.defaultEnvelopeAround
+import org.umamo.geometry.weight.WeightSegment
 import org.umamo.interop.skinning.CUBISM_INFLUENCE_LIMIT
 import org.umamo.interop.skinning.fitToCubism
 import org.umamo.runtime.model.Deformer
@@ -31,8 +37,8 @@ private const val SIDE = 7
 private const val RANDOM_SKINS = 150
 
 /**
- * Limit Total against the export: whatever the weights of a mesh it goes over whole, an export then has nothing left to
- * reduce.
+ * Limit Total and a bind against the export: whatever the weights of a mesh either goes over whole, an export then has
+ * nothing left to reduce.
  */
 class LimitTotalExportTest {
 	private val side = DeformerId("side")
@@ -131,5 +137,29 @@ class LimitTotalExportTest {
 		}
 
 		assertTrue(joined > 0, "some vertices joined a group")
+	}
+
+	@Test
+	fun aBoundMeshHasNothingLeftForAnExportToReduce() {
+		val bones = listOf(SkinTestRig.upper, SkinTestRig.lower, side)
+
+		for (seed in 0 until RANDOM_SKINS) {
+			val random = Random(seed)
+			val before = if (random.nextBoolean()) randomSkin(random, bones) else SkinBinding(emptyList())
+			val session = EditorSession(rigWith(before))
+			val canvas = assertNotNull(session.model.value.drawables.single().mesh).positions
+			val drawn = bones.associateWith { defaultEnvelopeAround(WeightSegment(100.0 + random.nextInt(60), 100.0 + random.nextInt(60), 100.0 + random.nextInt(60), 100.0 + random.nextInt(60))) }
+			val chosen = (bones.filter { random.nextBoolean() } + bones.random(random)).toSet()
+			val method = if (random.nextInt(3) == 0) BindMethod.Envelope else BindMethod.Automatic
+
+			session.bindToBones(listOf(BindDrawable(SkinTestRig.strip, canvas) { BindPlaces(FloatArray(canvas.size)) }), chosen, method, drawn::get, rule = exportedTriangles)
+
+			val model = session.model.value
+			val strip = model.drawables.single()
+
+			assertEquals(emptyList(), strip.skinProblems(), "seed $seed")
+			// An envelope that reaches no vertex leaves the drawable its parent's alone, with no skin to reduce.
+			skinShareWeightsOf(model, strip)?.let { shareWeights -> assertFalse(shareWeights.fitToCubism(triangles).losesWeight, "seed $seed: an export reduces nothing") }
+		}
 	}
 }

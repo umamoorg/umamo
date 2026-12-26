@@ -7,8 +7,11 @@ import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.selectsObjects
 import org.umamo.runtime.model.RuntimeTarget
+import org.umamo.ui.action.CommandFamily
 import org.umamo.ui.action.CommandRegistry
+import org.umamo.ui.action.CommandSection
 import org.umamo.ui.resources.Res
+import org.umamo.ui.resources.menu_parent
 import org.umamo.ui.resources.pie_insert_key_all
 import org.umamo.ui.resources.pie_insert_key_bone
 import org.umamo.ui.resources.pie_insert_key_colors
@@ -29,8 +32,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Pins the pies' entries: every pie is its command family as the registry lists it, so its table's order is its slot
- * order; the key-type pie offers Lattice, Opacity, Colors, and All; and a chip is enabled exactly when its command is
+ * Pins the pies' entries: every pie is its command family, or one section of it, as the registry lists it, so its
+ * table's order is its slot order; the key-type pie offers Lattice, Opacity, Colors, and All; and a chip is enabled exactly when its command is
  * available - so Colors grays out on a target without the colors, and a pie whose family no registry carries has no
  * chip to pick.
  */
@@ -78,6 +81,7 @@ class ViewportPieMenusTest {
 				PieMenuKind.MergeTarget to listOf("mesh.merge.atCenter", "mesh.merge.atFirst", "mesh.merge.atLast"),
 				PieMenuKind.InsertKey to listOf("keyform.insert.lattice", "keyform.insert.bone", "keyform.insert.opacity", "keyform.insert.colors", "keyform.insert.all"),
 				PieMenuKind.Add to listOf("deformer.addBone", "deformer.addWarp"),
+				PieMenuKind.Parent to listOf("object.setParent", "object.bindAutomatic", "object.bindEnvelope", "object.bindEmpty"),
 				PieMenuKind.VertexGroups to listOf("vertexGroup.assign", "vertexGroup.removeFrom", "vertexGroup.select", "vertexGroup.deselect", "vertexGroup.removeFromAll"),
 			)
 		assertEquals(PieMenuKind.entries.toSet(), rings.keys, "every pie's ring is pinned here")
@@ -87,14 +91,19 @@ class ViewportPieMenusTest {
 		}
 	}
 
-	/** A pie holds nothing of its own: ids, labels, and glyphs are its family's members', and its title the heading. */
+	/** A pie holds nothing of its own: ids, labels, and glyphs are its listing's members', and its title the family's heading. */
 	@Test
-	fun aPieIsItsFamilyAsTheRegistryListsIt() {
+	fun aPieIsItsListingAsTheRegistryListsIt() {
 		val registry = registryOver(commandFixtureSession(EditorMode.Object))
 
 		for (kind in PieMenuKind.entries) {
-			val family = pieFamilyOf(kind)
-			val members = registry.inGroup(family)
+			val listing = pieListingOf(kind)
+			val members = registry.inGroup(listing)
+			val family =
+				when (listing) {
+					is CommandFamily -> listing
+					is CommandSection -> listing.parent
+				}
 			val entries = pieMenuEntriesFor(kind, registry)
 
 			assertEquals(members.map { member -> member.id }, entries.map { entry -> entry.commandId }, "$kind")
@@ -113,6 +122,7 @@ class ViewportPieMenusTest {
 		assertEquals(Res.string.pie_title_merge, pieMenuTitleFor(PieMenuKind.MergeTarget))
 		assertEquals(Res.string.pie_title_insert_key, pieMenuTitleFor(PieMenuKind.InsertKey))
 		assertEquals(Res.string.pie_title_add, pieMenuTitleFor(PieMenuKind.Add))
+		assertEquals(Res.string.menu_parent, pieMenuTitleFor(PieMenuKind.Parent))
 		assertEquals(Res.string.pie_title_vertex_groups, pieMenuTitleFor(PieMenuKind.VertexGroups))
 	}
 
