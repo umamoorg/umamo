@@ -1,23 +1,23 @@
 package org.umamo.ui.viewport
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import org.umamo.render.FrameOverlays
-import org.umamo.render.ZeroWeights
 import org.umamo.ui.rememberDoubleSetting
 import org.umamo.ui.rememberIntSetting
 
 /*
  * What the 2D viewport and the UV editor draw OVER the rigger's art, per area: ViewportOverlayColors.kt
- * holds the colors those overlays draw in, and this file holds whether each of them is shown and the grid
- * geometry the area draws and snaps to.  The state is an area's (two viewports may show different overlays
- * and different grids, as in Blender), parked on the hosting AreaScope by the space body, written into the
- * document's editor state as the `overlays` member of the area block's `viewport` or `uv` member
- * (docs/format/UMA.md § 7.3), and read by the overlays themselves through LocalAreaOverlays.
+ * holds the colors those overlays draw in, OverlayCatalog.kt declares the settings an area has for them, and
+ * this file holds an area's values of those settings and the grid geometry it draws and snaps to.  The state
+ * is an area's (two viewports may show different overlays and different grids, as in Blender), parked on the
+ * hosting AreaScope by the space body, written into the document's editor state as the `overlays` member of
+ * the area block's `viewport` or `uv` member (docs/format/UMA.md § 7.3), and read by the overlays themselves
+ * through LocalAreaOverlays.
  */
 
 /**
@@ -34,12 +34,11 @@ enum class OverlaySurface {
 }
 
 /**
- * One area's overlay visibility and grid: the Show Overlays master plus one flag per overlay, the opacities and
- * zero-weight display mode, and the grid geometry the area draws and snaps to.  The master gates every overlay's
- * EFFECT while leaving each flag as the rigger set it, so switching it back on restores the set they had (Blender's
- * overlays toggle).  Consumers read the effective values, never the raw flags, so nothing downstream has to
- * know a master exists.  The grid is the area's own once edited, else the application's, resolved through
- * [grid].
+ * One area's overlay settings and grid: the Show Overlays master, a value for each setting its surface offers
+ * ([overlaySettingsFor]), and the grid geometry the area draws and snaps to.  The master gates every overlay's EFFECT
+ * while leaving each toggle as the rigger set it, so switching it back on restores the set they had (Blender's overlays
+ * toggle).  What draws asks [shows], never a toggle's own value, so nothing downstream has to know a master exists.
+ * The grid is the area's own once edited, else the application's, resolved through [grid].
  *
  * @param OverlaySurface surface The work surface this state belongs to.
  */
@@ -47,91 +46,8 @@ class ViewportOverlayState(val surface: OverlaySurface) {
 	/** The Show Overlays master: false hides every overlay of the area at once. */
 	var showOverlays by mutableStateOf(true)
 
-	/** The backdrop grid lines. */
-	var showGrid by mutableStateOf(true)
-
-	/** The world axis lines (the 2D viewport only). */
-	var showAxes by mutableStateOf(true)
-
-	/** The 2D cursor marker (the UV cursor in a UV editor). */
-	var showCursor by mutableStateOf(true)
-
-	/** The informational text: the active-mesh label and the zoom readout. */
-	var showInfo by mutableStateOf(true)
-
-	/**
-	 * The wireframe of every shown mesh - all of them in Object mode, those outside the edit in Edit mode, under
-	 * the cage (the 2D viewport only); off by default, as in Blender.
-	 */
-	var showWireframe by mutableStateOf(false)
-
-	/** The tint over the selected and active drawables (the 2D viewport only); off, the area draws the art as a capture does. */
-	var showSelectionTint by mutableStateOf(true)
-
-	/**
-	 * Every warp deformer's lattice, not only the selected ones' (the 2D viewport only), each where a click can
-	 * select it; off by default, so the art stays clear until the rigger asks for its warps.  The selected
-	 * warps' lattices draw in Object and Pose mode either way.
-	 */
-	var showWarps by mutableStateOf(false)
-
-	/**
-	 * Every bone, not only the selected ones (the 2D viewport only), each where a click can select it; off by
-	 * default, like the warps.  The selected bones draw in Object and Pose mode either way.
-	 */
-	var showBones by mutableStateOf(false)
-
-	/**
-	 * Whether the wireframe leaves out its wires under art drawn in front of their own drawable (the 2D viewport
-	 * only), so a posed model shows which mesh parts are covered; on by default.  The Edit cage is never culled.
-	 */
-	var cullHiddenWireframe by mutableStateOf(true)
-
-	/**
-	 * The weights of the active vertex group over the faces of the meshes being edited (the 2D viewport only), a color
-	 * ramp under the cage; off by default, as in Blender.
-	 */
-	var showWeights by mutableStateOf(false)
-
-	/**
-	 * The opacity, 0 to 1, the weights draw at while [showWeights] is on (the 2D viewport only).  At 0 none of them
-	 * draws while the row stays as set.  Saved as the `weightOpacity` key.
-	 */
-	var weightOpacity by mutableStateOf(FrameOverlays.DEFAULT_WEIGHT_OPACITY)
-
-	/**
-	 * Which vertices of weight 0 the weights draw in the zero weight color, apart from the ramp (the 2D viewport only).
-	 * Saved as the `zeroWeights` key.
-	 */
-	var zeroWeights by mutableStateOf(ZeroWeights.Active)
-
-	/**
-	 * Whether the cage of a lattice being edited dims the parts that face away from the viewer, a wrap's back half (the
-	 * 2D viewport only), and a click there takes the front over the back; on by default.
-	 */
-	var dimBackFacing by mutableStateOf(true)
-
-	/**
-	 * The opacity, 0 to 1, the cage's back-facing parts draw at while [dimBackFacing] is on (the 2D viewport only), each
-	 * at its palette alpha times this.  At 0 none of them draws or picks while the row stays as set.  Saved as the
-	 * `backFacingOpacity` key.
-	 */
-	var backFacingOpacity by mutableStateOf(FrameOverlays.DEFAULT_BACK_FACING_OPACITY)
-
-	/**
-	 * The opacity, 0 to 1, of the mesh overlay drawn outside an edit: the wireframe on a 2D viewport, the islands
-	 * on a UV editor, each drawn at its palette alpha times this.  The Edit cage keeps the palette.  At 0 none
-	 * of it draws while the row that shows it stays as set.  Saved as the `wireframeOpacity` key on both surfaces.
-	 */
-	var wireframeOpacity by mutableStateOf(1f)
-
-	/**
-	 * The opacity, 0 to 1, of the warp lattices and the bones drawn over the art (the 2D viewport only): the idle,
-	 * selected, and active ones each drawn at their palette alpha times this.  The one under the pointer keeps its
-	 * hover color whole, and the cage being edited keeps the palette.  At 0 none of them draws or picks while the
-	 * Warp Deformers and Bones rows stay as set.  Saved as the `deformerOpacity` key.
-	 */
-	var deformerOpacity by mutableStateOf(1f)
+	/** The value of each setting the surface offers. */
+	private val values: Map<OverlaySetting<*>, MutableState<Any>> = overlaySettingsFor(surface).associateWith { setting -> mutableStateOf(setting.default) }
 
 	/**
 	 * The area's own grid geometry, or null while the area follows the application's grid for its surface (the
@@ -155,60 +71,56 @@ class ViewportOverlayState(val surface: OverlaySurface) {
 	val grid: GridConfig
 		get() = gridOver(applicationGrid)
 
-	/** Whether the grid lines draw: the flag under the master. */
-	val effectiveGrid: Boolean
-		get() = showOverlays && showGrid
-
-	/** Whether the world axes draw: the flag under the master. */
-	val effectiveAxes: Boolean
-		get() = showOverlays && showAxes
-
-	/** Whether the cursor marker draws: the flag under the master. */
-	val effectiveCursor: Boolean
-		get() = showOverlays && showCursor
-
-	/** Whether the informational text shows: the flag under the master. */
-	val effectiveInfo: Boolean
-		get() = showOverlays && showInfo
-
-	/** Whether the wireframe draws: the flag under the master. */
-	val effectiveWireframe: Boolean
-		get() = showOverlays && showWireframe
-
-	/** Whether the selection tint draws: the flag under the master. */
-	val effectiveSelectionTint: Boolean
-		get() = showOverlays && showSelectionTint
-
-	/** Whether every warp's lattice draws: the flag under the master. */
-	val effectiveWarps: Boolean
-		get() = showOverlays && showWarps
-
-	/** Whether every bone draws: the flag under the master. */
-	val effectiveBones: Boolean
-		get() = showOverlays && showBones
-
-	/** Whether the wireframe culls: the flag under the master, like the wireframe it qualifies. */
-	val effectiveCullHiddenWireframe: Boolean
-		get() = showOverlays && cullHiddenWireframe
-
-	/** Whether the active vertex group's weights draw: the flag under the master. */
-	val effectiveWeights: Boolean
-		get() = showOverlays && showWeights
-
-	/** Whether the cage dims what faces away: the flag under the master, like the cage it qualifies. */
-	val effectiveDimBackFacing: Boolean
-		get() = showOverlays && dimBackFacing
-
 	/**
-	 * Whether every flag and value sits at its default and the grid follows the application: what a fresh area
-	 * shows, and what a save writes as nothing.
+	 * Whether every setting sits at its default and the grid follows the application: what a fresh area shows, and what
+	 * a save writes as nothing.
 	 */
 	val isAtDefaults: Boolean
-		get() =
-			showOverlays && showGrid && showAxes && showCursor && showInfo && !showWireframe && showSelectionTint && !showWarps && !showBones && cullHiddenWireframe &&
-				!showWeights && weightOpacity == FrameOverlays.DEFAULT_WEIGHT_OPACITY && zeroWeights == ZeroWeights.Active &&
-				dimBackFacing && backFacingOpacity == FrameOverlays.DEFAULT_BACK_FACING_OPACITY && wireframeOpacity == 1f && deformerOpacity == 1f &&
-				gridGeometry == null
+		get() = showOverlays && gridGeometry == null && values.all { (setting, held) -> held.value == setting.default }
+
+	/**
+	 * The area's value of a setting, or the setting's default where the surface does not offer it.
+	 *
+	 * @param OverlaySetting<Value> setting The setting.
+	 * @return Value The value, a toggle's own and not its effect under the master (see [shows]).
+	 */
+	internal operator fun <Value : Any> get(setting: OverlaySetting<Value>): Value {
+		// The map pairs each setting with a value of its own type: it is seeded from the setting's default, and set
+		// takes no other type.
+		@Suppress("UNCHECKED_CAST")
+		return (values[setting]?.value ?: setting.default) as Value
+	}
+
+	/**
+	 * Sets the area's value of a setting its surface offers.
+	 *
+	 * @param OverlaySetting<Value> setting The setting.
+	 * @param Value                 value   The new value.
+	 */
+	internal operator fun <Value : Any> set(setting: OverlaySetting<Value>, value: Value) {
+		val held = checkNotNull(values[setting]) { "$surface offers no overlay setting ${setting.key}" }
+		held.value = value
+	}
+
+	/**
+	 * Whether the area draws an overlay: its toggle under the master, and false where the surface does not offer it.
+	 *
+	 * @param OverlayToggle toggle The overlay's toggle.
+	 * @return Boolean Whether it draws.
+	 */
+	internal fun shows(toggle: OverlayToggle): Boolean = showOverlays && surface in toggle.surfaces && this[toggle]
+
+	/**
+	 * Flips a toggle, or does nothing where the surface does not offer it: a command reaches whichever area the pointer
+	 * is over.
+	 *
+	 * @param OverlayToggle toggle The toggle.
+	 */
+	internal fun flip(toggle: OverlayToggle) {
+		if (surface in toggle.surfaces) {
+			this[toggle] = !this[toggle]
+		}
+	}
 
 	/**
 	 * The grid this area draws and snaps to over a given application grid: its own, else the application's,
@@ -220,27 +132,15 @@ class ViewportOverlayState(val surface: OverlaySurface) {
 	fun gridOver(applicationGrid: GridConfig): GridConfig = gridGeometry ?: applicationGrid
 
 	/**
-	 * Returns every flag and value to its default and the grid to following the application.
+	 * Returns every setting to its default and the grid to following the application.
 	 */
 	fun reset() {
 		showOverlays = true
-		showGrid = true
-		showAxes = true
-		showCursor = true
-		showInfo = true
-		showWireframe = false
-		showSelectionTint = true
-		showWarps = false
-		showBones = false
-		cullHiddenWireframe = true
-		showWeights = false
-		weightOpacity = FrameOverlays.DEFAULT_WEIGHT_OPACITY
-		zeroWeights = ZeroWeights.Active
-		dimBackFacing = true
-		backFacingOpacity = FrameOverlays.DEFAULT_BACK_FACING_OPACITY
-		wireframeOpacity = 1f
-		deformerOpacity = 1f
 		gridGeometry = null
+
+		for ((setting, held) in values) {
+			held.value = setting.default
+		}
 	}
 }
 

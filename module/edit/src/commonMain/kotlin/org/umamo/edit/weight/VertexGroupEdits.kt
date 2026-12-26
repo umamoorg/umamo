@@ -59,7 +59,7 @@ internal fun PuppetModel.drawableOf(drawableId: DrawableId): Drawable? = drawabl
  * @param SkinBinding? skin       Its new skin.
  * @return PuppetModel The model, or this one when the drawable is absent or already holds that skin.
  */
-private fun PuppetModel.withSkin(drawableId: DrawableId, skin: SkinBinding?): PuppetModel {
+internal fun PuppetModel.withSkin(drawableId: DrawableId, skin: SkinBinding?): PuppetModel {
 	val index = drawables.indexOfFirst { drawable -> drawable.id == drawableId }
 	val settled = skin?.takeIf { binding -> binding.influences.isNotEmpty() }
 
@@ -332,19 +332,24 @@ fun EditorSession.normalizeAllWeights(
 /**
  * Holds each target's vertices to [limit] deformers each, its drawable's parent counted where a vertex leaves it
  * weight (Limit Total), as one undo step, and puts the step on the operation strip with its Limit row.  A vertex over
- * the limit keeps its largest weights, scaled to sum to 1.  Locks are not read: at the limit a Cubism export holds a
- * vertex to, this is what the export would write.
+ * the limit keeps its largest weights, scaled to sum to 1 ([skinLimitedTo]).  Locks are not read.
  *
- * @param List<WeightTarget> targets The drawables and their vertices.
- * @param Int                limit   The most deformers a vertex is left weighted to; by default as the rigger last set the
- *   row, and what a Cubism export holds a vertex to before that.
- * @param String?            areaId  The area the strip shows in, or null.
+ * @param List<WeightTarget> targets     The drawables and their vertices.
+ * @param Int                limit       The most deformers a vertex is left weighted to; by default as the rigger last set
+ *   the row, and [WEIGHT_LIMIT_DEFAULT] before that.
+ * @param String?            areaId      The area the strip shows in, or null.
+ * @param SkinShareRule?     rule        What each limited skin is held to as well, or null for the limit alone.
+ * @param Function           joinRestsOf Where each mesh vertex of a drawable rests in the space of a deformer whose group
+ *   the rule has a vertex join, x then y, NaN for a vertex that cannot, or null when none can; asked again when a changed
+ *   row runs the tool again, which may be after the model has moved on.
  * @return Boolean True when a step was recorded.
  */
 fun EditorSession.limitTotalWeights(
 	targets: List<WeightTarget>,
 	limit: Int = weightLimitOf(adjustedRows(AdjustableOperationKind.LimitTotalWeights), fallback = WEIGHT_LIMIT_DEFAULT),
 	areaId: String? = null,
+	rule: SkinShareRule? = null,
+	joinRestsOf: (DrawableId, DeformerId) -> FloatArray? = { _, _ -> null },
 ): Boolean {
 	/**
 	 * The model with the targets limited.
@@ -355,7 +360,7 @@ fun EditorSession.limitTotalWeights(
 	 */
 	fun limited(model: PuppetModel, most: Int): PuppetModel =
 		targets.fold(model) { edited, target ->
-			edited.withSkinEdited(target.drawableId) { drawable, _, _ -> edited.skinLimitedTo(drawable, target.vertices, most) }
+			edited.withSkinEdited(target.drawableId) { drawable, _, _ -> edited.skinLimitedTo(drawable, target.vertices, most, rule) { deformerId -> joinRestsOf(target.drawableId, deformerId) } }
 		}
 
 	return commitAdjustable(

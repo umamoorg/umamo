@@ -16,6 +16,7 @@ import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshElement
 import org.umamo.edit.MeshOperatorKind
+import org.umamo.edit.OperatorParameter
 import org.umamo.edit.PieMenuKind
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
@@ -27,6 +28,8 @@ import org.umamo.edit.selectAllMeshElements
 import org.umamo.edit.structure.boneCreationParameters
 import org.umamo.edit.structure.toggleVisibility
 import org.umamo.edit.transform.beginMeshOperator
+import org.umamo.edit.weight.BindMethod
+import org.umamo.edit.weight.WeightParameterKeys
 import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
@@ -47,6 +50,7 @@ import org.umamo.ui.model.SelectionHandle
 import org.umamo.ui.viewport.CameraController
 import org.umamo.ui.viewport.GridConfig
 import org.umamo.ui.viewport.OverlaySurface
+import org.umamo.ui.viewport.OverlayToggle
 import org.umamo.ui.viewport.ViewportOverlayState
 import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_BODY
 import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_TURN
@@ -788,6 +792,76 @@ class CommandDispatchTest {
 	}
 
 	/**
+	 * Art selected with a bone may be meant to go under it or to be bound to it, so Parent opens its pie to ask,
+	 * whichever of them is active, and each pick closes it.  Every other selection has one answer, which Parent gives at
+	 * once.
+	 */
+	@Test
+	fun parentOpensItsPieOnlyForArtSelectedWithABone() {
+		val overViewport = routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D))
+		val art = SelectionTarget.Drawable(DrawableId("a"))
+		val warp = SelectionTarget.Deformer(DeformerId("w"))
+		val bone = SelectionTarget.Deformer(DeformerId("Bone"))
+
+		/**
+		 * A session with a bone beside the art, which has no parent, and its structure commands.
+		 */
+		fun besideABone(): Pair<EditorSession, List<Command>> {
+			val session = session(EditorMode.Object)
+			addCommands(session, overViewport, SessionAvailability(session)).run("deformer.addBone")
+			val commands = structureCommands(session, overViewport)
+			session.setSelection(Selection(setOf(art), art))
+			commands.run("object.clearParent")
+			assertNull(session.model.value.drawables.single().parentDeformerId, "the case starts with the art under nothing")
+
+			return session to commands
+		}
+
+		val (asked, askedCommands) = besideABone()
+		val parent = askedCommands.first { command -> command.id == "object.parent" }
+		assertFalse(parent.isAvailable(), "art alone has nothing to go under")
+
+		for (active in listOf(art, bone)) {
+			asked.setSelection(Selection(setOf(art, bone), active))
+			assertTrue(parent.isAvailable())
+			askedCommands.run("object.parent")
+			assertEquals(PieMenuKind.Parent, asked.activePieMenu.value, "with $active active")
+			assertNull(asked.model.value.drawables.single().parentDeformerId, "and nothing is done yet")
+			asked.closePieMenu()
+		}
+
+		for ((pick, method) in listOf("object.setParent" to null, "object.bindAutomatic" to BindMethod.Automatic, "object.bindEnvelope" to BindMethod.Envelope, "object.bindEmpty" to BindMethod.EmptyGroups)) {
+			val (session, commands) = besideABone()
+			session.setSelection(Selection(setOf(art, bone), bone))
+			val stepsBefore = session.historyView.value.steps.size
+			commands.run("object.parent")
+			commands.run(pick)
+			val drawable = session.model.value.drawables.single()
+
+			assertNull(session.activePieMenu.value, "$pick closes the pie")
+			assertEquals(stepsBefore + 1, session.historyView.value.steps.size, "$pick is one step")
+			assertEquals(viewportArea, session.adjustableOperation.value?.areaId, "$pick shows its strip where the pointer is")
+			assertEquals(if (pick == "object.setParent") bone.id else null, drawable.parentDeformerId, pick)
+			assertEquals(if (pick == "object.setParent") null else listOf(bone.id), drawable.skin?.influences?.map { influence -> influence.deformerId }, pick)
+			assertEquals(method?.parameterKey, session.adjustableOperation.value?.parameters?.filterIsInstance<OperatorParameter.ChoiceParameter>()?.singleOrNull { row -> row.key == WeightParameterKeys.BIND_METHOD }?.value, "$pick works the weights out its own way")
+		}
+
+		val (besideAWarp, warpCommands) = besideABone()
+		besideAWarp.setSelection(Selection(setOf(art, warp), warp))
+		warpCommands.run("object.parent")
+
+		assertNull(besideAWarp.activePieMenu.value, "a warp alone asks nothing")
+		assertEquals(warp.id, besideAWarp.model.value.drawables.single().parentDeformerId)
+
+		val (deformersAlone, deformerCommands) = besideABone()
+		deformersAlone.setSelection(Selection(setOf(warp, bone), bone))
+		deformerCommands.run("object.parent")
+
+		assertNull(deformersAlone.activePieMenu.value, "with no art there is nothing to bind")
+		assertEquals(bone.id, deformersAlone.model.value.deformers.first { deformer -> deformer.id == warp.id }.parent)
+	}
+
+	/**
 	 * Set Parent needs a deformer as the active item with something else selected to go under it, Clear Parent a
 	 * selected item that has a parent, and Delete an Object-mode selection.  Each is one history step, and a re-parent
 	 * puts its strip in the area the pointer is over.
@@ -833,8 +907,8 @@ class CommandDispatchTest {
 		assertTrue(session.selection.value.isEmpty, "and nothing deleted stays selected")
 		assertFalse(delete.isAvailable(), "with nothing selected there is nothing to delete")
 
-		// The other modes offer none of the three, over a selection Object mode offers each of them for: the art beside
-		// the warp, and then the art under it.
+		// The other modes offer none of them, over a selection Object mode offers each of them for: the art beside the
+		// warp, and then the art under it.
 		for (mode in listOf(EditorMode.Edit, EditorMode.Pose)) {
 			for (parented in listOf(false, true)) {
 				val elsewhere = session(EditorMode.Object)
@@ -846,7 +920,9 @@ class CommandDispatchTest {
 				}
 
 				val offered = elsewhereCommands.filter { command -> command.isAvailable() }.map { command -> command.id }
-				assertEquals(listOf("object.delete", if (parented) "object.clearParent" else "object.setParent"), offered, "Object mode offers them")
+				val binds = listOf("object.bindAutomatic", "object.bindEnvelope", "object.bindEmpty")
+				val expected = if (parented) listOf("object.delete") + binds + "object.clearParent" else listOf("object.delete", "object.parent", "object.setParent") + binds
+				assertEquals(expected, offered, "Object mode offers them")
 				elsewhere.setSelection(Selection(setOf(art, warp), art))
 				elsewhere.setMode(mode)
 				assertEquals(mode, elsewhere.mode.value, "the case must really be in $mode")
@@ -974,33 +1050,33 @@ class CommandDispatchTest {
 		overUv.run("view.overlay.info")
 
 		assertFalse(uvOverlays.showOverlays, "the master flipped on the hovered UV editor")
-		assertFalse(uvOverlays.showGrid)
-		assertFalse(uvOverlays.showCursor)
-		assertFalse(uvOverlays.showInfo)
-		assertTrue(viewportOverlays.showOverlays && viewportOverlays.showGrid && viewportOverlays.showCursor && viewportOverlays.showInfo, "the other area is untouched")
+		assertFalse(uvOverlays[OverlayToggle.Grid])
+		assertFalse(uvOverlays[OverlayToggle.Cursor])
+		assertFalse(uvOverlays[OverlayToggle.Info])
+		assertTrue(viewportOverlays.showOverlays && viewportOverlays[OverlayToggle.Grid] && viewportOverlays[OverlayToggle.Cursor] && viewportOverlays[OverlayToggle.Info], "the other area is untouched")
 
 		// The axes, selection tint, and wireframe commands are scoped to the 2D viewport, and their handlers route
 		// the same way: over a UV editor, whose surface has none of the three, each leaves that area's flag as it
 		// was (a flipped flag would make a save write the UV block as edited) and the 2D area alone; over the 2D
 		// viewport each flips it.
 		overUv.run("view.overlay.axes")
-		assertTrue(uvOverlays.showAxes, "a UV editor has no axes, so nothing flips")
-		assertTrue(viewportOverlays.showAxes, "the 2D area's axes stay")
+		assertTrue(uvOverlays[OverlayToggle.Axes], "a UV editor has no axes, so nothing flips")
+		assertTrue(viewportOverlays[OverlayToggle.Axes], "the 2D area's axes stay")
 		overUv.run("view.overlay.wireframe")
-		assertFalse(uvOverlays.showWireframe, "nor a wireframe")
-		assertFalse(viewportOverlays.showWireframe, "the 2D area's wireframe stays off")
+		assertFalse(uvOverlays[OverlayToggle.Wireframe], "nor a wireframe")
+		assertFalse(viewportOverlays[OverlayToggle.Wireframe], "the 2D area's wireframe stays off")
 		overUv.run("view.overlay.selectionTint")
-		assertTrue(uvOverlays.showSelectionTint, "nor a selection tint")
-		assertTrue(viewportOverlays.showSelectionTint, "the 2D area's tint stays on")
+		assertTrue(uvOverlays[OverlayToggle.SelectionTint], "nor a selection tint")
+		assertTrue(viewportOverlays[OverlayToggle.SelectionTint], "the 2D area's tint stays on")
 		overUv.run("view.overlay.wireframeCulling")
-		assertTrue(uvOverlays.cullHiddenWireframe, "nor the wireframe's culling")
-		assertTrue(viewportOverlays.cullHiddenWireframe, "the 2D area's culling stays on")
+		assertTrue(uvOverlays[OverlayToggle.CullHidden], "nor the wireframe's culling")
+		assertTrue(viewportOverlays[OverlayToggle.CullHidden], "the 2D area's culling stays on")
 		overUv.run("view.overlay.dimBackFacing")
-		assertTrue(uvOverlays.dimBackFacing, "nor a lattice cage to dim")
-		assertTrue(viewportOverlays.dimBackFacing, "the 2D area's dimming stays on")
+		assertTrue(uvOverlays[OverlayToggle.DimBackFacing], "nor a lattice cage to dim")
+		assertTrue(viewportOverlays[OverlayToggle.DimBackFacing], "the 2D area's dimming stays on")
 		overUv.run("view.overlay.weights")
-		assertFalse(uvOverlays.showWeights, "nor any weights")
-		assertFalse(viewportOverlays.showWeights, "the 2D area's weights stay off")
+		assertFalse(uvOverlays[OverlayToggle.Weights], "nor any weights")
+		assertFalse(viewportOverlays[OverlayToggle.Weights], "the 2D area's weights stay off")
 		val overViewport = overlayCommands(hub, routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D)), viewportPresent = true)
 		overViewport.run("view.overlay.axes")
 		overViewport.run("view.overlay.wireframe")
@@ -1008,12 +1084,12 @@ class CommandDispatchTest {
 		overViewport.run("view.overlay.wireframeCulling")
 		overViewport.run("view.overlay.dimBackFacing")
 		overViewport.run("view.overlay.weights")
-		assertFalse(viewportOverlays.showAxes, "over the 2D viewport the axes flip")
-		assertTrue(viewportOverlays.showWireframe, "and so does the wireframe")
-		assertFalse(viewportOverlays.showSelectionTint, "and the selection tint")
-		assertFalse(viewportOverlays.cullHiddenWireframe, "and the wireframe's culling")
-		assertFalse(viewportOverlays.dimBackFacing, "and the lattice cage's back-facing dimming")
-		assertTrue(viewportOverlays.showWeights, "and the vertex group weights")
+		assertFalse(viewportOverlays[OverlayToggle.Axes], "over the 2D viewport the axes flip")
+		assertTrue(viewportOverlays[OverlayToggle.Wireframe], "and so does the wireframe")
+		assertFalse(viewportOverlays[OverlayToggle.SelectionTint], "and the selection tint")
+		assertFalse(viewportOverlays[OverlayToggle.CullHidden], "and the wireframe's culling")
+		assertFalse(viewportOverlays[OverlayToggle.DimBackFacing], "and the lattice cage's back-facing dimming")
+		assertTrue(viewportOverlays[OverlayToggle.Weights], "and the vertex group weights")
 
 		overlayCommands(hub, routing(null), viewportPresent = true).run("view.overlay.all")
 
@@ -1036,18 +1112,18 @@ class CommandDispatchTest {
 
 		overUv.run("view.overlay.warps")
 		overUv.run("view.overlay.bones")
-		assertFalse(uvOverlays.showWarps || uvOverlays.showBones, "a UV editor shows no deformer, so nothing flips")
-		assertFalse(viewportOverlays.showWarps || viewportOverlays.showBones, "and the 2D area's rows stay off")
+		assertFalse(uvOverlays[OverlayToggle.Warps] || uvOverlays[OverlayToggle.Bones], "a UV editor shows no deformer, so nothing flips")
+		assertFalse(viewportOverlays[OverlayToggle.Warps] || viewportOverlays[OverlayToggle.Bones], "and the 2D area's rows stay off")
 
 		val overViewport = overlayCommands(hub, routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D)), viewportPresent = true)
 		overViewport.run("view.overlay.bones")
-		assertTrue(viewportOverlays.showBones, "over the 2D viewport the bones flip on")
-		assertFalse(viewportOverlays.showWarps, "and the warps stay off")
+		assertTrue(viewportOverlays[OverlayToggle.Bones], "over the 2D viewport the bones flip on")
+		assertFalse(viewportOverlays[OverlayToggle.Warps], "and the warps stay off")
 		overViewport.run("view.overlay.warps")
-		assertTrue(viewportOverlays.showWarps && viewportOverlays.showBones, "the warps flip on beside them")
+		assertTrue(viewportOverlays[OverlayToggle.Warps] && viewportOverlays[OverlayToggle.Bones], "the warps flip on beside them")
 		overViewport.run("view.overlay.bones")
-		assertFalse(viewportOverlays.showBones)
-		assertTrue(viewportOverlays.showWarps, "and each flips off alone")
+		assertFalse(viewportOverlays[OverlayToggle.Bones])
+		assertTrue(viewportOverlays[OverlayToggle.Warps], "and each flips off alone")
 	}
 
 	/**

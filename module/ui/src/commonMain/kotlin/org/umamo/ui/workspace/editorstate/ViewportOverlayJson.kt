@@ -5,11 +5,14 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import org.umamo.render.FrameOverlays
 import org.umamo.render.ZeroWeights
 import org.umamo.ui.viewport.GridConfig
-import org.umamo.ui.viewport.OverlaySurface
+import org.umamo.ui.viewport.OverlayOpacity
+import org.umamo.ui.viewport.OverlaySetting
+import org.umamo.ui.viewport.OverlayToggle
+import org.umamo.ui.viewport.OverlayZeroWeights
 import org.umamo.ui.viewport.ViewportOverlayState
+import org.umamo.ui.viewport.overlaySettingsFor
 
 /*
  * The `overlays` member of a work surface's block, the `viewport` or `uv` member of an area block
@@ -19,18 +22,17 @@ import org.umamo.ui.viewport.ViewportOverlayState
  * members of the state, since the viewport root does not import this package.
  */
 
-/** The member name a work surface's block (an area block's `viewport` or `uv` member) holds its overlay flags under (UMA § 7.3). */
+/** The member name a work surface's block (an area block's `viewport` or `uv` member) holds its overlay settings under (UMA § 7.3). */
 internal const val OVERLAYS_MEMBER = "overlays"
 
 /**
- * This state as its surface block's `overlays` member: a JSON null while every flag sits at its default and
- * the grid follows the application, else an object naming EVERY key the surface uses - the flag's value where
+ * This state as its surface block's `overlays` member: a JSON null while every setting sits at its default and
+ * the grid follows the application, else an object naming EVERY key the surface uses - the setting's value where
  * it deviates, a JSON null where it does not, and the area's own grid under `gridGeometry` or a null while it
- * follows.  Naming every key is what lets a flag go back to its default in the file: the entry is saved as a
+ * follows.  Naming every key is what lets a setting go back to its default in the file: the entry is saved as a
  * merge patch (UMA § 7.5), which keeps a member the writer does not name.  Keys the surface has no overlay for
- * (the axes, the wireframe, its culling, the selection tint, the warps, the bones, their opacity, the weights with
- * their opacity and zero weights, and the back-facing dimming and its opacity under a UV editor) are never written;
- * the area's own grid is written whole on both surfaces, a UV editor's scale in texels.
+ * (the axes under a UV editor) are never written; the area's own grid is written whole on both surfaces, a UV
+ * editor's scale in texels.
  *
  * @return JsonElement The member value.
  */
@@ -39,41 +41,15 @@ internal fun ViewportOverlayState.overlaysJsonOrNull(): JsonElement {
 		return JsonNull
 	}
 
-	val carriesViewportOnlyKeys = surface == OverlaySurface.Viewport2D
-
 	return buildJsonObject {
-		// UMA § 7.3 `overlays`: every flag's default is true except the wireframe's, the warps', the bones', and the
-		// weights'.
-		put("all", flagOrNull(showOverlays, defaultValue = true))
-		put("grid", flagOrNull(showGrid, defaultValue = true))
+		// UMA § 7.3 `all`: the Show Overlays master, true by default.
+		put("all", if (showOverlays) JsonNull else JsonPrimitive(false))
 
-		if (carriesViewportOnlyKeys) {
-			put("axes", flagOrNull(showAxes, defaultValue = true))
+		// UMA § 7.3 `overlays`: one member per setting, under the key its catalog entry names.
+		for (setting in overlaySettingsFor(surface)) {
+			put(setting.key, settingJsonOrNull(setting))
 		}
 
-		put("cursor", flagOrNull(showCursor, defaultValue = true))
-		put("info", flagOrNull(showInfo, defaultValue = true))
-
-		if (carriesViewportOnlyKeys) {
-			put("wireframe", flagOrNull(showWireframe, defaultValue = false))
-			put("selectionTint", flagOrNull(showSelectionTint, defaultValue = true))
-			put("warps", flagOrNull(showWarps, defaultValue = false))
-			put("bones", flagOrNull(showBones, defaultValue = false))
-			put("wireframeCulling", flagOrNull(cullHiddenWireframe, defaultValue = true))
-			put("weights", flagOrNull(showWeights, defaultValue = false))
-			// UMA § 7.3 `weightOpacity`: the weights' alpha, 0 to 1 (`viewport` only).
-			put("weightOpacity", if (weightOpacity == FrameOverlays.DEFAULT_WEIGHT_OPACITY) JsonNull else JsonPrimitive(weightOpacity))
-			// UMA § 7.3 `zeroWeights`: which vertices of weight 0 are marked, "none", "active", or "all" (`viewport` only).
-			put("zeroWeights", if (zeroWeights == ZeroWeights.Active) JsonNull else JsonPrimitive(zeroWeightsWireName(zeroWeights)))
-			put("dimBackFacing", flagOrNull(dimBackFacing, defaultValue = true))
-			// UMA § 7.3 `backFacingOpacity`: the dimmed back-facing parts' alpha scale, 0 to 1 (`viewport` only).
-			put("backFacingOpacity", if (backFacingOpacity == FrameOverlays.DEFAULT_BACK_FACING_OPACITY) JsonNull else JsonPrimitive(backFacingOpacity))
-			// UMA § 7.3 `deformerOpacity`: the warp lattices' and the bones' alpha scale, 0 to 1 (`viewport` only).
-			put("deformerOpacity", if (deformerOpacity == 1f) JsonNull else JsonPrimitive(deformerOpacity))
-		}
-
-		// UMA § 7.3 `wireframeOpacity`: the wireframe's (a UV editor's islands') alpha scale, 0 to 1, on both surfaces.
-		put("wireframeOpacity", if (wireframeOpacity == 1f) JsonNull else JsonPrimitive(wireframeOpacity))
 		// UMA § 7.3 `gridGeometry`: the area's own grid, the one shape under both surfaces.
 		put(
 			"gridGeometry",
@@ -88,11 +64,29 @@ internal fun ViewportOverlayState.overlaysJsonOrNull(): JsonElement {
 }
 
 /**
- * Takes the `overlays` member a document was saved with, resetting every flag first so an absent key means
- * its default (UMA § 7.1).  A key of the wrong type is skipped, a key the surface has no overlay for is
- * ignored, a `wireframeOpacity` or `deformerOpacity` outside 0 to 1 reads as 1, a `backFacingOpacity` or
- * `weightOpacity` outside it and an unknown `zeroWeights` as their defaults, and a `gridGeometry` that fails its checks
- * leaves the area following the application's grid.
+ * One setting as its member value: a flag, an opacity from 0 to 1, or a Zero Weights choice by name, and a JSON null
+ * where the setting sits at its default.
+ *
+ * @param OverlaySetting<*> setting The setting.
+ * @return JsonElement The member value.
+ */
+private fun ViewportOverlayState.settingJsonOrNull(setting: OverlaySetting<*>): JsonElement {
+	if (this[setting] == setting.default) {
+		return JsonNull
+	}
+
+	return when (setting) {
+		is OverlayToggle -> JsonPrimitive(this[setting])
+		is OverlayOpacity -> JsonPrimitive(this[setting])
+		is OverlayZeroWeights -> JsonPrimitive(zeroWeightsWireName(this[setting]))
+	}
+}
+
+/**
+ * Takes the `overlays` member a document was saved with, resetting every setting first so an absent key means
+ * its default (UMA § 7.1).  A member that fails its check - the wrong type, an opacity outside 0 to 1, an unknown
+ * `zeroWeights` - reads as the default too, a key the surface has no overlay for is ignored, and a `gridGeometry`
+ * that fails its checks leaves the area following the application's grid.
  *
  * @param JsonObject? tree The member as the file held it, or null when the block has none.
  */
@@ -104,26 +98,15 @@ internal fun ViewportOverlayState.restoreOverlays(tree: JsonObject?) {
 	}
 
 	showOverlays = booleanOf(tree, "all") ?: true
-	showGrid = booleanOf(tree, "grid") ?: true
-	showCursor = booleanOf(tree, "cursor") ?: true
-	showInfo = booleanOf(tree, "info") ?: true
 
-	if (surface == OverlaySurface.Viewport2D) {
-		showAxes = booleanOf(tree, "axes") ?: true
-		showWireframe = booleanOf(tree, "wireframe") ?: false
-		showSelectionTint = booleanOf(tree, "selectionTint") ?: true
-		showWarps = booleanOf(tree, "warps") ?: false
-		showBones = booleanOf(tree, "bones") ?: false
-		cullHiddenWireframe = booleanOf(tree, "wireframeCulling") ?: true
-		showWeights = booleanOf(tree, "weights") ?: false
-		weightOpacity = finiteFloatOf(tree["weightOpacity"])?.takeIf { value -> value in 0f..1f } ?: FrameOverlays.DEFAULT_WEIGHT_OPACITY
-		zeroWeights = stringOf(tree, "zeroWeights")?.let { wireName -> ZeroWeights.entries.firstOrNull { choice -> zeroWeightsWireName(choice) == wireName } } ?: ZeroWeights.Active
-		dimBackFacing = booleanOf(tree, "dimBackFacing") ?: true
-		backFacingOpacity = finiteFloatOf(tree["backFacingOpacity"])?.takeIf { value -> value in 0f..1f } ?: FrameOverlays.DEFAULT_BACK_FACING_OPACITY
-		deformerOpacity = finiteFloatOf(tree["deformerOpacity"])?.takeIf { value -> value in 0f..1f } ?: 1f
+	for (setting in overlaySettingsFor(surface)) {
+		when (setting) {
+			is OverlayToggle -> this[setting] = booleanOf(tree, setting.key) ?: setting.default
+			is OverlayOpacity -> this[setting] = finiteFloatOf(tree[setting.key])?.takeIf { value -> value in 0f..1f } ?: setting.default
+			is OverlayZeroWeights -> this[setting] = zeroWeightsNamed(stringOf(tree, setting.key)) ?: setting.default
+		}
 	}
 
-	wireframeOpacity = finiteFloatOf(tree["wireframeOpacity"])?.takeIf { value -> value in 0f..1f } ?: 1f
 	gridGeometry = gridGeometryOf(tree["gridGeometry"] as? JsonObject)
 }
 
@@ -160,10 +143,9 @@ private fun zeroWeightsWireName(choice: ZeroWeights): String =
 	}
 
 /**
- * A flag as its member value: the value where it deviates from [defaultValue], a JSON null where it does not.
+ * The Zero Weights choice saved under a name (UMA § 7.3 `zeroWeights`).
  *
- * @param Boolean value        The flag.
- * @param Boolean defaultValue The flag's default.
- * @return JsonElement The member value.
+ * @param String? wireName The name in the file, or null when the member is absent or no string.
+ * @return ZeroWeights? The choice, or null for a name that is none of them.
  */
-private fun flagOrNull(value: Boolean, defaultValue: Boolean): JsonElement = if (value == defaultValue) JsonNull else JsonPrimitive(value)
+private fun zeroWeightsNamed(wireName: String?): ZeroWeights? = ZeroWeights.entries.firstOrNull { choice -> zeroWeightsWireName(choice) == wireName }

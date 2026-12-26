@@ -5,6 +5,7 @@ import org.umamo.edit.NoticePlacement
 import org.umamo.edit.VertexGroupRef
 import org.umamo.edit.WeightTool
 import org.umamo.edit.operationKind
+import org.umamo.edit.weight.SkinShareRule
 import org.umamo.edit.weight.WeightSubset
 import org.umamo.edit.weight.WeightTarget
 import org.umamo.edit.weight.WeightVertex
@@ -13,6 +14,7 @@ import org.umamo.edit.weight.assignVertexWeights
 import org.umamo.edit.weight.copyVertexWeight
 import org.umamo.edit.weight.copyVertexWeights
 import org.umamo.edit.weight.hasRestFor
+import org.umamo.edit.weight.limitTotalWeights
 import org.umamo.edit.weight.otherSelectedVerticesOf
 import org.umamo.edit.weight.runWeightTool
 import org.umamo.edit.weight.selectedVerticesOf
@@ -21,6 +23,8 @@ import org.umamo.edit.weight.weightSubsetOf
 import org.umamo.edit.weight.weightTargets
 import org.umamo.edit.weight.weightToolOf
 import org.umamo.edit.weight.weightsAt
+import org.umamo.interop.skinning.fitTrianglesBetween
+import org.umamo.render.eval.ParentSpaceMapping
 import org.umamo.render.eval.parentSpaceAt
 import org.umamo.render.pointsHeld
 import org.umamo.runtime.model.DeformerId
@@ -34,6 +38,13 @@ import org.umamo.runtime.model.PuppetModel
  * nothing at rest.  That inverse lives here because it needs the evaluator; :edit receives plain arrays.  Merges and
  * cuts across a group boundary use the same rests for newly created vertices.
  */
+
+/**
+ * What an export asks of a skin beyond the limit on each vertex: it draws a triangle from one deformer's piece of the
+ * mesh, so the three corners need a deformer in common.
+ */
+internal val exportedTriangles =
+	SkinShareRule { mesh, shareWeights, vertices, limit, carriesWeight -> shareWeights.fitTrianglesBetween(mesh.indices, vertices, limit, carriesWeight) }
 
 /**
  * Rest positions for every vertex of [drawableId] in [deformerId]'s space at the default pose.
@@ -58,8 +69,16 @@ internal fun vertexGroupRestsOf(model: PuppetModel, drawableId: DrawableId, defo
  * @return FloatArray? The places in the deformer's space, x then y, NaN for a place it cannot reach, or null when the
  *   default pose does not draw it.
  */
-private fun restsUnder(model: PuppetModel, deformerId: DeformerId, world: FloatArray): FloatArray? {
-	val deformerSpace = parentSpaceAt(model, deformerId) ?: return null
+private fun restsUnder(model: PuppetModel, deformerId: DeformerId, world: FloatArray): FloatArray? = parentSpaceAt(model, deformerId)?.let { deformerSpace -> restsIn(deformerSpace, world) }
+
+/**
+ * World places at the default pose, read back into a deformer's space.
+ *
+ * @param ParentSpaceMapping deformerSpace The space of the deformer at the default pose.
+ * @param FloatArray         world         The places, interleaved x, z.
+ * @return FloatArray The places in the deformer's space, x then y, NaN for a place it cannot reach.
+ */
+internal fun restsIn(deformerSpace: ParentSpaceMapping, world: FloatArray): FloatArray {
 	val rests = worldPointsIntoParent(deformerSpace, world)
 
 	// A bone scaled to nothing, or a warp folded short of a vertex, has no place for it.  What the inverse hands back
@@ -146,14 +165,13 @@ private fun EditorSession.joinRestsOrNotice(drawableId: DrawableId, deformerId: 
 }
 
 /**
- * Lazily computes and caches rests across [targets] against the current model, reporting each unreachable group once.
+ * Lazily computes and caches rests in any group of any drawable against the current model, so later reruns read the
+ * original state.
  *
- * @param List<WeightTarget> targets The drawables the tool acts on and their vertices.
  * @return Function The rests by drawable and by the group's deformer, null for a group no vertex can join.
  */
-private fun EditorSession.joinRestsOfAnyGroup(targets: List<WeightTarget>): (DrawableId, DeformerId) -> FloatArray? {
+private fun EditorSession.restsOfAnyGroup(): (DrawableId, DeformerId) -> FloatArray? {
 	val current = model.value
-	val verticesByDrawable = targets.associate { target -> target.drawableId to target.vertices }
 	val worldByDrawable = HashMap<DrawableId, FloatArray?>()
 	val restsByGroup = HashMap<Pair<DrawableId, DeformerId>, FloatArray?>()
 
@@ -165,12 +183,33 @@ private fun EditorSession.joinRestsOfAnyGroup(targets: List<WeightTarget>): (Dra
 				worldByDrawable[drawableId] = captureDrawableWorld(current, emptyMap(), drawableId)?.world
 			}
 
-			val rests = worldByDrawable[drawableId]?.let { world -> restsUnder(current, deformerId, world) }
-			restsByGroup[group] = rests
-			reportVerticesThatCannotJoin(current, deformerId, rests, verticesOutsideGroup(current, drawableId, deformerId, verticesByDrawable[drawableId] ?: IntArray(0)))
+			restsByGroup[group] = worldByDrawable[drawableId]?.let { world -> restsUnder(current, deformerId, world) }
 		}
 
 		restsByGroup[group]
+	}
+}
+
+/**
+ * [restsOfAnyGroup], reporting each group that some of the targets' vertices cannot join, once.
+ *
+ * @param List<WeightTarget> targets The drawables the tool acts on and their vertices.
+ * @return Function The rests by drawable and by the group's deformer, null for a group no vertex can join.
+ */
+private fun EditorSession.joinRestsOfAnyGroup(targets: List<WeightTarget>): (DrawableId, DeformerId) -> FloatArray? {
+	val current = model.value
+	val verticesByDrawable = targets.associate { target -> target.drawableId to target.vertices }
+	val restsOf = restsOfAnyGroup()
+	val reported = HashSet<Pair<DrawableId, DeformerId>>()
+
+	return { drawableId, deformerId ->
+		val rests = restsOf(drawableId, deformerId)
+
+		if (reported.add(drawableId to deformerId)) {
+			reportVerticesThatCannotJoin(current, deformerId, rests, verticesOutsideGroup(current, drawableId, deformerId, verticesByDrawable[drawableId] ?: IntArray(0)))
+		}
+
+		rests
 	}
 }
 
@@ -186,6 +225,17 @@ internal fun EditorSession.runWeightToolOnSelection(tool: WeightTool, areaId: St
 	val targets = weightTargets()
 
 	runWeightTool(targets, weightToolOf(rows, tool), weightSubsetOf(rows, WeightSubset.ActiveGroup), areaId, joinRestsOfAnyGroup(targets))
+}
+
+/**
+ * Holds the vertices the session's selection is on, as [weightTargets] has it, to as many deformers as the rigger last
+ * set Limit Total to, and the triangles between them to what an export asks of them.  A group a vertex cannot join is
+ * not reported: the vertex keeps its weight among the others.
+ *
+ * @param String? areaId The area the operation strip shows in, or null.
+ */
+internal fun EditorSession.limitTotalOnSelection(areaId: String?) {
+	limitTotalWeights(weightTargets(), areaId = areaId, rule = exportedTriangles, joinRestsOf = restsOfAnyGroup())
 }
 
 /**

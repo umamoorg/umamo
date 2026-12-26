@@ -7,7 +7,6 @@ import org.umamo.edit.booleanValue
 import org.umamo.edit.choiceValue
 import org.umamo.edit.floatValue
 import org.umamo.edit.intValue
-import org.umamo.runtime.model.CUBISM_INFLUENCE_LIMIT
 
 /*
  * Parameter keys and builders for the weight tools on the operation settings strip.  They are declared here, in the
@@ -17,8 +16,8 @@ import org.umamo.runtime.model.CUBISM_INFLUENCE_LIMIT
 /** Maximum number of deformers allowed by the Limit parameter. */
 const val WEIGHT_LIMIT_MAX: Int = 8
 
-/** Default limit for Limit Total: the maximum number of influences a Cubism export can store per vertex. */
-const val WEIGHT_LIMIT_DEFAULT: Int = CUBISM_INFLUENCE_LIMIT
+/** Default limit for Limit Total: two deformers a vertex, the drawable's own parent counted where it keeps weight. */
+const val WEIGHT_LIMIT_DEFAULT: Int = 2
 
 /** Step size for normalized weight parameters (0 to 1). */
 private const val WEIGHT_ROW_STEP = 0.01f
@@ -40,7 +39,13 @@ object WeightParameterKeys {
 	/** Assign: weight given to the selected vertices. */
 	const val WEIGHT = "weights.weight"
 
-	/** Limit Total: maximum number of deformers a vertex may remain weighted to. */
+	/** Bind: how the weights are worked out. */
+	const val BIND_METHOD = "weights.bindMethod"
+
+	/** Label-key prefix for the Bind choices; followed by [BindMethod.parameterKey]. */
+	const val BIND_METHOD_CHOICE_PREFIX = "weights.bindMethod."
+
+	/** Limit Total and Bind: maximum number of deformers a vertex may remain weighted to. */
 	const val LIMIT = "weights.limit"
 
 	/** Normalize All: whether the active group's weights stay fixed while others are scaled. */
@@ -112,6 +117,39 @@ fun assignParameters(weight: Float): List<OperatorParameter> = listOf(OperatorPa
  * @return Float The weight to assign.
  */
 fun assignedWeightOf(parameters: List<OperatorParameter>, fallback: Float): Float = parameters.floatValue(WeightParameterKeys.WEIGHT, fallback)
+
+/**
+ * Builds the operation strip rows for a bind: how the weights are worked out, and the limit.
+ *
+ * @param BindMethod method How the weights are worked out.
+ * @param Int        limit  The maximum number of deformers allowed per vertex.
+ * @return List The parameter list.
+ */
+fun bindParameters(method: BindMethod, limit: Int): List<OperatorParameter> =
+	buildList {
+		add(
+			OperatorParameter.ChoiceParameter(
+				WeightParameterKeys.BIND_METHOD,
+				WeightParameterKeys.BIND_METHOD,
+				method.parameterKey,
+				BindMethod.entries.map { candidate -> ParameterChoice(candidate.parameterKey, WeightParameterKeys.BIND_METHOD_CHOICE_PREFIX + candidate.parameterKey) },
+			),
+		)
+		addAll(limitTotalParameters(limit))
+	}
+
+/**
+ * Reads how a bind works out weights from [parameters], or returns [fallback] if absent or unrecognized.
+ *
+ * @param List       parameters The operation strip parameters.
+ * @param BindMethod fallback   The method the command named.
+ * @return BindMethod The method.
+ */
+fun bindMethodOf(parameters: List<OperatorParameter>, fallback: BindMethod): BindMethod {
+	val key = parameters.choiceValue(WeightParameterKeys.BIND_METHOD, fallback.parameterKey)
+
+	return BindMethod.entries.firstOrNull { candidate -> candidate.parameterKey == key } ?: fallback
+}
 
 /**
  * Builds the operation strip row for Limit Total.

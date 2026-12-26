@@ -123,7 +123,7 @@ class SkinBindingTest {
 
 		// Vertex 0: two bones.  Vertex 1: two bones and the parent.  Vertex 2: a member at weight 0, and the parent.
 		assertContentEquals(intArrayOf(2, 3, 2, 1), skin.influenceCounts(4))
-		assertEquals(listOf(1), skin.verticesOverInfluenceLimit(4))
+		assertEquals(listOf(1), skin.verticesOverInfluenceLimit(4, limit = 2))
 		assertEquals(emptyList(), skin.verticesOverInfluenceLimit(4, limit = 3))
 	}
 

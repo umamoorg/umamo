@@ -34,26 +34,6 @@ import org.umamo.ui.resources.mesh_preset_standard
 import org.umamo.ui.resources.settings_check_for_updates_at_startup
 import org.umamo.ui.resources.settings_check_for_updates_at_startup_description
 import org.umamo.ui.resources.settings_check_for_updates_heading
-import org.umamo.ui.resources.settings_colors_active_selection_highlight
-import org.umamo.ui.resources.settings_colors_active_selection_highlight_description
-import org.umamo.ui.resources.settings_colors_pinned_placement
-import org.umamo.ui.resources.settings_colors_pinned_placement_description
-import org.umamo.ui.resources.settings_colors_role_active
-import org.umamo.ui.resources.settings_colors_role_active_description
-import org.umamo.ui.resources.settings_colors_role_hovered
-import org.umamo.ui.resources.settings_colors_role_hovered_description
-import org.umamo.ui.resources.settings_colors_role_idle
-import org.umamo.ui.resources.settings_colors_role_idle_description
-import org.umamo.ui.resources.settings_colors_role_selected
-import org.umamo.ui.resources.settings_colors_role_selected_description
-import org.umamo.ui.resources.settings_colors_role_unkeyed
-import org.umamo.ui.resources.settings_colors_role_unkeyed_description
-import org.umamo.ui.resources.settings_colors_selection_highlight
-import org.umamo.ui.resources.settings_colors_selection_highlight_description
-import org.umamo.ui.resources.settings_colors_warning
-import org.umamo.ui.resources.settings_colors_warning_description
-import org.umamo.ui.resources.settings_colors_weight_zero
-import org.umamo.ui.resources.settings_colors_weight_zero_description
 import org.umamo.ui.resources.settings_import_alignment
 import org.umamo.ui.resources.settings_import_alignment_description
 import org.umamo.ui.resources.settings_import_also_ignore_layer
@@ -117,7 +97,8 @@ import org.umamo.ui.resources.unit_percent
 import org.umamo.ui.theme.LocalUmamoColors
 import org.umamo.ui.theme.LocalUmamoIcons
 import org.umamo.ui.theme.LocalUmamoTypography
-import org.umamo.ui.viewport.ViewportColorSettings
+import org.umamo.ui.viewport.ViewportColorGroup
+import org.umamo.ui.viewport.ViewportColorSetting
 import org.umamo.ui.viewport.ViewportSettings
 import org.umamo.ui.workspace.operationstrip.artworkAnchorLabel
 
@@ -428,21 +409,6 @@ private fun KeyedSelectRow(
 }
 
 /**
- * The state a color row names, its label and tooltip.  The roles are shared by the mesh element groups, the warp
- * lattice, and the bone, so each description reads true for every group the role appears in.
- *
- * @property StringResource label       The row label.
- * @property StringResource description The row's tooltip.
- */
-private enum class ColorRole(val label: StringResource, val description: StringResource) {
-	Idle(Res.string.settings_colors_role_idle, Res.string.settings_colors_role_idle_description),
-	Selected(Res.string.settings_colors_role_selected, Res.string.settings_colors_role_selected_description),
-	Active(Res.string.settings_colors_role_active, Res.string.settings_colors_role_active_description),
-	Unkeyed(Res.string.settings_colors_role_unkeyed, Res.string.settings_colors_role_unkeyed_description),
-	Hovered(Res.string.settings_colors_role_hovered, Res.string.settings_colors_role_hovered_description),
-}
-
-/**
  * The Colors page: the viewport selection highlights and overlay colors (the collision warning, the pinned-placement
  * highlight), the Edit-mode gizmo palette (viewport.meshEdit.*) as one sub-panel per element and one for the vertex
  * weights, and the deformers (viewport.deformer.*) as one sub-panel for the warp lattice and one for the bone, each by
@@ -454,99 +420,45 @@ private enum class ColorRole(val label: StringResource, val description: StringR
 @Composable
 internal fun ColorsSection(folds: PreferencesFolds) {
 	SettingsCard(folds, PreferencesSection.ColorsViewport) {
-		ColorSettingRow(
-			Res.string.settings_colors_selection_highlight,
-			Res.string.settings_colors_selection_highlight_description,
-			ViewportColorSettings.SELECTION_HIGHLIGHT_KEY,
-			ViewportColorSettings.SELECTION_HIGHLIGHT_DEFAULT,
-		)
-		ColorSettingRow(
-			Res.string.settings_colors_active_selection_highlight,
-			Res.string.settings_colors_active_selection_highlight_description,
-			ViewportColorSettings.ACTIVE_SELECTION_HIGHLIGHT_KEY,
-			ViewportColorSettings.ACTIVE_SELECTION_HIGHLIGHT_DEFAULT,
-		)
-		ColorSettingRow(
-			Res.string.settings_colors_warning,
-			Res.string.settings_colors_warning_description,
-			ViewportColorSettings.WARNING_COLOR_KEY,
-			ViewportColorSettings.WARNING_COLOR_DEFAULT,
-		)
-		ColorSettingRow(
-			Res.string.settings_colors_pinned_placement,
-			Res.string.settings_colors_pinned_placement_description,
-			ViewportColorSettings.PINNED_PLACEMENT_COLOR_KEY,
-			ViewportColorSettings.PINNED_PLACEMENT_COLOR_DEFAULT,
-		)
+		ColorRows(ViewportColorGroup.Viewport)
 	}
 	SettingsCard(folds, PreferencesSection.ColorsMeshEditing) {
 		SettingsSubsection(folds, PreferencesSection.ColorsMeshEditingVertex) {
-			ColorRoleRow(ColorRole.Idle, ViewportColorSettings.VERTEX_IDLE_KEY, ViewportColorSettings.VERTEX_IDLE_DEFAULT)
-			ColorRoleRow(ColorRole.Selected, ViewportColorSettings.VERTEX_SELECTED_KEY, ViewportColorSettings.VERTEX_SELECTED_DEFAULT)
-			ColorRoleRow(ColorRole.Active, ViewportColorSettings.VERTEX_ACTIVE_KEY, ViewportColorSettings.VERTEX_ACTIVE_DEFAULT)
+			ColorRows(ViewportColorGroup.Vertex)
 		}
 		SettingsSubsection(folds, PreferencesSection.ColorsMeshEditingEdge) {
-			ColorRoleRow(ColorRole.Idle, ViewportColorSettings.EDGE_IDLE_KEY, ViewportColorSettings.EDGE_IDLE_DEFAULT)
-			ColorRoleRow(ColorRole.Selected, ViewportColorSettings.EDGE_SELECTED_KEY, ViewportColorSettings.EDGE_SELECTED_DEFAULT)
-			ColorRoleRow(ColorRole.Active, ViewportColorSettings.EDGE_ACTIVE_KEY, ViewportColorSettings.EDGE_ACTIVE_DEFAULT)
+			ColorRows(ViewportColorGroup.Edge)
 		}
 		SettingsSubsection(folds, PreferencesSection.ColorsMeshEditingFace) {
-			ColorRoleRow(ColorRole.Idle, ViewportColorSettings.FACE_IDLE_KEY, ViewportColorSettings.FACE_IDLE_DEFAULT)
-			ColorRoleRow(ColorRole.Selected, ViewportColorSettings.FACE_SELECTED_KEY, ViewportColorSettings.FACE_SELECTED_DEFAULT)
-			ColorRoleRow(ColorRole.Active, ViewportColorSettings.FACE_ACTIVE_KEY, ViewportColorSettings.FACE_ACTIVE_DEFAULT)
+			ColorRows(ViewportColorGroup.Face)
 		}
 		SettingsSubsection(folds, PreferencesSection.ColorsMeshEditingWeight) {
-			ColorSettingRow(
-				Res.string.settings_colors_weight_zero,
-				Res.string.settings_colors_weight_zero_description,
-				ViewportColorSettings.WEIGHT_ZERO_KEY,
-				ViewportColorSettings.WEIGHT_ZERO_DEFAULT,
-			)
+			ColorRows(ViewportColorGroup.Weight)
 		}
 	}
 	SettingsCard(folds, PreferencesSection.ColorsDeformers) {
 		SettingsSubsection(folds, PreferencesSection.ColorsDeformersLattice) {
-			ColorRoleRow(ColorRole.Idle, ViewportColorSettings.LATTICE_IDLE_KEY, ViewportColorSettings.LATTICE_IDLE_DEFAULT)
-			ColorRoleRow(ColorRole.Selected, ViewportColorSettings.LATTICE_SELECTED_KEY, ViewportColorSettings.LATTICE_SELECTED_DEFAULT)
-			ColorRoleRow(ColorRole.Active, ViewportColorSettings.LATTICE_ACTIVE_KEY, ViewportColorSettings.LATTICE_ACTIVE_DEFAULT)
-			ColorRoleRow(ColorRole.Unkeyed, ViewportColorSettings.LATTICE_PENDING_KEY, ViewportColorSettings.LATTICE_PENDING_DEFAULT)
-			ColorRoleRow(ColorRole.Hovered, ViewportColorSettings.LATTICE_HOVER_KEY, ViewportColorSettings.LATTICE_HOVER_DEFAULT)
+			ColorRows(ViewportColorGroup.Lattice)
 		}
 		SettingsSubsection(folds, PreferencesSection.ColorsDeformersBone) {
-			ColorRoleRow(ColorRole.Idle, ViewportColorSettings.BONE_IDLE_KEY, ViewportColorSettings.BONE_IDLE_DEFAULT)
-			ColorRoleRow(ColorRole.Selected, ViewportColorSettings.BONE_SELECTED_KEY, ViewportColorSettings.BONE_SELECTED_DEFAULT)
-			ColorRoleRow(ColorRole.Active, ViewportColorSettings.BONE_ACTIVE_KEY, ViewportColorSettings.BONE_ACTIVE_DEFAULT)
-			ColorRoleRow(ColorRole.Unkeyed, ViewportColorSettings.BONE_PENDING_KEY, ViewportColorSettings.BONE_PENDING_DEFAULT)
-			ColorRoleRow(ColorRole.Hovered, ViewportColorSettings.BONE_HOVER_KEY, ViewportColorSettings.BONE_HOVER_DEFAULT)
+			ColorRows(ViewportColorGroup.Bone)
 		}
 	}
 }
 
 /**
- * One color row for a [ColorRole] of an element group.
+ * The rows of one group of over-art colors, each a label bound to a [HexColorField] editing its settings key
+ * write-through.
  *
- * @param ColorRole role       The state the row colors.
- * @param String    key        The dotted settings key the row edits.
- * @param String    defaultHex The bundled default used when the key is absent.
+ * @param ViewportColorGroup group The group.
  */
 @Composable
-private fun ColorRoleRow(role: ColorRole, key: String, defaultHex: String) {
-	ColorSettingRow(role.label, role.description, key, defaultHex)
-}
-
-/**
- * One color row: a label bound to a [HexColorField] editing the given settings key write-through.
- *
- * @param StringResource label       The row label.
- * @param StringResource description What the color paints, the label's tooltip.
- * @param String         key         The dotted settings key the row edits.
- * @param String         defaultHex  The bundled default used when the key is absent.
- */
-@Composable
-private fun ColorSettingRow(label: StringResource, description: StringResource, key: String, defaultHex: String) {
-	var hexValue by rememberStringSetting(key, defaultHex)
-	PropertyFieldRow(label = stringResource(label), description = stringResource(description)) {
-		HexColorField(value = hexValue, onValueChange = { newValue -> hexValue = newValue }, modifier = Modifier.fillMaxWidth())
+private fun ColorRows(group: ViewportColorGroup) {
+	for (setting in ViewportColorSetting.entries.filter { entry -> entry.group == group }) {
+		var hexValue by rememberStringSetting(setting.key, setting.defaultHex)
+		PropertyFieldRow(label = stringResource(setting.label), description = stringResource(setting.description)) {
+			HexColorField(value = hexValue, onValueChange = { newValue -> hexValue = newValue }, modifier = Modifier.fillMaxWidth())
+		}
 	}
 }
 

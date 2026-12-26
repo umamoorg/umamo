@@ -12,6 +12,7 @@ import org.umamo.ui.resources.*
 import org.umamo.ui.viewport.ActiveMeshInfoLabel
 import org.umamo.ui.viewport.LocalAreaOverlays
 import org.umamo.ui.viewport.ModalOperatorBadge
+import org.umamo.ui.viewport.OverlayToggle
 import org.umamo.ui.viewport.ViewportZoomBadge
 import kotlin.math.roundToInt
 
@@ -63,7 +64,7 @@ internal fun UvHudOverlay(
 
 	// The info chips are what the area's General Information overlay toggle covers; the operator badge
 	// above is feedback and always shows.
-	if (LocalAreaOverlays.current?.effectiveInfo != false) {
+	if (LocalAreaOverlays.current?.shows(OverlayToggle.Info) != false) {
 		ActiveMeshInfoLabel(session = session, modifier = modifier)
 		ViewportZoomBadge(camera = liveCamera, modifier = modifier)
 	}

@@ -68,7 +68,7 @@ class KeymapPersistenceTest {
 		val settings = Settings.load(storage(), defaultJson)
 		val keymap = loadKeymap(settings)
 		assertEquals("palette.toggle", keymap.commandFor(chord("Space")))
-		assertEquals("object.setParent", keymap.commandFor(chord("primary+KeyP")))
+		assertEquals("object.parent", keymap.commandFor(chord("primary+KeyP")))
 		assertEquals(chord("primary+Digit0"), keymap.chordFor("view.fit"))
 		assertEquals(listOf(chord("primary+shift+KeyZ"), chord("primary+KeyY")), loadKeymap(Settings.load(storage(), cubismJson)).chordsFor("edit.redo"))
 	}
