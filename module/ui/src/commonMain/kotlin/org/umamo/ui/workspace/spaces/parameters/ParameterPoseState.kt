@@ -26,7 +26,7 @@ import org.umamo.ui.model.LiveParamsHandle
  * Stable, so a row handed the same state skips.  The values are snapshot state read one key at a time,
  * which is what keeps a scrub to the rows whose value moved.
  *
- * @param SnapshotStateMap<ParameterId, Float> values        The pose the panel holds, one value per parameter.
+ * @param SnapshotStateMap<ParameterId, Float> values        The pose the panel holds, one value per parameter the pose names.
  * @param ParameterPoseWriter                  writer        The lock-gated writes, which echo into [values].
  * @param Boolean                              showsRest     Whether every control shows its parameter's default: the pose is pinned, and
  *   the editor shows the rig at rest.  [values] keeps the pinned pose, which shows again once unpinned.
@@ -140,7 +140,7 @@ internal fun rememberParameterPoseWriter(liveParams: LiveParamsHandle?, session:
 }
 
 /**
- * The panel body's pose: the displayed values seeded from the live pose (or the defaults), the two
+ * The panel body's pose: the displayed values seeded from the live pose, the two
  * effects that keep them following it, and the writes gated on the lock.
  *
  * @param PuppetModel       puppet     The open document.
@@ -159,11 +159,9 @@ internal fun rememberParameterPoseState(puppet: PuppetModel, liveParams: LivePar
 	val parameterIds = remember(puppet) { puppet.parameters.map { parameter -> parameter.id } }
 	val values =
 		remember(parameterIds) {
-			mutableStateMapOf<ParameterId, Float>().apply {
-				puppet.parameters.forEach { parameter ->
-					put(parameter.id, liveParams?.values?.get(parameter.id) ?: parameter.default)
-				}
-			}
+			// Only what the pose names.  A new parameter has no value of its own until it is first posed, and shows its
+			// default as the model has it then.
+			mutableStateMapOf<ParameterId, Float>().apply { putAll(liveParams?.values.orEmpty()) }
 		}
 	// Reseed the sliders from the session pose when it changes out from under us - an undo / redo restores
 	// a prior pose, and these controls must follow it.  Mid-drag previews update [values] directly (the
@@ -180,11 +178,17 @@ internal fun rememberParameterPoseState(puppet: PuppetModel, liveParams: LivePar
 	//
 	// Through snapshotFlow rather than a composition read: the scrub path writes on every pointer move, and
 	// reading it in composition would recompose the whole panel per frame instead of only the sliders
-	// whose value actually moved.  Edit mode publishes an EMPTY pose, which writes nothing and so cannot
-	// disturb the locked panel's displayed values.
-	LaunchedEffect(liveParams, values) {
-		snapshotFlow { liveParams?.observedValues.orEmpty() }.collect { livePose ->
-			followPose(values, livePose)
+	// whose value actually moved.  Edit mode publishes an EMPTY pose, which is the rest pose it shows and not
+	// the rig's, so it is not followed: the panel keeps the pinned values for the way out.
+	LaunchedEffect(liveParams, values, session) {
+		if (liveParams == null) {
+			return@LaunchedEffect
+		}
+
+		snapshotFlow { liveParams.observedValues }.collect { livePose ->
+			if (session?.posePinned != true) {
+				followPose(values, livePose)
+			}
 		}
 	}
 	val parametersLocked = rememberParametersLocked(session)
