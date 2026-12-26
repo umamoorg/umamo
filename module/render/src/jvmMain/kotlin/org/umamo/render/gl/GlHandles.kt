@@ -187,6 +187,7 @@ internal class GlUniformLocations(program: Int) {
 	val weightOpacity = GL20.glGetUniformLocation(program, "weightOpacity")
 	val zeroWeightColor = GL20.glGetUniformLocation(program, "zeroWeightColor")
 	val zeroWeightCeiling = GL20.glGetUniformLocation(program, "zeroWeightCeiling")
+	val warningDraw = GL20.glGetUniformLocation(program, "warningDraw")
 }
 
 /**

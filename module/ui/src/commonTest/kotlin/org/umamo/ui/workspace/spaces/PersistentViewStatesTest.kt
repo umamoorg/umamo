@@ -211,6 +211,7 @@ class PersistentViewStatesTest {
 				"wireframe",
 				"wireframeCulling",
 				"weights",
+				"weightWarnings",
 				"dimBackFacing",
 				"deformerOpacity",
 				"wireframeOpacity",
@@ -227,7 +228,7 @@ class PersistentViewStatesTest {
 		assertEquals(JsonPrimitive(true), overlays["warps"])
 		assertEquals(JsonPrimitive(true), overlays["bones"])
 		assertTrue(
-			listOf("grid", "axes", "info", "wireframe", "selectionTint", "wireframeCulling", "weights", "weightOpacity", "zeroWeights", "dimBackFacing", "backFacingOpacity", "deformerOpacity", "wireframeOpacity", "gridGeometry").all { key -> overlays[key] is JsonNull },
+			listOf("grid", "axes", "info", "wireframe", "selectionTint", "wireframeCulling", "weights", "weightWarnings", "weightOpacity", "zeroWeights", "dimBackFacing", "backFacingOpacity", "deformerOpacity", "wireframeOpacity", "gridGeometry").all { key -> overlays[key] is JsonNull },
 			"a flag at its default, an opacity that is whole, and a grid that follows, is a null",
 		)
 
@@ -508,23 +509,26 @@ class PersistentViewStatesTest {
 		}
 	}
 
-	/** The weights row, its opacity, and each Zero Weights choice round-trip on a 2D viewport; a UV editor neither writes nor reads them. */
+	/** The weights row, its opacity, each Zero Weights choice, and the warnings row round-trip on a 2D viewport; a UV editor neither writes nor reads them. */
 	@Test
 	fun theWeightsRoundTrip() {
 		val saved = Viewport2DViewState()
 		saved.overlays[OverlayToggle.Weights] = true
 		saved.overlays[OverlayOpacity.Weights] = 0f
 		saved.overlays[OverlayZeroWeights] = ZeroWeights.All
+		saved.overlays[OverlayToggle.WeightWarnings] = false
 
 		val tree = saved.toJson()
 		val overlays = tree["overlays"] as JsonObject
 		assertEquals(JsonPrimitive(true), overlays["weights"])
 		assertEquals(JsonPrimitive(0f), overlays["weightOpacity"], "zero is a value, not a default")
 		assertEquals(JsonPrimitive("all"), overlays["zeroWeights"])
+		assertEquals(JsonPrimitive(false), overlays["weightWarnings"])
 		val reopened = Viewport2DViewState().also { state -> state.restore(tree) }
 		assertTrue(reopened.overlays[OverlayToggle.Weights])
 		assertEquals(0f, reopened.overlays[OverlayOpacity.Weights])
 		assertEquals(ZeroWeights.All, reopened.overlays[OverlayZeroWeights])
+		assertFalse(reopened.overlays[OverlayToggle.WeightWarnings])
 		assertEquals(tree, reopened.toJson(), "and the restored state writes the same member")
 
 		saved.overlays[OverlayZeroWeights] = ZeroWeights.None
@@ -538,7 +542,7 @@ class PersistentViewStatesTest {
 		assertEquals(FrameOverlays.DEFAULT_WEIGHT_OPACITY, uvReopened.overlays[OverlayOpacity.Weights])
 		assertEquals(ZeroWeights.Active, uvReopened.overlays[OverlayZeroWeights])
 		uvReopened.overlays[OverlayToggle.Grid] = false
-		assertTrue((uvReopened.toJson()["overlays"] as JsonObject).keys.none { key -> key in setOf("weights", "weightOpacity", "zeroWeights") }, "and writes none of their keys")
+		assertTrue((uvReopened.toJson()["overlays"] as JsonObject).keys.none { key -> key in setOf("weights", "weightOpacity", "zeroWeights", "weightWarnings") }, "and writes none of their keys")
 	}
 
 	/** A weightOpacity outside 0 to 1 and a zeroWeights that names no choice, or either of the wrong type, read as their defaults. */

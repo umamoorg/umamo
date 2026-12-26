@@ -31,11 +31,14 @@ import org.umamo.ui.action.CommandFamily
 import org.umamo.ui.action.CommandSection
 import org.umamo.ui.action.CommandTable
 import org.umamo.ui.resources.*
+import org.umamo.ui.transform.ExportWeightLossMemo
+import org.umamo.ui.transform.activeMeshWeightLoss
 import org.umamo.ui.transform.assignSelectedToVertexGroup
 import org.umamo.ui.transform.automaticWeightsOnSelection
 import org.umamo.ui.transform.copyActiveVertexWeightsToSelected
 import org.umamo.ui.transform.limitTotalOnSelection
 import org.umamo.ui.transform.runWeightToolOnSelection
+import org.umamo.ui.transform.selectVerticesOverWeightLimit
 
 /**
  * Builds the vertex group, weight tool, lock, and active-vertex weight commands.
@@ -50,6 +53,7 @@ internal fun vertexGroupCommands(
 ): List<Command> {
 	val inMeshEditSession = CommandAvailability { editorSession?.vertexGroupTarget() != null }
 	val hasWeightTargets = CommandAvailability { editorSession?.hasWeightTargets() == true }
+	val weightLossMemo = ExportWeightLossMemo()
 	val hasGroupsToLock = CommandAvailability { editorSession?.let { session -> session.vertexGroupDrawableId()?.let(session::hasVertexGroups) } == true }
 
 	/**
@@ -165,6 +169,15 @@ internal fun vertexGroupCommands(
 			groupLabel = Res.string.cmd_weights_limit_total_row,
 		) {
 			editorSession?.limitTotalOnSelection(routing.operationStripArea())
+		},
+		Command(
+			"weights.selectOverLimit",
+			title = Res.string.cmd_weights_select_over_limit,
+			availability = CommandAvailability { editorSession?.activeMeshWeightLoss(weightLossMemo) != null },
+			group = CommandSection.WeightTools,
+			groupLabel = Res.string.cmd_weights_select_over_limit_row,
+		) {
+			editorSession?.selectVerticesOverWeightLimit(weightLossMemo)
 		},
 		Command(
 			"vertexGroup.lockAll",

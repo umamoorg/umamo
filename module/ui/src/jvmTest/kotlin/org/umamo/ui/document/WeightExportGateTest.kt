@@ -46,6 +46,7 @@ import org.umamo.runtime.model.MeshDeltaForm
 import org.umamo.runtime.model.Parameter
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.RuntimeTarget
 import org.umamo.runtime.model.SkinBinding
 import org.umamo.runtime.model.SkinInfluence
 import org.umamo.runtime.model.boneId
@@ -54,6 +55,7 @@ import org.umamo.testkit.requireSample
 import org.umamo.ui.transform.boneRestOf
 import org.umamo.ui.transform.commitBoneRestEdit
 import org.umamo.ui.transform.createBoneAdjustable
+import org.umamo.ui.transform.exportWeightLossOf
 import org.umamo.ui.workspace.HoveredSurface
 import org.umamo.ui.workspace.SpaceKind
 import org.umamo.ui.workspace.commands.CommandRouting
@@ -374,14 +376,20 @@ class WeightExportGateTest {
 		val cmo3Notices = { renderCmo3Export(document, exportedModelFor(document, session), document.textures, "gate", nowMillis = 0L, obfuscateKey = 0).report.notices }
 		val moc3Notices = { reducedWeightsIn(prepareMoc3Export(document, exportedModelFor(document, session), document.textures, "gate", moc3ExportDialogDefaults()).report.notices) }
 
+		// Asked for a target with the limit, since the export has it whatever the file's own target is.
+		val lossInEditor = { exportWeightLossOf(session.model.value.copy(runtimeTarget = RuntimeTarget.Cubism53), session.model.value.drawables.first { drawable -> drawable.id == chain.id }) }
+
 		assertEquals(emptyList(), moc3Notices(), "as read, the chain has nothing to give up")
+		assertNull(lossInEditor(), "and the editor marks nothing")
 		assign(session, chain.id, third, 0.4f)
+		assertTrue(seam in assertNotNull(lossInEditor()).vertices, "the editor marks the vertex")
 		assertEquals(3, session.model.value.drawables.first { drawable -> drawable.id == chain.id }.skin?.weightsAt(seam)?.count { entry -> entry.weight > 0f }, "the vertex is under three deformers")
 		assertEquals(reduced, cmo3Notices(), "the CMO3 export says so")
 		assertEquals(reduced, moc3Notices(), "and so does the MOC3 export")
 
 		run(session, "weights.limitTotal")
 		assertEquals(emptyList(), moc3Notices(), "limited, the MOC3 export has nothing to give up")
+		assertNull(lossInEditor(), "nor has the editor anything to mark")
 		assertEquals(emptyList(), faultsOfCmo3Export(document, session, "${file.nameWithoutExtension}WeightsLimited"), "and the CMO3 is the session")
 	}
 
@@ -409,14 +417,19 @@ class WeightExportGateTest {
 		val cmo3Notices = { reducedWeightsIn(renderCmo3Export(document, exportedModelFor(document, session), document.textures, "gate", nowMillis = 0L, obfuscateKey = 0).report.notices) }
 		val moc3Notices = { reducedWeightsIn(prepareMoc3Export(document, exportedModelFor(document, session), document.textures, "gate", moc3ExportDialogDefaults()).report.notices) }
 
+		// Asked for a target with the limit, since the export has it whatever the file's own target is.
+		val lossInEditor = { exportWeightLossOf(session.model.value.copy(runtimeTarget = RuntimeTarget.Cubism53), session.model.value.drawables.first { drawable -> drawable.id == chain.id }) }
+
 		assertEquals(reduced, cmo3Notices(), "the CMO3 export says so")
 		assertEquals(reduced, moc3Notices(), "and so does the MOC3 export")
+		assertTrue(0 in assertNotNull(lossInEditor()).triangles, "and the editor marks the triangle")
 
 		session.setMode(EditorMode.Object)
 		run(session, "weights.limitTotal")
 
 		assertEquals(emptyList(), session.model.value.drawables.first { drawable -> drawable.id == chain.id }.skinProblems())
 		assertEquals(emptyList(), moc3Notices(), "limited, the MOC3 export has nothing to give up")
+		assertNull(lossInEditor(), "nor has the editor anything to mark")
 		assertEquals(emptyList(), faultsOfCmo3Export(document, session, "${file.nameWithoutExtension}WeightsShared"), "and the CMO3 is the session")
 	}
 

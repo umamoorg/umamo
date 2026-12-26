@@ -26,6 +26,12 @@ internal const val OVERLAY_DOT_SPACING_SHARE = 0.3f
 /** The radius, in display pixels, under which a mesh's shrunken dots are left out: its lines alone read better. */
 internal const val OVERLAY_DOT_MIN_RADIUS_PX = 1f
 
+/** The share of the warning color's alpha a triangle marked with a warning fills at, so the art and the weights show through it. */
+internal const val WARNING_FILL_ALPHA_SHARE = 0.75f
+
+/** How much larger than a vertex dot a warning's dot is, so it shows as a ring around the vertex dot drawn over it. */
+internal const val WARNING_DOT_SCALE = 1.8f
+
 /**
  * What an overlay draw needs from the frame it lands in, whichever scene that is.
  *
@@ -203,8 +209,8 @@ internal class MeshOverlayEncoder(
 	}
 
 	/**
-	 * Records an overlay's draws, domain-major: every entry's weight fill, its face fills, then its edges, then the
-	 * active edges, then the dots and the active dots, each domain binding its pipeline once.  An Edit overlay's
+	 * Records an overlay's draws, domain-major: every entry's weight fill, its warnings, its face fills, then its edges,
+	 * then the active edges, then the dots and the active dots, each domain binding its pipeline once.  An Edit overlay's
 	 * plain wireframe meshes sit ahead of the cage in store order and contribute their edges alone, so the
 	 * cage's edges land on top.
 	 *
@@ -245,6 +251,10 @@ internal class MeshOverlayEncoder(
 		// Under the rest of the cage, so a selected face, the edges, and the dots read over the ramp.
 		if (editing && frame.overlays.weightFillAlpha > 0f) {
 			drawWeights(pass, entries, store, frame)
+		}
+
+		if (editing && frame.overlays.weightWarnings) {
+			drawWarnings(pass, sizes, entries, store, frame)
 		}
 
 		if (editing) {
@@ -355,6 +365,48 @@ internal class MeshOverlayEncoder(
 				pass.drawOverlayWeightFill(entry.buffers, store, uniformsScratch)
 			}
 		}
+	}
+
+	/**
+	 * Records the warnings of every cage entry that marks any: its marked triangles filled, then a dot on each marked
+	 * vertex, in every select mode.  The dots keep their size at any zoom, where the cage's own shrink and drop out, since
+	 * a warning is looked for over the whole mesh.
+	 *
+	 * @param RenderPassEncoder      pass    The open pass.
+	 * @param MeshOverlaySizes       sizes   The overlay's sizes in display pixels.
+	 * @param List<OverlayDrawEntry> entries The overlay's entries, in store order.
+	 * @param DeformedPositionStore  store   The store the entries' positions are in.
+	 * @param OverlayFrame           frame   The pass's camera, viewport, scale, and palette.
+	 */
+	private fun drawWarnings(pass: RenderPassEncoder, sizes: MeshOverlaySizes, entries: List<OverlayDrawEntry>, store: DeformedPositionStore, frame: OverlayFrame) {
+		if (entries.none { entry -> entry.warned }) {
+			return
+		}
+
+		val color = frame.palette.warning
+		uniformsScratch.warningDraw = true
+
+		bind(pass, pipelines.overlayFaceFill, frame)
+		setColors(color, color, color, opaque = false, alphaScale = WARNING_FILL_ALPHA_SHARE)
+		uniformsScratch.sizePx = 0f
+		forEachCageEntry(entries) { entry ->
+			if (entry.warned) {
+				batch(entry)
+				pass.drawOverlayFaceFill(entry.buffers, store, uniformsScratch)
+			}
+		}
+
+		bind(pass, pipelines.overlayVertexDot, frame)
+		setColors(color, color, color, opaque = false)
+		uniformsScratch.sizePx = sizes.vertexDotRadiusPx * frame.pixelScale * WARNING_DOT_SCALE
+		forEachCageEntry(entries) { entry ->
+			if (entry.warned) {
+				batch(entry)
+				pass.drawOverlayVertexDots(entry.buffers, store, uniformsScratch)
+			}
+		}
+
+		uniformsScratch.warningDraw = false
 	}
 
 	/**

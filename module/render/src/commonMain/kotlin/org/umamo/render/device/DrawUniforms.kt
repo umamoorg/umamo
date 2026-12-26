@@ -241,8 +241,11 @@ public data class AxisLineUniforms(
  * under a drawable drawn in front of its own; -1 culls nothing, the other domains never read it.  A batched primitive
  * whose flag carries the back-facing bit draws at its color's alpha times the back alpha; 1 draws it as the others.
  *
- * The last three belong to the weight fill: its alpha, the color a marked vertex of weight 0 draws in, and the weight
- * at or under which a vertex is marked, so a value under every weight marks none.
+ * Three belong to the weight fill: its alpha, the color a marked vertex of weight 0 draws in, and the weight at or
+ * under which a vertex is marked, so a value under every weight marks none.
+ *
+ * A warning draw paints the batched faces or dots whose flag carries the warning bit, each in the idle color whatever
+ * its role, and leaves out the rest.
  */
 public class OverlayDrawUniforms {
 	var baseOffset: Int = 0
@@ -262,4 +265,5 @@ public class OverlayDrawUniforms {
 	var weightOpacity: Float = 1f
 	val zeroWeightColor: FloatArray = FloatArray(4)
 	var zeroWeightCeiling: Float = 0f
+	var warningDraw: Boolean = false
 }

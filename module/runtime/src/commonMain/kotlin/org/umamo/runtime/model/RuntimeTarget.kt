@@ -4,10 +4,10 @@ package org.umamo.runtime.model
  * The document's runtime-compatibility target: which runtime the rigger intends this puppet to run
  * on, selected in Properties > Document > Runtime.
  *
- * A target gates EDITING CONTROLS ONLY.  It never gates rendering (a document whose content already
- * exceeds the target keeps rendering everything), never gates saving to the native format or to
- * CMO3 (both always carry every feature), and only informs MOC3 export, where it selects the moc
- * version and drives the feature-strip confirmation.  This mirrors the official editor's own
+ * A target gates EDITING CONTROLS ONLY, the warnings about what it cannot hold among them.  It never
+ * gates rendering (a document whose content already exceeds the target keeps rendering everything),
+ * never gates saving to the native format or to CMO3 (both always carry every feature), and only
+ * informs MOC3 export, where it selects the moc version and drives the feature-strip confirmation.  This mirrors the official editor's own
  * "Model target version selection" behavior, which likewise keeps out-of-target data in the file.
  *
  * Ayagami is a third-party runtime (not an Umamo project) that ships two builds, one Cubism 5.0
@@ -80,7 +80,9 @@ enum class RuntimeTarget(
 			RuntimeFeature.PartComposite,
 			-> level >= 53
 
-			RuntimeFeature.ArtPath -> false
+			RuntimeFeature.ArtPath,
+			RuntimeFeature.UnlimitedVertexWeights,
+			-> false
 		}
 	}
 
@@ -168,4 +170,11 @@ enum class RuntimeFeature {
 
 	/** Vector-line art paths.  Official dialog: "ArtPath - SDK(N/A)/Latest Cubism only".  Informational only - CMO3 round-trip payload, not modeled. */
 	ArtPath,
+
+	/**
+	 * A vertex weighted to three or more deformers, its drawable's parent counted ([SkinBinding]).  Not in the official
+	 * dialog, since no Cubism version has it: a file holds a vertex weighted to two deformers as two welded copies, one
+	 * in each deformer's mesh.  (CMO3 §3 Skinning Chains.)
+	 */
+	UnlimitedVertexWeights,
 }

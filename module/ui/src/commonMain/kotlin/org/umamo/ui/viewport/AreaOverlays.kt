@@ -96,6 +96,7 @@ fun areaOverlaysFor(state: ViewportOverlayState?, applicationGrid: GridConfig): 
 			weights = state.shows(OverlayToggle.Weights),
 			weightOpacity = state[OverlayOpacity.Weights],
 			zeroWeights = state[OverlayZeroWeights],
+			weightWarnings = state.shows(OverlayToggle.WeightWarnings),
 		),
 	)
 }

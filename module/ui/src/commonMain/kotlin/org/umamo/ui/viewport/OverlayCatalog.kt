@@ -140,6 +140,20 @@ internal enum class OverlayToggle(
 	Weights("weights", false, OverlaySection.Weight, VIEWPORT_ONLY, Res.string.overlay_row_weights, Res.string.overlay_row_weights_description, Res.string.cmd_view_overlay_weights),
 
 	/**
+	 * The vertices and triangles of the meshes being edited that an export would take weight from, in the warning color.
+	 * On by default, since it draws only where there are some, and only under a runtime target with such a limit.
+	 */
+	WeightWarnings(
+		"weightWarnings",
+		true,
+		OverlaySection.Weight,
+		VIEWPORT_ONLY,
+		Res.string.overlay_row_weight_warnings,
+		Res.string.overlay_row_weight_warnings_description,
+		Res.string.cmd_view_overlay_weight_warnings,
+	),
+
+	/**
 	 * Whether the cage of a lattice being edited dims the parts that face away from the viewer, a wrap's back half, and
 	 * a click there takes the front over the back.
 	 */

@@ -94,41 +94,41 @@ fun SkinShareWeights.fitToCubism(
 }
 
 /**
- * Changes some vertices' weights so that an export takes nothing from them for the triangles between them
- * ([fitToCubism]).  A vertex joins a share only at a weight above 0: an export makes the copies at weight 0 it needs,
- * and they cost nothing.
+ * Gives some vertices the weights an export would leave them with ([fitToCubism]), so that it takes nothing more from
+ * them.  The whole mesh is judged as the export judges it, and only these vertices change.  A vertex joins a share only
+ * at a weight above 0: an export makes the copies at weight 0 it needs, and they cost nothing.
  *
  * An export starts without the copies a run here worked with, and may take another way through the triangles.  So the
- * weights are run over again until a run takes nothing.
+ * weights are run over again until a run takes nothing from these vertices.
  *
  * @param IntArray triangles     The mesh's triangles, three vertex indices each.
- * @param IntArray vertices      The vertices whose weights may change.  A triangle with another corner is passed over.
+ * @param IntArray vertices      The vertices whose weights may change.
  * @param Int      limit         The most shares each of those vertices has been held to.  Over [CUBISM_INFLUENCE_LIMIT] an
  *   export reduces the skin either way, so nothing is changed.
  * @param Function carriesWeight Whether a share (first argument) can carry weight on a vertex (second) that joins it.
  */
-fun SkinShareWeights.fitTrianglesBetween(triangles: IntArray, vertices: IntArray, limit: Int, carriesWeight: (shareIndex: Int, vertexIndex: Int) -> Boolean) {
+fun SkinShareWeights.fitVerticesToCubism(triangles: IntArray, vertices: IntArray, limit: Int, carriesWeight: (shareIndex: Int, vertexIndex: Int) -> Boolean) {
 	if (limit > CUBISM_INFLUENCE_LIMIT) {
 		return
 	}
 
-	val among = vertices.toHashSet()
-	val between = (0 until triangles.size / 3).filter { triangleIndex -> (0 until 3).all { corner -> triangles[triangleIndex * 3 + corner] in among } }
-	val corners = IntArray(between.size * 3) { cornerIndex -> triangles[between[cornerIndex / 3] * 3 + cornerIndex % 3] }
+	val changeable = vertices.toHashSet()
 	var round = 0
 
 	while (true) {
 		val tried = SkinShareWeights(shares, weights.map { held -> held.copyOf() })
 		// Past the last round no weight changes hands, so each run leaves fewer weights than there were and one comes to an end.
 		val weightChangesHands = round < FITTING_ROUNDS
-		val fit = tried.fitToCubism(corners) { shareIndex, vertexIndex -> weightChangesHands && carriesWeight(shareIndex, vertexIndex) }
+		// The rest of the mesh is left to the export, which gives weight to the parent alone.
+		val fit = tried.fitToCubism(triangles) { shareIndex, vertexIndex -> if (vertexIndex in changeable) weightChangesHands && carriesWeight(shareIndex, vertexIndex) else shares[shareIndex] == null }
+		val reduced = fit.reducedVertices.filter { vertexIndex -> vertexIndex in changeable }
 
-		if (fit.reducedVertices.isEmpty()) {
+		if (reduced.isEmpty()) {
 			return
 		}
 
 		for (shareIndex in shares.indices) {
-			for (vertexIndex in fit.reducedVertices) {
+			for (vertexIndex in reduced) {
 				val weight = tried.weights[shareIndex][vertexIndex]
 				val isNewCopy = weight == 0f && weights[shareIndex][vertexIndex].isNaN()
 				// The model reads a parent's weight that small as none.

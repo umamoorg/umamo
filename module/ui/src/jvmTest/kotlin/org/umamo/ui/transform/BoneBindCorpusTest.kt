@@ -1,9 +1,15 @@
 package org.umamo.ui.transform
 
+import org.umamo.edit.AdjustableOperationKind
+import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
+import org.umamo.edit.OperatorParameter
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.weight.BindMethod
+import org.umamo.edit.weight.WEIGHT_LIMIT_DEFAULT
+import org.umamo.edit.weight.WEIGHT_LIMIT_MAX
+import org.umamo.edit.weight.WeightParameterKeys
 import org.umamo.interop.skinning.fitToCubism
 import org.umamo.render.eval.BonePose
 import org.umamo.runtime.model.Deformer
@@ -13,6 +19,7 @@ import org.umamo.runtime.model.KeyformAxis
 import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.RuntimeTarget
 import org.umamo.runtime.model.skinProblems
 import org.umamo.runtime.model.skinShareWeightsOf
 import org.umamo.testkit.requireSample
@@ -23,6 +30,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -53,14 +61,16 @@ class BoneBindCorpusTest {
 	 * @param Drawable    drawable  The drawable.
 	 * @param Map         bones     The model's bones as the default pose draws them.
 	 * @param Int         boneCount How many of them to bind to.
+	 * @param Int         limit     The most deformers a vertex is left weighted to.
 	 * @return PuppetModel The model with the drawable bound.
 	 */
-	private fun boundToTheNearest(model: PuppetModel, drawable: Drawable, bones: Map<DeformerId, BonePose>, boneCount: Int): PuppetModel {
+	private fun boundToTheNearest(model: PuppetModel, drawable: Drawable, bones: Map<DeformerId, BonePose>, boneCount: Int, limit: Int = WEIGHT_LIMIT_DEFAULT): PuppetModel {
 		val rest = drawnAt(model, drawable, emptyMap())
 		val centerX = rest.filterIndexed { componentIndex, _ -> componentIndex % 2 == 0 }.average()
 		val centerZ = rest.filterIndexed { componentIndex, _ -> componentIndex % 2 == 1 }.average()
 		val nearest = bones.entries.sortedBy { (_, pose) -> hypot(pose.headWorldX - centerX, pose.headWorldZ - centerZ) }.take(boneCount).map { (boneId, _) -> SelectionTarget.Deformer(boneId) }
 		val session = EditorSession(model).apply { setSelection(Selection(nearest.toSet() + SelectionTarget.Drawable(drawable.id), nearest.first())) }
+		session.keepAdjustedRows(AdjustableOperationKind.BindToBones, listOf(OperatorParameter.IntParameter(WeightParameterKeys.LIMIT, WeightParameterKeys.LIMIT, limit, 1, WEIGHT_LIMIT_MAX)))
 		session.bindSelectionToBones(BindMethod.Automatic, null)
 
 		return session.model.value
@@ -90,6 +100,50 @@ class BoneBindCorpusTest {
 		}
 
 		assertTrue(underThree > 10, "of ${drawn.size} drawables $underThree are under three bones or more")
+	}
+
+	/** Bound at a limit no file holds, a drawable shows what an export would take, and selecting and limiting that clears it. */
+	@Test
+	fun limitingWhatAnExportWouldTakeClearsABindOverTheLimit() {
+		val file = requireSample("cmo3.sample")
+		val model = loadCmo3(file.readBytes(), file.name).puppet.copy(runtimeTarget = RuntimeTarget.Cubism53)
+		val bones = bonesOf(model)
+		val memo = ExportWeightLossMemo()
+		var lossy = 0
+
+		for (drawable in model.drawables.filter { candidate -> candidate.skin == null && candidate.mesh != null && captureDrawableWorlds(model, emptyMap(), listOf(candidate.id)).isNotEmpty() }) {
+			val bound = boundToTheNearest(model, drawable, bones, boneCount = 6, limit = 6)
+			val target = SelectionTarget.Drawable(drawable.id)
+			val session = EditorSession(bound).apply { setSelection(Selection(setOf(target), target)) }
+			session.setMode(EditorMode.Edit)
+
+			if (session.activeMeshWeightLoss(memo) == null) {
+				continue
+			}
+
+			lossy++
+
+			// Fitting some vertices can leave others to fit, so a second round is allowed for.
+			repeat(2) {
+				session.selectVerticesOverWeightLimit(memo)
+				session.limitTotalOnSelection(null)
+			}
+
+			assertNull(session.activeMeshWeightLoss(memo), drawable.id.raw)
+		}
+
+		assertTrue(lossy > 10, "$lossy drawables were over the limit")
+	}
+
+	/** What a file holds of a skin is what an export of it holds, so nothing of an import is marked. */
+	@Test
+	fun anImportedSkinHasNothingForAnExportToTake() {
+		val file = requireSample("cmo3.sample")
+		val model = loadCmo3(file.readBytes(), file.name).puppet.copy(runtimeTarget = RuntimeTarget.Cubism53)
+		val skinned = model.drawables.filter { drawable -> drawable.skin != null }
+
+		assertTrue(skinned.isNotEmpty(), "the sample holds a skinning chain")
+		assertEquals(emptyList(), skinned.filter { drawable -> exportWeightLossOf(model, drawable) != null }.map { drawable -> drawable.id.raw })
 	}
 
 	@Test

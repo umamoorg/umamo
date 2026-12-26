@@ -1,8 +1,11 @@
 package org.umamo.ui.transform
 
+import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
+import org.umamo.edit.MeshSelectMode
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.setMeshSelectMode
 import org.umamo.edit.weight.BindDrawable
 import org.umamo.edit.weight.BindMethod
 import org.umamo.edit.weight.BindPlaces
@@ -27,6 +30,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -35,6 +39,9 @@ private const val SIDE = 7
 
 /** How many random skins are tried. */
 private const val RANDOM_SKINS = 150
+
+/** The most times over that a mesh's vertices over the limit are selected and limited before it has to be clear. */
+private const val MOST_ROUNDS = 3
 
 /**
  * Limit Total and a bind against the export: whatever the weights of a mesh either goes over whole, an export then has
@@ -137,6 +144,38 @@ class LimitTotalExportTest {
 		}
 
 		assertTrue(joined > 0, "some vertices joined a group")
+	}
+
+	/**
+	 * Selecting what an export would take weight from and limiting it clears a mesh, in every select mode.  Fitting some
+	 * vertices can leave others to fit, so a mesh may take more than one round.
+	 */
+	@Test
+	fun limitingTheVerticesOverTheLimitClearsAMesh() {
+		var lossy = 0
+
+		for (seed in 0 until RANDOM_SKINS) {
+			val skin = randomSkin(Random(seed), listOf(SkinTestRig.upper, SkinTestRig.lower, side))
+			val session = EditorSession(rigWith(skin))
+			val target = SelectionTarget.Drawable(SkinTestRig.strip)
+			val memo = ExportWeightLossMemo()
+			session.setSelection(Selection(setOf(target), target))
+			session.setMode(EditorMode.Edit)
+			session.setMeshSelectMode(MeshSelectMode.entries[seed % MeshSelectMode.entries.size])
+			var rounds = 0
+
+			while (session.activeMeshWeightLoss(memo) != null) {
+				assertTrue(rounds < MOST_ROUNDS, "seed $seed: still over the limit after $rounds rounds")
+				session.selectVerticesOverWeightLimit(memo)
+				session.limitTotalOnSelection(null)
+				rounds++
+			}
+
+			assertNull(exportWeightLossOf(session.model.value, session.model.value.drawables.single()), "seed $seed: read afresh, it is clear too")
+			lossy += minOf(rounds, 1)
+		}
+
+		assertTrue(lossy > RANDOM_SKINS / 2, "$lossy of the skins had something to fit")
 	}
 
 	@Test

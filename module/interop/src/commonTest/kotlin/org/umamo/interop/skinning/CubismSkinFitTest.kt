@@ -3,6 +3,7 @@ package org.umamo.interop.skinning
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.SkinInfluence
 import org.umamo.runtime.model.SkinShareWeights
+import org.umamo.runtime.model.limitVertexShares
 import kotlin.math.abs
 import kotlin.random.Random
 import kotlin.test.Test
@@ -230,10 +231,10 @@ class CubismSkinFitTest {
 
 	/** Weight goes to the share the triangle is drawn by, and the corner that only needs a copy is not made to hold it. */
 	@Test
-	fun fittingTheTrianglesBetweenVerticesChangesOnlyWhatAnExportWouldTake() {
+	fun fittingVerticesChangesOnlyWhatAnExportWouldTake() {
 		val holds = arrayOf(mapOf(1 to 0.5f, 2 to 0.5f), mapOf(3 to 0.75f, 4 to 0.25f), mapOf(3 to 1f), mapOf(1 to 1f))
 		val shareWeights = sharesOf(*holds)
-		shareWeights.fitTrianglesBetween(intArrayOf(0, 1, 2, 0, 1, 3), intArrayOf(0, 1, 2, 3), 2) { _, _ -> true }
+		shareWeights.fitVerticesToCubism(intArrayOf(0, 1, 2, 0, 1, 3), intArrayOf(0, 1, 2, 3), 2) { _, _ -> true }
 
 		assertEquals(holds[0], holdsOf(shareWeights, 0))
 		assertEquals(mapOf(1 to 0.25f, 3 to 0.75f), holdsOf(shareWeights, 1))
@@ -242,22 +243,60 @@ class CubismSkinFitTest {
 		assertFalse(shareWeights.fitToCubism(intArrayOf(0, 1, 2, 0, 1, 3)).losesWeight)
 	}
 
+	/** An export takes the smallest weight here from v1.  It gives it up when it is asked for, and no other vertex does in its place. */
 	@Test
-	fun aTriangleIsPassedOverForACornerThatIsNotAskedForAndOverTheLimit() {
+	fun onlyTheVerticesAskedForChangeWhateverTheTriangleTheyAreIn() {
 		val holds = arrayOf(mapOf(1 to 0.5f, 2 to 0.5f), mapOf(3 to 0.75f, 4 to 0.25f), mapOf(1 to 1f))
 		val shareWeights = sharesOf(*holds)
-		shareWeights.fitTrianglesBetween(intArrayOf(0, 1, 2), intArrayOf(0, 1), 2) { _, _ -> true }
+		shareWeights.fitVerticesToCubism(intArrayOf(0, 1, 2), intArrayOf(0, 2), 2) { _, _ -> true }
 
-		shareWeights.fitTrianglesBetween(intArrayOf(0, 1, 2), intArrayOf(0, 1, 2), 3) { _, _ -> true }
+		assertEquals(holds.toList(), holds.indices.map { vertexIndex -> holdsOf(shareWeights, vertexIndex) }, "v1 is not asked for")
 
-		assertEquals(holds.toList(), holds.indices.map { vertexIndex -> holdsOf(shareWeights, vertexIndex) })
+		shareWeights.fitVerticesToCubism(intArrayOf(0, 1, 2), intArrayOf(0, 1, 2), 3) { _, _ -> true }
+
+		assertEquals(holds.toList(), holds.indices.map { vertexIndex -> holdsOf(shareWeights, vertexIndex) }, "an export reduces a skin held to more than it can hold either way")
+
+		shareWeights.fitVerticesToCubism(intArrayOf(0, 1, 2), intArrayOf(1), 2) { _, _ -> true }
+
+		assertEquals(listOf(holds[0], mapOf(1 to 0.25f, 3 to 0.75f), holds[2]), holds.indices.map { vertexIndex -> holdsOf(shareWeights, vertexIndex) }, "v1 alone settles the triangle")
+		assertFalse(shareWeights.fitToCubism(intArrayOf(0, 1, 2)).losesWeight)
+	}
+
+	/**
+	 * Whatever the skin and the vertices asked for, an export takes nothing more from them once they are fitted, and the
+	 * other vertices are left as they were.
+	 */
+	@Test
+	fun anExportTakesNothingMoreFromTheVerticesThatWereFitted() {
+		var changed = 0
+
+		for (seed in 0 until RANDOM_SKINS) {
+			val random = Random(seed)
+			val triangles = gridTriangles()
+			val holds = Array((GRID_SIDE + 1) * (GRID_SIDE + 1)) { randomHolds(random) }
+			val asked = holds.indices.filter { random.nextInt(3) > 0 }
+			val shareWeights = sharesOf(*holds)
+			asked.forEach { vertexIndex -> limitVertexShares(shareWeights.weights, vertexIndex, CUBISM_INFLUENCE_LIMIT) }
+			val limited = holds.indices.map { vertexIndex -> holdsOf(shareWeights, vertexIndex) }
+			shareWeights.fitVerticesToCubism(triangles, asked.toIntArray(), CUBISM_INFLUENCE_LIMIT) { shareIndex, vertexIndex -> seed % 2 == 0 || (shareIndex + vertexIndex) % 2 == 0 }
+			val fitted = holds.indices.map { vertexIndex -> holdsOf(shareWeights, vertexIndex) }
+
+			assertEquals(emptyList(), holds.indices.filter { vertexIndex -> vertexIndex !in asked && fitted[vertexIndex] != limited[vertexIndex] }, "seed $seed: the others are as they were")
+			changed += holds.indices.count { vertexIndex -> fitted[vertexIndex] != limited[vertexIndex] }
+
+			val export = shareWeights.fitToCubism(triangles)
+
+			assertEquals(emptyList(), asked.filter { vertexIndex -> vertexIndex in export.limitedVertices || vertexIndex in export.reducedVertices }, "seed $seed: an export takes nothing from these")
+		}
+
+		assertTrue(changed > RANDOM_SKINS, "the triangles take weight from the vertices asked for: $changed")
 	}
 
 	/** The model reads a parent's weight under its tolerance as none, so none that small is left with it. */
 	@Test
 	fun aWeightTooSmallForTheParentToKeepIsNotLeftWithIt() {
 		val shareWeights = sharesOf(mapOf(0 to 0.5f, 2 to 0.5f), mapOf(3 to 0.999998f, 4 to 0.000002f), mapOf(0 to 1f))
-		shareWeights.fitTrianglesBetween(intArrayOf(0, 1, 2), intArrayOf(0, 1, 2), 2) { _, _ -> true }
+		shareWeights.fitVerticesToCubism(intArrayOf(0, 1, 2), intArrayOf(0, 1, 2), 2) { _, _ -> true }
 
 		assertEquals(setOf(3), holdsOf(shareWeights, 1).keys)
 	}

@@ -23,7 +23,7 @@ import org.umamo.edit.weight.weightSubsetOf
 import org.umamo.edit.weight.weightTargets
 import org.umamo.edit.weight.weightToolOf
 import org.umamo.edit.weight.weightsAt
-import org.umamo.interop.skinning.fitTrianglesBetween
+import org.umamo.interop.skinning.fitVerticesToCubism
 import org.umamo.render.eval.ParentSpaceMapping
 import org.umamo.render.eval.parentSpaceAt
 import org.umamo.render.pointsHeld
@@ -41,10 +41,11 @@ import org.umamo.runtime.model.PuppetModel
 
 /**
  * What an export asks of a skin beyond the limit on each vertex: it draws a triangle from one deformer's piece of the
- * mesh, so the three corners need a deformer in common.
+ * mesh, so the three corners need a deformer in common.  The vertices it is run over are left with what an export would
+ * leave them with.
  */
 internal val exportedTriangles =
-	SkinShareRule { mesh, shareWeights, vertices, limit, carriesWeight -> shareWeights.fitTrianglesBetween(mesh.indices, vertices, limit, carriesWeight) }
+	SkinShareRule { mesh, shareWeights, vertices, limit, carriesWeight -> shareWeights.fitVerticesToCubism(mesh.indices, vertices, limit, carriesWeight) }
 
 /**
  * Rest positions for every vertex of [drawableId] in [deformerId]'s space at the default pose.
@@ -229,7 +230,7 @@ internal fun EditorSession.runWeightToolOnSelection(tool: WeightTool, areaId: St
 
 /**
  * Holds the vertices the session's selection is on, as [weightTargets] has it, to as many deformers as the rigger last
- * set Limit Total to, and the triangles between them to what an export asks of them.  A group a vertex cannot join is
+ * set Limit Total to, and to what an export asks of them on top ([exportedTriangles]).  A group a vertex cannot join is
  * not reported: the vertex keeps its weight among the others.
  *
  * @param String? areaId The area the operation strip shows in, or null.
