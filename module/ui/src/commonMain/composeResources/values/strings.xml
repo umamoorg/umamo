@@ -824,7 +824,7 @@
 	<string name="notice_bind_no_mesh">%1$d drawable(s) were not bound: They have no mesh.</string>
 	<string name="notice_bind_not_drawn">%1$d drawable(s) were skipped: They are not drawn at the default pose.</string>
 	<string name="notice_bind_bones_left_out">%1$d bone(s) were skipped: They are not drawn at the default pose, or no weights could be worked out from them.</string>
-	<string name="notice_bind_warps_with_no_bone">%1$d warp deformer(s) received no new weights: They have no bone above them to take weights from  or another warp deformer took them.</string>
+	<string name="notice_bind_warps_with_no_bone">%1$d warp deformer(s) received no new weights: They have no bone above them to take weights from or another warp deformer took them.</string>
 	<string name="notice_bind_blend_shapes">%1$d bound drawable(s) have blend shapes: These no longer move the vertices weighted to a bone.</string>
 	<string name="notice_bind_notes">Not everything could be weighted as asked.  See the log.</string>
 	<string name="notice_transform_deformed">Can't transform while parameters are away from their defaults.  Reset all parameters first.</string>
