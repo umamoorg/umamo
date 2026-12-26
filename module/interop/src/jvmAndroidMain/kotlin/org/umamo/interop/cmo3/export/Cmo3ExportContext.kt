@@ -40,8 +40,9 @@ import org.umamo.runtime.model.PuppetModel
  *                                           before the export changed the graph.
  * @property Map<DrawableId, String> skinnedNameByMesh The name of the session's skinned drawable behind each
  *                                           segment and hidden mesh it is written as, for a notice to name.
- * @property Set<DrawableId>         weldKeptMeshIds   Segments of skinned drawables whose own mesh matches the file,
- *                                           so redrawing them preserves the welded positions and texture coordinates.
+ * @property Set<DrawableId>         weldKeptMeshIds   Segments of skinned drawables whose own mesh matches the file, and
+ *                                           drawables that lost their skin and kept that mesh, so redrawing them
+ *                                           preserves the welded positions and texture coordinates.
  */
 internal class Cmo3ExportContext(
 	val target: Cmo3Model,

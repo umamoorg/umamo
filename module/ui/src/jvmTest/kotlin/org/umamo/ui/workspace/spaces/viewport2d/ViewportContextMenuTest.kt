@@ -47,6 +47,9 @@ import org.umamo.ui.model.LocalPuppet
 import org.umamo.ui.resources.Res
 import org.umamo.ui.resources.cmd_bone_auto_name_sides_row
 import org.umamo.ui.resources.cmd_bone_flip_names_row
+import org.umamo.ui.resources.cmd_object_bind_automatic_row
+import org.umamo.ui.resources.cmd_object_bind_empty_row
+import org.umamo.ui.resources.cmd_object_bind_envelope_row
 import org.umamo.ui.resources.cmd_object_clear_parent
 import org.umamo.ui.resources.cmd_object_delete
 import org.umamo.ui.resources.cmd_object_set_parent
@@ -383,7 +386,7 @@ class ViewportContextMenuTest {
 
 	/**
 	 * Object mode's menu offers Delete and the Parent family.  Set Parent is offered while the active deformer has
-	 * something selected to take, Clear Parent while something selected has a parent, and Delete takes the selection.
+	 * something selected to take, the binds while art is selected with a deformer of either kind, Clear Parent while something selected has a parent, and Delete takes the selection.
 	 */
 	@Test
 	fun theParentSubmenuAndDeleteActOnTheSelection() =
@@ -396,11 +399,13 @@ class ViewportContextMenuTest {
 			var parent = ""
 			var setParent = ""
 			var clearParent = ""
+			var binds = emptyList<String>()
 			mount(session) {
 				delete = stringResource(Res.string.cmd_object_delete)
 				parent = stringResource(Res.string.menu_parent)
 				setParent = stringResource(Res.string.cmd_object_set_parent)
 				clearParent = stringResource(Res.string.cmd_object_clear_parent)
+				binds = listOf(stringResource(Res.string.cmd_object_bind_automatic_row), stringResource(Res.string.cmd_object_bind_envelope_row), stringResource(Res.string.cmd_object_bind_empty_row))
 			}
 
 			rightClickTheSurface()
@@ -408,6 +413,7 @@ class ViewportContextMenuTest {
 			hoverMenuRow(parent)
 
 			assertEquals(1, menuRowsReading(setParent, pickable = true), "the active warp can take the selected art")
+			assertEquals(listOf(1, 1, 1), binds.map { bind -> menuRowsReading(bind, pickable = true) }, "a warp is bound to from here, where the pie is a bone's")
 			assertEquals(1, menuRowsReading(clearParent), "Clear Parent is listed")
 			assertEquals(0, menuRowsReading(clearParent, pickable = true), "and grayed while nothing selected has a parent")
 			clickMenuRow(setParent)

@@ -1173,6 +1173,46 @@ class RenderPassStructureTest {
 	}
 
 	/**
+	 * The marked triangles fill and the marked vertices dot in the warning color, over the weights and under the rest of the
+	 * cage, whatever the select mode, and only over the meshes that mark any in a frame that asks.  The dots are larger than
+	 * the vertex dots, and the draws after them are ordinary ones again.
+	 */
+	@Test
+	fun theWarningsDrawOverTheWeightsAndUnderTheCage() {
+		val source =
+			model(
+				drawables = listOf(drawable("plain", fullQuad()), drawable("art", bandQuad())),
+				backToFront = listOf(OrgChild.Drawable(DrawableId("plain")), OrgChild.Drawable(DrawableId("art"))),
+			)
+		val device = RecordingRenderDevice()
+		val renderer = posedRenderer(source, device)
+		val target = mainTarget(device)
+		renderer.setMeshOverlayPalette(MeshOverlayPalette.Classic.copy(warning = OverlayColor(0.25f, 0.5f, 0.75f, 0.8f)))
+		val weights = mapOf("art" to FloatArray(4))
+
+		for (selectMode in MeshOverlaySelectMode.entries) {
+			val overlay = overlayOver(MeshOverlayKind.Edit, selectMode, listOf("plain", "art"), weights = weights)
+			val marked = MeshOverlay(overlay.kind, overlay.selectMode, listOf(overlay.meshes[0], overlay.meshes[1].withWarnings(intArrayOf(1), intArrayOf(0), faceCount = 2)), overlay.sizes)
+
+			val draws = overlayDrawsFor(renderer, device, target, marked)
+			assertEquals(
+				listOf(PipelinePurpose.OverlayWeightFill to 4, PipelinePurpose.OverlayFaceFill to 4, PipelinePurpose.OverlayVertexDot to 4, PipelinePurpose.OverlayFaceFill to 0),
+				draws.take(4).map { draw -> draw.purpose to draw.baseOffset },
+				"$selectMode",
+			)
+			val warnings = draws.filter { draw -> draw.warningDraw }
+			assertEquals(draws.subList(1, 3), warnings, "the two after the weights draw the marks, and no other")
+			assertEquals(listOf(0.25f, 0.5f, 0.75f, 0.8f * WARNING_FILL_ALPHA_SHARE), warnings[0].idleColor, "the triangles let what is under them through")
+			assertEquals(listOf(0.25f, 0.5f, 0.75f, 0.8f), warnings[1].idleColor)
+			assertEquals(3.5f * WARNING_DOT_SCALE, warnings[1].sizePx)
+
+			val hidden = overlayDrawsFor(renderer, device, target, marked, FrameOverlays(weightWarnings = false))
+			assertEquals(draws.filterNot { draw -> draw.warningDraw }.map { draw -> draw.purpose to draw.baseOffset }, hidden.map { draw -> draw.purpose to draw.baseOffset }, "a frame that does not ask draws the cage alone")
+			assertTrue(overlayDrawsFor(renderer, device, target, overlay).none { draw -> draw.warningDraw }, "nor is there any where no mesh marks one")
+		}
+	}
+
+	/**
 	 * The weight fill among a frame's overlay draws.
 	 *
 	 * @param List<RecordedOverlayDraw> draws The overlay draws.

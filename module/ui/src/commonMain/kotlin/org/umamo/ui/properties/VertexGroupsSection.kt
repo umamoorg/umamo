@@ -1,6 +1,7 @@
 package org.umamo.ui.properties
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
@@ -30,6 +31,7 @@ import org.umamo.ui.action.CommandMenuRow
 import org.umamo.ui.action.ObserveForCommands
 import org.umamo.ui.action.rememberCommandMenu
 import org.umamo.ui.kit.BelowAnchorPositionProvider
+import org.umamo.ui.kit.Text
 import org.umamo.ui.kit.button.IconButton
 import org.umamo.ui.kit.chip.DropdownChip
 import org.umamo.ui.kit.field.NumberField
@@ -40,7 +42,9 @@ import org.umamo.ui.kit.field.RelationListField
 import org.umamo.ui.kit.menu.Menu
 import org.umamo.ui.resources.*
 import org.umamo.ui.theme.LocalUmamoIcons
+import org.umamo.ui.theme.LocalUmamoTypography
 import org.umamo.ui.theme.UmamoIcon
+import org.umamo.ui.transform.ExportWeightLossMemo
 
 /*
  * The Data tab's Vertex Groups section for a drawable with a mesh.
@@ -49,7 +53,8 @@ import org.umamo.ui.theme.UmamoIcon
  * weight the groups leave.  The list shows the parent's share first, then the groups in the skin's order.  One row is
  * the active group, the one Assign, Remove, Select, and Deselect act on, and a group can be locked against the weight
  * tools.  Which group is active, which are locked, the Weight, and Auto Normalize are the weight tools' settings: none
- * of them is an undo step or a change to the document.  Adding and removing a group are.
+ * of them is an undo step or a change to the document.  Adding and removing a group are.  The last row counts the
+ * vertices an export would take weight from, and shows only while there are some.
  */
 
 /** The Vertex Groups list's name in the editor entry's `listHeights` (UMA §7.3). */
@@ -58,7 +63,7 @@ private const val VERTEX_GROUPS_LIST_NAME = "vertexGroups"
 /** The step of a weight field's chevrons and scrub, the one Assign's own row on the operation strip takes. */
 internal const val WEIGHT_FIELD_STEP = 0.01f
 
-/** The section's menu: Remove from All, then the tools over all of a vertex's weights and the locks. */
+/** The section's menu: Remove from All, then the tools over all of a vertex's weights, the locks, and Remove All Groups. */
 private val VERTEX_GROUP_MENU_ROWS = listOf(CommandMenuRow.Single("vertexGroup.removeFromAll"), CommandMenuRow.Separator, CommandMenuRow.Members(CommandFamily.Weights))
 
 /**
@@ -86,6 +91,7 @@ internal val VertexGroupsSection =
 					PropertyRow(terms = listOf(Res.string.weights_options_weight)) { rowContext -> WeightRow(rowContext) },
 					PropertyRow(terms = listOf(Res.string.properties_field_auto_normalize)) { rowContext -> AutoNormalizeRow(rowContext) },
 					PropertyRow(terms = listOf(Res.string.menu_weights)) { rowContext -> WeightsMenuRow(drawable, rowContext) },
+					PropertyRow(terms = listOf(Res.string.properties_field_over_weight_limit, Res.string.cmd_weights_select_over_limit_row)) { rowContext -> OverWeightLimitRow(drawable, rowContext) },
 				)
 			}
 		},
@@ -264,7 +270,7 @@ private fun AutoNormalizeRow(context: PropertyContext) {
 }
 
 /**
- * The Weights dropdown menu (Remove from All, weight tools, and locks), hidden when it would target another mesh
+ * The Weights dropdown menu ([VERTEX_GROUP_MENU_ROWS]), hidden when it would target another mesh
  * ([weightCommandsActOn]).
  *
  * @param Drawable        drawable The shown drawable.
@@ -288,5 +294,37 @@ private fun WeightsMenuRow(drawable: Drawable, context: PropertyContext) {
 	) {
 		// The menu's own dismiss closes the popup, so a row's pick need not toggle `expanded`.
 		Menu(items = menu(), onDismissRequest = { expanded = false }, positionProvider = BelowAnchorPositionProvider)
+	}
+}
+
+/**
+ * How many of the drawable's vertices an export would take weight from, with the button that selects them.  Hidden while
+ * there are none, and when the button would act on another mesh ([weightCommandsActOn]).
+ *
+ * @param Drawable        drawable The shown drawable.
+ * @param PropertyContext context  The context supplying the model and the session.
+ */
+@Composable
+private fun OverWeightLimitRow(drawable: Drawable, context: PropertyContext) {
+	val memo = remember(drawable.id) { ExportWeightLossMemo() }
+	val vertexCount = drawable.mesh?.vertexCount ?: return
+	val loss = memo.lossOf(context.puppet, drawable) ?: return
+
+	if (!weightCommandsActOn(drawable, context)) {
+		return
+	}
+
+	Column(modifier = Modifier.fillMaxWidth()) {
+		PropertyFieldRow(stringResource(Res.string.properties_field_over_weight_limit), description = stringResource(Res.string.properties_field_over_weight_limit_description)) {
+			// Out of the mesh's vertices, since a bare count beside the label reads as the limit itself.
+			Text(text = stringResource(Res.string.status_mesh_vertices, loss.vertices.size, vertexCount), style = LocalUmamoTypography.current.bodySmall)
+		}
+
+		PropertyFieldRow(label = "") {
+			// Asked in here as well: a field row's content recomposes on its own, and the button must follow what this reads.
+			if (weightCommandsActOn(drawable, context)) {
+				CommandButton("weights.selectOverLimit", modifier = Modifier.fillMaxWidth(), underHeading = true)
+			}
+		}
 	}
 }

@@ -184,21 +184,7 @@ object Cmo3Export {
 					(chain.segmentIds + listOfNotNull(chain.originalId)).forEach { meshId -> put(meshId, name) }
 				}
 			}
-		// The weld is the skinned drawable's own mesh's.  A vertex that changes groups has its segments drawn anew,
-		// each vertex where the file had it and with the texture coordinates the file gave it.
-		val liftedDrawableById = lowered.stored?.lifted?.drawables?.associateBy { drawable -> drawable.id }.orEmpty()
-		val sessionDrawableById = edited.drawables.associateBy { drawable -> drawable.id }
-		val weldKeptMeshIds =
-			buildSet {
-				for (chain in lowered.chains) {
-					val asLifted = liftedDrawableById[chain.drawableId] ?: continue
-
-					if (sameCanvasMesh(asLifted.mesh, sessionDrawableById[chain.drawableId]?.mesh)) {
-						addAll(chain.segmentIds)
-					}
-				}
-			}
-		val context = Cmo3ExportContext(target, modelSource, target.edit(), baseline, written, textureFrames, tileRasters, nowMillis, chainVertexIds, chainStoredUvs, skinnedNameByMesh, weldKeptMeshIds)
+		val context = Cmo3ExportContext(target, modelSource, target.edit(), baseline, written, textureFrames, tileRasters, nowMillis, chainVertexIds, chainStoredUvs, skinnedNameByMesh, weldKeptMeshIdsOf(edited, lowered, diff, modelSource))
 
 		inexactSkins.forEach(notices::add)
 
@@ -260,6 +246,36 @@ object Cmo3Export {
 		}
 
 		return written
+	}
+
+	/**
+	 * The meshes a skin has the export draw anew, where the session has the skinned drawable's own mesh as the file does.
+	 * The weld is that mesh's: each vertex is written where the file had it, with the texture coordinates the file gave it.
+	 *
+	 * @param PuppetModel  edited      The session's model.
+	 * @param LoweredSkins lowered     The model with its skins written out.
+	 * @param PuppetDiff   diff        What the export writes.
+	 * @param CModelSource modelSource The graph, before any pass writes to it.
+	 * @return Set<DrawableId> The segments of such a drawable, or the drawable itself where it has lost its skin and is
+	 *   written as the one mesh it is.
+	 */
+	private fun weldKeptMeshIdsOf(edited: PuppetModel, lowered: LoweredSkins, diff: PuppetDiff, modelSource: CModelSource): Set<DrawableId> {
+		// A session with no skin was compared with the file unmerged.  Only one that let some of its meshes and glue go can
+		// be one that took the last skin off.
+		val lostMeshesAndGlue = diff.drawables.any { drawable -> drawable is EntityDiff.Deleted } && diff.glues.any { glue -> glue is GlueDiff.Deleted }
+		val lifted = lowered.stored?.lifted ?: if (lostMeshesAndGlue) Cmo3Import.fromModelSource(modelSource, liftSkinning = true) else return emptySet()
+		val sessionDrawableById = edited.drawables.associateBy { drawable -> drawable.id }
+		val segmentIdsByDrawable = lowered.chains.associate { chain -> chain.drawableId to chain.segmentIds }
+
+		return buildSet {
+			for (asLifted in lifted.drawables) {
+				val inSession = sessionDrawableById[asLifted.id] ?: continue
+
+				if ((inSession.skin != null || asLifted.skin != null) && sameCanvasMesh(asLifted.mesh, inSession.mesh)) {
+					addAll(if (inSession.skin == null) listOf(asLifted.id) else segmentIdsByDrawable[asLifted.id].orEmpty())
+				}
+			}
+		}
 	}
 
 	/**

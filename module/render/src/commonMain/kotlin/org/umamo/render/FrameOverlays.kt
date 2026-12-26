@@ -57,6 +57,8 @@ import org.umamo.runtime.model.DeformerId
  *   A mesh with no weights draws none; true by default for headless renders.
  * @property Float       weightOpacity     The alpha of the weight fill, 0 to 1.
  * @property ZeroWeights zeroWeights       Which weight-0 vertices use the palette's zero color instead of the ramp's lowest.
+ * @property Boolean     weightWarnings    Whether the vertices and triangles the Edit cage marks with a warning draw in the
+ *   palette's warning color.  A mesh with none marked draws none; true by default for headless renders.
  */
 data class FrameOverlays(
 	val gridLines: Boolean = true,
@@ -75,7 +77,20 @@ data class FrameOverlays(
 	val weights: Boolean = true,
 	val weightOpacity: Float = DEFAULT_WEIGHT_OPACITY,
 	val zeroWeights: ZeroWeights = ZeroWeights.Active,
+	val weightWarnings: Boolean = true,
 ) {
+	/** Whether any wireframe draws: it is shown, and not faded out whole. */
+	val drawsWireframe: Boolean
+		get() = wireframe && wireframeOpacity > 0f
+
+	/** The alpha the weight fill draws at, 0 to 1; 0 where the frame draws none. */
+	val weightFillAlpha: Float
+		get() = if (weights) weightOpacity.coerceIn(0f, 1f) else 0f
+
+	/** What a back-facing primitive's alpha is multiplied by, 0 to 1; 1 where the frame does not dim them. */
+	val backFacingAlpha: Float
+		get() = if (dimBackFacing) backFacingOpacity.coerceIn(0f, 1f) else 1f
+
 	companion object {
 		/** The back-facing opacity an area starts at, and a headless render draws at. */
 		const val DEFAULT_BACK_FACING_OPACITY: Float = 0.3f

@@ -30,6 +30,10 @@
 2.) Pen Input Work
 3.) Physics
 
+### 0.10.0 Goals - May
+1.) Automatic mesh rework.
+2.) Mesh editing tools.  Add vertices and so on.
+
 ### 1.0.0 Goals - June/July
 1.) Polish UMA.md format document and publish it.
 2.) Big release!~
@@ -59,6 +63,7 @@
 ## Bugs
 * Gate generate mesh commands when editing deformers.
 * Saving an UMA while in edit mode with multiple selections will resulting in only the active selection being selected when reopening.
+* When importing artwork into a fresh document it should reframe the viewport afterwards.
 
 ## Performance
 * Investigate wireframe overlay performance and see if it can be improved.

@@ -36,7 +36,7 @@ import org.umamo.ui.resources.settings_interface_theme
 import org.umamo.ui.resources.settings_section_display
 import org.umamo.ui.resources.settings_viewport_show_by_default
 import org.umamo.ui.theme.UmamoTheme
-import org.umamo.ui.viewport.ViewportColorSettings
+import org.umamo.ui.viewport.ViewportColorSetting
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -135,11 +135,11 @@ class SettingsWindowFoldTest {
 			// A color of its own under each bone key, which no lattice row holds.
 			val boneColors =
 				mapOf(
-					ViewportColorSettings.BONE_IDLE_KEY to "#FF010203",
-					ViewportColorSettings.BONE_SELECTED_KEY to "#FF040506",
-					ViewportColorSettings.BONE_ACTIVE_KEY to "#FF070809",
-					ViewportColorSettings.BONE_PENDING_KEY to "#FF0D0E0F",
-					ViewportColorSettings.BONE_HOVER_KEY to "#FF0A0B0C",
+					ViewportColorSetting.BoneIdle.key to "#FF010203",
+					ViewportColorSetting.BoneSelected.key to "#FF040506",
+					ViewportColorSetting.BoneActive.key to "#FF070809",
+					ViewportColorSetting.BonePending.key to "#FF0D0E0F",
+					ViewportColorSetting.BoneHover.key to "#FF0A0B0C",
 				)
 
 			for ((key, hex) in boneColors) {
@@ -188,7 +188,7 @@ class SettingsWindowFoldTest {
 	fun theMeshEditingCardHoldsTheZeroWeightColor() =
 		runComposeUiTest {
 			val settings = bundledSettings()
-			settings.set(ViewportColorSettings.WEIGHT_ZERO_KEY, JsonPrimitive("#FF010203"))
+			settings.set(ViewportColorSetting.WeightZero.key, JsonPrimitive("#FF010203"))
 			val labels = mutableMapOf<String, String>()
 			setContent {
 				labels["colors"] = stringResource(Res.string.settings_category_colors)

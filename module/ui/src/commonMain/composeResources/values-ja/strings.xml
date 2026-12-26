@@ -34,7 +34,7 @@
   alone, which no string names yet.  Weight: ウェイト, Blender's own rendering, and ボーンのウェイト for a
   drawable's bone weights.
 
-  Vertex Group: 頂点グループ
+  Vertex Group: 頂点グループ.  Weight Limit: ウェイト上限, how many deformers a vertex may be weighted to.
 
   Key: キー.  Keyform: キーフォーム.  Keyframe: キーフレーム, reserved for a future dopesheet and never
   used for a keyform parameter.
@@ -45,7 +45,8 @@
   余白, which is Margin.  Extrude: 縁の延長 for a tile's edge color.  The Edit mode command that pulls
   a new bone out of a bone's ヘッド or テール is 押し出し, Blender's own rendering.
 
-  Bind: 紐付け, as in 紐付け済み, 未紐付け, 再紐付け, and 紐付けを解除.  リンク is only for pairing two
+  Bind: 紐付け, as in 紐付け済み, 未紐付け, 再紐付け, and 紐付けを解除.  Binding art to bones is
+  紐付け too, as in ボーンに紐付け.  リンク is only for pairing two
   parameters.  A glue that is re-bound is 再結合, a separate sense.
 
   Glue: グルー.  Blend Shape: ブレンドシェイプ, apart from the Blend Mode field, ブレンド.  Group Mode:
@@ -425,7 +426,14 @@
 	<string name="cmd_toggle_visibility">表示の切り替え</string>
 	<string name="cmd_hide_unselected">選択以外を非表示</string>
 	<string name="cmd_object_delete">削除</string>
+	<string name="cmd_object_parent">親</string>
 	<string name="cmd_object_set_parent">親を設定</string>
+	<string name="cmd_object_bind_automatic">自動ウェイトで紐付け</string>
+	<string name="cmd_object_bind_automatic_row">自動ウェイトで紐付け</string>
+	<string name="cmd_object_bind_envelope">エンベロープウェイトで紐付け</string>
+	<string name="cmd_object_bind_envelope_row">エンベロープウェイトで紐付け</string>
+	<string name="cmd_object_bind_empty">空のグループで紐付け</string>
+	<string name="cmd_object_bind_empty_row">空のグループで紐付け</string>
 	<string name="cmd_object_clear_parent">親を解除</string>
 	<string name="cmd_unhide_all">すべて再表示</string>
 
@@ -499,6 +507,7 @@
 	<string name="history_bone_auto_name_sides">ボーン名に左右を自動設定</string>
 	<string name="history_weight_add_group">頂点グループを追加</string>
 	<string name="history_weight_remove_group">頂点グループを削除</string>
+	<string name="history_weight_remove_all_groups">すべての頂点グループを削除</string>
 	<string name="history_weight_assign">ウェイトを割り当て</string>
 	<string name="history_weight_remove_from_group">頂点グループから削除</string>
 	<string name="history_weight_remove_from_all_groups">すべての頂点グループから削除</string>
@@ -512,6 +521,8 @@
 	<string name="history_weight_normalize_vertex">頂点のウェイトを正規化</string>
 	<string name="history_weight_copy_from_vertex">頂点のウェイトをコピー</string>
 	<string name="history_weight_limit_total">ウェイトの合計数を制限</string>
+	<string name="history_weight_bind">ボーンに紐付け</string>
+	<string name="history_weight_automatic">ボーンから自動ウェイトを設定</string>
 	<string name="history_lattice_subdivide">格子を細分化</string>
 	<string name="history_deformer_add_warp">ワープデフォーマを追加</string>
 	<string name="history_deformer_add_bone">ボーンを追加</string>
@@ -684,6 +695,12 @@
 	<string name="notice_bone_sides_already_named">名前を変更したボーンはありません：すでに左右に合った名前か、中心線上にあります。</string>
 	<string name="notice_weights_group_not_drawn">%1$s に頂点を追加できませんでした：デフォルトのポーズで描画されていません。</string>
 	<string name="notice_weights_group_out_of_reach">%1$s に追加できない頂点があります：デフォルトのポーズでは描画位置に届きません。</string>
+	<string name="notice_bind_no_mesh">ドローアブル %1$d 個を紐付けできませんでした：メッシュがありません。</string>
+	<string name="notice_bind_not_drawn">ドローアブル %1$d 個をスキップしました：デフォルトのポーズで描画されていません。</string>
+	<string name="notice_bind_bones_left_out">ボーン %1$d 個をスキップしました：デフォルトのポーズで描画されていないか、ウェイトを計算できませんでした。</string>
+	<string name="notice_bind_warps_with_no_bone">ワープデフォーマ %1$d 個に新しいウェイトを付けられませんでした：上の階層にボーンがないか、ほかのワープデフォーマがそのボーンのウェイトを受け取っています。</string>
+	<string name="notice_bind_blend_shapes">紐付けたドローアブルのうち %1$d 個にブレンドシェイプがあります：ボーンにウェイトがある頂点は、ブレンドシェイプでは動かなくなります。</string>
+	<string name="notice_bind_notes">一部のウェイトを指定どおりに設定できませんでした。詳細はログに記録されています。</string>
 	<string name="notice_transform_deformed">パラメータがデフォルト値から動いている間は変形操作できません。先にパラメータをすべてリセットしてください。</string>
 	<string name="notice_transform_under_unkeyed_pose">キー未設定のポーズを持つデフォーマの下では変形操作できません。先にキーを挿入するか、ポーズの編集をクリアしてください。</string>
 	<string name="notice_unknown">この操作は実行できません。</string>
@@ -763,6 +780,8 @@
 	<string name="cmd_vertex_group_deselect_row">選択解除</string>
 	<string name="cmd_vertex_group_remove_from_all">すべての頂点グループから削除</string>
 	<string name="cmd_vertex_group_remove_from_all_row">すべてから削除</string>
+	<string name="cmd_weights_automatic">ボーンから自動ウェイトを設定</string>
+	<string name="cmd_weights_automatic_row">ボーンから自動設定</string>
 	<string name="cmd_weights_normalize_all">すべてのウェイトを正規化</string>
 	<string name="cmd_weights_normalize_all_row">すべて正規化</string>
 	<string name="cmd_weights_normalize">頂点グループを正規化</string>
@@ -779,12 +798,16 @@
 	<string name="cmd_weights_smooth_row">スムーズ</string>
 	<string name="cmd_weights_limit_total">ウェイトの合計数を制限</string>
 	<string name="cmd_weights_limit_total_row">合計数を制限</string>
+	<string name="cmd_weights_select_over_limit">ウェイト上限を超えた頂点を選択</string>
+	<string name="cmd_weights_select_over_limit_row">上限超過を選択</string>
 	<string name="cmd_vertex_group_lock_all">すべての頂点グループをロック</string>
 	<string name="cmd_vertex_group_lock_all_row">すべてロック</string>
 	<string name="cmd_vertex_group_unlock_all">すべての頂点グループのロックを解除</string>
 	<string name="cmd_vertex_group_unlock_all_row">すべてロック解除</string>
 	<string name="cmd_vertex_group_invert_locks">頂点グループのロックを反転</string>
 	<string name="cmd_vertex_group_invert_locks_row">ロックを反転</string>
+	<string name="cmd_vertex_group_remove_all">すべての頂点グループを削除</string>
+	<string name="cmd_vertex_group_remove_all_row">すべてのグループを削除</string>
 	<string name="cmd_weights_normalize_vertex">頂点のウェイトを正規化</string>
 	<string name="cmd_weights_normalize_vertex_row">正規化</string>
 	<string name="cmd_weights_copy_vertex">頂点のウェイトを選択した頂点にコピー</string>
@@ -938,6 +961,7 @@
 	<string name="overlay_deformer_opacity">不透明度</string>
 	<string name="overlay_section_weight">ウェイト</string>
 	<string name="overlay_row_weights">頂点グループのウェイト</string>
+	<string name="overlay_row_weight_warnings">ウェイト上限の警告</string>
 	<string name="overlay_weight_opacity">不透明度</string>
 	<string name="overlay_zero_weights">ウェイト 0 の頂点</string>
 	<string name="overlay_zero_weights_none">なし</string>
@@ -966,6 +990,7 @@
 	<string name="overlay_deformer_opacity_description">ビューポートに描くワープデフォーマの格子とボーンの不透明度。</string>
 	<string name="overlay_section_weight_description">頂点のウェイトの表示に関する視覚的な補助。</string>
 	<string name="overlay_row_weights_description">編集中のメッシュを、アクティブな頂点グループのウェイトに応じて、0 の青から 1 の赤までの色で表示します。</string>
+	<string name="overlay_row_weight_warnings_description">編集中のメッシュで、CMO3 や MOC3 へのエクスポート時にウェイトが失われる頂点と三角形を表示します。</string>
 	<string name="overlay_weight_opacity_description">ビューポートに描くウェイトの色の不透明度。</string>
 	<string name="overlay_zero_weights_description">専用の色で表示する、ウェイトのない頂点の範囲。「アクティブ」はアクティブな頂点グループにウェイトのない頂点、「すべて」はどの頂点グループにもウェイトのない頂点だけを表示します。</string>
 	<string name="overlay_section_lattice_description">ワープデフォーマの格子を編集するときの視覚的な補助。</string>
@@ -1015,6 +1040,7 @@
 	<string name="cmd_view_overlay_wireframe">ワイヤーフレームの表示切り替え</string>
 	<string name="cmd_view_overlay_wireframe_culling">ワイヤーフレームの隠れた部分の省略を切り替え</string>
 	<string name="cmd_view_overlay_weights">頂点グループのウェイトの表示切り替え</string>
+	<string name="cmd_view_overlay_weight_warnings">ウェイト上限の警告の表示切り替え</string>
 	<string name="cmd_view_overlay_dim_back_facing">格子の裏面を薄く表示するかを切り替え</string>
 	<string name="sidebar_tab_item">アイテム</string>
 	<string name="sidebar_tab_tool">ツール</string>
@@ -1106,6 +1132,7 @@
 	<string name="runtime_feature_extended_blend_modes">ブレンドモード</string>
 	<string name="runtime_feature_part_composite">パーツ合成（オフスクリーン描画）</string>
 	<string name="runtime_feature_art_path">アートパス</string>
+	<string name="runtime_feature_unlimited_vertex_weights">1 つの頂点に 3 つ以上のデフォーマ</string>
 	<string name="properties_texture_source">テクスチャソース: %1$s</string>
 	<string name="properties_texture_own">独自のアトラス割り当て</string>
 	<string name="properties_field_pinned">ピン留め</string>
@@ -1127,6 +1154,7 @@
 	<string name="properties_field_culling">裏面をカリング</string>
 	<string name="properties_field_invert_mask">マスクを反転</string>
 	<string name="properties_field_auto_normalize">自動正規化</string>
+	<string name="properties_field_over_weight_limit">ウェイト上限の超過</string>
 	<string name="properties_field_flip_x">左右反転</string>
 	<string name="properties_field_flip_y">上下反転</string>
 	<string name="properties_field_head_x">ヘッド X</string>
@@ -1196,6 +1224,10 @@
 	<string name="weights_options_subset">対象</string>
 	<string name="weights_subset_active_group">アクティブなグループ</string>
 	<string name="weights_subset_all_groups">すべてのグループ</string>
+	<string name="weights_options_bind_method">ウェイト</string>
+	<string name="weights_bind_method_automatic">自動</string>
+	<string name="weights_bind_method_envelope">エンベロープ</string>
+	<string name="weights_bind_method_empty">空のグループ</string>
 	<string name="weights_options_add_weights">ウェイトを追加</string>
 	<string name="weights_options_remove_weights">ウェイトを削除</string>
 	<string name="weights_options_keep_single">最後の 1 つを残す</string>
@@ -1293,6 +1325,7 @@
 	<string name="properties_field_masked_by_description">ここに挙げたドローアブルでこのドローアブルをクリッピングし、それらのアートがある部分にだけ表示します。</string>
 	<string name="properties_field_invert_mask_description">マスクのアートがある部分ではなく、ない部分にだけドローアブルを表示します。</string>
 	<string name="properties_field_auto_normalize_description">各頂点のボーンのウェイトの合計を 1 に保ちます。ウェイトを設定すると、その頂点のロックされていないほかのウェイトが残りを埋めるように調整されます。</string>
+	<string name="properties_field_over_weight_limit_description">CMO3 や MOC3 へのエクスポート時にウェイトが失われる頂点の数。どちらの形式も、1 つの頂点に持てるデフォーマは親を含めて 2 つまでで、三角形の 3 つの頂点には共通のデフォーマが 1 つ必要です。「合計数を制限」を使うと、選択した頂点が収まるように調整されます。</string>
 	<string name="properties_field_opacity_deformer_description">このデフォーマが動かすすべてのもの（入れ子のデフォーマを含む）の不透明度に掛かります。0 で透明、1 で変化しません。</string>
 	<string name="properties_field_multiply_color_deformer_description">このデフォーマが動かすすべてのものの色に、この色を乗算します。白では変化しません。</string>
 	<string name="properties_field_screen_color_deformer_description">このデフォーマが動かすすべてのものに、この色をスクリーン合成します。黒では変化しません。</string>
@@ -1347,6 +1380,7 @@
 	<string name="transform_options_depth_surface_description">格子に適用する 3D 面の形状。</string>
 	<string name="merge_options_target_description">マージした頂点が最終的に移る位置。</string>
 	<string name="weights_options_weight_description">選択した頂点にアクティブな頂点グループで与えるウェイト。0 から 1 まで。</string>
+	<string name="weights_options_bind_method_description">ウェイトの決め方。「自動」は最も近いボーンからメッシュに沿って広げ、「エンベロープ」は各ボーンからの距離で決め、「空のグループ」は頂点グループの追加だけを行います。</string>
 	<string name="weights_options_limit_description">1 つの頂点にウェイトを残すデフォーマの最大数。親も数に含む。CMO3 と MOC3 が持てるのは 2 つまで。</string>
 	<string name="weights_options_lock_active_description">アクティブな頂点グループのウェイトを保ち、残りをほかのグループに配分します。</string>
 	<string name="weights_options_subset_description">変更する頂点グループ。アクティブなグループだけか、ロックされていないすべてのグループ。</string>
@@ -1619,7 +1653,7 @@
 	<string name="settings_colors_active_selection_highlight">アクティブ選択のハイライト</string>
 	<string name="settings_colors_active_selection_highlight_description">ビューポートでアクティブなドローアブルに重ねる色。</string>
 	<string name="settings_colors_warning">警告</string>
-	<string name="settings_colors_warning_description">隣のタイルと重なる、またはアトラスページからはみ出したタイルの輪郭。</string>
+	<string name="settings_colors_warning_description">隣のタイルと重なる、またはアトラスページからはみ出したタイルの輪郭、およびウェイト上限を超えた頂点と三角形。</string>
 	<string name="settings_colors_pinned_placement">ピン留めした配置</string>
 	<string name="settings_colors_pinned_placement_description">「UV エディター」エリアで、アトラスページ上のピン留めしたタイルのメッシュの辺の色。</string>
 	<string name="settings_colors_mesh_edit">メッシュ編集</string>

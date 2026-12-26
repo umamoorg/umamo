@@ -9,7 +9,9 @@ import org.umamo.edit.PieMenuKind
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.VertexGroupRef
+import org.umamo.edit.property.setRuntimeTarget
 import org.umamo.edit.weight.WeightSubset
+import org.umamo.edit.weight.lockAllVertexGroups
 import org.umamo.edit.weight.lockedVertexGroupsOf
 import org.umamo.edit.weight.weightEditDrawableId
 import org.umamo.edit.weight.weightSubsetOf
@@ -17,6 +19,7 @@ import org.umamo.edit.weight.weightsAt
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.OrgChild
+import org.umamo.runtime.model.RuntimeTarget
 import org.umamo.runtime.model.SkinBinding
 import org.umamo.runtime.model.skinProblems
 import org.umamo.ui.action.Command
@@ -41,7 +44,7 @@ class VertexGroupCommandsTest {
 	private val lower = SkinTestRig.lower
 	private val groupCommands = listOf("vertexGroup.pie", "vertexGroup.assign", "vertexGroup.removeFrom", "vertexGroup.select", "vertexGroup.deselect")
 	private val reworkingTools = listOf("weights.normalize", "weights.invert", "weights.clean", "weights.quantize", "weights.levels", "weights.smooth")
-	private val weightTools = listOf("vertexGroup.removeFromAll", "weights.normalizeAll", "weights.limitTotal") + reworkingTools
+	private val weightTools = listOf("vertexGroup.removeFromAll", "vertexGroup.removeAll", "weights.automatic", "weights.normalizeAll", "weights.limitTotal") + reworkingTools
 	private val lockCommands = listOf("vertexGroup.lockAll", "vertexGroup.unlockAll", "vertexGroup.invertLocks")
 	private val vertexCommands = setOf("weights.normalizeVertex", "weights.copyVertex")
 
@@ -119,12 +122,40 @@ class VertexGroupCommandsTest {
 
 		val edit = editing()
 
-		assertEquals((groupCommands + weightTools + lockCommands).toSet(), commands(edit).available(), "an Edit session over the mesh has them all")
+		assertEquals((groupCommands + weightTools + lockCommands + "weights.selectOverLimit").toSet(), commands(edit).available(), "an Edit session over the mesh has them all")
 
 		val plain = session()
 		plain.setSelection(Selection(setOf(SelectionTarget.Drawable(SkinTestRig.parentShare)), SelectionTarget.Drawable(SkinTestRig.parentShare)))
 
 		assertEquals(emptySet(), commands(plain).available(), "a drawable with no group has no weight to work on and no group to lock")
+	}
+
+	/** Two of the strip's vertices are under both bones and the cage, over what a file holds, so Limit Total has them to fit. */
+	@Test
+	fun theVerticesOverTheLimitAreSelectedForLimitTotal() {
+		val session = editing(0)
+		val table = commands(session)
+		val before = session.historyView.value.steps.size
+
+		table.run("weights.selectOverLimit")
+
+		assertEquals(setOf<MeshElement>(MeshElement.Vertex(0), MeshElement.Vertex(1), MeshElement.Vertex(2)), session.meshSelection.value.elementsByOwner[ElementOwner.Drawable(strip)], "they join what was selected")
+		assertEquals(before + 1, session.historyView.value.steps.size, "as one step")
+
+		table.run("weights.limitTotal")
+
+		assertFalse("weights.selectOverLimit" in table.available(), "limited, an export takes nothing, so there is nothing to select")
+		val steps = session.historyView.value.steps.size
+		table.run("weights.selectOverLimit")
+		assertEquals(steps, session.historyView.value.steps.size)
+
+		session.undo()
+
+		assertTrue("weights.selectOverLimit" in table.available(), "and the undo brings them back")
+
+		session.setRuntimeTarget(RuntimeTarget.NoTarget)
+
+		assertFalse("weights.selectOverLimit" in table.available(), "a puppet with no runtime target has no limit to be over")
 	}
 
 	/** A locked active group grays Assign and Remove, and the parent's share has nothing to remove. */
@@ -232,6 +263,46 @@ class VertexGroupCommandsTest {
 		assertEquals(emptyMap(), weights(removed, 1))
 		assertEquals(mapOf(upper to 0.25f, lower to 0.5f), weights(removed, 2), "a vertex that was not selected keeps its groups")
 		assertEquals("change.weight.removeFromAllGroups", removed.historyView.value.steps.last().labelKey)
+	}
+
+	/** Automatic Weights starts on every group.  The cage follows no bone, so the bones carry each vertex it works out whole. */
+	@Test
+	fun automaticWeightsWorksOutEveryGroupOfTheSelectedVertices() {
+		val before = SkinTestRig.model().drawables.single { drawable -> drawable.id == strip }.skin
+		val edit = editing(1)
+		val whole = session()
+
+		for (session in listOf(edit, whole)) {
+			commands(session).run("weights.automatic")
+
+			val shown = assertNotNull(session.adjustableOperation.value)
+
+			assertEquals(viewportArea, shown.areaId)
+			assertEquals("change.weight.automatic", shown.change.labelKey)
+			assertEquals(WeightSubset.AllGroups, weightSubsetOf(shown.parameters, WeightSubset.ActiveGroup))
+			assertEquals(1f, weights(session, 1).values.sum(), 1e-6f, "the vertex leaned on the cage by a quarter")
+			assertEquals(emptyList(), session.model.value.drawables.single { drawable -> drawable.id == strip }.skinProblems())
+		}
+
+		assertEquals(assertNotNull(before).weightsAt(2), skinOf(edit).weightsAt(2), "a vertex that was not selected keeps its weights")
+		assertEquals(1f, weights(whole, 2).values.sum(), 1e-6f, "and in Object mode none is left out")
+	}
+
+	/** Remove All Groups takes the drawable whole, whichever vertices are selected and whatever is locked. */
+	@Test
+	fun removeAllGroupsGivesTheDrawableBackToItsParentInEitherMode() {
+		for (session in listOf(editing(), session())) {
+			val table = commands(session)
+			val stepsBefore = session.historyView.value.steps.size
+			session.lockAllVertexGroups(strip)
+
+			table.run("vertexGroup.removeAll")
+
+			assertNull(session.model.value.drawables.single { drawable -> drawable.id == strip }.skin)
+			assertEquals(stepsBefore + 1, session.historyView.value.steps.size)
+			assertEquals("change.weight.removeAllGroups", session.historyView.value.steps.last().labelKey)
+			assertFalse("vertexGroup.removeAll" in table.available(), "and there is no group left to remove")
+		}
 	}
 
 	/** A tool that finds nothing to change still shows its row where the pointer is, and records no step for it. */

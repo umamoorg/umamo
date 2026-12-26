@@ -79,8 +79,9 @@
 	tail.
 
 	Bind: Art is bound to the layer of an artwork it came from, so it is bound or unbound, and Rebind
-	points it at another layer.  Link is reserved for pairing two parameters.  A glue that an export
-	notice calls re-bound was rebuilt, which is a separate sense.
+	points it at another layer.  Art is also bound to bones, which works out its bone weights.  Link is
+	reserved for pairing two parameters.  A glue that an export notice calls re-bound was rebuilt,
+	which is a separate sense.
 
 	Object: Any drawable, part, or deformer; the generic word for what is selected and transformed.
 	An element is one vertex, edge, or face of a mesh.
@@ -539,7 +540,14 @@
 	<string name="cmd_toggle_visibility">Toggle Visibility</string>
 	<string name="cmd_hide_unselected">Hide Unselected</string>
 	<string name="cmd_object_delete">Delete</string>
+	<string name="cmd_object_parent">Parent</string>
 	<string name="cmd_object_set_parent">Set Parent</string>
+	<string name="cmd_object_bind_automatic">Bind with Automatic Weights</string>
+	<string name="cmd_object_bind_automatic_row">With Automatic Weights</string>
+	<string name="cmd_object_bind_envelope">Bind with Envelope Weights</string>
+	<string name="cmd_object_bind_envelope_row">With Envelope Weights</string>
+	<string name="cmd_object_bind_empty">Bind with Empty Groups</string>
+	<string name="cmd_object_bind_empty_row">With Empty Groups</string>
 	<string name="cmd_object_clear_parent">Clear Parent</string>
 	<string name="cmd_unhide_all">Unhide All</string>
 
@@ -621,6 +629,7 @@
 	<string name="history_bone_auto_name_sides">Auto-Name Bones Left/Right</string>
 	<string name="history_weight_add_group">Add Vertex Group</string>
 	<string name="history_weight_remove_group">Remove Vertex Group</string>
+	<string name="history_weight_remove_all_groups">Remove All Vertex Groups</string>
 	<string name="history_weight_assign">Assign Weights</string>
 	<string name="history_weight_remove_from_group">Remove from Vertex Group</string>
 	<string name="history_weight_remove_from_all_groups">Remove from All Vertex Groups</string>
@@ -634,6 +643,8 @@
 	<string name="history_weight_normalize_vertex">Normalize Vertex Weights</string>
 	<string name="history_weight_copy_from_vertex">Copy Vertex Weights</string>
 	<string name="history_weight_limit_total">Limit Total Weights</string>
+	<string name="history_weight_bind">Bind to Bones</string>
+	<string name="history_weight_automatic">Automatic Weights from Bones</string>
 	<string name="history_lattice_subdivide">Subdivide Lattice</string>
 	<string name="history_deformer_add_warp">Add Warp Deformer</string>
 	<string name="history_deformer_add_bone">Add Bone</string>
@@ -810,6 +821,12 @@
 	<string name="notice_bone_sides_already_named">No bone was renamed: Each is already named for its side or rests on the center line.</string>
 	<string name="notice_weights_group_not_drawn">No vertex joined %1$s: It is not drawn at the default pose.</string>
 	<string name="notice_weights_group_out_of_reach">Some vertices can't join %1$s: At the default pose it does not reach where they are drawn.</string>
+	<string name="notice_bind_no_mesh">%1$d drawable(s) were not bound: They have no mesh.</string>
+	<string name="notice_bind_not_drawn">%1$d drawable(s) were skipped: They are not drawn at the default pose.</string>
+	<string name="notice_bind_bones_left_out">%1$d bone(s) were skipped: They are not drawn at the default pose, or no weights could be worked out from them.</string>
+	<string name="notice_bind_warps_with_no_bone">%1$d warp deformer(s) received no new weights: They have no bone above them to take weights from or another warp deformer took them.</string>
+	<string name="notice_bind_blend_shapes">%1$d bound drawable(s) have blend shapes: These no longer move the vertices weighted to a bone.</string>
+	<string name="notice_bind_notes">Not everything could be weighted as asked.  See the log.</string>
 	<string name="notice_transform_deformed">Can't transform while parameters are away from their defaults.  Reset all parameters first.</string>
 	<string name="notice_transform_under_unkeyed_pose">Can't transform under a deformer that holds an unkeyed pose.  Insert a key or clear the pose edits first.</string>
 	<string name="notice_unknown">Action unavailable.</string>
@@ -896,6 +913,8 @@
 	<string name="cmd_vertex_group_deselect_row">Deselect</string>
 	<string name="cmd_vertex_group_remove_from_all">Remove from All Vertex Groups</string>
 	<string name="cmd_vertex_group_remove_from_all_row">Remove from All</string>
+	<string name="cmd_weights_automatic">Automatic Weights from Bones</string>
+	<string name="cmd_weights_automatic_row">Automatic from Bones</string>
 	<string name="cmd_weights_normalize_all">Normalize All Weights</string>
 	<string name="cmd_weights_normalize_all_row">Normalize All</string>
 	<string name="cmd_weights_normalize">Normalize Vertex Group</string>
@@ -912,12 +931,16 @@
 	<string name="cmd_weights_smooth_row">Smooth</string>
 	<string name="cmd_weights_limit_total">Limit Total Weights</string>
 	<string name="cmd_weights_limit_total_row">Limit Total</string>
+	<string name="cmd_weights_select_over_limit">Select Vertices over the Weight Limit</string>
+	<string name="cmd_weights_select_over_limit_row">Select over Limit</string>
 	<string name="cmd_vertex_group_lock_all">Lock All Vertex Groups</string>
 	<string name="cmd_vertex_group_lock_all_row">Lock All</string>
 	<string name="cmd_vertex_group_unlock_all">Unlock All Vertex Groups</string>
 	<string name="cmd_vertex_group_unlock_all_row">Unlock All</string>
 	<string name="cmd_vertex_group_invert_locks">Invert Vertex Group Locks</string>
 	<string name="cmd_vertex_group_invert_locks_row">Invert Locks</string>
+	<string name="cmd_vertex_group_remove_all">Remove All Vertex Groups</string>
+	<string name="cmd_vertex_group_remove_all_row">Remove All Groups</string>
 	<string name="cmd_weights_normalize_vertex">Normalize Vertex Weights</string>
 	<string name="cmd_weights_normalize_vertex_row">Normalize</string>
 	<string name="cmd_weights_copy_vertex">Copy Vertex Weights to Selected</string>
@@ -1078,6 +1101,7 @@
 	<string name="overlay_deformer_opacity">Opacity</string>
 	<string name="overlay_section_weight">Weight</string>
 	<string name="overlay_row_weights">Vertex Group Weights</string>
+	<string name="overlay_row_weight_warnings">Weight Limit Warnings</string>
 	<string name="overlay_weight_opacity">Opacity</string>
 	<string name="overlay_zero_weights">Zero Weights</string>
 	<string name="overlay_zero_weights_none">None</string>
@@ -1107,6 +1131,7 @@
 	<string name="overlay_deformer_opacity_description">The opacity of the warp lattices and bones drawn in the viewport.</string>
 	<string name="overlay_section_weight_description">The visual helpers for displaying vertex weights.</string>
 	<string name="overlay_row_weights_description">Colors the mesh being edited by its weights in the active vertex group, from blue at 0 to red at 1.</string>
+	<string name="overlay_row_weight_warnings_description">Marks the vertices and triangles of the mesh being edited that would lose weight in an export to CMO3 or MOC3.</string>
 	<string name="overlay_weight_opacity_description">The opacity of the weight colors drawn in the viewport.</string>
 	<string name="overlay_zero_weights_description">Which vertices with no weight are shown in a color of their own.  Active shows the ones with no weight in the active vertex group, All only the ones with no weight in any vertex group.</string>
 	<string name="overlay_section_lattice_description">The visual helpers for editing a warp lattice.</string>
@@ -1161,6 +1186,7 @@
 	<string name="cmd_view_overlay_wireframe">Toggle Wireframe Overlay</string>
 	<string name="cmd_view_overlay_wireframe_culling">Toggle Wireframe Cull Hidden</string>
 	<string name="cmd_view_overlay_weights">Toggle Vertex Group Weights Overlay</string>
+	<string name="cmd_view_overlay_weight_warnings">Toggle Weight Limit Warnings Overlay</string>
 	<string name="cmd_view_overlay_dim_back_facing">Toggle Dim Back-Facing</string>
 	<!-- The viewport sidebar: its tabs, its built-in panels, and the commands that step through its tabs. -->
 	<string name="sidebar_tab_item">Item</string>
@@ -1256,6 +1282,7 @@
 	<string name="runtime_feature_extended_blend_modes">Blend Mode</string>
 	<string name="runtime_feature_part_composite">Part Composite (Offscreen Drawing)</string>
 	<string name="runtime_feature_art_path">Art Path</string>
+	<string name="runtime_feature_unlimited_vertex_weights">Three or More Deformers per Vertex</string>
 	<string name="properties_texture_source">Texture Source: %1$s</string>
 	<string name="properties_texture_own">Own Atlas Binding</string>
 	<string name="properties_field_pinned">Pinned</string>
@@ -1278,6 +1305,7 @@
 	<string name="properties_field_culling">Cull Back Faces</string>
 	<string name="properties_field_invert_mask">Invert Mask</string>
 	<string name="properties_field_auto_normalize">Auto Normalize</string>
+	<string name="properties_field_over_weight_limit">Over Weight Limit</string>
 	<string name="properties_field_flip_x">Flip X</string>
 	<string name="properties_field_flip_y">Flip Y</string>
 	<string name="properties_field_head_x">Head X</string>
@@ -1350,6 +1378,10 @@
 	<string name="weights_options_subset">Subset</string>
 	<string name="weights_subset_active_group">Active Group</string>
 	<string name="weights_subset_all_groups">All Groups</string>
+	<string name="weights_options_bind_method">Weights</string>
+	<string name="weights_bind_method_automatic">Automatic</string>
+	<string name="weights_bind_method_envelope">Envelope</string>
+	<string name="weights_bind_method_empty">Empty Groups</string>
 	<string name="weights_options_add_weights">Add Weights</string>
 	<string name="weights_options_remove_weights">Remove Weights</string>
 	<string name="weights_options_keep_single">Keep Single</string>
@@ -1451,6 +1483,7 @@
 	<string name="properties_field_masked_by_description">Clips this drawable to the drawables listed here, so it shows only where they have art.</string>
 	<string name="properties_field_invert_mask_description">Shows the drawable only where its masks have no art, instead of only where they do.</string>
 	<string name="properties_field_auto_normalize_description">Keeps each vertex's bone weights summing to 1.  A weight you set scales the vertex's other unlocked weights to fill the rest.</string>
+	<string name="properties_field_over_weight_limit_description">How many vertices would lose weight in an export to CMO3 or MOC3.  Both hold two deformers per vertex, its parent included, and a triangle's corners need one in common.  Limit Total makes the selected vertices fit.</string>
 	<string name="properties_field_opacity_deformer_description">Scales the opacity of everything this deformer moves, nested deformers included, from 0 (invisible) to 1 (unchanged).</string>
 	<string name="properties_field_multiply_color_deformer_description">Multiplies the colors of everything this deformer moves by this color.  White leaves them unchanged.</string>
 	<string name="properties_field_screen_color_deformer_description">Screens this color over everything this deformer moves.  Black leaves it unchanged.</string>
@@ -1505,6 +1538,7 @@
 	<string name="transform_options_depth_surface_description">The shape of the 3D surface applied to the lattice.</string>
 	<string name="merge_options_target_description">The position where the merged vertices will end up at.</string>
 	<string name="weights_options_weight_description">The weight the selected vertices are given in the active vertex group, from 0 to 1.</string>
+	<string name="weights_options_bind_method_description">How weights are worked out: Automatic spreads them over the mesh from the nearest bones, Envelope gives them by distance from each bone, and Empty Groups only adds the vertex groups.</string>
 	<string name="weights_options_limit_description">The most deformers one vertex stays weighted to, its parent included.  A CMO3 or MOC3 holds two.</string>
 	<string name="weights_options_lock_active_description">Keeps the active vertex group's weights and scales the others to fill what they leave.</string>
 	<string name="weights_options_subset_description">Which vertex groups to modify: The active group only or all unlocked groups.</string>
@@ -1798,7 +1832,7 @@
 	<string name="settings_colors_active_selection_highlight">Active Selection Highlight</string>
 	<string name="settings_colors_active_selection_highlight_description">The tint mixed over the active drawable in the viewport.</string>
 	<string name="settings_colors_warning">Warning</string>
-	<string name="settings_colors_warning_description">The outline of a tile that overlaps a neighbor or spills off the atlas page.</string>
+	<string name="settings_colors_warning_description">The outline of a tile that overlaps a neighbor or spills off the atlas page and the vertices and triangles over the weight limit.</string>
 	<string name="settings_colors_pinned_placement">Pinned Placement</string>
 	<string name="settings_colors_pinned_placement_description">The mesh edge color of a pinned tile on an atlas page in the UV Editor area.</string>
 	<string name="settings_colors_mesh_edit">Mesh Editing</string>

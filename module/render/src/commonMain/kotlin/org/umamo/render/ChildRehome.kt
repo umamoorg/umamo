@@ -95,6 +95,60 @@ fun ParentSpaceMapping.pointsHeld(local: FloatArray, world: FloatArray): Boolean
 }
 
 /**
+ * [drawable]'s own keyed shape as the members of an influence hold it: what a vertex brings along when it is weighted to
+ * a deformer, so that it goes on playing the shape the parent gave it.
+ *
+ * Each key says how far it moves a vertex from where the default pose draws it, and not from the drawable's base.  So at
+ * the default pose the offsets are nothing, and a vertex rests in one place whether it brings them or not.
+ *
+ * @param PuppetModel        model         The model, whose defaults are the default pose.
+ * @param Drawable           drawable      The drawable.
+ * @param ParentSpaceMapping parentSpace   The space of its parent at the default pose.
+ * @param FloatArray         posed         Its vertices in that space at the default pose, interleaved.
+ * @param ParentSpaceMapping deformerSpace The space of the influence's deformer at the default pose.
+ * @param FloatArray         rests         Its vertices in the deformer's space, interleaved, NaN for one the space does not hold,
+ *   whose offsets are 0.
+ * @return KeyformGrid<MeshDeltaForm>? The offsets of every mesh vertex on the drawable's own keys, or null for a drawable
+ *   whose keys never move a vertex.
+ */
+fun keyedOffsetsUnder(
+	model: PuppetModel,
+	drawable: Drawable,
+	parentSpace: ParentSpaceMapping,
+	posed: FloatArray,
+	deformerSpace: ParentSpaceMapping,
+	rests: FloatArray,
+): KeyformGrid<MeshDeltaForm>? {
+	val grid = drawable.geometryGrid ?: return null
+	val firstDeltas = grid.cells.first().form.positionDeltas
+
+	if (grid.cells.all { cell -> cell.form.positionDeltas.contentEquals(firstDeltas) }) {
+		return null
+	}
+
+	val restOffsets = sampleMeshLocal(grid, FloatArray(posed.size), PoseParameters(model, emptyMap()).paramValue) ?: return null
+	val held = (0 until posed.size / 2).filter { pointIndex -> !rests[pointIndex * 2].isNaN() }
+	val reached = FloatArray(rests.size) { componentIndex -> rests[componentIndex].takeUnless(Float::isNaN) ?: 0f }
+	val restWorld = deformerSpace.localToWorld(reached)
+	val parentWorld = parentSpace.localToWorld(posed)
+
+	// Each key is read off where the parent puts it, and not off the parent's stretch at the rest: through a bent warp
+	// the stretch is right for a short move alone.
+	return KeyformGrid(
+		grid.axes,
+		grid.cells.map { cell ->
+			val moved = FloatArray(posed.size) { componentIndex -> cell.form.positionDeltas.getOrElse(componentIndex) { 0f } - restOffsets[componentIndex] }
+			val movedWorld = parentSpace.localToWorld(FloatArray(posed.size) { componentIndex -> posed[componentIndex] + moved[componentIndex] })
+			val target = FloatArray(posed.size) { componentIndex -> restWorld[componentIndex] + (movedWorld[componentIndex] - parentWorld[componentIndex]) }
+			val moving = held.filterTo(HashSet()) { pointIndex -> moved[pointIndex * 2] != 0f || moved[pointIndex * 2 + 1] != 0f }
+			val placed = deformerSpace.worldToLocalLinearized(target, reached, moving)
+
+			KeyformCell(cell.coordinate, MeshDeltaForm(FloatArray(posed.size) { componentIndex -> placed[componentIndex] - reached[componentIndex] }))
+		},
+	)
+}
+
+/**
  * One influence a rehome re-expresses: the members of a skinned drawable weighted to a deformer whose own space
  * changes.
  *

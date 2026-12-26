@@ -7,8 +7,11 @@ import org.umamo.edit.OperatorParameter
 import org.umamo.edit.VertexGroupRef
 import org.umamo.edit.WeightTool
 import org.umamo.edit.change.WeightChange
+import org.umamo.edit.weight.BindMethod
+import org.umamo.edit.weight.WEIGHT_LIMIT_DEFAULT
 import org.umamo.edit.weight.WeightParameterKeys
 import org.umamo.edit.weight.WeightSubset
+import org.umamo.edit.weight.bindParameters
 import org.umamo.edit.weight.weightToolParameters
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
@@ -70,6 +73,33 @@ class NoticeTextTest {
 			assertNotEquals("", unknown, "probe sanity: the resources loaded")
 		}
 
+	/** Each thing a bind could not do has a message with its count, and the bind's own row and its three ways each read their own label. */
+	@Test
+	fun theBindReadsItsOwnNoticesAndStripRow() =
+		runComposeUiTest {
+			val counted = listOf("notice.bind.noMesh", "notice.bind.notDrawn", "notice.bind.bonesLeftOut", "notice.bind.warpsWithNoBone", "notice.bind.blendShapes")
+			val methodRow = bindParameters(BindMethod.Automatic, WEIGHT_LIMIT_DEFAULT).filterIsInstance<OperatorParameter.ChoiceParameter>().single()
+			var messages = emptyList<String>()
+			var several = ""
+			var unknown = ""
+			var rowLabels = emptyList<String>()
+
+			setContent {
+				messages = counted.map { messageKey -> noticeText(messageKey, listOf("37")) }
+				several = noticeText("notice.bind.notes", emptyList())
+				unknown = stringResource(Res.string.notice_unknown)
+				rowLabels = (listOf(methodRow.labelKey) + methodRow.choices.map { choice -> assertNotNull(choice.labelKey) }).map { labelKey -> operatorParameterLabel(labelKey) }
+			}
+
+			waitForIdle()
+
+			assertTrue(messages.all { message -> "37" in message }, "each says how many: $messages")
+			assertEquals(counted.size, messages.distinct().size, "and what: $messages")
+			assertTrue(several.isNotEmpty() && several != unknown && several !in messages)
+			assertEquals(1 + BindMethod.entries.size, rowLabels.distinct().size, "$rowLabels")
+			assertTrue(rowLabels.none { label -> label.isEmpty() || label == methodRow.labelKey || methodRow.choices.any { choice -> choice.labelKey == label } }, "$rowLabels")
+		}
+
 	/** The notice names the deformer it is handed, every weight edit has a History label of its own, and each strip row reads its own label. */
 	@Test
 	fun theWeightEditsReadTheirOwnNoticeHistoryLabelsAndStripRows() =
@@ -86,6 +116,9 @@ class NoticeTextTest {
 					WeightChange.RemoveFromAllGroups(listOf(drawableId)),
 					WeightChange.NormalizeAll(listOf(drawableId)),
 					WeightChange.LimitTotal(listOf(drawableId)),
+					WeightChange.Bind(listOf(drawableId)),
+					WeightChange.Automatic(listOf(drawableId)),
+					WeightChange.RemoveAllGroups(listOf(drawableId)),
 				) + weightTools.map { tool -> WeightChange.Rework(listOf(drawableId), tool) }
 			val toolRows = weightTools.flatMap { tool -> weightToolParameters(tool, WeightSubset.ActiveGroup) }.distinctBy { row -> row.key }
 			val subsetKeys = toolRows.filterIsInstance<OperatorParameter.ChoiceParameter>().single().choices.map { choice -> assertNotNull(choice.labelKey) }

@@ -29,12 +29,13 @@ import org.umamo.ui.theme.hiddenPointerIcon
 import org.umamo.ui.theme.selectionOverlayStyle
 import org.umamo.ui.viewport.LocalAreaOverlays
 import org.umamo.ui.viewport.ObjectPickCandidate
+import org.umamo.ui.viewport.ViewportColorSetting
 import org.umamo.ui.viewport.gizmo.GizmoMeshGeometry
 import org.umamo.ui.viewport.gizmo.LocalModalDriveDispatcher
 import org.umamo.ui.viewport.gizmo.ModalDriveEffect
 import org.umamo.ui.viewport.gizmo.collectAxisLockChanges
 import org.umamo.ui.viewport.gizmo.collectModalConfirmRequests
-import org.umamo.ui.viewport.rememberViewportOverlayColors
+import org.umamo.ui.viewport.rememberViewportColor
 
 /*
  * The UV editor's Object-mode gizmo overlay.  This file is the wiring: what the overlay collects, its guard,
@@ -115,7 +116,7 @@ internal fun UvObjectGizmoOverlay(
 	val axisConstraintState = session.axisConstraint.collectAsState()
 	val committedModel by session.model.collectAsState()
 	val sessionAtlasPages = LocalSessionAtlasPages.current
-	val viewportOverlayColors = rememberViewportOverlayColors()
+	val warningColor = rememberViewportColor(ViewportColorSetting.Warning)
 	val overlayColors = LocalUmamoColors.current
 	val overlayStyle = selectionOverlayStyle(overlayColors)
 
@@ -255,7 +256,7 @@ internal fun UvObjectGizmoOverlay(
 		// the pointer and the drive's result in the draw phase, so a move redraws this layer and nothing else.
 		Canvas(modifier = Modifier.fillMaxSize().graphicsLayer()) {
 			val capture = gesture.capture
-			drawPlacementCollisions(capture, capture?.result, viewportOverlayColors.warning, camera, IntSize(widthPx, heightPx))
+			drawPlacementCollisions(capture, capture?.result, warningColor, camera, IntSize(widthPx, heightPx))
 			drawUvObjectGizmoChrome(
 				marquee = marquee,
 				gesture = gesture,

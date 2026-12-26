@@ -5,7 +5,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import org.umamo.render.FrameOverlays
-import org.umamo.render.ZeroWeights
 import org.umamo.runtime.model.DeformerId
 import org.umamo.ui.workspace.LocalRelationPick
 import org.umamo.ui.workspace.PickKind
@@ -64,36 +63,43 @@ fun AreaOverlays.withHoveredDeformer(deformerId: DeformerId?): AreaOverlays =
 fun AreaOverlays.withEveryDeformer(): AreaOverlays = if (frame.allLattices && frame.allBones) this else copy(frame = frame.copy(allLattices = true, allBones = true))
 
 /**
- * The render options an area's overlay state asks for over the application's grid for its surface, each overlay
- * following the state only on a surface that has a row for it.  A null state (no area, as in a standalone shell)
+ * The render options an area's overlay state asks for over the application's grid for its surface.  This is the one place
+ * a catalog setting reaches the renderer, so a new one is drawn by adding its line here.  The cursor and the
+ * informational text have none: Compose draws those over the frame.  A null state (no area, as in a standalone shell)
  * shows everything on the application's grid.
  *
  * @param ViewportOverlayState? state           The area's overlay state, or null for none.
  * @param GridConfig            applicationGrid The application's grid for the area's surface.
  * @return AreaOverlays The options to push.
  */
-fun areaOverlaysFor(state: ViewportOverlayState?, applicationGrid: GridConfig): AreaOverlays =
-	AreaOverlays(
-		state?.gridOver(applicationGrid) ?: applicationGrid,
+fun areaOverlaysFor(state: ViewportOverlayState?, applicationGrid: GridConfig): AreaOverlays {
+	if (state == null) {
+		return AreaOverlays.Default.copy(grid = applicationGrid)
+	}
+
+	return AreaOverlays(
+		state.gridOver(applicationGrid),
 		FrameOverlays(
-			gridLines = state?.effectiveGrid ?: true,
-			axes = state == null || (state.surface == OverlaySurface.Viewport2D && state.effectiveAxes),
-			// The Edit cage has no row of its own, so the mesh overlay follows the Show Overlays master alone.
-			meshOverlay = state?.showOverlays ?: true,
-			wireframe = state == null || (state.surface == OverlaySurface.Viewport2D && state.effectiveWireframe),
-			selectionTint = state == null || state.surface == OverlaySurface.UvEditor || state.effectiveSelectionTint,
-			wireframeOpacity = state?.wireframeOpacity ?: 1f,
-			wireframeCulling = state == null || state.surface == OverlaySurface.UvEditor || state.effectiveCullHiddenWireframe,
-			allLattices = state == null || (state.surface == OverlaySurface.Viewport2D && state.effectiveWarps),
-			allBones = state == null || (state.surface == OverlaySurface.Viewport2D && state.effectiveBones),
-			deformerOpacity = if (state == null || state.surface != OverlaySurface.Viewport2D) 1f else state.deformerOpacity,
-			weights = state == null || (state.surface == OverlaySurface.Viewport2D && state.effectiveWeights),
-			weightOpacity = if (state == null || state.surface != OverlaySurface.Viewport2D) FrameOverlays.DEFAULT_WEIGHT_OPACITY else state.weightOpacity,
-			zeroWeights = if (state == null || state.surface != OverlaySurface.Viewport2D) ZeroWeights.Active else state.zeroWeights,
-			dimBackFacing = state == null || (state.surface == OverlaySurface.Viewport2D && state.effectiveDimBackFacing),
-			backFacingOpacity = if (state == null || state.surface != OverlaySurface.Viewport2D) FrameOverlays.DEFAULT_BACK_FACING_OPACITY else state.backFacingOpacity,
+			gridLines = state.shows(OverlayToggle.Grid),
+			axes = state.shows(OverlayToggle.Axes),
+			// The Edit cage has no toggle of its own, so the mesh overlay follows the Show Overlays master alone.
+			meshOverlay = state.showOverlays,
+			wireframe = state.shows(OverlayToggle.Wireframe),
+			selectionTint = state.shows(OverlayToggle.SelectionTint),
+			wireframeOpacity = state[OverlayOpacity.Wireframe],
+			wireframeCulling = state.shows(OverlayToggle.CullHidden),
+			allLattices = state.shows(OverlayToggle.Warps),
+			deformerOpacity = state[OverlayOpacity.Deformers],
+			dimBackFacing = state.shows(OverlayToggle.DimBackFacing),
+			backFacingOpacity = state[OverlayOpacity.BackFacing],
+			allBones = state.shows(OverlayToggle.Bones),
+			weights = state.shows(OverlayToggle.Weights),
+			weightOpacity = state[OverlayOpacity.Weights],
+			zeroWeights = state[OverlayZeroWeights],
+			weightWarnings = state.shows(OverlayToggle.WeightWarnings),
 		),
 	)
+}
 
 /**
  * Keeps the render service's copy of an area's render options current: the area's overlay state over the

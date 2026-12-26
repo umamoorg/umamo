@@ -16,6 +16,7 @@ import org.umamo.runtime.model.Parameter
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationPivotForm
+import org.umamo.runtime.model.RuntimeTarget
 import org.umamo.runtime.model.SkinBinding
 import org.umamo.runtime.model.SkinInfluence
 import org.umamo.runtime.model.WarpLatticeForm
@@ -27,7 +28,8 @@ import kotlin.test.assertNotNull
  * the upper bone's whole and the last the lower bone's; the two between are on both bones and leave the cage a
  * quarter.  The strip's own keyforms and the lower bone's offsets are not zero at the default pose, and one of the
  * lower bone's members rests a pixel from where the upper bone holds the same vertex, so no share of the strip is
- * its stored rest array and the shares do not rest on one another.
+ * its stored rest array and the shares do not rest on one another.  Its runtime target allows a vertex two deformers, so
+ * the two in the middle are over the limit.
  *
  * Beside the strip the rig holds each of its shares as a plain drawable of its own: the strip with no skin under the
  * cage, and each influence's members under that influence's bone.  They are what the strip is measured against,
@@ -160,7 +162,7 @@ internal object SkinTestRig {
 			)
 		val shares = listOf(skinned.copy(id = parentShare, name = parentShare.raw, skin = null), shareOf(upperShare, skin.influences[0]), shareOf(lowerShare, skin.influences[1]))
 
-		return skeleton.copy(drawables = listOf(skinned) + shares)
+		return skeleton.copy(drawables = listOf(skinned) + shares, runtimeTarget = RuntimeTarget.Cubism53)
 	}
 
 	/**

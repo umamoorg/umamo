@@ -20,6 +20,7 @@ import org.umamo.edit.transform.toShapeParameters
 import org.umamo.edit.transform.transformParameters
 import org.umamo.edit.weight.WeightSubset
 import org.umamo.edit.weight.assignParameters
+import org.umamo.edit.weight.automaticWeightsParameters
 import org.umamo.edit.weight.limitTotalParameters
 import org.umamo.edit.weight.normalizeAllParameters
 import org.umamo.edit.weight.weightToolParameters
@@ -80,6 +81,7 @@ class OperationStripLabelsTest {
 			addAll(QuadMeshOptions().rows(minimumAlphaThreshold = 1))
 			addAll(assignParameters(1f))
 			addAll(limitTotalParameters(2))
+			addAll(automaticWeightsParameters(WeightSubset.AllGroups, 2))
 			addAll(normalizeAllParameters(lockActive = true))
 
 			for (tool in listOf(WeightTool.Normalize, WeightTool.Invert(), WeightTool.Clean(), WeightTool.Quantize(), WeightTool.Levels(), WeightTool.Smooth())) {

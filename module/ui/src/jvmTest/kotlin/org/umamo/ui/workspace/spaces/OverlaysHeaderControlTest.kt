@@ -29,6 +29,9 @@ import org.umamo.ui.resources.overlay_zero_weights_active
 import org.umamo.ui.resources.overlay_zero_weights_all
 import org.umamo.ui.resources.overlay_zero_weights_none
 import org.umamo.ui.viewport.GridConfig
+import org.umamo.ui.viewport.OverlayOpacity
+import org.umamo.ui.viewport.OverlayToggle
+import org.umamo.ui.viewport.OverlayZeroWeights
 import org.umamo.ui.workspace.AreaScope
 import org.umamo.ui.workspace.SpaceKind
 import org.umamo.ui.workspace.area.HEADER_TEST_AREA_ID
@@ -77,7 +80,7 @@ class OverlaysHeaderControlTest {
 			clickDescribed(SHOW_OVERLAYS)
 
 			assertFalse(overlays.showOverlays)
-			assertTrue(overlays.showCursor && overlays.showInfo, "the rows keep their own flags")
+			assertTrue(overlays[OverlayToggle.Cursor] && overlays[OverlayToggle.Info], "the rows keep their own flags")
 			clickDescribed(SHOW_OVERLAYS)
 			assertTrue(overlays.showOverlays)
 		}
@@ -95,24 +98,24 @@ class OverlaysHeaderControlTest {
 			assertTrue(popupShows(GRID_ROW) && popupShows(AXES_ROW) && popupShows(SELECTION_TINT_ROW) && popupShows(WIREFRAME_ROW), "a 2D viewport offers the grid, the axes, the tint, and the wireframe")
 			clickMenuEntry(CURSOR_ROW)
 
-			assertFalse(overlays.showCursor)
-			assertTrue(overlays.showInfo && overlays.showOverlays, "the other row and the master are untouched")
+			assertFalse(overlays[OverlayToggle.Cursor])
+			assertTrue(overlays[OverlayToggle.Info] && overlays.showOverlays, "the other row and the master are untouched")
 			clickMenuEntry(INFO_ROW)
-			assertFalse(overlays.showInfo)
+			assertFalse(overlays[OverlayToggle.Info])
 			clickMenuEntry(GRID_ROW)
-			assertFalse(overlays.showGrid)
+			assertFalse(overlays[OverlayToggle.Grid])
 			clickMenuEntry(AXES_ROW)
-			assertFalse(overlays.showAxes)
+			assertFalse(overlays[OverlayToggle.Axes])
 			clickMenuEntry(WIREFRAME_ROW)
-			assertTrue(overlays.showWireframe, "the wireframe row starts off and switches on")
+			assertTrue(overlays[OverlayToggle.Wireframe], "the wireframe row starts off and switches on")
 			clickMenuEntry(SELECTION_TINT_ROW)
-			assertFalse(overlays.showSelectionTint, "the selection tint row starts on and switches off")
+			assertFalse(overlays[OverlayToggle.SelectionTint], "the selection tint row starts on and switches off")
 			clickMenuEntry(CULL_HIDDEN_ROW)
-			assertFalse(overlays.cullHiddenWireframe, "the cull hidden row starts on and switches off")
+			assertFalse(overlays[OverlayToggle.CullHidden], "the cull hidden row starts on and switches off")
 			clickMenuEntry(getString(Res.string.overlay_row_dim_back_facing))
-			assertFalse(overlays.dimBackFacing, "the dim back-facing row starts on and switches off")
+			assertFalse(overlays[OverlayToggle.DimBackFacing], "the dim back-facing row starts on and switches off")
 			clickMenuEntry(getString(Res.string.overlay_row_weights))
-			assertTrue(overlays.showWeights, "the vertex group weights row starts off and switches on")
+			assertTrue(overlays[OverlayToggle.Weights], "the vertex group weights row starts off and switches on")
 		}
 
 	/** The UV editor's popover offers the grid row but no axis row and no Geometry section, since its surface has neither. */
@@ -135,7 +138,7 @@ class OverlaysHeaderControlTest {
 			assertTrue(popupShows(UV_SCALE_SHOWN) && popupShows(UV_SUBDIVISIONS_SHOWN), "following the application, the fields show the UV grid's own defaults")
 			assertFalse(popupShows(SCALE_SHOWN), "not the 2D viewport's")
 			clickMenuEntry(GRID_ROW)
-			assertFalse(overlays.showGrid)
+			assertFalse(overlays[OverlayToggle.Grid])
 		}
 
 	/** On a UV editor the Scale field is read in texels: typing one gives the area a grid of its own, and the reset beside it takes it back. */
@@ -218,8 +221,8 @@ class OverlaysHeaderControlTest {
 
 			clickDescribed(VIEWPORT_OVERLAYS)
 			clickMenuEntry(INFO_ROW)
-			assertFalse(overlays.showInfo)
-			assertTrue(overlays.showCursor)
+			assertFalse(overlays[OverlayToggle.Info])
+			assertTrue(overlays[OverlayToggle.Cursor])
 		}
 
 	/** With no document the 2D viewport's control is on the strip but disabled, like the header's other chips. */
@@ -342,16 +345,16 @@ class OverlaysHeaderControlTest {
 			assertTrue(popupShows(OPACITY_FIELD) && popupShows(OPACITY_SHOWN), "the field shows the whole opacity as a percent")
 
 			commitPopupField(OPACITY_SHOWN, WIREFRAME_OPACITY_INDEX, typed = null)
-			assertEquals(1f, overlays.wireframeOpacity, "leaving the field with the percent it showed is no edit")
+			assertEquals(1f, overlays[OverlayOpacity.Wireframe], "leaving the field with the percent it showed is no edit")
 			assertTrue(overlays.isAtDefaults, "and the area is still at its defaults")
 
 			commitPopupField(OPACITY_SHOWN, WIREFRAME_OPACITY_INDEX, typed = "30")
-			assertEquals(0.3f, overlays.wireframeOpacity, "the typed percent is the area's opacity")
-			assertEquals(1f, overlays.deformerOpacity, "and the deformers' opacity is left alone")
+			assertEquals(0.3f, overlays[OverlayOpacity.Wireframe], "the typed percent is the area's opacity")
+			assertEquals(1f, overlays[OverlayOpacity.Deformers], "and the deformers' opacity is left alone")
 			assertTrue(popupShows("30"), "and the field shows it")
 
 			commitPopupField("30", 0, typed = "0")
-			assertEquals(0f, overlays.wireframeOpacity, "zero is allowed: the wireframe vanishes while its row stays as set")
+			assertEquals(0f, overlays[OverlayOpacity.Wireframe], "zero is allowed: the wireframe vanishes while its row stays as set")
 		}
 
 	/** The Objects section has one row for the warps and one for the bones; each starts off and flips its own flag alone. */
@@ -366,13 +369,13 @@ class OverlaysHeaderControlTest {
 			assertTrue(popupShows(WARPS_ROW) && popupShows(BONES_ROW), "one row for each kind of deformer")
 			assertTrue(popupTextTops(WARPS_ROW).single() < popupTextTops(BONES_ROW).single(), "the warps' above the bones'")
 			clickMenuEntry(BONES_ROW)
-			assertTrue(overlays.showBones, "the bones row starts off and switches on")
-			assertFalse(overlays.showWarps, "and leaves the warps' row alone")
+			assertTrue(overlays[OverlayToggle.Bones], "the bones row starts off and switches on")
+			assertFalse(overlays[OverlayToggle.Warps], "and leaves the warps' row alone")
 			clickMenuEntry(WARPS_ROW)
-			assertTrue(overlays.showWarps && overlays.showBones, "the warps row switches on beside it")
+			assertTrue(overlays[OverlayToggle.Warps] && overlays[OverlayToggle.Bones], "the warps row switches on beside it")
 			clickMenuEntry(BONES_ROW)
-			assertFalse(overlays.showBones)
-			assertTrue(overlays.showWarps, "and each switches off alone")
+			assertFalse(overlays[OverlayToggle.Bones])
+			assertTrue(overlays[OverlayToggle.Warps], "and each switches off alone")
 		}
 
 	/**
@@ -394,11 +397,11 @@ class OverlaysHeaderControlTest {
 			assertTrue(opacityTops[DEFORMER_OPACITY_INDEX] < popupTextTops(GEOMETRY).single(), "and above the Geometry heading")
 
 			commitPopupField(OPACITY_SHOWN, DEFORMER_OPACITY_INDEX, typed = "40")
-			assertEquals(0.4f, overlays.deformerOpacity, "the typed percent is the area's deformer opacity")
-			assertEquals(1f, overlays.wireframeOpacity, "and the wireframe's is left alone")
+			assertEquals(0.4f, overlays[OverlayOpacity.Deformers], "the typed percent is the area's deformer opacity")
+			assertEquals(1f, overlays[OverlayOpacity.Wireframe], "and the wireframe's is left alone")
 
 			commitPopupField("40", 0, typed = "0")
-			assertEquals(0f, overlays.deformerOpacity, "zero is allowed: the lattices and bones vanish while their rows stay as set")
+			assertEquals(0f, overlays[OverlayOpacity.Deformers], "zero is allowed: the lattices and bones vanish while their rows stay as set")
 		}
 
 	/**
@@ -420,12 +423,12 @@ class OverlaysHeaderControlTest {
 			assertTrue(latticeTop < rowTop && rowTop < fieldTop, "with the row under it, and the field under the row")
 
 			commitPopupField(BACK_FACING_OPACITY_SHOWN, 0, typed = "55")
-			assertEquals(0.55f, overlays.backFacingOpacity, "the typed percent is the area's back-facing opacity")
-			assertEquals(1f, overlays.deformerOpacity, "and the deformers' is left alone")
+			assertEquals(0.55f, overlays[OverlayOpacity.BackFacing], "the typed percent is the area's back-facing opacity")
+			assertEquals(1f, overlays[OverlayOpacity.Deformers], "and the deformers' is left alone")
 
 			commitPopupField("55", 0, typed = "0")
-			assertEquals(0f, overlays.backFacingOpacity, "zero is allowed: the back vanishes while the row stays as set")
-			assertTrue(overlays.dimBackFacing)
+			assertEquals(0f, overlays[OverlayOpacity.BackFacing], "zero is allowed: the back vanishes while the row stays as set")
+			assertTrue(overlays[OverlayToggle.DimBackFacing])
 		}
 
 	/**
@@ -457,14 +460,14 @@ class OverlaysHeaderControlTest {
 			assertEquals(tops.size, tops.toSet().size)
 
 			commitPopupField(WEIGHT_OPACITY_SHOWN, 0, typed = "40")
-			assertEquals(0.4f, overlays.weightOpacity, "the typed percent is the weights' opacity")
-			assertEquals(1f, overlays.wireframeOpacity, "and the wireframe's is left alone")
-			assertEquals(1f, overlays.deformerOpacity, "and so is the deformers'")
+			assertEquals(0.4f, overlays[OverlayOpacity.Weights], "the typed percent is the weights' opacity")
+			assertEquals(1f, overlays[OverlayOpacity.Wireframe], "and the wireframe's is left alone")
+			assertEquals(1f, overlays[OverlayOpacity.Deformers], "and so is the deformers'")
 
 			clickMenuEntry(active)
 			assertTrue(popupShows(all) && popupShows(getString(Res.string.overlay_zero_weights_none)), "the field opens its three choices")
 			clickMenuEntry(all)
-			assertEquals(ZeroWeights.All, overlays.zeroWeights)
+			assertEquals(ZeroWeights.All, overlays[OverlayZeroWeights])
 			assertTrue(popupShows(zeroWeights) && popupShows(all), "the popover stays open and shows the choice")
 			assertFalse(popupShows(active), "with the list closed")
 		}

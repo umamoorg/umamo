@@ -217,14 +217,14 @@ class KeymapTest {
 
 	/**
 	 * The default keymap opens the palette on Space alone, so Space is the chord the palette and the menus show as its
-	 * hint, and the primary modifier + P is Set Parent's.
+	 * hint, and the primary modifier + P is Parent's.
 	 */
 	@Test
 	fun defaultKeymapBindsPaletteToggleToSpaceAlone() {
 		val keymap = defaultKeymap()
 		assertEquals("palette.toggle", keymap.commandFor(KeyChord(keyName = "Space")))
 		assertEquals(listOf(KeyChord(keyName = "Space")), keymap.chordsFor("palette.toggle"))
-		assertEquals("object.setParent", keymap.commandFor(KeyChord(keyName = "KeyP", primaryModifier = true)))
+		assertEquals("object.parent", keymap.commandFor(KeyChord(keyName = "KeyP", primaryModifier = true)))
 	}
 
 	/**
@@ -357,7 +357,7 @@ class KeymapTest {
 
 			assertEquals(KeyChord(keyName = "KeyG", primaryModifier = true), keymap.chordFor("vertexGroup.pie"), "Ctrl+G in $presetId")
 
-			for (commandId in listOf("vertexGroup.assign", "vertexGroup.removeFrom", "weights.normalizeAll", "weights.smooth", "weights.limitTotal", "vertexGroup.lockAll", "weights.normalizeVertex", "weights.copyVertex")) {
+			for (commandId in listOf("vertexGroup.assign", "vertexGroup.removeFrom", "vertexGroup.removeAll", "weights.automatic", "weights.normalizeAll", "weights.smooth", "weights.limitTotal", "vertexGroup.lockAll", "weights.normalizeVertex", "weights.copyVertex")) {
 				assertNull(keymap.chordFor(commandId), "$commandId is unbound in $presetId")
 			}
 		}
@@ -374,20 +374,22 @@ class KeymapTest {
 	}
 
 	/**
-	 * Set Parent is on Ctrl+P in the default and blender presets, where that chord is free: the cubism preset opens the
-	 * palette with it.  Clear Parent has no chord.
+	 * Parent is on Ctrl+P in the default and blender presets, where that chord is free: the cubism preset opens the
+	 * palette with it.  What its pie offers and Clear Parent have no chord of their own.
 	 */
 	@Test
-	fun setParentIsOnCtrlPWhereThePaletteLeavesItFree() {
+	fun parentIsOnCtrlPWhereThePaletteLeavesItFree() {
 		for (presetId in listOf("default", "blender")) {
-			assertEquals(KeyChord(keyName = "KeyP", primaryModifier = true), Keymap.fromSpecs(keymapPresetSpecs(presetId)).chordFor("object.setParent"), "Ctrl+P in $presetId")
+			assertEquals(KeyChord(keyName = "KeyP", primaryModifier = true), Keymap.fromSpecs(keymapPresetSpecs(presetId)).chordFor("object.parent"), "Ctrl+P in $presetId")
 		}
 
-		assertNull(Keymap.fromSpecs(keymapPresetSpecs("cubism")).chordFor("object.setParent"), "unbound in cubism")
+		assertNull(Keymap.fromSpecs(keymapPresetSpecs("cubism")).chordFor("object.parent"), "unbound in cubism")
 		assertEquals(KeyChord(keyName = "KeyP", primaryModifier = true), Keymap.fromSpecs(keymapPresetSpecs("cubism")).chordFor("palette.toggle"), "the palette keeps Ctrl+P in cubism")
 
 		for (presetId in listOf("default", "blender", "cubism")) {
-			assertNull(Keymap.fromSpecs(keymapPresetSpecs(presetId)).chordFor("object.clearParent"), "Clear Parent is unbound in $presetId")
+			for (commandId in listOf("object.setParent", "object.bindAutomatic", "object.bindEnvelope", "object.bindEmpty", "object.clearParent")) {
+				assertNull(Keymap.fromSpecs(keymapPresetSpecs(presetId)).chordFor(commandId), "$commandId is unbound in $presetId")
+			}
 		}
 	}
 }

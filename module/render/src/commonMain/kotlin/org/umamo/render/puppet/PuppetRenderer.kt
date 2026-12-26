@@ -700,11 +700,10 @@ class PuppetRenderer(
 		deformerResidency.applyOverlay(deformerLayer)
 		val editDirect = editDirectOverlay
 		editDirectResidency.applyOverlay(editDirect)
-		val drawsWireframe = overlays.wireframe && overlays.wireframeOpacity > 0f
-		val drawn = overlay?.takeIf { held -> overlays.meshOverlay && (held.kind != MeshOverlayKind.ObjectWireframe || drawsWireframe) }
+		val drawn = overlay?.takeIf { held -> overlays.meshOverlay && (held.kind != MeshOverlayKind.ObjectWireframe || overlays.drawsWireframe) }
 		// The draw-order pass is paid only by a frame that draws a wireframe and culls it: an Object-mode
 		// wireframe, or an Edit overlay carrying plain wireframe meshes outside the edit.
-		val cullsWireframe = drawn != null && drawsWireframe && overlays.wireframeCulling && drawn.carriesWireframe
+		val cullsWireframe = drawn != null && overlays.drawsWireframe && overlays.wireframeCulling && drawn.carriesWireframe
 		// A frame without the selection tint is drawn as a capture is, from no selection at all: the renderer's
 		// selection stays as set, for the next area that tints.
 		renderFrame(
@@ -800,8 +799,7 @@ class PuppetRenderer(
 				acceleration = compositeAcceleration,
 				overlay = overlay,
 				overlayPalette = meshOverlayPalette,
-				drawWireframe = overlays.wireframe,
-				wireframeOpacity = overlays.wireframeOpacity,
+				overlays = overlays,
 				drawOrderTarget = orderTarget,
 				drawOrderOf = if (orderTarget != null) drawOrderOf() else emptyMap(),
 			)
@@ -843,16 +841,16 @@ class PuppetRenderer(
 			}
 
 			if (overlay != null) {
-				overlayEncoder.encodeDraws(pass, inputs, overlays)
+				overlayEncoder.encodeDraws(pass, inputs)
 			}
 
 			if (drawEditDirect) {
-				overlayEncoder.encodeEditDirectDraws(pass, editDirectResidency, inputs, overlays)
+				overlayEncoder.encodeDirectDraws(pass, editDirectResidency, inputs)
 			}
 
 			// Over the mesh overlay: a lattice or a bone is what a click in Object or Pose mode takes first.
 			if (drawDeformers) {
-				overlayEncoder.encodeDeformerDraws(pass, deformerResidency, inputs, overlays)
+				overlayEncoder.encodeDirectDraws(pass, deformerResidency, inputs)
 			}
 		}
 
@@ -1098,7 +1096,7 @@ class PuppetRenderer(
 			overlayEncoder.encodeDirectDraws(
 				pass,
 				scene.overlay,
-				OverlayFrame(affine, viewportWidth, viewportHeight, gridPixelScale, palette, viewportWidth, viewportHeight, overlays.wireframe, overlays.wireframeOpacity),
+				OverlayFrame(affine, viewportWidth, viewportHeight, gridPixelScale, palette, viewportWidth, viewportHeight, overlays),
 			)
 		}
 

@@ -17,14 +17,16 @@ import org.umamo.render.puppet.MeshOverlaySizes
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.visibleDrawableIds
+import org.umamo.ui.viewport.OverlayToggle
 import org.umamo.ui.viewport.PuppetViewportService
 import org.umamo.ui.viewport.gizmo.EditMeshOverlayProducer
 
 /*
  * The 2D viewport's mesh overlay: the session's derive (gizmo/EditMeshOverlayProducer.kt) published to the
  * render service, which draws it over the art from the art's own deformed positions - the Edit cage, the
- * weights of its meshes' active vertex groups while some 2D area shows them, and the wireframe of the shown
- * meshes (those outside the edit, or every one in Object mode) while some 2D area shows that.
+ * weights of its meshes' active vertex groups and the marks where an export would take weight from them, each while
+ * some 2D area shows it, and the wireframe of the shown meshes (those outside the edit, or every one in Object mode)
+ * while some 2D area shows that.
  */
 
 /**
@@ -38,28 +40,29 @@ import org.umamo.ui.viewport.gizmo.EditMeshOverlayProducer
  * @param PuppetViewportService  service          The render service to publish to.
  * @param EditorSession          session          The session to derive from.
  * @param Flow<MeshOverlaySizes> sizes            The overlay sizes, re-emitted when the density changes.
- * @param Flow<Boolean>          wireframeWanted  Whether any 2D area shows the wireframe.
- * @param Flow<Boolean>          weightsWanted    Whether any 2D area shows the vertex group weights.
- * @param Flow<PuppetModel?>     previewedModel   The model an edit in flight is previewing, whose weights show before the
- *   edit lands, or null while there is none.
+ * @param OverlayDemand          demand           Which overlays any 2D area shows.
+ * @param Flow<PuppetModel?>     previewedModel   The model an edit in flight is previewing, whose weights and their marks
+ *   show before the edit lands, or null while there is none.
  * @param CoroutineDispatcher    deriveDispatcher Where the derive runs.
  */
 internal suspend fun publishMeshOverlay(
 	service: PuppetViewportService,
 	session: EditorSession,
 	sizes: Flow<MeshOverlaySizes>,
-	wireframeWanted: Flow<Boolean>,
-	weightsWanted: Flow<Boolean>,
+	demand: OverlayDemand,
 	previewedModel: Flow<PuppetModel?> = flowOf(null),
 	deriveDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) {
 	val producer = EditMeshOverlayProducer()
 	val shownModels = session.model.map { model -> ShownModel(model) }
-	// While no area shows the weights the groups are left out, so changing the active group then derives nothing.
+	// While no area shows the weights the groups are left out, so changing the active group then derives nothing, and
+	// while none shows what an export would take from them either, neither does a preview.
 	val shownWeights =
-		combine(weightsWanted, session.vertexGroups, previewedModel) { wanted, vertexGroups, previewed -> if (wanted) ShownWeights(vertexGroups, previewed) else null }
-			.distinctUntilChanged { previous, next -> previous?.vertexGroups == next?.vertexGroups && previous?.previewed === next?.previewed }
-	val optionalParts = combine(wireframeWanted, shownWeights) { wireframe, weights -> OptionalOverlayParts(wireframe, weights) }
+		combine(demand.wanted(OverlayToggle.Weights), demand.wanted(OverlayToggle.WeightWarnings), session.vertexGroups, previewedModel) { showsWeights, marksLoss, vertexGroups, previewed ->
+			ShownWeights(vertexGroups.takeIf { showsWeights }, marksLoss, previewed.takeIf { showsWeights || marksLoss })
+		}
+			.distinctUntilChanged { previous, next -> previous.vertexGroups == next.vertexGroups && previous.marksLoss == next.marksLoss && previous.previewed === next.previewed }
+	val optionalParts = combine(demand.wanted(OverlayToggle.Wireframe), shownWeights) { wireframe, weights -> OptionalOverlayParts(wireframe, weights) }
 	combine(session.mode, session.meshSelection, session.meshPreviewSelection, shownModels, sizes) { mode, committed, preview, shown, overlaySizes ->
 		MeshOverlayInputs(mode, preview ?: committed, shown, overlaySizes)
 	}
@@ -72,8 +75,9 @@ internal suspend fun publishMeshOverlay(
 				inputs.shown.model,
 				inputs.sizes,
 				wireframeOver = if (parts.wireframe) inputs.shown.shownIds else null,
-				vertexGroups = parts.weights?.vertexGroups,
-				previewed = parts.weights?.previewed,
+				vertexGroups = parts.weights.vertexGroups,
+				previewed = parts.weights.previewed,
+				marksLoss = parts.weights.marksLoss,
 			)
 		}
 		.flowOn(deriveDispatcher)
@@ -95,25 +99,30 @@ private class ShownModel(val model: PuppetModel) {
 }
 
 /**
- * What the weights are read from while they are shown.
+ * What of the weights some area shows, and what it is read from.
  *
- * @property Map<DrawableId, VertexGroupState> vertexGroups The session's vertex group states.
- * @property PuppetModel?                      previewed    The model an edit in flight is previewing, or null for none.
+ * @property Map<DrawableId, VertexGroupState>? vertexGroups The session's vertex group states while the weights are shown,
+ *   or null.
+ * @property Boolean                            marksLoss    Whether the marks of what an export would take from the weights
+ *   are shown.
+ * @property PuppetModel?                       previewed    The model an edit in flight is previewing while either is shown,
+ *   or null.
  */
 private class ShownWeights(
-	val vertexGroups: Map<DrawableId, VertexGroupState>,
+	val vertexGroups: Map<DrawableId, VertexGroupState>?,
+	val marksLoss: Boolean,
 	val previewed: PuppetModel?,
 )
 
 /**
  * The parts of the overlay that are derived only while some area shows them.
  *
- * @property Boolean       wireframe Whether the wireframe is shown.
- * @property ShownWeights? weights   What the weights are read from while they are shown, or null.
+ * @property Boolean      wireframe Whether the wireframe is shown.
+ * @property ShownWeights weights   What of the weights is shown.
  */
 private class OptionalOverlayParts(
 	val wireframe: Boolean,
-	val weights: ShownWeights?,
+	val weights: ShownWeights,
 )
 
 /**

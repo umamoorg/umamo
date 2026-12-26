@@ -77,17 +77,15 @@ import org.umamo.ui.viewport.OverlapPickerPopup
 import org.umamo.ui.viewport.OverlapState
 import org.umamo.ui.viewport.PuppetViewportService
 import org.umamo.ui.viewport.PuppetViewportServiceFactory
-import org.umamo.ui.viewport.ViewportColorSettings
-import org.umamo.ui.viewport.ViewportOverlayState
+import org.umamo.ui.viewport.ViewportColorSetting
 import org.umamo.ui.viewport.ViewportRegionOverlay
 import org.umamo.ui.viewport.ViewportSettings
 import org.umamo.ui.viewport.gizmo.editMeshOverlaySizes
 import org.umamo.ui.viewport.overlapStateFrom
-import org.umamo.ui.viewport.parseSelectionHighlightColor
-import org.umamo.ui.viewport.rememberViewportOverlayColors
+import org.umamo.ui.viewport.rememberMeshOverlayPalette
 import org.umamo.ui.viewport.resyncAfterElementGesture
-import org.umamo.ui.viewport.toMeshOverlayPalette
 import org.umamo.ui.viewport.tracksAreaPointer
+import org.umamo.ui.viewport.viewportColor
 import org.umamo.ui.workspace.LocalRelationPick
 import org.umamo.ui.workspace.RelationPickController
 import org.umamo.ui.workspace.ViewportHost
@@ -296,20 +294,20 @@ fun rememberPuppetViewportHost(
 		}
 	}
 	// The mesh overlay the renderer draws over the art in every 2D area - the Edit cage, with the weights of the
-	// active vertex groups and the wireframe of the shown meshes while some area shows each: derived off the UI
+	// active vertex groups, the marks of what an export would take from them, and the wireframe of the shown meshes
+	// while some area shows each: derived off the UI
 	// thread from the mode, the mesh selection (or a live brush stroke), the model, the active vertex groups, and
 	// the areas' demand, and published only when what it shows changes - a Grab's preview pushes and its confirm move
 	// positions, which the overlay does not carry.  The sizes reach the running derive as a flow rather than as an
-	// effect key, so a density change never restarts it mid-derive; the demands are keyed on the service, as the areas
-	// that fill them are.
+	// effect key, so a density change never restarts it mid-derive; the demand is keyed on the service, as the areas
+	// that fill it are.
 	val meshOverlaySizes = rememberUpdatedState(editMeshOverlaySizes(LocalDensity.current))
-	val wireframeDemand = remember(service) { OverlayDemand() }
-	val weightsDemand = remember(service) { OverlayDemand() }
+	val overlayDemand = remember(service) { OverlayDemand() }
 	// The model a gesture or a field's scrub is previewing.  The render sync below writes it and hands it to the
 	// composition, where a UV area and the sidebar's weights follow it; the weights drawn over the art follow it here.
 	val previewedModel = remember(service, session) { mutableStateOf<PuppetModel?>(null) }
 	LaunchedEffect(service, session) {
-		publishMeshOverlay(service, session, snapshotFlow { meshOverlaySizes.value }, wireframeDemand.wanted, weightsDemand.wanted, snapshotFlow { previewedModel.value })
+		publishMeshOverlay(service, session, snapshotFlow { meshOverlaySizes.value }, overlayDemand, snapshotFlow { previewedModel.value })
 	}
 	// The deformers every 2D area draws over the art in Object and Pose mode: which warps' lattices and which bones,
 	// in which role.  The renderer reads their shapes off the pose it draws, so only a mode, selection, model, or
@@ -436,11 +434,11 @@ fun rememberPuppetViewportHost(
 			service.supersampleWhileResizing =
 				settings.getBoolean(ViewportSettings.SUPERSAMPLE_WHILE_RESIZING_KEY)
 					?: ViewportSettings.SUPERSAMPLE_WHILE_RESIZING_DEFAULT
-			val (red, green, blue) = parseSelectionHighlightColor(settings.getString(ViewportColorSettings.SELECTION_HIGHLIGHT_KEY))
-			service.setSelectionHighlightColor(red, green, blue)
-			val (activeRed, activeGreen, activeBlue) =
-				parseSelectionHighlightColor(settings.getString(ViewportColorSettings.ACTIVE_SELECTION_HIGHLIGHT_KEY))
-			service.setActiveSelectionHighlightColor(activeRed, activeGreen, activeBlue)
+			// The highlight mix has no alpha term, so a highlight's alpha is left out.
+			val highlight = settings.viewportColor(ViewportColorSetting.SelectionHighlight)
+			service.setSelectionHighlightColor(highlight.red, highlight.green, highlight.blue)
+			val activeHighlight = settings.viewportColor(ViewportColorSetting.ActiveSelectionHighlight)
+			service.setActiveSelectionHighlightColor(activeHighlight.red, activeHighlight.green, activeHighlight.blue)
 		}
 		applyViewportSettings()
 		settings.changes.collect { key ->
@@ -480,195 +478,190 @@ fun rememberPuppetViewportHost(
 	// The mesh overlay's colors, from the user's viewport.meshEdit settings, live: an edit in the preferences
 	// recomposes this with a new palette and the effect re-pushes it.  Its own effect rather than the
 	// settings listener above, which parses colors without their alpha.
-	val meshOverlayPalette = rememberViewportOverlayColors().toMeshOverlayPalette()
+	val meshOverlayPalette = rememberMeshOverlayPalette()
 	LaunchedEffect(service, meshOverlayPalette) {
 		service.setMeshOverlayPalette(meshOverlayPalette)
 	}
 
 	return remember(service, session) {
 		val host =
-			object : ViewportHost {
-				@Composable
-				override fun Viewport2D(areaId: String, modifier: Modifier) {
-					// Keyed on the service too: an area's registration belongs to one service instance, and
-					// a slot remembered across a service swap would keep collecting the disposed engine's
-					// flows and never register with the live one.
-					val imageFlow = remember(areaId, service) { service.register(areaId) }
-					// The area's render options - its grid geometry and which overlays its frames draw - follow
-					// the overlay state the body provides through the local; a standalone shell provides none.
-					// The same state says whether this area shows the wireframe and the weights the document's overlay
-					// carries.
-					val overlayState = LocalAreaOverlays.current
-					AreaOverlaysPublisher(service, areaId, overlayState)
-					OverlayDemandPublisher(wireframeDemand, areaId, overlayState, ViewportOverlayState::effectiveWireframe)
-					OverlayDemandPublisher(weightsDemand, areaId, overlayState, ViewportOverlayState::effectiveWeights)
-					val livePreview = LocalLiveMeshPreview.current
-					val relationPick = LocalRelationPick.current
-					SideEffect {
-						livePreviewLink.value = livePreview
-						relationPickLink.value = relationPick
-					}
-					val cameraFlow = remember(areaId, service) { service.cameraFlow(areaId) }
-					DisposableEffect(areaId, service) {
-						onDispose { service.unregister(areaId) }
-					}
-					// The area-death cleanup: a leaf can leave composition MID-GESTURE (a corner-join, a
-					// space switch via the header dropdown, a workspace tab switch), which cancels the
-					// overlay's latch effect WITHOUT running its teardown branch - stranding the renderer
-					// on the un-committed preview and orphaning the latch.  Release everything this area
-					// holds, and when that was a modal operator resync the raster to the committed model.
-					DisposableEffect(areaId, session) {
-						onDispose {
-							if (session.releaseArea(areaId)) {
-								service.setModel(session.model.value)
-							}
+			ViewportHost { areaId, modifier ->
+				// Keyed on the service too: an area's registration belongs to one service instance, and
+				// a slot remembered across a service swap would keep collecting the disposed engine's
+				// flows and never register with the live one.
+				val imageFlow = remember(areaId, service) { service.register(areaId) }
+				// The area's render options - its grid geometry and which overlays its frames draw - follow
+				// the overlay state the body provides through the local; a standalone shell provides none.
+				// The same state says which overlays the document has to derive for this area to draw.
+				val overlayState = LocalAreaOverlays.current
+				AreaOverlaysPublisher(service, areaId, overlayState)
+				OverlayDemandPublisher(overlayDemand, areaId, overlayState)
+				val livePreview = LocalLiveMeshPreview.current
+				val relationPick = LocalRelationPick.current
+				SideEffect {
+					livePreviewLink.value = livePreview
+					relationPickLink.value = relationPick
+				}
+				val cameraFlow = remember(areaId, service) { service.cameraFlow(areaId) }
+				DisposableEffect(areaId, service) {
+					onDispose { service.unregister(areaId) }
+				}
+				// The area-death cleanup: a leaf can leave composition MID-GESTURE (a corner-join, a
+				// space switch via the header dropdown, a workspace tab switch), which cancels the
+				// overlay's latch effect WITHOUT running its teardown branch - stranding the renderer
+				// on the un-committed preview and orphaning the latch.  Release everything this area
+				// holds, and when that was a modal operator resync the raster to the committed model.
+				DisposableEffect(areaId, session) {
+					onDispose {
+						if (session.releaseArea(areaId)) {
+							service.setModel(session.model.value)
 						}
 					}
-					val image by imageFlow.collectAsState()
-					val camera by cameraFlow.collectAsState()
-					// Keyed on the cursor, not remembered bare: this composable recomposes per rendered frame
-					// (image), so the lookup is worth caching, but a keyless remember would serve stale art
-					// forever once the cursor set changed (a per-theme override).
-					val panCursor = LocalUmamoCursors.nsewScroll
-					val grabCursor = remember(panCursor) { umamoPointerIcon(panCursor) }
-					// Not the plain pointer between pans: this node is the viewport's innermost hover icon, so
-					// the shell's busy pointer shows over the canvas only through it.
-					val restingCursor = LocalRestingPointerIcon.current
-					var panning by remember(areaId) { mutableStateOf(false) }
-					var overlap by remember(areaId) { mutableStateOf<OverlapState?>(null) }
-					// Where the pointer last was in this area, tracked at the HOST rather than inside a gizmo
-					// overlay.  A pointer-addressed command (Alt+Q switch-object, rip, select-linked) has to
-					// know where the cursor is, and a gizmo overlay holding that knowledge would not mount
-					// in the very states those commands exist to escape - Edit mode with every selected
-					// drawable behind a hidden ancestor, say.  Tracked here, it survives them.
-					val areaPointer = remember(areaId) { mutableStateOf(Offset.Zero) }
-					BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-						val widthPx = constraints.maxWidth
-						val heightPx = constraints.maxHeight
-						LaunchedEffect(widthPx, heightPx) {
-							service.resize(areaId, widthPx, heightPx)
-						}
-						Box(
-							modifier =
-								Modifier
-									.fillMaxSize()
-									.pointerHoverIcon(if (panning) grabCursor else restingCursor)
-									.tracksAreaPointer(areaId, areaPointer)
-									.pointerInput(areaId) {
-										viewportNavigation(service, areaId, session) { panning = it }
-									},
-						) {
-							image?.let { rendered ->
-								Image(
-									bitmap = rendered.bitmap,
-									contentDescription = null,
-									modifier = Modifier.fillMaxSize(),
-									contentScale = ContentScale.FillBounds,
-								)
-							}
-							overlap?.let { state ->
-								OverlapPickerPopup(
-									anchor = state.anchor,
-									entries = state.entries,
-									defaultIndex = state.defaultIndex,
-									onPick = { id ->
-										state.pick(id)
-										overlap = null
-									},
-									onDismiss = { overlap = null },
-								)
-							}
-							// Alt+Q over a stack: picking a row switches the edited mesh, the posed lattice, or onto a
-							// bone (never the object selection alone - that follows inside the switch).  Both gizmos
-							// ask through it, the element gizmo over what it edits and the whole-object one while bones
-							// are posed.
-							val requestSwitchOverlap: (Offset, List<ObjectPickCandidate>) -> Unit = { position, candidates ->
-								overlap = overlapStateFrom(service, session.model.value, position, candidates) { target -> session.switchOwnerTo(target) }
-							}
-							// The element gizmo of Edit and Pose mode over the puppet image: the element selection, the
-							// modal transforms, and their chrome; the mesh or cage itself is in the image (the overlays
-							// published above).  It self-gates on a mode that edits elements with something in the
-							// session, so it is inert (and passes input through) otherwise.  It projects with the DISPLAYED
-							// frame's camera, not the live one: the raster lands a few frames behind, and the frame's
-							// camera keeps the chrome glued to it during pan and zoom.
-							ViewportEditGizmoOverlay(
-								areaId = areaId,
-								service = service,
-								session = session,
-								camera = image?.camera,
-								widthPx = widthPx,
-								heightPx = heightPx,
-								areaPointer = areaPointer,
-								onOverlapRequest = requestSwitchOverlap,
-							)
-							// The whole-object gizmo: the exclusive sibling of the element gizmo (each self-gates).  It
-							// owns the whole primary-button surface wherever whole objects are selected - Object mode,
-							// and Pose mode while bones are posed: the click pick (including the Alt overlap popup), the
-							// un-armed box drag, the armed box / circle tools, and G / S / R.  Same
-							// frame-camera projection as the element gizmo so the affordance stays glued to the art.
-							ViewportObjectGizmoOverlay(
-								areaId = areaId,
-								service = service,
-								session = session,
-								camera = image?.camera,
-								widthPx = widthPx,
-								heightPx = heightPx,
-								areaPointer = areaPointer,
-								onOverlapRequest = { position, candidates ->
-									overlap =
-										overlapStateFrom(service, session.model.value, position, candidates) { target ->
-											session.setSelection(SelectionOps.replace(target))
-										}
+				}
+				val image by imageFlow.collectAsState()
+				val camera by cameraFlow.collectAsState()
+				// Keyed on the cursor, not remembered bare: this composable recomposes per rendered frame
+				// (image), so the lookup is worth caching, but a keyless remember would serve stale art
+				// forever once the cursor set changed (a per-theme override).
+				val panCursor = LocalUmamoCursors.nsewScroll
+				val grabCursor = remember(panCursor) { umamoPointerIcon(panCursor) }
+				// Not the plain pointer between pans: this node is the viewport's innermost hover icon, so
+				// the shell's busy pointer shows over the canvas only through it.
+				val restingCursor = LocalRestingPointerIcon.current
+				var panning by remember(areaId) { mutableStateOf(false) }
+				var overlap by remember(areaId) { mutableStateOf<OverlapState?>(null) }
+				// Where the pointer last was in this area, tracked at the HOST rather than inside a gizmo
+				// overlay.  A pointer-addressed command (Alt+Q switch-object, rip, select-linked) has to
+				// know where the cursor is, and a gizmo overlay holding that knowledge would not mount
+				// in the very states those commands exist to escape - Edit mode with every selected
+				// drawable behind a hidden ancestor, say.  Tracked here, it survives them.
+				val areaPointer = remember(areaId) { mutableStateOf(Offset.Zero) }
+				BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+					val widthPx = constraints.maxWidth
+					val heightPx = constraints.maxHeight
+					LaunchedEffect(widthPx, heightPx) {
+						service.resize(areaId, widthPx, heightPx)
+					}
+					Box(
+						modifier =
+							Modifier
+								.fillMaxSize()
+								.pointerHoverIcon(if (panning) grabCursor else restingCursor)
+								.tracksAreaPointer(areaId, areaPointer)
+								.pointerInput(areaId) {
+									viewportNavigation(service, areaId, session) { panning = it }
 								},
-								onSwitchOverlapRequest = requestSwitchOverlap,
-							)
-							// The Zoom Region overlay sits on top of the gizmo so it captures the drag in Edit mode
-							// too; it self-gates on the session's armed-area flag, so it is inert (and passes input
-							// through) in every other area and whenever Zoom Region is not armed.
-							ViewportRegionOverlay(
-								areaId = areaId,
-								service = service,
-								session = session,
-								camera = camera,
-								widthPx = widthPx,
-								heightPx = heightPx,
-							)
-							// The relation-pick overlay sits above the gizmos so an armed eyedropper claims the
-							// click before Object mode's pick would change the selection.  It self-gates on the
-							// shell's pick slot, so it is inert (and passes input through) whenever none is armed.
-							// Its Alt stack opens the same popup, whose row binds the pick and selects nothing.
-							ViewportPickOverlay(
-								areaId = areaId,
-								service = service,
-								onOverlapRequest = { position, candidates ->
-									overlap =
-										overlapStateFrom(service, session.model.value, position, candidates) { target ->
-											relationPick.resolve(target)
-										}
-								},
-							)
-							// The 2D cursor marker: a control's world-anchored marker (not HUD chrome), so it
-							// draws in its own layer above the gizmo chrome and below the HUD text.  Locked to
-							// the frame camera like every world-anchored overlay drawing.
-							Cursor2dOverlay(
-								session = session,
-								camera = image?.camera,
-								widthPx = widthPx,
-								heightPx = heightPx,
-							)
-							// The HUD layer draws topmost (the modal-op status badge, the active-mesh info chip,
-							// and the zoom readout).  It installs no pointer input, so it never steals a gesture
-							// from the overlays below.  The zoom readout takes the LIVE camera - the wheel
-							// updates it immediately, where the frame camera lags the raster.  The near-cursor
-							// notices and the radial pie menus render at the SHELL level
-							// (ShellCursorOverlays.kt): one instance above the whole area tree, escaping this
-							// viewport's clipped bounds.
-							ViewportHudOverlay(
-								areaId = areaId,
-								session = session,
-								liveCamera = camera,
+					) {
+						image?.let { rendered ->
+							Image(
+								bitmap = rendered.bitmap,
+								contentDescription = null,
+								modifier = Modifier.fillMaxSize(),
+								contentScale = ContentScale.FillBounds,
 							)
 						}
+						overlap?.let { state ->
+							OverlapPickerPopup(
+								anchor = state.anchor,
+								entries = state.entries,
+								defaultIndex = state.defaultIndex,
+								onPick = { id ->
+									state.pick(id)
+									overlap = null
+								},
+								onDismiss = { overlap = null },
+							)
+						}
+						// Alt+Q over a stack: picking a row switches the edited mesh, the posed lattice, or onto a
+						// bone (never the object selection alone - that follows inside the switch).  Both gizmos
+						// ask through it, the element gizmo over what it edits and the whole-object one while bones
+						// are posed.
+						val requestSwitchOverlap: (Offset, List<ObjectPickCandidate>) -> Unit = { position, candidates ->
+							overlap = overlapStateFrom(service, session.model.value, position, candidates) { target -> session.switchOwnerTo(target) }
+						}
+						// The element gizmo of Edit and Pose mode over the puppet image: the element selection, the
+						// modal transforms, and their chrome; the mesh or cage itself is in the image (the overlays
+						// published above).  It self-gates on a mode that edits elements with something in the
+						// session, so it is inert (and passes input through) otherwise.  It projects with the DISPLAYED
+						// frame's camera, not the live one: the raster lands a few frames behind, and the frame's
+						// camera keeps the chrome glued to it during pan and zoom.
+						ViewportEditGizmoOverlay(
+							areaId = areaId,
+							service = service,
+							session = session,
+							camera = image?.camera,
+							widthPx = widthPx,
+							heightPx = heightPx,
+							areaPointer = areaPointer,
+							onOverlapRequest = requestSwitchOverlap,
+						)
+						// The whole-object gizmo: the exclusive sibling of the element gizmo (each self-gates).  It
+						// owns the whole primary-button surface wherever whole objects are selected - Object mode,
+						// and Pose mode while bones are posed: the click pick (including the Alt overlap popup), the
+						// un-armed box drag, the armed box / circle tools, and G / S / R.  Same
+						// frame-camera projection as the element gizmo so the affordance stays glued to the art.
+						ViewportObjectGizmoOverlay(
+							areaId = areaId,
+							service = service,
+							session = session,
+							camera = image?.camera,
+							widthPx = widthPx,
+							heightPx = heightPx,
+							areaPointer = areaPointer,
+							onOverlapRequest = { position, candidates ->
+								overlap =
+									overlapStateFrom(service, session.model.value, position, candidates) { target ->
+										session.setSelection(SelectionOps.replace(target))
+									}
+							},
+							onSwitchOverlapRequest = requestSwitchOverlap,
+						)
+						// The Zoom Region overlay sits on top of the gizmo so it captures the drag in Edit mode
+						// too; it self-gates on the session's armed-area flag, so it is inert (and passes input
+						// through) in every other area and whenever Zoom Region is not armed.
+						ViewportRegionOverlay(
+							areaId = areaId,
+							service = service,
+							session = session,
+							camera = camera,
+							widthPx = widthPx,
+							heightPx = heightPx,
+						)
+						// The relation-pick overlay sits above the gizmos so an armed eyedropper claims the
+						// click before Object mode's pick would change the selection.  It self-gates on the
+						// shell's pick slot, so it is inert (and passes input through) whenever none is armed.
+						// Its Alt stack opens the same popup, whose row binds the pick and selects nothing.
+						ViewportPickOverlay(
+							areaId = areaId,
+							service = service,
+							onOverlapRequest = { position, candidates ->
+								overlap =
+									overlapStateFrom(service, session.model.value, position, candidates) { target ->
+										relationPick.resolve(target)
+									}
+							},
+						)
+						// The 2D cursor marker: a control's world-anchored marker (not HUD chrome), so it
+						// draws in its own layer above the gizmo chrome and below the HUD text.  Locked to
+						// the frame camera like every world-anchored overlay drawing.
+						Cursor2dOverlay(
+							session = session,
+							camera = image?.camera,
+							widthPx = widthPx,
+							heightPx = heightPx,
+						)
+						// The HUD layer draws topmost (the modal-op status badge, the active-mesh info chip,
+						// and the zoom readout).  It installs no pointer input, so it never steals a gesture
+						// from the overlays below.  The zoom readout takes the LIVE camera - the wheel
+						// updates it immediately, where the frame camera lags the raster.  The near-cursor
+						// notices and the radial pie menus render at the SHELL level
+						// (ShellCursorOverlays.kt): one instance above the whole area tree, escaping this
+						// viewport's clipped bounds.
+						ViewportHudOverlay(
+							areaId = areaId,
+							session = session,
+							liveCamera = camera,
+						)
 					}
 				}
 			}
