@@ -59,8 +59,9 @@ import org.umamo.runtime.model.DeformerId
  *   A mesh with no weights draws none; true by default for headless renders.
  * @property Float       weightOpacity     The alpha of the weight fill, 0 to 1.
  * @property ZeroWeights zeroWeights       Which weight-0 vertices use the palette's zero color instead of the ramp's lowest.
- * @property Boolean     weightWarnings    Whether the vertices and triangles the Edit cage marks with a warning draw in the
- *   palette's warning color.  A mesh with none marked draws none; true by default for headless renders.
+ * @property Boolean     weightWarnings    Whether the Edit cage's warnings draw, in the palette's warning color: a ring around
+ *   each marked vertex, and a fill over each marked triangle.  A mesh with none marked draws none; true by default for
+ *   headless renders.
  */
 data class FrameOverlays(
 	val gridLines: Boolean = true,

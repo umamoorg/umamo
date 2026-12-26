@@ -21,8 +21,9 @@ const val OVERLAY_FLAG_ACTIVE: Byte = 2
 const val OVERLAY_FLAG_BACK: Byte = 4
 
 /**
- * A bit ORed onto a vertex's or a triangle's flag: an Edit overlay draws the primitive marked in the palette's warning
- * color, whatever its role, in a frame that asks ([org.umamo.render.FrameOverlays.weightWarnings]).
+ * A bit ORed onto a vertex's or a triangle's flag: an Edit overlay marks the primitive in the palette's warning color,
+ * a vertex by a ring and a triangle by a fill, over how its role draws, in a frame with
+ * [org.umamo.render.FrameOverlays.weightWarnings] on.
  */
 const val OVERLAY_FLAG_WARNING: Byte = 8
 

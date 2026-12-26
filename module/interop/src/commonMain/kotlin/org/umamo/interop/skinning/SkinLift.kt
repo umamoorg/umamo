@@ -572,8 +572,8 @@ private fun deformerViolations(segments: List<Drawable>): List<ChainViolation> {
 
 /**
  * The glue rules: each glue is one the puppet holds between two of the segments, its mesh A the one listed first; no
- * two weld the same two; every segment is reached from the first through them; and any other glue on a segment is
- * one the lifted drawable can take in the segment's place.
+ * two weld the same two; every segment is reached from the first through them, unless the chain has a hidden original;
+ * and any other glue on a segment is one the lifted drawable can take in the segment's place.
  *
  * @param PuppetModel  puppet The puppet.
  * @param SegmentChain chain  The chain, its segments root first.
@@ -617,7 +617,8 @@ private fun glueViolations(puppet: PuppetModel, chain: SegmentChain): List<Chain
 		}
 	}
 
-	if (violations.isEmpty()) {
+	// Segments that hold exactly a hidden original's vertices are pieces of it whether or not glue joins them all.
+	if (violations.isEmpty() && chain.original == null) {
 		chain.segmentIds.indices.filter { segmentIndex -> group[segmentIndex] != group[0] }.mapTo(violations) { segmentIndex -> ChainViolation.SegmentNotGlued(chain.segmentIds[segmentIndex]) }
 	}
 

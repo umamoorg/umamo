@@ -221,11 +221,10 @@ internal class MeshOverlayEncoder(
 	}
 
 	/**
-	 * Records an overlay's draws, domain-major: every entry's weight fill, its marked triangles, its face fills, then its edges,
-	 * then the active edges, then the rings of its marked vertices, then the dots and the active dots, each domain binding
-	 * its pipeline once.  An Edit overlay's
-	 * plain wireframe meshes sit ahead of the cage in store order and contribute their edges alone, so the
-	 * cage's edges land on top.
+	 * Records an overlay's draws, domain-major: every entry's weight fill, its marked triangles, its face fills, then its
+	 * edges, then the active edges, then the rings of its marked vertices, then the dots and the active dots, each domain
+	 * binding its pipeline once.  An Edit overlay's plain wireframe meshes sit ahead of the cage in store order and
+	 * contribute their edges alone, so the cage's edges land on top.
 	 *
 	 * @param RenderPassEncoder      pass    The open pass.
 	 * @param MeshOverlay            overlay The overlay value (kind, select mode, sizes).

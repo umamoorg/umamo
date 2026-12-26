@@ -12,7 +12,6 @@ import org.umamo.edit.weight.WEIGHT_LIMIT_MAX
 import org.umamo.edit.weight.WeightParameterKeys
 import org.umamo.interop.skinning.fitToCubism
 import org.umamo.render.eval.BonePose
-import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.KeyformAxis
@@ -25,7 +24,6 @@ import org.umamo.runtime.model.skinShareWeightsOf
 import org.umamo.testkit.requireSample
 import org.umamo.ui.document.loadCmo3
 import kotlin.math.abs
-import kotlin.math.hypot
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -65,19 +63,13 @@ class BoneBindCorpusTest {
 	 * @return PuppetModel The model with the drawable bound.
 	 */
 	private fun boundToTheNearest(model: PuppetModel, drawable: Drawable, bones: Map<DeformerId, BonePose>, boneCount: Int, limit: Int = WEIGHT_LIMIT_DEFAULT): PuppetModel {
-		val rest = drawnAt(model, drawable, emptyMap())
-		val centerX = rest.filterIndexed { componentIndex, _ -> componentIndex % 2 == 0 }.average()
-		val centerZ = rest.filterIndexed { componentIndex, _ -> componentIndex % 2 == 1 }.average()
-		val nearest = bones.entries.sortedBy { (_, pose) -> hypot(pose.headWorldX - centerX, pose.headWorldZ - centerZ) }.take(boneCount).map { (boneId, _) -> SelectionTarget.Deformer(boneId) }
+		val nearest = nearestBones(model, drawable, bones, boneCount).map { boneId -> SelectionTarget.Deformer(boneId) }
 		val session = EditorSession(model).apply { setSelection(Selection(nearest.toSet() + SelectionTarget.Drawable(drawable.id), nearest.first())) }
 		session.keepAdjustedRows(AdjustableOperationKind.BindToBones, listOf(OperatorParameter.IntParameter(WeightParameterKeys.LIMIT, WeightParameterKeys.LIMIT, limit, 1, WEIGHT_LIMIT_MAX)))
 		session.bindSelectionToBones(BindMethod.Automatic, null)
 
 		return session.model.value
 	}
-
-	/** The model's bones as the default pose draws them. */
-	private fun bonesOf(model: PuppetModel): Map<DeformerId, BonePose> = captureBonePoses(model, model.deformers.filterIsInstance<Deformer.Rotation>().map { bone -> bone.id })
 
 	/** Where several bones meet a triangle's corners can end up with none in common, and a bind leaves no such triangle. */
 	@Test

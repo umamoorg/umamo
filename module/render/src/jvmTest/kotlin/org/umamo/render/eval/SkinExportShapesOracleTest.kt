@@ -13,6 +13,7 @@ import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.KeyformAxis
 import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
+import org.umamo.runtime.model.MeshDeltaForm
 import org.umamo.runtime.model.MeshForm
 import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.Parameter
@@ -36,10 +37,11 @@ import kotlin.test.assertTrue
 /**
  * Differential validation, against the runtime, of the shapes the MOC3 export writes a skin as that no corpus file
  * holds: a skin one bone carries whole, whose segment is glued to three points its parent holds at no weight; a skin
- * over bones that share no vertex, whose segments are joined by one copy at no weight; a skin whose turning parent
- * keeps some of its vertices and shares others with the bones nested under it; and a blend shape that fades a skinned
- * drawable, which every segment carries (docs/format/CMO3.md §6, "Skins: The Lowering").  The runtime has to load each
- * bake, and pose and show it as our eval poses and shows the skin.
+ * over bones that share no vertex, whose segments are joined by one copy at no weight; a skin over two islands with every
+ * vertex under two bones, whose segments no glue joins; a skin three bones meet in, with the drawable's keyed shape on
+ * each; a skin whose turning parent keeps some of its vertices and shares others with the bones nested under it; and a
+ * blend shape that fades a skinned drawable, which every segment carries (docs/format/CMO3.md §6, "Skins: The
+ * Lowering").  The runtime has to load each bake, and pose and show it as our eval poses and shows the skin.
  *
  * The rig is two triangles in one mesh under no deformer, beside two bones that swing opposite ways on one parameter.
  *
@@ -53,6 +55,7 @@ class SkinExportShapesOracleTest {
 	private val right = DeformerId("Right")
 	private val swing = ParameterId("ParamSwing")
 	private val fade = ParameterId("ParamFade")
+	private val wave = ParameterId("ParamWave")
 
 	/** The mesh on the 64 px canvas: a triangle about each bone's pivot. */
 	private val canvas = floatArrayOf(8f, 24f, 24f, 24f, 16f, 40f, 40f, 24f, 56f, 24f, 48f, 40f)
@@ -143,9 +146,10 @@ class SkinExportShapesOracleTest {
 	 *
 	 * @param PuppetModel session The rig.
 	 * @param String      label   The bake's file name, without its extension.
+	 * @param List<Float> waves   The values the wave parameter takes, each through the whole swing; none to leave it be.
 	 * @return Int The vertices compared.
 	 */
-	private fun assertPosesAsTheSkinDoes(session: PuppetModel, label: String): Int {
+	private fun assertPosesAsTheSkinDoes(session: PuppetModel, label: String, waves: List<Float> = emptyList()): Int {
 		val dumpModel = requireSample("relive.dumpModel")
 		val coreLib = requireSample("relive.coreLib")
 		val bake = bakeOf(session, label)
@@ -154,9 +158,13 @@ class SkinExportShapesOracleTest {
 		val evaluator = CpuDeformationEvaluator()
 		var compared = 0
 
-		for (value in listOf(0f, -1f, -0.5f, 0.5f, 1f)) {
-			val dump = runOracleDump(dumpModel, coreLib, bake, mapOf(swing.raw to value), withPositions = true)
-			val ours = assertNotNull(evaluator.evaluate(session, mapOf(swing to value)).worldPositions[drawableId], "our eval shows the skinned drawable")
+		val swings = listOf(0f, -1f, -0.5f, 0.5f, 1f).map { value -> mapOf(swing to value) }
+		val poses = if (waves.isEmpty()) swings else waves.flatMap { value -> swings.map { pose -> pose + (wave to value) } }
+
+		for (pose in poses) {
+			val value = pose.values
+			val dump = runOracleDump(dumpModel, coreLib, bake, pose.mapKeys { (parameterId, _) -> parameterId.raw }, withPositions = true)
+			val ours = assertNotNull(evaluator.evaluate(session, pose).worldPositions[drawableId], "our eval shows the skinned drawable")
 
 			for ((segmentIndex, segmentId) in chain.segmentIds.withIndex()) {
 				val theirs = assertNotNull(oracleCanvasPositions(dump, segmentId.raw), "$label at $value: the runtime shows ${segmentId.raw}")
@@ -198,6 +206,107 @@ class SkinExportShapesOracleTest {
 
 		assertEquals(listOf(3 to 3, 4 to 3), segments.map { segment -> assertNotNull(segment.mesh).let { mesh -> mesh.vertexCount to mesh.indices.size } }, "the second bone's segment holds one more point")
 		assertEquals(35, assertPosesAsTheSkinDoes(session, "bones-apart"), "seven vertices at five poses")
+	}
+
+	/**
+	 * Each triangle is an island of its own, blended throughout between two bones the other has none of.  Every vertex is
+	 * in two segments already, so no copy can join the islands and the file holds them as two groups of meshes.
+	 */
+	@Test
+	fun islandsNoGlueJoinsPoseAsTheSkinDoes() {
+		val leftTip = DeformerId("LeftTip")
+		val rightTip = DeformerId("RightTip")
+		val leftIsland = intArrayOf(0, 1, 2)
+		val rightIsland = intArrayOf(3, 4, 5)
+		val halves = floatArrayOf(0.5f, 0.25f, 0.75f)
+		val rest = floatArrayOf(0.5f, 0.75f, 0.25f)
+		val base =
+			puppet(
+				SkinBinding(
+					listOf(
+						whole(left, 16f, leftIsland).copy(weights = halves),
+						whole(leftTip, 24f, leftIsland).copy(weights = rest),
+						whole(right, 48f, rightIsland).copy(weights = halves),
+						whole(rightTip, 40f, rightIsland).copy(weights = rest),
+					),
+				),
+			)
+		val session = base.copy(deformers = base.deformers + listOf(bone(leftTip, 24f, -20f), bone(rightTip, 40f, 15f)))
+		val lowered = lowerSkins(session)
+
+		assertEquals(emptyList(), lowered.limitedDrawableIds, "a file holds the skin exactly")
+		assertEquals(listOf(3, 3, 3, 3), lowered.chains.single().segmentVertices.map { vertices -> vertices.size }, "no segment holds a copy")
+		assertEquals(2, lowered.puppet.glues.size, "and no glue runs between the islands")
+		assertTrue(assertPosesAsTheSkinDoes(session, "islands") > 0)
+	}
+
+	/**
+	 * A fan three bones meet in, one of its triangles with a corner under each.  A segment draws that triangle over copies
+	 * at weight 0 of the corners the other two carry.  Every bone's group holds the fan's own keyed wave.
+	 */
+	@Test
+	fun aJointThreeBonesMeetInPosesAsTheSkinDoes() {
+		val top = DeformerId("Top")
+		// The middle, then the six points around it.
+		val fan = floatArrayOf(32f, 32f, 16f, 40f, 20f, 20f, 32f, 12f, 44f, 20f, 48f, 40f, 32f, 48f)
+		val pivots = mapOf(left to 16f, right to 48f, top to 32f)
+		val keys = floatArrayOf(-1f, 0f, 1f)
+
+		/**
+		 * The wave over some of the fan's vertices: the higher up a vertex is, the further it goes sideways.
+		 *
+		 * @param IntArray vertices The vertices.
+		 * @return KeyformGrid<MeshDeltaForm> The keyed offsets.
+		 */
+		fun waveOver(vertices: IntArray): KeyformGrid<MeshDeltaForm> =
+			KeyformGrid(
+				listOf(KeyformAxis(wave, keys)),
+				keys.mapIndexed { keyIndex, key -> KeyformCell(intArrayOf(keyIndex), MeshDeltaForm(FloatArray(vertices.size * 2) { componentIndex -> if (componentIndex % 2 == 0) key * (48f - fan[vertices[componentIndex / 2] * 2 + 1]) * 0.25f else 0f })) },
+			)
+
+		/**
+		 * One bone's group.
+		 *
+		 * @param DeformerId id       The bone.
+		 * @param IntArray   vertices Its members.
+		 * @param FloatArray weights  Their weights.
+		 * @return SkinInfluence The group.
+		 */
+		fun group(id: DeformerId, vertices: IntArray, weights: FloatArray): SkinInfluence =
+			SkinInfluence(id, vertices, weights, FloatArray(vertices.size * 2) { componentIndex -> fan[vertices[componentIndex / 2] * 2 + componentIndex % 2] - if (componentIndex % 2 == 0) pivots.getValue(id) else 32f }, waveOver(vertices))
+
+		val base =
+			puppet(
+				SkinBinding(
+					listOf(
+						group(left, intArrayOf(1, 2, 6), floatArrayOf(1f, 0.5f, 1f)),
+						group(right, intArrayOf(4, 5), floatArrayOf(0.6f, 1f)),
+						group(top, intArrayOf(0, 2, 3, 4), floatArrayOf(1f, 0.5f, 1f, 0.4f)),
+					),
+				),
+			)
+		val session =
+			base.copy(
+				parameters = base.parameters + Parameter(wave, "Wave", -1f, 1f, 0f),
+				deformers = base.deformers + bone(top, pivots.getValue(top), 20f),
+				drawables =
+					base.drawables.map { drawable ->
+						drawable.copy(
+							mesh = DrawableMesh.withLocalEqualToCanvas(fan, FloatArray(fan.size) { componentIndex -> fan[componentIndex] / 64f }, intArrayOf(0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5, 0, 5, 6, 0, 6, 1)),
+							geometryGrid = waveOver(IntArray(fan.size / 2) { vertexIndex -> vertexIndex }),
+						)
+					},
+			)
+		val lowered = lowerSkins(session)
+		val evaluator = CpuDeformationEvaluator()
+		val still = assertNotNull(evaluator.evaluate(session, mapOf(swing to 0.5f)).worldPositions[drawableId])
+		val waved = assertNotNull(evaluator.evaluate(session, mapOf(swing to 0.5f, wave to 1f)).worldPositions[drawableId])
+
+		assertEquals(emptyList(), lowered.limitedDrawableIds, "a file holds the skin exactly")
+		assertEquals(3, lowered.chains.single().segmentIds.size, "a segment under each bone")
+		assertTrue(lowered.chains.single().segmentVertices.sumOf { vertices -> vertices.size } > 9, "with corners at weight 0 beside the nine members")
+		assertTrue((0 until fan.size / 2).count { vertexIndex -> abs(waved[vertexIndex * 2] - still[vertexIndex * 2]) > 0.5f } >= 6, "the wave plays on top of the swing")
+		assertTrue(assertPosesAsTheSkinDoes(session, "joint", waves = listOf(0f, -1f, 0.4f, 1f)) > 0)
 	}
 
 	/**

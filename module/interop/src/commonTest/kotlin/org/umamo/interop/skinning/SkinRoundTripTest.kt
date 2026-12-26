@@ -338,6 +338,38 @@ class SkinRoundTripTest {
 		assertContentEquals(floatArrayOf(0f, 1f, 1f, 1f), back.influences[1].weights)
 	}
 
+	/**
+	 * Two islands, each blended between two bones throughout: no vertex has room for the copy that would join their
+	 * segments, so no glue runs from one island to the other.  The hidden mesh holds both, and the skin comes back whole.
+	 * With no hidden mesh nothing says they are one, and the chain is refused.
+	 */
+	@Test
+	fun islandsNoGlueJoinsComeBackAsTheHiddenMeshTheyWereCutFrom() {
+		val session =
+			withSkin {
+				SkinBinding(
+					listOf(
+						SkinInfluence(RIG_BONE_ROOT, intArrayOf(0, 1, 2), floatArrayOf(0.25f, 0.5f, 0.75f), rigValues(rigShifted(100f), intArrayOf(0, 1, 2))),
+						SkinInfluence(RIG_BONE_TIP, intArrayOf(0, 1, 2), floatArrayOf(0.75f, 0.5f, 0.25f), rigValues(rigShifted(200f), intArrayOf(0, 1, 2))),
+						SkinInfluence(RIG_BONE_END, intArrayOf(3, 4, 5), FloatArray(3) { 0.5f }, rigValues(rigShifted(400f), intArrayOf(3, 4, 5))),
+					),
+				)
+			}.withDrawable(RIG_ORIGINAL) { drawable ->
+				val mesh = checkNotNull(drawable.mesh)
+
+				drawable.copy(mesh = DrawableMesh(mesh.positions, mesh.localPositions, mesh.uvs, intArrayOf(0, 1, 2, 3, 5, 4)))
+			}
+		val lowered = lowerSkins(session)
+		val held = asAFileHolds(lowered)
+
+		assertEquals(2, held.glues.size, "a glue within each island and none between them")
+		assertComesBack(session)
+
+		val refused = liftSkinningChains(held, listOf(SegmentChain(lowered.chains.single().segmentIds, held.glues))).refused.single()
+
+		assertTrue(refused.violations.all { violation -> violation is ChainViolation.SegmentNotGlued }, "${refused.violations}")
+	}
+
 	/** Two weights a little short of 1, which the model takes as leaving the parent nothing, are written to sum to 1 and come back. */
 	@Test
 	fun weightsALittleShortOfOneComeBackSummingToOne() {

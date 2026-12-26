@@ -53,9 +53,12 @@ import org.umamo.runtime.model.boneId
 import org.umamo.runtime.model.skinProblems
 import org.umamo.testkit.requireSample
 import org.umamo.ui.transform.boneRestOf
+import org.umamo.ui.transform.bonesOf
+import org.umamo.ui.transform.captureDrawableWorlds
 import org.umamo.ui.transform.commitBoneRestEdit
 import org.umamo.ui.transform.createBoneAdjustable
 import org.umamo.ui.transform.exportWeightLossOf
+import org.umamo.ui.transform.nearestBones
 import org.umamo.ui.workspace.HoveredSurface
 import org.umamo.ui.workspace.SpaceKind
 import org.umamo.ui.workspace.commands.CommandRouting
@@ -72,6 +75,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
+/** How far a vertex of a reopened CMO3 may be drawn from where the session draws it, in pixels: what adding a keyed offset to its base rounds by. */
+private const val REOPENED_SLACK = 0.001f
+
 /** How far a vertex of a reopened MOC3 may be drawn from where the session draws it, in pixels: the bake rounds each piece in its own deformer's space. */
 private const val BAKE_SLACK = 0.05f
 
@@ -80,8 +86,9 @@ private const val BAKE_SLACK = 0.05f
  * runs, the puppet is exported as a CMO3 onto the file it came from, and the file reopens merged and equal to what the
  * session held: the weight a vertex was assigned, a vertex that joined a group resting where the session put it, a
  * vertex taken out of a group, a vertex's weight left with the chain's parent, and a whole chain a weight tool went
- * over.  A vertex under three deformers is reported and Limit Total clears the report, and a skin made over fresh art, by
- * hand or by a bind, exports to a CMO3 and to a MOC3.
+ * over.  A vertex under three deformers is reported and Limit Total clears the report.  A skin made over fresh art, by
+ * hand or by a bind, exports to a CMO3 and to a MOC3, and so does a bind in the project itself: of all of its plain art,
+ * and of a chain it came with.
  *
  * The exports are kept under build/weights for the shape gate and the official editor.
  */
@@ -177,7 +184,8 @@ class WeightExportGateTest {
 	/**
 	 * A puppet without the members a group holds at weight 0.  A file draws a triangle from one group's mesh, so a corner
 	 * with room for another group is put in one at weight 0 where the three have none in common (docs/format/CMO3.md §6,
-	 * "Skins: The Lowering").  Nothing moves by it, and it reads back as such a member.
+	 * "Skins: The Lowering").  Nothing moves by it, and it reads back as such a member.  A vertex two other groups carry
+	 * is let go by a group that holds it at weight 0.
 	 *
 	 * @param PuppetModel puppet The puppet.
 	 * @return PuppetModel The puppet with the members that carry weight.
@@ -226,9 +234,11 @@ class WeightExportGateTest {
 	 * @param String         name         The kept file's name, without the ending every kept export takes.
 	 * @param Boolean        weightedAnew Whether the weights are the session's own and not the file's worked over, so that the
 	 *   file puts corners of its triangles in groups at weight 0 as it needs them.
+	 * @param Boolean        asDrawn      Whether the groups are held to what they draw alone ([asItsGroupsDraw]), and not to how
+	 *   they are listed and stored.
 	 * @return List<String> What is not as the session has it, empty when the file is the session.
 	 */
-	private fun faultsOfCmo3Export(document: PuppetDocument, session: EditorSession, name: String, weightedAnew: Boolean = document !is Cmo3Document): List<String> {
+	private fun faultsOfCmo3Export(document: PuppetDocument, session: EditorSession, name: String, weightedAnew: Boolean = document !is Cmo3Document, asDrawn: Boolean = false): List<String> {
 		val model = exportedModelFor(document, session)
 		assertSame(session.model.value, model, "$name: what is exported is the session")
 		val exported = renderCmo3Export(document, model, document.textures, "gate", nowMillis = 0L, obfuscateKey = 0)
@@ -238,7 +248,8 @@ class WeightExportGateTest {
 		val expected = if (document is Cmo3Document) model else overTheArtOf(model, reopened.puppet)
 		// Onto the file a chain came from its meshes are the file's own, so there every member is compared.
 		val read = if (weightedAnew) withoutWeightlessMembers(reopened.puppet) else reopened.puppet
-		val difference = diffPuppetModels(asAFileGivesIt(read), asAFileGivesIt(withoutEmptyGroups(expected)))
+		val held = { puppet: PuppetModel -> asAFileGivesIt(if (asDrawn) asItsGroupsDraw(puppet) else puppet) }
+		val difference = diffPuppetModels(held(read), held(withoutEmptyGroups(expected)))
 
 		return buildList {
 			// A vertex that joins or leaves a group is a vertex more or less in that group's mesh in the file.  The
@@ -251,11 +262,50 @@ class WeightExportGateTest {
 				add("$name: ${reopened.refusedChains.first().violations.take(3).map { violation -> violation.description }}")
 			}
 
+			for (pose in posesOf(model)) {
+				val inSession = CpuDeformationEvaluator().evaluate(model, pose).worldPositions
+				val drawn = CpuDeformationEvaluator().evaluate(reopened.puppet, pose).worldPositions
+				val stray = inSession.entries.maxOf { (drawableId, places) -> drawn[drawableId]?.takeIf { positions -> positions.size == places.size }?.let { positions -> places.indices.maxOf { index -> abs(places[index] - positions[index]) } } ?: Float.POSITIVE_INFINITY }
+
+				if (stray > REOPENED_SLACK) {
+					add("$name: at $pose the file is drawn $stray px off")
+				}
+			}
+
 			if (!difference.isEmpty) {
 				add("$name: reopened, the file is not the session: drawables ${difference.drawables.take(4)}, deformers ${difference.deformers.take(4)}, parts ${difference.parts.take(4)}, glues ${difference.glues.take(4)}, parameters ${difference.parameters.take(4)}, art ${difference.atlasTiles.take(4)}, document ${difference.document}")
 			}
 		}
 	}
+
+	/**
+	 * A puppet with only what its groups draw: the members that carry weight, by group id, and the keyed offsets of the
+	 * groups some key moves.  A file lists a drawable's groups root first and says nothing of two that neither is above the
+	 * other, and it keys each group's mesh on every parameter the drawable is keyed on, one that only fades it too.
+	 *
+	 * @param PuppetModel puppet The puppet.
+	 * @return PuppetModel The puppet.
+	 */
+	private fun asItsGroupsDraw(puppet: PuppetModel): PuppetModel =
+		withoutEmptyGroups(withoutWeightlessMembers(puppet)).let { carrying ->
+			carrying.copy(
+				drawables =
+					carrying.drawables.map { drawable ->
+						val influences = drawable.skin?.influences?.sortedBy { influence -> influence.deformerId.raw }
+
+						drawable.copy(skin = influences?.map { influence -> influence.copy(offsetGrid = influence.offsetGrid?.takeUnless { grid -> grid.cells.all { cell -> cell.form.positionDeltas.all { delta -> delta == 0f } } }) }?.let(::SkinBinding))
+					},
+			)
+		}
+
+	/**
+	 * The poses a file is held to its session at: the default, and every parameter a share of the way through its range.
+	 *
+	 * @param PuppetModel puppet The puppet.
+	 * @return List<Map<ParameterId, Float>> The poses.
+	 */
+	private fun posesOf(puppet: PuppetModel): List<Map<ParameterId, Float>> =
+		listOf(emptyMap<ParameterId, Float>()) + listOf(0f, 0.3f, 0.7f, 1f).map { share -> puppet.parameters.associate { parameter -> parameter.id to parameter.min + (parameter.max - parameter.min) * share } }
 
 	/**
 	 * What an export's report says of weights it had to give up.
@@ -444,26 +494,47 @@ class WeightExportGateTest {
 	private fun drawnAt(puppet: PuppetModel, pose: Map<ParameterId, Float>, drawableId: DrawableId): FloatArray = assertNotNull(CpuDeformationEvaluator().evaluate(puppet, pose).worldPositions[drawableId], "${drawableId.raw} is drawn")
 
 	/**
-	 * How far a reopened drawable is drawn from the session's at a pose, each of its vertices held against the one of
-	 * the session's it rests on.
+	 * How far a reopened mesh is drawn from the session's, each of its vertices held against the one of the session's it
+	 * rests on.
 	 *
-	 * @param PuppetModel session    The session's puppet.
-	 * @param PuppetModel reopened   The file's.
-	 * @param Map         pose       The parameter values.
-	 * @param DrawableId  drawableId The drawable, under one id in both.
+	 * @param FloatArray restHeld Where the session's vertices rest.
+	 * @param FloatArray held     Where they are drawn.
+	 * @param FloatArray restRead Where the file's vertices rest.
+	 * @param FloatArray read     Where they are drawn.
 	 * @return Float The farthest a vertex is off, in pixels.
 	 */
-	private fun strayAt(session: PuppetModel, reopened: PuppetModel, pose: Map<ParameterId, Float>, drawableId: DrawableId): Float {
-		val restHeld = drawnAt(session, emptyMap(), drawableId)
-		val restRead = drawnAt(reopened, emptyMap(), drawableId)
-		val held = drawnAt(session, pose, drawableId)
-		val read = drawnAt(reopened, pose, drawableId)
-
-		return (0 until restRead.size / 2).maxOf { vertexIndex ->
+	private fun strayBetween(restHeld: FloatArray, held: FloatArray, restRead: FloatArray, read: FloatArray): Float =
+		(0 until restRead.size / 2).maxOf { vertexIndex ->
 			val matching = (0 until restHeld.size / 2).minBy { candidate -> hypot(restHeld[candidate * 2] - restRead[vertexIndex * 2], restHeld[candidate * 2 + 1] - restRead[vertexIndex * 2 + 1]) }
 
 			hypot(held[matching * 2] - read[vertexIndex * 2], held[matching * 2 + 1] - read[vertexIndex * 2 + 1])
 		}
+
+	/**
+	 * Bakes a session to a MOC3, keeps the files, and opens them again, holding the bake to giving no weight up and to
+	 * every chain in it merging.
+	 *
+	 * @param PuppetDocument document The document the session is on.
+	 * @param EditorSession  session  The session.
+	 * @param String         name     The kept folder's name, without the ending every kept bake takes.
+	 * @return PuppetModel The bake, opened.
+	 */
+	private fun reopenedBakeOf(document: PuppetDocument, session: EditorSession, name: String): PuppetModel {
+		val model = session.model.value
+		assertSame(model, exportedModelFor(document, session), "$name: what is baked is the session")
+		val bundle = prepareMoc3Export(document, model, document.textures, "gate", moc3ExportDialogDefaults())
+		val bakeDirectory = File(exportDirectory, "${name}Bake").also { directory -> directory.mkdirs() }
+
+		for (written in bundle.files) {
+			File(bakeDirectory, written.name).also { file -> file.parentFile.mkdirs() }.writeBytes(written.bytes)
+		}
+
+		val reloaded = loadMoc3Family(bundle)
+
+		assertEquals(emptyList(), reducedWeightsIn(bundle.report.notices), "$name: the bake gives no weight up")
+		assertEquals(emptyList(), reloaded.refusedChains.map { chain -> chain.violations.map { violation -> violation.description } }, "$name: the bake's chains merge")
+
+		return reloaded.puppet
 	}
 
 	/**
@@ -537,29 +608,20 @@ class WeightExportGateTest {
 	 */
 	private fun assertTheBakeDrawsTheTail(tail: RiggedTail, name: String, moves: Float) {
 		val model = tail.session.model.value
-		assertSame(model, exportedModelFor(tail.document, tail.session), "$name: what is baked is the session")
-		val bundle = prepareMoc3Export(tail.document, model, tail.document.textures, "gate", moc3ExportDialogDefaults())
-		val bakeDirectory = File(exportDirectory, "${name}Bake").also { directory -> directory.mkdirs() }
-
-		for (written in bundle.files) {
-			File(bakeDirectory, written.name).also { file -> file.parentFile.mkdirs() }.writeBytes(written.bytes)
-		}
-
-		val reloaded = loadMoc3Family(bundle)
+		val reopened = reopenedBakeOf(tail.document, tail.session, name)
 		val swings =
 			buildList<Map<ParameterId, Float>> {
 				model.parameters.forEach { parameter -> addAll(listOf(mapOf(parameter.id to parameter.min), mapOf(parameter.id to parameter.max))) }
 				add(model.parameters.associate { parameter -> parameter.id to parameter.max * 0.6f })
 			}
 
-		assertEquals(emptyList(), reducedWeightsIn(bundle.report.notices), "$name: the bake gives no weight up")
-		assertEquals(emptyList(), reloaded.refusedChains.map { chain -> chain.violations.map { violation -> violation.description } }, "$name: the bake's chain merges")
-		assertEquals(listOf(tail.artId), skinnedOf(reloaded.puppet).map { drawable -> drawable.id }, name)
+		assertEquals(listOf(tail.artId), skinnedOf(reopened).map { drawable -> drawable.id }, name)
 
 		val rest = drawnAt(model, emptyMap(), tail.artId)
+		val restRead = drawnAt(reopened, emptyMap(), tail.artId)
 
 		for (pose in listOf(emptyMap<ParameterId, Float>()) + swings) {
-			val stray = strayAt(model, reloaded.puppet, pose, tail.artId)
+			val stray = strayBetween(rest, drawnAt(model, pose, tail.artId), restRead, drawnAt(reopened, pose, tail.artId))
 
 			assertTrue(stray <= BAKE_SLACK, "$name: the bake draws the tail where the session does at $pose, off by $stray px")
 		}
@@ -652,6 +714,112 @@ class WeightExportGateTest {
 			assertEquals(emptyList(), faultsOfCmo3Export(tail.document, session, name), "$name: the CMO3 is the session")
 			assertTheBakeDrawsTheTail(tail, name, moves = 10f)
 		}
+	}
+
+	/**
+	 * Selects a drawable with the deformers to bind it to, and runs a bind.
+	 *
+	 * @param DrawableId       drawableId  The drawable.
+	 * @param List<DeformerId> deformerIds The bones and warps.
+	 * @param String           commandId   The bind.
+	 */
+	private fun EditorSession.bind(drawableId: DrawableId, deformerIds: List<DeformerId>, commandId: String = "object.bindAutomatic") {
+		val targets = deformerIds.mapTo(LinkedHashSet<SelectionTarget>()) { deformerId -> SelectionTarget.Deformer(deformerId) } + SelectionTarget.Drawable(drawableId)
+		setSelection(Selection(targets, targets.last()))
+		run(this, commandId)
+	}
+
+	/**
+	 * Bakes a project whose every drawable is skinned to a MOC3, keeps the files, and holds each drawable the bake draws to
+	 * where the session draws it.  A bake leaves the hidden drawables out, the meshes its chains were cut from among them, so
+	 * a mesh whose islands no glue joins comes back as a drawable per island: one under its id, the others named after it.
+	 *
+	 * @param PuppetDocument document The document the session is on.
+	 * @param EditorSession  session  The session.
+	 * @param String         name     The kept folder's name, without the ending every kept bake takes.
+	 */
+	private fun assertTheBakeDrawsTheProject(document: PuppetDocument, session: EditorSession, name: String) {
+		val model = session.model.value
+		val reopened = reopenedBakeOf(document, session, name)
+		val shown = model.drawables.filter { drawable -> drawable.isVisible }
+		val ownerOf = reopened.drawables.associate { drawable -> drawable.id to (shown.firstOrNull { held -> held.id == drawable.id } ?: shown.single { held -> held.name == drawable.name.substringBefore('[') }).id }
+		val evaluator = CpuDeformationEvaluator()
+		val restHeld = evaluator.evaluate(model, emptyMap()).worldPositions
+		val restRead = evaluator.evaluate(reopened, emptyMap()).worldPositions
+
+		assertEquals(shown.map { drawable -> drawable.id }.toSet(), ownerOf.values.toSet(), "$name: every drawable the session shows is in the bake")
+		assertEquals(shown.sumOf { drawable -> assertNotNull(drawable.mesh).vertexCount }, reopened.drawables.sumOf { drawable -> assertNotNull(drawable.mesh).vertexCount }, "$name: with every vertex of it, once")
+		assertTrue(reopened.drawables.all { drawable -> drawable.skin != null }, "$name: and its weights")
+
+		for (pose in posesOf(model)) {
+			val held = evaluator.evaluate(model, pose).worldPositions
+			val read = evaluator.evaluate(reopened, pose).worldPositions
+
+			for ((drawableId, ownerId) in ownerOf) {
+				val stray = strayBetween(restHeld.getValue(ownerId), held.getValue(ownerId), restRead.getValue(drawableId), read.getValue(drawableId))
+
+				assertTrue(stray <= BAKE_SLACK, "$name: at $pose the bake draws ${drawableId.raw} $stray px from where the session does")
+			}
+		}
+	}
+
+	/**
+	 * Every plain drawable of an imported project bound to the six bones nearest to it, a mesh of separate islands and
+	 * the masks of other art among them.  Each becomes a chain in the project's own file, with nothing given up, and the
+	 * bake draws each where the session does.
+	 */
+	@Test
+	fun aBindOfAllTheArtOfAnImportedProjectExportsAndReopensAsTheSessionLeftIt() {
+		val file = requireSample("cmo3.sample")
+		val document = loadCmo3(file.readBytes(), file.name)
+		val bones = bonesOf(document.puppet)
+		val session = EditorSession(document.puppet, document.liveParams.values)
+		val plain = document.puppet.drawables.filter { drawable -> drawable.skin == null && drawable.mesh != null && captureDrawableWorlds(document.puppet, emptyMap(), listOf(drawable.id)).isNotEmpty() }
+
+		for (drawable in plain) {
+			session.bind(drawable.id, nearestBones(document.puppet, drawable, bones, boneCount = 6))
+		}
+
+		assertTrue(plain.size > 100, "the sample is a whole rig: ${plain.size} plain drawables")
+		assertEquals(document.puppet.drawables.size, skinnedOf(session.model.value).size, "all of it is bound")
+		assertEquals(emptyList(), faultsOfCmo3Export(document, session, "${file.nameWithoutExtension}ProjectBound", weightedAnew = true, asDrawn = true))
+		assertTheBakeDrawsTheProject(document, session, "${file.nameWithoutExtension}ProjectBound")
+	}
+
+	/** A chain the project came with, whose groups are warps, bound again to bones, and to its own warps by either method. */
+	@Test
+	fun aBindOfAnImportedChainExportsAndReopensAsTheSessionLeftIt() {
+		val file = requireSample("cmo3.sample")
+		val document = loadCmo3(file.readBytes(), file.name)
+		val bones = bonesOf(document.puppet)
+		val chains = skinnedOf(document.puppet)
+		val groupsOf = { drawable: Drawable -> assertNotNull(drawable.skin).influences.map { influence -> influence.deformerId } }
+		val cases: List<Triple<String, (Drawable) -> List<DeformerId>, String>> =
+			listOf(
+				Triple("BoundToBones", { chain -> nearestBones(document.puppet, chain, bones, boneCount = 3) }, "object.bindAutomatic"),
+				Triple("BoundToItsWarps", groupsOf, "object.bindAutomatic"),
+				Triple("BoundToItsWarpsByEnvelope", groupsOf, "object.bindEnvelope"),
+			)
+		val failures = ArrayList<String>()
+
+		assertTrue(chains.flatMap(groupsOf).none { groupId -> groupId in bones }, "the sample's groups are warps")
+
+		for ((label, deformersOf, commandId) in cases) {
+			val session = EditorSession(document.puppet, document.liveParams.values)
+
+			for (chain in chains) {
+				session.bind(chain.id, deformersOf(chain), commandId)
+				val bound = session.model.value.drawables.first { drawable -> drawable.id == chain.id }
+
+				assertTrue(bound.skin !== chain.skin, "$label changed ${chain.id.raw}'s weights")
+				assertEquals(emptyList(), bound.skinProblems(), "$label, ${chain.id.raw}")
+				assertTrue(deformersOf(chain).any { deformerId -> assertNotNull(bound.skin).influences.any { influence -> influence.deformerId == deformerId && influence.memberCount > 0 } }, "$label: ${chain.id.raw} is weighted to what it was bound to")
+			}
+
+			failures.addAll(faultsOfCmo3Export(document, session, "${file.nameWithoutExtension}$label", weightedAnew = true, asDrawn = true))
+		}
+
+		assertEquals(emptyList(), failures)
 	}
 
 	/**

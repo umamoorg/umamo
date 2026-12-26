@@ -205,7 +205,7 @@ sealed interface ChainViolation {
 	}
 
 	/**
-	 * A segment no glue of the chain joins to the others.
+	 * A segment no glue of the chain joins to the others, in a chain with no hidden original to say it is part of one mesh.
 	 *
 	 * @property DrawableId segment The segment.
 	 */
@@ -676,7 +676,7 @@ private fun gridsEqual(left: KeyformGrid<ChannelValue>, right: KeyformGrid<Chann
  * @param GraphMesh     original The hidden original.
  * @return OriginalComparison The comparison.
  */
-private fun compareWithOriginal(chain: SkinningChain, original: GraphMesh): OriginalComparison {
+internal fun compareWithOriginal(chain: SkinningChain, original: GraphMesh): OriginalComparison {
 	val mergedUids = chain.segments.flatMapTo(HashSet()) { segment -> segment.uids.asList() }
 	val originalUids = original.uids.toSet()
 	val shared = mergedUids intersect originalUids

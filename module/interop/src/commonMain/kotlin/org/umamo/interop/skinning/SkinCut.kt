@@ -123,14 +123,17 @@ internal fun skinCutOf(puppet: PuppetModel, drawable: Drawable): SkinCut? {
 
 /**
  * Joins the shares into one chain: every share comes to hold a vertex in common with another, so glue reaches each
- * of their meshes from the first.  A file marks a chain by nothing but that glue, and meshes it does not reach are
- * read back as meshes of their own.
+ * of their meshes from the first.  Glue is what marks a chain in a file, and meshes it does not reach are read back
+ * as meshes of their own unless they are together all of the hidden mesh they were cut from.
  *
  * Shares with no vertex in common are joined by a copy at weight 0, which changes nothing: welded at weights 0 and
- * 1, the copy lands on the vertex's other copy.  The parent takes the copy where it is one of the two, since it
- * holds a vertex by weight alone and the copy leaves the skin as it was when it is read back; otherwise the share
- * further from the root takes it.  A share that stands alone is joined to the parent, which takes the corners of
- * the mesh's first triangle: no file seen holds a mesh of fewer points.
+ * 1, the copy lands on the vertex's other copy.  The parent takes the copy where it is one of the two and the other
+ * has a vertex with room, since the parent holds a vertex by weight alone and the copy leaves the skin as it was when
+ * it is read back; otherwise the share further from the root takes it.  A share that stands alone is joined to the
+ * parent, which takes the corners of the mesh's first triangle: no file seen holds a mesh of fewer points.
+ *
+ * Two groups that both hold every vertex twice have no room for a copy and stay apart.  Joining them would take a
+ * weight, and the hidden mesh says what they are part of.
  *
  * No triangle changes hands.  A share that takes one copy holds no other corner of a triangle that vertex is in, and
  * the parent's three corners weigh nothing against the share that carries them whole.
@@ -206,12 +209,13 @@ private fun joinShares(weights: List<FloatArray>, parentShare: Int, triangles: I
 		val parentIsApart = parentShare in holding && group[parentShare] == apart
 		val parentIsJoined = parentShare in holding && group[parentShare] == rootGroup
 		// The share that takes the copy, and the group the copy's vertex is taken from.
-		val wanted =
+		val byTheParent =
 			when {
 				parentIsJoined -> listOf(parentShare to apart)
 				parentIsApart -> listOf(parentShare to rootGroup)
-				else -> listOf(shareIndex to rootGroup, holding.first() to apart)
+				else -> emptyList()
 			}
+		val wanted = byTheParent + listOf(shareIndex to rootGroup, holding.first() to apart)
 		val (taker, vertexIndex) = wanted.map { (taker, from) -> taker to freeVertexOf(from) }.firstOrNull { (_, vertexIndex) -> vertexIndex >= 0 } ?: continue
 		weights[taker][vertexIndex] = 0f
 		join(holding.first(), shareIndex)
