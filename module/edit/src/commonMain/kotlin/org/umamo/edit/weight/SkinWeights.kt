@@ -1,14 +1,15 @@
 package org.umamo.edit.weight
 
-import org.umamo.runtime.model.CUBISM_INFLUENCE_LIMIT
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
+import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.MeshDeltaForm
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.SkinBinding
 import org.umamo.runtime.model.SkinInfluence
+import org.umamo.runtime.model.SkinShareWeights
 import org.umamo.runtime.model.limitVertexShares
 import org.umamo.runtime.model.memberIndexByVertex
 import org.umamo.runtime.model.memberWeightsByVertex
@@ -592,37 +593,63 @@ fun SkinBinding.withWeightsCopied(fromVertex: Int, vertices: IntArray, vertexCou
 }
 
 /**
- * A drawable's skin with some vertices held to [limit] deformers each, its own parent counted where the vertex leaves
- * it weight: the rule a Cubism export holds every vertex to at [CUBISM_INFLUENCE_LIMIT] ([limitVertexShares]).  A
- * vertex over the limit keeps its largest weights, scaled to sum to 1, and leaves the other influences.  Locks are not
- * read: the limit is the format's.
- *
- * @param Drawable drawable The skinned drawable, one of this puppet's.
- * @param IntArray vertices The vertices to limit.
- * @param Int      limit    The most deformers a vertex may be weighted to, at least 1.
- * @return SkinBinding? The limited skin, the drawable's own when no vertex is over the limit, or null for a drawable
- *   with no skin.
+ * A rule a caller holds a limited skin to as well, for something the limit on each vertex alone does not settle, such as
+ * what the skin has to be for a file it is bound for.
  */
-fun PuppetModel.skinLimitedTo(drawable: Drawable, vertices: IntArray, limit: Int): SkinBinding? {
+fun interface SkinShareRule {
+	/**
+	 * Rewrites the shares' weights.
+	 *
+	 * @param DrawableMesh     mesh          The skinned drawable's mesh.
+	 * @param SkinShareWeights shareWeights  The shares, each vertex asked for held to the limit; rewritten in place.
+	 * @param IntArray         vertices      The vertices whose weights the rule may change.
+	 * @param Int              limit         The most shares that may hold a vertex.
+	 * @param Function         carriesWeight Whether a share (first argument) can carry weight on a vertex (second) that joins
+	 *   it.  The rule adds a vertex to no other.
+	 */
+	fun apply(mesh: DrawableMesh, shareWeights: SkinShareWeights, vertices: IntArray, limit: Int, carriesWeight: (shareIndex: Int, vertexIndex: Int) -> Boolean)
+}
+
+/**
+ * A drawable's skin with some vertices held to [limit] deformers each, its own parent counted where the vertex leaves
+ * it weight ([limitVertexShares]).  A vertex over the limit keeps its largest weights, scaled to sum to 1, and leaves
+ * the other influences.  Locks are not read.
+ *
+ * @param Drawable       drawable    The skinned drawable, one of this puppet's.
+ * @param IntArray       vertices    The vertices to limit.
+ * @param Int            limit       The most deformers a vertex may be weighted to, at least 1.
+ * @param SkinShareRule? rule        What the limited skin is held to as well, or null for the limit alone.
+ * @param Function       joinRestsOf Where each mesh vertex rests in the space of a deformer whose group the rule has a
+ *   vertex join, x then y, NaN for a vertex that cannot, or null when none can.
+ * @return SkinBinding? The limited skin, the drawable's own when nothing in it changes, or null for a drawable with no
+ *   skin.
+ */
+fun PuppetModel.skinLimitedTo(drawable: Drawable, vertices: IntArray, limit: Int, rule: SkinShareRule? = null, joinRestsOf: (DeformerId) -> FloatArray? = { null }): SkinBinding? {
 	val binding = drawable.skin ?: return null
+	val mesh = drawable.mesh ?: return binding
 	val shareWeights = skinShareWeightsOf(this, drawable) ?: return binding
-	val vertexCount = shareWeights.weights[shareWeights.parentShare].size
-	val table = WeightTable(binding, vertexCount)
-	val influenceIndexByShare = shareWeights.shares.map { share -> if (share == null) -1 else binding.influences.indexOfFirst { influence -> influence === share } }
+	val most = limit.coerceAtLeast(1)
+	val limited = vertices.filter { vertexIndex -> vertexIndex in 0 until mesh.vertexCount }.toIntArray()
 
-	for (vertexIndex in vertices) {
-		if (vertexIndex !in 0 until vertexCount) {
-			continue
-		}
+	for (vertexIndex in limited) {
+		limitVertexShares(shareWeights.weights, vertexIndex, most)
+	}
 
-		limitVertexShares(shareWeights.weights, vertexIndex, limit.coerceAtLeast(1))
+	rule?.apply(mesh, shareWeights, limited, most) { shareIndex, vertexIndex ->
+		// The parent's base holds every vertex.
+		val influence = shareWeights.shares[shareIndex]
+		influence == null || joinRestsOf(influence.deformerId).hasRestFor(vertexIndex, mesh.vertexCount)
+	}
 
-		for ((shareIndex, influenceIndex) in influenceIndexByShare.withIndex()) {
-			if (influenceIndex >= 0) {
-				table.put(influenceIndex, vertexIndex, shareWeights.weights[shareIndex][vertexIndex])
-			}
+	val table = WeightTable(binding, mesh.vertexCount)
+
+	for ((shareIndex, share) in shareWeights.shares.withIndex()) {
+		val influenceIndex = binding.influences.indexOfFirst { influence -> influence === share }
+
+		if (influenceIndex >= 0) {
+			limited.forEach { vertexIndex -> table.put(influenceIndex, vertexIndex, shareWeights.weights[shareIndex][vertexIndex]) }
 		}
 	}
 
-	return table.rebuilt()
+	return table.rebuilt(joinRestsOf)
 }

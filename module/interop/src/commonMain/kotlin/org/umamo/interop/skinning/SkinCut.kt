@@ -1,7 +1,6 @@
 package org.umamo.interop.skinning
 
 import org.umamo.runtime.model.BlendShapeBinding
-import org.umamo.runtime.model.CUBISM_INFLUENCE_LIMIT
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableMesh
@@ -11,11 +10,8 @@ import org.umamo.runtime.model.MeshDeltaForm
 import org.umamo.runtime.model.MeshForm
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
-import org.umamo.runtime.model.SKIN_WEIGHT_TOLERANCE
 import org.umamo.runtime.model.SkinInfluence
-import org.umamo.runtime.model.limitVertexShares
 import org.umamo.runtime.model.memberIndexByVertex
-import org.umamo.runtime.model.rescaleVertexShares
 import org.umamo.runtime.model.rootFirst
 import org.umamo.runtime.model.skinShareWeightsOf
 import kotlin.math.abs
@@ -60,8 +56,7 @@ internal class CutShare(
  * @property List<CutShare> shares        The shares, root first ([rootFirst]): the parent's and then the skin's influences
  *   in their order, any whose bone is above another's before it.
  * @property IntArray       triangleOwner The share each of the mesh's triangles is drawn by.
- * @property Boolean        isLimited     Whether a weight was given up to fit the format: a vertex held by more deformers than
- *   it can be welded between, or a triangle no share could take as the weights stood.
+ * @property Boolean        isLimited     Whether a weight was given up to fit the format ([CubismSkinFit.losesWeight]).
  */
 internal class SkinCut(val shares: List<CutShare>, val triangleOwner: IntArray, val isLimited: Boolean)
 
@@ -77,12 +72,14 @@ private class ShareSource(val deformerId: DeformerId?, val influence: SkinInflue
 /**
  * Cuts a skinned drawable into one share per deformer its vertices are weighted to.
  *
- * A vertex is held by each influence it is a member of, and by the parent where it leaves the parent weight.  A
- * triangle goes to the share that holds all three corners with the largest weight between them, the share nearer the
- * root on a tie ([trianglesByWeight]).  Where no share holds all three, a corner with room takes a copy in the best
- * share at weight 0, which changes nothing: welded at weights 0 and 1, the copy lands on the vertex's other copy.
- * Only what that cannot place gives weight up.  Shares that hold no vertex in common are joined by such a copy too
- * ([joinShares]), since a file's chain is found again by the glue between its meshes.
+ * A vertex is held by each influence it is a member of, and by the parent where it leaves the parent weight, and the
+ * shares are held to what a file can hold ([fitToCubism]).  A triangle then goes to the share that holds all three
+ * corners with the largest weight between them, the share nearer the root on a tie.  Shares that hold no vertex in
+ * common are joined by a copy at weight 0 ([joinShares]), since a file's chain is found again by the glue between its
+ * meshes.
+ *
+ * A vertex that has to join a deformer it is not a member of is given no weight there, since where it rests is only
+ * estimated ([estimatedRestOf]) and any weight on an estimate would move the art.
  *
  * @param PuppetModel puppet   The puppet the drawable is in, for where its deformers stand.
  * @param Drawable    drawable The drawable.
@@ -110,15 +107,7 @@ internal fun skinCutOf(puppet: PuppetModel, drawable: Drawable): SkinCut? {
 			}
 		}
 	val weights = shareWeights.weights
-	settleWeightSums(weights, vertexCount)
-	var isLimited = false
-
-	for (vertexIndex in 0 until vertexCount) {
-		isLimited = limitVertexShares(weights, vertexIndex, CUBISM_INFLUENCE_LIMIT) || isLimited
-	}
-
-	val owners = placedTriangles(mesh.indices, weights, vertexCount)
-	isLimited = isLimited || owners.gaveWeightUp
+	val fit = shareWeights.fitToCubism(mesh.indices)
 	joinShares(weights, shareWeights.parentShare, mesh.indices, vertexCount)
 	val kept = sources.indices.filter { shareIndex -> weights[shareIndex].any { weight -> !weight.isNaN() } }
 	val keptIndexOf = IntArray(sources.size) { -1 }
@@ -127,36 +116,9 @@ internal fun skinCutOf(puppet: PuppetModel, drawable: Drawable): SkinCut? {
 
 	return SkinCut(
 		shares = kept.map { shareIndex -> shareOf(drawable, mesh, sources[shareIndex], weights[shareIndex], defaultValue) },
-		triangleOwner = IntArray(owners.owner.size) { triangleIndex -> keptIndexOf[owners.owner[triangleIndex]] },
-		isLimited = isLimited,
+		triangleOwner = IntArray(fit.triangleOwner.size) { triangleIndex -> keptIndexOf[fit.triangleOwner[triangleIndex]] },
+		isLimited = fit.losesWeight,
 	)
-}
-
-/**
- * Brings a vertex's weights to sum to 1 where the model already takes them to: influence weights within
- * [SKIN_WEIGHT_TOLERANCE] of 1 leave the parent nothing, and a file's glue puts a vertex's two copies at one place
- * only when its pair of weights sums to 1 (CMO3 §3 Skinning Chains, "The glue"), which the lift holds a pair to
- * within [WEIGHT_SUM_SLACK].  A sum already that near is left as it is.
- *
- * @param List<FloatArray> weights     Per share, its weight per vertex, NaN where it does not hold the vertex; rewritten.
- * @param Int              vertexCount The mesh's vertex count.
- */
-private fun settleWeightSums(weights: List<FloatArray>, vertexCount: Int) {
-	for (vertexIndex in 0 until vertexCount) {
-		val holders = weights.indices.filter { shareIndex -> !weights[shareIndex][vertexIndex].isNaN() }
-
-		if (holders.isEmpty()) {
-			continue
-		}
-
-		// Summed in single precision and in order, as a reader sums a pair.
-		var sum = 0f
-		holders.forEach { shareIndex -> sum += weights[shareIndex][vertexIndex] }
-
-		if (abs(sum - 1f) > WEIGHT_SUM_SLACK) {
-			rescaleVertexShares(weights, holders, vertexIndex)
-		}
-	}
 }
 
 /**
@@ -253,134 +215,6 @@ private fun joinShares(weights: List<FloatArray>, parentShare: Int, triangles: I
 		val (taker, vertexIndex) = wanted.map { (taker, from) -> taker to freeVertexOf(from) }.firstOrNull { (_, vertexIndex) -> vertexIndex >= 0 } ?: continue
 		weights[taker][vertexIndex] = 0f
 		join(holding.first(), shareIndex)
-	}
-}
-
-/**
- * Each triangle's share, and whether placing them cost a weight.
- *
- * @property IntArray owner        The share each triangle goes to.
- * @property Boolean  gaveWeightUp Whether a vertex gave a weight up for a triangle to be placed.
- */
-private class PlacedTriangles(val owner: IntArray, val gaveWeightUp: Boolean)
-
-/**
- * Gives every triangle a share that holds all three of its corners, adding copies at weight 0 where a triangle has
- * none.
- *
- * @param IntArray         triangles   The mesh's triangles.
- * @param List<FloatArray> weights     Per share, its weight per vertex, NaN where it does not hold the vertex; rewritten.
- * @param Int              vertexCount The mesh's vertex count.
- * @return PlacedTriangles Each triangle's share.
- */
-private fun placedTriangles(triangles: IntArray, weights: List<FloatArray>, vertexCount: Int): PlacedTriangles {
-	var gaveWeightUp = false
-	// Each pass places one more triangle, so a mesh that takes more passes than it has triangles is going in circles.
-	var passesLeft = triangles.size / 3 + 1
-
-	while (true) {
-		val owner = trianglesByWeight(triangles, weights.size) { vertexIndex, shareIndex -> weights[shareIndex][vertexIndex] }.owner
-		val unplaced = owner.indexOfFirst { shareIndex -> shareIndex == NO_TRIANGLE_OWNER }
-
-		if (unplaced < 0) {
-			return PlacedTriangles(owner, gaveWeightUp)
-		}
-
-		if (passesLeft == 0) {
-			giveAllToOneShare(weights, vertexCount)
-
-			return PlacedTriangles(trianglesByWeight(triangles, weights.size) { vertexIndex, shareIndex -> weights[shareIndex][vertexIndex] }.owner, true)
-		}
-
-		passesLeft--
-		gaveWeightUp = placeTriangle(triangles, unplaced, weights) || gaveWeightUp
-	}
-}
-
-/**
- * Gives one triangle a share to be drawn by: the share its corners weigh most in, among those every other corner
- * has room to take a copy in, each such corner taking the copy at weight 0.  Where no share has that room, the
- * heaviest share takes the triangle and a corner with no room gives up its smaller weight for the copy.
- *
- * @param IntArray         triangles     The mesh's triangles.
- * @param Int              triangleIndex The triangle.
- * @param List<FloatArray> weights       Per share, its weight per vertex; rewritten.
- * @return Boolean True when a corner gave a weight up.
- */
-private fun placeTriangle(triangles: IntArray, triangleIndex: Int, weights: List<FloatArray>): Boolean {
-	val corners = IntArray(3) { corner -> triangles[triangleIndex * 3 + corner] }
-
-	/**
-	 * The shares that hold a vertex.
-	 *
-	 * @param Int vertexIndex The vertex.
-	 * @return List<Int> The shares, in order.
-	 */
-	fun holdersOf(vertexIndex: Int): List<Int> = weights.indices.filter { shareIndex -> !weights[shareIndex][vertexIndex].isNaN() }
-
-	/**
-	 * What the corners that hold a share weigh in it together.
-	 *
-	 * @param Int shareIndex The share.
-	 * @return Double The weight sum.
-	 */
-	fun scoreOf(shareIndex: Int): Double = corners.sumOf { vertexIndex -> weights[shareIndex][vertexIndex].let { weight -> if (weight.isNaN()) 0.0 else weight.toDouble() } }
-
-	val candidates =
-		weights.indices
-			.filter { shareIndex -> corners.any { vertexIndex -> !weights[shareIndex][vertexIndex].isNaN() } }
-			.sortedByDescending(::scoreOf)
-	val roomy =
-		candidates.firstOrNull { shareIndex ->
-			corners.all { vertexIndex -> !weights[shareIndex][vertexIndex].isNaN() || holdersOf(vertexIndex).size < CUBISM_INFLUENCE_LIMIT }
-		}
-	val taker = roomy ?: candidates.first()
-	var gaveWeightUp = false
-
-	for (vertexIndex in corners) {
-		if (!weights[taker][vertexIndex].isNaN()) {
-			continue
-		}
-
-		val holders = holdersOf(vertexIndex)
-
-		if (holders.size >= CUBISM_INFLUENCE_LIMIT) {
-			// The smallest weight goes, the later share on a tie, and what is left carries the vertex whole.
-			val dropped = holders.sortedWith(compareBy<Int> { shareIndex -> weights[shareIndex][vertexIndex] }.thenByDescending { shareIndex -> shareIndex }).take(holders.size - CUBISM_INFLUENCE_LIMIT + 1)
-
-			// A share that held the corner at weight 0 lets go with nothing lost, and what is left stands as it was.
-			val losesWeight = dropped.any { shareIndex -> weights[shareIndex][vertexIndex] > 0f }
-
-			for (shareIndex in dropped) {
-				weights[shareIndex][vertexIndex] = Float.NaN
-			}
-
-			if (losesWeight) {
-				rescaleVertexShares(weights, holders - dropped.toSet(), vertexIndex)
-				gaveWeightUp = true
-			}
-		}
-
-		weights[taker][vertexIndex] = 0f
-	}
-
-	return gaveWeightUp
-}
-
-/**
- * Gives every vertex whole to the share that carries the most weight, the cut a mesh falls back to when its
- * triangles cannot each be given a share: one segment always can be written.
- *
- * @param List<FloatArray> weights     Per share, its weight per vertex; rewritten.
- * @param Int              vertexCount The mesh's vertex count.
- */
-private fun giveAllToOneShare(weights: List<FloatArray>, vertexCount: Int) {
-	val heaviest = weights.indices.maxBy { shareIndex -> weights[shareIndex].sumOf { weight -> if (weight.isNaN()) 0.0 else weight.toDouble() } }
-
-	for (shareIndex in weights.indices) {
-		for (vertexIndex in 0 until vertexCount) {
-			weights[shareIndex][vertexIndex] = if (shareIndex == heaviest) 1f else Float.NaN
-		}
 	}
 }
 
