@@ -2,6 +2,7 @@ package org.umamo.ui.transform
 
 import org.umamo.render.eval.bonePoseAt
 import org.umamo.runtime.model.BlendMode
+import org.umamo.runtime.model.BoneEnvelope
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
@@ -231,6 +232,20 @@ class BoneRestTest {
 		assertSame(before.deformerById.getValue(arm), edit.model.deformerById.getValue(arm), "the bone's space did not change, so the bone on it is not rewritten")
 		assertSame(before.deformerById.getValue(sleeve), edit.model.deformerById.getValue(sleeve), "nor the warp")
 		assertSame(before.drawables.single { drawable -> drawable.id == skin }, edit.model.drawables.single { drawable -> drawable.id == skin }, "nor the art")
+	}
+
+	@Test
+	fun aBonesOwnEnvelopeFollowsItsLengthAndNothingElse() {
+		val envelope = BoneEnvelope(headRadius = 4f, tailRadius = 2f, falloff = 10f)
+		val before = model().let { rig -> rig.copy(deformers = rig.deformers.map { deformer -> if (deformer.id == spine) (deformer as Deformer.Rotation).copy(envelope = envelope) else deformer }) }
+		val rest = drawn(before, spine)
+		val pulled = floatArrayOf(rest[0], rest[1], rest[0] + (rest[2] - rest[0]) * 1.5f, rest[1] + (rest[3] - rest[1]) * 1.5f)
+		val moved = floatArrayOf(rest[0] + 30f, rest[1] - 8f, rest[2] + 30f, rest[3] - 8f)
+
+		val longer = assertNotNull(rotation(boneRestOf(before, mapOf(spine to pulled)).model, spine).envelope)
+
+		assertArrayNear(floatArrayOf(6f, 3f, 15f), floatArrayOf(longer.headRadius, longer.tailRadius, longer.falloff), 1e-3f, "half as large again with a tail pulled half as far out again")
+		assertEquals(envelope, rotation(boneRestOf(before, mapOf(spine to moved)).model, spine).envelope, "a bone moved whole keeps it exactly")
 	}
 
 	@Test

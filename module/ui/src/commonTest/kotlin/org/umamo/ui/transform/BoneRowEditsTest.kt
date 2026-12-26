@@ -6,10 +6,12 @@ import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.render.eval.DeformerPlacement
 import org.umamo.render.eval.deformerPlacement
+import org.umamo.runtime.model.BoneEnvelope
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.ParameterId
+import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_HELD_ART
 import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_PARAMETER
@@ -43,12 +45,13 @@ class BoneRowEditsTest {
 	/**
 	 * A session over the bone chain with the root bone selected, in [mode].
 	 *
-	 * @param EditorMode mode The mode to enter.
-	 * @param Map        pose The rig's pose.
+	 * @param EditorMode  mode  The mode to enter.
+	 * @param Map         pose  The rig's pose.
+	 * @param PuppetModel model The rig.
 	 * @return EditorSession The session.
 	 */
-	private fun sessionIn(mode: EditorMode, pose: Map<ParameterId, Float> = emptyMap()): EditorSession {
-		val session = EditorSession(latticeRigModelWithBoneChain(), initialPose = pose)
+	private fun sessionIn(mode: EditorMode, pose: Map<ParameterId, Float> = emptyMap(), model: PuppetModel = latticeRigModelWithBoneChain()): EditorSession {
+		val session = EditorSession(model, initialPose = pose)
 		val target = SelectionTarget.Deformer(turn)
 		session.setSelection(Selection(setOf(target), target))
 		session.setMode(mode)
@@ -159,6 +162,20 @@ class BoneRowEditsTest {
 
 		for (value in listOf(BoneRowValue.Angle(10f), BoneRowValue.Scale(2f))) {
 			assertNull(session.planBoneRow(turn, value), "${value.field} is a key's, and Edit mode edits the rest")
+		}
+	}
+
+	/** The Length row scales a bone's own envelope in the two modes that have the row, which write it by two paths. */
+	@Test
+	fun aTypedLengthScalesTheBonesOwnEnvelope() {
+		for (mode in listOf(EditorMode.Edit, EditorMode.Object)) {
+			val rig = latticeRigModelWithBoneChain()
+			val sized = rig.copy(deformers = rig.deformers.map { deformer -> if (deformer.id == turn) (deformer as Deformer.Rotation).copy(envelope = BoneEnvelope(4f, 2f, 10f)) else deformer })
+			val session = sessionIn(mode, model = sized)
+
+			assertTrue(session.commitBoneRow(turn, BoneRowValue.Length(30f), null), "$mode")
+
+			assertEquals(BoneEnvelope(6f, 3f, 15f), bone(session).envelope, "$mode: from a length of 20")
 		}
 	}
 

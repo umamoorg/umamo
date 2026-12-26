@@ -13,6 +13,7 @@ import org.umamo.format.uma.puppet.UmaPuppet
 import org.umamo.runtime.model.AlphaBlendMode
 import org.umamo.runtime.model.AtlasTileId
 import org.umamo.runtime.model.BlendMode
+import org.umamo.runtime.model.BoneEnvelope
 import org.umamo.runtime.model.ColorRgb
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
@@ -158,6 +159,7 @@ class UmaPuppetBridgeTest {
 						flipX = true,
 						flipY = true,
 						length = 123.25f,
+						envelope = BoneEnvelope(headRadius = 0.1f, tailRadius = Float.MIN_VALUE, falloff = 30.875f),
 					),
 				),
 			drawables = drawables,
@@ -261,5 +263,10 @@ class UmaPuppetBridgeTest {
 		val model = fullModel(RuntimeTarget.NoTarget).let { base -> base.copy(drawables = base.drawables.map { drawable -> if (drawable.id == DrawableId("D3")) drawable.copy(opacity = Float.NaN) else drawable }) }
 		val failure = assertFailsWith<UmaWriteException> { UmaPuppetExport.puppetOf(model) }
 		assertTrue(failure.message.orEmpty().contains("drawables[D3].opacity"), "the failure names the value: ${failure.message}")
+
+		val endless = BoneEnvelope(1f, 1f, Float.POSITIVE_INFINITY)
+		val withEndlessEnvelope = fullModel(RuntimeTarget.NoTarget).let { base -> base.copy(deformers = base.deformers.map { deformer -> if (deformer is Deformer.Rotation) deformer.copy(envelope = endless) else deformer }) }
+		val envelopeFailure = assertFailsWith<UmaWriteException> { UmaPuppetExport.puppetOf(withEndlessEnvelope) }
+		assertTrue(envelopeFailure.message.orEmpty().contains("deformers[R1].envelope.falloff"), "the failure names the value: ${envelopeFailure.message}")
 	}
 }

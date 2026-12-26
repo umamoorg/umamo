@@ -10,6 +10,7 @@ import org.umamo.edit.property.setBoneLength
 import org.umamo.edit.property.setDeformerBaseAngle
 import org.umamo.edit.property.withBoneLength
 import org.umamo.edit.property.withDeformerBaseAngle
+import org.umamo.edit.property.withLength
 import org.umamo.edit.transform.IndividualOriginScope
 import org.umamo.edit.transform.ModalTransformCapture
 import org.umamo.edit.transform.TransformGestureParameters
@@ -369,7 +370,7 @@ private fun restRow(model: PuppetModel, bone: Deformer.Rotation, value: BoneRowV
 
 			is BoneRowValue.Length -> {
 				kind = ElementEditKind.Scale
-				boneRestWith(model, bone.id, movesSpace = false) { held -> held.copy(length = value.length.coerceAtLeast(0f)) }
+				boneRestWith(model, bone.id, movesSpace = false) { held -> held.withLength(value.length) }
 			}
 
 			is BoneRowValue.BaseAngle -> {

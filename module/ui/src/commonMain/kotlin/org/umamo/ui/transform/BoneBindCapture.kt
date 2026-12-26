@@ -8,7 +8,6 @@ import org.umamo.edit.weight.BindMethod
 import org.umamo.edit.weight.BindPlaces
 import org.umamo.edit.weight.bindTargets
 import org.umamo.edit.weight.bindToBones
-import org.umamo.edit.weight.defaultEnvelopeAround
 import org.umamo.edit.weight.runAutomaticWeights
 import org.umamo.edit.weight.weightTargets
 import org.umamo.geometry.weight.WeightEnvelope
@@ -21,6 +20,7 @@ import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.envelopeOrDefault
 import org.umamo.storage.UmamoLog
 
 /*
@@ -47,8 +47,18 @@ private class BindMeasure(private val model: PuppetModel) {
 	 * @param DeformerId boneId The bone.
 	 * @return WeightEnvelope? The envelope, or null for a bone the pose does not draw.
 	 */
-	fun envelopeOf(boneId: DeformerId): WeightEnvelope? =
-		bonePoses[boneId]?.let { pose -> defaultEnvelopeAround(WeightSegment(pose.headWorldX.toDouble(), pose.headWorldZ.toDouble(), pose.tailWorldX.toDouble(), pose.tailWorldZ.toDouble())) }
+	fun envelopeOf(boneId: DeformerId): WeightEnvelope? {
+		val pose = bonePoses[boneId] ?: return null
+		val envelope = (model.deformerById[boneId] as? Deformer.Rotation)?.envelopeOrDefault ?: return null
+		val drawnScale = pose.drawnScale.toDouble()
+
+		return WeightEnvelope(
+			segment = WeightSegment(pose.headWorldX.toDouble(), pose.headWorldZ.toDouble(), pose.tailWorldX.toDouble(), pose.tailWorldZ.toDouble()),
+			startRadius = envelope.headRadius * drawnScale,
+			endRadius = envelope.tailRadius * drawnScale,
+			falloff = envelope.falloff * drawnScale,
+		)
+	}
 
 	/**
 	 * A drawable as the bind takes it.

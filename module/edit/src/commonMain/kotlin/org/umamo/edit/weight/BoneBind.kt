@@ -15,7 +15,6 @@ import org.umamo.runtime.model.MeshDeltaForm
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.SkinBinding
 import org.umamo.runtime.model.nearestBone
-import kotlin.math.hypot
 
 /*
  * A bind: the weights a drawable's vertices give a set of bones, worked out from where the bones lie over the art at
@@ -40,15 +39,6 @@ private const val DROPPED_WEIGHT = 0.025
 
 /** The weight from which a worked-out weight stands as it is.  From [DROPPED_WEIGHT] up to here it grows from 0. */
 private const val WHOLE_WEIGHT = 0.05
-
-/** A default envelope's radius at the bone's head, as a share of the bone's length.  Blender's, as the next two are. */
-private const val ENVELOPE_HEAD_RADIUS_SHARE = 0.1
-
-/** A default envelope's radius at the bone's tail, as a share of the bone's length. */
-private const val ENVELOPE_TAIL_RADIUS_SHARE = 0.05
-
-/** How far past its radius a default envelope reaches, as a share of the bone's length. */
-private const val ENVELOPE_FALLOFF_SHARE = 0.25
 
 /**
  * How a bind works out weights.
@@ -167,18 +157,6 @@ private class BindRoles(
  * @property Double?     others What the drawable's other groups are scaled to together, the held ones left out, or null to leave them.
  */
 private class SettledVertex(val takers: DoubleArray, val others: Double?)
-
-/**
- * The envelope a bone has where nothing sets one: Blender's sizes for a bone of its length.
- *
- * @param WeightSegment bone The bone, head to tail.
- * @return WeightEnvelope The envelope around it.
- */
-fun defaultEnvelopeAround(bone: WeightSegment): WeightEnvelope {
-	val length = hypot(bone.endX - bone.startX, bone.endY - bone.startY)
-
-	return WeightEnvelope(bone, length * ENVELOPE_HEAD_RADIUS_SHARE, length * ENVELOPE_TAIL_RADIUS_SHARE, length * ENVELOPE_FALLOFF_SHARE)
-}
 
 /**
  * A worked-out weight with the small ones taken off: 0 under [DROPPED_WEIGHT], and eased up to [WHOLE_WEIGHT] so that no

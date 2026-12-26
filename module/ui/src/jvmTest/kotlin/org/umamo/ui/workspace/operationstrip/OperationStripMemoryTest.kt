@@ -21,8 +21,8 @@ import org.umamo.edit.weight.BindMethod
 import org.umamo.edit.weight.BindPlaces
 import org.umamo.edit.weight.WeightParameterKeys
 import org.umamo.edit.weight.bindToBones
-import org.umamo.edit.weight.defaultEnvelopeAround
 import org.umamo.edit.withParameter
+import org.umamo.geometry.weight.WeightEnvelope
 import org.umamo.geometry.weight.WeightSegment
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.OrgChild
@@ -169,7 +169,7 @@ class OperationStripMemoryTest {
 				val strip = BindDrawable(SkinTestRig.strip, FloatArray(vertexCount * 2) { component -> (component * component).toFloat() }) { BindPlaces(FloatArray(vertexCount * 2)) }
 
 				StripCase(session, setByTheCommand = setOf(WeightParameterKeys.BIND_METHOD)) {
-					session.bindToBones(listOf(strip), setOf(SkinTestRig.upper), BindMethod.Automatic, { defaultEnvelopeAround(WeightSegment(0.0, 0.0, 1.0, 0.0)) }, areaId = "area")
+					session.bindToBones(listOf(strip), setOf(SkinTestRig.upper), BindMethod.Automatic, { WeightEnvelope(WeightSegment(0.0, 0.0, 1.0, 0.0), startRadius = 0.1, endRadius = 0.05, falloff = 0.25) }, areaId = "area")
 				}
 			}
 

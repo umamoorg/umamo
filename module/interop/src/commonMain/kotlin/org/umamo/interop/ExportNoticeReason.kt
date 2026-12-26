@@ -42,6 +42,15 @@ sealed interface ExportNoticeReason {
 	data class LatticeDepthFlattened(val warpNames: List<String>) : ExportNoticeReason
 
 	/**
+	 * These bones have an envelope of their own, which the format cannot hold.  The weights a bind worked out from one are
+	 * written as they are, but a bone read back has the default envelope of its length.  Raised once per export, as a
+	 * document-level finding.
+	 *
+	 * @property List<String> boneNames The bones' display names, in document order.
+	 */
+	data class BoneEnvelopesDropped(val boneNames: List<String>) : ExportNoticeReason
+
+	/**
 	 * These drawables' bone weights have no exact form in a Cubism file, which welds a vertex between two meshes at
 	 * most and draws a triangle from one: a vertex was weighted to more than two deformers, or a triangle's corners to
 	 * deformers of which none held all three.  Each was written as near as the format allows, with the smallest
