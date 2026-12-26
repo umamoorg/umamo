@@ -1,18 +1,24 @@
 package org.umamo.ui.transform
 
+import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
+import org.umamo.edit.MeshElement
+import org.umamo.edit.MeshSelection
 import org.umamo.edit.NoticePlacement
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.change.ParameterChange
+import org.umamo.edit.change.WeightChange
 import org.umamo.edit.weight.BindMethod
 import org.umamo.edit.weight.bindParameters
+import org.umamo.edit.weight.weightsAt
 import org.umamo.runtime.model.BlendShapeBinding
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
+import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.KeyformAxis
 import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
@@ -23,6 +29,8 @@ import org.umamo.runtime.model.Parameter
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationPivotForm
+import org.umamo.runtime.model.SkinBinding
+import org.umamo.runtime.model.SkinInfluence
 import org.umamo.runtime.model.WarpLatticeForm
 import org.umamo.runtime.model.skinProblems
 import kotlin.math.abs
@@ -227,6 +235,75 @@ class BoneBindCaptureTest {
 		val several = selecting(rig(), strip, bare, upper, loose)
 		several.bindSelectionToBones(BindMethod.Automatic, null)
 		assertEquals("notice.bind.notes", several.notice.value?.messageKey, "one notice shows at a time, so two things are said as several")
+	}
+
+	/** An envelope bind leaves the cage some of the strip.  Working the weights out again takes the selected vertices off it, and moves nothing at rest. */
+	@Test
+	fun automaticWeightsMoveNothingAtRestAndTakeOnlyTheSelectedVertices() {
+		val model = rig()
+
+		for (vertices in listOf(null, setOf(2, 3))) {
+			val session = selecting(model, strip, upper, lower)
+			session.bindSelectionToBones(BindMethod.Envelope, null)
+			val before = assertNotNull(stripIn(session).skin)
+			val stepsBefore = session.historyView.value.steps.size
+			assertTrue((1..3).all { vertexIndex -> before.parentWeightAt(vertexIndex) > 0.05f }, "the case starts with vertices the cage has a part in")
+
+			if (vertices != null) {
+				val owner = ElementOwner.Drawable(SkinTestRig.strip)
+				session.setMode(EditorMode.Edit)
+				session.setMeshSelection(MeshSelection(owners = listOf(owner), activeOwner = owner, elementsByOwner = mapOf(owner to vertices.mapTo(LinkedHashSet<MeshElement>()) { vertexIndex -> MeshElement.Vertex(vertexIndex) })))
+			}
+
+			session.automaticWeightsOnSelection("area")
+
+			val after = assertNotNull(stripIn(session).skin)
+
+			for (vertexIndex in 0..3) {
+				if (vertices == null || vertexIndex in vertices) {
+					assertEquals(0f, after.parentWeightAt(vertexIndex), "vertex $vertexIndex is the bones' whole")
+				} else {
+					assertEquals(before.weightsAt(vertexIndex), after.weightsAt(vertexIndex), "vertex $vertexIndex was not selected")
+				}
+			}
+
+			assertEquals(emptyList(), stripIn(session).skinProblems())
+			assertEquals("change.weight.automatic", session.historyView.value.steps.last().labelKey)
+			assertTrue(session.historyView.value.steps.size > stepsBefore)
+			assertEquals("area", session.adjustableOperation.value?.areaId)
+			assertNull(session.notice.value)
+
+			for (pose in listOf(emptyMap(), mapOf(wave to -1f), mapOf(wave to 1f))) {
+				assertTrue(strayAt(model, session.model.value, pose) <= tolerance, "$vertices at $pose: ${strayAt(model, session.model.value, pose)} px off")
+			}
+		}
+	}
+
+	/** Working weights out again says what it could not do as a bind does, and says nothing of a blend shape a bone had cut short before. */
+	@Test
+	fun whatAutomaticWeightsCannotDoIsSaid() {
+		val withLooseWarp = selecting(rig(), strip, upper, loose)
+		withLooseWarp.bindSelectionToBones(BindMethod.EmptyGroups, null)
+		assertNull(withLooseWarp.notice.value)
+		withLooseWarp.automaticWeightsOnSelection(null)
+		assertEquals("notice.bind.warpsWithNoBone", withLooseWarp.notice.value?.messageKey)
+
+		val shaped = selecting(rig { drawable -> drawable.copy(blendShapes = listOf(BlendShapeBinding(wave, floatArrayOf(0f, 1f), 0, listOf(null, MeshForm(FloatArray(8) { 1f }))))) }, strip, upper)
+		shaped.bindSelectionToBones(BindMethod.EmptyGroups, null)
+		shaped.automaticWeightsOnSelection(null)
+		val first = assertNotNull(shaped.notice.value, "the group takes its first vertices off the blend shape")
+		assertEquals("notice.bind.blendShapes", first.messageKey)
+		shaped.automaticWeightsOnSelection(null)
+		assertEquals(first.serial, shaped.notice.value?.serial, "and has them by the second time")
+
+		val undrawn = selecting(rig(), hidden, upper)
+		undrawn.mutate(WeightChange.AddGroup(hidden.id, SkinTestRig.upper)) { model ->
+			model.copy(drawables = model.drawables.map { drawable -> if (drawable.id == hidden.id) drawable.copy(skin = SkinBinding(listOf(SkinInfluence(SkinTestRig.upper, IntArray(0), FloatArray(0), FloatArray(0))))) else drawable })
+		}
+		val stepsBefore = undrawn.historyView.value.steps.size
+		undrawn.automaticWeightsOnSelection(null)
+		assertEquals("notice.bind.notDrawn", undrawn.notice.value?.messageKey)
+		assertEquals(stepsBefore, undrawn.historyView.value.steps.size)
 	}
 
 	/** With no drawable that can be bound nothing is recorded, and the notice says why. */

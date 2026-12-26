@@ -39,6 +39,9 @@ enum class AdjustableOperationKind(val memory: RowMemory) {
 	/** A bind of drawables to bones, for its Limit row; Weights is named by the command. */
 	BindToBones(RowMemory.Session),
 
+	/** Automatic Weights from Bones. */
+	AutomaticWeights(RowMemory.Session),
+
 	/** The Normalize weight tool. */
 	NormalizeWeights(RowMemory.Session),
 

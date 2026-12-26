@@ -9,6 +9,8 @@ import org.umamo.edit.weight.BindPlaces
 import org.umamo.edit.weight.bindTargets
 import org.umamo.edit.weight.bindToBones
 import org.umamo.edit.weight.defaultEnvelopeAround
+import org.umamo.edit.weight.runAutomaticWeights
+import org.umamo.edit.weight.weightTargets
 import org.umamo.geometry.weight.WeightEnvelope
 import org.umamo.geometry.weight.WeightSegment
 import org.umamo.render.eval.ParentSpaceMapping
@@ -22,7 +24,7 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.storage.UmamoLog
 
 /*
- * Binding the selected drawables to the selected bones and warps.
+ * Binding the selected drawables to the selected bones and warps, and working out the weights of bound ones again.
  *
  * The weights are :edit's to work out, from where the default pose draws the art and the bones.  That takes the evaluator
  * :edit cannot see, so it is measured here and handed over as plain numbers.  Whatever a bind could not do as asked is
@@ -52,13 +54,14 @@ private class BindMeasure(private val model: PuppetModel) {
 	 * A drawable as the bind takes it.
 	 *
 	 * @param DrawableWorldGeometry captured The drawable, captured at the default pose.
+	 * @param IntArray?             vertices The vertices to weight, or null for all of them.
 	 * @return BindDrawable The drawable.
 	 */
-	fun drawableOf(captured: DrawableWorldGeometry): BindDrawable {
+	fun drawableOf(captured: DrawableWorldGeometry, vertices: IntArray? = null): BindDrawable {
 		val drawable = model.drawables.first { candidate -> candidate.id == captured.drawableId }
 		val placesByDeformer = HashMap<DeformerId, BindPlaces?>()
 
-		return BindDrawable(captured.drawableId, captured.world) { deformerId ->
+		return BindDrawable(captured.drawableId, captured.world, vertices) { deformerId ->
 			if (deformerId !in placesByDeformer) {
 				placesByDeformer[deformerId] = placesUnder(drawable, captured, deformerId)
 			}
@@ -117,36 +120,92 @@ internal fun EditorSession.bindSelectionToBones(method: BindMethod, areaId: Stri
 		return
 	}
 
-	var said = emptyList<String>()
-
 	bindToBones(
-		captured.map(measure::drawableOf),
+		captured.map { drawable -> measure.drawableOf(drawable) },
 		targets.deformerIds,
 		method,
 		measure::envelopeOf,
 		areaId = areaId,
 		rule = exportedTriangles,
-		reported = { findings ->
-			val notes = bindNotes(targets.withoutMesh, notDrawn, findings)
-			val lines = notes.map { note -> note.logLine }
-
-			if (lines != said) {
-				said = lines
-				sayBindNotes(notes)
-			}
-		},
+		reported = saidWhenNew { findings -> bindNotes(targets.withoutMesh, notDrawn, findings) },
 	)
+}
+
+/**
+ * Works out the weights of the vertices the session's selection is on, as [weightTargets] has it, again from the groups
+ * their drawables have, with the groups and the limit the rigger last ran it with.  It says what could not be done as
+ * asked the way a bind does.
+ *
+ * @param String? areaId The area the operation strip shows in, or null.
+ */
+internal fun EditorSession.automaticWeightsOnSelection(areaId: String?) {
+	val current = model.value
+	val measure = BindMeasure(current)
+	val verticesByDrawable = weightTargets().associate { target -> target.drawableId to target.vertices }
+	val captured = captureDrawableWorlds(current, emptyMap(), verticesByDrawable.keys.toList())
+	val notDrawn = verticesByDrawable.keys - captured.map { drawable -> drawable.drawableId }.toSet()
+	// A drawable some bone moves already has lost those vertices to its blend shapes before this.
+	val alreadyWeighted = current.drawables.filter { drawable -> drawable.isWeighted() }.mapTo(HashSet()) { drawable -> drawable.id }
+
+	if (captured.isEmpty()) {
+		sayBindNotes(bindNotes(emptyList(), notDrawn.toList(), emptyList()))
+
+		return
+	}
+
+	runAutomaticWeights(
+		captured.map { drawable -> measure.drawableOf(drawable, verticesByDrawable[drawable.drawableId]) },
+		measure::envelopeOf,
+		areaId = areaId,
+		rule = exportedTriangles,
+		reported = saidWhenNew { findings -> bindNotes(emptyList(), notDrawn.toList(), findings, alreadyWeighted) },
+	)
+}
+
+/**
+ * Whether some vertex of a drawable is in a vertex group.
+ *
+ * @return Boolean True when one is.
+ */
+private fun Drawable.isWeighted(): Boolean = skin?.influences?.any { influence -> influence.memberCount > 0 } == true
+
+/**
+ * What to call after each run of a bind, so that a rerun from the operation strip speaks up only when what it could not do
+ * has changed.
+ *
+ * @param Function notesOf What a run could not do as asked, from its findings.
+ * @return Function Says a run's notes when they are not the ones said last.
+ */
+private fun EditorSession.saidWhenNew(notesOf: (List<BindFindings>) -> List<BindNote>): (List<BindFindings>) -> Unit {
+	var said = emptyList<String>()
+
+	return { findings ->
+		val notes = notesOf(findings)
+		val lines = notes.map { note -> note.logLine }
+
+		if (lines != said) {
+			said = lines
+			sayBindNotes(notes)
+		}
+	}
 }
 
 /**
  * What a bind could not do as asked, one note for each case.
  *
- * @param List<DrawableId>   withoutMesh The drawables with no mesh to weight.
- * @param List<DrawableId>   notDrawn    The drawables the default pose does not draw.
- * @param List<BindFindings> findings    What each bound drawable's bind reported.
+ * @param List<DrawableId>   withoutMesh     The drawables with no mesh to weight.
+ * @param List<DrawableId>   notDrawn        The drawables the default pose does not draw.
+ * @param List<BindFindings> findings        What each bound drawable's bind reported.
+ * @param Set<DrawableId>    alreadyWeighted The drawables whose blend shapes are not worth a note, as a bone moved some of their
+ *   vertices before.
  * @return List<BindNote> The notes, empty when all of it was done.
  */
-private fun EditorSession.bindNotes(withoutMesh: List<DrawableId>, notDrawn: List<DrawableId>, findings: List<BindFindings>): List<BindNote> {
+private fun EditorSession.bindNotes(
+	withoutMesh: List<DrawableId>,
+	notDrawn: List<DrawableId>,
+	findings: List<BindFindings>,
+	alreadyWeighted: Set<DrawableId> = emptySet(),
+): List<BindNote> {
 	val current = model.value
 	val drawableById = current.drawables.associateBy { drawable -> drawable.id }
 
@@ -172,7 +231,7 @@ private fun EditorSession.bindNotes(withoutMesh: List<DrawableId>, notDrawn: Lis
 	// A blend shape moves the parent's share alone, so it is lost on the vertices that share no longer holds whole.
 	val withBlendShapes =
 		findings.map(BindFindings::drawableId).filter { drawableId ->
-			drawableById[drawableId]?.let { drawable -> drawable.blendShapes.isNotEmpty() && drawable.skin?.influences?.any { influence -> influence.memberCount > 0 } == true } == true
+			drawableId !in alreadyWeighted && drawableById[drawableId]?.let { drawable -> drawable.blendShapes.isNotEmpty() && drawable.isWeighted() } == true
 		}
 
 	for (found in findings) {
@@ -187,7 +246,7 @@ private fun EditorSession.bindNotes(withoutMesh: List<DrawableId>, notDrawn: Lis
 		}
 
 		if (notDrawn.isNotEmpty()) {
-			add(BindNote("notice.bind.notDrawn", listOf(notDrawn.size.toString()), "not bound, not drawn at the default pose: ${drawableNames(notDrawn)}"))
+			add(BindNote("notice.bind.notDrawn", listOf(notDrawn.size.toString()), "skipped, not drawn at the default pose: ${drawableNames(notDrawn)}"))
 		}
 
 		if (leftOut.isNotEmpty()) {

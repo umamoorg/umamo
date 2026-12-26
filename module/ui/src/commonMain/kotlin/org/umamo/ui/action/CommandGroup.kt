@@ -199,7 +199,7 @@ enum class CommandFamily(
 	/** What a mesh's active vertex group does with the selected vertices: their weight in it, then picking its own. */
 	VertexGroups(Res.string.pie_title_vertex_groups),
 
-	/** The tools over all of a vertex's weights, then the locks that hold a group's weights against them. */
+	/** The tools over all of a vertex's weights, the locks that hold a group's weights against them, then the taking away of every group. */
 	Weights(Res.string.menu_weights),
 
 	/** What is done to all of the active vertex's weights at once: normalizing them, or copying them to the other selected vertices. */
@@ -347,4 +347,7 @@ enum class CommandSection(override val parent: CommandFamily, val ruled: Boolean
 
 	/** Locking and unlocking a drawable's vertex groups. */
 	WeightLocks(CommandFamily.Weights),
+
+	/** Taking all of a drawable's vertex groups off it. */
+	WeightGroups(CommandFamily.Weights),
 }

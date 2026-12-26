@@ -43,8 +43,10 @@ import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.action.LocalCommands
 import org.umamo.ui.resources.Res
 import org.umamo.ui.resources.cmd_vertex_group_assign_row
+import org.umamo.ui.resources.cmd_vertex_group_remove_all_row
 import org.umamo.ui.resources.cmd_vertex_group_remove_from_all
 import org.umamo.ui.resources.cmd_vertex_group_select_row
+import org.umamo.ui.resources.cmd_weights_automatic_row
 import org.umamo.ui.resources.cmd_weights_limit_total_row
 import org.umamo.ui.resources.cmd_weights_normalize_all_row
 import org.umamo.ui.resources.cmd_weights_smooth_row
@@ -324,6 +326,8 @@ class VertexGroupsSectionTest {
 			onNodeWithText(getString(Res.string.cmd_weights_normalize_all_row)).assertExists()
 			onNodeWithText(getString(Res.string.cmd_weights_smooth_row)).assertExists()
 			onNodeWithText(getString(Res.string.cmd_weights_limit_total_row)).assertExists()
+			onNodeWithText(getString(Res.string.cmd_weights_automatic_row)).assertExists()
+			onNodeWithText(getString(Res.string.cmd_vertex_group_remove_all_row)).assertExists()
 		}
 
 	/**

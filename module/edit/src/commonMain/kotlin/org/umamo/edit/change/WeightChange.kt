@@ -30,6 +30,16 @@ sealed interface WeightChange : Change {
 	}
 
 	/**
+	 * Removes every vertex group from one or more drawables, returning their meshes to their parents.
+	 *
+	 * @property List<DrawableId> drawableIds The affected drawables.
+	 */
+	data class RemoveAllGroups(val drawableIds: List<DrawableId>) : WeightChange {
+		override val undoability: Undoability = Undoability.Undoable
+		override val labelKey: String = "change.weight.removeAllGroups"
+	}
+
+	/**
 	 * Sets the weight of selected vertices in a vertex group.
 	 *
 	 * @property DrawableId     drawableId The drawable.
@@ -120,6 +130,16 @@ sealed interface WeightChange : Change {
 	data class Bind(val drawableIds: List<DrawableId>) : WeightChange {
 		override val undoability: Undoability = Undoability.Undoable
 		override val labelKey: String = "change.weight.bind"
+	}
+
+	/**
+	 * Works out one or more bound drawables' weights again from where their bones lie.
+	 *
+	 * @property List<DrawableId> drawableIds The affected drawables.
+	 */
+	data class Automatic(val drawableIds: List<DrawableId>) : WeightChange {
+		override val undoability: Undoability = Undoability.Undoable
+		override val labelKey: String = "change.weight.automatic"
 	}
 
 	/**

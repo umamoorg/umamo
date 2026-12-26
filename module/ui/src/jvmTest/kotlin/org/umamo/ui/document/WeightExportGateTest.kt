@@ -219,12 +219,14 @@ class WeightExportGateTest {
 	/**
 	 * Exports a session to a CMO3, keeps the file, and says how it differs from the session once opened again.
 	 *
-	 * @param PuppetDocument document The document the session is on.
-	 * @param EditorSession  session  The session.
-	 * @param String         name     The kept file's name, without the ending every kept export takes.
+	 * @param PuppetDocument document     The document the session is on.
+	 * @param EditorSession  session      The session.
+	 * @param String         name         The kept file's name, without the ending every kept export takes.
+	 * @param Boolean        weightedAnew Whether the weights are the session's own and not the file's worked over, so that the
+	 *   file puts corners of its triangles in groups at weight 0 as it needs them.
 	 * @return List<String> What is not as the session has it, empty when the file is the session.
 	 */
-	private fun faultsOfCmo3Export(document: PuppetDocument, session: EditorSession, name: String): List<String> {
+	private fun faultsOfCmo3Export(document: PuppetDocument, session: EditorSession, name: String, weightedAnew: Boolean = document !is Cmo3Document): List<String> {
 		val model = exportedModelFor(document, session)
 		assertSame(session.model.value, model, "$name: what is exported is the session")
 		val exported = renderCmo3Export(document, model, document.textures, "gate", nowMillis = 0L, obfuscateKey = 0)
@@ -233,7 +235,7 @@ class WeightExportGateTest {
 		val reopened = loadCmo3(exported.bytes, "gate.cmo3")
 		val expected = if (document is Cmo3Document) model else overTheArtOf(model, reopened.puppet)
 		// Onto the file a chain came from its meshes are the file's own, so there every member is compared.
-		val read = if (document is Cmo3Document) reopened.puppet else withoutWeightlessMembers(reopened.puppet)
+		val read = if (weightedAnew) withoutWeightlessMembers(reopened.puppet) else reopened.puppet
 		val difference = diffPuppetModels(asAFileGivesIt(read), asAFileGivesIt(withoutEmptyGroups(expected)))
 
 		return buildList {
@@ -323,6 +325,8 @@ class WeightExportGateTest {
 					runTool(session, "weights.smooth", WeightTool.Smooth(iterations = 5))
 					run(session, "weights.limitTotal")
 				},
+				"Automatic" to { session -> run(session, "weights.automatic") },
+				"Ungrouped" to { session -> run(session, "vertexGroup.removeAll") },
 				"Quantized" to { session -> runTool(session, "weights.quantize", WeightTool.Quantize(steps = 10)) },
 				"Cleaned" to { session -> runTool(session, "weights.clean", WeightTool.Clean(limit = 0.1f)) },
 				"Leveled" to { session ->
@@ -346,7 +350,7 @@ class WeightExportGateTest {
 				assertEquals(emptyList(), edited.skinProblems(), "$label, ${chain.id.raw}")
 			}
 
-			failures.addAll(faultsOfCmo3Export(document, session, "${file.nameWithoutExtension}Weights$label"))
+			failures.addAll(faultsOfCmo3Export(document, session, "${file.nameWithoutExtension}Weights$label", weightedAnew = label == "Automatic"))
 		}
 
 		assertEquals(emptyList(), failures, "what a weight tool did to a chain is not what the file holds")
@@ -591,6 +595,12 @@ class WeightExportGateTest {
 		assertTheBakeDrawsTheTail(tail, "HandMadeSkin", moves = 100f)
 	}
 
+	/** Selects the tail's art and its three bones, as a bind takes them. */
+	private fun RiggedTail.selectArtAndBones() {
+		val targets = listOf(trunkId, middleId, tipId).mapTo(LinkedHashSet<SelectionTarget>()) { boneId -> SelectionTarget.Deformer(boneId) } + SelectionTarget.Drawable(artId)
+		session.setSelection(Selection(targets, targets.last()))
+	}
+
 	/**
 	 * The tail bound to its three bones from the selection alone, by heat and by envelope, with a wave of its own keyed on
 	 * the art before there is a bone.  Nothing moves at rest, the wave plays as it did, and with no other tool run the
@@ -604,8 +614,7 @@ class WeightExportGateTest {
 			val tail = riggedTail(wave)
 			val session = tail.session
 			val unbound = session.model.value
-			val targets = listOf(tail.trunkId, tail.middleId, tail.tipId).mapTo(LinkedHashSet<SelectionTarget>()) { boneId -> SelectionTarget.Deformer(boneId) } + SelectionTarget.Drawable(tail.artId)
-			session.setSelection(Selection(targets, targets.last()))
+			tail.selectArtAndBones()
 
 			run(session, commandId)
 
@@ -629,6 +638,48 @@ class WeightExportGateTest {
 
 			assertEquals(emptyList(), faultsOfCmo3Export(tail.document, session, name), "$name: the CMO3 is the session")
 			assertTheBakeDrawsTheTail(tail, name, moves = 10f)
+		}
+	}
+
+	/**
+	 * The tail bound to its three bones, then taken off them all.  The art is the trunk's alone again, where it was and as
+	 * it waved, and exports as a plain drawable does.
+	 */
+	@Test
+	fun aBoundDrawableWithEveryGroupRemovedIsThePlainDrawableItWas() {
+		val tail = riggedTail(ParameterId("ParamWave"))
+		val session = tail.session
+		val unbound = session.model.value.drawables.single()
+		tail.selectArtAndBones()
+		run(session, "object.bindAutomatic")
+		assertNotNull(session.model.value.drawables.single().skin)
+
+		run(session, "vertexGroup.removeAll")
+
+		assertEquals(unbound, session.model.value.drawables.single())
+		assertEquals(emptyList(), faultsOfCmo3Export(tail.document, session, "GroupsRemoved"))
+	}
+
+	/** The trunk is the art's parent and so has no group.  It takes part all the same, as it did when the art was bound to it. */
+	@Test
+	fun automaticWeightsOfABoundDrawableAreTheOnesABindByHeatGives() {
+		val weightsAfter =
+			listOf(listOf("object.bindAutomatic"), listOf("object.bindAutomatic", "weights.automatic"), listOf("object.bindEnvelope", "weights.automatic")).map { commandIds ->
+				val tail = riggedTail()
+				tail.selectArtAndBones()
+				commandIds.forEach { commandId -> run(tail.session, commandId) }
+				val art = tail.session.model.value.drawables.single()
+
+				(0 until assertNotNull(art.mesh).vertexCount).map { vertexIndex -> assertNotNull(art.skin).weightsAt(vertexIndex).filter { entry -> entry.weight > 0f } }
+			}
+		val byHeat = weightsAfter.first()
+
+		// A bound drawable is measured through its skin, which rounds where it is drawn, and its weights by as little.
+		for (workedOutAgain in weightsAfter.drop(1)) {
+			for ((expected, actual) in byHeat.zip(workedOutAgain)) {
+				assertEquals(expected.map { entry -> entry.deformerId }, actual.map { entry -> entry.deformerId })
+				expected.zip(actual).forEach { (one, other) -> assertEquals(one.weight, other.weight, 1e-5f) }
+			}
 		}
 	}
 

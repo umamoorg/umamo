@@ -31,7 +31,8 @@ import kotlin.math.hypot
  * and what is left is the parent's.
  *
  * A chosen deformer that is the drawable's own parent takes part as the others do.  Its share is what the groups leave,
- * since a skin never names the parent.
+ * since a skin never names the parent.  A parent that is not chosen can be let take part too ([BoneBind.parentTakesPart]):
+ * it then keeps what is nearer to it than to the chosen deformers, on the vertices they hold or get.
  */
 
 /** The weight under which a worked-out weight is dropped, as in Blender's bone heat. */
@@ -81,20 +82,24 @@ class BindPlaces(val rests: FloatArray, val offsets: KeyformGrid<MeshDeltaForm>?
  * @property DrawableId drawableId The drawable.
  * @property FloatArray positions  Where the default pose draws each mesh vertex in the world, two floats per vertex, in the
  *   same axes as the bones.
+ * @property IntArray?  vertices   The vertices to weight, or null for all of them.  The weights are worked out over the
+ *   whole mesh either way.
  * @property Function   placesOf   Where its vertices go when they join a deformer's group, or null when none can.
  */
-class BindDrawable(val drawableId: DrawableId, val positions: FloatArray, val placesOf: (DeformerId) -> BindPlaces?)
+class BindDrawable(val drawableId: DrawableId, val positions: FloatArray, val vertices: IntArray? = null, val placesOf: (DeformerId) -> BindPlaces?)
 
 /**
  * What a bind runs with, whichever drawable it is for.
  *
- * @property Set<DeformerId> deformerIds The chosen bones and warps.
- * @property BindMethod      method      How the weights are worked out.
- * @property Int             limit       The most deformers a vertex is left weighted to, the drawable's parent counted
+ * @property Set<DeformerId> deformerIds     The chosen bones and warps.
+ * @property BindMethod      method          How the weights are worked out.
+ * @property Int             limit           The most deformers a vertex is left weighted to, the drawable's parent counted
  *   where it keeps weight.
- * @property Function        envelopeOf  A bone as the default pose draws it, with its envelope around it, or null for a bone
+ * @property Function        envelopeOf      A bone as the default pose draws it, with its envelope around it, or null for a bone
  *   it does not draw.
- * @property SkinShareRule?  rule        What each skin is held to beside the limit, or null for the limit alone.
+ * @property SkinShareRule?  rule            What each skin is held to beside the limit, or null for the limit alone.
+ * @property Boolean         parentTakesPart Whether the drawable's own parent takes part where it is not chosen.  It gives way to
+ *   a chosen deformer or a group that follows the same bone.
  */
 class BoneBind(
 	val deformerIds: Set<DeformerId>,
@@ -102,6 +107,7 @@ class BoneBind(
 	val limit: Int,
 	val envelopeOf: (DeformerId) -> WeightEnvelope?,
 	val rule: SkinShareRule? = null,
+	val parentTakesPart: Boolean = false,
 )
 
 /**
@@ -215,9 +221,12 @@ internal fun PuppetModel.boundSkinOf(
 	}
 
 	val unsolvedBones = HashSet<DeformerId>()
+	val canWeight = { boneId: DeformerId -> boneId !in unsolvedBones && bind.envelopeOf(boneId) != null }
 
 	while (true) {
-		val roles = bindRolesOf(skin, chosen, locked) { boneId -> boneId !in unsolvedBones && bind.envelopeOf(boneId) != null }
+		val withoutParent = bindRolesOf(skin, chosen, locked, canWeight)
+		val parentAlongside = drawable.parentDeformerId?.takeIf { parentId -> bind.parentTakesPart && parentId !in bind.deformerIds && parentCanTakePart(parentId, withoutParent, canWeight) }
+		val roles = if (parentAlongside == null) withoutParent else bindRolesOf(skin, deformers.filter { deformer -> deformer.id in bind.deformerIds || deformer.id == parentAlongside }, locked, canWeight)
 
 		if (roles.takerByBone.isEmpty()) {
 			return BoundSkin(skin.withGroupsOf(roles.warpsWithNoBone, drawable), BindFindings(drawable.id, roles.leftOut, roles.warpsWithNoBone))
@@ -231,7 +240,7 @@ internal fun PuppetModel.boundSkinOf(
 			}
 
 		if (weigher.unsolved.isEmpty()) {
-			return boundSkinWith(bind, art, drawable, mesh, skin, roles, weigher)
+			return boundSkinWith(bind, art, drawable, mesh, skin, roles, parentAlongside, weigher)
 		}
 
 		// Worked out again without them, so their groups keep the vertices they have.
@@ -307,6 +316,22 @@ private fun PuppetModel.bindRolesOf(skin: SkinBinding, chosen: List<Deformer>, l
 	}
 
 	return BindRoles(takerByBone, competingBones.toList(), held, workedOut, leftOut, warpsWithNoBone)
+}
+
+/**
+ * Whether the drawable's parent can take part in a bind it was not chosen for: a bone it follows can be weighed, and is
+ * not one that a chosen deformer or another group follows already.
+ *
+ * @param DeformerId parentId  The parent.
+ * @param BindRoles  roles     The parts the others play without it.
+ * @param Function   canWeight Whether weights can be worked out from a bone.
+ * @return Boolean True when it takes part.
+ */
+private fun PuppetModel.parentCanTakePart(parentId: DeformerId, roles: BindRoles, canWeight: (DeformerId) -> Boolean): Boolean {
+	val boneId = nearestBone(this, parentId) ?: return false
+
+	// With no chosen deformer to take a vertex there is nothing for the parent to keep it from.
+	return roles.takerByBone.isNotEmpty() && boneId !in roles.takerByBone && boneId !in roles.competingBones && canWeight(boneId)
 }
 
 /** How one method works out and settles a vertex's weights.  Takers are named by their place in [BindRoles.takerByBone]. */
@@ -430,15 +455,16 @@ private class EnvelopeWeigher(private val positions: FloatArray, private val env
 }
 
 /**
- * The skin with every vertex weighed, limited, and fitted.
+ * The skin with the drawable's vertices to weight weighed, limited, and fitted.
  *
- * @param BoneBind      bind     What the bind runs with.
- * @param BindDrawable  art      The drawable as it is drawn.
- * @param Drawable      drawable The drawable.
- * @param DrawableMesh  mesh     Its mesh.
- * @param SkinBinding   skin     Its skin before the bind.
- * @param BindRoles     roles    The part each deformer plays.
- * @param VertexWeigher weigher  Works the weights out.
+ * @param BoneBind      bind            What the bind runs with.
+ * @param BindDrawable  art             The drawable as it is drawn.
+ * @param Drawable      drawable        The drawable.
+ * @param DrawableMesh  mesh            Its mesh.
+ * @param SkinBinding   skin            Its skin before the bind.
+ * @param BindRoles     roles           The part each deformer plays.
+ * @param DeformerId?   parentAlongside The drawable's parent where it is a taker without being chosen, or null.
+ * @param VertexWeigher weigher         Works the weights out.
  * @return BoundSkin The skin and what could not be done.
  */
 private fun PuppetModel.boundSkinWith(
@@ -448,6 +474,7 @@ private fun PuppetModel.boundSkinWith(
 	mesh: DrawableMesh,
 	skin: SkinBinding,
 	roles: BindRoles,
+	parentAlongside: DeformerId?,
 	weigher: VertexWeigher,
 ): BoundSkin {
 	val vertexCount = mesh.vertexCount
@@ -466,10 +493,12 @@ private fun PuppetModel.boundSkinWith(
 	val takers = roles.takerByBone.values.toList()
 	// The parent has no group: -1 where it is the taker.
 	val takerGroups = takers.map { deformerId -> grouped.influences.indexOfFirst { influence -> influence.deformerId == deformerId } }
+	val chosenTakers = takers.indices.filter { takerIndex -> takers[takerIndex] != parentAlongside }
 	val workedOutGroups = grouped.influences.indices.filter { influenceIndex -> grouped.influences[influenceIndex].deformerId in roles.workedOut }
 	val outOfReach = LinkedHashSet<DeformerId>()
+	val vertices = art.vertices ?: IntArray(vertexCount) { vertexIndex -> vertexIndex }
 
-	for (vertexIndex in 0 until vertexCount) {
+	for (vertexIndex in vertices) {
 		val others = table.othersOf(vertexIndex, workedOutGroups, roles.held)
 		val othersSum = others.unlockedSum.toDouble()
 		val weights = weigher.weightsAt(vertexIndex, othersSum)
@@ -491,7 +520,7 @@ private fun PuppetModel.boundSkinWith(
 		workedOutGroups.forEach { influenceIndex -> table.put(influenceIndex, vertexIndex, Float.NaN) }
 
 		// A vertex the chosen deformers neither held nor get is none of this bind's business.
-		if (!gaveWeight && settled.takers.all { weight -> weight <= 0.0 }) {
+		if (!gaveWeight && chosenTakers.all { takerIndex -> settled.takers[takerIndex] <= 0.0 }) {
 			continue
 		}
 
@@ -501,7 +530,7 @@ private fun PuppetModel.boundSkinWith(
 		settled.others?.let { target -> table.scaleTo(others.unlocked, vertexIndex, target.toFloat()) }
 	}
 
-	val fitted = skinLimitedTo(drawable.copy(skin = table.rebuilt()), IntArray(vertexCount) { vertexIndex -> vertexIndex }, bind.limit, bind.rule, roles.held) { deformerId -> placesOf(deformerId)?.rests }
+	val fitted = skinLimitedTo(drawable.copy(skin = table.rebuilt()), vertices, bind.limit, bind.rule, roles.held) { deformerId -> placesOf(deformerId)?.rests }
 	// Read back over the groups as they were, so that a vertex that ends where it began keeps its own rest and offsets.
 	val result = WeightTable(grouped, vertexCount)
 
