@@ -7,7 +7,6 @@ import org.umamo.edit.booleanValue
 import org.umamo.edit.choiceValue
 import org.umamo.edit.floatValue
 import org.umamo.edit.intValue
-import org.umamo.runtime.model.CUBISM_INFLUENCE_LIMIT
 
 /*
  * Parameter keys and builders for the weight tools on the operation settings strip.  They are declared here, in the
@@ -17,8 +16,8 @@ import org.umamo.runtime.model.CUBISM_INFLUENCE_LIMIT
 /** Maximum number of deformers allowed by the Limit parameter. */
 const val WEIGHT_LIMIT_MAX: Int = 8
 
-/** Default limit for Limit Total: the maximum number of influences a Cubism export can store per vertex. */
-const val WEIGHT_LIMIT_DEFAULT: Int = CUBISM_INFLUENCE_LIMIT
+/** Default limit for Limit Total: two deformers a vertex, the drawable's own parent counted where it keeps weight. */
+const val WEIGHT_LIMIT_DEFAULT: Int = 2
 
 /** Step size for normalized weight parameters (0 to 1). */
 private const val WEIGHT_ROW_STEP = 0.01f

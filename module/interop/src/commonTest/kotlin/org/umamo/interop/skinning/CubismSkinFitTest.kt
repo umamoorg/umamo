@@ -1,6 +1,5 @@
 package org.umamo.interop.skinning
 
-import org.umamo.runtime.model.CUBISM_INFLUENCE_LIMIT
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.SkinInfluence
 import org.umamo.runtime.model.SkinShareWeights

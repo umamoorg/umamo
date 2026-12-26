@@ -1,6 +1,5 @@
 package org.umamo.interop.skinning
 
-import org.umamo.runtime.model.CUBISM_INFLUENCE_LIMIT
 import org.umamo.runtime.model.SKIN_WEIGHT_TOLERANCE
 import org.umamo.runtime.model.SkinShareWeights
 import org.umamo.runtime.model.limitVertexShares
@@ -19,6 +18,13 @@ import kotlin.math.abs
  * The export runs the rule, and the app runs it over a skin a rigger limits, so a skin fitted there has nothing left
  * for the export to take.
  */
+
+/**
+ * The most deformers one vertex may be weighted to in a Cubism file, the drawable's own parent counted when it keeps
+ * weight there: a file welds a vertex between two meshes (CMO3 §3 Skinning Chains), so a vertex under three has no
+ * exact form in it.
+ */
+const val CUBISM_INFLUENCE_LIMIT = 2
 
 /** How many times weight may change hands while a skin's triangles are fitted.  One is nearly always enough. */
 private const val FITTING_ROUNDS = 8

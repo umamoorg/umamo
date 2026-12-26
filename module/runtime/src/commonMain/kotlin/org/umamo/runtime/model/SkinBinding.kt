@@ -1,13 +1,6 @@
 package org.umamo.runtime.model
 
 /**
- * The most deformers one vertex may be weighted to for a Cubism export, the drawable's own parent counted when it
- * keeps weight there: the format welds a vertex between two meshes, so a vertex under three has no exact form in it.
- * The model, the evaluation, and UMA hold any number.
- */
-const val CUBISM_INFLUENCE_LIMIT = 2
-
-/**
  * The parent weight under which a vertex leaves its parent none.  Three float32 weights that sum to 1 on paper
  * (2/24, 17/24, and 5/24) sum to one step short of it, and a parent weight of that size would bring the parent's
  * keyforms and its hiding back into a mesh its bones carry whole.  Two such weights always sum to exactly 1.
@@ -226,13 +219,14 @@ class SkinBinding(
 	}
 
 	/**
-	 * The vertices weighted to more deformers than [limit], which a Cubism export cannot write as they are.
+	 * The vertices weighted to more deformers than [limit], the parent counted where it keeps weight.  The model itself
+	 * holds any number.
 	 *
 	 * @param Int vertexCount The mesh's vertex count.
 	 * @param Int limit       The most deformers a vertex may be weighted to.
 	 * @return List<Int> The vertex indices over the limit, ascending.
 	 */
-	fun verticesOverInfluenceLimit(vertexCount: Int, limit: Int = CUBISM_INFLUENCE_LIMIT): List<Int> {
+	fun verticesOverInfluenceLimit(vertexCount: Int, limit: Int): List<Int> {
 		val counts = influenceCounts(vertexCount)
 
 		return counts.indices.filter { vertexIndex -> counts[vertexIndex] > limit }

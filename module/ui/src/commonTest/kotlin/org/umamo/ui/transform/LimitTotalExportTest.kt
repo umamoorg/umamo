@@ -3,6 +3,8 @@ package org.umamo.ui.transform
 import org.umamo.edit.EditorSession
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.weight.WEIGHT_LIMIT_DEFAULT
+import org.umamo.interop.skinning.CUBISM_INFLUENCE_LIMIT
 import org.umamo.interop.skinning.fitToCubism
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
@@ -53,7 +55,11 @@ class LimitTotalExportTest {
 		val strip: Drawable = rig.drawables.first { drawable -> drawable.id == SkinTestRig.strip }.copy(mesh = mesh, geometryGrid = null, skin = skin)
 
 		return rig.copy(
-			deformers = rig.deformers + upper.copy(id = side, name = side.raw) + Deformer.Warp(id = unshaped, name = unshaped.raw, parent = null, partId = null, rows = 1, columns = 1, isQuadTransform = true, geometryGrid = null),
+			deformers = buildList {
+				addAll(rig.deformers)
+				add(upper.copy(id = this@LimitTotalExportTest.side, name = this@LimitTotalExportTest.side.raw))
+				add(Deformer.Warp(id = this@LimitTotalExportTest.unshaped, name = this@LimitTotalExportTest.unshaped.raw, parent = null, partId = null, rows = 1, columns = 1, isQuadTransform = true, geometryGrid = null))
+			},
 			drawables = listOf(strip),
 			rootChildren = listOf(OrgChild.Drawable(strip.id)),
 		)
@@ -82,6 +88,12 @@ class LimitTotalExportTest {
 				SkinInfluence(deformerId, members, FloatArray(members.size) { memberIndex -> drawn[members[memberIndex]][deformerIndex] }, FloatArray(members.size * 2))
 			},
 		)
+	}
+
+	/** The two are set apart, since the tool knows no format.  A rigger who runs it as it comes gets what an export can hold. */
+	@Test
+	fun limitTotalStartsAtTheLimitAnExportHasForAVertex() {
+		assertEquals(CUBISM_INFLUENCE_LIMIT, WEIGHT_LIMIT_DEFAULT)
 	}
 
 	@Test
