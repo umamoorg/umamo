@@ -29,8 +29,13 @@ import org.umamo.ui.kit.field.formatDecimals
 import org.umamo.ui.resources.*
 import org.umamo.ui.theme.LocalUmamoIcons
 import org.umamo.ui.theme.LocalUmamoShapes
+import org.umamo.ui.viewport.OverlayOpacity
+import org.umamo.ui.viewport.OverlaySection
+import org.umamo.ui.viewport.OverlayToggle
+import org.umamo.ui.viewport.OverlayZeroWeights
 import org.umamo.ui.viewport.ViewportOverlayState
 import org.umamo.ui.viewport.ViewportSettings
+import org.umamo.ui.viewport.overlaySettingsFor
 import kotlin.math.roundToInt
 
 /** The popover's narrowest content width. */
@@ -79,14 +84,12 @@ internal fun OverlaysHeaderControl(state: ViewportOverlayState, enabled: Boolean
 		enabled = enabled,
 		panelMinWidth = OVERLAYS_POPOVER_MIN_WIDTH,
 	) {
-		val rows = overlayRowsFor(state.surface)
-		val fields = overlayFieldsFor(state.surface)
+		val settings = overlaySettingsFor(state.surface)
 
 		for (section in OverlaySection.entries) {
-			val sectionRows = rows.filter { row -> row.section == section }
-			val sectionFields = fields.filter { field -> field.section == section }
+			val sectionSettings = settings.filter { setting -> setting.section == section }
 
-			if (sectionRows.isEmpty() && sectionFields.isEmpty()) {
+			if (sectionSettings.isEmpty()) {
 				continue
 			}
 
@@ -97,26 +100,15 @@ internal fun OverlaysHeaderControl(state: ViewportOverlayState, enabled: Boolean
 				modifier = Modifier.fillMaxWidth().padding(horizontal = OVERLAYS_ROW_INSET),
 				verticalArrangement = Arrangement.spacedBy(2.dp),
 			) {
-				for (row in sectionRows) {
-					PropertyCheckboxRow(
-						checked = row.isOn(state),
-						onCheckedChange = { checked -> row.set(state, checked) },
-						label = stringResource(row.label),
-						description = stringResource(row.description),
-					)
-
-					if (row == OverlayToggle.Grid) {
-						GridGeometryFields(state)
+				for (setting in sectionSettings) {
+					when (setting) {
+						is OverlayToggle -> ToggleRow(state, setting)
+						is OverlayOpacity -> OpacityPercentField(state, setting)
+						is OverlayZeroWeights -> ZeroWeightsField(state)
 					}
-				}
 
-				for (field in sectionFields) {
-					when (field) {
-						OverlayField.WireframeOpacity -> OpacityPercentField(field, state.wireframeOpacity) { opacity -> state.wireframeOpacity = opacity }
-						OverlayField.DeformerOpacity -> OpacityPercentField(field, state.deformerOpacity) { opacity -> state.deformerOpacity = opacity }
-						OverlayField.WeightOpacity -> OpacityPercentField(field, state.weightOpacity) { opacity -> state.weightOpacity = opacity }
-						OverlayField.ZeroWeights -> ZeroWeightsField(field, state)
-						OverlayField.BackFacingOpacity -> OpacityPercentField(field, state.backFacingOpacity) { opacity -> state.backFacingOpacity = opacity }
+					if (setting == OverlayToggle.Grid) {
+						GridGeometryFields(state)
 					}
 				}
 			}
@@ -125,24 +117,39 @@ internal fun OverlaysHeaderControl(state: ViewportOverlayState, enabled: Boolean
 }
 
 /**
- * An Opacity field: one of the area's opacities as a whole percent, 0 to 100.  A commit of the percent the field
- * already shows is no edit, so leaving the field hands nothing back; a differing one hands the new opacity to
- * [onCommit], 0 included, which draws none of what the field fades while its row stays as set.  The field ends where
- * the grid fields do, leaving the reset icon's slot empty, so the popover's fields share one right edge.
+ * A toggle's checkbox row, which shows the toggle itself and not its effect under the master: the row shows what comes
+ * back when the master returns.
  *
- * @param OverlayField field    The field's catalog entry, for its label and description.
- * @param Float        opacity  The opacity the area holds, 0 to 1.
- * @param Function     onCommit Writes a new opacity, 0 to 1, into the area's state.
+ * @param ViewportOverlayState state  The area's overlay state.
+ * @param OverlayToggle        toggle The toggle.
  */
 @Composable
-private fun OpacityPercentField(field: OverlayField, opacity: Float, onCommit: (Float) -> Unit) {
-	val shownPercent = (opacity * 100f).roundToInt()
-	PropertyFieldRow(label = stringResource(field.label), description = stringResource(field.description), trailingGutter = GRID_RESET_GAP + GRID_RESET_SIZE) {
+private fun ToggleRow(state: ViewportOverlayState, toggle: OverlayToggle) {
+	PropertyCheckboxRow(
+		checked = state[toggle],
+		onCheckedChange = { checked -> state[toggle] = checked },
+		label = stringResource(toggle.label),
+		description = stringResource(toggle.description),
+	)
+}
+
+/**
+ * An Opacity field: one of the area's opacities as a whole percent, 0 to 100.  A commit of the percent the field
+ * already shows is no edit, so leaving the field changes nothing.  The field ends where the grid fields do, leaving the
+ * reset icon's slot empty, so the popover's fields share one right edge.
+ *
+ * @param ViewportOverlayState state   The area's overlay state.
+ * @param OverlayOpacity       opacity The opacity the field edits.
+ */
+@Composable
+private fun OpacityPercentField(state: ViewportOverlayState, opacity: OverlayOpacity) {
+	val shownPercent = (state[opacity] * 100f).roundToInt()
+	PropertyFieldRow(label = stringResource(opacity.label), description = stringResource(opacity.description), trailingGutter = GRID_RESET_GAP + GRID_RESET_SIZE) {
 		NumberField(
 			value = shownPercent,
 			onValueChange = { percent ->
 				if (percent != shownPercent) {
-					onCommit(percent / 100f)
+					state[opacity] = percent / 100f
 				}
 			},
 			range = OPACITY_PERCENT_RANGE,
@@ -156,11 +163,10 @@ private fun OpacityPercentField(field: OverlayField, opacity: Float, onCommit: (
 /**
  * Dropdown for choosing which zero-weight vertices the overlay marks, aligned with the other popover fields.
  *
- * @param OverlayField         field The field's catalog entry, for its label and description.
  * @param ViewportOverlayState state The area's overlay state.
  */
 @Composable
-private fun ZeroWeightsField(field: OverlayField, state: ViewportOverlayState) {
+private fun ZeroWeightsField(state: ViewportOverlayState) {
 	// Resolved here, in composable scope, because the dropdown's label lambda is not one.
 	val labels =
 		ZeroWeights.entries.associateWith { choice ->
@@ -170,12 +176,16 @@ private fun ZeroWeightsField(field: OverlayField, state: ViewportOverlayState) {
 				ZeroWeights.All -> stringResource(Res.string.overlay_zero_weights_all)
 			}
 		}
-	PropertyFieldRow(label = stringResource(field.label), description = stringResource(field.description), trailingGutter = GRID_RESET_GAP + GRID_RESET_SIZE) {
+	PropertyFieldRow(
+		label = stringResource(OverlayZeroWeights.label),
+		description = stringResource(OverlayZeroWeights.description),
+		trailingGutter = GRID_RESET_GAP + GRID_RESET_SIZE,
+	) {
 		SelectField(
-			selected = state.zeroWeights,
+			selected = state[OverlayZeroWeights],
 			options = ZeroWeights.entries,
 			label = { choice -> labels.getValue(choice) },
-			onSelect = { choice -> state.zeroWeights = choice },
+			onSelect = { choice -> state[OverlayZeroWeights] = choice },
 			modifier = Modifier.fillMaxWidth(),
 		)
 	}

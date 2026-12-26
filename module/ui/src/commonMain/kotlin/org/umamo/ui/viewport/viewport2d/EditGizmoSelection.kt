@@ -15,6 +15,8 @@ import org.umamo.render.puppet.DeformerShape
 import org.umamo.render.puppet.bonePointsBetween
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.ElementOwner
+import org.umamo.ui.viewport.OverlayOpacity
+import org.umamo.ui.viewport.OverlayToggle
 import org.umamo.ui.viewport.ViewportOverlayState
 import org.umamo.ui.viewport.gizmo.HIT_RADIUS_PX
 import org.umamo.ui.viewport.gizmo.MarqueeSelectController
@@ -32,8 +34,8 @@ import org.umamo.ui.viewport.gizmo.meshMarquee
 internal fun ViewportOverlayState?.backFacingPick(): BackFacingPick =
 	when {
 		this == null -> BackFacingPick.FrontFirst
-		!effectiveDimBackFacing -> BackFacingPick.Plain
-		backFacingOpacity <= 0f -> BackFacingPick.FrontOnly
+		!shows(OverlayToggle.DimBackFacing) -> BackFacingPick.Plain
+		this[OverlayOpacity.BackFacing] <= 0f -> BackFacingPick.FrontOnly
 		else -> BackFacingPick.FrontFirst
 	}
 

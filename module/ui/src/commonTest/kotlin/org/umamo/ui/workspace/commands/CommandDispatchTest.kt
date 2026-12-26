@@ -47,6 +47,7 @@ import org.umamo.ui.model.SelectionHandle
 import org.umamo.ui.viewport.CameraController
 import org.umamo.ui.viewport.GridConfig
 import org.umamo.ui.viewport.OverlaySurface
+import org.umamo.ui.viewport.OverlayToggle
 import org.umamo.ui.viewport.ViewportOverlayState
 import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_BODY
 import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_TURN
@@ -974,33 +975,33 @@ class CommandDispatchTest {
 		overUv.run("view.overlay.info")
 
 		assertFalse(uvOverlays.showOverlays, "the master flipped on the hovered UV editor")
-		assertFalse(uvOverlays.showGrid)
-		assertFalse(uvOverlays.showCursor)
-		assertFalse(uvOverlays.showInfo)
-		assertTrue(viewportOverlays.showOverlays && viewportOverlays.showGrid && viewportOverlays.showCursor && viewportOverlays.showInfo, "the other area is untouched")
+		assertFalse(uvOverlays[OverlayToggle.Grid])
+		assertFalse(uvOverlays[OverlayToggle.Cursor])
+		assertFalse(uvOverlays[OverlayToggle.Info])
+		assertTrue(viewportOverlays.showOverlays && viewportOverlays[OverlayToggle.Grid] && viewportOverlays[OverlayToggle.Cursor] && viewportOverlays[OverlayToggle.Info], "the other area is untouched")
 
 		// The axes, selection tint, and wireframe commands are scoped to the 2D viewport, and their handlers route
 		// the same way: over a UV editor, whose surface has none of the three, each leaves that area's flag as it
 		// was (a flipped flag would make a save write the UV block as edited) and the 2D area alone; over the 2D
 		// viewport each flips it.
 		overUv.run("view.overlay.axes")
-		assertTrue(uvOverlays.showAxes, "a UV editor has no axes, so nothing flips")
-		assertTrue(viewportOverlays.showAxes, "the 2D area's axes stay")
+		assertTrue(uvOverlays[OverlayToggle.Axes], "a UV editor has no axes, so nothing flips")
+		assertTrue(viewportOverlays[OverlayToggle.Axes], "the 2D area's axes stay")
 		overUv.run("view.overlay.wireframe")
-		assertFalse(uvOverlays.showWireframe, "nor a wireframe")
-		assertFalse(viewportOverlays.showWireframe, "the 2D area's wireframe stays off")
+		assertFalse(uvOverlays[OverlayToggle.Wireframe], "nor a wireframe")
+		assertFalse(viewportOverlays[OverlayToggle.Wireframe], "the 2D area's wireframe stays off")
 		overUv.run("view.overlay.selectionTint")
-		assertTrue(uvOverlays.showSelectionTint, "nor a selection tint")
-		assertTrue(viewportOverlays.showSelectionTint, "the 2D area's tint stays on")
+		assertTrue(uvOverlays[OverlayToggle.SelectionTint], "nor a selection tint")
+		assertTrue(viewportOverlays[OverlayToggle.SelectionTint], "the 2D area's tint stays on")
 		overUv.run("view.overlay.wireframeCulling")
-		assertTrue(uvOverlays.cullHiddenWireframe, "nor the wireframe's culling")
-		assertTrue(viewportOverlays.cullHiddenWireframe, "the 2D area's culling stays on")
+		assertTrue(uvOverlays[OverlayToggle.CullHidden], "nor the wireframe's culling")
+		assertTrue(viewportOverlays[OverlayToggle.CullHidden], "the 2D area's culling stays on")
 		overUv.run("view.overlay.dimBackFacing")
-		assertTrue(uvOverlays.dimBackFacing, "nor a lattice cage to dim")
-		assertTrue(viewportOverlays.dimBackFacing, "the 2D area's dimming stays on")
+		assertTrue(uvOverlays[OverlayToggle.DimBackFacing], "nor a lattice cage to dim")
+		assertTrue(viewportOverlays[OverlayToggle.DimBackFacing], "the 2D area's dimming stays on")
 		overUv.run("view.overlay.weights")
-		assertFalse(uvOverlays.showWeights, "nor any weights")
-		assertFalse(viewportOverlays.showWeights, "the 2D area's weights stay off")
+		assertFalse(uvOverlays[OverlayToggle.Weights], "nor any weights")
+		assertFalse(viewportOverlays[OverlayToggle.Weights], "the 2D area's weights stay off")
 		val overViewport = overlayCommands(hub, routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D)), viewportPresent = true)
 		overViewport.run("view.overlay.axes")
 		overViewport.run("view.overlay.wireframe")
@@ -1008,12 +1009,12 @@ class CommandDispatchTest {
 		overViewport.run("view.overlay.wireframeCulling")
 		overViewport.run("view.overlay.dimBackFacing")
 		overViewport.run("view.overlay.weights")
-		assertFalse(viewportOverlays.showAxes, "over the 2D viewport the axes flip")
-		assertTrue(viewportOverlays.showWireframe, "and so does the wireframe")
-		assertFalse(viewportOverlays.showSelectionTint, "and the selection tint")
-		assertFalse(viewportOverlays.cullHiddenWireframe, "and the wireframe's culling")
-		assertFalse(viewportOverlays.dimBackFacing, "and the lattice cage's back-facing dimming")
-		assertTrue(viewportOverlays.showWeights, "and the vertex group weights")
+		assertFalse(viewportOverlays[OverlayToggle.Axes], "over the 2D viewport the axes flip")
+		assertTrue(viewportOverlays[OverlayToggle.Wireframe], "and so does the wireframe")
+		assertFalse(viewportOverlays[OverlayToggle.SelectionTint], "and the selection tint")
+		assertFalse(viewportOverlays[OverlayToggle.CullHidden], "and the wireframe's culling")
+		assertFalse(viewportOverlays[OverlayToggle.DimBackFacing], "and the lattice cage's back-facing dimming")
+		assertTrue(viewportOverlays[OverlayToggle.Weights], "and the vertex group weights")
 
 		overlayCommands(hub, routing(null), viewportPresent = true).run("view.overlay.all")
 
@@ -1036,18 +1037,18 @@ class CommandDispatchTest {
 
 		overUv.run("view.overlay.warps")
 		overUv.run("view.overlay.bones")
-		assertFalse(uvOverlays.showWarps || uvOverlays.showBones, "a UV editor shows no deformer, so nothing flips")
-		assertFalse(viewportOverlays.showWarps || viewportOverlays.showBones, "and the 2D area's rows stay off")
+		assertFalse(uvOverlays[OverlayToggle.Warps] || uvOverlays[OverlayToggle.Bones], "a UV editor shows no deformer, so nothing flips")
+		assertFalse(viewportOverlays[OverlayToggle.Warps] || viewportOverlays[OverlayToggle.Bones], "and the 2D area's rows stay off")
 
 		val overViewport = overlayCommands(hub, routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D)), viewportPresent = true)
 		overViewport.run("view.overlay.bones")
-		assertTrue(viewportOverlays.showBones, "over the 2D viewport the bones flip on")
-		assertFalse(viewportOverlays.showWarps, "and the warps stay off")
+		assertTrue(viewportOverlays[OverlayToggle.Bones], "over the 2D viewport the bones flip on")
+		assertFalse(viewportOverlays[OverlayToggle.Warps], "and the warps stay off")
 		overViewport.run("view.overlay.warps")
-		assertTrue(viewportOverlays.showWarps && viewportOverlays.showBones, "the warps flip on beside them")
+		assertTrue(viewportOverlays[OverlayToggle.Warps] && viewportOverlays[OverlayToggle.Bones], "the warps flip on beside them")
 		overViewport.run("view.overlay.bones")
-		assertFalse(viewportOverlays.showBones)
-		assertTrue(viewportOverlays.showWarps, "and each flips off alone")
+		assertFalse(viewportOverlays[OverlayToggle.Bones])
+		assertTrue(viewportOverlays[OverlayToggle.Warps], "and each flips off alone")
 	}
 
 	/**

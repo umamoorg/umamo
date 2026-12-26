@@ -4,7 +4,7 @@ package org.umamo.ui.viewport
  * The settings keys and bundled defaults for the viewport interaction settings: the wheel-zoom
  * increments, the chrome an area shows until it is toggled there, the grid of each work surface (the 2D
  * viewport's and the UV editor's), and the rendering toggles.  The overlay colors live in
- * [ViewportColorSettings].  The defaults are kept in lockstep with defaultSettings.json (the
+ * [ViewportColorSetting].  The defaults are kept in lockstep with defaultSettings.json (the
  * merged-settings baseline); these constants are the Kotlin-side fallback for a missing or
  * unparseable value, shared by the viewport binding, the settings-backed shell, and the preferences
  * window so none of them duplicates key literals.

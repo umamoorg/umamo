@@ -3,38 +3,40 @@ package org.umamo.ui.viewport.viewport2d
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import org.umamo.ui.viewport.OverlaySurface
+import org.umamo.ui.viewport.OverlayToggle
 import org.umamo.ui.viewport.ViewportOverlayState
 
 /**
- * Tracks whether any 2D viewport area of a document shows an optional mesh overlay part (wireframe or vertex group
- * weights), so the shared overlay only derives and uploads it while at least one area needs it.  Each area still
- * controls whether it draws the part per frame via its own render options.  Updated on the UI thread by
- * [OverlayDemandPublisher] and read by the publish coroutine through [wanted].
+ * Tracks which overlays any 2D viewport area of a document shows, so what an overlay needs is derived and uploaded only
+ * while at least one area shows it.  Each area still controls whether it draws the overlay per frame via its own render
+ * options.  Updated on the UI thread by [OverlayDemandPublisher] and read by the publish coroutines through [wanted].
  */
 internal class OverlayDemand {
-	private val wantingAreas = HashSet<String>()
-
-	/** Whether any registered area shows it. */
-	val wanted: StateFlow<Boolean>
-		field = MutableStateFlow(false)
+	private val shownByArea = HashMap<String, Set<OverlayToggle>>()
+	private val shownAnywhere = MutableStateFlow<Set<OverlayToggle>>(emptySet())
 
 	/**
-	 * Records whether one area shows it.
+	 * Whether any registered area shows an overlay, now and as that changes.
 	 *
-	 * @param String  areaId The area.
-	 * @param Boolean wanted Whether the area shows it.
+	 * @param OverlayToggle toggle The overlay's toggle.
+	 * @return Flow<Boolean> The current answer, then each change of it.
 	 */
-	fun set(areaId: String, wanted: Boolean) {
-		if (wanted) {
-			wantingAreas.add(areaId)
-		} else {
-			wantingAreas.remove(areaId)
-		}
+	fun wanted(toggle: OverlayToggle): Flow<Boolean> = shownAnywhere.map { shown -> toggle in shown }.distinctUntilChanged()
 
-		this.wanted.value = wantingAreas.isNotEmpty()
+	/**
+	 * Records the overlays one area shows.
+	 *
+	 * @param String             areaId The area.
+	 * @param Set<OverlayToggle> shown  The overlays it shows.
+	 */
+	fun set(areaId: String, shown: Set<OverlayToggle>) {
+		shownByArea[areaId] = shown
+		shownAnywhere.value = shownByArea.values.flatten().toSet()
 	}
 
 	/**
@@ -43,24 +45,29 @@ internal class OverlayDemand {
 	 * @param String areaId The area.
 	 */
 	fun remove(areaId: String) {
-		set(areaId, false)
+		shownByArea.remove(areaId)
+		shownAnywhere.value = shownByArea.values.flatten().toSet()
 	}
 }
 
 /**
- * Registers whether this 2D viewport area shows the overlay part selected by [isShown], withdrawing it on dispose.
- * Non-2D areas and null states never report demand.
+ * Reports the overlays this 2D viewport area shows, withdrawing them on dispose.  Non-2D areas and null states report
+ * none.
  *
- * @param OverlayDemand         demand  The document's demand tracker for this overlay part.
- * @param String                areaId  The area id.
- * @param ViewportOverlayState? state   The area's overlay state, or null for none.
- * @param Function              isShown Returns whether [state] shows the part.
+ * @param OverlayDemand         demand The document's demand tracker.
+ * @param String                areaId The area id.
+ * @param ViewportOverlayState? state  The area's overlay state, or null for none.
  */
 @Composable
-internal fun OverlayDemandPublisher(demand: OverlayDemand, areaId: String, state: ViewportOverlayState?, isShown: (ViewportOverlayState) -> Boolean) {
-	val wanted = state != null && state.surface == OverlaySurface.Viewport2D && isShown(state)
-	LaunchedEffect(demand, areaId, wanted) {
-		demand.set(areaId, wanted)
+internal fun OverlayDemandPublisher(demand: OverlayDemand, areaId: String, state: ViewportOverlayState?) {
+	val shown =
+		if (state?.surface == OverlaySurface.Viewport2D) {
+			OverlayToggle.entries.filter { toggle -> state.shows(toggle) }.toSet()
+		} else {
+			emptySet()
+		}
+	LaunchedEffect(demand, areaId, shown) {
+		demand.set(areaId, shown)
 	}
 	DisposableEffect(demand, areaId) {
 		onDispose { demand.remove(areaId) }
