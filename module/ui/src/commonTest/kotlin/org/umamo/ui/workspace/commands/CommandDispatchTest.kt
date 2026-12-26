@@ -16,6 +16,7 @@ import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshElement
 import org.umamo.edit.MeshOperatorKind
+import org.umamo.edit.OperatorParameter
 import org.umamo.edit.PieMenuKind
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
@@ -27,6 +28,8 @@ import org.umamo.edit.selectAllMeshElements
 import org.umamo.edit.structure.boneCreationParameters
 import org.umamo.edit.structure.toggleVisibility
 import org.umamo.edit.transform.beginMeshOperator
+import org.umamo.edit.weight.BindMethod
+import org.umamo.edit.weight.WeightParameterKeys
 import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
@@ -789,6 +792,76 @@ class CommandDispatchTest {
 	}
 
 	/**
+	 * Art selected with a bone may be meant to go under it or to be bound to it, so Parent opens its pie to ask,
+	 * whichever of them is active, and each pick closes it.  Every other selection has one answer, which Parent gives at
+	 * once.
+	 */
+	@Test
+	fun parentOpensItsPieOnlyForArtSelectedWithABone() {
+		val overViewport = routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D))
+		val art = SelectionTarget.Drawable(DrawableId("a"))
+		val warp = SelectionTarget.Deformer(DeformerId("w"))
+		val bone = SelectionTarget.Deformer(DeformerId("Bone"))
+
+		/**
+		 * A session with a bone beside the art, which has no parent, and its structure commands.
+		 */
+		fun besideABone(): Pair<EditorSession, List<Command>> {
+			val session = session(EditorMode.Object)
+			addCommands(session, overViewport, SessionAvailability(session)).run("deformer.addBone")
+			val commands = structureCommands(session, overViewport)
+			session.setSelection(Selection(setOf(art), art))
+			commands.run("object.clearParent")
+			assertNull(session.model.value.drawables.single().parentDeformerId, "the case starts with the art under nothing")
+
+			return session to commands
+		}
+
+		val (asked, askedCommands) = besideABone()
+		val parent = askedCommands.first { command -> command.id == "object.parent" }
+		assertFalse(parent.isAvailable(), "art alone has nothing to go under")
+
+		for (active in listOf(art, bone)) {
+			asked.setSelection(Selection(setOf(art, bone), active))
+			assertTrue(parent.isAvailable())
+			askedCommands.run("object.parent")
+			assertEquals(PieMenuKind.Parent, asked.activePieMenu.value, "with $active active")
+			assertNull(asked.model.value.drawables.single().parentDeformerId, "and nothing is done yet")
+			asked.closePieMenu()
+		}
+
+		for ((pick, method) in listOf("object.setParent" to null, "object.bindAutomatic" to BindMethod.Automatic, "object.bindEnvelope" to BindMethod.Envelope, "object.bindEmpty" to BindMethod.EmptyGroups)) {
+			val (session, commands) = besideABone()
+			session.setSelection(Selection(setOf(art, bone), bone))
+			val stepsBefore = session.historyView.value.steps.size
+			commands.run("object.parent")
+			commands.run(pick)
+			val drawable = session.model.value.drawables.single()
+
+			assertNull(session.activePieMenu.value, "$pick closes the pie")
+			assertEquals(stepsBefore + 1, session.historyView.value.steps.size, "$pick is one step")
+			assertEquals(viewportArea, session.adjustableOperation.value?.areaId, "$pick shows its strip where the pointer is")
+			assertEquals(if (pick == "object.setParent") bone.id else null, drawable.parentDeformerId, pick)
+			assertEquals(if (pick == "object.setParent") null else listOf(bone.id), drawable.skin?.influences?.map { influence -> influence.deformerId }, pick)
+			assertEquals(method?.parameterKey, session.adjustableOperation.value?.parameters?.filterIsInstance<OperatorParameter.ChoiceParameter>()?.singleOrNull { row -> row.key == WeightParameterKeys.BIND_METHOD }?.value, "$pick works the weights out its own way")
+		}
+
+		val (besideAWarp, warpCommands) = besideABone()
+		besideAWarp.setSelection(Selection(setOf(art, warp), warp))
+		warpCommands.run("object.parent")
+
+		assertNull(besideAWarp.activePieMenu.value, "a warp alone asks nothing")
+		assertEquals(warp.id, besideAWarp.model.value.drawables.single().parentDeformerId)
+
+		val (deformersAlone, deformerCommands) = besideABone()
+		deformersAlone.setSelection(Selection(setOf(warp, bone), bone))
+		deformerCommands.run("object.parent")
+
+		assertNull(deformersAlone.activePieMenu.value, "with no art there is nothing to bind")
+		assertEquals(bone.id, deformersAlone.model.value.deformers.first { deformer -> deformer.id == warp.id }.parent)
+	}
+
+	/**
 	 * Set Parent needs a deformer as the active item with something else selected to go under it, Clear Parent a
 	 * selected item that has a parent, and Delete an Object-mode selection.  Each is one history step, and a re-parent
 	 * puts its strip in the area the pointer is over.
@@ -834,8 +907,8 @@ class CommandDispatchTest {
 		assertTrue(session.selection.value.isEmpty, "and nothing deleted stays selected")
 		assertFalse(delete.isAvailable(), "with nothing selected there is nothing to delete")
 
-		// The other modes offer none of the three, over a selection Object mode offers each of them for: the art beside
-		// the warp, and then the art under it.
+		// The other modes offer none of them, over a selection Object mode offers each of them for: the art beside the
+		// warp, and then the art under it.
 		for (mode in listOf(EditorMode.Edit, EditorMode.Pose)) {
 			for (parented in listOf(false, true)) {
 				val elsewhere = session(EditorMode.Object)
@@ -847,7 +920,9 @@ class CommandDispatchTest {
 				}
 
 				val offered = elsewhereCommands.filter { command -> command.isAvailable() }.map { command -> command.id }
-				assertEquals(listOf("object.delete", if (parented) "object.clearParent" else "object.setParent"), offered, "Object mode offers them")
+				val binds = listOf("object.bindAutomatic", "object.bindEnvelope", "object.bindEmpty")
+				val expected = if (parented) listOf("object.delete") + binds + "object.clearParent" else listOf("object.delete", "object.parent", "object.setParent") + binds
+				assertEquals(expected, offered, "Object mode offers them")
 				elsewhere.setSelection(Selection(setOf(art, warp), art))
 				elsewhere.setMode(mode)
 				assertEquals(mode, elsewhere.mode.value, "the case must really be in $mode")

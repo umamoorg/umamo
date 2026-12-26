@@ -34,7 +34,7 @@ private val OBJECT_ROWS =
 	listOf(
 		CommandMenuRow.Single("mesh.duplicate"),
 		CommandMenuRow.Single("object.delete"),
-		CommandMenuRow.Family(CommandFamily.Parent),
+		CommandMenuRow.Family(CommandFamily.Parent, openerId = "object.parent"),
 		CommandMenuRow.Separator,
 		CommandMenuRow.Single("object.toggleVisibility"),
 		CommandMenuRow.Single("object.hideUnselected"),

@@ -24,8 +24,10 @@ import org.umamo.runtime.model.PuppetModel
  * @property List<DrawableId> drawableIds The selected drawables with a mesh, in the model's order.
  * @property Set<DeformerId>  deformerIds The selected bones and warps, in the model's order.
  * @property List<DrawableId> withoutMesh The selected drawables with no mesh to weight, in the model's order.
+ * @property Boolean          hasBone     Whether a bone is among the deformers.  Art selected with a bone may be meant to be
+ *   bound to it as well as put under it; with a warp alone it is nearly always put under it.
  */
-class BindTargets(val drawableIds: List<DrawableId>, val deformerIds: Set<DeformerId>, val withoutMesh: List<DrawableId>)
+class BindTargets(val drawableIds: List<DrawableId>, val deformerIds: Set<DeformerId>, val withoutMesh: List<DrawableId>, val hasBone: Boolean)
 
 /**
  * What a bind would act on where the session stands: the selected drawables, and the selected bones and warps.  Which of
@@ -41,14 +43,14 @@ fun EditorSession.bindTargets(): BindTargets? {
 
 	val current = model.value
 	val chosen = selection.value.targets
-	val deformerIds = current.deformers.map(Deformer::id).filterTo(LinkedHashSet()) { deformerId -> SelectionTarget.Deformer(deformerId) in chosen }
+	val deformers = current.deformers.filter { deformer -> SelectionTarget.Deformer(deformer.id) in chosen }
 	val (meshed, withoutMesh) = current.drawables.filter { drawable -> SelectionTarget.Drawable(drawable.id) in chosen }.partition { drawable -> drawable.mesh != null }
 
-	if (deformerIds.isEmpty() || (meshed.isEmpty() && withoutMesh.isEmpty())) {
+	if (deformers.isEmpty() || (meshed.isEmpty() && withoutMesh.isEmpty())) {
 		return null
 	}
 
-	return BindTargets(meshed.map(Drawable::id), deformerIds, withoutMesh.map(Drawable::id))
+	return BindTargets(meshed.map(Drawable::id), deformers.mapTo(LinkedHashSet(), Deformer::id), withoutMesh.map(Drawable::id), deformers.any { deformer -> deformer is Deformer.Rotation })
 }
 
 /**

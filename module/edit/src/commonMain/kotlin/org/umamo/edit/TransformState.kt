@@ -107,6 +107,7 @@ enum class PieMenuKind {
 	MergeTarget,
 	InsertKey,
 	Add,
+	Parent,
 	VertexGroups,
 }
 
