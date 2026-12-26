@@ -636,6 +636,43 @@ fun EditorSession.selectVertexGroup(drawableId: DrawableId, group: VertexGroupRe
 }
 
 /**
+ * Adds every element at [vertices] to the Edit session's selection on [drawableId], as one undo step: The vertices
+ * themselves, or in edge or face select mode every edge or face that has one of them, so none is left out for standing
+ * alone.
+ *
+ * @param DrawableId drawableId The drawable, a mesh of the Edit session.
+ * @param Set<Int>   vertices   The vertices, as indices into its mesh.
+ */
+fun EditorSession.selectElementsAt(drawableId: DrawableId, vertices: Set<Int>) {
+	val owner = ElementOwner.Drawable(drawableId)
+	val selection = meshSelection.value
+
+	if (owner !in selection.owners) {
+		return
+	}
+
+	val topology = model.value.editTopologyOf(owner) ?: return
+	val elements: Set<MeshElement> =
+		when (selection.selectMode) {
+			MeshSelectMode.Vertex -> {
+				vertices.mapTo(LinkedHashSet()) { vertexIndex -> MeshElement.Vertex(vertexIndex) }
+			}
+
+			MeshSelectMode.Edge -> {
+				topology.edges.filterTo(LinkedHashSet()) { edge -> edge.endpointLow in vertices || edge.endpointHigh in vertices }
+			}
+
+			MeshSelectMode.Face -> {
+				(0 until topology.faceCount)
+					.filter { faceIndex -> topology.verticesOfFace(faceIndex).any { vertexIndex -> vertexIndex in vertices } }
+					.mapTo(LinkedHashSet()) { faceIndex -> MeshElement.Face(faceIndex) }
+			}
+		}
+
+	setMeshSelection(MeshSelectionOps.box(selection, mapOf(owner to elements), additive = true))
+}
+
+/**
  * Takes the vertices in [group] out of the Edit session's selection on [drawableId], as one undo step.  In edge or
  * face select mode an edge or a face leaves once any vertex of it is in the group.
  *

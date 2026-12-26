@@ -342,7 +342,7 @@ enum class CommandSection(override val parent: CommandFamily, val ruled: Boolean
 	/** Giving the selection the binding a relation holds. */
 	RelationCopy(CommandFamily.Relation),
 
-	/** The tools that rewrite vertices' weights across their groups. */
+	/** The tools that rewrite vertices' weights across their groups, and the selecting of the vertices Limit Total is for. */
 	WeightTools(CommandFamily.Weights),
 
 	/** Locking and unlocking a drawable's vertex groups. */

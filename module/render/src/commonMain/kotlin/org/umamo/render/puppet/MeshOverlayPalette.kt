@@ -52,7 +52,8 @@ data class OverlayColor(
  * @property OverlayColor faceIdle        An unselected face fill, and an unselected face dot with alpha forced to 1.
  * @property OverlayColor faceSelected    A selected face fill, and a selected face dot with alpha forced to 1.
  * @property OverlayColor faceActive      The active face dot, with alpha forced to 1.
- * @property OverlayColor warning         The outline of an island whose tile is in a placement collision.
+ * @property OverlayColor warning         The outline of an island whose tile is in a placement collision, and the vertices and
+ *   triangles an Edit cage marks with a warning: their dots, and their fill at [WARNING_FILL_ALPHA_SHARE] of this alpha.
  * @property OverlayColor pinnedPlacement The outline of an island whose tile is pinned.
  * @property OverlayColor latticeIdle     A warp lattice shown only because its area shows every deformer: its outer edges
  *   and its corner dots, translucent by default so a rig full of them stays readable.

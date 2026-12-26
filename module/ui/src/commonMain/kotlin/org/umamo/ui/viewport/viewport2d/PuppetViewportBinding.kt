@@ -294,7 +294,8 @@ fun rememberPuppetViewportHost(
 		}
 	}
 	// The mesh overlay the renderer draws over the art in every 2D area - the Edit cage, with the weights of the
-	// active vertex groups and the wireframe of the shown meshes while some area shows each: derived off the UI
+	// active vertex groups, the marks of what an export would take from them, and the wireframe of the shown meshes
+	// while some area shows each: derived off the UI
 	// thread from the mode, the mesh selection (or a live brush stroke), the model, the active vertex groups, and
 	// the areas' demand, and published only when what it shows changes - a Grab's preview pushes and its confirm move
 	// positions, which the overlay does not carry.  The sizes reach the running derive as a flow rather than as an

@@ -135,6 +135,11 @@ object Moc3VersionDowngrade {
 					RuntimeFeature.MotionSync, RuntimeFeature.ArtPath -> {
 						stripped
 					}
+
+					// The skin cut fits the weights to the file and raises a notice of its own, whatever the version.
+					RuntimeFeature.UnlimitedVertexWeights -> {
+						stripped
+					}
 				}
 		}
 
@@ -174,6 +179,9 @@ object Moc3VersionDowngrade {
 
 			// Neither is representable in PuppetModel, so no version can fail to carry what is not there.
 			RuntimeFeature.MotionSync, RuntimeFeature.ArtPath -> true
+
+			// No version has a place for it, and the skin cut, not a strip, is what takes it out of the model.
+			RuntimeFeature.UnlimitedVertexWeights -> true
 		}
 
 	/**

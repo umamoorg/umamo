@@ -25,12 +25,16 @@ import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.LatticeBackFacing
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.SkinBinding
+import org.umamo.runtime.model.drawableId
+import org.umamo.ui.transform.ExportWeightLoss
+import org.umamo.ui.transform.ExportWeightLossMemo
 
 /*
  * The mesh overlay's derive, shared by both work surfaces: the Edit cage - the session meshes' edges and the
  * flags of their vertices, edges, and faces, as the renderer draws them - with the weights of each one's active
- * vertex group, and the wireframe of the shown meshes outside it (every shown mesh in Object mode); only the 2D
- * viewport asks for the weights and the wireframe.  The 2D viewport publishes the overlay alone and the renderer draws
+ * vertex group and marks where an export would take weight from it, and the wireframe of the shown meshes outside it
+ * (every shown mesh in Object mode); only the 2D viewport asks for the weights, the marks, and the wireframe.  The 2D
+ * viewport publishes the overlay alone and the renderer draws
  * it from the art's deformed positions (viewport2d/MeshOverlayPublish.kt); a UV area pairs the cage with its meshes'
  * display positions (uv/UvSceneOverlay.kt).  Nothing here draws; the flags come from buildHighlightSets, the same
  * derive-up and flush-down rules the selection gestures use, so what lights up cannot drift from what a click selects.
@@ -111,10 +115,27 @@ internal class EditMeshOverlayProducer {
 		val entry: MeshOverlayMesh,
 	)
 
+	/**
+	 * One session mesh's cage entry with the marks of its weight loss, and what it was built from.
+	 *
+	 * @property ExportWeightLossMemo memo  The mesh's weight loss, kept between derives.
+	 * @property ExportWeightLoss?    loss  The loss the entry marks (compared by identity).
+	 * @property MeshOverlayMesh?     cage  The cage entry the marks were added to (compared by identity), or null before the
+	 *   first.
+	 * @property MeshOverlayMesh?     entry The entry with both, or null before the first.
+	 */
+	private class MarkedEntry(
+		val memo: ExportWeightLossMemo = ExportWeightLossMemo(),
+		var loss: ExportWeightLoss? = null,
+		var cage: MeshOverlayMesh? = null,
+		var entry: MeshOverlayMesh? = null,
+	)
+
 	private val topologyById = HashMap<DrawableId, Topology>()
 	private val cageEntries = EditCageEntries<Topology>()
 	private val wireframeEntryById = HashMap<DrawableId, WireframeEntry>()
 	private val weightedEntryById = HashMap<DrawableId, WeightedEntry>()
+	private val markedEntryById = HashMap<DrawableId, MarkedEntry>()
 	private var lastOverlay: MeshOverlay? = null
 
 	/** The model the topology cache was last trimmed to the drawables of, by identity. */
@@ -134,8 +155,10 @@ internal class EditMeshOverlayProducer {
 	 * @param Set<DrawableId>?                   wireframeOver The shown drawables to wireframe, or null for no wireframe.
 	 * @param Map<DrawableId, VertexGroupState>? vertexGroups  The session's vertex group states, whose active groups' weights the
 	 *   session meshes carry, or null for no weights.
-	 * @param PuppetModel?                       previewed     The model an edit in flight is previewing, which the weights are
-	 *   read from in place of [model], or null for none.
+	 * @param PuppetModel?                       previewed     The model an edit in flight is previewing, which the weights and
+	 *   what an export would take from them are read from in place of [model], or null for none.
+	 * @param Boolean                            marksLoss     Whether the session meshes carry the marks of what an export would
+	 *   take from their weights.
 	 * @return MeshOverlay? The overlay, or null for none.
 	 */
 	fun produce(
@@ -147,6 +170,7 @@ internal class EditMeshOverlayProducer {
 		wireframeOver: Set<DrawableId>? = null,
 		vertexGroups: Map<DrawableId, VertexGroupState>? = null,
 		previewed: PuppetModel? = null,
+		marksLoss: Boolean = false,
 	): MeshOverlay? {
 		val editing = mode == EditorMode.Edit
 		val sessionIds = if (editing) selection.drawableIds.toSet() else emptySet()
@@ -186,6 +210,7 @@ internal class EditMeshOverlayProducer {
 
 		cageEntries.retainOnly(sessionIds.mapTo(HashSet(sessionIds.size)) { drawableId -> ElementOwner.Drawable(drawableId) })
 		weightedEntryById.keys.retainAll(if (vertexGroups == null) emptySet() else sessionIds)
+		markedEntryById.keys.retainAll(if (marksLoss) sessionIds else emptySet())
 		val entries = ArrayList<MeshOverlayMesh>(wireframeEntries.size + selection.drawableIds.size)
 		entries.addAll(wireframeEntries)
 
@@ -199,14 +224,10 @@ internal class EditMeshOverlayProducer {
 			val topology = topologyOf(drawableId, mesh)
 
 			if (topology.wellFormed) {
-				val cage = entryOf(drawableId, topology, selection)
-
-				if (vertexGroups == null) {
-					entries.add(cage)
-				} else {
-					val weighted = previewed?.drawables?.firstOrNull { candidate -> candidate.id == drawableId } ?: drawable
-					entries.add(weightedEntryOf(weighted, vertexGroups[drawableId], cage))
-				}
+				val readsWeights = vertexGroups != null || marksLoss
+				val shown = previewed?.takeIf { readsWeights }?.drawables?.firstOrNull { candidate -> candidate.id == drawableId }
+				val cage = entryOf(drawableId, topology, selection).let { plain -> if (marksLoss) markedEntryOf(previewed.takeIf { shown != null } ?: model, shown ?: drawable, mesh, plain) else plain }
+				entries.add(if (vertexGroups == null) cage else weightedEntryOf(shown ?: drawable, vertexGroups[drawableId], cage))
 			}
 		}
 
@@ -314,6 +335,34 @@ internal class EditMeshOverlayProducer {
 
 		val entry = if (cached != null && cached.cage === cage && cached.weights === weights) cached.entry else cage.withVertexWeights(weights)
 		weightedEntryById[drawable.id] = WeightedEntry(skin, group, weights, cage, entry)
+
+		return entry
+	}
+
+	/**
+	 * [cage] with the vertices and triangles marked that an export would take weight from, or [cage] itself where it takes
+	 * none.  Kept while the cage and the loss are, so a weight edit that changes neither re-flags nothing.
+	 *
+	 * @param PuppetModel     from     The model the drawable is read from.
+	 * @param Drawable        drawable The mesh's drawable, as it stands in that model.
+	 * @param DrawableMesh    mesh     The mesh the cage was built over.
+	 * @param MeshOverlayMesh cage     Its cage entry.
+	 * @return MeshOverlayMesh The entry with the marks.
+	 */
+	private fun markedEntryOf(from: PuppetModel, drawable: Drawable, mesh: DrawableMesh, cage: MeshOverlayMesh): MeshOverlayMesh {
+		val marked = markedEntryById.getOrPut(cage.owner.drawableId ?: return cage) { MarkedEntry() }
+		// A previewed mesh with other triangles has other ordinals to mark than the cage's.
+		val loss = if (drawable.mesh?.indices === mesh.indices) marked.memo.lossOf(from, drawable) else null
+		val kept = marked.entry
+
+		if (kept != null && marked.cage === cage && marked.loss === loss) {
+			return kept
+		}
+
+		val entry = if (loss == null) cage else cage.withWarnings(loss.vertices, loss.triangles, mesh.triangleCount)
+		marked.loss = loss
+		marked.cage = cage
+		marked.entry = entry
 
 		return entry
 	}

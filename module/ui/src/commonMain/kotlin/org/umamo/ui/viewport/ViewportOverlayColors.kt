@@ -86,7 +86,7 @@ internal enum class ViewportColorSetting(
 
 	/**
 	 * The stroke of a placement warning - a tile overlapping a neighbor or spilling off its page - on every edge role
-	 * while the warning stands.
+	 * while the warning stands, and the marks on a mesh's vertices and triangles an export would take weight from.
 	 */
 	Warning(
 		"viewport.warningColor",

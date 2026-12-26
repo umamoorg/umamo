@@ -9,6 +9,7 @@ import org.umamo.edit.PieMenuKind
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.VertexGroupRef
+import org.umamo.edit.property.setRuntimeTarget
 import org.umamo.edit.weight.WeightSubset
 import org.umamo.edit.weight.lockAllVertexGroups
 import org.umamo.edit.weight.lockedVertexGroupsOf
@@ -18,6 +19,7 @@ import org.umamo.edit.weight.weightsAt
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.OrgChild
+import org.umamo.runtime.model.RuntimeTarget
 import org.umamo.runtime.model.SkinBinding
 import org.umamo.runtime.model.skinProblems
 import org.umamo.ui.action.Command
@@ -120,12 +122,40 @@ class VertexGroupCommandsTest {
 
 		val edit = editing()
 
-		assertEquals((groupCommands + weightTools + lockCommands).toSet(), commands(edit).available(), "an Edit session over the mesh has them all")
+		assertEquals((groupCommands + weightTools + lockCommands + "weights.selectOverLimit").toSet(), commands(edit).available(), "an Edit session over the mesh has them all")
 
 		val plain = session()
 		plain.setSelection(Selection(setOf(SelectionTarget.Drawable(SkinTestRig.parentShare)), SelectionTarget.Drawable(SkinTestRig.parentShare)))
 
 		assertEquals(emptySet(), commands(plain).available(), "a drawable with no group has no weight to work on and no group to lock")
+	}
+
+	/** Two of the strip's vertices are under both bones and the cage, over what a file holds, so Limit Total has them to fit. */
+	@Test
+	fun theVerticesOverTheLimitAreSelectedForLimitTotal() {
+		val session = editing(0)
+		val table = commands(session)
+		val before = session.historyView.value.steps.size
+
+		table.run("weights.selectOverLimit")
+
+		assertEquals(setOf<MeshElement>(MeshElement.Vertex(0), MeshElement.Vertex(1), MeshElement.Vertex(2)), session.meshSelection.value.elementsByOwner[ElementOwner.Drawable(strip)], "they join what was selected")
+		assertEquals(before + 1, session.historyView.value.steps.size, "as one step")
+
+		table.run("weights.limitTotal")
+
+		assertFalse("weights.selectOverLimit" in table.available(), "limited, an export takes nothing, so there is nothing to select")
+		val steps = session.historyView.value.steps.size
+		table.run("weights.selectOverLimit")
+		assertEquals(steps, session.historyView.value.steps.size)
+
+		session.undo()
+
+		assertTrue("weights.selectOverLimit" in table.available(), "and the undo brings them back")
+
+		session.setRuntimeTarget(RuntimeTarget.NoTarget)
+
+		assertFalse("weights.selectOverLimit" in table.available(), "a puppet with no runtime target has no limit to be over")
 	}
 
 	/** A locked active group grays Assign and Remove, and the parent's share has nothing to remove. */

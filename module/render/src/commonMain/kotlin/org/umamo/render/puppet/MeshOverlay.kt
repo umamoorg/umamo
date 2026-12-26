@@ -21,6 +21,12 @@ const val OVERLAY_FLAG_ACTIVE: Byte = 2
 const val OVERLAY_FLAG_BACK: Byte = 4
 
 /**
+ * A bit ORed onto a vertex's or a triangle's flag: an Edit overlay draws the primitive marked in the palette's warning
+ * color, whatever its role, in a frame that asks ([org.umamo.render.FrameOverlays.weightWarnings]).
+ */
+const val OVERLAY_FLAG_WARNING: Byte = 8
+
+/**
  * The weight of a vertex no group of its mesh holds any weight on, in [MeshOverlayMesh.vertexWeights].  Under 0, so the
  * weight fill can tell it from a vertex the shown group alone leaves at 0.
  */
@@ -33,6 +39,14 @@ const val OVERLAY_WEIGHT_UNHELD: Float = -1f
  * @return Boolean True when the primitive faces away.
  */
 fun overlayFlagIsBack(flag: Byte): Boolean = flag.toInt() and OVERLAY_FLAG_BACK.toInt() != 0
+
+/**
+ * Whether [flag] carries [OVERLAY_FLAG_WARNING].
+ *
+ * @param Byte flag The flag.
+ * @return Boolean True when the primitive is marked with a warning.
+ */
+fun overlayFlagIsWarning(flag: Byte): Boolean = flag.toInt() and OVERLAY_FLAG_WARNING.toInt() != 0
 
 /**
  * What a mesh overlay is for, which decides what it draws: the Edit-mode wireframe with its per-element
@@ -222,6 +236,9 @@ class MeshOverlayMesh(
 	/** How many unique edges the mesh carries. */
 	val edgeCount: Int get() = edgeEndpoints.size / 2
 
+	/** Whether any vertex or triangle is marked with a warning, decided once per value. */
+	internal val carriesWarnings: Boolean = vertexFlags.any(::overlayFlagIsWarning) || faceFlags.any(::overlayFlagIsWarning)
+
 	init {
 		require(edgeEndpoints.size % 2 == 0) { "edge endpoints come in pairs, got ${edgeEndpoints.size} for $owner" }
 
@@ -248,6 +265,54 @@ class MeshOverlayMesh(
 	 */
 	fun withVertexWeights(weights: FloatArray): MeshOverlayMesh =
 		MeshOverlayMesh(owner, vertexCount, edgeEndpoints, vertexFlags, edgeFlags, faceFlags, activeVertex, activeEdge, activeFace, style, faceDotCorners, vertexDotCount, trianglesPerFaceDot, weights)
+
+	/**
+	 * This mesh with [vertices] and [faces] marked with a warning, over the flags it has.
+	 *
+	 * @param IntArray vertices  The vertices to mark.
+	 * @param IntArray faces     The triangles to mark, by ordinal.
+	 * @param Int      faceCount The mesh's triangle count, which empty face flags do not say.
+	 * @return MeshOverlayMesh The mesh with the marks; its edges and weights stay the same instances.
+	 */
+	fun withWarnings(vertices: IntArray, faces: IntArray, faceCount: Int): MeshOverlayMesh =
+		MeshOverlayMesh(
+			owner,
+			vertexCount,
+			edgeEndpoints,
+			flagsWithWarnings(vertexFlags, vertices, vertexCount),
+			edgeFlags,
+			flagsWithWarnings(faceFlags, faces, faceCount),
+			activeVertex,
+			activeEdge,
+			activeFace,
+			style,
+			faceDotCorners,
+			vertexDotCount,
+			trianglesPerFaceDot,
+			vertexWeights,
+		)
+}
+
+/**
+ * [flags] with [OVERLAY_FLAG_WARNING] added at [marked].
+ *
+ * @param ByteArray flags  A domain's flags, or empty for all idle.
+ * @param IntArray  marked The primitives to mark.
+ * @param Int       count  The domain's primitive count.
+ * @return ByteArray A fresh array with the marks, or [flags] itself when nothing is marked.
+ */
+private fun flagsWithWarnings(flags: ByteArray, marked: IntArray, count: Int): ByteArray {
+	if (marked.isEmpty()) {
+		return flags
+	}
+
+	val withMarks = if (flags.isEmpty()) ByteArray(count) else flags.copyOf()
+
+	for (index in marked) {
+		withMarks[index] = (withMarks[index].toInt() or OVERLAY_FLAG_WARNING.toInt()).toByte()
+	}
+
+	return withMarks
 }
 
 /**

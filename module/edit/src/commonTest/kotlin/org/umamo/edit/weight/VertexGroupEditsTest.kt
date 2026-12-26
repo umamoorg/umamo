@@ -708,6 +708,37 @@ class VertexGroupEditsTest {
 		assertEquals(setOf<MeshElement>(MeshElement.Face(0)), faces.meshSelection.value.elementsByOwner[owner], "v0, v1, and v2 are all in the group now")
 	}
 
+	/** A vertex that stands alone makes up no edge and no face, so in those modes the ones around it are selected. */
+	@Test
+	fun theElementsAtAVertexJoinTheSelectionInEverySelectMode() {
+		val owner = ElementOwner.Drawable(strip)
+		val expected =
+			mapOf(
+				MeshSelectMode.Vertex to setOf(MeshElement.Vertex(0)),
+				MeshSelectMode.Edge to setOf(MeshElement.Edge.of(0, 1), MeshElement.Edge.of(0, 2)),
+				MeshSelectMode.Face to setOf(MeshElement.Face(0)),
+			)
+
+		for ((selectMode, elements) in expected) {
+			val session = editing(listOf(strip))
+			session.setMeshSelectMode(selectMode)
+			val before = steps(session)
+
+			session.selectElementsAt(strip, setOf(0))
+
+			assertEquals<Set<MeshElement>?>(elements, session.meshSelection.value.elementsByOwner[owner], "$selectMode")
+			assertEquals(before + 1, steps(session), "one step")
+
+			session.selectElementsAt(strip, setOf(3))
+
+			assertTrue(assertNotNull(session.meshSelection.value.elementsByOwner[owner]).containsAll(elements), "$selectMode adds to what is selected")
+
+			session.selectElementsAt(sleeve, setOf(0))
+
+			assertEquals(setOf(owner), session.meshSelection.value.elementsByOwner.keys, "a mesh outside the session is not selected on")
+		}
+	}
+
 	/** Assign, Remove, Select, and Deselect read one place for the mesh and the group they act on. */
 	@Test
 	fun theGroupCommandsActOnTheEditSessionsActiveMeshAndItsActiveGroup() {

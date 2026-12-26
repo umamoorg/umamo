@@ -20,6 +20,7 @@ import org.umamo.edit.VertexGroupRef
 import org.umamo.edit.change.MeshChange
 import org.umamo.edit.mesh.MeshRestPositions
 import org.umamo.edit.mesh.commitMeshPositions
+import org.umamo.edit.property.setRuntimeTarget
 import org.umamo.edit.weight.WeightVertex
 import org.umamo.edit.weight.assignVertexWeights
 import org.umamo.edit.weight.previewVertexWeight
@@ -29,10 +30,12 @@ import org.umamo.render.puppet.MeshOverlayKind
 import org.umamo.render.puppet.MeshOverlaySizes
 import org.umamo.render.puppet.MeshStyle
 import org.umamo.render.puppet.OVERLAY_WEIGHT_UNHELD
+import org.umamo.render.puppet.overlayFlagIsWarning
 import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.Part
 import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.RuntimeTarget
 import org.umamo.ui.viewport.OverlayToggle
 import org.umamo.ui.viewport.StubPuppetViewportService
 import org.umamo.ui.viewport.drawableOwnerId
@@ -50,8 +53,8 @@ import kotlin.test.assertTrue
  * a selection change publishes once, the brush stroke's preview shows before its commit and the commit
  * settles without another publish, a size change republishes the same meshes, the wireframe follows
  * the areas' demand - over every shown drawable in Object mode, over those outside the edit under the cage
- * in Edit mode, and not at all while no area shows it - and the weights follow theirs, the active group, and
- * each weight edit.
+ * in Edit mode, and not at all while no area shows it - the weights follow theirs, the active group, and each
+ * weight edit, and the marks of what an export would take from the weights follow theirs and each preview.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MeshOverlayPublishTest {
@@ -313,6 +316,47 @@ class MeshOverlayPublishTest {
 			assertEquals(published, service.pushedOverlays.size, "so the weights it lands on are already on screen")
 		}
 
+	/** The marks come and go with the demand and with the weights, a preview's included, and choosing a group changes none. */
+	@Test
+	fun theMarksOfAWeightLossFollowTheAreasDemandAndThePreview() =
+		runTest {
+			val session = gizmoEditSession(model = skinnedGizmoRigModel())
+			val demand = OverlayDemand()
+			val previewed = MutableStateFlow<PuppetModel?>(null)
+			val service = publishing(session, demand, previewed)
+			assertEquals(emptyList(), markedVertices(service), "no area shows them")
+
+			demand.set("area", setOf(OverlayToggle.WeightWarnings))
+			runCurrent()
+			assertEquals(listOf(1), markedVertices(service), "the vertex under both bones and the parent")
+			assertNull(assertNotNull(service.pushedOverlays.last()).meshes.single().vertexWeights, "with no weights beside them")
+
+			val published = service.pushedOverlays.size
+			session.setActiveVertexGroup(RIG_QUAD, VertexGroupRef.OfDeformer(RIG_LOWER_BONE))
+			runCurrent()
+			assertEquals(published, service.pushedOverlays.size, "the active group has no part in it")
+
+			previewed.value = assertNotNull(session.previewVertexWeight(WeightVertex(RIG_QUAD, 1), RIG_UPPER_BONE, 0.75f))
+			runCurrent()
+			assertEquals(emptyList(), markedVertices(service), "previewed, the bones carry the vertex whole")
+
+			previewed.value = null
+			runCurrent()
+			assertEquals(listOf(1), markedVertices(service))
+
+			session.setRuntimeTarget(RuntimeTarget.NoTarget)
+			runCurrent()
+			assertEquals(emptyList(), markedVertices(service), "no runtime to fit")
+
+			session.undo()
+			runCurrent()
+			assertEquals(listOf(1), markedVertices(service))
+
+			demand.set("area", emptySet())
+			runCurrent()
+			assertEquals(emptyList(), markedVertices(service), "and they leave with the last area showing them")
+		}
+
 	/** While no area shows the weights, a preview reaches the overlay not at all. */
 	@Test
 	fun aPreviewPublishesNothingWhileNoAreaShowsTheWeights() =
@@ -354,6 +398,15 @@ class MeshOverlayPublishTest {
 	 * @return List<Float>? One value per vertex, or null for none.
 	 */
 	private fun shownWeights(service: StubPuppetViewportService): List<Float>? = assertNotNull(service.pushedOverlays.last()).meshes.single().vertexWeights?.toList()
+
+	/**
+	 * The vertices the last publish marks on its one mesh.
+	 *
+	 * @param StubPuppetViewportService service The stub recording the publishes.
+	 * @return List<Int> The vertices.
+	 */
+	private fun markedVertices(service: StubPuppetViewportService): List<Int> =
+		assertNotNull(service.pushedOverlays.last()).meshes.single().vertexFlags.let { flags -> flags.indices.filter { vertexIndex -> overlayFlagIsWarning(flags[vertexIndex]) } }
 
 	/**
 	 * The demand of one area that shows one overlay.

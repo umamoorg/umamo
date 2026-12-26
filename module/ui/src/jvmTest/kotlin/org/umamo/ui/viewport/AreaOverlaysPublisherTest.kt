@@ -130,6 +130,7 @@ class AreaOverlaysPublisherTest {
 					weights = false,
 					weightOpacity = 0.5f,
 					zeroWeights = ZeroWeights.All,
+					weightWarnings = false,
 				),
 				service.areaOverlays("area")?.frame,
 				"the master off hides every frame flag",
@@ -235,6 +236,7 @@ class AreaOverlaysPublisherTest {
 					dimBackFacing = false,
 					allBones = false,
 					weights = false,
+					weightWarnings = false,
 				),
 				service.areaOverlays("uv")?.frame,
 			)

@@ -362,6 +362,7 @@ internal class RecordedQuadDraw(
  * @property Float                  weightOpacity     The weight fill's alpha.
  * @property List<Float>            zeroWeightColor   The color of a marked zero.
  * @property Float                  zeroWeightCeiling The weight at or under which a vertex is marked as a zero.
+ * @property Boolean                warningDraw       Whether this drew the primitives marked with a warning alone.
  */
 internal class RecordedOverlayDraw(
 	override val pipeline: RenderPipelineSpec,
@@ -384,6 +385,7 @@ internal class RecordedOverlayDraw(
 	val weightOpacity: Float = 1f,
 	val zeroWeightColor: List<Float> = emptyList(),
 	val zeroWeightCeiling: Float = 0f,
+	val warningDraw: Boolean = false,
 ) : RecordedDraw
 
 /** One resource operation, in the order the renderer issued it. */
@@ -1196,6 +1198,7 @@ internal class RecordingRenderDevice(private val maxTextureEdge: Int = RECORDED_
 					weightOpacity = uniforms.weightOpacity,
 					zeroWeightColor = uniforms.zeroWeightColor.toList(),
 					zeroWeightCeiling = uniforms.zeroWeightCeiling,
+					warningDraw = uniforms.warningDraw,
 				),
 			)
 		}

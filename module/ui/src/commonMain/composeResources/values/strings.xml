@@ -931,6 +931,8 @@
 	<string name="cmd_weights_smooth_row">Smooth</string>
 	<string name="cmd_weights_limit_total">Limit Total Weights</string>
 	<string name="cmd_weights_limit_total_row">Limit Total</string>
+	<string name="cmd_weights_select_over_limit">Select Vertices over the Weight Limit</string>
+	<string name="cmd_weights_select_over_limit_row">Select over Limit</string>
 	<string name="cmd_vertex_group_lock_all">Lock All Vertex Groups</string>
 	<string name="cmd_vertex_group_lock_all_row">Lock All</string>
 	<string name="cmd_vertex_group_unlock_all">Unlock All Vertex Groups</string>
@@ -1099,6 +1101,7 @@
 	<string name="overlay_deformer_opacity">Opacity</string>
 	<string name="overlay_section_weight">Weight</string>
 	<string name="overlay_row_weights">Vertex Group Weights</string>
+	<string name="overlay_row_weight_warnings">Weight Limit Warnings</string>
 	<string name="overlay_weight_opacity">Opacity</string>
 	<string name="overlay_zero_weights">Zero Weights</string>
 	<string name="overlay_zero_weights_none">None</string>
@@ -1128,6 +1131,7 @@
 	<string name="overlay_deformer_opacity_description">The opacity of the warp lattices and bones drawn in the viewport.</string>
 	<string name="overlay_section_weight_description">The visual helpers for displaying vertex weights.</string>
 	<string name="overlay_row_weights_description">Colors the mesh being edited by its weights in the active vertex group, from blue at 0 to red at 1.</string>
+	<string name="overlay_row_weight_warnings_description">Marks the vertices and triangles of the mesh being edited that would lose weight in an export to CMO3 or MOC3.</string>
 	<string name="overlay_weight_opacity_description">The opacity of the weight colors drawn in the viewport.</string>
 	<string name="overlay_zero_weights_description">Which vertices with no weight are shown in a color of their own.  Active shows the ones with no weight in the active vertex group, All only the ones with no weight in any vertex group.</string>
 	<string name="overlay_section_lattice_description">The visual helpers for editing a warp lattice.</string>
@@ -1182,6 +1186,7 @@
 	<string name="cmd_view_overlay_wireframe">Toggle Wireframe Overlay</string>
 	<string name="cmd_view_overlay_wireframe_culling">Toggle Wireframe Cull Hidden</string>
 	<string name="cmd_view_overlay_weights">Toggle Vertex Group Weights Overlay</string>
+	<string name="cmd_view_overlay_weight_warnings">Toggle Weight Limit Warnings Overlay</string>
 	<string name="cmd_view_overlay_dim_back_facing">Toggle Dim Back-Facing</string>
 	<!-- The viewport sidebar: its tabs, its built-in panels, and the commands that step through its tabs. -->
 	<string name="sidebar_tab_item">Item</string>
@@ -1277,6 +1282,7 @@
 	<string name="runtime_feature_extended_blend_modes">Blend Mode</string>
 	<string name="runtime_feature_part_composite">Part Composite (Offscreen Drawing)</string>
 	<string name="runtime_feature_art_path">Art Path</string>
+	<string name="runtime_feature_unlimited_vertex_weights">Three or More Deformers per Vertex</string>
 	<string name="properties_texture_source">Texture Source: %1$s</string>
 	<string name="properties_texture_own">Own Atlas Binding</string>
 	<string name="properties_field_pinned">Pinned</string>
@@ -1299,6 +1305,7 @@
 	<string name="properties_field_culling">Cull Back Faces</string>
 	<string name="properties_field_invert_mask">Invert Mask</string>
 	<string name="properties_field_auto_normalize">Auto Normalize</string>
+	<string name="properties_field_over_weight_limit">Over Weight Limit</string>
 	<string name="properties_field_flip_x">Flip X</string>
 	<string name="properties_field_flip_y">Flip Y</string>
 	<string name="properties_field_head_x">Head X</string>
@@ -1476,6 +1483,7 @@
 	<string name="properties_field_masked_by_description">Clips this drawable to the drawables listed here, so it shows only where they have art.</string>
 	<string name="properties_field_invert_mask_description">Shows the drawable only where its masks have no art, instead of only where they do.</string>
 	<string name="properties_field_auto_normalize_description">Keeps each vertex's bone weights summing to 1.  A weight you set scales the vertex's other unlocked weights to fill the rest.</string>
+	<string name="properties_field_over_weight_limit_description">How many vertices would lose weight in an export to CMO3 or MOC3.  Both hold two deformers per vertex, its parent included, and a triangle's corners need one in common.  Limit Total makes the selected vertices fit.</string>
 	<string name="properties_field_opacity_deformer_description">Scales the opacity of everything this deformer moves, nested deformers included, from 0 (invisible) to 1 (unchanged).</string>
 	<string name="properties_field_multiply_color_deformer_description">Multiplies the colors of everything this deformer moves by this color.  White leaves them unchanged.</string>
 	<string name="properties_field_screen_color_deformer_description">Screens this color over everything this deformer moves.  Black leaves it unchanged.</string>
@@ -1824,7 +1832,7 @@
 	<string name="settings_colors_active_selection_highlight">Active Selection Highlight</string>
 	<string name="settings_colors_active_selection_highlight_description">The tint mixed over the active drawable in the viewport.</string>
 	<string name="settings_colors_warning">Warning</string>
-	<string name="settings_colors_warning_description">The outline of a tile that overlaps a neighbor or spills off the atlas page.</string>
+	<string name="settings_colors_warning_description">The outline of a tile that overlaps a neighbor or spills off the atlas page and the vertices and triangles over the weight limit.</string>
 	<string name="settings_colors_pinned_placement">Pinned Placement</string>
 	<string name="settings_colors_pinned_placement_description">The mesh edge color of a pinned tile on an atlas page in the UV Editor area.</string>
 	<string name="settings_colors_mesh_edit">Mesh Editing</string>

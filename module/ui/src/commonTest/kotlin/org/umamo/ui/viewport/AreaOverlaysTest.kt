@@ -68,6 +68,9 @@ class AreaOverlaysTest {
 		state[OverlayToggle.Weights] = true
 		assertEquals(viewportDefaults.copy(weights = true), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
 		state[OverlayToggle.Weights] = false
+		state[OverlayToggle.WeightWarnings] = false
+		assertEquals(viewportDefaults.copy(weightWarnings = false), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
+		state[OverlayToggle.WeightWarnings] = true
 		state[OverlayOpacity.Weights] = 0.2f
 		assertEquals(viewportDefaults.copy(weightOpacity = 0.2f), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
 		state[OverlayOpacity.Weights] = FrameOverlays.DEFAULT_WEIGHT_OPACITY
@@ -114,6 +117,7 @@ class AreaOverlaysTest {
 					allBones = false,
 					weights = false,
 					weightOpacity = 0.2f,
+					weightWarnings = false,
 				),
 			),
 			areaOverlaysFor(state, GridConfig(25f, 5)),
@@ -155,6 +159,7 @@ class AreaOverlaysTest {
 				dimBackFacing = false,
 				allBones = false,
 				weights = false,
+				weightWarnings = false,
 			),
 			areaOverlaysFor(state, applicationGrid).frame,
 		)

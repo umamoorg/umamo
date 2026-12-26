@@ -198,8 +198,8 @@ class SkinBinding(
 	}
 
 	/**
-	 * How many deformers each vertex is weighted to: the influences it is a member of, and the parent where the
-	 * parent keeps weight.
+	 * How many deformers each vertex is weighted to: the influences it has a weight above 0 in, and the parent where the
+	 * parent keeps weight.  A member at weight 0 follows its deformer nowhere, so it is not counted.
 	 *
 	 * @param Int vertexCount The mesh's vertex count.
 	 * @return IntArray One count per vertex.
@@ -208,8 +208,10 @@ class SkinBinding(
 		val counts = IntArray(vertexCount) { vertexIndex -> if (parentWeightAt(vertexIndex) > 0f) 1 else 0 }
 
 		for (influence in influences) {
-			for (vertexIndex in influence.vertices) {
-				if (vertexIndex in 0 until vertexCount) {
+			for (memberIndex in 0 until minOf(influence.vertices.size, influence.weights.size)) {
+				val vertexIndex = influence.vertices[memberIndex]
+
+				if (vertexIndex in 0 until vertexCount && influence.weights[memberIndex] > 0f) {
 					counts[vertexIndex]++
 				}
 			}
