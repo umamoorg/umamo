@@ -1381,7 +1381,7 @@
 	<string name="merge_options_target_description">マージした頂点が最終的に移る位置。</string>
 	<string name="weights_options_weight_description">選択した頂点にアクティブな頂点グループで与えるウェイト。0 から 1 まで。</string>
 	<string name="weights_options_bind_method_description">ウェイトの決め方。「自動」は最も近いボーンからメッシュに沿って広げ、「エンベロープ」は各ボーンからの距離で決め、「空のグループ」は頂点グループの追加だけを行います。</string>
-	<string name="weights_options_limit_description">1 つの頂点にウェイトを残すデフォーマの最大数。親も数に含む。CMO3 と MOC3 が持てるのは 2 つまで。</string>
+	<string name="weights_options_limit_description">1 つの頂点にウェイトを残すデフォーマの最大数（親を含む）。Cubism 向けの場合は 2 以下にしてください。</string>
 	<string name="weights_options_lock_active_description">アクティブな頂点グループのウェイトを保ち、残りをほかのグループに配分します。</string>
 	<string name="weights_options_subset_description">変更する頂点グループ。アクティブなグループだけか、ロックされていないすべてのグループ。</string>
 	<string name="weights_options_add_weights_description">頂点グループに入っていない頂点を、ウェイト 1 で追加します。</string>

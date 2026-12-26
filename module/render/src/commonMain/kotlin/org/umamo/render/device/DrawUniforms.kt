@@ -245,13 +245,15 @@ public data class AxisLineUniforms(
  * under which a vertex is marked, so a value under every weight marks none.
  *
  * A warning draw paints the batched faces or dots whose flag carries the warning bit, each in the idle color whatever
- * its role, and leaves out the rest.
+ * its role, and leaves out the rest.  A dot draw with a hole radius above 0 paints rings: nothing nearer the center than
+ * the hole's radius, up to the size.
  */
 public class OverlayDrawUniforms {
 	var baseOffset: Int = 0
 	var viewportWidth: Float = 0f
 	var viewportHeight: Float = 0f
 	var sizePx: Float = 0f
+	var holeRadiusPx: Float = 0f
 	var fillIdle: Boolean = true
 	val idleColor: FloatArray = FloatArray(4)
 	val selectedColor: FloatArray = FloatArray(4)
