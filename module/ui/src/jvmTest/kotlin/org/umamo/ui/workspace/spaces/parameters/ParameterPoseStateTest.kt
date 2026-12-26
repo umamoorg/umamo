@@ -229,6 +229,48 @@ class ParameterPoseStateTest {
 			assertEquals(2f, runOnIdle { seen.last().valueOf(parameterOf(harness, PanelIds.bodyX)) }, "and a posed parameter keeps its value")
 		}
 
+	/**
+	 * A gesture elsewhere, a turning knob, keeps its value in the panel while another parameter's commit lands and while
+	 * that commit is undone, whether or not the pose names the parameter yet.
+	 */
+	@Test
+	fun aCommitLeavesWhatAnotherGesturePreviews() =
+		runComposeUiTest {
+			val harness = ParametersPanelHarness()
+			val seen = collectPoseStates(harness)
+			val extraId = runOnIdle { harness.session.createParameter("Extra", ParameterKind.NORMAL) }
+			waitForIdle()
+			val extra = parameterOf(harness, extraId)
+			val angleX = parameterOf(harness, PanelIds.angleX)
+			val bodyX = parameterOf(harness, PanelIds.bodyX)
+			assertNull(harness.committed(extraId), "precondition: the pose names no value for a new parameter")
+			runOnIdle {
+				harness.liveParamsHandle.preview(PanelIds.angleX, 20f)
+				harness.liveParamsHandle.preview(extraId, extra.max)
+			}
+			waitForIdle()
+
+			runOnIdle { seen.last().commitValue(PanelIds.bodyX, 5f) }
+			waitForIdle()
+			assertEquals(5f, runOnIdle { seen.last().valueOf(bodyX) })
+			assertEquals(20f, runOnIdle { seen.last().valueOf(angleX) }, "the commit leaves a turning parameter where it is")
+			assertEquals(extra.max, runOnIdle { seen.last().valueOf(extra) }, "and one the pose does not name")
+			assertEquals(3f, harness.committed(PanelIds.angleX), "the commit records its own parameter alone")
+
+			runOnIdle { harness.session.undo() }
+			waitForIdle()
+			assertEquals(2f, runOnIdle { seen.last().valueOf(bodyX) })
+			assertEquals(20f, runOnIdle { seen.last().valueOf(angleX) }, "and so does its undo")
+			assertEquals(extra.max, runOnIdle { seen.last().valueOf(extra) })
+
+			runOnIdle { harness.liveParamsHandle.commit(setOf(PanelIds.angleX, extraId)) }
+			waitForIdle()
+			runOnIdle { harness.session.undo() }
+			waitForIdle()
+			assertEquals(3f, runOnIdle { seen.last().valueOf(angleX) }, "once the turn is committed, an undo takes it back")
+			assertEquals(extra.default, runOnIdle { seen.last().valueOf(extra) })
+		}
+
 	/** A recomposition that changes nothing the state is keyed on hands back the same instance. */
 	@Test
 	fun aCommitKeepsTheState() =

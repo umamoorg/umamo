@@ -140,8 +140,8 @@ internal fun rememberParameterPoseWriter(liveParams: LiveParamsHandle?, session:
 }
 
 /**
- * The panel body's pose: the displayed values seeded from the live pose, the two
- * effects that keep them following it, and the writes gated on the lock.
+ * The panel body's pose: the displayed values seeded from the live pose, the effect that keeps them
+ * following it, and the writes gated on the lock.
  *
  * @param PuppetModel       puppet     The open document.
  * @param LiveParamsHandle? liveParams The pose seam, or null with no posable document.
@@ -163,42 +163,28 @@ internal fun rememberParameterPoseState(puppet: PuppetModel, liveParams: LivePar
 			// default as the model has it then.
 			mutableStateMapOf<ParameterId, Float>().apply { putAll(liveParams?.values.orEmpty()) }
 		}
-	// Reseed the sliders from the session pose when it changes out from under us - an undo / redo restores
-	// a prior pose, and these controls must follow it.  Mid-drag previews update [values] directly (the
-	// session pose does not move until commit), so this never fights a live scrub; the guard skips
-	// unchanged entries so a commit (pose == values already) triggers no writes.  An empty fallback flow
-	// keeps the collect unconditional when no session is present.
-	val pose by remember(session) { session?.pose ?: MutableStateFlow(emptyMap<ParameterId, Float>()) }.collectAsState()
-	LaunchedEffect(pose, values) {
-		followPose(values, pose)
-	}
-	// And follow PREVIEWS made from elsewhere - the keyform sheet scrubs the same pose by dragging its
-	// track region.  A preview deliberately never touches session.pose (that is what keeps a whole drag to
-	// one undo step), so the effect above catches up only on release.
-	//
-	// Through snapshotFlow rather than a composition read: the scrub path writes on every pointer move, and
-	// reading it in composition would recompose the whole panel per frame instead of only the sliders
-	// whose value actually moved.  Edit mode publishes an EMPTY pose, which is the rest pose it shows and not
-	// the rig's, so it is not followed: the panel keeps the pinned values for the way out.
-	LaunchedEffect(liveParams, values, session) {
-		if (liveParams == null) {
-			return@LaunchedEffect
-		}
-
-		snapshotFlow { liveParams.observedValues }.collect { livePose ->
-			if (session?.posePinned != true) {
-				followPose(values, livePose)
-			}
-		}
-	}
 	val parametersLocked = rememberParametersLocked(session)
-	// A scrub still held when the lock engages has previewed a value nothing will commit: the writer it
-	// reaches from here on refuses the rest of the drag and its release.  Drop the preview, so the panel
-	// shows the committed pose once unlocked and not a value the rig never took.  The renderer needs no
-	// such care, since Edit mode hands it a pose of its own.
-	LaunchedEffect(parametersLocked, values) {
-		if (parametersLocked) {
-			followPose(values, pose)
+	// The panel follows one source at a time.  The live hand-off is the session's pose with whatever any gesture is
+	// previewing laid over it, so it brings an undo, a redo, and a scrub made elsewhere (the keyform sheet's track
+	// region, a controller's knob).  Following the session's pose beside it would put a parameter another gesture is
+	// still moving back on its committed value at every commit.
+	//
+	// The session's pose is the source where the hand-off is not the rig's: with none to follow, and while the lock is
+	// on, when Edit mode publishes the rest pose it shows.  Following it then also drops a scrub still held when the
+	// lock engages, whose release the writer refuses, so the way out shows the committed pose.
+	LaunchedEffect(values, liveParams, session, parametersLocked) {
+		if (liveParams == null || parametersLocked) {
+			session?.pose?.collect { pose -> followPose(values, pose) }
+		} else {
+			// Through snapshotFlow rather than a composition read: the scrub path writes on every pointer move, and
+			// reading it in composition would recompose the whole panel per frame instead of only the sliders whose
+			// value actually moved.
+			snapshotFlow { liveParams.observedValues }.collect { livePose ->
+				// Edit mode's rest pose can arrive before this effect restarts on the lock.
+				if (session?.posePinned != true) {
+					followPose(values, livePose)
+				}
+			}
 		}
 	}
 

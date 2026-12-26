@@ -302,9 +302,9 @@ class ParametersRecompositionTest {
 			assertTrue(counter.lambdaRuns() <= 1, "only the moved row re-reads its value; ${counter.lambdaRuns()} lambdas ran for one write")
 		}
 
-	/** The release commits the pose, which the panel reads, so the panel runs; it must not run away. */
+	/** The release commits the pose, which the panel follows outside composition, so the panel itself does not run. */
 	@Test
-	fun aReleaseRunsThePanelAtMostTwice() =
+	fun aReleaseDoesNotRunThePanel() =
 		counting { counter ->
 			val harness = ParametersPanelHarness()
 			mountParametersPanel(harness)
@@ -314,8 +314,8 @@ class ParametersRecompositionTest {
 
 			releasePress()
 
-			val panelRuns = counter.runsOf("ParametersSpace")
-			assertTrue(panelRuns <= 2, "a commit may rebuild the panel once or twice, and rebuilt it $panelRuns times")
+			assertEquals(10f, harness.committed(PanelIds.bodyX), "the release must really have committed")
+			assertEquals(0, counter.runsOf("ParametersSpace"), "a commit moves a value, and the rows read their own")
 		}
 
 	/**

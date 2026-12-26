@@ -50,7 +50,6 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 import org.umamo.edit.EditorMode
@@ -111,6 +110,7 @@ import org.umamo.ui.resources.*
 import org.umamo.ui.theme.UmamoTheme
 import org.umamo.ui.viewport.LiveParams
 import org.umamo.ui.viewport.LiveParamsAdapter
+import org.umamo.ui.viewport.MirrorSessionIntoLiveParams
 import org.umamo.ui.viewport.initialLiveParams
 import org.umamo.ui.workspace.AreaScope
 import org.umamo.ui.workspace.HoveredSurface
@@ -984,13 +984,8 @@ internal fun ComposeUiTest.mountParametersPanel(harness: ParametersPanelHarness)
 				LocalSourceSuggestions provides (if (harness.showSources) harness.sourceSuggestions else null),
 				LocalSourceArtRasters provides harness.sourceArt,
 			) {
-				// The viewport binding's pose mirror.  A commit records the live hand-off's map, so without
-				// this an undo would leave the hand-off on the undone pose and the next commit would restore it.
-				LaunchedEffect(harness.session) {
-					combine(harness.session.pose, harness.session.mode) { pose, mode ->
-						if (mode == EditorMode.Edit) emptyMap() else pose
-					}.collect { effectivePose -> harness.liveParams.values = effectivePose }
-				}
+				// The host's pose mirror: the panel follows the hand-off, so an undo reaches it through this.
+				MirrorSessionIntoLiveParams(harness.liveParams, harness.session)
 				// The shell's focus reclaim.  A text editor that leaves composition takes focus with it, and
 				// a focus left null kills every shortcut, so the root takes it back once no editor is live.
 				// Two frames, as in the shell: an immediate request is nulled right back out by the teardown.
