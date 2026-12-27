@@ -496,7 +496,7 @@ private fun keptOrNumbered(wanted: List<String>, held: List<String>, numbered: (
  *
  * @return KeyformGrid<TForm> The re-wrapped grid.
  */
-internal fun <TForm> KeyformGrid<TForm>.withCellsRewrapped(): KeyformGrid<TForm> = KeyformGrid(axes, cells.map { cell -> KeyformCell(cell.coordinate, cell.form) })
+private fun <TForm> KeyformGrid<TForm>.withCellsRewrapped(): KeyformGrid<TForm> = KeyformGrid(axes, cells.map { cell -> KeyformCell(cell.coordinate, cell.form) })
 
 /**
  * A copy of [mesh] with its own position arrays, so moving the copy never moves the original; a mesh whose canvas and
@@ -505,7 +505,7 @@ internal fun <TForm> KeyformGrid<TForm>.withCellsRewrapped(): KeyformGrid<TForm>
  * @param DrawableMesh mesh The mesh to copy.
  * @return DrawableMesh The copy.
  */
-internal fun copiedMesh(mesh: DrawableMesh): DrawableMesh {
+private fun copiedMesh(mesh: DrawableMesh): DrawableMesh {
 	val positions = mesh.positions.copyOf()
 	val localPositions = if (mesh.localPositions === mesh.positions) positions else mesh.localPositions.copyOf()
 
@@ -519,5 +519,5 @@ internal fun copiedMesh(mesh: DrawableMesh): DrawableMesh {
  * @param SkinBinding skin The skin to copy.
  * @return SkinBinding The copy.
  */
-internal fun copiedSkin(skin: SkinBinding): SkinBinding =
+private fun copiedSkin(skin: SkinBinding): SkinBinding =
 	SkinBinding(skin.influences.map { influence -> influence.copy(restPositions = influence.restPositions.copyOf(), offsetGrid = influence.offsetGrid?.withCellsRewrapped()) })

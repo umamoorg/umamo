@@ -28,7 +28,6 @@ internal fun PuppetModel.withInsertions(insertions: List<OrgInsertion>): PuppetM
 	}
 
 	for ((container, child, slot) in insertions) {
-
 		if (container == null) {
 			root = root.withInserted(child, slot)
 		} else {

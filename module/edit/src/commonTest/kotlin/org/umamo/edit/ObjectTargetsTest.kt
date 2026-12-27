@@ -12,6 +12,8 @@ import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
+import org.umamo.runtime.model.Glue
+import org.umamo.runtime.model.GluePair
 import org.umamo.runtime.model.KeyformAxis
 import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
@@ -37,7 +39,7 @@ import kotlin.test.assertTrue
  * with a rest lattice, and a bone the default pose draws transform, everything else is skipped, an item inside a
  * moving warp or under or weighted to a moving bone follows it rather than moving twice, a Scale takes an axis
  * lock whether or not it moves a bone, nothing is moved from under an unkeyed pose, and a duplicate copies warps
- * and bones too, its copies keeping the hierarchy among themselves.
+ * and bones too, its copies keeping the hierarchy, masks, and glue among themselves.
  */
 class ObjectTargetsTest {
 	private val parameter = ParameterId("P")
@@ -532,5 +534,57 @@ class ObjectTargetsTest {
 		session.duplicateSelectedObjects()
 
 		assertEquals(DeformerId("cage_001"), session.model.value.deformers.single { deformer -> deformer.id == DeformerId("caged_001") }.parent)
+	}
+
+	/**
+	 * The rig with the root art clipped by the art in the cage and glued to the art under the bone.
+	 *
+	 * @return PuppetModel The model.
+	 */
+	private fun modelWithMaskAndGlue(): PuppetModel {
+		val rig = model()
+
+		return rig.copy(
+			drawables = rig.drawables.map { drawable -> if (drawable.id == art) drawable.copy(maskedBy = listOf(inner)) else drawable },
+			glues = listOf(Glue(art, held, listOf(GluePair(0, 1, 0.5f, 0.5f)))),
+		)
+	}
+
+	/**
+	 * Duplicates [ids] in the rig with a mask and glue, as Shift+D does.
+	 *
+	 * @param List<DrawableId> ids The drawables to select.
+	 * @return PuppetModel The model afterwards.
+	 */
+	private fun duplicating(ids: List<DrawableId>): PuppetModel {
+		val session = EditorSession(modelWithMaskAndGlue())
+		session.setSelection(selecting(*ids.map { id -> SelectionTarget.Drawable(id) }.toTypedArray()))
+		assertEquals(ids.size, session.duplicateSelectedObjects().size, "precondition: every selected drawable was copied")
+
+		return session.model.value
+	}
+
+	@Test
+	fun aDuplicateIsClippedByTheMasksCopyOnlyWhenTheMaskWasCopiedToo() {
+		val artCopy = DrawableId("art_001")
+		val masksOf = { model: PuppetModel, id: DrawableId -> model.drawables.single { drawable -> drawable.id == id }.maskedBy }
+
+		val together = duplicating(listOf(art, inner))
+		assertEquals(listOf(DrawableId("inner_001")), masksOf(together, artCopy), "copied with its mask, the copy is clipped by the mask's copy")
+		assertEquals(listOf(inner), masksOf(together, art), "and the original by the original")
+
+		assertEquals(listOf(inner), masksOf(duplicating(listOf(art)), artCopy), "copied without its mask, the copy is clipped by the original mask")
+		assertEquals(listOf(inner), masksOf(duplicating(listOf(inner)), art), "a copy of the mask alone clips nothing")
+	}
+
+	@Test
+	fun aDuplicateIsGluedOnlyToAMeshCopiedWithIt() {
+		val together = duplicating(listOf(art, held))
+		assertEquals(listOf(art to held, DrawableId("art_001") to DrawableId("held_001")), together.glues.map { glue -> glue.meshA to glue.meshB }, "the copies are glued to each other")
+		assertEquals(together.glues.first().pairs, together.glues.last().pairs, "at the same vertices")
+
+		for (alone in listOf(art, held)) {
+			assertEquals(listOf(art to held), duplicating(listOf(alone)).glues.map { glue -> glue.meshA to glue.meshB }, "a copy of $alone alone is glued to nothing")
+		}
 	}
 }

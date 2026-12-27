@@ -12,158 +12,32 @@ import org.umamo.edit.NoticePlacement
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.change.DrawableChange
-import org.umamo.edit.clipboard.copiedMesh
-import org.umamo.edit.clipboard.copiedSkin
-import org.umamo.edit.clipboard.withCellsRewrapped
-import org.umamo.runtime.model.Deformer
-import org.umamo.runtime.model.DeformerId
-import org.umamo.runtime.model.DrawableId
+import org.umamo.edit.clipboard.PastedObjects
+import org.umamo.edit.clipboard.objectCopyOf
+import org.umamo.edit.clipboard.withObjectsPasted
 import org.umamo.runtime.model.ElementOwner
-import org.umamo.runtime.model.KeyformCell
-import org.umamo.runtime.model.KeyformGrid
-import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.PuppetModel
-import org.umamo.runtime.model.SkinBinding
-import org.umamo.runtime.model.SkinInfluence
 import org.umamo.runtime.model.boneId
-import org.umamo.runtime.model.unsuffixed
-import org.umamo.runtime.model.unsuffixedId
-import org.umamo.runtime.model.withDerivedRenderRoot
 
 /**
- * Duplicates one whole drawable (Object-mode Shift+D): the copy takes the next free number on its source's id
- * ("_NNN") and name (".NNN"), its own position arrays, and its source's forms shared by reference (a later edit copies on write),
- * and sits immediately after its source in the org tree.  It joins no glue: glues reference meshes by id, so a
- * fresh id welds nothing.
+ * Duplicates the objects [targets] names, by the rule a copy and a paste follow ([objectCopyOf], [withObjectsPasted]):
+ * each copy takes the next free number and sits right after its original, and the links among the copies stay among the
+ * copies.
  *
- * @param DrawableId id The drawable to duplicate.
- * @return Pair<PuppetModel, DrawableId>? The edited model and the copy's id, or null when the source
- *   is missing or carries no mesh.
+ * @param Collection<SelectionTarget> targets The objects, in the order their copies are numbered.
+ * @return PastedObjects? The model with the copies, or null when [targets] names nothing that can be copied.
  */
-fun PuppetModel.withDrawableDuplicated(id: DrawableId): Pair<PuppetModel, DrawableId>? {
-	val source = drawables.firstOrNull { candidate -> candidate.id == id } ?: return null
-	val mesh = source.mesh ?: return null
-	val copyId = uniqueDuplicateId(id)
-	val copy =
-		source.copy(
-			id = copyId,
-			name = uniqueDuplicateName(source.name),
-			mesh = copiedMesh(mesh),
-			skin = source.skin?.let(::copiedSkin),
-			geometryGrid =
-				source.geometryGrid?.let { grid ->
-					KeyformGrid(grid.axes, grid.cells.map { cell -> KeyformCell(cell.coordinate, cell.form) })
-				},
-			// The atlas mapping is keyed by the source format's ids, so the copy resolves its texture
-			// through its source (or the original, when duplicating a duplicate).
-			textureSourceId = source.textureSourceId ?: source.id,
-		)
+fun PuppetModel.withObjectsDuplicated(targets: Collection<SelectionTarget>): PastedObjects? {
+	val objects = objectCopyOf(targets) ?: return null
 
-	// Insert the copy immediately after its source, in whichever child list holds it.
-	var placed = false
-
-	/**
-	 * Inserts the copy right after its source, in the one child list that holds the source.
-	 *
-	 * @param List<OrgChild> children A child list that may hold the source.
-	 * @return List<OrgChild> The list with the copy inserted, or the list itself.
-	 */
-	fun insertAfterSource(children: List<OrgChild>): List<OrgChild> {
-		if (placed) {
-			return children
-		}
-
-		val sourceIndex = children.indexOfFirst { child -> child is OrgChild.Drawable && child.id == id }
-
-		if (sourceIndex < 0) {
-			return children
-		}
-
-		placed = true
-
-		return children.toMutableList().apply { add(sourceIndex + 1, OrgChild.Drawable(copyId)) }
-	}
-
-	val newRootChildren = insertAfterSource(rootChildren)
-	val newParts = parts.map { part -> if (placed) part else part.copy(children = insertAfterSource(part.children)) }
-	val finalRootChildren = if (placed) newRootChildren else newRootChildren + OrgChild.Drawable(copyId)
-	val edited =
-		copy(
-			drawables = drawables + copy,
-			parts = newParts,
-			rootChildren = finalRootChildren,
-		)
-
-	return edited.withDerivedRenderRoot() to copyId
-}
-
-/*
- * A copy is numbered from its source's base ([unsuffixed], [unsuffixedId]), so a copy of d.001 is d.002.  Numbering
- * the whole name would make it d.001.001, and a name copied again and again would only ever grow.
- */
-
-/**
- * The first free "_NNN" form of the base of drawable id [id] ([unsuffixedId], [firstFreeSuffixedId]).
- *
- * @param DrawableId id The source id.
- * @return DrawableId The unique copy id.
- */
-private fun PuppetModel.uniqueDuplicateId(id: DrawableId): DrawableId =
-	DrawableId(firstFreeSuffixedId(unsuffixedId(id.raw)) { candidate -> drawables.any { drawable -> drawable.id.raw == candidate } })
-
-/**
- * The first free ".NNN" form of the base of drawable name [name] ([unsuffixed], [firstFreeSuffixed]).
- *
- * @param String name The source display name.
- * @return String The unique copy name.
- */
-private fun PuppetModel.uniqueDuplicateName(name: String): String = firstFreeSuffixed(unsuffixed(name)) { candidate -> drawables.any { drawable -> drawable.name == candidate } }
-
-/**
- * The first free "_NNN" form of the base of deformer id [id] ([unsuffixedId], [firstFreeSuffixedId]).
- *
- * @param DeformerId id The source id.
- * @return DeformerId The unique copy id.
- */
-private fun PuppetModel.uniqueDuplicateDeformerId(id: DeformerId): DeformerId =
-	DeformerId(firstFreeSuffixedId(unsuffixedId(id.raw)) { candidate -> deformers.any { deformer -> deformer.id.raw == candidate } })
-
-/**
- * The first free ".NNN" form of the base of deformer name [name] ([unsuffixed], [firstFreeSuffixed]).
- *
- * @param String name The source display name.
- * @return String The unique copy name.
- */
-private fun PuppetModel.uniqueDuplicateDeformerName(name: String): String = firstFreeSuffixed(unsuffixed(name)) { candidate -> deformers.any { deformer -> deformer.name == candidate } }
-
-/**
- * Duplicates one deformer, a warp or a bone (Object-mode Shift+D): the copy takes the next free number on its
- * source's id ("_NNN") and name (".NNN") and the same forms - its keyform grid re-wrapped, the form payloads and blend shapes shared by
- * reference (immutable in practice; a later edit copy-on-writes them) - under the same parent, right after its source
- * in the deformer list.  What the source carries is not copied with it.
- *
- * @param DeformerId id The deformer to duplicate.
- * @return Pair<PuppetModel, DeformerId>? The edited model and the copy's id, or null when the model holds no deformer
- *   by that id.
- */
-fun PuppetModel.withDeformerDuplicated(id: DeformerId): Pair<PuppetModel, DeformerId>? {
-	val sourceIndex = deformers.indexOfFirst { candidate -> candidate.id == id }
-	val source = deformers.getOrNull(sourceIndex) ?: return null
-	val copyId = uniqueDuplicateDeformerId(id)
-	val copyName = uniqueDuplicateDeformerName(source.name)
-	val copy: Deformer =
-		when (source) {
-			is Deformer.Warp -> source.copy(id = copyId, name = copyName, geometryGrid = source.geometryGrid?.withCellsRewrapped())
-			is Deformer.Rotation -> source.copy(id = copyId, name = copyName, geometryGrid = source.geometryGrid?.withCellsRewrapped())
-		}
-
-	return copy(deformers = deformers.toMutableList().apply { add(sourceIndex + 1, copy) }) to copyId
+	// Every original is still here, so no parent is gone and nothing has to be kept in place.
+	return withObjectsPasted(objects) { _, unwrapped, _ -> unwrapped }
 }
 
 /**
- * Duplicates every selected meshed drawable, warp, and bone (Object-mode Shift+D) as ONE undo step, keeping the
- * hierarchy among the copies ([withCopiesReparented]), and selects the copies so the caller's following Grab pulls
- * them away under the pointer, Blender-style.
+ * Duplicates every selected meshed drawable, warp, and bone (Object-mode Shift+D) as ONE undo step
+ * ([withObjectsDuplicated]), and selects the copies so the caller's following Grab pulls them away under the pointer,
+ * Blender-style.  A selected part is left out.
  *
  * @return List<SelectionTarget> The created copies (empty when nothing was eligible).
  */
@@ -172,47 +46,20 @@ fun EditorSession.duplicateSelectedObjects(): List<SelectionTarget> {
 		return emptyList()
 	}
 
-	val source = model.value
 	val selected = selection.value
-	var newModel = source
-	val drawableCopies = LinkedHashMap<DrawableId, DrawableId>()
-	val deformerCopies = LinkedHashMap<DeformerId, DeformerId>()
-
-	for (target in selected.targets) {
-		when (target) {
-			is SelectionTarget.Drawable -> {
-				val (edited, copyId) = newModel.withDrawableDuplicated(target.id) ?: continue
-				newModel = edited
-				drawableCopies[target.id] = copyId
-			}
-
-			is SelectionTarget.Deformer -> {
-				val (edited, copyId) = newModel.withDeformerDuplicated(target.id) ?: continue
-				newModel = edited
-				deformerCopies[target.id] = copyId
-			}
-
-			is SelectionTarget.Part -> {}
-		}
-	}
-
-	if (drawableCopies.isEmpty() && deformerCopies.isEmpty()) {
-		return emptyList()
-	}
-
-	newModel = newModel.withCopiesReparented(drawableCopies.values.toSet(), deformerCopies)
-	val copies =
-		drawableCopies.values.map { copyId -> SelectionTarget.Drawable(copyId) } +
-			deformerCopies.values.map { copyId -> SelectionTarget.Deformer(copyId) }
+	val duplicated = model.value.withObjectsDuplicated(selected.targets.filterNot { target -> target is SelectionTarget.Part }) ?: return emptyList()
+	val drawableCopies = duplicated.drawableCopies.values.toList()
+	val deformerCopies = duplicated.deformerCopies.values.toList()
+	val copies = drawableCopies.map { copyId -> SelectionTarget.Drawable(copyId) } + deformerCopies.map { copyId -> SelectionTarget.Deformer(copyId) }
 	val activeCopy =
 		when (val active = selected.active) {
-			is SelectionTarget.Drawable -> drawableCopies[active.id]?.let { copyId -> SelectionTarget.Drawable(copyId) }
-			is SelectionTarget.Deformer -> deformerCopies[active.id]?.let { copyId -> SelectionTarget.Deformer(copyId) }
+			is SelectionTarget.Drawable -> duplicated.drawableCopies[active.id]?.let { copyId -> SelectionTarget.Drawable(copyId) }
+			is SelectionTarget.Deformer -> duplicated.deformerCopies[active.id]?.let { copyId -> SelectionTarget.Deformer(copyId) }
 			else -> null
 		} ?: copies.last()
 	val newSelection = Selection(copies.toSet(), activeCopy)
-	elementMemory.rememberActiveOwnerOf(newModel, newSelection)
-	commitStep(DrawableChange.Duplicate(drawableCopies.values.toList(), deformerCopies.values.toList()), model = newModel, selection = newSelection)
+	elementMemory.rememberActiveOwnerOf(duplicated.model, newSelection)
+	commitStep(DrawableChange.Duplicate(drawableCopies, deformerCopies), model = duplicated.model, selection = newSelection)
 
 	return copies
 }
@@ -233,33 +80,23 @@ fun EditorSession.duplicateSelectedBones(): Boolean {
 	}
 
 	val wholeBone = setOf<MeshElement>(MeshElement.Vertex(BONE_HEAD_VERTEX), MeshElement.Vertex(BONE_TAIL_VERTEX))
-	var newModel = model.value
-	val copies = LinkedHashMap<DeformerId, DeformerId>()
+	val wholeBoneIds = session.boneIds.filter { boneId -> session.elementsOf(ElementOwner.Bone(boneId)).containsAll(wholeBone) }
+	val duplicated = model.value.withObjectsDuplicated(wholeBoneIds.map { boneId -> SelectionTarget.Deformer(boneId) })
 
-	for (boneId in session.boneIds) {
-		if (!session.elementsOf(ElementOwner.Bone(boneId)).containsAll(wholeBone)) {
-			continue
-		}
-
-		val (edited, copyId) = newModel.withDeformerDuplicated(boneId) ?: continue
-		newModel = edited
-		copies[boneId] = copyId
-	}
-
-	if (copies.isEmpty()) {
+	if (duplicated == null) {
 		emitNotice("notice.edit.boneDuplicateNeedsWhole", NoticePlacement.NearCursor)
 
 		return false
 	}
 
-	newModel = newModel.withCopiesReparented(emptySet(), copies)
-	val activeCopyId = session.activeOwner?.boneId?.let { activeId -> copies[activeId] } ?: copies.values.last()
-	val copyOwners = copies.values.map { copyId -> ElementOwner.Bone(copyId) }
-	val newSelection = Selection(selection.value.targets + copies.values.map { copyId -> SelectionTarget.Deformer(copyId) }, SelectionTarget.Deformer(activeCopyId))
-	elementMemory.rememberActiveOwnerOf(newModel, newSelection)
+	val copyIds = duplicated.deformerCopies.values.toList()
+	val activeCopyId = session.activeOwner?.boneId?.let { activeId -> duplicated.deformerCopies[activeId] } ?: copyIds.last()
+	val copyOwners = copyIds.map { copyId -> ElementOwner.Bone(copyId) }
+	val newSelection = Selection(selection.value.targets + copyIds.map { copyId -> SelectionTarget.Deformer(copyId) }, SelectionTarget.Deformer(activeCopyId))
+	elementMemory.rememberActiveOwnerOf(duplicated.model, newSelection)
 	commitStep(
-		DrawableChange.Duplicate(emptyList(), copies.values.toList()),
-		model = newModel,
+		DrawableChange.Duplicate(emptyList(), copyIds),
+		model = duplicated.model,
 		selection = newSelection,
 		meshSelection =
 			MeshSelection(
@@ -272,56 +109,4 @@ fun EditorSession.duplicateSelectedBones(): Boolean {
 	)
 
 	return true
-}
-
-/**
- * This model with the hierarchy among a duplicate's copies kept.  A copy whose source's parent deformer was copied as
- * well moves under that parent's copy, and every other copy keeps its source's parent.  A drawable copy's skin
- * likewise moves each influence of a copied deformer to that deformer's copy.
- *
- * @param Set<DrawableId>             drawableCopyIds The drawable copies.
- * @param Map<DeformerId, DeformerId> deformerCopies  Each copied deformer's copy, by source.
- * @return PuppetModel The model with the copies re-parented.
- */
-private fun PuppetModel.withCopiesReparented(drawableCopyIds: Set<DrawableId>, deformerCopies: Map<DeformerId, DeformerId>): PuppetModel {
-	val deformerCopyIds = deformerCopies.values.toSet()
-
-	return copy(
-		drawables =
-			drawables.map { drawable ->
-				if (drawable.id !in drawableCopyIds) {
-					return@map drawable
-				}
-
-				val parentCopy = drawable.parentDeformerId?.let { parentId -> deformerCopies[parentId] }
-				val binding = drawable.skin
-				val skinCopy =
-					if (binding != null && binding.influences.any { influence -> influence.deformerId in deformerCopies }) {
-						SkinBinding(
-							binding.influences.map { influence ->
-								val deformerCopy = deformerCopies[influence.deformerId]
-
-								if (deformerCopy == null) influence else SkinInfluence(deformerCopy, influence.vertices, influence.weights, influence.restPositions, influence.offsetGrid)
-							},
-						)
-					} else {
-						binding
-					}
-
-				if (parentCopy == null && skinCopy === binding) drawable else drawable.copy(parentDeformerId = parentCopy ?: drawable.parentDeformerId, skin = skinCopy)
-			},
-		deformers =
-			deformers.map { deformer ->
-				val parentCopy = deformer.parent?.let { parentId -> deformerCopies[parentId] }
-
-				if (deformer.id !in deformerCopyIds || parentCopy == null) {
-					return@map deformer
-				}
-
-				when (deformer) {
-					is Deformer.Warp -> deformer.copy(parent = parentCopy)
-					is Deformer.Rotation -> deformer.copy(parent = parentCopy)
-				}
-			},
-	)
 }

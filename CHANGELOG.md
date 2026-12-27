@@ -45,6 +45,8 @@ Umamo is early alpha.
 * Language: Rotation deformers are now called bones in the interface.
 * Language: Commands that make something new now say Add instead of Create, such as Add Warp Deformer.
 * Object Mode: Duplicating a copy now counts up from its number, so a copy of Hair.001 is Hair.002 instead of Hair.001.001.
+* Object Mode: Duplicating a mask together with what it clips now clips the copies with the copied mask instead of the original mask.
+* Object Mode: Duplicating meshes that are glued together now glues the copies to each other.
 * Object Mode: Grabbing, rotating, or scaling an object is now refused with a notice while a deformer above it is holding an unkeyed pose, since the object would land in the wrong place.
 * Object Mode: Selection to Cursor, Selection to Active, and Selection to Grid now move every selected object to its own target, including objects inside of another selected object.
 * Operation Strip: Add Warp Deformer, Subdivide Lattice, and To Shape now start from the last used settings.

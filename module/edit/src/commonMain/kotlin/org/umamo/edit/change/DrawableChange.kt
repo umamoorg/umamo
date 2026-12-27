@@ -45,9 +45,10 @@ sealed interface DrawableChange : Change {
 	}
 
 	/**
-	 * Duplicates whole objects (Object-mode Shift+D): each copied drawable gets a fresh id and name, sits after
-	 * its source in the org tree, and carries no glue membership; each copied warp or bone gets a fresh id and
-	 * name and the same forms.  A copy whose source's parent was copied too sits under that parent's copy.
+	 * Duplicates whole objects (Object-mode Shift+D): each copied drawable gets a fresh id and name and sits after
+	 * its source in the org tree; each copied warp or bone gets a fresh id and name and the same forms.  The links
+	 * among the copies are their own: a copy is under, clipped by, weighted to, and glued to the copies of whatever
+	 * was copied with it.  Glue to a mesh that was not copied stays with the original.
 	 *
 	 * @property List<DrawableId> ids         The created drawable copies.
 	 * @property List<DeformerId> deformerIds The created warp and bone copies.

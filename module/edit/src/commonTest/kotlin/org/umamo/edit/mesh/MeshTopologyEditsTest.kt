@@ -11,7 +11,7 @@ import org.umamo.edit.SelectionOps
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.setMeshSelectMode
 import org.umamo.edit.structure.duplicateSelectedObjects
-import org.umamo.edit.structure.withDrawableDuplicated
+import org.umamo.edit.structure.withObjectsDuplicated
 import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
@@ -257,12 +257,19 @@ class MeshTopologyEditsTest {
 		assertSame(shared.positions, shared.localPositions, "a shared mesh stays one array")
 	}
 
+	/** The model with drawable [id] duplicated, and the copy's id. */
+	private fun duplicated(model: PuppetModel, id: DrawableId): Pair<PuppetModel, DrawableId> {
+		val duplicated = model.withObjectsDuplicated(listOf(SelectionTarget.Drawable(id)))!!
+
+		return duplicated.model to duplicated.drawableCopies.getValue(id)
+	}
+
 	/** A copy of a copy takes the next number on the first source's id and name, where numbering the copy's whole name would grow it. */
 	@Test
 	fun aCopyOfACopyCountsUp() {
-		val (once, firstCopy) = model().withDrawableDuplicated(DrawableId("d"))!!
-		val (twice, secondCopy) = once.withDrawableDuplicated(firstCopy)!!
-		val (thrice, thirdCopy) = twice.withDrawableDuplicated(DrawableId("d"))!!
+		val (once, firstCopy) = duplicated(model(), DrawableId("d"))
+		val (twice, secondCopy) = duplicated(once, firstCopy)
+		val (thrice, thirdCopy) = duplicated(twice, DrawableId("d"))
 
 		assertEquals(DrawableId("d_002"), secondCopy, "the copy of d_001 is d_002, not d_001_001")
 		assertEquals("d.002", twice.drawables.first { drawable -> drawable.id == secondCopy }.name, "and its name counts up too, with the \".\" an id cannot hold")
@@ -270,10 +277,10 @@ class MeshTopologyEditsTest {
 		assertEquals(5, thrice.drawables.size)
 	}
 
-	/** Object-mode duplicate: a unique _001 id, org-tree insertion after the source, no glue membership. */
+	/** Object-mode duplicate: a unique _001 id, org-tree insertion after the source, and no glue to a mesh that was not copied. */
 	@Test
-	fun withDrawableDuplicatedInsertsAfterSource() {
-		val (edited, copyId) = model().withDrawableDuplicated(DrawableId("d"))!!
+	fun aDuplicatedDrawableGoesRightAfterItsSource() {
+		val (edited, copyId) = duplicated(model(), DrawableId("d"))
 		assertEquals(DrawableId("d_001"), copyId)
 		assertEquals(3, edited.drawables.size)
 		assertEquals(
@@ -289,12 +296,12 @@ class MeshTopologyEditsTest {
 		assertEquals(DrawableId("d"), copy.textureSourceId, "the copy resolves its atlas binding through its source")
 
 		// A second duplicate of the same source lands at _002.
-		val (again, secondId) = edited.withDrawableDuplicated(DrawableId("d"))!!
+		val (again, secondId) = duplicated(edited, DrawableId("d"))
 		assertEquals(DrawableId("d_002"), secondId)
 		assertEquals(4, again.drawables.size)
 
 		// Duplicating the COPY still binds the texture through the ORIGINAL (the id the atlas map knows).
-		val (chained, chainedId) = again.withDrawableDuplicated(copyId)!!
+		val (chained, chainedId) = duplicated(again, copyId)
 		val chainedCopy = chained.drawables.first { it.id == chainedId }
 		assertEquals(DrawableId("d"), chainedCopy.textureSourceId, "a copy of a copy inherits the original's atlas binding")
 	}

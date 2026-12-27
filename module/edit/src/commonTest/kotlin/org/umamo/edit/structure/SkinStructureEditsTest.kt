@@ -152,7 +152,9 @@ class SkinStructureEditsTest {
 	/** A duplicated drawable keeps its skin, with rest positions and offset cells of its own. */
 	@Test
 	fun aDuplicateKeepsItsSkinWithRestPositionsOfItsOwn() {
-		val (duplicated, copyId) = assertNotNull(model().withDrawableDuplicated(drawableId))
+		val copied = assertNotNull(model().withObjectsDuplicated(listOf(SelectionTarget.Drawable(drawableId))))
+		val duplicated = copied.model
+		val copyId = copied.drawableCopies.getValue(drawableId)
 		val sourceSkin = assertNotNull(duplicated.drawables.first { drawable -> drawable.id == drawableId }.skin)
 		val copySkin = assertNotNull(duplicated.drawables.first { drawable -> drawable.id == copyId }.skin)
 

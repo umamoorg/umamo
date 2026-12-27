@@ -1,5 +1,6 @@
 package org.umamo.edit.export
 
+import org.umamo.edit.SelectionTarget
 import org.umamo.edit.mesh.MergeTarget
 import org.umamo.edit.mesh.MeshTopologyOps
 import org.umamo.edit.mesh.withMeshTopologyEdit
@@ -7,9 +8,8 @@ import org.umamo.edit.parameter.withParameterCreated
 import org.umamo.edit.parameter.withParameterDeleted
 import org.umamo.edit.parameter.withParameterGroupCreated
 import org.umamo.edit.structure.withDeformerDeleted
-import org.umamo.edit.structure.withDeformerDuplicated
 import org.umamo.edit.structure.withDrawableDeleted
-import org.umamo.edit.structure.withDrawableDuplicated
+import org.umamo.edit.structure.withObjectsDuplicated
 import org.umamo.edit.structure.withPartDeleted
 import org.umamo.format.cmo3.Cmo3
 import org.umamo.format.cmo3.caff.CaffArchive
@@ -50,19 +50,36 @@ import kotlin.test.assertTrue
 class Cmo3ExportStructureRoundTripTest {
 	private val sample: File? = System.getProperty("cmo3.sample")?.let(::File)?.takeIf { it.isFile }
 
+	/** Where the files worth opening in the official editor are kept. */
+	private val exportDirectory = File("build/duplicate-export")
+
 	private class RoundTrip(
 		val edited: PuppetModel,
 		val reimported: PuppetModel,
 		val report: ExportReport,
 	)
 
-	private fun roundTrip(file: File, edit: (PuppetModel) -> PuppetModel): RoundTrip {
+	/**
+	 * Applies [edit] to the puppet of [file], exports it, and reads the export back.
+	 *
+	 * @param File     file   The CMO3 file.
+	 * @param String?  keptAs What to call the written file under [exportDirectory], or null to keep none.
+	 * @param Function edit   The edit under test.
+	 * @return RoundTrip The edited and reimported models and the export's report.
+	 */
+	private fun roundTrip(file: File, keptAs: String? = null, edit: (PuppetModel) -> PuppetModel): RoundTrip {
 		val cmo3 = Cmo3.read(file.readBytes())
 		val modelSource = cmo3.root as? CModelSource ?: error("${file.name}: root is not a CModelSource")
 		val edited = edit(Cmo3Import.fromModelSource(modelSource))
 		val report = Cmo3Export.apply(edited, cmo3)
-		val reimportedSource =
-			Cmo3.read(Cmo3.write(cmo3)).root as? CModelSource ?: error("re-read root is not a CModelSource")
+		val written = Cmo3.write(cmo3)
+
+		if (keptAs != null) {
+			exportDirectory.mkdirs()
+			File(exportDirectory, "${file.nameWithoutExtension}${keptAs}ExportTest.cmo3").writeBytes(written)
+		}
+
+		val reimportedSource = Cmo3.read(written).root as? CModelSource ?: error("re-read root is not a CModelSource")
 
 		return RoundTrip(edited, Cmo3Import.fromModelSource(reimportedSource), report)
 	}
@@ -76,46 +93,49 @@ class Cmo3ExportStructureRoundTripTest {
 
 	/**
 	 * Asserts a clean round trip except the tolerated per-drawable residues: TEXTURE_SOURCE
-	 * (editor-only state) and bounded-ULP GEOMETRY/BLEND_SHAPES drift on [drawableId].  The export
+	 * (editor-only state) and bounded-ULP GEOMETRY/BLEND_SHAPES drift on [drawableIds].  The export
 	 * report may carry WeldDivergence (a topology edit leaves the imported weld by definition) but
 	 * nothing else; the geometry grid and every edited cell must survive - a vanished grid or cell
 	 * is loss, not drift.
 	 *
-	 * @param RoundTrip  result     The edited/reimported model pair and export report under test.
-	 * @param DrawableId drawableId The one drawable allowed to carry the tolerated residues.
-	 * @param String     label      Test-scenario label used in assertion failure messages.
+	 * @param RoundTrip       result      The edited/reimported model pair and export report under test.
+	 * @param Set<DrawableId> drawableIds The drawables allowed to carry the tolerated residues.
+	 * @param String          label       Test-scenario label used in assertion failure messages.
 	 */
-	private fun assertLosslessExceptDrawableResidue(result: RoundTrip, drawableId: DrawableId, label: String) {
+	private fun assertLosslessExceptDrawableResidue(result: RoundTrip, drawableIds: Set<DrawableId>, label: String) {
 		assertTrue(
 			result.report.notices.all { notice -> notice is ExportNotice.WeldDivergence },
 			"$label: unexpected notices ${result.report.notices}",
 		)
-		val editedGrid = result.edited.drawables.first { it.id == drawableId }.geometryGrid
-		val reimportedGrid = result.reimported.drawables.first { it.id == drawableId }.geometryGrid
-		assertTrue(
-			(editedGrid == null) == (reimportedGrid == null),
-			"$label: geometry grid presence changed through the round trip",
-		)
 
-		if (editedGrid != null && reimportedGrid != null) {
-			val reimportedByCoordinate =
-				reimportedGrid.cells.associate { cell -> cell.coordinate.toList() to cell.form.positionDeltas }
-			var maxComponentDifference = 0f
+		for (drawableId in drawableIds) {
+			val editedGrid = result.edited.drawables.first { it.id == drawableId }.geometryGrid
+			val reimportedGrid = result.reimported.drawables.first { it.id == drawableId }.geometryGrid
+			assertTrue(
+				(editedGrid == null) == (reimportedGrid == null),
+				"$label: geometry grid presence of ${drawableId.raw} changed through the round trip",
+			)
 
-			for (cell in editedGrid.cells) {
-				val reimportedDeltas = reimportedByCoordinate[cell.coordinate.toList()]
-				assertTrue(reimportedDeltas != null, "$label: cell ${cell.coordinate.toList()} vanished")
+			if (editedGrid != null && reimportedGrid != null) {
+				val reimportedByCoordinate =
+					reimportedGrid.cells.associate { cell -> cell.coordinate.toList() to cell.form.positionDeltas }
+				var maxComponentDifference = 0f
 
-				for (component in cell.form.positionDeltas.indices) {
-					maxComponentDifference =
-						maxOf(
-							maxComponentDifference,
-							abs(cell.form.positionDeltas[component] - reimportedDeltas[component]),
-						)
+				for (cell in editedGrid.cells) {
+					val reimportedDeltas = reimportedByCoordinate[cell.coordinate.toList()]
+					assertTrue(reimportedDeltas != null, "$label: cell ${cell.coordinate.toList()} of ${drawableId.raw} vanished")
+
+					for (component in cell.form.positionDeltas.indices) {
+						maxComponentDifference =
+							maxOf(
+								maxComponentDifference,
+								abs(cell.form.positionDeltas[component] - reimportedDeltas[component]),
+							)
+					}
 				}
-			}
 
-			assertTrue(maxComponentDifference < 1e-3f, "$label: geometry drifted by $maxComponentDifference")
+				assertTrue(maxComponentDifference < 1e-3f, "$label: geometry of ${drawableId.raw} drifted by $maxComponentDifference")
+			}
 		}
 
 		val residual = diffPuppetModels(result.reimported, result.edited)
@@ -134,7 +154,7 @@ class Cmo3ExportStructureRoundTripTest {
 				residual.document.isEmpty() &&
 				residual.drawables.all { entityDiff ->
 					entityDiff is EntityDiff.Changed &&
-						entityDiff.id == drawableId &&
+						entityDiff.id in drawableIds &&
 						tolerated.containsAll(
 							entityDiff.fields,
 						)
@@ -204,12 +224,57 @@ class Cmo3ExportStructureRoundTripTest {
 		val result =
 			roundTrip(file) { puppet ->
 				val sourceDrawable = puppet.drawables.first { it.mesh != null }
-				val (duplicated, newId) =
-					puppet.withDrawableDuplicated(sourceDrawable.id) ?: error("duplicate refused")
-				duplicateId = newId
-				duplicated
+				val duplicated = puppet.withObjectsDuplicated(listOf(SelectionTarget.Drawable(sourceDrawable.id))) ?: error("duplicate refused")
+				duplicateId = duplicated.drawableCopies.getValue(sourceDrawable.id)
+				duplicated.model
 			}
-		assertLosslessExceptDrawableResidue(result, duplicateId!!, "drawable duplicate")
+		assertLosslessExceptDrawableResidue(result, setOf(duplicateId!!), "drawable duplicate")
+	}
+
+	/**
+	 * Two glued meshes, and a drawable with a mask of its own, duplicated together: every copy is new to the file, so
+	 * the export has to resolve a mask and a glue between objects it creates in the same pass.
+	 */
+	@Test
+	fun masksAndGlueAmongDuplicatesSurviveRoundTrip() {
+		val file = sampleOrSkip()
+		var glued: Pair<DrawableId, DrawableId>? = null
+		var clipped: DrawableId? = null
+		var mask: DrawableId? = null
+		var copies: Map<DrawableId, DrawableId> = emptyMap()
+		val result =
+			roundTrip(file, keptAs = "MaskAndGlue") { puppet ->
+				val meshes = puppet.drawables.filter { drawable -> drawable.mesh != null }.associateBy { drawable -> drawable.id }
+				val glue =
+					puppet.glues.firstOrNull { candidate -> candidate.meshA in meshes && candidate.meshB in meshes }
+						?: skipTest("${file.name} holds no glue; skipping the mask and glue duplicate round trip")
+				val (clippedId, maskId) =
+					meshes.values.firstNotNullOfOrNull { drawable -> drawable.maskedBy.firstOrNull(meshes::containsKey)?.let { found -> drawable.id to found } }
+						?: skipTest("${file.name} holds no masked drawable; skipping the mask and glue duplicate round trip")
+				val sources = setOf(glue.meshA, glue.meshB, clippedId, maskId)
+				val duplicated = puppet.withObjectsDuplicated(sources.map { id -> SelectionTarget.Drawable(id) }) ?: error("duplicate refused")
+				glued = glue.meshA to glue.meshB
+				clipped = clippedId
+				mask = maskId
+				copies = duplicated.drawableCopies
+				duplicated.model
+			}
+		assertLosslessExceptDrawableResidue(result, copies.values.toSet(), "mask and glue duplicate")
+
+		val reopened = result.reimported.drawables.associateBy { drawable -> drawable.id }
+		val originalMasks = reopened.getValue(clipped!!).maskedBy
+		val copiedMasks = reopened.getValue(copies.getValue(clipped)).maskedBy
+		assertTrue(mask!! in originalMasks, "the original stays clipped by the original mask")
+		assertEquals(originalMasks.map { id -> copies[id] ?: id }, copiedMasks, "the copy is clipped by the mask's copy, and by the masks that were not copied")
+
+		val (meshA, meshB) = glued!!
+		val pairsBetween = { first: DrawableId, second: DrawableId ->
+			result.reimported.glues
+				.filter { glue -> glue.meshA == first && glue.meshB == second }
+				.map { glue -> glue.pairs.map { pair -> listOf(pair.indexA, pair.indexB, pair.weightA, pair.weightB) } }
+		}
+		assertTrue(pairsBetween(meshA, meshB).isNotEmpty(), "the originals stay glued")
+		assertEquals(pairsBetween(meshA, meshB), pairsBetween(copies.getValue(meshA), copies.getValue(meshB)), "and the copies are glued to each other at the same vertices")
 	}
 
 	@Test
@@ -223,10 +288,10 @@ class Cmo3ExportStructureRoundTripTest {
 				val source =
 					puppet.deformers.filterIsInstance<Deformer.Rotation>().firstOrNull { rotation -> rotation.geometryGrid?.axes?.isNotEmpty() == true }
 						?: skipTest("${file.name} holds no keyed bone; skipping the bone duplicate round trip")
-				val (duplicated, newId) = puppet.withDeformerDuplicated(source.id) ?: error("duplicate refused")
+				val duplicated = puppet.withObjectsDuplicated(listOf(SelectionTarget.Deformer(source.id))) ?: error("duplicate refused")
 				sourceId = source.id
-				copyId = newId
-				duplicated
+				copyId = duplicated.deformerCopies.getValue(source.id)
+				duplicated.model
 			}
 		assertLossless(result, "bone duplicate")
 		val source = result.reimported.deformers.single { deformer -> deformer.id == sourceId } as Deformer.Rotation
@@ -303,6 +368,6 @@ class Cmo3ExportStructureRoundTripTest {
 						?: error("merge refused")
 				puppet.withMeshTopologyEdit(drawable.id, topologyResult.edit)
 			}
-		assertLosslessExceptDrawableResidue(result, editedId!!, "topology merge")
+		assertLosslessExceptDrawableResidue(result, setOf(editedId!!), "topology merge")
 	}
 }
