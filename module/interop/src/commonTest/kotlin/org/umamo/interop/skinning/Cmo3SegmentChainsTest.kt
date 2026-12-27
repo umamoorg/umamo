@@ -73,6 +73,44 @@ class Cmo3SegmentChainsTest {
 		assertContentEquals(floatArrayOf(1f, 1f, 0.5f, 0.3f), skin.influences[1].weights)
 	}
 
+	/** A glue naming a vertex one of its segments does not hold refuses the chain, with segments keyed alike too. */
+	@Test
+	fun aGluedVertexASegmentLacksRefusesTheChain() {
+		// Both segments are keyed on the same axis, so the checks set their keyed copies of each glued vertex side by side.
+		val puppet = stripPuppet().withDrawable(RIG_SEGMENT_TIP) { tip -> tip.copy(geometryGrid = rigGrid(4, 1f)) }
+		val survey = stripSurvey(puppet)
+		val surveyed = survey.chains.single()
+		// The root segment holds v0, and the tip holds v4; neither holds the other's.
+		val uids = intArrayOf(rigUid(2), rigUid(3), rigUid(0), rigUid(4))
+		val glue = GraphGlue(RIG_SEGMENT_ROOT, RIG_SEGMENT_TIP, uids, uids, FloatArray(4) { 0.5f }, FloatArray(4) { 0.5f }, GlueIntensity.StaticOne)
+		val chainWithGlue = SkinningChain(surveyed.segments, listOf(glue), surveyed.original, surveyed.originalNamedByPart, surveyed.originalMatchedByUid, surveyed.skinningPartIdStr)
+		val chain = segmentChainsOf(SkinningSurvey(survey.meshes, listOf(glue), listOf(chainWithGlue), emptyList()), puppet).single()
+
+		assertEquals(setOf<ChainViolation>(ChainViolation.GluedVertexNotShared(0, rigUid(0)), ChainViolation.GluedVertexNotShared(0, rigUid(4))), chain.violations.toSet())
+		assertSame(puppet, liftSkinningChains(puppet, listOf(chain)).puppet)
+		assertEquals(6, checkChain(chainWithGlue, survey, puppet).comparableDeltaSamples, "the two vertices both segments hold are still compared at each of the three keys")
+	}
+
+	/** A segment, or a hidden original, with fewer UIDs than its triangles have vertices is a finding, not a failed read. */
+	@Test
+	fun aMeshShortOfUidsRefusesTheChain() {
+		val puppet = stripPuppet()
+		val survey = stripSurvey(puppet)
+		val surveyed = survey.chains.single()
+		val shortTip = shortOfUids(surveyed.segments[1])
+		val shortSegment = SkinningChain(listOf(surveyed.segments[0], shortTip), surveyed.glues, surveyed.original, surveyed.originalNamedByPart, surveyed.originalMatchedByUid, surveyed.skinningPartIdStr)
+		val refused = segmentChainsOf(SkinningSurvey(survey.meshes, survey.glues, listOf(shortSegment), emptyList()), puppet).single()
+
+		assertEquals(listOf<ChainViolation>(ChainViolation.SegmentImportMismatch(RIG_SEGMENT_TIP, "imports 4 vertices against 3 UIDs")), refused.violations)
+		assertSame(puppet, liftSkinningChains(puppet, listOf(refused)).puppet)
+
+		val shortOriginal = SkinningChain(surveyed.segments, surveyed.glues, shortOfUids(assertNotNull(surveyed.original)), surveyed.originalNamedByPart, surveyed.originalMatchedByUid, surveyed.skinningPartIdStr)
+		val taken = segmentChainsOf(SkinningSurvey(survey.meshes, survey.glues, listOf(shortOriginal), emptyList()), puppet).single()
+
+		assertEquals(emptyList(), taken.violations.map { violation -> violation.description })
+		assertNull(taken.original, "the segments merge without it")
+	}
+
 	/** Three segments, two of them welded to the first, are one chain: the glues need not run along one path. */
 	@Test
 	fun aSegmentWeldedToTwoOthersIsOneChain() {
@@ -147,4 +185,13 @@ class Cmo3SegmentChainsTest {
 		assertEquals(listOf<ChainViolation>(ChainViolation.CompositeMaskedByPartOfChain(RIG_PART)), segmentChainsOf(stripSurvey(masked), masked).single().violations)
 		assertEquals(emptyList(), segmentChainsOf(stripSurvey(byAll), byAll).single().violations)
 	}
+
+	/**
+	 * A graph mesh with its last vertex's UID missing.
+	 *
+	 * @param GraphMesh mesh The whole mesh.
+	 * @return GraphMesh The mesh, one UID short.
+	 */
+	private fun shortOfUids(mesh: GraphMesh): GraphMesh =
+		GraphMesh(mesh.drawableId, mesh.uuid, mesh.uids.copyOf(mesh.uids.size - 1), mesh.nextPointUid, mesh.positions, mesh.uvs, mesh.indices, mesh.isVisible, mesh.partUuid, mesh.modelImageUuid)
 }

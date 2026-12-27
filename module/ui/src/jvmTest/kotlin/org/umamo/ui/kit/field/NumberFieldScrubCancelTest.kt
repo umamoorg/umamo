@@ -39,6 +39,7 @@ import org.umamo.ui.workspace.shell.toShellKeyStroke
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -74,6 +75,9 @@ class NumberFieldScrubCancelTest {
 
 		/** Whether the field is in the composition; flipping it unmounts the field mid-drag. */
 		var fieldMounted by mutableStateOf(true)
+
+		/** Whether the field takes input; clearing it disables the field mid-drag. */
+		var fieldEnabled by mutableStateOf(true)
 	}
 
 	/** A selection handle over a mutable slot, non-empty to start, so the clear-selection arm's effect shows. */
@@ -210,6 +214,35 @@ class NumberFieldScrubCancelTest {
 			assertTrue(harness.committed.isEmpty())
 		}
 
+	/** A field disabled mid-drag cancels too: its value shows, nothing lands, and Escape is the shell's again. */
+	@Test
+	fun disablingMidScrubCancels() =
+		runComposeUiTest {
+			val harness = Harness()
+			mount(this, harness)
+
+			pressAndScrub(this)
+			assertNotNull(harness.scrubCancel.cancel, "precondition: the scrub parked its cancel")
+			runOnIdle { harness.fieldEnabled = false }
+			waitForIdle()
+
+			assertEquals(1, harness.cancels, "the field's owner puts back what the scrub previewed")
+			assertNull(harness.scrubCancel.cancel, "the seam is released with the scrub")
+			onNodeWithText(START_TEXT).assertExists()
+
+			pressEscape(this)
+			assertEquals(1, harness.selection.sets, "Escape goes to the shell, with no scrub left to cancel")
+			release(this)
+			assertTrue(harness.committed.isEmpty())
+
+			runOnIdle { harness.fieldEnabled = true }
+			waitForIdle()
+			pressAndScrub(this)
+			release(this)
+			assertEquals(1, harness.committed.size, "a field enabled again scrubs as before")
+			assertEquals(1, harness.cancels)
+		}
+
 	/** A chevron press never takes focus off the root, so the chevron's disappearance strands nothing. */
 	@Test
 	fun aChevronPressLeavesTheRootFocused() =
@@ -303,6 +336,7 @@ class NumberFieldScrubCancelTest {
 			modifier = Modifier.width(FIELD_WIDTH).testTag(FIELD_TAG),
 			decimals = 1,
 			showFill = false,
+			enabled = harness.fieldEnabled,
 			onPreview = { previewed -> harness.previewed.add(previewed) },
 			onScrubCancel = { harness.cancels++ },
 		)

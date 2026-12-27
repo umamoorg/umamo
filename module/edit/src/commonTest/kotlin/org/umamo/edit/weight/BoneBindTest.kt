@@ -566,6 +566,15 @@ class BoneBindTest {
 		}
 	}
 
+	/** An envelope that holds no vertex gives its bone no group, and the skin is the one that was there. */
+	@Test
+	fun aBindThatReachesNoVertexLeavesTheSkinAsItWas() {
+		val skin = bound(limbPuppet(), bind(chain)).skin
+
+		assertSame(skin, bound(limbPuppet(skin), bind(setOf(LIMB_FAR), BindMethod.Envelope)).skin)
+		assertSame(skin, bound(limbPuppet(skin), bind(chain + LIMB_FAR)).skin, "nor does a bone too far off beside those it is on")
+	}
+
 	@Test
 	fun aDrawingOfAnotherMeshIsRefused() {
 		assertNull(limbPuppet().boundSkinOf(bind(chain), BindDrawable(LIMB, FloatArray(8)) { null }, emptySet()))

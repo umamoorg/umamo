@@ -1,8 +1,13 @@
 package org.umamo.interop.skinning
 
+import org.umamo.format.moc3.moc.MocVersion
 import org.umamo.interop.DrawableField
 import org.umamo.interop.EntityDiff
+import org.umamo.interop.ExportEntityCategory
+import org.umamo.interop.ExportNotice
+import org.umamo.interop.ExportNoticeReason
 import org.umamo.interop.diffPuppetModels
+import org.umamo.interop.moc3.export.Moc3Export
 import org.umamo.runtime.model.BlendShapeBinding
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
@@ -12,6 +17,7 @@ import org.umamo.runtime.model.Glue
 import org.umamo.runtime.model.GluePair
 import org.umamo.runtime.model.MeshForm
 import org.umamo.runtime.model.OrgChild
+import org.umamo.runtime.model.Part
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.SkinBinding
 import org.umamo.runtime.model.SkinInfluence
@@ -42,6 +48,29 @@ class SkinRoundTripTest {
 	 * @return PuppetModel The puppet.
 	 */
 	private fun withSkin(change: (SkinBinding) -> SkinBinding): PuppetModel = lifted.withDrawable(RIG_ORIGINAL) { drawable -> drawable.copy(skin = change(checkNotNull(drawable.skin))) }
+
+	/**
+	 * The strip as two triangles with no vertex in common, each blended throughout between two deformers the other has
+	 * none of.
+	 *
+	 * @param Drawable drawable The strip.
+	 * @return Drawable The two islands.
+	 */
+	private fun asBlendedIslands(drawable: Drawable): Drawable {
+		val mesh = checkNotNull(drawable.mesh)
+
+		return drawable.copy(
+			mesh = DrawableMesh(mesh.positions, mesh.localPositions, mesh.uvs, intArrayOf(0, 1, 2, 3, 5, 4)),
+			skin =
+				SkinBinding(
+					listOf(
+						SkinInfluence(RIG_BONE_ROOT, intArrayOf(0, 1, 2), floatArrayOf(0.25f, 0.5f, 0.75f), rigValues(rigShifted(100f), intArrayOf(0, 1, 2))),
+						SkinInfluence(RIG_BONE_TIP, intArrayOf(0, 1, 2), floatArrayOf(0.75f, 0.5f, 0.25f), rigValues(rigShifted(200f), intArrayOf(0, 1, 2))),
+						SkinInfluence(RIG_BONE_END, intArrayOf(3, 4, 5), FloatArray(3) { 0.5f }, rigValues(rigShifted(400f), intArrayOf(3, 4, 5))),
+					),
+				),
+		)
+	}
 
 	/**
 	 * An influence with only some of its members.
@@ -345,20 +374,7 @@ class SkinRoundTripTest {
 	 */
 	@Test
 	fun islandsNoGlueJoinsComeBackAsTheHiddenMeshTheyWereCutFrom() {
-		val session =
-			withSkin {
-				SkinBinding(
-					listOf(
-						SkinInfluence(RIG_BONE_ROOT, intArrayOf(0, 1, 2), floatArrayOf(0.25f, 0.5f, 0.75f), rigValues(rigShifted(100f), intArrayOf(0, 1, 2))),
-						SkinInfluence(RIG_BONE_TIP, intArrayOf(0, 1, 2), floatArrayOf(0.75f, 0.5f, 0.25f), rigValues(rigShifted(200f), intArrayOf(0, 1, 2))),
-						SkinInfluence(RIG_BONE_END, intArrayOf(3, 4, 5), FloatArray(3) { 0.5f }, rigValues(rigShifted(400f), intArrayOf(3, 4, 5))),
-					),
-				)
-			}.withDrawable(RIG_ORIGINAL) { drawable ->
-				val mesh = checkNotNull(drawable.mesh)
-
-				drawable.copy(mesh = DrawableMesh(mesh.positions, mesh.localPositions, mesh.uvs, intArrayOf(0, 1, 2, 3, 5, 4)))
-			}
+		val session = lifted.withDrawable(RIG_ORIGINAL, ::asBlendedIslands)
 		val lowered = lowerSkins(session)
 		val held = asAFileHolds(lowered)
 
@@ -368,6 +384,36 @@ class SkinRoundTripTest {
 		val refused = liftSkinningChains(held, listOf(SegmentChain(lowered.chains.single().segmentIds, held.glues))).refused.single()
 
 		assertTrue(refused.violations.all { violation -> violation is ChainViolation.SegmentNotGlued }, "${refused.violations}")
+	}
+
+	/**
+	 * Islands no glue joins are reported by name wherever the file is read back with each as a drawable of its own: in
+	 * every bake, and in a project where no part names a hidden mesh that holds them all.
+	 */
+	@Test
+	fun islandsThatComeBackApartAreReported() {
+		val inPieces = { name: String -> listOf<ExportNotice>(ExportNotice.UnsupportedChange(ExportEntityCategory.Drawable, null, ExportNoticeReason.SkinReopensInPieces(listOf(name)))) }
+		val session = lifted.withDrawable(RIG_ORIGINAL, ::asBlendedIslands)
+		val lowered = lowerSkins(session)
+
+		assertEquals(emptyList(), lowered.notices(session, partJoinsPieces = true), "the part names the hidden mesh")
+		assertEquals(inPieces("Strip"), lowered.notices(session, partJoinsPieces = false))
+		assertTrue(inPieces("Strip").single() in Moc3Export.toMocDocument(session, MocVersion.V50).report.notices)
+
+		// The part's id is taken, so the segments' part is numbered and no longer names the hidden mesh.
+		val taken = session.copy(parts = session.parts + Part(id = RIG_SKINNING_PART, name = "Taken", children = emptyList()))
+		assertEquals(inPieces("Strip"), lowerSkins(taken).notices(taken, partJoinsPieces = true))
+
+		// A file's chain with no hidden mesh is written back without one.
+		val lift = liftSkinningChains(stored, listOf(stripChain(stored, withOriginal = false)))
+		val named = lift.puppet.withDrawable(RIG_SEGMENT_ROOT, ::asBlendedIslands)
+		val onto = lowerSkins(named, StoredChains(stored, lift.puppet, lift.lifted))
+		assertEquals(null, onto.chains.single().originalId)
+		assertEquals(inPieces(named.drawable(RIG_SEGMENT_ROOT).name), onto.notices(named, partJoinsPieces = true))
+
+		for (joined in listOf(lifted, withSkin { skin -> SkinBinding(skin.influences.take(1)) })) {
+			assertEquals(emptyList(), lowerSkins(joined).notices(joined, partJoinsPieces = false), "glue joins the segments")
+		}
 	}
 
 	/** Two weights a little short of 1, which the model takes as leaving the parent nothing, are written to sum to 1 and come back. */

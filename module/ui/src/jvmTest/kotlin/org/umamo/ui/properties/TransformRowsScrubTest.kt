@@ -453,7 +453,8 @@ class TransformRowsScrubTest {
 		runComposeUiTest {
 			val session = sessionSelecting(drawableTarget)
 			val renderSync = RecordingPuppetRenderSync()
-			mountTransformRows(session, drawableTarget, renderSync)
+			val scrubCancel = ScrubCancelController()
+			mountTransformRows(session, drawableTarget, renderSync, scrubCancel = scrubCancel)
 			val before = session.model.value
 
 			pressAndScrub(pointOfText(REST_POSITION_X))
@@ -462,6 +463,7 @@ class TransformRowsScrubTest {
 			waitForIdle()
 
 			assertEquals(1, renderSync.resyncs, "the disabled field's preview must go")
+			assertNull(scrubCancel.cancel, "and its cancel, or Escape would go on cancelling a scrub that ended")
 			releaseScrub()
 			assertSame(before, session.model.value, "a field disabled mid-drag commits nothing")
 		}

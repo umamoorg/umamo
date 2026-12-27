@@ -182,6 +182,21 @@ class BoneBindEditsTest {
 		assertEquals(AdjustableOperationKind.BindToBones, assertNotNull(session.adjustableOperation.value).kind)
 	}
 
+	/** Bones whose envelopes hold no vertex change nothing, on a drawable with groups and on one with none. */
+	@Test
+	fun aBindThatReachesNoVertexRecordsNothing() {
+		for (method in listOf(null, BindMethod.Automatic)) {
+			val session = EditorSession(puppet())
+			method?.let { first -> session.bindBoth(first) }
+			val before = session.steps()
+			val model = session.model.value
+
+			assertFalse(session.bindBoth(BindMethod.Envelope, setOf(LIMB_FAR)), "after $method")
+			assertEquals(before, session.steps(), "after $method")
+			assertSame(model, session.model.value, "after $method")
+		}
+	}
+
 	@Test
 	fun automaticWeightsOfAFreshBindAreTheOnesItGave() {
 		val session = EditorSession(puppet())

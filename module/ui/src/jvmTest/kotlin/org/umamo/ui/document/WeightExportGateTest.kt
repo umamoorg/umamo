@@ -511,8 +511,8 @@ class WeightExportGateTest {
 		}
 
 	/**
-	 * Bakes a session to a MOC3, keeps the files, and opens them again, holding the bake to giving no weight up and to
-	 * every chain in it merging.
+	 * Bakes a session to a MOC3, keeps the files, and opens them again, holding the bake to giving no weight up, to
+	 * every chain in it merging, and to its report naming every drawable that opens as several, and no other.
 	 *
 	 * @param PuppetDocument document The document the session is on.
 	 * @param EditorSession  session  The session.
@@ -533,6 +533,12 @@ class WeightExportGateTest {
 
 		assertEquals(emptyList(), reducedWeightsIn(bundle.report.notices), "$name: the bake gives no weight up")
 		assertEquals(emptyList(), reloaded.refusedChains.map { chain -> chain.violations.map { violation -> violation.description } }, "$name: the bake's chains merge")
+
+		val heldIds = model.drawables.mapTo(HashSet()) { drawable -> drawable.id }
+		// A piece past the first is named after the drawable, with its segment's place in brackets.
+		val openedAsSeveral = model.drawables.filter { held -> reloaded.puppet.drawables.count { read -> read.id == held.id || (read.id !in heldIds && read.name.substringBefore('[') == held.name) } > 1 }
+		val reported = bundle.report.notices.mapNotNull { notice -> (notice as? ExportNotice.UnsupportedChange)?.reason as? ExportNoticeReason.SkinReopensInPieces }.flatMap { reason -> reason.drawableNames }
+		assertEquals(openedAsSeveral.map { held -> held.name }, reported, "$name: the report names the drawables that open in pieces")
 
 		return reloaded.puppet
 	}
@@ -737,8 +743,9 @@ class WeightExportGateTest {
 	 * @param PuppetDocument document The document the session is on.
 	 * @param EditorSession  session  The session.
 	 * @param String         name     The kept folder's name, without the ending every kept bake takes.
+	 * @return PuppetModel The bake, opened.
 	 */
-	private fun assertTheBakeDrawsTheProject(document: PuppetDocument, session: EditorSession, name: String) {
+	private fun assertTheBakeDrawsTheProject(document: PuppetDocument, session: EditorSession, name: String): PuppetModel {
 		val model = session.model.value
 		val reopened = reopenedBakeOf(document, session, name)
 		val shown = model.drawables.filter { drawable -> drawable.isVisible }
@@ -761,6 +768,8 @@ class WeightExportGateTest {
 				assertTrue(stray <= BAKE_SLACK, "$name: at $pose the bake draws ${drawableId.raw} $stray px from where the session does")
 			}
 		}
+
+		return reopened
 	}
 
 	/**
@@ -783,7 +792,8 @@ class WeightExportGateTest {
 		assertTrue(plain.size > 100, "the sample is a whole rig: ${plain.size} plain drawables")
 		assertEquals(document.puppet.drawables.size, skinnedOf(session.model.value).size, "all of it is bound")
 		assertEquals(emptyList(), faultsOfCmo3Export(document, session, "${file.nameWithoutExtension}ProjectBound", weightedAnew = true, asDrawn = true))
-		assertTheBakeDrawsTheProject(document, session, "${file.nameWithoutExtension}ProjectBound")
+		val baked = assertTheBakeDrawsTheProject(document, session, "${file.nameWithoutExtension}ProjectBound")
+		assertTrue(baked.drawables.size > document.puppet.drawables.count { drawable -> drawable.isVisible }, "the sample has a mesh whose islands open as drawables of their own")
 	}
 
 	/** A chain the project came with, whose groups are warps, bound again to bones, and to its own warps by either method. */

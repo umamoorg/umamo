@@ -519,7 +519,14 @@ private fun PuppetModel.boundSkinWith(
 	// A new group that ends up with no vertex is left out, except a warp's that has no bone to take weights from.  A
 	// group that was there stays, empty or not.
 	val holding = bound.influences.filter { influence -> influence.memberCount > 0 || influence.deformerId in roles.warpsWithNoBone || skin.influenceOf(influence.deformerId) != null }
-	val findings = BindFindings(drawable.id, roles.leftOut, roles.warpsWithNoBone, outOfReach.toList(), weigher.islandsOutOfSight)
+	// The skin itself where no group changed, so that a bind which reached nothing is seen to have done nothing.
+	val unchanged = holding.size == skin.influences.size && holding.indices.all { influenceIndex -> holding[influenceIndex] === skin.influences[influenceIndex] }
+	val settled =
+		when {
+			unchanged -> skin
+			holding.size == bound.influences.size -> bound
+			else -> SkinBinding(holding)
+		}
 
-	return BoundSkin(if (holding.size == bound.influences.size) bound else SkinBinding(holding), findings)
+	return BoundSkin(settled, BindFindings(drawable.id, roles.leftOut, roles.warpsWithNoBone, outOfReach.toList(), weigher.islandsOutOfSight))
 }

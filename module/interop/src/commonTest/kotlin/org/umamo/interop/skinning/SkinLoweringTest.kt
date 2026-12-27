@@ -764,9 +764,9 @@ class SkinLoweringTest {
 		val weakened = lowerSkins(lifted.copy(glues = listOf(onShared)), storedChains)
 
 		assertEquals(listOf(RIG_ORIGINAL), weakened.weakenedGlueDrawableIds)
-		assertEquals(listOf<ExportNotice>(ExportNotice.UnsupportedChange(ExportEntityCategory.Drawable, null, ExportNoticeReason.SkinGlueWeakened(listOf("Strip")))), weakened.notices(lifted))
+		assertEquals(listOf<ExportNotice>(ExportNotice.UnsupportedChange(ExportEntityCategory.Drawable, null, ExportNoticeReason.SkinGlueWeakened(listOf("Strip")))), weakened.notices(lifted, partJoinsPieces = false))
 		assertEquals(emptyList(), lowerSkins(lifted.copy(glues = listOf(onWhole)), storedChains).weakenedGlueDrawableIds)
-		assertEquals(emptyList(), lowerSkins(lifted.copy(glues = listOf(onWhole)), storedChains).notices(lifted))
+		assertEquals(emptyList(), lowerSkins(lifted.copy(glues = listOf(onWhole)), storedChains).notices(lifted, partJoinsPieces = false))
 		assertEquals(emptyList(), lowerSkins(lifted, storedChains).weakenedGlueDrawableIds, "a glue on another drawable says nothing of a skin")
 
 		val wholeAndNone =

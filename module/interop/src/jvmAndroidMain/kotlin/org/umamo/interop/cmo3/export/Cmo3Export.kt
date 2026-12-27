@@ -163,7 +163,7 @@ object Cmo3Export {
 		val sessionNameById = edited.drawables.associate { drawable -> drawable.id to drawable.name }
 		// What a file cannot hold of a skin exactly is said whatever is written: weights given up can leave a
 		// skin as the file already has it.
-		val inexactSkins = lowered.notices(edited)
+		val inexactSkins = lowered.notices(edited, partJoinsPieces = true)
 
 		if (diff.isEmpty) {
 			return ExportReport(ExportFormat.Cmo3, inexactSkins)

@@ -730,8 +730,8 @@ private fun importedUvsAgree(chain: SkinningChain, drawables: List<Drawable>, me
 	}
 
 /**
- * The keyed-delta differences between the two copies of each glued vertex, for every cell both copies'
- * segments key on the same grid.  Deltas are compared in each copy's own parent space, which lines up
+ * The keyed-delta differences between the two copies of each glued vertex both segments hold, for every cell both
+ * copies' segments key on the same grid.  Deltas are compared in each copy's own parent space, which lines up
  * where the bones are unrotated at rest.
  *
  * @param SkinningChain   chain     The chain.
@@ -760,11 +760,15 @@ private fun deltaSamples(chain: SkinningChain, drawables: List<Drawable?>): List
 			val cellB = gridB.cellsByLinearIndex[linearIndex] ?: continue
 
 			for (uid in glue.uidsA) {
-				val indexA = segmentA.indexOfUid.getValue(uid) * 2
-				val indexB = segmentB.indexOfUid.getValue(uid) * 2
+				// A glue can name a vertex a segment lacks, which the pairing check reports.
+				val indexA = (segmentA.indexOfUid[uid] ?: continue) * 2
+				val indexB = (segmentB.indexOfUid[uid] ?: continue) * 2
 				val deltasA = cellA.form.positionDeltas
 				val deltasB = cellB.form.positionDeltas
-				samples.add(hypot(deltasA[indexA] - deltasB[indexB], deltasA[indexA + 1] - deltasB[indexB + 1]))
+
+				if (indexA + 1 < deltasA.size && indexB + 1 < deltasB.size) {
+					samples.add(hypot(deltasA[indexA] - deltasB[indexB], deltasA[indexA + 1] - deltasB[indexB + 1]))
+				}
 			}
 		}
 	}
@@ -775,11 +779,15 @@ private fun deltaSamples(chain: SkinningChain, drawables: List<Drawable?>): List
 /**
  * A mesh's triangles as UID triples, winding kept.
  *
+ * A file can hold fewer UIDs than vertices, so a triangle with a corner that has none is left out.
+ *
  * @param GraphMesh mesh The mesh.
  * @return List<List<Int>> The triangles.
  */
 fun triangleUidsOf(mesh: GraphMesh): List<List<Int>> =
-	(0 until mesh.indices.size / 3).map { triangleIndex -> List(3) { corner -> mesh.uids[mesh.indices[triangleIndex * 3 + corner]] } }
+	(0 until mesh.indices.size / 3).mapNotNull { triangleIndex ->
+		List(3) { corner -> mesh.uids.getOrNull(mesh.indices[triangleIndex * 3 + corner]) ?: return@mapNotNull null }
+	}
 
 /**
  * A triangle rotated so its smallest UID comes first, which keeps its winding and makes equal triangles equal.
