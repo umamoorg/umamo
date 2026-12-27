@@ -51,7 +51,7 @@ private val SEGMENT_HEIGHT = 20.dp
 private val SEGMENT_ICON_SIZE = 16.dp
 
 /** The hairline seam between adjacent segments (the surface behind shows through). */
-private val SEGMENT_GAP = 1.dp
+val SEGMENT_GAP = 1.dp
 
 /** The inset of a labeled segment's glyph and label from its edges. */
 private val SEGMENT_LABEL_INSET = 6.dp

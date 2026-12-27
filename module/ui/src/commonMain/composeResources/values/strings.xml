@@ -1319,7 +1319,6 @@
 	<string name="properties_field_culling">Cull Back Faces</string>
 	<string name="properties_field_invert_mask">Invert Mask</string>
 	<string name="properties_field_auto_normalize">Auto Normalize</string>
-	<string name="properties_field_over_weight_limit">Over Weight Limit</string>
 	<string name="properties_field_flip_x">Flip X</string>
 	<string name="properties_field_flip_y">Flip Y</string>
 	<string name="properties_field_head_x">Head X</string>
@@ -1503,7 +1502,6 @@
 	<string name="properties_field_masked_by_description">Clips this drawable to the drawables listed here, so it shows only where they have art.</string>
 	<string name="properties_field_invert_mask_description">Shows the drawable only where its masks have no art, instead of only where they do.</string>
 	<string name="properties_field_auto_normalize_description">Keeps each vertex's bone weights summing to 1.  A weight you set scales the vertex's other unlocked weights to fill the rest.</string>
-	<string name="properties_field_over_weight_limit_description">How many vertices would lose weight in an export to CMO3 or MOC3.  Both hold two deformers per vertex, its parent included, and a triangle's corners need one in common.  Limit Total makes the selected vertices fit.</string>
 	<string name="properties_field_opacity_deformer_description">Scales the opacity of everything this deformer moves, nested deformers included, from 0 (invisible) to 1 (unchanged).</string>
 	<string name="properties_field_multiply_color_deformer_description">Multiplies the colors of everything this deformer moves by this color.  White leaves them unchanged.</string>
 	<string name="properties_field_screen_color_deformer_description">Screens this color over everything this deformer moves.  Black leaves it unchanged.</string>

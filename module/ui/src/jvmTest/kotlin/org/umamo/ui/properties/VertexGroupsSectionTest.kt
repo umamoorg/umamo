@@ -15,6 +15,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -30,7 +31,6 @@ import org.umamo.edit.Selection
 import org.umamo.edit.SelectionOps
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.VertexGroupRef
-import org.umamo.edit.property.setRuntimeTarget
 import org.umamo.edit.weight.activeVertexGroupOf
 import org.umamo.edit.weight.lockedVertexGroupsOf
 import org.umamo.edit.weight.weightEditDrawableId
@@ -39,7 +39,6 @@ import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.OrgChild
-import org.umamo.runtime.model.RuntimeTarget
 import org.umamo.ui.LocalSettings
 import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.action.LocalCommands
@@ -55,18 +54,15 @@ import org.umamo.ui.resources.cmd_weights_select_over_limit_row
 import org.umamo.ui.resources.cmd_weights_smooth_row
 import org.umamo.ui.resources.menu_weights
 import org.umamo.ui.resources.properties_field_auto_normalize
-import org.umamo.ui.resources.properties_field_over_weight_limit
 import org.umamo.ui.resources.properties_section_vertex_groups
 import org.umamo.ui.resources.properties_vertex_group_lock
 import org.umamo.ui.resources.properties_vertex_group_parent
 import org.umamo.ui.resources.properties_vertex_group_remove
 import org.umamo.ui.resources.properties_vertex_groups_empty
-import org.umamo.ui.resources.status_mesh_vertices
 import org.umamo.ui.sidebar.ProvideSidebarLocals
 import org.umamo.ui.sidebar.builtInSidebarRegistry
 import org.umamo.ui.theme.UmamoTheme
 import org.umamo.ui.transform.SkinTestRig
-import org.umamo.ui.transform.limitTotalOnSelection
 import org.umamo.ui.workspace.AreaScope
 import org.umamo.ui.workspace.HoveredSurface
 import org.umamo.ui.workspace.SpaceKind
@@ -302,63 +298,6 @@ class VertexGroupsSectionTest {
 			assertEquals(4, session.meshSelection.value.elementsOf(strip).size, "Select took every vertex of the upper bone's group")
 		}
 
-	/** The count shows while an export would take weight, selects in Edit mode, and goes once the weights fit. */
-	@Test
-	fun theRowCountsTheVerticesOverTheLimitAndSelectsThem() =
-		runComposeUiTest {
-			val session = sessionShowing(strip.raw)
-			mount(session)
-			val label = getString(Res.string.properties_field_over_weight_limit)
-			val select = getString(Res.string.cmd_weights_select_over_limit_row)
-
-			onNodeWithText(label).assertExists()
-			onNodeWithText(getString(Res.string.status_mesh_vertices, 2, 4)).assertExists()
-			onNodeWithText(select).assertIsNotEnabled()
-
-			session.setMode(EditorMode.Edit)
-			waitForIdle()
-			onNodeWithText(select).assertIsEnabled().performClick()
-			waitForIdle()
-
-			assertEquals(setOf<MeshElement>(MeshElement.Vertex(1), MeshElement.Vertex(2)), session.meshSelection.value.elementsOf(strip))
-
-			session.limitTotalOnSelection(null)
-			waitForIdle()
-
-			onAllNodesWithText(label).assertCountEquals(0)
-			onAllNodesWithText(select).assertCountEquals(0)
-
-			session.undo()
-			waitForIdle()
-
-			onNodeWithText(label).assertExists()
-
-			session.setRuntimeTarget(RuntimeTarget.NoTarget)
-			waitForIdle()
-
-			onAllNodesWithText(label).assertCountEquals(0)
-		}
-
-	/** Over a drawable the Edit session does not hold, the button would select on another mesh, so the row is left out. */
-	@Test
-	fun theRowIsLeftOutOverADrawableOutsideTheSession() =
-		runComposeUiTest {
-			val session = sessionShowing(SkinTestRig.upperShare.raw)
-			session.setMode(EditorMode.Edit)
-			mount(session)
-
-			session.setSelection(SelectionOps.replace(SelectionTarget.Drawable(strip)))
-			waitForIdle()
-
-			onNodeWithText(UPPER_NAME).assertExists()
-			onAllNodesWithText(getString(Res.string.properties_field_over_weight_limit)).assertCountEquals(0)
-
-			session.setMode(EditorMode.Object)
-			waitForIdle()
-
-			onNodeWithText(getString(Res.string.properties_field_over_weight_limit)).assertExists()
-		}
-
 	@Test
 	fun theWeightAndAutoNormalizeAreTheSessionsOwn() =
 		runComposeUiTest {
@@ -377,18 +316,19 @@ class VertexGroupsSectionTest {
 		}
 
 	@Test
-	fun theMenuListsRemoveFromAllThenTheWeightTools() =
+	fun theMenuBesideTheAddFieldListsRemoveFromAllThenTheWeightTools() =
 		runComposeUiTest {
 			mount(sessionShowing(strip.raw))
 
 			onAllNodesWithText(getString(Res.string.cmd_weights_normalize_all_row)).assertCountEquals(0)
-			onNodeWithText(getString(Res.string.menu_weights)).performClick()
+			onNodeWithContentDescription(getString(Res.string.menu_weights)).performClick()
 			waitForIdle()
 
 			onNodeWithText(getString(Res.string.cmd_vertex_group_remove_from_all)).assertExists()
 			onNodeWithText(getString(Res.string.cmd_weights_normalize_all_row)).assertExists()
 			onNodeWithText(getString(Res.string.cmd_weights_smooth_row)).assertExists()
 			onNodeWithText(getString(Res.string.cmd_weights_limit_total_row)).assertExists()
+			onNodeWithText(getString(Res.string.cmd_weights_select_over_limit_row)).assertExists()
 			onNodeWithText(getString(Res.string.cmd_weights_automatic_row)).assertExists()
 			onNodeWithText(getString(Res.string.cmd_vertex_group_remove_all_row)).assertExists()
 		}
@@ -410,7 +350,7 @@ class VertexGroupsSectionTest {
 
 			onNodeWithText(UPPER_NAME).assertExists()
 			onNodeWithText(assign).assertExists()
-			onNodeWithText(weightsMenu).assertExists()
+			onNodeWithContentDescription(weightsMenu).assertExists()
 
 			session.setMeshSelection(MeshSelectionOps.replace(session.meshSelection.value, other, MeshElement.Vertex(0)))
 			waitForIdle()
@@ -433,7 +373,7 @@ class VertexGroupsSectionTest {
 
 			onNodeWithText(getString(Res.string.properties_vertex_groups_empty)).assertExists()
 			onAllNodesWithText(assign).assertCountEquals(0)
-			onAllNodesWithText(weightsMenu).assertCountEquals(0)
+			onAllNodesWithContentDescription(weightsMenu).assertCountEquals(0)
 			assertEquals(strip, session.weightEditDrawableId(), "the session still works on its own mesh")
 		}
 }

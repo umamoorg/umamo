@@ -1,5 +1,8 @@
 package org.umamo.ui.action
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.NonSkippableComposable
 import androidx.compose.ui.Modifier
@@ -8,9 +11,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import org.umamo.ui.kit.StackPosition
 import org.umamo.ui.kit.button.Button
 import org.umamo.ui.kit.button.IconButton
 import org.umamo.ui.kit.button.IconButtonAppearance
+import org.umamo.ui.kit.button.SEGMENT_GAP
+import org.umamo.ui.kit.stackPositionOf
 import org.umamo.ui.theme.UmamoIcon
 
 /*
@@ -46,13 +52,19 @@ internal fun ObserveForCommands(vararg values: Any?) {
  * When [underHeading] is true, the button uses [rowLabelText] instead of [titleText], matching a menu row under
  * the same family heading.
  *
- * @param String   commandId    The command.
- * @param Modifier modifier     The layout modifier.
- * @param Boolean  underHeading Whether the button uses the short row label.
+ * @param String        commandId     The command.
+ * @param Modifier      modifier      The layout modifier.
+ * @param Boolean       underHeading  Whether the button uses the short row label.
+ * @param StackPosition stackPosition The button's place in a row of joined buttons ([CommandButtonRow]).
  */
 @Composable
 @NonSkippableComposable
-internal fun CommandButton(commandId: String, modifier: Modifier = Modifier, underHeading: Boolean = false) {
+internal fun CommandButton(
+	commandId: String,
+	modifier: Modifier = Modifier,
+	underHeading: Boolean = false,
+	stackPosition: StackPosition = StackPosition.Single,
+) {
 	val commands = LocalCommands.current
 	val command = commands[commandId] ?: return
 	Button(
@@ -61,7 +73,34 @@ internal fun CommandButton(commandId: String, modifier: Modifier = Modifier, und
 		modifier = modifier,
 		primary = false,
 		enabled = command.isAvailable(),
+		stackPosition = stackPosition,
 	)
+}
+
+/**
+ * Related commands as one row of joined buttons, each as wide as the next.  A command that is not registered has no
+ * button, and the row closes over its place.
+ *
+ * @param List<String> commandIds   The commands, first to last.
+ * @param Modifier     modifier     The layout modifier.
+ * @param Boolean      underHeading Whether the buttons use the short row labels.
+ */
+@Composable
+@NonSkippableComposable
+internal fun CommandButtonRow(commandIds: List<String>, modifier: Modifier = Modifier, underHeading: Boolean = false) {
+	val commands = LocalCommands.current
+	val shown = commandIds.filter { commandId -> commands[commandId] != null }
+
+	Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SEGMENT_GAP)) {
+		shown.forEachIndexed { buttonIndex, commandId ->
+			CommandButton(
+				commandId,
+				modifier = Modifier.weight(1f),
+				underHeading = underHeading,
+				stackPosition = stackPositionOf(buttonIndex, shown.size),
+			)
+		}
+	}
 }
 
 /**

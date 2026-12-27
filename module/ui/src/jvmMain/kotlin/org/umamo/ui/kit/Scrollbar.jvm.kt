@@ -11,6 +11,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import org.umamo.ui.theme.LocalUmamoColors
 
 /**
@@ -49,6 +51,20 @@ actual fun BoxScope.VerticalScrollbarOverlay(scrollState: ScrollState) {
 			modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
 		)
 	}
+}
+
+/**
+ * Desktop actual: the bar's thickness while the content overflows.
+ *
+ * @param ScrollState scrollState The scroll state the overlay is drawn for.
+ * @return Dp The bar's thickness, or 0 while there is none.
+ */
+@Composable
+actual fun scrollbarGutter(scrollState: ScrollState): Dp {
+	// Int.MAX_VALUE is a scroll state that has not been measured, which says nothing about the content's height yet.
+	val overflows = scrollState.maxValue in 1 until Int.MAX_VALUE
+
+	return if (overflows) SCROLLBAR_THICKNESS else 0.dp
 }
 
 /**

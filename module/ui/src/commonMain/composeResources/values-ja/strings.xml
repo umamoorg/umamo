@@ -1167,7 +1167,6 @@
 	<string name="properties_field_culling">裏面をカリング</string>
 	<string name="properties_field_invert_mask">マスクを反転</string>
 	<string name="properties_field_auto_normalize">自動正規化</string>
-	<string name="properties_field_over_weight_limit">ウェイト上限の超過</string>
 	<string name="properties_field_flip_x">左右反転</string>
 	<string name="properties_field_flip_y">上下反転</string>
 	<string name="properties_field_head_x">ヘッド X</string>
@@ -1344,7 +1343,6 @@
 	<string name="properties_field_masked_by_description">ここに挙げたドローアブルでこのドローアブルをクリッピングし、それらのアートがある部分にだけ表示します。</string>
 	<string name="properties_field_invert_mask_description">マスクのアートがある部分ではなく、ない部分にだけドローアブルを表示します。</string>
 	<string name="properties_field_auto_normalize_description">各頂点のボーンのウェイトの合計を 1 に保ちます。ウェイトを設定すると、その頂点のロックされていないほかのウェイトが残りを埋めるように調整されます。</string>
-	<string name="properties_field_over_weight_limit_description">CMO3 や MOC3 へのエクスポート時にウェイトが失われる頂点の数。どちらの形式も、1 つの頂点に持てるデフォーマは親を含めて 2 つまでで、三角形の 3 つの頂点には共通のデフォーマが 1 つ必要です。「合計数を制限」を使うと、選択した頂点が収まるように調整されます。</string>
 	<string name="properties_field_opacity_deformer_description">このデフォーマが動かすすべてのもの（入れ子のデフォーマを含む）の不透明度に掛かります。0 で透明、1 で変化しません。</string>
 	<string name="properties_field_multiply_color_deformer_description">このデフォーマが動かすすべてのものの色に、この色を乗算します。白では変化しません。</string>
 	<string name="properties_field_screen_color_deformer_description">このデフォーマが動かすすべてのものに、この色をスクリーン合成します。黒では変化しません。</string>

@@ -104,6 +104,9 @@ enum class DropdownChipStyle {
  *   with a toggle it rides the chevron half, so a click on it opens the dropdown and never flips the toggle.
  * @param Color?            valueIconTint      A status color for the value glyph at rest, or null for the chip's own content
  *   color (a muted tint reads as Blender's inactive setting).
+ * @param Boolean           outlined           Whether a border frames the chip at rest.  Without one the fill runs to the chip's
+ *   edge, so it looks as tall as a field beside it.  Hover and the open state draw theirs either way, and a chip with a
+ *   toggle always has one.
  * @param Function          dropdown           The popup content, rendered while expanded.
  */
 @Composable
@@ -120,6 +123,7 @@ fun DropdownChip(
 	iconToggle: ChipToggle? = null,
 	valueIcon: UmamoIcon? = null,
 	valueIconTint: Color? = null,
+	outlined: Boolean = true,
 	dropdown: @Composable () -> Unit,
 ) {
 	// The popup is a child of this Box rather than of the padded chip Row: the position provider is
@@ -157,6 +161,7 @@ fun DropdownChip(
 				iconTint = iconTint,
 				valueIcon = valueIcon,
 				valueIconTint = valueIconTint,
+				outlined = outlined,
 			)
 		}
 
@@ -180,6 +185,7 @@ fun DropdownChip(
  * @param Color?            iconTint           A status color for the glyph at rest, or null for the content color.
  * @param UmamoIcon?        valueIcon          Optional glyph beside the chevron showing the dropdown's value.
  * @param Color?            valueIconTint      A status color for the value glyph at rest, or null for the content color.
+ * @param Boolean           outlined           Whether a border frames the chip at rest.
  */
 @Composable
 private fun PlainChipFace(
@@ -193,6 +199,7 @@ private fun PlainChipFace(
 	iconTint: Color?,
 	valueIcon: UmamoIcon?,
 	valueIconTint: Color?,
+	outlined: Boolean,
 ) {
 	val colors = LocalUmamoColors.current
 	val shapes = LocalUmamoShapes.current
@@ -211,7 +218,8 @@ private fun PlainChipFace(
 		when {
 			expanded -> colors.accent
 			hovered -> colors.panelBorderHover
-			else -> colors.panelBorder
+			outlined -> colors.panelBorder
+			else -> colors.tabBackground
 		}
 	val backgroundColor =
 		when {
