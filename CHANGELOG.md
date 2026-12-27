@@ -7,10 +7,74 @@ Umamo is early alpha.
 (Unreleased changes)
 
 ### Added
+* Bones: Rotation deformers are now bones with a head, tail, and length.  They can be seen, selected, and edited in the 2D Viewport.
+* Bones: Add Angle Parameter gives each selected bone a parameter that already has -45 to 45 degrees keyed.
+* Bones: Add Bone places a new bone at the center of the selection or at the 2D cursor.
+* Bones: Auto-Name Left/Right and Flip Left/Right name the selected bones by which side they are on.
+* Bones: Edit Mode edits the head and tail of a bone at rest.  Extrude(E) pulls a new bone out of either end.
+* Bones: Envelopes set the area around a bone that Bind with Envelope Weights gives weight to.  Alt+S scales the radius and Ctrl+Alt+S scales the falloff in Edit Mode.
+* Bones: Object Mode can now grab, rotate, scale, and duplicate whole bones.
+* Bones: Pose Mode can now grab, rotate, and scale bones and key them to parameters.  Insert Key by Type(K) has a new Bone choice.
+* Format: CMO3 and MOC3 import now reads Cubism skinning back into a single mesh with bone weights instead of separate meshes held together with glue.
+* Format: CMO3 and MOC3 export now shows a notice when bone weights or bone envelopes can not be written exactly.
+* Keymap: The Cubism preset now has Shift+D for Duplicate.
+* MIDI: MIDI controllers can now be used as an input device.  This is off by default and can be turned on in Settings -> MIDI.
+* MIDI: Buttons and pads can be bound to commands in the Keybindings settings alongside keyboard shortcuts.
+* MIDI: Knobs, sliders, and relative encoders can move parameters through 20 controller slots.
+* Object Mode: Add(Shift+A) opens a pie menu to add a bone or a warp deformer.
+* Object Mode: Delete(X) deletes the selected drawables, bones, and warp deformers while keeping anything under them in place.
+* Object Mode: Set Parent and Clear Parent move the selected objects under the active deformer, or out to the root, while keeping them in place.
+* Properties: The position, length, angle, and scale of a bone can now be edited.  These were read-only for rotation deformers.
+* Properties: New Vertex Groups section for drawables and Envelope section for bones on the Data tab.
+* Settings: New settings:
+	* Colors: Bone section under Deformers with idle, selected, active, unkeyed, hovered, and envelope colors.
+	* Colors: Zero Weights color under Mesh Editing.
+	* MIDI: Enable MIDI input, choose which devices to listen to, and set the encoder step.
+* Sidebar: New Vertex Weights panel to edit, copy, and normalize the weights of the active vertex in Edit Mode.
+* UI: Viewport Overlays has new Bones, Bone Envelopes, Vertex Group Weights, and Weight Limit Warnings toggles.
+* Vertex Weights: Drawables can now be weighted to multiple bones and warp deformers.
+* Vertex Weights: Selecting drawables and bones then using Parent(Ctrl+P) binds them with automatic weights, envelope weights, or empty groups.
+* Vertex Weights: Vertex groups can be edited by hand in Edit Mode from the Properties panel or the Vertex Groups(Ctrl+G) pie menu.  Groups can be locked and weights can be normalized automatically.
+* Vertex Weights: Weight tools for Automatic from Bones, Normalize, Normalize All, Invert, Clean, Quantize, Levels, Smooth, and Limit Total.
 
 ### Changed
+* Edit Mode: Clicking on another mesh being edited now makes it the active item, so the Properties panel and Sidebar follow it.
+* Edit Mode: Commands that do not apply to what is being edited, such as merging the points of a lattice, are now grayed out instead of showing a notice.
+* Format: (BREAKING CHANGE) UMA now stores the length of each bone.  Files saved in 0.6.0 and earlier that contain rotation deformers will not load in 0.7.0 and later.
+* Keymap: Ctrl+P in the default preset is now Parent instead of the command palette.  The command palette is still on Space.  The Cubism preset keeps Ctrl+P for the command palette.
+* Language: Rotation deformers are now called bones in the interface.
+* Language: Commands that make something new now say Add instead of Create, such as Add Warp Deformer.
+* Object Mode: Duplicating a copy now counts up from its number, so a copy of Hair.001 is Hair.002 instead of Hair.001.001.
+* Object Mode: Grabbing, rotating, or scaling an object is now refused with a notice while a deformer above it is holding an unkeyed pose, since the object would land in the wrong place.
+* Object Mode: Selection to Cursor, Selection to Active, and Selection to Grid now move every selected object to its own target, including objects inside of another selected object.
+* Operation Strip: Add Warp Deformer, Subdivide Lattice, and To Shape now start from the last used settings.
+* Outliner: The Armature row is now named Deformers.  Armature is being reused for a future bone only skeleton feature.
+* Parameters: Long parameter names now stay on one line and end in an ellipsis.
+* Pose Mode: Opacity, Colors, and All in the Insert Key by Type(K) pie menu have moved over by one to make room for Bone.
+* Properties, Sidebar: The Transform values now update live while scrubbing a parameter or dragging an object.
+* UI: Circle Select now highlights warp deformers while painting over them instead of only after releasing.
+* UI: The Deformers viewport overlay is now named Warp Deformers.
+* UI: The vertex dots on meshes and lattices now shrink when zoomed out so that they no longer cover up the lines.
 
 ### Fixed
+* Edit Mode: Merge at Last no longer merges at the wrong vertex when more than one mesh is being edited.
+* Format: CMO3 and MOC3 export no longer writes a period in the IDs of duplicated objects.
+* Format: CMO3 export no longer leaves a glue behind in the file after one of its meshes was deleted.
+* Format: CMO3 export no longer leaves a glue without a part after deleting the part that held it.  This could crash the Cubism 5.4 editor when opening the file.
+* Format: CMO3 export now updates which part a drawable or part belongs to after it is moved, and writes it for parts created in Umamo.
+* Format: CMO3 import and export now keep the IDs of glues.
+* Format: MOC3 export for Cubism 4.2 and later no longer writes files that the runtime rejects.  This happened with puppets that had no blend shapes and in Cubism 5.3 with puppets that had no isolated parts.
+* Keyform Sheet: The playhead now follows a change to the default value of a parameter that has not been moved yet.
+* Object Mode: Rotating and scaling around the Active Element now works when the active object is inside of another selected object.
+* Outliner: Dragging a warp deformer under a scaled rotation deformer no longer resizes the rotation deformers inside of it.
+* Outliner: Undo and redo no longer scroll the list when the selected row is already in view.
+* Parameters: Undoing the first change to a newly added parameter now moves its slider back.
+* Pose Mode: Finishing a transform where it started no longer marks the lattice as having an unkeyed pose.
+* UI: Clicking into a number field and leaving it without typing anything no longer rounds the value.
+* UI: Remove buttons in the Masked By list are no longer covered by the scrollbar.
+* UI: Tooltips no longer block the first click on a control underneath them.
+* UI: Undo(Ctrl+Z) during a grab, rotate, or scale now cancels it instead of locking it to the Z axis.
+* Viewport: The Wireframe overlay now follows glued meshes.
 
 ## 0.6.0 - 2026-12-03
 
