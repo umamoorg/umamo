@@ -23,7 +23,7 @@ import kotlin.math.abs
  * A vertex gives each influence it is a member of that member's weight, and its parent whatever is left
  * ([SkinBinding]).  So a vertex's bone weights may sum to less than 1 and never to more, and every edit here ends
  * with a skin that holds to that ([skinProblems]).  A deformer a rigger has locked keeps its weights through each of
- * them but [skinLimitedTo].
+ * them, and through [skinLimitedTo] where the caller passes the locks.
  *
  * A weight an edit brings to 0 stays a member at 0: the deformer still places the vertex.  Only an edit that takes
  * vertices out of a group ends a membership.
@@ -256,11 +256,8 @@ private fun KeyformGrid<*>.hasKeysOf(other: KeyformGrid<*>): Boolean =
 
 /**
  * This influence with its members read from a per-vertex layout: a vertex that left has its weight, its rest
- * position, and its keyed offsets taken out, and a vertex that joined rests where [joinRests] has it.
- *
- * A joined vertex moves on the influence's keys as [joinOffsets] has it, where those are on the same keys.  An influence
- * that keeps none of the members it had takes [joinOffsets]' keys for its own.  Otherwise the vertex has no offset on
- * any key.
+ * position, and its keyed offsets taken out, and a vertex that joined rests where [joinRests] has it and moves as
+ * [joinOffsets] has it where the keys allow.
  *
  * @param FloatArray                  weightByVertex One weight per mesh vertex, NaN where the vertex is not a member.
  * @param FloatArray?                 joinRests      Where each mesh vertex rests in the deformer's space, x then y, or null when no
@@ -303,6 +300,8 @@ private fun SkinInfluence.withMembersOf(weightByVertex: FloatArray, joinRests: F
 	}
 
 	val joinsAnEmptyInfluence = members.isNotEmpty() && members.none { vertexIndex -> memberBefore[vertexIndex] >= 0 }
+	// Offsets on other keys than the influence's have no cell to go to, so a vertex joins without them.  An influence that
+	// keeps none of the members it had takes the brought keys for its own.
 	val broughtOffsets = joinOffsets?.takeIf { brought -> joinsAnEmptyInfluence || offsetGrid?.hasKeysOf(brought) == true }
 	// With nothing kept from before, there is no offset of the influence's own to carry over beside the brought ones.
 	val keptGrid = if (joinsAnEmptyInfluence && broughtOffsets != null) broughtOffsets else offsetGrid

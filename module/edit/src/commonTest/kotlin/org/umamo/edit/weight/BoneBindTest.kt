@@ -89,8 +89,8 @@ class BoneBindTest {
 	/**
 	 * Heat weights that are the same at every vertex.
 	 *
-	 * @param DoubleArray weights  One weight per segment.
-	 * @param List<Int>   unsolved The segments with no solution.
+	 * @param Float     weights  One weight per segment.
+	 * @param List<Int> unsolved The segments with no solution.
 	 * @return HeatWeights The weights.
 	 */
 	private fun evenHeat(vararg weights: Float, unsolved: List<Int> = emptyList()): HeatWeights = HeatWeights(weights.map { weight -> FloatArray(LIMB_VERTEX_COUNT) { weight } }, unsolved, 0)
@@ -564,6 +564,15 @@ class BoneBindTest {
 
 			assertSame(once, bound(limbPuppet(once), bind(chain, method)).skin, "$method")
 		}
+	}
+
+	/** An envelope that holds no vertex gives its bone no group, and the skin is the one that was there. */
+	@Test
+	fun aBindThatReachesNoVertexLeavesTheSkinAsItWas() {
+		val skin = bound(limbPuppet(), bind(chain)).skin
+
+		assertSame(skin, bound(limbPuppet(skin), bind(setOf(LIMB_FAR), BindMethod.Envelope)).skin)
+		assertSame(skin, bound(limbPuppet(skin), bind(chain + LIMB_FAR)).skin, "nor does a bone too far off beside those it is on")
 	}
 
 	@Test

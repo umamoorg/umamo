@@ -58,7 +58,7 @@ fun EditorSession.bindTargets(): BindTargets? {
 
 /**
  * Binds drawables to bones and warps as one undo step, and puts the step on the operation strip with its Weights and
- * Limit rows.  A drawable's locked groups stay as they are at the call.
+ * Limit rows.  The groups locked at the call are left as they are, by a changed row too.
  *
  * @param List<BindDrawable> drawables   The drawables, each as the default pose draws it.
  * @param Set<DeformerId>    deformerIds The bones and warps.
@@ -88,14 +88,8 @@ fun EditorSession.bindToBones(
 	}
 
 /**
- * Works out by heat what each drawable's vertices give the groups it has, from where the default pose draws the bones, as
- * one undo step, and puts the step on the operation strip with its Subset and Limit rows.  It is a bind to the deformers
- * the drawable is already bound to: a locked group stays as it is, and a group that is not worked out takes part as it does
- * in a bind.  The drawable's parent takes part while it carries any of the drawable, so that a drawable part way between
- * its parent and its bones is not taken off the parent whole.
- *
- * With [WeightSubset.ActiveGroup] each drawable's own active group is worked out.  Where that is the parent's share, the
- * parent takes what is nearest to it and the groups give way.
+ * Binds each drawable by heat to the deformers it is already bound to, as one undo step, and puts the step on the
+ * operation strip with its Subset and Limit rows.
  *
  * @param List<BindDrawable> drawables  The drawables and their vertices, each as the default pose draws it.
  * @param Function           envelopeOf A bone as the default pose draws it, with its envelope around it, or null for a bone it
@@ -151,6 +145,8 @@ fun EditorSession.runAutomaticWeights(
 		automaticWeightsParameters(subset, limit),
 		reported,
 	) { drawable, rows ->
+		// A parent that carries any of the drawable takes part, or a drawable part way between its parent and its bones
+		// would be taken off the parent whole.
 		val parentTakesPart = drawable.skin?.parentKeepsWeight(drawable.mesh?.vertexCount ?: 0) == true
 		BoneBind(chosenOf(drawable, weightSubsetOf(rows, subset)), BindMethod.Automatic, weightLimitOf(rows, limit), envelopeOf, rule, parentTakesPart)
 	}
@@ -158,7 +154,7 @@ fun EditorSession.runAutomaticWeights(
 
 /**
  * Commits a bind of some drawables as one undo step and puts it on the operation strip, where a changed row binds them
- * again from the model it started on.  A drawable's locked groups stay as they are at the call.
+ * again from the model it started on.  The groups locked at the call are left as they are, by a changed row too.
  *
  * @param AdjustableOperationKind kind       Which command it is.
  * @param WeightChange            change     The edit descriptor.

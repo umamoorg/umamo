@@ -30,9 +30,9 @@ enum class DeformerRole {
 
 /**
  * The deformers the 2D viewport draws over the art, each in its role, and the sizes it draws them at: a warp as its
- * lattice, a rotation as a bone.  The value names the deformers and nothing more: the renderer reads each one's shape
- * from the pose it is drawing, so a deformer follows its art through every pose without a new value, and the clicks
- * that read the same pose land on what is drawn.
+ * lattice, a rotation as a bone.  The roles only name the deformers: the renderer reads each one's shape from the pose
+ * it is drawing, so a deformer follows its art through every pose without a new value, and the clicks that read the
+ * same pose land on what is drawn.
  *
  * An [DeformerRole.Idle] deformer draws only in a frame that shows every deformer of its kind
  * ([org.umamo.render.FrameOverlays.allLattices], [org.umamo.render.FrameOverlays.allBones]); a selected or active one

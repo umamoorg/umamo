@@ -1,9 +1,10 @@
 package org.umamo.edit
 
 /**
- * The active modal mesh operator: Blender-style Grab (translate), Scale, or Rotate.  The session latches
- * one of these while a gesture is in flight (the desktop overlay drives the pointer tracking and the
- * corresponding [MeshTransforms] function); null means no operator is running.
+ * The active modal mesh operator: Blender-style Grab (translate), Scale, or Rotate, a Vertex Slide, or
+ * the scale of a bone's envelope.  The session latches one of these while a gesture is in flight (the
+ * desktop overlay drives the pointer tracking and the corresponding [MeshTransforms] function); null
+ * means no operator is running.
  */
 enum class MeshOperatorKind {
 	Grab,

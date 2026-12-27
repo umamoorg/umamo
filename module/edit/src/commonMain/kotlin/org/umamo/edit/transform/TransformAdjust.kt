@@ -300,7 +300,7 @@ fun transformParameters(
 			return emptyList()
 		}
 
-		// None is a size an envelope can have, so the row reaches down to it where a Scale row stops short.
+		// An envelope's size can be 0, so the row goes down to a factor of 0 where a Scale row stops short.
 		MeshOperatorKind.EnvelopeRadius, MeshOperatorKind.EnvelopeFalloff -> {
 			rows.add(
 				OperatorParameter.FloatParameter(

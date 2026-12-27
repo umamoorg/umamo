@@ -33,6 +33,16 @@ val SCROLLBAR_CORNER_RADIUS: Dp = 4.dp
 expect fun BoxScope.VerticalScrollbarOverlay(scrollState: ScrollState)
 
 /**
+ * The room the content under a [VerticalScrollbarOverlay] leaves at its end, so that the bar covers none of its
+ * controls: the bar's thickness while one is drawn, and nothing otherwise.
+ *
+ * @param ScrollState scrollState The scroll state the overlay is drawn for.
+ * @return Dp The room to add to the content's end padding.
+ */
+@Composable
+expect fun scrollbarGutter(scrollState: ScrollState): Dp
+
+/**
  * A draggable vertical scrollbar pinned to the right edge of the hosting Box, shown only while the
  * [listState] can actually scroll in either direction.  Overlay sibling of a LazyColumn; call it after
  * the list inside a Box so it draws on top.  Touch-driven Android draws none.

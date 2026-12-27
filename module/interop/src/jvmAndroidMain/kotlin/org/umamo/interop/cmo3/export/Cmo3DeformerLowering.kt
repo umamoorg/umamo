@@ -245,10 +245,7 @@ internal class Cmo3DeformerLowering(
 			return
 		}
 
-		// CMO3: ACParameterControllableSource field parentGuid - the org-tree owner; the synthetic
-		// root part is the "no part" owner.
-		source.parentGuid = newPartSource.guid
-		editor.ensureChildSlot(source, "ACParameterControllableSource", "parentGuid", "keyformGridSource")
+		lowerOwningPart(editor, source, newPartSource)
 
 		if (deformerUuid == null) {
 			return

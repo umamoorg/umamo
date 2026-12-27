@@ -48,6 +48,7 @@ import org.umamo.ui.kit.button.IconButton
 import org.umamo.ui.kit.dragResizes
 import org.umamo.ui.kit.menu.ContextMenuArea
 import org.umamo.ui.kit.menu.MenuItem
+import org.umamo.ui.kit.scrollbarGutter
 import org.umamo.ui.theme.LocalUmamoColors
 import org.umamo.ui.theme.LocalUmamoIcons
 import org.umamo.ui.theme.LocalUmamoShapes
@@ -86,7 +87,7 @@ val RELATION_ROW_BUTTON_SIZE = DpSize(16.dp, 16.dp)
  * not reorderable.
  *
  * Optionally tracks an active row (scrolling it into view), marks rows non-removable, and places a per-row
- * control before the remove button.
+ * control before the remove button and one for the whole list beside the add field.
  *
  * @param T The bound entity type.
  * @param List      entries           The currently bound entities, in display order.
@@ -115,6 +116,7 @@ val RELATION_ROW_BUTTON_SIZE = DpSize(16.dp, 16.dp)
  * @param Function? onActivate        Makes a clicked row active, or null to disable row activation.
  * @param Function  removable         Whether a row can be removed; non-removable rows reserve the button's space for alignment.
  * @param Function? entryControl      A control of the row's own, drawn before its remove button, or null for none.
+ * @param Function? addFieldAction    A control for the whole list, drawn after the add field and as tall as it, or null for none.
  */
 @Composable
 fun <T> RelationListField(
@@ -139,6 +141,7 @@ fun <T> RelationListField(
 	onActivate: ((T) -> Unit)? = null,
 	removable: (T) -> Boolean = { true },
 	entryControl: (@Composable (T) -> Unit)? = null,
+	addFieldAction: (@Composable () -> Unit)? = null,
 ) {
 	val colors = LocalUmamoColors.current
 	val shapes = LocalUmamoShapes.current
@@ -164,18 +167,21 @@ fun <T> RelationListField(
 	}
 
 	Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-		RelationField(
-			selected = null,
-			candidates = candidates,
-			label = label,
-			icon = icon,
-			onSelect = { candidate -> candidate?.let(onAdd) },
-			modifier = Modifier.fillMaxWidth(),
-			onPick = onPick,
-			picking = picking,
-			placeholder = addPlaceholder,
-			pickDescription = pickDescription,
-		)
+		Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+			RelationField(
+				selected = null,
+				candidates = candidates,
+				label = label,
+				icon = icon,
+				onSelect = { candidate -> candidate?.let(onAdd) },
+				modifier = Modifier.weight(1f),
+				onPick = onPick,
+				picking = picking,
+				placeholder = addPlaceholder,
+				pickDescription = pickDescription,
+			)
+			addFieldAction?.invoke()
+		}
 		Box(
 			modifier =
 				Modifier
@@ -186,7 +192,13 @@ fun <T> RelationListField(
 					.background(colors.tabBackground)
 					.border(1.dp, colors.controlBorder, shapes.small),
 		) {
-			Column(modifier = Modifier.fillMaxWidth().verticalScroll(scrollState).padding(RELATION_LIST_PADDING)) {
+			Column(
+				modifier =
+					Modifier
+						.fillMaxWidth()
+						.verticalScroll(scrollState)
+						.padding(start = RELATION_LIST_PADDING, top = RELATION_LIST_PADDING, end = RELATION_LIST_PADDING + scrollbarGutter(scrollState), bottom = RELATION_LIST_PADDING),
+			) {
 				if (entries.isEmpty()) {
 					Text(
 						text = emptyLabel,
@@ -286,15 +298,19 @@ private fun RelationBoundRow(
 	control: (@Composable () -> Unit)?,
 ) {
 	val colors = LocalUmamoColors.current
+	val shapes = LocalUmamoShapes.current
 	val interaction = remember { MutableInteractionSource() }
 	val hovered by interaction.collectIsHoveredAsState()
+	// The Outliner's selected row: at full strength the fill is as bright as the row's muted glyphs, and in the dark
+	// theme it is the very color of a lit one.
 	val background =
 		when {
-			active -> colors.selection
+			active -> colors.selection.copy(alpha = 0.75f)
 			hovered && onActivate != null -> colors.rowHover
 			else -> Color.Transparent
 		}
-	var rowModifier = Modifier.fillMaxWidth().background(background, LocalUmamoShapes.current.small)
+	val borderColor = if (active) colors.selection else Color.Transparent
+	var rowModifier = Modifier.fillMaxWidth().background(background, shapes.small).border(1.dp, borderColor, shapes.small)
 
 	if (onActivate != null) {
 		rowModifier =

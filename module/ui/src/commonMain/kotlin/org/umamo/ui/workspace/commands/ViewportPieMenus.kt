@@ -29,7 +29,7 @@ fun pieListingOf(kind: PieMenuKind): CommandListing =
 
 		PieMenuKind.Add -> CommandFamily.Add
 
-		// Clear Parent is the family's too, and no answer to what Ctrl+P asks.
+		// One section, since the family also holds Clear Parent, which this pie does not offer.
 		PieMenuKind.Parent -> CommandSection.ParentSet
 
 		PieMenuKind.VertexGroups -> CommandFamily.VertexGroups
@@ -39,12 +39,12 @@ fun pieListingOf(kind: PieMenuKind): CommandListing =
  * The entry ring for one pie kind: its listing's registered members in the listing's order, which the ring lays out
  * clockwise from West, each enabled exactly when its command is available.  Shared by the shell-level pie host's
  * rendering (ShellCursorOverlays.kt) and the shell's 1..N digit shortcuts, so the picked ordinal always matches the
- * drawn number; the 2D viewport's context menu lists the same family, so a grayed chip is a grayed row.  A member
+ * drawn number; the 2D viewport's context menu lists those members too, so a grayed chip is a grayed row.  A member
  * with no icon renders the placeholder square.
  *
  * @param PieMenuKind     kind     The open pie.
- * @param CommandRegistry commands The registry the family is listed from and the entries dispatch through.
- * @return List<PieMenuEntry> The pie's entries; none while its family is not registered.
+ * @param CommandRegistry commands The registry the listing is read from and the entries dispatch through.
+ * @return List<PieMenuEntry> The pie's entries; none while its listing has no registered member.
  */
 fun pieMenuEntriesFor(
 	kind: PieMenuKind,

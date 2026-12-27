@@ -127,8 +127,8 @@ internal class MeshDriveRequest(
  * @property Map<DrawableId, MeshRestPositions> preview       Each moving mesh's new rest shape, in capture order.
  * @property Map<DeformerId, FloatArray>        latticeWorld  Each moving lattice's new points in world space, interleaved
  *   x, z, in capture order.
- * @property PuppetModel                        folded        The request's base model with the meshes and the envelopes folded in; the lattices
- *   are not - they land through [latticeLanding].
+ * @property PuppetModel                        folded        The request's base model with the meshes and the envelopes folded
+ *   in; the lattices and the bones are not - they land through [latticeLanding] and [boneRestEdit].
  * @property Map<DeformerId, Set<Int>>          latticeMoved  Each moving lattice's moved points.
  * @property Map<DeformerId, WarpLatticeForm>   latticeForms  At the pose, each moving lattice lowered to the pending form
  *   the renderer previews; empty at rest.
@@ -151,8 +151,8 @@ internal class MeshDriveResult(
 	val boneEnvelopes: Map<DeformerId, BoneEnvelope> = emptyMap(),
 ) {
 	/**
-	 * This result with its meshes and its envelopes folded onto [model] instead of the request's base: what a confirm lands over the
-	 * model as it is when the gesture ends.
+	 * This result with its meshes and its envelopes folded onto [model] instead of the request's base: what a confirm
+	 * lands over the model as it is when the gesture ends.
 	 *
 	 * @param PuppetModel model The model to fold onto.
 	 * @return MeshDriveResult The refolded result.
@@ -161,10 +161,8 @@ internal class MeshDriveResult(
 }
 
 /**
- * Commits a drive as one undo step: its lattices landed at [stage] when it moved any ([latticeLanding]), its bones'
- * rests when it moved those ([boneRestEdit]), its bones' envelopes when it scaled those, else its meshes' new rest
- * shapes, naming every vertex the drive moved.  A session edits one kind of owner, so a drive lands one of these.  The commit twin of [amendDrive], so a
- * confirm, a typed median, a snap, and a To Shape land a drive alike.
+ * Commits a drive as one undo step.  The commit twin of [amendDrive], so a confirm, a typed median, a snap, and a To
+ * Shape land a drive alike.
  *
  * @param MeshDriveResult            result                 The drive.
  * @param ElementEditStage           stage                  Where the moved geometry was captured.
@@ -181,6 +179,7 @@ internal fun EditorSession.commitDrive(
 	kind: ElementEditKind,
 	movedIndicesByDrawable: Map<DrawableId, List<Int>>,
 ): Boolean {
+	// A session edits one kind of owner, so a drive lands only one of these.
 	result.latticeLanding(stage)?.let { landing -> return commitLatticeLanding(landing, kind) }
 	result.boneRestEdit()?.let { edit -> return commitBoneRestEdit(edit, kind) }
 
@@ -198,9 +197,7 @@ internal fun EditorSession.commitDrive(
 }
 
 /**
- * Lands an operation strip rerun's drive over the adjusted operation's own step: its lattices at [stage] when it moved
- * any, its bones' rests when it moved those, else its meshes or its envelopes folded onto the record's base.  The
- * amend twin of [commitDrive].
+ * Lands an operation strip rerun's drive over the adjusted operation's own step.  The amend twin of [commitDrive].
  *
  * @param AdjustableOperation record The record the rerun was given.
  * @param MeshDriveResult     result The rerun's drive.
@@ -280,11 +277,8 @@ internal fun meshDriveJobs(
 	}
 
 /**
- * One owner's outcome under a request: its frozen world shape through the operator (a Vertex Slide moves only the
- * slide owner's vertex, and nothing when the pointer landed on no edge), then for a mesh inverted back onto the rest
- * arrays over its moved vertices, for a lattice left in world space with its depth, which a turn about X or Z turns
- * too, and for a bone left in world space as its head and tail.  The scale of an envelope gives the bone's new sizes
- * instead.  Pure; the parallel compute runs it per owner on any thread.
+ * One owner's outcome under a request: its frozen world shape through the operator, brought to the form its kind lands
+ * in ([outcomeOf]), or the new sizes of a bone's envelope.  Pure; the parallel compute runs it per owner on any thread.
  *
  * @param MeshDriveJob     job     The owner.
  * @param MeshDriveRequest request The request.
@@ -306,6 +300,7 @@ internal fun meshJobOutcome(job: MeshDriveJob, request: MeshDriveRequest): MeshJ
 		return lattice.outcomeOf(moved.positions, job.movedIndices, latticeDepthOf(moved.depths))
 	}
 
+	// A slide moves one vertex of its own owner, and none when the pointer landed on no edge.
 	val slide = request.slide?.takeIf { slide -> slide.owner == job.owner } ?: return job.geometry.outcomeOf(job.positions, job.movedIndices)
 	val slidWorld = slideVertexByFactor(job.positions, slide.activeVertex, slide.landing.neighborIndex, slide.landing.factor)
 	val slidDepth = (job.geometry as? LatticeWorldGeometry)?.let { lattice -> slideDepthByFactor(lattice.depth, slide.activeVertex, slide.landing.neighborIndex, slide.landing.factor) }
@@ -354,10 +349,8 @@ internal fun foldMeshDrive(request: MeshDriveRequest, outcomes: List<MeshJobOutc
 	foldDrive(request.baseModel, outcomes, request.jobs.mapNotNull { job -> job.owner.deformerId?.let { deformerId -> deformerId to job.movedIndices } }.toMap(), request.stage)
 
 /**
- * Folds a drive's outcomes onto [baseModel] in one pass: the meshes' new rest shapes and the bones' new envelopes into
- * the model, the lattices' moved points kept in world space with their depth - and at the pose lowered to their pending forms too, so the
- * frame can preview them - and the bones' moved heads and tails kept in world space.  What a drive and a snap both
- * land through.
+ * Folds a drive's outcomes onto [baseModel] in one pass: the meshes and the envelopes into the model itself, the
+ * lattices and the bones kept in world space for their landings.  What a drive and a snap both land through.
  *
  * @param PuppetModel               baseModel    The model the new rest shapes fold onto.
  * @param List<MeshJobOutcome>      outcomes     Each moved owner's outcome, in order.

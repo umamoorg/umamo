@@ -50,11 +50,11 @@ import kotlin.test.assertTrue
  */
 class OperationStripLabelsTest {
 	/**
-	 * Every row every adjustable operation registers: the repack, the three placement gestures, adding and
+	 * The rows the adjustable operations register: the repack, the three placement gestures, adding and
 	 * matching artwork, each modal transform in both of its spaces with the proportional rows on, the
-	 * vertex slide, the scale of an envelope, To Shape, the merge, the lattice resize and subdivision, a re-parent's Keep in Place, Create
-	 * Warp Deformer, Generate Mesh from Art, Generate Quad Mesh, and the weight tools: Assign, Limit Total, and Normalize
-	 * All.
+	 * vertex slide, the scale of an envelope, To Shape, the merge, the lattice resize and subdivision, a re-parent's
+	 * Keep in Place, Add Warp Deformer, Generate Mesh from Art, Generate Quad Mesh, Assign, Limit Total, Automatic
+	 * Weights, Normalize All, and the weight tools.
 	 */
 	private val everyRow: List<OperatorParameter> =
 		buildList {

@@ -94,10 +94,7 @@ private fun rememberInEditSession(session: EditorSession?, boneId: DeformerId): 
 }
 
 /**
- * Previews [plan] as a scrub's current frame, through whichever of the renderer's seams shows it: the bone's pivot
- * in place of its keys for an Object-mode move and for a Pose-mode write, the changed model for a number the bone
- * stores, the Edit cage's points for a rest edit, which moves no art, and the outline alone for an envelope.  No
- * plan, a value the rows would not write, puts back what is committed.
+ * Previews [plan] as a scrub's current frame.  No plan, a value the rows would not write, puts back what is committed.
  *
  * @param BoneRowPlan? plan The planned write, or null for none.
  */
@@ -313,8 +310,7 @@ private fun rememberShownEnvelope(bone: Deformer.Rotation): BoneEnvelope {
 }
 
 /**
- * Whether a field outside the Transform section writes [field] of [bone] now, by the rule the Transform rows follow
- * ([boneRowWrites]).
+ * Whether a field that shows [field] of [bone] writes it now, by the rule the Transform rows follow ([boneRowWrites]).
  *
  * @param Deformer.Rotation bone    The bone.
  * @param EditorSession?    session The editing session, or null with none.

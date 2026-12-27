@@ -40,11 +40,8 @@ data class OverlayColor(
 }
 
 /**
- * The colors the mesh overlay draws with: each domain's idle, selected, and active color, the two
- * placement colors a UV area's islands outline in, the three a warp's lattice draws in by its role, the
- * one a pending lattice draws in whatever its role, and the same for a bone, each kind with its hover color.
- * The active face color colors the active face's DOT only; a fill never uses it, the active face fills as
- * selected.
+ * The colors the mesh overlay draws with.  The active face color colors the active face's DOT only; a fill
+ * never uses it, the active face fills as selected.
  *
  * @property OverlayColor vertexIdle      An unselected vertex dot.
  * @property OverlayColor vertexSelected  A selected vertex dot.
@@ -55,8 +52,8 @@ data class OverlayColor(
  * @property OverlayColor faceIdle        An unselected face fill, and an unselected face dot with alpha forced to 1.
  * @property OverlayColor faceSelected    A selected face fill, and a selected face dot with alpha forced to 1.
  * @property OverlayColor faceActive      The active face dot, with alpha forced to 1.
- * @property OverlayColor warning         The outline of an island whose tile is in a placement collision, and the vertices and
- *   triangles an Edit cage marks with a warning: their dots, and their fill at [WARNING_FILL_ALPHA_SHARE] of this alpha.
+ * @property OverlayColor warning         The outline of an island whose tile is in a placement collision, and what an Edit cage
+ *   marks with a warning: a ring around each vertex, and a triangle's fill at [WARNING_FILL_ALPHA_SHARE] of this alpha.
  * @property OverlayColor pinnedPlacement The outline of an island whose tile is pinned.
  * @property OverlayColor latticeIdle     A warp lattice shown only because its area shows every deformer: its outer edges
  *   and its corner dots, translucent by default so a rig full of them stays readable.

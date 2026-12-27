@@ -13,7 +13,7 @@ import kotlin.math.hypot
  *
  * What settles solves -(change over the surface) + H w = H p, where H is the strength of the heat at a vertex and p is
  * 1 for a vertex nearest to the hot segment.  Written over the mesh with its cotangent weights K and each vertex's area
- * A, that is (K + A H) w = A H p, which is symmetric and scales with nothing.
+ * A, that is (K + A H) w = A H p, which is symmetric and the same at any scale of the mesh.
  */
 
 /** How strong the heat is at distance 1.  The strength falls with the square of the distance. */
@@ -34,7 +34,7 @@ private const val THINNEST_TRIANGLE = 1e-6
 /** The most solver steps for each vertex of the mesh, on top of [BASE_ITERATIONS]. */
 private const val ITERATIONS_PER_VERTEX = 4
 
-/** The most solver steps for a mesh of any size. */
+/** The solver steps a mesh of any size may take, before [ITERATIONS_PER_VERTEX] adds to them. */
 private const val BASE_ITERATIONS = 1000
 
 /**
@@ -129,7 +129,7 @@ private class HeatSurface(mesh: PlanarTriangleMesh) {
 	/** Per undirected edge, the value it has off the diagonal: less than 0 where heat passes. */
 	val edgeStiffness = HashMap<Long, Double>(mesh.triangles.size)
 
-	/** Per vertex, the sum over its edges, which its place on the diagonal starts from. */
+	/** Per vertex, the sum of [edgeStiffness] over its edges, negated, which its place on the diagonal starts from. */
 	val stiffness = DoubleArray(mesh.vertexCount)
 
 	/** Per vertex, a third of the area of the triangles it is in. */
@@ -217,7 +217,7 @@ private class HeatSurface(mesh: PlanarTriangleMesh) {
  * @property DoubleArray       strength          Per vertex, how strong its heat is.
  * @property List<DoubleArray> shares            Per segment, the part of each vertex's heat that is this segment's: 1 for
  *   the one nearest, or an even split between several equally near.
- * @property Int               islandsOutOfSight The pieces of the mesh that see no segment.
+ * @property Int               islandsOutOfSight How many pieces of the mesh see no segment, vertices on their own left out.
  */
 private class HeatSources(val strength: DoubleArray, val shares: List<DoubleArray>, val islandsOutOfSight: Int)
 

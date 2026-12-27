@@ -204,9 +204,9 @@ class PuppetRenderer(
 	private val uvScenes = HashMap<String, UvSceneResidency>()
 
 	// Which deformers the 2D viewport draws, and in which role: swapped whole and read once per frame,
-	// like the mesh overlay.  The layer drawn from it is rebuilt from the pose being drawn only when this or the
-	// pose changes, and its device objects follow the layer between frames.  The layer and its residency are
-	// render-thread only.
+	// like the mesh overlay.  The layers drawn from it, the deformers' and the bone envelopes', are rebuilt from the
+	// pose being drawn only when this or the pose changes, and their device objects follow them between frames.  The
+	// layers and their residencies are render-thread only.
 	@Volatile
 	private var deformerOverlay: DeformerOverlay? = null
 	private var deformerLayer: DirectMeshOverlay? = null
@@ -681,8 +681,7 @@ class PuppetRenderer(
 	 * @param Int           viewportHeight The target height in pixels.
 	 * @param FrameBackdrop backdrop       What the puppet is drawn over: the grid (the viewport), or a flat
 	 *   fill (an image capture).
-	 * @param FrameOverlays overlays       What the frame draws beyond the backdrop: the grid lines, the world
-	 *   axes, the mesh overlay, the wireframe and its opacity, and the selection tint.
+	 * @param FrameOverlays overlays       What the frame draws beyond the backdrop.
 	 */
 	fun render(
 		target: RenderTarget,
@@ -747,9 +746,8 @@ class PuppetRenderer(
 	 * @param DrawableId?     active         The drawable tinted as active, or null.
 	 * @param MeshOverlay?    overlay        The mesh overlay drawn over the art, or null for none; its
 	 *   device objects must already reflect it (the viewport applies before each frame, a capture passes null).
-	 * @param FrameOverlays   overlays       What the frame draws beyond the backdrop: the grid lines and axes
-	 *   with a grid backdrop, whether and how opaque the overlay's wireframe meshes and its cage's weights draw, and
-	 *   the deformer layer's drawn roles, hovered deformer, and opacity.
+	 * @param FrameOverlays   overlays       What the frame draws beyond the backdrop; its grid lines and axes draw with
+	 *   a grid backdrop alone.
 	 * @param Boolean         cullWireframe  Whether the frame writes the draw order first and culls the
 	 *   wireframe by it (a capture never does).
 	 * @param Boolean         drawDeformers  Whether the deformer layer draws over the art and the mesh overlay; its

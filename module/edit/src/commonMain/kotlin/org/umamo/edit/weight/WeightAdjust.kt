@@ -16,7 +16,10 @@ import org.umamo.edit.intValue
 /** Maximum number of deformers allowed by the Limit parameter. */
 const val WEIGHT_LIMIT_MAX: Int = 8
 
-/** Default limit for Limit Total: two deformers a vertex, the drawable's own parent counted where it keeps weight. */
+/**
+ * Default limit for Limit Total, Bind, and Automatic Weights: two deformers a vertex, the drawable's own parent counted
+ * where it keeps weight.
+ */
 const val WEIGHT_LIMIT_DEFAULT: Int = 2
 
 /** Step size for normalized weight parameters (0 to 1). */
@@ -165,7 +168,7 @@ fun bindMethodOf(parameters: List<OperatorParameter>, fallback: BindMethod): Bin
 }
 
 /**
- * Builds the operation strip row for Limit Total.
+ * Builds the Limit row that Limit Total, Bind, and Automatic Weights share.
  *
  * @param Int limit The maximum number of deformers allowed per vertex.
  * @return List The single-element parameter list.
@@ -173,7 +176,7 @@ fun bindMethodOf(parameters: List<OperatorParameter>, fallback: BindMethod): Bin
 fun limitTotalParameters(limit: Int): List<OperatorParameter> = listOf(OperatorParameter.IntParameter(WeightParameterKeys.LIMIT, WeightParameterKeys.LIMIT, limit.coerceIn(1, WEIGHT_LIMIT_MAX), 1, WEIGHT_LIMIT_MAX))
 
 /**
- * Reads the deformer limit for Limit Total from [parameters], or returns [fallback] if absent.
+ * Reads the deformer limit of the Limit row from [parameters], or returns [fallback] if absent.
  *
  * @param List parameters The operation strip parameters.
  * @param Int  fallback   The default limit from the initial run.

@@ -33,9 +33,9 @@ import kotlin.test.assertTrue
 
 /**
  * Pins the pies' entries: every pie is its command family, or one section of it, as the registry lists it, so its
- * table's order is its slot order; the key-type pie offers Lattice, Opacity, Colors, and All; and a chip is enabled exactly when its command is
- * available - so Colors grays out on a target without the colors, and a pie whose family no registry carries has no
- * chip to pick.
+ * table's order is its slot order; the key-type pie offers Lattice, Bone, Opacity, Colors, and All; and a chip is
+ * enabled exactly when its command is available - so Colors grays out on a target without the colors, and a pie whose
+ * family no registry carries has no chip to pick.
  */
 class ViewportPieMenusTest {
 	/**

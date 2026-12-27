@@ -20,7 +20,8 @@ import org.umamo.runtime.model.DrawableId
  * file marks none of this, so the detector keys on the one signature the corpus never breaks: a skinning
  * glue welds a vertex UID to the same UID between two meshes that share `nextPointUid`.  The shape is written up
  * in docs/format/CMO3.md §3 Skinning Chains.  Every group of meshes such glue joins is a chain, whether or not the
- * command could have made it: an export writes a skin weighted to a branch of bones the same way.
+ * command could have made it: an export writes a skin weighted to a branch of bones the same way.  Groups that are
+ * the pieces of one hidden mesh are one chain too.
  */
 
 /**
@@ -130,7 +131,8 @@ class SkinningChain(
  *
  * @property Map<DrawableId, GraphMesh> meshes          Every art mesh with an editable mesh, by id.
  * @property List<GraphGlue>            glues           Every glue whose meshes and bind data resolve.
- * @property List<SkinningChain>        chains          The skinning chains: each group of meshes that skinning glue joins.
+ * @property List<SkinningChain>        chains          The skinning chains: each group of meshes that skinning glue joins,
+ *   groups cut from one mesh taken together.
  * @property List<GraphGlue>            handPlacedGlues The glues outside every chain.
  */
 class SkinningSurvey(
@@ -174,10 +176,43 @@ internal fun surveySkinning(context: Cmo3ImportContext): SkinningSurvey {
 	return SkinningSurvey(
 		meshes = meshes,
 		glues = glues,
-		chains = chains,
+		chains = withPiecesOfOneMeshTogether(chains),
 		handPlacedGlues = handPlaced,
 	)
 }
+
+/**
+ * The chains with those that are pieces of one cut mesh taken together.
+ *
+ * No glue runs between two pieces of a mesh whose every vertex is in two segments, as an export writes a mesh of
+ * separate islands.  Their part names the hidden mesh, and they are together exactly that mesh.
+ *
+ * @param List<SkinningChain> chains Each group of meshes that skinning glue joins.
+ * @return List<SkinningChain> The chains, in the order of their first pieces.
+ */
+private fun withPiecesOfOneMeshTogether(chains: List<SkinningChain>): List<SkinningChain> =
+	chains.groupBy { chain -> chain.original?.drawableId?.takeIf { chain.originalNamedByPart } ?: chain }.values.flatMap { pieces ->
+		val first = pieces.first()
+		val original = first.original
+
+		if (pieces.size == 1 || original == null) {
+			return@flatMap pieces
+		}
+
+		val together =
+			SkinningChain(
+				segments = pieces.flatMap { piece -> piece.segments },
+				glues = pieces.flatMap { piece -> piece.glues },
+				original = original,
+				originalNamedByPart = true,
+				originalMatchedByUid = pieces.all { piece -> piece.originalMatchedByUid },
+				skinningPartIdStr = first.skinningPartIdStr,
+			)
+		// Pieces that shared a vertex would need glue to weld its copies.
+		val shareNoVertex = pieces.sumOf { piece -> membershipOf(piece).size } == original.uids.size
+
+		if (shareNoVertex && compareWithOriginal(together, original).isExact) listOf(together) else pieces
+	}
 
 /**
  * Reads one art mesh's stored geometry and UIDs.

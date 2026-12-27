@@ -117,7 +117,7 @@ internal class EditModalTransform(
 	// or falloff change since may have changed on the capture itself.
 	private var publishedRequest: MeshDriveRequest? = null
 
-	// The published drive - its meshes, lattices, moved sets, and posed forms - which the confirm lands.
+	// The published drive, which the confirm lands.
 	private var publishedResult: MeshDriveResult? = null
 
 	/**

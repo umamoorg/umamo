@@ -21,8 +21,9 @@ const val OVERLAY_FLAG_ACTIVE: Byte = 2
 const val OVERLAY_FLAG_BACK: Byte = 4
 
 /**
- * A bit ORed onto a vertex's or a triangle's flag: an Edit overlay draws the primitive marked in the palette's warning
- * color, whatever its role, in a frame that asks ([org.umamo.render.FrameOverlays.weightWarnings]).
+ * A bit ORed onto a vertex's or a triangle's flag: an Edit overlay marks the primitive in the palette's warning color,
+ * a vertex by a ring and a triangle by a fill, besides drawing it by its role, in a frame with
+ * [org.umamo.render.FrameOverlays.weightWarnings] on.
  */
 const val OVERLAY_FLAG_WARNING: Byte = 8
 
@@ -48,20 +49,27 @@ fun overlayFlagIsBack(flag: Byte): Boolean = flag.toInt() and OVERLAY_FLAG_BACK.
  */
 fun overlayFlagIsWarning(flag: Byte): Boolean = flag.toInt() and OVERLAY_FLAG_WARNING.toInt() != 0
 
-/**
- * What a mesh overlay is for, which decides what it draws: the Edit-mode wireframe with its per-element
- * flags; the plain object wireframe of every listed mesh's edges in the idle color, with no fills and no
- * dots; a UV area's Object-mode islands, each mesh filled and outlined whole in the colors of its own
- * [IslandStyle], island by island in the overlay's order (back to front), with no dots; the 2D viewport's
- * deformers, each in the color of its own [DeformerRole]: a warp's lattice as grid lines and control-point dots
- * with no fills, a bone as a filled kite with a dot on its head and its tail; or bones' envelopes, each a filled area
- * inside an outline.
- */
+/** What a mesh overlay is for, which decides what it draws. */
 enum class MeshOverlayKind {
+	/** The Edit-mode wireframe with its per-element flags. */
 	Edit,
+
+	/** The plain object wireframe: every listed mesh's edges in the idle color, with no fills and no dots. */
 	ObjectWireframe,
+
+	/**
+	 * A UV area's Object-mode islands, each mesh filled and outlined whole in the colors of its own [IslandStyle], island
+	 * by island in the overlay's order (back to front), with no dots.
+	 */
 	Islands,
+
+	/**
+	 * The 2D viewport's deformers, each in the color of its own [DeformerRole]: a warp's lattice as grid lines and
+	 * control-point dots with no fills, a bone as a filled kite with a dot on its head and its tail.
+	 */
 	Deformers,
+
+	/** Bones' envelopes, each a filled area inside an outline. */
 	BoneEnvelopes,
 }
 
@@ -333,8 +341,8 @@ internal val MeshOverlayMesh.pairedDrawableId: DrawableId? get() = owner.drawabl
 /**
  * The mesh overlay the renderer draws over the art: the Edit-mode wireframe, dots, and face fills (with
  * the plain wireframe of the meshes outside the edit, when the producer lists them), the object wireframe,
- * a UV area's Object-mode islands, or the 2D viewport's deformers (a layer the renderer builds itself,
- * from a [DeformerOverlay]).  Immutable; the producer builds a new value when the selection, the
+ * a UV area's Object-mode islands, or the 2D viewport's deformers or bones' envelopes (layers the renderer
+ * builds itself, from a [DeformerOverlay]).  Immutable; the producer builds a new value when the selection, the
  * mode, the shown meshes, or the session's meshes change, never when a preview push moves positions.
  *
  * The mesh ORDER defines the overlay's position-store layout, the way the glue layout's walk order does.

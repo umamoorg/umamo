@@ -1,8 +1,7 @@
 package org.umamo.render.glsl
 
 /*
- * The mesh overlay's shaders: the Edit-mode wireframe, dots, face fills, and weight fill drawn over the art, and
- * the UV editor's islands.
+ * The mesh overlay's shaders: every line, dot, face fill, and weight fill drawn over the art or in the UV editor.
  *
  * Every overlay draw is INSTANCED over a deformed-position store: one instance per primitive, with the
  * primitive's vertex indices (and its flag) as per-instance attributes, and the quad or triangle corner
@@ -14,9 +13,9 @@ package org.umamo.render.glsl
  * one framebuffer pixel so they stay anti-aliased when the frame renders at scale 1.
  *
  * A primitive's flag is its role (0 idle, 1 selected, 2 active) in the low two bits, with the third bit (4) set when it
- * faces away from the viewer; the vertex stage tests the role alone and passes the whole flag on, and the fragment stage scales
- * a back-facing primitive's alpha by `backAlpha`.  The fourth bit (8) marks a vertex or a face with a warning, which only a
- * draw with `warningDraw` set reads: it draws the marked ones alone, all in the idle color.
+ * faces away from the viewer, whose alpha the fragment stage scales by `backAlpha`.  The fourth bit (8) marks a vertex or
+ * a face with a warning, which only a draw with `warningDraw` set reads: it draws the marked ones alone, all in the idle
+ * color.
  *
  * The frame is premultiplied, so the fragment writes `vec4(rgb * alpha, alpha)` for PipelineBlend.Normal.
  */

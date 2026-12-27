@@ -71,6 +71,17 @@ sealed interface ExportNoticeReason {
 	 */
 	data class SkinGlueWeakened(val drawableNames: List<String>) : ExportNoticeReason
 
+	/**
+	 * These drawables' meshes have separate islands that no glue could join.  A Cubism file marks the meshes of one
+	 * skinned drawable by the glue between them, and holds a vertex in two of them at most, so islands whose every
+	 * vertex is in two already stay unjoined.  The file has nothing else that says they are one mesh, so each island
+	 * is read back as a drawable of its own, and all of them draw as before.  Raised once per export, as a
+	 * document-level finding.
+	 *
+	 * @property List<String> drawableNames The drawables' display names, in document order.
+	 */
+	data class SkinReopensInPieces(val drawableNames: List<String>) : ExportNoticeReason
+
 	// MOC3 lowering.
 
 	/**

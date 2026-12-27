@@ -459,8 +459,9 @@ fun PuppetModel.withDeformerBaseAngle(id: DeformerId, angle: Float): PuppetModel
 }
 
 /**
- * Returns a copy of [this] with the bone [id]'s length set to [length], sharing every other entity.  A no-op (no
- * such deformer, a warp deformer - which has no length - or the length already matches) returns the same instance.
+ * Returns a copy of [this] with the bone [id]'s length set to [length] and its own envelope scaled with it
+ * ([withLength]), sharing every other entity.  A no-op (no such deformer, a warp deformer - which has no length - or
+ * the length already matches) returns the same instance.
  *
  * @param DeformerId id     The bone to change.
  * @param Float      length The new length, in the bone's own space; a negative one is taken as none.

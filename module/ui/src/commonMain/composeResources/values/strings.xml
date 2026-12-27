@@ -298,6 +298,7 @@
 	<string name="export_reason_bone_envelopes_dropped">This file format cannot hold bone envelopes, so the ones set on %1$s were left out.  Weights that were already bound are not affected.</string>
 	<string name="export_reason_skin_weights_reduced">This file format cannot hold the bone weights of %1$s exactly.  The smallest weights were left out so the mesh could be written, and the drawable(s) may move slightly differently when the file is opened again.</string>
 	<string name="export_reason_skin_glue_weakened">A glue on %1$s joins vertices that are weighted to two bones.  This file format holds such a vertex once for each bone, so the glue was written onto one of the two and may pull the drawable(s) slightly less when the file is opened again.</string>
+	<string name="export_reason_skin_reopens_in_pieces">The mesh of %1$s has separate pieces and nothing in this file says that they belong together.  The drawable(s) look and move the same, but each piece becomes a drawable of its own when the file is opened again.</string>
 	<!-- MOC3 lowering.  %1$s in the two channel lines is a channel_* label; %1$s in the keyforms line is an
 	     export_bundle_* sentence; %1$d/%2$d in the conversion line
 	     are the returned and expected coordinate counts; %1$s in the mask line is the mask drawable
@@ -1318,7 +1319,6 @@
 	<string name="properties_field_culling">Cull Back Faces</string>
 	<string name="properties_field_invert_mask">Invert Mask</string>
 	<string name="properties_field_auto_normalize">Auto Normalize</string>
-	<string name="properties_field_over_weight_limit">Over Weight Limit</string>
 	<string name="properties_field_flip_x">Flip X</string>
 	<string name="properties_field_flip_y">Flip Y</string>
 	<string name="properties_field_head_x">Head X</string>
@@ -1502,7 +1502,6 @@
 	<string name="properties_field_masked_by_description">Clips this drawable to the drawables listed here, so it shows only where they have art.</string>
 	<string name="properties_field_invert_mask_description">Shows the drawable only where its masks have no art, instead of only where they do.</string>
 	<string name="properties_field_auto_normalize_description">Keeps each vertex's bone weights summing to 1.  A weight you set scales the vertex's other unlocked weights to fill the rest.</string>
-	<string name="properties_field_over_weight_limit_description">How many vertices would lose weight in an export to CMO3 or MOC3.  Both hold two deformers per vertex, its parent included, and a triangle's corners need one in common.  Limit Total makes the selected vertices fit.</string>
 	<string name="properties_field_opacity_deformer_description">Scales the opacity of everything this deformer moves, nested deformers included, from 0 (invisible) to 1 (unchanged).</string>
 	<string name="properties_field_multiply_color_deformer_description">Multiplies the colors of everything this deformer moves by this color.  White leaves them unchanged.</string>
 	<string name="properties_field_screen_color_deformer_description">Screens this color over everything this deformer moves.  Black leaves it unchanged.</string>

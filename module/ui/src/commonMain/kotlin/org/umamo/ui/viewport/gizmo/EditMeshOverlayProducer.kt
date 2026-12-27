@@ -32,12 +32,12 @@ import org.umamo.ui.transform.ExportWeightLossMemo
 /*
  * The mesh overlay's derive, shared by both work surfaces: the Edit cage - the session meshes' edges and the
  * flags of their vertices, edges, and faces, as the renderer draws them - with the weights of each one's active
- * vertex group and marks where an export would take weight from it, and the wireframe of the shown meshes outside it
- * (every shown mesh in Object mode); only the 2D viewport asks for the weights, the marks, and the wireframe.  The 2D
- * viewport publishes the overlay alone and the renderer draws
- * it from the art's deformed positions (viewport2d/MeshOverlayPublish.kt); a UV area pairs the cage with its meshes'
- * display positions (uv/UvSceneOverlay.kt).  Nothing here draws; the flags come from buildHighlightSets, the same
- * derive-up and flush-down rules the selection gestures use, so what lights up cannot drift from what a click selects.
+ * vertex group and marks where an export would take weight from the mesh, and the wireframe of the shown meshes
+ * outside the cage (every shown mesh in Object mode); only the 2D viewport asks for the weights, the marks, and the
+ * wireframe.  The 2D viewport publishes the overlay alone and the renderer draws it from the art's deformed positions
+ * (viewport2d/MeshOverlayPublish.kt); a UV area pairs the cage with its meshes' display positions
+ * (uv/UvSceneOverlay.kt).  Nothing here draws; the flags come from buildHighlightSets, the same derive-up and
+ * flush-down rules the selection gestures use, so what lights up cannot drift from what a click selects.
  */
 
 /** The flags of a mesh with nothing selected and no active element: the renderer reads empty as all idle. */

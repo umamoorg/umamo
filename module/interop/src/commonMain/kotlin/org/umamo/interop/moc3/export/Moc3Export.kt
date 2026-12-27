@@ -96,7 +96,7 @@ object Moc3Export {
 		val downgraded = Moc3VersionDowngrade.strip(puppet, version)
 		noticeSink.addStripNotices(downgraded.notices)
 		val lowered = lowerSkins(downgraded.puppet, storedChains)
-		lowered.notices(downgraded.puppet).forEach(noticeSink::add)
+		lowered.notices(downgraded.puppet, partJoinsPieces = false).forEach(noticeSink::add)
 		val eligibility = resolveExportEligibility(lowered.puppet, options)
 		// Everything below works on the STRIPPED and LOWERED rig, never the parameter.  The two are the
 		// same object whenever the target carries every feature the rig uses and the rig holds no skin,

@@ -386,7 +386,8 @@ class ViewportContextMenuTest {
 
 	/**
 	 * Object mode's menu offers Delete and the Parent family.  Set Parent is offered while the active deformer has
-	 * something selected to take, the binds while art is selected with a deformer of either kind, Clear Parent while something selected has a parent, and Delete takes the selection.
+	 * something selected to take, the binds while art is selected with a deformer of either kind, Clear Parent while
+	 * something selected has a parent, and Delete takes the selection.
 	 */
 	@Test
 	fun theParentSubmenuAndDeleteActOnTheSelection() =

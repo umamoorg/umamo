@@ -202,6 +202,7 @@
 	<string name="export_reason_bone_envelopes_dropped">このファイル形式はボーンのエンベロープを保持できないため、%1$s に設定したエンベロープは省きました。紐付け済みのウェイトには影響しません。</string>
 	<string name="export_reason_skin_weights_reduced">このファイル形式は %1$s のボーンのウェイトを正確には保持できません。メッシュを書き出せるように最も小さいウェイトを省いたため、ファイルを開き直すとドローアブルの動きがわずかに変わることがあります。</string>
 	<string name="export_reason_skin_glue_weakened">%1$s のグルーは、2 つのボーンにウェイトがある頂点をつないでいます。このファイル形式はそのような頂点をボーンごとに 1 つずつ保持するため、グルーはその片方に書き出しました。ファイルを開き直すと、グルーがドローアブルを引き寄せる量がわずかに小さくなることがあります。</string>
+	<string name="export_reason_skin_reopens_in_pieces">%1$s のメッシュは互いにつながっていない複数の部分に分かれており、それらが 1 つのメッシュであることを示す情報がこのファイルにはありません。見た目と動きは変わりませんが、ファイルを開き直すと、それぞれの部分が別々のドローアブルになります。</string>
 	<!-- MOC3 エクスポート。%1$s はチャンネル名（channel_*）、キーフォームの行の %1$s は export_bundle_* の文、変換の行の %1$d/%2$d は返された座標数と本来の座標数、
 	     マスクの行の %1$s はマスク元の名前、ID の行の %1$d/%2$s はレコード長（バイト）と実際に書き出した ID。 -->
 	<string name="export_reason_channel_demoted_to_static">%1$s はオブジェクトのグリッドより狭い範囲にしかキーがないため、定数として書き出しました。MOC3 はオブジェクトごとに 1 つのグリッドしか保持できません。</string>
@@ -1166,7 +1167,6 @@
 	<string name="properties_field_culling">裏面をカリング</string>
 	<string name="properties_field_invert_mask">マスクを反転</string>
 	<string name="properties_field_auto_normalize">自動正規化</string>
-	<string name="properties_field_over_weight_limit">ウェイト上限の超過</string>
 	<string name="properties_field_flip_x">左右反転</string>
 	<string name="properties_field_flip_y">上下反転</string>
 	<string name="properties_field_head_x">ヘッド X</string>
@@ -1343,7 +1343,6 @@
 	<string name="properties_field_masked_by_description">ここに挙げたドローアブルでこのドローアブルをクリッピングし、それらのアートがある部分にだけ表示します。</string>
 	<string name="properties_field_invert_mask_description">マスクのアートがある部分ではなく、ない部分にだけドローアブルを表示します。</string>
 	<string name="properties_field_auto_normalize_description">各頂点のボーンのウェイトの合計を 1 に保ちます。ウェイトを設定すると、その頂点のロックされていないほかのウェイトが残りを埋めるように調整されます。</string>
-	<string name="properties_field_over_weight_limit_description">CMO3 や MOC3 へのエクスポート時にウェイトが失われる頂点の数。どちらの形式も、1 つの頂点に持てるデフォーマは親を含めて 2 つまでで、三角形の 3 つの頂点には共通のデフォーマが 1 つ必要です。「合計数を制限」を使うと、選択した頂点が収まるように調整されます。</string>
 	<string name="properties_field_opacity_deformer_description">このデフォーマが動かすすべてのもの（入れ子のデフォーマを含む）の不透明度に掛かります。0 で透明、1 で変化しません。</string>
 	<string name="properties_field_multiply_color_deformer_description">このデフォーマが動かすすべてのものの色に、この色を乗算します。白では変化しません。</string>
 	<string name="properties_field_screen_color_deformer_description">このデフォーマが動かすすべてのものに、この色をスクリーン合成します。黒では変化しません。</string>

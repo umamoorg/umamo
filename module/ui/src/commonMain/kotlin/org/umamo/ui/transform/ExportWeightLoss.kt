@@ -15,8 +15,8 @@ import org.umamo.runtime.model.skinShareWeightsOf
 
 /*
  * What an export to CMO3 or MOC3 would take from a drawable's vertex weights, told before the export runs: the marks
- * over a mesh being edited, the count in the Vertex Groups section, and the command that selects those vertices all
- * read it here.  A puppet made for a runtime that plays any weights has none of them; its export still says what it takes.
+ * over a mesh being edited and the command that selects those vertices both read it here.  Neither applies to a puppet
+ * whose runtime target plays any weights, though an export of it still reports the drawables it took weight from.
  */
 
 /**
@@ -60,9 +60,8 @@ internal fun exportWeightLossOf(model: PuppetModel, drawable: Drawable): ExportW
 }
 
 /**
- * One drawable's [ExportWeightLoss], worked out again only once something it depends on has changed: the weights, the
- * triangles, where the deformers stand under each other, or the runtime target.  A move of the mesh or of a bone changes
- * none of those.
+ * One drawable's [ExportWeightLoss], worked out again only once something it depends on ([Answer]) has changed, which a
+ * move of the mesh or of a bone does not do.
  *
  * Not thread-safe: each reader keeps its own.
  */
@@ -174,9 +173,8 @@ internal fun EditorSession.activeMeshWeightLoss(memo: ExportWeightLossMemo): Exp
 }
 
 /**
- * Adds the vertices an export would take weight from to the selection on the active mesh being edited, as one undo step:
- * the ones Limit Total then fits.  In edge or face select mode every edge or face that has one of them joins, since
- * they rarely make up a whole one.
+ * Adds the vertices an export would take weight from to the selection on the active mesh being edited, as one undo step,
+ * so that Limit Total can fit them.
  *
  * @param ExportWeightLossMemo memo The reader's memo.
  */

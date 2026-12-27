@@ -81,15 +81,14 @@ internal class OverlayFrame(
 
 /**
  * Records the mesh overlay's frame work: the capture of the overlay meshes' deformed positions into the
- * overlay store, and the overlay draws over the finished art - the 2D scene's from that captured store, a
- * UV scene's from the positions its area uploaded, the 2D scene's deformer layer from the lattices and bones
- * the renderer read off the pose and uploaded, and the 2D scene's direct Edit cage from the positions its
- * value holds.
+ * overlay store, and the overlay draws over the finished art - the 2D scene's from that captured store, and
+ * every direct overlay's (a UV scene's, the deformer layer, the bones' envelopes, the direct Edit cage) from
+ * the positions its residency uploaded.
  *
  * The capture mirrors the puppet store's: its own pass outside any render pass, once per frame whose store
- * is stale, followed by a barrier.  The draws go domain-major, so each domain binds its pipeline once
- * rather than once per mesh and the actives land on top of every batch; an islands overlay
- * ([drawIslands]) and a deformer overlay ([drawDeformers]) order their draws by stacking instead.
+ * is stale, followed by a barrier.  The draws go domain-major, so a pipeline is bound per domain rather than
+ * per mesh and the actives land on top of every batch; an islands overlay ([drawIslands]) and a deformer
+ * overlay ([drawDeformers]) order their draws by stacking instead.
  *
  * @param DrawPipelines        pipelines        The capture and overlay pipelines.
  * @param SideTargetPool       sideTargets      The side targets, whose capacity names the screen-space divisor.
@@ -172,10 +171,8 @@ internal class MeshOverlayEncoder(
 	}
 
 	/**
-	 * Records an overlay that carries its own positions into the open pass over the finished art and the mesh overlay,
-	 * from the positions its residency uploaded: the deformer layer, the bones' envelopes, or the direct Edit cage of a
-	 * lattice or a bone.
-	 * Nothing when it holds nothing.
+	 * Records one of the 2D viewport's direct overlays into the open pass over the finished art: the deformer layer, the
+	 * bones' envelopes, or the direct Edit cage of a lattice or a bone.  Nothing when it holds nothing.
 	 *
 	 * @param RenderPassEncoder      pass      The open, unscissored pass on the frame's target.
 	 * @param DirectOverlayResidency residency The overlay's residency, already brought to its value.
@@ -207,12 +204,12 @@ internal class MeshOverlayEncoder(
 
 	/**
 	 * Records a direct overlay's draws into an open pass, from the positions its residency uploaded: a UV area's
-	 * overlay over its surface, or the 2D viewport's deformer layer or direct Edit cage over the art.  Nothing when
-	 * there is no overlay or nothing of it paired.
+	 * overlay over its surface, or one of the 2D viewport's over the art.  Nothing when there is no overlay or nothing
+	 * of it paired.
 	 *
 	 * @param RenderPassEncoder      pass      The open pass on the target.
 	 * @param DirectOverlayResidency residency The overlay's residency, already brought to its value.
-	 * @param OverlayFrame           frame     The pass's camera, viewport, scale, and palette.
+	 * @param OverlayFrame           frame     The pass's camera, viewport, scale, palette, and overlay options.
 	 */
 	fun encodeDirectDraws(pass: RenderPassEncoder, residency: DirectOverlayResidency, frame: OverlayFrame) {
 		val direct = residency.applied ?: return
@@ -221,11 +218,8 @@ internal class MeshOverlayEncoder(
 	}
 
 	/**
-	 * Records an overlay's draws, domain-major: every entry's weight fill, its marked triangles, its face fills, then its edges,
-	 * then the active edges, then the rings of its marked vertices, then the dots and the active dots, each domain binding
-	 * its pipeline once.  An Edit overlay's
-	 * plain wireframe meshes sit ahead of the cage in store order and contribute their edges alone, so the
-	 * cage's edges land on top.
+	 * Records an overlay's draws.  An Edit overlay and an object wireframe go domain-major here, from the fills up to the
+	 * dots; every other kind has a draw of its own.
 	 *
 	 * @param RenderPassEncoder      pass    The open pass.
 	 * @param MeshOverlay            overlay The overlay value (kind, select mode, sizes).
@@ -299,6 +293,8 @@ internal class MeshOverlayEncoder(
 		// wireframe entry the order does not know (its drawable not drawn this frame) draws whole.
 		val orderTexture = frame.orderTexture
 
+		// In store order, where an Edit overlay's plain wireframe meshes come ahead of its cage, so the cage's edges land
+		// on top.
 		for (entry in entries) {
 			val faded = overlay.kind.drawsAsWireframe(entry.style)
 
@@ -422,9 +418,7 @@ internal class MeshOverlayEncoder(
 
 	/**
 	 * Records a ring in the warning color around each marked vertex of every cage entry, in every select mode, with a gap
-	 * between it and the vertex dot.  The ring and the gap narrow with the entry's dots, so that on a dense mesh a ring
-	 * stays off its neighbors' dots.  Where the dots drop out the rings still draw, since a warning is looked for over the
-	 * whole mesh.
+	 * between it and the vertex dot.
 	 *
 	 * @param RenderPassEncoder      pass    The open pass.
 	 * @param MeshOverlaySizes       sizes   The overlay's sizes in display pixels.
@@ -444,6 +438,8 @@ internal class MeshOverlayEncoder(
 		setColors(color, color, color, opaque = false)
 		forEachCageEntry(entries) { entry ->
 			if (entry.warned) {
+				// The ring and the gap narrow with the entry's dots, so that on a dense mesh a ring stays off its neighbors'
+				// dots.  Where the dots drop out the rings still draw, since a warning is looked for over the whole mesh.
 				val dotRadius = max(fittedDotRadiusOf(entry.dotSpacing, sizes.vertexDotRadiusPx, frame), OVERLAY_DOT_MIN_RADIUS_PX * frame.pixelScale)
 				val ringWidth = max(dotRadius * WARNING_RING_WIDTH_SHARE, WARNING_RING_MIN_WIDTH_PX * frame.pixelScale)
 				uniformsScratch.holeRadiusPx = dotRadius + ringWidth
@@ -928,8 +924,7 @@ internal class MeshOverlayEncoder(
 	 * @param OverlayColor selected   The selected color.
 	 * @param OverlayColor active     The active color.
 	 * @param Boolean      opaque     True to start every alpha from 1 instead of the color's (the face dots).
-	 * @param Float        alphaScale What each color's alpha is multiplied by (the wireframe's or the deformers' opacity); 1
-	 *   writes it as is.
+	 * @param Float        alphaScale What each color's alpha is multiplied by; 1 writes it as is.
 	 */
 	private fun setColors(idle: OverlayColor, selected: OverlayColor, active: OverlayColor, opaque: Boolean, alphaScale: Float = 1f) {
 		writeColor(uniformsScratch.idleColor, idle, opaque, alphaScale)

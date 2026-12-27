@@ -118,7 +118,10 @@ class OverlaysHeaderControlTest {
 			assertTrue(overlays[OverlayToggle.Weights], "the vertex group weights row starts off and switches on")
 		}
 
-	/** The UV editor's popover offers the grid row but no axis row and no Geometry section, since its surface has neither. */
+	/**
+	 * The UV editor's popover offers the grid row and the Opacity field that fades its islands, but no axis, wireframe,
+	 * selection tint, or weights row, since its surface has none of them.
+	 */
 	@Test
 	fun theUvHeaderOffersGridButNoAxisAndNoWireframe() =
 		runComposeUiTest {
@@ -574,7 +577,7 @@ class OverlaysHeaderControlTest {
 		/** What the weights' Opacity field shows at the area's default. */
 		const val WEIGHT_OPACITY_SHOWN = "75"
 
-		/** On a 2D viewport, the Opacity fields in layout order: the deformers' (Objects), the wireframe's (Geometry), then the weights' (Mesh). */
+		/** On a 2D viewport, the Opacity fields in layout order: the deformers' (Objects), the wireframe's (Geometry), then the weights' (Weight). */
 		const val DEFORMER_OPACITY_INDEX = 0
 		const val WIREFRAME_OPACITY_INDEX = 1
 		const val WEIGHT_OPACITY_INDEX = 2
