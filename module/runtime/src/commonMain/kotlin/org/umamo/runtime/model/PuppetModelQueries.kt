@@ -169,6 +169,15 @@ fun PuppetAtlas.storedToArtAffineForTile(tileId: AtlasTileId): FloatArray? {
 }
 
 /**
+ * The inventory row a tile's binding names: the layer as its artwork file had it when the document last read it.
+ *
+ * @param SourceLayerRef ref The binding.
+ * @return ArtSourceLayer? The row, or null when the file or the layer is not listed.
+ */
+fun PuppetModel.artLayerOf(ref: SourceLayerRef): ArtSourceLayer? =
+	sources.firstOrNull { source -> source.id == ref.sourceId }?.layers?.firstOrNull { row -> row.key == ref.layerKey }
+
+/**
  * Part id to every drawable in its subtree, walking nested parts.  The inverse direction of
  * [partByDrawable], and the resolution behind a part used as a clip mask ([PartComposite.maskedByParts]):
  * masking by a part means masking by all of its descendant drawables, recomputed from the tree so the mask

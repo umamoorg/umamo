@@ -11,7 +11,6 @@ import org.umamo.ui.kit.field.ScrubCancelController
 import org.umamo.ui.model.clipboard.ClipboardContent
 import org.umamo.ui.model.clipboard.EditorClipboard
 import org.umamo.ui.resources.*
-import org.umamo.ui.transform.pasteObjects
 
 /**
  * The clipboard commands, a block of the Edit menu.  They act on the object selection wherever the pointer is, so they
@@ -23,6 +22,8 @@ import org.umamo.ui.transform.pasteObjects
  * @param SessionAvailability   availability  The shared document-scoped availability tiers.
  * @param EditorClipboard       clipboard     The application's clipboard.
  * @param ScrubCancelController scrubCancel   Says whether a number field is being scrubbed.
+ * @param Function?             pasteObjects  Pastes copied objects into the open document (pasteObjectsLauncher), handed
+ *   them and whether objects can be edited at the moment it is called; null when no document is open.
  * @return List<Command> The commands to register.
  */
 internal fun clipboardCommands(
@@ -30,6 +31,7 @@ internal fun clipboardCommands(
 	availability: SessionAvailability,
 	clipboard: EditorClipboard,
 	scrubCancel: ScrubCancelController,
+	pasteObjects: ((held: ClipboardContent.Objects, editsObjects: () -> Boolean) -> Unit)?,
 ): List<Command> {
 	/**
 	 * What Paste would paste into the open document.
@@ -62,12 +64,11 @@ internal fun clipboardCommands(
 		Command(
 			"edit.paste",
 			title = Res.string.cmd_paste,
-			availability = CommandAvailability { editsObjects() && pasteable() != null },
+			availability = CommandAvailability { pasteObjects != null && editsObjects() && pasteable() != null },
 			group = CommandSection.EditClipboard,
 		) {
-			val session = editorSession ?: return@Command
 			val held = pasteable() ?: return@Command
-			clipboard.content = held.copy(lastPaste = session.pasteObjects(held.objects, held.lastPaste))
+			pasteObjects?.invoke(held, ::editsObjects)
 		},
 	)
 }

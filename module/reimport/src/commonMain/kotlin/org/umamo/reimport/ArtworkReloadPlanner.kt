@@ -15,6 +15,7 @@ import org.umamo.interop.art.SourceArtImport
 import org.umamo.interop.art.SourceArtImportNotice
 import org.umamo.interop.art.SourceArtImportOptions
 import org.umamo.interop.art.mesh.meshCoversOpaquePixels
+import org.umamo.runtime.model.ArtFrame
 import org.umamo.runtime.model.ArtSourceId
 import org.umamo.runtime.model.ArtSourceLayer
 import org.umamo.runtime.model.ArtworkReload
@@ -26,6 +27,8 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.ReplacedTile
 import org.umamo.runtime.model.SourceLayerRef
 import org.umamo.runtime.model.applyAffine
+import org.umamo.runtime.model.artLayerOf
+import org.umamo.runtime.model.artUvCarryAffine
 import org.umamo.runtime.model.isUntouchedBirthQuad
 import org.umamo.runtime.model.reloadTileId
 import org.umamo.runtime.model.storedToArtAffineForTile
@@ -341,7 +344,7 @@ object ArtworkReloadPlanner {
 			val layer = layersByKey[key] ?: continue
 			val ref = SourceLayerRef(sourceId, key, stableKey = layer.idIsStable)
 			val oldRef = tile.source
-			val oldInventory = oldRef?.let { previous -> inventoryRowOf(model, previous) }
+			val oldInventory = oldRef?.let(model::artLayerOf)
 			val replacement =
 				replaceTile(model, tile, layer, ref, oldInventory, options, oldRasterOf, taken, notices, force = oldRef != ref) ?: continue
 			replaced.add(replacement.replaced)
@@ -371,17 +374,6 @@ object ArtworkReloadPlanner {
 
 		return ReloadPlan(ArtworkReload(refreshed, replaced, meshes, additions = null, outgrown = outgrown, retiredTiles = retired.toList()), rasters, ReconcileReport(results), notices)
 	}
-
-	/**
-	 * The inventory row a binding names, read from the binding's own file - which need not be the file
-	 * a tile is moving to.
-	 *
-	 * @param PuppetModel    model The model the files are listed in.
-	 * @param SourceLayerRef ref   The binding.
-	 * @return ArtSourceLayer? The row, or null when the file or the key is not listed.
-	 */
-	private fun inventoryRowOf(model: PuppetModel, ref: SourceLayerRef): ArtSourceLayer? =
-		model.sources.firstOrNull { candidate -> candidate.id == ref.sourceId }?.layers?.firstOrNull { row -> row.key == ref.layerKey }
 
 	/**
 	 * Plans rebinding one tile to [ref]'s layer with that layer's art pulled in - the one-pair form of
@@ -515,12 +507,10 @@ object ArtworkReloadPlanner {
 			)
 		// The old art frame's canvas origin: the inventory's record of where the layer sat, else the
 		// layer's own bounds now (a document that never recorded it can only assume the art stayed put).
-		val oldLeft = (oldInventory?.left ?: layer.bounds.left).toFloat()
-		val oldTop = (oldInventory?.top ?: layer.bounds.top).toFloat()
-		val newLeft = layer.bounds.left.toFloat()
-		val newTop = layer.bounds.top.toFloat()
+		val oldFrame = ArtFrame(oldInventory?.left ?: layer.bounds.left, oldInventory?.top ?: layer.bounds.top, tile.width, tile.height)
+		val artChange = artUvCarryAffine(oldFrame, ArtFrame(layer.bounds.left, layer.bounds.top, raster.width, raster.height))
 		val newAlpha = raster.alphaChannel()
-		val alreadyCutOff = alreadyArtOf(old, (layer.bounds.left - oldLeft).toInt(), (layer.bounds.top - oldTop).toInt(), options.alphaThreshold)
+		val alreadyCutOff = alreadyArtOf(old, layer.bounds.left - oldFrame.left, layer.bounds.top - oldFrame.top, options.alphaThreshold)
 		val storedToArt = model.atlas.storedToArtAffineForTile(tile.id)
 		val meshes = LinkedHashMap<DrawableId, DrawableMesh>()
 		val outgrown = ArrayList<DrawableId>()
@@ -545,7 +535,7 @@ object ArtworkReloadPlanner {
 			// A fresh quad is born on the canvas, which is its base's space only for a drawable with no deformer;
 			// under one, the quad is kept and its coordinates carried like any authored mesh.  So is a skinned
 			// quad: its weights and rest positions are of the four vertices it has.
-			if (quadsCoverTheTile && drawable.parentDeformerId == null && drawable.skin == null && mesh.isUntouchedBirthQuad(artUvs, tile.width, tile.height, oldLeft, oldTop)) {
+			if (quadsCoverTheTile && drawable.parentDeformerId == null && drawable.skin == null && mesh.isUntouchedBirthQuad(artUvs, tile.width, tile.height, oldFrame.left.toFloat(), oldFrame.top.toFloat())) {
 				val reborn = SourceArtImport.birthMeshFor(layer, options.alphaThreshold, options.birthMeshMargin) ?: continue
 				meshes[drawable.id] = reborn
 
@@ -554,13 +544,7 @@ object ArtworkReloadPlanner {
 
 			// Canvas-attached: the vertex stays where it is and keeps sampling the canvas pixel under it,
 			// so the coordinate moves from the old art frame to the new one through the bounds delta.
-			val carried = FloatArray(artUvs.size)
-
-			for (vertex in 0 until artUvs.size / 2) {
-				carried[vertex * 2] = (artUvs[vertex * 2] * tile.width + oldLeft - newLeft) / raster.width
-				carried[vertex * 2 + 1] = (artUvs[vertex * 2 + 1] * tile.height + oldTop - newTop) / raster.height
-			}
-
+			val carried = applyAffine(artUvs, artChange)
 			meshes[drawable.id] = mesh.withUvs(carried)
 			val artPoints = FloatArray(carried.size) { component -> carried[component] * if (component % 2 == 0) raster.width else raster.height }
 

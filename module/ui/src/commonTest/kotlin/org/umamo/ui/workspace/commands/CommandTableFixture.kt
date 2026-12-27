@@ -246,7 +246,7 @@ private fun shellCommandTableFunctions(session: EditorSession? = null): List<Lis
 		sidebarCommands(AreaSidebarHub(), routing),
 		modeCommands(handles, handles),
 		historyCommands(session, availability, OperationStripState()),
-		clipboardCommands(session, availability, EditorClipboard(), ScrubCancelController()),
+		clipboardCommands(session, availability, EditorClipboard(), ScrubCancelController(), null),
 		objectCommands(session, handles, availability),
 		relationCommands(session, RelationPickController(), routing, availability),
 		parameterCommands(session, availability),

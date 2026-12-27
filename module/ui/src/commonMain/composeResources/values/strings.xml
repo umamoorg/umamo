@@ -1175,6 +1175,9 @@
 	<string name="notice_clipboard_copied">Copied %1$d object(s).</string>
 	<string name="notice_clipboard_pasted">Pasted %1$d object(s).</string>
 	<string name="notice_clipboard_pasted_without_links">Pasted %1$d object(s).  %2$d link(s) to deleted objects could not be kept.  See the log.</string>
+	<!-- The copied art has left the atlas since it was copied, so a paste has to pack it again. -->
+	<string name="notice_clipboard_superseded">Paste canceled: The puppet was being edited while the copied art was packed.</string>
+	<string name="notice_clipboard_baked_atlas">Paste canceled: The copied art is no longer in the atlas and packing it again would lose art that is only on this puppet's atlas pages.</string>
 
 	<!-- Pie menu center titles (the pie's name, Blender-style). -->
 	<string name="pie_title_pivot">Pivot Point</string>

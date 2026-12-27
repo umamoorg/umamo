@@ -17,6 +17,8 @@ import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.kit.field.ScrubCancelController
 import org.umamo.ui.model.clipboard.ClipboardContent
 import org.umamo.ui.model.clipboard.EditorClipboard
+import org.umamo.ui.model.clipboard.pasteHost
+import org.umamo.ui.model.clipboard.pasteObjectsLauncher
 import org.umamo.ui.transform.StructureTestRig
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -39,7 +41,7 @@ class ClipboardCommandsTest {
 
 		fun registryOver(session: EditorSession?): CommandRegistry {
 			val registry = CommandRegistry()
-			registry.registerAll(clipboardCommands(session, SessionAvailability(session), clipboard, scrubCancel))
+			registry.registerAll(clipboardCommands(session, SessionAvailability(session), clipboard, scrubCancel, session?.let { live -> pasteObjectsLauncher(pasteHost(live), clipboard) }))
 
 			return registry
 		}

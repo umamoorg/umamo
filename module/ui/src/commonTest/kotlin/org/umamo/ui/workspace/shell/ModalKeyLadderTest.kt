@@ -51,6 +51,8 @@ import org.umamo.ui.kit.textentry.InlineEditController
 import org.umamo.ui.kit.textentry.KeyCaptureController
 import org.umamo.ui.model.SelectionHandle
 import org.umamo.ui.model.clipboard.EditorClipboard
+import org.umamo.ui.model.clipboard.pasteHost
+import org.umamo.ui.model.clipboard.pasteObjectsLauncher
 import org.umamo.ui.model.repack.AtlasRepackReport
 import org.umamo.ui.resources.Res
 import org.umamo.ui.resources.cmd_mesh_grab
@@ -850,7 +852,7 @@ class ModalKeyLadderTest {
 		val session = session()
 		val clipboard = EditorClipboard()
 		val registry = CommandRegistry()
-		registry.registerAll(clipboardCommands(session, SessionAvailability(session), clipboard, ScrubCancelController()))
+		registry.registerAll(clipboardCommands(session, SessionAvailability(session), clipboard, ScrubCancelController(), pasteObjectsLauncher(pasteHost(session), clipboard)))
 		val keymap = Keymap.fromSpecs(keymapPresetSpecs("default"))
 		val typing = ShellModalState(inlineEditController = RecordingInlineEdit().controller, commandRegistry = registry, keymap = keymap, editorSession = session)
 		val drawableCount = session.model.value.drawables.size

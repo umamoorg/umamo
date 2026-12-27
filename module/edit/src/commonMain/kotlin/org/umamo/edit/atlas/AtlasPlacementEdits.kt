@@ -8,6 +8,7 @@ import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.PuppetAtlas
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.applyAffine
+import org.umamo.runtime.model.composeAffine
 import org.umamo.runtime.model.invertAffine
 import org.umamo.runtime.model.storedToArtAffineForTile
 
@@ -134,7 +135,7 @@ fun PuppetModel.withAtlasPins(tileIds: Collection<AtlasTileId>, pinned: Boolean)
  * One tile's coordinate re-derivation across a placement change: out of the old mapping's frame, into
  * the new.
  *
- * @property FloatArray storedToArt The old stored-to-art mapping.
+ * @property FloatArray storedToArt The old stored-to-art mapping, onto the new tile's art when that differs.
  * @property FloatArray artToStored The inverse of the new one.
  */
 internal class AtlasTileRemap(
@@ -166,14 +167,23 @@ internal sealed interface TileRemapOutcome {
  * mapping's normalization, so the two reads must not share pages.  That is also why the repack is a
  * distinct op from the per-tile edit - only it can change the inventory the new side reads.
  *
- * @param PuppetAtlas oldAtlas The atlas the coordinates currently address.
- * @param PuppetAtlas newAtlas The atlas they will address, with the tile already moved.
- * @param AtlasTileId tileId   The tile whose mapping changed.
+ * @param PuppetAtlas oldAtlas  The atlas the coordinates currently address.
+ * @param PuppetAtlas newAtlas  The atlas they will address, with the tile already moved.
+ * @param AtlasTileId tileId    The tile whose mapping changed.
+ * @param AtlasTileId newTileId The tile they will address in [newAtlas], for one that another has replaced.
+ * @param FloatArray? artChange Carries coordinates over the old tile's art to the new tile's, or null when both hold
+ *   the same art.
  * @return TileRemapOutcome Unchanged, inexpressible, or the remap to apply.
  */
-internal fun tileRemap(oldAtlas: PuppetAtlas, newAtlas: PuppetAtlas, tileId: AtlasTileId): TileRemapOutcome {
-	val oldAffine = oldAtlas.storedToArtAffineForTile(tileId)
-	val newAffine = newAtlas.storedToArtAffineForTile(tileId)
+internal fun tileRemap(
+	oldAtlas: PuppetAtlas,
+	newAtlas: PuppetAtlas,
+	tileId: AtlasTileId,
+	newTileId: AtlasTileId = tileId,
+	artChange: FloatArray? = null,
+): TileRemapOutcome {
+	val oldAffine = oldAtlas.storedToArtAffineForTile(tileId)?.let { affine -> if (artChange == null) affine else composeAffine(outer = artChange, inner = affine) }
+	val newAffine = newAtlas.storedToArtAffineForTile(newTileId)
 
 	if (oldAffine != null && newAffine != null && oldAffine.contentEquals(newAffine)) {
 		return TileRemapOutcome.Unchanged

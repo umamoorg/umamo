@@ -19,9 +19,11 @@ import org.umamo.runtime.model.DrawableId
 import org.umamo.ui.resources.Res
 import org.umamo.ui.resources.history_object_paste
 import org.umamo.ui.resources.history_unknown
+import org.umamo.ui.resources.notice_clipboard_baked_atlas
 import org.umamo.ui.resources.notice_clipboard_copied
 import org.umamo.ui.resources.notice_clipboard_pasted
 import org.umamo.ui.resources.notice_clipboard_pasted_without_links
+import org.umamo.ui.resources.notice_clipboard_superseded
 import org.umamo.ui.resources.notice_edit_skin_weights_differ
 import org.umamo.ui.resources.notice_import_skinning_kept
 import org.umamo.ui.resources.notice_mesh_skinned
@@ -170,26 +172,34 @@ class NoticeTextTest {
 			assertTrue(subsetLabels.none { label -> label in subsetKeys } && subsetLabels.distinct().size == 2, "as has each choice of groups: $subsetLabels")
 		}
 
-	/** Copy and Paste each say how many, a paste that lost links says how many of those, and the paste has a History label. */
+	/**
+	 * Copy and Paste each say how many, a paste that lost links says how many of those, one that was not made says why,
+	 * and the paste has a History label.
+	 */
 	@Test
 	fun theClipboardReadsItsOwnNoticesAndHistoryLabel() =
 		runComposeUiTest {
-			var copied = ""
-			var pasted = ""
-			var withoutLinks = ""
+			var shown = emptyList<String>()
 			var messages = emptyList<String>()
 			var label = ""
 			var labelText = ""
 
 			setContent {
-				copied = noticeText("notice.clipboard.copied", listOf("3"))
-				pasted = noticeText("notice.clipboard.pasted", listOf("3"))
-				withoutLinks = noticeText("notice.clipboard.pastedWithoutLinks", listOf("3", "2"))
+				shown =
+					listOf(
+						noticeText("notice.clipboard.copied", listOf("3")),
+						noticeText("notice.clipboard.pasted", listOf("3")),
+						noticeText("notice.clipboard.pastedWithoutLinks", listOf("3", "2")),
+						noticeText("notice.clipboard.superseded", emptyList()),
+						noticeText("notice.clipboard.bakedAtlas", emptyList()),
+					)
 				messages =
 					listOf(
 						stringResource(Res.string.notice_clipboard_copied, 3),
 						stringResource(Res.string.notice_clipboard_pasted, 3),
 						stringResource(Res.string.notice_clipboard_pasted_without_links, 3, 2),
+						stringResource(Res.string.notice_clipboard_superseded),
+						stringResource(Res.string.notice_clipboard_baked_atlas),
 					)
 				label = changeLabel(ClipboardChange.Paste(emptyList()).labelKey)
 				labelText = stringResource(Res.string.history_object_paste)
@@ -197,8 +207,8 @@ class NoticeTextTest {
 
 			waitForIdle()
 
-			assertEquals(messages, listOf(copied, pasted, withoutLinks))
-			assertEquals(3, messages.distinct().size)
+			assertEquals(messages, shown)
+			assertEquals(5, messages.distinct().size)
 			assertEquals(labelText, label)
 		}
 }

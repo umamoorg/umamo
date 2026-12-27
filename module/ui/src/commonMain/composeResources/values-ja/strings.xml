@@ -1030,6 +1030,8 @@
 	<string name="notice_clipboard_copied">%1$d 個のオブジェクトをコピーしました。</string>
 	<string name="notice_clipboard_pasted">%1$d 個のオブジェクトを貼り付けました。</string>
 	<string name="notice_clipboard_pasted_without_links">%1$d 個のオブジェクトを貼り付けました。削除されたオブジェクトへのリンク %2$d 件は保持できませんでした。詳細はログに記録されています。</string>
+	<string name="notice_clipboard_superseded">貼り付けを中止しました。コピーしたアートのパック中に、人形が編集されていました。</string>
+	<string name="notice_clipboard_baked_atlas">貼り付けを中止しました。コピーしたアートはすでにアトラスになく、パックし直すと、この人形のアトラスページ上にしかないアートが失われます。</string>
 
 	<string name="pie_title_pivot">ピボットポイント</string>
 	<string name="pie_title_snap">スナップ</string>

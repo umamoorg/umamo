@@ -7,8 +7,12 @@ import org.umamo.edit.parameter.withParameterDeleted
 import org.umamo.edit.structure.withDeformerDeleted
 import org.umamo.edit.structure.withDrawableDeleted
 import org.umamo.edit.structure.withPartDeleted
+import org.umamo.runtime.model.ArtFrame
+import org.umamo.runtime.model.ArtSourceLayer
 import org.umamo.runtime.model.AtlasPage
 import org.umamo.runtime.model.AtlasPlacement
+import org.umamo.runtime.model.AtlasTile
+import org.umamo.runtime.model.AtlasTileId
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
@@ -18,7 +22,10 @@ import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.ParameterNode
 import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.SourceLayerRef
 import org.umamo.runtime.model.applyAffine
+import org.umamo.runtime.model.artLayerOf
+import org.umamo.runtime.model.lineageRoot
 import org.umamo.runtime.model.storedToArtAffineForTile
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -296,7 +303,7 @@ class ObjectPasteTest {
 		val pasted = withoutLoose.pasted(pinned.copyOf(drawable(rig.loose)))
 		val tile = pasted.model.atlas.tileById.getValue(rig.looseTile)
 
-		assertEquals(listOf(rig.looseTile), pasted.addedTiles)
+		assertEquals(listOf(rig.looseTile), pasted.tilesToPack)
 		assertNull(tile.placement)
 		assertTrue(!tile.pinned, "a tile on no page has no place to keep")
 		assertEquals(rig.looseArt, tile.source?.sourceId)
@@ -305,7 +312,7 @@ class ObjectPasteTest {
 
 		val untouched = model.pasted(model.copyOf(drawable(rig.loose)))
 
-		assertEquals(emptyList(), untouched.addedTiles)
+		assertEquals(emptyList(), untouched.tilesToPack)
 		assertSame(model.sources.first(), untouched.model.sources.first())
 		assertEquals(model.atlas, untouched.model.atlas)
 	}
@@ -358,6 +365,106 @@ class ObjectPasteTest {
 		val pasted = model.pasted(model.copyOf(drawable(rig.arm)))
 
 		assertSame(model.drawableOf(rig.arm).mesh?.uvs, pasted.copyOf(rig.arm).mesh?.uvs)
+	}
+
+	// Art that was reloaded between the copy and the paste.
+
+	private val armLayer = SourceLayerRef(rig.armArt, "layer-arm", stableKey = true)
+	private val reloadedTile = AtlasTileId("arm~1")
+
+	/** The model with the arm's layer listed as [frame] in its artwork file. */
+	private fun PuppetModel.withArmLayerAt(frame: ArtFrame): PuppetModel =
+		copy(
+			sources =
+				sources.map { source ->
+					if (source.id == rig.armArt) source.copy(layers = listOf(ArtSourceLayer(armLayer.layerKey, "arm", "", frame.left, frame.top, frame.width, frame.height, visible = true))) else source
+				},
+		)
+
+	/** The model as a reload leaves it: [tile] in place of the one it supersedes, its layer listed as [frame]. */
+	private fun PuppetModel.reloadedOnto(tile: AtlasTile, frame: ArtFrame): PuppetModel =
+		copy(
+			atlas = atlas.copy(tiles = atlas.tiles.filter { held -> held.id.lineageRoot != tile.id.lineageRoot } + tile),
+			drawables = drawables.map { drawable -> if (drawable.atlasTileId?.lineageRoot == tile.id.lineageRoot) drawable.copy(atlasTileId = tile.id) else drawable },
+		).withArmLayerAt(frame)
+
+	private fun armTileOf(frame: ArtFrame, placement: AtlasPlacement?): AtlasTile =
+		AtlasTile(reloadedTile, "arm", frame.width, frame.height, placement, armLayer, replaces = rig.armTile)
+
+	/** The canvas pixel each vertex of [drawable] samples, by the inventory's word on where the art is. */
+	private fun PuppetModel.canvasPixelsUnder(drawable: Drawable): List<Float> {
+		val tile = atlas.tileById.getValue(assertNotNull(drawable.atlasTileId))
+		val layer = assertNotNull(artLayerOf(assertNotNull(tile.source)))
+		val artUvs = applyAffine(assertNotNull(drawable.mesh).uvs, assertNotNull(atlas.storedToArtAffineForTile(tile.id)))
+
+		return artUvs.mapIndexed { component, value -> if (component % 2 == 0) layer.left + value * tile.width else layer.top + value * tile.height }
+	}
+
+	private fun assertSamePixels(expected: List<Float>, actual: List<Float>) {
+		assertEquals(expected.size, actual.size)
+		expected.forEachIndexed { index, value -> assertEquals(value, actual[index], 1e-3f, "component $index") }
+	}
+
+	private val firstFrame = ArtFrame(left = 10, top = 20, width = 16, height = 16)
+	private val grownFrame = ArtFrame(left = 6, top = 17, width = 24, height = 20)
+	private val turned = AtlasPlacement(pageIndex = 0, positionX = 40f, positionY = 8f, scaleX = 0.5f, scaleY = 0.5f, rotationDegrees = 90f)
+
+	@Test
+	fun artReloadedAfterTheCopyIsWhatThePasteShows() {
+		val before = model.withArmLayerAt(firstFrame)
+		val reloaded = before.reloadedOnto(armTileOf(grownFrame, turned), grownFrame)
+		val pasted = reloaded.pasted(before.copyOf(drawable(rig.arm)))
+
+		assertEquals(reloadedTile, pasted.copyOf(rig.arm).atlasTileId)
+		assertEquals(reloaded.atlas, pasted.model.atlas, "a lineage never has two tiles")
+		assertEquals(emptyList(), pasted.tilesToPack)
+		assertSamePixels(before.canvasPixelsUnder(before.drawableOf(rig.arm)), pasted.model.canvasPixelsUnder(pasted.copyOf(rig.arm)))
+	}
+
+	@Test
+	fun aReloadUndoneAfterTheCopyPutsTheFirstArtUnderThePaste() {
+		val before = model.withArmLayerAt(firstFrame)
+		val reloaded = before.reloadedOnto(armTileOf(grownFrame, turned), grownFrame)
+		val pasted = before.pasted(reloaded.copyOf(drawable(rig.arm)))
+
+		assertEquals(rig.armTile, pasted.copyOf(rig.arm).atlasTileId)
+		assertEquals(before.atlas, pasted.model.atlas)
+		assertSamePixels(reloaded.canvasPixelsUnder(reloaded.drawableOf(rig.arm)), pasted.model.canvasPixelsUnder(pasted.copyOf(rig.arm)))
+	}
+
+	/** A reload that is undone and made again takes the same id for different art. */
+	@Test
+	fun theSameTileIdOverArtOfAnotherSizeIsArtThatWasReloaded() {
+		val shrunkFrame = ArtFrame(left = 12, top = 25, width = 8, height = 10)
+		val before = model.withArmLayerAt(firstFrame)
+		val copied = before.reloadedOnto(armTileOf(grownFrame, turned), grownFrame)
+		val document = before.reloadedOnto(armTileOf(shrunkFrame, turned), shrunkFrame)
+		val pasted = document.pasted(copied.copyOf(drawable(rig.arm)))
+
+		assertEquals(reloadedTile, pasted.copyOf(rig.arm).atlasTileId)
+		assertSamePixels(copied.canvasPixelsUnder(copied.drawableOf(rig.arm)), pasted.model.canvasPixelsUnder(pasted.copyOf(rig.arm)))
+	}
+
+	/** A document that never listed the layer can only take the art to have stayed put, as a reload does. */
+	@Test
+	fun artWithNoRecordedPlaceIsTakenNotToHaveMoved() {
+		val before = model.withArmLayerAt(firstFrame)
+		val stayed = ArtFrame(left = firstFrame.left, top = firstFrame.top, width = grownFrame.width, height = grownFrame.height)
+		val reloaded = before.reloadedOnto(armTileOf(stayed, turned), stayed)
+		val expected = reloaded.pasted(before.copyOf(drawable(rig.arm))).copyOf(rig.arm)
+		val unlisted = reloaded.pasted(model.copyOf(drawable(rig.arm))).copyOf(rig.arm)
+
+		assertContentEquals(assertNotNull(expected.mesh).uvs, assertNotNull(unlisted.mesh).uvs)
+	}
+
+	/** Art that was on a page has to be back on one, and art that never was is left as it was. */
+	@Test
+	fun onlyArtThatWasOnAPageHasToBePacked() {
+		val before = model.withArmLayerAt(firstFrame)
+		val unplaced = before.reloadedOnto(armTileOf(grownFrame, placement = null), grownFrame)
+
+		assertEquals(listOf(reloadedTile), unplaced.pasted(before.copyOf(drawable(rig.arm), drawable(rig.hand))).tilesToPack, "once, for two drawables on it")
+		assertEquals(emptyList(), unplaced.pasted(unplaced.copyOf(drawable(rig.arm))).tilesToPack)
 	}
 
 	// Arrays of their own.
