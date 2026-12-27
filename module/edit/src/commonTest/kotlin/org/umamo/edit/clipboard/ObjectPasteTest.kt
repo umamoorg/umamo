@@ -19,7 +19,6 @@ import org.umamo.runtime.model.ParameterNode
 import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.applyAffine
-import org.umamo.runtime.model.deriveRenderRoot
 import org.umamo.runtime.model.storedToArtAffineForTile
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -32,7 +31,8 @@ import kotlin.test.assertTrue
 
 /**
  * Pins what a paste does with ids, with each kind of reference (what it names copied too, not copied, and deleted
- * before the paste), with a parent that is gone, with texture coordinates, and with where the objects land.
+ * before the paste), with a parent that is gone, and with texture coordinates.  PasteLandingTest pins where the objects
+ * land.
  */
 class ObjectPasteTest {
 	private val rig = ClipboardTestRig
@@ -47,7 +47,7 @@ class ObjectPasteTest {
 	private fun PuppetModel.copyOf(vararg targets: SelectionTarget): ObjectCopy = assertNotNull(objectCopyOf(targets.toList()))
 
 	/** A paste that leaves the numbers of what falls to another parent as they are. */
-	private fun PuppetModel.pasted(objects: ObjectCopy): PastedObjects = withObjectsPasted(objects) { _, unwrapped, _ -> unwrapped }
+	private fun PuppetModel.pasted(objects: ObjectCopy): PastedObjects = withObjectsPasted(objects, PasteLanding.BesideOriginals()) { _, unwrapped, _ -> unwrapped }
 
 	private fun PuppetModel.drawableOf(id: DrawableId): Drawable = drawables.single { drawable -> drawable.id == id }
 
@@ -230,7 +230,7 @@ class ObjectPasteTest {
 		val gone = withSister.without(rig.lower).without(rig.upper)
 		val removed = ArrayList<DeformerId>()
 		val pasted =
-			gone.withObjectsPasted(objects) { before, unwrapped, removedId ->
+			gone.withObjectsPasted(objects, PasteLanding.BesideOriginals()) { before, unwrapped, removedId ->
 				val held = before.drawables.filter { drawable -> drawable.parentDeformerId == removedId }.map { drawable -> drawable.id }
 				val parent = before.deformerById.getValue(removedId).parent
 
@@ -386,30 +386,5 @@ class ObjectPasteTest {
 		val mesh = assertNotNull(with.pasted(with.copyOf(drawable(shared.id))).copyOf(shared.id).mesh)
 
 		assertSame(mesh.positions, mesh.localPositions)
-	}
-
-	// Where the objects land.
-
-	@Test
-	fun eachObjectLandsRightAfterItsOriginal() {
-		val pasted = model.pasted(model.copyOf(drawable(rig.hand), drawable(rig.loose), part(rig.inner), deformer(rig.upper))).model
-
-		assertEquals(
-			listOf(OrgChild.Drawable(rig.hand), OrgChild.Drawable(DrawableId("hand_001")), OrgChild.Part(rig.inner), OrgChild.Part(PartId("inner_001")), OrgChild.Drawable(rig.arm)),
-			pasted.partById.getValue(rig.body).children,
-		)
-		assertEquals(listOf(OrgChild.Part(rig.body), OrgChild.Drawable(rig.loose), OrgChild.Drawable(DrawableId("loose_001")), OrgChild.Part(rig.extra)), pasted.rootChildren)
-		assertEquals(listOf<OrgChild>(OrgChild.Drawable(DrawableId("mask_001"))), pasted.partById.getValue(PartId("inner_001")).children)
-		assertEquals(listOf(rig.warp, rig.upper, DeformerId("upper_001"), rig.lower, rig.spare, rig.patch), pasted.deformers.map { deformer -> deformer.id })
-		assertEquals(pasted.deriveRenderRoot(), pasted.renderRoot)
-	}
-
-	@Test
-	fun anObjectWhoseOriginalIsGoneLandsAtTheEnd() {
-		val objects = model.copyOf(drawable(rig.hand), deformer(rig.upper))
-		val pasted = model.withDrawableDeleted(rig.hand).without(rig.upper).pasted(objects).model
-
-		assertEquals(OrgChild.Drawable(rig.hand), pasted.rootChildren.last())
-		assertEquals(rig.upper, pasted.deformers.last().id)
 	}
 }

@@ -68,6 +68,7 @@ enum class CommandTable(val keymapCategory: KeymapCategory) : CommandGroup {
 	Atlas(KeymapCategory.Artwork),
 	Bone(KeymapCategory.Deformers),
 	Chrome(KeymapCategory.Help),
+	Clipboard(KeymapCategory.Edit),
 	ControllerSlot(KeymapCategory.ControllerSlots),
 	Display(KeymapCategory.Artwork),
 	Document(KeymapCategory.File),
@@ -115,7 +116,7 @@ enum class CommandTable(val keymapCategory: KeymapCategory) : CommandGroup {
 				// The window, the view, and what a viewport shows: nothing of the document.
 				Chrome, Log, Overlay, Sidebar, Update, View, ViewportChrome, Workspace -> true
 
-				Add, Atlas, Bone, ControllerSlot, Display, Document, File, Keyform, Lattice, MeshGeneration, Mode, Object, Parameter, Proportional, Relation, Select, Snap, Structure, Topology, Uv, VertexGroups -> false
+				Add, Atlas, Bone, Clipboard, ControllerSlot, Display, Document, File, Keyform, Lattice, MeshGeneration, Mode, Object, Parameter, Proportional, Relation, Select, Snap, Structure, Topology, Uv, VertexGroups -> false
 			}
 }
 
@@ -151,7 +152,7 @@ enum class CommandFamily(
 	/** File > Export: what leaves for another format. */
 	FileExport(Res.string.menu_export, { CommandSection.FileDocument }),
 
-	/** The Edit menu: the undo history, then the settings. */
+	/** The Edit menu: the undo history, the clipboard, then the settings. */
 	Edit(Res.string.menu_edit),
 
 	/** The Select menu: the selection as a whole, then the by-kind submenus. */
@@ -269,6 +270,9 @@ enum class CommandSection(override val parent: CommandFamily, val ruled: Boolean
 
 	/** Undo and Redo. */
 	EditHistory(CommandFamily.Edit),
+
+	/** Copying the selection and pasting what was copied. */
+	EditClipboard(CommandFamily.Edit),
 
 	/** The settings window. */
 	EditSettings(CommandFamily.Edit),

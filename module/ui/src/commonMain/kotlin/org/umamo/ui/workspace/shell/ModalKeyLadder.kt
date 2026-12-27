@@ -9,6 +9,7 @@ import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.action.KeyChord
 import org.umamo.ui.action.Keymap
 import org.umamo.ui.action.keyName
+import org.umamo.ui.workspace.commands.gestureRuns
 import org.umamo.ui.workspace.commands.pieMenuEntriesFor
 
 /*
@@ -368,10 +369,7 @@ internal fun shellHoldsInput(state: ShellModalState): Boolean =
  * @param ShellModalState state Everything the precedence consults.
  * @return Boolean True while such a gesture runs.
  */
-internal fun gestureHoldsPose(state: ShellModalState): Boolean =
-	state.scrubCancel.cancel != null ||
-		state.editorSession?.activeOperator != null ||
-		state.editorSession?.viewportGestureActive?.value == true
+internal fun gestureHoldsPose(state: ShellModalState): Boolean = gestureRuns(state.editorSession, state.scrubCancel)
 
 /**
  * Translates a key press into a [KeyChord] and, if the keymap binds it, invokes the bound command

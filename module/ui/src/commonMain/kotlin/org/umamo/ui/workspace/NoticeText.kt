@@ -128,6 +128,9 @@ fun noticeText(messageKey: String, arguments: List<String> = emptyList()): Strin
 		"notice.reparent.placeNotKept" -> stringResource(Res.string.notice_reparent_place_not_kept, arguments.firstOrNull().orEmpty())
 		"notice.reparent.placesNotKept" -> stringResource(Res.string.notice_reparent_places_not_kept, *countArguments(arguments, 1))
 		"notice.parent.heldBack" -> stringResource(Res.string.notice_parent_held_back, *countArguments(arguments, 1))
+		"notice.clipboard.copied" -> stringResource(Res.string.notice_clipboard_copied, *countArguments(arguments, 1))
+		"notice.clipboard.pasted" -> stringResource(Res.string.notice_clipboard_pasted, *countArguments(arguments, 1))
+		"notice.clipboard.pastedWithoutLinks" -> stringResource(Res.string.notice_clipboard_pasted_without_links, *countArguments(arguments, 2))
 		"notice.relation.copySkipped" -> stringResource(Res.string.notice_relation_copy_skipped, *countArguments(arguments, 1))
 		else -> stringResource(Res.string.notice_unknown)
 	}

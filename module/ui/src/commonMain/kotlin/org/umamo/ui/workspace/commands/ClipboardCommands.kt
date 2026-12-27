@@ -1,0 +1,73 @@
+package org.umamo.ui.workspace.commands
+
+import org.umamo.edit.EditorSession
+import org.umamo.edit.clipboard.canCopyObjects
+import org.umamo.edit.clipboard.objectCopyOf
+import org.umamo.ui.action.Command
+import org.umamo.ui.action.CommandAvailability
+import org.umamo.ui.action.CommandSection
+import org.umamo.ui.action.CommandTable
+import org.umamo.ui.kit.field.ScrubCancelController
+import org.umamo.ui.model.clipboard.ClipboardContent
+import org.umamo.ui.model.clipboard.EditorClipboard
+import org.umamo.ui.resources.*
+import org.umamo.ui.transform.pasteObjects
+
+/**
+ * The clipboard commands, a block of the Edit menu.  They act on the object selection wherever the pointer is, so they
+ * need no routing, and only in Object mode, where that selection is what is edited.
+ *
+ * Neither runs during a gesture, which has yet to put the objects where it shows them.
+ *
+ * @param EditorSession?        editorSession The open document's session, or null (the commands then no-op).
+ * @param SessionAvailability   availability  The shared document-scoped availability tiers.
+ * @param EditorClipboard       clipboard     The application's clipboard.
+ * @param ScrubCancelController scrubCancel   Says whether a number field is being scrubbed.
+ * @return List<Command> The commands to register.
+ */
+internal fun clipboardCommands(
+	editorSession: EditorSession?,
+	availability: SessionAvailability,
+	clipboard: EditorClipboard,
+	scrubCancel: ScrubCancelController,
+): List<Command> {
+	/**
+	 * What Paste would paste into the open document.
+	 *
+	 * @return ClipboardContent.Objects? The copied objects, or null when there are none or they are another document's.
+	 */
+	fun pasteable(): ClipboardContent.Objects? = (clipboard.content as? ClipboardContent.Objects)?.takeIf { held -> held.document === editorSession?.documentKey }
+
+	/**
+	 * Whether objects can be copied and pasted now, whatever is selected or held.
+	 *
+	 * @return Boolean True in Object mode with no gesture running.
+	 */
+	fun editsObjects(): Boolean = availability.inObjectMode.isAvailable() && !gestureRuns(editorSession, scrubCancel)
+
+	return commandTable(
+		CommandTable.Clipboard,
+		Command(
+			"edit.copy",
+			title = Res.string.cmd_copy,
+			availability = CommandAvailability { editsObjects() && editorSession?.canCopyObjects() == true },
+			group = CommandSection.EditClipboard,
+		) {
+			val session = editorSession ?: return@Command
+			val selection = session.selection.value
+			val objects = session.model.value.objectCopyOf(selection.targets, selection.active) ?: return@Command
+			clipboard.content = ClipboardContent.Objects(objects, session.documentKey)
+			session.emitNotice("notice.clipboard.copied", arguments = listOf(objects.targets.size.toString()))
+		},
+		Command(
+			"edit.paste",
+			title = Res.string.cmd_paste,
+			availability = CommandAvailability { editsObjects() && pasteable() != null },
+			group = CommandSection.EditClipboard,
+		) {
+			val session = editorSession ?: return@Command
+			val held = pasteable() ?: return@Command
+			clipboard.content = held.copy(lastPaste = session.pasteObjects(held.objects, held.lastPaste))
+		},
+	)
+}

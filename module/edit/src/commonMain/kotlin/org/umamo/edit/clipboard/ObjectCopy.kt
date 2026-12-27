@@ -1,6 +1,7 @@
 package org.umamo.edit.clipboard
 
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.structure.containerByChild
 import org.umamo.runtime.eval.allAxes
 import org.umamo.runtime.model.BlendShapeBinding
 import org.umamo.runtime.model.ChannelGrids
@@ -22,14 +23,34 @@ import org.umamo.runtime.model.withDerivedRenderRoot
  * no later edit reaches a copy.  Its objects keep the ids they had there.  A reference to something that was not
  * copied is left as it was, for the paste to resolve.
  *
- * @property PuppetModel      model       The copied parts and drawables, the copied deformers and the parents above
- *   them, and the glue, parameters, art tiles, and artwork entries those use.
- * @property List<DeformerId> deformerIds The deformers of [model] that were copied.  The others are there only to say
- *   where the art was, should its parent be gone by the time of the paste.
+ * @property PuppetModel                model         The copied parts and drawables, the copied deformers and the parents
+ *   above them, and the glue, parameters, art tiles, and artwork entries those use.
+ * @property List<DeformerId>           deformerIds   The deformers of [model] that were copied.  The others are there only
+ *   to say where the art was, should its parent be gone by the time of the paste.
+ * @property Set<SelectionTarget>       targets       Everything that was copied, what a copied part brought included.
+ * @property SelectionTarget            active        The one of [targets] whose pasted object is to be the active one.
+ * @property Map<OrgChild, PlaceInTree> places        Where each part and drawable at [model]'s top level was in the
+ *   document.  One the parts tree did not list has no entry.
+ * @property List<DeformerId>           deformerOrder Every deformer the document had, copied or not, in its order.
  */
 class ObjectCopy(
 	val model: PuppetModel,
 	val deformerIds: List<DeformerId>,
+	val targets: Set<SelectionTarget>,
+	val active: SelectionTarget,
+	val places: Map<OrgChild, PlaceInTree>,
+	val deformerOrder: List<DeformerId>,
+)
+
+/**
+ * Where a part or drawable was in the parts tree.
+ *
+ * @property PartId?        container The part that held it, or null for the top level.
+ * @property List<OrgChild> siblings  Everything [container] held, itself included, in order.
+ */
+class PlaceInTree(
+	val container: PartId?,
+	val siblings: List<OrgChild>,
 )
 
 /**
@@ -37,9 +58,11 @@ class ObjectCopy(
  * A deformer brings nothing with it, and a drawable with no mesh is left out.
  *
  * @param Collection<SelectionTarget> targets The objects, in the order their copies are to be numbered.
+ * @param SelectionTarget?            active  The active one of them.  The last one copied stands in for one that is not
+ *   among them.
  * @return ObjectCopy? The copy, or null when [targets] names nothing that can be copied.
  */
-fun PuppetModel.objectCopyOf(targets: Collection<SelectionTarget>): ObjectCopy? {
+fun PuppetModel.objectCopyOf(targets: Collection<SelectionTarget>, active: SelectionTarget? = null): ObjectCopy? {
 	val drawableById = drawables.associateBy { drawable -> drawable.id }
 	val partIds = LinkedHashSet<PartId>()
 	val drawableIds = LinkedHashSet<DrawableId>()
@@ -116,10 +139,26 @@ fun PuppetModel.objectCopyOf(targets: Collection<SelectionTarget>): ObjectCopy? 
 			sources = sources.filter { source -> source.id in sourceIds },
 		)
 	val usedParameters = copied.parameterIdsInUse()
+	val containers = containerByChild()
+	val copiedTargets =
+		buildSet {
+			partIds.mapTo(this) { id -> SelectionTarget.Part(id) }
+			drawableIds.mapTo(this) { id -> SelectionTarget.Drawable(id) }
+			deformerIds.mapTo(this) { id -> SelectionTarget.Deformer(id) }
+		}
 
 	return ObjectCopy(
 		model = copied.copy(parameters = parameters.filter { parameter -> parameter.id in usedParameters }).withDerivedRenderRoot(),
 		deformerIds = deformerIds.toList(),
+		targets = copiedTargets,
+		active = active?.takeIf(copiedTargets::contains) ?: targets.last(copiedTargets::contains),
+		places =
+			copied.rootChildren.filter(containers::containsKey).associateWith { child ->
+				val container = containers[child]
+
+				PlaceInTree(container, if (container == null) rootChildren else partById.getValue(container).children)
+			},
+		deformerOrder = deformers.map { deformer -> deformer.id },
 	)
 }
 

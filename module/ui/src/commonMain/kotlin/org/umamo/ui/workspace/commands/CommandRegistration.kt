@@ -14,6 +14,7 @@ import org.umamo.ui.action.Command
 import org.umamo.ui.action.CommandAvailability
 import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.action.CommandTable
+import org.umamo.ui.kit.field.ScrubCancelController
 
 /*
  * The machinery every command table in this package shares: how a group gets registered, and the
@@ -59,6 +60,17 @@ internal fun CommandRegistry.registerAll(commands: List<Command>): () -> Unit {
 
 	return { commands.forEach { command -> unregister(command.id) } }
 }
+
+/**
+ * Whether a gesture over the document is running: A modal transform, a select drag, or a number field's scrub.  Until it
+ * ends, the document is not what is shown.
+ *
+ * @param EditorSession?        session     The open document's session, or null.
+ * @param ScrubCancelController scrubCancel Holds the cancel of a scrub while one runs.
+ * @return Boolean True while one runs.
+ */
+internal fun gestureRuns(session: EditorSession?, scrubCancel: ScrubCancelController): Boolean =
+	scrubCancel.cancel != null || session?.activeOperator != null || session?.viewportGestureActive?.value == true
 
 /**
  * The availability tiers the document-scoped command groups share.

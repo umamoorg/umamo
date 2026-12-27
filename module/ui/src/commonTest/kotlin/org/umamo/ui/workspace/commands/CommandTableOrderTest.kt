@@ -10,6 +10,8 @@ import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.SourceLayerRef
 import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.help.ProjectInfo
+import org.umamo.ui.kit.field.ScrubCancelController
+import org.umamo.ui.model.clipboard.EditorClipboard
 import org.umamo.ui.workspace.AreaCameraHub
 import org.umamo.ui.workspace.AreaOverlayHub
 import org.umamo.ui.workspace.AreaToolbarHub
@@ -172,6 +174,7 @@ class CommandTableOrderTest {
 		val sheets = KeyformSheetViews()
 		val commands =
 			historyCommands(null, availability, OperationStripState()) +
+				clipboardCommands(null, availability, EditorClipboard(), ScrubCancelController()) +
 				objectCommands(null, null, availability) +
 				transformCommands(null, routing, availability) +
 				selectCommands(null, routing, sheets, availability) +
@@ -192,6 +195,8 @@ class CommandTableOrderTest {
 				"edit.undo",
 				"edit.redo",
 				"edit.adjustLastOperation",
+				"edit.copy",
+				"edit.paste",
 				"object.toggleVisibility",
 				"object.hideUnselected",
 				"object.unhideAll",

@@ -20,6 +20,7 @@ import org.umamo.ui.model.LocalPuppetViewportService
 import org.umamo.ui.model.LocalSelection
 import org.umamo.ui.model.LocalSessionAtlasPages
 import org.umamo.ui.model.LocalSourceArtRasters
+import org.umamo.ui.model.clipboard.LocalEditorClipboard
 import org.umamo.ui.model.mesh.generateMeshLauncher
 import org.umamo.ui.model.mesh.generateQuadMeshLauncher
 import org.umamo.ui.model.repack.atlasRepackLauncher
@@ -34,6 +35,7 @@ import org.umamo.ui.workspace.commands.addCommands
 import org.umamo.ui.workspace.commands.atlasCommands
 import org.umamo.ui.workspace.commands.boneCommands
 import org.umamo.ui.workspace.commands.chromeCommands
+import org.umamo.ui.workspace.commands.clipboardCommands
 import org.umamo.ui.workspace.commands.controllerSlotCommands
 import org.umamo.ui.workspace.commands.displayCommands
 import org.umamo.ui.workspace.commands.documentCommands
@@ -180,6 +182,7 @@ internal fun RegisterShellCommands(
 	val sessionAtlasPages = LocalSessionAtlasPages.current
 	val puppetTextures = LocalPuppetTextures.current
 	val progress = LocalProgressTracker.current
+	val clipboard = LocalEditorClipboard.current
 	val repackAtlas: ((String?) -> Unit)? =
 		if (editorSession != null && artRasters != null) {
 			atlasRepackLauncher(
@@ -235,6 +238,7 @@ internal fun RegisterShellCommands(
 			commandRegistry.registerAll(
 				buildList {
 					addAll(historyCommands(editorSession, availability, operationStrip))
+					addAll(clipboardCommands(editorSession, availability, clipboard, controllers.scrubCancel))
 					addAll(objectCommands(editorSession, selection, availability))
 					addAll(relationCommands(editorSession, controllers.relationPick, routing, availability))
 					addAll(parameterCommands(editorSession, availability))

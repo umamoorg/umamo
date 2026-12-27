@@ -21,8 +21,10 @@ import org.umamo.settings.Settings
 import org.umamo.storage.OkioAppStorage
 import org.umamo.ui.action.Command
 import org.umamo.ui.action.CommandRegistry
+import org.umamo.ui.kit.field.ScrubCancelController
 import org.umamo.ui.model.EditorModeHandle
 import org.umamo.ui.model.SelectionHandle
+import org.umamo.ui.model.clipboard.EditorClipboard
 import org.umamo.ui.workspace.AreaCameraHub
 import org.umamo.ui.workspace.AreaOverlayHub
 import org.umamo.ui.workspace.AreaToolbarHub
@@ -244,6 +246,7 @@ private fun shellCommandTableFunctions(session: EditorSession? = null): List<Lis
 		sidebarCommands(AreaSidebarHub(), routing),
 		modeCommands(handles, handles),
 		historyCommands(session, availability, OperationStripState()),
+		clipboardCommands(session, availability, EditorClipboard(), ScrubCancelController()),
 		objectCommands(session, handles, availability),
 		relationCommands(session, RelationPickController(), routing, availability),
 		parameterCommands(session, availability),

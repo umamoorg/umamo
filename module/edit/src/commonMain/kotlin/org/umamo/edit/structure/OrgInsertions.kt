@@ -45,6 +45,21 @@ internal fun PuppetModel.withInsertions(insertions: List<OrgInsertion>): PuppetM
 }
 
 /**
+ * What holds each part and drawable the parts tree lists.
+ *
+ * @return Map<OrgChild, PartId?> The part each is in, or null for the top level.  One the tree does not list has no entry.
+ */
+internal fun PuppetModel.containerByChild(): Map<OrgChild, PartId?> {
+	val containers = HashMap<OrgChild, PartId?>()
+
+	// Listed twice, a child is where the tree shows it first.
+	parts.asReversed().forEach { part -> part.children.forEach { child -> containers[child] = part.id } }
+	rootChildren.forEach { child -> containers[child] = null }
+
+	return containers
+}
+
+/**
  * This list with [child] at [slot]: after or before the anchor when the list holds it, else at the end.
  *
  * @param OrgChild child The child to place.

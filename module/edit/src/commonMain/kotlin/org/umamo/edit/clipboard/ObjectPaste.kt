@@ -19,8 +19,6 @@ import org.umamo.runtime.model.Glue
 import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.OrgChild
-import org.umamo.runtime.model.OrgInsertion
-import org.umamo.runtime.model.OrgSlot
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.ParameterNode
 import org.umamo.runtime.model.Part
@@ -57,13 +55,15 @@ sealed interface DroppedReference {
 /**
  * A model with copied objects pasted into it, and what the paste did.
  *
- * @property PuppetModel                 model             The model with the pasted objects.
- * @property Map<DrawableId, DrawableId> drawableCopies    Each copied drawable's pasted one, in the order copied.
- * @property Map<DeformerId, DeformerId> deformerCopies    Each copied deformer's pasted one, in the order copied.
- * @property Map<PartId, PartId>         partCopies        Each copied part's pasted one, in the order copied.
- * @property List<ParameterId>           addedParameters   The parameters the model did not have.
- * @property List<AtlasTileId>           addedTiles        The art tiles the model did not have, which are on no page yet.
- * @property List<DroppedReference>      droppedReferences The links that could not be kept.
+ * @property PuppetModel                           model             The model with the pasted objects.
+ * @property Map<DrawableId, DrawableId>           drawableCopies    Each copied drawable's pasted one, in the order copied.
+ * @property Map<DeformerId, DeformerId>           deformerCopies    Each copied deformer's pasted one, in the order copied.
+ * @property Map<PartId, PartId>                   partCopies        Each copied part's pasted one, in the order copied.
+ * @property List<ParameterId>                     addedParameters   The parameters the model did not have.
+ * @property List<AtlasTileId>                     addedTiles        The art tiles the model did not have, which are on no page yet.
+ * @property List<DroppedReference>                droppedReferences The links that could not be kept.
+ * @property Map<SelectionTarget, SelectionTarget> copies            The three maps of copies as one: the parts, the drawables, then the deformers.
+ * @property SelectionTarget                       active            The one of [copies] that is to be the active object.
  */
 class PastedObjects(
 	val model: PuppetModel,
@@ -73,10 +73,12 @@ class PastedObjects(
 	val addedParameters: List<ParameterId>,
 	val addedTiles: List<AtlasTileId>,
 	val droppedReferences: List<DroppedReference>,
+	val copies: Map<SelectionTarget, SelectionTarget>,
+	val active: SelectionTarget,
 )
 
 /**
- * Pastes [objects] into this model, each beside the object it was copied from, or at the end when that one is gone.
+ * Pastes [objects] into this model where [landing] says.
  *
  * An id or name nothing in the model has is kept, and any other takes the next free number.  A reference goes to the
  * copy of what it names when that was copied too, and otherwise to the object the model has by that id.  A parameter,
@@ -88,14 +90,16 @@ class PastedObjects(
  * Keeping art in place under another parent needs the evaluator, which :edit cannot see, so the caller hands [rehome].
  * It is called once for each parent that is gone, the deepest first.
  *
- * @param ObjectCopy objects The copied objects.
- * @param Function   rehome  Given the model with the objects under the parent that is gone, the model with that parent
+ * @param ObjectCopy   objects The copied objects.
+ * @param PasteLanding landing Where they go in the parts tree, and beside which deformers.
+ * @param Function     rehome  Given the model with the objects under the parent that is gone, the model with that parent
  *   taken out and its children's numbers untouched, and the parent's id: the second model with those children kept in
  *   place.
  * @return PastedObjects The model with the objects, and what the paste did.
  */
 fun PuppetModel.withObjectsPasted(
 	objects: ObjectCopy,
+	landing: PasteLanding,
 	rehome: (before: PuppetModel, unwrapped: PuppetModel, removedId: DeformerId) -> PuppetModel,
 ): PastedObjects {
 	val copied = objects.model
@@ -120,7 +124,7 @@ fun PuppetModel.withObjectsPasted(
 	val pastedStandIns = missingParents.map { deformer -> links.pastedDeformer(deformer, standIns.getValue(deformer.id), deformer.name) }
 	val partNames = namesOfCopies(copied.parts.map { part -> part.name }, parts.map { part -> part.name })
 	val pastedParts = copied.parts.mapIndexed { index, part -> links.pastedPart(part, partNames[index]) }
-	val placed = withInsertions(insertionsBesideOriginals(copied.rootChildren, links))
+	val placed = withInsertions(insertionsAt(landing, objects, links::copyOf))
 
 	val listedParameterIds = parameters.mapTo(HashSet()) { parameter -> parameter.id }
 	val missingParameters = copied.parameters.filter { parameter -> parameter.id !in listedParameterIds }
@@ -128,7 +132,7 @@ fun PuppetModel.withObjectsPasted(
 		copy(
 			parameters = parameters + missingParameters,
 			parts = placed.parts + pastedParts,
-			deformers = deformersBesideOriginals(objects.deformerIds.zip(pastedDeformers).toMap()) + pastedStandIns,
+			deformers = deformersWith(objects.deformerIds.zip(pastedDeformers).toMap(), landing, objects.deformerOrder) + pastedStandIns,
 			drawables = drawables + pastedDrawables,
 			rootChildren = placed.rootChildren,
 			glues = glues + pastedGlues(copied.glues, drawableCopies),
@@ -138,6 +142,12 @@ fun PuppetModel.withObjectsPasted(
 			.withStandInsRemoved(standIns.values, rehome)
 			.withUnusedTakenOut(missingParameters.mapTo(HashSet()) { parameter -> parameter.id })
 	val keptParameterIds = pasted.parameters.mapTo(HashSet()) { parameter -> parameter.id }
+	val copies =
+		buildMap<SelectionTarget, SelectionTarget> {
+			partCopies.forEach { (original, copy) -> put(SelectionTarget.Part(original), SelectionTarget.Part(copy)) }
+			drawableCopies.forEach { (original, copy) -> put(SelectionTarget.Drawable(original), SelectionTarget.Drawable(copy)) }
+			deformerCopies.forEach { (original, copy) -> put(SelectionTarget.Deformer(original), SelectionTarget.Deformer(copy)) }
+		}
 
 	return PastedObjects(
 		// Deformers alone leave the parts tree and what is drawn as they were.
@@ -148,6 +158,8 @@ fun PuppetModel.withObjectsPasted(
 		addedParameters = missingParameters.map { parameter -> parameter.id }.filter(keptParameterIds::contains),
 		addedTiles = withArt.atlas.tiles.drop(atlas.tiles.size).map { tile -> tile.id },
 		droppedReferences = links.dropped,
+		copies = copies,
+		active = copies.getValue(objects.active),
 	)
 }
 
@@ -380,34 +392,6 @@ private fun PuppetModel.withArtOf(copied: PuppetModel): PuppetModel {
 
 	return copy(atlas = atlas.copy(tiles = atlas.tiles + tiles), sources = allSources)
 }
-
-/**
- * Where the topmost pasted parts and drawables go: each directly after its original, or at the end of the top level when
- * the tree no longer has it.
- *
- * @param List<OrgChild> topmost The topmost copied children.
- * @param PastedLinks    links   Gives each one's copy.
- * @return List<OrgInsertion> The insertions, in order.
- */
-private fun PuppetModel.insertionsBesideOriginals(topmost: List<OrgChild>, links: PastedLinks): List<OrgInsertion> {
-	val containerByChild = HashMap<OrgChild, PartId?>()
-	parts.asReversed().forEach { part -> part.children.forEach { child -> containerByChild[child] = part.id } }
-	rootChildren.forEach { child -> containerByChild[child] = null }
-
-	return topmost.mapNotNull { original ->
-		val slot = if (original in containerByChild) OrgSlot.After(original) else OrgSlot.End
-		links.copyOf(original)?.let { child -> OrgInsertion(containerByChild[original], child, slot) }
-	}
-}
-
-/**
- * This model's deformers with each pasted one directly after its original, and at the end when that one is gone.
- *
- * @param Map<DeformerId, Deformer> pastedByOriginal The pasted deformers, by what each was copied from.
- * @return List<Deformer> The deformers.
- */
-private fun PuppetModel.deformersBesideOriginals(pastedByOriginal: Map<DeformerId, Deformer>): List<Deformer> =
-	deformers.flatMap { deformer -> listOfNotNull(deformer, pastedByOriginal[deformer.id]) } + (pastedByOriginal - deformerById.keys).values
 
 /**
  * Copied glues as they are pasted, each between the copies of its two meshes.  An id is only the name a glue was

@@ -134,6 +134,9 @@ class EditorSession private constructor(
 	 */
 	val baselineModel: PuppetModel = initialModel
 
+	/** Which open document this session edits, for something that outlives the session and must not hold it. */
+	val documentKey: DocumentKey = DocumentKey()
+
 	private val mutableModel = MutableStateFlow(initialModel)
 
 	/** The live document model; panels read it, the render host observes it. */

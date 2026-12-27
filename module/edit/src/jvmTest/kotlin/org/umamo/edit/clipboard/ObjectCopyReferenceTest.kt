@@ -142,7 +142,7 @@ class ObjectCopyReferenceTest {
 			model.sources.forEach { source -> add(source.id) }
 		}
 
-	private fun PuppetModel.pasted(objects: ObjectCopy): PastedObjects = withObjectsPasted(objects) { _, unwrapped, _ -> unwrapped }
+	private fun PuppetModel.pasted(objects: ObjectCopy): PastedObjects = withObjectsPasted(objects, PasteLanding.BesideOriginals()) { _, unwrapped, _ -> unwrapped }
 
 	@Test
 	fun theRigHasOneOfEveryReference() {
