@@ -42,6 +42,16 @@ class ViewportSettingsTest {
 		assertEquals(8, settings.getInt(ViewportSettings.UV_GRID_SUBDIVISIONS_KEY))
 	}
 
+	/** Each over-art color resolves out of defaultSettings.json to the default the code falls back on. */
+	@Test
+	fun theBundledColorsMatchTheFallbacks() {
+		val settings = bundledSettings()
+
+		for (setting in ViewportColorSetting.entries) {
+			assertEquals(setting.defaultHex, settings.getString(setting.key), setting.key)
+		}
+	}
+
 	/**
 	 * Settings over the bundled defaults and an empty in-memory config directory - a first run's.
 	 *

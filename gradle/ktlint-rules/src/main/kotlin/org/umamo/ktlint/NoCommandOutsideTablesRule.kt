@@ -7,6 +7,12 @@ import com.pinterest.ktlint.rule.engine.core.api.RuleAutocorrectApproveHandler
 import com.pinterest.ktlint.rule.engine.core.api.RuleId
 import org.jetbrains.kotlin.com.intellij.lang.ASTNode
 
+/** The command class, whose constructor the tables call once per command. */
+internal const val COMMAND_CLASS = "org.umamo.ui.action.Command"
+
+/** The package the command tables live in, one file per domain: where a command is built, and whose data stays its own. */
+internal const val COMMAND_TABLES_PACKAGE = "org.umamo.ui.workspace.commands"
+
 /**
  * Reports a `Command(...)` built anywhere but the command tables.
  *
@@ -31,7 +37,7 @@ public class NoCommandOutsideTablesRule :
 	/**
 	 * Reports a call to the command class's constructor outside the command tables.
 	 *
-	 * @param ASTNode node The node being visited.
+	 * @param ASTNode   node The node being visited.
 	 * @param Function3 emit Reports a violation and answers whether to correct it.
 	 */
 	override fun beforeVisitChildNodes(
@@ -55,9 +61,3 @@ public class NoCommandOutsideTablesRule :
 		}
 	}
 }
-
-/** The command class, whose constructor the tables call once per command. */
-internal const val COMMAND_CLASS = "org.umamo.ui.action.Command"
-
-/** The package the command tables live in, one file per domain: where a command is built, and whose data stays its own. */
-internal const val COMMAND_TABLES_PACKAGE = "org.umamo.ui.workspace.commands"

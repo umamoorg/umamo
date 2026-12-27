@@ -51,7 +51,7 @@ fun parseModuleGraph(lines: List<String>): Map<String, Set<String>> {
  * Lists where the build's module graph and the dependency table disagree.
  *
  * @param Map<String, Collection<String>> expected The table's graph.
- * @param Map<String, Collection<String>> actual The build's graph.
+ * @param Map<String, Collection<String>> actual   The build's graph.
  * @return List<String> One line per difference, empty when the two agree.
  */
 fun diffModuleGraph(expected: Map<String, Collection<String>>, actual: Map<String, Collection<String>>): List<String> {

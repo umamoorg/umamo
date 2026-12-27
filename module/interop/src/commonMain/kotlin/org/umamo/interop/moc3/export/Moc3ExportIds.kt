@@ -3,6 +3,7 @@ package org.umamo.interop.moc3.export
 import org.umamo.format.moc3.moc.Sections
 import org.umamo.interop.ExportEntityCategory
 import org.umamo.interop.ExportNoticeReason
+import org.umamo.interop.writtenGlueIds
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.Glue
@@ -36,11 +37,10 @@ internal class Moc3ExportIds(
 	private val deformerSpace = Moc3IdSpace(ExportEntityCategory.Deformer, plan.deformers.map { deformer -> deformer.id.raw }, noticeSink)
 	private val drawableSpace = Moc3IdSpace(ExportEntityCategory.Drawable, plan.drawables.map { drawable -> drawable.id.raw }, noticeSink)
 
-	// A glue with no authored id gets one synthesized at lowering time, so only the authored ones can
-	// be claimed here.  That is enough: a shortened id is at least ID_STRIDE - 4 bytes long (dropping
-	// one character sheds at most 4 UTF-8 bytes), and the synthesized "Glue_a_b_" form is far shorter
-	// than that, so the two can never name the same string.
-	private val glueSpace = Moc3IdSpace(ExportEntityCategory.Glue, glues.mapNotNull { glue -> glue.id }, noticeSink)
+	// A glue with no id of its own is named after its two meshes, which can be as long as both their ids, so
+	// every glue's name is settled and claimed here, as every other object's is.
+	private val glueModelIds = writtenGlueIds(glues)
+	private val glueSpace = Moc3IdSpace(ExportEntityCategory.Glue, glueModelIds, noticeSink)
 
 	/**
 	 * The id a parameter is written under.
@@ -75,16 +75,24 @@ internal class Moc3ExportIds(
 	fun drawableId(id: DrawableId): String = drawableSpace.writtenId(id.raw)
 
 	/**
-	 * The id a glue is written under.
+	 * The name of the glue at [glueIndex] before the record's width is applied: its own id, or the one made
+	 * from its two meshes.  A notice about the glue names it by this.
 	 *
-	 * Takes a plain [String] because a glue's id is one: nothing references a glue, so the model carries
-	 * no typed id for it, and the caller has already resolved the synthesized fallback for a glue that
-	 * was authored without one.
+	 * @param Int glueIndex The glue's index in the exported model's glue list.
+	 * @return String The glue's name.
+	 */
+	fun glueModelId(glueIndex: Int): String = glueModelIds[glueIndex]
+
+	/**
+	 * The id the glue at [glueIndex] is written under.
 	 *
-	 * @param String id The glue's id, authored or synthesized.
+	 * Takes the glue's place in the list because a glue's id is only a name: nothing references a glue, so
+	 * the model carries no typed id for it, and one read from a file with none has no id at all.
+	 *
+	 * @param Int glueIndex The glue's index in the exported model's glue list.
 	 * @return String The id to write.
 	 */
-	fun glueId(id: String): String = glueSpace.writtenId(id)
+	fun glueId(glueIndex: Int): String = glueSpace.writtenId(glueModelIds[glueIndex])
 
 	/**
 	 * What every object asked about so far was written as, frozen for the sidecars to read.
@@ -200,7 +208,7 @@ class Moc3WrittenIds internal constructor(
  *
  * @param List<String> modelIds Every id the rig gives this space, claimed if it fits.
  * @property ExportEntityCategory category   The entity category, for the notices it raises.
- * @property Moc3ExportNotices noticeSink Appended to when an id has to be shortened.
+ * @property Moc3ExportNotices    noticeSink Appended to when an id has to be shortened.
  */
 private class Moc3IdSpace(
 	private val category: ExportEntityCategory,

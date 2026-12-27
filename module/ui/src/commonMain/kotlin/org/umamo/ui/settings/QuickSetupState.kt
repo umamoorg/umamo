@@ -5,6 +5,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 
+/** The app's [QuickSetupState], or null where no app provides one (the standalone shell, tests). */
+val LocalQuickSetup = staticCompositionLocalOf<QuickSetupState?> { null }
+
 /**
  * Whether the Quick Setup modal is showing.  Held for the application's life rather than by the shell, which
  * is rebuilt for every document: a first run that opens a file while the modal is up keeps the modal.  The
@@ -17,6 +20,3 @@ class QuickSetupState(visible: Boolean) {
 	/** Whether the modal is showing. */
 	var visible: Boolean by mutableStateOf(visible)
 }
-
-/** The app's [QuickSetupState], or null where no app provides one (the standalone shell, tests). */
-val LocalQuickSetup = staticCompositionLocalOf<QuickSetupState?> { null }

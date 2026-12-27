@@ -16,7 +16,7 @@ import org.umamo.format.art.SourceLayer
  * must not mutate [RasterImage.rgba] afterwards.
  *
  * @param RasterImage image The decoded flat image (RGBA8888, straight alpha, top-first).
- * @param String name        A display name / provisional layer id for the single layer (e.g. the file name).
+ * @param String      name  A display name / provisional layer id for the single layer (e.g. the file name).
  * @return SourceArt A one-layer document sized to the image.
  */
 public fun rasterToSourceArt(image: RasterImage, name: String): SourceArt =

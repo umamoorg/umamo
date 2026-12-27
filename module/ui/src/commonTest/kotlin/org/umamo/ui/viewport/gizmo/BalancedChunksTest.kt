@@ -14,8 +14,8 @@ class BalancedChunksTest {
 	/**
 	 * Asserts [chunks] are contiguous, in order, and cover exactly [itemCount] items.
 	 *
-	 * @param List<IntRange> chunks The planned runs.
-	 * @param Int itemCount How many items were planned.
+	 * @param List<IntRange> chunks    The planned runs.
+	 * @param Int            itemCount How many items were planned.
 	 */
 	private fun assertCoversOnce(chunks: List<IntRange>, itemCount: Int) {
 		var expectedStart = 0

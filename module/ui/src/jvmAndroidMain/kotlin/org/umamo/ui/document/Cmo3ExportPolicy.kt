@@ -33,16 +33,16 @@ import org.umamo.ui.model.thumbnails.DrawableThumbnailer
  * deterministic given them, and that determinism is only reachable if the seam extends to the app
  * boundary.  The caller is the one place that reads a wall clock or mints a key.
  *
- * @param PuppetDocument document     The document being exported.
- * @param PuppetModel    edited       The model to write; see [exportedModelFor].
+ * @param PuppetDocument document          The document being exported.
+ * @param PuppetModel    edited            The model to write; see [exportedModelFor].
  * @param PuppetTextures effectiveTextures The SESSION's page set; recomposed pages reach the
  *                                    archive through it, and the document's own instance means
  *                                    the archive is left untouched.
- * @param String         modelName    The display name a synthesized skeleton records.
- * @param Long           nowMillis    The timestamp a synthesized image chain, or a layer minted into a
+ * @param String         modelName         The display name a synthesized skeleton records.
+ * @param Long           nowMillis         The timestamp a synthesized image chain, or a layer minted into a
  *                                    retained graph, records.
- * @param Int            obfuscateKey The container XOR key; the editor mints one per save.
- * @param RasterImage?   modelThumbnail The model's rest-pose thumbnail the file's model icons take,
+ * @param Int            obfuscateKey      The container XOR key; the editor mints one per save.
+ * @param RasterImage?   modelThumbnail    The model's rest-pose thumbnail the file's model icons take,
  *                                    or null to leave them (blank on a fresh graph, the import's on a
  *                                    retained one).
  * @return PreparedCmo3Export The model to serialize plus its report.
@@ -132,7 +132,8 @@ fun prepareCmo3Export(
 		}
 
 		// A MOC3-origin document has no retained graph: synthesize a fresh one from the blank skeleton
-		// + the retained atlas pages, then reconcile onto it.
+		// + the retained atlas pages, then reconcile onto it.  Its skins go back as the bake's own segments,
+		// glue, and parts, under the bake's ids.
 		is Moc3Document -> {
 			val result =
 				Cmo3Conversion.freshCmo3(
@@ -143,6 +144,7 @@ fun prepareCmo3Export(
 					nowMillis = nowMillis,
 					obfuscateKey = obfuscateKey,
 					modelThumbnail = modelThumbnail,
+					storedChains = document.storedChains,
 				)
 			PreparedCmo3Export(result.model, result.report)
 		}

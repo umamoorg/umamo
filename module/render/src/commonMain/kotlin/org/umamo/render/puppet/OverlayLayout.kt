@@ -5,9 +5,9 @@ import org.umamo.runtime.model.DrawableId
 /**
  * One overlay mesh's place in the overlay position store.
  *
- * @property MeshOverlayMesh mesh The mesh.
- * @property DrawableId drawableId The resident drawable it pairs with.
- * @property Int baseOffset Its first vertex's index in the store.
+ * @property MeshOverlayMesh mesh       The mesh.
+ * @property DrawableId      drawableId The resident drawable it pairs with.
+ * @property Int             baseOffset Its first vertex's index in the store.
  */
 internal class OverlayPlacement(
 	val mesh: MeshOverlayMesh,
@@ -19,8 +19,8 @@ internal class OverlayPlacement(
  * The addressing plan for an overlay's position store: which of its meshes are placed, where each one's
  * vertices sit, and the store capacity they need.
  *
- * @property List<OverlayPlacement> placed The placed meshes, in overlay order.
- * @property Int totalVertexCount The store's total vertex count.
+ * @property List<OverlayPlacement> placed           The placed meshes, in overlay order.
+ * @property Int                    totalVertexCount The store's total vertex count.
  */
 internal class OverlayLayout(
 	val placed: List<OverlayPlacement>,
@@ -35,8 +35,8 @@ internal class OverlayLayout(
  * against is left out of this frame rather than guessed at, and comes back on the next publish.  Pure, so
  * the rule is testable without a device.
  *
- * @param MeshOverlay overlay The overlay to place.
- * @param Map<DrawableId, Int> residentVertexCountById Each resident drawable's uploaded vertex count.
+ * @param MeshOverlay          overlay                   The overlay to place.
+ * @param Map<DrawableId, Int> residentVertexCountById   Each resident drawable's uploaded vertex count.
  * @param Map<DrawableId, Int> residentTriangleCountById Each resident drawable's uploaded triangle count.
  * @return OverlayLayout The plan; empty when nothing pairs.
  */
@@ -75,10 +75,10 @@ internal fun planOverlayLayout(
 /**
  * One direct overlay mesh's place in a UV scene's position store, with the arrays it uploads and draws.
  *
- * @property MeshOverlayMesh mesh The mesh.
- * @property FloatArray positions Its display positions.
- * @property IntArray triangleIndices Its triangle indices.
- * @property Int baseOffset Its first vertex's index in the store.
+ * @property MeshOverlayMesh mesh            The mesh.
+ * @property FloatArray      positions       Its display positions.
+ * @property IntArray        triangleIndices Its triangle indices.
+ * @property Int             baseOffset      Its first vertex's index in the store.
  */
 internal class DirectOverlayPlacement(
 	val mesh: MeshOverlayMesh,
@@ -90,8 +90,8 @@ internal class DirectOverlayPlacement(
 /**
  * The addressing plan for a direct overlay's position store.
  *
- * @property List<DirectOverlayPlacement> placed The placed meshes, in overlay order.
- * @property Int totalVertexCount The store's total vertex count.
+ * @property List<DirectOverlayPlacement> placed           The placed meshes, in overlay order.
+ * @property Int                          totalVertexCount The store's total vertex count.
  */
 internal class DirectOverlayLayout(
 	val placed: List<DirectOverlayPlacement>,

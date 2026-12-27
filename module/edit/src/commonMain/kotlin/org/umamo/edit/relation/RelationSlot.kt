@@ -89,7 +89,7 @@ fun PuppetModel.relationBound(slot: RelationSlot): SelectionTarget? =
  * masks (the list or one of its rows), whether it may be added to the owner's.  See [relationAdmitter] for the rules;
  * a caller testing many candidates takes the admitter once instead.
  *
- * @param RelationSlot slot The relation.
+ * @param RelationSlot    slot      The relation.
  * @param SelectionTarget candidate The object to bind.
  * @return Boolean True when the binding is legal.
  */
@@ -131,8 +131,8 @@ fun PuppetModel.relationAdmitter(slot: RelationSlot): (SelectionTarget) -> Boole
  * The objects Copy to Selected gives [slot]'s binding to: the selected objects of its owner's kind, in the order
  * the selection holds them, the owner left out.
  *
- * @param RelationSlot slot The relation.
- * @param Selection selection The object selection.
+ * @param RelationSlot slot      The relation.
+ * @param Selection    selection The object selection.
  * @return List<SelectionTarget> The peers.
  */
 fun relationPeers(slot: RelationSlot, selection: Selection): List<SelectionTarget> = selection.targets.filter { target -> target != slot.owner && target::class == slot.owner::class }

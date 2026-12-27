@@ -1,5 +1,6 @@
 package org.umamo.ui.kit.field
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,6 +23,7 @@ import org.umamo.ui.theme.LocalUmamoIcons
 import org.umamo.ui.theme.UmamoTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * The kit property rows' description under real pointer input: it shows over a field row's label, never
@@ -106,6 +108,118 @@ class PropertyRowTooltipTest {
 		}
 
 	/**
+	 * A pointer that arrives on the label's card over the control, in one move as a pen or a jump makes it, takes
+	 * the card away, so the click that follows reaches the control.
+	 */
+	@Test
+	fun aPointerArrivingOnTheCardOverAControlClearsItForTheClick() =
+		runComposeUiTest {
+			var clicks = 0
+			mountTallFieldRow(this) { clicks += 1 }
+			hoverAt(this, LABEL_HALF_NEAR_CONTROL)
+			val underCard = pointUnderCardOnControl(this)
+
+			onNodeWithTag(ROW_TAG).performMouseInput { moveTo(underCard) }
+			waitForIdle()
+			onAllNodes(isPopup()).assertCountEquals(0)
+
+			onNodeWithTag(ROW_TAG).performMouseInput {
+				press()
+				release()
+			}
+			waitForIdle()
+
+			assertEquals(1, clicks, "the control takes the first click")
+		}
+
+	/** Leaving the label for bare space takes the card away, and coming back to rest shows it again. */
+	@Test
+	fun theCardGoesWhenThePointerLeavesTheLabelAndComesBackWhenItReturns() =
+		runComposeUiTest {
+			mountFieldRow(this, DESCRIPTION)
+			hoverAt(this, LABEL_HALF)
+			onNodeWithText(DESCRIPTION, useUnmergedTree = true).assertExists()
+
+			onNodeWithTag(ROW_TAG).performMouseInput { moveTo(Offset(width * CONTROL_HALF, height / 2f)) }
+			waitForIdle()
+			onAllNodes(isPopup()).assertCountEquals(0)
+
+			hoverAt(this, LABEL_HALF)
+			onNodeWithText(DESCRIPTION, useUnmergedTree = true).assertExists()
+		}
+
+	/** A press while the pointer is still waiting on the label calls the card off, so none shows under a click. */
+	@Test
+	fun aPressBeforeTheCardShowsCallsItOff() =
+		runComposeUiTest {
+			mountFieldRow(this, DESCRIPTION)
+
+			onNodeWithTag(ROW_TAG).performMouseInput {
+				moveTo(Offset(width * LABEL_HALF, height / 2f))
+				press()
+				release()
+			}
+			mainClock.advanceTimeBy(TOOLTIP_WAIT_MILLIS)
+			waitForIdle()
+
+			onAllNodes(isPopup()).assertCountEquals(0)
+		}
+
+	/** A checkbox under its own showing tooltip toggles on the first click. */
+	@Test
+	fun aCheckboxUnderItsOwnTooltipTogglesOnTheFirstClick() =
+		runComposeUiTest {
+			var toggles = 0
+			mount(this) {
+				PropertyCheckboxRow(checked = false, onCheckedChange = { toggles += 1 }, label = LABEL, description = DESCRIPTION)
+			}
+			hoverAt(this, CONTROL_HALF)
+			onNodeWithText(DESCRIPTION, useUnmergedTree = true).assertExists()
+
+			onNodeWithTag(ROW_TAG).performMouseInput {
+				press()
+				release()
+			}
+			waitForIdle()
+
+			assertEquals(1, toggles, "the box takes the first click")
+		}
+
+	/**
+	 * Mounts a field row tall enough for its label's card to lie over its control, which counts its clicks.
+	 *
+	 * @param ComposeUiTest test    The running UI test.
+	 * @param Function      onClick Called for each click the control takes.
+	 */
+	private fun mountTallFieldRow(test: ComposeUiTest, onClick: () -> Unit) {
+		test.setContent {
+			UmamoTheme {
+				Box(modifier = Modifier.size(width = 400.dp, height = TALL_ROW_HEIGHT).testTag(ROW_TAG)) {
+					PropertyFieldRow(LABEL, description = DESCRIPTION) {
+						Box(modifier = Modifier.fillMaxWidth().height(TALL_ROW_HEIGHT).testTag(CONTROL_TAG).clickable(onClick = onClick))
+					}
+				}
+			}
+		}
+	}
+
+	/**
+	 * A point of the control that the showing card covers, in the row's own pixels.
+	 *
+	 * @param ComposeUiTest test The running UI test.
+	 * @return Offset The middle of what the card's text and the control share.
+	 */
+	private fun pointUnderCardOnControl(test: ComposeUiTest): Offset {
+		val row = test.onNodeWithTag(ROW_TAG).fetchSemanticsNode().boundsInWindow
+		val card = test.onNodeWithText(DESCRIPTION, useUnmergedTree = true).fetchSemanticsNode().boundsInWindow
+		val control = test.onNodeWithTag(CONTROL_TAG).fetchSemanticsNode().boundsInWindow
+		val shared = card.intersect(control)
+		assertTrue(shared.width > 0f && shared.height > 0f, "the fixture must really put the card over the control: card $card, control $control")
+
+		return shared.center - row.topLeft
+	}
+
+	/**
 	 * Mounts a field row whose control is a plain box filling its half.
 	 *
 	 * @param ComposeUiTest test        The running UI test.
@@ -151,6 +265,7 @@ class PropertyRowTooltipTest {
 
 	private companion object {
 		const val ROW_TAG = "row"
+		const val CONTROL_TAG = "control"
 		const val LABEL = "Opacity"
 		const val DESCRIPTION = "How opaque the mesh draws."
 		const val HEADING = "Display"
@@ -160,6 +275,12 @@ class PropertyRowTooltipTest {
 
 		/** A point in the label half of a field row. */
 		const val LABEL_HALF = 0.25f
+
+		/** A point in the label half close to the control, so a card placed beside the cursor reaches over it. */
+		const val LABEL_HALF_NEAR_CONTROL = 0.45f
+
+		/** A row tall enough for a card under the cursor to lie over its control. */
+		val TALL_ROW_HEIGHT = 200.dp
 
 		/** A point in the control half, where a checkbox row's box and label sit. */
 		const val CONTROL_HALF = 0.6f

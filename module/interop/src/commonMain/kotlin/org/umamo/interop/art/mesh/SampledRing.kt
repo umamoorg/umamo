@@ -224,9 +224,9 @@ internal class SampledRing(private val dense: DoubleArray) {
 	/**
 	 * Whether two positions of a run are neighbors along it, so nothing goes between them.
 	 *
-	 * @param AnchorRun run   The run.
-	 * @param Int       from  The first position.
-	 * @param Int       to    The next fixed arc's position in the same run.
+	 * @param AnchorRun run  The run.
+	 * @param Int       from The first position.
+	 * @param Int       to   The next fixed arc's position in the same run.
 	 * @return Boolean True when [to] follows [from] (around a closed run, the last's next is the first).
 	 */
 	private fun linksTo(run: AnchorRun, from: Int, to: Int): Boolean = to == from + 1 || (run.closed && from == run.arcs.size - 1 && to == 0)

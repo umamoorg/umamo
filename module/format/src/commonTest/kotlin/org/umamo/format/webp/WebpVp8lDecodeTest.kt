@@ -17,10 +17,10 @@ class WebpVp8lDecodeTest {
 	/**
 	 * Decodes an embedded VP8L fixture and asserts it matches the embedded libwebp-golden RGBA.
 	 *
-	 * @param Int width           Expected width.
-	 * @param Int height          Expected height.
-	 * @param String webpBase64   Base64 of the `.webp` bytes.
-	 * @param String rgbaBase64   Base64 of the golden RGBA8888 (top-first, straight alpha).
+	 * @param Int    width      Expected width.
+	 * @param Int    height     Expected height.
+	 * @param String webpBase64 Base64 of the `.webp` bytes.
+	 * @param String rgbaBase64 Base64 of the golden RGBA8888 (top-first, straight alpha).
 	 */
 	private fun assertDecodes(width: Int, height: Int, webpBase64: String, rgbaBase64: String) {
 		val webp = Base64.decode(webpBase64)

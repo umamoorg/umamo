@@ -4,9 +4,9 @@ import org.umamo.format.moc3.moc.Section
 import org.umamo.format.moc3.model.WarpDeformer
 
 /**
- * Synthesizes the structural/topology sections from [context], keyed by section-table index.
+ * Builds the structural and topology sections from [context], keyed by section-table index.
  *
- * @param MocLoweringContext context The shared lowering derivations.
+ * @param MocLoweringContext context The shared lowering state.
  * @return Map Section index → element-region bytes (no trailing padding).
  */
 internal fun structuralSections(context: MocLoweringContext): Map<Int, ByteArray> {
@@ -17,7 +17,7 @@ internal fun structuralSections(context: MocLoweringContext): Map<Int, ByteArray
 		sink.putFloats(Section.CANVAS, canvas.pixelsPerUnit, canvas.originX, canvas.originY, canvas.width, canvas.height, 0f)
 	}
 
-	// parameters
+	// Parameters.
 	sink.putIds(Section.PARAM_ID, doc.parameters.map { it.id })
 	sink.putFloats(Section.PARAM_MAX, doc.parameters.map { it.maximumValue })
 	sink.putFloats(Section.PARAM_MIN, doc.parameters.map { it.minimumValue })
@@ -28,26 +28,23 @@ internal fun structuralSections(context: MocLoweringContext): Map<Int, ByteArray
 		sink.putInts(Section.PARAM_TYPE, doc.parameters.map { it.type!!.number })
 	}
 
-	// parts
+	// Parts.
 	sink.putIds(Section.PART_ID, doc.parts.map { it.id })
-	// MOC3 §5.6 s7/s8: a paired flag column, the same shape as the deformer (s13/s14) and art-mesh
-	// (s37/s38) pairs.  The FIRST carries visibility; the SECOND is 1 on every part of every corpus
-	// sample and its meaning is unpinned, which `PairedVisibilityFlagProbeTest` pins as an invariant.
-	// Projecting isVisible into both would put a 0 in a column the editor has never been observed
-	// writing one into - a hidden part would make our bake the only file in existence that deviates.
+	// MOC3 §5.6 sections 7/8: paired flag columns analogous to deformers (13/14) and art meshes
+	// (37/38).  Section 7 carries visibility; section 8 is always 1 across the corpus and its
+	// meaning is unpinned (PairedVisibilityFlagProbeTest), so it stays constant 1.
 	sink.putInts(Section.PART_VISIBLE_ARTMESHES, doc.parts.map { if (it.isVisible) 1 else 0 })
 	sink.putInts(Section.PART_VISIBLE_DEFORMERS, doc.parts.map { 1 })
 	sink.putInts(Section.PART_PARENT, doc.parts.map { it.parentPartIndex })
 	sink.putInts(Section.PART_KEYFORM_BINDING, doc.parts.map { it.keyformBindingIndex })
 
-	// drawables (art meshes) + topology
+	// Drawables (art meshes) and topology.
 	sink.putIds(Section.ARTMESH_ID, doc.artMeshes.map { it.id })
 	sink.putInts(Section.ARTMESH_TEXTURE, doc.artMeshes.map { it.textureIndex })
 	sink.putBytes(Section.ARTMESH_CONSTANT_FLAGS, ByteArray(doc.artMeshes.size) { doc.artMeshes[it].constantFlags.toByte() })
-	// MOC3 v6 §5.6 s153: per-drawable packed extended blend (v6-only; the sink drops it below v6).
+	// MOC3 v6 §5.6 section 153: packed extended blend mode (dropped below v6 by SectionSink).
 	sink.putInts(Section.ARTMESH_EXTENDED_BLEND, doc.artMeshes.map { it.extendedBlend })
-	// Hidden art meshes are CARRIED with the flag clear, never dropped - the official editor deletes
-	// them by default, but Umamo has no option to and doing it silently would be destructive.
+	// Preserve hidden art meshes with isVisible = 0 rather than dropping them.
 	sink.putInts(Section.ARTMESH_IS_VISIBLE, doc.artMeshes.map { if (it.isVisible) 1 else 0 })
 	sink.putInts(Section.ARTMESH_IS_ENABLED, doc.artMeshes.map { if (it.isEnabled) 1 else 0 })
 	sink.putInts(Section.ARTMESH_VERTEX_COUNT, doc.artMeshes.map { it.vertexCount })
@@ -60,11 +57,9 @@ internal fun structuralSections(context: MocLoweringContext): Map<Int, ByteArray
 	sink.putFloatConcat(Section.ARTMESH_UV_DATA, doc.artMeshes) { it.vertexUvs }
 	sink.putShortConcat(Section.ARTMESH_INDEX_DATA, doc.artMeshes) { it.triangleIndices }
 
-	// The mask-index block holds (moc 6) the offscreens' mask lists as a PREFIX, then the
-	// drawables' mask lists (MOC3 §5.6 section 80; s158 offsets from the block start - pinned on
-	// Model A against the CMO3 clip lists).  The prefix synthesizes from the typed
-	// Offscreen.maskIndices; a doc predating the typed extraction (index count != maskCount)
-	// carries the section instead.
+	// MOC3 §5.6 section 80 (MASK_INDEX_DATA): on v6, offscreen mask lists precede drawable mask
+	// lists (section 158 offsets from block start).  Skip when offscreen maskIndices are unpopulated
+	// so MocEncoder.bake can carry the existing section.
 	if (doc.offscreens.all { it.maskIndices.size == it.maskCount }) {
 		val maskIndexValues = ArrayList<Int>()
 
@@ -79,8 +74,7 @@ internal fun structuralSections(context: MocLoweringContext): Map<Int, ByteArray
 		sink.putInts(Section.MASK_INDEX_DATA, maskIndexValues)
 	}
 
-	// deformers (unified list + per-type).  The block's leading runtime slot is sized by
-	// [MocRuntimeSlots] along with every other object block's, so it is not written here.
+	// Deformers (unified list plus per-type tables; runtime slot is emitted by MocRuntimeSlots).
 	sink.putIds(Section.DEFORMER_ID, doc.deformers.map { it.id })
 	sink.putInts(Section.DEFORMER_KEYFORM_BINDING, doc.deformers.map { it.keyformBindingIndex })
 	sink.putInts(Section.DEFORMER_IS_VISIBLE, doc.deformers.map { if (it.isVisible) 1 else 0 })
@@ -88,7 +82,7 @@ internal fun structuralSections(context: MocLoweringContext): Map<Int, ByteArray
 	sink.putInts(Section.DEFORMER_PARENT_PART, doc.deformers.map { it.parentPartIndex })
 	sink.putInts(Section.DEFORMER_PARENT, doc.deformers.map { it.parentDeformerIndex })
 	sink.putInts(Section.DEFORMER_TYPE, doc.deformers.map { if (it is WarpDeformer) 0 else 1 })
-	// per-deformer index within its type group (warps vs rotations), in deformer-list order
+	// Per-deformer index within its type group (warp or rotation), in unified deformer order.
 	val localIndex = IntArray(doc.deformers.size)
 	run {
 		var nextWarpLocal = 0
@@ -109,7 +103,7 @@ internal fun structuralSections(context: MocLoweringContext): Map<Int, ByteArray
 	sink.putFloats(Section.ROTATION_BASE_ANGLE, rotations.map { it.baseAngle })
 	sink.putInts(Section.ROTATION_KEYFORM_BINDING, rotations.map { it.keyformBindingIndex })
 
-	// glue topology (mesh pair + binding)
+	// Glue topology (mesh pair and keyform binding).
 	sink.putInts(Section.GLUE_MESH_A, doc.glues.map { it.meshAIndex })
 	sink.putInts(Section.GLUE_MESH_B, doc.glues.map { it.meshBIndex })
 	sink.putInts(Section.GLUE_KEYFORM_BINDING, doc.glues.map { it.keyformBindingIndex })

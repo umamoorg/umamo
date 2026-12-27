@@ -19,10 +19,10 @@ internal const val MOC3_MAXIMUM_VERTEX_COUNT: Int = 65536
 /**
  * Which of a rig's objects an export actually writes, and why the rest were left out.
  *
- * @property List<Drawable>          drawables       The drawables that survive, in model order.
- * @property Set<PartId>             parts           The part ids that survive.
- * @property Map<DrawableId, PartId?> partByDrawable Each drawable's owning part, null when unparented.
- * @property Map<PartId, PartId>     partParentById  The org tree's part→parent link, inverted once.
+ * @property List<Drawable>                      drawables        The drawables that survive, in model order.
+ * @property Set<PartId>                         parts            The part ids that survive.
+ * @property Map<DrawableId, PartId?>            partByDrawable   Each drawable's owning part, null when unparented.
+ * @property Map<PartId, PartId>                 partParentById   The org tree's part→parent link, inverted once.
  * @property Map<DrawableId, ExportNoticeReason> droppedDrawables Each omitted drawable and the reason,
  *                                                               for notices.
  */
@@ -41,7 +41,7 @@ internal class Moc3ExportEligibility(
  * dropped after the plan was built would leave every later index - and every mask reference into them -
  * naming the wrong object.  Runs AFTER the version strip, on the stripped rig.
  *
- * @param PuppetModel puppet The rig to export, already stripped to the target version.
+ * @param PuppetModel       puppet  The rig to export, already stripped to the target version.
  * @param Moc3ExportOptions options What the rigger chose to include; the default is the
  *   options-less behavior (hidden objects carried, guides dropped).
  * @return Moc3ExportEligibility The surviving objects and the drop reasons.

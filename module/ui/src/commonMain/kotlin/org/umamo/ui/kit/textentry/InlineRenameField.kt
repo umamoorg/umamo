@@ -32,12 +32,12 @@ import androidx.compose.ui.text.input.TextFieldValue
  * Escape, which the host routes in through [LocalInlineEditController].  The caller supplies the
  * surrounding styling; this owns only the field and its commit/cancel lifecycle.
  *
- * @param String initialName The current name, pre-selected for replacement.
- * @param TextStyle textStyle The text style (the caller supplies the color to match its context).
- * @param Color cursorColor The text-cursor color.
- * @param Function onCommit Called with the trimmed new name when the edit is confirmed (never blank).
- * @param Function onCancel Called when the edit is abandoned (Escape or a blank name).
- * @param Modifier modifier The layout modifier for the field.
+ * @param String    initialName The current name, pre-selected for replacement.
+ * @param TextStyle textStyle   The text style (the caller supplies the color to match its context).
+ * @param Color     cursorColor The text-cursor color.
+ * @param Function  onCommit    Called with the trimmed new name when the edit is confirmed (never blank).
+ * @param Function  onCancel    Called when the edit is abandoned (Escape or a blank name).
+ * @param Modifier  modifier    The layout modifier for the field.
  */
 @Composable
 fun InlineRenameField(

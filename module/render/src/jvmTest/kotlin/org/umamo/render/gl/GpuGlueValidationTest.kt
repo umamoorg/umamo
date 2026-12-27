@@ -36,7 +36,7 @@ import kotlin.test.assertTrue
  *
  * [GpuDeformValidationTest] excludes glue, and `GlueTest` / `GlueCorpusTest` exercise only the CPU
  * `applyGluesResolved`; this covers the parts unique to the GPU path and easiest to get wrong: the
- * per-vertex weld attributes `planGlueLayout` plans (partner GLOBAL index, glue index, weld weight), the
+ * per-vertex weld attributes `planPositionStoreLayout` plans (partner GLOBAL index, glue index, weld weight), the
  * shared position buffer's per-mesh base offsets, the pass-1 transform-feedback deform, and the pass-2
  * weld shader's partner lookup.  A wrong base offset or a swapped partner index welds a vertex toward
  * garbage.  The edit stages re-plan that layout, or re-upload a mesh under it, in session: a remesh, a
@@ -48,7 +48,7 @@ import kotlin.test.assertTrue
  * (weightB = 1), so a working weld stretches B across the gap and a broken one leaves it where it was.
  * Mesh A is deliberately INDEX-LESS - a pure weld anchor that draws nothing - which both makes B's drawn
  * extent unambiguous (nothing else is on screen) and exercises the anchor path, since an index-less mesh
- * is skipped at upload unless it is glued.
+ * is skipped at upload unless it is glued or skinned.
  *
  * The assertion is against [applyCpuDeform], not a hardcoded pixel: the CPU oracle (which welds via
  * `applyGluesResolved`) says where B's leftmost vertex lands, and the render must agree within a pixel.
@@ -96,7 +96,7 @@ class GpuGlueValidationTest {
 	 * A model over [drawables] at the root, in that order, with [glues].
 	 *
 	 * @param List<Drawable> drawables The drawables.
-	 * @param List<Glue> glues The glues.
+	 * @param List<Glue>     glues     The glues.
 	 * @return PuppetModel The model.
 	 */
 	private fun modelOf(drawables: List<Drawable>, glues: List<Glue>): PuppetModel =
@@ -118,11 +118,11 @@ class GpuGlueValidationTest {
 	 * The glue pulling the welded quad's left edge (vertices [leftLow], [leftHigh]) fully onto the anchor's
 	 * right edge (vertices 1 and 3), at [intensity].
 	 *
-	 * @param DrawableId anchor The anchor.
-	 * @param DrawableId welded The welded quad.
-	 * @param Int leftLow The welded quad's lower left-edge vertex.
-	 * @param Int leftHigh The welded quad's upper left-edge vertex.
-	 * @param Float intensity The glue's static intensity.
+	 * @param DrawableId anchor    The anchor.
+	 * @param DrawableId welded    The welded quad.
+	 * @param Int        leftLow   The welded quad's lower left-edge vertex.
+	 * @param Int        leftHigh  The welded quad's upper left-edge vertex.
+	 * @param Float      intensity The glue's static intensity.
 	 * @return Glue A fresh glue with a fresh pair list.
 	 */
 	private fun seamGlue(anchor: DrawableId, welded: DrawableId, leftLow: Int = 0, leftHigh: Int = 2, intensity: Float = 1f): Glue =
@@ -264,7 +264,7 @@ class GpuGlueValidationTest {
 	 * Renders [source], pushes [edited] the way the engine does (a model update, then a pose), renders
 	 * again, and asserts both frames put mesh B where the CPU oracle puts it for the model each shows.
 	 *
-	 * @param String label The stage, for the failure message.
+	 * @param String      label  The stage, for the failure message.
 	 * @param PuppetModel source The model at load.
 	 * @param PuppetModel edited The edited model.
 	 */
@@ -333,7 +333,7 @@ class GpuGlueValidationTest {
 	 * Renders [source], then, when [edited] is given, pushes it through [PuppetRenderer.updateModel] and a
 	 * pose on the SAME renderer and renders again, returning the art's column extent in each frame.
 	 *
-	 * @param PuppetModel source The model at load.
+	 * @param PuppetModel  source The model at load.
 	 * @param PuppetModel? edited The edited model, or null for the load frame alone.
 	 * @return Pair<Pair<Int, Int>, Pair<Int, Int>> The extent before and after the edit (the same when
 	 *   there is no edit).

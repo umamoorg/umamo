@@ -54,8 +54,8 @@ fun PuppetModel.deriveRenderRoot(): RenderGroup {
 	 * Appends a child list's render nodes back to front, nesting each grouping part and hoisting a pass-through
 	 * part's children.
 	 *
-	 * @param List<OrgChild> children The child list, in panel order.
-	 * @param ArrayList<RenderNode> into The list that takes the nodes.
+	 * @param List<OrgChild>        children The child list, in panel order.
+	 * @param ArrayList<RenderNode> into     The list that takes the nodes.
 	 */
 	fun collect(children: List<OrgChild>, into: ArrayList<RenderNode>) {
 		// Panel order is top = front; render order is back-to-front, so walk reversed.

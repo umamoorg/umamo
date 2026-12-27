@@ -26,13 +26,11 @@ import org.umamo.buildlogic.planVerification
 // Plain strings, so the configuration cache stores values and no project reference.
 val projectDirectories = allprojects.associate { module -> module.path to module.projectDir.absolutePath } + gradle.includedBuilds.associate { includedBuild -> ":" + includedBuild.name to includedBuild.projectDir.absolutePath }
 val requestedTaskNames = gradle.startParameter.taskNames
-val dryRunRequested = gradle.startParameter.isDryRun
 
 val verificationSummary =
 	gradle.sharedServices.registerIfAbsent("umamoVerificationSummary", VerificationSummaryService::class) {
 		parameters.projectDirectories.set(projectDirectories)
 		parameters.requestedTasks.set(requestedTaskNames)
-		parameters.dryRun.set(dryRunRequested)
 	}
 
 objects.newInstance<BuildEventServices>().listenerRegistry.onTaskCompletion(verificationSummary)

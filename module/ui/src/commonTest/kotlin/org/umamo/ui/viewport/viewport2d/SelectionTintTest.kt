@@ -27,17 +27,19 @@ class SelectionTintTest {
 		assertEquals(setOf(first, second) to second, selectionTintOf(selection, EditorMode.Object, previewSelection = null))
 	}
 
-	/** An in-flight circle stroke shows what it has painted, with no active drawable yet. */
+	/** An in-flight circle stroke shows the art it has painted, with no active drawable yet, and no deformer it painted. */
 	@Test
 	fun aCircleStrokeTintsWhatItPainted() {
-		assertEquals(setOf(first) to null, selectionTintOf(selection, EditorMode.Object, previewSelection = setOf(first)))
+		val stroke = Selection(setOf(SelectionTarget.Drawable(first), SelectionTarget.Deformer(DeformerId("w"))), SelectionTarget.Drawable(first))
+
+		assertEquals(setOf(first) to null, selectionTintOf(selection, EditorMode.Object, previewSelection = stroke))
 	}
 
 	/** Edit and Pose mode tint nothing, so a selected drawable never reads as something they act on. */
 	@Test
 	fun editAndPoseModeTintNothing() {
 		for (mode in listOf(EditorMode.Edit, EditorMode.Pose)) {
-			assertEquals(emptySet<DrawableId>() to null, selectionTintOf(selection, mode, previewSelection = setOf(first)), "$mode")
+			assertEquals(emptySet<DrawableId>() to null, selectionTintOf(selection, mode, previewSelection = Selection(setOf(SelectionTarget.Drawable(first)))), "$mode")
 		}
 	}
 }

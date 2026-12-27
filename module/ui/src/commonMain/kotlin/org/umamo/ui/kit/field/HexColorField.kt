@@ -62,10 +62,10 @@ import kotlin.math.roundToInt
  * Like [NumberField], it lends its cancel hook to [LocalInlineEditController] while focused, so the editor
  * shell's root key handler yields keystrokes to the field (hex digits are also bare-digit shortcuts).
  *
- * @param String   value         The persisted color as canonical "#AARRGGBB" text.
- * @param Function onValueChange Called with the canonical hex of each parseable edit.
- * @param Modifier modifier      Layout modifier (the caller supplies the width).
- * @param KeyedFieldState keyState The keyform state to tint the field with (outline on the swatch, background
+ * @param String          value         The persisted color as canonical "#AARRGGBB" text.
+ * @param Function        onValueChange Called with the canonical hex of each parseable edit.
+ * @param Modifier        modifier      Layout modifier (the caller supplies the width).
+ * @param KeyedFieldState keyState      The keyform state to tint the field with (outline on the swatch, background
  *   fill on the text field).
  */
 @Composable
@@ -202,10 +202,10 @@ fun HexColorField(
  * Applies one hex-field edit: shows it, and persists it when the TEXT changed and parses.  Shared by the
  * field and its context menu so a pasted color takes effect exactly like a typed one.
  *
- * @param TextFieldValue edited The value the field or menu produced.
- * @param TextFieldValue previous The value it replaces, for telling an edit from a selection move.
- * @param Function onValueChange The caller's persist callback, given canonical hex.
- * @param Function show Writes the edited value back to the field's own state.
+ * @param TextFieldValue edited        The value the field or menu produced.
+ * @param TextFieldValue previous      The value it replaces, for telling an edit from a selection move.
+ * @param Function       onValueChange The caller's persist callback, given canonical hex.
+ * @param Function       show          Writes the edited value back to the field's own state.
  */
 private fun commitHexEdit(
 	edited: TextFieldValue,
@@ -229,7 +229,7 @@ private fun commitHexEdit(
  * sliders drive a local draft so the preview follows every frame, but [onColorChange] fires only when a
  * slider gesture ends, so a whole drag is one commit (and one undo step).
  *
- * @param Color color The current committed color the sliders start from.
+ * @param Color    color         The current committed color the sliders start from.
  * @param Function onColorChange Commits a picked color (fired at each slider gesture's end).
  */
 @Composable
@@ -266,10 +266,10 @@ private fun ColorSliderPopover(color: Color, onColorChange: (Color) -> Unit) {
  * The slider streams its channel value as a 0..1 fraction to [onChannel] for the live preview and calls
  * [onCommit] once when the gesture ends.
  *
- * @param String label The channel letter ("R" / "G" / "B").
- * @param Float channel The channel's current 0..1 value.
+ * @param String   label     The channel letter ("R" / "G" / "B").
+ * @param Float    channel   The channel's current 0..1 value.
  * @param Function onChannel Called with the new 0..1 channel value on each slider frame.
- * @param Function onCommit Called once when the slider gesture ends.
+ * @param Function onCommit  Called once when the slider gesture ends.
  */
 @Composable
 private fun ColorChannelSlider(label: String, channel: Float, onChannel: (Float) -> Unit, onCommit: () -> Unit) {

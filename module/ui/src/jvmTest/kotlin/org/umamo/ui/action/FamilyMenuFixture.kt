@@ -17,8 +17,8 @@ import org.umamo.ui.kit.menu.MenuItem
  * call with nothing recomposed in between.
  *
  * @param CommandRegistry commands The registry the composition reads and dispatches through.
- * @param Keymap keymap The keymap the accelerators are read from.
- * @param Function compose The composable call whose result is wanted.
+ * @param Keymap          keymap   The keymap the accelerators are read from.
+ * @param Function        compose  The composable call whose result is wanted.
  * @return T What it returned.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -40,9 +40,9 @@ private fun <T : Any> composedOnce(commands: CommandRegistry, keymap: Keymap, co
  * The builder of [family]'s menu over [commands], as the shell's bar holds it: composed once, then called each time
  * the menu opens.
  *
- * @param CommandFamily family The family the menu stands for.
+ * @param CommandFamily   family   The family the menu stands for.
  * @param CommandRegistry commands The registry the menu is listed from and dispatches through.
- * @param Keymap keymap The keymap the accelerators are read from; unbound unless a case binds one.
+ * @param Keymap          keymap   The keymap the accelerators are read from; unbound unless a case binds one.
  * @return Function The builder.
  */
 internal fun familyMenuBuilderOf(
@@ -54,9 +54,9 @@ internal fun familyMenuBuilderOf(
 /**
  * [family]'s menu over [commands] as it is when opened now.
  *
- * @param CommandFamily family The family the menu stands for.
+ * @param CommandFamily   family   The family the menu stands for.
  * @param CommandRegistry commands The registry the menu is listed from and dispatches through.
- * @param Keymap keymap The keymap the accelerators are read from; unbound unless a case binds one.
+ * @param Keymap          keymap   The keymap the accelerators are read from; unbound unless a case binds one.
  * @return List<MenuItem> The menu's entries.
  */
 internal fun familyMenuOf(
@@ -69,9 +69,9 @@ internal fun familyMenuOf(
  * The builder of an arranged menu over [commands], composed once the way a surface holds it, then called each time
  * the menu opens.
  *
- * @param List<CommandMenuRow> rows The menu's rows.
- * @param CommandRegistry commands The registry the menu is read from and dispatches through.
- * @param Keymap keymap The keymap the accelerators are read from; unbound unless a case binds one.
+ * @param List<CommandMenuRow> rows     The menu's rows.
+ * @param CommandRegistry      commands The registry the menu is read from and dispatches through.
+ * @param Keymap               keymap   The keymap the accelerators are read from; unbound unless a case binds one.
  * @return Function The builder.
  */
 internal fun commandMenuBuilderOf(
@@ -84,9 +84,9 @@ internal fun commandMenuBuilderOf(
  * The builder of an arranged menu a list's items each open on themselves, composed once over [commands], then called
  * with the argument of whichever item opens it.
  *
- * @param List<CommandMenuRow> rows The menu's rows.
- * @param CommandRegistry commands The registry the menu is read from and dispatches through.
- * @param Keymap keymap The keymap the accelerators are read from; unbound unless a case binds one.
+ * @param List<CommandMenuRow> rows     The menu's rows.
+ * @param CommandRegistry      commands The registry the menu is read from and dispatches through.
+ * @param Keymap               keymap   The keymap the accelerators are read from; unbound unless a case binds one.
  * @return Function The builder.
  */
 internal fun commandMenuForBuilderOf(
@@ -98,9 +98,9 @@ internal fun commandMenuForBuilderOf(
 /**
  * An arranged menu over [commands] as it is when opened now.
  *
- * @param List<CommandMenuRow> rows The menu's rows.
- * @param CommandRegistry commands The registry the menu is read from and dispatches through.
- * @param Keymap keymap The keymap the accelerators are read from; unbound unless a case binds one.
+ * @param List<CommandMenuRow> rows     The menu's rows.
+ * @param CommandRegistry      commands The registry the menu is read from and dispatches through.
+ * @param Keymap               keymap   The keymap the accelerators are read from; unbound unless a case binds one.
  * @return List<MenuItem> The menu's entries.
  */
 internal fun commandMenuOf(
@@ -113,8 +113,8 @@ internal fun commandMenuOf(
  * A menu as lines of text, top to bottom: a row by its label, a submenu by its label and a trailing arrow with its
  * own rows indented under it, a rule as three dashes.  A grayed row or submenu ends in "(off)".
  *
- * @param List<MenuItem> items The menu's entries.
- * @param String indent What each line starts with; a submenu's rows take two more spaces.
+ * @param List<MenuItem> items  The menu's entries.
+ * @param String         indent What each line starts with; a submenu's rows take two more spaces.
  * @return List<String> The lines.
  */
 internal fun menuOutline(items: List<MenuItem>, indent: String = ""): List<String> =
@@ -154,7 +154,7 @@ internal fun chooseEveryRow(items: List<MenuItem>) {
  * A registry holding [tables] with every handler swapped for one that records the dispatch, and every command made
  * to apply, so choosing a row always reaches its recorder.  A command run with an argument is recorded as "id(argument)".
  *
- * @param List<Command> tables The commands to register, in order.
+ * @param List<Command>       tables     The commands to register, in order.
  * @param MutableList<String> dispatched Collects what the rows dispatch.
  * @return CommandRegistry The registry.
  */

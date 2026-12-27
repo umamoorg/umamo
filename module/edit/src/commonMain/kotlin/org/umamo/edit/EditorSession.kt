@@ -6,8 +6,13 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.umamo.edit.change.Change
+import org.umamo.edit.change.DeformerChange
+import org.umamo.edit.change.EditorStateChange
+import org.umamo.edit.change.ParameterChange
 import org.umamo.runtime.model.ChannelValue
 import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.KeyableTarget
 import org.umamo.runtime.model.PuppetModel
@@ -35,11 +40,11 @@ import org.umamo.runtime.model.WarpLatticeForm
  * [SessionToolLatches], [SessionToolSettings], and [SessionRequests] to, and the notice channel the settings
  * post through.
  *
- * @param PuppetModel initialModel The document model at open.
- * @param Pose initialPose The pose at open.
- * @param Int initialHistoryLimit The retained-undo-step cap at open.
- * @param SessionViewState? initialViewState The session state the document was saved with, or null.
- * @param SessionCollaborators collaborators The ready-made tool latches, request buses, and notice channel.
+ * @param PuppetModel          initialModel        The document model at open.
+ * @param Pose                 initialPose         The pose at open.
+ * @param Int                  initialHistoryLimit The retained-undo-step cap at open.
+ * @param SessionViewState?    initialViewState    The session state the document was saved with, or null.
+ * @param SessionCollaborators collaborators       The ready-made tool latches, request buses, and notice channel.
  */
 class EditorSession private constructor(
 	initialModel: PuppetModel,
@@ -53,13 +58,13 @@ class EditorSession private constructor(
 	/**
 	 * Opens a session on [initialModel].
 	 *
-	 * @param PuppetModel initialModel The document model at open.
-	 * @param Pose initialPose The pose at open (the displayed scrub values); defaults to every parameter's
+	 * @param PuppetModel       initialModel        The document model at open.
+	 * @param Pose              initialPose         The pose at open (the displayed scrub values); defaults to every parameter's
 	 *   default.  The host passes the renderer's starting values so the session, the panel, and the viewport
 	 *   agree from frame one (e.g. a headless dump's overridden pose is not reset to defaults).
-	 * @param Int initialHistoryLimit The retained-undo-step cap at open; [historyLimit] carries it and the
+	 * @param Int               initialHistoryLimit The retained-undo-step cap at open; [historyLimit] carries it and the
 	 *   host reassigns it when the preference changes.
-	 * @param SessionViewState? initialViewState The session state the document was saved with, or null for a plain
+	 * @param SessionViewState? initialViewState    The session state the document was saved with, or null for a plain
 	 *   open.  It is fitted to the model and laid into the FIRST snapshot and the tool latches, so what a rigger
 	 *   reopens to is where the history starts - never a run of undo steps, and never a dirty mark.
 	 */
@@ -105,13 +110,18 @@ class EditorSession private constructor(
 	// never pair an operation with some other step's base.
 	private var lastBaseSnapshot: EditorSnapshot? = null
 
+	// The record the last push took off the strip.  Taking that push back leaves the step before it the newest again,
+	// so its strip comes back with it.
+	private var recordBeforeLastPush: AdjustableOperation? = null
+
 	private val mutableAdjustableOperation = MutableStateFlow<AdjustableOperation?>(null)
 
 	/**
 	 * The one operation that may still be adjusted (Blender's redo strip), or null.  Set by
-	 * [registerAdjustableOperation] right after an operation commits; cleared by any other history
-	 * push, selection pushes included, and by every undo / redo / jump - the strip belongs to the newest
-	 * step only.
+	 * [registerAdjustableOperation] right after an operation commits, or by
+	 * [registerAdjustableOperationWithNoStep] for one that ran and changed nothing; cleared by any other
+	 * history push, selection pushes included, and by every undo / redo / jump - the strip belongs to the
+	 * newest operation only.
 	 */
 	val adjustableOperation: StateFlow<AdjustableOperation?> = mutableAdjustableOperation.asStateFlow()
 
@@ -157,19 +167,17 @@ class EditorSession private constructor(
 	 */
 	val pendingChannelEdits: StateFlow<Map<KeyableTarget, ChannelValue>> = mutablePendingChannelEdits.asStateFlow()
 
-	private val mutablePendingLatticeEdits = MutableStateFlow<Map<DeformerId, WarpLatticeForm>>(emptyMap())
+	private val mutablePendingDeformerForms = MutableStateFlow(DeformerFormOverrides.Empty)
 
 	/**
-	 * Warp lattices shaped in Pose mode but NOT yet keyed, each standing in for its warp's grid blend at the pose -
-	 * the lattice counterpart of [pendingChannelEdits], under the same rules: never in the document, one undo step
-	 * per finished gesture ([commitPendingLatticeEdits]), discarded whenever the pose moves, and restored with the
-	 * pose by a history jump.  A commit that rewrites a warp's lattice forms or its parent also drops that warp's
-	 * entry, since the shape was taken against the forms it replaced.
-	 *
-	 * The renderer poses with them, the lattice draws in the "modified, unkeyed" color while one is pending, and a
-	 * keyform insert on the warp consumes it.
+	 * Deformers posed in Pose mode but NOT yet keyed: a warp's lattice or a bone's pivot, each standing in for its
+	 * deformer's grid blend at the pose - the geometry counterpart of [pendingChannelEdits], under the same rules:
+	 * never in the document, one undo step per finished gesture ([commitPendingDeformerForms]), discarded whenever
+	 * the pose moves, and restored with the pose by a history jump.  A commit that rewrites a deformer's geometry
+	 * forms or its parent also drops that deformer's entry, since the form was taken against the forms it replaced,
+	 * which is how a keyform insert on the deformer consumes it.
 	 */
-	val pendingLatticeEdits: StateFlow<Map<DeformerId, WarpLatticeForm>> = mutablePendingLatticeEdits.asStateFlow()
+	val pendingDeformerForms: StateFlow<DeformerFormOverrides> = mutablePendingDeformerForms.asStateFlow()
 
 	private val mutableKeySelection = MutableStateFlow<Set<TrackKeyRef>>(emptySet())
 
@@ -214,9 +222,9 @@ class EditorSession private constructor(
 	 * Emits a transient user notice (see [notice]); it stays current until dismissed via [clearNotice] or
 	 * replaced by a newer one.
 	 *
-	 * @param String messageKey The stable notice key the UI layer resolves to a localized message.
-	 * @param NoticePlacement placement Where the shell surfaces the notice.
-	 * @param List<String> arguments The values the message formats in, in its placeholder order.
+	 * @param String          messageKey The stable notice key the UI layer resolves to a localized message.
+	 * @param NoticePlacement placement  Where the shell surfaces the notice.
+	 * @param List<String>    arguments  The values the message formats in, in its placeholder order.
 	 */
 	fun emitNotice(messageKey: String, placement: NoticePlacement = NoticePlacement.StatusBar, arguments: List<String> = emptyList()) {
 		notices.emit(messageKey, placement, arguments)
@@ -268,13 +276,80 @@ class EditorSession private constructor(
 	 * cannot outlive the step it belongs to and the base of the next registration is always the step
 	 * being left.
 	 *
-	 * @param EditorSnapshot snapshot The new live state.
-	 * @param Change change The change that produced it.
+	 * When [ownRecord] is non-null, the step belongs to an operation already on the strip, so [ownRecord] stays live
+	 * and no other registration may reuse this step's base.
+	 *
+	 * @param EditorSnapshot       snapshot  The new live state.
+	 * @param Change               change    The change that produced it.
+	 * @param AdjustableOperation? ownRecord The record of the operation this step belongs to, or null.
 	 */
-	private fun pushStep(snapshot: EditorSnapshot, change: Change) {
-		mutableAdjustableOperation.value = null
-		lastBaseSnapshot = history.current
+	private fun pushStep(snapshot: EditorSnapshot, change: Change, ownRecord: AdjustableOperation? = null) {
+		recordBeforeLastPush = mutableAdjustableOperation.value
+		mutableAdjustableOperation.value = ownRecord
+		lastBaseSnapshot = if (ownRecord == null) history.current else null
 		history.push(snapshot, change)
+		latches.stepRecorded()
+	}
+
+	/**
+	 * Takes the step [change] produced back off the history with nothing kept to redo, and restores the state before
+	 * it: what an edit that came to nothing is owed, where an undo would leave it to be redone.  Does nothing unless
+	 * that step is the live one ([History.dropTop]).
+	 *
+	 * @param Change change The change whose step to take back, by identity.
+	 * @return Boolean True when the step was taken back.
+	 */
+	internal fun revokeStep(change: Change): Boolean {
+		val earlier = recordBeforeLastPush
+		restore(history.dropTop(change) ?: return false)
+		recordBeforeLastPush = null
+		// The strip of the step that is the newest again, when the revoked step was pushed straight over it.
+		mutableAdjustableOperation.value = earlier?.takeIf { record -> record.change === history.currentChange }
+
+		return true
+	}
+
+	/**
+	 * Lands [model] on the step a running mesh operator's move finishes ([ToolLatches.meshOperatorAwaitsMove]), in
+	 * place of a step of its own, so the edit and the move that completes it are one undo.  The step as it was pushed
+	 * becomes the base the operation strip registers against: a rerun moves from where the edit left things.
+	 *
+	 * @param PuppetModel model The model with the move made.
+	 * @return Boolean True when the model landed on that step.  False, with nothing changed, when no operator awaits a
+	 *   move, the move changed nothing, or that step is no longer the live one.
+	 */
+	internal fun landAwaitedMove(model: PuppetModel): Boolean {
+		val change = latches.awaitedMoveChange ?: return false
+		val pushed = history.current
+
+		if (model === mutableModel.value || history.currentChange !== change || !history.amendTop(snapshot(model = model), change)) {
+			return false
+		}
+
+		lastBaseSnapshot = pushed
+		mutableModel.value = model
+		latches.stepRecorded()
+		refreshFlags()
+		mutableChanges.tryEmit(change)
+
+		return true
+	}
+
+	/**
+	 * Ends a mesh operator that is still waiting on its move, which takes back the edit the move would have finished
+	 * ([ToolLatches.meshOperatorAwaitsMove]).  Called before anything that would bury that edit under another step or
+	 * leave it above the history's cursor, where it could no longer be taken back.
+	 *
+	 * @return Boolean True when such an operator was ended.
+	 */
+	fun endUnmovedMeshOperator(): Boolean {
+		if (!latches.meshOperatorAwaitsMove) {
+			return false
+		}
+
+		latches.clearMeshOperator()
+
+		return true
 	}
 
 	/**
@@ -284,19 +359,20 @@ class EditorSession private constructor(
 	 *
 	 * Every field defaults to the LIVE value, never to an empty one, so a field added later is carried unchanged
 	 * by every existing caller instead of silently recorded empty.  The exceptions are the pending edits: a pose
-	 * move discards them, because every pending value was chosen FOR the pose being left, and [pendingLatticeEdits]
-	 * also drops the warps whose lattice forms or parent [model] rewrites ([pendingLatticesCarried]).
+	 * move discards them, because every pending value was chosen FOR the pose being left, and [pendingDeformerForms]
+	 * also drops the deformers whose geometry forms or parent [model] rewrites ([pendingFormsCarried]).
 	 *
-	 * @param Change change The descriptor of this step (for the bus and the history-panel label).
-	 * @param PuppetModel model The document model after the step.
-	 * @param Selection selection The object selection after the step.
-	 * @param Pose pose The pose after the step.
-	 * @param MeshSelection meshSelection The Edit-mode element selection after the step.
-	 * @param EditorMode mode The interaction mode after the step.
-	 * @param ParameterSelection parameterSelection The keyform-authoring target after the step.
-	 * @param Map<KeyableTarget, ChannelValue> pendingChannelEdits The unkeyed channel edits after the step.
-	 * @param Set<TrackKeyRef> keySelection The keyform-sheet key selection after the step.
-	 * @param Map<DeformerId, WarpLatticeForm> pendingLatticeEdits The unkeyed Pose-mode lattices after the step.
+	 * @param Change                           change               The descriptor of this step (for the bus and the history-panel label).
+	 * @param PuppetModel                      model                The document model after the step.
+	 * @param Selection                        selection            The object selection after the step.
+	 * @param Pose                             pose                 The pose after the step.
+	 * @param MeshSelection                    meshSelection        The Edit-mode element selection after the step.
+	 * @param EditorMode                       mode                 The interaction mode after the step.
+	 * @param ParameterSelection               parameterSelection   The keyform-authoring target after the step.
+	 * @param Map<KeyableTarget, ChannelValue> pendingChannelEdits  The unkeyed channel edits after the step.
+	 * @param Set<TrackKeyRef>                 keySelection         The keyform-sheet key selection after the step.
+	 * @param DeformerFormOverrides            pendingDeformerForms The unkeyed Pose-mode lattices and pivots after the step.
+	 * @param AdjustableOperation?             ownRecord            The record that stays on the strip because the step is its operation's own, or null.
 	 */
 	internal fun commitStep(
 		change: Change,
@@ -308,11 +384,11 @@ class EditorSession private constructor(
 		parameterSelection: ParameterSelection = mutableParameterSelection.value,
 		pendingChannelEdits: Map<KeyableTarget, ChannelValue> = if (pose == mutablePose.value) mutablePendingChannelEdits.value else emptyMap(),
 		keySelection: Set<TrackKeyRef> = mutableKeySelection.value,
-		pendingLatticeEdits: Map<DeformerId, WarpLatticeForm> = if (pose == mutablePose.value) pendingLatticesCarried(mutablePendingLatticeEdits.value, mutableModel.value, model) else emptyMap(),
+		pendingDeformerForms: DeformerFormOverrides = if (pose == mutablePose.value) pendingFormsCarried(mutablePendingDeformerForms.value, mutableModel.value, model) else DeformerFormOverrides.Empty,
+		ownRecord: AdjustableOperation? = null,
 	) {
-		val discardedLattices = if (pose != mutablePose.value) mutablePendingLatticeEdits.value.size else 0
-		val snapshot = EditorSnapshot(model, selection, pose, meshSelection, mode, parameterSelection, pendingChannelEdits, keySelection, pendingLatticeEdits)
-		pushStep(snapshot, change)
+		val snapshot = EditorSnapshot(model, selection, pose, meshSelection, mode, parameterSelection, pendingChannelEdits, keySelection, pendingDeformerForms)
+		pushStep(snapshot, change, ownRecord)
 		publish(snapshot)
 		refreshFlags()
 		mutableChanges.tryEmit(change)
@@ -332,7 +408,7 @@ class EditorSession private constructor(
 		mutableMeshSelection.value = snapshot.meshSelection
 		mutableParameterSelection.value = snapshot.parameterSelection
 		mutablePendingChannelEdits.value = snapshot.pendingChannelEdits
-		mutablePendingLatticeEdits.value = snapshot.pendingLatticeEdits
+		mutablePendingDeformerForms.value = snapshot.pendingDeformerForms
 		mutableKeySelection.value = snapshot.keySelection
 		mutableMode.value = snapshot.mode
 	}
@@ -343,15 +419,18 @@ class EditorSession private constructor(
 	 * record's base and lands through [amendLastCommit].
 	 *
 	 * Call it right after the operation's own commit; a client that committed nothing (a no-op edit) is
-	 * refused, so it never registers against some other step's base.
+	 * refused, so it never registers against some other step's base.  One that should show its settings all
+	 * the same registers through [registerAdjustableOperationWithNoStep].
 	 *
-	 * @param PuppetModel committedModel The model the operation's commit published.
-	 * @param String? areaId The area the operation ran in, or null.
-	 * @param List parameters The operation's settings as it ran.
-	 * @param Function rerun Runs the operation again under the record it is given.
+	 * @param AdjustableOperationKind kind           The operation kind, determining where adjusted row values are stored.
+	 * @param PuppetModel             committedModel The model the operation's commit published.
+	 * @param String?                 areaId         The area the operation ran in, or null.
+	 * @param List                    parameters     The operation's settings as it ran.
+	 * @param Function                rerun          Runs the operation again under the record it is given.
 	 * @return AdjustableOperation? The record now live, or null when the registration was refused.
 	 */
 	fun registerAdjustableOperation(
+		kind: AdjustableOperationKind,
 		committedModel: PuppetModel,
 		areaId: String?,
 		parameters: List<OperatorParameter>,
@@ -365,7 +444,32 @@ class EditorSession private constructor(
 		}
 
 		lastBaseSnapshot = null
-		val record = AdjustableOperation(change, areaId, parameters, base, rerun, identity = Any())
+		val record = AdjustableOperation(kind, change, areaId, parameters, base, rerun, identity = Any())
+		mutableAdjustableOperation.value = record
+
+		return record
+	}
+
+	/**
+	 * Puts an operation that ran and changed nothing on the redo strip without recording a history step.
+	 * The first adjustment that changes the model records its step; later adjustments rewrite that step.
+	 *
+	 * @param AdjustableOperationKind kind       Which operation it is, determining where its row settings are kept.
+	 * @param Change                  change     The change the operation would commit; its label titles the strip.
+	 * @param String?                 areaId     The area the operation ran in, or null.
+	 * @param List                    parameters The operation's settings as it ran.
+	 * @param Function                rerun      Runs the operation again under the record it is given.
+	 * @return AdjustableOperation The record now live.
+	 */
+	fun registerAdjustableOperationWithNoStep(
+		kind: AdjustableOperationKind,
+		change: Change,
+		areaId: String?,
+		parameters: List<OperatorParameter>,
+		rerun: (AdjustableOperation) -> Unit,
+	): AdjustableOperation {
+		val record = AdjustableOperation(kind, change, areaId, parameters, snapshot(), rerun, identity = Any(), hasStep = false)
+		lastBaseSnapshot = null
 		mutableAdjustableOperation.value = record
 
 		return record
@@ -381,7 +485,7 @@ class EditorSession private constructor(
 	 */
 	fun adjustLastOperation(parameters: List<OperatorParameter>, adjustedKey: String? = null) {
 		val current = mutableAdjustableOperation.value ?: return
-		val updated = current.withParameters(parameters, adjustedKey)
+		val updated = current.adjustedTo(parameters, adjustedKey)
 		mutableAdjustableOperation.value = updated
 		updated.rerun(updated)
 	}
@@ -409,26 +513,65 @@ class EditorSession private constructor(
 	 * and publishes it, keeping the record live for the next adjustment.  A rerun whose record is no longer live
 	 * is dropped, never committed over whatever the rigger did meanwhile.
 	 *
-	 * @param AdjustableOperation operation The record the rerun was given.
-	 * @param PuppetModel model The recomputed document model.
-	 * @return Boolean True when the step was replaced and published.
+	 * For a no-step operation ([registerAdjustableOperationWithNoStep]), records the first step once [model] differs
+	 * from the live model.
+	 *
+	 * @param AdjustableOperation operation     The record the rerun was given.
+	 * @param PuppetModel         model         The recomputed document model.
+	 * @param MeshSelection       meshSelection The Edit-mode element selection to land with it, for a rerun that changes
+	 *   which elements the indices name.
+	 * @return Boolean True when the adjustment landed; false when the record is no longer live or the stack refuses
+	 *   the amend.
 	 */
-	fun amendLastCommit(operation: AdjustableOperation, model: PuppetModel): Boolean = amendLiveStep(operation, { snapshot(model = model) }) { mutableModel.value = model }
+	fun amendLastCommit(operation: AdjustableOperation, model: PuppetModel, meshSelection: MeshSelection = mutableMeshSelection.value): Boolean {
+		val live = liveRecordOf(operation) ?: return false
+
+		if (live.hasStep) {
+			return amendLiveStep(operation, { snapshot(model = model, meshSelection = meshSelection) }) {
+				mutableModel.value = model
+				mutableMeshSelection.value = meshSelection
+			}
+		}
+
+		if (model !== mutableModel.value) {
+			commitStep(live.change, model = model, meshSelection = meshSelection, ownRecord = live.withItsStep())
+		}
+
+		keepRowsOf(operation)
+
+		return true
+	}
 
 	/**
-	 * Lands an adjustment of a pending-lattice step - [amendLastCommit]'s counterpart for an operation that changed no
-	 * model: the step is rewritten in place with [forms] laid over the pending lattices it started from, and published.
+	 * Lands an adjustment of a pending-form step - [amendLastCommit]'s counterpart for an operation that changed no
+	 * model: the step is rewritten in place with [forms] laid over the pending forms it started from, and published.
 	 *
-	 * Refuses as [amendLastCommit] does: when [operation] is not the live record, or the stack refuses the amend.
+	 * For a no-step operation, records the first step once [forms] pose something ([formsThatPose]).  Refuses when
+	 * [operation] is not the live record or the stack rejects the amend.
 	 *
-	 * @param AdjustableOperation operation The record the rerun was given.
-	 * @param Map<DeformerId, WarpLatticeForm> forms The recomputed lattices of the warps the operation shaped.
-	 * @return Boolean True when the step was replaced and published.
+	 * @param AdjustableOperation   operation The record the rerun was given.
+	 * @param DeformerFormOverrides forms     The recomputed forms of the deformers the operation posed.
+	 * @return Boolean True when the adjustment landed.
 	 */
-	fun amendLastPendingLatticeEdits(operation: AdjustableOperation, forms: Map<DeformerId, WarpLatticeForm>): Boolean {
-		val pending = operation.baseSnapshot.pendingLatticeEdits + forms
+	fun amendLastPendingDeformerForms(operation: AdjustableOperation, forms: DeformerFormOverrides): Boolean {
+		val live = liveRecordOf(operation) ?: return false
+		val base = operation.baseSnapshot
 
-		return amendLiveStep(operation, { snapshot(pendingLatticeEdits = pending) }) { mutablePendingLatticeEdits.value = pending }
+		if (!live.hasStep) {
+			val posing = formsThatPose(forms, base.pendingDeformerForms, base.model, base.pose)
+
+			if (!posing.isEmpty) {
+				commitStep(live.change, pendingDeformerForms = base.pendingDeformerForms + posing, ownRecord = live.withItsStep())
+			}
+
+			keepRowsOf(operation)
+
+			return true
+		}
+
+		val pending = base.pendingDeformerForms + forms
+
+		return amendLiveStep(operation, { snapshot(pendingDeformerForms = pending) }) { mutablePendingDeformerForms.value = pending }
 	}
 
 	/**
@@ -443,24 +586,36 @@ class EditorSession private constructor(
 	/**
 	 * Rewrites live [operation]'s own step in place with the snapshot [amended] builds ([History.amendTop]), then
 	 * applies it to the live state through [publish] and announces it, keeping the record live for the next
-	 * adjustment.  The one amend both [amendLastCommit] and [amendLastPendingLatticeEdits] land through.
+	 * adjustment.  The one amend both [amendLastCommit] and [amendLastPendingDeformerForms] land through.
 	 *
 	 * @param AdjustableOperation operation The record the rerun was given.
-	 * @param Function amended Builds the step's new snapshot.
-	 * @param Function publish Writes the amended state to its flow.
-	 * @return Boolean True when the step was replaced and published; false when the record is not live or the stack
-	 *   refuses the amend.
+	 * @param Function            amended   Builds the step's new snapshot.
+	 * @param Function            publish   Writes the amended state to its flow.
+	 * @return Boolean True when the step was replaced and published; false when the record is not live, its
+	 *   operation has no step of its own, or the stack refuses the amend.
 	 */
 	private fun amendLiveStep(operation: AdjustableOperation, amended: () -> EditorSnapshot, publish: () -> Unit): Boolean {
-		if (liveRecordOf(operation) == null || !history.amendTop(amended(), operation.change)) {
+		if (liveRecordOf(operation)?.hasStep != true || !history.amendTop(amended(), operation.change)) {
 			return false
 		}
 
 		publish()
 		refreshFlags()
 		mutableChanges.tryEmit(operation.change)
+		keepRowsOf(operation)
 
 		return true
+	}
+
+	/**
+	 * Stores rows adjusted on [operation] for its next run when its [RowMemory] is [RowMemory.Session].
+	 *
+	 * @param AdjustableOperation operation The record whose adjustment landed.
+	 */
+	private fun keepRowsOf(operation: AdjustableOperation) {
+		if (operation.kind.memory == RowMemory.Session) {
+			settings.keepAdjustedRows(operation.kind, operation.adjustedParameters)
+		}
 	}
 
 	/**
@@ -468,7 +623,7 @@ class EditorSession private constructor(
 	 * publishes it.  The [change] describes the edit for the bus and the history-panel label.  A transform
 	 * that returns the same model instance (a no-op edit) records nothing, so callers need not pre-check.
 	 *
-	 * @param Change change The descriptor of this edit (its [Change.undoability] is assumed undoable here).
+	 * @param Change   change    The descriptor of this edit (its [Change.undoability] is assumed undoable here).
 	 * @param Function transform Produces the new model from the current one.
 	 */
 	fun mutate(change: Change, transform: (PuppetModel) -> PuppetModel) {
@@ -481,9 +636,9 @@ class EditorSession private constructor(
 	 * not pre-check.  Dirty is measured against the model only, so a pose-only commit is an undo step without
 	 * marking the document unsaved.
 	 *
-	 * @param Change change The descriptor of this edit (for the bus and the history-panel label).
-	 * @param PuppetModel model The new document model (same instance as now for a pose-only commit).
-	 * @param Pose pose The new live pose (same value as now for a model-only commit).
+	 * @param Change      change The descriptor of this edit (for the bus and the history-panel label).
+	 * @param PuppetModel model  The new document model (same instance as now for a pose-only commit).
+	 * @param Pose        pose   The new live pose (same value as now for a model-only commit).
 	 */
 	private fun commit(change: Change, model: PuppetModel, pose: Pose) {
 		if (model === mutableModel.value && pose == mutablePose.value) {
@@ -500,15 +655,15 @@ class EditorSession private constructor(
 	 * Every field defaults to live state rather than to [EditorSnapshot]'s empty defaults, so a field added
 	 * later is carried unchanged at every existing call site instead of silently recorded empty.
 	 *
-	 * @param PuppetModel model The document model.
-	 * @param Selection selection The object selection.
-	 * @param Pose pose The pose.
-	 * @param MeshSelection meshSelection The Edit-mode element selection.
-	 * @param EditorMode mode The interaction mode.
-	 * @param ParameterSelection parameterSelection The keyform-authoring target.
-	 * @param Map<KeyableTarget, ChannelValue> pendingChannelEdits The unkeyed channel edits.
-	 * @param Set<TrackKeyRef> keySelection The keyform-sheet key selection.
-	 * @param Map<DeformerId, WarpLatticeForm> pendingLatticeEdits The unkeyed Pose-mode lattices.
+	 * @param PuppetModel                      model                The document model.
+	 * @param Selection                        selection            The object selection.
+	 * @param Pose                             pose                 The pose.
+	 * @param MeshSelection                    meshSelection        The Edit-mode element selection.
+	 * @param EditorMode                       mode                 The interaction mode.
+	 * @param ParameterSelection               parameterSelection   The keyform-authoring target.
+	 * @param Map<KeyableTarget, ChannelValue> pendingChannelEdits  The unkeyed channel edits.
+	 * @param Set<TrackKeyRef>                 keySelection         The keyform-sheet key selection.
+	 * @param DeformerFormOverrides            pendingDeformerForms The unkeyed Pose-mode lattices and pivots.
 	 * @return EditorSnapshot The live state with the given fields replaced.
 	 */
 	private fun snapshot(
@@ -520,7 +675,7 @@ class EditorSession private constructor(
 		parameterSelection: ParameterSelection = mutableParameterSelection.value,
 		pendingChannelEdits: Map<KeyableTarget, ChannelValue> = mutablePendingChannelEdits.value,
 		keySelection: Set<TrackKeyRef> = mutableKeySelection.value,
-		pendingLatticeEdits: Map<DeformerId, WarpLatticeForm> = mutablePendingLatticeEdits.value,
+		pendingDeformerForms: DeformerFormOverrides = mutablePendingDeformerForms.value,
 	): EditorSnapshot =
 		EditorSnapshot(
 			model,
@@ -531,7 +686,7 @@ class EditorSession private constructor(
 			parameterSelection,
 			pendingChannelEdits,
 			keySelection,
-			pendingLatticeEdits,
+			pendingDeformerForms,
 		)
 
 	/** Whether the current mode pins the pose (see [pinsPose]), which refuses every pose move asked of the session. */
@@ -556,7 +711,7 @@ class EditorSession private constructor(
 	 * and is not refused.
 	 *
 	 * @param Change change The scrub descriptor (a [ParameterChange.SetValue]).
-	 * @param Pose pose The pose to commit (the gesture's final parameter values).
+	 * @param Pose   pose   The pose to commit (the gesture's final parameter values).
 	 */
 	fun commitPose(change: Change, pose: Pose) {
 		if (posePinned) {
@@ -574,10 +729,10 @@ class EditorSession private constructor(
 	 * would be applying an edit somewhere it was never meant.
 	 *
 	 * @param KeyableTarget target The property edited.
-	 * @param ChannelValue value The value typed.
+	 * @param ChannelValue  value  The value typed.
 	 */
 	fun setPendingChannelEdit(target: KeyableTarget, value: ChannelValue) {
-		mutablePendingChannelEdits.value = mutablePendingChannelEdits.value + (target to value)
+		mutablePendingChannelEdits.value += (target to value)
 	}
 
 	/**
@@ -589,8 +744,8 @@ class EditorSession private constructor(
 	 * property uses, so the history entry reads alike whichever branch the edit took.
 	 *
 	 * @param KeyableTarget target The property edited.
-	 * @param ChannelValue value The value the user chose.
-	 * @param Change change The descriptor of this edit (for the bus and the history-panel label).
+	 * @param ChannelValue  value  The value the user chose.
+	 * @param Change        change The descriptor of this edit (for the bus and the history-panel label).
 	 */
 	fun commitPendingChannelEdit(target: KeyableTarget, value: ChannelValue, change: Change) {
 		// Compared against what HISTORY holds, not against the live map: a scrub has already written its last
@@ -622,51 +777,52 @@ class EditorSession private constructor(
 
 	/**
 	 * Discards every pending edit because a pose PREVIEW moved: the unkeyed channel values ([clearPendingChannelEdits])
-	 * and the unkeyed Pose-mode lattices, saying near the cursor how many lattices went.  The preview path's form of
-	 * the rule [commitStep] applies to a recorded pose move; undo brings them back with the step they were made in.
+	 * and the unkeyed Pose-mode lattices and pivots.  The preview path's form of the rule [commitStep] applies to a
+	 * recorded pose move; undo brings them back with the step they were made in.
 	 */
 	fun discardPendingEditsForPose() {
 		clearPendingChannelEdits()
-		val discardedLattices = mutablePendingLatticeEdits.value.size
 
-		if (discardedLattices > 0) {
-			mutablePendingLatticeEdits.value = emptyMap()
+		if (!mutablePendingDeformerForms.value.isEmpty) {
+			mutablePendingDeformerForms.value = DeformerFormOverrides.Empty
 		}
 	}
 
 	/**
-	 * Discards every unkeyed edit held at the pose - the channel values and the Pose-mode lattices - as ONE undo step,
-	 * so undo brings them back.  The model and the pose are untouched, so this is not a document edit.  Nothing to
-	 * discard records nothing, and neither does a mode that pins the pose: it shows none of them.
+	 * Discards every unkeyed edit held at the pose - the channel values and the Pose-mode lattices and pivots - as ONE
+	 * undo step, so undo brings them back.  The model and the pose are untouched, so this is not a document edit.
+	 * Nothing to discard records nothing, and neither does a mode that pins the pose: it shows none of them.
 	 */
 	fun clearPoseEdits() {
-		val nothingHeld = mutablePendingChannelEdits.value.isEmpty() && mutablePendingLatticeEdits.value.isEmpty()
+		val nothingHeld = mutablePendingChannelEdits.value.isEmpty() && mutablePendingDeformerForms.value.isEmpty
 
 		if (nothingHeld || posePinned) {
 			return
 		}
 
-		commitStep(EditorStateChange.PoseEditsCleared, pendingChannelEdits = emptyMap(), pendingLatticeEdits = emptyMap())
+		commitStep(EditorStateChange.PoseEditsCleared, pendingChannelEdits = emptyMap(), pendingDeformerForms = DeformerFormOverrides.Empty)
 	}
 
 	/**
-	 * Records [forms] as Pose-mode lattices shaped but not keyed, laid over the pending lattices already held, as ONE
-	 * undo step described by [change] - what a finished Pose-mode G / R / S, slide, or snap over lattice points
-	 * commits.  The model is untouched, so this is not a document edit and leaves dirty alone; the renderer poses with
-	 * the lattices until the pose moves or a key consumes them.  A step that would change nothing records nothing.
+	 * Records [forms] as deformers posed in Pose mode but not keyed, laid over the pending forms already held, as ONE
+	 * undo step described by [change] - what a finished Pose-mode G / R / S, slide, or snap commits.  The model is
+	 * untouched, so this is not a document edit and leaves dirty alone; the forms are held until the pose moves or a
+	 * key consumes them.  A form that holds what its deformer already shows at the pose is left out
+	 * ([formsThatPose]), so a gesture that ends where it began records nothing and marks no deformer posed.
 	 *
-	 * @param Change change The descriptor of this edit (a [DeformerChange.PoseLattice]).
-	 * @param Map<DeformerId, WarpLatticeForm> forms Each shaped warp's lattice in its parent's space, standing in for
-	 *   its grid blend at the pose.
+	 * @param Change                change The descriptor of this edit (a [DeformerChange.PoseLattice] or a [DeformerChange.PoseBone]).
+	 * @param DeformerFormOverrides forms  Each posed deformer's form in its parent's space, standing in for its grid
+	 *   blend at the pose.
 	 */
-	fun commitPendingLatticeEdits(change: Change, forms: Map<DeformerId, WarpLatticeForm>) {
-		val pending = mutablePendingLatticeEdits.value + forms
+	fun commitPendingDeformerForms(change: Change, forms: DeformerFormOverrides) {
+		val held = mutablePendingDeformerForms.value
+		val posing = formsThatPose(forms, held, mutableModel.value, mutablePose.value)
 
-		if (forms.isEmpty() || pending == mutablePendingLatticeEdits.value) {
+		if (posing.isEmpty) {
 			return
 		}
 
-		commitStep(change, pendingLatticeEdits = pending)
+		commitStep(change, pendingDeformerForms = held + posing)
 	}
 
 	/**
@@ -679,7 +835,7 @@ class EditorSession private constructor(
 	 */
 	fun clearPendingChannelEdit(target: KeyableTarget) {
 		if (mutablePendingChannelEdits.value.containsKey(target)) {
-			mutablePendingChannelEdits.value = mutablePendingChannelEdits.value - target
+			mutablePendingChannelEdits.value -= target
 		}
 	}
 
@@ -713,6 +869,9 @@ class EditorSession private constructor(
 	 * misclick that clears the selection is recoverable.  A no-op (selecting the already-current
 	 * selection) records nothing.
 	 *
+	 * If the newly active item belongs to the active Edit or Pose session, it also becomes the active owner in the
+	 * same step (matching Blender's active-object sync).
+	 *
 	 * @param Selection selection The new selection.
 	 */
 	fun setSelection(selection: Selection) {
@@ -720,8 +879,9 @@ class EditorSession private constructor(
 			return
 		}
 
-		elementMemory.rememberActiveOwnerOf(selection)
-		commitStep(EditorStateChange.SelectionChanged, selection = selection)
+		val model = mutableModel.value
+		elementMemory.rememberActiveOwnerOf(model, selection)
+		commitStep(EditorStateChange.SelectionChanged, selection = selection, meshSelection = mutableMeshSelection.value.withActiveOwner(model.editOwnerOf(selection.active)))
 	}
 
 	/**
@@ -748,6 +908,9 @@ class EditorSession private constructor(
 		if (mode == mutableMode.value) {
 			return
 		}
+
+		// An extrude still waiting on its move leaves no bone behind when the mode is left mid-gesture.
+		endUnmovedMeshOperator()
 
 		when (mode) {
 			EditorMode.Edit -> {
@@ -785,16 +948,19 @@ class EditorSession private constructor(
 				}
 
 				// Pose mode works on lattice points as Edit mode does, over the warps the pose draws (seeded like
-				// Tab), and an empty session when there are none - it still scrubs and keys.
+				// Tab), and an empty session when there are none or a bone is active, since bones are posed whole -
+				// it still scrubs and keys.
 				openSeededSession(mode, poseSeedOf(model, mutableSelection.value, elementMemory.lastActiveOwner, mutablePose.value), model)
 			}
 
 			EditorMode.Object -> {
 				// Stash each owner's element selection so re-entering Edit or Pose mode restores it per owner; the
-				// empty session keeps the select mode, so the next entry selects in it.
+				// empty session keeps the select mode, the one from before bones when it leaves them, so the next
+				// entry selects in it.
+				val selectMode = elementMemory.selectModeCarriedFrom(mutableMeshSelection.value)
 				elementMemory.stash(mutableMeshSelection.value)
 				latches.clearTransient(clearViewportGesture = true)
-				commitStep(EditorStateChange.ModeChanged(mode), meshSelection = MeshSelection(selectMode = mutableMeshSelection.value.selectMode), mode = mode)
+				commitStep(EditorStateChange.ModeChanged(mode), meshSelection = MeshSelection(selectMode = selectMode), mode = mode)
 			}
 		}
 	}
@@ -804,8 +970,8 @@ class EditorSession private constructor(
 	 * undo step with the object selection the seed lands on ([EditSeed.selectionOver]), so the panels show what the
 	 * session edits and the next mode switch seeds from it.
 	 *
-	 * @param EditorMode mode The mode entered, Edit or Pose.
-	 * @param EditSeed? seed The owners to open on, or null for none.
+	 * @param EditorMode  mode  The mode entered, Edit or Pose.
+	 * @param EditSeed?   seed  The owners to open on, or null for none.
 	 * @param PuppetModel model The model the owners' topologies come from.
 	 */
 	private fun openSeededSession(mode: EditorMode, seed: EditSeed?, model: PuppetModel) {
@@ -815,7 +981,10 @@ class EditorSession private constructor(
 
 		// The select tool is shared with Object mode, so a tool armed before the switch must not drive the element overlay.
 		latches.clearTransient(clearViewportGesture = true)
-		val selectMode = mutableMeshSelection.value.selectMode
+		// The session keeps the select mode it had, except over bones, which select by their points and hand the
+		// mode back when the session leaves them.
+		val carriedSelectMode = elementMemory.selectModeCarriedFrom(mutableMeshSelection.value)
+		val selectMode = seed?.session?.selectModeFor(carriedSelectMode) ?: carriedSelectMode
 		elementMemory.stash(mutableMeshSelection.value)
 		val newSelection = seed?.selectionOver(mutableSelection.value) ?: mutableSelection.value
 		val newMeshSelection = seed?.let { opened -> elementMemory.restore(opened.session.copy(selectMode = selectMode), model) } ?: MeshSelection(selectMode = selectMode)
@@ -860,6 +1029,9 @@ class EditorSession private constructor(
 	 * (selecting the already-current selection) records nothing.  Not a document edit — leaves dirty
 	 * untouched.
 	 *
+	 * Also makes the session's active owner the active object selection item in the same step (re-selecting it if
+	 * needed), matching Blender's active-object sync.
+	 *
 	 * @param MeshSelection meshSelection The new element selection.
 	 */
 	fun setMeshSelection(meshSelection: MeshSelection) {
@@ -867,7 +1039,10 @@ class EditorSession private constructor(
 			return
 		}
 
-		commitStep(EditorStateChange.MeshSelectionChanged, meshSelection = meshSelection)
+		val worked = meshSelection.activeOwner
+		val selection = worked?.let { owner -> SelectionOps.add(mutableSelection.value, owner.toSelectionTarget()) } ?: mutableSelection.value
+		worked?.let { owner -> elementMemory.lastActiveOwner = owner }
+		commitStep(EditorStateChange.MeshSelectionChanged, selection = selection, meshSelection = meshSelection)
 	}
 
 	/**
@@ -919,7 +1094,7 @@ class EditorSession private constructor(
 	 * click selects and the pose stays.
 	 *
 	 * @param Set<TrackKeyRef> keySelection The keys the click selected.
-	 * @param Pose landedPose The pose the click landed on, which is taken only while the pose is free to move.
+	 * @param Pose             landedPose   The pose the click landed on, which is taken only while the pose is free to move.
 	 */
 	fun selectKeysAtPose(keySelection: Set<TrackKeyRef>, landedPose: Pose) {
 		val pose = if (posePinned) mutablePose.value else landedPose
@@ -968,15 +1143,41 @@ class EditorSession private constructor(
 			proportionalEnabled = settings.proportionalEdit.value != null,
 			proportionalSettings = settings.proportionalSettings.value,
 			parameterControls = settings.parameterControls.value,
+			vertexGroupWeight = settings.vertexGroupWeight.value,
+			autoNormalize = settings.autoNormalize.value,
+			vertexGroups = settings.vertexGroups.value,
+			controllerSlots = settings.controllerSlots.value,
 		)
+
+	/**
+	 * Cancels the modal transform that is running, if one is: what Undo and Redo do during a gesture, in place of
+	 * walking the history.  An edit still waiting on that transform's move is taken back whole with it, where an undo
+	 * of it would keep a redo of an edit that made nothing.
+	 *
+	 * @return Boolean True when a transform was running.
+	 */
+	private fun cancelRunningOperator(): Boolean {
+		if (latches.activeOperator == null) {
+			return false
+		}
+
+		latches.clearActiveOperator()
+
+		return true
+	}
 
 	/**
 	 * Steps back one undo level, republishing the model and selection.  No-op when nothing to undo, and while
 	 * a select drag is held ([viewportGestureActive]): the drag lands or is abandoned first (Blender parity),
-	 * rather than landing on top of the restored state and wiping redo.
+	 * rather than landing on top of the restored state and wiping redo.  While a modal transform runs it cancels
+	 * that transform and undoes nothing else.
 	 */
 	fun undo() {
 		if (latches.viewportGestureActive.value) {
+			return
+		}
+
+		if (cancelRunningOperator()) {
 			return
 		}
 
@@ -985,10 +1186,15 @@ class EditorSession private constructor(
 
 	/**
 	 * Steps forward one redo level, republishing the model and selection.  No-op when nothing to redo, and
-	 * while a select drag is held (see [undo]).
+	 * while a select drag is held (see [undo]).  While a modal transform runs it cancels that transform, as [undo]
+	 * does.
 	 */
 	fun redo() {
 		if (latches.viewportGestureActive.value) {
+			return
+		}
+
+		if (cancelRunningOperator()) {
 			return
 		}
 
@@ -1007,6 +1213,7 @@ class EditorSession private constructor(
 			return
 		}
 
+		endUnmovedMeshOperator()
 		restore(history.jumpTo(index) ?: return)
 	}
 
@@ -1041,7 +1248,7 @@ class EditorSession private constructor(
 		mutableAdjustableOperation.value = null
 		lastBaseSnapshot = null
 		// The remembered owner tracks whatever was most recently shown active, undo/redo included.
-		elementMemory.rememberActiveOwnerOf(snapshot.selection)
+		elementMemory.rememberActiveOwnerOf(snapshot.model, snapshot.selection)
 		// An undo / redo ends any in-flight gesture or armed tool, regardless of the restored mode: the select
 		// tool and its overlays are shared across modes, so a tool armed in one mode must not survive a restore
 		// into a snapshot of the other and drive the wrong overlay.  Cleared BEFORE the flows publish, so the

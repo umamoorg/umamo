@@ -31,9 +31,9 @@ class KeyformSheetZoomMidGestureTest {
 	 * where the zoomed window draws [after] on the geometry row, and releases.
 	 *
 	 * @param ParametersPanelHarness harness The mounted harness.
-	 * @param Offset from Where the press lands.
-	 * @param List before The points the pointer moves through before the zoom.
-	 * @param Float after The value the pointer ends on, through the zoomed window.
+	 * @param Offset                 from    Where the press lands.
+	 * @param List                   before  The points the pointer moves through before the zoom.
+	 * @param Float                  after   The value the pointer ends on, through the zoomed window.
 	 */
 	private fun ComposeUiTest.zoomMidGesture(harness: ParametersPanelHarness, from: Offset, before: List<Offset>, after: Float) {
 		pressAndMove(from, before)

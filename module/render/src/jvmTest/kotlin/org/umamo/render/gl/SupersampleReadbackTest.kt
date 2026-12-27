@@ -101,9 +101,9 @@ class SupersampleReadbackTest {
 	 * coordinates.  The used region is the target's bottom-left rows (the pass viewport anchors at
 	 * the origin), so a capacity-larger target is painted only where the render would draw.
 	 *
-	 * @param GlRenderTarget target The target to paint.
-	 * @param Int usedWidth The used extent along x, in pixels.
-	 * @param Int usedHeight The used extent along y, in pixels.
+	 * @param GlRenderTarget target     The target to paint.
+	 * @param Int            usedWidth  The used extent along x, in pixels.
+	 * @param Int            usedHeight The used extent along y, in pixels.
 	 */
 	private fun paintHalves(target: GlRenderTarget, usedWidth: Int, usedHeight: Int) {
 		GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, target.framebuffer)

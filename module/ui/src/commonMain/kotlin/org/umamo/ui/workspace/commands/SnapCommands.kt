@@ -23,8 +23,8 @@ import org.umamo.ui.workspace.SpaceScope
  * Reports whether [pivotMode] is the transform pivot.  With no document open the pivot reads as the median point, the
  * one a session starts on, so the pivot control shows the same face before the first file opens.
  *
- * @param EditorSession? editorSession The open document's session, or null.
- * @param TransformPivotMode pivotMode The pivot to report on.
+ * @param EditorSession?     editorSession The open document's session, or null.
+ * @param TransformPivotMode pivotMode     The pivot to report on.
  * @return CommandState The state of the command that sets [pivotMode].
  */
 private fun pivotState(editorSession: EditorSession?, pivotMode: TransformPivotMode): CommandState =
@@ -38,10 +38,10 @@ private fun pivotState(editorSession: EditorSession?, pivotMode: TransformPivotM
  * through the session's request flow to the active mode's overlay, which owns the world projections.  A
  * grid snap rounds to the grid of the 2D viewport the pointer is over, read through the areas' overlay hub.
  *
- * @param EditorSession? editorSession The open document's session, or null (every command then no-ops).
- * @param CommandRouting routing Resolves which area the pointer means at dispatch time.
- * @param SessionAvailability availability The shared document-scoped availability tiers.
- * @param AreaOverlayHub areaOverlays The work surfaces' per-area overlay states, whose grids the snaps read.
+ * @param EditorSession?      editorSession The open document's session, or null (every command then no-ops).
+ * @param CommandRouting      routing       Resolves which area the pointer means at dispatch time.
+ * @param SessionAvailability availability  The shared document-scoped availability tiers.
+ * @param AreaOverlayHub      areaOverlays  The work surfaces' per-area overlay states, whose grids the snaps read.
  * @return List<Command> The commands to register.
  */
 internal fun snapCommands(

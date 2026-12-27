@@ -32,8 +32,8 @@ class ParametersEditLockTest {
 	/**
 	 * A harness mounted and put in Edit mode.
 	 *
-	 * @param ComposeUiTest test The running UI test.
-	 * @param Boolean showHeader Whether to mount the header strip as well.
+	 * @param ComposeUiTest test       The running UI test.
+	 * @param Boolean       showHeader Whether to mount the header strip as well.
 	 * @return ParametersPanelHarness The harness, in Edit mode.
 	 */
 	private fun lockedPanel(test: ComposeUiTest, showHeader: Boolean = false): ParametersPanelHarness {
@@ -47,7 +47,7 @@ class ParametersEditLockTest {
 	/**
 	 * Puts a mounted harness in Edit mode.
 	 *
-	 * @param ComposeUiTest test The running UI test.
+	 * @param ComposeUiTest          test    The running UI test.
 	 * @param ParametersPanelHarness harness The mounted harness.
 	 */
 	private fun lock(test: ComposeUiTest, harness: ParametersPanelHarness) {
@@ -68,7 +68,7 @@ class ParametersEditLockTest {
 	 * Asserts the rows show the rest pose: no value of the pose Object mode left, and no reset glyph, since
 	 * every row is on its default.
 	 *
-	 * @param ComposeUiTest test The running UI test.
+	 * @param ComposeUiTest          test    The running UI test.
 	 * @param ParametersPanelHarness harness The mounted harness.
 	 */
 	private fun assertRowsShowRest(test: ComposeUiTest, harness: ParametersPanelHarness) {
@@ -79,9 +79,9 @@ class ParametersEditLockTest {
 	/**
 	 * Asserts nothing about the pose moved: not the session, not the renderer, not the row, not the history.
 	 *
-	 * @param ComposeUiTest test The running UI test.
-	 * @param ParametersPanelHarness harness The mounted harness.
-	 * @param Int cursorBefore The history position before the gesture.
+	 * @param ComposeUiTest          test         The running UI test.
+	 * @param ParametersPanelHarness harness      The mounted harness.
+	 * @param Int                    cursorBefore The history position before the gesture.
 	 */
 	private fun assertPoseUntouched(test: ComposeUiTest, harness: ParametersPanelHarness, cursorBefore: Int) {
 		assertEquals(PANEL_FIXTURE_POSE, harness.session.pose.value, "a locked panel must not write the session's pose")

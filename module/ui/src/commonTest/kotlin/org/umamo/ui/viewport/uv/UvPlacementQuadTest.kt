@@ -53,8 +53,8 @@ class UvPlacementQuadTest {
 	 * A 2x3 affine applied to a point.
 	 *
 	 * @param FloatArray affine The affine, rows first.
-	 * @param Float x The point's x.
-	 * @param Float y The point's y.
+	 * @param Float      x      The point's x.
+	 * @param Float      y      The point's y.
 	 * @return Pair<Float, Float> The mapped point.
 	 */
 	private fun apply(affine: FloatArray, x: Float, y: Float): Pair<Float, Float> =
@@ -63,10 +63,10 @@ class UvPlacementQuadTest {
 	/**
 	 * Asserts a point is where it should be, within float rounding.
 	 *
-	 * @param Float x The expected x.
-	 * @param Float y The expected y.
+	 * @param Float              x      The expected x.
+	 * @param Float              y      The expected y.
 	 * @param Pair<Float, Float> actual The point.
-	 * @param String label What the point is.
+	 * @param String             label  What the point is.
 	 */
 	private fun assertPoint(x: Float, y: Float, actual: Pair<Float, Float>, label: String) {
 		assertTrue(abs(actual.first - x) < 1e-3f && abs(actual.second - y) < 1e-3f, "$label: expected ($x, $y), got $actual")

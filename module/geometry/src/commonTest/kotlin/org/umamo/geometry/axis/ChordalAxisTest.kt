@@ -107,8 +107,8 @@ class ChordalAxisTest {
 	 * Asserts each side of a branch runs one way along the boundary in short steps: consecutive distinct
 	 * vertices on one side are close on the ring (a pruned bump skips a few), all in the same direction.
 	 *
-	 * @param AxisBranch branch    The branch.
-	 * @param Int        ringSize  The ring's vertex count (one ring of consecutive indices from 0).
+	 * @param AxisBranch branch   The branch.
+	 * @param Int        ringSize The ring's vertex count (one ring of consecutive indices from 0).
 	 */
 	private fun assertSidesFollowTheBoundary(branch: AxisBranch, ringSize: Int) {
 		for (side in listOf(branch.sideA, branch.sideB)) {

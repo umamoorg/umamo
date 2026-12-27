@@ -98,7 +98,7 @@ internal fun CursorPanel(context: SidebarContext) {
  * Puts the 2D cursor back to [cursor], or takes it off the canvas when it was unplaced.
  *
  * @param EditorSession session The session holding the cursor.
- * @param Cursor2d? cursor Where the cursor stood, or null when it was unplaced.
+ * @param Cursor2d?     cursor  Where the cursor stood, or null when it was unplaced.
  */
 private fun restoreCursor(session: EditorSession, cursor: Cursor2d?) {
 	if (cursor == null) {

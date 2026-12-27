@@ -1,5 +1,6 @@
 package org.umamo.edit
 
+import org.umamo.edit.change.DeformerChange
 import org.umamo.edit.mesh.MergeTarget
 import org.umamo.edit.mesh.commitLatticeReshape
 import org.umamo.edit.mesh.connectSelectedVertices
@@ -58,9 +59,9 @@ class LatticeEditEntryTest {
 	/**
 	 * A 2 x 2 warp keyed at [keys], every key holding [points]; null keys leave it without a lattice.
 	 *
-	 * @param DeformerId id The warp.
-	 * @param FloatArray points Its nine points.
-	 * @param FloatArray? keys The parameter keys, or null for no grid.
+	 * @param DeformerId  id     The warp.
+	 * @param FloatArray  points Its nine points.
+	 * @param FloatArray? keys   The parameter keys, or null for no grid.
 	 * @return Deformer.Warp The warp.
 	 */
 	private fun warp(id: DeformerId, points: FloatArray, keys: FloatArray?): Deformer.Warp = SessionTestModels.keyedWarp(id, 2, 2, parameter, keys) { points.copyOf() }
@@ -149,7 +150,6 @@ class LatticeEditEntryTest {
 			listOf(
 				bare to "notice.edit.warpHasNoLattice",
 				offRest to "notice.edit.warpHiddenAtRest",
-				turn to "notice.edit.rotationNotEditable",
 			)
 
 		for ((deformerId, reason) in cases) {
@@ -206,7 +206,7 @@ class LatticeEditEntryTest {
 			command(session)
 
 			assertSame(before, session.model.value, "the lattice keeps its grid")
-			assertEquals("notice.edit.latticeTopologyFixed", session.notice.value?.messageKey)
+			assertNull(session.notice.value, "with no notice: the commands are unavailable over a lattice")
 		}
 	}
 

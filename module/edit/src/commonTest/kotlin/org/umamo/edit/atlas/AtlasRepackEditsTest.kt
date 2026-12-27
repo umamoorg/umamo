@@ -1,7 +1,7 @@
 package org.umamo.edit.atlas
 
-import org.umamo.edit.DocumentChange
 import org.umamo.edit.EditorSession
+import org.umamo.edit.change.DocumentChange
 import org.umamo.runtime.model.AtlasComposition
 import org.umamo.runtime.model.AtlasPage
 import org.umamo.runtime.model.AtlasPlacement
@@ -71,11 +71,11 @@ class AtlasRepackEditsTest {
 	 * The stored coordinates a tile's art uvs take under one placement, built independently of the
 	 * edit's internals from the same corpus-proven affine algebra.
 	 *
-	 * @param FloatArray      artUvs    Coordinates in the tile's own frame.
-	 * @param AtlasTileId     tileId    The tile they belong to.
-	 * @param AtlasPlacement? placed    Where the tile sits.
-	 * @param AtlasPage       page      The page the placement names.
-	 * @param Int             tileSide  The square tile's side in pixels.
+	 * @param FloatArray      artUvs   Coordinates in the tile's own frame.
+	 * @param AtlasTileId     tileId   The tile they belong to.
+	 * @param AtlasPlacement? placed   Where the tile sits.
+	 * @param AtlasPage       page     The page the placement names.
+	 * @param Int             tileSide The square tile's side in pixels.
 	 * @return FloatArray The page-addressed stored coordinates.
 	 */
 	private fun storedUvsAt(

@@ -1,8 +1,8 @@
 package org.umamo.edit.parameter
 
 import org.umamo.edit.EditorSession
-import org.umamo.edit.ParameterChange
 import org.umamo.edit.ParameterMoveSubject
+import org.umamo.edit.change.ParameterChange
 import org.umamo.runtime.model.ParameterGroupId
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.ParameterNode
@@ -105,7 +105,7 @@ private fun List<ParameterNode>.detachSubject(subject: ParameterMoveSubject): Li
  * This node list with [inserted] placed before [before] (or appended when [before] is null or absent).
  *
  * @param List<ParameterNode> inserted The nodes to place.
- * @param ParameterNodeRef? before The node to place them before, or null to append.
+ * @param ParameterNodeRef?   before   The node to place them before, or null to append.
  * @return List<ParameterNode> The list with the nodes inserted.
  */
 private fun List<ParameterNode>.withNodesInsertedBefore(inserted: List<ParameterNode>, before: ParameterNodeRef?): List<ParameterNode> {
@@ -139,9 +139,9 @@ private fun ParameterNode.matchesRef(ref: ParameterNodeRef): Boolean =
  * land contiguously in [subject] order, so a linked pad keeps its two members adjacent whatever the UI
  * anchor.
  *
- * @param ParameterMoveSubject subject The leaves or group to move.
- * @param ParameterGroupId? newParentGroupId The destination group, or null for the root level.
- * @param ParameterNodeRef? before The sibling to insert before, or null to append.
+ * @param ParameterMoveSubject subject          The leaves or group to move.
+ * @param ParameterGroupId?    newParentGroupId The destination group, or null for the root level.
+ * @param ParameterNodeRef?    before           The sibling to insert before, or null to append.
  * @return PuppetModel The model with the move applied, or this if it was a no-op or illegal.
  */
 fun PuppetModel.withParameterRowMoved(
@@ -201,7 +201,7 @@ fun PuppetModel.withParameterRowMoved(
  * [ParameterNode.Param]s in [subject] order (so a pad stays horizontal-then-vertical); a group is
  * returned as its existing node with children intact.  Empty when nothing matched.
  *
- * @param List<ParameterNode> tree The group tree to search.
+ * @param List<ParameterNode>  tree    The group tree to search.
  * @param ParameterMoveSubject subject The leaves or group being moved.
  * @return List<ParameterNode> The matching nodes, empty when nothing matched.
  */
@@ -254,9 +254,9 @@ private fun collectLeafIds(nodes: List<ParameterNode>): Set<ParameterId> {
  * Moves a parameter row - one or two adjacent leaves, or a group - in the panel tree as one undo step.
  * A refused or no-op move records nothing.
  *
- * @param ParameterMoveSubject subject The leaves or group to move.
- * @param ParameterGroupId? newParentGroupId The destination group, or null for the root level.
- * @param ParameterNodeRef? before The sibling to insert before, or null to append.
+ * @param ParameterMoveSubject subject          The leaves or group to move.
+ * @param ParameterGroupId?    newParentGroupId The destination group, or null for the root level.
+ * @param ParameterNodeRef?    before           The sibling to insert before, or null to append.
  */
 fun EditorSession.moveParameterRow(subject: ParameterMoveSubject, newParentGroupId: ParameterGroupId?, before: ParameterNodeRef?) {
 	mutate(ParameterChange.MoveNode(subject, newParentGroupId)) { model ->

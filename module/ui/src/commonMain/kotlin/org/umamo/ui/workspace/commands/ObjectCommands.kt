@@ -4,7 +4,7 @@ import org.umamo.edit.EditorSession
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionOps
 import org.umamo.edit.SelectionTarget
-import org.umamo.edit.VisibilityChange
+import org.umamo.edit.change.VisibilityChange
 import org.umamo.edit.structure.hideUnselected
 import org.umamo.edit.structure.unhideAll
 import org.umamo.edit.structure.visibilityOf
@@ -21,9 +21,9 @@ import org.umamo.ui.resources.*
  * and the outliner's select-hierarchy.  All work off the selection rather than the pointer, so they need no
  * routing - a selection is already a statement about what is meant, wherever the pointer happens to sit.
  *
- * @param EditorSession? editorSession The open document's session, or null (every command then no-ops).
- * @param SelectionHandle? selection The object-selection handle, or null with no document.
- * @param SessionAvailability availability The shared document-scoped availability tiers.
+ * @param EditorSession?      editorSession The open document's session, or null (every command then no-ops).
+ * @param SelectionHandle?    selection     The object-selection handle, or null with no document.
+ * @param SessionAvailability availability  The shared document-scoped availability tiers.
  * @return List<Command> The commands to register.
  */
 internal fun objectCommands(

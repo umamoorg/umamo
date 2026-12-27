@@ -113,10 +113,10 @@ private class RowPreviewPositionProvider(
 	/**
 	 * Computes the preview's top-left in window coordinates.
 	 *
-	 * @param IntRect anchorBounds The Popup's anchor layout bounds (unused - the row rect is the anchor).
-	 * @param IntSize windowSize The host window size.
-	 * @param LayoutDirection layoutDirection The layout direction (unused; the preview is LTR-neutral).
-	 * @param IntSize popupContentSize The measured preview size.
+	 * @param IntRect         anchorBounds     The Popup's anchor layout bounds (unused - the row rect is the anchor).
+	 * @param IntSize         windowSize       The host window size.
+	 * @param LayoutDirection layoutDirection  The layout direction (unused; the preview is LTR-neutral).
+	 * @param IntSize         popupContentSize The measured preview size.
 	 * @return IntOffset The preview's top-left.
 	 */
 	override fun calculatePosition(
@@ -132,10 +132,10 @@ private class RowPreviewPositionProvider(
  * name beneath, in a small floating card beside the hovered row.  Non-focusable, so it never steals input
  * or the selection; the caller shows and hides it by composing it or not.
  *
- * @param String name The row's display name (document data, not localized).
- * @param ImageBitmap thumbnail The cropped art preview.
- * @param Rect anchorRect The hovered row's bounds, in window pixels, the card is placed beside.
- * @param Function pointerInWindow The pointer in window pixels, or null when it is not known; read only
+ * @param String      name            The row's display name (document data, not localized).
+ * @param ImageBitmap thumbnail       The cropped art preview.
+ * @param Rect        anchorRect      The hovered row's bounds, in window pixels, the card is placed beside.
+ * @param Function    pointerInWindow The pointer in window pixels, or null when it is not known; read only
  *   when the row has no room beside it.
  */
 @Composable

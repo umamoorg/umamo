@@ -43,11 +43,11 @@ internal object JpegIdct {
 	/**
 	 * Performs the inverse DCT of one block, writing level-shifted, clamped 8-bit samples.
 	 *
-	 * @param IntArray coefficients   64 dequantized coefficients in natural (row-major) order.
-	 * @param IntArray workspace      A scratch buffer of at least 64 ints, reused across calls.
-	 * @param ByteArray output        The destination plane.
-	 * @param Int outputOffset        Index in [output] of the block's top-left sample.
-	 * @param Int outputStride        Distance in [output] between vertically adjacent samples.
+	 * @param IntArray  coefficients 64 dequantized coefficients in natural (row-major) order.
+	 * @param IntArray  workspace    A scratch buffer of at least 64 ints, reused across calls.
+	 * @param ByteArray output       The destination plane.
+	 * @param Int       outputOffset Index in [output] of the block's top-left sample.
+	 * @param Int       outputStride Distance in [output] between vertically adjacent samples.
 	 */
 	fun inverse(coefficients: IntArray, workspace: IntArray, output: ByteArray, outputOffset: Int, outputStride: Int) {
 		// Pass 1: columns.  Results are scaled up by sqrt(8) * 2^PASS1_BITS relative to a true IDCT.

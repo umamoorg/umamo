@@ -8,9 +8,9 @@ package org.umamo.format.art
  * inputs can be large (an 8192^2 layer is 67M pixels) and two same-geometry bitsets are alive
  * at once during tracing.
  *
- * @param Int width Mask width in pixels.
- * @param Int height Mask height in pixels.
- * @param LongArray words The packed bits, bit (rowIndex * width + columnIndex).
+ * @param Int       width  Mask width in pixels.
+ * @param Int       height Mask height in pixels.
+ * @param LongArray words  The packed bits, bit (rowIndex * width + columnIndex).
  */
 internal class AlphaMask(
 	val width: Int,
@@ -21,7 +21,7 @@ internal class AlphaMask(
 	 * Whether the pixel at the given coordinates is opaque; out-of-range is transparent.
 	 *
 	 * @param Int columnIndex Pixel column, any value.
-	 * @param Int rowIndex Pixel row, any value.
+	 * @param Int rowIndex    Pixel row, any value.
 	 * @return Boolean True when in range and the mask bit is set.
 	 */
 	fun isOpaque(columnIndex: Int, rowIndex: Int): Boolean {
@@ -114,7 +114,7 @@ internal fun signedAreaTwice(points: IntArray): Long {
  * A 50 percent checkerboard-noise mask yields one unit-square contour per opaque pixel; that
  * pathological input is not mitigated here.
  *
- * @param AlphaMask mask The thresholded pixel mask; must contain at least one opaque pixel.
+ * @param AlphaMask   mask         The thresholded pixel mask; must contain at least one opaque pixel.
  * @param LayerBounds opaqueBounds The pixel-tight trimmed bounds of the mask's opaque pixels.
  * @return List The traced contours; never empty, at least one non-hole.
  */
@@ -156,10 +156,10 @@ internal fun traceAlphaContours(mask: AlphaMask, opaqueBounds: LayerBounds): Lis
  * start corner alone is not enough, because a weakly simple loop may pass through it again with
  * a different heading.
  *
- * @param AlphaMask mask The thresholded pixel mask.
+ * @param AlphaMask mask             The thresholded pixel mask.
  * @param LongArray northEdgeVisited Bit per pixel, set here for every eastward edge walked.
- * @param Int startColumn Column of the opaque pixel whose north edge starts the loop.
- * @param Int startRow Row of the opaque pixel whose north edge starts the loop.
+ * @param Int       startColumn      Column of the opaque pixel whose north edge starts the loop.
+ * @param Int       startRow         Row of the opaque pixel whose north edge starts the loop.
  * @return AlphaContour The traced ring.
  */
 private fun traceLoop(

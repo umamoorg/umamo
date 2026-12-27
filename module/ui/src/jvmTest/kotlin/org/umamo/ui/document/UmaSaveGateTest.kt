@@ -12,15 +12,17 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
 import org.umamo.edit.Cursor2d
 import org.umamo.edit.EditorSession
-import org.umamo.edit.ParameterChange
 import org.umamo.edit.ParameterControl
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionOps
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.TransformPivotMode
-import org.umamo.edit.VisibilityChange
+import org.umamo.edit.change.ParameterChange
+import org.umamo.edit.change.VisibilityChange
 import org.umamo.edit.structure.withPartVisibility
 import org.umamo.format.atlas.AtlasPackOptions
 import org.umamo.format.png.PngCodec
@@ -48,7 +50,6 @@ import org.umamo.ui.workspace.editorstate.sessionStateJson
 import org.umamo.ui.workspace.editorstate.sessionViewStateOf
 import java.io.File
 import java.util.zip.ZipFile
-import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -66,12 +67,12 @@ import kotlin.test.assertTrue
  * the same bytes (UMA §3.5).  Gated on the corpus samples; each case self-skips without its file.
  */
 class UmaSaveGateTest {
+	@get:Rule
+	val temporaryFolder = TemporaryFolder()
+
 	private val cmo3Sample: File? = System.getProperty("cmo3.sample")?.let(::File)?.takeIf { it.isFile }
 	private val moc3Sample: File? = System.getProperty("moc3.sample")?.let(::File)?.takeIf { it.isFile }
 	private val psdSample: File? = System.getProperty("psd.sample")?.let(::File)?.takeIf { it.isFile }
-
-	/** A fresh directory for one case's files. */
-	private fun temporaryDirectory(): File = createTempDirectory("uma-save-gate").toFile()
 
 	/**
 	 * Opens [file] the way the shell does.
@@ -98,11 +99,11 @@ class UmaSaveGateTest {
 	/**
 	 * Saves [document]'s session to a `.uma` in [directory] and reopens it.
 	 *
-	 * @param PuppetDocument   document  The open document.
-	 * @param EditorSession    session   Its session.
-	 * @param AtlasPageBinding binding   Its atlas pages.
-	 * @param UmaModel         base      The document the save lays over.
-	 * @param File             directory Where to write.
+	 * @param PuppetDocument   document    The open document.
+	 * @param EditorSession    session     Its session.
+	 * @param AtlasPageBinding binding     Its atlas pages.
+	 * @param UmaModel         base        The document the save lays over.
+	 * @param File             directory   Where to write.
 	 * @param String           name        The file name.
 	 * @param JsonObject       editorState The editor entry's merge patch; empty for a save with no UI behind it.
 	 * @return Triple The written model, the file, and the reopened document.
@@ -136,7 +137,7 @@ class UmaSaveGateTest {
 	 * @param String         label    The case, for the summary line.
 	 */
 	private suspend fun roundTrip(document: PuppetDocument, label: String) {
-		val directory = temporaryDirectory()
+		val directory = temporaryFolder.root
 		val session = EditorSession(document.puppet, document.liveParams.values)
 		val hidden = hideFirstPart(session)
 		val binding = AtlasPageBinding(document.puppet.atlas, document.textures)
@@ -184,7 +185,7 @@ class UmaSaveGateTest {
 		runBlocking {
 			val file = psdSample ?: skipTest("psd.sample not present; skipping the editor-state save gate")
 			val document = open(file)
-			val directory = temporaryDirectory()
+			val directory = temporaryFolder.root
 			val session = EditorSession(document.puppet, document.liveParams.values)
 			val binding = AtlasPageBinding(document.puppet.atlas, document.textures)
 
@@ -220,7 +221,7 @@ class UmaSaveGateTest {
 		runBlocking {
 			val file = psdSample ?: skipTest("psd.sample not present; skipping the session-state save gate")
 			val document = open(file)
-			val directory = temporaryDirectory()
+			val directory = temporaryFolder.root
 			val session = EditorSession(document.puppet, document.liveParams.values)
 			val binding = AtlasPageBinding(document.puppet.atlas, document.textures)
 
@@ -284,7 +285,7 @@ class UmaSaveGateTest {
 			}
 			val hidden = hideFirstPart(session)
 
-			val (_, _, reopened) = saveAndReopen(document, session, sessionAtlasPages.binding.value, UmaModel.create(umamoWriterInfo()), temporaryDirectory())
+			val (_, _, reopened) = saveAndReopen(document, session, sessionAtlasPages.binding.value, UmaModel.create(umamoWriterInfo()), temporaryFolder.root)
 
 			follower.cancel()
 			assertFalse(reopened.puppet.partById.getValue(hidden).isVisible, "the edit is in the file")
@@ -315,7 +316,7 @@ class UmaSaveGateTest {
 			val binding = sessionAtlasPages.binding.value
 			assertTrue(binding.textures !== document.textures, "the repack moved the pages off the baseline")
 
-			val (_, _, reopened) = saveAndReopen(document, session, binding, UmaModel.create(umamoWriterInfo()), temporaryDirectory())
+			val (_, _, reopened) = saveAndReopen(document, session, binding, UmaModel.create(umamoWriterInfo()), temporaryFolder.root)
 
 			follower.cancel()
 			assertTrue(reopened.storedPages == null, "a repacked atlas stores no render pages")
@@ -351,7 +352,7 @@ class UmaSaveGateTest {
 						}.toByte()
 					},
 				)
-			val target = File(temporaryDirectory(), "rendered-thumbnail.uma")
+			val target = File(temporaryFolder.root, "rendered-thumbnail.uma")
 
 			val outcome =
 				writeUmaDocument(
@@ -383,7 +384,7 @@ class UmaSaveGateTest {
 			val session = EditorSession(document.puppet, document.liveParams.values)
 			val hidden = hideFirstPart(session)
 			val snapshot = session.model.value
-			val target = File(temporaryDirectory(), "saved.uma")
+			val target = File(temporaryFolder.root, "saved.uma")
 
 			val outcome = writeUmaDocument(document, UmaModel.create(umamoWriterInfo()), snapshot, AtlasPageBinding(document.puppet.atlas, document.textures), JsonObject(emptyMap()), PlatformFile(target))
 			assertIs<UmaWriteOutcome.Written>(outcome)

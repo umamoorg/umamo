@@ -8,7 +8,7 @@ import org.umamo.ui.transform.computeMeshDrive
 import org.umamo.ui.transform.computeObjectDrive
 import org.umamo.ui.transform.foldMeshDrive
 import org.umamo.ui.transform.meshJobOutcome
-import org.umamo.ui.transform.withWarps
+import org.umamo.ui.transform.withDeformers
 import org.umamo.ui.viewport.gizmo.DRIVE_MIN_CHUNK_WEIGHT
 import org.umamo.ui.viewport.gizmo.mapInBalancedChunks
 
@@ -22,8 +22,8 @@ import org.umamo.ui.viewport.gizmo.mapInBalancedChunks
  * The drive with its meshes in parallel chunks on the caller's dispatcher, weighted by how many vertices
  * each moves; the same result as [computeMeshDrive], element for element.
  *
- * @param MeshDriveRequest request The request.
- * @param Int minChunkWeight The least weight a chunk carries (tests lower it to force chunking).
+ * @param MeshDriveRequest request        The request.
+ * @param Int              minChunkWeight The least weight a chunk carries (tests lower it to force chunking).
  * @return MeshDriveResult The result.
  */
 internal suspend fun computeMeshDriveParallel(request: MeshDriveRequest, minChunkWeight: Int = DRIVE_MIN_CHUNK_WEIGHT): MeshDriveResult {
@@ -38,4 +38,4 @@ internal suspend fun computeMeshDriveParallel(request: MeshDriveRequest, minChun
  * @param ObjectDriveRequest request The request.
  * @return ObjectDriveResult The result.
  */
-internal suspend fun computeObjectDriveParallel(request: ObjectDriveRequest): ObjectDriveResult = withWarps(request, computeMeshDriveParallel(request.mesh))
+internal suspend fun computeObjectDriveParallel(request: ObjectDriveRequest): ObjectDriveResult = withDeformers(request, computeMeshDriveParallel(request.mesh))

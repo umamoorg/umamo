@@ -14,8 +14,8 @@ import org.umamo.runtime.model.FormChannel
 /**
  * The lifted constant for [channel] as a float, or [fallback] when the channel did not collapse.
  *
- * @param FormChannel channel The channel to read.
- * @param Float fallback The owner's current static value.
+ * @param FormChannel channel  The channel to read.
+ * @param Float       fallback The owner's current static value.
  * @return Float The lifted scalar, or [fallback].
  */
 fun Map<FormChannel, ChannelValue>.scalarOr(channel: FormChannel, fallback: Float): Float =
@@ -24,8 +24,8 @@ fun Map<FormChannel, ChannelValue>.scalarOr(channel: FormChannel, fallback: Floa
 /**
  * The lifted constant for [channel] as a color, or [fallback] when the channel did not collapse.
  *
- * @param FormChannel channel The channel to read.
- * @param ColorRgb fallback The owner's current static value.
+ * @param FormChannel channel  The channel to read.
+ * @param ColorRgb    fallback The owner's current static value.
  * @return ColorRgb The lifted color, or [fallback].
  */
 fun Map<FormChannel, ChannelValue>.colorOr(channel: FormChannel, fallback: ColorRgb): ColorRgb =
@@ -34,8 +34,8 @@ fun Map<FormChannel, ChannelValue>.colorOr(channel: FormChannel, fallback: Color
 /**
  * The lifted constant for [channel] as a flag, or [fallback] when the channel did not collapse.
  *
- * @param FormChannel channel The channel to read.
- * @param Boolean fallback The owner's current static value.
+ * @param FormChannel channel  The channel to read.
+ * @param Boolean     fallback The owner's current static value.
  * @return Boolean The lifted flag, or [fallback].
  */
 fun Map<FormChannel, ChannelValue>.flagOr(channel: FormChannel, fallback: Boolean): Boolean =

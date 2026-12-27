@@ -18,8 +18,8 @@ import org.umamo.ui.workspace.operationstrip.OperationStripState
  * Adjust Last Operation (Blender's F9) toggles the operation settings strip open: the strip already
  * sits where the last operation ran, so opening it is all the command has to do.
  *
- * @param EditorSession? editorSession The open document's session, or null (the commands then no-op).
- * @param SessionAvailability availability The shared document-scoped availability tiers.
+ * @param EditorSession?      editorSession  The open document's session, or null (the commands then no-op).
+ * @param SessionAvailability availability   The shared document-scoped availability tiers.
  * @param OperationStripState operationStrip The window's strip state the adjust command opens.
  * @return List<Command> The commands to register.
  */

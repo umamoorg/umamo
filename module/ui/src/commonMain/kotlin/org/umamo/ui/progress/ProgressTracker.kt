@@ -15,6 +15,9 @@ import kotlinx.coroutines.flow.update
  * update is a compare-and-set on one state flow, so a worker thread can report as freely as the UI thread.
  */
 
+/** The app's [ProgressTracker], or null where no app provides one (the standalone shell, tests). */
+val LocalProgressTracker = staticCompositionLocalOf<ProgressTracker?> { null }
+
 /** The label keys a task shows, which the status bar maps to its strings. */
 object ProgressLabels {
 	/** Opening a document; one argument, the file's name. */
@@ -146,6 +149,3 @@ inline fun <T> ProgressTracker?.track(labelKey: String, arguments: List<String> 
 		handle?.finish()
 	}
 }
-
-/** The app's [ProgressTracker], or null where no app provides one (the standalone shell, tests). */
-val LocalProgressTracker = staticCompositionLocalOf<ProgressTracker?> { null }

@@ -15,6 +15,7 @@ import org.umamo.render.ViewportCamera
 import org.umamo.ui.resources.*
 import org.umamo.ui.theme.LocalUmamoColors
 import org.umamo.ui.viewport.LocalAreaOverlays
+import org.umamo.ui.viewport.OverlayToggle
 import org.umamo.ui.viewport.gizmo.drawCursorMarker
 import org.umamo.ui.viewport.gizmo.worldToScreen
 
@@ -27,11 +28,11 @@ import org.umamo.ui.viewport.gizmo.worldToScreen
  * never swims against the raster.  Hiding it through the area's overlays leaves the cursor placed, and
  * the pivot and snap commands keep reading it.
  *
- * @param EditorSession session The session whose 2D cursor this overlay draws.
- * @param ViewportCamera? camera The displayed frame's camera (world<->screen); null skips drawing.
- * @param Int widthPx The viewport width in px.
- * @param Int heightPx The viewport height in px.
- * @param Modifier modifier The layout modifier (the host passes a stack fill).
+ * @param EditorSession   session  The session whose 2D cursor this overlay draws.
+ * @param ViewportCamera? camera   The displayed frame's camera (world<->screen); null skips drawing.
+ * @param Int             widthPx  The viewport width in px.
+ * @param Int             heightPx The viewport height in px.
+ * @param Modifier        modifier The layout modifier (the host passes a stack fill).
  */
 @Composable
 internal fun Cursor2dOverlay(
@@ -43,7 +44,7 @@ internal fun Cursor2dOverlay(
 ) {
 	val cursor by session.cursor2d.collectAsState()
 	val cursorColors = LocalUmamoColors.current
-	val shown = LocalAreaOverlays.current?.effectiveCursor ?: true
+	val shown = LocalAreaOverlays.current?.shows(OverlayToggle.Cursor) ?: true
 	val cursorLabel = stringResource(Res.string.overlay_row_cursor)
 	val cursorToDraw = cursor
 

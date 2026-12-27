@@ -421,7 +421,7 @@ public object Cmo3 : FormatCodec<Cmo3Model> {
 	 * Writes a model to a `.cmo3` file.
 	 *
 	 * @param Cmo3Model model The model to write.
-	 * @param File file The file to write it to.
+	 * @param File      file  The file to write it to.
 	 */
 	public fun write(model: Cmo3Model, file: File): Unit = file.writeBytes(write(model))
 }

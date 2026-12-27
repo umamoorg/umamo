@@ -45,11 +45,11 @@ internal fun lowerGlues(
 			return@mapIndexedNotNull null
 		}
 
-		// ONE fallback, computed once: a notice naming a subject the file does not contain sends the
+		// ONE name, settled once: a notice naming a subject the file does not contain sends the
 		// reader searching the export for an object that was never written under that name.  The
 		// drop notice above is the exception on purpose - a dropped glue has no written id to cite,
 		// so its ordinal is the only handle left.
-		val glueId = glue.id ?: "Glue_${meshA}_${meshB}_"
+		val glueId = ids.glueModelId(glueIndex)
 		val keyforms =
 			lowerObjectKeyforms(
 				pool,
@@ -65,7 +65,7 @@ internal fun lowerGlues(
 		val bundle = keyforms?.bundle
 		val cellCount = maxOf(bundle?.cells?.size ?: 0, 1)
 		MocGlue(
-			id = ids.glueId(glueId),
+			id = ids.glueId(glueIndex),
 			meshAIndex = meshA,
 			meshBIndex = meshB,
 			keyformBindingIndex = keyforms?.bindingIndex ?: 0,

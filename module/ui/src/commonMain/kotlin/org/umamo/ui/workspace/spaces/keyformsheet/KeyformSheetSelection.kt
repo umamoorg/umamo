@@ -40,8 +40,8 @@ internal fun selectionAfterAdditiveClick(current: Set<TrackKeyRef>, clicked: Set
  * mark names.
  *
  * @param ParameterId parameterId The section's parameter, which is part of a key's identity.
- * @param String rowKey The row the mark is drawn on.
- * @param Int markIndex The mark's ordinal on that row: a key's, or a summary's on a folded group row.
+ * @param String      rowKey      The row the mark is drawn on.
+ * @param Int         markIndex   The mark's ordinal on that row: a key's, or a summary's on a folded group row.
  * @return List<TrackKeyRef> The keys.
  */
 internal fun KeyformSheetProjection.keysOfMark(parameterId: ParameterId, rowKey: String, markIndex: Int): List<TrackKeyRef> =
@@ -55,7 +55,7 @@ internal fun KeyformSheetProjection.keysOfMark(parameterId: ParameterId, rowKey:
  * drag's start and its release both derive the selection here, so the two agree even when the release arrives
  * before the sheet has recomposed with what the start staged.
  *
- * @param Set current The key selection before the drag.
+ * @param Set        current     The key selection before the drag.
  * @param Collection draggedKeys The keys the dragged mark stands for.
  * @return Set The selection the drag works on.
  */
@@ -70,12 +70,12 @@ internal fun selectionDraggedWith(current: Set<TrackKeyRef>, draggedKeys: Collec
  * both axes at once) whose ranges differ by orders of magnitude.  Shared by the live preview and the release
  * so a drag can never preview as a group and commit as a single key, or the reverse.
  *
- * @param Parameter parameter The section's parameter.
- * @param Set selection The key selection the drag works on (see [selectionDraggedWith]).
- * @param Collection draggedKeys The keys the dragged mark stands for.
- * @param Boolean summary Whether the dragged mark is a folded group's summary mark.
- * @param TrackKeyMark mark The dragged mark, for the position the drag started from.
- * @param Float at The pointer's current (or released) domain position.
+ * @param Parameter    parameter   The section's parameter.
+ * @param Set          selection   The key selection the drag works on (see [selectionDraggedWith]).
+ * @param Collection   draggedKeys The keys the dragged mark stands for.
+ * @param Boolean      summary     Whether the dragged mark is a folded group's summary mark.
+ * @param TrackKeyMark mark        The dragged mark, for the position the drag started from.
+ * @param Float        at          The pointer's current (or released) domain position.
  * @return Float? The signed fraction, or null when this is not a group drag.
  */
 internal fun groupDragFraction(
@@ -102,8 +102,8 @@ internal fun groupDragFraction(
  * as a key drag does; a key the Channels or Blend Shapes filter hides is no target here, though the
  * parameter slider, which shows every key, still snaps to it.
  *
- * @param List rows The section's root rows.
- * @param Set groupRowKeys The group rows' keys.
+ * @param List rows         The section's root rows.
+ * @param Set  groupRowKeys The group rows' keys.
  * @return List The key positions, in row order.
  */
 internal fun scrubSnapTargets(rows: List<TrackRow>, groupRowKeys: Set<String>): List<Float> {
@@ -122,13 +122,13 @@ internal fun scrubSnapTargets(rows: List<TrackRow>, groupRowKeys: Set<String>): 
  * evaluator cannot resolve.  On the dragged mark's own rows that is a kept key at the target itself.  Keys of
  * another section's parameter travel by their own share of their own range and are not checked here.
  *
- * @param List rows The section's root rows.
- * @param Set groupRowKeys The group rows' keys.
- * @param ParameterId parameterId The section's parameter, which is part of a key's identity.
- * @param Collection draggedKeys The keys the dragged mark stands for.
- * @param Set moving The key selection the drag works on (see [selectionDraggedWith]).
- * @param Float startPosition Where the dragged mark sits before the drag.
- * @param Float? playhead The playhead's value, or null with none.
+ * @param List        rows          The section's root rows.
+ * @param Set         groupRowKeys  The group rows' keys.
+ * @param ParameterId parameterId   The section's parameter, which is part of a key's identity.
+ * @param Collection  draggedKeys   The keys the dragged mark stands for.
+ * @param Set         moving        The key selection the drag works on (see [selectionDraggedWith]).
+ * @param Float       startPosition Where the dragged mark sits before the drag.
+ * @param Float?      playhead      The playhead's value, or null with none.
  * @return List The positions to latch onto, once each.
  */
 internal fun markDragSnapTargets(
@@ -175,9 +175,9 @@ internal fun markDragSnapTargets(
  * Group rows are skipped: they carry no keys of their own, and their summaries only repeat their children's.
  * The children are walked whether or not their group is expanded, since a folded key is still a key.
  *
- * @param List rows The rows to walk.
- * @param Set groupRowKeys The group rows' keys.
- * @param Function action What to do with each track row.
+ * @param List     rows         The rows to walk.
+ * @param Set      groupRowKeys The group rows' keys.
+ * @param Function action       What to do with each track row.
  */
 private fun forEachTrackRow(rows: List<TrackRow>, groupRowKeys: Set<String>, action: (TrackRow) -> Unit) {
 	for (row in rows) {
@@ -195,7 +195,7 @@ private fun forEachTrackRow(rows: List<TrackRow>, groupRowKeys: Set<String>, act
  * Recursive because selection is per-track but the tree is what gets rendered, and a child's marks have to
  * carry it whether or not its parent happens to be expanded.
  *
- * @param ParameterId parameterId The section's parameter, which is part of a key's identity.
+ * @param ParameterId      parameterId  The section's parameter, which is part of a key's identity.
  * @param Set<TrackKeyRef> selectedKeys The current selection.
  * @return TrackRow The row with selection applied.
  */
@@ -216,8 +216,8 @@ internal fun TrackRow.withSelection(parameterId: ParameterId, selectedKeys: Set<
  * The null is what makes a stale ref harmless: a row that is gone, filtered out, or read-only (a group row,
  * a blend-shape binding) resolves to nothing, so the ref simply drops out of whatever acts on the selection.
  *
- * @param Parameter parameter The projection's parameter.
- * @param TrackKeyRef ref The key, as the sheet names it.
+ * @param Parameter   parameter The projection's parameter.
+ * @param TrackKeyRef ref       The key, as the sheet names it.
  * @return Triple? The key the edit ops take, or null.
  */
 internal fun KeyformSheetProjection.trackKeyOf(parameter: Parameter, ref: TrackKeyRef): Triple<KeyformTrackRef, Parameter, Int>? =
@@ -230,8 +230,8 @@ internal fun KeyformSheetProjection.trackKeyOf(parameter: Parameter, ref: TrackK
  * Across EVERY section, because a linked pad shows two and one selection can span both.  In the order of
  * [refs], because a drag's landings come back position for position.
  *
- * @param Iterable refs The keys, as the sheet names them.
- * @param List projections Each targeted parameter and its tracks.
+ * @param Iterable refs        The keys, as the sheet names them.
+ * @param List     projections Each targeted parameter and its tracks.
  * @return List Each resolved ref, paired with the key the edit ops take.
  */
 internal fun resolveTrackKeys(
@@ -253,12 +253,12 @@ internal fun resolveTrackKeys(
  * wall it is about to stop at, and only the release records an undo step.  The sheet runs this rather than a
  * section because one selection can span both sections of a linked pad.
  *
- * @param EditorSession? session The editing session, or null with none, which only clears the preview.
- * @param List projections Each targeted parameter and its tracks.
- * @param Float fraction The drag as a signed fraction of each parameter's range.
- * @param TrackKeyDragAnchor? anchor The key under the hand, which a commit lands exactly where it was let go;
+ * @param EditorSession?      session     The editing session, or null with none, which only clears the preview.
+ * @param List                projections Each targeted parameter and its tracks.
+ * @param Float               fraction    The drag as a signed fraction of each parameter's range.
+ * @param TrackKeyDragAnchor? anchor      The key under the hand, which a commit lands exactly where it was let go;
  *   null for a nudge, and unused by a preview.
- * @param Boolean commit Whether the drag has been released.
+ * @param Boolean             commit      Whether the drag has been released.
  */
 internal fun KeyformSheetViewState.dragKeySelection(
 	session: EditorSession?,

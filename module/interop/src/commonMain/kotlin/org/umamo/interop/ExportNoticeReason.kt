@@ -41,6 +41,47 @@ sealed interface ExportNoticeReason {
 	 */
 	data class LatticeDepthFlattened(val warpNames: List<String>) : ExportNoticeReason
 
+	/**
+	 * These bones have an envelope of their own, which the format cannot hold.  The weights a bind worked out from one are
+	 * written as they are, but a bone read back has the default envelope of its length.  Raised once per export, as a
+	 * document-level finding.
+	 *
+	 * @property List<String> boneNames The bones' display names, in document order.
+	 */
+	data class BoneEnvelopesDropped(val boneNames: List<String>) : ExportNoticeReason
+
+	/**
+	 * These drawables' bone weights have no exact form in a Cubism file, which welds a vertex between two meshes at
+	 * most and draws a triangle from one: a vertex was weighted to more than two deformers, or a triangle's corners to
+	 * deformers of which none held all three.  Each was written as near as the format allows, with the smallest
+	 * weights given up, so it moves a little differently when the file is reopened.  Raised once per export, as a
+	 * document-level finding.
+	 *
+	 * @property List<String> drawableNames The drawables' display names, in document order.
+	 */
+	data class SkinWeightsReduced(val drawableNames: List<String>) : ExportNoticeReason
+
+	/**
+	 * A glue welds these drawables to another mesh at a vertex two deformers carry between them.  A Cubism file holds
+	 * such a vertex once in each deformer's mesh and welds the two copies with a glue of its own, so the glue could
+	 * be written onto one copy alone, the one whose deformer carries more of the vertex, and it pulls the vertex less
+	 * than it does in Umamo.  Raised once per export, as a document-level finding.
+	 *
+	 * @property List<String> drawableNames The drawables' display names, in document order.
+	 */
+	data class SkinGlueWeakened(val drawableNames: List<String>) : ExportNoticeReason
+
+	/**
+	 * These drawables' meshes have separate islands that no glue could join.  A Cubism file marks the meshes of one
+	 * skinned drawable by the glue between them, and holds a vertex in two of them at most, so islands whose every
+	 * vertex is in two already stay unjoined.  The file has nothing else that says they are one mesh, so each island
+	 * is read back as a drawable of its own, and all of them draw as before.  Raised once per export, as a
+	 * document-level finding.
+	 *
+	 * @property List<String> drawableNames The drawables' display names, in document order.
+	 */
+	data class SkinReopensInPieces(val drawableNames: List<String>) : ExportNoticeReason
+
 	// MOC3 lowering.
 
 	/**

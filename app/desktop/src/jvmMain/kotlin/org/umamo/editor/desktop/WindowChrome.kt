@@ -26,6 +26,9 @@ import java.awt.Window
  */
 private const val DWMWA_CAPTION_COLOR = 35
 
+/** The dwmapi.dll binding, resolved on first use.  Only ever forced on Windows. */
+private val dwmapi: Dwmapi by lazy { Native.load("dwmapi", Dwmapi::class.java) }
+
 /**
  * Minimal JNA binding to dwmapi.dll - only the single entry point we need.  Loaded lazily and only on
  * Windows (see [setWindowsCaptionColor]); the class is never touched on other platforms, so dwmapi.dll is
@@ -49,9 +52,6 @@ private interface Dwmapi : Library {
 	@Suppress("ktlint:standard:function-naming")
 	fun DwmSetWindowAttribute(windowHandle: Pointer, attribute: Int, value: IntByReference, valueSize: Int): Int
 }
-
-/** The dwmapi.dll binding, resolved on first use.  Only ever forced on Windows. */
-private val dwmapi: Dwmapi by lazy { Native.load("dwmapi", Dwmapi::class.java) }
 
 /**
  * Converts a Compose [Color] to a Win32 COLORREF.

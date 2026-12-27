@@ -19,10 +19,10 @@ internal const val WRAP_INSET_PX = 4f
  * when [local] is not within [margin] px of (or beyond) any edge.  Pure, so the wrap geometry is
  * unit-testable without Compose input.
  *
- * @param Offset local The current pointer position in area-local pixels.
- * @param IntSize size The area size in pixels.
- * @param Float margin The edge proximity (px) that triggers a wrap.
- * @param Float inset The distance (px) from the opposite edge the wrapped cursor reappears at.
+ * @param Offset  local  The current pointer position in area-local pixels.
+ * @param IntSize size   The area size in pixels.
+ * @param Float   margin The edge proximity (px) that triggers a wrap.
+ * @param Float   inset  The distance (px) from the opposite edge the wrapped cursor reappears at.
  * @return Offset? The wrapped local position, or null when no edge was reached.
  */
 internal fun computeCursorWrap(local: Offset, size: IntSize, margin: Float, inset: Float): Offset? {
@@ -66,8 +66,8 @@ internal fun computeCursorWrap(local: Offset, size: IntSize, margin: Float, inse
  * [CursorWrapState.resolveArrival] does, with the reach the viewport uses: an event more than half the area's
  * smaller side from the landing is stale.
  *
- * @param Offset position The arriving pointer position in area-local pixels.
- * @param IntSize size The area size in pixels.
+ * @param Offset  position The arriving pointer position in area-local pixels.
+ * @param IntSize size     The area size in pixels.
  * @return Offset? The landing to freeze the pointer at when [position] is stale, or null when the event is fresh
  *   and processing should continue.
  */
@@ -78,8 +78,8 @@ internal fun CursorWrapState.resolveArrival(position: Offset, size: IntSize): Of
  * jump into the wrap offset so the virtual pointer stays continuous.  Opposite-edge rather than toward-pivot is what
  * lets a shrink fire wraps and reach the pivot again.
  *
- * @param Offset position The current pointer position in area-local pixels.
- * @param IntSize size The area size in pixels.
+ * @param Offset  position         The current pointer position in area-local pixels.
+ * @param IntSize size             The area size in pixels.
  * @param Offset? areaScreenOrigin The area's top-left in absolute screen pixels, or null before first layout (no
  *   wrap can happen without it).
  * @return Offset? The landed area-local position (the caller's new pointer), or null when no wrap happened.

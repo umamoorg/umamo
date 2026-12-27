@@ -42,7 +42,7 @@ class StructuralReconcileTest {
 	private val viewportSize = 400
 	private val paramA = ParameterId("A")
 	private val sourceId = DrawableId("Probe")
-	private val copyId = DrawableId("Probe.001")
+	private val copyId = DrawableId("Probe_001")
 
 	// A 120x120 quad centered at (-80, 0); its duplicate shifts to (+80, 0) so the two never overlap and
 	// the covered mass simply doubles when both draw.

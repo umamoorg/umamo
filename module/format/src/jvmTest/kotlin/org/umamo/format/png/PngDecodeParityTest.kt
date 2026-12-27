@@ -145,10 +145,10 @@ class PngDecodeParityTest {
 	 * Builds one row of the reference through ImageIO's ColorModel, as the retired `decodePngToRgba`
 	 * did, unpacking each packed ARGB pixel to straight-alpha RGBA.
 	 *
-	 * @param BufferedImage reference The ImageIO decode.
-	 * @param Int rowIndex             The image row to read.
-	 * @param IntArray scratch         At least `width` ints, overwritten with the row's packed ARGB.
-	 * @param ByteArray expectedRow    Receives the row's `width * 4` RGBA bytes.
+	 * @param BufferedImage reference   The ImageIO decode.
+	 * @param Int           rowIndex    The image row to read.
+	 * @param IntArray      scratch     At least `width` ints, overwritten with the row's packed ARGB.
+	 * @param ByteArray     expectedRow Receives the row's `width * 4` RGBA bytes.
 	 */
 	private fun referenceRow(reference: BufferedImage, rowIndex: Int, scratch: IntArray, expectedRow: ByteArray) {
 		val width = reference.width
@@ -167,8 +167,8 @@ class PngDecodeParityTest {
 	/**
 	 * Formats the four RGBA bytes at [offset] as hex, for a mismatch report.
 	 *
-	 * @param ByteArray rgba The buffer.
-	 * @param Int offset     The pixel's first byte.
+	 * @param ByteArray rgba   The buffer.
+	 * @param Int       offset The pixel's first byte.
 	 * @return String The pixel as `RRGGBBAA`.
 	 */
 	private fun rgbaHex(rgba: ByteArray, offset: Int): String =

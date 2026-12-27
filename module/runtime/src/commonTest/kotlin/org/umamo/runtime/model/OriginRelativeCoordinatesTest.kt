@@ -15,8 +15,8 @@ class OriginRelativeCoordinatesTest {
 	/**
 	 * A model with no content, a [width] x [height] canvas, and its world origin at ([originX], [originZ]).
 	 *
-	 * @param Float width The canvas width.
-	 * @param Float height The canvas height.
+	 * @param Float width   The canvas width.
+	 * @param Float height  The canvas height.
 	 * @param Float originX The world-origin x.
 	 * @param Float originZ The world-origin z (up; world space, negated canvas y).
 	 * @return PuppetModel The model.

@@ -257,11 +257,24 @@ class MeshTopologyEditsTest {
 		assertSame(shared.positions, shared.localPositions, "a shared mesh stays one array")
 	}
 
-	/** Object-mode duplicate: a unique .001 id, org-tree insertion after the source, no glue membership. */
+	/** A copy of a copy takes the next number on the first source's id and name, where numbering the copy's whole name would grow it. */
+	@Test
+	fun aCopyOfACopyCountsUp() {
+		val (once, firstCopy) = model().withDrawableDuplicated(DrawableId("d"))!!
+		val (twice, secondCopy) = once.withDrawableDuplicated(firstCopy)!!
+		val (thrice, thirdCopy) = twice.withDrawableDuplicated(DrawableId("d"))!!
+
+		assertEquals(DrawableId("d_002"), secondCopy, "the copy of d_001 is d_002, not d_001_001")
+		assertEquals("d.002", twice.drawables.first { drawable -> drawable.id == secondCopy }.name, "and its name counts up too, with the \".\" an id cannot hold")
+		assertEquals(DrawableId("d_003"), thirdCopy, "another copy of the source takes the next free number")
+		assertEquals(5, thrice.drawables.size)
+	}
+
+	/** Object-mode duplicate: a unique _001 id, org-tree insertion after the source, no glue membership. */
 	@Test
 	fun withDrawableDuplicatedInsertsAfterSource() {
 		val (edited, copyId) = model().withDrawableDuplicated(DrawableId("d"))!!
-		assertEquals(DrawableId("d.001"), copyId)
+		assertEquals(DrawableId("d_001"), copyId)
 		assertEquals(3, edited.drawables.size)
 		assertEquals(
 			listOf<OrgChild>(OrgChild.Drawable(DrawableId("d")), OrgChild.Drawable(copyId), OrgChild.Drawable(DrawableId("other"))),
@@ -275,9 +288,9 @@ class MeshTopologyEditsTest {
 		assertTrue(edited.glues.single().meshA != copyId && edited.glues.single().meshB != copyId, "the copy joins no glue")
 		assertEquals(DrawableId("d"), copy.textureSourceId, "the copy resolves its atlas binding through its source")
 
-		// A second duplicate of the same source lands at .002.
+		// A second duplicate of the same source lands at _002.
 		val (again, secondId) = edited.withDrawableDuplicated(DrawableId("d"))!!
-		assertEquals(DrawableId("d.002"), secondId)
+		assertEquals(DrawableId("d_002"), secondId)
 		assertEquals(4, again.drawables.size)
 
 		// Duplicating the COPY still binds the texture through the ORIGINAL (the id the atlas map knows).
@@ -395,10 +408,10 @@ class MeshTopologyEditsTest {
 
 		val stepsBefore = session.historyView.value.steps.size
 		val copies = session.duplicateSelectedObjects()
-		assertEquals(listOf<SelectionTarget>(SelectionTarget.Drawable(DrawableId("d.001"))), copies)
+		assertEquals(listOf<SelectionTarget>(SelectionTarget.Drawable(DrawableId("d_001"))), copies)
 		assertEquals(stepsBefore + 1, session.historyView.value.steps.size, "one undo step")
 		assertEquals(
-			setOf<SelectionTarget>(SelectionTarget.Drawable(DrawableId("d.001"))),
+			setOf<SelectionTarget>(SelectionTarget.Drawable(DrawableId("d_001"))),
 			session.selection.value.targets,
 			"the copies become the selection",
 		)
@@ -422,7 +435,7 @@ class MeshTopologyEditsTest {
 		// Deselect, then enter Edit mode: the seed falls back to the remembered drawable.
 		session.setSelection(Selection())
 		session.setMode(EditorMode.Edit)
-		assertEquals(DrawableId("d.001"), session.meshSelection.value.activeDrawableId, "Edit mode opens on the copy, not its source")
+		assertEquals(DrawableId("d_001"), session.meshSelection.value.activeDrawableId, "Edit mode opens on the copy, not its source")
 	}
 
 	private fun absDiff(left: Float, right: Float): Float = if (left > right) left - right else right - left

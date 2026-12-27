@@ -44,8 +44,8 @@ fun cloneAreaTree(node: AreaNode): AreaNode =
  * "Workspace 2", "Workspace 3", …).  Only user names ([Workspace.name]) are considered taken; built-ins
  * resolve their title from id and never collide with a stored name.
  *
- * @param String base The desired base name.
- * @param List existing The current workspaces to avoid colliding with.
+ * @param String base     The desired base name.
+ * @param List   existing The current workspaces to avoid colliding with.
  * @return String A name not already used by any existing workspace.
  */
 fun uniqueWorkspaceName(base: String, existing: List<Workspace>): String {

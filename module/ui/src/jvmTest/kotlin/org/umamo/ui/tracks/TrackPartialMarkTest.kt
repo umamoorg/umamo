@@ -44,9 +44,9 @@ class TrackPartialMarkTest {
 	 * One render of the sheet: its pixels, its width, and the theme colors a mark is drawn in.
 	 *
 	 * @property IntArray pixels The ARGB pixels, row by row.
-	 * @property Int width The image width.
-	 * @property Color accent The selected fill.
-	 * @property Color plain The unselected fill.
+	 * @property Int      width  The image width.
+	 * @property Color    accent The selected fill.
+	 * @property Color    plain  The unselected fill.
 	 */
 	private class Render(val pixels: IntArray, val width: Int, val accent: Color, val plain: Color) {
 		/**
@@ -65,7 +65,7 @@ class TrackPartialMarkTest {
 		/**
 		 * The summed channel distance between two ARGB colors.
 		 *
-		 * @param Int first One color.
+		 * @param Int first  One color.
 		 * @param Int second The other.
 		 * @return Int The distance.
 		 */
@@ -76,9 +76,9 @@ class TrackPartialMarkTest {
 	/**
 	 * A drawn mark's bounds, found as a run of columns that differ from the mark-less render.
 	 *
-	 * @property Int left The first column.
-	 * @property Int right The last column.
-	 * @property Int top The first row.
+	 * @property Int left   The first column.
+	 * @property Int right  The last column.
+	 * @property Int top    The first row.
 	 * @property Int bottom The last row.
 	 */
 	private class Blob(val left: Int, val right: Int, val top: Int, val bottom: Int) {
@@ -92,7 +92,7 @@ class TrackPartialMarkTest {
 	/**
 	 * Renders the sheet over [rows], with [groupDelta] as the in-flight group drag.
 	 *
-	 * @param List rows The rows.
+	 * @param List   rows       The rows.
 	 * @param Float? groupDelta The group-drag offset, or null for none.
 	 * @return Render The render.
 	 */
@@ -128,7 +128,7 @@ class TrackPartialMarkTest {
 	 * The marks drawn over the bare lane, left to right.
 	 *
 	 * @param Render marked The render with the marks.
-	 * @param Render bare The same sheet with none.
+	 * @param Render bare   The same sheet with none.
 	 * @return List The marks' bounds.
 	 */
 	private fun blobs(marked: Render, bare: Render): List<Blob> {

@@ -26,11 +26,11 @@ import org.umamo.ui.theme.LocalUmamoTypography
  * The ruler strip: evenly spaced domain ticks above the track lanes, with the playhead and the draggable
  * column separator.
  *
- * @param TrackAxis axis The domain.
- * @param Float? playhead The playhead's domain value, or null.
- * @param Dp labelColumnWidth The label column's width.
- * @param Function formatTick Renders a tick value.
- * @param Dp markRadius The track region's end inset, so ticks line up with the marks below.
+ * @param TrackAxis axis             The domain.
+ * @param Float?    playhead         The playhead's domain value, or null.
+ * @param Dp        labelColumnWidth The label column's width.
+ * @param Function  formatTick       Renders a tick value.
+ * @param Dp        markRadius       The track region's end inset, so ticks line up with the marks below.
  */
 @Composable
 internal fun TrackRuler(
@@ -81,8 +81,8 @@ internal fun TrackRuler(
  * Centers a composable on the ruler x of [fraction] - the same inset [laneX] mapping the tick lines use -
  * clamped inward so the end labels stay fully visible inside the clipped ruler.
  *
- * @param Float fraction The 0..1 position across the domain.
- * @param Dp markRadius The track region's end inset.
+ * @param Float fraction   The 0..1 position across the domain.
+ * @param Dp    markRadius The track region's end inset.
  * @return Modifier The positioning modifier.
  */
 private fun Modifier.centeredAtTick(fraction: Float, markRadius: Dp): Modifier =

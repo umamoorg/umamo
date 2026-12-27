@@ -57,9 +57,9 @@ private val CORNER_HANDLE_SIZE_WIDTH = 15.dp
  * one space the drag overlay also uses) and evicts it on dispose, so a leaf consumed by a join cleans
  * up after itself.
  *
- * @param LeafArea area The area to render.
+ * @param LeafArea area      The area to render.
  * @param Function onCommand Sink for the header's and the corner gesture's structural edits.
- * @param Modifier modifier The layout modifier.
+ * @param Modifier modifier  The layout modifier.
  */
 @Composable
 fun AreaLeaf(area: LeafArea, onCommand: (AreaCommand) -> Unit, modifier: Modifier = Modifier) {
@@ -199,9 +199,9 @@ fun AreaLeaf(area: LeafArea, onCommand: (AreaCommand) -> Unit, modifier: Modifie
  * drag is tracked correctly even after the pointer leaves the handle.
  *
  * @param AreaDragController controller The shared corner-drag state.
- * @param String areaId The owning leaf's id (the drag's source).
- * @param AreaCorner corner Which corner this handle is.
- * @param Function onCommand Sink for the resulting command on release.
+ * @param String             areaId     The owning leaf's id (the drag's source).
+ * @param AreaCorner         corner     Which corner this handle is.
+ * @param Function           onCommand  Sink for the resulting command on release.
  */
 @Composable
 private fun BoxScope.AreaCornerHandle(
@@ -242,9 +242,9 @@ private fun BoxScope.AreaCornerHandle(
  * Converts a handle-local pointer [offset] into the controller's content-local space, or null when the
  * coordinates are not both attached (a transient layout state).
  *
- * @param AreaDragController controller Holds the content-space coordinates.
+ * @param AreaDragController controller   Holds the content-space coordinates.
  * @param LayoutCoordinates? handleCoords The corner handle's coordinates.
- * @param Offset offset The pointer position in handle-local space.
+ * @param Offset             offset       The pointer position in handle-local space.
  * @return Offset? The pointer in content-local space, or null.
  */
 private fun contentLocalOf(

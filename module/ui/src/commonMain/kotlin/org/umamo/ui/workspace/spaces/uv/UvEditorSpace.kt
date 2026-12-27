@@ -597,9 +597,9 @@ internal fun UvEditorSpace(scope: AreaScope) {
  * This loop stamps nothing about where the pointer is: the hovered surface is stamped by the hosting
  * leaf, for every space alike (see stampsHoveredSurface).
  *
- * @param EditorSession session The session whose latches gate this layer.
+ * @param EditorSession         session The session whose latches gate this layer.
  * @param PuppetViewportService service The render service whose per-area camera this drives.
- * @param String areaId The UV editor area this loop serves.
+ * @param String                areaId  The UV editor area this loop serves.
  */
 private suspend fun PointerInputScope.uvEditorNavigation(
 	session: EditorSession,

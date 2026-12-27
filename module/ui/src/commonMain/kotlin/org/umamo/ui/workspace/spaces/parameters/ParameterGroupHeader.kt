@@ -29,10 +29,10 @@ private val GROUP_HEADER_HEIGHT = 22.dp
  * A parameter group's header rail: a recessed rounded row with a disclosure chevron and the group name, where
  * a single tap toggles the group and a double tap opens inline rename.  A nest-into drop tints and outlines it.
  *
- * @param String name The group's display name.
- * @param Boolean expanded Whether the group is open (chevron points down).
- * @param Boolean nesting Whether a drag is hovering to nest into this group (drop highlight).
- * @param Function onToggle Called on a single tap to expand / collapse.
+ * @param String   name          The group's display name.
+ * @param Boolean  expanded      Whether the group is open (chevron points down).
+ * @param Boolean  nesting       Whether a drag is hovering to nest into this group (drop highlight).
+ * @param Function onToggle      Called on a single tap to expand / collapse.
  * @param Function onStartRename Called on a double tap to begin inline rename.
  */
 @Composable
@@ -70,9 +70,9 @@ internal fun ParameterGroupHeaderBody(
  * The inline rename field for a group header, styled as the recessed rail it replaces while editing.
  * Commits on Enter or focus loss, cancels on Escape (routed by the shell through LocalInlineEditController).
  *
- * @param String initialName The current group name, pre-selected for replacement.
- * @param Function onCommit Called with the trimmed new name.
- * @param Function onCancel Called when the edit is abandoned.
+ * @param String   initialName The current group name, pre-selected for replacement.
+ * @param Function onCommit    Called with the trimmed new name.
+ * @param Function onCancel    Called when the edit is abandoned.
  */
 @Composable
 internal fun ParameterGroupRenameField(initialName: String, onCommit: (String) -> Unit, onCancel: () -> Unit) {

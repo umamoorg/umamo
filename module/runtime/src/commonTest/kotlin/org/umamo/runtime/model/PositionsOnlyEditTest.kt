@@ -89,6 +89,23 @@ class PositionsOnlyEditTest {
 		assertFalse(swapped.differsOnlyInMeshPositions(previous), "the drawables reordered")
 	}
 
+	@Test
+	fun aSkinsMovedRestPositionsAreAPositionsOnlyEdit() {
+		val influence = SkinInfluence(deformerId, intArrayOf(0, 1), floatArrayOf(1f, 0.5f), floatArrayOf(0f, 0f, 10f, 0f))
+		val previous = replaceDrawable(model(), firstId) { drawable -> drawable.copy(skin = SkinBinding(listOf(influence))) }
+		val rested = replaceDrawable(previous, firstId) { drawable -> drawable.copy(skin = drawable.skin!!.withRestPositions(listOf(floatArrayOf(5f, 5f, 15f, 5f)))) }
+
+		assertTrue(rested.differsOnlyInMeshPositions(previous), "the members rest elsewhere")
+		assertTrue(moved(rested, firstId).differsOnlyInMeshPositions(previous), "and the mesh moved with them")
+		val reweighted = replaceDrawable(previous, firstId) { drawable -> drawable.copy(skin = SkinBinding(listOf(influence.copy(weights = floatArrayOf(1f, 0.25f))))) }
+		assertFalse(reweighted.differsOnlyInMeshPositions(previous), "a weight edit")
+		val unbound = replaceDrawable(previous, firstId) { drawable -> drawable.copy(skin = null) }
+		assertFalse(unbound.differsOnlyInMeshPositions(previous), "a skin removed")
+		assertFalse(previous.differsOnlyInMeshPositions(unbound), "a skin gained")
+		val emptied = replaceDrawable(previous, firstId) { drawable -> drawable.copy(skin = SkinBinding(emptyList())) }
+		assertFalse(emptied.differsOnlyInMeshPositions(previous), "an influence dropped")
+	}
+
 	/**
 	 * A one-triangle mesh over [positions].
 	 *
@@ -100,7 +117,7 @@ class PositionsOnlyEditTest {
 	/**
 	 * A direct, unkeyed drawable.
 	 *
-	 * @param DrawableId id The drawable's id.
+	 * @param DrawableId    id   The drawable's id.
 	 * @param DrawableMesh? mesh Its mesh.
 	 * @return Drawable The drawable.
 	 */
@@ -151,7 +168,7 @@ class PositionsOnlyEditTest {
 	 * the exact shape withMeshPositions produces.
 	 *
 	 * @param PuppetModel source The model to edit.
-	 * @param DrawableId id The drawable to move.
+	 * @param DrawableId  id     The drawable to move.
 	 * @return PuppetModel The edited model.
 	 */
 	private fun moved(source: PuppetModel, id: DrawableId): PuppetModel =
@@ -164,9 +181,9 @@ class PositionsOnlyEditTest {
 	/**
 	 * The model with one drawable's mesh replaced.
 	 *
-	 * @param PuppetModel source The model to edit.
-	 * @param DrawableId id The drawable to edit.
-	 * @param DrawableMesh mesh Its new mesh.
+	 * @param PuppetModel  source The model to edit.
+	 * @param DrawableId   id     The drawable to edit.
+	 * @param DrawableMesh mesh   Its new mesh.
 	 * @return PuppetModel The edited model.
 	 */
 	private fun withMesh(source: PuppetModel, id: DrawableId, mesh: DrawableMesh): PuppetModel = replaceDrawable(source, id) { drawable -> drawable.copy(mesh = mesh) }
@@ -175,8 +192,8 @@ class PositionsOnlyEditTest {
 	 * The model with one drawable replaced by [edit]'s result, every other drawable shared.
 	 *
 	 * @param PuppetModel source The model to edit.
-	 * @param DrawableId id The drawable to replace.
-	 * @param Function edit Builds the replacement from the current drawable.
+	 * @param DrawableId  id     The drawable to replace.
+	 * @param Function    edit   Builds the replacement from the current drawable.
 	 * @return PuppetModel The edited model.
 	 */
 	private fun replaceDrawable(source: PuppetModel, id: DrawableId, edit: (Drawable) -> Drawable): PuppetModel =

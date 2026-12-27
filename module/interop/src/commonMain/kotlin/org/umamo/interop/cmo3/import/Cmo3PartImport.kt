@@ -82,9 +82,9 @@ internal fun importRootPartId(context: Cmo3ImportContext): PartId? =
 /**
  * Builds the org tree's top level.
  *
- * @param Cmo3ImportContext context The import's shared reads.
- * @param List<Part> parts The imported parts.
- * @param List<Drawable> drawables The imported drawables, in their flat order.
+ * @param Cmo3ImportContext context   The import's shared reads.
+ * @param List<Part>        parts     The imported parts.
+ * @param List<Drawable>    drawables The imported drawables, in their flat order.
  * @return List<OrgChild> The root's children in panel order, then every drawable no part places.
  */
 internal fun importRootChildren(context: Cmo3ImportContext, parts: List<Part>, drawables: List<Drawable>): List<OrgChild> {
@@ -143,8 +143,8 @@ private fun isPre53Part(part: CPartSource): Boolean = part.colorComposition == n
  * keyform) is a real value and is left alone - only pre-5.3's unset 0f is remapped to opaque.  Without
  * this a pre-5.3 model's whole part subtree renders invisible under the part-opacity cascade.
  *
- * @param Float rawOpacity The opacity as stored.
- * @param Boolean isPre53 Whether the part predates Cubism 5.3.
+ * @param Float   rawOpacity The opacity as stored.
+ * @param Boolean isPre53    Whether the part predates Cubism 5.3.
  * @return Float The opacity to use.
  */
 private fun resolvedPartOpacity(rawOpacity: Float, isPre53: Boolean): Float =
@@ -158,7 +158,7 @@ private fun resolvedPartOpacity(rawOpacity: Float, isPre53: Boolean): Float =
  * Builds a part's channel tracks from its keyform grid.
  *
  * @param Cmo3ImportContext context The import's shared reads.
- * @param CPartSource part The part's graph source.
+ * @param CPartSource       part    The part's graph source.
  * @return ChannelGrids The tracks, empty when the grid has no parameter axes.
  */
 private fun partChannelsOf(context: Cmo3ImportContext, part: CPartSource): ChannelGrids {
@@ -202,7 +202,7 @@ private fun partChannelsOf(context: Cmo3ImportContext, part: CPartSource): Chann
  * opacity/color elements, so firstForm's channels fall back to identity).
  *
  * @param Cmo3ImportContext context The import's shared reads.
- * @param CPartSource source The part's graph source.
+ * @param CPartSource       source  The part's graph source.
  * @return PartComposite The composite.
  */
 private fun partCompositeOf(context: Cmo3ImportContext, source: CPartSource): PartComposite {

@@ -3,7 +3,6 @@ package org.umamo.edit.transform
 import org.umamo.edit.ActiveOperator
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
-import org.umamo.edit.MeshChange
 import org.umamo.edit.MeshElement
 import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.MeshSelection
@@ -11,6 +10,7 @@ import org.umamo.edit.MeshSelectionOps
 import org.umamo.edit.TransformAxisConstraint
 import org.umamo.edit.TransformPivotMode
 import org.umamo.edit.UvCursor
+import org.umamo.edit.change.MeshChange
 import org.umamo.edit.mesh.commitMeshUvs
 import org.umamo.edit.mesh.withMeshUvs
 import org.umamo.runtime.model.BlendMode

@@ -21,15 +21,15 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins what the renderer records for its lattice layer, on a [RecordingRenderDevice]: each role's lines then its
- * dots in the role's color at the frame's lattice opacity, idle first and active last, the hovered lattice in the
- * hover color after the rest of its role; idle lattices only in a frame that shows every deformer; nothing under the
- * Show Overlays master or in a capture; and an upload only for a lattice the pose moved.
+ * Pins what the renderer records for the lattices of its deformer layer, on a [RecordingRenderDevice]: each role's
+ * lines then its dots in the role's color at the frame's deformer opacity, idle first and active last, the hovered
+ * lattice in the hover color after the rest of its role; idle lattices only in a frame that shows every lattice;
+ * nothing under the Show Overlays master or in a capture; and an upload only for a lattice the pose moved.
  */
 class LatticeLayerPassTest {
 	private val viewportSize = 64
 	private val sizes = MeshOverlaySizes(2.5f, 1f, 2.5f)
-	private val roles = mapOf(LATTICE_RIG_OUTER to LatticeRole.Active, LATTICE_RIG_INNER to LatticeRole.Idle, LATTICE_RIG_RANGED to LatticeRole.Selected)
+	private val roles = mapOf(LATTICE_RIG_OUTER to DeformerRole.Active, LATTICE_RIG_INNER to DeformerRole.Idle, LATTICE_RIG_RANGED to DeformerRole.Selected)
 	private val palette = MeshOverlayPalette.Classic
 
 	/**
@@ -43,7 +43,7 @@ class LatticeLayerPassTest {
 		renderer.initGl()
 		renderer.setCamera(ViewportCamera(0f, 0f, 1f))
 		renderer.setPose(emptyMap())
-		renderer.setLatticeOverlay(LatticeOverlay(roles, sizes))
+		renderer.setDeformerOverlay(DeformerOverlay(roles, sizes))
 
 		return renderer
 	}
@@ -105,18 +105,53 @@ class LatticeLayerPassTest {
 		)
 	}
 
+	/**
+	 * The rig's lattices are 30 apart at their dotted points - the active outer grid, and the idle inner one's corners -
+	 * but for the selected ranged one, 10 apart.  Close up every dot draws at the overlay's radius; far out each
+	 * lattice's shrink to a share of its own spacing on screen, and the ranged one's, which would be under a pixel,
+	 * are left out while its lines still draw.
+	 */
+	@Test
+	fun aLatticesDotsShrinkToFitItsPointSpacingOnScreen() {
+		val device = RecordingRenderDevice()
+		val renderer = latticeRenderer(device)
+		val target = mainTarget(device)
+		val drawsAt = { zoom: Float ->
+			renderer.setCamera(ViewportCamera(0f, 0f, zoom))
+			device.clearLog()
+			renderer.render(target, viewportSize, viewportSize)
+			device.overlayDraws()
+		}
+		val dotRadii = { draws: List<RecordedOverlayDraw> -> draws.filter { draw -> draw.purpose == PipelinePurpose.OverlayVertexDot }.map { draw -> draw.sizePx } }
+
+		assertEquals(List(3) { sizes.vertexDotRadiusPx }, dotRadii(drawsAt(4f)), "close up, every lattice's dots at the dot radius")
+
+		val farZoom = 0.2f
+		val far = drawsAt(farZoom)
+		val fitted = 30f * farZoom * OVERLAY_DOT_SPACING_SHARE
+		assertTrue(fitted < sizes.vertexDotRadiusPx && fitted > OVERLAY_DOT_MIN_RADIUS_PX, "the case is a shrunken dot that still draws")
+		assertEquals(2, dotRadii(far).size, "the ranged lattice's dots would be under a pixel, so it draws none")
+
+		for (radius in dotRadii(far)) {
+			assertEquals(fitted, radius, 1e-4f, "the idle and the active lattice's dots at a share of their spacing on screen")
+		}
+
+		assertEquals(3, far.count { draw -> draw.purpose == PipelinePurpose.OverlayEdge }, "every lattice still draws its lines")
+		assertTrue(far.filter { draw -> draw.purpose == PipelinePurpose.OverlayEdge }.all { draw -> draw.sizePx == sizes.edgeWidthPx / 2f }, "at the line width")
+	}
+
 	@Test
 	fun theHoveredLatticeDrawsInTheHoverColorAfterTheRestOfItsRole() {
 		val device = RecordingRenderDevice()
 		val renderer = latticeRenderer(device)
 		val translucent = OverlayColor(0.25f, 0.25f, 0.25f, 0.5f)
 		renderer.setMeshOverlayPalette(palette.copy(latticeIdle = translucent))
-		renderer.setLatticeOverlay(LatticeOverlay(roles.mapValues { LatticeRole.Idle }, sizes))
+		renderer.setDeformerOverlay(DeformerOverlay(roles.mapValues { DeformerRole.Idle }, sizes))
 		val target = mainTarget(device)
 		renderer.render(target, viewportSize, viewportSize)
 		device.clearLog()
 
-		renderer.render(target, viewportSize, viewportSize, overlays = FrameOverlays(hoveredLattice = LATTICE_RIG_OUTER))
+		renderer.render(target, viewportSize, viewportSize, overlays = FrameOverlays(hoveredDeformer = LATTICE_RIG_OUTER))
 
 		val draws = device.overlayDraws()
 		val hover = components(palette.latticeHover)
@@ -151,20 +186,20 @@ class LatticeLayerPassTest {
 	fun theHoverColorWinsOverEveryRoleAndThePendingMark() {
 		val device = RecordingRenderDevice()
 		val renderer = latticeRenderer(device)
-		renderer.setLatticeOverlay(LatticeOverlay(roles, sizes, pendingIds = setOf(LATTICE_RIG_RANGED)))
+		renderer.setDeformerOverlay(DeformerOverlay(roles, sizes, pendingIds = setOf(LATTICE_RIG_RANGED)))
 		val target = mainTarget(device)
 		val hover = components(palette.latticeHover)
 
 		for (hovered in listOf(LATTICE_RIG_INNER, LATTICE_RIG_RANGED, LATTICE_RIG_OUTER)) {
 			device.clearLog()
-			renderer.render(target, viewportSize, viewportSize, overlays = FrameOverlays(hoveredLattice = hovered))
+			renderer.render(target, viewportSize, viewportSize, overlays = FrameOverlays(hoveredDeformer = hovered))
 
 			val colors = device.overlayDraws().map { draw -> draw.idleColor }
 			assertEquals(2, colors.count { color -> color == hover }, "$hovered draws its lines and dots in the hover color, whatever its role")
 		}
 
 		device.clearLog()
-		renderer.render(target, viewportSize, viewportSize, overlays = FrameOverlays(hoveredLattice = LATTICE_RIG_INNER))
+		renderer.render(target, viewportSize, viewportSize, overlays = FrameOverlays(hoveredDeformer = LATTICE_RIG_INNER))
 		assertTrue(device.overlayDraws().any { draw -> draw.idleColor == components(palette.latticePending) }, "the unhovered pending lattice keeps its mark")
 	}
 
@@ -175,7 +210,7 @@ class LatticeLayerPassTest {
 		val target = mainTarget(device)
 		device.clearLog()
 
-		renderer.render(target, viewportSize, viewportSize, overlays = FrameOverlays(hoveredLattice = LATTICE_RIG_INNER, latticeOpacity = 0.5f))
+		renderer.render(target, viewportSize, viewportSize, overlays = FrameOverlays(hoveredDeformer = LATTICE_RIG_INNER, deformerOpacity = 0.5f))
 
 		val halved = { color: OverlayColor -> components(color.copy(alpha = color.alpha * 0.5f)) }
 		assertEquals(
@@ -199,7 +234,7 @@ class LatticeLayerPassTest {
 		val target = mainTarget(device)
 		device.clearLog()
 
-		renderer.render(target, viewportSize, viewportSize, overlays = FrameOverlays(hoveredLattice = LATTICE_RIG_INNER, latticeOpacity = 0f))
+		renderer.render(target, viewportSize, viewportSize, overlays = FrameOverlays(hoveredDeformer = LATTICE_RIG_INNER, deformerOpacity = 0f))
 
 		assertTrue(device.overlayDraws().isEmpty(), "at no opacity the layer draws nothing, the hovered lattice included")
 	}
@@ -232,16 +267,16 @@ class LatticeLayerPassTest {
 		val target = mainTarget(device)
 		val roleColors =
 			mapOf(
-				LatticeRole.Idle to components(palette.latticeIdle),
-				LatticeRole.Selected to components(palette.latticeSelected),
-				LatticeRole.Active to components(palette.latticeActive),
+				DeformerRole.Idle to components(palette.latticeIdle),
+				DeformerRole.Selected to components(palette.latticeSelected),
+				DeformerRole.Active to components(palette.latticeActive),
 			)
 
 		for (overlays in listOf(FrameOverlays(), FrameOverlays(allLattices = false), FrameOverlays(meshOverlay = false))) {
 			device.clearLog()
 			renderer.render(target, viewportSize, viewportSize, overlays = overlays)
 
-			val pickable = latticesDrawnIn(LatticeOverlay(roles, sizes), renderer.latticeWorldPoints(), overlays).keys
+			val pickable = deformersDrawnIn(DeformerOverlay(roles, sizes), renderer.deformerWorldPoints(), overlays).keys
 			assertEquals(
 				pickable.mapTo(HashSet()) { deformerId -> roleColors.getValue(roles.getValue(deformerId)) },
 				device.overlayDraws().mapTo(HashSet()) { draw -> draw.idleColor },
@@ -286,7 +321,7 @@ class LatticeLayerPassTest {
 		val uploads = device.resourceEvents.filterIsInstance<StorePositionsUpdated>()
 		assertEquals(2, uploads.size, "the outer lattice and the inner one riding it upload; the ranged one did not move")
 		assertTrue(device.resourceEvents.filterIsInstance<OverlayBuffersCreated>().isEmpty(), "over the buffers they had")
-		val outer = assertNotNull(renderer.latticeWorldPoints()[LATTICE_RIG_OUTER])
+		val outer = assertNotNull(renderer.deformerWorldPoints()[LATTICE_RIG_OUTER])
 		assertTrue(uploads.any { upload -> upload.positions.contentEquals(outer.world) }, "the outer lattice uploads its moved points")
 	}
 
@@ -294,13 +329,13 @@ class LatticeLayerPassTest {
 	fun theWorldPointsAreThePoseAndKeepTheirInstance() {
 		val device = RecordingRenderDevice()
 		val renderer = latticeRenderer(device)
-		val atRest = renderer.latticeWorldPoints()
+		val atRest = renderer.deformerWorldPoints()
 
-		assertSame(atRest, renderer.latticeWorldPoints(), "asking again over the same pose reads the same lattices")
-		assertEquals(listOf(LATTICE_RIG_OUTER, LATTICE_RIG_INNER, LATTICE_RIG_RANGED), atRest.keys.toList())
+		assertSame(atRest, renderer.deformerWorldPoints(), "asking again over the same pose reads the same lattices")
+		assertEquals(listOf(LATTICE_RIG_ROTATION, LATTICE_RIG_OUTER, LATTICE_RIG_INNER, LATTICE_RIG_RANGED), atRest.keys.toList(), "every deformer the pose draws, in model order")
 
 		renderer.setPose(mapOf(LATTICE_RIG_ANGLE_X to 1f))
-		val moved = renderer.latticeWorldPoints()
+		val moved = renderer.deformerWorldPoints()
 		assertNotSame(atRest[LATTICE_RIG_OUTER], moved[LATTICE_RIG_OUTER], "a pose that moves a lattice reads it anew")
 		assertSame(atRest[LATTICE_RIG_RANGED], moved[LATTICE_RIG_RANGED], "and keeps one it did not move")
 	}
@@ -316,7 +351,7 @@ class LatticeLayerPassTest {
 		assertNotNull(renderer.renderSnapshot(ViewportCamera(0f, 0f, 1f), 32, 32, FrameBackdrop.Grid))
 		assertTrue(device.overlayDraws().isEmpty(), "a capture draws no lattice")
 
-		renderer.setLatticeOverlay(null)
+		renderer.setDeformerOverlay(null)
 		device.clearLog()
 		renderer.render(target, viewportSize, viewportSize)
 		assertTrue(device.overlayDraws().isEmpty(), "no overlay draws no lattice")

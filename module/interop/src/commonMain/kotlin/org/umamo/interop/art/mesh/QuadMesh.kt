@@ -7,6 +7,9 @@ import org.umamo.geometry.triangulation.triangulate
 import kotlin.math.ceil
 import kotlin.math.floor
 
+/** The import quad's two triangles over its corners in order. */
+private val QUAD_TRIANGLES: IntArray = intArrayOf(0, 1, 2, 0, 2, 3)
+
 /**
  * A quad over a layer's art: the rectangle around every pixel at or above [alphaThreshold] and every
  * pin, grown by [margin] on every side, in the raster's own pixels with y down - the import's quad, made
@@ -46,9 +49,6 @@ public fun quadMeshOver(alpha: AlphaChannel, alphaThreshold: Int, margin: Int, p
 
 	return triangulatedQuad(corners, roundedPins)
 }
-
-/** The import quad's two triangles over its corners in order. */
-private val QUAD_TRIANGLES: IntArray = intArrayOf(0, 1, 2, 0, 2, 3)
 
 /**
  * The quad's corners and its pins triangulated together.  The corners come first, so they stay vertices

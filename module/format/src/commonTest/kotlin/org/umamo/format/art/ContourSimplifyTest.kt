@@ -79,9 +79,9 @@ class ContourSimplifyTest {
 	 * Asserts the Douglas-Peucker deviation guarantee numerically: every input vertex lies
 	 * within epsilon of the simplified ring (its nearest segment, closure included).
 	 *
-	 * @param IntArray original The input ring.
+	 * @param IntArray original   The input ring.
 	 * @param IntArray simplified The simplified ring.
-	 * @param Double epsilon The tolerance the simplification ran with.
+	 * @param Double   epsilon    The tolerance the simplification ran with.
 	 */
 	private fun assertMaxDeviationWithin(original: IntArray, simplified: IntArray, epsilon: Double) {
 		val originalCount = original.size / 2
@@ -105,9 +105,9 @@ class ContourSimplifyTest {
 	/**
 	 * Distance from a point to the nearest segment of a closed flat-point ring.
 	 *
-	 * @param Double pointX The point's x.
-	 * @param Double pointY The point's y.
-	 * @param IntArray ring The ring; the last point connects to the first.
+	 * @param Double   pointX The point's x.
+	 * @param Double   pointY The point's y.
+	 * @param IntArray ring   The ring; the last point connects to the first.
 	 * @return Double The minimum distance.
 	 */
 	private fun distanceToRing(pointX: Double, pointY: Double, ring: IntArray): Double {

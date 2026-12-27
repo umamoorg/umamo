@@ -14,7 +14,7 @@ import org.umamo.ui.workspace.sidebar.SidebarState
  * with the pointer over no such area, or the sidebar closed, a command does nothing.  They ship unbound.
  *
  * @param AreaSidebarHub areaSidebars The work surfaces' per-area sidebar state registry.
- * @param CommandRouting routing Resolves which area the pointer means at dispatch time.
+ * @param CommandRouting routing      Resolves which area the pointer means at dispatch time.
  * @return List<Command> The commands to register.
  */
 internal fun sidebarCommands(areaSidebars: AreaSidebarHub, routing: CommandRouting): List<Command> {

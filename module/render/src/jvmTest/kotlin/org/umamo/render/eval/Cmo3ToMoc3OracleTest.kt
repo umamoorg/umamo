@@ -31,39 +31,11 @@ import kotlin.test.assertTrue
  * Gated on `relive.dumpModel` + `relive.coreLib` + `cmo3.probe` + `moc3.samples`.
  */
 class Cmo3ToMoc3OracleTest {
-	/**
-	 * The corpus twins, joined by base name.
-	 *
-	 * @return List Each (base name, cmo3, moc3) triple.
-	 */
-	private fun twins(): List<Triple<String, File, File>> {
-		val cmo3Files =
-			System.getProperty("cmo3.probe")
-				?.split(',')
-				?.map { path -> File(path.trim()) }
-				?.filter { file -> file.isFile }
-				?.associateBy { file -> file.nameWithoutExtension }
-				.orEmpty()
-		val moc3Files =
-			System.getProperty("moc3.samples")
-				?.let(::File)
-				?.takeIf { directory -> directory.isDirectory }
-				?.walkTopDown()
-				?.filter { file -> file.isFile && file.extension == "moc3" && file.parentFile?.name != "work" }
-				?.associateBy { file -> file.nameWithoutExtension }
-				.orEmpty()
-
-		return cmo3Files.keys
-			.intersect(moc3Files.keys)
-			.sorted()
-			.map { name -> Triple(name, cmo3Files.getValue(name), moc3Files.getValue(name)) }
-	}
-
 	@Test
 	fun exportedProjectsEvaluateLikeTheEditorsBake() {
 		val dumpModel = requireSample("relive.dumpModel")
 		val coreLib = requireSample("relive.coreLib")
-		val twins = twins()
+		val twins = corpusTwins()
 		Assume.assumeTrue("[oracle] no cmo3/moc3 twins", twins.isNotEmpty())
 
 		val outputDir = File("build/cmo3-to-moc3").apply { mkdirs() }

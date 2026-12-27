@@ -126,8 +126,8 @@ internal fun isRestFresh(
  * that has held still for the settle window renders immediately (the full-quality settle pass);
  * one still in motion renders at most once per throttle interval.
  *
- * @param AreaSlot slot The area being considered.
- * @param Long nowNanos The loop pass's monotonic timestamp.
+ * @param AreaSlot slot     The area being considered.
+ * @param Long     nowNanos The loop pass's monotonic timestamp.
  * @return Boolean True to skip this tick and let the idle sleep revisit.
  */
 internal fun shouldDeferResizeRender(slot: AreaSlot, nowNanos: Long): Boolean {

@@ -29,12 +29,12 @@ import org.umamo.ui.viewport.gizmo.TransformGestureFrame
  *
  * The capture builds off the UI thread (it decodes rasters and cuts crops), so [begin] suspends.
  *
- * @param String areaId The UV editor area the overlay covers; only an operator latched here drives.
- * @param EditorSession session The session owning the object selection, the model, and the UV latch.
- * @param State<SessionAtlasPages?> atlasPages The session's page resolver, or null without one (no ghost is
+ * @param String                                    areaId     The UV editor area the overlay covers; only an operator latched here drives.
+ * @param EditorSession                             session    The session owning the object selection, the model, and the UV latch.
+ * @param State<SessionAtlasPages?>                 atlasPages The session's page resolver, or null without one (no ghost is
  *   ever published then, since no pages would come to retire it).
  * @param State<MutableState<PlacementDragStatus?>> dragStatus The host's drag readout for this area.
- * @param State<UvPlacementSceneState> sceneState The host's placement scene for this area.
+ * @param State<UvPlacementSceneState>              sceneState The host's placement scene for this area.
  */
 internal class UvPlacementModalTransform(
 	areaId: String,
@@ -64,12 +64,12 @@ internal class UvPlacementModalTransform(
 	 * latch that cleared or changed while it built begins nothing, and a surface or build with nothing movable
 	 * drops the latch with a notice.
 	 *
-	 * @param ActiveOperator operator The latched operator.
-	 * @param UvPlacementSurface? surface The shown page and the source-art store, or null over a source layer.
+	 * @param ActiveOperator          operator        The latched operator.
+	 * @param UvPlacementSurface?     surface         The shown page and the source-art store, or null over a source layer.
 	 * @param List<GizmoMeshGeometry> shownGeometries The shown islands' display geometry.
-	 * @param Selection selection The object selection.
-	 * @param UvEditFrame frame The shown surface's frame (the UV cursor's display position).
-	 * @param CoroutineDispatcher buildDispatcher Where the capture builds: the drive dispatcher in the
+	 * @param Selection               selection       The object selection.
+	 * @param UvEditFrame             frame           The shown surface's frame (the UV cursor's display position).
+	 * @param CoroutineDispatcher     buildDispatcher Where the capture builds: the drive dispatcher in the
 	 *   overlay's scope, so a test that holds the drive holds the build too.
 	 */
 	suspend fun begin(
@@ -164,10 +164,10 @@ internal class UvPlacementModalTransform(
 	 * Resolves and submits a drive for one pointer frame, on the UI thread.  It resolves once per event because
 	 * the Rotate branch advances the accumulator, which must see every step.
 	 *
-	 * @param MeshOperatorKind operator The latched operator.
-	 * @param Offset virtualPointer The wrap-continuous pointer.
-	 * @param ViewportCamera camera The area camera.
-	 * @param IntSize size The area size in pixels.
+	 * @param MeshOperatorKind operator       The latched operator.
+	 * @param Offset           virtualPointer The wrap-continuous pointer.
+	 * @param ViewportCamera   camera         The area camera.
+	 * @param IntSize          size           The area size in pixels.
 	 * @return Boolean False before the capture has landed (it builds off-thread).
 	 */
 	override fun submitDrive(operator: MeshOperatorKind, virtualPointer: Offset, camera: ViewportCamera, size: IntSize): Boolean {
@@ -187,7 +187,7 @@ internal class UvPlacementModalTransform(
 	 * request was made in, so the request's capture is the live one.
 	 *
 	 * @param PlacementDriveRequest request The request.
-	 * @param PlacementDriveResult result Its result.
+	 * @param PlacementDriveResult  result  Its result.
 	 */
 	private fun publishDrive(request: PlacementDriveRequest, result: PlacementDriveResult) {
 		val gestureData = request.gesture
@@ -202,8 +202,8 @@ internal class UvPlacementModalTransform(
 	 * commit are applied, and a notice when the result collides or spills.  Shared by the confirm and by every
 	 * adjustment from the operation settings strip.
 	 *
-	 * @param PlacementGesture gestureData The frozen gesture.
-	 * @param PlacementDragResult result The evaluation that landed.
+	 * @param PlacementGesture    gestureData The frozen gesture.
+	 * @param PlacementDragResult result      The evaluation that landed.
 	 */
 	private fun publishLanding(gestureData: PlacementGesture, result: PlacementDragResult) {
 		val crops =

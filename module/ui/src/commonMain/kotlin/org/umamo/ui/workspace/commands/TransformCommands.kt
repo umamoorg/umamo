@@ -4,6 +4,7 @@ import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.TargetShape
 import org.umamo.edit.editsElements
+import org.umamo.edit.selectsObjects
 import org.umamo.edit.transform.beginMeshOperator
 import org.umamo.edit.transform.beginObjectOperator
 import org.umamo.edit.transform.beginUvOperator
@@ -25,9 +26,9 @@ import org.umamo.ui.workspace.SpaceScope
  * guards its own preconditions, so an out-of-mode or ineligible press is a safe no-op.  To Shape runs in Pose
  * mode over the pointer's 2D viewport, whose operation strip then switches between its two shapes.
  *
- * @param EditorSession? editorSession The open document's session, or null (every command then no-ops).
- * @param CommandRouting routing Resolves which area the pointer means at dispatch time.
- * @param SessionAvailability availability The shared document-scoped availability tiers.
+ * @param EditorSession?      editorSession The open document's session, or null (every command then no-ops).
+ * @param CommandRouting      routing       Resolves which area the pointer means at dispatch time.
+ * @param SessionAvailability availability  The shared document-scoped availability tiers.
  * @return List<Command> The commands to register.
  */
 internal fun transformCommands(
@@ -87,7 +88,7 @@ internal fun transformCommands(
 		Command(
 			"mesh.toShape.cylinder",
 			title = Res.string.cmd_mesh_to_shape_cylinder,
-			availability = availability.inPoseMode,
+			availability = availability.posingLattices,
 			spaces = SpaceScope.Viewport2D,
 		) {
 			editorSession?.requestToShape(TargetShape.Cylinder, routing.viewportArea())
@@ -95,7 +96,7 @@ internal fun transformCommands(
 		Command(
 			"mesh.toShape.sphere",
 			title = Res.string.cmd_mesh_to_shape_sphere,
-			availability = availability.inPoseMode,
+			availability = availability.posingLattices,
 			spaces = SpaceScope.Viewport2D,
 		) {
 			editorSession?.requestToShape(TargetShape.Sphere, routing.viewportArea())
@@ -106,8 +107,8 @@ internal fun transformCommands(
  * Whether a modal transform of [kind] is in flight on the 2D viewport's geometry: an element operator in Edit or
  * Pose mode, or an Object-mode one.  It is what lights the transform's toolbar button.
  *
- * @param EditorSession? editorSession The open document's session, or null, which has none in flight.
- * @param MeshOperatorKind kind The transform.
+ * @param EditorSession?   editorSession The open document's session, or null, which has none in flight.
+ * @param MeshOperatorKind kind          The transform.
  * @return CommandState The state of the command that begins [kind].
  */
 private fun operatorState(editorSession: EditorSession?, kind: MeshOperatorKind): CommandState =
@@ -116,12 +117,13 @@ private fun operatorState(editorSession: EditorSession?, kind: MeshOperatorKind)
 /**
  * Begins a modal transform on [session] for the surface the pointer last touched: a UV operator over
  * texture coordinates in a hovered UV editor (Blender's hovered-area routing - the key acts where the
- * pointer is), else an element operator over the selected vertices or lattice points (Edit and Pose mode) or an
- * Object-mode operator over the selected objects' whole geometry.
+ * pointer is), else an element operator over the selected vertices or lattice points (Edit and Pose mode) or, where
+ * whole objects are what is selected, an operator over them: the selected objects' whole geometry in Object mode,
+ * the selected bones while bones are posed.
  *
- * @param EditorSession? session The active session, or null when no document is open.
- * @param MeshOperatorKind kind The operator to begin (Grab / Scale / Rotate).
- * @param CommandRouting routing Resolves the target surface at dispatch time.
+ * @param EditorSession?   session The active session, or null when no document is open.
+ * @param MeshOperatorKind kind    The operator to begin (Grab / Scale / Rotate).
+ * @param CommandRouting   routing Resolves the target surface at dispatch time.
  * @note The UV branch does not fall back to a viewport when the session declines it (beginUvOperator
  *   refuses an Edit-mode selection with no editable UVs and an Object-mode selection with no packed
  *   art to place).  Refusing outright is the point: the alternative would grab geometry in an area the
@@ -138,10 +140,10 @@ private fun beginTransform(session: EditorSession?, kind: MeshOperatorKind, rout
 		}
 
 		is TransformTarget.Viewport -> {
-			if (session.mode.value.editsElements) {
-				session.beginMeshOperator(kind, target.areaId)
-			} else {
+			if (session.selectsObjects) {
 				session.beginObjectOperator(kind, target.areaId)
+			} else {
+				session.beginMeshOperator(kind, target.areaId)
 			}
 		}
 

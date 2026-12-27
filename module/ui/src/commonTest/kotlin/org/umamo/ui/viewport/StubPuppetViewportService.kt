@@ -11,10 +11,11 @@ import org.umamo.render.LayerDrawPlan
 import org.umamo.render.LayerRasterBatch
 import org.umamo.render.ViewportCamera
 import org.umamo.render.pick.PickCandidate
+import org.umamo.render.puppet.DeformerOverlay
 import org.umamo.render.puppet.DirectMeshOverlay
-import org.umamo.render.puppet.LatticeOverlay
 import org.umamo.render.puppet.MeshOverlay
 import org.umamo.render.puppet.MeshOverlayPalette
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PartId
@@ -25,8 +26,8 @@ import org.umamo.ui.model.DrawableThumbnailProvider
 /**
  * A render service with no renderer behind it, for tests of the viewport overlays: it records every model
  * an overlay pushes through [setModel] (a gesture's previews and the resync that ends it), every mesh
- * overlay, lattice overlay, lattice preview, palette, and UV scene content published to it, and every
- * world-rectangle fit, and answers the picks and the lattice queries from tables the test fills.
+ * overlay, deformer overlay, pose preview, set of pending forms, palette, and UV scene content published to it,
+ * and every world-rectangle fit, and answers the picks and the deformer queries from tables the test fills.
  * Everything else does nothing, since no overlay under test reads it.
  */
 internal class StubPuppetViewportService : PuppetViewportService {
@@ -36,32 +37,41 @@ internal class StubPuppetViewportService : PuppetViewportService {
 	/** Every mesh overlay published through [setMeshOverlay], oldest first, nulls included. */
 	val pushedOverlays = ArrayList<MeshOverlay?>()
 
-	/** Every lattice overlay published through [setLatticeOverlay], oldest first, nulls included. */
-	val pushedLatticeOverlays = ArrayList<LatticeOverlay?>()
+	/** Every deformer overlay published through [setDeformerOverlay], oldest first, nulls included. */
+	val pushedDeformerOverlays = ArrayList<DeformerOverlay?>()
 
-	/** Every hover published through [setLatticeHover], oldest first, as the area and the warp (null included). */
-	val pushedLatticeHovers = ArrayList<Pair<String, DeformerId?>>()
+	/** Every hover published through [setDeformerHover], oldest first, as the area and the deformer (null included). */
+	val pushedDeformerHovers = ArrayList<Pair<String, DeformerId?>>()
 
 	/** Every direct Edit cage published through [setEditDirectOverlay], oldest first, nulls included. */
 	val pushedEditDirectOverlays = ArrayList<DirectMeshOverlay?>()
 
-	/** Every lattice preview published through [setLatticePreview], oldest first, empty maps included. */
-	val pushedLatticePreviews = ArrayList<Map<DeformerId, WarpLatticeForm>>()
+	/** Every preview published through [setPosePreview], oldest first, empty ones included. */
+	val pushedPosePreviews = ArrayList<DeformerFormOverrides>()
 
-	/** Every pending-lattice map published through [setLatticeOverrides], oldest first, empty maps included. */
-	val pushedLatticeOverrides = ArrayList<Map<DeformerId, WarpLatticeForm>>()
+	/** Every set of moving drawables published through [setDrawablePreview], oldest first, empty ones included. */
+	val pushedDrawablePreviews = ArrayList<Map<DrawableId, FloatArray>>()
 
-	/** What [latticePicksAt] answers per area, best first; an area with no entry answers nothing. */
-	val latticeStackByArea = HashMap<String, List<DeformerId>>()
+	/** Every set of pending forms published through [setPoseOverrides], oldest first, empty ones included. */
+	val pushedPoseOverrides = ArrayList<DeformerFormOverrides>()
 
-	/** Every lattice pick request, as the area and the point and line radii it asked with. */
-	val latticePickRequests = ArrayList<Pair<String, Pair<Float, Float>>>()
+	/** The lattices of every preview published ([pushedPosePreviews]), oldest first. */
+	val pushedLatticePreviews: List<Map<DeformerId, WarpLatticeForm>> get() = pushedPosePreviews.map { forms -> forms.lattices }
 
-	/** What [latticeWorldCenters] answers per area: each drawn warp's world center, set by the case. */
-	val latticeCentersByArea = HashMap<String, Map<DeformerId, FloatArray>>()
+	/** The lattices of every set of pending forms published ([pushedPoseOverrides]), oldest first. */
+	val pushedLatticeOverrides: List<Map<DeformerId, WarpLatticeForm>> get() = pushedPoseOverrides.map { forms -> forms.lattices }
 
-	/** What [latticeWorldExtent] answers per warp; the answer is the union over the warps asked about. */
-	val latticeExtents = HashMap<DeformerId, ContentBounds>()
+	/** What [deformerPicksAt] answers per area, best first; an area with no entry answers nothing. */
+	val deformerStackByArea = HashMap<String, List<DeformerId>>()
+
+	/** Every deformer pick request, as the area and the point and line radii it asked with. */
+	val deformerPickRequests = ArrayList<Pair<String, Pair<Float, Float>>>()
+
+	/** What [deformerWorldCenters] answers per area: each drawn deformer's world center, set by the case. */
+	val deformerCentersByArea = HashMap<String, Map<DeformerId, FloatArray>>()
+
+	/** What [deformerWorldExtent] answers per deformer; the answer is the union over the ones asked about. */
+	val deformerExtents = HashMap<DeformerId, ContentBounds>()
 
 	/** Every palette published through [setMeshOverlayPalette], oldest first. */
 	val pushedPalettes = ArrayList<MeshOverlayPalette>()
@@ -121,8 +131,8 @@ internal class StubPuppetViewportService : PuppetViewportService {
 	/**
 	 * Registers nothing; no frame ever lands.
 	 *
-	 * @param String areaId The area.
-	 * @param UvSceneContent content The scene.
+	 * @param String         areaId       The area.
+	 * @param UvSceneContent content      The scene.
 	 * @param ContentBounds? islandExtent The island extent.
 	 * @return StateFlow A flow that stays null.
 	 */
@@ -131,8 +141,8 @@ internal class StubPuppetViewportService : PuppetViewportService {
 	/**
 	 * Records the content a UV area publishes.
 	 *
-	 * @param String areaId The area.
-	 * @param UvSceneContent content The scene.
+	 * @param String         areaId       The area.
+	 * @param UvSceneContent content      The scene.
 	 * @param ContentBounds? islandExtent The island extent.
 	 */
 	override fun setUvSceneContent(areaId: String, content: UvSceneContent, islandExtent: ContentBounds?) {
@@ -142,7 +152,7 @@ internal class StubPuppetViewportService : PuppetViewportService {
 	/**
 	 * Records the render options an area publishes.
 	 *
-	 * @param String areaId The area.
+	 * @param String       areaId   The area.
 	 * @param AreaOverlays overlays The options.
 	 */
 	override fun setAreaOverlays(areaId: String, overlays: AreaOverlays) {
@@ -190,17 +200,17 @@ internal class StubPuppetViewportService : PuppetViewportService {
 	 * Does nothing.
 	 *
 	 * @param String areaId The area.
-	 * @param Int width The width.
-	 * @param Int height The height.
+	 * @param Int    width  The width.
+	 * @param Int    height The height.
 	 */
 	override fun resize(areaId: String, width: Int, height: Int) {}
 
 	/**
 	 * Records the pan's area and moves no camera.
 	 *
-	 * @param String areaId The area.
-	 * @param Float deltaXpx The x delta.
-	 * @param Float deltaYpx The y delta.
+	 * @param String areaId   The area.
+	 * @param Float  deltaXpx The x delta.
+	 * @param Float  deltaYpx The y delta.
 	 */
 	override fun pan(areaId: String, deltaXpx: Float, deltaYpx: Float) {
 		panRequests.add(areaId)
@@ -209,11 +219,11 @@ internal class StubPuppetViewportService : PuppetViewportService {
 	/**
 	 * Records the zoom's area and moves no camera.
 	 *
-	 * @param String areaId The area.
-	 * @param Boolean zoomIn The direction.
-	 * @param Boolean coarse The step size.
-	 * @param Float cursorXpx The cursor x.
-	 * @param Float cursorYpx The cursor y.
+	 * @param String  areaId    The area.
+	 * @param Boolean zoomIn    The direction.
+	 * @param Boolean coarse    The step size.
+	 * @param Float   cursorXpx The cursor x.
+	 * @param Float   cursorYpx The cursor y.
 	 */
 	override fun zoomAtCursor(areaId: String, zoomIn: Boolean, coarse: Boolean, cursorXpx: Float, cursorYpx: Float) {
 		zoomRequests.add(areaId)
@@ -222,7 +232,7 @@ internal class StubPuppetViewportService : PuppetViewportService {
 	/**
 	 * Does nothing.
 	 *
-	 * @param String areaId The area.
+	 * @param String  areaId The area.
 	 * @param Boolean zoomIn The direction.
 	 * @param Boolean coarse The step size.
 	 */
@@ -231,11 +241,11 @@ internal class StubPuppetViewportService : PuppetViewportService {
 	/**
 	 * Records the request.
 	 *
-	 * @param String areaId The area.
-	 * @param Float leftPx The left edge.
-	 * @param Float topPx The top edge.
-	 * @param Float rightPx The right edge.
-	 * @param Float bottomPx The bottom edge.
+	 * @param String areaId   The area.
+	 * @param Float  leftPx   The left edge.
+	 * @param Float  topPx    The top edge.
+	 * @param Float  rightPx  The right edge.
+	 * @param Float  bottomPx The bottom edge.
 	 */
 	override fun zoomToRegion(areaId: String, leftPx: Float, topPx: Float, rightPx: Float, bottomPx: Float) {
 		zoomRegionRequests.add(areaId to listOf(leftPx, topPx, rightPx, bottomPx))
@@ -259,10 +269,10 @@ internal class StubPuppetViewportService : PuppetViewportService {
 	 * Records the fit.
 	 *
 	 * @param String areaId The area.
-	 * @param Float minX The left edge.
-	 * @param Float minZ The bottom edge.
-	 * @param Float maxX The right edge.
-	 * @param Float maxZ The top edge.
+	 * @param Float  minX   The left edge.
+	 * @param Float  minZ   The bottom edge.
+	 * @param Float  maxX   The right edge.
+	 * @param Float  maxZ   The top edge.
 	 */
 	override fun fitWorldRect(areaId: String, minX: Float, minZ: Float, maxX: Float, maxZ: Float) {
 		fitWorldRequests.add(areaId to listOf(minX, minZ, maxX, maxZ))
@@ -322,18 +332,18 @@ internal class StubPuppetViewportService : PuppetViewportService {
 	/**
 	 * Does nothing.
 	 *
-	 * @param Float red The red channel.
+	 * @param Float red   The red channel.
 	 * @param Float green The green channel.
-	 * @param Float blue The blue channel.
+	 * @param Float blue  The blue channel.
 	 */
 	override fun setSelectionHighlightColor(red: Float, green: Float, blue: Float) {}
 
 	/**
 	 * Does nothing.
 	 *
-	 * @param Float red The red channel.
+	 * @param Float red   The red channel.
 	 * @param Float green The green channel.
-	 * @param Float blue The blue channel.
+	 * @param Float blue  The blue channel.
 	 */
 	override fun setActiveSelectionHighlightColor(red: Float, green: Float, blue: Float) {}
 
@@ -347,22 +357,22 @@ internal class StubPuppetViewportService : PuppetViewportService {
 	}
 
 	/**
-	 * Records the lattice overlay.
+	 * Records the deformer overlay.
 	 *
-	 * @param LatticeOverlay? overlay The overlay published.
+	 * @param DeformerOverlay? overlay The overlay published.
 	 */
-	override fun setLatticeOverlay(overlay: LatticeOverlay?) {
-		pushedLatticeOverlays.add(overlay)
+	override fun setDeformerOverlay(overlay: DeformerOverlay?) {
+		pushedDeformerOverlays.add(overlay)
 	}
 
 	/**
-	 * Records the hovered lattice.
+	 * Records the hovered deformer.
 	 *
-	 * @param String areaId The area the pointer is in.
-	 * @param DeformerId? deformerId The hovered warp, or null.
+	 * @param String      areaId     The area the pointer is in.
+	 * @param DeformerId? deformerId The hovered deformer, or null.
 	 */
-	override fun setLatticeHover(areaId: String, deformerId: DeformerId?) {
-		pushedLatticeHovers.add(areaId to deformerId)
+	override fun setDeformerHover(areaId: String, deformerId: DeformerId?) {
+		pushedDeformerHovers.add(areaId to deformerId)
 	}
 
 	/**
@@ -374,51 +384,50 @@ internal class StubPuppetViewportService : PuppetViewportService {
 		pushedEditDirectOverlays.add(overlay)
 	}
 
+	override fun setPoseOverrides(forms: DeformerFormOverrides) {
+		pushedPoseOverrides.add(forms)
+	}
+
+	override fun setPosePreview(forms: DeformerFormOverrides) {
+		pushedPosePreviews.add(forms)
+	}
+
+	override fun setDrawablePreview(world: Map<DrawableId, FloatArray>) {
+		pushedDrawablePreviews.add(world)
+	}
+
 	/**
-	 * Records the pending lattices.
+	 * Answers from [deformerStackByArea], recording the request.
 	 *
-	 * @param Map<DeformerId, WarpLatticeForm> overrides The pending lattices published.
+	 * @param String areaId        The clicked area.
+	 * @param Float  cursorXpx     Unused.
+	 * @param Float  cursorYpx     Unused.
+	 * @param Float  pointRadiusPx The point radius asked with.
+	 * @param Float  lineRadiusPx  The line radius asked with.
+	 * @return List<DeformerId> The area's hit deformers, best first.
 	 */
-	override fun setLatticeOverrides(overrides: Map<DeformerId, WarpLatticeForm>) {
-		pushedLatticeOverrides.add(overrides)
-	}
+	override fun deformerPicksAt(areaId: String, cursorXpx: Float, cursorYpx: Float, pointRadiusPx: Float, lineRadiusPx: Float): List<DeformerId> {
+		deformerPickRequests.add(areaId to (pointRadiusPx to lineRadiusPx))
 
-	override fun setLatticePreview(overrides: Map<DeformerId, WarpLatticeForm>) {
-		pushedLatticePreviews.add(overrides)
+		return deformerStackByArea[areaId].orEmpty()
 	}
 
 	/**
-	 * Answers from [latticeStackByArea], recording the request.
-	 *
-	 * @param String areaId The clicked area.
-	 * @param Float cursorXpx Unused.
-	 * @param Float cursorYpx Unused.
-	 * @param Float pointRadiusPx The control-point radius asked with.
-	 * @param Float lineRadiusPx The grid-line radius asked with.
-	 * @return List<DeformerId> The area's hit warps, best first.
-	 */
-	override fun latticePicksAt(areaId: String, cursorXpx: Float, cursorYpx: Float, pointRadiusPx: Float, lineRadiusPx: Float): List<DeformerId> {
-		latticePickRequests.add(areaId to (pointRadiusPx to lineRadiusPx))
-
-		return latticeStackByArea[areaId].orEmpty()
-	}
-
-	/**
-	 * Answers from [latticeCentersByArea].
+	 * Answers from [deformerCentersByArea].
 	 *
 	 * @param String areaId The area.
-	 * @return Map<DeformerId, FloatArray> The area's drawn warps' centers.
+	 * @return Map<DeformerId, FloatArray> The area's drawn deformers' centers.
 	 */
-	override fun latticeWorldCenters(areaId: String): Map<DeformerId, FloatArray> = latticeCentersByArea[areaId].orEmpty()
+	override fun deformerWorldCenters(areaId: String): Map<DeformerId, FloatArray> = deformerCentersByArea[areaId].orEmpty()
 
 	/**
-	 * The union of [latticeExtents] over [ids], or null when none of them has one.
+	 * The union of [deformerExtents] over [ids], or null when none of them has one.
 	 *
-	 * @param Set<DeformerId> ids The warps.
+	 * @param Set<DeformerId> ids The deformers.
 	 * @return ContentBounds? The extent.
 	 */
-	override fun latticeWorldExtent(ids: Set<DeformerId>): ContentBounds? {
-		val extents = ids.mapNotNull { deformerId -> latticeExtents[deformerId] }
+	override fun deformerWorldExtent(ids: Set<DeformerId>): ContentBounds? {
+		val extents = ids.mapNotNull { deformerId -> deformerExtents[deformerId] }
 
 		if (extents.isEmpty()) {
 			return null
@@ -444,9 +453,9 @@ internal class StubPuppetViewportService : PuppetViewportService {
 	/**
 	 * The front-most entry of the area's stack.
 	 *
-	 * @param String areaId The area.
-	 * @param Float cursorXpx The pointer x.
-	 * @param Float cursorYpx The pointer y.
+	 * @param String areaId    The area.
+	 * @param Float  cursorXpx The pointer x.
+	 * @param Float  cursorYpx The pointer y.
 	 * @return DrawableId? The front-most drawable, or null for an empty stack.
 	 */
 	override fun pickAt(areaId: String, cursorXpx: Float, cursorYpx: Float): DrawableId? = stackByArea[areaId]?.firstOrNull()?.id
@@ -454,9 +463,9 @@ internal class StubPuppetViewportService : PuppetViewportService {
 	/**
 	 * The area's stack, recording the request.
 	 *
-	 * @param String areaId The area.
-	 * @param Float cursorXpx The pointer x.
-	 * @param Float cursorYpx The pointer y.
+	 * @param String areaId    The area.
+	 * @param Float  cursorXpx The pointer x.
+	 * @param Float  cursorYpx The pointer y.
 	 * @return List The area's stack, or nothing.
 	 */
 	override fun pickAllAt(areaId: String, cursorXpx: Float, cursorYpx: Float): List<PickCandidate> {
@@ -480,9 +489,9 @@ internal class StubPuppetViewportService : PuppetViewportService {
 	/**
 	 * Records what was asked and renders nothing.
 	 *
-	 * @param ImageFrame frame The frame.
+	 * @param ImageFrame    frame    The frame.
 	 * @param FrameBackdrop backdrop The backdrop.
-	 * @param AreaOverlays overlays The grid and axes a grid backdrop draws.
+	 * @param AreaOverlays  overlays The grid and axes a grid backdrop draws.
 	 * @return RasterImage? Always null.
 	 */
 	override suspend fun renderImage(frame: ImageFrame, backdrop: FrameBackdrop, overlays: AreaOverlays): RasterImage? {
@@ -563,8 +572,8 @@ internal class StubPuppetViewportService : PuppetViewportService {
 /**
  * One UV scene content publish, as the stub recorded it.
  *
- * @property String areaId The area.
- * @property UvSceneContent content The content, with its overlay.
+ * @property String         areaId       The area.
+ * @property UvSceneContent content      The content, with its overlay.
  * @property ContentBounds? islandExtent The island extent.
  */
 internal class UvContentPush(

@@ -1,6 +1,8 @@
 package org.umamo.edit
 
+import org.umamo.edit.change.Change
 import org.umamo.runtime.model.ChannelValue
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.KeyableTarget
 import org.umamo.runtime.model.ParameterId
@@ -23,11 +25,11 @@ typealias Pose = Map<ParameterId, Float>
  * as it was at each step, not just the document.  Every field is an immutable value, so a snapshot is just
  * a few references - cheap to keep and to restore.
  *
- * @property PuppetModel model The document model at this step.
- * @property Selection selection The object-mode selection at this step.
- * @property Pose pose The live parameter values (scrub position) at this step.
+ * @property PuppetModel   model         The document model at this step.
+ * @property Selection     selection     The object-mode selection at this step.
+ * @property Pose          pose          The live parameter values (scrub position) at this step.
  * @property MeshSelection meshSelection The Edit-mode element selection at this step.
- * @property EditorMode mode The interaction mode (Object / Edit / Pose) at this step.
+ * @property EditorMode    mode          The interaction mode (Object / Edit / Pose) at this step.
  */
 data class EditorSnapshot(
 	val model: PuppetModel,
@@ -59,13 +61,13 @@ data class EditorSnapshot(
 	 */
 	val keySelection: Set<TrackKeyRef> = emptySet(),
 	/**
-	 * The warp lattices shaped in Pose mode but not yet keyed at this step, each standing in for its warp's grid
-	 * blend at [pose].
+	 * The deformers posed in Pose mode but not yet keyed at this step, a warp's lattice or a bone's pivot, each
+	 * standing in for its deformer's grid blend at [pose].
 	 *
-	 * Snapshotted for the reason [pendingChannelEdits] is: a pending lattice is a deliberate edit the viewport shows,
-	 * and it was shaped FOR the pose this snapshot carries, so undo returns to the two together.
+	 * Snapshotted for the reason [pendingChannelEdits] is: a pending form is a deliberate edit the viewport shows,
+	 * and it was made FOR the pose this snapshot carries, so undo returns to the two together.
 	 */
-	val pendingLatticeEdits: Map<DeformerId, WarpLatticeForm> = emptyMap(),
+	val pendingDeformerForms: DeformerFormOverrides = DeformerFormOverrides.Empty,
 )
 
 /**
@@ -73,7 +75,7 @@ data class EditorSnapshot(
  * change is metadata — the snapshot does the undoing — used for the history-panel label and coalescing.
  *
  * @property EditorSnapshot snapshot The state after [change] was applied.
- * @property Change change The change that produced [snapshot], or null for the seed entry.
+ * @property Change         change   The change that produced [snapshot], or null for the seed entry.
  */
 data class HistoryEntry(
 	val snapshot: EditorSnapshot,
@@ -86,8 +88,8 @@ data class HistoryEntry(
  * panel renders it as plain state (clicking a row jumps the session there).  Compose-free, so the label
  * stays a key the UI resolves to a localized string.
  *
- * @property List<HistoryStep> steps The stack oldest-first.
- * @property Int cursor The index of the live step within [steps].
+ * @property List<HistoryStep> steps  The stack oldest-first.
+ * @property Int               cursor The index of the live step within [steps].
  */
 data class HistoryView(
 	val steps: List<HistoryStep>,
@@ -99,7 +101,7 @@ data class HistoryView(
  *
  * @property String? labelKey The label key of the change that produced this step, or null for the seed
  *   (the initial open) entry; the UI maps it to a localized label.
- * @property Boolean saved Whether this exact step is the last-saved baseline (the panel marks it).
+ * @property Boolean saved    Whether this exact step is the last-saved baseline (the panel marks it).
  */
 data class HistoryStep(
 	val labelKey: String?,
@@ -116,8 +118,8 @@ data class HistoryStep(
  * whole prior value.  A future branching "undo tree" can replace the linear backing without touching the
  * session API; v1 is deliberately linear.
  *
- * @param EditorSnapshot initial The seed entry — the state the document opened on.
- * @param Int initialLimit The starting cap; [limit] carries it and may be reassigned later.
+ * @param EditorSnapshot initial      The seed entry — the state the document opened on.
+ * @param Int            initialLimit The starting cap; [limit] carries it and may be reassigned later.
  * @property Int limit The maximum retained entries; the oldest is dropped past this.  Settable at
  *   runtime, since the cap is a user preference.
  */
@@ -163,7 +165,7 @@ class History(
 	 * cursor stays valid.  The seed entry is never dropped below a single retained step.
 	 *
 	 * @param EditorSnapshot snapshot The new live state.
-	 * @param Change change The change that produced it.
+	 * @param Change         change   The change that produced it.
 	 */
 	fun push(snapshot: EditorSnapshot, change: Change) {
 		// Drop the redo branch: everything after the cursor is now an abandoned future.
@@ -185,7 +187,7 @@ class History(
 	 * base itself.
 	 *
 	 * @param EditorSnapshot snapshot The recomputed live state.
-	 * @param Change change The change that produced it (normally the entry's own).
+	 * @param Change         change   The change that produced it (normally the entry's own).
 	 * @return Boolean True when the entry was replaced, false when a redo branch made it refuse.
 	 */
 	fun amendTop(snapshot: EditorSnapshot, change: Change): Boolean {
@@ -196,6 +198,26 @@ class History(
 		entries[cursor] = HistoryEntry(snapshot, change)
 
 		return true
+	}
+
+	/**
+	 * Removes the live entry outright and moves back to the one before it, when the live entry is the step [change]
+	 * produced, nothing sits above it, and an entry sits below.  Unlike [undo] it keeps nothing to redo: the step is
+	 * taken back as though it had never been recorded, which is what a step that came to nothing is owed.
+	 *
+	 * @param Change change The change the live entry must be of, by identity.
+	 * @return EditorSnapshot? The state to restore, or null when the live entry is another step's, a redo branch
+	 *   exists, or it is the stack's only entry.
+	 */
+	fun dropTop(change: Change): EditorSnapshot? {
+		if (canRedo || cursor == 0 || entries[cursor].change !== change) {
+			return null
+		}
+
+		entries.removeAt(cursor)
+		cursor--
+
+		return current
 	}
 
 	/**

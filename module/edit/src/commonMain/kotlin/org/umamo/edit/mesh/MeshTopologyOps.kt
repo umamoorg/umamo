@@ -21,7 +21,7 @@ enum class MergeTarget {
  * cut path).  Null from a builder means the operation refused (nothing applicable, or a degenerate
  * geometry it will not guess at).
  *
- * @property MeshTopologyEdit edit The mesh edit to commit.
+ * @property MeshTopologyEdit edit        The mesh edit to commit.
  * @property Set<MeshElement> newElements The elements selected after the edit (the new topology's ids).
  */
 class TopologyOpResult(
@@ -44,8 +44,8 @@ object MeshTopologyOps {
 	 * no representation of its own and is not carried: duplicating two adjacent vertices yields two
 	 * unconnected points.
 	 *
-	 * @param DrawableMesh mesh The mesh to duplicate within.
-	 * @param Set<Int> coveredVertices The vertices the selection covers.
+	 * @param DrawableMesh mesh            The mesh to duplicate within.
+	 * @param Set<Int>     coveredVertices The vertices the selection covers.
 	 * @return TopologyOpResult? The edit + the copies as the new selection, or null.
 	 */
 	fun duplicateElements(mesh: DrawableMesh, coveredVertices: Set<Int>): TopologyOpResult? {
@@ -115,9 +115,9 @@ object MeshTopologyOps {
 	 * order verbatim.  Unmerged vertices keep their order and the survivor appends last, so its index is
 	 * the same for every target.  Refuses (null) with fewer than two vertices.
 	 *
-	 * @param DrawableMesh mesh The mesh to merge within.
-	 * @param List<Int> orderedVertices The vertices to merge, in selection order (first / last matter).
-	 * @param MergeTarget target Where the survivor lands.
+	 * @param DrawableMesh mesh            The mesh to merge within.
+	 * @param List<Int>    orderedVertices The vertices to merge, in selection order (first / last matter).
+	 * @param MergeTarget  target          Where the survivor lands.
 	 * @return TopologyOpResult? The edit + the survivor as the new selection, or null.
 	 */
 	fun mergeVertices(mesh: DrawableMesh, orderedVertices: List<Int>, target: MergeTarget): TopologyOpResult? {
@@ -231,9 +231,9 @@ object MeshTopologyOps {
 	 * copy - so the following grab pulls that side away, opening a seam.  Refuses (null) when no
 	 * covered vertex's fan splits across the marked and unmarked sides.
 	 *
-	 * @param DrawableMesh mesh The mesh to rip within.
-	 * @param Set<Int> coveredVertices The vertices the selection covers.
-	 * @param Function triangleTakesCopy True when the triangle ordinal should follow the ripped copies
+	 * @param DrawableMesh mesh              The mesh to rip within.
+	 * @param Set<Int>     coveredVertices   The vertices the selection covers.
+	 * @param Function     triangleTakesCopy True when the triangle ordinal should follow the ripped copies
 	 *   (the overlay marks the triangles on the pointer's side).
 	 * @return TopologyOpResult? The edit + the copies as the new selection, or null.
 	 */
@@ -331,9 +331,9 @@ object MeshTopologyOps {
 	 * Deliberately strict: an existing edge, nothing crossed, or a crossing pattern the split rules do
 	 * not cover refuses (null), since a refusal with a notice beats emitting a broken mesh.
 	 *
-	 * @param DrawableMesh mesh The mesh to cut within.
-	 * @param Int vertexA The cut's first endpoint.
-	 * @param Int vertexB The cut's second endpoint.
+	 * @param DrawableMesh mesh    The mesh to cut within.
+	 * @param Int          vertexA The cut's first endpoint.
+	 * @param Int          vertexB The cut's second endpoint.
 	 * @return TopologyOpResult? The edit + the cut path as the new selection, or null.
 	 */
 	fun connectVertices(mesh: DrawableMesh, vertexA: Int, vertexB: Int): TopologyOpResult? {
@@ -580,11 +580,11 @@ object MeshTopologyOps {
  * not name one source per new vertex, so the op refuses rather than build a mesh whose two arrays disagree
  * in length.
  *
- * @param DrawableMesh mesh The mesh before the op.
- * @param FloatArray newPositions The op's canvas positions, two per new vertex.
- * @param FloatArray newUvs The op's texture coordinates.
- * @param IntArray newIndices The op's triangle indices.
- * @param List<VertexSource> sources One source per new vertex.
+ * @param DrawableMesh       mesh         The mesh before the op.
+ * @param FloatArray         newPositions The op's canvas positions, two per new vertex.
+ * @param FloatArray         newUvs       The op's texture coordinates.
+ * @param IntArray           newIndices   The op's triangle indices.
+ * @param List<VertexSource> sources      One source per new vertex.
  * @return DrawableMesh? The replacement mesh, or null when the sources do not match the vertices.
  */
 internal fun editedMesh(mesh: DrawableMesh, newPositions: FloatArray, newUvs: FloatArray, newIndices: IntArray, sources: List<VertexSource>): DrawableMesh? {

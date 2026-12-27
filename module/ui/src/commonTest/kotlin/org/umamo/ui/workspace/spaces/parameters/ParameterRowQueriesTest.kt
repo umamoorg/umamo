@@ -35,8 +35,8 @@ class ParameterRowQueriesTest {
 	/**
 	 * An animatable parameter named apart from its id.
 	 *
-	 * @param ParameterId id The parameter id.
-	 * @param String name The display name.
+	 * @param ParameterId id   The parameter id.
+	 * @param String      name The display name.
 	 * @return Parameter The fixture parameter.
 	 */
 	private fun parameter(id: ParameterId, name: String): Parameter = Parameter(id, name, min = -1f, max = 1f, default = 0f)

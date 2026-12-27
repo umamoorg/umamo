@@ -14,8 +14,8 @@ internal enum class WorldAxis {
  * through untouched, so a value typed on one axis never nudges the other.
  *
  * @param Float worldValue The new coordinate on this axis.
- * @param Float worldX The point's current world x.
- * @param Float worldZ The point's current world z.
+ * @param Float worldX     The point's current world x.
+ * @param Float worldZ     The point's current world z.
  * @return Pair<Float, Float> The point's new world x and z.
  */
 internal fun WorldAxis.moved(worldValue: Float, worldX: Float, worldZ: Float): Pair<Float, Float> =

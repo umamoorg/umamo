@@ -14,7 +14,7 @@ class TestSkipsTest {
 	/**
 	 * Runs a block with the probe property set, and clears the property afterwards.
 	 *
-	 * @param String? value The value to set, or null to leave the property unset.
+	 * @param String?  value The value to set, or null to leave the property unset.
 	 * @param Function block What to run.
 	 */
 	private fun withProperty(value: String?, block: () -> Unit) {

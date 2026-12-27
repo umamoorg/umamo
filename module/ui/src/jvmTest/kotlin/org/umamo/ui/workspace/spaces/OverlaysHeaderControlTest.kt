@@ -17,11 +17,21 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.getString
+import org.umamo.render.ZeroWeights
 import org.umamo.ui.resources.Res
 import org.umamo.ui.resources.overlay_back_facing_opacity
 import org.umamo.ui.resources.overlay_row_dim_back_facing
+import org.umamo.ui.resources.overlay_row_weights
 import org.umamo.ui.resources.overlay_section_lattice
+import org.umamo.ui.resources.overlay_section_weight
+import org.umamo.ui.resources.overlay_zero_weights
+import org.umamo.ui.resources.overlay_zero_weights_active
+import org.umamo.ui.resources.overlay_zero_weights_all
+import org.umamo.ui.resources.overlay_zero_weights_none
 import org.umamo.ui.viewport.GridConfig
+import org.umamo.ui.viewport.OverlayOpacity
+import org.umamo.ui.viewport.OverlayToggle
+import org.umamo.ui.viewport.OverlayZeroWeights
 import org.umamo.ui.workspace.AreaScope
 import org.umamo.ui.workspace.SpaceKind
 import org.umamo.ui.workspace.area.HEADER_TEST_AREA_ID
@@ -70,7 +80,7 @@ class OverlaysHeaderControlTest {
 			clickDescribed(SHOW_OVERLAYS)
 
 			assertFalse(overlays.showOverlays)
-			assertTrue(overlays.showCursor && overlays.showInfo, "the rows keep their own flags")
+			assertTrue(overlays[OverlayToggle.Cursor] && overlays[OverlayToggle.Info], "the rows keep their own flags")
 			clickDescribed(SHOW_OVERLAYS)
 			assertTrue(overlays.showOverlays)
 		}
@@ -88,25 +98,30 @@ class OverlaysHeaderControlTest {
 			assertTrue(popupShows(GRID_ROW) && popupShows(AXES_ROW) && popupShows(SELECTION_TINT_ROW) && popupShows(WIREFRAME_ROW), "a 2D viewport offers the grid, the axes, the tint, and the wireframe")
 			clickMenuEntry(CURSOR_ROW)
 
-			assertFalse(overlays.showCursor)
-			assertTrue(overlays.showInfo && overlays.showOverlays, "the other row and the master are untouched")
+			assertFalse(overlays[OverlayToggle.Cursor])
+			assertTrue(overlays[OverlayToggle.Info] && overlays.showOverlays, "the other row and the master are untouched")
 			clickMenuEntry(INFO_ROW)
-			assertFalse(overlays.showInfo)
+			assertFalse(overlays[OverlayToggle.Info])
 			clickMenuEntry(GRID_ROW)
-			assertFalse(overlays.showGrid)
+			assertFalse(overlays[OverlayToggle.Grid])
 			clickMenuEntry(AXES_ROW)
-			assertFalse(overlays.showAxes)
+			assertFalse(overlays[OverlayToggle.Axes])
 			clickMenuEntry(WIREFRAME_ROW)
-			assertTrue(overlays.showWireframe, "the wireframe row starts off and switches on")
+			assertTrue(overlays[OverlayToggle.Wireframe], "the wireframe row starts off and switches on")
 			clickMenuEntry(SELECTION_TINT_ROW)
-			assertFalse(overlays.showSelectionTint, "the selection tint row starts on and switches off")
+			assertFalse(overlays[OverlayToggle.SelectionTint], "the selection tint row starts on and switches off")
 			clickMenuEntry(CULL_HIDDEN_ROW)
-			assertFalse(overlays.cullHiddenWireframe, "the cull hidden row starts on and switches off")
+			assertFalse(overlays[OverlayToggle.CullHidden], "the cull hidden row starts on and switches off")
 			clickMenuEntry(getString(Res.string.overlay_row_dim_back_facing))
-			assertFalse(overlays.dimBackFacing, "the dim back-facing row starts on and switches off")
+			assertFalse(overlays[OverlayToggle.DimBackFacing], "the dim back-facing row starts on and switches off")
+			clickMenuEntry(getString(Res.string.overlay_row_weights))
+			assertTrue(overlays[OverlayToggle.Weights], "the vertex group weights row starts off and switches on")
 		}
 
-	/** The UV editor's popover offers the grid row but no axis row and no Geometry section, since its surface has neither. */
+	/**
+	 * The UV editor's popover offers the grid row and the Opacity field that fades its islands, but no axis, wireframe,
+	 * selection tint, or weights row, since its surface has none of them.
+	 */
 	@Test
 	fun theUvHeaderOffersGridButNoAxisAndNoWireframe() =
 		runComposeUiTest {
@@ -120,12 +135,13 @@ class OverlaysHeaderControlTest {
 			assertFalse(popupShows(AXES_ROW), "the axis row is not")
 			assertFalse(popupShows(OBJECTS) || popupShows(SELECTION_TINT_ROW), "nor the Objects section with its tint row")
 			assertFalse(popupShows(WIREFRAME_ROW) || popupShows(CULL_HIDDEN_ROW), "nor the wireframe row and its culling")
+			assertFalse(popupShows(getString(Res.string.overlay_section_weight)) || popupShows(getString(Res.string.overlay_row_weights)), "nor the Weight section with its weights row")
 			assertTrue(popupShows(GEOMETRY) && popupShows(OPACITY_FIELD), "the Geometry section stays for the Opacity field, which fades the islands")
 			assertTrue(popupShows(SCALE_FIELD) && popupShows(SUBDIVISIONS_FIELD), "the grid fields are both: the scale is read in texels")
 			assertTrue(popupShows(UV_SCALE_SHOWN) && popupShows(UV_SUBDIVISIONS_SHOWN), "following the application, the fields show the UV grid's own defaults")
 			assertFalse(popupShows(SCALE_SHOWN), "not the 2D viewport's")
 			clickMenuEntry(GRID_ROW)
-			assertFalse(overlays.showGrid)
+			assertFalse(overlays[OverlayToggle.Grid])
 		}
 
 	/** On a UV editor the Scale field is read in texels: typing one gives the area a grid of its own, and the reset beside it takes it back. */
@@ -208,8 +224,8 @@ class OverlaysHeaderControlTest {
 
 			clickDescribed(VIEWPORT_OVERLAYS)
 			clickMenuEntry(INFO_ROW)
-			assertFalse(overlays.showInfo)
-			assertTrue(overlays.showCursor)
+			assertFalse(overlays[OverlayToggle.Info])
+			assertTrue(overlays[OverlayToggle.Cursor])
 		}
 
 	/** With no document the 2D viewport's control is on the strip but disabled, like the header's other chips. */
@@ -332,24 +348,46 @@ class OverlaysHeaderControlTest {
 			assertTrue(popupShows(OPACITY_FIELD) && popupShows(OPACITY_SHOWN), "the field shows the whole opacity as a percent")
 
 			commitPopupField(OPACITY_SHOWN, WIREFRAME_OPACITY_INDEX, typed = null)
-			assertEquals(1f, overlays.wireframeOpacity, "leaving the field with the percent it showed is no edit")
+			assertEquals(1f, overlays[OverlayOpacity.Wireframe], "leaving the field with the percent it showed is no edit")
 			assertTrue(overlays.isAtDefaults, "and the area is still at its defaults")
 
 			commitPopupField(OPACITY_SHOWN, WIREFRAME_OPACITY_INDEX, typed = "30")
-			assertEquals(0.3f, overlays.wireframeOpacity, "the typed percent is the area's opacity")
-			assertEquals(1f, overlays.deformerOpacity, "and the deformers' opacity is left alone")
+			assertEquals(0.3f, overlays[OverlayOpacity.Wireframe], "the typed percent is the area's opacity")
+			assertEquals(1f, overlays[OverlayOpacity.Deformers], "and the deformers' opacity is left alone")
 			assertTrue(popupShows("30"), "and the field shows it")
 
 			commitPopupField("30", 0, typed = "0")
-			assertEquals(0f, overlays.wireframeOpacity, "zero is allowed: the wireframe vanishes while its row stays as set")
+			assertEquals(0f, overlays[OverlayOpacity.Wireframe], "zero is allowed: the wireframe vanishes while its row stays as set")
+		}
+
+	/** The Objects section has one row for the warps and one for the bones; each starts off and flips its own flag alone. */
+	@Test
+	fun theWarpsAndBonesRowsEachFlipTheirOwnFlag() =
+		runComposeUiTest {
+			val scope = AreaScope(HEADER_TEST_AREA_ID)
+			setAreaHeader(kind = SpaceKind.Viewport2D, headerWidth = 900.dp, puppet = mutableStateOf(emptyHeaderPuppet()), scope = scope)
+			val overlays = scope.spaceState(VIEWPORT_VIEW_STATE_KEY) { Viewport2DViewState() }.overlays
+			clickDescribed(VIEWPORT_OVERLAYS)
+
+			assertTrue(popupShows(WARPS_ROW) && popupShows(BONES_ROW), "one row for each kind of deformer")
+			assertTrue(popupTextTops(WARPS_ROW).single() < popupTextTops(BONES_ROW).single(), "the warps' above the bones'")
+			clickMenuEntry(BONES_ROW)
+			assertTrue(overlays[OverlayToggle.Bones], "the bones row starts off and switches on")
+			assertFalse(overlays[OverlayToggle.Warps], "and leaves the warps' row alone")
+			clickMenuEntry(WARPS_ROW)
+			assertTrue(overlays[OverlayToggle.Warps] && overlays[OverlayToggle.Bones], "the warps row switches on beside it")
+			clickMenuEntry(BONES_ROW)
+			assertFalse(overlays[OverlayToggle.Bones])
+			assertTrue(overlays[OverlayToggle.Warps], "and each switches off alone")
 		}
 
 	/**
-	 * A 2D viewport's deformers have an Opacity field of their own, under the Deformers row and above the Geometry
-	 * heading: a typed percent writes the area's deformer opacity, zero included, and leaves the wireframe's alone.
+	 * A 2D viewport's deformers have an Opacity field of their own, under the Warp Deformers and Bones rows and above
+	 * the Geometry heading: a typed percent writes the area's deformer opacity, zero included, and leaves the
+	 * wireframe's alone.
 	 */
 	@Test
-	fun theDeformerOpacityFieldSitsUnderDeformersAndWritesItsOwnOpacity() =
+	fun theDeformerOpacityFieldSitsUnderTheDeformerRowsAndWritesItsOwnOpacity() =
 		runComposeUiTest {
 			val scope = AreaScope(HEADER_TEST_AREA_ID)
 			setAreaHeader(kind = SpaceKind.Viewport2D, headerWidth = 900.dp, puppet = mutableStateOf(emptyHeaderPuppet()), scope = scope)
@@ -357,16 +395,16 @@ class OverlaysHeaderControlTest {
 			clickDescribed(VIEWPORT_OVERLAYS)
 
 			val opacityTops = popupTextTops(OPACITY_FIELD)
-			assertEquals(2, opacityTops.size, "a 2D viewport has two Opacity fields")
-			assertTrue(popupTextTops(DEFORMERS_ROW).single() < opacityTops[DEFORMER_OPACITY_INDEX], "the deformers' sits under the Deformers row")
+			assertEquals(3, opacityTops.size, "a 2D viewport has three Opacity fields")
+			assertTrue(popupTextTops(BONES_ROW).single() < opacityTops[DEFORMER_OPACITY_INDEX], "the deformers' sits under the Warp Deformers and Bones rows")
 			assertTrue(opacityTops[DEFORMER_OPACITY_INDEX] < popupTextTops(GEOMETRY).single(), "and above the Geometry heading")
 
 			commitPopupField(OPACITY_SHOWN, DEFORMER_OPACITY_INDEX, typed = "40")
-			assertEquals(0.4f, overlays.deformerOpacity, "the typed percent is the area's deformer opacity")
-			assertEquals(1f, overlays.wireframeOpacity, "and the wireframe's is left alone")
+			assertEquals(0.4f, overlays[OverlayOpacity.Deformers], "the typed percent is the area's deformer opacity")
+			assertEquals(1f, overlays[OverlayOpacity.Wireframe], "and the wireframe's is left alone")
 
 			commitPopupField("40", 0, typed = "0")
-			assertEquals(0f, overlays.deformerOpacity, "zero is allowed: the lattices vanish while the Deformers row stays as set")
+			assertEquals(0f, overlays[OverlayOpacity.Deformers], "zero is allowed: the lattices and bones vanish while their rows stay as set")
 		}
 
 	/**
@@ -388,20 +426,61 @@ class OverlaysHeaderControlTest {
 			assertTrue(latticeTop < rowTop && rowTop < fieldTop, "with the row under it, and the field under the row")
 
 			commitPopupField(BACK_FACING_OPACITY_SHOWN, 0, typed = "55")
-			assertEquals(0.55f, overlays.backFacingOpacity, "the typed percent is the area's back-facing opacity")
-			assertEquals(1f, overlays.deformerOpacity, "and the deformers' is left alone")
+			assertEquals(0.55f, overlays[OverlayOpacity.BackFacing], "the typed percent is the area's back-facing opacity")
+			assertEquals(1f, overlays[OverlayOpacity.Deformers], "and the deformers' is left alone")
 
 			commitPopupField("55", 0, typed = "0")
-			assertEquals(0f, overlays.backFacingOpacity, "zero is allowed: the back vanishes while the row stays as set")
-			assertTrue(overlays.dimBackFacing)
+			assertEquals(0f, overlays[OverlayOpacity.BackFacing], "zero is allowed: the back vanishes while the row stays as set")
+			assertTrue(overlays[OverlayToggle.DimBackFacing])
+		}
+
+	/**
+	 * A 2D viewport's Weight section, between Geometry and Lattice, holds the Vertex Group Weights row with its Opacity
+	 * and Zero Weights under it: a typed percent writes the weights' opacity alone, and a choice picked from the Zero
+	 * Weights list lands with the popover still open.
+	 */
+	@Test
+	fun theWeightsFieldsSitUnderTheirRowAndWriteTheAreasState() =
+		runComposeUiTest {
+			val scope = AreaScope(HEADER_TEST_AREA_ID)
+			setAreaHeader(kind = SpaceKind.Viewport2D, headerWidth = 900.dp, puppet = mutableStateOf(emptyHeaderPuppet()), scope = scope)
+			val overlays = scope.spaceState(VIEWPORT_VIEW_STATE_KEY) { Viewport2DViewState() }.overlays
+			val zeroWeights = getString(Res.string.overlay_zero_weights)
+			val active = getString(Res.string.overlay_zero_weights_active)
+			val all = getString(Res.string.overlay_zero_weights_all)
+			clickDescribed(VIEWPORT_OVERLAYS)
+
+			val tops =
+				listOf(
+					popupTextTops(GEOMETRY).single(),
+					popupTextTops(getString(Res.string.overlay_section_weight)).single(),
+					popupTextTops(getString(Res.string.overlay_row_weights)).single(),
+					popupTextTops(OPACITY_FIELD)[WEIGHT_OPACITY_INDEX],
+					popupTextTops(zeroWeights).single(),
+					popupTextTops(getString(Res.string.overlay_section_lattice)).single(),
+				)
+			assertEquals(tops.sorted(), tops, "the heading, the row, and its two fields run in order between Geometry and Lattice")
+			assertEquals(tops.size, tops.toSet().size)
+
+			commitPopupField(WEIGHT_OPACITY_SHOWN, 0, typed = "40")
+			assertEquals(0.4f, overlays[OverlayOpacity.Weights], "the typed percent is the weights' opacity")
+			assertEquals(1f, overlays[OverlayOpacity.Wireframe], "and the wireframe's is left alone")
+			assertEquals(1f, overlays[OverlayOpacity.Deformers], "and so is the deformers'")
+
+			clickMenuEntry(active)
+			assertTrue(popupShows(all) && popupShows(getString(Res.string.overlay_zero_weights_none)), "the field opens its three choices")
+			clickMenuEntry(all)
+			assertEquals(ZeroWeights.All, overlays[OverlayZeroWeights])
+			assertTrue(popupShows(zeroWeights) && popupShows(all), "the popover stays open and shows the choice")
+			assertFalse(popupShows(active), "with the list closed")
 		}
 
 	/**
 	 * Clicks the [index]th popover field showing [shown] in layout order, types [typed] into it when given, and commits
 	 * with Enter.
 	 *
-	 * @param String shown The text the field shows.
-	 * @param Int index Which of the fields showing it, in layout order.
+	 * @param String  shown The text the field shows.
+	 * @param Int     index Which of the fields showing it, in layout order.
 	 * @param String? typed What to type, or null to commit what it shows.
 	 */
 	private fun ComposeUiTest.commitPopupField(shown: String, index: Int, typed: String?) {
@@ -475,7 +554,8 @@ class OverlaysHeaderControlTest {
 		const val INFO_ROW = "General Information"
 		const val OBJECTS = "Objects"
 		const val SELECTION_TINT_ROW = "Selection Tint"
-		const val DEFORMERS_ROW = "Deformers"
+		const val WARPS_ROW = "Warp Deformers"
+		const val BONES_ROW = "Bones"
 		const val WIREFRAME_ROW = "Wireframe"
 		const val CULL_HIDDEN_ROW = "Cull Hidden"
 
@@ -494,9 +574,13 @@ class OverlaysHeaderControlTest {
 		/** What the Back-Facing Opacity field shows at the area's default. */
 		const val BACK_FACING_OPACITY_SHOWN = "30"
 
-		/** On a 2D viewport, the Opacity fields in layout order: the deformers' (Objects), then the wireframe's (Geometry). */
+		/** What the weights' Opacity field shows at the area's default. */
+		const val WEIGHT_OPACITY_SHOWN = "75"
+
+		/** On a 2D viewport, the Opacity fields in layout order: the deformers' (Objects), the wireframe's (Geometry), then the weights' (Weight). */
 		const val DEFORMER_OPACITY_INDEX = 0
 		const val WIREFRAME_OPACITY_INDEX = 1
+		const val WEIGHT_OPACITY_INDEX = 2
 
 		/** The overflow chip's English name. */
 		const val MORE = "More"

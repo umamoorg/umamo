@@ -51,12 +51,12 @@ fun PropertyLine(text: String) {
  * [trailingGutter] shrinks the control only, so a row reserving room for an out-of-row adornment (an
  * [AspectLockFieldPair]'s lock) still lines up with the plain rows above and below it.
  *
- * @param String label The localized field label.
- * @param String description What the field does, as the label's tooltip; blank attaches none.
- * @param UmamoIcon? icon A glyph drawn just before the label, or null for a text-only label.
- * @param Dp trailingGutter Space reserved after the control for an out-of-row adornment (0 for none).
- * @param Modifier modifier The layout modifier, applied to the row.
- * @param Function control The editable control (a fillMaxWidth NumberField, SelectField, etc.).
+ * @param String     label          The localized field label.
+ * @param String     description    What the field does, as the label's tooltip; blank attaches none.
+ * @param UmamoIcon? icon           A glyph drawn just before the label, or null for a text-only label.
+ * @param Dp         trailingGutter Space reserved after the control for an out-of-row adornment (0 for none).
+ * @param Modifier   modifier       The layout modifier, applied to the row.
+ * @param Function   control        The editable control (a fillMaxWidth NumberField, SelectField, etc.).
  */
 @Composable
 fun PropertyFieldRow(
@@ -84,13 +84,13 @@ fun PropertyFieldRow(
  * [heading] names the row: a group of toggles under one heading is its first row with the heading and the
  * rows under it without.
  *
- * @param Boolean checked The current state.
- * @param Function onCheckedChange The toggle callback.
- * @param String label The checkbox's own label (drawn to the right of the box).
- * @param String description What the toggle does, as the checkbox's tooltip; blank attaches none.
- * @param String heading The label in the left half, right-aligned like a field row's; blank leaves it empty.
- * @param KeyedFieldState keyState The keyform state to tint the box's border with.
- * @param Boolean enabled When false the state still shows but dimmed, and a click does nothing.
+ * @param Boolean         checked         The current state.
+ * @param Function        onCheckedChange The toggle callback.
+ * @param String          label           The checkbox's own label (drawn to the right of the box).
+ * @param String          description     What the toggle does, as the checkbox's tooltip; blank attaches none.
+ * @param String          heading         The label in the left half, right-aligned like a field row's; blank leaves it empty.
+ * @param KeyedFieldState keyState        The keyform state to tint the box's border with.
+ * @param Boolean         enabled         When false the state still shows but dimmed, and a click does nothing.
  */
 @Composable
 fun PropertyCheckboxRow(
@@ -122,7 +122,7 @@ fun PropertyCheckboxRow(
 /**
  * The right-aligned label a property row's left half shows, led by an optional glyph.
  *
- * @param String text The already-localized label.
+ * @param String     text The already-localized label.
  * @param UmamoIcon? icon A glyph drawn just before the text, or null for none.
  */
 @Composable

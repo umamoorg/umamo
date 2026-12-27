@@ -12,6 +12,7 @@ import org.umamo.ui.viewport.GridConfig
 import org.umamo.ui.viewport.LocalAreaOverlays
 import org.umamo.ui.viewport.ModalOperatorBadge
 import org.umamo.ui.viewport.OverlaySurface
+import org.umamo.ui.viewport.OverlayToggle
 import org.umamo.ui.viewport.ViewportZoomBadge
 import kotlin.math.roundToInt
 
@@ -23,10 +24,10 @@ import kotlin.math.roundToInt
  * The zoom readout reads the LIVE [liveCamera]: the wheel updates it immediately, where the frame
  * camera lags the raster by a few frames.
  *
- * @param String areaId This viewport's area id (gates the badge to the initiating area).
- * @param EditorSession session The session whose operator state and selections this HUD surfaces.
+ * @param String          areaId     This viewport's area id (gates the badge to the initiating area).
+ * @param EditorSession   session    The session whose operator state and selections this HUD surfaces.
  * @param ViewportCamera? liveCamera The area's live service camera feeding the zoom readout; null before the first fit.
- * @param Modifier modifier The layout modifier (the host passes a stack fill).
+ * @param Modifier        modifier   The layout modifier (the host passes a stack fill).
  */
 @Composable
 fun ViewportHudOverlay(
@@ -82,7 +83,7 @@ fun ViewportHudOverlay(
 	// The area-wide info chips: the top-left active-mesh label and the bottom-left zoom readout.  The
 	// UV editor gets the same chips through its own assembly, UvHudOverlay.  They are what the area's
 	// General Information overlay toggle covers; the operator badge above is feedback and always shows.
-	if (LocalAreaOverlays.current?.effectiveInfo != false) {
+	if (LocalAreaOverlays.current?.shows(OverlayToggle.Info) != false) {
 		ActiveMeshInfoLabel(session = session, modifier = modifier, showsDeformers = true)
 		ViewportZoomBadge(camera = liveCamera, modifier = modifier)
 	}

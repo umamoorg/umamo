@@ -52,7 +52,7 @@ class OutlinerTreeEditsTest {
 	/**
 	 * A minimal rotation deformer for armature-shape tests (the kind is irrelevant to drop routing).
 	 *
-	 * @param DeformerId id The deformer's id.
+	 * @param DeformerId  id     The deformer's id.
 	 * @param DeformerId? parent Its nesting parent, or null at the armature root.
 	 * @return Deformer The deformer.
 	 */

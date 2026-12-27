@@ -1,7 +1,7 @@
 // :geometry — pure vector geometry with zero project dependencies: Shewchuk's robust orient2d /
-// incircle predicates and the Delaunay triangulation the auto-mesh is built on.  It knows no pixels,
-// puppets, or formats; :format (the alpha contour simplifier), :interop (the mesher), and :edit (mesh
-// tools) consume it.
+// incircle predicates, the Delaunay triangulation the auto-mesh is built on, and the weights a mesh's
+// vertices take from line segments near them.  It knows no pixels, puppets, or formats; :format (the
+// alpha contour simplifier), :interop (the mesher), and :edit (mesh tools and bone binding) consume it.
 
 plugins {
 	alias(libs.plugins.kotlinMultiplatform)

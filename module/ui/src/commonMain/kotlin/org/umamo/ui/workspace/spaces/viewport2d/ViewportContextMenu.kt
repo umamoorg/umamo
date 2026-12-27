@@ -20,11 +20,79 @@ import org.umamo.ui.resources.menu_select
  *
  * A command family comes in as a submenu, its rows and its rules listed from the registry, so the command tables are
  * what say which commands the submenu offers.  A family a pie draws goes under the title of the command that opens
- * the pie, and since the pie lists the same family, a grayed chip is a grayed row.  The selection rows group under a
+ * the pie, and since the pie's chips are that family's, a grayed chip is a grayed row.  The selection rows group under a
  * Select submenu, which is the Select menu itself in Object mode and its first block elsewhere, and grays out only
  * when nothing under it can be picked.  Operations driven by the pointer's position (Rip, Vertex Slide, the object
  * switch) stay off it: from a menu, the pointer is on the menu.
  */
+
+/**
+ * Object mode's rows: whole-object operations, the Select menu, the snaps, the art meshes, the deformers made over
+ * the selection, the selected bones' angle parameters and names, and the weight tools.
+ */
+private val OBJECT_ROWS =
+	listOf(
+		CommandMenuRow.Single("mesh.duplicate"),
+		CommandMenuRow.Single("object.delete"),
+		CommandMenuRow.Family(CommandFamily.Parent, openerId = "object.parent"),
+		CommandMenuRow.Separator,
+		CommandMenuRow.Single("object.toggleVisibility"),
+		CommandMenuRow.Single("object.hideUnselected"),
+		CommandMenuRow.Single("object.unhideAll"),
+		CommandMenuRow.Separator,
+		CommandMenuRow.Family(CommandFamily.Select),
+		CommandMenuRow.Separator,
+		CommandMenuRow.Family(CommandFamily.Snap, openerId = "snap.pie"),
+		CommandMenuRow.Separator,
+		CommandMenuRow.Single("mesh.generateFromArt"),
+		CommandMenuRow.Single("mesh.generateQuad"),
+		CommandMenuRow.Separator,
+		CommandMenuRow.Family(CommandFamily.Add, openerId = "object.add"),
+		CommandMenuRow.Single("bone.addAngleParameter"),
+		CommandMenuRow.Family(CommandFamily.BoneNames),
+		CommandMenuRow.Separator,
+		CommandMenuRow.Family(CommandFamily.Weights),
+		CommandMenuRow.Separator,
+		CommandMenuRow.Single("view.frameSelected"),
+	)
+
+// Edit mode's menu entries.
+private val EDIT_ROWS =
+	listOf(
+		CommandMenuRow.Family(CommandFamily.MergeTarget, openerId = "mesh.merge"),
+		CommandMenuRow.Single("mesh.connect"),
+		CommandMenuRow.Single("mesh.duplicate"),
+		CommandMenuRow.Single("mesh.extrude"),
+		CommandMenuRow.Separator,
+		selectSubmenu(listOf(CommandMenuRow.Single("mesh.selectLinked"))),
+		CommandMenuRow.Separator,
+		CommandMenuRow.Family(CommandFamily.Snap, openerId = "snap.pie"),
+		CommandMenuRow.Separator,
+		CommandMenuRow.Family(CommandFamily.VertexGroups, openerId = "vertexGroup.pie"),
+		CommandMenuRow.Family(CommandFamily.Weights),
+		CommandMenuRow.Separator,
+		CommandMenuRow.Single("mesh.generateFromArt"),
+		CommandMenuRow.Single("mesh.generateQuad"),
+		CommandMenuRow.Single("lattice.subdivide"),
+		CommandMenuRow.Separator,
+		CommandMenuRow.Single("view.frameSelected"),
+	)
+
+/** Pose mode's rows: keying the posed warps, clearing what is held, the posed bones' names, the element selection, and the snaps. */
+private val POSE_ROWS =
+	listOf(
+		CommandMenuRow.Members(CommandFamily.KeyformKey),
+		CommandMenuRow.Family(CommandFamily.InsertKey, openerId = "keyform.insertPie"),
+		CommandMenuRow.Single("keyform.clearPoseEdits"),
+		CommandMenuRow.Separator,
+		CommandMenuRow.Family(CommandFamily.BoneNames),
+		CommandMenuRow.Separator,
+		selectSubmenu(emptyList()),
+		CommandMenuRow.Separator,
+		CommandMenuRow.Family(CommandFamily.Snap, openerId = "snap.pie"),
+		CommandMenuRow.Separator,
+		CommandMenuRow.Single("view.frameSelected"),
+	)
 
 /**
  * A Select submenu for a mode with no object kinds to filter by: Select All and Invert, then [extraRows].
@@ -36,60 +104,6 @@ private fun selectSubmenu(extraRows: List<CommandMenuRow>): CommandMenuRow =
 	CommandMenuRow.Submenu(
 		Res.string.menu_select,
 		listOf(CommandMenuRow.Members(CommandSection.SelectEverything)) + extraRows,
-	)
-
-/**
- * Object mode's rows: whole-object operations, the Select menu, the snaps, the art meshes, and wrapping the selection
- * in a warp.
- */
-private val OBJECT_ROWS =
-	listOf(
-		CommandMenuRow.Single("mesh.duplicate"),
-		CommandMenuRow.Single("object.toggleVisibility"),
-		CommandMenuRow.Single("object.hideUnselected"),
-		CommandMenuRow.Single("object.unhideAll"),
-		CommandMenuRow.Separator,
-		CommandMenuRow.Family(CommandFamily.Select),
-		CommandMenuRow.Separator,
-		CommandMenuRow.Family(CommandFamily.Snap, openerId = "snap.pie"),
-		CommandMenuRow.Separator,
-		CommandMenuRow.Single("mesh.generateFromArt"),
-		CommandMenuRow.Single("mesh.generateQuad"),
-		CommandMenuRow.Single("deformer.createWarp"),
-		CommandMenuRow.Separator,
-		CommandMenuRow.Single("view.frameSelected"),
-	)
-
-/** Edit mode's rows: the topology operations, the element selection, the snaps, the art meshes, and the lattice resolution. */
-private val EDIT_ROWS =
-	listOf(
-		CommandMenuRow.Family(CommandFamily.MergeTarget, openerId = "mesh.merge"),
-		CommandMenuRow.Single("mesh.connect"),
-		CommandMenuRow.Single("mesh.duplicate"),
-		CommandMenuRow.Separator,
-		selectSubmenu(listOf(CommandMenuRow.Single("mesh.selectLinked"))),
-		CommandMenuRow.Separator,
-		CommandMenuRow.Family(CommandFamily.Snap, openerId = "snap.pie"),
-		CommandMenuRow.Separator,
-		CommandMenuRow.Single("mesh.generateFromArt"),
-		CommandMenuRow.Single("mesh.generateQuad"),
-		CommandMenuRow.Single("lattice.subdivide"),
-		CommandMenuRow.Separator,
-		CommandMenuRow.Single("view.frameSelected"),
-	)
-
-/** Pose mode's rows: keying the posed warps, clearing what is held, the element selection, and the snaps. */
-private val POSE_ROWS =
-	listOf(
-		CommandMenuRow.Members(CommandFamily.KeyformKey),
-		CommandMenuRow.Family(CommandFamily.InsertKey, openerId = "keyform.insertPie"),
-		CommandMenuRow.Single("keyform.clearPoseEdits"),
-		CommandMenuRow.Separator,
-		selectSubmenu(emptyList()),
-		CommandMenuRow.Separator,
-		CommandMenuRow.Family(CommandFamily.Snap, openerId = "snap.pie"),
-		CommandMenuRow.Separator,
-		CommandMenuRow.Single("view.frameSelected"),
 	)
 
 /**

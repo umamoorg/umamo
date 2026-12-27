@@ -219,7 +219,7 @@ public class SerializeEngine internal constructor(
 		/**
 		 * Builds an engine for the given model classes (registered by their @SerialTag / simple name).
 		 *
-		 * @param Collection         classes     The model classes to register.
+		 * @param Collection           classes     The model classes to register.
 		 * @param SerializeDiagnostics diagnostics Sink for unmodeled-tag reports (default no-op).
 		 * @return SerializeEngine A ready engine.
 		 */

@@ -41,8 +41,8 @@ fun rememberStringSetting(key: String, default: String): MutableState<String> {
  * [backing] at once so the new value is visible on the very next read without waiting for the flow to
  * round-trip.
  *
- * @property Settings           settings The settings instance the write persists into.
- * @property String             key      The dotted key being bound.
+ * @property Settings     settings The settings instance the write persists into.
+ * @property String       key      The dotted key being bound.
  * @property MutableState backing  The local state mirroring the merged value.
  */
 private class WriteThroughSettingState(
@@ -69,7 +69,7 @@ private class WriteThroughSettingState(
  * counterpart for numeric keys, with the same auto-save and external-change semantics.
  *
  * @param String key     The dotted settings key (e.g. "viewport.zoomStepPercent").
- * @param Int default The value used when the key is absent (rarely hit; defaultSettings.json seeds most).
+ * @param Int    default The value used when the key is absent (rarely hit; defaultSettings.json seeds most).
  * @return MutableState A state whose getter reads the merged value and whose setter persists to the user layer.
  */
 @Composable
@@ -93,8 +93,8 @@ fun rememberIntSetting(key: String, default: Int): MutableState<Int> {
  * The [MutableState] returned by [rememberIntSetting]: the numeric twin of
  * [WriteThroughSettingState], persisting through [Settings.setInt].
  *
- * @property Settings           settings The settings instance the write persists into.
- * @property String             key      The dotted key being bound.
+ * @property Settings     settings The settings instance the write persists into.
+ * @property String       key      The dotted key being bound.
  * @property MutableState backing  The local state mirroring the merged value.
  */
 private class WriteThroughIntSettingState(
@@ -145,8 +145,8 @@ fun rememberDoubleSetting(key: String, default: Double): MutableState<Double> {
  * The [MutableState] returned by [rememberDoubleSetting]: the numeric twin of
  * [WriteThroughSettingState], persisting through [Settings.setDouble].
  *
- * @property Settings           settings The settings instance the write persists into.
- * @property String             key      The dotted key being bound.
+ * @property Settings     settings The settings instance the write persists into.
+ * @property String       key      The dotted key being bound.
  * @property MutableState backing  The local state mirroring the merged value.
  */
 private class WriteThroughDoubleSettingState(
@@ -172,7 +172,7 @@ private class WriteThroughDoubleSettingState(
  * A write-through, reactive binding to one boolean-valued setting - the [rememberStringSetting]
  * counterpart for flag keys, with the same auto-save and external-change semantics.
  *
- * @param String key     The dotted settings key (e.g. "viewport.rendering.supersample").
+ * @param String  key     The dotted settings key (e.g. "viewport.rendering.supersample").
  * @param Boolean default The value used when the key is absent (rarely hit; defaultSettings.json seeds most).
  * @return MutableState A state whose getter reads the merged value and whose setter persists to the user layer.
  */
@@ -197,8 +197,8 @@ fun rememberBooleanSetting(key: String, default: Boolean): MutableState<Boolean>
  * The [MutableState] returned by [rememberBooleanSetting]: the flag twin of
  * [WriteThroughSettingState], persisting through [Settings.setBoolean].
  *
- * @property Settings           settings The settings instance the write persists into.
- * @property String             key      The dotted key being bound.
+ * @property Settings     settings The settings instance the write persists into.
+ * @property String       key      The dotted key being bound.
  * @property MutableState backing  The local state mirroring the merged value.
  */
 private class WriteThroughBooleanSettingState(

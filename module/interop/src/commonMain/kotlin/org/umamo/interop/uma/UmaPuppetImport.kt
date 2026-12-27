@@ -25,12 +25,14 @@ import org.umamo.format.uma.puppet.UmaPart
 import org.umamo.format.uma.puppet.UmaPartBlendShape
 import org.umamo.format.uma.puppet.UmaPartComposite
 import org.umamo.format.uma.puppet.UmaPuppet
+import org.umamo.format.uma.puppet.UmaSkin
 import org.umamo.runtime.model.AlphaBlendMode
 import org.umamo.runtime.model.AtlasTileId
 import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.BlendShapeBinding
 import org.umamo.runtime.model.BlendWeightLimit
 import org.umamo.runtime.model.BlendWeightLimitPoint
+import org.umamo.runtime.model.BoneEnvelope
 import org.umamo.runtime.model.ChannelGrids
 import org.umamo.runtime.model.ChannelValue
 import org.umamo.runtime.model.ChannelValueKind
@@ -66,6 +68,8 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationForm
 import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.runtime.model.RuntimeTarget
+import org.umamo.runtime.model.SkinBinding
+import org.umamo.runtime.model.SkinInfluence
 import org.umamo.runtime.model.WarpForm
 import org.umamo.runtime.model.WarpLatticeForm
 import org.umamo.runtime.model.latticeDepthOf
@@ -245,6 +249,8 @@ object UmaPuppetImport {
 					parent = record.parent?.let(::DeformerId),
 					partId = record.part?.let(::PartId),
 					baseAngle = checkNotNull(record.baseAngle) { "the codec checked a rotation has baseAngle" },
+					length = checkNotNull(record.length) { "the codec checked a rotation has length" },
+					envelope = record.envelope?.let { envelope -> BoneEnvelope(envelope.headRadius, envelope.tailRadius, envelope.falloff) },
 					geometryGrid = record.geometry?.let(::rotationGridOf),
 					channelGrids = channelsOf(record.channels),
 					blendShapes = record.blendShapes.orEmpty().map(::rotationBlendShapeOf),
@@ -290,6 +296,26 @@ object UmaPuppetImport {
 			texturePage = record.texturePage ?: -1,
 			atlasTileId = record.atlasTile?.let(::AtlasTileId),
 			blendShapes = record.blendShapes.orEmpty().map(::meshBlendShapeOf),
+			skin = record.skin?.let(::skinOf),
+		)
+
+	/**
+	 * UMA §4.15: a drawable's skin.
+	 *
+	 * @param UmaSkin record The record.
+	 * @return SkinBinding The skin.
+	 */
+	private fun skinOf(record: UmaSkin): SkinBinding =
+		SkinBinding(
+			record.influences.map { influence ->
+				SkinInfluence(
+					deformerId = DeformerId(influence.deformer),
+					vertices = influence.vertices,
+					weights = influence.weights,
+					restPositions = influence.restPositions,
+					offsetGrid = influence.offsets?.let(::meshGridOf),
+				)
+			},
 		)
 
 	/**
@@ -320,7 +346,7 @@ object UmaPuppetImport {
 	private fun axesOf(records: List<UmaAxis>): List<KeyformAxis> = records.map { axis -> KeyformAxis(ParameterId(axis.parameter), axis.keys.toFloatArray()) }
 
 	/**
-	 * UMA §4.11: a drawable's geometry grid.
+	 * UMA §4.11: a grid of position deltas, a drawable's geometry or a skin influence's offsets.
 	 *
 	 * @param UmaMeshGrid record The record.
 	 * @return KeyformGrid The grid.

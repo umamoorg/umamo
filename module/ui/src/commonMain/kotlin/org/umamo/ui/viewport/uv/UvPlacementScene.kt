@@ -20,8 +20,8 @@ import org.umamo.runtime.model.PuppetAtlas
 /**
  * One drive of a placement gesture as the area's scene shows it.
  *
- * @property PlacementGesture gesture The frozen gesture (its movers' trims, crops, and old placements).
- * @property PlacementDragResult result The drive's evaluation (the new placements and the collisions).
+ * @property PlacementGesture            gesture              The frozen gesture (its movers' trims, crops, and old placements).
+ * @property PlacementDragResult         result               The drive's evaluation (the new placements and the collisions).
  * @property Map<DrawableId, FloatArray> previewPositionsById Each moving island's display positions under it.
  */
 internal class PlacementDragView(
@@ -33,8 +33,8 @@ internal class PlacementDragView(
 /**
  * What the placement gesture shows in its area's scene, one value per change.
  *
- * @property PlacementDragView? drag The drag in flight, or null.
- * @property PlacementGhost? ghost The last landing's ghost, or null.
+ * @property PlacementDragView? drag  The drag in flight, or null.
+ * @property PlacementGhost?    ghost The last landing's ghost, or null.
  */
 internal class UvPlacementScene(
 	val drag: PlacementDragView?,
@@ -99,8 +99,8 @@ internal class PlacementGhost(
  * commit makes a new one.  Whether its pages have landed is the engine's call, made against the pages it has
  * applied.
  *
- * @param PlacementGhost? ghost The last published ghost, or null.
- * @param PuppetAtlas committedAtlas The session's committed atlas.
+ * @param PlacementGhost? ghost          The last published ghost, or null.
+ * @param PuppetAtlas     committedAtlas The session's committed atlas.
  * @return PlacementGhost? The ghost, or null when there is none or its atlas is no longer committed.
  */
 internal fun activePlacementGhost(ghost: PlacementGhost?, committedAtlas: PuppetAtlas): PlacementGhost? =

@@ -1,5 +1,8 @@
 package org.umamo.runtime.model
 
+/** The two triangles a birth quad is always wound with: corners in the order left-top, right-top, right-bottom, left-bottom. */
+private val BIRTH_QUAD_INDICES = intArrayOf(0, 1, 2, 0, 2, 3)
+
 /**
  * An art mesh's static geometry: two sets of interleaved positions (x then y per vertex), the [uvs], and
  * the triangle [indices] (three per polygon).
@@ -64,9 +67,6 @@ class DrawableMesh(
 	}
 }
 
-/** The two triangles a birth quad is always wound with: corners in the order left-top, right-top, right-bottom, left-bottom. */
-private val BIRTH_QUAD_INDICES = intArrayOf(0, 1, 2, 0, 2, 3)
-
 /**
  * Whether this mesh is still the quad an artwork import gave the drawable at birth, untouched since:
  * four corners wound as the import winds them, an axis-aligned rectangle, and texture coordinates under
@@ -74,12 +74,12 @@ private val BIRTH_QUAD_INDICES = intArrayOf(0, 1, 2, 0, 2, 3)
  * untouched quad from an authored mesh.  A reload re-births an untouched quad over the new art, since it
  * has nothing to preserve.
  *
- * @param FloatArray artUvs      The mesh's texture coordinates in the ART frame (0..1 across the tile).
- * @param Int        tileWidth   The tile's width in pixels.
- * @param Int        tileHeight  The tile's height in pixels.
- * @param Float      layerLeft   The layer's canvas x at the last read - the art frame's origin.
- * @param Float      layerTop    The layer's canvas y at the last read.
- * @param Float      tolerance   How far, in pixels, a corner may sit from its texel before the quad
+ * @param FloatArray artUvs     The mesh's texture coordinates in the ART frame (0..1 across the tile).
+ * @param Int        tileWidth  The tile's width in pixels.
+ * @param Int        tileHeight The tile's height in pixels.
+ * @param Float      layerLeft  The layer's canvas x at the last read - the art frame's origin.
+ * @param Float      layerTop   The layer's canvas y at the last read.
+ * @param Float      tolerance  How far, in pixels, a corner may sit from its texel before the quad
  *   counts as edited; the default tenth of a pixel absorbs float round trips.
  * @return Boolean True for an untouched birth quad.
  */

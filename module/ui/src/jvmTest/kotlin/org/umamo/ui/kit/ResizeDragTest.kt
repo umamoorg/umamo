@@ -44,9 +44,9 @@ class ResizeDragTest {
 	 * Mounts a 10 x 10 grip at density 1 in the corner of a 200 x 200 box, sizing [size] between [GRIP_MIN] and
 	 * [GRIP_MAX]; dragging right grows it.
 	 *
-	 * @param MutableState size The size the grip sets.
-	 * @param Dp? collapseBelow The grip's collapse size, or null for none.
-	 * @param IntArray collapses Counts the collapses in its one slot.
+	 * @param MutableState size          The size the grip sets.
+	 * @param Dp?          collapseBelow The grip's collapse size, or null for none.
+	 * @param IntArray     collapses     Counts the collapses in its one slot.
 	 */
 	@OptIn(ExperimentalTestApi::class)
 	private fun ComposeUiTest.mountGrip(size: MutableState<Dp>, collapseBelow: Dp?, collapses: IntArray) {

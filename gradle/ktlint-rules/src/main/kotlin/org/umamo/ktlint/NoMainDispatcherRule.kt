@@ -28,7 +28,7 @@ public class NoMainDispatcherRule :
 	/**
 	 * Reports `Dispatchers.Main` as an expression or as an import, in a library package.
 	 *
-	 * @param ASTNode node The node being visited.
+	 * @param ASTNode   node The node being visited.
 	 * @param Function3 emit Reports a violation and answers whether to correct it.
 	 */
 	override fun beforeVisitChildNodes(

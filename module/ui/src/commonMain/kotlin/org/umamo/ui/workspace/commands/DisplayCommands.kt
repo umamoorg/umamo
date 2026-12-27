@@ -17,8 +17,8 @@ import org.umamo.ui.resources.*
  * artwork the renderer cannot display from.  Honoring it is best-effort per drawable, and intent that
  * cannot be honored today still round-trips and still applies once the artwork is there.
  *
- * @param EditorSession? editorSession The open document's session, or null (the command then no-ops).
- * @param SessionAvailability availability The shared document-scoped availability tiers.
+ * @param EditorSession?      editorSession The open document's session, or null (the command then no-ops).
+ * @param SessionAvailability availability  The shared document-scoped availability tiers.
  * @return List<Command> The commands to register.
  */
 internal fun displayCommands(editorSession: EditorSession?, availability: SessionAvailability): List<Command> =

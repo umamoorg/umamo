@@ -50,14 +50,14 @@ class DialogChoice(
  * routes its keys.  An [alternative] sits apart at the left, so a three-way choice reads as the action, the
  * escape hatch, and the other outcome rather than three peers.
  *
- * @param String       message      The already-localized prompt shown in the card.
- * @param Function     onConfirm    Called when the user confirms the action.
- * @param Function     onCancel     Called when the user cancels (Cancel button or scrim click).
- * @param Modifier     modifier     Layout modifier for the scrim.
- * @param String?      confirmLabel An already-localized label for the confirm button naming its action
+ * @param String        message      The already-localized prompt shown in the card.
+ * @param Function      onConfirm    Called when the user confirms the action.
+ * @param Function      onCancel     Called when the user cancels (Cancel button or scrim click).
+ * @param Modifier      modifier     Layout modifier for the scrim.
+ * @param String?       confirmLabel An already-localized label for the confirm button naming its action
  *   ("Discard", "Reassign"); null uses the generic "Confirm".
- * @param String?      cancelLabel  An already-localized label for the cancel button; null uses "Cancel".
- * @param DialogChoice? alternative A third choice shown at the left, or null for a two-button dialog.
+ * @param String?       cancelLabel  An already-localized label for the cancel button; null uses "Cancel".
+ * @param DialogChoice? alternative  A third choice shown at the left, or null for a two-button dialog.
  */
 @Composable
 fun ConfirmDialog(

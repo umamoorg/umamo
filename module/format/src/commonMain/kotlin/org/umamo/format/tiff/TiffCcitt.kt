@@ -21,7 +21,7 @@ private class CcittNode {
 	/**
 	 * Attaches [node] as the child selected by [bit].
 	 *
-	 * @param Boolean bit    The branch to set: false = left (0), true = right (1).
+	 * @param Boolean   bit  The branch to set: false = left (0), true = right (1).
 	 * @param CcittNode node The child to attach.
 	 */
 	fun set(bit: Boolean, node: CcittNode) {
@@ -62,9 +62,9 @@ private class CcittTree {
 	/**
 	 * Inserts [node] at the code given by the low [depth] bits of [path], creating interior nodes.
 	 *
-	 * @param Int depth      The code length in bits.
-	 * @param Int path       The code bits, MSB first within [depth].
-	 * @param CcittNode node The node to attach at the code's leaf position.
+	 * @param Int       depth The code length in bits.
+	 * @param Int       path  The code bits, MSB first within [depth].
+	 * @param CcittNode node  The node to attach at the code's leaf position.
 	 */
 	fun fill(depth: Int, path: Int, node: CcittNode) {
 		var current = root
@@ -485,12 +485,12 @@ private object CcittTables {
  * The output bit sense (1 = black) matches TIFF PhotometricInterpretation WhiteIsZero, which is what
  * fax-derived TIFFs declare; the caller's photometric handling inverts for BlackIsZero.
  *
- * @param ByteArray input     The coded bytes for one strip.
- * @param Int columns         Pixels per row.
- * @param Int rows            Rows in this strip.
- * @param Int type            COMPRESSION_CCITT_MODIFIED_HUFFMAN_RLE, _CCITT_T4, or _CCITT_T6.
- * @param Long options        T4Options / T6Options, or 0 for Modified Huffman.
- * @param Boolean byteAligned Whether each row restarts on a byte boundary (true for type 2).
+ * @param ByteArray input       The coded bytes for one strip.
+ * @param Int       columns     Pixels per row.
+ * @param Int       rows        Rows in this strip.
+ * @param Int       type        COMPRESSION_CCITT_MODIFIED_HUFFMAN_RLE, _CCITT_T4, or _CCITT_T6.
+ * @param Long      options     T4Options / T6Options, or 0 for Modified Huffman.
+ * @param Boolean   byteAligned Whether each row restarts on a byte boundary (true for type 2).
  * @return ByteArray The packed rows, ((columns + 7) / 8) bytes per row, zero-filled past any short strip.
  */
 internal fun decodeCcitt(input: ByteArray, columns: Int, rows: Int, type: Int, options: Long, byteAligned: Boolean): ByteArray {
@@ -504,8 +504,8 @@ internal fun decodeCcitt(input: ByteArray, columns: Int, rows: Int, type: Int, o
  * Detects a Group 3 (T.4) stream that carries no EOL codes and is therefore really Modified Huffman
  * RLE.  Some encoders mislabel the compression tag; TwelveMonkeys applies the same probe.
  *
- * @param ByteArray input    The coded bytes.
- * @param Int encodedType    The compression code from the TIFF tag.
+ * @param ByteArray input       The coded bytes.
+ * @param Int       encodedType The compression code from the TIFF tag.
  * @return Int The compression code to actually decode with.
  */
 internal fun findCcittCompressionType(input: ByteArray, encodedType: Int): Int {
@@ -779,7 +779,7 @@ private class CcittFaxDecoder(
 	/**
 	 * Finds the reference row's next changing element to the right of [a0] with the opposite color.
 	 *
-	 * @param Int a0        The current position on the coding line.
+	 * @param Int     a0    The current position on the coding line.
 	 * @param Boolean white Whether the current run is white.
 	 * @return Int The index into the reference row, or -1 when none remains.
 	 */

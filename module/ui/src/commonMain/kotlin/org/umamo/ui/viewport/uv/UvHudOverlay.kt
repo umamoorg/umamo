@@ -12,6 +12,7 @@ import org.umamo.ui.resources.*
 import org.umamo.ui.viewport.ActiveMeshInfoLabel
 import org.umamo.ui.viewport.LocalAreaOverlays
 import org.umamo.ui.viewport.ModalOperatorBadge
+import org.umamo.ui.viewport.OverlayToggle
 import org.umamo.ui.viewport.ViewportZoomBadge
 import kotlin.math.roundToInt
 
@@ -23,12 +24,12 @@ import kotlin.math.roundToInt
  * The badge's proportional segment reads the UV editor's texel radius, not the session's world radius; the
  * host owns that state, so it is passed in rather than collected here.
  *
- * @param String areaId This UV editor's area id (gates the badge to the initiating area).
- * @param EditorSession session The session whose operator state and selections this HUD surfaces.
- * @param ViewportCamera? liveCamera The area's live service camera feeding the zoom readout; null before the first fit.
- * @param Float? proportionalRadiusDisplay The proportional influence radius in display (texel) units, or null when unseeded.
- * @param PlacementDragStatus? placementDragStatus The running placement gesture's readout, or null when none runs.
- * @param Modifier modifier The layout modifier (the host passes a stack fill).
+ * @param String               areaId                    This UV editor's area id (gates the badge to the initiating area).
+ * @param EditorSession        session                   The session whose operator state and selections this HUD surfaces.
+ * @param ViewportCamera?      liveCamera                The area's live service camera feeding the zoom readout; null before the first fit.
+ * @param Float?               proportionalRadiusDisplay The proportional influence radius in display (texel) units, or null when unseeded.
+ * @param PlacementDragStatus? placementDragStatus       The running placement gesture's readout, or null when none runs.
+ * @param Modifier             modifier                  The layout modifier (the host passes a stack fill).
  */
 @Composable
 internal fun UvHudOverlay(
@@ -63,7 +64,7 @@ internal fun UvHudOverlay(
 
 	// The info chips are what the area's General Information overlay toggle covers; the operator badge
 	// above is feedback and always shows.
-	if (LocalAreaOverlays.current?.effectiveInfo != false) {
+	if (LocalAreaOverlays.current?.shows(OverlayToggle.Info) != false) {
 		ActiveMeshInfoLabel(session = session, modifier = modifier)
 		ViewportZoomBadge(camera = liveCamera, modifier = modifier)
 	}
@@ -98,7 +99,7 @@ private fun placementBadgeDetail(status: PlacementDragStatus): String {
 				}
 			}
 
-			MeshOperatorKind.VertexSlide -> {
+			MeshOperatorKind.VertexSlide, MeshOperatorKind.EnvelopeRadius, MeshOperatorKind.EnvelopeFalloff -> {
 				""
 			}
 		}
@@ -115,8 +116,8 @@ private fun placementBadgeDetail(status: PlacementDragStatus): String {
 /**
  * A float rounded to a fixed number of decimal steps, rendered without platform formatting.
  *
- * @param Float value The value.
- * @param Int stepsPerUnit 10 for one decimal, 1000 for three.
+ * @param Float value        The value.
+ * @param Int   stepsPerUnit 10 for one decimal, 1000 for three.
  * @return String The rounded value's text.
  */
 private fun roundedTo(value: Float, stepsPerUnit: Int): String = ((value * stepsPerUnit).roundToInt() / stepsPerUnit.toDouble()).toString()

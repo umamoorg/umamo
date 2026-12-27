@@ -25,9 +25,9 @@ internal val KEYABLE_ROW_MENU: List<CommandMenuRow> = listOf(CommandMenuRow.Memb
  * Wraps [content] as a keyable property row over one channel: it publishes [target] on hover and carries the
  * keyframe context menu.
  *
- * @param KeyableTarget target The entity and channel this row edits.
- * @param Modifier modifier The layout modifier for the row.
- * @param Function content The row itself.
+ * @param KeyableTarget target   The entity and channel this row edits.
+ * @param Modifier      modifier The layout modifier for the row.
+ * @param Function      content  The row itself.
  */
 @Composable
 internal fun KeyablePropertyRow(
@@ -47,9 +47,9 @@ internal fun KeyablePropertyRow(
  * they aim here without the menu passing anything.  The rows gray out in Edit mode, where the commands do not
  * apply, read as the menu opens.
  *
- * @param KeyformTrackRef track The track this row keys.
- * @param Modifier modifier The layout modifier for the row.
- * @param Function content The row itself.
+ * @param KeyformTrackRef track    The track this row keys.
+ * @param Modifier        modifier The layout modifier for the row.
+ * @param Function        content  The row itself.
  */
 @Composable
 internal fun KeyablePropertyRow(

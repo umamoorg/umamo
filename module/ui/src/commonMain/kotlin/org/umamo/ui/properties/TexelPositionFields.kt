@@ -17,16 +17,16 @@ import org.umamo.ui.resources.*
  * UV editor's counterpart of [WorldPositionFields]: a typed, stepped, or scrubbed value reaches the caller on the
  * axis edited alone, so the caller can leave the other axis exactly as it was.
  *
- * @param Float texelX The position's x in texels.
- * @param Float texelY The position's y in texels, down from the top row.
- * @param StringResource xDescription What Position X measures, for its tooltip.
- * @param StringResource yDescription What Position Y measures, for its tooltip.
- * @param Boolean enabled Whether the fields accept input; disabled, they only show the position.
- * @param Function onCommit Called with the axis edited and its new texel value: a typed value, a chevron step, or a
+ * @param Float          texelX        The position's x in texels.
+ * @param Float          texelY        The position's y in texels, down from the top row.
+ * @param StringResource xDescription  What Position X measures, for its tooltip.
+ * @param StringResource yDescription  What Position Y measures, for its tooltip.
+ * @param Boolean        enabled       Whether the fields accept input; disabled, they only show the position.
+ * @param Function       onCommit      Called with the axis edited and its new texel value: a typed value, a chevron step, or a
  *   scrub's release.
- * @param Function? onPreview Called with the axis and its texel value on each frame of a scrub, or null when only
+ * @param Function?      onPreview     Called with the axis and its texel value on each frame of a scrub, or null when only
  *   the field shows the scrub until its release commits.
- * @param Function? onScrubCancel Called when a scrub is cancelled, or null with nothing to put back.
+ * @param Function?      onScrubCancel Called when a scrub is cancelled, or null with nothing to put back.
  */
 @Composable
 internal fun TexelPositionFields(

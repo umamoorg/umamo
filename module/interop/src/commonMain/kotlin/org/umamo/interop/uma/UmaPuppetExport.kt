@@ -8,6 +8,7 @@ import org.umamo.format.uma.UmaWriteException
 import org.umamo.format.uma.puppet.UmaAxis
 import org.umamo.format.uma.puppet.UmaBlendLimit
 import org.umamo.format.uma.puppet.UmaBlendLimitPoint
+import org.umamo.format.uma.puppet.UmaBoneEnvelope
 import org.umamo.format.uma.puppet.UmaChannelCell
 import org.umamo.format.uma.puppet.UmaChannelGrid
 import org.umamo.format.uma.puppet.UmaDeformer
@@ -34,10 +35,13 @@ import org.umamo.format.uma.puppet.UmaPartBlendShape
 import org.umamo.format.uma.puppet.UmaPartComposite
 import org.umamo.format.uma.puppet.UmaPartForm
 import org.umamo.format.uma.puppet.UmaPuppet
+import org.umamo.format.uma.puppet.UmaSkin
+import org.umamo.format.uma.puppet.UmaSkinInfluence
 import org.umamo.runtime.model.AlphaBlendMode
 import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.BlendShapeBinding
 import org.umamo.runtime.model.BlendWeightLimit
+import org.umamo.runtime.model.BoneEnvelope
 import org.umamo.runtime.model.ChannelGrids
 import org.umamo.runtime.model.ChannelValue
 import org.umamo.runtime.model.ColorRgb
@@ -63,6 +67,7 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationForm
 import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.runtime.model.RuntimeTarget
+import org.umamo.runtime.model.SkinBinding
 import org.umamo.runtime.model.WarpForm
 import org.umamo.runtime.model.WarpLatticeForm
 import org.umamo.runtime.model.valuesFor
@@ -74,9 +79,9 @@ import org.umamo.runtime.model.valuesFor
  * stay distinct; every float is checked to be finite first, because JSON cannot hold anything else and a
  * silently dropped value would be worse than a refused save.
  *
- * Bulk arrays (meshes, position deltas, lattice points, glue pairs) are handed over as they are; they travel
- * in the entry's buffer, which holds any float bit for bit.  Inline floats (axis keys, pivots, channel values,
- * form scalars) must be finite.
+ * Bulk arrays (meshes, position deltas, lattice points, glue pairs, skin members and weights) are handed over as
+ * they are; they travel in the entry's buffer, which holds any float bit for bit.  Inline floats (axis keys,
+ * pivots, channel values, form scalars) must be finite.
  */
 object UmaPuppetExport {
 	/**
@@ -254,6 +259,8 @@ object UmaPuppetExport {
 					multiplyColor = optionalColor(deformer.multiplyColor, ColorRgb.MultiplyIdentity, "$path.multiplyColor"),
 					screenColor = optionalColor(deformer.screenColor, ColorRgb.ScreenIdentity, "$path.screenColor"),
 					baseAngle = finite(deformer.baseAngle, "$path.baseAngle"),
+					length = finite(deformer.length, "$path.length"),
+					envelope = deformer.envelope?.let { envelope -> boneEnvelopeOf(envelope, "$path.envelope") },
 					flipX = optionalBoolean(deformer.flipX, false),
 					flipY = optionalBoolean(deformer.flipY, false),
 					geometry = deformer.geometryGrid?.let { grid -> rotationGridOf(grid, "$path.geometry") },
@@ -263,6 +270,20 @@ object UmaPuppetExport {
 			}
 		}
 	}
+
+	/**
+	 * UMA §4.5: a bone's own envelope.
+	 *
+	 * @param BoneEnvelope envelope The envelope.
+	 * @param String       path     Where it sits, for a failure.
+	 * @return UmaBoneEnvelope The record.
+	 */
+	private fun boneEnvelopeOf(envelope: BoneEnvelope, path: String): UmaBoneEnvelope =
+		UmaBoneEnvelope(
+			headRadius = finite(envelope.headRadius, "$path.headRadius"),
+			tailRadius = finite(envelope.tailRadius, "$path.tailRadius"),
+			falloff = finite(envelope.falloff, "$path.falloff"),
+		)
 
 	/**
 	 * UMA §4.6: one drawable's structure.
@@ -295,8 +316,29 @@ object UmaPuppetExport {
 			geometry = drawable.geometryGrid?.let { grid -> meshGridOf(grid, "$path.geometry") },
 			channels = channelsOf(drawable.channelGrids, path),
 			blendShapes = drawable.blendShapes.mapIndexed { bindingIndex, binding -> meshBlendShapeOf(binding, "$path.blendShapes[$bindingIndex]") }.ifEmpty { null },
+			skin = drawable.skin?.let { binding -> skinOf(binding, "$path.skin") },
 		)
 	}
+
+	/**
+	 * UMA §4.15: a drawable's skin.  A binding with no influences is written as one, so it reads back as a binding.
+	 *
+	 * @param SkinBinding binding The skin.
+	 * @param String      path    The skin's position, for a failure.
+	 * @return UmaSkin The record.
+	 */
+	private fun skinOf(binding: SkinBinding, path: String): UmaSkin =
+		UmaSkin(
+			binding.influences.mapIndexed { influenceIndex, influence ->
+				UmaSkinInfluence(
+					deformer = influence.deformerId.raw,
+					vertices = influence.vertices,
+					weights = influence.weights,
+					restPositions = influence.restPositions,
+					offsets = influence.offsetGrid?.let { grid -> meshGridOf(grid, "$path.influences[$influenceIndex].offsets") },
+				)
+			},
+		)
 
 	/**
 	 * UMA §4.14: one glue affecter.
@@ -343,7 +385,7 @@ object UmaPuppetExport {
 	private fun keysOf(keys: FloatArray, path: String): List<Float> = keys.mapIndexed { keyIndex, key -> finite(key, "$path[$keyIndex]") }
 
 	/**
-	 * UMA §4.11: a drawable's geometry grid.
+	 * UMA §4.11: a grid of position deltas, a drawable's geometry or a skin influence's offsets.
 	 *
 	 * @param KeyformGrid grid The grid.
 	 * @param String      path The grid's position, for a failure.

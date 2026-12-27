@@ -8,8 +8,7 @@ import kotlin.test.assertTrue
 class KnownExportLossTest {
 	private val partBlendShapeDropped = MocDivergence(MocObjectKind.BLEND_SHAPE, "PART:PartA:ParamA", DivergenceAspect.Missing)
 
-	private val glueRenamed =
-		MocDivergence(MocObjectKind.GLUE, "MeshA+MeshB", DivergenceAspect.Attribute(MocAttribute.ID, "Glue__MeshA__MeshB", "Glue_0_1_"))
+	private val uvsRepacked = MocDivergence(MocObjectKind.ART_MESH, "MeshA", DivergenceAspect.Attribute(MocAttribute.UVS, floatArrayOf(0f), floatArrayOf(1f)))
 
 	/**
 	 * One divergence of every known loss the gate is listed for, so the stale check has nothing to say.
@@ -22,9 +21,8 @@ class KnownExportLossTest {
 			listOf(
 				partBlendShapeDropped,
 				MocDivergence(MocObjectKind.CANVAS, "canvas", DivergenceAspect.Attribute(MocAttribute.PIXELS_PER_UNIT, 5000f, 9000f)),
-				glueRenamed,
 				MocDivergence(MocObjectKind.BLEND_SHAPE, "ART_MESH:MeshA:ParamA", DivergenceAspect.ChannelGained(MocChannel.MULTIPLY_COLOR_DELTA, true)),
-				MocDivergence(MocObjectKind.ART_MESH, "MeshA", DivergenceAspect.Attribute(MocAttribute.UVS, floatArrayOf(0f), floatArrayOf(1f))),
+				uvsRepacked,
 			)
 
 		return samples.filter { divergence -> KnownExportLoss.entries.any { entry -> gate in entry.gates && entry.matches(divergence) } }
@@ -69,10 +67,10 @@ class KnownExportLossTest {
 	@Test
 	fun anEntryNoRigShowsAnyMoreFails() {
 		val ledger = FidelityLedger(FidelityGate.CMO3_TO_MOC3_VS_EDITOR)
-		ledger.record("rig", oneOfEach(FidelityGate.CMO3_TO_MOC3_VS_EDITOR).filterNot { divergence -> divergence == glueRenamed })
+		ledger.record("rig", oneOfEach(FidelityGate.CMO3_TO_MOC3_VS_EDITOR).filterNot { divergence -> divergence === uvsRepacked })
 		val problems = ledger.problems()
 		assertEquals(1, problems.size, "problems: $problems")
-		assertTrue(problems.single().contains(KnownExportLoss.GLUE_IDS.name), problems.single())
+		assertTrue(problems.single().contains(KnownExportLoss.UV_PACKING.name), problems.single())
 	}
 
 	@Test

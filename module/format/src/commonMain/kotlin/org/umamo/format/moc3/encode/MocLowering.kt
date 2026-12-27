@@ -4,28 +4,22 @@ import org.umamo.format.moc3.MocDocument
 import org.umamo.format.moc3.moc.Section
 
 /**
- * Lowers a [MocDocument] back to section byte-arrays (the semantic half of the bake).
+ * Lowers a [MocDocument] into deterministic section payloads (the semantic half of baking).
  *
- * The work is split across per-concern producers, each in its own file and each mirroring the decoder
- * collaborator it has to round-trip against: structure ([structuralSections]), keyform value tables
- * ([valueTableSections]), color tables ([colorSections]), the glue/render-order/offscreen tables
- * ([auxiliarySections]), the parameter-binding grid ([keyformGridSections]), blend records
- * ([blendShapeSections]), the self-contained derived columns ([MocDerivedIndexes]), the zero-filled
- * runtime slots ([MocRuntimeSlots]), and section 0 ([countInfoSection]).  Everything they share is
- * derived once in [MocLoweringContext]; everything they write goes through a [SectionSink].
- *
- * Every packing here is derived rather than carried, and deterministic, so one document always lowers
- * to one set of bytes.
+ * Work is split by concern: structure ([structuralSections]), keyform value tables
+ * ([valueTableSections]), color tables ([colorSections]), glue/render-order/offscreen tables
+ * ([auxiliarySections]), parameter-binding grid ([keyformGridSections]), blend shapes
+ * ([blendShapeSections]), zero-filled runtime slots ([MocRuntimeSlots]), self-contained derived
+ * columns ([MocDerivedIndexes]), and CountInfo ([countInfoSection]).  Shared derivations live in
+ * [MocLoweringContext]; writes go through [SectionSink].
  *
  * @see <a href="https://docs.umamo.org/format/MOC3.md">MOC3.md §5, §7</a>
  */
 public object MocLowering {
 	/**
-	 * Lowers [doc] to every section it can produce, keyed by section-table index.
+	 * Lowers [doc] to all synthesized sections, keyed by section-table index.
 	 *
-	 * The producers are merged STRICTLY: two of them claiming the same index fails here, because a
-	 * `+` fold would silently keep the later producer and leave the shadowed copy editable with no
-	 * effect on any output and no test to notice.
+	 * Fails if two producers claim the same section index so silent overwrites cannot happen.
 	 *
 	 * @param MocDocument doc The semantic model.
 	 * @return Map Section index → element-region bytes (no trailing padding).
@@ -36,10 +30,10 @@ public object MocLowering {
 		val claimedBy = HashMap<Int, String>()
 
 		/**
-		 * Folds one producer's output in, failing when it claims an index another producer already owns.
+		 * Adds a producer's sections to [merged], failing if any index is already claimed.
 		 *
-		 * @param String producerName The producer's name, for the failure message.
-		 * @param Map    produced     Its section index → element-region bytes.
+		 * @param String producerName The producer's name, used in the error message.
+		 * @param Map    produced     The section index → element-region bytes map.
 		 */
 		fun merge(producerName: String, produced: Map<Int, ByteArray>) {
 			for ((index, bytes) in produced) {

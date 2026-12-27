@@ -14,14 +14,14 @@ import org.umamo.runtime.model.PuppetModel
  * from the pose and place the rig somewhere the renderer does not draw it.
  *
  * @param List<Parameter> definitions The rig's parameters, whose defaults fill what the pose leaves out.
- * @param Map pose Parameter id -> value (partial; the rest default).
+ * @param Map             pose        Parameter id -> value (partial; the rest default).
  */
 internal class PoseParameters(definitions: List<Parameter>, pose: Map<ParameterId, Float>) {
 	/**
 	 * The lookups for [model]'s parameters at [pose].
 	 *
 	 * @param PuppetModel model The rig.
-	 * @param Map pose Parameter id -> value (partial; the rest default).
+	 * @param Map         pose  Parameter id -> value (partial; the rest default).
 	 */
 	constructor(model: PuppetModel, pose: Map<ParameterId, Float>) : this(model.parameters, pose)
 

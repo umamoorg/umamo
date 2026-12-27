@@ -76,6 +76,27 @@ import org.umamo.ui.workspace.spaces.parameters.panelFixtureModel
  * in the panel body's pixels, as the shared gestures expect.
  */
 
+/** How many rows the table shows as the fixture opens: the two files, their seven layers, the group, and its tile. */
+internal const val SOURCES_OPEN_ROWS = 11
+
+/** How far inside the table's bottom left corner a press lands on bare table, clear of every row and menu. */
+private val BARE_TABLE_INSET: Dp = 12.dp
+
+/** The height of a table row, which the fixture measures a row's band by. */
+private val FIXTURE_ROW_HEIGHT: Dp = 22.dp
+
+/** The confidence of the published proposal, which the Accept entry shows as 92%. */
+private const val PROPOSAL_SCORE = 0.92f
+
+/** Longer than the rest a row's preview waits out before it shows. */
+private const val HOVER_REST_MILLIS = 100L
+
+/** The edge of the stub source art, in pixels. */
+private const val STUB_RASTER_EDGE = 4
+
+/** The value every channel of the stub source art holds: opaque white. */
+private const val STUB_RASTER_VALUE: Byte = -1
+
 /** The ids of the Sources rig's files, tiles, and drawables. */
 internal object SourcesIds {
 	val body = ArtSourceId("art-0")
@@ -155,9 +176,6 @@ internal object SourcesRowKeys {
 	const val MOUTH_ART = "tile:tile-mouth"
 	const val LOOSE_ART = "tile:tile-loose"
 }
-
-/** How many rows the table shows as the fixture opens: the two files, their seven layers, the group, and its tile. */
-internal const val SOURCES_OPEN_ROWS = 11
 
 /**
  * The Sources rig: the panel rig with the files, tiles, and drawables above in place of its one drawable.
@@ -243,8 +261,8 @@ internal fun sourcesMergeModel(): PuppetModel {
 /**
  * A drawable over a tile, with no mesh and no keys: the table reads only its name and the tile it samples.
  *
- * @param DrawableId id The drawable's id.
- * @param String name Its display name.
+ * @param DrawableId  id     The drawable's id.
+ * @param String      name   Its display name.
  * @param AtlasTileId tileId The tile it samples.
  * @return Drawable The drawable.
  */
@@ -277,13 +295,13 @@ internal fun sourcesFixtureArt(): SourceArtRasters {
  * Mounts the panel and the Sources space over the Sources rig, with Face.clip gone from the disk and the
  * proposal for the lost Brow layer published.
  *
- * @param PuppetModel model The rig the session opens on.
- * @param DrawableThumbnailProvider? thumbnails The art a drawable row previews, or null for none.
- * @param SourceArtRasters? sourceArt The art a tile or a layer row previews, or null for none.
- * @param Dp height The Sources space's height; a short one makes its list scroll.
- * @param Boolean provideDocument Whether the composition gets an open document at all.
- * @param Function onSourcePresenceAsked Told the path each time the file-presence probe is asked, as it is asked.
- * @param CompletableDeferred? presenceGate Holds the probe's first answers back until it completes, or null.
+ * @param PuppetModel                model                 The rig the session opens on.
+ * @param DrawableThumbnailProvider? thumbnails            The art a drawable row previews, or null for none.
+ * @param SourceArtRasters?          sourceArt             The art a tile or a layer row previews, or null for none.
+ * @param Dp                         height                The Sources space's height; a short one makes its list scroll.
+ * @param Boolean                    provideDocument       Whether the composition gets an open document at all.
+ * @param Function                   onSourcePresenceAsked Told the path each time the file-presence probe is asked, as it is asked.
+ * @param CompletableDeferred?       presenceGate          Holds the probe's first answers back until it completes, or null.
  * @return ParametersPanelHarness The mounted harness.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -327,7 +345,7 @@ internal val ParametersPanelHarness.selectedDrawables: Set<DrawableId>
  * A tile of the session's current model.
  *
  * @param ParametersPanelHarness harness The mounted harness.
- * @param AtlasTileId id The tile.
+ * @param AtlasTileId            id      The tile.
  * @return AtlasTile? The tile as the model holds it now, or null when the model holds none.
  */
 internal fun tileOf(harness: ParametersPanelHarness, id: AtlasTileId): AtlasTile? = harness.session.model.value.atlas.tileById[id]
@@ -336,7 +354,7 @@ internal fun tileOf(harness: ParametersPanelHarness, id: AtlasTileId): AtlasTile
  * Opens the row [rowKey] through the view state, which is what a press on its chevron does.
  *
  * @param ParametersPanelHarness harness The mounted harness.
- * @param String rowKey The row's node id.
+ * @param String                 rowKey  The row's node id.
  */
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.openRow(harness: ParametersPanelHarness, rowKey: String) {
@@ -408,7 +426,7 @@ internal fun ComposeUiTest.sourcesRowBox(name: String): ControlBox {
  * its status glyph, or its chip.
  *
  * @param String description The slot's accessible name.
- * @param String rowName The row's label.
+ * @param String rowName     The row's label.
  * @return Boolean True when the row carries one.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -418,7 +436,7 @@ internal fun ComposeUiTest.sourcesRowHasSlot(description: String, rowName: Strin
  * The bounds of the slot carrying the accessible name [description] on the row labelled [rowName].
  *
  * @param String description The slot's accessible name.
- * @param String rowName The row's label.
+ * @param String rowName     The row's label.
  * @return ControlBox The slot's bounds, in the panel body's pixels.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -429,7 +447,7 @@ internal fun ComposeUiTest.sourcesSlotBox(description: String, rowName: String):
  * The center of the slot carrying the accessible name [description] on the row labelled [rowName].
  *
  * @param String description The slot's accessible name.
- * @param String rowName The row's label.
+ * @param String rowName     The row's label.
  * @return Offset The slot's center, in the panel body's pixels.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -439,7 +457,7 @@ internal fun ComposeUiTest.sourcesSlotPoint(description: String, rowName: String
  * The bounds of a row's slot, or null when the row carries none by that name.
  *
  * @param String description The slot's accessible name.
- * @param String rowName The row's label.
+ * @param String rowName     The row's label.
  * @return ControlBox? The slot's bounds, or null.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -503,21 +521,3 @@ internal fun ComposeUiTest.typeIntoMenuSearch(text: String) {
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.menuSearchShows(text: String): Boolean =
 	onAllNodes(hasSetTextAction() and hasText(text) and hasAnyAncestor(isPopup())).fetchSemanticsNodes().isNotEmpty()
-
-/** How far inside the table's bottom left corner a press lands on bare table, clear of every row and menu. */
-private val BARE_TABLE_INSET: Dp = 12.dp
-
-/** The height of a table row, which the fixture measures a row's band by. */
-private val FIXTURE_ROW_HEIGHT: Dp = 22.dp
-
-/** The confidence of the published proposal, which the Accept entry shows as 92%. */
-private const val PROPOSAL_SCORE = 0.92f
-
-/** Longer than the rest a row's preview waits out before it shows. */
-private const val HOVER_REST_MILLIS = 100L
-
-/** The edge of the stub source art, in pixels. */
-private const val STUB_RASTER_EDGE = 4
-
-/** The value every channel of the stub source art holds: opaque white. */
-private const val STUB_RASTER_VALUE: Byte = -1

@@ -36,6 +36,15 @@ import org.umamo.ui.theme.LocalUmamoTypography
 import org.umamo.ui.workspace.changeLabel
 import org.umamo.ui.workspace.spaces.zebraFill
 
+/** The fixed height of one history step row. */
+private val ROW_HEIGHT = 22.dp
+
+/** The diameter of the saved-step dot. */
+private val SAVED_DOT = 6.dp
+
+/** The fixed width reserved at the row's trailing edge for the saved dot, so labels align regardless. */
+private val SAVED_DOT_SLOT = 14.dp
+
 /**
  * The history space: the session's undo stack as a clickable list, oldest at the top and the live step
  * highlighted (Blender's Undo History).  Clicking a row jumps the session straight to that step, undoing or
@@ -89,11 +98,11 @@ fun HistorySpace(modifier: Modifier = Modifier) {
  * a step ahead of the cursor is dimmed as a pending redo), with a hover highlight and an optional saved
  * dot.  Clicking jumps the session to this step.
  *
- * @param String label The localized step label.
- * @param Boolean isCurrent Whether this is the live step (the highlighted row).
- * @param Boolean isFuture Whether this step is ahead of the cursor (a dimmed redo step).
- * @param Boolean saved Whether this is the last-saved step (draws the trailing dot).
- * @param Function onClick Jumps the session to this step.
+ * @param String   label     The localized step label.
+ * @param Boolean  isCurrent Whether this is the live step (the highlighted row).
+ * @param Boolean  isFuture  Whether this step is ahead of the cursor (a dimmed redo step).
+ * @param Boolean  saved     Whether this is the last-saved step (draws the trailing dot).
+ * @param Function onClick   Jumps the session to this step.
  */
 @Composable
 private fun HistoryStepRow(
@@ -149,12 +158,3 @@ private fun HistoryStepRow(
 		}
 	}
 }
-
-/** The fixed height of one history step row. */
-private val ROW_HEIGHT = 22.dp
-
-/** The diameter of the saved-step dot. */
-private val SAVED_DOT = 6.dp
-
-/** The fixed width reserved at the row's trailing edge for the saved dot, so labels align regardless. */
-private val SAVED_DOT_SLOT = 14.dp

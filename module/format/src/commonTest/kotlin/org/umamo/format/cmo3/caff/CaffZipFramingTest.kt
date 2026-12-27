@@ -22,7 +22,7 @@ class CaffZipFramingTest {
 	 * Reads a little-endian unsigned 16-bit value.
 	 *
 	 * @param ByteArray bytes The buffer.
-	 * @param Int at          Offset of the low byte.
+	 * @param Int       at    Offset of the low byte.
 	 * @return Int The value.
 	 */
 	private fun readU16(bytes: ByteArray, at: Int): Int = (bytes[at].toInt() and 0xFF) or ((bytes[at + 1].toInt() and 0xFF) shl 8)
@@ -31,7 +31,7 @@ class CaffZipFramingTest {
 	 * Reads a little-endian unsigned 32-bit value.
 	 *
 	 * @param ByteArray bytes The buffer.
-	 * @param Int at          Offset of the low byte.
+	 * @param Int       at    Offset of the low byte.
 	 * @return Long The value.
 	 */
 	private fun readU32(bytes: ByteArray, at: Int): Long =
@@ -43,7 +43,7 @@ class CaffZipFramingTest {
 	 * Finds every offset at which [signature] occurs in [bytes].
 	 *
 	 * @param ByteArray bytes     The buffer to scan.
-	 * @param Long signature      The little-endian 32-bit signature.
+	 * @param Long      signature The little-endian 32-bit signature.
 	 * @return List<Int> The matching offsets.
 	 */
 	private fun occurrencesOf(bytes: ByteArray, signature: Long): List<Int> =

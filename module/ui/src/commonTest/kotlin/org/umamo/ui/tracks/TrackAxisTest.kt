@@ -187,7 +187,7 @@ class TrackAxisTest {
 		/**
 		 * The selection of the one summary mark over two tracks keyed at 0.
 		 *
-		 * @param TrackMarkSelection first The first track's key's selection.
+		 * @param TrackMarkSelection first  The first track's key's selection.
 		 * @param TrackMarkSelection second The second track's key's selection.
 		 * @return TrackMarkSelection The summary's.
 		 */
@@ -314,10 +314,10 @@ class TrackAxisTest {
 	/**
 	 * Asserts a window's bounds within float tolerance.
 	 *
-	 * @param Float expectedStart The expected visible start.
-	 * @param Float expectedEnd The expected visible end.
-	 * @param TrackWindow actual The window to check.
-	 * @param String message A label for the failure.
+	 * @param Float       expectedStart The expected visible start.
+	 * @param Float       expectedEnd   The expected visible end.
+	 * @param TrackWindow actual        The window to check.
+	 * @param String      message       A label for the failure.
 	 */
 	private fun assertWindow(
 		expectedStart: Float,

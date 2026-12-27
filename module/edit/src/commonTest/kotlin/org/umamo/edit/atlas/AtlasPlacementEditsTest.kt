@@ -1,13 +1,13 @@
 package org.umamo.edit.atlas
 
 import org.umamo.edit.ActiveOperator
-import org.umamo.edit.DocumentChange
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.NoticePlacement
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.change.DocumentChange
 import org.umamo.edit.transform.beginUvOperator
 import org.umamo.runtime.model.AtlasPage
 import org.umamo.runtime.model.AtlasPlacement

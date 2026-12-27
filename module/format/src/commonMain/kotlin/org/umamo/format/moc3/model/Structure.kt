@@ -45,7 +45,7 @@ public data class GlueVertexPair(
  * over [keyformBindingIndex]'s grid (a single value when static).
  */
 public data class Glue(
-	/** MOC3 §5.6 s90: the authored id, e.g. "Glue__ArtMesh48__ArtMesh49" (older bakes: "Glue_0_1_"). */
+	/** MOC3 §5.6 s90: the authored id, "Glue__ArtMesh48__ArtMesh49" for a glue placed by hand and "Glue_0_1_" between two segments of a skinning chain. */
 	val id: String,
 	val meshAIndex: Int,
 	val meshBIndex: Int,

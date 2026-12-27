@@ -35,7 +35,7 @@ class CommandPaletteTest {
 	 * Mounts the palette over [commands] in an 800 x 600 box at density 1, where a dp is a pixel.
 	 *
 	 * @param List<Command> commands The commands listed, in order.
-	 * @param Function onInvoke Takes the command a row was picked for.
+	 * @param Function      onInvoke Takes the command a row was picked for.
 	 */
 	private fun ComposeUiTest.mountPalette(commands: List<Command>, onInvoke: (Command) -> Unit = {}) {
 		setContent {

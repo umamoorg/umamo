@@ -32,8 +32,8 @@ internal fun UvCursorPanel(context: SidebarContext) {
 	/**
 	 * Puts the cursor's [axis] coordinate on [texelValue], the other coordinate held.
 	 *
-	 * @param TexelAxis axis The axis set.
-	 * @param Float texelValue The cursor's new coordinate on that axis, in y-down texels.
+	 * @param TexelAxis axis       The axis set.
+	 * @param Float     texelValue The cursor's new coordinate on that axis, in y-down texels.
 	 */
 	fun moveCursor(axis: TexelAxis, texelValue: Float) {
 		val (u, v) = frame.storedUvMovedTo(cursor.u, cursor.v, axis, texelValue)
@@ -73,7 +73,7 @@ internal fun UvCursorPanel(context: SidebarContext) {
  * Puts the UV cursor back to [cursor], or takes it off the surface when it was unplaced.
  *
  * @param EditorSession session The session holding the cursor.
- * @param UvCursor? cursor Where the cursor stood, or null when it was unplaced.
+ * @param UvCursor?     cursor  Where the cursor stood, or null when it was unplaced.
  */
 private fun restoreUvCursor(session: EditorSession, cursor: UvCursor?) {
 	if (cursor == null) {

@@ -47,10 +47,10 @@ class ClipRasterMaskTest {
 	/**
 	 * Builds an Offscreen.Attribute carrying the tile grid and, optionally, an InitColor record.
 	 *
-	 * @param Int columns          The tile-grid columns.
-	 * @param Int rows             The tile-grid rows.
-	 * @param Int? initEnabled     The InitColor enabled word, or null to omit the record.
-	 * @param Int initColor        The InitColor color word.
+	 * @param Int  columns     The tile-grid columns.
+	 * @param Int  rows        The tile-grid rows.
+	 * @param Int? initEnabled The InitColor enabled word, or null to omit the record.
+	 * @param Int  initColor   The InitColor color word.
 	 * @return ByteArray The attribute bytes.
 	 */
 	private fun attribute(columns: Int, rows: Int, initEnabled: Int?, initColor: Int = 0): ByteArray {
@@ -86,8 +86,8 @@ class ClipRasterMaskTest {
 	/**
 	 * Builds a BlockDataBeginChunk record (plus its end record) for one tile.
 	 *
-	 * @param Int blockIndex     The tile's grid index.
-	 * @param ByteArray? pixels  The inflated tile bytes, or null for a tile flagged empty.
+	 * @param Int        blockIndex The tile's grid index.
+	 * @param ByteArray? pixels     The inflated tile bytes, or null for a tile flagged empty.
 	 * @return ByteArray The tile's records.
 	 */
 	private fun tileRecord(blockIndex: Int, pixels: ByteArray?): ByteArray {
@@ -167,8 +167,8 @@ class ClipRasterMaskTest {
 	 * Reads one decoded pixel's alpha.
 	 *
 	 * @param ClipDecodedRaster decoded The decoded raster.
-	 * @param Int x                     The pixel column.
-	 * @param Int y                     The pixel row.
+	 * @param Int               x       The pixel column.
+	 * @param Int               y       The pixel row.
 	 * @return Int The 0..255 alpha.
 	 */
 	private fun alphaAt(decoded: ClipDecodedRaster, x: Int, y: Int): Int =

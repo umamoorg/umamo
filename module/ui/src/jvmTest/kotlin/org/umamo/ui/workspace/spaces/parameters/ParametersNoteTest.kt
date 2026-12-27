@@ -207,8 +207,8 @@ class ParametersNoteTest {
 	/**
 	 * Clicks into one note field and replaces its text, as typing it would.
 	 *
-	 * @param Int index The field, 0 for the topmost.
-	 * @param String text The text to type.
+	 * @param Int    index The field, 0 for the topmost.
+	 * @param String text  The text to type.
 	 */
 	private fun ComposeUiTest.typeIntoNote(index: Int, text: String) {
 		clickAt(panelBoundsOf(noteFields()[index]).center)

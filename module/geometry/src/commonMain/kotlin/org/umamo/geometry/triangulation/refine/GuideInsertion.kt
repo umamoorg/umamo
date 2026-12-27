@@ -56,12 +56,12 @@ private const val ON_CORNER: Int = -2
 /**
  * One greedy insertion over a classified store.
  *
- * @property HalfEdgeTriangulation             store              The store, regions adopted.
- * @property SteinerInsertion                  steiner            The store's insertion mechanics.
- * @property PiecewiseLinearGuide              guide              The guide.
- * @property Double                            tolerance          The largest error left alone, in the plane's units.
- * @property Double                            separationSquared  The squared separation floor.
- * @property BoundarySplitCheck?               boundarySplitCheck Decides every boundary edge split, or null to allow them all.
+ * @property HalfEdgeTriangulation              store              The store, regions adopted.
+ * @property SteinerInsertion                   steiner            The store's insertion mechanics.
+ * @property PiecewiseLinearGuide               guide              The guide.
+ * @property Double                             tolerance          The largest error left alone, in the plane's units.
+ * @property Double                             separationSquared  The squared separation floor.
+ * @property BoundarySplitCheck?                boundarySplitCheck Decides every boundary edge split, or null to allow them all.
  * @property ((HalfEdgeTriangulation) -> Unit)? afterEachStep      Called after every inserted vertex or constraint.
  */
 internal class GuideInsertion(

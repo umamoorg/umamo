@@ -69,23 +69,23 @@ import org.umamo.ui.viewport.gizmo.selectToolKind
  * mapping moves; confirm commits one undo step.  Only the area the UV latch names captures and drives, and
  * teardown resyncs the raster only when this overlay owned a gesture.
  *
- * @param String areaId The UV editor area this overlay covers.
- * @param EditorSession session The session owning the selection and the UV operator latch.
- * @param List<GizmoMeshGeometry> geometries The shown meshes' display-space gizmo geometry.
- * @param UvEditFrame frame The shown surface's texel size plus how a coordinate over it reaches the
+ * @param String                       areaId                         The UV editor area this overlay covers.
+ * @param EditorSession                session                        The session owning the selection and the UV operator latch.
+ * @param List<GizmoMeshGeometry>      geometries                     The shown meshes' display-space gizmo geometry.
+ * @param UvEditFrame                  frame                          The shown surface's texel size plus how a coordinate over it reaches the
  *   stored texture coordinates (an atlas page is the stored frame itself; a source layer is not).
- * @param ViewportCamera? camera The area camera; null hides the overlay (no fit has landed yet).
- * @param Int widthPx The area width in pixels.
- * @param Int heightPx The area height in pixels.
- * @param State areaPointer Where the pointer last was in this area, tracked by the HOST so the
+ * @param ViewportCamera?              camera                         The area camera; null hides the overlay (no fit has landed yet).
+ * @param Int                          widthPx                        The area width in pixels.
+ * @param Int                          heightPx                       The area height in pixels.
+ * @param State                        areaPointer                    Where the pointer last was in this area, tracked by the HOST so the
  *   pointer-addressed requests still resolve while the overlay's own pointer loop is not mounted.
- * @param MutableState<Float?> proportionalRadiusDisplayState The host-owned proportional radius of the shown
+ * @param MutableState<Float?>         proportionalRadiusDisplayState The host-owned proportional radius of the shown
  *   surface, in display (texel) units: a gesture begun here takes it, seeds it, and resizes it, and the
  *   host's UvHudOverlay badge reads it - sibling overlays share state only through the session or the host.
- * @param MutableState<MeshSelection?> circleStrokeState The host-owned live circle stroke of this area: the
+ * @param MutableState<MeshSelection?> circleStrokeState              The host-owned live circle stroke of this area: the
  *   marquee writes each stamp and null as the stroke ends, and the host's scene publish reads it.  Never
  *   read here, so a stamp recomposes nothing.
- * @param Modifier modifier The layout modifier.
+ * @param Modifier                     modifier                       The layout modifier.
  */
 @Composable
 internal fun UvEditGizmoOverlay(

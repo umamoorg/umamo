@@ -58,6 +58,17 @@ fun registerBuiltInSidebar(registry: SidebarRegistry): () -> Unit {
 			),
 			registry.register(
 				SidebarPanel(
+					id = "umamo.item.vertexWeights",
+					tabId = ITEM_SIDEBAR_TAB_ID,
+					title = UiText.Resource(Res.string.sidebar_panel_vertex_weights),
+					order = 200,
+					spaces = SpaceScope.Viewport2D,
+					isVisible = ::showsVertexWeights,
+					content = { context -> VertexWeightsPanel(context) },
+				),
+			),
+			registry.register(
+				SidebarPanel(
 					id = "umamo.tool.activeTool",
 					tabId = TOOL_SIDEBAR_TAB_ID,
 					title = UiText.Resource(Res.string.sidebar_panel_active_tool),

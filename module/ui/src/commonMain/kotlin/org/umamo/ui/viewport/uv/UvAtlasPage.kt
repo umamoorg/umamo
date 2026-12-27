@@ -17,7 +17,7 @@ import org.umamo.runtime.model.Drawable
  * a session-created duplicate resolves through textureSourceId - the same resolution the GPU upload
  * and the thumbnailer use.
  *
- * @param Drawable drawable The drawable whose page to resolve.
+ * @param Drawable       drawable The drawable whose page to resolve.
  * @param PuppetTextures textures The document's decoded atlas pages.
  * @return Int? The page index into [PuppetTextures.atlases], or null when the drawable is untextured.
  */

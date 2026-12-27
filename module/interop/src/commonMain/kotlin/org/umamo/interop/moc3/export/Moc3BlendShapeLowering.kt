@@ -102,10 +102,10 @@ internal fun lowerBlendShapes(
 	 * The NEUTRAL key's form is null in the runtime binding and its stored row is all zeros, which the
 	 * builder produces naturally by receiving null.
 	 *
-	 * @param BlendShapeTarget target      The owner kind.
-	 * @param Int              localIndex  The owner's kind-local index.
+	 * @param BlendShapeTarget  target     The owner kind.
+	 * @param Int               localIndex The owner's kind-local index.
 	 * @param BlendShapeBinding binding    The runtime binding.
-	 * @param Function         payloadOf   Builds one key's delta payload (null form = the neutral row).
+	 * @param Function          payloadOf  Builds one key's delta payload (null form = the neutral row).
 	 */
 	fun <TForm : Any> addRecord(
 		target: BlendShapeTarget,

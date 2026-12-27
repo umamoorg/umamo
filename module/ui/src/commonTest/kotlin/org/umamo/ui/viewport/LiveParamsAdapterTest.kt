@@ -81,6 +81,78 @@ class LiveParamsAdapterTest {
 		assertEquals(ChannelValue.Scalar(0.5f), editorSession.pendingChannelEdits.value[target])
 	}
 
+	/** A step holds the parameters its gesture moved, and none that another gesture is part way through. */
+	@Test
+	fun aCommitRecordsItsOwnParametersAndLeavesOtherPreviewsRunning() {
+		val editorSession = posedSession()
+		val liveParams = LiveParams(editorSession.pose.value)
+		val live = LiveParamsAdapter(liveParams, editorSession)
+
+		live.preview(angleX, 20f)
+		live.preview(angleY, 5f)
+		live.commit(setOf(angleX))
+		liveParams.followSession(editorSession)
+
+		assertEquals(mapOf(angleX to 20f, angleY to -7f), editorSession.pose.value)
+		assertEquals(mapOf(angleX to 20f, angleY to 5f), liveParams.values, "the other gesture still shows")
+
+		live.commit(setOf(angleY))
+
+		assertEquals(mapOf(angleX to 20f, angleY to 5f), editorSession.pose.value)
+	}
+
+	/** An undo re-poses everything but what a hand is still moving. */
+	@Test
+	fun anUndoKeepsAPreviewStillRunning() {
+		val editorSession = posedSession()
+		val liveParams = LiveParams(editorSession.pose.value)
+		val live = LiveParamsAdapter(liveParams, editorSession)
+		live.preview(angleX, 20f)
+		live.commit(setOf(angleX))
+		live.preview(angleY, 5f)
+
+		editorSession.undo()
+		liveParams.followSession(editorSession)
+
+		assertEquals(mapOf(angleX to 12f, angleY to 5f), liveParams.values)
+	}
+
+	/** A cancelled scrub previews the committed value last, and is no gesture any more: the next undo moves it too. */
+	@Test
+	fun aCancelledPreviewFollowsTheSessionAgain() {
+		val editorSession = posedSession()
+		val liveParams = LiveParams(editorSession.pose.value)
+		val live = LiveParamsAdapter(liveParams, editorSession)
+		live.preview(angleX, 20f)
+		live.commit(setOf(angleX))
+		live.preview(angleX, 25f)
+		live.preview(angleX, 20f)
+
+		editorSession.undo()
+		liveParams.followSession(editorSession)
+
+		assertEquals(12f, liveParams.values[angleX])
+	}
+
+	/** Edit mode refuses the rest of a scrub it cut short, so leaving it shows the committed pose and not the preview. */
+	@Test
+	fun aPreviewEditModeCutShortIsGoneAfterIt() {
+		val editorSession = posedSession()
+		val liveParams = LiveParams(editorSession.pose.value)
+		val live = LiveParamsAdapter(liveParams, editorSession)
+		live.preview(angleX, 20f)
+		editorSession.setMode(EditorMode.Edit)
+		assertTrue(editorSession.posePinned, "the fixture must really pin the pose")
+		liveParams.followSession(editorSession)
+
+		assertTrue(liveParams.values.isEmpty(), "Edit mode shows the rig at rest")
+
+		editorSession.setMode(EditorMode.Object)
+		liveParams.followSession(editorSession)
+
+		assertEquals(objectModePose, liveParams.values)
+	}
+
 	private val angleY = ParameterId("ParamAngleY")
 	private val meshId = DrawableId("mesh")
 	private val objectModePose = mapOf(angleX to 12f, angleY to -7f)
@@ -92,6 +164,20 @@ class LiveParamsAdapterTest {
 	 * @return Triple The session, the hand-off, and the seam over both.
 	 */
 	private fun pinned(): Triple<EditorSession, LiveParams, LiveParamsAdapter> {
+		val editorSession = posedSession()
+		editorSession.setMode(EditorMode.Edit)
+		assertEquals(EditorMode.Edit, editorSession.mode.value, "the fixture must really be in Edit mode")
+		val liveParams = LiveParams(emptyMap())
+
+		return Triple(editorSession, liveParams, LiveParamsAdapter(liveParams, editorSession))
+	}
+
+	/**
+	 * A session in Object mode over two posed parameters, with a mesh selected so that Edit mode can be entered.
+	 *
+	 * @return EditorSession The session.
+	 */
+	private fun posedSession(): EditorSession {
 		val editorSession =
 			EditorSession(
 				PuppetModel(
@@ -121,11 +207,8 @@ class LiveParamsAdapterTest {
 			)
 		val selected = SelectionTarget.Drawable(meshId)
 		editorSession.setSelection(Selection(setOf(selected), selected))
-		editorSession.setMode(EditorMode.Edit)
-		assertEquals(EditorMode.Edit, editorSession.mode.value, "the fixture must really be in Edit mode")
-		val liveParams = LiveParams(emptyMap())
 
-		return Triple(editorSession, liveParams, LiveParamsAdapter(liveParams, editorSession))
+		return editorSession
 	}
 
 	/** A preview is refused while the pose is pinned: the renderer keeps the rest pose it was handed. */

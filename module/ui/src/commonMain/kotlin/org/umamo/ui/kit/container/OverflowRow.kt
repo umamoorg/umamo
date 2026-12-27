@@ -91,11 +91,11 @@ interface OverflowRowScope {
 /**
  * One declared slot: its identity, how it behaves when width runs short, and its body.
  *
- * @property Any               key      The slot's stable identity, also its subcomposition slot id.
- * @property OverflowSlotKind  kind     How the slot behaves when width runs short.
- * @property Float             weight   The share of leftover width, for a Flexible slot.
- * @property Dp                minWidth A control's squeeze floor, or a gap's minimum separation.
- * @property Function?         content  The control, or null for a Flexible gap.
+ * @property Any              key      The slot's stable identity, also its subcomposition slot id.
+ * @property OverflowSlotKind kind     How the slot behaves when width runs short.
+ * @property Float            weight   The share of leftover width, for a Flexible slot.
+ * @property Dp               minWidth A control's squeeze floor, or a gap's minimum separation.
+ * @property Function?        content  The control, or null for a Flexible gap.
  */
 private class OverflowSlot(
 	val key: Any,
@@ -160,11 +160,11 @@ private class OverflowRowCollector : OverflowRowScope {
  * a fixed height (an area header), but do not drop it into a parent that asks for intrinsics -
  * Modifier.height(IntrinsicSize.Min), say - without checking first.
  *
- * @param Modifier          modifier                   The layout modifier.
- * @param Dp                horizontalSpacing          The gap between adjacent controls.
- * @param Alignment         verticalAlignment          How controls align across the strip's height.
- * @param String            overflowContentDescription The overflow chip's accessible label and tooltip.
- * @param Function          content                    Declares the controls; see [OverflowRowScope].
+ * @param Modifier  modifier                   The layout modifier.
+ * @param Dp        horizontalSpacing          The gap between adjacent controls.
+ * @param Alignment verticalAlignment          How controls align across the strip's height.
+ * @param String    overflowContentDescription The overflow chip's accessible label and tooltip.
+ * @param Function  content                    Declares the controls; see [OverflowRowScope].
  */
 @Composable
 fun OverflowRow(

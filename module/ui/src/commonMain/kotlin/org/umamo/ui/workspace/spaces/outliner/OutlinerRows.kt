@@ -12,8 +12,8 @@ import org.umamo.edit.SelectionTarget
  * Immutable, as its node is: the rows are built again on every fold, and a row built again for the same
  * node at the same depth equals the one before it, so its composable skips.
  *
- * @property OutlinerNode node The node.
- * @property Int depth The node's depth below the root, 0 for the root itself.
+ * @property OutlinerNode node  The node.
+ * @property Int          depth The node's depth below the root, 0 for the root itself.
  */
 @Immutable
 internal data class OutlinerRow(val node: OutlinerNode, val depth: Int)
@@ -23,8 +23,8 @@ internal data class OutlinerRow(val node: OutlinerNode, val depth: Int)
  * when [isOpen] reports it expanded.  Pure given the predicate, so the reveal effect can recompute the
  * same index the body renders.
  *
- * @param OutlinerNode root The tree root.
- * @param Function isOpen Reports whether a node id is expanded.
+ * @param OutlinerNode root   The tree root.
+ * @param Function     isOpen Reports whether a node id is expanded.
  * @return List the visible rows, each with its depth.
  */
 internal fun flattenOutliner(root: OutlinerNode, isOpen: (String) -> Boolean): List<OutlinerRow> {
@@ -33,8 +33,8 @@ internal fun flattenOutliner(root: OutlinerNode, isOpen: (String) -> Boolean): L
 	/**
 	 * Adds a node's row, then its children's when the node is open.
 	 *
-	 * @param OutlinerNode node The node to add.
-	 * @param Int depth The node's nesting depth.
+	 * @param OutlinerNode node  The node to add.
+	 * @param Int          depth The node's nesting depth.
 	 */
 	fun visit(node: OutlinerNode, depth: Int) {
 		rows += OutlinerRow(node, depth)
@@ -53,7 +53,7 @@ internal fun flattenOutliner(root: OutlinerNode, isOpen: (String) -> Boolean): L
  * Finds the id path from [root] to the node carrying [target], inclusive, or null if absent.  Used by
  * reveal-on-select to expand a found node's ancestors before scrolling to it.
  *
- * @param OutlinerNode root The tree (sub)root to search.
+ * @param OutlinerNode    root   The tree (sub)root to search.
  * @param SelectionTarget target The selection target to locate.
  * @return List the node ids from root to the match, or null.
  */
@@ -79,12 +79,12 @@ internal fun pathTo(root: OutlinerNode, target: SelectionTarget): List<String>? 
  * clicked one over the currently visible [rows], adding that contiguous run to the existing selection
  * (a mass-select).  With no active anchor the range is just the clicked row.
  *
- * @param List rows The currently visible rows, in display order (the range runs over these).
- * @param Selection current The selection before the click.
- * @param Int clickedIndex The clicked row's index in [rows].
- * @param SelectionTarget target The clicked row's target (becomes active).
- * @param Boolean toggle Whether Ctrl / Cmd was held.
- * @param Boolean extend Whether Shift was held (range select).
+ * @param List            rows         The currently visible rows, in display order (the range runs over these).
+ * @param Selection       current      The selection before the click.
+ * @param Int             clickedIndex The clicked row's index in [rows].
+ * @param SelectionTarget target       The clicked row's target (becomes active).
+ * @param Boolean         toggle       Whether Ctrl / Cmd was held.
+ * @param Boolean         extend       Whether Shift was held (range select).
  * @return Selection The resulting selection.
  */
 internal fun selectionAfterClick(

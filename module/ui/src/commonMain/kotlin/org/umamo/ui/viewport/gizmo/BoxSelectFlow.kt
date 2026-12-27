@@ -14,7 +14,7 @@ import org.umamo.ui.kit.BoxGestureSurface
  * at the landing: both change under a running pointer loop, so neither is captured at construction.
  *
  * @property ViewportCamera camera The area camera.
- * @property IntSize size The area size in pixels.
+ * @property IntSize        size   The area size in pixels.
  */
 internal data class AreaProjection(val camera: ViewportCamera, val size: IntSize)
 
@@ -28,13 +28,13 @@ internal data class AreaProjection(val camera: ViewportCamera, val size: IntSize
  *   - an un-armed Shift+RightClick places the space's cursor at the unprojected point (Blender's
  *     gesture; the Cursor pivot mode and the snap / mirror commands anchor on it).
  *
- * @param EditorSession session The session owning the select-tool latch and the gesture flag.
- * @param MarqueeSelectController<*> marquee The rubber-band this flow drives; its applyBox lands the box.
- * @param Function placeCursor Places the space's cursor at a Shift+RightClick, given the unprojected point.
- * @param Function onClick The un-armed sub-threshold click, given the release event and its change.
- * @param Function pressSelects Selects what is under an un-armed press, if the surface does that, and
+ * @param EditorSession              session      The session owning the select-tool latch and the gesture flag.
+ * @param MarqueeSelectController<*> marquee      The rubber-band this flow drives; its applyBox lands the box.
+ * @param Function                   placeCursor  Places the space's cursor at a Shift+RightClick, given the unprojected point.
+ * @param Function                   onClick      The un-armed sub-threshold click, given the release event and its change.
+ * @param Function                   pressSelects Selects what is under an un-armed press, if the surface does that, and
  *   says whether it did (then no box starts); by default nothing does.
- * @param Function onBoxBegin Runs at the press that starts a box (the viewport's Object mode refreshes its
+ * @param Function                   onBoxBegin   Runs at the press that starts a box (the viewport's Object mode refreshes its
  *   selection anchors here); defaults to nothing.
  */
 internal class BoxSelectFlow(
@@ -91,11 +91,11 @@ internal class BoxSelectFlow(
 	 * Handles one pointer event while nothing else owns the area (no transform, no circle tool): the
 	 * rules on the flow, over this viewport's meaning of them.
 	 *
-	 * @param PointerEvent event The full pointer event (buttons and modifiers).
+	 * @param PointerEvent       event  The full pointer event (buttons and modifiers).
 	 * @param PointerInputChange change The event's first change (position and consumption).
-	 * @param Boolean armed True while Box select is armed in this area.
-	 * @param ViewportCamera camera The area camera.
-	 * @param IntSize size The area size in pixels.
+	 * @param Boolean            armed  True while Box select is armed in this area.
+	 * @param ViewportCamera     camera The area camera.
+	 * @param IntSize            size   The area size in pixels.
 	 */
 	fun handleEvent(event: PointerEvent, change: PointerInputChange, armed: Boolean, camera: ViewportCamera, size: IntSize) {
 		flow.handleEvent(event, change, armed, AreaProjection(camera, size))

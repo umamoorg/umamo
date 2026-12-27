@@ -55,9 +55,9 @@ class Crc32Test {
 	 * The CRC-32 computed one bit at a time straight from the reflected polynomial, sharing no table
 	 * with [Crc32].
 	 *
-	 * @param ByteArray bytes The buffer.
-	 * @param Int offset      Offset of the first byte.
-	 * @param Int length      Number of bytes.
+	 * @param ByteArray bytes  The buffer.
+	 * @param Int       offset Offset of the first byte.
+	 * @param Int       length Number of bytes.
 	 * @return Long The checksum, as an unsigned 32-bit value.
 	 */
 	private fun bitwiseCrc32(bytes: ByteArray, offset: Int, length: Int): Long {

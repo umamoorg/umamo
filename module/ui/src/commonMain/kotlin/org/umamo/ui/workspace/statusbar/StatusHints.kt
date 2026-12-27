@@ -19,7 +19,7 @@ internal const val STATUS_HINT_LIMIT = 6
  *
  * @property List<KeyChord> chords The canonical chord of each command suggested under [label], in
  *   registration order - one for a lone command, several for commands sharing a label ("1/2/3").
- * @property StringResource label The short localized label.
+ * @property StringResource label  The short localized label.
  */
 internal data class StatusHint(val chords: List<KeyChord>, val label: StringResource)
 
@@ -32,9 +32,9 @@ internal data class StatusHint(val chords: List<KeyChord>, val label: StringReso
  * is.  Commands sharing one label are suggested as one entry carrying every member's chord, shown only
  * when EVERY member is bound: a partial run ("1/3 Select Mode") would misread as the full set.
  *
- * @param List<Command> commands The registered commands, in registration order.
- * @param Keymap keymap The active keymap.
- * @param SpaceKind? hoveredKind The space the pointer last touched, or null before it touched any.
+ * @param List<Command> commands    The registered commands, in registration order.
+ * @param Keymap        keymap      The active keymap.
+ * @param SpaceKind?    hoveredKind The space the pointer last touched, or null before it touched any.
  * @return List<StatusHint> The suggestions to show, at most [STATUS_HINT_LIMIT].
  */
 internal fun statusHintsFor(commands: List<Command>, keymap: Keymap, hoveredKind: SpaceKind?): List<StatusHint> =
@@ -46,9 +46,9 @@ internal fun statusHintsFor(commands: List<Command>, keymap: Keymap, hoveredKind
  * Separate so that the cut can be seen: it drops the trailing suggestions without a trace, and only the
  * uncut list says whether a space has more to suggest than the strip can show.
  *
- * @param List<Command> commands The registered commands, in registration order.
- * @param Keymap keymap The active keymap.
- * @param SpaceKind? hoveredKind The space the pointer last touched, or null before it touched any.
+ * @param List<Command> commands    The registered commands, in registration order.
+ * @param Keymap        keymap      The active keymap.
+ * @param SpaceKind?    hoveredKind The space the pointer last touched, or null before it touched any.
  * @return List<StatusHint> Every suggestion, in the order the strip shows them.
  */
 internal fun everyStatusHintFor(commands: List<Command>, keymap: Keymap, hoveredKind: SpaceKind?): List<StatusHint> {

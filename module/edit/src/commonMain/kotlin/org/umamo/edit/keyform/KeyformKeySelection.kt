@@ -52,8 +52,8 @@ fun selectionAfterKeyRemoval(current: Set<TrackKeyRef>, removed: Set<TrackKeyRef
  * [current] with every ordinal at or above [inserted] on the same row shifted up by one, so the selection
  * keeps naming the same keys - the mirror of [selectionAfterKeyRemoval].
  *
- * @param Set<TrackKeyRef> current The selection before the insert.
- * @param TrackKeyRef inserted The new key, at the ordinal it takes.
+ * @param Set<TrackKeyRef> current  The selection before the insert.
+ * @param TrackKeyRef      inserted The new key, at the ordinal it takes.
  * @return Set<TrackKeyRef> The selection as it reads afterwards.
  */
 fun selectionAfterKeyInsertion(current: Set<TrackKeyRef>, inserted: TrackKeyRef): Set<TrackKeyRef> =
@@ -72,8 +72,8 @@ fun selectionAfterKeyInsertion(current: Set<TrackKeyRef>, inserted: TrackKeyRef)
  * An empty [removed] is the caller saying it cannot name what it removed in sheet terms (a Properties row
  * has no sheet row), and leaves the selection exactly as it was.
  *
- * @param Set<TrackKeyRef> removed The keys [removeKeys] takes out, in sheet-row terms.
- * @param Function removeKeys The removal itself, which records its own step.
+ * @param Set<TrackKeyRef> removed    The keys [removeKeys] takes out, in sheet-row terms.
+ * @param Function         removeKeys The removal itself, which records its own step.
  */
 fun EditorSession.removingKeys(removed: Set<TrackKeyRef>, removeKeys: () -> Unit) {
 	editingKeys({ current -> selectionAfterKeyRemoval(current, removed) }, removeKeys)
@@ -85,8 +85,8 @@ fun EditorSession.removingKeys(removed: Set<TrackKeyRef>, removeKeys: () -> Unit
  * A null [inserted] is the caller saying no key is added, or that it cannot name the new one in sheet terms,
  * and leaves the selection exactly as it was.
  *
- * @param TrackKeyRef? inserted The new key at the ordinal it takes, or null when none is added.
- * @param Function insertKey The insert itself, which records its own step.
+ * @param TrackKeyRef? inserted  The new key at the ordinal it takes, or null when none is added.
+ * @param Function     insertKey The insert itself, which records its own step.
  */
 fun EditorSession.insertingKey(inserted: TrackKeyRef?, insertKey: () -> Unit) {
 	editingKeys({ current -> if (inserted == null) current else selectionAfterKeyInsertion(current, inserted) }, insertKey)
@@ -101,10 +101,10 @@ fun EditorSession.insertingKey(inserted: TrackKeyRef?, insertKey: () -> Unit) {
  * selected ref the caller could not resolve to a track is not in [keys], so it drops out.  The landings are
  * staged before the drag ([EditorSession.stageKeySelection]) so the selection rides the drag's own step.
  *
- * @param List keys Each dragged key as the sheet names it, paired with the (track, parameter, key ordinal)
+ * @param List                keys     Each dragged key as the sheet names it, paired with the (track, parameter, key ordinal)
  *   it resolves to.
- * @param Float fraction The drag as a signed fraction of each parameter's range.
- * @param TrackKeyDragAnchor? anchor The hand's key, which lands exactly where it was let go; null for a nudge.
+ * @param Float               fraction The drag as a signed fraction of each parameter's range.
+ * @param TrackKeyDragAnchor? anchor   The hand's key, which lands exactly where it was let go; null for a nudge.
  */
 fun EditorSession.dragTrackKeysKeepingSelection(
 	keys: List<Pair<TrackKeyRef, Triple<KeyformTrackRef, Parameter, Int>>>,
@@ -132,10 +132,10 @@ fun EditorSession.dragTrackKeysKeepingSelection(
  * crossing renumbers the axis, staged before the move ([EditorSession.stageKeySelection]) so the selection
  * rides the move's own step.
  *
- * @param TrackKeyRef key The moved key as the sheet names it.
- * @param KeyformTrackRef track The track the key sits on.
- * @param Parameter parameter The parameter whose axis the key sits on.
- * @param Float toValue Where the key was released, in the parameter's units.
+ * @param TrackKeyRef      key       The moved key as the sheet names it.
+ * @param KeyformTrackRef  track     The track the key sits on.
+ * @param Parameter        parameter The parameter whose axis the key sits on.
+ * @param Float            toValue   Where the key was released, in the parameter's units.
  * @param Set<TrackKeyRef> selection The key selection the gesture was made against.
  */
 fun EditorSession.moveTrackKeySelectingIt(
@@ -161,7 +161,7 @@ fun EditorSession.moveTrackKeySelectingIt(
  * selection as it was, since nothing renumbered.
  *
  * @param Function reconcile The selection as it reads after [edit], given how it reads now.
- * @param Function edit The edit itself, which records its own step.
+ * @param Function edit      The edit itself, which records its own step.
  */
 private fun EditorSession.editingKeys(reconcile: (Set<TrackKeyRef>) -> Set<TrackKeyRef>, edit: () -> Unit) {
 	val selectionBefore = keySelection.value

@@ -126,9 +126,9 @@ class OperationStripPointerTest {
 	 * Mounts the host as a 600 x 400 2D viewport area over a recording surface, at density 1, with the strip
 	 * expanded.
 	 *
-	 * @param EditorSession session The session.
-	 * @param OperationStripState strip The window's strip state.
-	 * @param PressRecorder recorder The surface stand-in.
+	 * @param EditorSession       session  The session.
+	 * @param OperationStripState strip    The window's strip state.
+	 * @param PressRecorder       recorder The surface stand-in.
 	 * @return String The strip's heading, which the header node is found by.
 	 */
 	private fun ComposeUiTest.mountHost(session: EditorSession, strip: OperationStripState, recorder: PressRecorder): String {

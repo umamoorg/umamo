@@ -11,7 +11,7 @@ import org.umamo.runtime.model.PuppetModel
 /**
  * Vertex and triangle counts summed over a set of drawable meshes, for the status bar's stats zone.
  *
- * @property Int vertexCount The summed vertex count.
+ * @property Int vertexCount   The summed vertex count.
  * @property Int triangleCount The summed triangle count.
  */
 internal data class MeshTotals(val vertexCount: Int, val triangleCount: Int)
@@ -42,8 +42,8 @@ internal fun meshTotals(puppet: PuppetModel): MeshTotals {
  * drawable nested under a selected part (a folder selection counts its art, recursively).  Deformer
  * targets contribute nothing - a deformer's influence set is a rig relationship, not containment.
  *
- * @param PuppetModel puppet The loaded rig.
- * @param Selection selection The object-mode selection.
+ * @param PuppetModel puppet    The loaded rig.
+ * @param Selection   selection The object-mode selection.
  * @return MeshTotals The selected vertex / triangle sums.
  */
 internal fun selectedMeshTotals(puppet: PuppetModel, selection: Selection): MeshTotals {
@@ -85,9 +85,9 @@ internal fun selectedMeshTotals(puppet: PuppetModel, selection: Selection): Mesh
 /**
  * Recursively collects every drawable id nested under [partId] (through nested parts) into [out].
  *
- * @param PartId partId The part whose subtree is collected.
- * @param Map partById id -> Part, for resolving nested parts.
- * @param MutableSet out The accumulating drawable id set.
+ * @param PartId     partId   The part whose subtree is collected.
+ * @param Map        partById id -> Part, for resolving nested parts.
+ * @param MutableSet out      The accumulating drawable id set.
  */
 private fun collectPartDrawableIds(partId: PartId, partById: Map<PartId, Part>, out: MutableSet<DrawableId>) {
 	val part = partById[partId] ?: return

@@ -38,8 +38,8 @@ import org.umamo.ui.theme.LocalUmamoTypography
  * the preferences window uses for its categories.  Cancel and the scrim dismiss without exporting;
  * the pane's Export button runs the request's continuation first.
  *
- * @param ExportOptionsRequest request The pending request to render.
- * @param Function onDismiss Clears the pending request, with or without a confirm.
+ * @param ExportOptionsRequest request   The pending request to render.
+ * @param Function             onDismiss Clears the pending request, with or without a confirm.
  */
 @Composable
 internal fun ExportOptionsDialog(

@@ -109,7 +109,7 @@ class ChannelGrids(val gridsByChannel: Map<FormChannel, KeyformGrid<ChannelValue
 	 * identity cells, which compaction keeps when its axis does not span the parameter's range, and
 	 * counting that as use would make an export warn about losing a tint that does not exist.
 	 *
-	 * @param FormChannel channel  The channel to inspect.
+	 * @param FormChannel  channel  The channel to inspect.
 	 * @param ChannelValue identity The channel's neutral value.
 	 * @return Boolean True when some cell differs from the identity.
 	 */

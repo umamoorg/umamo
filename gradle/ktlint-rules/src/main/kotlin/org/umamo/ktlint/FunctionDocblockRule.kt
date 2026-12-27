@@ -29,7 +29,7 @@ public class FunctionDocblockRule :
 	/**
 	 * Reports a named function that is not an override and has no docblock.
 	 *
-	 * @param ASTNode node The node being visited; only a function declaration is examined.
+	 * @param ASTNode   node The node being visited; only a function declaration is examined.
 	 * @param Function3 emit Reports a violation and answers whether to correct it.
 	 */
 	override fun beforeVisitChildNodes(

@@ -1,5 +1,8 @@
 package org.umamo.ui.document
 
+/** The longest extension a source file plausibly carries (`.webp`, `.jpeg`, `.tiff`, `.clip`). */
+private const val MAXIMUM_EXTENSION_LENGTH = 5
+
 /**
  * The display name for a stored file path (titles, the Open Recent menu).  A pure string helper — it
  * never touches the filesystem — so it degrades gracefully for Android SAF `content://` URIs, whose
@@ -42,6 +45,3 @@ fun saveSuggestedName(displayName: String): String {
 		displayName
 	}
 }
-
-/** The longest extension a source file plausibly carries (`.webp`, `.jpeg`, `.tiff`, `.clip`). */
-private const val MAXIMUM_EXTENSION_LENGTH = 5

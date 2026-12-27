@@ -52,10 +52,10 @@ class SideTargetGrowthTest {
 	/**
 	 * A two-triangle quad drawable spanning the given world rectangle.
 	 *
-	 * @param DrawableId id The drawable id.
-	 * @param BlendMode blendMode The color blend mode.
-	 * @param List<DrawableId> maskedBy The clipping mask sources, empty for none.
-	 * @param FloatArray corners The world rect as (minX, minY, maxX, maxY).
+	 * @param DrawableId       id        The drawable id.
+	 * @param BlendMode        blendMode The color blend mode.
+	 * @param List<DrawableId> maskedBy  The clipping mask sources, empty for none.
+	 * @param FloatArray       corners   The world rect as (minX, minY, maxX, maxY).
 	 * @return Drawable The drawable.
 	 */
 	private fun quad(id: DrawableId, blendMode: BlendMode, maskedBy: List<DrawableId>, corners: FloatArray): Drawable {
@@ -141,9 +141,9 @@ class SideTargetGrowthTest {
 	/**
 	 * Renders one frame at [size] x [size] into a fresh exact-size main target and reads it back.
 	 *
-	 * @param GlRenderDevice device The shared device.
+	 * @param GlRenderDevice device   The shared device.
 	 * @param PuppetRenderer renderer The renderer under test.
-	 * @param Int size The square viewport extent in pixels.
+	 * @param Int            size     The square viewport extent in pixels.
 	 * @return RasterImage The frame, top row first.
 	 */
 	private fun renderAt(device: GlRenderDevice, renderer: PuppetRenderer, size: Int): RasterImage {

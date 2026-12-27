@@ -40,6 +40,28 @@ internal val UmaEntryJson: Json =
 		encodeDefaults = false
 	}
 
+// UMA §3.3: the deepest the manifest or a live entry may nest, the root counting as one level.  The JSON parser and
+// every walk over a tree - the accessor check, the identity check, the merge, the buffer layout - recurse, so the bound
+// keeps each one shallow on any thread whatever the file holds.
+internal const val UMA_MAXIMUM_JSON_DEPTH = 256
+
+// UMA §3.1: the manifest's own keys.
+private const val FORMAT_KEY = "format"
+private const val CONTAINER_VERSION_KEY = "containerVersion"
+private const val WRITER_KEY = "writer"
+private const val ENTRIES_KEY = "entries"
+
+// UMA §3.1: the writer record's keys.
+private const val WRITER_APP_KEY = "app"
+private const val WRITER_VERSION_KEY = "version"
+
+// UMA §3.1: an entry record's keys.
+private const val PATH_KEY = "path"
+private const val KIND_KEY = "kind"
+private const val VERSION_KEY = "version"
+private const val MIN_VERSION_KEY = "minVersion"
+private const val REQUIRED_KEY = "required"
+
 /**
  * A domain entry's tree decoded into its schema class, a tree the schema does not allow reported as the entry being
  * malformed (UMA §3.4).
@@ -59,11 +81,6 @@ internal fun <T> decodeUmaEntry(json: Json, serializer: DeserializationStrategy<
 	} catch (failure: IllegalArgumentException) {
 		throw UmaFormatException(UmaReadFailure.MalformedEntry(path, failure.message.orEmpty()), failure)
 	}
-
-// UMA §3.3: the deepest the manifest or a live entry may nest, the root counting as one level.  The JSON parser and
-// every walk over a tree - the accessor check, the identity check, the merge, the buffer layout - recurse, so the bound
-// keeps each one shallow on any thread whatever the file holds.
-internal const val UMA_MAXIMUM_JSON_DEPTH = 256
 
 /**
  * Whether the JSON [text] nests deeper than [UMA_MAXIMUM_JSON_DEPTH] levels, read off its brackets before it is parsed:
@@ -140,23 +157,6 @@ internal fun jsonNestsTooDeep(tree: JsonElement, depth: Int = 1): Boolean {
 
 	return false
 }
-
-// UMA §3.1: the manifest's own keys.
-private const val FORMAT_KEY = "format"
-private const val CONTAINER_VERSION_KEY = "containerVersion"
-private const val WRITER_KEY = "writer"
-private const val ENTRIES_KEY = "entries"
-
-// UMA §3.1: the writer record's keys.
-private const val WRITER_APP_KEY = "app"
-private const val WRITER_VERSION_KEY = "version"
-
-// UMA §3.1: an entry record's keys.
-private const val PATH_KEY = "path"
-private const val KIND_KEY = "kind"
-private const val VERSION_KEY = "version"
-private const val MIN_VERSION_KEY = "minVersion"
-private const val REQUIRED_KEY = "required"
 
 /**
  * One validated manifest entry record.

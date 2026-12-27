@@ -47,12 +47,12 @@ internal fun importGlues(context: Cmo3ImportContext): List<Glue> {
 /**
  * Maps a CMO3 `CGlueSource` to a runtime [Glue], resolving its target meshes and converting each
  * UID-keyed vertex pair to mesh-local indices.  CMO3: `weights`/`bindVertexUids` are `[A,B]`-interleaved
- * per pair; `keyforms` (CGlueForm.intensity) drive the weld strength.
+ * per pair; `keyforms` (CGlueForm.intensity) drive the weld strength; `id` is the glue's name.
  *
- * @param CGlueSource glue                  The glue source.
- * @param Map         drawableIdByUuid      uuid → DrawableId.
+ * @param CGlueSource glue                   The glue source.
+ * @param Map         drawableIdByUuid       uuid → DrawableId.
  * @param Map         uidToIndexByDrawableId DrawableId → (vertex uid → index).
- * @param Map         paramIdByUuid         uuid → ParameterId (for the intensity grid).
+ * @param Map         paramIdByUuid          uuid → ParameterId (for the intensity grid).
  * @return Glue? The runtime glue, or null when a target/extension is missing.
  */
 private fun glueOf(
@@ -81,7 +81,15 @@ private fun glueOf(
 			?.asChannelTrack { form -> ChannelValue.Scalar(form.intensity) }
 
 	// A glue with no keyed intensity welds fully, which is the runtime's long-standing fallback.
-	return Glue(meshA, meshB, pairs, channelGridsOf(FormChannel.GLUE_INTENSITY to intensityTrack), intensity = 1f)
+	return Glue(
+		meshA,
+		meshB,
+		pairs,
+		channelGridsOf(FormChannel.GLUE_INTENSITY to intensityTrack),
+		intensity = 1f,
+		// CMO3: ACAffecterSource field id (CAffecterId) - the name a bake of the project carries (MOC3 §5.6 s90).
+		id = idStrOf(glue.id),
+	)
 }
 
 /**

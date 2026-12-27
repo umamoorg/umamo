@@ -38,8 +38,8 @@ fun parseTypedFloat(typed: String): Float? = typed.trim().toFloatOrNull()?.takeI
  * so an unbounded field draws no fill - the "min AND max set" rule.
  *
  * @param Float value The current value.
- * @param Float min The range minimum.
- * @param Float max The range maximum.
+ * @param Float min   The range minimum.
+ * @param Float max   The range maximum.
  * @return Float? The fill fraction in 0..1, or null when unbounded.
  */
 fun numberFieldFillFraction(value: Float, min: Float, max: Float): Float? {
@@ -54,8 +54,8 @@ fun numberFieldFillFraction(value: Float, min: Float, max: Float): Float? {
  * Rounds [value] to [decimals] fractional places (the field's storage rounding); [decimals] <= 0 rounds
  * to a whole number.  Capped at [NUMBER_FIELD_STORAGE_DECIMALS] since a Float cannot faithfully hold more.
  *
- * @param Float value The value to round.
- * @param Int decimals The number of fractional places to keep.
+ * @param Float value    The value to round.
+ * @param Int   decimals The number of fractional places to keep.
  * @return Float The rounded value.
  */
 fun roundToDecimals(value: Float, decimals: Int): Float {
@@ -75,8 +75,8 @@ fun roundToDecimals(value: Float, decimals: Int): Float {
  * fixed width, e.g. "0.500"); [decimals] <= 0 shows a whole number.  Dependency-free (kotlinx / java.text
  * formatting is not available in commonMain).  Capped at [NUMBER_FIELD_STORAGE_DECIMALS].
  *
- * @param Float value The value to format.
- * @param Int decimals The number of fractional places to show.
+ * @param Float value    The value to format.
+ * @param Int   decimals The number of fractional places to show.
  * @return String The fixed-decimal text.
  */
 fun formatDecimals(value: Float, decimals: Int): String {
@@ -101,10 +101,10 @@ fun formatDecimals(value: Float, decimals: Int): String {
  * that travel, so every range takes the same hand motion end to end; a field without one, or whose range is not a
  * finite span, moves one [step] per [notchPx].
  *
- * @param ClosedFloatingPointRange range The field's range.
- * @param Float step The value increment per scrub notch.
- * @param Float notchPx The drag, in pixels, of one notch.
- * @param Float? travelPx The drag, in pixels, that crosses the whole range, or null to scrub by the notch.
+ * @param ClosedFloatingPointRange range    The field's range.
+ * @param Float                    step     The value increment per scrub notch.
+ * @param Float                    notchPx  The drag, in pixels, of one notch.
+ * @param Float?                   travelPx The drag, in pixels, that crosses the whole range, or null to scrub by the notch.
  * @return Float The value change per pixel of drag.
  */
 fun scrubValuePerPixel(range: ClosedFloatingPointRange<Float>, step: Float, notchPx: Float, travelPx: Float?): Float {
@@ -122,11 +122,11 @@ fun scrubValuePerPixel(range: ClosedFloatingPointRange<Float>, step: Float, notc
  * Maps a horizontal drag onto a new value: [startValue] plus [deltaPx] at [valuePerPixel], brought into [range].
  * Rightward drag increases, leftward decreases (screen-x convention).
  *
- * @param Float startValue The value at the gesture's start.
- * @param Float deltaPx The total horizontal drag distance from the start, in pixels.
- * @param Float valuePerPixel The value change per pixel of drag, from [scrubValuePerPixel].
- * @param ClosedFloatingPointRange range The field's range.
- * @param Function bringIntoRange How a value past [range] comes back into it; clamps to the nearer end by default.
+ * @param Float                    startValue     The value at the gesture's start.
+ * @param Float                    deltaPx        The total horizontal drag distance from the start, in pixels.
+ * @param Float                    valuePerPixel  The value change per pixel of drag, from [scrubValuePerPixel].
+ * @param ClosedFloatingPointRange range          The field's range.
+ * @param Function                 bringIntoRange How a value past [range] comes back into it; clamps to the nearer end by default.
  * @return Float The scrubbed value.
  */
 fun scrubValue(
@@ -141,8 +141,8 @@ fun scrubValue(
  * A chevron step sized to a range: a tenth of [span], rounded down to 1, 2, or 5 times a power of ten, so a press moves
  * a readable amount on any range.  Never less than one place of [decimals], which is the least a commit keeps.
  *
- * @param Float span The width of the field's range.
- * @param Int decimals The fractional places the field keeps.
+ * @param Float span     The width of the field's range.
+ * @param Int   decimals The fractional places the field keeps.
  * @return Float The step.
  */
 fun numberFieldStepForSpan(span: Float, decimals: Int): Float {

@@ -31,7 +31,7 @@ public class NoHandBuiltCommandRowRule :
 	/**
 	 * Reports a chord lookup, called or referenced, in a file that has no business making one.
 	 *
-	 * @param ASTNode node The node being visited.
+	 * @param ASTNode   node The node being visited.
 	 * @param Function3 emit Reports a violation and answers whether to correct it.
 	 */
 	override fun beforeVisitChildNodes(

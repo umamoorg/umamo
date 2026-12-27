@@ -21,7 +21,7 @@ class SidebarStateTest {
 	/**
 	 * A panel with no rows.
 	 *
-	 * @param String id The panel's id.
+	 * @param String  id                 The panel's id.
 	 * @param Boolean initiallyCollapsed Whether it starts folded.
 	 * @return SidebarPanel The panel.
 	 */

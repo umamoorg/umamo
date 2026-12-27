@@ -38,10 +38,10 @@ internal interface BoxGestureSurface<Frame> {
 	/**
 	 * Lands a box that passed the click threshold: the surface selects what it encloses and drops the band.
 	 *
-	 * @param Offset start The press corner.
-	 * @param Offset end The release corner.
+	 * @param Offset  start    The press corner.
+	 * @param Offset  end      The release corner.
 	 * @param Boolean additive True to add to the current selection (Shift held at the release).
-	 * @param Frame frame The projection at the release.
+	 * @param Frame   frame    The projection at the release.
 	 */
 	fun landBox(start: Offset, end: Offset, additive: Boolean, frame: Frame)
 
@@ -51,7 +51,7 @@ internal interface BoxGestureSurface<Frame> {
 	/**
 	 * An un-armed release under the click threshold: the surface decides what a click means.
 	 *
-	 * @param PointerEvent event The release event (its modifiers).
+	 * @param PointerEvent       event  The release event (its modifiers).
 	 * @param PointerInputChange change The release's change (its position).
 	 */
 	fun click(event: PointerEvent, change: PointerInputChange)
@@ -63,9 +63,9 @@ internal interface BoxGestureSurface<Frame> {
 	 * Selects what is under an un-armed press, if the surface does that, and says whether it did - then no
 	 * box starts.  By default nothing does.
 	 *
-	 * @param PointerEvent event The press event (its modifiers).
+	 * @param PointerEvent       event  The press event (its modifiers).
 	 * @param PointerInputChange change The press's change (its position).
-	 * @param Frame frame The projection at the press.
+	 * @param Frame              frame  The projection at the press.
 	 * @return Boolean True when the press selected something.
 	 */
 	fun pressSelects(event: PointerEvent, change: PointerInputChange, frame: Frame): Boolean = false
@@ -75,7 +75,7 @@ internal interface BoxGestureSurface<Frame> {
 	 * By default nothing happens.
 	 *
 	 * @param PointerInputChange change The press's change (its position).
-	 * @param Frame frame The projection at the press.
+	 * @param Frame              frame  The projection at the press.
 	 */
 	fun idleShiftSecondary(change: PointerInputChange, frame: Frame) {}
 
@@ -123,10 +123,10 @@ internal class BoxGestureFlow<Frame>(private val surface: BoxGestureSurface<Fram
 	/**
 	 * Handles one pointer event while nothing else owns the surface: the rules on the class.
 	 *
-	 * @param PointerEvent event The full pointer event (buttons and modifiers).
+	 * @param PointerEvent       event  The full pointer event (buttons and modifiers).
 	 * @param PointerInputChange change The event's first change (position and consumption).
-	 * @param Boolean armed True while Box select is armed on this surface.
-	 * @param Frame frame The surface's projection for this event.
+	 * @param Boolean            armed  True while Box select is armed on this surface.
+	 * @param Frame              frame  The surface's projection for this event.
 	 */
 	fun handleEvent(event: PointerEvent, change: PointerInputChange, armed: Boolean, frame: Frame) {
 		if (boxing && armed != startedArmed) {

@@ -51,7 +51,7 @@ import org.umamo.ui.workspace.spaces.parameters.panelFixtureModel
  * The rig, as the outliner lists it with only the root open:
  *
  *   Puppet
- *     Armature             Root Warp (a warp deformer) holding Neck (a rotation deformer)
+ *     Deformers            Root Warp (a warp deformer) holding Neck (a bone)
  *     Head (a part)        Eye (a drawable), then Hair (a part) holding Bang (a drawable)
  *     Loose (a drawable)   a root-level mesh sitting between two parts
  *     Limbs (a part)       Chest (a drawable, hidden) and Hand (a drawable, unselectable)
@@ -61,6 +61,21 @@ import org.umamo.ui.workspace.spaces.parameters.panelFixtureModel
  * chevron, eye, or pointer) is the node carrying that slot's accessible name whose vertical center falls
  * in the row's band.  Every point is in the panel body's pixels, as the shared gestures expect.
  */
+
+/** The padding RowThumbnailPreview's card puts around its content. */
+private val PREVIEW_CARD_PADDING: Dp = 6.dp
+
+/** The edge of the square art in RowThumbnailPreview's card. */
+private val PREVIEW_CARD_ART: Dp = 120.dp
+
+/** The gap between the art and the name in RowThumbnailPreview's card. */
+private val PREVIEW_CARD_ART_GAP: Dp = 4.dp
+
+/** How much longer than the long-press timeout a press is held, so the timeout has surely elapsed. */
+private const val LONG_PRESS_MARGIN_MILLIS = 100L
+
+/** The side of the stub art, in pixels. */
+private const val STUB_ART_SIZE = 4
 
 /** The ids of the outliner rig's parts, drawables, and deformers. */
 internal object OutlinerIds {
@@ -92,7 +107,8 @@ internal object OutlinerNames {
 
 /** The stable node ids of the rig's branches, which is how a test reads a fold. */
 internal object OutlinerRowKeys {
-	const val ARMATURE = "armature"
+	const val DEFORMERS = "deformers"
+	const val ROOT_WARP = "deformer:root_warp"
 	const val HEAD = "part:head"
 	const val HAIR = "part:hair"
 	const val LIMBS = "part:limbs"
@@ -131,10 +147,10 @@ internal fun outlinerFixtureModel(): PuppetModel =
 /**
  * A drawable with no mesh and no keys: the outliner reads only its name and its two flags.
  *
- * @param DrawableId id The drawable's id.
- * @param String name Its display name.
- * @param Boolean visible Whether its own eyeball is on.
- * @param Boolean selectable Whether it can be picked in the viewport.
+ * @param DrawableId id         The drawable's id.
+ * @param String     name       Its display name.
+ * @param Boolean    visible    Whether its own eyeball is on.
+ * @param Boolean    selectable Whether it can be picked in the viewport.
  * @return Drawable The drawable.
  */
 private fun fixtureDrawable(id: DrawableId, name: String, visible: Boolean = true, selectable: Boolean = true): Drawable =
@@ -153,9 +169,9 @@ private fun fixtureDrawable(id: DrawableId, name: String, visible: Boolean = tru
 /**
  * Mounts the panel and the outliner over the outliner rig.
  *
- * @param PuppetModel model The rig the session opens on.
+ * @param PuppetModel                model      The rig the session opens on.
  * @param DrawableThumbnailProvider? thumbnails The art the outliner previews, or null for no previews.
- * @param Dp height The outliner's height; a short one makes its list scroll.
+ * @param Dp                         height     The outliner's height; a short one makes its list scroll.
  * @return ParametersPanelHarness The mounted harness.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -179,7 +195,7 @@ internal val ParametersPanelHarness.outlinerViewState: OutlinerViewState
  * A part of the session's current model.
  *
  * @param ParametersPanelHarness harness The mounted harness.
- * @param PartId id The part.
+ * @param PartId                 id      The part.
  * @return Part The part as the model holds it now.
  */
 internal fun partOf(harness: ParametersPanelHarness, id: PartId): Part = harness.session.model.value.parts.first { part -> part.id == id }
@@ -188,7 +204,7 @@ internal fun partOf(harness: ParametersPanelHarness, id: PartId): Part = harness
  * A drawable of the session's current model.
  *
  * @param ParametersPanelHarness harness The mounted harness.
- * @param DrawableId id The drawable.
+ * @param DrawableId             id      The drawable.
  * @return Drawable The drawable as the model holds it now.
  */
 internal fun drawableOf(harness: ParametersPanelHarness, id: DrawableId): Drawable =
@@ -198,7 +214,7 @@ internal fun drawableOf(harness: ParametersPanelHarness, id: DrawableId): Drawab
  * A deformer of the session's current model.
  *
  * @param ParametersPanelHarness harness The mounted harness.
- * @param DeformerId id The deformer.
+ * @param DeformerId             id      The deformer.
  * @return Deformer The deformer as the model holds it now.
  */
 internal fun deformerOf(harness: ParametersPanelHarness, id: DeformerId): Deformer =
@@ -266,7 +282,7 @@ internal fun ComposeUiTest.rowBox(name: String): ControlBox {
  * A point on the row labelled [name], by how far down its band it sits: the drop bands a drag reads.
  *
  * @param String name The row's label.
- * @param Float down The fraction of the row's height, 0 at its top edge.
+ * @param Float  down The fraction of the row's height, 0 at its top edge.
  * @return Offset The point, at the row's horizontal center.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -277,7 +293,7 @@ internal fun ComposeUiTest.rowBandPoint(name: String, down: Float): Offset = row
  * chevron, its eye, or its pointer.
  *
  * @param String description The slot's accessible name.
- * @param String rowName The row's label.
+ * @param String rowName     The row's label.
  * @return Offset The slot's center, in the panel body's pixels.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -360,8 +376,8 @@ internal fun ComposeUiTest.ctrlClickAt(point: Offset) {
  * button held: the gesture that picks a row up.  No movement before the hold, which would cancel the
  * long press.
  *
- * @param Offset from Where the press lands.
- * @param List through The points the pointer then moves through, in order.
+ * @param Offset from    Where the press lands.
+ * @param List   through The points the pointer then moves through, in order.
  */
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.longPressAndMove(from: Offset, through: List<Offset>) {
@@ -387,18 +403,3 @@ internal object StubThumbnails : DrawableThumbnailProvider {
 
 	override fun partThumbnailFor(id: PartId): ImageBitmap = art
 }
-
-/** The padding RowThumbnailPreview's card puts around its content. */
-private val PREVIEW_CARD_PADDING: Dp = 6.dp
-
-/** The edge of the square art in RowThumbnailPreview's card. */
-private val PREVIEW_CARD_ART: Dp = 120.dp
-
-/** The gap between the art and the name in RowThumbnailPreview's card. */
-private val PREVIEW_CARD_ART_GAP: Dp = 4.dp
-
-/** How much longer than the long-press timeout a press is held, so the timeout has surely elapsed. */
-private const val LONG_PRESS_MARGIN_MILLIS = 100L
-
-/** The side of the stub art, in pixels. */
-private const val STUB_ART_SIZE = 4

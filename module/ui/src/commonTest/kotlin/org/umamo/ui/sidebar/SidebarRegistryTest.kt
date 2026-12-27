@@ -19,8 +19,8 @@ class SidebarRegistryTest {
 	/**
 	 * A context for a 2D viewport sidebar over an empty document.
 	 *
-	 * @param EditorMode mode The editor mode.
-	 * @param SpaceKind space The work surface.
+	 * @param EditorMode mode  The editor mode.
+	 * @param SpaceKind  space The work surface.
 	 * @return SidebarContext The context.
 	 */
 	private fun context(mode: EditorMode = EditorMode.Object, space: SpaceKind = SpaceKind.Viewport2D): SidebarContext =
@@ -46,8 +46,8 @@ class SidebarRegistryTest {
 	/**
 	 * A tab with a literal label.
 	 *
-	 * @param String id The tab's id.
-	 * @param Int order Its order.
+	 * @param String id    The tab's id.
+	 * @param Int    order Its order.
 	 * @return SidebarTab The tab.
 	 */
 	private fun tab(id: String, order: Int = 100): SidebarTab = SidebarTab(id, UiText.Literal(id), order)
@@ -55,11 +55,11 @@ class SidebarRegistryTest {
 	/**
 	 * A 2D viewport panel with a literal title and no rows.
 	 *
-	 * @param String id The panel's id.
-	 * @param String tabId The tab it shows under.
-	 * @param Int order Its order.
-	 * @param SpaceScope spaces The surfaces it appears in.
-	 * @param Function isVisible When it shows.
+	 * @param String     id        The panel's id.
+	 * @param String     tabId     The tab it shows under.
+	 * @param Int        order     Its order.
+	 * @param SpaceScope spaces    The surfaces it appears in.
+	 * @param Function   isVisible When it shows.
 	 * @return SidebarPanel The panel.
 	 */
 	private fun panel(
@@ -74,7 +74,7 @@ class SidebarRegistryTest {
 	 * The ids of the tabs a sidebar shows for [context], in rail order.
 	 *
 	 * @param SidebarRegistry registry The registry.
-	 * @param SidebarContext context The context.
+	 * @param SidebarContext  context  The context.
 	 * @return List The tab ids.
 	 */
 	private fun shownTabIds(registry: SidebarRegistry, context: SidebarContext = context()): List<String> =

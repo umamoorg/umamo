@@ -12,6 +12,10 @@ import org.umamo.format.moc3.json.Model3Json
 import org.umamo.interop.moc3.Moc3Sidecars
 import org.umamo.interop.moc3.import.Moc3Import
 import org.umamo.interop.moc3.import.moc3AtlasPages
+import org.umamo.interop.skinning.RefusedChain
+import org.umamo.interop.skinning.StoredChains
+import org.umamo.interop.skinning.describeRefusedChain
+import org.umamo.interop.skinning.liftMocSkinning
 import org.umamo.render.PuppetTextures
 import org.umamo.render.SourceArtRasters
 import org.umamo.render.UndecodablePagePolicy
@@ -50,6 +54,8 @@ class Moc3Document(
 	 * KIND travels with the text because only the manifest states it.
 	 */
 	val sidecars: List<Moc3Sidecars.PassThroughSidecar>,
+	override val refusedChains: List<RefusedChain> = emptyList(),
+	override val storedChains: StoredChains? = null,
 ) : PuppetDocument {
 	/**
 	 * Its own store, empty at open: a baked model retains no source art, but artwork added afterwards
@@ -111,6 +117,9 @@ suspend fun loadMoc3Document(file: PlatformFile, mocBytes: ByteArray): DocumentL
  * the display info and the pass-through sidecars only degrade when missing.  No failure escapes as an
  * exception.
  *
+ * Each skinning chain the bake holds is merged into one drawable with bone weights (docs/format/MOC3.md §5.6);
+ * a chain that cannot be is left as its segments and glue, and kept on the document with its reasons.
+ *
  * @param String    path         The stored path recorded on the document (the recent-files key).
  * @param String    name         The moc file name (`Erica.moc3`; sidecars derive from its basename).
  * @param ByteArray mocBytes     The moc's contents.
@@ -171,10 +180,10 @@ internal fun buildMoc3Document(
 	// texture build rejects an out-of-range index too, so this is not the correctness guard - it is
 	// what keeps a stale or foreign manifest from costing a full atlas decode first, and what names
 	// the offending mesh and page count instead of the build's generic decode failure.
-	for (artMesh in mocDocument.artMeshes) {
-		if (artMesh.textureIndex !in textureReferences.indices) {
+	for ((id, textureIndex) in mocDocument.artMeshes) {
+		if (textureIndex !in textureReferences.indices) {
 			UmamoLog.warn(
-				"cannot import $path: ${artMesh.id} references texture page ${artMesh.textureIndex}, " +
+				"cannot import $path: $id references texture page $textureIndex, " +
 					"but $manifestName lists ${textureReferences.size} page(s)",
 			)
 
@@ -222,7 +231,18 @@ internal fun buildMoc3Document(
 	// Guarded like the byte-level CMO3 loader's whole body: a malformed-but-decodable moc that throws
 	// inside the import or the evaluator must surface the ParseFailed alert, not crash the app.
 	return runCatching {
-		val puppet = restMeshesToCanvasSpace(Moc3Import.fromMocDocument(mocDocument, displayInfo))
+		val imported = restMeshesToCanvasSpace(Moc3Import.fromMocDocument(mocDocument, displayInfo))
+		// A bake's chains are found by where their copies rest on the canvas, so the lift runs on the canvas-space
+		// meshes and not inside the import.
+		val lift = liftMocSkinning(imported)
+		val puppet = lift.puppet
+		val refusedChains = lift.refused
+
+		// The shell only says that some chains were left as they are, so the log has each one's reasons.
+		for (chain in refusedChains) {
+			UmamoLog.warn("import: $path: ${describeRefusedChain(chain, puppet)}")
+		}
+
 		DocumentLoad.Loaded(
 			Moc3Document(
 				path = path,
@@ -232,6 +252,8 @@ internal fun buildMoc3Document(
 				atlasPages = pageBytes,
 				manifest = manifest,
 				sidecars = sidecars,
+				refusedChains = refusedChains,
+				storedChains = if (lift.lifted.isEmpty()) null else StoredChains(imported, puppet, lift.lifted),
 			),
 		)
 	}.getOrElse { failure ->

@@ -48,9 +48,9 @@ sealed interface OutlinerDrop {
  * and the pointer's vertical band within that row - used by BOTH the drop dispatch and the row's indicator,
  * so the line / fill the user sees always matches the move that happens.
  *
- * @param SelectionTarget dragged The entity being dragged.
- * @param SelectionTarget target The entity under the pointer.
- * @param Float fraction The pointer's 0..1 position down the target row.
+ * @param SelectionTarget dragged  The entity being dragged.
+ * @param SelectionTarget target   The entity under the pointer.
+ * @param Float           fraction The pointer's 0..1 position down the target row.
  * @return RowDropBand? The resolved band, or null when the drop is not allowed.
  */
 fun outlinerDropBandFor(dragged: SelectionTarget, target: SelectionTarget, fraction: Float): RowDropBand? {
@@ -116,7 +116,7 @@ private fun PuppetModel.orgParentOf(child: OrgChild): PartId? =
  * last (append).  The move detaches [moving] before it inserts, so an anchor on [moving] itself would
  * not be found and would append.
  *
- * @param OrgChild child The child to look after.
+ * @param OrgChild child  The child to look after.
  * @param OrgChild moving The child being moved, which is left out.
  * @return OrgChild? The next sibling, or null when there is none.
  */
@@ -138,7 +138,7 @@ private fun PuppetModel.deformerParentOf(id: DeformerId): DeformerId? =
 /**
  * The deformer after [id] among its same-parent siblings (list order) once [moving] is lifted out, or null when last.
  *
- * @param DeformerId id The deformer to look after.
+ * @param DeformerId id     The deformer to look after.
  * @param DeformerId moving The deformer being moved, which is left out.
  * @return DeformerId? The next sibling's id, or null when there is none.
  */
@@ -154,9 +154,9 @@ private fun PuppetModel.deformerSiblingAfter(id: DeformerId, moving: DeformerId)
  * by the same [outlinerDropBandFor] band the indicator drew.  Cycles are refused inside the move
  * transforms themselves.
  *
- * @param SelectionTarget dragged The entity being dragged.
- * @param SelectionTarget target The entity under the pointer.
- * @param Float fraction The pointer's 0..1 position down the target row.
+ * @param SelectionTarget dragged  The entity being dragged.
+ * @param SelectionTarget target   The entity under the pointer.
+ * @param Float           fraction The pointer's 0..1 position down the target row.
  * @return OutlinerDrop? The move to dispatch, or null when the drop does nothing.
  */
 fun PuppetModel.resolveOutlinerDrop(dragged: SelectionTarget, target: SelectionTarget, fraction: Float): OutlinerDrop? {

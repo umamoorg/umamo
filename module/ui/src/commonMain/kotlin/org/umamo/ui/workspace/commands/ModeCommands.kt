@@ -23,7 +23,7 @@ import org.umamo.ui.theme.LocalUmamoIcons
  * Its own table rather than part of the session groups because it closes over the shell's selection and
  * mode handles instead of the session itself, so it re-registers on a different trigger.
  *
- * @param SelectionHandle? selection The selection handle, or null with no document.
+ * @param SelectionHandle?  selection  The selection handle, or null with no document.
  * @param EditorModeHandle? editorMode The mode handle, or null with no document.
  * @return List<Command> The commands to register.
  */

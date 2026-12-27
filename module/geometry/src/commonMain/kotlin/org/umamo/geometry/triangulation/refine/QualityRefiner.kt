@@ -53,10 +53,10 @@ private const val NO_SEGMENT: Long = -1L
 /**
  * One refinement run over a classified store.
  *
- * @property HalfEdgeTriangulation             store           The store, regions adopted, with room for the added vertices.
- * @property Int                               inputPointCount The vertices that came from the input.
- * @property RefinementOptions                 options         The target and the limits.
- * @property SteinerPointKind                  steinerPoints   Which interior points to insert.
+ * @property HalfEdgeTriangulation              store           The store, regions adopted, with room for the added vertices.
+ * @property Int                                inputPointCount The vertices that came from the input.
+ * @property RefinementOptions                  options         The target and the limits.
+ * @property SteinerPointKind                   steinerPoints   Which interior points to insert.
  * @property ((HalfEdgeTriangulation) -> Unit)? afterEachStep   Called after every added vertex.
  */
 internal class QualityRefiner(

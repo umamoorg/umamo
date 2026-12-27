@@ -26,6 +26,7 @@ import org.umamo.runtime.model.AtlasPlacement
 import org.umamo.runtime.model.AtlasTile
 import org.umamo.runtime.model.AtlasTileId
 import org.umamo.runtime.model.BlendMode
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableLayerBinding
@@ -116,9 +117,9 @@ internal val UV_RIG_TEN_TEXELS_RIGHT = Offset(240f, 150f)
 /**
  * One rig drawable with no deformer channels.
  *
- * @param DrawableId id The drawable.
+ * @param DrawableId id          The drawable.
  * @param FloatArray pageDisplay Its mapping's page display corners, interleaved (x, y).
- * @param IntArray indices The triangle indices.
+ * @param IntArray   indices     The triangle indices.
  * @return Drawable The drawable.
  */
 private fun uvRigDrawable(id: DrawableId, pageDisplay: FloatArray, indices: IntArray): Drawable =
@@ -209,7 +210,7 @@ internal fun uvRigPlacementSurface(): UvPlacementSurface = UvPlacementSurface(UV
  * The page placement of one tile in the session's committed model.
  *
  * @param EditorSession session The session.
- * @param AtlasTileId tileId The tile.
+ * @param AtlasTileId   tileId  The tile.
  * @return AtlasPlacement? Its placement.
  */
 internal fun uvRigPlacementOf(session: EditorSession, tileId: AtlasTileId): AtlasPlacement? = session.model.value.atlas.tileById.getValue(tileId).placement
@@ -243,8 +244,8 @@ internal fun uvRigLayerFrame(): UvEditFrame {
 /**
  * The shown meshes' display geometry over a surface, from the session's stored coordinates.
  *
- * @param PuppetModel model The model whose stored coordinates to show.
- * @param UvEditFrame frame The shown surface's frame.
+ * @param PuppetModel      model The model whose stored coordinates to show.
+ * @param UvEditFrame      frame The shown surface's frame.
  * @param List<DrawableId> shown The drawables over the surface, in order.
  * @return List<GizmoMeshGeometry> One geometry per shown drawable.
  */
@@ -280,9 +281,9 @@ internal fun uvRigCameraOver(geometries: List<GizmoMeshGeometry>): ViewportCamer
 /**
  * Where a display point lands on the rig's screen.
  *
- * @param Float displayX The display x in texels.
- * @param Float displayY The display y in texels.
- * @param ViewportCamera camera The area camera.
+ * @param Float          displayX The display x in texels.
+ * @param Float          displayY The display y in texels.
+ * @param ViewportCamera camera   The area camera.
  * @return Offset The area-local pixel.
  */
 internal fun uvRigScreenOf(displayX: Float, displayY: Float, camera: ViewportCamera = UV_RIG_PAGE_CAMERA): Offset =
@@ -292,9 +293,9 @@ internal fun uvRigScreenOf(displayX: Float, displayY: Float, camera: ViewportCam
  * An Edit-mode session over the rig with the given drawables in the edit and the given elements of the
  * first one selected; the last element given is the active one.
  *
- * @param List<DrawableId> editing The drawables the Edit session spans, the first active.
+ * @param List<DrawableId>  editing  The drawables the Edit session spans, the first active.
  * @param List<MeshElement> elements The elements to select on the first drawable, in order.
- * @param PuppetModel model The model to edit.
+ * @param PuppetModel       model    The model to edit.
  * @return EditorSession The session, asserted to be in Edit mode.
  */
 internal fun uvEditSession(
@@ -325,7 +326,7 @@ internal fun uvEditSession(
  * empty selection.
  *
  * @param List<DrawableId> selected The drawables to select.
- * @param PuppetModel model The model to select over.
+ * @param PuppetModel      model    The model to select over.
  * @return EditorSession The session.
  */
 internal fun uvObjectSession(selected: List<DrawableId> = listOf(UV_RIG_QUAD), model: PuppetModel = uvRigModel()): EditorSession {
@@ -339,22 +340,28 @@ internal fun uvObjectSession(selected: List<DrawableId> = listOf(UV_RIG_QUAD), m
 /**
  * The stored coordinates of one drawable in the session's committed model.
  *
- * @param EditorSession session The session.
- * @param DrawableId drawableId The drawable.
+ * @param EditorSession session    The session.
+ * @param DrawableId    drawableId The drawable.
  * @return List<Float> Its stored coordinates, as a list for a readable comparison.
  */
 internal fun uvRigUvsOf(session: EditorSession, drawableId: DrawableId): List<Float> =
 	session.model.value.drawables.first { drawable -> drawable.id == drawableId }.mesh!!.uvs.toList()
 
 /**
- * A render-sync stand-in that records what the UV overlays push and never renders.  It keeps the real
- * handle's order: a resync clears the published preview before anything else.
+ * A render-sync stand-in that records the preview models and pose previews pushed to it and never renders.  It
+ * keeps the real handle's order: a resync clears the published preview before anything else.
  */
-internal class RecordingPuppetRenderSync : PuppetRenderSync {
+internal class RecordingPuppetRenderSync(
+	/** Told each set of forms previewed at the pose, and null when a resync clears them, as a render service is. */
+	private val onPose: (DeformerFormOverrides?) -> Unit = {},
+) : PuppetRenderSync {
 	private val previewState = mutableStateOf<PuppetModel?>(null)
 
 	/** Every preview model pushed, in order. */
 	val previewed = ArrayList<PuppetModel>()
+
+	/** Every set of forms previewed at the pose, in order. */
+	val posed = ArrayList<DeformerFormOverrides>()
 
 	/** How many times the renderer was sent back to the committed model. */
 	var resyncs = 0
@@ -372,10 +379,21 @@ internal class RecordingPuppetRenderSync : PuppetRenderSync {
 		previewed.add(model)
 	}
 
+	/**
+	 * Records a pose preview.
+	 *
+	 * @param DeformerFormOverrides forms The previewed forms.
+	 */
+	override fun previewPose(forms: DeformerFormOverrides) {
+		posed.add(forms)
+		onPose(forms)
+	}
+
 	/** Records a resync. */
 	override fun resync() {
 		previewState.value = null
 		resyncs++
+		onPose(null)
 	}
 }
 
@@ -383,9 +401,9 @@ internal class RecordingPuppetRenderSync : PuppetRenderSync {
  * A placement Grab over the placed rig, built and driven by the gesture's own code: the selected tiles moved
  * [deltaTexels] page pixels right, as one drive publishes it.
  *
- * @param PuppetModel model The placed model.
- * @param DrawableId selected The selected drawable, active.
- * @param Float deltaTexels The move in page pixels, rightward.
+ * @param PuppetModel model       The placed model.
+ * @param DrawableId  selected    The selected drawable, active.
+ * @param Float       deltaTexels The move in page pixels, rightward.
  * @return PlacementDragView The drive.
  */
 internal fun uvRigPlacementDrag(model: PuppetModel = uvRigPlacedModel(), selected: DrawableId = UV_RIG_QUAD, deltaTexels: Float = 10f): PlacementDragView {

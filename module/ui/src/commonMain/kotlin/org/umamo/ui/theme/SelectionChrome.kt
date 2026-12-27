@@ -26,9 +26,9 @@ private const val SELECTION_FILL_ALPHA = 0.12f
  * luminance (light plus dark), so the alternating outline stays legible over any viewport background -
  * grid, bright art, or dark art - where a single-color dash washes out.
  *
- * @property Color primary The first dash tone (the theme marquee).
+ * @property Color primary   The first dash tone (the theme marquee).
  * @property Color secondary The contrasting dash tone that fills the primary's gaps.
- * @property Color fill The mostly-transparent region fill for the box and circle (the guides use no fill).
+ * @property Color fill      The mostly-transparent region fill for the box and circle (the guides use no fill).
  */
 class SelectionOverlayStyle(val primary: Color, val secondary: Color, val fill: Color)
 
@@ -51,9 +51,9 @@ fun selectionOverlayStyle(colors: UmamoColors): SelectionOverlayStyle =
  * the tones alternate along the outline.  The single primitive behind every selection affordance, so the
  * crosshair, box, and circle cannot drift apart.
  *
- * @param SelectionOverlayStyle style The two-tone palette.
- * @param Float dashPx The dash length, in pixels.
- * @param Function drawStroke Strokes the shape with the given color and dash path effect; called twice.
+ * @param SelectionOverlayStyle style      The two-tone palette.
+ * @param Float                 dashPx     The dash length, in pixels.
+ * @param Function              drawStroke Strokes the shape with the given color and dash path effect; called twice.
  */
 private inline fun strokeMarchingAnts(style: SelectionOverlayStyle, dashPx: Float, drawStroke: (Color, PathEffect) -> Unit) {
 	val intervals = floatArrayOf(dashPx, dashPx)
@@ -67,9 +67,9 @@ private inline fun strokeMarchingAnts(style: SelectionOverlayStyle, dashPx: Floa
  * area through [cursor].  The caller clips to the area bounds, so the lines stop at the area edge rather
  * than bleeding across panels.
  *
- * @param Offset cursor The pointer position in area-local pixels.
- * @param Size size The area size in pixels.
- * @param SelectionOverlayStyle style The shared two-tone style.
+ * @param Offset                cursor The pointer position in area-local pixels.
+ * @param Size                  size   The area size in pixels.
+ * @param SelectionOverlayStyle style  The shared two-tone style.
  */
 fun DrawScope.drawCrosshairGuides(cursor: Offset, size: Size, style: SelectionOverlayStyle) {
 	val strokeWidth = ANTS_STROKE.toPx()
@@ -83,9 +83,9 @@ fun DrawScope.drawCrosshairGuides(cursor: Offset, size: Size, style: SelectionOv
  * Draws a rubber-band selection / zoom box: a mostly-transparent fill plus a two-tone marching-ants border.
  * The single shared style for the non-armed and armed Box-select and for the Zoom Region gesture.
  *
- * @param Offset topLeft The box top-left in area-local pixels.
- * @param Size size The box size in pixels.
- * @param SelectionOverlayStyle style The shared two-tone style.
+ * @param Offset                topLeft The box top-left in area-local pixels.
+ * @param Size                  size    The box size in pixels.
+ * @param SelectionOverlayStyle style   The shared two-tone style.
  */
 fun DrawScope.drawSelectionBox(topLeft: Offset, size: Size, style: SelectionOverlayStyle) {
 	drawRect(color = style.fill, topLeft = topLeft, size = size)
@@ -99,9 +99,9 @@ fun DrawScope.drawSelectionBox(topLeft: Offset, size: Size, style: SelectionOver
  * Draws the Circle-select brush: a mostly-transparent fill disc plus a two-tone marching-ants outline,
  * matching the box and crosshair style.
  *
- * @param Offset center The brush center in area-local pixels.
- * @param Float radius The brush radius in pixels.
- * @param SelectionOverlayStyle style The shared two-tone style.
+ * @param Offset                center The brush center in area-local pixels.
+ * @param Float                 radius The brush radius in pixels.
+ * @param SelectionOverlayStyle style  The shared two-tone style.
  */
 fun DrawScope.drawSelectionCircle(center: Offset, radius: Float, style: SelectionOverlayStyle) {
 	drawCircle(color = style.fill, radius = radius, center = center)
@@ -118,8 +118,8 @@ fun DrawScope.drawSelectionCircle(center: Offset, radius: Float, style: Selectio
  * points the pointer visited, and normalizing them at every call site is how one of them ends up drawing a
  * zero-size box on an up-left drag.
  *
- * @param Offset? start The corner the drag began at, or null when no drag is in flight.
- * @param Offset? end The corner the pointer is at now, or null.
+ * @param Offset?               start The corner the drag began at, or null when no drag is in flight.
+ * @param Offset?               end   The corner the pointer is at now, or null.
  * @param SelectionOverlayStyle style The shared two-tone style.
  */
 fun DrawScope.drawRubberBand(start: Offset?, end: Offset?, style: SelectionOverlayStyle) {

@@ -13,8 +13,8 @@ import org.umamo.runtime.model.PuppetAtlas
  *
  * Pure, so the engine applies it at render time, where the applied binding is known.
  *
- * @param PlacementPreview? placement The area's published preview, or null for none.
- * @param PuppetAtlas appliedAtlas The atlas the engine's applied pages belong to.
+ * @param PlacementPreview? placement    The area's published preview, or null for none.
+ * @param PuppetAtlas       appliedAtlas The atlas the engine's applied pages belong to.
  * @return PlacementPreview? The preview to draw: the same instance while its ghost still stands, a copy
  *   without the ghost once it has landed, or null for none.
  */

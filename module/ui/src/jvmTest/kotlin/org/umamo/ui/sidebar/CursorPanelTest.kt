@@ -61,7 +61,7 @@ class CursorPanelTest {
 	/**
 	 * Mounts an open sidebar on its View tab over [session], at density 1.
 	 *
-	 * @param EditorSession session The session the panel reads and writes.
+	 * @param EditorSession         session     The session the panel reads and writes.
 	 * @param ScrubCancelController scrubCancel The shell's scrub seam, so a test can cancel the way Escape does.
 	 */
 	private fun ComposeUiTest.mountViewTab(session: EditorSession, scrubCancel: ScrubCancelController = ScrubCancelController()) {

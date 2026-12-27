@@ -131,7 +131,7 @@ class Moc3DocumentLoadTest {
 		fun readRelative(reference: String): ByteArray? = directory.resolve(reference).takeIf { it.isFile }?.readBytes()
 
 		// Full family: manifest + textures + cdi3 resolve from the corpus directory.
-		val load = buildMoc3Document(mocFile.path, mocFile.name, mocFile.readBytes(), ::readRelative)
+		val load = buildMoc3Document(mocFile.path, mocFile.name, mocFile.readBytes(), readRelative = ::readRelative)
 		val loaded = assertIs<DocumentLoad.Loaded>(load)
 		val document = assertIs<Moc3Document>(loaded.document)
 		assertTrue(document.puppet.drawables.isNotEmpty(), "expected drawables")

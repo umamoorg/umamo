@@ -16,7 +16,7 @@ class ParameterControlChoiceTest {
 	/**
 	 * A parameter over -1..1.
 	 *
-	 * @param String raw The parameter's id.
+	 * @param String  raw    The parameter's id.
 	 * @param Boolean repeat Whether it wraps past its limits.
 	 * @return Parameter The parameter.
 	 */

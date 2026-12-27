@@ -8,7 +8,9 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runComposeUiTest
 import org.umamo.edit.parameter.createParameter
 import org.umamo.edit.parameter.renameParameter
+import org.umamo.edit.parameter.setParameterRange
 import org.umamo.runtime.model.ParameterKind
+import org.umamo.ui.viewport.MirrorSessionIntoLiveParams
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -23,7 +25,7 @@ import kotlin.test.assertSame
 @OptIn(ExperimentalTestApi::class)
 class ParameterPoseStateTest {
 	/**
-	 * Composes the pose state alone and collects each distinct instance it hands back.
+	 * Composes the pose state under the host's pose mirror and collects each distinct instance it hands back.
 	 *
 	 * @param ParametersPanelHarness harness The session and seam the state is built over.
 	 * @return List<ParameterPoseState> The instances, in the order composition produced them.
@@ -31,6 +33,7 @@ class ParameterPoseStateTest {
 	private fun ComposeUiTest.collectPoseStates(harness: ParametersPanelHarness): List<ParameterPoseState> {
 		val seen = mutableListOf<ParameterPoseState>()
 		setContent {
+			MirrorSessionIntoLiveParams(harness.liveParams, harness.session)
 			val puppet by harness.session.model.collectAsState()
 			val state = rememberParameterPoseState(puppet, harness.liveParamsHandle, harness.session)
 			SideEffect {
@@ -153,6 +156,118 @@ class ParameterPoseStateTest {
 			waitForIdle()
 
 			assertEquals(extra.default, harness.live(extraId))
+			assertEquals(extra.default, runOnIdle { seen.last().valueOf(extra) })
+		}
+
+	/**
+	 * An undo back past a new parameter's first scrub lands on a pose that does not name it, which puts it at its
+	 * default, in the panel as in the renderer.
+	 */
+	@Test
+	fun anUndoOfANewParametersFirstScrubPutsItBackAtItsDefault() =
+		runComposeUiTest {
+			val harness = ParametersPanelHarness()
+			val seen = collectPoseStates(harness)
+			val extraId = runOnIdle { harness.session.createParameter("Extra", ParameterKind.NORMAL) }
+			waitForIdle()
+			val extra = parameterOf(harness, extraId)
+			assertNull(harness.committed(extraId), "precondition: the pose names no value for a new parameter")
+			assertNotEquals(extra.default, extra.max, "precondition: the scrub below moves the parameter")
+
+			repeat(2) { round ->
+				runOnIdle { seen.last().commitValue(extraId, extra.max) }
+				waitForIdle()
+				assertEquals(extra.max, runOnIdle { seen.last().valueOf(extra) }, "round $round: the scrub shows")
+
+				runOnIdle { harness.session.undo() }
+				waitForIdle()
+				assertNull(harness.committed(extraId), "round $round: the undo lands on the pose that does not name it")
+				assertEquals(extra.default, runOnIdle { seen.last().valueOf(extra) }, "round $round: and the panel shows its default")
+			}
+
+			runOnIdle { harness.session.redo() }
+			waitForIdle()
+			assertEquals(extra.max, runOnIdle { seen.last().valueOf(extra) }, "a redo puts the scrub back")
+		}
+
+	/** A parameter the pose does not name follows its default when the default is edited, as the renderer does. */
+	@Test
+	fun aNewParameterFollowsAnEditOfItsDefault() =
+		runComposeUiTest {
+			val harness = ParametersPanelHarness()
+			val seen = collectPoseStates(harness)
+			val extraId = runOnIdle { harness.session.createParameter("Extra", ParameterKind.NORMAL) }
+			waitForIdle()
+			val extra = parameterOf(harness, extraId)
+			assertNotEquals(extra.default, extra.max, "precondition: the edit below moves the default")
+
+			runOnIdle { harness.session.setParameterRange(extraId, extra.min, extra.max, extra.max) }
+			waitForIdle()
+
+			assertNull(harness.committed(extraId), "precondition: the edit names no value for it either")
+			assertEquals(extra.max, runOnIdle { seen.last().valueOf(parameterOf(harness, extraId)) })
+		}
+
+	/** A new parameter's first scrub, still held when Edit mode locks the pose, is dropped: it shows its default on the way out. */
+	@Test
+	fun aFirstScrubHeldIntoEditModeIsDropped() =
+		runComposeUiTest {
+			val harness = ParametersPanelHarness()
+			val seen = collectPoseStates(harness)
+			val extraId = runOnIdle { harness.session.createParameter("Extra", ParameterKind.NORMAL) }
+			waitForIdle()
+			val extra = parameterOf(harness, extraId)
+			runOnIdle { seen.last().preview(extraId, extra.max) }
+			waitForIdle()
+
+			runOnIdle { harness.enterEditMode() }
+			waitForIdle()
+			runOnIdle { harness.leaveEditMode() }
+			waitForIdle()
+
+			assertEquals(extra.default, runOnIdle { seen.last().valueOf(extra) })
+			assertEquals(2f, runOnIdle { seen.last().valueOf(parameterOf(harness, PanelIds.bodyX)) }, "and a posed parameter keeps its value")
+		}
+
+	/**
+	 * A gesture elsewhere, a turning knob, keeps its value in the panel while another parameter's commit lands and while
+	 * that commit is undone, whether or not the pose names the parameter yet.
+	 */
+	@Test
+	fun aCommitLeavesWhatAnotherGesturePreviews() =
+		runComposeUiTest {
+			val harness = ParametersPanelHarness()
+			val seen = collectPoseStates(harness)
+			val extraId = runOnIdle { harness.session.createParameter("Extra", ParameterKind.NORMAL) }
+			waitForIdle()
+			val extra = parameterOf(harness, extraId)
+			val angleX = parameterOf(harness, PanelIds.angleX)
+			val bodyX = parameterOf(harness, PanelIds.bodyX)
+			assertNull(harness.committed(extraId), "precondition: the pose names no value for a new parameter")
+			runOnIdle {
+				harness.liveParamsHandle.preview(PanelIds.angleX, 20f)
+				harness.liveParamsHandle.preview(extraId, extra.max)
+			}
+			waitForIdle()
+
+			runOnIdle { seen.last().commitValue(PanelIds.bodyX, 5f) }
+			waitForIdle()
+			assertEquals(5f, runOnIdle { seen.last().valueOf(bodyX) })
+			assertEquals(20f, runOnIdle { seen.last().valueOf(angleX) }, "the commit leaves a turning parameter where it is")
+			assertEquals(extra.max, runOnIdle { seen.last().valueOf(extra) }, "and one the pose does not name")
+			assertEquals(3f, harness.committed(PanelIds.angleX), "the commit records its own parameter alone")
+
+			runOnIdle { harness.session.undo() }
+			waitForIdle()
+			assertEquals(2f, runOnIdle { seen.last().valueOf(bodyX) })
+			assertEquals(20f, runOnIdle { seen.last().valueOf(angleX) }, "and so does its undo")
+			assertEquals(extra.max, runOnIdle { seen.last().valueOf(extra) })
+
+			runOnIdle { harness.liveParamsHandle.commit(setOf(PanelIds.angleX, extraId)) }
+			waitForIdle()
+			runOnIdle { harness.session.undo() }
+			waitForIdle()
+			assertEquals(3f, runOnIdle { seen.last().valueOf(angleX) }, "once the turn is committed, an undo takes it back")
 			assertEquals(extra.default, runOnIdle { seen.last().valueOf(extra) })
 		}
 

@@ -17,7 +17,7 @@ import org.umamo.runtime.model.valuesFor
  * coarser grid, a non-multiple, every triangle-split one - approximates it, so what lives in the lattice moves a
  * little unless it is re-expressed (warpChildrenKeptInPlace).
  *
- * @param Int rows The new cell count along v, at least 1.
+ * @param Int rows    The new cell count along v, at least 1.
  * @param Int columns The new cell count along u, at least 1.
  * @return Deformer.Warp The resampled warp, or this when the size is unchanged or not positive.
  */
@@ -74,7 +74,7 @@ fun Deformer.Warp.resampledTo(rows: Int, columns: Int): Deformer.Warp {
  * lattice refined by whole multiples on both axes.  Then nothing inside the lattice moves, and a child lying wholly
  * inside it keeps its coordinates as they are.
  *
- * @param Int rows The new cell count along v.
+ * @param Int rows    The new cell count along v.
  * @param Int columns The new cell count along u.
  * @return Boolean True for an exact refinement.
  */

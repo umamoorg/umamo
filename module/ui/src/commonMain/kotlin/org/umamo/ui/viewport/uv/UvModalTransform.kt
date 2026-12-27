@@ -21,7 +21,7 @@ import org.umamo.ui.viewport.gizmo.ModalTransformTarget
  * long-running and keep the instance they started with, so a subclass holds nothing that may change under
  * them except through a State holder it reads when used.
  *
- * @param String areaId The UV editor area the overlay covers; only an operator latched here drives.
+ * @param String        areaId  The UV editor area the overlay covers; only an operator latched here drives.
  * @param EditorSession session The session owning the UV operator latch.
  */
 internal abstract class UvModalTransform<TCapture>(
@@ -44,9 +44,9 @@ internal abstract class UvModalTransform<TCapture>(
 	/**
 	 * Submits a drive for one virtual-pointer position, when the latched operator is this area's.
 	 *
-	 * @param Offset virtualPointer The wrap-continuous pointer.
-	 * @param ViewportCamera camera The area camera.
-	 * @param IntSize size The area size in pixels.
+	 * @param Offset         virtualPointer The wrap-continuous pointer.
+	 * @param ViewportCamera camera         The area camera.
+	 * @param IntSize        size           The area size in pixels.
 	 * @return Boolean True when a drive was submitted.
 	 */
 	final override fun drivePreview(virtualPointer: Offset, camera: ViewportCamera, size: IntSize): Boolean {
@@ -89,10 +89,10 @@ internal abstract class UvModalTransform<TCapture>(
 	 * Resolves the drive for one virtual-pointer position under [operator] on the UI thread and submits it
 	 * to the subclass's drive worker, which publishes the preview.
 	 *
-	 * @param MeshOperatorKind operator The latched operator.
-	 * @param Offset virtualPointer The wrap-continuous pointer.
-	 * @param ViewportCamera camera The area camera.
-	 * @param IntSize size The area size in pixels.
+	 * @param MeshOperatorKind operator       The latched operator.
+	 * @param Offset           virtualPointer The wrap-continuous pointer.
+	 * @param ViewportCamera   camera         The area camera.
+	 * @param IntSize          size           The area size in pixels.
 	 * @return Boolean False when the capture has not landed yet.
 	 */
 	protected abstract fun submitDrive(operator: MeshOperatorKind, virtualPointer: Offset, camera: ViewportCamera, size: IntSize): Boolean

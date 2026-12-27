@@ -36,8 +36,8 @@ class PieMenuOverlayTest {
 	/**
 	 * Mounts a pie of [entryCount] choices centered in a 1200 x 800 box, each choice recording its number when picked.
 	 *
-	 * @param Int entryCount How many choices the pie has.
-	 * @param MutableList<Int> picked Collects the number of each choice picked, from 1.
+	 * @param Int              entryCount How many choices the pie has.
+	 * @param MutableList<Int> picked     Collects the number of each choice picked, from 1.
 	 */
 	private fun ComposeUiTest.mountPie(entryCount: Int, picked: MutableList<Int>) {
 		val commands = CommandRegistry()
@@ -63,7 +63,7 @@ class PieMenuOverlayTest {
 	 * Clicks [reach] pixels from the pie's center toward [direction], which is where a flick that way lets go.
 	 *
 	 * @param Offset direction The direction, as a step of -1, 0, or 1 along each axis (screen space, y down).
-	 * @param Float reach How far from the center the click lands.
+	 * @param Float  reach     How far from the center the click lands.
 	 */
 	private fun ComposeUiTest.clickToward(direction: Offset, reach: Float = 80f) {
 		val length = direction.getDistance()

@@ -1,8 +1,8 @@
 package org.umamo.edit.keyform
 
-import org.umamo.edit.Change
-import org.umamo.edit.DrawableChange
 import org.umamo.edit.EditorSession
+import org.umamo.edit.change.Change
+import org.umamo.edit.change.DrawableChange
 import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.ChannelGrids
 import org.umamo.runtime.model.ChannelValue

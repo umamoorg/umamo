@@ -215,9 +215,9 @@ private fun allCollinear(points: DoubleArray, vertices: List<Int>): Boolean {
  * boundaries), every distinct point is a vertex, every constraint is an output edge, and Euler's count
  * holds as well.
  *
- * @param DoubleArray   points      The triangulated points.
- * @param Triangulation result      The result under test.
- * @param Boolean       coversHull  Whether the result should cover the whole convex hull.
+ * @param DoubleArray   points     The triangulated points.
+ * @param Triangulation result     The result under test.
+ * @param Boolean       coversHull Whether the result should cover the whole convex hull.
  */
 internal fun assertConstrainedDelaunayTriangulation(points: DoubleArray, result: Triangulation, coversHull: Boolean) {
 	val pointCount = points.size / 2

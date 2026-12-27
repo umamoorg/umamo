@@ -19,9 +19,9 @@ import org.umamo.format.cmo3.type.CHashMap
  * recovered from a model image it already holds, so a layer minted into it continues the file's
  * sequences and shares its singletons rather than growing a second set.
  *
- * @param Cmo3ModelImageWeb.FilterCommons filters               The filter web's per-document singletons.
- * @param Function      mintImageFileBufPath  The next unique archive path for an image buffer.
- * @param Function      mintIconPath          The next unique archive path for an icon.
+ * @param Cmo3ModelImageWeb.FilterCommons filters              The filter web's per-document singletons.
+ * @param Function                        mintImageFileBufPath The next unique archive path for an image buffer.
+ * @param Function                        mintIconPath         The next unique archive path for an icon.
  */
 internal class Cmo3FreshChainNames(
 	val filters: Cmo3ModelImageWeb.FilterCommons = Cmo3ModelImageWeb.FilterCommons.fresh(),

@@ -40,26 +40,6 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-/**
- * One radial pie-menu entry.  Entries dispatch through the command registry (the action-registry
- * guardrail - the pie never hardcodes a handler), so a rebind or palette invocation of the same
- * command behaves identically.
- *
- * @property String commandId The command to invoke when picked.
- * @property StringResource label The entry's localized label.
- * @property Any? argument Optional argument forwarded to the command handler.
- * @property Boolean enabled False renders the entry dimmed and refuses the pick.
- * @property UmamoIcon? icon The entry's leading icon; null renders the bright-pink placeholder
- *   square, a deliberately loud reminder that the entry still needs an authored icon.
- */
-data class PieMenuEntry(
-	val commandId: String,
-	val label: StringResource,
-	val argument: Any? = null,
-	val enabled: Boolean = true,
-	val icon: UmamoIcon? = null,
-)
-
 // The slot of each of up to eight pie entries, clockwise from West: W, NW, N, NE, E, SE, S, SW.  The entries'
 // numbers run round the ring in the order they are read, so the digit that picks an entry says where it sits, and
 // a pie with fewer than eight fills the same slots from West and leaves the rest of the ring open.  Angles are
@@ -92,6 +72,29 @@ private const val PIE_DEAD_ZONE_PX = 24f
 private val PIE_ICON_PLACEHOLDER = Color(0xFFFF2BD6)
 
 /**
+ * One radial pie-menu entry.  Entries dispatch through the command registry (the action-registry
+ * guardrail - the pie never hardcodes a handler), so a rebind or palette invocation of the same
+ * command behaves identically.
+ *
+ * @property String         commandId      The command to invoke when picked.
+ * @property StringResource label          The entry's localized label.
+ * @property Any?           argument       Optional argument forwarded to the command handler.
+ * @property Boolean        enabled        False renders the entry dimmed and refuses the pick.
+ * @property UmamoIcon?     icon           The entry's leading icon; null renders the bright-pink placeholder
+ *   square, a deliberately loud reminder that the entry still needs an authored icon.
+ * @property List<Any>      labelArguments What [label] is formatted with, in placeholder order; none for a label with no
+ *   placeholder.
+ */
+data class PieMenuEntry(
+	val commandId: String,
+	val label: StringResource,
+	val argument: Any? = null,
+	val enabled: Boolean = true,
+	val icon: UmamoIcon? = null,
+	val labelArguments: List<Any> = emptyList(),
+)
+
+/**
  * The pie's center as last placed, written by the layout and read by the pointer loop.  A plain holder,
  * not snapshot state: the center depends on the measured chips, so only the layout can compute it, and
  * the pointer loop reads it at event time, after the frame's layout has run.
@@ -105,9 +108,9 @@ private class PlacedPieCenter(var position: Offset)
  * is anchored to its ring point by its inner edge, so the chips grow outward, away from each other and
  * from the title.
  *
- * @param Int slotIndex The entry's slot (see PIE_SLOT_ANGLES).
- * @param Int chipWidth The chip's measured width in pixels.
- * @param Int chipHeight The chip's measured height in pixels.
+ * @param Int   slotIndex  The entry's slot (see PIE_SLOT_ANGLES).
+ * @param Int   chipWidth  The chip's measured width in pixels.
+ * @param Int   chipHeight The chip's measured height in pixels.
  * @param Float ringRadius The ring radius in pixels.
  * @return Offset The chip's top-left corner relative to the pie center (screen space, y down).
  */
@@ -142,7 +145,7 @@ internal fun pieChipOffset(slotIndex: Int, chipWidth: Int, chipHeight: Int, ring
  * @param Float requested The requested center coordinate.
  * @param Float extentMin How far the pie reaches below the center (zero or negative).
  * @param Float extentMax How far the pie reaches above the center (zero or positive).
- * @param Float bounds The overlay's size along the axis.
+ * @param Float bounds    The overlay's size along the axis.
  * @return Float The clamped center coordinate.
  */
 internal fun clampPieCenterAxis(requested: Float, extentMin: Float, extentMax: Float, bounds: Float): Float =
@@ -163,12 +166,12 @@ internal fun clampPieCenterAxis(requested: Float, extentMin: Float, extentMax: F
  * measured sizes, and the direction pick, the wedges, the title, and the chips must all share the one
  * effective center or the pick math desyncs from the drawing.
  *
- * @param List<PieMenuEntry> entries The entries, in slot order: clockwise from West (W, NW, N, NE, E, SE, S, SW).
- * @param Offset center The requested pie center in the host's local pixels (frozen at open by the
+ * @param List<PieMenuEntry> entries   The entries, in slot order: clockwise from West (W, NW, N, NE, E, SE, S, SW).
+ * @param Offset             center    The requested pie center in the host's local pixels (frozen at open by the
  *   host); the rendered center is this clamped inside the overlay so the pie never clips.
- * @param Function onDismiss Called after an invocation or a dismissing click.
- * @param StringResource? title The pie's name, rendered at the center (null for none).
- * @param Modifier modifier The layout modifier (the host passes a stack fill).
+ * @param Function           onDismiss Called after an invocation or a dismissing click.
+ * @param StringResource?    title     The pie's name, rendered at the center (null for none).
+ * @param Modifier           modifier  The layout modifier (the host passes a stack fill).
  */
 @Composable
 fun PieMenuOverlay(
@@ -325,7 +328,7 @@ fun PieMenuOverlay(
 							}
 							Spacer(modifier = Modifier.width(6.dp))
 							Text(
-								text = stringResource(entry.label),
+								text = stringResource(entry.label, *entry.labelArguments.toTypedArray()),
 								style = LocalUmamoTypography.current.labelMedium,
 								color = if (slotIndex == hoveredSlot && entry.enabled) colors.text else colors.textMuted,
 							)

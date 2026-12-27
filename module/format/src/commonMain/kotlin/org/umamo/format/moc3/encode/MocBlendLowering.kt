@@ -5,33 +5,24 @@ import org.umamo.format.moc3.model.BlendShape
 import org.umamo.format.moc3.model.BlendShapeTarget
 
 /**
- * Synthesizes the blend-shape record/binding/limit sections from [context] (MOC3 v4+ §5.6:
- * 115-136 plus the per-kind object trios 125-130/143-148).  Bindings and the limit sub-binding
- * pool are re-deduplicated from the per-record expansions (the decoder expands the pool per
- * record); RECORD_BASE is recomputed as the per-kind running cursor after the base keyforms,
- * which reproduces the decoded values for an unedited document.
+ * Builds the blend-shape sections from [context] (MOC3 v4+ §5.6: sections 115–136 and the
+ * per-kind object trios 125–130, 143–148).
  *
- * @param MocLoweringContext context The shared lowering derivations.
- * @return Map Section index → element-region bytes.  A document with no blend records still yields
- *             the per-parameter binding ranges 115/116, which a v4+ file carries either way; only a
- *             document with no parameters at all yields an empty map.
+ * @param MocLoweringContext context The shared lowering state.
+ * @return Map Section index → element-region bytes.  Empty only when the document has no
+ *             parameters; v4+ documents without blend shapes still emit sections 115/116.
  */
 internal fun blendShapeSections(context: MocLoweringContext): Map<Int, ByteArray> {
 	val doc = context.doc
 	val sink = SectionSink(doc.version)
 	val layout = context.blendLayout
 
-	// 115/116: per-parameter binding ranges.  A binding-less parameter stores begin = 0, NOT the
-	// running cumulative (probed on Model A/B/C - unlike SUBSTART's carry convention), unless the
-	// parameter is itself blend-shape-typed, which stores -1 instead.
+	// Sections 115/116 (MOC3 v4+ §5.6): per-parameter binding ranges.  A parameter with no
+	// bindings stores begin = 0 (or -1 if it is a blend-shape parameter), not the running cursor.
 	//
-	// Written from the layout on EVERY document, blend records or not.  A v4+ blend-free file still
-	// carries both columns, and an empty layout produces exactly what that file holds, so one path
-	// covers both kinds of document - the alternative is a second copy of the -1/0 filler rule that
-	// has to be kept in agreement with this one by hand.  Below v4 the sink drops both sections.
-	//
-	// A document with NO parameters writes neither: the columns are per-parameter, and emitting
-	// them empty would override a section `MocEncoder.bake` would otherwise carry from its reference.
+	// Emitted on every v4+ document with parameters, including blend-free ones; SectionSink drops
+	// both below v4.  Skipped when there are no parameters so an empty override does not replace
+	// a carried section from the reference file in MocEncoder.bake.
 	if (doc.parameters.isNotEmpty()) {
 		sink.putInts(Section.BLENDSHAPE_PARAMETER_BEGIN, layout.parameterBegin.toList())
 		sink.putInts(Section.BLENDSHAPE_PARAMETER_COUNT, layout.parameterBindingCount.toList())
@@ -41,8 +32,8 @@ internal fun blendShapeSections(context: MocLoweringContext): Map<Int, ByteArray
 		return sink.toMap()
 	}
 
-	// 117-119: per-binding key runs (absolute float offsets into KEY_POSITIONS' second region,
-	// after the main-grid keys) + neutral indices.
+	// Sections 117-119: per-binding key runs (float offsets into KEY_POSITIONS past the
+	// main-grid region) and neutral key indices.
 	val mainGridKeyTotal = context.mainGridKeyTotal
 	val bindingKeyOffsets = ArrayList<Int>()
 	var bindingKeyCursor = mainGridKeyTotal
@@ -56,8 +47,8 @@ internal fun blendShapeSections(context: MocLoweringContext): Map<Int, ByteArray
 	sink.putInts(Section.BLENDSHAPE_BINDING_KEY_COUNT, layout.bindingKeys.map { it.size })
 	sink.putInts(Section.BLENDSHAPE_BINDING_NEUTRAL, layout.bindingNeutral.toList())
 
-	// 120-122: per-record binding refs, value-table bases (per-kind running cursors after the
-	// base keyforms), and the redundant key-count copy.
+	// Sections 120-122: binding index, value-table base (after base keyforms for that kind),
+	// and key count per record.
 	sink.putInts(Section.BLENDSHAPE_RECORD_BINDING, layout.bindingIndexOfRecord.toList())
 	val warps = context.warps
 	val rotations = context.rotations
@@ -79,8 +70,9 @@ internal fun blendShapeSections(context: MocLoweringContext): Map<Int, ByteArray
 	sink.putInts(Section.BLENDSHAPE_RECORD_BASE, recordBases)
 	sink.putInts(Section.BLENDSHAPE_RECORD_KEY_COUNT, layout.recordsInFileOrder.map { it.keyPositions.size })
 
-	// 123/124 + 131-136: limit corner refs into the deduplicated sub-binding pool.  SUBSTART is
-	// running-cumulative (cornerless records carry the running value).
+	// Sections 123/124 and 131-136: limit references into the deduplicated sub-binding pool.
+	// Unlike parameter begin (section 115), SUBSTART carries the running cursor across records
+	// with no limits.
 	val substarts = ArrayList<Int>()
 	val cornerCounts = ArrayList<Int>()
 	val subIndices = ArrayList<Int>()
@@ -121,15 +113,15 @@ internal fun blendShapeSections(context: MocLoweringContext): Map<Int, ByteArray
 	}
 
 	/**
-	 * Writes one kind's object trio: the objects that own records, in ascending kind-local index, and each object's
-	 * record range as global record indices.
+	 * Writes one kind's object trio: objects with records in ascending kind-local index, plus
+	 * each object's start index and count in the global record list.
 	 *
-	 * @param List<BlendShape> records The kind's blend-shape records, in file order.
-	 * @param Int recordOffset The global index of the kind's first record.
-	 * @param Function localIndexOf Maps a record's target index to its kind-local object index.
-	 * @param Section objectSection The section that takes the object indices.
-	 * @param Section startSection The section that takes each object's first record index.
-	 * @param Section countSection The section that takes each object's record count.
+	 * @param List<BlendShape> records       The kind's blend-shape records, in file order.
+	 * @param Int              recordOffset  The global index of the kind's first record.
+	 * @param Function         localIndexOf  Maps a record's target index to its kind-local object index.
+	 * @param Section          objectSection The section for object indices.
+	 * @param Section          startSection  The section for each object's first record index.
+	 * @param Section          countSection  The section for each object's record count.
 	 */
 	fun putTrio(
 		records: List<BlendShape>,

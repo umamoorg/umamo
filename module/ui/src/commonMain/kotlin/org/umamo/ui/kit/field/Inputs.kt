@@ -43,16 +43,19 @@ import org.umamo.ui.theme.LocalUmamoShapes
 import org.umamo.ui.theme.LocalUmamoTypography
 import org.umamo.ui.theme.drawIcon
 
+/** The inset between a [TextField]'s border and its text or trailing control, left and right. */
+internal val TEXT_FIELD_HORIZONTAL_PADDING = 6.dp
+
 /**
  * A compact checkbox row: a small box (accent-filled with a checkmark when on, neutral when off) plus a
  * label, the whole row toggling [onCheckedChange].  A disabled row ignores clicks and dims - it still
  * shows its stored state, so a setting gated behind another one reads as "remembered but inert".
  *
- * @param Boolean  checked         Current state.
- * @param Function onCheckedChange Toggle callback.
- * @param String   label           The row label.
- * @param KeyedFieldState keyState  The keyform state to tint the box's border with.
- * @param Boolean  enabled         Whether the row accepts clicks; false renders it dimmed.
+ * @param Boolean         checked         Current state.
+ * @param Function        onCheckedChange Toggle callback.
+ * @param String          label           The row label.
+ * @param KeyedFieldState keyState        The keyform state to tint the box's border with.
+ * @param Boolean         enabled         Whether the row accepts clicks; false renders it dimmed.
  */
 @Composable
 fun Checkbox(
@@ -104,9 +107,6 @@ fun Checkbox(
 		Text(text = label, style = LocalUmamoTypography.current.labelMedium, color = labelColor)
 	}
 }
-
-/** The inset between a [TextField]'s border and its text or trailing control, left and right. */
-internal val TEXT_FIELD_HORIZONTAL_PADDING = 6.dp
 
 /**
  * A compact bordered single-line text field wrapping Foundation's [BasicTextField].  Like [NumberField], it

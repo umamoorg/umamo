@@ -23,7 +23,7 @@ val FIELD_STACK_SEAM = 1.dp
  * [org.umamo.ui.kit.button.ButtonGroup]: the container hands each row the [StackPosition] to pass to its
  * field, so a caller never hand-threads First / Middle / Last.
  *
- * @param List rows The stacked rows in top-to-bottom order; each is given its position in the run.
+ * @param List     rows     The stacked rows in top-to-bottom order; each is given its position in the run.
  * @param Modifier modifier The layout modifier for the enclosing column.
  */
 @Composable

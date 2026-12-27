@@ -28,10 +28,10 @@ import org.umamo.ui.workspace.KeyformHover
  * The entries of a row label's menu: Select, for a group row whose owner can be selected, and nothing for
  * any other row.
  *
- * @param TrackRow row The row whose label was right-clicked.
+ * @param TrackRow               row        The row whose label was right-clicked.
  * @param KeyformSheetProjection projection The section's projection, which maps the row back to its owner.
- * @param EditorSession? session The editing session, or null with none, which offers nothing.
- * @param KeyformSheetLabels labels The sheet's chrome.
+ * @param EditorSession?         session    The editing session, or null with none, which offers nothing.
+ * @param KeyformSheetLabels     labels     The sheet's chrome.
  * @return List<MenuItem> The entries.
  */
 internal fun labelMenuItemsFor(
@@ -63,16 +63,16 @@ internal fun labelMenuItemsFor(
  * shortcut it advertises or from when the command applies.  The popup owns the pointer by the time an item fires,
  * so the clicked spot is re-published as the hover for the command's dispatch-time read and cleared right after.
  *
- * @param TrackLaneHit hit Where on the lane the menu was opened.
- * @param Parameter parameter The section's parameter.
- * @param KeyformSheetProjection projection The section's projection, which maps the row back to its track.
- * @param EditorSession? session The editing session, or null with none, which offers nothing.
- * @param Boolean keysEditable Whether the mode lets keys change; false grays out the summary's entry, which is not a
+ * @param TrackLaneHit           hit          Where on the lane the menu was opened.
+ * @param Parameter              parameter    The section's parameter.
+ * @param KeyformSheetProjection projection   The section's projection, which maps the row back to its track.
+ * @param EditorSession?         session      The editing session, or null with none, which offers nothing.
+ * @param Boolean                keysEditable Whether the mode lets keys change; false grays out the summary's entry, which is not a
  *   command's row and so has no command to ask.
- * @param KeyableHover? keyableHover The shell's keyable hover, which the command reads, or null outside a shell.
- * @param CommandRegistry commands The registry the entries dispatch through.
- * @param Keymap keymap The keymap, for the shortcut each entry advertises.
- * @param KeyformSheetLabels labels The sheet's chrome.
+ * @param KeyableHover?          keyableHover The shell's keyable hover, which the command reads, or null outside a shell.
+ * @param CommandRegistry        commands     The registry the entries dispatch through.
+ * @param Keymap                 keymap       The keymap, for the shortcut each entry advertises.
+ * @param KeyformSheetLabels     labels       The sheet's chrome.
  * @return List<MenuItem> The entries.
  */
 internal fun laneMenuItemsFor(
@@ -141,12 +141,12 @@ internal fun laneMenuItemsFor(
  * apply - with the spot the menu was opened over published as the hover around the dispatch, and cleared right
  * after.
  *
- * @param KeyformHover hover The spot the menu was opened over, as the command reads it.
- * @param String commandId The key command.
- * @param String label The row's label.
- * @param KeyableHover? keyableHover The shell's keyable hover, which the command reads, or null outside a shell.
- * @param CommandRegistry commands The registry the row dispatches through.
- * @param Keymap keymap The keymap, for the shortcut the row advertises.
+ * @param KeyformHover    hover        The spot the menu was opened over, as the command reads it.
+ * @param String          commandId    The key command.
+ * @param String          label        The row's label.
+ * @param KeyableHover?   keyableHover The shell's keyable hover, which the command reads, or null outside a shell.
+ * @param CommandRegistry commands     The registry the row dispatches through.
+ * @param Keymap          keymap       The keymap, for the shortcut the row advertises.
  * @return MenuItem? The row, or null while the command is not registered.
  */
 private fun keyRowOver(

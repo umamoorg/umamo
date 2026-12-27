@@ -63,11 +63,11 @@ private fun Modifier.consumingPress(onPress: (shiftHeld: Boolean) -> Unit): Modi
  * node is open - the chevron is the only place that state is exposed.  It carries no tooltip for the
  * matching reason [org.umamo.ui.kit.button.DisclosureChevron] carries none: the row label sits right beside it.
  *
- * @param Boolean visible Whether to draw the chevron (false for a childless node).
- * @param Boolean expanded Whether the node is expanded.
- * @param OutlinerLabels labels The chrome the accessible name comes from.
- * @param Function onToggle Toggle callback.
- * @param Color tint The chevron color.
+ * @param Boolean        visible  Whether to draw the chevron (false for a childless node).
+ * @param Boolean        expanded Whether the node is expanded.
+ * @param OutlinerLabels labels   The chrome the accessible name comes from.
+ * @param Function       onToggle Toggle callback.
+ * @param Color          tint     The chevron color.
  */
 @Composable
 internal fun ChevronSlot(visible: Boolean, expanded: Boolean, labels: OutlinerLabels, onToggle: () -> Unit, tint: Color) {
@@ -108,8 +108,8 @@ internal fun ChevronSlot(visible: Boolean, expanded: Boolean, labels: OutlinerLa
  * ([UmamoColors.outlinerObjectTint] / [UmamoColors.outlinerDeformTint]).  Only this function maps an
  * [OutlinerIcon] to its art, so the row layout never changes when an icon does.
  *
- * @param OutlinerIcon icon The icon kind.
- * @param Boolean dimmed Whether the row is muted (the glyph fades to match).
+ * @param OutlinerIcon icon   The icon kind.
+ * @param Boolean      dimmed Whether the row is muted (the glyph fades to match).
  */
 @Composable
 internal fun OutlinerIconSlot(icon: OutlinerIcon, dimmed: Boolean) {
@@ -120,7 +120,7 @@ internal fun OutlinerIconSlot(icon: OutlinerIcon, dimmed: Boolean) {
 				if (dimmed) colors.outlinerObjectTintDimmed else colors.outlinerObjectTint
 			}
 
-			OutlinerIcon.Armature, OutlinerIcon.WarpDeformer, OutlinerIcon.RotationDeformer -> {
+			OutlinerIcon.Deformers, OutlinerIcon.WarpDeformer, OutlinerIcon.Bone -> {
 				if (dimmed) colors.outlinerDeformTintDimmed else colors.outlinerDeformTint
 			}
 		}
@@ -128,11 +128,11 @@ internal fun OutlinerIconSlot(icon: OutlinerIcon, dimmed: Boolean) {
 		Canvas(modifier = Modifier.size(20.dp)) {
 			when (icon) {
 				OutlinerIcon.PuppetRoot -> drawIcon(LocalUmamoIcons.puppetRoot, tint)
-				OutlinerIcon.Armature -> drawIcon(LocalUmamoIcons.armature, tint)
+				OutlinerIcon.Deformers -> drawIcon(LocalUmamoIcons.deformers, tint)
 				OutlinerIcon.Part -> drawIcon(LocalUmamoIcons.part, tint)
 				OutlinerIcon.Drawable -> drawIcon(LocalUmamoIcons.mesh, tint)
 				OutlinerIcon.WarpDeformer -> drawIcon(LocalUmamoIcons.warpDeformer, tint)
-				OutlinerIcon.RotationDeformer -> drawIcon(LocalUmamoIcons.rotationDeformer, tint)
+				OutlinerIcon.Bone -> drawIcon(LocalUmamoIcons.bone, tint)
 			}
 		}
 	}
@@ -146,9 +146,9 @@ internal fun OutlinerIconSlot(icon: OutlinerIcon, dimmed: Boolean) {
  * row says what it does.  It reuses the context menu's own label so the two routes to the same edit read
  * identically.
  *
- * @param Boolean hidden Whether the row is dimmed (hidden or sketch).
- * @param String label The accessible name and tooltip: the menu's visibility entry.
- * @param Color tint The indicator color.
+ * @param Boolean  hidden   Whether the row is dimmed (hidden or sketch).
+ * @param String   label    The accessible name and tooltip: the menu's visibility entry.
+ * @param Color    tint     The indicator color.
  * @param Function onToggle Flips the visibility; the argument reports whether Shift was held (subtree).
  */
 @Composable
@@ -168,10 +168,10 @@ internal fun VisibilityIndicator(hidden: Boolean, label: String, tint: Color, on
  * viewport.  Like [VisibilityIndicator], it consumes its own press and is labeled from the context menu's
  * own string.
  *
- * @param Boolean selectable Whether the entity is viewport-selectable (plain vs struck-through pointer).
- * @param String label The accessible name and tooltip: the menu's selectability entry.
- * @param Color tint The base glyph color.
- * @param Function onToggle Flips the selectability; the argument reports whether Shift was held (subtree).
+ * @param Boolean  selectable Whether the entity is viewport-selectable (plain vs struck-through pointer).
+ * @param String   label      The accessible name and tooltip: the menu's selectability entry.
+ * @param Color    tint       The base glyph color.
+ * @param Function onToggle   Flips the selectability; the argument reports whether Shift was held (subtree).
  */
 @Composable
 internal fun SelectableIndicator(selectable: Boolean, label: String, tint: Color, onToggle: (shiftHeld: Boolean) -> Unit) {

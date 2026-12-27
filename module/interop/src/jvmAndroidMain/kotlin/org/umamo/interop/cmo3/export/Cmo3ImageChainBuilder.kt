@@ -58,15 +58,15 @@ internal object Cmo3ImageChainBuilder {
 	 * the MOC3-origin stand-in that slices each drawable's patch out of its page.  A page with no crop
 	 * regions mints no stand-in document, so an artwork-origin file carries none.
 	 *
-	 * @param CModelSource root          The fresh skeleton root (its textureManager must exist).
-	 * @param List         pages         The atlas pages, in model3 texture order.
-	 * @param List         regionsByPage Each page's crop-path drawable regions (geometry for the patch
+	 * @param CModelSource root             The fresh skeleton root (its textureManager must exist).
+	 * @param List         pages            The atlas pages, in model3 texture order.
+	 * @param List         regionsByPage    Each page's crop-path drawable regions (geometry for the patch
 	 *                                   crop and the placement fit), indexed like [pages].
-	 * @param Long         nowMillis     The import timestamp the wrappers record (caller-supplied
+	 * @param Long         nowMillis        The import timestamp the wrappers record (caller-supplied
 	 *                                   so tests stay deterministic).
 	 * @param Boolean      fromSourceLayers The document's display mode: true writes the texture
 	 *                                   manager's combined-layer mode, false the packed-atlas one.
-	 * @param List         sourceImages  The artwork files whose tiles have real art, with their layers.
+	 * @param List         sourceImages     The artwork files whose tiles have real art, with their layers.
 	 * @return BuiltImageChain The PNG entries plus the texture bindings.
 	 */
 	internal fun populate(

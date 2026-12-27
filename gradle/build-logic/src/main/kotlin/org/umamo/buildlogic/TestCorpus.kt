@@ -5,7 +5,7 @@ import java.io.File
 /**
  * One path-valued system property a module forwards to its test JVMs.
  *
- * @param String name The system property name, e.g. "cmo3.sample".
+ * @param String  name                  The system property name, e.g. "cmo3.sample".
  * @param String? corpusRelativeDefault A module-specific default, relative to test/corpus, or null to
  *                take whatever [sharedCorpusDefault] has for this name (which may itself be nothing,
  *                leaving the property explicit-`-D`-only).
@@ -53,8 +53,8 @@ abstract class TestCorpusExtension {
 	 * modules deliberately leave it explicit-only, and giving it a table entry would silently switch
 	 * their gated tests on.
 	 *
-	 * @param String propertyName        The system property name.
-	 * @param String corpusRelativePath  The default, relative to test/corpus.  File or directory; it is
+	 * @param String propertyName       The system property name.
+	 * @param String corpusRelativePath The default, relative to test/corpus.  File or directory; it is
 	 *                                   used only when it exists, so a partial corpus still self-skips.
 	 */
 	fun sampleWithCorpusDefault(
@@ -94,9 +94,9 @@ abstract class TestCorpusExtension {
  * These are the defaults that mean the same thing in every module, so they live in one place rather
  * than being re-derived per build script, where modules would drift apart.
  *
- * @param File corpusDirectory The local golden corpus root.  Gitignored, so absent on CI and on a
+ * @param File   corpusDirectory The local golden corpus root.  Gitignored, so absent on CI and on a
  *             fresh clone — every lookup here is allowed to come back null.
- * @param String propertyName The system property name.
+ * @param String propertyName    The system property name.
  * @return String? The default value, or null when there is none.
  */
 fun sharedCorpusDefault(
@@ -164,9 +164,9 @@ fun sharedCorpusDefault(
  * Absent entirely (a fresh clone, CI), the tests self-skip and the build stays green without a
  * multi-gigabyte corpus in git; CI passes no sample flags.
  *
- * @param File repositoryRoot  The repo root, which relative `-D` values resolve against.
- * @param File corpusDirectory The local golden corpus root (test/corpus).
- * @param CorpusSampleProperty sampleProperty The property being resolved.
+ * @param File                 repositoryRoot  The repo root, which relative `-D` values resolve against.
+ * @param File                 corpusDirectory The local golden corpus root (test/corpus).
+ * @param CorpusSampleProperty sampleProperty  The property being resolved.
  * @return String? The absolute path (or comma-separated paths), or null.
  */
 fun resolveCorpusSample(
@@ -200,8 +200,8 @@ fun resolveCorpusSample(
 /**
  * The default for [sampleProperty]: its own corpus-relative path when it declared one, else the table.
  *
- * @param File corpusDirectory The local golden corpus root.
- * @param CorpusSampleProperty sampleProperty The property being defaulted.
+ * @param File                 corpusDirectory The local golden corpus root.
+ * @param CorpusSampleProperty sampleProperty  The property being defaulted.
  * @return String? The absolute path, or null when there is no default or no corpus.
  */
 private fun moduleOrSharedDefault(

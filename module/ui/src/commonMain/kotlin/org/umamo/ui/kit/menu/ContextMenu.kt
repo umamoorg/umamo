@@ -16,6 +16,16 @@ import org.umamo.ui.kit.AtPointPositionProvider
 import kotlin.math.roundToInt
 
 /**
+ * The items of the innermost enclosing [ContextMenuArea], for content that has to build its OWN menu: a text
+ * field, which appends its own clipboard entries and needs its own gesture to beat the one the text-field
+ * primitive installs.  Read here rather than passed down, so a field picks up whatever menu it is nested in
+ * with no call site changed.
+ *
+ * A builder, called as the nested menu opens; empty outside any area, which reads as "no items to prepend".
+ */
+internal val LocalContextMenuItems = compositionLocalOf<() -> List<MenuItem>> { { emptyList() } }
+
+/**
  * Wraps [content] so a context-menu request - a secondary (right) click on desktop, or a long press on a
  * touch screen - opens [items] as a [Menu] at the pointer.
  *
@@ -26,10 +36,10 @@ import kotlin.math.roundToInt
  * While [suppressed], a request is still taken - it reaches no enclosing area's menu - but opens nothing: a surface
  * whose right press means something else while a gesture runs elsewhere says so here.
  *
- * @param List items The menu entries (built in composition, so labels can be localized).
- * @param Modifier modifier The layout modifier for the wrapping box.
- * @param Boolean suppressed Whether a request is swallowed without opening the menu.
- * @param Function content The content the context menu is attached to.
+ * @param List     items      The menu entries (built in composition, so labels can be localized).
+ * @param Modifier modifier   The layout modifier for the wrapping box.
+ * @param Boolean  suppressed Whether a request is swallowed without opening the menu.
+ * @param Function content    The content the context menu is attached to.
  */
 @Composable
 fun ContextMenuArea(
@@ -49,9 +59,9 @@ fun ContextMenuArea(
  *
  * @param Function itemsOnOpen Builds the menu entries; called as the menu opens, and by a nested text field's
  *   menu as it opens (see [LocalContextMenuItems]).
- * @param Modifier modifier The layout modifier for the wrapping box.
- * @param Boolean suppressed Whether a request is swallowed without opening the menu.
- * @param Function content The content the context menu is attached to.
+ * @param Modifier modifier    The layout modifier for the wrapping box.
+ * @param Boolean  suppressed  Whether a request is swallowed without opening the menu.
+ * @param Function content     The content the context menu is attached to.
  */
 @Composable
 fun ContextMenuArea(
@@ -89,16 +99,6 @@ fun ContextMenuArea(
 		}
 	}
 }
-
-/**
- * The items of the innermost enclosing [ContextMenuArea], for content that has to build its OWN menu: a text
- * field, which appends its own clipboard entries and needs its own gesture to beat the one the text-field
- * primitive installs.  Read here rather than passed down, so a field picks up whatever menu it is nested in
- * with no call site changed.
- *
- * A builder, called as the nested menu opens; empty outside any area, which reads as "no items to prepend".
- */
-internal val LocalContextMenuItems = compositionLocalOf<() -> List<MenuItem>> { { emptyList() } }
 
 /**
  * Reports a context-menu request with the pointer position in the modified element's local space.  The

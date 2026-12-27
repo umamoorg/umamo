@@ -88,7 +88,7 @@ internal fun parseFirstDirectory(bytes: ByteArray): TiffDirectory {
  * Reads the IFD at [offset]: an entry count then that many 12-byte entries.
  *
  * @param ByteReader reader The file reader (byte order already set).
- * @param Int offset        Offset of the directory.
+ * @param Int        offset Offset of the directory.
  * @return TiffDirectory The parsed directory.
  */
 private fun readDirectory(reader: ByteReader, offset: Int): TiffDirectory {
@@ -129,10 +129,10 @@ private fun readDirectory(reader: ByteReader, offset: Int): TiffDirectory {
  * Reads the raw bytes of an UNDEFINED-typed field (TIFF type 7), which the spec defines as an opaque
  * byte string.  Returns null for every other type.
  *
- * @param ByteReader reader    The file reader.
- * @param Int type             The TIFF field type code.
- * @param Int count            The value count (bytes, for UNDEFINED).
- * @param Int valueFieldOffset Offset of the entry's 4-byte value/offset field.
+ * @param ByteReader reader           The file reader.
+ * @param Int        type             The TIFF field type code.
+ * @param Int        count            The value count (bytes, for UNDEFINED).
+ * @param Int        valueFieldOffset Offset of the entry's 4-byte value/offset field.
  * @return ByteArray? The field bytes, or null.
  */
 private fun readUndefinedValues(reader: ByteReader, type: Int, count: Int, valueFieldOffset: Int): ByteArray? {
@@ -155,10 +155,10 @@ private fun readUndefinedValues(reader: ByteReader, type: Int, count: Int, value
  * total fits in four bytes, else at the offset the value field points to).  Returns null for
  * non-numeric types (ASCII/RATIONAL/…), which the baseline reader ignores.
  *
- * @param ByteReader reader       The file reader.
- * @param Int type                The TIFF field type code.
- * @param Int count               The value count.
- * @param Int valueFieldOffset    Offset of the entry's 4-byte value/offset field.
+ * @param ByteReader reader           The file reader.
+ * @param Int        type             The TIFF field type code.
+ * @param Int        count            The value count.
+ * @param Int        valueFieldOffset Offset of the entry's 4-byte value/offset field.
  * @return LongArray? The values, or null when the type is not numeric.
  */
 private fun readNumericValues(reader: ByteReader, type: Int, count: Int, valueFieldOffset: Int): LongArray? {

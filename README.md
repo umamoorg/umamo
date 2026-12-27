@@ -1,6 +1,6 @@
 # Umamo
 
-An open-source cross-platform modelling editor for 2D puppet animation, with first class pen and touch support, designed to interoperate with the Live2D Cubism source format (`.cmo3`).  Runs on Windows, macOS, Linux, and Android tablets with pen/touch input.  Supports importing and exporting both CMO3 and MOC3 formats.
+Umamo is a free open source editor for creating and editing 2D puppets for games and virtual characters.  It runs on Windows, macOS, and Linux with pen and touch support designed for tablet use.  It can import and export Live2D Cubism model files (`.cmo3` and `.moc3`).
 
 > **Status:** Early development.  Prebuilt downloads are on the [Releases page](https://github.com/umamoorg/umamo/releases).
 
@@ -32,22 +32,22 @@ An open-source cross-platform modelling editor for 2D puppet animation, with fir
 
 ## Downloads
 
-Every tagged version publishes desktop builds on the [Releases page](https://github.com/umamoorg/umamo/releases).  There are two different releases per platform:
+Check the [Releases page](https://github.com/umamoorg/umamo/releases) for prebuilt binaries and installers.
 
-| File                                     | Note                                                                                                                                                                                                                                                                                                  |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `umamo-windows-x64-<version>.msi`        | Windows installer.  Installs for your user alone, with no administrator rights needed.                                                                                                                                                                                                                |
-| `umamo-macos-arm64-<version>.dmg`        | Apple silicon Macs.  Open it and drag Umamo to Applications.                                                                                                                                                                                                                                          |
-| `umamo-linux-<arch>-<version>.deb`       | Debian 12+, Ubuntu 22.04+, Linux Mint 21+.                                                                                                                                                                                                                                                            |
-| `umamo-linux-<arch>-<version>.rpm`       | Fedora and other RPM distributions.                                                                                                                                                                                                                                                                   |
-| `umamo-<target>-<version>.zip`/`.tar.gz` | Java SDK not required, just unpack it and run it directly.                                                                                                                                                                                                                                            |
-| `umamo-<target>-<version>.jar`           | You will need Java SDK 21 or higher to run.  When Java's default would give Umamo less than 3 GB of memory, it restarts itself with room for up to half of your computer's memory.  To always allow half, start it from a terminal: `java -XX:MaxRAMPercentage=50 -jar umamo-<target>-<version>.jar`. |
+| File                                     | Note                                                                                   |
+| ---------------------------------------- | -------------------------------------------------------------------------------------- |
+| `umamo-windows-x64-<version>.msi`        | Windows installer.  Installs for your user alone, with no administrator rights needed. |
+| `umamo-macos-arm64-<version>.dmg`        | Apple silicon Macs.  Open it and drag Umamo to Applications.                           |
+| `umamo-linux-<arch>-<version>.deb`       | Debian 12+, Ubuntu 22.04+, Linux Mint 21+.                                             |
+| `umamo-linux-<arch>-<version>.rpm`       | Fedora and other RPM distributions.                                                    |
+| `umamo-<target>-<version>.zip`/`.tar.gz` | Java SDK not required, just unpack it and run it directly.                             |
+| `umamo-<target>-<version>.jar`           | You will need Java SDK 21 or higher to run.                                            |
 
 Targets: `linux-x64`, `linux-arm64`, `windows-x64`, `macos-arm64`, `macos-x64`.  Check your download against the release's signed `SHA256SUMS.txt` (see [Verifying downloads](#verifying-downloads)).
 
-**Signing.**  The MacOS downloads are signed and notarized by Apple, and the Linux RPM and the release's checksums are signed with the Umamo release key.  Windows builds are not signed yet due to the high cost.
+**Signing.**  The MacOS downloads are signed and notarized by Apple.  The Linux RPM distribution and the release's checksums are signed with the Umamo release key.  Windows builds are not signed yet due to the high cost.
 
-- **Windows:** SmartScreen might show "Windows protected your PC" for the installer and the archive version's `Umamo.exe`.  Choose *More info* -> *Run anyway*.
+- **Windows:** SmartScreen might show "Windows protected your PC" for the installer and the archive version's `Umamo.exe`.  Choose *More info* -> *Run anyway* to get around it.
 
 ### Installing
 
@@ -55,7 +55,7 @@ Targets: `linux-x64`, `linux-arm64`, `windows-x64`, `macos-arm64`, `macos-x64`. 
 	* Run `umamo-windows-x64-<version>.msi`.
 		* Umamo installs per user to: `%LOCALAPPDATA%\Programs\umamo`,
 			* A start menu entry will be added and `*.uma` files will be associated automatically.
-			* Note: There is no confirmation screen, when the installer finishes it will exit without confirming.
+			* Note: There is no confirmation screen when running the installer.  It will open, install, and finish without confirmation.
 		* Uninstall through Windows Settings -> Apps.
 		* The zip archive version is portable and can be run directly after extracting: `Umamo\Umamo.exe`.
 - **Debian, Ubuntu, Linux Mint:**
@@ -110,13 +110,13 @@ Log file locations:
 
 Umamo is a Kotlin Multiplatform project (Gradle, Kotlin DSL) targeting desktop and Android from one shared codebase.
 
-| Platform | Note                                                                                                |
-| -------- | --------------------------------------------------------------------------------------------------- |
-| Windows  | Regularly built and tested                                                                          |
-| Linux    | Regularly built and tested                                                                          |
-| MacOS    | Working, minimally tested.                                                                          |
-| Android  | Not yet, incomplete graphics layer implementation is blocking it.                                   |
-| iPadOS   | Application and UI loads, but there is no puppet renderer and JDOM is incompatible.                 |
+| Platform | Note                                                                                |
+| -------- | ----------------------------------------------------------------------------------- |
+| Windows  | Regularly built and tested                                                          |
+| Linux    | Regularly built and tested                                                          |
+| MacOS    | Working, minimally tested.                                                          |
+| Android  | Not yet, incomplete graphics layer implementation is blocking it.                   |
+| iPadOS   | Application and UI loads, but there is no puppet renderer and JDOM is incompatible. |
 
 ### Prerequisites
 
@@ -208,14 +208,14 @@ Editor-format knowledge for CMO3, MOC3, and CLIP are reverse-engineered by black
 
 #### File Format Support
 
-| Format | Read | Write | Note                                                                                     |
-| ------ | ---- | ----- | ---------------------------------------------------------------------------------------- |
-| PSD    | 〇   | -     | Photoshop (Read only)                                                                    |
-| CLIP   | 〇   | -     | Clip Studio Paint (Read only)                                                            |
-| KRA    | 〇   | -     | Krita (Read only) - ZIP + maindoc.xml + tiled LZF rasters; ported from open source.      |
-| UMA    | 〇   | 〇    | Umamo Model File                                                                         |
-| CMO3   | 〇   | 〇    | Cubism Editor Model File - Compatible up to Cubism 5.4                                   |
-| MOC3   | 〇   | 〇    | Cubism Distribution Model File - Compatible up to Cubism 5.4                             |
+| Format | Read | Write | Note                                                                                |
+| ------ | ---- | ----- | ----------------------------------------------------------------------------------- |
+| PSD    | 〇   | -     | Photoshop (Read only)                                                               |
+| CLIP   | 〇   | -     | Clip Studio Paint (Read only)                                                       |
+| KRA    | 〇   | -     | Krita (Read only) - ZIP + maindoc.xml + tiled LZF rasters; ported from open source. |
+| UMA    | 〇   | 〇    | Umamo Model File                                                                    |
+| CMO3   | 〇   | 〇    | Cubism Editor Model File - Compatible up to Cubism 5.4                              |
+| MOC3   | 〇   | 〇    | Cubism Distribution Model File - Compatible up to Cubism 5.4                        |
 
 
 #### Format Documents
@@ -350,7 +350,7 @@ AI assisted translations are welcome as long as a human proofreads and edits the
 The English strings are located at: `module/ui/src/commonMain/composeResources/values/strings.xml`
 We're testing Weblate to translate!  You can translate easily from a browser on your phone or desktop: https://hosted.weblate.org/projects/umamo/
 
-At the moment I'm not accepting large code contributions from outside contributors.  Small fixes are accepted, but please keep in mind that at moment the development speed on this project is rapid.  I'm might make your change obsolete by the time I get around to reviewing it.
+At the moment I'm not accepting large code contributions from outside contributors.  Small fixes are accepted, but please keep in mind that at moment the development speed on this project is rapid.  I might make your change obsolete by the time I get around to reviewing it.
 
 (Once large changes are accepted in the future.)
 If you are planning a large change that touches many files then break it down into a stack of smaller pull requests that build on each other.  For example, if you're adding a new export format:

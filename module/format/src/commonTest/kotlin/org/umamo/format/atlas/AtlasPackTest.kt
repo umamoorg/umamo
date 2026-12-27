@@ -32,8 +32,8 @@ class AtlasPackTest {
 	 * The page-space bounding box of a tile through an affine, written independently of the packer's.
 	 *
 	 * @param FloatArray affine The tile-to-page affine.
-	 * @param Int width         The tile width.
-	 * @param Int height        The tile height.
+	 * @param Int        width  The tile width.
+	 * @param Int        height The tile height.
 	 * @return FloatArray (left, top, right, bottom).
 	 */
 	private fun boxOf(affine: FloatArray, width: Int, height: Int): FloatArray {
@@ -55,10 +55,10 @@ class AtlasPackTest {
 	/**
 	 * Asserts every packed placement's trim stays at least [gutter] away from [box] on [pageIndex].
 	 *
-	 * @param AtlasPackResult result The pack.
-	 * @param Int pageIndex          The page the box is on.
-	 * @param FloatArray box         The box (left, top, right, bottom) the free tiles must keep clear.
-	 * @param Int gutter             The clearance.
+	 * @param AtlasPackResult result    The pack.
+	 * @param Int             pageIndex The page the box is on.
+	 * @param FloatArray      box       The box (left, top, right, bottom) the free tiles must keep clear.
+	 * @param Int             gutter    The clearance.
 	 */
 	private fun assertFreeTilesClearOf(result: AtlasPackResult, pageIndex: Int, box: FloatArray, gutter: Int) {
 		for (placement in result.placements.filter { placement -> placement.pageIndex == pageIndex }) {

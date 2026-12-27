@@ -23,8 +23,8 @@ class LatticeFacingTest {
 	 * A lattice of [rows] x [columns] cells laid out the way a created warp is: columns along +X and rows down -Z, ten
 	 * units apart, with column x positions [columnX] when given.
 	 *
-	 * @param WarpLatticeLayout layout The layout.
-	 * @param FloatArray? columnX Each point column's world x, or null for ten units apart.
+	 * @param WarpLatticeLayout layout  The layout.
+	 * @param FloatArray?       columnX Each point column's world x, or null for ten units apart.
 	 * @return FloatArray The world points, interleaved x, z.
 	 */
 	private fun gridWorld(layout: WarpLatticeLayout, columnX: FloatArray? = null): FloatArray {

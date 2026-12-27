@@ -9,9 +9,9 @@ import androidx.compose.ui.graphics.asImageBitmap
  * setPixels takes non-premultiplied colors and premultiplies internally — visually equivalent for
  * previews/thumbnails, which is this seam's use.
  *
- * @param ByteArray rgba The pixel bytes, 4 per texel, top row first.
- * @param Int width The image width in texels.
- * @param Int height The image height in texels.
+ * @param ByteArray     rgba      The pixel bytes, 4 per texel, top row first.
+ * @param Int           width     The image width in texels.
+ * @param Int           height    The image height in texels.
  * @param RgbaAlphaType alphaType How the alpha channel is interpreted.
  * @return ImageBitmap The wrapped Compose bitmap.
  */

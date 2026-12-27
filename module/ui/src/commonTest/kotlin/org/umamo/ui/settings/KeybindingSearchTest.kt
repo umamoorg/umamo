@@ -1,5 +1,6 @@
 package org.umamo.ui.settings
 
+import org.umamo.ui.action.CommandBind
 import org.umamo.ui.action.KeyChord
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -64,7 +65,7 @@ class KeybindingSearchTest {
 	/** A recorded chord keeps only the command it runs, and a title match plays no part. */
 	@Test
 	fun aRecordedChordKeepsOnlyTheCommandItRuns() {
-		val chord = KeybindingSearch.Chord(KeyChord("KeyS", shift = true))
+		val chord = KeybindingSearch.Bound(CommandBind.Key(KeyChord("KeyS", shift = true)))
 
 		assertTrue(chord.isActive())
 		keybindingCardVisibility("Snap", rows, chord, firingCommandId = "snap.pie").let { visibility ->

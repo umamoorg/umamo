@@ -29,7 +29,8 @@ internal class Cmo3PanelTreeLowering(
 	 * Rebuilds a part's _childGuids from the edited org children, preserving non-org entries
 	 * (deformers, unknown guids) by anchor: each keeps its position after the nearest preceding org
 	 * child that survives, else moves to the end.  The org tree's single source of truth is the
-	 * model's ordered children; the graph list is derived from it plus the preserved entries.
+	 * model's ordered children; the graph list is derived from it plus the preserved entries, and so is
+	 * each child's parentGuid back-pointer to this part.
 	 *
 	 * @param CPartSource source         The part (or root part) whose list is rebuilt.
 	 * @param List        editedChildren The edited model's ordered org children.
@@ -54,19 +55,20 @@ internal class Cmo3PanelTreeLowering(
 		nonOrgAfterAnchor[null]?.let(newEntries::addAll)
 
 		for (child in editedChildren) {
-			val childGuid =
+			val (childSource, childGuid) =
 				when (child) {
-					is OrgChild.Drawable -> index.drawableByIdStr[child.id.raw]?.guid
-					is OrgChild.Part -> index.partByIdStr[child.id.raw]?.guid
+					is OrgChild.Drawable -> index.drawableByIdStr[child.id.raw].let { drawableSource -> drawableSource to drawableSource?.guid }
+					is OrgChild.Part -> index.partByIdStr[child.id.raw].let { partSource -> partSource to partSource?.guid }
 				}
 
-			if (childGuid == null) {
+			if (childSource == null || childGuid == null) {
 				val childId = if (child is OrgChild.Drawable) child.id.raw else (child as OrgChild.Part).id.raw
 				notices.unsupported(ExportEntityCategory.Part, childId, ExportNoticeReason.CreatedEntityHasNoSourceYet)
 
 				continue
 			}
 
+			lowerOwningPart(editor, childSource, source)
 			newEntries.add(childGuid)
 			nonOrgAfterAnchor.remove(uuidOf(childGuid))?.let(newEntries::addAll)
 		}
@@ -95,8 +97,8 @@ internal class Cmo3PanelTreeLowering(
 	 * child's redundant parentGroupGuid back-pointer to this group (the walk is authoritative, but
 	 * the editor maintains the back-pointers, so the export does too).
 	 *
-	 * @param CParameterGroup group        The group (or the hidden root group) to rebuild.
-	 * @param List            editedNodes  The edited model's ordered child nodes.
+	 * @param CParameterGroup group       The group (or the hidden root group) to rebuild.
+	 * @param List            editedNodes The edited model's ordered child nodes.
 	 */
 	fun rebuildGroupChildren(group: CParameterGroup, editedNodes: List<ParameterNode>) {
 		val newEntries = ArrayList<Any?>()

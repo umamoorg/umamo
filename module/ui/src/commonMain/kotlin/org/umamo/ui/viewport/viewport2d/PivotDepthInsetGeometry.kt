@@ -28,7 +28,7 @@ private const val LATERAL_SPAN_PER_ASPECT = 0.3f
  * One straight segment of the depth inset, in the inset's own pixels.
  *
  * @property Offset start The segment's first end.
- * @property Offset end The segment's second end.
+ * @property Offset end   The segment's second end.
  */
 internal data class InsetSegment(val start: Offset, val end: Offset)
 
@@ -40,10 +40,10 @@ internal data class InsetSegment(val start: Offset, val end: Offset)
  * deeper so a framing never holds more than [TRANSVERSE_LINES] of them.
  *
  * @property List<InsetSegment> gridLines The floor's grid: the lines across it, then the lines receding into it.
- * @property InsetSegment artPlane The art's plane (depth 0), across the floor.
- * @property Offset artCenter Where the depth line leaves the art plane, under the pivot.
- * @property Offset pivot The pivot, at its depth.
- * @property Float horizonY The horizon's height, the vanishing point's y.
+ * @property InsetSegment       artPlane  The art's plane (depth 0), across the floor.
+ * @property Offset             artCenter Where the depth line leaves the art plane, under the pivot.
+ * @property Offset             pivot     The pivot, at its depth.
+ * @property Float              horizonY  The horizon's height, the vanishing point's y.
  */
 internal class PivotDepthInsetGeometry(
 	val gridLines: List<InsetSegment>,
@@ -60,9 +60,9 @@ internal class PivotDepthInsetGeometry(
  * of it, so pushing the pivot visibly walks it toward the horizon, and only a push past the framing's reach widens it.
  *
  * @param Float pivotDepth The pivot's depth along world Y, in world px, positive into the screen.
- * @param Float gridScale The viewport grid's major spacing, in world px.
- * @param Float width The inset's width in px.
- * @param Float height The inset's height in px.
+ * @param Float gridScale  The viewport grid's major spacing, in world px.
+ * @param Float width      The inset's width in px.
+ * @param Float height     The inset's height in px.
  * @return PivotDepthInsetGeometry The picture.
  */
 internal fun pivotDepthInsetGeometry(pivotDepth: Float, gridScale: Float, width: Float, height: Float): PivotDepthInsetGeometry {
@@ -113,11 +113,11 @@ internal fun pivotDepthInsetGeometry(pivotDepth: Float, gridScale: Float, width:
  * The floor's one-point perspective: a floor point at a lateral offset and a depth to the inset's pixels.  A depth's
  * share of the framing shrinks toward the horizon by 1 / (1 + [FLOOR_RECESSION] x share), and so does its width.
  *
- * @property Float near The framing's nearest depth, world px.
- * @property Float span The framing's depth span, world px.
- * @property Float horizonY The horizon's height in px.
- * @property Float bottomY The near edge's height in px.
- * @property Float centerX The vanishing point's x in px.
+ * @property Float near             The framing's nearest depth, world px.
+ * @property Float span             The framing's depth span, world px.
+ * @property Float horizonY         The horizon's height in px.
+ * @property Float bottomY          The near edge's height in px.
+ * @property Float centerX          The vanishing point's x in px.
  * @property Float pixelsPerLateral Pixels per world px of lateral offset at the near edge.
  */
 private class FloorProjection(
@@ -132,7 +132,7 @@ private class FloorProjection(
 	 * The inset pixel of a floor point.
 	 *
 	 * @param Float lateral The point's offset across the floor, world px.
-	 * @param Float depth The point's depth, world px.
+	 * @param Float depth   The point's depth, world px.
 	 * @return Offset The pixel.
 	 */
 	fun at(lateral: Float, depth: Float): Offset {

@@ -1,17 +1,20 @@
 package org.umamo.edit.mesh
 
 import org.umamo.edit.ActiveMeshElement
+import org.umamo.edit.AdjustableOperationKind
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ElementTopology
-import org.umamo.edit.MeshChange
 import org.umamo.edit.MeshElement
 import org.umamo.edit.MeshSelectMode
 import org.umamo.edit.MeshSelection
 import org.umamo.edit.MeshSelectionOps
 import org.umamo.edit.MeshTopology
 import org.umamo.edit.NoticePlacement
+import org.umamo.edit.change.MeshChange
 import org.umamo.edit.editTopologyOf
+import org.umamo.edit.structure.duplicateSelectedBones
+import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.ElementOwner
@@ -23,11 +26,14 @@ import org.umamo.runtime.model.MeshForm
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.meshOf
 
+/** The notice a topology operation raises when the mesh's skin cannot follow it. */
+private const val SKIN_WEIGHTS_DIFFER_NOTICE = "notice.edit.skinWeightsDiffer"
+
 /**
- * How one vertex of a topology-edited mesh derives its keyform deltas, its keyform-space base, and its
- * glue identity from the old mesh's vertices.  A topology operation changes the vertex count, and every
- * keyform cell's positionDeltas array is parallel to the positions (stride 2 * vertexCount) - so each
- * NEW vertex must say where its per-cell deltas come from.
+ * How one vertex of a topology-edited mesh derives its keyform deltas, its keyform-space base, its skin
+ * entries, and its glue identity from the old mesh's vertices.  A topology operation changes the vertex
+ * count, and every keyform cell's positionDeltas array is parallel to the positions (stride 2 *
+ * vertexCount) - so each NEW vertex must say where its per-cell deltas come from.
  */
 sealed interface VertexSource {
 	/**
@@ -47,8 +53,8 @@ sealed interface VertexSource {
 	/**
 	 * The new vertex splits the old edge (oldA, oldB) at [fraction]: its deltas lerp accordingly.
 	 *
-	 * @property Int oldA The edge's first old endpoint.
-	 * @property Int oldB The edge's second old endpoint.
+	 * @property Int   oldA     The edge's first old endpoint.
+	 * @property Int   oldB     The edge's second old endpoint.
 	 * @property Float fraction How far along the edge the split is (0 = at oldA, 1 = at oldB).
 	 */
 	data class LerpOf(val oldA: Int, val oldB: Int, val fraction: Float) : VertexSource
@@ -73,10 +79,11 @@ sealed interface VertexSource {
  * One topology edit of one drawable's mesh, ready to commit: the complete replacement mesh (canvas
  * positions, keyform-space base, uvs, and indices all sized to the new vertex count; the base already
  * carried over by [editedMesh] or by the mesh regeneration builder) plus one [VertexSource] per NEW
- * vertex, from which [withMeshTopologyEdit] rebuilds every keyform cell's deltas and remaps the glue
- * pairs.  The op builders in MeshTopologyOps produce these; they never touch the model themselves.
+ * vertex, from which [withMeshTopologyEdit] rebuilds every keyform cell's deltas, carries the skin, and
+ * remaps the glue pairs.  The op builders in MeshTopologyOps produce these; they never touch the model
+ * themselves.
  *
- * @property DrawableMesh newMesh The replacement mesh (a freshly built instance).
+ * @property DrawableMesh       newMesh       The replacement mesh (a freshly built instance).
  * @property List<VertexSource> vertexSources One source per new vertex, in vertex order.
  */
 class MeshTopologyEdit(
@@ -86,15 +93,18 @@ class MeshTopologyEdit(
 
 /**
  * Applies a topology edit to one drawable: swaps in the replacement mesh, rebuilds every per-vertex keyform
- * and blend-shape array to the new vertex count through the edit's [VertexSource]s, and remaps the model's
- * glue pairs through the old-to-new vertex mapping.  A malformed edit (a source list that does not match its
- * new mesh) returns the same instance rather than corrupt the model.
+ * and blend-shape array to the new vertex count through the edit's [VertexSource]s, carries the drawable's skin
+ * the same way, and remaps the model's glue pairs through the old-to-new vertex mapping.  A malformed edit (a
+ * source list that does not match its new mesh) returns the same instance rather than corrupt the model, and so
+ * does an edit the drawable's skin cannot follow ([skinFollowsTopologyEdit]).
  *
- * @param DrawableId id The drawable whose mesh the edit replaces.
- * @param MeshTopologyEdit edit The edit to apply.
+ * @param DrawableId       id          The drawable whose mesh the edit replaces.
+ * @param MeshTopologyEdit edit        The edit to apply.
+ * @param Function         joinRestsOf Rest positions in a deformer's space for old mesh vertices that may join that
+ *   deformer's group (x, y pairs; NaN if unreachable), or null if unavailable.
  * @return PuppetModel The edited model, or this instance on a no-op.
  */
-fun PuppetModel.withMeshTopologyEdit(id: DrawableId, edit: MeshTopologyEdit): PuppetModel {
+fun PuppetModel.withMeshTopologyEdit(id: DrawableId, edit: MeshTopologyEdit, joinRestsOf: (DeformerId) -> FloatArray? = { null }): PuppetModel {
 	val drawable = drawables.firstOrNull { candidate -> candidate.id == id } ?: return this
 	val oldMesh = drawable.mesh ?: return this
 	val newVertexCount = edit.newMesh.vertexCount
@@ -102,6 +112,8 @@ fun PuppetModel.withMeshTopologyEdit(id: DrawableId, edit: MeshTopologyEdit): Pu
 	if (edit.vertexSources.size != newVertexCount) {
 		return this
 	}
+
+	val newSkin = drawable.skin?.let { binding -> binding.throughTopologyEdit(edit.vertexSources, oldMesh.vertexCount, joinRestsOf) ?: return this }
 
 	// Rebuild each geometry cell's deltas at the new stride, deriving per vertex from the old deltas.
 	// The channel tracks (multiply / screen tints, opacity, draw order, ...) carry no per-vertex data, so a
@@ -165,7 +177,7 @@ fun PuppetModel.withMeshTopologyEdit(id: DrawableId, edit: MeshTopologyEdit): Pu
 	val newDrawables =
 		drawables.map { candidate ->
 			if (candidate.id == id) {
-				candidate.copy(mesh = edit.newMesh, geometryGrid = newGeometry, blendShapes = newBlendShapes)
+				candidate.copy(mesh = edit.newMesh, geometryGrid = newGeometry, blendShapes = newBlendShapes, skin = newSkin)
 			} else {
 				candidate
 			}
@@ -192,6 +204,23 @@ fun PuppetModel.withMeshTopologyEdit(id: DrawableId, edit: MeshTopologyEdit): Pu
 		}
 
 	return copy(drawables = newDrawables, glues = newGlues)
+}
+
+/**
+ * Whether a drawable's skin can follow a topology edit: blended old vertices share deformers, or rest positions for
+ * joining vertices are available.  Unskinned drawables always pass.
+ *
+ * @param DrawableId       id          The drawable whose mesh the edit replaces.
+ * @param MeshTopologyEdit edit        The edit.
+ * @param Function         joinRestsOf Rest positions for old mesh vertices as in [withMeshTopologyEdit].
+ * @return Boolean False when [withMeshTopologyEdit] would refuse the edit for the skin's sake.
+ */
+fun PuppetModel.skinFollowsTopologyEdit(id: DrawableId, edit: MeshTopologyEdit, joinRestsOf: (DeformerId) -> FloatArray? = { null }): Boolean {
+	val drawable = drawables.firstOrNull { candidate -> candidate.id == id } ?: return true
+	val binding = drawable.skin ?: return true
+	val oldMesh = drawable.mesh ?: return true
+
+	return binding.throughTopologyEdit(edit.vertexSources, oldMesh.vertexCount, joinRestsOf) != null
 }
 
 /**
@@ -222,9 +251,9 @@ fun PuppetModel.withMeshTopologyEdits(edits: Map<DrawableId, MeshTopologyEdit>):
  * Rebuilds one keyform cell's [MeshDeltaForm] at the new vertex count: its deltas through [remapPerVertex],
  * one (x, y) pair per new vertex.
  *
- * @param MeshDeltaForm form The old cell form (deltas at the old stride).
- * @param List<VertexSource> vertexSources One source per new vertex.
- * @param Int oldVertexCount The old mesh's vertex count (bounds the old delta reads).
+ * @param MeshDeltaForm      form           The old cell form (deltas at the old stride).
+ * @param List<VertexSource> vertexSources  One source per new vertex.
+ * @param Int                oldVertexCount The old mesh's vertex count (bounds the old delta reads).
  * @return MeshDeltaForm The rebuilt form (deltas at the new stride).
  */
 private fun remapMeshDeltas(form: MeshDeltaForm, vertexSources: List<VertexSource>, oldVertexCount: Int): MeshDeltaForm =
@@ -236,9 +265,9 @@ private fun remapMeshDeltas(form: MeshDeltaForm, vertexSources: List<VertexSourc
  * old index beyond the old array (a malformed grid) contributes zero, and a weighted sum starts from its
  * first term so a single weight of one copies the old value exactly, negative zero included.
  *
- * @param FloatArray values The old interleaved (x, y) values.
- * @param List<VertexSource> vertexSources One source per new vertex.
- * @param Int oldVertexCount The old mesh's vertex count (bounds the old reads).
+ * @param FloatArray         values         The old interleaved (x, y) values.
+ * @param List<VertexSource> vertexSources  One source per new vertex.
+ * @param Int                oldVertexCount The old mesh's vertex count (bounds the old reads).
  * @return FloatArray The rebuilt values, two per new vertex.
  */
 internal fun remapPerVertex(values: FloatArray, vertexSources: List<VertexSource>, oldVertexCount: Int): FloatArray {
@@ -309,16 +338,23 @@ internal fun remapPerVertex(values: FloatArray, vertexSources: List<VertexSource
  * in the SAME history push - splitting them would let undo tear the selection from the topology it
  * indexes into.  The result is re-derived into the current select mode ([rederiveTopologyResult]).
  *
- * @param String labelKey The operation's history label key (change.mesh.duplicate / merge / rip / connect).
- * @param DrawableId drawableId The edited mesh.
- * @param TopologyOpResult result The op builder's outcome.
- * @return Boolean True when a step was recorded; false for a no-op edit, after which a caller must
- *   not register the operation as adjustable (there is no step of its own to amend).
+ * @param String           labelKey    The operation's history label key (change.mesh.duplicate / merge / rip / connect).
+ * @param DrawableId       drawableId  The edited mesh.
+ * @param TopologyOpResult result      The op builder's outcome.
+ * @param Function         joinRestsOf Rest positions for old mesh vertices as in [withMeshTopologyEdit]; unneeded when
+ *   every new vertex copies a single old vertex.
+ * @return Boolean True when a step was recorded; false for a no-op edit or one the drawable's skin cannot
+ *   follow, after which a caller must not register the operation as adjustable (there is no step of its
+ *   own to amend).
  */
-fun EditorSession.commitMeshTopology(labelKey: String, drawableId: DrawableId, result: TopologyOpResult): Boolean {
-	val newModel = model.value.withMeshTopologyEdit(drawableId, result.edit)
+fun EditorSession.commitMeshTopology(labelKey: String, drawableId: DrawableId, result: TopologyOpResult, joinRestsOf: (DeformerId) -> FloatArray? = { null }): Boolean {
+	val newModel = model.value.withMeshTopologyEdit(drawableId, result.edit, joinRestsOf)
 
 	if (newModel === model.value) {
+		if (!model.value.skinFollowsTopologyEdit(drawableId, result.edit, joinRestsOf)) {
+			emitNotice(SKIN_WEIGHTS_DIFFER_NOTICE, NoticePlacement.NearCursor)
+		}
+
 		return false
 	}
 
@@ -347,10 +383,10 @@ fun EditorSession.commitMeshTopology(labelKey: String, drawableId: DrawableId, r
  * duplicated lone edge copies as loose vertices no edge or face contains, and leaving them unselected
  * would hide the copies and starve the follow-up auto-grab.
  *
- * @param MeshSelection vertexResult The op's result selection, in vertex mode.
- * @param MeshSelectMode selectMode The session's current select mode to re-derive into.
- * @param DrawableId drawableId The edited mesh.
- * @param PuppetModel newModel The model with the topology edit applied.
+ * @param MeshSelection  vertexResult The op's result selection, in vertex mode.
+ * @param MeshSelectMode selectMode   The session's current select mode to re-derive into.
+ * @param DrawableId     drawableId   The edited mesh.
+ * @param PuppetModel    newModel     The model with the topology edit applied.
  * @return MeshSelection The result selection in the kept mode, or the vertex fallback.
  */
 private fun rederiveTopologyResult(
@@ -377,44 +413,31 @@ private fun rederiveTopologyResult(
 }
 
 /**
- * Whether a topology command refuses [selection] because it edits a lattice, saying so near the cursor: a lattice's
- * points, grid lines, and cells are fixed by its rows and columns, so nothing can be added, merged, ripped, or
- * connected on it.
- *
- * @param MeshSelection selection The session's element selection.
- * @return Boolean True when the command must stop here.
- */
-fun EditorSession.refusesLatticeTopology(selection: MeshSelection): Boolean {
-	if (!selection.editsLattices) {
-		return false
-	}
-
-	emitNotice("notice.edit.latticeTopologyFixed", NoticePlacement.NearCursor)
-
-	return true
-}
-
-/**
  * Duplicates the ACTIVE session mesh's covered elements in place (Edit-mode Shift+D) as one undo
  * step, leaving the copies selected - the caller follows with a Grab so the copies pull away under
- * the pointer, Blender-style.  A no-op outside Edit mode or with nothing covered on the active mesh.
+ * the pointer, Blender-style.  Over bones it copies the ones selected whole ([duplicateSelectedBones]).  A no-op
+ * outside Edit mode, over a lattice, or with nothing covered on the active mesh.
+ *
+ * @return Boolean True when copies were made.  With none there is nothing for the caller's Grab to pull away: over
+ *   half a bone's points it would move the points themselves.
  */
-fun EditorSession.duplicateSelectedElements() {
+fun EditorSession.duplicateSelectedElements(): Boolean {
 	if (mode.value != EditorMode.Edit) {
-		return
+		return false
 	}
 
 	val selection = meshSelection.value
 
-	if (refusesLatticeTopology(selection)) {
-		return
+	if (selection.editsBones) {
+		return duplicateSelectedBones()
 	}
 
-	val drawableId = selection.activeDrawableId ?: return
-	val mesh = model.value.meshOf(drawableId) ?: return
+	val drawableId = selection.activeDrawableId ?: return false
+	val mesh = model.value.meshOf(drawableId) ?: return false
 	val covered = MeshTopology.coveredVertexIndices(selection.elementsOf(drawableId), ElementTopology.ofMesh(mesh))
-	val result = MeshTopologyOps.duplicateElements(mesh, covered) ?: return
-	commitMeshTopology("change.mesh.duplicate", drawableId, result)
+	val result = MeshTopologyOps.duplicateElements(mesh, covered) ?: return false
+
+	return commitMeshTopology("change.mesh.duplicate", drawableId, result)
 }
 
 /**
@@ -423,19 +446,17 @@ fun EditorSession.duplicateSelectedElements() {
  * re-land the survivor without undoing.  Vertex mode only, since the first / last targets read the
  * selection order, which only vertex elements carry directly.
  *
- * @param MergeTarget target Where the survivor lands (center / first / last).
- * @param String? areaId The area the strip shows in (opaque here, like the operator latches), or null.
+ * @param MergeTarget target      Where the survivor lands (center / first / last).
+ * @param String?     areaId      The area the strip shows in (opaque here, like the operator latches), or null.
+ * @param Function    joinRestsOf Rest positions for old mesh vertices as in [withMeshTopologyEdit], sampled on the
+ *   pre-merge model.
  */
-fun EditorSession.mergeSelectedVertices(target: MergeTarget, areaId: String? = null) {
+fun EditorSession.mergeSelectedVertices(target: MergeTarget, areaId: String? = null, joinRestsOf: (DeformerId) -> FloatArray? = { null }) {
 	if (mode.value != EditorMode.Edit) {
 		return
 	}
 
 	val selection = meshSelection.value
-
-	if (refusesLatticeTopology(selection)) {
-		return
-	}
 
 	val drawableId = selection.activeDrawableId ?: return
 
@@ -446,12 +467,12 @@ fun EditorSession.mergeSelectedVertices(target: MergeTarget, areaId: String? = n
 	}
 
 	// The element set is insertion-ordered (a LinkedHashSet built by the gestures), so "first" is
-	// the earliest-selected vertex; "last" prefers the active element (the most recent touch).
+	// the earliest-selected vertex; "last" prefers this mesh's active element (the most recent touch).
 	val orderedVertices = selection.elementsOf(drawableId).filterIsInstance<MeshElement.Vertex>().map { vertex -> vertex.index }.toMutableList()
-	(selection.activeElement?.element as? MeshElement.Vertex)?.let { activeVertex ->
-		if (orderedVertices.remove(activeVertex.index)) {
-			orderedVertices.add(activeVertex.index)
-		}
+	val activeVertex = selection.activeElement?.takeIf { active -> active.owner == selection.activeOwner }?.element as? MeshElement.Vertex
+
+	if (activeVertex != null && orderedVertices.remove(activeVertex.index)) {
+		orderedVertices.add(activeVertex.index)
 	}
 
 	if (orderedVertices.size < 2) {
@@ -463,19 +484,29 @@ fun EditorSession.mergeSelectedVertices(target: MergeTarget, areaId: String? = n
 	val mesh = model.value.meshOf(drawableId) ?: return
 	val result = MeshTopologyOps.mergeVertices(mesh, orderedVertices, target) ?: return
 
-	if (!commitMeshTopology("change.mesh.merge", drawableId, result)) {
+	if (!commitMeshTopology("change.mesh.merge", drawableId, result, joinRestsOf)) {
 		return
 	}
 
 	val mergedVertices = orderedVertices.toList()
 	// Every target keeps the survivor at the same index, so the selection this step carries stays valid
 	// when a rerun re-merges the same vertices from the record's base.
-	registerAdjustableOperation(model.value, areaId, mergeParameters(target)) { record ->
+	registerAdjustableOperation(AdjustableOperationKind.MergeVertices, model.value, areaId, mergeParameters(target)) { record ->
 		val adjustedTarget = mergeTargetOf(record.parameters, target)
 		val baseModel = record.baseSnapshot.model
 		val baseMesh = baseModel.meshOf(drawableId) ?: return@registerAdjustableOperation
 		val rerun = MeshTopologyOps.mergeVertices(baseMesh, mergedVertices, adjustedTarget) ?: return@registerAdjustableOperation
-		amendLastCommit(record, baseModel.withMeshTopologyEdit(drawableId, rerun.edit))
+
+		val rerunModel = baseModel.withMeshTopologyEdit(drawableId, rerun.edit, joinRestsOf)
+
+		// A merge the skin follows at one target may not at another: the step stays as it landed.
+		if (rerunModel === baseModel && !baseModel.skinFollowsTopologyEdit(drawableId, rerun.edit, joinRestsOf)) {
+			emitNotice(SKIN_WEIGHTS_DIFFER_NOTICE, NoticePlacement.NearCursor)
+
+			return@registerAdjustableOperation
+		}
+
+		amendLastCommit(record, rerunModel)
 	}
 }
 
@@ -483,17 +514,15 @@ fun EditorSession.mergeSelectedVertices(target: MergeTarget, areaId: String? = n
  * Connects the ACTIVE session mesh's two selected vertices with a cut (Blender's J) as one undo
  * step, leaving the cut path selected.  Exactly two selected vertices in vertex mode; a refusal
  * (already connected, nothing crossed, degenerate geometry) explains itself with a notice.
+ *
+ * @param Function joinRestsOf Rest positions for old mesh vertices as in [withMeshTopologyEdit].
  */
-fun EditorSession.connectSelectedVertices() {
+fun EditorSession.connectSelectedVertices(joinRestsOf: (DeformerId) -> FloatArray? = { null }) {
 	if (mode.value != EditorMode.Edit) {
 		return
 	}
 
 	val selection = meshSelection.value
-
-	if (refusesLatticeTopology(selection)) {
-		return
-	}
 
 	val drawableId = selection.activeDrawableId ?: return
 	val vertices = selection.elementsOf(drawableId).filterIsInstance<MeshElement.Vertex>().map { vertex -> vertex.index }
@@ -513,5 +542,5 @@ fun EditorSession.connectSelectedVertices() {
 		return
 	}
 
-	commitMeshTopology("change.mesh.connect", drawableId, result)
+	commitMeshTopology("change.mesh.connect", drawableId, result, joinRestsOf)
 }

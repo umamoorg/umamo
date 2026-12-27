@@ -1,14 +1,15 @@
 package org.umamo.edit.property
 
-import org.umamo.edit.DocumentChange
 import org.umamo.edit.EditorSession
 import org.umamo.edit.atlas.setAtlasPlacement
+import org.umamo.edit.change.DocumentChange
 import org.umamo.runtime.model.AlphaBlendMode
 import org.umamo.runtime.model.AtlasPage
 import org.umamo.runtime.model.AtlasPlacement
 import org.umamo.runtime.model.AtlasTile
 import org.umamo.runtime.model.AtlasTileId
 import org.umamo.runtime.model.BlendMode
+import org.umamo.runtime.model.BoneEnvelope
 import org.umamo.runtime.model.ColorRgb
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
@@ -40,9 +41,9 @@ import kotlin.test.assertTrue
 /**
  * Pins the scalar property edits behind the Properties panel: each PuppetModelEdits builder round-trips
  * its field and returns the SAME instance on a no-op (unchanged value or a missing id), the deformer
- * builders guard on kind (base angle only on Rotation, quad transform only on Warp), the part group-mode
- * builder carries a whole Isolated composite, and a session setter commits exactly one undo step (or
- * nothing when it is a no-op).
+ * builders guard on kind (base angle and bone length only on Rotation, quad transform only on Warp), the
+ * part group-mode builder carries a whole Isolated composite, and a session setter commits exactly one
+ * undo step (or nothing when it is a no-op).
  */
 class PropertyScalarEditsTest {
 	private val drawableId = DrawableId("d")
@@ -119,23 +120,104 @@ class PropertyScalarEditsTest {
 		assertSame(base, base.withDeformerBaseAngle(rotationId, 0f))
 	}
 
-	/** The Base Angle scrub's preview is the model its release commits, and building it records nothing. */
 	@Test
-	fun deformerBaseAnglePreviewIsTheModelTheCommitRecords() {
+	fun boneLengthOnlyAffectsABone() {
+		val base = model()
+
+		val edited = base.withBoneLength(rotationId, 45f)
+		assertEquals(45f, (edited.deformers.first { deformer -> deformer.id == rotationId } as Deformer.Rotation).length)
+		assertEquals(0f, (edited.withBoneLength(rotationId, -3f).deformers.first { deformer -> deformer.id == rotationId } as Deformer.Rotation).length, "a length below none is none")
+
+		// A warp has no length, and an unchanged length is a no-op.
+		assertSame(base, base.withBoneLength(warpId, 45f))
+		assertSame(edited, edited.withBoneLength(rotationId, 45f))
+	}
+
+	/** An envelope keeps its shape around a bone of another length.  A bone that loses its length, or gains its first, has the default one. */
+	@Test
+	fun aLengthScalesABonesOwnEnvelope() {
+		val bone = rotation.copy(length = 40f, envelope = BoneEnvelope(headRadius = 4f, tailRadius = 6f, falloff = 0f))
+
+		assertEquals(BoneEnvelope(10f, 15f, 0f), bone.withLength(100f).envelope)
+		assertEquals(BoneEnvelope(1f, 1.5f, 0f), bone.withLength(10f).envelope)
+		assertEquals(100f, bone.withLength(100f).length)
+		assertSame(bone, bone.withLength(40f), "the length it has changes nothing")
+		assertNull(rotation.copy(length = 40f).withLength(100f).envelope, "a bone at the default stays at it")
+
+		assertNull(bone.withLength(0f).envelope)
+		assertNull(bone.withLength(-5f).envelope)
+		assertNull(bone.copy(length = 0f).withLength(100f).envelope, "there is no length to scale it by")
+
+		val session = EditorSession(model().copy(deformers = listOf(bone, warp)))
+		session.setBoneLength(rotationId, 100f)
+		assertEquals(BoneEnvelope(10f, 15f, 0f), (session.model.value.deformerById.getValue(rotationId) as Deformer.Rotation).envelope)
+		session.undo()
+		assertEquals(bone.envelope, (session.model.value.deformerById.getValue(rotationId) as Deformer.Rotation).envelope)
+	}
+
+	/** A typed length is one undo step named for it, and the same length again records nothing. */
+	@Test
+	fun settingABonesLengthIsOneNamedStep() {
 		val session = EditorSession(model())
-		val before = session.model.value
 
-		val previewed = session.previewDeformerBaseAngle(rotationId, 30f)
+		session.setBoneLength(rotationId, 45f)
 
-		assertSame(before, session.model.value, "a preview never reaches the session")
-		assertFalse(session.canUndo.value)
-		assertEquals(30f, (previewed!!.deformers.first { deformer -> deformer.id == rotationId } as Deformer.Rotation).baseAngle)
-		session.setDeformerBaseAngle(rotationId, 30f)
-		assertEquals(previewed.deformers, session.model.value.deformers, "the release lands what the last frame showed")
+		assertEquals(45f, (session.model.value.deformers.first { deformer -> deformer.id == rotationId } as Deformer.Rotation).length)
+		assertEquals("change.deformer.boneLength", session.historyView.value.steps.last().labelKey)
+		val steps = session.historyView.value.steps.size
+		session.setBoneLength(rotationId, 45f)
+		assertEquals(steps, session.historyView.value.steps.size)
+		session.undo()
+		assertEquals(model().deformers.first { deformer -> deformer.id == rotationId }.let { deformer -> (deformer as Deformer.Rotation).length }, (session.model.value.deformers.first { deformer -> deformer.id == rotationId } as Deformer.Rotation).length)
+	}
 
-		// Where the commit would record nothing there is nothing to preview: an unchanged angle, or a warp.
-		assertNull(session.previewDeformerBaseAngle(rotationId, 30f))
-		assertNull(session.previewDeformerBaseAngle(warpId, 10f))
+	/** An envelope is stored once a size really changes: a bone keeps following the default until then. */
+	@Test
+	fun aBonesEnvelopeIsStoredOnceASizeChanges() {
+		val rotation = model().deformers.first { deformer -> deformer.id == rotationId } as Deformer.Rotation
+		val base = model().copy(deformers = listOf(rotation.copy(length = 40f), model().deformers.first { deformer -> deformer.id == warpId }))
+
+		assertSame(base, base.withBoneEnvelopes(mapOf(rotationId to BoneEnvelope(4f, 2f, 10f))), "the sizes a bone 40 long has by default")
+		assertSame(base, base.withBoneEnvelopes(mapOf(warpId to BoneEnvelope(4f, 2f, 11f))), "a warp has none")
+		assertSame(base, base.withBoneEnvelopes(mapOf(DeformerId("absent") to BoneEnvelope(4f, 2f, 11f))))
+
+		val sized = base.withBoneEnvelopes(mapOf(rotationId to BoneEnvelope(4f, 2f, 11f)))
+		assertEquals(BoneEnvelope(4f, 2f, 11f), (sized.deformerNamed(rotationId) as Deformer.Rotation).envelope)
+		assertSame(base.deformerNamed(warpId), sized.deformerNamed(warpId))
+		assertSame(sized, sized.withBoneEnvelopes(mapOf(rotationId to BoneEnvelope(4f, 2f, 11f))))
+		assertEquals(BoneEnvelope(4f, 2f, 10f), (sized.withBoneEnvelopes(mapOf(rotationId to BoneEnvelope(4f, 2f, 10f))).deformerNamed(rotationId) as Deformer.Rotation).envelope, "sizes typed back are the bone's own")
+		assertEquals(BoneEnvelope(0f, 2f, 0f), (sized.withBoneEnvelopes(mapOf(rotationId to BoneEnvelope(-1f, 2f, -5f))).deformerNamed(rotationId) as Deformer.Rotation).envelope, "a size below none is none")
+	}
+
+	/** Several bones' envelopes change in one step, and a bone whose sizes stay keeps following the default. */
+	@Test
+	fun severalBonesEnvelopesAreOneStep() {
+		val rotation = model().deformers.first { deformer -> deformer.id == rotationId } as Deformer.Rotation
+		val secondId = DeformerId("second")
+		val thirdId = DeformerId("third")
+		val session = EditorSession(model().copy(deformers = listOf(rotation, rotation.copy(id = secondId), rotation.copy(id = thirdId, length = 40f))))
+		val steps = session.historyView.value.steps.size
+
+		session.setBoneEnvelopes(mapOf(rotationId to BoneEnvelope(4f, 2f, 11f), secondId to BoneEnvelope(5f, 3f, 12f), thirdId to BoneEnvelope(4f, 2f, 10f)))
+
+		assertEquals(listOf(BoneEnvelope(4f, 2f, 11f), BoneEnvelope(5f, 3f, 12f), null), session.model.value.deformers.map { deformer -> (deformer as Deformer.Rotation).envelope })
+		assertEquals(steps + 1, session.historyView.value.steps.size)
+	}
+
+	/** An envelope change is one undo step named for it, and the same sizes again record nothing. */
+	@Test
+	fun settingABonesEnvelopeIsOneNamedStep() {
+		val session = EditorSession(model())
+
+		session.setBoneEnvelopes(mapOf(rotationId to BoneEnvelope(4f, 2f, 11f)))
+
+		assertEquals(BoneEnvelope(4f, 2f, 11f), (session.model.value.deformerNamed(rotationId) as Deformer.Rotation).envelope)
+		assertEquals("change.deformer.boneEnvelope", session.historyView.value.steps.last().labelKey)
+		val steps = session.historyView.value.steps.size
+		session.setBoneEnvelopes(mapOf(rotationId to BoneEnvelope(4f, 2f, 11f)))
+		assertEquals(steps, session.historyView.value.steps.size)
+		session.undo()
+		assertNull((session.model.value.deformerNamed(rotationId) as Deformer.Rotation).envelope)
 	}
 
 	@Test

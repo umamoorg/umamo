@@ -55,9 +55,9 @@ class KeyformSheetPoseLockTest {
 	 * right edge, near enough.  The fixture drawable's keys are on its geometry track, the one row under
 	 * its group; the group's own row shows them only while it is folded.
 	 *
-	 * @param ParametersPanelHarness harness The mounted harness.
-	 * @param String rowLabel The label of the row whose track is meant.
-	 * @param Float across How far along the track, 0 at its left end.
+	 * @param ParametersPanelHarness harness  The mounted harness.
+	 * @param String                 rowLabel The label of the row whose track is meant.
+	 * @param Float                  across   How far along the track, 0 at its left end.
 	 * @return Offset The point, in the panel body's pixels, which is what the gesture helpers take.
 	 */
 	private fun ComposeUiTest.trackPoint(harness: ParametersPanelHarness, rowLabel: String, across: Float): Offset {
@@ -72,8 +72,8 @@ class KeyformSheetPoseLockTest {
 	/**
 	 * Asserts a value a track press produced, to within what the track's own insets leave unknown.
 	 *
-	 * @param Float expected The value the press should have produced.
-	 * @param Float? actual The value it produced.
+	 * @param Float  expected The value the press should have produced.
+	 * @param Float? actual   The value it produced.
 	 */
 	private fun assertAbout(expected: Float, actual: Float?) {
 		assertTrue(actual != null && abs(actual - expected) <= TRACK_TOLERANCE, "expected about $expected, got $actual")

@@ -37,7 +37,7 @@ public class CommentSentenceSpacingRule :
 	/**
 	 * Reports, and on approval widens, each single space after a sentence-ending period in a comment.
 	 *
-	 * @param ASTNode node The node being visited; only a comment or a docblock is examined.
+	 * @param ASTNode   node The node being visited; only a comment or a docblock is examined.
 	 * @param Function3 emit Reports a violation and answers whether to correct it.
 	 */
 	override fun beforeVisitChildNodes(
@@ -99,7 +99,7 @@ public class CommentSentenceSpacingRule :
 	 * Tells whether a period really ends a sentence, going by the word it closes.
 	 *
 	 * @param String content A comment line, past its opener or continuation asterisk.
-	 * @param Int period The period's index in that line.
+	 * @param Int    period  The period's index in that line.
 	 * @return Boolean False for an abbreviation, an initial, and a list marker.
 	 */
 	private fun endsSentence(content: String, period: Int): Boolean {
@@ -117,8 +117,8 @@ public class CommentSentenceSpacingRule :
 	/**
 	 * Adds a second space at each approved gap.
 	 *
-	 * @param ASTNode comment The comment or docblock node.
-	 * @param List<Int> gaps The offset of each single space, into the comment's text.
+	 * @param ASTNode   comment The comment or docblock node.
+	 * @param List<Int> gaps    The offset of each single space, into the comment's text.
 	 */
 	private fun widenGaps(comment: ASTNode, gaps: List<Int>) {
 		// Every leaf is found before any is rewritten: rewriting a leaf swaps a new node into the tree,

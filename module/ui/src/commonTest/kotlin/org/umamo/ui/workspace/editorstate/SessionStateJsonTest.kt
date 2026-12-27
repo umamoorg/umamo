@@ -1,5 +1,6 @@
 package org.umamo.ui.workspace.editorstate
 
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -21,12 +22,18 @@ import org.umamo.edit.SelectionTarget
 import org.umamo.edit.SessionViewState
 import org.umamo.edit.TransformPivotMode
 import org.umamo.edit.UvCursor
+import org.umamo.edit.VertexGroupRef
+import org.umamo.edit.VertexGroupState
+import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.DeformerId
+import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.Parameter
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.SkinBinding
+import org.umamo.runtime.model.SkinInfluence
 import org.umamo.ui.viewport.initialLiveParams
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -61,6 +68,120 @@ class SessionStateJsonTest {
 		assertNull(sessionViewStateOf(null), "while no block at all is no saved state")
 	}
 
+	/**
+	 * A model of three drawables: `strip` with groups of the bones `upper` and `lower`, `plain` with none, and
+	 * `other` with one of `upper`.
+	 *
+	 * @return PuppetModel The model.
+	 */
+	private fun groupedModel(): PuppetModel {
+		/**
+		 * A drawable with a group of each given deformer and no vertex in any.
+		 *
+		 * @param String id     The drawable's id.
+		 * @param String groups The deformers it has a group of.
+		 * @return Drawable The drawable.
+		 */
+		fun drawable(id: String, vararg groups: String): Drawable =
+			Drawable(
+				id = DrawableId(id),
+				name = id,
+				parentDeformerId = null,
+				blendMode = BlendMode.Normal,
+				maskedBy = emptyList(),
+				mesh = null,
+				geometryGrid = null,
+				skin = if (groups.isEmpty()) null else SkinBinding(groups.map { deformer -> SkinInfluence(DeformerId(deformer), IntArray(0), FloatArray(0), FloatArray(0)) }),
+			)
+
+		return model.copy(drawables = listOf(drawable("strip", "upper", "lower"), drawable("plain"), drawable("other", "upper")))
+	}
+
+	/** The weight tools' settings come back as saved, each drawable's active group and locks with them. */
+	@Test
+	fun theWeightToolsSettingsRoundTrip() {
+		val grouped = groupedModel()
+		val saved =
+			SessionViewState(
+				vertexGroupWeight = 0.25f,
+				autoNormalize = false,
+				vertexGroups =
+					linkedMapOf(
+						DrawableId("strip") to VertexGroupState(VertexGroupRef.OfDeformer(DeformerId("lower")), linkedSetOf(DeformerId("upper"), DeformerId("lower"))),
+						DrawableId("plain") to VertexGroupState(VertexGroupRef.ParentShare),
+						DrawableId("other") to VertexGroupState(null, setOf(DeformerId("upper"))),
+					),
+			)
+		val tree = sessionStateJson(saved, defaultPose, grouped)
+		val weights = tree["weights"] as JsonObject
+		val strip = (weights["groups"] as JsonArray).first() as JsonObject
+
+		assertEquals("strip", strip["drawable"]?.jsonPrimitive?.content)
+		assertEquals("deformer:lower", strip["active"]?.jsonPrimitive?.content, "a deformer's group is an object reference")
+		assertEquals("parent", ((weights["groups"] as JsonArray)[1] as JsonObject)["active"]?.jsonPrimitive?.content, "and the parent's share is named")
+		assertEquals(saved.copy(proportionalSettings = null), sessionViewStateOf(tree))
+	}
+
+	/** A save leaves out what names nothing the model has: a drawable that is gone, and a group the drawable lacks. */
+	@Test
+	fun aSaveWritesOnlyWhatNamesAGroupTheDrawableHas() {
+		val saved =
+			SessionViewState(
+				vertexGroups =
+					mapOf(
+						DrawableId("strip") to VertexGroupState(VertexGroupRef.OfDeformer(DeformerId("gone")), setOf(DeformerId("gone"), DeformerId("upper"))),
+						DrawableId("plain") to VertexGroupState(VertexGroupRef.OfDeformer(DeformerId("upper")), setOf(DeformerId("upper"))),
+						DrawableId("other") to VertexGroupState(VertexGroupRef.OfDeformer(DeformerId("gone"))),
+						DrawableId("absent") to VertexGroupState(VertexGroupRef.ParentShare),
+					),
+			)
+		val tree = sessionStateJson(saved, defaultPose, groupedModel())
+		val weights = tree["weights"] as JsonObject
+		val reopened = sessionViewStateOf(tree)
+
+		assertEquals(JsonNull, weights["weight"], "the weight at its default is left out")
+		assertEquals(JsonNull, weights["autoNormalize"], "and so is Auto Normalize while it is on")
+		assertEquals(1, (weights["groups"] as JsonArray).size, "a drawable with nothing left to remember has no entry")
+		assertEquals(mapOf(DrawableId("strip") to VertexGroupState(null, setOf(DeformerId("upper")))), reopened?.vertexGroups)
+		assertEquals(1f, reopened?.vertexGroupWeight, "the weight at its default is not written, and reads back as it")
+		assertEquals(true, reopened?.autoNormalize)
+	}
+
+	/** A weights member of the wrong shape reads as the defaults, entry by entry. */
+	@Test
+	fun aMalformedWeightsMemberIsSkippedNotThrownOver() {
+		val junk =
+			buildJsonObject {
+				put(
+					"weights",
+					buildJsonObject {
+						put("weight", "heavy")
+						put("autoNormalize", 3)
+						put(
+							"groups",
+							buildJsonArray {
+								add(JsonPrimitive("strip"))
+								add(buildJsonObject { put("active", "parent") })
+								add(
+									buildJsonObject {
+										put("drawable", "strip")
+										put("active", "drawable:strip")
+										put("locked", "upper")
+									},
+								)
+							},
+						)
+					},
+				)
+			}
+		val read = sessionViewStateOf(junk)
+
+		assertEquals(1f, read?.vertexGroupWeight)
+		assertEquals(true, read?.autoNormalize)
+		assertEquals(mapOf(DrawableId("strip") to VertexGroupState()), read?.vertexGroups, "an active group that is no group, and locks that are no list, read as none")
+		assertEquals(SessionViewState(), sessionViewStateOf(buildJsonObject { put("weights", "all of them") }), "a weights member that is no object reads as none")
+	}
+
 	@Test
 	fun everyMemberRoundTrips() {
 		val saved =
@@ -81,6 +202,7 @@ class SessionStateJsonTest {
 				proportionalEnabled = true,
 				proportionalSettings = ProportionalEditState(ProportionalFalloff.Linear, 64f, connectedOnly = true),
 				parameterControls = mapOf(angleX to ParameterControl.Dial, angleY to ParameterControl.Slider),
+				controllerSlots = mapOf(angleX to 1, angleY to 20),
 			)
 
 		val reopened = sessionViewStateOf(sessionStateJson(saved, defaultPose, model))
@@ -200,6 +322,64 @@ class SessionStateJsonTest {
 			tree["parameterControls"],
 		)
 		assertEquals(mapOf(angleX to ParameterControl.Dial, angleY to ParameterControl.Slider), sessionViewStateOf(tree)?.parameterControls)
+	}
+
+	/** The slots list in the model's parameter order, and one whose parameter is gone is not written. */
+	@Test
+	fun theControllerSlotsListInModelOrderAndDropAGhost() {
+		val saved = SessionViewState(controllerSlots = mapOf(ParameterId("ParamGone") to 4, angleY to 7, angleX to 2))
+
+		val tree = sessionStateJson(saved, defaultPose, model)
+
+		assertEquals(
+			buildJsonArray {
+				add(
+					buildJsonObject {
+						put("parameter", "ParamAngleX")
+						put("slot", 2)
+					},
+				)
+				add(
+					buildJsonObject {
+						put("parameter", "ParamAngleY")
+						put("slot", 7)
+					},
+				)
+			},
+			tree["controllerSlots"],
+		)
+	}
+
+	/** An entry naming no slot from 1 to 20 is skipped, and the rest still read (UMA §7.1). */
+	@Test
+	fun aSlotThatIsNoWholeNumberFromOneTo20IsSkipped() {
+		val tree =
+			buildJsonObject {
+				put(
+					"controllerSlots",
+					buildJsonArray {
+						add(
+							buildJsonObject {
+								put("parameter", "ParamAngleX")
+								put("slot", 3)
+							},
+						)
+
+						for (wrong in listOf(JsonPrimitive(0), JsonPrimitive(21), JsonPrimitive(2.5), JsonPrimitive("4"))) {
+							add(
+								buildJsonObject {
+									put("parameter", "ParamAngleY")
+									put("slot", wrong)
+								},
+							)
+						}
+
+						add(JsonPrimitive("not an entry"))
+					},
+				)
+			}
+
+		assertEquals(mapOf(angleX to 3), sessionViewStateOf(tree)?.controllerSlots)
 	}
 
 	/** A saved value outside a repeating axis's range wraps back into it at open, as the evaluator reads it. */

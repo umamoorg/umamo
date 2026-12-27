@@ -46,10 +46,10 @@ class ToShapeTest {
 	 * A square lattice's points, row-major with the bottom row first, [divisions] cells a side across
 	 * [halfWidth] either way of the center.
 	 *
-	 * @param Int divisions The cells along each side.
+	 * @param Int   divisions The cells along each side.
 	 * @param Float halfWidth Half the side's length.
-	 * @param Float centerX The center's x.
-	 * @param Float centerZ The center's z.
+	 * @param Float centerX   The center's x.
+	 * @param Float centerZ   The center's z.
 	 * @return FloatArray The interleaved points.
 	 */
 	private fun grid(divisions: Int, halfWidth: Float, centerX: Float = 0f, centerZ: Float = 0f): FloatArray {
@@ -69,8 +69,8 @@ class ToShapeTest {
 	/**
 	 * The point index at [row] and [column] of a [divisions]-cell grid.
 	 *
-	 * @param Int row The row, bottom first.
-	 * @param Int column The column, left first.
+	 * @param Int row       The row, bottom first.
+	 * @param Int column    The column, left first.
 	 * @param Int divisions The cells along each side.
 	 * @return Int The point index.
 	 */
@@ -79,10 +79,10 @@ class ToShapeTest {
 	/**
 	 * A whole lattice offered as a source, every point covered, its topology the grid's own unless given.
 	 *
-	 * @param ElementOwner owner The lattice.
-	 * @param FloatArray positions Its points.
-	 * @param Int divisions The cells along each side.
-	 * @param ElementTopology topology Its topology.
+	 * @param ElementOwner    owner     The lattice.
+	 * @param FloatArray      positions Its points.
+	 * @param Int             divisions The cells along each side.
+	 * @param ElementTopology topology  Its topology.
 	 * @return ModalCaptureSource The source.
 	 */
 	private fun source(
@@ -95,10 +95,10 @@ class ToShapeTest {
 	/**
 	 * One lattice shaped about its median.
 	 *
-	 * @param FloatArray positions Its points.
-	 * @param Int divisions The cells along each side.
-	 * @param ToShapeSettings settings The shape.
-	 * @param ElementTopology topology Its topology.
+	 * @param FloatArray      positions Its points.
+	 * @param Int             divisions The cells along each side.
+	 * @param ToShapeSettings settings  The shape.
+	 * @param ElementTopology topology  Its topology.
 	 * @return FloatArray The shaped points.
 	 */
 	private fun shaped(
@@ -115,10 +115,10 @@ class ToShapeTest {
 	/**
 	 * One lattice shaped about its median with its depths.
 	 *
-	 * @param FloatArray positions Its points.
-	 * @param FloatArray depths Its depths, one per point.
-	 * @param Int divisions The cells along each side.
-	 * @param ToShapeSettings settings The shape.
+	 * @param FloatArray      positions Its points.
+	 * @param FloatArray      depths    Its depths, one per point.
+	 * @param Int             divisions The cells along each side.
+	 * @param ToShapeSettings settings  The shape.
 	 * @return PointsInDepth The shaped points and depths.
 	 */
 	private fun shapedInDepth(

@@ -11,8 +11,8 @@ package org.umamo.ui.viewport
  * [applicationDefault] gives each surface its own, so the built-in fallback and the preference are one number
  * per surface.
  *
- * @property Float scale The major grid line spacing, in world units on a 2D viewport and texels on a UV editor.
- * @property Int subdivisions The minor lines per major cell (must be at least 1).
+ * @property Float scale        The major grid line spacing, in world units on a 2D viewport and texels on a UV editor.
+ * @property Int   subdivisions The minor lines per major cell (must be at least 1).
  */
 data class GridConfig(
 	val scale: Float = ViewportSettings.GRID_SCALE_DEFAULT.toFloat(),

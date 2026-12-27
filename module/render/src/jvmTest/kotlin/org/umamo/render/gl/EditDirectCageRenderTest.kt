@@ -48,8 +48,8 @@ class EditDirectCageRenderTest {
 	 * The cage, its cell active (and so filled) or idle and facing the viewer or away, in [selectMode].
 	 *
 	 * @param MeshOverlaySelectMode selectMode The select mode.
-	 * @param Boolean cellActive Whether the cell is the active one.
-	 * @param Boolean cellBack Whether the cell faces away.
+	 * @param Boolean               cellActive Whether the cell is the active one.
+	 * @param Boolean               cellBack   Whether the cell faces away.
 	 * @return DirectMeshOverlay The cage.
 	 */
 	private fun cage(selectMode: MeshOverlaySelectMode, cellActive: Boolean, cellBack: Boolean = false): DirectMeshOverlay {
@@ -118,7 +118,7 @@ class EditDirectCageRenderTest {
 	 * Reads one pixel of a frame as four 0..255 components.
 	 *
 	 * @param Int column The pixel column.
-	 * @param Int row The pixel row, top first.
+	 * @param Int row    The pixel row, top first.
 	 * @return List<Int> The red, green, blue, and alpha components.
 	 */
 	private fun RasterImage.at(column: Int, row: Int): List<Int> {

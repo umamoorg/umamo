@@ -44,9 +44,9 @@ class StatementIfBracesRuleTest {
 	/**
 	 * Formats a snippet with the given engine.
 	 *
-	 * @param String code Kotlin source.
+	 * @param String           code      Kotlin source.
 	 * @param KtLintRuleEngine formatter The engine to format with.
-	 * @param Boolean script Whether the snippet is a Kotlin script.
+	 * @param Boolean          script    Whether the snippet is a Kotlin script.
 	 * @return String The formatted source.
 	 */
 	private fun format(code: String, formatter: KtLintRuleEngine = engine, script: Boolean = false): String =
@@ -55,7 +55,7 @@ class StatementIfBracesRuleTest {
 	/**
 	 * Lints a snippet with the given engine.
 	 *
-	 * @param String code Kotlin source.
+	 * @param String           code   Kotlin source.
 	 * @param KtLintRuleEngine linter The engine to lint with.
 	 * @return List<LintError> Every violation reported.
 	 */
@@ -79,7 +79,7 @@ class StatementIfBracesRuleTest {
 	/**
 	 * Asserts the rule rewrites a snippet to the expected source, and that the result is stable.
 	 *
-	 * @param String code Kotlin source holding a braceless statement `if`.
+	 * @param String code     Kotlin source holding a braceless statement `if`.
 	 * @param String expected The source with every such branch braced.
 	 */
 	private fun assertBraced(code: String, expected: String) {

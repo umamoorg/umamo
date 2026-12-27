@@ -6,6 +6,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.umamo.edit.AdjustableOperation
+import org.umamo.edit.AdjustableOperationKind
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.NoticePlacement
@@ -34,6 +35,15 @@ import kotlin.math.round
  * the model is still the one it was built from.  The two commands share all of it; the run's MeshRecipe
  * says which one it is.
  */
+
+/**
+ * The skips a row of the operation strip can undo: the Alpha Threshold for art too faint, Minimum
+ * Outline Points or the threshold for art that fits no budget, the Outer Margin (a quad's Margin) for
+ * pinned art with no room, the spacings for a mesh the mesher withheld.  A run that generates nothing but
+ * one of these still opens the strip.
+ */
+private val ROW_ADJUSTABLE_SKIPS: Set<GenerateMeshSkipReason> =
+	setOf(GenerateMeshSkipReason.NothingOpaque, GenerateMeshSkipReason.OverBudget, GenerateMeshSkipReason.PinnedWithoutRoom, GenerateMeshSkipReason.Withheld)
 
 /**
  * What a mesh generation run needs from the shell.
@@ -65,15 +75,6 @@ internal class GenerateMeshHost(
 internal data class GenerateMeshNotice(val messageKey: String, val arguments: List<String> = emptyList())
 
 /**
- * The skips a row of the operation strip can undo: the Alpha Threshold for art too faint, Minimum
- * Outline Points or the threshold for art that fits no budget, the Outer Margin (a quad's Margin) for
- * pinned art with no room, the spacings for a mesh the mesher withheld.  A run that generates nothing but
- * one of these still opens the strip.
- */
-private val ROW_ADJUSTABLE_SKIPS: Set<GenerateMeshSkipReason> =
-	setOf(GenerateMeshSkipReason.NothingOpaque, GenerateMeshSkipReason.OverBudget, GenerateMeshSkipReason.PinnedWithoutRoom, GenerateMeshSkipReason.Withheld)
-
-/**
  * The notice an outcome reports, the condition a rigger can most readily act on winning over the plain
  * count.  Generate Quad Mesh reports through the same notices.
  *
@@ -92,11 +93,13 @@ internal fun generateMeshNoticeOf(outcome: GenerateMeshOutcome): GenerateMeshNot
 	val pinnedCount = outcome.skips.values.count { reason -> reason == GenerateMeshSkipReason.PinnedWithoutRoom }
 	val overBudgetCount = outcome.skips.values.count { reason -> reason == GenerateMeshSkipReason.OverBudget }
 	val gluedCount = outcome.skips.values.count { reason -> reason == GenerateMeshSkipReason.GluedThroughout }
+	val skinnedCount = outcome.skips.values.count { reason -> reason == GenerateMeshSkipReason.Skinned }
 
 	return when {
 		pinnedCount > 0 -> GenerateMeshNotice("notice.mesh.pinnedWithoutRoom", listOf(generatedCount.toString(), pinnedCount.toString()))
 		overBudgetCount > 0 -> GenerateMeshNotice("notice.mesh.overBudget", listOf(generatedCount.toString(), overBudgetCount.toString()))
 		gluedCount > 0 -> GenerateMeshNotice("notice.mesh.gluedThroughout", listOf(generatedCount.toString(), gluedCount.toString()))
+		skinnedCount > 0 -> GenerateMeshNotice("notice.mesh.skinned", listOf(generatedCount.toString(), skinnedCount.toString()))
 		generatedCount == 0 -> GenerateMeshNotice("notice.mesh.noneGenerated")
 		outcome.skips.isNotEmpty() -> GenerateMeshNotice("notice.mesh.generatedWithSkips", listOf(generatedCount.toString(), outcome.skips.size.toString()))
 		refitCount > 0 -> GenerateMeshNotice("notice.mesh.generatedRefit", listOf(generatedCount.toString(), refitCount.toString()))
@@ -200,7 +203,12 @@ private fun registerGenerateMesh(
 	val session = host.session
 	var seeded = options
 	var adjustmentJob: Job? = null
-	session.registerAdjustableOperation(committed, areaId, options.rows(minimumAlphaThreshold)) { record ->
+	val operationKind =
+		when (options.kind) {
+			MeshGenerationKind.FromArt -> AdjustableOperationKind.GenerateMesh
+			MeshGenerationKind.Quad -> AdjustableOperationKind.GenerateQuadMesh
+		}
+	session.registerAdjustableOperation(operationKind, committed, areaId, options.rows(minimumAlphaThreshold)) { record ->
 		var current = record
 		val reseeded = seeded.reseededRows(record, minimumAlphaThreshold)
 

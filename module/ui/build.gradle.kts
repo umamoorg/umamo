@@ -61,6 +61,10 @@ kotlin {
 				// The common lock the artwork flows' per-request raster memo fills under (the stdlib has none
 				// outside the JVM); the same artifact :storage's session log already takes.
 				implementation(libs.atomicfu)
+				// MIDI controller input: the MidiAccess seam each host hands its platform backend through, and the
+				// MIDI 1.0 status constants the decoder reads.  `api`, since EditorApp's capability parameter
+				// names MidiAccess.
+				api(libs.ktmidi)
 				implementation(project(":runtime"))
 				// Format↔runtime conversion: the CMO3/MOC3 import + export entry points the document
 				// layer calls, and the export report/notice types the shell overlays render.
@@ -92,6 +96,8 @@ kotlin {
 				// In-memory FileSystem + storage so the layout persistence round-trip runs with no real disk.
 				implementation(libs.okio)
 				implementation(libs.okio.fakefilesystem)
+				// Virtual time for the MIDI input service's port polling.
+				implementation(libs.kotlinxCoroutinesTest)
 			}
 		}
 		jvmTest {
@@ -159,6 +165,8 @@ umamoTestCorpus {
 	// The CMO3 loader test's counterpart.  Takes the shared table's default (a whole .cmo3 embeds its
 	// own pixels, so unlike the moc family there is no sidecar folder that has to resolve).
 	sample("cmo3.sample")
+	// The skinning merge's MOC3 fixture: a bake that holds skinning chains, in a family complete on disk.
+	sampleWithCorpusDefault("moc3.skinnedSample", "moc3/modelD/modelD.moc3")
 	// The converted-repack export gate's fixture: a MOC3-origin conversion of the modelG family
 	// (test/corpus/moc3/modelG) saved as a .cmo3.  It lives OUTSIDE the golden glob because a
 	// converted file fails the corpus invariants by nature, and it self-skips until the file exists.

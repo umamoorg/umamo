@@ -6,6 +6,12 @@ import kotlin.math.acos
 import kotlin.math.ceil
 import kotlin.math.sqrt
 
+/** The histogram's default bucket width in degrees. */
+private const val DEFAULT_BUCKET_DEGREES: Double = 10.0
+
+/** A triangle's smallest angle never exceeds 60 degrees, so the histogram ends there. */
+private const val LARGEST_SMALLEST_ANGLE: Double = 60.0
+
 /**
  * A mesh's triangle quality, for diagnostics: how small its smallest angles are.  Near-equilateral
  * triangles (smallest angle near 60 degrees) deform best; slivers (a few degrees) deform badly.
@@ -129,9 +135,3 @@ private fun angleAt(cornerX: Double, cornerY: Double, nextX: Double, nextY: Doub
 
 	return acos(cosine.coerceIn(-1.0, 1.0)) * 180.0 / PI
 }
-
-/** The histogram's default bucket width in degrees. */
-private const val DEFAULT_BUCKET_DEGREES: Double = 10.0
-
-/** A triangle's smallest angle never exceeds 60 degrees, so the histogram ends there. */
-private const val LARGEST_SMALLEST_ANGLE: Double = 60.0

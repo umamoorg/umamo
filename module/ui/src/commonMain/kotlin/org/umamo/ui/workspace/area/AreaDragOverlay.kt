@@ -29,7 +29,7 @@ import kotlin.math.min
  * rectangles are captured in, so the captured rects map straight to draw coordinates.
  *
  * @param AreaDragController controller The shared corner-drag state.
- * @param Modifier modifier The layout modifier (fill the content Box).
+ * @param Modifier           modifier   The layout modifier (fill the content Box).
  */
 @Composable
 fun AreaDragOverlay(controller: AreaDragController, modifier: Modifier = Modifier) {
@@ -84,12 +84,12 @@ fun AreaDragOverlay(controller: AreaDragController, modifier: Modifier = Modifie
  * Paints the join preview: a faint fill over the union of the two areas, a stronger fill over the
  * consumed target, then a crisp outline around the union (the resulting area).
  *
- * @param Rect source The surviving (dragged) area.
- * @param Rect target The consumed area.
- * @param Color accent The accent color (the outline).
- * @param Color fillWash The faint wash over the whole affected region.
- * @param Color emphasisWash The stronger wash over the part that changes.
- * @param CornerRadius corner The corner rounding (matches the areas).
+ * @param Rect         source       The surviving (dragged) area.
+ * @param Rect         target       The consumed area.
+ * @param Color        accent       The accent color (the outline).
+ * @param Color        fillWash     The faint wash over the whole affected region.
+ * @param Color        emphasisWash The stronger wash over the part that changes.
+ * @param CornerRadius corner       The corner rounding (matches the areas).
  */
 private fun DrawScope.drawJoinHighlight(
 	source: Rect,
@@ -126,13 +126,13 @@ private fun DrawScope.drawJoinHighlight(
  * strip - a full-span band on the chosen workspace [edge] taking [ratio] of the axis - with a stronger
  * fill and a crisp outline.  The strip is measured against the whole content area ([DrawScope.size]).
  *
- * @param Rect source The area being relocated (its slot is vacated).
- * @param DockEdge edge The workspace edge the source docks against.
- * @param Float ratio The docked strip's fraction of the perpendicular axis.
- * @param Color accent The accent color (the outline).
- * @param Color fillWash The faint wash over the vacated slot.
- * @param Color emphasisWash The stronger wash over the destination strip.
- * @param CornerRadius corner The corner rounding (matches the areas).
+ * @param Rect         source       The area being relocated (its slot is vacated).
+ * @param DockEdge     edge         The workspace edge the source docks against.
+ * @param Float        ratio        The docked strip's fraction of the perpendicular axis.
+ * @param Color        accent       The accent color (the outline).
+ * @param Color        fillWash     The faint wash over the vacated slot.
+ * @param Color        emphasisWash The stronger wash over the destination strip.
+ * @param CornerRadius corner       The corner rounding (matches the areas).
  */
 private fun DrawScope.drawDockHighlight(
 	source: Rect,
@@ -162,14 +162,14 @@ private fun DrawScope.drawDockHighlight(
  * (stronger), each rounded and outlined, separated by the same [gapPx] gap a real [Splitter] leaves
  * between areas - so the preview reads as the resulting layout rather than a single divided box.
  *
- * @param Rect source The area being split.
- * @param SplitOrientation orientation The split axis.
- * @param Float ratio The divider fraction (original side).
- * @param Color accent The accent color (the outlines).
- * @param Color fillWash The faint wash over the original half.
- * @param Color emphasisWash The stronger wash over the new half.
- * @param CornerRadius corner The corner rounding (matches the areas).
- * @param Float gapPx The gap between the halves (the splitter thickness).
+ * @param Rect             source       The area being split.
+ * @param SplitOrientation orientation  The split axis.
+ * @param Float            ratio        The divider fraction (original side).
+ * @param Color            accent       The accent color (the outlines).
+ * @param Color            fillWash     The faint wash over the original half.
+ * @param Color            emphasisWash The stronger wash over the new half.
+ * @param CornerRadius     corner       The corner rounding (matches the areas).
+ * @param Float            gapPx        The gap between the halves (the splitter thickness).
  */
 private fun DrawScope.drawSplitHighlight(
 	source: Rect,

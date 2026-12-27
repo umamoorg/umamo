@@ -181,4 +181,14 @@ class SelectionOpsTest {
 		)
 		assertNull(inverted.active, "the previously active (now deselected) target drops")
 	}
+
+	/** While a circle stroke paints, the viewport shows the stroke with no active item; with none, the committed selection. */
+	@Test
+	fun aLiveStrokeIsShownInPlaceOfTheSelectionWithNothingActive() {
+		val committed = Selection(setOf(partA, drawableB), drawableB)
+		val stroke = Selection(setOf(drawableB, drawableC), drawableC)
+
+		assertEquals(Selection(setOf(drawableB, drawableC), null), shownSelection(committed, stroke))
+		assertEquals(committed, shownSelection(committed, null))
+	}
 }

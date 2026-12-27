@@ -26,8 +26,8 @@ enum class PadKeyPipShape {
 /**
  * One pip the pad draws, where a key on its horizontal axis crosses a key on its vertical one.
  *
- * @property Float x The horizontal axis's key value.
- * @property Float y The vertical axis's key value.
+ * @property Float          x     The horizontal axis's key value.
+ * @property Float          y     The vertical axis's key value.
  * @property PadKeyPipShape shape The pip's shape.
  */
 data class PadKeyPip(
@@ -39,10 +39,10 @@ data class PadKeyPip(
 /**
  * The value a pointer at [coordinate] along one axis of the pad sets: its place across [extent], held to the ends.
  *
- * @param Float coordinate The pointer's position along the axis (x or y).
- * @param Float extent The axis's length in pixels (the pad's width or height).
- * @param ClosedFloatingPointRange range The axis's min..max.
- * @param Boolean invert Whether the axis runs the other way, so coordinate 0 (the top of a Canvas) is the maximum.
+ * @param Float                    coordinate The pointer's position along the axis (x or y).
+ * @param Float                    extent     The axis's length in pixels (the pad's width or height).
+ * @param ClosedFloatingPointRange range      The axis's min..max.
+ * @param Boolean                  invert     Whether the axis runs the other way, so coordinate 0 (the top of a Canvas) is the maximum.
  * @return Float The value at [coordinate].
  */
 fun padValueAt(coordinate: Float, extent: Float, range: ClosedFloatingPointRange<Float>, invert: Boolean): Float {
@@ -56,7 +56,7 @@ fun padValueAt(coordinate: Float, extent: Float, range: ClosedFloatingPointRange
  * Where [value] draws along one axis of the pad, as the part of its extent from the minimum's edge.  A value outside
  * [range] draws at the end it is past.
  *
- * @param Float value The value to draw.
+ * @param Float                    value The value to draw.
  * @param ClosedFloatingPointRange range The axis's min..max.
  * @return Float The fraction, in 0..1; 0 for an empty range.
  */
@@ -75,11 +75,11 @@ fun padFractionOf(value: Float, range: ClosedFloatingPointRange<Float>): Float {
  * [snapRadius] pixels of it along that axis.  Each axis latches by itself, so the handle lands on a key line near one
  * and on a pip near a crossing.
  *
- * @param Float value The axis's value under the pointer.
- * @param List snapTargets The axis's key values, empty when Ctrl is not held.
- * @param Float snapRadius How near a key the pointer must come to latch, in pixels.
- * @param Float extent The axis's length in pixels.
- * @param ClosedFloatingPointRange range The axis's min..max.
+ * @param Float                    value       The axis's value under the pointer.
+ * @param List                     snapTargets The axis's key values, empty when Ctrl is not held.
+ * @param Float                    snapRadius  How near a key the pointer must come to latch, in pixels.
+ * @param Float                    extent      The axis's length in pixels.
+ * @param ClosedFloatingPointRange range       The axis's min..max.
  * @return Float The value, snapped.
  */
 fun padAxisSnapped(value: Float, snapTargets: List<Float>, snapRadius: Float, extent: Float, range: ClosedFloatingPointRange<Float>): Float {

@@ -119,9 +119,9 @@ fun ChannelGrids.flagAt(
  * draw-order map is sparse on purpose, so a part with no animated order stays out of it and the renderer
  * keeps its static slot rather than being handed a value that merely equals the static.
  *
- * @param FormChannel channel    The scalar channel to sample.
- * @param Function    paramValue Current value for a given parameter id.
- * @param ChannelValue? override A pending unkeyed edit that wins over the track and the static.
+ * @param FormChannel   channel    The scalar channel to sample.
+ * @param Function      paramValue Current value for a given parameter id.
+ * @param ChannelValue? override   A pending unkeyed edit that wins over the track and the static.
  * @return Float? The blended value, or null when untracked or out of range.
  */
 fun ChannelGrids.scalarOrNull(

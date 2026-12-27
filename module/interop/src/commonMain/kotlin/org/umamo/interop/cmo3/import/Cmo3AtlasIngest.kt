@@ -286,7 +286,7 @@ internal fun walkLayeredImage(image: CLayeredImage): List<WalkedCmo3Layer> {
 	 * Records every layer under a group, depth first, with its folder path and a key unique in the document.
 	 *
 	 * @param ACLayerGroup group The layer group to walk.
-	 * @param String path The group's folder path, empty at the root.
+	 * @param String       path  The group's folder path, empty at the root.
 	 */
 	fun walk(group: ACLayerGroup, path: String) {
 		for (entry in elementsOf(group._children)) {

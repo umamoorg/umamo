@@ -40,6 +40,10 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
+private const val FIELD_TAG = "field"
+private const val PLACEHOLDER = "Say what this does"
+private val FIELD_WIDTH = 120.dp
+
 /** Pins the commit-once lifecycle of [CommitTextField] and its one-paragraph rule. */
 @OptIn(ExperimentalTestApi::class)
 class CommitTextFieldTest {
@@ -306,7 +310,3 @@ private fun ComposeUiTest.mountCommitField(host: CommitFieldHost) {
 	}
 	waitForIdle()
 }
-
-private const val FIELD_TAG = "field"
-private const val PLACEHOLDER = "Say what this does"
-private val FIELD_WIDTH = 120.dp

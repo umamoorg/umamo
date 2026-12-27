@@ -215,7 +215,7 @@ class GridBackdropRenderTest {
 	 * in a frame read top row first.
 	 *
 	 * @param Int column The column.
-	 * @param Int row The row from the top.
+	 * @param Int row    The row from the top.
 	 * @param Int radius How many columns either side to probe.
 	 * @return Boolean True when a red line is there.
 	 */
@@ -229,7 +229,7 @@ class GridBackdropRenderTest {
 	 * One pixel's channels, top row first.
 	 *
 	 * @param Int column The column.
-	 * @param Int row The row from the top.
+	 * @param Int row    The row from the top.
 	 * @return List<Int> Red, green, blue, alpha in 0..255.
 	 */
 	private fun RasterImage.at(column: Int, row: Int): List<Int> {

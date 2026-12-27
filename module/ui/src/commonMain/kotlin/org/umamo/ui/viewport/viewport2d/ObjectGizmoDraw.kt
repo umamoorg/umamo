@@ -26,15 +26,15 @@ import org.umamo.ui.viewport.gizmo.drawSelectToolAffordances
  * this layer without recomposing anything.  The axis arrives as a State holder because it is read only for
  * the gesture this area owns.  What Object mode draws over the puppet beyond the chrome joins this file.
  *
- * @param MarqueeSelectController<Selection> marquee The area's box / circle machinery.
- * @param ModalGestureState<ObjectGesture, MeshRestPositions> gesture The area's modal gesture state.
- * @param ActiveSelectTool? ownedSelectTool The select tool armed in this area, or null.
- * @param ActiveOperator? hudOperator The latched object operator, whichever area owns it.
- * @param State axisConstraint The session's axis constraint.
- * @param ViewportCamera camera The area camera.
- * @param IntSize size The area size in pixels.
- * @param SelectionOverlayStyle style The marching-ants style for the band and the affordances.
- * @param Color lineColor The HUD's line color.
+ * @param MarqueeSelectController<Selection>                  marquee         The area's box / circle machinery.
+ * @param ModalGestureState<ObjectGesture, MeshRestPositions> gesture         The area's modal gesture state.
+ * @param ActiveSelectTool?                                   ownedSelectTool The select tool armed in this area, or null.
+ * @param ActiveOperator?                                     hudOperator     The latched object operator, whichever area owns it.
+ * @param State                                               axisConstraint  The session's axis constraint.
+ * @param ViewportCamera                                      camera          The area camera.
+ * @param IntSize                                             size            The area size in pixels.
+ * @param SelectionOverlayStyle                               style           The marching-ants style for the band and the affordances.
+ * @param Color                                               lineColor       The HUD's line color.
  */
 internal fun DrawScope.drawObjectGizmoChrome(
 	marquee: MarqueeSelectController<Selection>,

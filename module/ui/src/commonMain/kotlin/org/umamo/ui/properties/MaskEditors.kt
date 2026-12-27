@@ -37,7 +37,7 @@ private const val MASKED_BY_LIST_NAME = "maskedBy"
  * its children change (see [org.umamo.runtime.model.PartComposite.maskedByParts]).
  *
  * @property SelectionTarget target The drawable or part, which is also the row's stable identity.
- * @property String name The display name.
+ * @property String          name   The display name.
  */
 private data class MaskEntry(val target: SelectionTarget, val name: String)
 
@@ -51,8 +51,8 @@ private fun MaskEntry.glyph(): UmamoIcon = if (target is SelectionTarget.Part) L
 /**
  * The entries a mask list offers to add for [slot]: every drawable, then every part, the slot admits.
  *
- * @param PropertyContext context The context supplying the model.
- * @param RelationSlot.Masks slot The list.
+ * @param PropertyContext    context The context supplying the model.
+ * @param RelationSlot.Masks slot    The list.
  * @return List<MaskEntry> The candidates, drawables first, each in model order.
  */
 private fun maskCandidatesOf(context: PropertyContext, slot: RelationSlot.Masks): List<MaskEntry> {
@@ -66,8 +66,8 @@ private fun maskCandidatesOf(context: PropertyContext, slot: RelationSlot.Masks)
 /**
  * The entries [slot]'s owner is masked by, named from the model; an id naming nothing is left out.
  *
- * @param PropertyContext context The context supplying the model.
- * @param RelationSlot.Masks slot The list.
+ * @param PropertyContext    context The context supplying the model.
+ * @param RelationSlot.Masks slot    The list.
  * @return List<MaskEntry> The entries, in stored order.
  */
 private fun maskEntriesOf(context: PropertyContext, slot: RelationSlot.Masks): List<MaskEntry> =
@@ -84,9 +84,9 @@ private fun maskEntriesOf(context: PropertyContext, slot: RelationSlot.Masks): L
  * eyedropper takes a mask straight from the viewport or the outliner.  Each add or removal is one undo step.  Masks
  * are a set (order does not affect coverage), so the list is not reorderable.
  *
- * @param RelationSlot.Masks slot The list, which is also the add field's identity.
- * @param StringResource descriptionRes What the list means, as the label's tooltip.
- * @param PropertyContext context The context supplying the model and session.
+ * @param RelationSlot.Masks slot           The list, which is also the add field's identity.
+ * @param StringResource     descriptionRes What the list means, as the label's tooltip.
+ * @param PropertyContext    context        The context supplying the model and session.
  */
 @Composable
 private fun MaskList(slot: RelationSlot.Masks, descriptionRes: StringResource, context: PropertyContext) {
@@ -122,7 +122,7 @@ private fun MaskList(slot: RelationSlot.Masks, descriptionRes: StringResource, c
  * resolves to the drawable it hits; picking a whole part is done from the list or the outliner, since a click on art
  * means the drawable here.
  *
- * @param Part part The part whose composite is edited (shown only while it is Isolated).
+ * @param Part            part    The part whose composite is edited (shown only while it is Isolated).
  * @param PropertyContext context The context supplying the model and session.
  */
 @Composable
@@ -135,8 +135,8 @@ internal fun PartMaskEditor(part: Part, context: PropertyContext) {
  * drawables may clip a drawable (the part extension applies to the composite layer alone), and a drawable
  * may not mask itself.
  *
- * @param Drawable drawable The drawable whose masks are edited.
- * @param PropertyContext context The context supplying the model and session.
+ * @param Drawable        drawable The drawable whose masks are edited.
+ * @param PropertyContext context  The context supplying the model and session.
  */
 @Composable
 internal fun DrawableMaskEditor(drawable: Drawable, context: PropertyContext) {

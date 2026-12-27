@@ -297,7 +297,7 @@ private fun seedTrianglePixels(triangles: DoubleArray): IntArray {
 	 * Appends a pixel to the list, growing the array when it is full.
 	 *
 	 * @param Int column The pixel's column.
-	 * @param Int row The pixel's row.
+	 * @param Int row    The pixel's row.
 	 */
 	fun add(column: Int, row: Int) {
 		if (count + 2 > pixels.size) {

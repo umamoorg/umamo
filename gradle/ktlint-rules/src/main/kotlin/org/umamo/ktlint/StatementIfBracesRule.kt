@@ -27,6 +27,9 @@ import org.jetbrains.kotlin.com.intellij.psi.impl.source.tree.PsiWhiteSpaceImpl
 import org.jetbrains.kotlin.com.intellij.psi.tree.IElementType
 import org.jetbrains.kotlin.psi.KtBlockExpression
 
+/** The rule's id, shared with the rule that must run after it. */
+internal const val STATEMENT_IF_BRACES_RULE_ID = "$UMAMO_RULE_SET_ID:statement-if-braces"
+
 /**
  * Braces every branch of a statement `if`, with the branch body on its own line.
  *
@@ -76,7 +79,7 @@ public class StatementIfBracesRule :
 	/**
 	 * Reports, and on approval braces, a braceless branch of a statement `if`.
 	 *
-	 * @param ASTNode node The node being visited; only a THEN or ELSE branch is examined.
+	 * @param ASTNode   node The node being visited; only a THEN or ELSE branch is examined.
 	 * @param Function3 emit Reports a violation and answers whether to correct it.
 	 */
 	override fun beforeVisitChildNodes(
@@ -110,7 +113,7 @@ public class StatementIfBracesRule :
 	 * Tells whether an `else` branch carries the next `if` of its chain rather than a body of its own.
 	 *
 	 * @param ASTNode branch A THEN or ELSE branch.
-	 * @param ASTNode body The branch's body.
+	 * @param ASTNode body   The branch's body.
 	 * @return Boolean True for an `else if`, and for a chain whose value an operator or call then reads.
 	 */
 	private fun continuesChain(branch: ASTNode, body: ASTNode): Boolean {
@@ -255,7 +258,7 @@ public class StatementIfBracesRule :
 	 * Wraps a branch body in braces, the body one indent level below the line its `if` or `else` is on.
 	 *
 	 * @param ASTNode branch The THEN or ELSE branch.
-	 * @param ASTNode body The branch's braceless body.
+	 * @param ASTNode body   The branch's braceless body.
 	 */
 	private fun wrapInBraces(branch: ASTNode, body: ASTNode) {
 		// What stands between the `)` or `else` and the body: whitespace, and any comment written there.
@@ -354,6 +357,3 @@ public class StatementIfBracesRule :
 		val CHAIN_READING_TYPES: Set<IElementType> = setOf(ElementType.BINARY_EXPRESSION, ElementType.DOT_QUALIFIED_EXPRESSION)
 	}
 }
-
-/** The rule's id, shared with the rule that must run after it. */
-internal const val STATEMENT_IF_BRACES_RULE_ID = "$UMAMO_RULE_SET_ID:statement-if-braces"

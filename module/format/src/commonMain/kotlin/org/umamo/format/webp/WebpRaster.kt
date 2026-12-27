@@ -28,8 +28,8 @@ internal class WebpRaster private constructor(
 	/**
 	 * Copies pixel (x, y)'s four bytes into [out].
 	 *
-	 * @param Int x         Column.
-	 * @param Int y         Row.
+	 * @param Int       x   Column.
+	 * @param Int       y   Row.
 	 * @param ByteArray out A length-4 destination (R, G, B, A).
 	 */
 	fun getPixel(x: Int, y: Int, out: ByteArray) {
@@ -43,8 +43,8 @@ internal class WebpRaster private constructor(
 	/**
 	 * Writes [src]'s four bytes into pixel (x, y).
 	 *
-	 * @param Int x         Column.
-	 * @param Int y         Row.
+	 * @param Int       x   Column.
+	 * @param Int       y   Row.
 	 * @param ByteArray src A length-4 source (R, G, B, A).
 	 */
 	fun setPixel(x: Int, y: Int, src: ByteArray) {
@@ -68,8 +68,8 @@ internal class WebpRaster private constructor(
 	/**
 	 * Returns a child view sharing this buffer, offset by (x, y) with its own logical size.
 	 *
-	 * @param Int x Child origin column within this raster.
-	 * @param Int y Child origin row within this raster.
+	 * @param Int x           Child origin column within this raster.
+	 * @param Int y           Child origin row within this raster.
 	 * @param Int childWidth  Child width.
 	 * @param Int childHeight Child height.
 	 * @return WebpRaster The child view.
@@ -90,9 +90,9 @@ internal class WebpRaster private constructor(
 		/**
 		 * Wraps an existing RGBA byte buffer as a raster (used for the color-indexing color table).
 		 *
-		 * @param ByteArray data The RGBA bytes (row-major, tightly packed).
-		 * @param Int width      Width.
-		 * @param Int height     Height.
+		 * @param ByteArray data   The RGBA bytes (row-major, tightly packed).
+		 * @param Int       width  Width.
+		 * @param Int       height Height.
 		 * @return WebpRaster The raster over [data].
 		 */
 		fun over(data: ByteArray, width: Int, height: Int): WebpRaster = WebpRaster(data, 0, 0, width, height, width)

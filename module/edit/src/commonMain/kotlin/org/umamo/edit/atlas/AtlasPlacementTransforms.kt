@@ -96,10 +96,10 @@ fun AtlasPlacement.composedWith(pageAffine: FloatArray): AtlasPlacement? {
  * leaves its rotation alone - and for an unrotated placement it is the page-axis scale exactly.
  *
  * @param AtlasPlacement placement The placement whose axes the factors follow.
- * @param Float pivotX  The pivot's x in page pixels.
- * @param Float pivotY  The pivot's y in page pixels.
- * @param Float factorX The factor along the tile's x axis.
- * @param Float factorY The factor along the tile's y axis.
+ * @param Float          pivotX    The pivot's x in page pixels.
+ * @param Float          pivotY    The pivot's y in page pixels.
+ * @param Float          factorX   The factor along the tile's x axis.
+ * @param Float          factorY   The factor along the tile's y axis.
  * @return FloatArray The affine.
  */
 fun localAxisScaleAboutAffine(

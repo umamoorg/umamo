@@ -629,7 +629,7 @@ class UvSceneRenderStructureTest {
 	/**
 	 * A 4x4 quad's display positions with its bottom-left corner at ([left], [bottom]).
 	 *
-	 * @param Float left The left edge in surface texels.
+	 * @param Float left   The left edge in surface texels.
 	 * @param Float bottom The bottom edge in surface texels, y up.
 	 * @return FloatArray The positions, a new array each call so a mesh can be told apart by reference.
 	 */
@@ -638,7 +638,7 @@ class UvSceneRenderStructureTest {
 	/**
 	 * An overlay entry over a quad, idle unless [vertexFlags] says otherwise.
 	 *
-	 * @param String id The drawable id.
+	 * @param String    id          The drawable id.
 	 * @param ByteArray vertexFlags The vertex flags.
 	 * @return MeshOverlayMesh The entry.
 	 */
@@ -648,7 +648,7 @@ class UvSceneRenderStructureTest {
 	/**
 	 * An Edit overlay over direct positions, every mesh triangulated as the quad.
 	 *
-	 * @param List<MeshOverlayMesh> meshes The entries, in layout order.
+	 * @param List<MeshOverlayMesh>   meshes    The entries, in layout order.
 	 * @param Map<String, FloatArray> positions Each entry's display positions, by drawable id.
 	 * @return DirectMeshOverlay The overlay.
 	 */
@@ -671,8 +671,8 @@ class UvSceneRenderStructureTest {
 	/**
 	 * An islands overlay over given positions, in the styles' order.
 	 *
-	 * @param Map<String, FloatArray> positions Each island's display positions.
-	 * @param Map<String, IslandStyle?> styles Each island's style, in layout order.
+	 * @param Map<String, FloatArray>   positions Each island's display positions.
+	 * @param Map<String, IslandStyle?> styles    Each island's style, in layout order.
 	 * @return DirectMeshOverlay The overlay.
 	 */
 	private fun islandsOver(positions: Map<String, FloatArray>, styles: Map<String, IslandStyle?>): DirectMeshOverlay {
@@ -765,7 +765,7 @@ class UvSceneRenderStructureTest {
 	 * A frame's structure as comparable lines.
 	 *
 	 * @param RecordingRenderDevice device The device that recorded the frame.
-	 * @param RecordedTarget target The target the frame rendered into.
+	 * @param RecordedTarget        target The target the frame rendered into.
 	 * @return List<String> One line per recorded step.
 	 */
 	private fun describe(device: RecordingRenderDevice, target: RecordedTarget): List<String> =

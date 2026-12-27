@@ -44,10 +44,10 @@ internal fun builtInSidebarRegistry(): SidebarRegistry = SidebarRegistry().also 
  * session, and the session-backed selection and mode handles.  [extra] adds the locals a case needs beyond those,
  * such as the density, the settings, the UI language, or the scrub-cancel seam.
  *
- * @param EditorSession session The session the sidebar reads and writes.
+ * @param EditorSession   session  The session the sidebar reads and writes.
  * @param SidebarRegistry registry The window's registry.
- * @param ProvidedValue extra Further locals, none of them one of the above.
- * @param Function content The content.
+ * @param ProvidedValue   extra    Further locals, none of them one of the above.
+ * @param Function        content  The content.
  */
 @Composable
 internal fun ProvideSidebarLocals(
@@ -76,14 +76,14 @@ internal fun ProvideSidebarLocals(
  * A work surface's sidebar drawer against the right edge of an area [width] by [height], over [surface] as a
  * space mounts it over its own surface.
  *
- * @param String areaId The area the sidebar belongs to.
- * @param SidebarState state The area's sidebar state.
- * @param Dp width The area's width.
- * @param Dp height The area's height.
- * @param Modifier modifier Layout modifier for the area's box (a test tag, say).
- * @param SpaceKind space The work surface the area shows, which scopes the panels.
- * @param Boolean passPointerThrough Whether the drawer lets the pointer through, as while a gesture owns it.
- * @param Function surface What lies beneath the drawer, filling the area; nothing by default.
+ * @param String       areaId             The area the sidebar belongs to.
+ * @param SidebarState state              The area's sidebar state.
+ * @param Dp           width              The area's width.
+ * @param Dp           height             The area's height.
+ * @param Modifier     modifier           Layout modifier for the area's box (a test tag, say).
+ * @param SpaceKind    space              The work surface the area shows, which scopes the panels.
+ * @param Boolean      passPointerThrough Whether the drawer lets the pointer through, as while a gesture owns it.
+ * @param Function     surface            What lies beneath the drawer, filling the area; nothing by default.
  */
 @Composable
 internal fun SidebarDrawerInArea(

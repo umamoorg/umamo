@@ -5,6 +5,7 @@ import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.ProportionalEditState
 import org.umamo.edit.ProportionalFalloff
 import org.umamo.edit.TransformPivotMode
+import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.ElementOwner
 import kotlin.test.Test
@@ -235,6 +236,32 @@ class ModalTransformCaptureTest {
 		capture.applyProportional(ProportionalEditState(ProportionalFalloff.Linear, radiusWorld = 2f), 2f)
 		val influence = assertNotNull(capture.entries.last().influence[0], "the bystander's (3,0) corner is 1 from mesh A")
 		assertEquals(1f to 1f, influence.pivotX to influence.pivotY, "it turns about mesh A's island centroid, not its own")
+	}
+
+	/**
+	 * Whole objects moved with a whole bone among them all scale by one number, each from its own origin: the bone's
+	 * head, and the mean of the art's vertices.  Without a bone, or over a bone's points in an element edit, the two
+	 * factors stay free.
+	 */
+	@Test
+	fun wholeObjectsMovedWithABoneScaleByOneNumber() {
+		val boneOwner: ElementOwner = ElementOwner.Bone(DeformerId("bone"))
+		val head = ModalCaptureSource(boneOwner, floatArrayOf(5f, 7f), ElementTopology.unconnected(1), setOf(0))
+		val art = square(meshA, offsetX = 10f)
+
+		val mixed = assertNotNull(build(listOf(art, head), scope = IndividualOriginScope.WholeMesh))
+		assertEquals(listOf(11f to 1f, 5f to 7f), mixed.entries.map { entry -> entry.groups.single().uniformScaleOrigin }, "the art beside the bone scales as the bone does")
+		assertEquals(mixed.anchor, mixed.entries.first().groups.single().let { group -> group.pivotX to group.pivotY }, "about the shared pivot still")
+
+		val ownOrigins = assertNotNull(build(listOf(art, head), pivotMode = TransformPivotMode.IndividualOrigins, scope = IndividualOriginScope.WholeMesh))
+		assertEquals(listOf(11f to 1f, 5f to 7f), ownOrigins.entries.map { entry -> entry.groups.single().uniformScaleOrigin })
+
+		val artAlone = assertNotNull(build(listOf(art), scope = IndividualOriginScope.WholeMesh))
+		assertNull(artAlone.entries.single().groups.single().uniformScaleOrigin, "art with no bone keeps its two factors")
+
+		val bonePoints = ModalCaptureSource(boneOwner, floatArrayOf(5f, 7f, 5f, 17f), ElementTopology.unconnected(2), setOf(0, 1))
+		val elementEdit = assertNotNull(build(listOf(bonePoints), scope = IndividualOriginScope.ConnectivityIsland))
+		assertTrue(elementEdit.entries.single().groups.all { group -> group.uniformScaleOrigin == null }, "a bone's points are points")
 	}
 
 	/**

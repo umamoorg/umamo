@@ -49,11 +49,11 @@ private val FIELD_ROW_ICON_SIZE = 16.dp
  * controls down a section align.  An [icon] leads the label inside the same column, so the controls stay
  * aligned with the rows that have none; it is decorative, so it carries no semantics.
  *
- * @param String label The already-localized row label.
- * @param Modifier modifier The layout modifier for the row.
- * @param Dp labelWidth The label column width (narrow it for a tight panel).
- * @param UmamoIcon? icon A glyph drawn before the label, or null for a text-only label.
- * @param Function control The control composable (a SelectField, NumberField, Checkbox, etc.).
+ * @param String     label      The already-localized row label.
+ * @param Modifier   modifier   The layout modifier for the row.
+ * @param Dp         labelWidth The label column width (narrow it for a tight panel).
+ * @param UmamoIcon? icon       A glyph drawn before the label, or null for a text-only label.
+ * @param Function   control    The control composable (a SelectField, NumberField, Checkbox, etc.).
  */
 @Composable
 fun FieldRow(

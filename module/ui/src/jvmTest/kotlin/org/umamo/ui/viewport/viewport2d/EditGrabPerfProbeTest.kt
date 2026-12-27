@@ -157,8 +157,8 @@ class EditGrabPerfProbeTest {
 		/**
 		 * The area's geometry through [cache] over [source].
 		 *
-		 * @param UvGizmoGeometryCache cache The cache.
-		 * @param PuppetModel source The model.
+		 * @param UvGizmoGeometryCache cache  The cache.
+		 * @param PuppetModel          source The model.
 		 * @return List<GizmoMeshGeometry> The geometry.
 		 */
 		fun geometriesOf(cache: UvGizmoGeometryCache, source: PuppetModel): List<GizmoMeshGeometry> {
@@ -223,10 +223,10 @@ class EditGrabPerfProbeTest {
 	/**
 	 * The Object-mode rows: the whole-selection latch (one capture per eligible drawable) and the drive.
 	 *
-	 * @param EditorSession session The session, in Object mode at the neutral pose.
-	 * @param ViewportCamera camera The area camera.
-	 * @param IntSize size The area size in pixels.
-	 * @param MutableList<PuppetModel> pushed Where the drives' preview models land.
+	 * @param EditorSession            session The session, in Object mode at the neutral pose.
+	 * @param ViewportCamera           camera  The area camera.
+	 * @param IntSize                  size    The area size in pixels.
+	 * @param MutableList<PuppetModel> pushed  Where the drives' preview models land.
 	 */
 	private fun probeObjectMode(session: EditorSession, camera: ViewportCamera, size: IntSize, pushed: MutableList<PuppetModel>) {
 		session.selectAllObjects()
@@ -265,11 +265,11 @@ class EditGrabPerfProbeTest {
 	 * The Edit-mode rows: the per-commit capture, the mesh overlay's derive, the latch, the drive and its
 	 * halves, the per-push rebuilds, and the frame image conversion.
 	 *
-	 * @param EditorSession session The session, about to enter Edit mode.
-	 * @param PuppetModel model The committed model.
-	 * @param ViewportCamera camera The area camera.
-	 * @param IntSize size The area size in pixels.
-	 * @param MutableList<PuppetModel> pushed Where the drives' preview models land.
+	 * @param EditorSession            session The session, about to enter Edit mode.
+	 * @param PuppetModel              model   The committed model.
+	 * @param ViewportCamera           camera  The area camera.
+	 * @param IntSize                  size    The area size in pixels.
+	 * @param MutableList<PuppetModel> pushed  Where the drives' preview models land.
 	 */
 	private fun probeEditMode(session: EditorSession, model: PuppetModel, camera: ViewportCamera, size: IntSize, pushed: MutableList<PuppetModel>) {
 		session.setMode(EditorMode.Edit)
@@ -331,12 +331,12 @@ class EditGrabPerfProbeTest {
 	 * reach has none): the operator over the frozen world shapes, the inverse back onto the rest arrays, and the
 	 * fold of the new rest arrays into a preview model (one drawable at a time, and as the drive's one batch).
 	 *
-	 * @param ModalTransformCapture transform The gesture's shared capture.
+	 * @param ModalTransformCapture                 transform       The gesture's shared capture.
 	 * @param Map<ElementOwner, OwnerWorldGeometry> geometryByOwner Each captured mesh's world geometry, a bystander's
 	 *   included.
-	 * @param PuppetModel model The committed model the fold starts from.
-	 * @param ViewportCamera camera The area camera.
-	 * @param IntSize size The area size in pixels.
+	 * @param PuppetModel                           model           The committed model the fold starts from.
+	 * @param ViewportCamera                        camera          The area camera.
+	 * @param IntSize                               size            The area size in pixels.
 	 */
 	private fun probeDriveHalves(
 		transform: ModalTransformCapture,
@@ -379,7 +379,7 @@ class EditGrabPerfProbeTest {
 	 * The drive's two computes over one request, each timed on its own: the sequential one a confirm's
 	 * settle runs on the UI thread, and the parallel one the worker runs on the default dispatcher.
 	 *
-	 * @param String prefix The row prefix (C1 for Edit mode, O2 for Object mode).
+	 * @param String           prefix  The row prefix (C1 for Edit mode, O2 for Object mode).
 	 * @param MeshDriveRequest request The request, as the transform would submit it.
 	 */
 	private fun probeComputes(prefix: String, request: MeshDriveRequest) {
@@ -394,8 +394,8 @@ class EditGrabPerfProbeTest {
 	 * gesture's own stays untouched.
 	 *
 	 * @param ModalTransformCapture transform The gesture's capture (its anchor).
-	 * @param ViewportCamera camera The area camera.
-	 * @param IntSize size The area size in pixels.
+	 * @param ViewportCamera        camera    The area camera.
+	 * @param IntSize               size      The area size in pixels.
 	 * @return TransformGestureParameters The parameters.
 	 */
 	private fun grabParameters(transform: ModalTransformCapture, camera: ViewportCamera, size: IntSize): TransformGestureParameters {
@@ -409,9 +409,9 @@ class EditGrabPerfProbeTest {
 	 * hands it over, and nothing computes, which is what a pointer event costs the UI thread.  The worker is
 	 * detached again afterwards.
 	 *
-	 * @param String label The row label.
+	 * @param String           label  The row label.
 	 * @param ModalDriveWorker worker The transform's drive.
-	 * @param Function drive One pointer event, handed the round ordinal.
+	 * @param Function         drive  One pointer event, handed the round ordinal.
 	 */
 	@OptIn(ExperimentalCoroutinesApi::class)
 	private fun timedRequests(label: String, worker: ModalDriveWorker<*, *>, drive: (Int) -> Unit) {
@@ -432,7 +432,7 @@ class EditGrabPerfProbeTest {
 	 * What the desktop service rebuilds on a preview push: the picker's lookups, which a positions-only push
 	 * such as a Grab's skips, and the thumbnailer, which every push updates.
 	 *
-	 * @param PuppetModel model The committed model.
+	 * @param PuppetModel       model    The committed model.
 	 * @param List<PuppetModel> previews The drives' preview models, oldest first.
 	 */
 	private fun probePushRebuilds(model: PuppetModel, previews: List<PuppetModel>) {
@@ -455,7 +455,7 @@ class EditGrabPerfProbeTest {
 	 * the wireframe's derive over every shown mesh: a fresh producer in Object mode, the same inputs again,
 	 * and a fresh producer in Edit mode over one mesh's cage with the wireframe of every other shown mesh.
 	 *
-	 * @param PuppetModel model The committed model.
+	 * @param PuppetModel   model         The committed model.
 	 * @param MeshSelection meshSelection The whole-selection mesh selection.
 	 */
 	private fun probeOverlayDerive(model: PuppetModel, meshSelection: MeshSelection) {
@@ -556,8 +556,8 @@ class EditGrabPerfProbeTest {
 	/**
 	 * Runs [block] [count] times, each timed, prints the row, and returns the last result.
 	 *
-	 * @param String label The row label.
-	 * @param Int count How many timed runs; at least one.
+	 * @param String   label The row label.
+	 * @param Int      count How many timed runs; at least one.
 	 * @param Function block The work, handed the round ordinal.
 	 * @return TResult The last run's result.
 	 */
@@ -581,7 +581,7 @@ class EditGrabPerfProbeTest {
 	/**
 	 * Prints one row: the label with the min, median, and max over [nanos]; an empty list prints n=0.
 	 *
-	 * @param String label The row label.
+	 * @param String     label The row label.
 	 * @param List<Long> nanos The timed runs in nanoseconds.
 	 */
 	private fun stats(label: String, nanos: List<Long>) {

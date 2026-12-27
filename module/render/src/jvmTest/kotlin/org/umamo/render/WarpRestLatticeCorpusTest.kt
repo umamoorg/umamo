@@ -77,8 +77,8 @@ class WarpRestLatticeCorpusTest {
 	 * The poses that move one of [warp]'s own parameters at a time - its geometry axes and its blend shapes - with
 	 * the defaults first.
 	 *
-	 * @param PuppetModel model The rig.
-	 * @param Deformer.Warp warp The warp.
+	 * @param PuppetModel   model The rig.
+	 * @param Deformer.Warp warp  The warp.
 	 * @return List The poses.
 	 */
 	private fun ownSweep(model: PuppetModel, warp: Deformer.Warp): List<Map<ParameterId, Float>> {
@@ -99,9 +99,9 @@ class WarpRestLatticeCorpusTest {
 	 * the lattice's span, with a random phase.  Smooth because an edit is - a grab, a scale, a proportional halo; a
 	 * per-point random offset that large would fold the cells of a fine lattice, which no edit does.
 	 *
-	 * @param FloatArray lattice The rest lattice.
-	 * @param Deformer.Warp warp The warp, for its grid size.
-	 * @param Random random The source of the phase.
+	 * @param FloatArray    lattice The rest lattice.
+	 * @param Deformer.Warp warp    The warp, for its grid size.
+	 * @param Random        random  The source of the phase.
 	 * @return FloatArray The shift.
 	 */
 	private fun smoothShift(lattice: FloatArray, warp: Deformer.Warp, random: Random): FloatArray {
@@ -127,8 +127,8 @@ class WarpRestLatticeCorpusTest {
 	/**
 	 * The point (10, 0) of a rotation's frame in the cascade's world at the default pose.
 	 *
-	 * @param PuppetModel model The rig.
-	 * @param DeformerId rotationId The rotation.
+	 * @param PuppetModel model      The rig.
+	 * @param DeformerId  rotationId The rotation.
 	 * @return FloatArray? The point, or null when the rotation is not built.
 	 */
 	private fun throughRotation(model: PuppetModel, rotationId: DeformerId): FloatArray? {
@@ -143,7 +143,7 @@ class WarpRestLatticeCorpusTest {
 	/**
 	 * The largest difference between two arrays.
 	 *
-	 * @param FloatArray first One array.
+	 * @param FloatArray first  One array.
 	 * @param FloatArray second The other, the same size.
 	 * @return Float The largest component difference.
 	 */

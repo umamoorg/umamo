@@ -71,11 +71,11 @@ private const val REFINEMENT_RESERVE_SHARE: Double = 0.30
 /**
  * Meshes one layer raster; see [generateArtMesh] over an [AlphaChannel], which is all it reads.
  *
- * @param LayerRaster     raster   The layer's pixels.
- * @param ArtMeshSettings settings How to space and place vertices.
- * @param DoubleArray     pins            Points that must become vertices, x0, y0, ..., raster px.
- * @param DoubleArray     pinSurroundings Triangles that count as art, six coordinates each, raster px.
- * @param PiecewiseLinearGuide? guide     The mesh being replaced with the rig's fields, raster px, or null.
+ * @param LayerRaster           raster          The layer's pixels.
+ * @param ArtMeshSettings       settings        How to space and place vertices.
+ * @param DoubleArray           pins            Points that must become vertices, x0, y0, ..., raster px.
+ * @param DoubleArray           pinSurroundings Triangles that count as art, six coordinates each, raster px.
+ * @param PiecewiseLinearGuide? guide           The mesh being replaced with the rig's fields, raster px, or null.
  * @return ArtMeshResult The mesh, or why there is none, with what was adjusted.
  */
 public fun generateArtMesh(
@@ -89,11 +89,11 @@ public fun generateArtMesh(
 /**
  * Meshes one layer's alpha channel.
  *
- * @param AlphaChannel    alpha    The layer's alpha, the only channel the mesh depends on.
- * @param ArtMeshSettings settings How to space and place vertices.
- * @param DoubleArray     pins            Points that must become vertices, x0, y0, ..., raster px (glued vertices kept through a regeneration).
- * @param DoubleArray     pinSurroundings Triangles that count as art, six coordinates each, raster px (the old surface around those glued vertices).
- * @param PiecewiseLinearGuide? guide     The mesh being replaced, raster px, with the fields of the rig built on it (see PiecewiseLinearGuide), or null.
+ * @param AlphaChannel          alpha           The layer's alpha, the only channel the mesh depends on.
+ * @param ArtMeshSettings       settings        How to space and place vertices.
+ * @param DoubleArray           pins            Points that must become vertices, x0, y0, ..., raster px (glued vertices kept through a regeneration).
+ * @param DoubleArray           pinSurroundings Triangles that count as art, six coordinates each, raster px (the old surface around those glued vertices).
+ * @param PiecewiseLinearGuide? guide           The mesh being replaced, raster px, with the fields of the rig built on it (see PiecewiseLinearGuide), or null.
  * @return ArtMeshResult The mesh, or why there is none, with what was adjusted.
  */
 public fun generateArtMesh(
@@ -156,17 +156,17 @@ private fun requireFinitePins(pins: DoubleArray, pinSurroundings: DoubleArray) {
 /**
  * One layer's field and contours, traced once: everything the attempts at each spacing share.
  *
- * @property AlphaField            field         The art's field, which every outline chord is checked against.
- * @property AlphaField            interiorField The field the inner rings, lattice, and strands follow (the silhouette's when filling holes).
- * @property ArtMeshSettings       settings      The settings.
- * @property Int                   cellSize      The working cell size.
- * @property Double                outlineLevel  The outline's level, how far outside the art it runs.
- * @property Double                tolerance     The corner-finding tolerance.
- * @property List<SampledRing>     outline       The outline rings, sampled afresh by every attempt; their arcs are measured once.
+ * @property AlphaField            field               The art's field, which every outline chord is checked against.
+ * @property AlphaField            interiorField       The field the inner rings, lattice, and strands follow (the silhouette's when filling holes).
+ * @property ArtMeshSettings       settings            The settings.
+ * @property Int                   cellSize            The working cell size.
+ * @property Double                outlineLevel        The outline's level, how far outside the art it runs.
+ * @property Double                tolerance           The corner-finding tolerance.
+ * @property List<SampledRing>     outline             The outline rings, sampled afresh by every attempt; their arcs are measured once.
  * @property Int                   meshedOverRingCount The traced outline rings left out: holes too small for the outline spacing and any ring inside one.
- * @property List<DoubleArray>     denseInner    The traced inner contours.
- * @property DoubleArray           pins          The pins, Float-rounded.
- * @property PiecewiseLinearGuide? guide         The mesh being replaced, or null.
+ * @property List<DoubleArray>     denseInner          The traced inner contours.
+ * @property DoubleArray           pins                The pins, Float-rounded.
+ * @property PiecewiseLinearGuide? guide               The mesh being replaced, or null.
  */
 private class TracedLayer(
 	val field: AlphaField,

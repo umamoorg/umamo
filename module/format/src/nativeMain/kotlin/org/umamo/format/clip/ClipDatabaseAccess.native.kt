@@ -65,9 +65,9 @@ internal actual fun <T> useClipDatabase(databaseBytes: ByteArray, block: (ClipDa
  * other has open.  `mustCreate` claims the name atomically (O_EXCL), so the retry closes that race
  * rather than merely narrowing it.
  *
- * @param FileSystem fileSystem   The filesystem to create on.
- * @param Path directory          The directory to create in.
- * @param ByteArray databaseBytes The bytes to write.
+ * @param FileSystem fileSystem    The filesystem to create on.
+ * @param Path       directory     The directory to create in.
+ * @param ByteArray  databaseBytes The bytes to write.
  * @return Path The created file.
  */
 private fun createTemporaryDatabase(fileSystem: FileSystem, directory: Path, databaseBytes: ByteArray): Path {

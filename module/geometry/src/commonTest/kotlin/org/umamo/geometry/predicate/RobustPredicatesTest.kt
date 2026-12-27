@@ -8,6 +8,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
+/** One ulp of 0.5 (2^-53). */
+internal const val ULP_AT_HALF: Double = 1.0 / (1L shl 53)
+
 /**
  * Sign tests for orient2d and incircle against oracles that need no exact arithmetic library:
  * Kettner's ulp grid (the sign is known analytically), integer points (exact in Long), cocircular
@@ -228,9 +231,6 @@ class RobustPredicatesTest {
 			points[2 * query + 1],
 		)
 }
-
-/** One ulp of 0.5 (2^-53). */
-internal const val ULP_AT_HALF: Double = 1.0 / (1L shl 53)
 
 /**
  * The sign of a predicate value.

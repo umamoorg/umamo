@@ -37,7 +37,7 @@ class WorkspaceTabMenuTest {
 	/**
 	 * How many rows of the open menu read [label], counting only those that can be picked when [pickable].
 	 *
-	 * @param String label The row's text.
+	 * @param String  label    The row's text.
 	 * @param Boolean pickable Whether to count only enabled rows.
 	 * @return Int The count.
 	 */

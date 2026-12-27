@@ -42,9 +42,9 @@ class UvEditGizmoRequestsTest {
 	/**
 	 * Two areas' collectors over one session, plus what each was handed.
 	 *
-	 * @property EditorSession session The session.
-	 * @property Map geometriesByArea Each area's shown geometry.
-	 * @property Map pointerByArea Where the host last saw the pointer in each area.
+	 * @property EditorSession session          The session.
+	 * @property Map           geometriesByArea Each area's shown geometry.
+	 * @property Map           pointerByArea    Where the host last saw the pointer in each area.
 	 */
 	private class TwoAreas(
 		val session: EditorSession,

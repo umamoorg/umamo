@@ -4,6 +4,7 @@ import androidx.compose.ui.input.key.Key
 import org.umamo.edit.SelectionOps
 import org.umamo.edit.TransformAxisConstraint
 import org.umamo.edit.editsElements
+import org.umamo.edit.selectsObjects
 import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.action.KeyChord
 import org.umamo.ui.action.Keymap
@@ -26,8 +27,8 @@ import org.umamo.ui.workspace.commands.pieMenuEntriesFor
  * Routes one key press through the shell's modal precedence, falling through to the keymap dispatch
  * when no modal state owns it.
  *
- * @param ShellKeyStroke stroke The decoded key press.
- * @param ShellModalState state Everything the precedence consults.
+ * @param ShellKeyStroke  stroke The decoded key press.
+ * @param ShellModalState state  Everything the precedence consults.
  * @return Boolean True when the event was consumed.
  */
 internal fun handleModalKeyLadder(stroke: ShellKeyStroke, state: ShellModalState): Boolean =
@@ -223,13 +224,14 @@ internal fun handleModalKeyLadder(stroke: ShellKeyStroke, state: ShellModalState
 			// during a Pose-mode Rotate the axis it turns about in depth.  This has to live in the
 			// ladder: the modal operator swallows pointer input in the overlay and every other key
 			// here, so the keymap never sees these presses.  The session no-ops for any other Rotate
-			// (only the view axis - nothing to lock).
-			stroke.isDown && stroke.key == Key.X && editorSession?.activeOperator != null -> {
+			// (only the view axis - nothing to lock).  The bare key alone: with a modifier held it is some
+			// other chord's, Undo's among them, and passes on to the keymap.
+			stroke.isDown && stroke.key == Key.X && !stroke.hasModifier && editorSession?.activeOperator != null -> {
 				editorSession.toggleAxisConstraint(TransformAxisConstraint.AxisX)
 				true
 			}
 
-			stroke.isDown && stroke.key == Key.Z && editorSession?.activeOperator != null -> {
+			stroke.isDown && stroke.key == Key.Z && !stroke.hasModifier && editorSession?.activeOperator != null -> {
 				editorSession.toggleAxisConstraint(TransformAxisConstraint.AxisZ)
 				true
 			}
@@ -312,21 +314,22 @@ internal fun handleModalKeyLadder(stroke: ShellKeyStroke, state: ShellModalState
 				true
 			}
 
-			// In Edit and Pose mode, Escape abandons an in-flight non-armed box drag (armed tools and the
-			// zoom region are handled above); the overlay clears its rubber-band on the signal.
-			// Blender-parity: with nothing in flight this is a harmless no-op that consumes Escape and
-			// never clears selection.
-			isEscapeDown && editorSession?.mode?.value?.editsElements == true -> {
+			// While elements are edited (Edit mode, and Pose mode over a lattice), Escape abandons an in-flight
+			// non-armed box drag (armed tools and the zoom region are handled above); the overlay clears its
+			// rubber-band on the signal.  Blender-parity: with nothing in flight this is a harmless no-op that
+			// consumes Escape and never clears selection.
+			isEscapeDown && editorSession != null && !editorSession.selectsObjects -> {
 				editorSession.requestMeshGestureCancel()
 				true
 			}
 
-			// With no modal open and no drag in flight, Escape clears a non-empty OBJECT selection.  Gated
-			// to Object mode (a null session counts as Object): in Edit and Pose mode the object selection
-			// holds the item being edited, so clearing it here would strand the session on an item nothing
-			// points at, and Blender's Edit mode leaves the selection untouched on Escape.
+			// With no modal open and no drag in flight, Escape clears a non-empty OBJECT selection.  Gated to
+			// where whole objects are what is selected - Object mode, and Pose mode while bones are posed (a
+			// null session counts as Object): while elements are edited the object selection holds the item
+			// being edited, so clearing it here would strand the session on an item nothing points at, and
+			// Blender's Edit mode leaves the selection untouched on Escape.
 			isEscapeDown &&
-				editorSession?.mode?.value?.editsElements != true &&
+				editorSession?.selectsObjects != false &&
 				selection?.selection?.isEmpty == false -> {
 				selection.set(SelectionOps.clear())
 				true
@@ -339,13 +342,45 @@ internal fun handleModalKeyLadder(stroke: ShellKeyStroke, state: ShellModalState
 	}
 
 /**
+ * Whether a modal holds input away from the keymap, so a press bound to a command runs nothing now: the states the
+ * ladder above gives every ordinary key to before the keymap.  A MIDI press reaches no ladder, so its dispatch asks
+ * this instead; ModalKeyLadderTest holds the two to the same list.
+ *
+ * @param ShellModalState state Everything the precedence consults.
+ * @return Boolean True while a modal holds input.
+ */
+internal fun shellHoldsInput(state: ShellModalState): Boolean =
+	with(state) {
+		overlays.topmostModalAlert != null ||
+			menuBarController.closeOpenMenu != null ||
+			keyCapture.active ||
+			overlays.selfFocusedOverlayOpen ||
+			inlineEditController.cancel != null ||
+			editorSession?.activePieMenu?.value != null ||
+			relationPick.request != null
+	}
+
+/**
+ * Whether a gesture that took the pose as it began is running: A modal transform, a select drag, or a number field's
+ * scrub.  A knob must not move the pose under one, or what the gesture works out lands at a pose it never saw.  Apart
+ * from [shellHoldsInput], because a press still runs its command during one, as a key does.
+ *
+ * @param ShellModalState state Everything the precedence consults.
+ * @return Boolean True while such a gesture runs.
+ */
+internal fun gestureHoldsPose(state: ShellModalState): Boolean =
+	state.scrubCancel.cancel != null ||
+		state.editorSession?.activeOperator != null ||
+		state.editorSession?.viewportGestureActive?.value == true
+
+/**
  * Translates a key press into a [KeyChord] and, if the keymap binds it, invokes the bound command
  * through the registry - the live keybinding-lookup path.  The position→name mapping is the shared
  * [keyName] table, the same one the rebindings editor captures with, so any chord a user can bind there
  * also dispatches here.
  *
- * @param ShellKeyStroke stroke The decoded key press.
- * @param Keymap keymap The active keymap.
+ * @param ShellKeyStroke  stroke   The decoded key press.
+ * @param Keymap          keymap   The active keymap.
  * @param CommandRegistry registry The command registry to dispatch into.
  * @return Boolean true if a bound command ran (event consumed); false otherwise.
  */

@@ -37,10 +37,10 @@ private val HEADER_HEIGHT = 28.dp
  * [onCommand], the single choke point the shell routes through the action registry - the header never
  * mutates the tree itself.
  *
- * @param LeafArea area The area this header belongs to.
- * @param AreaScope scope The area's stable scope, handed to the space's header content.
- * @param Function onCommand Sink for structural edits; this composable itself only emits SwitchSpace.
- * @param Modifier modifier The layout modifier.
+ * @param LeafArea  area      The area this header belongs to.
+ * @param AreaScope scope     The area's stable scope, handed to the space's header content.
+ * @param Function  onCommand Sink for structural edits; this composable itself only emits SwitchSpace.
+ * @param Modifier  modifier  The layout modifier.
  */
 @Composable
 fun AreaHeader(area: LeafArea, scope: AreaScope, onCommand: (AreaCommand) -> Unit, modifier: Modifier = Modifier) {
@@ -75,7 +75,7 @@ fun AreaHeader(area: LeafArea, scope: AreaScope, onCommand: (AreaCommand) -> Uni
  * emits a SwitchSpace command.  The area keeps its id, so per-area state such as camera position survives
  * switching away and back.
  *
- * @param LeafArea area The area whose space is being chosen.
+ * @param LeafArea area      The area whose space is being chosen.
  * @param Function onCommand Sink for the SwitchSpace command.
  */
 @Composable

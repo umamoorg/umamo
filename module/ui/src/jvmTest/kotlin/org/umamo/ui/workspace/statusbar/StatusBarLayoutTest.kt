@@ -60,9 +60,9 @@ class StatusBarLayoutTest {
 	 * What a composed strip resolved its localized text to, so the cases find their nodes by the strings
 	 * the strip really shows rather than by an English literal.
 	 *
-	 * @property String hintFragment A label only the hint zone shows.
+	 * @property String hintFragment  A label only the hint zone shows.
 	 * @property String statsFragment An entry only the model stats show.
-	 * @property String notice The transient notice's text.
+	 * @property String notice        The transient notice's text.
 	 */
 	private class StripText(val hintFragment: String, val statsFragment: String, val notice: String)
 
@@ -70,10 +70,10 @@ class StatusBarLayoutTest {
 	 * Composes the strip at a width the case controls, over an Object-mode session with the whole command
 	 * table registered and the pointer on a UV editor - the longest hint list there is.
 	 *
-	 * @param ComposeUiTest test The running compose test.
-	 * @param EditorSession session The session the strip reads.
-	 * @param HoveredSurfaceTracker tracker The tracker the hint zone observes.
-	 * @param Function barWidth Reads the width to lay the strip out at, as snapshot state.
+	 * @param ComposeUiTest         test     The running compose test.
+	 * @param EditorSession         session  The session the strip reads.
+	 * @param HoveredSurfaceTracker tracker  The tracker the hint zone observes.
+	 * @param Function              barWidth Reads the width to lay the strip out at, as snapshot state.
 	 * @return StripText The localized strings the strip shows, for finding its nodes.
 	 */
 	@OptIn(ExperimentalTestApi::class)
@@ -109,8 +109,8 @@ class StatusBarLayoutTest {
 	/**
 	 * The bounds of the one text node containing [fragment].
 	 *
-	 * @param ComposeUiTest test The running compose test.
-	 * @param String fragment Text only that node shows.
+	 * @param ComposeUiTest test     The running compose test.
+	 * @param String        fragment Text only that node shows.
 	 * @return DpRect The node's bounds in the root, unclipped.
 	 */
 	@OptIn(ExperimentalTestApi::class)

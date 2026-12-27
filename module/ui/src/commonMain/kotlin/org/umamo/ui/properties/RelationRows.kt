@@ -28,14 +28,14 @@ import org.umamo.ui.workspace.pickingFor
  */
 
 /**
- * The type glyph for a deformer, matching the outliner's warp-versus-rotation split.
+ * The type glyph for a deformer, matching the outliner's warp-versus-bone split.
  *
  * @param Deformer deformer The deformer to glyph.
  * @return UmamoIcon Its type icon.
  */
 internal fun deformerIcon(deformer: Deformer): UmamoIcon =
 	when (deformer) {
-		is Deformer.Rotation -> LocalUmamoIcons.rotationDeformer
+		is Deformer.Rotation -> LocalUmamoIcons.bone
 		is Deformer.Warp -> LocalUmamoIcons.warpDeformer
 	}
 
@@ -44,10 +44,10 @@ internal fun deformerIcon(deformer: Deformer): UmamoIcon =
  * the field lists every part the slot admits, and its eyedropper takes a part from a viewport click (resolved
  * through the clicked drawable's owner) or an outliner row.
  *
- * @param StringResource labelRes The row's localized label.
- * @param StringResource descriptionRes What the relation means, as the label's tooltip.
- * @param PropertyContext context The context supplying the model and the session.
- * @param RelationSlot.ParentPart slot The relation, which is also the field's identity.
+ * @param StringResource          labelRes       The row's localized label.
+ * @param StringResource          descriptionRes What the relation means, as the label's tooltip.
+ * @param PropertyContext         context        The context supplying the model and the session.
+ * @param RelationSlot.ParentPart slot           The relation, which is also the field's identity.
  */
 @Composable
 internal fun PartRelationRow(
@@ -84,10 +84,10 @@ internal fun PartRelationRow(
 /**
  * A labelled row binding the active item to a deformer, through the shared relation picker.
  *
- * @param StringResource labelRes The row's localized label.
- * @param StringResource descriptionRes What the relation means, as the label's tooltip.
- * @param PropertyContext context The context supplying the model and the session.
- * @param RelationSlot.ParentDeformer slot The relation, which is also the field's identity.
+ * @param StringResource              labelRes       The row's localized label.
+ * @param StringResource              descriptionRes What the relation means, as the label's tooltip.
+ * @param PropertyContext             context        The context supplying the model and the session.
+ * @param RelationSlot.ParentDeformer slot           The relation, which is also the field's identity.
  */
 @Composable
 internal fun DeformerRelationRow(
@@ -125,8 +125,8 @@ internal fun DeformerRelationRow(
  * Wraps a relation field so a right-click opens its relation menu ([relationFieldMenu]), over its trailing buttons as
  * well as its text, where the field's own text menu shows the same rows above the clipboard ones.
  *
- * @param RelationSlot slot The field's relation.
- * @param Function content The field.
+ * @param RelationSlot slot    The field's relation.
+ * @param Function     content The field.
  */
 @Composable
 private fun RelationMenuArea(slot: RelationSlot, content: @Composable () -> Unit) {

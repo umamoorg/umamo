@@ -28,17 +28,17 @@ import org.umamo.ui.viewport.gizmo.drawSelectToolAffordances
  * mid-gesture change redraws this layer without recomposing anything.  The axis and the proportional
  * state arrive as State holders because they are read only for the gesture this area owns.
  *
- * @param MarqueeSelectController<MeshSelection> marquee The area's box / circle machinery.
- * @param ModalGestureState<EditGesture, MeshRestPositions> gesture The area's modal gesture state.
- * @param ActiveSelectTool? ownedSelectTool The select tool armed in this area, or null.
- * @param ActiveOperator? hudOperator The latched mesh operator, whichever area owns it.
- * @param State axisConstraint The session's axis constraint.
- * @param State proportionalEdit The session's proportional editing state.
- * @param EditorSession session The session (whether the latched operator takes weights).
- * @param ViewportCamera camera The camera the displayed frame was rendered at.
- * @param IntSize size The area size in pixels.
- * @param SelectionOverlayStyle style The marching-ants style for the band and the affordances.
- * @param Color lineColor The HUD's line color.
+ * @param MarqueeSelectController<MeshSelection>            marquee          The area's box / circle machinery.
+ * @param ModalGestureState<EditGesture, MeshRestPositions> gesture          The area's modal gesture state.
+ * @param ActiveSelectTool?                                 ownedSelectTool  The select tool armed in this area, or null.
+ * @param ActiveOperator?                                   hudOperator      The latched mesh operator, whichever area owns it.
+ * @param State                                             axisConstraint   The session's axis constraint.
+ * @param State                                             proportionalEdit The session's proportional editing state.
+ * @param EditorSession                                     session          The session (whether the latched operator takes weights).
+ * @param ViewportCamera                                    camera           The camera the displayed frame was rendered at.
+ * @param IntSize                                           size             The area size in pixels.
+ * @param SelectionOverlayStyle                             style            The marching-ants style for the band and the affordances.
+ * @param Color                                             lineColor        The HUD's line color.
  */
 internal fun DrawScope.drawEditGizmoChrome(
 	marquee: MarqueeSelectController<MeshSelection>,

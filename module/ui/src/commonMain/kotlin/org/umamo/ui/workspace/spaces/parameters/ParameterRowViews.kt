@@ -47,20 +47,20 @@ private val INDENT_PER_DEPTH = 12.dp
  * One row of the list: the frame every kind shares - the bounds the drop hit-test reads, the drop line,
  * the dimming of the row being dragged, the group indent, and the grip - around the kind's own content.
  *
- * @param ParameterRow row The row to show.
- * @param Map<ParameterId, ParameterKeyMarks> keyMarksByParameter Each parameter's grid / blend key marks.
- * @param RepeatControlSetting repeatControl The control the rigger prefers for a repeating parameter.
- * @param State<Map<ParameterId, ParameterControl>> parameterControls The control each parameter, or pair by its
+ * @param ParameterRow                              row                 The row to show.
+ * @param Map<ParameterId, ParameterKeyMarks>       keyMarksByParameter Each parameter's grid / blend key marks.
+ * @param RepeatControlSetting                      repeatControl       The control the rigger prefers for a repeating parameter.
+ * @param State<Map<ParameterId, ParameterControl>> parameterControls   The control each parameter, or pair by its
  *   horizontal member, was set to show; a row reads its own entry, so a pick runs that row alone.
- * @param ParameterSelection parameterSelection The keyform-authoring target, which outlines its rows.
- * @param ParameterLabels labels The panel's localized chrome.
- * @param ParameterPoseState pose The pose the controls show and write.
- * @param ParametersViewState viewState The panel's view state.
- * @param EditorSession? session The editing session, or null with none.
- * @param List<MenuItem> createMenuItems The entries that create, which every parameter menu ends with.
- * @param ParameterRowMenus rowMenus What a row's menu reads from the command registry, resolved once by the panel.
- * @param RowDragController<ParameterMoveSubject> dragController The panel's drag state.
- * @param Function onDrop Invoked on release of a drag that began on this row, to apply the move.
+ * @param ParameterSelection                        parameterSelection  The keyform-authoring target, which outlines its rows.
+ * @param ParameterLabels                           labels              The panel's localized chrome.
+ * @param ParameterPoseState                        pose                The pose the controls show and write.
+ * @param ParametersViewState                       viewState           The panel's view state.
+ * @param EditorSession?                            session             The editing session, or null with none.
+ * @param List<MenuItem>                            createMenuItems     The entries that create, which every parameter menu ends with.
+ * @param ParameterRowMenus                         rowMenus            What a row's menu reads from the command registry, resolved once by the panel.
+ * @param RowDragController<ParameterMoveSubject>   dragController      The panel's drag state.
+ * @param Function                                  onDrop              Invoked on release of a drag that began on this row, to apply the move.
  */
 @Composable
 internal fun ParameterRowView(
@@ -202,12 +202,12 @@ internal fun ParameterRowView(
 /**
  * A group header's row: the rail, or the rename field in its place, under the group's context menu.
  *
- * @param ParameterRow.GroupHeader row The group to show.
- * @param Boolean nesting Whether a drag is hovering to nest into this group.
- * @param ParameterLabels labels The panel's localized chrome.
- * @param ParametersViewState viewState The panel's view state, which holds the fold and the rename target.
- * @param EditorSession? session The editing session, or null with none.
- * @param Modifier modifier The layout modifier (the caller supplies the row weight).
+ * @param ParameterRow.GroupHeader row       The group to show.
+ * @param Boolean                  nesting   Whether a drag is hovering to nest into this group.
+ * @param ParameterLabels          labels    The panel's localized chrome.
+ * @param ParametersViewState      viewState The panel's view state, which holds the fold and the rename target.
+ * @param EditorSession?           session   The editing session, or null with none.
+ * @param Modifier                 modifier  The layout modifier (the caller supplies the row weight).
  */
 @Composable
 private fun ParameterGroupRow(
@@ -275,19 +275,19 @@ private fun ParameterGroupRow(
  * the island.  A scrub invalidates the scope that reads the value and no wider one, so a scrub frame
  * builds neither holder again.
  *
- * @param ParameterRow.Single row The slider to show.
- * @param ParameterKeyMarks? keyMarks The parameter's grid / blend key marks, or null with none.
- * @param RepeatControlSetting repeatControl The control the rigger prefers for a repeating parameter.
+ * @param ParameterRow.Single                       row               The slider to show.
+ * @param ParameterKeyMarks?                        keyMarks          The parameter's grid / blend key marks, or null with none.
+ * @param RepeatControlSetting                      repeatControl     The control the rigger prefers for a repeating parameter.
  * @param State<Map<ParameterId, ParameterControl>> parameterControls The control each parameter was set to show.
- * @param Boolean selected Whether the parameter is the keyform-authoring target.
- * @param ParameterLabels labels The panel's localized chrome.
- * @param ParameterPoseState pose The pose the slider shows and writes.
- * @param ParametersViewState viewState The panel's view state, which holds the open range editors and
+ * @param Boolean                                   selected          Whether the parameter is the keyform-authoring target.
+ * @param ParameterLabels                           labels            The panel's localized chrome.
+ * @param ParameterPoseState                        pose              The pose the slider shows and writes.
+ * @param ParametersViewState                       viewState         The panel's view state, which holds the open range editors and
  *   the rename target.
- * @param EditorSession? session The editing session, or null with none.
- * @param List<MenuItem> createMenuItems The entries that create, which the row's menu ends with.
- * @param ParameterRowMenus rowMenus What the row's menu reads from the command registry, resolved once by the panel.
- * @param Modifier modifier The layout modifier (the caller supplies the row weight).
+ * @param EditorSession?                            session           The editing session, or null with none.
+ * @param List<MenuItem>                            createMenuItems   The entries that create, which the row's menu ends with.
+ * @param ParameterRowMenus                         rowMenus          What the row's menu reads from the command registry, resolved once by the panel.
+ * @param Modifier                                  modifier          The layout modifier (the caller supplies the row weight).
  */
 @Composable
 private fun ParameterSliderRow(
@@ -370,21 +370,21 @@ private fun ParameterSliderRow(
  * A linked pair's row: the island holding the pad or its two dials and, while open, a range editor per axis, under the
  * pad's context menu.  The island keys its open state on the horizontal (upper) member.
  *
- * @param ParameterRow.Pair2D row The pad to show.
- * @param ParameterKeyMarks? horizontalKeyMarks The upper axis's grid / blend key marks, or null with none.
- * @param ParameterKeyMarks? verticalKeyMarks The lower axis's grid / blend key marks, or null with none.
- * @param RepeatControlSetting repeatControl The control the rigger prefers for a repeating parameter.
- * @param State<Map<ParameterId, ParameterControl>> parameterControls The control each pair was set to show, by its
+ * @param ParameterRow.Pair2D                       row                The pad to show.
+ * @param ParameterKeyMarks?                        horizontalKeyMarks The upper axis's grid / blend key marks, or null with none.
+ * @param ParameterKeyMarks?                        verticalKeyMarks   The lower axis's grid / blend key marks, or null with none.
+ * @param RepeatControlSetting                      repeatControl      The control the rigger prefers for a repeating parameter.
+ * @param State<Map<ParameterId, ParameterControl>> parameterControls  The control each pair was set to show, by its
  *   horizontal member.
- * @param Boolean selected Whether either axis is the keyform-authoring target.
- * @param ParameterLabels labels The panel's localized chrome.
- * @param ParameterPoseState pose The pose the pad shows and writes.
- * @param ParametersViewState viewState The panel's view state, which holds the open range editors and
+ * @param Boolean                                   selected           Whether either axis is the keyform-authoring target.
+ * @param ParameterLabels                           labels             The panel's localized chrome.
+ * @param ParameterPoseState                        pose               The pose the pad shows and writes.
+ * @param ParametersViewState                       viewState          The panel's view state, which holds the open range editors and
  *   the rename target.
- * @param EditorSession? session The editing session, or null with none.
- * @param List<MenuItem> createMenuItems The entries that create, which the row's menu ends with.
- * @param ParameterRowMenus rowMenus What the row's menu reads from the command registry, resolved once by the panel.
- * @param Modifier modifier The layout modifier (the caller supplies the row weight).
+ * @param EditorSession?                            session            The editing session, or null with none.
+ * @param List<MenuItem>                            createMenuItems    The entries that create, which the row's menu ends with.
+ * @param ParameterRowMenus                         rowMenus           What the row's menu reads from the command registry, resolved once by the panel.
+ * @param Modifier                                  modifier           The layout modifier (the caller supplies the row weight).
  */
 @Composable
 private fun ParameterPadRow(
@@ -491,11 +491,11 @@ private fun ParameterPadRow(
  * Composable so its callbacks are the ones the compiler keeps across recompositions; a plain function
  * would hand back new lambdas on every call, and a slot that never equals its predecessor.
  *
- * @param ParameterId parameterId The parameter whose name the slot edits.
- * @param ParameterId rangeEditorId The parameter the name's island keys its range editor on, which a
+ * @param ParameterId         parameterId   The parameter whose name the slot edits.
+ * @param ParameterId         rangeEditorId The parameter the name's island keys its range editor on, which a
  *   single click on the name toggles.
- * @param ParametersViewState viewState The panel's view state, which holds the rename target.
- * @param EditorSession? session The editing session the commit writes through, or null with none.
+ * @param ParametersViewState viewState     The panel's view state, which holds the rename target.
+ * @param EditorSession?      session       The editing session the commit writes through, or null with none.
  * @return ParameterRenameSlot The rename as the row's name sees it.
  */
 @Composable

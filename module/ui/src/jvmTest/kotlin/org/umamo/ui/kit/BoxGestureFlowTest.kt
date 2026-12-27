@@ -25,6 +25,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
+/** The test tag of the box carrying the flow's pointer loop. */
+private const val TARGET_TAG = "box-gesture"
+
 /**
  * The box gesture's rules under real pointer input, over a surface that only records what the flow asked
  * of it: what starts a box, what lands or abandons it, what a click and a right-click do armed and not,
@@ -393,6 +396,3 @@ class BoxGestureFlowTest {
 			assertFalse(asked.contains("land"))
 		}
 }
-
-/** The test tag of the box carrying the flow's pointer loop. */
-private const val TARGET_TAG = "box-gesture"

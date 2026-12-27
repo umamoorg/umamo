@@ -23,9 +23,9 @@ internal class SessionNotices {
 	/**
 	 * Emits a transient user notice; it stays current until dismissed via [clear] or replaced by a newer one.
 	 *
-	 * @param String messageKey The stable notice key the UI layer resolves to a localized message.
-	 * @param NoticePlacement placement Where the shell surfaces the notice.
-	 * @param List<String> arguments The values the message formats in, in its placeholder order.
+	 * @param String          messageKey The stable notice key the UI layer resolves to a localized message.
+	 * @param NoticePlacement placement  Where the shell surfaces the notice.
+	 * @param List<String>    arguments  The values the message formats in, in its placeholder order.
 	 */
 	fun emit(messageKey: String, placement: NoticePlacement = NoticePlacement.StatusBar, arguments: List<String> = emptyList()) {
 		noticeSerial += 1

@@ -20,7 +20,7 @@ import org.umamo.runtime.model.meshOf
  * generated structural equals quietly wrong.  Never key a remember or an effect on one - key on the
  * dimensions and the shown surface's identity, which are the values it was built from.
  *
- * @property Int displayWidth The shown surface's width in texels.
+ * @property Int displayWidth  The shown surface's width in texels.
  * @property Int displayHeight The shown surface's height in texels.
  */
 class UvEditFrame(
@@ -92,10 +92,10 @@ class UvEditFrame(
 	 * stored component is kept exactly as it was rather than converted out and back, which can land one float
 	 * step off; over a layer's frame its mapping mixes the axes, and both come from the moved display point.
 	 *
-	 * @param Float u The point's stored u.
-	 * @param Float v The point's stored v.
-	 * @param TexelAxis axis The axis set.
-	 * @param Float texelValue The point's new coordinate on that axis, in y-down texels.
+	 * @param Float     u          The point's stored u.
+	 * @param Float     v          The point's stored v.
+	 * @param TexelAxis axis       The axis set.
+	 * @param Float     texelValue The point's new coordinate on that axis, in y-down texels.
 	 * @return Pair<Float, Float> The moved point's stored (u, v).
 	 */
 	fun storedUvMovedTo(u: Float, v: Float, axis: TexelAxis, texelValue: Float): Pair<Float, Float> {
@@ -155,10 +155,10 @@ class UvEditFrame(
  * exact in floats, and the export's changed-uv test is a bitwise compare, so converting everything would
  * report meshes the gesture never touched as edited.
  *
- * @param FloatArray storedUvs The drawable's current stored coordinates.
- * @param Collection<Int> movedIndices The vertices the operation actually moved.
- * @param FloatArray displayPositions The transformed display coordinates, interleaved (x, y).
- * @param UvEditFrame frame The space the positions are in.
+ * @param FloatArray      storedUvs        The drawable's current stored coordinates.
+ * @param Collection<Int> movedIndices     The vertices the operation actually moved.
+ * @param FloatArray      displayPositions The transformed display coordinates, interleaved (x, y).
+ * @param UvEditFrame     frame            The space the positions are in.
  * @return FloatArray The coordinates to commit, a fresh array.
  */
 fun storedUvsWithMoved(
@@ -190,11 +190,11 @@ fun storedUvsWithMoved(
  * [storedUvsWithMoved]), or, for a drawable the model holds no coordinates for, the whole transformed array
  * converted.
  *
- * @param PuppetModel model The model the edit lands over.
- * @param DrawableId drawableId The mesh.
- * @param Collection<Int> movedIndices The vertices the edit moved.
- * @param FloatArray displayPositions The transformed display coordinates, interleaved (x, y).
- * @param UvEditFrame frame The space the coordinates are in.
+ * @param PuppetModel     model            The model the edit lands over.
+ * @param DrawableId      drawableId       The mesh.
+ * @param Collection<Int> movedIndices     The vertices the edit moved.
+ * @param FloatArray      displayPositions The transformed display coordinates, interleaved (x, y).
+ * @param UvEditFrame     frame            The space the coordinates are in.
  * @return FloatArray The coordinates to commit, a fresh array.
  */
 fun storedUvsForCommit(
@@ -212,7 +212,7 @@ fun storedUvsForCommit(
 /**
  * The frame of a UV editor showing an atlas page: the display texels ARE the stored frame.
  *
- * @param Int pageWidth The shown page's width in texels.
+ * @param Int pageWidth  The shown page's width in texels.
  * @param Int pageHeight The shown page's height in texels.
  * @return UvEditFrame The page-view frame.
  */
@@ -231,9 +231,9 @@ fun atlasPageEditFrame(pageWidth: Int, pageHeight: Int): UvEditFrame =
  * divergence is harmless here: an unpacked binding's frame is the identity, so a
  * disagreement costs a conversion that would have changed nothing.
  *
- * @param DrawableLayerBinding binding The shown drawable's recovered binding.
- * @param Int layerWidth The shown layer's width in pixels.
- * @param Int layerHeight The shown layer's height in pixels.
+ * @param DrawableLayerBinding binding     The shown drawable's recovered binding.
+ * @param Int                  layerWidth  The shown layer's width in pixels.
+ * @param Int                  layerHeight The shown layer's height in pixels.
  * @return UvEditFrame? The layer-view frame, or null when the mapping cannot be formed.
  */
 fun sourceLayerEditFrame(binding: DrawableLayerBinding, layerWidth: Int, layerHeight: Int): UvEditFrame? {

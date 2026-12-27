@@ -432,7 +432,7 @@ class UvEditGizmoOverlayGestureTest {
 	 * Asserts one request over the empty left area answers with the notice, once, and changes nothing.
 	 *
 	 * @param UvGizmoOverlayFixture fixture The mounted fixture, the left area showing nothing of the edit.
-	 * @param Function request Sends the request.
+	 * @param Function              request Sends the request.
 	 */
 	private fun ComposeUiTest.assertAnswersWithTheNotice(fixture: UvGizmoOverlayFixture, request: () -> Unit) {
 		val session = fixture.session

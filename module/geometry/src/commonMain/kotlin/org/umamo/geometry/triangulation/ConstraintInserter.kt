@@ -301,10 +301,10 @@ internal class ConstraintInserter(
 	 * Whether a diagonal properly crosses the piece.  A diagonal ending at either end of the piece
 	 * does not (it may be the piece itself).
 	 *
-	 * @param Int start   The piece's start.
-	 * @param Int end     The piece's end.
-	 * @param Int first   One end of the diagonal.
-	 * @param Int second  The other end.
+	 * @param Int start  The piece's start.
+	 * @param Int end    The piece's end.
+	 * @param Int first  One end of the diagonal.
+	 * @param Int second The other end.
 	 * @return Boolean True when the two lie strictly on opposite sides of the piece.
 	 */
 	private fun crossesPiece(start: Int, end: Int, first: Int, second: Int): Boolean {

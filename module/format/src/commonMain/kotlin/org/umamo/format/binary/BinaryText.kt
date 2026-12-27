@@ -23,9 +23,9 @@ private const val REPLACEMENT_CHARACTER = '�'
  * would silently decode high bytes as Latin-1, so a corrupt signature could compare equal to
  * something it is not.
  *
- * @param ByteArray bytes The buffer to read from.
- * @param Int offset      Offset of the first byte.
- * @param Int length      Number of bytes to decode.
+ * @param ByteArray bytes  The buffer to read from.
+ * @param Int       offset Offset of the first byte.
+ * @param Int       length Number of bytes to decode.
  * @return String The decoded text.
  */
 internal fun decodeAscii(bytes: ByteArray, offset: Int, length: Int): String {

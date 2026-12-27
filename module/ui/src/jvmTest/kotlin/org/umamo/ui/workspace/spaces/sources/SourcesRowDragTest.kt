@@ -30,7 +30,7 @@ class SourcesRowDragTest {
 	/**
 	 * The path of a drag: a first small move that starts it, then the target.
 	 *
-	 * @param Offset from Where the press landed.
+	 * @param Offset from   Where the press landed.
 	 * @param Offset target Where the drag ends.
 	 * @return List<Offset> The points to move through.
 	 */

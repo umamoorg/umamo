@@ -21,10 +21,10 @@ import org.umamo.runtime.model.PuppetModel
  * This thin adapter is the only place the session's flows become Compose-observable state, which keeps
  * :edit free of Compose.
  *
- * @property EditorSession session The session every selection gesture and mode change is routed to.
- * @property State selectionMirror The session's selection, mirrored as Compose state.
- * @property State modeMirror The session's mode, mirrored as Compose state.
- * @property State lastActive The item last made active, kept across a deselect, or null before any.
+ * @property EditorSession session         The session every selection gesture and mode change is routed to.
+ * @property State         selectionMirror The session's selection, mirrored as Compose state.
+ * @property State         modeMirror      The session's mode, mirrored as Compose state.
+ * @property State         lastActive      The item last made active, kept across a deselect, or null before any.
  */
 class SessionEditorState internal constructor(
 	private val session: EditorSession,

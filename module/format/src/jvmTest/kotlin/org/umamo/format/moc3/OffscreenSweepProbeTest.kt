@@ -30,8 +30,8 @@ class OffscreenSweepProbeTest {
 	@Test
 	fun probeOffscreenSweep() {
 		val dir = samplesDir ?: skipTest("moc3.samples not present; skipping")
-		// modelA rides along as the organic 24-offscreen cross-check for the section-role hypotheses
-		// (160 == 152, 153 sizing) derived from the authored extraction family.
+		// modelA rides along as the organic 24-offscreen cross-check for the section roles (153 sizing
+		// among them) derived from the authored extraction family.
 		val files =
 			dir.walkTopDown()
 				.filter {

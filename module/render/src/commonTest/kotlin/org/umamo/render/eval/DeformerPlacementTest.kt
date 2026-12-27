@@ -10,14 +10,17 @@ import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.runtime.model.WarpLatticeForm
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 /**
- * A deformer's placement as the Properties panel shows it: a warp's lattice bounds and a rotation's pivot in
- * world space (z up), a rotation's own angle and scale at a pose, and null wherever the renderer draws
+ * A deformer's placement as the Properties panel shows it: a warp's lattice bounds and a rotation's pivot and
+ * tail in world space (z up), a rotation's own angle and scale at a pose, and null wherever the renderer draws
  * nothing.
  */
 class DeformerPlacementTest {
@@ -28,10 +31,10 @@ class DeformerPlacementTest {
 	/**
 	 * A 1 x 1 warp keyed once, at 0 on [keyedOn].
 	 *
-	 * @param String id The deformer's id.
-	 * @param String? parent The parent deformer's id, or null at the root.
-	 * @param FloatArray controlPoints The lattice's four points, row by row, in the parent's space.
-	 * @param ParameterId keyedOn The parameter its one key sits on.
+	 * @param String      id            The deformer's id.
+	 * @param String?     parent        The parent deformer's id, or null at the root.
+	 * @param FloatArray  controlPoints The lattice's four points, row by row, in the parent's space.
+	 * @param ParameterId keyedOn       The parameter its one key sits on.
 	 * @return Deformer.Warp The warp.
 	 */
 	private fun warp(id: String, parent: String?, controlPoints: FloatArray, keyedOn: ParameterId = parameterA): Deformer.Warp {
@@ -43,11 +46,11 @@ class DeformerPlacementTest {
 	/**
 	 * A rotation keyed on A at 0 and 1, its pivot fixed and its angle and scale moving between the keys.
 	 *
-	 * @param String id The deformer's id.
-	 * @param String? parent The parent deformer's id, or null at the root.
-	 * @param Float baseAngle The base angle in degrees.
-	 * @param Float originX The pivot's x in the parent's space.
-	 * @param Float originY The pivot's y in the parent's space.
+	 * @param String  id        The deformer's id.
+	 * @param String? parent    The parent deformer's id, or null at the root.
+	 * @param Float   baseAngle The base angle in degrees.
+	 * @param Float   originX   The pivot's x in the parent's space.
+	 * @param Float   originY   The pivot's y in the parent's space.
 	 * @return Deformer.Rotation The rotation: angle 0 and scale 1 at A = 0, angle 20 and scale 3 at A = 1.
 	 */
 	private fun rotation(id: String, parent: String?, baseAngle: Float, originX: Float, originY: Float): Deformer.Rotation {
@@ -128,6 +131,31 @@ class DeformerPlacementTest {
 		assertEquals(100f, placement.worldPivotX, tolerance)
 		assertEquals(-1f, placement.worldPivotZ, tolerance)
 		assertEquals(30f, placement.angleDegrees, tolerance)
+	}
+
+	/** A bone's tail sits its length straight up from the pivot at rest, and turns and grows with the bone. */
+	@Test
+	fun aBonesTailFollowsItsLengthAngleAndScale() {
+		val model = model(rotation("R", null, baseAngle = 0f, originX = 30f, originY = 40f).copy(length = 10f))
+		val atRest = assertIs<DeformerPlacement.Rotation>(deformerPlacement(model, emptyMap(), DeformerId("R")))
+		assertEquals(30f, atRest.worldTailX, tolerance)
+		assertEquals(-30f, atRest.worldTailZ, tolerance)
+
+		// At A = 1 the bone has turned 20 degrees and tripled.
+		val posed = assertIs<DeformerPlacement.Rotation>(deformerPlacement(model, mapOf(parameterA to 1f), DeformerId("R")))
+		val reachX = posed.worldTailX - posed.worldPivotX
+		val reachZ = posed.worldTailZ - posed.worldPivotZ
+		assertEquals(30f, hypot(reachX, reachZ), tolerance)
+		assertEquals(30f * cos(20f * PI.toFloat() / 180f), reachZ, tolerance)
+	}
+
+	/** A bone with no length has its tail on its pivot. */
+	@Test
+	fun aBoneWithNoLengthHasItsTailOnItsPivot() {
+		val model = model(rotation("R", null, baseAngle = 15f, originX = 30f, originY = 40f))
+		val placement = assertIs<DeformerPlacement.Rotation>(deformerPlacement(model, emptyMap(), DeformerId("R")))
+		assertEquals(placement.worldPivotX, placement.worldTailX, tolerance)
+		assertEquals(placement.worldPivotZ, placement.worldTailZ, tolerance)
 	}
 
 	/** Nothing is placed for a deformer the model does not hold, one out of its keyed range, or one under it. */

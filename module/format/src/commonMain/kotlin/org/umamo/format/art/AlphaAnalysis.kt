@@ -88,11 +88,11 @@ public class AlphaContour(
  * placeholders the CLIP/KRA readers emit for empty layers.  A 1 px sliver keeps its true bounds:
  * excluding it is consumer policy, so a genuine hairline art layer is never dropped here.
  *
- * @param Int width Raster width in pixels; may be 0.
- * @param Int height Raster height in pixels; may be 0.
- * @param ByteArray rgba RGBA8888 pixels, straight alpha, row-major from the top row; exactly width * height * 4 bytes.
- * @param Int alphaThreshold Minimum alpha byte value (1..255) for a pixel to count as opaque.
- * @param Float contourEpsilon Douglas-Peucker tolerance in pixels; 0 keeps the exact lattice rings.
+ * @param Int       width          Raster width in pixels; may be 0.
+ * @param Int       height         Raster height in pixels; may be 0.
+ * @param ByteArray rgba           RGBA8888 pixels, straight alpha, row-major from the top row; exactly width * height * 4 bytes.
+ * @param Int       alphaThreshold Minimum alpha byte value (1..255) for a pixel to count as opaque.
+ * @param Float     contourEpsilon Douglas-Peucker tolerance in pixels; 0 keeps the exact lattice rings.
  * @return AlphaAnalysis The RASTER-LOCAL opaque-region description (bounds and contours are
  *         relative to the raster's own origin, not the source canvas), or null when nothing
  *         meets the threshold.
@@ -194,7 +194,7 @@ public fun analyzeAlpha(
  * Analyzes this layer raster's opaque region.  See the positional [analyzeAlpha] for the full
  * contract.
  *
- * @param Int alphaThreshold Minimum alpha byte value (1..255) for a pixel to count as opaque.
+ * @param Int   alphaThreshold Minimum alpha byte value (1..255) for a pixel to count as opaque.
  * @param Float contourEpsilon Douglas-Peucker tolerance in pixels; 0 keeps the exact lattice rings.
  * @return AlphaAnalysis The opaque-region description, or null when nothing meets the threshold.
  */
@@ -211,7 +211,7 @@ public fun LayerRaster.analyzeAlpha(
  * consumer policy.  Results are raster-local; use [opaqueBoundsOnCanvas] with
  * [SourceLayer.bounds] for canvas space.
  *
- * @param Int alphaThreshold Minimum alpha byte value (1..255) for a pixel to count as opaque.
+ * @param Int   alphaThreshold Minimum alpha byte value (1..255) for a pixel to count as opaque.
  * @param Float contourEpsilon Douglas-Peucker tolerance in pixels; 0 keeps the exact lattice rings.
  * @return AlphaAnalysis The opaque-region description, or null when nothing meets the threshold.
  */

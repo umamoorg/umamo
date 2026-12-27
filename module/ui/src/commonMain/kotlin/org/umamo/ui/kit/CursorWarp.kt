@@ -4,6 +4,12 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.geometry.Offset
 
 /**
+ * Supplies the cursor warp a control uses while a drag crosses its seam: [warpCursor] by default, and a recorder
+ * under test, so a test never moves the real pointer.
+ */
+val LocalCursorWarp = staticCompositionLocalOf<(Float, Float) -> Offset?> { { screenX, screenY -> warpCursor(screenX, screenY) } }
+
+/**
  * Warps the OS pointer to an absolute screen position mid-gesture, so a gesture that runs past an edge can carry on
  * from the other side.  Desktop teleports the cursor through AWT Robot; touch platforms have no cursor and no-op.
  *
@@ -17,9 +23,3 @@ import androidx.compose.ui.geometry.Offset
  *   happened (platforms or configurations without warp support).
  */
 expect fun warpCursor(screenX: Float, screenY: Float): Offset?
-
-/**
- * Supplies the cursor warp a control uses while a drag crosses its seam: [warpCursor] by default, and a recorder
- * under test, so a test never moves the real pointer.
- */
-val LocalCursorWarp = staticCompositionLocalOf<(Float, Float) -> Offset?> { { screenX, screenY -> warpCursor(screenX, screenY) } }

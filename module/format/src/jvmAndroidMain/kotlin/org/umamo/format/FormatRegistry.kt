@@ -42,8 +42,8 @@ public object FormatRegistry {
 	 * ZIP-based .kra whose mimetype marker a third-party tool stripped), where the name is the only
 	 * remaining signal.  [fileName] may be a bare name or a full path; only its extension is read.
 	 *
-	 * @param ByteArray bytes The file contents to identify.
-	 * @param String? fileName The file name or path, used only for the extension fallback.
+	 * @param ByteArray bytes    The file contents to identify.
+	 * @param String?   fileName The file name or path, used only for the extension fallback.
 	 * @return FormatCodec<*>? The matching codec, or null when unrecognized.
 	 */
 	public fun detect(bytes: ByteArray, fileName: String? = null): FormatCodec<*>? {

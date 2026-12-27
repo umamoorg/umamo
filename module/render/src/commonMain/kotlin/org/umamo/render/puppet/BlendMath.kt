@@ -319,9 +319,9 @@ public fun blendColor(blendMode: BlendMode, backdrop: FloatArray, source: FloatA
 /**
  * Applies a separable blend to each of the three color channels.
  *
- * @param FloatArray backdrop The backdrop color, as r, g, b.
- * @param FloatArray source The source color, as r, g, b.
- * @param Function operation The blend for one channel, given the backdrop then the source.
+ * @param FloatArray backdrop  The backdrop color, as r, g, b.
+ * @param FloatArray source    The source color, as r, g, b.
+ * @param Function   operation The blend for one channel, given the backdrop then the source.
  * @return FloatArray The blended color.
  */
 private inline fun perChannel(backdrop: FloatArray, source: FloatArray, operation: (Float, Float) -> Float): FloatArray =
@@ -330,7 +330,7 @@ private inline fun perChannel(backdrop: FloatArray, source: FloatArray, operatio
 /**
  * W3C hard-light: multiply below the midpoint of [selector], screen above it.
  *
- * @param Float base The channel the blend is applied to.
+ * @param Float base     The channel the blend is applied to.
  * @param Float selector The channel that picks multiply or screen.
  * @return Float The blended channel.
  */
@@ -401,7 +401,7 @@ private fun clipColor(color: FloatArray): FloatArray {
  * W3C SetLum(C, l).
  *
  * @param FloatArray color The color, as r, g, b.
- * @param Float lum The luminosity to give it.
+ * @param Float      lum   The luminosity to give it.
  * @return FloatArray The color at that luminosity, clipped into range.
  */
 private fun setLuminosity(color: FloatArray, lum: Float): FloatArray {
@@ -414,7 +414,7 @@ private fun setLuminosity(color: FloatArray, lum: Float): FloatArray {
  * W3C SetSat(C, s): rescales the mid channel between min and max, on sorted channels.
  *
  * @param FloatArray color The color, as r, g, b.
- * @param Float sat The saturation to give it.
+ * @param Float      sat   The saturation to give it.
  * @return FloatArray The color at that saturation.
  */
 private fun setSaturation(color: FloatArray, sat: Float): FloatArray {

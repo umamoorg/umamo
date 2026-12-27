@@ -21,8 +21,8 @@ class JpegDecodeTest {
 	/**
 	 * Decodes an embedded fixture and asserts it matches the embedded libjpeg-golden RGBA.
 	 *
-	 * @param Int width         Expected width.
-	 * @param Int height        Expected height.
+	 * @param Int    width      Expected width.
+	 * @param Int    height     Expected height.
 	 * @param String jpegBase64 Base64 of the `.jpg` bytes.
 	 * @param String rgbaBase64 Base64 of the golden RGBA8888 (top-first, opaque).
 	 */

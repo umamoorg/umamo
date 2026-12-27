@@ -159,7 +159,7 @@ class PopupAnchorClickableTest {
 	 *
 	 * @param Function anchor Finds the anchor node.
 	 * @param Function isOpen Whether the popup shows.
-	 * @param Boolean mouse Whether to click with the mouse rather than tap.
+	 * @param Boolean  mouse  Whether to click with the mouse rather than tap.
 	 */
 	private fun ComposeUiTest.assertToggles(anchor: () -> SemanticsNodeInteraction, isOpen: () -> Boolean, mouse: Boolean = true) {
 		val input = if (mouse) "click" else "tap"
@@ -178,8 +178,8 @@ class PopupAnchorClickableTest {
 	/**
 	 * Clicks or taps [node] and lets the frame settle.
 	 *
-	 * @param SemanticsNodeInteraction node The node to press.
-	 * @param Boolean mouse Whether to click with the mouse rather than tap.
+	 * @param SemanticsNodeInteraction node  The node to press.
+	 * @param Boolean                  mouse Whether to click with the mouse rather than tap.
 	 */
 	private fun ComposeUiTest.press(node: SemanticsNodeInteraction, mouse: Boolean) {
 		if (mouse) {
@@ -203,7 +203,7 @@ class PopupAnchorClickableTest {
 	 * A menu-bar menu holding one row.
 	 *
 	 * @param String label The bar label.
-	 * @param String row The row's label.
+	 * @param String row   The row's label.
 	 * @return TopLevelMenu The menu.
 	 */
 	private fun topLevel(label: String, row: String): TopLevelMenu = TopLevelMenu(label = label) { listOf(MenuItem.Action(label = row, onSelect = {})) }

@@ -10,7 +10,7 @@ import org.umamo.edit.gestureOwnsAreaPointer
  * chrome that steps aside for a gesture recomposes the moment one starts or ends.
  *
  * @param EditorSession? session The session whose tool latches are read, or null with no document open.
- * @param String areaId The area asking.
+ * @param String         areaId  The area asking.
  * @return Boolean True when a gesture owns this area's pointer; false with no session.
  */
 @Composable

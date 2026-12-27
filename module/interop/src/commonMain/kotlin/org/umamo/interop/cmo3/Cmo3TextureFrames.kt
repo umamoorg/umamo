@@ -130,8 +130,8 @@ internal class Cmo3TextureFrames(private val modelSource: CModelSource) {
 	/**
 	 * Cache-frame coordinates brought into the raster frame through the inverse of the raster-to-cache affine.
 	 *
-	 * @param CArtMeshSource source    The drawable's graph source.
-	 * @param FloatArray     cacheUvs  The coordinates in the cache frame.
+	 * @param CArtMeshSource source   The drawable's graph source.
+	 * @param FloatArray     cacheUvs The coordinates in the cache frame.
 	 * @return FloatArray The raster-frame coordinates; the same array when the affine is absent or degenerate.
 	 */
 	private fun rasterUvsOfCache(source: CArtMeshSource, cacheUvs: FloatArray): FloatArray {

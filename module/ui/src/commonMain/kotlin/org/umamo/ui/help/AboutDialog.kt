@@ -1,6 +1,7 @@
 package org.umamo.ui.help
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -19,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.umamo.ui.kit.Surface
 import org.umamo.ui.kit.Text
@@ -28,15 +30,14 @@ import org.umamo.ui.resources.about_license
 import org.umamo.ui.resources.about_title
 import org.umamo.ui.resources.about_version
 import org.umamo.ui.resources.app_name
+import org.umamo.ui.resources.benny
 import org.umamo.ui.resources.dialog_close
 import org.umamo.ui.theme.LocalUmamoColors
 import org.umamo.ui.theme.LocalUmamoShapes
 import org.umamo.ui.theme.LocalUmamoTypography
 
 /**
- * The Help → About dialog: application name, version, license line, and the project URLs, in the
- * same scrim-plus-card modal family as the settings window (opened by the help.about command; the
- * shell owns the visible state and routes Escape, this composable only renders).
+ * The Help → About dialog.
  *
  * @param Function onDismiss Closes the dialog (Escape is routed here by the shell; also the scrim / close button).
  */
@@ -69,6 +70,11 @@ fun AboutDialog(onDismiss: () -> Unit) {
 				}
 				Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(colors.divider))
 				Column(modifier = Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+					Image(
+						painter = painterResource(Res.drawable.benny),
+						contentDescription = null,
+						modifier = Modifier.align(Alignment.CenterHorizontally),
+					)
 					Text(text = stringResource(Res.string.app_name), style = typography.titleSmall)
 					Text(text = stringResource(Res.string.about_version, ProjectInfo.VERSION), style = typography.bodyMedium)
 					Text(text = stringResource(Res.string.about_license), style = typography.bodySmall, color = colors.textMuted)
@@ -81,9 +87,7 @@ fun AboutDialog(onDismiss: () -> Unit) {
 }
 
 /**
- * One clickable URL line: shown accent-colored and opened through the platform UriHandler on click,
- * failing quietly (a log line, never a crash) when the platform refuses - the same policy as the
- * Help menu's link items.
+ * One clickable URL line.
  *
  * @param String url The URL shown and opened.
  */

@@ -53,10 +53,10 @@ import org.umamo.ui.theme.drawIcon
  * One row of the overlap picker: a target to select, its display label, and what its leading slot shows - a
  * drawable's layer-art thumbnail, or the icon of a deformer's kind, or nothing (an untextured drawable).
  *
- * @property SelectionTarget target What this row selects.
- * @property String label The display label (the Outliner shows the same).
- * @property ImageBitmap? thumbnail A layer-art thumbnail for the leading slot, or null.
- * @property UmamoIcon? icon An icon for the leading slot when there is no thumbnail, or null.
+ * @property SelectionTarget target    What this row selects.
+ * @property String          label     The display label (the Outliner shows the same).
+ * @property ImageBitmap?    thumbnail A layer-art thumbnail for the leading slot, or null.
+ * @property UmamoIcon?      icon      An icon for the leading slot when there is no thumbnail, or null.
  */
 data class OverlapEntry(
 	val target: SelectionTarget,
@@ -71,13 +71,13 @@ data class OverlapEntry(
  * (Blender-style, no separate hover) that the pointer and the arrow keys both drive.  The popup never touches the
  * selection state; it reports the chosen target through [onPick] and closure through [onDismiss].
  *
- * @param IntOffset anchor          The cursor position to anchor the popup at, local to the popup's
+ * @param IntOffset anchor       The cursor position to anchor the popup at, local to the popup's
  *                                  parent layout node (AtPointPositionProvider offsets from the
  *                                  parent's bounds, clamped into the window).
- * @param List entries              The candidates, in the stack's order.
- * @param Int defaultIndex          The pre-highlighted row (what a plain click there would take).
- * @param Function onPick           Called with the chosen target.
- * @param Function onDismiss        Called to close without choosing.
+ * @param List      entries      The candidates, in the stack's order.
+ * @param Int       defaultIndex The pre-highlighted row (what a plain click there would take).
+ * @param Function  onPick       Called with the chosen target.
+ * @param Function  onDismiss    Called to close without choosing.
  */
 @Composable
 fun OverlapPickerPopup(

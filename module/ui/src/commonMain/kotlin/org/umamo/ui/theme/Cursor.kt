@@ -16,197 +16,6 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * The stroked outline of one cursor layer: its color, line weight, and cap/join.  Cursor art is drawn
- * with a white body under a black outline so it stays legible over any canvas color, so a layer carries
- * its own concrete colors rather than deriving them from a single caller tint the way the icon set does.
- *
- * @param Color      color       The stroke color.
- * @param Float      strokeWidth Line weight in the cursor's own viewport units (it scales with the art).
- * @param StrokeCap  cap         End-cap style; round for the pen and finger-separator strokes, else butt.
- * @param StrokeJoin join        Corner style; round throughout the set to match the baked source art.
- */
-data class CursorStroke(
-	val color: Color,
-	val strokeWidth: Float,
-	val cap: StrokeCap = StrokeCap.Butt,
-	val join: StrokeJoin = StrokeJoin.Round,
-)
-
-/**
- * One drawn element of a cursor: a vector path that may be filled, outlined, or both.  The classic
- * cursor silhouette is a single path filled white and then stroked black, which is why fill and stroke
- * are independent and optional on the same path instead of being split across two layers.
- *
- * @param Path         path   The parsed vector outline, with its fill rule already applied.
- * @param Color        fill   Solid fill color, or null to leave the path unfilled.
- * @param CursorStroke stroke Outline description, or null to leave the path unstroked.
- */
-data class CursorLayer(
-	val path: Path,
-	val fill: Color? = null,
-	val stroke: CursorStroke? = null,
-)
-
-/**
- * A cursor's hotspot as one point of a nine-point grid over its painted art: a horizontal anchor (left,
- * center, or right) crossed with a vertical one (top, middle, or bottom).  This is the point that tracks
- * the pointer — the arrow's tip, a crosshair's center, an eyedropper's nib — so drawCursor places it
- * exactly on the anchor the caller gives and the caller never offsets for it.  The fractions address the
- * art bounds, not the authored viewport, so a corner lands on the real tip.  A coarse grid is a
- * deliberately sensible default; a cursor that needs a pixel-exact hotspot can be refined later.
- *
- * @param Float fractionX Horizontal position within the art bounds (0 = left, 0.5 = center, 1 = right).
- * @param Float fractionY Vertical position within the art bounds (0 = top, 0.5 = middle, 1 = bottom).
- */
-enum class CursorHotspot(val fractionX: Float, val fractionY: Float) {
-	TopLeft(0f, 0f),
-	TopCenter(0.5f, 0f),
-	TopRight(1f, 0f),
-	MiddleLeft(0f, 0.5f),
-	MiddleCenter(0.5f, 0.5f),
-	MiddleRight(1f, 0.5f),
-	BottomLeft(0f, 1f),
-	BottomCenter(0.5f, 1f),
-	BottomRight(1f, 1f),
-}
-
-/**
- * A single themed vector cursor: its paint layers in draw order, the viewport their coordinates are
- * authored in, the tight bounds of the painted art, and its hotspot.  Unlike icons the viewport is not
- * square (a north-south arrow is tall, an east-west arrow is wide) and the art rarely fills it to the
- * edge, so the hotspot and the draw size are taken from [bounds] (the union of the layer paths) rather
- * than the viewport; that way a corner hotspot lands on the real tip, not on empty authored margin.
- *
- * @param List<CursorLayer> layers         The paint layers, drawn first to last.
- * @param Float             viewportWidth  Width of the coordinate box the paths are authored in.
- * @param Float             viewportHeight Height of the coordinate box the paths are authored in.
- * @param Rect              bounds         Tight bounding box of the painted art, in viewport units.
- * @param CursorHotspot     hotspot        The point that tracks the pointer (see [CursorHotspot]).
- */
-data class UmamoCursor(
-	val layers: List<CursorLayer>,
-	val viewportWidth: Float,
-	val viewportHeight: Float,
-	val bounds: Rect,
-	val hotspot: CursorHotspot = CursorHotspot.MiddleCenter,
-)
-
-/** The bundled set of editor cursors, each a fully described [UmamoCursor]. */
-data class UmamoCursors(
-	val blade: UmamoCursor,
-	val bothHandles: UmamoCursor,
-	val crosshairContrast: UmamoCursor,
-	val crosshair: UmamoCursor,
-	val dot: UmamoCursor,
-	val eArrow: UmamoCursor,
-	val eraser: UmamoCursor,
-	val ewScroll: UmamoCursor,
-	val eyedropper: UmamoCursor,
-	val hSplit: UmamoCursor,
-	val hand: UmamoCursor,
-	val handClosed: UmamoCursor,
-	val handPoint: UmamoCursor,
-	val knife: UmamoCursor,
-	val leftHandle: UmamoCursor,
-	val mute: UmamoCursor,
-	val nArrow: UmamoCursor,
-	val nsScroll: UmamoCursor,
-	val nsewScroll: UmamoCursor,
-	val paint: UmamoCursor,
-	val pencil: UmamoCursor,
-	val pickArea: UmamoCursor,
-	val pointer: UmamoCursor,
-	val rightHandle: UmamoCursor,
-	val sArrow: UmamoCursor,
-	val slip: UmamoCursor,
-	val stop: UmamoCursor,
-	val swapArea: UmamoCursor,
-	val textEdit: UmamoCursor,
-	val vSplit: UmamoCursor,
-	val vertexLoop: UmamoCursor,
-	val wArrow: UmamoCursor,
-	val wait: UmamoCursor,
-	val xMove: UmamoCursor,
-	val yMove: UmamoCursor,
-	val zoomIn: UmamoCursor,
-	val zoomOut: UmamoCursor,
-)
-
-/**
- * Shorthand for an opaque 8-bit-per-channel color, used by the cursor table below for the handful of
- * near-black and accent colors the source art carries alongside plain white and black.
- *
- * @param Int red   Red channel, 0-255.
- * @param Int green Green channel, 0-255.
- * @param Int blue  Blue channel, 0-255.
- * @return Color The opaque color.
- */
-private fun rgb(red: Int, green: Int, blue: Int): Color = Color(red = red, green = green, blue = blue)
-
-/**
- * Builds one cursor layer from its SVG path data, applying the fill rule at parse time so the shape's
- * holes render correctly.
- *
- * @param String       pathData SVG "d" attribute contents; may hold several "M..." subpaths.
- * @param Color        fill     Solid fill color, or null for an unfilled (stroke-only) path.
- * @param CursorStroke stroke   Outline description, or null for an unstroked (fill-only) path.
- * @param Boolean      evenOdd  True to fill by the even-odd rule (holes); false for non-zero winding.
- * @return CursorLayer The layer ready to compose into a [cursor].
- */
-private fun layer(
-	pathData: String,
-	fill: Color? = null,
-	stroke: CursorStroke? = null,
-	evenOdd: Boolean = false,
-): CursorLayer {
-	val path = PathParser().parsePathString(pathData).toPath()
-
-	if (evenOdd) {
-		path.fillType = PathFillType.EvenOdd
-	}
-
-	return CursorLayer(path = path, fill = fill, stroke = stroke)
-}
-
-/**
- * Bundles a cursor's layers with the viewport they are authored in and its hotspot, measuring the tight
- * bounds of the painted art from the layer paths so drawing can anchor to the real art, not the viewport.
- *
- * @param Float         viewportWidth  Width of the authored coordinate box.
- * @param Float         viewportHeight Height of the authored coordinate box.
- * @param CursorLayer   layers         The paint layers, first to last.
- * @param CursorHotspot hotspot        The point that tracks the pointer; defaults to the art's center.
- * @return UmamoCursor The assembled cursor.
- */
-private fun cursor(
-	viewportWidth: Float,
-	viewportHeight: Float,
-	vararg layers: CursorLayer,
-	hotspot: CursorHotspot = CursorHotspot.MiddleCenter,
-): UmamoCursor {
-	var left = Float.MAX_VALUE
-	var top = Float.MAX_VALUE
-	var right = -Float.MAX_VALUE
-	var bottom = -Float.MAX_VALUE
-
-	for (layer in layers) {
-		val layerBounds = layer.path.getBounds()
-		left = min(left, layerBounds.left)
-		top = min(top, layerBounds.top)
-		right = max(right, layerBounds.right)
-		bottom = max(bottom, layerBounds.bottom)
-	}
-
-	return UmamoCursor(
-		layers = layers.toList(),
-		viewportWidth = viewportWidth,
-		viewportHeight = viewportHeight,
-		bounds = Rect(left = left, top = top, right = right, bottom = bottom),
-		hotspot = hotspot,
-	)
-}
-
-/**
  * The bundled cursor set, adapted from the Blender project's cursor art (GPL; see CREDITS.md).  Like the
  * icon set it is a plain top-level value referenced directly (for example LocalUmamoCursors.crosshair),
  * kept so a per-theme override can layer on later without touching call sites.  The viewport overlays draw
@@ -1199,6 +1008,197 @@ val LocalUmamoCursors =
 				),
 			),
 	)
+
+/**
+ * The stroked outline of one cursor layer: its color, line weight, and cap/join.  Cursor art is drawn
+ * with a white body under a black outline so it stays legible over any canvas color, so a layer carries
+ * its own concrete colors rather than deriving them from a single caller tint the way the icon set does.
+ *
+ * @param Color      color       The stroke color.
+ * @param Float      strokeWidth Line weight in the cursor's own viewport units (it scales with the art).
+ * @param StrokeCap  cap         End-cap style; round for the pen and finger-separator strokes, else butt.
+ * @param StrokeJoin join        Corner style; round throughout the set to match the baked source art.
+ */
+data class CursorStroke(
+	val color: Color,
+	val strokeWidth: Float,
+	val cap: StrokeCap = StrokeCap.Butt,
+	val join: StrokeJoin = StrokeJoin.Round,
+)
+
+/**
+ * One drawn element of a cursor: a vector path that may be filled, outlined, or both.  The classic
+ * cursor silhouette is a single path filled white and then stroked black, which is why fill and stroke
+ * are independent and optional on the same path instead of being split across two layers.
+ *
+ * @param Path         path   The parsed vector outline, with its fill rule already applied.
+ * @param Color        fill   Solid fill color, or null to leave the path unfilled.
+ * @param CursorStroke stroke Outline description, or null to leave the path unstroked.
+ */
+data class CursorLayer(
+	val path: Path,
+	val fill: Color? = null,
+	val stroke: CursorStroke? = null,
+)
+
+/**
+ * A cursor's hotspot as one point of a nine-point grid over its painted art: a horizontal anchor (left,
+ * center, or right) crossed with a vertical one (top, middle, or bottom).  This is the point that tracks
+ * the pointer — the arrow's tip, a crosshair's center, an eyedropper's nib — so drawCursor places it
+ * exactly on the anchor the caller gives and the caller never offsets for it.  The fractions address the
+ * art bounds, not the authored viewport, so a corner lands on the real tip.  A coarse grid is a
+ * deliberately sensible default; a cursor that needs a pixel-exact hotspot can be refined later.
+ *
+ * @param Float fractionX Horizontal position within the art bounds (0 = left, 0.5 = center, 1 = right).
+ * @param Float fractionY Vertical position within the art bounds (0 = top, 0.5 = middle, 1 = bottom).
+ */
+enum class CursorHotspot(val fractionX: Float, val fractionY: Float) {
+	TopLeft(0f, 0f),
+	TopCenter(0.5f, 0f),
+	TopRight(1f, 0f),
+	MiddleLeft(0f, 0.5f),
+	MiddleCenter(0.5f, 0.5f),
+	MiddleRight(1f, 0.5f),
+	BottomLeft(0f, 1f),
+	BottomCenter(0.5f, 1f),
+	BottomRight(1f, 1f),
+}
+
+/**
+ * A single themed vector cursor: its paint layers in draw order, the viewport their coordinates are
+ * authored in, the tight bounds of the painted art, and its hotspot.  Unlike icons the viewport is not
+ * square (a north-south arrow is tall, an east-west arrow is wide) and the art rarely fills it to the
+ * edge, so the hotspot and the draw size are taken from [bounds] (the union of the layer paths) rather
+ * than the viewport; that way a corner hotspot lands on the real tip, not on empty authored margin.
+ *
+ * @param List<CursorLayer> layers         The paint layers, drawn first to last.
+ * @param Float             viewportWidth  Width of the coordinate box the paths are authored in.
+ * @param Float             viewportHeight Height of the coordinate box the paths are authored in.
+ * @param Rect              bounds         Tight bounding box of the painted art, in viewport units.
+ * @param CursorHotspot     hotspot        The point that tracks the pointer (see [CursorHotspot]).
+ */
+data class UmamoCursor(
+	val layers: List<CursorLayer>,
+	val viewportWidth: Float,
+	val viewportHeight: Float,
+	val bounds: Rect,
+	val hotspot: CursorHotspot = CursorHotspot.MiddleCenter,
+)
+
+/** The bundled set of editor cursors, each a fully described [UmamoCursor]. */
+data class UmamoCursors(
+	val blade: UmamoCursor,
+	val bothHandles: UmamoCursor,
+	val crosshairContrast: UmamoCursor,
+	val crosshair: UmamoCursor,
+	val dot: UmamoCursor,
+	val eArrow: UmamoCursor,
+	val eraser: UmamoCursor,
+	val ewScroll: UmamoCursor,
+	val eyedropper: UmamoCursor,
+	val hSplit: UmamoCursor,
+	val hand: UmamoCursor,
+	val handClosed: UmamoCursor,
+	val handPoint: UmamoCursor,
+	val knife: UmamoCursor,
+	val leftHandle: UmamoCursor,
+	val mute: UmamoCursor,
+	val nArrow: UmamoCursor,
+	val nsScroll: UmamoCursor,
+	val nsewScroll: UmamoCursor,
+	val paint: UmamoCursor,
+	val pencil: UmamoCursor,
+	val pickArea: UmamoCursor,
+	val pointer: UmamoCursor,
+	val rightHandle: UmamoCursor,
+	val sArrow: UmamoCursor,
+	val slip: UmamoCursor,
+	val stop: UmamoCursor,
+	val swapArea: UmamoCursor,
+	val textEdit: UmamoCursor,
+	val vSplit: UmamoCursor,
+	val vertexLoop: UmamoCursor,
+	val wArrow: UmamoCursor,
+	val wait: UmamoCursor,
+	val xMove: UmamoCursor,
+	val yMove: UmamoCursor,
+	val zoomIn: UmamoCursor,
+	val zoomOut: UmamoCursor,
+)
+
+/**
+ * Shorthand for an opaque 8-bit-per-channel color, used by the cursor table below for the handful of
+ * near-black and accent colors the source art carries alongside plain white and black.
+ *
+ * @param Int red   Red channel, 0-255.
+ * @param Int green Green channel, 0-255.
+ * @param Int blue  Blue channel, 0-255.
+ * @return Color The opaque color.
+ */
+private fun rgb(red: Int, green: Int, blue: Int): Color = Color(red = red, green = green, blue = blue)
+
+/**
+ * Builds one cursor layer from its SVG path data, applying the fill rule at parse time so the shape's
+ * holes render correctly.
+ *
+ * @param String       pathData SVG "d" attribute contents; may hold several "M..." subpaths.
+ * @param Color        fill     Solid fill color, or null for an unfilled (stroke-only) path.
+ * @param CursorStroke stroke   Outline description, or null for an unstroked (fill-only) path.
+ * @param Boolean      evenOdd  True to fill by the even-odd rule (holes); false for non-zero winding.
+ * @return CursorLayer The layer ready to compose into a [cursor].
+ */
+private fun layer(
+	pathData: String,
+	fill: Color? = null,
+	stroke: CursorStroke? = null,
+	evenOdd: Boolean = false,
+): CursorLayer {
+	val path = PathParser().parsePathString(pathData).toPath()
+
+	if (evenOdd) {
+		path.fillType = PathFillType.EvenOdd
+	}
+
+	return CursorLayer(path = path, fill = fill, stroke = stroke)
+}
+
+/**
+ * Bundles a cursor's layers with the viewport they are authored in and its hotspot, measuring the tight
+ * bounds of the painted art from the layer paths so drawing can anchor to the real art, not the viewport.
+ *
+ * @param Float         viewportWidth  Width of the authored coordinate box.
+ * @param Float         viewportHeight Height of the authored coordinate box.
+ * @param CursorLayer   layers         The paint layers, first to last.
+ * @param CursorHotspot hotspot        The point that tracks the pointer; defaults to the art's center.
+ * @return UmamoCursor The assembled cursor.
+ */
+private fun cursor(
+	viewportWidth: Float,
+	viewportHeight: Float,
+	vararg layers: CursorLayer,
+	hotspot: CursorHotspot = CursorHotspot.MiddleCenter,
+): UmamoCursor {
+	var left = Float.MAX_VALUE
+	var top = Float.MAX_VALUE
+	var right = -Float.MAX_VALUE
+	var bottom = -Float.MAX_VALUE
+
+	for (layer in layers) {
+		val layerBounds = layer.path.getBounds()
+		left = min(left, layerBounds.left)
+		top = min(top, layerBounds.top)
+		right = max(right, layerBounds.right)
+		bottom = max(bottom, layerBounds.bottom)
+	}
+
+	return UmamoCursor(
+		layers = layers.toList(),
+		viewportWidth = viewportWidth,
+		viewportHeight = viewportHeight,
+		bounds = Rect(left = left, top = top, right = right, bottom = bottom),
+		hotspot = hotspot,
+	)
+}
 
 /**
  * Draws [cursor] with its hotspot placed exactly on [anchor] (typically the pointer position), scaled so

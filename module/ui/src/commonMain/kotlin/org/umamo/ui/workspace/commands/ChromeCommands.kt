@@ -22,13 +22,13 @@ import org.umamo.ui.workspace.rowdrag.RowDragCancelController
  * tab navigation opens the Workspace menu, and the links, Quick Setup, and the two dialogs are three blocks of
  * Help.  Each block lists its rows in the order they are registered here.
  *
- * @param ShellOverlayState overlays The overlay flags the toggles flip.
- * @param AreaDragController dragController The area CORNER drag state area.dragCancel aborts.
+ * @param ShellOverlayState            overlays           The overlay flags the toggles flip.
+ * @param AreaDragController           dragController     The area CORNER drag state area.dragCancel aborts.
  * @param SplitterDragCancelController splitterDragCancel The divider-drag seam area.dragCancel also aborts;
  *   that drag's session lives in SplitContainer's own state, so it can only be reached through this.
- * @param RowDragCancelController rowDragCancel The row-drag seam row.dragCancel invokes.
- * @param WorkspaceLayoutController workspaces The layout state workspace.prev/next shift.
- * @param Function openLink Opens a project URL through the platform's handler.
+ * @param RowDragCancelController      rowDragCancel      The row-drag seam row.dragCancel invokes.
+ * @param WorkspaceLayoutController    workspaces         The layout state workspace.prev/next shift.
+ * @param Function                     openLink           Opens a project URL through the platform's handler.
  * @return List<Command> The commands to register.
  */
 internal fun chromeCommands(

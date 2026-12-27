@@ -28,7 +28,7 @@ class RowPreviewPlacementTest {
 	/**
 	 * The preview's position for a row, with the pointer where a case puts it.
 	 *
-	 * @param Rect row The hovered row's bounds.
+	 * @param Rect    row     The hovered row's bounds.
 	 * @param Offset? pointer The pointer, or null when it is not known.
 	 * @return IntOffset The preview's top-left.
 	 */
@@ -38,7 +38,7 @@ class RowPreviewPlacementTest {
 	 * Whether the preview placed at [position] covers [pointer].
 	 *
 	 * @param IntOffset position The preview's top-left.
-	 * @param Offset pointer The pointer.
+	 * @param Offset    pointer  The pointer.
 	 * @return Boolean True when the pointer is inside the preview.
 	 */
 	private fun covers(position: IntOffset, pointer: Offset): Boolean =

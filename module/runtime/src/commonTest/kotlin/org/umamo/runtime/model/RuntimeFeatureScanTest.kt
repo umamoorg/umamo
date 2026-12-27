@@ -49,6 +49,25 @@ class RuntimeFeatureScanTest {
 			rootPartId = null,
 		)
 
+	/** The parent counts where it keeps weight, and a member at weight 0 does not. */
+	@Test
+	fun aVertexUnderThreeDeformersIsUnlimitedWeights() {
+		/** The features in use of a drawable of one vertex, weighted to deformers by [weights]. */
+		fun inUse(target: RuntimeTarget, vararg weights: Float): Set<RuntimeFeature> {
+			val influences = weights.mapIndexed { influenceIndex, weight -> SkinInfluence(DeformerId("bone$influenceIndex"), intArrayOf(0), floatArrayOf(weight), FloatArray(2)) }
+			val mesh = DrawableMesh.withLocalEqualToCanvas(FloatArray(2), FloatArray(2), IntArray(0))
+
+			return model(drawables = listOf(drawable().copy(mesh = mesh, skin = SkinBinding(influences)))).unsupportedFeaturesInUse(target)
+		}
+
+		val unlimited = setOf(RuntimeFeature.UnlimitedVertexWeights)
+		assertEquals(unlimited, inUse(RuntimeTarget.Cubism53, 0.5f, 0.3f, 0.2f))
+		assertEquals(unlimited, inUse(RuntimeTarget.Ayagami53, 0.5f, 0.3f), "the parent holds the rest")
+		assertEquals(emptySet(), inUse(RuntimeTarget.Cubism53, 0.5f, 0.5f), "two carry it whole")
+		assertEquals(emptySet(), inUse(RuntimeTarget.Cubism53, 0.5f, 0.5f, 0f))
+		assertEquals(emptySet(), inUse(RuntimeTarget.NoTarget, 0.5f, 0.3f, 0.2f))
+	}
+
 	@Test
 	fun bareModelReportsNothingUnderAnyTarget() {
 		val bare = model()

@@ -1,11 +1,14 @@
 package org.umamo.edit
 
 import kotlinx.coroutines.flow.StateFlow
+import org.umamo.runtime.model.DeformerId
+import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.ParameterId
 
 /**
  * The tool settings a session carries between gestures and a saved document carries between sessions:
- * the 2D and UV cursors, the transform pivot mode, proportional editing, and the control each parameter shows.
+ * the 2D and UV cursors, the transform pivot mode, proportional editing, the control each parameter shows, and the
+ * weight tools' settings.
  * Unlike [SessionToolLatches] these survive mode switches and are laid in from [SessionViewState] at open; like
  * them they are never snapshotted and never enter the change bus.  [EditorSession] exposes this surface by
  * delegation.
@@ -85,6 +88,23 @@ interface SessionToolSettings {
 	 * @param Float depthWorld The depth along world Y, in world px, positive into the screen.
 	 */
 	fun setPivotDepth(depthWorld: Float)
+
+	/**
+	 * Adjusted strip rows stored for [kind] when its [RowMemory] is [RowMemory.Session].  Absent rows fall back to
+	 * the operation's default.  Not saved with the document.
+	 *
+	 * @param AdjustableOperationKind kind The operation.
+	 * @return List<OperatorParameter> The stored rows, empty before the first adjustment.
+	 */
+	fun adjustedRows(kind: AdjustableOperationKind): List<OperatorParameter>
+
+	/**
+	 * Merges [rows] into the stored adjusted rows for [kind].
+	 *
+	 * @param AdjustableOperationKind kind The operation.
+	 * @param List<OperatorParameter> rows The rows.
+	 */
+	fun keepAdjustedRows(kind: AdjustableOperationKind, rows: List<OperatorParameter>)
 
 	/**
 	 * How deep the points sit before a rotation about X or Z (see [DepthSurface]): T cycles it
@@ -185,8 +205,78 @@ interface SessionToolSettings {
 	/**
 	 * Sets the control [parameterId] shows, or puts it back on the preference.
 	 *
-	 * @param ParameterId parameterId The parameter, or a pair's horizontal member.
-	 * @param ParameterControl? control The control to show, or null to follow the preference.
+	 * @param ParameterId       parameterId The parameter, or a pair's horizontal member.
+	 * @param ParameterControl? control     The control to show, or null to follow the preference.
 	 */
 	fun setParameterControl(parameterId: ParameterId, control: ParameterControl?)
+
+	/**
+	 * Weight given by Assign (0 to 1), shared between the Vertex Groups panel and the operation strip.
+	 */
+	val vertexGroupWeight: StateFlow<Float>
+
+	/**
+	 * Sets the weight Assign gives, held to 0 through 1.  A value that is not a number is ignored.
+	 *
+	 * @param Float weight The weight.
+	 */
+	fun setVertexGroupWeight(weight: Float)
+
+	/**
+	 * Whether weight edits scale other unlocked bone weights to sum to 1 (defaults to true).  When false, weights are
+	 * only scaled down if the sum would exceed 1, and the parent absorbs the difference.
+	 */
+	val autoNormalize: StateFlow<Boolean>
+
+	/**
+	 * Turns Auto Normalize on or off, silently.
+	 *
+	 * @param Boolean autoNormalize Whether weight edits keep bone weights summing to 1.
+	 */
+	fun setAutoNormalize(autoNormalize: Boolean)
+
+	/**
+	 * Per-drawable active and locked vertex groups (see [VertexGroupState]).  Not snapshotted or marked dirty.
+	 */
+	val vertexGroups: StateFlow<Map<DrawableId, VertexGroupState>>
+
+	/**
+	 * Makes [group] the vertex group the weight tools act on for [drawableId]; a write that changes nothing publishes
+	 * nothing.
+	 *
+	 * @param DrawableId     drawableId The drawable.
+	 * @param VertexGroupRef group      The group to make active.
+	 */
+	fun setActiveVertexGroup(drawableId: DrawableId, group: VertexGroupRef)
+
+	/**
+	 * Sets which of [drawableId]'s vertex groups are locked, by their deformers; a write that changes nothing
+	 * publishes nothing.
+	 *
+	 * @param DrawableId      drawableId The drawable.
+	 * @param Set<DeformerId> locked     The deformers whose groups are locked.
+	 */
+	fun setLockedVertexGroups(drawableId: DrawableId, locked: Set<DeformerId>)
+
+	/**
+	 * The controller slot each parameter follows, numbered 1 to [CONTROLLER_SLOT_COUNT]; a parameter that is absent
+	 * follows none.  Kept the way [parameterControls] is: an entry outlives its parameter's deletion so an undo finds
+	 * it, and choosing a slot is no undo step and never marks the document dirty.
+	 */
+	val controllerSlots: StateFlow<Map<ParameterId, Int>>
+
+	/**
+	 * Puts [parameterId] on a controller slot, or takes it off the one it follows.
+	 *
+	 * @param ParameterId parameterId The parameter.
+	 * @param Int?        slot        The slot, 1 to [CONTROLLER_SLOT_COUNT], or null for none.
+	 */
+	fun setControllerSlot(parameterId: ParameterId, slot: Int?)
+
+	/**
+	 * The ids a new parameter must not be given: each one that holds a control pick or a controller slot.  Neither is
+	 * part of the history, so an entry waits under its id for an undo of the delete that removed its parameter, and a
+	 * new parameter on that id would take it up.
+	 */
+	val claimedParameterIds: Set<ParameterId>
 }

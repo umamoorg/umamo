@@ -15,6 +15,7 @@ import org.umamo.interop.ExportNoticeReason
 import org.umamo.interop.ExportReport
 import org.umamo.interop.cmo3.elementsOf
 import org.umamo.interop.cmo3TargetVersionNo
+import org.umamo.interop.skinning.StoredChains
 import org.umamo.runtime.model.AtlasTileId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.materializedParameterTree
@@ -62,22 +63,25 @@ public object Cmo3Conversion {
 	/**
 	 * Builds a fresh CMO3 for [puppet].
 	 *
-	 * @param PuppetModel puppet    The model to convert (the session's current state).
-	 * @param List        pages     The atlas pages, in model3 texture order - which for a model with placed
+	 * @param PuppetModel  puppet                The model to convert (the session's current state).
+	 * @param List         pages                 The atlas pages, in model3 texture order - which for a model with placed
 	 *                              tiles must be the model's own page order, since a placed tile's entry
 	 *                              lands on the page its placement counts (see Cmo3ConversionPages.kt).
-	 * @param Map         pageIndexByDrawableId Each drawable id's atlas page index; a drawable
+	 * @param Map          pageIndexByDrawableId Each drawable id's atlas page index; a drawable
 	 *                              missing here cannot bind a texture and surfaces as a notice.
-	 * @param String      modelName The document display name the skeleton records.
-	 * @param Long        nowMillis The wall-clock import timestamp the image chain records.
-	 * @param Int         obfuscateKey The container XOR key; the editor mints one per save.
-	 * @param Function    tileRasters The document's own pixels for a tile, or null when it holds
+	 * @param String       modelName             The document display name the skeleton records.
+	 * @param Long         nowMillis             The wall-clock import timestamp the image chain records.
+	 * @param Int          obfuscateKey          The container XOR key; the editor mints one per save.
+	 * @param Function     tileRasters           The document's own pixels for a tile, or null when it holds
 	 *                              none; a tile with a raster and an inventory row writes its real
 	 *                              layer, every other drawable takes the crop stand-in.  A
 	 *                              MOC3-origin document has no tiles and passes nothing.
-	 * @param RasterImage modelThumbnail The model's rest-pose thumbnail the three model icons fit,
+	 * @param RasterImage  modelThumbnail        The model's rest-pose thumbnail the three model icons fit,
 	 *                              or null for the blank icons the editor writes for a model it
 	 *                              never rendered.
+	 * @param StoredChains storedChains          The file [puppet]'s skins were merged from, a MOC3's, so each
+	 *                              is written back as the segments, glue, and part that file holds;
+	 *                              null writes each skin as the Skinning command would.
 	 * @return Result The fresh model plus the reconcile report.
 	 */
 	public fun freshCmo3(
@@ -89,13 +93,14 @@ public object Cmo3Conversion {
 		obfuscateKey: Int,
 		tileRasters: (AtlasTileId) -> RasterImage? = { null },
 		modelThumbnail: RasterImage? = null,
+		storedChains: StoredChains? = null,
 	): Result {
 		// Real layers first: a drawable whose tile has a raster and an inventory row writes that
 		// raster as its own layer, and leaves the crop path - the twin co-location included, since a
 		// real tile's model image is the single-placement shape by construction.
 		val sourceImages = Cmo3SourceLayerWeb.inputsOf(puppet, tileRasters)
 		val realDrawableIds = sourceImages.flatMapTo(HashSet()) { image -> image.layers.flatMap { layer -> layer.drawableIds } }
-		val cropPageIndexByDrawableId = pageIndexByDrawableId.filterKeys { drawableId -> drawableId !in realDrawableIds }
+		val cropPageIndexByDrawableId = pageIndexOfEachDrawable(puppet, pageIndexByDrawableId).filterKeys { drawableId -> drawableId !in realDrawableIds }
 		// Baked twins (one atlas slot, several canvas placements) are unrepresentable in the
 		// model-image web; the prepass gives every further placement the representative's canvas
 		// mesh, as official files do, so each slot keeps one placement and one material.  Everything
@@ -156,7 +161,9 @@ public object Cmo3Conversion {
 			binding?.let { resolved -> bindings[drawable.id.raw] = resolved }
 		}
 
-		val report = Cmo3Export.apply(effectivePuppet, model, bindings)
+		// A skinned drawable goes in whole: one region and one binding, which the reconcile hands to each mesh it
+		// cuts the drawable into.
+		val report = Cmo3Export.apply(effectivePuppet, model, bindings, storedChains = storedChains)
 		// An export whose art did not all come from real layers - a drawable sliced out of a page or
 		// bound to no page, or a document with no real layer to write at all - is source-art-less, so
 		// the notice leads the report rather than hiding behind the per-entity findings.  It is the
@@ -186,6 +193,32 @@ public object Cmo3Conversion {
 			}
 
 		return Result(model, report.copy(notices = leading + unresolvedBindings + report.notices), effectivePuppet)
+	}
+
+	/**
+	 * Each drawable's page, with a drawable the page set does not know by its own ID keyed through the one it
+	 * samples through when the puppet no longer holds that one: A merged chain that took its part's ID is keyed
+	 * by its first segment (MOC3 §5.6), which only the file has.
+	 *
+	 * @param PuppetModel puppet                The model to convert.
+	 * @param Map         pageIndexByDrawableId Each drawable ID's atlas page index, as the page set knows them.
+	 * @return Map<String, Int> The page of each of the puppet's drawables that has one, by its own ID.
+	 */
+	private fun pageIndexOfEachDrawable(puppet: PuppetModel, pageIndexByDrawableId: Map<String, Int>): Map<String, Int> {
+		val heldIds = puppet.drawables.mapTo(HashSet()) { drawable -> drawable.id }
+		val keyedThroughTheFile = puppet.drawables.filter { drawable -> drawable.id.raw !in pageIndexByDrawableId && drawable.textureSourceId?.let { sourceId -> sourceId !in heldIds } == true }
+
+		if (keyedThroughTheFile.isEmpty()) {
+			return pageIndexByDrawableId
+		}
+
+		val resolved = HashMap(pageIndexByDrawableId)
+
+		for (drawable in keyedThroughTheFile) {
+			pageIndexByDrawableId[checkNotNull(drawable.textureSourceId).raw]?.let { pageIndex -> resolved[drawable.id.raw] = pageIndex }
+		}
+
+		return resolved
 	}
 
 	/**

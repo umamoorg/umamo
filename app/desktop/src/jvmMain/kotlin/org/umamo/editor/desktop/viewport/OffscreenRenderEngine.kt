@@ -13,6 +13,7 @@ import org.umamo.render.gl.GlRenderDevice
 import org.umamo.render.puppet.ModelUpdateKind
 import org.umamo.render.puppet.PuppetRenderer
 import org.umamo.runtime.model.ChannelValue
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.KeyableTarget
@@ -24,7 +25,6 @@ import org.umamo.ui.viewport.AreaOverlays
 import org.umamo.ui.viewport.AtlasPageBinding
 import org.umamo.ui.viewport.LiveParams
 import org.umamo.ui.viewport.UvSceneContent
-import org.umamo.ui.viewport.posedLattices
 
 /*
  * The desktop render engine.  This file is the GL-owning wiring: the thread, the context, the renderer
@@ -71,12 +71,12 @@ private const val BUSY_MILLIS = 1L
  * from the UI thread.  What the UI thread calls is [start], [dispose], [requestSnapshot], and the
  * pure-CPU reads of [puppetRenderer].
  *
- * @param PuppetModel puppet The rig to render.
+ * @param PuppetModel    puppet   The rig to render.
  * @param PuppetTextures textures The atlas page(s) the renderer uploads at initGl: the same instance [inputs]
  *   was built over, so the applied binding it seeds tags the pages actually resident.
- * @property LiveParams liveParams The shared parameter hand-off (drives re-render on change).
- * @property ViewportAreaRegistry registry The area slots this engine renders and fits.
- * @property EngineRenderInputs inputs The render inputs the UI thread pushes, read each frame.
+ * @property LiveParams           liveParams The shared parameter hand-off (drives re-render on change).
+ * @property ViewportAreaRegistry registry   The area slots this engine renders and fits.
+ * @property EngineRenderInputs   inputs     The render inputs the UI thread pushes, read each frame.
  */
 internal class OffscreenRenderEngine(
 	puppet: PuppetModel,
@@ -136,8 +136,8 @@ internal class OffscreenRenderEngine(
 	// wholesale on the UI thread, so a reference change is exactly "something moved".
 	private var lastParams: Map<ParameterId, Float>? = null
 	private var lastOverrides: Map<KeyableTarget, ChannelValue>? = null
-	private var lastLatticeOverrides: Map<DeformerId, WarpLatticeForm>? = null
-	private var lastLatticePreview: Map<DeformerId, WarpLatticeForm>? = null
+	private var lastFormOverrides: DeformerFormOverrides? = null
+	private var lastFormPreview: DeformerFormOverrides? = null
 	private var lastShown: Set<DrawableId>? = null
 
 	// The model the renderer was last pointed at, and the artwork mapping it was last handed.
@@ -288,16 +288,16 @@ internal class OffscreenRenderEngine(
 		// the render order - when the pose, the visibility cascade, OR the render order changes.  A
 		// visibility toggle or a layer reorder leaves the params untouched, so without these checks the
 		// draw list would never refresh. setShownDrawables / updateModel run first so setPose uses them.
-		// The override and lattice maps are compared by identity like the params map: all are swapped wholesale
+		// The override maps and the form holders are compared by identity like the params map: all are swapped wholesale
 		// on the UI thread, so a reference change is exactly "something moved".  A push that moved mesh
 		// positions alone - every preview push of a Grab - keeps the pose: the renderer kept its pose
 		// inputs and refreshed what reads positions, so a rebake would only redo them.
 		val overrides = liveParams.channelOverrides
-		val latticeOverrides = liveParams.latticeOverrides
-		val latticePreview = liveParams.latticePreview
+		val formOverrides = liveParams.formOverrides
+		val formPreview = liveParams.formPreview
 		val modelChanged = orderModel !== lastModel
-		val latticesChanged = latticeOverrides !== lastLatticeOverrides || latticePreview !== lastLatticePreview
-		val poseInputsChanged = params !== lastParams || overrides !== lastOverrides || latticesChanged || shown !== lastShown
+		val formsChanged = formOverrides !== lastFormOverrides || formPreview !== lastFormPreview
+		val poseInputsChanged = params !== lastParams || overrides !== lastOverrides || formsChanged || shown !== lastShown
 
 		if (poseInputsChanged || modelChanged) {
 			renderer.setShownDrawables(shown)
@@ -311,13 +311,13 @@ internal class OffscreenRenderEngine(
 			}
 
 			if (poseFollowsHandoff(poseInputsChanged, modelUpdate)) {
-				renderer.setPose(params, overrides, posedLattices(latticeOverrides, latticePreview))
+				renderer.setPose(params, overrides, formOverrides + formPreview)
 			}
 
 			lastParams = params
 			lastOverrides = overrides
-			lastLatticeOverrides = latticeOverrides
-			lastLatticePreview = latticePreview
+			lastFormOverrides = formOverrides
+			lastFormPreview = formPreview
 			lastShown = shown
 			paramsVersion++
 		}
@@ -412,12 +412,12 @@ internal class OffscreenRenderEngine(
 	 * resolve framebuffer, then kicks off an asynchronous read-back gated by a fence.  Marks the slot
 	 * in-flight; the result is posted later by [FrameReadbackQueue.collect].
 	 *
-	 * @param String areaId The area's id.
-	 * @param AreaSlot slot The area being rendered.
-	 * @param Int width The render width in pixels.
-	 * @param Int height The render height in pixels.
-	 * @param ViewportCamera camera The view to project through.
-	 * @param Int renderScale Framebuffer pixels per display pixel for THIS render: the settle scale for
+	 * @param String         areaId      The area's id.
+	 * @param AreaSlot       slot        The area being rendered.
+	 * @param Int            width       The render width in pixels.
+	 * @param Int            height      The render height in pixels.
+	 * @param ViewportCamera camera      The view to project through.
+	 * @param Int            renderScale Framebuffer pixels per display pixel for THIS render: the settle scale for
 	 *   a still frame, the interactive scale while the size is in motion.
 	 */
 	private fun issueRender(
@@ -453,10 +453,10 @@ internal class OffscreenRenderEngine(
 		// Read AFTER the versions above, like the selection: a publish stores its value before it bumps, so one
 		// landing after that read leaves this render stamped with the older version and the area renders again.
 		// Applying these in the hand-off instead would let an area stamp itself fresh over a frame that drew the
-		// outgoing overlay.  The puppet's overlay, lattices, and direct cage are renderer-wide state a UV render
+		// outgoing overlay.  The puppet's overlay, deformers, and direct cage are renderer-wide state a UV render
 		// never reads (a UV area's overlay rides its content, below); the palette colors both.
 		renderer.setMeshOverlay(inputs.meshOverlay)
-		renderer.setLatticeOverlay(inputs.latticeOverlay)
+		renderer.setDeformerOverlay(inputs.deformerOverlay)
 		renderer.setEditDirectOverlay(inputs.editDirectOverlay)
 		renderer.setMeshOverlayPalette(inputs.meshOverlayPalette)
 

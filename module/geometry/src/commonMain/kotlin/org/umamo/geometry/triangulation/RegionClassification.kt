@@ -1,5 +1,8 @@
 package org.umamo.geometry.triangulation
 
+/** A triangle no crossing has reached yet. */
+private const val UNVISITED: Int = -1
+
 /**
  * Which triangles lie inside the boundary rings, by the even-odd rule.
  *
@@ -62,6 +65,3 @@ internal fun classifyRegions(triangulation: HalfEdgeTriangulation): RegionClassi
 
 	return RegionClassification(inside, consistent)
 }
-
-/** A triangle no crossing has reached yet. */
-private const val UNVISITED: Int = -1

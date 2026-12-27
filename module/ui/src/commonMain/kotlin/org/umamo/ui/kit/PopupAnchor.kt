@@ -27,12 +27,12 @@ private class AnchorPress {
  * clickable so the anchor toggles its popup.  A press on the anchor of an open popup closes it, and only
  * a press on the anchor of a closed one runs [onClick].
  *
- * @param Boolean expanded Whether the anchor's popup is showing.
+ * @param Boolean                   expanded          Whether the anchor's popup is showing.
  * @param MutableInteractionSource? interactionSource The hover and press source the anchor's face reads, or
  *   null for none.
- * @param Indication? indication The press and hover indication, or null for none.
- * @param Boolean enabled When false, clicks are inert.
- * @param Function onClick Called on a click whose press landed while the popup was closed.
+ * @param Indication?               indication        The press and hover indication, or null for none.
+ * @param Boolean                   enabled           When false, clicks are inert.
+ * @param Function                  onClick           Called on a click whose press landed while the popup was closed.
  * @return Modifier The modifier with the anchor's click attached.
  * @pre The popup dismisses itself on a press outside its bounds, as a Compose Popup does by default.
  */

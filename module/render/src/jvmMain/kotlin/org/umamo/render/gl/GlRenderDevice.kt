@@ -38,20 +38,25 @@ import org.umamo.render.glsl.axisFragmentShader
 import org.umamo.render.glsl.axisVertexShader
 import org.umamo.render.glsl.compositeFragmentShader
 import org.umamo.render.glsl.compositeVertexShader
-import org.umamo.render.glsl.glueVertexShader
 import org.umamo.render.glsl.gridFragmentShader
 import org.umamo.render.glsl.gridVertexShader
 import org.umamo.render.glsl.overlayDotVertexShader
 import org.umamo.render.glsl.overlayEdgeVertexShader
 import org.umamo.render.glsl.overlayFaceFillVertexShader
 import org.umamo.render.glsl.overlayFragmentShader
+import org.umamo.render.glsl.overlayWeightFillVertexShader
+import org.umamo.render.glsl.overlayWeightFragmentShader
 import org.umamo.render.glsl.puppetFragmentShader
+import org.umamo.render.glsl.puppetStoreVertexShader
 import org.umamo.render.glsl.puppetVertexShader
 import org.umamo.render.glsl.tfDeformVertexShader
 import org.umamo.render.glsl.tfDiscardFragmentShader
 import org.umamo.render.puppet.GlueVertexAttributes
 import org.umamo.render.puppet.flipRowsVertically
 import java.nio.ByteBuffer
+
+/** This backend is desktop OpenGL 3.3 core; the shared GLSL is emitted for it. */
+private val DIALECT = GlslDialect.Core330
 
 /**
  * The desktop OpenGL 3.3 core [RenderDevice], over LWJGL.
@@ -62,7 +67,7 @@ import java.nio.ByteBuffer
  *
  * A near-transliteration of this becomes the Android GLES 3.0 device: the calls are the same, differing
  * only in binding style (LWJGL statics vs the GLES out-param form) and the one place GLES 3.0 lacks a
- * texture buffer (the glue and overlay stores, [createDeformedPositionStore], where the GLES port repacks
+ * texture buffer (the puppet's and the overlay's stores, [createDeformedPositionStore], where the GLES port repacks
  * as a 2D texture behind [DeformedPositionStore]).
  */
 class GlRenderDevice : RenderDevice {
@@ -254,7 +259,7 @@ class GlRenderDevice : RenderDevice {
 			val (vertexSource, fragmentSource) = sourcesFor(spec.purpose)
 			val program = linkGlProgram(vertexSource, fragmentSource, spec.purpose.name)
 			// The art programs alone write a pass's draw-order buffer; every other program's single output stays on the color target.
-			val writesDrawOrder = spec.purpose == PipelinePurpose.PuppetDeformDraw || spec.purpose == PipelinePurpose.PuppetGlueDraw
+			val writesDrawOrder = spec.purpose == PipelinePurpose.PuppetDeformDraw || spec.purpose == PipelinePurpose.PuppetStoreDraw
 			GlRenderPipeline(program, spec.blend, spec.cullBackFaces, GlUniformLocations(program), writesDrawOrder)
 		}
 
@@ -316,10 +321,10 @@ class GlRenderDevice : RenderDevice {
 	 * integer indices per instance - an overlay domain's edges (2) or triangles (3) - read every [entriesPerInstance]th
 	 * entry.  The array stays bound, for the caller to add its flag attribute.
 	 *
-	 * @param Int vertexArray The vertex array to fill.
-	 * @param IntArray indices The per-instance indices.
-	 * @param Int componentsPerInstance The indices per instance.
-	 * @param Int entriesPerInstance How many entries of [componentsPerInstance] indices one instance steps over.
+	 * @param Int      vertexArray           The vertex array to fill.
+	 * @param IntArray indices               The per-instance indices.
+	 * @param Int      componentsPerInstance The indices per instance.
+	 * @param Int      entriesPerInstance    How many entries of [componentsPerInstance] indices one instance steps over.
 	 * @return Int The index buffer.
 	 */
 	private fun bindInstancedIndices(vertexArray: Int, indices: IntArray, componentsPerInstance: Int, entriesPerInstance: Int = 1): Int {
@@ -428,6 +433,29 @@ class GlRenderDevice : RenderDevice {
 		}
 	}
 
+	override fun updateOverlayMeshWeights(buffers: OverlayMeshBuffers, cornerWeights: FloatArray) {
+		val glBuffers = buffers as GlOverlayMeshBuffers
+		check(cornerWeights.size == glBuffers.faceCount * 3) { "three weights per triangle: ${cornerWeights.size} for ${glBuffers.faceCount} triangles" }
+
+		if (glBuffers.faceVao == 0) {
+			return
+		}
+
+		if (glBuffers.faceWeightVbo != 0) {
+			subDataArrayBuffer(glBuffers.faceWeightVbo, cornerWeights)
+
+			return
+		}
+
+		// The face fill and the face dots draw from this array too and declare no such attribute, so they ignore it.
+		GL30.glBindVertexArray(glBuffers.faceVao)
+		glBuffers.faceWeightVbo = uploadArrayBuffer(cornerWeights, GL15.GL_DYNAMIC_DRAW)
+		GL20.glEnableVertexAttribArray(2)
+		GL20.glVertexAttribPointer(2, 3, GL11.GL_FLOAT, false, 3 * Float.SIZE_BYTES, 0L)
+		GL33.glVertexAttribDivisor(2, 1)
+		GL30.glBindVertexArray(0)
+	}
+
 	override fun destroyOverlayMeshBuffers(buffers: OverlayMeshBuffers) {
 		val glBuffers = buffers as GlOverlayMeshBuffers
 
@@ -437,7 +465,7 @@ class GlRenderDevice : RenderDevice {
 			}
 		}
 
-		for (vbo in intArrayOf(glBuffers.edgeVbo, glBuffers.edgeFlagVbo, glBuffers.faceVbo, glBuffers.faceFlagVbo, glBuffers.faceDotVbo, glBuffers.vertexFlagVbo)) {
+		for (vbo in intArrayOf(glBuffers.edgeVbo, glBuffers.edgeFlagVbo, glBuffers.faceVbo, glBuffers.faceFlagVbo, glBuffers.faceWeightVbo, glBuffers.faceDotVbo, glBuffers.vertexFlagVbo)) {
 			if (vbo != 0) {
 				GL15.glDeleteBuffers(vbo)
 			}
@@ -679,12 +707,13 @@ class GlRenderDevice : RenderDevice {
 	private fun sourcesFor(purpose: PipelinePurpose): Pair<String, String> =
 		when (purpose) {
 			PipelinePurpose.PuppetDeformDraw -> puppetVertexShader(DIALECT) to puppetFragmentShader(DIALECT)
-			PipelinePurpose.PuppetGlueDraw -> glueVertexShader(DIALECT) to puppetFragmentShader(DIALECT)
+			PipelinePurpose.PuppetStoreDraw -> puppetStoreVertexShader(DIALECT) to puppetFragmentShader(DIALECT)
 			PipelinePurpose.AtlasPageDraw -> atlasPageVertexShader(DIALECT) to puppetFragmentShader(DIALECT)
 			PipelinePurpose.GridBackdrop -> gridVertexShader(DIALECT) to gridFragmentShader(DIALECT)
 			PipelinePurpose.WorldAxisLine -> axisVertexShader(DIALECT) to axisFragmentShader(DIALECT)
 			PipelinePurpose.Composite -> compositeVertexShader(DIALECT) to compositeFragmentShader(DIALECT)
 			PipelinePurpose.OverlayFaceFill -> overlayFaceFillVertexShader(DIALECT) to overlayFragmentShader(DIALECT, OverlayShape.Fill)
+			PipelinePurpose.OverlayWeightFill -> overlayWeightFillVertexShader(DIALECT) to overlayWeightFragmentShader(DIALECT)
 			PipelinePurpose.OverlayEdge -> overlayEdgeVertexShader(DIALECT) to overlayFragmentShader(DIALECT, OverlayShape.Band)
 			PipelinePurpose.OverlayVertexDot -> overlayDotVertexShader(DIALECT, fromFaceCentroid = false) to overlayFragmentShader(DIALECT, OverlayShape.Round)
 			PipelinePurpose.OverlayFaceDot -> overlayDotVertexShader(DIALECT, fromFaceCentroid = true) to overlayFragmentShader(DIALECT, OverlayShape.Round)
@@ -776,7 +805,7 @@ class GlRenderDevice : RenderDevice {
 	/**
 	 * Replaces a flag buffer's contents in place.
 	 *
-	 * @param Int vbo The buffer name.
+	 * @param Int       vbo   The buffer name.
 	 * @param ByteArray flags The new flags, at the buffer's size.
 	 */
 	private fun subDataFlagBuffer(vbo: Int, flags: ByteArray) {
@@ -812,7 +841,7 @@ class GlRenderDevice : RenderDevice {
 	 * Uploads a float array into a fresh GL_ARRAY_BUFFER with the given usage; leaves it bound.
 	 *
 	 * @param FloatArray values The floats to upload.
-	 * @param Int usage The GL usage hint.
+	 * @param Int        usage  The GL usage hint.
 	 * @return Int The new buffer's name.
 	 */
 	private fun uploadArrayBuffer(values: FloatArray, usage: Int): Int {
@@ -834,7 +863,7 @@ class GlRenderDevice : RenderDevice {
 	/**
 	 * Re-specifies a whole array buffer's contents in place, reusing the scratch buffer.
 	 *
-	 * @param Int vbo The buffer to rewrite.
+	 * @param Int        vbo    The buffer to rewrite.
 	 * @param FloatArray values The floats to write.
 	 */
 	private fun subDataArrayBuffer(vbo: Int, values: FloatArray) {
@@ -849,15 +878,12 @@ class GlRenderDevice : RenderDevice {
 	}
 }
 
-/** This backend is desktop OpenGL 3.3 core; the shared GLSL is emitted for it. */
-private val DIALECT = GlslDialect.Core330
-
 /**
- * Interleaves a mesh's planned weld attributes into the 12-byte-per-vertex form the glue VAO reads:
+ * Interleaves a mesh's planned weld attributes into the 12-byte-per-vertex form a store mesh's VAO reads:
  * int partner global index, int glue index, float weld weight, in the native byte order [BufferUtils]
  * allocates - which is what `glVertexAttribIPointer` reads back.
  *
- * The layout is GL's; `org.umamo.render.puppet.planGlueLayout` decided the values.  A free function, not
+ * The layout is GL's; `org.umamo.render.puppet.planPositionStoreLayout` decided the values.  A free function, not
  * a device method, since it touches no device state.
  *
  * @param GlueVertexAttributes attributes The mesh's planned per-vertex weld attributes.
@@ -899,7 +925,7 @@ internal fun linkGlProgram(vertexSource: String, fragmentSource: String, label: 
 /**
  * Compiles and attaches both stages onto a fresh program (not yet linked, so the TF varyings can be set).
  *
- * @param String vertexSource The vertex stage's GLSL.
+ * @param String vertexSource   The vertex stage's GLSL.
  * @param String fragmentSource The fragment stage's GLSL.
  * @return Int The unlinked program's name.
  */
@@ -916,7 +942,7 @@ internal fun attachGlShaders(vertexSource: String, fragmentSource: String): Int 
 /**
  * Compiles one shader stage, throwing with the info log if compilation fails.
  *
- * @param Int stage The GL shader stage.
+ * @param Int    stage  The GL shader stage.
  * @param String source The stage's GLSL.
  * @return Int The compiled shader's name.
  */

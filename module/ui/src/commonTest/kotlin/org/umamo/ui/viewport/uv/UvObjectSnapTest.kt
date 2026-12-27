@@ -163,10 +163,10 @@ class UvObjectSnapTest {
 	/**
 	 * Runs one Object-mode snap over the rig's page as the overlay would, decoding on an unconfined dispatcher.
 	 *
-	 * @param EditorSession session The session.
-	 * @param UvSnapKind kind The snap.
+	 * @param EditorSession       session The session.
+	 * @param UvSnapKind          kind    The snap.
 	 * @param UvPlacementSurface? surface The shown page, or null for a source layer.
-	 * @param GridConfig grid The area's grid.
+	 * @param GridConfig          grid    The area's grid.
 	 */
 	private suspend fun snap(session: EditorSession, kind: UvSnapKind, surface: UvPlacementSurface? = uvRigPlacementSurface(), grid: GridConfig = GridConfig()) {
 		val frame = uvRigPageFrame()
@@ -185,7 +185,7 @@ class UvObjectSnapTest {
 	 * A tile's origin in display space, from the footprint lookup the handler uses.
 	 *
 	 * @param EditorSession session The session.
-	 * @param AtlasTileId tileId The tile.
+	 * @param AtlasTileId   tileId  The tile.
 	 * @return Pair<Float, Float> The origin.
 	 */
 	private fun originOf(session: EditorSession, tileId: AtlasTileId): Pair<Float, Float> =
@@ -206,9 +206,9 @@ class UvObjectSnapTest {
 	/**
 	 * Places the UV cursor at a display-space point on the page.
 	 *
-	 * @param EditorSession session The session.
-	 * @param Float displayX The point's display x.
-	 * @param Float displayY The point's display y.
+	 * @param EditorSession session  The session.
+	 * @param Float         displayX The point's display x.
+	 * @param Float         displayY The point's display y.
 	 */
 	private fun placeCursorAt(session: EditorSession, displayX: Float, displayY: Float) {
 		val (cursorU, cursorV) = uvRigPageFrame().storedUvAt(displayX, displayY)
@@ -218,9 +218,9 @@ class UvObjectSnapTest {
 	/**
 	 * Asserts two display points agree within the float tolerance.
 	 *
-	 * @param Pair expected The expected point.
-	 * @param Pair actual The actual point.
-	 * @param String message What the point is.
+	 * @param Pair   expected The expected point.
+	 * @param Pair   actual   The actual point.
+	 * @param String message  What the point is.
 	 */
 	private fun assertPoint(expected: Pair<Float, Float>, actual: Pair<Float, Float>, message: String) {
 		assertEquals(expected.first, actual.first, TOLERANCE, "$message (x)")

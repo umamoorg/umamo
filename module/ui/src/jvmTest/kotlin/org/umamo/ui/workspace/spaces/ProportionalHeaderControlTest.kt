@@ -168,9 +168,9 @@ class ProportionalHeaderControlTest {
 	/**
 	 * Mounts a work-surface header over [session] with the real proportional commands registered.
 	 *
-	 * @param SpaceKind kind The work surface whose header to mount.
+	 * @param SpaceKind     kind    The work surface whose header to mount.
 	 * @param EditorSession session The session the header reads and the commands drive.
-	 * @param AreaScope scope The hosting area's scope.
+	 * @param AreaScope     scope   The hosting area's scope.
 	 */
 	private fun ComposeUiTest.mountHeader(kind: SpaceKind, session: EditorSession, scope: AreaScope = AreaScope(HEADER_TEST_AREA_ID)) {
 		val commands = CommandRegistry()

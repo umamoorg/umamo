@@ -20,8 +20,8 @@ class RasterAlphaTest {
 	/**
 	 * One pixel's channels as ints.
 	 *
-	 * @param RasterImage image       The raster.
-	 * @param Int         pixelIndex  Which pixel of the row.
+	 * @param RasterImage image      The raster.
+	 * @param Int         pixelIndex Which pixel of the row.
 	 * @return List<Int> The four channels.
 	 */
 	private fun pixel(image: RasterImage, pixelIndex: Int): List<Int> = (0 until 4).map { channel -> image.rgba[pixelIndex * 4 + channel].toInt() and 0xFF }

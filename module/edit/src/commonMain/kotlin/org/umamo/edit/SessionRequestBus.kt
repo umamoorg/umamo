@@ -68,8 +68,8 @@ internal class SessionRequestBus : SessionRequests {
 	/**
 	 * Requests a geometry-dependent snap (see [SessionRequests.requestSnap]).
 	 *
-	 * @param SnapKind kind The snap to perform.
-	 * @param String? areaId The executing overlay's area, resolved at command dispatch; null no-ops.
+	 * @param SnapKind kind   The snap to perform.
+	 * @param String?  areaId The executing overlay's area, resolved at command dispatch; null no-ops.
 	 */
 	override fun requestSnap(kind: SnapKind, areaId: String?) {
 		mutableSnapRequests.tryEmit(SnapRequest(kind, areaId))
@@ -78,8 +78,8 @@ internal class SessionRequestBus : SessionRequests {
 	/**
 	 * Requests a To Shape (see [SessionRequests.requestToShape]).
 	 *
-	 * @param TargetShape shape The surface to wrap the selected points onto.
-	 * @param String? areaId The executing overlay's area, resolved at command dispatch; null no-ops.
+	 * @param TargetShape shape  The surface to wrap the selected points onto.
+	 * @param String?     areaId The executing overlay's area, resolved at command dispatch; null no-ops.
 	 */
 	override fun requestToShape(shape: TargetShape, areaId: String?) {
 		mutableToShapeRequests.tryEmit(ToShapeRequest(shape, areaId))
@@ -89,7 +89,7 @@ internal class SessionRequestBus : SessionRequests {
 	 * Requests a Select Linked for one area's overlay to execute (see [SessionRequests.requestSelectLinked]).
 	 *
 	 * @param Boolean fromSelection True to flood from the whole selection (Ctrl+L), false from the cursor (L).
-	 * @param String? areaId The executing overlay's area, resolved at command dispatch; null no-ops.
+	 * @param String? areaId        The executing overlay's area, resolved at command dispatch; null no-ops.
 	 */
 	override fun requestSelectLinked(fromSelection: Boolean, areaId: String?) {
 		mutableSelectLinkedRequests.tryEmit(SelectLinkedRequest(fromSelection, areaId))
@@ -158,7 +158,7 @@ internal class SessionRequestBus : SessionRequests {
  * pointer crosses areas between resumptions.
  *
  * @property Boolean fromSelection True to flood from the whole selection (Ctrl+L), false from the cursor (L).
- * @property String? areaId The area whose overlay executes, or null when no surface was ever touched
+ * @property String? areaId        The area whose overlay executes, or null when no surface was ever touched
  *   (then no collector matches and the request is a clean no-op).
  */
 data class SelectLinkedRequest(val fromSelection: Boolean, val areaId: String?)
@@ -169,8 +169,8 @@ data class SelectLinkedRequest(val fromSelection: Boolean, val areaId: String?)
  * exactly like [SelectLinkedRequest] - there is no area answer anywhere else for a collector to fall back
  * on, so gating on this id is the whole mechanism.
  *
- * @property UvSnapKind kind The snap operation to perform.
- * @property String? areaId The UV editor area whose overlay executes, or null when the hovered surface
+ * @property UvSnapKind kind   The snap operation to perform.
+ * @property String?    areaId The UV editor area whose overlay executes, or null when the hovered surface
  *   was not a UV editor (then no collector matches and the request is a clean no-op).
  */
 data class UvSnapRequest(val kind: UvSnapKind, val areaId: String?)
@@ -184,7 +184,7 @@ data class UvSnapRequest(val kind: UvSnapKind, val areaId: String?)
  * when it executes.
  *
  * @property Boolean mirrorU True to mirror horizontally, false vertically.
- * @property String? areaId The UV editor area whose overlay executes, or null when the hovered surface
+ * @property String? areaId  The UV editor area whose overlay executes, or null when the hovered surface
  *   was not a UV editor (then no collector matches and the request is a clean no-op).
  */
 data class UvMirrorRequest(val mirrorU: Boolean, val areaId: String?)
@@ -207,8 +207,8 @@ enum class UvPageKind {
  * exactly like [UvSnapRequest] - there is no area answer anywhere else for a collector to fall back
  * on, so gating on this id is the whole mechanism.
  *
- * @property UvPageKind kind The page operation to perform.
- * @property String? areaId The UV editor area that executes, or null when the hovered surface was not
+ * @property UvPageKind kind   The page operation to perform.
+ * @property String?    areaId The UV editor area that executes, or null when the hovered surface was not
  *   a UV editor (then no collector matches and the request is a clean no-op).
  */
 data class UvPageRequest(val kind: UvPageKind, val areaId: String?)
@@ -223,8 +223,8 @@ data class UvPageRequest(val kind: UvPageKind, val areaId: String?)
  * read a shared volatile to decide whether it is the one, which can double- or zero-execute when the
  * pointer crosses areas between resumptions.
  *
- * @property SnapKind kind The snap operation to perform.
- * @property String? areaId The viewport area whose overlay executes, or null when the pointer is not on a
+ * @property SnapKind kind   The snap operation to perform.
+ * @property String?  areaId The viewport area whose overlay executes, or null when the pointer is not on a
  *   viewport (then no collector matches and the request is a clean no-op).
  */
 data class SnapRequest(val kind: SnapKind, val areaId: String?)
@@ -234,8 +234,8 @@ data class SnapRequest(val kind: SnapKind, val areaId: String?)
  * resolved ONCE at command dispatch and carried in the payload, as [SnapRequest]'s is, so exactly one of the open
  * viewports runs it; that viewport's operation strip then carries the rows that switch the shape after the fact.
  *
- * @property TargetShape shape The surface the selected points wrap onto first.
- * @property String? areaId The viewport area whose overlay executes, or null when the pointer is not on a viewport
+ * @property TargetShape shape  The surface the selected points wrap onto first.
+ * @property String?     areaId The viewport area whose overlay executes, or null when the pointer is not on a viewport
  *   (then no collector matches and the request is a clean no-op).
  */
 data class ToShapeRequest(val shape: TargetShape, val areaId: String?)

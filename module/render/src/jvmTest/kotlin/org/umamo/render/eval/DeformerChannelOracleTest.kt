@@ -197,8 +197,8 @@ class DeformerChannelOracleTest {
 	 * One parameter moves at a time on purpose.  A combined sweep would multiply out to thousands of
 	 * dumps, and a mismatch in one would not say which axis caused it.
 	 *
-	 * @param MocDocument       mocDocument       The decoded model (for parameter defaults).
-	 * @param Map               drivingParameters Parameter id → key positions to visit.
+	 * @param MocDocument mocDocument       The decoded model (for parameter defaults).
+	 * @param Map         drivingParameters Parameter id → key positions to visit.
 	 * @return List<Map<String, Float>> The poses to evaluate, default pose first.
 	 */
 	private fun derivePoses(mocDocument: MocDocument, drivingParameters: Map<String, FloatArray>): List<Map<String, Float>> {

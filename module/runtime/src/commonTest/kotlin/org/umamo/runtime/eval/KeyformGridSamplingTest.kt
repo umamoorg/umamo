@@ -218,6 +218,23 @@ class KeyformGridSamplingTest {
 		assertEquals(listOf(1f, 2f), deltas.toList())
 	}
 
+	/** A grid with no cell at the default pose has no reference, the same as a warp's lattice there. */
+	@Test
+	fun meshGridDefaultDeltasCellLessGridReturnsNull() {
+		val cellLess = KeyformGrid<MeshDeltaForm>(listOf(KeyformAxis(angleX, floatArrayOf(0f, 1f))), emptyList())
+		assertNull(meshGridDefaultDeltas(gridded(cellLess)) { 0.5f })
+		assertNull(meshGridDefaultDeltas(cellLess) { 0.5f })
+	}
+
+	/** A corner with no cell adds nothing, and the corners that have one still blend at their own weights. */
+	@Test
+	fun aCornerWithNoCellAddsNothingToTheBlend() {
+		val lowKeyOnly = KeyformGrid(listOf(KeyformAxis(angleX, floatArrayOf(0f, 1f))), listOf(KeyformCell(intArrayOf(0), MeshDeltaForm(floatArrayOf(2f, 4f)))))
+		val highKeyOnly = KeyformGrid(listOf(KeyformAxis(angleX, floatArrayOf(0f, 1f))), listOf(KeyformCell(intArrayOf(1), WarpLatticeForm(floatArrayOf(8f, 12f)))))
+		assertEquals(listOf(1.5f, 3f), assertNotNull(meshGridDefaultDeltas(lowKeyOnly) { 0.25f }).toList())
+		assertEquals(listOf(2f, 3f), assertNotNull(warpControlPointsAt(highKeyOnly, pose(angleX to 0.25f))).toList())
+	}
+
 	/** A one-axis warp grid with the given control points per key. */
 	private fun warpGrid(vararg controlPointsPerKey: FloatArray): KeyformGrid<WarpLatticeForm> =
 		KeyformGrid(

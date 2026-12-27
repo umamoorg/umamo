@@ -67,10 +67,10 @@ class WarpResampleTest {
 	 * The largest distance between two lattices' maps over a dense sample strictly inside them.
 	 *
 	 * @param FloatArray oldPoints The original control points.
-	 * @param Int oldSide The original lattice's cells per side.
+	 * @param Int        oldSide   The original lattice's cells per side.
 	 * @param FloatArray newPoints The resampled control points.
-	 * @param Int newSide The resampled lattice's cells per side.
-	 * @param Boolean quad Whether both blend bilinearly.
+	 * @param Int        newSide   The resampled lattice's cells per side.
+	 * @param Boolean    quad      Whether both blend bilinearly.
 	 * @return Float The largest distance.
 	 */
 	private fun largestDeviation(oldPoints: FloatArray, oldSide: Int, newPoints: FloatArray, newSide: Int, quad: Boolean): Float {

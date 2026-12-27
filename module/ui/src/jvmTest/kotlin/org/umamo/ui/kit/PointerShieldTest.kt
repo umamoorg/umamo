@@ -36,7 +36,7 @@ private val OFF_BUTTON = Offset(75f, 75f)
  * What the presses landed on: the surface beneath the shield and the button inside it.
  *
  * @property Int surfacePresses The presses the surface beneath received.
- * @property Int buttonClicks The clicks the button inside the shield handled.
+ * @property Int buttonClicks   The clicks the button inside the shield handled.
  */
 private class Landings(var surfacePresses: Int = 0, var buttonClicks: Int = 0)
 
@@ -49,8 +49,8 @@ class PointerShieldTest {
 	 * Mounts a 200 x 200 surface with a 100 x 100 shield in its top-left corner, holding a 50 x 50 button in
 	 * the shield's own top-left corner, at density 1.
 	 *
-	 * @param Boolean passPointerThrough Whether the shield lets the pointer through.
-	 * @param Landings landings Where the presses are counted.
+	 * @param Boolean  passPointerThrough Whether the shield lets the pointer through.
+	 * @param Landings landings           Where the presses are counted.
 	 */
 	@OptIn(ExperimentalTestApi::class)
 	private fun ComposeUiTest.mountShield(passPointerThrough: Boolean, landings: Landings) {

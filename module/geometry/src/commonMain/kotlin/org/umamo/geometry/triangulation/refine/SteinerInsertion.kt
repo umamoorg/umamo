@@ -361,12 +361,12 @@ internal class SteinerInsertion(private val store: HalfEdgeTriangulation) {
 	 * Splits a constrained edge at a Float point near a target on it: the target rounded to Float or one
 	 * of its eight Float neighbors, whichever valid candidate the approval accepts first.
 	 *
-	 * @param Int           start        The edge's start.
-	 * @param Int           end          The edge's end.
-	 * @param Double        targetX      The ideal split point's x, on the segment.
-	 * @param Double        targetY      The ideal split point's y.
+	 * @param Int           start         The edge's start.
+	 * @param Int           end           The edge's end.
+	 * @param Double        targetX       The ideal split point's x, on the segment.
+	 * @param Double        targetY       The ideal split point's y.
 	 * @param Boolean?      outwardIsLeft For a boundary edge, whether the outside lies left of start -> end (the side tried first); null when neither side is outside.
-	 * @param SplitApproval approval     Decides each candidate.
+	 * @param SplitApproval approval      Decides each candidate.
 	 * @return Int The new vertex, or [NO_VERTEX] when no candidate was valid and approved.
 	 */
 	fun splitSegment(start: Int, end: Int, targetX: Double, targetY: Double, outwardIsLeft: Boolean?, approval: SplitApproval): Int {

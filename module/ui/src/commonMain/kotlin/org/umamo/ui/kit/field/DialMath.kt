@@ -19,10 +19,10 @@ private const val FULL_TURN = (2.0 * PI).toFloat()
  * The part of a lap a pointer sits at, measured clockwise from 12 o'clock around the dial's center, in screen space
  * where y grows downward.
  *
- * @param Float x The pointer x.
- * @param Float y The pointer y.
- * @param Float centerX The dial center's x.
- * @param Float centerY The dial center's y.
+ * @param Float x        The pointer x.
+ * @param Float y        The pointer y.
+ * @param Float centerX  The dial center's x.
+ * @param Float centerY  The dial center's y.
  * @param Float deadZone How near the center the pointer may come before its angle is too noisy to read, in the same
  *   units as the coordinates.
  * @return Float? The fraction of a lap in [0, 1), or null inside the dead zone.
@@ -48,10 +48,10 @@ fun dialFractionAt(x: Float, y: Float, centerX: Float, centerY: Float, deadZone:
  * lap is read as the short way across the seam: a fall from near 1 to near 0 is a lap forward, and a rise the other
  * way is a lap back.
  *
- * @param Int laps The laps made before the step.
- * @param Float previousFraction The pointer's fraction of a lap before the step.
- * @param Float fraction The pointer's fraction of a lap after it.
- * @param Boolean wraps Whether the dial's owner wraps the value at the seam; false holds the count to -1..1.
+ * @param Int     laps             The laps made before the step.
+ * @param Float   previousFraction The pointer's fraction of a lap before the step.
+ * @param Float   fraction         The pointer's fraction of a lap after it.
+ * @param Boolean wraps            Whether the dial's owner wraps the value at the seam; false holds the count to -1..1.
  * @return Int The laps made after the step.
  */
 fun dialLapsAfter(laps: Int, previousFraction: Float, fraction: Float, wraps: Boolean): Int {
@@ -71,9 +71,9 @@ fun dialLapsAfter(laps: Int, previousFraction: Float, fraction: Float, wraps: Bo
  * The value a pointer at [fraction], [laps] laps out, stands for: inside [range] on the first lap, and past its end by
  * one span for every lap.  The dial's owner brings it back in, by wrapping or clamping.
  *
- * @param Float fraction The pointer's fraction of a lap, in [0, 1).
- * @param Int laps The laps the drag has made, negative for laps back.
- * @param ClosedFloatingPointRange range The value range one lap covers.
+ * @param Float                    fraction The pointer's fraction of a lap, in [0, 1).
+ * @param Int                      laps     The laps the drag has made, negative for laps back.
+ * @param ClosedFloatingPointRange range    The value range one lap covers.
  * @return Float The value.
  */
 fun dialValue(fraction: Float, laps: Int, range: ClosedFloatingPointRange<Float>): Float =
@@ -83,7 +83,7 @@ fun dialValue(fraction: Float, laps: Int, range: ClosedFloatingPointRange<Float>
  * The part of the ring [value] fills, from the seam clockwise.  Exactly max fills the whole ring and min none, so the
  * two read apart at the angle they share.
  *
- * @param Float value The value to draw.
+ * @param Float                    value The value to draw.
  * @param ClosedFloatingPointRange range The value range one lap covers.
  * @return Float The fraction of the ring, in 0..1; 0 for an empty range.
  */

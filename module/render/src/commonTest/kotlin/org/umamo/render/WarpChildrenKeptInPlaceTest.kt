@@ -62,7 +62,7 @@ class WarpChildrenKeptInPlaceTest {
 	/**
 	 * A two-key grid on [sway] whose two cells hold [rest] and [swayedForm].
 	 *
-	 * @param TForm rest The form at sway 0.
+	 * @param TForm rest       The form at sway 0.
 	 * @param TForm swayedForm The form at sway 1.
 	 * @return KeyformGrid The grid.
 	 */
@@ -72,9 +72,9 @@ class WarpChildrenKeptInPlaceTest {
 	/**
 	 * A drawable under the cage at the given normalized points.
 	 *
-	 * @param DrawableId id The drawable.
-	 * @param FloatArray points Its base in the cage's coordinates.
-	 * @param KeyformGrid? grid Its keyforms, or null when unkeyed.
+	 * @param DrawableId   id     The drawable.
+	 * @param FloatArray   points Its base in the cage's coordinates.
+	 * @param KeyformGrid? grid   Its keyforms, or null when unkeyed.
 	 * @return Drawable The drawable.
 	 */
 	private fun child(id: DrawableId, points: FloatArray, grid: KeyformGrid<MeshDeltaForm>?): Drawable =
@@ -124,8 +124,8 @@ class WarpChildrenKeptInPlaceTest {
 	/**
 	 * [model] with the cage replaced by [reshape] of it.
 	 *
-	 * @param PuppetModel model The rig.
-	 * @param Function reshape The cage's replacement.
+	 * @param PuppetModel model   The rig.
+	 * @param Function    reshape The cage's replacement.
 	 * @return PuppetModel The rig with the cage reshaped, its children untouched.
 	 */
 	private fun reshaped(model: PuppetModel, reshape: (Deformer.Warp) -> Deformer.Warp): PuppetModel =
@@ -134,9 +134,9 @@ class WarpChildrenKeptInPlaceTest {
 	/**
 	 * A drawable's world positions at [pose].
 	 *
-	 * @param PuppetModel model The rig.
-	 * @param DrawableId drawableId The drawable.
-	 * @param Map pose The pose.
+	 * @param PuppetModel model      The rig.
+	 * @param DrawableId  drawableId The drawable.
+	 * @param Map         pose       The pose.
 	 * @return FloatArray The world positions.
 	 */
 	private fun worldOf(model: PuppetModel, drawableId: DrawableId, pose: Map<ParameterId, Float>): FloatArray {
@@ -149,7 +149,7 @@ class WarpChildrenKeptInPlaceTest {
 	 * A point taken through the pivot rotation's world at [pose].
 	 *
 	 * @param PuppetModel model The rig.
-	 * @param Map pose The pose.
+	 * @param Map         pose  The pose.
 	 * @return FloatArray The point (10, 0) in the rotation's frame, in the cascade's world.
 	 */
 	private fun throughPivot(model: PuppetModel, pose: Map<ParameterId, Float>): FloatArray {
@@ -164,10 +164,10 @@ class WarpChildrenKeptInPlaceTest {
 	/**
 	 * Asserts two arrays agree within [tolerance].
 	 *
-	 * @param FloatArray expected The expected values.
-	 * @param FloatArray actual The actual values.
-	 * @param Float tolerance The allowed difference.
-	 * @param String message The failure context.
+	 * @param FloatArray expected  The expected values.
+	 * @param FloatArray actual    The actual values.
+	 * @param Float      tolerance The allowed difference.
+	 * @param String     message   The failure context.
 	 */
 	private fun assertClose(expected: FloatArray, actual: FloatArray, tolerance: Float, message: String) {
 		assertEquals(expected.size, actual.size, message)

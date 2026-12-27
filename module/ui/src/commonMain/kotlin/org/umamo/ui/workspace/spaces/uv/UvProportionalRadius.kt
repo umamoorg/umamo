@@ -11,9 +11,9 @@ import androidx.compose.runtime.setValue
  * Which surface a UV editor's proportional radius belongs to.  The radius is in display texels, so it
  * means one thing per texel size: two pages of the same size share one, and a source layer keeps its own.
  *
- * @property Int displayWidth The shown surface's width in texels.
- * @property Int displayHeight The shown surface's height in texels.
- * @property String? layerKey The shown source layer, or null over an atlas page.
+ * @property Int     displayWidth  The shown surface's width in texels.
+ * @property Int     displayHeight The shown surface's height in texels.
+ * @property String? layerKey      The shown source layer, or null over an atlas page.
  */
 internal data class UvRadiusSurfaceKey(
 	val displayWidth: Int,
@@ -54,8 +54,8 @@ internal class UvProportionalRadii {
  * The UV editor's proportional influence radius for the shown surface, in display (texel) units: null
  * until the gesture machinery seeds it from the surface's size (see [UvProportionalRadii]).
  *
- * @param UvProportionalRadii radii The area's radii.
- * @param UvRadiusSurfaceKey surface The shown surface.
+ * @param UvProportionalRadii radii   The area's radii.
+ * @param UvRadiusSurfaceKey  surface The shown surface.
  * @return MutableState<Float?> The surface's radius state, the same one each time the surface is shown.
  */
 @Composable

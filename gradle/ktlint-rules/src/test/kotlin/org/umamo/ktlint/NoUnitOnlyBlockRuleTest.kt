@@ -32,7 +32,7 @@ class NoUnitOnlyBlockRuleTest {
 	/**
 	 * Formats a snippet with the given engine.
 	 *
-	 * @param String code Kotlin source.
+	 * @param String           code      Kotlin source.
 	 * @param KtLintRuleEngine formatter The engine to format with.
 	 * @return String The formatted source.
 	 */

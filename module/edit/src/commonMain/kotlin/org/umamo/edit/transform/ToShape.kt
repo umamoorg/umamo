@@ -74,10 +74,10 @@ fun targetShapeOf(key: String): TargetShape = TargetShape.entries.firstOrNull { 
  * What one To Shape lays down: the surface, the axis a cylinder runs along (a sphere reads none), how far the points go
  * toward the shape, from 0 (where they were) to 1 (fully on it), and how many degrees round the shape the sheet wraps.
  *
- * @property TargetShape shape The surface.
- * @property CylinderAxis axis The axis a cylinder runs along.
- * @property Float factor How far toward the shape, 0 to 1.
- * @property Float degrees How far round the shape the sheet wraps, 0 (flat) to 360 (all the way round).
+ * @property TargetShape  shape   The surface.
+ * @property CylinderAxis axis    The axis a cylinder runs along.
+ * @property Float        factor  How far toward the shape, 0 to 1.
+ * @property Float        degrees How far round the shape the sheet wraps, 0 (flat) to 360 (all the way round).
  */
 data class ToShapeSettings(
 	val shape: TargetShape,
@@ -90,10 +90,10 @@ data class ToShapeSettings(
  * How far one piece of a selection reaches from its pivot, in world px: across each axis and straight out, the reaches a
  * cylinder about Z, a cylinder about X, and a sphere fit their radius to.
  *
- * @property Float pivotX The pivot's world x.
- * @property Float pivotZ The pivot's world z (the positions' second component).
- * @property Float reachX The farthest any point sits from the pivot along x, either side.
- * @property Float reachZ The farthest any point sits from the pivot along z, either side.
+ * @property Float pivotX      The pivot's world x.
+ * @property Float pivotZ      The pivot's world z (the positions' second component).
+ * @property Float reachX      The farthest any point sits from the pivot along x, either side.
+ * @property Float reachZ      The farthest any point sits from the pivot along z, either side.
  * @property Float reachRadial The farthest any point sits from the pivot.
  */
 class ShapeExtent(
@@ -108,7 +108,7 @@ class ShapeExtent(
  * One piece of a selection To Shape bends as a whole: the points that share a pivot, across every owner they belong
  * to, and how far they reach from it.
  *
- * @property ShapeExtent extent The piece's pivot and reach.
+ * @property ShapeExtent                 extent  The piece's pivot and reach.
  * @property Map<ElementOwner, Set<Int>> members Each owner's points in the piece.
  */
 class ShapePiece(
@@ -121,7 +121,7 @@ class ShapePiece(
  * out from the pivot for a sphere, half [ToShapeSettings.degrees] round from the front, so the whole sheet wraps that
  * many degrees.  0 when nothing bends: a piece with no reach, or a wrap of 0 degrees.
  *
- * @param ShapePiece piece The piece.
+ * @param ShapePiece      piece    The piece.
  * @param ToShapeSettings settings The shape.
  * @return Float The radius in world px, or 0 for no bend.
  */
@@ -153,8 +153,8 @@ fun shapeRadiusOf(piece: ShapePiece, settings: ToShapeSettings): Float {
  * The depth rotation's pivot depth and surface: the setup a To Shape finds before it hands its shape over, and puts
  * back when a rerun leaves no shape to hand over.
  *
- * @property Float pivotDepth The pivot's depth along world Y, in world px, positive into the screen.
- * @property DepthSurface surface The surface the depth rotation lays the points over.
+ * @property Float        pivotDepth The pivot's depth along world Y, in world px, positive into the screen.
+ * @property DepthSurface surface    The surface the depth rotation lays the points over.
  */
 data class DepthRotationSetup(
 	val pivotDepth: Float,
@@ -171,7 +171,7 @@ val EditorSession.depthRotationSetup: DepthRotationSetup
  * carries the bent points round the very cylinder or sphere they sit on; a partial factor leaves them between the flat
  * sheet and the shape, turning about the depth the bend took its center to.
  *
- * @param ShapePiece piece The piece whose radius the depth rotation takes.
+ * @param ShapePiece      piece    The piece whose radius the depth rotation takes.
  * @param ToShapeSettings settings The shape laid down.
  * @return Float? The pivot depth in world px, or null when there is none to hand over: a piece with no reach, a wrap or
  *   factor of 0, or a center deeper than [PIVOT_DEPTH_LIMIT], which the clamped pivot would put off the shape's center.
@@ -188,9 +188,9 @@ fun handedPivotDepthOf(piece: ShapePiece, settings: ToShapeSettings): Float? {
  * puts back [before], so a strip rerun that unbends the shape takes back what an earlier run handed over.  Tool settings
  * are never snapshotted, so an undo of the To Shape leaves the hand-over in place, as it leaves the depth any turn set.
  *
- * @param ShapePiece piece The piece whose radius the depth rotation takes.
- * @param ToShapeSettings settings The shape laid down.
- * @param DepthRotationSetup before The depth rotation's setup before the To Shape ran.
+ * @param ShapePiece         piece    The piece whose radius the depth rotation takes.
+ * @param ToShapeSettings    settings The shape laid down.
+ * @param DepthRotationSetup before   The depth rotation's setup before the To Shape ran.
  */
 fun EditorSession.handDepthRotationTheShape(
 	piece: ShapePiece,
@@ -215,10 +215,10 @@ fun EditorSession.handDepthRotationTheShape(
  * piece per connectivity island (so each selected lattice is shaped round its own center), otherwise the whole covered
  * selection as one piece about the shared anchor.
  *
- * @param List<ModalCaptureSource> sources The owners offered, their positions in world space.
- * @param TransformPivotMode pivotMode The active pivot mode.
- * @param Pair<Float, Float>? activeAnchor The Active-Element anchor the caller resolved, world (x, z), or null for the median.
- * @param Pair<Float, Float>? cursorAnchor The Cursor anchor the caller resolved, world (x, z), or null for the median.
+ * @param List<ModalCaptureSource> sources      The owners offered, their positions in world space.
+ * @param TransformPivotMode       pivotMode    The active pivot mode.
+ * @param Pair<Float, Float>?      activeAnchor The Active-Element anchor the caller resolved, world (x, z), or null for the median.
+ * @param Pair<Float, Float>?      cursorAnchor The Cursor anchor the caller resolved, world (x, z), or null for the median.
  * @return List<ShapePiece> The pieces; empty when nothing is covered.
  */
 fun shapePiecesOf(
@@ -244,9 +244,9 @@ fun shapePiecesOf(
 /**
  * One piece over [members] about the pivot, its reach measured on their positions.
  *
- * @param Float pivotX The pivot's world x.
- * @param Float pivotZ The pivot's world z.
- * @param Map<ElementOwner, Set<Int>> members Each owner's points in the piece.
+ * @param Float                         pivotX           The pivot's world x.
+ * @param Float                         pivotZ           The pivot's world z.
+ * @param Map<ElementOwner, Set<Int>>   members          Each owner's points in the piece.
  * @param Map<ElementOwner, FloatArray> positionsByOwner Each owner's world positions.
  * @return ShapePiece The piece.
  */
@@ -279,10 +279,10 @@ private fun pieceOf(
  * One owner's points with every piece it belongs to bent onto the shape, fresh arrays: the shaped positions and how
  * deep each lands.
  *
- * @param ElementOwner owner The owner.
- * @param PointsInDepth points Its world positions and depths (never mutated).
- * @param List<ShapePiece> pieces The pieces of the selection.
- * @param ToShapeSettings settings The shape to bend onto.
+ * @param ElementOwner     owner    The owner.
+ * @param PointsInDepth    points   Its world positions and depths (never mutated).
+ * @param List<ShapePiece> pieces   The pieces of the selection.
+ * @param ToShapeSettings  settings The shape to bend onto.
  * @return PointsInDepth The shaped points; copies of [points] when no piece holds the owner.
  */
 fun shapedOwnerPoints(
@@ -299,10 +299,10 @@ fun shapedOwnerPoints(
 /**
  * [shapedOwnerPoints] for points on the art plane, a mesh's, whose depth nothing keeps.
  *
- * @param ElementOwner owner The owner.
- * @param FloatArray positions Its interleaved world positions (never mutated).
- * @param List<ShapePiece> pieces The pieces of the selection.
- * @param ToShapeSettings settings The shape to bend onto.
+ * @param ElementOwner     owner     The owner.
+ * @param FloatArray       positions Its interleaved world positions (never mutated).
+ * @param List<ShapePiece> pieces    The pieces of the selection.
+ * @param ToShapeSettings  settings  The shape to bend onto.
  * @return FloatArray The shaped positions; a copy of [positions] when no piece holds the owner.
  */
 fun shapedOwnerPositions(
@@ -318,10 +318,10 @@ fun shapedOwnerPositions(
  * selection can be bent one after another into the same arrays.  A coordinate the bend leaves where it was - the axis a
  * cylinder runs along, the pivot itself - keeps its value exactly.
  *
- * @param PointsInDepth points The world positions and depths, written in place.
- * @param Set<Int> indices The vertices to bend.
- * @param ShapeExtent extent The piece's pivot.
- * @param Float radius The radius of the cylinder or sphere; round a radius of 0 the sheet stays flat, on the art plane.
+ * @param PointsInDepth   points   The world positions and depths, written in place.
+ * @param Set<Int>        indices  The vertices to bend.
+ * @param ShapeExtent     extent   The piece's pivot.
+ * @param Float           radius   The radius of the cylinder or sphere; round a radius of 0 the sheet stays flat, on the art plane.
  * @param ToShapeSettings settings The shape to bend onto.
  */
 private fun shapeVerticesInPlace(
@@ -382,7 +382,7 @@ private fun shapeVerticesInPlace(
  * at the front, a quarter turn on the rim, half a turn at the back.  An arc past half a turn stays at the back.
  *
  * @param Float arcLength The point's offset from the pivot on the flat sheet, signed.
- * @param Float radius The radius it bends round, above 0.
+ * @param Float radius    The radius it bends round, above 0.
  * @return Float The angle in radians, signed like [arcLength].
  */
 private fun angleRoundShape(arcLength: Float, radius: Float): Float = (arcLength / radius).coerceIn(-HALF_TURN, HALF_TURN)
@@ -391,7 +391,7 @@ private fun angleRoundShape(arcLength: Float, radius: Float): Float = (arcLength
  * How deep a point [angle] round a shape of [radius] sits behind the art plane, which touches the shape at its front:
  * R (1 - cos phi).
  *
- * @param Float angle The angle round the shape from its front, in radians.
+ * @param Float angle  The angle round the shape from its front, in radians.
  * @param Float radius The shape's radius.
  * @return Float The depth along world Y, in world px.
  */
@@ -401,11 +401,11 @@ private fun depthRoundShape(angle: Float, radius: Float): Float = radius * (1f -
  * Where one coordinate of a bent point lands: [factor] of the way from where it was to its place on the shape, or exactly
  * where it was when it sits on the pivot, which the bend never moves.
  *
- * @param Float original The coordinate before the bend.
- * @param Float pivot The pivot's coordinate on the same axis.
- * @param Float offset The coordinate's offset from the pivot before the bend.
+ * @param Float original   The coordinate before the bend.
+ * @param Float pivot      The pivot's coordinate on the same axis.
+ * @param Float offset     The coordinate's offset from the pivot before the bend.
  * @param Float bentOffset Its offset from the pivot on the shape.
- * @param Float factor How far toward the shape, 0 to 1.
+ * @param Float factor     How far toward the shape, 0 to 1.
  * @return Float The landed coordinate.
  */
 private fun landedCoordinate(

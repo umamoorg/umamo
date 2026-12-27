@@ -37,13 +37,13 @@ private const val CHORD_REPAIR_ROUNDS: Int = 6
 /**
  * What [assembleMesh] produced.
  *
- * @property PlanarTriangleMesh? mesh                  The mesh, or null when a structural check failed.
- * @property String?             failure               What failed, when the mesh is null.
- * @property Int                 densifiedChordCount   Outline chords replaced by their traced points to untangle crossing rings.
- * @property Int                 droppedInnerEdgeCount Inner-ring edges left out because they crossed the outline.
- * @property Int                 sharedPinCount        Pins that landed on the same vertex as another pin.
- * @property Int                 outlineVertexCount    The outline's points after any densifying.
- * @property RefinementStatistics? refinement          What refinement did to the final triangulation, or null when none ran.
+ * @property PlanarTriangleMesh?   mesh                  The mesh, or null when a structural check failed.
+ * @property String?               failure               What failed, when the mesh is null.
+ * @property Int                   densifiedChordCount   Outline chords replaced by their traced points to untangle crossing rings.
+ * @property Int                   droppedInnerEdgeCount Inner-ring edges left out because they crossed the outline.
+ * @property Int                   sharedPinCount        Pins that landed on the same vertex as another pin.
+ * @property Int                   outlineVertexCount    The outline's points after any densifying.
+ * @property RefinementStatistics? refinement            What refinement did to the final triangulation, or null when none ran.
  */
 internal class AssembledMesh(
 	val mesh: PlanarTriangleMesh?,
@@ -59,14 +59,14 @@ internal class AssembledMesh(
  * Triangulates the mesher's points, untangling crossing outline rings, refines toward the minimum
  * angle, and checks the result.
  *
- * @param List<SampledRing> outline    The outline rings (densified in place when they cross).
- * @param List<InnerPolyline> innerRings The inner rings' points, closed or open.
- * @param DoubleArray       lattice    The lattice points and every other free point but the pins.
- * @param DoubleArray       pins       The pins, Float-rounded.
- * @param AlphaField        field      The field, for the split checks and the final clearance check.
- * @param ArtMeshSettings   settings   The settings: the minimum margin, the minimum angle, and the vertex budget.
- * @param Int               cellSize   The working grid's cell size, which sets refinement's floors.
- * @param PiecewiseLinearGuide? guide  The mesh being replaced, whose bends refinement keeps first, or null.
+ * @param List<SampledRing>     outline    The outline rings (densified in place when they cross).
+ * @param List<InnerPolyline>   innerRings The inner rings' points, closed or open.
+ * @param DoubleArray           lattice    The lattice points and every other free point but the pins.
+ * @param DoubleArray           pins       The pins, Float-rounded.
+ * @param AlphaField            field      The field, for the split checks and the final clearance check.
+ * @param ArtMeshSettings       settings   The settings: the minimum margin, the minimum angle, and the vertex budget.
+ * @param Int                   cellSize   The working grid's cell size, which sets refinement's floors.
+ * @param PiecewiseLinearGuide? guide      The mesh being replaced, whose bends refinement keeps first, or null.
  * @return AssembledMesh The mesh or the failure, with what was adjusted.
  */
 internal fun assembleMesh(
@@ -114,11 +114,11 @@ internal fun assembleMesh(
  * the placed points, with floors a quarter and a half of a working cell - finer than the field can
  * tell apart.
  *
- * @param ArtMeshSettings    settings   The settings.
- * @param MeshLayout         layout     The round's points.
- * @param Int                cellSize   The working cell size.
- * @param BoundarySplitCheck splitCheck The field's check on outline splits.
- * @param PiecewiseLinearGuide? guide  The mesh being replaced, or null.
+ * @param ArtMeshSettings       settings   The settings.
+ * @param MeshLayout            layout     The round's points.
+ * @param Int                   cellSize   The working cell size.
+ * @param BoundarySplitCheck    splitCheck The field's check on outline splits.
+ * @param PiecewiseLinearGuide? guide      The mesh being replaced, or null.
  * @return RefinementOptions The options; a zero target, no guide, or no room adds nothing.
  */
 private fun refinementOptionsOf(settings: ArtMeshSettings, layout: MeshLayout, cellSize: Int, splitCheck: BoundarySplitCheck, guide: PiecewiseLinearGuide?): RefinementOptions =
@@ -198,10 +198,10 @@ internal fun boundarySplitCheckOf(field: AlphaField, minimumMargin: Double): Bou
  * The flat point list handed to the triangulator, and which outline ring and position each outline
  * point came from.
  *
- * @param List<SampledRing> outline    The outline rings.
+ * @param List<SampledRing>   outline    The outline rings.
  * @param List<InnerPolyline> innerRings The inner rings' points, closed or open.
- * @param DoubleArray       lattice    The free points but the pins.
- * @param DoubleArray       pins       The pins.
+ * @param DoubleArray         lattice    The free points but the pins.
+ * @param DoubleArray         pins       The pins.
  */
 private class MeshLayout(outline: List<SampledRing>, innerRings: List<InnerPolyline>, lattice: DoubleArray, pins: DoubleArray) {
 	/** Every point: outline rings, then inner rings, then the lattice, then the pins. */

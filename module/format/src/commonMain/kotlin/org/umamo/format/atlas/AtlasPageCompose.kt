@@ -34,6 +34,15 @@ import kotlin.math.roundToInt
  */
 
 /**
+ * How far a rotation term may sit from zero and still read as one of the packer's quarter turns.
+ *
+ * A placement rotated by -90 degrees carries cos(-pi / 2) in its diagonal, which is near zero in
+ * float, not zero; the sine terms are exact.  Anything a real hand rotation produces is orders of
+ * magnitude farther from a quarter turn than this.
+ */
+private const val EXACT_TURN_EPSILON = 1e-6f
+
+/**
  * Writes one straight-alpha sample into a page pixel under the content-preserving rule (see the file
  * comment).
  *
@@ -534,15 +543,6 @@ internal fun affineBounds(
 
 	return floatArrayOf(minX, minY, maxX, maxY)
 }
-
-/**
- * How far a rotation term may sit from zero and still read as one of the packer's quarter turns.
- *
- * A placement rotated by -90 degrees carries cos(-pi / 2) in its diagonal, which is near zero in
- * float, not zero; the sine terms are exact.  Anything a real hand rotation produces is orders of
- * magnitude farther from a quarter turn than this.
- */
-private const val EXACT_TURN_EPSILON = 1e-6f
 
 /**
  * A placement the packer's own blit serves: the page pixel the placed tile's top-left lands on and

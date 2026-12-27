@@ -67,20 +67,21 @@ interface SessionToolLatches {
 	fun clearActiveOperator()
 
 	/**
-	 * The transient preview of which drawables an in-flight Object-mode circle stroke is painting, or null when
-	 * no stroke is live.  The GPU-tint bridge overlays this on top of the committed [EditorSession.selection] so painted
-	 * drawables light up immediately without committing each frame (which would spam undo).  Not snapshotted,
-	 * not on the bus (transient UI coordination like [activeSelectTool]); the stroke commits once on release
-	 * via [EditorSession.setSelection] and clears this back to null.
+	 * The transient preview of what an in-flight circle stroke over whole objects has painted so far, or null when no
+	 * stroke is live: the whole selection the stroke would commit, art, lattices, and bones alike.  The viewport shows
+	 * it in place of the committed [EditorSession.selection] ([shownSelection]), so what the brush paints lights up
+	 * without committing each stamp (which would spam undo).  Not snapshotted, not on the bus (transient UI
+	 * coordination like [activeSelectTool]); the stroke commits once on release via [EditorSession.setSelection] and
+	 * clears this back to null.
 	 */
-	val previewSelection: StateFlow<Set<DrawableId>?>
+	val previewSelection: StateFlow<Selection?>
 
 	/**
 	 * Publishes the transient circle-stroke preview selection (see [previewSelection]); pass null to clear it.
 	 *
-	 * @param Set<DrawableId>? drawableIds The drawables currently painted by the stroke, or null to clear.
+	 * @param Selection? selection What the stroke has painted so far, or null to clear.
 	 */
-	fun setPreviewSelection(drawableIds: Set<DrawableId>?)
+	fun setPreviewSelection(selection: Selection?)
 
 	/**
 	 * The transient preview of what an in-flight Edit-mode circle stroke has painted so far, or null when no

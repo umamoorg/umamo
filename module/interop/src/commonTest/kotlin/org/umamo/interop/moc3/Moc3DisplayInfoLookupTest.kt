@@ -29,9 +29,9 @@ class Moc3DisplayInfoLookupTest {
 	/**
 	 * Runs the lookup over an in-memory family directory.
 	 *
-	 * @param String? manifestReference The manifest's DisplayInfo reference.
-	 * @param Map     files             The directory's files by relative name.
-	 * @param MutableList unparseable   Collects the references reported as unparseable.
+	 * @param String?     manifestReference The manifest's DisplayInfo reference.
+	 * @param Map         files             The directory's files by relative name.
+	 * @param MutableList unparseable       Collects the references reported as unparseable.
 	 * @return String? The parsed file's ParamAngleX display name, or null when nothing was read.
 	 */
 	private fun lookUp(manifestReference: String?, files: Map<String, ByteArray>, unparseable: MutableList<String>): String? =

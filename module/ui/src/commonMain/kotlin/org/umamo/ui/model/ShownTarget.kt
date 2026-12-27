@@ -11,9 +11,9 @@ import org.umamo.runtime.model.PuppetModel
  * made active, which stays shown after a deselect; else any selected item.  Every candidate must still be in
  * [model], since deleting an object leaves the selection naming it.
  *
- * @param Selection selection The object selection.
+ * @param Selection        selection  The object selection.
  * @param SelectionTarget? lastActive The item last made active, remembered across a deselect, or null.
- * @param PuppetModel model The open document's model.
+ * @param PuppetModel      model      The open document's model.
  * @return SelectionTarget? The item to show, or null when there is none.
  */
 fun shownTargetOf(selection: Selection, lastActive: SelectionTarget?, model: PuppetModel): SelectionTarget? =

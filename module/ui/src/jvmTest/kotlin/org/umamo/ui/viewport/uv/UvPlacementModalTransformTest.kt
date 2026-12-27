@@ -46,10 +46,10 @@ class UvPlacementModalTransformTest {
 	/**
 	 * The transform under test over a placed-model session in Object mode, plus the host readout it writes.
 	 *
-	 * @property EditorSession session The session.
-	 * @property UvPlacementModalTransform transform The transform.
-	 * @property MutableState dragStatus The host's readout for the left area.
-	 * @property UvPlacementSceneState sceneState The host's placement scene for the left area.
+	 * @property EditorSession             session    The session.
+	 * @property UvPlacementModalTransform transform  The transform.
+	 * @property MutableState              dragStatus The host's readout for the left area.
+	 * @property UvPlacementSceneState     sceneState The host's placement scene for the left area.
 	 */
 	private class Rig(
 		val session: EditorSession,
@@ -89,8 +89,8 @@ class UvPlacementModalTransformTest {
 	/**
 	 * Begins the gesture the way the overlay's effect does, over [surface].
 	 *
-	 * @param ActiveOperator operator The latch the effect saw.
-	 * @param UvPlacementSurface surface The shown page.
+	 * @param ActiveOperator     operator The latch the effect saw.
+	 * @param UvPlacementSurface surface  The shown page.
 	 */
 	private suspend fun Rig.begin(operator: ActiveOperator, surface: UvPlacementSurface) {
 		val frame = uvRigPageFrame()
@@ -102,7 +102,7 @@ class UvPlacementModalTransformTest {
 	 * the capture is building.
 	 *
 	 * @param CountDownLatch entered Counted down as the build reaches its first decode.
-	 * @param CountDownLatch gate Released by the case to let the build go on.
+	 * @param CountDownLatch gate    Released by the case to let the build go on.
 	 * @return UvPlacementSurface The surface.
 	 */
 	private fun gatedSurface(entered: CountDownLatch, gate: CountDownLatch): UvPlacementSurface {
@@ -121,8 +121,8 @@ class UvPlacementModalTransformTest {
 	 * Begins over a gated page, runs [whileBuilding] once the build is held at its first decode, then lets
 	 * the build land and waits for it.
 	 *
-	 * @param ActiveOperator operator The latch the effect saw.
-	 * @param Function whileBuilding What happens while the capture builds.
+	 * @param ActiveOperator operator      The latch the effect saw.
+	 * @param Function       whileBuilding What happens while the capture builds.
 	 */
 	private fun Rig.beginWhileBuilding(operator: ActiveOperator, whileBuilding: () -> Unit) {
 		val entered = CountDownLatch(1)

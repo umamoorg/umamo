@@ -33,6 +33,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -99,8 +100,8 @@ class LatticeResizeTest {
 	/**
 	 * A warp's rest lattice in world space.
 	 *
-	 * @param PuppetModel model The model.
-	 * @param DeformerId deformerId The warp.
+	 * @param PuppetModel model      The model.
+	 * @param DeformerId  deformerId The warp.
 	 * @return FloatArray The world points.
 	 */
 	private fun latticeWorld(model: PuppetModel, deformerId: DeformerId): FloatArray = assertNotNull(warpLatticeAt(model, emptyMap(), deformerId)).world
@@ -109,8 +110,8 @@ class LatticeResizeTest {
 	 * A warp's four rest corners in world space, top-left, top-right, bottom-left, bottom-right: what any resolution of
 	 * the same map shares.
 	 *
-	 * @param PuppetModel model The model.
-	 * @param DeformerId deformerId The warp.
+	 * @param PuppetModel model      The model.
+	 * @param DeformerId  deformerId The warp.
 	 * @return FloatArray The corners, interleaved x, z.
 	 */
 	private fun corners(model: PuppetModel, deformerId: DeformerId): FloatArray {
@@ -257,6 +258,107 @@ class LatticeResizeTest {
 		assertEquals(4, body(session.model.value).columns)
 	}
 
+	/**
+	 * Sets the live subdivision's two rows on the strip, one after the other.
+	 *
+	 * @param EditorSession session The session.
+	 * @param Int           rows    The Row Splits.
+	 * @param Int           columns The Column Splits.
+	 */
+	private fun setSplits(session: EditorSession, rows: Int, columns: Int) {
+		for ((key, splits) in listOf(LatticeResizeParameterKeys.ROW_SPLITS to rows, LatticeResizeParameterKeys.COLUMN_SPLITS to columns)) {
+			val record = assertNotNull(session.adjustableOperation.value, "the subdivision is on the strip")
+			val row = record.parameters.first { parameter -> parameter.key == key } as OperatorParameter.IntParameter
+			session.adjustLastOperation(record.parameters.withParameter(key, row.copy(value = splits)), adjustedKey = key)
+		}
+	}
+
+	/** Splits that would take the warp past the largest lattice change nothing, and stay on the strip to be turned down. */
+	@Test
+	fun splitsKeptFromBeforeThatAreTooManyCanBeTurnedDown() {
+		val session = EditorSession(model())
+		session.setSelection(Selection(setOf(SelectionTarget.Deformer(LATTICE_RIG_BODY)), SelectionTarget.Deformer(LATTICE_RIG_BODY)))
+		session.subdivideLatticesAdjustable(session.subdivisionTargets(), "area")
+		setSplits(session, 10, 10)
+		assertEquals(20, body(session.model.value).rows)
+		val before = session.model.value
+		val steps = session.historyView.value.steps.size
+
+		session.subdivideLatticesAdjustable(session.subdivisionTargets(), "other")
+
+		assertSame(before, session.model.value, "200 rows is more than a lattice may have")
+		assertEquals(steps, session.historyView.value.steps.size, "so there is no step")
+		val record = assertNotNull(session.adjustableOperation.value)
+		assertEquals("other", record.areaId, "but the strip shows the run")
+		assertEquals("change.lattice.subdivide", record.change.labelKey)
+		assertEquals(listOf(10, 10), record.parameters.map { row -> (row as OperatorParameter.IntParameter).value })
+
+		setSplits(session, 2, 3)
+
+		assertEquals(40 to 60, body(session.model.value).let { warp -> warp.rows to warp.columns })
+		assertEquals(steps + 1, session.historyView.value.steps.size, "one step for the whole run")
+		assertEquals("change.lattice.subdivide", session.historyView.value.steps.last().labelKey)
+
+		session.undo()
+		assertEquals(20, body(session.model.value).rows)
+
+		session.subdivideLatticesAdjustable(session.subdivisionTargets(), "other")
+		assertEquals(40 to 60, body(session.model.value).let { warp -> warp.rows to warp.columns }, "the next run splits by the factors set last")
+	}
+
+	/** A subdivision that first splits on the strip drops the split lattice's selected points in that step, and no other's. */
+	@Test
+	fun aSubdivisionThatFirstSplitsOnTheStripDropsThatLatticesPoints() {
+		val session = EditorSession(model())
+		val warps = listOf(SelectionTarget.Deformer(LATTICE_RIG_HEAD), SelectionTarget.Deformer(LATTICE_RIG_BODY))
+		session.setSelection(Selection(warps.toSet(), warps.last()))
+		session.subdivideLatticesAdjustable(listOf(LATTICE_RIG_BODY), null)
+		setSplits(session, 1, 1)
+		session.undo()
+		session.setMode(EditorMode.Edit)
+		val point = MeshElement.Vertex(0)
+		val body = ElementOwner.Deformer(LATTICE_RIG_BODY)
+		val head = ElementOwner.Deformer(LATTICE_RIG_HEAD)
+		session.setMeshSelection(session.meshSelection.value.copy(elementsByOwner = mapOf(body to setOf(point), head to setOf(point))))
+		val selected = session.meshSelection.value
+
+		session.subdivideLatticesAdjustable(listOf(LATTICE_RIG_BODY), null)
+
+		assertEquals(2, body(session.model.value).rows, "split by 1, the lattice is as it was")
+		assertEquals(selected, session.meshSelection.value)
+
+		setSplits(session, 2, 2)
+
+		assertEquals(4, body(session.model.value).rows)
+		assertTrue(session.meshSelection.value.elementsOf(body).isEmpty(), "the renumbered lattice's points go")
+		assertEquals(setOf<MeshElement>(point), session.meshSelection.value.elementsOf(head), "another lattice keeps its points")
+
+		session.undo()
+		assertEquals(2, body(session.model.value).rows)
+		assertEquals(selected, session.meshSelection.value, "one undo brings back the lattice and its points")
+	}
+
+	/** Split in Object mode, a lattice whose points were selected in Edit mode comes back there with none of them. */
+	@Test
+	fun aSubdivisionThatFirstSplitsOnTheStripForgetsThePointsSelectedBefore() {
+		val session = EditorSession(model())
+		session.setSelection(Selection(setOf(SelectionTarget.Deformer(LATTICE_RIG_BODY)), SelectionTarget.Deformer(LATTICE_RIG_BODY)))
+		session.subdivideLatticesAdjustable(session.subdivisionTargets(), null)
+		setSplits(session, 1, 1)
+		session.undo()
+		session.setMode(EditorMode.Edit)
+		val body = ElementOwner.Deformer(LATTICE_RIG_BODY)
+		session.setMeshSelection(session.meshSelection.value.copy(elementsByOwner = mapOf(body to setOf(MeshElement.Vertex(0)))))
+		session.setMode(EditorMode.Object)
+
+		session.subdivideLatticesAdjustable(session.subdivisionTargets(), null)
+		setSplits(session, 2, 2)
+		session.setMode(EditorMode.Edit)
+
+		assertEquals(4, body(session.model.value).rows)
+		assertTrue(session.meshSelection.value.elementsOf(body).isEmpty())
+	}
+
 	@Test
 	fun theQuadToggleIsOneStep() {
 		val before = model()
@@ -280,7 +382,9 @@ class LatticeResizeTest {
 		session.setLatticeSizeAdjustable(LATTICE_RIG_BODY, 3, 3, null)
 		session.subdivideLatticesAdjustable(listOf(LATTICE_RIG_BODY), null)
 		session.setWarpQuadTransform(LATTICE_RIG_BODY, false)
+		session.subdivideLatticesAdjustable(emptyList(), null)
 
+		assertNull(session.adjustableOperation.value, "nor does anything show on the strip")
 		assertSame(modelBefore, session.model.value)
 		assertTrue(session.subdivisionTargets().isEmpty())
 	}

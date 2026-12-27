@@ -22,12 +22,12 @@ import org.umamo.ui.theme.UmamoIcon
  * styled as a field, opening a [Menu] of the options beneath it.  The menu opens at least as wide as the
  * field, so a value picked near the field's trailing edge stays under the pointer.
  *
- * @param T          selected The currently selected option.
- * @param List       options  The options to choose from, in display order.
- * @param Function   label    Resolves an option to its display string (localized chrome or verbatim data).
- * @param Function   onSelect Called with the chosen option (a no-op selection of the current value is fine).
- * @param Modifier   modifier Layout modifier for the field (pass fillMaxWidth to span a form column).
- * @param Function?  icon     Optional per-option leading glyph (e.g. a blend-mode icon), or null for none.
+ * @param T         selected The currently selected option.
+ * @param List      options  The options to choose from, in display order.
+ * @param Function  label    Resolves an option to its display string (localized chrome or verbatim data).
+ * @param Function  onSelect Called with the chosen option (a no-op selection of the current value is fine).
+ * @param Modifier  modifier Layout modifier for the field (pass fillMaxWidth to span a form column).
+ * @param Function? icon     Optional per-option leading glyph (e.g. a blend-mode icon), or null for none.
  */
 @Composable
 fun <T> SelectField(

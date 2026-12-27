@@ -17,10 +17,10 @@ import org.umamo.ui.workspace.layout.SplitNode
  * start on purpose: only an OS-driven window resize can change them mid-hold, and the next drag
  * re-measures.
  *
- * @property SplitNode startNode The dragged split as it was when the drag began.
- * @property Float axisPx The split's measured length along the drag axis, in pixels.
- * @property Float minPx The minimum size the divider-adjacent panels may shrink to, in pixels.
- * @property Float splitterPx The divider bar's own thickness, in pixels.
+ * @property SplitNode startNode  The dragged split as it was when the drag began.
+ * @property Float     axisPx     The split's measured length along the drag axis, in pixels.
+ * @property Float     minPx      The minimum size the divider-adjacent panels may shrink to, in pixels.
+ * @property Float     splitterPx The divider bar's own thickness, in pixels.
  */
 internal class SplitterDragSession(
 	private val startNode: SplitNode,

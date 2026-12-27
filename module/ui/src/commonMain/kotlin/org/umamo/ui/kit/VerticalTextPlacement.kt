@@ -7,15 +7,6 @@ package org.umamo.ui.kit
  * with an ellipsis when it would run past its maximum length.
  */
 
-/** Which way a piece of a vertical label stands in its column. */
-internal enum class GlyphOrientation {
-	/** Stands upright and takes a cell of its own, stacked under the one before: kana, kanji, Hangul. */
-	Upright,
-
-	/** Lies on its side, turned a quarter turn clockwise, and runs on with its neighbors: Latin. */
-	Rotated,
-}
-
 /**
  * The code point ranges that stand upright, in ascending order.
  *
@@ -57,6 +48,18 @@ private val UPRIGHT_RANGES =
 		0x20000..0x3FFFD,
 	)
 
+/** The zero width joiner, which joins the code point after it to the cluster before it. */
+private const val ZERO_WIDTH_JOINER = 0x200D
+
+/** Which way a piece of a vertical label stands in its column. */
+internal enum class GlyphOrientation {
+	/** Stands upright and takes a cell of its own, stacked under the one before: kana, kanji, Hangul. */
+	Upright,
+
+	/** Lies on its side, turned a quarter turn clockwise, and runs on with its neighbors: Latin. */
+	Rotated,
+}
+
 /**
  * Which way [codePoint] stands in a vertical label (see [UPRIGHT_RANGES]).
  *
@@ -80,10 +83,10 @@ internal fun glyphOrientationOf(codePoint: Int): GlyphOrientation {
  * One user-perceived character of a label: a base code point with the marks and joiners that stay with it,
  * so a cell or a cut never separates them.
  *
- * @property Int start The cluster's first UTF-16 index in the label.
- * @property Int end The UTF-16 index just past the cluster.
- * @property GlyphOrientation orientation Which way the cluster stands, decided by its base code point.
- * @property Boolean isWhitespace Whether the base code point is whitespace, which a cut never ends on.
+ * @property Int              start        The cluster's first UTF-16 index in the label.
+ * @property Int              end          The UTF-16 index just past the cluster.
+ * @property GlyphOrientation orientation  Which way the cluster stands, decided by its base code point.
+ * @property Boolean          isWhitespace Whether the base code point is whitespace, which a cut never ends on.
  */
 internal class TextCluster(
 	val start: Int,
@@ -91,9 +94,6 @@ internal class TextCluster(
 	val orientation: GlyphOrientation,
 	val isWhitespace: Boolean,
 )
-
-/** The zero width joiner, which joins the code point after it to the cluster before it. */
-private const val ZERO_WIDTH_JOINER = 0x200D
 
 /** How a Hangul code point takes part in a syllable built from conjoining jamo. */
 private enum class HangulPart {
@@ -136,7 +136,7 @@ private fun hangulPartOf(codePoint: Int): HangulPart =
  * Whether a Hangul code point playing [next] continues the syllable a code point playing [previous] is in.
  *
  * @param HangulPart previous The part the code point before plays.
- * @param HangulPart next The part the code point after plays.
+ * @param HangulPart next     The part the code point after plays.
  * @return Boolean True when the two belong to one syllable.
  */
 private fun continuesHangulSyllable(previous: HangulPart, next: HangulPart): Boolean =
@@ -194,8 +194,8 @@ private fun extendsCluster(codePoint: Int): Boolean {
  * The code point at [index] in [text], decoding a surrogate pair by hand (the common standard library has
  * no code point API).
  *
- * @param String text The text.
- * @param Int index The UTF-16 index of the code point's first unit.
+ * @param String text  The text.
+ * @param Int    index The UTF-16 index of the code point's first unit.
  * @return Int The code point; a lone surrogate is returned as itself.
  */
 private fun codePointAt(text: String, index: Int): Int {
@@ -281,10 +281,10 @@ internal fun textClustersOf(text: String): List<TextCluster> {
  * One piece of a vertical label measured as a whole: a run of rotated clusters, which keeps its own spacing
  * and kerning, or a single upright cluster, which takes a cell of its own.
  *
- * @property Int start The segment's first UTF-16 index in the label.
- * @property Int end The UTF-16 index just past the segment.
+ * @property Int              start       The segment's first UTF-16 index in the label.
+ * @property Int              end         The UTF-16 index just past the segment.
  * @property GlyphOrientation orientation Which way every cluster in it stands.
- * @property List clusters The segment's clusters, in order.
+ * @property List             clusters    The segment's clusters, in order.
  */
 internal class VerticalSegment(
 	val start: Int,
@@ -333,10 +333,10 @@ internal fun verticalSegmentsOf(text: String): List<VerticalSegment> {
 /**
  * A segment once measured: how far down the column each of its clusters ends, and how wide it is across.
  *
- * @property VerticalSegment segment The segment measured.
- * @property FloatArray clusterEndLengths The distance from the segment's start to the end of each of its
+ * @property VerticalSegment segment           The segment measured.
+ * @property FloatArray      clusterEndLengths The distance from the segment's start to the end of each of its
  *   clusters, in px, ascending; the last is the segment's length.
- * @property Float crossExtent The segment's extent across the column, in px.
+ * @property Float           crossExtent       The segment's extent across the column, in px.
  */
 internal class MeasuredSegment(
 	val segment: VerticalSegment,
@@ -350,7 +350,7 @@ internal class MeasuredSegment(
 /**
  * The measured size of one ellipsis mark.
  *
- * @property Float length Its length down the column, in px.
+ * @property Float length      Its length down the column, in px.
  * @property Float crossExtent Its extent across the column, in px.
  */
 internal class EllipsisMetrics(
@@ -361,12 +361,12 @@ internal class EllipsisMetrics(
 /**
  * Where one kept segment lands.
  *
- * @property Int segmentIndex The segment's index in the measured list.
- * @property Int keptClusterCount How many of its clusters are kept; fewer than all only for the segment a cut
+ * @property Int   segmentIndex     The segment's index in the measured list.
+ * @property Int   keptClusterCount How many of its clusters are kept; fewer than all only for the segment a cut
  *   falls inside.
- * @property Float alongOffset Its start down the column, in px.
- * @property Float length Its kept length down the column, in px.
- * @property Float crossOffset Its offset across the column, in px, centering it in the thickness.
+ * @property Float alongOffset      Its start down the column, in px.
+ * @property Float length           Its kept length down the column, in px.
+ * @property Float crossOffset      Its offset across the column, in px, centering it in the thickness.
  */
 internal class SegmentPlacement(
 	val segmentIndex: Int,
@@ -381,9 +381,9 @@ internal class SegmentPlacement(
  *
  * @property GlyphOrientation orientation Which ellipsis it is: lying on its side after rotated text, standing
  *   upright (the vertical ellipsis) after upright text.
- * @property Float alongOffset Its start down the column, in px.
- * @property Float length Its length down the column, in px.
- * @property Float crossOffset Its offset across the column, in px.
+ * @property Float            alongOffset Its start down the column, in px.
+ * @property Float            length      Its length down the column, in px.
+ * @property Float            crossOffset Its offset across the column, in px.
  */
 internal class EllipsisPlacement(
 	val orientation: GlyphOrientation,
@@ -395,11 +395,11 @@ internal class EllipsisPlacement(
 /**
  * A vertical label laid out down its column.
  *
- * @property Float thickness The column's width, in px.
- * @property Float length The column's height, in px.
- * @property Boolean truncated Whether the label was cut short.
- * @property List segments The kept segments, top to bottom.
- * @property EllipsisPlacement? ellipsis The ellipsis after a cut, or null when the label was not cut (or not
+ * @property Float              thickness The column's width, in px.
+ * @property Float              length    The column's height, in px.
+ * @property Boolean            truncated Whether the label was cut short.
+ * @property List               segments  The kept segments, top to bottom.
+ * @property EllipsisPlacement? ellipsis  The ellipsis after a cut, or null when the label was not cut (or not
  *   even the ellipsis fit).
  */
 internal class VerticalTextPlacement(
@@ -413,10 +413,10 @@ internal class VerticalTextPlacement(
 /**
  * One place a cut could fall: after a given cluster of a given segment.
  *
- * @property Int segmentIndex The segment the cluster is in.
- * @property Int keptClusterCount How many of that segment's clusters the cut keeps.
- * @property Float prefixLength The length of everything kept, in px.
- * @property TextCluster lastCluster The last cluster kept.
+ * @property Int         segmentIndex     The segment the cluster is in.
+ * @property Int         keptClusterCount How many of that segment's clusters the cut keeps.
+ * @property Float       prefixLength     The length of everything kept, in px.
+ * @property TextCluster lastCluster      The last cluster kept.
  */
 private class CutPoint(
 	val segmentIndex: Int,
@@ -431,12 +431,12 @@ private class CutPoint(
  * ellipsis matches the last cluster kept: lying on its side after rotated text, the upright vertical
  * ellipsis after upright text.
  *
- * @param List measured The label's segments, measured, in order.
- * @param EllipsisMetrics rotatedEllipsis The ellipsis that follows rotated text.
- * @param EllipsisMetrics uprightEllipsis The ellipsis that follows upright text.
- * @param Float minimumThickness The narrowest the column may be, in px: the line height, so labels in one
+ * @param List            measured         The label's segments, measured, in order.
+ * @param EllipsisMetrics rotatedEllipsis  The ellipsis that follows rotated text.
+ * @param EllipsisMetrics uprightEllipsis  The ellipsis that follows upright text.
+ * @param Float           minimumThickness The narrowest the column may be, in px: the line height, so labels in one
  *   style share one width whatever their script.
- * @param Float maxLength The longest the column may be, in px; positive infinity for no limit.
+ * @param Float           maxLength        The longest the column may be, in px; positive infinity for no limit.
  * @return VerticalTextPlacement The laid-out label.
  */
 internal fun placeVerticalSegments(
@@ -504,11 +504,11 @@ internal fun placeVerticalSegments(
 /**
  * Places the kept part of each segment and the ellipsis, if any, down the column and centers each across it.
  *
- * @param List measured The label's segments, measured, in order.
- * @param List keptCounts How many clusters of each segment are kept.
- * @param Pair? ellipsis The ellipsis's orientation and size, or null for none.
- * @param Float minimumThickness The narrowest the column may be, in px.
- * @param Boolean truncated Whether the label was cut short.
+ * @param List    measured         The label's segments, measured, in order.
+ * @param List    keptCounts       How many clusters of each segment are kept.
+ * @param Pair?   ellipsis         The ellipsis's orientation and size, or null for none.
+ * @param Float   minimumThickness The narrowest the column may be, in px.
+ * @param Boolean truncated        Whether the label was cut short.
  * @return VerticalTextPlacement The laid-out label.
  */
 private fun placeKept(

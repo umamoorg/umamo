@@ -61,8 +61,8 @@ fun renderPlan(
 	/**
 	 * Emits a group's children in draw order, nesting a composited part's subtree under a node of its own.
 	 *
-	 * @param RenderGroup group The group to emit.
-	 * @param ArrayList<RenderPlanNode> into The list that takes the plan nodes.
+	 * @param RenderGroup               group The group to emit.
+	 * @param ArrayList<RenderPlanNode> into  The list that takes the plan nodes.
 	 */
 	fun emit(group: RenderGroup, into: ArrayList<RenderPlanNode>) {
 		for (child in group.children.sortedBy(::sortKey)) {

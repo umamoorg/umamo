@@ -5,6 +5,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
 import org.umamo.edit.property.setCanvasSize
 import org.umamo.interop.art.SourceArtImportOptions
 import org.umamo.ui.document.BlankDocument
@@ -24,7 +26,6 @@ import org.umamo.ui.resources.alert_document_read_only
 import org.umamo.ui.workspace.AlertRequest
 import org.umamo.ui.workspace.commands.DirtyDocumentPrompt
 import java.io.File
-import java.nio.file.Files
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -42,6 +43,9 @@ import kotlin.test.assertTrue
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DocumentOpenControllerTest {
+	@get:Rule
+	val temporaryFolder = TemporaryFolder()
+
 	/**
 	 * The open controller over [fixture], with the save controller whose gate it borrows.
 	 *
@@ -123,7 +127,7 @@ class DocumentOpenControllerTest {
 			val fixture = AppControllerFixture(this)
 			val open = controllerOver(fixture)
 			fixture.context = AppControllerFixture.contextFor(newBlankDocument())
-			val file = File(Files.createTempDirectory("launch-open").toFile(), "rig.uma")
+			val file = File(temporaryFolder.root, "rig.uma")
 			file.writeBytes(umaBytesWithUnknownRequiredEntry())
 
 			open.openStoredPath(file.absolutePath)
@@ -146,7 +150,7 @@ class DocumentOpenControllerTest {
 			val fixture = AppControllerFixture(this)
 			val open = controllerOver(fixture)
 			fixture.context = AppControllerFixture.contextFor(newBlankDocument())
-			val file = File(Files.createTempDirectory("launch-open").toFile(), "rig.uma")
+			val file = File(temporaryFolder.root, "rig.uma")
 			file.writeBytes("not a uma archive".encodeToByteArray())
 
 			open.openStoredPath(file.absolutePath)

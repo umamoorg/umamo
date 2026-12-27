@@ -1,12 +1,12 @@
 package org.umamo.edit.structure
 
-import org.umamo.edit.Change
-import org.umamo.edit.DeformerChange
-import org.umamo.edit.DrawableChange
 import org.umamo.edit.EditorSession
-import org.umamo.edit.PartChange
 import org.umamo.edit.SelectionTarget
-import org.umamo.edit.VisibilityChange
+import org.umamo.edit.change.Change
+import org.umamo.edit.change.DeformerChange
+import org.umamo.edit.change.DrawableChange
+import org.umamo.edit.change.PartChange
+import org.umamo.edit.change.VisibilityChange
 import org.umamo.edit.subtreeTargets
 
 /*
@@ -46,8 +46,8 @@ fun EditorSession.toggleVisibility(target: SelectionTarget) {
  * Renames one [target] to [newName] as a single undo step, dispatching the per-kind change and transform.
  * A blank name (after trimming) is ignored, so an empty commit keeps the old name.
  *
- * @param SelectionTarget target The entity to rename.
- * @param String newName The requested new name.
+ * @param SelectionTarget target  The entity to rename.
+ * @param String          newName The requested new name.
  */
 fun EditorSession.rename(target: SelectionTarget, newName: String) {
 	val trimmed = newName.trim()

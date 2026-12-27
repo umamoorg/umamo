@@ -76,7 +76,7 @@ class RowDragController<Payload : Any> {
 	 * Records a row's current window bounds (called from its onGloballyPositioned).
 	 *
 	 * @param String rowKey The row's stable key.
-	 * @param Rect bounds The row's bounds in window coordinates.
+	 * @param Rect   bounds The row's bounds in window coordinates.
 	 */
 	fun reportBounds(rowKey: String, bounds: Rect) {
 		rowBounds[rowKey] = bounds
@@ -97,10 +97,10 @@ class RowDragController<Payload : Any> {
 	 * starts on the dragged row itself (i.e. no target) rather than wherever the previous drag ended -
 	 * so a fresh grab never shows a stale drop, and a release without moving is a no-op.
 	 *
-	 * @param String rowKey The row being picked up.
+	 * @param String  rowKey  The row being picked up.
 	 * @param Payload payload What the drag relocates.
-	 * @param Float windowX The press X in window coordinates.
-	 * @param Float windowY The press Y in window coordinates.
+	 * @param Float   windowX The press X in window coordinates.
+	 * @param Float   windowY The press Y in window coordinates.
 	 */
 	fun start(rowKey: String, payload: Payload, windowX: Float, windowY: Float) {
 		draggingKey = rowKey

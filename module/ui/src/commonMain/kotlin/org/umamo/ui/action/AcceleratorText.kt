@@ -15,8 +15,8 @@ fun formatAccelerator(chord: KeyChord): String = formatAccelerator(chord, primar
  * unit-tested deterministically.  Modifiers are ordered Control, primary, Alt, Shift to match the common
  * platform convention.
  *
- * @param KeyChord chord The chord to format.
- * @param String primaryLabel The platform label for the primary modifier ("Ctrl" or "⌘").
+ * @param KeyChord chord        The chord to format.
+ * @param String   primaryLabel The platform label for the primary modifier ("Ctrl" or "⌘").
  * @return String The display hint.
  */
 internal fun formatAccelerator(chord: KeyChord, primaryLabel: String): String {

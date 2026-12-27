@@ -23,11 +23,11 @@ class WorldExtentTest {
 	/**
 	 * A direct rectangle drawable on the canvas (y down, so world z is its negation).
 	 *
-	 * @param DrawableId id The drawable's id.
-	 * @param Float minX The left edge on the canvas.
-	 * @param Float minY The top edge on the canvas.
-	 * @param Float maxX The right edge on the canvas.
-	 * @param Float maxY The bottom edge on the canvas.
+	 * @param DrawableId id   The drawable's id.
+	 * @param Float      minX The left edge on the canvas.
+	 * @param Float      minY The top edge on the canvas.
+	 * @param Float      maxX The right edge on the canvas.
+	 * @param Float      maxY The bottom edge on the canvas.
 	 * @return Drawable The drawable.
 	 */
 	private fun rectangle(id: DrawableId, minX: Float, minY: Float, maxX: Float, maxY: Float): Drawable {

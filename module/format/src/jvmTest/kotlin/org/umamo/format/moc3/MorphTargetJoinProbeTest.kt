@@ -85,10 +85,10 @@ class MorphTargetJoinProbeTest {
 		/**
 		 * Collects the morph-target groups on one controllable source.
 		 *
-		 * @param String kind         The source kind label (mesh / warp / rotation).
-		 * @param Any?   morphSet     The source's keyformMorphTargetSet.
-		 * @param Any?   sourceId     The source's id object.
-		 * @param Int    orderIndex   The source's document-order index within its kind.
+		 * @param String kind       The source kind label (mesh / warp / rotation).
+		 * @param Any?   morphSet   The source's keyformMorphTargetSet.
+		 * @param Any?   sourceId   The source's id object.
+		 * @param Int    orderIndex The source's document-order index within its kind.
 		 * @return List<MorphGroup> One group per driving parameter.
 		 */
 		fun groupsOf(kind: String, morphSet: Any?, sourceId: Any?, orderIndex: Int): List<MorphGroup> {

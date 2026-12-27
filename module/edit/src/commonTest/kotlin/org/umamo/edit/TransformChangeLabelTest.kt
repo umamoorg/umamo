@@ -1,5 +1,8 @@
 package org.umamo.edit
 
+import org.umamo.edit.change.DeformerChange
+import org.umamo.edit.change.MeshChange
+import org.umamo.edit.change.Undoability
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import kotlin.test.Test
@@ -47,11 +50,11 @@ class TransformChangeLabelTest {
 		assertEquals("change.pose.toShape", DeformerChange.PoseLattice(deformerIds, ElementEditKind.ToShape).labelKey)
 	}
 
-	/** Every modal operator files its step under the edit kind of the same name. */
+	/** Every modal operator files its step under the edit kind of the same name, and the scale of an envelope reads as a Scale. */
 	@Test
 	fun everyOperatorHasItsEditKind() {
 		for (kind in MeshOperatorKind.entries) {
-			assertEquals(kind.name, kind.editKind.name)
+			assertEquals(if (kind.scalesEnvelope) "Scale" else kind.name, kind.editKind.name)
 		}
 	}
 

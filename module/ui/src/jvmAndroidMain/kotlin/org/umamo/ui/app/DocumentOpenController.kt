@@ -42,8 +42,8 @@ import org.umamo.ui.workspace.AlertRequest
  *
  * @property EditorAppServices      services The app's shared collaborators.
  * @property DocumentSaveController save     The owner of the unsaved-changes gate.
- * @property Function               load     Reads and builds one file into a document; the real loader by
- *   default, and a stand-in for tests.
+ * @property Function               load     Reads and builds one file into a document, given the artwork import
+ *   options and the open's task; the real loader by default, and a stand-in for tests.
  */
 internal class DocumentOpenController(
 	private val services: EditorAppServices,

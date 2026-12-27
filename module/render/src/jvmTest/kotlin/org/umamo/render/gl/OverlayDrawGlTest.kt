@@ -168,12 +168,12 @@ class OverlayDrawGlTest {
 	/**
 	 * The device objects a case draws with, and the draws themselves.
 	 *
-	 * @property GlRenderDevice device The device.
-	 * @property GpuMesh mesh The triangle mesh.
-	 * @property GpuTexture deltaTexture Its zero-delta table.
-	 * @property DeformedPositionStore store The store the capture writes.
-	 * @property OverlayMeshBuffers buffers The triangle's overlay buffers.
-	 * @property RenderTarget target The frame target.
+	 * @property GlRenderDevice        device       The device.
+	 * @property GpuMesh               mesh         The triangle mesh.
+	 * @property GpuTexture            deltaTexture Its zero-delta table.
+	 * @property DeformedPositionStore store        The store the capture writes.
+	 * @property OverlayMeshBuffers    buffers      The triangle's overlay buffers.
+	 * @property RenderTarget          target       The frame target.
 	 */
 	private inner class OverlayRig(
 		val device: GlRenderDevice,
@@ -232,8 +232,8 @@ class OverlayDrawGlTest {
 		/**
 		 * Draws the triangle's face fill with the idle color red and the selected color green.
 		 *
-		 * @param RenderPassEncoder pass The open pass.
-		 * @param Boolean fillIdle Whether idle faces fill.
+		 * @param RenderPassEncoder pass     The open pass.
+		 * @param Boolean           fillIdle Whether idle faces fill.
 		 */
 		fun drawFaces(pass: RenderPassEncoder, fillIdle: Boolean) {
 			bind(pass, PipelinePurpose.OverlayFaceFill)
@@ -244,8 +244,8 @@ class OverlayDrawGlTest {
 		/**
 		 * Draws the two edges as a batch, then, when given, the active edge on top.
 		 *
-		 * @param RenderPassEncoder pass The open pass.
-		 * @param Pair<Int, Int>? activeEdge The active edge's endpoints, or null for the batch alone.
+		 * @param RenderPassEncoder pass       The open pass.
+		 * @param Pair<Int, Int>?   activeEdge The active edge's endpoints, or null for the batch alone.
 		 */
 		fun drawEdges(pass: RenderPassEncoder, activeEdge: Pair<Int, Int>?) {
 			bind(pass, PipelinePurpose.OverlayEdge)
@@ -261,12 +261,12 @@ class OverlayDrawGlTest {
 		/**
 		 * Draws the three vertex dots, then, when given, the active vertex on top.
 		 *
-		 * @param RenderPassEncoder pass The open pass.
-		 * @param FloatArray idle The idle color.
-		 * @param Int? activeVertex The active vertex, or null for the batch alone.
-		 * @param DeformedPositionStore positions The store the positions are read from.
-		 * @param Int baseOffset The triangle's first vertex in that store.
-		 * @param Float backAlpha What a back-facing dot's alpha is multiplied by.
+		 * @param RenderPassEncoder     pass         The open pass.
+		 * @param FloatArray            idle         The idle color.
+		 * @param Int?                  activeVertex The active vertex, or null for the batch alone.
+		 * @param DeformedPositionStore positions    The store the positions are read from.
+		 * @param Int                   baseOffset   The triangle's first vertex in that store.
+		 * @param Float                 backAlpha    What a back-facing dot's alpha is multiplied by.
 		 */
 		fun drawVertexDots(
 			pass: RenderPassEncoder,
@@ -289,8 +289,8 @@ class OverlayDrawGlTest {
 		/**
 		 * Draws the triangle's centroid dot, as the batch or as the active draw.
 		 *
-		 * @param RenderPassEncoder pass The open pass.
-		 * @param Boolean activeFace True to draw it as the active face.
+		 * @param RenderPassEncoder pass       The open pass.
+		 * @param Boolean           activeFace True to draw it as the active face.
 		 */
 		fun drawFaceDots(pass: RenderPassEncoder, activeFace: Boolean) {
 			bind(pass, PipelinePurpose.OverlayFaceDot)
@@ -310,8 +310,8 @@ class OverlayDrawGlTest {
 		/**
 		 * Binds the pipeline of [purpose] and the 64-pixel camera.
 		 *
-		 * @param RenderPassEncoder pass The open pass.
-		 * @param PipelinePurpose purpose The overlay domain.
+		 * @param RenderPassEncoder pass    The open pass.
+		 * @param PipelinePurpose   purpose The overlay domain.
 		 */
 		private fun bind(pass: RenderPassEncoder, purpose: PipelinePurpose) {
 			pass.setPipeline(device.createRenderPipeline(RenderPipelineSpec(purpose, PipelineBlend.Normal)))
@@ -321,12 +321,12 @@ class OverlayDrawGlTest {
 		/**
 		 * Fills the reused uniform struct for one draw.
 		 *
-		 * @param Float sizePx The half-width or radius.
-		 * @param Boolean fillIdle Whether idle faces fill.
-		 * @param FloatArray idle The idle color.
-		 * @param IntArray? active The active primitive's indices for an active draw, or null for a batch.
-		 * @param Int baseOffset The mesh's first vertex in the store.
-		 * @param Float backAlpha What a back-facing primitive's alpha is multiplied by.
+		 * @param Float      sizePx     The half-width or radius.
+		 * @param Boolean    fillIdle   Whether idle faces fill.
+		 * @param FloatArray idle       The idle color.
+		 * @param IntArray?  active     The active primitive's indices for an active draw, or null for a batch.
+		 * @param Int        baseOffset The mesh's first vertex in the store.
+		 * @param Float      backAlpha  What a back-facing primitive's alpha is multiplied by.
 		 */
 		private fun fill(sizePx: Float, fillIdle: Boolean, idle: FloatArray, active: IntArray?, baseOffset: Int = 0, backAlpha: Float = 1f) {
 			uniforms.baseOffset = baseOffset
@@ -349,7 +349,7 @@ class OverlayDrawGlTest {
 	 * One pixel's channels, top row first.
 	 *
 	 * @param Int column The column.
-	 * @param Int row The row from the top.
+	 * @param Int row    The row from the top.
 	 * @return IntArray Red, green, blue, alpha in 0..255.
 	 */
 	private fun RasterImage.at(column: Int, row: Int): IntArray {

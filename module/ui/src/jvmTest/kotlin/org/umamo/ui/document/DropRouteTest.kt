@@ -67,9 +67,9 @@ class DropRouteTest {
 	/**
 	 * A registry holding the two commands a drop dispatches, recording what each was run with.
 	 *
-	 * @param Boolean artworkApplies Whether the open document can take artwork.
-	 * @param MutableList<Any?> opened Collects what the open was run with.
-	 * @param MutableList<Any?> added Collects what the artwork add was run with.
+	 * @param Boolean           artworkApplies Whether the open document can take artwork.
+	 * @param MutableList<Any?> opened         Collects what the open was run with.
+	 * @param MutableList<Any?> added          Collects what the artwork add was run with.
 	 * @return CommandRegistry The registry.
 	 */
 	private fun dropRegistry(

@@ -1,13 +1,19 @@
 package org.umamo.edit.parameter
 
 import org.umamo.edit.EditorSession
-import org.umamo.edit.ParameterChange
 import org.umamo.edit.ParameterSelection
+import org.umamo.edit.change.ParameterChange
 import org.umamo.runtime.eval.wrapOrClamp
 import org.umamo.runtime.model.Parameter
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.ParameterLink
 import org.umamo.runtime.model.PuppetModel
+
+/** How far [withParameterRange] moves the other end when an edit makes min equal max: one step of the range field. */
+private const val RANGE_SEPARATION_STEP = 1f
+
+/** A line break in any platform's form, each of which a typed note holds as one space. */
+private val NOTE_LINE_BREAK = Regex("\r\n|\r|\n")
 
 /**
  * A copy of this model with parameter [id]'s range set to [min]..[max], normalized so the minimum never
@@ -16,10 +22,10 @@ import org.umamo.runtime.model.PuppetModel
  * leaves a parameter flat.  The live pose is editor state outside the model, so bringing it back into range
  * is the session's concern.
  *
- * @param ParameterId id The parameter to retarget.
- * @param Float min The requested minimum.
- * @param Float default The requested default (clamped into the resulting range).
- * @param Float max The requested maximum.
+ * @param ParameterId id      The parameter to retarget.
+ * @param Float       min     The requested minimum.
+ * @param Float       default The requested default (clamped into the resulting range).
+ * @param Float       max     The requested maximum.
  * @return PuppetModel This model with the parameter's range and default updated, or this if unchanged.
  */
 fun PuppetModel.withParameterRange(id: ParameterId, min: Float, default: Float, max: Float): PuppetModel {
@@ -54,14 +60,11 @@ fun PuppetModel.withParameterRange(id: ParameterId, min: Float, default: Float, 
 	return copy(parameters = updated)
 }
 
-/** How far [withParameterRange] moves the other end when an edit makes min equal max: one step of the range field. */
-private const val RANGE_SEPARATION_STEP = 1f
-
 /**
  * A copy of this model with parameter [id]'s repeat set to [repeat].
  *
- * @param ParameterId id The parameter to change.
- * @param Boolean repeat Whether the axis wraps past its limits.
+ * @param ParameterId id     The parameter to change.
+ * @param Boolean     repeat Whether the axis wraps past its limits.
  * @return PuppetModel This model with the flag updated, or this same instance when it already holds or [id] is unknown.
  */
 fun PuppetModel.withParameterRepeat(id: ParameterId, repeat: Boolean): PuppetModel {
@@ -75,8 +78,8 @@ fun PuppetModel.withParameterRepeat(id: ParameterId, repeat: Boolean): PuppetMod
 /**
  * A copy of this model with parameter [id]'s note set to [note], verbatim.
  *
- * @param ParameterId id The parameter to change.
- * @param String note The note, empty for none.
+ * @param ParameterId id   The parameter to change.
+ * @param String      note The note, empty for none.
  * @return PuppetModel This model with the note updated, or this same instance when it already holds or [id] is unknown.
  */
 fun PuppetModel.withParameterNote(id: ParameterId, note: String): PuppetModel {
@@ -97,8 +100,8 @@ fun PuppetModel.withParameterNote(id: ParameterId, note: String): PuppetModel {
  * // parameter in document order (see Cmo3Import's link derivation).
  *
  * @param ParameterId horizontal The X-axis (upper) parameter.
- * @param ParameterId vertical The Y-axis parameter (the next parameter below in panel order).
- * @param Boolean linked True to create the link, false to remove it.
+ * @param ParameterId vertical   The Y-axis parameter (the next parameter below in panel order).
+ * @param Boolean     linked     True to create the link, false to remove it.
  * @return PuppetModel This model with the link added / removed, or this same instance when refused.
  */
 fun PuppetModel.withParameterLink(horizontal: ParameterId, vertical: ParameterId, linked: Boolean): PuppetModel {
@@ -153,10 +156,10 @@ fun PuppetModel.resolvedLinks(): List<ParameterLink> {
  * Sets parameter [id]'s range and default, and brings its live pose value back into the new range, as one
  * undo step so undo restores both together.
  *
- * @param ParameterId id The parameter to retarget.
- * @param Float min The requested minimum.
- * @param Float default The requested default (clamped into the resulting range).
- * @param Float max The requested maximum.
+ * @param ParameterId id      The parameter to retarget.
+ * @param Float       min     The requested minimum.
+ * @param Float       default The requested default (clamped into the resulting range).
+ * @param Float       max     The requested maximum.
  */
 fun EditorSession.setParameterRange(id: ParameterId, min: Float, default: Float, max: Float) {
 	val newModel = model.value.withParameterRange(id, min, default, max)
@@ -189,8 +192,8 @@ fun EditorSession.setParameterRange(id: ParameterId, min: Float, default: Float,
  * Turns parameter [id]'s repeat on or off as one undo step.  The pose is untouched, since a value inside the
  * range is valid on either kind of axis, and a request that changes nothing records no step.
  *
- * @param ParameterId id The parameter to change.
- * @param Boolean repeat Whether the axis wraps past its limits.
+ * @param ParameterId id     The parameter to change.
+ * @param Boolean     repeat Whether the axis wraps past its limits.
  */
 fun EditorSession.setParameterRepeat(id: ParameterId, repeat: Boolean) {
 	mutate(ParameterChange.SetRepeat(id, repeat)) { current -> current.withParameterRepeat(id, repeat) }
@@ -200,16 +203,13 @@ fun EditorSession.setParameterRepeat(id: ParameterId, repeat: Boolean) {
  * Sets parameter [id]'s note from what the rigger typed, as one undo step.  The pose is untouched, and a
  * request that changes nothing records no step.
  *
- * @param ParameterId id The parameter to change.
- * @param String note The typed note; whitespace alone clears it.
+ * @param ParameterId id   The parameter to change.
+ * @param String      note The typed note; whitespace alone clears it.
  */
 fun EditorSession.setParameterNote(id: ParameterId, note: String) {
 	val typed = typedNote(note)
 	mutate(ParameterChange.SetNote(id, typed)) { current -> current.withParameterNote(id, typed) }
 }
-
-/** A line break in any platform's form, each of which a typed note holds as one space. */
-private val NOTE_LINE_BREAK = Regex("\r\n|\r|\n")
 
 /**
  * The note a typed text becomes: one paragraph with its ends trimmed.  A note holds no line breaks, and an
@@ -226,8 +226,8 @@ private fun typedNote(text: String): String = text.replace(NOTE_LINE_BREAK, " ")
  * follows the rows the panel shows: a selected pad has both its axes selected, a slider only itself.
  *
  * @param ParameterId horizontal The X-axis (upper) parameter.
- * @param ParameterId vertical The Y-axis parameter.
- * @param Boolean linked True to create the link, false to remove it.
+ * @param ParameterId vertical   The Y-axis parameter.
+ * @param Boolean     linked     True to create the link, false to remove it.
  */
 fun EditorSession.setParameterLink(horizontal: ParameterId, vertical: ParameterId, linked: Boolean) {
 	val newModel = model.value.withParameterLink(horizontal, vertical, linked)

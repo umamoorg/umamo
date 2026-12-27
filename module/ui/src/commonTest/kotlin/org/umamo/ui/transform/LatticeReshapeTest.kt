@@ -54,9 +54,9 @@ class LatticeReshapeTest {
 	/**
 	 * A warp's lattice in world space at [parameterValue].
 	 *
-	 * @param PuppetModel model The model.
-	 * @param DeformerId deformerId The warp.
-	 * @param Float? parameterValue The rig parameter's value, or null for the default.
+	 * @param PuppetModel model          The model.
+	 * @param DeformerId  deformerId     The warp.
+	 * @param Float?      parameterValue The rig parameter's value, or null for the default.
 	 * @return FloatArray The world points.
 	 */
 	private fun latticeWorld(model: PuppetModel, deformerId: DeformerId, parameterValue: Float? = null): FloatArray {
@@ -76,10 +76,10 @@ class LatticeReshapeTest {
 	/**
 	 * [world] with every point moved by ([deltaX], [deltaZ]), or only the points in [indices] when given.
 	 *
-	 * @param FloatArray world The world points.
-	 * @param Float deltaX The x move.
-	 * @param Float deltaZ The z move.
-	 * @param Set<Int>? indices The points to move, or null for all.
+	 * @param FloatArray world   The world points.
+	 * @param Float      deltaX  The x move.
+	 * @param Float      deltaZ  The z move.
+	 * @param Set<Int>?  indices The points to move, or null for all.
 	 * @return FloatArray The moved points.
 	 */
 	private fun moved(world: FloatArray, deltaX: Float, deltaZ: Float, indices: Set<Int>? = null): FloatArray =

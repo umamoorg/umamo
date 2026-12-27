@@ -49,14 +49,6 @@ class MocLoweringTest {
 					continue
 				}
 
-				if (index == Section.OFFSCREEN_BY_PART_ALIAS.indexIn(doc.version)) {
-					// Not byte-exact by design, and only on modelA: 160 carries a per-part offscreen map
-					// that disagrees with 152 there and matches no offscreen owner, so it is an editor
-					// artifact we cannot derive - see OffscreenSectionAliasProbeTest.  The lowering writes
-					// the owner-consistent inverse instead, which is what makes the file loadable.
-					continue
-				}
-
 				val original = model.section(index)
 
 				if (original == null || original.size < bytes.size) {

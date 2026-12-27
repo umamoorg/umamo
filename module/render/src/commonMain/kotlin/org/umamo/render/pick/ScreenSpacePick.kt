@@ -21,9 +21,9 @@ import kotlin.math.sqrt
 /**
  * Maps a world x to its screen pixel x through [camera].
  *
- * @param Float worldX The world-space x.
- * @param ViewportCamera camera The projecting camera.
- * @param Int viewportWidth The viewport width in pixels.
+ * @param Float          worldX        The world-space x.
+ * @param ViewportCamera camera        The projecting camera.
+ * @param Int            viewportWidth The viewport width in pixels.
  * @return Float The screen x in pixels.
  */
 fun worldToScreenX(worldX: Float, camera: ViewportCamera, viewportWidth: Int): Float =
@@ -33,9 +33,9 @@ fun worldToScreenX(worldX: Float, camera: ViewportCamera, viewportWidth: Int): F
  * Maps a world z to its screen pixel y through [camera].  The vertical axis flips: screen y grows
  * downward, world z grows upward.
  *
- * @param Float worldZ The world-space z (up).
- * @param ViewportCamera camera The projecting camera.
- * @param Int viewportHeight The viewport height in pixels.
+ * @param Float          worldZ         The world-space z (up).
+ * @param ViewportCamera camera         The projecting camera.
+ * @param Int            viewportHeight The viewport height in pixels.
  * @return Float The screen y in pixels.
  */
 fun worldToScreenY(worldZ: Float, camera: ViewportCamera, viewportHeight: Int): Float =
@@ -44,9 +44,9 @@ fun worldToScreenY(worldZ: Float, camera: ViewportCamera, viewportHeight: Int): 
 /**
  * Maps a screen pixel x back to world space - the exact inverse of [worldToScreenX].
  *
- * @param Float screenX The screen x in pixels.
- * @param ViewportCamera camera The projecting camera.
- * @param Int viewportWidth The viewport width in pixels.
+ * @param Float          screenX       The screen x in pixels.
+ * @param ViewportCamera camera        The projecting camera.
+ * @param Int            viewportWidth The viewport width in pixels.
  * @return Float The world-space x.
  */
 fun screenToWorldX(screenX: Float, camera: ViewportCamera, viewportWidth: Int): Float =
@@ -55,9 +55,9 @@ fun screenToWorldX(screenX: Float, camera: ViewportCamera, viewportWidth: Int): 
 /**
  * Maps a screen pixel y back to world space - the exact inverse of [worldToScreenY].
  *
- * @param Float screenY The screen y in pixels.
- * @param ViewportCamera camera The projecting camera.
- * @param Int viewportHeight The viewport height in pixels.
+ * @param Float          screenY        The screen y in pixels.
+ * @param ViewportCamera camera         The projecting camera.
+ * @param Int            viewportHeight The viewport height in pixels.
  * @return Float The world-space z (up).
  */
 fun screenToWorldZ(screenY: Float, camera: ViewportCamera, viewportHeight: Int): Float =
@@ -72,8 +72,8 @@ fun screenToWorldZ(screenY: Float, camera: ViewportCamera, viewportHeight: Int):
  * @param Float pointY The point y.
  * @param Float startX The segment start x.
  * @param Float startY The segment start y.
- * @param Float endX The segment end x.
- * @param Float endY The segment end y.
+ * @param Float endX   The segment end x.
+ * @param Float endY   The segment end y.
  * @return Float The distance.
  */
 fun distanceToSegment(pointX: Float, pointY: Float, startX: Float, startY: Float, endX: Float, endY: Float): Float {
@@ -102,7 +102,7 @@ fun distanceToSegment(pointX: Float, pointY: Float, startX: Float, startY: Float
 /**
  * The nearest of a set of screen-space candidates to the pointer.
  *
- * @property Int index The candidate's index: a vertex index, or an edge's ordinal.
+ * @property Int   index      The candidate's index: a vertex index, or an edge's ordinal.
  * @property Float distancePx Its distance from the pointer, in screen pixels.
  */
 class ScreenHit(val index: Int, val distancePx: Float)
@@ -111,14 +111,14 @@ class ScreenHit(val index: Int, val distancePx: Float)
  * The vertex index under the pointer within [hitRadiusPx], or null.  Picks the nearest within the radius
  * ([nearestVertex]).
  *
- * @param FloatArray positions The interleaved (x, y) world positions.
- * @param Float pointerX The pointer x in screen pixels.
- * @param Float pointerY The pointer y in screen pixels.
- * @param Float hitRadiusPx The pick radius in screen pixels.
- * @param ViewportCamera camera The projecting camera.
- * @param Int viewportWidth The viewport width in pixels.
- * @param Int viewportHeight The viewport height in pixels.
- * @param BooleanArray? excluded The vertices that cannot be hit, by index, or null for none.
+ * @param FloatArray     positions      The interleaved (x, y) world positions.
+ * @param Float          pointerX       The pointer x in screen pixels.
+ * @param Float          pointerY       The pointer y in screen pixels.
+ * @param Float          hitRadiusPx    The pick radius in screen pixels.
+ * @param ViewportCamera camera         The projecting camera.
+ * @param Int            viewportWidth  The viewport width in pixels.
+ * @param Int            viewportHeight The viewport height in pixels.
+ * @param BooleanArray?  excluded       The vertices that cannot be hit, by index, or null for none.
  * @return Int? The hit vertex index, or null.
  */
 fun hitTestVertex(
@@ -136,16 +136,16 @@ fun hitTestVertex(
  * The vertex nearest the pointer within [hitRadiusPx], with its distance, or null: the one hit-test a vertex and a
  * lattice control point are picked by.
  *
- * @param FloatArray positions The interleaved (x, y) world positions.
- * @param Float pointerX The pointer x in screen pixels.
- * @param Float pointerY The pointer y in screen pixels.
- * @param Float hitRadiusPx The pick radius in screen pixels.
- * @param ViewportCamera camera The projecting camera.
- * @param Int viewportWidth The viewport width in pixels.
- * @param Int viewportHeight The viewport height in pixels.
- * @param Int vertexCount How many of the vertices, from the first, can be hit: every one by default, fewer when only
+ * @param FloatArray     positions      The interleaved (x, y) world positions.
+ * @param Float          pointerX       The pointer x in screen pixels.
+ * @param Float          pointerY       The pointer y in screen pixels.
+ * @param Float          hitRadiusPx    The pick radius in screen pixels.
+ * @param ViewportCamera camera         The projecting camera.
+ * @param Int            viewportWidth  The viewport width in pixels.
+ * @param Int            viewportHeight The viewport height in pixels.
+ * @param Int            vertexCount    How many of the vertices, from the first, can be hit: every one by default, fewer when only
  *   the first are drawn as dots (a slim lattice's corners).
- * @param BooleanArray? excluded The vertices that cannot be hit, by index, or null for none.
+ * @param BooleanArray?  excluded       The vertices that cannot be hit, by index, or null for none.
  * @return ScreenHit? The nearest vertex and its distance, or null.
  */
 fun nearestVertex(
@@ -186,15 +186,15 @@ fun nearestVertex(
  * The edge under the pointer within [hitRadiusPx], or null.  Picks the nearest by point-to-segment
  * distance in screen space, so a click between two close edges resolves to the closer one ([nearestEdge]).
  *
- * @param FloatArray positions The interleaved (x, y) world positions.
- * @param IntArray edgeEndpoints The edges as interleaved endpoint vertex indices (two per edge).
- * @param Float pointerX The pointer x in screen pixels.
- * @param Float pointerY The pointer y in screen pixels.
- * @param Float hitRadiusPx The pick radius in screen pixels.
- * @param ViewportCamera camera The projecting camera.
- * @param Int viewportWidth The viewport width in pixels.
- * @param Int viewportHeight The viewport height in pixels.
- * @param BooleanArray? excluded The edges that cannot be hit, by ordinal, or null for none.
+ * @param FloatArray     positions      The interleaved (x, y) world positions.
+ * @param IntArray       edgeEndpoints  The edges as interleaved endpoint vertex indices (two per edge).
+ * @param Float          pointerX       The pointer x in screen pixels.
+ * @param Float          pointerY       The pointer y in screen pixels.
+ * @param Float          hitRadiusPx    The pick radius in screen pixels.
+ * @param ViewportCamera camera         The projecting camera.
+ * @param Int            viewportWidth  The viewport width in pixels.
+ * @param Int            viewportHeight The viewport height in pixels.
+ * @param BooleanArray?  excluded       The edges that cannot be hit, by ordinal, or null for none.
  * @return Int? The hit edge's ordinal (its pair index within [edgeEndpoints]), or null.
  */
 fun hitTestEdge(
@@ -213,15 +213,15 @@ fun hitTestEdge(
  * The edge nearest the pointer within [hitRadiusPx] by point-to-segment distance, with its distance, or null: the one
  * hit-test a mesh edge and a lattice grid line are picked by.
  *
- * @param FloatArray positions The interleaved (x, y) world positions.
- * @param IntArray edgeEndpoints The edges as interleaved endpoint vertex indices (two per edge).
- * @param Float pointerX The pointer x in screen pixels.
- * @param Float pointerY The pointer y in screen pixels.
- * @param Float hitRadiusPx The pick radius in screen pixels.
- * @param ViewportCamera camera The projecting camera.
- * @param Int viewportWidth The viewport width in pixels.
- * @param Int viewportHeight The viewport height in pixels.
- * @param BooleanArray? excluded The edges that cannot be hit, by ordinal, or null for none.
+ * @param FloatArray     positions      The interleaved (x, y) world positions.
+ * @param IntArray       edgeEndpoints  The edges as interleaved endpoint vertex indices (two per edge).
+ * @param Float          pointerX       The pointer x in screen pixels.
+ * @param Float          pointerY       The pointer y in screen pixels.
+ * @param Float          hitRadiusPx    The pick radius in screen pixels.
+ * @param ViewportCamera camera         The projecting camera.
+ * @param Int            viewportWidth  The viewport width in pixels.
+ * @param Int            viewportHeight The viewport height in pixels.
+ * @param BooleanArray?  excluded       The edges that cannot be hit, by ordinal, or null for none.
  * @return ScreenHit? The nearest edge's ordinal and its distance, or null.
  */
 fun nearestEdge(
@@ -268,15 +268,15 @@ fun nearestEdge(
  * pointer, the one with the nearest centroid wins, a deterministic tie-break that favors the face whose click
  * affordance is closest.
  *
- * @param FloatArray positions The interleaved (x, y) world positions.
- * @param IntArray faceCorners [cornersPerFace] vertex indices per face, around the face.
- * @param Int cornersPerFace The corners per face: 3 for a triangle mesh, 4 for a lattice.
- * @param Float pointerX The pointer x in screen pixels.
- * @param Float pointerY The pointer y in screen pixels.
- * @param ViewportCamera camera The projecting camera.
- * @param Int viewportWidth The viewport width in pixels.
- * @param Int viewportHeight The viewport height in pixels.
- * @param BooleanArray? excluded The faces that cannot be hit, by ordinal, or null for none.
+ * @param FloatArray     positions      The interleaved (x, y) world positions.
+ * @param IntArray       faceCorners [cornersPerFace] vertex indices per face, around the face.
+ * @param Int            cornersPerFace The corners per face: 3 for a triangle mesh, 4 for a lattice.
+ * @param Float          pointerX       The pointer x in screen pixels.
+ * @param Float          pointerY       The pointer y in screen pixels.
+ * @param ViewportCamera camera         The projecting camera.
+ * @param Int            viewportWidth  The viewport width in pixels.
+ * @param Int            viewportHeight The viewport height in pixels.
+ * @param BooleanArray?  excluded       The faces that cannot be hit, by ordinal, or null for none.
  * @return Int? The hit face's ordinal, or null.
  */
 fun hitTestFace(
@@ -323,14 +323,14 @@ fun hitTestFace(
 /**
  * Projects one face's corners to screen pixels, interleaved, into [screen].
  *
- * @param FloatArray positions The interleaved (x, y) world positions.
- * @param IntArray faceCorners The faces' corners.
- * @param Int cornersPerFace The corners per face.
- * @param Int faceOrdinal The face.
- * @param ViewportCamera camera The projecting camera.
- * @param Int viewportWidth The viewport width in pixels.
- * @param Int viewportHeight The viewport height in pixels.
- * @param FloatArray screen Receives the corners, x then y each; [cornersPerFace] pairs long.
+ * @param FloatArray     positions      The interleaved (x, y) world positions.
+ * @param IntArray       faceCorners    The faces' corners.
+ * @param Int            cornersPerFace The corners per face.
+ * @param Int            faceOrdinal    The face.
+ * @param ViewportCamera camera         The projecting camera.
+ * @param Int            viewportWidth  The viewport width in pixels.
+ * @param Int            viewportHeight The viewport height in pixels.
+ * @param FloatArray     screen         Receives the corners, x then y each; [cornersPerFace] pairs long.
  * @return Boolean False when a corner names no vertex, with [screen] left partly written.
  */
 private fun projectFace(
@@ -362,10 +362,10 @@ private fun projectFace(
 /**
  * Whether a point lies in a projected face, tested as the fan of triangles from its first corner.
  *
- * @param FloatArray screen The face's corners, x then y each.
- * @param Int cornersPerFace The corners per face.
- * @param Float pointX The point's x.
- * @param Float pointY The point's y.
+ * @param FloatArray screen         The face's corners, x then y each.
+ * @param Int        cornersPerFace The corners per face.
+ * @param Float      pointX         The point's x.
+ * @param Float      pointY         The point's y.
  * @return Boolean True when a fan triangle contains the point.
  */
 private fun pointInFan(screen: FloatArray, cornersPerFace: Int, pointX: Float, pointY: Float): Boolean {
@@ -384,9 +384,9 @@ private fun pointInFan(screen: FloatArray, cornersPerFace: Int, pointX: Float, p
 /**
  * The mean of a projected face's corners on one axis.
  *
- * @param FloatArray screen The corners, x then y each.
- * @param Int cornersPerFace The corners per face.
- * @param Int axis 0 for x, 1 for y.
+ * @param FloatArray screen         The corners, x then y each.
+ * @param Int        cornersPerFace The corners per face.
+ * @param Int        axis           0 for x, 1 for y.
  * @return Float The centroid's coordinate on that axis.
  */
 private fun centroidOf(screen: FloatArray, cornersPerFace: Int, axis: Int): Float {
@@ -403,14 +403,14 @@ private fun centroidOf(screen: FloatArray, cornersPerFace: Int, axis: Int): Floa
  * The set of vertices whose screen projection lies inside the rectangle spanned by the two corners
  * (a rubber-band box select).
  *
- * @param FloatArray positions The interleaved (x, y) world positions.
- * @param Float cornerAx One box corner's x in screen pixels.
- * @param Float cornerAy One box corner's y in screen pixels.
- * @param Float cornerBx The opposite corner's x.
- * @param Float cornerBy The opposite corner's y.
- * @param ViewportCamera camera The projecting camera.
- * @param Int viewportWidth The viewport width in pixels.
- * @param Int viewportHeight The viewport height in pixels.
+ * @param FloatArray     positions      The interleaved (x, y) world positions.
+ * @param Float          cornerAx       One box corner's x in screen pixels.
+ * @param Float          cornerAy       One box corner's y in screen pixels.
+ * @param Float          cornerBx       The opposite corner's x.
+ * @param Float          cornerBy       The opposite corner's y.
+ * @param ViewportCamera camera         The projecting camera.
+ * @param Int            viewportWidth  The viewport width in pixels.
+ * @param Int            viewportHeight The viewport height in pixels.
  * @return Set<Int> The enclosed vertex indices.
  */
 fun verticesInBox(
@@ -445,15 +445,15 @@ fun verticesInBox(
 /**
  * The set of edges fully enclosed by the box (both endpoints inside) - Blender's edge box-select rule.
  *
- * @param FloatArray positions The interleaved (x, y) world positions.
- * @param IntArray edgeEndpoints The edges as interleaved endpoint vertex indices (two per edge).
- * @param Float cornerAx One box corner's x in screen pixels.
- * @param Float cornerAy One box corner's y in screen pixels.
- * @param Float cornerBx The opposite corner's x.
- * @param Float cornerBy The opposite corner's y.
- * @param ViewportCamera camera The projecting camera.
- * @param Int viewportWidth The viewport width in pixels.
- * @param Int viewportHeight The viewport height in pixels.
+ * @param FloatArray     positions      The interleaved (x, y) world positions.
+ * @param IntArray       edgeEndpoints  The edges as interleaved endpoint vertex indices (two per edge).
+ * @param Float          cornerAx       One box corner's x in screen pixels.
+ * @param Float          cornerAy       One box corner's y in screen pixels.
+ * @param Float          cornerBx       The opposite corner's x.
+ * @param Float          cornerBy       The opposite corner's y.
+ * @param ViewportCamera camera         The projecting camera.
+ * @param Int            viewportWidth  The viewport width in pixels.
+ * @param Int            viewportHeight The viewport height in pixels.
  * @return Set<Int> The enclosed edges' ordinals.
  */
 fun edgesInBox(
@@ -484,16 +484,16 @@ fun edgesInBox(
  * The set of faces whose screen centroid (the mean of their corners) lies inside the box - matching the centroid
  * dot drawn as the face-mode click affordance, so the box selects exactly the visible dots it covers.
  *
- * @param FloatArray positions The interleaved (x, y) world positions.
- * @param IntArray faceCorners [cornersPerFace] vertex indices per face, around the face.
- * @param Int cornersPerFace The corners per face.
- * @param Float cornerAx One box corner's x in screen pixels.
- * @param Float cornerAy One box corner's y in screen pixels.
- * @param Float cornerBx The opposite corner's x.
- * @param Float cornerBy The opposite corner's y.
- * @param ViewportCamera camera The projecting camera.
- * @param Int viewportWidth The viewport width in pixels.
- * @param Int viewportHeight The viewport height in pixels.
+ * @param FloatArray     positions      The interleaved (x, y) world positions.
+ * @param IntArray       faceCorners [cornersPerFace] vertex indices per face, around the face.
+ * @param Int            cornersPerFace The corners per face.
+ * @param Float          cornerAx       One box corner's x in screen pixels.
+ * @param Float          cornerAy       One box corner's y in screen pixels.
+ * @param Float          cornerBx       The opposite corner's x.
+ * @param Float          cornerBy       The opposite corner's y.
+ * @param ViewportCamera camera         The projecting camera.
+ * @param Int            viewportWidth  The viewport width in pixels.
+ * @param Int            viewportHeight The viewport height in pixels.
  * @return Set<Int> The enclosed faces' ordinals.
  */
 fun facesInBox(
@@ -532,13 +532,13 @@ fun facesInBox(
  * The set of vertices whose screen projection lies within [radiusPx] of the brush center - the
  * Circle-select brush.
  *
- * @param FloatArray positions The interleaved (x, y) world positions.
- * @param Float centerX The brush center x in screen pixels.
- * @param Float centerY The brush center y in screen pixels.
- * @param Float radiusPx The brush radius in screen pixels.
- * @param ViewportCamera camera The projecting camera.
- * @param Int viewportWidth The viewport width in pixels.
- * @param Int viewportHeight The viewport height in pixels.
+ * @param FloatArray     positions      The interleaved (x, y) world positions.
+ * @param Float          centerX        The brush center x in screen pixels.
+ * @param Float          centerY        The brush center y in screen pixels.
+ * @param Float          radiusPx       The brush radius in screen pixels.
+ * @param ViewportCamera camera         The projecting camera.
+ * @param Int            viewportWidth  The viewport width in pixels.
+ * @param Int            viewportHeight The viewport height in pixels.
  * @return Set<Int> The enclosed vertex indices.
  */
 fun verticesInCircle(
@@ -569,14 +569,14 @@ fun verticesInCircle(
  * The set of edges the brush touches: an edge is included when the brush center is within [radiusPx] of
  * the edge segment in screen space (Blender's circle brush paints any edge the disc overlaps).
  *
- * @param FloatArray positions The interleaved (x, y) world positions.
- * @param IntArray edgeEndpoints The edges as interleaved endpoint vertex indices (two per edge).
- * @param Float centerX The brush center x in screen pixels.
- * @param Float centerY The brush center y in screen pixels.
- * @param Float radiusPx The brush radius in screen pixels.
- * @param ViewportCamera camera The projecting camera.
- * @param Int viewportWidth The viewport width in pixels.
- * @param Int viewportHeight The viewport height in pixels.
+ * @param FloatArray     positions      The interleaved (x, y) world positions.
+ * @param IntArray       edgeEndpoints  The edges as interleaved endpoint vertex indices (two per edge).
+ * @param Float          centerX        The brush center x in screen pixels.
+ * @param Float          centerY        The brush center y in screen pixels.
+ * @param Float          radiusPx       The brush radius in screen pixels.
+ * @param ViewportCamera camera         The projecting camera.
+ * @param Int            viewportWidth  The viewport width in pixels.
+ * @param Int            viewportHeight The viewport height in pixels.
  * @return Set<Int> The touched edges' ordinals.
  */
 fun edgesInCircle(
@@ -619,15 +619,15 @@ fun edgesInCircle(
  * matching the centroid dot the face-mode overlay draws, so the brush paints the dots it covers (consistent with
  * box select).
  *
- * @param FloatArray positions The interleaved (x, y) world positions.
- * @param IntArray faceCorners [cornersPerFace] vertex indices per face, around the face.
- * @param Int cornersPerFace The corners per face.
- * @param Float centerX The brush center x in screen pixels.
- * @param Float centerY The brush center y in screen pixels.
- * @param Float radiusPx The brush radius in screen pixels.
- * @param ViewportCamera camera The projecting camera.
- * @param Int viewportWidth The viewport width in pixels.
- * @param Int viewportHeight The viewport height in pixels.
+ * @param FloatArray     positions      The interleaved (x, y) world positions.
+ * @param IntArray       faceCorners [cornersPerFace] vertex indices per face, around the face.
+ * @param Int            cornersPerFace The corners per face.
+ * @param Float          centerX        The brush center x in screen pixels.
+ * @param Float          centerY        The brush center y in screen pixels.
+ * @param Float          radiusPx       The brush radius in screen pixels.
+ * @param ViewportCamera camera         The projecting camera.
+ * @param Int            viewportWidth  The viewport width in pixels.
+ * @param Int            viewportHeight The viewport height in pixels.
  * @return Set<Int> The touched faces' ordinals.
  */
 fun facesInCircle(

@@ -44,8 +44,8 @@ internal class ActiveBlendKey(val keyIndex: Int, val weight: Float)
  * (bracket interpolation x [limitMultiplier]).  At most two entries; EMPTY at the neutral value,
  * so the default pose stays arithmetic-free.  Out-of-range values saturate to the end key.
  *
- * @param BlendShapeBinding binding        The binding to resolve.
- * @param Float             value          The driving parameter's current value.
+ * @param BlendShapeBinding binding         The binding to resolve.
+ * @param Float             value           The driving parameter's current value.
  * @param Float             limitMultiplier The binding's min-combined limit multiplier (0..1).
  * @return List<ActiveBlendKey> The active keys with nonzero weight.
  */
@@ -181,7 +181,7 @@ internal fun meshBlendState(
  * when nothing contributes.  Deltas are relative to the lattice's grid form at the DEFAULT pose;
  * WarpForm control points are absolute, so the reference is subtracted here.
  *
- * @param Deformer.Warp warp        The warp deformer.
+ * @param Deformer.Warp warp         The warp deformer.
  * @param Function      paramValue   Current value per parameter id.
  * @param Function      defaultValue Default value per parameter id.
  * @return FloatArray? Interleaved control-point deltas to ADD to the grid-blended lattice, or null.
@@ -300,14 +300,14 @@ internal class DeformerBlendChannelDeltas(
  * Warp and rotation share this because their channel triple is identical - only the geometry payload
  * differs - and two copies would drift the moment one gained a clamp the other lacked.
  *
- * @param List         bindings     The deformer's blend bindings.
- * @param ChannelGrids channelGrids The deformer's own keyform tracks (the reference source).
- * @param Float        staticOpacity The deformer's static opacity.
+ * @param List         bindings       The deformer's blend bindings.
+ * @param ChannelGrids channelGrids   The deformer's own keyform tracks (the reference source).
+ * @param Float        staticOpacity  The deformer's static opacity.
  * @param ColorRgb     staticMultiply The deformer's static multiply color.
- * @param ColorRgb     staticScreen The deformer's static screen color.
- * @param Function     paramValue   Current value per parameter id.
- * @param Function     defaultValue Default value per parameter id (the neutral pose).
- * @param Function     channelsOf   Reads a form's channel triple.
+ * @param ColorRgb     staticScreen   The deformer's static screen color.
+ * @param Function     paramValue     Current value per parameter id.
+ * @param Function     defaultValue   Default value per parameter id (the neutral pose).
+ * @param Function     channelsOf     Reads a form's channel triple.
  * @return DeformerBlendChannelDeltas? The summed offsets, or null when nothing contributes.
  */
 internal fun <F : Any> deformerBlendChannelDeltas(

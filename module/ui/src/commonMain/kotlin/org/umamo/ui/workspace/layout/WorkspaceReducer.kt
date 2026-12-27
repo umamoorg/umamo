@@ -69,7 +69,7 @@ enum class DockEdge {
  * data classes + copy).  Unknown ids are no-ops (the tree returns unchanged), so a stale command from
  * a closed area fails safely.
  *
- * @param AreaNode root The tree to edit.
+ * @param AreaNode    root    The tree to edit.
  * @param AreaCommand command The structural edit to apply.
  * @return AreaNode The resulting tree.
  */
@@ -116,10 +116,10 @@ fun reduce(root: AreaNode, command: AreaCommand): AreaNode =
  * it as a full-span strip on [edge] of the whole workspace, the strip taking [ratio] of the perpendicular
  * axis.  A no-op when the leaf is missing or is the workspace's sole area (nothing to dock against).
  *
- * @param AreaNode root The tree to edit.
- * @param String sourceId The leaf to dock.
- * @param DockEdge edge The workspace edge to dock against.
- * @param Float ratio The docked strip's fraction of the perpendicular axis.
+ * @param AreaNode root     The tree to edit.
+ * @param String   sourceId The leaf to dock.
+ * @param DockEdge edge     The workspace edge to dock against.
+ * @param Float    ratio    The docked strip's fraction of the perpendicular axis.
  * @return AreaNode The restructured tree, or [root] unchanged on a no-op.
  */
 private fun dockArea(root: AreaNode, sourceId: String, edge: DockEdge, ratio: Float): AreaNode {
@@ -148,8 +148,8 @@ private fun dockArea(root: AreaNode, sourceId: String, edge: DockEdge, ratio: Fl
 /**
  * Finds the leaf with id [areaId] anywhere in [node], or null if absent.
  *
- * @param AreaNode node The subtree to search.
- * @param String areaId The leaf id to find.
+ * @param AreaNode node   The subtree to search.
+ * @param String   areaId The leaf id to find.
  * @return LeafArea? The matching leaf, or null.
  */
 private fun findLeaf(node: AreaNode, areaId: String): LeafArea? =
@@ -163,9 +163,9 @@ private fun findLeaf(node: AreaNode, areaId: String): LeafArea? =
  * [SplitNode] - i.e. they share a full edge and can be joined by collapsing their parent split.
  * Recurses the whole tree looking for such a parent.
  *
- * @param AreaNode node The subtree to search.
- * @param String firstId One leaf id.
- * @param String secondId The other leaf id.
+ * @param AreaNode node     The subtree to search.
+ * @param String   firstId  One leaf id.
+ * @param String   secondId The other leaf id.
  * @return Boolean True when the two are direct sibling leaves somewhere in [node].
  */
 internal fun areDirectSiblings(node: AreaNode, firstId: String, secondId: String): Boolean =
@@ -195,8 +195,8 @@ internal fun areDirectSiblings(node: AreaNode, firstId: String, secondId: String
  * recurses into splits.  Leaves that don't match (and the whole tree, if none matches) come back
  * structurally unchanged.
  *
- * @param AreaNode node The subtree to walk.
- * @param String areaId The leaf id to replace.
+ * @param AreaNode node      The subtree to walk.
+ * @param String   areaId    The leaf id to replace.
  * @param Function transform Maps the matched leaf to its replacement node.
  * @return AreaNode The rewritten subtree.
  */
@@ -223,8 +223,8 @@ private fun mapLeaf(node: AreaNode, areaId: String, transform: (LeafArea) -> Are
  * sole leaf of a workspace is refused (returns the tree unchanged) - a workspace must always have at
  * least one area.
  *
- * @param AreaNode root The tree to edit.
- * @param String areaId The leaf id to close.
+ * @param AreaNode root   The tree to edit.
+ * @param String   areaId The leaf id to close.
  * @return AreaNode The tree with the leaf removed (or unchanged if it is the sole area / not found).
  */
 private fun closeArea(root: AreaNode, areaId: String): AreaNode {
@@ -240,8 +240,8 @@ private fun closeArea(root: AreaNode, areaId: String): AreaNode {
  * the leaf is not in this subtree (the caller uses null to mean "keep looking / not here").  When a
  * split's direct child is the target, the split collapses to its other child.
  *
- * @param AreaNode node The subtree to search.
- * @param String areaId The leaf id to remove.
+ * @param AreaNode node   The subtree to search.
+ * @param String   areaId The leaf id to remove.
  * @return AreaNode? The rewritten subtree, or null if the leaf was not found here.
  */
 private fun removeLeaf(node: AreaNode, areaId: String): AreaNode? =

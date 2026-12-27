@@ -47,8 +47,8 @@ internal interface CameraController {
  * [areaId], leaving [frameSelected] to each concrete space.
  *
  * @property PuppetViewportService service The render service holding this area's per-area camera.
- * @property EditorSession session The session, for the Zoom Region arming flag and Frame Selected bounds.
- * @property String areaId The area this controller drives (the same id its space registered under).
+ * @property EditorSession         session The session, for the Zoom Region arming flag and Frame Selected bounds.
+ * @property String                areaId  The area this controller drives (the same id its space registered under).
  */
 internal abstract class ServiceCameraController(
 	protected val service: PuppetViewportService,

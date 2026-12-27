@@ -19,14 +19,14 @@ import org.umamo.runtime.model.PuppetModel
 /**
  * Builds the exported MOC3 family for [document] at the picked file name.
  *
- * @param PuppetDocument document        The document being exported (for a MOC3 origin, its source
+ * @param PuppetDocument    document          The document being exported (for a MOC3 origin, its source
  *                                       manifest and page bytes).
- * @param PuppetModel    edited          The model to write; see [exportedModelFor].
- * @param PuppetTextures effectiveTextures The SESSION's page set - the document's own for an
+ * @param PuppetModel       edited            The model to write; see [exportedModelFor].
+ * @param PuppetTextures    effectiveTextures The SESSION's page set - the document's own for an
  *                                       unedited atlas, the recomposed set after a repack - so the
  *                                       written pages match what the viewport shows.
- * @param String         destinationName The picked file's own name, which the family is named after.
- * @param Moc3ExportOptions options      What the rigger chose to include; the default is the
+ * @param String            destinationName   The picked file's own name, which the family is named after.
+ * @param Moc3ExportOptions options           What the rigger chose to include; the default is the
  *                                       options-less behavior.
  * @return Bundle The named byte arrays to write, plus the report of anything unrepresentable.
  */
@@ -51,6 +51,8 @@ fun prepareMoc3Export(
 		sidecars = exportedSidecarsFor(passThroughSidecars(moc3Document), options),
 		source = moc3Document?.manifest,
 		options = options,
+		// The file the document's skins were merged from, so the bake holds each as that file does.
+		storedChains = document.storedChains,
 	)
 }
 
@@ -61,8 +63,8 @@ fun prepareMoc3Export(
  * from the sidecar list it is handed - dropping a sidecar upstream drops its reference with it,
  * so the two cannot disagree.
  *
- * @param List sidecars The retained pass-through sidecars.
- * @param Moc3ExportOptions options What the rigger chose to include.
+ * @param List              sidecars The retained pass-through sidecars.
+ * @param Moc3ExportOptions options  What the rigger chose to include.
  * @return List The sidecars to bundle.
  */
 internal fun exportedSidecarsFor(

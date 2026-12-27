@@ -110,8 +110,12 @@ class GeneratedMeshCmo3ExportGateTest {
 					generateMeshOutcome(base, plan, options, decode, document.textures.premultipliedAlpha)
 				}
 			val generated = assertIs<GenerateMeshOutcome.Generated>(outcome, "the atlas refused nothing")
-			val allowedSkips = setOf(GenerateMeshSkipReason.OverBudget, GenerateMeshSkipReason.NothingOpaque, GenerateMeshSkipReason.DegenerateOldMesh, GenerateMeshSkipReason.GluedThroughout)
+			val allowedSkips = setOf(GenerateMeshSkipReason.OverBudget, GenerateMeshSkipReason.NothingOpaque, GenerateMeshSkipReason.DegenerateOldMesh, GenerateMeshSkipReason.GluedThroughout, GenerateMeshSkipReason.Skinned)
 			assertTrue(generated.skips.values.all { reason -> reason in allowedSkips }, "only skips a rigger can act on: ${generated.skips}")
+			// The sample's two tails open as skinned drawables, whose bone weights a generated mesh would not keep.
+			val skinnedIds = base.drawables.filter { drawable -> drawable.skin != null }.mapTo(HashSet()) { drawable -> drawable.id }
+			assertTrue(skinnedIds.isNotEmpty(), "the sample holds a skinned drawable")
+			assertEquals(skinnedIds, generated.skips.filterValues { reason -> reason == GenerateMeshSkipReason.Skinned }.keys, "each skinned drawable is left as it is, and nothing else for that reason")
 
 			val host = GenerateMeshHost(session, document.artRasters, sessionAtlasPages, document.textures.premultipliedAlpha, this) { _ -> }
 			assertTrue(runGenerateMesh(host, targets, options, null), "the flow lands")
@@ -230,10 +234,10 @@ class GeneratedMeshCmo3ExportGateTest {
 	 * Writes the export for the shape gate and the official editor, reads it back, and asserts every
 	 * regenerated mesh and glue reopens and an unedited re-export keeps main.xml byte-identical.
 	 *
-	 * @param File                 file        The corpus sample, which names the written file.
-	 * @param PreparedCmo3Export   prepared    The prepared export.
-	 * @param PuppetModel          after       The rig that was exported.
-	 * @param List<DrawableId>     drawableIds The regenerated drawables.
+	 * @param File               file        The corpus sample, which names the written file.
+	 * @param PreparedCmo3Export prepared    The prepared export.
+	 * @param PuppetModel        after       The rig that was exported.
+	 * @param List<DrawableId>   drawableIds The regenerated drawables.
 	 */
 	private fun assertExportRoundTrip(file: File, prepared: PreparedCmo3Export, after: PuppetModel, drawableIds: List<DrawableId>) {
 		println("[generate-mesh]   export report: ${prepared.report.notices.map { notice -> notice::class.simpleName }}")
@@ -423,12 +427,12 @@ class GeneratedMeshCmo3ExportGateTest {
 	 * One drawable's sampled art pixels, each located once in the old mesh and the new: its three
 	 * corners and their weights, so any pose's deformed positions blend without locating again.
 	 *
-	 * @property DrawableId  drawableId  The drawable.
-	 * @property Double      worldScale  Its world pixels per art pixel at rest.
-	 * @property IntArray    oldCorners  Three old vertices per sample.
-	 * @property DoubleArray oldWeights  Their weights.
-	 * @property IntArray    newCorners  Three new vertices per sample.
-	 * @property DoubleArray newWeights  Their weights.
+	 * @property DrawableId  drawableId The drawable.
+	 * @property Double      worldScale Its world pixels per art pixel at rest.
+	 * @property IntArray    oldCorners Three old vertices per sample.
+	 * @property DoubleArray oldWeights Their weights.
+	 * @property IntArray    newCorners Three new vertices per sample.
+	 * @property DoubleArray newWeights Their weights.
 	 */
 	private class LandingSamples(
 		val drawableId: DrawableId,
@@ -537,11 +541,11 @@ class GeneratedMeshCmo3ExportGateTest {
 	 * from the old mesh's deformed vertices against the new mesh's, taken at every new vertex the old mesh
 	 * holds and on a 3 px stride over the opaque pixels both meshes hold.
 	 *
-	 * @param PuppetModel      base         The rig before.
-	 * @param PuppetModel      after        The rig after.
-	 * @param List<DrawableId> drawableIds  The regenerated drawables.
-	 * @param Function         decode       Decodes a tile's art.
-	 * @param Int              threshold    The alpha that counts as art.
+	 * @param PuppetModel      base        The rig before.
+	 * @param PuppetModel      after       The rig after.
+	 * @param List<DrawableId> drawableIds The regenerated drawables.
+	 * @param Function         decode      Decodes a tile's art.
+	 * @param Int              threshold   The alpha that counts as art.
 	 * @return List<RestLanding> One landing per drawable measured.
 	 */
 	private fun restLanding(base: PuppetModel, after: PuppetModel, drawableIds: List<DrawableId>, decode: (AtlasTileId) -> DecodedImage?, threshold: Int): List<RestLanding> {

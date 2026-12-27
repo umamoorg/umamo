@@ -50,8 +50,8 @@ class Moc3ExportSessionOptions {
 	 * Called on dialog confirm rather than after the write, so the choices survive a cancelled file
 	 * picker: deciding the options and choosing a destination are separate steps.
 	 *
-	 * @param String? documentPath The document the confirm happened on, or null for one with no file.
-	 * @param Moc3ExportOptions options The confirmed options.
+	 * @param String?           documentPath The document the confirm happened on, or null for one with no file.
+	 * @param Moc3ExportOptions options      The confirmed options.
 	 */
 	fun recordConfirmed(documentPath: String?, options: Moc3ExportOptions) {
 		confirmed = options

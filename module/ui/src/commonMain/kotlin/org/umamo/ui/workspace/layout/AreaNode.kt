@@ -13,6 +13,9 @@ import org.umamo.ui.workspace.SpaceKind
  * - so the whole package tests without a composition.
  */
 
+/** The smallest fraction either child of a split may shrink to (keeps both areas usable). */
+internal const val MIN_RATIO = 0.05f
+
 /**
  * How a [SplitNode] divides its space.  Horizontal lays the two children side by side (the divider is
  * a vertical bar you drag left/right); Vertical stacks them top over bottom (a horizontal divider).
@@ -35,9 +38,6 @@ enum class SplitOrientation {
 @Serializable
 sealed interface AreaNode
 
-/** The smallest fraction either child of a split may shrink to (keeps both areas usable). */
-internal const val MIN_RATIO = 0.05f
-
 /**
  * An internal split: two child nodes divided along [orientation], with [ratio] giving the first
  * child's fraction of the axis (0..1).  Splits nest arbitrarily, so [first]/[second] may themselves be
@@ -46,9 +46,9 @@ internal const val MIN_RATIO = 0.05f
  * an id lookup.
  *
  * @property SplitOrientation orientation The division axis.
- * @property Float ratio The first child's fraction of the axis (0..1).
- * @property AreaNode first The leading child (left or top).
- * @property AreaNode second The trailing child (right or bottom).
+ * @property Float            ratio       The first child's fraction of the axis (0..1).
+ * @property AreaNode         first       The leading child (left or top).
+ * @property AreaNode         second      The trailing child (right or bottom).
  */
 @Serializable
 @SerialName("split")
@@ -66,7 +66,7 @@ data class SplitNode(
  * rebuilds the leaf's composition, so what an area keeps across a layout change is keyed on this id:
  * its view state, and the render service's slot and camera.
  *
- * @property String id The stable, never-reused area identity.
+ * @property String    id    The stable, never-reused area identity.
  * @property SpaceKind space The editor space currently shown here.
  */
 @Serializable

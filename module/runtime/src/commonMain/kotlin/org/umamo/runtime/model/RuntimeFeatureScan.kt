@@ -1,5 +1,8 @@
 package org.umamo.runtime.model
 
+/** The most deformers a vertex may be weighted to without using [RuntimeFeature.UnlimitedVertexWeights]. */
+private const val LIMITED_VERTEX_WEIGHTS = 2
+
 /**
  * The restricted features this document ACTUALLY USES under [target] - the decision aid the
  * Properties Document tab marks its per-target restricted list with.  A MOC3 export's own "was removed"
@@ -25,8 +28,8 @@ fun PuppetModel.unsupportedFeaturesInUse(target: RuntimeTarget): Set<RuntimeFeat
 /**
  * Whether the document uses [feature] at all, independent of any target.
  *
- * @param RuntimeFeature feature The feature to probe for.
- * @param List activeComposites The isolated parts' composites, precomputed by the caller.
+ * @param RuntimeFeature feature          The feature to probe for.
+ * @param List           activeComposites The isolated parts' composites, precomputed by the caller.
  * @return Boolean True when the feature is present somewhere in the document.
  */
 private fun PuppetModel.usesFeature(feature: RuntimeFeature, activeComposites: List<PartComposite>): Boolean =
@@ -69,6 +72,10 @@ private fun PuppetModel.usesFeature(feature: RuntimeFeature, activeComposites: L
 			parts.any { part -> part.isIsolated }
 		}
 
+		RuntimeFeature.UnlimitedVertexWeights -> {
+			drawables.any { drawable -> drawable.skin?.verticesOverInfluenceLimit(drawable.mesh?.vertexCount ?: 0, LIMITED_VERTEX_WEIGHTS)?.isNotEmpty() == true }
+		}
+
 		// Not representable in PuppetModel (motion-sync is a sidecar family, an art path survives only as
 		// CMO3 round-trip payload), so the model alone cannot show their use.
 		RuntimeFeature.MotionSync,
@@ -83,8 +90,8 @@ private fun PuppetModel.usesFeature(feature: RuntimeFeature, activeComposites: L
  * or a keyform track holding some non-identity cell.  A track of pure identity cells is not use, so
  * the track side goes through [ChannelGrids.varies] rather than a mere presence check.
  *
- * @param FormChannel channel The color channel (multiply or screen).
- * @param ColorRgb identity That channel's identity color (leaves pixels unchanged).
+ * @param FormChannel channel  The color channel (multiply or screen).
+ * @param ColorRgb    identity That channel's identity color (leaves pixels unchanged).
  * @return Boolean True when the channel is in use somewhere.
  */
 private fun PuppetModel.usesColorChannel(channel: FormChannel, identity: ColorRgb): Boolean {

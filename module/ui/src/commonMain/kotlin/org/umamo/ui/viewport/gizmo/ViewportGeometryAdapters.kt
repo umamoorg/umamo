@@ -25,10 +25,10 @@ internal const val HIT_RADIUS_PX = 10f
  * Projects an evaluator world-space position into screen pixels for the given camera and area size.
  * The vertical axis flips between the spaces (screen y grows downward, world Z grows upward).
  *
- * @param Float worldX The world-space x.
- * @param Float worldZ The world-space z (up).
+ * @param Float          worldX The world-space x.
+ * @param Float          worldZ The world-space z (up).
  * @param ViewportCamera camera The area camera.
- * @param IntSize size The area size in pixels.
+ * @param IntSize        size   The area size in pixels.
  * @return Offset The screen pixel position.
  */
 internal fun worldToScreen(worldX: Float, worldZ: Float, camera: ViewportCamera, size: IntSize): Offset =
@@ -40,10 +40,10 @@ internal fun worldToScreen(worldX: Float, worldZ: Float, camera: ViewportCamera,
 /**
  * Maps a screen point back to an evaluator world-space position - the exact inverse of [worldToScreen].
  *
- * @param Float screenX The screen x in pixels.
- * @param Float screenY The screen y in pixels.
- * @param ViewportCamera camera The area camera.
- * @param IntSize size The area size in pixels.
+ * @param Float          screenX The screen x in pixels.
+ * @param Float          screenY The screen y in pixels.
+ * @param ViewportCamera camera  The area camera.
+ * @param IntSize        size    The area size in pixels.
  * @return Pair<Float, Float> The (x, y) world-space position.
  */
 internal fun screenToWorld(screenX: Float, screenY: Float, camera: ViewportCamera, size: IntSize): Pair<Float, Float> =
@@ -70,11 +70,11 @@ private fun edgeEndpointsOf(edges: List<MeshElement.Edge>): IntArray {
 /**
  * The vertex index under [pointer] within [HIT_RADIUS_PX], or null.  Picks the nearest within the radius.
  *
- * @param FloatArray positions The interleaved world posed positions.
- * @param Offset pointer The cursor in screen pixels.
- * @param ViewportCamera camera The area camera.
- * @param IntSize size The area size in pixels.
- * @param BooleanArray? excluded The vertices that cannot be hit, by index, or null for none.
+ * @param FloatArray     positions The interleaved world posed positions.
+ * @param Offset         pointer   The cursor in screen pixels.
+ * @param ViewportCamera camera    The area camera.
+ * @param IntSize        size      The area size in pixels.
+ * @param BooleanArray?  excluded  The vertices that cannot be hit, by index, or null for none.
  * @return Int? The hit vertex index, or null.
  */
 internal fun hitTestVertex(positions: FloatArray, pointer: Offset, camera: ViewportCamera, size: IntSize, excluded: BooleanArray? = null): Int? =
@@ -84,12 +84,12 @@ internal fun hitTestVertex(positions: FloatArray, pointer: Offset, camera: Viewp
  * The edge under [pointer] within [HIT_RADIUS_PX], or null.  Picks the nearest by point-to-segment
  * distance in screen space.
  *
- * @param FloatArray positions The interleaved world posed positions.
- * @param List<MeshElement.Edge> edges The mesh's unique edges.
- * @param Offset pointer The cursor in screen pixels.
- * @param ViewportCamera camera The area camera.
- * @param IntSize size The area size in pixels.
- * @param BooleanArray? excluded The edges that cannot be hit, by ordinal in [edges], or null for none.
+ * @param FloatArray             positions The interleaved world posed positions.
+ * @param List<MeshElement.Edge> edges     The mesh's unique edges.
+ * @param Offset                 pointer   The cursor in screen pixels.
+ * @param ViewportCamera         camera    The area camera.
+ * @param IntSize                size      The area size in pixels.
+ * @param BooleanArray?          excluded  The edges that cannot be hit, by ordinal in [edges], or null for none.
  * @return MeshElement.Edge? The hit edge, or null.
  */
 internal fun hitTestEdge(
@@ -108,12 +108,12 @@ internal fun hitTestEdge(
  * The face under [pointer], or null.  When a deformed mesh overlaps itself, the face with the
  * nearest centroid wins.
  *
- * @param FloatArray positions The interleaved world posed positions.
- * @param ElementTopology topology The mesh's topology (its faces).
- * @param Offset pointer The cursor in screen pixels.
- * @param ViewportCamera camera The area camera.
- * @param IntSize size The area size in pixels.
- * @param BooleanArray? excluded The faces that cannot be hit, by ordinal, or null for none.
+ * @param FloatArray      positions The interleaved world posed positions.
+ * @param ElementTopology topology  The mesh's topology (its faces).
+ * @param Offset          pointer   The cursor in screen pixels.
+ * @param ViewportCamera  camera    The area camera.
+ * @param IntSize         size      The area size in pixels.
+ * @param BooleanArray?   excluded  The faces that cannot be hit, by ordinal, or null for none.
  * @return MeshElement.Face? The hit face, or null.
  */
 internal fun hitTestFace(
@@ -132,12 +132,12 @@ internal fun hitTestFace(
  * The set of vertices whose screen projection lies inside the rectangle spanned by [cornerA] and
  * [cornerB] (a rubber-band box select).
  *
- * @param FloatArray positions The interleaved world posed positions.
- * @param Offset cornerA One box corner in screen pixels.
- * @param Offset cornerB The opposite box corner.
- * @param ViewportCamera camera The area camera.
- * @param IntSize size The area size in pixels.
- * @param BooleanArray? excluded The vertices the box leaves out, by index, or null for none.
+ * @param FloatArray     positions The interleaved world posed positions.
+ * @param Offset         cornerA   One box corner in screen pixels.
+ * @param Offset         cornerB   The opposite box corner.
+ * @param ViewportCamera camera    The area camera.
+ * @param IntSize        size      The area size in pixels.
+ * @param BooleanArray?  excluded  The vertices the box leaves out, by index, or null for none.
  * @return Set<Int> The enclosed vertex indices.
  */
 internal fun verticesInBox(positions: FloatArray, cornerA: Offset, cornerB: Offset, camera: ViewportCamera, size: IntSize, excluded: BooleanArray? = null): Set<Int> =
@@ -148,13 +148,13 @@ internal fun verticesInBox(positions: FloatArray, cornerA: Offset, cornerB: Offs
 /**
  * The set of edges fully enclosed by the box (both endpoints inside) - Blender's edge box-select rule.
  *
- * @param FloatArray positions The interleaved world posed positions.
- * @param List<MeshElement.Edge> edges The mesh's unique edges.
- * @param Offset cornerA One box corner in screen pixels.
- * @param Offset cornerB The opposite box corner.
- * @param ViewportCamera camera The area camera.
- * @param IntSize size The area size in pixels.
- * @param BooleanArray? excluded The edges the box leaves out, by ordinal in [edges], or null for none.
+ * @param FloatArray             positions The interleaved world posed positions.
+ * @param List<MeshElement.Edge> edges     The mesh's unique edges.
+ * @param Offset                 cornerA   One box corner in screen pixels.
+ * @param Offset                 cornerB   The opposite box corner.
+ * @param ViewportCamera         camera    The area camera.
+ * @param IntSize                size      The area size in pixels.
+ * @param BooleanArray?          excluded  The edges the box leaves out, by ordinal in [edges], or null for none.
  * @return Set<MeshElement> The enclosed edges.
  */
 internal fun edgesInBox(
@@ -176,13 +176,13 @@ internal fun edgesInBox(
  * The set of faces whose screen centroid lies inside the box - matching the centroid dot drawn as the
  * face-mode click affordance.
  *
- * @param FloatArray positions The interleaved world posed positions.
- * @param ElementTopology topology The mesh's topology (its faces).
- * @param Offset cornerA One box corner in screen pixels.
- * @param Offset cornerB The opposite box corner.
- * @param ViewportCamera camera The area camera.
- * @param IntSize size The area size in pixels.
- * @param BooleanArray? excluded The faces the box leaves out, by ordinal, or null for none.
+ * @param FloatArray      positions The interleaved world posed positions.
+ * @param ElementTopology topology  The mesh's topology (its faces).
+ * @param Offset          cornerA   One box corner in screen pixels.
+ * @param Offset          cornerB   The opposite box corner.
+ * @param ViewportCamera  camera    The area camera.
+ * @param IntSize         size      The area size in pixels.
+ * @param BooleanArray?   excluded  The faces the box leaves out, by ordinal, or null for none.
  * @return Set<MeshElement> The enclosed faces.
  */
 internal fun facesInBox(
@@ -204,12 +204,12 @@ internal fun facesInBox(
  * The set of vertices whose screen projection lies within [radiusPx] of [center] - the Circle-select
  * brush.
  *
- * @param FloatArray positions The interleaved world posed positions.
- * @param Offset center The brush center in screen pixels.
- * @param Float radiusPx The brush radius in screen pixels.
- * @param ViewportCamera camera The area camera.
- * @param IntSize size The area size in pixels.
- * @param BooleanArray? excluded The vertices the brush leaves out, by index, or null for none.
+ * @param FloatArray     positions The interleaved world posed positions.
+ * @param Offset         center    The brush center in screen pixels.
+ * @param Float          radiusPx  The brush radius in screen pixels.
+ * @param ViewportCamera camera    The area camera.
+ * @param IntSize        size      The area size in pixels.
+ * @param BooleanArray?  excluded  The vertices the brush leaves out, by index, or null for none.
  * @return Set<Int> The enclosed vertex indices.
  */
 internal fun verticesInCircle(positions: FloatArray, center: Offset, radiusPx: Float, camera: ViewportCamera, size: IntSize, excluded: BooleanArray? = null): Set<Int> =
@@ -220,13 +220,13 @@ internal fun verticesInCircle(positions: FloatArray, center: Offset, radiusPx: F
 /**
  * The set of edges the brush touches (the disc overlaps the segment in screen space).
  *
- * @param FloatArray positions The interleaved world posed positions.
- * @param List<MeshElement.Edge> edges The mesh's unique edges.
- * @param Offset center The brush center in screen pixels.
- * @param Float radiusPx The brush radius in screen pixels.
- * @param ViewportCamera camera The area camera.
- * @param IntSize size The area size in pixels.
- * @param BooleanArray? excluded The edges the brush leaves out, by ordinal in [edges], or null for none.
+ * @param FloatArray             positions The interleaved world posed positions.
+ * @param List<MeshElement.Edge> edges     The mesh's unique edges.
+ * @param Offset                 center    The brush center in screen pixels.
+ * @param Float                  radiusPx  The brush radius in screen pixels.
+ * @param ViewportCamera         camera    The area camera.
+ * @param IntSize                size      The area size in pixels.
+ * @param BooleanArray?          excluded  The edges the brush leaves out, by ordinal in [edges], or null for none.
  * @return Set<MeshElement> The touched edges.
  */
 internal fun edgesInCircle(
@@ -248,13 +248,13 @@ internal fun edgesInCircle(
  * The set of faces whose screen centroid lies within [radiusPx] of [center] - matching the centroid dot
  * the face-mode overlay draws.
  *
- * @param FloatArray positions The interleaved world posed positions.
- * @param ElementTopology topology The mesh's topology (its faces).
- * @param Offset center The brush center in screen pixels.
- * @param Float radiusPx The brush radius in screen pixels.
- * @param ViewportCamera camera The area camera.
- * @param IntSize size The area size in pixels.
- * @param BooleanArray? excluded The faces the brush leaves out, by ordinal, or null for none.
+ * @param FloatArray      positions The interleaved world posed positions.
+ * @param ElementTopology topology  The mesh's topology (its faces).
+ * @param Offset          center    The brush center in screen pixels.
+ * @param Float           radiusPx  The brush radius in screen pixels.
+ * @param ViewportCamera  camera    The area camera.
+ * @param IntSize         size      The area size in pixels.
+ * @param BooleanArray?   excluded  The faces the brush leaves out, by ordinal, or null for none.
  * @return Set<MeshElement> The touched faces.
  */
 internal fun facesInCircle(

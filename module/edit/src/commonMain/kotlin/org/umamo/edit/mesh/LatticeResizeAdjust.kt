@@ -32,7 +32,7 @@ object LatticeResizeParameterKeys {
 /**
  * The strip's rows for a lattice resized to [rows] x [columns] cells: the two counts, ratio-paired.
  *
- * @param Int rows The cell count along v.
+ * @param Int rows    The cell count along v.
  * @param Int columns The cell count along u.
  * @return List The two rows.
  */
@@ -45,7 +45,7 @@ fun latticeSizeParameters(rows: Int, columns: Int): List<OperatorParameter> =
 /**
  * The strip's rows for a subdivision by [rowSplits] x [columnSplits]: the two factors, ratio-paired.
  *
- * @param Int rowSplits The factor every row of cells was split by.
+ * @param Int rowSplits    The factor every row of cells was split by.
  * @param Int columnSplits The factor every column of cells was split by.
  * @return List The two rows.
  */

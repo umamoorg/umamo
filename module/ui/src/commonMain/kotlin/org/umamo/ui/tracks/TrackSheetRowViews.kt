@@ -49,24 +49,24 @@ private val SLOT_WIDTH: Dp = 16.dp
 /**
  * One display line: its label cell, the column separator, and its track lane.
  *
- * @param TrackRowLine line The row and what its tree position implies.
- * @param TrackAxis axis The domain.
- * @param Float? playhead The playhead's domain value, or null.
- * @param Dp labelColumnWidth The label column's width.
- * @param TrackRowDecor decor The row's icon.
- * @param Function? onToggleExpanded Invoked when the chevron is clicked.
- * @param Function? onMarkClick Invoked when a click lands on a mark, with whether Shift was held.
- * @param Function? onTrackScrub Invoked as an empty-track drag moves, with the gesture's Shift state.
- * @param Function? onTrackScrubEnd Invoked when an empty-track drag is released.
- * @param Function? onMarkDrag Invoked on every move of a mark drag.
- * @param Function? onMarkDragEnd Invoked when a mark drag is released.
- * @param Function selectedMarkDragDelta The in-flight group-drag offset drawn on selected marks; null for none.
- * @param Function? laneMenuItems Builds the lane's context-menu items.
- * @param Function? labelMenuItems Builds the label cell's context-menu items.
- * @param Function? onLaneHover Reports the live hit under the pointer, or null on exit.
- * @param Function? onLaneBounds Reports the lane's window bounds.
- * @param Function? snapTargets The domain values a held-Ctrl drag latches onto, asked at most once per press.
- * @param Dp markRadius Half-extent of a drawn mark, and the track region's end inset.
+ * @param TrackRowLine  line                  The row and what its tree position implies.
+ * @param TrackAxis     axis                  The domain.
+ * @param Float?        playhead              The playhead's domain value, or null.
+ * @param Dp            labelColumnWidth      The label column's width.
+ * @param TrackRowDecor decor                 The row's icon.
+ * @param Function?     onToggleExpanded      Invoked when the chevron is clicked.
+ * @param Function?     onMarkClick           Invoked when a click lands on a mark, with whether Shift was held.
+ * @param Function?     onTrackScrub          Invoked as an empty-track drag moves, with the gesture's Shift state.
+ * @param Function?     onTrackScrubEnd       Invoked when an empty-track drag is released.
+ * @param Function?     onMarkDrag            Invoked on every move of a mark drag.
+ * @param Function?     onMarkDragEnd         Invoked when a mark drag is released.
+ * @param Function      selectedMarkDragDelta The in-flight group-drag offset drawn on selected marks; null for none.
+ * @param Function?     laneMenuItems         Builds the lane's context-menu items.
+ * @param Function?     labelMenuItems        Builds the label cell's context-menu items.
+ * @param Function?     onLaneHover           Reports the live hit under the pointer, or null on exit.
+ * @param Function?     onLaneBounds          Reports the lane's window bounds.
+ * @param Function?     snapTargets           The domain values a held-Ctrl drag latches onto, asked at most once per press.
+ * @param Dp            markRadius            Half-extent of a drawn mark, and the track region's end inset.
  */
 @Composable
 internal fun TrackSheetRow(
@@ -132,12 +132,12 @@ internal fun TrackSheetRow(
  * Right-aligned against the column separator so names of wildly different lengths still line up where the
  * eye next travels - into the track region.
  *
- * @param TrackRowLine line The row and its tree position.
- * @param TrackRowDecor decor The row's icon.
- * @param Dp width The label column's width.
- * @param Color background The row's tone fill.
- * @param Function? onToggleExpanded Invoked when the chevron is clicked.
- * @param Function? menuItems Builds this row's label context menu; null (or an empty list) shows none.
+ * @param TrackRowLine  line             The row and its tree position.
+ * @param TrackRowDecor decor            The row's icon.
+ * @param Dp            width            The label column's width.
+ * @param Color         background       The row's tone fill.
+ * @param Function?     onToggleExpanded Invoked when the chevron is clicked.
+ * @param Function?     menuItems        Builds this row's label context menu; null (or an empty list) shows none.
  */
 @Composable
 private fun TrackRowLabel(
@@ -230,8 +230,8 @@ private fun TrackRowLabel(
  * The expand / collapse chevron, sharing the kit's [DisclosureChevron] with the outliner and parameter
  * groups so the art and the accessible label stay in one place.
  *
- * @param Boolean expanded Whether the row's children are shown.
- * @param Function onClick Invoked on click.
+ * @param Boolean  expanded Whether the row's children are shown.
+ * @param Function onClick  Invoked on click.
  */
 @Composable
 private fun ExpandChevron(expanded: Boolean, onClick: () -> Unit) {

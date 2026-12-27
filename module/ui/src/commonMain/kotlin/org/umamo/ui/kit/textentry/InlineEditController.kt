@@ -14,6 +14,13 @@ import androidx.compose.runtime.staticCompositionLocalOf
  */
 
 /**
+ * Supplies the [InlineEditController] a host shares with the inline editors nested under it.  Defaults to
+ * a standalone instance so an editor used without a coordinating host still functions (it falls back to
+ * its own focus-loss commit and to the field's own key handling).
+ */
+val LocalInlineEditController = staticCompositionLocalOf { InlineEditController() }
+
+/**
  * A coordination seam between an inline text editor (a rename field, a focused kit text or number field)
  * and a host that runs its own keyboard dispatch.  A bare text field cannot defend itself here: the editor
  * shell's root key handler previews every keystroke before the focused field sees it, so the shell would
@@ -24,9 +31,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
  * The same seam answers whether the press the host is watching landed on the editor itself: a press
  * anywhere else ends text entry, and only the editor's own node can say that the press was meant for it.
  *
- * @property Function cancel Cancels the open inline editor, or null when none is open.
- * @property Boolean pointerOnEditorControl Whether the pointer rests on a control inside or over a text editor.
- * @property Boolean pressLandedOnTextEditor Whether the press being dispatched hit a text editor.
+ * @property Function cancel                  Cancels the open inline editor, or null when none is open.
+ * @property Boolean  pointerOnEditorControl  Whether the pointer rests on a control inside or over a text editor.
+ * @property Boolean  pressLandedOnTextEditor Whether the press being dispatched hit a text editor.
  */
 class InlineEditController {
 	var cancel: (() -> Unit)? by mutableStateOf(null)
@@ -50,10 +57,3 @@ class InlineEditController {
 	 */
 	var pressLandedOnTextEditor: Boolean = false
 }
-
-/**
- * Supplies the [InlineEditController] a host shares with the inline editors nested under it.  Defaults to
- * a standalone instance so an editor used without a coordinating host still functions (it falls back to
- * its own focus-loss commit and to the field's own key handling).
- */
-val LocalInlineEditController = staticCompositionLocalOf { InlineEditController() }

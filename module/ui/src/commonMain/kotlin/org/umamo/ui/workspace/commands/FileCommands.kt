@@ -45,16 +45,16 @@ import org.umamo.ui.theme.LocalUmamoIcons
  * import is NOT here - it adds to the open document rather than replacing it, so it registers with the
  * other artwork operations ([fileArtworkCommands]).
  *
- * @param Function onNew Starts a new, empty document (dirty-confirm first).
- * @param Function onOpen Opens a `.uma` (picker, dirty-confirm, load).
- * @param Function onSave Saves to the document's `.uma`, asking where on the first save.
- * @param Function onSaveAs Asks where to save.
- * @param Function canSave Whether the open document can be saved, queried live (gates Save and Save As).
+ * @param Function onNew        Starts a new, empty document (dirty-confirm first).
+ * @param Function onOpen       Opens a `.uma` (picker, dirty-confirm, load).
+ * @param Function onSave       Saves to the document's `.uma`, asking where on the first save.
+ * @param Function onSaveAs     Asks where to save.
+ * @param Function canSave      Whether the open document can be saved, queried live (gates Save and Save As).
  * @param Function onImportCmo3 Runs the CMO3 import (picker, dirty-confirm, load).
  * @param Function onImportMoc3 Runs the MOC3 import.
- * @param Function onOpenPath Opens the file at a stored path or uri, by what the file is (dirty-confirm, load).
- * @param Function recentFiles Reads the recent files' paths, most recent first, queried live: Open Recent's rows.
- * @param Function onExit Closes the application (dirty-confirm first).
+ * @param Function onOpenPath   Opens the file at a stored path or uri, by what the file is (dirty-confirm, load).
+ * @param Function recentFiles  Reads the recent files' paths, most recent first, queried live: Open Recent's rows.
+ * @param Function onExit       Closes the application (dirty-confirm first).
  * @return List<Command> The commands to register.
  */
 internal fun fileCommands(
@@ -214,9 +214,9 @@ class ReloadScope(
  * app can (the picker, a path on the platform's file system) and lands the result on the session.
  * Every one takes the area its operation strip shows in, resolved by the shell at dispatch.
  *
- * @property Function importArtwork Adds the named artwork files to the open document, or picks one when
+ * @property Function importArtwork  Adds the named artwork files to the open document, or picks one when
  *   handed no request.
- * @property Function reloadArtwork Re-reads the listed files that are present - those the scope names,
+ * @property Function reloadArtwork  Re-reads the listed files that are present - those the scope names,
  *   or every one when it is null - and reloads the document from them.
  * @property Function relinkArtwork  Rebinds a tile, pulling the layer's art in when its file can be read.
  * @property Function matchArtwork   Reads every file it can and rebinds the unresolved bindings the matcher is confident about.
@@ -368,9 +368,9 @@ internal fun fileImageExportCommands(routing: CommandRouting, exportImage: () ->
  * accelerator, and the pair is one keystroke away in the palette and one row apart in the File menu -
  * a shortcut that silently favors whichever format was implemented first is worse than none.
  *
- * @param Function canExport      Whether the open document can be exported, queried live.
- * @param Function onExportCmo3   Runs the CMO3 export (picker, reconcile, write, report).
- * @param Function onExportMoc3   Runs the MOC3 export (picker, lower, write the family, report).
+ * @param Function canExport    Whether the open document can be exported, queried live.
+ * @param Function onExportCmo3 Runs the CMO3 export (picker, reconcile, write, report).
+ * @param Function onExportMoc3 Runs the MOC3 export (picker, lower, write the family, report).
  * @return List<Command> The commands to register.
  * @note Registered in its own effect keyed on the document AND the session, so the handler always closes
  *   over the pair the export reconciles from - a mismatched pair would write one model's rig onto

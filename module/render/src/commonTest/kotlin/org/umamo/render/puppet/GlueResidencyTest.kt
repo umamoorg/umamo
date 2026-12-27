@@ -34,9 +34,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins that the renderer's glue layout follows the model through every structural edit: after any
+ * Pins that the renderer's position store layout follows a glued model through every structural edit: after any
  * [PuppetRenderer.updateModel], each glue mesh is uploaded with the weld attributes and store region
- * [planGlueLayout] gives the edited model, the store fits that layout, and nothing else is re-uploaded.
+ * [planPositionStoreLayout] gives the edited model, the store fits that layout, and nothing else is re-uploaded.
  * The oracle is the plan itself: what a fresh upload of the edited model would produce.
  *
  * The fixture is an index-less anchor (a weld partner that draws nothing) and a welded quad whose left
@@ -156,7 +156,7 @@ class GlueResidencyTest {
 		assertNull(created.single().spec.glueAttributes, "unwelded")
 		assertEquals(1, device.resourceEvents.filterIsInstance<StoreDestroyed>().size, "and the store is freed")
 		assertTrue(device.capturePasses().isEmpty(), "nothing is left to capture")
-		assertTrue(device.meshDraws().none { draw -> draw.isGlue }, "the quad draws as a plain mesh")
+		assertTrue(device.meshDraws().none { draw -> draw.fromStore }, "the quad draws as a plain mesh")
 	}
 
 	/**
@@ -187,7 +187,7 @@ class GlueResidencyTest {
 		val seamTag = assertNotNull(frontDraw.mesh.spec.glueAttributes).glueIndex[0]
 		assertEquals(0, seamTag, "the surviving glue is now glue 0")
 		assertEquals(0.25f, frontDraw.glueIntensities[seamTag], "and its seam reads that glue's intensity")
-		assertTrue(device.meshDrawsOf(backWelded.mesh!!.positions).single().isGlue.not(), "the deleted glue's partner draws unwelded")
+		assertTrue(device.meshDrawsOf(backWelded.mesh!!.positions).single().fromStore.not(), "the deleted glue's partner draws unwelded")
 		assertCaptures(edited, listOf(frontAnchor.id to 0, frontWelded.id to 4), device)
 		assertNoStoreEvents(device)
 	}
@@ -208,7 +208,7 @@ class GlueResidencyTest {
 		assertWeldedPerPlan(source, anchorId, created.single { mesh -> mesh.spec.restPositions === source.drawables[0].mesh!!.positions })
 		assertWeldedPerPlan(source, weldedId, created.single { mesh -> mesh.spec.restPositions === source.drawables[1].mesh!!.positions })
 		assertCaptures(source, listOf(anchorId to 0, weldedId to 4), device)
-		assertTrue(device.meshDrawsOf(source.drawables[1].mesh!!.positions).single().isGlue, "the quad welds again")
+		assertTrue(device.meshDrawsOf(source.drawables[1].mesh!!.positions).single().fromStore, "the quad welds again")
 	}
 
 	/**
@@ -234,9 +234,9 @@ class GlueResidencyTest {
 	/**
 	 * Poses at rest and renders one frame, as the engine does after a structural push.
 	 *
-	 * @param RecordingRenderDevice device The device.
-	 * @param PuppetRenderer renderer The renderer.
-	 * @param RecordedTarget target The frame target.
+	 * @param RecordingRenderDevice device   The device.
+	 * @param PuppetRenderer        renderer The renderer.
+	 * @param RecordedTarget        target   The frame target.
 	 */
 	private fun renderAt(device: RecordingRenderDevice, renderer: PuppetRenderer, target: RecordedTarget) {
 		renderer.setPose(emptyMap())
@@ -244,14 +244,14 @@ class GlueResidencyTest {
 	}
 
 	/**
-	 * Asserts [mesh] was uploaded with exactly the weld attributes [planGlueLayout] gives [edited] for [id].
+	 * Asserts [mesh] was uploaded with exactly the weld attributes [planPositionStoreLayout] gives [edited] for [id].
 	 *
-	 * @param PuppetModel edited The edited model.
-	 * @param DrawableId id The glue mesh.
-	 * @param RecordedMesh mesh The mesh the device created for it.
+	 * @param PuppetModel  edited The edited model.
+	 * @param DrawableId   id     The glue mesh.
+	 * @param RecordedMesh mesh   The mesh the device created for it.
 	 */
 	private fun assertWeldedPerPlan(edited: PuppetModel, id: DrawableId, mesh: RecordedMesh) {
-		val planned = assertNotNull(planGlueLayout(edited).attributesById[id], "$id is a glue mesh of the edited model")
+		val planned = assertNotNull(planPositionStoreLayout(edited).attributesById[id], "$id is a glue mesh of the edited model")
 		val uploaded = assertNotNull(mesh.spec.glueAttributes, "$id is uploaded welded")
 		assertContentEquals(planned.partnerIndex, uploaded.partnerIndex, "$id partner indices")
 		assertContentEquals(planned.glueIndex, uploaded.glueIndex, "$id glue indices")
@@ -262,9 +262,9 @@ class GlueResidencyTest {
 	 * Asserts the frame's one capture pass deformed exactly [expected] glue meshes, at those store offsets,
 	 * in order.
 	 *
-	 * @param PuppetModel edited The model the frame shows.
+	 * @param PuppetModel                 edited   The model the frame shows.
 	 * @param List<Pair<DrawableId, Int>> expected Each captured mesh and its store offset.
-	 * @param RecordingRenderDevice device The device.
+	 * @param RecordingRenderDevice       device   The device.
 	 */
 	private fun assertCaptures(edited: PuppetModel, expected: List<Pair<DrawableId, Int>>, device: RecordingRenderDevice) {
 		val positionsById = edited.drawables.associate { drawable -> drawable.id to drawable.mesh!!.positions }
@@ -280,8 +280,8 @@ class GlueResidencyTest {
 	/**
 	 * The frame's capture of the mesh uploaded from [drawable]'s positions.
 	 *
-	 * @param RecordingRenderDevice device The device.
-	 * @param Drawable drawable The drawable.
+	 * @param RecordingRenderDevice device   The device.
+	 * @param Drawable              drawable The drawable.
 	 * @return RecordedCapture The capture.
 	 */
 	private fun captureOf(device: RecordingRenderDevice, drawable: Drawable): RecordedCapture =
@@ -341,9 +341,9 @@ class GlueResidencyTest {
 	/**
 	 * A flat drawable over [positions].
 	 *
-	 * @param DrawableId id The drawable.
+	 * @param DrawableId id        The drawable.
 	 * @param FloatArray positions The rest positions.
-	 * @param IntArray indices The triangle indices; empty for a weld anchor.
+	 * @param IntArray   indices   The triangle indices; empty for a weld anchor.
 	 * @return Drawable The drawable.
 	 */
 	private fun drawable(id: DrawableId, positions: FloatArray, indices: IntArray): Drawable =
@@ -382,7 +382,7 @@ class GlueResidencyTest {
 	 * A model over [drawables] at the root, in that order, with [glues].
 	 *
 	 * @param List<Drawable> drawables The drawables.
-	 * @param List<Glue> glues The glues.
+	 * @param List<Glue>     glues     The glues.
 	 * @return PuppetModel The model.
 	 */
 	private fun model(drawables: List<Drawable>, glues: List<Glue>): PuppetModel =

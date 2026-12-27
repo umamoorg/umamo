@@ -31,7 +31,7 @@ class OutlinerRowDragTest {
 	 * The points a drag moves through on its way to [target]: one a few pixels off the press, so the drag
 	 * has moved before it arrives, then the target itself.
 	 *
-	 * @param Offset from Where the drag was pressed.
+	 * @param Offset from   Where the drag was pressed.
 	 * @param Offset target Where it is going.
 	 * @return List<Offset> The points to move through.
 	 */
@@ -94,12 +94,12 @@ class OutlinerRowDragTest {
 			)
 		}
 
-	/** A deformer dropped on a part is refused: the armature and the org tree never mix. */
+	/** A deformer dropped on a part is refused: the deformer hierarchy and the org tree never mix. */
 	@Test
 	fun aCrossDomainDropIsRefused() =
 		runComposeUiTest {
 			val harness = mountOutliner()
-			clickAt(slotPoint(harness.text.expand, harness.text.outlinerArmature))
+			clickAt(slotPoint(harness.text.expand, harness.text.outlinerDeformers))
 			val rootWarp = rowBox(OutlinerNames.ROOT_WARP).center
 			clickAt(rootWarp)
 			val modelBefore = harness.session.model.value

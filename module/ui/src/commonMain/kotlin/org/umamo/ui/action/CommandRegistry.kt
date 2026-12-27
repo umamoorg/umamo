@@ -6,6 +6,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 
 /**
+ * The active [CommandRegistry] for the composition.  `static` because the registry instance is stable
+ * for the app's lifetime (commands are registered into it, not swapped); descendants read
+ * `LocalCommands.current` to dispatch.  The default errors loudly so a missing provider is caught at
+ * the first dispatch rather than silently no-op'ing.
+ */
+val LocalCommands =
+	staticCompositionLocalOf<CommandRegistry> {
+		error("LocalCommands not provided — wrap the editor in a CommandRegistry provider")
+	}
+
+/**
  * The central table of named [Command]s and the single dispatch point for invoking them.  Menus, the
  * area header, the command palette, and the keymap all go through here, so an operation has exactly
  * one implementation regardless of how it was triggered.
@@ -21,6 +32,9 @@ class CommandRegistry {
 
 	/** Told of each command about to run; see [observeDispatch]. */
 	private val dispatchObservers = mutableListOf<(Command) -> Unit>()
+
+	/** Told of each command asked for, whether or not it then runs; see [observeRequest]. */
+	private val requestObservers = mutableListOf<(Command) -> Unit>()
 
 	/**
 	 * Counts every change to the table, as snapshot state - what a composable listing [all] reads so that
@@ -134,22 +148,37 @@ class CommandRegistry {
 	 * editor - and a chord bound to a command outside its context (an Edit-mode operator pressed in
 	 * Object mode) falls through unconsumed rather than running a guaranteed no-op.
 	 *
-	 * @param String id The command id to invoke.
-	 * @param Any? argument Optional context forwarded to the handler (default null).
+	 * @param String id       The command id to invoke.
+	 * @param Any?   argument Optional context forwarded to the handler (default null).
 	 * @return Boolean true if a command was found, applicable, and run; false otherwise.
 	 */
 	fun invoke(id: String, argument: Any? = null): Boolean {
 		val command = commandsById[id] ?: return false
 
+		// A copy each time, so an observer that stops observing as it is told cannot disturb the walk.
+		requestObservers.toList().forEach { observer -> observer(command) }
+
 		if (!command.isAvailable(argument)) {
 			return false
 		}
 
-		// A copy, so an observer that stops observing as it is told cannot disturb the walk.
 		dispatchObservers.toList().forEach { observer -> observer(command) }
 		command.handler.run(argument)
 
 		return true
+	}
+
+	/**
+	 * Ends the gesture a control made with the [CommandInput.Value] command bound to [id], by running it with
+	 * [ControllerInput.End].
+	 *
+	 * Unlike [invoke] it asks no availability and tells no observer: the gesture was let in when it began, so its end is
+	 * neither refused nor taken for a new command by whatever a command ends.
+	 *
+	 * @param String id The command the control drove.
+	 */
+	fun endControllerGesture(id: String) {
+		commandsById[id]?.handler?.run(ControllerInput.End)
 	}
 
 	/**
@@ -165,19 +194,22 @@ class CommandRegistry {
 		return { dispatchObservers -= observer }
 	}
 
+	/**
+	 * Tells [observer] of every command this registry is asked to run, before its availability is read, until the
+	 * returned cleanup is called: The seam for work whose outcome the availability depends on, such as a step still to
+	 * be recorded that Undo would take back.
+	 *
+	 * @param Function observer Receives the command asked for, which may yet be refused.
+	 * @return Function The cleanup that stops the observer.
+	 */
+	fun observeRequest(observer: (Command) -> Unit): () -> Unit {
+		requestObservers += observer
+
+		return { requestObservers -= observer }
+	}
+
 	private companion object {
 		/** Where a family lists a command that sits in none of its sections: ahead of every section. */
 		const val UNSECTIONED = -1
 	}
 }
-
-/**
- * The active [CommandRegistry] for the composition.  `static` because the registry instance is stable
- * for the app's lifetime (commands are registered into it, not swapped); descendants read
- * `LocalCommands.current` to dispatch.  The default errors loudly so a missing provider is caught at
- * the first dispatch rather than silently no-op'ing.
- */
-val LocalCommands =
-	staticCompositionLocalOf<CommandRegistry> {
-		error("LocalCommands not provided — wrap the editor in a CommandRegistry provider")
-	}

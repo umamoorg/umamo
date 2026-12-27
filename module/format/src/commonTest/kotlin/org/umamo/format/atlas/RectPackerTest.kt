@@ -126,9 +126,9 @@ class RectPackerTest {
 	/**
 	 * Asserts no two placed rectangles intersect and every one fits the page.
 	 *
-	 * @param List requests        The packed requests, indexed by item index.
-	 * @param RectPackLayout layout The packing outcome.
-	 * @param Int pageSize          The page side the pack ran against.
+	 * @param List           requests The packed requests, indexed by item index.
+	 * @param RectPackLayout layout   The packing outcome.
+	 * @param Int            pageSize The page side the pack ran against.
 	 */
 	private fun assertNoRectOverlap(requests: List<RectPackRequest>, layout: RectPackLayout, pageSize: Int) {
 		fun widthOf(slot: RectPackSlot): Int =

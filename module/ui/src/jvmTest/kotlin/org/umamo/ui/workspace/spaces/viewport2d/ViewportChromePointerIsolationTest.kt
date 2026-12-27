@@ -124,7 +124,7 @@ private class RecordingViewportHost : ViewportHost {
 	 * A surface that records the presses and wheel turns it receives on the main pass, as the real surface's
 	 * navigation loop does.
 	 *
-	 * @param String areaId The hosting area's id (unused; one surface).
+	 * @param String   areaId   The hosting area's id (unused; one surface).
 	 * @param Modifier modifier The layout modifier the body passes.
 	 */
 	@Composable
@@ -168,9 +168,9 @@ class ViewportChromePointerIsolationTest {
 	 * Mounts the 2D viewport body with the toolbar and the drawer open over a recording surface, over a
 	 * document and with Umamo's own sidebar tabs, so the drawer has the geometry it has in the app.
 	 *
-	 * @param RecordingViewportHost host The surface stand-in.
-	 * @param EditorSession session The session to provide.
-	 * @param CommandRegistry commands The registry the toolbar lists its tools from and dispatches through: the shell's
+	 * @param RecordingViewportHost host     The surface stand-in.
+	 * @param EditorSession         session  The session to provide.
+	 * @param CommandRegistry       commands The registry the toolbar lists its tools from and dispatches through: the shell's
 	 *   tables over [session] unless a case hands in its own.
 	 */
 	@OptIn(ExperimentalTestApi::class)

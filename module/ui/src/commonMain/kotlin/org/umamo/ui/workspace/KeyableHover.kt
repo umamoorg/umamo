@@ -17,6 +17,13 @@ import org.umamo.runtime.model.KeyformTrackRef
 import org.umamo.runtime.model.ParameterId
 
 /**
+ * The shell's keyable-hover holder, or null outside a shell that provides one.
+ *
+ * Static because the holder instance never changes for a shell's lifetime; only its contents do.
+ */
+val LocalKeyableHover = staticCompositionLocalOf<KeyableHover?> { null }
+
+/**
  * The keyform track the pointer is currently over - what a keyform insert aims at.
  *
  * A TRACK rather than a channel, so the keyform sheet's rows can publish here too: pointing at a
@@ -106,13 +113,6 @@ class KeyableHover {
 		}
 	}
 }
-
-/**
- * The shell's keyable-hover holder, or null outside a shell that provides one.
- *
- * Static because the holder instance never changes for a shell's lifetime; only its contents do.
- */
-val LocalKeyableHover = staticCompositionLocalOf<KeyableHover?> { null }
 
 /**
  * Publishes this composable as the keyable property under the pointer while it is hovered.

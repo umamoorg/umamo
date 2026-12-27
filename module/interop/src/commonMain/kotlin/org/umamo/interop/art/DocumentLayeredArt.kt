@@ -29,11 +29,11 @@ import kotlin.math.roundToInt
  * One inventory row as a source layer.  Its pixels are its bound tile's, decoded on first use - a relink needs
  * one layer's pixels, not the whole file's.
  *
- * @property ArtSourceLayer row         The inventory row.
- * @property Int            order       The row's place in the file's layer order.
- * @property AtlasTile?     boundTile   The tile whose pixels the row reads as, or null when it has none to give.
- * @property Boolean        idIsStable  Whether the row's key survives a rename in the art program.
- * @property Function       rasterOf    The document's pixels for a tile.
+ * @property ArtSourceLayer row        The inventory row.
+ * @property Int            order      The row's place in the file's layer order.
+ * @property AtlasTile?     boundTile  The tile whose pixels the row reads as, or null when it has none to give.
+ * @property Boolean        idIsStable Whether the row's key survives a rename in the art program.
+ * @property Function       rasterOf   The document's pixels for a tile.
  */
 private class DocumentSourceLayer(
 	private val row: ArtSourceLayer,

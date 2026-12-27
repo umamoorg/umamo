@@ -4,6 +4,7 @@ import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.LatticeDepth
+import org.umamo.runtime.model.MeshDeltaForm
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.runtime.model.WarpLatticeForm
@@ -220,40 +221,49 @@ public fun <TForm> keyformBaseOf(
 /**
  * The drawable's grid form at the DEFAULT pose as position deltas vs the keyform-space base
  * (DrawableMesh.localPositions) - the shared blend-shape delta reference.  Null when the drawable is
- * ungridded or the default pose is out of the grid's range (the reference is then zero).  Static per
- * drawable: the CPU pose prep, the GPU delta-texture bake, and the MOC3 import all call this and must
- * agree.
+ * ungridded, the default pose is out of the grid's range, or the grid has no cell there (the reference
+ * is then zero).  Static per drawable: the CPU pose prep, the GPU delta-texture bake, and the MOC3
+ * import all call this and must agree.
  *
  * @param Drawable drawable     The drawable.
  * @param Function defaultValue Default value per parameter id.
  * @return FloatArray? The interleaved reference deltas, or null.
  */
-public fun meshGridDefaultDeltas(drawable: Drawable, defaultValue: (ParameterId) -> Float): FloatArray? {
-	val grid = drawable.geometryGrid ?: return null
-	val defaultCorners = gridCorners(grid, defaultValue) ?: return null
-	val deltas = FloatArray(grid.cells.firstOrNull()?.form?.positionDeltas?.size ?: 0)
-	val byLinearIndex = cellsByLinearIndex(grid)
-
-	for (corner in defaultCorners) {
-		val form = byLinearIndex[corner.linearIndex]?.form ?: continue
-
-		for (componentIndex in deltas.indices) {
-			deltas[componentIndex] += corner.weight * form.positionDeltas[componentIndex]
-		}
-	}
-
-	return deltas
-}
+public fun meshGridDefaultDeltas(drawable: Drawable, defaultValue: (ParameterId) -> Float): FloatArray? = meshGridDefaultDeltas(drawable.geometryGrid, defaultValue)
 
 /**
- * The lattice control points grid-blended at the given pose, or null when the warp is unkeyed or
- * the pose is out of the grid's range.
+ * A mesh keyform grid's form at the DEFAULT pose as position deltas vs the base the grid's own deltas are measured
+ * from: [meshGridDefaultDeltas] for a grid that is not a drawable's own, such as one influence of a skin holds.
+ *
+ * @param KeyformGrid? grid         The grid.
+ * @param Function     defaultValue Default value per parameter id.
+ * @return FloatArray? The interleaved deltas, or null when there is no grid, the default pose is out of its range, or
+ *                     the grid has no cell there.
+ */
+public fun meshGridDefaultDeltas(grid: KeyformGrid<MeshDeltaForm>?, defaultValue: (ParameterId) -> Float): FloatArray? =
+	blendedAt(grid, defaultValue) { form -> form.positionDeltas }
+
+/**
+ * The lattice control points grid-blended at the given pose, or null when the warp is unkeyed, the
+ * pose is out of the grid's range, or the grid has no cell there.
  *
  * @param KeyformGrid? grid       The warp's keyform grid.
  * @param Function     paramValue Value per parameter id defining the pose.
  * @return FloatArray? The interleaved blended control points, or null.
  */
-public fun warpControlPointsAt(grid: KeyformGrid<WarpLatticeForm>?, paramValue: (ParameterId) -> Float): FloatArray? {
+public fun warpControlPointsAt(grid: KeyformGrid<WarpLatticeForm>?, paramValue: (ParameterId) -> Float): FloatArray? =
+	blendedAt(grid, paramValue) { form -> form.controlPoints }
+
+/**
+ * One float array of a keyform grid's forms, blended at a pose with the weights [gridCorners] gives.
+ *
+ * @param KeyformGrid? grid       The grid.
+ * @param Function     paramValue Value per parameter id defining the pose.
+ * @param Function     valuesOf   The array of a form to blend, the same length in every form of the grid.
+ * @return FloatArray? The blended array, or null when there is no grid, the pose is out of its range, or no corner of
+ *                     the pose has a cell.
+ */
+private fun <TForm> blendedAt(grid: KeyformGrid<TForm>?, paramValue: (ParameterId) -> Float, valuesOf: (TForm) -> FloatArray): FloatArray? {
 	if (grid == null) {
 		return null
 	}
@@ -262,13 +272,17 @@ public fun warpControlPointsAt(grid: KeyformGrid<WarpLatticeForm>?, paramValue: 
 	val byLinearIndex = cellsByLinearIndex(grid)
 	var blended: FloatArray? = null
 
-	for (corner in corners) {
-		val form = byLinearIndex[corner.linearIndex]?.form ?: continue
-		val target = blended ?: FloatArray(form.controlPoints.size).also { blended = it }
+	for ((linearIndex, weight) in corners) {
+		val form = byLinearIndex[linearIndex]?.form ?: continue
+		val values = valuesOf(form)
+		// The first corner that has a cell sizes the result, so a pose no cell covers blends to null and not to zeros.
+		val target = blended ?: FloatArray(values.size)
 
 		for (componentIndex in target.indices) {
-			target[componentIndex] += corner.weight * form.controlPoints[componentIndex]
+			target[componentIndex] += weight * values[componentIndex]
 		}
+
+		blended = target
 	}
 
 	return blended
@@ -304,14 +318,15 @@ public fun warpDepthOver(grid: KeyformGrid<WarpLatticeForm>, corners: List<Weigh
 	var blended: FloatArray? = null
 	var resolvedAnyCell = false
 
-	for (corner in corners) {
-		val form = byLinearIndex[corner.linearIndex]?.form ?: continue
+	// This is not the same as blendedAt() despite looking similar.
+	for ((linearIndex, weight) in corners) {
+		val form = byLinearIndex[linearIndex]?.form ?: continue
 		resolvedAnyCell = true
 		val depth = form.depth as? LatticeDepth.PerPoint ?: continue
 		val target = blended ?: FloatArray(form.controlPoints.size / 2).also { blended = it }
 
 		for (pointIndex in target.indices) {
-			target[pointIndex] += corner.weight * depth.depthAt(pointIndex)
+			target[pointIndex] += weight * depth.depthAt(pointIndex)
 		}
 	}
 
@@ -345,13 +360,13 @@ public fun rotationFormAt(grid: KeyformGrid<RotationPivotForm>?, paramValue: (Pa
 	var scale = 0f
 	var resolvedAnyCell = false
 
-	for (corner in corners) {
-		val form = byLinearIndex[corner.linearIndex]?.form ?: continue
+	for ((linearIndex, weight) in corners) {
+		val form = byLinearIndex[linearIndex]?.form ?: continue
 		resolvedAnyCell = true
-		originX += corner.weight * form.originX
-		originY += corner.weight * form.originY
-		angle += corner.weight * form.angle
-		scale += corner.weight * form.scale
+		originX += weight * form.originX
+		originY += weight * form.originY
+		angle += weight * form.angle
+		scale += weight * form.scale
 	}
 
 	if (!resolvedAnyCell) {

@@ -53,17 +53,17 @@ private const val PERSIST_DEBOUNCE_MS = 400L
  * Kept separate from [EditorShell] so the shell itself stays Settings-free and unit-testable; this is
  * the thin wrapper apps mount.
  *
- * @param ViewportHost? viewportHost What draws a 2D viewport area, or null with no render service to draw with.
- * @param Map spaceOverrides Per-kind space descriptors layered over the base registry.
- * @param CommandRegistry commandRegistry The action registry (the app may pre-register commands).
- * @param SidebarRegistry sidebarRegistry The tabs and panels every work-surface sidebar draws from.
- * @param List appMenu The application menu bar, one command family per menu, forwarded to the shell (empty renders
+ * @param ViewportHost?      viewportHost    What draws a 2D viewport area, or null with no render service to draw with.
+ * @param Map                spaceOverrides  Per-kind space descriptors layered over the base registry.
+ * @param CommandRegistry    commandRegistry The action registry (the app may pre-register commands).
+ * @param SidebarRegistry    sidebarRegistry The tabs and panels every work-surface sidebar draws from.
+ * @param List               appMenu         The application menu bar, one command family per menu, forwarded to the shell (empty renders
  *   no bar).
- * @param ArtworkOperations? artwork The app's artwork orchestrations over the hovered area, forwarded
+ * @param ArtworkOperations? artwork         The app's artwork orchestrations over the hovered area, forwarded
  *   to the shell; null (the default) when no open document can take artwork.
- * @param Function? exportImage Export Image over the 2D viewport area the shell resolves, forwarded to the
+ * @param Function?          exportImage     Export Image over the 2D viewport area the shell resolves, forwarded to the
  *   shell; null (the default) when nothing can be captured.
- * @param FilePicker filePicker The native open and save dialogs the workspace file commands and the log
+ * @param FilePicker         filePicker      The native open and save dialogs the workspace file commands and the log
  *   export go through; the app passes the one it already holds.
  */
 @OptIn(FlowPreview::class)

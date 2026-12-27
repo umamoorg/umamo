@@ -18,11 +18,11 @@ import org.umamo.ui.viewport.gizmo.worldToScreen
  * the trim that leaves the page.  A bystander painter has no contour without a decode; its tinted islands
  * stand for it.
  *
- * @param PlacementGesture? capture The in-flight placement gesture, or null.
- * @param PlacementDragResult? result Its latest evaluation, or null before the first drive.
- * @param Color warningColor The collision outline color.
- * @param ViewportCamera camera The frame camera.
- * @param IntSize size The area size in pixels.
+ * @param PlacementGesture?    capture      The in-flight placement gesture, or null.
+ * @param PlacementDragResult? result       Its latest evaluation, or null before the first drive.
+ * @param Color                warningColor The collision outline color.
+ * @param ViewportCamera       camera       The frame camera.
+ * @param IntSize              size         The area size in pixels.
  */
 internal fun DrawScope.drawPlacementCollisions(
 	capture: PlacementGesture?,
@@ -56,11 +56,11 @@ internal fun DrawScope.drawPlacementCollisions(
  * Where a tile-local point lands on screen under [placement]: through the placement into page pixels,
  * through the display flip, and through the area camera.
  *
- * @param Float tileX The tile-local x.
- * @param Float tileY The tile-local y.
- * @param FloatArray tileToDisplay The tile-to-display affine (the placement's, flipped).
- * @param ViewportCamera camera The area camera.
- * @param IntSize size The area size in pixels.
+ * @param Float          tileX         The tile-local x.
+ * @param Float          tileY         The tile-local y.
+ * @param FloatArray     tileToDisplay The tile-to-display affine (the placement's, flipped).
+ * @param ViewportCamera camera        The area camera.
+ * @param IntSize        size          The area size in pixels.
  * @return Offset The screen position.
  */
 private fun tileToScreen(tileX: Float, tileY: Float, tileToDisplay: FloatArray, camera: ViewportCamera, size: IntSize): Offset {
@@ -73,12 +73,12 @@ private fun tileToScreen(tileX: Float, tileY: Float, tileToDisplay: FloatArray, 
 /**
  * Hands [draw] the screen-space quad of a tile's trim under [placement].
  *
- * @param LayerBounds trim The trim, raster-local.
- * @param AtlasPlacement placement Where the tile sits.
- * @param Int pageHeight The page height, for the display flip.
- * @param ViewportCamera camera The area camera.
- * @param IntSize size The area size in pixels.
- * @param Function draw Draws the closed quad.
+ * @param LayerBounds    trim       The trim, raster-local.
+ * @param AtlasPlacement placement  Where the tile sits.
+ * @param Int            pageHeight The page height, for the display flip.
+ * @param ViewportCamera camera     The area camera.
+ * @param IntSize        size       The area size in pixels.
+ * @param Function       draw       Draws the closed quad.
  */
 private fun DrawScope.drawTileQuad(
 	trim: LayerBounds,
@@ -110,13 +110,13 @@ private fun DrawScope.drawTileQuad(
  * Strokes a tile's opaque contours on screen under [placement]: each loop's lattice corners carried
  * through the placement and the camera, holes included, so the outline follows the art.
  *
- * @param List<AlphaContour> contours The loops, raster-local.
- * @param AtlasPlacement placement Where the tile sits.
- * @param Int pageHeight The page height, for the display flip.
- * @param ViewportCamera camera The area camera.
- * @param IntSize size The area size in pixels.
- * @param Color color The stroke color.
- * @param Stroke stroke The stroke style.
+ * @param List<AlphaContour> contours   The loops, raster-local.
+ * @param AtlasPlacement     placement  Where the tile sits.
+ * @param Int                pageHeight The page height, for the display flip.
+ * @param ViewportCamera     camera     The area camera.
+ * @param IntSize            size       The area size in pixels.
+ * @param Color              color      The stroke color.
+ * @param Stroke             stroke     The stroke style.
  */
 private fun DrawScope.drawContours(
 	contours: List<AlphaContour>,

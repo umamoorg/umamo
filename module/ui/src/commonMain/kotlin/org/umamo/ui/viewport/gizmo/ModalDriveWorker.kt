@@ -62,11 +62,11 @@ internal fun ModalDriveEffect(worker: ModalDriveWorker<*, *>) {
  *  - With no worker attached (a unit test, the perf probe, or the moment before the effect starts) a submit
  *    computes and publishes inline.
  *
- * @param ModalGestureState gesture The gesture whose epoch gates the publishes.
- * @param Function computeSequential The pure compute, run inline (detached, settling) on the caller's thread.
- * @param Function computeOffThread The compute the worker runs on the drive dispatcher; the sequential one
+ * @param ModalGestureState gesture           The gesture whose epoch gates the publishes.
+ * @param Function          computeSequential The pure compute, run inline (detached, settling) on the caller's thread.
+ * @param Function          computeOffThread  The compute the worker runs on the drive dispatcher; the sequential one
  *   by default, a parallel one where the drive is heavy.
- * @param Function publish Lands a result on the UI thread.
+ * @param Function          publish           Lands a result on the UI thread.
  */
 internal class ModalDriveWorker<TRequest : Any, TResult : Any>(
 	private val gesture: ModalGestureState<*, *>,
@@ -77,9 +77,9 @@ internal class ModalDriveWorker<TRequest : Any, TResult : Any>(
 	/**
 	 * One submitted request as the worker receives it.
 	 *
-	 * @property Int epoch The gesture epoch it was submitted in.
-	 * @property Long sequence Its submission ordinal.
-	 * @property TRequest request The request.
+	 * @property Int      epoch    The gesture epoch it was submitted in.
+	 * @property Long     sequence Its submission ordinal.
+	 * @property TRequest request  The request.
 	 */
 	private class Ticket<TRequest>(
 		val epoch: Int,
@@ -174,9 +174,9 @@ internal class ModalDriveWorker<TRequest : Any, TResult : Any>(
 	/**
 	 * Publishes one result and records it as the newest landed.
 	 *
-	 * @param TRequest request The request it answers.
-	 * @param TResult result The result.
-	 * @param Long sequence The request's submission ordinal.
+	 * @param TRequest request  The request it answers.
+	 * @param TResult  result   The result.
+	 * @param Long     sequence The request's submission ordinal.
 	 */
 	private fun publishResult(request: TRequest, result: TResult, sequence: Long) {
 		doneSequence = sequence
@@ -189,11 +189,11 @@ internal class ModalDriveWorker<TRequest : Any, TResult : Any>(
  * one an `async`, the results concatenated back in item order.  A load that plans as one chunk maps inline
  * with no coroutine at all.  Each chunk checks for cancellation as it starts.
  *
- * @param List<TItem> items The items.
- * @param Function weightOf An item's cost, in any unit that grows with its work.
- * @param Int minChunkWeight The least weight a chunk carries.
- * @param Int targetChunks How many chunks a heavy load aims for.
- * @param Function transform The pure per-item work.
+ * @param List<TItem> items          The items.
+ * @param Function    weightOf       An item's cost, in any unit that grows with its work.
+ * @param Int         minChunkWeight The least weight a chunk carries.
+ * @param Int         targetChunks   How many chunks a heavy load aims for.
+ * @param Function    transform      The pure per-item work.
  * @return List<TResult> The results, in item order.
  */
 internal suspend fun <TItem, TResult> mapInBalancedChunks(
@@ -226,10 +226,10 @@ internal suspend fun <TItem, TResult> mapInBalancedChunks(
  * [targetChunks] for a heavy one, a count a dispatcher can balance over its threads (common code has no
  * core count to size them by).
  *
- * @param List<TItem> items The items.
- * @param Function weightOf An item's cost.
- * @param Int minChunkWeight The least weight a chunk carries.
- * @param Int targetChunks How many chunks a heavy load aims for.
+ * @param List<TItem> items          The items.
+ * @param Function    weightOf       An item's cost.
+ * @param Int         minChunkWeight The least weight a chunk carries.
+ * @param Int         targetChunks   How many chunks a heavy load aims for.
  * @return List<IntRange> The runs of item indices, in order, covering every item once; empty for no items.
  */
 internal fun <TItem> balancedChunks(

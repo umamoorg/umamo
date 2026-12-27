@@ -92,8 +92,8 @@ object SpaceKindSerializer : KSerializer<SpaceKind> {
 	/**
 	 * Writes the kind's stable key.
 	 *
-	 * @param Encoder encoder The output encoder.
-	 * @param SpaceKind value The kind to write.
+	 * @param Encoder   encoder The output encoder.
+	 * @param SpaceKind value   The kind to write.
 	 */
 	override fun serialize(encoder: Encoder, value: SpaceKind) {
 		encoder.encodeString(value.key)

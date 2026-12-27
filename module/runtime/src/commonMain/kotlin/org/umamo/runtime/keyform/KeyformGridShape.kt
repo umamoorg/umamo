@@ -78,8 +78,8 @@ fun KeyformGrid<*>.axisIndexOf(parameterId: ParameterId): Int = axes.indexOfFirs
  * The kept slice is the NEAREST key, not an interpolated one, so collapsing an axis whose kept value
  * falls between keys discards the interpolated pose rather than baking it.
  *
- * @param ParameterId parameterId The axis parameter to remove.
- * @param Float keepKeyValue The parameter value whose nearest key slice survives (the deleted default).
+ * @param ParameterId parameterId  The axis parameter to remove.
+ * @param Float       keepKeyValue The parameter value whose nearest key slice survives (the deleted default).
  * @return KeyformGrid The collapsed grid, this same instance if the axis was absent (so a caller can skip
  *   untouched entities by identity), or null if no axes remain.
  */
@@ -143,7 +143,7 @@ fun <TForm> KeyformGrid<TForm>.withAxisCollapsedKeepingCell(parameterId: Paramet
  * insert lands on an existing key (overwrite) or between two (reshape).
  *
  * @param ParameterId parameterId The axis to look on.
- * @param Float value The pose value.
+ * @param Float       value       The pose value.
  * @return Int The key index, or -1 when the axis is absent or no key is in range.
  */
 fun KeyformGrid<*>.keyIndexAt(parameterId: ParameterId, value: Float): Int {
@@ -165,7 +165,7 @@ fun KeyformGrid<*>.keyIndexAt(parameterId: ParameterId, value: Float): Int {
  * to hold (typically the import-time value), visibly changing the rig.
  *
  * @property ChannelGrids channelGrids The scrubbed tracks.
- * @property Map lifted Per fully-collapsed channel, the value its kept slice held.
+ * @property Map          lifted       Per fully-collapsed channel, the value its kept slice held.
  */
 class CollapsedChannels(
 	val channelGrids: ChannelGrids,
@@ -179,8 +179,8 @@ class CollapsedChannels(
  * The whole-owner counterpart of [withAxisCollapsed], so deleting a parameter scrubs every track in one
  * walk rather than a hand-written case per channel.  A sparse grid missing its kept cell lifts nothing.
  *
- * @param ParameterId parameterId The axis parameter to remove from every track.
- * @param Float keepKeyValue The parameter value whose nearest key slice survives.
+ * @param ParameterId parameterId  The axis parameter to remove from every track.
+ * @param Float       keepKeyValue The parameter value whose nearest key slice survives.
  * @return CollapsedChannels The scrubbed tracks plus the lifted slice values, or this same grids instance
  *   with nothing lifted when no track referenced the parameter.
  */
@@ -221,8 +221,8 @@ fun ChannelGrids.withAxisCollapsedLifting(parameterId: ParameterId, keepKeyValue
 /**
  * The index of the key in [keys] nearest [value] (0 for an empty axis, defensively).
  *
- * @param FloatArray keys The axis's key positions.
- * @param Float value The parameter value to match.
+ * @param FloatArray keys  The axis's key positions.
+ * @param Float      value The parameter value to match.
  * @return Int The nearest key's index.
  */
 private fun nearestKeyIndex(keys: FloatArray, value: Float): Int {

@@ -38,8 +38,8 @@ internal actual fun Modifier.textEditContextMenuGesture(onContextMenu: (IntOffse
 /**
  * A secondary-press detector on [pass], reporting the press point and consuming it.
  *
- * @param PointerEventPass pass The pointer pass to watch.
- * @param Function onContextMenu Called with the press point in local coordinates.
+ * @param PointerEventPass pass          The pointer pass to watch.
+ * @param Function         onContextMenu Called with the press point in local coordinates.
  * @return Modifier The modifier with the detector attached.
  */
 private fun Modifier.secondaryClickGesture(pass: PointerEventPass, onContextMenu: (IntOffset) -> Unit): Modifier =

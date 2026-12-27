@@ -2,15 +2,25 @@ package org.umamo.ui.workspace.commands
 
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
+import org.umamo.edit.Selection
+import org.umamo.edit.SelectionTarget
+import org.umamo.ui.action.KEYMAP_PRESET_IDS
+import org.umamo.ui.action.Keymap
 import org.umamo.ui.action.defaultKeymap
+import org.umamo.ui.action.keymapPresetSpecs
 import org.umamo.ui.resources.Res
 import org.umamo.ui.resources.status_bind_edit_mode
+import org.umamo.ui.resources.status_bind_envelope_falloff
+import org.umamo.ui.resources.status_bind_envelope_radius
+import org.umamo.ui.resources.status_bind_extrude
 import org.umamo.ui.resources.status_bind_grab
 import org.umamo.ui.resources.status_bind_insert_key
 import org.umamo.ui.resources.status_bind_rotate
 import org.umamo.ui.resources.status_bind_scale
 import org.umamo.ui.resources.status_bind_visibility
 import org.umamo.ui.resources.status_select_mode
+import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_TURN
+import org.umamo.ui.viewport.viewport2d.latticeRigModelWithBoneChain
 import org.umamo.ui.workspace.SpaceKind
 import org.umamo.ui.workspace.statusbar.STATUS_HINT_LIMIT
 import org.umamo.ui.workspace.statusbar.everyStatusHintFor
@@ -39,8 +49,8 @@ class StatusHintTableTest {
 	 *
 	 * @property Boolean noDocument Whether it is suggested with no document open.
 	 * @property Boolean objectMode Whether it is suggested in Object mode.
-	 * @property Boolean editMode Whether it is suggested in Edit mode.
-	 * @property Boolean poseMode Whether it is suggested in Pose mode.
+	 * @property Boolean editMode   Whether it is suggested in Edit mode.
+	 * @property Boolean poseMode   Whether it is suggested in Pose mode.
 	 */
 	private data class SuggestedIn(val noDocument: Boolean, val objectMode: Boolean, val editMode: Boolean, val poseMode: Boolean)
 
@@ -65,6 +75,8 @@ class StatusHintTableTest {
 		val outsideEditMode = SuggestedIn(noDocument = false, objectMode = true, editMode = false, poseMode = true)
 		val inPoseModeOnly = SuggestedIn(noDocument = false, objectMode = false, editMode = false, poseMode = true)
 		val withADocument = SuggestedIn(noDocument = false, objectMode = true, editMode = true, poseMode = true)
+		// The fixture's Edit session is over a mesh; aBoneSessionSuggestsItsOwnList pins the session these are suggested in.
+		val overBonesAlone = SuggestedIn(noDocument = false, objectMode = false, editMode = false, poseMode = false)
 		val expected =
 			mapOf(
 				"mode.toggleEdit" to outsideEditMode,
@@ -72,6 +84,9 @@ class StatusHintTableTest {
 				"mesh.grab" to withADocument,
 				"mesh.scale" to withADocument,
 				"mesh.rotate" to withADocument,
+				"mesh.extrude" to overBonesAlone,
+				"bone.envelopeRadius" to overBonesAlone,
+				"bone.envelopeFalloff" to overBonesAlone,
 				"mesh.selectMode.vertex" to inElementModes,
 				"mesh.selectMode.edge" to inElementModes,
 				"mesh.selectMode.face" to inElementModes,
@@ -95,6 +110,33 @@ class StatusHintTableTest {
 			}
 
 		assertEquals(expected, actual)
+	}
+
+	/**
+	 * An Edit session over bones suggests Extrude and then the two envelope sizes after the transforms, the one place they
+	 * apply, and none of it is cut under any preset.  A narrow window shows only the start of the list, so Extrude comes
+	 * ahead of the envelope.
+	 */
+	@Test
+	fun aBoneSessionSuggestsItsOwnList() {
+		val turn = SelectionTarget.Deformer(LATTICE_RIG_TURN)
+		val session = EditorSession(latticeRigModelWithBoneChain())
+		session.setSelection(Selection(setOf(turn), turn))
+		session.setMode(EditorMode.Edit)
+		assertTrue(session.meshSelection.value.editsBones, "precondition: the session edits a bone")
+
+		val suggested = suggestedById(session)
+
+		for (id in listOf("mesh.extrude", "bone.envelopeRadius", "bone.envelopeFalloff")) {
+			assertEquals(true, suggested[id], id)
+		}
+
+		for (presetId in KEYMAP_PRESET_IDS) {
+			val uncut = everyStatusHintFor(everyCommandTable(session), Keymap.fromSpecs(keymapPresetSpecs(presetId)), SpaceKind.Viewport2D)
+
+			assertEquals(listOf(Res.string.status_bind_extrude, Res.string.status_bind_envelope_radius, Res.string.status_bind_envelope_falloff), uncut.map { hint -> hint.label }.takeLast(3), "$presetId ends with them")
+			assertTrue(uncut.size <= STATUS_HINT_LIMIT, "$presetId has ${uncut.size} suggestions, and the strip shows $STATUS_HINT_LIMIT: ${uncut.map { hint -> hint.label.key }}")
+		}
 	}
 
 	/**

@@ -19,12 +19,12 @@ internal class SnapshotQueue {
 	/**
 	 * An image capture waiting for the render thread: what to draw, and where its pixels go.
 	 *
-	 * @property ViewportCamera                      camera   The capture's camera.
-	 * @property Int                                 width    The image width in pixels.
-	 * @property Int                                 height   The image height in pixels.
-	 * @property FrameBackdrop                       backdrop What the puppet is drawn over.
-	 * @property AreaOverlays                        overlays The grid geometry, and the grid lines and axes a grid backdrop draws.
-	 * @property CompletableDeferred<RasterImage?>   result   Completed with the premultiplied pixels, or null.
+	 * @property ViewportCamera                    camera   The capture's camera.
+	 * @property Int                               width    The image width in pixels.
+	 * @property Int                               height   The image height in pixels.
+	 * @property FrameBackdrop                     backdrop What the puppet is drawn over.
+	 * @property AreaOverlays                      overlays The grid geometry, and the grid lines and axes a grid backdrop draws.
+	 * @property CompletableDeferred<RasterImage?> result   Completed with the premultiplied pixels, or null.
 	 */
 	private class PendingSnapshot(
 		val camera: ViewportCamera,

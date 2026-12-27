@@ -13,6 +13,9 @@ import org.umamo.ui.theme.LocalUmamoCursors
 import org.umamo.ui.theme.hiddenPointerIcon
 import org.umamo.ui.theme.umamoPointerIcon
 
+/** How long (ms) a tracked operation runs before the pointer says the window is busy, so a quick one never flickers it. */
+internal const val BUSY_POINTER_GRACE_MS = 300L
+
 /**
  * What the shell root is saying about the pointer, window-wide, over every cursor a panel or gizmo would
  * otherwise choose for itself.  A whole-window claim is how a mode announces itself: the pointer changes
@@ -101,9 +104,6 @@ internal fun ShellCursorClaim.pointerIcon(): PointerIcon =
  * @return PointerIcon The icon a region shows in place of the plain pointer.
  */
 internal fun ShellCursorClaim.restingPointerIcon(): PointerIcon = if (overridesDescendants) PointerIcon.Default else pointerIcon()
-
-/** How long (ms) a tracked operation runs before the pointer says the window is busy, so a quick one never flickers it. */
-internal const val BUSY_POINTER_GRACE_MS = 300L
 
 /**
  * Whether the pointer says the window is busy: true once some task of [tracker] has run for

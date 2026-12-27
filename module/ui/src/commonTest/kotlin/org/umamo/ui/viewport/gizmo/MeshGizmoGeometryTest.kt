@@ -34,7 +34,7 @@ class MeshGizmoGeometryTest {
 	/**
 	 * Builds the standard test quad as one gizmo geometry.
 	 *
-	 * @param String id The drawable id.
+	 * @param String     id        The drawable id.
 	 * @param FloatArray positions The interleaved positions; defaults to the standard quad.
 	 * @return GizmoMeshGeometry The geometry under test.
 	 */
@@ -69,9 +69,9 @@ class MeshGizmoGeometryTest {
 	/**
 	 * The quad with v0 marked as facing away.
 	 *
-	 * @param String id The drawable id.
+	 * @param String     id        The drawable id.
 	 * @param FloatArray positions The interleaved positions.
-	 * @param Boolean hidden Whether the area hides the back.
+	 * @param Boolean    hidden    Whether the area hides the back.
 	 * @return GizmoMeshGeometry The geometry.
 	 */
 	private fun quadWithBackFirstVertex(id: String, positions: FloatArray = quadPositions, hidden: Boolean = false): GizmoMeshGeometry {

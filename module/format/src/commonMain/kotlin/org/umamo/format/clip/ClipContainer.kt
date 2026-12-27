@@ -97,7 +97,7 @@ object ClipContainer {
 	 * Reads a big-endian unsigned 64-bit integer as a Long.
 	 *
 	 * @param ByteArray bytes The buffer to read from.
-	 * @param Int at The offset of the most-significant byte.
+	 * @param Int       at    The offset of the most-significant byte.
 	 * @return Long The decoded value (treated as non-negative; CLIP sizes never use the sign bit).
 	 */
 	private fun readUInt64(bytes: ByteArray, at: Int): Long {
@@ -114,9 +114,9 @@ object ClipContainer {
 	/**
 	 * Reads a fixed-length ASCII string (chunk ids are 8-byte ASCII tags).
 	 *
-	 * @param ByteArray bytes The buffer to read from.
-	 * @param Int at The start offset.
-	 * @param Int length The number of bytes to read.
+	 * @param ByteArray bytes  The buffer to read from.
+	 * @param Int       at     The start offset.
+	 * @param Int       length The number of bytes to read.
 	 * @return String The decoded ASCII string.
 	 */
 	private fun readAscii(bytes: ByteArray, at: Int, length: Int): String {
@@ -129,7 +129,7 @@ object ClipContainer {
 	 * Narrows a 64-bit file offset/size to an Int, since the whole file is held in one ByteArray
 	 * (so any valid offset fits).  Rejects values that would overflow rather than silently wrapping.
 	 *
-	 * @param Long value The 64-bit value to narrow.
+	 * @param Long   value The 64-bit value to narrow.
 	 * @param String label A description used in the error message.
 	 * @return Int The value as a non-negative Int.
 	 */

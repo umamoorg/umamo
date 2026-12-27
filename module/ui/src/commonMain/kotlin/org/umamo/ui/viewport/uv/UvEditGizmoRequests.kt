@@ -29,14 +29,14 @@ import org.umamo.ui.viewport.gizmo.handleSelectLinkedRequest
  * Runs until its caller's effect is cancelled.  Everything that changes while it runs is read through a
  * State holder at request time, never captured by value.
  *
- * @param String areaId The overlay's area.
- * @param EditorSession session The session whose request flows to collect.
- * @param State<List<GizmoMeshGeometry>> geometries The shown meshes' display geometry.
- * @param State<UvEditFrame> frame The shown surface's frame.
- * @param State<ViewportCamera> camera The area camera.
- * @param State<IntSize> size The area size in pixels.
- * @param State<Offset> areaPointer Where the pointer last was in the area, tracked by the host.
- * @param ViewportOverlayState? overlays The area's overlay state, whose grid a grid snap rounds to (its scale
+ * @param String                         areaId      The overlay's area.
+ * @param EditorSession                  session     The session whose request flows to collect.
+ * @param State<List<GizmoMeshGeometry>> geometries  The shown meshes' display geometry.
+ * @param State<UvEditFrame>             frame       The shown surface's frame.
+ * @param State<ViewportCamera>          camera      The area camera.
+ * @param State<IntSize>                 size        The area size in pixels.
+ * @param State<Offset>                  areaPointer Where the pointer last was in the area, tracked by the host.
+ * @param ViewportOverlayState?          overlays    The area's overlay state, whose grid a grid snap rounds to (its scale
  *   in texels over its subdivisions); null (no area state) rounds to the UV editor's built-in grid.
  */
 internal suspend fun collectUvEditGizmoRequests(
@@ -120,7 +120,7 @@ private fun UvSnapKind.readsShownMeshes(): Boolean =
  * are not mounted over such a surface, so left in place they would hold the area's pan and zoom off until
  * Escape.
  *
- * @param String areaId The overlay's area.
+ * @param String        areaId  The overlay's area.
  * @param EditorSession session The session owning the latches.
  */
 internal fun dropUvEditLatchesWithNothingToEdit(areaId: String, session: EditorSession) {

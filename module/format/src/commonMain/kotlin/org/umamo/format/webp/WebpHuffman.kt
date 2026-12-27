@@ -22,8 +22,8 @@ internal class WebpHuffmanTable {
 	/**
 	 * Builds the table by reading the encoded symbol lengths from [reader].
 	 *
-	 * @param WebpLsbBitReader reader The VP8L bit reader.
-	 * @param Int alphabetSize        The number of symbols this tree decodes.
+	 * @param WebpLsbBitReader reader       The VP8L bit reader.
+	 * @param Int              alphabetSize The number of symbols this tree decodes.
 	 */
 	constructor(reader: WebpLsbBitReader, alphabetSize: Int) {
 		val simpleLengthCode = reader.readBit() == 1
@@ -67,8 +67,8 @@ internal class WebpHuffmanTable {
 	/**
 	 * Builds the table directly from explicit code lengths (used for the code-length sub-tree).
 	 *
-	 * @param ShortArray codeLengths The per-symbol bit lengths.
-	 * @param Int numPosCodeLens     The count of non-zero lengths.
+	 * @param ShortArray codeLengths    The per-symbol bit lengths.
+	 * @param Int        numPosCodeLens The count of non-zero lengths.
 	 */
 	private constructor(codeLengths: ShortArray, numPosCodeLens: Int) {
 		buildFromLengths(codeLengths, numPosCodeLens)
@@ -100,8 +100,8 @@ internal class WebpHuffmanTable {
 	/**
 	 * Populates the two-level lookup from per-symbol code lengths (canonical-code construction).
 	 *
-	 * @param ShortArray codeLengths The per-symbol bit lengths.
-	 * @param Int numPosCodeLens     The count of non-zero lengths.
+	 * @param ShortArray codeLengths    The per-symbol bit lengths.
+	 * @param Int        numPosCodeLens The count of non-zero lengths.
 	 */
 	private fun buildFromLengths(codeLengths: ShortArray, numPosCodeLens: Int) {
 		val lengthsAndSymbols = IntArray(numPosCodeLens)
@@ -193,10 +193,10 @@ internal class WebpHuffmanTable {
 	 * Reads the actual per-symbol code lengths, themselves Huffman-coded by the code-length tree, with
 	 * the 16/17/18 repeat operators.
 	 *
-	 * @param WebpLsbBitReader reader   The bit reader.
-	 * @param ShortArray lCodeLengths   The code-length tree's own lengths.
-	 * @param Int alphabetSize          The target alphabet size.
-	 * @param Int numPosCodeLens        The count of non-zero L-code lengths.
+	 * @param WebpLsbBitReader reader         The bit reader.
+	 * @param ShortArray       lCodeLengths   The code-length tree's own lengths.
+	 * @param Int              alphabetSize   The target alphabet size.
+	 * @param Int              numPosCodeLens The count of non-zero L-code lengths.
 	 * @return ShortArray The decoded per-symbol lengths.
 	 */
 	private fun readCodeLengths(reader: WebpLsbBitReader, lCodeLengths: ShortArray, alphabetSize: Int, numPosCodeLens: Int): ShortArray {
@@ -299,9 +299,9 @@ private fun nextCode(code: Int, length: Int): Int {
 /**
  * The number of bits a level-2 sub-table needs, given the remaining code counts.
  *
- * @param IntArray count The per-length code counts.
- * @param Int length     The current code length.
- * @param Int rootBits   The level-1 bit width.
+ * @param IntArray count    The per-length code counts.
+ * @param Int      length   The current code length.
+ * @param Int      rootBits The level-1 bit width.
  * @return Int The level-2 bit width.
  */
 private fun nextTableBitSize(count: IntArray, length: Int, rootBits: Int): Int {

@@ -2,11 +2,14 @@ package org.umamo.ui.viewport.viewport2d
 
 import org.umamo.edit.SelectionTarget
 import org.umamo.render.eval.warpLatticeAt
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.LatticeDepth
 import org.umamo.runtime.model.WarpLatticeForm
 import org.umamo.ui.transform.ElementEditStage
+import org.umamo.ui.viewport.OverlayOpacity
 import org.umamo.ui.viewport.OverlaySurface
+import org.umamo.ui.viewport.OverlayToggle
 import org.umamo.ui.viewport.ViewportOverlayState
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,7 +38,7 @@ class EditLatticeGeometryTest {
 	private fun geometryWith(pending: WarpLatticeForm): EditLatticeGeometry {
 		val model = latticeRigSession(listOf(SelectionTarget.Deformer(LATTICE_RIG_BODY))).model.value
 
-		return assertIs<EditLatticeGeometry>(editOwnerGeometries(model, listOf(owner), ElementEditStage.Posed(pose, mapOf(LATTICE_RIG_BODY to pending))).single())
+		return assertIs<EditLatticeGeometry>(editOwnerGeometries(model, listOf(owner), ElementEditStage.Posed(pose, DeformerFormOverrides(lattices = mapOf(LATTICE_RIG_BODY to pending)))).single())
 	}
 
 	/**
@@ -77,13 +80,13 @@ class EditLatticeGeometryTest {
 		assertEquals(BackFacingPick.FrontFirst, state.backFacingPick(), "a fresh area dims the back")
 		assertEquals(BackFacingPick.FrontFirst, (null as ViewportOverlayState?).backFacingPick(), "and so does no area at all")
 
-		state.backFacingOpacity = 0f
+		state[OverlayOpacity.BackFacing] = 0f
 		assertEquals(BackFacingPick.FrontOnly, state.backFacingPick(), "a back dimmed to nothing never picks")
 
-		state.dimBackFacing = false
+		state[OverlayToggle.DimBackFacing] = false
 		assertEquals(BackFacingPick.Plain, state.backFacingPick(), "an area that does not dim picks the back as the rest")
 
-		state.dimBackFacing = true
+		state[OverlayToggle.DimBackFacing] = true
 		state.showOverlays = false
 		assertEquals(BackFacingPick.Plain, state.backFacingPick(), "nor does one whose overlays are off")
 	}

@@ -100,8 +100,8 @@ fun PuppetModel.materializedParameterTree(): List<ParameterNode> = parameterTree
 /**
  * Finds a parameter group anywhere in a panel tree, nested groups included.
  *
- * @param List<ParameterNode> nodes The node list to search.
- * @param ParameterGroupId groupId The group to find.
+ * @param List<ParameterNode> nodes   The node list to search.
+ * @param ParameterGroupId    groupId The group to find.
  * @return ParameterNode.Group? The first group by that id in panel order, or null when the tree has none.
  */
 fun findParameterGroup(nodes: List<ParameterNode>, groupId: ParameterGroupId): ParameterNode.Group? {

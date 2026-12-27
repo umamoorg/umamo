@@ -28,7 +28,7 @@ public class NoPlanCitationRule :
 	/**
 	 * Reports each plan path a comment or a docblock names.
 	 *
-	 * @param ASTNode node The node being visited; only a comment or a docblock is examined.
+	 * @param ASTNode   node The node being visited; only a comment or a docblock is examined.
 	 * @param Function3 emit Reports a violation and answers whether to correct it.
 	 */
 	override fun beforeVisitChildNodes(

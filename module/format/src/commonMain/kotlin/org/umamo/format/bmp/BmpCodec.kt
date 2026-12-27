@@ -183,11 +183,11 @@ public object BmpCodec : RasterCodec {
 	 * Resolves the per-channel bit masks: explicit ones for BI_BITFIELDS (from the V4+ header, or the
 	 * DWORDs after a 40-byte BITMAPINFOHEADER), else the format defaults for BI_RGB.
 	 *
-	 * @param ByteArray bytes    The complete file.
-	 * @param Int dibStart       Offset of the DIB header.
-	 * @param Int dibSize        DIB header size in bytes.
-	 * @param Int bitCount       Bits per pixel (16 or 32 here).
-	 * @param Int compression    The BMP compression code.
+	 * @param ByteArray bytes       The complete file.
+	 * @param Int       dibStart    Offset of the DIB header.
+	 * @param Int       dibSize     DIB header size in bytes.
+	 * @param Int       bitCount    Bits per pixel (16 or 32 here).
+	 * @param Int       compression The BMP compression code.
 	 * @return ChannelMasks The resolved masks (alpha = 0 means "no alpha, treat as opaque").
 	 */
 	private fun resolveMasks(bytes: ByteArray, dibStart: Int, dibSize: Int, bitCount: Int, compression: Int): ChannelMasks {
@@ -240,7 +240,7 @@ public object BmpCodec : RasterCodec {
 	 * Reads a little-endian unsigned 16-bit value.
 	 *
 	 * @param ByteArray bytes The buffer.
-	 * @param Int at          Offset of the least-significant byte.
+	 * @param Int       at    Offset of the least-significant byte.
 	 * @return Int The value in 0..65535.
 	 */
 	private fun readU16LE(bytes: ByteArray, at: Int): Int =
@@ -250,7 +250,7 @@ public object BmpCodec : RasterCodec {
 	 * Reads a little-endian unsigned 32-bit value as a Long.
 	 *
 	 * @param ByteArray bytes The buffer.
-	 * @param Int at          Offset of the least-significant byte.
+	 * @param Int       at    Offset of the least-significant byte.
 	 * @return Long The value in 0..4294967295.
 	 */
 	private fun readU32LE(bytes: ByteArray, at: Int): Long =
@@ -263,7 +263,7 @@ public object BmpCodec : RasterCodec {
 	 * Reads a little-endian signed 32-bit value (BMP width/height are signed).
 	 *
 	 * @param ByteArray bytes The buffer.
-	 * @param Int at          Offset of the least-significant byte.
+	 * @param Int       at    Offset of the least-significant byte.
 	 * @return Int The signed value.
 	 */
 	private fun readI32LE(bytes: ByteArray, at: Int): Int =

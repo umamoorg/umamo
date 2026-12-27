@@ -4,6 +4,8 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 
 /**
  * Android actual: a no-op.  Touch scrolling has its own overscroll affordance and Foundation's draggable
@@ -15,6 +17,15 @@ import androidx.compose.runtime.Composable
 @Composable
 actual fun BoxScope.VerticalScrollbarOverlay(scrollState: ScrollState) {
 }
+
+/**
+ * Android actual: no room, since no scrollbar is drawn.
+ *
+ * @param ScrollState scrollState Unused on Android; present to match the shared signature.
+ * @return Dp Always 0.
+ */
+@Composable
+actual fun scrollbarGutter(scrollState: ScrollState): Dp = 0.dp
 
 /**
  * Android actual: a no-op, for the same reason as the [ScrollState] overload (touch scrolling needs no

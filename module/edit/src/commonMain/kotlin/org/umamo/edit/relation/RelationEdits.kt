@@ -20,8 +20,8 @@ import org.umamo.runtime.model.PuppetModel
  * at the destination, and a deformer's part field is set.  A move the tree refuses (a part into its own subtree)
  * leaves the model as it is.
  *
- * @param SelectionTarget owner The drawable, part, or deformer.
- * @param PartId? partId The part that holds it, or null.
+ * @param SelectionTarget owner  The drawable, part, or deformer.
+ * @param PartId?         partId The part that holds it, or null.
  * @return PuppetModel The model with the binding made.
  */
 fun PuppetModel.withParentPart(owner: SelectionTarget, partId: PartId?): PuppetModel =
@@ -54,9 +54,9 @@ fun PuppetModel.withMaskRemoved(owner: SelectionTarget, entry: SelectionTarget):
  * [owner]'s clip masks with [entry] added or removed, as the new mask list of a drawable or the new composite of an
  * Isolated part; null when nothing would change.
  *
- * @param SelectionTarget owner The drawable or Isolated part.
- * @param SelectionTarget entry The drawable or part that clips it.
- * @param Boolean adding True to add [entry], false to remove it.
+ * @param SelectionTarget owner  The drawable or Isolated part.
+ * @param SelectionTarget entry  The drawable or part that clips it.
+ * @param Boolean         adding True to add [entry], false to remove it.
  * @return PuppetModel The model with the masks changed.
  */
 private fun PuppetModel.withMasksChanged(owner: SelectionTarget, entry: SelectionTarget, adding: Boolean): PuppetModel {
@@ -87,8 +87,8 @@ private fun PuppetModel.withMasksChanged(owner: SelectionTarget, entry: Selectio
  * This composite with [entry] added to or removed from its masks, the drawable list or the part list by its kind;
  * null for a kind that cannot mask.
  *
- * @param SelectionTarget entry The drawable or part.
- * @param Boolean adding True to add it, false to remove it.
+ * @param SelectionTarget entry  The drawable or part.
+ * @param Boolean         adding True to add it, false to remove it.
  * @return PartComposite? The composite, or null.
  */
 private fun PartComposite.withMask(entry: SelectionTarget, adding: Boolean): PartComposite? =

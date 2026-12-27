@@ -44,13 +44,13 @@ internal const val HEADER_TEST_AREA_ID = "area-1"
  * of them is current, so a registry over another session would show another session's state.
  * The scope is the test's to hold when it reads the per-area state a control writes.
  *
- * @param SpaceKind kind        The space whose header strip to mount.
- * @param Dp        headerWidth The width the header is given.
- * @param State     puppet      The open document, or null for the no-document state; a case that writes it
+ * @param SpaceKind        kind        The space whose header strip to mount.
+ * @param Dp               headerWidth The width the header is given.
+ * @param State            puppet      The open document, or null for the no-document state; a case that writes it
  *   publishes a model, as an edit does.
- * @param AreaScope scope       The hosting area's scope, the one channel the header shares state through.
- * @param EditorSession? session The session to provide, or null for one over [puppet].
- * @param CommandRegistry? commands The command registry the controls list from and dispatch through, or null
+ * @param AreaScope        scope       The hosting area's scope, the one channel the header shares state through.
+ * @param EditorSession?   session     The session to provide, or null for one over [puppet].
+ * @param CommandRegistry? commands    The command registry the controls list from and dispatch through, or null
  *   for the shell's tables over the provided session.
  */
 @OptIn(ExperimentalTestApi::class)

@@ -49,8 +49,8 @@ class VerticalTextPlacementTest {
 	/**
 	 * Lays [text] out with the synthetic sizes under [maxLength].
 	 *
-	 * @param String text The label.
-	 * @param Float maxLength The longest the column may run, in px.
+	 * @param String text      The label.
+	 * @param Float  maxLength The longest the column may run, in px.
 	 * @return VerticalTextPlacement The laid-out label.
 	 */
 	private fun place(text: String, maxLength: Float = Float.POSITIVE_INFINITY): VerticalTextPlacement =
@@ -59,7 +59,7 @@ class VerticalTextPlacementTest {
 	/**
 	 * The kept text of a placement, read back from the segments' kept clusters.
 	 *
-	 * @param String text The label the placement was made from.
+	 * @param String                text      The label the placement was made from.
 	 * @param VerticalTextPlacement placement The placement.
 	 * @return String The text it keeps.
 	 */

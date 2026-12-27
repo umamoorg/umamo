@@ -84,7 +84,7 @@ kotlin {
 		}
 
 		// Shared by desktop JVM + Android: the CMO3 CAFF/XML codec.  JDOM lives here (not jvmMain)
-		// because the editor's XML serializer must round-trip on both targets — CLAUDE.md keeps
+		// because the editor's XML serializer must round-trip on both targets — AGENTS.md keeps
 		// CMO3 read/write available on Android.  JDOM 1.x works on Android via the platform's JAXP.
 		jvmAndroidMain.dependencies {
 			implementation(libs.jdom)

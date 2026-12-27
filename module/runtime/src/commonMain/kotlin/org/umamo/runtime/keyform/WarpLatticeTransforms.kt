@@ -31,7 +31,7 @@ import org.umamo.runtime.model.latticeLayout
  * That is what reshaping the lattice at rest means - every keyed motion stays what it was.  The depth moves the same
  * way, by the same argument over the grid alone.
  *
- * @param FloatArray delta Interleaved (x, y) offsets, one pair per control point, in the warp's parent space.
+ * @param FloatArray   delta      Interleaved (x, y) offsets, one pair per control point, in the warp's parent space.
  * @param LatticeDepth depthDelta How far each control point moves in depth, in world px; flat moves none.
  * @return Deformer.Warp The shifted warp, or this when [delta] does not hold one pair per control point.
  */
@@ -73,7 +73,7 @@ fun Deformer.Warp.withLatticeShifted(delta: FloatArray, depthDelta: LatticeDepth
  * contribution, a difference of two lattices, turns with the linear part.
  *
  * @param Function mapDepth Maps one grid cell's depth to the depth of the mapped points; the same depth by default.
- * @param Function map Maps one form's interleaved control points to new ones (a fresh array).
+ * @param Function map      Maps one form's interleaved control points to new ones (a fresh array).
  * @return Deformer.Warp The mapped warp.
  */
 fun Deformer.Warp.withEveryLatticeMapped(

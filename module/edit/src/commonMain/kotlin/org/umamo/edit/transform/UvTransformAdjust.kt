@@ -1,6 +1,7 @@
 package org.umamo.edit.transform
 
 import org.umamo.edit.AdjustableOperation
+import org.umamo.edit.AdjustableOperationKind
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ProportionalEditState
 import org.umamo.edit.SessionToolSettings
@@ -22,12 +23,12 @@ import org.umamo.runtime.model.PuppetModel
  * landed.  The proportional radius is in texels too, so [onProportional] receives it apart from the state,
  * for the caller to place where the editor keeps its radius.
  *
- * @param EditorSession              session      The session the gesture committed into.
- * @param String                     areaId       The UV editor the gesture ran in.
- * @param ModalTransformCapture      transform    The frozen capture (display-space positions).
- * @param UvEditFrame                frame        The space the gesture was authored in.
- * @param TransformGestureParameters parameters   The numbers the gesture landed with, in texels.
- * @param ProportionalRows?          proportional The proportional rows (radius in texels), or null.
+ * @param EditorSession              session        The session the gesture committed into.
+ * @param String                     areaId         The UV editor the gesture ran in.
+ * @param ModalTransformCapture      transform      The frozen capture (display-space positions).
+ * @param UvEditFrame                frame          The space the gesture was authored in.
+ * @param TransformGestureParameters parameters     The numbers the gesture landed with, in texels.
+ * @param ProportionalRows?          proportional   The proportional rows (radius in texels), or null.
  * @param Function                   onProportional Receives the adjusted record, its proportional state
  *   (null for off), and the row's texel radius after each landed adjustment; unused when [proportional]
  *   is null.
@@ -50,7 +51,7 @@ fun registerUvTransformAdjustment(
 		return null
 	}
 
-	return session.registerAdjustableOperation(session.model.value, areaId, rows) { record ->
+	return session.registerAdjustableOperation(AdjustableOperationKind.TransformUvs, session.model.value, areaId, rows) { record ->
 		val adjusted = transformGestureParametersOf(kind, TransformRowSpace.UvDisplay, record.parameters)
 		val proportionalRows = rederiveProportionalHalos(transform, record.parameters)
 		val baseModel = record.baseSnapshot.model
@@ -68,10 +69,10 @@ fun registerUvTransformAdjustment(
  * bit-identical.  The jobs are the gesture's own ([uvDriveJobs]), so a bystander the halo does not reach is left
  * out here exactly as the drive leaves it out.
  *
- * @param ModalTransformCapture transform The frozen capture (display-space positions).
- * @param UvEditFrame frame The space the coordinates were authored in.
+ * @param ModalTransformCapture      transform  The frozen capture (display-space positions).
+ * @param UvEditFrame                frame      The space the coordinates were authored in.
  * @param TransformGestureParameters parameters The transform's numbers, in texels.
- * @param PuppetModel baseModel The model whose stored coordinates the moved vertices are written onto.
+ * @param PuppetModel                baseModel  The model whose stored coordinates the moved vertices are written onto.
  * @return Map<DrawableId, FloatArray> Each moved mesh's new stored coordinates.
  */
 internal fun uvTransformLanding(

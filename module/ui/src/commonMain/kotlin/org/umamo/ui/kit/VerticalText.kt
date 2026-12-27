@@ -57,11 +57,11 @@ private const val UPRIGHT_ELLIPSIS = "︙"
 /**
  * One measured piece of a label, ready to draw.
  *
- * @property TextLayoutResult layout The piece's horizontal layout.
- * @property Boolean rotated Whether it is drawn turned a quarter turn clockwise.
- * @property Float left For a rotated piece, the x the turned layout's top edge lands on; for an upright one,
+ * @property TextLayoutResult layout  The piece's horizontal layout.
+ * @property Boolean          rotated Whether it is drawn turned a quarter turn clockwise.
+ * @property Float            left    For a rotated piece, the x the turned layout's top edge lands on; for an upright one,
  *   the layout's left edge.  Whole px.
- * @property Float top The y the layout's start lands on.  Whole px.
+ * @property Float            top     The y the layout's start lands on.  Whole px.
  */
 internal class DrawnPiece(
 	val layout: TextLayoutResult,
@@ -74,11 +74,11 @@ internal class DrawnPiece(
  * A vertical label measured and laid out, keyed only by what changes its geometry, so a color change (a
  * hover, a selection) draws it again without measuring it again.
  *
- * @property String text The full label, which the semantics carry even when it is cut short.
+ * @property String  text      The full label, which the semantics carry even when it is cut short.
  * @property Boolean truncated Whether the label was cut short to fit its maximum length.
- * @property Int widthPx The column's width.
- * @property Int heightPx The column's height.
- * @property List pieces The pieces to draw, each where the layout placed it.
+ * @property Int     widthPx   The column's width.
+ * @property Int     heightPx  The column's height.
+ * @property List    pieces    The pieces to draw, each where the layout placed it.
  */
 @Immutable
 internal class MeasuredVerticalText internal constructor(
@@ -92,7 +92,7 @@ internal class MeasuredVerticalText internal constructor(
 	 * Draws the label into [drawScope] in [color], each piece where the layout placed it.
 	 *
 	 * @param DrawScope drawScope The scope to draw into, the column's own.
-	 * @param Color color The text color.
+	 * @param Color     color     The text color.
 	 */
 	fun draw(drawScope: DrawScope, color: Color) {
 		for (piece in pieces) {
@@ -120,11 +120,11 @@ internal class MeasuredVerticalText internal constructor(
  * A label that would run past [maxLength] is cut after its last whole character that leaves room for an
  * ellipsis.  A parent that bounds the column's height only clips it; [maxLength] is what shortens it.
  *
- * @param String text The label.
- * @param Modifier modifier Layout modifier.
- * @param TextStyle style The text style (defaults to the label scale).
- * @param Color color Explicit color, or Unspecified to inherit from the style/theme.
- * @param Dp maxLength The longest the column may run, or Unspecified for no limit.
+ * @param String    text         The label.
+ * @param Modifier  modifier     Layout modifier.
+ * @param TextStyle style        The text style (defaults to the label scale).
+ * @param Color     color        Explicit color, or Unspecified to inherit from the style/theme.
+ * @param Dp        maxLength    The longest the column may run, or Unspecified for no limit.
  * @param Function? onTruncation Called after each composition with whether the label was cut short.
  */
 @Composable
@@ -149,8 +149,8 @@ fun VerticalText(
  * whole label in a tooltip when it was.
  *
  * @param MeasuredVerticalText measured The measured label.
- * @param Color color The text color, already resolved.
- * @param Modifier modifier Layout modifier.
+ * @param Color                color    The text color, already resolved.
+ * @param Modifier             modifier Layout modifier.
  */
 @Composable
 internal fun VerticalText(measured: MeasuredVerticalText, color: Color, modifier: Modifier = Modifier) {
@@ -168,9 +168,9 @@ internal fun VerticalText(measured: MeasuredVerticalText, color: Color, modifier
  * Measures and lays out a vertical label (see [VerticalText]), again only when the text, the style's
  * geometry, the maximum length, the fonts, or the density change.
  *
- * @param String text The label.
- * @param TextStyle style The text style; its color is ignored.
- * @param Dp maxLength The longest the column may run, or Unspecified for no limit.
+ * @param String    text      The label.
+ * @param TextStyle style     The text style; its color is ignored.
+ * @param Dp        maxLength The longest the column may run, or Unspecified for no limit.
  * @return MeasuredVerticalText The measured label.
  */
 @Composable
@@ -189,13 +189,13 @@ internal fun rememberMeasuredVerticalText(text: String, style: TextStyle, maxLen
  * Measures each piece of a vertical label, lays the pieces down the column, and measures again the one
  * rotated run a cut falls inside, so the kept part draws on its own.
  *
- * @param String text The label.
- * @param TextStyle style The text style, color-free.
- * @param FontFamily cjkFontFamily The family upright cells are shaped in: the CJK cut alone, the only family
+ * @param String       text          The label.
+ * @param TextStyle    style         The text style, color-free.
+ * @param FontFamily   cjkFontFamily The family upright cells are shaped in: the CJK cut alone, the only family
  *   the vertical forms shape correctly in.
- * @param Dp maxLength The longest the column may run, or Unspecified for no limit.
- * @param TextMeasurer measurer The measurer.
- * @param Density density The density the label is laid out at.
+ * @param Dp           maxLength     The longest the column may run, or Unspecified for no limit.
+ * @param TextMeasurer measurer      The measurer.
+ * @param Density      density       The density the label is laid out at.
  * @return MeasuredVerticalText The measured label.
  */
 private fun measureVerticalText(
@@ -213,7 +213,7 @@ private fun measureVerticalText(
 	/**
 	 * Lays one piece out on a single line.
 	 *
-	 * @param String piece The text to lay out.
+	 * @param String    piece      The text to lay out.
 	 * @param TextStyle pieceStyle The style to lay it out in.
 	 * @return TextLayoutResult The layout.
 	 */
@@ -286,11 +286,11 @@ private fun measureVerticalText(
  * A rotated piece is turned about its layout's origin, so its top edge lands at its cross offset plus its
  * line box's height; an upright piece has its ideographic em box set on its cell.
  *
- * @param TextLayoutResult layout The piece's layout.
+ * @param TextLayoutResult layout      The piece's layout.
  * @param GlyphOrientation orientation Which way the piece stands.
- * @param Float crossOffset Its offset across the column, in px.
- * @param Float alongOffset Its start down the column, in px.
- * @param Float emSize The font size, in px.
+ * @param Float            crossOffset Its offset across the column, in px.
+ * @param Float            alongOffset Its start down the column, in px.
+ * @param Float            emSize      The font size, in px.
  * @return DrawnPiece The piece, positioned.
  */
 private fun drawnPiece(layout: TextLayoutResult, orientation: GlyphOrientation, crossOffset: Float, alongOffset: Float, emSize: Float): DrawnPiece {
@@ -307,8 +307,8 @@ private fun drawnPiece(layout: TextLayoutResult, orientation: GlyphOrientation, 
  * The style's line height in px, the column's width: an sp height converted, an em height scaled by the
  * font size, and no line height at all read as zero (the measured pieces then decide).
  *
- * @param TextStyle style The text style.
- * @param Density density The density.
+ * @param TextStyle style   The text style.
+ * @param Density   density The density.
  * @return Float The line height in px.
  */
 private fun lineHeightPx(style: TextStyle, density: Density): Float =

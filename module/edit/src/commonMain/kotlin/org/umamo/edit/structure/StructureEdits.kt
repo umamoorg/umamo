@@ -1,10 +1,10 @@
 package org.umamo.edit.structure
 
-import org.umamo.edit.Change
-import org.umamo.edit.DeformerChange
-import org.umamo.edit.DrawableChange
 import org.umamo.edit.EditorSession
-import org.umamo.edit.PartChange
+import org.umamo.edit.change.Change
+import org.umamo.edit.change.DeformerChange
+import org.umamo.edit.change.DrawableChange
+import org.umamo.edit.change.PartChange
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.OrgChild
@@ -36,7 +36,7 @@ private fun PuppetModel.containsOrgChild(child: OrgChild): Boolean =
 /**
  * This child list with [child] inserted before [before] (or appended when [before] is null or absent).
  *
- * @param OrgChild child The child to insert.
+ * @param OrgChild  child  The child to insert.
  * @param OrgChild? before The child to insert it before, or null to append.
  * @return List<OrgChild> The list with the child inserted.
  */
@@ -53,9 +53,9 @@ private fun List<OrgChild>.withChildInsertedBefore(child: OrgChild, before: OrgC
  * (null = the top level) and positioned before [before] there (null / absent = appended).  The parts-panel
  * order is the draw-order tiebreak, so the render order is re-derived.
  *
- * @param OrgChild child The sub-part or drawable to move.
- * @param PartId? newParentId The destination part, or null for the top level.
- * @param OrgChild? before The sibling to insert before, or null to append at the destination's end.
+ * @param OrgChild  child       The sub-part or drawable to move.
+ * @param PartId?   newParentId The destination part, or null for the top level.
+ * @param OrgChild? before      The sibling to insert before, or null to append at the destination's end.
  * @return PuppetModel The model with the child moved, or [this] if the move was a no-op or illegal.
  */
 fun PuppetModel.withOrgChildMoved(child: OrgChild, newParentId: PartId?, before: OrgChild?): PuppetModel {
@@ -98,9 +98,9 @@ fun PuppetModel.withOrgChildMoved(child: OrgChild, newParentId: PartId?, before:
  * Moves the org child [child] under [newParentId] (null = top level), before [before] (null = append), as
  * one undo step.  A cycle-forming or no-op move records nothing.
  *
- * @param OrgChild child The sub-part or drawable to move.
- * @param PartId? newParentId The destination part, or null for the top level.
- * @param OrgChild? before The sibling to insert before, or null to append.
+ * @param OrgChild  child       The sub-part or drawable to move.
+ * @param PartId?   newParentId The destination part, or null for the top level.
+ * @param OrgChild? before      The sibling to insert before, or null to append.
  */
 fun EditorSession.moveOrgChild(child: OrgChild, newParentId: PartId?, before: OrgChild?) {
 	val change: Change =
@@ -129,9 +129,9 @@ private fun Deformer.withParent(newParent: DeformerId?): Deformer =
  * one move: [Deformer.parent] sets the transform nesting (which changes deformation), and the deformers
  * list order sets sibling order in the armature (cosmetic).
  *
- * @param DeformerId id The deformer to move.
+ * @param DeformerId  id          The deformer to move.
  * @param DeformerId? newParentId The destination parent deformer, or null for an armature root.
- * @param DeformerId? beforeId The sibling to insert before, or null to append.
+ * @param DeformerId? beforeId    The sibling to insert before, or null to append.
  * @return PuppetModel The model with the deformer moved, or [this] if the deformer is absent or the move
  *   would form a cycle.
  */
@@ -157,9 +157,9 @@ fun PuppetModel.withDeformerMoved(id: DeformerId, newParentId: DeformerId?, befo
  * Moves the deformer [id] under [newParentId] (null = armature root), before [beforeId] (null = append),
  * as one undo step.  A cycle-forming move records nothing.
  *
- * @param DeformerId id The deformer to move.
+ * @param DeformerId  id          The deformer to move.
  * @param DeformerId? newParentId The destination parent deformer, or null for a root.
- * @param DeformerId? beforeId The sibling to insert before, or null to append.
+ * @param DeformerId? beforeId    The sibling to insert before, or null to append.
  */
 fun EditorSession.moveDeformer(id: DeformerId, newParentId: DeformerId?, beforeId: DeformerId?) {
 	mutate(DeformerChange.Move(id, newParentId, beforeId)) { model -> model.withDeformerMoved(id, newParentId, beforeId) }

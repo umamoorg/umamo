@@ -72,8 +72,8 @@ import org.umamo.ui.workspace.rowdrag.parkCancelOnSeam
  * one undo step on release.  This composable is the wiring: it derives the rows, holds the list and the drag
  * state, and hands each row to [ParameterRowView].
  *
- * @param AreaScope scope The hosting area's scope carrying the panel's view state.
- * @param Modifier modifier The layout modifier.
+ * @param AreaScope scope    The hosting area's scope carrying the panel's view state.
+ * @param Modifier  modifier The layout modifier.
  */
 @Composable
 fun ParametersSpace(scope: AreaScope, modifier: Modifier = Modifier) {
@@ -258,8 +258,8 @@ private class FirstRowMemo(var key: String?)
  * A side effect, which runs once the rows are composed and before the list measures them, so the
  * position it reads is still the one the old rows were laid out at.
  *
- * @param LazyListState listState The list's state.
- * @param String? firstRowKey The key of the first row the list now holds, or null for an empty list.
+ * @param LazyListState listState   The list's state.
+ * @param String?       firstRowKey The key of the first row the list now holds, or null for an empty list.
  */
 @Composable
 private fun HoldListTopEffect(listState: LazyListState, firstRowKey: String?) {

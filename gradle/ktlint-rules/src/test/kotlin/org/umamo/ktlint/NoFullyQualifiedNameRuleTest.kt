@@ -18,7 +18,7 @@ class NoFullyQualifiedNameRuleTest {
 	/**
 	 * Lints a snippet with the rule alone.
 	 *
-	 * @param String code Kotlin source.
+	 * @param String  code   Kotlin source.
 	 * @param Boolean script Whether the snippet is a Kotlin script.
 	 * @return List<LintError> Every violation the rule reports.
 	 */
@@ -32,7 +32,7 @@ class NoFullyQualifiedNameRuleTest {
 	/**
 	 * Lints a snippet and reduces each violation to where it is and which name it reports.
 	 *
-	 * @param String code Kotlin source.
+	 * @param String  code   Kotlin source.
 	 * @param Boolean script Whether the snippet is a Kotlin script.
 	 * @return List<String> One "line:column qualified name" per violation.
 	 */

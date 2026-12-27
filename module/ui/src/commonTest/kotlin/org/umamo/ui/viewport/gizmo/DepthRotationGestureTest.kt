@@ -30,9 +30,9 @@ class DepthRotationGestureTest {
 	/**
 	 * A pointer frame from [start] to [current] under [lock], at depth 90 over a Cylinder surface.
 	 *
-	 * @param Offset start The gesture's start.
-	 * @param Offset current The current pointer.
-	 * @param TransformAxisConstraint? lock The axis lock.
+	 * @param Offset                   start   The gesture's start.
+	 * @param Offset                   current The current pointer.
+	 * @param TransformAxisConstraint? lock    The axis lock.
 	 * @return TransformGestureFrame The frame.
 	 */
 	private fun frame(start: Offset, current: Offset, lock: TransformAxisConstraint?): TransformGestureFrame =

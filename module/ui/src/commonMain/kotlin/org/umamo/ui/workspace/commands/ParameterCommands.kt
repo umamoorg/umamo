@@ -1,6 +1,7 @@
 package org.umamo.ui.workspace.commands
 
 import org.jetbrains.compose.resources.StringResource
+import org.umamo.edit.CONTROLLER_SLOT_COUNT
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ParameterControl
 import org.umamo.edit.parameter.resolvedLinks
@@ -13,15 +14,15 @@ import org.umamo.ui.action.CommandTable
 import org.umamo.ui.resources.*
 
 /**
- * The commands a parameter's context menu lists: Toggle Repeat, and the control the row shows.  Each runs with the
- * parameter the menu was opened on as its argument and says so (needsArgument), so it grays by that parameter and is
- * never offered where nothing aims it: the palette, a chord, the keybindings list.  Toggle Repeat is a document edit
- * rather than a pose write, so it runs in Edit mode as a range edit does; a control is the session's alone, so
- * picking one is no undo step and no change to the document.  A pair's control commands run with its horizontal
- * member, the one its row keys on.
+ * The commands a parameter's context menu lists: Toggle Repeat, the control the row shows, and the controller slot the
+ * parameter follows.  Each runs with the parameter the menu was opened on as its argument and says so
+ * (needsArgument), so it grays by that parameter and is never offered where nothing aims it: the palette, a chord, the
+ * keybindings list.  Toggle Repeat is a document edit rather than a pose write, so it runs in Edit mode as a range edit
+ * does; a control and a slot are the session's alone, so picking one is no undo step and no change to the document.
+ * A pair's control commands run with its horizontal member, the one its row keys on; a slot is each axis's own.
  *
- * @param EditorSession? editorSession The open document's session, or null (every command then no-ops).
- * @param SessionAvailability availability The shared document-scoped availability tiers.
+ * @param EditorSession?      editorSession The open document's session, or null (every command then no-ops).
+ * @param SessionAvailability availability  The shared document-scoped availability tiers.
  * @return List<Command> The commands to register.
  */
 internal fun parameterCommands(editorSession: EditorSession?, availability: SessionAvailability): List<Command> {
@@ -74,11 +75,11 @@ internal fun parameterCommands(editorSession: EditorSession?, availability: Sess
 	 *
 	 * Untitled: nothing shows one under a title, only its family's menu under the row label.
 	 *
-	 * @param String id The command's id.
-	 * @param StringResource label The label of the command's row in its family.
-	 * @param CommandFamily family The family it is a member of.
-	 * @param ParameterControl? control The control it sets, or null to follow the preference.
-	 * @param Function targetOf The parameter a row runs it with, or null where it does not apply.
+	 * @param String            id       The command's id.
+	 * @param StringResource    label    The label of the command's row in its family.
+	 * @param CommandFamily     family   The family it is a member of.
+	 * @param ParameterControl? control  The control it sets, or null to follow the preference.
+	 * @param Function          targetOf The parameter a row runs it with, or null where it does not apply.
 	 * @return Command The command.
 	 */
 	fun controlCommand(id: String, label: StringResource, family: CommandFamily, control: ParameterControl?, targetOf: (Any?) -> ParameterId?): Command =
@@ -94,6 +95,36 @@ internal fun parameterCommands(editorSession: EditorSession?, availability: Sess
 		) { argument ->
 			targetOf(argument)?.let { target -> editorSession?.setParameterControl(target, control) }
 		}
+
+	/**
+	 * One member of the Controller Slot family: it puts the parameter it runs with on [slot], and is the one in effect
+	 * while that is the slot the parameter follows.
+	 *
+	 * Untitled, like a control command: only its family's menu shows it.
+	 *
+	 * @param String         id    The command's id.
+	 * @param StringResource label The label of the command's row in its family.
+	 * @param Int?           slot  The slot it puts the parameter on, or null for none.
+	 * @return Command The command.
+	 */
+	fun slotCommand(id: String, label: StringResource, slot: Int?): Command =
+		Command(
+			id,
+			title = null,
+			availability = availability.hasDocument,
+			availableFor = { argument -> parameterOf(argument) != null },
+			needsArgument = true,
+			group = CommandFamily.ControllerSlot,
+			groupLabel = label,
+			labelArguments = listOfNotNull(slot),
+			stateFor = { argument -> parameterOf(argument)?.let { parameter -> editorSession?.controllerSlots?.value?.get(parameter.id) == slot } == true },
+		) { argument ->
+			parameterOf(argument)?.let { parameter -> editorSession?.setControllerSlot(parameter.id, slot) }
+		}
+
+	val slotCommands =
+		listOf(slotCommand("parameter.controllerSlot.none", Res.string.menu_controller_slot_none, null)) +
+			(1..CONTROLLER_SLOT_COUNT).map { slot -> slotCommand("parameter.controllerSlot.$slot", Res.string.menu_controller_slot, slot) }
 
 	return commandTable(
 		CommandTable.Parameter,
@@ -112,5 +143,6 @@ internal fun parameterCommands(editorSession: EditorSession?, availability: Sess
 		controlCommand("parameter.pairControl.follow", Res.string.menu_parameter_control_follow, CommandFamily.PairControl, null, ::pairOf),
 		controlCommand("parameter.pairControl.pad", Res.string.menu_parameter_pair_control_pad, CommandFamily.PairControl, ParameterControl.Slider, ::pairOf),
 		controlCommand("parameter.pairControl.dials", Res.string.menu_parameter_pair_control_dials, CommandFamily.PairControl, ParameterControl.Dial, ::pairOf),
+		*slotCommands.toTypedArray(),
 	)
 }

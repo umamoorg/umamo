@@ -30,7 +30,7 @@ class WorkspaceCommandsTest {
 	/**
 	 * A workspace over a single viewport leaf.
 	 *
-	 * @param String id The workspace id.
+	 * @param String  id   The workspace id.
 	 * @param String? name The stored name, or null for a workspace that goes by its built-in title.
 	 * @return Workspace The workspace.
 	 */

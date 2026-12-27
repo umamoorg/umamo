@@ -18,8 +18,8 @@ import org.umamo.ui.workspace.sidebar.SidebarState
  *
  * @param AreaToolbarHub areaToolbars The 2D viewports' per-area toolbar visibility.
  * @param AreaSidebarHub areaSidebars The work surfaces' per-area sidebar state.
- * @param CommandRouting routing Resolves which area the pointer means at dispatch time.
- * @param Function defaults The application's chrome defaults, read when a command runs.
+ * @param CommandRouting routing      Resolves which area the pointer means at dispatch time.
+ * @param Function       defaults     The application's chrome defaults, read when a command runs.
  * @return List<Command> The commands to register.
  */
 internal fun viewportChromeCommands(

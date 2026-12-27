@@ -75,7 +75,7 @@ class Cmo3PrologueProbeTest {
 	/**
 	 * Checks every invariant on one corpus file, appending human-readable violations.
 	 *
-	 * @param File file The corpus .cmo3 file.
+	 * @param File      file     The corpus .cmo3 file.
 	 * @param ArrayList failures The shared violation collector.
 	 */
 	private fun probeFile(file: File, failures: ArrayList<String>) {
@@ -164,7 +164,7 @@ class Cmo3PrologueProbeTest {
 	 * Collects every element name in the subtree into [into].
 	 *
 	 * @param Element element The subtree root.
-	 * @param HashSet into The tag collector.
+	 * @param HashSet into    The tag collector.
 	 */
 	private fun collectTags(element: Element, into: HashSet<String>) {
 		into.add(element.name)

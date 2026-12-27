@@ -21,6 +21,12 @@ import org.umamo.ui.workspace.editorstate.stringOf
 internal const val PROPERTIES_VIEW_STATE_KEY = "properties"
 
 /**
+ * The view state of the Properties area a row is rendering in, or null outside one (previews, tests), where a row
+ * keeps such state to itself.
+ */
+internal val LocalPropertiesViewState = compositionLocalOf<PropertiesViewState?> { null }
+
+/**
  * The Properties panel's per-area view state, shared between its header search box and its body (they
  * render as sibling subtrees, so this lives on the hosting AreaScope via spaceState rather than a
  * body-local remember).  Two Properties areas each get their own instance, and the instance lives as long as
@@ -76,12 +82,6 @@ internal class PropertiesViewState : PersistentSpaceState {
 		}
 	}
 }
-
-/**
- * The view state of the Properties area a row is rendering in, or null outside one (previews, tests), where a row
- * keeps such state to itself.
- */
-internal val LocalPropertiesViewState = compositionLocalOf<PropertiesViewState?> { null }
 
 /**
  * A Properties tab's name in the editor entry.

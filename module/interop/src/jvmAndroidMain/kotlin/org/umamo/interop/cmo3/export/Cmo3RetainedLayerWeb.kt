@@ -220,9 +220,9 @@ internal class Cmo3RetainedLayerWeb(
 	/**
 	 * One retained or minted layered image with the lists a layer is added through.
 	 *
-	 * @property CLayeredImage    image       The layered image.
-	 * @property CModelImageGroup group       Its model-image group.
-	 * @param Function            entryListOf The flat entry list every group and layer joins, resolved
+	 * @property CLayeredImage    image The layered image.
+	 * @property CModelImageGroup group Its model-image group.
+	 * @param Function entryListOf The flat entry list every group and layer joins, resolved
 	 *                                        on first use so a rewrite that adds nothing never creates
 	 *                                        a list the file omitted.
 	 */
@@ -273,8 +273,8 @@ internal class Cmo3RetainedLayerWeb(
 	 * when the binding did not move, else found by key in the row's file or minted) takes the pixels,
 	 * rect, name, and visibility; the image's placement, name, and cache follow.
 	 *
-	 * @param RewriteJob  job            The job.
-	 * @param MutableMap  siteBySourceId The file sites found or minted so far.
+	 * @param RewriteJob job            The job.
+	 * @param MutableMap siteBySourceId The file sites found or minted so far.
 	 */
 	private fun rewrite(job: RewriteJob, siteBySourceId: MutableMap<String, ImageSite>) {
 		val modelImage = job.modelImage
@@ -490,8 +490,8 @@ internal class Cmo3RetainedLayerWeb(
 	 * Mints a tile's layer web: the layer under its file in the row's folder, and a model image over
 	 * it at the row's origin.
 	 *
-	 * @param MintJob     job            The job.
-	 * @param MutableMap  siteBySourceId The file sites found or minted so far.
+	 * @param MintJob    job            The job.
+	 * @param MutableMap siteBySourceId The file sites found or minted so far.
 	 * @return CModelImage The minted model image.
 	 */
 	private fun mint(job: MintJob, siteBySourceId: MutableMap<String, ImageSite>): CModelImage {
@@ -524,8 +524,8 @@ internal class Cmo3RetainedLayerWeb(
 	 * The file's site: its retained layered image and group (the group minted when the image has
 	 * none), or a whole minted web for a file the graph never held.
 	 *
-	 * @param ArtSource   source         The file.
-	 * @param MutableMap  siteBySourceId The sites so far.
+	 * @param ArtSource  source         The file.
+	 * @param MutableMap siteBySourceId The sites so far.
 	 * @return ImageSite The site.
 	 */
 	private fun siteFor(source: ArtSource, siteBySourceId: MutableMap<String, ImageSite>): ImageSite {
@@ -587,9 +587,9 @@ internal class Cmo3RetainedLayerWeb(
 	 * The row's layer in a site: one minted this pass for the same key, else the file's own layer
 	 * under that key, else a fresh layer with the tile's pixels in the row's folder.
 	 *
-	 * @param ImageSite      site       The file's site.
-	 * @param ArtSourceLayer row        The inventory row.
-	 * @param RasterImage    raster     The pixels a minted layer takes.
+	 * @param ImageSite      site   The file's site.
+	 * @param ArtSourceLayer row    The inventory row.
+	 * @param RasterImage    raster The pixels a minted layer takes.
 	 * @return CLayer The layer.
 	 */
 	private fun layerFor(site: ImageSite, row: ArtSourceLayer, raster: RasterImage): CLayer {
@@ -626,8 +626,8 @@ internal class Cmo3RetainedLayerWeb(
 	 * The folder at a slash-joined path in a site's tree, walking the retained groups by name and
 	 * minting each missing segment under its parent.
 	 *
-	 * @param ImageSite site  The file's site.
-	 * @param String    path  The folder path, "" for the root.
+	 * @param ImageSite site The file's site.
+	 * @param String    path The folder path, "" for the root.
 	 * @return CLayerGroup The folder.
 	 */
 	private fun folderAt(site: ImageSite, path: String): CLayerGroup {

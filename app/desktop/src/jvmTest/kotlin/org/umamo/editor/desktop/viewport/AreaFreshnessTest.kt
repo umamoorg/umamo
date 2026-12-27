@@ -15,7 +15,7 @@ import org.umamo.runtime.model.DeformerId
 import org.umamo.ui.viewport.AreaOverlays
 import org.umamo.ui.viewport.GridConfig
 import org.umamo.ui.viewport.UvSceneContent
-import org.umamo.ui.viewport.withHoveredLattice
+import org.umamo.ui.viewport.withHoveredDeformer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -86,7 +86,7 @@ class AreaFreshnessTest {
 	/** A lattice hover rides the area's overlays, so hovering a warp re-renders the area and nothing else is needed. */
 	@Test
 	fun aLatticeHoverMakesThePuppetAreaStale() {
-		val hovered = AreaOverlays.Default.withHoveredLattice(DeformerId("warp"))
+		val hovered = AreaOverlays.Default.withHoveredDeformer(DeformerId("warp"))
 		assertEquals(AreaRenderDecision.Render(2), decide(freshPuppetSlot().apply { overlays = hovered }), "a new hover re-renders")
 		val rendered =
 			freshPuppetSlot().apply {

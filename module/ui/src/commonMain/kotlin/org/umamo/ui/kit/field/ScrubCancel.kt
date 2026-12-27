@@ -6,6 +6,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 
 /**
+ * Supplies the [ScrubCancelController] the shell shares with every number field under it.  Defaults to a
+ * standalone instance so a field hosted without the shell still composes (its scrubs simply cannot be
+ * cancelled from the keyboard).
+ */
+val LocalScrubCancel = staticCompositionLocalOf { ScrubCancelController() }
+
+/**
  * A coordination seam between an in-flight number-field scrub and the editor shell's Escape precedence,
  * mirroring the row-drag seam.  A scrubbing field never takes focus, so Escape reaches the shell's root
  * handler, where the arms below this one would close the overlay the field sits in or clear the selection
@@ -31,10 +38,3 @@ class ScrubCancelController {
 		}
 	}
 }
-
-/**
- * Supplies the [ScrubCancelController] the shell shares with every number field under it.  Defaults to a
- * standalone instance so a field hosted without the shell still composes (its scrubs simply cannot be
- * cancelled from the keyboard).
- */
-val LocalScrubCancel = staticCompositionLocalOf { ScrubCancelController() }

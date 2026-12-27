@@ -22,7 +22,7 @@ import kotlin.test.assertTrue
 class OutlinerRowWidthTest {
 	/**
 	 * The outliner rig with a part, a drawable, and a deformer named far longer than a narrow panel is wide.
-	 * The part and the drawable draw their names in different styles; the deformer sits under the Armature,
+	 * The part and the drawable draw their names in different styles; the deformer sits under the Deformers row,
 	 * folded until a test opens it.
 	 *
 	 * @return PuppetModel The rig.
@@ -87,7 +87,7 @@ class OutlinerRowWidthTest {
 			val harness = ParametersPanelHarness(showOutliner = true, model = longNamedModel())
 			harness.outlinerSize = DpSize(NARROW_WIDTH, PANEL_OUTLINER_HEIGHT)
 			mountParametersPanel(harness)
-			runOnIdle { harness.outlinerViewState.toggleFold(OutlinerRowKeys.ARMATURE) }
+			runOnIdle { harness.outlinerViewState.toggleFold(OutlinerRowKeys.DEFORMERS) }
 			waitForIdle()
 			val squeezed = outlinerBoundsOfText(LONG_DEFORMER_NAME).width
 

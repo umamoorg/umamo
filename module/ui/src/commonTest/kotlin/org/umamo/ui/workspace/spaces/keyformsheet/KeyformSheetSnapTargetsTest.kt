@@ -54,8 +54,8 @@ class KeyformSheetSnapTargetsTest {
 	/**
 	 * The key on row [rowKey] at [ordinal].
 	 *
-	 * @param String rowKey The row.
-	 * @param Int ordinal The key's ordinal.
+	 * @param String rowKey  The row.
+	 * @param Int    ordinal The key's ordinal.
 	 * @return TrackKeyRef The key.
 	 */
 	private fun key(rowKey: String, ordinal: Int): TrackKeyRef = TrackKeyRef(angleX, rowKey, ordinal)

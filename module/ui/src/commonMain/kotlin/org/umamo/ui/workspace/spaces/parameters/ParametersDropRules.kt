@@ -17,10 +17,10 @@ private const val GROUP_NEST_HIGH_FRACTION = 0.66f
  * may nest into a group header, but a dragged group never nests and reorders only among root nodes.  Used by
  * both the indicator and the dispatch, so the line the user sees matches the move that happens.
  *
- * @param ParameterMoveSubject dragged The subject being dragged.
- * @param ParameterRow targetRow The row under the pointer.
- * @param Boolean targetAtRoot Whether the target sits at the tree root (depth 0).
- * @param Float fraction The pointer's 0..1 position down the target row.
+ * @param ParameterMoveSubject dragged      The subject being dragged.
+ * @param ParameterRow         targetRow    The row under the pointer.
+ * @param Boolean              targetAtRoot Whether the target sits at the tree root (depth 0).
+ * @param Float                fraction     The pointer's 0..1 position down the target row.
  * @return RowDropBand? The resolved band, or null when the drop is illegal.
  */
 internal fun parameterDropBandFor(
@@ -86,10 +86,10 @@ internal fun parameterMoveSubjectOf(row: ParameterRow): ParameterMoveSubject =
  * The destination parent group and the insert-before anchor for dropping onto [targetRow] with [band],
  * resolved against the model's tree (a group-less model is treated as a flat root of leaves).
  *
- * @param PuppetModel puppet The model whose tree is walked.
- * @param ParameterMoveSubject subject What is being dragged, which never anchors its own drop.
- * @param ParameterRow targetRow The row under the pointer.
- * @param RowDropBand band The resolved band.
+ * @param PuppetModel          puppet    The model whose tree is walked.
+ * @param ParameterMoveSubject subject   What is being dragged, which never anchors its own drop.
+ * @param ParameterRow         targetRow The row under the pointer.
+ * @param RowDropBand          band      The resolved band.
  * @return Pair<ParameterGroupId?, ParameterNodeRef?> The destination parent (null = root) and the anchor.
  */
 internal fun parameterDropAnchor(
@@ -130,8 +130,8 @@ internal fun parameterDropAnchor(
  * Where a drop lands, as the move the document takes.
  *
  * @property ParameterGroupId? newParentGroupId The group the row ends up in, or null for the root.
- * @property ParameterNodeRef? before The sibling the row is put ahead of, or null to put it last.
- * @property ParameterGroupId? expandsGroupId The group to open so the dropped row can be seen, which is
+ * @property ParameterNodeRef? before           The sibling the row is put ahead of, or null to put it last.
+ * @property ParameterGroupId? expandsGroupId   The group to open so the dropped row can be seen, which is
  *   the target of a drop that nests; null for a drop that reorders.
  */
 internal data class ParameterDrop(
@@ -225,7 +225,7 @@ private fun ParameterNode.matches(ref: ParameterNodeRef): Boolean =
  * The sibling list and index of the node [ref] names, with its parent group id (null at root).
  *
  * @param List<ParameterNode> tree The parameter tree to search.
- * @param ParameterNodeRef ref The node to find.
+ * @param ParameterNodeRef    ref  The node to find.
  * @return Triple? The parent group id, the sibling list, and the index, or null when [ref] is not in the tree.
  */
 private fun locate(tree: List<ParameterNode>, ref: ParameterNodeRef): Triple<ParameterGroupId?, List<ParameterNode>, Int>? {

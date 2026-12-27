@@ -81,8 +81,8 @@ fun loadLayout(settings: Settings): InterfaceLayout {
 /**
  * Persists [layout] under the interface.layout settings key.
  *
- * @param Settings settings The settings store to write to.
- * @param InterfaceLayout layout The layout to persist.
+ * @param Settings        settings The settings store to write to.
+ * @param InterfaceLayout layout   The layout to persist.
  */
 fun saveLayout(settings: Settings, layout: InterfaceLayout) {
 	settings.set(INTERFACE_LAYOUT_KEY, encodeLayout(layout))

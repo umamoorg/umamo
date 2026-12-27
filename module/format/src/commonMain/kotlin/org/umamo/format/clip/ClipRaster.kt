@@ -82,12 +82,12 @@ internal object ClipRaster {
 	 * color tile with no co-located mask tile takes the mask's InitColor, which reveals or hides it.
 	 *
 	 * @param ByteArray fileBytes        The complete .clip file (chunks are read from it).
-	 * @param Int colorChunkOffset       Absolute file offset of the layer's color CHNKExta chunk.
+	 * @param Int       colorChunkOffset Absolute file offset of the layer's color CHNKExta chunk.
 	 * @param ByteArray colorAttribute   The color Offscreen.Attribute tile index.
-	 * @param Int maskChunkOffset        Absolute file offset of the mask CHNKExta chunk, or -1 if none.
+	 * @param Int       maskChunkOffset  Absolute file offset of the mask CHNKExta chunk, or -1 if none.
 	 * @param ByteArray maskAttribute    The mask Offscreen.Attribute, or null if the layer has no mask.
-	 * @param Int anchorX                Canvas X of tile column 0 (LayerOffsetX + LayerRenderOffscrOffsetX).
-	 * @param Int anchorY                Canvas Y of tile row 0.
+	 * @param Int       anchorX          Canvas X of tile column 0 (LayerOffsetX + LayerRenderOffscrOffsetX).
+	 * @param Int       anchorY          Canvas Y of tile row 0.
 	 * @return ClipDecodedRaster The placed, cropped RGBA raster, or null if nothing decodable.
 	 */
 	fun decodeLayer(
@@ -194,9 +194,9 @@ internal object ClipRaster {
 	 * Each mask tile inflates to a single-channel 256x256 plane (TILE_PIXELS bytes).  Empty tiles are
 	 * omitted: their absence means the mask's InitColor applies there (see [parseMaskInitValue]).
 	 *
-	 * @param ByteArray fileBytes        The complete .clip file.
-	 * @param Int maskChunkOffset        Absolute file offset of the mask CHNKExta chunk.
-	 * @param ByteArray maskAttribute    The mask Offscreen.Attribute (gives the mask grid columns).
+	 * @param ByteArray fileBytes       The complete .clip file.
+	 * @param Int       maskChunkOffset Absolute file offset of the mask CHNKExta chunk.
+	 * @param ByteArray maskAttribute   The mask Offscreen.Attribute (gives the mask grid columns).
 	 * @return Map Non-empty mask tiles (65536-byte planes) keyed by packed (col, row).
 	 */
 	private fun buildMaskTiles(fileBytes: ByteArray, maskChunkOffset: Int, maskAttribute: ByteArray): Map<Long, ByteArray> {
@@ -265,12 +265,12 @@ internal object ClipRaster {
 	 * Writes one inflated 256x256 tile into the assembled RGBA buffer at the given tile origin,
 	 * expanding the tile's color mode to RGBA8888 and optionally baking in a grayscale mask tile.
 	 *
-	 * @param ByteArray tileBytes    The inflated tile (alpha plane first, then the color plane).
+	 * @param ByteArray  tileBytes   The inflated tile (alpha plane first, then the color plane).
 	 * @param TileFormat format      The tile's color mode (RGBA / greyscale / monochrome).
-	 * @param ByteArray rgba         The destination RGBA8888 buffer.
-	 * @param Int destXTile          Destination X of the tile's left edge, in pixels.
-	 * @param Int destYTile          Destination Y of the tile's top edge, in pixels.
-	 * @param Int rowStridePx        Destination buffer width in pixels.
+	 * @param ByteArray  rgba        The destination RGBA8888 buffer.
+	 * @param Int        destXTile   Destination X of the tile's left edge, in pixels.
+	 * @param Int        destYTile   Destination Y of the tile's top edge, in pixels.
+	 * @param Int        rowStridePx Destination buffer width in pixels.
 	 * @param ByteArray? maskTile    A 256x256 single-byte mask plane to bake into alpha, or null.
 	 */
 	private fun blitTile(
@@ -339,9 +339,9 @@ internal object ClipRaster {
 	/**
 	 * Reads one bit from an MSB-first 1-bit plane starting at [planeOffset].
 	 *
-	 * @param ByteArray bytes        The tile buffer.
-	 * @param Int planeOffset        Byte offset of the 1-bit plane.
-	 * @param Int pixelIndex         Pixel index within the 256x256 tile.
+	 * @param ByteArray bytes       The tile buffer.
+	 * @param Int       planeOffset Byte offset of the 1-bit plane.
+	 * @param Int       pixelIndex  Pixel index within the 256x256 tile.
 	 * @return Boolean Whether the bit is set.
 	 */
 	private fun bitAt(bytes: ByteArray, planeOffset: Int, pixelIndex: Int): Boolean {
@@ -354,8 +354,8 @@ internal object ClipRaster {
 	 * Inflates a tile body (`[4-byte LE length][zlib stream]`) into [destination], returning the
 	 * number of decompressed bytes (0 on failure).
 	 *
-	 * @param ByteArray tileBytes    The tile body including its 4-byte length prefix.
-	 * @param ByteArray destination  The reusable inflate buffer (sized to MAX_TILE_BYTES).
+	 * @param ByteArray tileBytes   The tile body including its 4-byte length prefix.
+	 * @param ByteArray destination The reusable inflate buffer (sized to MAX_TILE_BYTES).
 	 * @return Int The number of bytes inflated, or 0 if the stream was invalid.
 	 */
 	private fun inflateTile(tileBytes: ByteArray, destination: ByteArray): Int {
@@ -439,8 +439,8 @@ internal object ClipRaster {
 	 * Walks the external chunk's block data, returning each BlockDataBeginChunk's tile body (empty
 	 * for tiles flagged as having no data).
 	 *
-	 * @param ByteArray fileBytes  The complete .clip file.
-	 * @param Int chunkOffset      Absolute file offset of the CHNKExta chunk.
+	 * @param ByteArray fileBytes   The complete .clip file.
+	 * @param Int       chunkOffset Absolute file offset of the CHNKExta chunk.
 	 * @return List The tiles in encounter order.
 	 */
 	private fun walkBlockData(fileBytes: ByteArray, chunkOffset: Int): List<BlockTile> {
@@ -525,7 +525,7 @@ internal object ClipRaster {
 	 *
 	 * @param ByteArray haystack The buffer to search.
 	 * @param ByteArray needle   The byte sequence to find.
-	 * @param Int from           The first index to consider.
+	 * @param Int       from     The first index to consider.
 	 * @return Int The match start, or -1.
 	 */
 	private fun indexOf(haystack: ByteArray, needle: ByteArray, from: Int): Int {
@@ -557,7 +557,7 @@ internal object ClipRaster {
 	 * Reads a big-endian unsigned 32-bit integer as an Int (CLIP block sizes fit comfortably).
 	 *
 	 * @param ByteArray bytes The buffer.
-	 * @param Int at          The offset of the most-significant byte.
+	 * @param Int       at    The offset of the most-significant byte.
 	 * @return Int The decoded value.
 	 */
 	private fun readUInt32BE(bytes: ByteArray, at: Int): Int =
@@ -570,7 +570,7 @@ internal object ClipRaster {
 	 * Reads a big-endian unsigned 32-bit integer as a Long (for an unsigned tag-prefix compare).
 	 *
 	 * @param ByteArray bytes The buffer.
-	 * @param Int at          The offset of the most-significant byte.
+	 * @param Int       at    The offset of the most-significant byte.
 	 * @return Long The decoded value in 0..0xFFFFFFFF.
 	 */
 	private fun readUInt32BELong(bytes: ByteArray, at: Int): Long = readUInt32BE(bytes, at).toLong() and 0xFFFFFFFFL
@@ -579,7 +579,7 @@ internal object ClipRaster {
 	 * Reads a big-endian unsigned 64-bit integer as an Int (the whole file fits one ByteArray).
 	 *
 	 * @param ByteArray bytes The buffer.
-	 * @param Int at          The offset of the most-significant byte.
+	 * @param Int       at    The offset of the most-significant byte.
 	 * @return Int The decoded value.
 	 */
 	private fun readUInt64(bytes: ByteArray, at: Int): Int {

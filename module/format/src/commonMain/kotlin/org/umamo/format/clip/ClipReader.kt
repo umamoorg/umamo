@@ -88,9 +88,9 @@ object ClipReader : ArtReader {
 	 * Layers with no decodable content are simply omitted (the tree builder falls back to a
 	 * placeholder for them).
 	 *
-	 * @param ByteArray fileBytes      The complete .clip file.
-	 * @param ClipDatabase database    The open CLIP database.
-	 * @param List rows                The layer rows (for per-layer canvas offsets).
+	 * @param ByteArray    fileBytes The complete .clip file.
+	 * @param ClipDatabase database  The open CLIP database.
+	 * @param List         rows      The layer rows (for per-layer canvas offsets).
 	 * @return Map Decoded rasters keyed by layer MainId.
 	 */
 	private fun decodeRasters(

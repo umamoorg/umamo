@@ -3,9 +3,11 @@ package org.umamo.ui.document
 import io.github.vinceglb.filekit.PlatformFile
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
-import org.umamo.edit.DeformerChange
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ElementEditKind
+import org.umamo.edit.change.DeformerChange
 import org.umamo.edit.mesh.commitLatticeReshape
 import org.umamo.format.cmo3.Cmo3
 import org.umamo.format.uma.UmaModel
@@ -20,7 +22,6 @@ import org.umamo.ui.transform.captureDrawableWorlds
 import org.umamo.ui.transform.latticeReshapeOf
 import org.umamo.ui.viewport.AtlasPageBinding
 import java.io.File
-import java.nio.file.Files
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -39,6 +40,9 @@ import kotlin.test.assertTrue
  * Skips without the corpus sample.
  */
 class LatticeReshapeExportGateTest {
+	@get:Rule
+	val temporaryFolder = TemporaryFolder()
+
 	private val sample: File? = System.getProperty("cmo3.sample")?.let(::File)?.takeIf { it.isFile }
 
 	@Test
@@ -98,7 +102,7 @@ class LatticeReshapeExportGateTest {
 			assertSameRig(after, reopened, warp.id, children, "the CMO3")
 
 			// The UMA: saved and reopened.
-			val umaFile = File(Files.createTempDirectory("lattice-reshape").toFile(), "reshaped.uma")
+			val umaFile = File(temporaryFolder.root, "reshaped.uma")
 			val written = writeUmaDocument(document, UmaModel.create(umamoWriterInfo()), after, AtlasPageBinding(after.atlas, document.textures), JsonObject(emptyMap()), PlatformFile(umaFile))
 			assertIs<UmaWriteOutcome.Written>(written, "the save succeeds: ${(written as? UmaWriteOutcome.Failed)?.reason}")
 			val umaReopened = assertIs<DocumentLoad.Loaded>(loadDocument(umaFile.readBytes(), umaFile.name, umaFile.path)).document as PuppetDocument
@@ -109,11 +113,11 @@ class LatticeReshapeExportGateTest {
 	 * Asserts [reopened] draws the reshaped warp's lattice and its children's art where [after] does: at rest, and
 	 * with each parameter at its minimum and its maximum.
 	 *
-	 * @param PuppetModel after The session's model.
-	 * @param PuppetModel reopened The reopened model.
-	 * @param DeformerId warpId The reshaped warp.
+	 * @param PuppetModel      after    The session's model.
+	 * @param PuppetModel      reopened The reopened model.
+	 * @param DeformerId       warpId   The reshaped warp.
 	 * @param List<DrawableId> children The art under it.
-	 * @param String format What was reopened.
+	 * @param String           format   What was reopened.
 	 */
 	private fun assertSameRig(after: PuppetModel, reopened: PuppetModel, warpId: DeformerId, children: List<DrawableId>, format: String) {
 		val poses = listOf(emptyMap<ParameterId, Float>()) + after.parameters.flatMap { parameter -> listOf(mapOf(parameter.id to parameter.min), mapOf(parameter.id to parameter.max)) }
@@ -140,8 +144,8 @@ class LatticeReshapeExportGateTest {
 	/**
 	 * The drawables directly under a warp that carry a mesh.
 	 *
-	 * @param PuppetModel model The model.
-	 * @param DeformerId warpId The warp.
+	 * @param PuppetModel model  The model.
+	 * @param DeformerId  warpId The warp.
 	 * @return List<DrawableId> The drawables.
 	 */
 	private fun childDrawableIds(model: PuppetModel, warpId: DeformerId): List<DrawableId> =
@@ -150,7 +154,7 @@ class LatticeReshapeExportGateTest {
 	/**
 	 * The drawables' world positions at rest.
 	 *
-	 * @param PuppetModel model The model.
+	 * @param PuppetModel      model       The model.
 	 * @param List<DrawableId> drawableIds The drawables.
 	 * @return List<FloatArray> Each one's world positions, in the order given.
 	 */
@@ -159,8 +163,8 @@ class LatticeReshapeExportGateTest {
 	/**
 	 * A warp's lattice in world space at rest.
 	 *
-	 * @param PuppetModel model The model.
-	 * @param DeformerId warpId The warp.
+	 * @param PuppetModel model  The model.
+	 * @param DeformerId  warpId The warp.
 	 * @return FloatArray The world points, empty when the rest pose does not draw it.
 	 */
 	private fun restLattice(model: PuppetModel, warpId: DeformerId): FloatArray = warpLatticeAt(model, emptyMap(), warpId)?.world ?: FloatArray(0)
@@ -168,7 +172,7 @@ class LatticeReshapeExportGateTest {
 	/**
 	 * The largest per-component difference between two lists of position arrays.
 	 *
-	 * @param List<FloatArray> first One list.
+	 * @param List<FloatArray> first  One list.
 	 * @param List<FloatArray> second The other, in the same order.
 	 * @return Float The largest difference.
 	 */

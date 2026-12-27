@@ -16,12 +16,12 @@ import org.umamo.ui.theme.UmamoIcon
  * composition locals ([org.umamo.ui.model.LocalPuppet] / [org.umamo.ui.model.LocalSelection]) so sections
  * stay declarative - they render a function of this context rather than collecting their own flows.
  *
- * @property PuppetModel puppet The open document's model (never null - the space guards on it first).
- * @property Selection selection The current object-mode selection.
+ * @property PuppetModel      puppet       The open document's model (never null - the space guards on it first).
+ * @property Selection        selection    The current object-mode selection.
  * @property SelectionTarget? activeTarget The item that drives the per-item tabs: the active item, even among
  *   several selected, else the item last made active, else any selected item, or null when there is none
  *   (see org.umamo.ui.model.shownTargetOf).
- * @property EditorSession? session The editing session an editable control writes through, or null when
+ * @property EditorSession?   session      The editing session an editable control writes through, or null when
  *   no document is open (the controls then render disabled / inert).  Rebuilt from the composition local
  *   each recomposition alongside the read-only fields.
  */
@@ -97,7 +97,7 @@ enum class PropertyTabId {
  * than the whole section.  A visually fused stack (a FieldStack) is one row whose terms cover every field
  * in it, so the group stays intact under filtering.
  *
- * @property List terms The localized labels this row exposes to the header search (arg-free).
+ * @property List     terms   The localized labels this row exposes to the header search (arg-free).
  * @property Function content The composable that draws this one row.
  */
 class PropertyRow(
@@ -111,9 +111,9 @@ class PropertyRow(
  * it must be stable and unique across the whole catalog.  The search index is the union of the rows'
  * terms, so there is no separate term list to keep in sync with what the rows render.
  *
- * @property String id The stable, catalog-unique section key.
+ * @property String         id    The stable, catalog-unique section key.
  * @property StringResource title The localized section heading.
- * @property Function rows The section's rows for the given context, top to bottom.
+ * @property Function       rows  The section's rows for the given context, top to bottom.
  */
 class PropertySection(
 	val id: String,
@@ -126,11 +126,11 @@ class PropertySection(
  * is always visible; the per-item tabs require an active target), while [icon] and [sections] are
  * functions of the context so the Data tab can adapt its glyph and rows to the selected item's type.
  *
- * @property PropertyTabId id The tab's stable identity.
- * @property StringResource title The localized tab label (tooltip / accessibility name).
- * @property Function icon The tab's glyph, resolved from the context (adaptive for the Data tab).
- * @property Function isVisible Whether the tab appears for the given context.
- * @property Function sections The tab's sections for the given context, top to bottom.
+ * @property PropertyTabId  id        The tab's stable identity.
+ * @property StringResource title     The localized tab label (tooltip / accessibility name).
+ * @property Function       icon      The tab's glyph, resolved from the context (adaptive for the Data tab).
+ * @property Function       isVisible Whether the tab appears for the given context.
+ * @property Function       sections  The tab's sections for the given context, top to bottom.
  */
 class PropertyTab(
 	val id: PropertyTabId,

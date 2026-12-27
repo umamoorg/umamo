@@ -25,20 +25,20 @@ import org.umamo.ui.workspace.rowdrag.RowDragCancelController
  *
  * This is a plain holder, not a controller: it owns no state of its own and adds no behavior.
  *
- * @property ShellOverlayState overlays The modal chrome flags (confirm, alerts, palette, preferences, Help).
- * @property MenuBarController menuBarController The menu-bar seam; an open menu claims Escape.
- * @property InlineEditController inlineEditController The inline-editor seam; an open field claims the keyboard.
- * @property KeyCaptureController keyCapture The key-capture seam; a control binding the next key press owns every key.
- * @property EditorSession? editorSession The open document's session, or null with no document.
- * @property SelectionHandle? selection The object-selection handle, or null with no document.
- * @property AreaDragController dragController The area corner-drag state; an in-flight drag defers Escape to area.dragCancel.
- * @property SplitterDragCancelController splitterDragCancel The divider-drag seam; an in-flight divider drag claims Escape.
- * @property RowDragCancelController rowDragCancel The row-drag seam; an in-flight drag claims Escape.
- * @property ScrubCancelController scrubCancel The number-field scrub seam; an in-flight scrub claims Escape.
- * @property RelationPickController relationPick The relation-pick seam; any bindable key ends an armed eyedropper.
- * @property KeyformSheetViews keyformSheets The open keyform sheets; an armed marquee claims Escape.
- * @property CommandRegistry commandRegistry The registry pie picks and the fallthrough dispatch into.
- * @property Keymap keymap The active keymap for the fallthrough dispatch.
+ * @property ShellOverlayState            overlays             The modal chrome flags (confirm, alerts, palette, preferences, Help).
+ * @property MenuBarController            menuBarController    The menu-bar seam; an open menu claims Escape.
+ * @property InlineEditController         inlineEditController The inline-editor seam; an open field claims the keyboard.
+ * @property KeyCaptureController         keyCapture           The key-capture seam; a control binding the next key press owns every key.
+ * @property EditorSession?               editorSession        The open document's session, or null with no document.
+ * @property SelectionHandle?             selection            The object-selection handle, or null with no document.
+ * @property AreaDragController           dragController       The area corner-drag state; an in-flight drag defers Escape to area.dragCancel.
+ * @property SplitterDragCancelController splitterDragCancel   The divider-drag seam; an in-flight divider drag claims Escape.
+ * @property RowDragCancelController      rowDragCancel        The row-drag seam; an in-flight drag claims Escape.
+ * @property ScrubCancelController        scrubCancel          The number-field scrub seam; an in-flight scrub claims Escape.
+ * @property RelationPickController       relationPick         The relation-pick seam; any bindable key ends an armed eyedropper.
+ * @property KeyformSheetViews            keyformSheets        The open keyform sheets; an armed marquee claims Escape.
+ * @property CommandRegistry              commandRegistry      The registry pie picks and the fallthrough dispatch into.
+ * @property Keymap                       keymap               The active keymap for the fallthrough dispatch.
  */
 internal class ShellModalState(
 	val overlays: ShellOverlayState = ShellOverlayState(),

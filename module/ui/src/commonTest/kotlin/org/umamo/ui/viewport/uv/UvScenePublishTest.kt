@@ -184,10 +184,10 @@ class UvScenePublishTest {
 	/**
 	 * The publish's inputs a case drives, and the stub recording what it published.
 	 *
-	 * @property StubPuppetViewportService service The stub.
-	 * @property MutableStateFlow<UvShownScene> scene What the area shows.
-	 * @property MutableStateFlow<MeshSelection?> stroke The area's circle stroke.
-	 * @property MutableStateFlow<MeshOverlaySizes> sizes The overlay sizes.
+	 * @property StubPuppetViewportService          service   The stub.
+	 * @property MutableStateFlow<UvShownScene>     scene     What the area shows.
+	 * @property MutableStateFlow<MeshSelection?>   stroke    The area's circle stroke.
+	 * @property MutableStateFlow<MeshOverlaySizes> sizes     The overlay sizes.
 	 * @property MutableStateFlow<UvPlacementScene> placement The area's placement scene.
 	 */
 	private class Publishing(

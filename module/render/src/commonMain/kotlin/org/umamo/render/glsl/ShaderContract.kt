@@ -37,6 +37,14 @@ internal const val MAX_BLEND_CORNERS = 32
 internal const val MAX_GLUES = 64
 
 /**
+ * How far a glue weld may move a vertex, in world units.  A weld that would move one this far or further, or
+ * to a position that is not a number, is left out and the vertex keeps its own position, which guards the
+ * draw against a partner whose region of the store holds no pose.  Read by the store draw's shader and by the
+ * CPU's copy of its weld.
+ */
+internal const val WELD_REACH_LIMIT = 100000
+
+/**
  * How strongly a selected drawable tints toward the selection accent (0 = untinted, 1 = fully the accent).
  * A subtle wash, so the art stays readable under the highlight.
  */

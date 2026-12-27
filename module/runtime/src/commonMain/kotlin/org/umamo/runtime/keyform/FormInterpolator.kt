@@ -35,8 +35,8 @@ interface FormInterpolator<TForm> {
 	/**
 	 * The form [fraction] of the way from [lower] to [upper].
 	 *
-	 * @param TForm lower The form at the lower key.
-	 * @param TForm upper The form at the next key up.
+	 * @param TForm lower    The form at the lower key.
+	 * @param TForm upper    The form at the next key up.
 	 * @param Float fraction The blend position in 0..1 (0 yields [lower], 1 yields [upper]).
 	 * @return TForm The blended form.
 	 */
@@ -48,7 +48,7 @@ interface FormInterpolator<TForm> {
 	 * Compaction gates on this.  An epsilon here would silently alter a rigger's authored values, which
 	 * the fidelity contract forbids; a value that is merely close is a value someone chose.
 	 *
-	 * @param TForm left The first form.
+	 * @param TForm left  The first form.
 	 * @param TForm right The second form.
 	 * @return Boolean True when the two forms are exactly equal.
 	 */
@@ -58,8 +58,8 @@ interface FormInterpolator<TForm> {
 /**
  * Blends two floats with the evaluator's own corner-weight expression.
  *
- * @param Float lower The lower key's value.
- * @param Float upper The upper key's value.
+ * @param Float lower    The lower key's value.
+ * @param Float upper    The upper key's value.
  * @param Float fraction The blend position in 0..1.
  * @return Float The blended value.
  */
@@ -72,9 +72,9 @@ internal fun blendScalar(lower: Float, upper: Float, fraction: Float): Float = (
  * shorter length and the caller's own vertex-count guards catch it - matching how the evaluator's blend
  * sites already tolerate a short delta array.
  *
- * @param FloatArray lower The lower key's components.
- * @param FloatArray upper The upper key's components.
- * @param Float fraction The blend position in 0..1.
+ * @param FloatArray lower    The lower key's components.
+ * @param FloatArray upper    The upper key's components.
+ * @param Float      fraction The blend position in 0..1.
  * @return FloatArray The blended components.
  */
 internal fun blendComponents(lower: FloatArray, upper: FloatArray, fraction: Float): FloatArray {
@@ -116,10 +116,10 @@ object WarpLatticeInterpolator : FormInterpolator<WarpLatticeForm> {
  * Blends two lattices' depths over [pointCount] control points with the evaluator's corner-weight expression: two
  * flat lattices stay flat, and anything else blends point by point, a flat one reading as all 0.
  *
- * @param LatticeDepth lower The lower key's depth.
- * @param LatticeDepth upper The upper key's depth.
- * @param Int pointCount How many control points the lattice has.
- * @param Float fraction The blend position in 0..1.
+ * @param LatticeDepth lower      The lower key's depth.
+ * @param LatticeDepth upper      The upper key's depth.
+ * @param Int          pointCount How many control points the lattice has.
+ * @param Float        fraction   The blend position in 0..1.
  * @return LatticeDepth The blended depth.
  */
 internal fun blendDepth(lower: LatticeDepth, upper: LatticeDepth, pointCount: Int, fraction: Float): LatticeDepth {

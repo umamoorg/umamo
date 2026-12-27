@@ -12,6 +12,14 @@ import org.umamo.ui.viewport.CameraSurface
 import org.umamo.ui.workspace.AreaScope
 
 /**
+ * The open document's area view states, or null outside a document (previews, tests), where a leaf keeps a scope
+ * of its own.
+ *
+ * Static because the holder is swapped whole with the document and never mutated as a value.
+ */
+val LocalAreaViewStates = staticCompositionLocalOf<AreaViewStates?> { null }
+
+/**
  * Every area's view state for ONE open document: the scope each area parks its space state on, seeded from what
  * the document was saved with and gathered back for its next save (docs/format/UMA.md §7.3).
  *
@@ -126,11 +134,3 @@ class AreaViewStates(private val restoredAreas: JsonObject? = null) {
 		}
 	}
 }
-
-/**
- * The open document's area view states, or null outside a document (previews, tests), where a leaf keeps a scope
- * of its own.
- *
- * Static because the holder is swapped whole with the document and never mutated as a value.
- */
-val LocalAreaViewStates = staticCompositionLocalOf<AreaViewStates?> { null }

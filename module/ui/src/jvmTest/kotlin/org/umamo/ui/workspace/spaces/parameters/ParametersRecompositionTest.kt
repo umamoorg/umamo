@@ -31,7 +31,7 @@ import kotlin.test.assertTrue
  * the count is how many times the body really ran.  A lambda is traced under its enclosing function's
  * name followed by one "anonymous" marker per level, so the two are told apart by that marker.
  *
- * @property String packagePrefix The package whose composables are counted, with its trailing dot; the
+ * @property String packagePrefix   The package whose composables are counted, with its trailing dot; the
  *   panel's unless a case says otherwise.
  * @property String fixtureFunction The function that mounts the rig from that package, whose own body and
  *   lambdas are not counted; the panel harness's unless a case says otherwise.
@@ -82,10 +82,10 @@ internal class ComposableRunCounter(
 	/**
 	 * Counts one body run, when the body belongs to the counted package.
 	 *
-	 * @param Int key The composable's group key.
-	 * @param Int dirty1 The first changed-parameter mask.
-	 * @param Int dirty2 The second changed-parameter mask.
-	 * @param String info The composable's qualified name, followed by its file and line in parentheses.
+	 * @param Int    key    The composable's group key.
+	 * @param Int    dirty1 The first changed-parameter mask.
+	 * @param Int    dirty2 The second changed-parameter mask.
+	 * @param String info   The composable's qualified name, followed by its file and line in parentheses.
 	 */
 	override fun traceEventStart(key: Int, dirty1: Int, dirty2: Int, info: String) {
 		// The name only: the file and the line move with every edit, and the name is what is being pinned.
@@ -302,9 +302,9 @@ class ParametersRecompositionTest {
 			assertTrue(counter.lambdaRuns() <= 1, "only the moved row re-reads its value; ${counter.lambdaRuns()} lambdas ran for one write")
 		}
 
-	/** The release commits the pose, which the panel reads, so the panel runs; it must not run away. */
+	/** The release commits the pose, which the panel follows outside composition, so the panel itself does not run. */
 	@Test
-	fun aReleaseRunsThePanelAtMostTwice() =
+	fun aReleaseDoesNotRunThePanel() =
 		counting { counter ->
 			val harness = ParametersPanelHarness()
 			mountParametersPanel(harness)
@@ -314,8 +314,8 @@ class ParametersRecompositionTest {
 
 			releasePress()
 
-			val panelRuns = counter.runsOf("ParametersSpace")
-			assertTrue(panelRuns <= 2, "a commit may rebuild the panel once or twice, and rebuilt it $panelRuns times")
+			assertEquals(10f, harness.committed(PanelIds.bodyX), "the release must really have committed")
+			assertEquals(0, counter.runsOf("ParametersSpace"), "a commit moves a value, and the rows read their own")
 		}
 
 	/**
@@ -528,9 +528,9 @@ class ParametersRecompositionTest {
 	 * move goes past the touch slop, so the drag has started by the time it arrives: the pick-up is over
 	 * before anything is counted.
 	 *
-	 * @param ComposeUiTest test The running UI test.
+	 * @param ComposeUiTest          test    The running UI test.
 	 * @param ParametersPanelHarness harness The mounted harness.
-	 * @param Offset target Where the drag rests, in the panel body's pixels.
+	 * @param Offset                 target  Where the drag rests, in the panel body's pixels.
 	 */
 	private fun carryBreathTo(test: ComposeUiTest, harness: ParametersPanelHarness, target: Offset) {
 		val grip = test.gripBounds(harness, PanelRows.BREATH).center
@@ -542,10 +542,10 @@ class ParametersRecompositionTest {
 	 * A point over a row, by how far its grip's center it sits above (negative) or below.  A grip sits at
 	 * its row's middle, which is where a slider row's upper band ends and its lower one begins.
 	 *
-	 * @param ComposeUiTest test The running UI test.
-	 * @param ParametersPanelHarness harness The mounted harness.
-	 * @param Int rowIndex The row, 0 for the first composed row.
-	 * @param Float below How far under the grip's center, in pixels.
+	 * @param ComposeUiTest          test     The running UI test.
+	 * @param ParametersPanelHarness harness  The mounted harness.
+	 * @param Int                    rowIndex The row, 0 for the first composed row.
+	 * @param Float                  below    How far under the grip's center, in pixels.
 	 * @return Offset The point, in the panel body's pixels.
 	 */
 	private fun byGrip(test: ComposeUiTest, harness: ParametersPanelHarness, rowIndex: Int, below: Float): Offset {

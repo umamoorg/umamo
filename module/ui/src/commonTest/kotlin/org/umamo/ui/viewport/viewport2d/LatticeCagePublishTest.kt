@@ -36,7 +36,7 @@ class LatticeCagePublishTest {
 			val session = latticeRigSession(listOf(SelectionTarget.Deformer(LATTICE_RIG_BODY)))
 			val live = MutableStateFlow<Map<DeformerId, FloatArray>?>(null)
 			val service = StubPuppetViewportService()
-			backgroundScope.launch { publishLatticeCage(service, session, MutableStateFlow(sizes), live.map { world -> LatticeDragPreview(world, null) }, MutableStateFlow(emptyMap())) }
+			backgroundScope.launch { publishLatticeCage(service, session, MutableStateFlow(sizes), live.map { world -> CageDragPreview(world, null) }, MutableStateFlow(emptyMap())) }
 			runCurrent()
 			assertEquals(listOf<DirectMeshOverlay?>(null), service.pushedEditDirectOverlays, "Object mode publishes no cage")
 

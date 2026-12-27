@@ -24,7 +24,7 @@ import org.umamo.ui.viewport.gizmo.GizmoMeshGeometry
  * One shown mesh's covered vertices with the display-space geometry they were read from.
  *
  * @property GizmoMeshGeometry geometry The mesh's display-space geometry.
- * @property Set<Int> indices The covered vertices, every one inside [geometry].
+ * @property Set<Int>          indices  The covered vertices, every one inside [geometry].
  */
 internal class UvCoveredVertices(val geometry: GizmoMeshGeometry, val indices: Set<Int>)
 
@@ -32,7 +32,7 @@ internal class UvCoveredVertices(val geometry: GizmoMeshGeometry, val indices: S
  * The covered vertices of every shown mesh, dropping a mesh that has none, and any index past a mesh's vertices
  * (see MeshTopology.coveredVertexIndicesWithin).
  *
- * @param MeshSelection selection The mesh selection.
+ * @param MeshSelection           selection  The mesh selection.
  * @param List<GizmoMeshGeometry> geometries The shown meshes' display-space geometry.
  * @return List<UvCoveredVertices> The meshes with covered vertices, in [geometries] order.
  */
@@ -83,9 +83,9 @@ internal fun uvCoveredMedian(covered: List<UvCoveredVertices>): UvDisplayMedian?
  * halo can move.  The UV editor's own G / S / R and a typed median move both offer their meshes through here, so a
  * strip adjustment of either reaches the same meshes.
  *
- * @param MeshSelection selection The mesh selection, whose owners are the edit.
- * @param List<GizmoMeshGeometry> geometries The shown meshes' display-space geometry.
- * @param Function coveredIndicesOf The covered vertices of one shown mesh, empty for none.
+ * @param MeshSelection           selection        The mesh selection, whose owners are the edit.
+ * @param List<GizmoMeshGeometry> geometries       The shown meshes' display-space geometry.
+ * @param Function                coveredIndicesOf The covered vertices of one shown mesh, empty for none.
  * @return List<ModalCaptureSource> The sources, in [geometries] order.
  */
 internal fun uvCaptureSources(
@@ -105,10 +105,10 @@ internal fun uvCaptureSources(
  * editor's own Grab offers them ([uvCaptureSources]), so proportional editing turned on from the strip afterward
  * reaches the same meshes that Grab's would.
  *
- * @param MeshSelection selection The mesh selection.
- * @param List<GizmoMeshGeometry> geometries The shown meshes' display geometry, read from the COMMITTED coordinates.
- * @param UvEditFrame frame The surface's authoring frame.
- * @param MutableState<Float?> radiusState The surface's proportional radius, which the move reads when it registers on
+ * @param MeshSelection           selection   The mesh selection.
+ * @param List<GizmoMeshGeometry> geometries  The shown meshes' display geometry, read from the COMMITTED coordinates.
+ * @param UvEditFrame             frame       The surface's authoring frame.
+ * @param MutableState<Float?>    radiusState The surface's proportional radius, which the move reads when it registers on
  *   the strip and an adjusted strip row writes back.
  * @return UvMedianMove? The move, or null when nothing is covered.
  */

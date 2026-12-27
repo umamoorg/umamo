@@ -18,7 +18,7 @@ import org.umamo.ui.viewport.RenderedFrame
  * this composable draws nothing of its own over it.
  *
  * @param RenderedFrame? rendered The displayed GL frame, or null before the first frame.
- * @param Modifier modifier The layout modifier (the host passes a stack fill).
+ * @param Modifier       modifier The layout modifier (the host passes a stack fill).
  */
 @Composable
 internal fun UvPageUnderlay(

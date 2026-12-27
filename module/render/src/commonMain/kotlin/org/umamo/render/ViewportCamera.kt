@@ -123,12 +123,12 @@ data class ViewportCamera(val centerX: Float, val centerY: Float, val zoom: Floa
 	 * Frames a screen-pixel rectangle (Blender's Zoom Region / Shift+B): the dragged box fills the viewport,
 	 * centered on the box center.  The two corners may be given in any order.
 	 *
-	 * @param Float leftPx One horizontal box edge in screen pixels.
-	 * @param Float topPx One vertical box edge in screen pixels.
-	 * @param Float rightPx The other horizontal box edge in screen pixels.
-	 * @param Float bottomPx The other vertical box edge in screen pixels.
-	 * @param Int viewportWidth The viewport width in pixels.
-	 * @param Int viewportHeight The viewport height in pixels.
+	 * @param Float leftPx         One horizontal box edge in screen pixels.
+	 * @param Float topPx          One vertical box edge in screen pixels.
+	 * @param Float rightPx        The other horizontal box edge in screen pixels.
+	 * @param Float bottomPx       The other vertical box edge in screen pixels.
+	 * @param Int   viewportWidth  The viewport width in pixels.
+	 * @param Int   viewportHeight The viewport height in pixels.
 	 * @return ViewportCamera The camera framing the box.
 	 */
 	fun framingScreenRect(leftPx: Float, topPx: Float, rightPx: Float, bottomPx: Float, viewportWidth: Int, viewportHeight: Int): ViewportCamera {

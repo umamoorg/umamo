@@ -119,10 +119,10 @@ class ControlWrapTrackerTest {
 	/**
 	 * One event of a gesture on the test slider.
 	 *
-	 * @param ControlWrapTracker tracker The gesture.
-	 * @param Offset position The pointer.
-	 * @param Long timeMillis The event's time.
-	 * @param Offset? origin The control's place on screen, or null before layout.
+	 * @param ControlWrapTracker tracker    The gesture.
+	 * @param Offset             position   The pointer.
+	 * @param Long               timeMillis The event's time.
+	 * @param Offset?            origin     The control's place on screen, or null before layout.
 	 * @return Offset The point the control reads.
 	 */
 	private fun slide(tracker: ControlWrapTracker, position: Offset, timeMillis: Long, origin: Offset? = ORIGIN): Offset =

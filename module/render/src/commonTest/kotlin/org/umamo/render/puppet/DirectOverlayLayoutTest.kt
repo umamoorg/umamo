@@ -92,7 +92,7 @@ class DirectOverlayLayoutTest {
 	/**
 	 * An overlay over the given meshes.
 	 *
-	 * @param MeshOverlayKind kind The overlay kind.
+	 * @param MeshOverlayKind kind   The overlay kind.
 	 * @param MeshOverlayMesh meshes The meshes, in layout order.
 	 * @return MeshOverlay The overlay.
 	 */
@@ -101,9 +101,9 @@ class DirectOverlayLayoutTest {
 	/**
 	 * An edge-less overlay entry with [faceCount] face flags.
 	 *
-	 * @param ElementOwner owner The mesh's owner.
-	 * @param Int vertexCount The vertex count the entry claims.
-	 * @param Int faceCount How many face flags it carries.
+	 * @param ElementOwner owner       The mesh's owner.
+	 * @param Int          vertexCount The vertex count the entry claims.
+	 * @param Int          faceCount   How many face flags it carries.
 	 * @return MeshOverlayMesh The entry.
 	 */
 	private fun mesh(owner: ElementOwner, vertexCount: Int, faceCount: Int): MeshOverlayMesh =

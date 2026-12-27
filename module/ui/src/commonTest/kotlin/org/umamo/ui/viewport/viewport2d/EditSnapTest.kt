@@ -18,9 +18,9 @@ class EditSnapTest {
 	/**
 	 * Runs one snap over the session's live geometry.
 	 *
-	 * @param EditorSession session The session.
-	 * @param SnapKind kind The snap.
-	 * @param Float gridStep The area's grid step a grid snap rounds to.
+	 * @param EditorSession session  The session.
+	 * @param SnapKind      kind     The snap.
+	 * @param Float         gridStep The area's grid step a grid snap rounds to.
 	 */
 	private fun snap(session: EditorSession, kind: SnapKind, gridStep: Float = 10f) {
 		handleEditSnapRequest(session, editMeshGeometries(session.model.value, session.meshSelection.value.drawableIds), ElementEditStage.Rest, kind, gridStep)

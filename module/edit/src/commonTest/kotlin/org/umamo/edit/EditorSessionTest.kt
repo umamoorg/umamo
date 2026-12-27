@@ -8,6 +8,11 @@ import org.umamo.edit.SessionTestModels.paramModel
 import org.umamo.edit.SessionTestModels.partA
 import org.umamo.edit.SessionTestModels.partB
 import org.umamo.edit.SessionTestModels.twoMeshModel
+import org.umamo.edit.change.DrawableChange
+import org.umamo.edit.change.MeshChange
+import org.umamo.edit.change.ParameterChange
+import org.umamo.edit.change.PartChange
+import org.umamo.edit.change.VisibilityChange
 import org.umamo.edit.mesh.MeshRestPositions
 import org.umamo.edit.mesh.commitMeshPositions
 import org.umamo.edit.structure.deleteDeformer
@@ -588,6 +593,26 @@ class EditorSessionTest {
 		assertTrue(session.meshSelection.value.isEmpty, "a different drawable starts empty")
 	}
 
+	/** A click on another mesh of the session in the Outliner makes it the active mesh, active element and all. */
+	@Test
+	fun selectingAnotherSessionMeshMovesTheActiveElementToIt() {
+		val model =
+			meshModel().let { base ->
+				base.copy(drawables = base.drawables + base.drawables.first().copy(id = DrawableId("d2"), name = "d2"))
+			}
+		val session = EditorSession(model)
+		session.setSelection(Selection(setOf(SelectionTarget.Drawable(DrawableId("d")), SelectionTarget.Drawable(DrawableId("d2"))), SelectionTarget.Drawable(DrawableId("d"))))
+		session.setMode(EditorMode.Edit)
+		session.setMeshSelection(MeshSelectionOps.replace(session.meshSelection.value, DrawableId("d2"), MeshElement.Vertex(2)))
+		session.setMeshSelection(MeshSelectionOps.add(session.meshSelection.value, DrawableId("d"), MeshElement.Vertex(0)))
+
+		session.setSelection(SelectionOps.replace(SelectionTarget.Drawable(DrawableId("d2"))))
+
+		assertEquals(DrawableId("d2"), session.meshSelection.value.activeDrawableId)
+		assertEquals(ActiveMeshElement(ElementOwner.Drawable(DrawableId("d2")), MeshElement.Vertex(2)), session.meshSelection.value.activeElement)
+		assertEquals(setOf<MeshElement>(MeshElement.Vertex(0)), session.meshSelection.value.elementsOf(DrawableId("d")), "the other mesh keeps its elements")
+	}
+
 	/** Helper so the bounds test can assert the session's undo is a no-op without exposing internals. */
 	private object EditorSnapshotProbe {
 		fun undoResult(session: EditorSession): Unit? {
@@ -617,7 +642,7 @@ class EditorSessionTest {
 		assertFalse(session.isQuiescent, "a viewport drag")
 		session.setViewportGestureActive(false)
 		assertTrue(session.isQuiescent)
-		session.setPreviewSelection(emptySet())
+		session.setPreviewSelection(Selection())
 		assertFalse(session.isQuiescent, "a circle stroke")
 		session.setPreviewSelection(null)
 		assertTrue(session.isQuiescent)
@@ -638,7 +663,7 @@ class EditorSessionTest {
 	fun anUndoTakesBothStrokePreviewsDown() {
 		val session = EditorSession(model())
 		session.mutate(VisibilityChange.Part(PartId("a"), false)) { it.withPartVisibility(PartId("a"), false) }
-		session.setPreviewSelection(setOf(DrawableId("d")))
+		session.setPreviewSelection(Selection(setOf(SelectionTarget.Drawable(DrawableId("d")))))
 		session.setMeshPreviewSelection(MeshSelection.editingDrawables(listOf(DrawableId("d"))))
 
 		session.undo()

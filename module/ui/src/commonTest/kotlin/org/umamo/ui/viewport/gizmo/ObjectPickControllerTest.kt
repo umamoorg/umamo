@@ -145,7 +145,7 @@ class ObjectPickControllerTest {
 	/**
 	 * A mesh-less drawable for the selectable filter.
 	 *
-	 * @param String raw The drawable id.
+	 * @param String  raw        The drawable id.
 	 * @param Boolean selectable Whether it can be selected.
 	 * @return Drawable The drawable.
 	 */

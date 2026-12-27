@@ -348,16 +348,16 @@ internal object Cmo3ModelImageWeb {
 	 * its pixels, and the canvas placement.  Shared by the crop web and the real-layer web, so a crop
 	 * and a real layer carry field-for-field the same shape around their pixels.
 	 *
-	 * @param String           name         The model image's name (the drawable's, as the editor writes it).
-	 * @param CLayeredImage    layeredImage The layered image the layer belongs to.
-	 * @param CLayer           layer        The layer the image composites.
-	 * @param CImageResource   resource     The layer's own resource, which is also the filtered image.
-	 * @param RasterImage      raster       The resource's pixels, which the icon shows fitted.
-	 * @param CAffine          placement    The material-local-to-canvas placement, an independent instance.
-	 * @param CModelImageGroup group        The group the image belongs to.
-	 * @param Cmo3FreshChainNames names     The document's shared filter definitions and naming counters.
-	 * @param MutableList      pngEntries   The PNG entry collector, for the icon.
-	 * @param Long             nowMillis    The timestamp the env values record.
+	 * @param String              name         The model image's name (the drawable's, as the editor writes it).
+	 * @param CLayeredImage       layeredImage The layered image the layer belongs to.
+	 * @param CLayer              layer        The layer the image composites.
+	 * @param CImageResource      resource     The layer's own resource, which is also the filtered image.
+	 * @param RasterImage         raster       The resource's pixels, which the icon shows fitted.
+	 * @param CAffine             placement    The material-local-to-canvas placement, an independent instance.
+	 * @param CModelImageGroup    group        The group the image belongs to.
+	 * @param Cmo3FreshChainNames names        The document's shared filter definitions and naming counters.
+	 * @param MutableList         pngEntries   The PNG entry collector, for the icon.
+	 * @param Long                nowMillis    The timestamp the env values record.
 	 * @return CModelImage The model image.
 	 */
 	internal fun modelImageOver(

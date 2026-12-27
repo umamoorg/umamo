@@ -48,7 +48,7 @@ class AtlasPackCorpusTest {
 	/**
 	 * Packs one sample's raster layers and asserts the invariants.
 	 *
-	 * @param File sample      The layered source file to read.
+	 * @param File      sample The layered source file to read.
 	 * @param ArtReader reader The reader that decodes it.
 	 * @return Boolean Whether the sample was packed, which it is not when it has no raster layer.
 	 */

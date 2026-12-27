@@ -6,9 +6,9 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 
 /*
- * The puppet entry's geometry half (docs/format/UMA.md §4.10-§4.14): meshes, keyform grids, channel tracks,
- * blend shapes, and glue.  Per-vertex and per-control-point arrays are @Contextual so they travel as accessors
- * into the entry's buffer (§4.9); everything else is inline JSON.
+ * The puppet entry's geometry half (docs/format/UMA.md §4.10-§4.15): meshes, keyform grids, channel tracks,
+ * blend shapes, glue, and skins.  Per-vertex and per-control-point arrays are @Contextual so they travel as
+ * accessors into the entry's buffer (§4.9); everything else is inline JSON.
  *
  * Classes holding arrays are plain classes rather than data classes, since a generated equality would compare
  * the arrays by reference and read as structural when it is not.
@@ -296,6 +296,36 @@ public data class UmaPartBlendShape(
 )
 
 /**
+ * UMA §4.15: one influence of a drawable's skin - a deformer, the vertices weighted to it, and where each rests in
+ * the deformer's space.
+ *
+ * @property String       deformer      The deformer's id, unique within the skin.
+ * @property IntArray     vertices      The member vertices as indices into the mesh, ascending (an accessor).
+ * @property FloatArray   weights       One weight per member (an accessor).
+ * @property FloatArray   restPositions x, y per member in the deformer's space (an accessor).
+ * @property UmaMeshGrid? offsets       UMA §4.11: keyed offsets from the rest positions, x, y per member in each cell;
+ *                                      absent when the members are unkeyed.
+ */
+@Serializable
+public class UmaSkinInfluence(
+	val deformer: String,
+	@Contextual val vertices: IntArray,
+	@Contextual val weights: FloatArray,
+	@Contextual val restPositions: FloatArray,
+	val offsets: UmaMeshGrid? = null,
+)
+
+/**
+ * UMA §4.15: a drawable's skin, the deformers that move its vertices beside its parent.
+ *
+ * @property List<UmaSkinInfluence> influences The influences, in the order the evaluation sums them.
+ */
+@Serializable
+public data class UmaSkin(
+	val influences: List<UmaSkinInfluence>,
+)
+
+/**
  * UMA §4.14: a glue's welded vertex pairs, as parallel arrays.
  *
  * @property IntArray   indicesA Vertex indices into mesh A (an accessor).
@@ -314,12 +344,12 @@ public class UmaGluePairs(
 /**
  * UMA §4.14: a glue affecter, identified by its ordered mesh pair.
  *
- * @property String                                 meshA     The first welded drawable.
- * @property String                                 meshB     The second welded drawable.
- * @property UmaGluePairs                           pairs     The welded vertex pairs.
- * @property Map<UmaFormChannel, UmaChannelGrid>?   channels  The keyed weld strength, absent when static.
- * @property Float?                                 intensity The static weld strength, absent at 1.
- * @property String?                                id        The authored name, absent when none.
+ * @property String                               meshA     The first welded drawable.
+ * @property String                               meshB     The second welded drawable.
+ * @property UmaGluePairs                         pairs     The welded vertex pairs.
+ * @property Map<UmaFormChannel, UmaChannelGrid>? channels  The keyed weld strength, absent when static.
+ * @property Float?                               intensity The static weld strength, absent at 1.
+ * @property String?                              id        The authored name, absent when none.
  */
 @Serializable
 public data class UmaGlue(

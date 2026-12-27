@@ -74,8 +74,8 @@ class UmaArtDocumentGateTest {
 	/**
 	 * Art with its layers replaced.
 	 *
-	 * @property SourceArt   original The art as it was.
-	 * @property List        layers   The new layers.
+	 * @property SourceArt original The art as it was.
+	 * @property List      layers   The new layers.
 	 */
 	private class EditedArt(private val original: SourceArt, override val layers: List<SourceLayer>) : SourceArt by original
 
