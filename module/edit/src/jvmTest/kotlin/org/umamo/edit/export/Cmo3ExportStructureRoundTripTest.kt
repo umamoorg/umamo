@@ -423,6 +423,7 @@ class Cmo3ExportStructureRoundTripTest {
 		val file = sampleOrSkip()
 		var cutParts: List<PartId> = emptyList()
 		var cutDrawables: Set<DrawableId> = emptySet()
+		var namesBefore: List<Map<out Any, String>> = emptyList()
 		val result =
 			roundTrip(file) { puppet ->
 				val source =
@@ -434,12 +435,16 @@ class Cmo3ExportStructureRoundTripTest {
 				val without = puppet.withPartDeleted((source.active as SelectionTarget.Part).id, cascade = true)
 				cutParts = source.model.parts.map { part -> part.id }
 				cutDrawables = source.model.drawables.mapTo(LinkedHashSet()) { drawable -> drawable.id }
+				namesBefore = puppet.partAndDrawableNames()
 				assertTrue(cutParts.none(without.partById::containsKey), "probe: the part is gone")
 				without.pasted(source, active = null).model
 			}
 		assertLosslessExceptDrawableResidue(result, cutDrawables, "cut and pasted part")
 		assertTrue(cutParts.all(result.reimported.partById::containsKey) && result.reimported.drawables.map { drawable -> drawable.id }.containsAll(cutDrawables), "everything reopens under the id it had")
+		assertEquals(namesBefore, result.reimported.partAndDrawableNames(), "and under the name it had, one it shares with other objects included")
 	}
+
+	private fun PuppetModel.partAndDrawableNames(): List<Map<out Any, String>> = listOf(parts.associate { part -> part.id to part.name }, drawables.associate { drawable -> drawable.id to drawable.name })
 
 	/**
 	 * This model with [objects] pasted, none of whose parents is gone.

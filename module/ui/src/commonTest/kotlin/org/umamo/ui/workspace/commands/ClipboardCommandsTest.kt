@@ -197,6 +197,22 @@ class ClipboardCommandsTest {
 		assertEquals(OrgChild.Drawable(DrawableId("left_002")), session.model.value.childrenOf(rig.partId).let { children -> children[children.indexOf(OrgChild.Drawable(DrawableId("caged"))) + 1] })
 	}
 
+	/** A warp or bone is no place in the parts tree, so a paste on one goes where the keys put it with that one active. */
+	@Test
+	fun pasteOnADeformerGoesWhereTheObjectsWereCopiedFrom() {
+		for (clicked in listOf(rig.cage, rig.spin)) {
+			val session = EditorSession(withAnEmptyPart())
+			val commands = Window().registryOver(session)
+			commands.invoke("edit.copy", left)
+
+			session.setSelection(Selection(setOf(SelectionTarget.Part(PartId("extra"))), SelectionTarget.Part(PartId("extra"))))
+			commands.invoke("edit.paste", rig.deformer(clicked))
+			assertEquals(listOf<OrgChild>(OrgChild.Drawable(DrawableId("left")), OrgChild.Drawable(DrawableId("left_001"))), session.model.value.childrenOf(rig.partId).take(2))
+			assertEquals(emptyList(), session.model.value.childrenOf(PartId("extra")), "not into the active part")
+			assertNull(session.model.value.drawables.single { drawable -> drawable.id == DrawableId("left_001") }.parentDeformerId, "and under no parent, as the original is")
+		}
+	}
+
 	/** A part pasted on its own row must not go inside itself. */
 	@Test
 	fun pasteOnACopiedPartGoesBesideIt() {
@@ -225,8 +241,7 @@ class ClipboardCommandsTest {
 		assertFalse(commands.applies("edit.copy", rig.drawable("right")), "whatever is selected")
 
 		commands.invoke("edit.copy")
-		assertTrue(commands.applies("edit.paste", left) && commands.applies("edit.paste", SelectionTarget.Part(rig.partId)))
-		assertFalse(commands.applies("edit.paste", rig.deformer(rig.cage)) || commands.applies("edit.paste", rig.deformer(rig.spin)), "a paste never picks a parent deformer")
+		assertTrue(listOf(left, SelectionTarget.Part(rig.partId), rig.deformer(rig.cage), rig.deformer(rig.spin)).all { target -> commands.applies("edit.paste", target) })
 
 		session.setMode(EditorMode.Edit)
 		assertEquals(EditorMode.Edit, session.mode.value, "probe: the rig can be in Edit mode")

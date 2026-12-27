@@ -10,6 +10,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import org.umamo.edit.EditorMode
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.OrgChild
@@ -25,6 +26,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -188,9 +190,9 @@ class OutlinerMenuTest {
 			)
 		}
 
-	/** A paste never picks a parent deformer, so a deformer's row offers Cut and Copy and grays Paste. */
+	/** A deformer's row offers all three, and a paste picked on it does not go under it. */
 	@Test
-	fun aDeformersRowGraysPaste() =
+	fun aDeformersRowCopiesAndPastes() =
 		runComposeUiTest {
 			val harness = mountOutliner()
 			clickAt(slotPoint(harness.text.expand, harness.text.outlinerDeformers))
@@ -198,12 +200,11 @@ class OutlinerMenuTest {
 			clickMenuEntry(harness.text.copy)
 
 			secondaryClickAt(rowBox(OutlinerNames.ROOT_WARP).center)
-			assertTrue(menuEntryPickable(harness.text.cut) && menuEntryPickable(harness.text.copy))
-			assertFalse(menuEntryPickable(harness.text.paste))
-			clickMenuEntry(harness.text.copy)
+			assertTrue(menuEntryPickable(harness.text.cut) && menuEntryPickable(harness.text.copy) && menuEntryPickable(harness.text.paste))
+			clickMenuEntry(harness.text.paste)
 
-			secondaryClickAt(rowBox(OutlinerNames.HEAD).center)
-			assertTrue(menuEntryPickable(harness.text.paste), "a part's row takes what was copied")
+			val copy = assertNotNull(harness.session.model.value.deformers.singleOrNull { deformer -> deformer.id == DeformerId("root_warp_001") })
+			assertNull(copy.parent, "beside the warp it was copied from")
 		}
 
 	/** Rename from the menu opens the same inline field a double click does. */

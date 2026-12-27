@@ -100,8 +100,6 @@ internal fun clipboardCommands(
 			"edit.paste",
 			title = Res.string.cmd_paste,
 			availability = CommandAvailability { pasteObjects != null && editsObjects() && pasteable() != null },
-			// A paste goes to a place in the parts tree, which a warp or bone is not, and never picks a parent deformer.
-			availableFor = { argument -> argument !is SelectionTarget.Deformer },
 			group = CommandSection.EditClipboard,
 		) { argument ->
 			val held = pasteable() ?: return@Command
