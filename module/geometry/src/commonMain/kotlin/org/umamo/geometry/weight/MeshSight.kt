@@ -13,9 +13,10 @@ private const val EDGE_SLACK_SHARE = 1e-9
 private const val BOUNDS_PER_TRIANGLE = 4
 
 /**
- * Whether two places can see each other over a flat mesh: the line between them may leave the mesh, and is blocked when
- * it comes back onto it.  So a place on one leg does not see across the gap to the other, nor across a hole, and does
- * see a place that lies off the mesh on its own side.
+ * Whether one place sees another over a flat mesh: the line from the first to the second may leave the mesh, and is
+ * blocked when it comes back onto it.  So a place on one leg does not see across the gap to the other, nor across a
+ * hole, and does see a place that lies off the mesh on its own side.  The reverse does not hold: a line that starts off
+ * the mesh is blocked where it first meets it.
  *
  * A gap of no width, where two parts of the mesh meet without sharing vertices, does not count as leaving it.
  *

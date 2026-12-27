@@ -4,10 +4,11 @@ import org.umamo.runtime.model.ElementOwner
 
 /**
  * A mesh overlay over DIRECT positions: the value a UV area's scene draws, where nothing deforms and every
- * vertex already sits where it is shown, and the value the 2D viewport draws its deformer layer and its direct
- * Edit cage from, whose lattices and bones have no drawable to read positions off.  It pairs a [MeshOverlay]
- * (the edges, the flags, the actives, the sizes) with each listed mesh's positions and triangle indices, so the
- * renderer needs no resident drawable to pair it with and uploads the positions rather than capturing them.
+ * vertex already sits where it is shown, and the value the 2D viewport draws its deformer layer, its bone
+ * envelopes, and its direct Edit cage from, whose lattices and bones have no drawable to read positions off.  It
+ * pairs a [MeshOverlay] (the edges, the flags, the actives, the sizes) with each listed mesh's positions and
+ * triangle indices, so the renderer needs no resident drawable to pair it with and uploads the positions rather
+ * than capturing them.
  *
  * The positions are in the scene's world units, the frame its camera projects: a UV area's surface texels with
  * y up (the UV display mapping, u * width and (1 - v) * height), or the 2D viewport's world, x right and z up.

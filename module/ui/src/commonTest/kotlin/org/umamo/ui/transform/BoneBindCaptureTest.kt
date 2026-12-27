@@ -65,9 +65,9 @@ class BoneBindCaptureTest {
 	/**
 	 * The strip under its cage with no skin, waving on a parameter nothing else is keyed on.  The cage narrows toward its
 	 * foot, so a wave is as wide as the height it is drawn at makes it, and every key lifts the strip off its base, so the
-	 * height it is drawn at is not its base's.  Beside it are the things a
-	 * bind can trip on: a warp under no bone, a warp with no shape, a bone and a drawable under that one, which the pose
-	 * so does not draw, a bone scaled to nothing on the strip's last vertex, and a drawable with no mesh.
+	 * height it is drawn at is not its base's.  Beside it are the things a bind can trip on: a warp under no bone, a warp
+	 * with no shape, a bone and a drawable under that one, which the pose so does not draw, a bone scaled to nothing on
+	 * the strip's last vertex, and a drawable with no mesh.
 	 *
 	 * @param Function shaped A change to the strip.
 	 * @return PuppetModel The rig.

@@ -89,8 +89,8 @@ class BoneBindTest {
 	/**
 	 * Heat weights that are the same at every vertex.
 	 *
-	 * @param DoubleArray weights  One weight per segment.
-	 * @param List<Int>   unsolved The segments with no solution.
+	 * @param Float     weights  One weight per segment.
+	 * @param List<Int> unsolved The segments with no solution.
 	 * @return HeatWeights The weights.
 	 */
 	private fun evenHeat(vararg weights: Float, unsolved: List<Int> = emptyList()): HeatWeights = HeatWeights(weights.map { weight -> FloatArray(LIMB_VERTEX_COUNT) { weight } }, unsolved, 0)

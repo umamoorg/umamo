@@ -37,8 +37,8 @@ import kotlin.test.assertTrue
 /**
  * Differential validation, against the runtime, of the shapes the MOC3 export writes a skin as that no corpus file
  * holds: a skin one bone carries whole, whose segment is glued to three points its parent holds at no weight; a skin
- * over bones that share no vertex, whose segments are joined by one copy at no weight; a skin over two islands with every
- * vertex under two bones, whose segments no glue joins; a skin three bones meet in, with the drawable's keyed shape on
+ * over bones that share no vertex, whose segments are joined by one copy at no weight; a skin over two islands that no
+ * glue joins, every vertex being under two bones already; a skin three bones meet in, with the drawable's keyed shape on
  * each; a skin whose turning parent keeps some of its vertices and shares others with the bones nested under it; and a
  * blend shape that fades a skinned drawable, which every segment carries (docs/format/CMO3.md §6, "Skins: The
  * Lowering").  The runtime has to load each bake, and pose and show it as our eval poses and shows the skin.

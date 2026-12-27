@@ -409,11 +409,8 @@ private fun KeyedSelectRow(
 }
 
 /**
- * The Colors page: the viewport selection highlights and overlay colors (the collision warning, the pinned-placement
- * highlight), the Edit-mode gizmo palette (viewport.meshEdit.*) as one sub-panel per element and one for the vertex
- * weights, and the deformers (viewport.deformer.*) as one sub-panel for the warp lattice and one for the bone, each by
- * role.  Every row is a [HexColorField] bound write-through to its settings key, so an edit re-colors the viewport live
- * as it is typed.
+ * The Colors page: the viewport's highlight and overlay colors, the Edit-mode gizmo palette (viewport.meshEdit.*), and
+ * the deformers' colors (viewport.deformer.*).  An edit re-colors the viewport live as it is typed.
  *
  * @param PreferencesFolds folds The window's fold state.
  */

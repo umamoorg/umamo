@@ -107,7 +107,8 @@ fun limbVertex(column: Int, row: Int = 1): Int = row * LIMB_COLUMNS + column
 fun limbEnvelope(boneId: DeformerId): WeightEnvelope? = LIMB_BONES[boneId]?.let { bone -> WeightEnvelope(bone, 1.0, 1.0, 1.0) }
 
 /**
- * A number for each deformer, so that what is stored under one can be told from what is stored under another.
+ * A number for each deformer, so that what a vertex has under one can be told from what it has under another.  Only
+ * [LIMB_LATER_WARP] and [LIMB_LOOSE_WARP] share theirs.
  *
  * @param DeformerId deformerId The deformer.
  * @return Float The number.
@@ -129,7 +130,7 @@ fun limbOffsets(vertices: IntArray, base: Float, keys: FloatArray = floatArrayOf
 	)
 
 /**
- * Where a vertex rests under a deformer: a pair no other vertex or deformer has.
+ * Where a vertex rests under a deformer: a pair no other vertex has under it, built on [limbDeformerNumber].
  *
  * @param DeformerId deformerId  The deformer.
  * @param Int        vertexIndex The vertex.

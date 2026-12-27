@@ -1,6 +1,6 @@
 package org.umamo.runtime.model
 
-/** A default envelope's radius at the bone's head, as a share of the bone's length.  Blender's, as the next two are. */
+/** A default envelope's radius at the bone's head, as a share of the bone's length.  UMA §4.5 fixes this and the next two. */
 private const val DEFAULT_HEAD_RADIUS_SHARE = 0.1f
 
 /** A default envelope's radius at the bone's tail, as a share of the bone's length. */

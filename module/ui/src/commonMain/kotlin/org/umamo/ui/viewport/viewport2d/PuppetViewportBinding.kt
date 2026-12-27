@@ -295,12 +295,11 @@ fun rememberPuppetViewportHost(
 	}
 	// The mesh overlay the renderer draws over the art in every 2D area - the Edit cage, with the weights of the
 	// active vertex groups, the marks of what an export would take from them, and the wireframe of the shown meshes
-	// while some area shows each: derived off the UI
-	// thread from the mode, the mesh selection (or a live brush stroke), the model, the active vertex groups, and
-	// the areas' demand, and published only when what it shows changes - a Grab's preview pushes and its confirm move
-	// positions, which the overlay does not carry.  The sizes reach the running derive as a flow rather than as an
-	// effect key, so a density change never restarts it mid-derive; the demand is keyed on the service, as the areas
-	// that fill it are.
+	// while some area shows each: derived off the UI thread from the mode, the mesh selection (or a live brush
+	// stroke), the model, the active vertex groups, and the areas' demand, and published only when what it shows
+	// changes - a Grab's preview pushes and its confirm move positions, which the overlay does not carry.  The sizes
+	// reach the running derive as a flow rather than as an effect key, so a density change never restarts it
+	// mid-derive; the demand is keyed on the service, as the areas that fill it are.
 	val meshOverlaySizes = rememberUpdatedState(editMeshOverlaySizes(LocalDensity.current))
 	val overlayDemand = remember(service) { OverlayDemand() }
 	// The model a gesture or a field's scrub is previewing.  The render sync below writes it and hands it to the
@@ -323,7 +322,7 @@ fun rememberPuppetViewportHost(
 		}
 	// The deformers every 2D area draws over the art in Object and Pose mode: which warps' lattices and which bones,
 	// in which role, and the bones' envelopes while some area shows them or one is being changed.  The renderer reads
-	// their shapes off the pose it draws, so only a mode, selection, model, or armed-pick change publishes.
+	// their shapes off the pose it draws, so a pose change publishes nothing.
 	val deformerSizes = rememberUpdatedState(deformerOverlaySizes(LocalDensity.current))
 	val relationPickLink = remember(service) { mutableStateOf<RelationPickController?>(null) }
 	LaunchedEffect(service, session) {
@@ -426,8 +425,9 @@ fun rememberPuppetViewportHost(
 	LaunchedEffect(service, session) {
 		session.shownPendingDeformerForms.collect { shown -> service.setPoseOverrides(shown) }
 	}
-	// Feed the zoom-increment settings into the service and keep them live as settings change; the keys,
-	// defaults, and highlight parser are shared with the preferences window via ViewportSettings.
+	// Feed the zoom-increment, supersampling, and selection-highlight settings into the service and keep them live
+	// as settings change; the keys and defaults are shared with the preferences window through ViewportSettings and
+	// ViewportColorSetting.
 	val settings = LocalSettings.current
 	LaunchedEffect(service, settings, session) {
 		/** Pushes the current viewport settings into the render service. */
@@ -485,9 +485,8 @@ fun rememberPuppetViewportHost(
 				frameWidthPx = surfaceFrameWidthPx,
 			)
 	}
-	// The mesh overlay's colors, from the user's viewport.meshEdit settings, live: an edit in the preferences
-	// recomposes this with a new palette and the effect re-pushes it.  Its own effect rather than the
-	// settings listener above, which parses colors without their alpha.
+	// The mesh overlay's colors, from the user's over-art color settings (ViewportColorSetting), live: an edit in
+	// the preferences recomposes this with a new palette and the effect re-pushes it.
 	val meshOverlayPalette = rememberMeshOverlayPalette()
 	LaunchedEffect(service, meshOverlayPalette) {
 		service.setMeshOverlayPalette(meshOverlayPalette)

@@ -15,8 +15,8 @@ import kotlin.math.abs
  * for as far as those touch, so a triangle with no share in common is settled along the whole line it lies on and
  * never on its own.
  *
- * The export runs the rule, and the app runs it over a skin a rigger limits, so a skin fitted there has nothing left
- * for the export to take.
+ * The export runs the rule, and the app runs it where a rigger limits or binds a skin, so a skin fitted there has
+ * nothing left for the export to take.
  */
 
 /**
@@ -49,18 +49,9 @@ class CubismSkinFit(
 }
 
 /**
- * Holds these shares to what a Cubism file can hold: each vertex to [CUBISM_INFLUENCE_LIMIT] of them
- * ([limitVertexShares]), and each triangle to one that all three of its corners are held by.
- *
- * A triangle whose corners have no share in common costs nothing where the corners have room: they take copies at
- * weight 0 in a share one of them has.  Where they have none, one share is spread from the triangle until every
- * triangle it touches fits, each vertex without room letting go of its smallest weight.  It is the share of the
- * corners' that loses the least weight that way, the one the corners weigh most in between equals, and the one
- * nearest the root after that.
- *
- * The weight a vertex lets go of goes to the share that is spread, so it stays blended across the line.  A share can
- * only carry it where it is known where the vertex rests under that share, and otherwise what the vertex keeps
- * carries it whole.  The weights are rewritten in place.
+ * Holds these shares to what a Cubism file can hold, for the least weight given up: each vertex to
+ * [CUBISM_INFLUENCE_LIMIT] of them, and each triangle to one that all three of its corners are held by.  The weights are
+ * rewritten in place.
  *
  * @param IntArray triangles     The triangles to give a share, three vertex indices each.
  * @param Function carriesWeight Whether a share (first argument) can carry weight on a vertex (second) that joins it.  The
@@ -95,11 +86,7 @@ fun SkinShareWeights.fitToCubism(
 
 /**
  * Gives some vertices the weights an export would leave them with ([fitToCubism]), so that it takes nothing more from
- * them.  The whole mesh is judged as the export judges it, and only these vertices change.  A vertex joins a share only
- * at a weight above 0: an export makes the copies at weight 0 it needs, and they cost nothing.
- *
- * An export starts without the copies a run here worked with, and may take another way through the triangles.  So the
- * weights are run over again until a run takes nothing from these vertices.
+ * them.  The whole mesh is judged as the export judges it, and only these vertices change.
  *
  * @param IntArray triangles     The mesh's triangles, three vertex indices each.
  * @param IntArray vertices      The vertices whose weights may change.
@@ -115,6 +102,8 @@ fun SkinShareWeights.fitVerticesToCubism(triangles: IntArray, vertices: IntArray
 	val changeable = vertices.toHashSet()
 	var round = 0
 
+	// An export starts without the copies at weight 0 a run here worked with, and may take another way through the
+	// triangles, so the weights are run over again until a run takes nothing from these vertices.
 	while (true) {
 		val tried = SkinShareWeights(shares, weights.map { held -> held.copyOf() })
 		// Past the last round no weight changes hands, so each run leaves fewer weights than there were and one comes to an end.
@@ -130,6 +119,7 @@ fun SkinShareWeights.fitVerticesToCubism(triangles: IntArray, vertices: IntArray
 		for (shareIndex in shares.indices) {
 			for (vertexIndex in reduced) {
 				val weight = tried.weights[shareIndex][vertexIndex]
+				// An export makes the copies at weight 0 it needs, and they cost nothing.
 				val isNewCopy = weight == 0f && weights[shareIndex][vertexIndex].isNaN()
 				// The model reads a parent's weight that small as none.
 				val isNoParentWeight = shares[shareIndex] == null && weight <= SKIN_WEIGHT_TOLERANCE

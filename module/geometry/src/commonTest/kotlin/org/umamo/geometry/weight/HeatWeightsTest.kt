@@ -109,7 +109,8 @@ class HeatWeightsTest {
 
 	@Test
 	fun aPieceThatSeesNoBoneTakesItsNearest() {
-		// Three squares in a row.  Both bones are in the first two, and the middle one stands before the first for the third.
+		// Three squares in a row, with a bone in each of the first two.  From the third, the line to either bone comes back
+		// onto the middle square.
 		val mesh = joined(sheet(0.0, 0.0, 2.0, 2.0, 4, 4), sheet(3.0, 0.0, 5.0, 2.0, 4, 4), sheet(6.0, 0.0, 8.0, 2.0, 4, 4))
 		val first = WeightSegment(1.0, 0.5, 1.0, 1.5)
 		val second = WeightSegment(3.5, 0.5, 3.5, 1.5)
@@ -223,7 +224,7 @@ class HeatWeightsTest {
 }
 
 /**
- * A rectangle of triangles, two to a cell, with the diagonals turned by turns.
+ * A rectangle of triangles, two to a cell, with diagonals that alternate from cell to cell.
  *
  * @param Double   left     The left side.
  * @param Double   bottom   The bottom.

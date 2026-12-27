@@ -10,7 +10,8 @@ import org.umamo.ui.resources.*
  * the surfaces that offer it, and its wording, and everything that handles the settings as a set reads them from
  * here: the area's state (ViewportOverlayState), the overlays popover, the saved form (docs/format/UMA.md § 7.3),
  * the view.overlay.* commands, and the demand tracking (OverlayDemand).  What a setting draws is areaOverlaysFor's,
- * which maps each one onto the renderer's frame options by hand.
+ * which maps each one onto the renderer's frame options by hand, all but the cursor and the informational text, which
+ * Compose draws over the frame.
  *
  * Both work surfaces share the one catalog, and each leaves out what it cannot honor: a UV editor has no world axes.
  */
@@ -123,8 +124,8 @@ internal enum class OverlayToggle(
 	),
 
 	/**
-	 * The wireframe of every shown mesh: all of them in Object mode, and those outside the edit in Edit mode, under the
-	 * cage.  A UV editor offers no row for its islands, since they are what a click there selects.
+	 * The wireframe of every shown mesh, but in Edit mode only of those outside the edit, under the cage.  A UV editor
+	 * offers no row for its islands, since they are what a click there selects.
 	 */
 	Wireframe(
 		"wireframe",

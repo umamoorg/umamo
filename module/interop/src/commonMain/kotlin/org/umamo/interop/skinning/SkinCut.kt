@@ -70,16 +70,8 @@ internal class SkinCut(val shares: List<CutShare>, val triangleOwner: IntArray, 
 private class ShareSource(val deformerId: DeformerId?, val influence: SkinInfluence?, val memberOf: IntArray)
 
 /**
- * Cuts a skinned drawable into one share per deformer its vertices are weighted to.
- *
- * A vertex is held by each influence it is a member of, and by the parent where it leaves the parent weight, and the
- * shares are held to what a file can hold ([fitToCubism]).  A triangle then goes to the share that holds all three
- * corners with the largest weight between them, the share nearer the root on a tie.  Shares that hold no vertex in
- * common are joined by a copy at weight 0 ([joinShares]), since a file's chain is found again by the glue between its
- * meshes.
- *
- * A vertex that has to join a deformer it is not a member of is given no weight there, since where it rests is only
- * estimated ([estimatedRestOf]) and any weight on an estimate would move the art.
+ * Cuts a skinned drawable into one share per deformer its vertices are weighted to, held to what a file can hold
+ * ([fitToCubism]) and joined into one chain ([joinShares]).
  *
  * @param PuppetModel puppet   The puppet the drawable is in, for where its deformers stand.
  * @param Drawable    drawable The drawable.
@@ -107,7 +99,10 @@ internal fun skinCutOf(puppet: PuppetModel, drawable: Drawable): SkinCut? {
 			}
 		}
 	val weights = shareWeights.weights
+	// A vertex that joins an influence it is not a member of gets no weight there: where it rests is only estimated
+	// ([estimatedRestOf]), and any weight on an estimate would move the art.
 	val fit = shareWeights.fitToCubism(mesh.indices)
+	// The copies this adds are at weight 0, so every triangle keeps the owner the fit gave it.
 	joinShares(weights, shareWeights.parentShare, mesh.indices, vertexCount)
 	val kept = sources.indices.filter { shareIndex -> weights[shareIndex].any { weight -> !weight.isNaN() } }
 	val keptIndexOf = IntArray(sources.size) { -1 }
@@ -122,21 +117,12 @@ internal fun skinCutOf(puppet: PuppetModel, drawable: Drawable): SkinCut? {
 }
 
 /**
- * Joins the shares into one chain: every share comes to hold a vertex in common with another, so glue reaches each
- * of their meshes from the first.  Glue is what marks a chain in a file, and meshes it does not reach are read back
- * as meshes of their own unless they are together all of the hidden mesh they were cut from.
+ * Joins the shares into one chain, so glue reaches each of their meshes from the first.  Glue is what marks a chain
+ * in a file, and meshes it does not reach are read back as meshes of their own unless they are together all of the
+ * hidden mesh they were cut from.
  *
  * Shares with no vertex in common are joined by a copy at weight 0, which changes nothing: welded at weights 0 and
- * 1, the copy lands on the vertex's other copy.  The parent takes the copy where it is one of the two and the other
- * has a vertex with room, since the parent holds a vertex by weight alone and the copy leaves the skin as it was when
- * it is read back; otherwise the share further from the root takes it.  A share that stands alone is joined to the
- * parent, which takes the corners of the mesh's first triangle: no file seen holds a mesh of fewer points.
- *
- * Two groups that both hold every vertex twice have no room for a copy and stay apart.  Joining them would take a
- * weight, and the hidden mesh says what they are part of.
- *
- * No triangle changes hands.  A share that takes one copy holds no other corner of a triangle that vertex is in, and
- * the parent's three corners weigh nothing against the share that carries them whole.
+ * 1, the copy lands on the vertex's other copy.
  *
  * @param List<FloatArray> weights     Per share, its weight per vertex, NaN where it does not hold the vertex; rewritten.
  * @param Int              parentShare The parent's place among the shares.
@@ -154,6 +140,8 @@ private fun joinShares(weights: List<FloatArray>, parentShare: Int, triangles: I
 
 	val holding = weights.indices.filter { shareIndex -> weights[shareIndex].any { weight -> !weight.isNaN() } }
 
+	// A share that stands alone is joined to the parent, which takes a whole triangle: no file seen holds a mesh of
+	// fewer points.
 	if (holding.size == 1 && holding.single() != parentShare) {
 		val corners = if (triangles.size >= 3) triangles.take(3) else listOf(0)
 
@@ -208,7 +196,8 @@ private fun joinShares(weights: List<FloatArray>, parentShare: Int, triangles: I
 
 		val parentIsApart = parentShare in holding && group[parentShare] == apart
 		val parentIsJoined = parentShare in holding && group[parentShare] == rootGroup
-		// The share that takes the copy, and the group the copy's vertex is taken from.
+		// The share that takes the copy, and the group the copy's vertex is taken from.  The parent comes first: it holds a
+		// vertex by weight alone, so its copy leaves the skin as it was when it is read back.
 		val byTheParent =
 			when {
 				parentIsJoined -> listOf(parentShare to apart)
@@ -216,6 +205,7 @@ private fun joinShares(weights: List<FloatArray>, parentShare: Int, triangles: I
 				else -> emptyList()
 			}
 		val wanted = byTheParent + listOf(shareIndex to rootGroup, holding.first() to apart)
+		// Where neither group has a vertex with room they stay apart, since joining them would take a weight.
 		val (taker, vertexIndex) = wanted.map { (taker, from) -> taker to freeVertexOf(from) }.firstOrNull { (_, vertexIndex) -> vertexIndex >= 0 } ?: continue
 		weights[taker][vertexIndex] = 0f
 		join(holding.first(), shareIndex)

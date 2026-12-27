@@ -11,12 +11,10 @@ import org.umamo.ui.workspace.AreaOverlayHub
 import org.umamo.ui.workspace.SpaceScope
 
 /**
- * The overlay visibility commands, one per catalog toggle under the Show Overlays master, dispatching to the work
- * surface the pointer last touched: each 2D viewport and UV editor registers its area's overlay state into the shared
- * hub, and every command flips the hovered area's toggle through it (Blender's hovered-area routing, the same rule as
- * the view commands) - one lookup, no per-space branch, and a no-op when the pointer is over no work surface, or over
- * one that does not offer the overlay.  They apply whenever a viewport is present (a document open on a platform with a
- * renderer); without one they hide from the palette instead of registering as no-ops.
+ * The overlay visibility commands: the Show Overlays master, then one per toggle of the overlay catalog
+ * ([OverlayToggle]).  Each flips the overlay on the work surface the pointer last touched, and does nothing with no work
+ * surface there or on one that does not offer the overlay.  Without a viewport (no document open, or a platform with no
+ * renderer) they hide from the palette instead of registering as no-ops.
  *
  * The popover rows write the same state directly; these are the palette's and the keymap's path onto it.
  *
@@ -50,7 +48,7 @@ internal fun overlayCommands(areaOverlays: AreaOverlayHub, routing: CommandRouti
 
 	return commandTable(
 		CommandTable.Overlay,
-		// The Show Overlays master (Blender's Shift+Alt+Z): every overlay of the area at once, each toggle kept as set
+		// The Show Overlays master: every overlay of the area at once, each toggle kept as set
 		// for when it comes back.
 		Command(
 			"view.overlay.all",

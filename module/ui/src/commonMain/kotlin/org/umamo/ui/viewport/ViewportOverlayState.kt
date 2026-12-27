@@ -14,10 +14,10 @@ import org.umamo.ui.rememberIntSetting
  * What the 2D viewport and the UV editor draw OVER the rigger's art, per area: ViewportOverlayColors.kt
  * holds the colors those overlays draw in, OverlayCatalog.kt declares the settings an area has for them, and
  * this file holds an area's values of those settings and the grid geometry it draws and snaps to.  The state
- * is an area's (two viewports may show different overlays and different grids, as in Blender), parked on the
- * hosting AreaScope by the space body, written into the document's editor state as the `overlays` member of
- * the area block's `viewport` or `uv` member (docs/format/UMA.md § 7.3), and read by the overlays themselves
- * through LocalAreaOverlays.
+ * is an area's (two viewports may show different overlays and different grids), parked on the hosting
+ * AreaScope by the space body, written into the document's editor state as the `overlays` member of the area
+ * block's `viewport` or `uv` member (docs/format/UMA.md § 7.3), and read by the overlays themselves through
+ * LocalAreaOverlays.
  */
 
 /**
@@ -36,9 +36,9 @@ enum class OverlaySurface {
 /**
  * One area's overlay settings and grid: the Show Overlays master, a value for each setting its surface offers
  * ([overlaySettingsFor]), and the grid geometry the area draws and snaps to.  The master gates every overlay's EFFECT
- * while leaving each toggle as the rigger set it, so switching it back on restores the set they had (Blender's overlays
- * toggle).  What draws asks [shows], never a toggle's own value, so nothing downstream has to know a master exists.
- * The grid is the area's own once edited, else the application's, resolved through [grid].
+ * while leaving each toggle as the rigger set it, so switching it back on restores the set they had.  Drawing code reads
+ * [shows], never a toggle's own value, so an overlay follows the master without checking it.  The grid is the area's own
+ * once edited, else the application's, resolved through [grid].
  *
  * @param OverlaySurface surface The work surface this state belongs to.
  */

@@ -250,8 +250,8 @@ object Cmo3Export {
 	}
 
 	/**
-	 * The meshes a skin has the export draw anew, where the session has the skinned drawable's own mesh as the file does.
-	 * The weld is that mesh's: each vertex is written where the file had it, with the texture coordinates the file gave it.
+	 * The meshes [Cmo3ExportContext.weldKeptMeshIds] lists: the ones the export redraws for a skin whose drawable has the
+	 * same mesh in the session as in the file, so each vertex is written where the file had it.
 	 *
 	 * @param PuppetModel  edited      The session's model.
 	 * @param LoweredSkins lowered     The model with its skins written out.
@@ -261,8 +261,8 @@ object Cmo3Export {
 	 *   written as the one mesh it is.
 	 */
 	private fun weldKeptMeshIdsOf(edited: PuppetModel, lowered: LoweredSkins, diff: PuppetDiff, modelSource: CModelSource): Set<DrawableId> {
-		// A session with no skin was compared with the file unmerged.  Only one that let some of its meshes and glue go can
-		// be one that took the last skin off.
+		// A session with no skin was compared with the file's meshes as stored, so nothing is lifted yet.  Taking the last skin
+		// off deletes meshes and glue, so only an export that deletes both reads the file a second time to find it.
 		val lostMeshesAndGlue = diff.drawables.any { drawable -> drawable is EntityDiff.Deleted } && diff.glues.any { glue -> glue is GlueDiff.Deleted }
 		val lifted = lowered.stored?.lifted ?: if (lostMeshesAndGlue) Cmo3Import.fromModelSource(modelSource, liftSkinning = true) else return emptySet()
 		val sessionDrawableById = edited.drawables.associateBy { drawable -> drawable.id }

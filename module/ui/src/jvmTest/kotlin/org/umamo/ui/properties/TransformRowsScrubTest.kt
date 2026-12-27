@@ -739,7 +739,7 @@ class TransformRowsScrubTest {
 			onNodeWithText(SPINE_HEAD_RADIUS).assertExists()
 		}
 
-	/** In Pose mode, and in Edit mode for a bone the session does not edit, the Envelope rows only show. */
+	/** In Pose mode the Envelope rows only show. */
 	@Test
 	fun theEnvelopeRowsAreInertWhereTheLengthIs() =
 		runComposeUiTest {
@@ -933,12 +933,14 @@ class TransformRowsScrubTest {
 	private companion object {
 		const val ROWS_TAG = "transformRows"
 
-		/** The bone's Head X, its Length, and its own Angle, each shown by one field. */
+		/** The bone's Head X and its Length, each shown by one field. */
 		const val SPINE_HEAD_X = "300.0"
 		const val SPINE_LENGTH = "50.0"
 
 		/** The spine's default head radius, a tenth of its length, at its row's one decimal. */
 		const val SPINE_HEAD_RADIUS = "5.0"
+
+		/** The bone's own Angle, shown by one field. */
 		const val SPINE_ANGLE = "20.0"
 		const val STRIP_AREA = "viewport-1"
 		const val LOCK_ASPECT = "Lock Aspect Ratio"

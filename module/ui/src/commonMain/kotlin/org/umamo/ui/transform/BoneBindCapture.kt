@@ -111,8 +111,7 @@ private class BindNote(val messageKey: String, val arguments: List<String>, val 
 
 /**
  * Binds the selected drawables to the selected bones and warps ([bindTargets]) as one undo step, and says what could not
- * be done as asked.  With no drawable to bind it records nothing and says why.  A rerun from the operation strip speaks up
- * only when what it could not do has changed.
+ * be done as asked.  With no drawable to bind it records nothing and says why.
  *
  * @param BindMethod method How the weights are worked out.
  * @param String?    areaId The area the operation strip shows in, or null.
@@ -142,8 +141,8 @@ internal fun EditorSession.bindSelectionToBones(method: BindMethod, areaId: Stri
 }
 
 /**
- * Works out the weights of the vertices the session's selection is on, as [weightTargets] has it, again from the groups
- * their drawables have, with the groups and the limit the rigger last ran it with.  It says what could not be done as
+ * Works out again the weights of the vertices the session's selection is on ([weightTargets]), for the groups their
+ * drawables already have, with the Subset and the Limit the rigger last ran it with.  It says what could not be done as
  * asked the way a bind does.
  *
  * @param String? areaId The area the operation strip shows in, or null.
@@ -154,7 +153,7 @@ internal fun EditorSession.automaticWeightsOnSelection(areaId: String?) {
 	val verticesByDrawable = weightTargets().associate { target -> target.drawableId to target.vertices }
 	val captured = captureDrawableWorlds(current, emptyMap(), verticesByDrawable.keys.toList())
 	val notDrawn = verticesByDrawable.keys - captured.map { drawable -> drawable.drawableId }.toSet()
-	// A drawable some bone moves already has lost those vertices to its blend shapes before this.
+	// A drawable that is weighted already had lost its blend shapes on those vertices before this run.
 	val alreadyWeighted = current.drawables.filter { drawable -> drawable.isWeighted() }.mapTo(HashSet()) { drawable -> drawable.id }
 
 	if (captured.isEmpty()) {
@@ -206,8 +205,7 @@ private fun EditorSession.saidWhenNew(notesOf: (List<BindFindings>) -> List<Bind
  * @param List<DrawableId>   withoutMesh     The drawables with no mesh to weight.
  * @param List<DrawableId>   notDrawn        The drawables the default pose does not draw.
  * @param List<BindFindings> findings        What each bound drawable's bind reported.
- * @param Set<DrawableId>    alreadyWeighted The drawables whose blend shapes are not worth a note, as a bone moved some of their
- *   vertices before.
+ * @param Set<DrawableId>    alreadyWeighted The drawables that were weighted before the run, whose blend shapes get no note.
  * @return List<BindNote> The notes, empty when all of it was done.
  */
 private fun EditorSession.bindNotes(

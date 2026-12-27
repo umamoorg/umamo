@@ -20,7 +20,7 @@ import org.umamo.ui.resources.menu_select
  *
  * A command family comes in as a submenu, its rows and its rules listed from the registry, so the command tables are
  * what say which commands the submenu offers.  A family a pie draws goes under the title of the command that opens
- * the pie, and since the pie lists the same family, a grayed chip is a grayed row.  The selection rows group under a
+ * the pie, and since the pie's chips are that family's, a grayed chip is a grayed row.  The selection rows group under a
  * Select submenu, which is the Select menu itself in Object mode and its first block elsewhere, and grays out only
  * when nothing under it can be picked.  Operations driven by the pointer's position (Rip, Vertex Slide, the object
  * switch) stay off it: from a menu, the pointer is on the menu.

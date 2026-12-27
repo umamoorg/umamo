@@ -11,19 +11,17 @@ import org.umamo.ui.workspace.PickKind
 
 /*
  * The per-area render options the editor hands the render service: each work-surface area's grid geometry
- * (its own, else the application's setting) and its frame's overlays (grid lines, axes, mesh overlay,
- * wireframe and its opacity, weights, selection tint), derived from the area's ViewportOverlayState, pushed as the
- * area registers and again whenever the value changes.  The engine keeps the value on the area's slot and
- * compares it by value for freshness, so a flip or a grid edit re-renders that area alone and the other areas
- * of the document never notice.
+ * (its own, else the application's setting) and its frame's overlays (which ones draw, and how opaque), derived
+ * from the area's ViewportOverlayState, pushed as the area registers and again whenever the value changes.  The
+ * engine keeps the value on the area's slot and compares it by value for freshness, so a flip or a grid edit
+ * re-renders that area alone and the other areas of the document never notice.
  */
 
 /**
  * What one area asks the renderer to draw beyond its scene: its grid geometry and its frame overlays.
  *
  * @property GridConfig    grid  The grid's major spacing and subdivisions.
- * @property FrameOverlays frame Whether the frame draws the grid lines, the world axes, the mesh overlay, the
- *   wireframe, the vertex group weights and the selection tint, and how opaque the wireframe and the weights draw.
+ * @property FrameOverlays frame Which overlays the frame draws, and how opaque.
  */
 data class AreaOverlays(
 	val grid: GridConfig,

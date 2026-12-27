@@ -146,7 +146,7 @@ class BoneEnvelopeLayerTest {
 		assertTrue(corners.all { corner -> corner in 0 until outlinePointCount }, "the fill stays inside the full weight's outline")
 
 		/**
-		 * Twice the signed area of the triangle from the origin through two outline points.
+		 * Twice the signed area of the triangle from the bone's middle through two outline points.
 		 *
 		 * @param Int from The first point.
 		 * @param Int to   The second.

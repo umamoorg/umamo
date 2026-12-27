@@ -151,11 +151,9 @@ internal fun rememberParameterPoseWriter(liveParams: LiveParamsHandle?, session:
 @Composable
 internal fun rememberParameterPoseState(puppet: PuppetModel, liveParams: LiveParamsHandle?, session: EditorSession?): ParameterPoseState {
 	// Keyed on WHICH parameters exist, not on the model instance.  Every document edit publishes a new
-	// PuppetModel - moving a keyform key, recoloring a drawable - and a map keyed on that is thrown away
-	// and rebuilt on each one.  That is churn by itself, and worse: the effects below capture the map, so
-	// a replacement orphans their writes and the sliders stop following a live scrub until something else
-	// makes the effects run again.  The set of parameters is what this map is about, and it survives an
-	// ordinary edit.
+	// PuppetModel - moving a keyform key, recoloring a drawable - and a map keyed on that would be thrown away
+	// and rebuilt on each one, restarting the effect below and replacing the state every row holds.  The set of
+	// parameters is what this map is about, and it survives an ordinary edit.
 	val parameterIds = remember(puppet) { puppet.parameters.map { parameter -> parameter.id } }
 	val values =
 		remember(parameterIds) {

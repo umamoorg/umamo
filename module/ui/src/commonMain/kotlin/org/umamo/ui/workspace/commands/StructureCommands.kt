@@ -67,7 +67,8 @@ internal fun structureCommands(
 		) {
 			editorSession?.deleteSelectionKeepingRest()
 		},
-		// Art selected with a bone may be meant for either, so the pie asks.  Anything else has the one answer.
+		// Art selected with a bone can go under it or be bound to it, so the pie offers both.  For any other selection this
+		// is Set Parent.
 		Command(
 			"object.parent",
 			title = Res.string.cmd_object_parent,

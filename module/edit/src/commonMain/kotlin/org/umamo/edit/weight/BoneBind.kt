@@ -23,14 +23,14 @@ import org.umamo.runtime.model.nearestBone
  * Only the chosen deformers' groups are worked out.  By heat, the bones of the drawable's other groups take part, so a
  * bone worked out again takes only the vertices that are nearer to it than to them, and the other groups are scaled to
  * what it leaves.  A vertex none of the other groups gives weight to goes to the chosen bones whole.  A warp that is not
- * chosen lies no nearer than the bone it is under, so its group gives way where that bone is.  A group whose bone cannot
- * take part keeps its weights as a locked one does, since nothing says what it should give up.
+ * chosen is weighed by the bone it is under, so its group keeps no vertex from that bone where the bone is chosen.  A
+ * group whose bone cannot take part keeps its weights as a locked one does, since nothing says what it should give up.
  *
  * By envelope, a vertex gets what each envelope gives it there, all of its weights come down together where they pass 1,
  * and what is left is the parent's.
  *
  * A chosen deformer that is the drawable's own parent takes part as the others do.  Its share is what the groups leave,
- * since a skin never names the parent.  A parent that is not chosen can be let take part too ([BoneBind.parentTakesPart]):
+ * since a skin never names the parent.  A parent that is not chosen can take part too ([BoneBind.parentTakesPart]):
  * it then keeps what is nearer to it than to the chosen deformers, on the vertices they hold or get.
  */
 
@@ -88,8 +88,8 @@ class BindDrawable(val drawableId: DrawableId, val positions: FloatArray, val ve
  * @property Function        envelopeOf      A bone as the default pose draws it, with its envelope around it, or null for a bone
  *   it does not draw.
  * @property SkinShareRule?  rule            What each skin is held to beside the limit, or null for the limit alone.
- * @property Boolean         parentTakesPart Whether the drawable's own parent takes part where it is not chosen.  It gives way to
- *   a chosen deformer or a group that follows the same bone.
+ * @property Boolean         parentTakesPart Whether the drawable's own parent takes part where it is not chosen.  It does not
+ *   where a chosen deformer or another group follows the same bone.
  */
 class BoneBind(
 	val deformerIds: Set<DeformerId>,
@@ -173,9 +173,7 @@ private fun trimmed(weight: Double): Double =
 	}
 
 /**
- * Works out the skin a bind gives a drawable.  A group keeps its members' rest positions and keyed offsets, and a vertex
- * that joins one takes [BindDrawable.placesOf]'s.  A locked group keeps its members and their weights.  A bone that
- * ends up with no vertex of the drawable gets no group on it.
+ * Works out the skin a bind gives a drawable.  A locked group keeps its members and their weights.
  *
  * @param BoneBind        bind   What the bind runs with.
  * @param BindDrawable    art    The drawable.
@@ -433,7 +431,7 @@ private class EnvelopeWeigher(private val positions: FloatArray, private val env
 }
 
 /**
- * The skin with the drawable's vertices to weight weighed, limited, and fitted.
+ * The skin with the vertices of [BindDrawable.vertices] weighted by [weigher], then held to the bind's limit and rule.
  *
  * @param BoneBind      bind            What the bind runs with.
  * @param BindDrawable  art             The drawable as it is drawn.
@@ -518,6 +516,8 @@ private fun PuppetModel.boundSkinWith(
 	}
 
 	val bound = result.rebuilt(joinOffsetsOf = { deformerId -> placesOf(deformerId)?.offsets }, joinRestsOf = { deformerId -> placesOf(deformerId)?.rests })
+	// A new group that ends up with no vertex is left out, except a warp's that has no bone to take weights from.  A
+	// group that was there stays, empty or not.
 	val holding = bound.influences.filter { influence -> influence.memberCount > 0 || influence.deformerId in roles.warpsWithNoBone || skin.influenceOf(influence.deformerId) != null }
 	val findings = BindFindings(drawable.id, roles.leftOut, roles.warpsWithNoBone, outOfReach.toList(), weigher.islandsOutOfSight)
 

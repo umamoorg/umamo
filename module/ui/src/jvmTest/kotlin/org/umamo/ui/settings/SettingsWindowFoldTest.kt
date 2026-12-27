@@ -125,7 +125,7 @@ class SettingsWindowFoldTest {
 
 	/**
 	 * The Colors page's Deformers card holds one sub-panel for the warp lattice and one for the bone, each with its own
-	 * role rows: the bone's five show the bone's own settings, its Unkeyed row among them, and folding the Bone
+	 * rows: the bone's six show the bone's own settings, its Unkeyed and Envelope rows among them, and folding the Bone
 	 * sub-panel leaves the lattice's rows showing.
 	 */
 	@Test

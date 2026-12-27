@@ -15,20 +15,8 @@ import org.umamo.ui.viewport.LiveMeshPreview
 import org.umamo.ui.viewport.LocalLiveMeshPreview
 
 /**
- * A property field's scrub, carried to the renderer while it is in flight: each drag frame's model is
- * pushed as a transient preview, and the release commits once and hands the renderer back to the session.
- *
- * The session never sees a preview frame, so a whole scrub stays one undo step - the same split the
- * modal transforms use.  The preview rides PuppetRenderSync, the seam the UV editor's modal gestures
- * stream through, so every 2D area follows the drag.
- *
- * Only a scrub that previewed resyncs.  A chevron step or a typed entry commits without previewing, and
- * resyncing for it would stomp whatever another surface happened to be previewing.
- *
- * A frame is a model for most fields.  A warp or a bone moved whole or posed is a form shown in place of its keys
- * instead, its lattice or its pivot: that shows over an unkeyed pose the deformer holds itself, where a pushed
- * model's keys would stay hidden under it until the commit gave the pose up.  A bone's rest edit is a head and a tail
- * on the Edit cage alone, since editing a rest moves no art, and a bone's envelope is an outline alone.
+ * A property field's scrub, shown in every 2D area while it is in flight.  Each drag frame is a transient preview the
+ * session never sees, and the release commits once, so a whole scrub stays one undo step as a modal transform does.
  *
  * @param Function renderSync  The composition's current render-sync handle, read at each use (null with no
  *   renderer, which leaves the field committing on release alone).
@@ -77,11 +65,13 @@ internal class FieldScrubPreview(
 
 		val sync = renderSync() ?: return
 		previewing = true
+		// A form shows over an unkeyed pose the deformer holds itself.  The keys of a pushed model would stay hidden under
+		// that pose until the commit gives it up.
 		sync.previewPose(forms)
 	}
 
 	/**
-	 * Shows bones' rest points on the Edit cage as the scrub's current frame.
+	 * Shows bones' rest points on the Edit cage as the scrub's current frame.  Editing a rest moves no art.
 	 *
 	 * @param Map<DeformerId, FloatArray> world Each bone's head, then tail, in world space.
 	 */
@@ -130,6 +120,8 @@ internal class FieldScrubPreview(
 			livePreview()?.envelopeByBone = null
 		}
 
+		// Only a scrub that pushed a frame resyncs.  A chevron step or a typed entry commits without previewing, and a
+		// resync for it would stomp whatever another surface is previewing.
 		if (!previewing) {
 			return
 		}

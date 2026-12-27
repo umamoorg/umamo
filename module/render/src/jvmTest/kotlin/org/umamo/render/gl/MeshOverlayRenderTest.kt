@@ -238,9 +238,9 @@ class MeshOverlayRenderTest {
 	}
 
 	/**
-	 * A marked triangle fills and a marked vertex is ringed in the warning color, whatever either one's own role and in
-	 * every select mode, and the ones that are not marked draw as they did.  Between a vertex dot and its ring the frame is
-	 * what it is with no mark, and the ring covers the edges it crosses.
+	 * A marked triangle fills and a marked vertex is ringed in the warning color, whatever the vertex's own role and in
+	 * Vertex and Edge mode alike, and the ones that are not marked draw as they did.  Between a vertex dot and its ring the
+	 * frame is what it is with no mark, and the ring covers the edges it crosses.
 	 */
 	@Test
 	fun theMarkedVerticesAndTrianglesDrawInTheWarningColor() {
