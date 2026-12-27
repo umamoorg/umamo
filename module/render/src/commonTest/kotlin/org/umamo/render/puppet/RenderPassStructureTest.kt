@@ -1173,6 +1173,82 @@ class RenderPassStructureTest {
 	}
 
 	/**
+	 * The marked triangles fill in the warning color over the weights and under the rest of the cage, and the marked vertices
+	 * are ringed in it over the edges and under the dots, whatever the select mode, and only over the meshes that mark any
+	 * in a frame that asks.  Every other draw is an ordinary one, with whole dots.
+	 */
+	@Test
+	fun theWarningsDrawOverTheWeightsAndUnderTheDots() {
+		val source =
+			model(
+				drawables = listOf(drawable("plain", fullQuad()), drawable("art", bandQuad())),
+				backToFront = listOf(OrgChild.Drawable(DrawableId("plain")), OrgChild.Drawable(DrawableId("art"))),
+			)
+		val device = RecordingRenderDevice()
+		val renderer = posedRenderer(source, device)
+		val target = mainTarget(device)
+		renderer.setMeshOverlayPalette(MeshOverlayPalette.Classic.copy(warning = OverlayColor(0.25f, 0.5f, 0.75f, 0.8f)))
+		val weights = mapOf("art" to FloatArray(4))
+
+		for (selectMode in MeshOverlaySelectMode.entries) {
+			val overlay = overlayOver(MeshOverlayKind.Edit, selectMode, listOf("plain", "art"), weights = weights)
+			val marked = MeshOverlay(overlay.kind, overlay.selectMode, listOf(overlay.meshes[0], overlay.meshes[1].withWarnings(intArrayOf(1), intArrayOf(0), faceCount = 2)), overlay.sizes)
+
+			val draws = overlayDrawsFor(renderer, device, target, marked)
+			assertEquals(
+				listOf(PipelinePurpose.OverlayWeightFill to 4, PipelinePurpose.OverlayFaceFill to 4, PipelinePurpose.OverlayFaceFill to 0),
+				draws.take(3).map { draw -> draw.purpose to draw.baseOffset },
+				"$selectMode",
+			)
+			val ringIndex = draws.indexOfLast { draw -> draw.purpose == PipelinePurpose.OverlayEdge } + 1
+			assertEquals(PipelinePurpose.OverlayVertexDot to 4, draws[ringIndex].let { draw -> draw.purpose to draw.baseOffset }, "$selectMode: the rings come after the last edge")
+			val warnings = draws.filter { draw -> draw.warningDraw }
+			assertEquals(listOf(draws[1], draws[ringIndex]), warnings, "those two draw the marks, and no other")
+			assertEquals(listOf(0.25f, 0.5f, 0.75f, 0.8f * WARNING_FILL_ALPHA_SHARE), warnings[0].idleColor, "the triangles let what is under them through")
+			assertEquals(listOf(0.25f, 0.5f, 0.75f, 0.8f), warnings[1].idleColor)
+			assertEquals(3.5f * (1f + WARNING_RING_WIDTH_SHARE), warnings[1].holeRadiusPx, 1e-4f, "the gap starts at the dot's edge")
+			assertEquals(3.5f * (1f + 2f * WARNING_RING_WIDTH_SHARE), warnings[1].sizePx, 1e-4f, "and is as wide as the ring")
+			assertTrue(draws.none { draw -> !draw.warningDraw && draw.holeRadiusPx != 0f }, "$selectMode: the cage's own dots have no hole")
+
+			val hidden = overlayDrawsFor(renderer, device, target, marked, FrameOverlays(weightWarnings = false))
+			assertEquals(draws.filterNot { draw -> draw.warningDraw }.map { draw -> draw.purpose to draw.baseOffset }, hidden.map { draw -> draw.purpose to draw.baseOffset }, "a frame that does not ask draws the cage alone")
+			assertTrue(overlayDrawsFor(renderer, device, target, overlay).none { draw -> draw.warningDraw }, "nor is there any where no mesh marks one")
+		}
+	}
+
+	/**
+	 * A ring narrows with the dot it goes around, which keeps it off the dots beside it, and still draws at its least size
+	 * where the dots are too small to draw.
+	 */
+	@Test
+	fun aWarningsRingNarrowsWithTheDotsAndOutlastsThem() {
+		val source = model(drawables = listOf(drawable("art", bandQuad())), backToFront = listOf(OrgChild.Drawable(DrawableId("art"))))
+		val device = RecordingRenderDevice()
+		val renderer = posedRenderer(source, device)
+		val target = mainTarget(device)
+		val overlay = overlayOver(MeshOverlayKind.Edit, MeshOverlaySelectMode.Vertex, listOf("art"))
+		val marked = MeshOverlay(overlay.kind, overlay.selectMode, listOf(overlay.meshes.single().withWarnings(intArrayOf(1), IntArray(0), faceCount = 2)), overlay.sizes)
+
+		// The band's points sit 22 apart.
+		for (zoom in listOf(2f, 0.5f, 0.35f)) {
+			renderer.setCamera(ViewportCamera(0f, 0f, zoom))
+			val dots = overlayDrawsFor(renderer, device, target, marked).filter { draw -> draw.purpose == PipelinePurpose.OverlayVertexDot }
+			val ring = dots.single { draw -> draw.warningDraw }
+			val dotRadius = dots.single { draw -> !draw.warningDraw }.sizePx
+
+			assertEquals(minOf(3.5f, 22f * zoom * OVERLAY_DOT_SPACING_SHARE), dotRadius, 1e-4f, "at $zoom")
+			assertTrue(ring.holeRadiusPx - dotRadius >= WARNING_RING_MIN_WIDTH_PX, "at $zoom the gap is there")
+			assertEquals(ring.holeRadiusPx - dotRadius, ring.sizePx - ring.holeRadiusPx, 1e-4f, "and the ring as wide")
+			assertTrue(ring.sizePx + dotRadius <= 22f * zoom, "at $zoom the ring reaches ${ring.sizePx} px and the next dot starts at ${22f * zoom - dotRadius}")
+		}
+
+		renderer.setCamera(ViewportCamera(0f, 0f, 0.05f))
+		val alone = overlayDrawsFor(renderer, device, target, marked).single { draw -> draw.purpose == PipelinePurpose.OverlayVertexDot }
+		assertTrue(alone.warningDraw, "the dots are gone and the ring is not")
+		assertEquals(OVERLAY_DOT_MIN_RADIUS_PX + 2f * WARNING_RING_MIN_WIDTH_PX, alone.sizePx, 1e-4f)
+	}
+
+	/**
 	 * The weight fill among a frame's overlay draws.
 	 *
 	 * @param List<RecordedOverlayDraw> draws The overlay draws.

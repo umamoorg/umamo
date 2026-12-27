@@ -1,5 +1,6 @@
 package org.umamo.render.puppet
 
+import org.umamo.render.FrameOverlays
 import org.umamo.render.device.CompositeUniforms
 import org.umamo.render.device.DeformUniforms
 import org.umamo.render.device.DrawTextures
@@ -573,10 +574,8 @@ internal class RenderPlanEncoder(
  * @property MeshOverlay?                 overlay              The mesh overlay drawn over the art, or null
  *   for none (a capture).
  * @property MeshOverlayPalette           overlayPalette       The colors the overlay draws with.
- * @property Boolean                      drawWireframe        Whether the overlay's plain wireframe meshes
- *   (those outside the edit) draw this frame; the cage draws regardless.
- * @property Float                        wireframeOpacity     The alpha scale the wireframe meshes draw at,
- *   0 to 1; the cage keeps the palette.
+ * @property FrameOverlays                overlays             The frame's overlay options, which every overlay
+ *   drawn over the art reads.
  * @property RenderTarget?                drawOrderTarget      The draw-order target the frame's art passes write
  *   as their second draw buffer and the wireframe edges cull by, or null when the frame culls nothing.
  * @property Map<DrawableId, Int>         drawOrderOf          Each drawn drawable's back-to-front index, 1 the
@@ -596,8 +595,7 @@ internal class FrameInputs(
 	val acceleration: CompositeAcceleration,
 	val overlay: MeshOverlay?,
 	val overlayPalette: MeshOverlayPalette,
-	val drawWireframe: Boolean,
-	val wireframeOpacity: Float,
+	val overlays: FrameOverlays,
 	val drawOrderTarget: RenderTarget? = null,
 	val drawOrderOf: Map<DrawableId, Int> = emptyMap(),
 )

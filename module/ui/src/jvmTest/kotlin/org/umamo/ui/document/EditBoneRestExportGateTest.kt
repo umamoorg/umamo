@@ -3,6 +3,8 @@ package org.umamo.ui.document
 import io.github.vinceglb.filekit.PlatformFile
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ElementEditKind
 import org.umamo.format.cmo3.Cmo3
@@ -20,7 +22,6 @@ import org.umamo.ui.transform.captureDrawableWorlds
 import org.umamo.ui.transform.commitBoneRestEdit
 import org.umamo.ui.viewport.AtlasPageBinding
 import java.io.File
-import java.nio.file.Files
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -40,6 +41,9 @@ import kotlin.test.assertTrue
  * Skips without the corpus sample.
  */
 class EditBoneRestExportGateTest {
+	@get:Rule
+	val temporaryFolder = TemporaryFolder()
+
 	private val sample: File? = System.getProperty("cmo3.sample")?.let(::File)?.takeIf { it.isFile }
 
 	@Test
@@ -125,7 +129,7 @@ class EditBoneRestExportGateTest {
 			assertSameRig(after, reopened, checked, checkedArt, "the CMO3")
 
 			// The UMA: saved and reopened.
-			val umaFile = File(Files.createTempDirectory("bone-rest").toFile(), "edited.uma")
+			val umaFile = File(temporaryFolder.root, "edited.uma")
 			val written = writeUmaDocument(document, UmaModel.create(umamoWriterInfo()), after, AtlasPageBinding(after.atlas, document.textures), JsonObject(emptyMap()), PlatformFile(umaFile))
 			assertIs<UmaWriteOutcome.Written>(written, "the save succeeds: ${(written as? UmaWriteOutcome.Failed)?.reason}")
 			val umaReopened = assertIs<DocumentLoad.Loaded>(loadDocument(umaFile.readBytes(), umaFile.name, umaFile.path)).document as PuppetDocument

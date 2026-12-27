@@ -1,8 +1,7 @@
 package org.umamo.render.glsl
 
 /*
- * The mesh overlay's shaders: the Edit-mode wireframe, dots, face fills, and weight fill drawn over the art, and
- * the UV editor's islands.
+ * The mesh overlay's shaders: every line, dot, face fill, and weight fill drawn over the art or in the UV editor.
  *
  * Every overlay draw is INSTANCED over a deformed-position store: one instance per primitive, with the
  * primitive's vertex indices (and its flag) as per-instance attributes, and the quad or triangle corner
@@ -14,8 +13,9 @@ package org.umamo.render.glsl
  * one framebuffer pixel so they stay anti-aliased when the frame renders at scale 1.
  *
  * A primitive's flag is its role (0 idle, 1 selected, 2 active) in the low two bits, with the third bit (4) set when it
- * faces away from the viewer; the vertex stage tests the role alone and passes the whole flag on, and the fragment stage scales
- * a back-facing primitive's alpha by `backAlpha`.
+ * faces away from the viewer, whose alpha the fragment stage scales by `backAlpha`.  The fourth bit (8) marks a vertex or
+ * a face with a warning, which only a draw with `warningDraw` set reads: it draws the marked ones alone, all in the idle
+ * color.
  *
  * The frame is premultiplied, so the fragment writes `vec4(rgb * alpha, alpha)` for PipelineBlend.Normal.
  */
@@ -31,6 +31,9 @@ private const val QUAD_CORNER_GLSL =
 		"	return vec2(1.0, 1.0);\n" +
 		"}\n"
 
+/** The flag a warning draw's instances pass on: the idle role, so all of them take the one color, facing as they do. */
+private const val WARNING_FLAG_GLSL = "(inFlag & 4)"
+
 /** A batched instance the vertex stage leaves to another draw: every corner lands behind the far plane. */
 private const val CLIP_INSTANCE_GLSL =
 	"		vFlag = 0;\n" +
@@ -40,7 +43,7 @@ private const val CLIP_INSTANCE_GLSL =
 
 /**
  * The coverage rule an overlay fragment shader applies: a flat fill, a band around a line, or a round
- * dot.  One fragment builder serves every overlay pipeline, specialised by this.
+ * dot, which a hole makes a ring.  One fragment builder serves every overlay pipeline, specialised by this.
  */
 internal enum class OverlayShape {
 	Fill,
@@ -78,7 +81,7 @@ private fun overlayVertexPrologue(): String =
  * The face-fill vertex shader: one instance per triangle, its three corners as a per-instance ivec3,
  * each corner's position fetched from the store.  Outside Face mode only the selected faces fill, so
  * an idle instance is clipped when `fillIdle` is 0; the active face fills as selected, since the active
- * face color belongs to its dot alone.
+ * face color belongs to its dot alone.  A warning draw fills the marked faces and clips the rest.
  *
  * @param GlslDialect dialect The target flavor.
  * @return String The ready-to-compile source.
@@ -90,14 +93,15 @@ internal fun overlayFaceFillVertexShader(dialect: GlslDialect): String =
 		"layout(location = 0) in ivec3 inCorners;\n" +
 		"layout(location = 1) in int inFlag;\n" +
 		"uniform int fillIdle;\n" +
+		"uniform int warningDraw;\n" +
 		overlayVertexPrologue() +
 		"void main() {\n" +
 		"	int role = inFlag & 3;\n" +
-		"	if (fillIdle == 0 && role == 0) {\n" +
+		"	if (warningDraw == 1 ? (inFlag & 8) == 0 : (fillIdle == 0 && role == 0)) {\n" +
 		CLIP_INSTANCE_GLSL +
 		"	}\n" +
 		"	int localIndex = gl_VertexID == 0 ? inCorners.x : (gl_VertexID == 1 ? inCorners.y : inCorners.z);\n" +
-		"	vFlag = role == 2 ? (1 | (inFlag & 4)) : inFlag;\n" +
+		"	vFlag = warningDraw == 1 ? $WARNING_FLAG_GLSL : (role == 2 ? (1 | (inFlag & 4)) : inFlag);\n" +
 		"	vLocal = vec2(0.0);\n" +
 		"	gl_Position = fromScreen(toScreen(localIndex));\n" +
 		"}\n"
@@ -192,7 +196,7 @@ internal fun overlayEdgeVertexShader(dialect: GlslDialect): String =
  * The dot vertex shader: one instance per vertex (its store index is the instance index) or per
  * triangle (its centroid, from a per-instance ivec3 of corners), expanded to a six-vertex quad of
  * radius `sizePx` plus one pixel of fade.  A batched instance flagged active is clipped and drawn
- * again on top by its own draw, as the edges are.
+ * again on top by its own draw, as the edges are.  A warning draw paints the marked dots and clips the rest.
  *
  * @param GlslDialect dialect          The target flavor.
  * @param Boolean     fromFaceCentroid True for the face-centroid dots, false for the vertex dots.
@@ -203,9 +207,10 @@ internal fun overlayDotVertexShader(dialect: GlslDialect, fromFaceCentroid: Bool
 	glslHeader(dialect) +
 		(if (fromFaceCentroid) "layout(location = 0) in ivec3 inCorners;\n" else "") +
 		"layout(location = 1) in int inFlag;\n" +
+		"uniform int warningDraw;\n" +
 		overlayVertexPrologue() +
 		"void main() {\n" +
-		"	if (activeDraw == 0 && (inFlag & 3) == 2) {\n" +
+		"	if (activeDraw == 0 && (warningDraw == 1 ? (inFlag & 8) == 0 : (inFlag & 3) == 2)) {\n" +
 		CLIP_INSTANCE_GLSL +
 		"	}\n" +
 		(
@@ -220,7 +225,7 @@ internal fun overlayDotVertexShader(dialect: GlslDialect, fromFaceCentroid: Bool
 		"	float reach = sizePx + 1.0;\n" +
 		"	vec2 corner = quadCorner(gl_VertexID);\n" +
 		"	vec2 offset = vec2(corner.x * 2.0 - 1.0, corner.y) * reach;\n" +
-		"	vFlag = activeDraw == 1 ? 2 : inFlag;\n" +
+		"	vFlag = activeDraw == 1 ? 2 : (warningDraw == 1 ? $WARNING_FLAG_GLSL : inFlag);\n" +
 		"	vLocal = offset;\n" +
 		"	gl_Position = fromScreen(center + offset);\n" +
 		"}\n"
@@ -248,6 +253,7 @@ internal fun overlayFragmentShader(dialect: GlslDialect, shape: OverlayShape): S
 		"uniform vec4 activeColor;\n" +
 		"uniform float backAlpha;\n" +
 		(if (shape == OverlayShape.Band) "uniform sampler2D orderTexture;\nuniform int cullOrder;\n" else "") +
+		(if (shape == OverlayShape.Round) "uniform float holeRadiusPx;\n" else "") + // above 0, the dot is a ring around a hole of this radius, in framebuffer pixels
 		"out vec4 fragColor;\n" +
 		"void main() {\n" +
 		(
@@ -267,9 +273,21 @@ internal fun overlayFragmentShader(dialect: GlslDialect, shape: OverlayShape): S
 		"	vec4 color = role == 0 ? idleColor : (role == 1 ? selectedColor : activeColor);\n" +
 		(
 			when (shape) {
-				OverlayShape.Fill -> "	float coverage = 1.0;\n"
-				OverlayShape.Band -> "	float coverage = clamp(sizePx - abs(vLocal.y) + 0.5, 0.0, 1.0);\n"
-				OverlayShape.Round -> "	float coverage = clamp(sizePx - length(vLocal) + 0.5, 0.0, 1.0);\n"
+				OverlayShape.Fill -> {
+					"	float coverage = 1.0;\n"
+				}
+
+				OverlayShape.Band -> {
+					"	float coverage = clamp(sizePx - abs(vLocal.y) + 0.5, 0.0, 1.0);\n"
+				}
+
+				OverlayShape.Round -> {
+					"	float reach = length(vLocal);\n" +
+						"	float coverage = clamp(sizePx - reach + 0.5, 0.0, 1.0);\n" +
+						"	if (holeRadiusPx > 0.0) {\n" +
+						"		coverage = min(coverage, clamp(reach - holeRadiusPx + 0.5, 0.0, 1.0));\n" +
+						"	}\n"
+				}
 			}
 		) +
 		"	float alpha = color.a * coverage * ((vFlag & 4) != 0 ? backAlpha : 1.0);\n" +

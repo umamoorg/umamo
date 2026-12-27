@@ -177,7 +177,7 @@ public data class UmaPartComposite(
 /**
  * UMA §4.5: one deformer.  [kind] decides which of the kind-specific properties are required and which
  * are not allowed: a warp carries [rows], [columns], and [isQuadTransform]; a rotation carries
- * [baseAngle] and [length] and may carry [flipX] and [flipY].
+ * [baseAngle] and [length] and may carry [envelope], [flipX], and [flipY].
  *
  * @property String           id              The deformer id.
  * @property UmaDeformerKind  kind            Warp or rotation.
@@ -195,6 +195,7 @@ public data class UmaPartComposite(
  * @property Boolean?         isQuadTransform A warp's interpolation mode.
  * @property Float?           baseAngle       A rotation's reference angle.
  * @property Float?           length          A rotation's length as a bone, in its own space.
+ * @property UmaBoneEnvelope? envelope        A rotation's own envelope as a bone, absent for the default one of its length.
  * @property Boolean?         flipX           A rotation's static horizontal reflection, absent when false.
  * @property Boolean?         flipY           A rotation's static vertical reflection, absent when false.
  * @property UmaDeformerGrid? geometry        UMA §4.11: the geometry keyform grid, absent when unkeyed.
@@ -219,11 +220,26 @@ public data class UmaDeformer(
 	val isQuadTransform: Boolean? = null,
 	val baseAngle: Float? = null,
 	val length: Float? = null,
+	val envelope: UmaBoneEnvelope? = null,
 	val flipX: Boolean? = null,
 	val flipY: Boolean? = null,
 	val geometry: UmaDeformerGrid? = null,
 	val channels: Map<UmaFormChannel, UmaChannelGrid>? = null,
 	val blendShapes: List<UmaDeformerBlendShape>? = null,
+)
+
+/**
+ * UMA §4.5: the region around a bone that a bind by envelope gives weight to, in the rotation's own space.
+ *
+ * @property Float headRadius The radius at the bone's head.
+ * @property Float tailRadius The radius at its tail.
+ * @property Float falloff    How far past the radius the weight fades to none.
+ */
+@Serializable
+public data class UmaBoneEnvelope(
+	val headRadius: Float,
+	val tailRadius: Float,
+	val falloff: Float,
 )
 
 /**

@@ -2,6 +2,7 @@ package org.umamo.edit.property
 
 import org.umamo.runtime.model.AlphaBlendMode
 import org.umamo.runtime.model.BlendMode
+import org.umamo.runtime.model.BoneEnvelope
 import org.umamo.runtime.model.ColorRgb
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
@@ -14,6 +15,7 @@ import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RuntimeTarget
 import org.umamo.runtime.model.SkinBinding
+import org.umamo.runtime.model.envelopeOrDefault
 import org.umamo.runtime.model.multiplyColor
 import org.umamo.runtime.model.opacity
 import org.umamo.runtime.model.screenColor
@@ -457,8 +459,9 @@ fun PuppetModel.withDeformerBaseAngle(id: DeformerId, angle: Float): PuppetModel
 }
 
 /**
- * Returns a copy of [this] with the bone [id]'s length set to [length], sharing every other entity.  A no-op (no
- * such deformer, a warp deformer - which has no length - or the length already matches) returns the same instance.
+ * Returns a copy of [this] with the bone [id]'s length set to [length] and its own envelope scaled with it
+ * ([withLength]), sharing every other entity.  A no-op (no such deformer, a warp deformer - which has no length - or
+ * the length already matches) returns the same instance.
  *
  * @param DeformerId id     The bone to change.
  * @param Float      length The new length, in the bone's own space; a negative one is taken as none.
@@ -471,17 +474,64 @@ fun PuppetModel.withBoneLength(id: DeformerId, length: Float): PuppetModel {
 		return this
 	}
 
-	val deformer = deformers[index]
-	val clamped = length.coerceAtLeast(0f)
+	val deformer = deformers[index] as? Deformer.Rotation ?: return this
+	val lengthened = deformer.withLength(length)
 
-	if (deformer !is Deformer.Rotation || deformer.length == clamped) {
+	if (lengthened === deformer) {
 		return this
 	}
 
 	val updated = deformers.toMutableList()
-	updated[index] = deformer.copy(length = clamped)
+	updated[index] = lengthened
 
 	return copy(deformers = updated)
+}
+
+/**
+ * This bone at a new length, with an envelope of its own scaled by as much, so that it keeps its shape around the bone.
+ * A bone that shrinks to no length, or grows from none, has no shape to keep and goes back to the default envelope.
+ *
+ * @param Float length The new length, in the bone's own space; a negative one is taken as none.
+ * @return Deformer.Rotation The bone, or this one when the length is the one it has.
+ */
+fun Deformer.Rotation.withLength(length: Float): Deformer.Rotation {
+	val clamped = length.coerceAtLeast(0f)
+
+	if (clamped == this.length) {
+		return this
+	}
+
+	// From no length the factor is infinite.
+	val factor = clamped / this.length
+	val scaled =
+		envelope?.takeIf { factor > 0f && factor.isFinite() }?.let { own ->
+			BoneEnvelope(own.headRadius * factor, own.tailRadius * factor, own.falloff * factor)
+		}
+
+	return copy(length = clamped, envelope = scaled)
+}
+
+/**
+ * This model with the sizes of bones' envelopes set.  A bone whose envelope already has its sizes, by its own or by
+ * default, is left as it is, so a bone keeps the default until a size really changes.
+ *
+ * @param Map<DeformerId, BoneEnvelope> envelopeByBone The new sizes per bone, in the bone's own space; a negative one is
+ *   taken as none, and an id that names no bone is passed over.
+ * @return PuppetModel The model with the envelopes, or this one when nothing changed.
+ */
+fun PuppetModel.withBoneEnvelopes(envelopeByBone: Map<DeformerId, BoneEnvelope>): PuppetModel {
+	val resized = LinkedHashMap<DeformerId, Deformer.Rotation>()
+
+	for ((boneId, envelope) in envelopeByBone) {
+		val bone = deformerById[boneId] as? Deformer.Rotation ?: continue
+		val clamped = BoneEnvelope(envelope.headRadius.coerceAtLeast(0f), envelope.tailRadius.coerceAtLeast(0f), envelope.falloff.coerceAtLeast(0f))
+
+		if (clamped != bone.envelopeOrDefault) {
+			resized[boneId] = bone.copy(envelope = clamped)
+		}
+	}
+
+	return if (resized.isEmpty()) this else copy(deformers = deformers.map { deformer -> resized[deformer.id] ?: deformer })
 }
 
 /**

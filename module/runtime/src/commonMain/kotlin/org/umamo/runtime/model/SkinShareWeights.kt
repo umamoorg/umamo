@@ -3,11 +3,8 @@ package org.umamo.runtime.model
 /*
  * A skinned drawable's weights as shares: the parent's and each influence's, one weight per vertex.
  *
- * A Cubism file welds a vertex between two meshes at most (CMO3 §3 Skinning Chains), so an export holds every vertex
- * to two shares, and the weight tools hold a vertex to as many as they are asked to by the same steps.  Both read the
- * shares, their order, and the limit from here, so the export finds no vertex over the limit in a skin a tool has
- * limited.  A triangle can still cost a weight there: a file draws it from one mesh, and three corners that are each
- * within the limit may have no share in common.
+ * A weight tool and an export each hold a vertex to so many shares.  Both read the shares, their order, and the limit
+ * from here, so an export finds no vertex over its limit in a skin a tool has held to the same one.
  */
 
 /**

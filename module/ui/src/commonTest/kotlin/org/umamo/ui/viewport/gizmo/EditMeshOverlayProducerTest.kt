@@ -15,6 +15,7 @@ import org.umamo.render.puppet.MeshOverlaySelectMode
 import org.umamo.render.puppet.MeshOverlaySizes
 import org.umamo.render.puppet.MeshStyle
 import org.umamo.render.puppet.OVERLAY_WEIGHT_UNHELD
+import org.umamo.render.puppet.overlayFlagIsWarning
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.ElementOwner
@@ -369,6 +370,67 @@ class EditMeshOverlayProducerTest {
 
 		assertSame(plain.meshes.single(), assertNotNull(producer.produce(EditorMode.Edit, selection, edited, sizes)).meshes.single(), "without the weights it is the cage again")
 	}
+
+	/**
+	 * The rig's second vertex is under both bones and the parent, over what a file holds.  It is marked over whatever flag it
+	 * has, on the cage alone, and only for a surface that asks.
+	 */
+	@Test
+	fun aVertexAnExportWouldTakeWeightFromIsMarked() {
+		val producer = EditMeshOverlayProducer()
+		val model = skinnedGizmoRigModel()
+		val selection = selectionOf(MeshSelectMode.Vertex, listOf(MeshElement.Vertex(0), MeshElement.Vertex(1)))
+		val everyMesh = setOf(RIG_QUAD, RIG_OTHER, RIG_HIDDEN)
+
+		val marked = assertNotNull(producer.produce(EditorMode.Edit, selection, model, sizes, marksLoss = true)).meshes.single()
+		assertEquals(listOf<Byte>(1, 10, 0, 0), marked.vertexFlags.toList(), "the active vertex, and marked")
+		assertTrue(marked.faceFlags.none(::overlayFlagIsWarning), "its triangles have a deformer in common")
+
+		val nothingSelected = assertNotNull(producer.produce(EditorMode.Edit, MeshSelection.editingDrawables(listOf(RIG_QUAD)), model, sizes, wireframeOver = everyMesh, marksLoss = true))
+		assertEquals(listOf(false, false, true), nothingSelected.meshes.map { mesh -> mesh.vertexFlags.any(::overlayFlagIsWarning) }, "the cage's mesh alone, with nothing selected too")
+
+		assertTrue(assertNotNull(producer.produce(EditorMode.Edit, selection, model, sizes)).meshes.single().vertexFlags.none(::overlayFlagIsWarning), "no surface asks")
+		val objectMode = assertNotNull(producer.produce(EditorMode.Object, selection, model, sizes, wireframeOver = everyMesh, marksLoss = true))
+		assertTrue(objectMode.meshes.all { mesh -> mesh.vertexFlags.isEmpty() }, "the Object-mode wireframe marks none")
+	}
+
+	/** The marks keep the arrays the renderer compares by identity, and go once the weights fit. */
+	@Test
+	fun theMarksAreKeptUntilTheLossOrTheSelectionChanges() {
+		val producer = EditMeshOverlayProducer()
+		val model = skinnedGizmoRigModel()
+		val selection = selectionOf(MeshSelectMode.Vertex, listOf(MeshElement.Vertex(0)))
+		val first = assertNotNull(producer.produce(EditorMode.Edit, selection, model, sizes, vertexGroups = emptyMap(), marksLoss = true))
+		assertSame(first, producer.produce(EditorMode.Edit, selection, model, sizes, vertexGroups = emptyMap(), marksLoss = true), "unchanged input")
+
+		val moved =
+			withQuadSkin(model) { skin -> SkinBinding(skin.influences.map { influence -> influence.copy(restPositions = FloatArray(influence.restPositions.size) { coordinate -> influence.restPositions[coordinate] + 5f }) }) }
+		assertSame(first, producer.produce(EditorMode.Edit, selection, moved, sizes, vertexGroups = emptyMap(), marksLoss = true), "a move changes no weight")
+
+		val stillOver = withUpperWeights(model, 0.6f)
+		val edited = assertNotNull(producer.produce(EditorMode.Edit, selection, stillOver, sizes, vertexGroups = emptyMap(), marksLoss = true))
+		assertNotSame(first.meshes.single().vertexWeights, edited.meshes.single().vertexWeights)
+		assertSame(first.meshes.single().vertexFlags, edited.meshes.single().vertexFlags, "a weight edit that leaves the same vertex over the limit re-flags nothing")
+
+		val reselected = assertNotNull(producer.produce(EditorMode.Edit, selectionOf(MeshSelectMode.Vertex, listOf(MeshElement.Vertex(2))), stillOver, sizes, vertexGroups = emptyMap(), marksLoss = true))
+		assertEquals(listOf<Byte>(0, 8, 2, 0), reselected.meshes.single().vertexFlags.toList(), "another selection keeps the mark")
+
+		// The two bones carry the vertex whole, so the parent lets go and nothing is over the limit.
+		val fitting = withUpperWeights(model, 0.75f)
+		val plain = assertNotNull(producer.produce(EditorMode.Edit, selection, model, sizes))
+		assertSame(plain.meshes.single(), assertNotNull(producer.produce(EditorMode.Edit, selection, model, sizes, previewed = fitting, marksLoss = true)).meshes.single(), "a preview that fits shows the cage as it is")
+		assertEquals(listOf<Byte>(2, 8, 0, 0), assertNotNull(producer.produce(EditorMode.Edit, selection, model, sizes, marksLoss = true)).meshes.single().vertexFlags.toList(), "and the marks are back once it is dropped")
+	}
+
+	/**
+	 * The rig with another weight for its second vertex in the upper bone's group.
+	 *
+	 * @param PuppetModel model  The rig.
+	 * @param Float       weight The weight.
+	 * @return PuppetModel The edited rig.
+	 */
+	private fun withUpperWeights(model: PuppetModel, weight: Float): PuppetModel =
+		withQuadSkin(model) { skin -> SkinBinding(skin.influences.map { influence -> if (influence.deformerId == RIG_UPPER_BONE) influence.copy(weights = floatArrayOf(1f, weight)) else influence }) }
 
 	/**
 	 * One fresh derive in Edit mode.

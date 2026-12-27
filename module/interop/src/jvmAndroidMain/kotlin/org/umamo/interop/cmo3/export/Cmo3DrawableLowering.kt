@@ -200,7 +200,7 @@ internal class Cmo3DrawableLowering(
 	/**
 	 * Records a drawable whose written mesh diverged from its imported weld, for the aggregated notice.
 	 *
-	 * Synthesized drawables (no baseline) and segments whose skinned drawable's own mesh matches the file are skipped.
+	 * Synthesized drawables (no baseline) and the meshes that keep the file's weld ([weldKeptMeshIds]) are skipped.
 	 *
 	 * @param DrawableId drawableId     The written mesh.
 	 * @param Drawable   editedDrawable The mesh as it is written.

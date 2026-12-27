@@ -19,10 +19,14 @@ class AreaOverlaysTest {
 	/** The application's grid the tests hand the area. */
 	private val applicationGrid = GridConfig(100f, 10)
 
-	/** What a default 2D area asks for: everything but the wireframe, the weights, and every deformer, whose rows are off by default. */
-	private val viewportDefaults = FrameOverlays(gridLines = true, axes = true, meshOverlay = true, wireframe = false, allLattices = false, allBones = false, weights = false)
+	/**
+	 * What a default 2D area asks for: everything but the wireframe, the weights, the bone envelopes, and every deformer,
+	 * whose rows are off by default.
+	 */
+	private val viewportDefaults =
+		FrameOverlays(gridLines = true, axes = true, meshOverlay = true, wireframe = false, allLattices = false, allBones = false, boneEnvelopes = false, weights = false)
 
-	/** A default 2D state asks for everything but the wireframe, the weights, and every deformer, on the application's grid. */
+	/** A default 2D state asks for everything but the rows that start off, on the application's grid. */
 	@Test
 	fun aDefaultViewportStateAsksForEverythingButTheWireframe() {
 		assertEquals(AreaOverlays(applicationGrid, viewportDefaults), areaOverlaysFor(ViewportOverlayState(OverlaySurface.Viewport2D), applicationGrid))
@@ -32,46 +36,52 @@ class AreaOverlaysTest {
 	@Test
 	fun eachFlagReachesTheFrame() {
 		val state = ViewportOverlayState(OverlaySurface.Viewport2D)
-		state.showGrid = false
+		state[OverlayToggle.Grid] = false
 		assertEquals(AreaOverlays(GridConfig(50f, 4), viewportDefaults.copy(gridLines = false)), areaOverlaysFor(state, GridConfig(50f, 4)))
-		state.showGrid = true
-		state.showAxes = false
+		state[OverlayToggle.Grid] = true
+		state[OverlayToggle.Axes] = false
 		assertEquals(viewportDefaults.copy(axes = false), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
-		state.showAxes = true
-		state.showWireframe = true
+		state[OverlayToggle.Axes] = true
+		state[OverlayToggle.Wireframe] = true
 		assertEquals(viewportDefaults.copy(wireframe = true), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
-		state.showWireframe = false
-		state.showSelectionTint = false
+		state[OverlayToggle.Wireframe] = false
+		state[OverlayToggle.SelectionTint] = false
 		assertEquals(viewportDefaults.copy(selectionTint = false), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
-		state.showSelectionTint = true
-		state.showWarps = true
+		state[OverlayToggle.SelectionTint] = true
+		state[OverlayToggle.Warps] = true
 		assertEquals(viewportDefaults.copy(allLattices = true), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
-		state.showWarps = false
-		state.showBones = true
+		state[OverlayToggle.Warps] = false
+		state[OverlayToggle.Bones] = true
 		assertEquals(viewportDefaults.copy(allBones = true), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
-		state.showBones = false
-		state.wireframeOpacity = 0.3f
+		state[OverlayToggle.Bones] = false
+		state[OverlayToggle.BoneEnvelopes] = true
+		assertEquals(viewportDefaults.copy(boneEnvelopes = true), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
+		state[OverlayToggle.BoneEnvelopes] = false
+		state[OverlayOpacity.Wireframe] = 0.3f
 		assertEquals(viewportDefaults.copy(wireframeOpacity = 0.3f), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
-		state.wireframeOpacity = 1f
-		state.cullHiddenWireframe = false
+		state[OverlayOpacity.Wireframe] = 1f
+		state[OverlayToggle.CullHidden] = false
 		assertEquals(viewportDefaults.copy(wireframeCulling = false), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
-		state.cullHiddenWireframe = true
-		state.deformerOpacity = 0.4f
+		state[OverlayToggle.CullHidden] = true
+		state[OverlayOpacity.Deformers] = 0.4f
 		assertEquals(viewportDefaults.copy(deformerOpacity = 0.4f), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
-		state.deformerOpacity = 1f
-		state.dimBackFacing = false
+		state[OverlayOpacity.Deformers] = 1f
+		state[OverlayToggle.DimBackFacing] = false
 		assertEquals(viewportDefaults.copy(dimBackFacing = false), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
-		state.dimBackFacing = true
-		state.backFacingOpacity = 0.55f
+		state[OverlayToggle.DimBackFacing] = true
+		state[OverlayOpacity.BackFacing] = 0.55f
 		assertEquals(viewportDefaults.copy(backFacingOpacity = 0.55f), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
-		state.backFacingOpacity = FrameOverlays.DEFAULT_BACK_FACING_OPACITY
-		state.showWeights = true
+		state[OverlayOpacity.BackFacing] = FrameOverlays.DEFAULT_BACK_FACING_OPACITY
+		state[OverlayToggle.Weights] = true
 		assertEquals(viewportDefaults.copy(weights = true), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
-		state.showWeights = false
-		state.weightOpacity = 0.2f
+		state[OverlayToggle.Weights] = false
+		state[OverlayToggle.WeightWarnings] = false
+		assertEquals(viewportDefaults.copy(weightWarnings = false), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
+		state[OverlayToggle.WeightWarnings] = true
+		state[OverlayOpacity.Weights] = 0.2f
 		assertEquals(viewportDefaults.copy(weightOpacity = 0.2f), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
-		state.weightOpacity = FrameOverlays.DEFAULT_WEIGHT_OPACITY
-		state.zeroWeights = ZeroWeights.All
+		state[OverlayOpacity.Weights] = FrameOverlays.DEFAULT_WEIGHT_OPACITY
+		state[OverlayZeroWeights] = ZeroWeights.All
 		assertEquals(viewportDefaults.copy(zeroWeights = ZeroWeights.All), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
 	}
 
@@ -91,12 +101,13 @@ class AreaOverlaysTest {
 	@Test
 	fun theMasterOffHidesEveryFrameFlag() {
 		val state = ViewportOverlayState(OverlaySurface.Viewport2D)
-		state.showWireframe = true
-		state.showWarps = true
-		state.showBones = true
-		state.showWeights = true
-		state.weightOpacity = 0.2f
-		state.wireframeOpacity = 0.5f
+		state[OverlayToggle.Wireframe] = true
+		state[OverlayToggle.Warps] = true
+		state[OverlayToggle.Bones] = true
+		state[OverlayToggle.BoneEnvelopes] = true
+		state[OverlayToggle.Weights] = true
+		state[OverlayOpacity.Weights] = 0.2f
+		state[OverlayOpacity.Wireframe] = 0.5f
 		state.showOverlays = false
 		assertEquals(
 			AreaOverlays(
@@ -112,8 +123,10 @@ class AreaOverlaysTest {
 					allLattices = false,
 					dimBackFacing = false,
 					allBones = false,
+					boneEnvelopes = false,
 					weights = false,
 					weightOpacity = 0.2f,
+					weightWarnings = false,
 				),
 			),
 			areaOverlaysFor(state, GridConfig(25f, 5)),
@@ -121,39 +134,44 @@ class AreaOverlaysTest {
 	}
 
 	/**
-	 * A UV editor never asks for the world axes, the wireframe, the weights, every deformer, the tint off, or the
-	 * lattices faded, whatever its flags say; its wireframe opacity rides along.
+	 * Every setting changes what the renderer is asked for, but the two overlays Compose draws over the frame.  The mapping
+	 * is written by hand, so this is what finds a setting it leaves out.
 	 */
 	@Test
-	fun aUvEditorNeverAsksForAxesOrTheWireframe() {
+	fun everySettingReachesTheFrame() {
+		val drawnByCompose = setOf<OverlaySetting<*>>(OverlayToggle.Cursor, OverlayToggle.Info)
+		val atDefaults = areaOverlaysFor(ViewportOverlayState(OverlaySurface.Viewport2D), applicationGrid)
+
+		for (setting in overlaySettingsFor(OverlaySurface.Viewport2D)) {
+			val state = ViewportOverlayState(OverlaySurface.Viewport2D)
+			state.deviate(setting)
+
+			assertEquals(setting !in drawnByCompose, areaOverlaysFor(state, applicationGrid) != atDefaults, "$setting")
+		}
+	}
+
+	/** A UV editor asks for its grid, its mesh overlay, and its islands' opacity, and for nothing it offers no setting for. */
+	@Test
+	fun aUvEditorAsksForItsOwnOverlaysOnly() {
 		val state = ViewportOverlayState(OverlaySurface.UvEditor)
-		state.showWireframe = true
-		state.showSelectionTint = false
-		state.showWarps = true
-		state.showBones = true
-		state.cullHiddenWireframe = false
-		state.wireframeOpacity = 0.3f
-		state.deformerOpacity = 0.4f
-		state.backFacingOpacity = 0.55f
-		state.showWeights = true
-		state.weightOpacity = 0.2f
-		state.zeroWeights = ZeroWeights.None
+		state[OverlayOpacity.Wireframe] = 0.3f
 		assertEquals(
 			FrameOverlays(
 				gridLines = true,
 				axes = false,
 				meshOverlay = true,
 				wireframe = false,
-				selectionTint = true,
+				selectionTint = false,
 				wireframeOpacity = 0.3f,
-				wireframeCulling = true,
+				wireframeCulling = false,
 				allLattices = false,
 				dimBackFacing = false,
 				allBones = false,
+				boneEnvelopes = false,
 				weights = false,
+				weightWarnings = false,
 			),
 			areaOverlaysFor(state, applicationGrid).frame,
-			"its own opacity rides along, while the lattices it never draws stay whole",
 		)
 	}
 
@@ -172,13 +190,13 @@ class AreaOverlaysTest {
 		assertFalse(areaOverlaysFor(state, applicationGrid).frame.allLattices, "both rows start off")
 		assertFalse(areaOverlaysFor(state, applicationGrid).frame.allBones)
 
-		state.showWarps = true
+		state[OverlayToggle.Warps] = true
 		val warps = areaOverlaysFor(state, applicationGrid).frame
 		assertTrue(warps.allLattices)
 		assertFalse(warps.allBones, "the warps' row draws no idle bone")
 
-		state.showWarps = false
-		state.showBones = true
+		state[OverlayToggle.Warps] = false
+		state[OverlayToggle.Bones] = true
 		val bones = areaOverlaysFor(state, applicationGrid).frame
 		assertFalse(bones.allLattices, "the bones' row draws no idle lattice")
 		assertTrue(bones.allBones)

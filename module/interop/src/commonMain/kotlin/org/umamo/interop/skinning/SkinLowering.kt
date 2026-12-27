@@ -108,6 +108,8 @@ class StoredChains(val stored: PuppetModel, val lifted: PuppetModel, val chains:
  * @property List<IntArray>   segmentVertices Per segment: the skinned mesh's vertex that each of its vertices is.
  * @property PartId?          partId          The part the segments stand in, or null when they stand at the root.
  * @property Int              vertexCount     The skinned mesh's vertex count.
+ * @property Boolean          isInPieces      Whether some of the segments are joined to the others by no glue, as the islands of
+ *   a mesh can be.
  */
 class LoweredChain(
 	val drawableId: DrawableId,
@@ -116,7 +118,14 @@ class LoweredChain(
 	val segmentVertices: List<IntArray>,
 	val partId: PartId?,
 	val vertexCount: Int,
-)
+	val isInPieces: Boolean,
+) {
+	/**
+	 * Whether the segments' part is named after the hidden mesh they were cut from, by which a CMO3 is read back with
+	 * its pieces together (CMO3 §3 Skinning Chains, "Pieces no glue joins").
+	 */
+	val isNamedByPart: Boolean get() = originalId != null && partId?.raw == originalId.raw + SKINNING_PART_ID_SUFFIX
+}
 
 /**
  * What lowering a puppet's skins gave.
@@ -146,12 +155,15 @@ class LoweredSkins(
 ) {
 	/**
 	 * What an export says of the skins a file could not hold exactly: one finding naming the drawables whose weights
-	 * were given up in part, and one naming those a glue was written onto less strongly.
+	 * were given up in part, one naming those a glue was written onto less strongly, and one naming those the file is
+	 * read back as several drawables of.
 	 *
-	 * @param PuppetModel session The puppet the skins were lowered from, for the drawables' names.
+	 * @param PuppetModel session         The puppet the skins were lowered from, for the drawables' names.
+	 * @param Boolean     partJoinsPieces Whether the format is read with pieces no glue joins taken together by the part
+	 *   that names their hidden mesh, as a CMO3 is.
 	 * @return List<ExportNotice> The findings; empty when every skin was written exactly.
 	 */
-	fun notices(session: PuppetModel): List<ExportNotice> {
+	fun notices(session: PuppetModel, partJoinsPieces: Boolean): List<ExportNotice> {
 		val nameById = session.drawables.associate { drawable -> drawable.id to drawable.name }
 
 		/**
@@ -164,7 +176,13 @@ class LoweredSkins(
 		fun finding(ids: List<DrawableId>, reasonOf: (List<String>) -> ExportNoticeReason): ExportNotice? =
 			ids.takeIf { named -> named.isNotEmpty() }?.let { named -> ExportNotice.UnsupportedChange(ExportEntityCategory.Drawable, null, reasonOf(named.map { id -> nameById[id] ?: id.raw })) }
 
-		return listOfNotNull(finding(limitedDrawableIds, ExportNoticeReason::SkinWeightsReduced), finding(weakenedGlueDrawableIds, ExportNoticeReason::SkinGlueWeakened))
+		val inPieces = chains.filter { chain -> chain.isInPieces && !(partJoinsPieces && chain.isNamedByPart) }.map { chain -> chain.drawableId }
+
+		return listOfNotNull(
+			finding(limitedDrawableIds, ExportNoticeReason::SkinWeightsReduced),
+			finding(weakenedGlueDrawableIds, ExportNoticeReason::SkinGlueWeakened),
+			finding(inPieces, ExportNoticeReason::SkinReopensInPieces),
+		)
 	}
 }
 
@@ -315,6 +333,8 @@ private fun lowerSkinsOnto(puppet: PuppetModel, renamed: RenamedStoredChains?, t
 					segmentVertices = chain.objects.segmentVertices,
 					partId = chain.objects.segments.firstOrNull()?.let { segment -> partOfDrawable[segment.id] },
 					vertexCount = checkNotNull(chain.drawable.mesh).vertexCount,
+					// The cut leaves a segment unjoined only where its every vertex is in another too, so each piece has glue.
+					isInPieces = gluedGroups(chain.objects.glues) { glue -> glue.meshA to glue.meshB }.size > 1,
 				)
 			},
 		limitedDrawableIds = limited,

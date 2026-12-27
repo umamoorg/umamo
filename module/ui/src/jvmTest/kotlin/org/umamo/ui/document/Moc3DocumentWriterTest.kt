@@ -1,10 +1,11 @@
 package org.umamo.ui.document
 
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
 import org.umamo.interop.ExportFormat
 import org.umamo.interop.ExportReport
 import org.umamo.interop.moc3.Moc3Sidecars
 import org.umamo.storage.platformFileFromSavedPath
-import java.nio.file.Files
 import kotlin.io.path.createDirectories
 import kotlin.io.path.writeBytes
 import kotlin.test.Test
@@ -18,6 +19,9 @@ import kotlin.test.assertEquals
  * seam is the thing being exercised.
  */
 class Moc3DocumentWriterTest {
+	@get:Rule
+	val temporaryFolder = TemporaryFolder()
+
 	/**
 	 * A bundle whose family is a moc, a manifest, and one subfoldered texture page.
 	 *
@@ -41,7 +45,7 @@ class Moc3DocumentWriterTest {
 
 	@Test
 	fun anEmptyDestinationReportsNothingToOverwrite() {
-		val directory = Files.createTempDirectory("umamo-export")
+		val directory = temporaryFolder.root.toPath()
 		val destination = platformFileFromSavedPath(directory.resolve("Model.moc3").toString())
 
 		assertEquals(emptyList(), existingBundleFiles(destination, bundleOf("Model")))
@@ -51,7 +55,7 @@ class Moc3DocumentWriterTest {
 	fun everyExistingFamilyFileIsReported() {
 		// A prior export's family, the subfoldered texture included - the case the native save dialog
 		// cannot warn about, because the rigger only picked the moc.
-		val directory = Files.createTempDirectory("umamo-export")
+		val directory = temporaryFolder.root.toPath()
 		directory.resolve("Model.moc3").writeBytes(byteArrayOf(9))
 		directory.resolve("Model.model3.json").writeBytes(byteArrayOf(9))
 		directory.resolve("Model.2048").createDirectories()
@@ -67,7 +71,7 @@ class Moc3DocumentWriterTest {
 
 	@Test
 	fun anUnrelatedNeighborIsNotReported() {
-		val directory = Files.createTempDirectory("umamo-export")
+		val directory = temporaryFolder.root.toPath()
 		directory.resolve("Other.model3.json").writeBytes(byteArrayOf(9))
 		val destination = platformFileFromSavedPath(directory.resolve("Model.moc3").toString())
 

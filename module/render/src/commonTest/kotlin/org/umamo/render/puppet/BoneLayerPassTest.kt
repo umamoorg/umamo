@@ -21,7 +21,8 @@ import kotlin.test.assertTrue
  * Pins what the renderer records for the bones of its deformer layer, on a [RecordingRenderDevice]: within a role
  * the lattices first and then the bones, each bone batch as its fill at a share of the color's alpha, then its lines,
  * then its dots; the hovered bone in the bone hover color after the rest of its role; idle bones only in a frame that
- * shows every bone, whatever it shows of the lattices; and an upload only for a bone the pose moved.
+ * shows every bone, whatever it shows of the lattices; and an upload only for a bone the pose moved.  The bones'
+ * envelopes go in before all of it.
  */
 class BoneLayerPassTest {
 	private val viewportSize = 64
@@ -35,6 +36,7 @@ class BoneLayerPassTest {
 			boneActive = OverlayColor(0.7f, 0.8f, 0.9f, 1f),
 			bonePending = OverlayColor(0.9f, 0.6f, 0.1f, 1f),
 			boneHover = OverlayColor(1f, 0f, 0.5f, 0.6f),
+			boneEnvelope = OverlayColor(0.2f, 0.9f, 0.8f, 0.9f),
 		)
 	private val roles = mapOf(BONE_RIG_CAGE to DeformerRole.Idle, BONE_RIG_SPINE to DeformerRole.Active, BONE_RIG_ARM to DeformerRole.Idle, BONE_RIG_HELD to DeformerRole.Selected)
 
@@ -209,6 +211,74 @@ class BoneLayerPassTest {
 				"the drawn deformers are the pickable ones under $overlays",
 			)
 		}
+	}
+
+	@Test
+	fun theEnvelopesDrawUnderEveryDeformerAsTheirAreasThenTheirOutlines() {
+		val device = RecordingRenderDevice()
+		val renderer = boneRenderer(device)
+		val envelopes =
+			mapOf(
+				BONE_RIG_SPINE to BoneEnvelopeView(BoneEnvelopeRole.Shown),
+				BONE_RIG_ARM to BoneEnvelopeView(BoneEnvelopeRole.Edited),
+				BONE_RIG_HELD to BoneEnvelopeView(BoneEnvelopeRole.Dragged),
+			)
+		renderer.setDeformerOverlay(DeformerOverlay(mapOf(BONE_RIG_SPINE to DeformerRole.Active), sizes, envelopes = envelopes))
+		val target = mainTarget(device)
+		device.clearLog()
+
+		renderer.render(target, viewportSize, viewportSize, overlays = FrameOverlays(deformerOpacity = 0.5f))
+
+		val draws = device.overlayDraws()
+		assertEquals(
+			listOf(0.5f, 1f, 1f).map { fade -> PipelinePurpose.OverlayFaceFill to components(palette.boneEnvelope, fade * ENVELOPE_FILL_ALPHA_SHARE) } +
+				listOf(0.5f, 1f, 1f).map { fade -> PipelinePurpose.OverlayEdge to components(palette.boneEnvelope, fade) } +
+				boneBatch(palette.boneActive, alphaScale = 0.5f),
+			describe(draws),
+			"the deformers' opacity fades the one over the art alone, and the bone draws last",
+		)
+		assertEquals(sizes.edgeWidthPx / 2f, draws[3].sizePx, "the outlines at the line width")
+
+		device.clearLog()
+		renderer.render(target, viewportSize, viewportSize, overlays = FrameOverlays(boneEnvelopes = false))
+
+		assertEquals(
+			listOf(PipelinePurpose.OverlayFaceFill to components(palette.boneEnvelope, ENVELOPE_FILL_ALPHA_SHARE), PipelinePurpose.OverlayEdge to components(palette.boneEnvelope)) +
+				boneBatch(palette.boneActive),
+			describe(device.overlayDraws()),
+			"with the row off, the one being changed still draws",
+		)
+
+		device.clearLog()
+		renderer.render(target, viewportSize, viewportSize, overlays = FrameOverlays(meshOverlay = false))
+		assertTrue(device.overlayDraws().isEmpty(), "and the overlays' master hides them with the rest")
+	}
+
+	@Test
+	fun anEnvelopeDrawsWithNoDeformerListedAndUploadsOnlyWhenItMoves() {
+		val device = RecordingRenderDevice()
+		val renderer = boneRenderer(device)
+		renderer.setDeformerOverlay(DeformerOverlay(emptyMap(), sizes, envelopes = mapOf(BONE_RIG_SPINE to BoneEnvelopeView(BoneEnvelopeRole.Edited))))
+		val target = mainTarget(device)
+		device.clearLog()
+
+		renderer.render(target, viewportSize, viewportSize)
+		assertEquals(listOf(PipelinePurpose.OverlayFaceFill, PipelinePurpose.OverlayEdge), device.overlayDraws().map { draw -> draw.purpose }, "as Edit mode draws one, beside a cage of its own")
+
+		device.clearLog()
+		renderer.render(target, viewportSize, viewportSize)
+		assertTrue(device.resourceEvents.isEmpty(), "a still frame uploads nothing")
+
+		renderer.setPose(mapOf(BONE_RIG_TURN to 1f))
+		device.clearLog()
+		renderer.render(target, viewportSize, viewportSize)
+		assertEquals(ENVELOPE_POINT_COUNT * 2, device.resourceEvents.filterIsInstance<StorePositionsUpdated>().single().positions.size, "a posed bone takes its envelope along")
+		assertTrue(device.resourceEvents.none { event -> event is OverlayBuffersCreated }, "over the buffers it had")
+
+		renderer.setDeformerOverlay(DeformerOverlay(emptyMap(), sizes))
+		device.clearLog()
+		renderer.render(target, viewportSize, viewportSize)
+		assertTrue(device.overlayDraws().isEmpty(), "and one no longer listed is gone")
 	}
 
 	@Test

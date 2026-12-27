@@ -26,6 +26,7 @@ import org.umamo.edit.transform.beginMeshOperator
 import org.umamo.edit.withParameter
 import org.umamo.render.eval.bonePoseAt
 import org.umamo.runtime.keyform.withPivotsShifted
+import org.umamo.runtime.model.BoneEnvelope
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.ElementOwner
@@ -56,7 +57,8 @@ import kotlin.test.assertTrue
  * with the art and the bone under it where they were; a tail scaled about its head is the length alone, and both
  * points turned about it are the base angle; the box, Select All, the snaps, and a typed median reach the two points
  * as they reach a lattice's; a cancel or leaving the mode drops the drag; an extrude pulls a new bone out of the
- * tail and leaves none when it is not pulled; and a duplicate of a whole bone is grabbed away whole.
+ * tail and leaves none when it is not pulled; a duplicate of a whole bone is grabbed away whole; and the scale of an
+ * envelope changes the bone's sizes and nothing else.
  *
  * The rig's root bone rests with its head on world (10, -10) and its tail twenty above it on (10, 10); a bone of
  * length ten sits on its tail, and a quad of art hangs under it.
@@ -441,6 +443,191 @@ class EditBoneGestureTest {
 			assertNull(session.activeMeshOperator.value)
 			assertSame(before, session.model.value)
 			assertEquals(stepsBefore, session.historyView.value.steps.size)
+		}
+
+	private fun envelope(session: EditorSession, boneId: DeformerId = LATTICE_RIG_TURN): BoneEnvelope? = bone(session, boneId).envelope
+
+	/**
+	 * The factor of [dragTenUnitsRight] about a point: how much farther from it the pointer ends than it began.
+	 *
+	 * @param Offset anchor The point, on the rig's screen.
+	 * @return Float The factor.
+	 */
+	private fun dragFactorAbout(anchor: Offset): Float = (tenUnitsRight - anchor).getDistance() / (gestureStart - anchor).getDistance()
+
+	private fun assertEnvelopeNear(expected: BoneEnvelope, actual: BoneEnvelope?, message: String) {
+		val sizes = assertNotNull(actual, message)
+
+		assertArrayNear(floatArrayOf(expected.headRadius, expected.tailRadius, expected.falloff), floatArrayOf(sizes.headRadius, sizes.tailRadius, sizes.falloff), tolerance, message)
+	}
+
+	/**
+	 * Scaling the radius at the tail widens the tail alone, as one step the strip can adjust.  The bone is twenty long,
+	 * so its sizes by default are 2, 1, and 5.
+	 */
+	@Test
+	fun aScaleOfTheRadiusWidensTheEnvelopeAtTheSelectedPoint() =
+		runComposeUiTest {
+			val fixture = mountGizmoOverlays(boneEditSession(listOf(tail)))
+			val session = fixture.session
+			val before = bone(session)
+			val stepsBefore = session.historyView.value.steps.size
+			val pushesBefore = fixture.service.pushedModels.size
+			val widened = BoneEnvelope(2f, dragFactorAbout(tailPoint), 5f)
+
+			moveIn(LEFT_AREA, listOf(gestureStart))
+			session.beginMeshOperator(MeshOperatorKind.EnvelopeRadius, LEFT_AREA)
+			waitForIdle()
+			assertEquals(mapOf(LATTICE_RIG_TURN to BoneEnvelope(2f, 1f, 5f)), fixture.livePreview.envelopeByBone, "the envelope shows before the pointer has moved")
+
+			moveIn(LEFT_AREA, listOf(tenUnitsRight))
+			assertEnvelopeNear(widened, fixture.livePreview.envelopeByBone?.get(LATTICE_RIG_TURN), "and follows the drag")
+			assertNull(fixture.livePreview.boneWorldByDeformer, "with the bone's points where they are")
+			assertEquals(pushesBefore, fixture.service.pushedModels.size, "and no model pushed")
+			assertSame(before, bone(session), "or committed")
+
+			clickIn(LEFT_AREA, tenUnitsRight)
+
+			assertNull(session.activeMeshOperator.value, "the confirm cleared the operator")
+			assertNull(fixture.livePreview.envelopeByBone, "and the drag's envelope is gone")
+			assertEnvelopeNear(widened, envelope(session), "the drag's sizes land")
+			assertEquals(before, bone(session).copy(envelope = null), "and nothing else of the bone changed")
+			assertEquals(stepsBefore + 1, session.historyView.value.steps.size, "as one undo step")
+			assertEquals("change.deformer.boneEnvelope", session.historyView.value.steps.last().labelKey)
+
+			// The strip's Factor scales the sizes the drag began from, down to none and back up.
+			for ((factor, tailRadius) in listOf(3f to 3f, 0f to 0f, 2f to 2f)) {
+				val record = assertNotNull(session.adjustableOperation.value, "the step is on the strip")
+				val row = record.parameters.single() as OperatorParameter.FloatParameter
+				assertEquals(TransformParameterKeys.ENVELOPE_FACTOR, row.key, "with its factor alone")
+				session.adjustLastOperation(record.parameters.withParameter(row.key, row.copy(value = factor)), adjustedKey = row.key)
+				assertEnvelopeNear(BoneEnvelope(2f, tailRadius, 5f), envelope(session), "a factor of $factor")
+				assertEquals(stepsBefore + 1, session.historyView.value.steps.size, "amending the same step")
+			}
+
+			session.undo()
+			assertNull(envelope(session), "undo puts the bone back on its default")
+		}
+
+	/** The falloff is the whole bone's, so one selected point is enough to scale it. */
+	@Test
+	fun aScaleOfTheFalloffTakesTheBoneFromEitherPoint() =
+		runComposeUiTest {
+			val fixture = mountGizmoOverlays(boneEditSession(listOf(head)))
+			val session = fixture.session
+
+			dragTenUnitsRight(session, MeshOperatorKind.EnvelopeFalloff)
+			clickIn(LEFT_AREA, tenUnitsRight)
+
+			assertEnvelopeNear(BoneEnvelope(2f, 1f, 5f * dragFactorAbout(headPoint)), envelope(session), "the falloff alone")
+			assertArrayNear(floatArrayOf(10f, -10f, 10f, 10f), atRest(session), tolerance, "and the bone rests where it did")
+		}
+
+	/** Every bone with a selected point scales by the one factor in one step, and a bone with none stays. */
+	@Test
+	fun theEnvelopesOfSeveralBonesScaleTogether() =
+		runComposeUiTest {
+			val session = boneEditSession()
+			val tip = SelectionTarget.Deformer(LATTICE_RIG_TIP)
+			session.setMode(EditorMode.Object)
+			session.setSelection(Selection(setOf(turn, tip), turn))
+			session.setMode(EditorMode.Edit)
+			session.selectAllMeshElements()
+			val fixture = mountGizmoOverlays(session)
+			val stepsBefore = session.historyView.value.steps.size
+
+			dragTenUnitsRight(session, MeshOperatorKind.EnvelopeRadius)
+			clickIn(LEFT_AREA, tenUnitsRight)
+
+			val factor = assertNotNull(envelope(session)).headRadius / 2f
+			assertTrue(factor > 1f, "the drag widened them")
+			assertEnvelopeNear(BoneEnvelope(2f * factor, factor, 5f), envelope(session), "the long bone")
+			assertEnvelopeNear(BoneEnvelope(factor, 0.5f * factor, 2.5f), envelope(session, LATTICE_RIG_TIP), "the short one, by the same factor")
+			assertEquals(stepsBefore + 1, session.historyView.value.steps.size, "in one step")
+
+			session.setMeshSelection(session.meshSelection.value.copy(elementsByOwner = mapOf(owner to setOf(tail)), activeElement = ActiveMeshElement(owner, tail)))
+			dragTenUnitsRight(session, MeshOperatorKind.EnvelopeFalloff)
+			assertEquals(setOf(LATTICE_RIG_TURN), fixture.livePreview.envelopeByBone?.keys, "a bone with no selected point is left out")
+		}
+
+	/** A scale of an envelope that is called off, however it ends, takes its preview down and records nothing. */
+	@Test
+	fun anEnvelopeScaleCalledOffLeavesTheSizes() =
+		runComposeUiTest {
+			val fixture = mountGizmoOverlays(boneEditSession(listOf(tail)))
+			val session = fixture.session
+			val before = session.model.value
+			val endings =
+				listOf<Pair<String, () -> Unit>>(
+					"a right click" to { clickIn(LEFT_AREA, tenUnitsRight, MouseButton.Secondary) },
+					"undo" to { session.undo() },
+					"a switch to Object mode" to { session.setMode(EditorMode.Object) },
+				)
+
+			for ((ending, end) in endings) {
+				dragTenUnitsRight(session, MeshOperatorKind.EnvelopeRadius)
+				assertNotNull(fixture.livePreview.envelopeByBone, "precondition: the drag shows, before $ending")
+				end()
+				waitForIdle()
+
+				assertNull(session.activeMeshOperator.value, ending)
+				assertNull(fixture.livePreview.envelopeByBone, "$ending takes the preview down")
+				assertSame(before, session.model.value, "$ending lands nothing")
+				assertTrue(session.historyView.value.steps.none { step -> step.labelKey == "change.deformer.boneEnvelope" }, "$ending records no change of an envelope")
+			}
+
+			session.setMode(EditorMode.Edit)
+			session.selectAllMeshElements()
+			dragTenUnitsRight(session, MeshOperatorKind.EnvelopeRadius)
+			fixture.mountedAreas.value = emptySet()
+			waitForIdle()
+			assertNull(session.activeMeshOperator.value, "the viewport closing")
+			assertNull(fixture.livePreview.envelopeByBone, "takes the preview down")
+			assertSame(before, session.model.value)
+		}
+
+	/** A click where the drag began changes no size, and another transform begun mid-drag starts from the committed one. */
+	@Test
+	fun anEnvelopeScaleThatIsNotDraggedRecordsNothing() =
+		runComposeUiTest {
+			val fixture = mountGizmoOverlays(boneEditSession(listOf(tail)))
+			val session = fixture.session
+			val before = session.model.value
+
+			moveIn(LEFT_AREA, listOf(gestureStart))
+			session.beginMeshOperator(MeshOperatorKind.EnvelopeRadius, LEFT_AREA)
+			waitForIdle()
+			clickIn(LEFT_AREA, gestureStart)
+			assertSame(before, session.model.value, "a click where it began")
+
+			dragTenUnitsRight(session, MeshOperatorKind.EnvelopeRadius)
+			dragTenUnitsRight(session, MeshOperatorKind.Grab)
+			assertNull(fixture.livePreview.envelopeByBone, "a Grab begun mid-drag takes the envelope down")
+			clickIn(LEFT_AREA, tenUnitsRight)
+
+			assertEquals("change.bone.move", session.historyView.value.steps.last().labelKey)
+			assertNull(envelope(session), "and lands the move alone")
+			assertArrayNear(floatArrayOf(10f, -10f, 20f, 10f), atRest(session), tolerance, "ten units right")
+		}
+
+	/** Begun while an extruded bone still waits on its move, the scale takes that bone back and scales the one it came from. */
+	@Test
+	fun anEnvelopeScaleBegunDuringAnExtrudeTakesTheNewBoneBack() =
+		runComposeUiTest {
+			val fixture = mountGizmoOverlays(boneEditSession(listOf(tail)))
+			val session = fixture.session
+			val deformersBefore = session.model.value.deformers.size
+			val stepsBefore = session.historyView.value.steps.size
+
+			extrudeAtRest(session)
+			session.endUnmovedMeshOperator()
+			dragTenUnitsRight(session, MeshOperatorKind.EnvelopeRadius)
+			assertEquals(setOf(LATTICE_RIG_TURN), fixture.livePreview.envelopeByBone?.keys)
+			clickIn(LEFT_AREA, tenUnitsRight)
+
+			assertEquals(deformersBefore, session.model.value.deformers.size, "no bone is left of the extrude")
+			assertEnvelopeNear(BoneEnvelope(2f, dragFactorAbout(tailPoint), 5f), envelope(session), "the tail it was pulled from is widened")
+			assertEquals(listOf("change.deformer.boneEnvelope"), session.historyView.value.steps.drop(stepsBefore).map { step -> step.labelKey })
 		}
 
 	/** Shift+D's duplicate on a bone selected whole, then its Grab: the copy alone moves, both points together. */

@@ -57,7 +57,7 @@ class RuntimeTargetTest {
 			RuntimeTarget.Ayagami53.restrictedFeatures(),
 			"Ayagami's 5.3 build is effectively Cubism 5.3",
 		)
-		assertEquals(listOf(RuntimeFeature.ArtPath), RuntimeTarget.Cubism53.restrictedFeatures())
+		assertEquals(listOf(RuntimeFeature.ArtPath, RuntimeFeature.UnlimitedVertexWeights), RuntimeTarget.Cubism53.restrictedFeatures())
 		assertEquals(
 			RuntimeFeature.entries.toList(),
 			RuntimeTarget.Cubism30.restrictedFeatures(),

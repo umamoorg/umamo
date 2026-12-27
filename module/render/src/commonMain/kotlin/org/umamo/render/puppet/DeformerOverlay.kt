@@ -30,24 +30,27 @@ enum class DeformerRole {
 
 /**
  * The deformers the 2D viewport draws over the art, each in its role, and the sizes it draws them at: a warp as its
- * lattice, a rotation as a bone.  The value names the deformers and nothing more: the renderer reads each one's shape
- * from the pose it is drawing, so a deformer follows its art through every pose without a new value, and the clicks
- * that read the same pose land on what is drawn.
+ * lattice, a rotation as a bone.  The roles only name the deformers: the renderer reads each one's shape from the pose
+ * it is drawing, so a deformer follows its art through every pose without a new value, and the clicks that read the
+ * same pose land on what is drawn.
  *
  * An [DeformerRole.Idle] deformer draws only in a frame that shows every deformer of its kind
  * ([org.umamo.render.FrameOverlays.allLattices], [org.umamo.render.FrameOverlays.allBones]); a selected or active one
  * draws in every frame that draws the mesh overlay.
  *
- * @property Map<DeformerId, DeformerRole> roles      The deformers to draw, each in its role.  One the pose hides is left
+ * @property Map<DeformerId, DeformerRole>     roles      The deformers to draw, each in its role.  One the pose hides is left
  *   out.
- * @property MeshOverlaySizes              sizes      The dot radius and the line width, in display pixels.
- * @property Set<DeformerId>               pendingIds The deformers posed in Pose mode and not yet keyed, a warp's lattice or a
+ * @property MeshOverlaySizes                  sizes      The dot radius and the line width, in display pixels.
+ * @property Set<DeformerId>                   pendingIds The deformers posed in Pose mode and not yet keyed, a warp's lattice or a
  *   bone's pivot, each drawn in its kind's pending color whatever its role.
+ * @property Map<DeformerId, BoneEnvelopeView> envelopes  The bones whose envelope to draw, which need not be in [roles]: the
+ *   Edit cage draws a bone being edited.
  */
 class DeformerOverlay(
 	val roles: Map<DeformerId, DeformerRole>,
 	val sizes: MeshOverlaySizes,
 	val pendingIds: Set<DeformerId> = emptySet(),
+	val envelopes: Map<DeformerId, BoneEnvelopeView> = emptyMap(),
 )
 
 /**
@@ -211,7 +214,7 @@ internal fun deformerLayerOf(
  * @param Map<ElementOwner, FloatArray> positionsByOwner Their positions.
  * @return Boolean True when every mesh and array is the same instance.
  */
-private fun sameLayer(previous: DirectMeshOverlay, meshes: List<MeshOverlayMesh>, positionsByOwner: Map<ElementOwner, FloatArray>): Boolean {
+internal fun sameLayer(previous: DirectMeshOverlay, meshes: List<MeshOverlayMesh>, positionsByOwner: Map<ElementOwner, FloatArray>): Boolean {
 	val previousMeshes = previous.overlay.meshes
 
 	if (previousMeshes.size != meshes.size) {

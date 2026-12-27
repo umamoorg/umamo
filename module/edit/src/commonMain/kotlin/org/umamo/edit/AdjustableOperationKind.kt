@@ -36,6 +36,12 @@ enum class AdjustableOperationKind(val memory: RowMemory) {
 	/** Limit Total. */
 	LimitTotalWeights(RowMemory.Session),
 
+	/** A bind of drawables to bones, for its Limit row; Weights is named by the command. */
+	BindToBones(RowMemory.Session),
+
+	/** Automatic Weights from Bones. */
+	AutomaticWeights(RowMemory.Session),
+
 	/** The Normalize weight tool. */
 	NormalizeWeights(RowMemory.Session),
 
@@ -67,8 +73,8 @@ enum class AdjustableOperationKind(val memory: RowMemory) {
 	GenerateQuadMesh(RowMemory.OwnStore),
 
 	/**
-	 * A modal transform of mesh, lattice, or bone points.  The gesture sets its numbers; its proportional and depth rows
-	 * are tool settings, which it writes back itself.
+	 * A modal transform of mesh, lattice, or bone points, or the scale of bones' envelopes.  The gesture sets its numbers;
+	 * its proportional and depth rows are tool settings, which it writes back itself.
 	 */
 	TransformElements(RowMemory.None),
 

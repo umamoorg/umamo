@@ -25,6 +25,7 @@ import org.umamo.runtime.model.rotationAboutAffine
 import org.umamo.runtime.model.scaleAboutAffine
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -227,6 +228,20 @@ class BonePoseTest {
 		assertEquals(head.second, drawn.headWorldZ, TOLERANCE, "${case.label}, $what: head z")
 		assertEquals(tail.first, drawn.tailWorldX, TOLERANCE, "${case.label}, $what: tail x")
 		assertEquals(tail.second, drawn.tailWorldZ, TOLERANCE, "${case.label}, $what: tail z")
+	}
+
+	/** A size in the bone's own space, as its length is, is drawn at this scale whichever way the bone is turned or reflected. */
+	@Test
+	fun theDrawnScaleIsWhatTheBonesLengthIsDrawnAt() {
+		val shrunk = boneRigModel().withBone(BONE_RIG_SPINE) { spine -> spine.withEveryPivotMapped { pivot -> RotationPivotForm(pivot.originX, pivot.originY, pivot.angle, -0.25f) } }
+
+		for (case in cases() + Case("a bone in a bone at a scale below none", shrunk, mapOf(BONE_RIG_TURN to 0.5f), BONE_RIG_ARM)) {
+			val bone = assertNotNull(bonePoseAt(case.model, case.pose, case.boneId), case.label)
+
+			assertEquals(hypot(bone.tailWorldX - bone.headWorldX, bone.tailWorldZ - bone.headWorldZ), lengthOf(case) * bone.drawnScale, TOLERANCE, case.label)
+		}
+
+		assertEquals(1f, assertNotNull(bonePoseAt(boneRigModel(), emptyMap(), BONE_RIG_STUB)).drawnScale, TOLERANCE, "a bone with no length has a scale too")
 	}
 
 	private fun lengthOf(case: Case): Float = (case.model.deformerById.getValue(case.boneId) as Deformer.Rotation).length

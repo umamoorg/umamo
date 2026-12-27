@@ -7,12 +7,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -21,20 +25,26 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import org.umamo.ui.kit.SCROLLBAR_THICKNESS
 import org.umamo.ui.kit.Text
 import org.umamo.ui.theme.LocalUmamoIcons
 import org.umamo.ui.theme.UmamoTheme
+import org.umamo.ui.theme.umamoDarkColors
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 
 /**
  * The relation list's rows: one of them can be the active row, which a click on another moves and which the list
  * keeps in view; a row can be one that is never removed; and a row can carry a control of its own.  A list given none
- * of that is the plain add-and-remove list.
+ * of that is the plain add-and-remove list.  The rows keep clear of the scrollbar while the list has one, and a control
+ * for the whole list stands beside the add field.
  */
 @OptIn(ExperimentalTestApi::class)
 class RelationListFieldTest {
 	private val removeDescription = "Remove"
+	private val listWidth = 240.dp
 
 	/**
 	 * Mounts a list of [entries] whose active row is held by the test.
@@ -47,7 +57,7 @@ class RelationListFieldTest {
 		setContent {
 			UmamoTheme {
 				var activeRow by remember { mutableStateOf(active) }
-				Box(modifier = Modifier.width(240.dp)) {
+				Box(modifier = Modifier.width(listWidth)) {
 					RelationListField(
 						entries = entries,
 						candidates = emptyList(),
@@ -73,6 +83,7 @@ class RelationListFieldTest {
 								Text("lock of $entry")
 							}
 						},
+						addFieldAction = { Text("list menu") },
 					)
 				}
 			}
@@ -103,6 +114,18 @@ class RelationListFieldTest {
 			assertEquals("lower", activated)
 			assertEquals(1, activeRowsReading("lower"))
 			assertEquals(0, activeRowsReading("upper"), "one row is active at a time")
+		}
+
+	/** A lit control on the active row, such as a locked group's lock, is drawn in the accent, so the row's fill is another color. */
+	@Test
+	fun theActiveRowsFillIsNotTheColorOfALitControl() =
+		runComposeUiTest {
+			mount(listOf("upper", "lower"), active = "upper")
+
+			val pixels = onNode(isSelected()).captureToImage().toPixelMap()
+
+			assertNotEquals(umamoDarkColors.accent, pixels[pixels.width / 2, pixels.height / 2], "the fill, between the name and the controls")
+			assertEquals(umamoDarkColors.selection, pixels[pixels.width / 2, 0], "the row's outline")
 		}
 
 	@Test
@@ -152,5 +175,59 @@ class RelationListFieldTest {
 
 			onNodeWithText("row 1").assertIsDisplayed()
 			onNodeWithText("row 9").assertIsNotDisplayed()
+		}
+
+	/** While the rows overflow the list, a remove button ends short of the scrollbar; a list with no bar gives up no room. */
+	@Test
+	fun theRowsKeepClearOfTheScrollbarWhileThereIsOne() =
+		runComposeUiTest {
+			var entries by mutableStateOf(listOf("upper", "lower"))
+			setContent {
+				UmamoTheme {
+					Box(modifier = Modifier.width(listWidth)) {
+						RelationListField(
+							entries = entries,
+							candidates = emptyList(),
+							label = { entry -> entry },
+							keyOf = { entry -> entry },
+							icon = { LocalUmamoIcons.bone },
+							onAdd = {},
+							onRemove = {},
+							removeDescription = removeDescription,
+						)
+					}
+				}
+			}
+			waitForIdle()
+
+			val rightWithNoBar = onAllNodesWithContentDescription(removeDescription)[0].getUnclippedBoundsInRoot().right
+
+			assertTrue(rightWithNoBar > listWidth - SCROLLBAR_THICKNESS, "a short list keeps its buttons at the edge")
+
+			runOnIdle { entries = (1..9).map { index -> "row $index" } }
+			waitForIdle()
+
+			val rightBesideBar = onAllNodesWithContentDescription(removeDescription)[0].getUnclippedBoundsInRoot().right
+
+			assertTrue(rightBesideBar <= listWidth - SCROLLBAR_THICKNESS, "the bar covers none of the button")
+			assertEquals((rightWithNoBar - SCROLLBAR_THICKNESS).value, rightBesideBar.value, 0.5f, "and the row gives up the bar's width alone")
+
+			runOnIdle { entries = listOf("upper", "lower") }
+			waitForIdle()
+
+			assertEquals(rightWithNoBar.value, onAllNodesWithContentDescription(removeDescription)[0].getUnclippedBoundsInRoot().right.value, 0.5f, "the room goes with the bar")
+		}
+
+	@Test
+	fun theListsOwnControlStandsBesideTheAddField() =
+		runComposeUiTest {
+			mount(listOf("upper", "lower"), active = null)
+
+			val field = onNode(hasSetTextAction()).getUnclippedBoundsInRoot()
+			val action = onNodeWithText("list menu").assertIsDisplayed().getUnclippedBoundsInRoot()
+
+			assertTrue(action.left >= field.right, "the control follows the field")
+			assertTrue(action.bottom <= onNodeWithText("upper").getUnclippedBoundsInRoot().top, "and stands over the rows")
+			assertEquals(listWidth.value, action.right.value, 0.5f, "at the list's own edge")
 		}
 }

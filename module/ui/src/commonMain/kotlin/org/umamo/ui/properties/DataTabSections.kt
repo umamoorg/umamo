@@ -410,6 +410,29 @@ internal val DeformerSection =
 		},
 	)
 
+/**
+ * Data (bone): the sizes of its envelope, the area a bind by envelope gives weight to.  Hidden for a warp, which has
+ * none.
+ */
+internal val BoneEnvelopeSection =
+	PropertySection(
+		id = "data.envelope",
+		title = Res.string.properties_section_envelope,
+		rows = { context ->
+			val bone = context.activeDeformer() as? Deformer.Rotation
+
+			if (bone != null) {
+				listOf(
+					PropertyRow(terms = listOf(Res.string.properties_field_head_radius, Res.string.properties_field_tail_radius, Res.string.properties_field_falloff)) { rowContext ->
+						BoneEnvelopeFields(bone, rowContext.session)
+					},
+				)
+			} else {
+				emptyList()
+			}
+		},
+	)
+
 /** Data (part): the guide-image flag, draw order, group mode, and, while isolated, the composite's render channels and masks. */
 internal val PartSection =
 	PropertySection(
@@ -621,7 +644,7 @@ internal val PartSection =
 internal fun dataTabSections(context: PropertyContext): List<PropertySection> =
 	when (context.activeTarget) {
 		is SelectionTarget.Drawable -> listOf(MeshSection, TextureSection, BlendSection, BlendShapesSection, VertexGroupsSection)
-		is SelectionTarget.Deformer -> listOf(DeformerSection, BlendShapesSection)
+		is SelectionTarget.Deformer -> listOf(DeformerSection, BoneEnvelopeSection, BlendShapesSection)
 		is SelectionTarget.Part -> listOf(PartSection)
 		null -> emptyList()
 	}

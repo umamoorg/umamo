@@ -5,6 +5,9 @@ import org.umamo.runtime.model.ElementOwner
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 /**
  * Pins the overlay value's self-consistency contract (what a producer must get right, and what throws
@@ -55,6 +58,27 @@ class MeshOverlayTest {
 		assertFailsWith<IllegalArgumentException> { mesh(activeEdge = 5) }
 		assertFailsWith<IllegalArgumentException> { mesh(faceFlags = ByteArray(2), activeFace = 2) }
 		assertFailsWith<IllegalArgumentException> { mesh(faceFlags = ByteArray(0), activeFace = 0) }
+	}
+
+	/** A warning is a bit on the flags a mesh has, in arrays of its own, and a mesh with no flags yet gets them. */
+	@Test
+	fun aWarningJoinsTheFlagsAMeshHas() {
+		val flagged = mesh(vertexFlags = byteArrayOf(0, 1, 2, 0), faceFlags = byteArrayOf(1, 0), activeVertex = 2, vertexWeights = FloatArray(4))
+		assertFalse(flagged.carriesWarnings)
+
+		val warned = flagged.withWarnings(intArrayOf(1, 2), intArrayOf(0), faceCount = 2)
+
+		assertTrue(warned.carriesWarnings)
+		assertEquals(listOf<Byte>(0, 9, 10, 0), warned.vertexFlags.toList())
+		assertEquals(listOf<Byte>(9, 0), warned.faceFlags.toList())
+		assertEquals(listOf<Byte>(0, 1, 2, 0), flagged.vertexFlags.toList(), "the mesh it came from keeps its flags")
+		assertSame(flagged.vertexWeights, warned.vertexWeights)
+		assertSame(flagged.edgeFlags, warned.edgeFlags)
+		assertEquals(2, warned.activeVertex)
+
+		val bare = mesh(vertexFlags = ByteArray(0), edgeFlags = ByteArray(0), faceFlags = ByteArray(0))
+		assertEquals(listOf<Byte>(0, 0, 0, 8), bare.withWarnings(intArrayOf(3), IntArray(0), faceCount = 2).vertexFlags.toList())
+		assertEquals(listOf<Byte>(0, 8), bare.withWarnings(IntArray(0), intArrayOf(1), faceCount = 2).faceFlags.toList())
 	}
 
 	@Test

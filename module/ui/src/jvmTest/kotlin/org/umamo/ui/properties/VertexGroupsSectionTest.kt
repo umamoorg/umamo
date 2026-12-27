@@ -15,6 +15,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -43,10 +44,13 @@ import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.action.LocalCommands
 import org.umamo.ui.resources.Res
 import org.umamo.ui.resources.cmd_vertex_group_assign_row
+import org.umamo.ui.resources.cmd_vertex_group_remove_all_row
 import org.umamo.ui.resources.cmd_vertex_group_remove_from_all
 import org.umamo.ui.resources.cmd_vertex_group_select_row
+import org.umamo.ui.resources.cmd_weights_automatic_row
 import org.umamo.ui.resources.cmd_weights_limit_total_row
 import org.umamo.ui.resources.cmd_weights_normalize_all_row
+import org.umamo.ui.resources.cmd_weights_select_over_limit_row
 import org.umamo.ui.resources.cmd_weights_smooth_row
 import org.umamo.ui.resources.menu_weights
 import org.umamo.ui.resources.properties_field_auto_normalize
@@ -312,18 +316,21 @@ class VertexGroupsSectionTest {
 		}
 
 	@Test
-	fun theMenuListsRemoveFromAllThenTheWeightTools() =
+	fun theMenuBesideTheAddFieldListsRemoveFromAllThenTheWeightTools() =
 		runComposeUiTest {
 			mount(sessionShowing(strip.raw))
 
 			onAllNodesWithText(getString(Res.string.cmd_weights_normalize_all_row)).assertCountEquals(0)
-			onNodeWithText(getString(Res.string.menu_weights)).performClick()
+			onNodeWithContentDescription(getString(Res.string.menu_weights)).performClick()
 			waitForIdle()
 
 			onNodeWithText(getString(Res.string.cmd_vertex_group_remove_from_all)).assertExists()
 			onNodeWithText(getString(Res.string.cmd_weights_normalize_all_row)).assertExists()
 			onNodeWithText(getString(Res.string.cmd_weights_smooth_row)).assertExists()
 			onNodeWithText(getString(Res.string.cmd_weights_limit_total_row)).assertExists()
+			onNodeWithText(getString(Res.string.cmd_weights_select_over_limit_row)).assertExists()
+			onNodeWithText(getString(Res.string.cmd_weights_automatic_row)).assertExists()
+			onNodeWithText(getString(Res.string.cmd_vertex_group_remove_all_row)).assertExists()
 		}
 
 	/**
@@ -343,7 +350,7 @@ class VertexGroupsSectionTest {
 
 			onNodeWithText(UPPER_NAME).assertExists()
 			onNodeWithText(assign).assertExists()
-			onNodeWithText(weightsMenu).assertExists()
+			onNodeWithContentDescription(weightsMenu).assertExists()
 
 			session.setMeshSelection(MeshSelectionOps.replace(session.meshSelection.value, other, MeshElement.Vertex(0)))
 			waitForIdle()
@@ -366,7 +373,7 @@ class VertexGroupsSectionTest {
 
 			onNodeWithText(getString(Res.string.properties_vertex_groups_empty)).assertExists()
 			onAllNodesWithText(assign).assertCountEquals(0)
-			onAllNodesWithText(weightsMenu).assertCountEquals(0)
+			onAllNodesWithContentDescription(weightsMenu).assertCountEquals(0)
 			assertEquals(strip, session.weightEditDrawableId(), "the session still works on its own mesh")
 		}
 }

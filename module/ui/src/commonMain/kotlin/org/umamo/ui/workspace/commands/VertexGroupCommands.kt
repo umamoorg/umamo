@@ -12,26 +12,33 @@ import org.umamo.edit.weight.deselectActiveVertexGroup
 import org.umamo.edit.weight.hasVertexGroups
 import org.umamo.edit.weight.hasWeightTargets
 import org.umamo.edit.weight.invertVertexGroupLocks
-import org.umamo.edit.weight.limitTotalWeights
 import org.umamo.edit.weight.lockAllVertexGroups
 import org.umamo.edit.weight.normalizeAllWeights
 import org.umamo.edit.weight.normalizeVertexWeights
+import org.umamo.edit.weight.removeAllVertexGroups
 import org.umamo.edit.weight.removeSelectedFromVertexGroup
 import org.umamo.edit.weight.removeVerticesFromAllGroups
 import org.umamo.edit.weight.selectActiveVertexGroup
+import org.umamo.edit.weight.selectedSkinnedDrawables
 import org.umamo.edit.weight.unlockAllVertexGroups
 import org.umamo.edit.weight.vertexGroupDrawableId
 import org.umamo.edit.weight.vertexGroupTarget
 import org.umamo.edit.weight.weightTargets
+import org.umamo.runtime.model.Drawable
 import org.umamo.ui.action.Command
 import org.umamo.ui.action.CommandAvailability
 import org.umamo.ui.action.CommandFamily
 import org.umamo.ui.action.CommandSection
 import org.umamo.ui.action.CommandTable
 import org.umamo.ui.resources.*
+import org.umamo.ui.transform.ExportWeightLossMemo
+import org.umamo.ui.transform.activeMeshWeightLoss
 import org.umamo.ui.transform.assignSelectedToVertexGroup
+import org.umamo.ui.transform.automaticWeightsOnSelection
 import org.umamo.ui.transform.copyActiveVertexWeightsToSelected
+import org.umamo.ui.transform.limitTotalOnSelection
 import org.umamo.ui.transform.runWeightToolOnSelection
+import org.umamo.ui.transform.selectVerticesOverWeightLimit
 
 /**
  * Builds the vertex group, weight tool, lock, and active-vertex weight commands.
@@ -46,6 +53,7 @@ internal fun vertexGroupCommands(
 ): List<Command> {
 	val inMeshEditSession = CommandAvailability { editorSession?.vertexGroupTarget() != null }
 	val hasWeightTargets = CommandAvailability { editorSession?.hasWeightTargets() == true }
+	val weightLossMemo = ExportWeightLossMemo()
 	val hasGroupsToLock = CommandAvailability { editorSession?.let { session -> session.vertexGroupDrawableId()?.let(session::hasVertexGroups) } == true }
 
 	/**
@@ -130,6 +138,15 @@ internal fun vertexGroupCommands(
 			editorSession?.closePieMenu()
 		},
 		Command(
+			"weights.automatic",
+			title = Res.string.cmd_weights_automatic,
+			availability = hasWeightTargets,
+			group = CommandSection.WeightTools,
+			groupLabel = Res.string.cmd_weights_automatic_row,
+		) {
+			editorSession?.automaticWeightsOnSelection(routing.operationStripArea())
+		},
+		Command(
 			"weights.normalizeAll",
 			title = Res.string.cmd_weights_normalize_all,
 			availability = hasWeightTargets,
@@ -151,7 +168,16 @@ internal fun vertexGroupCommands(
 			group = CommandSection.WeightTools,
 			groupLabel = Res.string.cmd_weights_limit_total_row,
 		) {
-			editorSession?.let { session -> session.limitTotalWeights(session.weightTargets(), areaId = routing.operationStripArea()) }
+			editorSession?.limitTotalOnSelection(routing.operationStripArea())
+		},
+		Command(
+			"weights.selectOverLimit",
+			title = Res.string.cmd_weights_select_over_limit,
+			availability = CommandAvailability { editorSession?.activeMeshWeightLoss(weightLossMemo) != null },
+			group = CommandSection.WeightTools,
+			groupLabel = Res.string.cmd_weights_select_over_limit_row,
+		) {
+			editorSession?.selectVerticesOverWeightLimit(weightLossMemo)
 		},
 		Command(
 			"vertexGroup.lockAll",
@@ -179,6 +205,15 @@ internal fun vertexGroupCommands(
 			groupLabel = Res.string.cmd_vertex_group_invert_locks_row,
 		) {
 			editorSession?.let { session -> session.vertexGroupDrawableId()?.let(session::invertVertexGroupLocks) }
+		},
+		Command(
+			"vertexGroup.removeAll",
+			title = Res.string.cmd_vertex_group_remove_all,
+			availability = hasWeightTargets,
+			group = CommandSection.WeightGroups,
+			groupLabel = Res.string.cmd_vertex_group_remove_all_row,
+		) {
+			editorSession?.let { session -> session.removeAllVertexGroups(session.selectedSkinnedDrawables().map(Drawable::id)) }
 		},
 		Command(
 			"weights.normalizeVertex",

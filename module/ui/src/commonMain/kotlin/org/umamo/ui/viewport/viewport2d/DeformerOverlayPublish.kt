@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
+import org.umamo.edit.MeshSelection
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.shownSelection
@@ -18,15 +19,16 @@ import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.visibleDeformerIds
+import org.umamo.ui.viewport.OverlayToggle
 import org.umamo.ui.viewport.PuppetViewportService
 import org.umamo.ui.workspace.PickKind
 import org.umamo.ui.workspace.RelationPickRequest
 
 /*
  * The 2D viewport's deformers: which warps the renderer draws a lattice over and which rotations it draws as bones,
- * in which role, and which of them hold an unkeyed Pose-mode form, published to the render service.  The renderer
- * reads each one's shape off the pose it draws, so the value carries no positions and a pose change publishes
- * nothing.
+ * in which role, which of them hold an unkeyed Pose-mode form, and which bones' envelopes, published to the render
+ * service.  The renderer reads each one's shape off the pose it draws, so the value carries no positions but those of a
+ * bone being dragged, and a pose change publishes nothing.
  */
 
 /**
@@ -116,37 +118,64 @@ internal fun deformerOverlayOf(
 
 /**
  * Publishes the deformer overlay to [service] for as long as it runs, only when the deformers it lists, their
- * roles, their pending marks, or the sizes change, so an edit that moves art or a pose change publishes nothing.
+ * roles, their pending marks, the envelopes, or the sizes change, so an edit that moves art or a pose change publishes
+ * nothing.
  *
  * @param PuppetViewportService      service The render service to publish to.
  * @param EditorSession              session The session to derive from.
  * @param Flow<MeshOverlaySizes>     sizes   The layer's sizes, re-emitted when the density changes.
  * @param Flow<RelationPickRequest?> picks   The armed relation pick, re-emitted as one arms or ends.
+ * @param OverlayDemand              demand  Which overlays any 2D area shows.
+ * @param Flow<CageDragPreview?>     drag    What an edit in flight previews on the bones, or null for none.
  */
 internal suspend fun publishDeformerOverlay(
 	service: PuppetViewportService,
 	session: EditorSession,
 	sizes: Flow<MeshOverlaySizes>,
 	picks: Flow<RelationPickRequest?>,
+	demand: OverlayDemand,
+	drag: Flow<CageDragPreview?>,
 ) {
+	val envelopeViews = BoneEnvelopeViews()
 	val shownModels = session.model.map { model -> model to model.visibleDeformerIds() }
-	val posedAndPending =
-		combine(session.meshSelection, session.pendingDeformerForms) { meshSelection, pending ->
-			meshSelection.deformerIds.toHashSet() to pending.deformerIds
+	// A drag of a lattice's points changes nothing here.
+	val boneDrags = drag.distinctUntilChanged { previous, next -> previous?.bones === next?.bones && previous?.envelopes === next?.envelopes }
+	val elementParts =
+		combine(session.meshSelection, session.pendingDeformerForms, demand.wanted(OverlayToggle.BoneEnvelopes), boneDrags) { meshSelection, pending, showsEnvelopes, boneDrag ->
+			ElementParts(meshSelection, pending.deformerIds, showsEnvelopes, boneDrag)
 		}
 	val sizesAndPick = combine(sizes, picks) { layerSizes, pick -> layerSizes to pick }
 	// A live circle stroke stands in for the selection, so a lattice or a bone lights as the brush paints it.
 	val shownSelections = combine(session.selection, session.previewSelection, ::shownSelection)
-	combine(session.mode, shownSelections, shownModels, sizesAndPick, posedAndPending) { mode, selection, (model, shownDeformers), (layerSizes, pick), (posedIds, pendingIds) ->
-		deformerOverlayOf(mode, selection, model, shownDeformers, layerSizes, posedIds, pendingIds, pick)
+	combine(session.mode, shownSelections, shownModels, sizesAndPick, elementParts) { mode, selection, (model, shownDeformers), (layerSizes, pick), elements ->
+		val deformers = deformerOverlayOf(mode, selection, model, shownDeformers, layerSizes, elements.selection.deformerIds.toHashSet(), elements.pendingIds, pick)
+		val roles = deformers?.roles.orEmpty()
+		val envelopes = envelopeViews.viewsOf(mode, roles, elements.selection.boneIds, model, elements.showsEnvelopes, elements.drag)
+
+		if (envelopes.isEmpty()) deformers else DeformerOverlay(roles, layerSizes, deformers?.pendingIds.orEmpty(), envelopes)
 	}
 		.distinctUntilChanged { previous, next -> sameDeformerOverlay(previous, next) }
 		.collect { overlay -> service.setDeformerOverlay(overlay) }
 }
 
 /**
- * Whether two deformer overlays draw the same: the same deformers, in the same roles, with the same pending marks,
- * at the same sizes.
+ * What the overlay reads of the elements being edited and posed, taken together.
+ *
+ * @property MeshSelection    selection      The element selection, whose lattices and bones the cage draws.
+ * @property Set<DeformerId>  pendingIds     The deformers holding an unkeyed Pose-mode form.
+ * @property Boolean          showsEnvelopes Whether some area shows bone envelopes.
+ * @property CageDragPreview? drag           What an edit in flight previews on the bones, or null for none.
+ */
+private class ElementParts(
+	val selection: MeshSelection,
+	val pendingIds: Set<DeformerId>,
+	val showsEnvelopes: Boolean,
+	val drag: CageDragPreview?,
+)
+
+/**
+ * Whether two deformer overlays draw the same: the same deformers, in the same roles, with the same pending marks and
+ * envelopes, at the same sizes.
  *
  * @param DeformerOverlay? previous The published value.
  * @param DeformerOverlay? next     The new one.
@@ -157,5 +186,5 @@ private fun sameDeformerOverlay(previous: DeformerOverlay?, next: DeformerOverla
 		return previous == null && next == null
 	}
 
-	return previous.roles == next.roles && previous.sizes == next.sizes && previous.pendingIds == next.pendingIds
+	return previous.roles == next.roles && previous.sizes == next.sizes && previous.pendingIds == next.pendingIds && previous.envelopes == next.envelopes
 }

@@ -14,6 +14,7 @@ import org.umamo.edit.weight.WeightEditRules
 import org.umamo.edit.weight.WeightSubset
 import org.umamo.edit.weight.WeightVertex
 import org.umamo.edit.weight.addVertexGroup
+import org.umamo.edit.weight.limitTotalParameters
 import org.umamo.edit.weight.weightEditDrawableId
 import org.umamo.edit.weight.weightToolParameters
 import org.umamo.edit.weight.weightsAt
@@ -31,6 +32,7 @@ import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.runtime.model.SkinBinding
+import org.umamo.runtime.model.SkinInfluence
 import org.umamo.runtime.model.WarpLatticeForm
 import org.umamo.runtime.model.skinProblems
 import kotlin.math.abs
@@ -444,6 +446,82 @@ class VertexGroupRestsTest {
 		assertEquals("change.weight.smooth", session.historyView.value.steps.last().labelKey)
 		assertEquals("area", session.adjustableOperation.value?.areaId)
 		assertNull(session.notice.value, "every group is drawn")
+	}
+
+	/**
+	 * The rig's strip with its first triangle under no deformer in common: v0 is on the cage and [first], v1 on [first]
+	 * and the lower bone, and v2 on the lower bone and the cage, which has the least of it.  Every group's members rest
+	 * where the default pose draws them.
+	 *
+	 * @param PuppetModel rig   The rig.
+	 * @param DeformerId  first The deformer of the first two vertices.
+	 * @return PuppetModel The rig with the strip weighted so.
+	 */
+	private fun withNoDeformerInCommon(rig: PuppetModel, first: DeformerId): PuppetModel {
+		val plainRig = rig.copy(drawables = rig.drawables.map { drawable -> if (drawable.id == SkinTestRig.strip) drawable.copy(skin = null) else drawable })
+
+		/**
+		 * One bone's influence, resting where the strip is drawn with no skin.
+		 *
+		 * @param DeformerId deformerId The deformer.
+		 * @param IntArray   vertices   The members.
+		 * @param FloatArray weights    Their weights.
+		 * @return SkinInfluence The influence.
+		 */
+		fun influence(deformerId: DeformerId, vertices: IntArray, weights: FloatArray): SkinInfluence {
+			val rests = vertexGroupRestsOf(plainRig, SkinTestRig.strip, deformerId) ?: FloatArray(8)
+
+			return SkinInfluence(deformerId, vertices, weights, FloatArray(vertices.size * 2) { componentIndex -> rests[vertices[componentIndex / 2] * 2 + componentIndex % 2] })
+		}
+
+		val skin = SkinBinding(listOf(influence(first, intArrayOf(0, 1), floatArrayOf(0.5f, 0.5f)), influence(SkinTestRig.lower, intArrayOf(1, 2, 3), floatArrayOf(0.5f, 0.75f, 1f))))
+
+		return rig.copy(drawables = rig.drawables.map { drawable -> if (drawable.id == SkinTestRig.strip) drawable.copy(skin = skin) else drawable })
+	}
+
+	/** Limit Total draws the first triangle from the upper bone, so its third corner joins that bone's group and stands still at rest. */
+	@Test
+	fun aVertexLimitTotalPutsInAGroupStandsStillAtRest() {
+		val model = withNoDeformerInCommon(SkinTestRig.model(), SkinTestRig.upper)
+		val session = editing(model, 0, 1, 2, lastVertex)
+
+		session.limitTotalOnSelection("area")
+
+		assertEquals(0.25f, weightIn(session, SkinTestRig.upper, 2), "the cage's quarter is the upper bone's")
+		assertEquals(0.75f, weightIn(session, SkinTestRig.lower, 2))
+
+		val before = SkinTestRig.worldOf(model, SkinTestRig.strip, emptyMap())
+		val after = SkinTestRig.worldOf(session.model.value, SkinTestRig.strip, emptyMap())
+
+		for (vertexIndex in 0..3) {
+			assertSamePlace(before, after, vertexIndex, "at the default pose")
+		}
+
+		assertEquals(emptyList(), session.model.value.drawables.single { drawable -> drawable.id == SkinTestRig.strip }.skinProblems())
+		assertEquals("area", session.adjustableOperation.value?.areaId)
+		assertNull(session.notice.value)
+
+		session.adjustLastOperation(limitTotalParameters(3))
+		assertNull(weightIn(session, SkinTestRig.upper, 2), "over the export's limit no triangle is read")
+
+		session.adjustLastOperation(limitTotalParameters(2))
+		assertEquals(0.25f, weightIn(session, SkinTestRig.upper, 2), "the row runs it again over the model it started on")
+		assertSamePlace(before, SkinTestRig.worldOf(session.model.value, SkinTestRig.strip, emptyMap()), 2, "after the row ran it again")
+	}
+
+	/** The vertex keeps its weight among the groups it is in, so there is nothing to tell the rigger. */
+	@Test
+	fun limitTotalPassesOverAGroupAVertexCannotJoinWithNoNotice() {
+		val unshaped = DeformerId("unshaped")
+		val rig = SkinTestRig.model()
+		val model = withNoDeformerInCommon(rig.copy(deformers = rig.deformers + Deformer.Warp(id = unshaped, name = "Unshaped Warp", parent = null, partId = null, rows = 1, columns = 1, isQuadTransform = true, geometryGrid = null)), unshaped)
+		val session = editing(model, 0, 1, 2, lastVertex)
+
+		session.limitTotalOnSelection(null)
+
+		assertNull(weightIn(session, unshaped, 2))
+		assertEquals(1f, weightIn(session, SkinTestRig.lower, 2), "the lower bone carries it whole")
+		assertNull(session.notice.value)
 	}
 
 	/** A tool that would put vertices in a group the default pose does not draw says so once, and not again for each changed row. */

@@ -133,15 +133,18 @@ internal fun KeyformSheetSection(
 	// it while composing invalidated the entire sheet per pointer move (rememberParameterPoseState
 	// documents the same rule).  The initial read is deliberately unobserved; the flow delivers every later change to
 	// this section's own state alone.
-	var playhead by remember(parameter.id) {
-		mutableStateOf(
-			Snapshot.withoutReadObservation { liveParams?.observedValues?.get(parameter.id) } ?: parameter.default,
-		)
+	//
+	// The state holds only what the shown pose names, null for a parameter not posed yet and, in Edit mode, for every
+	// one.  Such a parameter is at its default, read from the model here rather than by the flow: the effect outlives an
+	// edit of the default, and would go on giving the one it started with.
+	var posedValue by remember(parameter.id) {
+		mutableStateOf(Snapshot.withoutReadObservation { liveParams?.observedValues?.get(parameter.id) })
 	}
 	LaunchedEffect(liveParams, parameter.id) {
-		snapshotFlow { liveParams?.observedValues?.get(parameter.id) ?: parameter.default }
-			.collect { value -> playhead = value }
+		snapshotFlow { liveParams?.observedValues?.get(parameter.id) }
+			.collect { value -> posedValue = value }
 	}
+	val playhead = posedValue ?: parameter.default
 	val rows =
 		remember(projection, selectedKeys, parameter.id) {
 			projection.rows.map { row -> row.withSelection(parameter.id, selectedKeys) }

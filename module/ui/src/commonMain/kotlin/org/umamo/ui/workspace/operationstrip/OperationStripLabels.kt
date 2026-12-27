@@ -23,6 +23,7 @@ import org.umamo.edit.transform.cylinderAxisOf
 import org.umamo.edit.transform.depthSurfaceOf
 import org.umamo.edit.transform.rotationAxisOf
 import org.umamo.edit.transform.targetShapeOf
+import org.umamo.edit.weight.BindMethod
 import org.umamo.edit.weight.WeightParameterKeys
 import org.umamo.edit.weight.WeightSubset
 import org.umamo.interop.art.ArtworkAnchor
@@ -117,6 +118,8 @@ internal fun operatorParameterLabel(labelKey: String): String =
 
 		TransformParameterKeys.SLIDE_FACTOR -> stringResource(Res.string.transform_options_slide_factor)
 
+		TransformParameterKeys.ENVELOPE_FACTOR -> stringResource(Res.string.transform_options_slide_factor)
+
 		TransformParameterKeys.AXIS -> stringResource(Res.string.transform_options_axis)
 
 		TransformParameterKeys.PIVOT_DEPTH -> stringResource(Res.string.transform_options_pivot_depth)
@@ -128,6 +131,8 @@ internal fun operatorParameterLabel(labelKey: String): String =
 		WeightParameterKeys.WEIGHT -> stringResource(Res.string.weights_options_weight)
 
 		WeightParameterKeys.LIMIT -> stringResource(Res.string.weights_options_limit)
+
+		WeightParameterKeys.BIND_METHOD -> stringResource(Res.string.weights_options_bind_method)
 
 		WeightParameterKeys.LOCK_ACTIVE -> stringResource(Res.string.weights_options_lock_active)
 
@@ -265,12 +270,14 @@ internal fun operatorParameterDescriptionRes(labelKey: String): StringResource? 
 		TransformParameterKeys.PROPORTIONAL_SIZE -> Res.string.transform_options_proportional_size_description
 		TransformParameterKeys.CONNECTED_ONLY -> Res.string.transform_options_connected_description
 		TransformParameterKeys.SLIDE_FACTOR -> Res.string.transform_options_slide_factor_description
+		TransformParameterKeys.ENVELOPE_FACTOR -> Res.string.transform_options_envelope_factor_description
 		TransformParameterKeys.AXIS -> Res.string.transform_options_axis_description
 		TransformParameterKeys.PIVOT_DEPTH -> Res.string.transform_options_pivot_depth_description
 		TransformParameterKeys.DEPTH_SURFACE -> Res.string.transform_options_depth_surface_description
 		MergeParameterKeys.TARGET -> Res.string.merge_options_target_description
 		WeightParameterKeys.WEIGHT -> Res.string.weights_options_weight_description
 		WeightParameterKeys.LIMIT -> Res.string.weights_options_limit_description
+		WeightParameterKeys.BIND_METHOD -> Res.string.weights_options_bind_method_description
 		WeightParameterKeys.LOCK_ACTIVE -> Res.string.weights_options_lock_active_description
 		WeightParameterKeys.SUBSET -> Res.string.weights_options_subset_description
 		WeightParameterKeys.ADD_WEIGHTS -> Res.string.weights_options_add_weights_description
@@ -412,6 +419,17 @@ private fun choiceLabel(labelKey: String): String? {
 		return when (WeightSubset.entries.firstOrNull { subset -> subset.parameterKey == key }) {
 			WeightSubset.ActiveGroup -> stringResource(Res.string.weights_subset_active_group)
 			WeightSubset.AllGroups -> stringResource(Res.string.weights_subset_all_groups)
+			null -> null
+		}
+	}
+
+	if (labelKey.startsWith(WeightParameterKeys.BIND_METHOD_CHOICE_PREFIX)) {
+		val key = labelKey.removePrefix(WeightParameterKeys.BIND_METHOD_CHOICE_PREFIX)
+
+		return when (BindMethod.entries.firstOrNull { method -> method.parameterKey == key }) {
+			BindMethod.Automatic -> stringResource(Res.string.weights_bind_method_automatic)
+			BindMethod.Envelope -> stringResource(Res.string.weights_bind_method_envelope)
+			BindMethod.EmptyGroups -> stringResource(Res.string.weights_bind_method_empty)
 			null -> null
 		}
 	}

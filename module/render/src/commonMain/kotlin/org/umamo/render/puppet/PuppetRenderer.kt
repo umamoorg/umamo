@@ -88,7 +88,8 @@ private const val MINIMUM_DRAWN_OPACITY = 0.5f / 255f
  *    capture, and the overlay draws of every scene.
  *  - [UvSceneResidency]: each UV area's overlay store and buffers, and its placement crops.
  *  - The deformer layer ([DeformerOverlay], [deformerLayerOf]): the warps' lattices and the bones drawn over the
- *    2D art, read from the pose being drawn, in a [DirectOverlayResidency] of its own.
+ *    2D art, read from the pose being drawn, in a [DirectOverlayResidency] of its own.  The envelopes of its bones
+ *    ([boneEnvelopeLayerOf]) are drawn the same way, under everything else drawn over the art.
  *
  * What stays here is what ties those to one model and one pose: the current model, the pose's resolved
  * plan, the view the host set, and what is published to the UI thread for picking.
@@ -203,13 +204,15 @@ class PuppetRenderer(
 	private val uvScenes = HashMap<String, UvSceneResidency>()
 
 	// Which deformers the 2D viewport draws, and in which role: swapped whole and read once per frame,
-	// like the mesh overlay.  The layer drawn from it is rebuilt from the pose being drawn only when this or the
-	// pose changes, and its device objects follow the layer between frames.  The layer and its residency are
-	// render-thread only.
+	// like the mesh overlay.  The layers drawn from it, the deformers' and the bone envelopes', are rebuilt from the
+	// pose being drawn only when this or the pose changes, and their device objects follow them between frames.  The
+	// layers and their residencies are render-thread only.
 	@Volatile
 	private var deformerOverlay: DeformerOverlay? = null
 	private var deformerLayer: DirectMeshOverlay? = null
 	private val deformerResidency = DirectOverlayResidency(device)
+	private var envelopeLayer: DirectMeshOverlay? = null
+	private val envelopeResidency = DirectOverlayResidency(device)
 
 	// The 2D viewport's direct Edit cage: the Edit-mode cage of whatever carries its own positions - a warp's lattice,
 	// whose drag moves the cage and not the art - swapped whole by the host and read once per frame like the mesh
@@ -323,6 +326,8 @@ class PuppetRenderer(
 		uvScenes.clear()
 		deformerLayer = null
 		deformerResidency.dispose()
+		envelopeLayer = null
+		envelopeResidency.dispose()
 		editDirectResidency.dispose()
 		overlayResidency.dispose()
 		residency.dispose()
@@ -676,8 +681,7 @@ class PuppetRenderer(
 	 * @param Int           viewportHeight The target height in pixels.
 	 * @param FrameBackdrop backdrop       What the puppet is drawn over: the grid (the viewport), or a flat
 	 *   fill (an image capture).
-	 * @param FrameOverlays overlays       What the frame draws beyond the backdrop: the grid lines, the world
-	 *   axes, the mesh overlay, the wireframe and its opacity, and the selection tint.
+	 * @param FrameOverlays overlays       What the frame draws beyond the backdrop.
 	 */
 	fun render(
 		target: RenderTarget,
@@ -698,13 +702,16 @@ class PuppetRenderer(
 		val deformers = deformerOverlay
 		deformerLayer = deformers?.let { held -> deformerLayerOf(held, deformerWorldPoints(), deformerLayer) }
 		deformerResidency.applyOverlay(deformerLayer)
+		val envelopes = deformers?.let { held -> boneEnvelopeLayerOf(held, currentModel, lastPoseInputs?.deformerWorlds ?: emptyMap(), envelopeLayer) }
+		envelopeLayer = envelopes
+		envelopeResidency.applyOverlay(envelopes)
+		val drawnEnvelopeRoles = envelopeRolesDrawnIn(overlays)
 		val editDirect = editDirectOverlay
 		editDirectResidency.applyOverlay(editDirect)
-		val drawsWireframe = overlays.wireframe && overlays.wireframeOpacity > 0f
-		val drawn = overlay?.takeIf { held -> overlays.meshOverlay && (held.kind != MeshOverlayKind.ObjectWireframe || drawsWireframe) }
+		val drawn = overlay?.takeIf { held -> overlays.meshOverlay && (held.kind != MeshOverlayKind.ObjectWireframe || overlays.drawsWireframe) }
 		// The draw-order pass is paid only by a frame that draws a wireframe and culls it: an Object-mode
 		// wireframe, or an Edit overlay carrying plain wireframe meshes outside the edit.
-		val cullsWireframe = drawn != null && drawsWireframe && overlays.wireframeCulling && drawn.carriesWireframe
+		val cullsWireframe = drawn != null && overlays.drawsWireframe && overlays.wireframeCulling && drawn.carriesWireframe
 		// A frame without the selection tint is drawn as a capture is, from no selection at all: the renderer's
 		// selection stays as set, for the next area that tints.
 		renderFrame(
@@ -721,6 +728,7 @@ class PuppetRenderer(
 			cullsWireframe,
 			drawDeformers = deformerLayer != null && (latticeRolesDrawnIn(overlays).isNotEmpty() || boneRolesDrawnIn(overlays).isNotEmpty()),
 			drawEditDirect = editDirect != null && overlays.meshOverlay,
+			drawEnvelopes = envelopes != null && envelopes.overlay.meshes.any { mesh -> (mesh.style as? MeshStyle.Envelope)?.role in drawnEnvelopeRoles },
 		)
 	}
 
@@ -738,15 +746,16 @@ class PuppetRenderer(
 	 * @param DrawableId?     active         The drawable tinted as active, or null.
 	 * @param MeshOverlay?    overlay        The mesh overlay drawn over the art, or null for none; its
 	 *   device objects must already reflect it (the viewport applies before each frame, a capture passes null).
-	 * @param FrameOverlays   overlays       What the frame draws beyond the backdrop: the grid lines and axes
-	 *   with a grid backdrop, whether and how opaque the overlay's wireframe meshes and its cage's weights draw, and
-	 *   the deformer layer's drawn roles, hovered deformer, and opacity.
+	 * @param FrameOverlays   overlays       What the frame draws beyond the backdrop; its grid lines and axes draw with
+	 *   a grid backdrop alone.
 	 * @param Boolean         cullWireframe  Whether the frame writes the draw order first and culls the
 	 *   wireframe by it (a capture never does).
 	 * @param Boolean         drawDeformers  Whether the deformer layer draws over the art and the mesh overlay; its
 	 *   device objects must already reflect it (a capture never draws it).
 	 * @param Boolean         drawEditDirect Whether the direct Edit cage draws over the art and the mesh overlay; its
 	 *   device objects must already reflect it (a capture never draws it).
+	 * @param Boolean         drawEnvelopes  Whether the bones' envelopes draw over the art, under the other overlays; their
+	 *   device objects must already reflect them (a capture never draws them).
 	 */
 	private fun renderFrame(
 		target: RenderTarget,
@@ -762,6 +771,7 @@ class PuppetRenderer(
 		cullWireframe: Boolean = false,
 		drawDeformers: Boolean = false,
 		drawEditDirect: Boolean = false,
+		drawEnvelopes: Boolean = false,
 	) {
 		sideTargets.ensure(viewportWidth, viewportHeight)
 		// Positions the CPU supplies upload between frames, so they go in before this one begins: the puppet's
@@ -800,8 +810,7 @@ class PuppetRenderer(
 				acceleration = compositeAcceleration,
 				overlay = overlay,
 				overlayPalette = meshOverlayPalette,
-				drawWireframe = overlays.wireframe,
-				wireframeOpacity = overlays.wireframeOpacity,
+				overlays = overlays,
 				drawOrderTarget = orderTarget,
 				drawOrderOf = if (orderTarget != null) drawOrderOf() else emptyMap(),
 			)
@@ -835,24 +844,29 @@ class PuppetRenderer(
 			}
 		pass = planEncoder.encodePlan(frame, inputs, currentPlan, target, pass)
 
-		if (overlay != null || drawDeformers || drawEditDirect) {
+		if (overlay != null || drawDeformers || drawEditDirect || drawEnvelopes) {
 			if (orderTarget != null) {
 				// The edges sample the order, so they draw in a pass that no longer has it attached.
 				pass.end()
 				pass = frame.beginRenderPass(passSpec(target, LoadAction.Load, viewportWidth, viewportHeight))
 			}
 
+			// Under the mesh overlay and the deformers, whose lines and dots are what a click lands on.
+			if (drawEnvelopes) {
+				overlayEncoder.encodeDirectDraws(pass, envelopeResidency, inputs)
+			}
+
 			if (overlay != null) {
-				overlayEncoder.encodeDraws(pass, inputs, overlays)
+				overlayEncoder.encodeDraws(pass, inputs)
 			}
 
 			if (drawEditDirect) {
-				overlayEncoder.encodeEditDirectDraws(pass, editDirectResidency, inputs, overlays)
+				overlayEncoder.encodeDirectDraws(pass, editDirectResidency, inputs)
 			}
 
 			// Over the mesh overlay: a lattice or a bone is what a click in Object or Pose mode takes first.
 			if (drawDeformers) {
-				overlayEncoder.encodeDeformerDraws(pass, deformerResidency, inputs, overlays)
+				overlayEncoder.encodeDirectDraws(pass, deformerResidency, inputs)
 			}
 		}
 
@@ -1098,7 +1112,7 @@ class PuppetRenderer(
 			overlayEncoder.encodeDirectDraws(
 				pass,
 				scene.overlay,
-				OverlayFrame(affine, viewportWidth, viewportHeight, gridPixelScale, palette, viewportWidth, viewportHeight, overlays.wireframe, overlays.wireframeOpacity),
+				OverlayFrame(affine, viewportWidth, viewportHeight, gridPixelScale, palette, viewportWidth, viewportHeight, overlays),
 			)
 		}
 

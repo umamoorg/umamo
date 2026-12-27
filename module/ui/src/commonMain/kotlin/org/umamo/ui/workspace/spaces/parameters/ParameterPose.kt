@@ -87,12 +87,14 @@ internal class ParameterPoseWriter(
  *
  * The guard is what lets the panel follow its own writes for free: a commit publishes the pose the panel
  * is already showing, and an entry that already matches is not written, so nothing that reads it is
- * invalidated.  A parameter the pose does not name keeps the value it has.
+ * invalidated.  A parameter the pose does not name is at its default, so its value is dropped and the
+ * control falls back to the default.
  *
  * @param MutableMap<ParameterId, Float> values The displayed values, written in place.
  * @param Map<ParameterId, Float>        pose   The pose to follow.
  */
 internal fun followPose(values: MutableMap<ParameterId, Float>, pose: Map<ParameterId, Float>) {
+	values.keys.retainAll(pose.keys)
 	pose.forEach { (id, value) ->
 		if (values[id] != value) {
 			values[id] = value

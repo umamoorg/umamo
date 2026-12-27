@@ -67,6 +67,7 @@ enum class DeformerField {
 	QUAD_TRANSFORM,
 	BASE_ANGLE,
 	LENGTH, // A rotation deformer's length as a bone.  MOC3 holds none.
+	ENVELOPE, // A rotation deformer's own envelope as a bone.  This is an UMA format only feature.
 	GEOMETRY,
 	CHANNELS,
 	STATICS,
@@ -474,6 +475,10 @@ private fun deformerFields(baseline: Deformer, edited: Deformer): Set<DeformerFi
 
 				if (!floatEq(baseline.length, editedRotation.length)) {
 					add(DeformerField.LENGTH)
+				}
+
+				if (baseline.envelope != editedRotation.envelope) {
+					add(DeformerField.ENVELOPE)
 				}
 
 				if (!gridEquals(baseline.geometryGrid, editedRotation.geometryGrid, ::rotationPivotFormEqual)) {

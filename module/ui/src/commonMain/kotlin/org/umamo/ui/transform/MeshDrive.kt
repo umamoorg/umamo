@@ -8,6 +8,8 @@ import org.umamo.edit.change.MeshChange
 import org.umamo.edit.mesh.MeshRestPositions
 import org.umamo.edit.mesh.commitMeshPositions
 import org.umamo.edit.mesh.withMeshPositions
+import org.umamo.edit.property.setBoneEnvelopes
+import org.umamo.edit.property.withBoneEnvelopes
 import org.umamo.edit.transform.ModalTransformCapture
 import org.umamo.edit.transform.PointsInDepth
 import org.umamo.edit.transform.ProportionalInfluence
@@ -15,14 +17,18 @@ import org.umamo.edit.transform.TransformGestureParameters
 import org.umamo.edit.transform.TransformPivotGroup
 import org.umamo.edit.transform.applyOperator
 import org.umamo.edit.transform.applyOperatorInDepth
+import org.umamo.edit.transform.scaledEnvelope
 import org.umamo.edit.transform.slideDepthByFactor
 import org.umamo.edit.transform.slideVertexByFactor
+import org.umamo.runtime.model.BoneEnvelope
+import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.LatticeDepth
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.WarpLatticeForm
+import org.umamo.runtime.model.boneId
 import org.umamo.runtime.model.deformerId
 import org.umamo.runtime.model.drawableId
 import org.umamo.runtime.model.latticeDepthOf
@@ -35,8 +41,9 @@ import org.umamo.runtime.model.valuesFor
  * world space as they are, and so do a moving bone's head and tail.  At rest a lattice or a bone drag moves the cage
  * and never the art, so nothing more happens per frame and only the landing lowers the points onto the model
  * (latticeReshapeOf, boneRestOf); at the pose the art follows a lattice, so each frame lowers its points to the
- * pending forms the renderer previews (posedLatticeForms).  Pure over its request, so the drive worker can run it off
- * the UI thread, and the per-owner step in parallel.
+ * pending forms the renderer previews (posedLatticeForms).  The scale of an envelope moves no point: it comes out as
+ * the bone's new sizes.  Pure over its request, so the drive worker can run it off the UI thread, and the per-owner
+ * step in parallel.
  */
 
 /**
@@ -117,19 +124,20 @@ internal class MeshDriveRequest(
 /**
  * One drive's result.
  *
- * @property Map<DrawableId, MeshRestPositions> preview      Each moving mesh's new rest shape, in capture order.
- * @property Map<DeformerId, FloatArray>        latticeWorld Each moving lattice's new points in world space, interleaved
+ * @property Map<DrawableId, MeshRestPositions> preview       Each moving mesh's new rest shape, in capture order.
+ * @property Map<DeformerId, FloatArray>        latticeWorld  Each moving lattice's new points in world space, interleaved
  *   x, z, in capture order.
- * @property PuppetModel                        folded       The request's base model with the meshes folded in; the lattices are not - they land
- *   through [latticeLanding].
- * @property Map<DeformerId, Set<Int>>          latticeMoved Each moving lattice's moved points.
- * @property Map<DeformerId, WarpLatticeForm>   latticeForms At the pose, each moving lattice lowered to the pending form
+ * @property PuppetModel                        folded        The request's base model with the meshes and the envelopes folded
+ *   in; the lattices and the bones are not - they land through [latticeLanding] and [boneRestEdit].
+ * @property Map<DeformerId, Set<Int>>          latticeMoved  Each moving lattice's moved points.
+ * @property Map<DeformerId, WarpLatticeForm>   latticeForms  At the pose, each moving lattice lowered to the pending form
  *   the renderer previews; empty at rest.
- * @property Map<DeformerId, LatticeDepth>      latticeDepth Each moving lattice's new depth, beside [latticeWorld].
- * @property Map<DeformerId, FloatArray>        boneWorld    Each moving bone's new head, then tail, in world space, interleaved
+ * @property Map<DeformerId, LatticeDepth>      latticeDepth  Each moving lattice's new depth, beside [latticeWorld].
+ * @property Map<DeformerId, FloatArray>        boneWorld     Each moving bone's new head, then tail, in world space, interleaved
  *   x, z, in capture order; they land through [boneRestEdit].
- * @property Map<DrawableId, FloatArray>        meshWorld    Each moving mesh's points in world space as the drive has them,
+ * @property Map<DrawableId, FloatArray>        meshWorld     Each moving mesh's points in world space as the drive has them,
  *   interleaved x, z: the shapes [preview] holds brought back to rest, for display code that measures them.
+ * @property Map<DeformerId, BoneEnvelope>      boneEnvelopes The new sizes per bone whose envelope the drive scales, in capture order.
  */
 internal class MeshDriveResult(
 	val preview: Map<DrawableId, MeshRestPositions>,
@@ -140,26 +148,26 @@ internal class MeshDriveResult(
 	val latticeDepth: Map<DeformerId, LatticeDepth> = emptyMap(),
 	val boneWorld: Map<DeformerId, FloatArray> = emptyMap(),
 	val meshWorld: Map<DrawableId, FloatArray> = emptyMap(),
+	val boneEnvelopes: Map<DeformerId, BoneEnvelope> = emptyMap(),
 ) {
 	/**
-	 * This result with its meshes folded onto [model] instead of the request's base: what a confirm lands over the
-	 * model as it is when the gesture ends.
+	 * This result with its meshes and its envelopes folded onto [model] instead of the request's base: what a confirm
+	 * lands over the model as it is when the gesture ends.
 	 *
 	 * @param PuppetModel model The model to fold onto.
 	 * @return MeshDriveResult The refolded result.
 	 */
-	fun foldedOnto(model: PuppetModel): MeshDriveResult = MeshDriveResult(preview, latticeWorld, model.withMeshPositions(preview), latticeMoved, latticeForms, latticeDepth, boneWorld, meshWorld)
+	fun foldedOnto(model: PuppetModel): MeshDriveResult = MeshDriveResult(preview, latticeWorld, model.withMeshPositions(preview).withBoneEnvelopes(boneEnvelopes), latticeMoved, latticeForms, latticeDepth, boneWorld, meshWorld, boneEnvelopes)
 }
 
 /**
- * Commits a drive as one undo step: its lattices landed at [stage] when it moved any ([latticeLanding]), its bones'
- * rests when it moved those ([boneRestEdit]), else its meshes' new rest shapes, naming every vertex the drive moved.
- * A session edits one kind of owner, so a drive moves one of the three.  The commit twin of [amendDrive], so a
- * confirm, a typed median, a snap, and a To Shape land a drive alike.
+ * Commits a drive as one undo step.  The commit twin of [amendDrive], so a confirm, a typed median, a snap, and a To
+ * Shape land a drive alike.
  *
  * @param MeshDriveResult            result                 The drive.
  * @param ElementEditStage           stage                  Where the moved geometry was captured.
- * @param ElementEditKind            kind                   What the drive did to the points, which names the step.
+ * @param ElementEditKind            kind                   What the drive did to the points, which names the step; the scale of an
+ *   envelope is named for the envelope instead.
  * @param Map<DrawableId, List<Int>> movedIndicesByDrawable Each moving mesh's moved vertices - the moved set, not just
  *   the covered one, since proportional editing moves weighted unselected vertices too.
  * @return Boolean True when a step was recorded; a drive that lands where it started records none, and so has no step
@@ -171,10 +179,15 @@ internal fun EditorSession.commitDrive(
 	kind: ElementEditKind,
 	movedIndicesByDrawable: Map<DrawableId, List<Int>>,
 ): Boolean {
+	// A session edits one kind of owner, so a drive lands only one of these.
 	result.latticeLanding(stage)?.let { landing -> return commitLatticeLanding(landing, kind) }
 	result.boneRestEdit()?.let { edit -> return commitBoneRestEdit(edit, kind) }
 
 	val modelBefore = model.value
+
+	if (result.boneEnvelopes.isNotEmpty()) {
+		setBoneEnvelopes(result.boneEnvelopes)
+	}
 
 	if (result.preview.isNotEmpty()) {
 		commitMeshPositions(MeshChange.TransformVertices(movedIndicesByDrawable, kind), result.preview)
@@ -184,9 +197,7 @@ internal fun EditorSession.commitDrive(
 }
 
 /**
- * Lands an operation strip rerun's drive over the adjusted operation's own step: its lattices at [stage] when it moved
- * any, its bones' rests when it moved those, else its meshes folded onto the record's base.  The amend twin of
- * [commitDrive].
+ * Lands an operation strip rerun's drive over the adjusted operation's own step.  The amend twin of [commitDrive].
  *
  * @param AdjustableOperation record The record the rerun was given.
  * @param MeshDriveResult     result The rerun's drive.
@@ -203,8 +214,8 @@ internal fun EditorSession.amendDrive(
 		?: amendLastCommit(record, result.folded)
 
 /**
- * One job's share of a drive's result: a mesh's new rest shape, a lattice's moved world points, or a bone's moved head
- * and tail.
+ * One job's share of a drive's result: a mesh's new rest shape, a lattice's moved world points, a bone's moved head
+ * and tail, or the new sizes of its envelope.
  */
 internal sealed interface MeshJobOutcome {
 	/**
@@ -232,6 +243,14 @@ internal sealed interface MeshJobOutcome {
 	 * @property FloatArray world  Its head, then its tail, in world space, interleaved x, z.
 	 */
 	class Bone(val boneId: DeformerId, val world: FloatArray) : MeshJobOutcome
+
+	/**
+	 * A bone's envelope.
+	 *
+	 * @property DeformerId   boneId The bone.
+	 * @property BoneEnvelope sizes  Its new sizes, in the bone's own space.
+	 */
+	class Envelope(val boneId: DeformerId, val sizes: BoneEnvelope) : MeshJobOutcome
 }
 
 /**
@@ -258,17 +277,21 @@ internal fun meshDriveJobs(
 	}
 
 /**
- * One owner's outcome under a request: its frozen world shape through the operator (a Vertex Slide moves only the
- * slide owner's vertex, and nothing when the pointer landed on no edge), then for a mesh inverted back onto the rest
- * arrays over its moved vertices, for a lattice left in world space with its depth, which a turn about X or Z turns
- * too, and for a bone left in world space as its head and tail.  Pure; the parallel compute runs it per owner on any
- * thread.
+ * One owner's outcome under a request: its frozen world shape through the operator, brought to the form its kind lands
+ * in ([outcomeOf]), or the new sizes of a bone's envelope.  Pure; the parallel compute runs it per owner on any thread.
  *
  * @param MeshDriveJob     job     The owner.
  * @param MeshDriveRequest request The request.
- * @return MeshJobOutcome The mesh's new rest shape, the lattice's moved points, or the bone's.
+ * @return MeshJobOutcome The mesh's new rest shape, the lattice's moved points, the bone's, or its envelope.
  */
 internal fun meshJobOutcome(job: MeshDriveJob, request: MeshDriveRequest): MeshJobOutcome {
+	if (request.operator.scalesEnvelope) {
+		// An owner that is no bone of the model has no envelope, and stays where it is.
+		val bone = job.owner.boneId?.let { boneId -> request.baseModel.deformerById[boneId] } as? Deformer.Rotation ?: return job.geometry.outcomeOf(job.positions, emptySet())
+
+		return MeshJobOutcome.Envelope(bone.id, bone.scaledEnvelope(request.operator, job.movedIndices, request.parameters.uniformFactor))
+	}
+
 	if (request.operator != MeshOperatorKind.VertexSlide) {
 		val lattice = job.geometry as? LatticeWorldGeometry ?: return job.geometry.outcomeOf(applyOperator(request.operator, job.positions, job.groups, request.parameters, job.influence), job.movedIndices)
 		val original = PointsInDepth(job.positions, lattice.depth.valuesFor(job.positions.size / 2))
@@ -277,6 +300,7 @@ internal fun meshJobOutcome(job: MeshDriveJob, request: MeshDriveRequest): MeshJ
 		return lattice.outcomeOf(moved.positions, job.movedIndices, latticeDepthOf(moved.depths))
 	}
 
+	// A slide moves one vertex of its own owner, and none when the pointer landed on no edge.
 	val slide = request.slide?.takeIf { slide -> slide.owner == job.owner } ?: return job.geometry.outcomeOf(job.positions, job.movedIndices)
 	val slidWorld = slideVertexByFactor(job.positions, slide.activeVertex, slide.landing.neighborIndex, slide.landing.factor)
 	val slidDepth = (job.geometry as? LatticeWorldGeometry)?.let { lattice -> slideDepthByFactor(lattice.depth, slide.activeVertex, slide.landing.neighborIndex, slide.landing.factor) }
@@ -325,10 +349,8 @@ internal fun foldMeshDrive(request: MeshDriveRequest, outcomes: List<MeshJobOutc
 	foldDrive(request.baseModel, outcomes, request.jobs.mapNotNull { job -> job.owner.deformerId?.let { deformerId -> deformerId to job.movedIndices } }.toMap(), request.stage)
 
 /**
- * Folds a drive's outcomes onto [baseModel] in one pass: the meshes' new rest shapes into the model, the lattices'
- * moved points kept in world space with their depth - and at the pose lowered to their pending forms too, so the
- * frame can preview them - and the bones' moved heads and tails kept in world space.  What a drive and a snap both
- * land through.
+ * Folds a drive's outcomes onto [baseModel] in one pass: the meshes and the envelopes into the model itself, the
+ * lattices and the bones kept in world space for their landings.  What a drive and a snap both land through.
  *
  * @param PuppetModel               baseModel    The model the new rest shapes fold onto.
  * @param List<MeshJobOutcome>      outcomes     Each moved owner's outcome, in order.
@@ -347,6 +369,7 @@ internal fun foldDrive(
 	val latticeDepth = LinkedHashMap<DeformerId, LatticeDepth>()
 	val boneWorld = LinkedHashMap<DeformerId, FloatArray>()
 	val meshWorld = LinkedHashMap<DrawableId, FloatArray>(outcomes.size)
+	val boneEnvelopes = LinkedHashMap<DeformerId, BoneEnvelope>()
 
 	for (outcome in outcomes) {
 		when (outcome) {
@@ -363,6 +386,10 @@ internal fun foldDrive(
 			is MeshJobOutcome.Bone -> {
 				boneWorld[outcome.boneId] = outcome.world
 			}
+
+			is MeshJobOutcome.Envelope -> {
+				boneEnvelopes[outcome.boneId] = outcome.sizes
+			}
 		}
 	}
 
@@ -372,7 +399,7 @@ internal fun foldDrive(
 			is ElementEditStage.Posed -> posedLatticeForms(baseModel, stage, latticeWorld, latticeMoved, latticeDepth)
 		}
 
-	return MeshDriveResult(preview, latticeWorld, baseModel.withMeshPositions(preview), latticeMoved, latticeForms, latticeDepth, boneWorld, meshWorld)
+	return MeshDriveResult(preview, latticeWorld, baseModel.withMeshPositions(preview).withBoneEnvelopes(boneEnvelopes), latticeMoved, latticeForms, latticeDepth, boneWorld, meshWorld, boneEnvelopes)
 }
 
 /**

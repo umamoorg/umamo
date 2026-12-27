@@ -478,6 +478,49 @@ class SkinCutTest {
 		assertFalse(cut.isLimited)
 	}
 
+	/** Two bones blend one island throughout, so it has no vertex the parent could take a copy of, and a bone takes one of the parent's. */
+	@Test
+	fun aBoneTakesTheCopyWhereTheParentHasNoneToTake() {
+		val cut =
+			assertNotNull(
+				cutOf(
+					islands(
+						RIG_HEAD,
+						influence(RIG_BONE_ROOT, intArrayOf(3, 4, 5), floatArrayOf(0.5f, 0.5f, 0.5f), 100f),
+						influence(RIG_BONE_TIP, intArrayOf(3, 4, 5), floatArrayOf(0.5f, 0.5f, 0.5f), 200f),
+					),
+				),
+			)
+
+		assertEquals(listOf<DeformerId?>(RIG_HEAD, RIG_BONE_ROOT, RIG_BONE_TIP), cut.shares.map { share -> share.deformerId })
+		assertContentEquals(intArrayOf(0, 1, 2), cut.shares[0].vertices, "the parent's share is what the bones leave it")
+		assertContentEquals(intArrayOf(0, 3, 4, 5), cut.shares[1].vertices)
+		assertContentEquals(floatArrayOf(0f, 0.5f, 0.5f, 0.5f), cut.shares[1].weights)
+		assertContentEquals(intArrayOf(3, 4, 5), cut.shares[2].vertices, "one copy joins both bones")
+		assertFalse(cut.isLimited)
+	}
+
+	/** Every vertex of both islands is in two shares, so a copy has no room and the islands' shares keep all their weight apart. */
+	@Test
+	fun sharesWithNoRoomForACopyStayApart() {
+		val cut =
+			assertNotNull(
+				cutOf(
+					islands(
+						RIG_HEAD,
+						influence(RIG_BONE_ROOT, intArrayOf(0, 1, 2), floatArrayOf(0.25f, 0.5f, 0.75f), 100f),
+						influence(RIG_BONE_TIP, intArrayOf(0, 1, 2), floatArrayOf(0.75f, 0.5f, 0.25f), 200f),
+						influence(RIG_BONE_END, intArrayOf(3, 4, 5), floatArrayOf(0.5f, 0.5f, 0.5f), 400f),
+					),
+				),
+			)
+
+		assertEquals(listOf<DeformerId?>(RIG_HEAD, RIG_BONE_ROOT, RIG_BONE_TIP, RIG_BONE_END), cut.shares.map { share -> share.deformerId })
+		assertEquals(listOf(listOf(3, 4, 5), listOf(0, 1, 2), listOf(0, 1, 2), listOf(3, 4, 5)), cut.shares.map { share -> share.vertices.toList() })
+		assertContentEquals(floatArrayOf(0.25f, 0.5f, 0.75f), cut.shares[1].weights)
+		assertFalse(cut.isLimited)
+	}
+
 	/**
 	 * A blend shape moves what the parent places, so the parent's share holds it whole.  One that also fades the
 	 * drawable has to fade every piece of it, so a bone's share holds that one too, as what it shows, over the

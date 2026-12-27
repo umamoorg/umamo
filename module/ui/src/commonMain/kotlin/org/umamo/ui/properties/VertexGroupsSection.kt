@@ -1,7 +1,5 @@
 package org.umamo.ui.properties
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -24,7 +22,7 @@ import org.umamo.edit.weight.vertexGroupCandidates
 import org.umamo.edit.weight.vertexGroupTarget
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.Drawable
-import org.umamo.ui.action.CommandButton
+import org.umamo.ui.action.CommandButtonRow
 import org.umamo.ui.action.CommandFamily
 import org.umamo.ui.action.CommandMenuRow
 import org.umamo.ui.action.ObserveForCommands
@@ -48,8 +46,9 @@ import org.umamo.ui.theme.UmamoIcon
  * A drawable has one vertex group for each deformer its vertices are weighted to, and its parent keeps whatever
  * weight the groups leave.  The list shows the parent's share first, then the groups in the skin's order.  One row is
  * the active group, the one Assign, Remove, Select, and Deselect act on, and a group can be locked against the weight
- * tools.  Which group is active, which are locked, the Weight, and Auto Normalize are the weight tools' settings: none
- * of them is an undo step or a change to the document.  Adding and removing a group are.
+ * tools, which the menu beside the add field holds.  Which group is active, which are locked, the Weight, and Auto
+ * Normalize are the weight tools' settings: none of them is an undo step or a change to the document.  Adding and
+ * removing a group are.
  */
 
 /** The Vertex Groups list's name in the editor entry's `listHeights` (UMA §7.3). */
@@ -58,7 +57,7 @@ private const val VERTEX_GROUPS_LIST_NAME = "vertexGroups"
 /** The step of a weight field's chevrons and scrub, the one Assign's own row on the operation strip takes. */
 internal const val WEIGHT_FIELD_STEP = 0.01f
 
-/** The section's menu: Remove from All, then the tools over all of a vertex's weights and the locks. */
+/** The section's menu: Remove from All, then the tools over all of a vertex's weights, the locks, and Remove All Groups. */
 private val VERTEX_GROUP_MENU_ROWS = listOf(CommandMenuRow.Single("vertexGroup.removeFromAll"), CommandMenuRow.Separator, CommandMenuRow.Members(CommandFamily.Weights))
 
 /**
@@ -76,16 +75,15 @@ internal val VertexGroupsSection =
 				emptyList()
 			} else {
 				listOf(
-					PropertyRow(terms = listOf(Res.string.properties_section_vertex_groups, Res.string.properties_vertex_group_add)) { rowContext -> VertexGroupList(drawable, rowContext) },
+					PropertyRow(terms = listOf(Res.string.properties_section_vertex_groups, Res.string.properties_vertex_group_add, Res.string.menu_weights)) { rowContext -> VertexGroupList(drawable, rowContext) },
 					PropertyRow(terms = listOf(Res.string.cmd_vertex_group_assign_row, Res.string.cmd_vertex_group_remove_from_row)) { rowContext ->
-						VertexGroupButtons(drawable, rowContext, "vertexGroup.assign", "vertexGroup.removeFrom")
+						VertexGroupButtons(drawable, rowContext, listOf("vertexGroup.assign", "vertexGroup.removeFrom"))
 					},
 					PropertyRow(terms = listOf(Res.string.cmd_vertex_group_select_row, Res.string.cmd_vertex_group_deselect_row)) { rowContext ->
-						VertexGroupButtons(drawable, rowContext, "vertexGroup.select", "vertexGroup.deselect")
+						VertexGroupButtons(drawable, rowContext, listOf("vertexGroup.select", "vertexGroup.deselect"))
 					},
 					PropertyRow(terms = listOf(Res.string.weights_options_weight)) { rowContext -> WeightRow(rowContext) },
 					PropertyRow(terms = listOf(Res.string.properties_field_auto_normalize)) { rowContext -> AutoNormalizeRow(rowContext) },
-					PropertyRow(terms = listOf(Res.string.menu_weights)) { rowContext -> WeightsMenuRow(drawable, rowContext) },
 				)
 			}
 		},
@@ -137,8 +135,8 @@ private fun vertexGroupEntriesOf(drawable: Drawable, context: PropertyContext, p
 }
 
 /**
- * The list of [drawable]'s vertex groups and the field to add one.  Rows can be activated, locked, or removed
- * (except the parent share).
+ * The list of [drawable]'s vertex groups, under the field to add one and the Weights menu.  Rows can be activated,
+ * locked, or removed (except the parent share).
  *
  * @param Drawable        drawable The shown drawable.
  * @param PropertyContext context  The context supplying the model and the session.
@@ -182,6 +180,7 @@ private fun VertexGroupList(drawable: Drawable, context: PropertyContext) {
 				)
 			}
 		},
+		addFieldAction = { WeightsMenuChip(drawable, context) },
 	)
 }
 
@@ -205,23 +204,19 @@ private fun weightCommandsActOn(drawable: Drawable, context: PropertyContext): B
 }
 
 /**
- * Two Vertex Groups commands side by side, hidden when they would target another mesh ([weightCommandsActOn]).
+ * A row of joined Vertex Groups buttons, hidden when they would target another mesh ([weightCommandsActOn]).
  *
- * @param Drawable        drawable The shown drawable.
- * @param PropertyContext context  The context supplying the model and the session.
- * @param String          first    The left button's command.
- * @param String          second   The right button's command.
+ * @param Drawable        drawable   The shown drawable.
+ * @param PropertyContext context    The context supplying the model and the session.
+ * @param List<String>    commandIds The buttons' commands, first to last.
  */
 @Composable
-private fun VertexGroupButtons(drawable: Drawable, context: PropertyContext, first: String, second: String) {
+private fun VertexGroupButtons(drawable: Drawable, context: PropertyContext, commandIds: List<String>) {
 	if (!weightCommandsActOn(drawable, context)) {
 		return
 	}
 
-	Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-		CommandButton(first, modifier = Modifier.weight(1f), underHeading = true)
-		CommandButton(second, modifier = Modifier.weight(1f), underHeading = true)
-	}
+	CommandButtonRow(commandIds, underHeading = true)
 }
 
 /**
@@ -264,27 +259,26 @@ private fun AutoNormalizeRow(context: PropertyContext) {
 }
 
 /**
- * The Weights dropdown menu (Remove from All, weight tools, and locks), hidden when it would target another mesh
+ * The Weights dropdown menu ([VERTEX_GROUP_MENU_ROWS]) as a bare chevron, hidden when it would target another mesh
  * ([weightCommandsActOn]).
  *
  * @param Drawable        drawable The shown drawable.
  * @param PropertyContext context  The context supplying the model and the session.
  */
 @Composable
-private fun WeightsMenuRow(drawable: Drawable, context: PropertyContext) {
+private fun WeightsMenuChip(drawable: Drawable, context: PropertyContext) {
 	if (!weightCommandsActOn(drawable, context)) {
 		return
 	}
 
 	var expanded by remember { mutableStateOf(false) }
 	val menu = rememberCommandMenu(VERTEX_GROUP_MENU_ROWS)
-	val heading = stringResource(CommandFamily.Weights.heading)
 	DropdownChip(
 		expanded = expanded,
 		onExpandRequest = { expanded = true },
-		contentDescription = heading,
-		label = heading,
+		contentDescription = stringResource(CommandFamily.Weights.heading),
 		enabled = context.session != null,
+		outlined = false,
 	) {
 		// The menu's own dismiss closes the popup, so a row's pick need not toggle `expanded`.
 		Menu(items = menu(), onDismissRequest = { expanded = false }, positionProvider = BelowAnchorPositionProvider)

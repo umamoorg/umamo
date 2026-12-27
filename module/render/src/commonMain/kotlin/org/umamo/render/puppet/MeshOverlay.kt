@@ -21,6 +21,13 @@ const val OVERLAY_FLAG_ACTIVE: Byte = 2
 const val OVERLAY_FLAG_BACK: Byte = 4
 
 /**
+ * A bit ORed onto a vertex's or a triangle's flag: an Edit overlay marks the primitive in the palette's warning color,
+ * a vertex by a ring and a triangle by a fill, besides drawing it by its role, in a frame with
+ * [org.umamo.render.FrameOverlays.weightWarnings] on.
+ */
+const val OVERLAY_FLAG_WARNING: Byte = 8
+
+/**
  * The weight of a vertex no group of its mesh holds any weight on, in [MeshOverlayMesh.vertexWeights].  Under 0, so the
  * weight fill can tell it from a vertex the shown group alone leaves at 0.
  */
@@ -35,18 +42,35 @@ const val OVERLAY_WEIGHT_UNHELD: Float = -1f
 fun overlayFlagIsBack(flag: Byte): Boolean = flag.toInt() and OVERLAY_FLAG_BACK.toInt() != 0
 
 /**
- * What a mesh overlay is for, which decides what it draws: the Edit-mode wireframe with its per-element
- * flags; the plain object wireframe of every listed mesh's edges in the idle color, with no fills and no
- * dots; a UV area's Object-mode islands, each mesh filled and outlined whole in the colors of its own
- * [IslandStyle], island by island in the overlay's order (back to front), with no dots; or the 2D viewport's
- * deformers, each in the color of its own [DeformerRole]: a warp's lattice as grid lines and control-point dots
- * with no fills, a bone as a filled kite with a dot on its head and its tail.
+ * Whether [flag] carries [OVERLAY_FLAG_WARNING].
+ *
+ * @param Byte flag The flag.
+ * @return Boolean True when the primitive is marked with a warning.
  */
+fun overlayFlagIsWarning(flag: Byte): Boolean = flag.toInt() and OVERLAY_FLAG_WARNING.toInt() != 0
+
+/** What a mesh overlay is for, which decides what it draws. */
 enum class MeshOverlayKind {
+	/** The Edit-mode wireframe with its per-element flags. */
 	Edit,
+
+	/** The plain object wireframe: every listed mesh's edges in the idle color, with no fills and no dots. */
 	ObjectWireframe,
+
+	/**
+	 * A UV area's Object-mode islands, each mesh filled and outlined whole in the colors of its own [IslandStyle], island
+	 * by island in the overlay's order (back to front), with no dots.
+	 */
 	Islands,
+
+	/**
+	 * The 2D viewport's deformers, each in the color of its own [DeformerRole]: a warp's lattice as grid lines and
+	 * control-point dots with no fills, a bone as a filled kite with a dot on its head and its tail.
+	 */
 	Deformers,
+
+	/** Bones' envelopes, each a filled area inside an outline. */
+	BoneEnvelopes,
 }
 
 /**
@@ -132,6 +156,13 @@ sealed interface MeshStyle {
 	 * @property Boolean      pending Whether it holds an unkeyed Pose-mode pose.
 	 */
 	data class Bone(val role: DeformerRole, val pending: Boolean) : MeshStyle
+
+	/**
+	 * A bone's envelope in a [MeshOverlayKind.BoneEnvelopes] overlay, in the palette's envelope color.
+	 *
+	 * @property BoneEnvelopeRole role Which frames draw it.
+	 */
+	data class Envelope(val role: BoneEnvelopeRole) : MeshStyle
 }
 
 /**
@@ -222,6 +253,9 @@ class MeshOverlayMesh(
 	/** How many unique edges the mesh carries. */
 	val edgeCount: Int get() = edgeEndpoints.size / 2
 
+	/** Whether any vertex or triangle is marked with a warning, decided once per value. */
+	internal val carriesWarnings: Boolean = vertexFlags.any(::overlayFlagIsWarning) || faceFlags.any(::overlayFlagIsWarning)
+
 	init {
 		require(edgeEndpoints.size % 2 == 0) { "edge endpoints come in pairs, got ${edgeEndpoints.size} for $owner" }
 
@@ -248,6 +282,54 @@ class MeshOverlayMesh(
 	 */
 	fun withVertexWeights(weights: FloatArray): MeshOverlayMesh =
 		MeshOverlayMesh(owner, vertexCount, edgeEndpoints, vertexFlags, edgeFlags, faceFlags, activeVertex, activeEdge, activeFace, style, faceDotCorners, vertexDotCount, trianglesPerFaceDot, weights)
+
+	/**
+	 * This mesh with [vertices] and [faces] marked with a warning, over the flags it has.
+	 *
+	 * @param IntArray vertices  The vertices to mark.
+	 * @param IntArray faces     The triangles to mark, by ordinal.
+	 * @param Int      faceCount The mesh's triangle count, which empty face flags do not say.
+	 * @return MeshOverlayMesh The mesh with the marks; its edges and weights stay the same instances.
+	 */
+	fun withWarnings(vertices: IntArray, faces: IntArray, faceCount: Int): MeshOverlayMesh =
+		MeshOverlayMesh(
+			owner,
+			vertexCount,
+			edgeEndpoints,
+			flagsWithWarnings(vertexFlags, vertices, vertexCount),
+			edgeFlags,
+			flagsWithWarnings(faceFlags, faces, faceCount),
+			activeVertex,
+			activeEdge,
+			activeFace,
+			style,
+			faceDotCorners,
+			vertexDotCount,
+			trianglesPerFaceDot,
+			vertexWeights,
+		)
+}
+
+/**
+ * [flags] with [OVERLAY_FLAG_WARNING] added at [marked].
+ *
+ * @param ByteArray flags  A domain's flags, or empty for all idle.
+ * @param IntArray  marked The primitives to mark.
+ * @param Int       count  The domain's primitive count.
+ * @return ByteArray A fresh array with the marks, or [flags] itself when nothing is marked.
+ */
+private fun flagsWithWarnings(flags: ByteArray, marked: IntArray, count: Int): ByteArray {
+	if (marked.isEmpty()) {
+		return flags
+	}
+
+	val withMarks = if (flags.isEmpty()) ByteArray(count) else flags.copyOf()
+
+	for (index in marked) {
+		withMarks[index] = (withMarks[index].toInt() or OVERLAY_FLAG_WARNING.toInt()).toByte()
+	}
+
+	return withMarks
 }
 
 /**
@@ -259,8 +341,8 @@ internal val MeshOverlayMesh.pairedDrawableId: DrawableId? get() = owner.drawabl
 /**
  * The mesh overlay the renderer draws over the art: the Edit-mode wireframe, dots, and face fills (with
  * the plain wireframe of the meshes outside the edit, when the producer lists them), the object wireframe,
- * a UV area's Object-mode islands, or the 2D viewport's deformers (a layer the renderer builds itself,
- * from a [DeformerOverlay]).  Immutable; the producer builds a new value when the selection, the
+ * a UV area's Object-mode islands, or the 2D viewport's deformers or bones' envelopes (layers the renderer
+ * builds itself, from a [DeformerOverlay]).  Immutable; the producer builds a new value when the selection, the
  * mode, the shown meshes, or the session's meshes change, never when a preview push moves positions.
  *
  * The mesh ORDER defines the overlay's position-store layout, the way the glue layout's walk order does.

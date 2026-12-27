@@ -53,6 +53,7 @@ import org.umamo.ui.resources.runtime_feature_multiply_color
 import org.umamo.ui.resources.runtime_feature_part_composite
 import org.umamo.ui.resources.runtime_feature_reversed_mask
 import org.umamo.ui.resources.runtime_feature_screen_color
+import org.umamo.ui.resources.runtime_feature_unlimited_vertex_weights
 import org.umamo.ui.resources.runtime_feature_warp_quad_transform
 import org.umamo.ui.resources.runtime_target_ayagami
 import org.umamo.ui.resources.runtime_target_no_target
@@ -216,6 +217,7 @@ fun runtimeFeatureLabelRes(feature: RuntimeFeature): StringResource =
 		RuntimeFeature.ExtendedBlendModes -> Res.string.runtime_feature_extended_blend_modes
 		RuntimeFeature.PartComposite -> Res.string.runtime_feature_part_composite
 		RuntimeFeature.ArtPath -> Res.string.runtime_feature_art_path
+		RuntimeFeature.UnlimitedVertexWeights -> Res.string.runtime_feature_unlimited_vertex_weights
 	}
 
 /**

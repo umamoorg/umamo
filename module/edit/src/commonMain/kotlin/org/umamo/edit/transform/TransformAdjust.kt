@@ -128,6 +128,7 @@ object TransformParameterKeys {
 	const val PROPORTIONAL_SIZE = "transform.proportionalSize"
 	const val CONNECTED_ONLY = "transform.connectedOnly"
 	const val SLIDE_FACTOR = "transform.slideFactor"
+	const val ENVELOPE_FACTOR = "transform.envelopeFactor"
 	const val AXIS = "transform.axis"
 	const val PIVOT_DEPTH = "transform.pivotDepth"
 	const val DEPTH_SURFACE = "transform.depthSurface"
@@ -222,7 +223,7 @@ class ProportionalRows(
  * components, the angle in degrees, or the Scale's factors, followed by the proportional rows when the
  * gesture could take weights.  A Rotate that could rotate in depth adds its Axis, Depth, and Surface rows after
  * the angle, whichever axis it landed about, so a turn can be added after the fact as the halo can.  A Vertex
- * Slide has no rows here (see [slideParameters]).
+ * Slide has no rows here (see [slideParameters]).  The scale of an envelope has its one factor.
  *
  * @param MeshOperatorKind           kind            The operator that ran.
  * @param TransformGestureParameters parameters      The numbers it landed with, in the gesture space's units.
@@ -298,6 +299,20 @@ fun transformParameters(
 		MeshOperatorKind.VertexSlide -> {
 			return emptyList()
 		}
+
+		// An envelope's size can be 0, so the row goes down to a factor of 0 where a Scale row stops short.
+		MeshOperatorKind.EnvelopeRadius, MeshOperatorKind.EnvelopeFalloff -> {
+			rows.add(
+				OperatorParameter.FloatParameter(
+					TransformParameterKeys.ENVELOPE_FACTOR,
+					TransformParameterKeys.ENVELOPE_FACTOR,
+					parameters.uniformFactor,
+					0f,
+					TRANSFORM_SCALE_MAX,
+					TRANSFORM_SCALE_STEP,
+				),
+			)
+		}
 	}
 
 	if (proportional != null) {
@@ -359,6 +374,12 @@ fun transformGestureParametersOf(
 
 		MeshOperatorKind.VertexSlide -> {
 			TransformGestureParameters.IDENTITY
+		}
+
+		MeshOperatorKind.EnvelopeRadius, MeshOperatorKind.EnvelopeFalloff -> {
+			val factor = parameters.floatValue(TransformParameterKeys.ENVELOPE_FACTOR, 1f)
+
+			TransformGestureParameters(deltaX = 0f, deltaY = 0f, factorX = factor, factorY = factor, rotationRadians = 0f)
 		}
 	}
 

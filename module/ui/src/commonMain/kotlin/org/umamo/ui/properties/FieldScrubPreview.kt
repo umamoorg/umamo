@@ -5,6 +5,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import org.umamo.runtime.model.BoneEnvelope
 import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.PuppetModel
@@ -14,25 +15,13 @@ import org.umamo.ui.viewport.LiveMeshPreview
 import org.umamo.ui.viewport.LocalLiveMeshPreview
 
 /**
- * A property field's scrub, carried to the renderer while it is in flight: each drag frame's model is
- * pushed as a transient preview, and the release commits once and hands the renderer back to the session.
- *
- * The session never sees a preview frame, so a whole scrub stays one undo step - the same split the
- * modal transforms use.  The preview rides PuppetRenderSync, the seam the UV editor's modal gestures
- * stream through, so every 2D area follows the drag.
- *
- * Only a scrub that previewed resyncs.  A chevron step or a typed entry commits without previewing, and
- * resyncing for it would stomp whatever another surface happened to be previewing.
- *
- * A frame is a model for most fields.  A warp or a bone moved whole or posed is a form shown in place of its keys
- * instead, its lattice or its pivot: that shows over an unkeyed pose the deformer holds itself, where a pushed
- * model's keys would stay hidden under it until the commit gave the pose up.  A bone's rest edit is a head and a tail
- * on the Edit cage alone, since editing a rest moves no art.
+ * A property field's scrub, shown in every 2D area while it is in flight.  Each drag frame is a transient preview the
+ * session never sees, and the release commits once, so a whole scrub stays one undo step as a modal transform does.
  *
  * @param Function renderSync  The composition's current render-sync handle, read at each use (null with no
  *   renderer, which leaves the field committing on release alone).
  * @param Function livePreview The window's live mesh preview, read at each use, which carries a bone's rest points to
- *   the Edit cage; null outside a shell.
+ *   the Edit cage and its envelope to the viewport; null outside a shell.
  */
 internal class FieldScrubPreview(
 	private val renderSync: () -> PuppetRenderSync?,
@@ -40,6 +29,7 @@ internal class FieldScrubPreview(
 ) {
 	private var previewing = false
 	private var showingBones = false
+	private var showingEnvelope = false
 
 	/**
 	 * Shows [model] in the renderer as the scrub's current frame.  A null model - the value the field is on
@@ -75,11 +65,13 @@ internal class FieldScrubPreview(
 
 		val sync = renderSync() ?: return
 		previewing = true
+		// A form shows over an unkeyed pose the deformer holds itself.  The keys of a pushed model would stay hidden under
+		// that pose until the commit gives it up.
 		sync.previewPose(forms)
 	}
 
 	/**
-	 * Shows bones' rest points on the Edit cage as the scrub's current frame.
+	 * Shows bones' rest points on the Edit cage as the scrub's current frame.  Editing a rest moves no art.
 	 *
 	 * @param Map<DeformerId, FloatArray> world Each bone's head, then tail, in world space.
 	 */
@@ -87,6 +79,18 @@ internal class FieldScrubPreview(
 		val preview = livePreview() ?: return
 		showingBones = true
 		preview.showBones(world)
+	}
+
+	/**
+	 * Shows a bone's envelope at [sizes] as the scrub's current frame, whether or not the viewport shows envelopes.
+	 *
+	 * @param DeformerId   boneId The bone.
+	 * @param BoneEnvelope sizes  The sizes, in the bone's own space.
+	 */
+	fun previewEnvelope(boneId: DeformerId, sizes: BoneEnvelope) {
+		val preview = livePreview() ?: return
+		showingEnvelope = true
+		preview.envelopeByBone = mapOf(boneId to sizes)
 	}
 
 	/**
@@ -102,8 +106,8 @@ internal class FieldScrubPreview(
 	}
 
 	/**
-	 * Ends the preview, returning the renderer to the session's committed model and the cage to its committed
-	 * bones, each only if this scrub moved it.
+	 * Ends the preview, returning the renderer to the session's committed model, the cage to its committed bones, and
+	 * the envelope to its committed sizes, each only if this scrub moved it.
 	 */
 	fun end() {
 		if (showingBones) {
@@ -111,6 +115,13 @@ internal class FieldScrubPreview(
 			livePreview()?.clearBones()
 		}
 
+		if (showingEnvelope) {
+			showingEnvelope = false
+			livePreview()?.envelopeByBone = null
+		}
+
+		// Only a scrub that pushed a frame resyncs.  A chevron step or a typed entry commits without previewing, and a
+		// resync for it would stomp whatever another surface is previewing.
 		if (!previewing) {
 			return
 		}

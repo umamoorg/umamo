@@ -7,6 +7,7 @@ import org.umamo.edit.change.DrawableChange
 import org.umamo.edit.change.PartChange
 import org.umamo.runtime.model.AlphaBlendMode
 import org.umamo.runtime.model.BlendMode
+import org.umamo.runtime.model.BoneEnvelope
 import org.umamo.runtime.model.ColorRgb
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
@@ -214,6 +215,15 @@ fun EditorSession.setDeformerBaseAngle(id: DeformerId, angle: Float) {
  */
 fun EditorSession.setBoneLength(id: DeformerId, length: Float) {
 	mutate(DeformerChange.SetBoneLength(id, length)) { model -> model.withBoneLength(id, length) }
+}
+
+/**
+ * Sets the sizes of bones' envelopes as one undo step.  Records nothing when every bone already has its sizes.
+ *
+ * @param Map<DeformerId, BoneEnvelope> envelopeByBone The new sizes per bone, in the bone's own space.
+ */
+fun EditorSession.setBoneEnvelopes(envelopeByBone: Map<DeformerId, BoneEnvelope>) {
+	mutate(DeformerChange.SetBoneEnvelopes(envelopeByBone)) { model -> model.withBoneEnvelopes(envelopeByBone) }
 }
 
 /**

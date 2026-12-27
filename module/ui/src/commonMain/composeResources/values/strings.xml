@@ -49,6 +49,9 @@
 
 	Vertex Group: The vertices of a drawable that are weighted to one bone or warp deformer.
 
+	Envelope: The area around a bone that binding with envelope weights gives weight to.  Its sizes are
+	the Head Radius, the Tail Radius, and the Falloff.
+
 	Key: A single entry on a keyform parameter.  Not a keyboard key, and not the layer key a reload
 	matches by, which is a layer's identifier.
 
@@ -79,8 +82,9 @@
 	tail.
 
 	Bind: Art is bound to the layer of an artwork it came from, so it is bound or unbound, and Rebind
-	points it at another layer.  Link is reserved for pairing two parameters.  A glue that an export
-	notice calls re-bound was rebuilt, which is a separate sense.
+	points it at another layer.  Art is also bound to bones, which works out its bone weights.  Link is
+	reserved for pairing two parameters.  A glue that an export notice calls re-bound was rebuilt,
+	which is a separate sense.
 
 	Object: Any drawable, part, or deformer; the generic word for what is selected and transformed.
 	An element is one vertex, edge, or face of a mesh.
@@ -291,8 +295,10 @@
 	     format, so a reason never repeats it.  Shared by both export paths: -->
 	<string name="export_reason_drawable_has_no_mesh">A drawable with no mesh cannot be written.</string>
 	<string name="export_reason_lattice_depth_flattened">The warp lattices of %1$s have Y depth editing data.  This file format does not handle Y depth so it is not exported.  The deformer(s) will still warp in 2D space.</string>
+	<string name="export_reason_bone_envelopes_dropped">This file format cannot hold bone envelopes, so the ones set on %1$s were left out.  Weights that were already bound are not affected.</string>
 	<string name="export_reason_skin_weights_reduced">This file format cannot hold the bone weights of %1$s exactly.  The smallest weights were left out so the mesh could be written, and the drawable(s) may move slightly differently when the file is opened again.</string>
 	<string name="export_reason_skin_glue_weakened">A glue on %1$s joins vertices that are weighted to two bones.  This file format holds such a vertex once for each bone, so the glue was written onto one of the two and may pull the drawable(s) slightly less when the file is opened again.</string>
+	<string name="export_reason_skin_reopens_in_pieces">The mesh of %1$s has separate pieces and nothing in this file says that they belong together.  The drawable(s) look and move the same, but each piece becomes a drawable of its own when the file is opened again.</string>
 	<!-- MOC3 lowering.  %1$s in the two channel lines is a channel_* label; %1$s in the keyforms line is an
 	     export_bundle_* sentence; %1$d/%2$d in the conversion line
 	     are the returned and expected coordinate counts; %1$s in the mask line is the mask drawable
@@ -539,7 +545,14 @@
 	<string name="cmd_toggle_visibility">Toggle Visibility</string>
 	<string name="cmd_hide_unselected">Hide Unselected</string>
 	<string name="cmd_object_delete">Delete</string>
+	<string name="cmd_object_parent">Parent</string>
 	<string name="cmd_object_set_parent">Set Parent</string>
+	<string name="cmd_object_bind_automatic">Bind with Automatic Weights</string>
+	<string name="cmd_object_bind_automatic_row">With Automatic Weights</string>
+	<string name="cmd_object_bind_envelope">Bind with Envelope Weights</string>
+	<string name="cmd_object_bind_envelope_row">With Envelope Weights</string>
+	<string name="cmd_object_bind_empty">Bind with Empty Groups</string>
+	<string name="cmd_object_bind_empty_row">With Empty Groups</string>
 	<string name="cmd_object_clear_parent">Clear Parent</string>
 	<string name="cmd_unhide_all">Unhide All</string>
 
@@ -621,6 +634,7 @@
 	<string name="history_bone_auto_name_sides">Auto-Name Bones Left/Right</string>
 	<string name="history_weight_add_group">Add Vertex Group</string>
 	<string name="history_weight_remove_group">Remove Vertex Group</string>
+	<string name="history_weight_remove_all_groups">Remove All Vertex Groups</string>
 	<string name="history_weight_assign">Assign Weights</string>
 	<string name="history_weight_remove_from_group">Remove from Vertex Group</string>
 	<string name="history_weight_remove_from_all_groups">Remove from All Vertex Groups</string>
@@ -634,6 +648,8 @@
 	<string name="history_weight_normalize_vertex">Normalize Vertex Weights</string>
 	<string name="history_weight_copy_from_vertex">Copy Vertex Weights</string>
 	<string name="history_weight_limit_total">Limit Total Weights</string>
+	<string name="history_weight_bind">Bind to Bones</string>
+	<string name="history_weight_automatic">Automatic Weights from Bones</string>
 	<string name="history_lattice_subdivide">Subdivide Lattice</string>
 	<string name="history_deformer_add_warp">Add Warp Deformer</string>
 	<string name="history_deformer_add_bone">Add Bone</string>
@@ -682,6 +698,7 @@
 	<string name="history_deformer_part">Set Part</string>
 	<string name="history_deformer_base_angle">Set Base Angle</string>
 	<string name="history_deformer_bone_length">Set Bone Length</string>
+	<string name="history_deformer_bone_envelope">Set Bone Envelope</string>
 	<string name="history_deformer_quad_transform">Toggle Bilinear Warp</string>
 	<string name="history_document_canvas_size">Set Canvas Size</string>
 	<string name="history_document_world_origin">Set World Origin</string>
@@ -784,6 +801,8 @@
 	<string name="status_bind_grab">Grab</string>
 	<string name="status_bind_scale">Scale</string>
 	<string name="status_bind_extrude">Extrude</string>
+	<string name="status_bind_envelope_radius">Envelope Radius</string>
+	<string name="status_bind_envelope_falloff">Envelope Falloff</string>
 	<string name="status_bind_rotate">Rotate</string>
 	<string name="status_bind_insert_key">Insert Key</string>
 	<string name="status_bind_delete_key">Delete Key</string>
@@ -810,6 +829,12 @@
 	<string name="notice_bone_sides_already_named">No bone was renamed: Each is already named for its side or rests on the center line.</string>
 	<string name="notice_weights_group_not_drawn">No vertex joined %1$s: It is not drawn at the default pose.</string>
 	<string name="notice_weights_group_out_of_reach">Some vertices can't join %1$s: At the default pose it does not reach where they are drawn.</string>
+	<string name="notice_bind_no_mesh">%1$d drawable(s) were not bound: They have no mesh.</string>
+	<string name="notice_bind_not_drawn">%1$d drawable(s) were skipped: They are not drawn at the default pose.</string>
+	<string name="notice_bind_bones_left_out">%1$d bone(s) were skipped: They are not drawn at the default pose, or no weights could be worked out from them.</string>
+	<string name="notice_bind_warps_with_no_bone">%1$d warp deformer(s) received no new weights: They have no bone above them to take weights from or another warp deformer took them.</string>
+	<string name="notice_bind_blend_shapes">%1$d bound drawable(s) have blend shapes: These no longer move the vertices weighted to a bone.</string>
+	<string name="notice_bind_notes">Not everything could be weighted as asked.  See the log.</string>
 	<string name="notice_transform_deformed">Can't transform while parameters are away from their defaults.  Reset all parameters first.</string>
 	<string name="notice_transform_under_unkeyed_pose">Can't transform under a deformer that holds an unkeyed pose.  Insert a key or clear the pose edits first.</string>
 	<string name="notice_unknown">Action unavailable.</string>
@@ -881,6 +906,8 @@
 	<string name="cmd_deformer_add_bone">Add Bone</string>
 	<string name="cmd_object_add">Add</string>
 	<string name="cmd_bone_add_angle_parameter">Add Angle Parameter</string>
+	<string name="cmd_bone_envelope_radius">Scale Envelope Radius</string>
+	<string name="cmd_bone_envelope_falloff">Scale Envelope Falloff</string>
 	<string name="cmd_bone_flip_names">Flip Bone Names</string>
 	<string name="cmd_bone_flip_names_row">Flip Left/Right</string>
 	<string name="cmd_bone_auto_name_sides">Auto-Name Bones Left/Right</string>
@@ -896,6 +923,8 @@
 	<string name="cmd_vertex_group_deselect_row">Deselect</string>
 	<string name="cmd_vertex_group_remove_from_all">Remove from All Vertex Groups</string>
 	<string name="cmd_vertex_group_remove_from_all_row">Remove from All</string>
+	<string name="cmd_weights_automatic">Automatic Weights from Bones</string>
+	<string name="cmd_weights_automatic_row">Automatic from Bones</string>
 	<string name="cmd_weights_normalize_all">Normalize All Weights</string>
 	<string name="cmd_weights_normalize_all_row">Normalize All</string>
 	<string name="cmd_weights_normalize">Normalize Vertex Group</string>
@@ -912,12 +941,16 @@
 	<string name="cmd_weights_smooth_row">Smooth</string>
 	<string name="cmd_weights_limit_total">Limit Total Weights</string>
 	<string name="cmd_weights_limit_total_row">Limit Total</string>
+	<string name="cmd_weights_select_over_limit">Select Vertices over the Weight Limit</string>
+	<string name="cmd_weights_select_over_limit_row">Select over Limit</string>
 	<string name="cmd_vertex_group_lock_all">Lock All Vertex Groups</string>
 	<string name="cmd_vertex_group_lock_all_row">Lock All</string>
 	<string name="cmd_vertex_group_unlock_all">Unlock All Vertex Groups</string>
 	<string name="cmd_vertex_group_unlock_all_row">Unlock All</string>
 	<string name="cmd_vertex_group_invert_locks">Invert Vertex Group Locks</string>
 	<string name="cmd_vertex_group_invert_locks_row">Invert Locks</string>
+	<string name="cmd_vertex_group_remove_all">Remove All Vertex Groups</string>
+	<string name="cmd_vertex_group_remove_all_row">Remove All Groups</string>
 	<string name="cmd_weights_normalize_vertex">Normalize Vertex Weights</string>
 	<string name="cmd_weights_normalize_vertex_row">Normalize</string>
 	<string name="cmd_weights_copy_vertex">Copy Vertex Weights to Selected</string>
@@ -1073,11 +1106,13 @@
 	<string name="overlay_row_dim_back_facing">Dim Back-Facing</string>
 	<string name="overlay_row_warps">Warp Deformers</string>
 	<string name="overlay_row_bones">Bones</string>
+	<string name="overlay_row_bone_envelopes">Bone Envelopes</string>
 	<string name="overlay_row_cull_hidden">Cull Hidden</string>
 	<string name="overlay_wireframe_opacity">Opacity</string>
 	<string name="overlay_deformer_opacity">Opacity</string>
 	<string name="overlay_section_weight">Weight</string>
 	<string name="overlay_row_weights">Vertex Group Weights</string>
+	<string name="overlay_row_weight_warnings">Weight Limit Warnings</string>
 	<string name="overlay_weight_opacity">Opacity</string>
 	<string name="overlay_zero_weights">Zero Weights</string>
 	<string name="overlay_zero_weights_none">None</string>
@@ -1102,11 +1137,13 @@
 	<string name="overlay_row_dim_back_facing_description">The back sides of a warp lattice will be dimmed making them easier to identify.</string>
 	<string name="overlay_row_warps_description">Shows the lattice of every warp deformer, not only the selected ones, so you can select any of them in the viewport.</string>
 	<string name="overlay_row_bones_description">Shows every bone, not only the selected ones, so you can select any of them in the viewport.</string>
+	<string name="overlay_row_bone_envelopes_description">Shows the envelope of each selected bone.  Bind with Envelope Weights gives full weight inside the filled area while fading to none at the outer line.</string>
 	<string name="overlay_row_cull_hidden_description">Hides parts of the wireframe that are covered by other drawables.</string>
 	<string name="overlay_wireframe_opacity_description">The opacity of the wireframe drawn in the viewport.</string>
-	<string name="overlay_deformer_opacity_description">The opacity of the warp lattices and bones drawn in the viewport.</string>
+	<string name="overlay_deformer_opacity_description">The opacity of the warp lattices, bones, and bone envelopes drawn in the viewport.</string>
 	<string name="overlay_section_weight_description">The visual helpers for displaying vertex weights.</string>
 	<string name="overlay_row_weights_description">Colors the mesh being edited by its weights in the active vertex group, from blue at 0 to red at 1.</string>
+	<string name="overlay_row_weight_warnings_description">Marks the vertices and triangles of the mesh being edited that would lose weight in an export to CMO3 or MOC3.</string>
 	<string name="overlay_weight_opacity_description">The opacity of the weight colors drawn in the viewport.</string>
 	<string name="overlay_zero_weights_description">Which vertices with no weight are shown in a color of their own.  Active shows the ones with no weight in the active vertex group, All only the ones with no weight in any vertex group.</string>
 	<string name="overlay_section_lattice_description">The visual helpers for editing a warp lattice.</string>
@@ -1158,9 +1195,11 @@
 	<string name="cmd_view_overlay_selection_tint">Toggle Selection Tint Overlay</string>
 	<string name="cmd_view_overlay_warps">Toggle Warp Deformers Overlay</string>
 	<string name="cmd_view_overlay_bones">Toggle Bones Overlay</string>
+	<string name="cmd_view_overlay_bone_envelopes">Toggle Bone Envelopes Overlay</string>
 	<string name="cmd_view_overlay_wireframe">Toggle Wireframe Overlay</string>
 	<string name="cmd_view_overlay_wireframe_culling">Toggle Wireframe Cull Hidden</string>
 	<string name="cmd_view_overlay_weights">Toggle Vertex Group Weights Overlay</string>
+	<string name="cmd_view_overlay_weight_warnings">Toggle Weight Limit Warnings Overlay</string>
 	<string name="cmd_view_overlay_dim_back_facing">Toggle Dim Back-Facing</string>
 	<!-- The viewport sidebar: its tabs, its built-in panels, and the commands that step through its tabs. -->
 	<string name="sidebar_tab_item">Item</string>
@@ -1225,6 +1264,7 @@
 	<string name="properties_section_texture">Texture</string>
 	<string name="properties_section_blend">Blend</string>
 	<string name="properties_section_deformer">Deformer</string>
+	<string name="properties_section_envelope">Envelope</string>
 	<string name="properties_section_blend_shapes">Blend Shapes</string>
 	<string name="properties_blend_shape_binding">%1$s: %2$d key(s)</string>
 	<string name="properties_section_vertex_groups">Vertex Groups</string>
@@ -1256,6 +1296,7 @@
 	<string name="runtime_feature_extended_blend_modes">Blend Mode</string>
 	<string name="runtime_feature_part_composite">Part Composite (Offscreen Drawing)</string>
 	<string name="runtime_feature_art_path">Art Path</string>
+	<string name="runtime_feature_unlimited_vertex_weights">Three or More Deformers per Vertex</string>
 	<string name="properties_texture_source">Texture Source: %1$s</string>
 	<string name="properties_texture_own">Own Atlas Binding</string>
 	<string name="properties_field_pinned">Pinned</string>
@@ -1286,6 +1327,9 @@
 	<string name="properties_field_tail_z">Tail Z</string>
 	<string name="properties_field_length">Length</string>
 	<string name="properties_field_base_angle">Base Angle</string>
+	<string name="properties_field_head_radius">Head Radius</string>
+	<string name="properties_field_tail_radius">Tail Radius</string>
+	<string name="properties_field_falloff">Falloff</string>
 	<string name="properties_field_angle">Angle</string>
 	<string name="properties_field_scale">Scale</string>
 	<string name="properties_field_quad_transform">Bilinear (Quad)</string>
@@ -1350,6 +1394,10 @@
 	<string name="weights_options_subset">Subset</string>
 	<string name="weights_subset_active_group">Active Group</string>
 	<string name="weights_subset_all_groups">All Groups</string>
+	<string name="weights_options_bind_method">Weights</string>
+	<string name="weights_bind_method_automatic">Automatic</string>
+	<string name="weights_bind_method_envelope">Envelope</string>
+	<string name="weights_bind_method_empty">Empty Groups</string>
 	<string name="weights_options_add_weights">Add Weights</string>
 	<string name="weights_options_remove_weights">Remove Weights</string>
 	<string name="weights_options_keep_single">Keep Single</string>
@@ -1436,6 +1484,9 @@
 	<string name="properties_bone_tail_x_description">The horizontal position of the bone's tail, its other end, as it appears in the viewport, measured from the world axes.</string>
 	<string name="properties_bone_tail_z_description">The vertical position of the bone's tail as it appears in the viewport, measured up from the world axes.</string>
 	<string name="properties_bone_length_description">How long the bone is from head to tail, before its scale.</string>
+	<string name="properties_bone_head_radius_description">How far around the bone's head its envelope gives full weight, before the bone's scale.</string>
+	<string name="properties_bone_tail_radius_description">How far around the bone's tail its envelope gives full weight, before the bone's scale.</string>
+	<string name="properties_bone_falloff_description">How far past the radius the envelope's weight fades to none, before the bone's scale.</string>
 	<string name="properties_field_angle_description">The bone's angle at the current pose, in degrees: its Base Angle plus whatever its keyforms and blend shapes add.</string>
 	<string name="properties_field_scale_description">The bone's scale at the current pose, from its keyforms and blend shapes.</string>
 	<string name="properties_part_ref_description">The part this item belongs to.  Clearing it moves the item out of every part.</string>
@@ -1476,36 +1527,38 @@
 	<string name="repack_options_square_pages_description">Makes every page square.</string>
 	<string name="repack_options_shrink_pages_description">Sizes each page to the art it holds instead of always using the maximum page size.</string>
 	<string name="repack_options_alpha_threshold_description">How opaque a pixel must be, from 1 to 255, to count as art when the empty border around each piece is trimmed away before packing.</string>
-	<string name="placement_options_move_x_description">How far the art moved right on the page, in pixels.  Negative moves it left.</string>
-	<string name="placement_options_move_y_description">How far the art moved down the page, in pixels.  Negative moves it up.</string>
-	<string name="placement_options_angle_description">How far the art turned on the page, in degrees.</string>
-	<string name="placement_options_scale_x_description">How much the art was scaled along its own width.  1 leaves it unchanged.</string>
-	<string name="placement_options_scale_y_description">How much the art was scaled along its own height.  1 leaves it unchanged.</string>
+	<string name="placement_options_move_x_description">How far the art moves right on the page, in pixels.  Negative moves it left.</string>
+	<string name="placement_options_move_y_description">How far the art moves down the page, in pixels.  Negative moves it up.</string>
+	<string name="placement_options_angle_description">How far the art turns on the page, in degrees.</string>
+	<string name="placement_options_scale_x_description">How much the art is scaled along its own width.  1 leaves it unchanged.</string>
+	<string name="placement_options_scale_y_description">How much the art is scaled along its own height.  1 leaves it unchanged.</string>
 	<string name="import_options_align_description">Where the added artwork's canvas sits on the puppet's canvas: Top Left lines up their top-left corners, Center centers it, and so on.</string>
 	<string name="import_options_offset_x_description">Moves the added art right from where Align puts it, in pixels.  Negative moves it left.</string>
 	<string name="import_options_offset_z_description">Moves the added art up from where Align puts it, in pixels.  Negative moves it down.</string>
 	<string name="import_options_alpha_threshold_description">How opaque a pixel must be, from 1 to 255, to count as art when a drawable's initial mesh is made.</string>
 	<string name="import_options_margin_description">How far a layer's initial quad reaches past its visible art on every side, in pixels.  A mesh generated from art keeps its preset's margins.</string>
 	<string name="match_options_threshold_description">How sure a match must be, as a percentage, before a lost layer is rebound to it automatically.  Weaker matches are left for review in the Sources area.</string>
-	<string name="transform_options_move_x_description">How far the selection moved right, in pixels.  Negative moves it left.</string>
-	<string name="transform_options_move_y_description">How far the selection moved down the texture, in pixels.  Negative moves it up.</string>
-	<string name="transform_options_move_z_description">How far the selection moved up, in pixels.  Negative moves it down.</string>
-	<string name="transform_options_move_depth_description">How far the selection moved away from the viewer, in pixels.  Negative moves it closer.</string>
-	<string name="transform_options_angle_description">How far the selection turned, in degrees.</string>
-	<string name="transform_options_scale_x_description">How much the selection was scaled horizontally.  1 leaves it unchanged.</string>
-	<string name="transform_options_scale_y_description">How much the selection was scaled vertically on the texture.  1 leaves it unchanged.</string>
-	<string name="transform_options_scale_z_description">How much the selection was scaled vertically.  1 leaves it unchanged.</string>
+	<string name="transform_options_move_x_description">How far the selection moves right, in pixels.  Negative moves it left.</string>
+	<string name="transform_options_move_y_description">How far the selection moves down the texture, in pixels.  Negative moves it up.</string>
+	<string name="transform_options_move_z_description">How far the selection moves up, in pixels.  Negative moves it down.</string>
+	<string name="transform_options_move_depth_description">How far the selection moves away from the viewer, in pixels.  Negative moves it closer.</string>
+	<string name="transform_options_angle_description">How far the selection turns, in degrees.</string>
+	<string name="transform_options_scale_x_description">How much the selection is scaled horizontally.  1 leaves it unchanged.</string>
+	<string name="transform_options_scale_y_description">How much the selection is scaled vertically on the texture.  1 leaves it unchanged.</string>
+	<string name="transform_options_scale_z_description">How much the selection is scaled vertically.  1 leaves it unchanged.</string>
 	<string name="transform_options_proportional_description">Also moves the unselected vertices near the selection, less the farther away they are.</string>
 	<string name="transform_options_falloff_description">The curve the proportional influence follows as it fades out toward the edge of Proportional Size.</string>
 	<string name="transform_options_proportional_size_description">How far the proportional influence reaches from the selection, in pixels.</string>
 	<string name="transform_options_connected_description">Limits the proportional influence to vertices that are connected to the selected meshes.</string>
 	<string name="transform_options_slide_factor_description">The fractional percentage distance along the edge that the vertex rests.</string>
+	<string name="transform_options_envelope_factor_description">How much the envelope's radius or falloff is scaled.  1 leaves it unchanged.</string>
 	<string name="transform_options_axis_description">The rotational axis that the selection pivots around.</string>
 	<string name="transform_options_pivot_depth_description">How far forwards or backwards along the Y axis the pivot is moved.</string>
 	<string name="transform_options_depth_surface_description">The shape of the 3D surface applied to the lattice.</string>
 	<string name="merge_options_target_description">The position where the merged vertices will end up at.</string>
 	<string name="weights_options_weight_description">The weight the selected vertices are given in the active vertex group, from 0 to 1.</string>
-	<string name="weights_options_limit_description">The most deformers one vertex stays weighted to, its parent included.  A CMO3 or MOC3 holds two.</string>
+	<string name="weights_options_bind_method_description">How weights are worked out: Automatic spreads them over the mesh from the nearest bones, Envelope gives them by distance from each bone, and Empty Groups only adds the vertex groups.</string>
+	<string name="weights_options_limit_description">The most deformers one vertex stays weighted to including its parent.  For Cubism, keep this no more than 2.</string>
 	<string name="weights_options_lock_active_description">Keeps the active vertex group's weights and scales the others to fill what they leave.</string>
 	<string name="weights_options_subset_description">Which vertex groups to modify: The active group only or all unlocked groups.</string>
 	<string name="weights_options_add_weights_description">Adds unassigned vertices to the vertex group with a weight of 1.</string>
@@ -1798,7 +1851,7 @@
 	<string name="settings_colors_active_selection_highlight">Active Selection Highlight</string>
 	<string name="settings_colors_active_selection_highlight_description">The tint mixed over the active drawable in the viewport.</string>
 	<string name="settings_colors_warning">Warning</string>
-	<string name="settings_colors_warning_description">The outline of a tile that overlaps a neighbor or spills off the atlas page.</string>
+	<string name="settings_colors_warning_description">The outline of a tile that overlaps a neighbor or spills off the atlas page and the vertices and triangles over the weight limit.</string>
 	<string name="settings_colors_pinned_placement">Pinned Placement</string>
 	<string name="settings_colors_pinned_placement_description">The mesh edge color of a pinned tile on an atlas page in the UV Editor area.</string>
 	<string name="settings_colors_mesh_edit">Mesh Editing</string>
@@ -1822,6 +1875,8 @@
 	<string name="settings_colors_role_unkeyed_description">Color shown on a lattice or a bone that has been posed, but is unkeyed.</string>
 	<string name="settings_colors_role_hovered">Hovered</string>
 	<string name="settings_colors_role_hovered_description">Color shown on the lattice or bone under the pointer.</string>
+	<string name="settings_colors_bone_envelope">Envelope</string>
+	<string name="settings_colors_bone_envelope_description">Color of the envelope drawn around a bone.</string>
 	<!-- Relation pick (a Properties eyedropper): the near-cursor badge naming what a click would bind. -->
 	<string name="pick_hover_drawable">Drawable: %1$s</string>
 	<string name="pick_hover_part">Part: %1$s</string>

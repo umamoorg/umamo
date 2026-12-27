@@ -11,11 +11,11 @@ import org.umamo.render.device.OverlayDrawUniforms
 import org.umamo.render.device.RenderPassEncoder
 import org.umamo.render.device.RenderPipeline
 import org.umamo.render.device.WorldToNdc
-import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.deformerId
 import org.umamo.runtime.model.drawableId
 import kotlin.math.abs
+import kotlin.math.max
 import kotlin.math.min
 
 /**
@@ -27,37 +27,35 @@ internal const val OVERLAY_DOT_SPACING_SHARE = 0.3f
 /** The radius, in display pixels, under which a mesh's shrunken dots are left out: its lines alone read better. */
 internal const val OVERLAY_DOT_MIN_RADIUS_PX = 1f
 
+/** The share of the warning color's alpha a triangle marked with a warning fills at, so the art and the weights show through it. */
+internal const val WARNING_FILL_ALPHA_SHARE = 0.75f
+
+/**
+ * How wide a warning's ring is, as a share of the radius of the vertex dot it goes around, and how wide the gap between
+ * the two.  The gap is what sets them apart, since a vertex color can be close to the warning color.  With
+ * [OVERLAY_DOT_SPACING_SHARE] this keeps a ring off the dots beside it.
+ */
+internal const val WARNING_RING_WIDTH_SHARE = 0.6f
+
+/** The least the ring and its gap narrow to, in display pixels, where the mesh's dots shrink. */
+internal const val WARNING_RING_MIN_WIDTH_PX = 1f
+
 /**
  * What an overlay draw needs from the frame it lands in, whichever scene that is.
  *
- * @property WorldToNdc           affine           The camera affine.
- * @property Int                  viewportWidth    The pass viewport width in framebuffer pixels.
- * @property Int                  viewportHeight   The pass viewport height in framebuffer pixels.
- * @property Float                pixelScale       Framebuffer pixels per display pixel, which scales the overlay's sizes.
- * @property MeshOverlayPalette   palette          The overlay colors.
- * @property Int                  screenTexWidth   The screen-texture divisor's width the camera call takes.
- * @property Int                  screenTexHeight  The screen-texture divisor's height.
- * @property Boolean              drawWireframe    Whether an Edit overlay's plain wireframe meshes draw in this frame.
- * @property Float                wireframeOpacity The alpha scale, 0 to 1, of the overlay drawn outside an edit: an
- *   Object-mode wireframe, an Edit overlay's plain wireframe meshes, a UV scene's islands.  The cage keeps
- *   the palette.
- * @property GpuTexture?          orderTexture     The draw-order target the frame's order pass wrote, which the wireframe
+ * @property WorldToNdc           affine          The camera affine.
+ * @property Int                  viewportWidth   The pass viewport width in framebuffer pixels.
+ * @property Int                  viewportHeight  The pass viewport height in framebuffer pixels.
+ * @property Float                pixelScale      Framebuffer pixels per display pixel, which scales the overlay's sizes.
+ * @property MeshOverlayPalette   palette         The overlay colors.
+ * @property Int                  screenTexWidth  The screen-texture divisor's width the camera call takes.
+ * @property Int                  screenTexHeight The screen-texture divisor's height.
+ * @property FrameOverlays        overlays        The frame's overlay options, whole: each kind of overlay reads the ones that
+ *   are its own, so a new option needs no field here.
+ * @property GpuTexture?          orderTexture    The draw-order target the frame's order pass wrote, which the wireframe
  *   edges cull by, or null when nothing culls (a UV scene, a frame with culling off).
- * @property Map<DrawableId, Int> drawOrderOf      Each drawn drawable's back-to-front index, as the order pass
+ * @property Map<DrawableId, Int> drawOrderOf     Each drawn drawable's back-to-front index, as the order pass
  *   wrote it; a wireframe entry absent from it draws unculled.
- * @property Set<DeformerRole>    latticeRoles     The roles a deformer overlay draws lattices in this frame
- *   ([latticeRolesDrawnIn]).
- * @property DeformerId?          hoveredDeformer  The deformer that draws last in its role, in the palette's hover color, the
- *   one the pointer is over in this frame's area ([org.umamo.render.FrameOverlays.hoveredDeformer]), or null for none.
- * @property Float                deformerOpacity  The alpha scale, 0 to 1, of a deformer overlay's role colors in this frame
- *   ([org.umamo.render.FrameOverlays.deformerOpacity]); the hover color keeps its own alpha.
- * @property Float                backAlpha        What a back-facing primitive's alpha ([OVERLAY_FLAG_BACK]) is multiplied by in this frame:
- *   the frame's back-facing opacity where the area dims them ([org.umamo.render.FrameOverlays.backFacingOpacity]),
- *   else 1.
- * @property Set<DeformerRole>    boneRoles        The roles a deformer overlay draws bones in this frame ([boneRolesDrawnIn]).
- * @property Float                weightOpacity    The alpha, 0 to 1, of the weight fill under an Edit overlay's cage
- *   ([org.umamo.render.FrameOverlays.weightOpacity]); 0 in a frame that draws none.
- * @property ZeroWeights          zeroWeights      Which vertices of weight 0 that fill marks.
  */
 internal class OverlayFrame(
 	val affine: WorldToNdc,
@@ -67,30 +65,30 @@ internal class OverlayFrame(
 	val palette: MeshOverlayPalette,
 	val screenTexWidth: Int,
 	val screenTexHeight: Int,
-	val drawWireframe: Boolean,
-	val wireframeOpacity: Float,
+	val overlays: FrameOverlays,
 	val orderTexture: GpuTexture? = null,
 	val drawOrderOf: Map<DrawableId, Int> = emptyMap(),
-	val latticeRoles: Set<DeformerRole> = EVERY_DEFORMER_ROLE,
-	val hoveredDeformer: DeformerId? = null,
-	val deformerOpacity: Float = 1f,
-	val backAlpha: Float = 1f,
-	val boneRoles: Set<DeformerRole> = EVERY_DEFORMER_ROLE,
-	val weightOpacity: Float = 0f,
-	val zeroWeights: ZeroWeights = ZeroWeights.None,
-)
+) {
+	/** The roles a deformer overlay draws lattices in this frame. */
+	val latticeRoles: Set<DeformerRole> = latticeRolesDrawnIn(overlays)
+
+	/** The roles a deformer overlay draws bones in this frame. */
+	val boneRoles: Set<DeformerRole> = boneRolesDrawnIn(overlays)
+
+	/** The envelopes this frame draws. */
+	val envelopeRoles: Set<BoneEnvelopeRole> = envelopeRolesDrawnIn(overlays)
+}
 
 /**
  * Records the mesh overlay's frame work: the capture of the overlay meshes' deformed positions into the
- * overlay store, and the overlay draws over the finished art - the 2D scene's from that captured store, a
- * UV scene's from the positions its area uploaded, the 2D scene's deformer layer from the lattices and bones
- * the renderer read off the pose and uploaded, and the 2D scene's direct Edit cage from the positions its
- * value holds.
+ * overlay store, and the overlay draws over the finished art - the 2D scene's from that captured store, and
+ * every direct overlay's (a UV scene's, the deformer layer, the bones' envelopes, the direct Edit cage) from
+ * the positions its residency uploaded.
  *
  * The capture mirrors the puppet store's: its own pass outside any render pass, once per frame whose store
- * is stale, followed by a barrier.  The draws go domain-major, so each domain binds its pipeline once
- * rather than once per mesh and the actives land on top of every batch; an islands overlay
- * ([drawIslands]) and a deformer overlay ([drawDeformers]) order their draws by stacking instead.
+ * is stale, followed by a barrier.  The draws go domain-major, so a pipeline is bound per domain rather than
+ * per mesh and the actives land on top of every batch; an islands overlay ([drawIslands]) and a deformer
+ * overlay ([drawDeformers]) order their draws by stacking instead.
  *
  * @param DrawPipelines        pipelines        The capture and overlay pipelines.
  * @param SideTargetPool       sideTargets      The side targets, whose capacity names the screen-space divisor.
@@ -159,76 +157,38 @@ internal class MeshOverlayEncoder(
 	private fun isCaptured(entry: OverlayResident): Boolean = entry.gpuDrawable.visible && !entry.filledFromCpu
 
 	/**
-	 * Records the 2D overlay draws into the open pass over the finished art, per the frame's overlay value
-	 * and palette; nothing when the frame carries no overlay or nothing of it is posed.
+	 * Records the 2D overlay draws into the open pass over the finished art, per the frame's overlay value,
+	 * options, and palette; nothing when the frame carries no overlay or nothing of it is posed.
 	 *
-	 * @param RenderPassEncoder pass     The open, unscissored pass on the frame's target.
-	 * @param FrameInputs       inputs   The frame's inputs.
-	 * @param FrameOverlays     overlays The frame's overlay options: whether the cage's weights fill, how opaque, and which
-	 *   zeros they mark.
+	 * @param RenderPassEncoder pass   The open, unscissored pass on the frame's target.
+	 * @param FrameInputs       inputs The frame's inputs.
 	 */
-	fun encodeDraws(pass: RenderPassEncoder, inputs: FrameInputs, overlays: FrameOverlays) {
+	fun encodeDraws(pass: RenderPassEncoder, inputs: FrameInputs) {
 		val overlay = inputs.overlay ?: return
 		val store = overlayResidency.store ?: return
 		val entries = overlayResidency.entries.filter { resident -> resident.gpuDrawable.visible }.map { resident -> resident.entry }
-		val weightOpacity = if (overlays.weights) overlays.weightOpacity.coerceIn(0f, 1f) else 0f
-		drawEntries(pass, overlay, entries, store, overlayFrameOf(inputs, weightOpacity = weightOpacity, zeroWeights = overlays.zeroWeights))
+		drawEntries(pass, overlay, entries, store, overlayFrameOf(inputs))
 	}
 
 	/**
-	 * Records the 2D viewport's deformer layer into the open pass over the finished art and the mesh overlay, from
-	 * the positions its residency uploaded; nothing when the layer holds nothing.
+	 * Records one of the 2D viewport's direct overlays into the open pass over the finished art: the deformer layer, the
+	 * bones' envelopes, or the direct Edit cage of a lattice or a bone.  Nothing when it holds nothing.
 	 *
 	 * @param RenderPassEncoder      pass      The open, unscissored pass on the frame's target.
-	 * @param DirectOverlayResidency residency The deformer layer's residency, already brought to the layer.
+	 * @param DirectOverlayResidency residency The overlay's residency, already brought to its value.
 	 * @param FrameInputs            inputs    The frame's inputs.
-	 * @param FrameOverlays          overlays  The frame's overlay options: the roles it draws of each kind
-	 *   ([latticeRolesDrawnIn], [boneRolesDrawnIn]), the hovered deformer, and the deformers' opacity.
 	 */
-	fun encodeDeformerDraws(pass: RenderPassEncoder, residency: DirectOverlayResidency, inputs: FrameInputs, overlays: FrameOverlays) {
-		val frame = overlayFrameOf(inputs, latticeRolesDrawnIn(overlays), overlays.hoveredDeformer, overlays.deformerOpacity, boneRoles = boneRolesDrawnIn(overlays))
-		encodeDirectDraws(pass, residency, frame)
+	fun encodeDirectDraws(pass: RenderPassEncoder, residency: DirectOverlayResidency, inputs: FrameInputs) {
+		encodeDirectDraws(pass, residency, overlayFrameOf(inputs))
 	}
 
 	/**
-	 * Records the 2D viewport's direct Edit cage into the open pass over the finished art and the mesh overlay - the
-	 * cage of whatever carries its own positions, a lattice's or a bone's - from the positions its residency uploaded;
-	 * nothing when it holds nothing.
+	 * The overlay frame a 2D frame's overlay draws land in.
 	 *
-	 * @param RenderPassEncoder      pass      The open, unscissored pass on the frame's target.
-	 * @param DirectOverlayResidency residency The cage's residency, already brought to its value.
-	 * @param FrameInputs            inputs    The frame's inputs.
-	 * @param FrameOverlays          overlays  The frame's overlay options: whether the cage's back-facing primitives dim, and how far.
-	 */
-	fun encodeEditDirectDraws(pass: RenderPassEncoder, residency: DirectOverlayResidency, inputs: FrameInputs, overlays: FrameOverlays) {
-		val backAlpha = if (overlays.dimBackFacing) overlays.backFacingOpacity.coerceIn(0f, 1f) else 1f
-		encodeDirectDraws(pass, residency, overlayFrameOf(inputs, backAlpha = backAlpha))
-	}
-
-	/**
-	 * The overlay frame a 2D frame's overlay draws land in: its camera, viewport, scale, palette, and wireframe and
-	 * culling state.
-	 *
-	 * @param FrameInputs       inputs          The frame's inputs.
-	 * @param Set<DeformerRole> latticeRoles    The roles a deformer layer draws lattices in.
-	 * @param DeformerId?       hoveredDeformer The deformer a deformer layer draws in the hover color, or null.
-	 * @param Float             deformerOpacity The alpha scale of a deformer layer's role colors.
-	 * @param Float             backAlpha       The alpha scale of a back-facing primitive.
-	 * @param Set<DeformerRole> boneRoles       The roles a deformer layer draws bones in.
-	 * @param Float             weightOpacity   The alpha of the cage's weight fill, 0 for none.
-	 * @param ZeroWeights       zeroWeights     Which vertices of weight 0 that fill marks.
+	 * @param FrameInputs inputs The frame's inputs.
 	 * @return OverlayFrame The frame.
 	 */
-	private fun overlayFrameOf(
-		inputs: FrameInputs,
-		latticeRoles: Set<DeformerRole> = EVERY_DEFORMER_ROLE,
-		hoveredDeformer: DeformerId? = null,
-		deformerOpacity: Float = 1f,
-		backAlpha: Float = 1f,
-		boneRoles: Set<DeformerRole> = EVERY_DEFORMER_ROLE,
-		weightOpacity: Float = 0f,
-		zeroWeights: ZeroWeights = ZeroWeights.None,
-	): OverlayFrame =
+	private fun overlayFrameOf(inputs: FrameInputs): OverlayFrame =
 		OverlayFrame(
 			inputs.affine,
 			inputs.viewportWidth,
@@ -237,27 +197,19 @@ internal class MeshOverlayEncoder(
 			inputs.overlayPalette,
 			sideTargets.capacityWidth,
 			sideTargets.capacityHeight,
-			inputs.drawWireframe,
-			inputs.wireframeOpacity,
+			inputs.overlays,
 			inputs.drawOrderTarget?.sampledTexture,
 			inputs.drawOrderOf,
-			latticeRoles,
-			hoveredDeformer,
-			deformerOpacity,
-			backAlpha,
-			boneRoles,
-			weightOpacity,
-			zeroWeights,
 		)
 
 	/**
 	 * Records a direct overlay's draws into an open pass, from the positions its residency uploaded: a UV area's
-	 * overlay over its surface, or the 2D viewport's deformer layer or direct Edit cage over the art.  Nothing when
-	 * there is no overlay or nothing of it paired.
+	 * overlay over its surface, or one of the 2D viewport's over the art.  Nothing when there is no overlay or nothing
+	 * of it paired.
 	 *
 	 * @param RenderPassEncoder      pass      The open pass on the target.
 	 * @param DirectOverlayResidency residency The overlay's residency, already brought to its value.
-	 * @param OverlayFrame           frame     The pass's camera, viewport, scale, and palette.
+	 * @param OverlayFrame           frame     The pass's camera, viewport, scale, palette, and overlay options.
 	 */
 	fun encodeDirectDraws(pass: RenderPassEncoder, residency: DirectOverlayResidency, frame: OverlayFrame) {
 		val direct = residency.applied ?: return
@@ -266,23 +218,21 @@ internal class MeshOverlayEncoder(
 	}
 
 	/**
-	 * Records an overlay's draws, domain-major: every entry's weight fill, its face fills, then its edges, then the
-	 * active edges, then the dots and the active dots, each domain binding its pipeline once.  An Edit overlay's
-	 * plain wireframe meshes sit ahead of the cage in store order and contribute their edges alone, so the
-	 * cage's edges land on top.
+	 * Records an overlay's draws.  An Edit overlay and an object wireframe go domain-major here, from the fills up to the
+	 * dots; every other kind has a draw of its own.
 	 *
 	 * @param RenderPassEncoder      pass    The open pass.
 	 * @param MeshOverlay            overlay The overlay value (kind, select mode, sizes).
 	 * @param List<OverlayDrawEntry> entries The entries to draw, in store order.
 	 * @param DeformedPositionStore  store   The store the entries' positions are in.
-	 * @param OverlayFrame           frame   The pass's camera, viewport, scale, palette, and wireframe flag and opacity.
+	 * @param OverlayFrame           frame   The pass's camera, viewport, scale, palette, and overlay options.
 	 */
 	private fun drawEntries(pass: RenderPassEncoder, overlay: MeshOverlay, entries: List<OverlayDrawEntry>, store: DeformedPositionStore, frame: OverlayFrame) {
 		if (entries.isEmpty()) {
 			return
 		}
 
-		uniformsScratch.backAlpha = frame.backAlpha
+		uniformsScratch.backAlpha = frame.overlays.backFacingAlpha
 
 		if (overlay.kind == MeshOverlayKind.Islands) {
 			drawIslands(pass, overlay, entries, store, frame)
@@ -296,18 +246,28 @@ internal class MeshOverlayEncoder(
 			return
 		}
 
+		if (overlay.kind == MeshOverlayKind.BoneEnvelopes) {
+			drawEnvelopes(pass, overlay, entries, store, frame)
+
+			return
+		}
+
 		val palette = frame.palette
 		val sizes = overlay.sizes
 		val editing = overlay.kind == MeshOverlayKind.Edit
 		// The wireframe entries - an object wireframe's whole content, an Edit overlay's plain meshes - wait for
 		// a frame that draws the wireframe and fade in it, by the one rule the renderer culls them by too.
-		val wireframeHidden = !frame.drawWireframe || frame.wireframeOpacity <= 0f
+		val wireframeHidden = !frame.overlays.drawsWireframe
 		uniformsScratch.viewportWidth = frame.viewportWidth.toFloat()
 		uniformsScratch.viewportHeight = frame.viewportHeight.toFloat()
 
 		// Under the rest of the cage, so a selected face, the edges, and the dots read over the ramp.
-		if (editing && frame.weightOpacity > 0f) {
+		if (editing && frame.overlays.weightFillAlpha > 0f) {
 			drawWeights(pass, entries, store, frame)
+		}
+
+		if (editing && frame.overlays.weightWarnings) {
+			drawWarningFills(pass, entries, store, frame)
 		}
 
 		if (editing) {
@@ -333,6 +293,8 @@ internal class MeshOverlayEncoder(
 		// wireframe entry the order does not know (its drawable not drawn this frame) draws whole.
 		val orderTexture = frame.orderTexture
 
+		// In store order, where an Edit overlay's plain wireframe meshes come ahead of its cage, so the cage's edges land
+		// on top.
 		for (entry in entries) {
 			val faded = overlay.kind.drawsAsWireframe(entry.style)
 
@@ -340,7 +302,7 @@ internal class MeshOverlayEncoder(
 				continue
 			}
 
-			setColors(idleEdgeColorOf(entry, palette), palette.edgeSelected, palette.edgeActive, opaque = false, alphaScale = if (faded) frame.wireframeOpacity else 1f)
+			setColors(idleEdgeColorOf(entry, palette), palette.edgeSelected, palette.edgeActive, opaque = false, alphaScale = if (faded) frame.overlays.wireframeOpacity else 1f)
 			batch(entry)
 			val cullOrder = if (faded && orderTexture != null) entry.owner.drawableId?.let { drawableId -> frame.drawOrderOf[drawableId] } ?: -1 else -1
 			uniformsScratch.cullOrder = cullOrder
@@ -358,6 +320,11 @@ internal class MeshOverlayEncoder(
 					pass.drawOverlayEdges(entry.buffers, store, uniformsScratch)
 				}
 			}
+		}
+
+		// Over the edges, which would cut a ring this thin into pieces, and under the dots.
+		if (editing && frame.overlays.weightWarnings) {
+			drawWarningRings(pass, sizes, entries, store, frame)
 		}
 
 		if (editing && overlay.selectMode == MeshOverlaySelectMode.Vertex) {
@@ -401,7 +368,7 @@ internal class MeshOverlayEncoder(
 	 * @param RenderPassEncoder      pass    The open pass.
 	 * @param List<OverlayDrawEntry> entries The overlay's entries, in store order.
 	 * @param DeformedPositionStore  store   The store the entries' positions are in.
-	 * @param OverlayFrame           frame   The pass's camera, viewport, palette, weight opacity, and marked zeros.
+	 * @param OverlayFrame           frame   The pass's camera, viewport, palette, and overlay options.
 	 */
 	private fun drawWeights(pass: RenderPassEncoder, entries: List<OverlayDrawEntry>, store: DeformedPositionStore, frame: OverlayFrame) {
 		if (entries.none { entry -> entry.weighted }) {
@@ -409,8 +376,8 @@ internal class MeshOverlayEncoder(
 		}
 
 		bind(pass, pipelines.overlayWeightFill, frame)
-		uniformsScratch.weightOpacity = frame.weightOpacity
-		uniformsScratch.zeroWeightCeiling = zeroWeightCeilingOf(frame.zeroWeights)
+		uniformsScratch.weightOpacity = frame.overlays.weightFillAlpha
+		uniformsScratch.zeroWeightCeiling = zeroWeightCeilingOf(frame.overlays.zeroWeights)
 		writeColor(uniformsScratch.zeroWeightColor, frame.palette.weightZero, opaque = false, alphaScale = 1f)
 		forEachCageEntry(entries) { entry ->
 			if (entry.weighted) {
@@ -418,6 +385,72 @@ internal class MeshOverlayEncoder(
 				pass.drawOverlayWeightFill(entry.buffers, store, uniformsScratch)
 			}
 		}
+	}
+
+	/**
+	 * Records a fill in the warning color over the marked triangles of every cage entry, in every select mode.
+	 *
+	 * @param RenderPassEncoder      pass    The open pass.
+	 * @param List<OverlayDrawEntry> entries The overlay's entries, in store order.
+	 * @param DeformedPositionStore  store   The store the entries' positions are in.
+	 * @param OverlayFrame           frame   The pass's camera, viewport, scale, and palette.
+	 */
+	private fun drawWarningFills(pass: RenderPassEncoder, entries: List<OverlayDrawEntry>, store: DeformedPositionStore, frame: OverlayFrame) {
+		if (entries.none { entry -> entry.warned }) {
+			return
+		}
+
+		val color = frame.palette.warning
+		uniformsScratch.warningDraw = true
+
+		bind(pass, pipelines.overlayFaceFill, frame)
+		setColors(color, color, color, opaque = false, alphaScale = WARNING_FILL_ALPHA_SHARE)
+		uniformsScratch.sizePx = 0f
+		forEachCageEntry(entries) { entry ->
+			if (entry.warned) {
+				batch(entry)
+				pass.drawOverlayFaceFill(entry.buffers, store, uniformsScratch)
+			}
+		}
+
+		uniformsScratch.warningDraw = false
+	}
+
+	/**
+	 * Records a ring in the warning color around each marked vertex of every cage entry, in every select mode, with a gap
+	 * between it and the vertex dot.
+	 *
+	 * @param RenderPassEncoder      pass    The open pass.
+	 * @param MeshOverlaySizes       sizes   The overlay's sizes in display pixels.
+	 * @param List<OverlayDrawEntry> entries The overlay's entries, in store order.
+	 * @param DeformedPositionStore  store   The store the entries' positions are in.
+	 * @param OverlayFrame           frame   The pass's camera, viewport, scale, and palette.
+	 */
+	private fun drawWarningRings(pass: RenderPassEncoder, sizes: MeshOverlaySizes, entries: List<OverlayDrawEntry>, store: DeformedPositionStore, frame: OverlayFrame) {
+		if (entries.none { entry -> entry.warned }) {
+			return
+		}
+
+		val color = frame.palette.warning
+		uniformsScratch.warningDraw = true
+
+		bind(pass, pipelines.overlayVertexDot, frame)
+		setColors(color, color, color, opaque = false)
+		forEachCageEntry(entries) { entry ->
+			if (entry.warned) {
+				// The ring and the gap narrow with the entry's dots, so that on a dense mesh a ring stays off its neighbors'
+				// dots.  Where the dots drop out the rings still draw, since a warning is looked for over the whole mesh.
+				val dotRadius = max(fittedDotRadiusOf(entry.dotSpacing, sizes.vertexDotRadiusPx, frame), OVERLAY_DOT_MIN_RADIUS_PX * frame.pixelScale)
+				val ringWidth = max(dotRadius * WARNING_RING_WIDTH_SHARE, WARNING_RING_MIN_WIDTH_PX * frame.pixelScale)
+				uniformsScratch.holeRadiusPx = dotRadius + ringWidth
+				uniformsScratch.sizePx = uniformsScratch.holeRadiusPx + ringWidth
+				batch(entry)
+				pass.drawOverlayVertexDots(entry.buffers, store, uniformsScratch)
+			}
+		}
+
+		uniformsScratch.holeRadiusPx = 0f
+		uniformsScratch.warningDraw = false
 	}
 
 	/**
@@ -482,6 +515,20 @@ internal class MeshOverlayEncoder(
 	 * @return Float The radius, or 0 for no dots.
 	 */
 	private fun dotRadiusOf(spacing: Float?, radiusPx: Float, frame: OverlayFrame): Float {
+		val fitted = fittedDotRadiusOf(spacing, radiusPx, frame)
+
+		return if (fitted < radiusPx * frame.pixelScale && fitted < OVERLAY_DOT_MIN_RADIUS_PX * frame.pixelScale) 0f else fitted
+	}
+
+	/**
+	 * The radius [dotRadiusOf] gives, before dots grown too small are left out.
+	 *
+	 * @param Float?       spacing  How far apart the entry's dots sit, in world units, or null for dots that keep their size.
+	 * @param Float        radiusPx The overlay's dot radius, in display pixels.
+	 * @param OverlayFrame frame    The pass's camera, viewport, and scale.
+	 * @return Float The radius, in framebuffer pixels.
+	 */
+	private fun fittedDotRadiusOf(spacing: Float?, radiusPx: Float, frame: OverlayFrame): Float {
 		val radius = radiusPx * frame.pixelScale
 
 		if (spacing == null) {
@@ -491,9 +538,8 @@ internal class MeshOverlayEncoder(
 		// NDC spans two units across the viewport's width, so the affine's x scale times half the width is the
 		// framebuffer pixels one world unit covers.
 		val pixelsPerWorldUnit = abs(frame.affine.scaleX) * frame.viewportWidth / 2f
-		val fitted = min(radius, spacing * pixelsPerWorldUnit * OVERLAY_DOT_SPACING_SHARE)
 
-		return if (fitted < radius && fitted < OVERLAY_DOT_MIN_RADIUS_PX * frame.pixelScale) 0f else fitted
+		return min(radius, spacing * pixelsPerWorldUnit * OVERLAY_DOT_SPACING_SHARE)
 	}
 
 	/**
@@ -510,12 +556,12 @@ internal class MeshOverlayEncoder(
 	 * @param OverlayFrame           frame   The pass's camera, viewport, scale, and palette.
 	 */
 	private fun drawIslands(pass: RenderPassEncoder, overlay: MeshOverlay, entries: List<OverlayDrawEntry>, store: DeformedPositionStore, frame: OverlayFrame) {
-		if (frame.wireframeOpacity <= 0f) {
+		if (frame.overlays.wireframeOpacity <= 0f) {
 			return
 		}
 
 		val palette = frame.palette
-		val alphaScale = frame.wireframeOpacity
+		val alphaScale = frame.overlays.wireframeOpacity
 		val edgeHalfWidth = overlay.sizes.edgeWidthPx * frame.pixelScale / 2f
 		uniformsScratch.viewportWidth = frame.viewportWidth.toFloat()
 		uniformsScratch.viewportHeight = frame.viewportHeight.toFloat()
@@ -552,7 +598,7 @@ internal class MeshOverlayEncoder(
 
 	/**
 	 * Records a deformer overlay role-major, so a deformer in a stronger role lands over a weaker one wherever they
-	 * cross, the lattices of a role under its bones.  The deformer the pointer hovers ([OverlayFrame.hoveredDeformer])
+	 * cross, the lattices of a role under its bones.  The deformer the pointer hovers ([FrameOverlays.hoveredDeformer])
 	 * leaves its role's batch and draws after it in the palette's hover color at that color's own alpha, so it stands
 	 * out over the deformers crossing it whatever its role, its mark, or the opacity.
 	 *
@@ -579,7 +625,7 @@ internal class MeshOverlayEncoder(
 			}
 
 			val hovered =
-				frame.hoveredDeformer?.let { hoveredId ->
+				frame.overlays.hoveredDeformer?.let { hoveredId ->
 					entries.firstOrNull { entry -> entry.owner.deformerId == hoveredId && drawnRoleOf(entry, frame) == role }
 				}
 
@@ -590,7 +636,7 @@ internal class MeshOverlayEncoder(
 						DeformerRole.Selected -> palette.latticeSelected
 						DeformerRole.Active -> palette.latticeActive
 					}
-				drawLatticeBatch(pass, overlay, entries, store, frame, roleColor, alphaScale = frame.deformerOpacity) { entry ->
+				drawLatticeBatch(pass, overlay, entries, store, frame, roleColor, alphaScale = frame.overlays.deformerOpacity) { entry ->
 					entry !== hovered && (entry.style as? MeshStyle.Lattice)?.role == role
 				}
 			}
@@ -602,7 +648,7 @@ internal class MeshOverlayEncoder(
 						DeformerRole.Selected -> palette.boneSelected
 						DeformerRole.Active -> palette.boneActive
 					}
-				drawBoneBatch(pass, overlay, entries, store, frame, roleColor, alphaScale = frame.deformerOpacity) { entry ->
+				drawBoneBatch(pass, overlay, entries, store, frame, roleColor, alphaScale = frame.overlays.deformerOpacity) { entry ->
 					entry !== hovered && (entry.style as? MeshStyle.Bone)?.role == role
 				}
 			}
@@ -763,6 +809,54 @@ internal class MeshOverlayEncoder(
 	}
 
 	/**
+	 * Records the envelopes the frame draws: every one's area at [ENVELOPE_FILL_ALPHA_SHARE] of the envelope color's alpha,
+	 * then every one's outline.
+	 *
+	 * @param RenderPassEncoder      pass    The open pass.
+	 * @param MeshOverlay            overlay The envelope overlay (its sizes).
+	 * @param List<OverlayDrawEntry> entries The envelopes, in store order.
+	 * @param DeformedPositionStore  store   The store the envelopes' positions are in.
+	 * @param OverlayFrame           frame   The pass's camera, viewport, scale, palette, drawn envelopes, and deformer opacity.
+	 */
+	private fun drawEnvelopes(pass: RenderPassEncoder, overlay: MeshOverlay, entries: List<OverlayDrawEntry>, store: DeformedPositionStore, frame: OverlayFrame) {
+		uniformsScratch.viewportWidth = frame.viewportWidth.toFloat()
+		uniformsScratch.viewportHeight = frame.viewportHeight.toFloat()
+		uniformsScratch.fillIdle = true
+		uniformsScratch.cullOrder = -1
+
+		bind(pass, pipelines.overlayFaceFill, frame)
+		uniformsScratch.sizePx = 0f
+		forEachDrawnEnvelope(entries, frame, alphaShare = ENVELOPE_FILL_ALPHA_SHARE) { entry -> pass.drawOverlayFaceFill(entry.buffers, store, uniformsScratch) }
+
+		bind(pass, pipelines.overlayEdge, frame)
+		uniformsScratch.sizePx = overlay.sizes.edgeWidthPx * frame.pixelScale / 2f
+		forEachDrawnEnvelope(entries, frame, alphaShare = 1f) { entry -> pass.drawOverlayEdges(entry.buffers, store, uniformsScratch) }
+	}
+
+	/**
+	 * Runs [draw] over the envelopes the frame draws, with the scratch uniforms set to each one and its color.
+	 *
+	 * @param List<OverlayDrawEntry> entries    The envelopes, in store order.
+	 * @param OverlayFrame           frame      The pass's palette, drawn envelopes, and deformer opacity.
+	 * @param Float                  alphaShare What the draw takes of the color's alpha.
+	 * @param Function               draw       What to record for one envelope.
+	 */
+	private inline fun forEachDrawnEnvelope(entries: List<OverlayDrawEntry>, frame: OverlayFrame, alphaShare: Float, draw: (OverlayDrawEntry) -> Unit) {
+		val color = frame.palette.boneEnvelope
+
+		for (entry in entries) {
+			val role = (entry.style as? MeshStyle.Envelope)?.role
+
+			if (role != null && role in frame.envelopeRoles) {
+				val fade = if (role == BoneEnvelopeRole.Shown) frame.overlays.deformerOpacity else 1f
+				setColors(color, color, color, opaque = false, alphaScale = fade * alphaShare)
+				batch(entry)
+				draw(entry)
+			}
+		}
+	}
+
+	/**
 	 * Binds one overlay domain's pipeline and the frame's camera.
 	 *
 	 * @param RenderPassEncoder pass     The open pass.
@@ -821,7 +915,7 @@ internal class MeshOverlayEncoder(
 	 * @param OverlayFrame frame The pass's frame.
 	 * @return Float The scale.
 	 */
-	private fun backScaleOf(back: Boolean, frame: OverlayFrame): Float = if (back) frame.backAlpha else 1f
+	private fun backScaleOf(back: Boolean, frame: OverlayFrame): Float = if (back) frame.overlays.backFacingAlpha else 1f
 
 	/**
 	 * Writes one domain's three colors into the scratch uniforms.
@@ -830,8 +924,7 @@ internal class MeshOverlayEncoder(
 	 * @param OverlayColor selected   The selected color.
 	 * @param OverlayColor active     The active color.
 	 * @param Boolean      opaque     True to start every alpha from 1 instead of the color's (the face dots).
-	 * @param Float        alphaScale What each color's alpha is multiplied by (the wireframe's or the deformers' opacity); 1
-	 *   writes it as is.
+	 * @param Float        alphaScale What each color's alpha is multiplied by; 1 writes it as is.
 	 */
 	private fun setColors(idle: OverlayColor, selected: OverlayColor, active: OverlayColor, opaque: Boolean, alphaScale: Float = 1f) {
 		writeColor(uniformsScratch.idleColor, idle, opaque, alphaScale)

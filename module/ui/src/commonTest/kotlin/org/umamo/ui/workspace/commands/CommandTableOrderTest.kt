@@ -140,9 +140,11 @@ class CommandTableOrderTest {
 				"view.overlay.selectionTint",
 				"view.overlay.warps",
 				"view.overlay.bones",
+				"view.overlay.boneEnvelopes",
 				"view.overlay.wireframe",
 				"view.overlay.wireframeCulling",
 				"view.overlay.weights",
+				"view.overlay.weightWarnings",
 				"view.overlay.dimBackFacing",
 			),
 			overlayCommands(AreaOverlayHub(), routing(), viewportPresent = false).map { command -> command.id },
@@ -179,7 +181,7 @@ class CommandTableOrderTest {
 				meshGenerationCommands(availability, routing, null, null) +
 				latticeCommands(null, routing, availability) +
 				addCommands(null, routing, availability) +
-				boneCommands(null) +
+				boneCommands(null, routing, availability) +
 				structureCommands(null, routing) +
 				vertexGroupCommands(null, routing) +
 				proportionalCommands(null, availability) +
@@ -266,8 +268,14 @@ class CommandTableOrderTest {
 				"bone.addAngleParameter",
 				"bone.flipNames",
 				"bone.autoNameSides",
+				"bone.envelopeRadius",
+				"bone.envelopeFalloff",
 				"object.delete",
+				"object.parent",
 				"object.setParent",
+				"object.bindAutomatic",
+				"object.bindEnvelope",
+				"object.bindEmpty",
 				"object.clearParent",
 				"vertexGroup.pie",
 				"vertexGroup.assign",
@@ -275,6 +283,7 @@ class CommandTableOrderTest {
 				"vertexGroup.select",
 				"vertexGroup.deselect",
 				"vertexGroup.removeFromAll",
+				"weights.automatic",
 				"weights.normalizeAll",
 				"weights.normalize",
 				"weights.invert",
@@ -283,9 +292,11 @@ class CommandTableOrderTest {
 				"weights.levels",
 				"weights.smooth",
 				"weights.limitTotal",
+				"weights.selectOverLimit",
 				"vertexGroup.lockAll",
 				"vertexGroup.unlockAll",
 				"vertexGroup.invertLocks",
+				"vertexGroup.removeAll",
 				"weights.normalizeVertex",
 				"weights.copyVertex",
 				"mesh.proportional.toggle",

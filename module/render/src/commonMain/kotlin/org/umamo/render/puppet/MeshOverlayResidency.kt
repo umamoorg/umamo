@@ -38,6 +38,7 @@ internal const val TRIANGLE_CENTROID_GAP_SHARE = 0.577f
  *   stay apart ([pointSpacing]); null draws them at the overlay's sizes at every zoom.
  * @property Float?             faceDotSpacing   How far apart its face dots sit, read the same way.
  * @property Boolean            weighted         Whether its buffers hold the vertex weights the weight fill draws.
+ * @property Boolean            warned           Whether its flags mark any vertex or triangle with a warning.
  */
 internal class OverlayDrawEntry(
 	val buffers: OverlayMeshBuffers,
@@ -56,6 +57,7 @@ internal class OverlayDrawEntry(
 	val dotSpacing: Float? = null,
 	val faceDotSpacing: Float? = null,
 	val weighted: Boolean = false,
+	val warned: Boolean = false,
 )
 
 /**
@@ -134,6 +136,7 @@ internal fun overlayDrawEntry(mesh: MeshOverlayMesh, buffers: OverlayMeshBuffers
 		// centroid sits nearer its neighbors'.
 		faceDotSpacing = dotSpacing?.let { spacing -> if (mesh.faceDotCorners == null) spacing * TRIANGLE_CENTROID_GAP_SHARE else spacing },
 		weighted = mesh.vertexWeights != null,
+		warned = mesh.carriesWarnings,
 	)
 }
 

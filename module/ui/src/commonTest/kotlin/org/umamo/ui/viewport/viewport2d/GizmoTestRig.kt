@@ -17,6 +17,7 @@ import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.RuntimeTarget
 import org.umamo.runtime.model.SkinBinding
 import org.umamo.runtime.model.SkinInfluence
 import org.umamo.ui.viewport.gizmo.worldToScreen
@@ -119,7 +120,7 @@ internal fun skinnedGizmoRigModel(): PuppetModel {
 			),
 		)
 
-	return rig.copy(deformers = bones, drawables = rig.drawables.map { drawable -> if (drawable.id == RIG_QUAD) drawable.copy(skin = skin) else drawable })
+	return rig.copy(runtimeTarget = RuntimeTarget.Cubism53, deformers = bones, drawables = rig.drawables.map { drawable -> if (drawable.id == RIG_QUAD) drawable.copy(skin = skin) else drawable })
 }
 
 /**

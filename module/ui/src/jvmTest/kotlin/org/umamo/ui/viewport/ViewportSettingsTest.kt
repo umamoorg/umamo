@@ -42,32 +42,13 @@ class ViewportSettingsTest {
 		assertEquals(8, settings.getInt(ViewportSettings.UV_GRID_SUBDIVISIONS_KEY))
 	}
 
-	/** The zero weight color resolves out of defaultSettings.json to the constant the code falls back on. */
+	/** Each over-art color resolves out of defaultSettings.json to the default the code falls back on. */
 	@Test
-	fun theBundledZeroWeightColorMatchesTheFallback() {
-		assertEquals(ViewportColorSettings.WEIGHT_ZERO_DEFAULT, bundledSettings().getString(ViewportColorSettings.WEIGHT_ZERO_KEY))
-	}
-
-	/** Each deformer color resolves out of defaultSettings.json to the constant the code falls back on. */
-	@Test
-	fun theBundledDeformerColorsMatchTheFallbacks() {
+	fun theBundledColorsMatchTheFallbacks() {
 		val settings = bundledSettings()
-		val fallbackByKey =
-			mapOf(
-				ViewportColorSettings.LATTICE_IDLE_KEY to ViewportColorSettings.LATTICE_IDLE_DEFAULT,
-				ViewportColorSettings.LATTICE_SELECTED_KEY to ViewportColorSettings.LATTICE_SELECTED_DEFAULT,
-				ViewportColorSettings.LATTICE_ACTIVE_KEY to ViewportColorSettings.LATTICE_ACTIVE_DEFAULT,
-				ViewportColorSettings.LATTICE_PENDING_KEY to ViewportColorSettings.LATTICE_PENDING_DEFAULT,
-				ViewportColorSettings.LATTICE_HOVER_KEY to ViewportColorSettings.LATTICE_HOVER_DEFAULT,
-				ViewportColorSettings.BONE_IDLE_KEY to ViewportColorSettings.BONE_IDLE_DEFAULT,
-				ViewportColorSettings.BONE_SELECTED_KEY to ViewportColorSettings.BONE_SELECTED_DEFAULT,
-				ViewportColorSettings.BONE_ACTIVE_KEY to ViewportColorSettings.BONE_ACTIVE_DEFAULT,
-				ViewportColorSettings.BONE_PENDING_KEY to ViewportColorSettings.BONE_PENDING_DEFAULT,
-				ViewportColorSettings.BONE_HOVER_KEY to ViewportColorSettings.BONE_HOVER_DEFAULT,
-			)
 
-		for ((key, fallback) in fallbackByKey) {
-			assertEquals(fallback, settings.getString(key), key)
+		for (setting in ViewportColorSetting.entries) {
+			assertEquals(setting.defaultHex, settings.getString(setting.key), setting.key)
 		}
 	}
 

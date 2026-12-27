@@ -16,6 +16,7 @@ import org.umamo.edit.transform.IndividualOriginScope
 import org.umamo.edit.transform.ModalCaptureSource
 import org.umamo.edit.transform.ModalTransformCapture
 import org.umamo.edit.transform.ProportionalRows
+import org.umamo.edit.transform.TransformGestureParameters
 import org.umamo.edit.transform.buildModalTransformCapture
 import org.umamo.edit.transform.pivotDepthSteppedFrom
 import org.umamo.render.ViewportCamera
@@ -67,11 +68,11 @@ internal class EditGesture(
 )
 
 /**
- * The commit side of the Edit overlay's modal G / S / R and Vertex Slide, in Edit and Pose mode: it captures the
- * moving meshes, lattices, or bones when an operator latches in its area, drives their previews through [drive], and
- * lands the step (a mesh by movement transfer, a lattice by its [LatticeLanding], a bone by its rest edit) or cancels
- * it.  The pointer-side mechanics live in [org.umamo.ui.viewport.gizmo.ModalTransformController], which is handed
- * this as its target.
+ * The commit side of the Edit overlay's modal G / S / R and Vertex Slide, in Edit and Pose mode, and of the scale of a
+ * bone's envelope: it captures the moving meshes, lattices, or bones when an operator latches in its area, drives
+ * their previews through [drive], and lands the step (a mesh by movement transfer, a lattice by its [LatticeLanding],
+ * a bone by its rest edit or its envelope's new sizes) or cancels it.  The pointer-side mechanics live in
+ * [org.umamo.ui.viewport.gizmo.ModalTransformController], which is handed this as its target.
  *
  * One instance per area, created with `remember(areaId)`: the pointer loop and the session collectors are
  * long-running and keep the instance they started with, so it holds nothing that may change under them.
@@ -116,7 +117,7 @@ internal class EditModalTransform(
 	// or falloff change since may have changed on the capture itself.
 	private var publishedRequest: MeshDriveRequest? = null
 
-	// The published drive - its meshes, lattices, moved sets, and posed forms - which the confirm lands.
+	// The published drive, which the confirm lands.
 	private var publishedResult: MeshDriveResult? = null
 
 	/**
@@ -212,6 +213,14 @@ internal class EditModalTransform(
 		if (kind == MeshOperatorKind.VertexSlide && slide == null) {
 			session.clearMeshOperator()
 		}
+
+		// The viewport may be showing no envelopes, so the ones about to change show from the start, before the pointer
+		// has moved.
+		if (kind.scalesEnvelope) {
+			val unscaled = MeshDriveRequest(kind, TransformGestureParameters.IDENTITY, meshDriveJobs(transform, geometryByOwner, wholeMeshes = false), slide = null, session.model.value, stage)
+
+			livePreview.envelopeByBone = computeMeshDrive(unscaled).boneEnvelopes
+		}
 	}
 
 	/**
@@ -252,6 +261,7 @@ internal class EditModalTransform(
 			livePreview.restByDrawable = null
 			livePreview.clearLattices()
 			livePreview.clearBones()
+			livePreview.envelopeByBone = null
 		}
 
 		return owned
@@ -491,6 +501,7 @@ internal class EditModalTransform(
 		livePreview.restByDrawable = result.preview
 		livePreview.showLattices(result.latticeWorld, result.latticeForms, result.latticeDepth)
 		livePreview.showBones(result.boneWorld)
+		livePreview.envelopeByBone = result.boneEnvelopes.takeIf { sizes -> sizes.isNotEmpty() }
 
 		if (result.latticeForms.isNotEmpty()) {
 			pushPosePreview(DeformerFormOverrides(lattices = result.latticeForms))

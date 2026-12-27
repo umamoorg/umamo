@@ -24,6 +24,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -342,12 +343,17 @@ private fun NumberFieldCore(
 		}
 	}
 
-	// Being disabled ENDS an in-flight edit rather than parking it: leaving `editing` set would re-open the
-	// type-in box - autoFocus and all - the moment the field became editable again, stealing focus for an
-	// edit the user abandoned long ago.  A scrub preview is dropped for the same reason.
-	if (!enabled && (editing || dragValue != null)) {
+	if (!enabled) {
+		// Being disabled ENDS an in-flight edit rather than parking it: leaving `editing` set would re-open the
+		// type-in box - autoFocus and all - the moment the field became editable again, stealing focus for an
+		// edit the user abandoned long ago.
 		editing = false
-		dragValue = null
+
+		// A scrub ends as a cancel, which is what releases the seam and has the owner put its preview back.  It writes to
+		// the shell's state and calls the owner, so it waits for the composition to apply.
+		SideEffect {
+			scrubGesture.cancel()
+		}
 	}
 
 	if (editing) {
@@ -361,7 +367,8 @@ private fun NumberFieldCore(
 			commit = commitTyped,
 		)
 	} else {
-		val shown = dragValue ?: value
+		// A disabled field is on its value from its first frame, before the cancel above has dropped the draft.
+		val shown = dragValue?.takeIf { enabled } ?: value
 		NumberFieldDisplay(
 			text = format(shown),
 			unitSuffix = unitSuffix,

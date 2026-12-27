@@ -11,6 +11,7 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.ui.theme.UmamoTheme
 import org.umamo.ui.viewport.LocalAreaOverlays
 import org.umamo.ui.viewport.OverlaySurface
+import org.umamo.ui.viewport.OverlayToggle
 import org.umamo.ui.viewport.ViewportOverlayState
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -28,7 +29,7 @@ class ViewportOverlayGatingTest {
 		runComposeUiTest {
 			val session = emptySession()
 			val shown = ViewportOverlayState(OverlaySurface.Viewport2D)
-			val infoOff = ViewportOverlayState(OverlaySurface.Viewport2D).also { state -> state.showInfo = false }
+			val infoOff = ViewportOverlayState(OverlaySurface.Viewport2D).also { state -> state[OverlayToggle.Info] = false }
 			val masterOff = ViewportOverlayState(OverlaySurface.Viewport2D).also { state -> state.showOverlays = false }
 			setContent {
 				UmamoTheme {
@@ -45,7 +46,7 @@ class ViewportOverlayGatingTest {
 
 			assertEquals(2, onAllNodesWithText(ZOOM_READOUT, useUnmergedTree = true).fetchSemanticsNodes().size, "no state and a default state show it; the row and the master hide it")
 
-			shown.showInfo = false
+			shown[OverlayToggle.Info] = false
 			waitForIdle()
 			assertEquals(1, onAllNodesWithText(ZOOM_READOUT, useUnmergedTree = true).fetchSemanticsNodes().size, "a flip hides that area's chips alone")
 		}
@@ -57,7 +58,7 @@ class ViewportOverlayGatingTest {
 			val session = emptySession()
 			session.setCursor2d(0f, 0f)
 			val shown = ViewportOverlayState(OverlaySurface.Viewport2D)
-			val cursorOff = ViewportOverlayState(OverlaySurface.Viewport2D).also { state -> state.showCursor = false }
+			val cursorOff = ViewportOverlayState(OverlaySurface.Viewport2D).also { state -> state[OverlayToggle.Cursor] = false }
 			val masterOff = ViewportOverlayState(OverlaySurface.Viewport2D).also { state -> state.showOverlays = false }
 			setContent {
 				UmamoTheme {
@@ -74,7 +75,7 @@ class ViewportOverlayGatingTest {
 
 			assertEquals(2, onAllNodesWithContentDescription(CURSOR_LABEL, useUnmergedTree = true).fetchSemanticsNodes().size)
 
-			shown.showCursor = false
+			shown[OverlayToggle.Cursor] = false
 			waitForIdle()
 			assertEquals(1, onAllNodesWithContentDescription(CURSOR_LABEL, useUnmergedTree = true).fetchSemanticsNodes().size, "a flip hides that area's marker alone")
 		}

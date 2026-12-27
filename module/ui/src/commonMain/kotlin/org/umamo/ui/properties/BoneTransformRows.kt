@@ -3,6 +3,8 @@ package org.umamo.ui.properties
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -13,10 +15,12 @@ import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.render.eval.DeformerPlacement
 import org.umamo.render.eval.deformerPlacement
+import org.umamo.runtime.model.BoneEnvelope
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.KeyformOwner
 import org.umamo.runtime.model.KeyformTrackRef
+import org.umamo.runtime.model.envelopeOrDefault
 import org.umamo.ui.kit.StackPosition
 import org.umamo.ui.kit.field.FieldStack
 import org.umamo.ui.kit.field.KeyedFieldState
@@ -32,6 +36,7 @@ import org.umamo.ui.transform.boneRowWrites
 import org.umamo.ui.transform.commitBoneRow
 import org.umamo.ui.transform.moved
 import org.umamo.ui.transform.planBoneRow
+import org.umamo.ui.viewport.LocalLiveMeshPreview
 import org.umamo.ui.workspace.operationstrip.LocalOperationStripArea
 
 /*
@@ -44,12 +49,14 @@ import org.umamo.ui.workspace.operationstrip.LocalOperationStripArea
  *
  * The Head, the Angle, and the Scale are the pivot a key stores, so outside Edit mode those fields wear the pivot's
  * keyed tint and their rows carry the key menu and the hover a key command aims at.
+ *
+ * The Data tab's Envelope rows are here as well, since they write as the Length does.
  */
 
 /** How small and how large a bone's Scale may be typed, as the operation strip's Scale rows take it. */
 private val BONE_SCALE_RANGE = 0.01f..100f
 
-/** How long a bone may be typed: any length from none up. */
+/** How long a bone, or a size of its envelope, may be typed: any from none up. */
 private val BONE_LENGTH_RANGE = 0f..Float.MAX_VALUE
 
 /** Which of a bone's Transform rows a [BoneTransformRows] call draws. */
@@ -87,10 +94,7 @@ private fun rememberInEditSession(session: EditorSession?, boneId: DeformerId): 
 }
 
 /**
- * Previews [plan] as a scrub's current frame, through whichever of the renderer's seams shows it: the bone's pivot
- * in place of its keys for an Object-mode move and for a Pose-mode write, the changed model for a number the bone
- * stores, and the Edit cage's points for a rest edit, which moves no art.  No plan, a value the rows would not
- * write, puts back what is committed.
+ * Previews [plan] as a scrub's current frame.  No plan, a value the rows would not write, puts back what is committed.
  *
  * @param BoneRowPlan? plan The planned write, or null for none.
  */
@@ -101,6 +105,7 @@ private fun FieldScrubPreview.previewBoneRow(plan: BoneRowPlan?) {
 		is BoneRowPlan.Stored -> preview(plan.landed)
 		is BoneRowPlan.Pose -> previewPose(plan.forms)
 		is BoneRowPlan.Rest -> previewBones(plan.cage)
+		is BoneRowPlan.Envelope -> previewEnvelope(plan.boneId, plan.sizes)
 	}
 }
 
@@ -245,14 +250,7 @@ internal fun BoneTransformRows(context: PropertyContext, deformerId: DeformerId,
  */
 @Composable
 internal fun DeformerBaseAngleField(deformer: Deformer.Rotation, session: EditorSession?) {
-	val puppet = LocalPuppet.current
-	val shown = puppet?.let { model -> rememberShownPlacement(session, model) }
-	val mode = session?.mode?.collectAsState()?.value ?: EditorMode.Object
-	val inEditSession = rememberInEditSession(session, deformer.id)
-	val enabled =
-		remember(puppet, shown, mode, deformer, session, inEditSession) {
-			session != null && puppet != null && shown != null && boneRowWrites(puppet, shown, mode, deformer, BoneRowField.BaseAngle, inEditSession)
-		}
+	val enabled = rememberBoneRowWrites(deformer, session, BoneRowField.BaseAngle)
 
 	BoneNumberRows(
 		session,
@@ -266,6 +264,69 @@ internal fun DeformerBaseAngleField(deformer: Deformer.Rotation, session: Editor
 			unitSuffix = Res.string.unit_degrees,
 		) { degrees -> BoneRowValue.BaseAngle(degrees) },
 	)
+}
+
+/**
+ * A bone's Head Radius, Tail Radius, and Falloff fields.  In Object mode, and in Edit mode for a bone the session
+ * edits, they set the sizes; elsewhere they only show them.  The viewport draws the envelope while one is scrubbed,
+ * and the fields follow one that is dragged there.
+ *
+ * @param Deformer.Rotation bone    The bone the fields edit.
+ * @param EditorSession?    session The editing session, or null with none (the fields then edit nothing).
+ */
+@Composable
+internal fun BoneEnvelopeFields(bone: Deformer.Rotation, session: EditorSession?) {
+	val enabled = rememberBoneRowWrites(bone, session, BoneRowField.Envelope)
+	val sizes = rememberShownEnvelope(bone)
+
+	BoneNumberRows(
+		session,
+		bone.id,
+		BoneNumberRow(Res.string.properties_field_head_radius, Res.string.properties_bone_head_radius_description, sizes.headRadius, BONE_LENGTH_RANGE, enabled) { radius ->
+			BoneRowValue.Envelope(sizes.copy(headRadius = radius))
+		},
+		BoneNumberRow(Res.string.properties_field_tail_radius, Res.string.properties_bone_tail_radius_description, sizes.tailRadius, BONE_LENGTH_RANGE, enabled) { radius ->
+			BoneRowValue.Envelope(sizes.copy(tailRadius = radius))
+		},
+		BoneNumberRow(Res.string.properties_field_falloff, Res.string.properties_bone_falloff_description, sizes.falloff, BONE_LENGTH_RANGE, enabled) { falloff ->
+			BoneRowValue.Envelope(sizes.copy(falloff = falloff))
+		},
+	)
+}
+
+/**
+ * The sizes the viewport shows [bone]'s envelope at: the ones a drag or a scrub is previewing, else the bone's own.
+ * A preview of another bone's does not recompose the caller.
+ *
+ * @param Deformer.Rotation bone The bone.
+ * @return BoneEnvelope The sizes, in the bone's own space.
+ */
+@Composable
+private fun rememberShownEnvelope(bone: Deformer.Rotation): BoneEnvelope {
+	val livePreview = LocalLiveMeshPreview.current
+	val previewed by remember(livePreview, bone.id) { derivedStateOf { livePreview?.envelopeByBone?.get(bone.id) } }
+
+	return previewed ?: bone.envelopeOrDefault
+}
+
+/**
+ * Whether a field that shows [field] of [bone] writes it now, by the rule the Transform rows follow ([boneRowWrites]).
+ *
+ * @param Deformer.Rotation bone    The bone.
+ * @param EditorSession?    session The editing session, or null with none.
+ * @param BoneRowField      field   The number.
+ * @return Boolean True when a value typed into the field is written.
+ */
+@Composable
+private fun rememberBoneRowWrites(bone: Deformer.Rotation, session: EditorSession?, field: BoneRowField): Boolean {
+	val puppet = LocalPuppet.current
+	val shown = puppet?.let { model -> rememberShownPlacement(session, model) }
+	val mode = session?.mode?.collectAsState()?.value ?: EditorMode.Object
+	val inEditSession = rememberInEditSession(session, bone.id)
+
+	return remember(puppet, shown, mode, bone, session, inEditSession, field) {
+		session != null && puppet != null && shown != null && boneRowWrites(puppet, shown, mode, bone, field, inEditSession)
+	}
 }
 
 /**

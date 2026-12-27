@@ -20,6 +20,7 @@ import org.umamo.edit.transform.toShapeParameters
 import org.umamo.edit.transform.transformParameters
 import org.umamo.edit.weight.WeightSubset
 import org.umamo.edit.weight.assignParameters
+import org.umamo.edit.weight.automaticWeightsParameters
 import org.umamo.edit.weight.limitTotalParameters
 import org.umamo.edit.weight.normalizeAllParameters
 import org.umamo.edit.weight.weightToolParameters
@@ -49,11 +50,11 @@ import kotlin.test.assertTrue
  */
 class OperationStripLabelsTest {
 	/**
-	 * Every row every adjustable operation registers: the repack, the three placement gestures, adding and
+	 * The rows the adjustable operations register: the repack, the three placement gestures, adding and
 	 * matching artwork, each modal transform in both of its spaces with the proportional rows on, the
-	 * vertex slide, To Shape, the merge, the lattice resize and subdivision, a re-parent's Keep in Place, Create
-	 * Warp Deformer, Generate Mesh from Art, Generate Quad Mesh, and the weight tools: Assign, Limit Total, and Normalize
-	 * All.
+	 * vertex slide, the scale of an envelope, To Shape, the merge, the lattice resize and subdivision, a re-parent's
+	 * Keep in Place, Add Warp Deformer, Generate Mesh from Art, Generate Quad Mesh, Assign, Limit Total, Automatic
+	 * Weights, Normalize All, and the weight tools.
 	 */
 	private val everyRow: List<OperatorParameter> =
 		buildList {
@@ -70,6 +71,7 @@ class OperationStripLabelsTest {
 			addAll(addArtworkParameters(SourceArtImportOptions(), placed = true))
 			addAll(matchArtworkParameters(0.8f, SourceArtImportOptions()))
 			addAll(slideParameters(0.5f))
+			addAll(transformParameters(MeshOperatorKind.EnvelopeRadius, TransformGestureParameters.IDENTITY, TransformRowSpace.World, proportional = null))
 			addAll(toShapeParameters(ToShapeSettings(TargetShape.Cylinder)))
 			addAll(mergeParameters(MergeTarget.AtCenter))
 			addAll(latticeSizeParameters(4, 4))
@@ -80,6 +82,7 @@ class OperationStripLabelsTest {
 			addAll(QuadMeshOptions().rows(minimumAlphaThreshold = 1))
 			addAll(assignParameters(1f))
 			addAll(limitTotalParameters(2))
+			addAll(automaticWeightsParameters(WeightSubset.AllGroups, 2))
 			addAll(normalizeAllParameters(lockActive = true))
 
 			for (tool in listOf(WeightTool.Normalize, WeightTool.Invert(), WeightTool.Clean(), WeightTool.Quantize(), WeightTool.Levels(), WeightTool.Smooth())) {

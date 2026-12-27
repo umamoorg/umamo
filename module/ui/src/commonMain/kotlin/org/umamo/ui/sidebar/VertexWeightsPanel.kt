@@ -39,7 +39,7 @@ import org.umamo.edit.weight.removeVerticesFromGroup
 import org.umamo.edit.weight.setVertexWeight
 import org.umamo.edit.weight.weightsAt
 import org.umamo.runtime.model.DeformerId
-import org.umamo.ui.action.CommandButton
+import org.umamo.ui.action.CommandButtonRow
 import org.umamo.ui.action.CommandFamily
 import org.umamo.ui.action.LocalCommands
 import org.umamo.ui.action.ObserveForCommands
@@ -148,11 +148,7 @@ internal fun VertexWeightsPanel(context: SidebarContext) {
 	// What the footer's commands read to say whether they apply: the active vertex and the vertices selected with it,
 	// the locks, and the weights.
 	ObserveForCommands(context.meshSelection, remembered, context.puppet)
-	Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-		for (command in LocalCommands.current.inGroup(CommandFamily.VertexWeights)) {
-			CommandButton(command.id, modifier = Modifier.weight(1f), underHeading = true)
-		}
-	}
+	CommandButtonRow(LocalCommands.current.inGroup(CommandFamily.VertexWeights).map { command -> command.id }, underHeading = true)
 }
 
 /**

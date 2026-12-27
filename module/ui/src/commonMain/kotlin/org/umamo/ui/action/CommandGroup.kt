@@ -190,7 +190,7 @@ enum class CommandFamily(
 	/** What Object mode adds over the selection: a bone, then a warp deformer. */
 	Add(Res.string.pie_title_add),
 
-	/** What Object mode does to the selection's parent deformer: set it to the active deformer, or clear it. */
+	/** What Object mode does to the selection's parent deformer: setting it or binding art to bones, then clearing it. */
 	Parent(Res.string.menu_parent),
 
 	/** Renaming the selected bones by side: flipping each name's left or right, or naming each for the side it rests on. */
@@ -199,7 +199,7 @@ enum class CommandFamily(
 	/** What a mesh's active vertex group does with the selected vertices: their weight in it, then picking its own. */
 	VertexGroups(Res.string.pie_title_vertex_groups),
 
-	/** The tools over all of a vertex's weights, then the locks that hold a group's weights against them. */
+	/** The tools over all of a vertex's weights, the locks that hold a group's weights against them, then the taking away of every group. */
 	Weights(Res.string.menu_weights),
 
 	/** What is done to all of the active vertex's weights at once: normalizing them, or copying them to the other selected vertices. */
@@ -239,7 +239,7 @@ enum class CommandFamily(
 /**
  * A headless slice of a family, and the unit a family's order is declared in: a family lists its sections in the
  * order they are declared here, whichever table registered first.  A menu sets a section off from the one before it
- * with a rule, where a pie draws the family as one ring.
+ * with a rule, where a pie draws the family as one ring, or one section of it.
  *
  * A family that has sections is exactly its sections' members, so its commands name their section and never the
  * family itself.
@@ -324,6 +324,12 @@ enum class CommandSection(override val parent: CommandFamily, val ruled: Boolean
 	/** The texture-space snaps that move the UV editor's cursor. */
 	UvSnapCursor(CommandFamily.UvSnap),
 
+	/** Putting the selection under the active deformer, or binding its art to the selected bones: what the Parent pie draws. */
+	ParentSet(CommandFamily.Parent),
+
+	/** Taking the selection out from under its parent deformer. */
+	ParentClear(CommandFamily.Parent),
+
 	/** Selecting what a relation binds. */
 	RelationSelect(CommandFamily.Relation),
 
@@ -336,9 +342,12 @@ enum class CommandSection(override val parent: CommandFamily, val ruled: Boolean
 	/** Giving the selection the binding a relation holds. */
 	RelationCopy(CommandFamily.Relation),
 
-	/** The tools that rewrite vertices' weights across their groups. */
+	/** The tools that rewrite vertices' weights across their groups, and the selecting of the vertices Limit Total is for. */
 	WeightTools(CommandFamily.Weights),
 
 	/** Locking and unlocking a drawable's vertex groups. */
 	WeightLocks(CommandFamily.Weights),
+
+	/** Taking all of a drawable's vertex groups off it. */
+	WeightGroups(CommandFamily.Weights),
 }

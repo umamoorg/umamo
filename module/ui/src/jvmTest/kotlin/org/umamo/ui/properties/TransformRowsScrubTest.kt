@@ -39,6 +39,7 @@ import org.umamo.render.eval.DeformerPlacement
 import org.umamo.render.eval.deformerPlacement
 import org.umamo.render.eval.warpLatticeAt
 import org.umamo.runtime.model.BlendMode
+import org.umamo.runtime.model.BoneEnvelope
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
@@ -91,7 +92,8 @@ import kotlin.test.assertTrue
  * the session once, at release; a locked Size scrub carries its partner field along; a warp's Position scrub
  * moves the whole warp; a drawable's and a warp's rows write only in Object mode at rest - posed, and in Edit and
  * Pose mode, they are inert, Edit mode showing the rig at rest; and a bone's rows also write in Edit mode, as a
- * rest, and in Pose mode, as a pose held unkeyed.
+ * rest, and in Pose mode, as a pose held unkeyed.  The Data tab's Envelope rows scrub through the same helper, and
+ * show as an outline alone.
  *
  * Driven through a composition because each half lives somewhere different - the preview in the row's
  * scrub helper over the render-sync seam, the partner in the Size stack's own state, the pose and mode in
@@ -451,7 +453,8 @@ class TransformRowsScrubTest {
 		runComposeUiTest {
 			val session = sessionSelecting(drawableTarget)
 			val renderSync = RecordingPuppetRenderSync()
-			mountTransformRows(session, drawableTarget, renderSync)
+			val scrubCancel = ScrubCancelController()
+			mountTransformRows(session, drawableTarget, renderSync, scrubCancel = scrubCancel)
 			val before = session.model.value
 
 			pressAndScrub(pointOfText(REST_POSITION_X))
@@ -460,6 +463,7 @@ class TransformRowsScrubTest {
 			waitForIdle()
 
 			assertEquals(1, renderSync.resyncs, "the disabled field's preview must go")
+			assertNull(scrubCancel.cancel, "and its cancel, or Escape would go on cancelling a scrub that ended")
 			releaseScrub()
 			assertSame(before, session.model.value, "a field disabled mid-drag commits nothing")
 		}
@@ -663,6 +667,97 @@ class TransformRowsScrubTest {
 		}
 
 	/**
+	 * A Head Radius scrub shows the envelope at each frame's sizes, the other two as they are, and the release sets it
+	 * once.  It moves no art, so no model and no pose is pushed.
+	 */
+	@Test
+	fun aHeadRadiusScrubShowsTheEnvelopeAndSetsItOnce() =
+		runComposeUiTest {
+			val session = sessionSelecting(spineTarget)
+			val renderSync = RecordingPuppetRenderSync()
+			val livePreview = LiveMeshPreview()
+			mountTransformRows(session, spineTarget, renderSync, livePreview = livePreview, section = BoneEnvelopeSection)
+			val before = session.model.value
+
+			pressAndScrub(pointOfText(SPINE_HEAD_RADIUS))
+
+			val shown = assertNotNull(livePreview.envelopeByBone?.get(spineId), "the envelope shows while it is scrubbed")
+			assertTrue(shown.headRadius > 5f, "a rightward scrub widens the head")
+			assertEquals(BoneEnvelope(shown.headRadius, 2.5f, 12.5f), shown, "and leaves the tail and the falloff at their defaults")
+			assertTrue(renderSync.previewed.isEmpty() && renderSync.posed.isEmpty(), "nothing else moves")
+			assertSame(before, session.model.value, "a preview never reaches the session")
+
+			releaseScrub()
+
+			assertEquals(shown, (session.model.value.deformerById.getValue(spineId) as Deformer.Rotation).envelope, "the release sets what the last frame showed")
+			assertNull(livePreview.envelopeByBone, "and the outline is back on what is committed")
+			assertEquals("change.deformer.boneEnvelope", session.historyView.value.steps.last().labelKey)
+			runOnIdle { session.undo() }
+			assertSame(before, session.model.value, "the whole drag is one undo step")
+		}
+
+	/** A scrub called off, or cut short by the rows going away, takes its outline down and changes nothing. */
+	@Test
+	fun aCancelledRadiusScrubTakesItsOutlineDown() =
+		runComposeUiTest {
+			val session = sessionSelecting(spineTarget)
+			val livePreview = LiveMeshPreview()
+			val scrubCancel = ScrubCancelController()
+			val mounted = mutableStateOf(true)
+			mountTransformRows(session, spineTarget, RecordingPuppetRenderSync(), mounted, scrubCancel, livePreview, section = BoneEnvelopeSection)
+			val before = session.model.value
+
+			pressAndScrub(pointOfText(SPINE_HEAD_RADIUS))
+			assertNotNull(livePreview.envelopeByBone, "precondition: the scrub shows its outline")
+			runOnIdle { assertNotNull(scrubCancel.cancel, "the scrub parks its cancel for Escape").invoke() }
+			waitForIdle()
+			assertNull(livePreview.envelopeByBone, "Escape takes it down")
+			releaseScrub()
+			assertSame(before, session.model.value)
+
+			pressAndScrub(pointOfText(SPINE_HEAD_RADIUS))
+			assertNotNull(livePreview.envelopeByBone, "precondition: a second scrub shows its outline")
+			mounted.value = false
+			waitForIdle()
+			assertNull(livePreview.envelopeByBone, "and so does the panel leaving mid-scrub")
+			assertSame(before, session.model.value)
+		}
+
+	/** The Envelope rows show the sizes a drag in the viewport is previewing, and what is committed once it ends. */
+	@Test
+	fun theEnvelopeRowsFollowADragInTheViewport() =
+		runComposeUiTest {
+			val livePreview = LiveMeshPreview()
+			mountTransformRows(sessionSelecting(spineTarget), spineTarget, RecordingPuppetRenderSync(), livePreview = livePreview, section = BoneEnvelopeSection)
+			onNodeWithText("7.3").assertDoesNotExist()
+
+			runOnIdle { livePreview.envelopeByBone = mapOf(spineId to BoneEnvelope(7.3f, 2.5f, 12.5f)) }
+			waitForIdle()
+			onNodeWithText("7.3").assertExists()
+
+			runOnIdle { livePreview.envelopeByBone = mapOf(DeformerId("another") to BoneEnvelope(7.3f, 2.5f, 12.5f)) }
+			waitForIdle()
+			onNodeWithText("7.3").assertDoesNotExist()
+			onNodeWithText(SPINE_HEAD_RADIUS).assertExists()
+		}
+
+	/** In Pose mode the Envelope rows only show. */
+	@Test
+	fun theEnvelopeRowsAreInertWhereTheLengthIs() =
+		runComposeUiTest {
+			val session = sessionSelecting(spineTarget)
+			session.setMode(EditorMode.Pose)
+			val livePreview = LiveMeshPreview()
+			mountTransformRows(session, spineTarget, RecordingPuppetRenderSync(), livePreview = livePreview, section = BoneEnvelopeSection)
+			val before = session.model.value
+
+			pressAndScrub(pointOfText(SPINE_HEAD_RADIUS))
+			assertNull(livePreview.envelopeByBone, "a dimmed row shows no outline")
+			releaseScrub()
+			assertSame(before, session.model.value, "and writes nothing")
+		}
+
+	/**
 	 * The rows that show a bone's pivot, its Head and its Angle and Scale, hand the key commands the bone's own track
 	 * while the pointer is over them; its Length, which no key holds, does not.
 	 */
@@ -684,7 +779,7 @@ class TransformRowsScrubTest {
 		}
 
 	/**
-	 * Mounts the Transform section's rows for [target] the way the Properties panel draws them.
+	 * Mounts a section's rows for [target] the way the Properties panel draws them.
 	 *
 	 * @param EditorSession             session      The session the rows edit.
 	 * @param SelectionTarget           target       The active item.
@@ -695,6 +790,7 @@ class TransformRowsScrubTest {
 	 * @param KeyableHover?             keyableHover The shell's keyable hover, which a keyable row publishes to.
 	 * @param LiveParamsHandle?         liveParams   The live hand-off the rows read what is shown from, or null for the
 	 *   session alone.
+	 * @param PropertySection           section      The section; Transform by default.
 	 */
 	private fun ComposeUiTest.mountTransformRows(
 		session: EditorSession,
@@ -705,6 +801,7 @@ class TransformRowsScrubTest {
 		livePreview: LiveMeshPreview? = null,
 		keyableHover: KeyableHover? = null,
 		liveParams: LiveParamsHandle? = null,
+		section: PropertySection = TransformSection,
 	) {
 		setContent {
 			UmamoTheme {
@@ -726,7 +823,7 @@ class TransformRowsScrubTest {
 						if (mounted.value) {
 							val context = PropertyContext(puppet, Selection(setOf(target), target), target, session)
 
-							for (row in TransformSection.rows(context)) {
+							for (row in section.rows(context)) {
 								row.content(context)
 							}
 						}
@@ -838,9 +935,14 @@ class TransformRowsScrubTest {
 	private companion object {
 		const val ROWS_TAG = "transformRows"
 
-		/** The bone's Head X, its Length, and its own Angle, each shown by one field. */
+		/** The bone's Head X and its Length, each shown by one field. */
 		const val SPINE_HEAD_X = "300.0"
 		const val SPINE_LENGTH = "50.0"
+
+		/** The spine's default head radius, a tenth of its length, at its row's one decimal. */
+		const val SPINE_HEAD_RADIUS = "5.0"
+
+		/** The bone's own Angle, shown by one field. */
 		const val SPINE_ANGLE = "20.0"
 		const val STRIP_AREA = "viewport-1"
 		const val LOCK_ASPECT = "Lock Aspect Ratio"

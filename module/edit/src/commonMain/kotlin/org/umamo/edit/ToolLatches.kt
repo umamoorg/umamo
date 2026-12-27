@@ -404,8 +404,8 @@ internal class ToolLatches : SessionToolLatches {
 	/**
 	 * Toggles the modal axis constraint (pressing a lock's own key again releases it; pressing the
 	 * other axis switches).  A no-op unless a Grab or Scale operator is in flight, or a mesh Rotate latched
-	 * to rotate in depth - any other Rotate has only the view axis, and idle keys must not arm a stale
-	 * constraint.
+	 * to rotate in depth - any other Rotate has only the view axis, an envelope's size has no axis at all, and
+	 * idle keys must not arm a stale constraint.
 	 *
 	 * @param TransformAxisConstraint axis The axis whose lock to toggle.
 	 */
@@ -414,6 +414,10 @@ internal class ToolLatches : SessionToolLatches {
 
 		// Only the mesh latch carries the depth flag, so an Object or UV Rotate never locks.
 		if (operator.kind == MeshOperatorKind.Rotate && !(operator === mutableActiveMeshOperator.value && activeMeshOperatorRotatesInDepth)) {
+			return
+		}
+
+		if (operator.kind.scalesEnvelope) {
 			return
 		}
 

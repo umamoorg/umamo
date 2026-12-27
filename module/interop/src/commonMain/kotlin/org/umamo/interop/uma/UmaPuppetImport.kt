@@ -32,6 +32,7 @@ import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.BlendShapeBinding
 import org.umamo.runtime.model.BlendWeightLimit
 import org.umamo.runtime.model.BlendWeightLimitPoint
+import org.umamo.runtime.model.BoneEnvelope
 import org.umamo.runtime.model.ChannelGrids
 import org.umamo.runtime.model.ChannelValue
 import org.umamo.runtime.model.ChannelValueKind
@@ -249,6 +250,7 @@ object UmaPuppetImport {
 					partId = record.part?.let(::PartId),
 					baseAngle = checkNotNull(record.baseAngle) { "the codec checked a rotation has baseAngle" },
 					length = checkNotNull(record.length) { "the codec checked a rotation has length" },
+					envelope = record.envelope?.let { envelope -> BoneEnvelope(envelope.headRadius, envelope.tailRadius, envelope.falloff) },
 					geometryGrid = record.geometry?.let(::rotationGridOf),
 					channelGrids = channelsOf(record.channels),
 					blendShapes = record.blendShapes.orEmpty().map(::rotationBlendShapeOf),

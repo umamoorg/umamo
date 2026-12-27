@@ -405,6 +405,9 @@ class LiftedExportCorpusTest {
 			// With its last bone gone from the skin, what that bone carried is the parent's.
 			add(ChainCase("BoneRemoved", lifted.withChanged(liftedId) { drawable -> drawable.copy(skin = SkinBinding(skin.influences.dropLast(1))) }))
 
+			// With no skin left the drawable is one mesh again, the one its chain was cut from.
+			add(ChainCase("EveryBoneRemoved", lifted.withChanged(liftedId) { drawable -> drawable.copy(skin = null) }))
+
 			val triangles = mesh.indices.asList().chunked(3).reversed().flatten().toIntArray()
 			add(ChainCase("TrianglesReordered", lifted.withChanged(liftedId) { drawable -> drawable.copy(mesh = DrawableMesh(mesh.positions, mesh.localPositions, mesh.uvs, triangles)) }, movesItsMesh = true))
 

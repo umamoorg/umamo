@@ -3,6 +3,8 @@ package org.umamo.ui.document
 import io.github.vinceglb.filekit.PlatformFile
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.change.MeshChange
@@ -22,7 +24,6 @@ import org.umamo.ui.transform.captureDrawableWorlds
 import org.umamo.ui.transform.withBonesTransformed
 import org.umamo.ui.viewport.AtlasPageBinding
 import java.io.File
-import java.nio.file.Files
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -48,6 +49,9 @@ import kotlin.test.assertTrue
  * Skips without the corpus sample.
  */
 class ObjectBoneTransformExportGateTest {
+	@get:Rule
+	val temporaryFolder = TemporaryFolder()
+
 	private val sample: File? = System.getProperty("cmo3.sample")?.let(::File)?.takeIf { it.isFile }
 
 	@Test
@@ -124,7 +128,7 @@ class ObjectBoneTransformExportGateTest {
 			assertSameRig(after, reopened, checked, checkedArt, "the CMO3")
 
 			// The UMA: saved and reopened.
-			val umaFile = File(Files.createTempDirectory("object-bone").toFile(), "moved.uma")
+			val umaFile = File(temporaryFolder.root, "moved.uma")
 			val written = writeUmaDocument(document, UmaModel.create(umamoWriterInfo()), after, AtlasPageBinding(after.atlas, document.textures), JsonObject(emptyMap()), PlatformFile(umaFile))
 			assertIs<UmaWriteOutcome.Written>(written, "the save succeeds: ${(written as? UmaWriteOutcome.Failed)?.reason}")
 			val umaReopened = assertIs<DocumentLoad.Loaded>(loadDocument(umaFile.readBytes(), umaFile.name, umaFile.path)).document as PuppetDocument

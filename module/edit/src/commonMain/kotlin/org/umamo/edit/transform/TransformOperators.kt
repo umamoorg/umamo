@@ -134,6 +134,11 @@ fun applyOperator(
 		MeshOperatorKind.VertexSlide -> {
 			originalPositions
 		}
+
+		// An envelope is a size around the points, which stay.
+		MeshOperatorKind.EnvelopeRadius, MeshOperatorKind.EnvelopeFalloff -> {
+			originalPositions
+		}
 	}
 
 /**
@@ -192,14 +197,15 @@ fun applyOperatorInDepth(
  * @param MeshOperatorKind           operator   The active operator.
  * @param TransformGestureParameters parameters The delta / factors / angle to apply, in world space.
  * @param TransformPivotGroup        group      The pivot group the object turns and scales about, its pivot in world space.
- * @return FloatArray The affine; the identity for a Vertex Slide, which never moves a whole object.
+ * @return FloatArray The affine; the identity for a Vertex Slide, which never moves a whole object, and for the scale of
+ *   an envelope, which moves nothing.
  */
 fun gestureAffine(operator: MeshOperatorKind, parameters: TransformGestureParameters, group: TransformPivotGroup): FloatArray =
 	when (operator) {
 		MeshOperatorKind.Grab -> translationAffine(parameters.deltaX, parameters.deltaY)
 		MeshOperatorKind.Scale -> groupScaleOf(parameters, group).let { scale -> scaleAboutAffine(scale.pivotX, scale.pivotY, scale.factorX, scale.factorY) }
 		MeshOperatorKind.Rotate -> rotationAboutAffine(group.pivotX, group.pivotY, parameters.rotationRadians)
-		MeshOperatorKind.VertexSlide -> identityAffine()
+		MeshOperatorKind.VertexSlide, MeshOperatorKind.EnvelopeRadius, MeshOperatorKind.EnvelopeFalloff -> identityAffine()
 	}
 
 /**

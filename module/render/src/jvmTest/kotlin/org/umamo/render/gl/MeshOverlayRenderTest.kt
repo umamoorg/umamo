@@ -18,6 +18,7 @@ import org.umamo.render.puppet.MeshOverlaySizes
 import org.umamo.render.puppet.OVERLAY_WEIGHT_UNHELD
 import org.umamo.render.puppet.OverlayColor
 import org.umamo.render.puppet.PuppetRenderer
+import org.umamo.render.puppet.WARNING_FILL_ALPHA_SHARE
 import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
@@ -234,6 +235,43 @@ class MeshOverlayRenderTest {
 		assertClose(listOf(0, 191, 0, 255), frame.at(42, 58), 2, "the other shows the ramp alone")
 		assertEquals(listOf(255, 0, 0, 255), frame.at(16, 40), "a dot covers it")
 		assertEquals(listOf(255, 0, 255, 255), frame.at(32, 40), "and an edge")
+	}
+
+	/**
+	 * A marked triangle fills and a marked vertex is ringed in the warning color, whatever the vertex's own role and in
+	 * Vertex and Edge mode alike, and the ones that are not marked draw as they did.  Between a vertex dot and its ring the
+	 * frame is what it is with no mark, and the ring covers the edges it crosses.
+	 */
+	@Test
+	fun theMarkedVerticesAndTrianglesDrawInTheWarningColor() {
+		requireHeadlessGl("[overlay-render]")
+		val live = LiveOverlayRenderer()
+		val reference = live.render()
+		val warning = MeshOverlayPalette.Classic.warning
+
+		for (selectMode in listOf(MeshOverlaySelectMode.Vertex, MeshOverlaySelectMode.Edge)) {
+			for (role in listOf<Byte>(0, 1, 2)) {
+				val unmarked = overlay(selectMode, vertexFlags = byteArrayOf(role, 0, 0, 0), activeVertex = if (role.toInt() == 2) 0 else null)
+				val marked = MeshOverlay(unmarked.kind, unmarked.selectMode, listOf(unmarked.meshes.single().withWarnings(intArrayOf(0), intArrayOf(0), faceCount = 2)), unmarked.sizes)
+				live.renderer.setMeshOverlay(marked)
+				val frame = live.render()
+				live.renderer.setMeshOverlay(unmarked)
+				val plain = live.render()
+
+				// Left of the art's corner: the dot reaches 4 pixels out, and the ring goes from 6.4 to 8.8.
+				assertEquals(plain.at(13, 40), frame.at(13, 40), "$selectMode: a marked vertex of role $role keeps its dot")
+				assertEquals(reference.at(10, 40), frame.at(10, 40), "$selectMode: the gap around it shows what is behind")
+				assertClose(channelsOf(warning), frame.at(8, 40), 2, "$selectMode: the ring around the gap")
+				assertClose(channelsOf(warning), frame.at(23, 40), 2, "$selectMode: the ring over the edge it crosses")
+				assertEquals(reference.at(55, 61), frame.at(55, 61), "$selectMode: no ring around the last vertex")
+				assertClose(blend(reference.at(24, 48), warning.copy(alpha = warning.alpha * WARNING_FILL_ALPHA_SHARE)), frame.at(24, 48), 2, "$selectMode: the marked triangle")
+				assertEquals(reference.at(42, 58), frame.at(42, 58), "$selectMode: the other keeps its art")
+
+				live.renderer.setMeshOverlay(marked)
+				val hidden = live.render(overlays = FrameOverlays(weightWarnings = false))
+				assertContentEquals(plain.rgba, hidden.rgba, "$selectMode: a frame that does not ask is the one with no marks")
+			}
+		}
 	}
 
 	/**

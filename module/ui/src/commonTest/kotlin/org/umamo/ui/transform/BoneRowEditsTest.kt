@@ -6,11 +6,14 @@ import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.render.eval.DeformerPlacement
 import org.umamo.render.eval.deformerPlacement
+import org.umamo.runtime.model.BoneEnvelope
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.ParameterId
+import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationPivotForm
+import org.umamo.runtime.model.envelopeOrDefault
 import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_HELD_ART
 import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_PARAMETER
 import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_TIP
@@ -30,8 +33,8 @@ import kotlin.test.assertTrue
  * and the Base Angle edit the rest of a bone the session edits, with what is under the bone resting where it rested,
  * the Length and the Base Angle exactly as typed.  Object mode: the Head and the Scale move the whole bone, every key,
  * with its art following and the operation strip registered, only at the default pose and under no unkeyed pose, and
- * previewed over a pose the bone holds itself; the Length and the Base Angle are set as they are at any pose.  A plan
- * writes nothing.
+ * previewed over a pose the bone holds itself; the Length and the Base Angle are set as they are at any pose.  The
+ * envelope is set where the Length is.  A plan writes nothing.
  *
  * The rig's root bone rests from the world origin to twenty above it, turned by nothing, at a scale of one.  A bone
  * of length ten sits on its tail, and a quad of art hangs under the root bone over x 0..5, centered on (2.5, 7.5).
@@ -43,12 +46,13 @@ class BoneRowEditsTest {
 	/**
 	 * A session over the bone chain with the root bone selected, in [mode].
 	 *
-	 * @param EditorMode mode The mode to enter.
-	 * @param Map        pose The rig's pose.
+	 * @param EditorMode  mode  The mode to enter.
+	 * @param Map         pose  The rig's pose.
+	 * @param PuppetModel model The rig.
 	 * @return EditorSession The session.
 	 */
-	private fun sessionIn(mode: EditorMode, pose: Map<ParameterId, Float> = emptyMap()): EditorSession {
-		val session = EditorSession(latticeRigModelWithBoneChain(), initialPose = pose)
+	private fun sessionIn(mode: EditorMode, pose: Map<ParameterId, Float> = emptyMap(), model: PuppetModel = latticeRigModelWithBoneChain()): EditorSession {
+		val session = EditorSession(model, initialPose = pose)
 		val target = SelectionTarget.Deformer(turn)
 		session.setSelection(Selection(setOf(target), target))
 		session.setMode(mode)
@@ -104,7 +108,7 @@ class BoneRowEditsTest {
 	fun poseModeWritesNothingButThePivot() {
 		val session = sessionIn(EditorMode.Pose)
 
-		for (value in listOf(BoneRowValue.Tail(5f, 5f), BoneRowValue.Length(30f), BoneRowValue.BaseAngle(15f))) {
+		for (value in listOf(BoneRowValue.Tail(5f, 5f), BoneRowValue.Length(30f), BoneRowValue.BaseAngle(15f), BoneRowValue.Envelope(BoneEnvelope(3f, 1f, 5f)))) {
 			assertNull(session.planBoneRow(turn, value), "${value.field} only shows while the bone is posed")
 			assertFalse(session.commitBoneRow(turn, value, null))
 		}
@@ -162,6 +166,42 @@ class BoneRowEditsTest {
 		}
 	}
 
+	/** The Length row scales a bone's own envelope in the two modes that have the row, which write it by two paths. */
+	@Test
+	fun aTypedLengthScalesTheBonesOwnEnvelope() {
+		for (mode in listOf(EditorMode.Edit, EditorMode.Object)) {
+			val rig = latticeRigModelWithBoneChain()
+			val sized = rig.copy(deformers = rig.deformers.map { deformer -> if (deformer.id == turn) (deformer as Deformer.Rotation).copy(envelope = BoneEnvelope(4f, 2f, 10f)) else deformer })
+			val session = sessionIn(mode, model = sized)
+
+			assertTrue(session.commitBoneRow(turn, BoneRowValue.Length(30f), null), "$mode")
+
+			assertEquals(BoneEnvelope(6f, 3f, 15f), bone(session).envelope, "$mode: from a length of 20")
+		}
+	}
+
+	/** An envelope moves nothing, so both modes set it as it is, at any pose, and only what is typed off the sizes it has is a step. */
+	@Test
+	fun theEnvelopeIsSetAsItIsWhereTheLengthIs() {
+		for ((mode, pose) in listOf(EditorMode.Edit to emptyMap(), EditorMode.Object to emptyMap(), EditorMode.Object to mapOf(LATTICE_RIG_PARAMETER to 1f))) {
+			val session = sessionIn(mode, pose)
+			val before = session.model.value
+			val held = BoneEnvelope(2f, 1f, 5f)
+			assertEquals(held, bone(session).envelopeOrDefault, "precondition: the default of a bone 20 long")
+
+			val unchanged = assertNotNull(session.planBoneRow(turn, BoneRowValue.Envelope(held)) as? BoneRowPlan.Envelope, "$mode: a scrub passing the sizes the bone has still shows them")
+			assertEquals(held, unchanged.sizes)
+			assertFalse(session.commitBoneRow(turn, BoneRowValue.Envelope(held), null), "$mode: and landing on them records nothing")
+			assertSame(before, session.model.value)
+
+			assertTrue(session.commitBoneRow(turn, BoneRowValue.Envelope(held.copy(tailRadius = 3f)), null))
+			assertEquals(BoneEnvelope(2f, 3f, 5f), bone(session).envelope)
+			assertEquals("change.deformer.boneEnvelope", lastLabel(session))
+			assertSame(before.drawables, session.model.value.drawables, "nothing under the bone changes")
+			assertNull(session.adjustableOperation.value)
+		}
+	}
+
 	/**
 	 * Edit mode edits the bones its session holds, the ones its cage draws.  A bone shown in the panel beside them has
 	 * no rest on screen for a write to show on, so its rows only show.
@@ -173,7 +213,7 @@ class BoneRowEditsTest {
 		val shown = session.shownPlacement()
 		assertEquals(listOf(turn), session.meshSelection.value.boneIds, "precondition: the session edits the root bone alone")
 
-		for (value in listOf(BoneRowValue.Head(5f, 5f), BoneRowValue.Tail(12f, 18f), BoneRowValue.Length(30f), BoneRowValue.BaseAngle(30f))) {
+		for (value in listOf(BoneRowValue.Head(5f, 5f), BoneRowValue.Tail(12f, 18f), BoneRowValue.Length(30f), BoneRowValue.BaseAngle(30f), BoneRowValue.Envelope(BoneEnvelope(3f, 1f, 5f)))) {
 			assertNotNull(session.planBoneRow(turn, value), "${value.field} writes the bone the session edits")
 			assertNull(session.planBoneRow(tip, value), "${value.field} only shows for the bone beside it")
 			assertFalse(session.commitBoneRow(tip, value, null))

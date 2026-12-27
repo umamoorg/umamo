@@ -10,6 +10,7 @@ import org.umamo.interop.DeformerField
 import org.umamo.interop.EntityDiff
 import org.umamo.interop.ExportEntityCategory
 import org.umamo.interop.ExportNoticeReason
+import org.umamo.interop.boneEnvelopesDroppedNotice
 import org.umamo.interop.cmo3.mutableGraphListOf
 import org.umamo.interop.cmo3.uuidOf
 import org.umamo.interop.latticeDepthFlattenedNotice
@@ -42,6 +43,8 @@ internal class Cmo3DeformerLowering(
 		// Warps whose depth changed, a created warp's included (its field pass names every field): CMO3 has no depth, so
 		// the graph keeps their 2D points and one notice names them after the pass.
 		val warpsWithDepth = ArrayList<Deformer.Warp>()
+		// Bones whose envelope changed, a created bone's included.  CMO3 has none, so one notice names them after the pass.
+		val bonesWithEnvelope = ArrayList<Deformer.Rotation>()
 
 		for (diff in diffs) {
 			when (diff) {
@@ -153,6 +156,11 @@ internal class Cmo3DeformerLowering(
 							DeformerField.DEPTH -> {
 								(editedDeformer as? Deformer.Warp)?.let { warp -> warpsWithDepth.add(warp) }
 							}
+
+							// Nothing to write: CMO3 has no bone envelope.  Reported once, after the pass.
+							DeformerField.ENVELOPE -> {
+								(editedDeformer as? Deformer.Rotation)?.let { bone -> bonesWithEnvelope.add(bone) }
+							}
 						}
 					}
 
@@ -191,6 +199,7 @@ internal class Cmo3DeformerLowering(
 		}
 
 		latticeDepthFlattenedNotice(warpsWithDepth)?.let { notice -> notices.add(notice) }
+		boneEnvelopesDroppedNotice(bonesWithEnvelope)?.let { notice -> notices.add(notice) }
 		lowerHandleLengths()
 	}
 
@@ -236,10 +245,7 @@ internal class Cmo3DeformerLowering(
 			return
 		}
 
-		// CMO3: ACParameterControllableSource field parentGuid - the org-tree owner; the synthetic
-		// root part is the "no part" owner.
-		source.parentGuid = newPartSource.guid
-		editor.ensureChildSlot(source, "ACParameterControllableSource", "parentGuid", "keyformGridSource")
+		lowerOwningPart(editor, source, newPartSource)
 
 		if (deformerUuid == null) {
 			return

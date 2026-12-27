@@ -248,7 +248,7 @@ class SkinDeformTest {
 
 		assertNear(expected, world.copyOf(2), "the vertex on three bones")
 		assertContentEquals(assertNotNull(worldOf(model, onCage, pose)).copyOfRange(2, 8), world.copyOfRange(2, 8), "the rest stay with the parent")
-		assertEquals(listOf(0), skin.verticesOverInfluenceLimit(4), "which is past what a Cubism export holds, and evaluates all the same")
+		assertEquals(listOf(0), skin.verticesOverInfluenceLimit(4, limit = 2), "it is on more than two, and evaluates all the same")
 	}
 
 	@Test

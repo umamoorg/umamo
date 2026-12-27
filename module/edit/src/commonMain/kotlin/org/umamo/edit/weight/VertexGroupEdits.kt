@@ -59,7 +59,7 @@ internal fun PuppetModel.drawableOf(drawableId: DrawableId): Drawable? = drawabl
  * @param SkinBinding? skin       Its new skin.
  * @return PuppetModel The model, or this one when the drawable is absent or already holds that skin.
  */
-private fun PuppetModel.withSkin(drawableId: DrawableId, skin: SkinBinding?): PuppetModel {
+internal fun PuppetModel.withSkin(drawableId: DrawableId, skin: SkinBinding?): PuppetModel {
 	val index = drawables.indexOfFirst { drawable -> drawable.id == drawableId }
 	val settled = skin?.takeIf { binding -> binding.influences.isNotEmpty() }
 
@@ -209,6 +209,16 @@ fun EditorSession.removeVertexGroup(drawableId: DrawableId, deformerId: Deformer
 }
 
 /**
+ * Takes every vertex group off some drawables as one undo step, so that each is its parent's alone again.  As with
+ * [removeVertexGroup], a lock does not hold a group.
+ *
+ * @param List<DrawableId> drawableIds The drawables.
+ */
+fun EditorSession.removeAllVertexGroups(drawableIds: List<DrawableId>) {
+	mutate(WeightChange.RemoveAllGroups(drawableIds)) { model -> drawableIds.fold(model) { edited, drawableId -> edited.withSkin(drawableId, null) } }
+}
+
+/**
  * A model with the weight some vertices of a drawable give one of its groups set.
  *
  * @param PuppetModel     model      The model.
@@ -332,19 +342,24 @@ fun EditorSession.normalizeAllWeights(
 /**
  * Holds each target's vertices to [limit] deformers each, its drawable's parent counted where a vertex leaves it
  * weight (Limit Total), as one undo step, and puts the step on the operation strip with its Limit row.  A vertex over
- * the limit keeps its largest weights, scaled to sum to 1.  Locks are not read: at the limit a Cubism export holds a
- * vertex to, this is what the export would write.
+ * the limit keeps its largest weights, scaled to sum to 1 ([skinLimitedTo]).  Locks are not read.
  *
- * @param List<WeightTarget> targets The drawables and their vertices.
- * @param Int                limit   The most deformers a vertex is left weighted to; by default as the rigger last set the
- *   row, and what a Cubism export holds a vertex to before that.
- * @param String?            areaId  The area the strip shows in, or null.
+ * @param List<WeightTarget> targets     The drawables and their vertices.
+ * @param Int                limit       The most deformers a vertex is left weighted to; by default as the rigger last set
+ *   the row, and [WEIGHT_LIMIT_DEFAULT] before that.
+ * @param String?            areaId      The area the strip shows in, or null.
+ * @param SkinShareRule?     rule        What each limited skin is held to as well, or null for the limit alone.
+ * @param Function           joinRestsOf Where each mesh vertex of a drawable rests in the space of a deformer whose group
+ *   the rule has a vertex join, x then y, NaN for a vertex that cannot, or null when none can; asked again when a changed
+ *   row runs the tool again, which may be after the model has moved on.
  * @return Boolean True when a step was recorded.
  */
 fun EditorSession.limitTotalWeights(
 	targets: List<WeightTarget>,
 	limit: Int = weightLimitOf(adjustedRows(AdjustableOperationKind.LimitTotalWeights), fallback = WEIGHT_LIMIT_DEFAULT),
 	areaId: String? = null,
+	rule: SkinShareRule? = null,
+	joinRestsOf: (DrawableId, DeformerId) -> FloatArray? = { _, _ -> null },
 ): Boolean {
 	/**
 	 * The model with the targets limited.
@@ -355,7 +370,7 @@ fun EditorSession.limitTotalWeights(
 	 */
 	fun limited(model: PuppetModel, most: Int): PuppetModel =
 		targets.fold(model) { edited, target ->
-			edited.withSkinEdited(target.drawableId) { drawable, _, _ -> edited.skinLimitedTo(drawable, target.vertices, most) }
+			edited.withSkinEdited(target.drawableId) { drawable, _, _ -> edited.skinLimitedTo(drawable, target.vertices, most, rule) { deformerId -> joinRestsOf(target.drawableId, deformerId) } }
 		}
 
 	return commitAdjustable(
@@ -518,22 +533,30 @@ fun EditorSession.deselectActiveVertexGroup() {
 fun EditorSession.hasVertexGroups(drawableId: DrawableId): Boolean = model.value.drawableOf(drawableId)?.skin?.influences?.isNotEmpty() == true
 
 /**
- * Whether the tools over all of a vertex's weights have a skinned drawable to act on where the session stands: a
- * skinned mesh in an Edit session, or a selected skinned drawable in Object mode.  It does not ask whether a vertex is
- * selected, so a menu can answer it without gathering any.
+ * The skinned drawables the session stands on: an Edit session's skinned meshes, or the selected skinned drawables in
+ * Object mode.
+ *
+ * @return List<Drawable> The drawables, in the model's order.
+ */
+fun EditorSession.selectedSkinnedDrawables(): List<Drawable> {
+	val elementSelection = meshSelection.value
+	val chosen: Set<DrawableId> =
+		when {
+			elementSelection.editsMeshes -> elementSelection.drawableIds.toSet()
+			mode.value == EditorMode.Object -> selection.value.targets.mapNotNullTo(HashSet()) { target -> (target as? SelectionTarget.Drawable)?.id }
+			else -> emptySet()
+		}
+
+	return if (chosen.isEmpty()) emptyList() else model.value.drawables.filter { drawable -> drawable.skin != null && drawable.id in chosen }
+}
+
+/**
+ * Whether the tools over all of a vertex's weights have a skinned drawable to act on where the session stands.  It does
+ * not ask whether a vertex is selected, so a menu can answer it without gathering any.
  *
  * @return Boolean True when [weightTargets] could name a drawable.
  */
-fun EditorSession.hasWeightTargets(): Boolean {
-	val current = model.value
-	val elementSelection = meshSelection.value
-
-	return when {
-		elementSelection.editsMeshes -> elementSelection.drawableIds.any { drawableId -> current.drawableOf(drawableId)?.skin != null }
-		mode.value == EditorMode.Object -> selection.value.targets.any { target -> target is SelectionTarget.Drawable && current.drawableOf(target.id)?.skin != null }
-		else -> false
-	}
-}
+fun EditorSession.hasWeightTargets(): Boolean = selectedSkinnedDrawables().isNotEmpty()
 
 /**
  * The vertices of [drawableId] the Edit session's selection covers, whichever select mode it is in: a selected edge
@@ -558,28 +581,11 @@ fun EditorSession.selectedVerticesOf(drawableId: DrawableId): IntArray {
  * @return List<WeightTarget> The targets, in the model's order.
  */
 fun EditorSession.weightTargets(): List<WeightTarget> {
-	val current = model.value
-	val elementSelection = meshSelection.value
+	val editsVertices = meshSelection.value.editsMeshes
 
-	return when {
-		elementSelection.editsMeshes -> {
-			val editing = elementSelection.drawableIds.toSet()
-
-			current.drawables.filter { drawable -> drawable.id in editing && drawable.skin != null }.map { drawable -> WeightTarget(drawable.id, selectedVerticesOf(drawable.id)) }
-		}
-
-		mode.value == EditorMode.Object -> {
-			val selected = selection.value.targets
-
-			current.drawables
-				.filter { drawable -> drawable.skin != null && SelectionTarget.Drawable(drawable.id) in selected }
-				.map { drawable -> WeightTarget(drawable.id, IntArray(drawable.mesh?.vertexCount ?: 0) { vertexIndex -> vertexIndex }) }
-		}
-
-		else -> {
-			emptyList()
-		}
-	}.filter { target -> target.vertices.isNotEmpty() }
+	return selectedSkinnedDrawables()
+		.map { drawable -> WeightTarget(drawable.id, if (editsVertices) selectedVerticesOf(drawable.id) else IntArray(drawable.mesh?.vertexCount ?: 0) { vertexIndex -> vertexIndex }) }
+		.filter { target -> target.vertices.isNotEmpty() }
 }
 
 /**
@@ -624,6 +630,43 @@ fun EditorSession.selectVertexGroup(drawableId: DrawableId, group: VertexGroupRe
 			MeshSelectMode.Vertex -> members.mapTo(LinkedHashSet()) { vertexIndex -> MeshElement.Vertex(vertexIndex) }
 			MeshSelectMode.Edge -> MeshTopology.edgesWithBothEndpointsSelected(topology, covered)
 			MeshSelectMode.Face -> MeshTopology.facesWithAllVerticesSelected(topology, covered)
+		}
+
+	setMeshSelection(MeshSelectionOps.box(selection, mapOf(owner to elements), additive = true))
+}
+
+/**
+ * Adds every element at [vertices] to the Edit session's selection on [drawableId], as one undo step: The vertices
+ * themselves, or in edge or face select mode every edge or face that has one of them, so none is left out for standing
+ * alone.
+ *
+ * @param DrawableId drawableId The drawable, a mesh of the Edit session.
+ * @param Set<Int>   vertices   The vertices, as indices into its mesh.
+ */
+fun EditorSession.selectElementsAt(drawableId: DrawableId, vertices: Set<Int>) {
+	val owner = ElementOwner.Drawable(drawableId)
+	val selection = meshSelection.value
+
+	if (owner !in selection.owners) {
+		return
+	}
+
+	val topology = model.value.editTopologyOf(owner) ?: return
+	val elements: Set<MeshElement> =
+		when (selection.selectMode) {
+			MeshSelectMode.Vertex -> {
+				vertices.mapTo(LinkedHashSet()) { vertexIndex -> MeshElement.Vertex(vertexIndex) }
+			}
+
+			MeshSelectMode.Edge -> {
+				topology.edges.filterTo(LinkedHashSet()) { edge -> edge.endpointLow in vertices || edge.endpointHigh in vertices }
+			}
+
+			MeshSelectMode.Face -> {
+				(0 until topology.faceCount)
+					.filter { faceIndex -> topology.verticesOfFace(faceIndex).any { vertexIndex -> vertexIndex in vertices } }
+					.mapTo(LinkedHashSet()) { faceIndex -> MeshElement.Face(faceIndex) }
+			}
 		}
 
 	setMeshSelection(MeshSelectionOps.box(selection, mapOf(owner to elements), additive = true))

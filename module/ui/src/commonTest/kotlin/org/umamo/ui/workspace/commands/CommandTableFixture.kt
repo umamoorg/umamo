@@ -255,7 +255,7 @@ private fun shellCommandTableFunctions(session: EditorSession? = null): List<Lis
 		meshGenerationCommands(availability, routing, null, null),
 		latticeCommands(session, routing, availability),
 		addCommands(session, routing, availability),
-		boneCommands(session),
+		boneCommands(session, routing, availability),
 		structureCommands(session, routing),
 		vertexGroupCommands(session, routing),
 		proportionalCommands(session, availability),

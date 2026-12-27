@@ -1,5 +1,8 @@
 package org.umamo.runtime.model
 
+/** The most deformers a vertex may be weighted to without using [RuntimeFeature.UnlimitedVertexWeights]. */
+private const val LIMITED_VERTEX_WEIGHTS = 2
+
 /**
  * The restricted features this document ACTUALLY USES under [target] - the decision aid the
  * Properties Document tab marks its per-target restricted list with.  A MOC3 export's own "was removed"
@@ -67,6 +70,10 @@ private fun PuppetModel.usesFeature(feature: RuntimeFeature, activeComposites: L
 
 		RuntimeFeature.PartComposite -> {
 			parts.any { part -> part.isIsolated }
+		}
+
+		RuntimeFeature.UnlimitedVertexWeights -> {
+			drawables.any { drawable -> drawable.skin?.verticesOverInfluenceLimit(drawable.mesh?.vertexCount ?: 0, LIMITED_VERTEX_WEIGHTS)?.isNotEmpty() == true }
 		}
 
 		// Not representable in PuppetModel (motion-sync is a sidecar family, an art path survives only as

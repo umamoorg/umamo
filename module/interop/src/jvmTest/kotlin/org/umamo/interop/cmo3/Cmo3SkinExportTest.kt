@@ -4,15 +4,18 @@ import org.umamo.format.cmo3.Cmo3
 import org.umamo.format.cmo3.caff.CaffArchive
 import org.umamo.format.cmo3.caff.CaffCodec
 import org.umamo.format.cmo3.model.custom.CModelSource
+import org.umamo.format.cmo3.model.gen.CPartSource
 import org.umamo.format.png.PngCodec
 import org.umamo.format.raster.RasterImage
 import org.umamo.interop.ExportEntityCategory
 import org.umamo.interop.ExportNotice
 import org.umamo.interop.ExportNoticeReason
+import org.umamo.interop.ExportReport
 import org.umamo.interop.cmo3.export.Cmo3Conversion
 import org.umamo.interop.cmo3.export.Cmo3Export
 import org.umamo.interop.cmo3.export.Cmo3PageImage
 import org.umamo.interop.cmo3.import.Cmo3Import
+import org.umamo.interop.cmo3.import.Cmo3ImportContext
 import org.umamo.interop.diffPuppetModels
 import org.umamo.interop.skinning.SegmentChain
 import org.umamo.interop.skinning.StoredChains
@@ -61,6 +64,7 @@ class Cmo3SkinExportTest {
 	private val exportDirectory = File("build/skin")
 	private val drawableId = DrawableId("ArtMesh1")
 	private val boneId = DeformerId("Bone")
+	private val fourBoneIds = List(4) { boneIndex -> DeformerId("Bone$boneIndex") }
 
 	/** The mesh, a quad over the 8 px canvas. */
 	private val base = floatArrayOf(1f, 1f, 7f, 1f, 7f, 7f, 1f, 7f)
@@ -220,6 +224,122 @@ class Cmo3SkinExportTest {
 		assertContentEquals(intArrayOf(1, 2), assertNotNull(surveySkinning(rootOf(written)).meshes[segment.id]).uids.sortedArray(), "under the ids of the vertices it holds")
 		assertEquals(emptyList(), reopened.refusedChains.map { chain -> chain.violations.map { violation -> violation.description } })
 		assertTrue(diffPuppetModels(reopened.puppet, edited).isEmpty, "merged again, the file is the session: ${diffPuppetModels(reopened.puppet, edited)}")
+	}
+
+	/**
+	 * A mesh weighted to four bones side by side, exported onto a file that held it plain.
+	 *
+	 * @property PuppetModel  session The puppet with the weights.
+	 * @property ExportReport report  What the export reported.
+	 * @property ByteArray    written The file.
+	 */
+	private class FourBoneExport(val session: PuppetModel, val report: ExportReport, val written: ByteArray)
+
+	/**
+	 * Weights a mesh to four bones and exports it.
+	 *
+	 * @param FloatArray                       positions The mesh's vertices on the canvas.
+	 * @param IntArray                         triangles Its triangles.
+	 * @param List<Pair<IntArray, FloatArray>> groups    Per bone, its members and their weights.
+	 * @return FourBoneExport The export.
+	 */
+	private fun exportedOnFourBones(positions: FloatArray, triangles: IntArray, groups: List<Pair<IntArray, FloatArray>>): FourBoneExport {
+		val base = puppet(null)
+		val influences = groups.mapIndexed { boneIndex, (vertices, weights) -> SkinInfluence(fourBoneIds[boneIndex], vertices, weights, FloatArray(vertices.size * 2) { componentIndex -> positions[vertices[componentIndex / 2] * 2 + componentIndex % 2] - 4f }) }
+		val plain =
+			base.copy(
+				deformers = fourBoneIds.map { id -> (base.deformers.single() as Deformer.Rotation).copy(id = id, name = id.raw) },
+				drawables = base.drawables.map { drawable -> drawable.copy(mesh = DrawableMesh.withLocalEqualToCanvas(positions, FloatArray(positions.size) { componentIndex -> positions[componentIndex] / 8f }, triangles)) },
+			)
+		val cmo3 = Cmo3.read(Cmo3.write(converted(plain).model))
+		val imported = Cmo3Import.fromModelSource(assertIs<CModelSource>(cmo3.root))
+		val session = imported.copy(drawables = imported.drawables.map { drawable -> drawable.copy(skin = SkinBinding(influences)) })
+		val report = Cmo3Export.apply(session, cmo3)
+
+		return FourBoneExport(session, report, Cmo3.write(cmo3))
+	}
+
+	/**
+	 * A file edited as it stores its segments and glue.
+	 *
+	 * @param ByteArray written The file.
+	 * @param Function  edit    The edit, given the puppet with nothing merged.
+	 * @return CModelSource The edited file's root.
+	 */
+	private fun editedAsStored(written: ByteArray, edit: (PuppetModel) -> PuppetModel): CModelSource {
+		val cmo3 = Cmo3.read(written)
+		Cmo3Export.apply(edit(Cmo3Import.fromModelSource(assertIs<CModelSource>(cmo3.root))), cmo3)
+
+		return rootOf(Cmo3.write(cmo3))
+	}
+
+	/**
+	 * A mesh of two triangles that share no vertex, each blended throughout between two bones of its own.  No vertex has
+	 * room for the copy that would join the islands' segments, so the file holds two groups of glued meshes.  Their part
+	 * is named after the hidden mesh, and they hold all of it between them, so they are read as one chain.
+	 */
+	@Test
+	fun islandsBlendedThroughoutReopenAsOneMesh() {
+		val left = intArrayOf(0, 1, 2)
+		val right = intArrayOf(3, 4, 5)
+		val groups = listOf(left to 0.25f, left to 0.75f, right to 0.5f, right to 0.5f).map { (vertices, weight) -> vertices to FloatArray(3) { weight } }
+		val export = exportedOnFourBones(floatArrayOf(1f, 1f, 3f, 1f, 2f, 3f, 5f, 5f, 7f, 5f, 6f, 7f), IntArray(6) { cornerIndex -> cornerIndex }, groups)
+		val written = export.written
+		keep(written, "SkinOnIslands")
+		val reopened = Cmo3Import.importModelSource(rootOf(written), liftSkinning = true)
+
+		assertEquals(emptyList(), export.report.notices)
+		assertEquals(2, Cmo3Import.fromModelSource(rootOf(written)).glues.size, "a glue within each island and none between them")
+		assertEquals(1, surveySkinning(rootOf(written)).chains.size)
+		assertEquals(emptyList(), reopened.refusedChains.map { chain -> chain.violations.map { violation -> violation.description } })
+
+		// No bone is above another and no glue joins the islands, so the file does not say which island's bones come first.
+		val listedAsHeld = reopened.puppet.copy(drawables = reopened.puppet.drawables.map { drawable -> drawable.copy(skin = drawable.skin?.let { read -> SkinBinding(read.influences.sortedBy { influence -> fourBoneIds.indexOf(influence.deformerId) }) }) })
+
+		assertTrue(diffPuppetModels(listedAsHeld, export.session).isEmpty, "merged again, the file is the session: ${diffPuppetModels(listedAsHeld, export.session)}")
+
+		// Exported again with nothing changed, the chain is the file's own.
+		val again = Cmo3.read(written)
+		Cmo3Export.apply(reopened.puppet, again)
+
+		assertEquals(mainXmlLines(written), mainXmlLines(Cmo3.write(again)))
+	}
+
+	/** Two groups of glued meshes are pieces of one mesh only where their one part names it and they still hold exactly it. */
+	@Test
+	fun glueApartIsOneChainOnlyWhereItsMeshesAreAllOfTheirHiddenMesh() {
+		val left = intArrayOf(0, 1, 2)
+		val right = intArrayOf(3, 4, 5)
+		val halves = listOf(left, left, right, right).map { vertices -> vertices to FloatArray(3) { 0.5f } }
+		val islands = exportedOnFourBones(floatArrayOf(1f, 1f, 3f, 1f, 2f, 3f, 5f, 5f, 7f, 5f, 6f, 7f), IntArray(6) { cornerIndex -> cornerIndex }, halves).written
+		val movedMesh =
+			editedAsStored(islands) { stored ->
+				stored.copy(drawables = stored.drawables.map { drawable -> if (drawable.id == drawableId) drawable.copy(mesh = drawable.mesh?.let { mesh -> DrawableMesh.withLocalEqualToCanvas(FloatArray(12) { componentIndex -> mesh.positions[componentIndex] + 1f }, mesh.uvs, mesh.indices) }) else drawable })
+			}
+		// CMO3: ACParameterControllableSource field parentGuid, the part a mesh stands in.
+		val movedPiece =
+			rootOf(islands).also { root ->
+				val context = Cmo3ImportContext(root)
+				val taken = surveySkinning(root).chains.single().segmentIds.takeLast(2).map { segmentId -> segmentId.raw }
+
+				context.drawableSources.filter { source -> idStrOf(source.id) in taken }.forEach { source -> source.parentGuid = (context.rootPart as CPartSource).guid }
+			}
+
+		// A strip in which each bone shares a vertex with the next, with the glue in the middle of it deleted.
+		val along = listOf(intArrayOf(0, 1) to floatArrayOf(1f, 0.5f), intArrayOf(1, 2, 3) to floatArrayOf(0.5f, 1f, 0.5f), intArrayOf(3, 4, 5) to floatArrayOf(0.5f, 1f, 0.5f), intArrayOf(5, 6) to floatArrayOf(0.5f, 1f))
+		val strip = exportedOnFourBones(floatArrayOf(1f, 1f, 1f, 3f, 2f, 1f, 3f, 3f, 4f, 1f, 5f, 3f, 6f, 1f), intArrayOf(0, 1, 2, 2, 1, 3, 2, 3, 4, 4, 3, 5, 4, 5, 6), along).written
+		val cutStrip =
+			editedAsStored(strip) { stored ->
+				val middle = fourBoneIds.subList(1, 3).map { boneId -> stored.drawables.single { drawable -> drawable.parentDeformerId == boneId }.id }.toSet()
+
+				stored.copy(glues = stored.glues.filterNot { glue -> setOf(glue.meshA, glue.meshB) == middle })
+			}
+
+		assertEquals(1, surveySkinning(rootOf(islands)).chains.size)
+		assertEquals(2, surveySkinning(movedMesh).chains.size, "the hidden mesh has moved")
+		assertEquals(2, surveySkinning(movedPiece).chains.size, "one piece stands outside the part")
+		assertEquals(1, surveySkinning(rootOf(strip)).chains.size)
+		assertEquals(2, surveySkinning(cutStrip).chains.size, "two pieces hold one vertex, which nothing welds")
 	}
 
 	/** A fresh conversion writes a skinned drawable as a chain too, and reports nothing its unskinned twin does not. */

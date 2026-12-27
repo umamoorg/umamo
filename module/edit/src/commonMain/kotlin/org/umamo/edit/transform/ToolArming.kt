@@ -28,9 +28,9 @@ import org.umamo.runtime.eval.poseValueLookup
  * ([editsElements]) is active with a non-empty selection, so the bound G / S / R commands need no context guard of
  * their own and the keymap stays mode-agnostic.  Over bones a gesture moves the selected heads and tails alone, so it
  * takes no proportional weights, and there is no Vertex Slide, which would have nothing to slide along but the bone
- * itself.
+ * itself.  The two operators that scale an envelope begin over bones alone.
  *
- * @param MeshOperatorKind kind                 The operator to begin (Grab / Scale / Rotate).
+ * @param MeshOperatorKind kind                 The operator to begin.
  * @param String           areaId               The initiating viewport's area id (only its overlay drives the gesture).
  * @param Boolean          suppressProportional True to ignore proportional editing for this gesture (the
  *   duplicate / rip auto-grabs; treated like Vertex Slide at every proportional gate).
@@ -47,6 +47,10 @@ fun EditorSession.beginMeshOperator(kind: MeshOperatorKind, areaId: String, supp
 	}
 
 	if (kind == MeshOperatorKind.VertexSlide && !selection.allows(TopologyEdit.VertexSlide)) {
+		return
+	}
+
+	if (kind.scalesEnvelope && !selection.allows(TopologyEdit.ScaleEnvelope)) {
 		return
 	}
 
@@ -129,8 +133,8 @@ fun EditorSession.beginObjectOperator(kind: MeshOperatorKind, areaId: String) {
  * @param String           areaId The initiating UV editor's area id (only its overlay drives the gesture).
  */
 fun EditorSession.beginUvOperator(kind: MeshOperatorKind, areaId: String) {
-	// Vertex Slide is rest-geometry math, with no meaning over texture coordinates.
-	if (kind == MeshOperatorKind.VertexSlide) {
+	// Vertex Slide is rest-geometry math, with no meaning over texture coordinates, and an envelope has none there either.
+	if (kind == MeshOperatorKind.VertexSlide || kind.scalesEnvelope) {
 		return
 	}
 

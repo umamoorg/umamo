@@ -46,7 +46,7 @@ internal object PlacementParameterKeys {
  * @param PlacementDragStatus status     The drag's readout at confirm.
  * @param Int                 pageWidth  The page width, bounding the horizontal move.
  * @param Int                 pageHeight The page height, bounding the vertical move.
- * @return List The rows, empty for an operator that has none (a slide never reaches a placement).
+ * @return List The rows, empty for an operator that has none (a slide or an envelope's scale never reaches a placement).
  */
 internal fun placementParameters(status: PlacementDragStatus, pageWidth: Int, pageHeight: Int): List<OperatorParameter> =
 	when (status.operatorKind) {
@@ -85,7 +85,7 @@ internal fun placementParameters(status: PlacementDragStatus, pageWidth: Int, pa
 			)
 		}
 
-		MeshOperatorKind.VertexSlide -> {
+		MeshOperatorKind.VertexSlide, MeshOperatorKind.EnvelopeRadius, MeshOperatorKind.EnvelopeFalloff -> {
 			emptyList()
 		}
 	}
@@ -131,7 +131,7 @@ internal fun placementGestureParametersOf(kind: MeshOperatorKind, parameters: Li
 			)
 		}
 
-		MeshOperatorKind.VertexSlide -> {
+		MeshOperatorKind.VertexSlide, MeshOperatorKind.EnvelopeRadius, MeshOperatorKind.EnvelopeFalloff -> {
 			PlacementGestureParameters(0f, 0f, 1f, 1f, 0f)
 		}
 	}

@@ -22,8 +22,12 @@ import kotlin.test.assertTrue
  */
 @OptIn(ExperimentalTestApi::class)
 class AreaOverlaysPublisherTest {
-	/** What a default 2D area asks for: everything but the wireframe, the weights, and every deformer, whose rows are off by default. */
-	private val viewportDefaults = FrameOverlays(gridLines = true, axes = true, meshOverlay = true, wireframe = false, allLattices = false, allBones = false, weights = false)
+	/**
+	 * What a default 2D area asks for: everything but the wireframe, the weights, the bone envelopes, and every deformer,
+	 * whose rows are off by default.
+	 */
+	private val viewportDefaults =
+		FrameOverlays(gridLines = true, axes = true, meshOverlay = true, wireframe = false, allLattices = false, allBones = false, boneEnvelopes = false, weights = false)
 
 	/** The first push lands as the area mounts, carrying the state's flags over the setting's geometry. */
 	@Test
@@ -55,28 +59,28 @@ class AreaOverlaysPublisherTest {
 			}
 			waitForIdle()
 
-			state.showGrid = false
+			state[OverlayToggle.Grid] = false
 			waitForIdle()
 			assertEquals(viewportDefaults.copy(gridLines = false), service.areaOverlays("area")?.frame, "the grid row reached the service")
 
-			state.showWireframe = true
+			state[OverlayToggle.Wireframe] = true
 			waitForIdle()
 			assertEquals(viewportDefaults.copy(gridLines = false, wireframe = true), service.areaOverlays("area")?.frame, "the wireframe row reached the service")
 
 			state.showOverlays = true
-			state.showSelectionTint = false
+			state[OverlayToggle.SelectionTint] = false
 			waitForIdle()
 			assertEquals(viewportDefaults.copy(gridLines = false, wireframe = true, selectionTint = false), service.areaOverlays("area")?.frame, "the tint row reached the service")
 
-			state.wireframeOpacity = 0.25f
+			state[OverlayOpacity.Wireframe] = 0.25f
 			waitForIdle()
 			assertEquals(viewportDefaults.copy(gridLines = false, wireframe = true, selectionTint = false, wireframeOpacity = 0.25f), service.areaOverlays("area")?.frame, "the opacity reached the service")
 
-			state.cullHiddenWireframe = false
+			state[OverlayToggle.CullHidden] = false
 			waitForIdle()
 			assertEquals(viewportDefaults.copy(gridLines = false, wireframe = true, selectionTint = false, wireframeOpacity = 0.25f, wireframeCulling = false), service.areaOverlays("area")?.frame, "the culling row reached the service")
 
-			state.showWarps = true
+			state[OverlayToggle.Warps] = true
 			waitForIdle()
 			assertEquals(
 				viewportDefaults.copy(gridLines = false, wireframe = true, selectionTint = false, wireframeOpacity = 0.25f, wireframeCulling = false, allLattices = true),
@@ -84,7 +88,7 @@ class AreaOverlaysPublisherTest {
 				"the warp deformers row reached the service",
 			)
 
-			state.showBones = true
+			state[OverlayToggle.Bones] = true
 			waitForIdle()
 			assertEquals(
 				viewportDefaults.copy(gridLines = false, wireframe = true, selectionTint = false, wireframeOpacity = 0.25f, wireframeCulling = false, allLattices = true, allBones = true),
@@ -92,9 +96,9 @@ class AreaOverlaysPublisherTest {
 				"the bones row reached the service",
 			)
 
-			state.showWeights = true
-			state.weightOpacity = 0.5f
-			state.zeroWeights = ZeroWeights.All
+			state[OverlayToggle.Weights] = true
+			state[OverlayOpacity.Weights] = 0.5f
+			state[OverlayZeroWeights] = ZeroWeights.All
 			waitForIdle()
 			assertEquals(
 				viewportDefaults.copy(
@@ -127,9 +131,11 @@ class AreaOverlaysPublisherTest {
 					allLattices = false,
 					dimBackFacing = false,
 					allBones = false,
+					boneEnvelopes = false,
 					weights = false,
 					weightOpacity = 0.5f,
 					zeroWeights = ZeroWeights.All,
+					weightWarnings = false,
 				),
 				service.areaOverlays("area")?.frame,
 				"the master off hides every frame flag",
@@ -210,16 +216,12 @@ class AreaOverlaysPublisherTest {
 			assertEquals(GridConfig(512f, 8), service.areaOverlays("uv")?.grid, "the changed UV setting reached the service")
 		}
 
-	/** A UV editor's area never asks for the world axes, the wireframe, the weights, or every deformer. */
+	/** A UV editor's area never asks for what its surface has none of: the world axes, the tint, the wireframe, the weights, or the deformers. */
 	@Test
 	fun aUvAreaNeverAsksForAxesTheWireframeOrTheWeights() =
 		runComposeUiTest {
 			val service = StubPuppetViewportService()
-			val uvState =
-				ViewportOverlayState(OverlaySurface.UvEditor).apply {
-					showWireframe = true
-					showWeights = true
-				}
+			val uvState = ViewportOverlayState(OverlaySurface.UvEditor)
 			setContent {
 				CompositionLocalProvider(LocalSettings provides inMemorySettings()) {
 					AreaOverlaysPublisher(service, "uv", uvState)
@@ -227,7 +229,23 @@ class AreaOverlaysPublisherTest {
 			}
 			waitForIdle()
 
-			assertEquals(FrameOverlays(gridLines = true, axes = false, meshOverlay = true, wireframe = false, allLattices = false, dimBackFacing = false, allBones = false, weights = false), service.areaOverlays("uv")?.frame)
+			assertEquals(
+				FrameOverlays(
+					gridLines = true,
+					axes = false,
+					meshOverlay = true,
+					wireframe = false,
+					selectionTint = false,
+					wireframeCulling = false,
+					allLattices = false,
+					dimBackFacing = false,
+					allBones = false,
+					boneEnvelopes = false,
+					weights = false,
+					weightWarnings = false,
+				),
+				service.areaOverlays("uv")?.frame,
+			)
 		}
 
 	/** A pick that takes a deformer draws every lattice and bone in a 2D area while it is armed; the area's own value returns after. */

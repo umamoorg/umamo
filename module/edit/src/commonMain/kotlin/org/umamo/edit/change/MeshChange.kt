@@ -99,9 +99,9 @@ sealed interface MeshChange : Change {
 		override val undoability: Undoability = Undoability.Undoable
 		override val labelKey: String =
 			when (kind) {
-				// Object mode cannot latch a Vertex Slide (the command is Edit-mode gated), so it can only
-				// arrive here through a future caller - where reading as a plain move is the honest label.
-				MeshOperatorKind.Grab, MeshOperatorKind.VertexSlide -> "change.object.move"
+				// Object mode cannot latch a Vertex Slide or the scale of an envelope (their commands are Edit-mode gated), so
+				// either can only arrive here through a future caller - where reading as a plain move is the honest label.
+				MeshOperatorKind.Grab, MeshOperatorKind.VertexSlide, MeshOperatorKind.EnvelopeRadius, MeshOperatorKind.EnvelopeFalloff -> "change.object.move"
 
 				MeshOperatorKind.Scale -> "change.object.scale"
 
@@ -127,8 +127,8 @@ sealed interface MeshChange : Change {
 		override val labelKey: String =
 			when (kind) {
 				// The UV editor has no Vertex Slide yet (see TODO § UV Editor); until it does, a slide can
-				// only reach here as a move.
-				MeshOperatorKind.Grab, MeshOperatorKind.VertexSlide -> "change.uv.move"
+				// only reach here as a move.  It has no envelopes at all.
+				MeshOperatorKind.Grab, MeshOperatorKind.VertexSlide, MeshOperatorKind.EnvelopeRadius, MeshOperatorKind.EnvelopeFalloff -> "change.uv.move"
 
 				MeshOperatorKind.Scale -> "change.uv.scale"
 

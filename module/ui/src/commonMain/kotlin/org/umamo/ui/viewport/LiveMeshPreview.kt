@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import org.umamo.edit.mesh.MeshRestPositions
+import org.umamo.runtime.model.BoneEnvelope
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.LatticeDepth
@@ -14,10 +15,10 @@ import org.umamo.runtime.model.WarpLatticeForm
 internal val LocalLiveMeshPreview = staticCompositionLocalOf<LiveMeshPreview?> { null }
 
 /**
- * The rest shapes, lattice points, and bone points an Edit- or Pose-mode modal transform is previewing, for a
- * read-only surface outside the gesture's own area that has to follow it (the sidebar's Vertex / Median panel, and
- * the 2D viewport's cage of a lattice or a bone, which a rest drag moves while the art stays put, and a posed lattice
- * drag moves with the art).
+ * The rest shapes, lattice points, bone points, and bone envelopes an Edit- or Pose-mode modal transform or a field's
+ * scrub is previewing, for a read-only surface outside the gesture's own area that has to follow it (the sidebar's
+ * Vertex / Median panel, the bone envelopes the 2D viewport draws, and its cage of a lattice or a bone, which a rest
+ * drag moves while the art stays put, and a posed lattice drag moves with the art).
  *
  * The 2D modal transforms push their preview straight to the render service rather than through
  * PuppetRenderSync's preview state, which the UV areas read and which a positions-only drag must not recompose
@@ -91,4 +92,10 @@ internal class LiveMeshPreview {
 	fun clearBones() {
 		boneWorldByDeformer = null
 	}
+
+	/**
+	 * The envelope sizes per bone whose envelope is being changed, or null while none is.  An envelope moves no art, so
+	 * this is the only place a change of one shows before it lands.
+	 */
+	var envelopeByBone: Map<DeformerId, BoneEnvelope>? by mutableStateOf(null)
 }
