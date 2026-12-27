@@ -21,6 +21,7 @@ import org.umamo.edit.change.PartChange
 import org.umamo.edit.keyform.cancelChannelPreview
 import org.umamo.edit.keyform.editKeyedChannel
 import org.umamo.edit.keyform.previewChannelEdit
+import org.umamo.edit.keyform.valueRange
 import org.umamo.edit.mesh.LATTICE_DIVISION_MAX
 import org.umamo.edit.property.setDeformerFlipX
 import org.umamo.edit.property.setDeformerFlipY
@@ -179,7 +180,6 @@ internal val BlendSection =
 							channel = FormChannel.DRAW_ORDER,
 							stored = drawable.drawOrder,
 							session = session,
-							range = 0f..1000f,
 							decimals = 0,
 							step = 1f,
 							changeFor = { order -> DrawableChange.SetDrawOrder(drawable.id, order) },
@@ -194,7 +194,6 @@ internal val BlendSection =
 							channel = FormChannel.OPACITY,
 							stored = drawable.opacity,
 							session = session,
-							range = 0f..1f,
 							decimals = 3,
 							step = 0.05f,
 							changeFor = { opacity -> DrawableChange.SetOpacity(drawable.id, opacity) },
@@ -465,6 +464,7 @@ internal val PartSection =
 									description = stringResource(Res.string.properties_field_draw_order_part_description),
 								) {
 									val target = KeyableTarget(KeyformOwner.Part(part.id), FormChannel.DRAW_ORDER)
+									val drawOrderRange = FormChannel.DRAW_ORDER.valueRange
 									NumberField(
 										keyState = keyedFieldStateOf(KeyformOwner.Part(part.id), FormChannel.DRAW_ORDER),
 										// What is APPLIED: a keyed channel's track shadows the Int static.
@@ -487,7 +487,7 @@ internal val PartSection =
 											session?.previewChannelEdit(target, ChannelValue.Scalar(order.toFloat()))
 										},
 										onScrubCancel = { session?.cancelChannelPreview(target) },
-										range = 0..1000,
+										range = drawOrderRange.start.toInt()..drawOrderRange.endInclusive.toInt(),
 										modifier = Modifier.fillMaxWidth(),
 									)
 								}
@@ -530,7 +530,6 @@ internal val PartSection =
 									channel = FormChannel.OPACITY,
 									stored = composite.opacity,
 									session = session,
-									range = 0f..1f,
 									decimals = 3,
 									step = 0.05f,
 									changeFor = { opacity -> PartChange.SetComposite(part.id, composite.copy(opacity = opacity)) },
@@ -859,7 +858,6 @@ private fun deformerRenderChannelRows(
 				channel = FormChannel.OPACITY,
 				stored = deformer.opacity,
 				session = session,
-				range = 0f..1f,
 				decimals = 3,
 				step = 0.05f,
 				changeFor = { opacity -> DeformerChange.SetOpacity(deformer.id, opacity) },
@@ -905,17 +903,16 @@ private fun deformerRenderChannelRows(
 /**
  * One keyable SCALAR channel's field row: [KeyableColorChannelRow]'s counterpart for a number field.
  *
- * @param String                   label       The row's field label.
- * @param String                   description What the channel does, as the label's tooltip.
- * @param KeyformOwner             owner       The entity the row edits.
- * @param FormChannel              channel     The scalar channel the row edits.
- * @param Float                    stored      The owner's static value.
- * @param EditorSession?           session     The open document's session, or null.
- * @param ClosedFloatingPointRange range       The field's legal range.
- * @param Int                      decimals    The field's display precision.
- * @param Float                    step        The field's chevron step.
- * @param Function                 changeFor   The history descriptor for a committed value, whichever branch stores it.
- * @param Function                 writeStatic Writes the owner's static value (the unkeyed path).
+ * @param String         label       The row's field label.
+ * @param String         description What the channel does, as the label's tooltip.
+ * @param KeyformOwner   owner       The entity the row edits.
+ * @param FormChannel    channel     The scalar channel the row edits.
+ * @param Float          stored      The owner's static value.
+ * @param EditorSession? session     The open document's session, or null.
+ * @param Int            decimals    The field's display precision.
+ * @param Float          step        The field's chevron step.
+ * @param Function       changeFor   The history descriptor for a committed value, whichever branch stores it.
+ * @param Function       writeStatic Writes the owner's static value (the unkeyed path).
  */
 @Composable
 private fun KeyableScalarChannelRow(
@@ -925,7 +922,6 @@ private fun KeyableScalarChannelRow(
 	channel: FormChannel,
 	stored: Float,
 	session: EditorSession?,
-	range: ClosedFloatingPointRange<Float>,
 	decimals: Int,
 	step: Float,
 	changeFor: (Float) -> Change,
@@ -944,7 +940,7 @@ private fun KeyableScalarChannelRow(
 					}
 				},
 				modifier = Modifier.fillMaxWidth(),
-				range = range,
+				range = channel.valueRange,
 				decimals = decimals,
 				step = step,
 				// A drag-scrub previews through the pending buffer so the viewport follows the pointer, and

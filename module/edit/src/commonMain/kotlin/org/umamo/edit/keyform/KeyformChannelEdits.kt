@@ -163,6 +163,24 @@ private fun PuppetModel.withChannelGrids(owner: KeyformOwner, channelGrids: Chan
 	}
 
 /**
+ * [target]'s channel as [trackFormsOf] hands it over.
+ *
+ * @param KeyableTarget target The entity and channel.
+ * @return TrackForms<ChannelValue>? The channel, or null when the entity is unknown or has no such channel.
+ */
+internal fun PuppetModel.channelFormsOf(target: KeyableTarget): TrackForms<ChannelValue>? {
+	val grids = channelGridsOf(target.owner) ?: return null
+	val staticValue = staticValueOf(target.owner, target.channel) ?: return null
+
+	return TrackForms(
+		grid = grids[target.channel],
+		unkeyedForm = staticValue,
+		interpolator = ChannelValueInterpolator,
+		addition = ChannelValueAddition(target.channel),
+	) { grid -> withChannelGrids(target.owner, ChannelGrids(grids.gridsByChannel + (target.channel to grid))) }
+}
+
+/**
  * Whether [value] is the kind [channel] stores - a guard against writing a color into a scalar track.
  *
  * @param ChannelValue value The value to test.

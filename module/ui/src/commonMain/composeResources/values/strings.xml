@@ -603,6 +603,8 @@
 	<string name="history_keyform_move">Move Key</string>
 	<string name="history_keyform_remove">Remove Key</string>
 	<string name="history_keyform_select">Select Key</string>
+	<string name="history_keyform_cut">Cut Keys</string>
+	<string name="history_keyform_paste">Paste Keys</string>
 	<string name="history_parameter_select">Select Parameter</string>
 	<string name="history_parameter_value">Adjust Parameter</string>
 	<string name="history_parameter_range">Edit Parameter Range</string>

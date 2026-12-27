@@ -480,6 +480,8 @@
 	<string name="history_keyform_move">キー移動</string>
 	<string name="history_keyform_remove">キー削除</string>
 	<string name="history_keyform_select">キーを選択</string>
+	<string name="history_keyform_cut">キーを切り取り</string>
+	<string name="history_keyform_paste">キーを貼り付け</string>
 	<string name="history_parameter_select">パラメータ選択</string>
 	<string name="history_parameter_value">パラメータを調整</string>
 	<string name="history_parameter_range">パラメータの範囲を編集</string>

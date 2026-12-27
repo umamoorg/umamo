@@ -1,5 +1,11 @@
 package org.umamo.edit.export
 
+import org.umamo.edit.ParameterSelection
+import org.umamo.edit.SelectionTarget
+import org.umamo.edit.clipboard.keyCopyOf
+import org.umamo.edit.clipboard.keyLandingsFor
+import org.umamo.edit.clipboard.withKeysPasted
+import org.umamo.edit.parameter.isAnimatable
 import org.umamo.edit.property.withDeformerFlipX
 import org.umamo.edit.property.withDrawableOpacity
 import org.umamo.format.cmo3.Cmo3
@@ -18,6 +24,7 @@ import org.umamo.interop.ExportReport
 import org.umamo.interop.cmo3.export.Cmo3Export
 import org.umamo.interop.cmo3.import.Cmo3Import
 import org.umamo.interop.diffPuppetModels
+import org.umamo.runtime.eval.meshGridDefaultDeltas
 import org.umamo.runtime.keyform.MeshDeltaInterpolator
 import org.umamo.runtime.keyform.OutOfSpanKeyPolicy
 import org.umamo.runtime.keyform.RotationPivotInterpolator
@@ -32,13 +39,18 @@ import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.FormChannel
 import org.umamo.runtime.model.Glue
+import org.umamo.runtime.model.KeyableTarget
 import org.umamo.runtime.model.KeyformAxis
 import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
+import org.umamo.runtime.model.KeyformOwner
+import org.umamo.runtime.model.KeyformTrackRef
 import org.umamo.runtime.model.MeshDeltaForm
 import org.umamo.runtime.model.MeshForm
+import org.umamo.runtime.model.Parameter
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationPivotForm
+import org.umamo.runtime.model.channelTrackOf
 import org.umamo.runtime.model.positionsFromDeltas
 import org.umamo.testkit.skipTest
 import java.io.File
@@ -60,7 +72,7 @@ import kotlin.test.assertTrue
 class Cmo3ExportKeyformRoundTripTest {
 	private val sample: File? = System.getProperty("cmo3.sample")?.let(::File)?.takeIf { it.isFile }
 
-	/** Where the bone cases keep the files they export, so the shape gate and the official editor can check each rotation-deformer edit. */
+	/** Where the bone and paste cases keep the files they export, so the shape gate and the official editor can check each edit. */
 	private val exportDirectory = File("build/bone-keyform")
 
 	/**
@@ -815,5 +827,242 @@ class Cmo3ExportKeyformRoundTripTest {
 			}
 		assertEdited(imported, keyedResult, "bone keyed flip")
 		assertLossless(keyedResult, "bone keyed flip")
+	}
+
+	/**
+	 * [puppet] with the copied keys of one parameter pasted.
+	 *
+	 * @param PuppetModel          puppet    The model to paste into.
+	 * @param PuppetModel          source    The model the keys are copied from.
+	 * @param KeyformTrackRef      track     The track they are copied from.
+	 * @param Parameter            parameter The parameter they are copied from.
+	 * @param List<Int>            keys      Their ordinals.
+	 * @param Set<SelectionTarget> onto      The objects selected after the copy, or none to paste back on the track.
+	 * @param Parameter            pasteOn   The targeted parameter.
+	 * @param Float                playhead  The value it is at.
+	 * @return PuppetModel The model with the keys in it.
+	 */
+	private fun withKeysCopied(
+		puppet: PuppetModel,
+		source: PuppetModel,
+		track: KeyformTrackRef,
+		parameter: Parameter,
+		keys: List<Int>,
+		onto: Set<SelectionTarget> = emptySet(),
+		pasteOn: Parameter = parameter,
+		playhead: Float,
+	): PuppetModel {
+		val copy = assertNotNull(source.keyCopyOf(keys.map { keyIndex -> Triple(track, parameter, keyIndex) }, emptyMap(), emptySet()), "the keys are copied")
+		val landings = keyLandingsFor(copy, onto, ParameterSelection(setOf(pasteOn.id), pasteOn.id))
+		val pasted = puppet.withKeysPasted(copy, landings, mapOf(pasteOn.id to playhead))
+		assertTrue(pasted.leftOut.isEmpty(), "every key is pasted, left out ${pasted.leftOut.map { left -> left.reason }}")
+		assertEquals(keys.size, pasted.landed.size, "every key is pasted")
+
+		return pasted.model
+	}
+
+	/** The parameter of the first axis of [grid]. */
+	private fun firstParameterOf(puppet: PuppetModel, grid: KeyformGrid<*>): Parameter = puppet.parameters.first { parameter -> parameter.id == grid.axes.first().parameterId }
+
+	/** The first parameter with room on both sides of its default that [grid] is not keyed on. */
+	private fun unboundParameterOf(puppet: PuppetModel, grid: KeyformGrid<*>?): Parameter {
+		val boundIds = grid?.axes.orEmpty().map { axis -> axis.parameterId }
+
+		return puppet.parameters.first { candidate -> candidate.isAnimatable && candidate.id !in boundIds && candidate.min < candidate.default && candidate.default < candidate.max }
+	}
+
+	/** Whether the model has a drawable the mesh cases can copy a key from. */
+	private fun hasKeyedDrawable(puppet: PuppetModel): Boolean =
+		puppet.drawables.any { drawable ->
+			val grid = drawable.geometryGrid
+
+			grid != null && grid.axes.isNotEmpty() && grid.axes.first().keys.size >= 3 && grid.cells.isNotEmpty()
+		}
+
+	/** A mesh key pasted between two others on its own track adds a key there, holding the copied shape. */
+	@Test
+	fun pastedMeshKeySurvivesWithinUlp() {
+		val file = firstProbeFileWith(::hasKeyedDrawable)
+		var imported: PuppetModel? = null
+		var pastedInto: DrawableId? = null
+		val result =
+			roundTrip(file, keptAs = "MeshKeyPaste") { puppet ->
+				imported = puppet
+				val drawable = keyedDrawable(puppet)
+				val axis = drawable.geometryGrid!!.axes.first()
+				pastedInto = drawable.id
+				withKeysCopied(
+					puppet,
+					puppet,
+					KeyformTrackRef.Geometry(KeyformOwner.Drawable(drawable.id)),
+					firstParameterOf(puppet, drawable.geometryGrid!!),
+					keys = listOf(0),
+					playhead = (axis.keys[0] + axis.keys[1]) / 2f,
+				)
+			}
+		assertEdited(imported, result, "mesh key paste")
+		assertLosslessWithinGeometryUlp(result, pastedInto!!, "mesh key paste")
+	}
+
+	/** Mesh keys pasted onto a parameter the mesh is not keyed on give it an axis, and the shapes already there stay. */
+	@Test
+	fun meshKeysPastedOnAnotherParameterSurviveWithinUlp() {
+		val file = firstProbeFileWith(::hasKeyedDrawable)
+		var axesBefore = 0
+		var pastedInto: DrawableId? = null
+		val result =
+			roundTrip(file, keptAs = "MeshKeyPasteOtherParameter") { puppet ->
+				val drawable = keyedDrawable(puppet)
+				val other = unboundParameterOf(puppet, drawable.geometryGrid)
+				axesBefore = drawable.geometryGrid!!.axes.size
+				pastedInto = drawable.id
+				withKeysCopied(
+					puppet,
+					puppet,
+					KeyformTrackRef.Geometry(KeyformOwner.Drawable(drawable.id)),
+					firstParameterOf(puppet, drawable.geometryGrid!!),
+					keys = listOf(0),
+					pasteOn = other,
+					playhead = other.max,
+				)
+			}
+		assertEquals(axesBefore + 1, result.edited.drawables.first { drawable -> drawable.id == pastedInto }.geometryGrid!!.axes.size, "mesh key paste on another parameter: the paste added an axis")
+		assertLosslessWithinGeometryUlp(result, pastedInto!!, "mesh key paste on another parameter")
+	}
+
+	/** A mesh with no shape keys at all gets its first ones from a paste. */
+	@Test
+	fun meshKeysPastedOnAMeshWithNoneSurviveWithinUlp() {
+		val file = firstProbeFileWith { probe -> probe.drawables.any { drawable -> drawable.mesh != null && drawable.geometryGrid?.axes.isNullOrEmpty() } }
+		var pastedInto: DrawableId? = null
+		val result =
+			roundTrip(file, keptAs = "MeshFirstKeyPaste") { puppet ->
+				val drawable = puppet.drawables.first { candidate -> candidate.mesh != null && candidate.geometryGrid?.axes.isNullOrEmpty() }
+				val parameter = unboundParameterOf(puppet, null)
+				val still = FloatArray(drawable.mesh!!.localPositions.size)
+				val moved = FloatArray(still.size) { component -> if (component % 2 == 0) 3f else -1.5f }
+				val donorGrid = KeyformGrid(listOf(KeyformAxis(parameter.id, floatArrayOf(parameter.default, parameter.max))), listOf(KeyformCell(intArrayOf(0), MeshDeltaForm(still)), KeyformCell(intArrayOf(1), MeshDeltaForm(moved))))
+				// The same mesh with keys, as it was before they were deleted: the only donor sure to have its points and parent.
+				val donor = puppet.copy(drawables = puppet.drawables.map { candidate -> if (candidate.id == drawable.id) candidate.copy(geometryGrid = donorGrid) else candidate })
+				val withoutGrid = puppet.copy(drawables = puppet.drawables.map { candidate -> if (candidate.id == drawable.id) candidate.copy(geometryGrid = null) else candidate })
+				pastedInto = drawable.id
+				withKeysCopied(withoutGrid, donor, KeyformTrackRef.Geometry(KeyformOwner.Drawable(drawable.id)), parameter, keys = listOf(1), playhead = parameter.max)
+			}
+		assertEquals(3, result.edited.drawables.first { drawable -> drawable.id == pastedInto }.geometryGrid!!.axes.single().keys.size, "first mesh keys: keyed at the minimum, the default, and the maximum")
+		assertLosslessWithinGeometryUlp(result, pastedInto!!, "first mesh keys")
+	}
+
+	/** A bone's keys pasted onto another bone under the same parent add their change there, and the file holds the sums. */
+	@Test
+	fun boneKeysPastedOnAnotherBoneSurviveExactly() {
+		fun pairOf(puppet: PuppetModel): Pair<Deformer.Rotation, Deformer.Rotation>? {
+			val bones = puppet.deformers.filterIsInstance<Deformer.Rotation>().filter { bone -> bone.geometryGrid?.cells?.isNotEmpty() == true }
+
+			return bones
+				.filter { bone -> bone.geometryGrid!!.axes.firstOrNull()?.keys?.size?.let { count -> count >= 2 } == true }
+				.firstNotNullOfOrNull { source -> bones.firstOrNull { other -> other.id != source.id && other.parent == source.parent }?.let { other -> source to other } }
+		}
+
+		val file = firstProbeFileWith { probe -> pairOf(probe) != null }
+		var imported: PuppetModel? = null
+		val result =
+			roundTrip(file, keptAs = "BoneKeyPaste") { puppet ->
+				imported = puppet
+				val (source, other) = pairOf(puppet)!!
+				val parameter = firstParameterOf(puppet, source.geometryGrid!!)
+				val keyValues = source.geometryGrid!!.axes.first().keys
+				withKeysCopied(
+					puppet,
+					puppet,
+					KeyformTrackRef.Geometry(KeyformOwner.Deformer(source.id)),
+					parameter,
+					keys = keyValues.indices.toList(),
+					onto = setOf(SelectionTarget.Deformer(other.id)),
+					playhead = keyValues.first(),
+				)
+			}
+		assertEdited(imported, result, "bone key paste on another bone")
+		assertLossless(result, "bone key paste on another bone")
+	}
+
+	/** Opacity or draw order keys pasted onto another drawable that had none survive with the values they were copied with. */
+	@Test
+	fun valueKeysPastedOnAnotherDrawableSurviveExactly() {
+		/** A drawable's track of one parameter, and a drawable that lacks it and is keyed on that parameter alone. */
+		fun pairOf(puppet: PuppetModel): Pair<KeyableTarget, DrawableId>? {
+			for (channel in listOf(FormChannel.OPACITY, FormChannel.DRAW_ORDER)) {
+				for (source in puppet.drawables) {
+					val parameterId = source.channelGrids[channel]?.axes?.singleOrNull()?.parameterId ?: continue
+					val other = puppet.drawables.firstOrNull { candidate -> candidate.channelGrids[channel] == null && candidate.geometryGrid?.axes?.singleOrNull()?.parameterId == parameterId }
+
+					if (other != null) {
+						return KeyableTarget(KeyformOwner.Drawable(source.id), channel) to other.id
+					}
+				}
+			}
+
+			return null
+		}
+
+		val file = firstProbeFileWith { probe -> pairOf(probe) != null }
+		var imported: PuppetModel? = null
+		var pastedInto: DrawableId? = null
+		val result =
+			roundTrip(file, keptAs = "ValueKeyPaste") { puppet ->
+				imported = puppet
+				val (source, otherId) = pairOf(puppet)!!
+				val track = puppet.channelTrackOf(source)!!
+				val axis = track.axes.single()
+				pastedInto = otherId
+				val pasted =
+					withKeysCopied(
+						puppet,
+						puppet,
+						KeyformTrackRef.Channel(source),
+						puppet.parameters.first { parameter -> parameter.id == axis.parameterId },
+						keys = axis.keys.indices.toList(),
+						onto = setOf(SelectionTarget.Drawable(otherId)),
+						playhead = axis.keys.first(),
+					)
+				// The file has no place for the unkeyed value under a keyed one, and an import leaves it at its default.  The
+				// model is given that one here, so that what is compared is the track.
+				pasted.copy(
+					drawables =
+						pasted.drawables.map { drawable ->
+							when {
+								drawable.id != otherId -> drawable
+								source.channel == FormChannel.OPACITY -> drawable.copy(opacity = 1f)
+								else -> drawable.copy(drawOrder = 500f)
+							}
+						},
+				)
+			}
+		assertEdited(imported, result, "value key paste")
+		assertTrue(result.report.isEmpty, "value key paste: expected no notices, got ${result.report.notices}")
+		val residual = diffPuppetModels(result.reimported, result.edited)
+
+		if (residual.isEmpty) {
+			return
+		}
+
+		// The file keys an object's shape and values on one grid, so a pasted value key where the shape has none gives the
+		// shape one there.  It holds the blend the shape already had, which is what is compared at every key of the file.
+		assertEquals(listOf<EntityDiff<DrawableId, DrawableField>>(EntityDiff.Changed(pastedInto!!, setOf(DrawableField.GEOMETRY))), residual.drawables, "value key paste: only the drawable's shape keys differ")
+		assertTrue(residual.copy(drawables = emptyList()).isEmpty, "value key paste: nothing else differs, got $residual")
+		val edited = result.edited.drawables.first { drawable -> drawable.id == pastedInto }
+		val reimported = result.reimported.drawables.first { drawable -> drawable.id == pastedInto }
+
+		for (keyValue in reimported.geometryGrid!!.axes.single().keys) {
+			val editedShape = positionsFromDeltas(edited.mesh!!.localPositions, assertNotNull(meshGridDefaultDeltas(edited) { keyValue }))
+			val reimportedShape = positionsFromDeltas(reimported.mesh!!.localPositions, assertNotNull(meshGridDefaultDeltas(reimported) { keyValue }))
+
+			for (component in editedShape.indices) {
+				val bound = 4f * Math.ulp(maxOf(abs(editedShape[component]), abs(edited.mesh!!.localPositions[component]), abs(reimported.mesh!!.localPositions[component])))
+				assertTrue(
+					abs(editedShape[component] - reimportedShape[component]) <= bound,
+					"value key paste: at $keyValue component $component is ${reimportedShape[component]}, edited ${editedShape[component]}",
+				)
+			}
+		}
 	}
 }
