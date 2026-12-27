@@ -29,10 +29,11 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** Pins Copy and Paste as commands: when each applies, what it says, and what a paste after a paste does. */
+/** Pins Cut, Copy, and Paste as commands: when each applies, what it says, and what a paste after a paste does. */
 class ClipboardCommandsTest {
 	private val rig = StructureTestRig
 	private val left = rig.drawable("left")
+	private val clipboardIds = listOf("edit.cut", "edit.copy", "edit.paste")
 
 	/** One window: the clipboard it keeps, the scrub it may be in, and the commands over whichever session is open. */
 	private class Window {
@@ -77,6 +78,40 @@ class ClipboardCommandsTest {
 		session.undo()
 		assertSame(before, session.model.value)
 		assertTrue(commands.applies("edit.paste"), "an undo leaves the clipboard alone")
+	}
+
+	@Test
+	fun cutTakesTheSelectionOutAndPasteBringsItBackTwice() {
+		val session = rig.sessionSelecting(left, SelectionTarget.Deformer(rig.spin))
+		val window = Window()
+		val commands = window.registryOver(session)
+		val before = session.model.value
+
+		assertTrue(commands.invoke("edit.cut"))
+		assertEquals("notice.clipboard.cut" to listOf("2"), session.lastNotice())
+		assertTrue(session.selection.value.isEmpty)
+		assertFalse(commands.applies("edit.cut") || commands.applies("edit.copy"), "nothing is selected any more")
+
+		commands.invoke("edit.paste")
+		assertEquals(before.childrenOf(rig.partId), session.model.value.childrenOf(rig.partId))
+		assertEquals(before.deformers.map { deformer -> deformer.id }, session.model.value.deformers.map { deformer -> deformer.id })
+		commands.invoke("edit.paste")
+		assertEquals(listOf<OrgChild>(OrgChild.Drawable(DrawableId("left")), OrgChild.Drawable(DrawableId("left_001"))), session.model.value.childrenOf(rig.partId).take(2))
+	}
+
+	@Test
+	fun undoingACutLeavesTheClipboardAlone() {
+		val session = rig.sessionSelecting(left)
+		val window = Window()
+		val commands = window.registryOver(session)
+		val before = session.model.value
+		commands.invoke("edit.cut")
+		val held = window.clipboard.content
+
+		session.undo()
+		assertSame(before, session.model.value)
+		assertSame(assertNotNull(held), window.clipboard.content)
+		assertTrue(commands.applies("edit.paste"))
 	}
 
 	/** The count is of everything a part brought, since that is what the paste adds. */
@@ -128,23 +163,22 @@ class ClipboardCommandsTest {
 	// When each applies.
 
 	@Test
-	fun neitherAppliesOutsideObjectMode() {
+	fun noneAppliesOutsideObjectMode() {
 		for (mode in listOf(EditorMode.Edit, EditorMode.Pose)) {
 			val session = rig.sessionSelecting(left)
 			val window = Window()
 			val commands = window.registryOver(session)
 			commands.invoke("edit.copy")
-			assertTrue(commands.applies("edit.copy") && commands.applies("edit.paste"), "probe: both apply in Object mode")
+			assertTrue(clipboardIds.all { id -> commands.applies(id) }, "probe: all apply in Object mode")
 
 			session.setMode(mode)
 			assertEquals(mode, session.mode.value, "probe: the rig can be in $mode")
-			assertFalse(commands.applies("edit.copy"), "Copy in $mode")
-			assertFalse(commands.applies("edit.paste"), "Paste in $mode")
+			assertEquals(emptyList(), clipboardIds.filter { id -> commands.applies(id) }, "in $mode")
 		}
 	}
 
 	@Test
-	fun neitherAppliesDuringAGesture() {
+	fun noneAppliesDuringAGesture() {
 		val session = rig.sessionSelecting(left)
 		val window = Window()
 		val commands = window.registryOver(session)
@@ -152,19 +186,19 @@ class ClipboardCommandsTest {
 
 		session.beginObjectOperator(MeshOperatorKind.Grab, "viewport-1")
 		assertNotNull(session.activeOperator, "probe: the grab runs")
-		assertFalse(commands.applies("edit.copy") || commands.applies("edit.paste"), "during a grab")
+		assertEquals(emptyList(), clipboardIds.filter { id -> commands.applies(id) }, "during a grab")
 		session.clearActiveOperator()
-		assertTrue(commands.applies("edit.copy") && commands.applies("edit.paste"))
+		assertTrue(clipboardIds.all { id -> commands.applies(id) })
 
 		window.scrubCancel.cancel = {}
-		assertFalse(commands.applies("edit.copy") || commands.applies("edit.paste"), "during a number field's scrub")
+		assertEquals(emptyList(), clipboardIds.filter { id -> commands.applies(id) }, "during a number field's scrub")
 	}
 
 	@Test
-	fun copyAppliesOnlyWithSomethingToCopy() {
+	fun cutAndCopyApplyOnlyWithSomethingToCopy() {
 		val session = rig.sessionSelecting()
 		val commands = Window().registryOver(session)
-		assertFalse(commands.applies("edit.copy"), "nothing is selected")
+		assertFalse(commands.applies("edit.cut") || commands.applies("edit.copy"), "nothing is selected")
 
 		val meshless = EditorSession(rig.model().let { model -> model.copy(drawables = model.drawables.map { drawable -> drawable.copy(mesh = null) }) })
 
@@ -192,11 +226,11 @@ class ClipboardCommandsTest {
 	}
 
 	@Test
-	fun withNoDocumentNeitherApplies() {
+	fun withNoDocumentNoneApplies() {
 		val window = Window()
 		val commands = window.registryOver(null)
 
-		assertFalse(commands.applies("edit.copy") || commands.applies("edit.paste"))
+		assertEquals(emptyList(), clipboardIds.filter { id -> commands.applies(id) })
 		assertNull(window.clipboard.content)
 	}
 }

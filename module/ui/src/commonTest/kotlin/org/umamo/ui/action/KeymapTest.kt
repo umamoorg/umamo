@@ -373,12 +373,13 @@ class KeymapTest {
 		}
 	}
 
-	/** Copy and Paste are on the keys every application uses for them, in every preset. */
+	/** Cut, Copy, and Paste are on the keys every application uses for them, in every preset. */
 	@Test
-	fun theClipboardIsOnCtrlCAndCtrlVInEveryPreset() {
+	fun theClipboardIsOnCtrlXAndCtrlCAndCtrlVInEveryPreset() {
 		for (presetId in listOf("default", "blender", "cubism")) {
 			val keymap = Keymap.fromSpecs(keymapPresetSpecs(presetId))
 
+			assertEquals(KeyChord(keyName = "KeyX", primaryModifier = true), keymap.chordFor("edit.cut"), "Ctrl+X in $presetId")
 			assertEquals(KeyChord(keyName = "KeyC", primaryModifier = true), keymap.chordFor("edit.copy"), "Ctrl+C in $presetId")
 			assertEquals(KeyChord(keyName = "KeyV", primaryModifier = true), keymap.chordFor("edit.paste"), "Ctrl+V in $presetId")
 		}

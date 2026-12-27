@@ -61,7 +61,7 @@ class SessionClipboardEditsTest {
 		val session = EditorSession(rig.model())
 		paste(session, listOf(SelectionTarget.Part(rig.inner)))
 
-		assertEquals(setOf(SelectionTarget.Part(PartId("inner_001")), SelectionTarget.Drawable(DrawableId("mask_001"))), session.selection.value.targets)
+		assertEquals(setOf(SelectionTarget.Part(PartId("inner_001")), SelectionTarget.Drawable(DrawableId("mask_001")), SelectionTarget.Drawable(DrawableId("meshless_001"))), session.selection.value.targets)
 		assertEquals(SelectionTarget.Part(PartId("inner_001")), session.selection.value.active)
 		assertEquals(listOf(DrawableId("mask_001")), transformableTargets(session.selection.value, session.model.value)?.drawableIds)
 	}

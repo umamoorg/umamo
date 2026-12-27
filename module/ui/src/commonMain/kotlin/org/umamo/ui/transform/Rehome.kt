@@ -6,13 +6,15 @@ import org.umamo.edit.NoticePlacement
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.booleanValue
 import org.umamo.edit.change.Change
+import org.umamo.edit.change.ClipboardChange
 import org.umamo.edit.change.DeformerChange
 import org.umamo.edit.change.DrawableChange
 import org.umamo.edit.change.RelationChange
+import org.umamo.edit.clipboard.ObjectCopy
 import org.umamo.edit.property.withDrawableParentDeformer
 import org.umamo.edit.structure.ParentingTargets
 import org.umamo.edit.structure.RehomeParameterKeys
-import org.umamo.edit.structure.commitObjectDelete
+import org.umamo.edit.structure.commitDeletion
 import org.umamo.edit.structure.deleteDeformer
 import org.umamo.edit.structure.deleteTarget
 import org.umamo.edit.structure.deletionTargets
@@ -21,11 +23,13 @@ import org.umamo.edit.structure.rehomeParameters
 import org.umamo.edit.structure.withDeformerDeleted
 import org.umamo.edit.structure.withDeformerMoved
 import org.umamo.edit.structure.withDrawablesDeleted
+import org.umamo.edit.structure.withPartDeleted
 import org.umamo.render.ChildrenRehomed
 import org.umamo.render.RehomedChildren
 import org.umamo.render.childrenRehomed
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
+import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.deformerChain
 import org.umamo.storage.UmamoLog
@@ -144,11 +148,7 @@ internal fun EditorSession.deleteTargetKeepingRest(target: SelectionTarget, casc
 	}
 
 	val before = model.value
-	val children =
-		RehomedChildren(
-			drawables = before.drawables.filter { drawable -> drawable.parentDeformerId == target.id && drawable.mesh != null }.map { drawable -> drawable.id },
-			deformers = before.deformers.filter { deformer -> deformer.parent == target.id }.map { deformer -> deformer.id },
-		)
+	val children = before.childrenLeftBy(target.id)
 	var rehome: ChildrenRehomed? = null
 	deleteDeformer(target.id) { unwrapped -> childrenRehomed(before, unwrapped, children).also { kept -> rehome = kept }.model }
 	rehome?.let { kept -> reportRehome(before, kept, "deleted ${target.id.raw}") }
@@ -157,8 +157,7 @@ internal fun EditorSession.deleteTargetKeepingRest(target: SelectionTarget, casc
 /**
  * Deletes what the session's selection holds of drawables, warps, and bones as ONE undo step
  * ([EditorSession.deletionTargets]).  A deleted deformer's direct children fall to its parent kept where they rest,
- * keyed motion included, as when one is deleted from its Outliner row.  The deformers go one at a time, the deepest
- * first, so everything that is re-expressed is something that stays.  A child that cannot be kept still falls, and a
+ * keyed motion included, as when one is deleted from its Outliner row.  A child that cannot be kept still falls, and a
  * notice and the log say how many moved.
  *
  * @return Boolean True when a step was recorded.
@@ -166,37 +165,75 @@ internal fun EditorSession.deleteTargetKeepingRest(target: SelectionTarget, casc
 internal fun EditorSession.deleteSelectionKeepingRest(): Boolean {
 	val targets = deletionTargets() ?: return false
 	val before = model.value
-	val deletedDrawables = targets.drawableIds.toSet()
+	val deleted = before.withObjectsDeletedKeepingRest(partIds = emptyList(), targets.drawableIds, targets.deformerIds)
+
+	if (!commitDeletion(DrawableChange.DeleteObjects(targets.drawableIds, targets.deformerIds), deleted.model)) {
+		return false
+	}
+
+	reportRehome(before, deleted, "deleted ${targets.deformerIds.size} deformer(s) and ${targets.drawableIds.size} drawable(s)")
+
+	return true
+}
+
+/**
+ * Takes out of the document everything [objects] holds, and nothing else, as one undo step.  A notice counts them.
+ * What a cut deformer carried and was not cut stays where it rests, as in [deleteSelectionKeepingRest].
+ *
+ * @param ObjectCopy objects A copy of what is cut, taken from this session's current model.
+ */
+internal fun EditorSession.cutObjects(objects: ObjectCopy) {
+	val before = model.value
+	val cut = before.withObjectsDeletedKeepingRest(objects.model.parts.map { part -> part.id }, objects.model.drawables.map { drawable -> drawable.id }, objects.deformerIds)
+
+	if (!commitDeletion(ClipboardChange.Cut(objects.targets.toList()), cut.model)) {
+		return
+	}
+
+	emitNotice("notice.clipboard.cut", arguments = listOf(objects.targets.size.toString()))
+	// Last, since a new notice takes the place of the one before: art that moved matters more than the count.
+	reportRehome(before, cut, "cut ${objects.targets.size} object(s)")
+}
+
+/**
+ * This model without the objects named, what a deleted deformer carried falling to its parent and kept where it rests.
+ *
+ * @param List<PartId>     partIds     The parts to delete, each with everything in it.
+ * @param List<DrawableId> drawableIds The drawables to delete.
+ * @param List<DeformerId> deformerIds The warps and bones to delete.
+ * @return ChildrenRehomed The model, and which of what stays could not be kept in place.
+ */
+private fun PuppetModel.withObjectsDeletedKeepingRest(partIds: List<PartId>, drawableIds: List<DrawableId>, deformerIds: List<DeformerId>): ChildrenRehomed {
 	val unconvertedDrawables = LinkedHashSet<DrawableId>()
 	val unconvertedDeformers = LinkedHashSet<DeformerId>()
-	var current = before
+	// The art goes first, and then the deformers with the deepest first, by depth and not by the list's order, which a
+	// re-parented deformer is at the end of.  Whatever a deformer still carries at its turn is then staying, so nothing
+	// that is going away is re-expressed or counted among what could not be kept, and nothing that stays is measured
+	// through a deformer that could not be.
+	var current = partIds.fold(this) { model, partId -> model.withPartDeleted(partId, cascade = true) }.withDrawablesDeleted(drawableIds.toSet())
 
-	// The deepest first, by depth and not by the list's order, which a re-parented deformer is at the end of.  Whatever
-	// a deformer still carries at its turn is then staying, so nothing that is going away is re-expressed or counted
-	// among what could not be kept, and nothing that stays is measured through a deformer that could not be.
-	for (deformerId in targets.deformerIds.sortedByDescending { deformerId -> before.deformerChain(deformerId).size }) {
-		// A drawable that is itself about to be deleted is not worth keeping in place.
-		val children =
-			RehomedChildren(
-				drawables = current.drawables.filter { drawable -> drawable.parentDeformerId == deformerId && drawable.mesh != null && drawable.id !in deletedDrawables }.map { drawable -> drawable.id },
-				deformers = current.deformers.filter { deformer -> deformer.parent == deformerId }.map { deformer -> deformer.id },
-			)
-		val kept = childrenRehomed(current, current.withDeformerDeleted(deformerId, emptyMap()), children)
+	for (deformerId in deformerIds.sortedByDescending { deformerId -> deformerChain(deformerId).size }) {
+		val kept = childrenRehomed(current, current.withDeformerDeleted(deformerId, emptyMap()), current.childrenLeftBy(deformerId))
 		unconvertedDrawables.addAll(kept.unconvertedDrawables)
 		unconvertedDeformers.addAll(kept.unconvertedDeformers)
 		current = kept.model
 	}
 
-	current = current.withDrawablesDeleted(deletedDrawables)
-
-	if (!commitObjectDelete(DrawableChange.DeleteObjects(targets.drawableIds, targets.deformerIds), current)) {
-		return false
-	}
-
-	reportRehome(before, ChildrenRehomed(current, unconvertedDrawables.toList(), unconvertedDeformers.toList()), "deleted ${targets.deformerIds.size} deformer(s) and ${targets.drawableIds.size} drawable(s)")
-
-	return true
+	return ChildrenRehomed(current, unconvertedDrawables.toList(), unconvertedDeformers.toList())
 }
+
+/**
+ * What falls to another parent when a deformer is deleted: its direct children.  The weights other drawables have on it
+ * are not among them, since those go with it.
+ *
+ * @param DeformerId deformerId The deformer to be deleted.
+ * @return RehomedChildren Its drawables that have a mesh, and its deformers.
+ */
+private fun PuppetModel.childrenLeftBy(deformerId: DeformerId): RehomedChildren =
+	RehomedChildren(
+		drawables = drawables.filter { drawable -> drawable.parentDeformerId == deformerId && drawable.mesh != null }.map { drawable -> drawable.id },
+		deformers = deformers.filter { deformer -> deformer.parent == deformerId }.map { deformer -> deformer.id },
+	)
 
 /**
  * Puts the objects of [targets] under the parent it names, or at the root for none, as one undo step, each kept where

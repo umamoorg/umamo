@@ -846,7 +846,7 @@ class ModalKeyLadderTest {
 		assertTrue(inline.cancelled)
 	}
 
-	/** Every live text field parks its cancel here, so Ctrl+C and Ctrl+V over a selected object still copy and paste text. */
+	/** Every live text field parks its cancel here, so Ctrl+X, Ctrl+C, and Ctrl+V over a selected object still act on text. */
 	@Test
 	fun theClipboardChordsReachALiveTextFieldInsteadOfTheirCommands() {
 		val session = session()
@@ -857,8 +857,10 @@ class ModalKeyLadderTest {
 		val typing = ShellModalState(inlineEditController = RecordingInlineEdit().controller, commandRegistry = registry, keymap = keymap, editorSession = session)
 		val drawableCount = session.model.value.drawables.size
 
+		assertFalse(press(Key.X, typing, primaryModifier = true))
 		assertFalse(press(Key.C, typing, primaryModifier = true))
 		assertNull(clipboard.content)
+		assertEquals(drawableCount, session.model.value.drawables.size)
 
 		val idle = ShellModalState(commandRegistry = registry, keymap = keymap, editorSession = session)
 		assertTrue(press(Key.C, idle, primaryModifier = true), "with no field live the chord is the command's")
@@ -868,6 +870,8 @@ class ModalKeyLadderTest {
 		assertEquals(drawableCount, session.model.value.drawables.size)
 		assertTrue(press(Key.V, idle, primaryModifier = true))
 		assertEquals(drawableCount + 1, session.model.value.drawables.size)
+		assertTrue(press(Key.X, idle, primaryModifier = true))
+		assertEquals(drawableCount, session.model.value.drawables.size)
 	}
 
 	// ---------------------------------------------------------------------------------------------

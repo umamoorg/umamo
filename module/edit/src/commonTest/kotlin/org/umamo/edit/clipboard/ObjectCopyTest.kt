@@ -31,7 +31,7 @@ class ObjectCopyTest {
 	@Test
 	fun nothingToCopyGivesNoCopy() {
 		assertNull(model.objectCopyOf(emptyList()))
-		assertNull(model.objectCopyOf(listOf(SelectionTarget.Drawable(rig.meshless))), "a drawable with no mesh is not copied")
+		assertNull(model.objectCopyOf(listOf(SelectionTarget.Drawable(rig.meshless))), "a drawable with no mesh is not copied on its own")
 		assertNull(
 			model.objectCopyOf(listOf(SelectionTarget.Drawable(DrawableId("gone")), SelectionTarget.Deformer(DeformerId("gone")), SelectionTarget.Part(PartId("gone")))),
 			"an object the model does not hold is not copied",
@@ -43,18 +43,18 @@ class ObjectCopyTest {
 		val copy = copyOf(SelectionTarget.Part(rig.body))
 
 		assertEquals(listOf(rig.body, rig.inner), copy.model.parts.map { part -> part.id })
-		assertEquals(listOf(rig.hand, rig.mask, rig.arm), copy.model.drawables.map { drawable -> drawable.id })
+		assertEquals(listOf(rig.hand, rig.mask, rig.meshless, rig.arm), copy.model.drawables.map { drawable -> drawable.id })
 		assertEquals(emptyList(), copy.deformerIds, "upper is filed in body and is not copied with it")
 		assertEquals(listOf<OrgChild>(OrgChild.Part(rig.body)), copy.model.rootChildren)
 		assertEquals(listOf(OrgChild.Drawable(rig.hand), OrgChild.Part(rig.inner), OrgChild.Drawable(rig.arm)), copy.model.partById.getValue(rig.body).children)
-		assertEquals(listOf<OrgChild>(OrgChild.Drawable(rig.mask)), copy.model.partById.getValue(rig.inner).children, "the drawable with no mesh leaves the child list too")
+		assertEquals(model.partById.getValue(rig.inner).children, copy.model.partById.getValue(rig.inner).children, "a drawable with no mesh is there like any other")
 	}
 
 	@Test
 	fun anObjectSelectedOnItsOwnAndInsideASelectedPartIsCopiedOnce() {
 		val copy = copyOf(SelectionTarget.Drawable(rig.arm), SelectionTarget.Part(rig.inner), SelectionTarget.Part(rig.body))
 
-		assertEquals(listOf(rig.arm, rig.mask, rig.hand), copy.model.drawables.map { drawable -> drawable.id })
+		assertEquals(listOf(rig.arm, rig.mask, rig.meshless, rig.hand), copy.model.drawables.map { drawable -> drawable.id })
 		assertEquals(listOf(rig.inner, rig.body), copy.model.parts.map { part -> part.id })
 		assertEquals(listOf<OrgChild>(OrgChild.Part(rig.body)), copy.model.rootChildren)
 	}

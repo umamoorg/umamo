@@ -56,7 +56,7 @@ class PasteLandingTest {
 
 		assertEquals(listOf("hand", "hand_001", "inner", "inner_001", "arm"), pasted.childrenOf(rig.body))
 		assertEquals(listOf("body", "loose", "loose_001", "extra"), pasted.childrenOf(null))
-		assertEquals(listOf("mask_001"), pasted.childrenOf(PartId("inner_001")))
+		assertEquals(listOf("mask_001", "meshless_001"), pasted.childrenOf(PartId("inner_001")))
 		assertEquals(listOf("warp", "upper", "upper_001", "lower", "spare", "patch"), pasted.deformerOrder())
 		assertEquals(pasted.deriveRenderRoot(), pasted.renderRoot)
 	}

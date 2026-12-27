@@ -55,7 +55,7 @@ class PlaceInTree(
 
 /**
  * Copies the objects [targets] names.  A part brings its sub-parts and drawables, and not the deformers filed in it.
- * A deformer brings nothing with it, and a drawable with no mesh is left out.
+ * A deformer brings nothing with it.  A drawable with no mesh is copied only with a part it is in.
  *
  * @param Collection<SelectionTarget> targets The objects, in the order their copies are to be numbered.
  * @param SelectionTarget?            active  The active one of them.  The last one copied stands in for one that is not
@@ -69,14 +69,14 @@ fun PuppetModel.objectCopyOf(targets: Collection<SelectionTarget>, active: Selec
 	val deformerIds = LinkedHashSet<DeformerId>()
 
 	/**
-	 * Takes a part and everything under it, or a drawable that has a mesh.
+	 * Takes a part and everything under it, or a drawable.
 	 *
 	 * @param OrgChild child The part or drawable.
 	 */
 	fun take(child: OrgChild) {
 		when (child) {
 			is OrgChild.Drawable -> {
-				if (drawableById[child.id]?.mesh != null) {
+				if (child.id in drawableById) {
 					drawableIds.add(child.id)
 				}
 			}
@@ -98,7 +98,9 @@ fun PuppetModel.objectCopyOf(targets: Collection<SelectionTarget>, active: Selec
 			}
 
 			is SelectionTarget.Drawable -> {
-				take(OrgChild.Drawable(target.id))
+				if (drawableById[target.id]?.mesh != null) {
+					take(OrgChild.Drawable(target.id))
+				}
 			}
 
 			is SelectionTarget.Deformer -> {

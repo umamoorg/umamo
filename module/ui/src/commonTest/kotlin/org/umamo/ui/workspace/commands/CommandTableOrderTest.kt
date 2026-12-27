@@ -195,6 +195,7 @@ class CommandTableOrderTest {
 				"edit.undo",
 				"edit.redo",
 				"edit.adjustLastOperation",
+				"edit.cut",
 				"edit.copy",
 				"edit.paste",
 				"object.toggleVisibility",

@@ -17,10 +17,12 @@ import org.umamo.edit.weight.weightToolParameters
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.ui.resources.Res
+import org.umamo.ui.resources.history_object_cut
 import org.umamo.ui.resources.history_object_paste
 import org.umamo.ui.resources.history_unknown
 import org.umamo.ui.resources.notice_clipboard_baked_atlas
 import org.umamo.ui.resources.notice_clipboard_copied
+import org.umamo.ui.resources.notice_clipboard_cut
 import org.umamo.ui.resources.notice_clipboard_pasted
 import org.umamo.ui.resources.notice_clipboard_pasted_without_links
 import org.umamo.ui.resources.notice_clipboard_superseded
@@ -177,16 +179,17 @@ class NoticeTextTest {
 	 * and the paste has a History label.
 	 */
 	@Test
-	fun theClipboardReadsItsOwnNoticesAndHistoryLabel() =
+	fun theClipboardReadsItsOwnNoticesAndHistoryLabels() =
 		runComposeUiTest {
 			var shown = emptyList<String>()
 			var messages = emptyList<String>()
-			var label = ""
-			var labelText = ""
+			var labels = emptyList<String>()
+			var labelTexts = emptyList<String>()
 
 			setContent {
 				shown =
 					listOf(
+						noticeText("notice.clipboard.cut", listOf("3")),
 						noticeText("notice.clipboard.copied", listOf("3")),
 						noticeText("notice.clipboard.pasted", listOf("3")),
 						noticeText("notice.clipboard.pastedWithoutLinks", listOf("3", "2")),
@@ -195,20 +198,21 @@ class NoticeTextTest {
 					)
 				messages =
 					listOf(
+						stringResource(Res.string.notice_clipboard_cut, 3),
 						stringResource(Res.string.notice_clipboard_copied, 3),
 						stringResource(Res.string.notice_clipboard_pasted, 3),
 						stringResource(Res.string.notice_clipboard_pasted_without_links, 3, 2),
 						stringResource(Res.string.notice_clipboard_superseded),
 						stringResource(Res.string.notice_clipboard_baked_atlas),
 					)
-				label = changeLabel(ClipboardChange.Paste(emptyList()).labelKey)
-				labelText = stringResource(Res.string.history_object_paste)
+				labels = listOf(changeLabel(ClipboardChange.Cut(emptyList()).labelKey), changeLabel(ClipboardChange.Paste(emptyList()).labelKey))
+				labelTexts = listOf(stringResource(Res.string.history_object_cut), stringResource(Res.string.history_object_paste))
 			}
 
 			waitForIdle()
 
 			assertEquals(messages, shown)
-			assertEquals(5, messages.distinct().size)
-			assertEquals(labelText, label)
+			assertEquals(6, messages.distinct().size)
+			assertEquals(labelTexts, labels)
 		}
 }

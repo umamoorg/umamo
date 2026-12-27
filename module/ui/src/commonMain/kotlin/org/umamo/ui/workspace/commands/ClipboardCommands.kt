@@ -1,6 +1,7 @@
 package org.umamo.ui.workspace.commands
 
 import org.umamo.edit.EditorSession
+import org.umamo.edit.clipboard.ObjectCopy
 import org.umamo.edit.clipboard.canCopyObjects
 import org.umamo.edit.clipboard.objectCopyOf
 import org.umamo.ui.action.Command
@@ -11,12 +12,13 @@ import org.umamo.ui.kit.field.ScrubCancelController
 import org.umamo.ui.model.clipboard.ClipboardContent
 import org.umamo.ui.model.clipboard.EditorClipboard
 import org.umamo.ui.resources.*
+import org.umamo.ui.transform.cutObjects
 
 /**
  * The clipboard commands, a block of the Edit menu.  They act on the object selection wherever the pointer is, so they
  * need no routing, and only in Object mode, where that selection is what is edited.
  *
- * Neither runs during a gesture, which has yet to put the objects where it shows them.
+ * None runs during a gesture, which has yet to put the objects where it shows them.
  *
  * @param EditorSession?        editorSession The open document's session, or null (the commands then no-op).
  * @param SessionAvailability   availability  The shared document-scoped availability tiers.
@@ -41,24 +43,48 @@ internal fun clipboardCommands(
 	fun pasteable(): ClipboardContent.Objects? = (clipboard.content as? ClipboardContent.Objects)?.takeIf { held -> held.document === editorSession?.documentKey }
 
 	/**
-	 * Whether objects can be copied and pasted now, whatever is selected or held.
+	 * Whether objects can be cut, copied, and pasted now, whatever is selected or held.
 	 *
 	 * @return Boolean True in Object mode with no gesture running.
 	 */
 	fun editsObjects(): Boolean = availability.inObjectMode.isAvailable() && !gestureRuns(editorSession, scrubCancel)
 
+	/**
+	 * Puts the selected objects on the clipboard, in place of what it held.
+	 *
+	 * @param EditorSession session The open document's session.
+	 * @return ObjectCopy? What was put there, or null when the selection holds nothing to copy.
+	 */
+	fun holdSelection(session: EditorSession): ObjectCopy? {
+		val selection = session.selection.value
+		val objects = session.model.value.objectCopyOf(selection.targets, selection.active) ?: return null
+		clipboard.content = ClipboardContent.Objects(objects, session.documentKey)
+
+		return objects
+	}
+
+	val canCopy = CommandAvailability { editsObjects() && editorSession?.canCopyObjects() == true }
+
 	return commandTable(
 		CommandTable.Clipboard,
 		Command(
-			"edit.copy",
-			title = Res.string.cmd_copy,
-			availability = CommandAvailability { editsObjects() && editorSession?.canCopyObjects() == true },
+			"edit.cut",
+			title = Res.string.cmd_cut,
+			availability = canCopy,
 			group = CommandSection.EditClipboard,
 		) {
 			val session = editorSession ?: return@Command
-			val selection = session.selection.value
-			val objects = session.model.value.objectCopyOf(selection.targets, selection.active) ?: return@Command
-			clipboard.content = ClipboardContent.Objects(objects, session.documentKey)
+			val objects = holdSelection(session) ?: return@Command
+			session.cutObjects(objects)
+		},
+		Command(
+			"edit.copy",
+			title = Res.string.cmd_copy,
+			availability = canCopy,
+			group = CommandSection.EditClipboard,
+		) {
+			val session = editorSession ?: return@Command
+			val objects = holdSelection(session) ?: return@Command
 			session.emitNotice("notice.clipboard.copied", arguments = listOf(objects.targets.size.toString()))
 		},
 		Command(

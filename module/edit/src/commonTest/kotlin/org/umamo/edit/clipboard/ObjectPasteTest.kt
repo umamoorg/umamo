@@ -72,8 +72,8 @@ class ObjectPasteTest {
 		val first = model.pasted(objects)
 		val second = first.model.pasted(objects)
 
-		assertEquals(mapOf(rig.hand to DrawableId("hand_001"), rig.mask to DrawableId("mask_001"), rig.arm to DrawableId("arm_001")), first.drawableCopies)
-		assertEquals(mapOf(rig.hand to DrawableId("hand_002"), rig.mask to DrawableId("mask_002"), rig.arm to DrawableId("arm_002")), second.drawableCopies)
+		assertEquals(mapOf(rig.hand to DrawableId("hand_001"), rig.mask to DrawableId("mask_001"), rig.meshless to DrawableId("meshless_001"), rig.arm to DrawableId("arm_001")), first.drawableCopies)
+		assertEquals(mapOf(rig.hand to DrawableId("hand_002"), rig.mask to DrawableId("mask_002"), rig.meshless to DrawableId("meshless_002"), rig.arm to DrawableId("arm_002")), second.drawableCopies)
 		assertEquals(mapOf(rig.upper to DeformerId("upper_002")), second.deformerCopies)
 		assertEquals(mapOf(rig.body to PartId("body_002"), rig.inner to PartId("inner_002")), second.partCopies)
 		assertEquals("arm.002", second.copyOf(rig.arm).name)
