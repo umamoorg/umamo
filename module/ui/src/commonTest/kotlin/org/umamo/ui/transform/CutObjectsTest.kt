@@ -120,6 +120,17 @@ class CutObjectsTest {
 		}
 	}
 
+	@Test
+	fun aCutObjectIsBackUnderANameItShares() {
+		val rig = StructureTestRig.model()
+		val session = EditorSession(rig.copy(drawables = rig.drawables.map { drawable -> if (drawable.id == DrawableId("left")) drawable.copy(name = "right") else drawable }))
+		val before = session.model.value
+		session.paste(session.cut(drawable("left")))
+
+		assertSameObjects(before, session.model.value)
+		assertEquals("right", session.model.value.drawableOf(DrawableId("left")).name)
+	}
+
 	private fun PuppetModel.holds(target: SelectionTarget): Boolean =
 		when (target) {
 			is SelectionTarget.Part -> target.id in partById

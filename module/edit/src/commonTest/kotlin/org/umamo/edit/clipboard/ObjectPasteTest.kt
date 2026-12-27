@@ -93,6 +93,41 @@ class ObjectPasteTest {
 		assertNull(pasted.copyOf(rig.loose).textureSourceId, "it is keyed by its own id, which it kept")
 	}
 
+	/** The rig with its loose drawable, its spare bone, and its extra part each named as another of its kind is. */
+	private fun modelWithSharedNames(): PuppetModel =
+		model.copy(
+			drawables = model.drawables.map { drawable -> if (drawable.id == rig.loose) drawable.copy(name = "arm") else drawable },
+			deformers = model.deformers.map { deformer -> if (deformer is Deformer.Rotation && deformer.id == rig.spare) deformer.copy(name = "upper") else deformer },
+			parts = model.parts.map { part -> if (part.id == rig.extra) part.copy(name = "body") else part },
+		)
+
+	/** Names need not be unique, so one that something else has too is no sign that the object is still there. */
+	@Test
+	fun anObjectBackUnderItsOwnIdKeepsANameItShared() {
+		val shared = modelWithSharedNames()
+		val objects = shared.copyOf(drawable(rig.loose), deformer(rig.spare), part(rig.extra))
+		val pasted = shared.withDrawableDeleted(rig.loose).without(rig.spare).withPartDeleted(rig.extra, cascade = true).pasted(objects)
+
+		assertEquals("arm", pasted.copyOf(rig.loose).name)
+		assertEquals("upper", pasted.copyOf(rig.spare).name)
+		assertEquals("body", pasted.model.partById.getValue(rig.extra).name)
+
+		val second = pasted.model.pasted(objects)
+		assertEquals("arm.001", second.copyOf(rig.loose).name, "the next paste makes a new object")
+		assertEquals("upper.001", second.copyOf(rig.spare).name)
+		assertEquals("body.001", second.model.partById.getValue(second.partCopies.getValue(rig.extra)).name)
+	}
+
+	/** Of two copied together under one name, the one still there gets the first number, and the one that is back none. */
+	@Test
+	fun onlyTheCopyOfWhatIsStillThereIsNumbered() {
+		val shared = modelWithSharedNames()
+		val pasted = shared.withDrawableDeleted(rig.loose).pasted(shared.copyOf(drawable(rig.loose), drawable(rig.arm)))
+
+		assertEquals("arm", pasted.copyOf(rig.loose).name)
+		assertEquals("arm.001", pasted.copyOf(rig.arm).name)
+	}
+
 	/** A copy numbered before the others are looked at would take d_001, which the second one is to keep. */
 	@Test
 	fun noCopyIsNumberedOntoAnIdAnotherOneKeeps() {

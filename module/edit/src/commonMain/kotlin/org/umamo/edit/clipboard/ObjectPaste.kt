@@ -85,11 +85,11 @@ class PastedObjects(
 /**
  * Pastes [objects] into this model where [landing] says.
  *
- * An id or name nothing in the model has is kept, and any other takes the next free number.  A reference goes to the
- * copy of what it names when that was copied too, and otherwise to the object the model has by that id.  A parameter,
- * art tile, or artwork entry the model lacks is added back, and a mask or a weight with nothing left to name is
- * dropped.  An object whose parent is gone goes under the nearest ancestor that is left, and one whose art was reloaded
- * shows the art the model has now.
+ * An id or name nothing in the model has is kept, and any other takes the next free number, except that an object back
+ * under its own id keeps its name whatever else is named that.  A reference goes to the copy of what it names when that
+ * was copied too, and otherwise to the object the model has by that id.  A parameter, art tile, or artwork entry the
+ * model lacks is added back, and a mask or a weight with nothing left to name is dropped.  An object whose parent is
+ * gone goes under the nearest ancestor that is left, and one whose art was reloaded shows the art the model has now.
  *
  * The same id has to mean the same object, so this is for the document the copy was taken from.
  *
@@ -120,15 +120,15 @@ fun PuppetModel.withObjectsPasted(
 	val art = artFor(copied)
 	val links = PastedLinks(this, drawableCopies, deformerCopies, partCopies, standIns, art.tileCopies)
 
-	val drawableNames = namesOfCopies(copied.drawables.map { drawable -> drawable.name }, drawables.map { drawable -> drawable.name })
+	val drawableNames = namesOfCopies(copied.drawables, drawables, drawableCopies, Drawable::id, Drawable::name)
 	val pastedDrawables =
 		copied.drawables
 			.withCoordinatesOver(copied, art)
 			.mapIndexed { index, drawable -> links.pastedDrawable(drawable, drawableNames[index]) }
-	val deformerNames = namesOfCopies(copiedDeformers.map { deformer -> deformer.name }, deformers.map { deformer -> deformer.name })
+	val deformerNames = namesOfCopies(copiedDeformers, deformers, deformerCopies, Deformer::id, Deformer::name)
 	val pastedDeformers = copiedDeformers.mapIndexed { index, deformer -> links.pastedDeformer(deformer, deformerCopies.getValue(deformer.id), deformerNames[index]) }
 	val pastedStandIns = missingParents.map { deformer -> links.pastedDeformer(deformer, standIns.getValue(deformer.id), deformer.name) }
-	val partNames = namesOfCopies(copied.parts.map { part -> part.name }, parts.map { part -> part.name })
+	val partNames = namesOfCopies(copied.parts, parts, partCopies, Part::id, Part::name)
 	val pastedParts = copied.parts.mapIndexed { index, part -> links.pastedPart(part, partNames[index]) }
 	val placed = withInsertions(insertionsAt(landing, objects, links::copyOf))
 
@@ -512,28 +512,37 @@ private fun <TId> idsOfCopies(copied: List<TId>, held: List<TId>, raw: (TId) -> 
 	copied.zip(keptOrNumbered(copied.map(raw), held.map(raw)) { id, taken -> firstFreeSuffixedId(unsuffixedId(id), taken) }.map(wrap)).toMap()
 
 /**
- * The display name each copied object takes, by [idsOfCopies]'s rule.
+ * The display name each copied object takes, by [idsOfCopies]'s rule, except that one that keeps its id keeps its name
+ * too.  Names need not be unique, so an object that was cut may share its own with others that are still there.
  *
- * @param List<String> copied The copied objects' names.
- * @param List<String> held   The names that are taken.
+ * @param List<TObject> copied The copied objects.
+ * @param List<TObject> held   The model's objects of that kind.
+ * @param Map<TId, TId> copies The id each copied object takes.
+ * @param Function      id     An object's id.
+ * @param Function      name   An object's name.
  * @return List<String> Each one's name, in the order given.
  */
-private fun namesOfCopies(copied: List<String>, held: List<String>): List<String> = keptOrNumbered(copied, held) { name, taken -> firstFreeSuffixed(unsuffixed(name), taken) }
+private fun <TObject, TId> namesOfCopies(copied: List<TObject>, held: List<TObject>, copies: Map<TId, TId>, id: (TObject) -> TId, name: (TObject) -> String): List<String> {
+	val keepsId = copied.map { item -> copies[id(item)] == id(item) }
+
+	return keptOrNumbered(copied.map(name), held.map(name), keepsId::get) { base, taken -> firstFreeSuffixed(unsuffixed(base), taken) }
+}
 
 /**
- * Each of [wanted] that [held] does not have, as it is, and a numbered form of every other.
+ * Each of [wanted] that [held] does not have or that may be shared, as it is, and a numbered form of every other.
  *
- * @param List<String> wanted   The ids or names wanted.
- * @param List<String> held     The ones that are taken.
- * @param Function     numbered The first numbered form of one that is not taken.
+ * @param List<String> wanted      The ids or names wanted.
+ * @param List<String> held        The ones that are taken.
+ * @param Function     mayBeShared Whether the one at an index is kept even when it is taken.
+ * @param Function     numbered    The first numbered form of one that is not taken.
  * @return List<String> One for each wanted, in the order given.
  */
-private fun keptOrNumbered(wanted: List<String>, held: List<String>, numbered: (String, (String) -> Boolean) -> String): List<String> {
+private fun keptOrNumbered(wanted: List<String>, held: List<String>, mayBeShared: (Int) -> Boolean = { false }, numbered: (String, (String) -> Boolean) -> String): List<String> {
 	val heldSet = held.toHashSet()
 	// Whatever is kept is taken before anything is numbered, so no number lands on one that a later object keeps.
 	val taken = (held + wanted).toHashSet()
 
-	return wanted.map { candidate -> if (candidate in heldSet) numbered(candidate, taken::contains).also(taken::add) else candidate }
+	return wanted.mapIndexed { index, candidate -> if (candidate in heldSet && !mayBeShared(index)) numbered(candidate, taken::contains).also(taken::add) else candidate }
 }
 
 /**
