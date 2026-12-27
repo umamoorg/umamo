@@ -31,19 +31,24 @@ internal class PreparedPaste(
 )
 
 /**
- * Pastes [objects] over this session's model where the active object says ([pasteLandingFor]), changing nothing yet.  An
- * object whose parent is gone goes to the nearest one left and stays where it was drawn, keyed motion included.
+ * Pastes [objects] over this session's model where [active] says ([pasteLandingFor]), changing nothing yet.  An object whose
+ * parent is gone goes to the nearest one left and stays where it was drawn, keyed motion included.
  *
  * @param ObjectCopy                            objects   The objects, copied from this session's document.
  * @param Map<SelectionTarget, SelectionTarget> lastPaste What the last paste of them made of each, or empty.
+ * @param SelectionTarget?                      active    The object that says where the paste goes, or null for none.
  * @return PreparedPaste The paste, for [commitPaste].
  */
-internal fun EditorSession.preparedPaste(objects: ObjectCopy, lastPaste: Map<SelectionTarget, SelectionTarget>): PreparedPaste {
+internal fun EditorSession.preparedPaste(
+	objects: ObjectCopy,
+	lastPaste: Map<SelectionTarget, SelectionTarget>,
+	active: SelectionTarget? = selection.value.active,
+): PreparedPaste {
 	val base = model.value
 	val unconvertedDrawables = LinkedHashSet<DrawableId>()
 	val unconvertedDeformers = LinkedHashSet<DeformerId>()
 	val pasted =
-		base.withObjectsPasted(objects, pasteLandingFor(objects, selection.value.active, lastPaste)) { before, unwrapped, removedId ->
+		base.withObjectsPasted(objects, pasteLandingFor(objects, active, lastPaste)) { before, unwrapped, removedId ->
 			val kept = childrenRehomed(before, unwrapped, RehomedChildren.directlyUnder(before, removedId))
 			unconvertedDrawables.addAll(kept.unconvertedDrawables)
 			unconvertedDeformers.addAll(kept.unconvertedDeformers)

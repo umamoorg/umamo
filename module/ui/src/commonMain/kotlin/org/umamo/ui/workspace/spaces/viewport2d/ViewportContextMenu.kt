@@ -27,11 +27,13 @@ import org.umamo.ui.resources.menu_select
  */
 
 /**
- * Object mode's rows: whole-object operations, the Select menu, the snaps, the art meshes, the deformers made over
- * the selection, the selected bones' angle parameters and names, and the weight tools.
+ * Object mode's rows: the clipboard, whole-object operations, the Select menu, the snaps, the art meshes, the deformers
+ * made over the selection, the selected bones' angle parameters and names, and the weight tools.
  */
 private val OBJECT_ROWS =
 	listOf(
+		CommandMenuRow.Members(CommandSection.EditClipboard),
+		CommandMenuRow.Separator,
 		CommandMenuRow.Single("mesh.duplicate"),
 		CommandMenuRow.Single("object.delete"),
 		CommandMenuRow.Family(CommandFamily.Parent, openerId = "object.parent"),

@@ -1,7 +1,6 @@
 package org.umamo.ui.workspace.commands
 
 import org.umamo.edit.EditorSession
-import org.umamo.edit.Selection
 import org.umamo.edit.SelectionOps
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.change.VisibilityChange
@@ -81,9 +80,6 @@ internal fun objectCommands(
 			availability = availability.hasDocument,
 			keymapCategory = KeymapCategory.Select,
 		) { argument ->
-			if (editorSession != null) {
-				val seed = (argument as? SelectionTarget)?.let { target -> Selection(setOf(target), target) } ?: editorSession.selection.value
-				editorSession.setSelection(SelectionOps.selectHierarchy(seed, editorSession.model.value))
-			}
+			editorSession?.setSelection(SelectionOps.selectHierarchy(selectionFor(argument, editorSession), editorSession.model.value))
 		},
 	)

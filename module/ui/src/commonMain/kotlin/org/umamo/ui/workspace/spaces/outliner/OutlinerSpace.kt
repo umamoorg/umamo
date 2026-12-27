@@ -27,6 +27,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import kotlinx.coroutines.flow.first
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.ui.action.rememberCommandMenuFor
 import org.umamo.ui.kit.VerticalScrollbarOverlay
 import org.umamo.ui.model.LocalDrawableThumbnails
 import org.umamo.ui.model.LocalEditorSession
@@ -114,6 +115,7 @@ fun OutlinerSpace(scope: AreaScope, modifier: Modifier = Modifier) {
 	// falling through to the shell's clear-selection branch.
 	dragController.parkCancelOnSeam()
 	val labels = outlinerLabels()
+	val clipboardMenu = rememberCommandMenuFor(CLIPBOARD_ROWS)
 	val tree = remember(puppet, labels.root, labels.deformers) { buildOutlinerTree(puppet, labels.root, labels.deformers) }
 	// Search / filter state shared with the area-header controls (outlinerHeaderControls) through the
 	// hosting AreaScope - the header slot is a sibling subtree, so a body-local remember cannot reach it.
@@ -246,11 +248,11 @@ fun OutlinerSpace(scope: AreaScope, modifier: Modifier = Modifier) {
 							showSelectableColumn = viewState.showSelectableColumn,
 							showVisibilityColumn = viewState.showVisibilityColumn,
 							labels = labels,
+							clipboardMenu = clipboardMenu,
 							viewState = viewState,
 							session = editorSession,
 							onSelect = { toggle, extend ->
 								val target = row.node.target
-								val handle = selectionHandle
 								// An armed relation pick (a Properties eyedropper) claims the click.  It claims a
 								// row it will NOT accept too - selecting would record an undo step and swap the
 								// Properties panel, and the arming field with it, out from under the pick.
@@ -258,11 +260,11 @@ fun OutlinerSpace(scope: AreaScope, modifier: Modifier = Modifier) {
 
 								// A resolved or swallowed pick leaves the selection as it was, so there is no change
 								// for the reveal to stand down from.
-								if (pickOutcome == PickClickOutcome.Ignored && target != null && handle != null) {
+								if (pickOutcome == PickClickOutcome.Ignored && target != null && selectionHandle != null) {
 									// Selectability gates only viewport picking; the outliner always selects.
-									val clicked = selectionAfterClick(currentRows.value, handle.selection, currentIndex.value, target, toggle, extend)
+									val clicked = selectionAfterClick(currentRows.value, selectionHandle.selection, currentIndex.value, target, toggle, extend)
 									revealStandDown.clicked(clicked.active)
-									handle.set(clicked)
+									selectionHandle.set(clicked)
 								}
 							},
 							onStartRename = { renamingNodeId = row.node.id },

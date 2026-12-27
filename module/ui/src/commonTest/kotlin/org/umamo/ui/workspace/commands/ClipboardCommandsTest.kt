@@ -11,6 +11,7 @@ import org.umamo.edit.structure.withDrawableDeleted
 import org.umamo.edit.transform.beginObjectOperator
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.OrgChild
+import org.umamo.runtime.model.Part
 import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.ui.action.CommandRegistry
@@ -48,7 +49,7 @@ class ClipboardCommandsTest {
 		}
 	}
 
-	private fun CommandRegistry.applies(id: String): Boolean = assertNotNull(this[id]).availability.isAvailable()
+	private fun CommandRegistry.applies(id: String, argument: Any? = null): Boolean = assertNotNull(this[id]).isAvailable(argument)
 
 	private fun PuppetModel.childrenOf(id: PartId): List<OrgChild> = partById.getValue(id).children
 
@@ -160,6 +161,78 @@ class ClipboardCommandsTest {
 		assertEquals("notice.clipboard.pastedWithoutLinks" to listOf("1", "1"), withoutMask.lastNotice())
 	}
 
+	// Run on one object, as an Outliner row's menu runs them.
+
+	/** The rig with an empty part after the one everything is in. */
+	private fun withAnEmptyPart(): PuppetModel =
+		rig.model().let { model -> model.copy(parts = model.parts + Part(PartId("extra"), "extra", emptyList()), rootChildren = model.rootChildren + OrgChild.Part(PartId("extra"))) }
+
+	@Test
+	fun copyAndCutOnAnObjectTakeThatOneAndLeaveTheSelection() {
+		val session = rig.sessionSelecting(rig.drawable("right"), rig.deformer(rig.spin))
+		val selection = session.selection.value
+		val window = Window()
+		val commands = window.registryOver(session)
+
+		commands.invoke("edit.copy", left)
+		assertEquals(setOf(left), assertIs<ClipboardContent.Objects>(window.clipboard.content).objects.targets)
+		assertEquals(selection, session.selection.value)
+
+		commands.invoke("edit.cut", left)
+		assertEquals(rig.drawableIds - "left", session.model.value.drawables.map { drawable -> drawable.id.raw })
+		assertEquals(selection, session.selection.value)
+	}
+
+	@Test
+	fun pasteOnAnObjectGoesThereWhateverIsActive() {
+		val session = EditorSession(withAnEmptyPart())
+		val commands = Window().registryOver(session)
+		commands.invoke("edit.copy", left)
+
+		session.setSelection(Selection(setOf(left), left))
+		commands.invoke("edit.paste", SelectionTarget.Part(PartId("extra")))
+		assertEquals(listOf<OrgChild>(OrgChild.Drawable(DrawableId("left_001"))), session.model.value.childrenOf(PartId("extra")))
+
+		commands.invoke("edit.paste", rig.drawable("caged"))
+		assertEquals(OrgChild.Drawable(DrawableId("left_002")), session.model.value.childrenOf(rig.partId).let { children -> children[children.indexOf(OrgChild.Drawable(DrawableId("caged"))) + 1] })
+	}
+
+	/** A part pasted on its own row must not go inside itself. */
+	@Test
+	fun pasteOnACopiedPartGoesBesideIt() {
+		val session = EditorSession(withAnEmptyPart())
+		val commands = Window().registryOver(session)
+
+		commands.invoke("edit.copy", SelectionTarget.Part(rig.partId))
+		commands.invoke("edit.paste", SelectionTarget.Part(rig.partId))
+
+		assertEquals(listOf<OrgChild>(OrgChild.Part(rig.partId), OrgChild.Part(PartId("body_001")), OrgChild.Part(PartId("extra"))), session.model.value.rootChildren)
+	}
+
+	@Test
+	fun eachAsksAboutTheObjectItIsRunOnAndNotTheSelection() {
+		val meshless = rig.model().let { model -> model.copy(drawables = model.drawables.map { drawable -> if (drawable.id == DrawableId("right")) drawable.copy(mesh = null) else drawable }) }
+		val session = EditorSession(meshless)
+		val commands = Window().registryOver(session)
+
+		for (id in listOf("edit.cut", "edit.copy")) {
+			assertFalse(commands.applies(id), "nothing is selected")
+			assertTrue(commands.applies(id, left) && commands.applies(id, rig.deformer(rig.cage)))
+			assertFalse(commands.applies(id, rig.drawable("right")), "a drawable with no mesh is not copied")
+		}
+
+		session.setSelection(Selection(setOf(left), left))
+		assertFalse(commands.applies("edit.copy", rig.drawable("right")), "whatever is selected")
+
+		commands.invoke("edit.copy")
+		assertTrue(commands.applies("edit.paste", left) && commands.applies("edit.paste", SelectionTarget.Part(rig.partId)))
+		assertFalse(commands.applies("edit.paste", rig.deformer(rig.cage)) || commands.applies("edit.paste", rig.deformer(rig.spin)), "a paste never picks a parent deformer")
+
+		session.setMode(EditorMode.Edit)
+		assertEquals(EditorMode.Edit, session.mode.value, "probe: the rig can be in Edit mode")
+		assertEquals(emptyList(), clipboardIds.filter { id -> commands.applies(id, left) }, "in Edit mode")
+	}
+
 	// When each applies.
 
 	@Test
@@ -204,7 +277,7 @@ class ClipboardCommandsTest {
 
 		for (target in listOf(left, SelectionTarget.Part(rig.partId), rig.deformer(rig.cage))) {
 			for (live in listOf(rig.sessionSelecting(target), meshless.apply { setSelection(Selection(setOf(target), target)) })) {
-				assertEquals(live.model.value.objectCopyOf(listOf(target)) != null, live.canCopyObjects(), "the test and the copy agree over $target")
+				assertEquals(live.model.value.objectCopyOf(listOf(target)) != null, live.model.value.canCopyObjects(listOf(target)), "the test and the copy agree over $target")
 			}
 		}
 	}

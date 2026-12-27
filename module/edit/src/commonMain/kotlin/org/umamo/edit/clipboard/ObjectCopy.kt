@@ -165,6 +165,21 @@ fun PuppetModel.objectCopyOf(targets: Collection<SelectionTarget>, active: Selec
 }
 
 /**
+ * Whether [targets] names anything a copy takes ([objectCopyOf]).
+ *
+ * @param Collection<SelectionTarget> targets The objects.
+ * @return Boolean True when it does.
+ */
+fun PuppetModel.canCopyObjects(targets: Collection<SelectionTarget>): Boolean =
+	targets.any { target ->
+		when (target) {
+			is SelectionTarget.Part -> target.id in partById
+			is SelectionTarget.Drawable -> drawables.any { drawable -> drawable.id == target.id && drawable.mesh != null }
+			is SelectionTarget.Deformer -> target.id in deformerById
+		}
+	}
+
+/**
  * Parts and drawables in the order the Outliner lists them, those it does not list at the end.
  *
  * @param Set<OrgChild> children The parts and drawables.

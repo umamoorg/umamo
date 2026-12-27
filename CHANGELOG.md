@@ -22,6 +22,7 @@ Umamo is early alpha.
 * MIDI: Buttons and pads can be bound to commands in the Keybindings settings alongside keyboard shortcuts.
 * MIDI: Knobs, sliders, and relative encoders can move parameters through 20 controller slots.
 * Object Mode: Add(Shift+A) opens a pie menu to add a bone or a warp deformer.
+* Object Mode: Cut(Ctrl+X), Copy(Ctrl+C), and Paste(Ctrl+V) for drawables, parts, bones, and warp deformers in the same puppet.
 * Object Mode: Delete(X) deletes the selected drawables, bones, and warp deformers while keeping anything under them in place.
 * Object Mode: Set Parent and Clear Parent move the selected objects under the active deformer, or out to the root, while keeping them in place.
 * Properties: The position, length, angle, and scale of a bone can now be edited.  These were read-only for rotation deformers.
@@ -44,6 +45,7 @@ Umamo is early alpha.
 * Keymap: Ctrl+P in the default preset is now Parent instead of the command palette.  The command palette is still on Space.  The Cubism preset keeps Ctrl+P for the command palette.
 * Language: Rotation deformers are now called bones in the interface.
 * Language: Commands that make something new now say Add instead of Create, such as Add Warp Deformer.
+* Object Mode: Duplicate(Shift+D) now copies a selected part together with the parts and drawables in it.
 * Object Mode: Duplicating a copy now counts up from its number, so a copy of Hair.001 is Hair.002 instead of Hair.001.001.
 * Object Mode: Duplicating a mask together with what it clips now clips the copies with the copied mask instead of the original mask.
 * Object Mode: Duplicating meshes that are glued together now glues the copies to each other.

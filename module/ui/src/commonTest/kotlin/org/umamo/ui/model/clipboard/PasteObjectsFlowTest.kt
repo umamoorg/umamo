@@ -105,7 +105,7 @@ class PasteObjectsFlowTest {
 			val before = rig.session.model.value
 			val stepsBefore = rig.session.historyView.value.steps.size
 
-			pasteObjectsLauncher(pasteHost(rig.session, this, art), rig.clipboard)(rig.held) { true }
+			pasteObjectsLauncher(pasteHost(rig.session, this, art), rig.clipboard)(rig.held, null) { true }
 			joinLaunched()
 
 			val after = rig.session.model.value
@@ -129,7 +129,7 @@ class PasteObjectsFlowTest {
 		val held = ClipboardContent.Objects(objects, session.documentKey)
 		clipboard.content = held
 
-		pasteObjectsLauncher(pasteHost(session), clipboard)(held) { true }
+		pasteObjectsLauncher(pasteHost(session), clipboard)(held, null) { true }
 
 		assertEquals(3, session.model.value.drawables.size)
 		assertEquals(model().atlas, session.model.value.atlas)
@@ -141,7 +141,7 @@ class PasteObjectsFlowTest {
 		runTest {
 			val rig = deleted()
 			val held = rig.held
-			pasteObjectsLauncher(pasteHost(rig.session, this, art), rig.clipboard)(held) { true }
+			pasteObjectsLauncher(pasteHost(rig.session, this, art), rig.clipboard)(held, null) { true }
 			rig.session.setSelection(Selection(setOf(SelectionTarget.Drawable(staying)), SelectionTarget.Drawable(staying)))
 			rig.session.deleteSelectionKeepingRest()
 			val edited = rig.session.model.value
@@ -168,7 +168,7 @@ class PasteObjectsFlowTest {
 	fun aCopyMadeDuringThePackStays() =
 		runTest {
 			val rig = deleted()
-			pasteObjectsLauncher(pasteHost(rig.session, this, art), rig.clipboard)(rig.held) { true }
+			pasteObjectsLauncher(pasteHost(rig.session, this, art), rig.clipboard)(rig.held, null) { true }
 			val newer = ClipboardContent.Objects(assertNotNull(rig.session.model.value.objectCopyOf(listOf(SelectionTarget.Drawable(staying)))), rig.session.documentKey)
 			rig.clipboard.content = newer
 			joinLaunched()

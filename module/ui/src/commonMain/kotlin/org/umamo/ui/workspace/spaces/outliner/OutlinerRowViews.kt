@@ -49,6 +49,7 @@ import org.umamo.edit.structure.toggleVisibilitySubtree
 import org.umamo.ui.action.LocalCommands
 import org.umamo.ui.kit.Text
 import org.umamo.ui.kit.menu.ContextMenuArea
+import org.umamo.ui.kit.menu.MenuItem
 import org.umamo.ui.kit.singleOrDoubleClick
 import org.umamo.ui.kit.textentry.InlineRenameField
 import org.umamo.ui.theme.LocalUmamoColors
@@ -88,6 +89,7 @@ import org.umamo.ui.workspace.spaces.RowHoverPreviewState
  * @param Boolean                            showSelectableColumn Whether the pointer restriction column renders on the rows.
  * @param Boolean                            showVisibilityColumn Whether the eye restriction column renders on the rows.
  * @param OutlinerLabels                     labels               The outliner's localized chrome.
+ * @param Function                           clipboardMenu        The clipboard rows of the row's menu, for the entity they act on.
  * @param OutlinerViewState                  viewState            The area's view state, which the chevron folds through.
  * @param EditorSession?                     session              The session the row's edits dispatch through; null (no document) makes them no-ops.
  * @param Function                           onSelect             Applies a selection gesture for a real node.
@@ -111,6 +113,7 @@ internal fun OutlinerRowView(
 	showSelectableColumn: Boolean,
 	showVisibilityColumn: Boolean,
 	labels: OutlinerLabels,
+	clipboardMenu: (argument: Any?) -> List<MenuItem>,
 	viewState: OutlinerViewState,
 	session: EditorSession?,
 	onSelect: (toggle: Boolean, extend: Boolean) -> Unit,
@@ -205,6 +208,7 @@ internal fun OutlinerRowView(
 					target,
 					labels,
 					commands,
+					clipboardMenu,
 					inObjectMode = session?.mode?.value == EditorMode.Object,
 					// A menu action has no Shift context, so it is always the plain single-entity toggle.
 					{ onToggleVisibility(false) },

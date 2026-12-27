@@ -1,10 +1,16 @@
 package org.umamo.ui.workspace.spaces.outliner
 
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.v2.runComposeUiTest
 import org.umamo.edit.EditorMode
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.PuppetModel
@@ -27,7 +33,10 @@ import kotlin.test.assertTrue
  */
 @OptIn(ExperimentalTestApi::class)
 class OutlinerMenuTest {
-	/** A part offers Select Hierarchy, the two toggles, Rename, Add Warp Deformer, then Delete and Delete Hierarchy, in that order. */
+	/**
+	 * A part offers Cut, Copy, Paste, Select Hierarchy, the two toggles, Rename, Add Warp Deformer, then Delete and
+	 * Delete Hierarchy, in that order.
+	 */
 	@Test
 	fun aPartsMenuListsEveryEntryInOrder() =
 		runComposeUiTest {
@@ -37,6 +46,9 @@ class OutlinerMenuTest {
 
 			val entries =
 				listOf(
+					harness.text.cut,
+					harness.text.copy,
+					harness.text.paste,
 					harness.text.selectHierarchy,
 					harness.text.toggleVisibility,
 					harness.text.toggleSelectable,
@@ -148,6 +160,52 @@ class OutlinerMenuTest {
 			assertEquals(listOf(OrgChild.Drawable(OutlinerIds.loose), OrgChild.Part(OutlinerIds.limbs)), model.rootChildren)
 		}
 
+	/** Copy takes the row the menu is opened on and not the selection, and Paste goes to the row it is picked on. */
+	@Test
+	fun copyAndPasteActOnTheRow() =
+		runComposeUiTest {
+			val harness = mountOutliner(model = withAMeshOnTheEye())
+			clickAt(slotPoint(harness.text.expand, OutlinerNames.HEAD))
+
+			secondaryClickAt(rowBox(OutlinerNames.LOOSE).center)
+			assertTrue(popupShows(harness.text.copy) && popupShows(harness.text.paste))
+			assertFalse(menuEntryPickable(harness.text.copy), "a drawable with no mesh is not copied")
+			assertFalse(menuEntryPickable(harness.text.paste), "nothing was copied")
+			clickMenuEntry(harness.text.selectHierarchy)
+			harness.session.setSelection(Selection(setOf(SelectionTarget.Part(OutlinerIds.limbs)), SelectionTarget.Part(OutlinerIds.limbs)))
+			waitForIdle()
+
+			secondaryClickAt(rowBox(OutlinerNames.EYE).center)
+			clickMenuEntry(harness.text.copy)
+			assertEquals(setOf(SelectionTarget.Part(OutlinerIds.limbs)), harness.session.selection.value.targets, "the selection is left alone")
+
+			secondaryClickAt(rowBox(OutlinerNames.LOOSE).center)
+			clickMenuEntry(harness.text.paste)
+
+			assertEquals(
+				listOf(OrgChild.Part(OutlinerIds.head), OrgChild.Drawable(OutlinerIds.loose), OrgChild.Drawable(DrawableId("eye_001")), OrgChild.Part(OutlinerIds.limbs)),
+				harness.session.model.value.rootChildren,
+			)
+		}
+
+	/** A paste never picks a parent deformer, so a deformer's row offers Cut and Copy and grays Paste. */
+	@Test
+	fun aDeformersRowGraysPaste() =
+		runComposeUiTest {
+			val harness = mountOutliner()
+			clickAt(slotPoint(harness.text.expand, harness.text.outlinerDeformers))
+			secondaryClickAt(rowBox(OutlinerNames.ROOT_WARP).center)
+			clickMenuEntry(harness.text.copy)
+
+			secondaryClickAt(rowBox(OutlinerNames.ROOT_WARP).center)
+			assertTrue(menuEntryPickable(harness.text.cut) && menuEntryPickable(harness.text.copy))
+			assertFalse(menuEntryPickable(harness.text.paste))
+			clickMenuEntry(harness.text.copy)
+
+			secondaryClickAt(rowBox(OutlinerNames.HEAD).center)
+			assertTrue(menuEntryPickable(harness.text.paste), "a part's row takes what was copied")
+		}
+
 	/** Rename from the menu opens the same inline field a double click does. */
 	@Test
 	fun renameFromTheMenuOpensTheField() =
@@ -206,6 +264,14 @@ class OutlinerMenuTest {
 			assertTrue(popupShows(harness.text.outlinerRename), "the menu is open")
 			assertFalse(popupShows(harness.text.outlinerAddWarp), "Edit mode does not list it")
 		}
+
+	/**
+	 * Whether the open menu's entry labelled [label] can be picked.
+	 *
+	 * @param String label The entry's label.
+	 * @return Boolean True when it is listed and not grayed.
+	 */
+	private fun ComposeUiTest.menuEntryPickable(label: String): Boolean = onAllNodes(hasText(label) and hasAnyAncestor(isPopup()) and hasClickAction()).fetchSemanticsNodes().isNotEmpty()
 
 	/**
 	 * The fixture model with a triangle mesh on the eye, so a warp can wrap it.

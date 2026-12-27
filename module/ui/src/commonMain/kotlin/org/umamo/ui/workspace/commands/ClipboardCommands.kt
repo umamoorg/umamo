@@ -1,10 +1,12 @@
 package org.umamo.ui.workspace.commands
 
 import org.umamo.edit.EditorSession
+import org.umamo.edit.SelectionTarget
 import org.umamo.edit.clipboard.ObjectCopy
 import org.umamo.edit.clipboard.canCopyObjects
 import org.umamo.edit.clipboard.objectCopyOf
 import org.umamo.ui.action.Command
+import org.umamo.ui.action.CommandArgumentAvailability
 import org.umamo.ui.action.CommandAvailability
 import org.umamo.ui.action.CommandSection
 import org.umamo.ui.action.CommandTable
@@ -16,7 +18,8 @@ import org.umamo.ui.transform.cutObjects
 
 /**
  * The clipboard commands, a block of the Edit menu.  They act on the object selection wherever the pointer is, so they
- * need no routing, and only in Object mode, where that selection is what is edited.
+ * need no routing, and only in Object mode, where that selection is what is edited.  Run with an object, as an Outliner
+ * row's menu runs them, they act on that one instead.
  *
  * None runs during a gesture, which has yet to put the objects where it shows them.
  *
@@ -25,7 +28,8 @@ import org.umamo.ui.transform.cutObjects
  * @param EditorClipboard       clipboard     The application's clipboard.
  * @param ScrubCancelController scrubCancel   Says whether a number field is being scrubbed.
  * @param Function?             pasteObjects  Pastes copied objects into the open document (pasteObjectsLauncher), handed
- *   them and whether objects can be edited at the moment it is called; null when no document is open.
+ *   them, the Outliner row Paste was picked on or null to go by the active object, and whether objects can be edited at
+ *   the moment it is called; null when no document is open.
  * @return List<Command> The commands to register.
  */
 internal fun clipboardCommands(
@@ -33,7 +37,7 @@ internal fun clipboardCommands(
 	availability: SessionAvailability,
 	clipboard: EditorClipboard,
 	scrubCancel: ScrubCancelController,
-	pasteObjects: ((held: ClipboardContent.Objects, editsObjects: () -> Boolean) -> Unit)?,
+	pasteObjects: ((held: ClipboardContent.Objects, clickedRow: SelectionTarget?, editsObjects: () -> Boolean) -> Unit)?,
 ): List<Command> {
 	/**
 	 * What Paste would paste into the open document.
@@ -50,51 +54,58 @@ internal fun clipboardCommands(
 	fun editsObjects(): Boolean = availability.inObjectMode.isAvailable() && !gestureRuns(editorSession, scrubCancel)
 
 	/**
-	 * Puts the selected objects on the clipboard, in place of what it held.
+	 * Copies the objects a command acts on to the clipboard, in place of what it held.
 	 *
-	 * @param EditorSession session The open document's session.
-	 * @return ObjectCopy? What was put there, or null when the selection holds nothing to copy.
+	 * @param EditorSession session  The open document's session.
+	 * @param Any?          argument What the command was run with.
+	 * @return ObjectCopy? What was put there, or null when there is nothing to copy.
 	 */
-	fun holdSelection(session: EditorSession): ObjectCopy? {
-		val selection = session.selection.value
+	fun hold(session: EditorSession, argument: Any?): ObjectCopy? {
+		val selection = selectionFor(argument, session)
 		val objects = session.model.value.objectCopyOf(selection.targets, selection.active) ?: return null
 		clipboard.content = ClipboardContent.Objects(objects, session.documentKey)
 
 		return objects
 	}
 
-	val canCopy = CommandAvailability { editsObjects() && editorSession?.canCopyObjects() == true }
+	val whileObjectsAreEdited = CommandAvailability(::editsObjects)
+	val withSomethingToCopy =
+		CommandArgumentAvailability { argument -> editorSession != null && editorSession.model.value.canCopyObjects(selectionFor(argument, editorSession).targets) }
 
 	return commandTable(
 		CommandTable.Clipboard,
 		Command(
 			"edit.cut",
 			title = Res.string.cmd_cut,
-			availability = canCopy,
+			availability = whileObjectsAreEdited,
+			availableFor = withSomethingToCopy,
 			group = CommandSection.EditClipboard,
-		) {
+		) { argument ->
 			val session = editorSession ?: return@Command
-			val objects = holdSelection(session) ?: return@Command
+			val objects = hold(session, argument) ?: return@Command
 			session.cutObjects(objects)
 		},
 		Command(
 			"edit.copy",
 			title = Res.string.cmd_copy,
-			availability = canCopy,
+			availability = whileObjectsAreEdited,
+			availableFor = withSomethingToCopy,
 			group = CommandSection.EditClipboard,
-		) {
+		) { argument ->
 			val session = editorSession ?: return@Command
-			val objects = holdSelection(session) ?: return@Command
+			val objects = hold(session, argument) ?: return@Command
 			session.emitNotice("notice.clipboard.copied", arguments = listOf(objects.targets.size.toString()))
 		},
 		Command(
 			"edit.paste",
 			title = Res.string.cmd_paste,
 			availability = CommandAvailability { pasteObjects != null && editsObjects() && pasteable() != null },
+			// A paste goes to a place in the parts tree, which a warp or bone is not, and never picks a parent deformer.
+			availableFor = { argument -> argument !is SelectionTarget.Deformer },
 			group = CommandSection.EditClipboard,
-		) {
+		) { argument ->
 			val held = pasteable() ?: return@Command
-			pasteObjects?.invoke(held, ::editsObjects)
+			pasteObjects?.invoke(held, argument as? SelectionTarget, ::editsObjects)
 		},
 	)
 }

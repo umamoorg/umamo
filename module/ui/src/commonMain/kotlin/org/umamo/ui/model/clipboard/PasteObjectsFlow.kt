@@ -29,9 +29,10 @@ import org.umamo.ui.transform.preparedPaste
  *
  * @param AtlasRepackHost host      The session, and what a pack of its atlas needs.
  * @param EditorClipboard clipboard The clipboard the objects came from.
- * @return Function The action, handed the objects and whether objects can be edited at the moment it is called.
+ * @return Function The action, handed the objects, the Outliner row Paste was picked on or null to go by the active
+ *   object, and whether objects can be edited at the moment it is called.
  */
-internal fun pasteObjectsLauncher(host: AtlasRepackHost, clipboard: EditorClipboard): (held: ClipboardContent.Objects, editsObjects: () -> Boolean) -> Unit {
+internal fun pasteObjectsLauncher(host: AtlasRepackHost, clipboard: EditorClipboard): (held: ClipboardContent.Objects, clickedRow: SelectionTarget?, editsObjects: () -> Boolean) -> Unit {
 	/**
 	 * Records what a paste made, unless something else has been copied since.
 	 *
@@ -44,8 +45,8 @@ internal fun pasteObjectsLauncher(host: AtlasRepackHost, clipboard: EditorClipbo
 		}
 	}
 
-	return { held, editsObjects ->
-		val prepared = host.session.preparedPaste(held.objects, held.lastPaste)
+	return { held, clickedRow, editsObjects ->
+		val prepared = host.session.preparedPaste(held.objects, held.lastPaste, clickedRow ?: host.session.selection.value.active)
 
 		if (prepared.objects.tilesToPack.isEmpty()) {
 			remember(held, host.session.commitPaste(prepared))
