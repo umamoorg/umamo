@@ -416,6 +416,11 @@ object Cmo3Export {
 				},
 				delete = { deleted -> structural.deleteGlue(deleted.meshA, deleted.meshB, deleted.ordinal) },
 			)
+
+		if (diff.parts.any { partDiff -> partDiff is EntityDiff.Deleted }) {
+			refreshedStructural().fileUnlistedGlues()
+		}
+
 		deletedAnything = deletedAnything || structural.deletedAnything
 
 		return StructuralOutcome(parameters, parameterGroups, parts, deformers, drawables, glues, deletedAnything)

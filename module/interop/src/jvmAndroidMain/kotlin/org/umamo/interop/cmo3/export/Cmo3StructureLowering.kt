@@ -58,6 +58,7 @@ import org.umamo.runtime.model.ParameterGroupId
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.ParameterKind
 import org.umamo.runtime.model.Part
+import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.findParameterGroup
 import org.umamo.runtime.model.partByDrawable
 
@@ -84,6 +85,9 @@ internal class Cmo3StructureLowering(
 	/** True once any deletion ran - the caller prunes the shared pool exactly once at the end. */
 	var deletedAnything: Boolean = false
 		private set
+
+	/** Which part of the edited model holds each drawable. */
+	private val partIdByDrawable: Map<DrawableId, PartId?> by lazy { edited.partByDrawable() }
 
 	/** The drawable shells this pass has made, by id: the index was read before them. */
 	private val synthesizedDrawables = HashMap<String, CArtMeshSource>()
@@ -323,8 +327,7 @@ internal class Cmo3StructureLowering(
 		}
 
 		val templateMesh = textureSource?.let(::editableMeshOf)
-		val ownerPartId = edited.partByDrawable()[editedDrawable.id]
-		val ownerGuid = ownerPartId?.let { index.partByIdStr[it.raw]?.guid } ?: index.rootPartSource?.guid
+		val ownerGuid = partHolding(editedDrawable.id)?.guid
 		val fresh = CArtMeshSource()
 		fresh.apply {
 			guid = freshGuidLike(textureSource?.guid as? Guid, "CDrawableGuid")
@@ -616,8 +619,7 @@ internal class Cmo3StructureLowering(
 		}
 
 		val template = index.glueSources.firstOrNull()
-		val ownerPartId = edited.partByDrawable()[editedGlue.meshA]
-		val ownerPart = ownerPartId?.let { index.partByIdStr[it.raw] } ?: index.rootPartSource
+		val ownerPart = partHolding(editedGlue.meshA)
 		val ownerGuid = ownerPart?.guid
 		val glueId = writtenGlueIdByGlue.getValue(editedGlue)
 		val fresh = CGlueSource()
@@ -687,14 +689,55 @@ internal class Cmo3StructureLowering(
 		}
 		editor.appendToGraphList(sourceSet, "CAffecterSourceSet", "_sources", sourceSet._sources, fresh, GraphListKind.CArrayList) { sourceSet._sources = it }
 
-		// CMO3: CPartSource field _childGuids - the owning part lists the glue's CAffecterGuid
-		// after its drawables and deformers; the editor's load-time verify repairs (and 5.4
-		// crashes on) an affecter absent from the part hierarchy.
 		if (ownerPart != null) {
-			editor.appendToGraphList(ownerPart, "CPartSource", "_childGuids", ownerPart._childGuids, glueGuid, GraphListKind.CArrayList) { ownerPart._childGuids = it }
+			listGlue(ownerPart, glueGuid)
 		}
 
 		return true
+	}
+
+	/**
+	 * The part a drawable of the edited model stands in, as the graph holds it.
+	 *
+	 * @param DrawableId drawableId The drawable.
+	 * @return CPartSource? The part, the root part for a drawable at the root, or null when the graph has no root part.
+	 */
+	private fun partHolding(drawableId: DrawableId): CPartSource? = partIdByDrawable[drawableId]?.let { partId -> index.partByIdStr[partId.raw] } ?: index.rootPartSource
+
+	/**
+	 * Lists a glue in a part, after what the part already holds.
+	 *
+	 * CMO3: CPartSource field _childGuids holds the glue's CAffecterGuid too.  The editor's load-time verify
+	 * repairs (and 5.4 crashes on) an affecter absent from the part hierarchy.
+	 *
+	 * @param CPartSource part     The part.
+	 * @param Any         glueGuid The glue's guid.
+	 */
+	private fun listGlue(part: CPartSource, glueGuid: Any) {
+		editor.appendToGraphList(part, "CPartSource", "_childGuids", part._childGuids, glueGuid, GraphListKind.CArrayList) { part._childGuids = it }
+	}
+
+	/**
+	 * Files every glue no part lists under the part holding its first mesh, which is where a created glue goes.
+	 * A part deleted without its meshes leaves its glues unlisted: the model does not say which part a glue
+	 * stands in, so no diff moves one.
+	 */
+	fun fileUnlistedGlues() {
+		val parts = index.userPartSources + listOfNotNull(index.rootPartSource)
+		val listedUuids = parts.flatMap { part -> elementsOf(part._childGuids) }.mapNotNullTo(HashSet()) { entry -> uuidOf(entry) }
+
+		for (glueSource in index.glueSources) {
+			val glueGuid = glueSource.guid ?: continue
+
+			if (uuidOf(glueGuid) in listedUuids) {
+				continue
+			}
+
+			val firstMesh = index.drawableIdStrByUuid[uuidOf(glueSource.targetArtMeshA_guid)] ?: continue
+			val part = partHolding(DrawableId(firstMesh)) ?: continue
+			lowerOwningPart(editor, glueSource, part)
+			listGlue(part, glueGuid)
+		}
 	}
 
 	/**
