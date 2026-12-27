@@ -8,6 +8,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalUriHandler
 import org.umamo.edit.EditorSession
+import org.umamo.render.SourceArtRasters
 import org.umamo.ui.LocalSettings
 import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.action.CommandTable
@@ -20,8 +21,11 @@ import org.umamo.ui.model.LocalPuppetViewportService
 import org.umamo.ui.model.LocalSelection
 import org.umamo.ui.model.LocalSessionAtlasPages
 import org.umamo.ui.model.LocalSourceArtRasters
+import org.umamo.ui.model.clipboard.LocalEditorClipboard
+import org.umamo.ui.model.clipboard.pasteObjectsLauncher
 import org.umamo.ui.model.mesh.generateMeshLauncher
 import org.umamo.ui.model.mesh.generateQuadMeshLauncher
+import org.umamo.ui.model.repack.AtlasRepackHost
 import org.umamo.ui.model.repack.atlasRepackLauncher
 import org.umamo.ui.progress.LocalProgressTracker
 import org.umamo.ui.settings.MESH_GENERATION_PRESET_KEY
@@ -34,6 +38,7 @@ import org.umamo.ui.workspace.commands.addCommands
 import org.umamo.ui.workspace.commands.atlasCommands
 import org.umamo.ui.workspace.commands.boneCommands
 import org.umamo.ui.workspace.commands.chromeCommands
+import org.umamo.ui.workspace.commands.clipboardCommands
 import org.umamo.ui.workspace.commands.controllerSlotCommands
 import org.umamo.ui.workspace.commands.displayCommands
 import org.umamo.ui.workspace.commands.documentCommands
@@ -180,6 +185,7 @@ internal fun RegisterShellCommands(
 	val sessionAtlasPages = LocalSessionAtlasPages.current
 	val puppetTextures = LocalPuppetTextures.current
 	val progress = LocalProgressTracker.current
+	val clipboard = LocalEditorClipboard.current
 	val repackAtlas: ((String?) -> Unit)? =
 		if (editorSession != null && artRasters != null) {
 			atlasRepackLauncher(
@@ -194,6 +200,24 @@ internal fun RegisterShellCommands(
 			)
 		} else {
 			null
+		}
+	// Paste, which packs like the repack when the copied art has left the atlas since.  A document with no store of its
+	// art has no tile for a paste to pack.
+	val pasteObjects =
+		editorSession?.let { session ->
+			pasteObjectsLauncher(
+				AtlasRepackHost(
+					session = session,
+					artRasters = artRasters ?: SourceArtRasters { null },
+					sessionAtlasPages = sessionAtlasPages,
+					premultipliedAlpha = puppetTextures?.premultipliedAlpha ?: false,
+					scope = shellScope,
+					report = { refusalReport -> commandRegistry.invoke("document.repackReport", refusalReport) },
+					rememberOptions = { _, _ -> },
+					progress = progress,
+				),
+				clipboard,
+			)
 		}
 	// Generate Mesh from Art and Generate Quad Mesh, the same shape: the run off-thread, its strip, and the
 	// window's memory of each command's last options, one run at a time across both; the settings' preset
@@ -235,6 +259,7 @@ internal fun RegisterShellCommands(
 			commandRegistry.registerAll(
 				buildList {
 					addAll(historyCommands(editorSession, availability, operationStrip))
+					addAll(clipboardCommands(editorSession, availability, clipboard, controllers.scrubCancel, pasteObjects))
 					addAll(objectCommands(editorSession, selection, availability))
 					addAll(relationCommands(editorSession, controllers.relationPick, routing, availability))
 					addAll(parameterCommands(editorSession, availability))

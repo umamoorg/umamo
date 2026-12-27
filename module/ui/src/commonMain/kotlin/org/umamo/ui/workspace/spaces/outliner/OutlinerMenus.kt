@@ -1,7 +1,9 @@
 package org.umamo.ui.workspace.spaces.outliner
 
 import org.umamo.edit.SelectionTarget
+import org.umamo.ui.action.CommandMenuRow
 import org.umamo.ui.action.CommandRegistry
+import org.umamo.ui.action.CommandSection
 import org.umamo.ui.kit.menu.MenuItem
 
 /** The command Select Hierarchy dispatches, so the palette and a future binding share the edit. */
@@ -10,6 +12,9 @@ private const val SELECT_HIERARCHY_COMMAND = "outliner.selectHierarchy"
 /** The command Add Warp Deformer dispatches, so the palette, the viewport's menu, and this row share the edit. */
 private const val ADD_BONE_COMMAND = "deformer.addBone"
 private const val ADD_WARP_COMMAND = "deformer.addWarp"
+
+/** A row's Cut, Copy, and Paste, to be run with the row's entity. */
+internal val CLIPBOARD_ROWS = listOf(CommandMenuRow.Members(CommandSection.EditClipboard))
 
 /**
  * Builds the context-menu entries for a real outliner row, by entity kind.  Selectability gates only viewport
@@ -22,7 +27,9 @@ private const val ADD_WARP_COMMAND = "deformer.addWarp"
  * @param OutlinerLabels  labels             The outliner's localized chrome.
  * @param CommandRegistry commands           The registry Select Hierarchy (with the row as its argument) and Add Warp Deformer
  *   dispatch through.
- * @param Boolean         inObjectMode       Whether the session is in Object mode, the only mode Add Warp Deformer is listed in.
+ * @param Function        clipboardMenu      The clipboard rows, each acting on the entity it is handed.
+ * @param Boolean         inObjectMode       Whether the session is in Object mode, the only mode the clipboard rows, Add Bone, and
+ *   Add Warp Deformer are listed in.
  * @param Function        onToggleVisibility Flips the entity's visibility.
  * @param Function        onToggleSelectable Flips the entity's selectability.
  * @param Function        onStartRename      Opens the inline rename.
@@ -34,6 +41,7 @@ internal fun outlinerRowMenuItems(
 	target: SelectionTarget,
 	labels: OutlinerLabels,
 	commands: CommandRegistry,
+	clipboardMenu: (argument: Any?) -> List<MenuItem>,
 	inObjectMode: Boolean,
 	onToggleVisibility: () -> Unit,
 	onToggleSelectable: () -> Unit,
@@ -41,6 +49,13 @@ internal fun outlinerRowMenuItems(
 	onRequestDelete: (cascade: Boolean) -> Unit,
 ): List<MenuItem> =
 	buildList {
+		val clipboardRows = if (inObjectMode) clipboardMenu(target) else emptyList()
+
+		if (clipboardRows.isNotEmpty()) {
+			addAll(clipboardRows)
+			add(MenuItem.Separator)
+		}
+
 		add(MenuItem.Action(labels.selectHierarchy, onSelect = { commands.invoke(SELECT_HIERARCHY_COMMAND, target) }))
 		add(MenuItem.Separator)
 		add(MenuItem.Action(labels.visibility, onSelect = onToggleVisibility))

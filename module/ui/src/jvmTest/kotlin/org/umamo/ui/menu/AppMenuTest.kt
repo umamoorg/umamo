@@ -122,11 +122,11 @@ class AppMenuTest {
 		assertEquals(listOf("Open Recent >", "  hero.uma"), menuOutline(fileMenu()).dropWhile { line -> !line.startsWith("Open Recent") }.take(2))
 	}
 
-	/** The Edit menu: the undo history, a rule, then the settings.  With no document there is nothing to undo. */
+	/** The Edit menu: the undo history, the clipboard, then the settings.  With no document there is nothing to undo or copy. */
 	@Test
 	fun theEditMenuIsItsFamily() {
 		assertEquals(
-			listOf("Undo (off)", "Redo (off)", "---", "Settings…"),
+			listOf("Undo (off)", "Redo (off)", "---", "Cut (off)", "Copy (off)", "Paste (off)", "---", "Settings…"),
 			menuOutline(familyMenuOf(CommandFamily.Edit, registryOverEveryTable())),
 		)
 	}
@@ -214,7 +214,7 @@ class AppMenuTest {
 						"file.exportImage",
 						"file.exit",
 					),
-				CommandFamily.Edit to listOf("edit.undo", "edit.redo", "edit.preferences"),
+				CommandFamily.Edit to listOf("edit.undo", "edit.redo", "edit.cut", "edit.copy", "edit.paste", "edit.preferences"),
 				CommandFamily.Workspace to
 					listOf(
 						"workspace.prev",
@@ -270,6 +270,6 @@ class AppMenuTest {
 			runOnIdle { commands.registerAll(everyCommandTable()) }
 			waitForIdle()
 
-			assertEquals(listOf("Undo (off)", "Redo (off)", "---", "Settings…"), menuOutline(checkNotNull(editMenu)()), "the registration recomposed the menu")
+			assertEquals(listOf("Undo (off)", "Redo (off)", "---", "Cut (off)", "Copy (off)", "Paste (off)", "---", "Settings…"), menuOutline(checkNotNull(editMenu)()), "the registration recomposed the menu")
 		}
 }

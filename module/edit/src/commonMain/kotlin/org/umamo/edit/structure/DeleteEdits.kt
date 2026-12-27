@@ -293,11 +293,14 @@ fun EditorSession.deletePart(id: PartId, cascade: Boolean) {
  * Records a deletion as one undo step, with the object selection kept to what the model still holds
  * ([Selection.prunedTo]), so nothing deleted stays selected.  A model that deleted nothing records nothing.
  *
+ * Keeping what a deleted deformer carried where it rests needs the evaluator, which :edit cannot see, so a caller that
+ * deletes one computes the model and this records it.
+ *
  * @param Change      change  The edit descriptor.
  * @param PuppetModel deleted The model after the deletion.
  * @return Boolean True when a step was recorded.
  */
-private fun EditorSession.commitDeletion(change: Change, deleted: PuppetModel): Boolean {
+fun EditorSession.commitDeletion(change: Change, deleted: PuppetModel): Boolean {
 	if (deleted === model.value) {
 		return false
 	}
@@ -332,7 +335,7 @@ class DeletionTargets(val drawableIds: List<DrawableId>, val deformerIds: List<D
 
 /**
  * What Delete would delete: the selected drawables, warps, and bones, in Object mode.  A selected part is left
- * alone, as Duplicate leaves it: a part is deleted from its Outliner row, which says whether its contents go with it.
+ * alone: a part is deleted from its Outliner row, which says whether its contents go with it.
  *
  * @return DeletionTargets? The targets, or null outside Object mode or with nothing of those kinds selected.
  */
@@ -348,17 +351,6 @@ fun EditorSession.deletionTargets(): DeletionTargets? {
 
 	return if (drawableIds.isEmpty() && deformerIds.isEmpty()) null else DeletionTargets(drawableIds, deformerIds)
 }
-
-/**
- * Commits a deletion of several objects as ONE undo step, with what was deleted gone from the selection.  Keeping
- * what the deleted deformers carried where it rests needs the evaluator, which :edit cannot see, so the caller
- * computes the model and this records it.
- *
- * @param DrawableChange.DeleteObjects change  The edit descriptor.
- * @param PuppetModel                  deleted The model with the objects deleted and what they carried kept in place.
- * @return Boolean True when a step was recorded.
- */
-fun EditorSession.commitObjectDelete(change: DrawableChange.DeleteObjects, deleted: PuppetModel): Boolean = commitDeletion(change, deleted)
 
 /**
  * Deletes the entity named by [target] as one undo step.  [cascade] applies only to a part (a drawable or a

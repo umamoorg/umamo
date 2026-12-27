@@ -70,6 +70,9 @@
 ## Inconsistencies
 * Lattice is in the pose key pie menu instead of warp deformer.  I need to decide how to standardize this terminology.
 
+## Viewport
+* Reorganize context menu.  It's crowded.
+
 ## Refactoring
 * Commands
 	* *Commands.kt should inherit from the same base class and set definitions for functions.

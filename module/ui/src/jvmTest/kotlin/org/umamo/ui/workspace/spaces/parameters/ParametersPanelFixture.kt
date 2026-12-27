@@ -105,6 +105,9 @@ import org.umamo.ui.model.artwork.LocalSourceWatch
 import org.umamo.ui.model.artwork.SourceFilePresence
 import org.umamo.ui.model.artwork.SourceSuggestionState
 import org.umamo.ui.model.artwork.SourceWatchState
+import org.umamo.ui.model.clipboard.EditorClipboard
+import org.umamo.ui.model.clipboard.pasteHost
+import org.umamo.ui.model.clipboard.pasteObjectsLauncher
 import org.umamo.ui.model.rememberSessionEditorState
 import org.umamo.ui.resources.*
 import org.umamo.ui.theme.UmamoTheme
@@ -134,6 +137,7 @@ import org.umamo.ui.workspace.commands.ReplaceRequest
 import org.umamo.ui.workspace.commands.SessionAvailability
 import org.umamo.ui.workspace.commands.addCommands
 import org.umamo.ui.workspace.commands.chromeCommands
+import org.umamo.ui.workspace.commands.clipboardCommands
 import org.umamo.ui.workspace.commands.fileArtworkCommands
 import org.umamo.ui.workspace.commands.inMemorySettings
 import org.umamo.ui.workspace.commands.keyformCommands
@@ -505,6 +509,9 @@ private fun keyedTriangle(id: DrawableId, axes: List<KeyformAxis>): Drawable {
  * @property String outlinerDelete         The outliner's Delete entry.
  * @property String deleteHierarchy        The outliner's Delete Hierarchy entry.
  * @property String outlinerAddWarp        The outliner's Add Warp Deformer entry.
+ * @property String cut                    The outliner's Cut entry.
+ * @property String copy                   The outliner's Copy entry.
+ * @property String paste                  The outliner's Paste entry.
  * @property String sourcesUnboundArt      The Sources space's row for art bound to no layer.
  * @property String sourcesFileMenu        The accessible name of a file row's actions chip.
  * @property String sourcesFileReplace     The Sources space's Replace Artwork entry.
@@ -584,6 +591,9 @@ internal class PanelText(
 	val outlinerDelete: String,
 	val deleteHierarchy: String,
 	val outlinerAddWarp: String,
+	val cut: String,
+	val copy: String,
+	val paste: String,
 	val sourcesUnboundArt: String,
 	val sourcesFileMenu: String,
 	val sourcesFileReplace: String,
@@ -677,6 +687,7 @@ internal class ParametersPanelHarness(
 	/** The number-field scrub seam, one instance shared by the fields and the key ladder, as the shell shares it. */
 	val scrubCancel = ScrubCancelController()
 	val overlays = ShellOverlayState()
+	val clipboard = EditorClipboard()
 	val registry = CommandRegistry()
 	val keymap = Keymap(mapOf(parseKeyChord("primary+KeyS")!! to PANEL_SHORTCUT_COMMAND))
 	val rootFocus = FocusRequester()
@@ -867,6 +878,7 @@ internal fun ComposeUiTest.mountParametersPanel(harness: ParametersPanelHarness)
 		// No selection handle: each reads the selection off the session.
 		harness.registry.registerAll(objectCommands(harness.session, null, SessionAvailability(harness.session)))
 		harness.registry.registerAll(addCommands(harness.session, CommandRouting { null }, SessionAvailability(harness.session)))
+		harness.registry.registerAll(clipboardCommands(harness.session, SessionAvailability(harness.session), harness.clipboard, harness.scrubCancel, pasteObjectsLauncher(pasteHost(harness.session), harness.clipboard)))
 	}
 
 	if (harness.showSources) {
@@ -931,6 +943,9 @@ internal fun ComposeUiTest.mountParametersPanel(harness: ParametersPanelHarness)
 				outlinerDelete = stringResource(Res.string.outliner_menu_delete),
 				deleteHierarchy = stringResource(Res.string.outliner_menu_delete_hierarchy),
 				outlinerAddWarp = stringResource(Res.string.cmd_deformer_add_warp),
+				cut = stringResource(Res.string.cmd_cut),
+				copy = stringResource(Res.string.cmd_copy),
+				paste = stringResource(Res.string.cmd_paste),
 				sourcesUnboundArt = stringResource(Res.string.sources_unbound_art),
 				sourcesFileMenu = stringResource(Res.string.sources_file_menu),
 				sourcesFileReplace = stringResource(Res.string.sources_file_menu_replace),

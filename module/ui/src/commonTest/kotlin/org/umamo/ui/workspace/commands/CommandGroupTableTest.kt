@@ -83,7 +83,7 @@ class CommandGroupTableTest {
 				CommandFamily.File to listOf(CommandSection.FileDocument, CommandSection.FileSession),
 				CommandFamily.FileImport to listOf(CommandSection.ImportArtwork, CommandSection.ImportPuppet),
 				CommandFamily.FileExport to listOf(CommandSection.ExportPuppet, CommandSection.ExportImage),
-				CommandFamily.Edit to listOf(CommandSection.EditHistory, CommandSection.EditSettings),
+				CommandFamily.Edit to listOf(CommandSection.EditHistory, CommandSection.EditClipboard, CommandSection.EditSettings),
 				CommandFamily.Select to listOf(CommandSection.SelectEverything, CommandSection.SelectByKind),
 				CommandFamily.Workspace to
 					listOf(CommandSection.WorkspaceSwitch, CommandSection.WorkspaceManage, CommandSection.WorkspaceTab, CommandSection.WorkspaceFiles),

@@ -47,12 +47,15 @@ import org.umamo.ui.model.LocalPuppet
 import org.umamo.ui.resources.Res
 import org.umamo.ui.resources.cmd_bone_auto_name_sides_row
 import org.umamo.ui.resources.cmd_bone_flip_names_row
+import org.umamo.ui.resources.cmd_copy
+import org.umamo.ui.resources.cmd_cut
 import org.umamo.ui.resources.cmd_object_bind_automatic_row
 import org.umamo.ui.resources.cmd_object_bind_empty_row
 import org.umamo.ui.resources.cmd_object_bind_envelope_row
 import org.umamo.ui.resources.cmd_object_clear_parent
 import org.umamo.ui.resources.cmd_object_delete
 import org.umamo.ui.resources.cmd_object_set_parent
+import org.umamo.ui.resources.cmd_paste
 import org.umamo.ui.resources.cmd_vertex_group_assign_row
 import org.umamo.ui.resources.cmd_vertex_group_deselect_row
 import org.umamo.ui.resources.cmd_vertex_group_pie
@@ -222,6 +225,37 @@ class ViewportContextMenuTest {
 			assertEquals(0, rowsReading("Insert Key"), "keying is Pose mode's")
 			assertEquals(0, rowsReading("Close Area"), "the area menu stays on the header")
 			assertEquals(1, host.presses, "the surface still saw the press")
+		}
+
+	/** Object mode's menu opens with the clipboard, and its rows act on the selection. */
+	@Test
+	fun theClipboardRowsActOnTheSelectionInObjectModeAlone() =
+		runComposeUiTest {
+			val session = commandFixtureSession(EditorMode.Object)
+			val art = SelectionTarget.Drawable(session.model.value.drawables.single().id)
+			session.setSelection(Selection(setOf(art), art))
+			var labels = emptyList<String>()
+			mount(session) { labels = listOf(stringResource(Res.string.cmd_cut), stringResource(Res.string.cmd_copy), stringResource(Res.string.cmd_paste)) }
+
+			rightClickTheSurface()
+			assertEquals(listOf(1, 1, 0), labels.map { label -> menuRowsReading(label, pickable = true) }, "nothing was copied yet, so Paste is grayed")
+			assertEquals(1, menuRowsReading(labels.last()), "and still listed")
+			clickMenuRow(labels[1])
+
+			rightClickTheSurface()
+			clickMenuRow(labels[2])
+			assertEquals(2, session.model.value.drawables.size)
+
+			rightClickTheSurface()
+			clickMenuRow(labels[0])
+			assertEquals(listOf(art.id), session.model.value.drawables.map { drawable -> drawable.id }, "Cut took the pasted one, which the paste selected")
+
+			session.setMode(EditorMode.Edit)
+			waitForIdle()
+			assertEquals(EditorMode.Edit, session.mode.value)
+			rightClickTheSurface()
+			assertEquals(1, popups())
+			assertEquals(listOf(0, 0, 0), labels.map { label -> menuRowsReading(label) })
 		}
 
 	@Test

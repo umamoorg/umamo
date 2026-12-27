@@ -142,7 +142,7 @@ class ObjectCopyReferenceTest {
 			model.sources.forEach { source -> add(source.id) }
 		}
 
-	private fun PuppetModel.pasted(objects: ObjectCopy): PastedObjects = withObjectsPasted(objects) { _, unwrapped, _ -> unwrapped }
+	private fun PuppetModel.pasted(objects: ObjectCopy): PastedObjects = withObjectsPasted(objects, PasteLanding.BesideOriginals()) { _, unwrapped, _ -> unwrapped }
 
 	@Test
 	fun theRigHasOneOfEveryReference() {
@@ -179,7 +179,7 @@ class ObjectCopyReferenceTest {
 				pasted.model.glues.filterNot { glue -> model.glues.any { original -> original === glue } }
 		val named = pastedObjects.flatMap(::idsIn).filter { found -> found.id is PartId || found.id is DrawableId || found.id is DeformerId }
 
-		assertEquals(model.parts.size + (model.drawables.size - 1) + model.deformers.size + model.glues.size, pastedObjects.size, "everything but the drawable with no mesh")
+		assertEquals(model.parts.size + model.drawables.size + model.deformers.size + model.glues.size, pastedObjects.size)
 		assertEquals(emptyList(), named.filter { found -> found.field !in leftAlone && found.id !in copies })
 	}
 }

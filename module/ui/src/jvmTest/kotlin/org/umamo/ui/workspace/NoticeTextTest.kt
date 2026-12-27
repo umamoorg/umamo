@@ -6,6 +6,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.umamo.edit.OperatorParameter
 import org.umamo.edit.VertexGroupRef
 import org.umamo.edit.WeightTool
+import org.umamo.edit.change.ClipboardChange
 import org.umamo.edit.change.WeightChange
 import org.umamo.edit.weight.BindMethod
 import org.umamo.edit.weight.WEIGHT_LIMIT_DEFAULT
@@ -16,7 +17,15 @@ import org.umamo.edit.weight.weightToolParameters
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.ui.resources.Res
+import org.umamo.ui.resources.history_object_cut
+import org.umamo.ui.resources.history_object_paste
 import org.umamo.ui.resources.history_unknown
+import org.umamo.ui.resources.notice_clipboard_baked_atlas
+import org.umamo.ui.resources.notice_clipboard_copied
+import org.umamo.ui.resources.notice_clipboard_cut
+import org.umamo.ui.resources.notice_clipboard_pasted
+import org.umamo.ui.resources.notice_clipboard_pasted_without_links
+import org.umamo.ui.resources.notice_clipboard_superseded
 import org.umamo.ui.resources.notice_edit_skin_weights_differ
 import org.umamo.ui.resources.notice_import_skinning_kept
 import org.umamo.ui.resources.notice_mesh_skinned
@@ -163,5 +172,47 @@ class NoticeTextTest {
 			assertTrue(toolRowLabels.none { (key, label) -> label == key || label.isEmpty() }, "every row of a tool has a label: $toolRowLabels")
 			assertEquals(toolRowLabels.size, toolRowLabels.values.distinct().size, "and no two share one: $toolRowLabels")
 			assertTrue(subsetLabels.none { label -> label in subsetKeys } && subsetLabels.distinct().size == 2, "as has each choice of groups: $subsetLabels")
+		}
+
+	/**
+	 * Copy and Paste each say how many, a paste that lost links says how many of those, one that was not made says why,
+	 * and the paste has a History label.
+	 */
+	@Test
+	fun theClipboardReadsItsOwnNoticesAndHistoryLabels() =
+		runComposeUiTest {
+			var shown = emptyList<String>()
+			var messages = emptyList<String>()
+			var labels = emptyList<String>()
+			var labelTexts = emptyList<String>()
+
+			setContent {
+				shown =
+					listOf(
+						noticeText("notice.clipboard.cut", listOf("3")),
+						noticeText("notice.clipboard.copied", listOf("3")),
+						noticeText("notice.clipboard.pasted", listOf("3")),
+						noticeText("notice.clipboard.pastedWithoutLinks", listOf("3", "2")),
+						noticeText("notice.clipboard.superseded", emptyList()),
+						noticeText("notice.clipboard.bakedAtlas", emptyList()),
+					)
+				messages =
+					listOf(
+						stringResource(Res.string.notice_clipboard_cut, 3),
+						stringResource(Res.string.notice_clipboard_copied, 3),
+						stringResource(Res.string.notice_clipboard_pasted, 3),
+						stringResource(Res.string.notice_clipboard_pasted_without_links, 3, 2),
+						stringResource(Res.string.notice_clipboard_superseded),
+						stringResource(Res.string.notice_clipboard_baked_atlas),
+					)
+				labels = listOf(changeLabel(ClipboardChange.Cut(emptyList()).labelKey), changeLabel(ClipboardChange.Paste(emptyList()).labelKey))
+				labelTexts = listOf(stringResource(Res.string.history_object_cut), stringResource(Res.string.history_object_paste))
+			}
+
+			waitForIdle()
+
+			assertEquals(messages, shown)
+			assertEquals(6, messages.distinct().size)
+			assertEquals(labelTexts, labels)
 		}
 }

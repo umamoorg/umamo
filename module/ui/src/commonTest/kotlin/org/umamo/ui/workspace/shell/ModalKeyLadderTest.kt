@@ -50,6 +50,9 @@ import org.umamo.ui.kit.menu.MenuBarController
 import org.umamo.ui.kit.textentry.InlineEditController
 import org.umamo.ui.kit.textentry.KeyCaptureController
 import org.umamo.ui.model.SelectionHandle
+import org.umamo.ui.model.clipboard.EditorClipboard
+import org.umamo.ui.model.clipboard.pasteHost
+import org.umamo.ui.model.clipboard.pasteObjectsLauncher
 import org.umamo.ui.model.repack.AtlasRepackReport
 import org.umamo.ui.resources.Res
 import org.umamo.ui.resources.cmd_mesh_grab
@@ -66,6 +69,9 @@ import org.umamo.ui.workspace.ShellOverlayState
 import org.umamo.ui.workspace.area.AreaCorner
 import org.umamo.ui.workspace.area.AreaDragController
 import org.umamo.ui.workspace.area.SplitterDragCancelController
+import org.umamo.ui.workspace.commands.SessionAvailability
+import org.umamo.ui.workspace.commands.clipboardCommands
+import org.umamo.ui.workspace.commands.registerAll
 import org.umamo.ui.workspace.commands.shellCommandTables
 import org.umamo.ui.workspace.export.ExportOptionsRequest
 import org.umamo.ui.workspace.rowdrag.RowDragCancelController
@@ -838,6 +844,34 @@ class ModalKeyLadderTest {
 
 		assertTrue(escape(state))
 		assertTrue(inline.cancelled)
+	}
+
+	/** Every live text field parks its cancel here, so Ctrl+X, Ctrl+C, and Ctrl+V over a selected object still act on text. */
+	@Test
+	fun theClipboardChordsReachALiveTextFieldInsteadOfTheirCommands() {
+		val session = session()
+		val clipboard = EditorClipboard()
+		val registry = CommandRegistry()
+		registry.registerAll(clipboardCommands(session, SessionAvailability(session), clipboard, ScrubCancelController(), pasteObjectsLauncher(pasteHost(session), clipboard)))
+		val keymap = Keymap.fromSpecs(keymapPresetSpecs("default"))
+		val typing = ShellModalState(inlineEditController = RecordingInlineEdit().controller, commandRegistry = registry, keymap = keymap, editorSession = session)
+		val drawableCount = session.model.value.drawables.size
+
+		assertFalse(press(Key.X, typing, primaryModifier = true))
+		assertFalse(press(Key.C, typing, primaryModifier = true))
+		assertNull(clipboard.content)
+		assertEquals(drawableCount, session.model.value.drawables.size)
+
+		val idle = ShellModalState(commandRegistry = registry, keymap = keymap, editorSession = session)
+		assertTrue(press(Key.C, idle, primaryModifier = true), "with no field live the chord is the command's")
+		assertNotNull(clipboard.content)
+
+		assertFalse(press(Key.V, typing, primaryModifier = true))
+		assertEquals(drawableCount, session.model.value.drawables.size)
+		assertTrue(press(Key.V, idle, primaryModifier = true))
+		assertEquals(drawableCount + 1, session.model.value.drawables.size)
+		assertTrue(press(Key.X, idle, primaryModifier = true))
+		assertEquals(drawableCount, session.model.value.drawables.size)
 	}
 
 	// ---------------------------------------------------------------------------------------------

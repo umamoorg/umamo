@@ -1,6 +1,7 @@
 package org.umamo.edit.clipboard
 
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.structure.containerByChild
 import org.umamo.runtime.eval.allAxes
 import org.umamo.runtime.model.BlendShapeBinding
 import org.umamo.runtime.model.ChannelGrids
@@ -22,38 +23,60 @@ import org.umamo.runtime.model.withDerivedRenderRoot
  * no later edit reaches a copy.  Its objects keep the ids they had there.  A reference to something that was not
  * copied is left as it was, for the paste to resolve.
  *
- * @property PuppetModel      model       The copied parts and drawables, the copied deformers and the parents above
- *   them, and the glue, parameters, art tiles, and artwork entries those use.
- * @property List<DeformerId> deformerIds The deformers of [model] that were copied.  The others are there only to say
- *   where the art was, should its parent be gone by the time of the paste.
+ * @property PuppetModel                model         The copied parts and drawables, the copied deformers and the parents
+ *   above them, and the glue, parameters, art tiles, and artwork entries those use.
+ * @property List<DeformerId>           deformerIds   The deformers of [model] that were copied.  The others are there only
+ *   to say where the art was, should its parent be gone by the time of the paste.
+ * @property Set<SelectionTarget>       targets       Everything that was copied, what a copied part brought included.
+ * @property SelectionTarget            active        The one of [targets] whose pasted object is to be the active one.
+ * @property Map<OrgChild, PlaceInTree> places        Where each part and drawable at [model]'s top level was in the
+ *   document.  One the parts tree did not list has no entry.
+ * @property List<DeformerId>           deformerOrder Every deformer the document had, copied or not, in its order.
  */
 class ObjectCopy(
 	val model: PuppetModel,
 	val deformerIds: List<DeformerId>,
+	val targets: Set<SelectionTarget>,
+	val active: SelectionTarget,
+	val places: Map<OrgChild, PlaceInTree>,
+	val deformerOrder: List<DeformerId>,
+)
+
+/**
+ * Where a part or drawable was in the parts tree.
+ *
+ * @property PartId?        container The part that held it, or null for the top level.
+ * @property List<OrgChild> siblings  Everything [container] held, itself included, in order.
+ */
+class PlaceInTree(
+	val container: PartId?,
+	val siblings: List<OrgChild>,
 )
 
 /**
  * Copies the objects [targets] names.  A part brings its sub-parts and drawables, and not the deformers filed in it.
- * A deformer brings nothing with it, and a drawable with no mesh is left out.
+ * A deformer brings nothing with it.  A drawable with no mesh is copied only with a part it is in.
  *
  * @param Collection<SelectionTarget> targets The objects, in the order their copies are to be numbered.
+ * @param SelectionTarget?            active  The active one of them.  The last one copied stands in for one that is not
+ *   among them.
  * @return ObjectCopy? The copy, or null when [targets] names nothing that can be copied.
  */
-fun PuppetModel.objectCopyOf(targets: Collection<SelectionTarget>): ObjectCopy? {
+fun PuppetModel.objectCopyOf(targets: Collection<SelectionTarget>, active: SelectionTarget? = null): ObjectCopy? {
 	val drawableById = drawables.associateBy { drawable -> drawable.id }
 	val partIds = LinkedHashSet<PartId>()
 	val drawableIds = LinkedHashSet<DrawableId>()
 	val deformerIds = LinkedHashSet<DeformerId>()
 
 	/**
-	 * Takes a part and everything under it, or a drawable that has a mesh.
+	 * Takes a part and everything under it, or a drawable.
 	 *
 	 * @param OrgChild child The part or drawable.
 	 */
 	fun take(child: OrgChild) {
 		when (child) {
 			is OrgChild.Drawable -> {
-				if (drawableById[child.id]?.mesh != null) {
+				if (child.id in drawableById) {
 					drawableIds.add(child.id)
 				}
 			}
@@ -75,7 +98,9 @@ fun PuppetModel.objectCopyOf(targets: Collection<SelectionTarget>): ObjectCopy? 
 			}
 
 			is SelectionTarget.Drawable -> {
-				take(OrgChild.Drawable(target.id))
+				if (drawableById[target.id]?.mesh != null) {
+					take(OrgChild.Drawable(target.id))
+				}
 			}
 
 			is SelectionTarget.Deformer -> {
@@ -116,12 +141,43 @@ fun PuppetModel.objectCopyOf(targets: Collection<SelectionTarget>): ObjectCopy? 
 			sources = sources.filter { source -> source.id in sourceIds },
 		)
 	val usedParameters = copied.parameterIdsInUse()
+	val containers = containerByChild()
+	val copiedTargets =
+		buildSet {
+			partIds.mapTo(this) { id -> SelectionTarget.Part(id) }
+			drawableIds.mapTo(this) { id -> SelectionTarget.Drawable(id) }
+			deformerIds.mapTo(this) { id -> SelectionTarget.Deformer(id) }
+		}
 
 	return ObjectCopy(
 		model = copied.copy(parameters = parameters.filter { parameter -> parameter.id in usedParameters }).withDerivedRenderRoot(),
 		deformerIds = deformerIds.toList(),
+		targets = copiedTargets,
+		active = active?.takeIf(copiedTargets::contains) ?: targets.last(copiedTargets::contains),
+		places =
+			copied.rootChildren.filter(containers::containsKey).associateWith { child ->
+				val container = containers[child]
+
+				PlaceInTree(container, if (container == null) rootChildren else partById.getValue(container).children)
+			},
+		deformerOrder = deformers.map { deformer -> deformer.id },
 	)
 }
+
+/**
+ * Whether [targets] names anything a copy takes ([objectCopyOf]).
+ *
+ * @param Collection<SelectionTarget> targets The objects.
+ * @return Boolean True when it does.
+ */
+fun PuppetModel.canCopyObjects(targets: Collection<SelectionTarget>): Boolean =
+	targets.any { target ->
+		when (target) {
+			is SelectionTarget.Part -> target.id in partById
+			is SelectionTarget.Drawable -> drawables.any { drawable -> drawable.id == target.id && drawable.mesh != null }
+			is SelectionTarget.Deformer -> target.id in deformerById
+		}
+	}
 
 /**
  * Parts and drawables in the order the Outliner lists them, those it does not list at the end.

@@ -9,6 +9,8 @@ import org.umamo.edit.structure.firstFreeSuffixed
 import org.umamo.edit.structure.firstFreeSuffixedId
 import org.umamo.edit.structure.withDeformerDeleted
 import org.umamo.edit.structure.withInsertions
+import org.umamo.runtime.model.ArtFrame
+import org.umamo.runtime.model.AtlasTile
 import org.umamo.runtime.model.AtlasTileId
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
@@ -19,16 +21,16 @@ import org.umamo.runtime.model.Glue
 import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.OrgChild
-import org.umamo.runtime.model.OrgInsertion
-import org.umamo.runtime.model.OrgSlot
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.ParameterNode
 import org.umamo.runtime.model.Part
 import org.umamo.runtime.model.PartId
-import org.umamo.runtime.model.PuppetAtlas
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.SkinBinding
+import org.umamo.runtime.model.artLayerOf
+import org.umamo.runtime.model.artUvCarryAffine
 import org.umamo.runtime.model.deformerChain
+import org.umamo.runtime.model.lineageRoot
 import org.umamo.runtime.model.unsuffixed
 import org.umamo.runtime.model.unsuffixedId
 import org.umamo.runtime.model.withDerivedRenderRoot
@@ -57,13 +59,16 @@ sealed interface DroppedReference {
 /**
  * A model with copied objects pasted into it, and what the paste did.
  *
- * @property PuppetModel                 model             The model with the pasted objects.
- * @property Map<DrawableId, DrawableId> drawableCopies    Each copied drawable's pasted one, in the order copied.
- * @property Map<DeformerId, DeformerId> deformerCopies    Each copied deformer's pasted one, in the order copied.
- * @property Map<PartId, PartId>         partCopies        Each copied part's pasted one, in the order copied.
- * @property List<ParameterId>           addedParameters   The parameters the model did not have.
- * @property List<AtlasTileId>           addedTiles        The art tiles the model did not have, which are on no page yet.
- * @property List<DroppedReference>      droppedReferences The links that could not be kept.
+ * @property PuppetModel                           model             The model with the pasted objects.
+ * @property Map<DrawableId, DrawableId>           drawableCopies    Each copied drawable's pasted one, in the order copied.
+ * @property Map<DeformerId, DeformerId>           deformerCopies    Each copied deformer's pasted one, in the order copied.
+ * @property Map<PartId, PartId>                   partCopies        Each copied part's pasted one, in the order copied.
+ * @property List<ParameterId>                     addedParameters   The parameters the model did not have.
+ * @property List<AtlasTileId>                     tilesToPack       The art tiles of [model] that are on no page, where the
+ *   copied art was on one.  Pasted drawables sample them, so they have to be packed before the paste is done.
+ * @property List<DroppedReference>                droppedReferences The links that could not be kept.
+ * @property Map<SelectionTarget, SelectionTarget> copies            The three maps of copies as one: the parts, the drawables, then the deformers.
+ * @property SelectionTarget                       active            The one of [copies] that is to be the active object.
  */
 class PastedObjects(
 	val model: PuppetModel,
@@ -71,31 +76,36 @@ class PastedObjects(
 	val deformerCopies: Map<DeformerId, DeformerId>,
 	val partCopies: Map<PartId, PartId>,
 	val addedParameters: List<ParameterId>,
-	val addedTiles: List<AtlasTileId>,
+	val tilesToPack: List<AtlasTileId>,
 	val droppedReferences: List<DroppedReference>,
+	val copies: Map<SelectionTarget, SelectionTarget>,
+	val active: SelectionTarget,
 )
 
 /**
- * Pastes [objects] into this model, each beside the object it was copied from, or at the end when that one is gone.
+ * Pastes [objects] into this model where [landing] says.
  *
- * An id or name nothing in the model has is kept, and any other takes the next free number.  A reference goes to the
- * copy of what it names when that was copied too, and otherwise to the object the model has by that id.  A parameter,
- * art tile, or artwork entry the model lacks is added back, and a mask or a weight with nothing left to name is
- * dropped.  An object whose parent is gone goes under the nearest ancestor that is left.
+ * An id or name nothing in the model has is kept, and any other takes the next free number, except that an object back
+ * under its own id keeps its name whatever else is named that.  A reference goes to the copy of what it names when that
+ * was copied too, and otherwise to the object the model has by that id.  A parameter, art tile, or artwork entry the
+ * model lacks is added back, and a mask or a weight with nothing left to name is dropped.  An object whose parent is
+ * gone goes under the nearest ancestor that is left, and one whose art was reloaded shows the art the model has now.
  *
  * The same id has to mean the same object, so this is for the document the copy was taken from.
  *
  * Keeping art in place under another parent needs the evaluator, which :edit cannot see, so the caller hands [rehome].
  * It is called once for each parent that is gone, the deepest first.
  *
- * @param ObjectCopy objects The copied objects.
- * @param Function   rehome  Given the model with the objects under the parent that is gone, the model with that parent
+ * @param ObjectCopy   objects The copied objects.
+ * @param PasteLanding landing Where they go in the parts tree, and beside which deformers.
+ * @param Function     rehome  Given the model with the objects under the parent that is gone, the model with that parent
  *   taken out and its children's numbers untouched, and the parent's id: the second model with those children kept in
  *   place.
  * @return PastedObjects The model with the objects, and what the paste did.
  */
 fun PuppetModel.withObjectsPasted(
 	objects: ObjectCopy,
+	landing: PasteLanding,
 	rehome: (before: PuppetModel, unwrapped: PuppetModel, removedId: DeformerId) -> PuppetModel,
 ): PastedObjects {
 	val copied = objects.model
@@ -107,20 +117,20 @@ fun PuppetModel.withObjectsPasted(
 	// The parents that are gone stand in the model only until everything under them is placed, so they take their ids
 	// last and never push a copy to another number.
 	val standIns = idsOfCopies(missingParents.map { deformer -> deformer.id }, deformers.map { deformer -> deformer.id } + deformerCopies.values, DeformerId::raw, ::DeformerId)
-	val links = PastedLinks(this, drawableCopies, deformerCopies, partCopies, standIns)
+	val art = artFor(copied)
+	val links = PastedLinks(this, drawableCopies, deformerCopies, partCopies, standIns, art.tileCopies)
 
-	val withArt = withArtOf(copied)
-	val drawableNames = namesOfCopies(copied.drawables.map { drawable -> drawable.name }, drawables.map { drawable -> drawable.name })
+	val drawableNames = namesOfCopies(copied.drawables, drawables, drawableCopies, Drawable::id, Drawable::name)
 	val pastedDrawables =
 		copied.drawables
-			.mapIndexed { index, drawable -> links.pastedDrawable(drawable, drawableNames[index], withArt.atlas) }
-			.withCoordinatesOf(copied.atlas, withArt.atlas)
-	val deformerNames = namesOfCopies(copiedDeformers.map { deformer -> deformer.name }, deformers.map { deformer -> deformer.name })
+			.withCoordinatesOver(copied, art)
+			.mapIndexed { index, drawable -> links.pastedDrawable(drawable, drawableNames[index]) }
+	val deformerNames = namesOfCopies(copiedDeformers, deformers, deformerCopies, Deformer::id, Deformer::name)
 	val pastedDeformers = copiedDeformers.mapIndexed { index, deformer -> links.pastedDeformer(deformer, deformerCopies.getValue(deformer.id), deformerNames[index]) }
 	val pastedStandIns = missingParents.map { deformer -> links.pastedDeformer(deformer, standIns.getValue(deformer.id), deformer.name) }
-	val partNames = namesOfCopies(copied.parts.map { part -> part.name }, parts.map { part -> part.name })
+	val partNames = namesOfCopies(copied.parts, parts, partCopies, Part::id, Part::name)
 	val pastedParts = copied.parts.mapIndexed { index, part -> links.pastedPart(part, partNames[index]) }
-	val placed = withInsertions(insertionsBesideOriginals(copied.rootChildren, links))
+	val placed = withInsertions(insertionsAt(landing, objects, links::copyOf))
 
 	val listedParameterIds = parameters.mapTo(HashSet()) { parameter -> parameter.id }
 	val missingParameters = copied.parameters.filter { parameter -> parameter.id !in listedParameterIds }
@@ -128,16 +138,22 @@ fun PuppetModel.withObjectsPasted(
 		copy(
 			parameters = parameters + missingParameters,
 			parts = placed.parts + pastedParts,
-			deformers = deformersBesideOriginals(objects.deformerIds.zip(pastedDeformers).toMap()) + pastedStandIns,
+			deformers = deformersWith(objects.deformerIds.zip(pastedDeformers).toMap(), landing, objects.deformerOrder) + pastedStandIns,
 			drawables = drawables + pastedDrawables,
 			rootChildren = placed.rootChildren,
 			glues = glues + pastedGlues(copied.glues, drawableCopies),
-			atlas = withArt.atlas,
-			sources = withArt.sources,
+			atlas = art.document.atlas,
+			sources = art.document.sources,
 		)
 			.withStandInsRemoved(standIns.values, rehome)
 			.withUnusedTakenOut(missingParameters.mapTo(HashSet()) { parameter -> parameter.id })
 	val keptParameterIds = pasted.parameters.mapTo(HashSet()) { parameter -> parameter.id }
+	val copies =
+		buildMap<SelectionTarget, SelectionTarget> {
+			partCopies.forEach { (original, copy) -> put(SelectionTarget.Part(original), SelectionTarget.Part(copy)) }
+			drawableCopies.forEach { (original, copy) -> put(SelectionTarget.Drawable(original), SelectionTarget.Drawable(copy)) }
+			deformerCopies.forEach { (original, copy) -> put(SelectionTarget.Deformer(original), SelectionTarget.Deformer(copy)) }
+		}
 
 	return PastedObjects(
 		// Deformers alone leave the parts tree and what is drawn as they were.
@@ -146,8 +162,10 @@ fun PuppetModel.withObjectsPasted(
 		deformerCopies = deformerCopies,
 		partCopies = partCopies,
 		addedParameters = missingParameters.map { parameter -> parameter.id }.filter(keptParameterIds::contains),
-		addedTiles = withArt.atlas.tiles.drop(atlas.tiles.size).map { tile -> tile.id },
+		tilesToPack = copied.atlas.tiles.filter { tile -> tile.placement != null }.map(art::tileFor).filter { tile -> tile.placement == null }.map { tile -> tile.id },
 		droppedReferences = links.dropped,
+		copies = copies,
+		active = copies.getValue(objects.active),
 	)
 }
 
@@ -155,11 +173,12 @@ fun PuppetModel.withObjectsPasted(
  * Turns copied objects into the ones to paste, each reference repointed: to the copy of what it names, else to the
  * object the document has by that id.  What it can do neither with is dropped, and noted in [dropped].
  *
- * @property PuppetModel                 document       The model being pasted into.
- * @property Map<DrawableId, DrawableId> drawableCopies Each copied drawable's new id.
- * @property Map<DeformerId, DeformerId> deformerCopies Each copied deformer's new id.
- * @property Map<PartId, PartId>         partCopies     Each copied part's new id.
- * @property Map<DeformerId, DeformerId> standIns       The new id of each parent the document no longer has.
+ * @property PuppetModel                   document       The model being pasted into.
+ * @property Map<DrawableId, DrawableId>   drawableCopies Each copied drawable's new id.
+ * @property Map<DeformerId, DeformerId>   deformerCopies Each copied deformer's new id.
+ * @property Map<PartId, PartId>           partCopies     Each copied part's new id.
+ * @property Map<DeformerId, DeformerId>   standIns       The new id of each parent the document no longer has.
+ * @property Map<AtlasTileId, AtlasTileId> tileCopies     The tile each copied one is pasted over.
  */
 private class PastedLinks(
 	private val document: PuppetModel,
@@ -167,6 +186,7 @@ private class PastedLinks(
 	private val deformerCopies: Map<DeformerId, DeformerId>,
 	private val partCopies: Map<PartId, PartId>,
 	private val standIns: Map<DeformerId, DeformerId>,
+	private val tileCopies: Map<AtlasTileId, AtlasTileId>,
 ) {
 	/** The links that could not be kept, in the order they were met. */
 	val dropped = ArrayList<DroppedReference>()
@@ -176,12 +196,11 @@ private class PastedLinks(
 	/**
 	 * A copied drawable as it is pasted, with arrays of its own.
 	 *
-	 * @param Drawable    drawable The copied drawable.
-	 * @param String      name     The name it takes.
-	 * @param PuppetAtlas atlas    The atlas it is pasted over.
+	 * @param Drawable drawable The copied drawable.
+	 * @param String   name     The name it takes.
 	 * @return Drawable The drawable to paste.
 	 */
-	fun pastedDrawable(drawable: Drawable, name: String, atlas: PuppetAtlas): Drawable {
+	fun pastedDrawable(drawable: Drawable, name: String): Drawable {
 		val pastedId = drawableCopies.getValue(drawable.id)
 
 		return drawable.copy(
@@ -194,7 +213,7 @@ private class PastedLinks(
 			// The atlas mapping is keyed by the source format's ids, so under a new id the drawable finds its texture
 			// through the one it was copied from, or the original when that one was a copy itself.
 			textureSourceId = if (pastedId == drawable.id) drawable.textureSourceId else drawable.textureSourceId ?: drawable.id,
-			atlasTileId = drawable.atlasTileId?.takeIf { tileId -> tileId in atlas.tileById },
+			atlasTileId = drawable.atlasTileId?.let(tileCopies::get),
 			skin = drawable.skin?.let { skin -> pastedSkin(pastedId, skin) },
 		)
 	}
@@ -360,17 +379,45 @@ private fun PuppetModel.withUnusedTakenOut(addedIds: Set<ParameterId>): PuppetMo
 }
 
 /**
- * This model with the art tiles of [copied] it does not have, and the artwork entries those came from.  Each tile is on
- * no page, since another may have taken its place on the one it was on.
+ * The art copied drawables are pasted over.
+ *
+ * @property PuppetModel                   document   The model being pasted into, with any art it lacked.
+ * @property Map<AtlasTileId, AtlasTileId> tileCopies The tile of [document] each copied one is pasted over.
+ */
+private class PastedArt(
+	val document: PuppetModel,
+	val tileCopies: Map<AtlasTileId, AtlasTileId>,
+) {
+	/**
+	 * The tile a copied one is pasted over.
+	 *
+	 * @param AtlasTile copied The copied tile.
+	 * @return AtlasTile The tile of [document].
+	 */
+	fun tileFor(copied: AtlasTile): AtlasTile = document.atlas.tileById.getValue(tileCopies.getValue(copied.id))
+}
+
+/**
+ * Finds the art of [copied] in this model, and adds back what is not there with the artwork entries it came from.
+ *
+ * A reload replaces a tile with one of the same lineage, and undoing the reload brings the first one back.  Either
+ * stands for the other, so the model never holds two tiles of one lineage.  A tile that is added back is on no page,
+ * since another may have taken its place on the one it was on.
  *
  * @param PuppetModel copied The copied objects' model.
- * @return PuppetModel The model with the art at the end of its lists.
+ * @return PastedArt The art to paste over.
  */
-private fun PuppetModel.withArtOf(copied: PuppetModel): PuppetModel {
-	val missingTiles = copied.atlas.tiles.filter { tile -> tile.id !in atlas.tileById }
+private fun PuppetModel.artFor(copied: PuppetModel): PastedArt {
+	val tileCopies =
+		copied.atlas.tiles.associate { tile ->
+			val standing = atlas.tileById[tile.id] ?: atlas.tiles.firstOrNull { held -> held.id.lineageRoot == tile.id.lineageRoot } ?: tile
+
+			tile.id to standing.id
+		}
+	val missingTiles = copied.atlas.tiles.filter { tile -> tileCopies.getValue(tile.id) !in atlas.tileById }
 
 	if (missingTiles.isEmpty()) {
-		return this
+		return PastedArt(this, tileCopies)
 	}
 
 	val listedIds = sources.mapTo(HashSet()) { source -> source.id }
@@ -378,36 +425,32 @@ private fun PuppetModel.withArtOf(copied: PuppetModel): PuppetModel {
 	val allSources = sources + copied.sources.filter { source -> source.id in namedIds && source.id !in listedIds }
 	val tiles = missingTiles.map { tile -> tile.copy(placement = null, pinned = false, source = tile.source?.takeIf { layer -> allSources.any { source -> source.id == layer.sourceId } }) }
 
-	return copy(atlas = atlas.copy(tiles = atlas.tiles + tiles), sources = allSources)
+	return PastedArt(copy(atlas = atlas.copy(tiles = atlas.tiles + tiles), sources = allSources), tileCopies)
 }
 
 /**
- * Where the topmost pasted parts and drawables go: each directly after its original, or at the end of the top level when
- * the tree no longer has it.
+ * How coordinates over a copied tile's art move to the art of the tile standing for it.  Each keeps naming the canvas
+ * pixel it named, as it does in a reload.  Without a record of where both were, the art is taken not to have moved.
  *
- * @param List<OrgChild> topmost The topmost copied children.
- * @param PastedLinks    links   Gives each one's copy.
- * @return List<OrgInsertion> The insertions, in order.
+ * @param PuppetModel copied     The copied objects' model.
+ * @param AtlasTile   copiedTile The copied tile.
+ * @param PuppetModel document   The model being pasted into.
+ * @param AtlasTile   tile       The tile of [document] standing for it.
+ * @return FloatArray? The affine ([artUvCarryAffine]), or null when the art is the same or has no size.
  */
-private fun PuppetModel.insertionsBesideOriginals(topmost: List<OrgChild>, links: PastedLinks): List<OrgInsertion> {
-	val containerByChild = HashMap<OrgChild, PartId?>()
-	parts.asReversed().forEach { part -> part.children.forEach { child -> containerByChild[child] = part.id } }
-	rootChildren.forEach { child -> containerByChild[child] = null }
+private fun artChangeBetween(copied: PuppetModel, copiedTile: AtlasTile, document: PuppetModel, tile: AtlasTile): FloatArray? {
+	val isSameArt = tile.id == copiedTile.id && tile.width == copiedTile.width && tile.height == copiedTile.height
 
-	return topmost.mapNotNull { original ->
-		val slot = if (original in containerByChild) OrgSlot.After(original) else OrgSlot.End
-		links.copyOf(original)?.let { child -> OrgInsertion(containerByChild[original], child, slot) }
+	if (isSameArt || tile.width <= 0 || tile.height <= 0) {
+		return null
 	}
-}
 
-/**
- * This model's deformers with each pasted one directly after its original, and at the end when that one is gone.
- *
- * @param Map<DeformerId, Deformer> pastedByOriginal The pasted deformers, by what each was copied from.
- * @return List<Deformer> The deformers.
- */
-private fun PuppetModel.deformersBesideOriginals(pastedByOriginal: Map<DeformerId, Deformer>): List<Deformer> =
-	deformers.flatMap { deformer -> listOfNotNull(deformer, pastedByOriginal[deformer.id]) } + (pastedByOriginal - deformerById.keys).values
+	val copiedLayer = copiedTile.source?.let(copied::artLayerOf)
+	val layer = tile.source?.let(document::artLayerOf)
+	val (movedRight, movedDown) = if (copiedLayer == null || layer == null) 0 to 0 else layer.left - copiedLayer.left to layer.top - copiedLayer.top
+
+	return artUvCarryAffine(ArtFrame(0, 0, copiedTile.width, copiedTile.height), ArtFrame(movedRight, movedDown, tile.width, tile.height))
+}
 
 /**
  * Copied glues as they are pasted, each between the copies of its two meshes.  An id is only the name a glue was
@@ -429,22 +472,25 @@ private fun PuppetModel.pastedGlues(copied: List<Glue>, drawableCopies: Map<Draw
 }
 
 /**
- * These drawables with their texture coordinates, which address [from], carried over to [to].  Coordinates are stored
- * against a tile's place on its page, so a repack between the copy and the paste moves them.
+ * These copied drawables with their texture coordinates carried over to the art they are pasted over.  Coordinates are
+ * stored against a tile's place on its page, so a repack between the copy and the paste moves them, and so does a
+ * reload.
  *
- * @param PuppetAtlas from The atlas the coordinates address.
- * @param PuppetAtlas to   The atlas they are to address.
- * @return List<Drawable> The drawables, each sampling the art it did.
+ * @param PuppetModel copied The copied objects' model, whose atlas the coordinates address.
+ * @param PastedArt   art    The art to paste over.
+ * @return List<Drawable> The drawables, still naming the copied tiles.
  */
-private fun List<Drawable>.withCoordinatesOf(from: PuppetAtlas, to: PuppetAtlas): List<Drawable> {
+private fun List<Drawable>.withCoordinatesOver(copied: PuppetModel, art: PastedArt): List<Drawable> {
 	val remapByTile = HashMap<AtlasTileId, AtlasTileRemap>()
 
-	for (tileId in mapNotNullTo(LinkedHashSet()) { drawable -> drawable.atlasTileId }) {
-		when (val outcome = tileRemap(from, to, tileId)) {
+	for (copiedTile in copied.atlas.tiles) {
+		val tile = art.tileFor(copiedTile)
+
+		when (val outcome = tileRemap(copied.atlas, art.document.atlas, copiedTile.id, tile.id, artChangeBetween(copied, copiedTile, art.document, tile))) {
 			TileRemapOutcome.Unchanged, TileRemapOutcome.Inexpressible -> {}
 
 			is TileRemapOutcome.Remap -> {
-				remapByTile[tileId] = outcome.remap
+				remapByTile[copiedTile.id] = outcome.remap
 			}
 		}
 	}
@@ -466,28 +512,37 @@ private fun <TId> idsOfCopies(copied: List<TId>, held: List<TId>, raw: (TId) -> 
 	copied.zip(keptOrNumbered(copied.map(raw), held.map(raw)) { id, taken -> firstFreeSuffixedId(unsuffixedId(id), taken) }.map(wrap)).toMap()
 
 /**
- * The display name each copied object takes, by [idsOfCopies]'s rule.
+ * The display name each copied object takes, by [idsOfCopies]'s rule, except that one that keeps its id keeps its name
+ * too.  Names need not be unique, so an object that was cut may share its own with others that are still there.
  *
- * @param List<String> copied The copied objects' names.
- * @param List<String> held   The names that are taken.
+ * @param List<TObject> copied The copied objects.
+ * @param List<TObject> held   The model's objects of that kind.
+ * @param Map<TId, TId> copies The id each copied object takes.
+ * @param Function      id     An object's id.
+ * @param Function      name   An object's name.
  * @return List<String> Each one's name, in the order given.
  */
-private fun namesOfCopies(copied: List<String>, held: List<String>): List<String> = keptOrNumbered(copied, held) { name, taken -> firstFreeSuffixed(unsuffixed(name), taken) }
+private fun <TObject, TId> namesOfCopies(copied: List<TObject>, held: List<TObject>, copies: Map<TId, TId>, id: (TObject) -> TId, name: (TObject) -> String): List<String> {
+	val keepsId = copied.map { item -> copies[id(item)] == id(item) }
+
+	return keptOrNumbered(copied.map(name), held.map(name), keepsId::get) { base, taken -> firstFreeSuffixed(unsuffixed(base), taken) }
+}
 
 /**
- * Each of [wanted] that [held] does not have, as it is, and a numbered form of every other.
+ * Each of [wanted] that [held] does not have or that may be shared, as it is, and a numbered form of every other.
  *
- * @param List<String> wanted   The ids or names wanted.
- * @param List<String> held     The ones that are taken.
- * @param Function     numbered The first numbered form of one that is not taken.
+ * @param List<String> wanted      The ids or names wanted.
+ * @param List<String> held        The ones that are taken.
+ * @param Function     mayBeShared Whether the one at an index is kept even when it is taken.
+ * @param Function     numbered    The first numbered form of one that is not taken.
  * @return List<String> One for each wanted, in the order given.
  */
-private fun keptOrNumbered(wanted: List<String>, held: List<String>, numbered: (String, (String) -> Boolean) -> String): List<String> {
+private fun keptOrNumbered(wanted: List<String>, held: List<String>, mayBeShared: (Int) -> Boolean = { false }, numbered: (String, (String) -> Boolean) -> String): List<String> {
 	val heldSet = held.toHashSet()
 	// Whatever is kept is taken before anything is numbered, so no number lands on one that a later object keeps.
 	val taken = (held + wanted).toHashSet()
 
-	return wanted.map { candidate -> if (candidate in heldSet) numbered(candidate, taken::contains).also(taken::add) else candidate }
+	return wanted.mapIndexed { index, candidate -> if (candidate in heldSet && !mayBeShared(index)) numbered(candidate, taken::contains).also(taken::add) else candidate }
 }
 
 /**

@@ -426,6 +426,9 @@
 
 	<string name="cmd_undo">元に戻す</string>
 	<string name="cmd_redo">やり直す</string>
+	<string name="cmd_cut">切り取り</string>
+	<string name="cmd_copy">コピー</string>
+	<string name="cmd_paste">貼り付け</string>
 	<string name="cmd_adjust_last_operation">直前の操作を調整</string>
 	<string name="cmd_toggle_visibility">表示の切り替え</string>
 	<string name="cmd_hide_unselected">選択以外を非表示</string>
@@ -548,6 +551,8 @@
 	<string name="history_object_rotate">オブジェクトを回転</string>
 	<string name="history_object_duplicate">オブジェクトを複製</string>
 	<string name="history_object_delete">オブジェクトを削除</string>
+	<string name="history_object_cut">オブジェクトを切り取り</string>
+	<string name="history_object_paste">オブジェクトを貼り付け</string>
 	<string name="history_mesh_select">メッシュ要素を選択</string>
 	<string name="history_mesh_select_mode">選択モード変更</string>
 	<string name="history_part_delete">パーツを削除</string>
@@ -1024,6 +1029,12 @@
 	<string name="notice_reparent_places_not_kept">%1$d 個のオブジェクトを新しい親に移動しましたが、位置を保てませんでした。新しいデフォーマでは、それらの位置を変換できませんでした。</string>
 	<string name="notice_parent_held_back">選択した %1$d 個のデフォーマをスキップしました。新しい親がその内側にあるため、その下には移動できません。</string>
 	<string name="notice_relation_copy_skipped">選択した %1$d 個のオブジェクトをスキップしました。このリレーションを設定できません。</string>
+	<string name="notice_clipboard_cut">%1$d 個のオブジェクトを切り取りました。</string>
+	<string name="notice_clipboard_copied">%1$d 個のオブジェクトをコピーしました。</string>
+	<string name="notice_clipboard_pasted">%1$d 個のオブジェクトを貼り付けました。</string>
+	<string name="notice_clipboard_pasted_without_links">%1$d 個のオブジェクトを貼り付けました。削除されたオブジェクトへのリンク %2$d 件は保持できませんでした。詳細はログに記録されています。</string>
+	<string name="notice_clipboard_superseded">貼り付けを中止しました。コピーしたアートのパック中に、人形が編集されていました。</string>
+	<string name="notice_clipboard_baked_atlas">貼り付けを中止しました。コピーしたアートはすでにアトラスになく、パックし直すと、この人形のアトラスページ上にしかないアートが失われます。</string>
 
 	<string name="pie_title_pivot">ピボットポイント</string>
 	<string name="pie_title_snap">スナップ</string>

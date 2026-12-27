@@ -5,6 +5,8 @@ import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshSelection
 import org.umamo.edit.SelectableKind
+import org.umamo.edit.Selection
+import org.umamo.edit.SelectionTarget
 import org.umamo.edit.TopologyEdit
 import org.umamo.edit.editsElements
 import org.umamo.edit.editsKeys
@@ -14,6 +16,7 @@ import org.umamo.ui.action.Command
 import org.umamo.ui.action.CommandAvailability
 import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.action.CommandTable
+import org.umamo.ui.kit.field.ScrubCancelController
 
 /*
  * The machinery every command table in this package shares: how a group gets registered, and the
@@ -59,6 +62,28 @@ internal fun CommandRegistry.registerAll(commands: List<Command>): () -> Unit {
 
 	return { commands.forEach { command -> unregister(command.id) } }
 }
+
+/**
+ * Whether a gesture over the document is running: A modal transform, a select drag, or a number field's scrub.  Until it
+ * ends, the document is not what is shown.
+ *
+ * @param EditorSession?        session     The open document's session, or null.
+ * @param ScrubCancelController scrubCancel Holds the cancel of a scrub while one runs.
+ * @return Boolean True while one runs.
+ */
+internal fun gestureRuns(session: EditorSession?, scrubCancel: ScrubCancelController): Boolean =
+	scrubCancel.cancel != null || session?.activeOperator != null || session?.viewportGestureActive?.value == true
+
+/**
+ * What a command on objects acts on: the one object it is run with, which is how a menu opened on a row runs it, or the
+ * selection.
+ *
+ * @param Any?          argument What the command was run with.
+ * @param EditorSession session  The open document's session.
+ * @return Selection The object alone, or the session's selection when [argument] names none.
+ */
+internal fun selectionFor(argument: Any?, session: EditorSession): Selection =
+	(argument as? SelectionTarget)?.let { target -> Selection(setOf(target), target) } ?: session.selection.value
 
 /**
  * The availability tiers the document-scoped command groups share.

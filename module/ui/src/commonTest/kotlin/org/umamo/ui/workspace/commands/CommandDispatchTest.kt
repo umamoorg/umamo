@@ -40,8 +40,11 @@ import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.KeyformAxis
 import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
+import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.Parameter
 import org.umamo.runtime.model.ParameterId
+import org.umamo.runtime.model.Part
+import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.ui.action.Command
@@ -362,6 +365,22 @@ class CommandDispatchTest {
 
 		assertEquals(MeshOperatorKind.Grab, session.activeObjectOperator.value?.kind)
 		assertEquals(viewportArea, session.activeObjectOperator.value?.areaId)
+	}
+
+	/** A part is not moved itself, so its copy is grabbed by the art in it, and an empty one is copied without a word. */
+	@Test
+	fun aDuplicatedPartIsGrabbedOnlyWhenItHoldsArt() {
+		for ((children, grab) in listOf(listOf(OrgChild.Drawable(DrawableId("a"))) to MeshOperatorKind.Grab, emptyList<OrgChild>() to null)) {
+			val part = SelectionTarget.Part(PartId("p"))
+			val session = EditorSession(session(EditorMode.Object).model.value.copy(parts = listOf(Part(part.id, "p", children)), rootChildren = listOf(OrgChild.Part(part.id))))
+			session.setSelection(Selection(setOf(part), part))
+
+			topologyCommands(session, routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D)), SessionAvailability(session)).run("mesh.duplicate")
+
+			assertEquals(listOf("p", "p_001"), session.model.value.parts.map { copied -> copied.id.raw })
+			assertEquals(grab, session.activeObjectOperator.value?.kind)
+			assertNull(session.notice.value)
+		}
 	}
 
 	/** Shift+D in Edit mode copies the selected elements and grabs the copies, so they pull away under the pointer. */

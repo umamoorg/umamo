@@ -38,8 +38,8 @@ import kotlin.test.assertTrue
  * Pins what an Object-mode transform and Shift+D act on once warps and bones are objects: a meshed drawable, a warp
  * with a rest lattice, and a bone the default pose draws transform, everything else is skipped, an item inside a
  * moving warp or under or weighted to a moving bone follows it rather than moving twice, a Scale takes an axis
- * lock whether or not it moves a bone, nothing is moved from under an unkeyed pose, and a duplicate copies warps
- * and bones too, its copies keeping the hierarchy, masks, and glue among themselves.
+ * lock whether or not it moves a bone, nothing is moved from under an unkeyed pose, and a duplicate copies warps,
+ * bones, and parts with their contents too, its copies keeping the hierarchy, masks, and glue among themselves.
  */
 class ObjectTargetsTest {
 	private val parameter = ParameterId("P")
@@ -401,6 +401,7 @@ class ObjectTargetsTest {
 		assertEquals(listOf(cage), change.deformerIds)
 		assertEquals("change.drawable.duplicate", DrawableChange.Duplicate(listOf(art)).labelKey)
 		assertEquals("change.object.duplicate", DrawableChange.Duplicate(listOf(art), listOf(cage)).labelKey)
+		assertEquals("change.object.duplicate", DrawableChange.Duplicate(listOf(art), partIds = listOf(part)).labelKey)
 	}
 
 	@Test
@@ -524,6 +525,55 @@ class ObjectTargetsTest {
 		assertEquals(turnCopy, model.drawables.single { drawable -> drawable.id == DrawableId("held_001") }.parentDeformerId, "the art copy")
 		assertEquals(turnCopy, model.deformers.single { deformer -> deformer.id == DeformerId("sleeve_001") }.parent, "the warp copy")
 		assertEquals(turn, model.drawables.single { drawable -> drawable.id == held }.parentDeformerId)
+	}
+
+	/** The deformers filed in a part are not copied with it, so the copied art is still under the original ones. */
+	@Test
+	fun aDuplicatedPartBringsItsContentsAndAGrabMovesThem() {
+		val session = EditorSession(model())
+		session.setSelection(selecting(SelectionTarget.Part(part)))
+		val before = session.model.value
+		val stepsBefore = session.historyView.value.steps.size
+
+		val copies = session.duplicateSelectedObjects()
+
+		val model = session.model.value
+		val partCopy = PartId("part_001")
+		val drawableCopies = listOf("art_001", "inner_001", "held_001").map(::DrawableId)
+		assertEquals(listOf(SelectionTarget.Part(partCopy)) + drawableCopies.map { id -> SelectionTarget.Drawable(id) }, copies)
+		assertEquals(listOf<OrgChild>(OrgChild.Part(part), OrgChild.Part(partCopy)), model.rootChildren, "beside its source")
+		assertEquals(drawableCopies.map { id -> OrgChild.Drawable(id) }, model.partById.getValue(partCopy).children)
+		assertEquals(before.partById.getValue(part), model.partById.getValue(part), "the source holds what it held")
+		assertEquals(before.deformers, model.deformers)
+		assertEquals(cage, model.drawables.single { drawable -> drawable.id == DrawableId("inner_001") }.parentDeformerId)
+		assertEquals(stepsBefore + 1, session.historyView.value.steps.size, "one undo step")
+		assertEquals("change.object.duplicate", session.historyView.value.steps.last().labelKey)
+
+		assertEquals(Selection(copies.toSet(), SelectionTarget.Part(partCopy)), session.selection.value)
+		assertEquals(drawableCopies, assertNotNull(targetsOf(session.selection.value, model)).drawableIds, "a Grab takes the copies alone")
+		session.beginObjectOperator(MeshOperatorKind.Grab, "viewport-1")
+		assertEquals(MeshOperatorKind.Grab, session.activeObjectOperator.value?.kind)
+		session.clearActiveOperator()
+
+		session.undo()
+		assertSame(before, session.model.value)
+	}
+
+	/** The copy stays selected with what it holds, so the next Shift+D copies both and must not nest or repeat them. */
+	@Test
+	fun aPartDuplicatedAgainCountsUpBesideTheLast() {
+		val session = EditorSession(model())
+		session.setSelection(selecting(SelectionTarget.Drawable(art), SelectionTarget.Part(part)))
+
+		repeat(3) { session.duplicateSelectedObjects() }
+
+		val model = session.model.value
+		assertEquals(listOf("part", "part_001", "part_002", "part_003").map { id -> OrgChild.Part(PartId(id)) }, model.rootChildren)
+		assertEquals(3 * 4, model.drawables.size)
+
+		for (number in 1..3) {
+			assertEquals(listOf("art_00$number", "inner_00$number", "held_00$number").map { id -> OrgChild.Drawable(DrawableId(id)) }, model.partById.getValue(PartId("part_00$number")).children)
+		}
 	}
 
 	@Test

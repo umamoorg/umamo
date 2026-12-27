@@ -46,6 +46,7 @@ class OutlinerMenusTest {
 			target,
 			labels,
 			registry,
+			clipboardMenu = { argument -> listOf(MenuItem.Action("Copy", onSelect = { calls += "copy:$argument" })) },
 			inObjectMode,
 			onToggleVisibility = { calls += "visibility" },
 			onToggleSelectable = { calls += "selectable" },
@@ -71,11 +72,11 @@ class OutlinerMenusTest {
 	private fun actionOf(items: List<MenuItem>, label: String): MenuItem.Action =
 		items.filterIsInstance<MenuItem.Action>().first { action -> action.label == label }
 
-	/** A part offers every entry: both toggles, and a delete that ungroups beside one that cascades. */
+	/** A part offers every entry: the clipboard, both toggles, and a delete that ungroups beside one that cascades. */
 	@Test
 	fun aPartOffersEveryEntryInOrder() {
 		assertEquals(
-			listOf("Select Hierarchy", null, "Toggle Visibility", "Toggle Selectability", "Rename", null, "Add Bone", "Add Warp Deformer", null, "Delete", "Delete Hierarchy"),
+			listOf("Copy", null, "Select Hierarchy", null, "Toggle Visibility", "Toggle Selectability", "Rename", null, "Add Bone", "Add Warp Deformer", null, "Delete", "Delete Hierarchy"),
 			labelsOf(itemsFor(part)),
 		)
 	}
@@ -84,7 +85,7 @@ class OutlinerMenusTest {
 	@Test
 	fun aDrawableHasASingleDelete() {
 		assertEquals(
-			listOf("Select Hierarchy", null, "Toggle Visibility", "Toggle Selectability", "Rename", null, "Add Bone", "Add Warp Deformer", null, "Delete"),
+			listOf("Copy", null, "Select Hierarchy", null, "Toggle Visibility", "Toggle Selectability", "Rename", null, "Add Bone", "Add Warp Deformer", null, "Delete"),
 			labelsOf(itemsFor(drawable)),
 		)
 	}
@@ -93,7 +94,7 @@ class OutlinerMenusTest {
 	@Test
 	fun aDeformerHasAVisibilityEntry() {
 		assertEquals(
-			listOf("Select Hierarchy", null, "Toggle Visibility", "Toggle Selectability", "Rename", null, "Add Bone", "Add Warp Deformer", null, "Delete"),
+			listOf("Copy", null, "Select Hierarchy", null, "Toggle Visibility", "Toggle Selectability", "Rename", null, "Add Bone", "Add Warp Deformer", null, "Delete"),
 			labelsOf(itemsFor(deformer)),
 		)
 	}
@@ -132,9 +133,17 @@ class OutlinerMenusTest {
 		assertEquals(1, created)
 	}
 
-	/** Creating a deformer is an Object-mode operation: no other mode lists either, on a drawable or on a deformer. */
+	/** The clipboard rows act on the row the menu is opened on. */
 	@Test
-	fun creatingADeformerIsListedOnlyInObjectMode() {
+	fun theClipboardRowsAreGivenTheRow() {
+		actionOf(itemsFor(part), "Copy").onSelect()
+
+		assertEquals(listOf("copy:$part"), calls)
+	}
+
+	/** The clipboard and creating a deformer are Object mode's: no other mode lists them, on any row. */
+	@Test
+	fun theClipboardAndCreatingADeformerAreListedOnlyInObjectMode() {
 		val registry = CommandRegistry()
 		registry.registerAll(listOf(Command("deformer.addBone", title = null) {}, Command("deformer.addWarp", title = null) {}))
 

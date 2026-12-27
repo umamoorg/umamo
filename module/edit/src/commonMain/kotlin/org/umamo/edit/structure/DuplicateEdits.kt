@@ -12,7 +12,9 @@ import org.umamo.edit.NoticePlacement
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.change.DrawableChange
+import org.umamo.edit.clipboard.PasteLanding
 import org.umamo.edit.clipboard.PastedObjects
+import org.umamo.edit.clipboard.commitObjectsPasted
 import org.umamo.edit.clipboard.objectCopyOf
 import org.umamo.edit.clipboard.withObjectsPasted
 import org.umamo.runtime.model.ElementOwner
@@ -25,19 +27,20 @@ import org.umamo.runtime.model.boneId
  * copies.
  *
  * @param Collection<SelectionTarget> targets The objects, in the order their copies are numbered.
+ * @param SelectionTarget?            active  The one of them whose copy is to be the active object.
  * @return PastedObjects? The model with the copies, or null when [targets] names nothing that can be copied.
  */
-fun PuppetModel.withObjectsDuplicated(targets: Collection<SelectionTarget>): PastedObjects? {
-	val objects = objectCopyOf(targets) ?: return null
+fun PuppetModel.withObjectsDuplicated(targets: Collection<SelectionTarget>, active: SelectionTarget? = null): PastedObjects? {
+	val objects = objectCopyOf(targets, active) ?: return null
 
 	// Every original is still here, so no parent is gone and nothing has to be kept in place.
-	return withObjectsPasted(objects) { _, unwrapped, _ -> unwrapped }
+	return withObjectsPasted(objects, PasteLanding.BesideOriginals()) { _, unwrapped, _ -> unwrapped }
 }
 
 /**
- * Duplicates every selected meshed drawable, warp, and bone (Object-mode Shift+D) as ONE undo step
- * ([withObjectsDuplicated]), and selects the copies so the caller's following Grab pulls them away under the pointer,
- * Blender-style.  A selected part is left out.
+ * Duplicates every selected part with its contents, meshed drawable, warp, and bone (Object-mode Shift+D) as ONE undo
+ * step ([withObjectsDuplicated]), and selects the copies so the caller's following Grab pulls them away under the
+ * pointer, Blender-style.
  *
  * @return List<SelectionTarget> The created copies (empty when nothing was eligible).
  */
@@ -47,21 +50,10 @@ fun EditorSession.duplicateSelectedObjects(): List<SelectionTarget> {
 	}
 
 	val selected = selection.value
-	val duplicated = model.value.withObjectsDuplicated(selected.targets.filterNot { target -> target is SelectionTarget.Part }) ?: return emptyList()
-	val drawableCopies = duplicated.drawableCopies.values.toList()
-	val deformerCopies = duplicated.deformerCopies.values.toList()
-	val copies = drawableCopies.map { copyId -> SelectionTarget.Drawable(copyId) } + deformerCopies.map { copyId -> SelectionTarget.Deformer(copyId) }
-	val activeCopy =
-		when (val active = selected.active) {
-			is SelectionTarget.Drawable -> duplicated.drawableCopies[active.id]?.let { copyId -> SelectionTarget.Drawable(copyId) }
-			is SelectionTarget.Deformer -> duplicated.deformerCopies[active.id]?.let { copyId -> SelectionTarget.Deformer(copyId) }
-			else -> null
-		} ?: copies.last()
-	val newSelection = Selection(copies.toSet(), activeCopy)
-	elementMemory.rememberActiveOwnerOf(duplicated.model, newSelection)
-	commitStep(DrawableChange.Duplicate(drawableCopies, deformerCopies), model = duplicated.model, selection = newSelection)
+	val duplicated = model.value.withObjectsDuplicated(selected.targets, selected.active) ?: return emptyList()
+	commitObjectsPasted(duplicated, DrawableChange.Duplicate(duplicated.drawableCopies.values.toList(), duplicated.deformerCopies.values.toList(), duplicated.partCopies.values.toList()))
 
-	return copies
+	return duplicated.copies.values.toList()
 }
 
 /**

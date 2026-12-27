@@ -35,6 +35,8 @@ import org.umamo.ui.kit.FileDropTarget
 import org.umamo.ui.menu.APP_MENU_BAR
 import org.umamo.ui.model.SessionAtlasPages
 import org.umamo.ui.model.artwork.refuseArtworkAdd
+import org.umamo.ui.model.clipboard.EditorClipboard
+import org.umamo.ui.model.clipboard.LocalEditorClipboard
 import org.umamo.ui.progress.LocalProgressTracker
 import org.umamo.ui.progress.ProgressTracker
 import org.umamo.ui.resources.Res
@@ -150,6 +152,8 @@ fun EditorApp(
 	val moc3ExportOptions = remember { Moc3ExportSessionOptions() }
 	// Export Image's session memory, held here for the same reason.
 	val imageExportOptions = remember { ImageExportSessionOptions() }
+	// The clipboard, held here for the same reason: what was copied stays through a File > Open.
+	val clipboard = remember { EditorClipboard() }
 	// Quick Setup opens on a first run - no user settings file when the app loaded - and is held here for the
 	// same reason: a file opened while it is up swaps the document and rebuilds the shell, which must not close it.
 	val quickSetup = remember { QuickSetupState(visible = !settings.foundUserFile) }
@@ -347,6 +351,7 @@ fun EditorApp(
 			LocalUpdateChecks provides (updateTransport != null),
 			LocalProgressTracker provides progress,
 			LocalMidiInput provides midiInput,
+			LocalEditorClipboard provides clipboard,
 		) {
 			DocumentViewport(
 				document = document,
