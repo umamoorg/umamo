@@ -26,11 +26,15 @@ import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.MeshDeltaForm
 import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.Parameter
+import org.umamo.runtime.model.ParameterGroupId
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.ParameterKind
+import org.umamo.runtime.model.ParameterLink
+import org.umamo.runtime.model.ParameterNode
 import org.umamo.runtime.model.Part
 import org.umamo.runtime.model.PartComposite
 import org.umamo.runtime.model.PartForm
+import org.umamo.runtime.model.PartGroupMode
 import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetAtlas
 import org.umamo.runtime.model.PuppetModel
@@ -46,7 +50,7 @@ import org.umamo.runtime.model.withDerivedRenderRoot
  * parameter keyed by one kind of track alone, so that a parameter a copy lacks names the track that was missed.
  *
  * The parts tree, in panel order, is body > (hand, inner > (mask, meshless), arm), then loose, then extra.  The
- * deformers are warp > upper > lower, and spare.  The arm is under upper, weighted to lower and spare, clipped by mask,
+ * deformers are warp > upper > lower, and spare > patch.  The arm is under upper, weighted to lower and spare, clipped by mask,
  * and glued to the hand.
  */
 internal object ClipboardTestRig {
@@ -62,6 +66,7 @@ internal object ClipboardTestRig {
 	val upper = DeformerId("upper")
 	val lower = DeformerId("lower")
 	val spare = DeformerId("spare")
+	val patch = DeformerId("patch")
 
 	/** Keys the arm's geometry. */
 	val armGeometry = ParameterId("ArmGeometry")
@@ -96,6 +101,13 @@ internal object ClipboardTestRig {
 	/** Keys nothing. */
 	val unused = ParameterId("Unused")
 
+	/** The panel group holding the first two parameters. */
+	val armGroup = ParameterGroupId("ArmGroup")
+
+	private val ungroupedParameters = listOf(armBlend, armLimit, armOffsets, glueIntensity, upperPivot, warpLattice, bodyOrder, bodyBlend, unused)
+
+	/** What the hand's texture is keyed by: a drawable that is no longer there. */
+	val handTexture = DrawableId("hand-original")
 	val armTile = AtlasTileId("arm")
 	val maskTile = AtlasTileId("mask")
 	val looseTile = AtlasTileId("loose")
@@ -192,7 +204,7 @@ internal object ClipboardTestRig {
 
 		return PuppetModel(
 			parameters =
-				listOf(armGeometry, armOpacity, armBlend, armLimit, armOffsets, glueIntensity, upperPivot, warpLattice, bodyOrder, bodyBlend, unused).map { id ->
+				(listOf(armGeometry, armOpacity) + ungroupedParameters).map { id ->
 					Parameter(id, id.raw, 0f, 1f, 0f, kind = if (id == armBlend || id == bodyBlend) ParameterKind.BLEND_SHAPE else ParameterKind.NORMAL, note = "note of ${id.raw}")
 				},
 			parts =
@@ -201,6 +213,7 @@ internal object ClipboardTestRig {
 						id = body,
 						name = "body",
 						children = listOf(OrgChild.Drawable(hand), OrgChild.Part(inner), OrgChild.Drawable(arm)),
+						groupMode = PartGroupMode.Isolated,
 						channelGrids = track(FormChannel.DRAW_ORDER, bodyOrder),
 						composite = PartComposite(maskedBy = listOf(loose), maskedByParts = listOf(inner)),
 						blendShapes = listOf(BlendShapeBinding(bodyBlend, floatArrayOf(0f, 1f), neutralIndex = 0, forms = listOf(null, PartForm(600f)))),
@@ -231,11 +244,12 @@ internal object ClipboardTestRig {
 					),
 					Deformer.Rotation(id = lower, name = "lower", parent = upper, partId = null, baseAngle = 0f, geometryGrid = null, length = 4f),
 					Deformer.Rotation(id = spare, name = "spare", parent = null, partId = null, baseAngle = 0f, geometryGrid = null, length = 4f),
+					Deformer.Warp(id = patch, name = "patch", parent = spare, partId = null, rows = 1, columns = 1, isQuadTransform = true, geometryGrid = null),
 				),
 			drawables =
 				listOf(
 					armDrawable,
-					triangle(hand, armTile, lower),
+					triangle(hand, armTile, lower).copy(textureSourceId = handTexture),
 					triangle(mask, maskTile),
 					triangle(meshless).copy(mesh = null),
 					triangle(loose, looseTile),
@@ -243,9 +257,11 @@ internal object ClipboardTestRig {
 			rootChildren = listOf(OrgChild.Part(body), OrgChild.Drawable(loose), OrgChild.Part(extra)),
 			rootPartId = null,
 			glues = listOf(Glue(arm, hand, listOf(GluePair(1, 0, 0.5f, 0.5f)), channelGrids = track(FormChannel.GLUE_INTENSITY, glueIntensity), id = "Glue__arm__hand")),
+			parameterLinks = listOf(ParameterLink(armGeometry, armOpacity)),
+			parameterTree = listOf(ParameterNode.Group(armGroup, "arm", initiallyOpen = true, children = listOf(ParameterNode.Param(armGeometry), ParameterNode.Param(armOpacity)))) + ungroupedParameters.map { id -> ParameterNode.Param(id) },
 			canvasWidth = 64f,
 			canvasHeight = 64f,
-			atlas = PuppetAtlas(pages = listOf(AtlasPage(64, 64)), tiles = listOf(tile(armTile, armArt, 0f), tile(maskTile, armArt, 16f), tile(looseTile, looseArt, 32f))),
+			atlas = PuppetAtlas(pages = listOf(AtlasPage(64, 64)), tiles = listOf(tile(armTile, armArt, 0f), tile(maskTile, armArt, 16f).copy(replaces = AtlasTileId("mask-before-a-reload")), tile(looseTile, looseArt, 32f))),
 			sources = listOf(ArtSource(armArt, "arm.psd", "/art/arm.psd", "psd"), ArtSource(looseArt, "loose.psd", "/art/loose.psd", "psd")),
 		).withDerivedRenderRoot()
 	}

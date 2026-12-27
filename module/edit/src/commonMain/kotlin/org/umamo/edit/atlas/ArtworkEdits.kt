@@ -1,15 +1,11 @@
 package org.umamo.edit.atlas
 
 import org.umamo.edit.structure.removingDrawables
+import org.umamo.edit.structure.withInsertions
 import org.umamo.runtime.model.ArtSourceId
 import org.umamo.runtime.model.ArtworkAdditions
 import org.umamo.runtime.model.ArtworkReload
 import org.umamo.runtime.model.AtlasTileId
-import org.umamo.runtime.model.OrgChild
-import org.umamo.runtime.model.OrgInsertion
-import org.umamo.runtime.model.OrgSlot
-import org.umamo.runtime.model.Part
-import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.SourceLayerRef
 import org.umamo.runtime.model.withDerivedRenderRoot
@@ -84,7 +80,7 @@ fun PuppetModel.withArtworkAdded(additions: ArtworkAdditions): PuppetModel {
 		return this
 	}
 
-	val placed = placeInsertions(parts, rootChildren, additions.insertions)
+	val placed = withInsertions(additions.insertions)
 
 	return copy(
 		parts = placed.parts + additions.parts,
@@ -150,79 +146,6 @@ fun PuppetModel.withLayerIgnored(sourceId: ArtSourceId, key: String, ignored: Bo
 }
 
 /**
- * The org tree after a delta's insertions: the parts and the root children.
- *
- * @property List<Part>     parts        The parts, the ones that took children rebuilt.
- * @property List<OrgChild> rootChildren The root's children.
- */
-private class PlacedOrgTree(
-	val parts: List<Part>,
-	val rootChildren: List<OrgChild>,
-)
-
-/**
- * [insertions] applied in order to [parts] and [rootChildren]: each child goes directly after or before
- * its anchor among the container's children as they stand at that moment (an earlier insertion
- * included), or at the end when the slot says so or the anchor is not there any more.
- *
- * @param List<Part>         parts        The parts as they stand.
- * @param List<OrgChild>     rootChildren The root's children as they stand.
- * @param List<OrgInsertion> insertions   The children to place, in order.
- * @return PlacedOrgTree The placed tree; the same lists when there is nothing to place.
- */
-private fun placeInsertions(parts: List<Part>, rootChildren: List<OrgChild>, insertions: List<OrgInsertion>): PlacedOrgTree {
-	if (insertions.isEmpty()) {
-		return PlacedOrgTree(parts, rootChildren)
-	}
-
-	var root = rootChildren
-	val childrenByPart = LinkedHashMap<PartId, List<OrgChild>>()
-
-	for (part in parts) {
-		childrenByPart[part.id] = part.children
-	}
-
-	for (insertion in insertions) {
-		val container = insertion.container
-
-		if (container == null) {
-			root = root.withInserted(insertion.child, insertion.slot)
-		} else {
-			childrenByPart[container] = childrenByPart.getValue(container).withInserted(insertion.child, insertion.slot)
-		}
-	}
-
-	val placedParts =
-		parts.map { part ->
-			val children = childrenByPart.getValue(part.id)
-			if (children === part.children) part else part.copy(children = children)
-		}
-
-	return PlacedOrgTree(placedParts, root)
-}
-
-/**
- * This list with [child] at [slot]: after or before the anchor when the list holds it, else at the end.
- *
- * @param OrgChild child The child to place.
- * @param OrgSlot  slot  Where it goes.
- * @return List<OrgChild> The grown list.
- */
-private fun List<OrgChild>.withInserted(child: OrgChild, slot: OrgSlot): List<OrgChild> {
-	val index =
-		when (slot) {
-			is OrgSlot.After -> indexOf(slot.anchor).let { anchorIndex -> if (anchorIndex < 0) size else anchorIndex + 1 }
-			is OrgSlot.Before -> indexOf(slot.anchor).let { anchorIndex -> if (anchorIndex < 0) size else anchorIndex }
-			OrgSlot.End -> size
-		}
-	val grown = ArrayList<OrgChild>(size + 1)
-	grown.addAll(this)
-	grown.add(index, child)
-
-	return grown
-}
-
-/**
  * This model with one artwork file re-read into it ([ArtworkReload]): the file's record replaced, every
  * superseded tile swapped for its unplaced replacement with its drawables moved onto it, the retired tiles
  * removed with their drawables, and the layers the file gained placed where the file puts them, like
@@ -285,7 +208,7 @@ fun PuppetModel.withArtworkReloaded(reload: ArtworkReload): PuppetModel {
 			}
 		}
 	val keptTiles = atlas.tiles.filter { tile -> tile.id !in replacedIds && tile.id !in retiredIds }
-	val placed = placeInsertions(parts, rootChildren, additions?.insertions.orEmpty())
+	val placed = withInsertions(additions?.insertions.orEmpty())
 	val reloaded =
 		copy(
 			parts = placed.parts + additions?.parts.orEmpty(),

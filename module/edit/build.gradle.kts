@@ -54,6 +54,9 @@ kotlin {
 				// the jvmAndroidMain codec surface transitively.
 				implementation(kotlin("test"))
 				implementation(project(":interop"))
+				// The gate that a paste handles every reference reads the model's classes: ids are value classes, which
+				// Java's own reflection sees only as the strings they hold.
+				implementation(kotlin("reflect"))
 			}
 		}
 	}

@@ -12,10 +12,12 @@ import org.umamo.edit.NoticePlacement
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.change.DrawableChange
+import org.umamo.edit.clipboard.copiedMesh
+import org.umamo.edit.clipboard.copiedSkin
+import org.umamo.edit.clipboard.withCellsRewrapped
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
-import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
@@ -46,8 +48,8 @@ fun PuppetModel.withDrawableDuplicated(id: DrawableId): Pair<PuppetModel, Drawab
 		source.copy(
 			id = copyId,
 			name = uniqueDuplicateName(source.name),
-			mesh = duplicatedMesh(mesh),
-			skin = source.skin?.let(::duplicatedSkin),
+			mesh = copiedMesh(mesh),
+			skin = source.skin?.let(::copiedSkin),
 			geometryGrid =
 				source.geometryGrid?.let { grid ->
 					KeyformGrid(grid.axes, grid.cells.map { cell -> KeyformCell(cell.coordinate, cell.form) })
@@ -81,6 +83,7 @@ fun PuppetModel.withDrawableDuplicated(id: DrawableId): Pair<PuppetModel, Drawab
 
 		return children.toMutableList().apply { add(sourceIndex + 1, OrgChild.Drawable(copyId)) }
 	}
+
 	val newRootChildren = insertAfterSource(rootChildren)
 	val newParts = parts.map { part -> if (placed) part else part.copy(children = insertAfterSource(part.children)) }
 	val finalRootChildren = if (placed) newRootChildren else newRootChildren + OrgChild.Drawable(copyId)
@@ -91,7 +94,7 @@ fun PuppetModel.withDrawableDuplicated(id: DrawableId): Pair<PuppetModel, Drawab
 			rootChildren = finalRootChildren,
 		)
 
-	return edited.withDerivedRenderRoot().let { derived -> derived to copyId }
+	return edited.withDerivedRenderRoot() to copyId
 }
 
 /*
@@ -156,43 +159,6 @@ fun PuppetModel.withDeformerDuplicated(id: DeformerId): Pair<PuppetModel, Deform
 
 	return copy(deformers = deformers.toMutableList().apply { add(sourceIndex + 1, copy) }) to copyId
 }
-
-/**
- * This grid in cells of its own, each holding the form its source's cell holds, so a later write to one cell of a
- * copy never reaches the grid it was copied from.
- *
- * @return KeyformGrid<TForm> The re-wrapped grid.
- */
-private fun <TForm> KeyformGrid<TForm>.withCellsRewrapped(): KeyformGrid<TForm> = KeyformGrid(axes, cells.map { cell -> KeyformCell(cell.coordinate, cell.form) })
-
-/**
- * A copy of [mesh] with its own position arrays, so moving the duplicate never moves the original; a mesh whose
- * canvas and keyform-space positions are one shared array stays shared in the copy.
- *
- * @param DrawableMesh mesh The mesh to copy.
- * @return DrawableMesh The copy.
- */
-private fun duplicatedMesh(mesh: DrawableMesh): DrawableMesh {
-	val positions = mesh.positions.copyOf()
-	val localPositions = if (mesh.localPositions === mesh.positions) positions else mesh.localPositions.copyOf()
-
-	return DrawableMesh(positions, localPositions, mesh.uvs, mesh.indices)
-}
-
-/**
- * A copy of [skin] with its own rest position arrays and offset cells, as [duplicatedMesh] gives a copy its own
- * positions, so moving the duplicate never moves the original.  Members and weights stay shared, as a mesh's
- * uvs and indices do.
- *
- * @param SkinBinding skin The skin to copy.
- * @return SkinBinding The copy.
- */
-private fun duplicatedSkin(skin: SkinBinding): SkinBinding =
-	SkinBinding(
-		skin.influences.map { influence ->
-			SkinInfluence(influence.deformerId, influence.vertices, influence.weights, influence.restPositions.copyOf(), influence.offsetGrid?.withCellsRewrapped())
-		},
-	)
 
 /**
  * Duplicates every selected meshed drawable, warp, and bone (Object-mode Shift+D) as ONE undo step, keeping the

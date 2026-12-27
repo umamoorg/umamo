@@ -137,13 +137,13 @@ fun PuppetModel.withAtlasPins(tileIds: Collection<AtlasTileId>, pinned: Boolean)
  * @property FloatArray storedToArt The old stored-to-art mapping.
  * @property FloatArray artToStored The inverse of the new one.
  */
-private class AtlasTileRemap(
+internal class AtlasTileRemap(
 	val storedToArt: FloatArray,
 	val artToStored: FloatArray,
 )
 
 /** What a tile's placement change means for the texture coordinates over it. */
-private sealed interface TileRemapOutcome {
+internal sealed interface TileRemapOutcome {
 	/** The mapping is the same under both atlases, so the coordinates are left alone. */
 	data object Unchanged : TileRemapOutcome
 
@@ -159,8 +159,8 @@ private sealed interface TileRemapOutcome {
 }
 
 /**
- * How [tileId]'s texture coordinates move between [oldAtlas] and [newAtlas] - the one resolution both
- * the per-tile edit and the whole-atlas repack read.
+ * How [tileId]'s texture coordinates move between [oldAtlas] and [newAtlas] - the one resolution the
+ * per-tile edit, the whole-atlas repack, and a paste read.
  *
  * Each side reads its mapping against ITS OWN page inventory: the page a placement names supplies the
  * mapping's normalization, so the two reads must not share pages.  That is also why the repack is a
@@ -171,7 +171,7 @@ private sealed interface TileRemapOutcome {
  * @param AtlasTileId tileId   The tile whose mapping changed.
  * @return TileRemapOutcome Unchanged, inexpressible, or the remap to apply.
  */
-private fun tileRemap(oldAtlas: PuppetAtlas, newAtlas: PuppetAtlas, tileId: AtlasTileId): TileRemapOutcome {
+internal fun tileRemap(oldAtlas: PuppetAtlas, newAtlas: PuppetAtlas, tileId: AtlasTileId): TileRemapOutcome {
 	val oldAffine = oldAtlas.storedToArtAffineForTile(tileId)
 	val newAffine = newAtlas.storedToArtAffineForTile(tileId)
 
@@ -196,7 +196,7 @@ private fun tileRemap(oldAtlas: PuppetAtlas, newAtlas: PuppetAtlas, tileId: Atla
  * @param Map remapByTile The re-derivation per moved tile.
  * @return List<Drawable> The drawables, the same list when nothing moved.
  */
-private fun List<Drawable>.remappedOver(remapByTile: Map<AtlasTileId, AtlasTileRemap>): List<Drawable> {
+internal fun List<Drawable>.remappedOver(remapByTile: Map<AtlasTileId, AtlasTileRemap>): List<Drawable> {
 	if (remapByTile.isEmpty()) {
 		return this
 	}
