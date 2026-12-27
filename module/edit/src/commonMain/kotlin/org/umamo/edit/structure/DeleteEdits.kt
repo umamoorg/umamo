@@ -335,7 +335,7 @@ class DeletionTargets(val drawableIds: List<DrawableId>, val deformerIds: List<D
 
 /**
  * What Delete would delete: the selected drawables, warps, and bones, in Object mode.  A selected part is left
- * alone, as Duplicate leaves it: a part is deleted from its Outliner row, which says whether its contents go with it.
+ * alone: a part is deleted from its Outliner row, which says whether its contents go with it.
  *
  * @return DeletionTargets? The targets, or null outside Object mode or with nothing of those kinds selected.
  */

@@ -38,9 +38,9 @@ fun PuppetModel.withObjectsDuplicated(targets: Collection<SelectionTarget>, acti
 }
 
 /**
- * Duplicates every selected meshed drawable, warp, and bone (Object-mode Shift+D) as ONE undo step
- * ([withObjectsDuplicated]), and selects the copies so the caller's following Grab pulls them away under the pointer,
- * Blender-style.  A selected part is left out.
+ * Duplicates every selected part with its contents, meshed drawable, warp, and bone (Object-mode Shift+D) as ONE undo
+ * step ([withObjectsDuplicated]), and selects the copies so the caller's following Grab pulls them away under the
+ * pointer, Blender-style.
  *
  * @return List<SelectionTarget> The created copies (empty when nothing was eligible).
  */
@@ -50,8 +50,8 @@ fun EditorSession.duplicateSelectedObjects(): List<SelectionTarget> {
 	}
 
 	val selected = selection.value
-	val duplicated = model.value.withObjectsDuplicated(selected.targets.filterNot { target -> target is SelectionTarget.Part }, selected.active) ?: return emptyList()
-	commitObjectsPasted(duplicated, DrawableChange.Duplicate(duplicated.drawableCopies.values.toList(), duplicated.deformerCopies.values.toList()))
+	val duplicated = model.value.withObjectsDuplicated(selected.targets, selected.active) ?: return emptyList()
+	commitObjectsPasted(duplicated, DrawableChange.Duplicate(duplicated.drawableCopies.values.toList(), duplicated.deformerCopies.values.toList(), duplicated.partCopies.values.toList()))
 
 	return duplicated.copies.values.toList()
 }

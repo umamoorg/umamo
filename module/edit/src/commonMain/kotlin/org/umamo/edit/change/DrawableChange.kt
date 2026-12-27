@@ -46,16 +46,18 @@ sealed interface DrawableChange : Change {
 
 	/**
 	 * Duplicates whole objects (Object-mode Shift+D): each copied drawable gets a fresh id and name and sits after
-	 * its source in the org tree; each copied warp or bone gets a fresh id and name and the same forms.  The links
-	 * among the copies are their own: a copy is under, clipped by, weighted to, and glued to the copies of whatever
-	 * was copied with it.  Glue to a mesh that was not copied stays with the original.
+	 * its source in the org tree; so does each copied part, holding copies of what its source holds; each copied warp
+	 * or bone gets a fresh id and name and the same forms.  The links among the copies are their own: a copy is under,
+	 * clipped by, weighted to, and glued to the copies of whatever was copied with it.  Glue to a mesh that was not
+	 * copied stays with the original.
 	 *
-	 * @property List<DrawableId> ids         The created drawable copies.
+	 * @property List<DrawableId> ids         The created drawable copies, those in a copied part included.
 	 * @property List<DeformerId> deformerIds The created warp and bone copies.
+	 * @property List<PartId>     partIds     The created part copies.
 	 */
-	data class Duplicate(val ids: List<DrawableId>, val deformerIds: List<DeformerId> = emptyList()) : DrawableChange {
+	data class Duplicate(val ids: List<DrawableId>, val deformerIds: List<DeformerId> = emptyList(), val partIds: List<PartId> = emptyList()) : DrawableChange {
 		override val undoability: Undoability = Undoability.Undoable
-		override val labelKey: String = if (deformerIds.isEmpty()) "change.drawable.duplicate" else "change.object.duplicate"
+		override val labelKey: String = if (deformerIds.isEmpty() && partIds.isEmpty()) "change.drawable.duplicate" else "change.object.duplicate"
 	}
 
 	/**

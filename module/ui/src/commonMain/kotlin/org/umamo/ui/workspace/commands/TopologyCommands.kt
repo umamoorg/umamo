@@ -16,6 +16,7 @@ import org.umamo.edit.mesh.mergeSelectedVertices
 import org.umamo.edit.structure.duplicateSelectedObjects
 import org.umamo.edit.transform.beginMeshOperator
 import org.umamo.edit.transform.beginObjectOperator
+import org.umamo.edit.transformableTargets
 import org.umamo.ui.action.Command
 import org.umamo.ui.action.CommandAvailability
 import org.umamo.ui.action.CommandFamily
@@ -65,7 +66,9 @@ internal fun topologyCommands(
 							editorSession.beginMeshOperator(MeshOperatorKind.Grab, areaId, suppressProportional = true)
 						}
 					}
-				} else if (editorSession.duplicateSelectedObjects().isNotEmpty()) {
+				} else if (editorSession.duplicateSelectedObjects().isNotEmpty() && transformableTargets(editorSession.selection.value, editorSession.model.value) != null) {
+					// A copied part may hold nothing that moves.  A Grab would then answer a duplicate that worked with a
+					// notice that nothing can be transformed.
 					routing.viewportArea()?.let { areaId -> editorSession.beginObjectOperator(MeshOperatorKind.Grab, areaId) }
 				}
 			}
