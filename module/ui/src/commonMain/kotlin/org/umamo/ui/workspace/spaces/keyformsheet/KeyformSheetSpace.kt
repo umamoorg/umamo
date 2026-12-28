@@ -315,7 +315,7 @@ internal fun KeyformSheetSpace(scope: AreaScope) {
 										maxOf(parameter.max, parameter.min) - minOf(parameter.max, parameter.min),
 									)
 								},
-								onLaneBounds = { row, bounds -> viewState.laneBounds[row.key] = bounds },
+								onLaneBounds = { row, bounds -> viewState.laneBounds[SheetLane(parameter.id, row.key)] = bounds },
 								modifier = Modifier.bringIntoViewRequester(sectionTracks.getOrPut(parameter.id) { BringIntoViewRequester() }),
 							)
 

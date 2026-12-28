@@ -238,6 +238,22 @@ class KeyformSheetSurfaceTest {
 			)
 		}
 
+	/** With a track keyed on both axes of a linked pad, a band over it in one section leaves its keys in the other alone. */
+	@Test
+	fun theMarqueeTellsTheSectionsOfASharedTrackApart() =
+		runComposeUiTest {
+			val harness = mountSheet(listOf(PanelIds.angleX, PanelIds.angleY), sharedTrackModel())
+
+			for (parameterId in listOf(PanelIds.angleX, PanelIds.angleY)) {
+				runOnIdle { harness.registry.invoke("mesh.boxSelect") }
+				waitForIdle()
+				val lane = laneBox(harness, SheetRows.PAD_OPACITY, parameterId)
+				drag(Offset(lane.left + 2f, lane.top + 2f), listOf(lane.center, Offset(lane.right - 2f, lane.bottom - 2f)))
+
+				assertEquals(setOf(0, 1).map { keyIndex -> TrackKeyRef(parameterId, SheetRows.PAD_OPACITY, keyIndex) }.toSet(), harness.session.keySelection.value)
+			}
+		}
+
 	/** Escape cancels an armed marquee, which hides the pointer and would otherwise strand it. */
 	@Test
 	fun escapeDisarmsTheMarquee() =

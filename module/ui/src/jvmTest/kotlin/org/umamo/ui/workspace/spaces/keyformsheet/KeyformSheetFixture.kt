@@ -1,6 +1,7 @@
 package org.umamo.ui.workspace.spaces.keyformsheet
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -144,14 +145,37 @@ private fun opacityGridOn(parameterId: ParameterId, vararg keys: Float): Keyform
 	)
 
 /**
- * Mounts the panel and the sheet over the sheet rig, with [targets] targeted so the sheet has sections.
+ * The sheet rig with row b's opacity keyed on both axes of the pad, so that both sections list it.
+ *
+ * @return PuppetModel The rig.
+ */
+internal fun sharedTrackModel(): PuppetModel {
+	val base = sheetFixtureModel()
+	val keys = floatArrayOf(-15f, 15f)
+	val bothAxes =
+		KeyformGrid(
+			listOf(KeyformAxis(PanelIds.angleX, keys), KeyformAxis(PanelIds.angleY, keys)),
+			keys.indices.flatMap { indexX -> keys.indices.map { indexY -> KeyformCell<ChannelValue>(intArrayOf(indexX, indexY), ChannelValue.Scalar(1f)) } },
+		)
+
+	return base.copy(
+		drawables =
+			base.drawables.map { drawable ->
+				if (drawable.id == SheetIds.padDrawable) drawable.copy(channelGrids = ChannelGrids(mapOf(FormChannel.OPACITY to bothAxes))) else drawable
+			},
+	)
+}
+
+/**
+ * Mounts the panel and the sheet over [model], with [targets] targeted so the sheet has sections.
  *
  * @param List<ParameterId> targets The parameters to target, the first of them active.
+ * @param PuppetModel       model   The rig.
  * @return ParametersPanelHarness The mounted harness.
  */
 @OptIn(ExperimentalTestApi::class)
-internal fun ComposeUiTest.mountSheet(targets: List<ParameterId>): ParametersPanelHarness {
-	val harness = ParametersPanelHarness(showKeyformSheet = true, model = sheetFixtureModel())
+internal fun ComposeUiTest.mountSheet(targets: List<ParameterId>, model: PuppetModel = sheetFixtureModel()): ParametersPanelHarness {
+	val harness = ParametersPanelHarness(showKeyformSheet = true, model = model)
 	harness.panelSize = DpSize(PANEL_WIDTH, PANEL_HEIGHT_SCROLLING)
 	mountParametersPanel(harness)
 	runOnIdle { harness.session.setParameterSelection(ParameterSelection(targets.toSet(), targets.firstOrNull())) }
@@ -165,15 +189,31 @@ internal val ParametersPanelHarness.sheetViewState: KeyformSheetViewState
 	get() = sheetScope.spaceState(KEYFORM_SHEET_VIEW_STATE_KEY) { KeyformSheetViewState() }
 
 /**
+ * Where the lane of the row keyed [rowKey] last reported itself, in window coordinates.
+ *
+ * @param String       rowKey      The row.
+ * @param ParameterId? parameterId The parameter of the row's section, or null when only one targeted parameter lists the row.
+ * @return Rect? The lane's bounds, or null when no section has shown the row.
+ */
+internal fun ParametersPanelHarness.reportedLane(rowKey: String, parameterId: ParameterId? = null): Rect? {
+	val sections = parameterId?.let { named -> setOf(named) } ?: session.parameterSelection.value.ids
+	val lanes = sections.mapNotNull { section -> sheetViewState.laneBounds[SheetLane(section, rowKey)] }
+	check(lanes.size <= 1) { "row $rowKey is in ${lanes.size} sections, so say which" }
+
+	return lanes.singleOrNull()
+}
+
+/**
  * The lane of the row keyed [rowKey], in the panel body's pixels, as the lane last reported itself.
  *
- * @param ParametersPanelHarness harness The mounted harness.
- * @param String                 rowKey  The row.
+ * @param ParametersPanelHarness harness     The mounted harness.
+ * @param String                 rowKey      The row.
+ * @param ParameterId?           parameterId The parameter of the row's section, or null when only one lists the row.
  * @return ControlBox The lane's box.
  */
 @OptIn(ExperimentalTestApi::class)
-internal fun ComposeUiTest.laneBox(harness: ParametersPanelHarness, rowKey: String): ControlBox {
-	val lane = harness.sheetViewState.laneBounds[rowKey] ?: error("row $rowKey has no lane on screen")
+internal fun ComposeUiTest.laneBox(harness: ParametersPanelHarness, rowKey: String, parameterId: ParameterId? = null): ControlBox {
+	val lane = harness.reportedLane(rowKey, parameterId) ?: error("row $rowKey has no lane on screen")
 	val body = onNodeWithTag(PANEL_BODY_TAG).getUnclippedBoundsInRoot()
 	val originX = with(density) { body.left.toPx() }
 	val originY = with(density) { body.top.toPx() }
@@ -192,7 +232,7 @@ internal fun ComposeUiTest.laneBox(harness: ParametersPanelHarness, rowKey: Stri
  */
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.lanePoint(harness: ParametersPanelHarness, rowKey: String, parameterId: ParameterId, value: Float): Offset {
-	val lane = laneBox(harness, rowKey)
+	val lane = laneBox(harness, rowKey, parameterId)
 	val parameter = harness.session.model.value.parameters.first { candidate -> candidate.id == parameterId }
 	val (domainStart, domainEnd) = parameterDomain(parameter)
 	val axis = harness.sheetViewState.window.axisOver(TrackAxis(domainStart, domainEnd))

@@ -73,6 +73,7 @@ Umamo is early alpha.
 * Format: CMO3 export now updates which part a drawable or part belongs to after it is moved, and writes it for parts created in Umamo.
 * Format: CMO3 import and export now keep the IDs of glues.
 * Format: MOC3 export for Cubism 4.2 and later no longer writes files that the runtime rejects.  This happened with puppets that had no blend shapes and in Cubism 5.3 with puppets that had no isolated parts.
+* Keyform Sheet: When using box select across the same object on two axes on a linked parameter it now selects the correct keys.
 * Keyform Sheet: Deleting every key of a warp deformer or bone now removes them all and leaves it unkeyed.
 * Keyform Sheet: Deleting every key on one parameter of an object keyed on two or more now leaves it as it is at the default value of that parameter.
 * Keyform Sheet: The playhead now follows a change to the default value of a parameter that has not been moved yet.
