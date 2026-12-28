@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -36,6 +38,7 @@ import org.umamo.edit.keyform.TrackKeyDragAnchor
 import org.umamo.edit.shownHeldTracks
 import org.umamo.runtime.model.KeyformTrackRef
 import org.umamo.runtime.model.Parameter
+import org.umamo.runtime.model.ParameterId
 import org.umamo.ui.kit.SCROLLBAR_THICKNESS
 import org.umamo.ui.kit.VerticalScrollbarOverlay
 import org.umamo.ui.kit.holdsHoverIcon
@@ -63,6 +66,7 @@ import org.umamo.ui.workspace.AreaScope
  *   KeyformSheetViewState.kt        the view state the header and the body share
  *   KeyformSheetSection.kt          one parameter's section: its header, its ruler and tracks, and the empty notice
  *   KeyformSheetMenus.kt            the entries of the lane and row label context menus
+ *   KeyformSheetReveal.kt           the scroll that shows given keys, opening what they are folded into
  *   KeyformSheetLabels.kt           the localized chrome
  *
  * and, free of Compose so commonTest pins them directly:
@@ -241,7 +245,9 @@ internal fun KeyformSheetSpace(scope: AreaScope) {
 			val dragSelectedKeys: (Float, TrackKeyDragAnchor?, Boolean) -> Unit = { fraction, anchor, commit ->
 				viewState.dragKeySelection(session, currentProjections.value, fraction, anchor, commit)
 			}
-			KeyformSheetSurfaceEffect(scope.areaId, session, viewState, projections, dragSelectedKeys)
+			val sectionTracks = remember { HashMap<ParameterId, BringIntoViewRequester>() }
+			val revealKeys = rememberKeyReveal(session, viewState, projections, scrollState, sectionTracks)
+			KeyformSheetSurfaceEffect(scope.areaId, session, viewState, projections, dragSelectedKeys, revealKeys)
 			// ONE outer scroll over all the sections; each TrackSheet lays its rows out eagerly for exactly this
 			// reason (a lazy list nested in a scroll fights it for the gesture).
 			Column(
@@ -310,6 +316,7 @@ internal fun KeyformSheetSpace(scope: AreaScope) {
 									)
 								},
 								onLaneBounds = { row, bounds -> viewState.laneBounds[row.key] = bounds },
+								modifier = Modifier.bringIntoViewRequester(sectionTracks.getOrPut(parameter.id) { BringIntoViewRequester() }),
 							)
 
 							if (projection.rows.isEmpty()) {
@@ -370,6 +377,7 @@ internal fun KeyformSheetSpace(scope: AreaScope) {
  * @param List                  projections      Each targeted parameter and its tracks.
  * @param Function              dragSelectedKeys Previews or applies a drag of the whole selection; a nudge applies one,
  *   with no hand.
+ * @param Function              revealKeys       Scrolls the sheet to keys.
  */
 @Composable
 private fun KeyformSheetSurfaceEffect(
@@ -378,10 +386,12 @@ private fun KeyformSheetSurfaceEffect(
 	viewState: KeyformSheetViewState,
 	projections: List<Pair<Parameter, KeyformSheetProjection>>,
 	dragSelectedKeys: (Float, TrackKeyDragAnchor?, Boolean) -> Unit,
+	revealKeys: (Set<TrackKeyRef>) -> Unit,
 ) {
 	val keyformSheetViews = LocalKeyformSheetViews.current
 	val currentProjections = rememberUpdatedState(projections)
 	val currentDragSelectedKeys = rememberUpdatedState(dragSelectedKeys)
+	val currentRevealKeys = rememberUpdatedState(revealKeys)
 	DisposableEffect(keyformSheetViews, areaId) {
 		if (keyformSheetViews == null) {
 			onDispose {}
@@ -406,6 +416,7 @@ private fun KeyformSheetSurfaceEffect(
 					// clamping or about where the selection points afterwards.
 					nudgeSelection = { fraction -> currentDragSelectedKeys.value(fraction, null, true) },
 					pointerHeld = { viewState.pointerHeld },
+					reveal = { keys -> currentRevealKeys.value(keys) },
 				)
 			keyformSheetViews.register(areaId, surface)
 			onDispose { keyformSheetViews.unregister(areaId, surface) }

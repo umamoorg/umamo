@@ -1,8 +1,11 @@
 package org.umamo.ui.workspace
 
+import org.umamo.edit.TrackKeyRef
+import org.umamo.runtime.model.ParameterId
 import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetSurface
 import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetViews
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -15,7 +18,12 @@ import kotlin.test.assertTrue
  * cannot be torn down by the older composition's dispose.
  */
 class KeyformSheetViewsTest {
-	private fun surface(hasSelection: Boolean = false, boxSelectArmed: Boolean = false, pointerHeld: Boolean = false): KeyformSheetSurface =
+	private fun surface(
+		hasSelection: Boolean = false,
+		boxSelectArmed: Boolean = false,
+		pointerHeld: Boolean = false,
+		reveal: (Set<TrackKeyRef>) -> Unit = {},
+	): KeyformSheetSurface =
 		KeyformSheetSurface(
 			selectedTracks = { emptyList() },
 			hasSelection = { hasSelection },
@@ -25,6 +33,7 @@ class KeyformSheetViewsTest {
 			disarmBoxSelect = {},
 			nudgeSelection = {},
 			pointerHeld = { pointerHeld },
+			reveal = reveal,
 		)
 
 	/** Escape has to find the armed sheet wherever it is, since arming is per area but the key is global. */
@@ -65,6 +74,33 @@ class KeyformSheetViewsTest {
 		views.register("b", sheetB)
 		assertSame(sheetB, views.resolve("b"))
 		assertSame(sheetA, views.resolve("a"))
+	}
+
+	/** A second sheet is often left looking at something else, so a paste over one of them leaves the other alone. */
+	@Test
+	fun newKeysAreShownInTheSheetTheyWereMadeOverOrElseInEverySheet() {
+		val views = KeyformSheetViews()
+		val shownIn = ArrayList<String>()
+		val keys = setOf(TrackKeyRef(ParameterId("P"), "drawable:a/geometry", 0))
+
+		for (areaId in listOf("a", "b")) {
+			views.register(
+				areaId,
+				surface(
+					reveal = { shown ->
+						assertEquals(keys, shown)
+						shownIn.add(areaId)
+					},
+				),
+			)
+		}
+
+		views.reveal("b", keys)
+		assertEquals(listOf("b"), shownIn)
+
+		shownIn.clear()
+		views.reveal(null, keys)
+		assertEquals(listOf("a", "b"), shownIn)
 	}
 
 	/** A lone open sheet resolves with no hover at all - the single-sheet case must keep working. */

@@ -5,6 +5,7 @@ import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.clipboard.KeyCopy
 import org.umamo.edit.clipboard.ObjectCopy
+import org.umamo.edit.clipboard.PastedKeys
 import org.umamo.edit.clipboard.canCopyObjects
 import org.umamo.edit.clipboard.cutKeys
 import org.umamo.edit.clipboard.keyCopyOf
@@ -36,7 +37,8 @@ import org.umamo.ui.workspace.spaces.keyformsheet.sheetKeyRefOf
  * it: the objects of an Outliner row's menu (a [Selection] with the row as the active one), or the keys of a sheet's
  * mark ([SheetKeys]).
  *
- * Paste goes by what was copied, wherever the pointer is, and into the document it was copied from.
+ * Paste goes by what was copied, wherever the pointer is, and into the document it was copied from.  Pasted keys are
+ * scrolled to in the keyform sheet.
  *
  * None runs during a gesture, which has yet to put what it moves where it shows it.
  *
@@ -202,7 +204,20 @@ internal fun clipboardCommands(
 
 			when (val held = pasteable()) {
 				is ClipboardContent.Keys -> {
-					editorSession?.apply { reportKeysPasted(pasteKeys(held.keys, ::sheetKeyRefOf, clicked?.targets.orEmpty(), routing.operationStripArea()) { adjusted -> reportKeysPasted(adjusted) }) }
+					val session = editorSession ?: return@Command
+					val sheetAreaId = routing.areaOf(SpaceKind.KeyformSheet)
+
+					/**
+					 * Says what a paste did, and scrolls to the keys it made.
+					 *
+					 * @param PastedKeys pasted The paste, or the one a changed row of the strip made in its place.
+					 */
+					fun show(pasted: PastedKeys) {
+						session.reportKeysPasted(pasted)
+						keyformSheets.reveal(sheetAreaId, pasted.landed.mapTo(LinkedHashSet()) { (track, parameter, keyIndex) -> sheetKeyRefOf(track, parameter, keyIndex) })
+					}
+
+					show(session.pasteKeys(held.keys, ::sheetKeyRefOf, clicked?.targets.orEmpty(), routing.operationStripArea(), ::show))
 				}
 
 				is ClipboardContent.Objects -> {

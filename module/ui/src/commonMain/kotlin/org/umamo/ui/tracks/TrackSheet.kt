@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.umamo.ui.kit.menu.MenuItem
@@ -91,6 +92,16 @@ data class TrackLaneHit(
 	val value: Float,
 	val mark: TrackKeyMark?,
 )
+
+/**
+ * How far below the top of a [TrackSheet] one of its lines starts, in pixels.  The index one past the last line gives the
+ * height of the whole sheet.
+ *
+ * @param Int lineIndex The line's place among the ones shown ([flattenTrackRows]).
+ * @return Int The distance.
+ */
+fun Density.trackLineTop(lineIndex: Int): Int =
+	TRACK_RULER_HEIGHT.roundToPx() + lineIndex * (TRACK_ROW_HEIGHT.roundToPx() + TRACK_ROW_GAP.roundToPx())
 
 /**
  * A sheet of labelled tracks over one horizontal [axis], with a ruler, a playhead, and a resizable

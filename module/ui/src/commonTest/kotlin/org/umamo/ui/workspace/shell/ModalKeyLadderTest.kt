@@ -211,6 +211,7 @@ class ModalKeyLadderTest {
 				disarmBoxSelect = { armed = false },
 				nudgeSelection = {},
 				pointerHeld = { false },
+				reveal = {},
 			)
 	}
 

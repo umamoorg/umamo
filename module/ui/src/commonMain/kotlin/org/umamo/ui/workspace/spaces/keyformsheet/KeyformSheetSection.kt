@@ -106,6 +106,7 @@ internal fun SectionHeader(name: String, collapsed: Boolean, onToggle: () -> Uni
  *   its selected marks so they travel with the one under the hand.  A lambda so the per-frame read lands in
  *   the lane's draw scope rather than recomposing the sheet.
  * @param Function               onLaneBounds          Reports each lane's window bounds, for the box-select marquee.
+ * @param Modifier               modifier              The layout modifier.
  */
 @Composable
 internal fun KeyformSheetSection(
@@ -123,6 +124,7 @@ internal fun KeyformSheetSection(
 	keysEditable: Boolean,
 	selectedMarkDragDelta: () -> Float?,
 	onLaneBounds: (TrackRow, Rect) -> Unit,
+	modifier: Modifier = Modifier,
 ) {
 	val session = LocalEditorSession.current
 	val liveParams = LocalLiveParams.current
@@ -171,7 +173,7 @@ internal fun KeyformSheetSection(
 		// The playhead is the live scrub value, so the sheet reads as a view OF the current pose rather
 		// than a static list beside it.
 		playhead = playhead,
-		modifier = Modifier.fillMaxWidth(),
+		modifier = modifier.fillMaxWidth(),
 		labelColumnWidth = labelColumnWidth,
 		expandedKeys = expandedKeys,
 		onToggleExpanded = onToggleExpanded,

@@ -64,6 +64,9 @@ class KeyClipboardCommandsTest {
 		val scrubCancel = ScrubCancelController()
 		var selected: List<Triple<KeyformTrackRef, Parameter, Int>> = emptyList()
 		var pointerHeld = false
+
+		/** The keys the sheet was told to show, one entry for each time. */
+		val revealed = ArrayList<Set<TrackKeyRef>>()
 		private val sheets = KeyformSheetViews()
 
 		init {
@@ -78,6 +81,7 @@ class KeyClipboardCommandsTest {
 					disarmBoxSelect = {},
 					nudgeSelection = {},
 					pointerHeld = { pointerHeld },
+					reveal = { keys -> revealed.add(keys) },
 				),
 			)
 		}
@@ -251,6 +255,7 @@ class KeyClipboardCommandsTest {
 		assertEquals(listOf(-1f, 0f, 1f), session.shapeKeysOf("right"))
 		assertEquals(setOf(TrackKeyRef(parameter.id, "drawable:right/geometry", 0)), session.keySelection.value, "as the sheet names it")
 		assertEquals("notice.clipboard.pastedKeys" to listOf("1"), session.lastNotice())
+		assertEquals(listOf(session.keySelection.value), window.revealed, "the sheet shows it, though it was pasted elsewhere")
 
 		commands.invoke("edit.copy")
 		window.hovered = overSheet
@@ -311,6 +316,11 @@ class KeyClipboardCommandsTest {
 		assertEquals(listOf(0f, 1f), session.shapeKeysOf("right"))
 		assertEquals("notice.clipboard.pastedKeys" to listOf("2"), session.lastNotice())
 		assertEquals(stepsBefore, session.stepCount())
+		assertEquals(
+			listOf(setOf(sheetKeyRefOf(rightShape, parameter, 1)), setOf(sheetKeyRefOf(rightShape, parameter, 0), sheetKeyRefOf(rightShape, parameter, 1))),
+			window.revealed,
+			"the sheet follows the keys",
+		)
 	}
 
 	@Test

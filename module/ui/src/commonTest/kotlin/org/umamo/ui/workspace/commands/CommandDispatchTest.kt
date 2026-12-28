@@ -155,6 +155,7 @@ class CommandDispatchTest {
 				disarmBoxSelect = { armed = false },
 				nudgeSelection = {},
 				pointerHeld = { false },
+				reveal = {},
 			)
 	}
 
