@@ -19,6 +19,7 @@ import org.umamo.render.device.ResourceEvent
 import org.umamo.render.device.TextureCreated
 import org.umamo.render.device.TextureDestroyed
 import org.umamo.render.device.TextureFormat
+import org.umamo.runtime.model.AtlasTileId
 import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
@@ -298,5 +299,56 @@ class ResidencyDeviceCallsTest {
 		assertTrue(afterReupload.mesh !== fromArtwork.mesh, "the edit rebuilt the resident")
 		assertSame(artwork.rgba, assertNotNull(afterReupload.art).pixels, "the rebuilt resident displays from its artwork")
 		assertEquals(artworkAffine.toList(), afterReupload.uvAffine, "the rebuilt resident samples through the plan's affine")
+	}
+
+	/** The pixels each mesh of the frame samples, null for one drawn without art. */
+	private fun drawnPixels(renderer: PuppetRenderer, device: RecordingRenderDevice): List<ByteArray?> {
+		val target = device.createRenderTarget(RenderTargetSpec(viewportSize, viewportSize, TextureFormat.Rgba8, sampled = true)) as RecordedTarget
+		renderer.setCamera(ViewportCamera(0f, 0f, 1f))
+		renderer.setPose(emptyMap())
+		device.clearLog()
+		renderer.render(target, viewportSize, viewportSize)
+
+		return device.meshDraws().map { draw -> draw.art?.pixels }
+	}
+
+	/** An added drawable over art that is on a page already comes without new pages, and they do not know its id. */
+	@Test
+	fun aDrawableAddedOverArtOnAPageSamplesThatPage() {
+		val hat = AtlasTileId("hat")
+		val firstPage = solidImage(red = 0xFF, green = 0x00)
+		val hatPage = solidImage(red = 0x00, green = 0xFF)
+		val source = probeModel()
+		val device = RecordingRenderDevice()
+		val textures = PuppetTextures(listOf(firstPage, hatPage), mapOf(probeId.raw to 0), premultipliedAlpha = false, atlasIndexByTileId = mapOf(hat to 1))
+		val renderer = PuppetRenderer(source, textures, device)
+		renderer.initGl()
+		val added = source.drawables.single().copy(id = DrawableId("added"), name = "added", atlasTileId = hat)
+
+		renderer.updateModel(source.copy(drawables = source.drawables + added))
+		renderer.setShownDrawables(setOf(probeId, added.id))
+
+		assertEquals(setOf<ByteArray?>(firstPage.rgba, hatPage.rgba), drawnPixels(renderer, device).toSet())
+	}
+
+	/** New pages are swapped in ahead of the model they were made for, whose drawable is over other art. */
+	@Test
+	fun aDrawableOverNewArtSamplesItsPageWhenThePagesCameFirst() {
+		val before = AtlasTileId("hat")
+		val after = AtlasTileId("hat~1")
+		val source = edited(probeModel()) { drawable -> drawable.copy(atlasTileId = before) }
+		val newPage = solidImage(red = 0x00, green = 0xFF)
+		val device = RecordingRenderDevice()
+
+		// The probe's id is in neither set, so its tile alone tells its page.
+		fun pagesWith(tileId: AtlasTileId, page: DecodedImage) = PuppetTextures(listOf(page), emptyMap(), premultipliedAlpha = false, atlasIndexByTileId = mapOf(tileId to 0))
+
+		val renderer = PuppetRenderer(source, pagesWith(before, solidImage(red = 0xFF, green = 0x00)), device)
+		renderer.initGl()
+
+		renderer.setAtlasPages(pagesWith(after, newPage))
+		renderer.updateModel(edited(source) { drawable -> drawable.copy(atlasTileId = after) })
+
+		assertSame(newPage.rgba, drawnPixels(renderer, device).single())
 	}
 }

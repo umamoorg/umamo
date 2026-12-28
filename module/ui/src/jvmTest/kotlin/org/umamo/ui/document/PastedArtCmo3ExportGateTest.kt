@@ -5,12 +5,20 @@ import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import org.umamo.edit.DocumentKey
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.clipboard.ObjectCopy
 import org.umamo.edit.clipboard.objectCopyOf
 import org.umamo.format.cmo3.Cmo3
 import org.umamo.format.cmo3.caff.CaffArchive
 import org.umamo.format.cmo3.caff.CaffCodec
+import org.umamo.interop.DrawableField
+import org.umamo.interop.EntityDiff
+import org.umamo.interop.diffPuppetModels
+import org.umamo.runtime.model.ChannelGrids
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DrawableId
+import org.umamo.runtime.model.KeyformAxis
+import org.umamo.runtime.model.KeyformGrid
+import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.applyAffine
@@ -30,12 +38,12 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Pastes a warp of another document, with everything under it and its art, into an opened CMO3 and exports it.  The
- * copy is of the same model with its artwork files somewhere else, so every id in it is taken and none of its art is the
- * document's own; one of its tiles comes from no file.
+ * Pastes objects of another document, with their art, and exports the result as a CMO3: into an opened one, into one with
+ * a narrower parameter, and a whole puppet into a new document.  The copy is of the same model with its artwork files
+ * somewhere else, so every id in it is taken in an opened document and none of its art is the document's own.
  *
  * Read back, each pasted drawable has its art and draws as the session draws it, what was there is unchanged, and an
- * unedited export of the file is byte-identical.  The CMO3 is written to build/pasted-art for Cmo3ShapeGateTest and the
+ * unedited export of the file is byte-identical.  Each CMO3 is written to build/pasted-art for Cmo3ShapeGateTest and the
  * official editor.
  *
  * Skips without the corpus sample.
@@ -46,63 +54,172 @@ class PastedArtCmo3ExportGateTest {
 
 	private val sample: File? = System.getProperty("cmo3.sample")?.let(::File)?.takeIf { it.isFile }
 
+	/** A warp with everything under it, as Copy keeps it. */
+	private class CopiedWarp(val warp: Deformer.Warp, val drawables: List<DrawableId>, val objects: ObjectCopy)
+
+	/** The other world origin puts the paste beside what it is a copy of.  One of its tiles comes from no file. */
 	@Test
-	fun artPastedFromAnotherDocumentExportsAndReopens() =
+	fun artPastedIntoAnOpenedDocumentExportsAndReopens() =
 		runBlocking {
-			val file = sample ?: skipTest("cmo3.sample not present; skipping the pasted art export gate")
-			val document = opened(file.readBytes(), file.name, file.path)
-			val copied = elsewhere(document.puppet)
-			val warp =
-				copied.deformers.filterIsInstance<Deformer.Warp>().filter { candidate -> tiledArtUnder(copied, candidate).size in 3..12 }.maxBy { candidate -> tiledArtUnder(copied, candidate).size }
-			val originals = tiledArtUnder(copied, warp)
-			val looseTile = copied.drawables.first { drawable -> drawable.id == originals.first() }.atlasTileId
-			val withLoose = copied.copy(atlas = copied.atlas.copy(tiles = copied.atlas.tiles.map { tile -> if (tile.id == looseTile) tile.copy(source = null) else tile }))
-			val targets = copied.deformerSelfAndDescendants(warp.id).map { deformerId -> SelectionTarget.Deformer(deformerId) } + originals.map { drawableId -> SelectionTarget.Drawable(drawableId) }
-			val objects = assertNotNull(withLoose.objectCopyOf(targets))
-			val clipboard = EditorClipboard().apply { content = ClipboardContent.Objects(objects, DocumentKey(), document.artRasters) }
-			println("[pasted-art] ${file.name}: ${originals.size} drawable(s) under ${warp.name}, over ${objects.model.atlas.tiles.size} tile(s) of ${objects.model.sources.size} file(s)")
+			val (file, document) = openedSample()
+			val copied = elsewhere(document.puppet).let { model -> model.copy(worldOriginX = model.worldOriginX - 120f, worldOriginZ = model.worldOriginZ - 80f) }
+			val looseTile = copied.drawables.first { drawable -> drawable.id == tiledArtUnder(copied, largestWarpOf(copied)).first() }.atlasTileId
+			val arm = copyOfLargestWarp(copied.copy(atlas = copied.atlas.copy(tiles = copied.atlas.tiles.map { tile -> if (tile.id == looseTile) tile.copy(source = null) else tile })))
+			val originals = arm.drawables
+			println("[pasted-art] ${file.name}: ${originals.size} drawable(s) under ${arm.warp.name}, over ${arm.objects.model.atlas.tiles.size} tile(s) of ${arm.objects.model.sources.size} file(s)")
 
 			OpenDocumentWindow(document, this, temporaryFolder.root).whileOpen {
-				paste(clipboard)
+				val copies = pasted(arm.objects, document)
 				val after = session.model.value
-				val copies = assertIs<ClipboardContent.Objects>(clipboard.content).lastPastedIn(session.documentKey)
-				val pasted = originals.map { drawableId -> assertIs<SelectionTarget.Drawable>(copies[SelectionTarget.Drawable(drawableId)]).id }
-				assertEquals(document.puppet.atlas.tiles.size + objects.model.atlas.tiles.size, after.atlas.tiles.size, "every tile is art of its own")
-				val restDrift = worstDrift(worldsAt(document.puppet, emptyMap(), originals), worldsAt(after, emptyMap(), pasted))
-				assertTrue(restDrift <= 0.1f, "the paste rests where it was copied from ($restDrift px)")
+				val pasted = originals.map { drawableId -> copies.drawable(drawableId) }
+				assertEquals(document.puppet.atlas.tiles.size + arm.objects.model.atlas.tiles.size, after.atlas.tiles.size, "every tile is art of its own")
+				val beside = worldsAt(document.puppet, emptyMap(), originals).map { world -> FloatArray(world.size) { component -> world[component] + if (component % 2 == 0) 120f else 80f } }
+				val restDrift = worstDrift(beside, worldsAt(after, emptyMap(), pasted))
+				// Each parent left behind is baked into the warp in turn, which rounds.
+				assertTrue(restDrift <= 0.2f, "the paste rests as far from the origin as it did ($restDrift px)")
 
-				val exportedBytes = export()
-				val exportFile = File("build/pasted-art/${file.nameWithoutExtension}PastedArtExportTest.cmo3")
-				exportFile.parentFile.mkdirs()
-				exportFile.writeBytes(exportedBytes)
-				println("[pasted-art]   wrote ${exportFile.absolutePath}")
-
-				val reopened = assertIs<Cmo3Document>(opened(exportedBytes, "gate.cmo3", "/art/gate.cmo3"))
-				assertEquals(after.drawables.map { drawable -> drawable.id }.toSet(), reopened.puppet.drawables.map { drawable -> drawable.id }.toSet())
-
-				for ((original, copy) in originals.zip(pasted)) {
-					assertSameArt(document.puppet, original, document, reopened.puppet, copy, reopened)
-				}
-
-				for (untouched in originals) {
-					assertSameArt(document.puppet, untouched, document, reopened.puppet, untouched, reopened)
-				}
-
-				val poses = listOf(emptyMap<ParameterId, Float>()) + after.parameters.flatMap { parameter -> listOf(mapOf(parameter.id to parameter.min), mapOf(parameter.id to parameter.max)) }
-				val rest = worldsAt(after, emptyMap(), pasted)
-				assertTrue(poses.maxOf { pose -> worstDrift(rest, worldsAt(after, pose, pasted)) } > 1f, "probe: the pasted art is moved by this document's parameters")
-				val drift = poses.maxOf { pose -> worstDrift(worldsAt(after, pose, pasted), worldsAt(reopened.puppet, pose, pasted)) }
-				println("[pasted-art]   the pasted art reopens within $drift px over ${poses.size} poses")
-				assertTrue(drift <= 1e-2f, "the pasted art reopens where the session has it ($drift px)")
-
-				val identity = prepareCmo3Export(reopened, reopened.puppet, reopened.textures, "gate", 0L, 0)
-				assertTrue(identity.report.isEmpty, "an unedited export owes nothing: ${identity.report.notices}")
-				assertContentEquals(mainXmlOf(exportedBytes), mainXmlOf(Cmo3.write(identity.model)), "main.xml survives the reopen byte-identical")
+				val reopened = exportedAndReopened(file, "PastedArt")
+				originals.zip(pasted).forEach { (original, copy) -> assertSameArt(document.puppet, original, document, reopened.puppet, copy, reopened) }
+				originals.forEach { untouched -> assertSameArt(document.puppet, untouched, document, reopened.puppet, untouched, reopened) }
+				assertDrawnAlike(after, reopened.puppet, pasted)
 			}
 		}
 
+	/** This document's range is half of the copied one, so half the pasted keys are where no pose reaches them. */
+	@Test
+	fun keysPastTheRangeOfAnOpenedDocumentsParameterExportAndReopen() =
+		runBlocking {
+			val (file, document) = openedSample()
+			val parameterId = assertNotNull(largestWarpOf(document.puppet).geometryGrid).axes.first().parameterId
+			val own = document.puppet.parameters.single { parameter -> parameter.id == parameterId }
+			val arm = copyOfLargestWarp(elsewhere(document.puppet).withKeysSpread(parameterId))
+			val spread = keysOf(assertIs(arm.warp), parameterId)
+			assertTrue(spread.first() < own.min || spread.last() > own.max, "probe: ${spread.toList()} is past ${own.min}..${own.max}")
+			println("[pasted-art] ${file.name}: ${arm.warp.name} is keyed on ${parameterId.raw} at ${spread.toList()}, whose range is ${own.min}..${own.max}")
+
+			OpenDocumentWindow(document, this, temporaryFolder.root).whileOpen {
+				val copies = pasted(arm.objects, document)
+				val after = session.model.value
+				assertEquals(own, after.parameters.single { parameter -> parameter.id == parameterId })
+
+				val reopened = exportedAndReopened(file, "PastedKeysPastRange")
+				val copyId = assertIs<SelectionTarget.Deformer>(copies[SelectionTarget.Deformer(arm.warp.id)]).id
+				assertContentEquals(spread, keysOf(assertIs(after.deformerById[copyId]), parameterId))
+				assertContentEquals(spread, keysOf(assertIs(reopened.puppet.deformerById[copyId]), parameterId))
+				assertDrawnAlike(after, reopened.puppet, arm.drawables.map { drawableId -> copies.drawable(drawableId) })
+			}
+		}
+
+	/** With nothing in the way the copy is the puppet itself, but for where its art is on the pages. */
+	@Test
+	fun aWholePuppetPastedIntoANewDocumentExportsAndReopens() =
+		runBlocking {
+			val (file, document) = openedSample()
+			val puppet = document.puppet
+			val everything =
+				puppet.rootChildren.map { child ->
+					when (child) {
+						is OrgChild.Part -> SelectionTarget.Part(child.id)
+						is OrgChild.Drawable -> SelectionTarget.Drawable(child.id)
+					}
+				} + puppet.deformers.map { deformer -> SelectionTarget.Deformer(deformer.id) }
+
+			OpenDocumentWindow(newBlankDocument(), this, temporaryFolder.root).whileOpen {
+				pasted(assertNotNull(puppet.objectCopyOf(everything)), document)
+				val after = session.model.value
+				val difference = diffPuppetModels(puppet, after)
+				assertTrue(difference.parts.isEmpty() && difference.deformers.isEmpty() && difference.glues.isEmpty(), "${difference.parts} ${difference.deformers} ${difference.glues}")
+				val changedFields = difference.drawables.flatMap { change -> assertIs<EntityDiff.Changed<DrawableId, DrawableField>>(change).fields }.toSet()
+				assertEquals(setOf(DrawableField.ATLAS_TILE, DrawableField.MESH_UVS), changedFields)
+				assertEquals(puppet.canvasWidth to puppet.canvasHeight, after.canvasWidth to after.canvasHeight)
+
+				val meshes = puppet.drawables.filter { drawable -> drawable.mesh != null }.map { drawable -> drawable.id }
+				assertDrawnAlike(puppet, after, meshes)
+				val reopened = exportedAndReopened(file, "PastedWhole")
+				meshes.forEach { drawableId -> assertSameArt(puppet, drawableId, document, reopened.puppet, drawableId, reopened) }
+				assertDrawnAlike(after, reopened.puppet, meshes)
+			}
+		}
+
+	private suspend fun openedSample(): Pair<File, PuppetDocument> {
+		val file = sample ?: skipTest("cmo3.sample not present; skipping the pasted art export gate")
+
+		return file to opened(file.readBytes(), file.name, file.path)
+	}
+
+	/** Pastes [objects] with the art of the document they are from, and gives what each became. */
+	private suspend fun OpenDocumentWindow.pasted(objects: ObjectCopy, from: PuppetDocument): Map<SelectionTarget, SelectionTarget> {
+		val clipboard = EditorClipboard().apply { content = ClipboardContent.Objects(objects, DocumentKey(), from.artRasters) }
+		paste(clipboard)
+
+		return assertIs<ClipboardContent.Objects>(clipboard.content).lastPastedIn(session.documentKey)
+	}
+
+	private fun Map<SelectionTarget, SelectionTarget>.drawable(original: DrawableId): DrawableId = assertIs<SelectionTarget.Drawable>(this[SelectionTarget.Drawable(original)]).id
+
+	/** Exports the document to the build folder and opens the file, which has everything in it and exports unedited as itself. */
+	private suspend fun OpenDocumentWindow.exportedAndReopened(sample: File, name: String): Cmo3Document {
+		val exportedBytes = export()
+		val exportFile = File("build/pasted-art/${sample.nameWithoutExtension}${name}ExportTest.cmo3")
+		exportFile.parentFile.mkdirs()
+		exportFile.writeBytes(exportedBytes)
+		println("[pasted-art]   wrote ${exportFile.absolutePath}")
+
+		val reopened = assertIs<Cmo3Document>(opened(exportedBytes, "gate.cmo3", "/art/gate.cmo3"))
+		assertEquals(session.model.value.drawables.map { drawable -> drawable.id }.toSet(), reopened.puppet.drawables.map { drawable -> drawable.id }.toSet())
+		val identity = prepareCmo3Export(reopened, reopened.puppet, reopened.textures, "gate", 0L, 0)
+		assertTrue(identity.report.isEmpty, "an unedited export owes nothing: ${identity.report.notices}")
+		assertContentEquals(mainXmlOf(exportedBytes), mainXmlOf(Cmo3.write(identity.model)), "main.xml survives the reopen byte-identical")
+
+		return reopened
+	}
+
+	/** Asserts the drawables are where [expected] has them, at rest and at each end of every parameter. */
+	private fun assertDrawnAlike(expected: PuppetModel, actual: PuppetModel, drawableIds: List<DrawableId>) {
+		val poses = listOf(emptyMap<ParameterId, Float>()) + expected.parameters.flatMap { parameter -> listOf(mapOf(parameter.id to parameter.min), mapOf(parameter.id to parameter.max)) }
+		val expectedWorlds = poses.map { pose -> worldsAt(expected, pose, drawableIds) }
+		assertTrue(expectedWorlds.maxOf { worlds -> worstDrift(expectedWorlds.first(), worlds) } > 1f, "probe: the parameters move them")
+		val drift = poses.zip(expectedWorlds).maxOf { (pose, worlds) -> worstDrift(worlds, worldsAt(actual, pose, drawableIds)) }
+		println("[pasted-art]   ${drawableIds.size} drawable(s) are drawn within $drift px over ${poses.size} poses")
+		assertTrue(drift <= 1e-2f, "they are drawn where they were ($drift px)")
+	}
+
 	/** [model] as another document has it: the same ids, over artwork files that are not this one's. */
 	private fun elsewhere(model: PuppetModel): PuppetModel = model.copy(sources = model.sources.map { source -> source.copy(path = "/elsewhere/${source.name}", contentHash = null) })
+
+	/** The warp with the most art under it, among those with 3 to 12 drawables that all have a tile. */
+	private fun largestWarpOf(model: PuppetModel): Deformer.Warp =
+		model.deformers.filterIsInstance<Deformer.Warp>().filter { candidate -> tiledArtUnder(model, candidate).size in 3..12 }.maxBy { candidate -> tiledArtUnder(model, candidate).size }
+
+	private fun copyOfLargestWarp(model: PuppetModel): CopiedWarp {
+		val warp = largestWarpOf(model)
+		val drawables = tiledArtUnder(model, warp)
+		val targets = model.deformerSelfAndDescendants(warp.id).map { deformerId -> SelectionTarget.Deformer(deformerId) } + drawables.map { drawableId -> SelectionTarget.Drawable(drawableId) }
+
+		return CopiedWarp(warp, drawables, assertNotNull(model.objectCopyOf(targets)))
+	}
+
+	/** The model with one parameter's range, and every deformer and drawable key on it, twice as wide. */
+	private fun PuppetModel.withKeysSpread(parameterId: ParameterId): PuppetModel {
+		fun <TForm> KeyformGrid<TForm>.spread(): KeyformGrid<TForm> =
+			KeyformGrid(axes.map { axis -> if (axis.parameterId == parameterId) KeyformAxis(axis.parameterId, FloatArray(axis.keys.size) { index -> axis.keys[index] * 2f }) else axis }, cells)
+
+		fun ChannelGrids.spread(): ChannelGrids = ChannelGrids(gridsByChannel.mapValues { (_, grid) -> grid.spread() })
+
+		return copy(
+			parameters = parameters.map { parameter -> if (parameter.id == parameterId) parameter.copy(min = parameter.min * 2f, max = parameter.max * 2f) else parameter },
+			deformers =
+				deformers.map { deformer ->
+					when (deformer) {
+						is Deformer.Warp -> deformer.copy(geometryGrid = deformer.geometryGrid?.spread(), channelGrids = deformer.channelGrids.spread())
+						is Deformer.Rotation -> deformer.copy(geometryGrid = deformer.geometryGrid?.spread(), channelGrids = deformer.channelGrids.spread())
+					}
+				},
+			drawables = drawables.map { drawable -> drawable.copy(geometryGrid = drawable.geometryGrid?.spread(), channelGrids = drawable.channelGrids.spread()) },
+		)
+	}
+
+	private fun keysOf(warp: Deformer.Warp, parameterId: ParameterId): FloatArray = assertNotNull(warp.geometryGrid).axes.single { axis -> axis.parameterId == parameterId }.keys
 
 	/** The drawables under [warp], at any depth, when each has a mesh and a tile; else none. */
 	private fun tiledArtUnder(model: PuppetModel, warp: Deformer.Warp): List<DrawableId> {

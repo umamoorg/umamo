@@ -38,8 +38,8 @@ import org.umamo.ui.workspace.spaces.keyformsheet.sheetKeyRefOf
  * it: the objects of an Outliner row's menu (a [Selection] with the row as the active one), or the keys of a sheet's
  * mark ([SheetKeys]).
  *
- * Paste goes by what was copied, wherever the pointer is, and into the document it was copied from.  Pasted keys are
- * scrolled to in the keyform sheet.
+ * Paste goes by what was copied, wherever the pointer is.  Objects go into any document, and keys only into the one they
+ * were copied from.  Pasted keys are scrolled to in the keyform sheet.
  *
  * None runs during a gesture, which has yet to put what it moves where it shows it.
  *
@@ -69,9 +69,9 @@ internal fun clipboardCommands(
 	/**
 	 * What Paste would paste into the open document.
 	 *
-	 * @return ClipboardContent? What was copied, or null when nothing was or it is another document's.
+	 * @return ClipboardContent? What was copied, or null when nothing was or it is keys of another document.
 	 */
-	fun pasteable(): ClipboardContent? = clipboard.content?.takeIf { held -> held.document === editorSession?.documentKey }
+	fun pasteable(): ClipboardContent? = clipboard.content?.takeIf { held -> held is ClipboardContent.Objects || held.document === editorSession?.documentKey }
 
 	/**
 	 * Whether no gesture is running, over the document or in a keyform sheet.

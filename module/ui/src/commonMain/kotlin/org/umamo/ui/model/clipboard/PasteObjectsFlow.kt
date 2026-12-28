@@ -1,5 +1,6 @@
 package org.umamo.ui.model.clipboard
 
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -31,15 +32,30 @@ import org.umamo.ui.transform.preparedPaste
  */
 
 /**
+ * Whether a paste is still reading or packing its art.  Held for as long as the window and not in the launcher, which is
+ * made anew whenever the command table is.
+ */
+internal class PasteRunState {
+	/** True from the launch of such a paste until it has landed or given up. */
+	var running: Boolean = false
+}
+
+/**
  * The paste command's action for one document: it pastes what it is given over [host]'s session, and records in
- * [clipboard] what that made, which is where the next paste of the same objects goes.
+ * [clipboard] what that made, which is where the next paste of the same objects goes.  A call while an earlier paste is
+ * still packing its art is ignored, since that one's landing would only end this one.
  *
  * @param AtlasRepackHost host      The session, and what a pack of its atlas needs.
  * @param EditorClipboard clipboard The clipboard the objects came from.
+ * @param PasteRunState   runState  The window's record of a paste in flight.
  * @return Function The action, handed the objects, the Outliner row Paste was picked on or null to go by the active
  *   object, and whether objects can be edited at the moment it is called.
  */
-internal fun pasteObjectsLauncher(host: AtlasRepackHost, clipboard: EditorClipboard): (held: ClipboardContent.Objects, clickedRow: SelectionTarget?, editsObjects: () -> Boolean) -> Unit {
+internal fun pasteObjectsLauncher(
+	host: AtlasRepackHost,
+	clipboard: EditorClipboard,
+	runState: PasteRunState = PasteRunState(),
+): (held: ClipboardContent.Objects, clickedRow: SelectionTarget?, editsObjects: () -> Boolean) -> Unit {
 	/**
 	 * Records what a paste made, unless something else has been copied since.
 	 *
@@ -50,18 +66,40 @@ internal fun pasteObjectsLauncher(host: AtlasRepackHost, clipboard: EditorClipbo
 		clipboard.update(held.objects) { current -> current.copy(lastPaste = LastPaste(host.session.documentKey, copies)) }
 	}
 
-	return { held, clickedRow, editsObjects ->
+	/**
+	 * Launches a paste that may take a while.  One with nothing to read or pack is done when this returns.
+	 *
+	 * @param ClipboardContent.Objects held  What is pasted.
+	 * @param Function                 paste Pastes it, and gives what that made of each object, or null for nothing.
+	 */
+	fun launchPaste(held: ClipboardContent.Objects, paste: suspend () -> Map<SelectionTarget, SelectionTarget>?) {
+		runState.running = true
+
+		host.scope.launch(start = CoroutineStart.UNDISPATCHED) {
+			try {
+				paste()?.let { copies -> remember(held, copies) }
+			} finally {
+				runState.running = false
+			}
+		}
+	}
+
+	return launcher@{ held, clickedRow, editsObjects ->
+		if (runState.running) {
+			return@launcher
+		}
+
 		val active = clickedRow ?: host.session.selection.value.active
 
 		if (held.document !== host.session.documentKey) {
-			host.scope.launch { runPasteFromAnotherDocument(host, held, active, editsObjects)?.let { copies -> remember(held, copies) } }
+			launchPaste(held) { runPasteFromAnotherDocument(host, held, active, editsObjects) }
 		} else {
 			val prepared = host.session.preparedPaste(held.objects, held.lastPastedIn(host.session.documentKey), active)
 
 			if (prepared.objects.tilesToPack.isEmpty()) {
 				remember(held, host.session.commitPaste(prepared))
 			} else {
-				host.scope.launch { runPackedPaste(host, prepared, editsObjects = editsObjects)?.let { copies -> remember(held, copies) } }
+				launchPaste(held) { runPackedPaste(host, prepared, editsObjects = editsObjects) }
 			}
 		}
 	}

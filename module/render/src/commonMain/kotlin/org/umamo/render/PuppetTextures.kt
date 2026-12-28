@@ -2,12 +2,15 @@ package org.umamo.render
 
 import org.umamo.format.png.PngCodec
 import org.umamo.format.raster.RasterImage
+import org.umamo.runtime.model.AtlasTileId
+import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.PuppetModel
 
 /**
- * The texture data backing a puppet preview: the distinct atlas page(s) the art meshes sample, plus a
- * per-drawable index into them.  Art meshes typically share one atlas page in `TEXTURE_ATLAS` mode, but
- * this structure generalizes to multiple pages.
+ * The texture data backing a puppet preview: the distinct atlas page(s) the art meshes sample, and which
+ * of them each is on.  Art meshes typically share one atlas page in `TEXTURE_ATLAS` mode, but this
+ * structure generalizes to multiple pages.  [atlasIndexOf] is how a drawable's page is found; neither map
+ * knows every drawable alone.
  *
  * For an IMPORTED document [atlases] is ordered by the renderer's own page walk and shares no
  * numbering with the model's `PuppetAtlas.pages`.  A page set Umamo generates itself (built by
@@ -25,16 +28,33 @@ import org.umamo.runtime.model.PuppetModel
  * `BlendMath.compositeReference`, not by this field.  See docs/format/CMO3.md, "Premultiplied vs
  * straight alpha".
  *
- * @property List<DecodedImage> atlases                The distinct decoded atlas pages.
- * @property Map<String,Int>    atlasIndexByDrawableId Drawable id (`ArtMesh…`) → index into [atlases].
- * @property Boolean            premultipliedAlpha     Aggregated `GTexture2D.isPremultiplied`; unconsumed
+ * @property List<DecodedImage>    atlases                The distinct decoded atlas pages.
+ * @property Map<String,Int>       atlasIndexByDrawableId Drawable id (`ArtMesh…`) → index into [atlases].
+ * @property Boolean               premultipliedAlpha     Aggregated `GTexture2D.isPremultiplied`; unconsumed
  *                                                     (see the note above) - do not drive rendering off it.
+ * @property Map<AtlasTileId, Int> atlasIndexByTileId     Tile id → index into [atlases], for each tile on a page.
+ *                                                     Empty where the document has none, as a MOC3's.
  */
 class PuppetTextures(
 	val atlases: List<DecodedImage>,
 	val atlasIndexByDrawableId: Map<String, Int>,
 	val premultipliedAlpha: Boolean,
-)
+	val atlasIndexByTileId: Map<AtlasTileId, Int> = emptyMap(),
+) {
+	/**
+	 * The page a drawable samples.
+	 *
+	 * Its tile says so where that is on a page.  The drawable map is as old as the pages are, so it lacks a
+	 * drawable added since over art they already had, and may hold a deleted one whose id was given out
+	 * again.  A drawable with no such tile is found by the id its file gave it, a copy through the drawable
+	 * it was copied from (`Drawable.textureSourceId`).
+	 *
+	 * @param Drawable drawable The drawable.
+	 * @return Int? The page's index in [atlases], or null when it samples none.
+	 */
+	fun atlasIndexOf(drawable: Drawable): Int? =
+		drawable.atlasTileId?.let(atlasIndexByTileId::get) ?: atlasIndexByDrawableId[(drawable.textureSourceId ?: drawable.id).raw]
+}
 
 /**
  * How [buildPuppetTextures] treats an atlas page whose bytes will not decode.
@@ -149,9 +169,9 @@ fun encodeAtlasPng(atlas: DecodedImage): ByteArray =
  * pointing a multi-page rig at one atlas.  The decoded texture set is what knows the answer either
  * way, so it is the one asked.
  *
- * The set knows a drawable by the id its file gave it.  One the set does not know is asked for through the
- * drawable it samples its art through: a duplicate through its source, and a merged skinning chain named after
- * its part through the segment its file binds the art to.
+ * A drawable over a tile takes that tile's page.  The set knows any other by the id its file gave it, and one it
+ * does not know is asked for through the drawable it samples its art through: a duplicate through its source, and
+ * a merged skinning chain named after its part through the segment its file binds the art to.
  *
  * @param PuppetModel    puppet   The rig being exported.
  * @param PuppetTextures textures The document's decoded atlas set.
@@ -161,7 +181,7 @@ fun withTexturePagesFrom(puppet: PuppetModel, textures: PuppetTextures): PuppetM
 	var moved = false
 	val drawables =
 		puppet.drawables.map { drawable ->
-			val page = textures.atlasIndexByDrawableId[drawable.id.raw] ?: drawable.textureSourceId?.let { sourceId -> textures.atlasIndexByDrawableId[sourceId.raw] } ?: return@map drawable
+			val page = drawable.atlasTileId?.let(textures.atlasIndexByTileId::get) ?: textures.atlasIndexByDrawableId[drawable.id.raw] ?: textures.atlasIndexOf(drawable) ?: return@map drawable
 
 			if (page == drawable.texturePage) {
 				drawable

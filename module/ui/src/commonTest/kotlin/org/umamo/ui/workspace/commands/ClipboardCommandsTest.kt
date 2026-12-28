@@ -317,19 +317,22 @@ class ClipboardCommandsTest {
 	}
 
 	@Test
-	fun pasteAppliesOnlyInTheDocumentTheCopyIsFrom() {
+	fun pasteOfObjectsAppliesInAnyDocument() {
 		val window = Window()
-		val session = rig.sessionSelecting(left)
+		val session = rig.sessionSelecting(rig.deformer(rig.spin))
+		val other = rig.sessionSelecting(left)
+		val before = other.model.value
 		assertFalse(window.registryOver(session).applies("edit.paste"), "nothing was copied")
 		window.registryOver(session).invoke("edit.copy")
 
-		val other = rig.sessionSelecting(left)
-		assertFalse(window.registryOver(other).applies("edit.paste"), "the same puppet opened again is another document")
-		assertTrue(window.registryOver(session).applies("edit.paste"))
+		val commands = window.registryOver(other)
+		assertTrue(commands.applies("edit.paste"))
+		commands.invoke("edit.paste")
+		assertEquals(before.deformers.size + 1, other.model.value.deformers.size, "with no art to read it is done when the command returns")
+		assertEquals("notice.clipboard.pasted" to listOf("1"), other.lastNotice())
 
-		window.registryOver(other).invoke("edit.copy")
-		assertTrue(window.registryOver(other).applies("edit.paste"), "a copy taken there replaces the last")
-		assertFalse(window.registryOver(session).applies("edit.paste"))
+		commands.invoke("edit.copy")
+		assertTrue(window.registryOver(session).applies("edit.paste"))
 	}
 
 	@Test

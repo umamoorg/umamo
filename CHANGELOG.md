@@ -25,7 +25,7 @@ Umamo is early alpha.
 * MIDI: Buttons and pads can be bound to commands in the Keybindings settings alongside keyboard shortcuts.
 * MIDI: Knobs, sliders, and relative encoders can move parameters through 20 controller slots.
 * Object Mode: Add(Shift+A) opens a pie menu to add a bone or a warp deformer.
-* Object Mode: Cut(Ctrl+X), Copy(Ctrl+C), and Paste(Ctrl+V) for drawables, parts, bones, and warp deformers in the same puppet.
+* Object Mode: Cut(Ctrl+X), Copy(Ctrl+C), and Paste(Ctrl+V) for drawables, parts, bones, and warp deformers.
 * Object Mode: Delete(X) deletes the selected drawables, bones, and warp deformers while keeping anything under them in place.
 * Object Mode: Set Parent and Clear Parent move the selected objects under the active deformer, or out to the root, while keeping them in place.
 * Operation Strip: Pasted keys can be moved to their original values, scaled to the range of the parameter, or replace the keys between them.

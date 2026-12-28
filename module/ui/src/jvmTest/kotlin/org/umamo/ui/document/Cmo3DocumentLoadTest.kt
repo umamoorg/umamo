@@ -47,5 +47,13 @@ class Cmo3DocumentLoadTest {
 		for ((drawableId, pageIndex) in textures.atlasIndexByDrawableId) {
 			assertTrue(pageIndex in textures.atlases.indices, "$drawableId points at a decoded page")
 		}
+
+		// The file gives a page to each drawable and to each tile, and the two are found in different ways.
+		val tiled = document.puppet.drawables.filter { drawable -> drawable.atlasTileId in textures.atlasIndexByTileId }
+		assertTrue(tiled.isNotEmpty(), "tiles are bound to pages")
+
+		for (drawable in tiled) {
+			assertEquals(textures.atlasIndexByDrawableId[drawable.id.raw], textures.atlasIndexOf(drawable), "${drawable.id.raw} is on the page of its tile")
+		}
 	}
 }

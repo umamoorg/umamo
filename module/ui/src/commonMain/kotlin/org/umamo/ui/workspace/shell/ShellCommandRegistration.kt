@@ -106,6 +106,7 @@ internal fun RegisterShellCommands(
 	val repackOptions = controllers.repackOptions
 	val meshGenerationOptions = controllers.meshGenerationOptions
 	val meshGenerationRun = controllers.meshGenerationRun
+	val pasteRun = controllers.pasteRun
 	val operationStrip = controllers.operationStrip
 	// Read at dispatch: the command table registers once per session, and the app hands in a fresh
 	// collaborator per composition.
@@ -201,8 +202,7 @@ internal fun RegisterShellCommands(
 		} else {
 			null
 		}
-	// Paste, which packs like the repack when the copied art has left the atlas since.  A document with no store of its
-	// art has no tile for a paste to pack.
+	// Paste, which packs like the repack when the document lacks some of the copied art.
 	val pasteObjects =
 		editorSession?.let { session ->
 			pasteObjectsLauncher(
@@ -217,6 +217,7 @@ internal fun RegisterShellCommands(
 					progress = progress,
 				),
 				clipboard,
+				pasteRun,
 			)
 		}
 	// Generate Mesh from Art and Generate Quad Mesh, the same shape: the run off-thread, its strip, and the

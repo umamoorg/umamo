@@ -18,6 +18,7 @@ import org.umamo.ui.kit.textentry.KeyCaptureController
 import org.umamo.ui.kit.textentry.LocalInlineEditController
 import org.umamo.ui.kit.textentry.LocalKeyCapture
 import org.umamo.ui.model.SelectionHandle
+import org.umamo.ui.model.clipboard.PasteRunState
 import org.umamo.ui.model.mesh.MeshGenerationRunState
 import org.umamo.ui.model.mesh.MeshGenerationSessionOptions
 import org.umamo.ui.model.repack.AtlasRepackSessionOptions
@@ -213,6 +214,9 @@ internal class ShellControllers(
 
 	/** Whether a Generate Mesh from Art run is in flight, held here so a rebuilt command table still sees it. */
 	val meshGenerationRun = MeshGenerationRunState()
+
+	/** Whether a paste is still packing its art, held here for the same reason. */
+	val pasteRun = PasteRunState()
 
 	/** The operation settings strip's disclosure state who's lifetime is the open document. */
 	val operationStrip = OperationStripState()

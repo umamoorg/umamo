@@ -104,7 +104,7 @@ internal fun buildUmaDocument(bytes: ByteArray, name: String, path: String): Doc
 	// cost the rigger the rest of an editable rig.  Without stored pages the atlas composes from the
 	// tiles, the way an artwork document's does after its pack.
 	val textures =
-		stored?.let { pageSet -> buildPuppetTextures(pageSet.pageBytes, pageSet.atlasIndexByDrawableId, pageSet.premultipliedAlpha, UndecodablePagePolicy.Skip) }
+		stored?.let { pageSet -> buildPuppetTextures(pageSet.pageBytes, pageSet.atlasIndexByDrawableId, pageSet.premultipliedAlpha, UndecodablePagePolicy.Skip)?.withTilesOf(puppet) }
 			?: deriveAtlasTextures(puppet, artRasters, premultipliedAlpha = false)
 			?: PuppetTextures(emptyList(), emptyMap(), premultipliedAlpha = false)
 

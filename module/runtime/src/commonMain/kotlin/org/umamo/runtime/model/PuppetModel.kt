@@ -294,15 +294,16 @@ data class Drawable(
 	 * session-created copy (Object-mode duplicate) carries its source's id here and the renderer
 	 * resolves the atlas through it; a copy of a copy inherits the original.  It is a key into that
 	 * mapping, not a reference to a live drawable: deleting the source keeps the copy's key, and the copy
-	 * keeps its art.  UMA persists it (docs/format/UMA.md §4.6); no Cubism format does.
+	 * keeps its art.  A drawable over a tile that is on a page needs no key, since the tile says which page.
+	 * UMA persists it (docs/format/UMA.md §4.6); no Cubism format does.
 	 */
 	val textureSourceId: DrawableId? = null,
 	/**
 	 * Which atlas page this drawable samples (MOC3 §5.6 s41), or -1 when the source carried none.
 	 *
 	 * Distinct from [textureSourceId], which says WHOSE binding to use; this is the binding itself.
-	 * The renderer does not read it - it resolves pages through the source document's own map, keyed by
-	 * drawable id - but a detached [PuppetModel] otherwise has no texture binding at all, so an export
+	 * The renderer does not read it - it resolves pages through the page set, by tile or by drawable id
+	 * (see PuppetTextures) - but a detached [PuppetModel] otherwise has no texture binding at all, so an export
 	 * could not say which page a drawable belongs to.  CMO3 has no equivalent field (it binds through
 	 * the layered-art web instead), so a CMO3-origin drawable leaves this at -1.
 	 */

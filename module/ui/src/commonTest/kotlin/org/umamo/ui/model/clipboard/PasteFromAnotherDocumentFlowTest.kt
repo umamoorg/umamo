@@ -87,6 +87,7 @@ class PasteFromAnotherDocumentFlowTest {
 	}
 
 	private val there = documentOf("/there.psd", "arm", "leg")
+	private val thereWithBone = there.copy(deformers = listOf(Deformer.Rotation(bone, "Bone", parent = null, partId = null, baseAngle = 0f, geometryGrid = null)))
 	private val here = documentOf("/here.psd", "hat")
 
 	private fun target(id: DrawableId) = SelectionTarget.Drawable(id)
@@ -207,8 +208,7 @@ class PasteFromAnotherDocumentFlowTest {
 	@Test
 	fun objectsWithoutArtArePastedIntoAnyDocument() =
 		runTest {
-			val withBone = there.copy(deformers = listOf(Deformer.Rotation(bone, "Bone", parent = null, partId = null, baseAngle = 0f, geometryGrid = null)))
-			val rig = Rig(model = here.copy(drawables = here.drawables.map { drawable -> drawable.copy(atlasTileId = null, texturePage = 0) }), from = withBone, copied = listOf(SelectionTarget.Deformer(bone)))
+			val rig = Rig(model = here.copy(drawables = here.drawables.map { drawable -> drawable.copy(atlasTileId = null, texturePage = 0) }), from = thereWithBone, copied = listOf(SelectionTarget.Deformer(bone)))
 
 			assertNotNull(rig.paste(this))
 			assertEquals(listOf(bone), rig.session.model.value.deformers.map { deformer -> deformer.id })
@@ -253,6 +253,43 @@ class PasteFromAnotherDocumentFlowTest {
 			assertNull(duringThePack.paste(this) { asked++ == 0 })
 			duringThePack.assertNothingPasted("notice.clipboard.superseded")
 			assertEquals(2, asked, "probe: once after the read and once after the pack")
+		}
+
+	/** The one that lands changes the document, which would end the other with a notice that nothing was pasted. */
+	@Test
+	fun aPasteMadeWhileOneIsStillPackingIsIgnored() =
+		runTest {
+			val rig = Rig()
+			val runState = PasteRunState()
+
+			/** Pastes as the command does, which gets a new launcher whenever its table is made anew. */
+			fun paste() = pasteObjectsLauncher(pasteHost(rig.session, this, artHere), rig.clipboard, runState)(rig.held, null) { true }
+
+			suspend fun join() {
+				testScheduler.advanceUntilIdle()
+				coroutineContext.job.children.forEach { child -> child.join() }
+			}
+
+			paste()
+			paste()
+			join()
+			assertEquals(2, rig.session.model.value.drawables.size)
+			assertEquals("notice.clipboard.pasted", rig.session.notice.value?.messageKey)
+
+			paste()
+			join()
+			assertEquals(3, rig.session.model.value.drawables.size, "the next one is not")
+		}
+
+	/** A paste in its own document that packs nothing is done when the command returns, and so is this one. */
+	@Test
+	fun aPasteWithNoArtLandsAtOnce() =
+		runTest {
+			val rig = Rig(from = thereWithBone, copied = listOf(SelectionTarget.Deformer(bone)))
+
+			pasteObjectsLauncher(pasteHost(rig.session, this, artHere), rig.clipboard)(rig.held, null) { true }
+
+			assertEquals(listOf(bone), rig.session.model.value.deformers.map { deformer -> deformer.id })
 		}
 
 	/** What the art was dropped for may come back, so its pixels are held only for a paste that landed. */

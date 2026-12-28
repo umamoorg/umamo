@@ -68,18 +68,12 @@ internal class ArtResidency(
 	}
 
 	/**
-	 * The atlas page a drawable being uploaded samples, or null when it has none.
+	 * The atlas page a drawable samples, or null when it has none.
 	 *
-	 * @param Drawable drawable The drawable being uploaded.
+	 * @param Drawable drawable The drawable.
 	 * @return GpuTexture? The page's texture.
 	 */
-	fun atlasTextureAtUpload(drawable: Drawable): GpuTexture? {
-		// The atlas mapping is keyed by the SOURCE format's drawable ids, so a session-created copy resolves
-		// its page through the drawable it was duplicated from (Drawable.textureSourceId).
-		val atlasIndex = textures.atlasIndexByDrawableId[(drawable.textureSourceId ?: drawable.id).raw]
-
-		return atlasIndex?.let { atlasHandles[it] }
-	}
+	fun atlasTextureOf(drawable: Drawable): GpuTexture? = textures.atlasIndexOf(drawable)?.let(atlasHandles::getOrNull)
 
 	/**
 	 * One atlas page's pixels, or null when the index is out of range.
@@ -208,8 +202,7 @@ internal class ArtResidency(
 	 * [applySourceLayerDisplay] states for artwork.  Must run with the device's context current.
 	 *
 	 * @param PuppetTextures next  The new page set.
-	 * @param PuppetModel    model The model the residents currently reflect, for each drawable's
-	 *   binding source.
+	 * @param PuppetModel    model The model the residents currently reflect, for each drawable's tile.
 	 */
 	fun setAtlasPages(next: PuppetTextures, model: PuppetModel) {
 		if (next === textures) {
@@ -288,13 +281,10 @@ internal class ArtResidency(
 	 * @param PuppetModel model The model the residents currently reflect.
 	 */
 	private fun applyAtlasBinding(model: PuppetModel) {
-		val bindingSourceById = model.drawables.associateBy({ it.id }, { it.textureSourceId ?: it.id })
+		val drawableById = model.drawables.associateBy { drawable -> drawable.id }
 
 		for ((drawableId, gpuDrawable) in residency.residents) {
-			// The atlas mapping is keyed by the SOURCE format's drawable ids, exactly as at upload: a
-			// session-created copy resolves its page through the drawable it was duplicated from.
-			val bindingKey = (bindingSourceById[drawableId] ?: drawableId).raw
-			gpuDrawable.atlasTexture = textures.atlasIndexByDrawableId[bindingKey]?.let { atlasHandles.getOrNull(it) }
+			gpuDrawable.atlasTexture = drawableById[drawableId]?.let(::atlasTextureOf)
 		}
 	}
 }

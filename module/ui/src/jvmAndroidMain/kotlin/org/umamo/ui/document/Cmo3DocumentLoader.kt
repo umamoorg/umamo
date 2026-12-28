@@ -100,7 +100,7 @@ internal fun buildCmo3Document(cmo3: Cmo3Model, name: String, path: String): Doc
 			pageSet.atlasIndexByDrawableId,
 			pageSet.premultipliedAlpha,
 			UndecodablePagePolicy.Skip,
-		) ?: PuppetTextures(emptyList(), emptyMap(), pageSet.premultipliedAlpha)
+		)?.withTilesOf(puppet) ?: PuppetTextures(emptyList(), emptyMap(), pageSet.premultipliedAlpha)
 	// The source artwork's PIXELS.  Its inventory and placements are model state, read by the import
 	// above (whose one atlas walk also yields the per-tile resources); this is only the lazy byte
 	// supplier, which defers every raster to first request so opening a model with hundreds of layers

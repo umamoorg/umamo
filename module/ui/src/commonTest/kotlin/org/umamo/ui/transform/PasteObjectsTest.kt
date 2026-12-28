@@ -3,6 +3,7 @@ package org.umamo.ui.transform
 import org.umamo.edit.EditorSession
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.clipboard.CopiedFrom
 import org.umamo.edit.clipboard.objectCopyOf
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
@@ -16,6 +17,7 @@ import org.umamo.runtime.model.WarpLatticeForm
 import org.umamo.ui.transform.StructureTestRig.arm
 import org.umamo.ui.transform.StructureTestRig.assertStayed
 import org.umamo.ui.transform.StructureTestRig.cage
+import org.umamo.ui.transform.StructureTestRig.cuff
 import org.umamo.ui.transform.StructureTestRig.deformer
 import org.umamo.ui.transform.StructureTestRig.drawable
 import org.umamo.ui.transform.StructureTestRig.hand
@@ -87,6 +89,62 @@ class PasteObjectsTest {
 		val actual = assertNotNull(captureDrawableWorld(model, pose, DrawableId(second))).world
 
 		expected.forEachIndexed { index, value -> assertTrue(abs(value - actual[index]) <= 0.01f, "component $index at $pose: $value and ${actual[index]}") }
+	}
+
+	/**
+	 * Pastes [copied] of the rig into a document that has a bone of its own, a parameter P up to 2, and its world origin
+	 * 60 to the right of the rig's and 30 above it.
+	 */
+	private fun pastedElsewhere(vararg copied: SelectionTarget): PuppetModel {
+		val there = StructureTestRig.model().copy(worldOriginX = 500f, worldOriginZ = -400f)
+		val bone = there.deformerById.getValue(arm) as Deformer.Rotation
+		val session =
+			EditorSession(
+				there.copy(
+					parameters = there.parameters.map { parameter -> parameter.copy(max = 2f) },
+					parts = emptyList(),
+					deformers = listOf(bone.copy(id = DeformerId("own"), partId = null)),
+					drawables = emptyList(),
+					rootChildren = emptyList(),
+					worldOriginX = 560f,
+					worldOriginZ = -370f,
+				),
+			)
+		val objects = assertNotNull(there.objectCopyOf(copied.toList()))
+		session.commitPaste(session.preparedPaste(objects, emptyMap(), from = CopiedFrom.AnotherDocument(session.baselineModel)))
+
+		return session.model.value
+	}
+
+	/** Asserts [names] are drawn at P = [value] 60 to the right of where the rig has them at P = [originalValue], and 30 up. */
+	private fun assertDrawnBesideTheOriginals(pasted: PuppetModel, names: List<String>, value: Float, originalValue: Float = value) {
+		val originals = StructureTestRig.placesAt(StructureTestRig.model(), mapOf(StructureTestRig.parameterId to originalValue))
+		val places = StructureTestRig.placesAt(pasted, mapOf(StructureTestRig.parameterId to value))
+
+		for (name in names) {
+			val expected = originals[name]
+			val actual = places[name]
+			assertEquals(expected == null, actual == null, "$name is drawn at $value exactly when the original is")
+			expected?.forEachIndexed { index, component ->
+				assertTrue(abs(component + (if (index % 2 == 0) 60f else 30f) - assertNotNull(actual)[index]) <= 0.02f, "$name at $value: component $index is at ${actual[index]}, the original at $component")
+			}
+		}
+	}
+
+	@Test
+	fun objectsOfAnotherDocumentKeepTheirDistanceFromTheOriginAtEveryPose() {
+		val everything = StructureTestRig.drawableIds + StructureTestRig.boneIds.map { id -> id.raw } + StructureTestRig.warpIds.map { id -> id.raw }
+		val whole = pastedElsewhere(SelectionTarget.Part(partId), *(StructureTestRig.boneIds + StructureTestRig.warpIds).map(::deformer).toTypedArray())
+		val withoutParents = pastedElsewhere(drawable("caged"), drawable("palm"), deformer(spin), deformer(cuff))
+		assertTrue(withoutParents.drawables.all { drawable -> drawable.parentDeformerId == null }, "probe: what was not copied is not there to be a parent")
+
+		for (value in listOf(-1f, 0f, 0.5f, 1f)) {
+			assertDrawnBesideTheOriginals(whole, everything, value)
+			assertDrawnBesideTheOriginals(withoutParents, listOf("caged", "palm", "spin", "cuff"), value)
+		}
+
+		// This document's P goes further, and there the objects hold the shape they had at the end of theirs.
+		assertDrawnBesideTheOriginals(whole, everything, value = 2f, originalValue = 1f)
 	}
 
 	/** Nothing can be placed in a warp whose points are all one point, so the paste says whose art moved. */

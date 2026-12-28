@@ -186,7 +186,8 @@ fun deriveAtlasTextures(
 
 /**
  * The [PuppetTextures] a GENERATED page set is: [pages] wrapped as decoded images, index-parallel to
- * `PuppetAtlas.pages`, under the drawable map of [generatedAtlasIndexByDrawableId].
+ * `PuppetAtlas.pages`, under the drawable map of [generatedAtlasIndexByDrawableId].  Its tiles include the
+ * placed ones no drawable is over, since one may be put over them while these pages last.
  *
  * Every generated page set is wrapped here, so the page cache's identity-keyed sets are always built
  * the same way.
@@ -205,6 +206,7 @@ fun generatedPuppetTextures(
 		atlases = pages.map { page -> DecodedImage(page.rgba, page.width, page.height) },
 		atlasIndexByDrawableId = generatedAtlasIndexByDrawableId(model),
 		premultipliedAlpha = premultipliedAlpha,
+		atlasIndexByTileId = model.atlas.tiles.mapNotNull { tile -> tile.placement?.let { placement -> tile.id to placement.pageIndex } }.toMap(),
 	)
 
 /**

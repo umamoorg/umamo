@@ -10,7 +10,9 @@ import org.umamo.edit.atlas.deleteTile
 import org.umamo.edit.clipboard.objectCopyOf
 import org.umamo.format.FileKind
 import org.umamo.format.art.LayerBounds
+import org.umamo.format.atlas.AtlasPackOptions
 import org.umamo.interop.art.SourceArtImportOptions
+import org.umamo.interop.art.placedFor
 import org.umamo.interop.diffPuppetModels
 import org.umamo.render.PuppetTextures
 import org.umamo.runtime.model.AtlasTileId
@@ -25,12 +27,15 @@ import org.umamo.ui.model.artwork.runReloadArtwork
 import org.umamo.ui.model.clipboard.ClipboardContent
 import org.umamo.ui.model.clipboard.EditorClipboard
 import org.umamo.ui.model.clipboard.releaseDocument
+import org.umamo.ui.model.repack.runAtlasRepack
 import org.umamo.ui.transform.deleteSelectionKeepingRest
+import org.umamo.ui.viewport.uv.atlasPageIndexFor
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -78,6 +83,15 @@ class PasteIntoAnotherDocumentTest {
 
 	private suspend fun OpenDocumentWindow.reopenedCmo3(): PuppetDocument = opened(export(), "exported.cmo3", "/exported.cmo3")
 
+	private suspend fun OpenDocumentWindow.reopenedMoc3(): PuppetDocument {
+		awaitPages()
+		val bundle = prepareMoc3Export(document, exportedModelFor(document, session), pages.binding.value.textures, "pasted.moc3")
+		assertTrue(bundle.report.isEmpty, "${bundle.report.notices}")
+		val byName = bundle.files.associate { file -> file.name to file.bytes }
+
+		return assertIs<PuppetDocument>(assertIs<DocumentLoad.Loaded>(buildMoc3Document("pasted.moc3", "pasted.moc3", byName.getValue("pasted.moc3")) { name -> byName[name] }).document)
+	}
+
 	private fun drawable(model: PuppetModel, name: String): Drawable = model.drawables.single { candidate -> candidate.name == name }
 
 	private fun OpenDocumentWindow.pastedTileOf(name: String): AtlasTileId = assertNotNull(drawable(session.model.value, name).atlasTileId)
@@ -86,11 +100,10 @@ class PasteIntoAnotherDocumentTest {
 	private fun colorsIn(document: PuppetDocument, model: PuppetModel = document.puppet): Map<String, Int?> =
 		model.drawables.associate { drawable -> drawable.name to valueIn(document.artRasters, assertNotNull(drawable.atlasTileId, drawable.name)) }
 
-	/** The color each drawable shows, by its name, from the page pixel in the middle of its art. */
+	/** The color each drawable shows, by its name, from the page pixel in the middle of its art; null for one the viewport finds no page for. */
 	private fun colorsOnPages(model: PuppetModel, textures: PuppetTextures): Map<String, Int?> =
 		model.drawables.associate { drawable ->
-			val pageIndex = drawable.atlasTileId?.let { tileId -> model.atlas.tileById.getValue(tileId).placement?.pageIndex } ?: drawable.texturePage
-			val page = textures.atlases[pageIndex]
+			val page = atlasPageIndexFor(drawable, textures)?.let(textures.atlases::get) ?: return@associate drawable.name to null
 			val uvs = assertNotNull(drawable.mesh).uvs
 			val pixelX = (uvs.filterIndexed { component, _ -> component % 2 == 0 }.average() * page.width).toInt()
 			val pixelY = (uvs.filterIndexed { component, _ -> component % 2 == 1 }.average() * page.height).toInt()
@@ -170,6 +183,164 @@ class PasteIntoAnotherDocumentTest {
 			assertEquals(listOf<Int?>(9, 9), session.model.value.drawables.filter { drawable -> drawable.name.startsWith("Arm") }.map { drawable -> valueOf(assertNotNull(drawable.atlasTileId)) })
 		}
 
+	private fun OpenDocumentWindow.colorsOnScreen(): Map<String, Int?> = colorsOnPages(session.model.value, pages.binding.value.textures)
+
+	private fun OpenDocumentWindow.deleteWithName(name: String) {
+		val target = SelectionTarget.Drawable(drawable(session.model.value, name).id)
+		session.setSelection(Selection(setOf(target), target))
+		session.deleteSelectionKeepingRest()
+	}
+
+	/** The art is on a page already, so nothing is packed and the pages stay the ones they were. */
+	@Test
+	fun aSecondPasteShowsItsArt() =
+		inDocument {
+			val clipboard = copyOf(documentOf(there, "/there/there.psd"), "Arm", "Head")
+			paste(clipboard)
+			awaitPages()
+			val pagesBefore = pages.binding.value
+			paste(clipboard)
+			awaitPages()
+
+			assertSame(pagesBefore, pages.binding.value, "probe: no page was made anew")
+			val expected = mapOf<String, Int?>("Hat" to 7, "Shoe" to 8, "Arm" to 1, "Head" to 3, "Arm.001" to 1, "Head.001" to 3)
+			assertEquals(expected, colorsOnScreen())
+			assertEquals(expected, reopenedUma().let { reopened -> colorsOnPages(reopened.puppet, reopened.textures) })
+			assertEquals(expected, reopenedCmo3().let { reopened -> colorsOnPages(reopened.puppet, reopened.textures) })
+			assertEquals(expected, reopenedMoc3().let { reopened -> colorsOnPages(reopened.puppet, reopened.textures) })
+		}
+
+	@Test
+	fun aSecondPasteIntoAnOpenedCmo3IsExported() =
+		runBlocking {
+			var opened: PuppetDocument? = null
+			OpenDocumentWindow(documentOf(here, "/here/here.psd"), this, temporaryFolder.root).whileOpen { opened = reopenedCmo3() }
+
+			OpenDocumentWindow(assertNotNull(opened), this, temporaryFolder.root).whileOpen {
+				val clipboard = copyOf(documentOf(there, "/there/there.psd"), "Arm")
+				paste(clipboard)
+				paste(clipboard)
+
+				val expected = mapOf<String, Int?>("Hat" to 7, "Shoe" to 8, "Arm" to 1, "Arm.001" to 1)
+				assertEquals(expected, reopenedCmo3().let { reopened -> colorsOnPages(reopened.puppet, reopened.textures) })
+				assertEquals(expected, reopenedUma().let { reopened -> colorsOnPages(reopened.puppet, reopened.textures) })
+			}
+		}
+
+	@Test
+	fun artOfAFileBothDocumentsHaveIsShown() =
+		inDocument({ documentOf(there, "/there/there.psd") }) {
+			paste(copyOf(documentOf(there, "/there/there.psd"), "Arm"))
+
+			assertEquals(mapOf<String, Int?>("Arm" to 1, "Leg" to 2, "Head" to 3, "Arm.001" to 1), colorsOnScreen())
+		}
+
+	/** The file was saved after its arm was deleted, so what it was opened with has no drawable over that art. */
+	@Test
+	fun artNoDrawableOfTheDocumentShowsIsShownAgain() =
+		runBlocking {
+			var files: List<PuppetDocument> = emptyList()
+
+			OpenDocumentWindow(documentOf(there, "/there/there.psd"), this, temporaryFolder.root).whileOpen {
+				deleteWithName("Arm")
+				files = listOf(reopenedUma(), reopenedCmo3())
+			}
+
+			// An opened CMO3 saved as it is keeps the pages it came with, where other files have theirs made on opening.
+			OpenDocumentWindow(files.last(), this, temporaryFolder.root).whileOpen { files += reopenedUma() }
+			assertEquals(listOf(false, true), files.filterIsInstance<UmaDocument>().map { file -> file.storedPages != null }, "probe: one of each")
+
+			for (file in files) {
+				OpenDocumentWindow(file, this, temporaryFolder.root).whileOpen {
+					paste(copyOf(documentOf(there, "/there/there.psd"), "Arm"))
+
+					assertSame(file.puppet.atlas, session.model.value.atlas, "probe: the art is still there")
+					assertEquals(1, colorsOnScreen()["Arm"], "${file::class.simpleName}")
+				}
+			}
+		}
+
+	/** The repack makes pages while the arm is deleted, so they are of a puppet without it. */
+	@Test
+	fun artPastedBackAfterARepackIsShown() =
+		inDocument({ documentOf(there, "/there/there.psd") }) {
+			val arm = SelectionTarget.Drawable(drawable(session.model.value, "Arm").id)
+			val clipboard = EditorClipboard().apply { content = ClipboardContent.Objects(assertNotNull(session.model.value.objectCopyOf(listOf(arm))), session.documentKey, rasters) }
+			deleteWithName("Arm")
+			val atlasBefore = session.model.value.atlas
+			runAtlasRepack(host, AtlasPackOptions(gutter = 9), areaId = null)
+			awaitPages()
+			assertNotSame(atlasBefore, session.model.value.atlas, "probe: the atlas was packed again")
+
+			paste(clipboard)
+
+			assertEquals(mapOf<String, Int?>("Arm" to 1, "Leg" to 2, "Head" to 3), colorsOnScreen())
+		}
+
+	private fun positionsOf(model: PuppetModel, name: String): FloatArray = assertNotNull(drawable(model, name).mesh).positions
+
+	/** The pasted art is somewhere else than its file has it, and stays as far from there after a reload. */
+	@Test
+	fun aReloadLeavesPastedArtWhereItWasPasted() =
+		runBlocking {
+			val path = "/there/there.psd"
+			val wide = InMemoryArt(here.layers, widthPx = 164, heightPx = 104)
+			val reloads = listOf("in place" to layer("lyid:1", "Arm", 9), "moved" to layer("lyid:1", "Arm", 9, left = 13))
+
+			for ((case, reloaded) in reloads) {
+				val request = { model: PuppetModel ->
+					val file = model.sources.single { source -> source.path == path }
+					ReloadArtworkRequest(listOf(ReloadEntry(file.id, InMemoryArt(listOf(reloaded, leg, head)).placedFor(file), contentHash = "0".repeat(64))), options)
+				}
+				var original: PuppetModel? = null
+
+				OpenDocumentWindow(documentOf(there, path), this, temporaryFolder.root).whileOpen {
+					assertEquals(ReloadArtworkResult.Applied, runReloadArtwork(host, request(session.model.value), areaId = null))
+					original = session.model.value
+				}
+
+				OpenDocumentWindow(documentOf(wide, "/here/here.psd"), this, temporaryFolder.root).whileOpen {
+					paste(copyOf(documentOf(there, path), "Arm"))
+					assertEquals(ReloadArtworkResult.Applied, runReloadArtwork(host, request(session.model.value), areaId = null))
+
+					val model = session.model.value
+					val inItsOwn = assertNotNull(original)
+					val expected = positionsOf(inItsOwn, "Arm")
+					// The world origins are the centers of a 164 x 104 and a 64 x 64 canvas.
+					assertContentEquals(FloatArray(expected.size) { component -> expected[component] + if (component % 2 == 0) 50f else 20f }, positionsOf(model, "Arm"), case)
+					assertContentEquals(artCoordinatesOf(inItsOwn, "Arm"), artCoordinatesOf(model, "Arm"), case)
+					assertEquals(9, valueOf(pastedTileOf("Arm")), case)
+					val row = model.sources.single { source -> source.path == path }.layers.single { layer -> layer.key == "lyid:1" }
+					assertEquals(reloaded.bounds.left + 50 to reloaded.bounds.top + 20, row.left to row.top, case)
+				}
+			}
+		}
+
+	@Test
+	fun aNewDocumentTakesTheCanvasAndSavesAndExportsIt() =
+		inDocument({ newBlankDocument() }) {
+			val empty = session.model.value
+			val source = documentOf(there, "/there/there.psd")
+			assertTrue(empty.canvasWidth != source.puppet.canvasWidth, "probe: the canvases differ")
+			paste(copyOf(source, "Arm", "Head"))
+
+			val model = session.model.value
+			val expected = mapOf<String, Int?>("Arm" to 1, "Head" to 3)
+			val canvasOf = { puppet: PuppetModel -> listOf(puppet.canvasWidth, puppet.canvasHeight, puppet.worldOriginX, puppet.worldOriginZ) }
+
+			for (reopened in listOf(reopenedUma(), reopenedCmo3())) {
+				assertEquals(canvasOf(source.puppet), canvasOf(reopened.puppet))
+				assertEquals(expected, colorsIn(reopened))
+				assertEquals(expected, colorsOnPages(reopened.puppet, reopened.textures))
+				expected.keys.forEach { name -> assertContentEquals(positionsOf(source.puppet, name), positionsOf(reopened.puppet, name), name) }
+			}
+
+			session.undo()
+			assertSame(empty, session.model.value, "one undo gives the canvas back as well")
+			session.redo()
+			assertSame(model, session.model.value)
+		}
+
 	/** The copied model with one drawable's art from no file, as art put together from several layers is. */
 	private fun PuppetModel.withoutFileFor(name: String): PuppetModel {
 		val tileId = drawable(this, name).atlasTileId
@@ -247,12 +418,7 @@ class PasteIntoAnotherDocumentTest {
 	fun pastedArtIsOnThePagesOfAMoc3() =
 		inDocument {
 			paste(copyOf(documentOf(there, "/there/there.psd"), "Arm", "Head"))
-			awaitPages()
-
-			val bundle = prepareMoc3Export(document, exportedModelFor(document, session), pages.binding.value.textures, "pasted.moc3")
-			assertTrue(bundle.report.isEmpty, "${bundle.report.notices}")
-			val byName = bundle.files.associate { file -> file.name to file.bytes }
-			val reopened = assertIs<PuppetDocument>(assertIs<DocumentLoad.Loaded>(buildMoc3Document("pasted.moc3", "pasted.moc3", byName.getValue("pasted.moc3")) { name -> byName[name] }).document)
+			val reopened = reopenedMoc3()
 
 			assertEquals(mapOf<String, Int?>("Hat" to 7, "Shoe" to 8, "Arm" to 1, "Head" to 3), colorsOnPages(reopened.puppet, reopened.textures))
 		}

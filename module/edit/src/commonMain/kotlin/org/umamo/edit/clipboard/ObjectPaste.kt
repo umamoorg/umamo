@@ -95,7 +95,8 @@ class PastedObjects(
  *
  * From another document, the same id is another object, so what was not copied counts as gone, and a name that is taken is
  * numbered even where the id was free.  Parameters are the exception: they are matched by id ([parametersMatched]).  Art
- * is told by its pixels and by the artwork file it came from ([artFor]).
+ * is told by its pixels and by the artwork file it came from ([artFor]).  The objects keep their distance from the world
+ * origin ([placedOn]), and a model with nothing in it takes the canvas they were on ([withCanvasOf]).
  *
  * Keeping art in place under another parent needs the evaluator, which :edit cannot see, so the caller hands [rehome].
  * It is called once for each parent that is gone, the deepest first.
@@ -112,6 +113,33 @@ fun PuppetModel.withObjectsPasted(
 	objects: ObjectCopy,
 	landing: PasteLanding,
 	from: CopiedFrom = CopiedFrom.ThisDocument,
+	rehome: (before: PuppetModel, unwrapped: PuppetModel, removedId: DeformerId) -> PuppetModel,
+): PastedObjects =
+	when (from) {
+		is CopiedFrom.ThisDocument -> {
+			withPlacedObjectsPasted(objects, landing, from, rehome)
+		}
+
+		is CopiedFrom.AnotherDocument -> {
+			val document = withCanvasOf(objects.model)
+
+			document.withPlacedObjectsPasted(objects.placedOn(document), landing, from, rehome)
+		}
+	}
+
+/**
+ * [withObjectsPasted] for objects that are where they go on this model's canvas.
+ *
+ * @param ObjectCopy   objects The copied objects.
+ * @param PasteLanding landing Where they go in the parts tree, and beside which deformers.
+ * @param CopiedFrom   from    The document they were copied from.
+ * @param Function     rehome  Keeps the children of a parent that is gone in place, as [withObjectsPasted] says.
+ * @return PastedObjects The model with the objects, and what the paste did.
+ */
+private fun PuppetModel.withPlacedObjectsPasted(
+	objects: ObjectCopy,
+	landing: PasteLanding,
+	from: CopiedFrom,
 	rehome: (before: PuppetModel, unwrapped: PuppetModel, removedId: DeformerId) -> PuppetModel,
 ): PastedObjects {
 	val matching = (from as? CopiedFrom.AnotherDocument)?.let { another -> parametersMatched(objects.model, another) }
