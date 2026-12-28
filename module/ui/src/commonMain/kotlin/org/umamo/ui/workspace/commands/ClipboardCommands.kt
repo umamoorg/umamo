@@ -52,8 +52,8 @@ import org.umamo.ui.workspace.spaces.keyformsheet.sheetKeyRefOf
  * @param KeyformSheetViews     keyformSheets The open keyform sheets.
  * @param SourceArtRasters?     art           The open document's art, or null when it keeps none.
  * @param Function?             pasteObjects  Pastes copied objects into the open document (pasteObjectsLauncher), handed
- *   them, the Outliner row Paste was picked on or null to go by the active object, and whether objects can be edited at
- *   the moment it is called; null when no document is open.
+ *   them, the Outliner row Paste was picked on or null to go by the active object, the area to show the paste's settings
+ *   in or null for none, and whether objects can be edited at the moment it is called; null when no document is open.
  * @return List<Command> The commands to register.
  */
 internal fun clipboardCommands(
@@ -64,7 +64,7 @@ internal fun clipboardCommands(
 	routing: CommandRouting,
 	keyformSheets: KeyformSheetViews,
 	art: SourceArtRasters?,
-	pasteObjects: ((held: ClipboardContent.Objects, clickedRow: SelectionTarget?, editsObjects: () -> Boolean) -> Unit)?,
+	pasteObjects: ((held: ClipboardContent.Objects, clickedRow: SelectionTarget?, areaId: String?, editsObjects: () -> Boolean) -> Unit)?,
 ): List<Command> {
 	/**
 	 * What Paste would paste into the open document.
@@ -224,7 +224,7 @@ internal fun clipboardCommands(
 				}
 
 				is ClipboardContent.Objects -> {
-					pasteObjects?.invoke(held, clicked?.active, ::editsObjects)
+					pasteObjects?.invoke(held, clicked?.active, routing.operationStripArea(), ::editsObjects)
 				}
 
 				null -> {}

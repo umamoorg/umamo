@@ -240,6 +240,29 @@ class ParameterMatchingTest {
 		}
 	}
 
+	/** It is what makes the choice worth offering, so it is the same whichever was chosen. */
+	@Test
+	fun aParameterInBothIsReportedUnderEitherChoice() {
+		val copied = model.copyOf(listOf(arm))
+		val armParameters = setOf(rig.armGeometry, rig.armOpacity, rig.armBlend, rig.armLimit)
+		val ofTheArm = empty.copy(parameters = listOf(model.parameter(rig.armOpacity)))
+		val documents =
+			mapOf(
+				"the arm's opacity parameter" to (ofTheArm to true),
+				"no parameter" to (empty.copy(parameters = emptyList()) to false),
+				"one by that id of another kind" to (ofTheArm.copy(parameters = listOf(model.parameter(rig.armOpacity).copy(kind = ParameterKind.BLEND_SHAPE))) to false),
+				"only ones the arm's uncopied parents are keyed on" to (empty.copy(parameters = model.parameters.filter { parameter -> parameter.id !in armParameters }) to false),
+			)
+
+		for ((has, expected) in documents) {
+			for (rule in MatchingParameters.entries) {
+				assertEquals(expected.second, expected.first.pasted(copied, rule).hasMatchingParameters, "a document with $has, $rule")
+			}
+		}
+
+		assertTrue(!model.withObjectsPasted(copied, PasteLanding.WhereCopiedFrom) { _, unwrapped, _ -> unwrapped }.hasMatchingParameters, "the document it was copied in")
+	}
+
 	// The Parameters panel.
 
 	private fun leaf(id: ParameterId) = ParameterNode.Param(id)

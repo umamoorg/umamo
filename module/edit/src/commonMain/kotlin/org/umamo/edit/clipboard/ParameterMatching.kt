@@ -51,11 +51,14 @@ class MatchedParameter(
  *   on them and in its lists.  The ones the document lacks are as they are to be added to it.
  * @property Map<ParameterId, ParameterId> idByCopied  Each copied parameter's id, with the one that took its place.
  * @property Set<ParameterId>              withEndKeys The parameters that keys were added for at an end of the range.
+ * @property Set<ParameterId>              inBoth      The copied parameters the document has too, whether its own took their
+ *   place or not.
  */
 internal class ParameterMatching(
 	val copied: PuppetModel,
 	val idByCopied: Map<ParameterId, ParameterId>,
 	val withEndKeys: Set<ParameterId>,
+	val inBoth: Set<ParameterId>,
 )
 
 /**
@@ -74,9 +77,10 @@ internal class ParameterMatching(
  */
 internal fun PuppetModel.parametersMatched(copied: PuppetModel, from: CopiedFrom.AnotherDocument): ParameterMatching {
 	val ownById = parameters.associateBy { parameter -> parameter.id }
+	val inBothById = copied.parameters.mapNotNull { parameter -> ownById[parameter.id]?.takeIf { own -> own.kind == parameter.kind } }.associateBy { own -> own.id }
 	val matchedById =
 		when (from.matchingParameters) {
-			MatchingParameters.UseDocuments -> copied.parameters.mapNotNull { parameter -> ownById[parameter.id]?.takeIf { own -> own.kind == parameter.kind } }.associateBy { own -> own.id }
+			MatchingParameters.UseDocuments -> inBothById
 			MatchingParameters.AddAsNew -> emptyMap()
 		}
 	val toAdd = copied.parameters.filter { parameter -> parameter.id !in matchedById }
@@ -88,7 +92,7 @@ internal fun PuppetModel.parametersMatched(copied: PuppetModel, from: CopiedFrom
 	val usedByCopied = copied.parameters.associateWith { parameter -> (matchedById[parameter.id] ?: addedById.getValue(parameter.id)) }
 	val rekeying = ParameterRekeying(usedByCopied)
 
-	return ParameterMatching(rekeying.rekeyed(copied), usedByCopied.entries.associate { (parameter, used) -> parameter.id to used.id }, rekeying.withEndKeys)
+	return ParameterMatching(rekeying.rekeyed(copied), usedByCopied.entries.associate { (parameter, used) -> parameter.id to used.id }, rekeying.withEndKeys, inBothById.keys)
 }
 
 /**

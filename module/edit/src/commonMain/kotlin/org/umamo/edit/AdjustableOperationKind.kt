@@ -33,6 +33,9 @@ enum class AdjustableOperationKind(val memory: RowMemory) {
 	/** Paste of keys in the keyform sheet. */
 	PasteKeys(RowMemory.Session),
 
+	/** Paste of objects copied in another document. */
+	PasteObjects(RowMemory.Session),
+
 	/** Normalize All. */
 	NormalizeAllWeights(RowMemory.Session),
 

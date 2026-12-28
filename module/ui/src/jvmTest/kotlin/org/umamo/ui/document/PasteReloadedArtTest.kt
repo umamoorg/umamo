@@ -74,7 +74,7 @@ class PasteReloadedArtTest {
 
 		suspend fun paste() {
 			val launchedBefore = scope.coroutineContext.job.children.toSet()
-			pasteObjectsLauncher(host, clipboard)(assertIs<ClipboardContent.Objects>(clipboard.content), null) { true }
+			pasteObjectsLauncher(host, clipboard)(assertIs<ClipboardContent.Objects>(clipboard.content), null, null) { true }
 			(scope.coroutineContext.job.children.toSet() - launchedBefore).forEach { child -> child.join() }
 		}
 

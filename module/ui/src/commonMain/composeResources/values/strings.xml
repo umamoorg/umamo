@@ -1180,6 +1180,9 @@
 	<string name="notice_clipboard_copied">Copied %1$d object(s).</string>
 	<string name="notice_clipboard_pasted">Pasted %1$d object(s).</string>
 	<string name="notice_clipboard_pasted_without_links">Pasted %1$d object(s).  %2$d link(s) to deleted objects could not be kept.  See the log.</string>
+	<string name="notice_clipboard_pasted_without_uncopied">Pasted %1$d object(s).  %2$d link(s) to objects that weren't copied could not be kept.  See the log.</string>
+	<string name="notice_clipboard_pasted_too_large">Pasted %1$d object(s).  %2$d layer(s) are too large for an atlas page and were left unpacked.  See the log.</string>
+	<string name="notice_clipboard_pasted_notes">Pasted %1$d object(s) with %2$d note(s).  See the log.</string>
 	<!-- Copy and Paste of keys in the keyform sheet.  %1$d is the number of keys, %2$d the number left out.  A key pasted on two objects counts as two. -->
 	<string name="notice_clipboard_cut_keys">Cut %1$d key(s).</string>
 	<string name="notice_clipboard_copied_keys">Copied %1$d key(s).</string>
@@ -1445,6 +1448,9 @@
 	<string name="paste_keys_position_scaled">Scale to Range</string>
 	<string name="paste_keys_merge_mix">Mix</string>
 	<string name="paste_keys_merge_replace">Replace Range</string>
+	<string name="paste_objects_options_matching">Matching Parameters</string>
+	<string name="paste_objects_matching_use_own">Use This Puppet's</string>
+	<string name="paste_objects_matching_add">Add as New</string>
 	<string name="lattice_options_columns">Columns</string>
 	<string name="lattice_options_row_splits">Row Splits</string>
 	<string name="lattice_options_column_splits">Column Splits</string>
@@ -1615,6 +1621,7 @@
 	<string name="create_bone_options_parameter_description">Add a parameter for the bone that already has -45 to 45 keyed.</string>
 	<string name="paste_keys_options_position_description">Where the pasted keys land.  At Playhead puts the first one at the parameter's current value.  Original Values puts each one back at the value it was copied from.  Scale to Range stretches or squeezes them to fit the parameter's minimum and maximum.</string>
 	<string name="paste_keys_options_merge_description">What happens to the keys that are already there.  Mix keeps them.  Replace Range removes the ones between the first and the last pasted key.</string>
+	<string name="paste_objects_options_matching_description">What happens to a parameter that this puppet has too.  Use This Puppet's keys the pasted objects on the one that is already here.  Add as New adds the copied one under another name and keys them on that.</string>
 	<string name="rehome_options_keep_in_place_description">Keeps the item looking the same under its new parent, including its keyed motion.  When off, its values stay the same and it moves with the new parent.</string>
 	<string name="lattice_options_columns_description">The lattice's new cell count from left to right.</string>
 	<string name="lattice_options_row_splits_description">How many cells each row of cells is split into, top to bottom.</string>

@@ -7,7 +7,10 @@ import org.umamo.edit.DocumentKey
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.atlas.deleteTile
+import org.umamo.edit.change.ParameterChange
+import org.umamo.edit.clipboard.MatchingParameters
 import org.umamo.edit.clipboard.objectCopyOf
+import org.umamo.edit.clipboard.objectPasteParameters
 import org.umamo.format.FileKind
 import org.umamo.format.art.LayerBounds
 import org.umamo.format.atlas.AtlasPackOptions
@@ -17,6 +20,12 @@ import org.umamo.interop.diffPuppetModels
 import org.umamo.render.PuppetTextures
 import org.umamo.runtime.model.AtlasTileId
 import org.umamo.runtime.model.Drawable
+import org.umamo.runtime.model.KeyformAxis
+import org.umamo.runtime.model.KeyformCell
+import org.umamo.runtime.model.KeyformGrid
+import org.umamo.runtime.model.MeshDeltaForm
+import org.umamo.runtime.model.Parameter
+import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.applyAffine
 import org.umamo.runtime.model.storedToArtAffineForTile
@@ -190,6 +199,54 @@ class PasteIntoAnotherDocumentTest {
 		session.setSelection(Selection(setOf(target), target))
 		session.deleteSelectionKeepingRest()
 	}
+
+	private val smile = Parameter(ParameterId("Smile"), "Smile", 0f, 1f, 0f)
+
+	/** This model with the drawable of this name keyed on Smile, which it lists. */
+	private fun PuppetModel.withSmileOn(name: String): PuppetModel =
+		copy(
+			parameters = parameters + smile,
+			drawables =
+				drawables.map { drawable ->
+					if (drawable.name == name) {
+						val components = assertNotNull(drawable.mesh).positions.size
+						drawable.copy(geometryGrid = KeyformGrid(listOf(KeyformAxis(smile.id, floatArrayOf(0f, 1f))), listOf(0, 1).map { key -> KeyformCell(intArrayOf(key), MeshDeltaForm(FloatArray(components) { key * 3f })) }))
+					} else {
+						drawable
+					}
+				},
+		)
+
+	/** Nothing is packed again for the other parameter, and what is saved and exported is the paste as it is now. */
+	@Test
+	fun aPasteKeyedAnewKeepsItsArtOnThePages() =
+		inDocument {
+			session.mutate(ParameterChange.Create(smile.id)) { model -> model.withSmileOn("Hat") }
+			val before = session.model.value
+			val source = documentOf(there, "/there/there.psd")
+			paste(copyOf(source, source.puppet.withSmileOn("Arm"), "Arm", "Head"))
+			awaitPages()
+			val pagesBefore = pages.binding.value
+
+			session.adjustLastOperation(objectPasteParameters(MatchingParameters.AddAsNew))
+			awaitPages()
+
+			assertSame(pagesBefore, pages.binding.value, "no page was made anew")
+			val expected = mapOf<String, Int?>("Hat" to 7, "Shoe" to 8, "Arm" to 1, "Head" to 3)
+			assertEquals(expected, colorsOnScreen())
+			val parameterOf = { model: PuppetModel, name: String -> assertNotNull(drawable(model, name).geometryGrid).axes.single().parameterId }
+
+			for (reopened in listOf(reopenedUma(), reopenedCmo3(), reopenedMoc3())) {
+				val format = "${reopened::class.simpleName}"
+				assertEquals(expected, colorsOnPages(reopened.puppet, reopened.textures), format)
+				assertEquals(listOf("Smile", "Smile_001"), reopened.puppet.parameters.map { parameter -> parameter.id.raw }, format)
+				assertEquals(ParameterId("Smile"), parameterOf(reopened.puppet, "Hat"), format)
+				assertEquals(ParameterId("Smile_001"), parameterOf(reopened.puppet, "Arm"), format)
+			}
+
+			session.undo()
+			assertSame(before, session.model.value)
+		}
 
 	/** The art is on a page already, so nothing is packed and the pages stay the ones they were. */
 	@Test

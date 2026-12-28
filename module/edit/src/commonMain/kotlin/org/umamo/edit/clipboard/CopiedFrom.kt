@@ -45,11 +45,15 @@ class CopiedTile(
 	val contentHash: String,
 )
 
-/** What a paste from another document does with a parameter both documents have. */
-enum class MatchingParameters {
+/**
+ * What a paste from another document does with a parameter both documents have.
+ *
+ * @property String choiceKey The key the strip's Matching Parameters row stores for it.
+ */
+enum class MatchingParameters(val choiceKey: String) {
 	/** The pasted objects are keyed on this document's parameter. */
-	UseDocuments,
+	UseDocuments("useDocuments"),
 
 	/** The copied parameter is added as well, under a new id and name, and the pasted objects are keyed on that. */
-	AddAsNew,
+	AddAsNew("addAsNew"),
 }

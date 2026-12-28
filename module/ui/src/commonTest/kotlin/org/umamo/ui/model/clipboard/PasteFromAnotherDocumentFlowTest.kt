@@ -6,11 +6,15 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import org.umamo.edit.AdjustableOperationKind
 import org.umamo.edit.DocumentKey
 import org.umamo.edit.EditorSession
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.clipboard.MatchingParameters
+import org.umamo.edit.clipboard.matchingParameters
 import org.umamo.edit.clipboard.objectCopyOf
+import org.umamo.edit.clipboard.objectPasteParameters
 import org.umamo.render.DecodedImage
 import org.umamo.render.SourceArtRasters
 import org.umamo.runtime.model.ArtSource
@@ -26,12 +30,19 @@ import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
+import org.umamo.runtime.model.KeyformAxis
+import org.umamo.runtime.model.KeyformCell
+import org.umamo.runtime.model.KeyformGrid
+import org.umamo.runtime.model.MeshDeltaForm
 import org.umamo.runtime.model.OrgChild
+import org.umamo.runtime.model.Parameter
+import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetAtlas
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.SourceLayerRef
 import org.umamo.ui.transform.deleteSelectionKeepingRest
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
@@ -99,7 +110,7 @@ class PasteFromAnotherDocumentFlowTest {
 		val clipboard = EditorClipboard().apply { content = ClipboardContent.Objects(assertNotNull(from.objectCopyOf(copied)), DocumentKey(), art) }
 		val held get() = assertIs<ClipboardContent.Objects>(clipboard.content)
 
-		suspend fun paste(scope: TestScope, editsObjects: () -> Boolean = { true }) = runPasteFromAnotherDocument(pasteHost(session, scope, artHere), held, null, editsObjects)
+		suspend fun paste(scope: TestScope, editsObjects: () -> Boolean = { true }) = runPasteFromAnotherDocument(pasteHost(session, scope, artHere), held, null, areaId = "area", editsObjects)
 
 		fun assertNothingPasted(messageKey: String) {
 			assertSame(before, session.model.value)
@@ -113,7 +124,7 @@ class PasteFromAnotherDocumentFlowTest {
 			val rig = Rig(copied = listOf(target(arm), target(leg)))
 			val stepsBefore = rig.session.historyView.value.steps.size
 
-			pasteObjectsLauncher(pasteHost(rig.session, this, artHere), rig.clipboard)(rig.held, null) { true }
+			pasteObjectsLauncher(pasteHost(rig.session, this, artHere), rig.clipboard)(rig.held, null, null) { true }
 			testScheduler.advanceUntilIdle()
 			coroutineContext.job.children.forEach { child -> child.join() }
 
@@ -263,7 +274,7 @@ class PasteFromAnotherDocumentFlowTest {
 			val runState = PasteRunState()
 
 			/** Pastes as the command does, which gets a new launcher whenever its table is made anew. */
-			fun paste() = pasteObjectsLauncher(pasteHost(rig.session, this, artHere), rig.clipboard, runState)(rig.held, null) { true }
+			fun paste() = pasteObjectsLauncher(pasteHost(rig.session, this, artHere), rig.clipboard, runState)(rig.held, null, null) { true }
 
 			suspend fun join() {
 				testScheduler.advanceUntilIdle()
@@ -287,7 +298,7 @@ class PasteFromAnotherDocumentFlowTest {
 		runTest {
 			val rig = Rig(from = thereWithBone, copied = listOf(SelectionTarget.Deformer(bone)))
 
-			pasteObjectsLauncher(pasteHost(rig.session, this, artHere), rig.clipboard)(rig.held, null) { true }
+			pasteObjectsLauncher(pasteHost(rig.session, this, artHere), rig.clipboard)(rig.held, null, null) { true }
 
 			assertEquals(listOf(bone), rig.session.model.value.deformers.map { deformer -> deformer.id })
 		}
@@ -304,7 +315,109 @@ class PasteFromAnotherDocumentFlowTest {
 			val tileId = copiedArtOf(held.objects.model, held.art).rasters.keys.single()
 
 			assertNull(artHere.decodeRaster(tileId))
-			assertNotNull(runPasteFromAnotherDocument(pasteHost(probe, this, artHere), held, null) { true })
+			assertNotNull(runPasteFromAnotherDocument(pasteHost(probe, this, artHere), held, null, areaId = null) { true })
 			assertNotNull(artHere.decodeRaster(tileId), "probe: a paste that lands does")
+		}
+
+	private val smile = Parameter(ParameterId("Smile"), "Smile", 0f, 1f, 0f)
+	private val smileAsNew = ParameterId("Smile_001")
+
+	/** This document with every drawable keyed on Smile, which it lists. */
+	private fun PuppetModel.keyedOnSmile(): PuppetModel {
+		val cells = listOf(0, 1).map { key -> KeyformCell(intArrayOf(key), MeshDeltaForm(FloatArray(8) { key * 3f })) }
+
+		return copy(parameters = listOf(smile), drawables = drawables.map { drawable -> drawable.copy(geometryGrid = KeyformGrid(listOf(KeyformAxis(smile.id, floatArrayOf(0f, 1f))), cells)) })
+	}
+
+	private fun EditorSession.chooseMatching(matching: MatchingParameters) = adjustLastOperation(objectPasteParameters(matching))
+
+	/** The parameters each drawable is keyed on, by its id. */
+	private fun keysIn(model: PuppetModel): Map<String, List<ParameterId>> = model.drawables.associate { drawable -> drawable.id.raw to drawable.geometryGrid?.axes.orEmpty().map { axis -> axis.parameterId } }
+
+	@Test
+	fun theStripOffersWhichParameterIsUsedWhenBothHaveIt() =
+		runTest {
+			val both = Rig(model = here.keyedOnSmile(), from = there.keyedOnSmile())
+			assertNotNull(both.paste(this))
+			val record = assertNotNull(both.session.adjustableOperation.value)
+			assertEquals(AdjustableOperationKind.PasteObjects to "area", record.kind to record.areaId)
+			assertEquals(MatchingParameters.UseDocuments, record.parameters.matchingParameters())
+			assertEquals(mapOf("hat" to listOf(smile.id), "arm" to listOf(smile.id)), keysIn(both.session.model.value))
+
+			val onlyTheCopy = Rig(from = there.keyedOnSmile())
+			assertNotNull(onlyTheCopy.paste(this))
+			assertNull(onlyTheCopy.session.adjustableOperation.value, "there is nothing to choose between")
+		}
+
+	/** The art is where the first run packed it, so the pages on screen stay the ones they are. */
+	@Test
+	fun aChangedRowKeysThePasteAnewInTheSameStep() =
+		runTest {
+			val rig = Rig(model = here.keyedOnSmile(), from = there.keyedOnSmile())
+			assertNotNull(rig.paste(this))
+			val first = rig.session.model.value
+			val steps = rig.session.historyView.value.steps.size
+			val pasted = rig.session.selection.value
+
+			rig.session.chooseMatching(MatchingParameters.AddAsNew)
+
+			val asNew = rig.session.model.value
+			assertEquals(mapOf("hat" to listOf(smile.id), "arm" to listOf(smileAsNew)), keysIn(asNew))
+			assertEquals(listOf(smile.id, smileAsNew), asNew.parameters.map { parameter -> parameter.id })
+			assertSame(first.atlas, asNew.atlas)
+			assertContentEquals(uvsOf(first), uvsOf(asNew))
+			assertEquals(pasted, rig.session.selection.value)
+
+			rig.session.chooseMatching(MatchingParameters.UseDocuments)
+
+			val back = rig.session.model.value
+			assertEquals(keysIn(first), keysIn(back))
+			assertEquals(first.parameters, back.parameters)
+			assertSame(first.atlas, back.atlas)
+			assertContentEquals(uvsOf(first), uvsOf(back))
+			assertEquals(steps, rig.session.historyView.value.steps.size)
+
+			rig.session.undo()
+			assertSame(rig.before, rig.session.model.value)
+		}
+
+	private fun uvsOf(model: PuppetModel): FloatArray = assertNotNull(model.drawables.single { drawable -> drawable.id == arm }.mesh).uvs
+
+	/** Under Add as New no parameter is shared any more, and the row is still what takes that back. */
+	@Test
+	fun theNextPasteStartsFromTheRowAndStillShowsIt() =
+		runTest {
+			val rig = Rig(model = here.keyedOnSmile(), from = there.keyedOnSmile())
+			val launcher = pasteObjectsLauncher(pasteHost(rig.session, this, artHere), rig.clipboard)
+
+			suspend fun paste() {
+				launcher(rig.held, null, "area") { true }
+				testScheduler.advanceUntilIdle()
+				coroutineContext.job.children.forEach { child -> child.join() }
+			}
+
+			paste()
+			rig.session.chooseMatching(MatchingParameters.AddAsNew)
+			val pastedArm = SelectionTarget.Drawable(rig.session.model.value.drawables.last().id)
+			assertEquals(mapOf<SelectionTarget, SelectionTarget>(target(arm) to pastedArm), rig.held.lastPastedIn(rig.session.documentKey), "what the next paste goes beside is still there")
+
+			paste()
+
+			assertEquals(MatchingParameters.AddAsNew, assertNotNull(rig.session.adjustableOperation.value).parameters.matchingParameters())
+			assertEquals(mapOf("hat" to listOf(smile.id), "arm" to listOf(smileAsNew), "arm_001" to listOf(ParameterId("Smile_002"))), keysIn(rig.session.model.value))
+		}
+
+	/** The log and the notice are about what the document has now. */
+	@Test
+	fun aChangedRowSaysWhatThePasteDidThisTime() =
+		runTest {
+			val narrow = here.keyedOnSmile().copy(parameters = listOf(smile.copy(max = 0.5f)))
+			val rig = Rig(model = narrow, from = there.keyedOnSmile())
+			assertNotNull(rig.paste(this))
+			assertEquals("notice.clipboard.pastedNotes", rig.session.notice.value?.messageKey, "a key is outside the range")
+
+			rig.session.chooseMatching(MatchingParameters.AddAsNew)
+
+			assertEquals("notice.clipboard.pasted", rig.session.notice.value?.messageKey)
 		}
 }

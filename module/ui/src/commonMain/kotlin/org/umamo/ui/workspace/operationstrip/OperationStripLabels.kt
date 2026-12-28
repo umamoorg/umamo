@@ -10,6 +10,8 @@ import org.umamo.edit.TargetShape
 import org.umamo.edit.clipboard.KeyPasteMerge
 import org.umamo.edit.clipboard.KeyPasteParameterKeys
 import org.umamo.edit.clipboard.KeyPastePosition
+import org.umamo.edit.clipboard.MatchingParameters
+import org.umamo.edit.clipboard.ObjectPasteParameterKeys
 import org.umamo.edit.mesh.LatticeResizeParameterKeys
 import org.umamo.edit.mesh.MergeParameterKeys
 import org.umamo.edit.mesh.MergeTarget
@@ -191,6 +193,8 @@ internal fun operatorParameterLabel(labelKey: String): String =
 
 		KeyPasteParameterKeys.MERGE -> stringResource(Res.string.paste_keys_options_merge)
 
+		ObjectPasteParameterKeys.MATCHING -> stringResource(Res.string.paste_objects_options_matching)
+
 		LatticeResizeParameterKeys.COLUMNS -> stringResource(Res.string.lattice_options_columns)
 
 		LatticeResizeParameterKeys.ROW_SPLITS -> stringResource(Res.string.lattice_options_row_splits)
@@ -311,6 +315,7 @@ internal fun operatorParameterDescriptionRes(labelKey: String): StringResource? 
 		BoneCreationParameterKeys.ADD_PARAMETER -> Res.string.create_bone_options_parameter_description
 		KeyPasteParameterKeys.POSITION -> Res.string.paste_keys_options_position_description
 		KeyPasteParameterKeys.MERGE -> Res.string.paste_keys_options_merge_description
+		ObjectPasteParameterKeys.MATCHING -> Res.string.paste_objects_options_matching_description
 		LatticeResizeParameterKeys.COLUMNS -> Res.string.lattice_options_columns_description
 		LatticeResizeParameterKeys.ROW_SPLITS -> Res.string.lattice_options_row_splits_description
 		LatticeResizeParameterKeys.COLUMN_SPLITS -> Res.string.lattice_options_column_splits_description
@@ -344,8 +349,8 @@ internal fun operatorParameterDescription(labelKey: String): String = operatorPa
 
 /**
  * Resolves the localized label for a prefixed choice entry key (falloff curve, rotation axis, depth surface,
- * To Shape target or cylinder axis, merge target, weight group subset, pasted keys' position or merge, import anchor, or
- * mesh preset).
+ * To Shape target or cylinder axis, merge target, weight group subset, pasted keys' position or merge, pasted objects'
+ * matching parameters, import anchor, or mesh preset).
  *
  * @param String labelKey The entry's label key.
  * @return String? The localized label, or null if the key does not match a known prefix.
@@ -402,6 +407,16 @@ private fun choiceLabel(labelKey: String): String? {
 		return when (KeyPasteMerge.entries.firstOrNull { merge -> merge.choiceKey == key }) {
 			KeyPasteMerge.Mix -> stringResource(Res.string.paste_keys_merge_mix)
 			KeyPasteMerge.ReplaceRange -> stringResource(Res.string.paste_keys_merge_replace)
+			null -> null
+		}
+	}
+
+	if (labelKey.startsWith(ObjectPasteParameterKeys.MATCHING_CHOICE_PREFIX)) {
+		val key = labelKey.removePrefix(ObjectPasteParameterKeys.MATCHING_CHOICE_PREFIX)
+
+		return when (MatchingParameters.entries.firstOrNull { matching -> matching.choiceKey == key }) {
+			MatchingParameters.UseDocuments -> stringResource(Res.string.paste_objects_matching_use_own)
+			MatchingParameters.AddAsNew -> stringResource(Res.string.paste_objects_matching_add)
 			null -> null
 		}
 	}

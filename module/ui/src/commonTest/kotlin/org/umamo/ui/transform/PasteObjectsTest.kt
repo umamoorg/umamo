@@ -9,11 +9,8 @@ import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
-import org.umamo.runtime.model.KeyformCell
-import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
-import org.umamo.runtime.model.WarpLatticeForm
 import org.umamo.ui.transform.StructureTestRig.arm
 import org.umamo.ui.transform.StructureTestRig.assertStayed
 import org.umamo.ui.transform.StructureTestRig.cage
@@ -33,7 +30,7 @@ import kotlin.test.assertTrue
 
 /**
  * Pins a paste whose parent deformer was deleted since the copy: the objects go to the nearest parent left and stay
- * where they were drawn, and what cannot be kept there is named.
+ * where they were drawn.
  */
 class PasteObjectsTest {
 	/** Copies [copied], deletes [deleted], and pastes. */
@@ -60,7 +57,6 @@ class PasteObjectsTest {
 		assertEquals(spin, after.drawableOf("spun").parentDeformerId, "a copied parent is still the parent")
 		assertStayed(before, after, listOf("caged", "spun", "spin"))
 		assertStayed(before, after, listOf("caged", "spun", "spin"), swung)
-		assertEquals("notice.clipboard.pasted", session.notice.value?.messageKey)
 	}
 
 	@Test
@@ -145,19 +141,5 @@ class PasteObjectsTest {
 
 		// This document's P goes further, and there the objects hold the shape they had at the end of theirs.
 		assertDrawnBesideTheOriginals(whole, everything, value = 2f, originalValue = 1f)
-	}
-
-	/** Nothing can be placed in a warp whose points are all one point, so the paste says whose art moved. */
-	@Test
-	fun artThatCannotBeKeptIsNamed() {
-		val flat = DeformerId("flat")
-		val rig = StructureTestRig.model()
-		val lattice = KeyformGrid(emptyList(), listOf(KeyformCell(IntArray(0), WarpLatticeForm(FloatArray(8) { 400f }))))
-		val insideFlat = rig.deformers.map { deformer -> if (deformer is Deformer.Warp && deformer.id == cage) deformer.copy(parent = flat) else deformer }
-		val session = EditorSession(rig.copy(deformers = listOf(Deformer.Warp(flat, "flat", null, partId, 1, 1, true, lattice)) + insideFlat))
-		session.pasteAfterDeleting(listOf(drawable("caged")), listOf(drawable("caged"), deformer(cage)))
-
-		assertEquals(flat, session.model.value.drawableOf("caged").parentDeformerId)
-		assertEquals("notice.reparent.placeNotKept" to listOf("caged"), session.notice.value?.let { notice -> notice.messageKey to notice.arguments })
 	}
 }

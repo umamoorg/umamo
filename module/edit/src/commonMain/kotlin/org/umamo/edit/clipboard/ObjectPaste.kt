@@ -56,19 +56,21 @@ sealed interface DroppedReference {
 /**
  * A model with copied objects pasted into it, and what the paste did.
  *
- * @property PuppetModel                           model             The model with the pasted objects.
- * @property Map<DrawableId, DrawableId>           drawableCopies    Each copied drawable's pasted one, in the order copied.
- * @property Map<DeformerId, DeformerId>           deformerCopies    Each copied deformer's pasted one, in the order copied.
- * @property Map<PartId, PartId>                   partCopies        Each copied part's pasted one, in the order copied.
- * @property Map<ParameterId, ParameterId>         addedParameters   The parameters the paste added, each by the copied one it is.
- * @property List<MatchedParameter>                matchedParameters The parameters of this document that objects from another
+ * @property PuppetModel                           model                 The model with the pasted objects.
+ * @property Map<DrawableId, DrawableId>           drawableCopies        Each copied drawable's pasted one, in the order copied.
+ * @property Map<DeformerId, DeformerId>           deformerCopies        Each copied deformer's pasted one, in the order copied.
+ * @property Map<PartId, PartId>                   partCopies            Each copied part's pasted one, in the order copied.
+ * @property Map<ParameterId, ParameterId>         addedParameters       The parameters the paste added, each by the copied one it is.
+ * @property List<MatchedParameter>                matchedParameters     The parameters of this document that objects from another
  *   one are keyed on now.  Empty for a paste into the document the copy is from.
- * @property List<AtlasTileId>                     tilesToPack       The art tiles of [model] that are on no page, where the
+ * @property Boolean                               hasMatchingParameters Whether an object from another document is keyed on a
+ *   parameter this one has too, so that [CopiedFrom.AnotherDocument.matchingParameters] makes a difference.
+ * @property List<AtlasTileId>                     tilesToPack           The art tiles of [model] that are on no page, where the
  *   copied art was on one or came from another document.  Pasted drawables sample them, so they have to be packed before
  *   the paste is done.
- * @property List<DroppedReference>                droppedReferences The links that could not be kept.
- * @property Map<SelectionTarget, SelectionTarget> copies            The three maps of copies as one: the parts, the drawables, then the deformers.
- * @property SelectionTarget                       active            The one of [copies] that is to be the active object.
+ * @property List<DroppedReference>                droppedReferences     The links that could not be kept.
+ * @property Map<SelectionTarget, SelectionTarget> copies                The three maps of copies as one: the parts, the drawables, then the deformers.
+ * @property SelectionTarget                       active                The one of [copies] that is to be the active object.
  */
 class PastedObjects(
 	val model: PuppetModel,
@@ -77,6 +79,7 @@ class PastedObjects(
 	val partCopies: Map<PartId, PartId>,
 	val addedParameters: Map<ParameterId, ParameterId>,
 	val matchedParameters: List<MatchedParameter>,
+	val hasMatchingParameters: Boolean,
 	val tilesToPack: List<AtlasTileId>,
 	val droppedReferences: List<DroppedReference>,
 	val copies: Map<SelectionTarget, SelectionTarget>,
@@ -188,6 +191,12 @@ private fun PuppetModel.withPlacedObjectsPasted(
 			drawableCopies.forEach { (original, copy) -> put(SelectionTarget.Drawable(original), SelectionTarget.Drawable(copy)) }
 			deformerCopies.forEach { (original, copy) -> put(SelectionTarget.Deformer(original), SelectionTarget.Deformer(copy)) }
 		}
+	val addedParameters =
+		objects.model.parameters
+			.map { parameter -> parameter.id to (matching?.idByCopied?.getValue(parameter.id) ?: parameter.id) }
+			.filter { (_, id) -> id !in listedParameterIds && id in keptParameterIds }
+			.toMap()
+	val matchedParameters = matching?.let { found -> matchedParametersIn(pasted, objects.model.parameters, found, copies.values.toSet()) }.orEmpty()
 
 	return PastedObjects(
 		// Deformers alone leave the parts tree and what is drawn as they were.
@@ -195,12 +204,9 @@ private fun PuppetModel.withPlacedObjectsPasted(
 		drawableCopies = drawableCopies,
 		deformerCopies = deformerCopies,
 		partCopies = partCopies,
-		addedParameters =
-			objects.model.parameters
-				.map { parameter -> parameter.id to (matching?.idByCopied?.getValue(parameter.id) ?: parameter.id) }
-				.filter { (_, id) -> id !in listedParameterIds && id in keptParameterIds }
-				.toMap(),
-		matchedParameters = matching?.let { found -> matchedParametersIn(pasted, objects.model.parameters, found, copies.values.toSet()) }.orEmpty(),
+		addedParameters = addedParameters,
+		matchedParameters = matchedParameters,
+		hasMatchingParameters = matchedParameters.isNotEmpty() || addedParameters.keys.any { id -> id in matching?.inBoth.orEmpty() },
 		tilesToPack = art.tilesToPack(),
 		droppedReferences = links.dropped,
 		copies = copies,
@@ -586,7 +592,11 @@ internal fun keptOrNumbered(
 ): List<String> {
 	val heldSet = held.toHashSet()
 	// Whatever is kept is taken before anything is numbered, so no number lands on one that a later object keeps.
-	val taken = (held + wanted + passedOver).toHashSet()
+	val taken = buildList {
+		addAll(held)
+		addAll(wanted)
+		addAll(passedOver)
+	}.toHashSet()
 
 	return wanted.mapIndexed { index, candidate -> if (candidate in heldSet && !mayBeShared(index)) numbered(candidate, taken::contains).also(taken::add) else candidate }
 }

@@ -1035,6 +1035,9 @@
 	<string name="notice_clipboard_copied">%1$d 個のオブジェクトをコピーしました。</string>
 	<string name="notice_clipboard_pasted">%1$d 個のオブジェクトを貼り付けました。</string>
 	<string name="notice_clipboard_pasted_without_links">%1$d 個のオブジェクトを貼り付けました。削除されたオブジェクトへのリンク %2$d 件は保持できませんでした。詳細はログに記録されています。</string>
+	<string name="notice_clipboard_pasted_without_uncopied">%1$d 個のオブジェクトを貼り付けました。コピーしていないオブジェクトへのリンク %2$d 件は保持できませんでした。詳細はログに記録されています。</string>
+	<string name="notice_clipboard_pasted_too_large">%1$d 個のオブジェクトを貼り付けました。%2$d 枚のレイヤーはアトラスページより大きいため、パックされていません。詳細はログに記録されています。</string>
+	<string name="notice_clipboard_pasted_notes">%1$d 個のオブジェクトを貼り付けました。注記が %2$d 件あります。詳細はログに記録されています。</string>
 	<string name="notice_clipboard_cut_keys">%1$d 個のキーを切り取りました。</string>
 	<string name="notice_clipboard_copied_keys">%1$d 個のキーをコピーしました。</string>
 	<string name="notice_clipboard_pasted_keys">%1$d 個のキーを貼り付けました。</string>
@@ -1286,6 +1289,9 @@
 	<string name="paste_keys_position_scaled">範囲に合わせる</string>
 	<string name="paste_keys_merge_mix">ミックス</string>
 	<string name="paste_keys_merge_replace">範囲を置き換え</string>
+	<string name="paste_objects_options_matching">一致するパラメータ</string>
+	<string name="paste_objects_matching_use_own">この人形のものを使用</string>
+	<string name="paste_objects_matching_add">新規として追加</string>
 	<string name="lattice_options_columns">列数</string>
 	<string name="lattice_options_row_splits">行の分割</string>
 	<string name="lattice_options_column_splits">列の分割</string>
@@ -1452,6 +1458,7 @@
 	<string name="create_bone_options_parameter_description">ボーン用のパラメータを追加し、-45〜45のキーをあらかじめ設定します。</string>
 	<string name="paste_keys_options_position_description">キーを貼り付ける位置。「再生ヘッド」は最初のキーをパラメータの現在の値に置きます。「元の値」は各キーをコピー元と同じ値に置きます。「範囲に合わせる」はパラメータの最小値と最大値に合わせてキーの間隔を伸縮します。</string>
 	<string name="paste_keys_options_merge_description">すでにあるキーの扱い。「ミックス」はそのまま残します。「範囲を置き換え」は、貼り付けた最初のキーと最後のキーの間にあるキーを削除します。</string>
+	<string name="paste_objects_options_matching_description">この人形にも同じパラメータがある場合の扱い。「この人形のものを使用」は、貼り付けたオブジェクトのキーをこの人形のパラメータに置きます。「新規として追加」は、コピー元のパラメータを別の名前で追加し、キーをそちらに置きます。</string>
 	<string name="rehome_options_keep_in_place_description">項目を、キーのある動きも含めて、新しい親の下でも同じ見た目に保ちます。オフにすると値はそのままになり、新しい親と一緒に動きます。</string>
 	<string name="lattice_options_columns_description">格子の新しい横方向のセル数。</string>
 	<string name="lattice_options_row_splits_description">各行のセルを縦方向にいくつに分割するか。</string>

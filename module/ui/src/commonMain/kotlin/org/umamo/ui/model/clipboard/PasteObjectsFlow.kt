@@ -4,15 +4,23 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.umamo.edit.AdjustableOperationKind
 import org.umamo.edit.EditorSession
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.atlas.withPlacementsOf
 import org.umamo.edit.clipboard.CopiedFrom
+import org.umamo.edit.clipboard.CopiedTile
+import org.umamo.edit.clipboard.MatchingParameters
+import org.umamo.edit.clipboard.ObjectCopy
+import org.umamo.edit.clipboard.matchingParameters
+import org.umamo.edit.clipboard.objectPasteParameters
+import org.umamo.interop.art.SourceArtImportNotice
 import org.umamo.render.DecodedImage
 import org.umamo.runtime.model.AtlasTileId
+import org.umamo.runtime.model.PuppetModel
 import org.umamo.storage.UmamoLog
 import org.umamo.ui.model.artwork.PackAroundOutcome
 import org.umamo.ui.model.artwork.canTakeArtwork
-import org.umamo.ui.model.artwork.describeImportNotice
 import org.umamo.ui.model.artwork.packNewTilesAround
 import org.umamo.ui.model.repack.AtlasRepackHost
 import org.umamo.ui.model.repack.AtlasRepackReport
@@ -41,6 +49,17 @@ internal class PasteRunState {
 }
 
 /**
+ * A paste that has been recorded.
+ *
+ * @property Map<SelectionTarget, SelectionTarget> copies      What it made of each copied object.
+ * @property List<SourceArtImportNotice>           packNotices What the pack of its art could not do.
+ */
+internal class LandedPaste(
+	val copies: Map<SelectionTarget, SelectionTarget>,
+	val packNotices: List<SourceArtImportNotice> = emptyList(),
+)
+
+/**
  * The paste command's action for one document: it pastes what it is given over [host]'s session, and records in
  * [clipboard] what that made, which is where the next paste of the same objects goes.  A call while an earlier paste is
  * still packing its art is ignored, since that one's landing would only end this one.
@@ -49,13 +68,14 @@ internal class PasteRunState {
  * @param EditorClipboard clipboard The clipboard the objects came from.
  * @param PasteRunState   runState  The window's record of a paste in flight.
  * @return Function The action, handed the objects, the Outliner row Paste was picked on or null to go by the active
- *   object, and whether objects can be edited at the moment it is called.
+ *   object, the area the paste shows its settings in or null for none, and whether objects can be edited at the moment it
+ *   is called.
  */
 internal fun pasteObjectsLauncher(
 	host: AtlasRepackHost,
 	clipboard: EditorClipboard,
 	runState: PasteRunState = PasteRunState(),
-): (held: ClipboardContent.Objects, clickedRow: SelectionTarget?, editsObjects: () -> Boolean) -> Unit {
+): (held: ClipboardContent.Objects, clickedRow: SelectionTarget?, areaId: String?, editsObjects: () -> Boolean) -> Unit {
 	/**
 	 * Records what a paste made, unless something else has been copied since.
 	 *
@@ -70,21 +90,21 @@ internal fun pasteObjectsLauncher(
 	 * Launches a paste that may take a while.  One with nothing to read or pack is done when this returns.
 	 *
 	 * @param ClipboardContent.Objects held  What is pasted.
-	 * @param Function                 paste Pastes it, and gives what that made of each object, or null for nothing.
+	 * @param Function                 paste Pastes it, and gives what landed, or null for nothing.
 	 */
-	fun launchPaste(held: ClipboardContent.Objects, paste: suspend () -> Map<SelectionTarget, SelectionTarget>?) {
+	fun launchPaste(held: ClipboardContent.Objects, paste: suspend () -> LandedPaste?) {
 		runState.running = true
 
 		host.scope.launch(start = CoroutineStart.UNDISPATCHED) {
 			try {
-				paste()?.let { copies -> remember(held, copies) }
+				paste()?.let { landed -> remember(held, landed.copies) }
 			} finally {
 				runState.running = false
 			}
 		}
 	}
 
-	return launcher@{ held, clickedRow, editsObjects ->
+	return launcher@{ held, clickedRow, areaId, editsObjects ->
 		if (runState.running) {
 			return@launcher
 		}
@@ -92,17 +112,38 @@ internal fun pasteObjectsLauncher(
 		val active = clickedRow ?: host.session.selection.value.active
 
 		if (held.document !== host.session.documentKey) {
-			launchPaste(held) { runPasteFromAnotherDocument(host, held, active, editsObjects) }
+			launchPaste(held) { runPasteFromAnotherDocument(host, held, active, areaId, editsObjects) }
 		} else {
 			val prepared = host.session.preparedPaste(held.objects, held.lastPastedIn(host.session.documentKey), active)
 
 			if (prepared.objects.tilesToPack.isEmpty()) {
-				remember(held, host.session.commitPaste(prepared))
+				remember(held, landPaste(host.session, prepared).copies)
 			} else {
 				launchPaste(held) { runPackedPaste(host, prepared, editsObjects = editsObjects) }
 			}
 		}
 	}
+}
+
+/**
+ * Records a paste as one undo step, and says what it did.
+ *
+ * @param EditorSession session     The document's session.
+ * @param PreparedPaste prepared    The paste.
+ * @param PuppetModel   newModel    The model to record: the paste's own, or that one with its art packed.
+ * @param List          packNotices What the pack could not do.
+ * @return LandedPaste The paste as it landed.
+ */
+private fun landPaste(
+	session: EditorSession,
+	prepared: PreparedPaste,
+	newModel: PuppetModel = prepared.objects.model,
+	packNotices: List<SourceArtImportNotice> = emptyList(),
+): LandedPaste {
+	val copies = session.commitPaste(prepared, newModel)
+	reportObjectsPasted(session, prepared, newModel, packNotices)
+
+	return LandedPaste(copies, packNotices)
 }
 
 /**
@@ -112,18 +153,22 @@ internal fun pasteObjectsLauncher(
  * Nothing is pasted when some of the art cannot be taken along: a drawable without a tile has its art only on the pages
  * of the document it was copied in, and a tile may have no usable pixels.
  *
+ * When both documents have a parameter the objects are keyed on, the operation strip offers which of the two they use.
+ *
  * @param AtlasRepackHost          host         The session, art, resolver, and shell callbacks.
  * @param ClipboardContent.Objects held         What was copied.
  * @param SelectionTarget?         active       The object that says where the paste goes, or null for none.
+ * @param String?                  areaId       The area the strip shows in, or null for none.
  * @param Function                 editsObjects Whether objects can be edited, asked again when the art is read and packed.
- * @return Map<SelectionTarget, SelectionTarget>? What the paste made of each object, or null when nothing was pasted.
+ * @return LandedPaste? The paste, or null when nothing was pasted.
  */
 internal suspend fun runPasteFromAnotherDocument(
 	host: AtlasRepackHost,
 	held: ClipboardContent.Objects,
 	active: SelectionTarget?,
+	areaId: String?,
 	editsObjects: () -> Boolean,
-): Map<SelectionTarget, SelectionTarget>? {
+): LandedPaste? {
 	val session = host.session
 	val base = session.model.value
 	val copied = held.objects.model
@@ -157,10 +202,68 @@ internal suspend fun runPasteFromAnotherDocument(
 		return null
 	}
 
-	val from = CopiedFrom.AnotherDocument(session.baselineModel, art.tiles, session.claimedParameterIds)
-	val prepared = session.preparedPaste(held.objects, held.lastPastedIn(session.documentKey), active, from)
+	val source = PasteFromElsewhere(session, held.objects, art.tiles, held.lastPastedIn(session.documentKey), active)
+	val matching = session.adjustedRows(AdjustableOperationKind.PasteObjects).matchingParameters()
+	val prepared = source.prepared(base, matching)
+	val landed = (if (prepared.objects.tilesToPack.isEmpty()) landPaste(session, prepared) else runPackedPaste(host, prepared, art.rasters, editsObjects)) ?: return null
 
-	return if (prepared.objects.tilesToPack.isEmpty()) session.commitPaste(prepared) else runPackedPaste(host, prepared, art.rasters, editsObjects)
+	if (prepared.objects.hasMatchingParameters) {
+		offerMatchingParameters(source, matching, landed.packNotices, areaId)
+	}
+
+	return landed
+}
+
+/**
+ * A paste from another document that can be worked out again.  The strip holds it for as long as it offers the paste's
+ * settings, so it has what is known of the art and none of the pixels.
+ *
+ * @property EditorSession                         session The session of the document pasted into.
+ * @property ObjectCopy                            objects What was copied.
+ * @property Map<AtlasTileId, CopiedTile>          tiles   What is known of its art, by the id each tile was copied with.
+ * @property Map<SelectionTarget, SelectionTarget> last    What the paste before this one made in the document.
+ * @property SelectionTarget?                      active  The object that says where the paste goes, or null for none.
+ */
+private class PasteFromElsewhere(
+	val session: EditorSession,
+	private val objects: ObjectCopy,
+	private val tiles: Map<AtlasTileId, CopiedTile>,
+	private val last: Map<SelectionTarget, SelectionTarget>,
+	private val active: SelectionTarget?,
+) {
+	/**
+	 * Works the paste out.
+	 *
+	 * @param PuppetModel        base     The model to paste into.
+	 * @param MatchingParameters matching What happens with a parameter both documents have.
+	 * @return PreparedPaste The paste.
+	 */
+	fun prepared(base: PuppetModel, matching: MatchingParameters): PreparedPaste =
+		session.preparedPaste(objects, last, active, CopiedFrom.AnotherDocument(session.baselineModel, tiles, session.claimedParameterIds, matching), base)
+}
+
+/**
+ * Offers on the operation strip what the paste that just landed does with a parameter both documents have.
+ *
+ * A changed row works the paste out again and leaves its art where the first run packed it, since the pack does not depend
+ * on what the objects are keyed on.
+ *
+ * @param PasteFromElsewhere source      The paste.
+ * @param MatchingParameters matching    What it did with such a parameter.
+ * @param List               packNotices What the pack of its art could not do, which every run has to say.
+ * @param String?            areaId      The area the strip shows in, or null for none.
+ */
+private fun offerMatchingParameters(source: PasteFromElsewhere, matching: MatchingParameters, packNotices: List<SourceArtImportNotice>, areaId: String?) {
+	val session = source.session
+
+	session.registerAdjustableOperation(AdjustableOperationKind.PasteObjects, session.model.value, areaId, objectPasteParameters(matching)) { record ->
+		val again = source.prepared(record.baseSnapshot.model, record.parameters.matchingParameters())
+		val model = again.objects.model.withPlacementsOf(session.model.value.atlas)
+
+		if (session.amendLastCommit(record, model)) {
+			reportObjectsPasted(session, again, model, packNotices)
+		}
+	}
 }
 
 /**
@@ -182,14 +285,14 @@ private fun reportSuperseded(session: EditorSession) {
  * @param PreparedPaste   prepared     The paste.
  * @param Map             rasters      The pixels of art the document has never had, by the id it is pasted under.
  * @param Function        editsObjects Whether objects can be edited, asked again when the pack is done.
- * @return Map<SelectionTarget, SelectionTarget>? What the paste made of each object, or null when nothing was pasted.
+ * @return LandedPaste? The paste, or null when nothing was pasted.
  */
 internal suspend fun runPackedPaste(
 	host: AtlasRepackHost,
 	prepared: PreparedPaste,
 	rasters: Map<AtlasTileId, DecodedImage> = emptyMap(),
 	editsObjects: () -> Boolean,
-): Map<SelectionTarget, SelectionTarget>? {
+): LandedPaste? {
 	val session = host.session
 	val pasted = prepared.objects
 
@@ -228,11 +331,10 @@ internal suspend fun runPackedPaste(
 
 			// Only the art the document gained: what it had already keeps the pixels the renderer knows it by.
 			host.artRasters.addDecoded(rasters.filterKeys { tileId -> tileId in outcome.model.atlas.tileById && tileId !in prepared.base.atlas.tileById })
-			val copies = session.commitPaste(prepared, outcome.model)
+			val landed = landPaste(session, prepared, outcome.model, outcome.notices)
 			host.sessionAtlasPages?.prewarm(outcome.model.atlas, outcome.textures)
-			outcome.notices.forEach { notice -> UmamoLog.warn("paste: ${describeImportNotice(notice)}") }
 
-			copies
+			landed
 		}
 	}
 }
