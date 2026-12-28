@@ -592,11 +592,12 @@ internal fun keptOrNumbered(
 ): List<String> {
 	val heldSet = held.toHashSet()
 	// Whatever is kept is taken before anything is numbered, so no number lands on one that a later object keeps.
-	val taken = buildList {
-		addAll(held)
-		addAll(wanted)
-		addAll(passedOver)
-	}.toHashSet()
+	val taken =
+		buildList {
+			addAll(held)
+			addAll(wanted)
+			addAll(passedOver)
+		}.toHashSet()
 
 	return wanted.mapIndexed { index, candidate -> if (candidate in heldSet && !mayBeShared(index)) numbered(candidate, taken::contains).also(taken::add) else candidate }
 }

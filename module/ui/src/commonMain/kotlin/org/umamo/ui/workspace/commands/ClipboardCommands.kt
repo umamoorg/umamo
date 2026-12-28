@@ -38,8 +38,8 @@ import org.umamo.ui.workspace.spaces.keyformsheet.sheetKeyRefOf
  * it: the objects of an Outliner row's menu (a [Selection] with the row as the active one), or the keys of a sheet's
  * mark ([SheetKeys]).
  *
- * Paste goes by what was copied, wherever the pointer is.  Objects go into any document, and keys only into the one they
- * were copied from.  Pasted keys are scrolled to in the keyform sheet.
+ * Paste goes by what was copied, wherever the pointer is.  Keys from another document go to the selected objects, or to
+ * the ones Paste is picked on, so there it needs one.  Pasted keys are scrolled to in the keyform sheet.
  *
  * None runs during a gesture, which has yet to put what it moves where it shows it.
  *
@@ -66,13 +66,6 @@ internal fun clipboardCommands(
 	art: SourceArtRasters?,
 	pasteObjects: ((held: ClipboardContent.Objects, clickedRow: SelectionTarget?, areaId: String?, editsObjects: () -> Boolean) -> Unit)?,
 ): List<Command> {
-	/**
-	 * What Paste would paste into the open document.
-	 *
-	 * @return ClipboardContent? What was copied, or null when nothing was or it is keys of another document.
-	 */
-	fun pasteable(): ClipboardContent? = clipboard.content?.takeIf { held -> held is ClipboardContent.Objects || held.document === editorSession?.documentKey }
-
 	/**
 	 * Whether no gesture is running, over the document or in a keyform sheet.
 	 *
@@ -195,17 +188,23 @@ internal fun clipboardCommands(
 			title = Res.string.cmd_paste,
 			availability =
 				CommandAvailability {
-					when (pasteable()) {
+					when (clipboard.content) {
 						is ClipboardContent.Keys -> editsKeys()
 						is ClipboardContent.Objects -> pasteObjects != null && editsObjects()
 						null -> false
 					}
 				},
+			availableFor =
+				CommandArgumentAvailability { argument ->
+					val held = clipboard.content
+
+					held !is ClipboardContent.Keys || (editorSession != null && (held.document === editorSession.documentKey || selectionFor(argument, editorSession).targets.isNotEmpty()))
+				},
 			group = CommandSection.EditClipboard,
 		) { argument ->
 			val clicked = argument as? Selection
 
-			when (val held = pasteable()) {
+			when (val held = clipboard.content) {
 				is ClipboardContent.Keys -> {
 					val session = editorSession ?: return@Command
 					val sheetAreaId = routing.areaOf(SpaceKind.KeyformSheet)
@@ -220,7 +219,7 @@ internal fun clipboardCommands(
 						keyformSheets.reveal(sheetAreaId, pasted.landed.mapTo(LinkedHashSet()) { (track, parameter, keyIndex) -> sheetKeyRefOf(track, parameter, keyIndex) })
 					}
 
-					show(session.pasteKeys(held.keys, ::sheetKeyRefOf, clicked?.targets.orEmpty(), routing.operationStripArea(), ::show))
+					show(session.pasteKeys(held.keys, ::sheetKeyRefOf, clicked?.targets.orEmpty(), routing.operationStripArea(), held.document !== session.documentKey, ::show))
 				}
 
 				is ClipboardContent.Objects -> {

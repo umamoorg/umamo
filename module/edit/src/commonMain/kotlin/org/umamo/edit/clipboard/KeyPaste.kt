@@ -62,8 +62,14 @@ enum class KeyLeftOutReason {
 	/** The object is gone. */
 	ObjectGone,
 
+	/** The keys are from another document, and none of the selected objects has the id of theirs. */
+	NotSelected,
+
 	/** The parameter is gone. */
 	ParameterGone,
+
+	/** The keys are from another document, and the parameter by that id is a blend shape's here and was not there, or the other way around. */
+	OtherParameterKind,
 
 	/** The object has no such value, or no shape at all. */
 	NoSuchTrack,
@@ -122,7 +128,8 @@ class PastedKeys(
  * parameters.  On another parameter of that track, and for a shape on another object, what is added is the change the key
  * makes: how it differs from the copied track at the parameter's default.  So what the track already does with its other
  * parameters stays, and another object keeps its place.  Any other value on another object is the copied one, because a
- * copied show or hide has to show or hide whatever the object did before.
+ * copied show or hide has to show or hide whatever the object did before.  An object of another document is another
+ * object, also when it has the same id.
  *
  * @param KeyCopy          copy     The copied keys.
  * @param List<KeyLanding> landings Where they are to go ([keyLandingsFor]).
@@ -216,11 +223,13 @@ private fun PuppetModel.refusalOf(landing: KeyLanding, parameter: Parameter?, fo
 	val fit = shapeFitOf(landing.track.owner)
 
 	return when {
+		landing.refusal != null -> landing.refusal
 		channelGridsOf(landing.track.owner) == null -> KeyLeftOutReason.ObjectGone
 		parameter == null -> KeyLeftOutReason.ParameterGone
+		parameter.id == landing.keys.parameter.id && parameter.kind != landing.keys.parameter.kind -> KeyLeftOutReason.OtherParameterKind
 		forms == null || (forms.grid == null && forms.unkeyedForm == null) -> KeyLeftOutReason.NoSuchTrack
 		copiedFit != null && fit?.size != copiedFit.size -> KeyLeftOutReason.OtherShape
-		copiedFit != null && fit?.parent != copiedFit.parent -> KeyLeftOutReason.OtherParent
+		copiedFit != null && (fit?.parent != copiedFit.parent || fit?.parentIsWarp != copiedFit.parentIsWarp) -> KeyLeftOutReason.OtherParent
 		!parameter.isAnimatable || forms.grid?.isDense == false || !landing.keys.grid.isDense -> KeyLeftOutReason.NotKeyable
 		else -> null
 	}
@@ -329,8 +338,7 @@ private class PasteSource<TForm>(
 	private val parameter: Parameter,
 ) {
 	private val copiedParameter = landing.keys.parameter
-	private val ownTrack = landing.track == landing.keys.track
-	private val addsChange = if (ownTrack) parameter.id != copiedParameter.id else landing.track is KeyformTrackRef.Geometry
+	private val addsChange = if (landing.isOwnTrack) parameter.id != copiedParameter.id else landing.track is KeyformTrackRef.Geometry
 
 	/**
 	 * The copied track's keys, which hold this track's form type: a landing keeps the channel, and a shape goes only to

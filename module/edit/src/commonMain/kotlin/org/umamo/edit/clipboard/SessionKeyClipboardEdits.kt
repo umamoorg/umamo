@@ -27,11 +27,12 @@ import org.umamo.runtime.model.PuppetModel
  * A paste that changes nothing records nothing.  It shows its rows all the same, unless every key was left out for a
  * reason no row changes, so that keys that all fell outside the range are one choice away from landing.
  *
- * @param KeyCopy              copy     The copied keys.
- * @param Function             keyRefOf A pasted key as the keyform sheet names it.
- * @param Set<SelectionTarget> clicked  The objects Paste was picked on, empty when it was picked on none.
- * @param String?              areaId   The area the strip shows in, or null.
- * @param Function             adjusted Called with what a changed row's paste did.
+ * @param KeyCopy              copy                The copied keys.
+ * @param Function             keyRefOf            A pasted key as the keyform sheet names it.
+ * @param Set<SelectionTarget> clicked             The objects Paste was picked on, empty when it was picked on none.
+ * @param String?              areaId              The area the strip shows in, or null.
+ * @param Boolean              fromAnotherDocument Whether the keys were copied in another document.
+ * @param Function             adjusted            Called with what a changed row's paste did.
  * @return PastedKeys What the paste did.
  */
 fun EditorSession.pasteKeys(
@@ -39,9 +40,10 @@ fun EditorSession.pasteKeys(
 	keyRefOf: (track: KeyformTrackRef, parameter: Parameter, keyIndex: Int) -> TrackKeyRef,
 	clicked: Set<SelectionTarget> = emptySet(),
 	areaId: String? = null,
+	fromAnotherDocument: Boolean = false,
 	adjusted: (PastedKeys) -> Unit = {},
 ): PastedKeys {
-	val landings = keyLandingsFor(copy, selection.value.targets, parameterSelection.value, clicked)
+	val landings = keyLandingsFor(copy, selection.value.targets, parameterSelection.value, clicked, fromAnotherDocument)
 	val playhead = shownPose
 
 	/**

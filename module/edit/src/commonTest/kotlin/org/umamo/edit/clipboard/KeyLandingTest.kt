@@ -10,6 +10,7 @@ import org.umamo.runtime.model.ParameterId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 /** Pins which tracks and which parameter pasted keys go to. */
 class KeyLandingTest {
@@ -82,6 +83,58 @@ class KeyLandingTest {
 	fun keysOfAGlueGoBackToIt() {
 		assertEquals(listOf<KeyformTrackRef>(rig.glueIntensity), tracksFor(copyOf(model.keysAt(rig.glueIntensity, rig.turn, 30f)), setOf(earTarget)))
 	}
+
+	// Copied in another document.
+
+	private fun landingsElsewhere(copy: KeyCopy, vararg selection: SelectionTarget, clicked: Set<SelectionTarget> = emptySet()): List<KeyLanding> = keyLandingsFor(copy, linkedSetOf(*selection), onTurn, clicked, fromAnotherDocument = true)
+
+	/** The tracks that are to get keys, and the ones whose keys go nowhere because their object is not selected. */
+	private fun placesIn(landings: List<KeyLanding>): Pair<List<KeyformTrackRef>, List<KeyformTrackRef>> {
+		val (left, meant) = landings.partition { landing -> landing.refusal != null }
+		assertTrue(left.all { landing -> landing.refusal == KeyLeftOutReason.NotSelected })
+
+		return meant.map { landing -> landing.track } to left.map { landing -> landing.track }
+	}
+
+	/** The selection there was made for the paste, so it counts also when it names the same ids as the one at the copy. */
+	@Test
+	fun elsewhereKeysOfOneObjectGoToEachSelectedObject() {
+		val copy = copyOf(shapeKey, selection = setOf(earTarget))
+
+		assertEquals(listOf<KeyformTrackRef>(rig.earShape) to emptyList(), placesIn(landingsElsewhere(copy, earTarget)))
+		assertEquals(listOf<KeyformTrackRef>(rig.faceShape, rig.earShape) to emptyList(), placesIn(landingsElsewhere(copy, faceTarget, earTarget)))
+		assertEquals(listOf<KeyformTrackRef>(rig.earShape) to emptyList(), placesIn(landingsElsewhere(copy, bodyTarget, clicked = setOf(earTarget))))
+	}
+
+	@Test
+	fun elsewhereKeysOfSeveralObjectsGoToTheSelectedOnesOfTheSameIds() {
+		val copy = copyOf(shapeKey, opacityKey, model.keysAt(rig.earShape, rig.turn, 30f))
+		val cheekTarget = SelectionTarget.Drawable(rig.cheek)
+
+		assertEquals(listOf<KeyformTrackRef>(rig.faceShape, rig.faceOpacity) to listOf<KeyformTrackRef>(rig.earShape), placesIn(landingsElsewhere(copy, faceTarget, cheekTarget)))
+		assertEquals(listOf<KeyformTrackRef>(rig.earShape) to listOf<KeyformTrackRef>(rig.faceShape, rig.faceOpacity), placesIn(landingsElsewhere(copy, faceTarget, clicked = setOf(earTarget))))
+	}
+
+	@Test
+	fun elsewhereKeysOfAGlueOrWithNothingSelectedGoNowhere() {
+		val ofGlue = copyOf(model.keysAt(rig.glueIntensity, rig.turn, 30f))
+
+		assertEquals(emptyList<KeyformTrackRef>() to listOf<KeyformTrackRef>(rig.glueIntensity), placesIn(landingsElsewhere(ofGlue, faceTarget, earTarget)))
+		assertEquals(emptyList<KeyformTrackRef>() to listOf<KeyformTrackRef>(rig.faceShape), placesIn(landingsElsewhere(copyOf(shapeKey))))
+	}
+
+	@Test
+	fun onlyInItsOwnDocumentIsATrackTheOneTheKeysCameFrom() {
+		val ofOne = copyOf(shapeKey)
+		val ofTwo = copyOf(shapeKey, model.keysAt(rig.earShape, rig.turn, 30f))
+
+		assertEquals(listOf(true, false), keyLandingsFor(ofOne, linkedSetOf(faceTarget, earTarget), onTurn).map { landing -> landing.isOwnTrack })
+		assertEquals(listOf(true, true), keyLandingsFor(ofTwo, emptySet(), onTurn).map { landing -> landing.isOwnTrack })
+		assertEquals(listOf(false, false), landingsElsewhere(ofOne, faceTarget, earTarget).map { landing -> landing.isOwnTrack })
+		assertEquals(listOf(false, false), landingsElsewhere(ofTwo, faceTarget, earTarget).map { landing -> landing.isOwnTrack })
+	}
+
+	// Which parameter.
 
 	@Test
 	fun keysStayOnTheirParameterWhileItIsTargetedOrNoneIs() {
