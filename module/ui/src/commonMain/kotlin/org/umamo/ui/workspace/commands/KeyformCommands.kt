@@ -25,9 +25,9 @@ import org.umamo.ui.resources.*
 import org.umamo.ui.theme.LocalUmamoIcons
 import org.umamo.ui.theme.UmamoIcon
 import org.umamo.ui.workspace.KeyformHover
-import org.umamo.ui.workspace.KeyformSheetViews
 import org.umamo.ui.workspace.SpaceKind
 import org.umamo.ui.workspace.SpaceScope
+import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetViews
 
 /*
  * The keyform-authoring command table: insert / delete on the hovered keyable property or, over a Pose-mode 2D

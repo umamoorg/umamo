@@ -28,7 +28,6 @@ import org.umamo.ui.model.clipboard.EditorClipboard
 import org.umamo.ui.workspace.AreaCameraHub
 import org.umamo.ui.workspace.AreaOverlayHub
 import org.umamo.ui.workspace.AreaToolbarHub
-import org.umamo.ui.workspace.KeyformSheetViews
 import org.umamo.ui.workspace.RelationPickController
 import org.umamo.ui.workspace.ShellOverlayState
 import org.umamo.ui.workspace.ViewportChromeState
@@ -40,6 +39,7 @@ import org.umamo.ui.workspace.layout.defaultLayout
 import org.umamo.ui.workspace.operationstrip.OperationStripState
 import org.umamo.ui.workspace.rowdrag.RowDragCancelController
 import org.umamo.ui.workspace.sidebar.AreaSidebarHub
+import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetViews
 import kotlin.test.assertEquals
 
 /*
@@ -246,7 +246,7 @@ private fun shellCommandTableFunctions(session: EditorSession? = null): List<Lis
 		sidebarCommands(AreaSidebarHub(), routing),
 		modeCommands(handles, handles),
 		historyCommands(session, availability, OperationStripState()),
-		clipboardCommands(session, availability, EditorClipboard(), ScrubCancelController(), null),
+		clipboardCommands(session, availability, EditorClipboard(), ScrubCancelController(), routing, sheets, null),
 		objectCommands(session, handles, availability),
 		relationCommands(session, RelationPickController(), routing, availability),
 		parameterCommands(session, availability),

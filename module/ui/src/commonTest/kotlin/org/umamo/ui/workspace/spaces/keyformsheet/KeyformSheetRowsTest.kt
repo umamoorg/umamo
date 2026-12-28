@@ -103,6 +103,26 @@ class KeyformSheetRowsTest {
 	/** Every row in the tree, flattened. */
 	private fun allRows(rows: List<TrackRow>): List<TrackRow> = rows.flatMap { row -> listOf(row) + allRows(row.children) }
 
+	/** A paste names the keys it made without a sheet to look them up in, so a row's key has to follow from its track alone. */
+	@Test
+	fun aRowsKeyFollowsFromItsTrack() {
+		val lattice = latticeRigModel()
+		val projections =
+			listOf(
+				keyformSheetRows(model(glues = listOf(glue("a", "b"), glue("b", "c")), drawables = listOf(channelKeyedDrawable("d"))), angleX, labels()),
+				keyformSheetRows(lattice, LATTICE_RIG_PARAMETER, labels()),
+			)
+
+		for (projection in projections) {
+			assertTrue(projection.tracksByRowKey.isNotEmpty())
+			assertEquals(projection.tracksByRowKey.keys.toList(), projection.tracksByRowKey.values.map(::sheetRowKeyOf))
+			assertEquals(projection.ownerByRowKey.keys.toList(), projection.ownerByRowKey.values.map(::sheetRowKeyOf))
+		}
+
+		assertTrue("glue:a:b/GLUE_INTENSITY" in projections.first().tracksByRowKey && "drawable:d/OPACITY" in projections.first().tracksByRowKey, "the keys a saved fold state names")
+		assertTrue("deformer:${LATTICE_RIG_HEAD.raw}/geometry" in projections.last().tracksByRowKey)
+	}
+
 	/**
 	 * A folded group's summary over a stack with only some of its keys selected shows partly selected,
 	 * whichever track holds them, and selected only when the whole stack is.

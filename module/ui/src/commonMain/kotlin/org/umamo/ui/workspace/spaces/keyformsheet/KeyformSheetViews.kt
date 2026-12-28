@@ -1,4 +1,4 @@
-package org.umamo.ui.workspace
+package org.umamo.ui.workspace.spaces.keyformsheet
 
 import androidx.compose.runtime.staticCompositionLocalOf
 import org.umamo.runtime.model.KeyformTrackRef
@@ -46,6 +46,12 @@ internal class KeyformSheetSurface(
 	 * the wrong one.
 	 */
 	val nudgeSelection: (Float) -> Unit,
+	/**
+	 * Whether the pointer is held down on this sheet: a key, the playhead, a box select, the view, or the label column
+	 * is being dragged.  An edit that renumbers a track's keys has to wait for it, since a drag holds the number of the
+	 * key it is moving.
+	 */
+	val pointerHeld: () -> Boolean,
 )
 
 /**
@@ -69,6 +75,13 @@ internal class KeyformSheetViews {
 	 * @return KeyformSheetSurface? The armed sheet, or null.
 	 */
 	fun armedBoxSelect(): KeyformSheetSurface? = surfacesByAreaId.values.firstOrNull { surface -> surface.boxSelectArmed() }
+
+	/**
+	 * Whether the pointer is held down on any sheet ([KeyformSheetSurface.pointerHeld]).
+	 *
+	 * @return Boolean True while it is.
+	 */
+	fun pointerHeld(): Boolean = surfacesByAreaId.values.any { surface -> surface.pointerHeld() }
 
 	/**
 	 * Registers [surface] as area [areaId]'s sheet.

@@ -31,14 +31,12 @@ import org.umamo.ui.workspace.AreaOverlayHub
 import org.umamo.ui.workspace.AreaToolbarHub
 import org.umamo.ui.workspace.HoveredSurfaceTracker
 import org.umamo.ui.workspace.KeyableHover
-import org.umamo.ui.workspace.KeyformSheetViews
 import org.umamo.ui.workspace.LocalAppAlerts
 import org.umamo.ui.workspace.LocalAreaCameraHub
 import org.umamo.ui.workspace.LocalAreaOverlayHub
 import org.umamo.ui.workspace.LocalAreaToolbarHub
 import org.umamo.ui.workspace.LocalHoveredSurfaceTracker
 import org.umamo.ui.workspace.LocalKeyableHover
-import org.umamo.ui.workspace.LocalKeyformSheetViews
 import org.umamo.ui.workspace.LocalRelationPick
 import org.umamo.ui.workspace.RelationPickController
 import org.umamo.ui.workspace.ShellOverlayState
@@ -59,6 +57,8 @@ import org.umamo.ui.workspace.rowdrag.LocalRowDragCancel
 import org.umamo.ui.workspace.rowdrag.RowDragCancelController
 import org.umamo.ui.workspace.sidebar.AreaSidebarHub
 import org.umamo.ui.workspace.sidebar.LocalAreaSidebarHub
+import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetViews
+import org.umamo.ui.workspace.spaces.keyformsheet.LocalKeyformSheetViews
 
 /**
  * Everything the shell remembers for its whole lifetime: the layout controller, the modal chrome, the

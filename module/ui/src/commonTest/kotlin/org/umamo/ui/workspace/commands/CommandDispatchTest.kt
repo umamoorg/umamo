@@ -64,14 +64,14 @@ import org.umamo.ui.workspace.AreaOverlayHub
 import org.umamo.ui.workspace.AreaToolbarHub
 import org.umamo.ui.workspace.ChromeVisibility
 import org.umamo.ui.workspace.HoveredSurface
-import org.umamo.ui.workspace.KeyformSheetSurface
-import org.umamo.ui.workspace.KeyformSheetViews
 import org.umamo.ui.workspace.SpaceKind
 import org.umamo.ui.workspace.ViewportChromeState
 import org.umamo.ui.workspace.operationstrip.OperationStripState
 import org.umamo.ui.workspace.shell.endAwaitedMoveOnCommand
 import org.umamo.ui.workspace.sidebar.AreaSidebarHub
 import org.umamo.ui.workspace.sidebar.SidebarState
+import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetSurface
+import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetViews
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -154,6 +154,7 @@ class CommandDispatchTest {
 				boxSelectArmed = { armed },
 				disarmBoxSelect = { armed = false },
 				nudgeSelection = {},
+				pointerHeld = { false },
 			)
 	}
 

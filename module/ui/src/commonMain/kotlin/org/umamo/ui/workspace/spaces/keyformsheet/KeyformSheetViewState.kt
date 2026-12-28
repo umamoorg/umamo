@@ -86,6 +86,9 @@ internal class KeyformSheetViewState : PersistentSpaceState {
 	 */
 	var dragPreviewFraction: Float? by mutableStateOf(null)
 
+	/** Whether the pointer is held down on the sheet.  Read only as a command is offered or run, so not observed. */
+	var pointerHeld: Boolean = false
+
 	/**
 	 * Where each lane sits, in WINDOW coordinates, so a marquee drawn over the whole scrolling sheet can
 	 * say which rows it crossed without either side knowing the other's scroll offset.
@@ -108,8 +111,8 @@ internal class KeyformSheetViewState : PersistentSpaceState {
 	val isUnfiltered: Boolean get() = showGeometry && showChannels && showBlendShapes
 
 	/**
-	 * The keyform sheet's member of its area block.  The marquee arm, the drag preview, and the lane bounds are a
-	 * gesture in flight and layout bookkeeping, so they are not written.
+	 * The keyform sheet's member of its area block.  The marquee arm, the drag preview, the held pointer, and
+	 * the lane bounds are a gesture in flight and layout bookkeeping, so they are not written.
 	 *
 	 * @return JsonObject The member, every known key named.
 	 */

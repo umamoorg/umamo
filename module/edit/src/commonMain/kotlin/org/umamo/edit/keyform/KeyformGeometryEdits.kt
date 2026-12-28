@@ -178,9 +178,9 @@ fun PuppetModel.withGeometryKeyInserted(owner: KeyformOwner, parameter: Paramete
 /**
  * This model with [owner]'s geometry key [keyIndex] removed from [parameter]'s axis.
  *
- * REFUSED for a deformer when the removal would collapse its last axis: a deformer's shape lives only in
- * its keyform cells, so an unkeyed deformer and everything under it would vanish.  A drawable has a rest
- * mesh, so the same removal there simply returns it to its rest shape.
+ * An axis cannot stand on one key, so removing one of two removes the axis.  When it was the last, a drawable
+ * returns to its rest mesh, and a deformer, whose shape is nowhere but in its cells, keeps the shape of the key
+ * that was left.
  *
  * @param KeyformOwner owner     The entity whose geometry track to edit.
  * @param Parameter    parameter The parameter whose axis to remove from.
@@ -189,8 +189,7 @@ fun PuppetModel.withGeometryKeyInserted(owner: KeyformOwner, parameter: Paramete
  */
 fun PuppetModel.withGeometryKeyRemoved(owner: KeyformOwner, parameter: Parameter, keyIndex: Int): PuppetModel =
 	rewriteGeometryNullable(owner) { grid ->
-		val reduced = grid.withKeyRemoved(parameter.id, keyIndex)
-		if (reduced == null && owner is KeyformOwner.Deformer) grid else reduced
+		grid.withKeyRemoved(parameter.id, keyIndex, keepLastForm = owner is KeyformOwner.Deformer)
 	}
 
 /**

@@ -1180,6 +1180,12 @@
 	<string name="notice_clipboard_copied">Copied %1$d object(s).</string>
 	<string name="notice_clipboard_pasted">Pasted %1$d object(s).</string>
 	<string name="notice_clipboard_pasted_without_links">Pasted %1$d object(s).  %2$d link(s) to deleted objects could not be kept.  See the log.</string>
+	<!-- Copy and Paste of keys in the keyform sheet.  %1$d is the number of keys, %2$d the number left out.  A key pasted on two objects counts as two. -->
+	<string name="notice_clipboard_cut_keys">Cut %1$d key(s).</string>
+	<string name="notice_clipboard_copied_keys">Copied %1$d key(s).</string>
+	<string name="notice_clipboard_pasted_keys">Pasted %1$d key(s).</string>
+	<string name="notice_clipboard_pasted_keys_in_range">Pasted %1$d key(s).  %2$d would be outside the parameter's range.</string>
+	<string name="notice_clipboard_pasted_keys_that_fit">Pasted %1$d key(s) and left out %2$d.  See the log.</string>
 	<!-- The copied art has left the atlas since it was copied, so a paste has to pack it again. -->
 	<string name="notice_clipboard_superseded">Paste canceled: The puppet was being edited while the copied art was packed.</string>
 	<string name="notice_clipboard_baked_atlas">Paste canceled: The copied art is no longer in the atlas and packing it again would lose art that is only on this puppet's atlas pages.</string>

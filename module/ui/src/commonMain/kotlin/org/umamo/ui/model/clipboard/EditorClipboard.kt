@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import org.umamo.edit.DocumentKey
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.clipboard.KeyCopy
 import org.umamo.edit.clipboard.ObjectCopy
 
 /**
@@ -28,6 +29,9 @@ class EditorClipboard {
 
 /** One kind of thing the clipboard can hold. */
 sealed interface ClipboardContent {
+	/** The document it was copied from. */
+	val document: DocumentKey
+
 	/**
 	 * Copied parts, drawables, warps, and bones.
 	 *
@@ -38,7 +42,18 @@ sealed interface ClipboardContent {
 	 */
 	data class Objects(
 		val objects: ObjectCopy,
-		val document: DocumentKey,
+		override val document: DocumentKey,
 		val lastPaste: Map<SelectionTarget, SelectionTarget> = emptyMap(),
+	) : ClipboardContent
+
+	/**
+	 * Copied keys of the keyform sheet.
+	 *
+	 * @property KeyCopy     keys     The keys.
+	 * @property DocumentKey document The document they were copied from.
+	 */
+	data class Keys(
+		val keys: KeyCopy,
+		override val document: DocumentKey,
 	) : ClipboardContent
 }

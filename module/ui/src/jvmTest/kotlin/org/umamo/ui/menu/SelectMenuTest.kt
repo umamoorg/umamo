@@ -9,12 +9,12 @@ import org.umamo.ui.action.familyMenuOf
 import org.umamo.ui.action.menuOutline
 import org.umamo.ui.action.recordingRegistryOf
 import org.umamo.ui.kit.menu.MenuItem
-import org.umamo.ui.workspace.KeyformSheetViews
 import org.umamo.ui.workspace.commands.CommandRouting
 import org.umamo.ui.workspace.commands.SessionAvailability
 import org.umamo.ui.workspace.commands.commandFixtureSession
 import org.umamo.ui.workspace.commands.registerAll
 import org.umamo.ui.workspace.commands.selectCommands
+import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetViews
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

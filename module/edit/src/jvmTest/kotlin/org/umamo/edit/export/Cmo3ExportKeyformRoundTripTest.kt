@@ -5,6 +5,8 @@ import org.umamo.edit.SelectionTarget
 import org.umamo.edit.clipboard.keyCopyOf
 import org.umamo.edit.clipboard.keyLandingsFor
 import org.umamo.edit.clipboard.withKeysPasted
+import org.umamo.edit.keyform.geometryGridOf
+import org.umamo.edit.keyform.withTrackKeysRemoved
 import org.umamo.edit.parameter.isAnimatable
 import org.umamo.edit.property.withDeformerFlipX
 import org.umamo.edit.property.withDrawableOpacity
@@ -799,6 +801,35 @@ class Cmo3ExportKeyformRoundTripTest {
 			}
 		assertEquals(axesBefore + 1, editedBone!!.geometryGrid!!.axes.size, "bone new axis: the edit added an axis")
 		assertLossless(result, "bone new axis")
+	}
+
+	/** A warp and a bone with every shape key deleted are written unkeyed, each with the one form it is left with. */
+	@Test
+	fun aWarpAndABoneWithEveryKeyDeletedSurviveExactly() {
+		fun keyedOnOne(puppet: PuppetModel): List<Deformer> =
+			listOfNotNull(
+				puppet.deformers.firstOrNull { deformer -> deformer is Deformer.Warp && puppet.geometryGridOf(KeyformOwner.Deformer(deformer.id))?.axes?.size == 1 },
+				puppet.deformers.firstOrNull { deformer -> deformer is Deformer.Rotation && puppet.geometryGridOf(KeyformOwner.Deformer(deformer.id))?.axes?.size == 1 },
+			)
+
+		val file = firstProbeFileWith { probe -> keyedOnOne(probe).size == 2 }
+		var unkeyed: List<Deformer> = emptyList()
+		val result =
+			roundTrip(file, keptAs = "DeformerKeysDeleted") { puppet ->
+				unkeyed = keyedOnOne(puppet)
+				unkeyed.fold(puppet) { current, deformer ->
+					val owner = KeyformOwner.Deformer(deformer.id)
+					val grid = assertNotNull(puppet.geometryGridOf(owner))
+					current.withTrackKeysRemoved(KeyformTrackRef.Geometry(owner), firstParameterOf(puppet, grid), grid.axes.single().keys.indices.toList())
+				}
+			}
+
+		for (deformer in unkeyed) {
+			val grid = assertNotNull(result.edited.geometryGridOf(KeyformOwner.Deformer(deformer.id)))
+			assertEquals(0 to 1, grid.axes.size to grid.cells.size, "${deformer.id}: no keys and one form are left")
+		}
+
+		assertLossless(result, "deformer keys deleted")
 	}
 
 	/** A bone's reflection survives as a static flag and as a flag keyed over its pivot grid's axes. */

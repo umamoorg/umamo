@@ -1,8 +1,12 @@
 package org.umamo.ui.workspace
 
+import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetSurface
+import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetViews
 import kotlin.test.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 /**
  * Pins the shell-level sheet registry's dispatch-time resolution: the hovered sheet wins, a lone sheet
@@ -11,7 +15,7 @@ import kotlin.test.assertSame
  * cannot be torn down by the older composition's dispose.
  */
 class KeyformSheetViewsTest {
-	private fun surface(hasSelection: Boolean = false, boxSelectArmed: Boolean = false): KeyformSheetSurface =
+	private fun surface(hasSelection: Boolean = false, boxSelectArmed: Boolean = false, pointerHeld: Boolean = false): KeyformSheetSurface =
 		KeyformSheetSurface(
 			selectedTracks = { emptyList() },
 			hasSelection = { hasSelection },
@@ -20,6 +24,7 @@ class KeyformSheetViewsTest {
 			boxSelectArmed = { boxSelectArmed },
 			disarmBoxSelect = {},
 			nudgeSelection = {},
+			pointerHeld = { pointerHeld },
 		)
 
 	/** Escape has to find the armed sheet wherever it is, since arming is per area but the key is global. */
@@ -34,6 +39,20 @@ class KeyformSheetViewsTest {
 		val quiet = KeyformSheetViews()
 		quiet.register("a", surface())
 		assertNull(quiet.armedBoxSelect(), "with nothing armed, Escape falls through to the branches below it")
+	}
+
+	/** A key held in one sheet is held for the other too, since both show the same tracks. */
+	@Test
+	fun aPointerHeldOnOneSheetIsHeldForAll() {
+		val views = KeyformSheetViews()
+		assertFalse(views.pointerHeld(), "no sheet is open")
+		views.register("a", surface())
+		assertFalse(views.pointerHeld())
+		val held = surface(pointerHeld = true)
+		views.register("b", held)
+		assertTrue(views.pointerHeld())
+		views.unregister("b", held)
+		assertFalse(views.pointerHeld())
 	}
 
 	/** The hovered sheet area always wins, regardless of how many are open. */

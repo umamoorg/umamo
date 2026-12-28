@@ -173,15 +173,18 @@ class KeyformGeometryEditsTest {
 		assertNull(twice.drawables.single().geometryGrid, "below two keys the axis collapses entirely")
 	}
 
-	/** The same removal is REFUSED on a deformer, which has no rest lattice to fall back to. */
+	/** The same removal leaves a deformer, which has no rest lattice to fall back to, the shape of the key that was left. */
 	@Test
-	fun removingRefusesToUnkeyADeformer() {
+	fun removingCollapsesADeformersAxisOntoTheKeyThatWasLeft() {
 		val owner = KeyformOwner.Deformer(deformerId)
 		val once = model().withGeometryKeyRemoved(owner, parameter, keyIndex = 1)
 		val warp = once.deformers.single() as Deformer.Warp
 		assertEquals(listOf(-30f, 30f), assertNotNull(warp.geometryGrid).axes.single().keys.toList())
-		val refused = once.withGeometryKeyRemoved(owner, parameter, keyIndex = 1)
-		assertSame(once, refused, "collapsing a deformer's last axis would hide it, so it is refused")
+		val left = assertNotNull(warp.geometryGrid).cells.single { cell -> cell.coordinate[0] == 0 }
+		val twice = once.withGeometryKeyRemoved(owner, parameter, keyIndex = 1)
+		val unkeyed = assertNotNull((twice.deformers.single() as Deformer.Warp).geometryGrid, "without a grid the warp and what is under it would be hidden")
+		assertEquals(emptyList(), unkeyed.axes)
+		assertSame(left.form, unkeyed.cells.single().form)
 	}
 
 	/** A part carries no geometry, so every op leaves the model alone rather than throwing. */

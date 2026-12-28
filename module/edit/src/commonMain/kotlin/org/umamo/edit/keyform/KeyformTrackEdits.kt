@@ -5,10 +5,12 @@ import org.umamo.edit.Pose
 import org.umamo.edit.change.Change
 import org.umamo.edit.change.KeyformChange
 import org.umamo.runtime.keyform.FormInterpolator
+import org.umamo.runtime.keyform.axisIndexOf
 import org.umamo.runtime.keyform.keyDestinationFor
 import org.umamo.runtime.keyform.keyIndexAfterInsert
 import org.umamo.runtime.keyform.keyIndexAfterMove
 import org.umamo.runtime.keyform.keyIndexAt
+import org.umamo.runtime.keyform.nearestKeyIndex
 import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.KeyformTrackRef
 import org.umamo.runtime.model.Parameter
@@ -115,6 +117,28 @@ fun PuppetModel.withTrackKeyRemoved(track: KeyformTrackRef, parameter: Parameter
 		is KeyformTrackRef.Channel -> withChannelKeyRemovedAt(track.target, parameter, keyIndex)
 		is KeyformTrackRef.Geometry -> withGeometryKeyRemoved(track.owner, parameter, keyIndex)
 	}
+
+/**
+ * This model with several of [track]'s keys removed from [parameter]'s axis.  Removing all of them leaves a track keyed
+ * on other parameters too, or the shape of a deformer, as it is at the parameter's default.
+ *
+ * @param KeyformTrackRef track      The track to edit.
+ * @param Parameter       parameter  The parameter whose axis to remove from.
+ * @param List<Int>       keyIndices The keys' ordinals on that axis.
+ * @return PuppetModel The model with the keys removed, or this on a refusal.
+ */
+fun PuppetModel.withTrackKeysRemoved(track: KeyformTrackRef, parameter: Parameter, keyIndices: List<Int>): PuppetModel {
+	val grid = trackGridOf(this, track) ?: return this
+	val axis = grid.axes.getOrNull(grid.axisIndexOf(parameter.id)) ?: return this
+	// Highest first, so that no removal renumbers a key still to be removed.
+	val removed = keyIndices.filter { keyIndex -> keyIndex in axis.keys.indices }.distinct().sortedDescending()
+	// The axis goes with its second to last key and leaves the form of the last, so the one at the default has to be last.
+	val leftForLast = if (axis.keys.size > 1 && removed.size == axis.keys.size) nearestKeyIndex(axis.keys, parameter.default) else null
+
+	return removed
+		.filter { keyIndex -> keyIndex != leftForLast }
+		.fold(this) { current, keyIndex -> current.withTrackKeyRemoved(track, parameter, keyIndex) }
+}
 
 /**
  * The history-label channel for [track] - null for geometry, which has no channel to name.
@@ -571,9 +595,6 @@ private fun trackGridOf(puppet: PuppetModel, track: KeyformTrackRef): KeyformGri
 /**
  * Removes every key in [keys] as ONE undo step - the sheet's Delete over a multi-key selection.
  *
- * Applied in DESCENDING index order so each removal cannot renumber the keys the later ones still have to
- * find.
- *
  * @param List    keys   The (track, parameter, key ordinal) triples to remove.
  * @param Change? change What the step is recorded as, or null for a deletion.
  */
@@ -584,9 +605,11 @@ fun EditorSession.removeTrackKeys(keys: List<Triple<KeyformTrackRef, Parameter, 
 
 	mutate(change ?: KeyformChange.DeleteKey(channelOf(keys.first().first))) { model ->
 		keys
-			.sortedByDescending { (_, _, keyIndex) -> keyIndex }
-			.fold(model) { current, (track, parameter, keyIndex) ->
-				current.withTrackKeyRemoved(track, parameter, keyIndex)
+			.groupBy { (track, parameter, _) -> track to parameter.id }
+			.values
+			.fold(model) { current, ofOneAxis ->
+				val (track, parameter, _) = ofOneAxis.first()
+				current.withTrackKeysRemoved(track, parameter, ofOneAxis.map { (_, _, keyIndex) -> keyIndex })
 			}
 	}
 }

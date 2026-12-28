@@ -20,7 +20,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.isPrimaryPressed
+import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.isTertiaryPressed
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.umamo.edit.EditorMode
@@ -49,8 +53,6 @@ import org.umamo.ui.tracks.TrackWindow
 import org.umamo.ui.tracks.TrackWindowScrollbar
 import org.umamo.ui.tracks.trackWindowGestures
 import org.umamo.ui.workspace.AreaScope
-import org.umamo.ui.workspace.KeyformSheetSurface
-import org.umamo.ui.workspace.LocalKeyformSheetViews
 
 /*
  * The keyform sheet space.  This file is the body's entry point; the rest of the package, by role:
@@ -157,6 +159,7 @@ internal fun KeyformSheetSpace(scope: AreaScope) {
 			Modifier
 				.fillMaxSize()
 				.background(colors.panelBackground)
+				.tracksHeldPointer(viewState)
 				// Only while a drag is live: otherwise the label column's own hover cursors, and the separator band's,
 				// keep winning over this.
 				.holdsHoverIcon(umamoPointerIcon(LocalUmamoCursors.ewScroll), held = horizontalDrag, resting = LocalRestingPointerIcon.current)
@@ -216,7 +219,7 @@ internal fun KeyformSheetSpace(scope: AreaScope) {
 				openedHeldGroups = heldGroupKeys
 
 				if (newlyHeld.isNotEmpty()) {
-					viewState.expandedKeys = viewState.expandedKeys + newlyHeld
+					viewState.expandedKeys += newlyHeld
 				}
 			}
 
@@ -391,9 +394,30 @@ private fun KeyformSheetSurfaceEffect(
 					// The same path a mark drag commits through, so a nudge and a drag cannot disagree about
 					// clamping or about where the selection points afterwards.
 					nudgeSelection = { fraction -> currentDragSelectedKeys.value(fraction, null, true) },
+					pointerHeld = { viewState.pointerHeld },
 				)
 			keyformSheetViews.register(areaId, surface)
 			onDispose { keyformSheetViews.unregister(areaId, surface) }
 		}
 	}
 }
+
+/**
+ * Keeps [KeyformSheetViewState.pointerHeld] up to date from this element, and takes nothing from the gestures that hold the
+ * pointer.
+ *
+ * A right button alone does not count.  It opens a menu, which then has the pointer, so its release may never arrive.
+ *
+ * @param KeyformSheetViewState viewState The area's view state.
+ * @return Modifier This modifier with the tracking on it.
+ */
+private fun Modifier.tracksHeldPointer(viewState: KeyformSheetViewState): Modifier =
+	pointerInput(viewState) {
+		awaitPointerEventScope {
+			while (true) {
+				val event = awaitPointerEvent(PointerEventPass.Initial)
+				val rightButtonAlone = event.buttons.isSecondaryPressed && !event.buttons.isPrimaryPressed && !event.buttons.isTertiaryPressed
+				viewState.pointerHeld = !rightButtonAlone && event.changes.any { change -> change.pressed }
+			}
+		}
+	}

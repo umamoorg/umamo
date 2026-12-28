@@ -16,7 +16,6 @@ import org.umamo.ui.workspace.AreaCameraHub
 import org.umamo.ui.workspace.AreaOverlayHub
 import org.umamo.ui.workspace.AreaToolbarHub
 import org.umamo.ui.workspace.HoveredSurface
-import org.umamo.ui.workspace.KeyformSheetViews
 import org.umamo.ui.workspace.RelationPickController
 import org.umamo.ui.workspace.ShellOverlayState
 import org.umamo.ui.workspace.SpaceKind
@@ -28,6 +27,7 @@ import org.umamo.ui.workspace.layout.defaultLayout
 import org.umamo.ui.workspace.operationstrip.OperationStripState
 import org.umamo.ui.workspace.rowdrag.RowDragCancelController
 import org.umamo.ui.workspace.sidebar.AreaSidebarHub
+import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetViews
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -174,7 +174,7 @@ class CommandTableOrderTest {
 		val sheets = KeyformSheetViews()
 		val commands =
 			historyCommands(null, availability, OperationStripState()) +
-				clipboardCommands(null, availability, EditorClipboard(), ScrubCancelController(), null) +
+				clipboardCommands(null, availability, EditorClipboard(), ScrubCancelController(), routing, sheets, null) +
 				objectCommands(null, null, availability) +
 				transformCommands(null, routing, availability) +
 				selectCommands(null, routing, sheets, availability) +

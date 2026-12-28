@@ -21,6 +21,7 @@ import org.umamo.ui.model.clipboard.EditorClipboard
 import org.umamo.ui.model.clipboard.pasteHost
 import org.umamo.ui.model.clipboard.pasteObjectsLauncher
 import org.umamo.ui.transform.StructureTestRig
+import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetViews
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -30,7 +31,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** Pins Cut, Copy, and Paste as commands: when each applies, what it says, and what a paste after a paste does. */
+/** Pins Cut, Copy, and Paste of objects as commands: when each applies, what it says, and what a paste after a paste does. */
 class ClipboardCommandsTest {
 	private val rig = StructureTestRig
 	private val left = rig.drawable("left")
@@ -43,7 +44,7 @@ class ClipboardCommandsTest {
 
 		fun registryOver(session: EditorSession?): CommandRegistry {
 			val registry = CommandRegistry()
-			registry.registerAll(clipboardCommands(session, SessionAvailability(session), clipboard, scrubCancel, session?.let { live -> pasteObjectsLauncher(pasteHost(live), clipboard) }))
+			registry.registerAll(clipboardCommands(session, SessionAvailability(session), clipboard, scrubCancel, CommandRouting { null }, KeyformSheetViews(), session?.let { live -> pasteObjectsLauncher(pasteHost(live), clipboard) }))
 
 			return registry
 		}

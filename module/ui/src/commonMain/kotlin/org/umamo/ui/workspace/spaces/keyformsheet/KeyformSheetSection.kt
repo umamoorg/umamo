@@ -29,6 +29,8 @@ import org.umamo.edit.keyform.moveTrackKeySelectingIt
 import org.umamo.runtime.model.Parameter
 import org.umamo.ui.action.LocalCommands
 import org.umamo.ui.action.LocalKeymap
+import org.umamo.ui.action.rememberCommandMenu
+import org.umamo.ui.action.rememberCommandMenuFor
 import org.umamo.ui.kit.Text
 import org.umamo.ui.kit.button.DisclosureChevron
 import org.umamo.ui.model.LocalEditorSession
@@ -128,6 +130,8 @@ internal fun KeyformSheetSection(
 	val colors = LocalUmamoColors.current
 	val icons = LocalUmamoIcons
 	val keymap = LocalKeymap.current
+	val markClipboardMenu = rememberCommandMenuFor(MARK_CLIPBOARD_ROWS)
+	val trackClipboardMenu = rememberCommandMenu(TRACK_CLIPBOARD_ROWS)
 	// The playhead follows the live scrub through snapshotFlow rather than a composition read:
 	// observedValues is one whole-map state replaced on every preview move of ANY parameter, so reading
 	// it while composing invalidated the entire sheet per pointer move (rememberParameterPoseState
@@ -314,7 +318,7 @@ internal fun KeyformSheetSection(
 			}
 		},
 		labelMenuItems = { row -> labelMenuItemsFor(row, projection, session, labels) },
-		laneMenuItems = { hit -> laneMenuItemsFor(hit, parameter, projection, session, keysEditable, keyableHover, commands, keymap, labels) },
+		laneMenuItems = { hit -> laneMenuItemsFor(hit, parameter, projection, selectedKeys, session, keysEditable, keyableHover, commands, keymap, labels, markClipboardMenu, trackClipboardMenu) },
 	)
 }
 

@@ -1,11 +1,6 @@
 package org.umamo.ui.workspace.spaces.outliner
 
-import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.v2.runComposeUiTest
 import org.umamo.edit.EditorMode
 import org.umamo.edit.Selection
@@ -18,6 +13,7 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.ui.workspace.spaces.keyformsheet.anyPopupOpen
 import org.umamo.ui.workspace.spaces.parameters.clickAt
 import org.umamo.ui.workspace.spaces.parameters.clickMenuEntry
+import org.umamo.ui.workspace.spaces.parameters.menuEntryPickable
 import org.umamo.ui.workspace.spaces.parameters.popupShows
 import org.umamo.ui.workspace.spaces.parameters.renameFieldOpen
 import org.umamo.ui.workspace.spaces.parameters.secondaryClickAt
@@ -265,14 +261,6 @@ class OutlinerMenuTest {
 			assertTrue(popupShows(harness.text.outlinerRename), "the menu is open")
 			assertFalse(popupShows(harness.text.outlinerAddWarp), "Edit mode does not list it")
 		}
-
-	/**
-	 * Whether the open menu's entry labelled [label] can be picked.
-	 *
-	 * @param String label The entry's label.
-	 * @return Boolean True when it is listed and not grayed.
-	 */
-	private fun ComposeUiTest.menuEntryPickable(label: String): Boolean = onAllNodes(hasText(label) and hasAnyAncestor(isPopup()) and hasClickAction()).fetchSemanticsNodes().isNotEmpty()
 
 	/**
 	 * The fixture model with a triangle mesh on the eye, so a warp can wrap it.

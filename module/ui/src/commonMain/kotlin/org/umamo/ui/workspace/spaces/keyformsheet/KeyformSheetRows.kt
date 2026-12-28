@@ -11,7 +11,6 @@ import org.umamo.runtime.model.KeyformOwner
 import org.umamo.runtime.model.KeyformTrackRef
 import org.umamo.runtime.model.Parameter
 import org.umamo.runtime.model.ParameterId
-import org.umamo.runtime.model.Part
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.ui.tracks.TrackKeyMark
 import org.umamo.ui.tracks.TrackKeyShape
@@ -167,7 +166,6 @@ fun keyformSheetRows(
 
 	for (part in puppet.parts) {
 		builder.addOwner(
-			ownerKey = "part:${part.id.raw}",
 			ownerName = part.name,
 			ownerKind = KeyformOwnerKind.Part,
 			owner = KeyformOwner.Part(part.id),
@@ -191,7 +189,6 @@ fun keyformSheetRows(
 				is Deformer.Rotation -> deformer.blendShapes
 			}
 		builder.addOwner(
-			ownerKey = "deformer:${deformer.id.raw}",
 			ownerName = deformer.name,
 			ownerKind =
 				when (deformer) {
@@ -209,7 +206,6 @@ fun keyformSheetRows(
 
 	for (drawable in puppet.drawables) {
 		builder.addOwner(
-			ownerKey = "drawable:${drawable.id.raw}",
 			ownerName = drawable.name,
 			ownerKind = KeyformOwnerKind.Drawable,
 			owner = KeyformOwner.Drawable(drawable.id),
@@ -224,11 +220,8 @@ fun keyformSheetRows(
 	val drawableNameById = puppet.drawables.associate { drawable -> drawable.id to drawable.name }
 
 	for (glue in puppet.glues) {
-		// Keyed by the MESH PAIR, the same stable identity KeyformOwner.Glue encodes - a list ordinal
-		// renumbers every later glue when one is removed, silently migrating selection and collapse state
-		// (and so a Delete) onto a different glue's rows.  Labeled with display names, not raw ids.
+		// Labeled with display names, not raw ids.
 		builder.addOwner(
-			ownerKey = "glue:${glue.meshA.raw}:${glue.meshB.raw}",
 			ownerName = "${drawableNameById[glue.meshA] ?: glue.meshA.raw} ↔ ${drawableNameById[glue.meshB] ?: glue.meshB.raw}",
 			ownerKind = KeyformOwnerKind.Glue,
 			owner = KeyformOwner.Glue(glue.meshA, glue.meshB),
@@ -281,7 +274,6 @@ private class ProjectionBuilder(
 	 * Adds one owner's group row and its tracks, or nothing at all when it keys nothing on the parameter and
 	 * holds no edit.
 	 *
-	 * @param String                ownerKey         The owner's stable row-key prefix.
 	 * @param String                ownerName        The owner's display name (user data - never translated).
 	 * @param KeyformOwnerKind      ownerKind        What the owner is, for its icon and subtitle.
 	 * @param KeyformOwner          owner            The model reference the tracks edit.
@@ -292,7 +284,6 @@ private class ProjectionBuilder(
 	 * @param ParameterId           parameterId      The parameter being listed.
 	 */
 	fun addOwner(
-		ownerKey: String,
 		ownerName: String,
 		ownerKind: KeyformOwnerKind,
 		owner: KeyformOwner,
@@ -302,6 +293,7 @@ private class ProjectionBuilder(
 		blendShapeMarks: List<List<TrackKeyMark>>,
 		parameterId: ParameterId,
 	) {
+		val ownerKey = sheetRowKeyOf(owner)
 		val children = ArrayList<TrackRow>()
 		// A track holding an edit lists before it keys on this parameter, so its ring shows where the sheet's I
 		// stores the edit; that key seeds the axis.
@@ -314,8 +306,8 @@ private class ProjectionBuilder(
 		}
 
 		if (shownGeometryMarks != null && filter.geometry) {
-			val rowKey = "$ownerKey/geometry"
 			val track = KeyformTrackRef.Geometry(owner)
+			val rowKey = sheetRowKeyOf(track)
 			children.add(
 				TrackRow(
 					key = rowKey,
@@ -361,7 +353,7 @@ private class ProjectionBuilder(
 				continue
 			}
 
-			val rowKey = "$ownerKey/${channel.name}"
+			val rowKey = sheetRowKeyOf(channelTrack)
 			children.add(
 				TrackRow(
 					key = rowKey,

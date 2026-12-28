@@ -1035,6 +1035,11 @@
 	<string name="notice_clipboard_copied">%1$d 個のオブジェクトをコピーしました。</string>
 	<string name="notice_clipboard_pasted">%1$d 個のオブジェクトを貼り付けました。</string>
 	<string name="notice_clipboard_pasted_without_links">%1$d 個のオブジェクトを貼り付けました。削除されたオブジェクトへのリンク %2$d 件は保持できませんでした。詳細はログに記録されています。</string>
+	<string name="notice_clipboard_cut_keys">%1$d 個のキーを切り取りました。</string>
+	<string name="notice_clipboard_copied_keys">%1$d 個のキーをコピーしました。</string>
+	<string name="notice_clipboard_pasted_keys">%1$d 個のキーを貼り付けました。</string>
+	<string name="notice_clipboard_pasted_keys_in_range">%1$d 個のキーを貼り付けました。%2$d 個はパラメータの範囲外になるため貼り付けていません。</string>
+	<string name="notice_clipboard_pasted_keys_that_fit">%1$d 個のキーを貼り付け、%2$d 個は貼り付けませんでした。詳細はログに記録されています。</string>
 	<string name="notice_clipboard_superseded">貼り付けを中止しました。コピーしたアートのパック中に、人形が編集されていました。</string>
 	<string name="notice_clipboard_baked_atlas">貼り付けを中止しました。コピーしたアートはすでにアトラスになく、パックし直すと、この人形のアトラスページ上にしかないアートが失われます。</string>
 

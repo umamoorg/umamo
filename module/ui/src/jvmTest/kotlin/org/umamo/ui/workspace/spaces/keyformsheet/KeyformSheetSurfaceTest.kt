@@ -3,12 +3,18 @@ package org.umamo.ui.workspace.spaces.keyformsheet
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.MouseButton
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import org.umamo.edit.ParameterSelection
 import org.umamo.edit.TrackKeyRef
+import org.umamo.edit.change.ParameterChange
 import org.umamo.ui.tracks.TrackWindow
+import org.umamo.ui.workspace.spaces.parameters.PANEL_BODY_TAG
 import org.umamo.ui.workspace.spaces.parameters.PANEL_SHEET_AREA_ID
 import org.umamo.ui.workspace.spaces.parameters.PanelIds
+import org.umamo.ui.workspace.spaces.parameters.ParametersPanelHarness
 import org.umamo.ui.workspace.spaces.parameters.clickAt
 import org.umamo.ui.workspace.spaces.parameters.drag
 import org.umamo.ui.workspace.spaces.parameters.pressAndMove
@@ -67,6 +73,87 @@ class KeyformSheetSurfaceTest {
 			assertEquals(listOf(0f, 8f), opacityKeysOf(harness, PanelIds.drawable, PanelIds.bodyX))
 			assertEquals(emptySet(), harness.session.keySelection.value)
 			assertEquals(cursorBefore + 1, harness.historyCursor)
+		}
+
+	/** Copy and Paste over the sheet: the selected keys of two tracks land on the playhead of both, selected, as one step. */
+	@Test
+	fun theSelectedKeysAreCopiedAndPastedAtThePlayhead() =
+		runComposeUiTest {
+			val harness = mountSheet(listOf(PanelIds.bodyX))
+			clickAt(lanePoint(harness, SheetRows.OPACITY, PanelIds.bodyX, 5f))
+			shiftClickAt(lanePoint(harness, SheetRows.GEOMETRY, PanelIds.bodyX, 5f))
+			runOnIdle { harness.registry.invoke("edit.copy") }
+			runOnIdle { harness.session.commitPose(ParameterChange.SetValue(listOf(PanelIds.bodyX)), harness.session.pose.value + (PanelIds.bodyX to -8f)) }
+			val cursorBefore = harness.historyCursor
+
+			runOnIdle { harness.registry.invoke("edit.paste") }
+			waitForIdle()
+
+			assertEquals(listOf(-8f, -5f, 0f, 5f), geometryKeysOf(harness, PanelIds.drawable, PanelIds.bodyX))
+			assertEquals(listOf(-8f, 0f, 5f, 8f), opacityKeysOf(harness, PanelIds.drawable, PanelIds.bodyX))
+			assertEquals(setOf(geometryKey0, TrackKeyRef(PanelIds.bodyX, SheetRows.OPACITY, 0)), harness.session.keySelection.value)
+			assertEquals(cursorBefore + 1, harness.historyCursor)
+			assertEquals(2, harness.keyformSheetViews.resolve(PANEL_SHEET_AREA_ID)?.selectedTracks()?.size, "the sheet finds the keys the paste selected")
+		}
+
+	/** A drag of a key, the playhead, or a box over the sheet holds the clipboard off until it is let go. */
+	@Test
+	fun aDragOnTheSheetHoldsTheClipboardOff() =
+		runComposeUiTest {
+			val harness = mountSheet(listOf(PanelIds.bodyX))
+			clickAt(lanePoint(harness, SheetRows.GEOMETRY, PanelIds.bodyX, 5f))
+			runOnIdle { harness.registry.invoke("edit.copy") }
+			assertTrue(harness.clipboardApplies(), "probe: a click leaves nothing held")
+
+			val key = lanePoint(harness, SheetRows.GEOMETRY, PanelIds.bodyX, 5f)
+			val track = lanePoint(harness, SheetRows.OPACITY, PanelIds.bodyX, -5f)
+
+			for ((name, from) in listOf("a key" to key, "the playhead" to track)) {
+				pressAndMove(from, listOf(Offset(from.x - 10f, from.y), Offset(from.x - 20f, from.y)))
+				assertFalse(harness.clipboardApplies(), "while $name is dragged")
+				releasePress()
+				assertTrue(harness.keyformSheetViews.pointerHeld().not(), "once $name is let go")
+			}
+
+			runOnIdle { harness.registry.invoke("mesh.boxSelect") }
+			waitForIdle()
+			val lane = laneBox(harness, SheetRows.GEOMETRY)
+			pressAndMove(Offset(key.x - 40f, lane.top + 2f), listOf(Offset(key.x, lane.bottom - 2f)))
+			assertFalse(harness.clipboardApplies(), "while a box is drawn")
+			releasePress()
+			assertFalse(harness.keyformSheetViews.pointerHeld())
+		}
+
+	/** The menu a right button opens has the pointer from then on, so the press that opened it is not a drag. */
+	@Test
+	fun aRightPressIsNotADrag() =
+		runComposeUiTest {
+			val harness = mountSheet(listOf(PanelIds.bodyX))
+			val point = lanePoint(harness, SheetRows.GEOMETRY, PanelIds.bodyX, 5f)
+
+			onNodeWithTag(PANEL_BODY_TAG).performMouseInput {
+				moveTo(point)
+				press(MouseButton.Secondary)
+			}
+			waitForIdle()
+			assertFalse(harness.keyformSheetViews.pointerHeld())
+			onNodeWithTag(PANEL_BODY_TAG).performMouseInput { release(MouseButton.Secondary) }
+		}
+
+	/** A sheet that leaves in the middle of a drag never sees the release, and must not come back held. */
+	@Test
+	fun aSheetThatLeavesMidDragComesBackFree() =
+		runComposeUiTest {
+			val harness = mountSheet(listOf(PanelIds.bodyX))
+			val key = lanePoint(harness, SheetRows.GEOMETRY, PanelIds.bodyX, 5f)
+			pressAndMove(key, listOf(Offset(key.x - 20f, key.y)))
+			assertTrue(harness.sheetViewState.pointerHeld, "probe: the drag runs")
+
+			runOnIdle { harness.sheetInTree = false }
+			waitForIdle()
+
+			assertFalse(harness.sheetViewState.pointerHeld)
+			releasePress()
 		}
 
 	/** In Edit mode, which changes no key, the nudges and Delete Selected Keys are refused and the selected key stays put. */
@@ -265,4 +352,11 @@ class KeyformSheetSurfaceTest {
 			assertTrue(showsText(harness.text.sheetNoTracks), "the Breath section has nothing keyed")
 			assertEquals(1, sheetCountOfText(harness.text.trackGeometry), "the Body X section still lists its tracks")
 		}
+
+	/**
+	 * Whether Cut, Copy, and Paste can all be run.
+	 *
+	 * @return Boolean True when all three apply.
+	 */
+	private fun ParametersPanelHarness.clipboardApplies(): Boolean = listOf("edit.cut", "edit.copy", "edit.paste").all { id -> assertNotNull(registry[id]).isAvailable() }
 }
