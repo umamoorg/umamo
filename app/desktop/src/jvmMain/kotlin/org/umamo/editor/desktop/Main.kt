@@ -59,9 +59,8 @@ import kotlin.system.exitProcess
 internal const val DUMP_PARAMS_VARIABLE = "UMAMO_DUMP_PARAMS"
 
 /**
- * Applies the `UMAMO_DUMP_PARAMS` environment override (e.g. `ParamAngleX=30,ParamAngleY=-10`) to the
- * given live params, so a deformed pose can be dumped headless.  A desktop dev affordance - the shared
- * initialLiveParams stays environment-free.
+ * Applies `UMAMO_DUMP_PARAMS` (e.g., `ParamAngleX=30,ParamAngleY=-10`) to [liveParams] for headless
+ * pose dumps.
  *
  * @param LiveParams liveParams The initial document's parameter hand-off to rewrite.
  */
@@ -80,9 +79,7 @@ private fun applyDumpParamOverrides(liveParams: LiveParams) {
 }
 
 /**
- * Whether this launch is a developer's first-frame dump: the PNG dump or its pose override is asked for.
- * A dump launch loads its document before the window opens, so the first frame it writes is the model and
- * not the empty document every other launch starts in.
+ * Whether either first-frame dump environment variable is set (loads the document before the window opens).
  *
  * @param Map environment The process environment.
  * @return Boolean True when either dump variable is set.
@@ -90,12 +87,8 @@ private fun applyDumpParamOverrides(liveParams: LiveParams) {
 internal fun isFirstFrameDumpLaunch(environment: Map<String, String>): Boolean = DUMP_PNG_VARIABLE in environment || DUMP_PARAMS_VARIABLE in environment
 
 /**
- * Loads a first-frame dump launch's document and applies the dump-param overrides.
- *
- * A function rather than inline code in [main] on purpose: main's frame lives for the whole run
- * (application {} blocks), and an interpreted frame keeps every local reachable - a document held
- * in one would stay pinned, retained CMO3 graph and decoded atlas included, long after another
- * file replaces it.  Loading in a popped frame leaves the holder in [main] as the only reference.
+ * Loads the dump document in its own frame so [main]'s long-lived frame never pins the initial
+ * document's CMO3 graph or atlas after another file opens.
  *
  * @param String? initialPath The argv / -Dumamo.testCmo3 path, or null for none.
  * @return Document? The loaded document, or null when there is no path or the load fails.
@@ -112,11 +105,8 @@ private fun loadDumpDocument(initialPath: String?): Document? {
 }
 
 /**
- * The window title: the app name, the open document's name, the unsaved marker, and the read-only marker.
- *
- * The name follows the `.uma` the document saves to once it has one.  A document with no file is named
- * here rather than by [Document.displayName], the plain-text name the log and an export's suggested file
- * name need, because the title is chrome and localizes.
+ * Window title: Application name, document name, dirty marker, and read-only marker.  Uses the localized
+ * untitled label when unsaved.
  *
  * @param Document? document  The open document.
  * @param String?   savedPath The `.uma` the document saves to, or null before its first save.
@@ -135,12 +125,8 @@ private fun windowTitleFor(document: Document?, savedPath: String?, readOnly: Bo
 }
 
 /**
- * Whether [path] names a document the editor opens by itself - its own `.uma`, or a `.cmo3` / `.moc3` it imports.
- * One test for the command line and the macOS open-file event, so a file the OS hands over is accepted the same
- * way however it arrives.  The extension only says the path is worth reading; the loader identifies the content.
- *
- * Artwork is deliberately not a document path: it is ADDED to whatever document is open, so a `.psd` argument
- * would have nothing to be added to at this point in the launch.
+ * Whether [path] has a document extension (`.uma`, `.cmo3`, `.moc3`).  Artwork is excluded because it
+ * imports into an open document.
  *
  * @param String path A path from the command line or the operating system.
  * @return Boolean True when the path has a document extension.
@@ -148,13 +134,8 @@ private fun windowTitleFor(document: Document?, savedPath: String?, readOnly: Bo
 internal fun isOpenableDocumentPath(path: String): Boolean = FormatRegistry.kindForFileName(path)?.role == FileRole.Document
 
 /**
- * Desktop entrypoint: opens a single editor window over the storage/settings foundation, on a new, empty
- * document.  The document a `.uma`, `.cmo3`, or `.moc3` argument or `-Dumamo.testCmo3` names then opens into it
- * the way a recent file does, alerts included.
- *
- * Settings load synchronously here so the window state is ready before the window opens and the window is
- * unconditional - `application {}` exits if it ever has zero windows, which an async settings gate would
- * briefly cause.
+ * Desktop entrypoint.  Settings load synchronously so the window opens immediately (`application {}`
+ * exits if it ever has zero windows).
  *
  * @param Array<String> args Optional: a `.uma`, `.cmo3`, or `.moc3` path; or `--self-check` and an optional report
  *   file, which runs the headless checks an installer test asks for instead of the editor.
@@ -167,10 +148,7 @@ fun main(args: Array<String>) {
 		exitProcess(runSelfCheck(args.getOrNull(1)))
 	}
 
-	// Before anything else the editor does, a jar started with too little memory starts itself again with enough
-	// and does not return (JarRelaunch.kt): ahead of AWT, so macOS shows one Dock icon, and ahead of the session
-	// log, so the short-lived first launch does not spend one of the ten kept.  The launch's facts are gathered
-	// once, here, and the heap detection below reads the same ones.
+	// Relaunch low-heap jars before AWT init (one Dock icon on macOS) and before opening a session log.
 	val jarLaunch = gatherJarLaunchFacts()
 	val relaunchNote = relaunchForHeapIfDue(jarLaunch, args)
 	// Then, so the initial document load and everything after it - and the reason for a crash - reach the
@@ -183,9 +161,7 @@ fun main(args: Array<String>) {
 	logLaunchFacts(hostHeap, sessionLog)
 	relaunchNote?.let { note -> UmamoLog.warn(note) }
 
-	// The update check's one request goes through the operating system's proxy settings, as a browser's would, so a
-	// studio behind a proxy is not left without it.  Read once, when the first connection is made; a value given on
-	// the command line stands.
+	// Honor OS proxy settings for the update check unless overridden on the command line.
 	if (System.getProperty("java.net.useSystemProxies") == null) {
 		System.setProperty("java.net.useSystemProxies", "true")
 	}
@@ -215,10 +191,7 @@ fun main(args: Array<String>) {
 		openRequests.request(initialPath)
 	}
 
-	// The document reaches the first composition through a one-shot holder rather than a plain local:
-	// the application closure lives for the whole run, so a direct capture would keep the first
-	// document reachable after the user opens something else.  remember empties the holder on first
-	// composition; only the path string stays behind for the recent-files record.
+	// One-shot holder cleared on first composition so the application closure does not retain the initial document.
 	val initialDocumentHolder = AtomicReference((if (firstFrameDump) loadDumpDocument(initialPath) else null) ?: newBlankDocument())
 	val initialDocumentPath = initialDocumentHolder.get()?.path
 	// A first run also seeds the system's language here, so the window - and the Quick Setup modal it opens
@@ -293,13 +266,8 @@ fun main(args: Array<String>) {
 			// name for it rather than showing the plain-text one the log and export names use.
 			title = windowTitleFor(document, savedPath, readOnly, dirty),
 		) {
-			// The session is derived HERE, in the composition that reads the document, and not in the
-			// application scope above.  Window content is its own composition: it reads the document
-			// state directly, but sees a value from the outer scope only through the content lambda it
-			// was last handed.  A session derived outside reaches EditorApp one frame late, so a newly
-			// opened document composes once with the previous document's session - and the export
-			// command, the File menu, and the page resolver registered in that frame keep the stale
-			// pair.  Deriving both in one place keeps them consistent in every frame.
+			// Derive session and documentFile here so both always match document in the same frame; deriving
+			// them outside Window lags by one composition frame on open.
 			val session = rememberEditorSessionFor(document)
 			val documentFile = rememberDocumentFileFor(document)
 			LaunchedEffect(documentFile) {
@@ -315,12 +283,7 @@ fun main(args: Array<String>) {
 			}
 			CompositionLocalProvider(LocalSettings provides settings) {
 				ProvideAppThemeFromSettings {
-					// Run the whole window content inside UmamoTheme so LocalUmamoColors resolves to the active
-					// scheme for everything created here - the Windows title-bar tint AND the GL viewport host,
-					// which reads the themed grid-backdrop colors at creation (it lives outside the shell's
-					// own UmamoTheme).  The shell re-applies the same theme to its subtree, an idempotent,
-					// cheap re-provide.  Without this wrap LocalUmamoColors would fall back to its static dark
-					// default, and the viewport grid would not track the theme.
+					// Wrap here so LocalUmamoColors resolves for both WindowsTitleBarTint and the GL viewport host.
 					UmamoTheme {
 						WindowsTitleBarTint(window)
 						WindowResizeHeal(window)

@@ -3,9 +3,8 @@ package org.umamo.editor.desktop.viewport
 import org.umamo.render.ViewportCamera
 
 /**
- * Minimum interval between resize-driven re-renders while an area's size is actively changing (a
- * gutter drag or a window-edge resize): about 10 Hz of live feedback, with the Compose side
- * stretching the previous frame between them.  Pose / camera / state changes are never throttled.
+ * Minimum interval between resize-driven re-renders while an area's size is actively changing (about
+ * 20 Hz).  Pose, camera, and state changes are never throttled.
  */
 internal const val RESIZE_THROTTLE_NANOS = 50_000_000L
 
@@ -47,10 +46,8 @@ internal sealed interface AreaRenderDecision {
 }
 
 /**
- * Tracks size-change recency for the resize throttle.  The FIRST observation (a fresh slot, observed
- * 0x0) does not stamp, so a newly opened area counts as settled and its first frame renders at full
- * quality immediately.  Runs for every sized area, in flight or not, so a size that changes during a
- * read-back still restarts the settle window.
+ * Records size changes for the resize throttle.  The first observation (0×0) leaves the slot settled
+ * so a new area renders at full quality immediately.
  *
  * @param AreaSlot slot     The area observed.
  * @param Int      width    The area's requested width.
@@ -70,9 +67,8 @@ internal fun observeAreaSize(slot: AreaSlot, width: Int, height: Int, nowNanos: 
 }
 
 /**
- * Whether the area's last render covers its size at the settle scale.  A frame rendered below the
- * settle scale stays size-stale on purpose, so the settle pass re-renders it at full quality once the
- * size holds still.
+ * Whether the area's last render matches its size and settle scale.  Interactive-scale frames stay
+ * stale so a settle render replaces them once resizing stops.
  *
  * @param AreaSlot slot        The area.
  * @param Int      width       The requested width.
@@ -122,9 +118,7 @@ internal fun isRestFresh(
 	}
 
 /**
- * The resize-throttle gate: whether a render whose ONLY staleness is its size should wait.  A size
- * that has held still for the settle window renders immediately (the full-quality settle pass);
- * one still in motion renders at most once per throttle interval.
+ * Whether a size-only staleness should wait for the settle or throttle interval.
  *
  * @param AreaSlot slot     The area being considered.
  * @param Long     nowNanos The loop pass's monotonic timestamp.
@@ -138,9 +132,7 @@ internal fun shouldDeferResizeRender(slot: AreaSlot, nowNanos: Long): Boolean {
 }
 
 /**
- * The scale one render runs at: a size still in motion renders at the interactive scale; pose /
- * camera / state changes during that motion share the burst's quality rather than forcing a
- * full-scale render.
+ * Scale for this render: interactive scale while resizing, settle scale once still.
  *
  * @param AreaSlot slot             The area being rendered.
  * @param Long     nowNanos         The pass's monotonic timestamp.
@@ -155,11 +147,8 @@ internal fun renderScaleFor(slot: AreaSlot, nowNanos: Long, settleScale: Int, in
 }
 
 /**
- * Decides what the loop does with one sized, idle area, pure over the slot's render-thread bookkeeping
- * so the matrix is testable without a render thread.
- *
- * The two render versions are passed per area rather than carried on the tick because the loop reads
- * them as it reaches each area, so a bump landing mid-pass is seen by the areas judged after it.
+ * Pure render scheduling decision (`Fresh`, `Deferred`, or `Render`) for one sized, idle area.
+ * Render versions are passed per area so mid-pass bumps apply to later areas.
  *
  * @param AreaSlot       slot             The area.
  * @param Int            width            The requested width.

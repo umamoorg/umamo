@@ -8,16 +8,8 @@ import java.lang.management.ManagementFactory
 import kotlin.system.exitProcess
 
 /*
- * A jar started with too little memory starts itself again with enough.
- *
- * `java -jar` gets a quarter of the machine's memory, which a large export can run out of, and a jar cannot
- * carry a heap option the way the installed launcher does.  Intel Macs run the jar for good, and a
- * double-clicked jar cannot be given a flag at all, so rather than only telling the rigger what to type, the
- * jar re-executes the same Java with JAR_HEAP_OPTION and waits for that child.  It is the first thing main does
- * after the self-check branch (SelfCheck.kt): before anything touches AWT (a second Dock icon on macOS) or opens
- * the session log (the short-lived parent would spend one of the ten).  Whatever gets in the way - a limit the
- * rigger chose, a debugger, no path to the running Java - leaves the launch as it is, where the low-memory alert
- * still covers it.
+ * Relaunches a jar started with too little heap using JAR_HEAP_OPTION and waits for the child.  Runs
+ * before AWT init (avoiding a second macOS Dock icon) and before opening a session log.
  */
 
 /** The system property a relaunched child carries: the first launch's heap limit in bytes, for its log. */
@@ -80,8 +72,8 @@ internal sealed interface JarRelaunchDecision {
 }
 
 /**
- * Whether the JVM options already set a heap limit: `-Xmx`, `-XX:MaxHeapSize`, `-XX:MaxRAMPercentage`, or
- * `-XX:MaxRAMFraction`.  `-XX:MaxRAM` does not count - it describes the machine, not the heap's share of it.
+ * Whether the JVM options already set a heap limit (`-Xmx`, `-XX:MaxHeapSize`, `-XX:MaxRAMPercentage`,
+ * or `-XX:MaxRAMFraction`).
  *
  * @param List inputArguments The JVM options.
  * @return Boolean Whether one of them limits the heap.
@@ -95,9 +87,8 @@ internal fun hasExplicitHeapLimit(inputArguments: List<String>): Boolean =
 	}
 
 /**
- * Whether [JAR_HEAP_OPTION] is what sets this launch's heap limit: the last `-XX:MaxRAMPercentage` is exactly that
- * option, and no `-Xmx`, `-XX:MaxHeapSize`, or `-XX:MaxRAMFraction` overrides it.  A launch it governs already
- * runs with the limit the low-memory advice would give it, so that advice would change nothing.
+ * Whether [JAR_HEAP_OPTION] is the effective heap limit (last `-XX:MaxRAMPercentage` with no overriding
+ * `-Xmx`, `-XX:MaxHeapSize`, or `-XX:MaxRAMFraction`).
  *
  * @param List inputArguments The JVM options.
  * @return Boolean Whether the option governs the heap limit.
@@ -126,9 +117,7 @@ internal fun hasDebuggerAgent(inputArguments: List<String>): Boolean =
 	inputArguments.any { argument -> argument.startsWith("-agentlib:jdwp") || argument.startsWith("-Xrunjdwp") }
 
 /**
- * Decides whether a jar launch relaunches itself, and builds the child's command when it does: the same Java,
- * the same JVM options, then [JAR_HEAP_OPTION], the first launch's limit as [RELAUNCHED_PROPERTY], and the same
- * jar and program arguments.
+ * Decides whether a jar launch relaunches itself and builds the child command line when it does.
  *
  * @param JarLaunchFacts facts            What the launch knows about itself.
  * @param List           programArguments The arguments `main` received.
@@ -170,8 +159,8 @@ internal fun decideJarRelaunch(facts: JarLaunchFacts, programArguments: List<Str
 }
 
 /**
- * Gathers the facts of a jar launch, or null when this is not one.  The installed launcher is ruled out first:
- * its bundled runtime has no java.management, so the management bean must never be asked there.
+ * Gathers jar-launch facts, or null outside a jar launch.  Rules out packaged launchers first because
+ * their bundled runtime lacks `java.management`.
  *
  * @return JarLaunchFacts? The facts, or null for the installed launcher or a development class path.
  */
@@ -192,8 +181,8 @@ internal fun gatherJarLaunchFacts(): JarLaunchFacts? {
 }
 
 /**
- * Relaunches a jar started with too little heap, and does not return when it does: this process waits for
- * the child and exits with its code, so a terminal launch reports the child's outcome as its own.
+ * Relaunches a low-heap jar launch and exits with the child's exit code.  Returns a warning if the
+ * relaunch failed to start.
  *
  * @param JarLaunchFacts? jarLaunch        What the launch knows about itself ([gatherJarLaunchFacts]), or null
  *   when it is not a jar launch, which never relaunches.

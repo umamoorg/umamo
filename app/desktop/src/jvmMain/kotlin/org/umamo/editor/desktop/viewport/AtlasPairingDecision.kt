@@ -16,17 +16,9 @@ internal class AtlasPairingDecision(
 )
 
 /**
- * Decides how the render loop takes up a published model and a published page binding as one
- * consistent pair.
- *
- * The two arrive on independent channels, and on an undo the baseline model would land frames before
- * the baseline pages - repacked pixels under baseline coordinates - so an atlas-CHANGING model waits
- * until the binding composed for its atlas has arrived, and the loop keeps rendering the previous
- * pair.  Non-atlas edits pass untouched: their atlas is the applied binding's own instance.  Atlas
- * comparison is identity first, then equality - the session's baseline short-circuit can publish the
- * baseline pages under an equal-but-distinct atlas instance.
- *
- * Pure and render-thread-agnostic so the hold/apply matrix is testable without a GL context.
+ * Pairs a published model and page binding so an atlas-changing model waits until its matching
+ * binding arrives (avoiding rendering mismatched pixels/UVs during undo or repack).  Non-atlas edits
+ * pass through immediately.  Compares atlases by identity then equality.
  *
  * @param PuppetModel      publishedModel   The latest model the UI published.
  * @param AtlasPageBinding publishedBinding The latest page binding the UI published.

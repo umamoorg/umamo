@@ -4,12 +4,8 @@ import org.lwjgl.system.Configuration
 import org.umamo.editor.desktop.PACKAGED_VERSION_PROPERTY
 
 /**
- * An off-screen GL 3.3+ core context owned by a single render thread.  The offscreen viewport renderer
- * ([OffscreenRenderEngine]) renders only to framebuffer objects, so a context needs no visible window and no
- * presentable drawable - just a current GL context on the thread that issues the draw and read-back calls.
- *
- * Threading contract: [createAndMakeCurrent], [describeContext], and [destroy] all run on the one render
- * thread, in that order across the context's life; the context is never migrated to another thread.
+ * Off-screen GL 3.3+ core context owned by one render thread.  [createAndMakeCurrent],
+ * [describeContext], and [destroy] all run on that thread in order.
  */
 internal interface OffscreenGlContext {
 	/**
@@ -72,10 +68,7 @@ internal fun configureLwjglNatives() {
 		// https://javadoc.lwjgl.org/org/lwjgl/glfw/package-summary.html#using-glfw-on-macos-heading
 		Configuration.GLFW_LIBRARY_NAME.set("glfw_async")
 
-		// The app bundle's native libraries are re-signed when it is packaged (ad-hoc today, with the Developer ID
-		// once signing lands), so their bytes never match the reference hashes LWJGL ships, and its check would
-		// only print a false "incompatible Java and native library versions" error.  A jar or a development run
-		// loads them unmodified and keeps the check.
+		// Packaged bundle natives are re-signed during packaging, so their hashes differ from LWJGL's reference hashes.
 		if (System.getProperty(PACKAGED_VERSION_PROPERTY) != null) {
 			Configuration.DISABLE_HASH_CHECKS.set(true)
 		}

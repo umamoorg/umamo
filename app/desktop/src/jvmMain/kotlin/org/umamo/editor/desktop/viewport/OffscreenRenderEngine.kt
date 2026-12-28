@@ -58,18 +58,9 @@ private const val IDLE_MILLIS = 16L
 private const val BUSY_MILLIS = 1L
 
 /**
- * The render engine: a dedicated daemon thread owns the GL context, the [PuppetRenderer], the supersample
- * framebuffers, and the async read-back pool, and runs the render loop ([renderLoop]), publishing finished
- * frames to each area's slot.
- *
- * The read-back is asynchronous (PBO + fence) so the thread never blocks on the GPU while a slider drags.
- * Every 2D area of one document shows the same puppet at the same pose (the shared [liveParams]), so those
- * areas differ only by size, camera, and render options.
- *
- * Everything from [renderLoop] down runs on the render thread: the hand-off state is plain fields of
- * this class, and the collaborators holding GL objects or render-thread bookkeeping are never touched
- * from the UI thread.  What the UI thread calls is [start], [dispose], [requestSnapshot], and the
- * pure-CPU reads of [puppetRenderer].
+ * Dedicated daemon render thread owning the GL context, [PuppetRenderer], supersample surface, and
+ * async PBO read-back queue.  Everything from [renderLoop] down runs on the render thread; callers
+ * use [start], [dispose], [requestSnapshot], and the CPU-only reads on [puppetRenderer].
  *
  * @param PuppetModel    puppet   The rig to render.
  * @param PuppetTextures textures The atlas page(s) the renderer uploads at initGl: the same instance [inputs]
@@ -123,8 +114,7 @@ internal class OffscreenRenderEngine(
 	// Daemon so it can never block JVM exit; clean teardown still happens via dispose() -> join.
 	private val renderThread = Thread({ renderLoop() }, "umamo-offscreen-gl").apply { isDaemon = true }
 
-	// --- The hand-off state: what the renderer currently holds, compared against the published inputs
-	// each tick by applyHandoffs.  Render-thread-only after start(), so plain fields.
+	// --- Hand-off state (render-thread only after start()) ---
 
 	// The pair the render thread has actually applied; read by the UV fit path (contentBoundsFor) and the
 	// placement ghost rule (placementToDraw), which also run on the render thread.  Seeded from the inputs'
@@ -246,11 +236,7 @@ internal class OffscreenRenderEngine(
 		val pairing = resolveAtlasPairing(inputs.model, inputs.atlasBinding, appliedAtlasBinding, lastModel)
 		val orderModel = pairing.orderModel
 		pairing.applyBinding?.let { binding ->
-			// Pages first, then the model that samples them.  The freshness bumps happen HERE, at
-			// apply, not at publish: paramsVersion re-renders the puppet areas, the atlas bump the
-			// UV page areas (whose AtlasPage content compares by index and cannot see same-index-
-			// new-pixels).  A concurrent UI-thread bump can collapse into this one; both causes are
-			// covered by the single re-render that follows either way.
+			// Freshness bumps happen at apply, not publish, so an area cannot stamp itself fresh over old pixels.
 			renderer.setAtlasPages(binding.textures)
 			warnOversizedPages(binding.textures)
 			appliedAtlasBinding = binding
@@ -268,30 +254,20 @@ internal class OffscreenRenderEngine(
 			artworkApplied = true
 		}
 
-		// Then any decoded pixels that arrived since the last frame.  Drained rather than sampled:
-		// the producer chunks its deliveries so visible art lands first, and skipping a batch would
-		// strand whatever it carried on the atlas until the working set happened to move again.
+		// Drain all queued batches so chunked deliveries are never stranded on the atlas.
 		while (true) {
 			val batch = inputs.pollRasterBatch() ?: break
 			renderer.deliverSourceLayerRasters(batch)
 			artworkApplied = true
 		}
 
-		// Bumped HERE, at apply, as the pages are: a bump at publish could land after this hand-off read
-		// the plan and the queue, so an area would stamp itself fresh over a frame of the outgoing art and
-		// never re-render once the new art is applied.
+		// Bump at apply, matching page bindings, so areas cannot stamp fresh over outgoing artwork.
 		if (artworkApplied) {
 			paramsVersion++
 		}
 
-		// Rebuild the pose - and thus the draw list, which setPose filters by the shown set and sorts by
-		// the render order - when the pose, the visibility cascade, OR the render order changes.  A
-		// visibility toggle or a layer reorder leaves the params untouched, so without these checks the
-		// draw list would never refresh. setShownDrawables / updateModel run first so setPose uses them.
-		// The override maps and the form holders are compared by identity like the params map: all are swapped wholesale
-		// on the UI thread, so a reference change is exactly "something moved".  A push that moved mesh
-		// positions alone - every preview push of a Grab - keeps the pose: the renderer kept its pose
-		// inputs and refreshed what reads positions, so a rebake would only redo them.
+		// Rebuild pose/draw-list when any pose input, visibility set, or structural model change arrives.
+		// All maps are replaced wholesale, so reference inequality detects changes.
 		val overrides = liveParams.channelOverrides
 		val formOverrides = liveParams.formOverrides
 		val formPreview = liveParams.formPreview
@@ -386,10 +362,7 @@ internal class OffscreenRenderEngine(
 				}
 
 				AreaRenderDecision.Deferred -> {
-					// Deliberately NOT pendingWork: with no read-back in flight the loop then sleeps
-					// IDLE_MILLIS (16 ms) and revisits, which cannot oversleep the RESIZE_SETTLE_NANOS or the
-					// RESIZE_THROTTLE_NANOS window - flagging pendingWork with no read-back in flight
-					// would skip both sleeps and busy-spin instead.
+					// Do not set pendingWork: sleeping IDLE_MILLIS avoids busy-spinning while still meeting settle/throttle windows.
 					continue
 				}
 
@@ -450,11 +423,7 @@ internal class OffscreenRenderEngine(
 		renderer.setGrid(inputs.gridColors, overlays.grid.scale, overlays.grid.subdivisions)
 		renderer.setSelection(inputs.selection)
 		renderer.setActiveSelection(inputs.activeSelection)
-		// Read AFTER the versions above, like the selection: a publish stores its value before it bumps, so one
-		// landing after that read leaves this render stamped with the older version and the area renders again.
-		// Applying these in the hand-off instead would let an area stamp itself fresh over a frame that drew the
-		// outgoing overlay.  The puppet's overlay, deformers, and direct cage are renderer-wide state a UV render
-		// never reads (a UV area's overlay rides its content, below); the palette colors both.
+		// Read after versions so a publish landing mid-render leaves this area stale for the next pass.
 		renderer.setMeshOverlay(inputs.meshOverlay)
 		renderer.setDeformerOverlay(inputs.deformerOverlay)
 		renderer.setEditDirectOverlay(inputs.editDirectOverlay)
@@ -536,11 +505,7 @@ internal class OffscreenRenderEngine(
 	 */
 	private fun teardown() {
 		snapshots.close()
-		// glFinish before any other GL call here, so the driver completes all pending GPU work BEFORE the
-		// disposers delete GL objects and the context is destroyed - otherwise a driver worker thread can be
-		// mid-copy on memory we free, which would crash (SIGSEGV in libc memcpy) on a clean window close.  A
-		// single barrier here; the collaborators' dispose() must NOT call glFinish, and the context is
-		// destroyed last.
+		// Single barrier before deleting GL objects so driver threads finish any in-flight copies.
 		GL11.glFinish()
 		// Abandon in-flight read-backs (the fences/staging are freed through the device); the surface
 		// targets go the same way.  The context is destroyed last.
