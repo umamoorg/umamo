@@ -1,6 +1,7 @@
 package org.umamo.ui.workspace.commands
 
 import org.umamo.edit.EditorSession
+import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.clipboard.KeyCopy
 import org.umamo.edit.clipboard.ObjectCopy
@@ -31,8 +32,9 @@ import org.umamo.ui.workspace.spaces.keyformsheet.sheetKeyRefOf
  * The clipboard commands, a block of the Edit menu.
  *
  * Over a keyform sheet, Cut and Copy act on the selected keys, in the modes that edit keys.  Anywhere else they act on
- * the selected objects, in Object mode alone, where those are what is edited.  A menu opened on one thing runs them with
- * it: an Outliner row's object, or the keys of a sheet's mark ([SheetKeys]).
+ * the selected objects, in Object mode alone, where those are what is edited.  A menu opened on something runs them with
+ * it: the objects of an Outliner row's menu (a [Selection] with the row as the active one), or the keys of a sheet's
+ * mark ([SheetKeys]).
  *
  * Paste goes by what was copied, wherever the pointer is, and into the document it was copied from.
  *
@@ -195,15 +197,15 @@ internal fun clipboardCommands(
 				},
 			group = CommandSection.EditClipboard,
 		) { argument ->
-			val clicked = argument as? SelectionTarget
+			val clicked = argument as? Selection
 
 			when (val held = pasteable()) {
 				is ClipboardContent.Keys -> {
-					editorSession?.apply { reportKeysPasted(pasteKeys(held.keys, ::sheetKeyRefOf, clicked)) }
+					editorSession?.apply { reportKeysPasted(pasteKeys(held.keys, ::sheetKeyRefOf, clicked?.targets.orEmpty())) }
 				}
 
 				is ClipboardContent.Objects -> {
-					pasteObjects?.invoke(held, clicked, ::editsObjects)
+					pasteObjects?.invoke(held, clicked?.active, ::editsObjects)
 				}
 
 				null -> {}

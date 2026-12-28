@@ -6,7 +6,6 @@ import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshSelection
 import org.umamo.edit.SelectableKind
 import org.umamo.edit.Selection
-import org.umamo.edit.SelectionTarget
 import org.umamo.edit.TopologyEdit
 import org.umamo.edit.editsElements
 import org.umamo.edit.editsKeys
@@ -75,15 +74,14 @@ internal fun gestureRuns(session: EditorSession?, scrubCancel: ScrubCancelContro
 	scrubCancel.cancel != null || session?.activeOperator != null || session?.viewportGestureActive?.value == true
 
 /**
- * What a command on objects acts on: the one object it is run with, which is how a menu opened on a row runs it, or the
- * selection.
+ * What a command on objects acts on: the objects it is run with, which is how a menu opened on an Outliner row runs it,
+ * or the selection.
  *
  * @param Any?          argument What the command was run with.
  * @param EditorSession session  The open document's session.
- * @return Selection The object alone, or the session's selection when [argument] names none.
+ * @return Selection The objects of [argument], or the session's selection when it names none.
  */
-internal fun selectionFor(argument: Any?, session: EditorSession): Selection =
-	(argument as? SelectionTarget)?.let { target -> Selection(setOf(target), target) } ?: session.selection.value
+internal fun selectionFor(argument: Any?, session: EditorSession): Selection = argument as? Selection ?: session.selection.value
 
 /**
  * The availability tiers the document-scoped command groups share.

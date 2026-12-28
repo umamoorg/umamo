@@ -58,16 +58,17 @@ class KeyLandingTest {
 	}
 
 	@Test
-	fun theObjectPasteWasPickedOnGetsTheKeysWhateverIsSelected() {
+	fun theObjectsPasteWasPickedOnGetTheKeysWhateverIsSelected() {
 		val copy = copyOf(shapeKey, selection = setOf(earTarget))
 
 		for (selection in listOf(emptySet(), setOf(earTarget), setOf(bodyTarget))) {
-			assertEquals(listOf<KeyformTrackRef>(rig.earShape), keyLandingsFor(copy, selection, onTurn, clicked = earTarget).map { landing -> landing.track }, "with $selection selected")
+			assertEquals(listOf<KeyformTrackRef>(rig.earShape), keyLandingsFor(copy, selection, onTurn, clicked = setOf(earTarget)).map { landing -> landing.track }, "with $selection selected")
 		}
 
-		assertEquals(listOf<KeyformTrackRef>(rig.faceShape), keyLandingsFor(copy, setOf(bodyTarget), onTurn, clicked = faceTarget).map { landing -> landing.track })
+		assertEquals(listOf<KeyformTrackRef>(rig.faceShape), keyLandingsFor(copy, setOf(bodyTarget), onTurn, clicked = setOf(faceTarget)).map { landing -> landing.track })
+		assertEquals(listOf<KeyformTrackRef>(rig.faceShape, rig.earShape), keyLandingsFor(copy, setOf(bodyTarget), onTurn, clicked = linkedSetOf(faceTarget, earTarget)).map { landing -> landing.track })
 		val ofGlue = copyOf(model.keysAt(rig.glueIntensity, rig.turn, 30f))
-		assertEquals(listOf<KeyformTrackRef>(rig.glueIntensity), keyLandingsFor(ofGlue, emptySet(), onTurn, clicked = earTarget).map { landing -> landing.track })
+		assertEquals(listOf<KeyformTrackRef>(rig.glueIntensity), keyLandingsFor(ofGlue, emptySet(), onTurn, clicked = setOf(earTarget)).map { landing -> landing.track })
 	}
 
 	@Test

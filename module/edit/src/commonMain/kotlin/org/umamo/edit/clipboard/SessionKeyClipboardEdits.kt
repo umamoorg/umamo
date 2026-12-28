@@ -15,12 +15,12 @@ import org.umamo.runtime.model.Parameter
 /**
  * Pastes [copy] as one undo step and selects the keys it made.  A paste that changes nothing records nothing.
  *
- * @param KeyCopy          copy     The copied keys.
- * @param Function         keyRefOf A pasted key as the keyform sheet names it.
- * @param SelectionTarget? clicked  The object Paste was picked on, or null when it was picked on none.
+ * @param KeyCopy              copy     The copied keys.
+ * @param Function             keyRefOf A pasted key as the keyform sheet names it.
+ * @param Set<SelectionTarget> clicked  The objects Paste was picked on, empty when it was picked on none.
  * @return PastedKeys What the paste did.
  */
-fun EditorSession.pasteKeys(copy: KeyCopy, keyRefOf: (track: KeyformTrackRef, parameter: Parameter, keyIndex: Int) -> TrackKeyRef, clicked: SelectionTarget? = null): PastedKeys {
+fun EditorSession.pasteKeys(copy: KeyCopy, keyRefOf: (track: KeyformTrackRef, parameter: Parameter, keyIndex: Int) -> TrackKeyRef, clicked: Set<SelectionTarget> = emptySet()): PastedKeys {
 	val landings = keyLandingsFor(copy, selection.value.targets, parameterSelection.value, clicked)
 	val pasted = model.value.withKeysPasted(copy, landings, shownPose)
 

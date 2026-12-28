@@ -228,7 +228,7 @@ class KeyClipboardCommandsTest {
 		val (session, window, commands) = opened()
 		window.selected = session.keysAt(rightShape, 0f)
 
-		commands.invoke("edit.copy", left)
+		commands.invoke("edit.copy", Selection(setOf(left), left))
 
 		assertEquals(setOf(left), assertIs<ClipboardContent.Objects>(window.clipboard.content).objects.targets)
 	}
@@ -255,19 +255,25 @@ class KeyClipboardCommandsTest {
 		assertEquals(drawablesBefore + 1, session.model.value.drawables.size, "copied objects are pasted over a sheet too")
 	}
 
-	/** Drawables, warps, bones, and parts alike: the row says which object is meant, so nothing else has to change. */
+	/** Drawables, warps, bones, and parts alike: the rows say which objects are meant, so nothing else has to change. */
 	@Test
-	fun keysPastedOnAnObjectsRowGoToIt() {
+	fun keysPastedOnObjectsRowsGoToEachOfThem() {
 		val (session, window, commands) = opened(right)
 		window.selected = session.keysAt(rightShape, 1f)
 		commands.invoke("edit.copy")
 		session.poseAt(1f)
 
-		assertTrue(clipboardIds.last() in commands.applying(left) && clipboardIds.last() in commands.applying(rig.deformer(rig.spin)))
-		commands.invoke("edit.paste", left)
+		assertTrue(listOf(left, rig.deformer(rig.spin)).all { target -> clipboardIds.last() in commands.applying(Selection(setOf(target), target)) })
+		commands.invoke("edit.paste", Selection(setOf(left), left))
 
 		assertNotNull(session.shapeKeysOf("left"))
 		assertEquals(listOf(0f, 1f), session.shapeKeysOf("right"))
+
+		session.poseAt(-1f)
+		commands.invoke("edit.paste", Selection(setOf(left, right), left))
+
+		assertTrue(-1f in assertNotNull(session.shapeKeysOf("left")))
+		assertEquals(listOf(-1f, 0f, 1f), session.shapeKeysOf("right"))
 	}
 
 	@Test

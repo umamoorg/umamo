@@ -1,5 +1,6 @@
 package org.umamo.ui.workspace.spaces.outliner
 
+import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
@@ -16,7 +17,7 @@ import kotlin.test.assertTrue
 
 /**
  * Pins a row's context menu: the entries each kind of row offers, in order, and that each entry runs the
- * very callback handed in, so a menu action and the inline affordance beside it cannot drift apart.
+ * very callback handed in.
  */
 class OutlinerMenusTest {
 	private val labels =
@@ -41,9 +42,9 @@ class OutlinerMenusTest {
 	/** The calls a menu made, by the name of the callback, with the cascade flag a delete carried. */
 	private val calls = mutableListOf<String>()
 
-	private fun itemsFor(target: SelectionTarget, registry: CommandRegistry = CommandRegistry(), inObjectMode: Boolean = true): List<MenuItem> =
+	private fun itemsFor(target: SelectionTarget, registry: CommandRegistry = CommandRegistry(), inObjectMode: Boolean = true, objects: Selection = Selection(setOf(target), target)): List<MenuItem> =
 		outlinerRowMenuItems(
-			target,
+			objects,
 			labels,
 			registry,
 			clipboardMenu = { argument -> listOf(MenuItem.Action("Copy", onSelect = { calls += "copy:$argument" })) },
@@ -133,12 +134,31 @@ class OutlinerMenusTest {
 		assertEquals(1, created)
 	}
 
-	/** The clipboard rows act on the row the menu is opened on. */
+	/** The clipboard rows act on what the menu acts on. */
 	@Test
-	fun theClipboardRowsAreGivenTheRow() {
-		actionOf(itemsFor(part), "Copy").onSelect()
+	fun theClipboardRowsAreGivenTheObjects() {
+		val objects = Selection(setOf(part, drawable), part)
+		actionOf(itemsFor(part, objects = objects), "Copy").onSelect()
 
-		assertEquals(listOf("copy:$part"), calls)
+		assertEquals(listOf("copy:$objects"), calls)
+	}
+
+	/** A selected row stands for the whole selection, itself as the active one; any other row for itself alone. */
+	@Test
+	fun aSelectedRowsMenuActsOnTheWholeSelection() {
+		val selection = Selection(linkedSetOf(part, drawable), drawable)
+
+		assertEquals(Selection(linkedSetOf(part, drawable), part), outlinerMenuObjects(part, selection))
+		assertEquals(selection, outlinerMenuObjects(drawable, selection))
+		assertEquals(Selection(setOf(deformer), deformer), outlinerMenuObjects(deformer, selection))
+		assertEquals(Selection(setOf(part), part), outlinerMenuObjects(part, Selection()))
+	}
+
+	/** Delete Hierarchy is there when any of the objects is a part, whichever row the menu is opened on. */
+	@Test
+	fun deleteHierarchyIsListedWhenAPartIsAmongTheObjects() {
+		assertTrue("Delete Hierarchy" in labelsOf(itemsFor(drawable, objects = Selection(setOf(part, drawable), drawable))))
+		assertFalse("Delete Hierarchy" in labelsOf(itemsFor(drawable, objects = Selection(setOf(deformer, drawable), drawable))))
 	}
 
 	/** The clipboard and creating a deformer are Object mode's: no other mode lists them, on any row. */
@@ -161,16 +181,16 @@ class OutlinerMenusTest {
 		)
 	}
 
-	/** Select Hierarchy dispatches the row through the registry, so the palette shares the edit. */
+	/** Select Hierarchy dispatches the objects through the registry, so the palette shares the edit. */
 	@Test
-	fun selectHierarchyDispatchesTheRowThroughTheRegistry() {
+	fun selectHierarchyDispatchesTheObjectsThroughTheRegistry() {
 		val registry = CommandRegistry()
 		var received: Any? = null
 		registry.registerAll(listOf(Command("outliner.selectHierarchy", title = null) { argument -> received = argument }))
 
 		actionOf(itemsFor(part, registry), "Select Hierarchy").onSelect()
 
-		assertEquals(part, received)
+		assertEquals(Selection(setOf(part), part), received)
 	}
 
 	/** Each inline entry runs the very callback handed in; Delete ungroups and Delete Hierarchy cascades. */

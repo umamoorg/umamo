@@ -53,6 +53,7 @@ Umamo is early alpha.
 * Object Mode: Grabbing, rotating, or scaling an object is now refused with a notice while a deformer above it is holding an unkeyed pose, since the object would land in the wrong place.
 * Object Mode: Selection to Cursor, Selection to Active, and Selection to Grid now move every selected object to its own target, including objects inside of another selected object.
 * Operation Strip: Add Warp Deformer, Subdivide Lattice, and To Shape now start from the last used settings.
+* Outliner: The menu of a selected row now acts on every selected row instead of only the one clicked.  This applies to Select Hierarchy, Toggle Visibility, Toggle Selectability, Delete, and Delete Hierarchy.
 * Outliner: The Armature row is now named Deformers.  Armature is being reused for a future bone only skeleton feature.
 * Parameters: Long parameter names now stay on one line and end in an ellipsis.
 * Pose Mode: Opacity, Colors, and All in the Insert Key by Type(K) pie menu have moved over by one to make room for Bone.

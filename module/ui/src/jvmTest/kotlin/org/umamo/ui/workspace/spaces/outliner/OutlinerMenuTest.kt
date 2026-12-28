@@ -1,5 +1,6 @@
 package org.umamo.ui.workspace.spaces.outliner
 
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runComposeUiTest
 import org.umamo.edit.EditorMode
@@ -11,6 +12,7 @@ import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.ui.workspace.spaces.keyformsheet.anyPopupOpen
+import org.umamo.ui.workspace.spaces.parameters.ParametersPanelHarness
 import org.umamo.ui.workspace.spaces.parameters.clickAt
 import org.umamo.ui.workspace.spaces.parameters.clickMenuEntry
 import org.umamo.ui.workspace.spaces.parameters.menuEntryPickable
@@ -26,8 +28,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * A row's context menu: which entries each kind of row offers, and that every entry does what the inline
- * affordance beside it does.
+ * A row's context menu: which entries each kind of row offers, and that every entry acts on the row, or on everything
+ * selected when the row is one of several that are.
  */
 @OptIn(ExperimentalTestApi::class)
 class OutlinerMenuTest {
@@ -201,6 +203,104 @@ class OutlinerMenuTest {
 
 			val copy = assertNotNull(harness.session.model.value.deformers.singleOrNull { deformer -> deformer.id == DeformerId("root_warp_001") })
 			assertNull(copy.parent, "beside the warp it was copied from")
+		}
+
+	/**
+	 * Selects the eye and the Limbs part, with the part the active one, while the Loose row stays unselected.
+	 *
+	 * @param ParametersPanelHarness harness The mounted harness.
+	 * @return Selection The selection.
+	 */
+	private fun ComposeUiTest.selectTheEyeAndTheLimbs(harness: ParametersPanelHarness): Selection {
+		val limbs = SelectionTarget.Part(OutlinerIds.limbs)
+		val selection = Selection(setOf(SelectionTarget.Drawable(OutlinerIds.eye), limbs), limbs)
+		clickAt(slotPoint(harness.text.expand, OutlinerNames.HEAD))
+		harness.session.setSelection(selection)
+		waitForIdle()
+
+		return selection
+	}
+
+	/** Cut on one of several selected rows takes them all, as Ctrl+X does, and puts them back with a paste. */
+	@Test
+	fun cutOnASelectedRowTakesEverySelectedOne() =
+		runComposeUiTest {
+			val harness = mountOutliner(model = withAMeshOnTheEye())
+			selectTheEyeAndTheLimbs(harness)
+			val cursorBefore = harness.historyCursor
+
+			secondaryClickAt(rowBox(OutlinerNames.EYE).center)
+			clickMenuEntry(harness.text.cut)
+
+			val model = harness.session.model.value
+			assertEquals(setOf(OutlinerIds.bang, OutlinerIds.loose), model.drawables.map { drawable -> drawable.id }.toSet(), "the part's drawables go with it")
+			assertEquals(setOf(OutlinerIds.head, OutlinerIds.hair), model.parts.map { part -> part.id }.toSet())
+			assertEquals(cursorBefore + 1, harness.historyCursor, "one undo step")
+		}
+
+	/** Delete ungroups the part and Delete Hierarchy, offered on the drawable's row for the part's sake, does not. */
+	@Test
+	fun deleteOnASelectedRowTakesEverySelectedOne() {
+		for (hierarchy in listOf(false, true)) {
+			runComposeUiTest {
+				val harness = mountOutliner()
+				selectTheEyeAndTheLimbs(harness)
+				val cursorBefore = harness.historyCursor
+
+				secondaryClickAt(rowBox(OutlinerNames.EYE).center)
+				clickMenuEntry(if (hierarchy) harness.text.deleteHierarchy else harness.text.outlinerDelete)
+
+				val limbsContents = listOf(OrgChild.Drawable(OutlinerIds.chest), OrgChild.Drawable(OutlinerIds.hand))
+				val model = harness.session.model.value
+				assertEquals(listOf(OrgChild.Part(OutlinerIds.head), OrgChild.Drawable(OutlinerIds.loose)) + if (hierarchy) emptyList() else limbsContents, model.rootChildren)
+				assertTrue(model.drawables.none { drawable -> drawable.id == OutlinerIds.eye })
+				assertEquals(if (hierarchy) 2 else 4, model.drawables.size)
+				assertEquals(cursorBefore + 1, harness.historyCursor, "one undo step")
+				assertTrue(harness.session.selection.value.isEmpty)
+			}
+		}
+	}
+
+	/** The toggles leave everything selected as the row clicked ends up, and Select Hierarchy takes every subtree. */
+	@Test
+	fun theTogglesAndSelectHierarchyOnASelectedRowTakeEverySelectedOne() =
+		runComposeUiTest {
+			val harness = mountOutliner()
+			val selection = selectTheEyeAndTheLimbs(harness)
+			val cursorBefore = harness.historyCursor
+
+			secondaryClickAt(rowBox(OutlinerNames.EYE).center)
+			clickMenuEntry(harness.text.toggleVisibility)
+			secondaryClickAt(rowBox(OutlinerNames.EYE).center)
+			clickMenuEntry(harness.text.toggleSelectable)
+
+			assertFalse(drawableOf(harness, OutlinerIds.eye).isVisible || partOf(harness, OutlinerIds.limbs).isVisible)
+			assertFalse(drawableOf(harness, OutlinerIds.eye).isSelectable || partOf(harness, OutlinerIds.limbs).isSelectable)
+			assertEquals(cursorBefore + 2, harness.historyCursor, "each is one undo step")
+			assertEquals(selection, harness.session.selection.value)
+
+			secondaryClickAt(rowBox(OutlinerNames.EYE).center)
+			clickMenuEntry(harness.text.selectHierarchy)
+
+			assertEquals(selection.targets + setOf(SelectionTarget.Drawable(OutlinerIds.chest), SelectionTarget.Drawable(OutlinerIds.hand)), harness.session.selection.value.targets)
+		}
+
+	/** On a row that is not selected every entry is that row's, whatever else is selected. */
+	@Test
+	fun anUnselectedRowsEntriesLeaveTheSelectionAlone() =
+		runComposeUiTest {
+			val harness = mountOutliner()
+			val selection = selectTheEyeAndTheLimbs(harness)
+
+			secondaryClickAt(rowBox(OutlinerNames.LOOSE).center)
+			assertFalse(popupShows(harness.text.deleteHierarchy), "the selected part is not what the menu acts on")
+			clickMenuEntry(harness.text.toggleVisibility)
+			secondaryClickAt(rowBox(OutlinerNames.LOOSE).center)
+			clickMenuEntry(harness.text.outlinerDelete)
+
+			assertEquals(setOf(OutlinerIds.eye, OutlinerIds.bang, OutlinerIds.chest, OutlinerIds.hand), harness.session.model.value.drawables.map { drawable -> drawable.id }.toSet())
+			assertTrue(drawableOf(harness, OutlinerIds.eye).isVisible && partOf(harness, OutlinerIds.limbs).isVisible)
+			assertEquals(selection, harness.session.selection.value)
 		}
 
 	/** Rename from the menu opens the same inline field a double click does. */

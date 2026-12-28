@@ -71,13 +71,15 @@ sealed interface DrawableChange : Change {
 	}
 
 	/**
-	 * Deletes the selected objects (Object-mode Delete): each drawable is removed with its references scrubbed, and
-	 * each warp or bone is unwrapped, what it carried going to its parent and resting where it rested.
+	 * Deletes the selected objects (Object-mode Delete, or an Outliner row's): each drawable is removed with its
+	 * references scrubbed, and each warp or bone is unwrapped, what it carried going to its parent and resting where it
+	 * rested.  A part goes from the Outliner alone, with what it holds or without.
 	 *
-	 * @property List<DrawableId> ids         The deleted drawables.
+	 * @property List<DrawableId> ids         The deleted drawables, those that go with a part not included.
 	 * @property List<DeformerId> deformerIds The deleted warps and bones.
+	 * @property List<PartId>     partIds     The deleted parts.
 	 */
-	data class DeleteObjects(val ids: List<DrawableId>, val deformerIds: List<DeformerId>) : DrawableChange {
+	data class DeleteObjects(val ids: List<DrawableId>, val deformerIds: List<DeformerId>, val partIds: List<PartId> = emptyList()) : DrawableChange {
 		override val undoability: Undoability = Undoability.Undoable
 		override val labelKey: String = "change.object.delete"
 	}

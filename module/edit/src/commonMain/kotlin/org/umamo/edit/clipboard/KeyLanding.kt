@@ -25,22 +25,22 @@ class KeyLanding(
  *
  * To the tracks they came from, unless all are of one object and other objects were selected after the copy: then to the
  * same track of each selected object.  A selection that is still the one the copy was made under says nothing about the
- * keys, because clicking a key does not select its object.  An object Paste was picked on takes the place of the selection,
- * whatever it was.  A glue cannot be selected, so its keys always go back to it.
+ * keys, because clicking a key does not select its object.  The objects Paste was picked on take the place of the
+ * selection, whatever it was.  A glue cannot be selected, so its keys always go back to it.
  *
  * On the parameter they came from, unless all are of one parameter and only others are targeted: then on the active one.
  *
  * @param KeyCopy              copy       The copied keys.
  * @param Set<SelectionTarget> selection  The selected objects.
  * @param ParameterSelection   parameters The targeted parameters.
- * @param SelectionTarget?     clicked    The object Paste was picked on, or null when it was picked on none.
+ * @param Set<SelectionTarget> clicked    The objects Paste was picked on, empty when it was picked on none.
  * @return List<KeyLanding> Every place the keys are meant for, those that turn out not to take them included.
  */
-fun keyLandingsFor(copy: KeyCopy, selection: Set<SelectionTarget>, parameters: ParameterSelection, clicked: SelectionTarget? = null): List<KeyLanding> {
+fun keyLandingsFor(copy: KeyCopy, selection: Set<SelectionTarget>, parameters: ParameterSelection, clicked: Set<SelectionTarget> = emptySet()): List<KeyLanding> {
 	val sourceOwner = copy.keys.map { keys -> keys.track.owner }.distinct().singleOrNull()
 	val sourceParameter = copy.keys.map { keys -> keys.parameter.id }.distinct().singleOrNull()
 	val selectedSince = if (selection == copy.selection) emptySet() else selection
-	val chosen = if (clicked == null) selectedSince else setOf(clicked)
+	val chosen = clicked.ifEmpty { selectedSince }
 	val goesToChosen = sourceOwner != null && sourceOwner !is KeyformOwner.Glue && chosen.isNotEmpty()
 	val otherParameter = if (sourceParameter == null || sourceParameter in parameters.ids) null else parameters.active
 
