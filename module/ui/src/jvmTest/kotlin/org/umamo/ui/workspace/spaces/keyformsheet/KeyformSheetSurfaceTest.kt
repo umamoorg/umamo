@@ -57,7 +57,7 @@ class KeyformSheetSurfaceTest {
 			assertEquals(cursorBefore + 1, harness.historyCursor)
 		}
 
-	/** Delete Selected Keys removes every selected key across the sheet's tracks, and the selection with them. */
+	/** Delete Key(s) removes every selected key across the sheet's tracks, and the selection with them. */
 	@Test
 	fun deleteSelectedKeysRemovesTheSelection() =
 		runComposeUiTest {
@@ -156,7 +156,7 @@ class KeyformSheetSurfaceTest {
 			releasePress()
 		}
 
-	/** In Edit mode, which changes no key, the nudges and Delete Selected Keys are refused and the selected key stays put. */
+	/** In Edit mode, which changes no key, the nudges and Delete Key(s) are refused and the selected key stays put. */
 	@Test
 	fun inEditModeTheNudgesAndDeleteChangeNoKey() =
 		runComposeUiTest {

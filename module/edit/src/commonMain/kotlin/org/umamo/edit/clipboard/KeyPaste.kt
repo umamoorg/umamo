@@ -22,22 +22,36 @@ import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.channelGridsOf
 
-/** Where along the parameter pasted keys land. */
-enum class KeyPastePosition {
+/**
+ * Where along the parameter pasted keys land.
+ *
+ * @property String choiceKey The key the strip's Position row stores for it.
+ */
+enum class KeyPastePosition(val choiceKey: String) {
 	/** The first key at the parameter's current value, and the rest at their distances from it. */
-	AtPlayhead,
+	AtPlayhead("atPlayhead"),
 
 	/** Each key at the value it was copied from. */
-	OriginalValues,
+	OriginalValues("originalValues"),
+
+	/**
+	 * Each key as far along the parameter's range as it was along the one it was copied from, the minimum at the minimum
+	 * and the maximum at the maximum.  The defaults need not meet, so the pose at rest can change.
+	 */
+	ScaleToRange("scaleToRange"),
 }
 
-/** What a paste does with the keys a track already has.  One right where a pasted key lands is overwritten either way. */
-enum class KeyPasteMerge {
+/**
+ * What a paste does with the keys a track already has.  One right where a pasted key lands is overwritten either way.
+ *
+ * @property String choiceKey The key the strip's Merge row stores for it.
+ */
+enum class KeyPasteMerge(val choiceKey: String) {
 	/** The others stay. */
-	Mix,
+	Mix("mix"),
 
 	/** The ones between the first and the last pasted key are removed. */
-	ReplaceRange,
+	ReplaceRange("replaceRange"),
 }
 
 /** Why a copied key was not pasted. */
@@ -62,6 +76,9 @@ enum class KeyLeftOutReason {
 
 	/** The parameter has no range, or one of the two tracks has holes in its grid. */
 	NotKeyable,
+
+	/** Another of the pasted keys lands so close to it that no pose could tell the two apart. */
+	TooClose,
 }
 
 /**
@@ -148,6 +165,8 @@ fun PuppetModel.withKeysPasted(
 						KeyPastePosition.AtPlayhead -> playheadAt(parameter.id) + (value - firstValue)
 
 						KeyPastePosition.OriginalValues -> value
+
+						KeyPastePosition.ScaleToRange -> parameter.valueScaledFrom(landing.keys.parameter, value)
 					}
 
 				parameter.valueInRange(wanted)?.let { destination -> value to destination }
@@ -168,6 +187,12 @@ fun PuppetModel.withKeysPasted(
 			leftOut.add(KeysLeftOut(landing, destinations.size, KeyLeftOutReason.NotKeyable))
 
 			continue
+		}
+
+		val tooClose = destinations.size - pasted.keyIndices.size
+
+		if (tooClose > 0) {
+			leftOut.add(KeysLeftOut(landing, tooClose, KeyLeftOutReason.TooClose))
 		}
 
 		working = pasted.model ?: working
@@ -208,6 +233,25 @@ private fun PuppetModel.refusalOf(landing: KeyLanding, parameter: Parameter?, fo
  * @return Float? The value to key, or null when it is outside the range.
  */
 private fun Parameter.valueInRange(value: Float): Float? = if (value > min - EPS_KEY && value < max + EPS_KEY) value.coerceIn(min, max) else null
+
+/**
+ * The value as far along this parameter's range as [value] is along [source]'s.  Two equal ranges give [value] itself, and
+ * so does a source with no range, which has nothing to scale by.
+ *
+ * @param Parameter source The parameter the value is of.
+ * @param Float     value  The value.
+ * @return Float The value on this parameter, outside its range when [value] is outside the source's.
+ */
+private fun Parameter.valueScaledFrom(source: Parameter, value: Float): Float {
+	if (!source.isAnimatable || (source.min == min && source.max == max)) {
+		return value
+	}
+
+	val fraction = (value - source.min) / (source.max - source.min)
+
+	// Weighted this way around, both ends come out exact.
+	return min * (1f - fraction) + max * fraction
+}
 
 /**
  * What a paste did to one track.

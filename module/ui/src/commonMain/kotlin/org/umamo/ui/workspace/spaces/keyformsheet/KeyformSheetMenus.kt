@@ -115,7 +115,7 @@ internal fun laneMenuItemsFor(
 		// The rows of the shortcuts themselves, which act on the selection of the sheet the pointer was last on.
 		onSelection -> {
 			aboveKeyRows(markClipboardMenu(null)) +
-				listOfNotNull(commands["keyform.deleteSelectedKeys"]?.let { command -> commandMenuItem(command, labels.deleteSelectedKeys, commands, keymap) })
+				listOfNotNull(commands["keyform.deleteSelectedKeys"]?.let { command -> commandMenuItem(command, labels.deleteKeys, commands, keymap) })
 		}
 
 		// A summary mark stands for several keys, so its menu removes them all in one step.  There is no
@@ -126,7 +126,7 @@ internal fun laneMenuItemsFor(
 
 			aboveKeyRows(markClipboardMenu(SheetKeys(memberKeys))) +
 				MenuItem.Action(
-					label = labels.deleteKey,
+					label = labels.deleteKeys,
 					onSelect = {
 						// Reconciled rather than blanket-cleared, so deleting these keys never deselects the
 						// user's unrelated marks.
@@ -152,7 +152,7 @@ internal fun laneMenuItemsFor(
 			val hover = KeyformHover(track, hit.value, hitMark.keyIndex, parameter.id, hit.row.key)
 
 			aboveKeyRows(markClipboardMenu(SheetKeys(listOf(Triple(track, parameter, hitMark.keyIndex))))) +
-				listOfNotNull(keyRowOver(hover, "keyform.delete", labels.deleteKey, keyableHover, commands, keymap))
+				listOfNotNull(keyRowOver(hover, "keyform.delete", labels.deleteKeys, keyableHover, commands, keymap))
 		}
 
 		else -> {

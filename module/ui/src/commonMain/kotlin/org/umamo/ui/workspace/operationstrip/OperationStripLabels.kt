@@ -7,6 +7,9 @@ import org.umamo.edit.BoneHeadAt
 import org.umamo.edit.ParameterUnit
 import org.umamo.edit.ProportionalFalloff
 import org.umamo.edit.TargetShape
+import org.umamo.edit.clipboard.KeyPasteMerge
+import org.umamo.edit.clipboard.KeyPasteParameterKeys
+import org.umamo.edit.clipboard.KeyPastePosition
 import org.umamo.edit.mesh.LatticeResizeParameterKeys
 import org.umamo.edit.mesh.MergeParameterKeys
 import org.umamo.edit.mesh.MergeTarget
@@ -184,6 +187,10 @@ internal fun operatorParameterLabel(labelKey: String): String =
 
 		BoneCreationParameterKeys.ADD_PARAMETER -> stringResource(Res.string.create_bone_options_parameter)
 
+		KeyPasteParameterKeys.POSITION -> stringResource(Res.string.paste_keys_options_position)
+
+		KeyPasteParameterKeys.MERGE -> stringResource(Res.string.paste_keys_options_merge)
+
 		LatticeResizeParameterKeys.COLUMNS -> stringResource(Res.string.lattice_options_columns)
 
 		LatticeResizeParameterKeys.ROW_SPLITS -> stringResource(Res.string.lattice_options_row_splits)
@@ -302,6 +309,8 @@ internal fun operatorParameterDescriptionRes(labelKey: String): StringResource? 
 		WarpCreationParameterKeys.QUAD -> Res.string.create_warp_options_quad_description
 		BoneCreationParameterKeys.HEAD_AT -> Res.string.create_bone_options_head_at_description
 		BoneCreationParameterKeys.ADD_PARAMETER -> Res.string.create_bone_options_parameter_description
+		KeyPasteParameterKeys.POSITION -> Res.string.paste_keys_options_position_description
+		KeyPasteParameterKeys.MERGE -> Res.string.paste_keys_options_merge_description
 		LatticeResizeParameterKeys.COLUMNS -> Res.string.lattice_options_columns_description
 		LatticeResizeParameterKeys.ROW_SPLITS -> Res.string.lattice_options_row_splits_description
 		LatticeResizeParameterKeys.COLUMN_SPLITS -> Res.string.lattice_options_column_splits_description
@@ -335,7 +344,8 @@ internal fun operatorParameterDescription(labelKey: String): String = operatorPa
 
 /**
  * Resolves the localized label for a prefixed choice entry key (falloff curve, rotation axis, depth surface,
- * To Shape target or cylinder axis, merge target, weight group subset, import anchor, or mesh preset).
+ * To Shape target or cylinder axis, merge target, weight group subset, pasted keys' position or merge, import anchor, or
+ * mesh preset).
  *
  * @param String labelKey The entry's label key.
  * @return String? The localized label, or null if the key does not match a known prefix.
@@ -371,6 +381,27 @@ private fun choiceLabel(labelKey: String): String? {
 		return when (BoneHeadAt.entries.firstOrNull { headAt -> headAt.choiceKey == key }) {
 			BoneHeadAt.SelectionCenter -> stringResource(Res.string.create_bone_head_at_selection_center)
 			BoneHeadAt.Cursor -> stringResource(Res.string.cmd_transform_pivot_cursor)
+			null -> null
+		}
+	}
+
+	if (labelKey.startsWith(KeyPasteParameterKeys.POSITION_CHOICE_PREFIX)) {
+		val key = labelKey.removePrefix(KeyPasteParameterKeys.POSITION_CHOICE_PREFIX)
+
+		return when (KeyPastePosition.entries.firstOrNull { position -> position.choiceKey == key }) {
+			KeyPastePosition.AtPlayhead -> stringResource(Res.string.paste_keys_position_playhead)
+			KeyPastePosition.OriginalValues -> stringResource(Res.string.paste_keys_position_original)
+			KeyPastePosition.ScaleToRange -> stringResource(Res.string.paste_keys_position_scaled)
+			null -> null
+		}
+	}
+
+	if (labelKey.startsWith(KeyPasteParameterKeys.MERGE_CHOICE_PREFIX)) {
+		val key = labelKey.removePrefix(KeyPasteParameterKeys.MERGE_CHOICE_PREFIX)
+
+		return when (KeyPasteMerge.entries.firstOrNull { merge -> merge.choiceKey == key }) {
+			KeyPasteMerge.Mix -> stringResource(Res.string.paste_keys_merge_mix)
+			KeyPasteMerge.ReplaceRange -> stringResource(Res.string.paste_keys_merge_replace)
 			null -> null
 		}
 	}

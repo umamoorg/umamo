@@ -494,8 +494,7 @@ private fun keyedTriangle(id: DrawableId, axes: List<KeyformAxis>): Drawable {
  * @property String more                   The overflow chip a narrow header collapses into.
  * @property String trackGeometry          The keyform sheet's label for a geometry track.
  * @property String keyformInsert          The keyform sheet's Insert Key lane entry.
- * @property String keyformDelete          The keyform sheet's Delete Key lane entry.
- * @property String keyformDeleteSelected  The keyform sheet's lane entry that deletes every selected key.
+ * @property String keyformDelete          The keyform sheet's Delete Key(s) lane entry.
  * @property String selectDrawable         The keyform sheet's label entry that selects a drawable.
  * @property String selectPart             The keyform sheet's label entry that selects a part.
  * @property String sheetNoTracks          The keyform sheet's notice for a parameter nothing is keyed on.
@@ -578,7 +577,6 @@ internal class PanelText(
 	val trackGeometry: String,
 	val keyformInsert: String,
 	val keyformDelete: String,
-	val keyformDeleteSelected: String,
 	val selectDrawable: String,
 	val selectPart: String,
 	val sheetNoTracks: String,
@@ -948,8 +946,7 @@ internal fun ComposeUiTest.mountParametersPanel(harness: ParametersPanelHarness)
 				more = stringResource(Res.string.header_more),
 				trackGeometry = stringResource(Res.string.track_geometry),
 				keyformInsert = stringResource(Res.string.cmd_keyform_insert),
-				keyformDelete = stringResource(Res.string.cmd_keyform_delete),
-				keyformDeleteSelected = stringResource(Res.string.cmd_keyform_delete_keys),
+				keyformDelete = stringResource(Res.string.cmd_keyform_delete_keys),
 				selectDrawable = stringResource(Res.string.keyform_sheet_select_owner, stringResource(Res.string.owner_kind_drawable)),
 				selectPart = stringResource(Res.string.keyform_sheet_select_owner, stringResource(Res.string.owner_kind_part)),
 				sheetNoTracks = stringResource(Res.string.keyform_sheet_no_tracks),

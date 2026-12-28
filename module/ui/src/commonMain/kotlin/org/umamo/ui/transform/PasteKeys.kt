@@ -54,6 +54,7 @@ private fun describeKeysLeftOut(leftOut: KeysLeftOut): String {
 			KeyLeftOutReason.OtherShape -> "the object's points do not match those the keys were copied from"
 			KeyLeftOutReason.OtherParent -> "the object is not under the parent the keys were copied under"
 			KeyLeftOutReason.NotKeyable -> "the parameter has no range, or the track is missing keys"
+			KeyLeftOutReason.TooClose -> "another of the pasted keys lands at the same value"
 		}
 
 	return "left out ${leftOut.count} key(s) for ${describeTrack(leftOut.landing.track)} on $parameter: $reason"

@@ -37,7 +37,7 @@ sealed interface ClipboardChange : Change {
 	/**
 	 * Pastes copied keys.
 	 *
-	 * @property Int count How many keys were pasted.
+	 * @property Int count How many keys the paste landed as it first ran, before a row of the operation strip changed it.
 	 */
 	data class PasteKeys(val count: Int) : ClipboardChange {
 		override val undoability: Undoability = Undoability.Undoable

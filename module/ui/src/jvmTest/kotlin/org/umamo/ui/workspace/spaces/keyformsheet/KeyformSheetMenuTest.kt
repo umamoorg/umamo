@@ -99,10 +99,9 @@ class KeyformSheetMenuTest {
 			assertEquals(mapOf(SheetRows.GEOMETRY to listOf(0f), SheetRows.OPACITY to listOf(5f)), copiedValuesByRow(harness))
 			assertEquals(selected, harness.session.keySelection.value)
 
-			for (label in listOf(harness.text.cut, harness.text.keyformDeleteSelected)) {
+			for (label in listOf(harness.text.cut, harness.text.keyformDelete)) {
 				val cursorBefore = harness.historyCursor
 				secondaryClickAt(lanePoint(harness, SheetRows.OPACITY, PanelIds.bodyX, 5f))
-				assertFalse(popupShows(harness.text.keyformDelete), "its Delete says that it takes the selection")
 				clickMenuEntry(label)
 
 				assertEquals(listOf(-5f, 5f), geometryKeysOf(harness, PanelIds.drawable, PanelIds.bodyX), label)
@@ -225,7 +224,7 @@ class KeyformSheetMenuTest {
 
 			secondaryClickAt(lanePoint(harness, SheetRows.GEOMETRY, PanelIds.bodyX, 0f))
 
-			for (label in listOf(harness.text.cut, harness.text.copy, harness.text.keyformDeleteSelected)) {
+			for (label in listOf(harness.text.cut, harness.text.copy, harness.text.keyformDelete)) {
 				assertTrue(popupShows(label) && !menuEntryPickable(label), label)
 			}
 		}

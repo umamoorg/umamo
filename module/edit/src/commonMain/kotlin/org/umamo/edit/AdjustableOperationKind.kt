@@ -30,6 +30,9 @@ enum class AdjustableOperationKind(val memory: RowMemory) {
 	/** To Shape, for every row but Shape, which the command names. */
 	ToShape(RowMemory.Session),
 
+	/** Paste of keys in the keyform sheet. */
+	PasteKeys(RowMemory.Session),
+
 	/** Normalize All. */
 	NormalizeAllWeights(RowMemory.Session),
 

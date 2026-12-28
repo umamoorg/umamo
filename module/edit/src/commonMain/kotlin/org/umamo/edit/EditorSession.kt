@@ -519,25 +519,55 @@ class EditorSession private constructor(
 	 * For a no-step operation ([registerAdjustableOperationWithNoStep]), records the first step once [model] differs
 	 * from the live model.
 	 *
-	 * @param AdjustableOperation operation     The record the rerun was given.
-	 * @param PuppetModel         model         The recomputed document model.
-	 * @param MeshSelection       meshSelection The Edit-mode element selection to land with it, for a rerun that changes
-	 *   which elements the indices name.
+	 * Everything but the model is the live state unless it is given, which is right for an operation whose step changes
+	 * nothing else, or changes it alike under every setting.
+	 *
+	 * @param AdjustableOperation              operation            The record the rerun was given.
+	 * @param PuppetModel                      model                The recomputed document model.
+	 * @param MeshSelection                    meshSelection        The Edit-mode element selection to land with it, for a rerun
+	 *   that changes which elements the indices name.
+	 * @param Map<KeyableTarget, ChannelValue> pendingChannelEdits  The unkeyed channel edits to land with it, for a rerun that
+	 *   keys other channels.
+	 * @param Set<TrackKeyRef>                 keySelection         The keyform-sheet key selection to land with it, for a rerun
+	 *   that makes other keys.
+	 * @param DeformerFormOverrides            pendingDeformerForms The unkeyed Pose-mode lattices and pivots to land with it, for
+	 *   a rerun that keys other deformers.
 	 * @return Boolean True when the adjustment landed; false when the record is no longer live or the stack refuses
 	 *   the amend.
 	 */
-	fun amendLastCommit(operation: AdjustableOperation, model: PuppetModel, meshSelection: MeshSelection = mutableMeshSelection.value): Boolean {
+	fun amendLastCommit(
+		operation: AdjustableOperation,
+		model: PuppetModel,
+		meshSelection: MeshSelection = mutableMeshSelection.value,
+		pendingChannelEdits: Map<KeyableTarget, ChannelValue> = mutablePendingChannelEdits.value,
+		keySelection: Set<TrackKeyRef> = mutableKeySelection.value,
+		pendingDeformerForms: DeformerFormOverrides = mutablePendingDeformerForms.value,
+	): Boolean {
 		val live = liveRecordOf(operation) ?: return false
 
 		if (live.hasStep) {
-			return amendLiveStep(operation, { snapshot(model = model, meshSelection = meshSelection) }) {
-				mutableModel.value = model
-				mutableMeshSelection.value = meshSelection
-			}
+			val landed =
+				snapshot(
+					model = model,
+					meshSelection = meshSelection,
+					pendingChannelEdits = pendingChannelEdits,
+					keySelection = keySelection,
+					pendingDeformerForms = pendingDeformerForms,
+				)
+
+			return amendLiveStep(operation, { landed }) { publish(landed) }
 		}
 
 		if (model !== mutableModel.value) {
-			commitStep(live.change, model = model, meshSelection = meshSelection, ownRecord = live.withItsStep())
+			commitStep(
+				live.change,
+				model = model,
+				meshSelection = meshSelection,
+				pendingChannelEdits = pendingChannelEdits,
+				keySelection = keySelection,
+				pendingDeformerForms = pendingFormsCarried(pendingDeformerForms, mutableModel.value, model),
+				ownRecord = live.withItsStep(),
+			)
 		}
 
 		keepRowsOf(operation)

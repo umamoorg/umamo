@@ -3,15 +3,19 @@ package org.umamo.ui.workspace.commands
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshOperatorKind
+import org.umamo.edit.OperatorParameter
 import org.umamo.edit.ParameterSelection
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.TrackKeyRef
 import org.umamo.edit.change.ParameterChange
+import org.umamo.edit.clipboard.KeyPasteParameterKeys
+import org.umamo.edit.clipboard.KeyPastePosition
 import org.umamo.edit.keyform.geometryGridOf
 import org.umamo.edit.keyform.trackKeyIndexAt
 import org.umamo.edit.structure.withDrawableDeleted
 import org.umamo.edit.transform.beginObjectOperator
+import org.umamo.edit.withParameter
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.KeyformOwner
@@ -80,7 +84,7 @@ class KeyClipboardCommandsTest {
 
 		fun registryOver(session: EditorSession): CommandRegistry {
 			val registry = CommandRegistry()
-			registry.registerAll(clipboardCommands(session, SessionAvailability(session), clipboard, scrubCancel, CommandRouting { hovered }, sheets, pasteObjectsLauncher(pasteHost(session), clipboard)))
+			registry.registerAll(clipboardCommands(session, SessionAvailability(session), clipboard, scrubCancel, CommandRouting({ hovered }, { HoveredSurface("lastViewport", SpaceKind.Viewport2D) }), sheets, pasteObjectsLauncher(pasteHost(session), clipboard)))
 
 			return registry
 		}
@@ -287,6 +291,26 @@ class KeyClipboardCommandsTest {
 
 		assertEquals(listOf(0f, 0.5f, 1f), session.shapeKeysOf("right"))
 		assertEquals("notice.clipboard.pastedKeysInRange" to listOf("1", "1"), session.lastNotice())
+	}
+
+	/** The sheet has no room for the strip, so it shows in the work surface the pointer was in before. */
+	@Test
+	fun aRowChangedOnTheStripPastesAgainAndSaysWhatItDid() {
+		val (session, window, commands) = opened()
+		window.selected = session.keysAt(rightShape, 0f, 1f)
+		commands.invoke("edit.copy")
+		session.poseAt(0.5f)
+		commands.invoke("edit.paste")
+		val record = assertNotNull(session.adjustableOperation.value)
+		assertEquals("lastViewport", record.areaId)
+		val stepsBefore = session.stepCount()
+
+		val position = record.parameters.filterIsInstance<OperatorParameter.ChoiceParameter>().single { row -> row.key == KeyPasteParameterKeys.POSITION }
+		session.adjustLastOperation(record.parameters.withParameter(position.key, position.copy(value = KeyPastePosition.OriginalValues.choiceKey)))
+
+		assertEquals(listOf(0f, 1f), session.shapeKeysOf("right"))
+		assertEquals("notice.clipboard.pastedKeys" to listOf("2"), session.lastNotice())
+		assertEquals(stepsBefore, session.stepCount())
 	}
 
 	@Test

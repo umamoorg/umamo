@@ -344,4 +344,80 @@ class KeyPasteTest {
 		assertEquals(listOf(rig.opacityOf(KeyformOwner.Drawable(rig.collar)) as KeyformTrackRef), pasted.landed.map { (track, _, _) -> track })
 		assertEquals(listOf(KeyLeftOutReason.OtherShape to 1), pasted.reasons())
 	}
+
+	// Scaled to the range.
+
+	@Test
+	fun scaledKeysGoFromEndToEndOfTheOtherParameter() {
+		val pasted = paste(model.keysAt(rig.earShape, turn, -30f, 0f, 30f), at = mapOf(show.id to 0.25f), target = show, position = KeyPastePosition.ScaleToRange)
+
+		assertEquals(emptyList(), pasted.reasons())
+		assertEquals(listOf(0f, 0.5f, 1f), pasted.model.keyValuesOf(rig.earShape, show))
+		assertEquals(listOf(-30f, 0f, 30f), pasted.model.keyValuesOf(rig.earShape, turn), "the copied ones stay")
+
+		// Turn is at rest in the middle of its range and show at the start of its own, so the art is turned at rest now.
+		for ((showAt, turnAt) in listOf(0f to -30f, 0.5f to 0f, 1f to 30f)) {
+			assertNear(assertNotNull(model.movesOf(rig.ear, mapOf(turn.id to turnAt))), pasted.model.movesOf(rig.ear, mapOf(show.id to showAt)), "show at $showAt")
+		}
+	}
+
+	/** Copied at its distances, the same key would be 30 past the end of the other parameter. */
+	@Test
+	fun aScaledKeyKeepsItsPlaceInTheRangeAndNotItsDistance() {
+		val keys = model.keysAt(rig.earShape, turn, 0f, 30f)
+
+		assertEquals(listOf(KeyLeftOutReason.OutOfRange to 1), paste(keys, target = show).reasons())
+		assertEquals(listOf(0.5f, 1f), paste(keys, target = show, position = KeyPastePosition.ScaleToRange).run { landed.map { (track, parameter, keyIndex) -> model.trackKeyValue(track, parameter, keyIndex) } })
+	}
+
+	/** Equal ranges leave nothing to scale, so both choices land every key on the very same value. */
+	@Test
+	fun scalingToAnEqualRangeIsPastingAtTheOriginalValues() {
+		val since = model.withTrackKeyMoved(rig.earShape, turn, 1, 7.3f)
+		val copy = assertNotNull(since.keyCopyOf(since.keysAt(rig.earShape, turn, -30f, 7.3f, 30f), emptyMap(), emptySet()))
+
+		// The ear is not keyed on nod yet, so there it also gets a key at the default that holds what it shows.
+		for ((target, values) in listOf(turn to listOf(-30f, 7.3f, 30f), nod to listOf(-30f, 0f, 7.3f, 30f))) {
+			val landings = keyLandingsFor(copy, emptySet(), ParameterSelection(setOf(target.id), target.id))
+			val scaled = since.withKeysPasted(copy, landings, mapOf(target.id to 12f), KeyPastePosition.ScaleToRange)
+
+			assertEquals(values, scaled.model.keyValuesOf(rig.earShape, target), target.name)
+			assertEquals(since.withKeysPasted(copy, landings, mapOf(target.id to 12f), KeyPastePosition.OriginalValues).landed, scaled.landed)
+		}
+
+		assertSame(since, since.withKeysPasted(copy, keyLandingsFor(copy, emptySet(), ParameterSelection(setOf(turn.id), turn.id)), emptyMap(), KeyPastePosition.ScaleToRange).model)
+	}
+
+	/** The key at the default is not one of the copied ones: Mix keeps it, so the rest pose stays, and Replace Range takes it out. */
+	@Test
+	fun scaledKeysReachTheEndsOfALargerRangeAroundTheRestPose() {
+		val small = model.copy(drawables = model.drawables.map { drawable -> if (drawable.id == rig.cheek) drawable.copy(geometryGrid = rig.keyed(show, 0f to rig.moved(0f, 0f), 1f to rig.moved(4f, 0f))) else drawable })
+		val cheekShape = rig.shapeOf(rig.cheek)
+		val copy = assertNotNull(small.keyCopyOf(small.keysAt(cheekShape, show, 0f, 1f), emptyMap(), emptySet()))
+		val landings = keyLandingsFor(copy, emptySet(), ParameterSelection(setOf(turn.id), turn.id))
+
+		val mixed = small.withKeysPasted(copy, landings, emptyMap(), KeyPastePosition.ScaleToRange).model
+		val replaced = small.withKeysPasted(copy, landings, emptyMap(), KeyPastePosition.ScaleToRange, KeyPasteMerge.ReplaceRange).model
+
+		assertEquals(listOf(-30f, 0f, 30f), mixed.keyValuesOf(cheekShape, turn))
+		assertEquals(listOf(-30f, 30f), replaced.keyValuesOf(cheekShape, turn))
+		assertNear(rig.moved(0f, 0f).positionDeltas.toList(), mixed.movesOf(rig.cheek))
+		assertNear(rig.moved(2f, 0f).positionDeltas.toList(), replaced.movesOf(rig.cheek), "halfway, as on the copied parameter")
+
+		for (scaled in listOf(mixed, replaced)) {
+			assertNear(rig.moved(4f, 0f).positionDeltas.toList(), scaled.movesOf(rig.cheek, mapOf(turn.id to 30f)))
+		}
+	}
+
+	/** Nothing goes missing without being counted: two keys that a small range squeezes into one are one pasted, one left out. */
+	@Test
+	fun keysThatAScaleSqueezesTogetherAreCounted() {
+		val close = model.withTrackKeyMoved(rig.earShape, turn, 1, 29.99f)
+		val copy = assertNotNull(close.keyCopyOf(close.keysAt(rig.earShape, turn, -30f, 29.99f, 30f), emptyMap(), emptySet()))
+		val pasted = close.withKeysPasted(copy, keyLandingsFor(copy, emptySet(), ParameterSelection(setOf(show.id), show.id)), emptyMap(), KeyPastePosition.ScaleToRange)
+
+		assertEquals(listOf(KeyLeftOutReason.TooClose to 1), pasted.reasons())
+		assertEquals(2, pasted.landed.size)
+		assertEquals(2, pasted.model.keyValuesOf(rig.earShape, show).size)
+	}
 }

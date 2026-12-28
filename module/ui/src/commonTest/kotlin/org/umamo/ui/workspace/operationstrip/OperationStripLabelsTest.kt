@@ -5,6 +5,9 @@ import org.umamo.edit.OperatorParameter
 import org.umamo.edit.ProportionalFalloff
 import org.umamo.edit.TargetShape
 import org.umamo.edit.WeightTool
+import org.umamo.edit.clipboard.KeyPasteMerge
+import org.umamo.edit.clipboard.KeyPastePosition
+import org.umamo.edit.clipboard.keyPasteParameters
 import org.umamo.edit.mesh.MergeTarget
 import org.umamo.edit.mesh.latticeSizeParameters
 import org.umamo.edit.mesh.latticeSplitParameters
@@ -53,7 +56,7 @@ class OperationStripLabelsTest {
 	 * The rows the adjustable operations register: the repack, the three placement gestures, adding and
 	 * matching artwork, each modal transform in both of its spaces with the proportional rows on, the
 	 * vertex slide, the scale of an envelope, To Shape, the merge, the lattice resize and subdivision, a re-parent's
-	 * Keep in Place, Add Warp Deformer, Generate Mesh from Art, Generate Quad Mesh, Assign, Limit Total, Automatic
+	 * Keep in Place, Add Warp Deformer, a paste of keys, Generate Mesh from Art, Generate Quad Mesh, Assign, Limit Total, Automatic
 	 * Weights, Normalize All, and the weight tools.
 	 */
 	private val everyRow: List<OperatorParameter> =
@@ -78,6 +81,7 @@ class OperationStripLabelsTest {
 			addAll(latticeSplitParameters(2, 2))
 			addAll(rehomeParameters(keepInPlace = true))
 			addAll(warpCreationParameters(5, 5, 10f, quad = true))
+			addAll(keyPasteParameters(KeyPastePosition.AtPlayhead, KeyPasteMerge.Mix))
 			addAll(meshGenerationParameters(MeshGenerationOptions.of(ArtMeshPreset.Standard), minimumAlphaThreshold = 1))
 			addAll(QuadMeshOptions().rows(minimumAlphaThreshold = 1))
 			addAll(assignParameters(1f))
