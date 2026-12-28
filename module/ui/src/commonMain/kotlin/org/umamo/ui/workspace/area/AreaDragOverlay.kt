@@ -21,12 +21,8 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * The visual-only highlight for an in-flight corner drag: a preview of the join, dock, or split the
- * [controller]'s drag would produce, rounded and gapped like real areas so it reads as the actual layout.
- *
- * No pointer input: the gesture itself lives in the corner hotspot, so this layer must never intercept
- * events - it only renders.  It is drawn in the shell content Box, the same content-local space the leaf
- * rectangles are captured in, so the captured rects map straight to draw coordinates.
+ * Visual-only preview of an in-flight corner drag (join, dock, or split), drawn in the shell content
+ * Box's content-local space without intercepting pointer input.
  *
  * @param AreaDragController controller The shared corner-drag state.
  * @param Modifier           modifier   The layout modifier (fill the content Box).
@@ -81,8 +77,7 @@ fun AreaDragOverlay(controller: AreaDragController, modifier: Modifier = Modifie
 }
 
 /**
- * Paints the join preview: a faint fill over the union of the two areas, a stronger fill over the
- * consumed target, then a crisp outline around the union (the resulting area).
+ * Draws the join preview over the union of [source] and [target], emphasizing the consumed [target].
  *
  * @param Rect         source       The surviving (dragged) area.
  * @param Rect         target       The consumed area.
@@ -122,9 +117,7 @@ private fun DrawScope.drawJoinHighlight(
 }
 
 /**
- * Paints the dock preview: a faint "vacating" wash over the source's current slot, then the destination
- * strip - a full-span band on the chosen workspace [edge] taking [ratio] of the axis - with a stronger
- * fill and a crisp outline.  The strip is measured against the whole content area ([DrawScope.size]).
+ * Draws the dock preview: a wash over the vacated [source] and an emphasized full-span strip on [edge].
  *
  * @param Rect         source       The area being relocated (its slot is vacated).
  * @param DockEdge     edge         The workspace edge the source docks against.
@@ -158,9 +151,7 @@ private fun DrawScope.drawDockHighlight(
 }
 
 /**
- * Paints the split preview as the two areas it produces: the original half (faint) and the new half
- * (stronger), each rounded and outlined, separated by the same [gapPx] gap a real [Splitter] leaves
- * between areas - so the preview reads as the resulting layout rather than a single divided box.
+ * Draws the split preview as two rounded halves separated by [gapPx].
  *
  * @param Rect             source       The area being split.
  * @param SplitOrientation orientation  The split axis.

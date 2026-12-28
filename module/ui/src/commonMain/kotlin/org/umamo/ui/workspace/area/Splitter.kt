@@ -56,17 +56,10 @@ internal enum class SpineEdge {
 }
 
 /**
- * Rewrites a split's subtree after a pointer drag on its own divider so that ONLY the two panels
- * adjacent to the divider resize - every other panel keeps its pixel extent.  A plain drag would just
- * move this node's ratio, which rescales an entire child subtree as a unit (dragging the divider next
- * to a three-column group visibly moves the far column); instead the drag delta telescopes down each
- * child's divider-adjacent spine of same-orientation splits, counter-adjusting every ratio along it
- * (see resizeEdgePanel).  Pure (no Compose) so the pixels↔ratio math and the clamping are unit-tested
- * directly - this is the fiddliest bit of the layout math.
- *
- * The drag is clamped BEFORE rewriting (boundaryDragBounds) so no adjacent panel shrinks below
- * [minPx] and no stored ratio leaves the render clamp band [MIN_RATIO, 1 - MIN_RATIO] - a stored
- * ratio outside the band would be silently re-clamped at render time and break the pixel invariance.
+ * Rewrites a split's subtree after dragging its divider so only the two adjacent panels resize.
+ * The delta telescopes down each side's same-orientation spine to hold all other panel extents
+ * constant, clamped first so ratios stay within [MIN_RATIO, 1 - MIN_RATIO] and adjacent panels stay
+ * at least [minPx].
  *
  * @param SplitNode node       The split whose divider was dragged.
  * @param Float     dragPx     The drag delta along the split axis, in pixels (positive grows the first child).
@@ -107,10 +100,8 @@ fun dragSplitBoundary(node: SplitNode, dragPx: Float, axisPx: Float, minPx: Floa
 }
 
 /**
- * The pixel extent of the divider-adjacent terminal panel inside [node].  Walks the [edge] spine of
- * same-orientation splits (Trailing follows second children, Leading follows first children); a leaf
- * or a cross-orientation split terminates the walk, because a cross-axis subtree resizes as one unit
- * along the drag axis (its children fill the drag axis) and so absorbs the delta exactly like a leaf.
+ * Pixel extent of the divider-adjacent terminal panel inside [node], walking the same-orientation
+ * [edge] spine until a leaf or cross-orientation split.
  *
  * @param AreaNode         node        The subtree on one side of the dragged divider.
  * @param SplitOrientation orientation The dragged split's orientation (the drag axis).
@@ -134,11 +125,8 @@ internal fun edgePanelSizePx(node: AreaNode, orientation: SplitOrientation, axis
 }
 
 /**
- * The allowed drag interval for [node]'s divider: the intersection of the adjacent terminal panels'
- * [minPx] bounds with, for the node itself and every spine split the compensation will rewrite, the
- * bound keeping its new ratio inside the render clamp band [MIN_RATIO, 1 - MIN_RATIO].  Only these
- * nodes' ratios change, so only they constrain the drag; interior panels are pixel-invariant by
- * construction.  May be empty when the geometry is degenerate (extents already below the minimums).
+ * Inclusive drag bounds for [node]'s divider keeping adjacent panels at least [minPx] and every
+ * modified ratio inside [MIN_RATIO, 1 - MIN_RATIO].  May be empty for degenerate geometry.
  *
  * @param SplitNode node       The split whose divider is being dragged.
  * @param Float     axisPx     The node's measured length along the split axis, in pixels.
@@ -188,11 +176,8 @@ internal fun boundaryDragBounds(node: SplitNode, axisPx: Float, minPx: Float, sp
 }
 
 /**
- * Rewrites the ratios along [node]'s [edge] spine so that only the divider-adjacent terminal panel
- * absorbs [deltaPx] while every other panel in the subtree keeps its pixel extent.  At each spine
- * split the far child's extent is held invariant - new ratio times new usable equals old extent
- * exactly - so the delta telescopes down to the terminal.  A leaf or a cross-orientation split ends
- * the recursion unchanged (it absorbs the delta as a unit).
+ * Rewrites ratios along [node]'s same-orientation [edge] spine so only the divider-adjacent
+ * terminal panel absorbs [deltaPx].
  *
  * @param AreaNode         node        The subtree on one side of the dragged divider.
  * @param SplitOrientation orientation The dragged split's orientation (the drag axis).
@@ -231,17 +216,8 @@ private fun resizeEdgePanel(node: AreaNode, orientation: SplitOrientation, axisP
 }
 
 /**
- * The draggable divider between a split's two children.  Dragging it reports the pixel delta along the
- * split axis via [onDragByPx], bracketed by [onDragStarted] / [onDragStopped]; the parent
- * (SplitContainer) accumulates the deltas in a [SplitterDragSession] and rewrites its subtree with
- * [dragSplitBoundary].  Orientation picks both the bar's long axis and the drag axis: a Horizontal
- * split (children side by side) gets a vertical bar dragged horizontally; a Vertical split gets a
- * horizontal bar dragged vertically.
- *
- * All three callbacks are wrapped in rememberUpdatedState so the pointer path always invokes the
- * latest composition's closures even though the DraggableState itself is remembered once.  Per-delta
- * staleness of the captured node is neutralized by the caller's drag session, which rewrites from a
- * drag-start snapshot rather than the composed node.
+ * Draggable divider between a split's two children, reporting pixel deltas along the split axis.
+ * Callbacks are wrapped in `rememberUpdatedState` because the `DraggableState` is remembered once.
  *
  * @param SplitOrientation orientation   The parent split's orientation.
  * @param Function         onDragByPx    Receives the drag delta in pixels along the split axis.

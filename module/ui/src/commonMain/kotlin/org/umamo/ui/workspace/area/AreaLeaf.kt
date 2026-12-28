@@ -44,18 +44,14 @@ import org.umamo.ui.workspace.layout.SplitOrientation
 import org.umamo.ui.workspace.operationstrip.OperationStripHost
 import org.umamo.ui.workspace.stampsHoveredSurface
 
-/** The square hit size of each corner drag handle (matches Blender's small corner widget). */
+/** The hit size of each corner drag handle. */
 private val CORNER_HANDLE_SIZE_HEIGHT = 20.dp
 private val CORNER_HANDLE_SIZE_WIDTH = 15.dp
 
 /**
- * One leaf area: its header above the current space's content, with four corner drag handles for the
- * Blender-style join, dock, and split gesture.  The content is resolved from [LocalSpaceRegistry] by the
- * area's [LeafArea.space].
- *
- * The leaf reports its on-screen rectangle to the shared [LocalAreaDragController] (content-local, the
- * one space the drag overlay also uses) and evicts it on dispose, so a leaf consumed by a join cleans
- * up after itself.
+ * One leaf area: its header above the current space's content, with four corner drag handles for
+ * joining, docking, and splitting.  Reports its content-local bounds to [LocalAreaDragController] and
+ * removes them on dispose.
  *
  * @param LeafArea area      The area to render.
  * @param Function onCommand Sink for the header's and the corner gesture's structural edits.
@@ -64,8 +60,7 @@ private val CORNER_HANDLE_SIZE_WIDTH = 15.dp
 @Composable
 fun AreaLeaf(area: LeafArea, onCommand: (AreaCommand) -> Unit, modifier: Modifier = Modifier) {
 	val registry = LocalSpaceRegistry.current
-	// The open document's holder owns the scope, so a workspace tab switch - which disposes this leaf - does not
-	// cost the space its state; with no document (previews, tests) the leaf keeps one of its own.
+	// Owned by the open document so switching workspace tabs preserves per-area state.
 	val areaViewStates = LocalAreaViewStates.current
 	val scope = remember(area.id, areaViewStates) { areaViewStates?.scopeFor(area.id) ?: AreaScope(area.id) }
 	val colors = LocalUmamoColors.current
@@ -126,14 +121,8 @@ fun AreaLeaf(area: LeafArea, onCommand: (AreaCommand) -> Unit, modifier: Modifie
 		DisposableEffect(hoveredTracker, area.id) {
 			onDispose { hoveredTracker.releaseArea(area.id) }
 		}
-		// Both stamps assert the KIND the area had when touched, and a space change leaves the leaf alive
-		// under the same id - so the change itself settles them, without waiting for a pointer event over
-		// the area, which a header-dropdown switch followed by a key press or a command elsewhere never
-		// sends.  The outgoing kind's strip-host and viewport claims are released first: a document-wide
-		// operation fired from a panel would otherwise be routed to this area, whose host refuses a
-		// non-hosting kind, and its strip would show nowhere; Export Image would frame a viewport that is
-		// gone.  Then the area is re-stamped under the kind it hosts now, when it is
-		// the one the pointer last touched, so dispatch, the status bar, and the palette read the new space.
+		// Release the old kind's claims and re-stamp under the new kind immediately, since a header switch
+		// leaves the leaf alive under the same id without sending a pointer event.
 		DisposableEffect(hoveredTracker, area.id, area.space) {
 			hoveredTracker.restampKind(area.id, area.space)
 			onDispose { hoveredTracker.releaseKindClaims(area.id) }
@@ -144,10 +133,7 @@ fun AreaLeaf(area: LeafArea, onCommand: (AreaCommand) -> Unit, modifier: Modifie
 		modifier =
 			modifier
 				.fillMaxSize()
-				// One stamp for every space: the leaf knows its own kind, so a space cannot forget to
-				// report itself and a new SpaceKind is covered the day it is added.  On the leaf rather
-				// than the body so the HEADER counts as hovering the area - the outliner's search field
-				// lives there, and using it has to read as "the pointer is on the outliner".
+				// Stamp on the leaf rather than the body so hovering the header (e.g., search field) counts too.
 				.stampsHoveredSurface(hoveredTracker, area.id, area.space)
 				.onGloballyPositioned { leafCoords ->
 					val content = dragController?.contentCoords
@@ -177,8 +163,7 @@ fun AreaLeaf(area: LeafArea, onCommand: (AreaCommand) -> Unit, modifier: Modifie
 			}
 		}
 
-		// Corner handles last so they sit above the content for hit-testing.  They only capture a real drag
-		// (touch-slop), so a plain tap still falls through to header controls underneath the top corners.
+		// Drawn last so they sit above content for hit-testing; drag slop lets plain taps fall through.
 		if (dragController != null) {
 			for (corner in AreaCorner.entries) {
 				AreaCornerHandle(
@@ -193,10 +178,8 @@ fun AreaLeaf(area: LeafArea, onCommand: (AreaCommand) -> Unit, modifier: Modifie
 }
 
 /**
- * One corner drag handle: a small, invisible hit target showing the move cursor on hover and, on a real
- * drag, driving the shared [controller] through a corner drag.  Pointer positions are converted from this
- * handle's local space into the controller's content-local space via the captured coordinates, so the
- * drag is tracked correctly even after the pointer leaves the handle.
+ * One corner drag handle driving [controller] in content-local coordinates so drags stay tracked
+ * after the pointer leaves the handle.
  *
  * @param AreaDragController controller The shared corner-drag state.
  * @param String             areaId     The owning leaf's id (the drag's source).
@@ -239,8 +222,7 @@ private fun BoxScope.AreaCornerHandle(
 }
 
 /**
- * Converts a handle-local pointer [offset] into the controller's content-local space, or null when the
- * coordinates are not both attached (a transient layout state).
+ * Converts a handle-local [offset] into content-local space, or null if either node is detached.
  *
  * @param AreaDragController controller   Holds the content-space coordinates.
  * @param LayoutCoordinates? handleCoords The corner handle's coordinates.

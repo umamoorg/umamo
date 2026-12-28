@@ -34,12 +34,8 @@ import org.umamo.ui.workspace.layout.SplitOrientation
  */
 
 /**
- * Renders an area tree recursively: a [LeafArea] becomes an [AreaLeaf]; a [SplitNode] becomes a
- * [SplitContainer].  Two callbacks flow down: [onNodeChange] threads a rewritten subtree back up to the
- * root (used by splitter ratio drags), and [onCommand] carries structural edits (split / close /
- * switch) to the shell's reducer.  A leaf is wrapped in key(id) so its composition identity follows the
- * stable area id rather than its position: an area that takes another's place starts fresh instead of
- * inheriting the other's remembered state.
+ * Renders an area tree recursively.  Leaves are keyed by [LeafArea.id] so state follows area identity
+ * rather than tree position.
  *
  * @param AreaNode node                 The node to render.
  * @param Function onNodeChange         Receives a rewritten replacement for this node (ratio edits).
@@ -76,11 +72,8 @@ fun AreaTree(
 }
 
 /**
- * Lays out a split's two children with a divider between them, weighted by the node's ratio.  Each
- * child recurses through [AreaTree], threading its own rewrite back into the parent via [onNodeChange]
- * so an edit deep in the tree rebuilds only the path to the root.  A divider drag rewrites this node's
- * whole subtree through a [SplitterDragSession]; the ancestor onNodeChange chain (node.copy(first = ...))
- * stays value-correct under its publishes because a ratio drag never changes any ancestor's other fields.
+ * Lays out a split's two children with a [Splitter] between them.  Divider drags accumulate through a
+ * [SplitterDragSession] and rewrite this node's subtree via [onNodeChange].
  *
  * @param SplitNode node                 The split to lay out.
  * @param Function  onNodeChange         Receives the rewritten split.
@@ -98,12 +91,7 @@ private fun SplitContainer(
 ) {
 	val ratio = node.ratio.coerceIn(MIN_RATIO, 1f - MIN_RATIO)
 	var dragSession by remember { mutableStateOf<SplitterDragSession?>(null) }
-	// Release the persistence hold if this container leaves composition MID-DRAG (a keyboard-driven
-	// workspace switch or area close while the bar is held): whether draggable's onDragStopped fires
-	// on detach is not guaranteed, and a stranded drag-active flag would silently suppress structural
-	// layout saves until the next completed drag.  Guarded on the session so a normally-ended drag
-	// (session already cleared) never double-signals.  rememberUpdatedState because onDispose runs
-	// with the closure captured at first composition, which may hold a stale callback by then.
+	// Release the persistence hold if disposed mid-drag; onDragStopped is not guaranteed to fire on detach.
 	val currentOnSplitterDragChange by rememberUpdatedState(onSplitterDragChange)
 	DisposableEffect(Unit) {
 		onDispose {
@@ -112,11 +100,7 @@ private fun SplitContainer(
 			}
 		}
 	}
-	// Park this drag's cancel where the shell's Escape precedence can reach it (see
-	// SplitterDragCancelController): the session below is remembered per container, so nothing outside
-	// this composable could otherwise abort a divider drag.  Cleared by identity rather than blindly,
-	// because nested splits mean sibling containers run this same effect and must not blank the
-	// dragging one's callback.
+	// Expose cancel to the shell's Escape handler; clear by identity so sibling splits do not wipe it.
 	val splitterDragCancel = LocalSplitterDragCancel.current
 	val activeDragSession = dragSession
 	DisposableEffect(activeDragSession, splitterDragCancel) {
@@ -178,18 +162,13 @@ private fun SplitContainer(
 		val onDrag: (Float) -> Unit = { deltaPx ->
 			val activeSession = dragSession
 
-			// Escape already abandoned this drag and restored the starting ratio; swallow every further
-			// delta from the still-held pointer rather than rebasing, which would resume the drag.  The
-			// check precedes the ownsNode test so a structural edit landing after the cancel cannot
-			// resurrect it either.
+			// Ignore further deltas after Escape cancelled this drag so the held pointer cannot resume it.
 			if (activeSession == null || !activeSession.isCancelled) {
 				val session =
 					if (activeSession != null && activeSession.ownsNode(node)) {
 						activeSession
 					} else {
-						// A structural edit rewrote the tree mid-drag (a keyboard command while holding
-						// the bar), or the start callback was missed: rebase a fresh session on the live
-						// node so the drag continues from the tree as it now stands.
+						// Rebase when a structural edit replaced this node mid-drag or onDragStarted was missed.
 						SplitterDragSession(node, axisPx, minPx, splitterPx).also { rebased -> dragSession = rebased }
 					}
 				onNodeChange(session.accumulate(deltaPx))

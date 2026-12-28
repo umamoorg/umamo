@@ -11,18 +11,9 @@ import org.umamo.storage.UmamoLog
 import org.umamo.ui.action.CommandRegistry
 
 /**
- * The workspace layout's trips to and from a file: export the active workspace, export the whole layout,
- * and import either.  None of it touches a document, so it sits with the layout it moves rather than with
- * the app's document flows.
- *
- * An export writes the PERSISTED layout - the saved JSON from settings, which is what a rigger means by
- * "my layout" and what another install will load.  Layout edits reach settings through a debounce, though,
- * so an export first commits whatever the debounce is still holding: the file is the layout on screen,
- * never the one from a moment before the last split.
- *
- * An import never edits the layout itself: it parses the file and dispatches workspace.applyLayout or
- * workspace.appendWorkspace, so the shell's live layout state stays the single source of truth and a
- * whole-layout replace goes through the one confirm.
+ * File import and export for workspace layouts.  Exports flush [commitPendingLayout] before reading
+ * settings so pending edits are included.  Imports dispatch `workspace.applyLayout` or
+ * `workspace.appendWorkspace` rather than mutating layout state directly.
  *
  * @property Settings        settings            The settings the persisted layout is read from.
  * @property FilePicker      filePicker          The native open and save dialogs.
@@ -84,9 +75,7 @@ internal class WorkspaceLayoutFiles(
 	}
 
 	/**
-	 * Imports a layout or workspace file, detected by shape: a whole layout overwrites every workspace (the
-	 * shell confirms first), a single workspace is appended as a new tab, and anything else is rejected with
-	 * a log line and the current layout untouched.
+	 * Imports a layout or workspace JSON file, dispatching based on shape and logging invalid files.
 	 */
 	fun importWorkspace() {
 		scope.launch {
