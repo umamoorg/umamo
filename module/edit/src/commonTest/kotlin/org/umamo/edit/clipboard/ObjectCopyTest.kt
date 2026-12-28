@@ -4,6 +4,7 @@ import org.umamo.edit.SelectionTarget
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.OrgChild
+import org.umamo.runtime.model.ParameterNode
 import org.umamo.runtime.model.PartId
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -112,6 +113,21 @@ class ObjectCopyTest {
 			"the part's and the glue's as well, in the document's order, each as the document has it",
 		)
 		assertEquals(emptyList(), copyOf(SelectionTarget.Drawable(rig.loose)).model.parameters)
+	}
+
+	/** A paste into another document places the parameters it adds by these. */
+	@Test
+	fun parametersBringTheirGroupAndTheirLinkAndNoOthers() {
+		val arm = copyOf(SelectionTarget.Drawable(rig.arm)).model
+
+		assertEquals(model.parameterLinks, arm.parameterLinks)
+		assertEquals(model.parameterTree.first(), arm.parameterTree.first())
+		assertEquals(arm.parameters.drop(2).map { parameter -> ParameterNode.Param(parameter.id) }, arm.parameterTree.drop(1))
+
+		val hand = copyOf(SelectionTarget.Drawable(rig.hand)).model
+
+		assertEquals(emptyList(), hand.parameterLinks)
+		assertEquals(listOf<ParameterNode>(ParameterNode.Param(rig.upperPivot), ParameterNode.Param(rig.warpLattice)), hand.parameterTree, "a group with nothing in it is left out")
 	}
 
 	@Test

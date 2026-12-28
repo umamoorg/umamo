@@ -3,6 +3,7 @@ package org.umamo.edit.clipboard
 import org.umamo.edit.SelectionTarget
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
+import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
 import kotlin.reflect.KClass
@@ -28,9 +29,7 @@ class ObjectCopyReferenceTest {
 			"Drawable.textureSourceId" to "a key into the texture pages, which outlives the drawable it names",
 			"AtlasTile.replaces" to "the tile a reload superseded, which is not in the atlas any more",
 			"PuppetModel.rootPartId" to "the document's own, and a copy has none",
-			"ParameterLink.horizontal" to "how the panel pairs the document's parameters, which a copy does not hold",
-			"ParameterLink.vertical" to "as ParameterLink.horizontal",
-			"ParameterNode.Group.id" to "how the panel groups the document's parameters, which a copy does not hold",
+			"ParameterNode.Group.id" to "the group's own, which nothing names",
 		)
 
 	private val rig = ClipboardTestRig
@@ -142,7 +141,18 @@ class ObjectCopyReferenceTest {
 			model.sources.forEach { source -> add(source.id) }
 		}
 
-	private fun PuppetModel.pasted(objects: ObjectCopy): PastedObjects = withObjectsPasted(objects, PasteLanding.BesideOriginals()) { _, unwrapped, _ -> unwrapped }
+	private fun PuppetModel.pasted(objects: ObjectCopy, from: CopiedFrom = CopiedFrom.ThisDocument): PastedObjects =
+		withObjectsPasted(objects, PasteLanding.BesideOriginals(), from) { _, unwrapped, _ -> unwrapped }
+
+	/** What [pasted] added to the rig that names something else: its parts, drawables, deformers, and glue. */
+	private fun objectsIn(pasted: PastedObjects): List<Any> {
+		val copies: Set<Any> = (pasted.drawableCopies.values + pasted.deformerCopies.values + pasted.partCopies.values).toSet()
+
+		return pasted.model.parts.filter { part -> part.id in copies } +
+			pasted.model.drawables.filter { drawable -> drawable.id in copies } +
+			pasted.model.deformers.filter { deformer -> deformer.id in copies } +
+			pasted.model.glues.filterNot { glue -> model.glues.any { original -> original === glue } }
+	}
 
 	@Test
 	fun theRigHasOneOfEveryReference() {
@@ -159,11 +169,13 @@ class ObjectCopyReferenceTest {
 	fun aPasteIntoAnEmptyModelNamesNothingThatIsNotThere() {
 		val empty = PuppetModel(parameters = emptyList(), parts = emptyList(), deformers = emptyList(), drawables = emptyList(), rootChildren = emptyList(), rootPartId = null)
 
-		for (targets in everything.map { target -> listOf(target) } + listOf(everything)) {
-			val pasted = empty.pasted(model.objectCopyOf(targets) ?: continue).model
-			val held = heldBy(pasted)
+		for (from in listOf(CopiedFrom.ThisDocument, CopiedFrom.AnotherDocument(empty))) {
+			for (targets in everything.map { target -> listOf(target) } + listOf(everything)) {
+				val pasted = empty.pasted(model.objectCopyOf(targets) ?: continue, from).model
+				val held = heldBy(pasted)
 
-			assertEquals(emptyList(), idsIn(pasted).filter { found -> found.field !in leftAlone && found.id !in held }, "pasting $targets")
+				assertEquals(emptyList(), idsIn(pasted).filter { found -> found.field !in leftAlone && found.id !in held }, "pasting $targets from $from")
+			}
 		}
 	}
 
@@ -172,14 +184,35 @@ class ObjectCopyReferenceTest {
 	fun aPasteOfEverythingNamesOnlyTheCopies() {
 		val pasted = model.pasted(assertNotNull(model.objectCopyOf(everything)))
 		val copies: Set<Any> = (pasted.drawableCopies.values + pasted.deformerCopies.values + pasted.partCopies.values).toSet()
-		val pastedObjects =
-			pasted.model.parts.filter { part -> part.id in copies } +
-				pasted.model.drawables.filter { drawable -> drawable.id in copies } +
-				pasted.model.deformers.filter { deformer -> deformer.id in copies } +
-				pasted.model.glues.filterNot { glue -> model.glues.any { original -> original === glue } }
+		val pastedObjects = objectsIn(pasted)
 		val named = pastedObjects.flatMap(::idsIn).filter { found -> found.id is PartId || found.id is DrawableId || found.id is DeformerId }
 
 		assertEquals(model.parts.size + model.drawables.size + model.deformers.size + model.glues.size, pastedObjects.size)
 		assertEquals(emptyList(), named.filter { found -> found.field !in leftAlone && found.id !in copies })
+	}
+
+	/**
+	 * Pasted from another document that has every id this one has, an object must name only what was copied with it: no
+	 * part, drawable, or deformer by the same id, and none by the key of a texture either.
+	 */
+	@Test
+	fun aPasteFromAnotherDocumentNamesNothingOfThisOne() {
+		for (targets in everything.map { target -> listOf(target) } + listOf(everything)) {
+			val pasted = model.pasted(model.objectCopyOf(targets) ?: continue, CopiedFrom.AnotherDocument(model))
+			val copies: Set<Any> = (pasted.drawableCopies.values + pasted.deformerCopies.values + pasted.partCopies.values).toSet()
+			val named = objectsIn(pasted).flatMap(::idsIn).filter { found -> found.id is PartId || found.id is DrawableId || found.id is DeformerId }
+
+			assertEquals(emptyList(), named.filter { found -> found.id !in copies }, "pasting $targets")
+		}
+	}
+
+	/** Added as new, no pasted object may be left on a parameter of this document's. */
+	@Test
+	fun aPasteThatAddsItsParametersNamesNoneOfThisDocuments() {
+		val pasted = model.pasted(assertNotNull(model.objectCopyOf(everything)), CopiedFrom.AnotherDocument(model, matchingParameters = MatchingParameters.AddAsNew))
+		val named = objectsIn(pasted).flatMap(::idsIn).filter { found -> found.id is ParameterId }
+
+		assertTrue(named.isNotEmpty())
+		assertEquals(emptyList(), named.filter { found -> found.id !in pasted.addedParameters.values })
 	}
 }

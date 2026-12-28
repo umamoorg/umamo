@@ -11,10 +11,14 @@ import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.ParameterId
+import org.umamo.runtime.model.ParameterNode
 import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.deformerChain
 import org.umamo.runtime.model.withDerivedRenderRoot
+
+/** The keys of something that names a parameter and has none on it. */
+private val NO_KEYS = FloatArray(0)
 
 /**
  * Copied objects, with everything a paste needs to put them into a puppet.
@@ -24,7 +28,8 @@ import org.umamo.runtime.model.withDerivedRenderRoot
  * copied is left as it was, for the paste to resolve.
  *
  * @property PuppetModel                model         The copied parts and drawables, the copied deformers and the parents
- *   above them, and the glue, parameters, art tiles, and artwork entries those use.
+ *   above them, and the glue, parameters, art tiles, and artwork entries those use.  The parameters have the panel groups
+ *   they were in and the links between them.
  * @property List<DeformerId>           deformerIds   The deformers of [model] that were copied.  The others are there only
  *   to say where the art was, should its parent be gone by the time of the paste.
  * @property Set<SelectionTarget>       targets       Everything that was copied, what a copied part brought included.
@@ -133,8 +138,6 @@ fun PuppetModel.objectCopyOf(targets: Collection<SelectionTarget>, active: Selec
 			rootChildren = inPanelOrder(copiedChildren - heldChildren),
 			rootPartId = null,
 			glues = glues.filter { glue -> glue.meshA in drawableIds && glue.meshB in drawableIds },
-			parameterLinks = emptyList(),
-			parameterTree = emptyList(),
 			// The pages stay although most of what was packed on them is not here: a placement means nothing without the
 			// size of its page.
 			atlas = atlas.copy(tiles = tiles),
@@ -150,7 +153,13 @@ fun PuppetModel.objectCopyOf(targets: Collection<SelectionTarget>, active: Selec
 		}
 
 	return ObjectCopy(
-		model = copied.copy(parameters = parameters.filter { parameter -> parameter.id in usedParameters }).withDerivedRenderRoot(),
+		model =
+			copied
+				.copy(
+					parameters = parameters.filter { parameter -> parameter.id in usedParameters },
+					parameterLinks = parameterLinks.filter { link -> link.horizontal in usedParameters && link.vertical in usedParameters },
+					parameterTree = parameterTree.keepingOnly(usedParameters),
+				).withDerivedRenderRoot(),
 		deformerIds = deformerIds.toList(),
 		targets = copiedTargets,
 		active = active?.takeIf(copiedTargets::contains) ?: targets.last(copiedTargets::contains),
@@ -205,65 +214,82 @@ private fun PuppetModel.inPanelOrder(children: Set<OrgChild>): List<OrgChild> {
 }
 
 /**
- * Every parameter something in this model is keyed on: the geometry keys, channel tracks, and blend shapes with their
- * limits of each object, the keyed offsets of a skin, and the intensity track of a glue.
+ * These nodes of the Parameters panel with only some of the parameters, and without the groups that leaves empty.
+ *
+ * @param Set<ParameterId> ids The parameters to keep.
+ * @return List<ParameterNode> The nodes left.
+ */
+private fun List<ParameterNode>.keepingOnly(ids: Set<ParameterId>): List<ParameterNode> =
+	mapNotNull { node ->
+		when (node) {
+			is ParameterNode.Param -> node.takeIf { node.id in ids }
+			is ParameterNode.Group -> node.children.keepingOnly(ids).takeIf { children -> children.isNotEmpty() }?.let { children -> node.copy(children = children) }
+		}
+	}
+
+/**
+ * Every parameter something in this model is keyed on ([forEachKeyedParameter]).
  *
  * @return Set<ParameterId> The parameters in use.
  */
-internal fun PuppetModel.parameterIdsInUse(): Set<ParameterId> {
-	val used = HashSet<ParameterId>()
+internal fun PuppetModel.parameterIdsInUse(): Set<ParameterId> = buildSet { forEachKeyedParameter { id, _ -> add(id) } }
 
+/**
+ * Visits every place in this model that is keyed on a parameter: the geometry keys, channel tracks, and blend shapes with
+ * their limits of each object, the keyed offsets of a skin, and the intensity track of a glue.
+ *
+ * @param Function visit Given the parameter and the keys on it, which are none for a blend shape's limit.
+ */
+internal fun PuppetModel.forEachKeyedParameter(visit: (ParameterId, FloatArray) -> Unit) {
 	/**
-	 * Adds the parameters a keyform grid is keyed on.
+	 * Visits the parameters a keyform grid is keyed on.
 	 *
 	 * @param KeyformGrid<*>? grid The grid, or null for none.
 	 */
-	fun addAxes(grid: KeyformGrid<*>?) {
-		grid?.axes?.forEach { axis -> used.add(axis.parameterId) }
+	fun visitAxes(grid: KeyformGrid<*>?) {
+		grid?.axes?.forEach { axis -> visit(axis.parameterId, axis.keys) }
 	}
 
 	/**
-	 * Adds the parameters an object's channel tracks and blend shapes are keyed on.
+	 * Visits the parameters an object's channel tracks and blend shapes are keyed on.
 	 *
 	 * @param ChannelGrids               channelGrids The tracks.
 	 * @param List<BlendShapeBinding<*>> blendShapes  The blend shapes.
 	 */
-	fun addTracks(channelGrids: ChannelGrids, blendShapes: List<BlendShapeBinding<*>>) {
-		channelGrids.allAxes().forEach { axis -> used.add(axis.parameterId) }
+	fun visitTracks(channelGrids: ChannelGrids, blendShapes: List<BlendShapeBinding<*>>) {
+		channelGrids.allAxes().forEach { axis -> visit(axis.parameterId, axis.keys) }
 
 		for (binding in blendShapes) {
-			used.add(binding.parameterId)
-			binding.limits.forEach { limit -> used.add(limit.parameterId) }
+			visit(binding.parameterId, binding.keys)
+			binding.limits.forEach { limit -> visit(limit.parameterId, NO_KEYS) }
 		}
 	}
 
 	for (part in parts) {
-		addTracks(part.channelGrids, part.blendShapes)
+		visitTracks(part.channelGrids, part.blendShapes)
 	}
 
 	for (deformer in deformers) {
 		when (deformer) {
 			is Deformer.Warp -> {
-				addAxes(deformer.geometryGrid)
-				addTracks(deformer.channelGrids, deformer.blendShapes)
+				visitAxes(deformer.geometryGrid)
+				visitTracks(deformer.channelGrids, deformer.blendShapes)
 			}
 
 			is Deformer.Rotation -> {
-				addAxes(deformer.geometryGrid)
-				addTracks(deformer.channelGrids, deformer.blendShapes)
+				visitAxes(deformer.geometryGrid)
+				visitTracks(deformer.channelGrids, deformer.blendShapes)
 			}
 		}
 	}
 
 	for (drawable in drawables) {
-		addAxes(drawable.geometryGrid)
-		addTracks(drawable.channelGrids, drawable.blendShapes)
-		drawable.skin?.influences?.forEach { influence -> addAxes(influence.offsetGrid) }
+		visitAxes(drawable.geometryGrid)
+		visitTracks(drawable.channelGrids, drawable.blendShapes)
+		drawable.skin?.influences?.forEach { influence -> visitAxes(influence.offsetGrid) }
 	}
 
 	for (glue in glues) {
-		addTracks(glue.channelGrids, emptyList())
+		visitTracks(glue.channelGrids, emptyList())
 	}
-
-	return used
 }

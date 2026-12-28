@@ -311,7 +311,7 @@ class ObjectPasteTest {
 		val before = model.withParameterDeleted(rig.armGeometry)
 		val pasted = before.pasted(model.copyOf(drawable(rig.arm)))
 
-		assertEquals(listOf(rig.armGeometry), pasted.addedParameters)
+		assertEquals(mapOf(rig.armGeometry to rig.armGeometry), pasted.addedParameters)
 		assertEquals(before.parameters + model.parameters.first { parameter -> parameter.id == rig.armGeometry }, pasted.model.parameters)
 		assertEquals(before.parameterTree + ParameterNode.Param(rig.armGeometry), pasted.model.parameterTree)
 		assertEquals(model.parameters, model.pasted(model.copyOf(drawable(rig.arm))).model.parameters, "one the document has is used as it is")
@@ -326,7 +326,7 @@ class ObjectPasteTest {
 		val before = model.without(rig.lower).without(rig.upper).without(rig.warp).withParameterDeleted(rig.upperPivot).withParameterDeleted(rig.warpLattice)
 		val pasted = before.pasted(model.copyOf(drawable(rig.hand)))
 
-		assertEquals(emptyList(), pasted.addedParameters)
+		assertEquals(emptyMap(), pasted.addedParameters)
 		assertEquals(before.parameters, pasted.model.parameters)
 		assertEquals(before.parameterTree, pasted.model.parameterTree)
 	}
