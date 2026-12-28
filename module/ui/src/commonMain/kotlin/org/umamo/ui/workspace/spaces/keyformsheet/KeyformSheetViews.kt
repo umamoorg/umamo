@@ -19,7 +19,7 @@ internal val LocalKeyformSheetViews = staticCompositionLocalOf<KeyformSheetViews
  * stale between edits - the same dispatch-time-only rule as HoveredSurfaceTracker.
  *
  * @property Function selectedTracks The selection resolved against the area's current projection.
- * @property Function hasSelection   Whether the area has any selected keys.
+ * @property Function hasSelection   Whether any selected key is on a track the area shows.
  * @property Function frameAll       Resets the area's zoom window to the whole domain.
  * @property Function armBoxSelect   Arms the area's marquee, so the next drag selects a region of keys.
  */

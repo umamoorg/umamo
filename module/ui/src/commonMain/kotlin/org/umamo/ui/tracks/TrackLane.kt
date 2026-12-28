@@ -81,13 +81,13 @@ internal fun TrackLane(
 	val latestCallbacks =
 		rememberUpdatedState(
 			TrackLaneCallbacks(
-				onMarkClick = onMarkClick,
-				onTrackScrub = onTrackScrub,
-				onTrackScrubEnd = onTrackScrubEnd,
-				onMarkDrag = onMarkDrag,
-				onMarkDragEnd = onMarkDragEnd,
+				onMarkClick = onMarkClick?.let { report -> { mark, additive -> report(row, mark, additive) } },
+				onTrackScrub = onTrackScrub?.let { report -> { value, additive -> report(row, value, additive) } },
+				onTrackScrubEnd = onTrackScrubEnd?.let { report -> { value -> report(row, value) } },
+				onMarkDrag = onMarkDrag?.let { report -> { mark, value -> report(row, mark, value) } },
+				onMarkDragEnd = onMarkDragEnd?.let { report -> { mark, value -> report(row, mark, value) } },
 				onLaneHover = onLaneHover,
-				snapTargets = snapTargets,
+				snapTargets = snapTargets?.let { targetsFor -> { mark -> targetsFor(row, mark) } },
 			),
 		)
 	// The row rides along on the exit report, so a receiver can ignore an exit for a row it is no longer
@@ -142,7 +142,7 @@ internal fun TrackLane(
 					// nothing and neither selection nor dragging would work.  Deciding between them from a single
 					// stream is the only way they cannot fight.
 					.pointerInput(row.key, markRadiusPx) {
-						trackLaneGestureLoop(row, latestAxis, markRadiusPx, touchSlop, latestEditableMarks, latestCallbacks, drag)
+						trackLaneGestureLoop(latestAxis, markRadiusPx, touchSlop, latestEditableMarks, latestCallbacks, drag)
 					},
 		) {
 			// Read HERE rather than in composition: a group drag changes its offset, and a mark drag its

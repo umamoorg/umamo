@@ -26,6 +26,7 @@ import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.Part
 import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.ui.kit.SCROLLBAR_THICKNESS
 import org.umamo.ui.tracks.TRACK_MARK_RADIUS
 import org.umamo.ui.tracks.TrackAxis
 import org.umamo.ui.tracks.laneMarkOffsetX
@@ -198,6 +199,42 @@ internal fun ComposeUiTest.lanePoint(harness: ParametersPanelHarness, rowKey: St
 	val markRadiusPx = with(density) { TRACK_MARK_RADIUS.toPx() }
 
 	return Offset(lane.left + laneMarkOffsetX(axis, value, lane.width, markRadiusPx), lane.center.y)
+}
+
+/**
+ * The point on a section's ruler where [value] is drawn, in the panel body's pixels.  Found from one of the ruler's labels,
+ * since a section with no tracks has no lane to go by.
+ *
+ * @param ParametersPanelHarness harness     The mounted harness.
+ * @param ParameterId            parameterId The section's parameter.
+ * @param Float                  value       The domain value.
+ * @param String                 tickLabel   A label that this ruler alone shows.
+ * @return Offset The point.
+ */
+@OptIn(ExperimentalTestApi::class)
+internal fun ComposeUiTest.rulerPoint(harness: ParametersPanelHarness, parameterId: ParameterId, value: Float, tickLabel: String): Offset {
+	val (domainStart, domainEnd) = parameterDomain(harness.session.model.value.parameters.first { candidate -> candidate.id == parameterId })
+
+	return rulerPoint(harness, TrackAxis(domainStart, domainEnd), value, tickLabel)
+}
+
+/**
+ * The point on the ruler over [domain] where [value] is drawn, in the panel body's pixels.
+ *
+ * @param ParametersPanelHarness harness   The mounted harness.
+ * @param TrackAxis              domain    What the ruler rules, before the zoom.
+ * @param Float                  value     The domain value.
+ * @param String                 tickLabel A label that this ruler alone shows.
+ * @return Offset The point.
+ */
+@OptIn(ExperimentalTestApi::class)
+internal fun ComposeUiTest.rulerPoint(harness: ParametersPanelHarness, domain: TrackAxis, value: Float, tickLabel: String): Offset {
+	val sheet = panelBoundsOf(onNodeWithTag(PANEL_SHEET_TAG))
+	val rulerLeft = sheet.left + with(density) { (harness.sheetViewState.labelColumnWidth + 1.dp).toPx() }
+	val rulerWidth = sheet.right - with(density) { SCROLLBAR_THICKNESS.toPx() } - rulerLeft
+	val markRadiusPx = with(density) { TRACK_MARK_RADIUS.toPx() }
+
+	return Offset(rulerLeft + laneMarkOffsetX(harness.sheetViewState.window.axisOver(domain), value, rulerWidth, markRadiusPx), sheetBoundsOfText(tickLabel).center.y)
 }
 
 /**

@@ -26,7 +26,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -314,18 +313,20 @@ class KeyformSheetSurfaceTest {
 			assertFalse(harness.sheetViewState.boxSelectArmed)
 		}
 
-	/** A parameter nothing is keyed on shows a notice, and registers no command surface until it has tracks. */
+	/** A parameter nothing is keyed on shows a notice, and the sheet has no keys to give the commands until it has tracks. */
 	@Test
-	fun anEmptySheetSaysSoAndRegistersNoSurface() =
+	fun anEmptySheetSaysSoAndHasNoKeysToGive() =
 		runComposeUiTest {
 			val harness = mountSheet(listOf(PanelIds.breath))
+			runOnIdle { harness.session.setKeySelection(setOf(geometryKey2)) }
+			val sheet = assertNotNull(harness.keyformSheetViews.resolve(PANEL_SHEET_AREA_ID))
 			assertTrue(showsText(harness.text.sheetNoTracks))
-			assertNull(harness.keyformSheetViews.resolve(PANEL_SHEET_AREA_ID), "an empty sheet offers the commands nothing")
+			assertFalse(sheet.hasSelection(), "the selected key is on a parameter the sheet does not show")
 
 			runOnIdle { harness.session.setParameterSelection(ParameterSelection.of(PanelIds.bodyX)) }
 			waitForIdle()
 			assertFalse(showsText(harness.text.sheetNoTracks))
-			assertNotNull(harness.keyformSheetViews.resolve(PANEL_SHEET_AREA_ID))
+			assertTrue(sheet.hasSelection())
 		}
 
 	/** A filter that hides every track says so, rather than claiming nothing is keyed. */

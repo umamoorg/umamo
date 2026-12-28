@@ -78,7 +78,8 @@ internal fun SectionHeader(name: String, collapsed: Boolean, onToggle: () -> Uni
 }
 
 /**
- * One parameter's ruler and tracks.
+ * One parameter's ruler and tracks.  With no tracks to show there is the ruler alone, which still says where the parameter
+ * is and scrubs it.
  *
  * Split out from [KeyformSheetSpace] so each section's marks recompose against their own projection and
  * playhead rather than the whole sheet's.
@@ -149,6 +150,13 @@ internal fun KeyformSheetSection(
 			.collect { value -> posedValue = value }
 	}
 	val playhead = posedValue ?: parameter.default
+	// Clamped at the model boundary too, not only in the lane: the lane clamps to the VISIBLE window, which is a
+	// subrange, but this is the call that reaches the evaluator - and a pose outside the parameter's range brackets
+	// nothing, so every entity keyed on it disappears.  The minOf/maxOf form tolerates a reversed (min > max) range from
+	// a malformed import, like every sibling clamp in this feature - a plain coerceIn throws on one mid-gesture.
+	val scrubTo: (Float) -> Unit = { value ->
+		liveParams?.preview(parameter.id, value.coerceIn(minOf(parameter.min, parameter.max), maxOf(parameter.min, parameter.max)))
+	}
 	val rows =
 		remember(projection, selectedKeys, parameter.id) {
 			projection.rows.map { row -> row.withSelection(parameter.id, selectedKeys) }
@@ -211,15 +219,7 @@ internal fun KeyformSheetSection(
 				onStageSelectedKeys(emptySet())
 			}
 
-			// Clamped again at the model boundary, not only in the lane: the lane clamps to the VISIBLE
-			// window, which is a subrange, but this is the call that reaches the evaluator - and a pose
-			// outside the parameter's range brackets nothing, so every entity keyed on it disappears.
-			// The minOf/maxOf form tolerates a reversed (min > max) range from a malformed import, like
-			// every sibling clamp in this feature - a plain coerceIn throws on one mid-gesture.
-			liveParams?.preview(
-				parameter.id,
-				value.coerceIn(minOf(parameter.min, parameter.max), maxOf(parameter.min, parameter.max)),
-			)
+			scrubTo(value)
 		},
 		// One undo step per gesture, at its end - the same contract a slider drag has.
 		onTrackScrubEnd = { _, _ ->
@@ -230,6 +230,10 @@ internal fun KeyformSheetSection(
 			// composition's snapshot of a selection the press has since changed.
 			session?.setKeySelection(session.keySelection.value)
 		},
+		// The ruler moves the playhead and nothing else, so the selected keys can be looked at from another pose.
+		onRulerScrub = scrubTo,
+		onRulerScrubEnd = { liveParams?.commit(setOf(parameter.id)) },
+		rulerSnapTargets = { scrubSnapTargets(projection.rows, projection.groupRowKeys) },
 		// A drag works on the selection, and a mark that is not selected is selected as the drag starts:
 		// its keys replace the selection, as a click on it would.  STAGED, so the release records that
 		// selection and the move as one step.  The whole selection then follows the mark under the hand
@@ -345,14 +349,14 @@ private fun trackRowDecorOf(ownerKind: KeyformOwnerKind?, icons: UmamoIcons, col
 	}
 
 /**
- * The centered muted notice shown where the sheet, or one section of it, has nothing to draw.
+ * The muted notice a section shows centered under its ruler when it has no tracks to draw.
  *
- * @param String   message  The notice.
- * @param Modifier modifier The notice's extent: the whole sheet, or a section's width.
+ * @param String message          The notice.
+ * @param Dp     labelColumnWidth The label column's width, which the notice stays clear of.
  */
 @Composable
-internal fun EmptySheetNotice(message: String, modifier: Modifier = Modifier) {
-	Box(modifier = modifier.padding(12.dp), contentAlignment = Alignment.Center) {
+internal fun EmptySectionNotice(message: String, labelColumnWidth: Dp) {
+	Box(modifier = Modifier.fillMaxWidth().padding(start = labelColumnWidth).padding(12.dp), contentAlignment = Alignment.Center) {
 		Text(
 			text = message,
 			style = LocalUmamoTypography.current.bodyMedium,
@@ -362,7 +366,7 @@ internal fun EmptySheetNotice(message: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * What an empty sheet, or an empty section, says: that the filters hide its rows, or that nothing is keyed.
+ * What a section with no rows says: that the filters hide them, or that nothing is keyed.
  *
  * "Nothing is keyed" and "you hid it" are opposite diagnoses, and only one of them is the user's own doing -
  * saying the first while a filter is eating the rows sends them looking for a rig problem that is not there.
@@ -371,5 +375,5 @@ internal fun EmptySheetNotice(message: String, modifier: Modifier = Modifier) {
  * @return String The notice.
  */
 @Composable
-internal fun emptySheetMessage(hiddenByFilter: Boolean): String =
+internal fun emptySectionMessage(hiddenByFilter: Boolean): String =
 	stringResource(if (hiddenByFilter) Res.string.keyform_sheet_all_filtered else Res.string.keyform_sheet_no_tracks)
