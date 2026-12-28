@@ -132,7 +132,7 @@ internal fun clipboardCommands(
 	fun holdObjects(session: EditorSession, argument: Any?): ObjectCopy? {
 		val selection = selectionFor(argument, session)
 		val objects = session.model.value.objectCopyOf(selection.targets, selection.active) ?: return null
-		clipboard.content = ClipboardContent.Objects(objects, session.documentKey, art?.snapshot() ?: SourceArtRasters { null })
+		clipboard.content = ClipboardContent.Objects(objects, session.documentKey, art ?: SourceArtRasters { null })
 
 		return objects
 	}

@@ -101,22 +101,22 @@ val AtlasTileId.revision: Int
 	}
 
 /**
- * The id the next reload of [previous]'s lineage mints: the lineage root with the revision after
- * [previous]'s, skipping any id [taken] already holds so a lineage can never collide with a tile the
- * document happens to name that way.
+ * The id the next reload of [previous]'s lineage mints: the lineage root with the first revision after
+ * [previous]'s that is free.
  *
  * @param AtlasTileId previous The tile being superseded.
- * @param Set         taken    Every tile id the document has.
+ * @param Function    isTaken  Whether an id is not free: a tile of the document has it, or it has stood for other
+ *   pixels than the new tile's since the document was opened.
  * @return AtlasTileId The new tile's id.
  */
-fun reloadTileId(previous: AtlasTileId, taken: Set<AtlasTileId>): AtlasTileId {
+fun reloadTileId(previous: AtlasTileId, isTaken: (AtlasTileId) -> Boolean): AtlasTileId {
 	val root = previous.lineageRoot
 	var revision = previous.revision + 1
 
 	while (true) {
 		val candidate = AtlasTileId("${root.raw}$TILE_REVISION_SEPARATOR$revision")
 
-		if (candidate !in taken) {
+		if (!isTaken(candidate)) {
 			return candidate
 		}
 

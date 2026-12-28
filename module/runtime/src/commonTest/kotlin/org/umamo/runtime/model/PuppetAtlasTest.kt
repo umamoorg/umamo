@@ -212,4 +212,14 @@ class PuppetAtlasTest {
 		assertNull(unpackedTile("t1").source, "a tile with no retained binding has none")
 		assertTrue(modelOf(PuppetAtlas.Empty).sources.isEmpty(), "a document with no linked art lists no sources")
 	}
+
+	@Test
+	fun aReloadTakesTheFirstFreeRevisionOfItsLineage() {
+		val root = AtlasTileId("art-0/lyid:1")
+		val taken = setOf(AtlasTileId("art-0/lyid:1~1"), AtlasTileId("art-0/lyid:1~2"))
+
+		assertEquals(AtlasTileId("art-0/lyid:1~1"), reloadTileId(root) { false })
+		assertEquals(AtlasTileId("art-0/lyid:1~3"), reloadTileId(root) { candidate -> candidate in taken })
+		assertEquals(AtlasTileId("art-0/lyid:1~5"), reloadTileId(AtlasTileId("art-0/lyid:1~4")) { candidate -> candidate in taken }, "a revision never goes back")
+	}
 }

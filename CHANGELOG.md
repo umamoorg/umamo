@@ -68,6 +68,7 @@ Umamo is early alpha.
 ### Fixed
 * Edit Mode: Merge at Last no longer merges at the wrong vertex when more than one mesh is being edited.
 * Format: CMO3 and MOC3 export no longer writes a period in the IDs of duplicated objects.
+* Format: When relinking artwork on an opened CMO3 and then reloading it will no longer refer to the original artwork tile.
 * Format: CMO3 export no longer leaves a glue behind in the file after one of its meshes was deleted.
 * Format: CMO3 export no longer leaves a glue without a part after deleting the part that held it.  This could crash the Cubism 5.4 editor when opening the file.
 * Format: CMO3 export now updates which part a drawable or part belongs to after it is moved, and writes it for parts created in Umamo.
@@ -82,6 +83,8 @@ Umamo is early alpha.
 * Outliner: Undo and redo no longer scroll the list when the selected row is already in view.
 * Parameters: Undoing the first change to a newly added parameter now moves its slider back.
 * Pose Mode: Finishing a transform where it started no longer marks the lattice as having an unkeyed pose.
+* Sources: Reloading, relinking, or importing artwork after undoing the same action earlier no longer writes an UMA file with the first instance of the artwork from before the undo.
+* Sources: When reloading after deleting artwork now properly saves the deleted version instead.
 * UI: Clicking into a number field and leaving it without typing anything no longer rounds the value.
 * UI: Remove buttons in the Masked By list are no longer covered by the scrollbar.
 * UI: Tooltips no longer block the first click on a control underneath them.

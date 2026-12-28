@@ -320,11 +320,8 @@ class ReloadArtworkFlowTest {
 		}
 
 	@Test
-	fun aReloadAfterAnUndoReusesTheReplacementIdAndTheStoreServesTheNewPixels() =
+	fun aReloadAfterAnUndoMintsAnIdOfItsOwnAndTheStoreKeepsBothPixels() =
 		runBlocking {
-			// The replacement id is minted past the ids the model holds, so reload, undo, reload mints
-			// `~1` twice.  The raster store is document-lifetime and its cached read (the UV editor's pick
-			// surface) may have answered `~1` after the first reload; it must answer the second's pixels now.
 			val load = buildArtDocument(InMemoryArt(listOf(layerA, layerB)), FileKind.Psd, "a.psd", "/art/a.psd", options)
 			val document = assertIs<ArtDocument>(assertIs<DocumentLoad.Loaded>(load).document)
 			val session = EditorSession(document.puppet, document.liveParams.values)
@@ -342,6 +339,7 @@ class ReloadArtworkFlowTest {
 				)
 			val before = session.model.value
 			val tileA1 = AtlasTileId("art-0/lyid:1~1")
+			val tileA2 = AtlasTileId("art-0/lyid:1~2")
 
 			assertEquals(ReloadArtworkResult.Applied, runReloadArtwork(host, ReloadArtworkRequest(listOf(ReloadEntry(sourceId, InMemoryArt(listOf(layerARepainted, layerB)), "hash-v2")), options), areaId = null))
 			assertTrue(session.model.value.atlas.tileById.containsKey(tileA1))
@@ -352,12 +350,13 @@ class ReloadArtworkFlowTest {
 
 			val repaintedAgain = InMemoryLayer("lyid:1", "A", 0, LayerBounds(10, 10, 10, 10), solidRaster(10, 10, 7))
 			assertEquals(ReloadArtworkResult.Applied, runReloadArtwork(host, ReloadArtworkRequest(listOf(ReloadEntry(sourceId, InMemoryArt(listOf(repaintedAgain, layerB)), "hash-v3")), options), areaId = null))
-			assertTrue(session.model.value.atlas.tileById.containsKey(tileA1), "the replacement id is minted again")
-			assertEquals(10, session.model.value.atlas.tileById.getValue(tileA1).width)
-			val secondPixels = assertNotNull(document.artRasters.rasterFor(tileA1), "the cached read answers the second reload")
-			assertEquals(7.toByte(), secondPixels.rgba[0], "with the second reload's pixels, not the cached first")
+			assertFalse(session.model.value.atlas.tileById.containsKey(tileA1), "the id stood for the first reload's pixels")
+			assertEquals(10, session.model.value.atlas.tileById.getValue(tileA2).width)
+			val secondPixels = assertNotNull(document.artRasters.rasterFor(tileA2), "the cached read answers the second reload")
+			assertEquals(7.toByte(), secondPixels.rgba[0])
 			assertEquals(10, secondPixels.width)
-			assertSame(secondPixels, document.artRasters.decodeRaster(tileA1), "one instance from both reads")
+			assertSame(secondPixels, document.artRasters.decodeRaster(tileA2), "one instance from both reads")
+			assertSame(firstPixels, document.artRasters.rasterFor(tileA1), "the first reload's pixels stay under its id")
 			follower.cancel()
 		}
 

@@ -274,7 +274,11 @@ internal fun rebindingsOf(plan: ReloadPlan, base: PuppetModel, art: SourceArt): 
 			Rebinding.VisibilityFollowed(base.drawables.firstOrNull { drawable -> drawable.id == drawableId }?.name ?: drawableId.raw, visible)
 		}
 
-	return rebound + retired + followed
+	return buildList {
+		addAll(rebound)
+		addAll(retired)
+		addAll(followed)
+	}
 }
 
 /**
@@ -300,16 +304,6 @@ internal fun reportRebindings(operation: String, rebindings: List<Rebinding>) {
 		}
 	}
 }
-
-/**
- * The document's pixels for a tile as the planner reads them: the raster store's decoded image,
- * rewrapped.
- *
- * @param SourceArtRasters artRasters The document's raster store.
- * @return Function The lookup, null for a tile the store cannot decode.
- */
-private fun oldRasterLookup(artRasters: SourceArtRasters): (AtlasTileId) -> LayerRaster? =
-	{ tileId -> artRasters.decodeRaster(tileId)?.let { decoded -> LayerRaster(decoded.width, decoded.height, decoded.rgba) } }
 
 /**
  * Applies [request]'s files to [base] one after another and packs the tiles they replaced or added
@@ -344,7 +338,7 @@ private suspend fun reloadOutcome(
 	var matched = 0
 	var missing = 0
 	var visibility = 0
-	val oldRasterOf = oldRasterLookup(artRasters)
+	val oldRasterOf = tileRasterLookup(artRasters)
 
 	for (entry in request.entries) {
 		val planned =
@@ -542,10 +536,7 @@ internal suspend fun adjustReloadArtwork(host: AtlasRepackHost, record: Adjustab
 		is ReloadOutcome.Reloaded -> {}
 	}
 
-	host.artRasters.addDecoded(outcome.decodedByTile)
-	prewarmPages(host, outcome.model, outcome.textures)
-
-	if (!host.session.amendLastCommit(record, outcome.model)) {
+	if (!landAdjustment(host, record, outcome.model, outcome.textures, outcome.decodedByTile)) {
 		UmamoLog.info("reload artwork: the adjustment was superseded before it landed; nothing was applied")
 
 		return
@@ -553,20 +544,6 @@ internal suspend fun adjustReloadArtwork(host: AtlasRepackHost, record: Adjustab
 
 	publish(outcome.suggestions)
 	reportReload(outcome, outcome.model)
-}
-
-/**
- * Pre-warms the session's page resolver with the pages a pass composed, when it composed any; a pass
- * that packed nothing leaves the resolver to the pages it already holds.
- *
- * @param AtlasRepackHost host     The session's resolver.
- * @param PuppetModel     model    The model whose atlas the pages belong to.
- * @param PuppetTextures? textures The pages, or null when the pass packed nothing.
- */
-private fun prewarmPages(host: AtlasRepackHost, model: PuppetModel, textures: PuppetTextures?) {
-	if (textures != null) {
-		host.sessionAtlasPages?.prewarm(model.atlas, textures)
-	}
 }
 
 /**
@@ -660,7 +637,7 @@ private fun planRelinkOf(base: PuppetModel, request: RelinkArtworkRequest, optio
 	val art = request.art ?: return null
 	val pairs = request.tileIds.map { tileId -> tileId to request.ref.layerKey }
 
-	return ArtworkReloadPlanner.planMatches(base, request.ref.sourceId, art, pairs, options, oldRasterLookup(artRasters), inventory = request.inventory, retire = request.retire.toSet())
+	return ArtworkReloadPlanner.planMatches(base, request.ref.sourceId, art, pairs, options, tileRasterLookup(artRasters), inventory = request.inventory, retire = request.retire.toSet())
 }
 
 /**
@@ -791,10 +768,7 @@ internal suspend fun adjustRelinkArtwork(host: AtlasRepackHost, record: Adjustab
 		is ReloadOutcome.Reloaded -> {}
 	}
 
-	host.artRasters.addDecoded(outcome.decodedByTile)
-	prewarmPages(host, outcome.model, outcome.textures)
-
-	if (!host.session.amendLastCommit(record, outcome.model)) {
+	if (!landAdjustment(host, record, outcome.model, outcome.textures, outcome.decodedByTile)) {
 		UmamoLog.info("relink artwork: the adjustment was superseded before it landed; nothing was applied")
 
 		return

@@ -128,15 +128,17 @@ private sealed interface AddArtworkOutcome {
 	/**
 	 * The additions appended and packed.
 	 *
-	 * @property SourceArtAdditions added    The bridge's delta, pixels, and notes.
-	 * @property PuppetModel        model    The base with the additions appended and packed.
-	 * @property PuppetTextures     textures The pages the pack composed, index-parallel to the model's.
-	 * @property List               notices  The bridge's notes plus every added tile the pack left unplaced.
+	 * @property SourceArtAdditions added         The bridge's delta, pixels, and notes.
+	 * @property PuppetModel        model         The base with the additions appended and packed.
+	 * @property PuppetTextures     textures      The pages the pack composed, index-parallel to the model's.
+	 * @property Map                decodedByTile The added tiles' pixels, for the document's raster store.
+	 * @property List               notices       The bridge's notes plus every added tile the pack left unplaced.
 	 */
 	class Added(
 		val added: SourceArtAdditions,
 		val model: PuppetModel,
 		val textures: PuppetTextures,
+		val decodedByTile: Map<AtlasTileId, DecodedImage>,
 		val notices: List<SourceArtImportNotice>,
 	) : AddArtworkOutcome
 }
@@ -203,7 +205,7 @@ internal fun addArtworkOptionsOf(parameters: List<OperatorParameter>, fallback: 
  * @param PuppetModel            base               The model the additions join.
  * @param AddArtworkRequest      request            The file.
  * @param SourceArtImportOptions options            The placement, threshold, and margin to import with.
- * @param SourceArtRasters       artRasters         The document's raster store.
+ * @param SourceArtRasters       artRasters         The document's raster store (read, never written here).
  * @param Boolean                premultipliedAlpha The document's texture-convention flag.
  * @param ProgressHandle?        progress           Counts the birth meshes and says when the atlas packs, or null.
  * @return AddArtworkOutcome The outcome, [AddArtworkOutcome.NothingToAdd] when the file has no layer with art to add.
@@ -217,7 +219,7 @@ private suspend fun addArtworkOutcome(
 	progress: ProgressHandle? = null,
 ): AddArtworkOutcome {
 	val offset = SourceArtImport.offsetFor(base, request.art, options)
-	val named = SourceArtImport.additionsFor(request.art.placedBy(offset), request.descriptor, options, base, offset = offset)
+	val named = SourceArtImport.additionsFor(request.art.placedBy(offset), request.descriptor, options, base, tileRasterLookup(artRasters), offset = offset)
 	// The birth meshes land before the pack, which reserves each tile by its meshes' reach.
 	val added = named.withBirths(resolveBirths(named.pendingBirths, request.births, progress))
 
@@ -241,13 +243,12 @@ private suspend fun addArtworkOutcome(
 	// document behave like opening that art did.  Authored axes are never replaced.
 	val seeded = if (framed.parameters.isEmpty()) SourceArtImport.withSeedParameters(framed, options.parameters) else framed
 	val decodedByTile = added.rasterByTile.mapValues { (_, raster) -> request.decodedFor(raster) }
-	artRasters.addDecoded(decodedByTile)
 	val decode: (AtlasTileId) -> DecodedImage? = { tileId -> decodedByTile[tileId] ?: artRasters.decodeRaster(tileId) }
 	progress?.stage(ProgressLabels.ATLAS_PACKING)
 
 	return when (val packed = packNewTilesAround(seeded, added.additions.tiles.mapTo(HashSet()) { tile -> tile.id }, decode, premultipliedAlpha, added.notices)) {
 		is PackAroundOutcome.Refused -> AddArtworkOutcome.Refused(packed.refusals)
-		is PackAroundOutcome.Packed -> AddArtworkOutcome.Added(added, packed.model, packed.textures, packed.notices)
+		is PackAroundOutcome.Packed -> AddArtworkOutcome.Added(added, packed.model, packed.textures, decodedByTile, packed.notices)
 	}
 }
 
@@ -442,6 +443,7 @@ suspend fun runAddArtwork(host: AtlasRepackHost, request: AddArtworkRequest, are
 		return false
 	}
 
+	host.artRasters.addDecoded(outcome.decodedByTile)
 	val drawableCount = outcome.added.additions.drawables.size
 	val committed = session.commitArtworkAdded(request.descriptor.name, drawableCount, outcome.model)
 	host.sessionAtlasPages?.prewarm(committed.atlas, outcome.textures)
@@ -490,9 +492,7 @@ internal suspend fun adjustAddArtwork(host: AtlasRepackHost, record: AdjustableO
 		is AddArtworkOutcome.Added -> {}
 	}
 
-	host.sessionAtlasPages?.prewarm(outcome.model.atlas, outcome.textures)
-
-	if (!host.session.amendLastCommit(record, outcome.model)) {
+	if (!landAdjustment(host, record, outcome.model, outcome.textures, outcome.decodedByTile)) {
 		UmamoLog.info("add artwork: the adjustment was superseded before it landed; nothing was applied")
 
 		return

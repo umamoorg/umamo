@@ -190,15 +190,6 @@ internal fun matchThresholdOf(parameters: List<OperatorParameter>, fallback: Flo
 	(parameters.floatValue(MatchParameterKeys.THRESHOLD, fallback * 100f) / 100f).coerceIn(0f, 1f)
 
 /**
- * The document's pixels for a tile as the matcher and planner read them.
- *
- * @param SourceArtRasters artRasters The document's raster store.
- * @return Function The lookup, null for a tile the store cannot decode.
- */
-private fun tileRasterLookup(artRasters: SourceArtRasters): (AtlasTileId) -> LayerRaster? =
-	{ tileId -> artRasters.decodeRaster(tileId)?.let { decoded -> LayerRaster(decoded.width, decoded.height, decoded.rgba) } }
-
-/**
  * Scores [sourceId]'s unresolved bindings against [art]: the model's inventory refreshed against the
  * read art (so a file never reloaded still scores), the tiles' pixels and the art's layers handed
  * to the matcher - the one scorer the reload planner runs before it mints.
@@ -587,10 +578,7 @@ private suspend fun adjustMatch(
 		}
 
 		is MatchOutcome.Applied -> {
-			host.artRasters.addDecoded(outcome.decodedByTile)
-			prewarm(host, outcome.model, outcome.textures)
-
-			if (!host.session.amendLastCommit(record, outcome.model)) {
+			if (!landAdjustment(host, record, outcome.model, outcome.textures, outcome.decodedByTile)) {
 				UmamoLog.info("$operation: the adjustment was superseded before it landed; nothing was applied")
 
 				return
@@ -711,24 +699,11 @@ private inline fun landMatch(
 
 	host.artRasters.addDecoded(outcome.decodedByTile)
 	val committed = commit(outcome.model)
-	prewarm(host, committed, outcome.textures)
+	prewarmPages(host, committed, outcome.textures)
 	publish(outcome.suggestions)
 	reportMatch(operation, outcome, committed)
 
 	return true
-}
-
-/**
- * Pre-warms the session's page resolver with the pages a pass composed, when it composed any.
- *
- * @param AtlasRepackHost host     The session's resolver.
- * @param PuppetModel     model    The model whose atlas the pages belong to.
- * @param PuppetTextures? textures The pages, or null when the pass packed nothing.
- */
-private fun prewarm(host: AtlasRepackHost, model: PuppetModel, textures: PuppetTextures?) {
-	if (textures != null) {
-		host.sessionAtlasPages?.prewarm(model.atlas, textures)
-	}
 }
 
 /**

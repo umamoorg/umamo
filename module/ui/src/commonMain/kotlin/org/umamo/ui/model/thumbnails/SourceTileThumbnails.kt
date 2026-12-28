@@ -24,9 +24,7 @@ private const val TILE_PREVIEW_EDGE = 128
  * show the layer.  Each is fitted into a transparent square by the premultiplied area average every CMO3
  * layer icon is drawn with, so an edge stays clean at any reduction.
  *
- * A preview is valid only while the store hands back the same raster instance for its tile.  A reload,
- * its undo, and a second reload mint the same tile id twice with different pixels, and the store's
- * addDecoded replaces the first, so a cache keyed on the id alone would show the first reload's art.
+ * A preview is valid only while the store hands back the same raster instance for its tile.
  *
  * CALLER-CONFINED like [SourceArtRasters.rasterFor], which it calls: every call must come from the UI
  * thread.  Sharing that store's decode means a later UV editor view of the same layer decodes nothing.

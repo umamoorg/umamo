@@ -49,7 +49,7 @@ sealed interface ClipboardContent {
 	 *
 	 * @property ObjectCopy       objects   The objects.
 	 * @property DocumentKey      document  The document they were copied from.
-	 * @property SourceArtRasters art       The pixels of the tiles they are drawn from, as they were at the copy.
+	 * @property SourceArtRasters art       The pixels of the tiles they are drawn from.
 	 * @property LastPaste?       lastPaste The last paste of them, or null before the first.
 	 */
 	data class Objects(

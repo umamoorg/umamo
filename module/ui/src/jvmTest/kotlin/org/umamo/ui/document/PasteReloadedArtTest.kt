@@ -69,7 +69,7 @@ class PasteReloadedArtTest {
 			)
 
 		fun copy(target: SelectionTarget) {
-			clipboard.content = ClipboardContent.Objects(assertNotNull(session.model.value.objectCopyOf(listOf(target))), session.documentKey, document.artRasters.snapshot())
+			clipboard.content = ClipboardContent.Objects(assertNotNull(session.model.value.objectCopyOf(listOf(target))), session.documentKey, document.artRasters)
 		}
 
 		suspend fun paste() {

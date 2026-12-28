@@ -360,7 +360,7 @@ class SourceArtImportTest {
 				atlas = fresh.atlas.copy(tiles = fresh.atlas.tiles.take(1)),
 			)
 
-		val added = SourceArtImport.additionsFor(fixture(), ArtSourceDescriptor("second.psd", null, "psd"), SourceArtImportOptions(), existing).additions
+		val added = SourceArtImport.additionsFor(fixture(), ArtSourceDescriptor("second.psd", null, "psd"), SourceArtImportOptions(), existing, { null }).additions
 		assertEquals(ArtSourceId("art-1"), added.source.id, "the source continues past art-0")
 		assertEquals((4..9).map { index -> DrawableId("ArtMesh$index") }, added.drawables.map { drawable -> drawable.id }, "drawables continue past ArtMesh3")
 		assertEquals((3..6).map { index -> PartId("Part$index") }, added.parts.map { part -> part.id }, "parts continue past Part2")
@@ -368,7 +368,7 @@ class SourceArtImportTest {
 		assertTrue(added.tiles.all { tile -> tile.source?.sourceId == ArtSourceId("art-1") })
 		assertEquals(5, added.rootChildren.size, "the file's own top-level order, to append after the existing children")
 
-		val overBlank = SourceArtImport.additionsFor(fixture(), descriptor, SourceArtImportOptions(), fresh.copy(drawables = emptyList(), parts = emptyList(), rootChildren = emptyList(), atlas = PuppetAtlas.Empty, sources = emptyList())).additions
+		val overBlank = SourceArtImport.additionsFor(fixture(), descriptor, SourceArtImportOptions(), fresh.copy(drawables = emptyList(), parts = emptyList(), rootChildren = emptyList(), atlas = PuppetAtlas.Empty, sources = emptyList()), { null }).additions
 		assertEquals(fresh.drawables.map { drawable -> drawable.id }, overBlank.drawables.map { drawable -> drawable.id }, "over a blank model the additions are the fresh import's")
 	}
 
@@ -400,7 +400,7 @@ class SourceArtImportTest {
 			)
 		val gained = setOf("lyid:11", "lyid:8", "lyid:9", "lyid:10")
 
-		val added = SourceArtImport.additionsFor(wholeFile, descriptor, SourceArtImportOptions(), existing, underSource = ArtSourceId("art-0"), layerKeys = gained).additions
+		val added = SourceArtImport.additionsFor(wholeFile, descriptor, SourceArtImportOptions(), existing, { null }, underSource = ArtSourceId("art-0"), layerKeys = gained).additions
 		val byName = added.drawables.associateBy { drawable -> drawable.name }
 		assertEquals(listOf("Cap", "Brow", "Lash", "Tail"), added.drawables.map { drawable -> drawable.name }, "only the named layers are minted, top-most first")
 		assertEquals(listOf("Lashes", "Tail"), added.parts.map { part -> part.name }, "only the folders the document has no part for are minted; Head, Body, Arm, and Solo are not")
@@ -420,10 +420,28 @@ class SourceArtImportTest {
 			"the top layer goes before the root's first folder; Brow after Face (the empty layer above it shows nothing); the new Lashes folder after Brow; the new Tail folder after Arm",
 		)
 
-		val fresh = SourceArtImport.additionsFor(wholeFile, ArtSourceDescriptor("other.psd", null, "psd"), SourceArtImportOptions(), existing).additions
+		val fresh = SourceArtImport.additionsFor(wholeFile, ArtSourceDescriptor("other.psd", null, "psd"), SourceArtImportOptions(), existing, { null }).additions
 		assertEquals(listOf("Head", "Lashes", "Body", "Arm", "Tail", "Solo"), fresh.parts.map { part -> part.name }, "a NEW file still mints every folder it has, in pre-order")
 		assertTrue(fresh.insertions.isEmpty(), "and appends its whole tree after the root")
 		assertEquals(OrgChild.Drawable(fresh.drawables.first { drawable -> drawable.name == "Cap" }.id), fresh.rootChildren.first())
+	}
+
+	/** A tile bound to another layer since keeps its lineage, so the layer it came from starts one of its own. */
+	@Test
+	fun anAddedLayerTakesNoLineageTheDocumentHas() {
+		val imported = SourceArtImport.fromSourceArt(fixture(), descriptor).puppet
+		val eyeId = AtlasTileId("art-0/lyid:1")
+
+		fun addedBeside(vararg standing: String): AtlasTileId {
+			val tiles = standing.map { rawId -> imported.atlas.tileById.getValue(eyeId).copy(id = AtlasTileId(rawId)) }
+			val existing = imported.copy(atlas = imported.atlas.copy(tiles = tiles))
+
+			return SourceArtImport.additionsFor(fixture(), descriptor, SourceArtImportOptions(), existing, { null }, underSource = ArtSourceId("art-0"), layerKeys = setOf("lyid:1")).additions.tiles.single().id
+		}
+
+		assertEquals(eyeId, addedBeside("art-0/lyid:2"))
+		assertEquals(AtlasTileId("art-0/lyid:1#1"), addedBeside("art-0/lyid:1~3"))
+		assertEquals(AtlasTileId("art-0/lyid:1#2"), addedBeside("art-0/lyid:1~3", "art-0/lyid:1#1~1"))
 	}
 
 	/** Two layers sharing a weak key still get distinct tiles, disambiguated by draw order. */
@@ -512,7 +530,7 @@ class SourceArtImportTest {
 	fun additionsRecordTheOffsetTheFileWasPlacedBy() {
 		val existing = SourceArtImport.fromSourceArt(fixture(), descriptor).puppet
 		val offset = CanvasOffset(50, 20)
-		val added = SourceArtImport.additionsFor(fixture().placedBy(offset), ArtSourceDescriptor("second.psd", null, "psd"), SourceArtImportOptions(), existing, offset = offset).additions
+		val added = SourceArtImport.additionsFor(fixture().placedBy(offset), ArtSourceDescriptor("second.psd", null, "psd"), SourceArtImportOptions(), existing, { null }, offset = offset).additions
 
 		assertEquals(50 to 20, added.source.offsetX to added.source.offsetZ, "the new record keeps the offset")
 		val eye = assertNotNull(added.drawables.first { drawable -> drawable.name == "Eye" }.mesh)
@@ -520,7 +538,7 @@ class SourceArtImportTest {
 		assertEquals(150 to 30, added.source.layers.first { row -> row.name == "Eye" }.let { row -> row.left to row.top }, "the inventory row is in the document frame")
 
 		val listed = existing.copy(sources = existing.sources.map { source -> source.copy(offsetX = 8, offsetZ = 9) })
-		val underListed = SourceArtImport.additionsFor(fixture(), descriptor, SourceArtImportOptions(), listed, underSource = ArtSourceId("art-0"), layerKeys = setOf("lyid:1"), offset = offset).additions
+		val underListed = SourceArtImport.additionsFor(fixture(), descriptor, SourceArtImportOptions(), listed, { null }, underSource = ArtSourceId("art-0"), layerKeys = setOf("lyid:1"), offset = offset).additions
 		assertEquals(8 to 9, underListed.source.offsetX to underListed.source.offsetZ, "a listed file's record keeps its own offset")
 	}
 
@@ -581,7 +599,7 @@ class SourceArtImportTest {
 
 		fun thresholdOf(importThreshold: Int, atlasThreshold: Int): Int {
 			val host = existing.copy(atlas = existing.atlas.copy(composition = AtlasComposition(alphaThreshold = atlasThreshold)))
-			val added = SourceArtImport.additionsFor(fixture(), descriptor, SourceArtImportOptions(alphaThreshold = importThreshold, birthMesh = automatic), host)
+			val added = SourceArtImport.additionsFor(fixture(), descriptor, SourceArtImportOptions(alphaThreshold = importThreshold, birthMesh = automatic), host, { null })
 
 			return added.pendingBirths.map { birth -> birth.settings.alphaThreshold }.distinct().single()
 		}

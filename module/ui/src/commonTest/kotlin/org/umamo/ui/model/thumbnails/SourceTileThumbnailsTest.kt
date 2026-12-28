@@ -68,10 +68,7 @@ class SourceTileThumbnailsTest {
 		assertSame(thumbnails.thumbnailFor(tile), thumbnails.thumbnailFor(tile))
 	}
 
-	/**
-	 * A reload, its undo, and a second reload mint one tile id twice with different pixels, and the store
-	 * hands out the second.  The preview has to follow it rather than keep the first reload's art.
-	 */
+	/** The preview follows the instance the store hands out. */
 	@Test
 	fun aReplacedRasterIsRefitted() {
 		val rasters = SourceArtRasters { solid(8, 8, Color.Red) }

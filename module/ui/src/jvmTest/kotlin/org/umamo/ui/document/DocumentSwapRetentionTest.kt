@@ -63,7 +63,7 @@ class DocumentSwapRetentionTest {
 					model.drawables.forEach { drawable -> add(SelectionTarget.Drawable(drawable.id)) }
 					model.deformers.forEach { deformer -> add(SelectionTarget.Deformer(deformer.id)) }
 				}
-			clipboard.content = ClipboardContent.Objects(assertNotNull(model.objectCopyOf(targets)), session.documentKey, document.artRasters.snapshot())
+			clipboard.content = ClipboardContent.Objects(assertNotNull(model.objectCopyOf(targets)), session.documentKey, document.artRasters)
 			runBlocking { clipboard.releaseDocument(session.documentKey) }
 		}
 
