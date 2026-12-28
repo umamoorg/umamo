@@ -174,7 +174,7 @@ class CommandTableOrderTest {
 		val sheets = KeyformSheetViews()
 		val commands =
 			historyCommands(null, availability, OperationStripState()) +
-				clipboardCommands(null, availability, EditorClipboard(), ScrubCancelController(), routing, sheets, null) +
+				clipboardCommands(null, availability, EditorClipboard(), ScrubCancelController(), routing, sheets, null, null) +
 				objectCommands(null, null, availability) +
 				transformCommands(null, routing, availability) +
 				selectCommands(null, routing, sheets, availability) +

@@ -88,7 +88,7 @@ class KeyClipboardCommandsTest {
 
 		fun registryOver(session: EditorSession): CommandRegistry {
 			val registry = CommandRegistry()
-			registry.registerAll(clipboardCommands(session, SessionAvailability(session), clipboard, scrubCancel, CommandRouting({ hovered }, { HoveredSurface("lastViewport", SpaceKind.Viewport2D) }), sheets, pasteObjectsLauncher(pasteHost(session), clipboard)))
+			registry.registerAll(clipboardCommands(session, SessionAvailability(session), clipboard, scrubCancel, CommandRouting({ hovered }, { HoveredSurface("lastViewport", SpaceKind.Viewport2D) }), sheets, null, pasteObjectsLauncher(pasteHost(session), clipboard)))
 
 			return registry
 		}

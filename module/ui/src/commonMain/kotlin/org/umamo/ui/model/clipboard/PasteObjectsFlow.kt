@@ -40,13 +40,11 @@ internal fun pasteObjectsLauncher(host: AtlasRepackHost, clipboard: EditorClipbo
 	 * @param Map<SelectionTarget, SelectionTarget> copies What the paste made of each object.
 	 */
 	fun remember(held: ClipboardContent.Objects, copies: Map<SelectionTarget, SelectionTarget>) {
-		if (clipboard.content === held) {
-			clipboard.content = held.copy(lastPaste = copies)
-		}
+		clipboard.update(held.objects) { current -> current.copy(lastPaste = LastPaste(host.session.documentKey, copies)) }
 	}
 
 	return { held, clickedRow, editsObjects ->
-		val prepared = host.session.preparedPaste(held.objects, held.lastPaste, clickedRow ?: host.session.selection.value.active)
+		val prepared = host.session.preparedPaste(held.objects, held.lastPastedIn(host.session.documentKey), clickedRow ?: host.session.selection.value.active)
 
 		if (prepared.objects.tilesToPack.isEmpty()) {
 			remember(held, host.session.commitPaste(prepared))

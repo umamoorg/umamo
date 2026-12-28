@@ -855,7 +855,7 @@ class ModalKeyLadderTest {
 		val session = session()
 		val clipboard = EditorClipboard()
 		val registry = CommandRegistry()
-		registry.registerAll(clipboardCommands(session, SessionAvailability(session), clipboard, ScrubCancelController(), CommandRouting { null }, KeyformSheetViews(), pasteObjectsLauncher(pasteHost(session), clipboard)))
+		registry.registerAll(clipboardCommands(session, SessionAvailability(session), clipboard, ScrubCancelController(), CommandRouting { null }, KeyformSheetViews(), null, pasteObjectsLauncher(pasteHost(session), clipboard)))
 		val keymap = Keymap.fromSpecs(keymapPresetSpecs("default"))
 		val typing = ShellModalState(inlineEditController = RecordingInlineEdit().controller, commandRegistry = registry, keymap = keymap, editorSession = session)
 		val drawableCount = session.model.value.drawables.size

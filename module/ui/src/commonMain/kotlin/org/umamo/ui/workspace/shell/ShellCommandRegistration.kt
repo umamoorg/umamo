@@ -259,7 +259,7 @@ internal fun RegisterShellCommands(
 			commandRegistry.registerAll(
 				buildList {
 					addAll(historyCommands(editorSession, availability, operationStrip))
-					addAll(clipboardCommands(editorSession, availability, clipboard, controllers.scrubCancel, routing, keyformSheetViews, pasteObjects))
+					addAll(clipboardCommands(editorSession, availability, clipboard, controllers.scrubCancel, routing, keyformSheetViews, artRasters, pasteObjects))
 					addAll(objectCommands(editorSession, selection, availability))
 					addAll(relationCommands(editorSession, controllers.relationPick, routing, availability))
 					addAll(parameterCommands(editorSession, availability))

@@ -19,14 +19,26 @@ import kotlin.concurrent.Volatile
  * retained graph's PNG bytes ([fromPng]); an artwork-origin document, whose reader already decoded
  * every layer, supplies one over those rasters directly.
  *
- * @property Function decode Yields a tile's decoded pixels, or null when it has none or they will not
+ * @property Function decode  Yields a tile's decoded pixels, or null when it has none or they will not
  *   decode.  Called from any thread, possibly several at once, so it must share nothing mutable - and
  *   it must return the SAME instance for the same tile on every call when it can, because the
  *   renderer's texture cache and the viewport's freshness test compare decoded images by identity.
+ * @property Function readPng Yields the PNG a tile's pixels are decoded from, or null when they come from
+ *   no PNG.  Called from any thread, like [decode].
+ * @param Map rasters What [addDecoded] had added to the store this one is a [snapshot] of.
  */
-class SourceArtRasters(
+class SourceArtRasters private constructor(
 	private val decode: (AtlasTileId) -> DecodedImage?,
+	private val readPng: (AtlasTileId) -> ByteArray?,
+	rasters: Map<AtlasTileId, DecodedImage>,
 ) {
+	/**
+	 * A store whose pixels come from no PNG.
+	 *
+	 * @param Function decode Yields a tile's decoded pixels, or null.
+	 */
+	constructor(decode: (AtlasTileId) -> DecodedImage?) : this(decode, { null }, emptyMap())
+
 	// A null value is a remembered failure (no bytes, or bytes that will not decode), which is why this
 	// is not a getOrPut - getOrPut treats a stored null as absent and would retry the decode every time.
 	private val decodedByTile = HashMap<AtlasTileId, DecodedImage?>()
@@ -36,7 +48,7 @@ class SourceArtRasters(
 	// volatile reference, so the off-thread repack decode sees a complete map or the previous one,
 	// never a half-written one.
 	@Volatile
-	private var added: Map<AtlasTileId, DecodedImage> = emptyMap()
+	private var added: Map<AtlasTileId, DecodedImage> = rasters
 
 	/**
 	 * Adds already-decoded rasters for tiles the injected decoder knows nothing about - the layers of
@@ -100,6 +112,27 @@ class SourceArtRasters(
 	 */
 	fun decodeRaster(tileId: AtlasTileId): DecodedImage? = added[tileId] ?: decode(tileId)
 
+	/**
+	 * A tile's pixels as a PNG, for keeping them outside the document: the one they were read from where there is
+	 * one, copied without a decode, else an encode.  Safe to call from any thread, like [decodeRaster].
+	 *
+	 * @param AtlasTileId tileId The tile to read.
+	 * @return ByteArray? The PNG, not to be written to, or null when the tile has no usable pixels.
+	 */
+	fun pngOf(tileId: AtlasTileId): ByteArray? {
+		val raster = added[tileId] ?: return readPng(tileId) ?: decode(tileId)?.let(::encodeAtlasPng)
+
+		return encodeAtlasPng(raster)
+	}
+
+	/**
+	 * A store that keeps answering as this one does now, whatever is added to this one later.  It is for holding on
+	 * to a tile across edits, since a reload can give the tile's id other pixels ([rasterFor]).
+	 *
+	 * @return SourceArtRasters The store.  It reads from where this one does, and so keeps that in memory.
+	 */
+	fun snapshot(): SourceArtRasters = SourceArtRasters(decode, readPng, added)
+
 	companion object {
 		/**
 		 * A store over encoded PNG bytes - the CMO3 case, where every tile's pixels sit in the retained
@@ -109,15 +142,19 @@ class SourceArtRasters(
 		 * @return SourceArtRasters The store; bytes that will not decode read as no raster.
 		 */
 		fun fromPng(readBytes: (AtlasTileId) -> ByteArray?): SourceArtRasters =
-			SourceArtRasters { tileId ->
-				readBytes(tileId)?.let { bytes ->
-					try {
-						val image = PngCodec.read(bytes)
-						DecodedImage(image.rgba, image.width, image.height)
-					} catch (_: Exception) {
-						null
+			SourceArtRasters(
+				decode = { tileId ->
+					readBytes(tileId)?.let { bytes ->
+						try {
+							val image = PngCodec.read(bytes)
+							DecodedImage(image.rgba, image.width, image.height)
+						} catch (_: Exception) {
+							null
+						}
 					}
-				}
-			}
+				},
+				readPng = readBytes,
+				rasters = emptyMap(),
+			)
 	}
 }

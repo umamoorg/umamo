@@ -76,7 +76,7 @@ class PasteObjectsFlowTest {
 
 	/** A session that had both drawables, one of them copied and then deleted with its tile. */
 	private class Deleted(val session: EditorSession, val objects: ObjectCopy) {
-		val clipboard = EditorClipboard().apply { content = ClipboardContent.Objects(objects, session.documentKey) }
+		val clipboard = EditorClipboard().apply { content = ClipboardContent.Objects(objects, session.documentKey, SourceArtRasters { null }) }
 		val held get() = assertIs<ClipboardContent.Objects>(clipboard.content)
 	}
 
@@ -115,7 +115,7 @@ class PasteObjectsFlowTest {
 			assertEquals(stepsBefore + 1, rig.session.historyView.value.steps.size, "the paste and its pack are one step")
 			assertEquals(setOf<SelectionTarget>(SelectionTarget.Drawable(gone)), rig.session.selection.value.targets)
 			assertEquals("notice.clipboard.pasted", rig.session.notice.value?.messageKey)
-			assertEquals(mapOf<SelectionTarget, SelectionTarget>(SelectionTarget.Drawable(gone) to SelectionTarget.Drawable(gone)), rig.held.lastPaste, "the next paste goes after this one")
+			assertEquals(mapOf<SelectionTarget, SelectionTarget>(SelectionTarget.Drawable(gone) to SelectionTarget.Drawable(gone)), rig.held.lastPastedIn(rig.session.documentKey), "the next paste goes after this one")
 
 			rig.session.undo()
 			assertSame(before, rig.session.model.value)
@@ -126,7 +126,7 @@ class PasteObjectsFlowTest {
 		val session = EditorSession(model())
 		val objects = assertNotNull(session.model.value.objectCopyOf(listOf(SelectionTarget.Drawable(gone))))
 		val clipboard = EditorClipboard()
-		val held = ClipboardContent.Objects(objects, session.documentKey)
+		val held = ClipboardContent.Objects(objects, session.documentKey, art)
 		clipboard.content = held
 
 		pasteObjectsLauncher(pasteHost(session), clipboard)(held, null) { true }
@@ -169,7 +169,7 @@ class PasteObjectsFlowTest {
 		runTest {
 			val rig = deleted()
 			pasteObjectsLauncher(pasteHost(rig.session, this, art), rig.clipboard)(rig.held, null) { true }
-			val newer = ClipboardContent.Objects(assertNotNull(rig.session.model.value.objectCopyOf(listOf(SelectionTarget.Drawable(staying)))), rig.session.documentKey)
+			val newer = ClipboardContent.Objects(assertNotNull(rig.session.model.value.objectCopyOf(listOf(SelectionTarget.Drawable(staying)))), rig.session.documentKey, art)
 			rig.clipboard.content = newer
 			joinLaunched()
 

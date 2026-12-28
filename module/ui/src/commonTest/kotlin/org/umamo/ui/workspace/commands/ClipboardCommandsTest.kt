@@ -44,7 +44,7 @@ class ClipboardCommandsTest {
 
 		fun registryOver(session: EditorSession?): CommandRegistry {
 			val registry = CommandRegistry()
-			registry.registerAll(clipboardCommands(session, SessionAvailability(session), clipboard, scrubCancel, CommandRouting { null }, KeyformSheetViews(), session?.let { live -> pasteObjectsLauncher(pasteHost(live), clipboard) }))
+			registry.registerAll(clipboardCommands(session, SessionAvailability(session), clipboard, scrubCancel, CommandRouting { null }, KeyformSheetViews(), null, session?.let { live -> pasteObjectsLauncher(pasteHost(live), clipboard) }))
 
 			return registry
 		}
@@ -139,10 +139,10 @@ class ClipboardCommandsTest {
 
 		commands.invoke("edit.copy")
 		commands.invoke("edit.paste")
-		assertEquals(mapOf<SelectionTarget, SelectionTarget>(left to rig.drawable("left_001")), assertIs<ClipboardContent.Objects>(window.clipboard.content).lastPaste)
+		assertEquals(mapOf<SelectionTarget, SelectionTarget>(left to rig.drawable("left_001")), assertIs<ClipboardContent.Objects>(window.clipboard.content).lastPastedIn(session.documentKey))
 
 		commands.invoke("edit.copy")
-		assertEquals(emptyMap(), assertIs<ClipboardContent.Objects>(window.clipboard.content).lastPaste)
+		assertNull(assertIs<ClipboardContent.Objects>(window.clipboard.content).lastPaste)
 	}
 
 	@Test

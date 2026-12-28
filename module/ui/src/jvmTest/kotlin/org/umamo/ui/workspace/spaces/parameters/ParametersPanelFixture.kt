@@ -888,6 +888,7 @@ internal fun ComposeUiTest.mountParametersPanel(harness: ParametersPanelHarness)
 				harness.scrubCancel,
 				CommandRouting { hovered },
 				harness.keyformSheetViews,
+				harness.sourceArt,
 				pasteObjectsLauncher(pasteHost(harness.session), harness.clipboard),
 			),
 		)

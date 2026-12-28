@@ -37,6 +37,7 @@ import org.umamo.ui.model.SessionAtlasPages
 import org.umamo.ui.model.artwork.refuseArtworkAdd
 import org.umamo.ui.model.clipboard.EditorClipboard
 import org.umamo.ui.model.clipboard.LocalEditorClipboard
+import org.umamo.ui.model.clipboard.ReleaseClosedDocuments
 import org.umamo.ui.progress.LocalProgressTracker
 import org.umamo.ui.progress.ProgressTracker
 import org.umamo.ui.resources.Res
@@ -176,6 +177,7 @@ fun EditorApp(
 	LaunchedEffect(sessionAtlasPages) {
 		sessionAtlasPages?.follow()
 	}
+	ReleaseClosedDocuments(session?.documentKey, clipboard, scope)
 	// An artwork import that could not carry everything as drawn says so once, on the status bar; the
 	// detail is already in the log.  Keyed on the session as well, so the notice lands on the session
 	// that owns the new document rather than the one being torn down.

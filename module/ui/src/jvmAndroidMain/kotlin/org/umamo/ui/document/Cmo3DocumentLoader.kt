@@ -13,7 +13,6 @@ import org.umamo.render.SourceArtRasters
 import org.umamo.render.UndecodablePagePolicy
 import org.umamo.render.buildPuppetTextures
 import org.umamo.render.withSkinsRestingAtTheDefaultPose
-import org.umamo.runtime.model.AtlasTileId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.storage.UmamoLog
 import org.umamo.ui.viewport.LiveParams
@@ -25,7 +24,7 @@ import org.umamo.ui.viewport.initialLiveParams
  * source artwork (for render), live params.
  *
  * The retained graph and its archive stay exactly as the file was opened for the document's life: no
- * export writes into them, so everything that reads them - the raster store, [tilePng], a source read's
+ * export writes into them, so everything that reads them - the raster store, a source read's
  * decomposed layers, a UMA save, and each export's working copy - sees the imported art, and none of
  * those reads, on whichever thread, races a write.
  */
@@ -42,13 +41,6 @@ class Cmo3Document(
 	 * and a save of it derives its pages instead.
 	 */
 	val pageSet: AtlasPageSet = AtlasPageSet.EMPTY,
-	/**
-	 * A tile's layer PNG as the CMO3 embedded it when opened, or null for a tile the graph has no image for -
-	 * the same lookup the raster store decodes through, exposed so a save can copy the bytes without a
-	 * decode.  An imported tile's bytes never change: a reload supersedes the tile with a new id rather than
-	 * rewriting this one, and an export rewrites the layer only in its own working copy.
-	 */
-	val tilePng: (AtlasTileId) -> ByteArray? = { null },
 	override val refusedChains: List<RefusedChain> = emptyList(),
 	/**
 	 * The file's own chains, for a MOC3 export to write the puppet's skins back onto.  A CMO3 export reads them
@@ -114,8 +106,7 @@ internal fun buildCmo3Document(cmo3: Cmo3Model, name: String, path: String): Doc
 	// supplier, which defers every raster to first request so opening a model with hundreds of layers
 	// costs no more than opening one without.
 	val tileResources = imported.atlasIngest.imageResourceByTile
-	val tilePng: (AtlasTileId) -> ByteArray? = { tileId -> tileResources[tileId]?.let(cmo3::extractLayerPng) }
-	val artRasters = SourceArtRasters.fromPng(tilePng)
+	val artRasters = SourceArtRasters.fromPng { tileId -> tileResources[tileId]?.let(cmo3::extractLayerPng) }
 
-	return DocumentLoad.Loaded(Cmo3Document(path, cmo3, puppet, textures, artRasters, initialLiveParams(puppet), pageSet, tilePng, imported.refusedChains, storedChains))
+	return DocumentLoad.Loaded(Cmo3Document(path, cmo3, puppet, textures, artRasters, initialLiveParams(puppet), pageSet, imported.refusedChains, storedChains))
 }

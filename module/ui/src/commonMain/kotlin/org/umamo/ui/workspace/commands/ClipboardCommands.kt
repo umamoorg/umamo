@@ -11,6 +11,7 @@ import org.umamo.edit.clipboard.cutKeys
 import org.umamo.edit.clipboard.keyCopyOf
 import org.umamo.edit.clipboard.objectCopyOf
 import org.umamo.edit.clipboard.pasteKeys
+import org.umamo.render.SourceArtRasters
 import org.umamo.runtime.model.KeyformTrackRef
 import org.umamo.runtime.model.Parameter
 import org.umamo.ui.action.Command
@@ -49,6 +50,7 @@ import org.umamo.ui.workspace.spaces.keyformsheet.sheetKeyRefOf
  * @param CommandRouting        routing       Says whether the pointer is over a keyform sheet, and where a paste of keys shows
  *   its settings.
  * @param KeyformSheetViews     keyformSheets The open keyform sheets.
+ * @param SourceArtRasters?     art           The open document's art, or null when it keeps none.
  * @param Function?             pasteObjects  Pastes copied objects into the open document (pasteObjectsLauncher), handed
  *   them, the Outliner row Paste was picked on or null to go by the active object, and whether objects can be edited at
  *   the moment it is called; null when no document is open.
@@ -61,6 +63,7 @@ internal fun clipboardCommands(
 	scrubCancel: ScrubCancelController,
 	routing: CommandRouting,
 	keyformSheets: KeyformSheetViews,
+	art: SourceArtRasters?,
 	pasteObjects: ((held: ClipboardContent.Objects, clickedRow: SelectionTarget?, editsObjects: () -> Boolean) -> Unit)?,
 ): List<Command> {
 	/**
@@ -129,7 +132,7 @@ internal fun clipboardCommands(
 	fun holdObjects(session: EditorSession, argument: Any?): ObjectCopy? {
 		val selection = selectionFor(argument, session)
 		val objects = session.model.value.objectCopyOf(selection.targets, selection.active) ?: return null
-		clipboard.content = ClipboardContent.Objects(objects, session.documentKey)
+		clipboard.content = ClipboardContent.Objects(objects, session.documentKey, art?.snapshot() ?: SourceArtRasters { null })
 
 		return objects
 	}

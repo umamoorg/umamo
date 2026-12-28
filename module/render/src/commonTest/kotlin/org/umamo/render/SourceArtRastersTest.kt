@@ -13,6 +13,7 @@ import org.umamo.runtime.model.layerPixelOf
 import org.umamo.runtime.model.layerUvAffineOf
 import org.umamo.runtime.model.layerUvsFromAtlasUvs
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -302,6 +303,39 @@ class SourceArtRastersTest {
 
 		assertNotNull(store.rasterFor(tileId), "the store it was added to has it")
 		assertNull(other.rasterFor(tileId), "another document's store does not")
+	}
+
+	/** Bytes the store reads from are handed out as they are, since an encode of the same pixels need not give them back. */
+	@Test
+	fun aPngIsTheOneReadFromOrAnEncodeOfTheRaster() {
+		val png = onePixelPng()
+		val fromPng = SourceArtRasters.fromPng { requested -> if (requested == AtlasTileId("a")) png else null }
+		val decoded = SourceArtRasters { requested -> if (requested == AtlasTileId("a")) DecodedImage(byteArrayOf(5, 6, 7, 8), 1, 1) else null }
+
+		assertSame(png, fromPng.pngOf(AtlasTileId("a")))
+		assertContentEquals(byteArrayOf(5, 6, 7, 8), PngCodec.read(assertNotNull(decoded.pngOf(AtlasTileId("a")))).rgba)
+		assertNull(fromPng.pngOf(AtlasTileId("missing")))
+		assertNull(decoded.pngOf(AtlasTileId("missing")))
+
+		fromPng.addDecoded(mapOf(AtlasTileId("a") to DecodedImage(byteArrayOf(9, 9, 9, 9), 1, 1)))
+		assertContentEquals(byteArrayOf(9, 9, 9, 9), PngCodec.read(assertNotNull(fromPng.pngOf(AtlasTileId("a")))).rgba, "what was added wins here too")
+	}
+
+	/** A reload can give an id other pixels, and a snapshot was taken to keep the ones the id had. */
+	@Test
+	fun aSnapshotKeepsThePixelsItWasTakenOver() {
+		val reused = AtlasTileId("art-0/lyid:1~1")
+		val first = DecodedImage(byteArrayOf(1, 2, 3, 4), 1, 1)
+		val store = SourceArtRasters.fromPng { requested -> if (requested == AtlasTileId("base")) onePixelPng() else null }
+		store.addDecoded(mapOf(reused to first))
+		val snapshot = store.snapshot()
+
+		store.addDecoded(mapOf(reused to DecodedImage(byteArrayOf(5, 6, 7, 8), 1, 1), AtlasTileId("late") to first))
+
+		assertSame(first, snapshot.decodeRaster(reused))
+		assertNull(snapshot.decodeRaster(AtlasTileId("late")))
+		assertNotNull(snapshot.decodeRaster(AtlasTileId("base")), "the store's own source answers through it")
+		assertNotNull(snapshot.pngOf(AtlasTileId("base")))
 	}
 
 	/** A tile the supplier has no bytes for decodes to nothing, and a store over no pixels has none at all. */
