@@ -16,24 +16,16 @@ import org.umamo.ui.properties.runtimeFeatureLabelRes
 import org.umamo.ui.resources.*
 
 /*
- * Localized text for the export report: each finding's sentence, and the alert that lists them.
- * :interop carries only the structured facts (see ExportNoticeReason); the sentences a rigger reads are
- * assembled here, so the exporters stay presentation-free and every locale gets the same coverage.
- *
- * Each mapping is an exhaustive `when` with no `else`, so a new reason is a compile error here until
- * it gets a sentence - the same compile-time completeness EnumLabels.kt relies on.
+ * Localized strings for export reports.  `:interop` emits structured [ExportNoticeReason] values;
+ * each mapping here uses an exhaustive `when` so new reasons fail to compile until localized.
  */
 
 /** How many affected entities an export notice spells out before counting the rest. */
 private const val SUBJECTS_SHOWN: Int = 8
 
 /**
- * One localizable sentence: the resource to format, plus the arguments to format it with.
- *
- * A carrier rather than a bare [StringResource] because a third of the reasons take format arguments,
- * and two of those arguments are themselves localized.  Binding the arguments in the SAME `when` arm
- * that picks the resource is what makes a mismatch unrepresentable: there is no second, `else`-bearing
- * pass where a new parameterized reason could slip through and render a literal `%1$d`.
+ * A localizable sentence resource paired with its format arguments, bound in the same `when` arm so
+ * parameterized reasons cannot mismatch their placeholders.
  *
  * @property StringResource resource  The sentence template.
  * @property List           arguments Its format arguments, in placeholder order.
@@ -443,10 +435,7 @@ private fun channelPhrase(channel: FormChannel): ExportNoticePhrase =
 	ExportNoticePhrase(formChannelLabelRes(channel))
 
 /**
- * Resolves a phrase and its arguments into display text.
- *
- * Nesting bottoms out at depth two - a reason wraps a bundle rejection or a channel label, and neither
- * nests further - so the recursion needs no depth guard.
+ * Resolves a phrase and its arguments into display text (nesting bottoms out at depth two).
  *
  * @param ExportNoticePhrase phrase The phrase to resolve.
  * @return String The localized sentence.
@@ -472,14 +461,8 @@ fun exportNoticePhraseText(phrase: ExportNoticePhrase): String {
 }
 
 /**
- * Builds the export-report alert's text: the localized header, then one line per notice.
- *
- * Every line is localized from the notice's structured fields.  The only text passed through verbatim is
- * document data: an entity's own id, which is format-level and must never be translated.
- *
- * The header names the format the export actually wrote, from the report's own discriminator - a
- * notice reads identically for either format, so nothing else in the alert says which file the
- * rigger is being told about.
+ * Builds the multiline export-report alert text with a format-specific header and one localized line
+ * per notice.  Document ids stay verbatim.
  *
  * @param ExportReport report The export's advisory report.
  * @return String The multiline alert text.
@@ -536,11 +519,8 @@ internal fun exportReportMessage(report: ExportReport): String {
 }
 
 /**
- * A subject list short enough for an alert: the first few names, then how many were left out.
- *
- * Stripping a 5.3 feature out of a large rig names every drawable that carried it - a thousand-name
- * line in a dialog nobody can dismiss past.  The report itself keeps the full list; only this display
- * abbreviates, so a caller that wants them all (a log, a future report panel) still has them.
+ * Truncates [subjects] to [SUBJECTS_SHOWN] entries for display, appending a remainder count.  The
+ * underlying [ExportReport] keeps the full list.
  *
  * @param List subjects The affected entities' names.
  * @return String The display text.

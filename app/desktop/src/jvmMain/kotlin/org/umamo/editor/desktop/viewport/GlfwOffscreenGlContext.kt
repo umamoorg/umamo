@@ -28,8 +28,7 @@ internal class GlfwOffscreenGlContext : OffscreenGlContext {
 		failure = null
 
 		try {
-			// glfwInit on macOS takes over the NSApplication delegate that AWT's open-file and quit handlers need
-			// (MacAppDelegate.kt), so the delegate is captured first and handed back after.
+			// glfwInit on macOS replaces AWT's NSApplication delegate; restore it afterwards.
 			val appKitDelegate = currentAppKitDelegate()
 
 			if (!GLFW.glfwInit()) {

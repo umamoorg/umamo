@@ -51,11 +51,8 @@ internal class SelfCheck(
 )
 
 /**
- * Everything an installed Umamo needs from its bundled runtime that an ordinary launch does not touch until a rigger
- * opens the right file: the runtime's own modules, the SQLite driver and its native library (a CLIP import), the XML
- * stack and the reflective serializer (every CMO3), the codecs, Skia, LWJGL's natives, the bundled resources, and the
- * operating system's login module (the file dialogs on Linux).  None of them opens a window, reads or writes a
- * setting, or writes a log; the only files they leave are the native libraries a normal launch unpacks as well.
+ * Headless checks covering bundled runtime features not exercised at startup (JDK modules, SQLite,
+ * CMO3/UMA/PNG codecs, Skia, LWJGL, resources, login module, TLS, and storage).
  *
  * @return List The checks, in report order.
  */
@@ -170,9 +167,8 @@ internal fun selfChecks(): List<SelfCheck> =
 	)
 
 /**
- * Runs every check and reports each on its own line, `name: OK detail` or `name: FAILED reason`, to [output] and, when
- * given, to [reportPath] - where a caller that cannot read the process's output (a Windows GUI launcher) finds them.
- * The report is English diagnostics, like the session log, not user interface.
+ * Runs [checks], printing `name: OK detail` or `name: FAILED reason` (and writing to [reportPath] if
+ * set).  Returns exit code 0 if all pass, 1 otherwise.
  *
  * @param String?  reportPath The file to write the report to, replaced if it exists; null for none.
  * @param List     checks     The checks to run; every one of [selfChecks] unless a test says otherwise.
@@ -208,11 +204,8 @@ internal fun runSelfCheck(
 }
 
 /**
- * Whether a runtime lies inside the app image its launcher belongs to, taken as the folder two levels above the
- * launcher: the image root on Linux (umamo/bin/umamo) and the bundle's Contents on macOS (Contents/MacOS/Umamo), and on
- * Windows, whose launcher sits at the image root, the folder holding the image.  Both paths are compared resolved, since
- * the launcher reports the path it was started by and java.home the real one, and those differ wherever a symbolic
- * link leads to the app, as macOS's /var does to /private/var.
+ * Whether [runtimeHome] lies under the app image two levels above [launcherPath].  Both paths are
+ * resolved via `toRealPath()` so symlinks (e.g., `/var` vs `/private/var` on macOS) match.
  *
  * @param Path launcherPath The launcher, as jpackage.app-path gives it.
  * @param Path runtimeHome  The runtime, as java.home gives it.
@@ -222,8 +215,7 @@ internal fun runtimeBelongsToImage(launcherPath: Path, runtimeHome: Path): Boole
 	runtimeHome.toRealPath().startsWith(launcherPath.toRealPath().parent.parent)
 
 /**
- * Describes a failure with every cause under it, on one line: a native library that fails to load surfaces as an
- * ExceptionInInitializerError with no message of its own, and only its cause names the library that is missing.
+ * Joins [failure] and up to 7 causes on one line so `ExceptionInInitializerError` shows its root cause.
  *
  * @param Throwable failure The failure a check threw.
  * @return String Each throwable in the chain as `ClassName: message`, outermost first, joined by " <- ".

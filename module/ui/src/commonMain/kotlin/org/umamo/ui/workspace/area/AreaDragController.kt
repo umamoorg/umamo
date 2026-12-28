@@ -25,9 +25,7 @@ internal val SPLIT_ARM_DISTANCE = 24.dp
 private const val DEFAULT_DOCK_FRACTION = 0.4f
 
 /**
- * The active [AreaDragController] for the shell, or null where no shell provides one (e.g. an isolated
- * preview).  staticCompositionLocalOf - like [org.umamo.ui.workspace.LocalViewportHost] / [org.umamo.ui.workspace.LocalSpaceRegistry] - so the
- * recursive area tree need not thread the controller through its parameter list.
+ * The shell's [AreaDragController], or null outside a shell (e.g., an isolated preview).
  */
 val LocalAreaDragController = staticCompositionLocalOf<AreaDragController?> { null }
 
@@ -40,13 +38,9 @@ enum class AreaCorner {
 }
 
 /**
- * The live state of an in-flight corner drag.  All coordinates are content-local pixels (relative to
- * the shell content Box, the one shared space the leaf rects and the overlay also use).  Null on the
- * controller means no drag is active.
- *
- * A drag resolves to one outcome at any moment: a valid JOIN (over a different aligned-sibling leaf), a
- * valid DOCK (over a different non-aligned leaf - the source relocates to a workspace edge), a valid SPLIT
- * (back inside the source area, dragged past the arm distance, axis locked), or none (a no-op on release).
+ * Live state of an in-flight corner drag in content-local pixels.  Resolves to one outcome: join
+ * (aligned sibling), dock (non-aligned leaf), split (back inside source past the arm distance), or
+ * no-op.
  *
  * @property String            sourceId         The leaf the drag started from (the survivor on a join, the docked/split leaf).
  * @property AreaCorner        startCorner      The corner grabbed.
@@ -77,23 +71,15 @@ data class AreaDragState(
 )
 
 /**
- * Shared, cross-area state for the corner-drag area gesture, held once per shell and exposed through
- * [LocalAreaDragController].  It owns three things the gesture needs but no single leaf has: every
- * leaf's on-screen rectangle (content-local), the current tree root (to test sibling-ness), and the
- * in-flight [dragState] the overlay renders.  It is a plain holder (not a composable); its state is
- * Compose snapshot state so reads in the overlay recompose on drag moves.
- *
- * The gesture itself lives in the corner hotspot (Compose can't hand an in-flight gesture to the shell
- * overlay): the corner calls [beginDrag] / [updateDrag] / [endDrag], and the shell applies the returned
- * command.  [cancelDrag] backs the Escape key.
+ * Shared cross-area state for the corner-drag gesture: leaf rectangles (content-local), the current
+ * tree root for sibling checks, and the active [dragState] rendered by [AreaDragOverlay].
  */
 @Stable
 class AreaDragController {
 	// Content-local rect per leaf id; written by each AreaLeaf's onGloballyPositioned, read by the overlay.
 	private val bounds = mutableStateMapOf<String, Rect>()
 
-	// The shell content Box's coordinates (the shared space) and the current tree root, both pushed by the
-	// shell.  Plain fields: read at gesture time, not observed for recomposition.
+	// Plain fields read at gesture time, not observed for recomposition.
 	var contentCoords: LayoutCoordinates? = null
 	var currentRoot: AreaNode? = null
 
@@ -103,12 +89,12 @@ class AreaDragController {
 	var dragState by mutableStateOf<AreaDragState?>(null)
 		private set
 
-	/** Whether a corner drag is currently in flight (used to gate the Escape-to-cancel key). */
+	/** Whether a corner drag is currently in flight. */
 	val isDragging: Boolean
 		get() = dragState != null
 
 	/**
-	 * Records (or clears) a leaf's content-local rectangle.  Called from each leaf's layout callback.
+	 * Records a leaf's content-local rectangle.
 	 *
 	 * @param String areaId The leaf id.
 	 * @param Rect   rect   The leaf's bounds in content-local space.
@@ -118,7 +104,7 @@ class AreaDragController {
 	}
 
 	/**
-	 * Drops a leaf's rectangle when the leaf leaves composition (e.g. it was consumed by a join).
+	 * Drops a leaf's rectangle when it leaves composition.
 	 *
 	 * @param String areaId The leaf id to forget.
 	 */
@@ -127,8 +113,7 @@ class AreaDragController {
 	}
 
 	/**
-	 * Returns a leaf's content-local rectangle, or null if it has not been measured.  A snapshot read,
-	 * so the overlay recomposes when the rect changes.
+	 * Returns a leaf's content-local rectangle, or null if unmeasured.  Observed by snapshot reads.
 	 *
 	 * @param String areaId The leaf id.
 	 * @return Rect? The leaf's bounds, or null.
@@ -148,9 +133,7 @@ class AreaDragController {
 	}
 
 	/**
-	 * Updates the in-flight drag to a new pointer position, recomputing the hovered target, join validity,
-	 * and split preview.  Carries the locked split axis forward so it does not flip mid-drag.  A no-op if
-	 * no drag is active (e.g. it was cancelled by Escape).
+	 * Updates the active drag to [pointer], preserving any locked split axis.  No-op when idle.
 	 *
 	 * @param Offset pointer The current pointer position, content-local.
 	 */
@@ -160,7 +143,7 @@ class AreaDragController {
 	}
 
 	/**
-	 * Ends the drag, always clearing the state, and returns the join, dock, or split the drag resolved to.
+	 * Ends the drag and returns the resolved join, dock, or split command, if any.
 	 *
 	 * @return AreaCommand? The structural edit to apply, or null.
 	 */
@@ -199,8 +182,7 @@ class AreaDragController {
 	}
 
 	/**
-	 * Builds a drag state for a pointer position: hit-tests the leaf rectangles, then decides whether the
-	 * drag is a valid join, dock, or split.
+	 * Hit-tests the leaf rectangles at [pointer] and resolves whether the drag is a join, dock, or split.
 	 *
 	 * @param String            sourceId          The drag's source leaf.
 	 * @param AreaCorner        corner            The grabbed corner.
@@ -285,8 +267,7 @@ class AreaDragController {
 	}
 
 	/**
-	 * The workspace edge a dock targets, from where [pointer] sits within the target [rect]: the rect is
-	 * cut into four triangles by its diagonals, and the pointer's triangle names the nearest edge.
+	 * Returns the edge nearest [pointer] inside [rect], partitioning [rect] along its diagonals.
 	 *
 	 * @param Rect   rect    The target leaf's rectangle, content-local.
 	 * @param Offset pointer The pointer position, content-local.
@@ -306,8 +287,8 @@ class AreaDragController {
 	}
 
 	/**
-	 * The docked strip's fraction of the perpendicular axis, taken from the source leaf's current size so
-	 * the docked area keeps roughly its dimensions.  Falls back to [DEFAULT_DOCK_FRACTION] if unmeasured.
+	 * Returns the docked strip's fraction of the perpendicular axis based on the source leaf's current
+	 * size, falling back to [DEFAULT_DOCK_FRACTION] if unmeasured.
 	 *
 	 * @param String   sourceId The leaf being docked.
 	 * @param DockEdge edge     The edge it docks to (selects which axis the strip spans).

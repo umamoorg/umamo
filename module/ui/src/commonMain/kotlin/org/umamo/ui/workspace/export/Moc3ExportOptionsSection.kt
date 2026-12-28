@@ -32,13 +32,8 @@ import kotlin.math.floor
 import kotlin.math.round
 
 /**
- * The MOC3 export's option pane: which objects the bake includes, which sidecar files ride along,
- * and the bake scale.
- *
- * This file is the MOC3 format's whole contribution to the dialog - its option list, its layout,
- * and (beside the session store) its defaults - so a future format's pane is a sibling of this
- * file, not an edit to shared chrome.  Edits accumulate on a local copy and reach the export only
- * through the request's continuation when Export is pressed; Cancel discards them.
+ * MOC3 export options pane (content filters, sidecar toggles, and bake scale).  Edits stay local
+ * until Export invokes `request.onConfirm`.
  *
  * @param ExportOptionsRequest.Moc3 request   The pending request: initial values, availability facts,
  *                                          and the continuation.
@@ -76,8 +71,7 @@ internal fun Moc3ExportOptionsPane(
 		)
 
 		ExportOptionsSectionLabel(stringResource(Res.string.export_options_section_sidecars))
-		// A pass-through sidecar can only be carried when the import retained one; with nothing to
-		// carry the toggle is disabled and shown clear rather than pretending a file will appear.
+		// Pass-through sidecars are enabled only when the import retained them.
 		Checkbox(
 			checked = request.physicsAvailable && edited.includePhysics,
 			onCheckedChange = { checked -> edited = edited.copy(includePhysics = checked) },
@@ -108,8 +102,7 @@ internal fun Moc3ExportOptionsPane(
 				showFill = false,
 			)
 		}
-		// A live sanity readout: what the canvas measures in model units at the edited scale, which
-		// is the number a runtime's stage works in.
+		// Live canvas size in model units at the edited scale.
 		Text(
 			text =
 				stringResource(

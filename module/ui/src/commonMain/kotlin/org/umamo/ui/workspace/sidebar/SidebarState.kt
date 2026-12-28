@@ -20,10 +20,7 @@ internal val SIDEBAR_DEFAULT_WIDTH = 200.dp
 /** The widest the sidebar's panel stack may be dragged. */
 internal val SIDEBAR_MAX_WIDTH = 480.dp
 
-/**
- * The width a drag of the stack's edge has to ask for, past the narrowest, before it closes the sidebar, as
- * dragging a Blender region's edge far enough hides the region.
- */
+/** Drag width below [SIDEBAR_MIN_WIDTH] at which dragging the inner edge closes the sidebar. */
 internal val SIDEBAR_COLLAPSE_WIDTH = SIDEBAR_MIN_WIDTH / 2
 
 /** The gap between the panel stack and the tab rail, where the surface shows through. */
@@ -139,10 +136,8 @@ class SidebarState {
 }
 
 /**
- * The panel stack's width in an area [areaWidth] wide: the rigger's [chosen] width, held between the
- * narrowest the stack may be and the widest the area leaves it, or null when the area cannot fit even the
- * narrowest stack (the sidebar then shows only the pull tab a closed one shows, staying open for when the area
- * grows).
+ * Computes the panel stack width clamped to `[SIDEBAR_MIN_WIDTH, min(SIDEBAR_MAX_WIDTH, areaWidth - SIDEBAR_AREA_RESERVE)]`,
+ * or null when the area is too narrow for [SIDEBAR_MIN_WIDTH].
  *
  * @param Dp chosen    The width the rigger dragged the stack to.
  * @param Dp areaWidth The width of the area the sidebar sits in.

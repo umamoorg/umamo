@@ -6,14 +6,8 @@ import androidx.compose.runtime.setValue
 import org.umamo.ui.workspace.SpaceKind
 
 /**
- * Owns the shell's workspace layout state and every operation that rewrites it: the area-tree
- * structural edits, the workspace CRUD behind the workspace commands and the tab strip, and the import
- * paths.  Each write publishes the new layout through [onLayoutChange] (the persistence hook), and a
- * write that disposes or re-homes the focused area subtree also bumps [structuralEditCount], which
- * the shell's focus-reclaim effect watches - a join/split (or a workspace switch/delete invoked from
- * a focusable popup) would otherwise leave focus null and silently kill all keyboard shortcuts until
- * the next click.  (Reorder and rename are exempt: a reorder is a pointer drag that never holds
- * focus, and a rename ends in the inline editor's own close-time reclaim.)
+ * Owns the live workspace layout and routes every mutation through [onLayoutChange].  Edits that may
+ * dispose or re-home the focused subtree also bump [structuralEditCount] so the shell reclaims focus.
  */
 internal class WorkspaceLayoutController(
 	initialLayout: InterfaceLayout,
@@ -27,10 +21,7 @@ internal class WorkspaceLayoutController(
 	var structuralEditCount: Int by mutableStateOf(0)
 		private set
 
-	/**
-	 * The workspace whose tab is being renamed in place, or null while none is.  Held here, beside the layout, so the
-	 * rename command can open the editor from a key press or a menu as well as the tab strip can from a double-click.
-	 */
+	/** The workspace currently being renamed in place, or null. */
 	var renamingWorkspaceId: String? by mutableStateOf(null)
 		private set
 
@@ -61,7 +52,7 @@ internal class WorkspaceLayoutController(
 	}
 
 	/**
-	 * Replaces the active workspace's root from a ratio drag (the tree's onNodeChange path).
+	 * Replaces the active workspace's root from a ratio drag.
 	 *
 	 * @param AreaNode newRoot The updated tree.
 	 */
@@ -70,7 +61,7 @@ internal class WorkspaceLayoutController(
 	}
 
 	/**
-	 * Activates the workspace [workspaceId] (a tab click; focus stays where it is).
+	 * Activates [workspaceId].
 	 *
 	 * @param String workspaceId The workspace to activate.
 	 */
@@ -79,7 +70,7 @@ internal class WorkspaceLayoutController(
 	}
 
 	/**
-	 * Moves the active selection [delta] tabs along the strip (wrapping), backing workspace.prev/next.
+	 * Moves the active selection [delta] tabs along the strip, wrapping at both ends.
 	 *
 	 * @param Int delta Tabs to move by (negative = left).
 	 */
@@ -126,8 +117,7 @@ internal class WorkspaceLayoutController(
 	}
 
 	/**
-	 * Removes [targetId] (refused when it is the last workspace) and republishes the layout.  A rename in progress
-	 * on that tab ends with it.
+	 * Removes [targetId] (ignored if it is the last workspace) and clears any active rename on it.
 	 *
 	 * @param String targetId The workspace to remove.
 	 */
@@ -177,10 +167,7 @@ internal class WorkspaceLayoutController(
 	}
 
 	/**
-	 * Resets the active workspace's area tree to its default: a built-in id ("modelling"/"texture"/
-	 * "physics") goes back to its seeded tree, while a user-created workspace collapses to a single 2D
-	 * viewport.  Only the active workspace is touched; the others keep their layouts.  Gated behind a
-	 * confirm by its command.
+	 * Resets the active workspace to its default tree, or a single 2D viewport for user-created ones.
 	 */
 	fun resetActive() {
 		val active = layout.activeWorkspace() ?: return
@@ -191,7 +178,7 @@ internal class WorkspaceLayoutController(
 	}
 
 	/**
-	 * Appends [imported] as a fresh tab (re-minted ids, deduped name) and activates it; the import path.
+	 * Appends [imported] as a new active tab with fresh ids and a deduplicated name.
 	 *
 	 * @param Workspace imported     The parsed workspace to append.
 	 * @param String    fallbackName The localized base name used when the import carries none.
@@ -207,7 +194,7 @@ internal class WorkspaceLayoutController(
 	}
 
 	/**
-	 * Replaces the whole layout with [imported] (import-overwrite); gated behind a confirm by its command.
+	 * Replaces the entire layout with [imported].
 	 *
 	 * @param InterfaceLayout imported The parsed layout to apply.
 	 */

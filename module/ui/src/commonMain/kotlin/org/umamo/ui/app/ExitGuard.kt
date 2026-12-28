@@ -7,17 +7,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 
 /**
- * The host's route into the shell's quit guard.
- *
- * The host owns the ways out that the shell never sees: the window's close button, the OS's own quit, and
- * Android's back gesture.  Each hands its exit to [request], and the shell, once composed, installs the
- * guard that decides whether the exit runs at once or waits on the unsaved-changes prompt.  Before the
- * shell installs anything, and after it is gone, an exit runs directly, because there is no document
- * whose edits could be lost.
- *
- * The guard also tells the host whether work is running that an exit must wait for ([workRunning]), so a host
- * that lets some exits bypass the guard - Android keeps the platform's own back behavior for a clean document -
- * routes them through it while that work runs.
+ * Connects host exit paths (window close, OS quit, Android back) to the shell's unsaved-changes and
+ * running-work guard.  Before a guard is installed and after it is uninstalled, exits run immediately.
  */
 class ExitGuard {
 	private var installedGuard: ((() -> Unit) -> Unit)? = null
@@ -25,10 +16,7 @@ class ExitGuard {
 	/** The installed guard's probe for running work, as snapshot state so [workRunning] recomposes with it. */
 	private var installedWorkRunning: (() -> Boolean)? by mutableStateOf(null)
 
-	/**
-	 * Whether the installed guard reports work an exit must wait for, such as a model export being written.
-	 * Read in composition, it follows the work: the probe reads snapshot state.
-	 */
+	/** Whether the installed guard reports work an exit must wait for (e.g., an active model export). */
 	val workRunning: Boolean
 		get() = installedWorkRunning?.invoke() == true
 
@@ -49,10 +37,8 @@ class ExitGuard {
 	}
 
 	/**
-	 * Installs the guard every later request passes through.
-	 *
-	 * The returned cleanup removes this guard only while it is still the installed one, so a replacement
-	 * installed before the previous cleanup ran is left in place.
+	 * Installs [guard] for subsequent exit requests.  The returned cleanup removes it only if it is
+	 * still the active guard, so a newer replacement is left intact.
 	 *
 	 * @param Function workRunning Whether work is running that an exit must wait for; read through [workRunning].
 	 * @param Function guard       Receives each requested exit and decides whether and when it runs.

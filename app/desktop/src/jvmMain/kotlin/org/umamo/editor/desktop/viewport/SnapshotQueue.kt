@@ -10,10 +10,8 @@ import org.umamo.ui.viewport.AreaOverlays
 import java.util.concurrent.ConcurrentLinkedQueue
 
 /**
- * The image captures waiting for the render thread: queued by the UI thread, taken up between frames,
- * and always answered - with the premultiplied pixels, or with null once the render thread can no
- * longer serve them.  A queue for the same reason as the raster batches: two requests landing in one
- * tick must both be served.
+ * Thread-safe queue of image capture requests served between frames on the render thread.  Every
+ * request completes with pixels or null on shutdown.
  */
 internal class SnapshotQueue {
 	/**
@@ -86,12 +84,8 @@ internal class SnapshotQueue {
 	}
 
 	/**
-	 * Renders every queued capture, on the render thread.  A capture that fails logs and completes null; it
-	 * never takes the render loop down with it.
-	 *
-	 * A shutdown stops the work at the next capture (and, inside one, at the next tile when the capture
-	 * polls the same gate), so dispose() waits for one tile rather than a whole large image; what is left
-	 * in the queue is answered by [close].
+	 * Serves queued captures on the render thread while [keepGoing] returns true.  Failures log and
+	 * complete with null without stopping the render loop.
 	 *
 	 * @param Function keepGoing Polled before each capture; false leaves the rest queued.
 	 * @param Function capture   Draws one capture at its camera, width, height, backdrop, and overlays,

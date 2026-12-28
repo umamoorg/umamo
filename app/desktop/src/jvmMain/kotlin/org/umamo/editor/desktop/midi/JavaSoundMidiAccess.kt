@@ -22,14 +22,8 @@ private const val NO_DESCRIPTION = "No details available"
 private val alsaAddress = Regex("""\[hw:\d+,(\d+(?:,\d+)?)]$""")
 
 /**
- * The JDK's MIDI input devices as ktmidi's [MidiAccess]: WinMM on Windows, ALSA on Linux, CoreMIDI on macOS, all
- * through javax.sound.midi in java.desktop, which the packaged runtime already carries.
- *
- * ktmidi's own JvmMidiAccess is not used: it opens a transmitter on every device each time the ports are listed and
- * never closes them, numbers a port by its place in the list, which moves when a device is plugged in, and on close
- * releases the transmitter but keeps the device open, so the port stays held from every other application.
- *
- * Input only: the editor sends nothing to a device.
+ * Input-only [MidiAccess] backed by `javax.sound.midi` (WinMM, ALSA, CoreMIDI).  Replaces ktmidi's
+ * `JvmMidiAccess`, which leaks transmitters and devices and assigns unstable list-index port ids.
  */
 internal class JavaSoundMidiAccess : MidiAccess() {
 	private val finder = InputDeviceFinder()
@@ -83,9 +77,8 @@ internal class JavaSoundMidiAccess : MidiAccess() {
 }
 
 /**
- * Finds the input ports among the devices the JDK lists.  It remembers each device that is not one, because the JDK
- * makes a new software synthesizer and sequencer every time it is asked for them, and the ports are listed every poll.
- * The JDK keeps its own instance of a real port.
+ * Finds real input ports among JDK-listed devices, caching non-inputs so polling does not repeatedly
+ * instantiate software synthesizers and sequencers.
  *
  * @param Function deviceOf Resolves a listed info to its device.
  */
@@ -131,12 +124,8 @@ internal class InputDeviceFinder(private val deviceOf: (MidiDevice.Info) -> Midi
 }
 
 /**
- * The name a port is shown and stored by, which has to stay the same from one start to the next and tell one device
- * from another.
- *
- * macOS: the JDK's name is the endpoint's own, often no more than "Port 1", and its description is CoreMIDI's display
- * name (kMIDIPropertyDisplayName), which has the device in it.  Linux: the JDK's name ends in the ALSA address,
- * "nanoKONTROL2 [hw:1,0,0]", whose card number depends on what else was plugged in first, so that number is left out.
+ * Stable display/storage name for [info].  On macOS uses CoreMIDI's display name (`description`);
+ * on Linux strips the volatile ALSA card index from `[hw:card,dev,sub]`.
  *
  * @param MidiDevice.Info info    The JDK's description of the port.
  * @param Boolean         onMacOs Whether the JDK took it from CoreMIDI.

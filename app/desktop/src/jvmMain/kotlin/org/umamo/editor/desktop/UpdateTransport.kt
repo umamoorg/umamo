@@ -8,9 +8,8 @@ import java.net.HttpURLConnection
 import java.net.URI
 
 /**
- * The system property that points the update check somewhere else - a local server answering with a made-up release -
- * so the notice can be tried by hand.  Only a command line sets it: never application.jvmArgs, so no installed
- * launcher carries it, which the release workflow asserts.
+ * System property overriding the update-check URL for manual testing.  Command line only; never set
+ * in `application.jvmArgs` (enforced by the release workflow).
  */
 internal const val UPDATE_CHECK_URL_PROPERTY = "umamo.updateCheckUrl"
 
@@ -18,10 +17,8 @@ internal const val UPDATE_CHECK_URL_PROPERTY = "umamo.updateCheckUrl"
 private const val UPDATE_CHECK_TIMEOUT_MILLIS = 10_000
 
 /**
- * The update check's HTTP GET, over the JDK's HttpURLConnection: it is in java.base, so every bundled runtime has it
- * with no module of its own, and it goes through the operating system's proxy settings (main switches
- * java.net.useSystemProxies on).  The request runs on the IO dispatcher; an error status comes back as an answer,
- * with the body GitHub explains it in, and only a request that got no answer at all throws.
+ * [UpdateTransport] over `HttpURLConnection` (part of `java.base`, honoring OS proxy settings).
+ * Runs on `Dispatchers.IO` and returns HTTP error statuses with their response bodies.
  *
  * @param String? overrideUrl An address that replaces the one asked for, from [UPDATE_CHECK_URL_PROPERTY]; null for
  *   the real one.

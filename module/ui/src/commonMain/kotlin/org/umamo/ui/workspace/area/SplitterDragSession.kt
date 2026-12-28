@@ -4,18 +4,9 @@ import org.umamo.ui.workspace.layout.AreaNode
 import org.umamo.ui.workspace.layout.SplitNode
 
 /**
- * Accumulates one splitter drag against a snapshot of the dragged split taken when the drag began.
- * Every delta rewrites from that snapshot with the RUNNING TOTAL of drag pixels, never from the
- * currently composed node: pointer deltas can arrive faster than recomposition commits, and a
- * per-delta rewrite of the composed node would apply each of them to the same stale tree, silently
- * discarding all but the last delta per frame (the divider then crawls behind the pointer on a slow
- * machine until the pointer walks off the bar).  Rewriting snapshot + total also makes the clamp
- * exact: dragging past the minimum and back retraces to the starting extents, which incremental
- * application cannot do once a delta has been clamped away.
- *
- * The geometry inputs (axis length, minimum panel size, splitter thickness) are frozen at drag
- * start on purpose: only an OS-driven window resize can change them mid-hold, and the next drag
- * re-measures.
+ * Accumulates one splitter drag against its start-of-drag snapshot.  Rewriting from snapshot plus
+ * total delta prevents lost deltas when pointer events outpace recomposition and keeps clamping
+ * reversible.  Geometry inputs are frozen at drag start.
  *
  * @property SplitNode startNode  The dragged split as it was when the drag began.
  * @property Float     axisPx     The split's measured length along the drag axis, in pixels.
@@ -31,22 +22,17 @@ internal class SplitterDragSession(
 	private var totalDragPx: Float = 0f
 
 	/**
-	 * True once Escape has abandoned this drag.  The pointer is very likely still held at that moment,
-	 * so the session stays in place and inert rather than being discarded: clearing it would let the
-	 * next delta rebase a fresh session on the live node and silently resume the drag the user just
-	 * cancelled.
+	 * True once Escape cancelled this drag.  The session stays inert rather than being cleared so
+	 * deltas from the still-held pointer cannot rebase and resume it.
 	 */
 	var isCancelled: Boolean = false
 		private set
 
-	// Every node this session has published, oldest first.  Recomposition can lag several publishes
-	// behind the pointer, so the composed node handed back to ownsNode may legitimately be ANY
-	// instance this session ever produced, not just the latest.
+	// All nodes this session published, since recomposition may lag behind the pointer.
 	private val publishedNodes = ArrayList<SplitNode>()
 
 	/**
-	 * Folds one drag delta into the running total and rewrites the snapshot with it.  The returned
-	 * node is recorded so [ownsNode] can later recognize it as this session's own publish.
+	 * Adds [deltaPx] to the running total and rewrites the snapshot, recording the published node.
 	 *
 	 * @param Float deltaPx The pointer delta along the split axis, in pixels.
 	 * @return SplitNode The snapshot rewritten by the accumulated drag.
@@ -60,12 +46,7 @@ internal class SplitterDragSession(
 	}
 
 	/**
-	 * Abandons the drag and returns the split as it stood when the drag began, for the caller to
-	 * publish - Escape's undo of an in-flight divider drag.
-	 *
-	 * Rewinding to the snapshot is exact rather than approximate: [accumulate] always rewrites from
-	 * that same snapshot, so no incremental state has to be unwound.  The session marks itself
-	 * [isCancelled] and stays alive so the deltas still arriving from the held pointer are ignored.
+	 * Cancels the drag, marks [isCancelled], and returns [startNode] to restore.
 	 *
 	 * @return SplitNode The drag-start snapshot to restore.
 	 */
@@ -80,11 +61,8 @@ internal class SplitterDragSession(
 	}
 
 	/**
-	 * Whether [composedNode] is this session's own work: the drag-start snapshot or any node this
-	 * session has published.  A false answer means something else rewrote the tree mid-drag (a
-	 * keyboard structural edit) and the caller must rebase a fresh session on the live node.
-	 * Compares by identity - the publishes are the exact instances handed to onNodeChange.  On a
-	 * match, every older publish is pruned (composition has moved past them; they cannot reappear).
+	 * Whether [composedNode] is [startNode] or an instance published by this session (by identity).
+	 * Prunes older publishes on a match.  False means an external edit requires rebasing.
 	 *
 	 * @param AreaNode composedNode The node the composition currently holds for this split.
 	 * @return Boolean True when the composed node originated from this session.

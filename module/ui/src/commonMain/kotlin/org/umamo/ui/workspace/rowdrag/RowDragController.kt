@@ -34,16 +34,9 @@ import androidx.compose.ui.layout.LayoutCoordinates
 data class RowDropTarget(val key: String, val fraction: Float)
 
 /**
- * A panel's row drag-and-drop state, shared by every row so the rows stay thin: each reports its
- * window bounds and its drag gestures here, and the space reads the current drag / drop target to
- * dispatch the move on release, while each row reads its own part in the drag ([roleOf]) to draw
- * its indicator.  Window coordinates throughout, so a pointer that has left the dragged row still
- * hit-tests against every visible row.  Rows are identified by a stable string key (the outliner's
- * node id, the parameters panel's rowKey); what a drag relocates is the panel-specific [Payload] (its
- * kind decides the legal drop bands).
- *
- * Holds only transient interaction state (never document state), so it is remembered per panel
- * instance and discarded with it.
+ * Per-panel row drag-and-drop state using window coordinates so hit-testing works after the pointer
+ * leaves the dragged row.  Rows are keyed by stable string ids and carry a panel-specific [Payload].
+ * Discarded when the panel leaves composition.
  */
 class RowDragController<Payload : Any> {
 	/** The row key currently being dragged, or null when no drag is in progress. */
@@ -68,8 +61,7 @@ class RowDragController<Payload : Any> {
 	 */
 	val pointerInWindow: Offset get() = Offset(dragWindowX, dragWindowY)
 
-	// Each visible row's window bounds, by row key, for hit-testing the drop target.  A SnapshotStateMap so
-	// the target follows the rows as a scroll moves them under a pointer that holds still.
+	// SnapshotStateMap so drop targets update when rows scroll under a stationary pointer.
 	private val rowBounds = mutableStateMapOf<String, Rect>()
 
 	/**
@@ -93,9 +85,7 @@ class RowDragController<Payload : Any> {
 	}
 
 	/**
-	 * Begins a drag of [rowKey].  Seeds the pointer position with the press point so the drop target
-	 * starts on the dragged row itself (i.e. no target) rather than wherever the previous drag ended -
-	 * so a fresh grab never shows a stale drop, and a release without moving is a no-op.
+	 * Begins dragging [rowKey], seeding the pointer at the press point so no stale drop target shows.
 	 *
 	 * @param String  rowKey  The row being picked up.
 	 * @param Payload payload What the drag relocates.
@@ -127,9 +117,7 @@ class RowDragController<Payload : Any> {
 	}
 
 	/**
-	 * Aborts the in-flight drag without dropping.  Compose's drag gestures cannot be aborted from
-	 * outside mid-stream, so cancelling resets the controller state instead, which leaves the gesture's
-	 * remaining moves and its release with no drag to act on.
+	 * Aborts the active drag.  Resets state since Compose drag gestures cannot be cancelled externally.
 	 */
 	fun cancel() {
 		end()
@@ -139,13 +127,9 @@ class RowDragController<Payload : Any> {
 	val isDragging: Boolean get() = draggingKey != null
 
 	/**
-	 * The row the drag pointer is currently over (excluding the dragged row itself) and how far down it
-	 * the pointer sits, or null when over empty space or with no drag in flight.  Uses a half-open band
-	 * [top, bottom) so a pointer exactly on a shared row edge belongs to the lower row only - one
-	 * unambiguous target, never two.
-	 *
-	 * Derived, so the rows are searched once per move however many readers there are, and with no drag in
-	 * flight it reads the dragged key alone: a row laying out then invalidates nothing.
+	 * The hovered non-dragged row and vertical fraction within it, or null.  Uses a half-open band
+	 * `[top, bottom)` so a shared edge belongs only to the lower row.  Derived so rows are searched
+	 * once per move and layout updates do not invalidate idle readers.
 	 */
 	val dropTarget: RowDropTarget? by derivedStateOf {
 		val dragged = draggingKey
@@ -180,9 +164,7 @@ class RowDragController<Payload : Any> {
 	val dropTargetFraction: Float? get() = dropTarget?.fraction
 
 	/**
-	 * The part one row plays in the drag right now: the row in hand, the row a release would drop on, or
-	 * neither.  A row is a target only where [bandFor] names a band for it, so a row the drag may not
-	 * land on plays no part, whatever the pointer is over.
+	 * The role [rowKey] plays in the current drag.  Returns [RowDragRole.Idle] when [bandFor] returns null.
 	 *
 	 * @param String   rowKey  The row's stable key.
 	 * @param Function bandFor The space's drop rule for this row: the band a drop of the dragged payload
@@ -210,10 +192,8 @@ class RowDragController<Payload : Any> {
 }
 
 /**
- * A plain, non-snapshot holder for a row's latest layout coordinates.  Writing it from
- * onGloballyPositioned does not invalidate the composition (unlike Compose state), so the per-frame
- * layout callbacks during a scroll cost nothing; the drag gesture reads the live window bounds from it
- * to convert a press into window coordinates, and a hover effect to anchor a preview.
+ * Non-snapshot holder for a row's latest [LayoutCoordinates], avoiding recomposition during scroll
+ * layout passes.
  */
 class RowCoordinatesHolder {
 	/** The row's most recent layout coordinates, or null before the first layout pass. */

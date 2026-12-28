@@ -10,11 +10,8 @@ import java.io.File
 internal const val DUMP_PNG_VARIABLE = "UMAMO_DUMP_PNG"
 
 /**
- * The UMAMO_DUMP_PNG developer dump: the first frame the engine resolves is written as a PNG to the path
- * the variable names, once per engine, and nothing happens while it is unset.  Encoding and the file
- * write live here rather than in :render - reading pixels is the renderer's business, turning them into
- * a PNG on disk is not, and keeping the split means :render needs no image library at all.  Render
- * thread only.
+ * Writes the first resolved frame to the path in `UMAMO_DUMP_PNG` (once per engine).  Lives here so
+ * `:render` needs no image encoding library.  Render thread only.
  */
 internal class FirstFrameDump {
 	// The path to dump to, or null when the variable is unset.  Read once: a process's environment is

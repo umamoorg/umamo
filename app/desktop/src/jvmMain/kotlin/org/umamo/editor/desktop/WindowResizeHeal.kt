@@ -7,26 +7,17 @@ import javax.swing.JFrame
 import javax.swing.Timer
 
 /*
- * On Windows, canceling an interactive resize with Escape restores the original window rect without
- * a resize event: AWT silently syncs the frame's cached bounds (~750 ms later) but dispatches no
- * componentResized and runs no layout.  Compose derives its scene size, its layout, and
- * WindowState.size from that missing event, so the content stays frozen at the dragged size inside
- * the restored native window.  This watchdog detects the desync and replays the pipeline the lost
- * event would have driven.
+ * On Windows, cancelling a resize with Escape restores the window rect without dispatching
+ * componentResized, leaving Compose stuck at the dragged size.  This watchdog detects the
+ * rootPane/frame mismatch and replays validation and the resize event.
  */
 
 /** How often the heal watchdog compares the frame's bounds against its laid-out root pane. */
 private const val HEAL_CHECK_INTERVAL_MILLIS = 250
 
 /**
- * Heals the window when the OS changes its bounds behind AWT's event stream (Escape-canceled
- * resize).  After every healthy resize the root pane is laid out to exactly the frame's bounds
- * minus its insets, so a persistent mismatch is proof of a lost resize notification.  While
- * bounds and layout agree - the permanent state on every platform outside this Windows quirk -
- * each tick is two int comparisons on the EDT, so the watchdog runs unconditionally rather than
- * behind an OS gate.
- *
- * This composable emits no UI - it only owns the watchdog timer's lifecycle.
+ * Polls [window]'s root pane against its expected bounds and replays layout + `COMPONENT_RESIZED`
+ * when a resize notification was lost.
  *
  * @param JFrame window The host window to watch and heal.
  */

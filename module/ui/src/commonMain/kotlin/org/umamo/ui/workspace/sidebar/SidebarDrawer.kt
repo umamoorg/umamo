@@ -97,12 +97,10 @@ private val SIDEBAR_RESIZE_GRIP_WIDTH = 6.dp
 private val SIDEBAR_GRIP_OUTSET = SIDEBAR_RESIZE_GRIP_WIDTH / 2
 
 /**
- * A work surface's sidebar (Blender's N panel) floating over the area's right edge, as Blender's overlapping
- * regions do: while open, a stack of collapsible panel cards beside a column of vertical tabs, with no
- * background of their own, and while closed, a pull tab at the top of the edge.  The tabs and panels come from
- * the window's [LocalSidebarRegistry] for this area's surface; whether it is open, how wide it is, which tab
- * shows, and which panels are folded is the area's own [state].  An area too narrow for even the narrowest stack
- * shows only the pull tab, and the sidebar stays open for when the area grows.
+ * A work surface's floating right-edge sidebar: a collapsible card stack beside a vertical tab rail
+ * when open, or a pull tab when closed.  Tabs and panels come from [LocalSidebarRegistry]; open state,
+ * width, active tab, and folded panels live in [state].  When the area is too narrow for the minimum
+ * stack width, only the pull tab is shown while [state] stays open for when the area widens.
  *
  * @param String       areaId             The area the sidebar belongs to.
  * @param SpaceKind    space              The work surface the area shows, which decides the panels it gets.
@@ -120,9 +118,7 @@ internal fun SidebarDrawer(
 	modifier: Modifier = Modifier,
 ) {
 	val open = state.visibility.isShown(LocalViewportChrome.current.showSidebar)
-	// Nothing on this box handles the pointer while it blocks, so the space around the cards and the tabs stays
-	// the surface's.  The shields sit inside it, and the hit test asks only the surface's direct sibling whether
-	// it hands the pointer on, so the box hands it on as well while the shields do.
+	// Hit testing asks only the surface's direct sibling whether it shares the pointer, so forward it here too.
 	val rootModifier = if (passPointerThrough) modifier.sharesPointerWithSiblings() else modifier
 	BoxWithConstraints(modifier = rootModifier.fillMaxHeight()) {
 		val stackWidth = if (open) sidebarStackWidth(state.width, maxWidth) else null
@@ -322,9 +318,8 @@ private fun currentSidebarContext(areaId: String, space: SpaceKind): SidebarCont
 }
 
 /**
- * Steps through the sidebar's tabs on a wheel turn with the primary modifier held (Ctrl, or Cmd on macOS),
- * as Blender's Ctrl+wheel over its tabs does; a plain wheel turn still scrolls the rail.  Read on the
- * initial pass, ahead of the rail's own scrolling, and consumed so the turn does not scroll as well.
+ * Steps through sidebar tabs on primary-modifier + wheel; plain wheel still scrolls the rail.
+ * Consumed on the initial pass ahead of the rail's scroll handler.
  *
  * @param SidebarState state The area's sidebar state.
  * @return Modifier This modifier with the wheel handler appended.
@@ -378,9 +373,7 @@ private fun SidebarPullTab() {
 					.clip(tabShape)
 					.background(if (hovered) colors.buttonHover else colors.panelBackground)
 					.border(width = 1.dp, color = if (hovered) colors.panelBorderHover else colors.panelBorder, shape = tabShape)
-					// NOT focusable: the click opens the sidebar, which takes the tab away, and a focused node
-					// leaving the composition leaves focus null - every shortcut then dies until something
-					// focusable is clicked again.  The keyboard belongs to the shell root.
+					// Not focusable: opening the sidebar unmounts this tab, and disposing a focused node would clear shell focus.
 					.focusProperties { canFocus = false }
 					.clickable(interactionSource = interaction, indication = null) { commands.invoke("view.toggleSidebar") }
 					.semantics { contentDescription = label },

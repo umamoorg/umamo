@@ -9,10 +9,8 @@ import org.umamo.ui.viewport.RenderedFrame
 import java.util.ArrayDeque
 
 /**
- * The asynchronous read-backs in flight, in submission order, and what each one's pixels will mean on
- * arrival.  The engine issues one per area render and collects the finished ones front-first each loop
- * tick, publishing each to its area's slot; at teardown the rest are cancelled through the device.
- * Render thread only.
+ * Tracks in-flight async read-backs in GPU submission order and publishes completed frames to their
+ * area slots.  Render thread only.
  *
  * @property RenderDevice device The device the tickets were issued by, polled and cancelled through.
  */
@@ -58,9 +56,7 @@ internal class FrameReadbackQueue(private val device: RenderDevice) {
 			pendingFrames.removeFirst()
 			val slot = areas[pending.areaId] ?: continue
 			slot.inFlight = false
-			// The device's read-back is TOP-first RGBA already; the preview background is composited into
-			// RGB, so it is opaque - the shared seam's Opaque path ignores the alpha bytes (no per-frame
-			// alpha pass) and gives the eventual Android viewport the same conversion for free.
+			// Preview background is already composited into RGB, so skip per-frame alpha conversion.
 			val bitmap = rgbaToImageBitmap(pixels.rgba, pixels.width, pixels.height, RgbaAlphaType.Opaque)
 			slot.imageState.value = RenderedFrame(bitmap, pending.camera)
 		}

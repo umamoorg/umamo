@@ -17,21 +17,9 @@ import org.umamo.ui.viewport.AtlasPageBinding
 import java.util.concurrent.ConcurrentLinkedQueue
 
 /**
- * The render inputs the UI thread pushes and the render thread reads each frame, each a volatile publish
- * of an immutable value or a plain scalar.  A change to a value the render reads as it draws bumps a
- * render-version counter the loop folds into per-area freshness, so a state-only change (no resize /
- * pose / camera change) still forces exactly one redraw: the puppet areas watch [puppetRenderBump], the
- * UV editor's flat scenes watch [atlasRenderBump].  The atlas pages and the source artwork are the
- * exception: they publish without a bump, and the loop bumps when it applies them ([setAtlasPages]).
- *
- * The UI thread owns the writes, with one exception: the render loop bumps the atlas counter itself
- * when it applies a page binding, and a UI-thread bump landing at that moment can collapse into it -
- * both causes are covered by the single re-render that follows either way, so the counters stay plain
- * increments on a volatile.
- *
- * These values mirror fields the renderer keeps for itself on purpose.  The renderer's are
- * render-thread-owned and set before each render; these carry the change detection and the bump
- * pairing that decide whether a render happens at all, and the loop hands them over at a safe moment.
+ * Volatile render inputs pushed by the UI thread and read by the render thread.  Value changes bump
+ * [puppetRenderBump] and/or [atlasRenderBump] to force a redraw; atlas pages and source-layer plans
+ * bump on the render thread when applied instead.
  *
  * @param PuppetModel    puppet   The rig as opened: seeds the model, the shown set, and the atlas binding.
  * @param PuppetTextures textures The pages the renderer uploads at initGl, tagged into [initialAtlasBinding].
@@ -64,9 +52,7 @@ internal class EngineRenderInputs(
 	@Volatile
 	private var layerPlanBacking: LayerDrawPlan = LayerDrawPlan.EMPTY
 
-	// Decoded artwork waiting to be uploaded, drained on the render thread.  A queue rather than a
-	// volatile slot because deliveries are chunked - two batches landing between frames must both be
-	// taken up, where a slot would silently drop the first.
+	// Queue rather than volatile slot so chunked deliveries between frames are all uploaded.
 	private val pendingRasterBatches = ConcurrentLinkedQueue<LayerRasterBatch>()
 
 	// The Edit-mode mesh overlay the puppet areas draw over the art, each unless its frame options turn it off,
@@ -269,12 +255,8 @@ internal class EngineRenderInputs(
 	}
 
 	/**
-	 * Sets which artwork the puppet's drawables map onto; an empty plan displays from the atlas.
-	 *
-	 * A pure volatile publish of one immutable value, like the page binding: the render loop hands it to
-	 * the renderer, which is where the GPU work happens - this must not touch the device - and bumps its
-	 * own freshness when it APPLIES it.  A bump here could land after the loop read the plan, so an area
-	 * would stamp itself fresh over a frame of the outgoing mapping and never take the new one up.
+	 * Publishes the artwork mapping.  The render loop bumps freshness when it applies it so an area
+	 * cannot stamp itself fresh over the outgoing mapping.
 	 *
 	 * @param LayerDrawPlan plan Each drawable's mapping into the document's artwork.
 	 */
@@ -294,10 +276,8 @@ internal class EngineRenderInputs(
 	}
 
 	/**
-	 * Publishes the atlas page set the current model's placements render from.  A pure volatile
-	 * publish: the render loop bumps its own freshness when it APPLIES the binding, because applying
-	 * can lag the publish by a tick while the matching model arrives - a bump here would let an area
-	 * render back to freshness against the outgoing pair and never take the new one up.
+	 * Publishes the atlas page binding.  The render loop bumps freshness when it applies the binding
+	 * paired with its matching model.
 	 *
 	 * @param AtlasPageBinding binding The pages plus the atlas value they belong to.
 	 */
@@ -453,14 +433,14 @@ internal class EngineRenderInputs(
 		}
 
 	/**
-	 * Bump the render version for puppets to increase the frame by one.
+	 * Increments the puppet render version.
 	 */
 	fun doPuppetRenderBump() {
 		puppetRenderBump++
 	}
 
 	/**
-	 * Bump the render version for atlases to increase the frame by one.
+	 * Increments the atlas render version.
 	 */
 	fun doAtlasRenderBump() {
 		atlasRenderBump++

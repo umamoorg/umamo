@@ -8,24 +8,17 @@ import java.nio.channels.OverlappingFileLockException
 import java.nio.file.StandardOpenOption
 
 /**
- * Marks a running session's log with an operating-system lock on one byte far past anything the log will hold.
- *
- * The locked byte lies past the content on purpose.  Windows locks are mandatory for the range they cover, so a
- * lock over the text would fail the session's own writes (they go through a different handle) and block a
- * text editor opened from Help > Open Log Folder; a byte no one reads or writes blocks nothing.  The lock goes
- * away with the process however it ends, so a crashed session leaves no mark behind and no file to clean up.
- *
- * On Linux and macOS the lock is a POSIX record lock: it belongs to the process, and closing ANY descriptor the
- * process has on the file drops it.  So nothing else in the editor may open a running session's own log - the
- * pruning probe runs before the session's file exists, and exporting the log writes from the in-memory buffer.
+ * Locks a single byte past the log file's maximum size to mark the session active.  On Windows,
+ * mandatory locking would block writes and external editors if it covered log text; the lock clears
+ * automatically on process exit.  On POSIX, closing any descriptor on the file drops the process's
+ * record lock, so nothing else may open an active session's log.
  */
 internal object FileChannelSessionLogLocks : SessionLogLocks {
 	/** The locked byte's offset: 1 TiB, far past the session log's 3 MiB hard cap. */
 	private const val MARK_OFFSET = 1L shl 40
 
 	/**
-	 * Locks [path]'s mark byte for this session.  The channel stays open until the release runs; the returned
-	 * release is held by the session log for the whole session, so the channel is never collected early.
+	 * Locks [path]'s mark byte.  The returned release holds the channel open for the session's lifetime.
 	 *
 	 * @param Path path This session's log.
 	 * @return Function? The release, or null when the lock could not be taken.
@@ -64,8 +57,7 @@ internal object FileChannelSessionLogLocks : SessionLogLocks {
 	}
 
 	/**
-	 * Whether another process holds [path]'s mark byte.  The probe takes the lock and gives it straight back when
-	 * it is free, so it never keeps another session from marking its own log.
+	 * Whether another process holds [path]'s mark byte (acquires and immediately releases if free).
 	 *
 	 * @param Path path Another session's log.
 	 * @return Boolean True when the mark is held.

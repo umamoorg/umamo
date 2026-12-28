@@ -3,13 +3,8 @@ package org.umamo.ui.workspace.layout
 import org.umamo.ui.workspace.SpaceKind
 
 /**
- * A structural edit to an area tree, addressed by the target leaf's id.  These are the named commands
- * the area header (and a future keymap/palette) issue; keeping them as data objects routed through
- * one pure [reduce] choke point means the mutation logic is centralized and unit-testable, and the
- * action registry can drive them by name without the header touching the tree directly.
- *
- * Ratio drags are deliberately NOT here: a splitter rewrites its own subtree (dragSplitBoundary) and
- * threads the result up via the layout callback, so it never needs an id lookup.
+ * A structural edit to an area tree, addressed by leaf id and applied by [reduce].  Ratio drags
+ * bypass this and rewrite their subtree directly.
  *
  * @property String areaId The leaf the command targets.
  */
@@ -17,8 +12,7 @@ sealed interface AreaCommand {
 	val areaId: String
 
 	/**
-	 * Split the target leaf in two along [orientation] at [ratio] (the original side's fraction of the
-	 * axis, 0..1, defaulting to an even 50/50 split); the new sibling inherits the leaf's space.
+	 * Splits the target leaf along [orientation] at [ratio]; the new sibling copies its space.
 	 */
 	data class SplitArea(
 		override val areaId: String,
@@ -33,20 +27,15 @@ sealed interface AreaCommand {
 	data class SwitchSpace(override val areaId: String, val kind: SpaceKind) : AreaCommand
 
 	/**
-	 * Join two direct-sibling leaves: [survivorId] consumes its sibling [consumedId], collapsing their
-	 * shared parent split into the survivor.  A no-op unless the two are direct sibling leaves.  The
-	 * command targets the surviving leaf, so [areaId] is [survivorId].
+	 * Joins two direct-sibling leaves by collapsing their shared split into [survivorId].
 	 */
 	data class JoinAreas(val survivorId: String, val consumedId: String) : AreaCommand {
 		override val areaId: String get() = survivorId
 	}
 
 	/**
-	 * Dock a leaf as a full-span strip on one [edge] of the whole workspace: the leaf is lifted out of its
-	 * current slot (which heals - its parent split collapses into the sibling) and re-inserted spanning the
-	 * given edge of the root, taking [ratio] of the perpendicular axis.  Area count is preserved (the leaf
-	 * moves, nothing is consumed); a no-op if the leaf is the workspace's sole area.  Used for the
-	 * non-aligned drop, where a clean sibling join is impossible.
+	 * Lifts [sourceId] out of its slot and docks it as a full-span strip along [edge] taking [ratio]
+	 * of the perpendicular axis.  A no-op if it is the sole area.
 	 */
 	data class DockArea(val sourceId: String, val edge: DockEdge, val ratio: Float) : AreaCommand {
 		override val areaId: String get() = sourceId
@@ -65,9 +54,7 @@ enum class DockEdge {
 }
 
 /**
- * Applies a structural [command] to [root], returning the new tree (the input is never mutated -
- * data classes + copy).  Unknown ids are no-ops (the tree returns unchanged), so a stale command from
- * a closed area fails safely.
+ * Applies [command] to [root] without mutating it.  Unknown ids are no-ops.
  *
  * @param AreaNode    root    The tree to edit.
  * @param AreaCommand command The structural edit to apply.
@@ -112,9 +99,8 @@ fun reduce(root: AreaNode, command: AreaCommand): AreaNode =
 	}
 
 /**
- * Lifts the leaf [sourceId] out of its slot (its parent split collapses into the sibling) and re-inserts
- * it as a full-span strip on [edge] of the whole workspace, the strip taking [ratio] of the perpendicular
- * axis.  A no-op when the leaf is missing or is the workspace's sole area (nothing to dock against).
+ * Lifts [sourceId] out of its slot and docks it along [edge] with fraction [ratio].  Returns [root]
+ * when missing or the sole area.
  *
  * @param AreaNode root     The tree to edit.
  * @param String   sourceId The leaf to dock.
@@ -159,9 +145,7 @@ private fun findLeaf(node: AreaNode, areaId: String): LeafArea? =
 	}
 
 /**
- * Reports whether [firstId] and [secondId] are both leaves and the two direct children of one
- * [SplitNode] - i.e. they share a full edge and can be joined by collapsing their parent split.
- * Recurses the whole tree looking for such a parent.
+ * Whether [firstId] and [secondId] are the two direct leaf children of the same [SplitNode].
  *
  * @param AreaNode node     The subtree to search.
  * @param String   firstId  One leaf id.
@@ -191,9 +175,7 @@ internal fun areDirectSiblings(node: AreaNode, firstId: String, secondId: String
 	}
 
 /**
- * Returns a copy of [node] with the leaf whose id is [areaId] replaced by [transform]'s result;
- * recurses into splits.  Leaves that don't match (and the whole tree, if none matches) come back
- * structurally unchanged.
+ * Returns a copy of [node] with leaf [areaId] replaced by [transform]'s result.
  *
  * @param AreaNode node      The subtree to walk.
  * @param String   areaId    The leaf id to replace.
@@ -219,9 +201,7 @@ private fun mapLeaf(node: AreaNode, areaId: String, transform: (LeafArea) -> Are
 	}
 
 /**
- * Closes the leaf [areaId] by collapsing its parent split into the surviving sibling.  Closing the
- * sole leaf of a workspace is refused (returns the tree unchanged) - a workspace must always have at
- * least one area.
+ * Closes leaf [areaId] by collapsing its parent split.  Refuses to close the sole leaf.
  *
  * @param AreaNode root   The tree to edit.
  * @param String   areaId The leaf id to close.
@@ -236,9 +216,8 @@ private fun closeArea(root: AreaNode, areaId: String): AreaNode {
 }
 
 /**
- * Recursively removes the leaf [areaId] from a subtree, returning the rewritten subtree, or null when
- * the leaf is not in this subtree (the caller uses null to mean "keep looking / not here").  When a
- * split's direct child is the target, the split collapses to its other child.
+ * Removes leaf [areaId] from [node], collapsing its parent split to the surviving sibling, or
+ * returns null if absent.
  *
  * @param AreaNode node   The subtree to search.
  * @param String   areaId The leaf id to remove.

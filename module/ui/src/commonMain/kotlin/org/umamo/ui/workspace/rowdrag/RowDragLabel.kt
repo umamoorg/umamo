@@ -54,12 +54,8 @@ private class CursorPopupPositionProvider(private val pointerInWindow: () -> Off
 }
 
 /**
- * The little name chip that follows the cursor while a row is being dragged, so there is something
- * obviously "in hand" beyond the faded source row.  Non-focusable and mounted at the space root,
- * positioned in window coordinates at the drag pointer - the one chip every row-dragging space shows.
- *
- * The pointer is handed over as something to ask, not as a value: the space that mounts the chip then
- * reads which row is in hand and nothing that moves, and only the chip follows the pointer.
+ * Non-focusable label chip following the drag pointer.  [pointerInWindow] is read during layout so
+ * only the popup repositions on pointer moves.
  *
  * @param String   label           The dragged row's display name.
  * @param Function pointerInWindow The drag pointer, in window pixels; asked while the chip is laid out.

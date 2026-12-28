@@ -9,10 +9,9 @@ import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
 /*
- * CoreMIDI keeps the list of MIDI devices inside each process, and brings it up to date through the run loop of the
- * thread that made the process's first MIDI client.  The JDK makes its client on whichever thread first opens a port,
- * and that thread runs no loop, so its list stays as the first listing found it and a controller plugged in later never
- * appears (JDK-8139153).  So the first client is made here instead, on a thread that does nothing but run its loop.
+ * CoreMIDI updates a process's device list through the run loop of the thread that created its first
+ * MIDI client.  The JDK creates it on a thread with no run loop, so hot-plugged devices never appear
+ * (JDK-8139153).  Creating the first client here on a dedicated CFRunLoop thread keeps the list live.
  */
 
 /** The framework that exports the MIDI calls. */
@@ -34,8 +33,7 @@ private const val LOOP_RETRY_MILLIS = 500L
 private val deviceWatch: Unit by lazy { startDeviceWatch() }
 
 /**
- * Keeps the JDK's list of MIDI devices following what is plugged in, on macOS.  Has to come before anything else in the
- * process touches MIDI, and does nothing when called again.
+ * Starts the macOS CoreMIDI device watch before anything else opens MIDI.  Idempotent.
  */
 internal fun followCoreMidiDevices() = deviceWatch
 
