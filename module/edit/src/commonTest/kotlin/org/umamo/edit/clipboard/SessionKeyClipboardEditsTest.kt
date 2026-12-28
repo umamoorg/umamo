@@ -131,11 +131,17 @@ class SessionKeyClipboardEditsTest {
 		val rigModel = rig.model()
 		val ear = rigModel.drawables.single { drawable -> drawable.id == rig.ear }
 		val keyed = assertNotNull(ear.geometryGrid)
-		val session = EditorSession(rigModel.copy(drawables = buildList {
-			addAll(rigModel.drawables)
-			remove(ear)
-			add(ear.copy(geometryGrid = KeyformGrid(keyed.axes, keyed.cells.drop(1))))
-		}))
+		val session =
+			EditorSession(
+				rigModel.copy(
+					drawables =
+						buildList {
+							addAll(rigModel.drawables)
+							remove(ear)
+							add(ear.copy(geometryGrid = KeyformGrid(keyed.axes, keyed.cells.drop(1))))
+						},
+				),
+			)
 		val before = session.model.value
 		val stepsBefore = session.stepCount()
 
