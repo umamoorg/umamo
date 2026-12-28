@@ -12,28 +12,16 @@ import org.umamo.ui.theme.LocalUmamoColors
 import java.awt.Window
 
 /*
- * Desktop window-chrome integration: tint the host-OS title bar to match the editor's own palette so the
- * caption does not sit as a bright system-colored strip above a dark app.  Only Windows 11's Desktop Window
- * Manager exposes this (DWMWA_CAPTION_COLOR); every other platform is a no-op.  The caption color is read
- * from [LocalUmamoColors] so it tracks the active light/dark theme.
+ * Tints the Windows 11 title bar (DWMWA_CAPTION_COLOR) from [LocalUmamoColors]; no-op elsewhere.
  */
 
-/**
- * The DWM window attribute that sets the title-bar (caption) fill color.
- *
- * Win32: DWMWA_CAPTION_COLOR (dwmapi.h, value 35).  Honored on Windows 11 build 22000 and later; older
- * systems return a failure HRESULT, which we ignore so the call is harmless everywhere.
- */
+/** Win32 `DWMWA_CAPTION_COLOR` (dwmapi.h, Windows 11 build 22000+). */
 private const val DWMWA_CAPTION_COLOR = 35
 
 /** The dwmapi.dll binding, resolved on first use.  Only ever forced on Windows. */
 private val dwmapi: Dwmapi by lazy { Native.load("dwmapi", Dwmapi::class.java) }
 
-/**
- * Minimal JNA binding to dwmapi.dll - only the single entry point we need.  Loaded lazily and only on
- * Windows (see [setWindowsCaptionColor]); the class is never touched on other platforms, so dwmapi.dll is
- * never resolved there.
- */
+/** Minimal JNA binding to `dwmapi.dll`, touched only on Windows. */
 private interface Dwmapi : Library {
 	/**
 	 * Win32: DwmSetWindowAttribute.  Sets a Desktop Window Manager attribute on a window.
@@ -94,11 +82,7 @@ private fun setWindowsCaptionColor(window: Window, color: Color) {
 }
 
 /**
- * Tints [window]'s host-OS title bar to the theme's window-background color (Windows 11 only; a no-op
- * elsewhere).  Reads [LocalUmamoColors], so place it under the app theme; it re-applies whenever the
- * resolved background changes (a light/dark theme switch), keeping the caption in step with the UI.
- *
- * This composable emits no UI - it is purely a window-chrome side effect.
+ * Tints [window]'s title bar to the theme's window background (Windows 11 only; no-op elsewhere).
  *
  * @param Window window The host window whose caption to tint.
  */

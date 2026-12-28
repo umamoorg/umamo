@@ -3,9 +3,8 @@ package org.umamo.ui.workspace.layout
 import kotlinx.serialization.Serializable
 
 /**
- * One workspace: a named, top-level tab holding an independent area tree.  The [id] is a stable,
- * locale-free identity - built-in workspaces use known ids ("modelling", "texture") that the tab
- * strip resolves to a localized title, so the persisted layout never bakes in a display language.
+ * A top-level workspace tab holding an independent area tree.  Built-ins use fixed ids ("modelling",
+ * "texture", "physics") with a null [name] so their tab titles stay localized.
  *
  * @property String   id   The stable workspace identity (also the title-resolution key for built-ins).
  * @property AreaNode root The root of this workspace's area tree.
@@ -21,9 +20,8 @@ data class Workspace(
 )
 
 /**
- * The whole persisted interface layout: which workspace is active and the ordered set of workspaces.
- * Serialized as one object under the interface.layout settings key.  An empty [workspaces] list is the
- * "no layout yet - seed defaults" signal (matches defaultSettings.json's `interface.layout.workspaces: []`).
+ * The persisted interface layout stored under [INTERFACE_LAYOUT_KEY].  An empty [workspaces] list
+ * signals that defaults should be seeded.
  *
  * @property String activeWorkspaceId The id of the workspace currently shown.
  * @property List   workspaces        The workspaces, in tab order.
@@ -34,16 +32,14 @@ data class InterfaceLayout(
 	val workspaces: List<Workspace>,
 ) {
 	/**
-	 * The active workspace, or the first one if the active id no longer resolves (defensive against a
-	 * stale id), or null only when there are no workspaces at all.
+	 * The active workspace, falling back to the first when [activeWorkspaceId] is missing.
 	 *
 	 * @return Workspace? The workspace to display.
 	 */
 	fun activeWorkspace(): Workspace? = workspaces.firstOrNull { workspace -> workspace.id == activeWorkspaceId } ?: workspaces.firstOrNull()
 
 	/**
-	 * Returns a copy with the active workspace's root replaced - the update path for tree edits (ratio
-	 * drags, splits, closes) that the shell applies after the area tree produces a new root.
+	 * Returns a copy with the active workspace's root replaced by [newRoot].
 	 *
 	 * @param AreaNode newRoot The replacement root for the active workspace.
 	 * @return InterfaceLayout The updated layout (unchanged if there is no active workspace).
@@ -55,16 +51,14 @@ data class InterfaceLayout(
 	}
 
 	/**
-	 * The index of the active workspace in tab order, or 0 if its id no longer resolves - the same
-	 * defensive fallback as [activeWorkspace], so navigation and tab highlighting agree.
+	 * The active workspace's index in tab order, or 0 when [activeWorkspaceId] is missing.
 	 *
-	 * @return Int The active workspace's index (0 when empty or the id is stale).
+	 * @return Int The active workspace's index.
 	 */
 	fun activeIndex(): Int = workspaces.indexOfFirst { workspace -> workspace.id == activeWorkspaceId }.coerceAtLeast(0)
 
 	/**
-	 * Moves the active selection [delta] tabs along the strip, wrapping around either end (so Next from
-	 * the last tab lands on the first).  A no-op when there are no workspaces.
+	 * Moves the active selection [delta] tabs along the strip, wrapping at both ends.
 	 *
 	 * @param Int delta How many tabs to move (negative is leftward / previous).
 	 * @return InterfaceLayout The layout with the active id shifted.
@@ -82,8 +76,7 @@ data class InterfaceLayout(
 	}
 
 	/**
-	 * Inserts [workspace] at [atIndex] (clamped into range), optionally making it the active tab.  The
-	 * insertion path for new and duplicated workspaces.
+	 * Inserts [workspace] at [atIndex] (clamped), optionally activating it.
 	 *
 	 * @param Workspace workspace The workspace to insert.
 	 * @param Int       atIndex   The target index (clamped to 0..size).
@@ -101,9 +94,7 @@ data class InterfaceLayout(
 	}
 
 	/**
-	 * Removes the workspace with [id].  Refuses to remove the last workspace (the strip never goes
-	 * empty), and if the removed workspace was active, moves the active selection to the tab that slides
-	 * into its slot (or the new last tab).
+	 * Removes the workspace with [id], refusing to remove the last one.
 	 *
 	 * @param String id The workspace id to remove.
 	 * @return InterfaceLayout The layout with the workspace removed (unchanged if it was the last or absent).
@@ -131,8 +122,7 @@ data class InterfaceLayout(
 	}
 
 	/**
-	 * Moves the workspace at [fromIndex] so it ends up at [toIndex] in tab order, leaving the active
-	 * selection unchanged (reordering re-arranges tabs, it does not switch which one is shown).
+	 * Moves the workspace at [fromIndex] to [toIndex] without changing the active selection.
 	 *
 	 * @param Int fromIndex The current index of the workspace to move.
 	 * @param Int toIndex   The destination index in the final ordering.
@@ -151,9 +141,7 @@ data class InterfaceLayout(
 	}
 
 	/**
-	 * Sets the display [name] of the workspace with [id] (user data, shown verbatim, overriding any
-	 * built-in localized title).  A no-op if no workspace has that id.  The caller is responsible for
-	 * rejecting a blank name; this method stores whatever it is given.
+	 * Sets the literal display [name] of the workspace with [id], overriding any built-in title.
 	 *
 	 * @param String id   The workspace id to rename.
 	 * @param String name The new display name.

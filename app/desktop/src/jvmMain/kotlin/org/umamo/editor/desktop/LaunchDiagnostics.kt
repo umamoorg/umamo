@@ -14,10 +14,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.time.Clock
 
 /*
- * What the desktop host sets up and records right after the jar's relaunch check (JarRelaunch.kt), before
- * anything else runs: the session log every later line lands in, the handler that gets an uncaught failure
- * into it, and the memory limit this JVM started with.  A bug report needs all three, and only the first
- * lines of main run early enough to catch everything.
+ * Early launch diagnostics: session log setup, uncaught-exception logging, and host heap detection.
  */
 
 /** The logs directory's name under the app's data directory. */
@@ -33,9 +30,7 @@ internal const val PACKAGED_VERSION_PROPERTY = "jpackage.app-version"
 internal const val BYTES_PER_MEBIBYTE = 1024L * 1024
 
 /**
- * Starts this session's log file under the data directory and routes every logged line into it for the rest
- * of the process.  The file is locked for the session ([FileChannelSessionLogLocks]), so another session's
- * pruning leaves it alone on every OS.
+ * Opens this session's locked log file under the data directory and attaches it to [UmamoLog].
  *
  * @param AppStorage storage The app's directories.
  * @return SessionLogFile? The open session log, or null when it could not be created; the editor runs on
@@ -58,10 +53,8 @@ internal fun attachSessionLog(storage: AppStorage): SessionLogFile? =
 internal fun logDirectoryOf(storage: AppStorage): Path = storage.dataDirectory / LOG_DIRECTORY_NAME
 
 /**
- * Hands the session-log folder to the desktop's file manager: Help > Open Log Folder, for the rigger attaching a log
- * to a bug report.  Java's own desktop integration opens it where the platform supports that, and on Linux
- * `xdg-open` does where it does not (a desktop Java has no integration for).  Runs off the UI thread: either can wait
- * on the file manager.
+ * Opens the session-log folder in the system file manager, falling back to `xdg-open` on Linux.
+ * Call off the UI thread.
  *
  * @param AppStorage storage The app's directories.
  * @return String? Null once the folder was handed over; otherwise its path, which the failure alert names.
@@ -87,11 +80,7 @@ internal fun openLogFolder(storage: AppStorage): String? {
 }
 
 /**
- * Runs a command that hands a folder to the file manager, and says whether it finished in time and succeeded.
- *
- * Its output is discarded rather than left in a pipe nothing reads: an opener that writes more than the pipe
- * holds would otherwise block on the write and never exit.  One that runs past [timeoutSeconds] is destroyed, so
- * it is not left running for the rest of the session.
+ * Runs a folder-opener command with discarded output (preventing pipe-buffer deadlocks) and a timeout.
  *
  * @param List command        The opener and its arguments.
  * @param Long timeoutSeconds How long it may run.
@@ -115,9 +104,7 @@ internal fun runFolderOpener(command: List<String>, timeoutSeconds: Long): Boole
 }
 
 /**
- * Routes every uncaught failure into the log, with its stack, before the handler that was there before sees
- * it.  That covers the window's own exception handling too: Compose shows its error dialog, asks the window to
- * close, and rethrows, which lands here - so the session log holds the reason for that error.
+ * Installs a default uncaught-exception handler that logs to [UmamoLog] before chaining to the previous handler.
  *
  * @return Thread.UncaughtExceptionHandler? The handler that was installed before, or null when there was none.
  */
@@ -167,9 +154,7 @@ internal fun detectHostHeap(jarLaunch: JarLaunchFacts?): HostHeap =
 internal fun launchedJarFileName(classPath: String, pathSeparator: String = File.pathSeparator): String? = launchedJarPath(classPath, pathSeparator)?.let { jarPath -> File(jarPath).name }
 
 /**
- * Logs what a bug report needs to know about this launch: the version, the Java and the OS it runs on, how it
- * was started and the memory limit that gave it, and where this session's log is - which also puts the log's
- * location in the Logs panel.
+ * Logs runtime version, launch mode, heap limit, relaunch note, and session log path.
  *
  * @param HostHeap        hostHeap   The launch's heap.
  * @param SessionLogFile? sessionLog The session log, or null when there is none.

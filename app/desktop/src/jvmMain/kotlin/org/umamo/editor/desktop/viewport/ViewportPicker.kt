@@ -29,10 +29,8 @@ import org.umamo.ui.model.DrawableThumbnailProvider
 import org.umamo.ui.model.thumbnails.DrawableThumbnailer
 
 /**
- * CPU-side hit-testing and art previews for the viewport, over the current deformed pose.  Runs entirely on
- * the UI thread and never touches GL: it reuses the renderer's pure-CPU pick geometry (a snapshot the render
- * thread produces) and its resolved draw order, and the retained CPU atlas pixels for the alpha gate.  The
- * facade resolves each area's camera and size and forwards them here, so this class is area-agnostic.
+ * CPU-side hit-testing and thumbnails over the renderer's posed pick geometry and retained atlas
+ * pixels.  UI thread only; never touches GL.
  *
  * @property PuppetRenderer renderer The renderer, for its pure-CPU pickGeometry() and drawnOrder().
  * @property PuppetTextures textures The atlas pages, for the alpha gate and page sizes.
@@ -82,11 +80,8 @@ internal class ViewportPicker(
 	}
 
 	/**
-	 * Rebuilds the model-derived state after a committed edit, an undo, or a preview push, so
-	 * session-created drawables and visibility edits stay pickable, sampleable, and labeled.  The lookup
-	 * maps are read for visibility, topology, names, and tiles, never positions, so a positions-only
-	 * push keeps them; the thumbnailer always takes the model, because its bounds and part caches key on
-	 * positions, and the commit after a gesture is itself positions-only relative to the last preview.
+	 * Refreshes model-derived caches after an edit or undo.  Lookup maps skip positions-only updates;
+	 * [thumbnailer] always updates because its bounds cache depends on positions.
 	 *
 	 * @param PuppetModel model         The current model.
 	 * @param Boolean     positionsOnly True when only mesh positions changed since the last update.
@@ -104,10 +99,8 @@ internal class ViewportPicker(
 	}
 
 	/**
-	 * Hit-tests a viewport pixel against the current deformed pose and returns the FRONT-MOST opaque drawable
-	 * under it, or null when the click misses or no pose is ready yet.  Restricted to shown, meshed drawables;
-	 * front/back uses the renderer's resolved draw order, and the transparent triangle overhang is rejected
-	 * by the atlas-alpha gate.
+	 * Returns the front-most opaque drawable at `(cursorXpx, cursorYpx)` using the renderer's draw
+	 * order and atlas-alpha gate, or null on a miss.
 	 *
 	 * @param ViewportCamera camera    The area's camera (screen-to-world inverse).
 	 * @param Int            width     The area width in pixels.
@@ -292,11 +285,8 @@ internal class ViewportPicker(
 		}
 
 	/**
-	 * The atlas-texel alpha (0..1) for a drawable at a full-atlas (u, v), or 1f when the drawable is
-	 * untextured (a flat draw color, treated as fully opaque).  Reads the retained CPU atlas pixels; the
-	 * alpha byte is the coverage whether or not the atlas is premultiplied, so no un-premultiply is needed.
-	 * A point off the page is transparent, as the renderer draws it: a mesh overhangs its art, and when the
-	 * page is a single model image that overhang runs past the page itself.
+	 * Samples texel alpha (0..1) from the retained CPU atlas at `(u, v)`.  Untextured drawables return
+	 * 1f; out-of-range UVs return 0f.
 	 *
 	 * @param DrawableId id The drawable.
 	 * @param Float      u  The full-atlas U.

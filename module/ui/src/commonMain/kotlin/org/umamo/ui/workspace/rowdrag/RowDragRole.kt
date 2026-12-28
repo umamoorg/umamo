@@ -37,12 +37,8 @@ sealed interface RowDragRole<out Band> {
 }
 
 /**
- * The part this row plays in the drag, as state that changes only when the row's own part does.
- *
- * The drag state changes on every pointer move, and a row that read it while composing would run again
- * on each.  Derived state reads it on every move and passes on only a change of its own value: a row runs
- * when it is picked up or put down, when the target arrives on it or leaves it, and when the pointer
- * crosses from one of its bands to another.  Read it in the scope that draws the row's drag feedback.
+ * Returns this row's [RowDragRole] as derived state so pointer moves only recompose when this row's
+ * role or drop band changes.
  *
  * @param String   rowKey  The row's stable key.
  * @param Function bandFor The space's drop rule for this row, as [RowDragController.roleOf] takes it.

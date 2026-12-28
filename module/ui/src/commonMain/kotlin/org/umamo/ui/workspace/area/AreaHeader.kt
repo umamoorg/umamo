@@ -27,15 +27,12 @@ import org.umamo.ui.workspace.LocalSpaceRegistry
 import org.umamo.ui.workspace.layout.AreaCommand
 import org.umamo.ui.workspace.layout.LeafArea
 
-/** Header bar height - compact, since every area carries one. */
+/** Header bar height. */
 private val HEADER_HEIGHT = 28.dp
 
 /**
- * The top strip of every leaf area: the area-type dropdown on the left (the agnostic "switch this
- * area to any space" control) and the current space's optional [org.umamo.ui.workspace.SpaceDescriptor.headerContent]
- * filling the rest of the width.  All structural edits emitted from here are [AreaCommand]s through
- * [onCommand], the single choke point the shell routes through the action registry - the header never
- * mutates the tree itself.
+ * Top strip of a leaf area: the area-type dropdown on the left and the space's optional
+ * `headerContent` in the remaining width.
  *
  * @param LeafArea  area      The area this header belongs to.
  * @param AreaScope scope     The area's stable scope, handed to the space's header content.
@@ -55,11 +52,7 @@ fun AreaHeader(area: LeafArea, scope: AreaScope, onCommand: (AreaCommand) -> Uni
 
 			if (headerContent != null) {
 				Spacer(modifier = Modifier.width(8.dp))
-				// The slot owns the flexible middle: an OverflowRow over the whole region, so a space's own
-				// flexibleSpace gaps resolve against all of it (centering, right-alignment) and any control
-				// that will not fit collapses into the strip's trailing dropdown rather than being crushed.
-				// The area-type chip stays OUTSIDE it - the header's own control, never collapsible, always
-				// leftmost.
+				// Keeps the area-type chip fixed on the left while space controls overflow into a dropdown.
 				OverflowRow(modifier = Modifier.weight(1f)) {
 					headerContent(scope)
 				}
@@ -71,9 +64,7 @@ fun AreaHeader(area: LeafArea, scope: AreaScope, onCommand: (AreaCommand) -> Uni
 }
 
 /**
- * The area-type selector, Blender-style: a [DropdownChip] menu of every registered space, whose choice
- * emits a SwitchSpace command.  The area keeps its id, so per-area state such as camera position survives
- * switching away and back.
+ * Area-type selector: a [DropdownChip] listing every registered space, emitting `SwitchSpace`.
  *
  * @param LeafArea area      The area whose space is being chosen.
  * @param Function onCommand Sink for the SwitchSpace command.

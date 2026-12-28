@@ -126,21 +126,11 @@ internal class AreaSlot {
 	@Volatile
 	var scene: RenderScene = RenderScene.Puppet2D
 
-	// What a UV-editor area draws, as ONE value: which kind and its payload inseparably.
-	//
-	// Publishing the kind and the payload as separate fields would let the render thread observe a
-	// half-applied switch - the old kind against the new payload - which reads as a legitimately stale
-	// frame, renders grid-only, and then stamps itself fresh against the payload that landed meanwhile.
-	// The area would sit on an empty grid until a pan or resize happened to dislodge it, and nothing
-	// would look wrong anywhere.  A single reference cannot tear, so the switch is all-or-nothing.
-	//
-	// Null for a puppet area, which has no UV surface.
+	// Published as one reference so the render thread never observes a torn kind/payload switch.
 	@Volatile
 	var uvContent: UvSceneContent? = null
 
-	// The display-space bounds of the meshes a UV-editor area shows, which its fit widens the surface to take
-	// in.  Read only when a fit runs, so an edit that moves an island re-renders nothing.  Written BEFORE
-	// uvContent, and read after it: a render thread that sees new content also sees the extent measured over it.
+	// Written before uvContent and read after it so new content sees its matching extent.
 	@Volatile
 	var uvIslandExtent: ContentBounds? = null
 
@@ -176,9 +166,7 @@ internal class AreaSlot {
 	var refitRequested: Boolean = false
 	val cameraState = MutableStateFlow<ViewportCamera?>(null)
 
-	// How many live composables currently hold this area id.  A leaf can be torn down and rebuilt for the SAME
-	// id during a tree collapse (closing a split sibling), so register(new) and unregister(old) briefly
-	// overlap; the slot is dropped only when this returns to 0.  Touched only on the Compose UI thread.
+	// Ref-counted because tree collapse briefly overlaps register(new) and unregister(old) for the same id.
 	var refCount: Int = 0
 
 	// Render-thread-only bookkeeping (no synchronization needed).
@@ -213,19 +201,10 @@ internal class ViewportAreaRegistry {
 	/** The registered areas, keyed by stable area id.  Iterated by the render engine; mutated by the UI thread. */
 	val areas = ConcurrentHashMap<String, AreaSlot>()
 
-	// Cameras remembered by area AND surface beyond a slot's composable life, so switching workspaces (which
-	// disposes the inactive workspace's viewports -> drops their slots) and returning restores the pan/zoom
-	// instead of refitting.  Keyed by the surface too because a view of the puppet's world means nothing over
-	// a texture's pixels: an area switched between the 2D viewport and the UV editor keeps one view of each.
-	// Area ids are minted once and never reused, so entries never collide; the map grows only by areas ever
-	// shown (a few floats each) and is not evicted (session-bounded, negligible cost).  A UV editor's entry is
-	// the view of the page or layer it shows now - the one a save writes.
+	// Cameras retained across workspace switches, keyed by area and surface kind (never evicted; session-bounded).
 	private val rememberedCameras = ConcurrentHashMap<AreaCameraKey, ViewportCamera>()
 
-	// A UV-editor area's view of EACH page and layer it has shown, so switching to one it has left brings back
-	// that view and one it has never shown is fitted: a page's pan and zoom over a layer a fraction of its size
-	// lands the layer tiny and in a corner.  Session state only - never in cameras(), so it never reaches a
-	// save - and dropped with the engine, so a new document starts over.  Bounded the way rememberedCameras is.
+	// Session-only per-page/layer UV views; never saved.
 	private val uvSurfaceCameras = ConcurrentHashMap<AreaUvSurfaceKey, ViewportCamera>()
 
 	// The areas that have shown a UV surface this session.  Until an area has, its remembered UV view can only
@@ -295,16 +274,8 @@ internal class ViewportAreaRegistry {
 	}
 
 	/**
-	 * Makes [slot] an area of [scene], whatever it was.
-	 *
-	 * Switching an area's editor type in place composes the new space before the old one is disposed, so the slot
-	 * still holds the OLD kind, surface, and camera; a registration claims all three, or the engine would keep
-	 * drawing the UV page under a 2D viewport's gizmos.  A registration of the same kind - a leaf rebuilt during a
-	 * tree collapse - changes nothing here, so the surviving viewport keeps its view.
-	 *
-	 * Order matters to the render thread, which can see this slot mid-claim: the area never reads as a UV scene
-	 * with nothing to draw, and the camera goes LAST - dropped before the kind, the render thread could
-	 * re-establish the old surface's view in the gap and keep it.
+	 * Claims [slot] for [scene].  Writes content before [AreaSlot.scene] for UV areas and clears
+	 * framing/image last on kind changes so the render thread cannot restore the old surface's view.
 	 *
 	 * @param AreaSlot        slot         The slot to claim.
 	 * @param RenderScene     scene        The kind of area registering.
@@ -407,11 +378,7 @@ internal class ViewportAreaRegistry {
 	fun areaOverlays(areaId: String): AreaOverlays? = areas[areaId]?.overlays
 
 	/**
-	 * Releases one hold on an area; the slot is dropped only when the last holder leaves (ref-count to zero).
-	 * This guards the tree-collapse case: closing one split sibling rebuilds the surviving area's leaf under a
-	 * fresh composition node, so its [register] runs BEFORE the old leaf's unregister - a plain remove here
-	 * would delete the slot the rebuilt viewport just bound to, freezing it at a stale (stretched) frame.  Any
-	 * read-back already in flight for a truly-dropped slot still completes and is discarded when collected.
+	 * Releases one hold on [areaId], removing the slot when its ref-count reaches zero.
 	 *
 	 * @param String areaId The area id to release.
 	 */
@@ -584,13 +551,9 @@ internal class ViewportAreaRegistry {
 	}
 
 	/**
-	 * Render-thread: ensures the slot has a camera for what it shows, establishing or refitting it now that the
-	 * size is known - a pending refit fits fresh, otherwise a remembered view is restored ([recallCamera]) or
-	 * the content is fitted.
-	 *
-	 * The kind and the content are read once, up front: the fit, the recall, and the record all have to be about
-	 * the same surface, and the UI thread can retarget the slot at any moment.  A retarget that lands after the
-	 * read leaves a camera framing a surface no longer shown, which the next call swaps in turn.
+	 * Render-thread: returns the camera for [slot]'s current surface, recalling a saved view or fitting
+	 * when needed (or always fitting when [AreaSlot.refitRequested] is set).  Reads scene and content
+	 * once up front so fit, recall, and record refer to the same surface.
 	 *
 	 * @param AreaSlot slot          The area being established.
 	 * @param String   areaId        The area id.

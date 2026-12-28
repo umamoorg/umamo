@@ -5,12 +5,8 @@ import com.sun.jna.NativeLibrary
 import org.umamo.storage.UmamoLog
 
 /*
- * GLFW's Cocoa init makes its own GLFWApplicationDelegate the NSApplication delegate, unconditionally and for the
- * rest of the run.  AWT receives the operating system's open-file and quit requests through the delegate it
- * installed, the JDK's ApplicationDelegate, so once the viewport starts GLFW, a .uma double-clicked in Finder ends
- * in AppKit's "cannot open files in this format" alert and the Dock's Quit never reaches the unsaved-changes
- * guard.  The offscreen context's hidden 1x1 window needs nothing GLFW's delegate does, so the viewport hands the
- * delegate back right after glfwInit.
+ * GLFW's Cocoa init replaces AWT's NSApplication delegate, breaking Finder open-file events and
+ * Dock Quit handling.  Restore AWT's delegate right after glfwInit.
  */
 
 /** The Objective-C runtime library that holds every entry point below. */
@@ -55,10 +51,8 @@ private fun sendMessage(receiver: Long, selectorName: String, vararg arguments: 
 private fun selector(selectorName: String): Long = Function.getFunction(OBJC_LIBRARY, "sel_registerName").invokeLong(arrayOf<Any>(selectorName))
 
 /**
- * The application instance, read from AppKit's NSApp global rather than asked for with `sharedApplication`, which
- * would create one on the calling thread when none exists.  A process with no AWT, such as a test that starts the
- * viewport alone, leaves creating it to GLFW on the main thread: an NSApplication created on the render thread
- * makes GLFW's own `[NSApp run]` trap on AppKit's main-event-queue assertion.
+ * Reads AppKit's `NSApp` global without calling `sharedApplication`, which would create an
+ * `NSApplication` off the main thread in headless tests and trap on `[NSApp run]`.
  *
  * @return Long The NSApplication instance; 0 while nothing has created one.
  */

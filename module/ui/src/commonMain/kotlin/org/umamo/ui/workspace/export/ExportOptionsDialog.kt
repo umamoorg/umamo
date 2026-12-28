@@ -31,12 +31,7 @@ import org.umamo.ui.theme.LocalUmamoShapes
 import org.umamo.ui.theme.LocalUmamoTypography
 
 /**
- * The export-options dialog: format-generic chrome around a per-format option pane.
- *
- * Dispatches on the request's case, so a new export format gains an options pane by adding its
- * [ExportOptionsRequest] case and the compiler demands an arm here - the same compile-time prompt
- * the preferences window uses for its categories.  Cancel and the scrim dismiss without exporting;
- * the pane's Export button runs the request's continuation first.
+ * Export-options dialog dispatching exhaustively on [request] to a per-format pane.
  *
  * @param ExportOptionsRequest request   The pending request to render.
  * @param Function             onDismiss Clears the pending request, with or without a confirm.
@@ -53,10 +48,7 @@ internal fun ExportOptionsDialog(
 }
 
 /**
- * The shared dialog chrome: scrim, centered card, title, the format's rows, and the Cancel / Export
- * footer.
- *
- * The same scrim-and-card recipe as ConfirmDialog, one size up.
+ * Shared dialog chrome: scrim, centered card, title, option rows, and Cancel / Export buttons.
  *
  * @param String   title         The already-localized dialog title.
  * @param Function onCancel      Called on Cancel, the scrim, or Escape's dismissal path.
@@ -74,8 +66,7 @@ internal fun ExportOptionsCard(
 ) {
 	val colors = LocalUmamoColors.current
 	Box(
-		// indication = null (the kit convention): a bare clickable renders the default hover/press
-		// indication across the whole scrim, a stray dimming layer that toggles on pointer enter/leave.
+		// Suppress the default hover/press ripple across the full-screen scrim.
 		modifier =
 			Modifier
 				.fillMaxSize()

@@ -35,25 +35,10 @@ import org.umamo.ui.viewport.RenderedFrame
 import org.umamo.ui.viewport.UvSceneContent
 
 /**
- * Renders the puppet OFF-SCREEN and publishes it as a Compose ImageBitmap per viewport area.
- * Because the viewport is then lightweight Compose content, the UI layers over it correctly on every platform.
- *
- * This is the desktop implementation of [PuppetViewportService].  It is a thin facade that composes the
- * pieces and forwards each call to the collaborator that owns it:
- *
- *   - [ViewportAreaRegistry] - the registered areas + their cameras (register / resize / navigation), on the
- *     UI thread.
- *   - [EngineRenderInputs] - the render inputs the UI thread publishes, each a volatile swap the engine's
- *     freshness tracks.
- *   - [OffscreenRenderEngine] - the render thread that owns the GL context, renderer, framebuffers, and
- *     async read-back, and reads those inputs each frame.
- *   - [ViewportPicker] - CPU hit-testing and art thumbnails, on the UI thread (no GL).
- *
- * The GL context is chosen per OS behind [OffscreenGlContext], which is a hidden GLFW window on every
- * desktop OS today (macOS only differs by loading the async GLFW library).
- *
- * Threading: every method here is called on the UI thread; the engine publishes frames from its render
- * thread via the areas' StateFlows.  Picking is CPU-side and synchronous.
+ * Desktop [PuppetViewportService] that renders offscreen into per-area Compose `ImageBitmap`s.
+ * Delegates to [ViewportAreaRegistry] (areas/cameras), [EngineRenderInputs] (UI-to-render hand-off),
+ * [OffscreenRenderEngine] (GL thread), and [ViewportPicker] (CPU hit-testing and thumbnails).
+ * Call methods on the UI thread; frames publish from the render thread.
  *
  * @property PuppetModel    puppet     The rig to render.
  * @property PuppetTextures textures   The atlas page(s).

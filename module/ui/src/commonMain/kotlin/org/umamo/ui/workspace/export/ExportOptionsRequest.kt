@@ -13,17 +13,8 @@ import org.umamo.ui.viewport.ImageFrame
  */
 
 /**
- * A pending export-options dialog: the format's options to edit, the facts the dialog needs to
- * render them, and the action to run with whatever the rigger confirms.
- *
- * One case per export format that HAS options - the dialog matches exhaustively, so giving a new
- * format (GLTF, some day) an options pane starts by adding its case here and the compiler walks the
- * rest of the way.  A format with no case (CMO3) never shows the dialog, by construction rather
- * than by flag.
- *
- * The shell holds at most one of these (see [org.umamo.ui.workspace.ShellOverlayState.pendingExportOptions]) and renders
- * the dialog for it; the app layer builds the request and continues the export in [onConfirm] -
- * the same continuation shape as [org.umamo.ui.workspace.ConfirmRequest].
+ * A pending export-options dialog request, one subtype per format that exposes options.  Held on
+ * `ShellOverlayState.pendingExportOptions`; confirming invokes the subtype's continuation.
  */
 internal sealed interface ExportOptionsRequest {
 	/**

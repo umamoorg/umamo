@@ -1,12 +1,9 @@
 package org.umamo.ui.help
 
 /**
- * Application identity constants: the version and the project URLs, the single source of truth the
- * About dialog, the Help menu, and the desktop's launch log read.  This constant IS the application
- * version; the build derives its version stamps from it (gradle/project-version.gradle.kts parses the
- * VERSION line at configuration time for the Android versionName and the desktop packaging) — never
- * introduce a second definition.  A released version is a plain MAJOR.MINOR.PATCH; between releases
- * master carries the next one with a `-dev` suffix (RELEASING.md).
+ * Application version and project URLs.  `gradle/project-version.gradle.kts` parses the [VERSION]
+ * line directly for Android and desktop packaging, so do not define the version elsewhere.  Between
+ * releases, `master` carries the next `MAJOR.MINOR.PATCH` with a `-dev` suffix (`RELEASING.md`).
  */
 object ProjectInfo {
 	const val VERSION = "0.7.0-dev"

@@ -38,9 +38,7 @@ import org.umamo.ui.theme.LocalUmamoShapes
 import org.umamo.ui.theme.LocalUmamoTypography
 
 /**
- * The Help → Credits dialog: the bundled CREDITS.md (credits and third-party license attributions) as a
- * scrollable sheet.  The file is a build-time Compose resource, so editing the repo-root CREDITS.md and
- * rebuilding is the whole update path.
+ * The Help → Credits dialog displaying the bundled `CREDITS.md` Compose resource.
  *
  * @param Function onDismiss Closes the dialog (Escape is routed here by the shell; also the scrim / close button).
  */
@@ -97,8 +95,7 @@ fun CreditsDialog(onDismiss: () -> Unit) {
 }
 
 /**
- * Renders the credits text line by line - headings, the fenced license block in monospace, and body
- * text - deliberately not a Markdown engine, since this one document needs nothing more.
+ * Renders `CREDITS.md` line by line: headings, fenced blocks in monospace, and body text.
  *
  * @param String text The full CREDITS.md contents.
  */

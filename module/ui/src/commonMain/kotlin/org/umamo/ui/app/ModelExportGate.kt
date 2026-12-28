@@ -9,17 +9,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
- * The one model export (CMO3 or MOC3) allowed to run at a time, for the application's life.
- *
- * An export works on a background thread and holds its own copy of the model's pixels and file bytes while it
- * does, a large share of the heap on a big atlas: two at once can run out of memory where either alone would
- * finish.  So a second export is refused while one runs, and anything that would replace the document or end
- * the process waits for the running export first - a replaced document would otherwise stay resident under the
- * export while the next one loads beside it, and a quit would kill the write half done.
- *
- * App-lifetime rather than per document: the export controllers are rebuilt with every document, and the export
- * that must be waited for belongs to the document being replaced.  Every call comes from the UI thread.  The
- * running export is snapshot state, so a composition that reads [isBusy] - Android's back handler - follows it.
+ * App-lifetime gate allowing only one model export (CMO3 or MOC3) at a time.  Exports hold a large
+ * share of the heap on background threads, so overlapping runs risk OOM and document replacement or
+ * quit must wait for an active export to finish.  Call from the UI thread only.  [isBusy] is backed
+ * by snapshot state so Android's back handler observes it.
  */
 internal class ModelExportGate {
 	/** The running export's job, cleared the moment it completes. */
@@ -55,10 +48,8 @@ internal class ModelExportGate {
 	}
 
 	/**
-	 * Runs [action] once no model export is running: at once when none is, else when the running one ends,
-	 * whether or not it wrote its file - a failed export has already said so in its alert, and nothing about it
-	 * is a reason to keep the rigger from quitting or opening another document.  An export started while this
-	 * waits - the gate is free between one export's end and the moment the wait resumes - is waited for too.
+	 * Runs [action] once no model export is running (immediately if idle, otherwise after any running or
+	 * queued export completes, whether it succeeded or failed).
 	 *
 	 * @param CoroutineScope scope     The scope the wait runs in.
 	 * @param Function       onWaiting Called when there is an export to wait for, before the wait.
