@@ -6,10 +6,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
 
 /**
- * Picks the row up on a long press and drags it, in window coordinates converted through [holder].
- * The drag is seeded at the press point, so the initial target is the row itself (i.e. none) and never
- * a stale target left over from the previous drag.  The long press keeps the gesture distinct from a
- * tap-to-select handler on the same row, so a press still selects first and only a hold begins the drag.
+ * Starts dragging the row on a long press (keeping tap-to-select separate), converting pointer
+ * coordinates to window space through [holder].
  *
  * @param RowDragController    controller The space's drag state.
  * @param String               rowKey     The row's stable key.

@@ -33,9 +33,7 @@ internal const val UPDATE_CHECK_INTERVAL_MILLIS = 24L * 60 * 60 * 1000
 private val releaseJson = Json { ignoreUnknownKeys = true }
 
 /**
- * One HTTP GET, performed by the host: the update check's only contact with the network, so everything else about
- * it - the answer's reading, the comparison, what the rigger is shown - is shared and tested without one.  The
- * desktop implements it over the JDK; a host without one passes none and the feature is absent.
+ * Host-supplied HTTP GET so the update check stays testable without a network.  Null on hosts without one.
  */
 fun interface UpdateTransport {
 	/**
@@ -64,9 +62,8 @@ data class TransportResponse(
 )
 
 /**
- * A version as Umamo's tags and ProjectInfo.VERSION spell it: MAJOR.MINOR.PATCH, a released version, or with a
- * suffix such as `-dev`, the build master carries before that release (RELEASING.md).  A suffixed version sorts
- * before the same numbers without one, so `0.4.0-dev` < `0.4.0` < `0.4.1-dev`.
+ * Semantic version matching Umamo tags and `ProjectInfo.VERSION` (`MAJOR.MINOR.PATCH` with an optional
+ * suffix like `-dev`, which sorts before the unsuffixed release).
  *
  * @property Int     major  The major version.
  * @property Int     minor  The minor version.
@@ -174,8 +171,7 @@ private class LatestReleaseJson(
 )
 
 /**
- * The request headers: GitHub's JSON media type and API version, and the User-Agent GitHub requires, naming the app
- * and its version.
+ * Headers for the GitHub latest-release API request.
  *
  * @param String currentVersion The running version.
  * @return Map The headers, by name.
@@ -188,8 +184,8 @@ internal fun updateCheckHeaders(currentVersion: String): Map<String, String> =
 	)
 
 /**
- * Asks GitHub for the newest full release and compares it with the running version.  Never throws but for
- * cancellation: every failure is an outcome.
+ * Queries GitHub for the latest full release and compares it against [currentVersion].  Returns all
+ * non-cancellation failures as [UpdateCheckOutcome.Failed].
  *
  * @param UpdateTransport transport      The host's HTTP GET.
  * @param String          currentVersion The running version.
@@ -258,8 +254,7 @@ private fun gitHubMessage(body: String): String? =
 	}.getOrNull()
 
 /**
- * Whether the check at launch is due: the rigger has not turned it off, and GitHub last answered a day or more ago.
- * A settings file from before these keys existed reads as due; so does a clock that went backwards.
+ * Whether the startup check is due (enabled, and last answered at least a day ago or clock moved back).
  *
  * @param Settings settings  The settings holding [CHECK_FOR_UPDATES_KEY] and [LAST_UPDATE_CHECK_KEY].
  * @param Long     nowMillis The time now, in milliseconds since the epoch.
@@ -279,8 +274,7 @@ internal fun updateCheckDue(
 }
 
 /**
- * Records an answered check, so the next check at launch waits a day.  A check that got no answer is not recorded,
- * and the next launch tries again.
+ * Records the timestamp of an answered check so startup checks wait a day before retrying.
  *
  * @param UpdateCheckOutcome outcome   What the check found.
  * @param Settings           settings  The settings to record it in.
@@ -313,8 +307,7 @@ internal fun updateSkipped(
 }
 
 /**
- * The dialog for a newer release: Open Download Page, Later - which asks again at the next check - and Skip This
- * Version, which silences the check at launch until a newer one appears.
+ * Confirmation dialog for an available update, offering download, later, and skip-version actions.
  *
  * @param UpdateCheckOutcome.Newer outcome  The newer release found.
  * @param Settings                 settings The settings Skip This Version writes.

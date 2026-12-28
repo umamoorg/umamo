@@ -10,17 +10,14 @@ import org.umamo.ui.workspace.AlertRequest
 import org.umamo.ui.workspace.DialogAlternative
 
 /**
- * The JVM option that lets the editor use half of the machine's memory.  The installed launcher carries it
- * (`app/desktop/build.gradle.kts`), and the jar's instructions - the alerts here, README, RELEASING, and the
- * release notes - print the same one, which `LauncherHeapOptionTest` holds them to.
+ * JVM flag allowing the editor to use half of system memory.  Must match the installed launcher
+ * (`app/desktop/build.gradle.kts`) and docs; verified by `LauncherHeapOptionTest`.
  */
 const val JAR_HEAP_OPTION = "-XX:MaxRAMPercentage=50"
 
 /**
- * The limit below which a jar launch relaunches itself with [JAR_HEAP_OPTION], or is warned when it cannot.  It is
- * headroom rather than a measured floor: the largest typical export needs about 1.3 GB on its own (modelG, three
- * 8192² pages), and the open document, the viewport's pages, and the editing around
- * them need room on top of that.
+ * Heap threshold below which a jar launch relaunches with [JAR_HEAP_OPTION] or warns.  Leaves headroom
+ * above the ~1.3 GB peak of a large export (modelG, three 8192² pages) plus the open document and viewport.
  */
 const val LOW_HEAP_NOTICE_BELOW_BYTES = 3L * 1024 * 1024 * 1024
 
@@ -31,9 +28,8 @@ internal const val SHOW_LOW_MEMORY_NOTICE_KEY = "app.showLowMemoryNotice"
 private const val JAR_FILE_NAME_PLACEHOLDER = "umamo-<target>-<version>.jar"
 
 /**
- * The memory limit the editor's JVM started with, as the desktop host reads it at launch.  The installed
- * launcher sets that limit itself; a jar launch gets whatever Java picks, a quarter of the machine's memory,
- * which a large export can run out of.  Android has no such choice and passes none.
+ * JVM heap limit reported by the desktop host at launch.  Installed launchers set it explicitly; jar
+ * launches default to a quarter of system memory, which can OOM on large exports.  Null on Android.
  *
  * @property Long    maxBytes          The most the heap may grow to.
  * @property Boolean packagedLaunch    Whether the installed launcher started the editor; false for a jar or a
@@ -52,8 +48,7 @@ class HostHeap(
 )
 
 /**
- * Whether the low-memory alert is due at launch: a launch below [LOW_HEAP_NOTICE_BELOW_BYTES] that
- * [JAR_HEAP_OPTION] would still raise, whose rigger has not turned the alert off.
+ * Whether the low-memory alert should show at launch.
  *
  * @param HostHeap? hostHeap      The launch's heap, or null where the host reports none.
  * @param Boolean   noticeEnabled Whether the alert is still wanted.
@@ -62,8 +57,7 @@ class HostHeap(
 internal fun lowHeapNoticeDue(hostHeap: HostHeap?, noticeEnabled: Boolean): Boolean = hostHeap != null && hostHeap.canRaiseHeapWithOption() && noticeEnabled && hostHeap.maxBytes < LOW_HEAP_NOTICE_BELOW_BYTES
 
 /**
- * Whether starting with [JAR_HEAP_OPTION] would raise this launch's limit: only for a jar that does not have
- * it yet.  The installed launcher and a relaunched jar already run with it.
+ * Whether launching with [JAR_HEAP_OPTION] would raise this process's heap limit.
  *
  * @return Boolean Whether the option would help.
  */
@@ -90,8 +84,7 @@ internal fun describeHeapLimit(maxBytes: Long): String {
 }
 
 /**
- * The launch-time low-memory alert, when it is due: the limit, the command that raises it, and a Don't Show
- * Again that turns it off for good.
+ * The launch-time low-memory alert with a Don't Show Again option, or null when not due.
  *
  * @param HostHeap? hostHeap The launch's heap, or null where the host reports none.
  * @param Settings  settings The settings holding [SHOW_LOW_MEMORY_NOTICE_KEY].
@@ -111,9 +104,7 @@ internal fun lowMemoryNoticeRequest(hostHeap: HostHeap?, settings: Settings): Al
 }
 
 /**
- * The alert for an export that ran out of memory.  A jar launch is told its limit and the command that
- * raises it; the installed launcher and a relaunched jar already use half of the machine's memory, so there is
- * no option to offer them.
+ * Alert for an export that ran out of memory, including [JAR_HEAP_OPTION] when it would raise the limit.
  *
  * @param String    destinationName The file the export was writing.
  * @param HostHeap? hostHeap        The launch's heap, or null where the host reports none.

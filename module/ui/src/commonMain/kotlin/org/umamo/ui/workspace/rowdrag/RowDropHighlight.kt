@@ -9,19 +9,14 @@ import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.unit.dp
 import org.umamo.ui.theme.UmamoColors
 
-/** How far the ring's outer edge sits inside the row, so it never lands on an edge a flush neighbor shares. */
+/** Inset keeping the ring's outer edge inside flush neighbor edges. */
 private val RING_INSET = 1.dp
 
-/** The ring's stroke, weighted like the insertion lines the row drags draw (2.5 dp) rather than a hairline. */
+/** Ring stroke width. */
 private val RING_STROKE = 2.dp
 
 /**
- * The drop-target treatment every row drag shares: while [active], the drop-target fill in [shape]
- * with an accent ring inset inside the row, drawn behind the row's content.  Inset and weighted on
- * purpose - a 1 dp border on the row's own edge sits on the line a flush neighbor and the zebra band
- * already occupy, and in the same hue as the fill it outlines it reads as the fill's antialiased edge
- * rather than as a ring.  Applied by the outliner, the parameters panel, and the Sources table, so the
- * three read alike.
+ * Draws the drop-target fill and inset accent ring behind a row while [active].
  *
  * @param Boolean     active Whether this row is the drop target right now.
  * @param Shape       shape  The row's shape, so the fill and the ring follow its corners.
